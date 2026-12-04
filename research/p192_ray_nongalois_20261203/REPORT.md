@@ -480,7 +480,7 @@ the torus families closes all but one:
 | `(7, D_14, C_7)`, `(7, F_21, C_7)`, `(7, F_42, C_7)` | `T_1`, `n = 7` | `ord_7(p) in {2, 3, 6}` |
 | `(5, F_20, D_10)`, `(7, F_42, D_14)` | `T_2` Dickson | `gcd(n, p+1) = 1` |
 | `(4, A_4, V_4)`, `(4, S_4, V_4)` | `T_3` A_4 twist | `gcd(2, p^2+p+1) = 1` |
-| **`(7, F_42, F_21)`** | **gap** | — |
+| `(7, F_42, F_21)` | F_21 period construction (torus composite) | `ord_7(p) = 6` |
 
 So the torus conjecture reduces to the single structure `(F_42, F_21)`:
 a degree-7 cover with **non-abelian geometric monodromy** `F_21 = C_7 x| C_3`
@@ -490,25 +490,64 @@ exactly one fixed point. On P-192 the Frobenius `a`-part is `p = 5 mod 7`,
 which lies in that coset: **if constructible over F_p, it is a total
 selector on P-192**. [pcc:unverified]
 
-**Gap analysis.** A geometric `F_21`-closure is a cyclic cubic `M/E`
-together with a septic `z^7 = h`, `h in M`, such that the cubic generator
-`tau` acts on the septic structure by `tau(z) ~ z^2`; the cocycle
-conditions are `[tau(h)] = 2[h]` in the 7th-power class group of `M` plus a
-norm condition, and the descent obstruction lives in `H^2(C_3, mu_7)`,
-which is **trivial** because `gcd(3, 7) = 1` makes the norm `xi |-> xi^3`
-surjective on `mu_7` — no cohomological obstruction of the kind that
-genuinely blocks other twist patterns. The `2`-eigencomponent of the
-7th-power class group of `M` under `C_3` is generically nonzero, so the
-function-field construction over `Fpbar` should go through; realizing it
-over `F_p` with the Frobenius in the `a in {3,5,6}` coset is the remaining
-constructibility step. The natural arithmetic home is the degree-6 torus:
-`ord_7(p) = 6` iff `7 | phi_6(p) = p^2 - p + 1` (true on P-192, where
-`p^2 - p + 1 = 0 (mod 7)`), and the `C_3` acting on `mu_7` as `<2>`
-corresponds to the subextension `F_{p^6}/F_{p^2}`. If the construction
-lands there, the torus conjecture stands in the extended form "all census
-structures are torus power maps or torus composites"; if it produces a
-genuinely non-torus total selector, it is a new family. This is the named
-open gate. [pcc:unverified]
+**Gap resolved: the F_21 period construction (this round).** A geometric
+`F_21`-closure is a cyclic cubic `M/E` together with a septic `z^7 = h`
+such that the cubic generator `tau` acts on the septic structure by
+`tau(z) = u z^2`. The cocycle closes **identically** for any `u in M^x`
+via the coboundary parametrization
+
+`h := 1/(tau^2(u) * tau(u)^2 * u^4)`:
+
+then `tau^3(z) = [tau^2(u) tau(u)^2 u^4 h] * z = z` and
+`tau(z)^7 = tau(h)` hold as identities (verified in code at every point),
+and `<T_j : z |-> zeta^j z, tau> = C_7 x|_2 C_3 = F_21`. The degree-7
+cover `X = E(w)`, `w = z + tau z + tau^2 z`, has letters
+
+`w_k = zeta^k z + u zeta^{2k} z^2 + tau(u) u^2 zeta^{4k} z^4`,
+
+Gaussian-period-type sums whose elementary symmetric functions are
+`tau`- and `T`-invariant, so the septic `F_P(W) = prod (W - w_k)` lies in
+`F_p[W]` (verified at every nondegenerate point). The selector `w*(P)` is
+the unique `F_p`-letter; at the fiber level `z_0 = h_0^{7^{-1} mod
+(p^3-1)}` is a plain power on `F_{p^3}^*` whenever `7` does not divide
+`p^3 - 1`, so the F_21 selector is a **torus composite** — a period of a
+Kummer power root — not a pure torus trace. The strict form of the torus
+conjecture is thereby refined: all eleven census structures are torus
+power maps or torus composites. [pcc:unverified]
+
+**Verification (f21_selector_toy.sage, frozen in F21_TORUS_TOY_RESULTS.json).**
+At `p = 19` (`ord_7(p) = 6`, `mu_3 subset F_p`, curves of order 13):
+- **Totality**: with `g = x^2+1`, `u = x - s` and with `u = x + s`, every
+  nondegenerate rational point has **exactly one** `F_19`-letter (22/22 and
+  12/12); Frobenius cycle types are `[1,6]` and `[1,2,2,2]` — exactly the
+  order-6 and order-2 elements of the total coset `a in {3,5,6}`, each with
+  one fixed point, as the coset criterion predicts.
+- The `tau`-lift identity `(u z^2)^7 = tau(h)` and `z^7 = h` pass at every
+  point; the septic coefficients lie in `F_p` at every nondegenerate point.
+- **Negative control** at `p = 37` (`ord_7(p) = 3`): the arithmetic group
+  collapses to `F_21`, and the fibers are partial exactly as predicted —
+  the feasible ones are all cycle type `[1,3,3]` (the `a in <2>` classes,
+  one fixed point each), and the `0/7`-root classes (translations,
+  identity) appear as the infeasible fibers (10/36, close to the predicted
+  `1/3` class fraction). Not total. [pcc:unverified]
+- **Toy exactness artifacts**: `chi_p(w*(P) - 1)` matches `chi_13(d)` on
+  10/10 and 12/12 nonzero marks for the two curves — but the exact curve
+  moves with the choice of `u` (`u = x - s`: curve `[0,0,3]`; `u = x + s`:
+  curve `[0,0,2]`), the same parameter-dependent small-scale coincidence
+  already recorded for the `T_3` family at `F_11`, permitted by the degree
+  gate at this size. Panels are tiny (10-12 points); no structural claim.
+
+**P-192 adaptation (open).** P-192 has `p = 2 (mod 3)`, so `mu_3` is not in
+`F_p` and the cyclic-cubic `M/F_p(E)` of the toy route does not exist over
+`F_p` (the arithmetic closure of any geometric `C_3`-cover acquires
+`F_{p^2}`, forcing an `S_3`-type arithmetic group). The natural adaptation
+uses the **constant** `C_3 = Gal(F_{p^6}/F_{p^2})`, which acts on `mu_7`
+as `<p^2> = <4> = <2>` on P-192 (`ord_7(p) = 6`, `7 | p^2 - p + 1`): the
+cover is defined over `F_{p^2}` with the quadratic descent providing the
+`F_42`-arithmetic, and `7` does not divide `p^3 - 1` on P-192, so the
+`z_0 = h_0^{7^{-1}}` power root works verbatim. This adaptation is the
+named open gate; no P-192 screen of the F_21 family has been run.
+[pcc:unverified]
 
 ### Torus-valued h: the remaining T_2/T_3 subfamilies
 
@@ -556,14 +595,12 @@ default type face the confinement gate above. [pcc:unverified]
    covered. The toy exactness artifact (16/16 at `F_11`, order 17,
    c-dependent) shows exactness is reachable in this family at small scale
    and therefore worth a bias search at structured parameters.
-3. **The F_21 gate (reduced torus conjecture).** The census accounting
-   above reduces the torus conjecture to the single `(F_42, F_21)`
-   structure; its coset is total on P-192 if constructible, the
-   cohomological obstruction vanishes (`H^2(C_3, mu_7) = 0`), and the
-   natural arithmetic home is the degree-6 torus (`7 | p^2-p+1` on P-192).
-   Constructing it (or proving non-realizability over `F_p`) is the open
-   gate; a positive construction that is not a torus composite would be a
-   genuinely new total-selector family.
+3. **The F_21 P-192 adaptation.** The toy construction is complete and
+   total at `ord_7(p) = 6` (p = 19); on P-192, `3` does not divide `p-1`,
+   so the cyclic-cubic route needs the constant `C_3 =
+   Gal(F_{p^6}/F_{p^2})` and an `F_{p^2}`-defined cover with quadratic
+   descent. Implementing that (or proving the obstruction) and screening
+   `w*` on P-192 is the open gate.
 4. **Confinement.** A cover whose failure set is confined to one doubling
    cycle (one sign class) yields an exact default-selector evaluator; no
    candidate is known, and the canonical `n | (p-1)` families fail it at
@@ -586,6 +623,7 @@ sage toy_controls.sage             # writes TOY_CONTROLS_RESULTS.json
 python3 a4_selector_screen.py      # writes A4_SELECTOR_RESULTS.json
 python3 chebyshev_torus_screen.py  # writes CHEBYSHEV_TORUS_RESULTS.json
 python3 torus_family_screen.py     # writes TORUS_FAMILY_RESULTS.json
+sage f21_selector_toy.sage         # writes F21_TORUS_TOY_RESULTS.json
 ```
 
 `twisted_kummer_screen.py` needs python3 >= 3.8 and sympy; it is
@@ -595,7 +633,7 @@ with the transitive-groups database (GAP). `a4_selector_screen.py` and
 deterministic (seed 20261203 for the panels). All five completed on this
 host (2026-12-03): the twisted-Kummer screen in 16 s, the Sage controls in
 13 s, the A_4 selector script in 15 s, the Dickson/torus script in 19 s,
-the torus-valued-h script in 13 s wall. Hashes are recorded in `RESULTS_HASHES.txt`. The scalar `d` appears
+the torus-valued-h script in 13 s, the F_21 toy script in 5 s wall. Hashes are recorded in `RESULTS_HASHES.txt`. The scalar `d` appears
 only in the verification labels; every evaluator receives point coordinates
 only. [pcc:unverified]
 
