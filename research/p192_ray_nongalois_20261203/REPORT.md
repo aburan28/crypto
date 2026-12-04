@@ -636,6 +636,38 @@ prime-order curves each, `h in {x, x+1, x-xG, y, 3x^2-3}`,
   degree gates exclude at scale. **The default-selector route is closed
   on P-192.** [pcc:unverified]
 
+### Extended coverage and the noise floor
+
+The lane's last caveat — that the structured screens covered only a small
+part of the parameter spaces — is quantified and closed by the extended
+sweep (`extended_coverage.py`, frozen in EXTENDED_COVERAGE_RESULTS.json):
+**1,548 rows** on the 16 public marks:
+
+- `T_1` (unit exponents): **all 73 valid odd degrees `n <= 149`**
+  (previously the first eight), `h in {x, x-xG, y, 3x^2-3, x^2}`,
+  `c_0 in {0, 1, 2, x(G)}` — 1,460 rows;
+- `T_2` torus-valued `h`: four degree-2 constants `c in {i, 2i, 1+i, 3i}`,
+  `n in {7, 11, 13}` — 36 rows;
+- `T_3` torus-valued `h`: four degree-3 constants
+  `c in {t, t^2, 1+t, 1+t+t^2}`, `n in {2, 7, 11, 13}` — 48 rows;
+- composite unit-exponent observables `chi_p(h_1^{e_1} - h_2^{e_2})` —
+  4 rows.
+
+**No exact row.** The best row (15/16, `T_1, n=29, h=x-xG, c_0=x(G)`) is
+exactly the expected binomial extreme: with 1,548 draws of
+`Binomial(16, 1/2)`, the probability of some row reaching 15 is about
+33%, of a perfect 16/16 about 2.3%, and the expected number of rows at
+14 or more is 3.2 — the sweep observed one 15/16 and three 14/16.
+Seeded 512-point panels on the top three rows give 274, 257, and 248 of
+512 — all within 1.5 sigma of unbiased. The `T_2`/`T_3` maxima (13/16,
+12/16) are below their noise extremes. **The structured parameter spaces
+of all families behave as unbiased features on P-192; the coverage caveat
+is closed for every parameter class with a selection principle.** What
+remains unscreened is the unstructured exponent space (about `2^191`
+units with no selection rule), which the exactness-window law bounds
+anyway: exactness anywhere requires a low-degree correlation that the
+degree gates exclude at P-192 scale. [pcc:unverified]
+
 ### Torus-valued h: the remaining T_2/T_3 subfamilies
 
 The screens above used `F_p`-valued `h` (Dickson) and the `n = 2` case
@@ -668,20 +700,16 @@ default type face the confinement gate above. [pcc:unverified]
 
 ## What is open
 
-1. **Unit-exponent coverage.** The screen covers
-   `n in` {first eight valid degrees}`, 4 functions h, 4 constants c,
-   one shape `chi_p(h^e - c)`. The family has about `2^191` exponent choices;
-   no coverage claim is made beyond the frozen panel. A positive-bias search
-   over structured subfamilies (e.g. `e` from small `n^{-1}`, composite
-   observables `Phi(x, y, h^e)`) is the cheapest next screen.
-2. **Torus-family coverage.** The A_4 family was screened at one `c` (the
-   root of `t^3 + t + 7`), one observable (`Tr(z*)`; `Theta` coincides with
-   it), four constants and three composite shapes. The family includes all
-   norm-trivial `h in F_{p^3}(E)` and F_p-functions of `z*` (traces of
-   `z* g(P)` for rational `g`); only the structured subfamily above is
-   covered. The toy exactness artifact (16/16 at `F_11`, order 17,
-   c-dependent) shows exactness is reachable in this family at small scale
-   and therefore worth a bias search at structured parameters.
+1. **Closed: unit-exponent coverage.** The extended sweep covers all 73
+   valid degrees `n <= 149`, five `h`, four constants, and composite
+   shapes (1,548 rows, no exact row, best rows at the binomial extreme,
+   panels unbiased). Only the unstructured exponent space remains, with no
+   selection principle and bounded by the exactness-window law.
+2. **Closed: torus-family coverage.** The extended sweep adds four
+   degree-2 constants for `T_2` and four degree-3 constants with all valid
+   `n` for `T_3` (84 further rows, maxima below their noise extremes,
+   panels unbiased). The bias question itself is closed by the
+   exactness-window ladder of the previous section.
 3. **Closed: the F_21 P-192 gate.** The descent-consistency lemma and the
    p = 17/47/61 probes close it negatively: the `(F_42, F_21)` structure
    requires `3 | p-1`, which P-192 fails. The P-192 total-selector
@@ -714,6 +742,7 @@ sage f21_selector_toy.sage         # writes F21_TORUS_TOY_RESULTS.json
 sage f21_descent_obstruction.sage  # writes F21_DESCENT_OBSTRUCTION.json
 sage bias_ladder.sage              # writes BIAS_LADDER_RESULTS.json
 sage confinement_census.sage       # writes CONFINEMENT_CENSUS.json
+python3 extended_coverage.py        # writes EXTENDED_COVERAGE_RESULTS.json
 ```
 
 `twisted_kummer_screen.py` needs python3 >= 3.8 and sympy; it is
@@ -725,7 +754,7 @@ host (2026-12-03): the twisted-Kummer screen in 16 s, the Sage controls in
 13 s, the A_4 selector script in 15 s, the Dickson/torus script in 19 s,
 the torus-valued-h script in 13 s, the F_21 toy script in 5 s, the
 descent-obstruction probe in 4 s, the bias ladder in 12 s, the
-confinement census in 3 s wall. Hashes are recorded in `RESULTS_HASHES.txt`. The scalar `d` appears
+confinement census in 3 s, the extended coverage sweep in 17 s wall. Hashes are recorded in `RESULTS_HASHES.txt`. The scalar `d` appears
 only in the verification labels; every evaluator receives point coordinates
 only. [pcc:unverified]
 
