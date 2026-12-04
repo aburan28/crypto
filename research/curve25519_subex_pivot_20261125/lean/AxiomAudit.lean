@@ -319,6 +319,7 @@ open Curve25519ExtensionRingModel
 #print axioms conditionalNaturalArtifactTableSemantics
 #print axioms conditionalPacketBundle_tableSemantics
 #print axioms incidenceAssignmentBundle_valid
+#print axioms retainedOldTerm_apply
 #print axioms claimedPacketEntry_eq_expected
 #print axioms groupChildTerm_claimed_eq_expected
 #print axioms packetChildFamilyFactorization
