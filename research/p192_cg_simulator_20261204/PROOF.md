@@ -224,13 +224,18 @@ inequality — is formalized in core Lean 4 with **zero dependencies**
 - supporting column bounds `countP_bad_grid_le`, `countP_out_grid_le`
   (the graph-of-function bound uses `Us.Nodup`).
 
-The model-specific content (Lemma A's label invariant, Lemma B's token
-structure, and the coupling of Lemma C) is stated as the hypotheses
-`hbad`/`hsucc`, with the mapping to this document in the file header —
-the Lean layer proves the bound for **any** game satisfying them. The
-axiom audit (`#print axioms` in SimCheck.lean) shows only `propext` and
-`Quot.sound`: the proof is constructive. Runtime checks include the
-tight instance (3 successes against the bound `(0+1)·3`). A mathlib
-build was not available on this host, which is why the formalization is
-dependency-free; porting to mathlib's `Finset`/`ZMod` would be
-mechanical. [pcc:unverified]
+The model-specific content is grounded in `lean/SimulatorGame.lean`:
+the curve-aware game is encoded concretely (handles as well-formed
+expressions over the two base handles, point addition, and class moves
+along edges; the challenge `D` enters only the point semantics), and
+**Lemma A is proved for any spec satisfying the homomorphism laws**
+(`SimulatorGame.Spec.lemmaA`: `true(h) = [labA + labB·D]·G_curv` for
+every well-formed handle — group ops add labels, moves scale by the
+public `mu_e`; axiom audit again `propext` + `Quot.sound` only). The
+remaining hypotheses of the counting theorem (`hbad`'s fiber bound from
+Lemma D and `hsucc` from Lemma C's coupling) are stated as hypotheses
+with the mapping to this document in the file headers. Runtime checks
+include the tight instance (3 successes against the bound `(0+1)·3`).
+A mathlib build was not available on this host, which is why the
+formalization is dependency-free; porting to mathlib's `Finset`/`ZMod`
+would be mechanical. [pcc:unverified]

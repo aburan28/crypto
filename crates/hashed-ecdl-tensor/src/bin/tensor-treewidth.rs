@@ -315,7 +315,7 @@ struct Options {
 }
 
 const USAGE: &str = "tensor-treewidth --bits B[,B...] [--out rows.json] \
-[--relations grouplaw-hash,grouplaw-smallx,semaev-s3-smallx,chained-s3-smallx] \
+[--relations grouplaw-hash,grouplaw-smallx,semaev-s3-smallx,chained-s3-smallx,xonly-smallx,xonly-hash,s3-universal,chained-s4-smallx,chained-s5-smallx,xonly-smalld,neq-witness,prod-bb,prod-bh,prod-hh,thue-skel,cm-rand,cm-one,cm-two,cm-neg,cf-lin-shape] \
 [--multipliers fourier,schoolbook,karatsuba] [--minfill-max-bits 24] [--minfill-max-arity 16] \
 [--restarts 1] [--validate-max-bits 12] [--seed 20261111] [--export-gr DIR]\n\
 tensor-treewidth --verify-td FILE.td --gr FILE.gr";
@@ -475,6 +475,23 @@ fn plant_target(
     validate: bool,
     meter: &mut Meter,
 ) -> Pt {
+    if matches!(
+        relation,
+        Relation::NeqWitness
+            | Relation::ProductBB
+            | Relation::ProductBH
+            | Relation::ProductHH
+            | Relation::ThueSkel
+            | Relation::ConstMultRand
+            | Relation::ConstMultOne
+            | Relation::ConstMultTwo
+            | Relation::ConstMultNeg
+            | Relation::CfLinShape
+    ) {
+        // Pure combinatorial controls: the target plays no role.
+        let k = 1 + rng.below(c.order - 1);
+        return pt_mul(c, k, Some(c.generator));
+    }
     loop {
         let mut sum: Pt = None;
         for slot in 0..relation.slots() {
@@ -635,6 +652,234 @@ fn validate(
                 );
             }
         }
+        Relation::ProductBB | Relation::ProductBH | Relation::ProductHH => {
+            let (left, right) = match relation {
+                Relation::ProductBB => (width, width),
+                Relation::ProductBH => (width, width.div_ceil(2)),
+                _ => (width.div_ceil(2), width.div_ceil(2)),
+            };
+            let feed = |x: u64, y: u64, z: u64| {
+                let mut bits = relations::bits_of(&big(x), left);
+                bits.extend(relations::bits_of(&big(y), right));
+                bits.extend(relations::bits_of(&big(z), left + right));
+                bits
+            };
+            let exhaustive = left + right <= 13;
+            if exhaustive {
+                for x in 0..1u64 << left {
+                    for y in 0..1u64 << right {
+                        check(network, &feed(x, y, x * y), true, &mut v, meter);
+                        check(network, &feed(x, y, x * y + 1), false, &mut v, meter);
+                    }
+                }
+            } else {
+                for _ in 0..2000 {
+                    let x = rng.below(1u64 << left);
+                    let y = rng.below(1u64 << right);
+                    check(network, &feed(x, y, x * y), true, &mut v, meter);
+                    check(network, &feed(x, y, x * y ^ 1), false, &mut v, meter);
+                }
+            }
+        }
+        Relation::CfLinShape => {
+            // Free bits: x1, x2, x3 (low bits each); accept iff the generic
+            // 125-monomial polynomial vanishes mod p (computed directly).
+            let low = width.div_ceil(4);
+            let p = c.p as u128;
+            let feed = |v: [u64; 3]| {
+                let mut bits = Vec::new();
+                for x in v {
+                    bits.extend(relations::bits_of(&big(x), low));
+                }
+                bits
+            };
+            let poly = |v: [u64; 3]| -> u128 {
+                let mut acc: u128 = 0;
+                for d1 in 0u32..=4 {
+                    for d2 in 0u32..=4 {
+                        for d3 in 0u32..=4 {
+                            if d1 == 0 && d2 == 0 && d3 == 0 {
+                                continue;
+                            }
+                            let cd = ((c.p - 1) as u128)
+                                / (7 + 3 * d1 as u128 + 5 * d2 as u128 + 11 * d3 as u128);
+                            let mut m: u128 = 1;
+                            for _ in 0..d1 {
+                                m = m * v[0] as u128 % p;
+                            }
+                            for _ in 0..d2 {
+                                m = m * v[1] as u128 % p;
+                            }
+                            for _ in 0..d3 {
+                                m = m * v[2] as u128 % p;
+                            }
+                            acc = (acc + cd * m) % p;
+                        }
+                    }
+                }
+                acc
+            };
+            let bound = 1u64 << low;
+            // Exhaustive over the small-x cube at b = 8 (low = 2).
+            if low <= 2 {
+                for x1 in 0..bound {
+                    for x2 in 0..bound {
+                        for x3 in 0..bound {
+                            let expected = poly([x1, x2, x3]) == 0;
+                            check(network, &feed([x1, x2, x3]), expected, &mut v, meter);
+                        }
+                    }
+                }
+            }
+            for _ in 0..3000 {
+                let triple = [rng.below(bound), rng.below(bound), rng.below(bound)];
+                check(network, &feed(triple), poly(triple) == 0, &mut v, meter);
+            }
+        }
+        Relation::ConstMultRand | Relation::ConstMultOne | Relation::ConstMultTwo | Relation::ConstMultNeg => {
+            let k: u64 = match relation {
+                Relation::ConstMultRand => (c.p - 1) / 3,
+                Relation::ConstMultOne => 1,
+                Relation::ConstMultTwo => 2,
+                _ => c.p - 1,
+            };
+            let feed = |y: u64, z: u64| {
+                let mut bits = relations::bits_of(&big(y), width);
+                bits.extend(relations::bits_of(&big(z), width));
+                bits
+            };
+            for _ in 0..2000 {
+                let y = rng.below(c.p);
+                let z = k * y % c.p;
+                check(network, &feed(y, z), true, &mut v, meter);
+                check(network, &feed(y, (z + 1) % c.p), false, &mut v, meter);
+            }
+            // Non-canonical inputs (y >= p) are rejected by the canonical check.
+            for _ in 0..200 {
+                let y = c.p + rng.below((1u64 << width) - c.p);
+                check(network, &feed(y, k * y % c.p), false, &mut v, meter);
+            }
+        }
+        Relation::ThueSkel => {
+            // Free bits: a1, a2, b1, b2, c1, c2 (w each), q (w+2), Z.
+            // u1 = a1*b1*c2 (5th operand), u2 = a2*b2*c1 (6th operand).
+            let w = width.div_ceil(2) + 2;
+            let q_bits = w + 2;
+            let total = 3 * w + 4 + 2;
+            let p = c.p as u128;
+            let feed = |ops: &[u64], q: u64, z: u64| {
+                let mut bits = Vec::new();
+                for &value in ops {
+                    bits.extend(relations::bits_of(&big(value), w));
+                }
+                bits.extend(relations::bits_of(&big(q), q_bits));
+                bits.extend(relations::bits_of(&big(z), total));
+                bits
+            };
+            for _ in 0..2000 {
+                let ops: Vec<u64> = (0..6).map(|_| rng.below(1u64 << (w - 1))).collect();
+                let q = rng.below(1u64 << (q_bits - 1));
+                let u1 = (ops[0] as u128 * ops[1] as u128 % (1u128 << (2 * w)))
+                    * ops[4] as u128;
+                let u2 = (ops[2] as u128 * ops[3] as u128 % (1u128 << (2 * w)))
+                    * ops[5] as u128;
+                let qp = q as u128 * p;
+                let z = u1 + u2 + qp;
+                check(network, &feed(&ops, q, z as u64), true, &mut v, meter);
+                check(network, &feed(&ops, q, z as u64 + 1), false, &mut v, meter);
+            }
+        }
+        Relation::NeqWitness => {
+            let index_bits = (1usize..)
+                .find(|&k| (1usize << k) >= width)
+                .expect("width >= 2");
+            let index_space = 1u64 << index_bits;
+            // Free bits in creation order: x, y, index, then the carry chain.
+            let feed = |x: u64, y: u64, i: u64, carries: &[bool]| {
+                let mut bits = relations::bits_of(&big(x), width);
+                bits.extend(relations::bits_of(&big(y), width));
+                bits.extend(relations::bits_of(&big(i), index_bits));
+                bits.extend(carries.iter().copied());
+                bits
+            };
+            // The carry chain is uniquely determined: c_j = c_{j-1} or
+            // (i == j and x_j != y_j).
+            let carries_of = |x: u64, y: u64, i: u64| -> Vec<bool> {
+                let mut carried = false;
+                let mut carries = Vec::with_capacity(width);
+                for j in 0..width {
+                    let differs = ((x >> j) & 1) != ((y >> j) & 1);
+                    carried = carried || (i == j as u64 && differs);
+                    carries.push(carried);
+                }
+                carries
+            };
+            let expected = |x: u64, y: u64, i: u64| {
+                i < width as u64 && ((x >> i) & 1) != ((y >> i) & 1)
+            };
+            if width <= 8 {
+                // Exhaustive: every pair, every index, with the forced carries.
+                for x in 0..1u64 << width {
+                    for y in 0..1u64 << width {
+                        for i in 0..index_space {
+                            let carries = carries_of(x, y, i);
+                            check(
+                                network,
+                                &feed(x, y, i, &carries),
+                                expected(x, y, i),
+                                &mut v,
+                                meter,
+                            );
+                        }
+                    }
+                }
+            } else {
+                for _ in 0..2000 {
+                    let x = rng.below(1u64 << width);
+                    let y = rng.below(1u64 << width);
+                    let i = rng.below(index_space);
+                    let carries = carries_of(x, y, i);
+                    check(
+                        network,
+                        &feed(x, y, i, &carries),
+                        expected(x, y, i),
+                        &mut v,
+                        meter,
+                    );
+                }
+                // Diagonal: x == y rejects every index.
+                for _ in 0..100 {
+                    let x = rng.below(1u64 << width);
+                    for i in 0..index_space {
+                        let carries = carries_of(x, x, i);
+                        check(network, &feed(x, x, i, &carries), false, &mut v, meter);
+                    }
+                }
+                // Hamming distance one: the differing position accepts.
+                for _ in 0..100 {
+                    let x = rng.below(1u64 << width);
+                    let i = rng.below(width as u64);
+                    let carries = carries_of(x, x ^ (1 << i), i);
+                    check(
+                        network,
+                        &feed(x, x ^ (1 << i), i, &carries),
+                        true,
+                        &mut v,
+                        meter,
+                    );
+                }
+            }
+            // The carry chain is forced: flipping any carry bit rejects.
+            for _ in 0..200 {
+                let x = rng.below(1u64 << width);
+                let y = rng.below(1u64 << width);
+                let i = rng.below(index_space);
+                let mut carries = carries_of(x, y, i);
+                let j = rng.below(width as u64) as usize;
+                carries[j] = !carries[j];
+                check(network, &feed(x, y, i, &carries), false, &mut v, meter);
+            }
+        }
         Relation::GroupLawHash => {
             for x in 0..c.p {
                 let Some((_, y)) = lift(c, x) else { continue };
@@ -737,15 +982,28 @@ fn run() -> Result<(), String> {
             let target_point = to_point(target);
             for &multiplier in &options.multipliers {
                 let started = Instant::now();
-                let network = relations::build(
-                    relation,
-                    &curve,
-                    &bases,
-                    &target_point,
-                    multiplier,
-                    &mut meter,
-                )
-                .map_err(|e| format!("{} {}: {e}", relation.name(), multiplier_name(multiplier)))?;
+                let (network, layout) = match relation {
+                    Relation::NeqWitness => {
+                        let width = curve.modulus().bits() as usize;
+                        let built = relations::neq_witness_with_layout(width, &mut meter)
+                            .map_err(|e| format!("{}: {e}", relation.name()))?;
+                        (built.0, Some(built.1))
+                    }
+                    _ => (
+                        relations::build(
+                            relation,
+                            &curve,
+                            &bases,
+                            &target_point,
+                            multiplier,
+                            &mut meter,
+                        )
+                        .map_err(|e| {
+                            format!("{} {}: {e}", relation.name(), multiplier_name(multiplier))
+                        })?,
+                        None,
+                    ),
+                };
                 let build_seconds = started.elapsed().as_secs_f64();
                 let edges = network.edge_count();
                 let started = Instant::now();
@@ -797,6 +1055,23 @@ fn run() -> Result<(), String> {
                     })
                 });
                 let log2_s = (edges as f64).log2();
+                let signal_certification = layout.as_ref().map(|l| {
+                    let (graph, td, claimed) = relations::neq_signal_certification(l);
+                    let verdict = verify_tree_decomposition(&graph, &td);
+                    let analysis = analyse(&graph, options.restarts, true, false);
+                    json!({
+                        "variables": l.variables,
+                        "index_bits": l.index_bits,
+                        "certified_width": claimed,
+                        "td_verified": verdict.is_ok(),
+                        "verified_width": verdict.as_ref().ok().copied(),
+                        "verify_error": verdict.err(),
+                        "clique_lower": graph.clique_lower_bound(),
+                        "lower_bound": analysis.lower_bound,
+                        "min_degree": analysis.min_degree.width,
+                        "min_fill": analysis.min_fill.as_ref().map(|r| r.width),
+                    })
+                });
                 let row = json!({
                     "bits": bits,
                     "relation": relation.name(),
@@ -843,6 +1118,7 @@ fn run() -> Result<(), String> {
                     "brute_force_exponent": edges,
                     "enumeration_exponent": (relation.slots() - 1) as f64 * width as f64 / relation.slots() as f64,
                     "rho_exponent": width as f64 / 2.0,
+                    "signal_certification": signal_certification.unwrap_or(Value::Null),
                     "validation": validation.unwrap_or(Value::Null),
                     "seconds": {
                         "build": build_seconds,
