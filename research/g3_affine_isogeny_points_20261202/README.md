@@ -1,4 +1,12 @@
-# Genus-3 HECDLP: affine-(2,2,2) isogeny ON POINTS (constructive 75.8% transfer)
+# Genus-3 HECDLP: affine-(2,2,2) transfer, coverage measurements and a group-level reduction (the isogeny on points is open)
+
+> **Scope correction, 2026-12-04 (red-team review `RED_TEAM.md`, recorded as `ERRATA.md` E3).** Read every
+> "75.8%" and "coverage" figure below as: *of prime-order curves whose septic `f` is irreducible over `F_p`
+> (Frobenius a 7-cycle on the Weierstrass points, about two thirds of prime-order curves), the fraction with at
+> least one affine-type kernel whose codomain the label function reports as a plane-quartic Jacobian over `F_p`.*
+> The other third (cycle type (5,3)) has no rational `(2,2,2)` kernel. The "18.6% to 75.8% lift" compares different
+> populations and is withdrawn. Nothing here is constructive: no isogeny on points, no quartic model, no transfer was run.
+> The earlier title said "constructive 75.8% transfer"; that wording is retracted. `[pcc:unverified]`
 
 Started 2026-12-02 (Claude Code, branch `aburan28/zen-curie-krcrbw`, draft PR
 #6501). Standing: research note; every empirical number `[pcc:unverified]`.
