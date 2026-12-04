@@ -101,11 +101,16 @@ fn run(args: &[String]) -> Result<Value, String> {
     let (mode, order, kind, k) = (&args[3], &args[4], &args[5], parse_u64(&args[6], "k")?);
     let cap = parse_u64(&args[7], "max_nnz")?;
     let degree = 12;
+    let frozen_highcap_cell = t == 4
+        && cap == 640_000_000
+        && order.as_str() == "uuqq"
+        && kind.as_str() == "cancel"
+        && k == 0;
     if p != 12_289
         || !matches!(t, 3 | 4)
         || m != 4
         || mode != "pairlift"
-        || cap != 64_000_000
+        || (cap != 64_000_000 && !frozen_highcap_cell)
         || !matches!(order.as_str(), "uuqq" | "qquu" | "uquq")
     {
         return Err("parameters are outside the frozen t4 screen".into());
