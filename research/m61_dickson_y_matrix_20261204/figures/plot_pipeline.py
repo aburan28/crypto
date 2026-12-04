@@ -22,6 +22,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Patch
+from PIL import Image
 
 
 HERE = Path(__file__).resolve().parent
@@ -122,7 +123,17 @@ def render(out: Path) -> None:
     svg.write_text("\n".join(line.rstrip(" \t") for line in
                               svg.read_text(encoding="utf-8").splitlines())
                    + "\n", encoding="utf-8")
-    fig.savefig(out / "pipeline.png", dpi=150, bbox_inches="tight")
+    png = out / "pipeline.png"
+    fig.savefig(png, dpi=150, bbox_inches="tight")
+    indexed = png.with_suffix(".indexed.png")
+    with Image.open(png) as rendered:
+        rendered.convert("RGB").quantize(
+            colors=64, method=Image.Quantize.MEDIANCUT,
+            dither=Image.Dither.NONE,
+        ).save(indexed, optimize=True, dpi=(150, 150))
+    if indexed.stat().st_size > 64 * 1024:
+        raise RuntimeError("indexed PNG exceeds repository artifact limit")
+    os.replace(indexed, png)
     plt.close(fig)
 
 

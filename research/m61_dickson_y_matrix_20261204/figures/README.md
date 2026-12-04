@@ -9,6 +9,9 @@ M61 supplied-section control. The diagram contains no measured costs.
 and the prior study's exact same-cell [2+2 receipts](../../m61_dickson_quartic_solver_20261203/evidence/baseline_panel/).
 It emits `search-costs.svg`, `search-costs.png` at 150 dpi, and
 `search-costs.data.json` with source hashes and the copied per-cell values.
+Both PNG scripts use fixed indexed palettes after rendering, preserving
+150 dpi and keeping each image below the repository's 64 KiB Git artifact
+limit. The SVGs remain the editable color sources.
 From the repository root:
 
 ```sh
