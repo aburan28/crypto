@@ -1,4 +1,4 @@
-# P-192 ray class fields and non-Galois selectors: coset classification and the twisted-Kummer screen
+# P-192 ray class fields and non-Galois selectors: coset classification, twisted-Kummer and A4-torus screens
 
 2026-12-03 (America/Los_Angeles) · status: research certificate and bounded screen · [pcc:unverified]
 
@@ -16,8 +16,10 @@ for less than the reference expected rho work
    exact evaluator to a plain evaluator;
 3. a **coset Burnside lemma** giving the exact criterion for when a cover of
    the curve admits a total canonical F_p-rational point selector, together
-   with the classification of the cyclic cases and a bounded P-192 screen of
-   the resulting observable family;
+   with the classification of the cyclic cases, an explicit **A_4-twist
+   construction resolving the V_4 constructibility gate positively** (a
+   total selector with non-cyclic geometric monodromy, with closed form), and
+   bounded P-192 screens of both resulting observable families;
 4. finite controls, and a combinatorial census of the non-cyclic "total
    coset" structures that the theory leaves open.
 
@@ -274,7 +276,7 @@ confinement question is open but carries the full hardness of correlating a
 cover's Frobenius fixed-point condition with the ray sign.
 [pcc:unverified]
 
-## Non-cyclic total cosets and the constructibility gate
+## Non-cyclic total cosets: resolved for V_4 by an explicit A_4 twist
 
 The total-selector criterion is combinatorial, so it can be censused
 directly: control C8 enumerates, for every transitive group `Gamma` of
@@ -294,18 +296,96 @@ monodromy is **not** always cyclic:
 | 7 | `F_21` (T7k3) | `C_7` | 2 |
 | 7 | `F_42` (T7k4) | `C_7` / `D_14` / `F_21` | 5 / 2 / 1 |
 
-So combinatorially, total selectors exist with abelian non-cyclic
-(`V_4`) and genuinely non-abelian (`D_10`, `D_14`, Frobenius `21`) geometric
-monodromy. Whether any of these is **realizable** as an `F_p`-cover of the
-fixed curve `E` — for `Aut_Fp(E) = {+-1}`, the arithmetic normalizer must
-permute the intermediate subcovers of the geometric cover, which forces
-multiplicative relations (product-square conditions) among conjugate
-rational functions; the natural constant-field constructions are obstructed
-by an `H^2`-type sign product around the cycle (sketch, not proof, in this
-round) — is the named open gate of this lane. The cyclic census entries are
-exactly the isogeny and Kummer types classified above; the `V_4/D_10/D_14`
-entries have no known cover realization on a fixed prime-order curve.
+**Correction of the first draft of this report.** The draft claimed the
+natural constant-field constructions of these forms are obstructed by an
+`H^2`-type sign product. That is wrong: the obstruction was an artifact of
+testing the wrong function family (`z_i^2 = x - c_i`), and the *ratio*
+family below closes exactly. The `V_4`-in-`A_4` constructibility gate is
+therefore **resolved positively**: an explicit total-selector cover with
+non-cyclic geometric monodromy exists over every prime field.
 [pcc:unverified]
+
+### The A_4 twist and its closed-form total selector
+
+Let `c in F_{p^3}` have degree 3 over `F_p` and define on `E`
+
+`h = (x - c)/(x - c^p)`, so that `h * h^p * h^{p^2} = 1`
+
+(telescoping norm; verified at every tested point), and set `s := h^{p^2}`.
+Over `F_{p^3}`, let `Y = F_{p^3}(E)(sqrt(h), sqrt(h^p))` (biquadratic,
+geometric deck group `V_4`, assuming `[h]` and `[h^p]` independent mod
+squares — true for this `h` because `(x-c)/(x-c^p)` has simple divisor at
+`x = c, c^p`), and define the `sigma`-semilinear automorphism
+
+`sigma~ : sqrt(h) |-> sqrt(h^p)`, `sqrt(h^p) |-> s * sqrt(h) * sqrt(h^p)`.
+
+The relations are consistent because
+`(s sqrt(h) sqrt(h^p))^2 = s^2 h h^p = sigma(h^p)` by the choice
+`s^2 = sigma(h^p)/(h h^p)`, which holds since
+`sigma(s) * s * h^p = h * h^{p^2} * h^p = 1`. Then **`sigma~^3 = id`
+exactly**, because `sigma~^3(sqrt(h)) = sigma(s) * s * h^p * sqrt(h) =
+sqrt(h)`. The fixed field `X = Y^{sigma~}` satisfies `[F_p(X) : F_p(E)] =
+12/3 = 4`; the group `langle V_4, sigma~ rangle` has fixed field exactly
+`F_p(E)` (an element fixed by `V_4` lies in `F_{p^3}(E)`, and being fixed by
+`sigma~` forces `F_p`-coefficients), so by Artin counting
+`Gal(Y/F_p(E)) = A_4` with geometric monodromy `V_4` and Frobenius coset
+consisting of 3-cycles — a **total selector** by the coset criterion.
+[pcc:unverified]
+
+The selector has a closed form. For `P in E(F_p)`, `h(P)` is norm-one in
+`F_{p^3}^*`; the norm-one torus has order `p^2 + p + 1`, which is **odd**,
+so `h(P)` is always a square in `F_{p^3}`, and the two roots `+-z` have
+norms `+-N(z)` (odd degree). Hence exactly one root has norm `+1`:
+
+`z*(P) :=` the unique square root of `h(P)` with `N_{F_{p^3}/F_p}(z*) = +1`
+
+is the unique `F_p`-rational point of the fiber `(z_1, z_2) = (z*, z*^p)`.
+Equivalently `z* = h^{e_T}` with `e_T = 2^{-1} mod (p^2+p+1)`: the family is
+a **cubic-torus power family** — the same "power permutation" structure as
+the twisted Kummer family, but on the norm-one torus of `F_{p^3}` instead of
+`F_p^*`, and with non-cyclic geometric monodromy on the cover side. The
+selector is cheap: one exponentiation in `F_{p^3}` (about 5000 field
+multiplications, a few hundred group-addition equivalents), and it never
+degenerates on `F_p`-points (`c, c^p` are not in `F_p`, so `h(P) != 0`).
+Since `h(-P) = h(P)` and the norm-one root is unique, `z*(-P) = z*(P)`: the
+selector is `+-`-invariant, as a ray-sign candidate must be.
+[pcc:unverified]
+
+**Controls (a4_selector_screen.py, frozen in A4_SELECTOR_RESULTS.json).**
+At toy scale (`p = 7, 11, 19` with prime-order curves of orders 7, 13, 17),
+for **every** rational point of every curve: the norm-one identity holds; the
+fiber Frobenius permutation (computed as `sigma.(z_1,z_2) = ((s z_1 z_2)^p,
+z_1^p)` on the 4-point fiber) is well defined with cycle type exactly `[1,3]`
+— **totality with the predicted 3-cycle structure, 46/46 points** — and the
+selected point is the fixed one; `Tr(z*)` lands in `F_p`. On P-192
+(irreducible cubic `t^3 + t + 7`, `c = t`): all 16 public marks pass the same
+checks (norm 16/16, square-root 16/16, fiber `[1,3]` with selected fixed
+16/16), the identity `Theta = z* + z*^p + s z* z*^p = Tr(z*)` holds at every
+mark (it is forced by `N(z*) = 1`), and `z*(-P) = z*(P)` at every mark pair.
+[pcc:unverified]
+
+**Toy exactness artifact.** On the order-17 curve over `F_11`,
+`chi_p(Tr(z*(P)))` agrees with `chi_17(d)` on **16/16** nonzero marks (with
+`chi_17(2) = +1` and `[2]`-invariance 16/16), but the same curve with the
+second degree-3 element `c = t^2` gives only 12/16. The degree gate of the
+earlier rounds allows exactness at this size — a degree-`~8` algebraic
+function can realize a 16-point sign pattern when `(r-2) <= 2 D sqrt(p)` —
+and the `c`-dependence confirms a small-scale coincidence rather than
+structure. No other toy curve (orders 7 and 13 at `p = 7, 11, 19`) has an
+exact row. [pcc:unverified]
+
+**P-192 screen of the torus family.** `chi_p(Tr(z*(P)) - c_0)` for
+`c_0 in {0, 1, 2, x(G)}`, plus `chi_p(Tr(z*) x(P) - 1)`, `chi_p(Tr(z*) -
+x(P))` and bare `chi_p(Tr(z*))`, against `chi_r(d)` on the marks `d = 1..16`
+(11 rows; the `Theta` rows coincide with the `Tr` rows by the identity
+above): **no exact row** (best 11/16 at `c_0 = 2`, earliest mismatch at
+`d = 2`). Seeded 256-point panels (seed 20261203): 126–139 of 256 —
+compatible with an unbiased feature. **The A_4/torus family is total and
+cheap on P-192 but not exact at any tested parameter.** [pcc:unverified]
+
+The `D_10`, `D_14`, `F_21` census entries remain unconstructed; the ratio
+pattern above (norm-trivial classes in the relevant square-class module over
+the constant extension) is the template to try first.
 
 **Derangement census (context for partial selectors).** For all 460
 transitive groups of degrees 2 through 12 (301 at degree 12), the derangement
@@ -324,19 +404,28 @@ default type face the confinement gate above. [pcc:unverified]
    no coverage claim is made beyond the frozen panel. A positive-bias search
    over structured subfamilies (e.g. `e` from small `n^{-1}`, composite
    observables `Phi(x, y, h^e)`) is the cheapest next screen.
-2. **Non-cyclic total cosets.** Construct, or rule out, an `F_p`-cover of the
-   P-192 curve realizing a `V_4/D_10/D_14`-type total coset; the observable
-   would then be a new cheap total family outside the power permutations.
-   The cohomological obstruction sketch above is the starting point.
-3. **Confinement.** A cover whose failure set is confined to one doubling
+2. **Torus-family coverage.** The A_4 family was screened at one `c` (the
+   root of `t^3 + t + 7`), one observable (`Tr(z*)`; `Theta` coincides with
+   it), four constants and three composite shapes. The family includes all
+   norm-trivial `h in F_{p^3}(E)` and F_p-functions of `z*` (traces of
+   `z* g(P)` for rational `g`); only the structured subfamily above is
+   covered. The toy exactness artifact (16/16 at `F_11`, order 17,
+   c-dependent) shows exactness is reachable in this family at small scale
+   and therefore worth a bias search at structured parameters.
+3. **Non-cyclic total cosets beyond V_4.** The `D_10`, `D_14`, `F_21` census
+   entries remain unconstructed; the ratio/norm-trivial pattern of the
+   A_4-twist is the template (norm-trivial classes in the square-class
+   module over the relevant constant extension, with the descent closing
+   exactly).
+4. **Confinement.** A cover whose failure set is confined to one doubling
    cycle (one sign class) yields an exact default-selector evaluator; no
    candidate is known, and the canonical `n | (p-1)` families fail it at
    public marks.
-4. **Chebotarev effectivity in `d`.** The coset equidistribution statement is
+5. **Chebotarev effectivity in `d`.** The coset equidistribution statement is
    used without effective constants in the cover degree; for `d` between
    roughly `2^15` and `2^95` the counting gates of this round are not
    effective, though per-point selector evaluation already costs `Omega(d)`.
-5. **Ray class number.** `h_K` of the P-192 CM field exceeded a 120 s PARI
+6. **Ray class number.** `h_K` of the P-192 CM field exceeded a 120 s PARI
    budget by two routes; it only rescales the degree-`2^383` ray class group
    and gates nothing below.
 
@@ -347,15 +436,18 @@ From this directory:
 ```sh
 python3 twisted_kummer_screen.py > TWISTED_KUMMER_RESULTS.json
 sage toy_controls.sage            # writes TOY_CONTROLS_RESULTS.json
+python3 a4_selector_screen.py     # writes A4_SELECTOR_RESULTS.json
 ```
 
 `twisted_kummer_screen.py` needs python3 >= 3.8 and sympy; it is
 deterministic (seed 20261203 for the panels). `toy_controls.sage` needs Sage
-with the transitive-groups database (GAP). Both completed on this host
-(2026-12-03): the P-192 screen in 16 s wall, the controls in 13 s wall.
-Hashes are recorded in `RESULTS_HASHES.txt`. The scalar `d` appears only in
-the verification labels; every evaluator receives point coordinates only.
-[pcc:unverified]
+with the transitive-groups database (GAP). `a4_selector_screen.py` is pure
+python3 (no dependencies) and deterministic (seed 20261203 for the panels).
+All three completed on this host (2026-12-03): the twisted-Kummer screen in
+16 s wall, the Sage controls in 13 s wall, the A_4 selector script in 15 s
+wall. Hashes are recorded in `RESULTS_HASHES.txt`. The scalar `d` appears
+only in the verification labels; every evaluator receives point coordinates
+only. [pcc:unverified]
 
 ## Sources and proof obligations
 
@@ -365,7 +457,11 @@ the verification labels; every evaluator receives point coordinates only.
   effective constants**; that is a proof obligation, not a citation gap.
 - The `F_p`-form classification of cyclic covers (constant twists and `[-1]`
   only, for `Aut(E) = {+-1}`) is a sketch; a cohomological proof is an open
-  obligation.
+  obligation. The A_4-twist construction (norm-trivial `h`, `sigma~^3 = id`,
+  Artin counting for `Gal = A_4`, the odd-order torus square-root totality)
+  is proved above at the level of function-field identities; the independent
+  cover-theoretic verification is the exhaustive toy and P-192 fiber
+  permutations in A4_SELECTOR_RESULTS.json, not a formal proof.
 - Shparinski–Stange, *Character Sums with Division Polynomials*, Lemma 4.1,
   remains the gate behind every low-degree exactness argument quoted here.
 - Shoup, *Lower Bounds for Discrete Logarithms and Related Problems*, fixes
