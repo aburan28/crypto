@@ -216,7 +216,7 @@ fn main() {
         .filter_map(|(_, i)| i.as_ref())
         .map(|i| u(i, &["relation_native", "pkm_implicit_grid_refusals"]))
         .sum();
-    let out = json!({"schema":"pdp-implicit-base-check/v1","amended_a1":amended,"implicit_grid_refusals_total":refusals,"implicit_decoder_per_group":decode.iter().map(|(k,g)| (k.clone(), json!({"attempts":g[0],"rank_queries_sum":g[1],"rank_queries_max":g[2],"rank_fp_mults_sum":g[3],"rank_fp_mults_max":g[4],"sqrt_solves_sum":g[5]}))).collect::<BTreeMap<_,_>>(),"run_dir":dir,
+    let out = json!({"schema":"pdp-implicit-base-check/v1","amended_a1":amended,"implicit_grid_refusals_total":refusals,"implicit_decoder_per_group":decode.iter().map(|(k,g)| (k.clone(), json!({"attempts":g[0],"rank_queries_sum":g[1],"rank_queries_max":g[2],"rank_fp_mults_sum":g[3],"rank_fp_mults_max":g[4],"rank_fp_mults_mean":if g[0] > 0 { g[3] as f64 / g[0] as f64 } else { 0.0 },"sqrt_solves_sum":g[5]}))).collect::<BTreeMap<_,_>>(),"run_dir":dir,
         "processes":exits.len(),"nonzero_exits":exits.values().filter(|&&c| c != 0).count(),
         "parity_classes":table,"a1_exceptions":a1_exceptions,"a2_exceptions":a2_exceptions,
         "a3_exceptions":a3_exceptions,"errors":errors,"setup_ladder":setup,"setup_slopes":slopes,

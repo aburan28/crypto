@@ -19,7 +19,7 @@ Implementation written, release build of the two examples in progress. No panel 
 4. RESULTS.md, report with graph and PDF, session log, workspace results-index record.
 
 ## Runs in flight
-None yet; the panel run (650 processes, local, one CPU, 4 GiB cap, 30 s deadline each) starts after the build.
+None. run-20261204T0013Z finished (650 processes, 2 engine-limit errors at p = 65537 t = 16 in both arms); results in RESULTS.md: A2 and A3 pass, frozen A1 fails only on a checker misclassification, labelled amendment A1' passes. Remaining for PDP-gate 1: session log, workspace results-index record and model outcome, PR updates.
 
 ## Stop and success conditions
 Accept: A1 parity, A2 truth, A3 no list or map entries and no 2^t term in implicit set-up. Kill: a cold step other than the grid fallback needs the base list, or a non-censoring parity exception.
