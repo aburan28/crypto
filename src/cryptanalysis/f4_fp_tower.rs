@@ -1238,6 +1238,9 @@ pub struct TowerF4Options {
     /// Called with each step's number (from 1) and trace as soon as the step
     /// ends, so that a run that dies still leaves its trace.
     pub on_step: Option<fn(usize, &StepTrace)>,
+    /// Optional stage progress for a process that may be stopped externally.
+    /// Observation only: the callback cannot alter rows or the verdict.
+    pub on_progress: Option<fn(&TowerF4Progress)>,
     /// Called once if a stop cuts a step off, at the moment it does, with
     /// the step's number, whether the stop is `oversize` (else the
     /// deadline), and the step as far as it got
@@ -2918,6 +2921,7 @@ impl TowerF4Options {
             max_nnz: None,
             max_dense: None,
             on_step: None,
+            on_progress: None,
             on_stop: None,
             on_sig_step: None,
             full_rank_exit: true,
@@ -2942,6 +2946,10 @@ impl TowerF4Options {
         self.on_step = Some(f);
         self
     }
+    pub fn on_progress(mut self, f: fn(&TowerF4Progress)) -> Self {
+        self.on_progress = Some(f);
+        self
+    }
     pub fn with_budget(mut self, budget: Duration) -> Self {
         self.deadline = Some(Instant::now() + budget);
         self
@@ -2958,6 +2966,19 @@ impl TowerF4Options {
         self.max_dense = Some(entries);
         self
     }
+}
+
+/// A bounded observation of one F4 stage, emitted only when requested.
+#[derive(Clone, Debug)]
+pub struct TowerF4Progress {
+    pub step: usize,
+    pub phase: &'static str,
+    pub done: usize,
+    pub total: usize,
+    pub cols: usize,
+    pub nnz: u64,
+    pub dense_entries: u64,
+    pub muladds: u64,
 }
 
 /// One F4 step, for traces.
@@ -3491,6 +3512,10 @@ pub(crate) enum Stop {
 /// Counters of one elimination, for the trace.
 #[derive(Default)]
 pub(crate) struct ElimStats {
+    pub(crate) progress: Option<fn(&TowerF4Progress)>,
+    pub(crate) progress_step: usize,
+    pub(crate) progress_cols: usize,
+    pub(crate) progress_nnz: u64,
     /// S-rows that the reducers alone do not reduce to zero, among those
     /// reduced.
     pub(crate) residual_rows: usize,
@@ -3515,6 +3540,23 @@ pub(crate) struct ElimStats {
     pub(crate) useful: Vec<u32>,
     /// Output (when `record_deps`): `(q_lead_l, used_earlier_q_leads)` per entry in `useful`.
     pub(crate) useful_deps: Vec<(u32, Vec<u32>)>,
+}
+
+impl ElimStats {
+    fn emit(&self, phase: &'static str, done: usize, total: usize) {
+        if let Some(f) = self.progress {
+            f(&TowerF4Progress {
+                step: self.progress_step,
+                phase,
+                done,
+                total,
+                cols: self.progress_cols,
+                nnz: self.progress_nnz,
+                dense_entries: self.dense_entries,
+                muladds: self.muladds,
+            });
+        }
+    }
 }
 
 /// Forms row `k` of a set of rows on demand.
@@ -3580,7 +3622,54 @@ pub(crate) fn eliminate(
     st.q_cols = nq;
     let tail_len = |c: u32| nq - q_start[c as usize] as usize;
     st.dense_entries = piv_leads.iter().map(|&c| tail_len(c) as u64).sum();
-    if max_dense.is_some_and(|cap| st.dense_entries > cap) {
+    st.emit("reducer_start", 0, piv_leads.len());
+    let over_cap = max_dense.is_some_and(|cap| st.dense_entries > cap);
+    // On an observed over-cap step, measure the dependency-closed part of B'
+    // before preserving the original full-block size guard. Replay already
+    // uses this closure to omit reducers that no S-row can reach.
+    let reachable: Option<Vec<bool>> = (st.prune_reducers || (over_cap && st.progress.is_some()))
+        .then(|| {
+            let mut need = vec![false; piv_leads.len()];
+            let mut work: Vec<u32> = Vec::new();
+            let mark = |row: &Row, from: usize, need: &mut Vec<bool>, work: &mut Vec<u32>| {
+                for &c in &row.cols[from..] {
+                    if q_of[c as usize] == NONE {
+                        let j = pivot_of[c as usize];
+                        if !need[j as usize] {
+                            need[j as usize] = true;
+                            work.push(j);
+                        }
+                    }
+                }
+            };
+            for k in 0..n_s {
+                mark(&s_row(k), 0, &mut need, &mut work);
+            }
+            while let Some(j) = work.pop() {
+                mark(&piv_row(j as usize), 1, &mut need, &mut work);
+            }
+            need
+        });
+    if over_cap {
+        if let (Some(f), Some(need)) = (st.progress, reachable.as_ref()) {
+            let reached = need.iter().filter(|&&yes| yes).count();
+            let dense_entries = piv_leads
+                .iter()
+                .zip(need)
+                .filter(|(_, yes)| **yes)
+                .map(|(&lead, _)| tail_len(lead) as u64)
+                .sum();
+            f(&TowerF4Progress {
+                step: st.progress_step,
+                phase: "reachable_probe",
+                done: reached,
+                total: piv_leads.len(),
+                cols: st.progress_cols,
+                nnz: st.progress_nnz,
+                dense_entries,
+                muladds: st.muladds,
+            });
+        }
         return Err(Stop::Oversize);
     }
     let expired = AtomicBool::new(false);
@@ -3609,28 +3698,7 @@ pub(crate) fn eliminate(
     }
     let mut bred: Vec<Vec<u32>> = vec![Vec::new(); n_piv];
     // A replay forms `B'` only for the reducers its S-rows reach.
-    let needed: Option<Vec<bool>> = st.prune_reducers.then(|| {
-        let mut need = vec![false; n_piv];
-        let mut work: Vec<u32> = Vec::new();
-        let mark = |row: &Row, from: usize, need: &mut Vec<bool>, work: &mut Vec<u32>| {
-            for &c in &row.cols[from..] {
-                if q_of[c as usize] == NONE {
-                    let j = pivot_of[c as usize];
-                    if !need[j as usize] {
-                        need[j as usize] = true;
-                        work.push(j);
-                    }
-                }
-            }
-        };
-        for k in 0..n_s {
-            mark(&s_row(k), 0, &mut need, &mut work);
-        }
-        while let Some(j) = work.pop() {
-            mark(&piv_row(j as usize), 1, &mut need, &mut work);
-        }
-        need
-    });
+    let needed = if st.prune_reducers { reachable } else { None };
     const BLOCK: usize = 64;
     for (b, block) in order.chunks(BLOCK).enumerate() {
         let first = (b * BLOCK) as u32;
@@ -3683,9 +3751,13 @@ pub(crate) fn eliminate(
             }
             bred[k as usize] = acc.iter().map(|&x| fp.reduce(x) as u32).collect();
         }
+        if b % 16 == 0 || (b + 1) * BLOCK >= n_piv {
+            st.emit("reducer", ((b + 1) * BLOCK).min(n_piv), n_piv);
+        }
     }
     let residues_started = Instant::now();
     st.ms_reducers = (residues_started - started).as_secs_f64() * 1e3;
+    st.emit("residue_start", 0, n_s);
 
     // 2 and 3. The S-rows, in chunks. `ech[l]` is the pivot with lead `l`
     // (a Q index), stored from `l` on, with 1 at `l`; empty when there is
@@ -3706,7 +3778,7 @@ pub(crate) fn eliminate(
     if nq == 0 {
         st.full_rank_after = Some(0);
     }
-    for rows in all.chunks(chunk) {
+    for (chunk_index, rows) in all.chunks(chunk).enumerate() {
         if full_rank_exit && leads.len() == nq {
             // Added to the rows the previous chunk skipped after its echelon
             // filled.
@@ -3841,8 +3913,12 @@ pub(crate) fn eliminate(
         done += rows.len();
         leads.extend(new_leads);
         leads.sort_unstable();
+        if chunk_index % 16 == 0 || done == n_s {
+            st.emit("residue", done, n_s);
+        }
     }
     st.ms_residues = residues_started.elapsed().as_secs_f64() * 1e3;
+    st.emit("eliminate_done", done, n_s);
 
     Ok(Echelon {
         q_col,
@@ -4559,6 +4635,18 @@ fn f4_tower_cached(
         s.pairs = rest;
         rep.steps += 1;
         rep.degree_reached = rep.degree_reached.max(d);
+        if let Some(f) = opts.on_progress {
+            f(&TowerF4Progress {
+                step: rep.steps,
+                phase: "step_start",
+                done: 0,
+                total: selected.len(),
+                cols: 0,
+                nnz: 0,
+                dense_entries: 0,
+                muladds: 0,
+            });
+        }
         let mut tr = StepTrace {
             degree: d,
             ..Default::default()
@@ -4809,8 +4897,13 @@ fn f4_tower_cached(
         let mut st = ElimStats {
             prune_reducers: rstep.is_some(),
             record_deps: opts.record_trace,
+            progress: opts.on_progress,
+            progress_step: rep.steps,
+            progress_cols: n_cols,
+            progress_nnz: nnz,
             ..Default::default()
         };
+        st.emit("rows_ready", 0, piv.len() + s_list.len());
         let result = eliminate(
             fp,
             n_cols,
@@ -5002,7 +5095,31 @@ fn f4_tower_cached(
         }
     }
     record(&mut rep, learned);
+    if let Some(f) = opts.on_progress {
+        f(&TowerF4Progress {
+            step: rep.steps,
+            phase: "basis_start",
+            done: 0,
+            total: s.polys.len(),
+            cols: rep.max_cols,
+            nnz: rep.max_nnz,
+            dense_entries: rep.max_dense_entries,
+            muladds: rep.muladds,
+        });
+    }
     rep.basis = active_basis(&s);
+    if let Some(f) = opts.on_progress {
+        f(&TowerF4Progress {
+            step: rep.steps,
+            phase: "basis_done",
+            done: rep.basis.len(),
+            total: s.polys.len(),
+            cols: rep.max_cols,
+            nnz: rep.max_nnz,
+            dense_entries: rep.max_dense_entries,
+            muladds: rep.muladds,
+        });
+    }
     finish(rep)
 }
 
