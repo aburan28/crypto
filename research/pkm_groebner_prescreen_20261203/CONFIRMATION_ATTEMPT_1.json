@@ -1,0 +1,54 @@
+{
+  "schema": "pkm-groebner-prescreen-confirmation-attempt/v1",
+  "study": "pkm-groebner-prescreen-20261203-v1",
+  "source_revision": "e59796ce914bd4e253d4b424a6bad4fd926d0df0",
+  "workflow_run": 47036135273,
+  "workflow_job": 144012692022,
+  "workflow_url": "https://github.com/isogeny-labs/crypto/actions/runs/47036135273",
+  "source_hashes": {
+    "Cargo.lock": "192c1d7e8bf2c3bbfb084721d192a6ab08d86d67adbb452cc3f79cff70ccfec0",
+    "pkm_groebner_prescreen": "81d7a90d12c2e5bf80b3f8b84212f95387b48f24b6f440ee984256eb11afb5fb"
+  },
+  "status": "censored_by_invalid_driver_invariant",
+  "completed_seeds": [
+    {
+      "seed": 20261185,
+      "pairs": 2,
+      "reference_total_gae": 133770390.76288193,
+      "candidate_total_gae": 23516950.80261246,
+      "e2e_gae_candidate_over_reference": 0.17580086795364172,
+      "reference_f4_multiply_adds": 2050544916,
+      "candidate_f4_multiply_adds": 262655168,
+      "f4_ops_candidate_over_reference": 0.12809042413582516,
+      "correctness_passed": true,
+      "exit_status": 0
+    },
+    {
+      "seed": 20261221,
+      "pairs": 2,
+      "reference_total_gae": 66745699.17576689,
+      "candidate_total_gae": 17354793.05043273,
+      "e2e_gae_candidate_over_reference": 0.2600136527857913,
+      "reference_f4_multiply_adds": 1035823736,
+      "candidate_f4_multiply_adds": 197027764,
+      "f4_ops_candidate_over_reference": 0.19021360213355837,
+      "correctness_passed": true,
+      "exit_status": 0
+    }
+  ],
+  "censored_seed": {
+    "seed": 20261276,
+    "exit_status": 101,
+    "panic_location": "examples/pkm_groebner_prescreen.rs:212",
+    "observed_prescreen_calls": 178,
+    "observed_targets_tried": 181,
+    "cause": "Three guarded repeated targets count as trials but do not invoke the oracle. The driver incorrectly required prescreen_calls == targets_tried."
+  },
+  "artifact": {
+    "name": "pkm-prescreen-confirmation-47036135273-1",
+    "id": 15687546857,
+    "sha256": "ea01fb1bd6ae310a53587f384d486ba39f473ba5e892d59e24a55612eae91024",
+    "retention_days": 30
+  },
+  "disposition": "Retain the attempt. Repair only the audit invariant to require prescreen_calls + repeated_targets_skipped == targets_tried; do not change the algorithm, fixtures, target streams, pair counts, or gates. Rerun the full frozen panel from newly pinned source."
+}
