@@ -1,0 +1,48 @@
+{
+ "claim_type": "data",
+ "created_at": "2026-12-03T17:37:36Z",
+ "id": "PCC-20261203-45cf81",
+ "kind": "theorem",
+ "producer": {
+  "commit": "5a7a10b8597b50aa5921682245ea45baf3827194",
+  "model": "",
+  "session": "session_01A52AU1SoAnVXz4frdm4Ag6"
+ },
+ "proofs": [
+  {
+   "decl_sha256": "26f031e8237322b27cdfec1f32074ce503ef618dea21cae311d871fc8899ce1e",
+   "kind": "lean",
+   "project": "research/nongalois_rcf_tnfs_20261202/lean",
+   "theorem": "SplitPrimeNotInert.not_isPrime_span"
+  },
+  {
+   "decl_sha256": "196711e9b5ece437f03ec1ae42abc5c81ab3596ae106f96c90613b9d5c453a32",
+   "kind": "lean",
+   "project": "research/nongalois_rcf_tnfs_20261202/lean",
+   "theorem": "SplitPrimeNotInert.bn254_not_inert"
+  },
+  {
+   "decl_sha256": "add5403646cf3ad627b5a1b0ab8d83f2c1de6386044a473be6689957f0b5088e",
+   "kind": "lean",
+   "project": "research/nongalois_rcf_tnfs_20261202/lean",
+   "theorem": "SplitPrimeNotInert.bls12381_not_inert"
+  },
+  {
+   "kind": "attestation",
+   "subject": {
+    "path": "research/nongalois_rcf_tnfs_20261202/lean/PROOF_MAP.md",
+    "sha256": "0505ad31df661267eae4bd435cd4c4a421058fe736f6da8d2d98fe56f67aa921"
+   }
+  },
+  {
+   "kind": "attestation",
+   "subject": {
+    "path": "research/nongalois_rcf_tnfs_20261202/lean/RECEIPT.md",
+    "sha256": "86544510ca88c4bd08231e40b2fd1e1b539a8a10c2888e54f80a0a7d41dd5050"
+   }
+  }
+ ],
+ "schema": "pcc.claim/v1",
+ "scope": "Generic number-field statement plus the BN254/BLS12-381 instances with primality as a hypothesis. The Dedekind-Kummer bridge (h irreducible mod p => p inert) and the per-field PARI/GP factorizations are not formalized.",
+ "statement": "Lean 4 (toolchain v4.34.1, Mathlib d13f23b7), kernel-checked: for a number field L with omega in O_L satisfying omega^2+omega+1 = 0, and a prime p != 3 such that X^2+X+1 has a root in ZMod p, the ideal p*O_L is not prime, i.e. p is not inert in L (SplitPrimeNotInert.not_isPrime_span); for prime p with p % 3 = 1 the same holds (not_isPrime_span_of_mod_three); the BN254 (EIP-197) and BLS12-381 base-field primes are 1 mod 3, so, given their primality, neither is inert in any number field containing Q(sqrt(-3)), in particular in any ray class field of Q(sqrt(-3)) such as H_39 (bn254_not_inert, bls12381_not_inert)."
+}
