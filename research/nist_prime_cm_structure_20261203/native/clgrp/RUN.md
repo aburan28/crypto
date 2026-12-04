@@ -54,3 +54,14 @@ Status: `pod.sh status ID TAG`. Fetch: `pod.sh fetch ID runTAG/rel.W out` (HTTP,
 
 The S3 resume checkpoint (`scripts/checkpoint.sh`) is not available in this session (no AWS
 credentials); this file is the checkpoint.
+
+## Yield (relations among factor-base primes, after large-prime combining)
+
+| elapsed | relation lines | rows after phase 0 | note |
+|---|---|---|---|
+| 2.23 h | 1,790,737 | 12,746 | 8225 full + ~4521 cycles |
+| 4.53 h | 3,714,789 | 64,197 | 17162 full + ~47000 cycles |
+
+Rows grow like t^2.3 (double-large-prime cycles grow quadratically), so full rank (141718) plus 25%
+excess (~177k) is projected at about 7.1 h (~05:20 UTC). The 12 h runs have ample margin; the
+collection can stop once the LA succeeds, before the 18 h self-stop.
