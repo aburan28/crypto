@@ -157,11 +157,17 @@ instrument commit. V2 reads the one common arm commit and uploads exactly its
 - This local machine has no NVIDIA device or nvcc. The prospective RunPod
   route can produce shared-pod L0 engineering evidence; an accepted performance
   promotion still requires L2 or stronger isolation.
+- Checkpoint custody is blocked before launch. Local upload has no token or AWS
+  identity. GitHub run `47256362552` confirmed the repository checkpoint token
+  is empty; run `47256489550` used the established artifact-key fallback, but
+  S3 rejected that key as nonexistent. No pod, spend or affected timing exists.
 
 ## Exact next actions
 
-1. Run `scripts/checkpoint.sh push` and `scripts/checkpoint.sh gate` from
-   `/workspace/crypto`; do not launch if the gate fails.
+1. Renew/provide the scoped checkpoint upload token (or repair the authorized
+   artifact-bucket identity), then run `scripts/checkpoint.sh push` and
+   `scripts/checkpoint.sh gate` from `/workspace/crypto`; do not launch if the
+   gate fails.
 2. Read live RunPod balance/capacity without creating a pod. Reconcile the USD
    3.00 ceiling, one-pod limit, zero retry allowance, and any other active pods.
 3. If admitted, run exactly
