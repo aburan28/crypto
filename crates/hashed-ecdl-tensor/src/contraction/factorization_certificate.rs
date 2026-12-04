@@ -37,7 +37,8 @@ use crate::packing_provenance_certificate::{
 use crate::retained_tensor_certificate::{
     projection as retained_tensor_projection, verify as verify_retained_tensor,
     Certificate as RetainedTensorCertificate, EntryTable as RetainedEntryTable,
-    SCHEMA as RETAINED_TENSOR_SCHEMA,
+    SCHEMA as RETAINED_TENSOR_SCHEMA, SOURCE_EQUALITY, SOURCE_EQUALITY_FALSE, SOURCE_EQUALITY_TRUE,
+    SOURCE_PREDICATE_PROGRAM,
 };
 use crate::Limits;
 use std::collections::BTreeSet;
@@ -395,14 +396,25 @@ fn retained_tensor_certificate(
     ] {
         for (vertex, tensor_vertex) in vertices.iter().enumerate() {
             let arity = tensor_vertex.edges.len();
-            let TensorKind::Boolean(predicate) = &tensor_vertex.tensor.kind else {
-                panic!("retained certificate source is not Boolean")
+            let (source_kind, predicate_program) = match &tensor_vertex.tensor.kind {
+                TensorKind::Boolean(predicate) => (
+                    SOURCE_PREDICATE_PROGRAM,
+                    predicate
+                        .canonical_program()
+                        .expect("retained certificate source lacks canonical program")
+                        .to_bytes()
+                        .unwrap(),
+                ),
+                TensorKind::Equality(pin) => (
+                    match pin {
+                        None => SOURCE_EQUALITY,
+                        Some(false) => SOURCE_EQUALITY_FALSE,
+                        Some(true) => SOURCE_EQUALITY_TRUE,
+                    },
+                    Vec::new(),
+                ),
+                TensorKind::Packet(_) => panic!("retained certificate source is a packet"),
             };
-            let predicate_program = predicate
-                .canonical_program()
-                .expect("retained certificate source lacks canonical program")
-                .to_bytes()
-                .unwrap();
             let value_count = 1usize.checked_shl(u32::try_from(arity).unwrap()).unwrap();
             let source_ring = current_ring
                 .at_precision(tensor_vertex.tensor.creation_precision, meter)
@@ -425,6 +437,7 @@ fn retained_tensor_certificate(
                 source: OldTensorSource { side, vertex },
                 arity,
                 creation_precision: tensor_vertex.tensor.creation_precision,
+                source_kind,
                 predicate_program,
                 source_values,
                 lifted_values,
@@ -970,21 +983,42 @@ fn independent_certificate_checks_all_six_factorization_obligations() {
         length: 2,
         array: 4,
     };
-    let conditional_vertices: Vec<_> = (0..3)
+    let conditional_left: Vec<_> = (0..3)
         .map(|edge| TensorVertex {
             tensor: programmed_true_bit_predicate(edge),
             edges: vec![edge],
         })
         .collect();
+    let conditional_right = vec![
+        TensorVertex {
+            tensor: Arc::new(Tensor {
+                creation_precision: 3,
+                kind: TensorKind::Equality(None),
+            }),
+            edges: vec![0, 1],
+        },
+        TensorVertex {
+            tensor: programmed_true_bit_predicate(1),
+            edges: vec![2],
+        },
+    ];
     let conditional_graph = Bipartite {
-        left: conditional_vertices.clone(),
-        right: conditional_vertices,
-        edges: (0..3)
-            .map(|vertex| Edge {
-                left: (vertex, 0),
-                right: (vertex, 0),
-            })
-            .collect(),
+        left: conditional_left,
+        right: conditional_right,
+        edges: vec![
+            Edge {
+                left: (0, 0),
+                right: (0, 0),
+            },
+            Edge {
+                left: (1, 0),
+                right: (0, 1),
+            },
+            Edge {
+                left: (2, 0),
+                right: (1, 0),
+            },
+        ],
     };
     conditional_graph.validate().unwrap();
     let conditional_packing =
@@ -1039,13 +1073,13 @@ fn independent_certificate_checks_all_six_factorization_obligations() {
     )
     .unwrap();
     assert_eq!(retained_summary.edges, 3);
-    assert_eq!(retained_summary.tables, 6);
+    assert_eq!(retained_summary.tables, 5);
     assert_eq!(retained_summary.values, 12);
     assert_eq!(retained_summary.coordinates, 48);
-    assert_eq!(retained_summary.program_bytes, 364);
-    for table in &retained_certificate.tables {
+    assert_eq!(retained_summary.program_bytes, 252);
+    for &table in &[0usize, 1, 2, 4] {
         assert_eq!(
-            table.source_values,
+            retained_certificate.tables[table].source_values,
             vec![
                 vec![BigUint::zero(); 4],
                 vec![
@@ -1057,6 +1091,47 @@ fn independent_certificate_checks_all_six_factorization_obligations() {
             ]
         );
     }
+    assert_eq!(
+        retained_certificate.tables[3].source_values,
+        vec![
+            vec![
+                BigUint::one(),
+                BigUint::zero(),
+                BigUint::zero(),
+                BigUint::zero()
+            ],
+            vec![BigUint::zero(); 4],
+            vec![BigUint::zero(); 4],
+            vec![
+                BigUint::one(),
+                BigUint::zero(),
+                BigUint::zero(),
+                BigUint::zero()
+            ]
+        ]
+    );
+    let mut false_pinned_equality = retained_certificate.clone();
+    false_pinned_equality.tables[3].source_kind = SOURCE_EQUALITY_FALSE;
+    false_pinned_equality.tables[3].source_values[3][0] = BigUint::zero();
+    false_pinned_equality.tables[3].lifted_values[3][0] = BigUint::zero();
+    verify_retained_tensor(
+        &conditional_provenance,
+        &conditional_certificate,
+        &false_pinned_equality,
+        &mut meter,
+    )
+    .unwrap();
+    let mut true_pinned_equality = retained_certificate.clone();
+    true_pinned_equality.tables[3].source_kind = SOURCE_EQUALITY_TRUE;
+    true_pinned_equality.tables[3].source_values[0][0] = BigUint::zero();
+    true_pinned_equality.tables[3].lifted_values[0][0] = BigUint::zero();
+    verify_retained_tensor(
+        &conditional_provenance,
+        &conditional_certificate,
+        &true_pinned_equality,
+        &mut meter,
+    )
+    .unwrap();
     let mut bad_retained_source = retained_certificate.clone();
     bad_retained_source.tables[0].source_values[0][0] =
         BigUint::one() << bad_retained_source.tables[0].creation_precision;
@@ -1105,7 +1180,33 @@ fn independent_certificate_checks_all_six_factorization_obligations() {
             &mut meter,
         )
         .unwrap_err(),
-        "retained entry predicate program value"
+        "retained entry source semantics value"
+    );
+    let mut bad_retained_kind = retained_certificate.clone();
+    bad_retained_kind.tables[3].source_kind = 9;
+    assert_eq!(
+        verify_retained_tensor(
+            &conditional_provenance,
+            &conditional_certificate,
+            &bad_retained_kind,
+            &mut meter,
+        )
+        .unwrap_err(),
+        "retained entry source kind"
+    );
+    let mut bad_retained_equality_shape = retained_certificate.clone();
+    bad_retained_equality_shape.tables[3]
+        .predicate_program
+        .push(0);
+    assert_eq!(
+        verify_retained_tensor(
+            &conditional_provenance,
+            &conditional_certificate,
+            &bad_retained_equality_shape,
+            &mut meter,
+        )
+        .unwrap_err(),
+        "retained entry equality source shape"
     );
     let mut bad_retained_topology = retained_certificate.clone();
     bad_retained_topology.tables[0].source.side = ParentSide::Column;
@@ -1507,13 +1608,13 @@ native conditional three-edge fixture. -/\ndef conditionalPacketBundleWitnessNum
         &mut meter,
     )
     .unwrap();
-    assert_eq!(retained_projection.len(), 537);
+    assert_eq!(retained_projection.len(), 422);
     let mut retained_bundle =
         Vec::with_capacity(3 + polynomial_bundle.len() + retained_projection.len());
     retained_bundle.extend([1, polynomial_bundle.len(), retained_projection.len()]);
     retained_bundle.extend_from_slice(&polynomial_bundle);
     retained_bundle.extend_from_slice(&retained_projection);
-    assert_eq!(retained_bundle.len(), 1003);
+    assert_eq!(retained_bundle.len(), 888);
     let retained_bundle_fixture = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../research/curve25519_subex_pivot_20261125/",
@@ -1617,7 +1718,35 @@ Curve25519RetainedTensorNativeWitness\n"
     .split(',')
     .map(|value| value.parse().unwrap())
     .collect();
-    let observed_label_values = packing_label_projection(&conditional_provenance).unwrap();
+    // Keep the original all-unary packing-label control independent from the
+    // mixed equality-source retained fixture above.
+    let label_vertices: Vec<_> = (0..3)
+        .map(|edge| TensorVertex {
+            tensor: programmed_true_bit_predicate(edge),
+            edges: vec![edge],
+        })
+        .collect();
+    let label_graph = Bipartite {
+        left: label_vertices.clone(),
+        right: label_vertices,
+        edges: (0..3)
+            .map(|vertex| Edge {
+                left: (vertex, 0),
+                right: (vertex, 0),
+            })
+            .collect(),
+    };
+    label_graph.validate().unwrap();
+    let label_packing =
+        packing::pack(&label_graph, &conditional_parameters, 2, &mut meter).unwrap();
+    let label_provenance = packing_provenance(
+        &label_graph,
+        &label_packing,
+        &conditional_parameters,
+        0,
+        Some(2),
+    );
+    let observed_label_values = packing_label_projection(&label_provenance).unwrap();
     assert_eq!(observed_label_values, label_fixture_values);
     let mut bad_degree_cap = conditional_provenance.clone();
     bad_degree_cap.source_degree_cap = Some(0);
@@ -1705,22 +1834,22 @@ Curve25519RetainedTensorNativeWitness\n"
     let packing_description = packing_description_envelope(&conditional_provenance).unwrap();
     assert_eq!(
         serde_json::to_vec(&conditional_provenance).unwrap().len(),
-        414
+        410
     );
-    assert_eq!(packing_description.scalar_atoms, 34);
-    assert_eq!(packing_description.json_bytes_bound, 4_672);
-    assert_eq!(packing_description.canonical_binary_bits_bound, 2_564);
+    assert_eq!(packing_description.scalar_atoms, 32);
+    assert_eq!(packing_description.json_bytes_bound, 4_544);
+    assert_eq!(packing_description.canonical_binary_bits_bound, 2_560);
     let child_description = child_family_description_envelope(&conditional_children).unwrap();
     assert_eq!(child_description.certificates, 8);
-    assert_eq!(child_description.scalar_atoms, 256);
-    assert_eq!(child_description.json_bytes_bound, 37_440);
-    assert_eq!(child_description.canonical_binary_bits_bound, 21_824);
+    assert_eq!(child_description.scalar_atoms, 240);
+    assert_eq!(child_description.json_bytes_bound, 35_648);
+    assert_eq!(child_description.canonical_binary_bits_bound, 21_008);
     assert_eq!(
         conditional_children
             .iter()
             .map(|child| serde_json::to_vec(child).unwrap().len())
             .sum::<usize>(),
-        3_764
+        3_632
     );
     let node = NodeRefinementCertificate {
         schema: NODE_REFINEMENT_SCHEMA,

@@ -142,62 +142,103 @@ theorem retainedOldTerm_apply
 
 /-! ## Imported retained entries for the conditional fixture -/
 
-/-- Each conditional-fixture retained source tensor is the unique unary
-parent vertex owning one endpoint incidence in its selected group. -/
-abbrev ConditionalRetainedVertex
+/-- Incidences in one checked child group. -/
+abbrev ConditionalRetainedIncidence
     (target : PacketChildGroup conditionalPacketBundle) :=
   {incidence : PacketChildIncidence conditionalPacketBundle //
     childGroup conditionalPacketBundle conditionalPacketBundle_valid
       incidence = target}
 
-/-- A unary retained vertex has one source-ordered port. -/
-abbrev ConditionalRetainedPort
-    (_target : PacketChildGroup conditionalPacketBundle)
-    (_vertex : ConditionalRetainedVertex _target) := PUnit
-
-/-- Sigma of the unique unary port is exactly the checked incidence fiber. -/
-def conditionalRetainedIncidenceEquiv
-    (target : PacketChildGroup conditionalPacketBundle) :
-    (Sigma (ConditionalRetainedPort target)) ≃ ConditionalRetainedVertex target where
-  toFun value := value.1
-  invFun vertex := ⟨vertex, PUnit.unit⟩
-  left_inv := by
-    intro value
-    rcases value with ⟨vertex, port⟩
-    cases port
-    rfl
-  right_inv := by intro; rfl
-
-/-- Source table selected by an endpoint: rows occupy tables zero through two,
-then columns occupy tables three through five. -/
+/-- Source table selected by an endpoint, derived from the checked retained
+edge fields rather than a one-incidence-per-vertex shortcut. -/
 def conditionalRetainedTable
     (incidence : PacketChildIncidence conditionalPacketBundle) : ℕ :=
-  if incidence.2 then 3 + incidence.1.val else incidence.1.val
+  if incidence.2 then
+    conditionalRetainedTensorBundle.retained.rowCount +
+      conditionalRetainedTensorBundle.retained.edgeField incidence.1.val 2
+  else conditionalRetainedTensorBundle.retained.edgeField incidence.1.val 0
 
-/-- Little-endian truth-table mask for one unary source assignment. -/
-def conditionalRetainedMask (assignment : PUnit → Bool) : ℕ :=
-  if assignment PUnit.unit then 1 else 0
+/-- The selected source table as a checked finite index.  The modulo is
+definitionally inert on the committed fixture and supplies the generic bound. -/
+def conditionalRetainedTableFin
+    (incidence : PacketChildIncidence conditionalPacketBundle) :
+    Fin 5 :=
+  ⟨conditionalRetainedTable incidence % 5, Nat.mod_lt _ (by omega)⟩
+
+/-- The committed table lookup never wraps modulo five, and a retained source
+table never straddles two child groups.  In particular, both equality ports are
+owned by one retained vertex in one group. -/
+theorem conditionalRetainedTable_partition :
+    (∀ incidence : PacketChildIncidence conditionalPacketBundle,
+      conditionalRetainedTable incidence < 5) ∧
+    (∀ first second : PacketChildIncidence conditionalPacketBundle,
+      conditionalRetainedTableFin first = conditionalRetainedTableFin second →
+        childGroup conditionalPacketBundle conditionalPacketBundle_valid first =
+          childGroup conditionalPacketBundle conditionalPacketBundle_valid second) := by
+  set_option maxRecDepth 100000 in
+    decide
+
+/-- Every table is present as a formal vertex.  Tables outside the selected
+group have no ports and receive the neutral entry below. -/
+abbrev ConditionalRetainedVertex
+    (_target : PacketChildGroup conditionalPacketBundle) := Fin 5
+
+/-- Ports are exactly the group incidences owned by one checked source table. -/
+abbrev ConditionalRetainedPort
+    (target : PacketChildGroup conditionalPacketBundle)
+    (vertex : ConditionalRetainedVertex target) :=
+  {incidence : ConditionalRetainedIncidence target //
+    conditionalRetainedTableFin incidence.val = vertex}
+
+/-- Partitioning the group incidence fiber by its checked table index gives
+the dependent retained vertex/port family. -/
+def conditionalRetainedIncidenceEquiv
+    (target : PacketChildGroup conditionalPacketBundle) :
+    (Sigma (ConditionalRetainedPort target)) ≃
+      ConditionalRetainedIncidence target :=
+  Equiv.sigmaFiberEquiv (fun incidence : ConditionalRetainedIncidence target =>
+    conditionalRetainedTableFin incidence.val)
+
+/-- Native source port carried by an endpoint incidence. -/
+def conditionalRetainedPortIndex
+    (incidence : PacketChildIncidence conditionalPacketBundle) : ℕ :=
+  if incidence.2 then
+    conditionalRetainedTensorBundle.retained.edgeField incidence.1.val 3
+  else conditionalRetainedTensorBundle.retained.edgeField incidence.1.val 1
+
+/-- Little-endian truth-table mask reconstructed from all ports owned by one
+retained source table. -/
+noncomputable def conditionalRetainedMask
+    (target : PacketChildGroup conditionalPacketBundle)
+    (vertex : ConditionalRetainedVertex target)
+    (assignment : ConditionalRetainedPort target vertex → Bool) : ℕ :=
+  ∑ port, if assignment port then
+    2 ^ conditionalRetainedPortIndex port.val.val else 0
 
 /-- Imported lifted entry for one retained conditional-fixture source tensor. -/
 noncomputable def conditionalRetainedEntry
-    (incidence : PacketChildIncidence conditionalPacketBundle)
-    (assignment : PUnit → Bool) :
+    (target : PacketChildGroup conditionalPacketBundle)
+    (vertex : ConditionalRetainedVertex target)
+    (assignment : ConditionalRetainedPort target vertex → Bool) :
     NativeExtension conditionalPacketBundle.data.precision
-      conditionalPacketBundle.data.degree conditionalLowerCoefficient :=
-  decodeSerialized conditionalPacketBundle.data.precision
-    conditionalPacketBundle.data.degree conditionalLowerCoefficient
-    (fun coordinate =>
-      conditionalRetainedTensorBundle.retained.liftedCoordinateValue
-        (conditionalRetainedTable incidence)
-        (conditionalRetainedMask assignment) coordinate.val)
+      conditionalPacketBundle.data.degree conditionalLowerCoefficient := by
+  classical
+  exact if Nonempty (ConditionalRetainedPort target vertex) then
+      decodeSerialized conditionalPacketBundle.data.precision
+        conditionalPacketBundle.data.degree conditionalLowerCoefficient
+        (fun coordinate =>
+          conditionalRetainedTensorBundle.retained.liftedCoordinateValue
+            vertex.val (conditionalRetainedMask target vertex assignment)
+            coordinate.val)
+    else 1
 
-/-- The checked joint artifact supplies the six unary source tables at native
-degree four, creation precision three, and current precision five. -/
+/-- The checked joint artifact supplies four unary program tables and one
+two-port equality table at native degree four and current precision five. -/
 theorem conditionalRetainedTensorArtifact_context :
     conditionalRetainedTensorBundle.retained.degree = 4 ∧
       conditionalRetainedTensorBundle.retained.currentPrecision = 5 ∧
       conditionalRetainedTensorBundle.retained.edgeCount = 3 ∧
-      conditionalRetainedTensorBundle.retained.tableCount = 6 ∧
+      conditionalRetainedTensorBundle.retained.tableCount = 5 ∧
       conditionalRetainedTensorBundle.retained.valueCount = 12 := by
   set_option maxHeartbeats 1000000 in
     set_option maxRecDepth 10000 in
@@ -212,8 +253,7 @@ noncomputable def conditionalRetainedTensorData :
   vertexFintype := fun _ => inferInstance
   Port := ConditionalRetainedPort
   incidenceEquiv := conditionalRetainedIncidenceEquiv
-  entry := fun _ vertex assignment =>
-    conditionalRetainedEntry vertex.val assignment
+  entry := conditionalRetainedEntry
 
 /-- Exact missing coordinate bridge between a typed group/packet incidence
 assignment and the imported packet-table domain.  Besides the range proofs

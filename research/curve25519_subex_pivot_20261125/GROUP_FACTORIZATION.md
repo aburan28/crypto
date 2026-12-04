@@ -359,18 +359,17 @@ vertex, and equates the dependent sum of vertex ports with the complete typed
 incidence fiber. `retainedOldTerm` is definitionally the product of the vertex
 entries after restricting the group assignment along that equivalence. The
 conditional fixture now carries a joint native artifact containing its packet
-bundle, source endpoint topology, six canonical callback-free unary
-`PredicateProgram` encodings across constant, less-than-bit and integer-add-bit
-families, their nonconstant `[0,1]` truth tables at creation precision three,
-and the independently replayed coordinate lifts to precision five. A separate
-native parser evaluates every supported finite-program assignment and agrees
-with programs extracted from the live encoder, while
-`RetainedTensorArtifact.lean` checks the exact canonical bytes, program
-offsets/results and the 1,003-field joint witness before
-constructing the concrete retained data used by the theorem; no retained-data
-parameter remains. The same program passes a forced packet-recursion control.
-Fourier/product-carry programs, packet/equality sources and arbitrary recursive
-history import are the next exact boundary.
+bundle, source endpoint topology, four canonical callback-free unary
+`PredicateProgram` encodings and one unpinned two-port equality source. A
+separate native evaluator checks all predicate assignments and the equality
+table `[1,0,0,1]`, including pinned-equality controls. The formal construction
+partitions each group incidence fiber by checked table ownership, so both
+equality ports feed one retained entry. `RetainedTensorArtifact.lean` checks the
+exact source kinds, arities, canonical bytes, offsets/results and 888-field
+joint witness before constructing the concrete retained data; no retained-data
+parameter remains. Fourier/product-carry programs, packet sources, general
+equality compiler refinement and arbitrary recursive-history import are the
+next exact boundaries.
 `[pcc:unverified]`
 
 This closes the abstract finite rearrangement skeleton of C1 items 1–3. What

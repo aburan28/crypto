@@ -334,27 +334,26 @@ joint port assignments, with a dependent equivalence proving that the vertex
 ports partition the complete group-incidence fiber. The currently serialized
 child provenance checks sources, degrees, creation precisions, and port
 indices. The standalone `retained_tensor_certificate` now additionally binds
-each source table to deterministic bytes from the existing
-`PredicateProgram`. Its separate parser admits constant/not/and/or plus the
-production `LessThanBit` and `IntegerAddBit` operations, rechecks program shape,
-one-bit arithmetic words and one-use port coverage, and evaluates every
-assignment before checking the creation-precision element and its coordinate
-lift. The six conditional tensors are two callback-free unary programs from
-each of the constant, comparison and addition families for `port = true`, so
-each source table is nonconstant `[0,1]`; program-port, arithmetic-width,
-in-range program/value, noncanonical-source, and lifted-coordinate mutations
-all fail. Programs extracted from the live encoder agree with the independent
-parser on every assignment, and comparison/addition relations pass the forced
-packet-recursion control. The schema-3 retained projection contains 364
-program bytes and 537 fields; a 1,003-field joint witness binds it to the
-unchanged 463-field packet prefix. `RetainedTensorArtifact.lean` checks exact
-constant/comparison/addition bytes and offsets, formal program results, canonical source
-coordinates, topology, and lifted coordinates. The fixture theorem constructs
-`conditionalRetainedTensorData` from that artifact and takes no retained-data
-parameter. This closes the opaque-callback boundary for the finite conditional
-source through the finite bit-arithmetic operations; Fourier and product-carry
-programs, packet/equality source tensors, and arbitrary recursive histories
-remain open.
+each source table to an explicit source-semantics tag. Predicate tags carry
+deterministic `PredicateProgram` bytes; equality tags carry no program and
+independently replay the production two-port relation, including optional
+false/true pins. The mixed conditional fixture has three unary row programs,
+one unpinned two-port equality column with table `[1,0,0,1]`, and one unary
+column program. Unknown tags, equality shape/program, program-port,
+arithmetic-width, entry-value, noncanonical-source, lifted-coordinate, and
+topology mutations all fail. Programs extracted from the live encoder agree
+with the independent parser on every assignment, and comparison/addition
+relations pass the forced packet-recursion control. The schema-4 retained
+projection contains 252 program bytes and 422 fields; an 888-field joint
+witness binds it to the unchanged 463-field packet prefix.
+`RetainedTensorArtifact.lean` checks exact source kinds, bytes, offsets, formal
+program/equality results, canonical source coordinates, topology, and lifted
+coordinates. The fixture theorem groups endpoint incidences by their checked
+table owner, so the equality tensor contributes one joint two-port entry rather
+than two unary entries, and constructs `conditionalRetainedTensorData` with no
+retained-data parameter. Fourier/product-carry programs, packet source tensors,
+general equality compiler refinement, and arbitrary recursive histories remain
+open.
 `[pcc:unverified]`
 
 An object-level cross-check now makes the packing boundary explicit. Of those
