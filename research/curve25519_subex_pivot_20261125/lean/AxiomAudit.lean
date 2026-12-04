@@ -35,6 +35,7 @@ open Curve25519NodeShrinkArtifact
 open Curve25519ObjectiveBoundary
 open Curve25519GroupFactorization
 open Curve25519PacketChildTableSemantics
+open Curve25519RetainedTensorArtifact
 open Curve25519GroupAssignmentArtifact
 open Curve25519PacketAssignmentArtifact
 open Curve25519PacketLayoutArtifact
@@ -330,6 +331,10 @@ open Curve25519ExtensionRingModel
 #print axioms conditionalPacketMask_mem
 #print axioms conditionalPacketMask_selected
 #print axioms conditionalPacketBundle_childFamilyFactorization
+#print axioms conditionalRetainedTensorBundle_parsed
+#print axioms conditionalRetainedTensorBundle_valid
+#print axioms conditionalRetainedTensorBundle_packet
+#print axioms conditionalRetainedTensorArtifact_context
 #print axioms complete_child_family_factorization
 #print axioms sum_regroup_by_fibers
 #print axioms product_pow_two_weight

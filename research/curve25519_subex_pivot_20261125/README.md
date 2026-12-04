@@ -333,8 +333,18 @@ definitionally constructed product of typed retained vertex-entry tables over
 joint port assignments, with a dependent equivalence proving that the vertex
 ports partition the complete group-incidence fiber. The currently serialized
 child provenance checks sources, degrees, creation precisions, and port
-indices, but omits the entry values and is not imported by the packet bundle;
-arbitrary recursive-history construction therefore remains open.
+indices. The new standalone `retained_tensor_certificate` additionally
+rechecks the factorization and packing certificates, reconstructs every parent
+port in source order, validates all six unary source truth tables at creation
+precision three, and independently replays their 48 coordinate lifts into
+precision five. A 626-field joint witness binds the existing 463-field packet
+prefix to the 160-field retained suffix; `RetainedTensorArtifact.lean` checks
+its topology, canonical source coordinates, table offsets, and lifted
+coordinates. The fixture theorem now constructs
+`conditionalRetainedTensorData` from that artifact and takes no retained-data
+parameter. The source tables are producer-evaluated concrete data: neither
+verifier reconstructs an arbitrary unserialized predicate callback, so
+callback refinement and arbitrary recursive histories remain open.
 `[pcc:unverified]`
 
 An object-level cross-check now makes the packing boundary explicit. Of those
