@@ -3091,6 +3091,30 @@ pub struct TowerF4Report {
     pub replay_mismatch: Option<(usize, usize, usize)>,
 }
 
+impl TowerF4Report {
+    /// The quotient dimension `dim_{F_p}(R / in(I))` of this report's basis:
+    /// the number of standard monomials of `R` modulo the basis's leading
+    /// monomials, i.e. the number of solutions of the system over `F̄_p`
+    /// counted with multiplicity. `None` when that count exceeds `bound` or
+    /// the ideal is not zero-dimensional (a free variable with no pure power
+    /// among the leading monomials); `Some(0)` for an inconsistent (unit)
+    /// basis.
+    ///
+    /// Only meaningful when the run ended complete (`!oversize`,
+    /// `!timed_out`, `pairs_above_bound == 0`): otherwise the basis is not a
+    /// Gröbner basis and the count is not the quotient dimension. A thin
+    /// accessor over the engine's [`staircase_at_most`]; it reads the same
+    /// leading monomials as the standard-monomial count used by
+    /// [`TowerF4Options::stop_staircase`].
+    pub fn quotient_dimension(&self, ring: &TowerRing, bound: usize) -> Option<usize> {
+        if self.inconsistent {
+            return Some(0);
+        }
+        let lms: Vec<Mono> = self.basis.iter().filter_map(|g| g.lm()).collect();
+        staircase_at_most(&lms, ring.n_tower(), ring.n_free, bound)
+    }
+}
+
 // ── Sparse rows and the two eliminations ─────────────────────────────
 
 /// A sparse row: ascending column indices (column 0 is the largest
