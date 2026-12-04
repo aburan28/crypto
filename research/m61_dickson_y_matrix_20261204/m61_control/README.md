@@ -47,7 +47,11 @@ all of these exact checks:
 | Given-section matrix/recovery | 5,539 | 5,703 | 4 | 0 |
 | Total process arithmetic | 76,547 | 720,942 | 158 | 158 |
 
-These counts include arithmetic inside exponentiation-based inverses.
+These counters include every multiplication performed inside field
+exponentiation and inversion; they do not break exponentiation out as a
+separate phase. Field negation implemented as `p-a`, integer comparisons,
+sorting and allocation are outside the Fp addition/multiplication counters
+but remain inside the process wall diagnostic.
 The `[N]` checks verify two sample points against the previously
 established group order `N=2305843009662956113`; they do not
 independently certify that group order. The process wall and RSS are
