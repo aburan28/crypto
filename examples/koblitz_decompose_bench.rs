@@ -7,7 +7,10 @@
 //! diagnostic only (AGENTS.md §8): a wall-clock note, no end-to-end claim.
 //!
 //! ```text
-//! cargo run --release --example koblitz_decompose_bench -- [a] [n] [targets] [m]
+//! cargo run --release --example koblitz_decompose_bench -- [a] [n] [targets] [m] [engine]
+//!
+//! `[engine]` is `matrix`, `inherited` (default) or `rank`; the decisions and
+//! decompositions must be identical across the three.
 //! ```
 
 use crypto_lib::cryptanalysis::koblitz_groebner::{f4_profile, f4_profile_reset, SolverEngine};
@@ -29,6 +32,13 @@ fn main() {
     let n: u32 = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(17);
     let targets: u32 = args.get(3).and_then(|s| s.parse().ok()).unwrap_or(8);
     let m: usize = args.get(4).and_then(|s| s.parse().ok()).unwrap_or(2);
+    let engine_name = args.get(5).map(|s| s.as_str()).unwrap_or("inherited");
+    let engine = match engine_name {
+        "matrix" | "matrixf4" => SolverEngine::MatrixF4 { max_degree: 3 },
+        "inherited" | "inherit" => SolverEngine::InheritedF4 { max_degree: 3 },
+        "rank" | "rankindexed" => SolverEngine::RankIndexed { max_degree: 3 },
+        other => panic!("unknown engine {other} (matrix|inherited|rank)"),
+    };
 
     let kc = KoblitzCurve::new(a, n).expect("Koblitz curve");
     let fb = build_frobenius_factor_base(&kc, 0).expect("factor base");
@@ -45,16 +55,7 @@ fn main() {
         (0u32, 0usize, 0usize, 0usize, 0usize);
     for i in 0..targets {
         let target = kc.mul(&g, &target_scalar(i));
-        let (dec, stats) = groebner_decompose(
-            &kc,
-            &fb,
-            &index_of,
-            &st,
-            &target,
-            m,
-            SolverEngine::default(),
-            20_000,
-        );
+        let (dec, stats) = groebner_decompose(&kc, &fb, &index_of, &st, &target, m, engine, 20_000);
         dec.hash(&mut h);
         found += dec.is_some() as u32;
         reductions += stats.reductions;
@@ -67,7 +68,7 @@ fn main() {
     println!(
         "{}",
         json!({
-            "a": a, "n": n, "m": m, "targets": targets, "wall_ms": wall_ms,
+            "a": a, "n": n, "m": m, "targets": targets, "engine": engine_name, "wall_ms": wall_ms,
             "found": found, "decompositions_fp": format!("{:016x}", h.finish()),
             "reductions": reductions, "refutations": refutations,
             "propagations": propagations, "splits": splits,
