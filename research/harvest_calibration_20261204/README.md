@@ -62,10 +62,18 @@ adaptive J-multiplier absorbs (slope-neutral, recorded per row):
   are not exactly iid uniform; it does not move the exponent fits, but a
   χ² analysis of key dispersion is a worth-while follow-up before this
   number is quoted publicly.
-- A b=36 extension run (n=512, |A|≈12M, |B|≈24M) exceeds 9.7 GB RSS on this
-  host and was left running detached; the join needs streaming/partitioning
+- A b=36 extension run (n=512→465, |A|≈12M, |B|≈24M) exceeded 9.7 GB RSS on
+  this host and was left running detached; the join needs streaming/partitioning
   (hash-bucketed disk join) to go past b≈32. Recorded as the harness's
-  current memory ceiling, not as data.
+  current memory ceiling, not as data. **Addendum (completed detached):** the
+  run finished as a negative result — the adaptive J loop hit its ×32 cap
+  (J=704, ~2.0M matches vs 1.98M expected, but the 2n+8 distinct-pattern
+  requirement was not met at n≈465) and recovery failed for both seeds.
+  The 2^28.77 additions figure is the capped-attempt cost, not a calibrated
+  benchmark. Follow-ups: (i) streaming/partitioned join for memory, (ii)
+  analyse why distinct term patterns lag matches by more than the measured
+  small-b split multiplicity at large n before trusting the m=4 fit at
+  b > 31.
 
 ## Consequences for the campaign map
 
