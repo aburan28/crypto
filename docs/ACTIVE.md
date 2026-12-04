@@ -25,6 +25,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Derive a cold implicit supersingular-isogeny map and leaf-label construction on eligible primes, with complete conditional costs and remaining PDP solver/rank gaps (Codex, started 2026-12-04, branch codex/pdp-f4-progress-20261203, draft PR #6722). [pcc:unverified]
+
 - [x] Audit the no-preprocessing cost of PKM's auxiliary-isogeny map against the split PDP projective chain and record the exact remaining relation-runtime and rank obligations (Codex, completed 2026-12-04, branch codex/pdp-f4-progress-20261203, draft PR #6722; ordinary auxiliary search is charged, special supersingular cases avoid search but current map/base still enumerate 2^t elements, no cold oracle bound or rank proof). [pcc:unverified]
 
 - [x] Probe the smallest projective PDP t4 free order `qquu` at a frozen 160M F4 cap with full cold extraction charge and an uncensored-rank qualifier (Codex, completed 2026-12-04, branch codex/pdp-f4-progress-20261203, draft PR #6722; step 35 completed, step 36 oversize at 919,763,232 dense entries, valid witness after 173.2 s with solver censoring, rank qualifier failed). [pcc:unverified]
