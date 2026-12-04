@@ -43,7 +43,12 @@ on `L(O+T+2T)` with basis `{1, 1/x, y/x}`, the τ_T matrix satisfies M³ = I and
 gives φ with equivariance 50/0. But that φ has pole divisor `O+T+2T`, while the slide's φ has a
 different (Galois-orbit) coset; the two are **not proportional** (at p = 1009 the ratio varies),
 so the matrix φ defines a different summation polynomial. The 22-term and 1,300-term results are
-the slide φ at p = 2³¹−18; the Mersenne prime would require the p² lift of the slide coset.
+the slide φ at p = 2³¹−18.
+
+At n = 3 the count is **coset-independent** in this family: the canonical-coset matrix φ also
+gives **22 terms** (nullity 1, held-out 20/20) at p = 1009 and at **p = 2³¹−1**
+(`examples/torsion3_matrix_n3.rs`). The n = 4 matrix-φ run at p = 2³¹−1 is in progress; if it
+also gives 1,300, the Mersenne prime is covered by the canonical coset.
 
 Support (22 monomials, `(α,β,γ)` for `s₁^α s₂^β e₃^γ`):
 
