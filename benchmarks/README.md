@@ -16,16 +16,19 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
-Diagnostic five-column Dickson supplied-section controls (outside admitted performance results):
-[Eight toy truth/section cells and five tamper refusals, 2026-12-04](20261204-m61-dickson-m5/README.md).
-Root setup used 424–1,256 counted Fp multiplications, while exact toy truth
-validation used 3,972–2,306,308 per cell; those phases are distinct. A
-shared five-vCPU AMD EPYC 9V74 Cloud host and 2 GiB child cap supplied
-local diagnostics only. No coordinate search, complete query cost or
-matched-rho result was measured.
+Diagnostic five-column Dickson coordinate panel (outside admitted performance results):
+[Eight native paired toy cells, 2026-12-04](20261204-m61-dickson-m5/README.md).
+The F4 coordinate solver completed the B8 planted relation and absent miss;
+four B16 and two B32 cells were resource-censored. B8 F4 row reduction alone
+counted 76,861,528/36,618,144 multiplication equivalents, while the full
+2+3 comparator query counted 162/2,160 Fp multiplications; these scopes do
+not form a cost ratio. Complete F4 work, relation rank, descent and matched
+rho remain open. The shared five-vCPU AMD EPYC 9V74 Cloud host and 2 GiB
+child cap give local diagnostics only. Historical Python-scheduled controls
+remain labeled in the entry.
 [Study](../research/m61_dickson_m5_20261204/) ·
-[run](../research/m61_dickson_m5_20261204/reports/run-20261204T0309Z/RUN.md) ·
-[control PDF](20261204-m61-dickson-m5/CONTROL_RUN.pdf).
+[native report](../research/m61_dickson_m5_20261204/reports/native-20261204T0347Z/REPORT.md) ·
+[result PDF](20261204-m61-dickson-m5/REPORT.pdf).
 
 Diagnostic Dickson quartic coordinate-input panel (outside admitted performance results):
 [13 exact target/control cells, 2026-12-04](20261204-m61-dickson-quartic-solver/README.md).
