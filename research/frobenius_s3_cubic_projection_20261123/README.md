@@ -419,6 +419,14 @@ python3 research/frobenius_s3_cubic_projection_20261123/bench_m31_six_f4.py \
 
 The measured advantage is for this completed prefix-sliced native F4 formulation. The full 24-variable Boolean F4 presentation has no completed comparison here. Faugère's [F4 paper](https://wstein.org/129-05/refs/faugere_f4.pdf) describes matrix reduction for Gröbner bases; a basis computation is only part of solution recovery. This experiment times the complete output for the specified finite panel, not a full ECDLP solve. [pcc:unverified]
 
+#### Composed-resultant polynomial shapes
+
+The composed path now has direct formal-Sylvester checks for its polynomial branches. The scalar terminal step is tested with quadratic, repeated-root quadratic, linear, constant, and identically zero formal-degree-two inputs, paired with zero, low-degree, and degree-eight prefixes. The quartic norm is tested with monomial, generic nonmonic, fourth-power, and squared split-factor quartics, including shared factors and prefixes with vanishing leading terms. These checks compare values, including zero resultants, rather than only root sets. [pcc:unverified]
+
+An independent interpolation of the actual curve's composed quartic checked three target shapes against all 136 ordered factor-base pairs each. Of the 408 combinations, 406 used the degree-four norm, one made the final S3 quadratic linear, and one made the quartic cubic; both degeneracies used the formal-degree scalar fallback. All 408 values agreed with the formal composed resultant. Complete six-summand ordered roots for two target-at-base cases, the pair-sum case, and a seeded miss also agreed with the uncomposed resultant and signed group arithmetic. The tests keep the formal degrees when leading coefficients vanish. This covers every branch of this M31 implementation and the listed algebraic fixtures; it is not an exhaustive assertion about other curves or characteristic-two fields. [pcc:unverified]
+
+After the build command above, run `S3_PRIME_FIELD=/tmp/m31-f4-build/m31-field.rs cargo test --release --locked --manifest-path research/frobenius_s3_cubic_projection_20261123/native-current-f4-bench/Cargo.toml composed_tests -- --nocapture` to replay the four focused tests and the shape census. [pcc:unverified]
+
 #### Multi-target relation yield and basis processing
 
 The continuation uses seeds 11781661 through 11781676, with one planted and one unplanted target per seed. Each target runs in a fresh process with the 16-abscissa base rebuilt and charged. Both arms recover the complete ordered output and agree with independent signed group arithmetic. Every planted target has 720 ordered roots, one distinct signed relation row, and the same 258,864-row basis shape. Each miss has no row and a constant refutation. All 32 direct inputs have a nonzero degree-24 Boolean coefficient. [pcc:unverified]
