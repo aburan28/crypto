@@ -3545,7 +3545,53 @@ pub(crate) fn eliminate(
     let tail_len = |c: u32| nq - q_start[c as usize] as usize;
     st.dense_entries = piv_leads.iter().map(|&c| tail_len(c) as u64).sum();
     st.emit("reducer_start", 0, piv_leads.len());
-    if max_dense.is_some_and(|cap| st.dense_entries > cap) {
+    let over_cap = max_dense.is_some_and(|cap| st.dense_entries > cap);
+    // On an observed over-cap step, measure the dependency-closed part of B'
+    // before preserving the original full-block size guard. Replay already
+    // uses this closure to omit reducers that no S-row can reach.
+    let reachable: Option<Vec<bool>> = (st.prune_reducers || (over_cap && st.progress.is_some()))
+        .then(|| {
+            let mut need = vec![false; piv_leads.len()];
+            let mut work: Vec<u32> = Vec::new();
+            let mark = |row: &Row, from: usize, need: &mut Vec<bool>, work: &mut Vec<u32>| {
+                for &c in &row.cols[from..] {
+                    if q_of[c as usize] == NONE {
+                        let j = pivot_of[c as usize];
+                        if !need[j as usize] {
+                            need[j as usize] = true;
+                            work.push(j);
+                        }
+                    }
+                }
+            };
+            for k in 0..n_s {
+                mark(&s_row(k), 0, &mut need, &mut work);
+            }
+            while let Some(j) = work.pop() {
+                mark(&piv_row(j as usize), 1, &mut need, &mut work);
+            }
+            need
+        });
+    if over_cap {
+        if let (Some(f), Some(need)) = (st.progress, reachable.as_ref()) {
+            let reached = need.iter().filter(|&&yes| yes).count();
+            let dense_entries = piv_leads
+                .iter()
+                .zip(need)
+                .filter(|(_, yes)| **yes)
+                .map(|(&lead, _)| tail_len(lead) as u64)
+                .sum();
+            f(&TowerF4Progress {
+                step: st.progress_step,
+                phase: "reachable_probe",
+                done: reached,
+                total: piv_leads.len(),
+                cols: st.progress_cols,
+                nnz: st.progress_nnz,
+                dense_entries,
+                muladds: st.muladds,
+            });
+        }
         return Err(Stop::Oversize);
     }
     let expired = AtomicBool::new(false);
@@ -3574,28 +3620,7 @@ pub(crate) fn eliminate(
     }
     let mut bred: Vec<Vec<u32>> = vec![Vec::new(); n_piv];
     // A replay forms `B'` only for the reducers its S-rows reach.
-    let needed: Option<Vec<bool>> = st.prune_reducers.then(|| {
-        let mut need = vec![false; n_piv];
-        let mut work: Vec<u32> = Vec::new();
-        let mark = |row: &Row, from: usize, need: &mut Vec<bool>, work: &mut Vec<u32>| {
-            for &c in &row.cols[from..] {
-                if q_of[c as usize] == NONE {
-                    let j = pivot_of[c as usize];
-                    if !need[j as usize] {
-                        need[j as usize] = true;
-                        work.push(j);
-                    }
-                }
-            }
-        };
-        for k in 0..n_s {
-            mark(&s_row(k), 0, &mut need, &mut work);
-        }
-        while let Some(j) = work.pop() {
-            mark(&piv_row(j as usize), 1, &mut need, &mut work);
-        }
-        need
-    });
+    let needed = if st.prune_reducers { reachable } else { None };
     const BLOCK: usize = 64;
     for (b, block) in order.chunks(BLOCK).enumerate() {
         let first = (b * BLOCK) as u32;
