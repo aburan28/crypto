@@ -52,6 +52,10 @@ impl ScalarResultantStep {
     fn new(c: Curve, x: u64, target_x: u64, degree: usize) -> Self {
         let f = c.f;
         let quadratic = coefficients(c, x).map(|row| evaluate(f, &row, target_x));
+        Self::from_quadratic(f, quadratic, degree)
+    }
+
+    fn from_quadratic(f: Fp, quadratic: [u64; 3], degree: usize) -> Self {
         let [a, b, constant] = quadratic;
         if a == 0 {
             return Self {
@@ -446,6 +450,165 @@ pub(super) fn run() {
 mod composed_tests {
     use super::*;
 
+    fn padded<const N: usize>(coefficients: &[u64]) -> [u64; N] {
+        let mut out = [0; N];
+        out[..coefficients.len()].copy_from_slice(coefficients);
+        out
+    }
+
+    fn formal_composed_quartic(c: Curve, x5: u64, x6: u64, target_x: u64) -> [u64; 5] {
+        let f = c.f;
+        let [a6, b6, constant6] = coefficients(c, x6).map(|row| evaluate(f, &row, target_x));
+        let q6 = [constant6, b6, a6];
+        let [a5, b5, constant5] = coefficients(c, x5);
+        let mut out = vec![0];
+        let mut basis = vec![1];
+        for x in 0..5 {
+            let q5 = [
+                evaluate(f, &constant5, x),
+                evaluate(f, &b5, x),
+                evaluate(f, &a5, x),
+            ];
+            let value = resultant_formal(f, &q6, 2, &q5, 2);
+            let error = f.sub(value, evaluate(f, &out, x));
+            let coefficient = f.mul(error, f.inv(evaluate(f, &basis, x)));
+            out = add(f, &out, &scale(f, &basis, coefficient));
+            basis = mul(f, &basis, &[f.neg(x), 1]);
+        }
+        padded::<5>(&out)
+    }
+
+    #[test]
+    fn scalar_step_matches_formal_resultant_for_all_quadratic_degrees() {
+        let f = Fp::new(P);
+        let previous = [
+            padded::<9>(&[]),
+            padded::<9>(&[7]),
+            padded::<9>(&[P - 2, 1]),
+            padded::<9>(&[4, P - 4, 1]),
+            padded::<9>(&[1, 0, 0, 0, 0, 0, 0, 0, 1]),
+            padded::<9>(&[0, 0, 0, 0, 0, 0, 0, 0, 1]),
+        ];
+        for quadratic in [
+            [0, 0, 0],     // Identically zero, with formal degree two.
+            [0, 0, 5],     // Nonzero constant.
+            [0, 3, 5],     // Linear.
+            [1, 0, 0],     // Repeated root at zero.
+            [1, P - 4, 4], // Repeated root at two.
+            [3, 7, 11],    // General quadratic.
+        ] {
+            let step = ScalarResultantStep::from_quadratic(f, quadratic, 8);
+            for row in previous {
+                let [a, b, constant] = quadratic;
+                assert_eq!(
+                    step.apply(f, &row),
+                    resultant_formal(f, &row, 8, &[constant, b, a], 2),
+                    "quadratic={quadratic:?}, previous={row:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn quartic_norm_matches_formal_resultant_with_repeated_factors() {
+        let f = Fp::new(P);
+        let repeated = mul(f, &[P - 2, 1], &[P - 2, 1]);
+        let repeated = mul(f, &repeated, &repeated);
+        let split = mul(f, &[P - 2, 1], &[P - 5, 1]);
+        let split = mul(f, &split, &split);
+        let quartics = [
+            vec![1, 0, 0, 0, 1],
+            vec![0, 0, 0, 0, 1],
+            repeated,
+            split,
+            vec![13, 17, 19, 23, 29],
+        ];
+        for quartic in quartics {
+            let leading = quartic[4];
+            let inverse = f.inv(leading);
+            let step = QuarticStep {
+                monic: std::array::from_fn(|i| f.mul(quartic[i], inverse)),
+                leading_power: f.pow(leading, 8),
+            };
+            let previous = [
+                padded::<9>(&[]),
+                padded::<9>(&[7]),
+                padded::<9>(&[P - 2, 1]),
+                padded::<9>(&[4, P - 4, 1]),
+                padded::<9>(&[1, 0, 0, 0, 0, 0, 0, 0, 1]),
+                padded::<9>(&mul(f, &quartic, &[3, 0, 0, 1])),
+            ];
+            for row in previous {
+                assert_eq!(
+                    step.apply(f, &row),
+                    resultant_formal(f, &row, 8, &quartic, 4),
+                    "quartic={quartic:?}, previous={row:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn actual_curve_quartic_shapes_and_fallbacks_match_formal_composition() {
+        let c = Curve::new(P, A, B);
+        let f = c.f;
+        let base = factor_base(c);
+        let pair_sum = group_add(c, Some(base[0]), Some(base[1])).unwrap();
+        let mut cache = HashMap::new();
+        let mut steps = HashMap::new();
+        let previous = cached_polynomial(c, &base, &[0, 1, 2, 3], &mut cache, &mut steps).to_vec();
+        let mut generic = 0;
+        let mut linear_terminal = 0;
+        let mut quartic_degree_drop = 0;
+        let mut quartic_degrees = [0usize; 6]; // Index five denotes the zero polynomial.
+        for target in [
+            base[0],
+            pair_sum,
+            m31_single_target::target(c, &base, 11781661, "unplanted", 6),
+        ] {
+            for x5 in 0..SIZE {
+                for x6 in x5..SIZE {
+                    let x5 = base[x5].0;
+                    let x6 = base[x6].0;
+                    let [a6, _, _] = coefficients(c, x6).map(|row| evaluate(f, &row, target.0));
+                    let formal_quartic = formal_composed_quartic(c, x5, x6, target.0);
+                    let degree = formal_quartic
+                        .iter()
+                        .rposition(|&coefficient| coefficient != 0)
+                        .unwrap_or(5);
+                    quartic_degrees[degree] += 1;
+                    let composed = QuarticStep::new(c, x5, x6, target.0);
+                    let value = if let Some(step) = composed {
+                        generic += 1;
+                        assert_ne!(a6, 0);
+                        assert_ne!(formal_quartic[4], 0);
+                        step.apply(f, &previous)
+                    } else {
+                        if a6 == 0 {
+                            linear_terminal += 1;
+                        } else {
+                            quartic_degree_drop += 1;
+                            assert_eq!(formal_quartic[4], 0);
+                        }
+                        let previous5 =
+                            resultant_with_step(f, &previous, &ResultantStep::new(c, x5, 8));
+                        ScalarResultantStep::new(c, x6, target.0, 16).apply(f, &previous5)
+                    };
+                    assert_eq!(
+                        value,
+                        resultant_formal(f, &previous, 8, &formal_quartic, 4),
+                        "target_x={}, x5={x5}, x6={x6}, quartic={formal_quartic:?}",
+                        target.0
+                    );
+                }
+            }
+        }
+        assert!(generic > 0 && linear_terminal > 0 && quartic_degree_drop > 0);
+        eprintln!(
+            "actual M31 quartic degrees [0,1,2,3,4,zero]={quartic_degrees:?}; routes generic={generic}, linear-terminal={linear_terminal}, quartic-drop={quartic_degree_drop}"
+        );
+    }
+
     #[test]
     fn composed_resultant_matches_expansion_at_base_abscissae() {
         let c = Curve {
@@ -454,12 +617,21 @@ mod composed_tests {
             b: B,
         };
         let base = factor_base(c);
-        for &target in &[base[0], base[SIZE - 1]] {
+        let pair_sum = group_add(c, Some(base[0]), Some(base[1])).unwrap();
+        assert_ne!(pair_sum.0, base[1].0);
+        assert_eq!(c.s3(base[0].0, base[1].0, pair_sum.0), 0);
+        assert!(QuarticStep::new(c, base[0].0, base[1].0, pair_sum.0).is_none());
+        let unplanted = m31_single_target::target(c, &base, 11781661, "unplanted", 6);
+        for &target in &[base[0], base[SIZE - 1], pair_sum, unplanted] {
             let expanded = direct_six(c, &base, target, true, false, false);
             let scalar = direct_six(c, &base, target, true, true, false);
             let composed = direct_six(c, &base, target, true, true, true);
             assert_eq!(expanded, scalar);
             assert_eq!(expanded, composed);
+            assert_eq!(
+                composed.0,
+                m31_single_target::signed_group_solve::<4>(c, &base, target)
+            );
         }
         assert!(QuarticStep::new(c, base[0].0, base[SIZE - 1].0, base[SIZE - 1].0).is_none());
     }

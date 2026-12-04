@@ -185,6 +185,14 @@ fn trials<G: CountedGroup>(
     let mut matrix_events = 0u64;
     let mut matrix_nonzeros = 0u64;
     let mut training_solver_work = 0u64;
+    let mut phase_charged_work: BTreeMap<&str, u64> = BTreeMap::new();
+    let mut training_system_construction = 0u64;
+    let mut training_root_extraction = 0u64;
+    let mut training_inventory_lookups = 0u64;
+    let mut training_root_verification = 0u64;
+    let mut training_verification_adds = 0u64;
+    let mut training_verification_doubles = 0u64;
+    let mut training_verification_scalar_mults = 0u64;
     let mut rank_gains = Vec::new();
     for v in trials {
         let phase = v["phase"].as_str().ok_or("missing phase")?;
@@ -214,6 +222,77 @@ fn trials<G: CountedGroup>(
         if phase == "train" {
             training_solver_work = training_solver_work
                 .saturating_add(v["field_reduction_multiplications"].as_u64().unwrap_or(0));
+        }
+        let cost = &v["cost_accounting"];
+        if cost["schema"] != "factor_base_sweep.trial_cost/v1"
+            || cost["unit"] != "wall_nanoseconds_operational"
+        {
+            return Err("missing or unsupported trial cost accounting".into());
+        }
+        let solver = &cost["solver"];
+        let solver_total = [
+            "f4",
+            "root_extraction",
+            "specialization",
+            "traversal",
+            "final_filter",
+        ]
+        .into_iter()
+        .try_fold(0u64, |sum, key| {
+            solver[key]
+                .as_u64()
+                .map(|value| sum.saturating_add(value))
+                .ok_or_else(|| format!("missing solver cost component {key}"))
+        })?;
+        if solver["total"] != json!(solver_total) {
+            return Err("solver cost components do not sum to their total".into());
+        }
+        let total = [
+            "target_generation",
+            "independent_truth_census",
+            "system_construction",
+            "witness_processing",
+            "relation_matrix",
+        ]
+        .into_iter()
+        .try_fold(solver_total, |sum, key| {
+            cost[key]
+                .as_u64()
+                .map(|value| sum.saturating_add(value))
+                .ok_or_else(|| format!("missing trial cost component {key}"))
+        })?;
+        if cost["total_charged_work"] != json!(total) {
+            return Err("exclusive trial costs do not sum to charged work".into());
+        }
+        let phase_total = phase_charged_work.entry(phase).or_default();
+        *phase_total = phase_total.saturating_add(total);
+        if phase == "train" {
+            training_system_construction = training_system_construction.saturating_add(
+                cost["system_construction"]
+                    .as_u64()
+                    .ok_or("missing construction cost")?,
+            );
+            training_root_extraction = training_root_extraction.saturating_add(
+                solver["root_extraction"]
+                    .as_u64()
+                    .ok_or("missing root extraction cost")?,
+            );
+            training_inventory_lookups = training_inventory_lookups.saturating_add(
+                cost["inventory_coordinate_comparisons"]
+                    .as_u64()
+                    .ok_or("missing inventory lookup count")?,
+            );
+            training_root_verification = training_root_verification.saturating_add(
+                cost["root_verification_field_multiplications"]
+                    .as_u64()
+                    .ok_or("missing root verification count")?,
+            );
+            training_verification_adds = training_verification_adds
+                .saturating_add(v["verification_ops"]["adds"].as_u64().unwrap_or(0));
+            training_verification_doubles = training_verification_doubles
+                .saturating_add(v["verification_ops"]["doubles"].as_u64().unwrap_or(0));
+            training_verification_scalar_mults = training_verification_scalar_mults
+                .saturating_add(v["verification_ops"]["scalar_mults"].as_u64().unwrap_or(0));
         }
         let trial_matrix_events = v["f4_matrix_work"]["matrix_events"]
             .as_u64()
@@ -394,19 +473,43 @@ fn trials<G: CountedGroup>(
     }
     let partial_work = training_solver_work.saturating_add(matrix.row_ops);
     let partial_rate = (partial_work > 0).then_some(matrix.rank() as f64 / partial_work as f64);
+    let cold_setup = result["relation_phase_work"]["cold_setup"]
+        .as_u64()
+        .ok_or("missing cold setup cost")?;
+    let positive_control_work = phase_charged_work
+        .get("positive_control")
+        .copied()
+        .unwrap_or(0);
+    let training_work = phase_charged_work.get("train").copied().unwrap_or(0);
+    let holdout_work = phase_charged_work.get("holdout").copied().unwrap_or(0);
+    let total_work = cold_setup
+        .saturating_add(positive_control_work)
+        .saturating_add(training_work);
+    let total_rate = (total_work > 0).then_some(matrix.rank() as f64 / total_work as f64);
     if result["incremental_relation_rank_gains"] != json!(rank_gains)
         || result["relation_phase_work"]["solver_field_reduction_multiplications"]
             != json!(training_solver_work)
         || result["relation_phase_work"]["relation_matrix_row_operations"] != json!(matrix.row_ops)
+        || result["relation_phase_work"]["charged_work_unit"]
+            != "wall_nanoseconds_operational"
+        || result["relation_phase_work"]["positive_control"] != json!(positive_control_work)
+        || result["relation_phase_work"]["training"] != json!(training_work)
+        || result["relation_phase_work"]["holdout_reported_not_charged"]
+            != json!(holdout_work)
+        || result["relation_phase_work"]["system_construction"]
+            != json!(training_system_construction)
+        || result["relation_phase_work"]["root_extraction"]
+            != json!(training_root_extraction)
+        || result["relation_phase_work"]["inventory_lookups"]
+            != json!({"unit":"point_coordinate_comparisons","value":training_inventory_lookups})
+        || result["relation_phase_work"]["verification_overhead"]
+            != json!({"group_operations":{"adds":training_verification_adds,"doubles":training_verification_doubles,"scalar_mults":training_verification_scalar_mults},"root_evaluation_field_multiplications":training_root_verification})
+        || result["relation_phase_work"]["total_charged_work"] != json!(total_work)
+        || result["relation_phase_work"]["incremental_relation_rank_per_charged_work"]
+            != json!(total_rate)
         || result["relation_phase_work"]["observed_rank_per_solver_plus_relation_matrix_work"]
             != json!(partial_rate)
-        || result["relation_phase_work"]["complete"] != false
-        || !result["relation_phase_work"]["system_construction"].is_null()
-        || !result["relation_phase_work"]["root_extraction"].is_null()
-        || !result["relation_phase_work"]["inventory_lookups"].is_null()
-        || !result["relation_phase_work"]["verification_overhead"].is_null()
-        || !result["relation_phase_work"]["total_charged_work"].is_null()
-        || !result["relation_phase_work"]["incremental_relation_rank_per_charged_work"].is_null()
+        || result["relation_phase_work"]["complete"] != true
         || result["unpriced_native_operations_complete"] != false
         || result["promotion_rule"]
             != "complete-DLP promotion requires total verified cost; degree, sparsity, decomposition count, success probability and relation rank are diagnostics only"
