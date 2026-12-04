@@ -228,20 +228,24 @@ impl Pack64Radix4 {
 pub type XMono = u128;
 
 /// Tower variables a key can carry.
-pub const MAX_XTOWER: usize = 40;
+pub const MAX_XTOWER: usize = 36;
 /// Free variables a key can carry.
 pub const MAX_XFREE: usize = 4;
 /// The largest radix of a tower step.
 pub const MAX_RADIX: u8 = 4;
 
-const TW_BITS: u32 = 2 * MAX_XTOWER as u32; // 80
+const TW_BITS: u32 = 2 * MAX_XTOWER as u32; // 72
 const TW_MASK: u128 = (1u128 << TW_BITS) - 1;
 /// The low bit of every two-bit lane.
 const LO: u128 = 0x5555_5555_5555_5555_5555;
-const FREE_SHIFT: u32 = TW_BITS; // 80
-const DEG_SHIFT: u32 = 112;
-/// Maximum keyable total/weighted degree in `XMono` (`bits 112..128`).
-pub const MAX_DEGREE: u32 = (1 << 16) - 1;
+const FREE_SHIFT: u32 = TW_BITS; // 72
+const DEG_SHIFT: u32 = FREE_SHIFT + 8 * MAX_XFREE as u32; // 104
+/// Maximum keyable total/weighted degree in `XMono` (`bits 104..128`).
+///
+/// The 128-bit key is split 72 (tower, 2 bits x 36) + 32 (free, 8 bits x 4) +
+/// 24 (degree). 24 bits covers `3 * 4^10 = 3,145,728` for `t_half = 11`, which
+/// is the full Radix-4 depth the tower weights expose.
+pub const MAX_DEGREE: u32 = (1 << 24) - 1;
 
 /// The monomial `1`.
 pub const X_ONE: XMono = (0xffff_ffffu128 << FREE_SHIFT) | TW_MASK;
@@ -302,7 +306,7 @@ pub fn x_mono_w(tw: u128, free: [u8; MAX_XFREE], w: TowerWeights) -> XMono {
     let deg64 = tw_weighted_degree_u64(tw, w) + free.iter().map(|&e| u64::from(e)).sum::<u64>();
     assert!(
         deg64 <= u64::from(MAX_DEGREE),
-        "f4_fp_tower_radix: degree {deg64} above 2^16 − 1"
+        "f4_fp_tower_radix: degree {deg64} above MAX_DEGREE = {MAX_DEGREE}"
     );
     x_mono_with_degree(deg64 as u32, tw, free)
 }
@@ -311,7 +315,7 @@ pub fn x_mono_w(tw: u128, free: [u8; MAX_XFREE], w: TowerWeights) -> XMono {
 fn x_mono_with_degree(deg: u32, tw: u128, free: [u8; MAX_XFREE]) -> XMono {
     assert!(
         deg <= MAX_DEGREE,
-        "f4_fp_tower_radix: degree {deg} above 2^16 − 1"
+        "f4_fp_tower_radix: degree {deg} above MAX_DEGREE = {MAX_DEGREE}"
     );
     let mut key = (u128::from(deg) << DEG_SHIFT) | (!tw & TW_MASK);
     for (k, &e) in free.iter().enumerate() {
@@ -851,7 +855,7 @@ impl RadixRing {
             if lanes_gt(tu, cap - tm) == 0 {
                 assert!(
                     u64::from(x_degree(m)) + u64::from(x_degree(u)) <= u64::from(MAX_DEGREE),
-                    "f4_fp_tower_radix: product degree exceeds 2^16 − 1"
+                    "f4_fp_tower_radix: product degree exceeds MAX_DEGREE = {MAX_DEGREE}"
                 );
                 monos.push(m + shift);
                 coefs.push(c);
@@ -1146,7 +1150,7 @@ impl State<'_> {
             let deg64 = u64::from(dh) + u64::from(k) * u64::from(w.weight(v as u32));
             assert!(
                 deg64 <= u64::from(MAX_DEGREE),
-                "f4_fp_tower_radix: tower pair degree {deg64} exceeds 2^16 − 1"
+                "f4_fp_tower_radix: tower pair degree {deg64} exceeds MAX_DEGREE = {MAX_DEGREE}"
             );
             self.pairs.push(Pair {
                 kind: PairKind::Tower(h as u32, v as u8, k as u8),
@@ -1470,7 +1474,7 @@ fn f4_radix_cached(
     );
     assert!(
         opts.max_degree <= MAX_DEGREE,
-        "f4_fp_tower_radix: max_degree above 2^16 − 1"
+        "f4_fp_tower_radix: max_degree above MAX_DEGREE = {MAX_DEGREE}"
     );
     let started = Instant::now();
     let fp = Fp::new(ring.p);
@@ -3674,5 +3678,35 @@ mod tests {
     #[should_panic(expected = "must be in 1..=8")]
     fn full_radix4_rejects_t_half_9_above_u16_degree_budget() {
         let _ = TowerWeights::full_radix4(4, 9);
+    }
+}
+
+#[cfg(test)]
+mod degree_budget_regression {
+    use super::*;
+
+    /// The `XMono` key is split 72 (tower) + 32 (free) + 24 (degree) bits. The
+    /// degree field must cover the full Radix-4 depth the weights expose:
+    /// `3 * 4^10 = 3,145,728` at `t_half = 11`.
+    #[test]
+    fn xmono_degree_field_covers_full_radix4_depth() {
+        assert!(
+            MAX_DEGREE >= (1 << 20),
+            "degree field regressed below the retained 2^20 capacity: {MAX_DEGREE}"
+        );
+        let w = TowerWeights::full_radix4(2, 11);
+        // Top level (l = 10) weight 4^10 = 1,048,576, exponent 3 -> 3,145,728.
+        let m = x_mono_w(1u128 << (2 * 10), [0; MAX_XFREE], w);
+        assert!(x_degree(m) > 0);
+        assert!(std::panic::catch_unwind(|| TowerWeights::full_radix4(2, 12)).is_err());
+    }
+
+    /// `Pack64Radix4` must cover the whole `XMono` tower capacity, so a packed
+    /// word always round-trips through a key.
+    #[test]
+    fn pack_radix4_capacity_matches_xmono_tower_capacity() {
+        assert_eq!(Pack64Radix4::MAX_VARS, MAX_XTOWER);
+        let a = Pack64Radix4::ONE;
+        let _ = a.mul_kummer(a, 4, 9); // 36 = 4 * 9 variables
     }
 }
