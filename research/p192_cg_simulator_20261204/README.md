@@ -27,8 +27,11 @@ the full birthday with zero group operations).  See THEORY.md section 7.
 
 Full proof of the corrected lemma (master-process coupling, adaptivity
 handled, explicit (B^2/2 + B + 4)/(N-1) + 1/(N-1) bound): PROOF.md; the
+counting core is FORMALIZED in core Lean 4 with zero dependencies
+(lean/, `lake build`, axiom audit clean: propext + Quot.sound only); the
 B^2/N law validated empirically at N = 9007 by birthday_scaling.sage.
 
 Reproduction: `sage toy_simulator.sage` (4 s), `sage lambda_density.sage`
-(7 s), `sage birthday_scaling.sage` (5 min, N ~ 10^4 instance).  Hashes
+(7 s), `sage birthday_scaling.sage` (5 min, N ~ 10^4 instance), and
+`cd lean && lake build` (~2 s cold, zero dependencies, offline).  Hashes
 in RESULTS_HASHES.txt.

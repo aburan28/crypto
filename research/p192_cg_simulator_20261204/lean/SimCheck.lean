@@ -1,0 +1,28 @@
+import SimulatorBound
+
+/-!
+# Self-check for the simulator-bound formalization
+
+Prints the axioms used by the main theorems (expected: only standard
+constructive plumbing — `propext`, `Classical.choice`, `Quot.sound`, or
+fewer) and runs runtime sanity checks on small instances.
+-/
+
+#print axioms SimulatorBound.simulator_bound
+#print axioms SimulatorBound.probability_corollary
+#print axioms SimulatorBound.countP_bad_grid_le
+#print axioms SimulatorBound.countP_out_grid_le
+
+-- Sanity check: a 3-coin, 5-scalar grid; succ = "scalar equals out coin"
+-- with bad = none (K = 0): the bound is tight (3 successes, (0+1)*3 = 3).
+#eval (SimulatorBound.grid [0, 1, 2] [0, 1, 2, 3, 4]).countP
+  (fun p => p.1 % 5 == p.2)
+
+#eval (SimulatorBound.grid [0, 1, 2] [0, 1, 2, 3, 4]).countP
+  (fun p => p.1 % 5 == p.2) ≤ (0 + 1) * 3
+
+-- A larger grid runtime check: 40 coins, 97 scalars, succ random-ish.
+#eval (SimulatorBound.grid (List.range 40) (List.range 97)).countP
+  (fun p => (p.1 * 31 + 7) % 97 == p.2)
+#eval (SimulatorBound.grid (List.range 40) (List.range 97)).countP
+  (fun p => (p.1 * 31 + 7) % 97 == p.2) ≤ (1 + 1) * 40
