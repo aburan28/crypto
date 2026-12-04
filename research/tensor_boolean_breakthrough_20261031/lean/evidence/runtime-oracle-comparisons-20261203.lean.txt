@@ -1,0 +1,164 @@
+import ECDLP.L76_Flags
+import ECDLP.L78_Len
+namespace ECDLP.L78
+open Factoring.Aux Factoring.Aux.Copied Factoring.Aux.Copied.PLib
+
+def runtimeDecrM : Cmd := .loop 330 954 (.decr 953)
+
+theorem runtimeDecrM_run (st : St) :
+    (Cmd.run runtimeDecrM st).1.sc 953=st.sc 953-st.sc 330 ∧
+    (Cmd.run runtimeDecrM st).1.ar=st.ar ∧
+    (∀ y, y≠953 → y≠954 → (Cmd.run runtimeDecrM st).1.sc y=st.sc y) ∧
+    (Cmd.run runtimeDecrM st).2 ≤ 2*st.sc 330+1 := by
+  let P : Nat → St → Prop := fun j s => s.sc 953=st.sc 953-j ∧ s.ar=st.ar ∧
+    (∀ y, y≠953 → y≠954 → s.sc y=st.sc y)
+  have hi : P 0 st := ⟨by simp,rfl,fun _ _ _ => rfl⟩
+  have step : ∀ j s, j < st.sc 330 → P j s → P (j+1) (Cmd.run (.decr 953) (s.setSc 954 j)).1 := by
+    intro j s hj hs
+    rcases hs with ⟨hv,ha,hf⟩
+    refine ⟨?_,?_,?_⟩
+    · simp [Cmd.run_decr,hv,Nat.sub_sub]
+    · simpa [Cmd.run_decr] using ha
+    · intro y h953 h954
+      simpa [Cmd.run_decr,h953,h954] using hf y h953 h954
+  have hv := Cmd.loop_inv (b:=330) (c:=954) (body:=.decr 953) (st:=st) P hi step
+  have hc := Cmd.loop_cost_le (b:=330) (c:=954) (body:=.decr 953) (st:=st) P 1 hi step
+    (fun _ _ _ _ => by simp [Cmd.run_decr])
+  exact ⟨hv.1,hv.2.1,hv.2.2,by simpa [runtimeDecrM,Nat.mul_comm] using hc⟩
+
+def runtimeFinC : Cmd :=
+  .seq (.incr 951) (.seq (.copy 953 2) (.seq (.loop 951 954 runtimeDecrM) (.ifZero 953 (.setK 3 1) (.setK 3 0))))
+
+theorem runtimeFinC_run (st : St) :
+    (Cmd.run runtimeFinC st).1.sc 3 = (if st.sc 2 ≤ st.sc 330 * (st.sc 951 + 1) then 1 else 0) ∧
+    (Cmd.run runtimeFinC st).1.ar = st.ar ∧
+    (∀ y, y ≠ 3 → y ≠ 951 → y ≠ 953 → y ≠ 954 → (Cmd.run runtimeFinC st).1.sc y = st.sc y) ∧
+    (Cmd.run runtimeFinC st).2 ≤ (st.sc 951 + 1) * (2 * st.sc 330 + 2) + 8 := by
+  let m := st.sc 330
+  change (Cmd.run runtimeFinC st).1.sc 3 = (if st.sc 2 ≤ m*(st.sc 951+1) then 1 else 0) ∧
+    (Cmd.run runtimeFinC st).1.ar=st.ar ∧
+    (∀ y, y≠3 → y≠951 → y≠953 → y≠954 → (Cmd.run runtimeFinC st).1.sc y=st.sc y) ∧
+    (Cmd.run runtimeFinC st).2 ≤ (st.sc 951+1)*(2*m+2)+8
+  set s1 : St := (st.setSc 951 (st.sc 951 + 1)).setSc 953 (st.sc 2) with hs1
+  have s1_951 : s1.sc 951 = st.sc 951 + 1 := by simp [hs1]
+  let P : ℕ → St → Prop := fun j t => t.sc 953 = st.sc 2 - j * m ∧ t.ar = st.ar ∧
+    (∀ y, y ≠ 953 → y ≠ 954 → t.sc y = s1.sc y)
+  have h0 : P 0 s1 := ⟨by simp [hs1], rfl, fun _ _ _ => rfl⟩
+  have hstep : ∀ j t, j < s1.sc 951 → P j t → P (j + 1) (Cmd.run runtimeDecrM (t.setSc 954 j)).1 := by
+    intro j t _ ⟨p1, p2, p3⟩
+    obtain ⟨i1, i2, i3, i4⟩ := runtimeDecrM_run (t.setSc 954 j)
+    have hm : (t.setSc 954 j).sc 330=m := by
+      simpa [hs1,m] using p3 330 (by decide) (by decide)
+    rw [hm] at i1 i4
+    refine ⟨?_, ?_, fun y h1 h2 => ?_⟩
+    · rw [i1]; simp [p1]; rw [Nat.sub_sub]; congr 1; ring
+    · rw [i2]; simp [p2]
+    · rw [i3 y h1 h2]; simp [h2, p3 y h1 h2]
+  have hI := Cmd.loop_inv (b := 951) (c := 954) (body := runtimeDecrM) (st := s1) P h0 hstep
+  have hC := Cmd.loop_cost_le (b := 951) (c := 954) (body := runtimeDecrM) (st := s1) P (2 * m + 1) h0 hstep
+    (by
+      intro j t hj ht
+      have hm : (t.setSc 954 j).sc 330=m := by
+        simpa [hs1,m] using ht.2.2 330 (by decide) (by decide)
+      have hh := (runtimeDecrM_run (t.setSc 954 j)).2.2.2
+      rwa [hm] at hh)
+  obtain ⟨q1, q2, q3⟩ := hI
+  rw [s1_951] at q1 hC
+  simp only [runtimeFinC, Cmd.run_seq, Cmd.run_incr, Cmd.run_copy, Cmd.run_ifZero]
+  have e2 : (st.setSc 951 (st.sc 951 + 1)).sc 2 = st.sc 2 := by simp
+  rw [e2, ← hs1]
+  generalize hL : Cmd.run (.loop 951 954 runtimeDecrM) s1 = L at q1 q2 q3 hC
+  have hz : L.1.sc 953 = 0 ↔ st.sc 2 ≤ m * (st.sc 951 + 1) := by
+    rw [q1]; constructor
+    · intro h; have := Nat.sub_eq_zero_iff_le.1 h; nlinarith
+    · intro h; apply Nat.sub_eq_zero_of_le; nlinarith
+  have hC2 : L.2 ≤ (st.sc 951 + 1) * (2 * m + 2) + 1 := by
+    have : (st.sc 951 + 1) * (2 * m + 1 + 1) = (st.sc 951 + 1) * (2 * m + 2) := by ring
+    omega
+  by_cases h : L.1.sc 953 = 0
+  · have h' := hz.1 h
+    simp only [h, if_true, Cmd.run_setK, h', St.setSc_sc, Function.update_self, St.setSc_ar]
+    refine ⟨trivial, q2, fun y h3 h951 h953 h954 => ?_, by omega⟩
+    simp [h3, q3 y h953 h954, hs1, h951, h953]
+  · have h' : ¬ st.sc 2 ≤ m * (st.sc 951 + 1) := fun hh => h (hz.2 hh)
+    simp only [h, if_false, Cmd.run_setK, h', St.setSc_sc, Function.update_self, St.setSc_ar]
+    refine ⟨trivial, q2, fun y h3 h951 h953 h954 => ?_, by omega⟩
+    simp [h3, q3 y h953 h954, hs1, h951, h953]
+
+
+#print axioms runtimeDecrM_run
+#print axioms runtimeFinC_run
+end ECDLP.L78
+
+namespace ECDLP.L76
+open Factoring.Aux Factoring.Aux.Copied Factoring.Aux.Copied.PLib
+
+def runtimeRepAdd : Cmd := .loop 330 786 (addL 782)
+
+theorem runtimeRepAdd_run (st : St) :
+    let res := Cmd.run runtimeRepAdd st
+    res.1.sc 785=st.sc 785+st.sc 330*(st.sc 782+1) ∧ res.1.ar=st.ar ∧
+    res.1.sc 782=st.sc 782 ∧
+    (∀ y, y≠785 → y≠786 → res.1.sc y=st.sc y) ∧
+    res.2 ≤ st.sc 330*(2*st.sc 782+6)+1 := by
+  let P : Nat → St → Prop := fun j s =>
+    s.sc 785=st.sc 785+j*(st.sc 782+1) ∧ s.ar=st.ar ∧ s.sc 782=st.sc 782 ∧
+    (∀ y, y≠785 → y≠786 → s.sc y=st.sc y)
+  have hi : P 0 st := ⟨by simp,rfl,rfl,fun _ _ _ => rfl⟩
+  have step : ∀ j s, j < st.sc 330 → P j s → P (j+1) (Cmd.run (addL 782) (s.setSc 786 j)).1 := by
+    intro j s hj hs
+    rcases hs with ⟨hv,ha,hl,hf⟩
+    have h := addL_run 782 (by decide) (s.setSc 786 j)
+    refine ⟨?_,h.2.1.trans ha,?_,?_⟩
+    · have v := h.1
+      simp only [St.setSc_sc,Function.update_of_ne (by decide : 785≠786),
+        Function.update_of_ne (by decide : 782≠786),hv,hl] at v
+      rw [v]
+      ring
+    · exact h.2.2.1.trans (by simpa using hl)
+    · intro y h785 h786
+      exact (h.2.2.2.1 y h785 h786).trans
+        ((show (s.setSc 786 j).sc y=s.sc y by simp [h786]).trans (hf y h785 h786))
+  have hv := Cmd.loop_inv (b:=330) (c:=786) (body:=addL 782) (st:=st) P hi step
+  have hc := Cmd.loop_cost_le (b:=330) (c:=786) (body:=addL 782) (st:=st)
+    P (2*st.sc 782+5) hi step (by
+      intro j s hj hs
+      have h := (addL_run 782 (by decide) (s.setSc 786 j)).2.2.2.2
+      simp only [St.setSc_sc,Function.update_of_ne (by decide : 782≠786),hs.2.2.1] at h
+      omega)
+  exact ⟨hv.1,hv.2.1,hv.2.2.1,hv.2.2.2,hc⟩
+
+def runtimeNlenFlag : Cmd :=
+  .seq (.setK 785 0) (.seq runtimeRepAdd (.ifLt 785 2 (.setK 774 0) (.setK 774 1)))
+
+theorem runtimeNlenFlag_run (st : St) :
+    let res := Cmd.run runtimeNlenFlag st
+    res.1.sc 774=(if st.sc 2 ≤ st.sc 330*(st.sc 782+1) then 1 else 0) ∧
+    res.1.ar=st.ar ∧ res.1.sc 2=st.sc 2 ∧
+    (∀ y, y≠785 → y≠786 → y≠774 → res.1.sc y=st.sc y) ∧
+    res.2 ≤ st.sc 330*(2*st.sc 782+6)+6 := by
+  intro res
+  have h := runtimeRepAdd_run (st.setSc 785 0)
+  dsimp only at h
+  obtain ⟨s,c,he⟩ : ∃ s c, Cmd.run runtimeRepAdd (st.setSc 785 0)=(s,c) := ⟨_,_,Prod.mk.eta.symm⟩
+  rw [he] at h
+  dsimp only at h
+  have hv : s.sc 785=st.sc 330*(st.sc 782+1) := by simpa using h.1
+  have h2 : s.sc 2=st.sc 2 := (h.2.2.2.1 2 (by decide) (by decide)).trans (by simp)
+  have hc : c ≤ st.sc 330*(2*st.sc 782+6)+1 := by simpa using h.2.2.2.2
+  dsimp only [res,runtimeNlenFlag]
+  rw [Cmd.run_seq,Cmd.run_setK,Cmd.run_seq,he,Cmd.run_ifLt]
+  by_cases hh : s.sc 785 < s.sc 2
+  · rw [if_pos hh,Cmd.run_setK]
+    have hn : ¬st.sc 2 ≤ st.sc 330*(st.sc 782+1) := by rw [hv,h2] at hh; omega
+    refine ⟨by simp [hn],h.2.1,by simpa using h2,?_,by omega⟩
+    intro y h785 h786 h774
+    simpa [h774,h785] using h.2.2.2.1 y h785 h786
+  · rw [if_neg hh,Cmd.run_setK]
+    have hp : st.sc 2 ≤ st.sc 330*(st.sc 782+1) := by rw [hv,h2] at hh; omega
+    refine ⟨by simp [hp],h.2.1,by simpa using h2,?_,by omega⟩
+    intro y h785 h786 h774
+    simpa [h774,h785] using h.2.2.2.1 y h785 h786
+#print axioms runtimeRepAdd_run
+#print axioms runtimeNlenFlag_run
+end ECDLP.L76
