@@ -728,12 +728,20 @@ the adapter from tuple-zero table indices, an explicit six-incidence record
 equivalence, and a finite sum of selected record-position bits. Transparent
 finite proofs establish all range and alignment fields. The fixture theorem
 specializes the generic result using `conditionalPacketBundle_tableSemantics`
-without an adapter parameter.
+without an adapter parameter. It now also replaces the arbitrary retained
+`oldTerm` parameter with `RetainedTensorData`: a finite retained-vertex family,
+one joint port type per vertex, a vertex/port equivalence with the complete
+group-incidence fiber, and the actual tensor entry tables. `retainedOldTerm`
+is definitionally their product on the restricted port assignments, so no
+equality to an opaque tensor semantic function is assumed.
 `[pcc:unverified]`
 
-The meaning of the arbitrary retained `oldTerm` as inherited tensors remains
-an explicit premise, and the finite fixture adapter does not realize arbitrary
-native recursive histories. No tensor equality, history refinement, or
+The existing native child-provenance certificate serializes and independently
+replays retained sources, degrees, creation precisions, and preserved port
+indices, but not retained tensor entry values; that certificate is also not
+part of the packet bundle imported here. Importing those entry tables and the
+provenance topology for arbitrary recursive histories is therefore the exact
+remaining retained-data boundary. No tensor equality, history refinement, or
 external contraction theorem is introduced by this composition.
 `[pcc:unverified]`
 

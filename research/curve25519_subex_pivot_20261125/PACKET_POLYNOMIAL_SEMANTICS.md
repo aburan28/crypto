@@ -57,9 +57,15 @@ the tuple-zero table as `2*group+packet`, gives the exact six-incidence record
 permutation, and encodes selected native record positions into the mask.
 Transparent finite proofs discharge every field, so
 `conditionalPacketBundle_childFamilyFactorization` no longer takes a coordinate
-adapter premise. Interpreting the arbitrary retained `oldTerm` as child tensors
-and realizing the same construction for arbitrary recursive histories remain
-open. `[pcc:unverified]`
+adapter premise. The theorem also no longer takes an arbitrary `oldTerm`:
+`RetainedTensorData` supplies a finite retained-vertex family, a joint port type
+for every vertex, a dependent vertex/port equivalence with the complete group
+incidence fiber, and the actual entry tables. The old term is definitionally
+the product of those vertex entries on restricted assignments. The native
+child-provenance certificate already checks sources, degrees, creation
+precisions, and preserved port indices, but does not serialize tensor entry
+values and is not imported by this packet bundle. Importing that topology and
+those values for recursive histories remains open. `[pcc:unverified]`
 
 `lean/PacketTableNativeReplay.lean` now closes the arithmetic sublayer of that
 checkpoint. It defines executable natural-coordinate zero, one, modular add,
