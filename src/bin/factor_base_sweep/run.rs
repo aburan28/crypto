@@ -566,7 +566,33 @@ pub fn run(
         results.push(item);
     }
     let triage = ranking(&results);
-    let mut summary = json!({"schema":"factor_base_sweep.summary/v1","candidates":results,"triage":triage,"comparison":"diagnostic observations only; no total-cost winner without complete symmetric native pricing","full_pipeline_speedup":null,"certified_degree_of_regularity":null});
+    let mut total_cost_diagnostic: Vec<Value> = results
+        .iter()
+        .filter(|item| item["outcome"] == "completed")
+        .map(|item| {
+            let measurement = &item["measurement"];
+            json!({
+                "id": item["id"],
+                "label": item["label"],
+                "training_independent_rank": measurement["training_independent_rank"],
+                "total_charged_work": measurement["relation_phase_work"]["total_charged_work"],
+                "charged_work_unit": measurement["relation_phase_work"]["charged_work_unit"],
+                "incremental_relation_rank_per_charged_work": measurement["relation_phase_work"]["incremental_relation_rank_per_charged_work"],
+                "decomposition_success_probability": measurement["decomposition"]["success_probability"],
+                "best_observed_successful_solving_degree": measurement["best_observed_successful_solving_degree"],
+                "f4_matrix_nonzeros": measurement["f4_matrix_work"]["nonzeros_across_matrix_events"],
+                "raw_decomposition_count": null,
+                "promotion_eligible": false,
+            })
+        })
+        .collect();
+    total_cost_diagnostic.sort_by(|a, b| {
+        b["incremental_relation_rank_per_charged_work"]
+            .as_f64()
+            .partial_cmp(&a["incremental_relation_rank_per_charged_work"].as_f64())
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    let mut summary = json!({"schema":"factor_base_sweep.summary/v1","candidates":results,"triage":triage,"total_cost_diagnostic":total_cost_diagnostic,"comparison":"diagnostic ordering by independent training rank per cold operational wall nanosecond; no total-cost winner without complete symmetric native pricing and a replay-verified cold single-target DLP","total_cost_winner":null,"full_pipeline_speedup":null,"certified_degree_of_regularity":null});
     let mut index = 1;
     loop {
         let name = format!("summary-{index:04}.json");

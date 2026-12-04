@@ -49,7 +49,9 @@ use super::chained_transfer::ic_control::{
     addm, build_rows, mulmod, pa, peel, pm, ppow, split_order, subm, Dsu, Nat, Rel, Row, REL_FB,
 };
 use super::ic_boundary::pivot_inversion_steps;
-use super::genus_ladder::{sge_reduce, SgeParams, SgeStats};
+use super::genus_ladder::{
+    berlekamp_massey, diag_shoup, sge_reduce, SgeParams, SgeStats, Sys,
+};
 use super::ic_boundary::{rho_reference_walk, CountedGroup, GroupOps, RhoWalk};
 use super::plane_quartic_pic::{
     is_odd_prime_below_2_31, mons_of_degree, next_smooth_quartic_with_point, FqCounter, PicClass,
@@ -2768,13 +2770,20 @@ fn wiedemann_split(
 ) -> Option<Vec<u64>> {
     let nr = rows.len();
     let d: Vec<u64> = (0..nr).map(|_| rng.gen_range(1..r)).collect();
+    // The shared kernel's Shoup residues fit a word below 2^63.
+    let system = (r < (1u64 << 63)).then(|| Sys::new(rows, ncols, r, true));
+    let d_shoup = system.as_ref().map(|_| diag_shoup(&d, r));
     let mut tmp = vec![0u64; nr];
     for ((t, row), &di) in tmp.iter_mut().zip(rows.iter()).zip(d.iter()) {
         sp.spmv.mul += 1;
         *t = mulmod(row.1, di, r);
     }
     let mut bp = vec![0u64; ncols];
-    q_mat_t_vec(rows, &tmp, &mut bp, r, &mut sp.spmv);
+    if let Some(system) = &system {
+        system.mat_t_vec(&tmp, &mut bp, &mut sp.spmv);
+    } else {
+        q_mat_t_vec(rows, &tmp, &mut bp, r, &mut sp.spmv);
+    }
     let mut proj: Vec<(usize, u64)> = Vec::new();
     if dense_u || ncols <= 16 {
         proj.extend((0..ncols).map(|i| (i, rng.gen_range(1..r))));
@@ -2783,6 +2792,13 @@ fn wiedemann_split(
             proj.push((rng.gen_range(0..ncols), rng.gen_range(1..r)));
         }
     }
+    let apply = |v: &[u64], tmp: &mut [u64], out: &mut [u64], nat: &mut Nat| {
+        if let Some(system) = &system {
+            system.m_apply((&d, d_shoup.as_deref().expect("prepared diagonal")), v, tmp, out, nat);
+        } else {
+            q_m_apply(rows, &d, v, tmp, out, r, nat);
+        }
+    };
     let len = 2 * ncols + 2;
     let mut seq = Vec::with_capacity(len);
     let mut v = bp.clone();
@@ -2795,10 +2811,14 @@ fn wiedemann_split(
             s = addm(s, mulmod(uv, v[i], r), r);
         }
         seq.push(s);
-        q_m_apply(rows, &d, &v, &mut tmp, &mut w, r, &mut sp.spmv);
+        apply(&v, &mut tmp, &mut w, &mut sp.spmv);
         std::mem::swap(&mut v, &mut w);
     }
-    let c = q_berlekamp_massey(&seq, r, &mut sp.bm);
+    let c = if system.is_some() {
+        berlekamp_massey(&seq, r, &mut sp.bm)
+    } else {
+        q_berlekamp_massey(&seq, r, &mut sp.bm)
+    };
     let l = c.len() - 1;
     if l == 0 || c[l] == 0 {
         return None;
@@ -2813,7 +2833,7 @@ fn wiedemann_split(
             *a = addm(*a, mulmod(coef, vi, r), r);
         }
         if j + 1 < l {
-            q_m_apply(rows, &d, &v, &mut tmp, &mut w, r, &mut sp.spmv);
+            apply(&v, &mut tmp, &mut w, &mut sp.spmv);
             std::mem::swap(&mut v, &mut w);
         }
     }
@@ -2824,7 +2844,11 @@ fn wiedemann_split(
         *a = mulmod(*a, sc, r);
     }
     let mut ax = vec![0u64; nr];
-    q_mat_vec(rows, &acc, &mut ax, r, &mut sp.spmv);
+    if let Some(system) = &system {
+        system.mat_vec(&acc, &mut ax, &mut sp.spmv);
+    } else {
+        q_mat_vec(rows, &acc, &mut ax, r, &mut sp.spmv);
+    }
     if ax.iter().zip(rows.iter()).all(|(a, row)| *a == row.1) {
         Some(acc)
     } else {
@@ -2845,12 +2869,21 @@ fn coord_square_split(rows: &[Row], ncols: usize, ct: usize, r: u64, sp: &mut QL
     let mut seq = Vec::with_capacity(len);
     let mut v: Vec<u64> = rows.iter().map(|row| row.1).collect();
     let mut w = vec![0u64; ncols];
+    let system = (r < (1u64 << 63)).then(|| Sys::new(rows, ncols, r, false));
     for _ in 0..len {
         seq.push(v[ct]);
-        q_mat_vec(rows, &v, &mut w, r, &mut sp.spmv);
+        if let Some(system) = &system {
+            system.mat_vec(&v, &mut w, &mut sp.spmv);
+        } else {
+            q_mat_vec(rows, &v, &mut w, r, &mut sp.spmv);
+        }
         std::mem::swap(&mut v, &mut w);
     }
-    let c = q_berlekamp_massey(&seq, r, &mut sp.bm);
+    let c = if system.is_some() {
+        berlekamp_massey(&seq, r, &mut sp.bm)
+    } else {
+        q_berlekamp_massey(&seq, r, &mut sp.bm)
+    };
     let l = c.len() - 1;
     if l == 0 || c[l] == 0 {
         return None;

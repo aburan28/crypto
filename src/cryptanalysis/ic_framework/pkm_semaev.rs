@@ -50,6 +50,7 @@
 //! forms) is done once in `prepare` and reported as setup native work.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -1056,6 +1057,183 @@ pub enum PkmEngine {
     Scan,
 }
 
+/// The Kummer coset `V = g·μ_n`, `n = 2^t`, used implicitly
+/// (`base=implicit`): membership and the exponent label `j` of `x = g·ζ^j`
+/// by repeated squaring, every field product counted.  `ζ` is the same
+/// deterministic root as `primitive_two_power_root`, so `rank(g·ζ^j) = j` is
+/// the index of `x` in the explicit `V` list and the descent's canonical
+/// order is unchanged.  No list of `V` is formed.  Counters are shared by
+/// clones (branch preparations) through `Arc`.
+#[derive(Clone, Debug)]
+struct ImplicitKummer {
+    p: u64,
+    t: u32,
+    ginv: u64,
+    /// `ζ^(-2^k)` for `k = 0..t`.
+    inv_pows: Vec<u64>,
+    queries: Arc<AtomicU64>,
+    query_mults: Arc<AtomicU64>,
+    legendre: Arc<AtomicU64>,
+    sqrts: Arc<AtomicU64>,
+    grid_refusals: Arc<AtomicU64>,
+}
+
+fn pow_counted(mut b: u64, mut e: u64, p: u64, mults: &mut u64) -> u64 {
+    let mut acc = 1 % p;
+    b %= p;
+    while e > 0 {
+        if e & 1 == 1 {
+            acc = mulm(acc, b, p);
+            *mults += 1;
+        }
+        e >>= 1;
+        if e > 0 {
+            b = mulm(b, b, p);
+            *mults += 1;
+        }
+    }
+    acc
+}
+
+impl ImplicitKummer {
+    /// Cold set-up: the root search (trials counted), `g⁻¹`, `ζ⁻¹` and its
+    /// `t` repeated squares.  O(trials·log p + t) products, no `2^t` term.
+    fn new(p: u64, t: u32, g: u64, setup: &mut BTreeMap<String, u64>) -> Result<Self, String> {
+        if t == 0 || t >= 63 || !(p - 1).is_multiple_of(1u64 << t) {
+            return Err(format!("pkm-semaev: 2^{t} does not divide p − 1"));
+        }
+        let g = g % p;
+        if g == 0 {
+            return Err("pkm-semaev: g must be non-zero".into());
+        }
+        let e = (p - 1) >> t;
+        let (mut mults, mut trials) = (0u64, 0u64);
+        let mut zeta = None;
+        for h in 2..p.min(1 << 20) {
+            trials += 1;
+            let z = pow_counted(h, e, p, &mut mults);
+            let mut w = z;
+            for _ in 0..t - 1 {
+                w = mulm(w, w, p);
+                mults += 1;
+            }
+            if w != 1 {
+                zeta = Some(z);
+                break;
+            }
+        }
+        let zeta = zeta.ok_or("pkm-semaev: no primitive 2^t-th root found")?;
+        if Some(zeta) != primitive_two_power_root(p, t) {
+            return Err("pkm-semaev: implicit root differs from the explicit V root".into());
+        }
+        let ginv = pow_counted(g, p - 2, p, &mut mults);
+        let mut c = pow_counted(zeta, p - 2, p, &mut mults);
+        let mut inv_pows = Vec::with_capacity(t as usize);
+        for k in 0..t {
+            inv_pows.push(c);
+            if k + 1 < t {
+                c = mulm(c, c, p);
+                mults += 1;
+            }
+        }
+        setup.insert("pkm_implicit_root_trials".into(), trials);
+        setup.insert("pkm_implicit_setup_fp_mults".into(), mults);
+        setup.insert("pkm_implicit_table_entries".into(), u64::from(t));
+        setup.insert("pkm_implicit_list_entries".into(), 0);
+        Ok(ImplicitKummer {
+            p,
+            t,
+            ginv,
+            inv_pows,
+            queries: Arc::default(),
+            query_mults: Arc::default(),
+            legendre: Arc::default(),
+            sqrts: Arc::default(),
+            grid_refusals: Arc::default(),
+        })
+    }
+
+    /// `Some(j)` when `x = g·ζ^j ∈ V`, else `None`; O(t²) products.
+    fn rank(&self, x: u64) -> Option<u32> {
+        let p = self.p;
+        let mut m = 0u64;
+        let out = (|| {
+            let x = x % p;
+            if x == 0 {
+                return None;
+            }
+            let mut r = mulm(x, self.ginv, p);
+            m += 1;
+            let mut s = r;
+            for _ in 0..self.t {
+                s = mulm(s, s, p);
+                m += 1;
+            }
+            if s != 1 {
+                return None;
+            }
+            let mut j = 0u32;
+            for k in 0..self.t {
+                let mut s = r;
+                for _ in 0..self.t - 1 - k {
+                    s = mulm(s, s, p);
+                    m += 1;
+                }
+                if s != 1 {
+                    j |= 1 << k;
+                    r = mulm(r, self.inv_pows[k as usize], p);
+                    m += 1;
+                }
+            }
+            (r == 1).then_some(j)
+        })();
+        self.queries.fetch_add(1, Ordering::Relaxed);
+        self.query_mults.fetch_add(m, Ordering::Relaxed);
+        out
+    }
+
+    /// `x ∈ V` and `x` carries a curve point (one Legendre symbol).
+    fn carries(&self, curve: &PrimeCurve, x: u64) -> bool {
+        if self.rank(x).is_none() {
+            return false;
+        }
+        self.legendre.fetch_add(1, Ordering::Relaxed);
+        curve.legendre(curve.rhs(x)) >= 0
+    }
+
+    fn counters(&self) -> [(&'static str, u64); 5] {
+        let g = |a: &AtomicU64| a.load(Ordering::Relaxed);
+        [
+            ("pkm_implicit_rank_queries", g(&self.queries)),
+            ("pkm_implicit_rank_fp_mults", g(&self.query_mults)),
+            ("pkm_implicit_legendre_symbols", g(&self.legendre)),
+            ("pkm_implicit_sqrt_solves", g(&self.sqrts)),
+            ("pkm_implicit_grid_refusals", g(&self.grid_refusals)),
+        ]
+    }
+}
+
+/// `V`'s rank map as the solver reads it: the explicit table, or the
+/// implicit Kummer decoder.
+#[derive(Clone, Debug)]
+enum VIndex {
+    Table(HashMap<u64, u32>),
+    Implicit(ImplicitKummer),
+}
+
+impl VIndex {
+    fn get(&self, x: &u64) -> Option<u32> {
+        match self {
+            VIndex::Table(m) => m.get(x).copied(),
+            VIndex::Implicit(k) => k.rank(*x),
+        }
+    }
+
+    fn contains_key(&self, x: &u64) -> bool {
+        self.get(x).is_some()
+    }
+}
+
 /// What a prepared run holds: the ring, the system split by powers of
 /// `x_R`, and the carrier table.
 struct Prepared {
@@ -1067,8 +1245,9 @@ struct Prepared {
     degrees: Vec<u32>,
     /// `V`, in canonical tower order.
     v: Vec<u64>,
-    /// Map from `x ∈ V` to its first index in `v` (canonical solution ordering).
-    v_rank: HashMap<u64, u32>,
+    /// Map from `x ∈ V` to its first index in `v` (canonical solution
+    /// ordering); the implicit decoder under `base=implicit`, with `v` empty.
+    v_rank: VIndex,
     /// For branches with dropped top tower variables on summand 0, the fixed values
     /// of `(0, j)` for `t - g_dropped .. t`.
     fixed_s0_top: Vec<(usize, u64)>,
@@ -1154,8 +1333,18 @@ pub struct PkmSemaevOracle {
     pair_lift: bool,
     pair_order: PairOrder,
     engine: PkmEngine,
+    /// Exact `m=2` negative-target filter: run the quadratic scan first and
+    /// invoke F4 only when the scan finds at least one abscissa pair.
+    scan_prescreen: bool,
+    /// Whole prescreen wall, including targets rejected before an F4 call.
+    scan_prescreen_wall_ns: u64,
     /// `F_V = ∏_{v ∈ V}(X − v)` for `engine=resgcd`, built on first use.
     resgcd_fv: Option<Vec<u64>>,
+    /// `base=implicit`: the Kummer base is used only through its tower
+    /// equations and the exponent decoder; the oracle reads no base list.
+    implicit: bool,
+    implicit_kummer: Option<ImplicitKummer>,
+    implicit_setup: BTreeMap<String, u64>,
     /// `gcd=half`: `engine=resgcd` takes gcds by half-GCD (Newton division,
     /// Thull–Yap recursion) instead of classical Euclid.
     resgcd_half: bool,
@@ -1286,6 +1475,102 @@ impl PkmSemaevOracle {
         );
     }
 
+    /// `record_projective_chart` on the witness's signed points
+    /// (`base=implicit`, where there is no base to index).
+    fn record_projective_chart_points(&mut self, curve: &PrimeCurve, pts: &[PrimePoint]) {
+        if self.mode != PkmMode::Projective || pts.len() != 3 {
+            return;
+        }
+        self.native.entry("pkm_invalid_rows".into()).or_insert(0);
+        let (a, b) = (pts[0], pts[1]);
+        let identity = !a.infinity && !b.infinity && a.x == b.x && addm(a.y, b.y, curve.p) == 0;
+        self.bump(
+            if identity {
+                "pkm_projective_identity_chart_hits"
+            } else {
+                "pkm_projective_affine_chart_hits"
+            },
+            1,
+        );
+    }
+
+    /// `base=implicit` sign lift: each leaf must be in `V` and carry a
+    /// point; its two points are `(x, ±y)` with `y = curve.sqrt(f(x))` first,
+    /// the order the explicit base stores them in; the sign search is the
+    /// odometer of [`lift_abscissae`], re-added on the counted ledger.
+    /// Returns the signed points and their implicit labels `2j + s`, `s = 0`
+    /// for the canonical (smaller) ordinate and `1` for the other.
+    pub fn implicit_lift(
+        &mut self,
+        curve: &PrimeCurve,
+        ops: &mut GroupOps,
+        xs: &[u64],
+        target: PrimePoint,
+    ) -> Option<(Vec<PrimePoint>, Vec<usize>)> {
+        let k = self.implicit_kummer.clone()?;
+        let p = curve.p;
+        let mut choices: Vec<Vec<(PrimePoint, usize)>> = Vec::with_capacity(xs.len());
+        for &x in xs {
+            let j = k.rank(x)? as usize;
+            let rhs = curve.rhs(x);
+            k.legendre.fetch_add(1, Ordering::Relaxed);
+            if curve.legendre(rhs) < 0 {
+                return None;
+            }
+            k.sqrts.fetch_add(1, Ordering::Relaxed);
+            let y = curve.sqrt(rhs)?;
+            // The canonical (smaller) ordinate first, as the explicit base
+            // stores `P` before `−P`.
+            let y0 = if y == 0 { 0 } else { y.min(p - y) };
+            if y0 == 0 {
+                choices.push(vec![(PrimePoint::affine(x, 0), 2 * j)]);
+            } else {
+                choices.push(vec![
+                    (PrimePoint::affine(x, y0), 2 * j),
+                    (PrimePoint::affine(x, p - y0), 2 * j + 1),
+                ]);
+            }
+        }
+        let mut current = vec![0usize; xs.len()];
+        loop {
+            let mut acc = curve.identity();
+            for (i, &c) in current.iter().enumerate() {
+                acc = curve.add(ops, acc, choices[i][c].0);
+            }
+            if acc == target {
+                let pts = current
+                    .iter()
+                    .enumerate()
+                    .map(|(i, &c)| choices[i][c].0)
+                    .collect();
+                let labels = current
+                    .iter()
+                    .enumerate()
+                    .map(|(i, &c)| choices[i][c].1)
+                    .collect();
+                return Some((pts, labels));
+            }
+            let mut i = 0;
+            loop {
+                if i == current.len() {
+                    return None;
+                }
+                current[i] += 1;
+                if current[i] < choices[i].len() {
+                    break;
+                }
+                current[i] = 0;
+                i += 1;
+            }
+        }
+    }
+
+    /// `base=implicit` decoder for a harness: the implicit label `j` of an
+    /// abscissa, or `None` outside `V` (or before `prepare`).
+    pub fn implicit_rank(&self, x: u64) -> Option<u32> {
+        self.implicit_kummer.as_ref()?.rank(x)
+    }
+
     /// `m` summands over the Kummer tower `g·μ_{2^t}`.
     pub fn new(m: u32, t: u32, g: u64) -> Self {
         PkmSemaevOracle {
@@ -1298,7 +1583,12 @@ impl PkmSemaevOracle {
             pair_lift: false,
             pair_order: PairOrder::UuQq,
             engine: PkmEngine::F4,
+            scan_prescreen: false,
+            scan_prescreen_wall_ns: 0,
             resgcd_fv: None,
+            implicit: false,
+            implicit_kummer: None,
+            implicit_setup: BTreeMap::new(),
             resgcd_half: false,
             resgcd_ntt: false,
             max_degree: 12,
@@ -1703,6 +1993,13 @@ impl PkmSemaevOracle {
                 ))
             }
         };
+        self.scan_prescreen = match params.get("prescreen") {
+            None | Some("none") => false,
+            Some("scan") if self.engine == PkmEngine::F4 && self.m == 2 => true,
+            Some("scan") => return Err("pkm-semaev: prescreen=scan needs engine=f4 and m=2".into()),
+            Some(o) => return Err(format!("pkm-semaev: prescreen is none or scan, not {o}")),
+        };
+        self.scan_prescreen_wall_ns = 0;
         self.resgcd_half = match params.get("gcd") {
             None | Some("classical") => false,
             Some("half") => true,
@@ -1732,7 +2029,16 @@ impl PkmSemaevOracle {
                 self.totals.solver = format!("univariate-resultant-{gcd}{mul}");
             }
             PkmEngine::Scan => self.totals.solver = "quadratic-scan".into(),
-            PkmEngine::F4 => {}
+            PkmEngine::F4 if self.scan_prescreen => {
+                self.totals.solver = "f4-fp-tower-exact-scan-prescreen".into();
+                self.totals.op_unit =
+                    "F4 multiply-adds (elimination only; exact scan prescreen included in whole-call wall)"
+                        .into();
+            }
+            PkmEngine::F4 => {
+                self.totals.solver = "f4-fp-tower".into();
+                self.totals.op_unit = "F_p multiply-adds (elimination only)".into();
+            }
         }
         self.max_degree = params.u64_or("degree", 12)? as u32;
         self.max_nnz = params
@@ -1780,6 +2086,14 @@ impl PkmSemaevOracle {
         }
         self.lifts = lifts >= 1;
         self.shared_req = lifts == 2;
+        if self.scan_prescreen
+            && (lifts != 0 || matches!(self.membership, Membership::T0Bits { .. }))
+        {
+            return Err(
+                "pkm-semaev: prescreen=scan needs lifts=0 and a direct base-abscissa membership form"
+                    .into(),
+            );
+        }
         if self.shared_req
             && (self.engine != PkmEngine::F4
                 || self.stop_staircase.is_some()
@@ -1850,6 +2164,28 @@ impl PkmSemaevOracle {
                 "pkm-semaev: {tower_variables} tower variables including projective selectors; the engine takes 1 to 64"
             ));
         }
+        self.implicit = match params.get("base") {
+            None | Some("explicit") => false,
+            Some("implicit") => true,
+            Some(o) => {
+                return Err(format!("pkm-semaev: base is explicit or implicit, not {o}"));
+            }
+        };
+        if self.implicit
+            && !(matches!(self.membership, Membership::Kummer)
+                && self.engine == PkmEngine::F4
+                && self.descent
+                && self.grid_crossover == 0
+                && !self.crosscheck
+                && !self.lifts
+                && self.guess == 0)
+        {
+            return Err(
+                "pkm-semaev: base=implicit needs the Kummer tower, engine=f4, descent=1, \
+                 grid_crossover=0, no crosscheck, lifts=0 and guess=0"
+                    .into(),
+            );
+        }
         Ok(())
     }
 
@@ -1877,6 +2213,20 @@ impl PkmSemaevOracle {
             None
         };
         let prep = self.build_system_with_sym(curve, param_sym.clone());
+        if matches!(self.membership, Membership::Kummer) {
+            // The explicit arm lists `V` (one product an entry) and maps it;
+            // the implicit arm lists nothing.
+            let n = prep.v.len() as u64;
+            self.implicit_setup.insert("pkm_v_list_entries".into(), n);
+            self.implicit_setup
+                .insert("pkm_v_list_fp_mults_uncharged".into(), n);
+            let ranked = match &prep.v_rank {
+                VIndex::Table(m) => m.len() as u64,
+                VIndex::Implicit(_) => 0,
+            };
+            self.implicit_setup
+                .insert("pkm_v_rank_entries".into(), ranked);
+        }
         let n_vars = prep.ring.n_vars();
         let mut degrees = prep.degrees.clone();
         if let Some(sym) = &param_sym {
@@ -2122,6 +2472,9 @@ impl PkmSemaevOracle {
         let Some(prep) = self.prepared.as_ref() else {
             return false;
         };
+        if self.implicit {
+            return false;
+        }
         let v = prep.v.len() as u64;
         v.saturating_pow(self.m) <= self.grid_crossover
     }
@@ -2559,6 +2912,7 @@ impl PkmSemaevOracle {
             })
             .collect();
         let v = match &self.membership {
+            Membership::Kummer if self.implicit => Vec::new(),
             Membership::Kummer => {
                 let zeta = primitive_two_power_root(p, self.t).expect("checked in prepare");
                 let mut v = Vec::with_capacity(1 << t);
@@ -2589,10 +2943,16 @@ impl PkmSemaevOracle {
                 dickson_abscissae(p, self.t, *lo, *c_top).expect("checked in prepare")
             }
         };
-        let mut v_rank = HashMap::with_capacity(v.len());
-        for (idx, &vx) in v.iter().enumerate() {
-            v_rank.entry(vx).or_insert(idx as u32);
-        }
+        let v_rank = match (&self.implicit_kummer, self.implicit) {
+            (Some(k), true) => VIndex::Implicit(k.clone()),
+            _ => {
+                let mut v_rank = HashMap::with_capacity(v.len());
+                for (idx, &vx) in v.iter().enumerate() {
+                    v_rank.entry(vx).or_insert(idx as u32);
+                }
+                VIndex::Table(v_rank)
+            }
+        };
         let rule_roots = Self::build_rule_root_cache(curve, &ring, &[]);
         Prepared {
             ring,
@@ -2741,6 +3101,12 @@ impl PkmSemaevOracle {
     /// Every unordered `(x_1, …, x_m) ∈ V^m` with `S_{m+1}(x, x_R) = 0`,
     /// `F_p` multiplications counted.  `first_only` stops at the first.
     fn grid(&self, curve: &PrimeCurve, x_r: u64, first_only: bool) -> (Vec<Vec<u64>>, u64) {
+        if let (true, Some(k)) = (self.implicit, &self.implicit_kummer) {
+            // `base=implicit` has no `V` list to enumerate: the fallback is
+            // refused and counted; the attempt stays censored.
+            k.grid_refusals.fetch_add(1, Ordering::Relaxed);
+            return (Vec::new(), 0);
+        }
         let p = curve.p;
         let (a, b) = self.s3_coefficients(curve);
         let v = &self.prepared.as_ref().expect("prepared").v;
@@ -3822,11 +4188,10 @@ impl PkmSemaevOracle {
         (out, mults)
     }
 
-    /// `engine=scan` (`m = 2`): for each `x_1 ∈ V`, the roots `X` of the
-    /// quadratic `S₃(x_1, X, x_R)` (one square root), kept when `X ∈ V`
-    /// with index at least `x_1`'s, in `grid()` order. Lookups are counted
-    /// separately (`pkm_scan_lookups`), not as multiplications.
-    fn scan(&mut self, curve: &PrimeCurve, x_r: u64) -> (Vec<Vec<u64>>, u64) {
+    /// Exact `m = 2` scan shared by `engine=scan` and the F4 negative-target
+    /// prescreen. For each `x_1 ∈ V`, solve the quadratic
+    /// `S₃(x_1, X, x_R)` and retain roots `X ∈ V` in `grid()` order.
+    fn scan_solutions(&self, curve: &PrimeCurve, x_r: u64) -> (Vec<Vec<u64>>, u64, u64) {
         let (a, b) = self.s3_coefficients(curve);
         let prep = self.prepared.as_ref().expect("prepared");
         let v = &prep.v;
@@ -3839,7 +4204,7 @@ impl PkmSemaevOracle {
             let mut js: Vec<usize> = Vec::new();
             for x in roots {
                 lookups += 1;
-                if let Some(&j) = rank.get(&x) {
+                if let Some(j) = rank.get(&x) {
                     let j = j as usize;
                     if j >= i && !js.contains(&j) {
                         js.push(j);
@@ -3851,6 +4216,13 @@ impl PkmSemaevOracle {
                 out.push(vec![v[i], v[j]]);
             }
         }
+        (out, mults, lookups)
+    }
+
+    /// `engine=scan` (`m = 2`), with membership lookups counted apart from
+    /// field multiplications.
+    fn scan(&mut self, curve: &PrimeCurve, x_r: u64) -> (Vec<Vec<u64>>, u64) {
+        let (out, mults, lookups) = self.scan_solutions(curve, x_r);
         self.bump("pkm_scan_lookups", lookups);
         (out, mults)
     }
@@ -4193,7 +4565,7 @@ impl PkmSemaevOracle {
             b: u64,
             x_r: u64,
             shared_lift_xs: Option<&[u64]>,
-            root_v_rank: &HashMap<u64, u32>,
+            root_v_rank: &VIndex,
             rule_roots: &HashMap<(u64, u64, u64, u64), Vec<u64>>,
             branch_v_set: &Option<HashSet<u64>>,
             mut cur_ring: TowerRing,
@@ -4602,16 +4974,16 @@ impl PkmSemaevOracle {
 
         let canonicalize = |list: &mut Vec<Vec<u64>>| {
             for xs in list.iter_mut() {
-                xs.sort_by_key(|x| root_v_rank.get(x).copied().unwrap_or(u32::MAX));
+                xs.sort_by_key(|x| root_v_rank.get(x).unwrap_or(u32::MAX));
             }
             list.sort_by(|u, w| {
                 let ku: Vec<u32> = u
                     .iter()
-                    .map(|x| root_v_rank.get(x).copied().unwrap_or(u32::MAX))
+                    .map(|x| root_v_rank.get(x).unwrap_or(u32::MAX))
                     .collect();
                 let kw: Vec<u32> = w
                     .iter()
-                    .map(|x| root_v_rank.get(x).copied().unwrap_or(u32::MAX))
+                    .map(|x| root_v_rank.get(x).unwrap_or(u32::MAX))
                     .collect();
                 ku.cmp(&kw)
             });
@@ -5009,6 +5381,10 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
                  (univariate resultant + gcd with F_V; m = 2, 3) or scan (per-v quadratic + \
                  hash membership; m = 2)",
             ),
+            (
+                "prescreen",
+                "engine=f4,m=2 only: scan runs the exact per-v quadratic decision first; an empty target skips F4, while a positive target runs unchanged F4",
+            ),
             ("gcd", "engine=resgcd only: classical (Euclid, default) or half (half-GCD)"),
             ("mul", "engine=resgcd only: karatsuba (default) or ntt (multi-prime NTT)"),
             ("degree", "F4 degree bound, default 12"),
@@ -5222,6 +5598,19 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
                 return self.finish_prepare(curve, 0);
             }
         }
+        if self.implicit {
+            // No base list: the tower is defined by `(t, g)`.  The stub base
+            // must be empty, so no later step can read a list unnoticed.
+            if !fb.points.is_empty() || !fb.abscissa_list.is_empty() {
+                return Err("pkm-semaev: base=implicit takes the empty stub base".into());
+            }
+            let mut setup = BTreeMap::new();
+            self.implicit_kummer = Some(ImplicitKummer::new(p, self.t, self.g, &mut setup)?);
+            self.implicit_setup = setup;
+            return self.finish_prepare(curve, 0);
+        }
+        self.implicit_kummer = None;
+        self.implicit_setup.clear();
         primitive_two_power_root(p, self.t)
             .ok_or_else(|| format!("pkm-semaev: 2^{} does not divide p − 1", self.t))?;
         // The base must be this tower: every abscissa x has (x/g)^(2^t) = 1.
@@ -5255,6 +5644,7 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
         m.extend(self.constructor_native.clone());
         m.extend(self.trace_setup.clone());
         m.extend(self.t0_setup.clone());
+        m.extend(self.implicit_setup.clone());
         if let Some(f) = &self.fiber {
             m.insert("pkm_fiber_size".into(), f.size() as u64);
             m.insert("pkm_fiber_cofactor".into(), f.h);
@@ -5372,6 +5762,21 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
                 snapshot["target_x"] = serde_json::json!(x_r.to_string());
                 snapshot["grid_extraction_attempted"] = serde_json::json!(false);
             }
+        }
+        if self.scan_prescreen {
+            let started = Instant::now();
+            let (scan_solutions, mults, lookups) = self.scan_solutions(curve, x_r);
+            let wall_ns = started.elapsed().as_nanos() as u64;
+            self.scan_prescreen_wall_ns = self.scan_prescreen_wall_ns.saturating_add(wall_ns);
+            self.bump("pkm_scan_prescreen_calls", 1);
+            self.bump("pkm_scan_prescreen_fp_mults", mults);
+            self.bump("pkm_scan_prescreen_lookups", lookups);
+            self.bump("pkm_scan_prescreen_wall_ns", wall_ns);
+            if scan_solutions.is_empty() {
+                self.bump("pkm_scan_prescreen_rejected", 1);
+                return None;
+            }
+            self.bump("pkm_scan_prescreen_positive", 1);
         }
         let solutions = match self.engine {
             PkmEngine::ResGcd | PkmEngine::Scan => {
@@ -5659,6 +6064,10 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
                             Membership::T0Bits { q: Some(q), .. } => xs
                                 .iter()
                                 .all(|&xw| self.t0_map.contains_key(&subm(xw, q.s, curve.p))),
+                            _ if self.implicit => self
+                                .implicit_kummer
+                                .as_ref()
+                                .is_some_and(|k| xs.iter().all(|&x| k.carries(curve, x))),
                             _ => xs.iter().all(|x| fb.x_index.contains_key(x)),
                         });
                         gathered_sols.extend(br_sols);
@@ -5701,11 +6110,11 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
                         gathered_sols.sort_by(|u, w| {
                             let ku: Vec<u32> = u
                                 .iter()
-                                .map(|x| root_v_rank.get(x).copied().unwrap_or(u32::MAX))
+                                .map(|x| root_v_rank.get(x).unwrap_or(u32::MAX))
                                 .collect();
                             let kw: Vec<u32> = w
                                 .iter()
-                                .map(|x| root_v_rank.get(x).copied().unwrap_or(u32::MAX))
+                                .map(|x| root_v_rank.get(x).unwrap_or(u32::MAX))
                                 .collect();
                             ku.cmp(&kw)
                         });
@@ -5770,6 +6179,15 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
                 counters.lift_failures += 1;
                 continue;
             }
+            if self.implicit {
+                if let Some((pts, labels)) = self.implicit_lift(curve, ops, xs, point) {
+                    self.bump("pkm_basis_dfs_verified_tuples", 1);
+                    self.record_projective_chart_points(curve, &pts);
+                    return Some(labels);
+                }
+                counters.lift_failures += 1;
+                continue;
+            }
             if xs.iter().all(|x| fb.x_index.contains_key(x)) {
                 if let Some(idx) = lift_abscissae(curve, fb, ops, xs, point) {
                     if self.engine == PkmEngine::F4 && self.use_descent_extraction() {
@@ -5786,7 +6204,13 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
     }
 
     fn relation_counters(&self) -> BTreeMap<String, u64> {
-        self.native.clone()
+        let mut m = self.native.clone();
+        if let Some(k) = &self.implicit_kummer {
+            for (key, v) in k.counters() {
+                m.insert(key.into(), v);
+            }
+        }
+        m
     }
 
     fn last_system(&self) -> Option<SystemShape> {
@@ -5794,7 +6218,15 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
     }
 
     fn solver_totals(&self) -> Option<SolverTotals> {
-        Some(self.totals.clone())
+        let mut totals = self.totals.clone();
+        if self.scan_prescreen {
+            // Rejected targets never enter F4, so their scan time is not part
+            // of any per-call F4 report. Add every prescreen here; the custom
+            // unit deliberately has no pinned count conversion and is priced
+            // from this whole solver wall.
+            totals.wall_ns = totals.wall_ns.saturating_add(self.scan_prescreen_wall_ns);
+        }
+        Some(totals)
     }
 }
 
@@ -6167,6 +6599,17 @@ mod tests {
             );
             assert!(oracle.read_params(&params).is_err(), "{spec}");
         }
+        for spec in [
+            "m=2,engine=scan,prescreen=scan",
+            "m=3,prescreen=scan",
+            "m=2,prescreen=other",
+            "m=2,prescreen=scan,lifts=1",
+        ] {
+            let (_, params) = Params::parse_spec(&format!("pkm-semaev:{spec}")).unwrap();
+            let mut oracle =
+                PkmSemaevOracle::new(if spec.starts_with("m=3") { 3 } else { 2 }, 2, 1);
+            assert!(oracle.read_params(&params).is_err(), "{spec}");
+        }
     }
 
     #[test]
@@ -6520,9 +6963,122 @@ mod tests {
         assert!(n["pkm_system_fp_mults_uncharged"] > 0);
     }
 
+    /// The exact `m=2` scan prescreen changes only whether an empty target
+    /// enters F4.  Across the complete nonidentity subgroup of a small curve,
+    /// it returns the same first relation as plain F4, agrees with the exact
+    /// decomposable-point set, and charges every scan while reducing actual
+    /// F4 calls and multiply-adds.
+    #[test]
+    fn exact_scan_prescreen_preserves_m2_relations_and_reduces_f4_calls() {
+        let inst = PrimeInstance {
+            name: "pkm-prescreen-census-f97".into(),
+            curve: PrimeCurve { p: 97, a: 3, b: 15 },
+            group_order: 101,
+            r: 101,
+            cofactor: 1,
+            generator: (4, 24),
+            representation: None,
+        };
+        let curve = &inst.curve;
+        let fb = base(&inst, 3);
+        let exact = decomposable_points(curve, &fb, 2, &mut GroupOps::default());
+        let mut plain = oracle(&inst, &fb, 2, 3, "m=2,trace=0,grid_crossover=0");
+        let mut scan = oracle(&inst, &fb, 2, 3, "m=2,engine=scan,trace=0");
+        let mut screened = oracle(
+            &inst,
+            &fb,
+            2,
+            3,
+            "m=2,trace=0,grid_crossover=0,prescreen=scan",
+        );
+        let generator = inst.generator_point();
+        for scalar in 1..inst.r {
+            let target = curve.mul(&mut GroupOps::default(), generator, scalar);
+            let run = |oracle: &mut PkmSemaevOracle| {
+                oracle.decompose(
+                    &ctx(&inst),
+                    &fb,
+                    &mut GroupOps::default(),
+                    &mut OracleCounters::default(),
+                    target,
+                )
+            };
+            let want = exact.contains(&curve.key(&target));
+            let plain_relation = run(&mut plain);
+            let scan_relation = run(&mut scan);
+            let screened_relation = run(&mut screened);
+            assert_eq!(plain_relation.is_some(), want, "plain scalar {scalar}");
+            assert_eq!(scan_relation.is_some(), want, "scan scalar {scalar}");
+            assert_eq!(
+                screened_relation, plain_relation,
+                "screened scalar {scalar}"
+            );
+            if let Some(indices) = scan_relation {
+                assert_eq!(sum(curve, &fb, &indices), target, "scan scalar {scalar}");
+            }
+            if let Some(indices) = screened_relation {
+                assert_eq!(sum(curve, &fb, &indices), target, "scalar {scalar}");
+            }
+        }
+
+        let counters = screened.relation_counters();
+        let calls = counters["pkm_scan_prescreen_calls"];
+        let rejected = counters["pkm_scan_prescreen_rejected"];
+        let positive = counters["pkm_scan_prescreen_positive"];
+        assert_eq!(calls, inst.r - 1);
+        assert_eq!(rejected + positive, calls);
+        assert!(rejected > 0 && positive > 0);
+        assert!(counters["pkm_scan_prescreen_fp_mults"] > 0);
+        assert!(counters["pkm_scan_prescreen_lookups"] > 0);
+
+        let plain_totals = plain.solver_totals().unwrap();
+        let screened_totals = screened.solver_totals().unwrap();
+        assert_eq!(screened_totals.calls, positive);
+        assert!(screened_totals.calls < plain_totals.calls);
+        assert!(screened_totals.ops < plain_totals.ops);
+        assert_eq!(
+            screened_totals.solving_degree_max,
+            plain_totals.solving_degree_max
+        );
+        assert_eq!(
+            screened_totals.op_unit,
+            "F4 multiply-adds (elimination only; exact scan prescreen included in whole-call wall)"
+        );
+        assert!(screened_totals.wall_ns >= counters["pkm_scan_prescreen_wall_ns"]);
+    }
+
     /// Exercise the algebraic basis extractor at t=3 directly. The public
     /// oracle intentionally uses its grid crossover at this size, so a normal
     /// decompose() differential test would not exercise basis root descent.
+    /// `base=implicit`: the decoder's label of `g·ζ^j` is `j`, the index
+    /// of the explicit `V` list built from the same root, and no other
+    /// field element is a member; the set-up has no `2^t` term.
+    #[test]
+    fn implicit_kummer_rank_matches_explicit_v_list() {
+        for (p, g) in [(769u64, 1u64), (12_289, 1), (12_289, 5)] {
+            for t in 1..=((p - 1).trailing_zeros()).min(8) {
+                let mut setup = BTreeMap::new();
+                let k = ImplicitKummer::new(p, t, g, &mut setup).unwrap();
+                let zeta = primitive_two_power_root(p, t).unwrap();
+                let mut member = HashMap::new();
+                let mut x = g % p;
+                for j in 0..(1u32 << t) {
+                    member.insert(x, j);
+                    x = mulm(x, zeta, p);
+                }
+                for x in 0..p {
+                    assert_eq!(
+                        k.rank(x),
+                        member.get(&x).copied(),
+                        "p={p} t={t} g={g} x={x}"
+                    );
+                }
+                assert_eq!(setup["pkm_implicit_list_entries"], 0);
+                assert_eq!(setup["pkm_implicit_table_entries"], u64::from(t));
+            }
+        }
+    }
+
     /// The complete 100-point affine census includes all six base targets,
     /// which also have witnesses of the form (P, -P, R).
     #[test]

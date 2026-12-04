@@ -215,84 +215,156 @@ const DEG_SHIFT: u32 = 104;
 /// Free variables a monomial can carry.
 pub const MAX_FREE: usize = 5;
 
-/// Positive integer weights `1..=8` on the tower variables: the grading of
-/// a weighted run ([`TowerF4Options::weights`]).
+/// Positive integer weights `1..=2^20` on the tower variables: the un-truncated
+/// grading of a weighted run ([`TowerF4Options::weights`]).
 ///
-/// The weight of variable `j` is `1 + Σ_b 2^b·bit_j(planes[b])`, so the
-/// default (all planes zero) is the unit grading, under which every key is
-/// the one [`mono`] makes. A weighted degree with positive weights, broken
-/// by the same reverse-lexicographic comparison of the key's low half, is a
-/// monomial order. Its use here: a radix-`2^k` Kummer tower `u^{2^k} = u'`
-/// is the radix-2 tower `y_0 = u, y_{i+1} = y_i²` with weights
-/// `1, 2, …, 2^{k−1}` on each block of `k` levels. The ring, its rules and its
-/// standard monomials are the same; only the grading, and so the order in
-/// which F4 meets the monomials, changes. [`TowerWeights::check`] says when
-/// the rules still have leading monomials `y_j²`.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+/// Removing the 3-bit (`1..=8`, `k <= 4`) plane truncation lets a depth-`t`
+/// Kummer tower on leaf `b` carry exact exponential weights `w_{b,j} = 2^j`
+/// (`j = 0, …, t − 1`, [`TowerWeights::full_kummer`] / [`TowerWeights::wp_full`]),
+/// making every intermediate squaring relation `y_{b,j}^2 − y_{b,j+1} = 0`
+/// strictly weighted-homogeneous (`2 · 2^j == 2^{j+1}`). A weighted degree with
+/// positive weights, broken by the same reverse-lexicographic comparison of the
+/// key's low half, is a monomial order. [`TowerWeights::check`] verifies that
+/// every tower rule keeps `y_j²` as its leading monomial.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct TowerWeights {
-    planes: [u64; 3],
+    weights: [u32; 64],
+    unit: bool,
 }
 
-impl TowerWeights {
-    /// The unit grading.
-    pub const UNIT: TowerWeights = TowerWeights { planes: [0; 3] };
+impl Default for TowerWeights {
+    fn default() -> Self {
+        Self::UNIT
+    }
+}
 
-    /// Weights given per tower variable, each in `1..=8`; variables past the
+/// Maximum keyable weighted degree in the 24-bit degree field (`bits 104..128`).
+pub const MAX_KEY_DEGREE: u32 = (1u32 << 24) - 1;
+
+impl TowerWeights {
+    /// The unit grading (`w_j = 1` for all `j`).
+    pub const UNIT: TowerWeights = TowerWeights {
+        weights: [1; 64],
+        unit: true,
+    };
+
+    /// Weights given per tower variable, each in `1..=2^20`; variables past the
     /// slice's end get weight 1.
     pub fn from_slice(w: &[u32]) -> Self {
         assert!(w.len() <= 64, "f4_fp_tower: at most 64 tower weights");
-        let mut planes = [0u64; 3];
+        let mut weights = [1u32; 64];
+        let mut unit = true;
         for (j, &x) in w.iter().enumerate() {
             assert!(
-                (1..=8).contains(&x),
-                "f4_fp_tower: weight {x} of y_{j} is not in 1..=8"
+                (1..=(1u32 << 20)).contains(&x),
+                "f4_fp_tower: weight {x} of y_{j} is not in 1..=2^20"
             );
-            let e = x - 1;
-            for (b, plane) in planes.iter_mut().enumerate() {
-                if (e >> b) & 1 == 1 {
-                    *plane |= 1u64 << j;
-                }
+            weights[j] = x;
+            if x != 1 {
+                unit = false;
             }
         }
-        TowerWeights { planes }
+        TowerWeights { weights, unit }
     }
 
     /// Radix-`2^k` blocks on `n` tower variables laid out as `blocks` towers
     /// of `t` consecutive levels each (`n = blocks·t`): level `i` of every
-    /// tower gets weight `2^(i mod k)`. `k = 1` is the unit grading.
+    /// tower gets weight `2^(i mod k)`. `k = 1` is the unit grading;
+    /// `k >= t` gives the full un-truncated exponential grading `2^i`.
     pub fn radix_blocks(blocks: usize, t: usize, k: u32) -> Self {
         assert!(
-            (1..=4).contains(&k),
-            "f4_fp_tower: radix exponent k must be 1..=4"
+            (1..=20).contains(&k),
+            "f4_fp_tower: radix exponent k must be 1..=20"
         );
         let w: Vec<u32> = (0..blocks)
-            .flat_map(|_| (0..t).map(move |i| 1u32 << (i as u32 % k)))
+            .flat_map(|_| {
+                (0..t).map(move |i| {
+                    let sh = (i as u32) % k;
+                    assert!(sh <= 20, "f4_fp_tower: tower exponent shift {sh} > 20");
+                    1u32 << sh
+                })
+            })
             .collect();
         Self::from_slice(&w)
     }
 
+    /// Full-tower un-truncated exponential weights `[1, 2, 4, …, 2^{t-1}]`
+    /// repeated across `blocks` leaves (`w_{b,j} = 2^j` for `j = 0..t-1`).
+    pub fn full_kummer(blocks: usize, t: usize) -> Self {
+        assert!(
+            (1..=21).contains(&t),
+            "f4_fp_tower: full Kummer tower height t={t} must be in 1..=21"
+        );
+        Self::radix_blocks(blocks, t, t as u32)
+    }
+
+    /// Alias for [`Self::full_kummer`] (`wp_full` ordering).
+    pub fn wp_full(blocks: usize, t: usize) -> Self {
+        Self::full_kummer(blocks, t)
+    }
+
+    /// Legacy 4-level block-truncated weights `[1, 2, 4, 8, 1, 2, …]` (`wp_trunc`).
+    pub fn wp_trunc(blocks: usize, t: usize) -> Self {
+        Self::radix_blocks(blocks, t, 4)
+    }
+
+    /// Full Radix-4 exponential weights `[1, 4, 16, …, 4^{t_half-1}]`
+    /// repeated across `blocks` leaves (`w_{b,l} = 4^l` for `l = 0..t_half-1`).
+    pub fn full_radix4(blocks: usize, t_half: usize) -> Self {
+        assert!(
+            (1..=11).contains(&t_half),
+            "f4_fp_tower: full Radix-4 depth t_half={t_half} must be in 1..=11; \
+             the top weight is 4^(t_half-1) and 3 * 4^10 = 3145728 must fit the \
+             24-bit XMono degree budget"
+        );
+        let w: Vec<u32> = (0..blocks)
+            .flat_map(|_| (0..t_half).map(|l| 1u32 << (2 * l as u32)))
+            .collect();
+        Self::from_slice(&w)
+    }
+
+    #[inline]
     pub fn is_unit(self) -> bool {
-        self.planes == [0; 3]
+        self.unit
+    }
+
+    /// Whether any variable at index `>= limit` carries a non-unit weight.
+    #[inline]
+    pub fn has_nonunit_above(self, limit: usize) -> bool {
+        self.weights[limit.min(64)..].iter().any(|&x| x != 1)
     }
 
     /// The weight of tower variable `j`.
     #[inline]
     pub fn weight(self, j: u32) -> u32 {
-        1 + self
-            .planes
-            .iter()
-            .enumerate()
-            .map(|(b, p)| (((p >> j) & 1) as u32) << b)
-            .sum::<u32>()
+        self.weights[j as usize]
     }
 
-    /// The weighted degree of a tower mask.
+    /// Exact `u64` weighted degree of a tower mask.
+    #[inline]
+    pub fn mask_degree_u64(self, mask: u64) -> u64 {
+        if self.unit {
+            return u64::from(mask.count_ones());
+        }
+        let mut deg = 0u64;
+        let mut bits = mask;
+        while bits != 0 {
+            let j = bits.trailing_zeros() as usize;
+            bits &= bits - 1;
+            deg += u64::from(self.weights[j]);
+        }
+        deg
+    }
+
+    /// The weighted degree of a tower mask, checked against [`MAX_KEY_DEGREE`].
     #[inline]
     pub fn mask_degree(self, mask: u64) -> u32 {
-        mask.count_ones()
-            + (mask & self.planes[0]).count_ones()
-            + 2 * (mask & self.planes[1]).count_ones()
-            + 4 * (mask & self.planes[2]).count_ones()
+        let deg = self.mask_degree_u64(mask);
+        assert!(
+            deg <= u64::from(MAX_KEY_DEGREE),
+            "f4_fp_tower: mask weighted degree {deg} exceeds 24-bit key cap"
+        );
+        deg as u32
     }
 
     /// Panics unless every rule of `ring` keeps `y_j²` as its leading
@@ -304,15 +376,13 @@ impl TowerWeights {
     /// - `c·y_j` and `d` are always below.
     pub fn check(self, ring: &TowerRing) {
         assert!(
-            self.planes
-                .iter()
-                .all(|p| ring.n_tower() == 64 || p >> ring.n_tower() == 0),
+            !self.has_nonunit_above(ring.n_tower()),
             "f4_fp_tower: weights set on variables past the tower"
         );
         for (j, r) in ring.rules.iter().enumerate() {
-            let wj = self.weight(j as u32);
+            let wj = u64::from(self.weight(j as u32));
             if let Some(nx) = r.next {
-                let wn = self.weight(u32::from(nx));
+                let wn = u64::from(self.weight(u32::from(nx)));
                 if r.b != 0 {
                     assert!(
                         wn <= 2 * wj,
@@ -333,6 +403,10 @@ impl TowerWeights {
 /// The key of degree `deg`, tower mask `mask` and free exponents `free`.
 #[inline]
 fn key_with_degree(deg: u32, mask: u64, free: [u8; MAX_FREE]) -> Mono {
+    assert!(
+        deg <= MAX_KEY_DEGREE,
+        "f4_fp_tower: total weighted degree {deg} exceeds 24-bit key cap"
+    );
     let mut key = (u128::from(deg) << DEG_SHIFT) | u128::from(!mask);
     for (k, &e) in free.iter().enumerate() {
         key |= u128::from(255 - e) << (FREE_SHIFT + 8 * k as u32);
@@ -351,8 +425,12 @@ pub fn mono(mask: u64, free: [u8; MAX_FREE]) -> Mono {
 /// grading `w`.
 #[inline]
 pub fn mono_w(mask: u64, free: [u8; MAX_FREE], w: TowerWeights) -> Mono {
-    let deg = w.mask_degree(mask) + free.iter().map(|&e| u32::from(e)).sum::<u32>();
-    key_with_degree(deg, mask, free)
+    let deg64 = w.mask_degree_u64(mask) + free.iter().map(|&e| u64::from(e)).sum::<u64>();
+    assert!(
+        deg64 <= u64::from(MAX_KEY_DEGREE),
+        "f4_fp_tower: total weighted degree {deg64} exceeds 24-bit key cap"
+    );
+    key_with_degree(deg64 as u32, mask, free)
 }
 
 /// The tower variables of `m`, as a mask.
@@ -2093,7 +2171,7 @@ impl<'a> Radix4ProofRing<'a> {
         } else {
             (1u64 << ring.rules.len()) - 1
         };
-        if weights.planes.iter().any(|plane| plane & !valid_mask != 0) {
+        if weights.has_nonunit_above(ring.rules.len()) {
             return Err("unit certificate weights extend past the radix blocks".into());
         }
         Ok(Self {
@@ -7436,5 +7514,103 @@ mod tests {
                 assert_eq!(r_keep.inconsistent, r_drop.inconsistent);
             }
         }
+    }
+
+    #[test]
+    fn wp_full_untruncated_exponential_weights_agree_with_wp_trunc_and_cut_multi_eq_work() {
+        use rand::{Rng, SeedableRng};
+        let mut rng = rand::rngs::StdRng::seed_from_u64(0x2026_1202);
+        // p = 257 has 2^6 = 64 | (p - 1) = 256, so t = 6 exceeds the legacy k <= 4 cap.
+        let p = 257u64;
+        let t = 6usize;
+        let m = 3usize;
+        let (r0, pts) = kummer_block(p, t, 0);
+        let (r1, _) = kummer_block(p, t, t);
+        let (r2, _) = kummer_block(p, t, 2 * t);
+        let ring = TowerRing {
+            p,
+            rules: [r0, r1, r2].concat(),
+            n_free: 0,
+        };
+        let w_full = TowerWeights::wp_full(m, t);
+        let w_trunc = TowerWeights::wp_trunc(m, t);
+        w_full.check(&ring);
+        w_trunc.check(&ring);
+        assert_eq!(w_full.weight(0), 1);
+        assert_eq!(w_full.weight(4), 16);
+        assert_eq!(w_full.weight(5), 32);
+        assert_eq!(w_trunc.weight(4), 1);
+        assert_eq!(w_trunc.weight(5), 2);
+
+        let n = ring.n_vars();
+        let mut full_muladds_sum = 0u64;
+        let mut trunc_muladds_sum = 0u64;
+        for trial in 0..4usize {
+            let planted = trial % 2 == 0;
+            let witness: Vec<u64> = [
+                pts[rng.gen_range(0..pts.len())].clone(),
+                pts[rng.gen_range(0..pts.len())].clone(),
+                pts[rng.gen_range(0..pts.len())].clone(),
+            ]
+            .concat();
+
+            // Multi-equation square-control system on m = 3 Kummer leaves (3 bilinear quadrics).
+            let mut sys = Vec::with_capacity(m);
+            for eq in 0..m {
+                let mut raw = Vec::new();
+                for a in 0..m {
+                    for b in a..m {
+                        let mut e = vec![0u32; n];
+                        e[a * t] += 1;
+                        e[b * t] += 1;
+                        raw.push((e, rng.gen_range(1..p)));
+                    }
+                    let mut e1 = vec![0u32; n];
+                    e1[a * t] = 1;
+                    raw.push((e1, rng.gen_range(1..p)));
+                }
+                let mut poly = ring.from_raw(&raw);
+                let val = ring.eval(&poly, &witness);
+                let shift = if planted {
+                    (p - val) % p
+                } else {
+                    (p + 1 + (eq as u64) - val) % p
+                };
+                if shift != 0 {
+                    raw.push((vec![0; n], shift));
+                    poly = ring.from_raw(&raw);
+                }
+                sys.push(poly);
+            }
+
+            let rep_unit = f4_tower(&sys, &ring, &TowerF4Options::new(256));
+            let rep_trunc = f4_tower(&sys, &ring, &TowerF4Options::new(256).with_weights(w_trunc));
+            let rep_full = f4_tower(&sys, &ring, &TowerF4Options::new(512).with_weights(w_full));
+
+            assert!(!rep_unit.timed_out && rep_unit.pairs_above_bound == 0);
+            assert!(!rep_trunc.timed_out && rep_trunc.pairs_above_bound == 0);
+            assert!(!rep_full.timed_out && rep_full.pairs_above_bound == 0);
+            assert_eq!(rep_full.inconsistent, rep_trunc.inconsistent);
+            assert_eq!(rep_full.inconsistent, rep_unit.inconsistent);
+            if planted {
+                assert!(!rep_full.inconsistent, "planted trial {trial} must be SAT");
+                for b in &rep_full.basis {
+                    assert_eq!(ring.eval(b, &witness), 0);
+                }
+                let lms_full: Vec<Mono> = rep_full.basis.iter().map(|b| b.lm().unwrap()).collect();
+                let lms_trunc: Vec<Mono> =
+                    rep_trunc.basis.iter().map(|b| b.lm().unwrap()).collect();
+                assert_eq!(
+                    staircase_at_most(&lms_full, n, 0, 1 << 10),
+                    staircase_at_most(&lms_trunc, n, 0, 1 << 10),
+                );
+            }
+            full_muladds_sum += rep_full.muladds;
+            trunc_muladds_sum += rep_trunc.muladds;
+        }
+        assert!(
+            full_muladds_sum < trunc_muladds_sum,
+            "wp_full ({full_muladds_sum}) should beat wp_trunc ({trunc_muladds_sum}) on multi-eq t=6"
+        );
     }
 }
