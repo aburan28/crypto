@@ -158,16 +158,30 @@ fn true_predicate(arity: usize) -> Arc<Tensor> {
     })
 }
 
-fn programmed_true_bit_predicate() -> Arc<Tensor> {
+fn programmed_true_bit_predicate(family: usize) -> Arc<Tensor> {
+    let (operation, program) = match family % 3 {
+        0 => (
+            "less-than-bit",
+            PredicateProgram::unary_less_than_relation(true),
+        ),
+        1 => (
+            "integer-add-bit",
+            PredicateProgram::unary_integer_add_relation(true),
+        ),
+        _ => ("constant", PredicateProgram::unary_constant_relation(true)),
+    };
     Arc::new(Tensor {
         creation_precision: 3,
         kind: TensorKind::Boolean(Arc::new(FnPredicate::programmed(
             1,
             PredicateTag::new(
-                "control.unary-constant-relation",
-                vec![("value".into(), "1".into())],
+                "control.unary-programmed-relation",
+                vec![
+                    ("operation".into(), operation.into()),
+                    ("value".into(), "1".into()),
+                ],
             ),
-            PredicateProgram::unary_constant_relation(true),
+            program,
         ))),
     })
 }
@@ -958,7 +972,7 @@ fn independent_certificate_checks_all_six_factorization_obligations() {
     };
     let conditional_vertices: Vec<_> = (0..3)
         .map(|edge| TensorVertex {
-            tensor: programmed_true_bit_predicate(),
+            tensor: programmed_true_bit_predicate(edge),
             edges: vec![edge],
         })
         .collect();
@@ -1028,7 +1042,7 @@ fn independent_certificate_checks_all_six_factorization_obligations() {
     assert_eq!(retained_summary.tables, 6);
     assert_eq!(retained_summary.values, 12);
     assert_eq!(retained_summary.coordinates, 48);
-    assert_eq!(retained_summary.program_bytes, 306);
+    assert_eq!(retained_summary.program_bytes, 364);
     for table in &retained_certificate.tables {
         assert_eq!(
             table.source_values,
@@ -1069,7 +1083,8 @@ fn independent_certificate_checks_all_six_factorization_obligations() {
         "retained entry coordinate lift"
     );
     let mut bad_retained_program = retained_certificate.clone();
-    bad_retained_program.tables[0].predicate_program[25] = 1;
+    let port_index = bad_retained_program.tables[0].predicate_program.len() - 9;
+    bad_retained_program.tables[0].predicate_program[port_index] = 1;
     assert_eq!(
         verify_retained_tensor(
             &conditional_provenance,
@@ -1492,13 +1507,13 @@ native conditional three-edge fixture. -/\ndef conditionalPacketBundleWitnessNum
         &mut meter,
     )
     .unwrap();
-    assert_eq!(retained_projection.len(), 479);
+    assert_eq!(retained_projection.len(), 537);
     let mut retained_bundle =
         Vec::with_capacity(3 + polynomial_bundle.len() + retained_projection.len());
     retained_bundle.extend([1, polynomial_bundle.len(), retained_projection.len()]);
     retained_bundle.extend_from_slice(&polynomial_bundle);
     retained_bundle.extend_from_slice(&retained_projection);
-    assert_eq!(retained_bundle.len(), 945);
+    assert_eq!(retained_bundle.len(), 1003);
     let retained_bundle_fixture = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../research/curve25519_subex_pivot_20261125/",
