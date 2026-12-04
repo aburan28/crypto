@@ -164,6 +164,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "INDEPENDENT_ACCEPT {name} {} direct_points=128 extra_points=80",
             cert.id
         );
+        if name == "opposite-root" {
+            let mut tampered = cert.clone();
+            let first = tampered.value_digest.as_bytes()[0];
+            tampered
+                .value_digest
+                .replace_range(0..1, if first == b'0' { "1" } else { "0" });
+            match check_with_extra(&tampered, Some((0x1D3A_2026_1204_6731, 80)))? {
+                Verdict::DigestMismatch { .. } => {
+                    println!("INDEPENDENT_DIGEST_MUTATION_REJECT {}", cert.id)
+                }
+                other => return Err(format!("digest mutation was accepted: {other:?}").into()),
+            }
+        }
     }
     println!("INDEPENDENT_FIXED_CONTROLS_OK cases=5");
     Ok(())
