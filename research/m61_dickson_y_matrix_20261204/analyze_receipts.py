@@ -61,6 +61,9 @@ def call_receipt(prefix: Path, summary_call: dict, cap: bool | None = None) -> d
     if cap is not None:
         require(receipt.get("rlimit_as_bytes") == (AS_LIMIT if cap else None),
                 f"{prefix}: wrong address-space cap")
+    require(receipt.get("thread_env") ==
+            {"RAYON_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"},
+            f"{prefix}: thread setting changed")
     for key in ("wall_ns", "user_cpu_ns", "system_cpu_ns", "peak_rss_kib"):
         natural(receipt.get(key), f"{prefix}.{key}", allow_none=True)
     require(type(receipt.get("timed_out")) is bool,
@@ -79,6 +82,9 @@ def verify_controls(panel: Path, summary: dict) -> None:
         name = item["name"]
         prefix = panel / "controls" / name
         call = call_receipt(prefix, item.get("call"), cap=True)
+        require(call.get("command") ==
+                [summary["producer_binary"], "--control", name, str(prefix)],
+                f"{name}: producer control command changed")
         require(call.get("deadline_seconds") == 120,
                 f"{name}: control deadline changed")
         require(item.get("passed") is True and call.get("returncode") == 0

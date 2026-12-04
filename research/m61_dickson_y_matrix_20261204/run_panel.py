@@ -46,6 +46,7 @@ ORDER = (
 CONTROLS = (
     "planted", "duplicate_column", "nonrational_fibre",
     "noninvertible", "prime_class", "zero_y_valid", "zero_y_duplicate",
+    "guard_miss",
 )
 AS_LIMIT = 2 * 1024**3
 VERIFIER_PARTIAL_LIMIT = 300
@@ -130,7 +131,8 @@ def host_info() -> dict:
         "logical_cpus": os.cpu_count(),
         "rustc": rustc,
         "python": sys.version.split()[0],
-        "threads": os.environ.get("RAYON_NUM_THREADS"),
+        "producer_threads": 1,
+        "thread_env": {"RAYON_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"},
     }
 
 
@@ -151,11 +153,14 @@ def external_call(
     error = None
     returncode = None
     usage = None
+    child_env = os.environ.copy()
+    child_env.update(RAYON_NUM_THREADS="1", OMP_NUM_THREADS="1")
     with stdout_path.open("wb") as stdout, stderr_path.open("wb") as stderr:
         try:
             process = subprocess.Popen(
                 command, stdout=stdout, stderr=stderr, start_new_session=True,
                 preexec_fn=_cap_address_space if cap_address_space else None,
+                env=child_env,
             )
             while True:
                 pid, status, usage = os.wait4(process.pid, os.WNOHANG)
@@ -182,6 +187,7 @@ def external_call(
         "command": command,
         "deadline_seconds": deadline,
         "rlimit_as_bytes": AS_LIMIT if cap_address_space else None,
+        "thread_env": {"RAYON_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"},
         "wall_ns": time.monotonic_ns() - start,
         "timed_out": timed_out,
         "returncode": returncode,
