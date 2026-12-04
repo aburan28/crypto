@@ -1,12 +1,13 @@
 //! Bounded regression for three order-free parity collection changes.
 use ecdl_tensor_ic::curve::{Curve, Point, INFINITY};
-use ecdl_tensor_ic::field::is_prime;
+use ecdl_tensor_ic::field::{add_mod, inv_mod, is_prime, mul_mod, sub_mod};
 use rand::{rngs::StdRng, Rng, SeedableRng};
 use std::collections::HashMap;
 
 const XOR_WITNESS: u8 = 1;
 const THREE_GENERATORS: u8 = 2;
 const ONLINE: u8 = 4;
+const BATCH_COMPLEMENTS: u8 = 8;
 
 type Base = [Vec<Point>; 4];
 
@@ -45,6 +46,82 @@ struct Pairs {
     right: HashMap<Point, Bucket>,
 }
 
+// One scratch buffer per solver round. Reuse its storage across trial residuals.
+#[derive(Default)]
+struct Complements {
+    points: Vec<Point>,
+    slopes: Vec<PendingSlope>,
+}
+
+struct PendingSlope {
+    index: usize,
+    x: u64,
+    numerator: u64,
+    denominator: u64,
+    prefix: u64,
+}
+
+impl Complements {
+    fn prepare(&mut self, c: &Curve, residual: Point, left: &[(u64, Point)]) -> usize {
+        self.points.clear();
+        self.slopes.clear();
+        let p = c.p;
+        let mut product = 1;
+        for (index, &(_, point)) in left.iter().enumerate() {
+            let negative = c.neg(point);
+            if residual.inf || negative.inf {
+                self.points.push(c.add(residual, negative));
+                continue;
+            }
+            let (numerator, denominator) = if negative.x == residual.x {
+                if point.y == residual.y {
+                    self.points.push(INFINITY);
+                    continue;
+                }
+                (
+                    add_mod(
+                        mul_mod(3, mul_mod(residual.x, residual.x, p), p),
+                        c.a % p,
+                        p,
+                    ),
+                    add_mod(residual.y, residual.y, p),
+                )
+            } else {
+                (
+                    sub_mod(negative.y, residual.y, p),
+                    sub_mod(negative.x, residual.x, p),
+                )
+            };
+            self.slopes.push(PendingSlope {
+                index,
+                x: negative.x,
+                numerator,
+                denominator,
+                prefix: product,
+            });
+            product = mul_mod(product, denominator, p);
+            self.points.push(INFINITY);
+        }
+        if self.slopes.is_empty() {
+            return 0;
+        }
+        let mut inverse = inv_mod(product, p);
+        for slope in self.slopes.iter().rev() {
+            let reciprocal = mul_mod(inverse, slope.prefix, p);
+            inverse = mul_mod(inverse, slope.denominator, p);
+            let lambda = mul_mod(slope.numerator, reciprocal, p);
+            let x = sub_mod(
+                sub_mod(mul_mod(lambda, lambda, p), residual.x, p),
+                slope.x,
+                p,
+            );
+            let y = sub_mod(mul_mod(lambda, sub_mod(residual.x, x, p), p), residual.y, p);
+            self.points[slope.index] = Point { x, y, inf: false };
+        }
+        1
+    }
+}
+
 impl Pairs {
     fn new(c: &Curve, base: &Base) -> Self {
         let width = c.field_bits() + 1;
@@ -68,18 +145,30 @@ impl Pairs {
         Self { width, left, right }
     }
 
-    fn query(&self, c: &Curve, residual: Point, prefix: u64, len: usize) -> (usize, u64) {
+    fn query(
+        &self,
+        c: &Curve,
+        residual: Point,
+        prefix: u64,
+        len: usize,
+        complements: Option<&[Point]>,
+    ) -> (usize, u64) {
         let half = 2 * self.width;
         let left_len = len.min(half);
         let right_len = len - left_len;
         let right_prefix = prefix & ((1 << right_len) - 1);
         let mut count = 0;
         let mut xor = 0;
-        for &(word, point) in &self.left {
-            if word >> (half - left_len) != prefix >> right_len {
-                continue;
-            }
-            let complement = c.add(residual, c.neg(point));
+        let left_prefix = prefix >> right_len;
+        let low = left_prefix << (half - left_len);
+        let high = (left_prefix + 1) << (half - left_len);
+        let first = self.left.partition_point(|&(word, _)| word < low);
+        let end = self.left.partition_point(|&(word, _)| word < high);
+        for (offset, &(word, point)) in self.left[first..end].iter().enumerate() {
+            let complement = complements.map_or_else(
+                || c.add(residual, c.neg(point)),
+                |points| points[first + offset],
+            );
             let Some(bucket) = self.right.get(&complement) else {
                 continue;
             };
@@ -218,6 +307,7 @@ fn solve(c: &Curve, target: Point, seed: u64, mode: u8, counts: &mut Counts) -> 
         let mut echelon = Echelon::new(c.order, columns);
         let mut pending = Vec::new();
         let pairs = Pairs::new(c, &base);
+        let mut workspace = Complements::default();
         for _ in 0..12 * (columns + 1) {
             counts.attempts += 1;
             let u = scalar(&mut rng);
@@ -229,8 +319,12 @@ fn solve(c: &Curve, target: Point, seed: u64, mode: u8, counts: &mut Counts) -> 
                 *entry = z as i64;
                 residual = c.add(residual, c.mul(z, point));
             }
+            let complements = (mode & BATCH_COMPLEMENTS != 0).then(|| {
+                workspace.prepare(c, residual, &pairs.left);
+                workspace.points.as_slice()
+            });
             counts.queries += 1;
-            let (count, xor) = pairs.query(c, residual, 0, 0);
+            let (count, xor) = pairs.query(c, residual, 0, 0, complements);
             if count % 2 == 0 {
                 continue;
             }
@@ -244,7 +338,7 @@ fn solve(c: &Curve, target: Point, seed: u64, mode: u8, counts: &mut Counts) -> 
                 for len in 1..=4 * pairs.width {
                     prefix <<= 1;
                     counts.queries += 1;
-                    if pairs.query(c, residual, prefix, len).0 % 2 == 0 {
+                    if pairs.query(c, residual, prefix, len, complements).0 % 2 == 0 {
                         prefix |= 1;
                     }
                 }
@@ -293,7 +387,16 @@ fn run_controls() {
         (101, 59, 6, 107, 107, 78, 4),
         (211, 166, 158, 227, 227, 155, 121),
     ];
-    for mode in [0, XOR_WITNESS, THREE_GENERATORS, ONLINE, 7] {
+    let combined = XOR_WITNESS | THREE_GENERATORS | ONLINE;
+    let mut combined_counts = None;
+    for mode in [
+        0,
+        XOR_WITNESS,
+        THREE_GENERATORS,
+        ONLINE,
+        combined,
+        combined | BATCH_COMPLEMENTS,
+    ] {
         let mut counts = Counts::default();
         let mut verified = 0;
         for (p, a, b, n, r, x, y) in fixtures {
@@ -322,6 +425,11 @@ fn run_controls() {
         }
         assert_eq!(verified, 11);
         println!("mode={mode} verified={verified} {counts:?}");
+        if mode == combined {
+            combined_counts = Some(counts);
+        } else if mode == combined | BATCH_COMPLEMENTS {
+            assert_eq!(combined_counts, Some(counts));
+        }
     }
 }
 
@@ -375,9 +483,23 @@ fn parity_and_xor_match_direct_enumeration() {
                 }
             }
         }
+        let mut workspace = Complements::default();
         for &residual in &residuals {
             let expected = direct.get(&residual).copied().unwrap_or_default();
-            assert_eq!(pairs.query(&c, residual, 0, 0), expected);
+            workspace.prepare(&c, residual, &pairs.left);
+            let cached = Some(workspace.points.as_slice());
+            assert_eq!(pairs.query(&c, residual, 0, 0, None), expected);
+            assert_eq!(pairs.query(&c, residual, 0, 0, cached), expected);
+            let bits = 4 * pairs.width;
+            for len in 1..=bits {
+                let prefix = expected.1 >> (bits - len);
+                for prefix in [prefix, prefix ^ 1] {
+                    assert_eq!(
+                        pairs.query(&c, residual, prefix, len, cached),
+                        pairs.query(&c, residual, prefix, len, None)
+                    );
+                }
+            }
             if expected.0 == 1 {
                 assert!(pairs.verify_word(&c, &base, residual, expected.1).is_some());
             }
@@ -396,4 +518,38 @@ fn composite_streaming_can_miss_earliest_usable_prefix() {
         std::array::from_fn(|j| (5 * rows[0][j] + 4 * rows[1][j] + 4 * rows[2][j]) % 25);
     assert_eq!(actual, [0, 0, 0, 0, 22, 4]);
     assert_eq!(bezout(actual[5], 25).0, 1);
+}
+
+#[test]
+fn batched_complements_match_scalar_group_law() {
+    // The curve has rational 2-torsion. The Cartesian check also exercises
+    // infinity, repeated input, inverses, and nontrivial tangent additions.
+    let c = Curve {
+        p: 17,
+        a: 1,
+        b: 0,
+        ..Curve::default()
+    };
+    let mut points = c.points();
+    points.push(INFINITY);
+    assert!(points.iter().any(|p| !p.inf && p.y == 0));
+    let mut left: Vec<_> = points.iter().copied().map(|p| (0, p)).collect();
+    left.extend(left.clone());
+    let mut complements = Complements::default();
+    for &residual in &points {
+        let inversions = complements.prepare(&c, residual, &left);
+        assert_eq!(inversions, usize::from(!residual.inf));
+        let expected: Vec<_> = left
+            .iter()
+            .map(|&(_, p)| c.add(residual, c.neg(p)))
+            .collect();
+        assert_eq!(complements.points, expected);
+    }
+    assert_eq!(complements.prepare(&c, points[0], &[]), 0);
+    assert!(complements.points.is_empty());
+    assert_eq!(
+        complements.prepare(&c, points[0], &[(0, INFINITY), (1, points[0])]),
+        0
+    );
+    assert_eq!(complements.points, [points[0], INFINITY]);
 }
