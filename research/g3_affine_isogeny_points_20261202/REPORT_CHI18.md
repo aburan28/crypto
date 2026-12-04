@@ -1,5 +1,7 @@
 # Twist-label census at larger p: native evaluator, independent replay, frozen census
 
+> **Scope correction, 2026-12-04** (`RED_TEAM.md`, `ERRATA.md` E3): coverage figures here refer to prime-order curves with `f` irreducible over `F_p` (about two thirds of prime-order curves; the (5,3) third has no rational `(2,2,2)` kernel); the 18.6% and 75.8% are different populations, so no "lift" is claimed; "a usable kernel exists" means the label function returns +1, whose correctness above `p = 47` rests on the label constant `kappa_p` (see `FOLLOWUPS.md` for the control run since); the twist-only share is 26.4% (no usable kernel) or 25.2% (both kernels twisted), not "about 26% both twisted". `[pcc:unverified]`
+
 Study `research/g3_affine_isogeny_points_20261202`, 2026-12-03. PDF: [`REPORT_CHI18.pdf`](REPORT_CHI18.pdf)
 (source [`REPORT_CHI18.typ`](REPORT_CHI18.typ)). Standing of every number: `[pcc:unverified]`.
 Protocol frozen before the data: [`native/PROTOCOL_CHI18_CENSUS.md`](native/PROTOCOL_CHI18_CENSUS.md);
