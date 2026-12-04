@@ -4,7 +4,7 @@ Status: finite native/formal interface checkpoint. `[pcc:unverified]`
 
 This artifact closes the serialized-data gap immediately below the packet
 truth tables. It does not yet prove that an imported table value equals the
-packet polynomial.
+packet polynomial. `[pcc:unverified]`
 
 The native projection exports, without machine-word truncation:
 
@@ -29,11 +29,10 @@ columns per mode, rejects duplicate `(mode,slot)` keys, and replays occupied
 slot plus left-target/right-source placement through the imported layout and
 group arrays.
 
-The next proof target is an executable/formal packet-polynomial evaluator over
-the selected extension ring, followed by equality of every imported
-table/mask value with that evaluator. The native `expected_entry` loop, the
-formal row-choice expansion, and formal extension-ring arithmetic already
-supply the three sides of that comparison, but this checkpoint does not claim
-their code-to-model composition. Complete child-tensor semantics, arbitrary
+`PACKET_POLYNOMIAL_SEMANTICS.md` now supplies the formal evaluator and names
+the exact all-table/all-mask equality as `TableSemantics`. It also proves the
+generic coefficient/source-monomial factorization and specializes it to the
+imported row and mode fibers. Replaying the native finite loops to discharge
+that equality remains open. Complete child-tensor semantics, arbitrary
 recursive histories, the external contraction theorem, and an unconditional
 Curve25519 subexponential attack remain open. `[pcc:unverified]`
