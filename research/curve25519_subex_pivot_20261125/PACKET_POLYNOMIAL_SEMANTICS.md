@@ -41,6 +41,25 @@ and then generically. Child-tensor semantics, arbitrary recursive histories,
 the external contraction theorem, and an unconditional cube-root/Curve25519
 attack remain open. `[pcc:unverified]`
 
+`lean/PacketTableNativeReplay.lean` now closes the arithmetic sublayer of that
+checkpoint. It defines executable natural-coordinate zero, one, modular add,
+modular subtract, source-shaped multiply, and power operations. Kernel-checked
+theorems prove that power-basis decoding maps each operation to the matching
+operation in the quotient ring. A degree-two, precision-three, two-row fixture
+then executes all four base-two mixed-radix row assignments, accepts exactly
+assignment integers `[1,2]` whose incoming-mode count is one, and multiplies a
+distinct outgoing form at exponent two. The direct loop equals the closed
+two-row coefficient formula coordinate-for-coordinate; its retained
+coordinates compute exactly to `[6,7]`, remain canonical modulo eight, and
+decode to the formal expected-entry expression. This fixture checks the
+arithmetic and bounded assignment/count loop, not the imported conditional
+certificate or `TableSemantics`. `[pcc:unverified]`
+
+The next step is to generalize the now-executed mixed-radix assignment/count
+loop to arbitrary bounded row and active-mode arrays, then import the
+conditional three-edge certificate projection and compare every claimed table
+coordinate with that replay. `[pcc:unverified]`
+
 ## Sources checked
 
 The repository KB wrapper was unavailable because no `research-kb` executable
@@ -48,8 +67,13 @@ was installed. The checkpoint therefore followed the committed primary
 implementation and formal interfaces: `factorization_certificate.rs`'s
 `expected_entry`, `GROUP_FACTORIZATION.md`, `lean/GroupFactorization.lean`,
 `lean/PacketPolynomialDataArtifact.lean`, and
-`lean/ExtensionRingModel.lean`. Mathlib's `Finset.prod_fiberwise` supplied the
-finite fiber decomposition used by the proof. This review led to reusing the
-existing row-choice expansion and ring decoder while isolating, rather than
-assuming, the concrete table equality. No novelty claim is made.
+`lean/ExtensionRingModel.lean`. The continuation also checked the conditional
+three-edge producer fixture in
+`crates/hashed-ecdl-tensor/src/contraction/factorization_certificate.rs` and the
+packet key/value projection contract. Mathlib's `Finset.prod_fiberwise`
+supplied the finite fiber decomposition used by the coefficient proof, while
+the existing natural convolution/reduction replay supplied multiplication for
+the new arithmetic layer. This review led to reusing the existing row-choice
+expansion and ring decoder while isolating, rather than assuming, the concrete
+table equality. No novelty claim is made.
 `[pcc:unverified]`

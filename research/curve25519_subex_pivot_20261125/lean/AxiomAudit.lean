@@ -19,6 +19,7 @@ import PacketTableKeyArtifact
 import PacketTableValueArtifact
 import PacketPolynomialDataArtifact
 import PacketPolynomialSemantics
+import PacketTableNativeReplay
 import ExtensionRingModel
 
 open Curve25519ParametricRefinement
@@ -40,6 +41,7 @@ open Curve25519PacketTableKeyArtifact
 open Curve25519PacketTableValueArtifact
 open Curve25519PacketPolynomialDataArtifact
 open Curve25519PacketPolynomialSemantics
+open Curve25519PacketTableNativeReplay
 open Curve25519ExtensionRingModel
 
 #print axioms class_cap_of_scaled_variance
@@ -259,6 +261,20 @@ open Curve25519ExtensionRingModel
 #print axioms packetRowFactor_product
 #print axioms packet_row_product_eq_coefficient_sum
 #print axioms artifact_row_product_eq_coefficient_sum
+#print axioms decode_naturalZeroCoordinates
+#print axioms decode_naturalOneCoordinates
+#print axioms decode_naturalAddCoordinates
+#print axioms decode_naturalSubCoordinates
+#print axioms decode_naturalMulCoordinates
+#print axioms decode_naturalPowCoordinates
+#print axioms decode_naturalTwoRowExpectedEntry
+#print axioms boundedFixtureExpectedEntry_values
+#print axioms boundedFixtureExpectedEntry_canonical
+#print axioms boundedFixtureExpectedEntry_decodes
+#print axioms boundedFixtureAcceptedChoices
+#print axioms boundedFixtureLoopExpectedEntry_eq
+#print axioms boundedFixtureLoopExpectedEntry_values
+#print axioms boundedFixtureLoopExpectedEntry_decodes
 #print axioms complete_child_family_factorization
 #print axioms sum_regroup_by_fibers
 #print axioms product_pow_two_weight

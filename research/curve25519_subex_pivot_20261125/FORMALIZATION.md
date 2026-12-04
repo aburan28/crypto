@@ -677,10 +677,19 @@ offsets, sparse lookups, tuple exponents and outgoing forms, and states the
 all-table/all-mask claimed-versus-expected equality as `TableSemantics`. It
 proves that row choices factor into a pure coefficient and the source monomial
 with exact mode multiplicities, both generically and at the imported fibers.
-It does not yet prove `TableSemantics` from native replay. Complete child
+`PacketTableNativeReplay.lean` now supplies executable natural-coordinate
+zero, one, modular addition, modular subtraction, source-shaped multiplication,
+and powering, with decoder-preservation theorems for all six. Its bounded
+degree-two, precision-three, two-row expected-entry fixture executes all four
+base-two mixed-radix assignments, accepts exactly `[1,2]` at incoming count
+one, computes `[6,7]`, checks canonicality modulo eight, and decodes to the
+formal coefficient times outgoing-power expression. It does not yet prove
+`TableSemantics` from the
+conditional three-edge native certificate replay. Complete child
 tensors and the external contraction theorem are also not refined by these
 compact artifacts. The remaining gap is the code-to-model loop refinement
-from native `expected_entry` to this now-explicit evaluator and then to child
+generalizing the mixed-radix assignment and active-mode count loops from native
+`expected_entry` to this now-explicit evaluator and then to child
 tensors, rather than an unbound input array, finite rearrangement,
 child-interface, shift, cutoff, or geometric-series algebra.
 `[pcc:unverified]`

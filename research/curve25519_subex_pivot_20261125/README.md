@@ -293,8 +293,12 @@ ring, reconstructs mask signs and tuple exponents, and names the exact claimed
 value versus expected-value equality as `TableSemantics`. A new kernel-checked
 theorem factors the complete row expansion into explicit row-choice
 coefficients times mode source monomials and specializes it to the imported
-fibers. Replaying native `expected_entry` to prove `TableSemantics` is the next
-open step. `[pcc:unverified]`
+fibers. `PacketTableNativeReplay.lean` adds executable natural-coordinate
+zero/one/add/subtract/multiply/power operations with quotient-decoding proofs,
+then checks a two-row base-two mixed-radix loop that accepts assignments
+`[1,2]` and returns exact coordinates `[6,7]`. Generalizing that loop and
+replaying the conditional three-edge certificate to prove `TableSemantics`
+remain open. `[pcc:unverified]`
 
 An object-level cross-check now makes the packing boundary explicit. Of those
 596 partition certificates, 285 satisfy `K L<=3M` and match the independent
