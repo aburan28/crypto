@@ -286,6 +286,16 @@ and target/source placement. The remaining step is semantic evaluation and
 equality, not discovery of another unbound coefficient array.
 `[pcc:unverified]`
 
+`PACKET_POLYNOMIAL_SEMANTICS.md` now defines that evaluator. It derives typed
+row/column incidence fibers and incoming/outgoing mode fibers from the checked
+bundle, decodes weights and sparse coefficients into the formal extension
+ring, reconstructs mask signs and tuple exponents, and names the exact claimed
+value versus expected-value equality as `TableSemantics`. A new kernel-checked
+theorem factors the complete row expansion into explicit row-choice
+coefficients times mode source monomials and specializes it to the imported
+fibers. Replaying native `expected_entry` to prove `TableSemantics` is the next
+open step. `[pcc:unverified]`
+
 An object-level cross-check now makes the packing boundary explicit. Of those
 596 partition certificates, 285 satisfy `K L<=3M` and match the independent
 BigUint `NodeDimensions` result field for field; 311 fail that source premise
