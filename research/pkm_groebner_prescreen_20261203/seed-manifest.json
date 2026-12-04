@@ -1,0 +1,30 @@
+{
+  "schema": "isogeny-labs/experiment-seeds/v1",
+  "study_id": "pkm-groebner-prescreen-20261203-v1",
+  "master_seed_hex": "0096b527340eaff769201aeb4fe3716cd02e1170a8b4bac2cb21b2fbf7554d63",
+  "master_seed_definition": "SHA-256 of UTF-8 isogeny-labs/crypto/pkm-groebner-prescreen/2026-12-03/v1",
+  "seed_width_bits": 64,
+  "seed_encoding": "unsigned decimal u64 passed to prime_instance_for and PipelineSpec.seed",
+  "selection": "intentional exact reuse of the three source-pinned equal-18 fixtures from the landed panel; no new search",
+  "development": [
+    {"replicate_id": "dev-0", "instance_seed": 20261185, "planted_scalar": 2261}
+  ],
+  "confirmation": [
+    {"replicate_id": "confirm-0", "instance_seed": 20261185, "planted_scalar": 2261},
+    {"replicate_id": "confirm-1", "instance_seed": 20261221, "planted_scalar": 2261},
+    {"replicate_id": "confirm-2", "instance_seed": 20261276, "planted_scalar": 2261}
+  ],
+  "paired_arms": ["f4-reference", "f4-exact-scan-prescreen"],
+  "balanced_order": ["reference", "candidate", "candidate", "reference"],
+  "development_pairs": 1,
+  "confirmation_pairs": 2,
+  "thread_count": 4,
+  "random_streams": {
+    "instance_and_target_walk": "source-defined deterministic streams keyed by the shared instance_seed; arms are paired",
+    "factor_base": "deterministic prime-isogeny:t=5,seed=5,aux=ordinary; identical in both arms",
+    "solver": "no additional randomized stream",
+    "schedule": "fixed balanced order, not randomized"
+  },
+  "duplicate_policy": "seed 20261185 is intentionally reused from development in confirmation to reproduce the landed fixture; confirmation breadth comes from the other two frozen fixtures",
+  "reroll_policy": "none; retain every listed run, failure, timeout, and exclusion"
+}

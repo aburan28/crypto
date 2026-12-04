@@ -97,10 +97,12 @@ Unknown quantities print `unknown`, rather than zero seconds. Uncertainty
 intervals and an accepted performance comparison are not implemented.
 
 These are live operational observations on a shared host. They are **not**
-isolated timing evidence or an accepted speedup. There is no automatic
-total-cost winner: construction, root extraction and verification are not yet
-fully priced under the symmetric native-operation bands. A future fastest
-claim also needs the repository's matched external-reference gate.
+isolated timing evidence or an accepted speedup. The record now carries a
+complete operational wall-nanosecond denominator for cold setup, the positive
+control and productive training, but there is still no automatic total-cost
+winner: the unlike native counters are not yet priced under symmetric
+operation bands. A future fastest claim also needs the repository's matched
+external-reference gate.
 
 `result.json` therefore reports algebraic and relation diagnostics separately:
 
@@ -116,16 +118,27 @@ claim also needs the repository's matched external-reference gate.
 - `incremental_relation_rank_gains` reports the replayable rank increase from
   each admitted training row. Holdout, control and unsuccessful trials retain
   `null` rank observations; and
-- `relation_phase_work` exposes observed solver and relation-matrix work, but
-  leaves unmeasured construction, extraction, lookup and verification work as
-  `null`. Consequently `total_charged_work` and the primary incremental-rank
-  rate are also `null`; the separately named observed partial rate is not an
-  end-to-end cost result.
+- `relation_phase_work` exposes solver and relation-matrix counters plus exact
+  operational intervals for system construction and F4 root selection. It
+  also records point-coordinate comparisons and the group and field work of
+  verification. `total_charged_work` is cold setup plus the positive control
+  plus productive training in operational wall nanoseconds; holdout work is
+  reported separately and excluded from the rank denominator. Each trial's
+  exclusive intervals sum to its recorded total and the independent audit
+  replays every aggregate. The separately named solver-plus-matrix rate keeps
+  its provisional 1:1 unlike-unit weighting.
+
+Peak F4 memory, raw decomposition multiplicity, and symmetric cross-unit
+native prices remain `null` or explicitly incomplete because this instrument
+does not observe them. Operational rank per nanosecond is suitable for a
+matched local calibration, not a portable operation-count speedup.
 
 Degree, sparsity, success probability and independent rank are diagnostics, not
-promotion criteria by themselves. Complete-DLP promotion continues to require
-total verified cost, so `total_cost_winner` and `full_pipeline_speedup` remain
-`null` until every required cost component is measured and verified.
+promotion criteria by themselves. Relation-phase operational completeness is
+also not complete-DLP completeness. Complete-DLP promotion continues to require
+the cold single-target pipeline in one calibrated operation unit, so
+`total_cost_winner` and `full_pipeline_speedup` remain `null` until every
+required DLP phase is measured and replay-verified.
 
 ## Algebraic scope and correctness
 

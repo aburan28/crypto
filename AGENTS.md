@@ -832,7 +832,18 @@ does not run as `tools/benchrec.py run <record> -- ...` or carry
 `tools/benchrec.py gate` fails (a record opened here and not closed, an
 incomplete record, a stale progress report); `BENCHREC_SKIP=<reason>` opts a
 command that is not a benchmark out. Other runtimes run `python3
-tools/benchrec.py gate` before pushing. The `bench-records` workflow fails a
+tools/benchrec.py gate` before pushing. In a Git sparse checkout, that
+full local gate may fail on unchanged historical files omitted by the
+checkout or on debt already present at the merge base. In that case,
+hydrate `benchmarks/records`, `benchmarks/progress` and each new benchmark
+entry directory, then run
+`python3 tools/benchrec_sparse_gate.py --base origin/main`. A pass satisfies
+the local pre-push requirement for the sparse checkout only: the helper
+checks new and edited records, branch-changed historical evidence, new
+benchmark entries, open records and generated progress. Record the full
+local gate's inherited failure in the PR. A failure in new or changed
+evidence still blocks the push; the shared full CI check and S3
+verification are unchanged. The `bench-records` workflow fails a
 PR that adds a `benchmarks/` entry without a record naming it, carries a
 malformed, open or edited record, cites a raw object that is not in S3, or
 leaves the progress report stale.
