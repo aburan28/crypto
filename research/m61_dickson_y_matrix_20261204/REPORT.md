@@ -245,7 +245,9 @@ and has SHA-256
 `f002de5d0a188515d2deefb2a21da37d885e1053cf67ffe88202d1cde0e634cf`;
 the separate verifier binary SHA-256 is
 `f683356df75c2f4743e16700b975a29ff51a39a8e8918fdce6033fed779e6fd5`.
-The [raw local panel](evidence/native_panel_local_20261204T0222Z/),
+The [dated run report](reports/run-20261204T0222Z/RUN.md),
+[raw local panel](evidence/native_panel_local_20261204T0222Z/),
+[experiment export](evidence/native_panel_local_20261204T0222Z/experiment-export.json),
 [analyzer](analyze_receipts.py), [producer](producer/src/main.rs),
 [verifier](verifier/verify.rs), [M61 control](m61_control/README.md),
 and [protocol](PROTOCOL.md) permit independent replay. The panel
