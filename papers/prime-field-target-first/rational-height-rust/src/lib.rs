@@ -10,4 +10,5 @@ pub mod profile;
 pub mod rational;
 pub mod shifted_solver;
 pub mod split_matrix;
+pub mod stage_two_solver;
 pub mod sturm;
