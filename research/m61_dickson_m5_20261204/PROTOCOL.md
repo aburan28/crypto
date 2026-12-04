@@ -7,6 +7,9 @@ native producer, verifier and coordinate-search panel. The question is whether
 a **complete** coordinate-input five-distinct-column query, including a
 certified miss and witness recovery, can cost `Õ(B)` on a Dickson base of
 size `L≈B/2`. No PCC ID or ECDLP speed claim is proposed.
+Pre-run amendment 1 freezes an explicit repeated-column control below.
+No native source, binary, or scientific panel existed at this amendment;
+retain the original protocol commit in history.
 The m=5 time-`B` cost threshold is already identified in the
 [prior prime-field IC study](../fp_ic_p25_20261129/report/REPORT.md)
 and the owner-pinned [active goal](../../docs/ACTIVE.md). This study
@@ -125,6 +128,16 @@ Controls must include: an accepted planted section, a one-field section
 coefficient corruption rejected by independent quintic/divisibility
 recomputation, a repeated-column construction rejected as a five-column
 relation, an absent coordinate target, and a target-in-base branch.
+The repeated-column p8191/B8 control uses leaves
+`(1294,1614),(1294,6577),(1594,284),(2037,1043),(6897,3210)`;
+their exact sum is `R=(530,2594)` outside the base. The normalized
+section has `(b,c,d,u,v)=(7657,5576,7900,2110,5454)` and
+`Q=[6848,7361,5283,4941,3266,1]` low-to-high. The independent
+checker must observe `Q(1294)=Q'(1294)=0` and
+`D_8 mod Q=[1990,3877,1470,6404,2509]`, and reject it as a
+five-distinct-column relation. These numbers are exploratory expected
+values, not a coordinate search result. Also test a direct duplicate-x
+input list refusal.
 The verifier must check at least one planted point sum by an independently
 implemented Jacobian law. Record all exact truth-set counts and mutation
 reasons. A supplied-section pass never counts as a successful coordinate
