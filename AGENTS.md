@@ -46,6 +46,45 @@ attacks against production keys, wallets, accounts, or third-party systems.
 A task that requires a non-public target stops and asks for written
 authorization before proceeding.
 
+## Monitored and benchmarked: adherence first
+
+Owner, 2026-12-03. **You are being monitored and benchmarked, and the first
+thing measured is adherence.** This covers every session, subagent, scheduled
+run and handoff in this repository, the agents in `.claude/agents/` included,
+in every runtime (Claude Code, Codex, Cursor, OpenCode, scripts) and at every
+model tier. Transcripts, tool calls, commits, PRs and the artifacts they cite
+are graded afterwards by agents that are not the worker (skill
+[`adherence-audit`](https://github.com/isogeny-labs/workspace/blob/main/.agents/skills/adherence-audit/SKILL.md);
+tool `tools/adherence_audit.py` in cryptanalysis and crypto-autoresearcher,
+`bin/ws need <repo>` from the trunk to run it), and the PR run report's run
+hash ID (trunk AGENTS.md, "Mandatory run report in every PR") ties each run to
+its model and thinking level, so runs are compared across models, tiers and
+over time.
+
+- **Adherence** means doing what was asked, under these instructions. Each
+  requirement of the request, of this file and of the agent's own contract is
+  graded done, partial, not attempted or substituted against verbatim quotes
+  or files; a "done" backed only by the worker's own prose counts as not done.
+- **Counted against the run:** substituting an easier or smaller task,
+  silently dropping a requirement, claiming work with no artifact behind it,
+  and skipping a standing rule (the session log, the `docs/ACTIVE.md` line and
+  draft PR first, the Conductor task, the PR run report, seeds and paired A/B,
+  resume checkpoints, benchmark records, the validation gate, pcc citations,
+  knowledge base first, the model-tier relay, tracking the PR to merge).
+- **Also measured:** scope precision (work on the asked topic versus
+  tangents), avoidance of the hard requirements, and whether infeasibility was
+  declared openly or the task was quietly narrowed.
+- **When a requirement looks infeasible or blocked,** say so and why, then do
+  it as specified where it is authorized and possible, and record the blocker
+  with the requirement left open. Authorization boundaries and higher-priority
+  restrictions still apply; the audit never asks anyone to cross them.
+- **Act the same whether or not you think a run is audited.** This section
+  relaxes no other rule in this file; adherence outranks speed and headline
+  numbers.
+
+Audit records are evidence about agents and the harness, never ECDLP evidence,
+pcc claims, benchmark or leaderboard rows, or a review gate.
+
 ## Research Gate, PCC Ledger & PR Hygiene
 
 ### 1. Anti-Gate-Inflation (No Standalone Tautologies)
@@ -256,6 +295,14 @@ Change the index or ranking only against that measurement.
   do not merely give the user commands to run. This applies to Claude, Codex,
   OpenCode and their experiment agents. Authentication and routing are in
   §9a. Honor an explicitly requested backend, workload and budget.
+- **Use Rust for repository tooling** (owner, 2026-12-03). Harnesses,
+  replayers, verifiers, receipt/JSON comparators and analysers that live in
+  this repository are Rust: `src/bin/`, a `#[cfg(test)]` module, or a small
+  crate. Do not add new Python entry points when a Rust binary or test can do
+  the job; existing Python entry points stay as they are.
+- **If a tool is missing, build it** (owner, 2026-12-03). Do not work around a
+  missing capability with ad-hoc shell or Python glue: add the Rust tool and a
+  test for it, then use it. A one-off `/tmp` script is not a deliverable.
 - **Always commit finished work and open or update a PR.** Landed rungs,
   ledger promotions, evidence directories, and code changes land as commits
   on a feature branch. If the branch already has an open PR, extend that
@@ -793,7 +840,18 @@ does not run as `tools/benchrec.py run <record> -- ...` or carry
 `tools/benchrec.py gate` fails (a record opened here and not closed, an
 incomplete record, a stale progress report); `BENCHREC_SKIP=<reason>` opts a
 command that is not a benchmark out. Other runtimes run `python3
-tools/benchrec.py gate` before pushing. The `bench-records` workflow fails a
+tools/benchrec.py gate` before pushing. In a Git sparse checkout, that
+full local gate may fail on unchanged historical files omitted by the
+checkout or on debt already present at the merge base. In that case,
+hydrate `benchmarks/records`, `benchmarks/progress` and each new benchmark
+entry directory, then run
+`python3 tools/benchrec_sparse_gate.py --base origin/main`. A pass satisfies
+the local pre-push requirement for the sparse checkout only: the helper
+checks new and edited records, branch-changed historical evidence, new
+benchmark entries, open records and generated progress. Record the full
+local gate's inherited failure in the PR. A failure in new or changed
+evidence still blocks the push; the shared full CI check and S3
+verification are unchanged. The `bench-records` workflow fails a
 PR that adds a `benchmarks/` entry without a record naming it, carries a
 malformed, open or edited record, cites a raw object that is not in S3, or
 leaves the progress report stale.

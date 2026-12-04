@@ -1,0 +1,92 @@
+Script started on 2026-12-03 17:34:07+00:00 [COMMAND="env CARGO_HOME=/dev/shm/pplus-s5-cargo-home CARGO_TARGET_DIR=/dev/shm/pplus-s5-invariant-replay-target TMPDIR=/dev/shm/pplus-s5-tmp CARGO_BUILD_JOBS=1 cargo build --release --locked --bins --manifest-path research/pplus_s5_invariant_norm_20261203/native/Cargo.toml" <not executed on terminal>]
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling serde_core v1.0.229
+   Compiling zmij v1.0.23
+   Compiling syn v3.0.10
+   Compiling serde v1.0.229
+   Compiling libc v0.2.191
+   Compiling serde_json v1.0.154
+   Compiling serde_derive v1.0.229
+   Compiling memchr v2.8.3
+   Compiling itoa v1.0.19
+   Compiling hex v0.4.3
+   Compiling pplus-s5-invariant-norm-certificate v0.1.0 (/dev/shm/pplus-s5-run-restored/research/pplus_s5_invariant_norm_20261203/native)
+warning: function `sha224` is never used
+   --> src/bin/../../../../../src/hash/sha256.rs:147:8
+    |
+147 | pub fn sha224(data: &[u8]) -> [u8; 28] {
+    |        ^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: struct `Sha256` is never constructed
+   --> src/bin/../../../../../src/hash/sha256.rs:172:12
+    |
+172 | pub struct Sha256 {
+    |            ^^^^^^
+
+warning: associated items `new`, `update`, and `finalize` are never used
+   --> src/bin/../../../../../src/hash/sha256.rs:186:12
+    |
+185 | impl Sha256 {
+    | ----------- associated items in this implementation
+186 |     pub fn new() -> Self {
+    |            ^^^
+...
+195 |     pub fn update(&mut self, mut data: &[u8]) {
+    |            ^^^^^^
+...
+214 |     pub fn finalize(mut self) -> [u8; 32] {
+    |            ^^^^^^^^
+
+warning: function `compress_blocks` is never used
+   --> src/bin/../../../../../src/hash/sha256.rs:230:4
+    |
+230 | fn compress_blocks(state: &mut [u32; 8], blocks: &[u8]) {
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `available` is never used
+   --> src/bin/../../../../../src/hash/sha256.rs:256:19
+    |
+256 |     pub(super) fn available() -> bool {
+    |                   ^^^^^^^^^
+
+warning: function `compress` is never used
+   --> src/bin/../../../../../src/hash/sha256.rs:268:26
+    |
+268 |     pub(super) unsafe fn compress(state: &mut [u32; 8], blocks: &[u8]) {
+    |                          ^^^^^^^^
+
+warning: associated functions `plus`, `times`, and `minus` are never used
+   --> src/bin/../../../../../src/cryptanalysis/identity_certificate.rs:98:12
+    |
+ 92 | impl Expr {
+    | --------- associated functions in this implementation
+...
+ 98 |     pub fn plus(a: Expr, b: Expr) -> Expr {
+    |            ^^^^
+...
+102 |     pub fn times(a: Expr, b: Expr) -> Expr {
+    |            ^^^^^
+...
+114 |     pub fn minus(a: Expr) -> Expr {
+    |            ^^^^^
+
+warning: function `check` is never used
+   --> src/bin/../../../../../src/cryptanalysis/identity_certificate.rs:528:8
+    |
+528 | pub fn check(c: &IdentityCertificate) -> Result<Verdict, Malformed> {
+    |        ^^^^^
+
+warning: function `schoenhage_identity` is never used
+   --> src/bin/../../../../../src/cryptanalysis/identity_certificate.rs:580:8
+    |
+580 | pub fn schoenhage_identity() -> IdentityStatement {
+    |        ^^^^^^^^^^^^^^^^^^^
+
+warning: `pplus-s5-invariant-norm-certificate` (bin "invariant_norm_identity") generated 9 warnings
+    Finished `release` profile [optimized] target(s) in 25.46s
+
+Script done on 2026-12-03 17:34:32+00:00 [COMMAND_EXIT_CODE="0"]

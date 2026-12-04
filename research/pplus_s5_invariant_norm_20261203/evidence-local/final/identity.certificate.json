@@ -1,0 +1,106 @@
+{
+  "schema": "identity.certificate/v1",
+  "id": "IDC1hec54a8f32af46ae9",
+  "statement": {
+    "name": "Division-free symmetric-pair doubling identity",
+    "source": "research/pplus_s5_invariant_norm_20261203/PROTOCOL.md section 3; the certificate covers only the polynomial identity obtained after substituting 2U(n)=n(n+1)",
+    "variables": [
+      "n"
+    ],
+    "degree_bound": 2,
+    "lhs": {
+      "op": "add",
+      "args": [
+        {
+          "op": "mul",
+          "args": [
+            {
+              "op": "mul",
+              "args": [
+                {
+                  "op": "const",
+                  "args": 2
+                },
+                {
+                  "op": "var",
+                  "args": "n"
+                }
+              ]
+            },
+            {
+              "op": "add",
+              "args": [
+                {
+                  "op": "mul",
+                  "args": [
+                    {
+                      "op": "const",
+                      "args": 2
+                    },
+                    {
+                      "op": "var",
+                      "args": "n"
+                    }
+                  ]
+                },
+                {
+                  "op": "const",
+                  "args": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            {
+              "op": "const",
+              "args": 2
+            },
+            {
+              "op": "var",
+              "args": "n"
+            }
+          ]
+        }
+      ]
+    },
+    "rhs": {
+      "op": "mul",
+      "args": [
+        {
+          "op": "const",
+          "args": 4
+        },
+        {
+          "op": "var",
+          "args": "n"
+        },
+        {
+          "op": "add",
+          "args": [
+            {
+              "op": "var",
+              "args": "n"
+            },
+            {
+              "op": "const",
+              "args": 1
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "modulus": 2305843009213693951,
+  "points": 32,
+  "seed": 20261203,
+  "value_digest": "33bfcb39005346936dfda3690d371b791f2b9e2d67f8016bab9eb12151a6442c",
+  "independence": "Issued by the study producer with the canonical repository identity-certificate implementation; independent extra-point replay is recorded separately; Lean proof pointer is hash-bound but checked by the proof gate, not by this certificate.",
+  "proof": {
+    "kind": "lean4",
+    "path": "research/pplus_s5_invariant_norm_20261203/lean/InvariantNorm.lean",
+    "sha256": "d25784ffe7402c6abb6abadd0699b3baa7b26996062bd3862342575a2c2013d2"
+  }
+}
