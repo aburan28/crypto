@@ -17,7 +17,7 @@
 
 use crate::curve::{Curve, Point};
 use crate::encoding::{Encoder, Multiplier, PointWords};
-use crate::network::{Bit, Network, Word};
+use crate::network::{Bit, Network, Step, Word};
 use crate::reduction::{decomposition_network_with_multiplier, FactorBase};
 use crate::treewidth::PrimalGraph;
 use crate::{invalid, BigUint, Meter, Result};
@@ -50,6 +50,21 @@ pub enum Relation {
     /// bookkeeping of the exact identity `a1 b1 c2 - a2 b2 c1 = q p` adds
     /// only narrow ripple structure; this measures the wide gate skeleton.
     ThueSkel,
+    /// Signed Thue reconstruction gadget (X3 exp 3): the exact two's-complement
+    /// identity `a1*b1*c2 - a2*b2*c1 = q*p` on six `w = b/2 + 2` bit signed
+    /// operands and a `w + 2` bit signed quotient, checked mod `2^N`, N = 3w,
+    /// where every possible integer sum has magnitude below `2^(N-1)`; the
+    /// final zero test is therefore the exact identity.
+    ThueSigned,
+    /// One Thue-relayed S3 step (X3 exp 3, delphi a2-m51med steps 1-6):
+    /// `S3(z, x, z') = 0` with `z`, `z'` free Thue pairs and `x` a `b/3` bit
+    /// small-x word, every intermediate carried as a Thue pair constrained by
+    /// integer identities. Built by the driver with a normalised curve.
+    ThueS3Step,
+    /// Thue-relayed chain with three small-x slots (two steps, fixed target).
+    ThueChain3,
+    /// Thue-relayed chain with four small-x slots (three steps, fixed target).
+    ThueChain4,
     /// Constant-multiplier gate G_c: `z = c*y mod p`, X8 (delphi a1 Lemma A).
     /// Generic constant c = (p-1)/3.
     ConstMultRand,
@@ -69,7 +84,7 @@ pub enum Relation {
 
 impl Relation {
     /// Every relation, in report order.
-    pub const ALL: [Relation; 14] = [
+    pub const ALL: [Relation; 18] = [
         Relation::GroupLawHash,
         Relation::GroupLawSmallX,
         Relation::SemaevS3SmallX,
@@ -79,6 +94,10 @@ impl Relation {
         Relation::ProductBH,
         Relation::ProductHH,
         Relation::ThueSkel,
+        Relation::ThueSigned,
+        Relation::ThueS3Step,
+        Relation::ThueChain3,
+        Relation::ThueChain4,
         Relation::ConstMultRand,
         Relation::ConstMultOne,
         Relation::ConstMultTwo,
@@ -98,6 +117,10 @@ impl Relation {
             Self::ProductBH => "prod-bh",
             Self::ProductHH => "prod-hh",
             Self::ThueSkel => "thue-skel",
+            Self::ThueSigned => "thue-signed",
+            Self::ThueS3Step => "thue-s3-step",
+            Self::ThueChain3 => "thue-chain-3",
+            Self::ThueChain4 => "thue-chain-4",
             Self::ConstMultRand => "cm-rand",
             Self::ConstMultOne => "cm-one",
             Self::ConstMultTwo => "cm-two",
@@ -115,6 +138,9 @@ impl Relation {
     pub fn slots(self) -> usize {
         match self {
             Self::ChainedS3SmallX => 3,
+            Self::ThueChain3 => 3,
+            Self::ThueChain4 => 4,
+            Self::ThueS3Step => 1,
             _ => 2,
         }
     }
@@ -130,8 +156,9 @@ impl Relation {
     pub fn low_bits(self, width: usize) -> usize {
         match self {
             Self::NeqWitness => width,
-            Self::ProductBB | Self::ProductBH | Self::ProductHH | Self::ThueSkel => width,
+            Self::ProductBB | Self::ProductBH | Self::ProductHH | Self::ThueSkel | Self::ThueSigned => width,
             Self::ConstMultRand | Self::ConstMultOne | Self::ConstMultTwo | Self::ConstMultNeg => width,
+            Self::ThueS3Step => width.div_ceil(3),
             Self::CfLinShape => width.div_ceil(4),
             _ => width.div_ceil(self.slots()),
         }
@@ -393,6 +420,778 @@ pub fn thue_skeleton(width: usize, p: &BigUint, meter: &mut Meter) -> Result<Net
     encoder.finish(meter)
 }
 
+// ---------------------------------------------------------------------------
+// X3 experiment 3: two's-complement bookkeeping.
+//
+// A signed word of n bits is read modulo 2^n with its top bit of weight
+// -2^(n-1). Identities are checked modulo 2^N with N chosen so that the true
+// integer sum of every admissible assignment has magnitude < 2^(N-1): the zero
+// test on the N-bit residue is then the exact integer identity. Sign extension
+// replicates the top bit; negation is the bitwise complement plus one.
+// ---------------------------------------------------------------------------
+
+/// A signed addend of a two's-complement identity.
+#[derive(Clone, Debug)]
+struct Term {
+    word: Word,
+    negative: bool,
+}
+
+/// Sign-extend by replicating the top bit into the high positions.
+fn sext(word: &Word, width: usize) -> Word {
+    debug_assert!(word.width() > 0 && width >= word.width());
+    let mut bits = word.0.clone();
+    bits.resize(width, *word.0.last().expect("nonempty word"));
+    Word(bits)
+}
+
+/// The low `width` bits of `word << shift`.
+fn shifted(word: &Word, shift: usize, width: usize) -> Word {
+    let mut bits = vec![Bit::Constant(false); shift];
+    bits.extend(word.0.iter().copied());
+    bits.resize(width, Bit::Constant(false));
+    Word(bits)
+}
+
+/// Debug aid: the predicate tags of the vertices that reject the witness the
+/// built-in program derives from these free bits (empty when the network
+/// accepts; a witness the program cannot materialise is reported as such).
+pub fn rejecting_tags(network: &Network, bits: &[bool], meter: &mut Meter) -> Result<Vec<String>> {
+    let Some(assignment) = network.witness_from_input_bits(bits, meter)? else {
+        return Ok(vec!["witness program rejected".to_owned()]);
+    };
+    let mut tags = Vec::new();
+    for vertex in &network.vertices {
+        let ports: Vec<bool> = vertex.edges.iter().map(|&e| assignment[e]).collect();
+        if !vertex.predicate.evaluate(&ports, meter)? {
+            tags.push(
+                vertex
+                    .predicate
+                    .canonical_tag()
+                    .map(|tag| format!("{} {:?}", tag.kind, tag.parameters))
+                    .unwrap_or_else(|| "untagged".to_owned()),
+            );
+        }
+    }
+    Ok(tags)
+}
+
+/// Debug aid: the first program step that rejects the witness derived from
+/// these free bits (a definition whose output exceeds its word, or a check
+/// that fails), with the rejecting predicate's parameters.
+pub fn first_program_rejection(
+    network: &Network,
+    bits: &[bool],
+    meter: &mut Meter,
+) -> Result<Option<String>> {
+    let Some(program) = &network.model else {
+        return Ok(None);
+    };
+    let mut values = vec![false; program.signals];
+    for (&signal, &value) in program.free.iter().zip(bits) {
+        values[signal] = value;
+    }
+    for (index, step) in program.steps.iter().enumerate() {
+        if program.implied.get(index).copied().unwrap_or(false) {
+            continue;
+        }
+        match step {
+            Step::Define {
+                inputs,
+                outputs,
+                function,
+            } => {
+                let input: Vec<BigUint> = inputs.iter().map(|word| word.value(&values)).collect();
+                let output = function(&input, meter)?;
+                for (word, value) in outputs.iter().zip(&output) {
+                    if value.bits() > word.width() as u64 {
+                        return Ok(Some(format!(
+                            "step {index}: defined value {value} exceeds width {}",
+                            word.width()
+                        )));
+                    }
+                    for (i, &bit) in word.0.iter().enumerate() {
+                        let Bit::Signal(signal) = bit else {
+                            return Ok(Some(format!("step {index}: constant output")));
+                        };
+                        values[signal] = value.bit(i as u64);
+                    }
+                }
+            }
+            Step::Check { vertex, ports } => {
+                let bits: Vec<bool> = ports.iter().map(|bit| bit.read(&values)).collect();
+                if !network.vertices[*vertex].predicate.evaluate(&bits, meter)? {
+                    return Ok(Some(format!(
+                        "step {index}: check {:?} failed on {bits:?}",
+                        network.vertices[*vertex]
+                            .predicate
+                            .canonical_tag()
+                            .map(|tag| tag.parameters.clone())
+                    )));
+                }
+            }
+        }
+    }
+    Ok(None)
+}
+
+/// Whether every bit is the constant 0.
+fn constant_zero(word: &Word) -> bool {
+    word.0.iter().all(|bit| *bit == Bit::Constant(false))
+}
+
+/// The unsigned value of an all-constant word.
+fn constant_value(word: &Word) -> Option<BigUint> {
+    let mut value = BigUint::zero();
+    for (i, bit) in word.0.iter().enumerate() {
+        let Bit::Constant(set) = *bit else {
+            return None;
+        };
+        if set {
+            value.set_bit(i as u64, true);
+        }
+    }
+    Some(value)
+}
+
+/// Bitwise complement, one `not` per signal bit.
+fn complement(encoder: &mut Encoder, word: &Word, meter: &Meter) -> Result<Word> {
+    let mut bits = Vec::with_capacity(word.width());
+    for i in 0..word.width() {
+        bits.push(encoder.not(&Encoder::slice(word, i, 1), meter)?.0[0]);
+    }
+    Ok(Word(bits))
+}
+
+/// `word AND selector`, bit by bit (constant selectors fold).
+fn masked(encoder: &mut Encoder, word: &Word, selector: &Word, meter: &Meter) -> Result<Word> {
+    debug_assert_eq!(selector.width(), 1);
+    let mut bits = Vec::with_capacity(word.width());
+    for i in 0..word.width() {
+        bits.push(
+            encoder
+                .and(&Encoder::slice(word, i, 1), selector, meter)?
+                .0[0],
+        );
+    }
+    Ok(Word(bits))
+}
+
+/// A hardcoded two's-complement constant.
+fn signed_constant(width: usize, value: i64) -> Result<Word> {
+    let limit = 1i64 << (width - 1);
+    if value < -limit || value >= limit || width >= 63 {
+        return Err(invalid("signed constant does not fit"));
+    }
+    let pattern = if value < 0 {
+        (1u64 << width).wrapping_add(value as u64)
+    } else {
+        value as u64
+    };
+    Encoder::constant(width, &BigUint::from(pattern))
+}
+
+/// `(a + b) mod 2^width` for two equal-width words.
+fn add_mod(encoder: &mut Encoder, a: &Word, b: &Word, meter: &Meter) -> Result<Word> {
+    debug_assert_eq!(a.width(), b.width());
+    Ok(Encoder::slice(
+        &encoder.integer_add(a, b, meter)?,
+        0,
+        a.width(),
+    ))
+}
+
+/// Two's-complement product `a*b` of an n-bit and an m-bit signed word, as
+/// addends of `modulus >= n + m` bits whose signed sum is the exact integer
+/// product modulo 2^modulus:
+///
+/// `a*b = a_u*b_u - 2^m (a_u s_b) - 2^n (s_a b_u) + 2^(n+m) (s_a s_b)`,
+///
+/// where `a = a_u - 2^n s_a` and `b = b_u - 2^m s_b`. The first term is the
+/// schoolbook grid of the bit patterns (no gate wider than n x m); the others
+/// are copies of one operand gated by the other's sign bit.
+fn signed_product(
+    encoder: &mut Encoder,
+    a: &Word,
+    b: &Word,
+    modulus: usize,
+    meter: &Meter,
+) -> Result<Vec<Term>> {
+    let (n, m) = (a.width(), b.width());
+    if n == 0 || m == 0 || modulus < n + m {
+        return Err(invalid("signed product widths"));
+    }
+    // Every addend is a non-negative quantity (zero-extended to `modulus`);
+    // the sign travels in `negative`.
+    let mut terms = Vec::with_capacity(4);
+    terms.push(Term {
+        word: Encoder::pad(&encoder.schoolbook_multiply(a, b, meter)?, modulus)?,
+        negative: false,
+    });
+    let sign_a = Encoder::slice(a, n - 1, 1);
+    let sign_b = Encoder::slice(b, m - 1, 1);
+    terms.push(Term {
+        word: shifted(&masked(encoder, a, &sign_b, meter)?, m, modulus),
+        negative: true,
+    });
+    terms.push(Term {
+        word: shifted(&masked(encoder, b, &sign_a, meter)?, n, modulus),
+        negative: true,
+    });
+    let both = encoder.and(&sign_a, &sign_b, meter)?;
+    if n + m < modulus && !constant_zero(&both) {
+        terms.push(Term {
+            word: shifted(&both, n + m, modulus),
+            negative: false,
+        });
+    }
+    Ok(terms)
+}
+
+/// Flip the sign of every addend.
+fn negated(mut terms: Vec<Term>) -> Vec<Term> {
+    for term in &mut terms {
+        term.negative = !term.negative;
+    }
+    terms
+}
+
+/// The signed sum `sum (± term)` as a `modulus`-bit word, i.e. its value
+/// modulo 2^modulus. Every addend is a non-negative quantity of at most
+/// `modulus` bits (zero-extended); a negated term enters as its bitwise
+/// complement and the corresponding `+1`s are one constant; all-constant
+/// addends fold.
+fn signed_sum(
+    encoder: &mut Encoder,
+    terms: &[Term],
+    modulus: usize,
+    meter: &Meter,
+) -> Result<Word> {
+    let mask = (BigUint::one() << modulus) - BigUint::one();
+    let mut acc: Option<Word> = None;
+    let mut offset = BigUint::zero();
+    for term in terms {
+        if constant_zero(&term.word) {
+            continue;
+        }
+        if let Some(value) = constant_value(&term.word) {
+            let value = value & &mask;
+            let value = if term.negative { &mask - &value } else { value };
+            offset = (&offset + &value) & &mask;
+            continue;
+        }
+        let word = Encoder::pad(&term.word, modulus)?;
+        let addend = if term.negative {
+            offset = (&offset + BigUint::one()) & &mask;
+            complement(encoder, &word, meter)?
+        } else {
+            word
+        };
+        acc = Some(match acc {
+            None => addend,
+            Some(previous) => add_mod(encoder, &previous, &addend, meter)?,
+        });
+    }
+    if !offset.is_zero() {
+        let constant = Encoder::constant(modulus, &offset)?;
+        acc = Some(match acc {
+            None => constant,
+            Some(previous) => add_mod(encoder, &previous, &constant, meter)?,
+        });
+    }
+    Ok(acc.unwrap_or(Encoder::constant(modulus, &BigUint::zero())?))
+}
+
+/// Assert `sum (± term) = 0 (mod 2^modulus)`.
+fn assert_signed_zero(
+    encoder: &mut Encoder,
+    terms: &[Term],
+    modulus: usize,
+    meter: &Meter,
+) -> Result<()> {
+    let residue = signed_sum(encoder, terms, modulus, meter)?;
+    let zero = encoder.zero_test(&residue, meter)?;
+    encoder.assert_equal(&zero, &Encoder::constant(1, &BigUint::one())?, meter)
+}
+
+/// The product `a*b` materialised as a `modulus`-bit signed word (exact
+/// whenever `|a*b| < 2^(modulus-1)`).
+fn product_word(
+    encoder: &mut Encoder,
+    a: &Word,
+    b: &Word,
+    modulus: usize,
+    meter: &Meter,
+) -> Result<Word> {
+    let terms = signed_product(encoder, a, b, modulus, meter)?;
+    signed_sum(encoder, &terms, modulus, meter)
+}
+
+/// Assert that a word is not zero (a Thue denominator).
+fn assert_nonzero(encoder: &mut Encoder, word: &Word, meter: &Meter) -> Result<()> {
+    let zero = encoder.zero_test(word, meter)?;
+    encoder.assert_equal(&zero, &Encoder::constant(1, &BigUint::zero())?, meter)
+}
+
+/// The signed width holding every sum `sum (± P_i)` of signed products of the
+/// given bit widths.
+fn sum_width(product_bits: &[usize]) -> usize {
+    let mut bound = BigUint::zero();
+    for &bits in product_bits {
+        bound += BigUint::one() << (bits - 1);
+    }
+    bound.bits() as usize + 1
+}
+
+/// Quotient width and modulus for an identity `sum (± P_i) = q*p` whose
+/// products are signed words of the given bit widths: `|q| <= (sum
+/// 2^(L_i-1)) / p` and the true sum, `q*p` included, has magnitude below
+/// `2^(N-1)`.
+fn identity_params(product_bits: &[usize], p: &BigUint) -> (usize, usize) {
+    let mut bound = BigUint::zero();
+    for &bits in product_bits {
+        bound += BigUint::one() << (bits - 1);
+    }
+    let q_bits = (bound.clone() / p).bits() as usize + 2;
+    let total = bound + (BigUint::one() << (q_bits - 1)) * p;
+    // The modulus also holds the quotient's product with p at full width.
+    let modulus = (total.bits() as usize + 1).max(q_bits + p.bits() as usize + 1);
+    (q_bits, modulus)
+}
+
+/// Signed Thue reconstruction gadget (X3 exp 3). Terminals `a1, a2, b1, b2,
+/// c2, c1` of `w = ceil(b/2) + 2` bits and `q` of `w + 2` bits, all two's
+/// complement and in that order; the network accepts iff
+/// `a1*b1*c2 - a2*b2*c1 = q*p` holds over the integers. The products are the
+/// skeleton's nested schoolbook grids (w x w, then 2w x w) on the bit
+/// patterns, with two's-complement sign corrections (copies of one operand
+/// gated by the other's sign bit); the sum is formed modulo `2^N`, where N is
+/// the least width with every possible integer sum below `2^(N-1)` in
+/// magnitude (N = 3w), so the final zero test is the exact identity.
+pub fn thue_signed_gadget(width: usize, p: &BigUint, meter: &mut Meter) -> Result<Network> {
+    let w = width.div_ceil(2) + 2;
+    let q_bits = w + 2;
+    // |a1 b1 c2|, |a2 b2 c1| <= 2^(3(w-1)); |q p| < 2^(q_bits-1) p.
+    let bound = (BigUint::one() << (3 * (w - 1))) * 2u32 + (BigUint::one() << (q_bits - 1)) * p;
+    let modulus = bound.bits() as usize + 1;
+    let mut encoder = Encoder::new();
+    let mut operands = Vec::with_capacity(6);
+    for _ in 0..6 {
+        let word = encoder.input_word(w, meter)?;
+        encoder.mark_interface(&word, meter)?;
+        operands.push(word);
+    }
+    let q = encoder.input_word(q_bits, meter)?;
+    encoder.mark_interface(&q, meter)?;
+    let triple = |encoder: &mut Encoder, a: &Word, b: &Word, c: &Word| -> Result<Vec<Term>> {
+        let first = product_word(encoder, a, b, 2 * w, meter)?;
+        signed_product(encoder, &first, c, modulus, meter)
+    };    let u1 = triple(&mut encoder, &operands[0], &operands[1], &operands[4])?; // a1 b1 c2
+    let u2 = triple(&mut encoder, &operands[2], &operands[3], &operands[5])?; // a2 b2 c1
+    let p_word = Encoder::constant(width + 1, p)?;
+    let qp = signed_product(&mut encoder, &q, &p_word, modulus, meter)?;
+    let mut terms = u1;
+    terms.extend(negated(u2));
+    terms.extend(negated(qp));
+    assert_signed_zero(&mut encoder, &terms, modulus, meter)?;
+    encoder.finish(meter)
+}
+
+/// Normalised-curve parameters of the Thue-relayed S3 step (X3 exp 3).
+#[derive(Clone, Debug)]
+pub struct ThueSpec {
+    /// Field width `b` in bits.
+    pub width: usize,
+    /// Signed width of a Thue coordinate, `ceil(b/2) + 2`.
+    pub w: usize,
+    /// The modulus `p`.
+    pub p: BigUint,
+    /// The normalising scalar `t` (provenance only).
+    pub t: BigUint,
+    /// `a' = a t^4`, a small positive integer.
+    pub a_prime: i64,
+    /// Signed width of `a'`.
+    pub a_bits: usize,
+    /// `b' = b t^6 mod p` (provenance only).
+    pub b_prime: BigUint,
+    /// Thue pair of `b'`: `beta1 = b' beta2 (mod p)`, `beta2 != 0`.
+    pub beta: (i64, i64),
+}
+
+/// How a chain's first abscissa `z_1` is carried.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ThueStart {
+    /// `z_1 = x_1`, a small-x word: the pair `(x_1, 1)`.
+    Small,
+    /// A free Thue pair.
+    Free,
+}
+
+/// Free words of a built Thue network, in allocation order.
+#[derive(Clone, Debug)]
+pub struct ThueLayout {
+    /// Signed width of a Thue coordinate.
+    pub w: usize,
+    /// Bits of a small-x word.
+    pub c_bits: usize,
+    /// Free words in allocation order: `(label, bits)`.
+    pub free: Vec<(String, usize)>,
+    /// Per step, the quotient widths `(q_A, q_B, q_C, q_T1, q_T2, q_close)`.
+    pub quotients: Vec<[usize; 6]>,
+}
+
+/// How a step endpoint is carried.
+enum End<'a> {
+    /// Two free words.
+    Free,
+    /// A small-x word: the pair `(x, 1)`.
+    Small(&'a Word),
+    /// The previous step's `z'`: `(u', v', v'^2)`.
+    Shared(&'a Word, &'a Word, &'a Word),
+    /// A constant pair.
+    Fixed(i64, i64),
+}
+
+fn free_word(
+    encoder: &mut Encoder,
+    layout: &mut ThueLayout,
+    label: &str,
+    bits: usize,
+    interface: bool,
+    meter: &Meter,
+) -> Result<Word> {
+    let word = encoder.input_word(bits, meter)?;
+    if interface {
+        encoder.mark_interface(&word, meter)?;
+    }
+    layout.free.push((label.to_owned(), bits));
+    Ok(word)
+}
+
+/// One Thue-relayed step `S3(z, x, z') = A z'^2 - 2 B z' + C` (delphi
+/// a2-m51med steps 1-6) with `z = u/v`, `z' = u'/v'`:
+///
+/// * numerators `u - xv`, `u + xv`, `ux + a'v`, `ux - a'v` as integers;
+/// * `A: (u - xv)^2 A2 = v^2 A1 + q p`;
+/// * `B: N_B B2 = (v^2 beta2) B1 + q p`, `N_B = (u + xv)(ux + a'v) beta2 + 2 beta1 v^2`;
+/// * `C: N_C C2 = (v^2 beta2) C1 + q p`, `N_C = (ux - a'v)^2 beta2 - 4 beta1 v (u + xv)`;
+/// * `T_1 = A z'^2`: `A1 u'^2 T2 = A2 v'^2 T1 + q p`;
+/// * `T_1' = B z'`: `B1 u' T2' = B2 v' T1' + q p`;
+/// * closing: `T1 T2' C2 - 2 T1' T2 C2 + C1 T2 T2' = q p`,
+///
+/// every identity modulo `2^N` with the exactness width N. Returns
+/// `(u', v', v'^2)` for the next step. The seven denominators `v, v', A2, B2,
+/// C2, T2, T2'` are asserted nonzero, so the identities compose to
+/// `S3(z, x, z') = 0` in `F_p` and nothing else.
+#[allow(clippy::too_many_arguments)]
+fn thue_step(
+    encoder: &mut Encoder,
+    spec: &ThueSpec,
+    p_word: &Word,
+    x: &Word,
+    z: End<'_>,
+    zp: End<'_>,
+    layout: &mut ThueLayout,
+    meter: &Meter,
+) -> Result<(Word, Word, Word)> {
+    let w = spec.w;
+    let p = &spec.p;
+    let c_bits = x.width();
+    let quotient = |value: i64| -> Result<Word> {
+        if value == 0 {
+            return Err(invalid("Thue denominator is zero"));
+        }
+        signed_constant(w, value)
+    };
+    let mut carried = |encoder: &mut Encoder,
+                       end: End<'_>,
+                       label_u: &str,
+                       label_v: &str|
+     -> Result<(Word, Word, Word)> {
+        match end {
+            End::Free => {
+                let u = free_word(encoder, layout, label_u, w, true, meter)?;
+                let v = free_word(encoder, layout, label_v, w, true, meter)?;
+                assert_nonzero(encoder, &v, meter)?;
+                let vsq = product_word(encoder, &v, &v, 2 * w, meter)?;
+                Ok((u, v, vsq))
+            }
+            End::Small(small) => Ok((Encoder::pad(small, w)?, signed_constant(w, 1)?, {
+                let mut bits = vec![Bit::Constant(false); 2 * w];
+                bits[0] = Bit::Constant(true);
+                Word(bits)
+            })),
+            End::Shared(u, v, vsq) => Ok((u.clone(), v.clone(), vsq.clone())),
+            End::Fixed(i, j) => {
+                let u = quotient(i)?;
+                let v = quotient(j)?;
+                let vsq = product_word(encoder, &v, &v, 2 * w, meter)?;
+                Ok((u, v, vsq))
+            }
+        }
+    };
+    encoder.set_semantic_region("thue:denominators")?;
+    let (u, v, vsq) = carried(encoder, z, "u", "v")?;
+    let (up, vp, vpsq) = match zp {
+        End::Small(_) => return Err(invalid("z' cannot be a small-x word")),
+        other => carried(encoder, other, "u'", "v'")?,
+    };
+    let mut quotients = [0usize; 6];
+    let addend = |word: &Word, negative: bool| Term {
+        word: word.clone(),
+        negative,
+    };
+    let p_product = |encoder: &mut Encoder, q: &Word, modulus: usize| -> Result<Vec<Term>> {
+        Ok(negated(signed_product(
+            encoder, q, p_word, modulus, meter,
+        )?))
+    };
+
+    encoder.set_semantic_region("thue:numerators")?;
+    // (1) Numerators, as (w + c + 1)-bit integers. The small-x word is
+    // unsigned: one zero bit on top makes its sign bit the constant 0.
+    let len = w + c_bits + 1;
+    let x_unsigned = Encoder::pad(x, c_bits + 1)?;
+    let xv = product_word(encoder, &x_unsigned, &v, c_bits + 1 + w, meter)?;
+    let ux = product_word(encoder, &u, &x_unsigned, c_bits + 1 + w, meter)?;
+    let a_word = signed_constant(spec.a_bits, spec.a_prime)?;
+    let av = product_word(encoder, &v, &a_word, spec.a_bits + w, meter)?;
+    let n_minus = signed_sum(
+        encoder,
+        &[addend(&sext(&u, len), false), addend(&sext(&xv, len), true)],
+        len,
+        meter,
+    )?;
+    let n_plus = signed_sum(
+        encoder,
+        &[addend(&sext(&u, len), false), addend(&sext(&xv, len), false)],
+        len,
+        meter,
+    )?;
+    let n_a = signed_sum(
+        encoder,
+        &[addend(&sext(&ux, len), false), addend(&sext(&av, len), false)],
+        len,
+        meter,
+    )?;
+    let n_m = signed_sum(
+        encoder,
+        &[addend(&sext(&ux, len), false), addend(&sext(&av, len), true)],
+        len,
+        meter,
+    )?;
+    let square_bits = 2 * len;
+
+    encoder.set_semantic_region("thue:A")?;
+    // (2) A = (z - x)^2:  (u - xv)^2 A2 = v^2 A1 + q p.
+    let sq_minus = product_word(encoder, &n_minus, &n_minus, square_bits, meter)?;
+    let a1 = free_word(encoder, layout, "A1", w, false, meter)?;
+    let a2 = free_word(encoder, layout, "A2", w, false, meter)?;
+    assert_nonzero(encoder, &a2, meter)?;
+    let (q_bits, modulus) = identity_params(&[square_bits + w, 3 * w], p);
+    let qa = free_word(encoder, layout, "qA", q_bits, false, meter)?;
+    quotients[0] = q_bits;
+    let mut terms = signed_product(encoder, &sq_minus, &a2, modulus, meter)?;
+    terms.extend(negated(signed_product(
+        encoder, &vsq, &a1, modulus, meter,
+    )?));
+    terms.extend(p_product(encoder, &qa, modulus)?);
+    assert_signed_zero(encoder, &terms, modulus, meter)?;
+
+    // Shared constant products: v^2 beta2.
+    let beta2 = signed_constant(w, spec.beta.1)?;
+    let vb = product_word(encoder, &vsq, &beta2, 3 * w, meter)?;
+
+    encoder.set_semantic_region("thue:B")?;
+    // (3) B:  N_B B2 = (v^2 beta2) B1 + q p.
+    let pr = product_word(encoder, &n_plus, &n_a, square_bits, meter)?;
+    let nb_bits = sum_width(&[square_bits + w, 3 * w + 1]);
+    let two_beta1 = signed_constant(w + 1, 2 * spec.beta.0)?;
+    let mut nb_terms = signed_product(encoder, &pr, &beta2, nb_bits, meter)?;
+    nb_terms.extend(signed_product(encoder, &vsq, &two_beta1, nb_bits, meter)?);
+    let nb = signed_sum(encoder, &nb_terms, nb_bits, meter)?;
+    let b1 = free_word(encoder, layout, "B1", w, false, meter)?;
+    let b2 = free_word(encoder, layout, "B2", w, false, meter)?;
+    assert_nonzero(encoder, &b2, meter)?;
+    let (q_bits, modulus) = identity_params(&[nb_bits + w, 4 * w], p);
+    let qb = free_word(encoder, layout, "qB", q_bits, false, meter)?;
+    quotients[1] = q_bits;
+    let mut terms = signed_product(encoder, &nb, &b2, modulus, meter)?;
+    terms.extend(negated(signed_product(encoder, &vb, &b1, modulus, meter)?));
+    terms.extend(p_product(encoder, &qb, modulus)?);
+    assert_signed_zero(encoder, &terms, modulus, meter)?;
+
+    encoder.set_semantic_region("thue:C")?;
+    // (4) C:  N_C C2 = (v^2 beta2) C1 + q p.
+    let sq_m = product_word(encoder, &n_m, &n_m, square_bits, meter)?;
+    let vnp_bits = 2 * w + len;
+    let vnp = product_word(encoder, &v, &n_plus, vnp_bits, meter)?;
+    let four_beta1 = signed_constant(w + 2, 4 * spec.beta.0)?;
+    let nc_bits = sum_width(&[square_bits + w, w + 2 + vnp_bits]);
+    let mut nc_terms = signed_product(encoder, &sq_m, &beta2, nc_bits, meter)?;
+    nc_terms.extend(negated(signed_product(
+        encoder, &vnp, &four_beta1, nc_bits, meter,
+    )?));
+    let nc = signed_sum(encoder, &nc_terms, nc_bits, meter)?;
+    let c1 = free_word(encoder, layout, "C1", w, false, meter)?;
+    let c2 = free_word(encoder, layout, "C2", w, false, meter)?;
+    assert_nonzero(encoder, &c2, meter)?;
+    let (q_bits, modulus) = identity_params(&[nc_bits + w, 4 * w], p);
+    let qc = free_word(encoder, layout, "qC", q_bits, false, meter)?;
+    quotients[2] = q_bits;
+    let mut terms = signed_product(encoder, &nc, &c2, modulus, meter)?;
+    terms.extend(negated(signed_product(encoder, &vb, &c1, modulus, meter)?));
+    terms.extend(p_product(encoder, &qc, modulus)?);
+    assert_signed_zero(encoder, &terms, modulus, meter)?;
+
+    encoder.set_semantic_region("thue:T1")?;
+    // (5) T1 = A z'^2:  A1 u'^2 T2 = A2 v'^2 T1 + q p.
+    let up2 = product_word(encoder, &up, &up, 2 * w, meter)?;
+    let up2a1 = product_word(encoder, &up2, &a1, 3 * w, meter)?;
+    let vp2a2 = product_word(encoder, &vpsq, &a2, 3 * w, meter)?;
+    let t1 = free_word(encoder, layout, "T1", w, false, meter)?;
+    let t2 = free_word(encoder, layout, "T2", w, false, meter)?;
+    assert_nonzero(encoder, &t2, meter)?;
+    let (q_bits, modulus) = identity_params(&[4 * w, 4 * w], p);
+    let qt1 = free_word(encoder, layout, "qT1", q_bits, false, meter)?;
+    quotients[3] = q_bits;
+    let mut terms = signed_product(encoder, &up2a1, &t2, modulus, meter)?;
+    terms.extend(negated(signed_product(
+        encoder, &vp2a2, &t1, modulus, meter,
+    )?));
+    terms.extend(p_product(encoder, &qt1, modulus)?);
+    assert_signed_zero(encoder, &terms, modulus, meter)?;
+
+    encoder.set_semantic_region("thue:T1p")?;
+    // (5) T1' = B z':  B1 u' T2' = B2 v' T1' + q p.
+    let b1u = product_word(encoder, &b1, &up, 2 * w, meter)?;
+    let b2v = product_word(encoder, &b2, &vp, 2 * w, meter)?;
+    let t1p = free_word(encoder, layout, "T1p", w, false, meter)?;
+    let t2p = free_word(encoder, layout, "T2p", w, false, meter)?;
+    assert_nonzero(encoder, &t2p, meter)?;
+    let (q_bits, modulus) = identity_params(&[3 * w, 3 * w], p);
+    let qt2 = free_word(encoder, layout, "qT2", q_bits, false, meter)?;
+    quotients[4] = q_bits;
+    let mut terms = signed_product(encoder, &b1u, &t2p, modulus, meter)?;
+    terms.extend(negated(signed_product(
+        encoder, &b2v, &t1p, modulus, meter,
+    )?));
+    terms.extend(p_product(encoder, &qt2, modulus)?);
+    assert_signed_zero(encoder, &terms, modulus, meter)?;
+
+    encoder.set_semantic_region("thue:close")?;
+    // (6) Closing:  T1 T2' C2 - 2 T1' T2 C2 + C1 T2 T2' = q p.
+    let tt1 = product_word(encoder, &t1, &t2p, 2 * w, meter)?;
+    let tt2 = product_word(encoder, &t1p, &t2, 2 * w, meter)?;
+    let tt3 = product_word(encoder, &c1, &t2, 2 * w, meter)?;
+    let (q_bits, modulus) = identity_params(&[3 * w + 1, 3 * w, 3 * w], p);
+    let q_close = free_word(encoder, layout, "qClose", q_bits, false, meter)?;
+    quotients[5] = q_bits;
+    let mut terms = signed_product(encoder, &tt1, &c2, modulus, meter)?;
+    for term in signed_product(encoder, &tt2, &c2, modulus, meter)? {
+        terms.push(Term {
+            word: shifted(&term.word, 1, modulus),
+            negative: !term.negative,
+        });
+    }
+    terms.extend(signed_product(encoder, &tt3, &t2p, modulus, meter)?);
+    terms.extend(p_product(encoder, &q_close, modulus)?);
+    assert_signed_zero(encoder, &terms, modulus, meter)?;
+    layout.quotients.push(quotients);
+    Ok((up, vp, vpsq))
+}
+
+/// Build the Thue-relayed S3 chain (X3 exp 3): `slots - 1` steps
+/// `S3(z_j, x_{j+1}, z_{j+1})`, each by [`thue_step`], linked through the
+/// intermediate Thue pairs. `z_1` is `x_1` or a free pair (`start`; a free
+/// `z_1` leaves `x_1` unallocated); the last `z'` is the constant `target`
+/// pair, or free when `free_target` (the single-step relation). Free words, in
+/// order: `x_1..x_slots` (`c_bits` each), then per step its `z` (if free),
+/// `z'` (if free) and the witness words `A1, A2, qA, B1, B2, qB, C1, C2, qC,
+/// T1, T2, qT1, T1p, T2p, qT2, qClose`. Returns the network and the layout.
+pub fn thue_chain(
+    spec: &ThueSpec,
+    slots: usize,
+    c_bits: usize,
+    start: ThueStart,
+    target: (i64, i64),
+    free_target: bool,
+    meter: &mut Meter,
+) -> Result<(Network, ThueLayout)> {
+    let w = spec.w;
+    if slots < 2 || c_bits == 0 {
+        return Err(invalid("Thue chain shape"));
+    }
+    let limit = 1i64 << (w - 1);
+    if spec.a_prime <= 0 || spec.a_prime >= 1i64 << (spec.a_bits - 1) {
+        return Err(invalid("a' must be a small positive integer"));
+    }
+    for value in [spec.beta.0, spec.beta.1, target.0, target.1] {
+        if value <= -limit || value >= limit {
+            return Err(invalid("Thue coordinate does not fit"));
+        }
+    }
+    if spec.beta.1 == 0 || (!free_target && target.1 == 0) {
+        return Err(invalid("Thue denominator is zero"));
+    }
+    let residue = |value: i64| -> BigUint {
+        let r = BigUint::from(value.unsigned_abs()) % &spec.p;
+        if value >= 0 || r.is_zero() {
+            r
+        } else {
+            &spec.p - r
+        }
+    };
+    if residue(spec.beta.0) != (spec.b_prime.clone() * residue(spec.beta.1)) % &spec.p {
+        return Err(invalid("beta is not a Thue pair of b'"));
+    }
+    let mut encoder = Encoder::new();
+    let mut layout = ThueLayout {
+        w,
+        c_bits,
+        free: Vec::new(),
+        quotients: Vec::new(),
+    };
+    let mut xs = Vec::with_capacity(slots);
+    // A free `z_1` leaves `x_1` unused: it is not allocated.
+    let first_x = usize::from(start == ThueStart::Free);
+    for index in first_x..slots {
+        xs.push(free_word(
+            &mut encoder,
+            &mut layout,
+            &format!("x{}", index + 1),
+            c_bits,
+            true,
+            meter,
+        )?);
+    }
+    let p_word = Encoder::constant(spec.width + 1, &spec.p)?;
+    let mut carry: Option<(Word, Word, Word)> = None;
+    for step in 0..slots - 1 {
+        let z: End<'_> = match (&start, &carry) {
+            (ThueStart::Small, _) if step == 0 => End::Small(&xs[0]),
+            (_, Some((u, v, vsq))) => End::Shared(u, v, vsq),
+            _ => End::Free,
+        };
+        let zp: End<'_> = if step + 2 == slots && !free_target {
+            End::Fixed(target.0, target.1)
+        } else {
+            End::Free
+        };
+        carry = Some(thue_step(
+            &mut encoder,
+            spec,
+            &p_word,
+            &xs[step + 1 - first_x],
+            z,
+            zp,
+            &mut layout,
+            meter,
+        )?);
+    }
+    Ok((encoder.finish(meter)?, layout))
+}
+
 /// Constant-multiplier gate G_c (X8, delphi a1 Lemma A): terminals y, z
 /// (b bits each, marked interface), constraint `z = c*y mod p` under the
 /// encoder's canonical modular circuit (folded constant rows, free
@@ -532,6 +1331,10 @@ pub fn build(
         Relation::ProductBH => product_witness(width, width.div_ceil(2), meter),
         Relation::ProductHH => product_witness(width.div_ceil(2), width.div_ceil(2), meter),
         Relation::ThueSkel => thue_skeleton(width, curve.modulus(), meter),
+        Relation::ThueSigned => thue_signed_gadget(width, curve.modulus(), meter),
+        Relation::ThueS3Step | Relation::ThueChain3 | Relation::ThueChain4 => Err(invalid(
+            "Thue-relayed steps are built by `thue_chain` with a normalised curve",
+        )),
         Relation::ConstMultRand => const_mult(width, curve.modulus(), 0, multiplier, meter),
         Relation::ConstMultOne => const_mult(width, curve.modulus(), 1, multiplier, meter),
         Relation::ConstMultTwo => const_mult(width, curve.modulus(), 2, multiplier, meter),
@@ -851,6 +1654,118 @@ mod tests {
             acceptance.push(accepted);
         }
         assert_eq!(acceptance[0], acceptance[1]);
+    }
+
+    #[test]
+    fn signed_products_and_identities_are_exact() {
+        let mut meter = meter();
+        let mut state = 0x1234_5678_9abc_def0u64;
+        let mut next = move || {
+            state = state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            state >> 11
+        };
+        for (n, m) in [(6usize, 6usize), (10, 10), (12, 6), (20, 6), (6, 5), (9, 4)] {
+            // Network: free a (n bits), b (m bits), y (n + m bits); accepts iff y = a*b.
+            let mut encoder = Encoder::new();
+            let a = encoder.input_word(n, &meter).unwrap();
+            let b = encoder.input_word(m, &meter).unwrap();
+            let y = encoder.input_word(n + m, &meter).unwrap();
+            let product = product_word(&mut encoder, &a, &b, n + m, &meter).unwrap();
+            encoder.assert_equal(&product, &y, &meter).unwrap();
+            let network = encoder.finish(&meter).unwrap();
+            let signed = |pattern: u64, width: usize| -> i128 {
+                let p = pattern & ((1u64 << width) - 1);
+                if p >> (width - 1) & 1 == 1 {
+                    p as i128 - (1i128 << width)
+                } else {
+                    p as i128
+                }
+            };
+            for _ in 0..200 {
+                let (pa, pb) = (next(), next());
+                let (va, vb) = (signed(pa, n), signed(pb, m));
+                let feed = |y: i128| {
+                    let mut bits = bits_of(&BigUint::from(pa), n);
+                    bits.extend(bits_of(&BigUint::from(pb), m));
+                    bits.extend(signed_bits_of(y, n + m));
+                    bits
+                };
+                assert!(accepts(&network, &feed(va * vb), &mut meter).unwrap(), "{n}x{m}: {va}*{vb}");
+                assert!(!accepts(&network, &feed(va * vb + 1), &mut meter).unwrap());
+            }
+        }
+    }
+
+    #[test]
+    fn signed_identity_matches_exact_arithmetic() {
+        // The A-gadget shape: a*b - c*d - q*p = 0 with (20, 6), (12, 6) and
+        // (20, 9) bit operands mod 2^29, p = 223.
+        let mut meter = meter();
+        let p = BigUint::from(223u32);
+        let (q_bits, modulus) = identity_params(&[26, 18], &p);
+        assert_eq!((q_bits, modulus), (20, 29));
+        let mut encoder = Encoder::new();
+        let a = encoder.input_word(20, &meter).unwrap();
+        let b = encoder.input_word(6, &meter).unwrap();
+        let c = encoder.input_word(12, &meter).unwrap();
+        let d = encoder.input_word(6, &meter).unwrap();
+        let q = encoder.input_word(20, &meter).unwrap();
+        let p_word = Encoder::constant(9, &p).unwrap();
+        let mut terms = signed_product(&mut encoder, &a, &b, modulus, &meter).unwrap();
+        terms.extend(negated(signed_product(&mut encoder, &c, &d, modulus, &meter).unwrap()));
+        terms.extend(negated(signed_product(&mut encoder, &q, &p_word, modulus, &meter).unwrap()));
+        assert_signed_zero(&mut encoder, &terms, modulus, &meter).unwrap();
+        let network = encoder.finish(&meter).unwrap();
+        let mut state = 0xdead_beefu64;
+        let mut next = move || {
+            state = state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            state >> 7
+        };
+        let signed = |mut pattern: u64, width: usize| -> i128 {
+            pattern &= (1u64 << width) - 1;
+            if pattern >> (width - 1) & 1 == 1 {
+                pattern as i128 - (1i128 << width)
+            } else {
+                pattern as i128
+            }
+        };
+        for _ in 0..300 {
+            let (pa, pb, pc, pd) = (next(), next(), next(), next());
+            let (va, vb, vc, vd) = (signed(pa, 20), signed(pb, 6), signed(pc, 12), signed(pd, 6));
+            let exact = va * vb - vc * vd;
+            let feed = |q: i128| {
+                let mut bits = bits_of(&BigUint::from(pa), 20);
+                bits.extend(bits_of(&BigUint::from(pb), 6));
+                bits.extend(bits_of(&BigUint::from(pc), 12));
+                bits.extend(bits_of(&BigUint::from(pd), 6));
+                bits.extend(signed_bits_of(q, 20));
+                bits
+            };
+            if exact % 223 == 0 {
+                let quotient = exact / 223;
+                if quotient.abs() < 1 << 19 {
+                    assert!(
+                        accepts(&network, &feed(quotient), &mut meter).unwrap(),
+                        "{va}*{vb} - {vc}*{vd} = {exact} = {quotient}*223"
+                    );
+                    assert!(!accepts(&network, &feed(quotient + 1), &mut meter).unwrap());
+                }
+            } else {
+                assert!(!accepts(&network, &feed(0), &mut meter).unwrap(), "{exact}");
+            }
+        }
+        // Honest shape from the b = 8 driver sample: 484*11 - 4*(-7) = 24*223.
+        let mut bits = bits_of(&BigUint::from(484u32), 20);
+        bits.extend(bits_of(&BigUint::from(11u32), 6));
+        bits.extend(bits_of(&BigUint::from(4u32), 12));
+        bits.extend(bits_of(&BigUint::from(57u32), 6));
+        bits.extend(bits_of(&BigUint::from(24u32), 20));
+        assert!(accepts(&network, &bits, &mut meter).unwrap());
+    }
+
+    fn signed_bits_of(value: i128, width: usize) -> Vec<bool> {
+        let pattern = value.rem_euclid(1i128 << width);
+        (0..width).map(|i| pattern >> i & 1 == 1).collect()
     }
 
     #[test]

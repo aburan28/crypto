@@ -13,7 +13,7 @@
 use hashed_ecdl_tensor::curve::{Curve, Point};
 use hashed_ecdl_tensor::encoding::Multiplier;
 use hashed_ecdl_tensor::reduction::{FactorBase, HashSeed};
-use hashed_ecdl_tensor::relations::{self, Relation};
+use hashed_ecdl_tensor::relations::{self, Relation, ThueLayout, ThueStart};
 use hashed_ecdl_tensor::treewidth::{
     analyse, read_pace, verify_tree_decomposition, write_pace, PrimalGraph,
 };
@@ -315,7 +315,7 @@ struct Options {
 }
 
 const USAGE: &str = "tensor-treewidth --bits B[,B...] [--out rows.json] \
-[--relations grouplaw-hash,grouplaw-smallx,semaev-s3-smallx,chained-s3-smallx,neq-witness,prod-bb,prod-bh,prod-hh,thue-skel,cm-rand,cm-one,cm-two,cm-neg,cf-lin-shape] \
+[--relations grouplaw-hash,grouplaw-smallx,semaev-s3-smallx,chained-s3-smallx,neq-witness,prod-bb,prod-bh,prod-hh,thue-skel,thue-signed,thue-s3-step,thue-chain-3,thue-chain-4,cm-rand,cm-one,cm-two,cm-neg,cf-lin-shape] \
 [--multipliers fourier,schoolbook] [--minfill-max-bits 24] [--minfill-max-arity 16] \
 [--restarts 1] [--validate-max-bits 12] [--seed 20261111] [--export-gr DIR]\n\
 tensor-treewidth --verify-td FILE.td --gr FILE.gr";
@@ -420,6 +420,307 @@ fn random_small_x_point(c: &ToyCurve, low_bits: usize, rng: &mut SplitMix) -> (u
     }
 }
 
+// ---------------------------------------------------------------------------
+// Thue-relayed relations (X3 exp 3): normalised curve, Thue pairs, witnesses.
+// ---------------------------------------------------------------------------
+
+/// Normalise `E: y^2 = x^3 + ax + b` by `(x, y) -> (t^2 x, t^3 y)` so that
+/// `a' = a t^4 mod p` is a small positive integer. Returns `(t, trials, a',
+/// b' = b t^6 mod p)`.
+fn normalise(curve: &ToyCurve) -> (u64, u64, i64, u64) {
+    let p = curve.p;
+    let mut t = 0u64;
+    let mut trials = 0u64;
+    loop {
+        t += 1;
+        trials += 1;
+        let t2 = mulmod(t, t, p);
+        let t4 = mulmod(t2, t2, p);
+        let value = mulmod(curve.a, t4, p);
+        let centered = if value <= p / 2 {
+            value as i64
+        } else {
+            value as i64 - p as i64
+        };
+        if (1..=15).contains(&centered) {
+            return (t, trials, centered, mulmod(curve.b, mulmod(t4, t2, p), p));
+        }
+        assert!(trials < 1 << 34, "no normalising scalar found");
+    }
+}
+
+/// A Thue pair of `z`: `(u, v)` with `u = z v (mod p)`, `|u|, |v| <= bound`
+/// (best-v scan, `v > 0`).
+fn thue_pair(p: u64, z: u64, bound: u64) -> Option<(i64, i64)> {
+    (1..=bound).find_map(|v| {
+        let r = mulmod(z % p, v, p);
+        let u = if r <= p / 2 {
+            r as i64
+        } else {
+            r as i64 - p as i64
+        };
+        (u.unsigned_abs() <= bound).then_some((u, v as i64))
+    })
+}
+
+/// Every Thue pair with `0 < |v| <= bound`.
+fn all_thue_pairs(p: u64, z: u64, bound: u64) -> Vec<(i64, i64)> {
+    let mut pairs = Vec::new();
+    for v in -(bound as i64)..=(bound as i64) {
+        if v == 0 {
+            continue;
+        }
+        let r = mulmod(z % p, v.unsigned_abs(), p);
+        let r = if v < 0 { (p - r) % p } else { r };
+        let u = if r <= p / 2 {
+            r as i64
+        } else {
+            r as i64 - p as i64
+        };
+        if u.unsigned_abs() <= bound {
+            pairs.push((u, v));
+        }
+    }
+    pairs
+}
+
+/// The field element carried by a Thue pair (`v` nonzero).
+fn pair_value(p: u64, pair: (i64, i64)) -> u64 {
+    let (u, v) = (pair.0.rem_euclid(p as i64) as u64, pair.1.rem_euclid(p as i64) as u64);
+    mulmod(u, invmod(v, p), p)
+}
+
+/// Semaev's S3 on a curve, evaluated directly in the field.
+fn s3_direct(curve: &ToyCurve, z: u64, x: u64, zp: u64) -> u64 {
+    let p = curve.p;
+    let (a, b) = (curve.a, curve.b % p);
+    let two_b = (b as u128 * 2 % p as u128) as u64;
+    let four_b = (b as u128 * 4 % p as u128) as u64;
+    let sub = |u: u64, v: u64| submod(u, v, p);
+    let difference = sub(z, x);
+    let big_a = mulmod(difference, difference, p);
+    let sum = addmod(z, x, p);
+    let product = mulmod(z, x, p);
+    let inner = addmod(mulmod(sum, addmod(product, a, p), p), two_b, p);
+    let product_minus_a = sub(product, a);
+    let big_c = sub(
+        mulmod(product_minus_a, product_minus_a, p),
+        mulmod(four_b, sum, p),
+    );
+    sub(
+        addmod(mulmod(big_a, mulmod(zp, zp, p), p), big_c, p),
+        mulmod(mulmod(inner, zp, p), 2, p),
+    )
+}
+
+/// Driver-side inputs of one step.
+#[derive(Clone, Copy, Debug)]
+struct StepInput {
+    z: (i64, i64),
+    x: u64,
+    zp: (i64, i64),
+}
+
+/// Integer witnesses of one step, computed independently of the encoder.
+/// `valid` is false when an identity failed; the then-unset words stay zero.
+#[derive(Clone, Copy, Debug, Default)]
+struct StepWitness {
+    a: (i64, i64),
+    qa: i128,
+    b: (i64, i64),
+    qb: i128,
+    c: (i64, i64),
+    qc: i128,
+    t1: (i64, i64),
+    qt1: i128,
+    t1p: (i64, i64),
+    qt2: i128,
+    qclose: i128,
+    valid: bool,
+}
+
+fn exact_quotient(lhs: i128, p: i128) -> Option<i128> {
+    (lhs % p == 0).then(|| lhs / p)
+}
+
+/// Witness words of one step from the integer identities:
+/// `(u - xv)^2 A2 = v^2 A1 + q p`, `N_B B2 = v^2 beta2 B1 + q p` with
+/// `N_B = (u + xv)(ux + a'v) beta2 + 2 beta1 v^2`, `N_C C2 = v^2 beta2 C1 + q p`
+/// with `N_C = (ux - a'v)^2 beta2 - 4 beta1 v (u + xv)`, `A1 u'^2 T2 = A2 v'^2 T1 + q p`,
+/// `B1 u' T2' = B2 v' T1' + q p` and
+/// `T1 T2' C2 - 2 T1' T2 C2 + C1 T2 T2' = q p`; the pairs `(A1, A2)`, ... are
+/// Thue pairs of the field values `A = (z - x)^2`, `B`, `C`, `A z'^2`, `B z'`.
+fn step_witness(
+    curve: &ToyCurve,
+    beta: (i64, i64),
+    step: &StepInput,
+    pair: &dyn Fn(u64) -> Option<(i64, i64)>,
+) -> StepWitness {
+    let p = curve.p;
+    let big_p = p as i128;
+    let a_prime = curve.a as i128;
+    let (u, v) = (step.z.0 as i128, step.z.1 as i128);
+    let (up, vp) = (step.zp.0 as i128, step.zp.1 as i128);
+    let (beta1, beta2) = (beta.0 as i128, beta.1 as i128);
+    let x = step.x as i128;
+    let mut witness = StepWitness::default();
+    if v == 0 || vp == 0 || beta2 == 0 {
+        return witness;
+    }
+    let field = |numerator: i128, denominator: i128| -> u64 {
+        let n = numerator.rem_euclid(big_p) as u64;
+        let d = denominator.rem_euclid(big_p) as u64;
+        mulmod(n, invmod(d, p), p)
+    };
+    let n_minus = u - x * v;
+    let n_plus = u + x * v;
+    let n_a = u * x + a_prime * v;
+    let n_m = u * x - a_prime * v;
+    let (zi, zpi) = (field(u, v), field(up, vp));
+    let big_a = mulmod(submod(zi, step.x, p), submod(zi, step.x, p), p);
+    let Some((a1, a2)) = pair(big_a) else {
+        return witness;
+    };
+    let Some(qa) = exact_quotient(
+        n_minus * n_minus * a2 as i128 - v * v * a1 as i128,
+        big_p,
+    ) else {
+        return witness;
+    };
+    witness.a = (a1, a2);
+    witness.qa = qa;
+    let nb = n_plus * n_a * beta2 + 2 * beta1 * v * v;
+    let big_b = field(nb, v * v * beta2);
+    let Some((b1, b2)) = pair(big_b) else {
+        return witness;
+    };
+    let Some(qb) = exact_quotient(
+        nb * b2 as i128 - v * v * beta2 * b1 as i128,
+        big_p,
+    ) else {
+        return witness;
+    };
+    witness.b = (b1, b2);
+    witness.qb = qb;
+    let nc = n_m * n_m * beta2 - 4 * beta1 * v * n_plus;
+    let big_c = field(nc, v * v * beta2);
+    let Some((c1, c2)) = pair(big_c) else {
+        return witness;
+    };
+    let Some(qc) = exact_quotient(
+        nc * c2 as i128 - v * v * beta2 * c1 as i128,
+        big_p,
+    ) else {
+        return witness;
+    };
+    witness.c = (c1, c2);
+    witness.qc = qc;
+    let Some((t1, t2)) = pair(mulmod(big_a, mulmod(zpi, zpi, p), p)) else {
+        return witness;
+    };
+    let Some(qt1) = exact_quotient(
+        a1 as i128 * up * up * t2 as i128 - a2 as i128 * vp * vp * t1 as i128,
+        big_p,
+    ) else {
+        return witness;
+    };
+    witness.t1 = (t1, t2);
+    witness.qt1 = qt1;
+    let Some((t1p, t2p)) = pair(mulmod(big_b, zpi, p)) else {
+        return witness;
+    };
+    let Some(qt2) = exact_quotient(
+        b1 as i128 * up * t2p as i128 - b2 as i128 * vp * t1p as i128,
+        big_p,
+    ) else {
+        return witness;
+    };
+    witness.t1p = (t1p, t2p);
+    witness.qt2 = qt2;
+    let Some(qclose) = exact_quotient(
+        t1 as i128 * t2p as i128 * c2 as i128
+            - 2 * t1p as i128 * t2 as i128 * c2 as i128
+            + c1 as i128 * t2 as i128 * t2p as i128,
+        big_p,
+    ) else {
+        return witness;
+    };
+    witness.qclose = qclose;
+    witness.valid = true;
+    witness
+}
+
+/// Little-endian two's-complement bits.
+fn signed_bits(value: i128, width: usize) -> Vec<bool> {
+    let pattern = value.rem_euclid(1i128 << width);
+    (0..width).map(|i| (pattern >> i) & 1 == 1).collect()
+}
+
+/// Free-word values in the layout's allocation order.
+fn thue_values(
+    layout: &ThueLayout,
+    xs: &[u64],
+    steps: &[StepInput],
+    witnesses: &[StepWitness],
+    start: ThueStart,
+    free_target: bool,
+) -> Vec<i128> {
+    let mut values: Vec<i128> = xs.iter().map(|&x| x as i128).collect();
+    for (index, (step, witness)) in steps.iter().zip(witnesses).enumerate() {
+        if index == 0 && start == ThueStart::Free {
+            values.extend([step.z.0 as i128, step.z.1 as i128]);
+        }
+        let last = index + 1 == steps.len();
+        if !(last && !free_target) {
+            values.extend([step.zp.0 as i128, step.zp.1 as i128]);
+        }
+        values.extend([
+            witness.a.0 as i128,
+            witness.a.1 as i128,
+            witness.qa,
+            witness.b.0 as i128,
+            witness.b.1 as i128,
+            witness.qb,
+            witness.c.0 as i128,
+            witness.c.1 as i128,
+            witness.qc,
+            witness.t1.0 as i128,
+            witness.t1.1 as i128,
+            witness.qt1,
+            witness.t1p.0 as i128,
+            witness.t1p.1 as i128,
+            witness.qt2,
+            witness.qclose,
+        ]);
+    }
+    debug_assert_eq!(values.len(), layout.free.len());
+    values
+}
+
+/// The free input bits of a Thue network for these values.
+fn thue_feed(layout: &ThueLayout, values: &[i128]) -> Vec<bool> {
+    assert_eq!(layout.free.len(), values.len(), "Thue free-word layout");
+    let mut bits = Vec::new();
+    for ((_, width), value) in layout.free.iter().zip(values) {
+        bits.extend(signed_bits(*value, *width));
+    }
+    bits
+}
+
+/// Everything the driver needs about one Thue-relayed network.
+struct ThueContext {
+    spec: relations::ThueSpec,
+    layout: relations::ThueLayout,
+    normalized: ToyCurve,
+    target: (i64, i64),
+    trials: u64,
+    slots: usize,
+    start: relations::ThueStart,
+    free_target: bool,
+    /// Small-x points (abscissae) whose sum is the target point.
+    planted: Vec<(u64, u64)>,
+}
+
 fn hash_bases(curve: &Curve, c: &ToyCurve, meter: &mut Meter) -> (Vec<FactorBase>, Value) {
     let mut s = 2 * c.p + 1;
     while !is_prime(s) {
@@ -468,6 +769,10 @@ fn plant_target(
             | Relation::ProductBH
             | Relation::ProductHH
             | Relation::ThueSkel
+            | Relation::ThueSigned
+            | Relation::ThueS3Step
+            | Relation::ThueChain3
+            | Relation::ThueChain4
             | Relation::ConstMultRand
             | Relation::ConstMultOne
             | Relation::ConstMultTwo
@@ -528,6 +833,13 @@ fn check(
     meter: &mut Meter,
 ) {
     let accepted = relations::accepts(network, bits, meter).expect("evaluation");
+    if accepted != expected && v.mismatches < 3 && std::env::var_os("THUE_DEBUG").is_some() {
+        let mut tags = relations::rejecting_tags(network, bits, meter).expect("evaluation");
+        tags.sort();
+        tags.dedup();
+        let first = relations::first_program_rejection(network, bits, meter).expect("evaluation");
+        eprintln!("debug reject expected={expected} tags={} first={:?} program={first:?}", tags.len(), tags.first());
+    }
     v.evaluated += 1;
     v.positives += usize::from(expected);
     v.accepted += usize::from(accepted);
@@ -544,6 +856,7 @@ fn validate(
     low_bits: usize,
     rng: &mut SplitMix,
     meter: &mut Meter,
+    thue: Option<&ThueContext>,
 ) -> Validation {
     let width = c.p.next_power_of_two().trailing_zeros() as usize;
     let width = if (1u64 << width) == c.p {
@@ -775,6 +1088,374 @@ fn validate(
                 check(network, &feed(&ops, q, z as u64 + 1), false, &mut v, meter);
             }
         }
+        Relation::ThueSigned => {
+            // Free bits: a1, a2, b1, b2, c2, c1 (w each), q (w + 2), all two's
+            // complement. Expected semantics: the exact big-integer identity.
+            let w = width.div_ceil(2) + 2;
+            let q_bits = w + 2;
+            let big_p = c.p as i128;
+            let bound = isqrt(c.p);
+            let limit = 1i64 << (w - 1);
+            let q_limit = 1i128 << (q_bits - 1);
+            let feed = |ops: &[i64; 6], q: i128| {
+                let mut bits = Vec::new();
+                for value in ops {
+                    bits.extend(signed_bits(*value as i128, w));
+                }
+                bits.extend(signed_bits(q, q_bits));
+                bits
+            };
+            let identity = |ops: &[i64; 6], q: i128| {
+                let o: Vec<i128> = ops.iter().map(|&value| value as i128).collect();
+                o[0] * o[1] * o[4] - o[2] * o[3] * o[5] == q * big_p
+            };
+            // A positive and its perturbations (quotient +-1, each operand +-1).
+            let positive = |ops: [i64; 6], v: &mut Validation, meter: &mut Meter| {
+                let Some(q) = exact_quotient(
+                    ops[0] as i128 * ops[1] as i128 * ops[4] as i128
+                        - ops[2] as i128 * ops[3] as i128 * ops[5] as i128,
+                    big_p,
+                ) else {
+                    return;
+                };
+                if q.abs() >= q_limit {
+                    return;
+                }
+                check(network, &feed(&ops, q), true, v, meter);
+                for delta in [-1i128, 1] {
+                    if (q + delta).abs() < q_limit {
+                        check(network, &feed(&ops, q + delta), false, v, meter);
+                    }
+                }
+                for index in 0..6 {
+                    let mut perturbed = ops;
+                    perturbed[index] = if perturbed[index] + 1 < limit {
+                        perturbed[index] + 1
+                    } else {
+                        perturbed[index] - 1
+                    };
+                    check(network, &feed(&perturbed, q), false, v, meter);
+                }
+            };
+            let residue = |value: i64| value.rem_euclid(c.p as i64) as u64;
+            let nonzero_below = |rng: &mut SplitMix, bound: u64| loop {
+                let value = rng.below(bound + 1) as i64;
+                if value != 0 {
+                    break if rng.next() & 1 == 1 { value } else { -value };
+                }
+            };
+            // Thue-shaped positives, type 1: (a1/a2)(b1/b2) = c1/c2 with every
+            // pair a Thue pair of random field elements.
+            for _ in 0..400 {
+                let alpha = 1 + rng.below(c.p - 1);
+                let gamma = 1 + rng.below(c.p - 1);
+                let (a1, a2) = thue_pair(c.p, alpha, bound).unwrap();
+                let (b1, b2) = thue_pair(c.p, gamma, bound).unwrap();
+                let Some((c1, c2)) = thue_pair(c.p, mulmod(alpha, gamma, c.p), bound) else {
+                    continue;
+                };
+                positive([a1, a2, b1, b2, c2, c1], &mut v, meter);
+            }
+            // Type 2: random numerators in the Thue range, the second pair a
+            // Thue pair of a1 b1 c2 / c1.
+            for _ in 0..400 {
+                let (a1, b1, c2, c1) = (
+                    nonzero_below(rng, bound),
+                    nonzero_below(rng, bound),
+                    nonzero_below(rng, bound),
+                    nonzero_below(rng, bound),
+                );
+                let rho = mulmod(
+                    mulmod(
+                        mulmod(residue(a1), residue(b1), c.p),
+                        residue(c2),
+                        c.p,
+                    ),
+                    invmod(residue(c1), c.p),
+                    c.p,
+                );
+                let Some((a2, b2)) = thue_pair(c.p, rho, bound) else {
+                    continue;
+                };
+                positive([a1, a2, b1, b2, c2, c1], &mut v, meter);
+            }
+            // Random full-range tuples and the extremes: expected is the
+            // exact big-integer identity itself (aliasing probe).
+            for _ in 0..2000 {
+                let mut ops = [0i64; 6];
+                for value in &mut ops {
+                    *value = rng.below(1u64 << w) as i64 - limit;
+                }
+                let q = rng.below(1u64 << q_bits) as i128 - q_limit;
+                check(network, &feed(&ops, q), identity(&ops, q), &mut v, meter);
+            }
+            for pattern in 0..64u32 {
+                let mut ops = [0i64; 6];
+                for (index, value) in ops.iter_mut().enumerate() {
+                    *value = if pattern >> index & 1 == 1 {
+                        limit - 1
+                    } else {
+                        -limit
+                    };
+                }
+                for q in [0i128, -q_limit, q_limit - 1] {
+                    check(network, &feed(&ops, q), identity(&ops, q), &mut v, meter);
+                }
+            }
+        }
+        Relation::ThueS3Step | Relation::ThueChain3 | Relation::ThueChain4 => {
+            let context = thue.expect("Thue context");
+            let layout = &context.layout;
+            let e = &context.normalized;
+            let p = e.p;
+            let bound = isqrt(p) + 1;
+            let beta = context.spec.beta;
+            let pair = |value: u64| thue_pair(p, value, bound);
+            let c_bits = layout.c_bits;
+            let start = context.start;
+            let free_target = context.free_target;
+            let small_point = |rng: &mut SplitMix| loop {
+                let x = rng.below(1u64 << c_bits);
+                if let Some(point) = lift(e, x) {
+                    break if rng.next() & 1 == 1 {
+                        point
+                    } else {
+                        (point.0, p - point.1)
+                    };
+                }
+            };
+            // Expected semantics, independent of the witnesses: every step
+            // has nonzero denominators and S3(z, x, z') = 0 in the field.
+            let evaluate = |xs: &[u64],
+                            steps: &[StepInput],
+                            witnesses: &[StepWitness],
+                            v: &mut Validation,
+                            meter: &mut Meter| {
+                let expected = steps.iter().all(|step| {
+                    step.z.1 != 0
+                        && step.zp.1 != 0
+                        && s3_direct(
+                            e,
+                            pair_value(p, step.z),
+                            step.x,
+                            pair_value(p, step.zp),
+                        ) == 0
+                });
+                let values = thue_values(layout, xs, steps, witnesses, start, free_target);
+                if std::env::var_os("THUE_DEBUG").is_some() && v.evaluated < 6 {
+                    for (step, witness) in steps.iter().zip(witnesses) {
+                        eprintln!(
+                            "debug step z=({},{}) x={} zp=({},{}) s3={} valid={} qa={} qb={} qc={} qt1={} qt2={} qclose={}",
+                            step.z.0, step.z.1, step.x, step.zp.0, step.zp.1,
+                            s3_direct(e, pair_value(p, step.z), step.x, pair_value(p, step.zp)),
+                            witness.valid, witness.qa, witness.qb, witness.qc, witness.qt1, witness.qt2, witness.qclose,
+                        );
+                    }
+                    eprintln!("debug expected={} free={:?}", expected, layout.free);
+                }
+                check(network, &thue_feed(layout, &values), expected, v, meter);
+            };
+            let witnesses_of = |steps: &[StepInput]| -> Vec<StepWitness> {
+                steps
+                    .iter()
+                    .map(|step| step_witness(e, beta, step, &pair))
+                    .collect()
+            };
+            let evaluate_steps = |xs: &[u64],
+                                 steps: &[StepInput],
+                                 v: &mut Validation,
+                                 meter: &mut Meter| {
+                let witnesses = witnesses_of(steps);
+                evaluate(xs, steps, &witnesses, v, meter);
+                witnesses
+            };
+            if free_target {
+                for _ in 0..80 {
+                    let x = small_point(rng).0;
+                    let z = loop {
+                        let candidate = rng.below(p);
+                        if lift(e, candidate).is_some() {
+                            break candidate;
+                        }
+                    };
+                    let (t_point, p_point) = (lift(e, z).unwrap(), lift(e, x).unwrap());
+                    let sums = [
+                        pt_add(e, Some(t_point), Some(p_point)),
+                        pt_add(e, Some(t_point), pt_neg(e, Some(p_point))),
+                    ];
+                    if sums.iter().any(Option::is_none) {
+                        continue;
+                    }
+                    let mut roots: Vec<u64> = sums.iter().map(|sum| sum.unwrap().0).collect();
+                    // Independent root count: S3(z, x, .) vanishes exactly on x(T +- P).
+                    let mut all_roots: Vec<u64> =
+                        (0..p).filter(|&zp| s3_direct(e, z, x, zp) == 0).collect();
+                    roots.sort_unstable();
+                    all_roots.sort_unstable();
+                    assert_eq!(roots, all_roots, "S3 roots differ from x(T +- P)");
+                    let z_pairs = all_thue_pairs(p, z, bound);
+                    let xs = [x];
+                    // Every Thue representation of a root is accepted.
+                    for root in &roots {
+                        for zp in all_thue_pairs(p, *root, bound) {
+                            for (count, z_pair) in z_pairs.iter().enumerate() {
+                                let steps = [StepInput { z: *z_pair, x, zp }];
+                                let witnesses = witnesses_of(&steps);
+                                evaluate(&xs, &steps, &witnesses, &mut v, meter);
+                                if count == 0 {
+                                    // Perturbed witnesses reject.
+                                    for field in 0..4 {
+                                        let mut perturbed = witnesses.clone();
+                                        match field {
+                                            0 => perturbed[0].a.0 += 1,
+                                            1 => perturbed[0].qa += 1,
+                                            2 => perturbed[0].t1p.1 += 1,
+                                            _ => perturbed[0].qclose += 1,
+                                        }
+                                        evaluate(&xs, &steps, &perturbed, &mut v, meter);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    // Non-roots: every representation rejects.
+                    let mut non_roots = Vec::new();
+                    let mut candidate = roots[0] + 1;
+                    while non_roots.len() < 8 {
+                        candidate %= p;
+                        if !roots.contains(&candidate) {
+                            non_roots.push(candidate);
+                        }
+                        candidate += 1;
+                    }
+                    for zp_value in non_roots {
+                        for zp in all_thue_pairs(p, zp_value, bound).into_iter().take(2) {
+                            let steps = [StepInput {
+                                z: z_pairs[0],
+                                x,
+                                zp,
+                            }];
+                            evaluate_steps(&xs, &steps, &mut v, meter);
+                        }
+                    }
+                    // A perturbed x, and the degenerate pair (0, 0), reject
+                    // unless S3 still holds.
+                    let perturbed_x = (x + 1) % (1u64 << c_bits);
+                    for root in &roots {
+                        let Some(zp) = thue_pair(p, *root, bound) else {
+                            continue;
+                        };
+                        let steps = [StepInput {
+                            z: z_pairs[0],
+                            x: perturbed_x,
+                            zp,
+                        }];
+                        evaluate_steps(&xs, &steps, &mut v, meter);
+                        let steps = [StepInput { z: (0, 0), x, zp }];
+                        evaluate_steps(&xs, &steps, &mut v, meter);
+                    }
+                }
+            } else {
+                let planted = context.planted.clone();
+                let target = context.target;
+                // The chain of a point ordering: abscissae and per-step pairs.
+                let chain = |points: &[(u64, u64)]| -> Option<(Vec<u64>, Vec<StepInput>)> {
+                    let mut acc: Pt = None;
+                    let mut intermediates = Vec::new();
+                    for point in points {
+                        acc = pt_add(e, acc, Some(*point));
+                        intermediates.push(acc?);
+                    }
+                    if pair_value(p, target) != intermediates.last().unwrap().0 {
+                        return None;
+                    }
+                    if std::env::var_os("THUE_DEBUG").is_some() {
+                        eprintln!("debug chain points={points:?} intermediates={intermediates:?} target={target:?} p={p} a={} b={}", e.a, e.b);
+                    }
+                    let xs: Vec<u64> = points.iter().map(|point| point.0).collect();
+                    let mut steps = Vec::new();
+                    for index in 0..points.len() - 1 {
+                        let z = if index == 0 {
+                            (xs[0] as i64, 1)
+                        } else {
+                            thue_pair(p, intermediates[index].0, bound)?
+                        };
+                        let zp = if index + 2 == points.len() {
+                            target
+                        } else {
+                            thue_pair(p, intermediates[index + 1].0, bound)?
+                        };
+                        steps.push(StepInput {
+                            z,
+                            x: xs[index + 1],
+                            zp,
+                        });
+                    }
+                    Some((xs, steps))
+                };
+                // Positives: the planted chain and permutations of it.
+                let mut orders = vec![planted.clone()];
+                for _ in 0..150 {
+                    let mut order = planted.clone();
+                    for index in (1..order.len()).rev() {
+                        order.swap(index, rng.below(index as u64 + 1) as usize);
+                    }
+                    orders.push(order);
+                }
+                let mut honest = None;
+                for order in &orders {
+                    if let Some((xs, steps)) = chain(order) {
+                        evaluate_steps(&xs, &steps, &mut v, meter);
+                        honest = Some((xs, steps));
+                    }
+                }
+                if let Some((xs, steps)) = honest {
+                    // Each x perturbed: expected by the direct chain check.
+                    for index in 0..xs.len() {
+                        let perturbed_x = (xs[index] + 1) % (1u64 << c_bits);
+                        let perturbed_xs: Vec<u64> = xs
+                            .iter()
+                            .enumerate()
+                            .map(|(k, &x)| if k == index { perturbed_x } else { x })
+                            .collect();
+                        let perturbed_steps: Vec<StepInput> = steps
+                            .iter()
+                            .enumerate()
+                            .map(|(k, step)| StepInput {
+                                x: perturbed_xs[k + 1],
+                                ..*step
+                            })
+                            .collect();
+                        evaluate_steps(&perturbed_xs, &perturbed_steps, &mut v, meter);
+                    }
+                    // A shared intermediate pair perturbed or zeroed in both
+                    // of its steps, and a perturbed witness, reject.
+                    for middle in 1..steps.len() {
+                        for zero in [false, true] {
+                            let mut perturbed = steps.clone();
+                            let value = if zero {
+                                (0, 0)
+                            } else {
+                                (steps[middle].z.0 + 1, steps[middle].z.1)
+                            };
+                            perturbed[middle].z = value;
+                            perturbed[middle - 1].zp = value;
+                            evaluate_steps(&xs, &perturbed, &mut v, meter);
+                        }
+                    }
+                    let witnesses = witnesses_of(&steps);
+                    for field in 0..3 {
+                        let mut perturbed = witnesses.clone();
+                        match field {
+                            0 => perturbed[0].a.0 += 1,
+                            1 => perturbed[0].b.1 += 1,
+                            _ => perturbed[0].qclose += 1,
+                        }
+                        evaluate(&xs, &steps, &perturbed, &mut v, meter);
+                    }
+                }
+            }
+        }
         Relation::NeqWitness => {
             let index_bits = (1usize..)
                 .find(|&k| (1usize << k) >= width)
@@ -945,6 +1626,98 @@ fn run() -> Result<(), String> {
                 relation, &curve, &toy, &bases, low_bits, &mut rng, validating, &mut meter,
             );
             let target_point = to_point(target);
+            // Normalised curve, Thue constants and planted small-x points of
+            // the Thue-relayed relations (the layout follows the build).
+            let mut thue = matches!(
+                relation,
+                Relation::ThueS3Step | Relation::ThueChain3 | Relation::ThueChain4
+            )
+            .then(|| {
+                let (t, trials, a_prime, b_prime) = normalise(&toy);
+                let p = toy.p;
+                let bound = isqrt(p) + 1;
+                let beta = thue_pair(p, b_prime, bound).expect("Thue pair of b'");
+                let t2 = mulmod(t, t, p);
+                let normalized = ToyCurve {
+                    p,
+                    a: a_prime as u64 % p,
+                    b: b_prime,
+                    order: toy.order,
+                    generator: (
+                        mulmod(t2, toy.generator.0, p),
+                        mulmod(mulmod(t2, t, p), toy.generator.1, p),
+                    ),
+                };
+                let (slots, start, free_target) = match relation {
+                    Relation::ThueS3Step => (2, relations::ThueStart::Free, true),
+                    Relation::ThueChain3 => (3, relations::ThueStart::Small, false),
+                    _ => (4, relations::ThueStart::Small, false),
+                };
+                let small_point = |rng: &mut SplitMix| loop {
+                    let x = rng.below(1u64 << low_bits);
+                    if let Some(point) = lift(&normalized, x) {
+                        break if rng.next() & 1 == 1 {
+                            point
+                        } else {
+                            (point.0, p - point.1)
+                        };
+                    }
+                };
+                let any_small_x = (0..1u64 << low_bits).any(|x| lift(&normalized, x).is_some());
+                let (planted, target) = if any_small_x {
+                    loop {
+                        let mut planted = Vec::new();
+                        let mut sum: Pt = None;
+                        for _ in 0..slots {
+                            let point = small_point(&mut rng);
+                            sum = pt_add(&normalized, sum, Some(point));
+                            planted.push(point);
+                        }
+                        if let Some(total) = sum {
+                            break (
+                                planted,
+                                thue_pair(p, total.0, bound).expect("Thue pair of the target"),
+                            );
+                        }
+                    }
+                } else {
+                    let z = loop {
+                        let candidate = rng.below(p);
+                        if lift(&normalized, candidate).is_some() {
+                            break candidate;
+                        }
+                    };
+                    (
+                        Vec::new(),
+                        thue_pair(p, z, bound).expect("Thue pair of a point"),
+                    )
+                };
+                ThueContext {
+                    spec: relations::ThueSpec {
+                        width,
+                        w: width.div_ceil(2) + 2,
+                        p: big(p),
+                        t: big(t),
+                        a_prime,
+                        a_bits: 5,
+                        b_prime: big(b_prime),
+                        beta,
+                    },
+                    layout: relations::ThueLayout {
+                        w: 0,
+                        c_bits: low_bits,
+                        free: Vec::new(),
+                        quotients: Vec::new(),
+                    },
+                    normalized,
+                    target,
+                    trials,
+                    slots,
+                    start,
+                    free_target,
+                    planted,
+                }
+            });
             for &multiplier in &options.multipliers {
                 let started = Instant::now();
                 let (network, layout) = match relation {
@@ -953,6 +1726,21 @@ fn run() -> Result<(), String> {
                         let built = relations::neq_witness_with_layout(width, &mut meter)
                             .map_err(|e| format!("{}: {e}", relation.name()))?;
                         (built.0, Some(built.1))
+                    }
+                    Relation::ThueS3Step | Relation::ThueChain3 | Relation::ThueChain4 => {
+                        let context = thue.as_mut().expect("Thue context");
+                        let (network, layout) = relations::thue_chain(
+                            &context.spec,
+                            context.slots,
+                            low_bits,
+                            context.start,
+                            context.target,
+                            context.free_target,
+                            &mut meter,
+                        )
+                        .map_err(|e| format!("{}: {e}", relation.name()))?;
+                        context.layout = layout;
+                        (network, None)
                     }
                     _ => (
                         relations::build(
@@ -1008,7 +1796,7 @@ fn run() -> Result<(), String> {
                     let started = Instant::now();
                     let v = validate(
                         relation, &network, &curve, &toy, &bases, target, low_bits, &mut rng,
-                        &mut meter,
+                        &mut meter, thue.as_ref(),
                     );
                     json!({
                         "evaluated": v.evaluated,
@@ -1018,6 +1806,33 @@ fn run() -> Result<(), String> {
                         "passed": v.mismatches == 0 && v.positives >= 1,
                         "seconds": started.elapsed().as_secs_f64(),
                     })
+                });
+                let thue_json = thue.as_ref().map(|context| {
+                    json!({
+                        "t": context.spec.t,
+                        "trials": context.trials,
+                        "a_prime": context.spec.a_prime,
+                        "b_prime": context.spec.b_prime,
+                        "beta": [context.spec.beta.0, context.spec.beta.1],
+                        "target": [context.target.0, context.target.1],
+                        "w": context.spec.w,
+                        "c_bits": context.layout.c_bits,
+                        "slots": context.slots,
+                        "free_target": context.free_target,
+                        "quotient_bits": context.layout.quotients,
+                        "free_words": context.layout.free.len(),
+                        "terminal_bits": context.layout.free.iter()
+                            .filter(|(label, _)| label.starts_with('x') || label == "u" || label == "v" || label == "u'" || label == "v'")
+                            .map(|(_, bits)| bits).sum::<usize>(),
+                        "witness_bits": context.layout.free.iter()
+                            .filter(|(label, _)| !(label.starts_with('x') || label == "u" || label == "v" || label == "u'" || label == "v'"))
+                            .map(|(_, bits)| bits).sum::<usize>(),
+                    })
+                });
+                let signed_json = (relation == Relation::ThueSigned).then(|| {
+                    let w = width.div_ceil(2) + 2;
+                    json!({"w": w, "q_bits": w + 2, "modulus": 3 * w,
+                           "terminals": 6 * w + w + 2})
                 });
                 let log2_s = (edges as f64).log2();
                 let signal_certification = layout.as_ref().map(|l| {
@@ -1083,6 +1898,8 @@ fn run() -> Result<(), String> {
                     "enumeration_exponent": (relation.slots() - 1) as f64 * width as f64 / relation.slots() as f64,
                     "rho_exponent": width as f64 / 2.0,
                     "signal_certification": signal_certification.unwrap_or(Value::Null),
+                    "thue": thue_json.unwrap_or(Value::Null),
+                    "signed": signed_json.unwrap_or(Value::Null),
                     "validation": validation.unwrap_or(Value::Null),
                     "seconds": {
                         "build": build_seconds,
