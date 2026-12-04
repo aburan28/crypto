@@ -72,7 +72,7 @@
       "description": "Full ic.pipeline with rootfind-mitm:m=3, dense target-pinned Gauss and eight-lane walk source.",
       "instrument": {
         "repo": "isogeny-labs/crypto",
-        "commit": null,
+        "commit": "afac36c8f4f5fc889612253e8ad5673e08720084",
         "build": [
           [
             "cargo",
@@ -105,7 +105,7 @@
       "description": "Full ic.pipeline with rootfind-gpu-batch-v1, CUDA device pairs, batch 1024 and incremental-gauss-echelon.",
       "instrument": {
         "repo": "isogeny-labs/crypto",
-        "commit": null,
+        "commit": "afac36c8f4f5fc889612253e8ad5673e08720084",
         "build": [
           [
             "cargo",
@@ -147,7 +147,7 @@
       "description": "Byte-identical duplicate of legacy-mitm; arm order is the only nuisance factor.",
       "instrument": {
         "repo": "isogeny-labs/crypto",
-        "commit": null,
+        "commit": "afac36c8f4f5fc889612253e8ad5673e08720084",
         "build": [
           [
             "cargo",
@@ -181,7 +181,7 @@
       "description": "Byte-identical duplicate of gpu-batch-v1; arm order is the only nuisance factor.",
       "instrument": {
         "repo": "isogeny-labs/crypto",
-        "commit": null,
+        "commit": "afac36c8f4f5fc889612253e8ad5673e08720084",
         "build": [
           [
             "cargo",
@@ -577,15 +577,20 @@
         "The launcher reads the one common instrument commit from this protocol and passes exactly git archive of that commit to the pod.",
         "Protocol v1 remains preserved and no affected data or paid execution occurred under it."
       ],
-      "supersedes_fields": ["protocol_id", "version", "arms[*].instrument.commit", "freeze"]
+      "supersedes_fields": [
+        "protocol_id",
+        "version",
+        "arms[*].instrument.commit",
+        "freeze"
+      ]
     }
   ],
   "freeze": {
-    "status": "draft",
-    "protocol_sha256": null,
-    "commit": null,
-    "frozen_at": null,
-    "filed_before_affected_data": null
+    "status": "frozen",
+    "protocol_sha256": "33c1f4f582fdf2c481acddb9cccd7f498778f90ae77a430f8e4f0157d4dc9843",
+    "commit": "afac36c8f4f5fc889612253e8ad5673e08720084",
+    "frozen_at": "2026-12-04T02:57:33Z",
+    "filed_before_affected_data": true
   },
   "extensions": {
     "acceptance_budget_ns": 7211460,
@@ -599,4 +604,3 @@
     "launch_command": "bash research/rootfind_50x_20261204/launch.sh"
   }
 }
-
