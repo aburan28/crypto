@@ -11323,16 +11323,19 @@ static VISIT_ACCOUNTING_CONTEXT_IDS: AtomicU64 = AtomicU64::new(1);
 /// root-kernel heap-buffer storage, logical root-kernel RNG draws/rejections,
 /// logical deadline polls at the existing cooperative-cancellation sites,
 /// the enumerated logical source-level shared root-kernel predicate,
-/// iterator-attempt and match schedule, finite-domain filter buffers, retained
-/// best-root storage and owning root iterators. It cannot enter detached
+/// iterator-attempt and match schedule, finite-domain validation sets, lazy
+/// domain-index slots and entries, logical domain-hash inserts/lookups,
+/// finite-domain filter buffers, retained best-root storage and owning root
+/// iterators. It cannot enter detached
 /// `'static` work. Root-kernel RNG initialization, ChaCha/refill and sampler
 /// arithmetic apart from the represented acceptance predicate, deadline
 /// clock/helper execution, implicit iterator/library/compiler control,
 /// F4-side coefficient construction, output-bound scanning, domain filtering,
 /// best-root selection and branch iteration, unconditional transfers and
 /// remaining helper execution, remaining sort/dedup comparisons outside
-/// kernel output, allocator metadata, domain indexes/hash storage and probes,
-/// symbolic/matrix construction beyond the current modeled observations,
+/// kernel output, allocator metadata, hidden hash-table bucket traversal and
+/// control bytes, hash mixing, symbolic/matrix construction beyond the
+/// current modeled observations,
 /// remaining allocations, and separate `jv_bitops` telemetry remain
 /// non-authoritative shadows. Narrow reducers, sibling batching and
 /// multiworker Rayon are outside the admitted profile.
@@ -12047,7 +12050,7 @@ impl VisitAccountingBuilder {
     fn bind_token(&mut self, token: VisitAccountingToken<'_>) {
         self.token_identity = Some(token.id());
         self.arm.accounting_token_mode =
-            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_root_output_sort_dedup_root_rng_root_deadline_polls_root_control_decisions_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1";
+            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_root_output_sort_dedup_root_rng_root_deadline_polls_root_control_decisions_domain_hash_logical_calls_entry_payload_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1";
     }
 
     fn block(
@@ -13798,6 +13801,199 @@ mod visit_tracked_vec {
 
 use visit_tracked_vec::{VisitRootWorkspace, VisitTrackedIntoIter, VisitTrackedVec};
 
+/// Charge the source-level operation represented by one finite-domain hash
+/// insert or lookup. The one-word key charge precedes the logical table
+/// operation; a refusal suppresses the operation itself. Bucket traversal,
+/// control-byte inspection and hasher instructions remain unobserved shadows.
+fn charge_domain_hash_operation(account: VisitAccount<'_>) -> Result<(), F4Stop> {
+    if account
+        .charge(VisitAccountingCounter::WordOperations, 1)
+        .stopped()
+        || account
+            .charge(VisitAccountingCounter::HashProbes, 1)
+            .stopped()
+    {
+        Err(F4Stop::Accounting)
+    } else {
+        Ok(())
+    }
+}
+
+mod visit_tracked_domain_hash {
+    use super::*;
+
+    /// The standard table owns more allocator state than its reported entry
+    /// capacity. This owner deliberately leases only that logical capacity;
+    /// control bytes, bucket layout and allocator metadata stay excluded.
+    struct VisitTrackedSetAllocation<'a> {
+        inner: FxSet<u64>,
+        _lease: Option<VisitPayloadLease<'a>>,
+    }
+
+    #[must_use = "tracked domain sets must remain live with their payload lease"]
+    pub(super) struct VisitTrackedDomainSet<'a> {
+        allocation: VisitTrackedSetAllocation<'a>,
+        token: VisitAccountingToken<'a>,
+        _not_send: PhantomData<Rc<()>>,
+    }
+
+    impl<'a> VisitTrackedDomainSet<'a> {
+        pub(super) fn try_with_capacity(
+            token: VisitAccountingToken<'a>,
+            requested_capacity: usize,
+        ) -> Result<Self, VisitAccountingControl> {
+            Self::try_with_capacity_inner(token, requested_capacity, |inner, capacity| {
+                inner.try_reserve(capacity).map_err(|_| ())
+            })
+        }
+
+        fn try_with_capacity_inner(
+            token: VisitAccountingToken<'a>,
+            requested_capacity: usize,
+            reserve: impl FnOnce(&mut FxSet<u64>, usize) -> Result<(), ()>,
+        ) -> Result<Self, VisitAccountingControl> {
+            let account = VisitAccount::On(token);
+            let reservation =
+                account.request_payload::<u64>(requested_capacity, VisitPayloadClass::Scratch)?;
+            let mut inner = FxSet::default();
+            let Some(reservation) = reservation else {
+                return Ok(Self {
+                    allocation: VisitTrackedSetAllocation {
+                        inner,
+                        _lease: None,
+                    },
+                    token,
+                    _not_send: PhantomData,
+                });
+            };
+            if reserve(&mut inner, requested_capacity).is_err() {
+                let _ = reservation.allocation_failed(format!(
+                    "HashSet::try_reserve refused requested logical capacity {requested_capacity}"
+                ));
+                return Err(VisitAccountingControl::Stop);
+            }
+            let lease = Some(reservation.activate(inner.capacity())?);
+            Ok(Self {
+                allocation: VisitTrackedSetAllocation {
+                    inner,
+                    _lease: lease,
+                },
+                token,
+                _not_send: PhantomData,
+            })
+        }
+
+        #[cfg(test)]
+        pub(super) fn try_with_capacity_using(
+            token: VisitAccountingToken<'a>,
+            requested_capacity: usize,
+            reserve: fn(&mut FxSet<u64>, usize) -> Result<(), ()>,
+        ) -> Result<Self, VisitAccountingControl> {
+            Self::try_with_capacity_inner(token, requested_capacity, reserve)
+        }
+
+        pub(super) fn try_insert(&mut self, value: u64) -> Result<bool, F4Stop> {
+            charge_domain_hash_operation(VisitAccount::On(self.token))?;
+            Ok(self.allocation.inner.insert(value))
+        }
+
+        pub(super) fn len(&self) -> usize {
+            self.allocation.inner.len()
+        }
+
+        #[cfg(test)]
+        pub(super) fn capacity(&self) -> usize {
+            self.allocation.inner.capacity()
+        }
+    }
+
+    struct VisitTrackedMapAllocation<'a> {
+        inner: FxMap<u64, usize>,
+        _lease: Option<VisitPayloadLease<'a>>,
+    }
+
+    #[must_use = "tracked domain maps must remain live with their payload lease"]
+    pub(super) struct VisitTrackedDomainMap<'a> {
+        allocation: VisitTrackedMapAllocation<'a>,
+        token: VisitAccountingToken<'a>,
+        _not_send: PhantomData<Rc<()>>,
+    }
+
+    impl<'a> VisitTrackedDomainMap<'a> {
+        pub(super) fn try_with_capacity(
+            token: VisitAccountingToken<'a>,
+            requested_capacity: usize,
+        ) -> Result<Self, VisitAccountingControl> {
+            Self::try_with_capacity_inner(token, requested_capacity, |inner, capacity| {
+                inner.try_reserve(capacity).map_err(|_| ())
+            })
+        }
+
+        fn try_with_capacity_inner(
+            token: VisitAccountingToken<'a>,
+            requested_capacity: usize,
+            reserve: impl FnOnce(&mut FxMap<u64, usize>, usize) -> Result<(), ()>,
+        ) -> Result<Self, VisitAccountingControl> {
+            let account = VisitAccount::On(token);
+            let reservation = account.request_payload::<(u64, usize)>(
+                requested_capacity,
+                VisitPayloadClass::Persistent,
+            )?;
+            let mut inner = FxMap::default();
+            let Some(reservation) = reservation else {
+                return Ok(Self {
+                    allocation: VisitTrackedMapAllocation {
+                        inner,
+                        _lease: None,
+                    },
+                    token,
+                    _not_send: PhantomData,
+                });
+            };
+            if reserve(&mut inner, requested_capacity).is_err() {
+                let _ = reservation.allocation_failed(format!(
+                    "HashMap::try_reserve refused requested logical capacity {requested_capacity}"
+                ));
+                return Err(VisitAccountingControl::Stop);
+            }
+            let lease = Some(reservation.activate(inner.capacity())?);
+            Ok(Self {
+                allocation: VisitTrackedMapAllocation {
+                    inner,
+                    _lease: lease,
+                },
+                token,
+                _not_send: PhantomData,
+            })
+        }
+
+        #[cfg(test)]
+        pub(super) fn try_with_capacity_using(
+            token: VisitAccountingToken<'a>,
+            requested_capacity: usize,
+            reserve: fn(&mut FxMap<u64, usize>, usize) -> Result<(), ()>,
+        ) -> Result<Self, VisitAccountingControl> {
+            Self::try_with_capacity_inner(token, requested_capacity, reserve)
+        }
+
+        pub(super) fn try_insert(&mut self, value: u64, position: usize) -> Result<bool, F4Stop> {
+            charge_domain_hash_operation(VisitAccount::On(self.token))?;
+            Ok(self.allocation.inner.insert(value, position).is_none())
+        }
+
+        pub(super) fn as_map(&self) -> &FxMap<u64, usize> {
+            &self.allocation.inner
+        }
+
+        #[cfg(test)]
+        pub(super) fn capacity(&self) -> usize {
+            self.allocation.inner.capacity()
+        }
+    }
+}
+
+use visit_tracked_domain_hash::{VisitTrackedDomainMap, VisitTrackedDomainSet};
+
 /// Dense root coefficients with the legacy and admitted storage policies kept
 /// explicit. Keeping this owner in the caller's root-selection arm preserves
 /// the original allocation lifetime through filtering and diagnostics.
@@ -13956,6 +14152,7 @@ fn domain_filter_root_values<'a>(
                     .map_err(|_| F4Stop::Accounting)?;
             let mut rational = rational.into_iter();
             for root in rational.by_ref() {
+                charge_domain_hash_operation(account)?;
                 if let Some(&position) = index.get(&root) {
                     hits.try_push((position, root))
                         .map_err(|_| F4Stop::Accounting)?;
@@ -14679,6 +14876,111 @@ pub enum VisitEvent<'a> {
     },
 }
 
+/// Shared finite-domain indexes retain the legacy representation for ordinary
+/// callers. Accounted calls allocate the slot vector only when the first
+/// Frobenius/Auto branch needs it, and each populated slot owns its map's
+/// reported logical entry capacity.
+enum VisitDomainIndexes<'a> {
+    Plain(Vec<Option<FxMap<u64, usize>>>),
+    Tracked {
+        token: VisitAccountingToken<'a>,
+        n_vars: usize,
+        slots: Option<VisitTrackedVec<'a, Option<VisitTrackedDomainMap<'a>>>>,
+    },
+}
+
+impl<'a> VisitDomainIndexes<'a> {
+    fn new(n_vars: usize, account: VisitAccount<'a>) -> Self {
+        match account {
+            VisitAccount::Off => Self::Plain(vec![None; n_vars]),
+            VisitAccount::On(token) => Self::Tracked {
+                token,
+                n_vars,
+                slots: None,
+            },
+        }
+    }
+
+    fn checked_entry_increment(entries: &mut u64, account: VisitAccount<'_>) -> Result<(), F4Stop> {
+        let Some(next) = entries.checked_add(1) else {
+            let _ = account.checked_arithmetic_block(
+                "counter_overflow",
+                Some("domain_index_entries"),
+                "finite-domain index entry diagnostic overflowed",
+            );
+            return Err(F4Stop::Accounting);
+        };
+        *entries = next;
+        Ok(())
+    }
+
+    fn ensure(
+        &mut self,
+        original: usize,
+        domain: &[u64],
+        entries: &mut u64,
+        account: VisitAccount<'a>,
+    ) -> Result<(), F4Stop> {
+        match self {
+            Self::Plain(slots) => {
+                if slots[original].is_none() {
+                    let index = domain_position_index(domain);
+                    for _ in 0..index.len() {
+                        Self::checked_entry_increment(entries, account)?;
+                    }
+                    slots[original] = Some(index);
+                }
+            }
+            Self::Tracked {
+                token,
+                n_vars,
+                slots,
+            } => {
+                if slots.is_none() {
+                    let mut allocated = VisitTrackedVec::try_with_capacity(
+                        *token,
+                        *n_vars,
+                        VisitPayloadClass::Persistent,
+                    )
+                    .map_err(|_| F4Stop::Accounting)?;
+                    for _ in 0..*n_vars {
+                        allocated.try_push(None).map_err(|_| F4Stop::Accounting)?;
+                    }
+                    *slots = Some(allocated);
+                }
+                let slots = slots.as_mut().expect("allocated above");
+                if slots.as_slice()[original].is_none() {
+                    let mut index = VisitTrackedDomainMap::try_with_capacity(*token, domain.len())
+                        .map_err(|_| F4Stop::Accounting)?;
+                    for (position, &value) in domain.iter().enumerate() {
+                        if index.try_insert(value, position)? {
+                            Self::checked_entry_increment(entries, account)?;
+                        }
+                    }
+                    slots.as_mut_slice()[original] = Some(index);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn get(&self, original: usize) -> Option<&FxMap<u64, usize>> {
+        match self {
+            Self::Plain(slots) => slots[original].as_ref(),
+            Self::Tracked { slots, .. } => slots
+                .as_ref()
+                .and_then(|slots| slots.as_slice()[original].as_ref())
+                .map(VisitTrackedDomainMap::as_map),
+        }
+    }
+
+    /// Release persistent index owners in an explicitly selected traversal
+    /// phase instead of relying on the caller's later struct-drop phase.
+    fn release(&mut self) {
+        *self = Self::Plain(Vec::new());
+    }
+}
+
 struct VisitState<'a, 'account, F, S> {
     original: &'a [Poly],
     domains: &'a [Option<Vec<u64>>],
@@ -14694,7 +14996,7 @@ struct VisitState<'a, 'account, F, S> {
     timing: Option<&'a VisitClock>,
     /// Lazily built value → position index of each original variable's
     /// finite domain, shared by every node of the traversal.
-    domain_index: Vec<Option<FxMap<u64, usize>>>,
+    domain_index: VisitDomainIndexes<'account>,
 }
 
 impl<F, S> VisitState<'_, '_, F, S>
@@ -15078,9 +15380,17 @@ where
                 let domain = self.domains[original]
                     .as_ref()
                     .expect("selected only for a finite domain");
-                if self.domain_index[original].is_none() {
-                    self.report.domain_index_entries += domain.len() as u64;
-                    self.domain_index[original] = Some(domain_position_index(domain));
+                if self
+                    .domain_index
+                    .ensure(
+                        original,
+                        domain,
+                        &mut self.report.domain_index_entries,
+                        self.account,
+                    )
+                    .is_err()
+                {
+                    return VisitEnd::AccountingStopped;
                 }
                 let coefficients =
                     match VisitRootCoefficients::try_from_sparse(g, var, self.account) {
@@ -15113,7 +15423,7 @@ where
                     Err(F4Stop::Accounting) => return VisitEnd::AccountingStopped,
                     Err(_) => unreachable!("root arithmetic has no other stop"),
                 };
-                let index = self.domain_index[original].as_ref().expect("built above");
+                let index = self.domain_index.get(original).expect("built above");
                 let ordered = match domain_filter_root_values(rational, index, self.account) {
                     Ok(ordered) => ordered,
                     Err(F4Stop::Accounting) => return VisitEnd::AccountingStopped,
@@ -15354,13 +15664,16 @@ where
 
     /// Build the value → position index of an original variable's domain
     /// once per traversal.
-    fn ensure_domain_index(&mut self, original: usize) {
-        if self.domain_index[original].is_none() {
-            if let Some(domain) = &self.domains[original] {
-                self.report.domain_index_entries += domain.len() as u64;
-                self.domain_index[original] = Some(domain_position_index(domain));
-            }
-        }
+    fn ensure_domain_index(&mut self, original: usize) -> Result<(), F4Stop> {
+        let Some(domain) = &self.domains[original] else {
+            return Ok(());
+        };
+        self.domain_index.ensure(
+            original,
+            domain,
+            &mut self.report.domain_index_entries,
+            self.account,
+        )
     }
 
     /// [`F4Options::sibling_batch`]: every child of a finite-domain branching
@@ -15515,8 +15828,10 @@ where
                 return VisitEnd::TimedOut;
             };
             if self.domains[z_original].is_some() {
-                self.ensure_domain_index(z_original);
-                let index = self.domain_index[z_original].as_ref().expect("built above");
+                if self.ensure_domain_index(z_original).is_err() {
+                    return VisitEnd::AccountingStopped;
+                }
+                let index = self.domain_index.get(z_original).expect("built above");
                 let mut hits: Vec<(usize, u64)> = roots
                     .iter()
                     .filter_map(|r| index.get(r).map(|&pos| (pos, *r)))
@@ -15733,9 +16048,10 @@ pub struct VisitFirstReportV1 {
 /// coefficients, caller-owned kernel results and their modeled sort/dedup
 /// comparison/word charges, root-kernel heap buffers, logical root-kernel RNG
 /// draws/rejections, the enumerated logical source-level shared root-kernel
-/// predicate, iterator-attempt and match decisions, finite-domain filter
-/// buffers, retained best roots and owning root iterators keep capacity-matched
-/// leases for their actual lifetimes. The accounted profile admits only
+/// predicate, iterator-attempt and match decisions, finite-domain validation
+/// sets, lazy domain-index slots and entries, logical domain-hash calls,
+/// finite-domain filter buffers, retained best roots and owning root iterators
+/// keep capacity-matched leases for their actual lifetimes. The accounted profile admits only
 /// `p > 2^16`; frozen legacy narrow-field results remain unchanged.
 /// Logical polls at the existing root deadline sites are admitted separately.
 /// Root-kernel RNG initialization, ChaCha/refill and sampler arithmetic,
@@ -15743,8 +16059,9 @@ pub struct VisitFirstReportV1 {
 /// control, F4-side coefficient construction, output-bound scanning, domain
 /// filtering, best-root selection and branch iteration, unconditional
 /// transfers and remaining helper execution, remaining sort/dedup comparisons
-/// outside kernel output, allocator metadata, domain indexes/hash storage and
-/// probes, symbolic/matrix construction beyond current modeled observations,
+/// outside kernel output, allocator metadata, hidden hash-table bucket
+/// traversal and control bytes, hash mixing, symbolic/matrix construction
+/// beyond current modeled observations,
 /// remaining allocations, and separate `jv_bitops` telemetry still use
 /// shadows. Sibling batching is preflight-excluded.
 /// `work_ownership_complete` therefore remains false until every admitted
@@ -15961,6 +16278,45 @@ pub fn solve_visit_reusing(
     )
 }
 
+fn visit_domains_are_valid<'a>(
+    domains: &[Option<Vec<u64>>],
+    p: u64,
+    account: VisitAccount<'a>,
+) -> Result<bool, F4Stop> {
+    match account {
+        VisitAccount::Off => Ok(!domains.iter().flatten().any(|domain| {
+            domain.iter().any(|&value| value >= p)
+                || domain.iter().collect::<HashSet<_>>().len() != domain.len()
+        })),
+        VisitAccount::On(token) => {
+            for domain in domains.iter().flatten() {
+                // Preserve the legacy short-circuit: an out-of-range value
+                // rejects this domain before constructing its distinctness
+                // set or attempting any insertion.
+                if domain.iter().any(|&value| value >= p) {
+                    return Ok(false);
+                }
+                let mut seen = VisitTrackedDomainSet::try_with_capacity(token, domain.len())
+                    .map_err(|_| F4Stop::Accounting)?;
+                for &value in domain {
+                    // Do not short-circuit on the first duplicate. The legacy
+                    // collect attempted every insertion in this domain.
+                    let _ = seen.try_insert(value)?;
+                }
+                let distinct = seen.len() == domain.len();
+                drop(seen);
+                if account.control().stopped() {
+                    return Err(F4Stop::Accounting);
+                }
+                if !distinct {
+                    return Ok(false);
+                }
+            }
+            Ok(true)
+        }
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn solve_visit_impl<'account, F, S>(
     input: &[Poly],
@@ -15999,13 +16355,19 @@ where
     {
         return Err("recursive visitor does not support checkpoint options".into());
     }
-    if p >= 1u64 << 32
-        || !super::residual_walk::is_prime_u64(p)
-        || domains.len() != n_vars
-        || domains
-            .iter()
-            .flatten()
-            .any(|d| d.iter().any(|&x| x >= p) || d.iter().collect::<HashSet<_>>().len() != d.len())
+    let structural_input_valid =
+        p < 1u64 << 32 && super::residual_walk::is_prime_u64(p) && domains.len() == n_vars;
+    let domains_valid = if structural_input_valid {
+        match visit_domains_are_valid(domains, p, account) {
+            Ok(valid) => valid,
+            Err(F4Stop::Accounting) => return Ok(VisitReport::default()),
+            Err(_) => unreachable!("domain validation has no non-accounting stop"),
+        }
+    } else {
+        false
+    };
+    if !structural_input_valid
+        || !domains_valid
         || input
             .iter()
             .flatten()
@@ -16026,9 +16388,20 @@ where
         next_node: 0,
         report: VisitReport::default(),
         timing: timing.as_ref(),
-        domain_index: vec![None; n_vars],
+        domain_index: VisitDomainIndexes::new(n_vars, account),
     };
-    let mut end = state.walk(input, &(0..n_vars).collect::<Vec<_>>(), None);
+    // Keep an outer traversal phase live through index release. If work
+    // inside `walk` blocks accounting, its nested guards restore this phase;
+    // acquiring a fresh post-block guard would be refused and would
+    // misattribute persistent releases to Validation.
+    let (traversal_phase, control) = account.phase_scope(VisitAccountingPhaseV1::Traversal);
+    let mut end = if control.stopped() {
+        VisitEnd::AccountingStopped
+    } else {
+        state.walk(input, &(0..n_vars).collect::<Vec<_>>(), None)
+    };
+    state.domain_index.release();
+    drop(traversal_phase);
     if account.control().stopped() {
         end = VisitEnd::AccountingStopped;
     }
@@ -16674,30 +17047,89 @@ mod visit_accounting_tests {
         assert_eq!(record.memory.peak_scratch_payload_bytes, 2 * word);
     }
 
-    fn assert_frobenius_root_payload_chain(record: &VisitAccountingV1) {
+    fn logical_domain_set_capacity(requested: usize) -> usize {
+        let mut set = FxSet::<u64>::default();
+        set.try_reserve(requested).unwrap();
+        set.capacity()
+    }
+
+    fn logical_domain_map_capacity(requested: usize) -> usize {
+        let mut map = FxMap::<u64, usize>::default();
+        map.try_reserve(requested).unwrap();
+        map.capacity()
+    }
+
+    fn logical_exact_vec_capacity<T>(requested: usize) -> usize {
+        let mut values = Vec::<T>::new();
+        values.try_reserve_exact(requested).unwrap();
+        values.capacity()
+    }
+
+    fn assert_frobenius_root_payload_chain(record: &VisitAccountingV1, domain_len: usize) {
         let root = phase_work(record, VisitAccountingPhaseV1::RootExtraction);
         let traversal = phase_work(record, VisitAccountingPhaseV1::Traversal);
+        let validation = phase_work(record, VisitAccountingPhaseV1::Validation);
         // The deterministic degree-two kernel makes 85 scratch requests
         // totalling 187 words plus three split-stack slots. Surrounding owners
         // are three coefficient words, a two-word scratch root result, two
-        // (position, root) hits, and a two-word persistent ordered result.
+        // (position, root) hits, and a two-word persistent ordered result. The
+        // lazy domain index adds one slot owner and one logical entry-capacity
+        // owner; validation separately owns a scratch logical set capacity.
         let word = u64::try_from(std::mem::size_of::<u64>()).unwrap();
         let stack_slot = u64::try_from(std::mem::size_of::<VisitTrackedVec<'_, u64>>()).unwrap();
         let hit = u64::try_from(std::mem::size_of::<(usize, u64)>()).unwrap();
+        let index_slot =
+            u64::try_from(std::mem::size_of::<Option<VisitTrackedDomainMap<'_>>>()).unwrap();
+        let entry = u64::try_from(std::mem::size_of::<(u64, usize)>()).unwrap();
+        let domain_len = u64::try_from(domain_len).unwrap();
+        let set_capacity = u64::try_from(logical_domain_set_capacity(domain_len as usize)).unwrap();
+        let map_capacity = u64::try_from(logical_domain_map_capacity(domain_len as usize)).unwrap();
+        let slot_capacity = u64::try_from(logical_exact_vec_capacity::<
+            Option<VisitTrackedDomainMap<'_>>,
+        >(1))
+        .unwrap();
+        let validation_requested = domain_len * word;
+        let validation_acquired = set_capacity * word;
+        let index_requested = index_slot + domain_len * entry;
+        let index_acquired = slot_capacity * index_slot + map_capacity * entry;
         let persistent = 2 * word;
-        let requested = 194 * word + 3 * stack_slot + 2 * hit;
-        assert_eq!(root.allocation_requests, 89);
-        assert_eq!(root.payload_bytes_requested, requested);
-        assert_eq!(root.payload_bytes_acquired, requested);
-        assert_eq!(root.payload_bytes_released, requested - persistent);
-        assert_eq!(traversal.payload_bytes_released, persistent);
-        assert_eq!(record.total.allocation_requests, 89);
-        assert_eq!(record.total.payload_bytes_requested, requested);
-        assert_eq!(record.total.payload_bytes_acquired, requested);
-        assert_eq!(record.total.payload_bytes_released, requested);
-        let scratch_peak = 18 * word + 3 * stack_slot;
-        assert_eq!(record.memory.peak_live_payload_bytes, scratch_peak);
-        assert_eq!(record.memory.peak_scratch_payload_bytes, scratch_peak);
+        let root_base = 194 * word + 3 * stack_slot + 2 * hit;
+        let root_requested = root_base + index_requested;
+        let root_acquired = root_base + index_acquired;
+        assert_eq!(validation.allocation_requests, 1);
+        assert_eq!(validation.payload_bytes_requested, validation_requested);
+        assert_eq!(validation.payload_bytes_acquired, validation_acquired);
+        assert_eq!(validation.payload_bytes_released, validation_acquired);
+        assert_eq!(root.allocation_requests, 91);
+        assert_eq!(root.payload_bytes_requested, root_requested);
+        assert_eq!(root.payload_bytes_acquired, root_acquired);
+        assert_eq!(root.payload_bytes_released, root_base - persistent);
+        assert_eq!(
+            traversal.payload_bytes_released,
+            persistent + index_acquired
+        );
+        assert_eq!(record.total.allocation_requests, 92);
+        assert_eq!(
+            record.total.payload_bytes_requested,
+            validation_requested + root_requested
+        );
+        assert_eq!(
+            record.total.payload_bytes_acquired,
+            validation_acquired + root_acquired
+        );
+        assert_eq!(
+            record.total.payload_bytes_released,
+            validation_acquired + root_acquired
+        );
+        let root_scratch_peak = 18 * word + 3 * stack_slot;
+        assert_eq!(
+            record.memory.peak_live_payload_bytes,
+            validation_acquired.max(index_acquired + root_scratch_peak)
+        );
+        assert_eq!(
+            record.memory.peak_scratch_payload_bytes,
+            validation_acquired.max(root_scratch_peak)
+        );
     }
 
     fn assert_unrestricted_root_payload_chain(record: &VisitAccountingV1) {
@@ -16759,7 +17191,7 @@ mod visit_accounting_tests {
         assert_reconciles_in_modes(
             record,
             ownership_mode,
-            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_root_output_sort_dedup_root_rng_root_deadline_polls_root_control_decisions_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1",
+            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_root_output_sort_dedup_root_rng_root_deadline_polls_root_control_decisions_domain_hash_logical_calls_entry_payload_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1",
         );
     }
 
@@ -16834,7 +17266,7 @@ mod visit_accounting_tests {
         assert!(!record.accounting_complete);
         assert_eq!(
             record.arm.accounting_token_mode,
-            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_root_output_sort_dedup_root_rng_root_deadline_polls_root_control_decisions_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1"
+            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_root_output_sort_dedup_root_rng_root_deadline_polls_root_control_decisions_domain_hash_logical_calls_entry_payload_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1"
         );
     }
 
@@ -17285,7 +17717,7 @@ mod visit_accounting_tests {
             assert!(!record.accounting_complete);
             assert_eq!(
                 record.arm.accounting_token_mode,
-            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_root_output_sort_dedup_root_rng_root_deadline_polls_root_control_decisions_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1"
+            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_root_output_sort_dedup_root_rng_root_deadline_polls_root_control_decisions_domain_hash_logical_calls_entry_payload_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1"
             );
         });
     }
@@ -20060,6 +20492,7 @@ mod visit_accounting_tests {
         in_owner_pool(|| {
             let mut index = FxMap::default();
             index.insert(2u64, 0usize);
+            index.insert(1u64, 3usize);
 
             let context = VisitAccountingContext::new().unwrap();
             let session = begin_session(&context, "tracked-domain-filter-shrink");
@@ -20067,14 +20500,15 @@ mod visit_accounting_tests {
             let (root_phase, control) = account.phase_scope(VisitAccountingPhaseV1::RootExtraction);
             assert_eq!(control, VisitAccountingControl::Continue);
             let mut rational =
-                VisitTrackedVec::try_with_capacity(session.token(), 2, VisitPayloadClass::Scratch)
+                VisitTrackedVec::try_with_capacity(session.token(), 3, VisitPayloadClass::Scratch)
                     .unwrap();
             rational.try_push(1u64).unwrap();
+            rational.try_push(4u64).unwrap();
             rational.try_push(2u64).unwrap();
             let filtered =
                 domain_filter_root_values(VisitRootValues::Tracked(rational), &index, account)
                     .unwrap();
-            assert_eq!(filtered.as_slice(), &[2]);
+            assert_eq!(filtered.as_slice(), &[2, 1]);
             drop(root_phase);
 
             let (traversal_phase, control) = account.phase_scope(VisitAccountingPhaseV1::Traversal);
@@ -20086,19 +20520,462 @@ mod visit_accounting_tests {
             let root = phase_work(&record, VisitAccountingPhaseV1::RootExtraction);
             let word = u64::try_from(std::mem::size_of::<u64>()).unwrap();
             let hit = u64::try_from(std::mem::size_of::<(usize, u64)>()).unwrap();
-            let requested = 3 * word + 2 * hit;
-            let scratch_peak = 2 * word + 2 * hit;
+            let requested = 5 * word + 3 * hit;
+            let scratch_peak = 3 * word + 3 * hit;
+            assert_eq!(root.word_operations, 3);
+            assert_eq!(root.hash_probes, 3);
             assert_eq!(root.allocation_requests, 3);
             assert_eq!(root.payload_bytes_requested, requested);
             assert_eq!(root.payload_bytes_acquired, requested);
             assert_eq!(root.payload_bytes_released, scratch_peak);
             assert_eq!(
                 phase_work(&record, VisitAccountingPhaseV1::Traversal).payload_bytes_released,
-                word
+                2 * word
             );
             assert_eq!(record.memory.peak_live_payload_bytes, scratch_peak);
             assert_eq!(record.memory.peak_scratch_payload_bytes, scratch_peak);
             assert_reconciles(&record);
+        });
+    }
+
+    #[test]
+    fn tracked_domain_validation_hashing_preserves_short_circuits() {
+        in_owner_pool(|| {
+            let run = |domains: Vec<Option<Vec<u64>>>, id: &str| {
+                let context = VisitAccountingContext::new().unwrap();
+                let session = begin_session(&context, id);
+                let valid = visit_domains_are_valid(
+                    &domains,
+                    ACCOUNTED_TEST_P,
+                    VisitAccount::On(session.token()),
+                )
+                .unwrap();
+                let record = session.finish(VisitDispositionV1::Incomplete);
+                (valid, record)
+            };
+
+            let valid = run(vec![Some(vec![3, 1, 2])], "domain-validation-valid");
+            assert!(valid.0);
+            assert_eq!(valid.1.total.word_operations, 3);
+            assert_eq!(valid.1.total.hash_probes, 3);
+            assert_eq!(valid.1.total.allocation_requests, 1);
+            let word = u64::try_from(std::mem::size_of::<u64>()).unwrap();
+            let capacity = u64::try_from(logical_domain_set_capacity(3)).unwrap() * word;
+            assert_eq!(valid.1.total.payload_bytes_requested, 3 * word);
+            assert_eq!(valid.1.total.payload_bytes_acquired, capacity);
+            assert_eq!(valid.1.total.payload_bytes_released, capacity);
+            assert_eq!(valid.1.memory.peak_scratch_payload_bytes, capacity);
+            assert_reconciles(&valid.1);
+
+            let duplicate = run(vec![Some(vec![3, 1, 3])], "domain-validation-duplicate");
+            assert!(!duplicate.0);
+            assert_eq!(duplicate.1.total.word_operations, 3);
+            assert_eq!(duplicate.1.total.hash_probes, 3);
+            assert_eq!(duplicate.1.total.allocation_requests, 1);
+            assert_eq!(duplicate.1.total.payload_bytes_acquired, capacity);
+            assert_eq!(duplicate.1.total.payload_bytes_released, capacity);
+            assert_reconciles(&duplicate.1);
+
+            let out_of_range = run(
+                vec![Some(vec![3, ACCOUNTED_TEST_P, 3])],
+                "domain-validation-out-of-range",
+            );
+            assert!(!out_of_range.0);
+            assert_eq!(out_of_range.1.total.word_operations, 0);
+            assert_eq!(out_of_range.1.total.hash_probes, 0);
+            assert_eq!(out_of_range.1.total.allocation_requests, 0);
+            assert_eq!(out_of_range.1.total.payload_bytes_requested, 0);
+            assert_reconciles(&out_of_range.1);
+
+            let later_duplicate = run(
+                vec![Some(vec![1, 2]), Some(vec![4, 5, 4]), Some(vec![7])],
+                "domain-validation-later-duplicate",
+            );
+            assert!(!later_duplicate.0);
+            assert_eq!(later_duplicate.1.total.word_operations, 5);
+            assert_eq!(later_duplicate.1.total.hash_probes, 5);
+            assert_eq!(later_duplicate.1.total.allocation_requests, 2);
+            assert_eq!(later_duplicate.1.total.payload_bytes_requested, 5 * word);
+            let two_capacity = u64::try_from(logical_domain_set_capacity(2)).unwrap() * word;
+            assert_eq!(
+                later_duplicate.1.total.payload_bytes_acquired,
+                two_capacity + capacity
+            );
+            assert_eq!(
+                later_duplicate.1.total.payload_bytes_released,
+                two_capacity + capacity
+            );
+            assert_reconciles(&later_duplicate.1);
+        });
+
+        let error = in_owner_pool(|| {
+            solve_visit_accounted_v1(
+                &[],
+                1,
+                ACCOUNTED_TEST_P,
+                &F4Options::new(Ordering::Grevlex, 4),
+                &[Some(vec![3, 1, 3])],
+                request("domain-validation-invalid-disposition"),
+                |_| panic!("invalid domains must not reach the callback"),
+            )
+            .unwrap_err()
+        });
+        assert_eq!(
+            error.accounting.solver_disposition,
+            VisitDispositionV1::InvalidInput
+        );
+        assert_eq!(error.accounting.total.word_operations, 3);
+        assert_eq!(error.accounting.total.hash_probes, 3);
+        assert_eq!(error.accounting.total.traversal_nodes, 0);
+        assert_eq!(error.accounting.total.callback_deliveries, 0);
+        assert_reconciles(&error.accounting);
+
+        let malformed = in_owner_pool(|| {
+            solve_visit_accounted_v1(
+                &[vec![(vec![1, 0], 1)]],
+                1,
+                ACCOUNTED_TEST_P,
+                &F4Options::new(Ordering::Grevlex, 4),
+                &[Some(vec![3, 1, 2])],
+                request("domain-validation-before-polynomial-shape"),
+                |_| panic!("malformed input must not reach the callback"),
+            )
+            .unwrap_err()
+        });
+        assert_eq!(
+            malformed.accounting.solver_disposition,
+            VisitDispositionV1::InvalidInput
+        );
+        assert_eq!(malformed.accounting.total.word_operations, 3);
+        assert_eq!(malformed.accounting.total.hash_probes, 3);
+        assert_eq!(malformed.accounting.total.traversal_nodes, 0);
+        assert_reconciles(&malformed.accounting);
+    }
+
+    #[test]
+    fn tracked_domain_index_builds_once_and_counts_successful_inserts() {
+        in_owner_pool(|| {
+            let context = VisitAccountingContext::new().unwrap();
+            let session = begin_session(&context, "domain-index-build-reuse");
+            let account = VisitAccount::On(session.token());
+            let (root_phase, control) = account.phase_scope(VisitAccountingPhaseV1::RootExtraction);
+            assert_eq!(control, VisitAccountingControl::Continue);
+            let mut indexes = VisitDomainIndexes::new(2, account);
+            let domain = [20, 10, 30, 40];
+            let mut entries = 0;
+            indexes.ensure(0, &domain, &mut entries, account).unwrap();
+            assert_eq!(entries, 4);
+            let index = indexes.get(0).unwrap();
+            assert_eq!(index.len(), 4);
+            assert_eq!(index.capacity(), logical_domain_map_capacity(4));
+            assert_eq!(index.get(&20), Some(&0));
+            assert_eq!(index.get(&10), Some(&1));
+            assert_eq!(index.get(&30), Some(&2));
+            assert_eq!(index.get(&40), Some(&3));
+
+            indexes.ensure(0, &domain, &mut entries, account).unwrap();
+            assert_eq!(entries, 4);
+            drop(root_phase);
+            let (traversal_phase, control) = account.phase_scope(VisitAccountingPhaseV1::Traversal);
+            assert_eq!(control, VisitAccountingControl::Continue);
+            indexes.release();
+            drop(indexes);
+            drop(traversal_phase);
+
+            let record = session.finish(VisitDispositionV1::Incomplete);
+            let root = phase_work(&record, VisitAccountingPhaseV1::RootExtraction);
+            assert_eq!(root.word_operations, 4);
+            assert_eq!(root.hash_probes, 4);
+            assert_eq!(root.allocation_requests, 2);
+            let slot =
+                u64::try_from(std::mem::size_of::<Option<VisitTrackedDomainMap<'_>>>()).unwrap();
+            let entry = u64::try_from(std::mem::size_of::<(u64, usize)>()).unwrap();
+            let slot_capacity = u64::try_from(logical_exact_vec_capacity::<
+                Option<VisitTrackedDomainMap<'_>>,
+            >(2))
+            .unwrap();
+            let acquired = slot_capacity * slot
+                + u64::try_from(logical_domain_map_capacity(4)).unwrap() * entry;
+            assert_eq!(root.payload_bytes_requested, slot * 2 + 4 * entry);
+            assert_eq!(root.payload_bytes_acquired, acquired);
+            assert_eq!(root.payload_bytes_released, 0);
+            assert_eq!(
+                phase_work(&record, VisitAccountingPhaseV1::Traversal).payload_bytes_released,
+                acquired
+            );
+            assert_eq!(record.total.allocation_requests, 2);
+            assert_eq!(record.total.payload_bytes_acquired, acquired);
+            assert_eq!(record.total.payload_bytes_released, acquired);
+            assert_eq!(record.memory.peak_live_payload_bytes, acquired);
+            assert_eq!(record.memory.peak_scratch_payload_bytes, 0);
+            assert_reconciles(&record);
+        });
+    }
+
+    #[test]
+    fn tracked_domain_hash_refusals_are_prefix_atomic() {
+        in_owner_pool(|| {
+            let opts = F4Options::new(Ordering::Grevlex, 4);
+            for counter in [
+                VisitAccountingCounter::WordOperations,
+                VisitAccountingCounter::HashProbes,
+            ] {
+                let set_context = VisitAccountingContext::new().unwrap();
+                let set_session = begin_counter_overflow_session(
+                    &set_context,
+                    &format!("domain-set-{}-refusal", counter.name()),
+                    &opts,
+                    false,
+                    counter,
+                );
+                let mut set =
+                    VisitTrackedDomainSet::try_with_capacity(set_session.token(), 2).unwrap();
+                assert!(set.capacity() >= 2);
+                assert!(matches!(set.try_insert(9), Err(F4Stop::Accounting)));
+                assert_eq!(set.len(), 0, "refused inserts must not mutate the set");
+                drop(set);
+                let set_record = set_session.finish(VisitDispositionV1::Incomplete);
+                match counter {
+                    VisitAccountingCounter::WordOperations => {
+                        assert_eq!(set_record.total.word_operations, u64::MAX);
+                        assert_eq!(set_record.total.hash_probes, 0);
+                    }
+                    VisitAccountingCounter::HashProbes => {
+                        assert_eq!(set_record.total.word_operations, 1);
+                        assert_eq!(set_record.total.hash_probes, u64::MAX);
+                    }
+                    _ => unreachable!(),
+                }
+                assert_eq!(set_record.total.allocation_requests, 1);
+                assert_eq!(
+                    set_record.total.payload_bytes_acquired,
+                    set_record.total.payload_bytes_released
+                );
+                assert!(set_record.reconciliation.memory_balanced);
+                assert_overflow_reconciles(&set_record);
+
+                let map_context = VisitAccountingContext::new().unwrap();
+                let map_session = begin_counter_overflow_session(
+                    &map_context,
+                    &format!("domain-map-{}-refusal", counter.name()),
+                    &opts,
+                    false,
+                    counter,
+                );
+                let mut map =
+                    VisitTrackedDomainMap::try_with_capacity(map_session.token(), 2).unwrap();
+                assert!(map.capacity() >= 2);
+                assert!(matches!(map.try_insert(9, 0), Err(F4Stop::Accounting)));
+                assert!(map.as_map().is_empty());
+                drop(map);
+                let map_record = map_session.finish(VisitDispositionV1::Incomplete);
+                match counter {
+                    VisitAccountingCounter::WordOperations => {
+                        assert_eq!(map_record.total.word_operations, u64::MAX);
+                        assert_eq!(map_record.total.hash_probes, 0);
+                    }
+                    VisitAccountingCounter::HashProbes => {
+                        assert_eq!(map_record.total.word_operations, 1);
+                        assert_eq!(map_record.total.hash_probes, u64::MAX);
+                    }
+                    _ => unreachable!(),
+                }
+                assert_eq!(map_record.total.allocation_requests, 1);
+                assert_eq!(
+                    map_record.total.payload_bytes_acquired,
+                    map_record.total.payload_bytes_released
+                );
+                assert!(map_record.reconciliation.memory_balanced);
+                assert_overflow_reconciles(&map_record);
+
+                let lookup_context = VisitAccountingContext::new().unwrap();
+                let lookup_session = begin_counter_overflow_session(
+                    &lookup_context,
+                    &format!("domain-lookup-{}-refusal", counter.name()),
+                    &opts,
+                    false,
+                    counter,
+                );
+                let account = VisitAccount::On(lookup_session.token());
+                let mut index = FxMap::default();
+                index.insert(9, 0);
+                let mut rational = VisitTrackedVec::try_with_capacity(
+                    lookup_session.token(),
+                    1,
+                    VisitPayloadClass::Scratch,
+                )
+                .unwrap();
+                rational.try_push(9).unwrap();
+                assert!(matches!(
+                    domain_filter_root_values(VisitRootValues::Tracked(rational), &index, account),
+                    Err(F4Stop::Accounting)
+                ));
+                let lookup_record = lookup_session.finish(VisitDispositionV1::Incomplete);
+                match counter {
+                    VisitAccountingCounter::WordOperations => {
+                        assert_eq!(lookup_record.total.word_operations, u64::MAX);
+                        assert_eq!(lookup_record.total.hash_probes, 0);
+                    }
+                    VisitAccountingCounter::HashProbes => {
+                        assert_eq!(lookup_record.total.word_operations, 1);
+                        assert_eq!(lookup_record.total.hash_probes, u64::MAX);
+                    }
+                    _ => unreachable!(),
+                }
+                // Rational input plus the preallocated hit buffer; refusal
+                // suppresses the lookup and ordered-result allocation.
+                assert_eq!(lookup_record.total.allocation_requests, 2);
+                assert_eq!(
+                    lookup_record.total.payload_bytes_acquired,
+                    lookup_record.total.payload_bytes_released
+                );
+                assert!(lookup_record.reconciliation.memory_balanced);
+                assert_overflow_reconciles(&lookup_record);
+            }
+        });
+    }
+
+    #[test]
+    fn tracked_domain_hash_reserve_failures_publish_no_lease() {
+        in_owner_pool(|| {
+            let set_context = VisitAccountingContext::new().unwrap();
+            let set_session = begin_session(&set_context, "domain-set-reserve-refusal");
+            let set = VisitTrackedDomainSet::try_with_capacity_using(
+                set_session.token(),
+                3,
+                |_inner, _capacity| Err(()),
+            );
+            assert!(set.is_err());
+            drop(set);
+            let set_record = set_session.finish(VisitDispositionV1::Incomplete);
+            assert_eq!(
+                set_record.blocker.as_ref().unwrap().code,
+                "allocation_failed"
+            );
+            assert_eq!(set_record.total.allocation_requests, 1);
+            assert_eq!(
+                set_record.total.payload_bytes_requested,
+                3 * u64::try_from(std::mem::size_of::<u64>()).unwrap()
+            );
+            assert_eq!(set_record.total.payload_bytes_acquired, 0);
+            assert_eq!(set_record.total.payload_bytes_released, 0);
+            assert_eq!(set_record.memory.pending_allocation_requests_at_finish, 0);
+            assert_eq!(set_record.memory.pending_payload_bytes_at_finish, 0);
+            assert_reconciles(&set_record);
+
+            let map_context = VisitAccountingContext::new().unwrap();
+            let map_session = begin_session(&map_context, "domain-map-reserve-refusal");
+            let map = VisitTrackedDomainMap::try_with_capacity_using(
+                map_session.token(),
+                3,
+                |_inner, _capacity| Err(()),
+            );
+            assert!(map.is_err());
+            drop(map);
+            let map_record = map_session.finish(VisitDispositionV1::Incomplete);
+            assert_eq!(
+                map_record.blocker.as_ref().unwrap().code,
+                "allocation_failed"
+            );
+            assert_eq!(map_record.total.allocation_requests, 1);
+            assert_eq!(
+                map_record.total.payload_bytes_requested,
+                3 * u64::try_from(std::mem::size_of::<(u64, usize)>()).unwrap()
+            );
+            assert_eq!(map_record.total.payload_bytes_acquired, 0);
+            assert_eq!(map_record.total.payload_bytes_released, 0);
+            assert_eq!(map_record.memory.pending_allocation_requests_at_finish, 0);
+            assert_eq!(map_record.memory.pending_payload_bytes_at_finish, 0);
+            assert_reconciles(&map_record);
+        });
+    }
+
+    #[test]
+    fn tracked_domain_hash_activation_failures_leave_no_live_owner() {
+        in_owner_pool(|| {
+            let opts = F4Options::new(Ordering::Grevlex, 4);
+            let set_context = VisitAccountingContext::new().unwrap();
+            let set_session = begin_counter_overflow_session(
+                &set_context,
+                "domain-set-activation-overflow",
+                &opts,
+                false,
+                VisitAccountingCounter::PayloadBytesAcquired,
+            );
+            let set = VisitTrackedDomainSet::try_with_capacity(set_session.token(), 3);
+            assert!(set.is_err());
+            drop(set);
+            let set_record = set_session.finish(VisitDispositionV1::Incomplete);
+            assert_eq!(
+                set_record.blocker.as_ref().unwrap().counter,
+                Some("payload_bytes_acquired")
+            );
+            assert_eq!(set_record.total.word_operations, 0);
+            assert_eq!(set_record.total.hash_probes, 0);
+            assert_eq!(set_record.memory.pending_allocation_requests_at_finish, 0);
+            assert_eq!(set_record.memory.pending_payload_bytes_at_finish, 0);
+            assert_eq!(set_record.memory.live_payload_bytes_at_finish, 0);
+            assert_eq!(set_record.memory.live_scratch_payload_bytes_at_finish, 0);
+            assert_overflow_reconciles(&set_record);
+
+            let map_context = VisitAccountingContext::new().unwrap();
+            let map_session = begin_counter_overflow_session(
+                &map_context,
+                "domain-map-activation-overflow",
+                &opts,
+                false,
+                VisitAccountingCounter::PayloadBytesAcquired,
+            );
+            let map = VisitTrackedDomainMap::try_with_capacity(map_session.token(), 3);
+            assert!(map.is_err());
+            drop(map);
+            let map_record = map_session.finish(VisitDispositionV1::Incomplete);
+            assert_eq!(
+                map_record.blocker.as_ref().unwrap().counter,
+                Some("payload_bytes_acquired")
+            );
+            assert_eq!(map_record.total.word_operations, 0);
+            assert_eq!(map_record.total.hash_probes, 0);
+            assert_eq!(map_record.memory.pending_allocation_requests_at_finish, 0);
+            assert_eq!(map_record.memory.pending_payload_bytes_at_finish, 0);
+            assert_eq!(map_record.memory.live_payload_bytes_at_finish, 0);
+            assert_eq!(map_record.memory.live_scratch_payload_bytes_at_finish, 0);
+            assert_overflow_reconciles(&map_record);
+        });
+    }
+
+    #[test]
+    fn tracked_domain_index_diagnostic_overflow_discards_partial_map() {
+        in_owner_pool(|| {
+            let context = VisitAccountingContext::new().unwrap();
+            let session = begin_session(&context, "domain-index-diagnostic-overflow");
+            let account = VisitAccount::On(session.token());
+            let (root_phase, control) = account.phase_scope(VisitAccountingPhaseV1::RootExtraction);
+            assert_eq!(control, VisitAccountingControl::Continue);
+            let mut indexes = VisitDomainIndexes::new(1, account);
+            let mut entries = u64::MAX;
+            assert!(matches!(
+                indexes.ensure(0, &[9, 10], &mut entries, account),
+                Err(F4Stop::Accounting)
+            ));
+            assert_eq!(entries, u64::MAX);
+            assert!(indexes.get(0).is_none());
+            indexes.release();
+            drop(indexes);
+            drop(root_phase);
+            let record = session.finish(VisitDispositionV1::Incomplete);
+            let blocker = record.blocker.as_ref().unwrap();
+            assert_eq!(blocker.code, "counter_overflow");
+            assert_eq!(blocker.counter, Some("domain_index_entries"));
+            assert_eq!(record.total.word_operations, 1);
+            assert_eq!(record.total.hash_probes, 1);
+            assert_eq!(record.total.allocation_requests, 2);
+            assert_eq!(
+                record.total.payload_bytes_acquired,
+                record.total.payload_bytes_released
+            );
+            assert!(record.reconciliation.memory_balanced);
+            assert_overflow_reconciles(&record);
         });
     }
 
@@ -20529,23 +21406,46 @@ mod visit_accounting_tests {
                     .clone(),
             )
         };
+        let word = u64::try_from(std::mem::size_of::<u64>()).unwrap();
+        let validation_acquired = u64::try_from(logical_domain_set_capacity(1)).unwrap() * word;
+        let mut validation = VisitAccountingWorkV1::default();
+        validation.symbolic_rows = 1;
+        validation.symbolic_monomials = 2;
+        validation.comparisons = 2;
+        validation.word_operations = 1;
+        validation.hash_probes = 1;
+        validation.allocation_requests = 1;
+        validation.payload_bytes_requested = word;
+        validation.payload_bytes_acquired = validation_acquired;
+        validation.payload_bytes_released = validation_acquired;
+        assert_eq!(phase(VisitAccountingPhaseV1::Validation), validation);
+
         let mut root = VisitAccountingWorkV1::default();
         root.field_multiplications = 4;
         root.field_additions = 2;
         root.root_candidates = 1;
         root.allocation_requests = 1;
-        root.payload_bytes_requested = 8;
-        root.payload_bytes_acquired = 8;
+        root.payload_bytes_requested = word;
+        root.payload_bytes_acquired = word;
         assert_eq!(phase(VisitAccountingPhaseV1::RootExtraction), root);
-        assert_eq!(record.total.allocation_requests, 1);
-        assert_eq!(record.total.payload_bytes_requested, 8);
-        assert_eq!(record.total.payload_bytes_acquired, 8);
-        assert_eq!(record.total.payload_bytes_released, 8);
-        assert_eq!(record.memory.peak_live_payload_bytes, 8);
-        assert_eq!(record.memory.peak_scratch_payload_bytes, 0);
+        assert_eq!(record.total.allocation_requests, 2);
+        assert_eq!(record.total.payload_bytes_requested, 2 * word);
+        assert_eq!(
+            record.total.payload_bytes_acquired,
+            validation_acquired + word
+        );
+        assert_eq!(
+            record.total.payload_bytes_released,
+            validation_acquired + word
+        );
+        assert_eq!(record.memory.peak_live_payload_bytes, validation_acquired);
+        assert_eq!(
+            record.memory.peak_scratch_payload_bytes,
+            validation_acquired
+        );
         assert_eq!(
             phase(VisitAccountingPhaseV1::Traversal).payload_bytes_released,
-            8
+            word
         );
 
         let mut specialization = VisitAccountingWorkV1::default();
@@ -20640,7 +21540,7 @@ mod visit_accounting_tests {
             assert!(root.field_additions > 0);
             assert!(root.field_inversions > 0);
             assert_eq!(root.root_candidates, 2);
-            assert_frobenius_root_payload_chain(accounting(report));
+            assert_frobenius_root_payload_chain(accounting(report), *domain_len as usize);
             assert_reconciles(accounting(report));
         }
         assert_eq!(accounting(&frobenius.1).arm.domain_root_mode, "frobenius");
@@ -20656,7 +21556,29 @@ mod visit_accounting_tests {
                     .clone(),
             )
         };
-        assert_eq!(root_work(&frobenius.1), root_work(&auto.1));
+        let frobenius_root = root_work(&frobenius.1);
+        let auto_root = root_work(&auto.1);
+        assert_eq!(frobenius_root.hash_probes, 6);
+        assert_eq!(auto_root.hash_probes, 50);
+        assert_eq!(
+            auto_root.word_operations - frobenius_root.word_operations,
+            44
+        );
+        let comparable_root = |mut work: VisitAccountingWorkV1| {
+            work.word_operations = 0;
+            work.hash_probes = 0;
+            non_time_non_payload_work(work)
+        };
+        assert_eq!(comparable_root(frobenius_root), comparable_root(auto_root));
+        assert_eq!(
+            accounting(&auto.1).total.hash_probes - accounting(&frobenius.1).total.hash_probes,
+            88
+        );
+        assert_eq!(
+            accounting(&auto.1).total.word_operations
+                - accounting(&frobenius.1).total.word_operations,
+            88
+        );
     }
 
     #[test]
@@ -20971,7 +21893,7 @@ mod visit_accounting_tests {
             assert!(!record.accounting_complete);
             assert_eq!(
                 record.arm.accounting_token_mode,
-            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_root_output_sort_dedup_root_rng_root_deadline_polls_root_control_decisions_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1"
+            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_root_output_sort_dedup_root_rng_root_deadline_polls_root_control_decisions_domain_hash_logical_calls_entry_payload_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1"
             );
         });
     }
@@ -21456,7 +22378,7 @@ mod visit_accounting_tests {
             assert!(callback_record.reconciliation.phase_sum_equals_total);
             assert_eq!(
                 callback_record.arm.accounting_token_mode,
-            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_root_output_sort_dedup_root_rng_root_deadline_polls_root_control_decisions_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1"
+            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_root_output_sort_dedup_root_rng_root_deadline_polls_root_control_decisions_domain_hash_logical_calls_entry_payload_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1"
             );
 
             let trace_context = VisitAccountingContext::new().unwrap();
@@ -21506,7 +22428,7 @@ mod visit_accounting_tests {
             assert!(trace_record.reconciliation.phase_sum_equals_total);
             assert_eq!(
                 trace_record.arm.accounting_token_mode,
-            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_root_output_sort_dedup_root_rng_root_deadline_polls_root_control_decisions_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1"
+            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_root_output_sort_dedup_root_rng_root_deadline_polls_root_control_decisions_domain_hash_logical_calls_entry_payload_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1"
             );
         });
     }
