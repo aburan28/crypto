@@ -170,6 +170,19 @@ All three runs have zero `k ≡ l` violations, symmetry true, `P = oracle·L` 0/
 also covers a degenerate preimage branch. The remaining gap is that only the support (not the
 coefficients) was compared across primes; no CRT/rational reconstruction was done.
 
+### Canonical-coset slice at p = 2³¹−1
+
+The canonical-coset matrix φ (`canon_setup.sage`) gives the same slice at the exact Mersenne
+prime: (2,3,5) and (1,2,3) both **2,242 P terms / 784 L terms**, zero `k ≡ l` violations,
+symmetric, held-out 0/10, zero tests 2/2. The canonical φ at p = 2³¹−18 (where the slide φ also
+exists) gives 2,242/784 as well.
+
+Across all six runs — slide A/B/C and canonical D/E/F — the sorted support is **identical**
+(same md5), while **all 2,242 coefficients differ**. So the n=5 two-variable slice has a
+**φ-independent Newton polygon**: the coset changes every coefficient but not the slice term
+count. The n=4 coset effect (1,241 vs 1,300, weight 81 vs 108) is a weight-support phenomenon
+that a fixed-triple slice cannot see; by the n=4 analogy the full n=5 supports likely differ.
+
 Scripts and coefficient dumps are in this directory (`n5_slice_P_coeffs.json`, 2,242 entries;
 `n5_slice_L_coeffs.json`, 784; plus the p2/123 runs).
 
