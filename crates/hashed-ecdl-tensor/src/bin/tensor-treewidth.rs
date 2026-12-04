@@ -315,7 +315,7 @@ struct Options {
 }
 
 const USAGE: &str = "tensor-treewidth --bits B[,B...] [--out rows.json] \
-[--relations grouplaw-hash,grouplaw-smallx,semaev-s3-smallx,chained-s3-smallx,neq-witness,prod-bb,prod-bh,prod-hh] \
+[--relations grouplaw-hash,grouplaw-smallx,semaev-s3-smallx,chained-s3-smallx,neq-witness,prod-bb,prod-bh,prod-hh,thue-skel] \
 [--multipliers fourier,schoolbook] [--minfill-max-bits 24] [--minfill-max-arity 16] \
 [--restarts 1] [--validate-max-bits 12] [--seed 20261111] [--export-gr DIR]\n\
 tensor-treewidth --verify-td FILE.td --gr FILE.gr";
@@ -463,7 +463,11 @@ fn plant_target(
 ) -> Pt {
     if matches!(
         relation,
-        Relation::NeqWitness | Relation::ProductBB | Relation::ProductBH | Relation::ProductHH
+        Relation::NeqWitness
+            | Relation::ProductBB
+            | Relation::ProductBH
+            | Relation::ProductHH
+            | Relation::ThueSkel
     ) {
         // Pure combinatorial controls: the target plays no role.
         let k = 1 + rng.below(c.order - 1);
@@ -656,6 +660,35 @@ fn validate(
                     check(network, &feed(x, y, x * y), true, &mut v, meter);
                     check(network, &feed(x, y, x * y ^ 1), false, &mut v, meter);
                 }
+            }
+        }
+        Relation::ThueSkel => {
+            // Free bits: a1, a2, b1, b2, c1, c2 (w each), q (w+2), Z.
+            // u1 = a1*b1*c2 (5th operand), u2 = a2*b2*c1 (6th operand).
+            let w = width.div_ceil(2) + 2;
+            let q_bits = w + 2;
+            let total = 3 * w + 4 + 2;
+            let p = c.p as u128;
+            let feed = |ops: &[u64], q: u64, z: u64| {
+                let mut bits = Vec::new();
+                for &value in ops {
+                    bits.extend(relations::bits_of(&big(value), w));
+                }
+                bits.extend(relations::bits_of(&big(q), q_bits));
+                bits.extend(relations::bits_of(&big(z), total));
+                bits
+            };
+            for _ in 0..2000 {
+                let ops: Vec<u64> = (0..6).map(|_| rng.below(1u64 << (w - 1))).collect();
+                let q = rng.below(1u64 << (q_bits - 1));
+                let u1 = (ops[0] as u128 * ops[1] as u128 % (1u128 << (2 * w)))
+                    * ops[4] as u128;
+                let u2 = (ops[2] as u128 * ops[3] as u128 % (1u128 << (2 * w)))
+                    * ops[5] as u128;
+                let qp = q as u128 * p;
+                let z = u1 + u2 + qp;
+                check(network, &feed(&ops, q, z as u64), true, &mut v, meter);
+                check(network, &feed(&ops, q, z as u64 + 1), false, &mut v, meter);
             }
         }
         Relation::NeqWitness => {

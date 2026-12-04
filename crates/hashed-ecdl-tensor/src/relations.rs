@@ -44,11 +44,17 @@ pub enum Relation {
     ProductBH,
     /// Schoolbook product b/2 x b/2 (X3): the Thue first-stage product.
     ProductHH,
+    /// Unsigned skeleton of the Thue reconstruction identity (X3 exp 2):
+    /// `a1*b1*c2 + a2*b2*c1 + q*p = Z` over the integers, nested schoolbook
+    /// grids (w x w, then 2w x w, w = b/2 + 2) and ripple adders. The sign
+    /// bookkeeping of the exact identity `a1 b1 c2 - a2 b2 c1 = q p` adds
+    /// only narrow ripple structure; this measures the wide gate skeleton.
+    ThueSkel,
 }
 
 impl Relation {
     /// Every relation, in report order.
-    pub const ALL: [Relation; 8] = [
+    pub const ALL: [Relation; 9] = [
         Relation::GroupLawHash,
         Relation::GroupLawSmallX,
         Relation::SemaevS3SmallX,
@@ -57,6 +63,7 @@ impl Relation {
         Relation::ProductBB,
         Relation::ProductBH,
         Relation::ProductHH,
+        Relation::ThueSkel,
     ];
 
     /// Stable name.
@@ -70,6 +77,7 @@ impl Relation {
             Self::ProductBB => "prod-bb",
             Self::ProductBH => "prod-bh",
             Self::ProductHH => "prod-hh",
+            Self::ThueSkel => "thue-skel",
         }
     }
 
@@ -97,7 +105,7 @@ impl Relation {
     pub fn low_bits(self, width: usize) -> usize {
         match self {
             Self::NeqWitness => width,
-            Self::ProductBB | Self::ProductBH | Self::ProductHH => width,
+            Self::ProductBB | Self::ProductBH | Self::ProductHH | Self::ThueSkel => width,
             _ => width.div_ceil(self.slots()),
         }
     }
@@ -318,6 +326,46 @@ pub fn product_witness(left: usize, right: usize, meter: &mut Meter) -> Result<N
     encoder.finish(meter)
 }
 
+/// Unsigned skeleton of the Thue reconstruction identity (X3 exp 2).
+/// Free inputs: a1, a2, b1, b2, c1, c2 of `w = b/2 + 2` bits, `q` of
+/// `w + 2` bits, and `Z` of the full sum width; constraint
+/// `a1*b1*c2 + a2*b2*c1 + q*p = Z` over the integers, built from nested
+/// schoolbook grids (`w x w` then `2w x w`, so the widest gate is the
+/// `prod-bh` class) and two ripple adders. `p` is the curve modulus, a
+/// constant row operand (linear map, folded rows).
+pub fn thue_skeleton(width: usize, p: &BigUint, meter: &mut Meter) -> Result<Network> {
+    let w = width.div_ceil(2) + 2;
+    let q_bits = w + 2;
+    let total = 3 * w + 4; // >= 3w and >= q_bits + width
+    let mut encoder = Encoder::new();
+    let mut operands = Vec::with_capacity(6);
+    for _ in 0..6 {
+        let word = encoder.input_word(w, meter)?;
+        encoder.mark_interface(&word, meter)?;
+        operands.push(word);
+    }
+    let q = encoder.input_word(q_bits, meter)?;
+    encoder.mark_interface(&q, meter)?;
+    let p_word = Encoder::constant(width, p)?;
+    let t1 = encoder.schoolbook_multiply(&operands[0], &operands[1], meter)?;
+    let u1 = encoder.schoolbook_multiply(&t1, &operands[4], meter)?; // c2
+    let t2 = encoder.schoolbook_multiply(&operands[2], &operands[3], meter)?;
+    let u2 = encoder.schoolbook_multiply(&t2, &operands[5], meter)?; // c1
+    let qp = encoder.schoolbook_multiply(&q, &p_word, meter)?;
+    let u1p = Encoder::pad(&u1, total)?;
+    let u2p = Encoder::pad(&u2, total)?;
+    let qpp = Encoder::pad(&qp, total)?;
+    let s1 = encoder.integer_add(&u1p, &u2p, meter)?;
+    let s1p = Encoder::pad(&s1, total + 1)?;
+    let qpp2 = Encoder::pad(&qpp, total + 1)?;
+    let s2 = encoder.integer_add(&s1p, &qpp2, meter)?;
+    let z = encoder.input_word(total + 2, meter)?;
+    encoder.mark_interface(&z, meter)?;
+    let s2p = Encoder::pad(&s2, total + 2)?;
+    encoder.assert_equal(&s2p, &z, meter)?;
+    encoder.finish(meter)
+}
+
 /// NEQ witness network, layout discarded.
 pub fn neq_witness(width: usize, meter: &mut Meter) -> Result<Network> {
     Ok(neq_witness_with_layout(width, meter)?.0)
@@ -367,6 +415,7 @@ pub fn build(
         Relation::ProductBB => product_witness(width, width, meter),
         Relation::ProductBH => product_witness(width, width.div_ceil(2), meter),
         Relation::ProductHH => product_witness(width.div_ceil(2), width.div_ceil(2), meter),
+        Relation::ThueSkel => thue_skeleton(width, curve.modulus(), meter),
     }
 }
 
