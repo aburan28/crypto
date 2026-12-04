@@ -2,7 +2,8 @@
 
 Date: 2026-12-04 UTC. Draft PR #6731 targets main after result PR
 #6724 merged. This protocol precedes any native run for
-this study. Public E40-family toy curves only; no PCC ID, full ECDLP
+this study. Public E40-family toy curves and the selected M61 curve;
+no PCC ID, full ECDLP
 solver or matched-rho speed claim is proposed.
 
 Pre-run amendment 1 (2026-12-04): add exact coefficient-only
@@ -10,10 +11,14 @@ opposite-ordinate guards and `y=0` edge controls, including one
 guard-filtered absent query. No producer source
 was frozen and no scientific panel had run when these were added; retain
 the original protocol commit in history.
+Pre-run amendment 2 fixes a separate selected-field **supplied-section**
+bridge before its native control is built or run. The F4 search panel
+remains the 13 toy cells and eight toy geometry controls below.
 
 ## 1. Question and prior boundary
 
-For nonsingular `E/Fp: y²=x³−3x+40`, a coordinate target `R=(r,s)`, and a
+For nonsingular `E/Fp: y²=x³−3x+40`, a coordinate target `R=(r,s)`
+with `s²=r³−3r+40`, and a
 dyadic Dickson root base of degree `B`, can a **global quartic matrix
 system** find a signed four-distinct-column relation or certify a miss
 in complete per-target work `B^o(1)`? Evaluation at a supplied section
@@ -197,6 +202,36 @@ both of that prime's B8 planted/miss cells complete and pass independent
 replay within the cap. Otherwise retain B16 circuit-construction and
 given-triple diagnostics and label its search cells preregistered
 censors. Do not erase or relabel any failed search.
+
+### Separate selected-field bridge
+
+On `p=2^61−1`, `B=4096`, fix `N=2305843009662956113` from the prior E40
+census and the norm-one torus seed `a0=4`,
+`g=((a0²−1)/(a0²+1),2a0/(a0²+1))` in `Fp[i]/(i²+1)`,
+`z=g^(2^47)=(1956871666301528361,1817534817091370585)`.
+Independently require order `4B=16384`, exactly `4096` distinct Dickson
+roots, `2031` rational x-columns, and no zero-ordinate column. Fix the
+first four sorted canonical points `(x,min(y,p−y))`:
+
+`(842095219061443,487383198153964255)`,
+`(951067144996755,690846449868707306)`,
+`(2895607918236197,146346831070724671)`,
+`(4356267752523923,1015528253174638712)`.
+
+Their fixed target is
+`R=(1828457499931826038,1239401429278660386)`; the supplied section
+has `(a,b,c,v)=(1902134277519223836,1615373725029876117,1649224170353772160,1058914580577802415)`.
+The expected monic `H` coefficient vector, low to high, is
+`[2031157834278842530,589479623367389202,1387864677060207328,2271581286159352958,1]`.
+The independent native control must recompute the torus/base census,
+curve equations, target group sum, determinant resultant, `H` roots,
+`U=V=0`, Dickson inverse `k=10923`, `T=250399504100672884`,
+`G=190041972999836783`, and x-discriminant `427141883309276191`;
+count its field work and refuse every mismatch. These are pre-run
+expected values from exploratory scratch, not inputs to the 13-cell
+coordinate search. The existing `f4_fp` requires `p<2^32`, so this
+bridge checks only a **supplied section** on M61 and provides no M61
+parameter search or certified coordinate miss.
 
 Use an external per-process virtual-memory cap of 2 GiB and wall caps
 of 120 seconds for B4/B8, 180 seconds for B16. Record host CPU,
