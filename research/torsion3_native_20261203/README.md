@@ -38,6 +38,13 @@ The large-prime cell uses **p = 2147483629 = 2³¹−18**, not 2³¹−1: p = 2�
 `i = √−1` does not exist in F_p and the slide's φ is not F_p-rational. 2147483629 is the largest
 prime below 2³¹ that is 1 (mod 12), so i, √3 and ω all exist and the same construction applies.
 
+At p = 2³¹−1 a **canonical-coset matrix construction** does exist (`examples/torsion3_matrix.rs`):
+on `L(O+T+2T)` with basis `{1, 1/x, y/x}`, the τ_T matrix satisfies M³ = I and its ω-eigenvector
+gives φ with equivariance 50/0. But that φ has pole divisor `O+T+2T`, while the slide's φ has a
+different (Galois-orbit) coset; the two are **not proportional** (at p = 1009 the ratio varies),
+so the matrix φ defines a different summation polynomial. The 22-term and 1,300-term results are
+the slide φ at p = 2³¹−18; the Mersenne prime would require the p² lift of the slide coset.
+
 Support (22 monomials, `(α,β,γ)` for `s₁^α s₂^β e₃^γ`):
 
 ```text
