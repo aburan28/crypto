@@ -22,7 +22,7 @@ componentwise work doubling factors below four.
 This is a precise negative result, not the requested speedup.  Nonlinear
 batched-resultant identities remain open. `[pcc:unverified]`
 
-![The complete-S5 linear orbit needs four recursive channels](orbit-boundary.png)
+![The complete-S5 linear orbit needs four recursive channels](orbit-boundary.svg)
 
 ## Exact measurements
 
