@@ -39,6 +39,22 @@ BLS12-381 → BN254 transfer, because both primes are ≡ 7 (mod 12). Galois or 
 this: what decides it is inertness. Subfields of the Galois closure that omit K are not ruled out by this
 argument, but all seven of them (2 quadratic, 5 quartic) fail empirically for both primes.
 
+## Lean proof (2026-12-03)
+
+The structural reason above is proved in Lean as a generic theorem, in `lean/SplitPrimeNotInert.lean`.
+Let L be a number field whose ring of integers contains a root ω of X²+X+1, i.e. L ⊇ Q(√−3),
+and let p ≠ 3 be a prime such that X²+X+1 has a root mod p. Then p·𝓞_L is not prime: p is not
+inert in L. That covers H_39 and every other ray class field of Q(√−3).
+
+Instances `bn254_not_inert` and `bls12381_not_inert` take the primality of the two primes as an
+input; p ≡ 1 (mod 3) is proved in Lean. The proof gate passes (9 theorems, 0 trusted, standard
+axioms only). See `lean/RECEIPT.md` and `lean/PROOF_MAP.md`; the PROOF_MAP fidelity table lists
+what is *not* formalized (the Dedekind–Kummer bridge and the PARI/GP per-field factorizations).
+
+pcc claim `PCC-20261203-45cf81` (kind `theorem`, `lean` proofs). Local `pcc verify` passes; the
+standing becomes verified only when CI on `main` signs the verdict.
+`PCC-20261203-89ffa0` (kind `statement`) pins the GP outputs.
+
 ## Relation to prior art in this repository
 
 The result agrees with the kill of MP-number_theory-2 (ray-class Artin symbol, relabelling) and with the
