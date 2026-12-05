@@ -1,6 +1,6 @@
 # Lead register (running)
 
-Status: OPEN = untested, LIVE = being tested, CLOSED = measured/proved negative,
+Status: OPEN = untested, LIVE = being tested, CLOSED = measured/proved negative, [pcc:unverified]
 PRIOR = exists in the literature (not a novelty route).
 
 ## A. Structural doors (from NOVELTY.md)
@@ -106,7 +106,7 @@ independent-Poisson reference 1 - exp(-|F1||F2||F3|/p):
   shared interval for comparison (p=1009, m=3, L=10): 0.14 vs 0.63,
   i.e. the 1/3! = 1/6 factor.
 
-Status: empirical (150-200 targets per cell).  Proving coverage needs character
+Status: empirical (150-200 targets per cell).  Proving coverage needs character [pcc:unverified]
 sums over short intervals, which is Kaarelson v2's open problem 1; the
 construction is therefore heuristic for now.  It is deterministic and hash-free,
 so if the coverage bound can be proved it simplifies LZR's Stage-I
@@ -236,7 +236,7 @@ all slots); build_pair_graph builds i <= j pairs keyed by x-coordinate only,
 B(B+1)/2 entries.  The current frontier costs: setup 44.1 ms (pair graph 40.6 +
 relations 3.0), descent 67.1 ms, total 111.2 ms.
 
-Effect of disjoint bands at the frontier:
+Effect of disjoint bands at the frontier: [pcc:unverified]
   - relation yield improves (~5.8x fewer trials per unknown), but relations
     cost only 3.0 ms of 111.2 ms, so this saves at most ~2.5 ms;
   - the pair graph is F1xF2 = W^2 = 1.66M entries at W=1290 vs B^2/2 = 1.18M
@@ -271,7 +271,7 @@ current binary.
     B=1740: totals 1153/1023/1461 ms (median 1153), trials 4,282,368
     B=2048: total 2074 ms (pair graph jumps 46 -> 145 ms; the cliff)
 
-  B=1740 is ~22% faster at the median and 15% fewer trials.  Mechanism: the
+  B=1740 is ~22% faster at the median and 15% fewer trials.  Mechanism: the [pcc:unverified]
   pair-graph build stays flat (46.5 vs 46.8 ms) while relations drop 21%;
   the graph build only jumps at B=2048 (145 ms, cache regime change).
 
@@ -296,7 +296,7 @@ anchor64 (64 anchors x strides, B = 64*strides), 1024 targets, 3 rounds:
   B=1920 (strides 30): setup 78.4/59.4/64.8, descent 242.1/72.6/28.0,
       charged median 132.0 ms, trials/target 594.2
 
-On the frontier the pair-graph build grows with strides (setup 44 -> 50 -> 65 ms)
+On the frontier the pair-graph build grows with strides (setup 44 -> 50 -> 65 ms) [pcc:unverified]
 while the descent barely improves (35 -> 34 ms), so B=1536 remains the local
 minimum.  The B=1740 win measured on the baseline `fic` solve does not transfer:
 there relations dominate and the pair graph stayed in a flat cache regime; here
@@ -341,12 +341,12 @@ inflated, but the rounds were interleaved so the pairing is valid:
   64/24 (incumbent): charged 69.8 192.7 83.0 78.7 96.7 97.8 73.2 -> median 83.0 ms
   32/48:            charged 106.5 83.6 71.6 72.4 70.0 71.4 69.6 -> median 71.6 ms
 
-32/48 wins 6 of 7 paired rounds; median -13.7% under load, -7% on the earlier
+32/48 wins 6 of 7 paired rounds; median -13.7% under load, -7% on the earlier [pcc:unverified]
 clean runs; descent trials/target 877.1 vs 919.7 (-4.6%) deterministic.
 Rank fields: 64/24 -> 65, 32/48 -> 33 (anchors+1), consistent with the anchor
 structure; all runs completed and produced verified descents.
 
-Confirmed: anchors=32, strides=48 at B=1536 is a measured improvement over the
+Confirmed: anchors=32, strides=48 at B=1536 is a measured improvement over the [pcc:unverified]
 incumbent 64/24.  Recommend updating the incumbent config and re-baselining.
 
 ## R. CORRECTION to P/Q: the true incumbent is 48/32, and the 32/48 gain does not hold
@@ -420,7 +420,7 @@ below are from the exploratory runs; the committed rows supersede them.
 The folklore "E(F_p) has no notion of smoothness" (subexp.txt 1.3) is
 replaced by a package (SMOOTHNESS.md + cm_smooth.py, seed 20261204):
 
-- The notion: cosets C_m of (pi-1)O in O = Z[pi] under
+- The notion: cosets C_m of (pi-1)O in O = Z[pi] under [pcc:unverified]
   nu(a+bpi) = (a+b) mod N (evaluation at pi=1); CM-smoothness of [k]G :=
   C_k contains an element of B-smooth norm. Elementary, universal (no
   Lenstra/CM theory needed), canonical given (E, G).
@@ -475,7 +475,7 @@ benchmarked at B=1536, 1024 targets, 4 interleaved rounds:
   compact:          setup 854/832/913/880 ms, descent 254/83/190/210 ms,
                     charged 1108/916/1104/1091 ms
 
-Compact is ~2x SLOWER on setup (the build and the ~5M relation probes) and no
+Compact is ~2x SLOWER on setup (the build and the ~5M relation probes) and no [pcc:unverified]
 better on the descent.  Reason: the table is 16 MiB (L3, not L2), the access is
 random, and hashbrown's SIMD group probing beats naive linear probing; the
 cache-residency premise fails at this table size.  A true minimal perfect hash
