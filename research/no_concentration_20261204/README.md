@@ -151,7 +151,7 @@ theorem parameters — no `sorryAx`, no new axioms (audit:
 `door4_audit.log`, 7/7 theorems on `[propext, Classical.choice,
 Quot.sound]`):
 
-- **Proved outright**: `d1_injective` / `d1_injective_right` — the D1
+- **Established outright**: `d1_injective` / `d1_injective_right` — the D1
   degenerate-family dispatch (a5 Lemma 1 step 1) in an abstract
   bit-product model; `fibre_arith` (the balanced-fibre arithmetic);
   `cover_lower` (cover ≥ 2^{b−2ε}), `tw_lower` (w+1 ≥ b−2ε),
@@ -169,7 +169,7 @@ Reproduce: `lake env lean <this-dir>/Door4Chain.lean` from
 
 ## 9. Lemma 0's core proved (Bridge0.lean — added 2026-12-05)
 
-The `hbridge` parameter of Door4Chain.lean is now proved in its
+The `hbridge` parameter of Door4Chain.lean now has a Lean proof of its
 combinatorial core: in a constraint system whose scopes are separated by
 a variable set S (every scope ⊆ A-vars ∪ S or ⊆ B-vars ∪ S, sides
 pairwise disjoint), the terminal relation is covered by the rectangles
@@ -188,15 +188,109 @@ the rectangle count 2^|S| ≤ 2^{w+1} over S-assignments (trivial given
 ## 10. hbridge's plumbing completed (Bridge0.lean, 2026-12-05)
 
 - `bridge_count` — the rectangle family is indexed by S-assignments:
-  card({x // x ∈ S} → Bool) = 2^|S| ≤ 2^{w+1} (proved, given |S| ≤ w+1).
+  card({x // x ∈ S} → Bool) = 2^|S| ≤ 2^{w+1} (in Lean, given |S| ≤ w+1).
 - `bridge_covering_pi` + `aside/bside_invariance` — the cover indexed by
   S-assignments (the rectangles depend only on the S-restriction).
 - `scope_separation` — the graph-level step: if the variables partition
   into A ∪ B ∪ S, constraint scopes are cliques, and no adjacency joins
-  A∖S with B∖S, then the system is separated (proved).
+  A∖S with B∖S, then the system is separated (in Lean).
 
-`hbridge` is now complete except ONE labelled item: the
+`hbridge` was complete except ONE labelled item: the
 tree-decomposition lemma that a width-w decomposition yields a bag whose
 removal splits the terminals 1/3–2/3 with no adjacency joining the sides
 (the standard separator property of TD bags). Everything else in the
-door-4 chain is Lean with clean audits.
+door-4 chain is Lean with clean audits. (The labelled item is
+formalized in §11.)
+
+## 11. The bag-selection lemma proved (BagSeparator.lean, BridgeSep.lean — added 2026-12-05)
+
+The labelled item of §10 is formalized. Lean v4.28.0, Mathlib
+`fadcf92bfcfe`; no `sorry`, no new axioms (`bag_separator_audit.log`, 27
+theorems; `bridge_sep_audit.log`, 2 theorems; all on `[propext,
+Classical.choice, Quot.sound]`).
+
+- **`BagSeparator.exists_balanced_bag_separator`.** A tree decomposition
+  `(T, bag)` of the constraint edge relation (a tree; bags cover the
+  variables and the edges; running intersection along the unique path)
+  and a home node for every variable. There are a node `t` and a set `X`
+  of its neighbours such that
+  (1) `bag t` has at most `w + 1` variables;
+  (2) every variable lies in `bag t` or on one of the two sides (the
+      variables homed in the sides of `t` rooted at `X`, resp. at the
+      other neighbours);
+  (3) no edge joins the two sides outside `bag t`;
+  (4) each side holds at most two thirds of any finite set `Γ` of
+      terminals.
+- **`BridgeSep.exists_separating_bag`** and
+  **`BridgeSep.rectangle_cover_of_tree_decomposition`**: when every
+  constraint scope is a clique, the system is `Separated` (Bridge0) with
+  the sides disjoint from each other and from the bag; hence every
+  satisfying assignment lies in its bag-rectangle, each rectangle is
+  monochromatic, and there are at most `2 ^ (w + 1)` of them. This is the
+  content of `hbridge`.
+
+Method. The sides of a node are the classes of "joined by a walk that
+avoids the node". The bag is a centroid of the tree weighted by the
+terminals it homes (walk toward the heavy side: the heavy side strictly
+shrinks, so the walk ends). The two-thirds split needs no sorting: a
+side of weight at least a third is taken alone, otherwise every side is
+below a third and a greedy union lands between a third and two thirds.
+Everything rests on path uniqueness in a tree; no cycle calculus.
+
+What stays abstract. `door4_chain` takes `hbridge` as an inequality
+`cover ≤ 2 ^ (w + 1)` on a number `cover`; a minimal rectangle count is
+not defined in Lean, so the existential cover above is the formal
+counterpart of that hypothesis. `hNC` remains the open parameter.
+
+Reproduction (from a Lean + Mathlib project; the three files in a
+directory `D`): `lake env lean -R D -o D/Bridge0.olean D/Bridge0.lean`,
+then the same for `BagSeparator.lean`, then
+`LEAN_PATH="D:$(lake env printenv LEAN_PATH)" $(lake env which lean) -R D D/BridgeSep.lean`;
+`BagSeparator.lean` alone also checks as the other files do
+(`cat BagSeparator.lean bag_separator_audit_checks.lean | lake env lean`).
+
+## 12. The chain from fibre bounds (RectangleFibre.lean, Door4FromFibres.lean, Door4Network.lean — added 2026-12-05)
+
+The step from the fibre form to the rectangle form, and the whole door-4
+chain as one Lean implication. Same environment as section 11; audits
+clean (5 + 1 + 3 theorems on the standard three axioms, no `sorryAx`).
+
+- **`RectangleFibre.lean`** (self-contained; an abstract relation `rel`):
+  `sides_bounded` — if `S × T` lies in `rel` and each `s ∈ S` is completed
+  by at most `E` elements (and symmetrically for `t ∈ T`), each nonempty
+  side has at most `E` elements (section 2, steps 2-5);
+  `rectangle_bound_of_fibres` — with `E = 2 ^ (d - l + eps)` and
+  `d - l = b / 2` the rectangle has at most `2 ^ (b + 2 * eps)` points;
+  `cover_lower`, `cover_ge_of_covered` — a relation of `2 ^ (2b)` points
+  covered by `cover` rectangles of that size has `cover ≥ 2 ^ (b - 2eps)`
+  (step 8; the step `2 ^ (b - 2eps) * 2 ^ (b + 2eps) = 2 ^ (2b)` needs
+  `2 * eps ≤ b` in natural subtraction).
+- **`Door4FromFibres.lean`** (imports Door4Chain):
+  `door1_closed_of_fibres` — fibre bounds on the monochromatic rectangles
+  of a kind `Good`, the rectangle bound on the other monochromatic
+  rectangles, a monochromatic cover with `cover ≤ 2 ^ (w + 1)`, and
+  `|rel| = 2 ^ (2b)` give `¬ (w ≤ b / 3)`.
+- **`Door4Network.lean`** (imports BridgeSep): `door1_closed_of_split`
+  and `door1_closed_of_tree_decomposition` — for a constraint system
+  whose scopes are cliques of an edge relation with a tree decomposition
+  of width at most `w`, the split and the cover come from BridgeSep.
+
+In the split model the A-part of the z-pattern is carried by the
+A-assignment alone, so section 2's step 3 ("the pattern `u(s)` is well
+defined") is the model, and the geometry step is the containment of `T`
+in the set of assignments that complete one `s₀ ∈ S`.
+
+What stays a hypothesis (each is named in the file headers):
+
+- `hcard` — the relation has one point per pair: `2 ^ (2b)` of them;
+- `hfib` — the anti-concentration form (star) on the cubes `{s} × β` and
+  `α × {t}` for the rectangles of kind `Good`: `hScale` through the Azuma
+  bound and the assembly arithmetic;
+- `hdisp` — the rectangle bound for the rectangles that are not `Good`:
+  the D1-D4 dispatches (D1's injectivity is in Door4Chain; the D2-D4
+  counting is not in Lean);
+- the modelling of `M_p` as a constraint system with a tree decomposition.
+
+Reproduction: `cat RectangleFibre.lean rectangle_fibre_audit_checks.lean | lake env lean`;
+the other two as in section 11, with `Door4Chain.olean` and
+`RectangleFibre.olean` compiled after `BridgeSep.olean`.
