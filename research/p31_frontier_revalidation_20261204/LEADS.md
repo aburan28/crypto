@@ -505,3 +505,17 @@ door is closed with data.
 
 The encoding itself (sat_decomp.py) is a correct, compact CNF for the
 decomposition and may be useful as a checker or for small-b experiments.
+
+## W. Descent harness parameters desc_block / restart_after (anchor64, 48/32, 1024 targets, 3 rounds)
+
+  db=512,  ra=8192:  charged 56.6 / 71.9 / 59.2 ms (median 59.2), trials 931.7, restarts 0
+  db=1024, ra=8192 (incumbent): 55.1 / 54.4 / 57.9 (median 55.1), trials 952.2
+  db=2048, ra=8192:  72.7 / 54.4 / 55.2 (median 55.2), trials 952.2
+  db=1024, ra=4096:  54.5 / 55.6 / 66.2 (median 55.6), trials 963.0, restarts 18
+  db=1024, ra=16384: 56.2 / 54.5 / 53.7 (median 54.5), trials 952.2
+  db=1024, ra=32768: 53.7 / 56.5 / 52.7 (median 53.7), trials 952.2
+
+All configurations are within about 2 ms (3-4%) of the incumbent; the only
+structural effect is desc_block=512 using 2.2% fewer trials at slightly higher
+wall time, and restart_after >= 16384 saving about 1 ms (restarts are rare).
+No significant gain; the harness parameters are already near-optimal [pcc:unverified].
