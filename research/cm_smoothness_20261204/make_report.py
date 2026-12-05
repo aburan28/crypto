@@ -2,7 +2,7 @@
 # Figure and PDF report for cm_smooth_results.json.  Companion to README.md.
 # Run: sage --python make_report.py      (matplotlib ships with Sage only)
 # Outputs (next to this file):
-#   figures/cm_smoothness_laws.png   150 dpi
+#   figures/cm_smoothness_laws.png   150 dpi, 256-colour palette (under 64 KiB)
 #   figures/cm_smoothness_laws.pdf
 #   REPORT.pdf                       text pages + the figure
 # PDF metadata is fixed so that repeated runs give byte-identical files.
@@ -102,6 +102,25 @@ def make_figure(d):
     fig.savefig(os.path.join(FIGDIR, "cm_smoothness_laws.png"), dpi=150)
     fig.savefig(os.path.join(FIGDIR, "cm_smoothness_laws.pdf"), metadata=PDF_META)
     plt.close(fig)
+    keep_png_in_git(os.path.join(FIGDIR, "cm_smoothness_laws.png"))
+
+
+def keep_png_in_git(path, limit=64 << 10):
+    """The repository's artifact policy (tools/artifacts/artifacts.py,
+    data_min_bytes) keeps a .png in Git only up to 64 KiB. A flat-colour line
+    plot survives a 256-colour palette without visible loss, so the 150 dpi
+    render is quantized in place instead of being moved to the store."""
+    from PIL import Image
+    img = Image.open(path).convert("RGB")
+    q = img.quantize(colors=256, method=Image.Quantize.FASTOCTREE,
+                     dither=Image.Dither.NONE)
+    tmp = path + ".tmp"
+    q.save(tmp, format="PNG", optimize=True)
+    size = os.path.getsize(tmp)
+    if size > limit or size >= os.path.getsize(path):
+        os.remove(tmp)
+        raise SystemExit("figure PNG would not fit the in-Git limit (%d bytes)" % size)
+    os.replace(tmp, path)
 
 
 # ----------------------------------------------------------------------
