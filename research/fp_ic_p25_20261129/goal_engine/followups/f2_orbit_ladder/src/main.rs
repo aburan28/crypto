@@ -188,27 +188,29 @@ fn find_cell(bits: u32, cseed: u64) -> Cell {
     let mut rng = Rng(cseed);
     let top = 1u64 << bits;
     let mut p = top - rng.below(1u64 << (bits - 4));
-    while !(p % 3 == 1 && is_prime(p)) { p -= 1; }
     let mut tries = 0u64;
     loop {
-        tries += 1;
-        let b = 1 + rng.below(p - 1);
-        let c = Curve { p, a: 0, b };
-        if let Some((n, g)) = c.prime_order(&mut rng) {
-            if n % 3 != 1 { continue; }
-            // zeta: first cube root of unity != 1 from the smallest generator candidate
-            let mut z = 0; for gg in 2..p { let t = powmod(gg, (p - 1) / 3, p); if t != 1 { z = t; break; } }
-            let zeta = [1, z, z * z % p];
-            // lambda: root of l^2 + l + 1 mod n matching psi(G) = (zeta x, y)
-            let d = match sqrt_mod(n - 3, n) { Some(d) => d, None => continue };
-            let i2 = inv(2, n);
-            let cands = [((n - 1 + d) % n) * i2 % n, ((n - 1 + n - d) % n) * i2 % n];
-            let psig = Pt { x: z * g.x % p, y: g.y, inf: false };
-            let mut cnt = 0u64; let mut lam = 0u64;
-            for &l in &cands { if c.mul(l, g, &mut cnt) == psig { lam = l; break; } }
-            if lam == 0 { continue; }
-            return Cell { c, n, g, zeta, lam, lam_adds: cnt, bits, cseed, tries };
+        while !(p % 3 == 1 && is_prime(p)) { p -= 1; }
+        // a prime p has only six twist orders; try 40 random b, then move to the next prime
+        for _ in 0..40 {
+            tries += 1;
+            let b = 1 + rng.below(p - 1);
+            let c = Curve { p, a: 0, b };
+            if let Some((n, g)) = c.prime_order(&mut rng) {
+                if n % 3 != 1 { continue; }
+                let mut z = 0; for gg in 2..p { let t = powmod(gg, (p - 1) / 3, p); if t != 1 { z = t; break; } }
+                let zeta = [1, z, z * z % p];
+                let d = match sqrt_mod(n - 3, n) { Some(d) => d, None => continue };
+                let i2 = inv(2, n);
+                let cands = [((n - 1 + d) % n) * i2 % n, ((n - 1 + n - d) % n) * i2 % n];
+                let psig = Pt { x: z * g.x % p, y: g.y, inf: false };
+                let mut cnt = 0u64; let mut lam = 0u64;
+                for &l in &cands { if c.mul(l, g, &mut cnt) == psig { lam = l; break; } }
+                if lam == 0 { continue; }
+                return Cell { c, n, g, zeta, lam, lam_adds: cnt, bits, cseed, tries };
+            }
         }
+        p -= 1;
     }
 }
 
