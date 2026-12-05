@@ -519,3 +519,27 @@ All configurations are within about 2 ms (3-4%) of the incumbent; the only
 structural effect is desc_block=512 using 2.2% fewer trials at slightly higher
 wall time, and restart_after >= 16384 saving about 1 ms (restarts are rare).
 No significant gain; the harness parameters are already near-optimal [pcc:unverified].
+
+## X. The 550-edge multiplier is not needed at practical b (c1 observation, not a mechanism)
+
+Akshima et al. Theorem 1 is stated with degree O(s^{9/10}); their Remark 1 says
+that for *every* constant c1 there is a contraction solver with
+D(s) = c1 s^{9/10} and T(s) = 2^{O(s/sqrt(log s))}.  A single vertex computing
+a*b mod p directly from its incident bits has degree 3b and poly(b) predicate
+evaluation time.  In a decomposition network with s ~ 30mb edges (m summands,
+m-1 additions, ~10 multiplications each with shared interface edges), the
+degree condition 3b <= c1 (30mb)^{0.9} gives
+
+  b = 2^16, m = 2:    c1 >= 0.26
+  b = 2^31, m = 2.37: c1 >= 0.64
+  b = 2^64, m = 2.83: c1 >= 5.3
+  b = 2^128, m = 3.36: c1 >= 385
+
+so for every practical b the multiplication can be a single vertex and the
+network size is s ~ 30mb instead of ~5500mb, a ~180x reduction [pcc:unverified].
+The asymptotic class 2^{O(s/sqrt(log s))} is unchanged, and with it the galactic
+nature of the algorithm (T(s) is still 2^{Theta(b/sqrt(log b))} with a huge
+constant), so this is a correction to the practical network size, not a new
+algorithm and not a route to 2^{o(b)} at real sizes [pcc:unverified].  The
+fine-grained Schonhage-Strassen network remains necessary only for b beyond
+~10^9.
