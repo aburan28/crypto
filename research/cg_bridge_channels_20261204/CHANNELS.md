@@ -13,7 +13,7 @@ discriminating experiment. `[pcc:unverified]`
 |---|---|---|---|
 | C1 | richer move sets (ray-class levels, conductor-n, level structures) | 1 (linear) / 3 (escape branch) | **linear branch measured at toys** (this round, conductors 2 and 5) |
 | C2 | bilinear pairings (Weil/Tate/Frey–Rück) | 2 | **measured dead** (this round, 5 instances) |
-| C3 | point-to-class encodings | 3 | **decomposed** (this round): branch (a) = C2-priced, branch (b) = Lane-1-obstructed; open core = non-equivariant computable invariants |
+| C3 | point-to-class encodings | 3 | **decomposed; residual named**: a transparent non-homomorphic encoding of the challenge group into fiber data — homomorphic ⇒ C2-priced, structured ⇒ Lane-1-screened, unstructured ⇒ birthday-measured |
 | C4 | self-pairing-type invariants | 3 | pairing reduction verified; ordinary-CM analogue unfound — residue open |
 | C5 | vectorization oracle as a charged primitive | 1 | priced, inert without C3 |
 | C6 | model-vs-reality cost gap | accounting | conservative direction, recorded |
@@ -120,8 +120,26 @@ equivariant maps.
   refrozen. **Open core**: a non-equivariant computable invariant of
   Q valued in D-free class data, an alphabet outside the level/fiber
   family, or C4's residue. None exhibited.
-- *Status*: **decomposed — the open core is the non-equivariant
-  computable-invariant class.**
+- *Sharpened this round* (`SELECTION_AUDIT.md`, `selection_audit.sage`,
+  frozen in SELECTION_AUDIT_RESULTS.json): a writing map is useless
+  without a reading — the bridge is a PAIR (write W: ⟨G⟩ → fiber, read
+  R: oracle-answer → d), i.e. a **transparent encoding** of the
+  challenge group into an oracle-solvable alphabet. Three cases:
+  homomorphic W is determined by w = W(G) of order N — computing
+  W(Q) = w^d without d is a conductor-N torsion correspondence =
+  branch (a), embedding-degree-priced; selector-structured W is Lane
+  1's world (screened non-exact on P-192); unstructured W is
+  birthday-limited — full enumeration at each toy: x mod n*
+  (capacity conductor) saturates at exactly n* slots with 2.7–9.1% of
+  d-pairs colliding, low-degree hashes 5.3–18.7%, Kummer 24–50%, and
+  the only near-injective cheap map is x itself whose reading is the
+  DLP; plus the representation floor — n-division field degrees at
+  capacity conductors (40/136/360/36 at n = 11/17/19/37) are ~n to
+  n², so capacity-conductor level data is an Ω(√N)-sized object.
+- *Status*: **the residual is named — a transparent non-homomorphic
+  encoding of ⟨G⟩ into ray-class fiber data; no candidate exists, and
+  its existence for any DLP-hard group would be a transfer attack per
+  se.**
 
 ## C4 — self-pairing-type invariants
 
