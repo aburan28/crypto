@@ -1,8 +1,10 @@
 # The escape criterion for the class-group ECDLP bridge
 
-Founding document of the bridge lane. Status: theory + first measurement
-(pairing channel). Everything tagged `[pcc:unverified]` where it is a claim
-about the world rather than a citation of machine-checked code.
+Founding document of the bridge lane. It states what a bridge must do to
+escape the machine-checked simulator, and how that sorts the candidate
+channels. Status: theory. Everything tagged `[pcc:unverified]` where it
+is a claim about the world rather than a citation of machine-checked
+code.
 
 ## 1. What is now machine-checked
 
@@ -58,11 +60,10 @@ and the exponent `v₁·v₂ = (a₁ + b₁D)(a₂ + b₂D)` is a **quadratic** 
 in D — outside the model's linear world. Every classical bilinear
 channel (Weil, Tate, Frey–Rück) transfers the DLP to the multiplicative
 group `F_{p^k}^×`, where `k` is the embedding degree; the price of the
-channel **is** the price of the DLP in the transfer field. This round
-measures that price at the lane's own instances (CHANNELS.md C2,
-`pairing_price.sage`): dead at every measured instance, with the generic
+channel **is** the price of the DLP in the transfer field. At the lane's
+own audited instances that price rules the channel out, with the generic
 61-bit prime-order instance at the **maximal** embedding degree `k = r−1`
-exactly.
+(CHANNELS.md, C2).
 
 ## 4. The organization of the bridge search
 
@@ -75,8 +76,8 @@ The criterion splits all candidate bridges into three classes:
    handle action stays in the linear-form world disturbs no layer of the
    proof. Such a bridge is bounded.
 2. **Bilinear interactions** transferring to `F_{p^k}^×`: priced by `k`
-   (measured dead here; the lab's K-163 transfer audit records MOV +
-   Frey–Rück at +243.9 bits over matched rho).
+   (the lab's K-163 transfer audit records MOV + Frey–Rück at +243.9
+   bits over matched rho).
 3. **Non-linear interactions with a different target**: the genuinely
    open class. Candidates: point-to-class encodings (C3 — construct a
    class-side instance from the challenge points whose vectorization
@@ -92,11 +93,11 @@ The criterion splits all candidate bridges into three classes:
   It organizes where a sub-√N bridge can and cannot come from.
 - The simulator's toy instances include one anomalous curve
   (`p = 61`, trace 1 — Smart-trivial DLP, pairings degenerate) and one
-  special-trace curve (`p = 149`, trace −1). Disclosed and flagged in
-  this round's frozen results: the toys measure the model's label
-  algebra, not instance security.
+  special-trace curve (`p = 149`, trace −1). Disclosed in the census
+  (CHANNELS.md, C6): the toys measure the model's label algebra, not
+  instance security.
 - The model **undercharges** real crater walks (one unit per move; a real
   walk of length L costs ~L isogeny computations) — the accounting gap
-  is conservative, in the safe direction for the bound (C6).
+  is conservative, in the safe direction for the bound.
 
 [pcc:unverified]
