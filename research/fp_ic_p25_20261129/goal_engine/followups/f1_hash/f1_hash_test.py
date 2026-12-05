@@ -186,6 +186,12 @@ def main():
         Y = (ys * ys) % p
         # sanity: Y - X = b on all affine points
         assert (((Y - X) % p)[1:] == b % p).all()
+        uq, inv = np.unique(X[1:], return_inverse=True)      # orbit classes (X determines the mu_6 orbit)
+        uqY = (uq + b) % p
+        def permX(g, uq=uq, inv=inv):
+            return np.concatenate(([0], g.permutation(uq)[inv]))
+        def permY(g, uqY=uqY, inv=inv):
+            return np.concatenate(([0], g.permutation(uqY)[inv]))
         # P+Q direct-addition check vs index arithmetic
         prng = random.Random(seed64(0, f"p{bits}:addcheck")); bad = 0
         for _ in range(3000):
@@ -210,14 +216,14 @@ def main():
             NCTL = 20
             for j in range(NCTL):
                 asd = seed64(k, f"p{bits}:negctlM:{j}"); ar = np.random.default_rng(asd)
-                AX = ar.integers(0, p, p)[X]; AY = (AX + b) % p   # label constant on mu_6 orbits (function of X)
+                AX = permX(ar); AY = (AX + b) % p   # orbit-permuted X labels, Y = X + b kept
                 run_labels("neg", AX, AY, s, t, u, p, rows, f"negctlM{j}/k{k}")
                 info[f"negctlM{j}_seed_k{k}"] = asd
             run_labels("true", X, Y, s, t, u, p, rows, f"true/k{k}")
             # independent negative control: iid random X and Y labels
             nsd = seed64(k, f"p{bits}:negctl")
             nr = np.random.default_rng(nsd)
-            RX = nr.integers(0, p, p)[X]; RY = nr.integers(0, p, p)[Y]   # independent random functions of X and of Y
+            RX = permX(nr); RY = permY(nr)   # X and Y labels permuted over orbits independently
             info[f"negctl_seed_k{k}"] = nsd
             run_labels("neg", RX, RY, s, t, u, p, rows, f"negctlIndep/k{k}")
             # positive control for homogeneity: labels linear in dlog with Y = X + b
