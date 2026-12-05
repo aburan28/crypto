@@ -616,7 +616,6 @@ fn qcheck_mode(p: u64, n: usize, json_out: Option<&str>) {
         let sq: Vec<u64> = xs.iter().map(|&x| mulmod(x, x, p)).collect();
         let s = elem(&sq, n);
         let en = xs.iter().fold(1u64, |acc, &x| mulmod(acc, x, p));
-        let inv_en = invmod(en, p);
         let mut w0 = 0u64;
         let mut w1 = 0u64;
         for j in 0..=n {
@@ -780,7 +779,7 @@ fn q_mode(p: u64, n: usize, lam_in: Option<u64>, json_out: Option<&str>) {
     let q_eval = |xs: &[u64]| -> u64 {
         let en = xs.iter().fold(1u64, |acc, &x| mulmod(acc, x, p));
         let num = p_eval(xs);
-        mulmod(num, powmod(invmod(en, p), (1u64 << (n - 3)) as u64, p), p)
+        mulmod(num, powmod(invmod(en, p), 1u64 << (n - 3), p), p)
     };
     // Weighted basis: wt(sigma_i) = 2i, wt(w0) = wt(w1) = n, total n*2^{n-3}.
     let weights: Vec<usize> = (1..=n - 2)
