@@ -1,0 +1,16 @@
+2026-12-05T22:59:53Z phase=cost smoke=False binary=/home/user/crypto/target/release/curve25519_family sha256=a7d8ee6a3c83983f5d25a225447c756a6c538c792f87683aca174a11f66aead4
+Traceback (most recent call last):
+  File "/home/user/crypto/research/curve25519_eprime_engine_20261205/run_cells.py", line 127, in <module>
+    main()
+    ~~~~^^
+  File "/home/user/crypto/research/curve25519_eprime_engine_20261205/run_cells.py", line 82, in main
+    rec = run_json(binary, ["twoisog", k], os.path.join(out, f"twoisog_k{k}.json"), {"k": k})
+  File "/home/user/crypto/research/curve25519_eprime_engine_20261205/run_cells.py", line 60, in run_json
+    os.replace(tmp, out_path)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'research/curve25519_eprime_engine_20261205/cells/twoisog_k16.json.tmp' -> 'research/curve25519_eprime_engine_20261205/cells/twoisog_k16.json'
+2026-12-05T23:01:34Z phase=cost smoke=False binary=/home/user/crypto/target/release/curve25519_family sha256=a7d8ee6a3c83983f5d25a225447c756a6c538c792f87683aca174a11f66aead4
+2026-12-05T23:01:34Z k=16 E' = w=65437,41309,12334 order_equal=True
+2026-12-05T23:01:34Z k=18 E' = w=262133,260101,34944 order_equal=True
+2026-12-05T23:01:34Z k=20 E' = w=1048573,63695,521141 order_equal=True
+2026-12-05T23:01:45Z cost k=16 t=4 arm=E: 10 frames x 20 targets done
