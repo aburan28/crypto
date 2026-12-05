@@ -207,13 +207,22 @@ def main():
             keep = (s + t) % N != 0
             s, t = s[keep], t[keep]; u = (s + t) % N
             info[f"pair_seed_k{k}"] = sd; info[f"pairs_k{k}"] = int(len(s))
+            NCTL = 20
+            for j in range(NCTL):
+                asd = seed64(k, f"p{bits}:negctlM:{j}"); ar = np.random.default_rng(asd)
+                AX = ar.integers(0, p, p)[X]; AY = (AX + b) % p   # label constant on mu_6 orbits (function of X)
+                run_labels("neg", AX, AY, s, t, u, p, rows, f"negctlM{j}/k{k}")
+                info[f"negctlM{j}_seed_k{k}"] = asd
             run_labels("true", X, Y, s, t, u, p, rows, f"true/k{k}")
-            # negative control: iid random labels on every point
+            # independent negative control: iid random X and Y labels
             nsd = seed64(k, f"p{bits}:negctl")
             nr = np.random.default_rng(nsd)
-            RX = nr.integers(0, p, N); RY = nr.integers(0, p, N)
+            RX = nr.integers(0, p, p)[X]; RY = nr.integers(0, p, p)[Y]   # independent random functions of X and of Y
             info[f"negctl_seed_k{k}"] = nsd
-            run_labels("neg", RX, RY, s, t, u, p, rows, f"negctl/k{k}")
+            run_labels("neg", RX, RY, s, t, u, p, rows, f"negctlIndep/k{k}")
+            # positive control for homogeneity: labels linear in dlog with Y = X + b
+            DX = (np.arange(N) * (p // N + 1) + 7) % p; DY = (DX + b) % p
+            run_labels("pos", DX, DY, s, t, u, p, rows, f"poscontrolXY/k{k}")
             # positive controls (dlog-based): additive hash of the index
             for fam in ("floor", "mod"):
                 for M in MS:
@@ -223,6 +232,26 @@ def main():
                     # dlog-driven labels fed through the same pair statistic
                     c2, z = additive_stat2(h[s], h[s], h[t], h[t], h[u], h[u], M)
                     rows.append((f"poscontrol/k{k}", "dlog2", fam, M, "add", c2, z))
+        # empirical (matched-control) z for XY cells: Y = X + b makes the pair label a function of X, so the
+        # chi2-vs-uniform z is a deterministic artifact; calibrate against 20 matched random controls.
+        emp = []
+        for k in SEEDS_K:
+            for fam in ("mod", "top"):
+                for M in MS:
+                    ctl = {r[0]: r[5] for r in rows if r[0].startswith("negctlM") and r[0].endswith(f"/k{k}")
+                           and r[1] == "XY" and r[2] == fam and r[3] == M and r[4] == "add"}
+                    vals = np.array(list(ctl.values()))
+                    for r in rows:
+                        if r[1] != "XY" or r[2] != fam or r[3] != M or r[4] != "add" or not r[0].endswith(f"/k{k}"):
+                            continue
+                        if r[0].startswith("negctlM"):
+                            o = np.array([v for t_, v in ctl.items() if t_ != r[0]])   # leave-one-out
+                        elif r[0].startswith(("true", "poscontrolXY")):
+                            o = vals
+                        else:
+                            continue
+                        emp.append((r[0], "XY", fam, M, "XYemp", r[5], float((r[5] - o.mean()) / o.std(ddof=1))))
+        rows.extend(emp)
         summary[bits] = info
         out.append((bits, p, rows))
         print(f"  done p={p}, cpu {time.process_time()-T0:.1f}s", flush=True)

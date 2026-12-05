@@ -327,6 +327,12 @@ def test_sqfree(k):
         for _ in range(3):
             nsf = [sqfree(r.randrange(lo, hi+1)) for _ in range(len(fv))]
             nulls.append(count(nsf))
+        # matched-size null: random integral cubics x^3+a'x+b' with |a'|<=2|a|, |b'|<=2|b| (no group law involved)
+        mc = []
+        for _ in range(5):
+            a2 = r.randrange(-2*abs(a)-1, 2*abs(a)+2); b2 = r.randrange(-2*abs(b)-1, 2*abs(b)+2)
+            v2 = [abs(x**3 + a2*x + b2) for x in range(1, X+1)]
+            mc.append(count([sqfree(v) for v in v2 if v != 0]))
         # planted control: add 30 integers s*t^2 (s = squarefree part of random existing value, t random 2..50) -> expect >= 30 extra same-class pairs
         pl = list(sf); pr = stream(seed, "sqplant-" + model)
         for _ in range(30): pl.append(sqfree(pr.choice(sf) * pr.randrange(2, 51)**2))
@@ -337,7 +343,7 @@ def test_sqfree(k):
             s1, s2 = pr.choice(sf), pr.choice(sf); g = math.gcd(s1, s2); pl3.append((s1//g)*(s2//g))
         _, pt3 = count(pl3)
         rows.append(dict(model=model, a=a, b=b, n_f=len(fv), distinct_sqfree=len(set(sf)), pairs_same_class=pairs, triples_square=tri,
-                         null_runs=nulls, plant_pairs=pp, plant_triples_from_pairs=pt, plant_triples_10=pt3))
+                         null_runs=nulls, matched_cubic_null=mc, plant_pairs=pp, plant_triples_from_pairs=pt, plant_triples_10=pt3))
     out["rows"] = rows
     return out
 
