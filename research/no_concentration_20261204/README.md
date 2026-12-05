@@ -356,3 +356,59 @@ from these counts is not formalised here.
 Reproduction: `cat D3Dispatch.lean d3_audit_checks.lean | lake env lean /dev/stdin`;
 `D3Counting.lean` as in section 12, with `D3Dispatch.olean` compiled first
 (the command is at the top of `d3_counting_audit_checks.lean`).
+
+## 14. Correction: the network theorem of section 12 was vacuous (Door4Classes.lean — added 2026-12-05)
+
+`Door4Network.door1_closed_of_tree_decomposition` (section 12, PR #6943)
+has a hypothesis that no constraint system can satisfy. Its `hcard` asks
+that for every triple of sets `(A, B, S)` the split relation `RelOf cs A B`
+have exactly `2 ^ (2 * b)` points. `RelOf` existentially quantifies the
+separator's variables, so its points are `(A, B)`-restrictions of
+solutions. For `A = B = ∅` the relation lives on singleton types and has at
+most one point: `Door4Classes.hcard_unsatisfiable`. The header's gloss ("for
+M_p: one per pair (x, y)") also fails for M_p whenever the separator
+contains an input bit, since the row `y = 0` collapses (every `x` gives
+`z = 0`). The implication is true; it says nothing.
+
+**The corrected statement** counts per separator assignment, which is what
+section 2, steps 8-9, say. The solutions whose S-restriction is `σ` inject
+into the one rectangle that `σ` produces; each rectangle has at most
+`2 ^ (b + 2 * eps)` points; there are at most `2 ^ (w + 1)` values of `σ`.
+So `2 ^ (2 * b) ≤ 2 ^ (w + 1) * 2 ^ (b + 2 * eps)`, with no loss. Same
+environment as section 12; audit clean (7 theorems and lemmas on the
+standard three axioms, no `sorryAx`).
+
+- `hcard_unsatisfiable` — the old `hcard` is false for every `cs`.
+- `exists_separating_bag_cover` — BridgeSep's separating bag, with the
+  coverage of the variables (`∀ x, x ∈ A ∨ x ∈ B ∨ x ∈ S`), which the
+  separator lemma's conclusion carries and BridgeSep does not restate.
+- `door1_closed_of_classes` — for a covering split: at least `2 ^ (2 * b)`
+  solutions, at most `2 ^ (b + 2 * eps)` points per rectangle, at most
+  `w + 1` separator variables, give `¬ (w ≤ b / 3)`.
+- `door1_closed_of_fibres` — the per-rectangle bound from `hfib` and
+  `hdisp`, as in `Door4Network.door1_closed_of_split`.
+- `door1_closed_of_tree_decomposition` — the corrected network theorem.
+- `sat_free_card` — the count hypothesis is satisfiable: the system without
+  constraints on `n` variables has `2 ^ n` solutions.
+
+What stays a hypothesis, and whether it can hold for M_p:
+
+- `hsol` — at least `2 ^ (2 * b)` solutions: true for M_p (one per pair
+  `(x, y)`); not discharged here, it needs the bit-vector model of M_p.
+- `hcover` — every variable on one side or in the bag: from the
+  decomposition (`TreeDecomposition.vcover`).
+- `hfib` — hScale through the assembly and the dispatches.
+- `hdisp` — the rectangle bound on the non-`Good` rectangles: the
+  dispatches in *rectangle* form. For D3 this is more than the count of
+  section 13, by the following reading (not a proof). At a D3 row
+  (`x = 2^j`) the fibre met in section 2's step 4 has, off the exceptional
+  vectors, `2 ^ (d − m)` points, with `m` the number of A-pattern positions
+  on free bits; that exceeds `2 ^ (d − ℓ + ε)` when `m < ℓ − ε`. Any
+  balanced split with `d ≤ ⌊3b / 4⌋` admits a choice of `Z_A` with `m = 0`.
+  The rectangle bound would then have to come from the A-side, which needs
+  an agreement statement about products over a subcube, of the kind of the
+  form (star).
+
+Reproduction: as in section 12, with `Door4Network.olean` compiled after
+`BridgeSep.olean` and `Door4FromFibres.olean` (the commands are at the top
+of `door4_classes_audit_checks.lean`).
