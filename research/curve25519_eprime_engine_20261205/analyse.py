@@ -51,8 +51,8 @@ two = {j["ext"]["k"]: j for j in load("twoisog_")}
 # transport cost per target (derived): one phi evaluation; inversion charged as 1.5 ceil(log2 p) mults
 for k, j in two.items():
     c = j["transport_cost_per_point"]
-    p = j["e"]["p"]
-    mults = c.get("mul", 0) + c.get("inv", 0) * 1.5 * math.ceil(math.log2(p))
+    p = j["E"]["p"]
+    mults = c.get("multiplications", 0) + c.get("inversions", 0) * 1.5 * math.ceil(math.log2(p))
     res["transport"][k] = {"constants": c, "charged_mults_per_target": mults, "inversion_rule": "1.5*ceil(log2 p) multiplications (Fermat), derived"}
 
 # census: mean coverage per (k, t, arm)
@@ -110,7 +110,7 @@ for k in K_LIST:
                                    "descriptors_E": desc.get((k, t, "E")), "descriptors_Ep": desc.get((k, t, "Ep"))}
         P3.append({"k": k, "t": t, "ratio": pt, "in_band": 0.90 <= pt <= 1.10, "descriptors_equal": same})
         # P4: derived cost per relation = cost per target / (coverage / (r-1)) + transport (E' only)
-        r = two[k]["e"]["r"]
+        r = two[k]["E"]["r"]
         cE, cEp = by.get((k, t, "E")), by.get((k, t, "Ep"))
         if cE and cEp:
             tr = res["transport"][k]["charged_mults_per_target"]
@@ -137,7 +137,7 @@ for c in yld:
     rows = c["per_target"]
     hits = sum(1 for rw in rows if rw.get("complete") and not rw.get("inconsistent"))
     n = len(rows)
-    r = two[e["k"]]["e"]["r"]
+    r = two[e["k"]]["E"]["r"]
     # exact coverage of frame j = 0 of the same arm from the census cells
     cen = [x for x in census if x["ext"]["k"] == e["k"] and x["ext"]["t"] == e["t"] and x["ext"]["arm"] == e["arm"] and x["ext"]["j"] == 0]
     if not cen:

@@ -17,7 +17,7 @@ N_FRAMES_CENSUS = 200                       # translation frames per (arm, k, t)
 COST_FRAMES = {4: 10, 5: 10, 6: 5}          # frames per (arm, k, t) for the F4 cost cells
 COST_TARGETS = {4: 20, 5: 20, 6: 10}        # targets per cost cell
 YIELD_CELLS = [(16, 4), (16, 5)]            # (k, t): engine hit rate against the exact census
-YIELD_TARGETS = 20000
+YIELD_TARGETS = {4: 20000, 5: 10000}
 CAP_S = 600
 MMAX = 2
 
@@ -82,8 +82,8 @@ def main():
         rec = run_json(binary, ["twoisog", k], os.path.join(out, f"twoisog_k{k}.json"), {"k": k})
         if "error" in rec:
             say(f"twoisog k={k} failed: {rec['stderr'][:200]}"); sys.exit(2)
-        curves[k] = {"E": str(k), "Ep": rec["e2"]["w_arg"], "E_aa": str(k), "p": rec["e"]["p"]}
-        say(f"k={k} E' = {rec['e2']['w_arg']} order_equal={rec['e2']['order'] == rec['e']['order']}")
+        curves[k] = {"E": str(k), "Ep": rec["E2"]["w"], "E_aa": str(k), "p": rec["E"]["p"]}
+        say(f"k={k} E' = {rec['E2']['w']} order_equal={rec['E2']['order'] == rec['E']['order']}")
     if phase == "curves":
         return
     frames_census = 20 if smoke else N_FRAMES_CENSUS
@@ -112,7 +112,7 @@ def main():
                     say(f"cost k={k} t={t} arm={arm}: {nf} frames x {nt} targets done")
     if phase in ("yield", "all"):
         for (k, t) in YIELD_CELLS:
-            n = 200 if smoke else YIELD_TARGETS
+            n = 200 if smoke else YIELD_TARGETS[t]
             for arm in ("E", "Ep"):
                 lo = frame_lo(curves[k]["p"], k, t, TAG[arm], 0, smoke)
                 seed = f4_seed(k, t, TAG[arm], 999, smoke)

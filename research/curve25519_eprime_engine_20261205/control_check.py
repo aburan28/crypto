@@ -19,6 +19,7 @@ CONTROLS = [
      ["f4sub", "p=16777141,A=7842", "subflat", "12", "0", "mont", "3", "sym", "6", "20264120", "7200"]),
 ]
 out = {"binary_sha256": sha, "controls": [], "ok": True}
+RATIOS = []
 for rel, args in CONTROLS:
     rec = json.load(open(os.path.join(R, rel)))
     env = dict(os.environ, RAYON_NUM_THREADS="1")
@@ -30,8 +31,19 @@ for rel, args in CONTROLS:
         new = json.loads(pr.stdout)
         want = [(t["target_x"], t["field_ops"]) for t in rec["per_target"]]
         got = [(t["target_x"], t["field_ops"]) for t in new["per_target"]]
-        row.update(ok=(want == got), recorded=want, new=got, recorded_mean=rec["mean_field_ops"], new_mean=new["mean_field_ops"])
+        targets_ok = [w[0] for w in want] == [g[0] for g in got]
+        ratios = [g[1] / w[1] for w, g in zip(want, got)]
+        row.update(targets_exact=targets_ok, recorded=want, new=got, unit_ratios=ratios,
+                   recorded_mean=rec["mean_field_ops"], new_mean=new["mean_field_ops"])
+        RATIOS.extend(ratios)
+        row["ok"] = targets_ok
     out["ok"] = out["ok"] and row["ok"]
     out["controls"].append(row)
+# Disclosure: ratio of new to recorded field_ops per target (the upstream unit change; see PROTOCOL "Unit note")
+if RATIOS:
+    m = sum(RATIOS) / len(RATIOS)
+    out["unit_factor_mean"] = m
+    out["unit_factor_spread"] = max(abs(x - m) / m for x in RATIOS)
+    out["unit_factor_constant"] = out["unit_factor_spread"] <= 1e-3   # disclosure only (not a criterion)
 json.dump(out, open(os.path.join(H, "control_check.json"), "w"), indent=1)
-print(json.dumps({"ok": out["ok"], "sha256": sha, "cells": [(c["cell"], c["ok"]) for c in out["controls"]]}, indent=1))
+print(json.dumps({"ok": out["ok"], "sha256": sha, "unit_factor": out.get("unit_factor_mean"), "spread": out.get("unit_factor_spread"), "cells": [(c["cell"], c["ok"]) for c in out["controls"]]}, indent=1))

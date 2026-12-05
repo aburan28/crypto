@@ -1,6 +1,9 @@
 # The E' engine check: x-frames on the 2-isogenous curve E' = E/<T0> against E, at engine cost (frozen before data)
 
 Status: DRAFT until the freeze commit named in `FREEZE.md`; no confirmatory data before that commit.
+Pre-freeze amendments (2026-12-05, before any data, recorded in git): P7 reworded twice (first to a
+constant unit factor, then, when the factor was found to be cell-dependent, to the target sequences only) and the
+yield sizes set after the instrument control and the smoke; see "Unit note".
 
 ## Question
 
@@ -41,8 +44,8 @@ inversion and a few multiplications per target.
   (N = 20 targets) and j < 5 at t = 6 (N = 10), `SEED = 2026120500 + 100000 (tag + role) + 10000 k + 1000 t
   + j`. Unit: `field_ops` (counted F_p multiplications of the F4 row reduction) per target, complete
   targets only; system descriptors `n_vars, sym_terms, input_terms, input_degree`.
-- Yield cells: `f4sub` with N = 20,000 targets on frame j = 0 of arms E and E' at (k, t) in {(16, 4),
-  (16, 5)}, SEED with j = 999; a hit is a target with `complete` and not `inconsistent`.
+- Yield cells: `f4sub` with N = 20,000 targets at (16, 4) and N = 10,000 at (16, 5) on frame j = 0 of
+  arms E and E', SEED with j = 999; a hit is a target with `complete` and not `inconsistent`.
 - Transport: per-target charge of one phi evaluation from `twoisog`'s `transport_cost_per_point`,
   inversions charged at 1.5 ceil(log2 p) multiplications (Fermat; derived), added to the E' arm's cost
   per target in P4.
@@ -71,10 +74,25 @@ rate: hits against N * coverage(j = 0) / (r - 1), z = (hits - expected) / sqrt(e
   t = 4 and 5 in all 6 cells; the transport share of the E' per-target cost is below 1e-3.
 - P5 (engine hits = census): in the 4 yield cells, |z| <= 3.
 - P6 (A/A, negative control): the A/A ratio's CI contains 1 in at least 8 of the 9 (k, t) cells.
-- P7 (instrument): the binary's sha256 in every cell record equals the freeze value; the new binary
-  reproduces the per-target `field_ops` and `target_x` of three recorded cells exactly
-  (`control_check.py`: flat study k = 20 subflat D = 12 m = 3, D = 7 m = 4, and the k = 24 explicit
-  Montgomery member D = 12).
+- P7 (instrument): the binary's sha256 in every cell record equals the freeze value, and the new binary
+  reproduces the per-target `target_x` sequences of three recorded cells exactly (`control_check.py`:
+  flat study k = 20 subflat D = 12 m = 3, D = 7 m = 4, and the k = 24 explicit Montgomery member
+  D = 12), which binds the curve, generator and seed paths that the engine edit refactored. The
+  recorded `field_ops` are not reproduced (see "Unit note"); their per-cell ratios are recorded as a
+  disclosure, not a pass criterion.
+
+## Unit note (found before the freeze, 2026-12-05)
+
+The F4 library on today's main counts `field_ops` differently from the binary of 2026-11-15 (5abc70ba)
+on identical systems, and not by one factor: the recorded flat-study cells give 90,960,567 against
+27,263,959 per target at k = 20 subflat D = 12 m = 3 (3.336x; the same at the k = 24 member), and
+66,510,502 against 24,975,934 at D = 7 m = 4 (2.663x), with identical targets. A binary built from main
+without this task's engine edit gives the same new values, so the change is upstream (this clone is
+shallow; the commit is not bisected here). This study compares E against E' within one binary, so its
+ratios do not depend on the unit, but its absolute `field_ops` must not be compared with the wave-6 and
+flat-study numbers. The smoke also showed that the per-target cost is identical between E and E' to the
+last digit (the F4 run does not depend on the curve coefficients), so P3 is expected to hold exactly and
+P4 reduces to the inverse of the coverage ratio plus the transport term.
 
 ## Verdict rule
 
@@ -88,7 +106,7 @@ cannot change those orders.
 ## Budget and disclosures
 
 Estimated < 2 h CPU on one core (census 5,400 cheap calls; cost 2 x 3 x (10 x 20 + 10 x 20 + 5 x 10)
-F4 runs; yield 4 x 20,000 small F4 runs). Smoke (role 8 seeds, 20 frames, 3 targets, 200 yield
+F4 runs at about 0.04, 0.22 and 2.3 s per target; yield 2 x 20,000 + 2 x 10,000 small F4 runs). Smoke (role 8 seeds, 20 frames, 3 targets, 200 yield
 targets) under `smoke/`, labelled "smoke, not data". No Conductor task (not installed here), EKS run,
 S3 checkpoint (the upload token expired on 2026-11-12 and the AWS CLI is absent), benchrec record,
 VALIDATION.json or pcc claim is reachable from this runtime; the research knowledge base and the lead
