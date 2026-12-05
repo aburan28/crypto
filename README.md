@@ -721,6 +721,43 @@ degree rises with the factor base (6, 7, at least 8 at $|V| = 6, 12, 36$) and th
 then a timeout); $m = 4$ took 1.6 s at $|V| = 6$ and crashed msolve at $|V| = 12$. The measured degree
 grows, as the later critiques of the first-fall-degree heuristic found.
 
+## Integer conditions and additive energy: closing the last loophole
+
+`THEORY.md` §5 explains the flat spectra by the equidistribution of *low-degree* coordinate
+conditions, and §6b explains why that does not stop index calculus in $\mathbb{F}_p^*$: there the
+factor base is an *integer* condition on a lift (smoothness), invisible modulo $p$. The last
+loophole was therefore a factor base cut out by an integer, non-algebraic condition on $x(R')$.
+This round tests it, and measures the §4 barrier directly (`pdpsat/informative_integer.py`,
+`pdpsat/energy.py`; `results/INFORMATIVE.md`, `results/energy.json`, `results/smooth_check.json`).
+
+**Battery 3** (25 features, same harness: two 18-bit curves, mutual information against 200 label
+permutations, Bonferroni over all 250 tests now in the file, threshold $z > 3.94$, replication on
+the held-out curve required): smoothness of $x$, $x + 1$, $p - x$ and $y$ as integers ($B = 64$, 256,
+1024, and the largest prime factor), number of prime factors with and without multiplicity,
+primality, smallest prime factor, representability by $a^2 + b^2$ and $a^2 + ab + b^2$ over
+$\mathbb{Z}$, and 2-adic valuations of $x + 1$ and $p - x$. Nothing replicates. The largest score
+on curve A is 3.09 ($x = a^2 + b^2$, $D_2$; held-out $-0.66$). The one held-out-only hit, "$x$ is
+1024-smooth" at $z = 5.02$ on curve B, is the same curve that produced the earlier size-of-$x$
+artefacts, and smoothness correlates with size; on eight fresh curves it gives a pooled
+$z = -0.43$. The positive control fires at $z = 258$ and 288 as before.
+
+**Additive energy.** For $A = \pm\mathcal F$ in $E(\mathbb{F}_p) \cong \mathbb{Z}/N$,
+$E(A) = \#\{(a, b, c, d) \in A^4 : a + b = c + d\}$, computed from the discrete logarithms, for three
+factor bases of equal size on the same curve, against 40 random symmetric sets of that size and an
+arithmetic progression of that size as the positive control (six 18-bit curves, $|A| = 444$ to 824):
+
+| factor base | $E(A)$ / mean $E$(random), range over curves | $z$ range | progression / random |
+|---|---|---|---|
+| interval $x < 2^9$ | 0.9956 to 1.0023 | $-1.23$ to $+0.52$ | 73 to 83 |
+| subgroup of $\mathbb{F}_p^*$ (4 curves had a divisor of the right size) | 0.9973 to 1.0038 | $-0.96$ to $+0.70$ | 18 to 87 |
+| $x$ a $B$-smooth integer, $B$ chosen for equal size | 0.9956 to 1.0010 | $-1.32$ to $+0.32$ | 73 to 83 |
+
+Every cheap factor base has the additive energy of a random set of its size, to within 0.4%,
+while a set with the structure an attacker would need (the progression, which cannot be built
+without discrete logarithms) has 18 to 87 times more. This is the content of §4 measured whole
+rather than through one Fourier coefficient. No structure was found, so there is no new decomposer
+and no speedup over the index-calculus baseline to report from this round.
+
 ## Files
 
 - `pdpsat/cnf.py`: the CNF builder and arithmetic gadgets.
@@ -744,7 +781,7 @@ grows, as the later critiques of the first-fall-degree heuristic found.
 - `pdpsat/rr.py`: decomposition through the Riemann-Roch space $L((m+1)O)$.
 - `pdpsat/semaev_chain.py`: Semaev's split summation system under F4.
 - `THEORY.md`: the barriers behind the negative results, and what a breakthrough would need.
-- `pdpsat/informative.py` (+ `informative_features.py`, `informative_isogeny.py`, `informative_lattice.py`), `fourier.py`, `fourier_null.py`, `learn.py`: the search for an informative structure.
+- `pdpsat/informative.py` (+ `informative_features.py`, `informative_isogeny.py`, `informative_lattice.py`, `informative_integer.py`), `fourier.py`, `fourier_null.py`, `learn.py`, `energy.py`: the search for an informative structure, and the additive energy of cheap factor bases.
 - `results/`: raw per-job JSON lines, the rendered report, the index-calculus run.
 
 ## References
