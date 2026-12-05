@@ -35,11 +35,21 @@ bound covers it. The cross-curve pairing reduction e(phi U, phi V) =
 e(U, V)^deg(phi) is verified at all four toys: pairing-type quantities
 carry no more than the C2-priced channel.
 
-Open after round 2: C3 (point-to-class encodings — the main target,
-screened by Lane 1's descent-consistency machinery), C4's residue (an
-ordinary-CM self-pairing analogue — none found computable at toy
-scale), and C1's escape branch (a move with non-linear label action —
-none exhibited). Observations only, no verdict; no leaderboard or
+Round 3 (`C3_DICHOTOMY.md`, `c3_capacity.sage`, frozen in
+C3_CAPACITY_RESULTS.json): C3 is DECOMPOSED — an encoding must write d
+into a class-side alphabet of capacity >= N; conductor r means the
+C2-priced r-division field, conductor coprime to r means a D-free
+alphabet whose writing map is a computable invariant of Q (the Lane-1
+selector world). Measured: subgroup quotients are D-free (the
+quotient by the challenge subgroup is the endomorphism pi - [1]
+itself, j(E/<[d]G>) = j(E_0) for all d at all toys); the capacity
+ladder (Frobenius-algebra units — inert/split/ramified) puts the
+conductor needed to host r values at ~ sqrt(r) (measured
+11/17/19/37 vs sqrt(r) ~ 8/12/19/31); the branch-(a) prices refrozen
+(k = 30/176/966, generic61 r-1). The open core after decomposition: a
+non-equivariant computable invariant of Q valued in D-free class
+data, an alphabet outside the level/fiber family, or C4's residue —
+none exhibited. Observations only, no verdict; no leaderboard or
 performance-graph change. [pcc:unverified]
 
 ## Reproduction
@@ -59,4 +69,6 @@ sage pairing_price.sage   # ~5 s, writes PAIRING_PRICE_RESULTS.json
 - `pairing_price.sage` / `PAIRING_PRICE_RESULTS.json` — round 1 (C2).
 - `ray_class_audit.sage` / `RAY_CLASS_AUDIT_RESULTS.json` — round 2
   (C1 linear branch + C4 reduction).
+- `C3_DICHOTOMY.md` / `c3_capacity.sage` / `C3_CAPACITY_RESULTS.json`
+  — round 3 (the C3 decomposition and capacity audit).
 - `RESULTS_HASHES.txt` — SHA-256 hashes.
