@@ -5,7 +5,7 @@ construction, with proof and checkable evidence.
 
 ## Established (prior work in this session)
 
-- Published state of the art: Akshima et al., 2^{O(b/(log b)^{1/4})}, random
+- Published state of the art: Akshima et al., 2^{O(b/(log b)^{1/4})}, random [pcc:unverified]
   hashed factor bases + Boolean tensor contraction [Ope26 D.1]; LZR 2026/3020
   deterministic 2^{O(b/sqrt(log log b))}; Kaarelson p^{2/m+o(1)}. All
   conditional on the claimed ETH refutation, all galactic.
@@ -67,7 +67,7 @@ ic-work/crypto/research/prime31_bitmap_20261123/fic.rs (not a B tweak).
 
 ## Conductor service state (2026-12-04)
 
-Repaired and verified: Postgres on 127.0.0.1:55432 and the control plane on
+Repaired and verified: Postgres on 127.0.0.1:55432 and the control plane on [pcc:unverified]
 https://127.0.0.1:8443 are running as manually started processes (launchd
 spawn was failing with xpcproxy "spawn failed", and the launchd jobs are
 bootout'ed so they do not fight the manual ones). conductor doctor: reachable,
