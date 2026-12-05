@@ -412,3 +412,32 @@ What stays a hypothesis, and whether it can hold for M_p:
 Reproduction: as in section 12, with `Door4Network.olean` compiled after
 `BridgeSep.olean` and `Door4FromFibres.olean` (the commands are at the top
 of `door4_classes_audit_checks.lean`).
+
+## 15. The model: `M_p` as a constraint system, and its solution count (MpModel.lean — added 2026-12-05)
+
+The count hypothesis of section 14 is a fact about `M_p`. Same environment
+as section 12; audit clean (10 theorems and lemmas on subsets of the
+standard three axioms, no `sorryAx`).
+
+- The terminals are the `b` bits of `x`, the `b` bits of `y` and the `b`
+  bits of `z` (`Var b`); an assignment is a point of `M_p` when its z-bits
+  are the bits of `x · y mod p` (`IsMp`). No assumption on `p`.
+- `card_mp` — `M_p` has exactly `2 ^ (2 * b)` points: one per pair `(x, y)`.
+  `check_b3_mp` — at `b = 3`, `p = 7`: 64 points, by kernel reduction.
+- `mpConstraint`, `sat_mpConstraint` — one constraint on all the terminals
+  whose solutions are exactly the points of `M_p`.
+- `card_sat_of_model` — every constraint system whose solutions are the
+  points of `M_p` has `2 ^ (2 * b)` solutions: the `hsol` of section 14.
+- `door1_closed_of_mp` — for every constraint system with the solutions of
+  `M_p` and every tree decomposition of its scope cliques, `hfib` and
+  `hdisp` give `¬ (w ≤ b / 3)`.
+
+So for `M_p` the chain has two inputs left: `hfib` (hScale through the
+assembly and the dispatches) and `hdisp` (the rectangle-form dispatches:
+section 2's step 6 lists D1 by injectivity and D2 as not done, and section
+14 records that D3 needs more than its count). The split and the coverage
+of the variables are BridgeSep's; nothing in this section depends on the
+bit-level structure beyond the count.
+
+Reproduction: as in section 14, with `Door4Classes.olean` compiled first
+(the commands are at the top of `mp_model_audit_checks.lean`).
