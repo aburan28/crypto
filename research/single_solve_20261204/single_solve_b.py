@@ -150,6 +150,9 @@ def main():
                             idx3.append(1)
     print(f"list A (signed 3-sums): {sum(len(v) for v in triples.values())}")
     # signed 4-sums (all signs), compact storage: x, y, packed (idx|signs)
+    # Four low sign bits, then four non-overlapping fields sized for 0..n-1.
+    index_bits = max(1, (n-1).bit_length())
+    index_mask = (1 << index_bits)-1
     qx, qy, qp = [], [], []
     for i in range(n):
         Pi, Ni = base[i], neg(base[i])
@@ -172,9 +175,9 @@ def main():
                                     S = add(S123, A4)
                                     if S:
                                         qx.append(S[0]); qy.append(S[1])
-                                        qp.append((i << 24) | (j << 18) | (k << 12) |
-                                                  (l << 6) | (s1 << 3) | (s2 << 2) |
-                                                  (s3 << 1) | s4)
+                                        qp.append((i << (4+3*index_bits)) | (j << (4+2*index_bits)) |
+                                                  (k << (4+index_bits)) | (l << 4) |
+                                                  (s1 << 3) | (s2 << 2) | (s3 << 1) | s4)
     print(f"list B (signed 4-sums): {len(qx)}")
     # targets
     secret = 1 + rng.randrange(r - 1)
@@ -190,8 +193,10 @@ def main():
             if T is None: continue
             bucket = triples.get(T[0], ())
             if not bucket: continue
-            i = (pack >> 24) & 63; j = (pack >> 18) & 63
-            k = (pack >> 12) & 63; l = (pack >> 6) & 63
+            i = (pack >> (4+3*index_bits)) & index_mask
+            j = (pack >> (4+2*index_bits)) & index_mask
+            k = (pack >> (4+index_bits)) & index_mask
+            l = (pack >> 4) & index_mask
             s1 = (pack >> 3) & 1; s2 = (pack >> 2) & 1
             s3 = (pack >> 1) & 1; s4 = pack & 1
             for (tri, tsigns, y3) in bucket:
