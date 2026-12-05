@@ -30,6 +30,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 ## Active items
 - [ ] Sub-quadratic PM-basis matrix generator for block Wiedemann (divide-and-conquer order basis + Karatsuba poly mult; `Generator::{Iterative,PmBasis,Auto}`), the study's open block-Wiedemann lever; verify same σ-basis as the iterative path, measure generator cost/wall vs L (Claude Code, started 2026-12-05, branch claude/lp-graph-pmbasis-20261205)
 
+- [ ] Reduce plane-quartic Picard reduction work with rank-based early exits and measure cold Diem on fresh synthetic targets (Codex, started 2026-12-05, branch codex/plane-quartic-rank-shortcuts-20261205) — PR #6887
+
 - [ ] Restore literature-watch tracking and journal custody for merged PR #6873 (ChatGPT, started 2026-12-04, branch lane/literature-watch-custody-20261204, PR #6877): original source record and journal restored; review and hosted checks pending.
 - [ ] Assess evidence and defensive security-estimate scope of ePrint 2026/3122 (ChatGPT, started 2026-12-04, branch lane/supersingular-source-risk-review-20261204, PR #6873): proposal in research/supersingular_source_risk_review_20261204/PROPOSAL.md; independent source review and prose checks pending.
 - [ ] Review ePrint 2026/3150 generic MQ F4 matrix-width and cost bounds against the source hypotheses (ChatGPT, started 2026-12-04, branch lane/f4-mq-complexity-source-audit-20261204, PR #6871; primary abstract assessed, full manuscript and independent proof audit pending).
