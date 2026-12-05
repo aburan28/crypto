@@ -338,7 +338,7 @@ fn main() {
             31337,
             1 << 10,
         ) {
-            for (_k, row) in basis.rows.iter().enumerate() {
+            for row in basis.rows.iter() {
                 let mut acc = 0u64;
                 for col in 0..need {
                     acc = fexp.add(acc, fexp.mul(row[col], fexp.to_mont(truth[col])));
