@@ -5,6 +5,13 @@ Date: 2026-12-04. Lead F (X6 extensions), same harness as X6
 r = 1511997841, planted dlog, 3|4 MITM, on-curve verification, full-RREF
 elimination over F_r with back-substitution).
 
+**2026-12-05 correction:** the historical n=75 census below used overflowing
+six-bit quad indices. See [the packing audit](packing_audit_20261205/README.md)
+for the corrected counts and limitations. The historical files are retained;
+the recovered scalar remains valid. The multiplicity decrease in finding 3
+must not be attributed to increasing n from these affected counts.
+The source now sizes the index fields from n. [pcc:unverified]
+
 ## The sweep (`sweep.log`, `single_solve_n{34,45,60,75}.json`)
 
 | n | density a = ln n/ln r | raw sols/target | distinct patterns/target | rank after 5 targets (or 2) | k recovered |

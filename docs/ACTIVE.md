@@ -32,7 +32,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [ ] Reduce plane-quartic Picard reduction work with rank-based early exits and measure cold Diem on fresh synthetic targets (Codex, started 2026-12-05, branch codex/plane-quartic-rank-shortcuts-20261205) — PR #6887
 
-- [ ] Correct X6b quad-index packing above 64 factor-base points (Codex, started 2026-12-05, branch codex/fix-x6b-quad-packing-20261205).
+- [x] Correct X6b quad-index packing above 64 factor-base points (Codex, started 2026-12-05, branch codex/fix-x6b-quad-packing-implementation-20261205; implementation follow-up to PR #6889).
 
 - [ ] Restore literature-watch tracking and journal custody for merged PR #6873 (ChatGPT, started 2026-12-04, branch lane/literature-watch-custody-20261204, PR #6877): original source record and journal restored; review and hosted checks pending.
 - [ ] Assess evidence and defensive security-estimate scope of ePrint 2026/3122 (ChatGPT, started 2026-12-04, branch lane/supersingular-source-risk-review-20261204, PR #6873): proposal in research/supersingular_source_risk_review_20261204/PROPOSAL.md; independent source review and prose checks pending.
