@@ -1296,12 +1296,7 @@ fn validate(
                 let field_identity = steps.iter().all(|step| {
                     step.z.1 != 0
                         && step.zp.1 != 0
-                        && s3_direct(
-                            e,
-                            pair_value(p, step.z),
-                            step.x,
-                            pair_value(p, step.zp),
-                        ) == 0
+                        && s3_direct(e, pair_value(p, step.z), step.x, pair_value(p, step.zp)) == 0
                 });
                 // The network's language is "S3 = 0 with a Thue certificate
                 // inside the word widths". An honest step for which
@@ -1379,9 +1374,7 @@ fn validate(
                                         match field {
                                             0 => perturbed[0].a.0 += 1,
                                             1 => perturbed[0].qa += 1,
-                                            2 if witnesses[0].t1p.0 != 0 => {
-                                                perturbed[0].t1p.1 += 1
-                                            }
+                                            2 if witnesses[0].t1p.0 != 0 => perturbed[0].t1p.1 += 1,
                                             2 => continue,
                                             _ => perturbed[0].qclose += 1,
                                         }
