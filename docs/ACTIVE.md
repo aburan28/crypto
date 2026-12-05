@@ -31,6 +31,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [x] Export per-matrix quotient-F4 telemetry from m31_native via a new committed entry point (`src/bin/matrix_telemetry.rs`): `producer_json` recorded only `"matrices": len()`, discarding `MatrixStat` columns/rows/nonzeros, which left a reported 6-summand preprocessing count uncheckable. Exact counts only; pinned producer path left byte-identical (Claude Code, completed 2026-12-05, branch claude/m31-matrix-telemetry-20261205, PR #6891)
 
 
+- [ ] Review ePrint 2026/3138 defensive EndRing security-estimate evidence (ChatGPT, started 2026-12-04, branch lane/endring-3138-source-review-20261204, PR #6895): proposal committed at research/endring_3138_source_review_20261204/PROPOSAL.md; manuscript retrieval, independent review and local validation pending.
+
 - [ ] Review and preregister generic one-step binary product reference fixtures (ChatGPT, started 2026-12-04, branch lane/one-step-binary-product-fixtures-20261204, PR #6890): source review and proposed correctness protocol in research/one_step_binary_product_fixtures_20261204/PROPOSAL.md; local lint and independent review pending.
 - [ ] Sub-quadratic PM-basis matrix generator for block Wiedemann (divide-and-conquer order basis + Karatsuba poly mult; `Generator::{Iterative,PmBasis,Auto}`), the study's open block-Wiedemann lever; verify same σ-basis as the iterative path, measure generator cost/wall vs L (Claude Code, started 2026-12-05, branch claude/lp-graph-pmbasis-20261205)
 
