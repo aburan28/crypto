@@ -122,9 +122,10 @@ mod model {
     pub const SCHEMA: &str = "sggm-census/v1";
     pub const TOOL: &str = "sggm_census 0.1.0";
 
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
     #[serde(rename_all = "snake_case")]
     pub enum Verdict {
+        #[default]
         Kill,
         Permissive,
         Vacuous,
@@ -149,7 +150,7 @@ mod model {
         }
     }
 
-    #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize)]
     #[serde(rename_all = "snake_case")]
     pub enum SourceKind {
         #[default]
