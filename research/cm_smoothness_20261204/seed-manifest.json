@@ -1,0 +1,54 @@
+{
+  "manifest": "isogeny-labs/experiment-seeds/v1",
+  "study_id": "crypto/cm-smoothness/2026-12-04/v1",
+  "status": "Frozen with the committed run. The exploratory runs of 2026-12-04 used the same Python seed but an unseeded Sage randstate, so their curves differ from the committed ones.",
+  "master_seed": {
+    "decimal": 20261204,
+    "hex_256_big_endian": "0000000000000000000000000000000000000000000000000000000001352954",
+    "width_bits": 64,
+    "encoding": "unsigned integer, decimal in the script"
+  },
+  "generators": [
+    {
+      "name": "python",
+      "library": "CPython random.Random",
+      "algorithm": "MT19937",
+      "initialization": "random.Random(20261204)",
+      "version": "CPython 3.14.3 inside the Sage virtualenv",
+      "consumed_by": "every sampler in cm_smooth.py except random_prime"
+    },
+    {
+      "name": "sage",
+      "library": "sage.misc.randstate",
+      "initialization": "set_random_seed(20261204)",
+      "version": "SageMath 10.10.rc0 (2026-09-17)",
+      "consumed_by": "random_prime in find_curve only"
+    }
+  ],
+  "streams": [
+    {
+      "id": "curve-search",
+      "generators": ["sage", "python"],
+      "use": "random_prime(2^bits, lbound=2^(bits-1)); coefficients a, b from randrange(1, p-1)",
+      "order": "bits 13, 16, 19, 22 in that order; a curve is kept when N is prime and t != 0",
+      "fixed_input": "the fifth instance is fixed: y^2 = x^3 - 3x + 21 mod 2147483647"
+    },
+    {"id": "e1-checks", "generators": ["python"], "use": "random elements for the ring-homomorphism and class-invariance checks"},
+    {"id": "e2-classes", "generators": ["python"], "use": "random classes m for the enumeration: 256 at 2^13, 2^16, 2^19; 128 at 2^22"},
+    {"id": "e4-scalars", "generators": ["python"], "use": "secret exponent, calibration constant, target scalar and representative offsets, 25 trials per instance"},
+    {"id": "e5-hybrid", "generators": ["python"], "use": "calibration constant, 1000 known-log and 1000 unknown-log targets, sampled pairs (a, b) on the 2^16 instance"}
+  ],
+  "stream_derivation": "None. Each generator is one logical stream consumed in fixed program order. There are no replicates, shards, workers or A/B arms, so no splitting is needed.",
+  "reproducibility": {
+    "claim": "bitwise",
+    "scope": "cm_smooth_results.json; wall-clock timings go to stdout only",
+    "check": "two consecutive runs on 2026-12-05 (UTC) on the same host gave sha256 7626b0a4813770901c0ad602fa878b119a299c9497787360f3ba77539959373c both times",
+    "limits": "A repeated deterministic run is a replay check, not independent replication. No A/B comparison and no timing or performance claim is made from this study."
+  },
+  "custody": "All scalars are synthetic and public. Nothing needs to be withheld from the solver inputs.",
+  "environment": {
+    "command": "sage --python cm_smooth.py",
+    "runtime": "about two minutes, single process",
+    "host": "darwin/arm64 laptop, shared load"
+  }
+}
