@@ -118,11 +118,12 @@ pre-registered. Two bit sizes only: the skeleton's own b = 8..12 secant
 the step is not claimed. [pcc:unverified]
 
 **A third bit size** (`erratum_rows_b16.json`: b = 16, 1 restart, min-fill
-analysis only, no validation at that size; `thue-chain-4` did not finish
-within its time-box). Lower bounds: skeleton 29, signed gadget 31, full
-step 73, `thue-chain-3` 74. The gadget is exactly linear (21, 26, 31:
-1.25 per bit); the step runs 49, 60, 73, which is 3.0 per bit over
-b = 8..16, and its lead over the gadget widens: 28, 34, 42. [pcc:unverified]
+analysis only, no validation at that size). Lower bounds: skeleton 29,
+signed gadget 31, full step 73, `thue-chain-3` 74, `thue-chain-4` 73.
+The gadget is exactly linear (21, 26, 31: 1.25 per bit); the step runs
+49, 60, 73, which is 3.0 per bit over b = 8..16, and its lead over the
+gadget widens: 28, 34, 42. The chains keep pace with the step (47, 59 to
+60, 73 to 74). [pcc:unverified]
 
 **What does not change.** The signed gadget table and its 1.250/bit slope:
 the `thue-signed` rows are identical pre- and post-fix and reproduce here
