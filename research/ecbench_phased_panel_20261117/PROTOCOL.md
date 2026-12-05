@@ -7,8 +7,10 @@ State: preregistration template; no measurements are included.
 
 The program asks whether any registered index-calculus candidate remains
 correct, relation-productive, rank-productive, and operationally affordable as
-the subgroup grows from approximately 20 to 80 bits across Koblitz, general
-binary, and prime-field elliptic curves.
+the subgroup grows from approximately 20 to 80 bits. The source ladder spans
+Koblitz, general-binary, and prime-field elliptic curves; independently gated
+lanes cover algebraic decomposition, generic decomposition, direct
+hyperelliptic/Jacobian work, and cover/transfer routes.
 
 This protocol has two distinct decisions:
 
@@ -40,9 +42,70 @@ The binary cells remain useful to exercise field structure and Koblitz
 endomorphisms even though NIST SP 800-186 deprecates binary curves for new
 applications.
 
+### 2.1 Independently promoted lanes
+
+`panel.json` defines four lane IDs. `elliptic_algebraic` is for
+polynomial-system, SAT, Weil-descent, or other algebraic decomposition engines.
+`elliptic_generic_decomposition` is for table, meet-in-the-middle, root-finding,
+or subtractive decomposition engines. Their evidence is not pooled.
+`hyperelliptic_jacobian` requires an exact curve, Jacobian subgroup and
+same-Jacobian generic reference. `cover_transfer` is a typed route from a source
+cell through a cover or other transfer, a destination solver, and recovery of
+the source scalar.
+
+Promotion is per `(phase, lane)`. A blocked higher-genus or transfer lane stays
+visible in the dossier but neither blocks an independently ready elliptic lane
+nor inherits that lane's result. Conversely, an elliptic result cannot promote
+a higher-genus or transfer lane.
+
+The transfer lane additionally requires route existence, explicit construction,
+map correctness, subgroup preservation, destination-solver applicability, source
+scalar recovery, and complete cost. Its comparison has three arms on the same
+order-`r` workload: the direct source reference, a destination generic control,
+and the destination candidate including transfer and recovery. Candidate cost is
+the sum of the nine exclusive phases `route_search`, `construction`,
+`forward_map`, `solver_setup`, `relation_or_walk`, `linear_algebra`,
+`individual_log_or_descent`, `source_recovery`, and `verification`, following
+[`docs/transfer-assessment/MEASUREMENT.md`](../../docs/transfer-assessment/MEASUREMENT.md).
+
+### 2.2 Phase 1 executable-adapter contract
+
+The first higher-genus implementation slice is frozen before adapter changes.
+It does not authorize a benchmark run and does not turn an earlier smoke result
+into a completed phase result. [pcc:unverified]
+
+| Requirement | Exact Phase 1 object or route | Implementation evidence required before admission |
+|---|---|---|
+| Direct hyperelliptic/Jacobian cell | `jcv1-g2-fp10-4c1c114a`, `J: y^2 = 706 + 731x + 331x^2 + 360x^3 + 270x^4 + x^5` over `F_769`, `#J=571017=3*190339` | pinned explicit curve and generator, 32 public targets, `rho.negation` reference, `ic.hyperelliptic_v2` candidate, source-independent answer replay, cold wall and native work retained |
+| Typed cover-transfer route | panel source `P1-K0-23`, `r=2095853`, through `C: v^2+u^2v=u^7+u` and the degree-three pullback | exact field/model binding, construction certificate, `gcd(3,r)=1` subgroup check, generic destination rho/BSGS controls, the transfer-aware characteristic-two genus-3 relation candidate with `large_primes=1`, scalar replay on the source, and all nine exclusive cost phases |
+| Evidence boundary | both paths | planning and smoke checks are implementation evidence only; Phase 1 remains `planned_unmeasured` until the frozen 32-target specs complete and pass the protocol gates |
+
+The typed transfer assessment is
+[`phase1-cover-transfer-assessment.json`](phase1-cover-transfer-assessment.json).
+Its measurement and advantage fields remain unmeasured until a separately
+authorized run produces replayable records.
+
+Sources checked before selecting these paths: the executed Jacobian/transfer
+study in `research/ecbench_jacobians_transfers_20261025/README.md`, the direct
+hyperelliptic ecbench study in `research/hyperelliptic_ecbench_20261024/README.md`,
+the checked ordinary-binary cover implementation and `docs/curves/COVERS.md`,
+Milne's *Jacobian Varieties* notes cited by the cover report, and the frozen
+transfer methodology in `docs/transfer-assessment/`. The single-large-prime
+follow-up additionally checked Theriault's ASIACRYPT 2003 construction, the
+Gaudry--Thome--Theriault--Diem double-large-prime paper (IACR ePrint 2004/153),
+and Diem's cyclic-class-group analysis (arXiv `math/0606607`); the implementation
+deliberately stops at the single-large-prime boundary. The shared research KB was
+unavailable (`scripts/research-kb status`: no executable), so these pinned
+repository sources supplied the review.
+
 ## 3. Phase admission gate G0
 
 All items must pass before a phase consumes benchmark resources:
+
+- The spec names exactly one lane. That `(phase, lane)` manifest entry is
+  `ready_to_preregister`, has no blockers, and uses only objects admitted by its
+  selector. Omission of `curve_policy.lane` is retained only for compatibility
+  and means `elliptic_algebraic`.
 
 - Every mandatory local curve has one pinned ICV1 slug, EC1 representation,
   curve UID, field polynomial or prime, model, subgroup, cofactor, generator,
@@ -81,7 +144,10 @@ contract. For each `(curve, candidate, episode, look)`:
    factor-base contract, or fails direct group verification, record the exact
    failure and immediately prune the candidate for correctness.
 3. For a verified relation, increment `verified_relations`. Hash its canonical
-   sparse row so duplicates remain visible. [pcc:unverified]
+   sparse row so duplicates remain visible. A single-large-prime partial is not
+   a retained row until another partial with the same canonical degree-one
+   place cancels it exactly; retain partial and combination counts separately.
+   [pcc:unverified]
 4. Reduce the row modulo `r` against the episode’s incremental basis. Increment
    `independent_rows` only when rank grows. Record rank, duplicate count,
    factor-base coverage, row weight, and collection/verification/reduction cost.
@@ -132,7 +198,8 @@ For every retained candidate and reference workload:
   [pcc:unverified]
 - every relation used by the solver has passed direct group verification;
 - all cold setup, factor-base construction, relation collection, filtering,
-  matrix build, linear algebra, individual logarithm, verification, teardown,
+  single-large-prime table bookkeeping and cancellation, matrix build, linear
+  algebra, individual logarithm, verification, teardown,
   timeouts, OOMs, and retries are retained;
 - no setup is shared in the headline one-target cost;
 - the exact source commit, dirty state, toolchain, host fingerprint, isolation
@@ -170,9 +237,10 @@ phase envelope. Promotion requires either:
 Model projections are labeled projections. They may size a reservation but are
 not benchmark observations and do not fill a missing curve cell.
 
-## 8. Phase promotion gate G5
+## 8. Phase/lane promotion gate G5
 
-A phase advances only when all mandatory family cells satisfy G0–G4 and:
+A lane advances to its next phase only when all mandatory objects for that lane
+satisfy G0–G4 and:
 
 - at least one non-pruned candidate per core family reaches the frozen target
   rank and full solver completion on the required public targets;
@@ -182,13 +250,18 @@ A phase advances only when all mandatory family cells satisfy G0–G4 and:
 - the complete phase dossier, including negative results and blockages, is
   reviewed before the next phase candidates are frozen.
 
-Phase 1 additionally requires all four sentinels because their purpose is to
-detect sign, cofactor, automorphism, and ambient-field interactions. Later
-phases keep one mandatory Koblitz, general-binary, and prime cell.
+For the two elliptic lanes, Phase 1 additionally requires all four sentinels
+because their purpose is to detect sign, cofactor, automorphism, and
+ambient-field interactions. Later phases keep one mandatory Koblitz,
+general-binary, and prime cell. A direct Jacobian lane instead requires its
+phase-matched registered Jacobian cells. A transfer lane requires its typed
+routes and all three comparison arms; checked map arithmetic alone is not a
+phase completion.
 
-If a core family has no survivor, the program stops for that family at the
-current boundary. Work on a redesigned candidate starts again at Phase 1 with a
-new ID; it does not inherit the failed candidate’s evidence.
+If a core family or typed lane has no survivor, the program stops for that
+family or lane at the current boundary. Work on a redesigned candidate starts
+again at Phase 1 with a new ID; it does not inherit the failed candidate’s
+evidence.
 
 ## 9. Separate speedup-claim gate G6
 

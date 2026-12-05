@@ -1,0 +1,160 @@
+{
+  "branch": "research/conductor80-additional-fields-20261130",
+  "closed_utc": "2026-11-30T18:40:08+00:00",
+  "commands": [
+    {
+      "argv": [
+        "bash",
+        "research/prime_conductor_gap80_20261031/rust-compact-fields80-20261130/run-endpoint.sh",
+        "1",
+        "resume-b",
+        "/workspace/recovery-tools/fields80-runs/endpoint-field1-a"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-11-30T18:12:27+00:00",
+      "wall_s": 1278.546
+    },
+    {
+      "argv": [
+        "bash",
+        "/workspace/recovery-tools/fields80-analyze-field1-a.sh"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-11-30T18:34:38+00:00",
+      "wall_s": 0.493
+    }
+  ],
+  "commit": "ff67a4d9160c699d277930896447992bf519965f",
+  "commit_dirty": false,
+  "created_utc": "2026-11-30T18:07:48+00:00",
+  "curve_uid": null,
+  "entries": [
+    "benchmarks/20261130-conductor80-field239-endpoints-resume-b-l0"
+  ],
+  "host": {
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "cpus_online": 5,
+    "hostname": "9bedc0b21723",
+    "isolation": "unstated",
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41"
+  },
+  "id": "20261130T1807Z-conductor80-field239-endpoints-resume-b-l0",
+  "metrics": [
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": 1,
+      "name": "raw_rows",
+      "note": "Native Rust work count after both independent GP replays; not admitted wall timing or certified End gap.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 6762.0
+    },
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": 1,
+      "name": "recoveries_including_warmup_aa",
+      "note": "Native Rust work count after both independent GP replays; not admitted wall timing or certified End gap.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 1372.0
+    },
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": 1,
+      "name": "scalar_calls_including_warmup",
+      "note": "Native Rust work count after both independent GP replays; not admitted wall timing or certified End gap.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 301056.0
+    },
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": 1,
+      "name": "compact_scalar_lifts_including_warmup",
+      "note": "Native Rust work count after both independent GP replays; not admitted wall timing or certified End gap.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 100352.0
+    },
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": 1,
+      "name": "paired_solver_core_comparisons",
+      "note": "Native Rust work count after both independent GP replays; not admitted wall timing or certified End gap.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 672.0
+    },
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": 1,
+      "name": "paired_scalar_core_comparisons",
+      "note": "Native Rust work count after both independent GP replays; not admitted wall timing or certified End gap.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 1568.0
+    }
+  ],
+  "problem": "conductor80:fixed-prime-multifield-endpoint-diagnostics",
+  "raw": [
+    {
+      "bytes": 238964,
+      "path": "research/prime_conductor_gap80_20261031/rust-compact-fields80-20261130/endpoint-field1-a.tar.xz",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/ef/efdc1f24855f9bdef3476d61d9e9ca00405ae80b658d6bd4e134c5c70d2a7fce",
+      "sha256": "efdc1f24855f9bdef3476d61d9e9ca00405ae80b658d6bd4e134c5c70d2a7fce",
+      "uploaded": false
+    },
+    {
+      "bytes": 398932,
+      "path": "research/prime_conductor_gap80_20261031/rust-compact-fields80-20261130/endpoint-field1-resume-b.tar.xz",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/9e/9e2624b71292a922fea4ce8d9574fcb0bc10f61217c7ba98892616bd2a420fb8",
+      "sha256": "9e2624b71292a922fea4ce8d9574fcb0bc10f61217c7ba98892616bd2a420fb8",
+      "uploaded": false
+    },
+    {
+      "bytes": 7768,
+      "path": "research/prime_conductor_gap80_20261031/rust-compact-fields80-20261130/analysis-field1-a.tar.xz",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/e9/e90ef84770859025ca8c706f5f1d51c11f73d1405229d64ab892775a8eec2888",
+      "sha256": "e90ef84770859025ca8c706f5f1d51c11f73d1405229d64ab892775a8eec2888",
+      "uploaded": false
+    }
+  ],
+  "repo": "crypto",
+  "reports": {
+    "pdf": "research/prime_conductor_gap80_20261031/rust-compact-fields80-20261130/reports/run-20261130T1807Z/report.pdf",
+    "png": [
+      "research/prime_conductor_gap80_20261031/rust-compact-fields80-20261130/reports/run-20261130T1807Z/solver-diagnostics.png",
+      "research/prime_conductor_gap80_20261031/rust-compact-fields80-20261130/reports/run-20261130T1807Z/scalar-diagnostics.png"
+    ],
+    "svg": [
+      "research/prime_conductor_gap80_20261031/rust-compact-fields80-20261130/reports/run-20261130T1807Z/solver-diagnostics.svg",
+      "research/prime_conductor_gap80_20261031/rust-compact-fields80-20261130/reports/run-20261130T1807Z/scalar-diagnostics.svg"
+    ]
+  },
+  "schema": "bench.record/v1",
+  "session": null,
+  "slug": "conductor80-field239-endpoints-resume-b-l0",
+  "status": "invalid",
+  "summary": "Execution/recovery PASS:6762rows/1372verified logs/301056scalar calls/2240paired cores; both independent GP replays pass. Timing INVALID: L0 clocks unadmitted, overlapping BigUint counters unpriced. Validated3864row prefix plus3resumed measured rounds,216old partial rows preserved. q32/ell80; End proof review/conventional80 coefficients open.",
+  "validation": "research/prime_conductor_gap80_20261031/rust-compact-fields80-20261130/reports/run-20261130T1807Z/endpoint-evidence.json"
+}

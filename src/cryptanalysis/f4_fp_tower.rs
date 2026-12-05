@@ -25,7 +25,7 @@
 //! This engine is Faugère's F4 on `R`, built like
 //! [`pq_f4_f2`](crate::cryptanalysis::pq_f4_f2), which is F4 on the boolean
 //! ring. Its parts:
-//! - **Monomials** are a 64-bit tower mask plus up to four free exponents,
+//! - **Monomials** are a 64-bit tower mask plus up to five free exponents,
 //!   packed into one `u128` whose integer order is grevlex with variable 0
 //!   largest, the order [`f4_fp`](crate::cryptanalysis::f4_fp) uses.
 //! - **Products are rewritten by the tower as they are formed**, so the
@@ -197,9 +197,9 @@ impl Fp {
 /// Layout, least significant first:
 /// - bits `0..64`: the complement of the tower mask. Bit `j` of the mask is
 ///   `y_j`, variable `j`.
-/// - bits `64..96`: for free variable `f` (global index `n_tower + f`), the
+/// - bits `64..104`: for free variable `f` (global index `n_tower + f`), the
 ///   byte `255 − e_f` at bit `64 + 8f`.
-/// - bits `96..104`: the total degree.
+/// - bits `104..128`: the total degree.
 ///
 /// Grevlex compares degrees first, then the exponent of the *last*
 /// variable, smaller winning, then the one before it, and so on. The last
@@ -211,88 +211,160 @@ impl Fp {
 pub type Mono = u128;
 
 const FREE_SHIFT: u32 = 64;
-const DEG_SHIFT: u32 = 96;
+const DEG_SHIFT: u32 = 104;
 /// Free variables a monomial can carry.
-pub const MAX_FREE: usize = 4;
+pub const MAX_FREE: usize = 5;
 
-/// Positive integer weights `1..=8` on the tower variables: the grading of
-/// a weighted run ([`TowerF4Options::weights`]).
+/// Positive integer weights `1..=2^20` on the tower variables: the un-truncated
+/// grading of a weighted run ([`TowerF4Options::weights`]).
 ///
-/// The weight of variable `j` is `1 + Σ_b 2^b·bit_j(planes[b])`, so the
-/// default (all planes zero) is the unit grading, under which every key is
-/// the one [`mono`] makes. A weighted degree with positive weights, broken
-/// by the same reverse-lexicographic comparison of the key's low half, is a
-/// monomial order. Its use here: a radix-`2^k` Kummer tower `u^{2^k} = u'`
-/// is the radix-2 tower `y_0 = u, y_{i+1} = y_i²` with weights
-/// `1, 2, …, 2^{k−1}` on each block of `k` levels. The ring, its rules and its
-/// standard monomials are the same; only the grading, and so the order in
-/// which F4 meets the monomials, changes. [`TowerWeights::check`] says when
-/// the rules still have leading monomials `y_j²`.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+/// Removing the 3-bit (`1..=8`, `k <= 4`) plane truncation lets a depth-`t`
+/// Kummer tower on leaf `b` carry exact exponential weights `w_{b,j} = 2^j`
+/// (`j = 0, …, t − 1`, [`TowerWeights::full_kummer`] / [`TowerWeights::wp_full`]),
+/// making every intermediate squaring relation `y_{b,j}^2 − y_{b,j+1} = 0`
+/// strictly weighted-homogeneous (`2 · 2^j == 2^{j+1}`). A weighted degree with
+/// positive weights, broken by the same reverse-lexicographic comparison of the
+/// key's low half, is a monomial order. [`TowerWeights::check`] verifies that
+/// every tower rule keeps `y_j²` as its leading monomial.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct TowerWeights {
-    planes: [u64; 3],
+    weights: [u32; 64],
+    unit: bool,
 }
 
-impl TowerWeights {
-    /// The unit grading.
-    pub const UNIT: TowerWeights = TowerWeights { planes: [0; 3] };
+impl Default for TowerWeights {
+    fn default() -> Self {
+        Self::UNIT
+    }
+}
 
-    /// Weights given per tower variable, each in `1..=8`; variables past the
+/// Maximum keyable weighted degree in the 24-bit degree field (`bits 104..128`).
+pub const MAX_KEY_DEGREE: u32 = (1u32 << 24) - 1;
+
+impl TowerWeights {
+    /// The unit grading (`w_j = 1` for all `j`).
+    pub const UNIT: TowerWeights = TowerWeights {
+        weights: [1; 64],
+        unit: true,
+    };
+
+    /// Weights given per tower variable, each in `1..=2^20`; variables past the
     /// slice's end get weight 1.
     pub fn from_slice(w: &[u32]) -> Self {
         assert!(w.len() <= 64, "f4_fp_tower: at most 64 tower weights");
-        let mut planes = [0u64; 3];
+        let mut weights = [1u32; 64];
+        let mut unit = true;
         for (j, &x) in w.iter().enumerate() {
             assert!(
-                (1..=8).contains(&x),
-                "f4_fp_tower: weight {x} of y_{j} is not in 1..=8"
+                (1..=(1u32 << 20)).contains(&x),
+                "f4_fp_tower: weight {x} of y_{j} is not in 1..=2^20"
             );
-            let e = x - 1;
-            for (b, plane) in planes.iter_mut().enumerate() {
-                if (e >> b) & 1 == 1 {
-                    *plane |= 1u64 << j;
-                }
+            weights[j] = x;
+            if x != 1 {
+                unit = false;
             }
         }
-        TowerWeights { planes }
+        TowerWeights { weights, unit }
     }
 
     /// Radix-`2^k` blocks on `n` tower variables laid out as `blocks` towers
     /// of `t` consecutive levels each (`n = blocks·t`): level `i` of every
-    /// tower gets weight `2^(i mod k)`. `k = 1` is the unit grading.
+    /// tower gets weight `2^(i mod k)`. `k = 1` is the unit grading;
+    /// `k >= t` gives the full un-truncated exponential grading `2^i`.
     pub fn radix_blocks(blocks: usize, t: usize, k: u32) -> Self {
         assert!(
-            (1..=4).contains(&k),
-            "f4_fp_tower: radix exponent k must be 1..=4"
+            (1..=20).contains(&k),
+            "f4_fp_tower: radix exponent k must be 1..=20"
         );
         let w: Vec<u32> = (0..blocks)
-            .flat_map(|_| (0..t).map(move |i| 1u32 << (i as u32 % k)))
+            .flat_map(|_| {
+                (0..t).map(move |i| {
+                    let sh = (i as u32) % k;
+                    assert!(sh <= 20, "f4_fp_tower: tower exponent shift {sh} > 20");
+                    1u32 << sh
+                })
+            })
             .collect();
         Self::from_slice(&w)
     }
 
+    /// Full-tower un-truncated exponential weights `[1, 2, 4, …, 2^{t-1}]`
+    /// repeated across `blocks` leaves (`w_{b,j} = 2^j` for `j = 0..t-1`).
+    pub fn full_kummer(blocks: usize, t: usize) -> Self {
+        assert!(
+            (1..=21).contains(&t),
+            "f4_fp_tower: full Kummer tower height t={t} must be in 1..=21"
+        );
+        Self::radix_blocks(blocks, t, t as u32)
+    }
+
+    /// Alias for [`Self::full_kummer`] (`wp_full` ordering).
+    pub fn wp_full(blocks: usize, t: usize) -> Self {
+        Self::full_kummer(blocks, t)
+    }
+
+    /// Legacy 4-level block-truncated weights `[1, 2, 4, 8, 1, 2, …]` (`wp_trunc`).
+    pub fn wp_trunc(blocks: usize, t: usize) -> Self {
+        Self::radix_blocks(blocks, t, 4)
+    }
+
+    /// Full Radix-4 exponential weights `[1, 4, 16, …, 4^{t_half-1}]`
+    /// repeated across `blocks` leaves (`w_{b,l} = 4^l` for `l = 0..t_half-1`).
+    pub fn full_radix4(blocks: usize, t_half: usize) -> Self {
+        assert!(
+            (1..=11).contains(&t_half),
+            "f4_fp_tower: full Radix-4 depth t_half={t_half} must be in 1..=11; \
+             the top weight is 4^(t_half-1) and 3 * 4^10 = 3145728 must fit the \
+             24-bit XMono degree budget"
+        );
+        let w: Vec<u32> = (0..blocks)
+            .flat_map(|_| (0..t_half).map(|l| 1u32 << (2 * l as u32)))
+            .collect();
+        Self::from_slice(&w)
+    }
+
+    #[inline]
     pub fn is_unit(self) -> bool {
-        self.planes == [0; 3]
+        self.unit
+    }
+
+    /// Whether any variable at index `>= limit` carries a non-unit weight.
+    #[inline]
+    pub fn has_nonunit_above(self, limit: usize) -> bool {
+        self.weights[limit.min(64)..].iter().any(|&x| x != 1)
     }
 
     /// The weight of tower variable `j`.
     #[inline]
     pub fn weight(self, j: u32) -> u32 {
-        1 + self
-            .planes
-            .iter()
-            .enumerate()
-            .map(|(b, p)| (((p >> j) & 1) as u32) << b)
-            .sum::<u32>()
+        self.weights[j as usize]
     }
 
-    /// The weighted degree of a tower mask.
+    /// Exact `u64` weighted degree of a tower mask.
+    #[inline]
+    pub fn mask_degree_u64(self, mask: u64) -> u64 {
+        if self.unit {
+            return u64::from(mask.count_ones());
+        }
+        let mut deg = 0u64;
+        let mut bits = mask;
+        while bits != 0 {
+            let j = bits.trailing_zeros() as usize;
+            bits &= bits - 1;
+            deg += u64::from(self.weights[j]);
+        }
+        deg
+    }
+
+    /// The weighted degree of a tower mask, checked against [`MAX_KEY_DEGREE`].
     #[inline]
     pub fn mask_degree(self, mask: u64) -> u32 {
-        mask.count_ones()
-            + (mask & self.planes[0]).count_ones()
-            + 2 * (mask & self.planes[1]).count_ones()
-            + 4 * (mask & self.planes[2]).count_ones()
+        let deg = self.mask_degree_u64(mask);
+        assert!(
+            deg <= u64::from(MAX_KEY_DEGREE),
+            "f4_fp_tower: mask weighted degree {deg} exceeds 24-bit key cap"
+        );
+        deg as u32
     }
 
     /// Panics unless every rule of `ring` keeps `y_j²` as its leading
@@ -304,15 +376,13 @@ impl TowerWeights {
     /// - `c·y_j` and `d` are always below.
     pub fn check(self, ring: &TowerRing) {
         assert!(
-            self.planes
-                .iter()
-                .all(|p| ring.n_tower() == 64 || p >> ring.n_tower() == 0),
+            !self.has_nonunit_above(ring.n_tower()),
             "f4_fp_tower: weights set on variables past the tower"
         );
         for (j, r) in ring.rules.iter().enumerate() {
-            let wj = self.weight(j as u32);
+            let wj = u64::from(self.weight(j as u32));
             if let Some(nx) = r.next {
-                let wn = self.weight(u32::from(nx));
+                let wn = u64::from(self.weight(u32::from(nx)));
                 if r.b != 0 {
                     assert!(
                         wn <= 2 * wj,
@@ -333,6 +403,10 @@ impl TowerWeights {
 /// The key of degree `deg`, tower mask `mask` and free exponents `free`.
 #[inline]
 fn key_with_degree(deg: u32, mask: u64, free: [u8; MAX_FREE]) -> Mono {
+    assert!(
+        deg <= MAX_KEY_DEGREE,
+        "f4_fp_tower: total weighted degree {deg} exceeds 24-bit key cap"
+    );
     let mut key = (u128::from(deg) << DEG_SHIFT) | u128::from(!mask);
     for (k, &e) in free.iter().enumerate() {
         key |= u128::from(255 - e) << (FREE_SHIFT + 8 * k as u32);
@@ -351,8 +425,12 @@ pub fn mono(mask: u64, free: [u8; MAX_FREE]) -> Mono {
 /// grading `w`.
 #[inline]
 pub fn mono_w(mask: u64, free: [u8; MAX_FREE], w: TowerWeights) -> Mono {
-    let deg = w.mask_degree(mask) + free.iter().map(|&e| u32::from(e)).sum::<u32>();
-    key_with_degree(deg, mask, free)
+    let deg64 = w.mask_degree_u64(mask) + free.iter().map(|&e| u64::from(e)).sum::<u64>();
+    assert!(
+        deg64 <= u64::from(MAX_KEY_DEGREE),
+        "f4_fp_tower: total weighted degree {deg64} exceeds 24-bit key cap"
+    );
+    key_with_degree(deg64 as u32, mask, free)
 }
 
 /// The tower variables of `m`, as a mask.
@@ -378,7 +456,7 @@ pub fn degree_of(m: Mono) -> u32 {
 }
 
 /// The monomial `1`.
-pub const ONE: Mono = (0xffff_ffffu128 << FREE_SHIFT) | (u64::MAX as u128);
+pub const ONE: Mono = (0xffff_ffffffu128 << FREE_SHIFT) | (u64::MAX as u128);
 
 /// `a | b` in the polynomial ring.
 #[inline]
@@ -672,6 +750,18 @@ impl TowerRing {
         self.mul_terms_fp(fp, g.terms(), g.len(), u, w)
     }
 
+    /// [`Self::mul_elem`], returning `None` once `deadline` has passed.
+    fn mul_elem_until(
+        &self,
+        fp: Fp,
+        g: &Elem,
+        u: Mono,
+        w: TowerWeights,
+        deadline: Instant,
+    ) -> Option<RPoly> {
+        self.mul_terms_fp_until(fp, g.terms(), g.len(), u, w, Some(deadline))
+    }
+
     /// `u · g` in normal form, for `g` given by its terms, descending and
     /// with non-zero coefficients (`len` of them). `g`, `u` and the result
     /// are keyed in the grading `w`.
@@ -683,6 +773,22 @@ impl TowerRing {
         u: Mono,
         w: TowerWeights,
     ) -> RPoly {
+        self.mul_terms_fp_until(fp, g, len, u, w, None)
+            .expect("an unbounded product cannot expire")
+    }
+
+    /// Deadline-aware implementation of [`Self::mul_terms_fp`]. A bounded
+    /// caller can abandon a large carried-term expansion before its final
+    /// sort; the unbounded public path is byte-for-byte the same algorithm.
+    fn mul_terms_fp_until(
+        &self,
+        fp: Fp,
+        g: impl Iterator<Item = (Mono, u32)>,
+        len: usize,
+        u: Mono,
+        w: TowerWeights,
+        deadline: Option<Instant>,
+    ) -> Option<RPoly> {
         let (mu, fu) = (mask_of(u), free_of(u));
         // When `u` has no free variable, the key of a plain product is the
         // key of the term plus a constant: the degree rises by that of `u`,
@@ -700,6 +806,9 @@ impl TowerRing {
         let mut tmp: Vec<(u64, u64)> = Vec::new();
         let mut scratch = MaskScratch::default();
         for (m, c) in g {
+            if deadline.is_some_and(|limit| Instant::now() >= limit) {
+                return None;
+            }
             let mm = mask_of(m);
             if mm & mu == 0 {
                 monos.push(match plain_shift {
@@ -715,9 +824,15 @@ impl TowerRing {
             }
         }
         if carried.is_empty() {
-            return RPoly { monos, coefs };
+            return Some(RPoly { monos, coefs });
+        }
+        if deadline.is_some_and(|limit| Instant::now() >= limit) {
+            return None;
         }
         carried.sort_unstable_by_key(|t| std::cmp::Reverse(t.0));
+        if deadline.is_some_and(|limit| Instant::now() >= limit) {
+            return None;
+        }
         // Merge the two descending lists, adding the coefficients of a
         // repeated monomial and dropping a zero sum: what `from_terms` does
         // to the concatenation. Both lists hold coefficients below `p`.
@@ -727,6 +842,9 @@ impl TowerRing {
         };
         let (mut i, mut j) = (0, 0);
         loop {
+            if (i + j) & 4095 == 0 && deadline.is_some_and(|limit| Instant::now() >= limit) {
+                return None;
+            }
             let m = match (monos.get(i), carried.get(j)) {
                 (Some(&a), Some(&(b, _))) => a.max(b),
                 (Some(&a), None) => a,
@@ -747,7 +865,7 @@ impl TowerRing {
                 out.coefs.push(c as u32);
             }
         }
-        out
+        Some(out)
     }
 
     /// The normal form of a polynomial given by arbitrary exponent vectors
@@ -1120,6 +1238,9 @@ pub struct TowerF4Options {
     /// Called with each step's number (from 1) and trace as soon as the step
     /// ends, so that a run that dies still leaves its trace.
     pub on_step: Option<fn(usize, &StepTrace)>,
+    /// Optional stage progress for a process that may be stopped externally.
+    /// Observation only: the callback cannot alter rows or the verdict.
+    pub on_progress: Option<fn(&TowerF4Progress)>,
     /// Called once if a stop cuts a step off, at the moment it does, with
     /// the step's number, whether the stop is `oversize` (else the
     /// deadline), and the step as far as it got
@@ -1155,6 +1276,13 @@ pub struct TowerF4Options {
     /// ([`degree_of`] on it is the weighted degree; [`mask_of`] and
     /// [`free_of`] are unchanged).
     pub weights: Option<TowerWeights>,
+    /// Tower-pair scheduling omissions for a bounded, open-top embedding.
+    /// Bit `v` may be set only when the rule is exactly `y_v^2 = 0` and
+    /// `2*w(v) > max_degree`; [`f4_tower`] validates both conditions before
+    /// doing work. Such a pair is necessarily above the run's degree cap, so
+    /// omitting it changes neither a within-cap row nor the computed bounded
+    /// basis. The default zero mask preserves ordinary quotient-ring F4.
+    pub omit_zero_top_pairs: u64,
 }
 
 /// What an F4 run that ended in a refutation learned about its system
@@ -1183,11 +1311,49 @@ impl F4Trace {
     pub fn kept_rows(&self) -> usize {
         self.steps.iter().map(|s| s.kept.len()).sum()
     }
+
+    /// Replay a refutation while propagating cofactors of the original
+    /// generators, returning `c_i` with `sum_i c_i input_i = 1`.
+    ///
+    /// This deliberately narrow exporter accepts only independent height-four
+    /// radix-2 Kummer blocks
+    /// `z_0^2=z_1, z_1^2=z_2, z_2^2=z_3, z_3^2=0`, no free variables, and
+    /// weights `1,2,4,8` in every block.  Such a block is the binary encoding
+    /// of one ordinary exponent below 16.  Every cofactor and every product
+    /// with an original input is decoded before acceptance; touching the top
+    /// truncation rule, using a non-canonical weighted key, or exceeding
+    /// `max_product_degree` is an error.  Consequently the returned identity
+    /// holds in the ordinary polynomial ring, not merely in the truncated
+    /// tower quotient.
+    ///
+    /// The returned [`RPoly`] keys remain in `weights`.  For an accepted term,
+    /// its ordinary exponent in block `b` is the four-bit integer carried by
+    /// mask bits `4b..4b+4`, and [`degree_of`] is the sum of those exponents.
+    /// Extraction fails closed above 64 original generators or 3,000,000 live
+    /// provenance terms.  Its final deterministic ordinary-ring check uses
+    /// the producer/verifier's ascending decoded-exponent product order and
+    /// enforces the frozen 2,000,000-live-term accumulator cap.  A separate
+    /// 2,000,000-product internal work censor bounds extraction time; hitting
+    /// that censor means no certificate was exported, not that a supplied
+    /// certificate violates the evidence format.
+    pub fn unit_certificate(
+        &self,
+        input: &[RPoly],
+        ring: &TowerRing,
+        weights: TowerWeights,
+        max_product_degree: u32,
+    ) -> Result<Vec<RPoly>, String> {
+        replay_radix4_unit_certificate(self, input, ring, weights, max_product_degree)
+    }
 }
 
 #[derive(Clone, Debug)]
 pub(crate) struct ScatterPlan {
     elem_id: u32,
+    /// The monomial multiplying `elem_id`. The ordinary certificate replay
+    /// propagates original-generator cofactors through it; the numeric replay
+    /// only needs the precompiled scatter moves below.
+    mult: Mono,
     expected_lead: u32,
     unit_moves: Vec<(u32, u32)>,
     scaled_moves: Vec<(u32, u32, u32)>,
@@ -1345,6 +1511,7 @@ fn build_scatter_plan(
     }
     ScatterPlan {
         elem_id,
+        mult,
         expected_lead: c_col_of[&expected_lead_mono],
         unit_moves,
         scaled_moves,
@@ -1875,6 +2042,876 @@ pub(crate) fn replay_compiled(
     rep.replay_failure = Some("trace exhausted");
 }
 
+// ── Original-generator replay for the height-four radix embedding ───
+
+type GeneratorProof = Vec<MonoMap<u32>>;
+const MAX_UNIT_CERTIFICATE_GENERATORS: usize = 64;
+const MAX_UNIT_CERTIFICATE_TERMS: usize = 3_000_000;
+const MAX_UNIT_CERTIFICATE_RECOMPOSITION_PRODUCTS: usize = 2_000_000;
+const MAX_UNIT_CERTIFICATE_ACCUMULATOR_TERMS: usize = 2_000_000;
+
+fn proof_terms(proof: &GeneratorProof) -> Option<usize> {
+    proof
+        .iter()
+        .try_fold(0usize, |n, poly| n.checked_add(poly.len()))
+}
+
+fn check_live_proof_terms_with_limit<'a>(
+    proofs: impl IntoIterator<Item = &'a GeneratorProof>,
+    additional: usize,
+    limit: usize,
+) -> Result<(), String> {
+    let mut total = additional;
+    for proof in proofs {
+        let Some(proof_terms) = proof_terms(proof) else {
+            return Err(format!(
+                "unit certificate aggregate provenance term budget exceeded: attempted at least {}, limit {limit}",
+                limit.saturating_add(1)
+            ));
+        };
+        let Some(next) = total.checked_add(proof_terms) else {
+            return Err(format!(
+                "unit certificate aggregate provenance term budget exceeded: attempted at least {}, limit {limit}",
+                limit.saturating_add(1)
+            ));
+        };
+        total = next;
+        if total > limit {
+            return Err(format!(
+                "unit certificate aggregate provenance term budget exceeded: attempted {total}, limit {limit}"
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn check_live_proof_terms<'a>(
+    proofs: impl IntoIterator<Item = &'a GeneratorProof>,
+    additional: usize,
+) -> Result<(), String> {
+    check_live_proof_terms_with_limit(proofs, additional, MAX_UNIT_CERTIFICATE_TERMS)
+}
+
+fn check_replay_live_proof_terms(
+    persistent: &[Option<GeneratorProof>],
+    raw: &[GeneratorProof],
+    reduced: &[Option<GeneratorProof>],
+    echelon: &[(u32, Vec<u32>, GeneratorProof)],
+    additional: usize,
+) -> Result<(), String> {
+    check_live_proof_terms(
+        persistent
+            .iter()
+            .filter_map(Option::as_ref)
+            .chain(raw.iter())
+            .chain(reduced.iter().filter_map(Option::as_ref))
+            .chain(echelon.iter().map(|(_, _, proof)| proof)),
+        additional,
+    )
+}
+
+struct Radix4ProofRing<'a> {
+    ring: &'a TowerRing,
+    fp: Fp,
+    weights: TowerWeights,
+    blocks: usize,
+    valid_mask: u64,
+    max_product_degree: u32,
+}
+
+impl<'a> Radix4ProofRing<'a> {
+    fn new(
+        ring: &'a TowerRing,
+        weights: TowerWeights,
+        max_product_degree: u32,
+    ) -> Result<Self, String> {
+        const DEPTH: usize = 4;
+        if ring.n_free != 0
+            || ring.rules.is_empty()
+            || ring.rules.len() > 64
+            || !ring.rules.len().is_multiple_of(DEPTH)
+        {
+            return Err(
+                "unit certificate requires nonempty height-four radix blocks and no free variables"
+                    .into(),
+            );
+        }
+        if max_product_degree == 0 {
+            return Err("unit certificate product-degree cap must be positive".into());
+        }
+        for block in 0..ring.rules.len() / DEPTH {
+            for level in 0..DEPTH {
+                let j = block * DEPTH + level;
+                let rule = ring.rules[j];
+                let next = (level + 1 < DEPTH).then_some((j + 1) as u8);
+                let b = u64::from(next.is_some());
+                if rule
+                    != (SquareRule {
+                        next,
+                        a: 0,
+                        b,
+                        c: 0,
+                        d: 0,
+                    })
+                {
+                    return Err(format!(
+                        "unit certificate requires exact zero-top Kummer rule at tower variable {j}"
+                    ));
+                }
+                if weights.weight(j as u32) != 1u32 << level {
+                    return Err(format!(
+                        "unit certificate requires radix weight {} at tower variable {j}",
+                        1u32 << level
+                    ));
+                }
+            }
+        }
+        let valid_mask = if ring.rules.len() == 64 {
+            u64::MAX
+        } else {
+            (1u64 << ring.rules.len()) - 1
+        };
+        if weights.has_nonunit_above(ring.rules.len()) {
+            return Err("unit certificate weights extend past the radix blocks".into());
+        }
+        Ok(Self {
+            ring,
+            fp: Fp::new(ring.p),
+            weights,
+            blocks: ring.rules.len() / DEPTH,
+            valid_mask,
+            max_product_degree,
+        })
+    }
+
+    fn decoded_degree(&self, m: Mono) -> Result<u32, String> {
+        let mask = mask_of(m);
+        if mask & !self.valid_mask != 0 || free_of(m) != [0; MAX_FREE] {
+            return Err("unit certificate monomial lies outside the radix blocks".into());
+        }
+        let degree = (0..self.blocks)
+            .map(|b| ((mask >> (4 * b)) & 0xf) as u32)
+            .sum::<u32>();
+        let expected = mono_w(mask, [0; MAX_FREE], self.weights);
+        if m != expected || degree_of(m) != degree {
+            return Err("unit certificate encountered a noncanonical weighted monomial".into());
+        }
+        if degree > self.max_product_degree {
+            return Err(format!(
+                "unit certificate multiplier degree {degree} exceeds cap {}",
+                self.max_product_degree
+            ));
+        }
+        Ok(degree)
+    }
+
+    fn decoded_lex_cmp(&self, a: Mono, b: Mono) -> std::cmp::Ordering {
+        let (a, b) = (mask_of(a), mask_of(b));
+        for block in 0..self.blocks {
+            let shift = 4 * block;
+            let order = ((a >> shift) & 0xf).cmp(&((b >> shift) & 0xf));
+            if order != std::cmp::Ordering::Equal {
+                return order;
+            }
+        }
+        std::cmp::Ordering::Equal
+    }
+
+    fn rekey_input(&self, p: &RPoly) -> Result<RPoly, String> {
+        let mut terms = Vec::with_capacity(p.len());
+        for (&m, &c) in p.monos.iter().zip(&p.coefs) {
+            let mask = mask_of(m);
+            if c == 0
+                || u64::from(c) >= self.ring.p
+                || mask & !self.valid_mask != 0
+                || free_of(m) != [0; MAX_FREE]
+            {
+                return Err("unit certificate input is not a canonical radix polynomial".into());
+            }
+            let weighted = mono_w(mask, [0; MAX_FREE], self.weights);
+            self.decoded_degree(weighted)?;
+            terms.push((weighted, u64::from(c)));
+        }
+        Ok(RPoly::from_terms(self.fp, terms))
+    }
+
+    fn multiply_keys(&self, a: Mono, b: Mono) -> Result<Mono, String> {
+        self.decoded_degree(a)?;
+        self.decoded_degree(b)?;
+        let (ma, mb) = (mask_of(a), mask_of(b));
+        let mut out = 0u64;
+        let mut degree = 0u32;
+        for block in 0..self.blocks {
+            let shift = 4 * block;
+            let ea = (ma >> shift) & 0xf;
+            let eb = (mb >> shift) & 0xf;
+            let Some(e) = ea.checked_add(eb) else {
+                return Err("unit certificate exponent addition overflow".into());
+            };
+            if e >= 16 {
+                return Err(format!(
+                    "unit certificate would touch the zero top rule in radix block {block}"
+                ));
+            }
+            out |= e << shift;
+            degree += e as u32;
+        }
+        if degree > self.max_product_degree {
+            return Err(format!(
+                "unit certificate product degree {degree} exceeds cap {}",
+                self.max_product_degree
+            ));
+        }
+        Ok(mono_w(out, [0; MAX_FREE], self.weights))
+    }
+}
+
+fn proof_basis(n: usize, input: usize) -> GeneratorProof {
+    let mut proof = vec![MonoMap::default(); n];
+    proof[input].insert(ONE, 1);
+    proof
+}
+
+fn proof_add_scaled(
+    dst: &mut GeneratorProof,
+    src: &GeneratorProof,
+    scale: u64,
+    fp: Fp,
+) -> Result<(), String> {
+    let scale = scale % fp.p;
+    if scale == 0 {
+        return Ok(());
+    }
+    let attempted = proof_terms(dst).and_then(|n| proof_terms(src).and_then(|m| n.checked_add(m)));
+    if attempted.is_none_or(|n| n > MAX_UNIT_CERTIFICATE_TERMS) {
+        let attempted = attempted
+            .map(|n| n.to_string())
+            .unwrap_or_else(|| format!("at least {}", MAX_UNIT_CERTIFICATE_TERMS + 1));
+        return Err(format!(
+            "unit certificate provenance term budget exceeded: attempted {attempted}, limit {MAX_UNIT_CERTIFICATE_TERMS}"
+        ));
+    }
+    for (to, from) in dst.iter_mut().zip(src) {
+        for (&m, &c) in from {
+            let add = fp.mul(scale, u64::from(c)) as u32;
+            let old = to.get(&m).copied().unwrap_or(0);
+            let new = fp.add(u64::from(old), u64::from(add)) as u32;
+            if new == 0 {
+                to.remove(&m);
+            } else {
+                to.insert(m, new);
+            }
+        }
+    }
+    Ok(())
+}
+
+fn proof_sub_scaled(
+    dst: &mut GeneratorProof,
+    src: &GeneratorProof,
+    scale: u64,
+    fp: Fp,
+) -> Result<(), String> {
+    proof_add_scaled(dst, src, fp.neg(scale % fp.p), fp)
+}
+
+fn proof_scale(proof: &mut GeneratorProof, scale: u64, fp: Fp) {
+    let scale = scale % fp.p;
+    for poly in proof {
+        if scale == 0 {
+            poly.clear();
+            continue;
+        }
+        for c in poly.values_mut() {
+            *c = fp.mul(u64::from(*c), scale) as u32;
+        }
+    }
+}
+
+fn proof_multiply_mono(
+    proof: &GeneratorProof,
+    mult: Mono,
+    radix: &Radix4ProofRing<'_>,
+) -> Result<GeneratorProof, String> {
+    radix.decoded_degree(mult)?;
+    let mut out = vec![MonoMap::default(); proof.len()];
+    for (to, from) in out.iter_mut().zip(proof) {
+        for (&m, &c) in from {
+            let product = radix.multiply_keys(m, mult)?;
+            let old = to.get(&product).copied().unwrap_or(0);
+            let new = radix.fp.add(u64::from(old), u64::from(c)) as u32;
+            if new == 0 {
+                to.remove(&product);
+            } else {
+                to.insert(product, new);
+            }
+        }
+    }
+    let terms = proof_terms(&out);
+    if terms.is_none_or(|n| n > MAX_UNIT_CERTIFICATE_TERMS) {
+        let attempted = terms
+            .map(|n| n.to_string())
+            .unwrap_or_else(|| format!("at least {}", MAX_UNIT_CERTIFICATE_TERMS + 1));
+        return Err(format!(
+            "unit certificate provenance term budget exceeded: attempted {attempted}, limit {MAX_UNIT_CERTIFICATE_TERMS}"
+        ));
+    }
+    Ok(out)
+}
+
+fn proof_into_polys(proof: GeneratorProof) -> Vec<RPoly> {
+    proof
+        .into_iter()
+        .map(|poly| {
+            let mut terms: Vec<(Mono, u32)> = poly.into_iter().collect();
+            terms.sort_unstable_by_key(|(monomial, _)| std::cmp::Reverse(*monomial));
+            let mut monos = Vec::with_capacity(terms.len());
+            let mut coefs = Vec::with_capacity(terms.len());
+            for (monomial, coefficient) in terms {
+                monos.push(monomial);
+                coefs.push(coefficient);
+            }
+            RPoly { monos, coefs }
+        })
+        .collect()
+}
+
+fn initial_echelon_with_proof(
+    input: &[(usize, RPoly)],
+    n_original: usize,
+    fp: Fp,
+) -> Result<Vec<(RPoly, GeneratorProof)>, String> {
+    if n_original > MAX_UNIT_CERTIFICATE_GENERATORS {
+        return Err(format!(
+            "unit certificate has {n_original} generators, exceeding cap {MAX_UNIT_CERTIFICATE_GENERATORS}"
+        ));
+    }
+    let mut all: Vec<Mono> = input
+        .iter()
+        .flat_map(|(_, p)| p.monos.iter().copied())
+        .collect();
+    all.sort_unstable_by(|a, b| b.cmp(a));
+    all.dedup();
+    let col_of: MonoMap<u32> = all
+        .iter()
+        .enumerate()
+        .map(|(i, &m)| (m, i as u32))
+        .collect();
+    let mut rows: Vec<(Row, GeneratorProof)> = input
+        .iter()
+        .map(|(original, p)| {
+            (
+                Row {
+                    cols: p.monos.iter().map(|m| col_of[m]).collect(),
+                    vals: p.coefs.clone(),
+                },
+                proof_basis(n_original, *original),
+            )
+        })
+        .collect();
+    rows.retain(|(r, _)| !r.cols.is_empty());
+    rows.sort_by_key(|(r, _)| (r.cols[0], r.cols.len()));
+    check_live_proof_terms(rows.iter().map(|(_, proof)| proof), 0)?;
+
+    let mut pivot_of = vec![NONE; all.len()];
+    let mut pivots: Vec<(Row, GeneratorProof)> = Vec::new();
+    let n_rows = rows.len();
+    for (row_index, (row, mut proof)) in rows.into_iter().enumerate() {
+        let mut dense = vec![0u64; all.len()];
+        for (&c, &v) in row.cols.iter().zip(&row.vals) {
+            dense[c as usize] = u64::from(v);
+        }
+        let mut lead = None;
+        for c in row.cols[0] as usize..all.len() {
+            let v = fp.reduce(dense[c]);
+            dense[c] = v;
+            if v == 0 {
+                continue;
+            }
+            let k = pivot_of[c];
+            if k != NONE {
+                let (pivot, pivot_proof) = &pivots[k as usize];
+                for (&pc, &pv) in pivot.cols.iter().zip(&pivot.vals) {
+                    let product = fp.mul(v, u64::from(pv));
+                    dense[pc as usize] = fp.add(fp.reduce(dense[pc as usize]), fp.neg(product));
+                }
+                let possible_growth = proof_terms(pivot_proof)
+                    .and_then(|terms| terms.checked_add(n_rows - row_index - 1))
+                    .ok_or("unit certificate aggregate provenance term count overflow")?;
+                check_live_proof_terms(
+                    pivots
+                        .iter()
+                        .map(|(_, proof)| proof)
+                        .chain(std::iter::once(&proof)),
+                    possible_growth,
+                )?;
+                proof_sub_scaled(&mut proof, pivot_proof, v, fp)?;
+            } else {
+                lead = Some((c, v));
+                break;
+            }
+        }
+        let Some((lead, value)) = lead else {
+            continue;
+        };
+        let inv = fp.inv(value);
+        proof_scale(&mut proof, inv, fp);
+        let mut out = Row {
+            cols: Vec::new(),
+            vals: Vec::new(),
+        };
+        for (c, value) in dense.into_iter().enumerate().skip(lead) {
+            let value = fp.mul(fp.reduce(value), inv);
+            if value != 0 {
+                out.cols.push(c as u32);
+                out.vals.push(value as u32);
+            }
+        }
+        debug_assert_eq!(out.vals.first(), Some(&1));
+        pivot_of[lead] = pivots.len() as u32;
+        pivots.push((out, proof));
+        check_live_proof_terms(
+            pivots.iter().map(|(_, proof)| proof),
+            n_rows - row_index - 1,
+        )?;
+    }
+    Ok(pivots
+        .into_iter()
+        .map(|(row, proof)| {
+            (
+                RPoly {
+                    monos: row.cols.iter().map(|&c| all[c as usize]).collect(),
+                    coefs: row.vals,
+                },
+                proof,
+            )
+        })
+        .collect())
+}
+
+fn verify_radix4_certificate(
+    input: &[RPoly],
+    proof: &GeneratorProof,
+    radix: &Radix4ProofRing<'_>,
+) -> Result<(), String> {
+    verify_radix4_certificate_with_limits(
+        input,
+        proof,
+        radix,
+        MAX_UNIT_CERTIFICATE_RECOMPOSITION_PRODUCTS,
+        MAX_UNIT_CERTIFICATE_ACCUMULATOR_TERMS,
+    )
+}
+
+fn verify_radix4_certificate_with_limits(
+    input: &[RPoly],
+    proof: &GeneratorProof,
+    radix: &Radix4ProofRing<'_>,
+    max_product_work: usize,
+    max_accumulator_terms: usize,
+) -> Result<(), String> {
+    if proof.len() != input.len() {
+        return Err("unit certificate generator count differs from the original input".into());
+    }
+    let product_terms = proof
+        .iter()
+        .zip(input)
+        .try_fold(0usize, |total, (cofactor, generator)| {
+            cofactor
+                .len()
+                .checked_mul(generator.len())
+                .and_then(|terms| total.checked_add(terms))
+        });
+    if product_terms.is_none_or(|terms| terms > max_product_work) {
+        let attempted = product_terms
+            .map(|terms| terms.to_string())
+            .unwrap_or_else(|| format!("at least {}", max_product_work.saturating_add(1)));
+        return Err(format!(
+            "unit certificate internal recomposition product-work budget exceeded: attempted {attempted}, limit {max_product_work}"
+        ));
+    }
+    let mut sum: MonoMap<u32> = MonoMap::default();
+    for (cofactor, generator) in proof.iter().zip(input) {
+        let mut generator_terms: Vec<(Mono, u32)> = generator
+            .monos
+            .iter()
+            .copied()
+            .zip(generator.coefs.iter().copied())
+            .collect();
+        let mut generator_degree = 0;
+        for &(m, _) in &generator_terms {
+            generator_degree = generator_degree.max(radix.decoded_degree(m)?);
+        }
+        generator_terms.sort_unstable_by(|(a, _), (b, _)| radix.decoded_lex_cmp(*a, *b));
+
+        let mut cofactor_terms: Vec<(Mono, u32)> = cofactor
+            .iter()
+            .map(|(&monomial, &coefficient)| (monomial, coefficient))
+            .collect();
+        for &(cm, _) in &cofactor_terms {
+            let cofactor_degree = radix.decoded_degree(cm)?;
+            if cofactor_degree
+                .checked_add(generator_degree)
+                .is_none_or(|degree| degree > radix.max_product_degree)
+            {
+                return Err(format!(
+                    "unit certificate cofactor degree {cofactor_degree} plus generator degree {generator_degree} exceeds cap {}",
+                    radix.max_product_degree
+                ));
+            }
+        }
+        cofactor_terms.sort_unstable_by(|(a, _), (b, _)| radix.decoded_lex_cmp(*a, *b));
+
+        for &(cm, cc) in &cofactor_terms {
+            for &(gm, gc) in &generator_terms {
+                let product = radix.multiply_keys(cm, gm)?;
+                let term = radix.fp.mul(u64::from(cc), u64::from(gc));
+                let old = sum.get(&product).copied().unwrap_or(0);
+                let new = radix.fp.add(u64::from(old), term) as u32;
+                if new == 0 {
+                    sum.remove(&product);
+                } else {
+                    if old == 0 && sum.len() >= max_accumulator_terms {
+                        let attempted = sum.len().saturating_add(1);
+                        return Err(format!(
+                            "unit certificate recomposition accumulator-term budget exceeded: attempted {attempted}, limit {max_accumulator_terms}"
+                        ));
+                    }
+                    sum.insert(product, new);
+                }
+            }
+        }
+    }
+    if sum.len() != 1 || sum.get(&ONE) != Some(&1) {
+        return Err("unit certificate failed ordinary original-generator recomposition".into());
+    }
+    Ok(())
+}
+
+fn replay_radix4_unit_certificate(
+    trace: &F4Trace,
+    input: &[RPoly],
+    ring: &TowerRing,
+    weights: TowerWeights,
+    max_product_degree: u32,
+) -> Result<Vec<RPoly>, String> {
+    let radix = Radix4ProofRing::new(ring, weights, max_product_degree)?;
+    if input.is_empty() {
+        return Err("unit certificate requires at least one original generator".into());
+    }
+    if input.len() > MAX_UNIT_CERTIFICATE_GENERATORS {
+        return Err(format!(
+            "unit certificate has {} generators, exceeding cap {MAX_UNIT_CERTIFICATE_GENERATORS}",
+            input.len()
+        ));
+    }
+    let mut weighted = Vec::new();
+    for (original, p) in input.iter().enumerate() {
+        let p = radix.rekey_input(p)?;
+        if !p.is_empty() {
+            weighted.push((original, p));
+        }
+    }
+    if weighted.is_empty() {
+        return Err("unit certificate input contains no nonzero generator".into());
+    }
+    let mut start = initial_echelon_with_proof(&weighted, input.len(), radix.fp)?;
+    if let Some(unit) = start.iter().position(|(poly, _)| poly.is_unit()) {
+        let export_terms = proof_terms(&start[unit].1)
+            .ok_or("unit certificate aggregate provenance term count overflow")?;
+        check_live_proof_terms(start.iter().map(|(_, proof)| proof), export_terms)?;
+        let proof = start.swap_remove(unit).1;
+        verify_radix4_certificate(
+            &weighted_input_in_original_order(input, &radix)?,
+            &proof,
+            &radix,
+        )?;
+        return Ok(proof_into_polys(proof));
+    }
+    start.sort_by_key(|(p, _)| std::cmp::Reverse(p.lm().expect("nonzero echelon row")));
+    let dag = trace
+        .compiled
+        .as_deref()
+        .ok_or("unit certificate trace has no compiled refutation")?;
+    if start.len() != dag.init_elems.len() {
+        return Err("unit certificate initial basis count differs from the trace".into());
+    }
+
+    let mut values: Vec<Vec<u32>> = vec![Vec::new(); dag.n_elems];
+    let mut proofs: Vec<Option<GeneratorProof>> = vec![None; dag.n_elems];
+    for (g, ((poly, proof), spec)) in start.into_iter().zip(&dag.init_elems).enumerate() {
+        if poly.lm() != Some(spec.expected_lm) || poly.monos != spec.monos {
+            return Err("unit certificate initial basis differs from the trace".into());
+        }
+        if !spec.needed {
+            continue;
+        }
+        for &m in &poly.monos {
+            radix.decoded_degree(m)?;
+        }
+        let mut dense = vec![0u32; spec.monos.len()];
+        for (&m, &c) in poly.monos.iter().zip(&poly.coefs) {
+            let at = spec
+                .monos
+                .binary_search_by(|probe| m.cmp(probe))
+                .map_err(|_| "unit certificate input support lies outside the trace")?;
+            dense[at] = c;
+        }
+        values[g] = dense;
+        proofs[g] = Some(proof);
+    }
+    check_live_proof_terms(proofs.iter().filter_map(Option::as_ref), 0)?;
+
+    for st in &dag.steps {
+        if st.degree > max_product_degree {
+            return Err(format!(
+                "unit certificate trace degree {} exceeds cap {max_product_degree}",
+                st.degree
+            ));
+        }
+        let kernel = Kernel::with_budget(radix.fp, 2 * st.n_cols + 4);
+        let mut raw_pivots = Vec::with_capacity(st.pivs.len());
+        let mut raw_proofs = Vec::with_capacity(st.pivs.len());
+        for plan in &st.pivs {
+            let mut ignored_muladds = 0;
+            let row = plan.eval_row(
+                radix.fp,
+                &values[plan.elem_id as usize],
+                st.n_cols,
+                &mut ignored_muladds,
+            );
+            if row.cols.first().copied() != Some(plan.expected_lead) {
+                return Err("unit certificate reducer pivot vanished or shifted".into());
+            }
+            let source = proofs[plan.elem_id as usize]
+                .as_ref()
+                .ok_or("unit certificate trace references an unavailable element")?;
+            let source_terms = proof_terms(source)
+                .ok_or("unit certificate aggregate provenance term count overflow")?;
+            check_replay_live_proof_terms(&proofs, &raw_proofs, &[], &[], source_terms)?;
+            let mut proof = proof_multiply_mono(source, plan.mult, &radix)?;
+            if row.vals[0] != 1 {
+                let inv = radix.fp.inv(u64::from(row.vals[0]));
+                proof_scale(&mut proof, inv, radix.fp);
+                let mut row = row;
+                for value in &mut row.vals {
+                    *value = radix.fp.mul(u64::from(*value), inv) as u32;
+                }
+                raw_pivots.push(row);
+            } else {
+                raw_pivots.push(row);
+            }
+            raw_proofs.push(proof);
+        }
+
+        let mut bred = vec![Vec::<u32>::new(); st.pivs.len()];
+        let mut bred_proofs: Vec<Option<GeneratorProof>> = vec![None; st.pivs.len()];
+        for &k in &st.piv_order {
+            let k = k as usize;
+            let start_q = st.q_start[st.piv_leads[k] as usize] as usize;
+            let mut acc = vec![0u64; st.nq - start_q];
+            let mut proof = std::mem::take(&mut raw_proofs[k]);
+            for (&c, &v) in raw_pivots[k].cols[1..].iter().zip(&raw_pivots[k].vals[1..]) {
+                let q = st.q_of[c as usize];
+                if q != NONE {
+                    acc[q as usize - start_q] = u64::from(v);
+                }
+            }
+            for (&c, &v) in raw_pivots[k].cols[1..].iter().zip(&raw_pivots[k].vals[1..]) {
+                let c = c as usize;
+                if st.q_of[c] != NONE {
+                    continue;
+                }
+                let j = st.pivot_of[c] as usize;
+                let offset = st.q_start[c] as usize - start_q;
+                kernel.sub(&mut acc[offset..], u64::from(v), &bred[j]);
+                let dependency = bred_proofs[j]
+                    .as_ref()
+                    .ok_or("unit certificate reducer dependency order differs")?;
+                let possible_growth = proof_terms(&proof)
+                    .and_then(|terms| {
+                        proof_terms(dependency).and_then(|growth| terms.checked_add(growth))
+                    })
+                    .ok_or("unit certificate aggregate provenance term count overflow")?;
+                check_replay_live_proof_terms(
+                    &proofs,
+                    &raw_proofs,
+                    &bred_proofs,
+                    &[],
+                    possible_growth,
+                )?;
+                proof_sub_scaled(&mut proof, dependency, u64::from(v), radix.fp)?;
+            }
+            bred[k] = acc.iter().map(|&x| radix.fp.reduce(x) as u32).collect();
+            let proof_len = proof_terms(&proof)
+                .ok_or("unit certificate aggregate provenance term count overflow")?;
+            check_replay_live_proof_terms(&proofs, &raw_proofs, &bred_proofs, &[], proof_len)?;
+            bred_proofs[k] = Some(proof);
+        }
+
+        let mut echelon: Vec<(u32, Vec<u32>, GeneratorProof)> = Vec::new();
+        for (si, sr) in st.s_rows.iter().enumerate() {
+            let mut ignored_muladds = 0;
+            let row = sr.plan.eval_row(
+                radix.fp,
+                &values[sr.plan.elem_id as usize],
+                st.n_cols,
+                &mut ignored_muladds,
+            );
+            let source = proofs[sr.plan.elem_id as usize]
+                .as_ref()
+                .ok_or("unit certificate trace references an unavailable S-row element")?;
+            let source_terms = proof_terms(source)
+                .ok_or("unit certificate aggregate provenance term count overflow")?;
+            check_replay_live_proof_terms(
+                &proofs,
+                &raw_proofs,
+                &bred_proofs,
+                &echelon,
+                source_terms,
+            )?;
+            let mut proof = proof_multiply_mono(source, sr.plan.mult, &radix)?;
+            let mut acc = vec![0u64; st.nq];
+            for (&c, &v) in row.cols.iter().zip(&row.vals) {
+                let q = st.q_of[c as usize];
+                if q != NONE {
+                    acc[q as usize] = u64::from(v);
+                }
+            }
+            for (&c, &v) in row.cols.iter().zip(&row.vals) {
+                let c = c as usize;
+                if st.q_of[c] == NONE {
+                    let j = st.pivot_of[c] as usize;
+                    let offset = st.q_start[c] as usize;
+                    kernel.sub(&mut acc[offset..], u64::from(v), &bred[j]);
+                    let dependency = bred_proofs[j]
+                        .as_ref()
+                        .ok_or("unit certificate missing reduced pivot proof")?;
+                    let possible_growth = proof_terms(&proof)
+                        .and_then(|terms| {
+                            proof_terms(dependency).and_then(|growth| terms.checked_add(growth))
+                        })
+                        .ok_or("unit certificate aggregate provenance term count overflow")?;
+                    check_replay_live_proof_terms(
+                        &proofs,
+                        &raw_proofs,
+                        &bred_proofs,
+                        &echelon,
+                        possible_growth,
+                    )?;
+                    proof_sub_scaled(&mut proof, dependency, u64::from(v), radix.fp)?;
+                }
+            }
+            for (lead, row, prior_proof) in &echelon {
+                let lead = *lead as usize;
+                let factor = radix.fp.reduce(acc[lead]);
+                if factor != 0 {
+                    kernel.sub(&mut acc[lead..], factor, row);
+                    let possible_growth = proof_terms(&proof)
+                        .and_then(|terms| {
+                            proof_terms(prior_proof).and_then(|growth| terms.checked_add(growth))
+                        })
+                        .ok_or("unit certificate aggregate provenance term count overflow")?;
+                    check_replay_live_proof_terms(
+                        &proofs,
+                        &raw_proofs,
+                        &bred_proofs,
+                        &echelon,
+                        possible_growth,
+                    )?;
+                    proof_sub_scaled(&mut proof, prior_proof, factor, radix.fp)?;
+                }
+            }
+            let lead = sr.expected_q_lead as usize;
+            if acc[..lead].iter().any(|&x| radix.fp.reduce(x) != 0) {
+                return Err("unit certificate new leads differ from the trace".into());
+            }
+            let lead_value = radix.fp.reduce(acc[lead]);
+            if lead_value == 0 {
+                return Err("unit certificate witness pivot vanished".into());
+            }
+            if st.is_final && si + 1 == st.s_rows.len() {
+                if lead + 1 != st.nq {
+                    return Err("unit certificate final row is not the constant column".into());
+                }
+                proof_scale(&mut proof, radix.fp.inv(lead_value), radix.fp);
+                let export_terms = proof_terms(&proof)
+                    .and_then(|terms| terms.checked_mul(2))
+                    .ok_or("unit certificate aggregate provenance term count overflow")?;
+                check_replay_live_proof_terms(
+                    &proofs,
+                    &raw_proofs,
+                    &bred_proofs,
+                    &echelon,
+                    export_terms,
+                )?;
+                let original = weighted_input_in_original_order(input, &radix)?;
+                verify_radix4_certificate(&original, &proof, &radix)?;
+                return Ok(proof_into_polys(proof));
+            }
+            let inv = radix.fp.inv(lead_value);
+            proof_scale(&mut proof, inv, radix.fp);
+            let mut monic = Vec::with_capacity(st.nq - lead);
+            monic.push(1);
+            monic.extend(acc[lead + 1..].iter().map(|&x| {
+                let x = radix.fp.reduce(x);
+                radix.fp.mul(x, inv) as u32
+            }));
+            let output_element = if let Some((element, keep)) = &sr.out_elem {
+                let mut compact = Vec::with_capacity(keep.len());
+                for (keep, &value) in keep.iter().zip(&monic) {
+                    if *keep {
+                        compact.push(value);
+                    } else if value != 0 {
+                        return Err("unit certificate element support widened".into());
+                    }
+                }
+                let element = *element as usize;
+                if element >= values.len() || proofs[element].is_some() {
+                    return Err("unit certificate trace reuses an output element".into());
+                }
+                values[element] = compact;
+                Some(element)
+            } else {
+                None
+            };
+            let keep_echelon = si + 1 < st.s_rows.len();
+            let copies = usize::from(output_element.is_some()) + usize::from(keep_echelon);
+            let additional = proof_terms(&proof)
+                .and_then(|terms| terms.checked_mul(copies))
+                .ok_or("unit certificate aggregate provenance term count overflow")?;
+            check_replay_live_proof_terms(
+                &proofs,
+                &raw_proofs,
+                &bred_proofs,
+                &echelon,
+                additional,
+            )?;
+            match (output_element, keep_echelon) {
+                (Some(element), true) => {
+                    proofs[element] = Some(proof.clone());
+                    let at = echelon.partition_point(|(other, _, _)| *other < sr.expected_q_lead);
+                    echelon.insert(at, (sr.expected_q_lead, monic, proof));
+                }
+                (Some(element), false) => proofs[element] = Some(proof),
+                (None, true) => {
+                    let at = echelon.partition_point(|(other, _, _)| *other < sr.expected_q_lead);
+                    echelon.insert(at, (sr.expected_q_lead, monic, proof));
+                }
+                (None, false) => {}
+            }
+        }
+    }
+    Err("unit certificate trace exhausted without a refutation".into())
+}
+
+fn weighted_input_in_original_order(
+    input: &[RPoly],
+    radix: &Radix4ProofRing<'_>,
+) -> Result<Vec<RPoly>, String> {
+    input.iter().map(|p| radix.rekey_input(p)).collect()
+}
+
 impl TowerF4Options {
     pub fn new(max_degree: u32) -> Self {
         TowerF4Options {
@@ -1884,12 +2921,14 @@ impl TowerF4Options {
             max_nnz: None,
             max_dense: None,
             on_step: None,
+            on_progress: None,
             on_stop: None,
             on_sig_step: None,
             full_rank_exit: true,
             record_trace: false,
             replay: None,
             weights: None,
+            omit_zero_top_pairs: 0,
         }
     }
     /// Run in the grading `w` (see [`TowerF4Options::weights`]).
@@ -1897,8 +2936,18 @@ impl TowerF4Options {
         self.weights = (!w.is_unit()).then_some(w);
         self
     }
+    /// Omit only validated, necessarily-above-bound `y_v^2 = 0` tower pairs.
+    /// See [`TowerF4Options::omit_zero_top_pairs`].
+    pub fn omitting_zero_top_pairs(mut self, mask: u64) -> Self {
+        self.omit_zero_top_pairs = mask;
+        self
+    }
     pub fn on_step(mut self, f: fn(usize, &StepTrace)) -> Self {
         self.on_step = Some(f);
+        self
+    }
+    pub fn on_progress(mut self, f: fn(&TowerF4Progress)) -> Self {
+        self.on_progress = Some(f);
         self
     }
     pub fn with_budget(mut self, budget: Duration) -> Self {
@@ -1917,6 +2966,19 @@ impl TowerF4Options {
         self.max_dense = Some(entries);
         self
     }
+}
+
+/// A bounded observation of one F4 stage, emitted only when requested.
+#[derive(Clone, Debug)]
+pub struct TowerF4Progress {
+    pub step: usize,
+    pub phase: &'static str,
+    pub done: usize,
+    pub total: usize,
+    pub cols: usize,
+    pub nnz: u64,
+    pub dense_entries: u64,
+    pub muladds: u64,
 }
 
 /// One F4 step, for traces.
@@ -1992,6 +3054,15 @@ pub struct TowerF4Report {
     pub muladds: u64,
     pub critical_pairs_reduced: u64,
     pub tower_pairs_reduced: u64,
+    /// Pair instances not scheduled by the validated bounded zero-top mask.
+    /// This counts basis-element/variable instances, not selected variables.
+    pub open_top_pairs_omitted: u64,
+    /// The validated omission mask bound into this report.
+    pub open_top_pair_omission_mask: u64,
+    /// Rewrites through an omitted zero-top rule. Validation proves this is
+    /// zero for every processed within-cap row; kept explicit in receipts so
+    /// callers do not infer that invariant from the omission count.
+    pub open_top_reductions: u64,
     pub pairs_product_skipped: u64,
     pub pairs_chain_skipped: u64,
     pub reducer_rows: u64,
@@ -2018,6 +3089,30 @@ pub struct TowerF4Report {
     pub replay_failure: Option<&'static str>,
     /// For a lead mismatch: (step, new elements found, new elements in the trace).
     pub replay_mismatch: Option<(usize, usize, usize)>,
+}
+
+impl TowerF4Report {
+    /// The quotient dimension `dim_{F_p}(R / in(I))` of this report's basis:
+    /// the number of standard monomials of `R` modulo the basis's leading
+    /// monomials, i.e. the number of solutions of the system over `F̄_p`
+    /// counted with multiplicity. `None` when that count exceeds `bound` or
+    /// the ideal is not zero-dimensional (a free variable with no pure power
+    /// among the leading monomials); `Some(0)` for an inconsistent (unit)
+    /// basis.
+    ///
+    /// Only meaningful when the run ended complete (`!oversize`,
+    /// `!timed_out`, `pairs_above_bound == 0`): otherwise the basis is not a
+    /// Gröbner basis and the count is not the quotient dimension. A thin
+    /// accessor over the engine's [`staircase_at_most`]; it reads the same
+    /// leading monomials as the standard-monomial count used by
+    /// [`TowerF4Options::stop_staircase`].
+    pub fn quotient_dimension(&self, ring: &TowerRing, bound: usize) -> Option<usize> {
+        if self.inconsistent {
+            return Some(0);
+        }
+        let lms: Vec<Mono> = self.basis.iter().filter_map(|g| g.lm()).collect();
+        staircase_at_most(&lms, ring.n_tower(), ring.n_free, bound)
+    }
 }
 
 // ── Sparse rows and the two eliminations ─────────────────────────────
@@ -2441,6 +3536,10 @@ pub(crate) enum Stop {
 /// Counters of one elimination, for the trace.
 #[derive(Default)]
 pub(crate) struct ElimStats {
+    pub(crate) progress: Option<fn(&TowerF4Progress)>,
+    pub(crate) progress_step: usize,
+    pub(crate) progress_cols: usize,
+    pub(crate) progress_nnz: u64,
     /// S-rows that the reducers alone do not reduce to zero, among those
     /// reduced.
     pub(crate) residual_rows: usize,
@@ -2465,6 +3564,23 @@ pub(crate) struct ElimStats {
     pub(crate) useful: Vec<u32>,
     /// Output (when `record_deps`): `(q_lead_l, used_earlier_q_leads)` per entry in `useful`.
     pub(crate) useful_deps: Vec<(u32, Vec<u32>)>,
+}
+
+impl ElimStats {
+    fn emit(&self, phase: &'static str, done: usize, total: usize) {
+        if let Some(f) = self.progress {
+            f(&TowerF4Progress {
+                step: self.progress_step,
+                phase,
+                done,
+                total,
+                cols: self.progress_cols,
+                nnz: self.progress_nnz,
+                dense_entries: self.dense_entries,
+                muladds: self.muladds,
+            });
+        }
+    }
 }
 
 /// Forms row `k` of a set of rows on demand.
@@ -2530,7 +3646,54 @@ pub(crate) fn eliminate(
     st.q_cols = nq;
     let tail_len = |c: u32| nq - q_start[c as usize] as usize;
     st.dense_entries = piv_leads.iter().map(|&c| tail_len(c) as u64).sum();
-    if max_dense.is_some_and(|cap| st.dense_entries > cap) {
+    st.emit("reducer_start", 0, piv_leads.len());
+    let over_cap = max_dense.is_some_and(|cap| st.dense_entries > cap);
+    // On an observed over-cap step, measure the dependency-closed part of B'
+    // before preserving the original full-block size guard. Replay already
+    // uses this closure to omit reducers that no S-row can reach.
+    let reachable: Option<Vec<bool>> = (st.prune_reducers || (over_cap && st.progress.is_some()))
+        .then(|| {
+            let mut need = vec![false; piv_leads.len()];
+            let mut work: Vec<u32> = Vec::new();
+            let mark = |row: &Row, from: usize, need: &mut Vec<bool>, work: &mut Vec<u32>| {
+                for &c in &row.cols[from..] {
+                    if q_of[c as usize] == NONE {
+                        let j = pivot_of[c as usize];
+                        if !need[j as usize] {
+                            need[j as usize] = true;
+                            work.push(j);
+                        }
+                    }
+                }
+            };
+            for k in 0..n_s {
+                mark(&s_row(k), 0, &mut need, &mut work);
+            }
+            while let Some(j) = work.pop() {
+                mark(&piv_row(j as usize), 1, &mut need, &mut work);
+            }
+            need
+        });
+    if over_cap {
+        if let (Some(f), Some(need)) = (st.progress, reachable.as_ref()) {
+            let reached = need.iter().filter(|&&yes| yes).count();
+            let dense_entries = piv_leads
+                .iter()
+                .zip(need)
+                .filter(|(_, yes)| **yes)
+                .map(|(&lead, _)| tail_len(lead) as u64)
+                .sum();
+            f(&TowerF4Progress {
+                step: st.progress_step,
+                phase: "reachable_probe",
+                done: reached,
+                total: piv_leads.len(),
+                cols: st.progress_cols,
+                nnz: st.progress_nnz,
+                dense_entries,
+                muladds: st.muladds,
+            });
+        }
         return Err(Stop::Oversize);
     }
     let expired = AtomicBool::new(false);
@@ -2559,28 +3722,7 @@ pub(crate) fn eliminate(
     }
     let mut bred: Vec<Vec<u32>> = vec![Vec::new(); n_piv];
     // A replay forms `B'` only for the reducers its S-rows reach.
-    let needed: Option<Vec<bool>> = st.prune_reducers.then(|| {
-        let mut need = vec![false; n_piv];
-        let mut work: Vec<u32> = Vec::new();
-        let mark = |row: &Row, from: usize, need: &mut Vec<bool>, work: &mut Vec<u32>| {
-            for &c in &row.cols[from..] {
-                if q_of[c as usize] == NONE {
-                    let j = pivot_of[c as usize];
-                    if !need[j as usize] {
-                        need[j as usize] = true;
-                        work.push(j);
-                    }
-                }
-            }
-        };
-        for k in 0..n_s {
-            mark(&s_row(k), 0, &mut need, &mut work);
-        }
-        while let Some(j) = work.pop() {
-            mark(&piv_row(j as usize), 1, &mut need, &mut work);
-        }
-        need
-    });
+    let needed = if st.prune_reducers { reachable } else { None };
     const BLOCK: usize = 64;
     for (b, block) in order.chunks(BLOCK).enumerate() {
         let first = (b * BLOCK) as u32;
@@ -2633,9 +3775,13 @@ pub(crate) fn eliminate(
             }
             bred[k as usize] = acc.iter().map(|&x| fp.reduce(x) as u32).collect();
         }
+        if b % 16 == 0 || (b + 1) * BLOCK >= n_piv {
+            st.emit("reducer", ((b + 1) * BLOCK).min(n_piv), n_piv);
+        }
     }
     let residues_started = Instant::now();
     st.ms_reducers = (residues_started - started).as_secs_f64() * 1e3;
+    st.emit("residue_start", 0, n_s);
 
     // 2 and 3. The S-rows, in chunks. `ech[l]` is the pivot with lead `l`
     // (a Q index), stored from `l` on, with 1 at `l`; empty when there is
@@ -2656,7 +3802,7 @@ pub(crate) fn eliminate(
     if nq == 0 {
         st.full_rank_after = Some(0);
     }
-    for rows in all.chunks(chunk) {
+    for (chunk_index, rows) in all.chunks(chunk).enumerate() {
         if full_rank_exit && leads.len() == nq {
             // Added to the rows the previous chunk skipped after its echelon
             // filled.
@@ -2791,8 +3937,12 @@ pub(crate) fn eliminate(
         done += rows.len();
         leads.extend(new_leads);
         leads.sort_unstable();
+        if chunk_index % 16 == 0 || done == n_s {
+            st.emit("residue", done, n_s);
+        }
     }
     st.ms_residues = residues_started.elapsed().as_secs_f64() * 1e3;
+    st.emit("eliminate_done", done, n_s);
 
     Ok(Echelon {
         q_col,
@@ -2858,6 +4008,9 @@ struct State {
     pairs: Vec<Pair>,
     /// The grading every key of this run is in.
     w: TowerWeights,
+    /// Validated zero-top variables whose necessarily-above-bound tower
+    /// pairs are not scheduled.
+    omit_zero_top_pairs: u64,
 }
 
 /// Every monomial `L'` with `lo | L' | L`, `L'` ≠ `L`, is passed to `f`
@@ -2925,6 +4078,10 @@ impl State {
         while bits != 0 {
             let v = bits.trailing_zeros();
             bits &= bits - 1;
+            if self.omit_zero_top_pairs & (1u64 << v) != 0 {
+                rep.open_top_pairs_omitted += 1;
+                continue;
+            }
             self.pairs.push(Pair {
                 kind: PairKind::Tower(h as u32, v as u8),
                 lcm: lh,
@@ -3232,15 +4389,33 @@ fn scan_products(
     examined: &mut MonoMap<u32>,
     frontier: &mut Vec<Mono>,
     cache: &mut ProductCache,
-) -> u64 {
+    deadline: Option<Instant>,
+) -> Result<u64, u64> {
     let mut terms = 0u64;
     let mut ids: Vec<u32> = Vec::new();
-    for batch in todo.chunks(1024) {
-        let prods: Vec<RPoly> = batch
+    // With a deadline, one wave contains at most one product per worker.
+    // A large symbolic step used to form 1024 products before looking at
+    // the clock, allowing a 60-second run to remain inside this function
+    // for minutes.  Finished waves are still integrated in input order, so
+    // the monomial numbering and the uncapped algorithm do not change.
+    let batch_size = if deadline.is_some() {
+        rayon::current_num_threads().max(1)
+    } else {
+        1024
+    };
+    for batch in todo.chunks(batch_size) {
+        if deadline.is_some_and(|limit| Instant::now() >= limit) {
+            return Err(terms);
+        }
+        let prods: Vec<Option<RPoly>> = batch
             .par_iter()
-            .map(|&(mult, g)| ring.mul_elem(fp, &polys[g as usize], mult, w))
+            .map(|&(mult, g)| match deadline {
+                Some(limit) => ring.mul_elem_until(fp, &polys[g as usize], mult, w, limit),
+                None => Some(ring.mul_elem(fp, &polys[g as usize], mult, w)),
+            })
             .collect();
         for (&(mult, g), p) in batch.iter().zip(&prods) {
+            let Some(p) = p else { return Err(terms) };
             let Some(lead) = p.lm() else { continue };
             terms += p.len() as u64;
             let keep = cache.has_room(p.len());
@@ -3266,8 +4441,11 @@ fn scan_products(
                 },
             });
         }
+        if deadline.is_some_and(|limit| Instant::now() >= limit) {
+            return Err(terms);
+        }
     }
-    terms
+    Ok(terms)
 }
 
 // ── The algorithm ────────────────────────────────────────────────────
@@ -3289,9 +4467,41 @@ fn f4_tower_cached(
     ring.check();
     let w = opts.weights.unwrap_or(TowerWeights::UNIT);
     w.check(ring);
+    let valid_tower_mask = if ring.n_tower() == 64 {
+        u64::MAX
+    } else {
+        (1u64 << ring.n_tower()) - 1
+    };
+    assert!(
+        opts.omit_zero_top_pairs & !valid_tower_mask == 0,
+        "f4_fp_tower: omitted zero-top pair mask contains a variable outside the ring"
+    );
+    let mut omitted = opts.omit_zero_top_pairs;
+    while omitted != 0 {
+        let v = omitted.trailing_zeros();
+        omitted &= omitted - 1;
+        let rule = ring.rules[v as usize];
+        assert!(
+            rule == (SquareRule {
+                next: None,
+                a: 0,
+                b: 0,
+                c: 0,
+                d: 0,
+            }),
+            "f4_fp_tower: omitted tower pair {v} is not an exact zero-top rule"
+        );
+        assert!(
+            2 * w.weight(v) > opts.max_degree,
+            "f4_fp_tower: omitted zero-top pair {v} can occur within the degree cap"
+        );
+    }
     let started = Instant::now();
     let fp = Fp::new(ring.p);
-    let mut rep = TowerF4Report::default();
+    let mut rep = TowerF4Report {
+        open_top_pair_omission_mask: opts.omit_zero_top_pairs,
+        ..TowerF4Report::default()
+    };
     let finish = |mut rep: TowerF4Report| {
         rep.ms = started.elapsed().as_secs_f64() * 1e3;
         rep
@@ -3318,6 +4528,15 @@ fn f4_tower_cached(
             p.monos = t.iter().map(|x| x.0).collect();
             p.coefs = t.iter().map(|x| x.1).collect();
         }
+    }
+    if opts.omit_zero_top_pairs != 0 {
+        assert!(
+            inputs
+                .iter()
+                .flat_map(|p| &p.monos)
+                .all(|&m| degree_of(m) <= opts.max_degree),
+            "f4_fp_tower: bounded zero-top omission requires every input term within the degree cap"
+        );
     }
     if inputs.iter().any(|p| p.is_unit()) {
         rep.inconsistent = true;
@@ -3386,6 +4605,7 @@ fn f4_tower_cached(
         lm_index: MonoMap::default(),
         pairs: Vec::new(),
         w,
+        omit_zero_top_pairs: opts.omit_zero_top_pairs,
     };
     let mut init_lms: Vec<Mono> = Vec::new();
     let mut init_monos: Vec<Vec<Mono>> = Vec::new();
@@ -3439,6 +4659,18 @@ fn f4_tower_cached(
         s.pairs = rest;
         rep.steps += 1;
         rep.degree_reached = rep.degree_reached.max(d);
+        if let Some(f) = opts.on_progress {
+            f(&TowerF4Progress {
+                step: rep.steps,
+                phase: "step_start",
+                done: 0,
+                total: selected.len(),
+                cols: 0,
+                nnz: 0,
+                dense_entries: 0,
+                muladds: 0,
+            });
+        }
         let mut tr = StepTrace {
             degree: d,
             ..Default::default()
@@ -3512,7 +4744,7 @@ fn f4_tower_cached(
         let mut frontier: Vec<Mono> = Vec::new();
         let mut s_desc: Vec<RowDesc> = Vec::with_capacity(jobs.len());
         let mut cache = ProductCache::new(cache_terms);
-        let mut nnz = scan_products(
+        let (mut nnz, mut aborted) = match scan_products(
             ring,
             fp,
             s.w,
@@ -3523,10 +4755,13 @@ fn f4_tower_cached(
             &mut examined,
             &mut frontier,
             &mut cache,
-        );
+            opts.deadline,
+        ) {
+            Ok(terms) => (terms, false),
+            Err(terms) => (terms, true),
+        };
         let mut r_desc: Vec<RowDesc> = Vec::new();
-        let mut aborted = false;
-        while !frontier.is_empty() {
+        while !aborted && !frontier.is_empty() {
             if opts.deadline.is_some_and(|dl| Instant::now() >= dl) {
                 aborted = true;
                 break;
@@ -3546,7 +4781,7 @@ fn f4_tower_cached(
                 }
             }
             let before = r_desc.len();
-            nnz += scan_products(
+            match scan_products(
                 ring,
                 fp,
                 s.w,
@@ -3557,7 +4792,15 @@ fn f4_tower_cached(
                 &mut examined,
                 &mut frontier,
                 &mut cache,
-            );
+                opts.deadline,
+            ) {
+                Ok(terms) => nnz += terms,
+                Err(terms) => {
+                    nnz += terms;
+                    aborted = true;
+                    break;
+                }
+            }
             debug_assert!(
                 r_desc[before..]
                     .iter()
@@ -3678,8 +4921,13 @@ fn f4_tower_cached(
         let mut st = ElimStats {
             prune_reducers: rstep.is_some(),
             record_deps: opts.record_trace,
+            progress: opts.on_progress,
+            progress_step: rep.steps,
+            progress_cols: n_cols,
+            progress_nnz: nnz,
             ..Default::default()
         };
+        st.emit("rows_ready", 0, piv.len() + s_list.len());
         let result = eliminate(
             fp,
             n_cols,
@@ -3871,7 +5119,31 @@ fn f4_tower_cached(
         }
     }
     record(&mut rep, learned);
+    if let Some(f) = opts.on_progress {
+        f(&TowerF4Progress {
+            step: rep.steps,
+            phase: "basis_start",
+            done: 0,
+            total: s.polys.len(),
+            cols: rep.max_cols,
+            nnz: rep.max_nnz,
+            dense_entries: rep.max_dense_entries,
+            muladds: rep.muladds,
+        });
+    }
     rep.basis = active_basis(&s);
+    if let Some(f) = opts.on_progress {
+        f(&TowerF4Progress {
+            step: rep.steps,
+            phase: "basis_done",
+            done: rep.basis.len(),
+            total: s.polys.len(),
+            cols: rep.max_cols,
+            nnz: rep.max_nnz,
+            dense_entries: rep.max_dense_entries,
+            muladds: rep.muladds,
+        });
+    }
     finish(rep)
 }
 
@@ -3882,6 +5154,45 @@ mod tests {
 
     fn fp(p: u64) -> Fp {
         Fp::new(p)
+    }
+
+    #[test]
+    fn symbolic_product_scan_obeys_an_expired_deadline() {
+        let ring = TowerRing::new(7, Vec::new(), 1);
+        let x = mono(0, [1, 0, 0, 0, 0]);
+        let polys = vec![Elem::from_rpoly(RPoly {
+            monos: vec![x, ONE],
+            coefs: vec![1, 1],
+        })];
+        let todo = vec![(ONE, 0)];
+        let mut out = Vec::new();
+        let mut examined = MonoMap::default();
+        let mut frontier = Vec::new();
+        let mut cache = ProductCache::new(16);
+        let result = scan_products(
+            &ring,
+            fp(7),
+            TowerWeights::UNIT,
+            &polys,
+            &todo,
+            0,
+            &mut out,
+            &mut examined,
+            &mut frontier,
+            &mut cache,
+            Some(Instant::now() - Duration::from_millis(1)),
+        );
+        assert_eq!(result, Err(0));
+        assert!(out.is_empty() && examined.is_empty() && frontier.is_empty());
+        assert!(ring
+            .mul_elem_until(
+                fp(7),
+                &polys[0],
+                ONE,
+                TowerWeights::UNIT,
+                Instant::now() - Duration::from_millis(1),
+            )
+            .is_none());
     }
 
     /// grevlex on exponent vectors, variable 0 largest.
@@ -4698,8 +6009,15 @@ mod tests {
                 rng.gen_range(0..9),
                 0,
                 rng.gen_range(0..3),
+                rng.gen_range(0..5),
             ];
-            let fb = [rng.gen_range(0..9u8), 0, rng.gen_range(0..4), 0];
+            let fb = [
+                rng.gen_range(0..9u8),
+                0,
+                rng.gen_range(0..4),
+                0,
+                rng.gen_range(0..5),
+            ];
             let (a, b) = (mono(ma, fa), mono(mb, fb));
             assert_eq!(a, unit_key_reference(ma, fa));
             assert_eq!(mono_w(ma, fa, TowerWeights::UNIT), a);
@@ -5368,7 +6686,7 @@ mod tests {
         let mut frontier = Vec::new();
         let mut seen: Vec<Mono> = Vec::new();
         for _ in 0..3000 {
-            let m = mono(rng.gen_range(0..64u64), [rng.gen_range(0..3), 0, 0, 0]);
+            let m = mono(rng.gen_range(0..64u64), [rng.gen_range(0..3), 0, 0, 0, 0]);
             let n = number_of(&mut examined, &mut frontier, m);
             match seen.iter().position(|&x| x == m) {
                 Some(k) => assert_eq!(n as usize, k, "a repeat keeps its number"),
@@ -5721,6 +7039,359 @@ mod tests {
         assert!(lazy_runs > 20 && eager_runs > 20 && cancelled > 100);
     }
 
+    fn open_radix4_ring(p: u64, blocks: usize) -> TowerRing {
+        let mut rules = Vec::with_capacity(4 * blocks);
+        for block in 0..blocks {
+            for level in 0..4 {
+                rules.push(SquareRule {
+                    next: (level < 3).then_some((4 * block + level + 1) as u8),
+                    a: 0,
+                    b: u64::from(level < 3),
+                    c: 0,
+                    d: 0,
+                });
+            }
+        }
+        TowerRing::new(p, rules, 0)
+    }
+
+    fn open_top_mask(blocks: usize) -> u64 {
+        (0..blocks).map(|b| 1u64 << (4 * b + 3)).sum()
+    }
+
+    #[test]
+    fn bounded_zero_top_omission_skips_only_above_cap_pair_instances() {
+        let ring = open_radix4_ring(101, 1);
+        let weights = TowerWeights::radix_blocks(1, 4, 4);
+        let mut x = vec![0u32; 4];
+        x[0] = 1;
+        let input = vec![ring.from_raw(&[(x, 1)])];
+
+        let default = f4_tower(&input, &ring, &TowerF4Options::new(9).with_weights(weights));
+        assert!(!default.inconsistent);
+        assert_eq!(default.open_top_pair_omission_mask, 0);
+        assert_eq!(default.open_top_pairs_omitted, 0);
+        assert_eq!(default.open_top_reductions, 0);
+        assert_eq!(default.pairs_above_bound, 1);
+        assert_eq!(default.tower_pairs_reduced, 3);
+
+        let bounded = f4_tower(
+            &input,
+            &ring,
+            &TowerF4Options::new(9)
+                .with_weights(weights)
+                .omitting_zero_top_pairs(open_top_mask(1)),
+        );
+        assert!(
+            !bounded.inconsistent,
+            "an open top may not fabricate a unit"
+        );
+        assert_eq!(bounded.basis, default.basis);
+        assert_eq!(bounded.pairs_above_bound, 0);
+        assert_eq!(bounded.tower_pairs_reduced, 3);
+        assert_eq!(bounded.open_top_pair_omission_mask, 1 << 3);
+        assert_eq!(bounded.open_top_pairs_omitted, 1);
+        assert_eq!(bounded.open_top_reductions, 0);
+    }
+
+    #[test]
+    fn bounded_zero_top_omission_rejects_invalid_mask_rule_cap_and_input() {
+        let ring = open_radix4_ring(101, 1);
+        let weights = TowerWeights::radix_blocks(1, 4, 4);
+        let one = vec![ring.from_raw(&[(vec![0; 4], 1)])];
+        assert!(std::panic::catch_unwind(|| {
+            f4_tower(
+                &one,
+                &ring,
+                &TowerF4Options::new(9)
+                    .with_weights(weights)
+                    .omitting_zero_top_pairs(1 << 7),
+            )
+        })
+        .is_err());
+        assert!(std::panic::catch_unwind(|| {
+            f4_tower(
+                &one,
+                &ring,
+                &TowerF4Options::new(9)
+                    .with_weights(weights)
+                    .omitting_zero_top_pairs(1),
+            )
+        })
+        .is_err());
+        assert!(std::panic::catch_unwind(|| {
+            f4_tower(
+                &one,
+                &ring,
+                &TowerF4Options::new(16)
+                    .with_weights(weights)
+                    .omitting_zero_top_pairs(1 << 3),
+            )
+        })
+        .is_err());
+        let misweighted_top = TowerWeights::from_slice(&[1, 2, 4, 4]);
+        assert!(std::panic::catch_unwind(|| {
+            f4_tower(
+                &one,
+                &ring,
+                &TowerF4Options::new(9)
+                    .with_weights(misweighted_top)
+                    .omitting_zero_top_pairs(1 << 3),
+            )
+        })
+        .is_err());
+
+        let mut exponent_ten = vec![0u32; 4];
+        exponent_ten[0] = 10;
+        let above_cap = vec![ring.from_raw(&[(exponent_ten, 1)])];
+        assert!(std::panic::catch_unwind(|| {
+            f4_tower(
+                &above_cap,
+                &ring,
+                &TowerF4Options::new(9)
+                    .with_weights(weights)
+                    .omitting_zero_top_pairs(1 << 3),
+            )
+        })
+        .is_err());
+    }
+
+    #[test]
+    fn bounded_open_top_matches_default_inhomogeneous_multiblock_rows() {
+        let p = 101;
+        let ring = open_radix4_ring(p, 2);
+        let weights = TowerWeights::radix_blocks(2, 4, 4);
+        let mut x2 = vec![0u32; 8];
+        x2[0] = 2;
+        let mut y = vec![0u32; 8];
+        y[4] = 1;
+        let mut xy = vec![0u32; 8];
+        xy[0] = 1;
+        xy[4] = 1;
+        let mut x = vec![0u32; 8];
+        x[0] = 1;
+        let input = vec![
+            ring.from_raw(&[(x2, 1), (y, 1), (vec![0; 8], 1)]),
+            ring.from_raw(&[(xy, 1), (x, 1), (vec![0; 8], 2)]),
+        ];
+
+        let default = f4_tower(&input, &ring, &TowerF4Options::new(9).with_weights(weights));
+        let bounded = f4_tower(
+            &input,
+            &ring,
+            &TowerF4Options::new(9)
+                .with_weights(weights)
+                .omitting_zero_top_pairs(open_top_mask(2)),
+        );
+        assert_eq!(bounded.basis, default.basis);
+        assert_eq!(bounded.inconsistent, default.inconsistent);
+        assert_eq!(bounded.degree_reached, default.degree_reached);
+        assert_eq!(bounded.solving_degree_max, default.solving_degree_max);
+        assert_eq!(bounded.steps, default.steps);
+        assert_eq!(
+            bounded.critical_pairs_reduced,
+            default.critical_pairs_reduced
+        );
+        assert_eq!(bounded.tower_pairs_reduced, default.tower_pairs_reduced);
+        assert_eq!(bounded.trace.len(), default.trace.len());
+        for (open, ordinary) in bounded.trace.iter().zip(&default.trace) {
+            assert_eq!(
+                (
+                    open.degree,
+                    open.critical_pairs,
+                    open.tower_pairs,
+                    open.s_rows,
+                    open.reducer_rows,
+                    open.promoted_rows,
+                    open.cols,
+                    open.nnz,
+                    open.residual_rows,
+                    open.residual_cols,
+                    open.fresh,
+                    open.basis_active,
+                ),
+                (
+                    ordinary.degree,
+                    ordinary.critical_pairs,
+                    ordinary.tower_pairs,
+                    ordinary.s_rows,
+                    ordinary.reducer_rows,
+                    ordinary.promoted_rows,
+                    ordinary.cols,
+                    ordinary.nnz,
+                    ordinary.residual_rows,
+                    ordinary.residual_cols,
+                    ordinary.fresh,
+                    ordinary.basis_active,
+                )
+            );
+        }
+        assert!(bounded.open_top_pairs_omitted >= 2);
+        assert_eq!(bounded.open_top_reductions, 0);
+        assert_eq!(
+            default.pairs_above_bound,
+            bounded.pairs_above_bound + bounded.open_top_pairs_omitted as usize
+        );
+    }
+
+    #[test]
+    fn radix4_refutation_exports_original_generator_unit_identity() {
+        let p = 101;
+        let ring = open_radix4_ring(p, 2);
+        let weights = TowerWeights::radix_blocks(2, 4, 4);
+        let mut xy = vec![0u32; 8];
+        xy[0] = 1;
+        xy[4] = 1;
+        let mut x = vec![0u32; 8];
+        x[0] = 1;
+        let inputs = vec![
+            ring.from_raw(&[(xy, 1), (vec![0; 8], p - 1)]),
+            ring.from_raw(&[(x, 1)]),
+        ];
+        let mut opts = TowerF4Options::new(9)
+            .with_weights(weights)
+            .omitting_zero_top_pairs(open_top_mask(2));
+        opts.record_trace = true;
+        let mut report = f4_tower(&inputs, &ring, &opts);
+        assert!(report.inconsistent);
+        assert_eq!(report.open_top_reductions, 0);
+        let trace = report.learned.take().expect("recorded refutation");
+        assert!(trace.compiled.is_some());
+        let certificate = trace
+            .unit_certificate(&inputs, &ring, weights, 9)
+            .expect("ordinary original-generator identity");
+        assert_eq!(certificate.len(), inputs.len());
+        for cofactor in &certificate {
+            for &m in &cofactor.monos {
+                assert_eq!(degree_of(m), {
+                    let mask = mask_of(m);
+                    ((mask & 0xf) + ((mask >> 4) & 0xf)) as u32
+                });
+            }
+        }
+        assert!(trace.unit_certificate(&inputs, &ring, weights, 1).is_err());
+
+        let mut damaged = trace.clone();
+        let dag = Arc::make_mut(damaged.compiled.as_mut().unwrap());
+        let plan = &mut dag
+            .steps
+            .last_mut()
+            .unwrap()
+            .s_rows
+            .last_mut()
+            .unwrap()
+            .plan;
+        plan.mult = mono_w(0xf, [0; MAX_FREE], weights);
+        assert!(damaged
+            .unit_certificate(&inputs, &ring, weights, 9)
+            .is_err());
+    }
+
+    #[test]
+    fn radix4_unit_identity_includes_initial_echelon_provenance() {
+        let p = 101;
+        let ring = open_radix4_ring(p, 1);
+        let weights = TowerWeights::radix_blocks(1, 4, 4);
+        let mut x = vec![0u32; 4];
+        x[0] = 1;
+        let inputs = vec![
+            ring.from_raw(&[(x.clone(), 1)]),
+            ring.from_raw(&[(x, 1), (vec![0; 4], 1)]),
+        ];
+        let mut opts = TowerF4Options::new(9)
+            .with_weights(weights)
+            .omitting_zero_top_pairs(open_top_mask(1));
+        opts.record_trace = true;
+        let mut report = f4_tower(&inputs, &ring, &opts);
+        assert!(report.inconsistent);
+        let trace = report.learned.take().expect("initial unit trace");
+        assert!(trace.compiled.is_none());
+        let certificate = trace
+            .unit_certificate(&inputs, &ring, weights, 9)
+            .expect("initial-echelon identity");
+        assert_eq!(certificate.len(), 2);
+        assert!(certificate.iter().all(|c| !c.is_empty()));
+    }
+
+    #[test]
+    fn radix4_unit_identity_combines_initial_duplicates_before_compiled_refutation() {
+        let p = 101;
+        let ring = open_radix4_ring(p, 2);
+        let weights = TowerWeights::radix_blocks(2, 4, 4);
+        let mut x2 = vec![0u32; 8];
+        x2[0] = 2;
+        let mut x = vec![0u32; 8];
+        x[0] = 1;
+        let mut xy = vec![0u32; 8];
+        xy[0] = 1;
+        xy[4] = 1;
+        let inputs = vec![
+            ring.from_raw(&[(x2.clone(), 1)]),
+            ring.from_raw(&[(x2, 1), (x, 1)]),
+            ring.from_raw(&[(xy, 1), (vec![0; 8], p - 1)]),
+        ];
+        let mut opts = TowerF4Options::new(9)
+            .with_weights(weights)
+            .omitting_zero_top_pairs(open_top_mask(2));
+        opts.record_trace = true;
+        let mut report = f4_tower(&inputs, &ring, &opts);
+        assert!(report.inconsistent);
+        let trace = report.learned.take().expect("recorded later refutation");
+        assert!(
+            trace
+                .compiled
+                .as_ref()
+                .is_some_and(|compiled| !compiled.steps.is_empty()),
+            "the duplicate-leading echelon must be followed by a compiled step"
+        );
+        let certificate = trace
+            .unit_certificate(&inputs, &ring, weights, 9)
+            .expect("identity spanning initial and compiled elimination");
+        assert_eq!(certificate.len(), 3);
+        assert!(certificate.iter().all(|cofactor| !cofactor.is_empty()));
+    }
+
+    #[test]
+    fn unit_certificate_resource_caps_and_canonical_cancellation_order() {
+        let first = proof_basis(2, 0);
+        let second = proof_basis(2, 1);
+        assert!(check_live_proof_terms_with_limit([&first, &second], 0, 2).is_ok());
+        assert!(check_live_proof_terms_with_limit([&first, &second], 0, 1).is_err());
+
+        let p = 101;
+        let ring = open_radix4_ring(p, 1);
+        let weights = TowerWeights::radix_blocks(1, 4, 4);
+        let radix = Radix4ProofRing::new(&ring, weights, 2).unwrap();
+        let mut x = vec![0u32; 4];
+        x[0] = 1;
+        let mut x2 = vec![0u32; 4];
+        x2[0] = 2;
+        let input = weighted_input_in_original_order(
+            &[
+                ring.from_raw(&[(vec![0; 4], 1), (x, 1)]),
+                ring.from_raw(&[(x2, 1)]),
+            ],
+            &radix,
+        )
+        .unwrap();
+        let x_key = mono_w(1, [0; MAX_FREE], weights);
+        let mut proof = vec![MonoMap::default(); 2];
+        proof[0].insert(ONE, 1);
+        proof[0].insert(x_key, (p - 1) as u32);
+        proof[1].insert(ONE, 1);
+
+        // Ascending exponent order expands (1-x)(1+x)+x^2 with peak two.
+        // Reversing the first multiplier's order would transiently peak at
+        // three, so this boundary also binds replay order to BTreeMap order.
+        assert!(verify_radix4_certificate_with_limits(&input, &proof, &radix, 5, 2).is_ok());
+        let work_error =
+            verify_radix4_certificate_with_limits(&input, &proof, &radix, 4, 2).unwrap_err();
+        assert!(work_error.contains("internal recomposition product-work"));
+        let accumulator_error =
+            verify_radix4_certificate_with_limits(&input, &proof, &radix, 5, 1).unwrap_err();
+        assert!(accumulator_error.contains("accumulator-term budget"));
+    }
+
     #[test]
     fn compiled_refutation_and_basis_specialization_sound_and_fast() {
         // Kummer tower of height t = 3 for m = 2 summands over p = 65537 (2^16 + 1).
@@ -5867,5 +7538,103 @@ mod tests {
                 assert_eq!(r_keep.inconsistent, r_drop.inconsistent);
             }
         }
+    }
+
+    #[test]
+    fn wp_full_untruncated_exponential_weights_agree_with_wp_trunc_and_cut_multi_eq_work() {
+        use rand::{Rng, SeedableRng};
+        let mut rng = rand::rngs::StdRng::seed_from_u64(0x2026_1202);
+        // p = 257 has 2^6 = 64 | (p - 1) = 256, so t = 6 exceeds the legacy k <= 4 cap.
+        let p = 257u64;
+        let t = 6usize;
+        let m = 3usize;
+        let (r0, pts) = kummer_block(p, t, 0);
+        let (r1, _) = kummer_block(p, t, t);
+        let (r2, _) = kummer_block(p, t, 2 * t);
+        let ring = TowerRing {
+            p,
+            rules: [r0, r1, r2].concat(),
+            n_free: 0,
+        };
+        let w_full = TowerWeights::wp_full(m, t);
+        let w_trunc = TowerWeights::wp_trunc(m, t);
+        w_full.check(&ring);
+        w_trunc.check(&ring);
+        assert_eq!(w_full.weight(0), 1);
+        assert_eq!(w_full.weight(4), 16);
+        assert_eq!(w_full.weight(5), 32);
+        assert_eq!(w_trunc.weight(4), 1);
+        assert_eq!(w_trunc.weight(5), 2);
+
+        let n = ring.n_vars();
+        let mut full_muladds_sum = 0u64;
+        let mut trunc_muladds_sum = 0u64;
+        for trial in 0..4usize {
+            let planted = trial % 2 == 0;
+            let witness: Vec<u64> = [
+                pts[rng.gen_range(0..pts.len())].clone(),
+                pts[rng.gen_range(0..pts.len())].clone(),
+                pts[rng.gen_range(0..pts.len())].clone(),
+            ]
+            .concat();
+
+            // Multi-equation square-control system on m = 3 Kummer leaves (3 bilinear quadrics).
+            let mut sys = Vec::with_capacity(m);
+            for eq in 0..m {
+                let mut raw = Vec::new();
+                for a in 0..m {
+                    for b in a..m {
+                        let mut e = vec![0u32; n];
+                        e[a * t] += 1;
+                        e[b * t] += 1;
+                        raw.push((e, rng.gen_range(1..p)));
+                    }
+                    let mut e1 = vec![0u32; n];
+                    e1[a * t] = 1;
+                    raw.push((e1, rng.gen_range(1..p)));
+                }
+                let mut poly = ring.from_raw(&raw);
+                let val = ring.eval(&poly, &witness);
+                let shift = if planted {
+                    (p - val) % p
+                } else {
+                    (p + 1 + (eq as u64) - val) % p
+                };
+                if shift != 0 {
+                    raw.push((vec![0; n], shift));
+                    poly = ring.from_raw(&raw);
+                }
+                sys.push(poly);
+            }
+
+            let rep_unit = f4_tower(&sys, &ring, &TowerF4Options::new(256));
+            let rep_trunc = f4_tower(&sys, &ring, &TowerF4Options::new(256).with_weights(w_trunc));
+            let rep_full = f4_tower(&sys, &ring, &TowerF4Options::new(512).with_weights(w_full));
+
+            assert!(!rep_unit.timed_out && rep_unit.pairs_above_bound == 0);
+            assert!(!rep_trunc.timed_out && rep_trunc.pairs_above_bound == 0);
+            assert!(!rep_full.timed_out && rep_full.pairs_above_bound == 0);
+            assert_eq!(rep_full.inconsistent, rep_trunc.inconsistent);
+            assert_eq!(rep_full.inconsistent, rep_unit.inconsistent);
+            if planted {
+                assert!(!rep_full.inconsistent, "planted trial {trial} must be SAT");
+                for b in &rep_full.basis {
+                    assert_eq!(ring.eval(b, &witness), 0);
+                }
+                let lms_full: Vec<Mono> = rep_full.basis.iter().map(|b| b.lm().unwrap()).collect();
+                let lms_trunc: Vec<Mono> =
+                    rep_trunc.basis.iter().map(|b| b.lm().unwrap()).collect();
+                assert_eq!(
+                    staircase_at_most(&lms_full, n, 0, 1 << 10),
+                    staircase_at_most(&lms_trunc, n, 0, 1 << 10),
+                );
+            }
+            full_muladds_sum += rep_full.muladds;
+            trunc_muladds_sum += rep_trunc.muladds;
+        }
+        assert!(
+            full_muladds_sum < trunc_muladds_sum,
+            "wp_full ({full_muladds_sum}) should beat wp_trunc ({trunc_muladds_sum}) on multi-eq t=6"
+        );
     }
 }

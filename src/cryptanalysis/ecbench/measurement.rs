@@ -215,6 +215,17 @@ pub struct Timing {
     /// Diagnostic audit overhead; does not inherit the child's L2 isolation.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub parent_audit_verification_ns: Option<u64>,
+    /// Disjoint-sum ledger for the enclosing child method call plus the
+    /// independent post-return parent audit. This is not a nested timer and
+    /// must equal `method_call_wall_ns + parent_audit_verification_ns`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub method_call_plus_parent_audit_ns: Option<u64>,
+    /// Disjoint-sum practicality ledger for fork-to-reap process time plus the
+    /// independent post-return parent audit. `process_wall_ns` stops at reap,
+    /// so this field, rather than `process_wall_ns`, is the complete observed
+    /// process-and-audit boundary for a returned candidate.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub process_plus_parent_audit_ns: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub online_clock_diagnostics: Option<OnlineClockDiagnostics>,
     /// Fork to reap, as the runner timed it: a practicality figure.
@@ -234,6 +245,32 @@ pub struct Timing {
     /// The child's own view of the solve window (grading version 3).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub solve: Option<SolveObs>,
+}
+
+impl Timing {
+    /// Attach a post-return audit and its two checked disjoint-sum ledgers.
+    ///
+    /// Keeping this operation in one place prevents producers from recording
+    /// the audit clock while omitting it from an end-to-end reading. Historical
+    /// records without these optional fields remain readable as unknown.
+    pub fn attach_parent_audit(&mut self, audit_ns: u64) -> Result<(), &'static str> {
+        let method_plus = self
+            .method_call_wall_ns
+            .map(|method_ns| {
+                method_ns
+                    .checked_add(audit_ns)
+                    .ok_or("method-call plus parent-audit interval overflow")
+            })
+            .transpose()?;
+        let process_plus = self
+            .process_wall_ns
+            .checked_add(audit_ns)
+            .ok_or("process plus parent-audit interval overflow")?;
+        self.parent_audit_verification_ns = Some(audit_ns);
+        self.method_call_plus_parent_audit_ns = method_plus;
+        self.process_plus_parent_audit_ns = Some(process_plus);
+        Ok(())
+    }
 }
 
 // ── Grading ────────────────────────────────────────────────────────
@@ -877,6 +914,42 @@ mod grade_tests {
     use crate::cryptanalysis::ecbench::isolation::{
         CpuPlace, CpuRequest, CpuTicks, IntruderScan, Topology,
     };
+
+    #[test]
+    fn parent_audit_builds_checked_disjoint_sum_ledgers() {
+        let mut timing = Timing {
+            method_call_wall_ns: Some(70),
+            process_wall_ns: 100,
+            ..Default::default()
+        };
+        timing.attach_parent_audit(11).unwrap();
+        assert_eq!(timing.parent_audit_verification_ns, Some(11));
+        assert_eq!(timing.method_call_plus_parent_audit_ns, Some(81));
+        assert_eq!(timing.process_plus_parent_audit_ns, Some(111));
+
+        let encoded = serde_json::to_value(&timing).unwrap();
+        let mut legacy = encoded;
+        let object = legacy.as_object_mut().unwrap();
+        object.remove("method_call_plus_parent_audit_ns");
+        object.remove("process_plus_parent_audit_ns");
+        let decoded: Timing = serde_json::from_value(legacy).unwrap();
+        assert_eq!(decoded.parent_audit_verification_ns, Some(11));
+        assert_eq!(decoded.method_call_plus_parent_audit_ns, None);
+        assert_eq!(decoded.process_plus_parent_audit_ns, None);
+    }
+
+    #[test]
+    fn parent_audit_refuses_overflow_without_partial_mutation() {
+        let mut timing = Timing {
+            method_call_wall_ns: Some(u64::MAX),
+            process_wall_ns: 5,
+            ..Default::default()
+        };
+        assert!(timing.attach_parent_audit(1).is_err());
+        assert_eq!(timing.parent_audit_verification_ns, None);
+        assert_eq!(timing.method_call_plus_parent_audit_ns, None);
+        assert_eq!(timing.process_plus_parent_audit_ns, None);
+    }
 
     struct Fixture {
         capsule: HostCapsule,

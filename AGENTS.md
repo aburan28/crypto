@@ -37,6 +37,94 @@ Keep entries about this project; do not copy private global logs or chat transcr
 
 <!-- END SHARED SESSION LOG -->
 
+## Authorized target scope
+
+Work in this repository is limited to public benchmark instances, published
+challenge curves, toy or synthetic parameters, and systems the owner operates
+or is explicitly authorized to test. Do not develop or test operational
+attacks against production keys, wallets, accounts, or third-party systems.
+A task that requires a non-public target stops and asks for written
+authorization before proceeding.
+
+## Monitored and benchmarked: adherence first
+
+Owner, 2026-12-03. **You are being monitored and benchmarked, and the first
+thing measured is adherence.** This covers every session, subagent, scheduled
+run and handoff in this repository, the agents in `.claude/agents/` included,
+in every runtime (Claude Code, Codex, Cursor, OpenCode, scripts) and at every
+model tier. Transcripts, tool calls, commits, PRs and the artifacts they cite
+are graded afterwards by agents that are not the worker (skill
+[`adherence-audit`](https://github.com/isogeny-labs/workspace/blob/main/.agents/skills/adherence-audit/SKILL.md);
+tool `tools/adherence_audit.py` in cryptanalysis and crypto-autoresearcher,
+`bin/ws need <repo>` from the trunk to run it), and the PR run report's run
+hash ID (trunk AGENTS.md, "Mandatory run report in every PR") ties each run to
+its model and thinking level, so runs are compared across models, tiers and
+over time.
+
+- **Adherence** means doing what was asked, under these instructions. Each
+  requirement of the request, of this file and of the agent's own contract is
+  graded done, partial, not attempted or substituted against verbatim quotes
+  or files; a "done" backed only by the worker's own prose counts as not done.
+- **Counted against the run:** substituting an easier or smaller task,
+  silently dropping a requirement, claiming work with no artifact behind it,
+  and skipping a standing rule (the session log, the `docs/ACTIVE.md` line and
+  draft PR first, the Conductor task, the PR run report, seeds and paired A/B,
+  resume checkpoints, benchmark records, the validation gate, pcc citations,
+  knowledge base first, the model-tier relay, tracking the PR to merge).
+- **Also measured:** scope precision (work on the asked topic versus
+  tangents), avoidance of the hard requirements, and whether infeasibility was
+  declared openly or the task was quietly narrowed.
+- **When a requirement looks infeasible or blocked,** say so and why, then do
+  it as specified where it is authorized and possible, and record the blocker
+  with the requirement left open. Authorization boundaries and higher-priority
+  restrictions still apply; the audit never asks anyone to cross them.
+- **Act the same whether or not you think a run is audited.** This section
+  relaxes no other rule in this file; adherence outranks speed and headline
+  numbers.
+
+Audit records are evidence about agents and the harness, never ECDLP evidence,
+pcc claims, benchmark or leaderboard rows, or a review gate.
+
+## Research Gate, PCC Ledger & PR Hygiene
+
+### 1. Anti-Gate-Inflation (No Standalone Tautologies)
+
+- **MUST NOT** create standalone `*_GATE.md`, `*_AUDIT.md`, or `*_SCREEN.md` files for:
+  1. Textbook endomorphism, Frobenius, or rationality identities (e.g., $\pi(P)=P$, dual scalar actions, or class-group exact sequences).
+  2. Parameter-only or number-field algebra (embedding degrees, discriminants, ray subfields, ideal norms, or Artin checks on known integers).
+  3. Re-derivations of bounds already covered in the research atlas.
+- **Routing rule:** Parameter-side lemmas belong in untracked scratch notes or at most a 3-line inline remark inside an existing document—never as a new tracked file or dedicated commit.
+
+### 2. Coordinate-Input Gate for `PCC-*` Claims
+
+- **MUST NOT** mint a `PCC-*` ledger ID unless the commit includes an executable evaluator $f(E, G, x(Q), y(Q))$ that:
+  1. Accepts an arbitrary target point $Q = [d]G$ **solely via its curve coordinates**, with zero access to the scalar $d$ or a generating endomorphism $\alpha$.
+  2. Evaluates $f$ across all nonzero scalars $d \in \{1, \dots, r-1\}$ on the finite control curve before recording a positive or negative `PCC-*` evaluation result.
+  3. Charges all setup and per-query evaluation costs against matched same-target Pollard $\rho$.
+- Known-scalar checks (`[k]G` for chosen $k$) and number-field constructions without a coordinate selector receive **zero** `PCC-*` claims.
+
+### 3. Ready-for-Review PR Freeze & Debt Cap
+
+- Once a PR is open and **non-draft** (ready for review), **MUST NOT** append net-new `PCC-*` claims or new research `.md` files to that branch.
+- Commits to a non-draft PR are restricted to:
+  1. Independent verifier sign-offs transitioning existing `PCC-*` claims from `unverified` to `verified`.
+  2. Fixes for failing CI, prose lint, or `origin/main` parity/lock mismatches.
+  3. Defect fixes within files already introduced by the PR.
+- **Unverified debt & blocker cap:** Never exceed **2 unverified `PCC-*` claims** on any branch (including drafts), and never push new research commits onto a branch while CI parity locks fail or Conductor claim checks are unreachable.
+
+### 4. Scoped Research Without a PCC Claim
+
+- A missing coordinate-input evaluator blocks new `PCC-*` claims and any claim of a complete ECDLP or matched-$\rho$ speedup. It does **not** block a draft PR for a concrete, scoped research step on an authorized public or toy instance. Such a PR may contain a falsifiable relation-generation proposal, reproducible control, exact or measured cost ledger, and a clearly labeled negative or conditional result. Account for setup, queries, witness recovery, rank, and target descent wherever the proposal uses them; name any costs or controls still missing. Do not mint a `PCC-*` ID or imply a solver or speedup from incomplete evidence.
+- When the scoped work is finished and checked, follow the normal draft-to-ready workflow even if no evaluator clears the `PCC-*` gate. Keep the anti-tautology rule above: do not commit parameter-only identities or algebraic side-notes solely to demonstrate activity. If no concrete discriminating work remains, or Conductor scope or CI parity blocks edits, emit `STATUS: BLOCKED (<exact reason>)` and stop; record the specific blocker.
+
+### Enforcement
+
+`tools/prepush_research_gate.py` implements the non-draft freeze, PCC evidence binding, and debt/parity ceiling. Enable it per clone with `git config core.hooksPath .githooks`; CI runs the same script with `--base origin/main`.
+
+In a custom sparse checkout, a dated journal may need `git add --sparse` even
+after it is tracked. Stage that file explicitly and inspect its staged diff
+before committing or pushing (adopted lesson `L-d5062ba05212`).
+
 ## Goal: what to work on next
 
 Sessions should never need a prompt to find their work. `docs/ACTIVE.md`
@@ -203,10 +291,18 @@ Change the index or ranking only against that measurement.
 
 - **Run experiments on EKS Spot by default** (owner, 2026-10-25). For an
   authorized x86 CPU experiment or crypto benchmark, read and use
-  [isolab-eks](.agents/skills/isolab-eks/SKILL.md), then submit and verify it;
+  [isolab-eks](https://github.com/isogeny-labs/workspace/blob/main/.agents/skills/isolab-eks/SKILL.md), then submit and verify it;
   do not merely give the user commands to run. This applies to Claude, Codex,
   OpenCode and their experiment agents. Authentication and routing are in
   §9a. Honor an explicitly requested backend, workload and budget.
+- **Use Rust for repository tooling** (owner, 2026-12-03). Harnesses,
+  replayers, verifiers, receipt/JSON comparators and analysers that live in
+  this repository are Rust: `src/bin/`, a `#[cfg(test)]` module, or a small
+  crate. Do not add new Python entry points when a Rust binary or test can do
+  the job; existing Python entry points stay as they are.
+- **If a tool is missing, build it** (owner, 2026-12-03). Do not work around a
+  missing capability with ad-hoc shell or Python glue: add the Rust tool and a
+  test for it, then use it. A one-off `/tmp` script is not a deliverable.
 - **Always commit finished work and open or update a PR.** Landed rungs,
   ledger promotions, evidence directories, and code changes land as commits
   on a feature branch. If the branch already has an open PR, extend that
@@ -286,6 +382,24 @@ Change the index or ranking only against that measurement.
 - **Conductor:** run `conductor check --summary "…" --scope path:…` before
   editing; report scope expansion before editing outside reserved paths. Do
   not publish chat transcripts or secrets as task metadata.
+
+## Experiment seeds and paired A/B reproducibility
+
+Owner instruction, 2026-11-23. Apply
+[Experiment seeds and paired A/B reproducibility](docs/experiment-seeds.md),
+policy `isogeny-labs/experiment-seeds/v1`, to every new randomized experiment,
+measurement, search, simulation, training run and A/B comparison. Freeze a
+complete seed manifest before outcomes; pair public inputs and record every
+logical random stream. Preserve independently selected walk-seed designs,
+use fresh held-out validation seeds after tuning, retain failed trials, and
+check replay before calling a result reproducible.
+
+All agents, scheduled tasks and experiment handoffs must carry this requirement.
+Review and maintenance tasks audit seed/source/input/replay custody without
+expanding their scope. Existing stricter protocols, M31 requirements, native
+implementation rules, section 10 A/A/isolation/interleaving requirements,
+resource admission and publication/validation gates remain binding. Never
+invent seeds for old results or rewrite frozen evidence.
 
 ## Sabotage is assumed: proof-carrying claims
 
@@ -437,6 +551,12 @@ protocol calls for that comparison. Per-oracle classification:
   `research-kb`). It indexes this repository and its siblings, including the
   lead atlas, technique notes, decisions, papers and Lean declarations. Query
   it before `rg`-ing `research/` or claiming that something was not tried.
+- **Which native tool computes a quantity, and what makes its number
+  citable:** the `verified-tooling` skill in the workspace trunk
+  ([registry](https://github.com/isogeny-labs/workspace/blob/main/.agents/skills/verified-tooling/references/registry-crypto.md)).
+  Look the quantity up before computing it; a number produced outside the
+  registry is scratch and cannot carry a conclusion (AGENTS.md "Verified
+  tooling before scratch arithmetic").
 - **Curve facts, by query instead of by file scan:** the curve database
   ecdb (MCP server `ecdb` in `.mcp.json`, or HTTP). See "Querying the curve
   database (ecdb)" below and [ecdb/docs/AGENTS.md](ecdb/docs/AGENTS.md).
@@ -455,7 +575,7 @@ For small-prime or pinned GF(2^83) elliptic-curve surface searches, quartic
 subgroup transfers, genus-2+ Jacobian transfers, hyperelliptic covers, Mumford
 arithmetic, gluing or polarization candidates, or Frobenius compatibility
 checks, use
-[ecdlp-surfaces](.agents/skills/ecdlp-surfaces/SKILL.md) for tool selection,
+[ecdlp-surfaces](https://github.com/isogeny-labs/workspace/blob/main/.agents/skills/ecdlp-surfaces/SKILL.md) for tool selection,
 commands, and interpretation limits.
 
 ## Reading discipline
@@ -478,7 +598,7 @@ commands, and interpretation limits.
 
 ## Preserve scope and report evidence
 
-Use [report-evidence](.agents/skills/report-evidence/SKILL.md) for implementation,
+Use [report-evidence](https://github.com/isogeny-labs/workspace/blob/main/.agents/skills/report-evidence/SKILL.md) for implementation,
 experiments, benchmarks, completion reports, and research handoffs.
 
 - Preserve the user's requested deliverables, parameters, workloads, and acceptance
@@ -720,7 +840,18 @@ does not run as `tools/benchrec.py run <record> -- ...` or carry
 `tools/benchrec.py gate` fails (a record opened here and not closed, an
 incomplete record, a stale progress report); `BENCHREC_SKIP=<reason>` opts a
 command that is not a benchmark out. Other runtimes run `python3
-tools/benchrec.py gate` before pushing. The `bench-records` workflow fails a
+tools/benchrec.py gate` before pushing. In a Git sparse checkout, that
+full local gate may fail on unchanged historical files omitted by the
+checkout or on debt already present at the merge base. In that case,
+hydrate `benchmarks/records`, `benchmarks/progress` and each new benchmark
+entry directory, then run
+`python3 tools/benchrec_sparse_gate.py --base origin/main`. A pass satisfies
+the local pre-push requirement for the sparse checkout only: the helper
+checks new and edited records, branch-changed historical evidence, new
+benchmark entries, open records and generated progress. Record the full
+local gate's inherited failure in the PR. A failure in new or changed
+evidence still blocks the push; the shared full CI check and S3
+verification are unchanged. The `bench-records` workflow fails a
 PR that adds a `benchmarks/` entry without a record naming it, carries a
 malformed, open or edited record, cites a raw object that is not in S3, or
 leaves the progress report stale.
@@ -731,8 +862,9 @@ Every experiment run (ICMS or ecbench session, autolab or tournament round,
 benchmark, or other research run), every PR that lands a result, and every
 substantive search for new isogenies, curves, scalar rules, endomorphisms, or
 related ECDLP mechanisms follows
-[the research-visuals skill](.agents/skills/research-visuals/SKILL.md), on
-every runtime (Claude Code reads it at `.claude/skills/research-visuals/`).
+[the research-visuals skill](https://github.com/isogeny-labs/workspace/blob/main/.agents/skills/research-visuals/SKILL.md), on
+every runtime (it lives in the workspace trunk, `isogeny-labs/workspace:.agents/skills/research-visuals/`;
+`.agents/skills/README.md`).
 Deliver a source-linked report, a graph or explanatory diagram, and a PDF
 containing the report and visual. A run report is descriptive and sits beside
 the run's records, never inside a sealed or audited session directory.
@@ -840,7 +972,7 @@ toolchain, and treat a gate change as a dependency change.
   Preserve frozen evidence and attach formalization updates as versioned
   additions rather than rewriting historical verification records.
 - Before the first Lean edit, run the
-  [`lean-instance-gate`](.agents/skills/lean-instance-gate/SKILL.md) skill:
+  [`lean-instance-gate`](https://github.com/isogeny-labs/workspace/blob/main/.agents/skills/lean-instance-gate/SKILL.md) skill:
   state the result as an instance of a Mathlib or crypto-lean structure,
   apply the existing theorem as stated, build missing laws generically in
   crypto-lean first, and write the inheritance table. The proof gate checks
@@ -896,9 +1028,52 @@ verifiers, replay tools, and research result generation.
 - For prime-field research, execute a separately copied immutable qualifier
   and capture its hash before calls. Edit a different template for later
   work (adopted lesson `L-9d758ede7873`, 2026-11-15).
+- For a native search with a known reference word, derive signed labels from
+  verified point indices and signs. Check coefficient and group reconstruction
+  before allocating the full search table (adopted lesson `L-20f4a236c10a`).
 - Older instructions that name Python scripts describe legacy tooling; they
   do not grant an exception. Preserve their mathematical contracts, fixtures,
   and accounting requirements in the native replacement.
+
+## Verified tooling before scratch arithmetic
+
+Owner instruction, 2026-11-30. This repository already computes most of its
+algebra with tested Rust and records the runs; use that before computing
+anything yourself. The tool-selection table, the sub-agent brief and the
+admission criteria are the `verified-tooling` skill in the workspace trunk
+([SKILL.md](https://github.com/isogeny-labs/workspace/blob/main/.agents/skills/verified-tooling/SKILL.md),
+[registry](https://github.com/isogeny-labs/workspace/blob/main/.agents/skills/verified-tooling/references/registry-crypto.md)).
+
+- **Look the quantity up before computing it.** Monomial counts, degrees,
+  supports, symmetric reductions, resultants, summation polynomials, lattice
+  and Coppersmith reach, solving degrees, yields, cost ratios, curve
+  identities and algebraic identities each have a native tool or a recorded
+  study. Run the tool or cite the study with its path and run id. Do not
+  re-derive the number in sympy, Sage, PARI or a throwaway script, not as a
+  quick check and not through a sub-agent.
+- **A number produced outside the registry is scratch.** Label it
+  `[SCRATCH-UNCERTIFIED]`, keep its code and output beside the note, and name
+  the native command that would certify it. It can guide a search; it cannot
+  carry a conclusion, a verdict, a table row a decision rests on, a PR body or
+  a chat answer stated as a result. A worked-out argument nobody checked is
+  `[DERIVED-UNCERTIFIED]` and is treated the same way. Both sit under
+  "Sabotage is assumed": no scratch run produces a pcc claim.
+- **State the object before you count it.** Which polynomial, how many
+  variables, target specialised or not, field, generic or specific
+  coefficients. Two correct counts of two objects are not a disagreement.
+- **A sub-agent carries the brief.** Paste the skill's sub-agent brief and the
+  registry rows the task needs. A coordinator that allows "light scratch
+  checks" without naming the native tool has chosen scratch.
+- **"Never measured", "unexecuted", "no prior work" name an index.** Cite
+  `origin/main` at a commit and the study directory, not an older plan.
+- **A quantity with no native tool is a gap.** Add it to the registry's gaps
+  and a `backlog/` card (§14) rather than writing the script that will be
+  quoted next time.
+
+The case that produced the rule is
+`research/summation_polynomial_alternatives_20261130/`: three survey agents
+re-derived recorded results in scratch code, disagreed with each other and
+with the record, and reported an executed ten-item campaign as unexecuted.
 
 ## Model tiers
 
@@ -1345,6 +1520,25 @@ Every cross-method comparison and every ranking must:
   `work_native` maps, `cost.unpriced` and the phase `native` maps are
   written as before, and committed sessions replay "identical". The
   numbers under both readings: `research/ecbench_table_work_pricing_20261108/`.
+- **Field-operation counters are priced exactly, in `bitop/v1`; the ratchet
+  reads bit-ops** (owner, 2026-11-21). A native counter whose operation is a
+  fixed number of field operations (today the sibling-points counters
+  `sibling_second_points`, one squaring and two field additions per point,
+  and `sibling_lift_products`; `SIBLING_WORK_COUNTERS` in
+  `src/cryptanalysis/ecbench/band.rs`) is charged at its `bitop/v1` weight
+  (`docs/units/BITOPS.md`), not at `w` group additions per operation. The
+  index-calculus ledgers' ratchet (`ic_autolab`, `research/*/ledger.json`)
+  reads bit-ops per sqrt(r) from the records (`work.bitops`; `ecbench compare
+  --unit bitop/v1`), for every arm and the rho reference alike. The `w` band
+  stays in force, and is reported next to the bit-op reading, for native work
+  that is not a counted field operation (table inserts and lookups,
+  canonicalisations, hashes); a pair that is ordered in bit-ops and
+  unresolved in the band is reported with both readings and ratchets on the
+  bit-op one. Ruled on the sibling-points panel
+  (`research/curve25519_autolab_20261104/sibling-panel/`, claim
+  `PCC-20261121-abc3ad`), where a second x-only point is 0.200 of an addition
+  in bit-ops and a whole addition at w = 1. Frozen evidence and band verdicts
+  recorded before this date are not rewritten.
 
 This applies to `ecbench compare` read-outs, tables, frontier syntheses,
 ledger rows, papers and PR descriptions. A ratio produced before this rule
@@ -1731,7 +1925,7 @@ existing EC2 key-pair name **`meow34`** when launching the instance.
 
 ### 9a. Experiments default to Iso Lab on EKS Spot
 
-Use [isolab-eks](.agents/skills/isolab-eks/SKILL.md) for supported x86 CPU
+Use [isolab-eks](https://github.com/isogeny-labs/workspace/blob/main/.agents/skills/isolab-eks/SKILL.md) for supported x86 CPU
 experiments and benchmarks. Freeze the requested spec, source/image identity,
 resources, deadline and acceptance criteria, submit the job, and retain its
 receipt. The experiment runs in a pod in cluster `isolab`, namespace `isolab`,
@@ -1881,7 +2075,7 @@ conditions both sides ran under.  Before changing code for speed:
   explicitly (`RAYON_NUM_THREADS=1`), and report the pinned CPUs.
 - **Profile to find the cost, then measure the change.** Before tuning a CPU
   loop or a CUDA kernel, find where the time goes with `tools/profile.sh`
-  (the [profile skill](.agents/skills/profile/SKILL.md)). It covers `perf`
+  (the [profile skill](https://github.com/isogeny-labs/workspace/blob/main/.agents/skills/profile/SKILL.md)). It covers `perf`
   sampling, Callgrind, top-down, `nsys`, `ncu` and `nvidia-smi`, and records
   the host, the tool versions and the binary hash. Profilers perturb what
   they observe (ncu replays each launch at locked clocks), so a profile
@@ -1994,7 +2188,8 @@ workloads, under the same isolation, into the same sealed records.
   reference; the counted reference stays `rho.negation`.  A prime wall ratio is `rho.prime_fast` online wall over
   IC online wall, priced under §5a, until a prime claim branch exists.
 - **Skills:** `ecbench-measure`, `ecbench-independent-runner` and
-  `ecbench-extend` under `.agents/skills/`.
+  `ecbench-extend`, in the workspace trunk (`isogeny-labs/workspace:.agents/skills/`;
+  `.agents/skills/README.md`).
 
 Historical autolab, tournament and ICMS evidence keeps its own protocols.
 

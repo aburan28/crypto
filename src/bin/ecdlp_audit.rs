@@ -34,14 +34,24 @@ const EXPECTED_PDF_PATH: &str =
     "research/notes/ecdlp-general/RESEARCH_COMPREHENSIVE_ECDLP_AUDIT_PLAN.pdf";
 const EXPECTED_DIAGRAM_PATH: &str = "docs/ecdlp-audit/program-dependencies.svg";
 const EXPECTED_VALIDATOR_PATH: &str = "src/bin/ecdlp_audit.rs";
-const EXPECTED_DELIVERABLE_BINDINGS: [(&str, &str, Option<&str>); 19] = [
-    ("WS1-D1", "artifact_replay", None),
+const EXPECTED_DELIVERABLE_BINDINGS: [(&str, &str, Option<&str>); 26] = [
+    (
+        "WS1-D1",
+        "artifact_replay",
+        Some(
+            "research/curve_transfer_infrastructure_20261118/standalone-package-run-44605953074.json",
+        ),
+    ),
     (
         "WS1-D2",
         "review_receipt",
         Some("research/cover_transfer_assessment_20261013/README.md"),
     ),
-    ("WS2-D1", "implementation", None),
+    (
+        "WS2-D1",
+        "implementation",
+        Some("src/prime_hyperelliptic/cover_transfer.rs"),
+    ),
     (
         "WS2-D2",
         "implementation",
@@ -50,9 +60,48 @@ const EXPECTED_DELIVERABLE_BINDINGS: [(&str, &str, Option<&str>); 19] = [
     (
         "WS2-D3",
         "certificate_corpus",
-        Some("problems/catalog-cover-subgroup-certificates-incomplete.md"),
+        Some("docs/curves/binary-subgroup-transfer-certificates.json"),
     ),
-    ("WS2-D4", "independent_oracle", None),
+    (
+        "WS2-D4",
+        "independent_oracle",
+        Some("tests/prime_cover_transfer_oracle.rs"),
+    ),
+    (
+        "WS2-D5",
+        "independent_oracle",
+        Some("tests/binary_cover_transfer_f2_source_oracle.rs"),
+    ),
+    (
+        "WS2-D6",
+        "independent_oracle",
+        Some("tests/binary_cover_transfer_oracle.rs"),
+    ),
+    (
+        "WS2-D7",
+        "certificate_corpus",
+        Some("docs/curves/odd-subgroup-transfer-certificates.json"),
+    ),
+    (
+        "WS2-D8",
+        "implementation",
+        Some("src/prime_hyperelliptic/normalized_cover_transfer.rs"),
+    ),
+    (
+        "WS2-D9",
+        "implementation",
+        Some("src/prime_hyperelliptic/cover_transfer_k2.rs"),
+    ),
+    (
+        "WS2-D10",
+        "independent_oracle",
+        Some("tests/prime_extension_balanced_transfer_oracle.rs"),
+    ),
+    (
+        "WS2-D11",
+        "implementation",
+        Some("src/cryptanalysis/chained_transfer/bielliptic.rs"),
+    ),
     ("WS3-D1", "schema_and_ledger", None),
     ("WS3-D2", "semantic_verifier", None),
     (
@@ -3291,13 +3340,13 @@ mod tests {
         ));
 
         let mut attempted_not_attempted = fixture_value();
-        attempted_not_attempted["workstreams"][0]["deliverables"][0]["path"] =
+        attempted_not_attempted["workstreams"][2]["deliverables"][0]["path"] =
             Value::String("Cargo.toml".to_owned());
-        attempted_not_attempted["workstreams"][0]["deliverables"][0]["artifact_sha256"] =
+        attempted_not_attempted["workstreams"][2]["deliverables"][0]["artifact_sha256"] =
             Value::String("0".repeat(64));
         cases.push((
             attempted_not_attempted,
-            "/workstreams/0/deliverables/0/path",
+            "/workstreams/2/deliverables/0/path",
         ));
 
         let mut weakened_scope_boundary = fixture_value();
@@ -3492,12 +3541,12 @@ mod tests {
     #[test]
     fn not_attempted_deliverable_cannot_bind_an_artifact() {
         let mut plan = fixture();
-        plan.workstreams[0].deliverables[0].path = Some("Cargo.toml".to_owned());
-        plan.workstreams[0].deliverables[0].artifact_sha256 = Some("0".repeat(64));
+        plan.workstreams[2].deliverables[0].path = Some("Cargo.toml".to_owned());
+        plan.workstreams[2].deliverables[0].artifact_sha256 = Some("0".repeat(64));
         let errors = validate_fixture(&plan);
         assert!(errors
             .iter()
-            .any(|error| error.contains("WS1-D1 is not attempted but binds an artifact")));
+            .any(|error| error.contains("WS3-D1 is not attempted but binds an artifact")));
     }
 
     #[test]

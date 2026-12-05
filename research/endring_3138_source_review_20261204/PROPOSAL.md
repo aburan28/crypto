@@ -1,0 +1,26 @@
+# EndRing concrete-cost evidence review
+
+Status: proposed independent defensive source assessment, not executed. Mapping: [ePrint 2026/3138](https://eprint.iacr.org/2026/3138) -> [PR #6895](https://github.com/isogeny-labs/crypto/pull/6895). No new PCC ID, experimental result, attack implementation or compute allocation.
+
+## Source and scope
+
+Maher Mamah and David Jao, *Concretely Accelerating the Claw-Search Attack on the Endomorphism Ring Problem*, received 2026-12-01, approved 2026-12-04, preprint. The canonical abstract and [mirror metadata](https://opencryptology.org/2026/3138) were inspected. Both direct and mirror PDFs were inaccessible; the complete proof, test hardware, sample count, timing protocol, and code availability remain unknown. No revision after approval established. The following are author-reported claims, not independently reproduced.
+
+The abstract identifies specialized modular-polynomial root finding as the dominant cost in the studied supersingular EndRing algorithm. It reports a norm-one-torus root finder for a particular prime family and a change to list construction. Its polynomial-squaring bound is not a bound on individual field operations. The authors report an approximately 107-fold geometric-mean full-algorithm improvement for 48–57-bit primes against a C/FLINT baseline with batched multipoint evaluation; list construction alone improves by up to 179-fold. They distinguish arithmetic improvements from algorithmic improvements. Their extrapolated 3.6–5.7-bit reduction (up to 9.4 bits under an additional portability assumption) refers to list-construction cost for SQIsign v3.0 level I, not a measured change to full scheme security. Memory, success probability and parameter selection remain explicitly open in the abstract. [pcc:unverified]
+
+## Prior art and evidence gap
+
+The preprint concerns the algorithm in [Wesolowski 2026/1486](https://eprint.iacr.org/2026/1486). The existing RESEARCH_ENDRING_PKE_STRATEGY.md records [Mamah 2026/1821](https://eprint.iacr.org/2026/1821) and memory-sensitive concrete estimates. The merged research/supersingular_source_risk_review_20261204/PROPOSAL.md (PR #6873) reviews the different concurrent-search model of Qian 2026/3122. Neither document establishes the new measured claims. The historical atlas at research/prime_field_lead_assessment_20261107/atlas_survey.md records ordinary-curve isogeny invariance and distinct root-finding studies; this source does not overturn those negative results or establish an ordinary ECDLP transfer.
+
+Default-branch code and all-state PR searches for exact ID, exact title and authors found no matching proposal for this paper; PR #3138 is unrelated. The previous watch checkpoint and visible prior reports were consulted. Shared KB unavailable in this runtime; historical atlas and direct repository search used as fallback. Deduplication remains incomplete. No claim of novelty beyond the source is made.
+
+## Proposed defensive review (unexecuted)
+
+Question: does the full source justify revising defensive security-estimate documentation, or only adding a conditional note? Hypothesis: the measured small-prime comparisons and extrapolated component estimates are distinct evidence classes; the latter do not establish a full security-category change.
+
+1. Obtain and pin the original manuscript and any dated author corrections. Record stable source links, version dates and hashes; compare the abstract against the precise statements, experimental tables and limitations. Stop the detailed review if the manuscript cannot be retrieved.
+2. Build a source-linked evidence matrix for the published small-prime aggregate comparisons, prior C/FLINT baseline, and reported model estimates. Record the authors' units, hardware, sample counts, memory coverage, and uncertainty where stated; label omitted values unknown. Compare with the evidence categories in the earlier Mamah and Qian source reviews. No new attacks, key recovery, search runs, target selection or implementation optimization are part of this review.
+3. Have a separate reviewer reproduce the classifications from the same version. Negative controls: labeling a polynomial operation as a field operation, a component estimate as an end-to-end measured security reduction, or an extrapolation as a cryptographic-parameter benchmark must all be rejected. Metrics: fraction of claims with exact source pointers, count of unresolved dependencies and classification disagreements.
+4. Acceptance: every reported quantitative statement has a source pointer, a comparison scope, and an explicit evidence status; all negative controls are rejected. Falsification: if the pinned source and independent evidence actually establish a comprehensive cryptographic-parameter assessment, revise the corresponding classification. Otherwise retain the conditional note. Do not revise a security category solely from an abstract or small-parameter speedup.
+
+Estimated resources: one mathematical reviewer and one independent reader, two to four reviewer-hours after access is restored. No experiment budget, benchmark row, dashboard update, or measured-result ledger entry. Next step: retrieve the full manuscript and review the evidence matrix.

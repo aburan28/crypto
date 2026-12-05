@@ -1,0 +1,49 @@
+{
+ "claim_type": "data",
+ "created_at": "2026-12-02T20:22:00Z",
+ "id": "PCC-20261202-0a7032",
+ "kind": "measurement",
+ "producer": {
+  "commit": "8d89158ae5c5bae9e7cd701eee0e28afea18cf2a",
+  "model": "",
+  "session": "docs/session-logs/2026-12-02.md"
+ },
+ "proofs": [
+  {
+   "kind": "replay",
+   "path": "research/pplus_s5_special_resultant_20261202/evidence-local/pcc-replay-certificate.json",
+   "sha256": "07b22784aac8fcc6488c51bdc63df79520d2e9e9a79ed894f33d8eaed052b8bc"
+  },
+  {
+   "kind": "attestation",
+   "subject": {
+    "path": "research/pplus_s5_special_resultant_20261202/evidence-local/analysis.txt",
+    "sha256": "8d9506513de91cf6fc1986b3efde982e3e7eb4c0b9dc9cd232a3ecc4317af339"
+   }
+  },
+  {
+   "kind": "attestation",
+   "subject": {
+    "path": "research/pplus_s5_special_resultant_20261202/evidence-local/REPLAY.txt",
+    "sha256": "c0aed5c836ec5dd7871cc61909c20b6ae27426aa7dafb500dac669adcc84b957"
+   }
+  },
+  {
+   "kind": "attestation",
+   "subject": {
+    "path": "research/pplus_s5_special_resultant_20261202/evidence-local/SHA256SUMS",
+    "sha256": "b2f5b4775f0899021dc6a2aff351c79913f97ff9c33fda10741738144c6cbb7e"
+   }
+  },
+  {
+   "kind": "attestation",
+   "subject": {
+    "path": "research/pplus_s5_special_resultant_20261202/evidence-local/RUN.txt",
+    "sha256": "f76e498f7e09b83ffb4e3663ac93c948ea4e090799ae63bf51e05b68d6b779c1"
+   }
+  }
+ ],
+ "schema": "pcc.claim/v1",
+ "scope": "Frozen prime-31 S5 special-resultant scalar-Hankel formulation; public targets g and g17; multiplicities M in {2,4,8}; Git-only owner override; no cross-target amortization",
+ "statement": "In the frozen prime-31 S5 special-resultant experiment, separate Rust candidate and verifier outputs matched for both public targets g and g17 at M=2,4,8.  The second-stage scalar Hankel dimensions and exact ranks were respectively 32/32, 128/128, and 512/512 for each target, so the dimension and rank ratios were exactly four and the analyzer returned SECOND_GENERATOR_BASE4_STOP with algorithm_pass=0.  This is a representation-specific stop for the tested scalar formulation, not a general lower bound or an overall ECDLP verdict."
+}

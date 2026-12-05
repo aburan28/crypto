@@ -127,6 +127,20 @@ path = "src/bin/hyperelliptic_cover.rs"
 name = "hecx"
 path = "src/bin/hecx.rs"
 
+# Finite, replayable enumeration of the explicit cover shapes implemented by
+# this repository. Empty searches retain an explicit nonexistence disclaimer.
+[[bin]]
+name = "curve-transfer-sweep"
+path = "src/bin/curve_transfer_sweep.rs"
+
+# Deterministic export and byte-for-byte replay of the retained
+# odd-characteristic named-subgroup transfer corpus. Unsupported rows are
+# preserved and make the command exit nonzero after writing its result.
+[[bin]]
+name = "odd-transfer-catalog"
+path = "src/bin/odd_transfer_catalog.rs"
+
+
 # `icx` — index calculus across every standardized curve (catalog + engine).
 [[bin]]
 name = "icx"
@@ -217,7 +231,7 @@ path = "research/full_volcano_graphwide_ic_20261017/execution/summarize.rs"
 # Keep the existing Redis TLS behavior in normal builds. The isolated,
 # network-disabled N83 capacity worker can omit its unused native OpenSSL
 # dependency when cross-building a static Linux binary.
-default = ["redis-native-tls"]
+default = ["redis-native-tls", "jemalloc"]
 redis-native-tls = ["redis/tls-native-tls"]
 # Boolean monomial bitmasks of 128 bits instead of 64, so the F2 Gröbner and
 # SAT decomposition engines accept up to 128 unknowns
@@ -226,6 +240,9 @@ redis-native-tls = ["redis/tls-native-tls"]
 wide-vars = []
 # Explicit selected-bin CLI contracts; production builds keep their behavior.
 ic-cli-contracts = []
+# Opt-in exact-check counters for the Nagao template adapter. Default callers
+# receive explicit unavailable coverage rather than a measured-zero claim.
+nagao-template-counters = ["certified-relations/count-field-ops"]
 # examples/mt_fieldops.rs: fast multiplicative hasher for every arm's hash tables (timing sensitivity only;
 # counted operations are identical with and without it).
 mt-fasthash = []
@@ -235,12 +252,18 @@ f4-wide-tables = []
 redis-cache = []
 # Verbose tracing in the isogeny rho attack's linear-algebra step.
 rho_debug = []
-# jemalloc as the global allocator of the binaries that opt in (today
-# examples/jv_cover.rs). F4 over F_p allocates one exponent vector per term,
-# and glibc's allocator was ~30% of F4's instructions on jv_cover's systems;
-# jv_cover --exp dlp ran 1.18x faster with jemalloc preloaded
-# (research/f4_inner_dispatch_20261120). Off by default so every other wall
-# time in the lab stays comparable; counted operations are unchanged.
+# jemalloc as the global allocator of the binaries that opt in with
+# `#[cfg(feature = "jemalloc")] #[global_allocator]`: examples/jv_cover.rs and
+# examples/jv_quartic.rs; every other binary keeps the system allocator. F4 over
+# F_p allocates one exponent vector per term, and glibc's allocator was ~30% of
+# F4's instructions on jv_cover's small systems: jv_cover --exp dlp 1.256x
+# faster (pre-registered, 8/8; research/f4_inner_dispatch_20261120),
+# jv_quartic --exp cprime 1.40x (4/4). It is NOT a general win: on large F4
+# systems (jv_quintic, ~1e10 multiplications per test) jemalloc was 0.94x,
+# 0/4, from extra system time that MALLOC_CONF decay and oversize settings did
+# not remove (research/f4_alloc_round3_20261121). On by default since
+# 2026-11-21; counted operations are unchanged; `--no-default-features` turns
+# it off.
 jemalloc = ["dep:tikv-jemallocator"]
 # Field-operation counters in the CryptoPro-B field (`cryptopro_b_field::opcount`),
 # for the counting run of `cryptopro-b-chain-sweep`; timing builds leave it off.
@@ -581,6 +604,12 @@ test = true
 
 
 [[example]]
+name = "f4_f5_boolean_runtime_analyze"
+path = "examples/maintained/wide/f4_f5_boolean_runtime_analyze.rs"
+test = true
+
+
+[[example]]
 name = "ic_qualified_closure_audit"
 path = "examples/maintained/wide/ic_qualified_closure_audit.rs"
 test = true
@@ -657,3 +686,104 @@ name = "ecbench_open_questions_replay_failures"
 path = "examples/maintained/wide/ecbench_open_questions_replay_failures.rs"
 test = true
 
+
+# Go-style benchmarks (`testing.B` auto-scaled b.N) in the Go benchmark
+# format, so `benchstat` can compare them with any other Go/benchfmt
+# producer.  See src/benchfmt.rs.
+[[bench]]
+name = "go_bench"
+path = "benches/go_bench.rs"
+harness = false
+
+[[example]]
+name = "hw_counter_ab_bench"
+path = "examples/hw_counter_ab_bench.rs"
+
+[[example]]
+name = "floor_crater_bridge_cost"
+path = "research/floor_crater_ecdlp_gap_20261120/bridge_cost.rs"
+
+[[example]]
+name = "projective_chain_f4_cold"
+path = "research/projective_chain_f4_20261128/native_sweep.rs"
+
+[[example]]
+name = "projective_chain_f4_rank"
+path = "research/projective_chain_f4_20261128/rank.rs"
+
+[[example]]
+name = "projective_balanced_f4_cold"
+path = "research/projective_balanced_f4_20261129/native_sweep.rs"
+
+[[example]]
+name = "projective_balanced_f4_rank"
+path = "research/projective_balanced_f4_20261129/rank.rs"
+
+[[example]]
+name = "projective_pairlift_f4_cold"
+path = "research/projective_pairlift_f4_20261129/native_sweep.rs"
+
+[[example]]
+name = "projective_pairlift_f4_rank"
+path = "research/projective_pairlift_f4_20261129/rank.rs"
+
+[[example]]
+name = "pdp_implicit_base_cold"
+path = "research/pdp_implicit_base_cold_20261203/native_cold.rs"
+
+[[example]]
+name = "pdp_implicit_base_check"
+path = "research/pdp_implicit_base_cold_20261203/check.rs"
+
+[[example]]
+name = "pdp_charted_ladder"
+path = "research/pdp_charted_complete_20261204/native_ladder.rs"
+
+[[example]]
+name = "pdp_charted_check"
+path = "research/pdp_charted_complete_20261204/check.rs"
+
+[[example]]
+name = "pdp_union_extract"
+path = "research/pdp_charted_union_extract_20261204/union_extract.rs"
+
+[[example]]
+name = "pdp_union_check"
+path = "research/pdp_charted_union_extract_20261204/union_check.rs"
+
+[[example]]
+name = "projective_pairlift_cap_cold"
+path = "research/projective_pairlift_cap_20261129/native_sweep.rs"
+
+[[example]]
+name = "projective_pairlift_cap_rank"
+path = "research/projective_pairlift_cap_20261129/rank.rs"
+
+[[example]]
+name = "pdp_pair_order_cold"
+path = "research/pdp_pair_order_20261129/native_sweep.rs"
+
+[[example]]
+name = "pdp_pair_order_rank"
+path = "research/pdp_pair_order_20261129/rank.rs"
+
+
+[[example]]
+name = "pdp_pair_order_highcap_cold"
+path = "research/pdp_pair_order_highcap_20261129/native_sweep.rs"
+
+[[example]]
+name = "pdp_pair_order_highcap_rank"
+path = "research/pdp_pair_order_highcap_20261129/rank.rs"
+
+[[example]]
+name = "pdp_t4_highcap_cold"
+path = "research/pdp_t4_highcap_20261129/native_sweep.rs"
+
+[[example]]
+name = "pdp_t4_highcap_rank"
+path = "research/pdp_t4_highcap_20261129/rank.rs"
+
+[[example]]
+name = "pdp_f4_progress_cold"
+path = "research/pdp_f4_progress_20261203/native_sweep.rs"

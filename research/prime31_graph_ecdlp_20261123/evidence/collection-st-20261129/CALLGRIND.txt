@@ -1,0 +1,11 @@
+# Ir (callgrind, whole process, 40-query cap, 1 thread).
+# Valgrind does not emulate AVX-512, so under callgrind the new binary runs
+# its AVX2 path (deferred lookups, two chains, one inversion per chunk); the
+# AVX-512 kernel cannot be counted this way.
+main total_Ir=293,162,515  avx2::probe_blocks=147,598,359
+new  total_Ir=313,881,464  avx2::probe_blocks (block closure + rest)=129,515,787 + 36,074,682 = 165,590,469
+# The AVX2 path executes more instructions than main's kernel (two chains,
+# the block closure, the deferred-lookup sweeps) yet runs faster: in the
+# interleaved timing its collection stage is 1.13x main's (paired median),
+# from fewer stalled cycles (overlapped lookup misses, overlapped chain
+# latency, 7 fewer inversions per chunk).

@@ -27,13 +27,22 @@ RECORDED_PREFIXES = (
     "KIC_", "F4_", "IC_", "ICX_", "GB_", "GAUDRY_", "KOBLITZ_", "JV_", "BSGS_",
     "BTW_", "DREG_", "SOLVER_", "SPOT_", "SOLINAS_", "TRAITS_", "WDSAT_",
     "ECBENCH_", "DQ_", "W1_", "N37_", "ZERO_DIM_LA_", "M4GB_", "PROBE_", "CERTICOM_TEST_",
+    # HKY3_* selects hky_fp_tower_fast2 schedule / GEMM arms (exact, but path-affecting).
+    "HKY3_",
 )
 RECORDED_EXACT = (
     "RAYON_NUM_THREADS", "OMP_NUM_THREADS", "CUDA_VISIBLE_DEVICES",
     "RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS", "CC", "CXX", "CFLAGS", "HASHCLASH_PREFIX",
     "D4_BIN_MVAR", "FES_GPU_TIMING", "PENCIL_RETAINED_INVENTORY", "SMITH_CANONICAL_SWEEP",
-    # HKY2_SIMD selects the field kernel; N83_SAT_PHASE_TRACE times solve phases (overhead).
-    "HKY2_SIMD", "N83_SAT_PHASE_TRACE",
+    # HKY2_SIMD / FP_GEMM_SIMD select the field or dense kernel; N83_SAT_PHASE_TRACE
+    # times solve phases (overhead).
+    "HKY2_SIMD", "FP_GEMM_SIMD", "N83_SAT_PHASE_TRACE",
+    # QDIAG_Q/QDIAG_CS pick the quartic_ladder diag workload; GOLDEN_PRINT makes the
+    # gaudry golden test print and skip its assertions; GENUS_LADDER_EXPORT_CORE
+    # names a core-dump path. Recorded so a run states them.
+    "QDIAG_Q", "QDIAG_CS", "GOLDEN_PRINT", "GENUS_LADDER_EXPORT_CORE",
+    # QL_CORE_DUMP names the quartic_ladder attempt-core dump path (diag only).
+    "QL_CORE_DUMP",
 )
 # Read by the sources but cannot change a computed value.
 # GH_TOKEN and GITHUB_TOKEN are credentials read by `ic update`: they must never
@@ -41,6 +50,18 @@ RECORDED_EXACT = (
 NOT_RESULT_AFFECTING = frozenset({"HOSTNAME", "PATH", "TMPDIR", "CRYPTO_AUDIT_DIR", "TASKQ_TASK_ID",
                                   "NOINTERLEAVE",  # Fp64::batch_inv chain layout: same inverses, timing only
                                   "FASTGROUP_SMOKE_OUT",  # output path only
+                                  "QL_CORE_DUMP",  # optional append-only quartic core dump; computed diagnostics unchanged
+                                  # genus_ladder export_core: appends the reduced core to a
+                                  # JSONL path from a cloned RNG; the run's result is unchanged
+                                  "GENUS_LADDER_EXPORT_CORE",
+                                  # quartic_ladder --quartic-diag: appends each attempt's core
+                                  # to a JSONL path; uncounted, the run's result is unchanged
+                                  "QL_CORE_DUMP",
+                                  # read only inside #[cfg(test)] code: the #[ignore]d quartic_ladder
+                                  # diag_attempts inputs and gaudry_cubic's print-instead-of-assert mode
+                                  "QDIAG_Q", "QDIAG_CS", "GOLDEN_PRINT",
+                                  # HKY3_PROF only prints phase timers; arithmetic path unchanged.
+                                  "HKY3_PROF",
                                   "GH_TOKEN", "GITHUB_TOKEN"})
 
 

@@ -2193,7 +2193,16 @@ pub fn run_ic_ext_bounded(
             res.la_sge.merge(s_nat);
             res.la.merge(s_nat);
             res.sge = st;
+            // Opt-in dump of the reduced core for offline solver studies
+            // (research/block_lanczos_pretest_20261120); off unless the env var is set.
+            let dump = std::env::var("GENUS_LADDER_EXPORT_CORE").ok();
+            let (rng0, nat0) = (rng.clone(), w_nat);
             let t = wiedemann_coord(&red, rcc, rct as usize, r, &mut rng, true, &mut w_nat);
+            if let Some(path) = dump {
+                export_core(
+                    &path, &red, rcc, rct, r, rng0, w_nat, nat0, t, ext.unit_t, h_inv, inst,
+                );
+            }
             match t.map(to_log) {
                 Some(t) if certify(t, &mut ops, &mut res.verify_ops) => answer = Some(t),
                 _ => res.la_fallbacks += 1,
@@ -2212,45 +2221,6 @@ pub fn run_ic_ext_bounded(
                     let (red, rcc, rct) = reduced.as_ref().expect("checked");
                     wiedemann(red, *rcc, r, &mut rng, true, &mut w_nat).map(|x| x[*rct as usize])
                 }
-                None => wiedemann(
-                    &core,
-                    cc,
-                    r,
-                    &mut rng,
-                    dense || ext.coord_square,
-                    &mut w_nat,
-                )
-                .map(|x| x[ct as usize]),
-                Some(sp) => {
-                    let mut s_nat = Nat::default();
-                    let (red, rcc, rct, st) = sge_reduce(&core, cc, ct, r, sp, &mut s_nat);
-                    res.la_sge.merge(s_nat);
-                    res.la.merge(s_nat);
-                    res.sge = st;
-                    // The merged system is solved with a copy of the stream; the
-                    // stream itself advances as the unmerged solve would, so a
-                    // failed attempt resumes the relation phase identically.
-                    let mut wrng = rng.clone();
-                    skip_wiedemann_draws(&mut rng, core.len(), cc, r, dense);
-                    wiedemann(&red, rcc, r, &mut wrng, dense, &mut w_nat).map(|x| x[rct as usize])
-                }
-            };
-            if let Some(t) = sol.map(to_log) {
-                if certify(t, &mut ops, &mut res.verify_ops) {
-                    answer = Some(t);
-                }
-            }
-        }
-        res.la_wied.merge(w_nat);
-        res.la.merge(w_nat);
-        if let Some(t) = answer {
-            res.recovered = Some(t);
-            res.certified = true;
-            solved = true;
-            continue;
-        }
-        if answer.is_none() {
-            let sol = match prm.sge {
                 None => wiedemann(
                     &core,
                     cc,
@@ -2309,6 +2279,47 @@ pub fn run_ic_ext_bounded(
     }
     res.wall_ns = start.elapsed().as_nanos() as u64;
     res
+}
+
+/// Append one JSON line with the reduced core, the square row subset
+/// `wiedemann_coord` draws from `rng0`, its counted work and the planted log.
+#[allow(clippy::too_many_arguments)]
+fn export_core(
+    path: &str,
+    red: &[Row],
+    ncols: usize,
+    ct: u32,
+    r: u64,
+    mut rng0: StdRng,
+    after: Nat,
+    before: Nat,
+    t: Option<u64>,
+    unit_t: bool,
+    h_inv: u64,
+    inst: &Instance,
+) {
+    use std::io::Write;
+    let mut idx: Vec<usize> = (0..red.len()).collect();
+    if red.len() >= ncols {
+        for i in 0..ncols {
+            let j = rng0.gen_range(i..idx.len());
+            idx.swap(i, j);
+        }
+    }
+    let rows: Vec<serde_json::Value> = red.iter().map(|(e, c)| serde_json::json!([e, c])).collect();
+    let line = serde_json::json!({
+        "p": inst.p, "g": inst.genus, "r": r, "h": inst.h, "t_secret": inst.t_secret,
+        "ncols": ncols, "ct": ct, "unit_t": unit_t, "h_inv": h_inv,
+        "subset": &idx[..ncols.min(idx.len())], "rows": rows,
+        "wied_mul": after.mul - before.mul, "wied_add": after.add - before.add,
+        "coord_out": t,
+    });
+    let mut f = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+        .expect("export");
+    writeln!(f, "{line}").expect("export write");
 }
 
 // ── structured Gaussian elimination before Wiedemann ────────────────────
@@ -2837,7 +2848,7 @@ impl Lines {
 }
 
 /// `A`, `Aᵀ` and the modulus data of one system.
-struct Sys {
+pub(super) struct Sys {
     r: u64,
     bar: u64,
     a: Lines,
@@ -2846,7 +2857,7 @@ struct Sys {
 }
 
 impl Sys {
-    fn new(rows: &[Row], ncols: usize, r: u64, transpose: bool) -> Sys {
+    pub(super) fn new(rows: &[Row], ncols: usize, r: u64, transpose: bool) -> Sys {
         let a = Lines::build(rows.iter().map(|x| x.0.as_slice()), r);
         let at = transpose.then(|| {
             let mut cols: Vec<Vec<(u32, u64)>> = vec![Vec::new(); ncols];
@@ -2867,14 +2878,14 @@ impl Sys {
     }
 
     /// `y = A x`, counted as `mat_vec`.
-    fn mat_vec(&self, x: &[u64], y: &mut [u64], nat: &mut Nat) {
+    pub(super) fn mat_vec(&self, x: &[u64], y: &mut [u64], nat: &mut Nat) {
         self.a.apply(x, y, self.r, self.bar, None);
         nat.add += self.a.tot_len;
         nat.mul += self.a.tot_nonu;
     }
 
     /// `z = Aᵀ y`, counted as `mat_t_vec` (rows with `y = 0` are not charged).
-    fn mat_t_vec(&self, y: &[u64], z: &mut [u64], nat: &mut Nat) {
+    pub(super) fn mat_t_vec(&self, y: &[u64], z: &mut [u64], nat: &mut Nat) {
         let at = self.at.as_ref().expect("transpose built");
         at.apply(y, z, self.r, self.bar, None);
         let (mut add, mut mul) = (0u64, 0u64);
@@ -2889,7 +2900,7 @@ impl Sys {
     }
 
     /// `out = AᵀDA v`, counted as `m_apply`.
-    fn m_apply(
+    pub(super) fn m_apply(
         &self,
         d: (&[u64], &[u64]),
         v: &[u64],
@@ -2904,12 +2915,12 @@ impl Sys {
     }
 }
 
-fn diag_shoup(d: &[u64], r: u64) -> Vec<u64> {
+pub(super) fn diag_shoup(d: &[u64], r: u64) -> Vec<u64> {
     d.iter().map(|&x| shoup_pre(x, r)).collect()
 }
 
 /// Berlekamp–Massey, as `ic_control`'s, with `u128` dot products.
-fn berlekamp_massey(s: &[u64], r: u64, nat: &mut Nat) -> Vec<u64> {
+pub(super) fn berlekamp_massey(s: &[u64], r: u64, nat: &mut Nat) -> Vec<u64> {
     let mut c = vec![1u64];
     let mut b = vec![1u64];
     let mut l = 0usize;
@@ -2963,6 +2974,72 @@ fn berlekamp_massey(s: &[u64], r: u64, nat: &mut Nat) -> Vec<u64> {
 
 /// Solve `A x = c` by Wiedemann on `AᵀDA x = AᵀD c`; as `ic_control::wiedemann`.
 fn wiedemann(
+    rows: &[Row],
+    ncols: usize,
+    r: u64,
+    rng: &mut StdRng,
+    dense_u: bool,
+    nat: &mut Nat,
+) -> Option<Vec<u64>> {
+    let n0 = *nat;
+    let out = wiedemann_solve(rows, ncols, r, rng, dense_u, nat);
+    la_hook(n0, *nat, out)
+}
+
+/// The identity outside tests; under `cfg(test)`, [`la_test_hook`] records
+/// each solve's work and can drop its answer to force the fallback path.
+#[cfg(not(test))]
+#[inline(always)]
+fn la_hook<T>(_n0: Nat, _n1: Nat, out: Option<T>) -> Option<T> {
+    out
+}
+
+#[cfg(test)]
+fn la_hook<T>(n0: Nat, n1: Nat, out: Option<T>) -> Option<T> {
+    la_test_hook::after(n0, n1, out)
+}
+
+/// Test hook on the solves of [`run_ic_ext`] (per thread, off by default):
+/// every solve's native work is summed as it is performed, and the first
+/// `FAIL` solves have their answer dropped after doing (and counting) the
+/// work, as a solve that found no solution would.
+#[cfg(test)]
+mod la_test_hook {
+    use super::Nat;
+    use std::cell::Cell;
+
+    thread_local! {
+        pub static FAIL: Cell<u32> = const { Cell::new(0) };
+        pub static CALLS: Cell<u32> = const { Cell::new(0) };
+        pub static WORK: Cell<Nat> = const { Cell::new(Nat { mul: 0, add: 0 }) };
+    }
+
+    /// Arm the hook: the next `fail` solves fail; counters reset.
+    pub fn arm(fail: u32) {
+        FAIL.with(|f| f.set(fail));
+        CALLS.with(|c| c.set(0));
+        WORK.with(|w| w.set(Nat::default()));
+    }
+
+    pub fn after<T>(n0: Nat, n1: Nat, out: Option<T>) -> Option<T> {
+        CALLS.with(|c| c.set(c.get() + 1));
+        WORK.with(|w| {
+            let mut x = w.get();
+            x.mul += n1.mul - n0.mul;
+            x.add += n1.add - n0.add;
+            w.set(x);
+        });
+        FAIL.with(|f| match f.get() {
+            0 => out,
+            k => {
+                f.set(k - 1);
+                None
+            }
+        })
+    }
+}
+
+fn wiedemann_solve(
     rows: &[Row],
     ncols: usize,
     r: u64,
@@ -3038,6 +3115,20 @@ fn wiedemann(
 
 /// `x[ct]` for `A x = c`; as `ic_control::wiedemann_coord`.
 fn wiedemann_coord(
+    rows: &[Row],
+    ncols: usize,
+    ct: usize,
+    r: u64,
+    rng: &mut StdRng,
+    square: bool,
+    nat: &mut Nat,
+) -> Option<u64> {
+    let n0 = *nat;
+    let out = wiedemann_coord_solve(rows, ncols, ct, r, rng, square, nat);
+    la_hook(n0, *nat, out)
+}
+
+fn wiedemann_coord_solve(
     rows: &[Row],
     ncols: usize,
     ct: usize,
@@ -3189,7 +3280,13 @@ pub fn run_rho_policy(inst: &Instance, seed: u64, walk: RhoWalk, policy: WalkPol
             .copied()
             .unwrap_or(0)
             .max(rr.steps),
-        compares: rr.work_native.values().sum(),
+        // Only the window's and Brent's compares: `work_native` also holds
+        // the jump-selection tallies (and a `counted:` marker) since ic_boundary
+        // 3783ff5346f, which this field never meant to sum.
+        compares: [super::ic_boundary::WINDOW_WORD_OPS, super::ic_boundary::BRENT_WORD_OPS]
+            .iter()
+            .filter_map(|k| rr.work_native.get(*k))
+            .sum(),
         steps: rr.steps,
         wall_ns: rr.wall_ns,
     }
@@ -3197,6 +3294,78 @@ pub fn run_rho_policy(inst: &Instance, seed: u64, walk: RhoWalk, policy: WalkPol
 
 #[cfg(test)]
 mod tests {
+
+    /// A failed solve falls back once per attempt, and the Wiedemann work of
+    /// the attempt is counted once (research/block_lanczos_pretest_20261120:
+    /// a duplicated fallback block re-ran the solve and merged the cumulative
+    /// `w_nat` twice).  The hook fails the first solves of the run, so each
+    /// path below fails its first attempt outright and certifies later.
+    #[test]
+    fn failed_solve_counts_wiedemann_work_once() {
+        let inst = first_instance(131, 3);
+        let sge = Some(SgeParams {
+            w_max: 4,
+            fill_max: 1.5,
+        });
+        let coord = IcExt {
+            coord_square: true,
+            ..IcExt::default()
+        };
+        let sge_coord = IcExt {
+            sge_coord: true,
+            ..coord
+        };
+        // (label, sge, ext, solves per attempt: coordinate + fallback, or one)
+        for (label, sge, ext, per_attempt) in [
+            ("plain", None, IcExt::default(), 1u32),
+            ("sge", sge, IcExt::default(), 1),
+            ("coord", None, coord, 2),
+            ("sge_coord", sge, sge_coord, 2),
+        ] {
+            let prm = IcParams {
+                arm: Arm::DoubleLp,
+                nb: fb_size_2lp(131, 3, 2.0),
+                seed: 5,
+                max_trials: 5_000_000,
+                restart: restart_sqrt(inst.r),
+                prefilter: true,
+                verify_relations: false,
+                sge,
+            };
+            la_test_hook::arm(per_attempt);
+            let x = run_ic_ext(&inst, prm, ext);
+            la_test_hook::FAIL.with(|f| f.set(0));
+            let calls = la_test_hook::CALLS.with(|c| c.get());
+            let work = la_test_hook::WORK.with(|w| w.get());
+            assert!(x.certified, "{label}");
+            assert_eq!(
+                x.recovered.unwrap() % inst.r,
+                inst.t_secret % inst.r,
+                "{label}"
+            );
+            assert!(x.attempts >= 2, "{label}: the first attempt must fail");
+            if per_attempt == 2 {
+                assert!(x.la_fallbacks >= 1, "{label}");
+            }
+            // One fallback per failed attempt, no second solve: a certifying
+            // run has per_attempt solves for every failed attempt, then one
+            // or two in the attempt that certified.
+            let failed = x.attempts - 1;
+            assert!(
+                calls > per_attempt * failed && calls <= per_attempt * x.attempts,
+                "{label}: {calls} solves over {} attempts",
+                x.attempts
+            );
+            // The tally is the work performed, counted once.
+            assert_eq!(x.la_wied, work, "{label}");
+            let parts = [x.la_graph, x.la_peel, x.la_sel, x.la_sge, x.la_wied];
+            assert_eq!(
+                x.la.mul,
+                parts.iter().map(|n| n.mul).sum::<u64>(),
+                "{label}"
+            );
+        }
+    }
 
     /// The default extension is the frozen instrument: every count equal.
     #[test]

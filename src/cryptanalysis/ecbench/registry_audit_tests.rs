@@ -49,12 +49,14 @@ enum Fx {
     F2m4,
     Genus2,
     Ghs,
+    GhsPlaneQuartic,
     Hyper,
     Hec,
     Hashed7,
     Gls,
     Subfield,
     Fp4,
+    Fp3,
     /// `PrimeExplicit` p = 4999, order 5006 = 2 · 2503: cofactor two, so the
     /// cofactor multiplication of a hashed public point is a real doubling.
     Cofactor2,
@@ -141,6 +143,7 @@ fn spec(fx: Fx) -> CurveSpec {
             max_cofactor: 16,
         },
         Fx::Ghs => CurveSpec::GhsFp6Search { p: 13, seed: 1 },
+        Fx::GhsPlaneQuartic => CurveSpec::GhsPlaneQuarticSearch { q: 223, seed: 1 },
         Fx::Hyper => CurveSpec::HyperellipticThread { p: 23, genus: 3 },
         Fx::Hec => CurveSpec::HecThread { p: 41, genus: 2 },
         Fx::Hashed7 => CurveSpec::PrimeExplicit {
@@ -163,6 +166,7 @@ fn spec(fx: Fx) -> CurveSpec {
             max_cofactor_ratio: 64,
         },
         Fx::Fp4 => CurveSpec::Fp4Translation { p: 29, seed: 1 },
+        Fx::Fp3 => CurveSpec::Fp3Random { p: 67, seed: 1 },
     }
 }
 
@@ -346,6 +350,7 @@ const CASES: &[(&str, Fx, P)] = &[
     ("bsgs.interleaved", Fx::Prime18, &[]),
     ("bsgs.negation", Fx::Prime18, &[]),
     ("bsgs.negation_table", Fx::Prime18, &[]),
+    ("bsgs.negation_table_v2", Fx::Prime18, &[]),
     ("bsgs.textbook_v2", Fx::Prime18, &[]),
     ("bsgs.interleaved_v2", Fx::Prime18, &[]),
     ("bsgs.negation_v2", Fx::Prime18, &[]),
@@ -395,6 +400,15 @@ const CASES: &[(&str, Fx, P)] = &[
         Fx::Prime18,
         &[("coordinates", "affine")],
     ),
+    (
+        "ic.summation_target_v1",
+        Fx::Prime18,
+        &[
+            ("table_mode", "negation_folded"),
+            ("left_bits", "8"),
+            ("max_states", "1024"),
+        ],
+    ),
     ("ic.aps_v1", Fx::Aps101, APS),
     ("ic.aps_v2", Fx::Aps101, APS),
     ("ic.aps_v3", Fx::Aps101, APS_V3),
@@ -410,6 +424,7 @@ const CASES: &[(&str, Fx, P)] = &[
     ("rho.signed_frobenius_v3", Fx::K0n19, &[]),
     ("rho.signed_frobenius_v4", Fx::K0n19, &[]),
     ("rho.signed_frobenius_v5", Fx::K0n19, &[]),
+    ("rho.signed_frobenius_v6", Fx::K0n19, &[]),
     ("rho.signed_frobenius_strong", Fx::K0n19, &[]),
     ("rho.signed_frobenius_strong_legacy", Fx::K0n19, &[]),
     ("rho.signed_frobenius_strong_escape", Fx::K0n19, &[]),
@@ -470,6 +485,21 @@ const CASES: &[(&str, Fx, P)] = &[
     ("jacobian_image.bsgs", Fx::K0n7, &[]),
     ("jacobian_image.rho3_field_tally", Fx::K0n7, &[]),
     ("jacobian_image.bsgs_field_tally", Fx::K0n7, &[]),
+    ("jacobian_image.rho3_v2", Fx::K0n7, &[]),
+    ("jacobian_image.bsgs_v2", Fx::K0n7, &[]),
+    (
+        "jacobian_image.genus3_projected_ic_v1",
+        Fx::K0n7,
+        &[
+            ("fb_size", "32"),
+            ("large_primes", "1"),
+            ("extra_relations", "8"),
+            ("branches", "32"),
+            ("d_step_in", "4"),
+            ("max_trials", "200000"),
+            ("threads", "1"),
+        ],
+    ),
     ("jacobian_image.rho3", Fx::Binary11, &[]),
     ("jacobian_image.bsgs", Fx::Binary11, &[]),
     ("jacobian_image.rho3_field_tally", Fx::Binary11, &[]),
@@ -495,6 +525,16 @@ const CASES: &[(&str, Fx, P)] = &[
     ("ic.hyperelliptic_v2", Fx::Genus2, &[]),
     ("transfer.ghs_cover", Fx::Ghs, &[]),
     (
+        crate::cryptanalysis::ecbench::ghs_plane_quartic::METHOD_ID,
+        Fx::GhsPlaneQuartic,
+        &[],
+    ),
+    (
+        crate::cryptanalysis::ecbench::ghs_plane_quartic::METHOD_ID_V2,
+        Fx::GhsPlaneQuartic,
+        &[],
+    ),
+    (
         "ic.hyperelliptic_thread",
         Fx::Hyper,
         &[
@@ -512,11 +552,25 @@ const CASES: &[(&str, Fx, P)] = &[
         Fx::Fp4,
         &[("base", "xline"), ("large_primes", "0"), ("c4", "97")],
     ),
+    (
+        "ic.k3_gaudry",
+        Fx::Fp3,
+        &[("harvester", "eliminator"), ("oracle", "groebner")],
+    ),
+    (
+        "ic.k3_gaudry",
+        Fx::Fp3,
+        &[("harvester", "cycles"), ("oracle", "groebner")],
+    ),
 ];
 
-/// Ids that are not run, each with why.  Only an external backend or the
-/// lack of any instance small enough for a unit test belongs here.
+/// Ids that are not run here. Each entry identifies the missing fixture,
+/// an incompatible workload contract, or the dedicated coverage.
 const SKIPS: &[(&str, &str)] = &[
+    ("bsgs.prime_mont4_v1", "four-limb explicit fixture and exact replay covered by prime_mont4_dispatch_and_refusals"),
+    ("ic.diem_kgrow", "generates its own extension-field cell and planted logarithm independently of the supplied workload"),
+    ("ic.growing_arity", "generates its own field-size study cell and planted logarithm independently of the supplied workload"),
+    ("ic.aux_tower_solver", "generates its own auxiliary-tower study cell and planted logarithm independently of the supplied workload"),
     ("rho.curve25519_bounded", "fixed 253-bit subgroup: bounded arbitrary-target runs are censoring controls, independently covered by curve25519_bounded_tests"),
     ("ic.curve25519_pair_v1", "fixed full-width curve: the generic planted target is not guaranteed to decompose in a bounded pair base; independent high-scalar positive and refusal controls run in curve25519_pair_dispatch_tests"),
     ("ic.cm_folded_native_v1", "needs the external native backend binary"),
@@ -579,9 +633,10 @@ const UNPRICED_EXEMPT: &[(&str, &str)] = &[
 
 /// Rule 2: the phase that holds the final `[d]G = Q` check, which must
 /// charge something inside the total (a recovered run performed the check).
-/// `jacobian_image.*` is absent: it converts no operation to GAE at all
-/// (its check is counted in `jacobian_group_operations_uncharged`).
+/// Historical `jacobian_image.*` is absent: it converts no operation to GAE at
+/// all. The v2 adapters charge their source replay in `verification`.
 const CHECK_PHASE: &[(&str, &str)] = &[
+    ("ic.summation_target_v1", "internal_verification"),
     ("ic.known_log_ksum_v1", "target_recovery_check"),
     ("ic.known_log_mitm2_v1", "target_recovery_check"),
     ("ic.tensor_contraction_v1", "recovery_check"),
@@ -593,6 +648,9 @@ const CHECK_PHASE: &[(&str, &str)] = &[
     ("rho.negation_strong", "check"),
     ("ic.koblitz_batched", "verify"),
     ("ic.koblitz_batched_v2", "verify"),
+    ("jacobian_image.rho3_v2", "verification"),
+    ("jacobian_image.bsgs_v2", "verification"),
+    ("jacobian_image.genus3_projected_ic_v1", "verification"),
 ];
 
 fn phase_gap(rep: &SolveReport) -> f64 {
@@ -790,6 +848,8 @@ fn what_the_planner_accepts_the_new_methods_run_without_error() {
         ("jacobian_image.bsgs", &[], &koblitz),
         ("jacobian_image.rho3_field_tally", &[], &koblitz),
         ("jacobian_image.bsgs_field_tally", &[], &koblitz),
+        ("jacobian_image.rho3_v2", &[], &koblitz),
+        ("jacobian_image.bsgs_v2", &[], &koblitz),
         ("ic.koblitz_batched", batched, &koblitz),
         (
             "rho.negation_strong",

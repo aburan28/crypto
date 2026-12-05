@@ -1,0 +1,3 @@
+# Failed pair-lift routing smoke
+
+This one cold, constrained pre-panel smoke ran `p=769,t=2,m=4,mode=pairlift,kind=cancel,k=0` from source `18f95d8f5c790a9285695b74b72125fabe5166ab`. The release cold binary SHA-256 was `51c6ffb906e655f2f111a17014065365e00d7e698d9b3cd217e3d530b2ac1a3c`. It used one allowed CPU, 4 GiB address space, 30-second process deadline, and exited 0. Its signed witness checked, but the prepared system had balanced-arm degrees 6,6,4 and 2 free variables; the pair-lift helper was never reached. This is a failed implementation control, not a pair-lift performance observation. The frozen panel was not run on this binary. [pcc:unverified]

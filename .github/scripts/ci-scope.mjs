@@ -31,6 +31,12 @@ const isogenyEmbeddedInputs = new Set([
   'research/p192_p224_large_degree_isogenies_20261009/verification_poly.rs',
   'research/p192_p224_large_degree_isogenies_20261009/verification_kernel.rs',
 ]);
+// The odd-transfer release binary compile-time embeds this conditional Lean
+// artifact. Keep the release classification explicit as a fail-safe in
+// addition to automatic include_str! discovery.
+const oddTransferEmbeddedInputs = new Set([
+  'research/chained_jacobian_transfers_20261110/lean/ChainTransfer.lean',
+]);
 const prose = /\.(md|rst|txt|pdf|svg|png|jpg|jpeg|gif)$/i;
 const control = /^\.github\/scripts\/.*ci-scope.*$/;
 // These trees are copied into every Rust release archive. Documentation is
@@ -59,13 +65,13 @@ export function classify(files, embedded = new Set(), cargoSources = new Set()) 
       || rustReleasePayload.test(file) || rustReleaseRootPayload.test(file)
       || releaseAttributes || embedded.has(file)
       || isogenyCliRust.test(file) || isogenyAlgosInputs.test(file)
-      || isogenyEmbeddedInputs.has(file);
+      || isogenyEmbeddedInputs.has(file) || oddTransferEmbeddedInputs.has(file);
     // Both Makefile targets compile src/main.cu against include/ and the
     // committed generated headers; research benchmark sources are separate.
     const client = file === 'ecc2k130/src/main.cu' || file === 'ecc2k130/Makefile'
       || /^ecc2k130\/(include|generated)\/.*\.(h|hpp|cuh|inc)$/.test(file);
     result.release_native ||= client || releaseAttributes || file === 'ecc2k130/README.md'
-      || /^gpu\/(ecc|ecc2k|semaev|macaulay|btcpuzzle)\//.test(file) && !prose.test(file);
+      || /^gpu\/(ecc|ecc2k|semaev|macaulay)\//.test(file) && !prose.test(file);
     result.release_cuda ||= client || releaseAttributes;
     result.ecbench_replay ||= root
       || /^research\/factor_base_shape_leads_20261018\//.test(file) && !prose.test(file)
@@ -248,13 +254,22 @@ export function runtimeInputs(cwd) {
 // than a hand-maintained exclusion list that can miss the next include_str!.
 export function embeddedInputs(cwd, sources = sourceFiles(cwd)) {
   const inputs = runtimeInputs(cwd);
+  const tracked = new Set(trackedFiles(cwd));
+  const manifestDir = file => {
+    let dir = path.posix.dirname(file);
+    for (;;) {
+      if (tracked.has(dir === '.' ? 'Cargo.toml' : `${dir}/Cargo.toml`)) return dir;
+      if (dir === '.') return '.'; // source-only fixtures use the checkout root
+      dir = path.posix.dirname(dir);
+    }
+  };
   for (const file of sources) {
     const text = sourceText(cwd, file);
     for (const match of text.matchAll(/include_(?:str|bytes)!\(\s*"([^"\n]+)"/g)) {
       inputs.add(path.posix.normalize(path.posix.join(path.posix.dirname(file), match[1])));
     }
     for (const match of text.matchAll(/include_(?:str|bytes)!\(\s*concat!\(\s*env!\("CARGO_MANIFEST_DIR"\),\s*"([^"\n]+)"/g)) {
-      inputs.add(match[1].replace(/^\//, ''));
+      inputs.add(path.posix.normalize(path.posix.join(manifestDir(file), match[1].replace(/^\//, ''))));
     }
   }
   return inputs;

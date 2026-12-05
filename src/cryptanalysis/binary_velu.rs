@@ -493,11 +493,8 @@ pub fn velu_preimage_point(
     }
 }
 
-fn gcd_u64(mut a: u64, mut b: u64) -> u64 {
-    while b != 0 {
-        (a, b) = (b, a % b);
-    }
-    a
+fn gcd_u64(a: u64, b: u64) -> u64 {
+    crate::gcd::int::gcd_u64(a, b)
 }
 
 /// Evaluate a Hasse derivative without constructing a polynomial.  Lucas's
@@ -1674,6 +1671,10 @@ mod tests {
                 .expect("archived normalized a6"),
         );
         assert_eq!(iso.a6_codomain, expected_a6);
+        assert_ne!(
+            expected_a6, 1,
+            "the wrong-b=1 endpoint control must differ from the certified leaf"
+        );
         assert_eq!(
             iso.t,
             archive_field_element(
@@ -1683,6 +1684,7 @@ mod tests {
             )
         );
         let codomain = Curve::with_order(37, &irr, 0, expected_a6, order).expect("leaf curve");
+        let wrong_b_one = Curve::with_order(37, &irr, 0, 1, order).expect("wrong-b=1 curve");
         let map = |p| velu_point_map(p, &iso.kernel, 37, &irr).expect("defined isogeny map");
         assert_eq!(map(FastPoint::INFINITY), FastPoint::INFINITY);
 
@@ -1699,6 +1701,10 @@ mod tests {
             let image = map(p);
             assert!(!image.infinity);
             assert!(codomain.fast.is_on_curve(image));
+            assert!(
+                !wrong_b_one.fast.is_on_curve(image),
+                "wrong-b=1 endpoint unexpectedly accepted a certified image"
+            );
             assert!(codomain.fast.mul_u64(image, subgroup_order).infinity);
             assert_eq!(map(domain.fast.neg(p)), codomain.fast.neg(image));
             assert_eq!(

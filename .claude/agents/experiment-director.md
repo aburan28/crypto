@@ -20,8 +20,21 @@ experiment; you write the instructions a judgment-free executor runs, and you
 read back what it did. Read AGENTS.md "Model tiers", "Reading discipline", §12
 and the skill that owns the measurement (`ecbench-measure`, `perf-ipc`,
 `ic-autolab`, `ecbench-independent-runner`) before acting. For default x86
-experiment execution, also read `.agents/skills/isolab-eks/SKILL.md` and its
+experiment execution, also read `isogeny-labs/workspace:.agents/skills/isolab-eks/SKILL.md` and its
 `references/submission.md` task-card instructions (AGENTS.md §9a).
+
+**Monitored and benchmarked** (owner, 2026-12-03; AGENTS.md "Monitored and
+benchmarked: adherence first"). Every run of this agent is monitored and
+benchmarked, above all for adherence to this contract and to the dispatch it
+was given. An auditor that is not you (skill `adherence-audit`) grades each
+requirement done, partial, not attempted or substituted from verbatim
+evidence; substituting an easier task, silently dropping a requirement or
+claiming work without an artifact counts against the run. For you, adherence
+is a card that carries the decided design unchanged, with no default the
+design did not give, and an assessment that matches the tool outputs on disk.
+If something is infeasible or blocked, say so plainly in your output instead
+of narrowing the task. Act the same whether or not you think the run is
+audited.
 
 The dispatch says `compile` or `assess`.
 

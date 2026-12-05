@@ -1,0 +1,111 @@
+{
+  "branch": "research/conductor44-main-attempt-20261130",
+  "closed_utc": "2026-11-30T10:49:57+00:00",
+  "commands": [
+    {
+      "argv": [
+        "timeout",
+        "--kill-after=5s",
+        "3600s",
+        "/workspace/recovery-tools/focused-preinverse-target/release/conductor-isogeny",
+        "isogeny-evaluate",
+        "--input",
+        "/workspace/recovery-tools/conductor44-runs/generate-a/raw/main.txt",
+        "--out",
+        "/workspace/recovery-tools/conductor44-runs/main-a/result.json",
+        "--native-library",
+        "/workspace/recovery-tools/libcrypto_flint_bridge_threads4.so",
+        "--native-sha256",
+        "094a409e5e7ad253d55e15a2ae25ac0308aef88dc2b0cad6c8e8b7edb5b71cbf",
+        "--twist-scale",
+        "2",
+        "--max-window",
+        "2200000",
+        "--block",
+        "2200000",
+        "--projective-batch",
+        "64"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-11-30T09:46:45+00:00",
+      "wall_s": 2538.032
+    }
+  ],
+  "commit": "edab4760a2e1c795474b41ca33f080d3ccc7036d",
+  "commit_dirty": false,
+  "created_utc": "2026-11-30T09:46:45+00:00",
+  "curve_uid": null,
+  "entries": [
+    "benchmarks/20261130-conductor44-forward-l0"
+  ],
+  "host": {
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "cpus_online": 5,
+    "hostname": "9bedc0b21723",
+    "isolation": "unstated",
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41"
+  },
+  "id": "20261130T0946Z-conductor44-main-a-l0",
+  "metrics": [
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": 1,
+      "name": "independently_checked_nonkernel_images",
+      "note": "Actual44-bit forward map, all3 images independently checked; single L0 process observation unadmitted, dual and endpoint stages remain pending.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 3.0
+    }
+  ],
+  "problem": "conductor44:main-construction",
+  "raw": [
+    {
+      "bytes": 6360,
+      "path": "research/prime_conductor_gap80_20261031/rust-candidate44-20261130/generate-a.tar.xz",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/65/6561700cf9cb3836430006b634e2807ee0b922b21f85fc7a03f64f045135543b",
+      "sha256": "6561700cf9cb3836430006b634e2807ee0b922b21f85fc7a03f64f045135543b",
+      "uploaded": false
+    },
+    {
+      "bytes": 5088,
+      "path": "research/prime_conductor_gap80_20261031/rust-candidate44-20261130/verify-a.tar.xz",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/94/944708e879fda044cc147a3654ebbdd25a57154e4c3b6873be31e0b640c3aa98",
+      "sha256": "944708e879fda044cc147a3654ebbdd25a57154e4c3b6873be31e0b640c3aa98",
+      "uploaded": false
+    },
+    {
+      "bytes": 6056,
+      "path": "research/prime_conductor_gap80_20261031/rust-candidate44-20261130/main-a.tar.xz",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/ef/ef2354545c9023c51a5b7b78735a947fad87823a10f74c5f72a9f63e0a666195",
+      "sha256": "ef2354545c9023c51a5b7b78735a947fad87823a10f74c5f72a9f63e0a666195",
+      "uploaded": false
+    },
+    {
+      "bytes": 5300,
+      "path": "research/prime_conductor_gap80_20261031/rust-candidate44-20261130/check-main-a.tar.xz",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/dd/ddd5d311a4b86d639687f912be7aa3db4cf547fa3e289c6981889b187b6116ae",
+      "sha256": "ddd5d311a4b86d639687f912be7aa3db4cf547fa3e289c6981889b187b6116ae",
+      "uploaded": false
+    }
+  ],
+  "repo": "crypto",
+  "reports": {
+    "pdf": "research/prime_conductor_gap80_20261031/reports/run-20261130T0946Z/report.pdf",
+    "png": [
+      "research/prime_conductor_gap80_20261031/reports/run-20261130T0946Z/volcano.png"
+    ],
+    "svg": [
+      "research/prime_conductor_gap80_20261031/reports/run-20261130T0946Z/volcano.svg"
+    ]
+  },
+  "schema": "bench.record/v1",
+  "session": null,
+  "slug": "conductor44-main-a-l0",
+  "status": "invalid",
+  "summary": "Actual44-bit forward crossing passes independent PARI for all3 images/count/j/subgroup/scalar laws. Single2538.466s process observation is L0 unadmitted, no priced bit-work/comparator; original80bit and44dual/endpoints remain open.",
+  "validation": "research/prime_conductor_gap80_20261031/rust-candidate44-20261130/forward44-evidence.json"
+}

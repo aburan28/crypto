@@ -59,7 +59,9 @@ fn powmod(mut b: u64, mut e: u64, m: u64) -> u64 {
 }
 
 fn invmod(a: u64, m: u64) -> u64 {
-    powmod(a, m - 2, m) // m prime
+    // `m` is prime: the old Fermat power `a^(m-2)` is the inverse of a
+    // unit; a non-unit (`a ≡ 0`) keeps the old Fermat value.
+    crypto_lib::gcd::int::inv_mod_u64(a, m).unwrap_or_else(|| powmod(a, m - 2, m))
 }
 
 struct Instance {
@@ -901,6 +903,10 @@ fn run_lp(inst: &Instance, tag: u64, w_cal: f64) -> Value {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::items_after_test_module,
+    reason = "the command entry point follows this established test module"
+)]
 mod tests {
     use super::*;
 

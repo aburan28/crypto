@@ -1,0 +1,44 @@
+{
+  "schema": "ecbench.spec/v1",
+  "label": "PKM Kummer rootfind batched rows, held-out p28",
+  "description": "Frozen held-out same-target complete-solve comparison of rootfind-mitm:m=3 and rootfind-mitm-prime-batch:m=3 on the registered p28 prime-kummer:t=11 workload. The candidate changes only row-addition evaluation; all setup, relations, linear algebra, target recovery and scalar verification remain charged.",
+  "workloads": {
+    "curves": [
+      {
+        "kind": "prime_explicit",
+        "p": 231657473,
+        "a": 95419558,
+        "b": 159693275,
+        "group_order": 231653319,
+        "r": 77217773,
+        "gx": 189613574,
+        "gy": 67918857
+      }
+    ],
+    "targets_per_curve": 8,
+    "target_seed": 202610132028
+  },
+  "arms": [
+    {
+      "name": "scalar",
+      "role": "baseline",
+      "method": {"id": "ic.pipeline", "params": {"factor_base": "prime-kummer:t=11", "oracle": "rootfind-mitm:m=3", "max_trials": "200000"}}
+    },
+    {
+      "name": "batch",
+      "role": "candidate",
+      "method": {"id": "ic.pipeline", "params": {"factor_base": "prime-kummer:t=11", "oracle": "rootfind-mitm-prime-batch:m=3", "max_trials": "200000"}}
+    },
+    {
+      "name": "scalar-aa",
+      "role": "control",
+      "method": {"id": "ic.pipeline", "params": {"factor_base": "prime-kummer:t=11", "oracle": "rootfind-mitm:m=3", "max_trials": "200000"}}
+    },
+    {
+      "name": "mitm-sanity",
+      "role": "control",
+      "method": {"id": "ic.pipeline", "params": {"factor_base": "prime-kummer:t=11", "oracle": "mitm:m=3,negation_folded=1", "max_trials": "200000"}}
+    }
+  ],
+  "measurement": {"rounds": 7, "warmup": 1, "order": "alternate", "seed": 202612040928, "isolation_required": "L2", "timeout_seconds": 1800}
+}

@@ -3,12 +3,15 @@
 set -euo pipefail
 [[ $# == 3 ]] || { echo 'Usage: build-bundle SOURCE_DIR COMMIT OUTPUT_DIR' >&2; exit 2; }
 source_dir=$(realpath "$1") revision=$2
+here=$(cd "$(dirname "$0")" && pwd)
 [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
 mkdir -p "$3"
 output=$(realpath "$3")
 [[ $(git -C "$source_dir" rev-parse HEAD) == "$revision" ]]
 [[ -z $(git -C "$source_dir" status --porcelain --untracked-files=no) ]]
 cd "$source_dir"
+ghs_contract="$source_dir/research/ghs_frontier_3_7_20261119/ws5_matched_ghs/measurement_contract.json"
+ghs_contract_digest=$("$here/validate-ghs-v2-source-closure" "$source_dir" "$ghs_contract")
 # Static musl avoids a newer GitHub runner glibc leaking into the AL2023 image.
 # ecbench does not use Redis TLS; removing that feature avoids native OpenSSL.
 export CARGO_BUILD_JOBS=2
@@ -17,6 +20,7 @@ export RUSTFLAGS='-C target-cpu=x86-64'
 cargo +1.99.1 build --locked --release --no-default-features \
   --target x86_64-unknown-linux-musl --bin ecbench
 install -m755 target/x86_64-unknown-linux-musl/release/ecbench "$output/ecbench"
+install -m644 "$ghs_contract" "$output/ghs-v2-measurement-contract.json"
 readelf -h "$output/ecbench" | grep -q 'Advanced Micro Devices X86-64'
 if readelf -l "$output/ecbench" | grep -q INTERP; then
   echo 'The experiment executable must be statically linked' >&2
@@ -34,8 +38,10 @@ fi
 owner_digest=$(sha256sum "$output/isolab-fresh-owner" | cut -d' ' -f1)
 digest=$(sha256sum "$output/ecbench" | cut -d' ' -f1)
 jq -n --arg owner_digest "$owner_digest" --arg revision "$revision" --arg digest "$digest" \
+  --arg ghs_contract "$ghs_contract_digest" \
   --arg built "$(date -u +%FT%TZ)" --arg rustc "$(rustc +1.99.1 -Vv)" \
-  '{source_repository:"https://github.com/aburan28/crypto",source_revision:$revision,
-    ecbench_sha256:$digest,fresh_owner_sha256:$owner_digest,built_at:$built,architecture:"linux/amd64",
+  '{source_repository:"https://github.com/isogeny-labs/crypto",source_revision:$revision,
+    ecbench_sha256:$digest,fresh_owner_sha256:$owner_digest,ghs_v2_measurement_contract_sha256:$ghs_contract,
+    built_at:$built,architecture:"linux/amd64",
     target:"x86_64-unknown-linux-musl",default_features:false,rustc:$rustc,
     rustflags:"-C target-cpu=x86-64"}' > "$output/build-info.json"

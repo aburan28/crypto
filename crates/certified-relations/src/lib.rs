@@ -8,6 +8,8 @@ use std::time::Instant;
 
 mod monomial;
 use monomial::MonomialOps;
+mod flat_map;
+pub mod flat_constructor;
 pub mod packed_constructor;
 pub mod cheap;
 mod dag;
@@ -15,6 +17,9 @@ pub mod projection;
 pub mod quotient;
 pub mod replay;
 pub mod workload;
+pub mod relation_labels;
+pub mod degree_space;
+pub mod prune;
 
 // Only the explicit native-owned factory selects these mathematically identical
 // kernel variants. Legacy public paths start in mode zero on every thread.

@@ -1,0 +1,20 @@
+digraph G {
+  graph [rankdir=LR, bgcolor="white", pad="0.15", nodesep="0.35", ranksep="0.45"];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, color="#37474F"];
+  edge [fontname="Helvetica", fontsize=9, color="#546E7A"];
+
+  cohort [label="Frozen cohort\n1,520 targets\n11,984 models", fillcolor="#E3F2FD"];
+  candidate [label="Candidate\n39 / 63\np = 0.386380", fillcolor="#FFF3E0"];
+  signature [label="Signature control\n26 / 49\np = 0.999268", fillcolor="#ECEFF1"];
+  placebo [label="Cyclic placebo\n42 / 66\np = 0.212839", fillcolor="#ECEFF1"];
+  verdict [label="CALIBRATED_NONEXACT\n0 exact rules\n0 covered-exact rules", fillcolor="#FFEBEE", color="#C62828"];
+  replay [label="3 byte-identical runs\n2 independent verifiers\n3 mutations rejected", fillcolor="#E8F5E9", color="#2E7D32"];
+
+  cohort -> candidate [label="reciprocal E[4]"];
+  cohort -> signature [label="baseline"];
+  cohort -> placebo [label="covered-bit rotation"];
+  candidate -> verdict;
+  signature -> verdict;
+  placebo -> verdict;
+  replay -> verdict [label="exact custody"];
+}

@@ -4159,7 +4159,7 @@ impl Solver {
     /// Exact buffer ownership at this point, excluding allocator overhead and
     /// everything outside this solver. Capacity bytes are not resident bytes.
     /// The glibc/process observations are captured before allocating the JSON.
-    fn storage_inventory(&self) -> serde_json::Value {
+    pub fn storage_inventory(&self) -> serde_json::Value {
         #[cfg(all(target_os = "linux", target_env = "gnu"))]
         let allocator = {
             // SAFETY: mallinfo2 takes no pointers and returns process allocator

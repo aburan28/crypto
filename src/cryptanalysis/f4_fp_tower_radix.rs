@@ -22,10 +22,10 @@
 //! - **Monomials.** A tower variable carries an exponent in `0..r_j`, two
 //!   bits wide. A key is one `u128`, grevlex with variable 0 largest, like
 //!   the radix-2 key but with a different field layout:
-//!   `[degree: 16 bits][free: 4 × 8 bits][tower: 40 × 2 bits]`. The tower
+//!   `[degree: 24 bits][free: 4 × 8 bits][tower: 36 × 2 bits]`. The tower
 //!   field and each free byte hold the *complement* of the exponent, so that
 //!   a smaller exponent of a later variable is a larger key. Degree is the
-//!   exponent sum.
+//!   exponent sum (or weighted sum).
 //! - **Rules.** A [`PowRule`] rewrites `y_j^{r} = Σ_{k<r} (c_k + b_k·y_next)·y_j^k`.
 //!   With `r = 2` it is a `SquareRule` (`c = [d, c]`, `b = [b, a]`); with
 //!   `r = 3` it is the cube rule. Its leading monomial in grevlex is
@@ -45,9 +45,11 @@
 //!
 //! ## Limits
 //!
-//! At most 40 tower variables, 4 free variables with exponents below 256,
-//! `p < 2³²`, total degrees below `2¹⁶`. Not supported here (use the radix-2
-//! engine): weighted gradings, F4 trace learning and replay, the signature
+//! At most 36 tower variables (`XMono` and [`Pack64Radix4`], 72 bits), 4 free
+//! variables with exponents below 256, `p < 2³²`, total/weighted degrees below
+//! `2²⁴` (`16,777,215`). Weighted gradings ([`TowerWeights`],
+//! [`radix4_wp_full`]) are supported via `opts.weights`; not supported here
+//! (use the radix-2 engine): F4 trace learning and replay, the signature
 //! engine, the generic-field engine.
 
 use std::collections::HashMap;
@@ -60,26 +62,190 @@ use rayon::prelude::*;
 use super::f4_fp_tower::{
     echelon, eliminate, number_of, order_columns, Echelon, Elem, ElimStats, Fp, MonoHasher,
     MonoMap, ProductCache, RPoly, Row, RowDesc, SquareRule, StepTrace, Stop, TowerF4Options,
-    TowerRing, NONE, PRODUCT_CACHE_TERMS,
+    TowerRing, TowerWeights, NONE, PRODUCT_CACHE_TERMS,
 };
+
+/// Compact 2-bit-per-variable Radix-4 monomial word packing up to 36 variables
+/// at max exponent `<= 3` per lane in a `u128` (`MAX_VARS` is aligned with
+/// [`MAX_XTOWER`] so a packed word always round-trips through [`XMono`]).
+///
+/// Variable `var` (`0..36`) occupies bits `2*var .. 2*var + 2`. Under Kummer
+/// Radix-4 reduction (`y_{leaf, lvl}^4 -> y_{leaf, lvl+1}`, top `-> 1`), all
+/// standard monomials satisfy `e_var <= 3`, fitting in 72 of the 128 bits.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct Pack64Radix4(pub u128);
+
+impl Pack64Radix4 {
+    /// Monomial `1` (all 36 2-bit lanes zero).
+    pub const ONE: Self = Self(0);
+    /// Maximum number of 2-bit lanes; equals [`MAX_XTOWER`] so packing and
+    /// `XMono` agree on capacity.
+    pub const MAX_VARS: usize = MAX_XTOWER;
+    const LO64: u128 = TW_MASK & 0x5555_5555_5555_5555_5555_5555_5555_5555;
+
+    /// Pack up to `MAX_VARS` exponents in `0..=3` into a single `u128` word.
+    pub fn from_exponents(exps: &[u8]) -> Self {
+        assert!(
+            exps.len() <= Self::MAX_VARS,
+            "Pack64Radix4: {} variables exceeds {} 2-bit lanes",
+            exps.len(),
+            Self::MAX_VARS
+        );
+        let mut word = 0u128;
+        for (j, &e) in exps.iter().enumerate() {
+            assert!(e <= 3, "Pack64Radix4: exponent {e} at var {j} exceeds 3");
+            word |= u128::from(e) << (2 * j);
+        }
+        Self(word)
+    }
+
+    /// Exponent (`0..=3`) of variable `var`.
+    #[inline]
+    pub fn exp(self, var: usize) -> u8 {
+        assert!(var < Self::MAX_VARS, "Pack64Radix4: var {var} >= MAX_VARS");
+        ((self.0 >> (2 * var)) & 3) as u8
+    }
+
+    /// Unweighted exponent sum across all 2-bit lanes (branchless SWAR).
+    #[inline]
+    pub fn total_degree(self) -> u32 {
+        (self.0 & Self::LO64).count_ones() + 2 * ((self.0 >> 1) & Self::LO64).count_ones()
+    }
+
+    /// Exact weighted degree under `w`.
+    #[inline]
+    pub fn weighted_degree(self, w: TowerWeights) -> u64 {
+        if w.is_unit() {
+            return u64::from(self.total_degree());
+        }
+        let mut nz = (self.0 | (self.0 >> 1)) & Self::LO64;
+        let mut deg = 0u64;
+        while nz != 0 {
+            let j = (nz.trailing_zeros() / 2) as usize;
+            nz &= nz - 1;
+            let ej = ((self.0 >> (2 * j)) & 3) as u64;
+            deg += ej * u64::from(w.weight(j as u32));
+        }
+        deg
+    }
+
+    #[inline]
+    fn lanes_gt64(a: u128, b: u128) -> u128 {
+        let (a1, a0, b1, b0) = (
+            (a >> 1) & Self::LO64,
+            a & Self::LO64,
+            (b >> 1) & Self::LO64,
+            b & Self::LO64,
+        );
+        ((a1 & !b1) | (!(a1 ^ b1) & a0 & !b0)) & Self::LO64
+    }
+
+    /// Constant-time lane-wise divisibility (`self | rhs`) without cross-lane borrow.
+    #[inline]
+    pub fn divides(self, rhs: Self) -> bool {
+        Self::lanes_gt64(self.0, rhs.0) == 0
+    }
+
+    /// Constant-time lane-wise least common multiple.
+    #[inline]
+    pub fn lcm(self, rhs: Self) -> Self {
+        let g = Self::lanes_gt64(self.0, rhs.0);
+        let m = g | (g << 1);
+        Self((self.0 & m) | (rhs.0 & !m))
+    }
+
+    /// Exact quotient `self / divisor` for `divisor.divides(self)` (zero cross-lane borrow).
+    #[inline]
+    pub fn quotient(self, divisor: Self) -> Self {
+        assert!(
+            divisor.divides(self),
+            "Pack64Radix4::quotient: divisor does not divide dividend"
+        );
+        Self(self.0 - divisor.0)
+    }
+
+    /// Multiply by `y_{leaf, lvl}` (`var = leaf * t_half + lvl`) under exact
+    /// Kummer Radix-4 carry `y_{leaf, lvl}^4 -> y_{leaf, lvl+1}`, top `-> 1`.
+    #[inline]
+    pub fn mul_var_kummer(mut self, leaf: usize, mut lvl: usize, t_half: usize) -> Self {
+        assert!(
+            t_half >= 1 && lvl < t_half && leaf * t_half + t_half <= Self::MAX_VARS,
+            "Pack64Radix4: leaf={leaf}, lvl={lvl}, t_half={t_half} exceeds MAX_VARS variables"
+        );
+        loop {
+            let var = leaf * t_half + lvl;
+            let sh = 2 * var;
+            let cur = (self.0 >> sh) & 3;
+            if cur < 3 {
+                self.0 += 1u128 << sh;
+                return self;
+            }
+            self.0 &= !(3u128 << sh);
+            if lvl + 1 == t_half {
+                return self;
+            }
+            lvl += 1;
+        }
+    }
+
+    /// Multiply two Radix-4 monomials with Kummer carry cascade.
+    pub fn mul_kummer(mut self, rhs: Self, blocks: usize, t_half: usize) -> Self {
+        assert!(
+            blocks * t_half <= Self::MAX_VARS,
+            "Pack64Radix4: blocks*t_half = {} > MAX_VARS",
+            blocks * t_half
+        );
+        for leaf in 0..blocks {
+            for lvl in 0..t_half {
+                let e = rhs.exp(leaf * t_half + lvl);
+                for _ in 0..e {
+                    self = self.mul_var_kummer(leaf, lvl, t_half);
+                }
+            }
+        }
+        self
+    }
+
+    /// Promote into an [`XMono`] grevlex sort key under grading `w` (no free vars).
+    #[inline]
+    pub fn to_xmono(self, w: TowerWeights) -> XMono {
+        x_mono_w(self.0, [0; MAX_XFREE], w)
+    }
+
+    /// Extract a [`Pack64Radix4`] from a pure-tower [`XMono`] (0 free vars).
+    #[inline]
+    pub fn from_xmono(m: XMono) -> Self {
+        assert_eq!(
+            x_free(m),
+            [0; MAX_XFREE],
+            "Pack64Radix4::from_xmono: non-zero free exponents"
+        );
+        Self(x_tw(m))
+    }
+}
 
 /// A monomial key; see the module notes for the layout.
 pub type XMono = u128;
 
 /// Tower variables a key can carry.
-pub const MAX_XTOWER: usize = 40;
+pub const MAX_XTOWER: usize = 36;
 /// Free variables a key can carry.
 pub const MAX_XFREE: usize = 4;
 /// The largest radix of a tower step.
 pub const MAX_RADIX: u8 = 4;
 
-const TW_BITS: u32 = 2 * MAX_XTOWER as u32; // 80
+const TW_BITS: u32 = 2 * MAX_XTOWER as u32; // 72
 const TW_MASK: u128 = (1u128 << TW_BITS) - 1;
-/// The low bit of every two-bit lane.
-const LO: u128 = 0x5555_5555_5555_5555_5555;
-const FREE_SHIFT: u32 = TW_BITS; // 80
-const DEG_SHIFT: u32 = 112;
-const MAX_DEGREE: u32 = (1 << 16) - 1;
+/// The low bit of every two-bit tower lane (`72` bits, masked to `TW_MASK`).
+const LO: u128 = TW_MASK & 0x5555_5555_5555_5555_5555_5555_5555_5555;
+const FREE_SHIFT: u32 = TW_BITS; // 72
+const DEG_SHIFT: u32 = FREE_SHIFT + 8 * MAX_XFREE as u32; // 104
+/// Maximum keyable total/weighted degree in `XMono` (`bits 104..128`).
+///
+/// The 128-bit key is split 72 (tower, 2 bits x 36) + 32 (free, 8 bits x 4) +
+/// 24 (degree). 24 bits covers `3 * 4^10 = 3,145,728` for `t_half = 11`, which
+/// is the full Radix-4 depth the tower weights expose.
+pub const MAX_DEGREE: u32 = (1 << 24) - 1;
 
 /// The monomial `1`.
 pub const X_ONE: XMono = (0xffff_ffffu128 << FREE_SHIFT) | TW_MASK;
@@ -103,7 +269,7 @@ pub fn x_free(m: XMono) -> [u8; MAX_XFREE] {
     f
 }
 
-/// Total degree of `m`: the exponent sum.
+/// Total (or weighted) degree of `m`.
 #[inline]
 pub fn x_degree(m: XMono) -> u32 {
     (m >> DEG_SHIFT) as u32
@@ -115,19 +281,42 @@ fn lane_sum(tw: u128) -> u32 {
     (tw & LO).count_ones() + 2 * ((tw >> 1) & LO).count_ones()
 }
 
-/// The key of tower exponents `tw` and free exponents `free`.
+/// Weighted degree of 2-bit tower lanes `tw` under `w`.
+#[inline]
+pub fn tw_weighted_degree_u64(tw: u128, w: TowerWeights) -> u64 {
+    if w.is_unit() {
+        return u64::from(lane_sum(tw));
+    }
+    let mut deg = 0u64;
+    each_lane(lanes_nz(tw), |j| {
+        deg += u64::from(lane(tw, j)) * u64::from(w.weight(j as u32));
+    });
+    deg
+}
+
+/// The key of tower exponents `tw` and free exponents `free` in unit grading.
 #[inline]
 pub fn x_mono(tw: u128, free: [u8; MAX_XFREE]) -> XMono {
-    let deg = lane_sum(tw) + free.iter().map(|&e| u32::from(e)).sum::<u32>();
+    x_mono_w(tw, free, TowerWeights::UNIT)
+}
+
+/// The key of tower exponents `tw` and free exponents `free` in grading `w`.
+#[inline]
+pub fn x_mono_w(tw: u128, free: [u8; MAX_XFREE], w: TowerWeights) -> XMono {
+    let deg64 = tw_weighted_degree_u64(tw, w) + free.iter().map(|&e| u64::from(e)).sum::<u64>();
     assert!(
-        deg <= MAX_DEGREE,
-        "f4_fp_tower_radix: degree above 2^16 − 1"
+        deg64 <= u64::from(MAX_DEGREE),
+        "f4_fp_tower_radix: degree {deg64} above MAX_DEGREE = {MAX_DEGREE}"
     );
-    x_mono_with_degree(deg, tw, free)
+    x_mono_with_degree(deg64 as u32, tw, free)
 }
 
 #[inline]
 fn x_mono_with_degree(deg: u32, tw: u128, free: [u8; MAX_XFREE]) -> XMono {
+    assert!(
+        deg <= MAX_DEGREE,
+        "f4_fp_tower_radix: degree {deg} above MAX_DEGREE = {MAX_DEGREE}"
+    );
     let mut key = (u128::from(deg) << DEG_SHIFT) | (!tw & TW_MASK);
     for (k, &e) in free.iter().enumerate() {
         key |= u128::from(255 - e) << (FREE_SHIFT + 8 * k as u32);
@@ -173,7 +362,7 @@ fn add_free(a: [u8; MAX_XFREE], b: [u8; MAX_XFREE]) -> [u8; MAX_XFREE] {
     f
 }
 
-/// `a | b` in the polynomial ring.
+/// `a | b` in the polynomial ring (both in the same grading).
 #[inline]
 pub(crate) fn x_divides(a: XMono, b: XMono) -> bool {
     if x_degree(a) > x_degree(b) || lanes_gt(x_tw(a), x_tw(b)) != 0 {
@@ -183,8 +372,24 @@ pub(crate) fn x_divides(a: XMono, b: XMono) -> bool {
     fa.iter().zip(&fb).all(|(x, y)| x <= y)
 }
 
+/// `a | b` independent of grading.
+#[inline]
+pub(crate) fn x_divides_ungraded(a: XMono, b: XMono) -> bool {
+    if lanes_gt(x_tw(a), x_tw(b)) != 0 {
+        return false;
+    }
+    let (fa, fb) = (x_free(a), x_free(b));
+    fa.iter().zip(&fb).all(|(x, y)| x <= y)
+}
+
+#[cfg(test)]
 #[inline]
 pub(crate) fn x_lcm(a: XMono, b: XMono) -> XMono {
+    x_lcm_w(a, b, TowerWeights::UNIT)
+}
+
+#[inline]
+pub(crate) fn x_lcm_w(a: XMono, b: XMono, w: TowerWeights) -> XMono {
     let (ta, tb) = (x_tw(a), x_tw(b));
     let g = lanes_gt(ta, tb);
     let m = g | (g << 1);
@@ -193,7 +398,7 @@ pub(crate) fn x_lcm(a: XMono, b: XMono) -> XMono {
     for k in 0..MAX_XFREE {
         f[k] = fa[k].max(fb[k]);
     }
-    x_mono((ta & m) | (tb & !m & TW_MASK), f)
+    x_mono_w((ta & m) | (tb & !m & TW_MASK), f, w)
 }
 
 /// `a / b`, for `b | a`.
@@ -555,35 +760,83 @@ impl RadixRing {
         out.extend_from_slice(cur);
     }
 
-    /// `u · g` in normal form.
+    /// `u · g` in normal form (unit grading).
     pub fn mul_mono(&self, g: &XPoly, u: XMono) -> XPoly {
-        let fp = Fp::new(self.p);
-        let terms = g.monos.iter().copied().zip(g.coefs.iter().copied());
-        self.mul_terms(fp, terms, g.len(), u)
+        self.mul_mono_w(g, u, TowerWeights::UNIT)
     }
 
+    /// `u · g` in normal form in grading `w`.
+    pub fn mul_mono_w(&self, g: &XPoly, u: XMono, w: TowerWeights) -> XPoly {
+        let fp = Fp::new(self.p);
+        let terms = g.monos.iter().copied().zip(g.coefs.iter().copied());
+        self.mul_terms(fp, terms, g.len(), u, w)
+    }
+
+    #[cfg(test)]
     fn mul_elem(&self, fp: Fp, g: &Elem, u: XMono) -> XPoly {
-        self.mul_terms(fp, g.terms(), g.len(), u)
+        self.mul_elem_w(fp, g, u, TowerWeights::UNIT)
+    }
+
+    fn mul_elem_w(&self, fp: Fp, g: &Elem, u: XMono, w: TowerWeights) -> XPoly {
+        self.mul_terms(fp, g.terms(), g.len(), u, w)
+    }
+
+    /// Build a Radix-4 Kummer quotient ring for `blocks` leaves of `t_half`
+    /// levels each (`y_{b,l}^4 = y_{b,l+1}`, `y_{b, t_half - 1}^4 = 1`).
+    pub fn kummer_radix4(p: u64, blocks: usize, t_half: usize, n_free: usize) -> Self {
+        let mut rules = Vec::with_capacity(blocks * t_half);
+        for b in 0..blocks {
+            for l in 0..t_half {
+                let top = l + 1 == t_half;
+                let next = (!top).then_some((b * t_half + l + 1) as u8);
+                rules.push(PowRule::kummer(4, next));
+            }
+        }
+        let ring = RadixRing { p, rules, n_free };
+        ring.check();
+        ring
+    }
+
+    /// Panics unless `w` keeps `y_j^{r_j}` as the leading monomial of every
+    /// `PowRule` in `self`: for each `k < r_j` with `b[k] != 0`, we need
+    /// `w(next) + k·w(j) <= r_j·w(j)`.
+    pub fn check_weights(&self, w: TowerWeights) {
+        assert!(
+            !w.has_nonunit_above(self.n_tower()),
+            "f4_fp_tower_radix: weights set on variables past the tower"
+        );
+        for (j, r) in self.rules.iter().enumerate() {
+            let wj = u64::from(w.weight(j as u32));
+            let rj = u64::from(r.radix);
+            if let Some(nx) = r.next {
+                let wn = u64::from(w.weight(u32::from(nx)));
+                for k in 0..(r.radix as usize) {
+                    if r.b[k] != 0 {
+                        let lhs = wn + (k as u64) * wj;
+                        let rhs = rj * wj;
+                        assert!(
+                            lhs <= rhs,
+                            "f4_fp_tower_radix: rule {j} term k={k} has w(y_{nx})+{k}*w(y_{j})={lhs} > {rj}*w(y_{j})={rhs}"
+                        );
+                    }
+                }
+            }
+        }
     }
 
     /// `u · g` in normal form, for `g` given by its terms, descending and
-    /// with non-zero coefficients (`len` of them).
+    /// with non-zero coefficients (`len` of them), all keyed in `w`.
     pub(crate) fn mul_terms(
         &self,
         fp: Fp,
         g: impl Iterator<Item = (XMono, u32)>,
         len: usize,
         u: XMono,
+        w: TowerWeights,
     ) -> XPoly {
         let (tu, fu) = (x_tw(u), x_free(u));
         let has_free = fu != [0; MAX_XFREE];
         let cap = self.cap();
-        // A term whose tower lanes absorb `u`'s without overflow is a plain
-        // product: its key is the term's key plus a constant (degree up,
-        // the complemented lanes and free bytes down by `u`'s, nothing
-        // borrows), so those terms stay distinct and descending and go
-        // straight into the result. Only the terms that rewrite (`carried`)
-        // come out in no order, and only they are sorted.
         let mut shift = (u128::from(x_degree(u)) << DEG_SHIFT) - tu;
         for (k, &e) in fu.iter().enumerate() {
             shift -= u128::from(e) << (FREE_SHIFT + 8 * k as u32);
@@ -600,13 +853,17 @@ impl RadixRing {
                 add_free(x_free(m), fu);
             }
             if lanes_gt(tu, cap - tm) == 0 {
+                assert!(
+                    u64::from(x_degree(m)) + u64::from(x_degree(u)) <= u64::from(MAX_DEGREE),
+                    "f4_fp_tower_radix: product degree exceeds MAX_DEGREE = {MAX_DEGREE}"
+                );
                 monos.push(m + shift);
                 coefs.push(c);
             } else {
                 let f = add_free(x_free(m), fu);
                 tmp.clear();
                 self.exp_product_into(fp, cap, tm, tu, u64::from(c), &mut tmp, &mut scratch);
-                carried.extend(tmp.iter().map(|&(x, cc)| (x_mono(x, f), cc)));
+                carried.extend(tmp.iter().map(|&(x, cc)| (x_mono_w(x, f, w), cc)));
             }
         }
         if carried.is_empty() {
@@ -722,7 +979,13 @@ impl RadixRing {
                 for j in 0..n_t.min(64) {
                     tw |= u128::from((mask >> j) & 1) << (2 * j);
                 }
-                (x_mono(tw, free_of(m)), u64::from(c))
+                let base_free = free_of(m);
+                assert!(
+                    base_free[MAX_XFREE..].iter().all(|&e| e == 0),
+                    "f4_fp_tower_radix: radix conversion takes at most {MAX_XFREE} free variables"
+                );
+                let free = std::array::from_fn(|k| base_free[k]);
+                (x_mono(tw, free), u64::from(c))
             })
             .collect();
         XPoly::from_terms(Fp::new(self.p), terms)
@@ -795,7 +1058,10 @@ struct State<'r> {
     active: Vec<bool>,
     /// Active leading monomial → element.
     lm_index: MonoMap<u32>,
+    /// Active elements sorted by `(len, Reverse(tw), [fv[3..0]])` for `O(|G|)` early-exit `reducer_for`.
+    active_list: Vec<(u128, [u8; MAX_XFREE], u32, u32)>,
     pairs: Vec<Pair>,
+    w: TowerWeights,
 }
 
 /// The next smaller exponent vector `s ≤ e` lane-wise, in the order a
@@ -816,14 +1082,21 @@ fn lanes_down(s: &mut u128, e: u128) -> bool {
 
 /// Every monomial `L'` with `lo | L' | L`, `L'` ≠ `L`, is passed to `f`
 /// until it returns `true`; returns whether one did.
-fn any_between(lo: XMono, l: XMono, mut f: impl FnMut(XMono) -> bool) -> bool {
+#[cfg(test)]
+fn any_between(lo: XMono, l: XMono, f: impl FnMut(XMono) -> bool) -> bool {
+    any_between_w(lo, l, TowerWeights::UNIT, f)
+}
+
+/// Every monomial `L'` with `lo | L' | L`, `L'` ≠ `L`, keyed in `w`, is
+/// passed to `f` until it returns `true`; returns whether one did.
+fn any_between_w(lo: XMono, l: XMono, w: TowerWeights, mut f: impl FnMut(XMono) -> bool) -> bool {
     let (lo_t, l_t) = (x_tw(lo), x_tw(l));
     let (lo_f, l_f) = (x_free(lo), x_free(l));
     let mut t = lo_t;
     loop {
         let mut fv = lo_f;
         loop {
-            let cand = x_mono(t, fv);
+            let cand = x_mono_w(t, fv, w);
             if cand != l && f(cand) {
                 return true;
             }
@@ -871,31 +1144,42 @@ impl State<'_> {
 
         let dh = x_degree(lh);
         let th = x_tw(lh);
+        let w = self.w;
         each_lane(lanes_nz(th), |v| {
             let k = u32::from(self.ring.rules[v].radix) - lane(th, v);
+            let deg64 = u64::from(dh) + u64::from(k) * u64::from(w.weight(v as u32));
+            assert!(
+                deg64 <= u64::from(MAX_DEGREE),
+                "f4_fp_tower_radix: tower pair degree {deg64} exceeds MAX_DEGREE = {MAX_DEGREE}"
+            );
             self.pairs.push(Pair {
                 kind: PairKind::Tower(h as u32, v as u8, k as u8),
                 lcm: lh,
-                deg: dh + k,
+                deg: deg64 as u32,
             });
         });
 
-        // New pairs (g, h): see the radix-2 engine, which this follows line
-        // for line.
         let mut groups: MonoMap<(u32, bool)> = MonoMap::default();
         for g in 0..h {
             if !self.active[g] {
                 continue;
             }
-            let l = x_lcm(lh, self.lm[g]);
+            let l = x_lcm_w(lh, self.lm[g], w);
             let e = groups.entry(l).or_insert((g as u32, false));
             if x_coprime(lh, self.lm[g]) {
                 e.1 = true;
             }
         }
         let mut kept: Vec<(u32, XMono)> = Vec::new();
+        let n_groups = groups.len();
         for (&l, &(g, has_coprime)) in &groups {
-            if any_between(lh, l, |c| groups.contains_key(&c)) {
+            let nz_diff = lanes_gt(x_tw(l), x_tw(lh)).count_ones();
+            let chain_hit = if nz_diff >= 5 || (1usize << (2 * nz_diff.min(10))) > n_groups {
+                groups.keys().any(|&c| c != l && x_divides_ungraded(c, l))
+            } else {
+                any_between_w(lh, l, w, |c| groups.contains_key(&c))
+            };
+            if chain_hit {
                 rep.pairs_chain_skipped += 1;
                 continue;
             }
@@ -911,8 +1195,8 @@ impl State<'_> {
             PairKind::Tower(..) => true,
             PairKind::Critical(i, j) => {
                 let keep = !x_divides(lh, p.lcm)
-                    || x_lcm(lm[i as usize], lh) == p.lcm
-                    || x_lcm(lm[j as usize], lh) == p.lcm;
+                    || x_lcm_w(lm[i as usize], lh, w) == p.lcm
+                    || x_lcm_w(lm[j as usize], lh, w) == p.lcm;
                 if !keep {
                     dropped += 1;
                 }
@@ -928,16 +1212,33 @@ impl State<'_> {
                 deg: x_degree(l),
             });
         }
+        let mut retired_any = false;
         for g in 0..h {
             if self.active[g] && x_divides(lh, self.lm[g]) {
                 self.active[g] = false;
+                retired_any = true;
                 if self.lm_index.get(&self.lm[g]) == Some(&(g as u32)) {
                     self.lm_index.remove(&self.lm[g]);
                 }
             }
         }
+        if retired_any {
+            self.active_list
+                .retain(|&(_, _, gid, _)| self.active[gid as usize]);
+        }
         self.active[h] = true;
         self.lm_index.insert(lh, h as u32);
+        let h_entry = (x_tw(lh), x_free(lh), h as u32, self.polys[h].len() as u32);
+        let key_of = |e: &(u128, [u8; MAX_XFREE], u32, u32)| {
+            (
+                e.3,
+                std::cmp::Reverse(e.0),
+                [e.1[3], e.1[2], e.1[1], e.1[0]],
+            )
+        };
+        let hk = key_of(&h_entry);
+        let pos = self.active_list.partition_point(|x| key_of(x) <= hk);
+        self.active_list.insert(pos, h_entry);
     }
 
     /// An active element whose leading monomial divides `m`, the shortest;
@@ -945,12 +1246,22 @@ impl State<'_> {
     fn reducer_for(&self, m: XMono) -> Option<u32> {
         let e = x_tw(m);
         let f = x_free(m);
+        let nz = lanes_nz(e).count_ones();
+        let sub_est = 1usize << (2 * nz.min(10));
+        if sub_est > self.active_list.len() {
+            for &(at, af, g, _) in &self.active_list {
+                if lanes_gt(at, e) == 0 && af.iter().zip(&f).all(|(x, y)| x <= y) {
+                    return Some(g);
+                }
+            }
+            return None;
+        }
         let mut best: Option<u32> = None;
         let mut s = e;
         loop {
             let mut fv = [0u8; MAX_XFREE];
             loop {
-                if let Some(&g) = self.lm_index.get(&x_mono(s, fv)) {
+                if let Some(&g) = self.lm_index.get(&x_mono_w(s, fv, self.w)) {
                     if best
                         .is_none_or(|b| self.polys[g as usize].len() < self.polys[b as usize].len())
                     {
@@ -1024,7 +1335,7 @@ pub fn x_staircase_at_most(lms: &[XMono], ring: &RadixRing, bound: usize) -> Opt
         bound: usize,
     ) -> bool {
         let cur = x_mono(tw, *free);
-        if ctx.lms.iter().any(|&l| x_divides(l, cur)) {
+        if ctx.lms.iter().any(|&l| x_divides_ungraded(l, cur)) {
             return true;
         }
         if k == ctx.n_tower + ctx.n_free {
@@ -1070,6 +1381,7 @@ pub fn x_staircase_at_most(lms: &[XMono], ring: &RadixRing, bound: usize) -> Opt
 fn scan_products(
     ring: &RadixRing,
     fp: Fp,
+    w: TowerWeights,
     polys: &[Elem],
     todo: &[(XMono, u32)],
     skip: usize,
@@ -1083,7 +1395,7 @@ fn scan_products(
     for batch in todo.chunks(1024) {
         let prods: Vec<XPoly> = batch
             .par_iter()
-            .map(|&(mult, g)| ring.mul_elem(fp, &polys[g as usize], mult))
+            .map(|&(mult, g)| ring.mul_elem_w(fp, &polys[g as usize], mult, w))
             .collect();
         for (&(mult, g), p) in batch.iter().zip(&prods) {
             let Some(lead) = p.lm() else { continue };
@@ -1118,12 +1430,33 @@ fn scan_products(
 // ── The algorithm ────────────────────────────────────────────────────
 
 /// **F4 on `R`** for the ideal generated by `input` (normal forms), with
-/// the normal selection strategy. See the module notes.
+/// optional weighted grading `opts.weights`.
 ///
-/// `opts` is the radix-2 engine's option set. Weights, `record_trace` and
-/// `replay` are not supported and must be unset.
+/// `record_trace` and `replay` are radix-2 engine features and must be unset.
 pub fn f4_radix(input: &[XPoly], ring: &RadixRing, opts: &TowerF4Options) -> RadixF4Report {
     f4_radix_cached(input, ring, opts, PRODUCT_CACHE_TERMS)
+}
+
+/// Unweighted (`dp`) Radix-4 / mixed-radix F4 run up to `max_degree`.
+pub fn radix4_dp(input: &[XPoly], ring: &RadixRing, max_degree: u32) -> RadixF4Report {
+    f4_radix(input, ring, &TowerF4Options::new(max_degree))
+}
+
+/// Full-tower weighted (`wp_full`, `[1, 4, …, 4^{t_half-1}]`) Radix-4 F4 run
+/// on `blocks` leaves of depth `t_half` each.
+pub fn radix4_wp_full(
+    input: &[XPoly],
+    ring: &RadixRing,
+    blocks: usize,
+    t_half: usize,
+    max_degree: u32,
+) -> RadixF4Report {
+    let w = TowerWeights::full_radix4(blocks, t_half);
+    f4_radix(
+        input,
+        ring,
+        &TowerF4Options::new(max_degree).with_weights(w),
+    )
 }
 
 fn f4_radix_cached(
@@ -1133,13 +1466,15 @@ fn f4_radix_cached(
     cache_terms: usize,
 ) -> RadixF4Report {
     ring.check();
+    let w = opts.weights.unwrap_or(TowerWeights::UNIT);
+    ring.check_weights(w);
     assert!(
-        opts.weights.is_none() && opts.replay.is_none() && !opts.record_trace,
-        "f4_fp_tower_radix: weights, trace learning and replay are radix-2 engine features"
+        opts.replay.is_none() && !opts.record_trace,
+        "f4_fp_tower_radix: trace learning and replay are radix-2 engine features"
     );
     assert!(
         opts.max_degree <= MAX_DEGREE,
-        "f4_fp_tower_radix: max_degree above 2^16 − 1"
+        "f4_fp_tower_radix: max_degree above MAX_DEGREE = {MAX_DEGREE}"
     );
     let started = Instant::now();
     let fp = Fp::new(ring.p);
@@ -1155,7 +1490,20 @@ fn f4_radix_cached(
         }]
     };
 
-    let inputs: Vec<XPoly> = input.iter().filter(|p| !p.is_empty()).cloned().collect();
+    let mut inputs: Vec<XPoly> = input.iter().filter(|p| !p.is_empty()).cloned().collect();
+    if !w.is_unit() {
+        for p in &mut inputs {
+            let mut t: Vec<(XMono, u32)> = p
+                .monos
+                .iter()
+                .zip(&p.coefs)
+                .map(|(&m, &c)| (x_mono_w(x_tw(m), x_free(m), w), c))
+                .collect();
+            t.sort_unstable_by_key(|x| std::cmp::Reverse(x.0));
+            p.monos = t.iter().map(|x| x.0).collect();
+            p.coefs = t.iter().map(|x| x.1).collect();
+        }
+    }
     if inputs.iter().any(|p| p.is_unit()) {
         rep.inconsistent = true;
         rep.basis = unit();
@@ -1211,7 +1559,9 @@ fn f4_radix_cached(
         lm: Vec::new(),
         active: Vec::new(),
         lm_index: MonoMap::default(),
+        active_list: Vec::new(),
         pairs: Vec::new(),
+        w,
     };
     for p in start {
         s.insert(Elem::from_rpoly(p.into_rpoly()), &mut rep);
@@ -1280,7 +1630,7 @@ fn f4_radix_cached(
                     tr.tower_pairs += 1;
                     // A tower multiplier `y_v^k` completes LM(g)'s `y_v` to
                     // the rule's `y_v^r`.
-                    let mult = x_mono(u128::from(k) << (2 * v as usize), [0; MAX_XFREE]);
+                    let mult = x_mono_w(u128::from(k) << (2 * v as usize), [0; MAX_XFREE], s.w);
                     if seen.insert((mult, g), ()).is_none() {
                         jobs.push((mult, g));
                     }
@@ -1304,6 +1654,7 @@ fn f4_radix_cached(
         let mut nnz = scan_products(
             ring,
             fp,
+            s.w,
             &s.polys,
             &jobs,
             0,
@@ -1337,6 +1688,7 @@ fn f4_radix_cached(
             nnz += scan_products(
                 ring,
                 fp,
+                s.w,
                 &s.polys,
                 &todo,
                 1,
@@ -1428,7 +1780,7 @@ fn f4_radix_cached(
                     vals: cache.coefs[at].to_vec(),
                 };
             }
-            let p = ring.mul_elem(fp, &polys[d.g as usize], d.mult);
+            let p = ring.mul_elem_w(fp, &polys[d.g as usize], d.mult, s.w);
             debug_assert_eq!(
                 p.len(),
                 d.len as usize,
@@ -2746,7 +3098,7 @@ mod tests {
                 assert_eq!(d.ring.eval(b, &pt), 0);
             }
         }
-        // Weights and traces are the radix-2 engine's.
+        // Trace learning remains a radix-2 engine feature.
         let mut w = TowerF4Options::new(10);
         w.record_trace = true;
         assert!(std::panic::catch_unwind(|| f4_radix(&[], &d.ring, &w)).is_err());
@@ -2855,5 +3207,503 @@ mod tests {
             }
             assert_eq!(ab, reference_nf(&ring, &dense));
         }
+    }
+
+    #[test]
+    fn pack64_radix4_handles_32_variables_without_bitfield_overflow() {
+        // Fill all 32 2-bit lanes with max exponent 3 (`u64::MAX`) and test boundary lane 31.
+        let all_max = Pack64Radix4::from_exponents(&[3u8; 32]);
+        assert_eq!(all_max.0, u128::from(u64::MAX));
+        assert_eq!(all_max.total_degree(), 96);
+        for v in 0..32 {
+            assert_eq!(all_max.exp(v), 3);
+        }
+
+        // Verify Kummer Radix-4 carry cascade across 8 leaves * 4 levels = 32 variables,
+        // including top variable 31 (`y_{7,3}^4 -> 1`) without shift overflow.
+        let mut cur = all_max;
+        cur = cur.mul_var_kummer(7, 0, 4);
+        for v in 0..28 {
+            assert_eq!(cur.exp(v), 3, "leaves 0..7 must be untouched");
+        }
+        for v in 28..32 {
+            assert_eq!(cur.exp(v), 0, "leaf 7 carried all 4 levels to 1");
+        }
+
+        // SWAR divisibility, lcm, and quotient across adjacent max/min lanes.
+        let mut a_exps = [0u8; 32];
+        let mut b_exps = [0u8; 32];
+        for i in 0..32 {
+            a_exps[i] = (i % 4) as u8;
+            b_exps[i] = ((31 - i) % 4) as u8;
+        }
+        let pa = Pack64Radix4::from_exponents(&a_exps);
+        let pb = Pack64Radix4::from_exponents(&b_exps);
+        let pl = pa.lcm(pb);
+        assert!(pa.divides(pl) && pb.divides(pl));
+        assert!(!pl.divides(pa));
+        let qa = pl.quotient(pa);
+        for i in 0..32 {
+            assert_eq!(pl.exp(i), a_exps[i].max(b_exps[i]));
+            assert_eq!(qa.exp(i), pl.exp(i) - a_exps[i]);
+        }
+
+        // Round-trip through XMono under full_radix4 weights.
+        let w = TowerWeights::full_radix4(8, 4);
+        let xm = pa.to_xmono(w);
+        assert_eq!(u64::from(x_degree(xm)), pa.weighted_degree(w));
+        assert_eq!(Pack64Radix4::from_xmono(xm), pa);
+    }
+
+    #[test]
+    fn radix4_wp_full_and_radix4_dp_agree_with_radix2_wp_full_across_m_2_3_4() {
+        // Prime p = 97 (`16 | 96`, `p ≡ 1 mod 16`): depth t = 4 (`t_half = 2`), |V| = 16.
+        // Curve E / F_97: y^2 = x^3 + 2x + 3 (nonsingular: 4*8 + 27*9 = 275 != 0 mod 97).
+        let p = 97u64;
+        let a_curve = 2u64;
+        let b_curve = 3u64;
+        let f = fp(p);
+        let t = 4usize;
+        let t_half = 2usize;
+
+        // Primitive 16th root of unity z in F_97: 5^6 = 15625 ≡ 8 mod 97; check order 16.
+        let z16 = (2..p)
+            .map(|h| f.pow(h, (p - 1) >> t))
+            .find(|&z| f.pow(z, 1 << (t - 1)) == p - 1)
+            .expect("primitive 16th root");
+        // Shift c = 5 so x = c + y_0 avoids x-collisions and lifts to E(F_97).
+        let c_shift = 5u64;
+        let roots: Vec<u64> = (0..(1usize << t)).map(|k| f.pow(z16, k as u64)).collect();
+
+        // Classical Semaev S_3(X, Y, U) over E: y^2 = x^3 + a x + b in raw exponent terms.
+        let mul_poly = |p1: &BTreeMap<Vec<u32>, u64>, p2: &BTreeMap<Vec<u32>, u64>, n: usize| {
+            let mut out = BTreeMap::new();
+            for (e1, &c1) in p1 {
+                for (e2, &c2) in p2 {
+                    let mut e = vec![0u32; n];
+                    for k in 0..n {
+                        e[k] = e1[k] + e2[k];
+                    }
+                    let v = f.mul(c1, c2);
+                    if v != 0 {
+                        let s = out.entry(e).or_insert(0);
+                        *s = f.add(*s, v);
+                    }
+                }
+            }
+            out.retain(|_, &mut v| v != 0);
+            out
+        };
+        let add_poly = |p1: &BTreeMap<Vec<u32>, u64>, p2: &BTreeMap<Vec<u32>, u64>| {
+            let mut out = p1.clone();
+            for (e, &c) in p2 {
+                let s = out.entry(e.clone()).or_insert(0);
+                *s = f.add(*s, c);
+            }
+            out.retain(|_, &mut v| v != 0);
+            out
+        };
+        let scale_poly = |p1: &BTreeMap<Vec<u32>, u64>, k: u64| {
+            let mut out = BTreeMap::new();
+            for (e, &c) in p1 {
+                let v = f.mul(c, k % p);
+                if v != 0 {
+                    out.insert(e.clone(), v);
+                }
+            }
+            out
+        };
+        let s3_poly = |x1: &BTreeMap<Vec<u32>, u64>,
+                       x2: &BTreeMap<Vec<u32>, u64>,
+                       x3: &BTreeMap<Vec<u32>, u64>,
+                       n: usize| {
+            let cst = |val: u64| {
+                let mut m = BTreeMap::new();
+                if !val.is_multiple_of(p) {
+                    m.insert(vec![0u32; n], val % p);
+                }
+                m
+            };
+            let d = add_poly(x1, &scale_poly(x2, p - 1));
+            let s = add_poly(x1, x2);
+            let pr = mul_poly(x1, x2, n);
+            let al = mul_poly(&d, &d, n);
+            let mid = add_poly(
+                &mul_poly(&s, &add_poly(&pr, &cst(a_curve)), n),
+                &cst(f.mul(2, b_curve)),
+            );
+            let be = scale_poly(&mid, p - 2);
+            let q = add_poly(&pr, &cst(p - a_curve));
+            let ga = add_poly(&mul_poly(&q, &q, n), &scale_poly(&s, p - f.mul(4, b_curve)));
+            let t2 = mul_poly(&al, &mul_poly(x3, x3, n), n);
+            let t1 = mul_poly(&be, x3, n);
+            add_poly(&add_poly(&t2, &t1), &ga)
+        };
+
+        // Curve arithmetic helpers for witness planting on E(F_97).
+        let lift_pt = |x: u64| -> Option<(u64, u64)> {
+            let rhs = f.add(f.add(f.mul(x, f.mul(x, x)), f.mul(a_curve, x)), b_curve);
+            if rhs == 0 {
+                return Some((x, 0));
+            }
+            (0..p).find(|&y| f.mul(y, y) == rhs).map(|y| (x, y))
+        };
+        let ec_add = |p1: (u64, u64), p2: (u64, u64)| -> Option<(u64, u64)> {
+            if p1.0 == p2.0 {
+                if f.add(p1.1, p2.1) == 0 {
+                    return None;
+                }
+                let lam = f.mul(
+                    f.add(f.mul(3, f.mul(p1.0, p1.0)), a_curve),
+                    f.inv(f.mul(2, p1.1)),
+                );
+                let x3 = sub(f, f.mul(lam, lam), f.add(p1.0, p2.0));
+                let y3 = sub(f, f.mul(lam, sub(f, p1.0, x3)), p1.1);
+                Some((x3, y3))
+            } else {
+                let lam = f.mul(sub(f, p2.1, p1.1), f.inv(sub(f, p2.0, p1.0)));
+                let x3 = sub(f, f.mul(lam, lam), f.add(p1.0, p2.0));
+                let y3 = sub(f, f.mul(lam, sub(f, p1.0, x3)), p1.1);
+                Some((x3, y3))
+            }
+        };
+
+        let lifted: Vec<(u64, (u64, u64))> = roots
+            .iter()
+            .filter_map(|&r| lift_pt(f.add(c_shift, r)).map(|pt| (r, pt)))
+            .collect();
+        assert!(lifted.len() >= 6, "enough Kummer points on E(F_97)");
+
+        // Test Semaev S_3 chains across m in {2, 3, 4}:
+        // (m=2, t=4, t_half=2), (m=3, t=2, t_half=1), and (m=4, t=2, t_half=1) so debug-mode
+        // CI finishes in < 1s, followed by multi-level (m in {2, 3, 4}, t=4, t_half=2) square systems!
+        for (m, t_cur, t_half_cur) in [(2usize, 4usize, 2usize), (3, 2, 1), (4, 2, 1)] {
+            let z_cur = (2..p)
+                .map(|h| f.pow(h, (p - 1) >> t_cur))
+                .find(|&z| f.pow(z, 1 << (t_cur - 1)) == p - 1)
+                .expect("primitive 2^t root");
+            let c_cur = (1..p)
+                .find(|&c_try| {
+                    let cnt = (0..(1usize << t_cur))
+                        .filter(|&k| lift_pt(f.add(c_try, f.pow(z_cur, k as u64))).is_some())
+                        .count();
+                    cnt >= m
+                })
+                .expect("shift with >= m lifted Kummer points");
+            let lifted_cur: Vec<(u64, (u64, u64))> = (0..(1usize << t_cur))
+                .map(|k| f.pow(z_cur, k as u64))
+                .filter_map(|r| lift_pt(f.add(c_cur, r)).map(|pt| (r, pt)))
+                .collect();
+
+            let n_free = m - 2;
+            let mut r2_rules = Vec::with_capacity(m * t_cur);
+            for b in 0..m {
+                for l in 0..t_cur {
+                    let top = l + 1 == t_cur;
+                    r2_rules.push(narrow::SquareRule {
+                        next: (!top).then_some((b * t_cur + l + 1) as u8),
+                        a: 0,
+                        b: u64::from(!top),
+                        c: 0,
+                        d: u64::from(top),
+                    });
+                }
+            }
+            let ring2 = narrow::TowerRing {
+                p,
+                rules: r2_rules,
+                n_free,
+            };
+            let ring4 = RadixRing::kummer_radix4(p, m, t_half_cur, n_free);
+
+            let chosen = &lifted_cur[..m];
+            let mut acc = chosen[0].1;
+            let mut u_vals = Vec::with_capacity(n_free);
+            for item in chosen.iter().take(m - 1).skip(1) {
+                acc = ec_add(acc, item.1).expect("affine partial sum");
+                u_vals.push(acc.0);
+            }
+            let target_sat = ec_add(acc, chosen[m - 1].1).expect("affine target").0;
+
+            let build_systems = |xr: u64| -> (Vec<narrow::RPoly>, Vec<XPoly>) {
+                let make_sys = |step_stride: usize, n_tot: usize| -> Vec<Vec<(Vec<u32>, u64)>> {
+                    let leaf_x = |b: usize| {
+                        let mut mp = BTreeMap::new();
+                        mp.insert(vec![0u32; n_tot], c_cur);
+                        let mut e = vec![0u32; n_tot];
+                        e[b * step_stride] = 1;
+                        mp.insert(e, 1);
+                        mp
+                    };
+                    let free_u = |k: usize| {
+                        let mut mp = BTreeMap::new();
+                        let mut e = vec![0u32; n_tot];
+                        e[m * step_stride + k] = 1;
+                        mp.insert(e, 1);
+                        mp
+                    };
+                    let cst_xr = {
+                        let mut mp = BTreeMap::new();
+                        if !xr.is_multiple_of(p) {
+                            mp.insert(vec![0u32; n_tot], xr % p);
+                        }
+                        mp
+                    };
+                    let mut eqs = Vec::with_capacity(m - 1);
+                    if m == 2 {
+                        eqs.push(s3_poly(&leaf_x(0), &leaf_x(1), &cst_xr, n_tot));
+                    } else {
+                        eqs.push(s3_poly(&leaf_x(0), &leaf_x(1), &free_u(0), n_tot));
+                        for k in 1..n_free {
+                            eqs.push(s3_poly(&free_u(k - 1), &leaf_x(k + 1), &free_u(k), n_tot));
+                        }
+                        eqs.push(s3_poly(&free_u(n_free - 1), &leaf_x(m - 1), &cst_xr, n_tot));
+                    }
+                    eqs.into_iter().map(|mp| mp.into_iter().collect()).collect()
+                };
+                let raw2 = make_sys(t_cur, ring2.n_vars());
+                let raw4 = make_sys(t_half_cur, ring4.n_vars());
+                let sys2 = raw2.iter().map(|r| ring2.from_raw(r)).collect();
+                let sys4 = raw4.iter().map(|r| ring4.from_raw(r)).collect();
+                (sys2, sys4)
+            };
+
+            // 1. Planted SAT check for m:
+            let (sys2_sat, sys4_sat) = build_systems(target_sat);
+            let w2 = TowerWeights::wp_full(m, t_cur);
+            let rep2_sat = f4_tower(
+                &sys2_sat,
+                &ring2,
+                &TowerF4Options::new(256).with_weights(w2),
+            );
+            let rep4_dp_sat = radix4_dp(&sys4_sat, &ring4, 256);
+            let rep4_wp_sat = radix4_wp_full(&sys4_sat, &ring4, m, t_half_cur, 256);
+
+            assert!(!rep2_sat.inconsistent, "m={m} radix2_wp_full planted SAT");
+            assert!(!rep4_dp_sat.inconsistent, "m={m} radix4_dp planted SAT");
+            assert!(
+                !rep4_wp_sat.inconsistent,
+                "m={m} radix4_wp_full planted SAT"
+            );
+
+            let mut wit2 = Vec::with_capacity(ring2.n_vars());
+            let mut wit4 = Vec::with_capacity(ring4.n_vars());
+            for &(r, _) in chosen {
+                let mut cur = r;
+                for _ in 0..t_cur {
+                    wit2.push(cur);
+                    cur = f.mul(cur, cur);
+                }
+                let mut cur4 = r;
+                for _ in 0..t_half_cur {
+                    wit4.push(cur4);
+                    cur4 = f.pow(cur4, 4);
+                }
+            }
+            wit2.extend_from_slice(&u_vals);
+            wit4.extend_from_slice(&u_vals);
+            for b in &rep2_sat.basis {
+                assert_eq!(ring2.eval(b, &wit2), 0, "m={m} radix2 witness eval");
+            }
+            for b in &rep4_dp_sat.basis {
+                assert_eq!(ring4.eval(b, &wit4), 0, "m={m} radix4_dp witness eval");
+            }
+            for b in &rep4_wp_sat.basis {
+                assert_eq!(ring4.eval(b, &wit4), 0, "m={m} radix4_wp_full witness eval");
+            }
+
+            let lms2: Vec<narrow::Mono> = rep2_sat.basis.iter().map(|b| b.lm().unwrap()).collect();
+            let lms4_dp: Vec<XMono> = rep4_dp_sat.basis.iter().map(|b| b.lm().unwrap()).collect();
+            let lms4_wp: Vec<XMono> = rep4_wp_sat.basis.iter().map(|b| b.lm().unwrap()).collect();
+            let sc2 = narrow::staircase_at_most(&lms2, ring2.n_tower(), n_free, 1 << 12);
+            let sc4_dp = x_staircase_at_most(&lms4_dp, &ring4, 1 << 12);
+            let sc4_wp = x_staircase_at_most(&lms4_wp, &ring4, 1 << 12);
+            assert_eq!(
+                sc4_wp, sc2,
+                "m={m} staircase agreement radix4_wp vs radix2_wp"
+            );
+            assert_eq!(
+                sc4_dp, sc2,
+                "m={m} staircase agreement radix4_dp vs radix2_wp"
+            );
+
+            // 2. UNSAT agreement check for m (probe at most 3 xr values, then test with non-root leaf constraint):
+            let mut found_unsat = false;
+            for xr_cand in 0..3u64 {
+                let (s2, s4) = build_systems(xr_cand);
+                let r2 = f4_tower(&s2, &ring2, &TowerF4Options::new(256).with_weights(w2));
+                if r2.inconsistent {
+                    let r4_dp = radix4_dp(&s4, &ring4, 256);
+                    let r4_wp = radix4_wp_full(&s4, &ring4, m, t_half_cur, 256);
+                    assert!(r4_dp.inconsistent, "m={m} xr={xr_cand} radix4_dp UNSAT");
+                    assert!(
+                        r4_wp.inconsistent,
+                        "m={m} xr={xr_cand} radix4_wp_full UNSAT"
+                    );
+                    found_unsat = true;
+                    break;
+                }
+            }
+            if !found_unsat {
+                let (mut s2, mut s4) = build_systems(target_sat);
+                let mut bad2 = vec![0u32; ring2.n_vars()];
+                bad2[0] = 1;
+                // y_0 = 2 is neither a 4th nor a 16th root of unity mod 97 (2^4=16, 2^16≡61 mod 97).
+                s2.push(ring2.from_raw(&[(bad2, 1), (vec![0; ring2.n_vars()], p - 2)]));
+                let mut bad4 = vec![0u32; ring4.n_vars()];
+                bad4[0] = 1;
+                s4.push(ring4.from_raw(&[(bad4, 1), (vec![0; ring4.n_vars()], p - 2)]));
+                let r2 = f4_tower(&s2, &ring2, &TowerF4Options::new(256).with_weights(w2));
+                let r4_dp = radix4_dp(&s4, &ring4, 256);
+                let r4_wp = radix4_wp_full(&s4, &ring4, m, t_half_cur, 256);
+                assert!(r2.inconsistent && r4_dp.inconsistent && r4_wp.inconsistent);
+            }
+        }
+
+        // Also test multi-level (m in {2, 3, 4}, t = 4, t_half = 2, w = [1, 4]) on square Kummer systems!
+        for m4 in [2usize, 3, 4] {
+            let mut r2_rules = Vec::with_capacity(m4 * t);
+            for b in 0..m4 {
+                for l in 0..t {
+                    let top = l + 1 == t;
+                    r2_rules.push(narrow::SquareRule {
+                        next: (!top).then_some((b * t + l + 1) as u8),
+                        a: 0,
+                        b: u64::from(!top),
+                        c: 0,
+                        d: u64::from(top),
+                    });
+                }
+            }
+            let ring2_m4 = narrow::TowerRing {
+                p,
+                rules: r2_rules,
+                n_free: 0,
+            };
+            let ring4_m4 = RadixRing::kummer_radix4(p, m4, t_half, 0);
+            let mut wit2_m4 = Vec::new();
+            let mut wit4_m4 = Vec::new();
+            for &(r, _) in lifted.iter().take(m4) {
+                let mut c2 = r;
+                for _ in 0..t {
+                    wit2_m4.push(c2);
+                    c2 = f.mul(c2, c2);
+                }
+                let mut c4 = r;
+                for _ in 0..t_half {
+                    wit4_m4.push(c4);
+                    c4 = f.pow(c4, 4);
+                }
+            }
+            for planted in [true, false] {
+                let mut sys2_m4 = Vec::with_capacity(m4);
+                let mut sys4_m4 = Vec::with_capacity(m4);
+                for eq in 0..m4 {
+                    let b_next = (eq + 1) % m4;
+                    let c_ab = (3 + 5 * eq as u64) % p;
+                    let c_a = (7 + 2 * eq as u64) % p;
+                    let mut e2_ab = vec![0u32; m4 * t];
+                    e2_ab[eq * t] += 1;
+                    e2_ab[b_next * t] += 1;
+                    let mut e2_a = vec![0u32; m4 * t];
+                    e2_a[eq * t] = 1;
+
+                    let mut e4_ab = vec![0u32; m4 * t_half];
+                    e4_ab[eq * t_half] += 1;
+                    e4_ab[b_next * t_half] += 1;
+                    let mut e4_a = vec![0u32; m4 * t_half];
+                    e4_a[eq * t_half] = 1;
+
+                    let base2 = ring2_m4.from_raw(&[(e2_ab.clone(), c_ab), (e2_a.clone(), c_a)]);
+                    let val = ring2_m4.eval(&base2, &wit2_m4);
+                    let cst_shift = if planted {
+                        (p - val) % p
+                    } else {
+                        (p + 1 + eq as u64 - val) % p
+                    };
+                    sys2_m4.push(ring2_m4.from_raw(&[
+                        (e2_ab, c_ab),
+                        (e2_a, c_a),
+                        (vec![0; m4 * t], cst_shift),
+                    ]));
+                    sys4_m4.push(ring4_m4.from_raw(&[
+                        (e4_ab, c_ab),
+                        (e4_a, c_a),
+                        (vec![0; m4 * t_half], cst_shift),
+                    ]));
+                }
+                let r2 = f4_tower(
+                    &sys2_m4,
+                    &ring2_m4,
+                    &TowerF4Options::new(256).with_weights(TowerWeights::wp_full(m4, t)),
+                );
+                let r4_dp = radix4_dp(&sys4_m4, &ring4_m4, 256);
+                let r4_wp = radix4_wp_full(&sys4_m4, &ring4_m4, m4, t_half, 256);
+                assert_eq!(r4_wp.inconsistent, r2.inconsistent);
+                assert_eq!(r4_dp.inconsistent, r2.inconsistent);
+                if planted {
+                    assert!(!r4_wp.inconsistent);
+                    for b in &r4_wp.basis {
+                        assert_eq!(ring4_m4.eval(b, &wit4_m4), 0);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn pack64_radix4_36var_roundtrip_and_full_radix4_t_half_11() {
+        let exps: Vec<u8> = (0..Pack64Radix4::MAX_VARS)
+            .map(|j| ((j * 3 + 1) % 4) as u8)
+            .collect();
+        let packed = Pack64Radix4::from_exponents(&exps);
+        for (j, &e) in exps.iter().enumerate() {
+            assert_eq!(packed.exp(j), e, "lane {j}");
+        }
+        let w_unit = TowerWeights::UNIT;
+        let xm = packed.to_xmono(w_unit);
+        assert_eq!(Pack64Radix4::from_xmono(xm), packed);
+
+        // Max supported full_radix4 depth t_half = 11: 3 * 4^10 = 3,145,728 <= MAX_DEGREE (2^24 - 1).
+        let w11 = TowerWeights::full_radix4(3, 11); // 3 * 11 = 33 <= 36 vars
+        let mut single_top = [0u8; MAX_XTOWER];
+        single_top[10] = 3;
+        let p_top = Pack64Radix4::from_exponents(&single_top);
+        assert_eq!(p_top.weighted_degree(w11), 3 * 1_048_576);
+        let xm_top = p_top.to_xmono(w11);
+        assert_eq!(Pack64Radix4::from_xmono(xm_top), p_top);
+    }
+
+    #[test]
+    #[should_panic(expected = "must be in 1..=11")]
+    fn full_radix4_rejects_t_half_12_above_u24_degree_budget() {
+        let _ = TowerWeights::full_radix4(3, 12);
+    }
+}
+
+#[cfg(test)]
+mod degree_budget_regression {
+    use super::*;
+
+    /// The `XMono` key is split 72 (tower) + 32 (free) + 24 (degree) bits. The
+    /// degree field must cover the full Radix-4 depth the weights expose:
+    /// `3 * 4^10 = 3,145,728` at `t_half = 11`.
+    #[test]
+    fn xmono_degree_field_covers_full_radix4_depth() {
+        const _: () = assert!(MAX_DEGREE >= (1 << 20));
+        let w = TowerWeights::full_radix4(2, 11);
+        // Top level (l = 10) weight 4^10 = 1,048,576, exponent 3 -> 3,145,728.
+        let m = x_mono_w(1u128 << (2 * 10), [0; MAX_XFREE], w);
+        assert!(x_degree(m) > 0);
+        assert!(std::panic::catch_unwind(|| TowerWeights::full_radix4(2, 12)).is_err());
+    }
+
+    /// `Pack64Radix4` must cover the whole `XMono` tower capacity, so a packed
+    /// word always round-trips through a key.
+    #[test]
+    fn pack_radix4_capacity_matches_xmono_tower_capacity() {
+        assert_eq!(Pack64Radix4::MAX_VARS, MAX_XTOWER);
+        let a = Pack64Radix4::ONE;
+        let _ = a.mul_kummer(a, 4, 9); // 36 = 4 * 9 variables
     }
 }

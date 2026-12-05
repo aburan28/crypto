@@ -1,0 +1,21 @@
+== Part A: minimal weighted-height model
+p=3000047: random (A,B) ~ p; minimal model a=41 b=-1217; log_p|a|=0.249 (pred 0.400) log_p|b|=0.476 (pred 0.600) x-scale tau^2=10.7 vs p^(1/5)=19.7  t=0.0s
+p=30000023: random (A,B) ~ p; minimal model a=-759 b=-11014; log_p|a|=0.385 (pred 0.400) log_p|b|=0.541 (pred 0.600) x-scale tau^2=27.5 vs p^(1/5)=31.3  t=0.0s
+p=300000007: random (A,B) ~ p; minimal model a=-875 b=47930; log_p|a|=0.347 (pred 0.400) log_p|b|=0.552 (pred 0.600) x-scale tau^2=36.3 vs p^(1/5)=49.6  t=0.1s
+p=1000000007: random (A,B) ~ p; minimal model a=-4131 b=282008; log_p|a|=0.402 (pred 0.400) log_p|b|=0.606 (pred 0.600) x-scale tau^2=65.6 vs p^(1/5)=63.1  t=0.2s
+== Parts B,C: p ~ 2e7, X=1500 (well above natural p^(1/5)=28, needed for statistics)
+minimal model a=670 b=16798
+[minimal-model] p=20000003 X=1500 |V|=1530 pairs=1168920 4-relations=17198 (model 1427*~c) t=2.7s
+   B pair-sum height (log_p of shortest rational rep): mean pairsum 0.4716 vs random 0.4717; frac<0.4: 0.0341 vs 0.0327; KS=0.0060 (null ~0.0096 at 5%)
+   C max z over q in {2..16} of mod-q bias, relations n=17198: s:+1.98 pr:+2.34 sq:+2.55 sum:+5.26
+[random-model(A,B)] p=20000003 X=1500 |V|=1478 pairs=1090764 4-relations=15032 (model 1243*~c) t=2.4s
+   B pair-sum height (log_p of shortest rational rep): mean pairsum 0.4715 vs random 0.4717; frac<0.4: 0.0340 vs 0.0331; KS=0.0063 (null ~0.0096 at 5%)
+   C max z over q in {2..16} of mod-q bias, relations n=15032: s:+2.89 pr:+2.68 sq:+3.93 sum:+4.63
+== Part D positive controls
+   D1 height of planted small rationals: mean 0.2457 (random ~0.5); frac<0.40 = 1.0000
+   D2 injected mod-3 filter keeps 5692/17198; detector max z on 's' = +61.8
+   D3 injected ~20%-level bias in one class of 5 (1% of rows removed from class): z=+2.18 (small effect, shows sensitivity floor)
+
+real	0m9.676s
+user	0m9.087s
+sys	0m0.514s

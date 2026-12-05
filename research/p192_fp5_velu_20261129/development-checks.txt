@@ -1,0 +1,65 @@
+Development receipt, 2026-11-29; shared cloud workspace /workspace/crypto.
+These are build/unit checks, not scientific or performance measurements.
+Source commit before report creation: 923f57ec4e4.
+rustc 1.100.1 (20ddd0171 2026-11-25)
+RUSTUP_HOME=/workspace/.rustup-degree311
+CARGO_HOME=/workspace/.cargo-degree311
+CARGO_BUILD_JOBS=1
+Cargo executable: /workspace/.cargo-degree311/bin/cargo
+
+Final source SHA-256:
+31258bdb5d4637cd00b535be29bab2f6db42ab3211b9ff9a2f93689ffe1f2f59 native/src/lib.rs
+f0d693c4aabdbb1a1785234eda45f77f05b17fb3021c79d475b589351da4c34f native/src/main.rs
+e3bd1dc119ea4ca102ae1d0ba4513dc09438973741e33841161804a1d2429792 native/Cargo.lock
+
+Command (manifest paths relative to repository root):
+cargo test --offline --locked --manifest-path research/p192_fp5_velu_20261129/native/Cargo.toml
+Exit 0. Retained test summary:
+running 3 tests
+test tests::paired_formula_matches_original_velu_on_toy_kernel ... ok
+test tests::field_frobenius_inverse_and_jacobian_agree ... ok
+test tests::trace_full_point_map_matches_direct_on_degree_five_kernel ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+Binary target tests: 0 passed; 0 failed.
+Doc-tests: 0 passed; 0 failed.
+
+cargo fmt --check --manifest-path research/p192_fp5_velu_20261129/native/Cargo.toml
+Exit 0; no output.
+
+cargo build --release --offline --locked --manifest-path research/p192_fp5_velu_20261129/native/Cargo.toml
+Exit 0; optimized release executable built. Executable NOT run on P-192.
+
+Earlier development failures (summary, not reconstructed raw stderr):
+- Rust integer inference in the signed trace expression initially failed to compile;
+  replaced the literal with BigInt::one().
+- The new negative-trace toy test exposed unsigned subtraction in extension_order;
+  changed the recurrence to signed BigInt arithmetic. The test then passed.
+- Read-only review identified a mutation test checking only inequality, omitted GCD
+  costs, combined setup counters and unstated point preconditions. Repaired all
+  four before the final three-test pass. Added nonsingularity/orbit/pole checks.
+
+Scientific admission (observed failure of both checkpoint push and gate):
+checkpoint: no way to upload: no AWS profile 'ecc-challenges-new',
+no CHECKPOINT_UPLOAD_TOKEN,
+no /home/agent/.config/checkpoint/upload-token
+checkpoint: cannot upload, so nothing was checkpointed
+No P-192 run or output JSON exists. No gate bypass was used.
+
+Publication research gate:
+python3 tools/prepush_research_gate.py --base origin/main
+Initially stopped because the sparse checkout omitted docs/shared-code.lock.json.
+Materialized the unchanged tracked lock and its missing files from HEAD.
+Final exit 0: STATUS: OK (base=origin/main, claims_touched=0, unverified=0, added_md=3)
+No parity skip or lock changes. The fresh implementation branch had no open PR
+at this check; the old tracking PR was confirmed merged through the connector.
+
+Publication:
+- Tracking PR #5658 merged protocol/ACTIVE only.
+- Git fetch later failed with "Invalid username or token"; gh reported HTTP 401.
+- GitHub connector remained available; substantive publication uses a fresh
+  implementation branch and preserves current main's other files.
+
+Visual record:
+Graphviz renders SVG and 150-dpi PNG from evaluator-flow.dot.
+Pandoc/XeLaTeX builds REPORT.pdf. All three pages were rendered and inspected;
+labels, constants, citations and table are legible, with no cropped text.

@@ -6,4 +6,6 @@ The Rust prototype checks that representation with classical sparse multiplicati
 
 Independent scientific standing remains unverified. The active theoretical ECDLP objective continues; the proof appendix supplies a direct one-construction scalar extractor from the retained zero indices, still pending native qualification and fast-backend implementation.
 
+The follow-up replay audit is recorded in [round72-p192/REPLAY-AUDIT.md](../round72-p192/REPLAY-AUDIT.md). It fixes the generalized extraction equation and documents why the legacy contracted product path cannot qualify the coordinate-input solver without retaining indexed zero factors and signed leaf checks.
+
 Build offline with one job: CARGO_BUILD_JOBS=1 cargo build --release --locked --offline --manifest-path native/Cargo.toml. Each command has timeout120. Run signed-baby-response --surface-controls; signed-baby-response; cached-p192 PATH_TO_THIS_DIRECTORY. Source manifests and publication receipts identify exact revisions. No cloud job or generator is part of this round.

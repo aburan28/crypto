@@ -1,0 +1,9 @@
+# sha256  artifact
+e118b0474722c31850348f46144c6186725920f4fe2029c532d782a58266218f  new prime31-graph-mitm-fast (this PR's mitm_four_fast.rs, 577d6c2c export)
+4a7c966a6be21fed65e05becfdf11db074857161a715f9f683c059c1fe4f5b73  intermediate build without the AVX-512 kernel (AVX2-path changes only)
+36d40ce92a32837ba40da3c89c955c23d63b25c209edb5d8f8b204e945aae3de  main prime31-graph-mitm-fast (main's mitm_four_fast.rs, same tree)
+017d0daf31778076d18f1a000dba62c253bc7ac8e3824f0588dcc25837c339e2  reference prime31-graph-mitm-fast (PR #5319 head)
+736a77fa9c2db844986f0da259f2bdcfdfd9cef190754c489b649e447da34534  native/mitm_four_fast.rs (this PR)
+21cc79af1d4aa2f22cefeae995256986b9764d7f422dfb491b6faccde4eb2735  native/mitm_four_fast.rs (main)
+# rustc 1.97.0 (2d8144b78 2026-07-07); cargo build --locked --release --bin prime31-graph-mitm-fast
+# host: Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, AVX-512 F/DQ/BW/VL/IFMA, kernel 6.18.44-fc-v880

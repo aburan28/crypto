@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://isogeny-labs.invalid/a10/finite-field-polynomial-ir-v1.schema.json",
+  "title": "A10 canonical finite-field polynomial IR v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "source_binding",
+    "field",
+    "variables",
+    "polynomials",
+    "quadratization_links",
+    "group_replay",
+    "arm_contract"
+  ],
+  "properties": {
+    "schema": {"const": "a10.finite-field-polynomial-ir/v1"},
+    "source_binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label", "sha256", "byte_length"],
+      "properties": {
+        "label": {"type": "string", "minLength": 1},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "byte_length": {"type": "integer", "minimum": 0}
+      }
+    },
+    "field": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "modulus"],
+      "properties": {
+        "kind": {"const": "prime"},
+        "modulus": {"type": "integer", "minimum": 3}
+      }
+    },
+    "variables": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "role"],
+        "properties": {
+          "name": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*$"},
+          "role": {"enum": ["coordinate", "auxiliary", "tower", "selector"]}
+        }
+      }
+    },
+    "polynomials": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "terms"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "terms": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["coefficient", "powers"],
+              "properties": {
+                "coefficient": {"type": "integer", "minimum": 0},
+                "powers": {
+                  "type": "array",
+                  "items": {"type": "integer", "minimum": 0}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "quadratization_links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["aux", "left", "right"],
+        "properties": {
+          "aux": {"type": "string"},
+          "left": {"type": "string"},
+          "right": {"type": "string"}
+        }
+      }
+    },
+    "group_replay": {
+      "type": ["object", "null"]
+    },
+    "arm_contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["allowed_arms", "same_ir_bytes_required", "unsat_requires_replay"],
+      "properties": {
+        "allowed_arms": {
+          "const": ["f4-native", "msolve", "mutantxl", "cdcl-t-fp", "minrank"]
+        },
+        "same_ir_bytes_required": {"const": true},
+        "unsat_requires_replay": {"const": true}
+      }
+    }
+  }
+}

@@ -78,7 +78,7 @@ impl Log {
         } else {
             let id = candidate.unwrap_or("run");
             match event {
-                "solver"=>eprintln!("Info:Solver:{id}: {} vars={} step={} D={} matrix={}x{} productive_D={} field_muls={} elapsed_ms={}",data["event"],data["variables"],data["step"],data["degree"],data["rows"],data["columns"],data["productive_degree"],data["field_multiplications"],data["elapsed_ms"]),
+                "solver"=>eprintln!("Info:Solver:{id}: {} vars={} step={} D={} matrix={}x{} nnz={} productive_D={} field_muls={} elapsed_ms={}",data["event"],data["variables"],data["step"],data["degree"],data["rows"],data["columns"],data["nonzeros"],data["productive_degree"],data["field_multiplications"],data["elapsed_ms"]),
                 "trial"=>eprintln!("Info:{}:{id}: {} {}/{} status={} verified={} refuted={} exhausted={} rank={}/{} {:.3} verified/s rolling={:.3}/s independent={}/s phase_ETA~{}s rank_ETA~{}s provisional{}{}",if data["phase"]=="train"{"Relation collection"}else{"Decomposition"},data["phase"],data["trial"],data["total"],data["status"],data["verified"],data["refuted"],data["exhausted"],data["independent_rank"],data["columns"],data["verified_decompositions_per_second"].as_f64().unwrap_or(0.0),data["rolling_verified_per_second"].as_f64().unwrap_or(0.0),optional_number(&data["independent_relations_per_second"]),optional_number(&data["eta_seconds_provisional"]),optional_number(&data["rank_completion_eta_seconds_provisional"]),data.get("observed_rate_ratio_to_baseline").map(|v|format!(" observed baseline relation-stage ratio={}x",v["ratio"])).unwrap_or_default(),data.get("observed_rate_ratio_to_previous").map(|v|format!(" previous={}x (provisional; not end-to-end)",v["ratio"])).unwrap_or_default()),
                 "forecast"=>eprintln!("Info:Regularity forecast:{id}: solves={} relations={} D_reg~{} band95=[{},{}] P(D>{})={:.2} semi_regular={} yield={:.3} E[work/solve]~{} remaining_work~{} hope(x1,x10,x100)={} advice={} (advisory forecast; not certified; the candidate keeps its budget)",data["solves"],data["relations"],text(&data["predicted_degree_of_regularity"]),text(&data["band_95"][0]),text(&data["band_95"][1]),data["degree_bound"],data["p_exceeds_bound"].as_f64().unwrap_or(1.0),data["semi_regular_degree"],data["relation_yield"].as_f64().unwrap_or(0.0),optional_sci(&data["expected_work_per_solve"]),optional_sci(&data["projected_remaining_work"]),data["hope_ratio_band"].as_array().map(|b|b.iter().map(|h|optional_sci(&h["rho_floor_over_projected_relation_phase"])).collect::<Vec<_>>().join(",")).unwrap_or_else(||"unknown".into()),text(&data["advice"])),
                 _=>eprintln!("Info:{event}:{id}: {data}"),
@@ -566,7 +566,33 @@ pub fn run(
         results.push(item);
     }
     let triage = ranking(&results);
-    let mut summary = json!({"schema":"factor_base_sweep.summary/v1","candidates":results,"triage":triage,"comparison":"diagnostic observations only; no total-cost winner without complete symmetric native pricing","full_pipeline_speedup":null,"certified_degree_of_regularity":null});
+    let mut total_cost_diagnostic: Vec<Value> = results
+        .iter()
+        .filter(|item| item["outcome"] == "completed")
+        .map(|item| {
+            let measurement = &item["measurement"];
+            json!({
+                "id": item["id"],
+                "label": item["label"],
+                "training_independent_rank": measurement["training_independent_rank"],
+                "total_charged_work": measurement["relation_phase_work"]["total_charged_work"],
+                "charged_work_unit": measurement["relation_phase_work"]["charged_work_unit"],
+                "incremental_relation_rank_per_charged_work": measurement["relation_phase_work"]["incremental_relation_rank_per_charged_work"],
+                "decomposition_success_probability": measurement["decomposition"]["success_probability"],
+                "best_observed_successful_solving_degree": measurement["best_observed_successful_solving_degree"],
+                "f4_matrix_nonzeros": measurement["f4_matrix_work"]["nonzeros_across_matrix_events"],
+                "raw_decomposition_count": null,
+                "promotion_eligible": false,
+            })
+        })
+        .collect();
+    total_cost_diagnostic.sort_by(|a, b| {
+        b["incremental_relation_rank_per_charged_work"]
+            .as_f64()
+            .partial_cmp(&a["incremental_relation_rank_per_charged_work"].as_f64())
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    let mut summary = json!({"schema":"factor_base_sweep.summary/v1","candidates":results,"triage":triage,"total_cost_diagnostic":total_cost_diagnostic,"comparison":"diagnostic ordering by independent training rank per cold operational wall nanosecond; no total-cost winner without complete symmetric native pricing and a replay-verified cold single-target DLP","total_cost_winner":null,"full_pipeline_speedup":null,"certified_degree_of_regularity":null});
     let mut index = 1;
     loop {
         let name = format!("summary-{index:04}.json");

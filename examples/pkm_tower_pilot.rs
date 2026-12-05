@@ -102,7 +102,7 @@
 
 #![recursion_limit = "256"]
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fs::File;
 use std::io::Write;
 use std::time::{Duration, Instant};
@@ -119,6 +119,7 @@ use crypto_lib::cryptanalysis::hky_fp_tower_fast::{self, FastOptions, QueueOrder
 use crypto_lib::cryptanalysis::hky_fp_tower_fast2::{self, Fast2Options};
 use crypto_lib::cryptanalysis::ic_boundary::{CountedGroup, GroupOps, PrimeCurve, PrimePoint};
 use crypto_lib::cryptanalysis::sig_fp_tower;
+use crypto_lib::ecc::curve::CurveParams;
 use num_bigint::BigUint;
 use rand::rngs::StdRng;
 use rand::{Rng, SeedableRng};
@@ -126,6 +127,11 @@ use serde_json::{json, Value};
 
 #[path = "pkm_tower_wide/wide.rs"]
 mod wide;
+
+// `--instance`: the paper's normalized two-summand chain system
+// (research/hky_paper_runs_20261118).
+#[path = "pkm_tower_paper/paper.rs"]
+mod paper;
 
 /// Runs `$body` with `$f` bound to the backend `$b` at the prime `$p`
 /// (a `BigUint`).
@@ -165,6 +171,14 @@ macro_rules! with_backend {
             }
             Backend::Wide4 => {
                 let $f = Fp256::new(p_big);
+                $body
+            }
+            Backend::Wide6 => {
+                let $f = FpWide::<6>::new(p_big);
+                $body
+            }
+            Backend::Wide9 => {
+                let $f = FpWide::<9>::new(p_big);
                 $body
             }
             Backend::Auto => unreachable!(),
@@ -805,11 +819,8 @@ fn distinct_prime_factors(mut n: u64) -> Vec<u64> {
     out
 }
 
-fn gcd_u64(mut a: u64, mut b: u64) -> u64 {
-    while b != 0 {
-        (a, b) = (b, a % b);
-    }
-    a
+fn gcd_u64(a: u64, b: u64) -> u64 {
+    crypto_lib::gcd::int::gcd_u64(a, b)
 }
 
 /// Some `k ∈ [lo, hi]` with `[k]P = O`, by baby-step giant-step, or `None`.
@@ -1133,29 +1144,9 @@ fn upoly_add(a: &[u64], b: &[u64], p: u64) -> Vec<u64> {
     upoly_trim(r)
 }
 
-/// `a mod b` (`b` non-zero).
-fn upoly_rem(a: &[u64], b: &[u64], p: u64) -> Vec<u64> {
-    let mut r = upoly_trim(a.to_vec());
-    let lead = invm(*b.last().expect("non-zero divisor"), p);
-    while r.len() >= b.len() {
-        let q = mulm(*r.last().unwrap(), lead, p);
-        let shift = r.len() - b.len();
-        for (i, &y) in b.iter().enumerate() {
-            r[shift + i] = subm(r[shift + i], mulm(q, y, p), p);
-        }
-        r = upoly_trim(r);
-    }
-    r
-}
-
 fn upoly_gcd_degree(a: &[u64], b: &[u64], p: u64) -> usize {
-    let (mut x, mut y) = (upoly_trim(a.to_vec()), upoly_trim(b.to_vec()));
-    while !y.is_empty() {
-        let r = upoly_rem(&x, &y, p);
-        x = y;
-        y = r;
-    }
-    x.len().saturating_sub(1)
+    let g = crypto_lib::gcd::poly::gcd(&crypto_lib::gcd::poly::Fp64::new(p), a, b);
+    g.len().saturating_sub(1)
 }
 
 impl CoverMap {
@@ -2061,6 +2052,392 @@ fn print_sig_step(k: usize, st: &sig_fp_tower::SigStep) {
 /// Run `f4_fp_tower` on a system: the tower equations become the ring's
 /// rewriting, and the other equations its input in normal form.
 #[allow(clippy::too_many_arguments)]
+/// `--engine dreg` (`research/prime_fall_degree_20261027/`, Amendment 36):
+/// on the same normal-form system `measure_hky` reads, take the top-degree
+/// forms `h_i` in the graded ring `R^top = F_p[y, u] / (y_j² − a_j·y_j·y_next)`
+/// (the towers' degree-2 parts; their leading monomials `y_j²` are coprime,
+/// so they are a Gröbner basis and `R^top` keeps the square-free basis), and
+/// measure
+/// - the Hilbert function `HF(d) = #mon_d − dim (h)_d`, `d ≤ --hky-cmax`, from
+///   one HKY closure of the homogeneous `h_i` (for a homogeneous ideal
+///   `V_{h,c} ∩ R_d = (h)_d`), and the degree of regularity: the least `d`
+///   with `HF(d) = 0`, absent when none is found;
+/// - for `d ≤ --dreg-syz-max`, the syzygies of degree `d`:
+///   `dim Syz_d = Σ_i #mon_{d−d_i} − rank M_d`, against the rank of the
+///   Koszul syzygies `u·(h_j e_i − h_i e_j)` and, in a second count, those
+///   together with `u·h_i e_i` for every `h_i` with `h_i² = 0`. The
+///   syzygy-based first fall degree is the least `d` with a syzygy outside
+///   the trivial ones.
+fn measure_dreg(eqs: &[Pol], tower: &Tower, cell: &Cell, n: usize, p: u64, a: &Args) -> Outcome {
+    let started = Instant::now();
+    let full = if cell.control == Control::Naive {
+        HkyRing::new(p, Vec::new(), n)
+    } else {
+        HkyRing::new(p, tower_ring(tower, cell.m, p).rules, n - cell.m * tower.t)
+    };
+    let gens: Vec<hky_fp_tower::NfPoly> = eqs
+        .iter()
+        .map(|e| full.from_raw(&raw_terms(e)))
+        .filter(|g| !g.is_empty())
+        .collect();
+    let top_rules: Vec<SquareRule> = full
+        .rules
+        .iter()
+        .map(|r| SquareRule {
+            next: r.next,
+            a: r.a,
+            b: 0,
+            c: 0,
+            d: 0,
+        })
+        .collect();
+    let top = HkyRing::new(p, top_rules, full.n_free);
+    let (nt, nf) = (top.n_tower(), top.n_free);
+    let mdeg = |m: u64, f: &[u8; 8]| m.count_ones() + f.iter().map(|&e| u32::from(e)).sum::<u32>();
+    let tops: Vec<hky_fp_tower::NfPoly> = gens
+        .iter()
+        .map(|g| {
+            let d = HkyRing::degree(g);
+            g.iter()
+                .filter(|(m, f, _)| mdeg(*m, f) == d)
+                .cloned()
+                .collect()
+        })
+        .collect();
+    let tdeg: Vec<u32> = tops.iter().map(HkyRing::degree).collect();
+    let mon_exact = |d: u32| -> u64 {
+        let le = hky_fp_tower::count_monomials(nt, nf, d);
+        let lt = if d == 0 {
+            0
+        } else {
+            hky_fp_tower::count_monomials(nt, nf, d - 1)
+        };
+        (le - lt) as u64
+    };
+    // Degree of regularity: closures of the homogeneous top forms, c upward
+    // until a limit censors one; the last uncensored closure's dims are exact.
+    let limits = HkyLimits {
+        max_cols: a.hky_max_cols,
+        max_entries: a.hky_max_entries,
+        budget: Duration::from_secs(a.budget),
+        ..HkyLimits::default()
+    };
+    let c_min = tdeg.iter().copied().min().unwrap_or(1).max(1);
+    let mut dims: Vec<u64> = Vec::new();
+    let mut reg_censored_at: Option<u32> = None;
+    let mut reg_muladds = 0u64;
+    let dbg = std::env::var("DREG_DEBUG").is_ok();
+    if dbg {
+        eprintln!("dreg: tops {:?}", tops);
+        eprintln!("dreg: rules {:?}", top.rules);
+    }
+    for c in c_min..=a.hky_cmax.max(c_min) {
+        if dbg {
+            eprintln!("dreg: closure c={c}");
+        }
+        let cl = hky_fp_tower::closure(&top, &tops, c, &limits);
+        reg_muladds += cl.muladds;
+        if cl.censored.is_some() {
+            reg_censored_at = Some(c);
+            break;
+        }
+        dims = cl.dims.clone();
+        let d = c as usize;
+        let id = dims[d] - if d == 0 { 0 } else { dims[d - 1] };
+        if id == mon_exact(c) {
+            break; // HF(c) = 0: the ideal is everything from here on
+        }
+    }
+    let mut hf: Vec<u64> = Vec::new();
+    let mut dreg: Option<u32> = None;
+    for d in 0..dims.len() {
+        let id = dims[d] - if d == 0 { 0 } else { dims[d - 1] };
+        let h = mon_exact(d as u32) - id;
+        hf.push(h);
+        if h == 0 && dreg.is_none() && d > 0 {
+            dreg = Some(d as u32);
+        }
+    }
+    let reg_reached = dims.len().saturating_sub(1) as u32;
+    // Syzygies, degree by degree.
+    let mons_of = |e: u32| -> Vec<(u64, [u8; 8])> {
+        let mut out = Vec::new();
+        fn free_vecs(nf: usize, k: usize, left: u32, cur: &mut [u8; 8], out: &mut Vec<[u8; 8]>) {
+            if k + 1 >= nf {
+                if nf > 0 {
+                    cur[k] = left as u8;
+                    out.push(*cur);
+                    cur[k] = 0;
+                } else if left == 0 {
+                    out.push(*cur);
+                }
+                return;
+            }
+            for x in 0..=left {
+                cur[k] = x as u8;
+                free_vecs(nf, k + 1, left - x, cur, out);
+            }
+            cur[k] = 0;
+        }
+        fn masks(nt: usize, start: usize, k: u32, cur: u64, out: &mut Vec<u64>) {
+            if k == 0 {
+                out.push(cur);
+                return;
+            }
+            for j in start..nt {
+                masks(nt, j + 1, k - 1, cur | (1u64 << j), out);
+            }
+        }
+        for k in 0..=e.min(nt as u32) {
+            let mut ms = Vec::new();
+            masks(nt, 0, k, 0, &mut ms);
+            let mut fs = Vec::new();
+            free_vecs(nf, 0, e - k, &mut [0u8; 8], &mut fs);
+            for &m in &ms {
+                for f in &fs {
+                    out.push((m, *f));
+                }
+            }
+        }
+        out
+    };
+    let times = |u: (u64, [u8; 8]), h: &hky_fp_tower::NfPoly| -> hky_fp_tower::NfPoly {
+        let terms: Vec<(Vec<u32>, u64)> = h
+            .iter()
+            .map(|(m, f, c)| {
+                let mut e = vec![0u32; nt + nf];
+                for (j, x) in e.iter_mut().enumerate().take(nt) {
+                    *x = ((u.0 >> j) & 1) as u32 + ((m >> j) & 1) as u32;
+                }
+                for k in 0..nf {
+                    e[nt + k] = u32::from(u.1[k]) + u32::from(f[k]);
+                }
+                (e, *c)
+            })
+            .collect();
+        top.from_raw(&terms)
+    };
+    let self_null: Vec<bool> = tops
+        .iter()
+        .map(|h| {
+            let mut sq: Vec<(Vec<u32>, u64)> = Vec::new();
+            for (m1, f1, c1) in h {
+                for (m2, f2, c2) in h {
+                    let mut e = vec![0u32; nt + nf];
+                    for (j, x) in e.iter_mut().enumerate().take(nt) {
+                        *x = ((m1 >> j) & 1) as u32 + ((m2 >> j) & 1) as u32;
+                    }
+                    for k in 0..nf {
+                        e[nt + k] = u32::from(f1[k]) + u32::from(f2[k]);
+                    }
+                    sq.push((e, c1 * c2 % p));
+                }
+            }
+            top.from_raw(&sq).is_empty()
+        })
+        .collect();
+    let mut syz: Vec<Value> = Vec::new();
+    let (mut ffd_k, mut ffd_kp): (Option<u32>, Option<u32>) = (None, None);
+    let dmin = tdeg.iter().copied().min().unwrap_or(1);
+    let syz_started = Instant::now();
+    let mut syz_censored_at: Option<u32> = None;
+    for d in dmin..=a.dreg_syz_max {
+        if syz_started.elapsed() > Duration::from_secs(a.budget) {
+            syz_censored_at = Some(d);
+            break;
+        }
+        let cols = mons_of(d);
+        let col_ix: HashMap<(u64, [u8; 8]), u32> = cols
+            .iter()
+            .enumerate()
+            .map(|(i, &k)| (k, i as u32))
+            .collect();
+        // blocks: one per generator, indexed by mons_{d − d_i}
+        let mut blocks: Vec<Vec<(u64, [u8; 8])>> = Vec::new();
+        let mut offs: Vec<u32> = Vec::new();
+        let mut total = 0u32;
+        for &di in &tdeg {
+            offs.push(total);
+            let b = if d >= di { mons_of(d - di) } else { Vec::new() };
+            total += b.len() as u32;
+            blocks.push(b);
+        }
+        if u128::from(total) + cols.len() as u128 > a.hky_max_cols {
+            syz_censored_at = Some(d);
+            break;
+        }
+        let blk_ix: Vec<HashMap<(u64, [u8; 8]), u32>> = blocks
+            .iter()
+            .map(|b| b.iter().enumerate().map(|(i, &k)| (k, i as u32)).collect())
+            .collect();
+        let to_row =
+            |g: &hky_fp_tower::NfPoly, ix: &HashMap<(u64, [u8; 8]), u32>, off: u32, sign: u64| {
+                g.iter()
+                    .map(|(m, f, c)| {
+                        (
+                            off + ix[&(*m, *f)],
+                            if sign == 1 { *c } else { (p - *c) % p },
+                        )
+                    })
+                    .collect::<Vec<(u32, u64)>>()
+            };
+        let mut mac: Vec<Vec<(u32, u64)>> = Vec::new();
+        for (i, h) in tops.iter().enumerate() {
+            for &u in &blocks[i] {
+                mac.push(to_row(&times(u, h), &col_ix, 0, 1));
+            }
+        }
+        let n_rows = mac.len() as u64;
+        let rank_m = rank_mod(mac, cols.len(), p) as u64;
+        let dim_syz = n_rows - rank_m;
+        let mut kos: Vec<Vec<(u32, u64)>> = Vec::new();
+        for i in 0..tops.len() {
+            for j in i + 1..tops.len() {
+                if d < tdeg[i] + tdeg[j] {
+                    continue;
+                }
+                for u in mons_of(d - tdeg[i] - tdeg[j]) {
+                    let mut r = to_row(&times(u, &tops[j]), &blk_ix[i], offs[i], 1);
+                    r.extend(to_row(&times(u, &tops[i]), &blk_ix[j], offs[j], 0));
+                    kos.push(r);
+                }
+            }
+        }
+        let rank_k = rank_mod(kos.clone(), total as usize, p) as u64;
+        let mut kp = kos;
+        for i in 0..tops.len() {
+            if self_null[i] && d >= 2 * tdeg[i] {
+                for u in mons_of(d - 2 * tdeg[i]) {
+                    kp.push(to_row(&times(u, &tops[i]), &blk_ix[i], offs[i], 1));
+                }
+            }
+        }
+        let rank_kp = rank_mod(kp, total as usize, p) as u64;
+        if dim_syz > rank_k && ffd_k.is_none() {
+            ffd_k = Some(d);
+        }
+        if dim_syz > rank_kp && ffd_kp.is_none() {
+            ffd_kp = Some(d);
+        }
+        syz.push(
+            json!({"d": d, "cols": cols.len(), "rows": n_rows, "macaulay_rank": rank_m,
+                        "dim_syz": dim_syz, "rank_koszul": rank_k, "rank_koszul_plus": rank_kp}),
+        );
+        if ffd_k.is_some() && ffd_kp.is_some() {
+            break;
+        }
+    }
+    let ms = started.elapsed().as_secs_f64() * 1e3;
+    eprintln!(
+        "{:8} m={} {:6} t={:2} dreg={:?} (reached {} censored {:?}) ffd_syz_k={:?} ffd_syz_kp={:?} {:.0} ms",
+        cell.kind.name(), cell.m, cell.control.name(), cell.t, dreg, reg_reached, reg_censored_at,
+        ffd_k, ffd_kp, ms
+    );
+    let extra = json!({
+        "engine": "dreg_top_hilbert",
+        "nf_degrees": gens.iter().map(HkyRing::degree).collect::<Vec<u32>>(),
+        "top_degrees": tdeg,
+        "top_self_null": self_null,
+        "top_rules_a_nonzero": top.rules.iter().filter(|r| r.a != 0).count(),
+        "n_tower": nt, "n_free": nf,
+        "hilbert_function": hf,
+        "dreg": dreg,
+        "dreg_reached": reg_reached,
+        "dreg_censored_at": reg_censored_at,
+        "dreg_muladds": reg_muladds,
+        "syzygies": syz,
+        "ffd_syz_koszul": ffd_k,
+        "ffd_syz_koszul_plus": ffd_kp,
+        "syz_censored_at": syz_censored_at,
+        "hky_cmax": a.hky_cmax,
+        "dreg_syz_max": a.dreg_syz_max,
+    });
+    Outcome {
+        solving_degree_max: 0,
+        last_productive_degree: 0,
+        degree_reached: 0,
+        max_cols_to_solution: 0,
+        steps_to_solution: 0,
+        inconsistent: false,
+        zero_dim: false,
+        linear: 0,
+        basis_len: 0,
+        steps: 0,
+        max_rows: 0,
+        max_cols: 0,
+        ms,
+        timed_out: reg_censored_at.is_some() && dreg.is_none(),
+        pairs_above_bound: 0,
+        staircase_at_stop: None,
+        planted_ok: None,
+        extra,
+    }
+}
+
+/// Rank over `F_p` of sparse rows (`(column, value)`, values in `[0, p)`),
+/// by row echelon with a dense accumulator; `p < 2³²`.
+fn rank_mod(rows: Vec<Vec<(u32, u64)>>, ncols: usize, p: u64) -> usize {
+    use std::cmp::Reverse;
+    use std::collections::BinaryHeap;
+    let mut piv: Vec<Option<Vec<(u32, u64)>>> = vec![None; ncols];
+    let mut acc = vec![0u64; ncols];
+    let mut rank = 0usize;
+    for r in rows {
+        let mut heap: BinaryHeap<Reverse<u32>> = BinaryHeap::new();
+        for (c, v) in r {
+            if acc[c as usize] == 0 {
+                heap.push(Reverse(c));
+            }
+            acc[c as usize] = (acc[c as usize] + v) % p;
+        }
+        while let Some(Reverse(c)) = heap.pop() {
+            let v = acc[c as usize];
+            if v == 0 {
+                continue;
+            }
+            if let Some(pr) = &piv[c as usize] {
+                let f = p - v;
+                for &(c2, x) in pr {
+                    if acc[c2 as usize] == 0 && c2 != c {
+                        heap.push(Reverse(c2));
+                    }
+                    acc[c2 as usize] = (acc[c2 as usize] + f * x) % p;
+                }
+            } else {
+                let mut row = vec![(c, v)];
+                acc[c as usize] = 0;
+                while let Some(Reverse(c2)) = heap.pop() {
+                    let w = acc[c2 as usize];
+                    if w != 0 {
+                        row.push((c2, w));
+                        acc[c2 as usize] = 0;
+                    }
+                }
+                let s = inv_mod(v, p);
+                for e in row.iter_mut() {
+                    e.1 = e.1 * s % p;
+                }
+                piv[c as usize] = Some(row);
+                rank += 1;
+                break;
+            }
+        }
+    }
+    rank
+}
+
+fn inv_mod(a: u64, p: u64) -> u64 {
+    let (mut r, mut b, mut e) = (1u64, a % p, p - 2);
+    while e > 0 {
+        if e & 1 == 1 {
+            r = r * b % p;
+        }
+        b = b * b % p;
+        e >>= 1;
+    }
+    r
+}
+
 /// The HKY closures of one system (`--engine hky`): the system in the tower
 /// quotient's normal form (the tower equations vanish there), `V_{F,c}` for
 /// `c` from the least input degree, and the fall degrees.
@@ -2162,7 +2539,7 @@ fn measure_hky(
                     "interreductions": st.interreductions,
                     "interreduce_muladds": st.interreduce_muladds,
                     "second_muladds": st.second_muladds, "products": st.products,
-                    "zero": st.zero, "reducers": st.reducers,
+                    "zero": st.zero, "reducers": st.reducers, "core_muladds": st.core_muladds, "zero_muladds": st.zero_muladds, "swept_batches": st.swept_batches, "verify_products": st.verify_products, "verify_nonzero": st.verify_nonzero, "verify_s": st.verify_s, "final_row_bytes": st.final_row_bytes, "sweep_bytes": st.sweep_bytes, "skip": st.skip_on, "queued_items": st.queued_items, "skipped_items": st.skipped_items, "covered_cols": st.covered_cols, "witness_muladds": st.witness_muladds, "witness_s": st.witness_s, "cover_hist": st.cover_hist, "rank_by_deg": st.rank_by_deg, "witness_seq_s": st.witness_seq_s, "witness_survivors": st.witness_survivors, "witness_rows": st.witness_rows, "coverable_items": st.coverable_items, "coverable_ops": st.coverable_ops, "ops_by_src": st.ops_by_src, "prods_by_src": st.prods_by_src,
                     "dense_rows": st.dense_rows, "sparse_rows": st.sparse_rows,
                     "stored_words": st.stored_words, "peak_words": st.peak_words,
                     "threads": st.threads, "simd": st.simd,
@@ -2250,7 +2627,7 @@ fn measure_hky(
             "interreduce": o.interreduce, "interreduce_min": o.interreduce_min,
             "interreduce_block": o.interreduce_block, "rebucket": o.rebucket,
             "par_second": o.par_second, "bitmap": o.bitmap, "fault": o.fault,
-            "deg_weight": o.deg_weight,
+            "deg_weight": o.deg_weight, "np_epochs": o.np_epochs, "sweep": o.sweep, "sweep_ratio": o.sweep_ratio, "sweep_tile_bytes": o.sweep_tile_bytes, "sweep_max_words": o.sweep_max_words, "verify_closed": o.verify_closed,
             "dense": [o.dense_num, o.dense_den], "stats": fast_stats});
     } else if fast {
         // Only rows of the fast instrument carry its options and timers.
@@ -2547,10 +2924,27 @@ fn measure_generic<F: PrimeField>(
     (out, basis)
 }
 
+/// The opt-in build retains the native wide builder and Fp64 solver only.
+const WIDE_FP64_ONLY: bool = option_env!("PKM_TOWER_WIDE_FP64_ONLY").is_some();
+
 /// The tower cells on the wide builder (`pkm_tower_wide`): Kummer and the
 /// Dickson torus, the tower control and the null, `t` upward until a whole
 /// cell stops.
 fn run_wide(a: &Args, sink: &mut Sink) {
+    let curve_ab = if a.nist_curve {
+        let curve = match a.p_label.as_str() {
+            "P-192" | "p192" => CurveParams::p192(),
+            "P-224" | "p224" => CurveParams::p224(),
+            "P-256" | "p256" => CurveParams::p256(),
+            "P-384" | "p384" => CurveParams::p384(),
+            "P-521" | "p521" => CurveParams::p521(),
+            _ => panic!("--curve nist needs --p P-192, P-224, P-256, P-384 or P-521"),
+        };
+        assert_eq!(curve.p, a.p_big, "NIST curve and field prime differ");
+        Some((curve.a, curve.b))
+    } else {
+        None
+    };
     let wa = wide::WArgs {
         seed: a.seed,
         planted: a.planted,
@@ -2566,11 +2960,13 @@ fn run_wide(a: &Args, sink: &mut Sink) {
         targets: a.targets.clone(),
         verify: a.verify,
         label: a.p_label.clone(),
+        curve_ab,
     };
     for &kind in &a.kinds {
         let wk = match kind {
             Kind::Kummer => wide::WKind::Kummer,
             Kind::DicksonTorus => wide::WKind::DicksonTorus,
+            Kind::Isogeny => wide::WKind::Isogeny,
             other => panic!("the wide builder has no {} tower", other.name()),
         };
         for &m in &a.ms {
@@ -2593,8 +2989,11 @@ fn run_wide(a: &Args, sink: &mut Sink) {
                         control: wc,
                         t,
                     };
-                    let (rows, finished) =
-                        with_backend!(a.backend, &a.p_big, |f| wide::run_cell(&f, &cell, &wa));
+                    let (rows, finished) = if WIDE_FP64_ONLY {
+                        wide::run_cell(&Fp64::new(u64::try_from(&a.p_big).unwrap()), &cell, &wa)
+                    } else {
+                        with_backend!(a.backend, &a.p_big, |f| wide::run_cell(&f, &cell, &wa))
+                    };
                     for r in rows {
                         sink.push(r);
                     }
@@ -2676,22 +3075,27 @@ struct Args {
     /// the system a run without the flag gives it.
     targets: Option<Vec<usize>>,
     /// The prime as given (`--p` takes a decimal number or `P-192`,
-    /// `P-224`, `P-256`); `p` is it when it fits the `u64` builder
+    /// `P-224`, `P-256`, `P-384`, `P-521`); `p` is it when it fits the `u64` builder
     /// (`p < 2⁶³`), else 0.
     p_big: BigUint,
     /// The prime's label in rows (`--p` as given).
     p_label: String,
     /// `--engine generic` only: the backend.
     backend: Backend,
-    /// `--builder wide`: build the systems over the backend
+    /// `--builder wide`: build the systems over the backend (kummer,
+    /// dickson-torus and isogeny kinds)
     /// (`pkm_tower_wide`), Kummer and torus only; forced above `2⁶³`.
     wide: bool,
+    /// Select the named NIST curve instead of a random curve over its prime.
+    nist_curve: bool,
     /// `--verify`: wide builder only, the exhaustive and `BigUint` checks.
     verify: bool,
     /// `--engine hky` only: the closure degrees, and the limits of one
     /// closure (`--budget` is its time limit).
     hky_cmin: Option<u32>,
     hky_cmax: u32,
+    /// `--engine dreg`: the largest degree of the syzygy computation.
+    dreg_syz_max: u32,
     hky_max_cols: u128,
     hky_max_entries: u64,
     /// `--hky-progress PATH` (`--engine hky` only): append one JSON line per
@@ -2724,6 +3128,12 @@ enum Engine {
     /// read off them (`research/prime_fall_degree_20261027/`). No F4 runs;
     /// the naive control runs too (free variables only).
     Hky,
+    /// The degree of regularity and the syzygy-based first fall degree of
+    /// the same systems (`research/prime_fall_degree_20261027/`, Amendment
+    /// 36): the Hilbert function of the top-degree ideal in the tower's
+    /// graded ring, by the HKY closure of the homogeneous top forms, and the
+    /// first degree with a syzygy of the top forms outside the Koszul ones.
+    Dreg,
     /// `hky_fp_tower_fast`: the same closures on the faster instrument
     /// (`research/hky_engine_speed_20261117/`), `--hky2-level`,
     /// `--hky2-sym`, `--hky2-batch`, `--hky2-order`.
@@ -2737,7 +3147,7 @@ enum Engine {
 /// prime's size: `Fp32` below `2³²`, `Fp52` below `2⁵²` on a CPU with
 /// AVX-512 IFMA, `Fp64` below `2⁶³`, `FpP192` at
 /// NIST P-192, `FpWide<3>` to 192 bits, `Fp224` (`FpWide<4>` with a spare
-/// top bit) to 255 bits, `FpWide<4>` above.
+/// top bit) to 255 bits, `FpWide<4>` to 256 bits, then 6 or 9 limbs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Backend {
     Auto,
@@ -2749,6 +3159,8 @@ enum Backend {
     P192,
     Fp224,
     Wide4,
+    Wide6,
+    Wide9,
 }
 
 fn nist(name: &str) -> Option<BigUint> {
@@ -2759,6 +3171,10 @@ fn nist(name: &str) -> Option<BigUint> {
         "P-256" | "p256" => {
             Some((&one << 256u32) - (&one << 224u32) + (&one << 192u32) + (&one << 96u32) - 1u32)
         }
+        "P-384" | "p384" => {
+            Some((&one << 384u32) - (&one << 128u32) - (&one << 96u32) + (&one << 32u32) - 1u32)
+        }
+        "P-521" | "p521" => Some((&one << 521u32) - 1u32),
         _ => None,
     }
 }
@@ -2834,8 +3250,14 @@ fn resolve_backend(b: Backend, p: &BigUint) -> Backend {
         Backend::Wide3
     } else if p < &((BigUint::from((1u64 << 63) - 1)) << 192u32) {
         Backend::Fp224
-    } else {
+    } else if bits <= 256 {
         Backend::Wide4
+    } else if bits <= 384 {
+        Backend::Wide6
+    } else if bits <= 576 {
+        Backend::Wide9
+    } else {
+        panic!("generic PKM backend supports primes through 576 bits")
     }
 }
 
@@ -2892,9 +3314,11 @@ fn parse_args() -> Args {
         p_label: "786433".into(),
         backend: Backend::Auto,
         wide: false,
+        nist_curve: false,
         verify: false,
         hky_cmin: None,
         hky_cmax: 6,
+        dreg_syz_max: 7,
         hky_progress: None,
         hky2: FastOptions::default(),
         hky2_sym: true,
@@ -2955,6 +3379,8 @@ fn parse_args() -> Args {
                     "p192" => Backend::P192,
                     "fp224" => Backend::Fp224,
                     "wide4" => Backend::Wide4,
+                    "wide6" => Backend::Wide6,
+                    "wide9" => Backend::Wide9,
                     other => panic!("unknown backend `{other}`"),
                 }
             }
@@ -2963,6 +3389,13 @@ fn parse_args() -> Args {
                     "wide" => true,
                     "u64" => false,
                     other => panic!("unknown builder `{other}`"),
+                }
+            }
+            "--curve" => {
+                a.nist_curve = match v.as_str() {
+                    "nist" => true,
+                    "random" => false,
+                    other => panic!("unknown curve selection `{other}`"),
                 }
             }
             "--kinds" => {
@@ -3032,6 +3465,7 @@ fn parse_args() -> Args {
                     "sig" | "f4_fp_tower_sig" => Engine::Sig,
                     "generic" | "f4_tower_generic" => Engine::Generic,
                     "hky" | "hky_fp_tower" => Engine::Hky,
+                    "dreg" => Engine::Dreg,
                     "hky2" | "hky_fp_tower_fast" => Engine::Hky2,
                     "hky3" | "hky_fp_tower_fast2" => Engine::Hky3,
                     other => panic!("unknown engine `{other}`"),
@@ -3055,6 +3489,7 @@ fn parse_args() -> Args {
             "--hky-cmin" => a.hky_cmin = Some(v.parse().expect("--hky-cmin")),
             "--hky-progress" => a.hky_progress = Some(v.clone()),
             "--hky-cmax" => a.hky_cmax = v.parse().expect("--hky-cmax"),
+            "--dreg-syz-max" => a.dreg_syz_max = v.parse().expect("--dreg-syz-max"),
             "--hky3-batch-min" => a.hky3.batch_min = v.parse().expect("--hky3-batch-min"),
             "--hky3-batch-max" => a.hky3.batch_max = v.parse().expect("--hky3-batch-max"),
             "--hky3-target-pivots" => {
@@ -3070,6 +3505,29 @@ fn parse_args() -> Args {
             "--hky3-rebucket" => a.hky3.rebucket = v == "on",
             "--hky3-par-second" => a.hky3.par_second = v == "on",
             "--hky3-bitmap" => a.hky3.bitmap = v == "on",
+            "--hky3-np" => a.hky3.np_epochs = v == "on",
+            "--hky3-sweep" => a.hky3.sweep = v == "on",
+            "--hky3-verify-closed" => a.hky3.verify_closed = v == "on",
+            "--hky3-skip" => a.hky3.skip = v == "on",
+            "--hky3-skip-order" => a.hky3.skip_order = v.parse().expect("--hky3-skip-order"),
+            "--hky3-skip-witness" => {
+                a.hky3.skip_witness = match v.as_str() {
+                    "off" => 0,
+                    "leads" => 1,
+                    "span" | "on" => 2,
+                    o => o.parse().expect("--hky3-skip-witness off|leads|span"),
+                }
+            }
+            "--hky3-skip-witness-max" => {
+                a.hky3.skip_witness_max = v.parse().expect("--hky3-skip-witness-max")
+            }
+            "--hky3-sweep-ratio" => a.hky3.sweep_ratio = v.parse().expect("--hky3-sweep-ratio"),
+            "--hky3-sweep-tile-bytes" => {
+                a.hky3.sweep_tile_bytes = v.parse().expect("--hky3-sweep-tile-bytes")
+            }
+            "--hky3-sweep-max-words" => {
+                a.hky3.sweep_max_words = v.parse().expect("--hky3-sweep-max-words")
+            }
             "--hky3-deg-weight" => a.hky3.deg_weight = v.parse().expect("--hky3-deg-weight"),
             "--hky3-fault" => a.hky3.fault = v.parse().expect("--hky3-fault"),
             "--hky3-trace" => a.hky3.trace = Some(v.clone()),
@@ -3177,6 +3635,14 @@ fn parse_args() -> Args {
 /// A target curve over `F_p` on which at least `need` abscissae of `V`
 /// carry points.
 fn target_curve(p: u64, tower: &Tower, need: usize, rng: &mut StdRng) -> (PrimeCurve, Vec<u64>) {
+    let available = tower
+        .cover
+        .as_ref()
+        .map_or(tower.v.len(), |cv| cv.image(&tower.v, p).len());
+    assert!(
+        need <= available,
+        "target_curve requires {need} distinct base abscissae, but the tower has only {available}"
+    );
     loop {
         let a = rng.gen_range(0..p);
         let b = rng.gen_range(1..p);
@@ -3279,7 +3745,7 @@ fn run_cell(cell: &Cell, a: &Args, sink: &mut Sink) -> bool {
         );
         if !matches!(
             a.engine,
-            Engine::F4 | Engine::Hky | Engine::Hky2 | Engine::Hky3
+            Engine::F4 | Engine::Hky | Engine::Hky2 | Engine::Hky3 | Engine::Dreg
         ) && cell.control == Control::Naive
         {
             // The naive control has no tower to rewrite by.
@@ -3288,7 +3754,7 @@ fn run_cell(cell: &Cell, a: &Args, sink: &mut Sink) -> bool {
         if cell.control == Control::Multiples
             && !matches!(
                 a.engine,
-                Engine::F4 | Engine::Hky | Engine::Hky2 | Engine::Hky3
+                Engine::F4 | Engine::Hky | Engine::Hky2 | Engine::Hky3 | Engine::Dreg
             )
         {
             // The extra free variables u'_k are not in the tower engines' rings.
@@ -3341,6 +3807,10 @@ fn run_cell(cell: &Cell, a: &Args, sink: &mut Sink) -> bool {
                     a.full_rank_exit,
                 ));
                 (out, Dumpable::Ring(basis))
+            }
+            Engine::Dreg => {
+                let out = measure_dreg(&eqs, &tower, cell, n, p, a);
+                (out, Dumpable::Raw(Vec::new()))
             }
             Engine::Hky | Engine::Hky2 | Engine::Hky3 => {
                 let out = measure_hky(&eqs, &tower, cell, k, n, p, sol.as_deref(), a);
@@ -3431,7 +3901,10 @@ fn run_cell(cell: &Cell, a: &Args, sink: &mut Sink) -> bool {
             for (k, v) in extra {
                 obj.insert(k.clone(), v.clone());
             }
-            if matches!(a.engine, Engine::Hky | Engine::Hky2 | Engine::Hky3) {
+            if matches!(
+                a.engine,
+                Engine::Hky | Engine::Hky2 | Engine::Hky3 | Engine::Dreg
+            ) {
                 // No F4 ran: keep only the fields the closure measured.
                 for k in [
                     "solving_degree_max",
@@ -3721,8 +4194,7 @@ fn aux_search(path: &str) {
     }
 }
 
-fn main() {
-    let argv: Vec<String> = std::env::args().collect();
+fn run_special(argv: &[String]) -> bool {
     if let Some(i) = argv.iter().position(|x| x == "--export-magma-rows") {
         let files: Vec<String> = argv[i + 1].split(',').map(String::from).collect();
         let j = argv
@@ -3730,27 +4202,23 @@ fn main() {
             .position(|x| x == "--export-dir")
             .expect("--export-dir");
         export_magma_rows(&files, &argv[j + 1]);
-        return;
+        return true;
+    }
+    if argv.iter().any(|x| x == "--instance") {
+        paper::run(argv);
+        return true;
     }
     if let Some(i) = argv.iter().position(|x| x == "--aux-search") {
         aux_search(&argv[i + 1]);
-        return;
+        return true;
     }
-    let a = parse_args();
-    let started = Instant::now();
-    let mut sink = Sink {
-        rows: Vec::new(),
-        file: a
-            .out
-            .as_ref()
-            .map(|path| File::create(path).expect("create --out")),
-    };
-    if a.wide {
-        run_wide(&a, &mut sink);
-    }
+    false
+}
+
+fn run_narrow(a: &Args, sink: &mut Sink) {
     // The tower systems and their naive and null controls, t upward until
     // a whole cell times out.
-    for &kind in a.kinds.iter().filter(|_| !a.wide) {
+    for &kind in &a.kinds {
         for &m in &a.ms {
             let max_t = match m {
                 2 => a.max_t,
@@ -3783,7 +4251,7 @@ fn main() {
                         t,
                         g: 1,
                     };
-                    if !run_cell(&cell, &a, &mut sink) {
+                    if !run_cell(&cell, a, sink) {
                         eprintln!(
                             "-- {} m={m} {}: every run at t = {t} timed out; stopping",
                             kind.name(),
@@ -3796,7 +4264,7 @@ fn main() {
         }
     }
     // The generator-count ladder, on planted targets.
-    for &kind in a.kinds.iter().filter(|_| !a.wide) {
+    for &kind in &a.kinds {
         for &t in &a.ladder_ts {
             for &g in &a.ladder_gs {
                 let cell = Cell {
@@ -3806,9 +4274,40 @@ fn main() {
                     t,
                     g,
                 };
-                run_cell(&cell, &a, &mut sink);
+                run_cell(&cell, a, sink);
             }
         }
+    }
+}
+
+fn main() {
+    let argv: Vec<String> = std::env::args().collect();
+    if !WIDE_FP64_ONLY && run_special(&argv) {
+        return;
+    }
+    let a = parse_args();
+    if WIDE_FP64_ONLY {
+        assert!(
+            a.wide && matches!(a.engine, Engine::Generic),
+            "this build needs --builder wide --engine generic"
+        );
+        assert!(
+            a.p_big.bits() <= 63 && resolve_backend(a.backend, &a.p_big) == Backend::Fp64,
+            "this build needs a prime using the Fp64 backend"
+        );
+    }
+    let started = Instant::now();
+    let mut sink = Sink {
+        rows: Vec::new(),
+        file: a
+            .out
+            .as_ref()
+            .map(|path| File::create(path).expect("create --out")),
+    };
+    if WIDE_FP64_ONLY || a.wide {
+        run_wide(&a, &mut sink);
+    } else {
+        run_narrow(&a, &mut sink);
     }
     let rows = &sink.rows;
     let summary = json!({
@@ -4200,5 +4699,29 @@ mod tests {
         assert_eq!(eqs[0].terms.len(), 9);
         let sum = eqs[0].terms.values().fold(0u64, |a, &c| (a + c) % curve.p);
         assert_eq!(sum, 1_862_312_789);
+    }
+
+    #[test]
+    #[should_panic(
+        expected = "target_curve requires 5 distinct base abscissae, but the tower has only 4"
+    )]
+    fn target_curve_rejects_more_summands_than_base_points() {
+        let p = BB_PRIME;
+        let mut rng = StdRng::seed_from_u64(20261121);
+        let tower = kummer(p, 2, &mut rng);
+        target_curve(p, &tower, 5, &mut rng);
+    }
+
+    #[test]
+    #[should_panic(
+        expected = "target_curve requires 5 distinct base abscissae, but the tower has only 4"
+    )]
+    fn target_curve_rejects_cover_image_with_too_few_points() {
+        let p = BB_PRIME;
+        let mut rng = StdRng::seed_from_u64(20261122);
+        let mut tower = kummer(p, 3, &mut rng);
+        tower.cover = Some(CoverMap::draw(CoverKind::Square, p, &mut rng));
+        assert_eq!(tower.cover.as_ref().unwrap().image(&tower.v, p).len(), 4);
+        target_curve(p, &tower, 5, &mut rng);
     }
 }

@@ -46,6 +46,7 @@ docs/browser/data.json linguist-generated=true
 docs/curves/registry.json linguist-generated=true
 docs/curves/covers.json linguist-generated=true
 docs/curves/cover-links.yaml linguist-generated=true
+docs/curves/odd-subgroup-transfer-certificates.json linguist-generated=true
 docs/ic/leaderboard.json linguist-generated=true
 src/cryptanalysis/curve_aliases.json linguist-generated=true
 benchmarks/20261015-conductor-gap-cm-orbits/**/*.svg linguist-generated=true
@@ -144,6 +145,9 @@ docs/curves/hyperelliptic-infrastructure.schema.json text eol=lf
 docs/curves/cover-transfer-assessments.json text eol=lf
 docs/curves/cover-transfer-assessment.schema.json text eol=lf
 docs/curves/fixed-f8-genus3-order-certificate.json text eol=lf
+docs/curves/odd-subgroup-transfer-certificates.json text eol=lf
+docs/curves/odd-subgroup-transfer-certificates.schema.json text eol=lf
+research/curve_transfer_infrastructure_20261118/fixed-gf8-rust198-e0ae0fe5.raw.log -diff text eol=lf
 src/bin/ecdlp_audit/fixed_f8_order.rs text eol=lf
 docs/curves/standards/** text eol=lf
 # The native catalog records hash these compile-time source strings. The
@@ -326,3 +330,81 @@ research/chained_jacobian_transfers_20261110/evidence/post-norm-merge-queue-chec
 research/chained_jacobian_transfers_20261110/evidence/whole-guarded-source-original-object-12/first-actual-whole-Git-object.stderr -whitespace
 
 research/chained_jacobian_transfers_20261110/evidence/whole-source-PR-and-research-queue-21/exact-new-queue-body.md -whitespace
+
+# Preserve exact native test stdout, including its terminal blank line.
+research/prime_conductor_gap80_20261031/endpoint-join-20261118/results/qualification-a/tests.stdout -text -whitespace
+research/prime_conductor_gap80_20261031/endpoint-join-20261118/results/qualification-b/tests.stdout -text -whitespace
+
+# Exact raw HTTP response headers retain their original CRLF bytes.
+research/prime_conductor_gap80_20261031/admission-recheck-20261118T2132Z/s3.headers -text -whitespace
+research/prime31_ic_20261115/rr9/analytic_span_local_20261119/attempt-04/tests.stdout -whitespace
+
+# Keep the failed 100-idea EC run diagnostics byte-for-byte, including GP padding.
+research/prime_field_100_ideas_20261123/EC_GRAPH_RANK_GP.stderr.txt -whitespace
+research/prime_field_100_ideas_20261123/S4_MATCHED_STDERR.txt -whitespace
+research/prime_field_100_ideas_20261123/WS68_FILTER_REPLAY.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_AUTOMORPHISM_006_QUALIFIER.stderr.txt -whitespace
+research/prime_field_100_ideas_20261123/WS68_NATURAL_PARTIAL.attempt1.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_NATURAL_PARTIAL.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_PAIRING_093/stderr.attempt1.txt -whitespace
+research/prime_field_100_ideas_20261123/WS68_LDPC_068/compile.attempt1.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_LDPC_068/compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_PARTIAL_PANEL_075_076/compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_LP_SCALE_075_076_084/compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_JACOBIAN_COSET_013.stderr.txt -whitespace
+research/prime_field_100_ideas_20261123/EC_JACOBIAN_COSET_013_V3.stderr.txt -whitespace
+research/prime_field_100_ideas_20261123/EC_JACOBIAN_COSET_013_V5.stderr.txt -whitespace
+research/prime_field_100_ideas_20261123/EC_JACOBIAN_COSET_013_VERIFY.stderr.txt -whitespace
+research/prime_field_100_ideas_20261123/EC_JACOBIAN_COSET_013_P1619.stderr.txt -whitespace
+research/prime_field_100_ideas_20261123/WS68_LP_INDEPENDENT_075_076_084/compile.producer.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_JACOBIAN_SIGNED_X_013_P1619.stderr.txt -whitespace
+research/prime_field_100_ideas_20261123/EC_TENSOR_SOLVE_047/compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_TENSOR_SOLVE_047/compile_v2.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_BLOCK_LANCZOS_084/compile.block.attempt2.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_BLOCK_LANCZOS_084/compile.block.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_BLOCK_LANCZOS_084/compile.certify.attempt3.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_JACOBIAN_LINEAR_SECTION_013.stderr.txt -whitespace
+research/prime_field_100_ideas_20261123/EC_WALK_PRODUCER_075_076/compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_SEPARATOR_084/compile.certify.attempt2.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_SEPARATOR_084/compile.certify.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_SEPARATOR_084/compile.screen.attempt2.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_SEPARATOR_084/compile.screen.attempt3.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_SEPARATOR_084/compile.screen.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_SEPARATOR_084/compile.solve.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_WALK_COLLISION_AUDIT_075_076/compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_COLLISION_REPLAY_4001_10007/compile10007_v3.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_COLLISION_REPLAY_4001_10007/compile10007_v4.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_COLLISION_REPLAY_4001_10007/compile4001_v3.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_COLLISION_REPLAY_4001_10007/compile4001_v4.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_JACOBIAN_TWO_TORSION_013/CONTROL.stderr.txt -whitespace
+research/prime_field_100_ideas_20261123/EC_JACOBIAN_TWO_TORSION_013/PULLBACK_AUDIT.stderr.txt -whitespace
+research/prime_field_100_ideas_20261123/EC_BELOW_COLLISION_075_076/compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_ISING_KERNEL_052/verify.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_EMBEDDING_BOUNDARY_093/verify.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_REVERSIBLE_040/compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_ENTROPY_BASE_100/verify.compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_PRUNE_098/verify_control.compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_PRUNE_098/verify_prune.compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_INT8_055/compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/ec_cm8_divisibility_20261128/PRODUCER.stderr.txt -whitespace
+research/prime_field_100_ideas_20261123/WS68_LDPC_DEPENDENCY_068/collector.compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_LDPC_DEPENDENCY_068/compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_LDPC_DEPENDENCY_068/compile_v2.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_LDPC_DEPENDENCY_068/verify.compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_LDPC_DEPENDENCY_068/verify_v2.compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_TENSOR_NULL_047/run_v3_compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_TENSOR_NULL_047/v2_compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_TENSOR_NULL_047/verify_compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_TENSOR_NULL_047/verify_v2_compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_TENSOR_NULL_047/v4_compile_2021.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_TENSOR_NULL_047/v4_verify_compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_JACOBIAN_CYCLE_013_P6421/build_v2.stderr.txt -whitespace
+research/prime_field_100_ideas_20261123/EC_JACOBIAN_CYCLE_013_P6421/build_v4.stderr.txt -whitespace
+research/prime_field_100_ideas_20261123/WS68_RESIDUE_SLICES_094/*.compile*.stderr whitespace=-blank-at-eof
+
+# Preserve terminal captures and rendered media from the S5 invariant-norm
+# certificate byte-for-byte. The raw `script` captures intentionally retain
+# terminal carriage returns and are bound by SHA-256 manifests.
+research/pplus_s5_invariant_norm_20261203/evidence-local/**/*.typescript -whitespace
+research/pplus_s5_invariant_norm_20261203/evidence-local/**/*.pdf binary
+research/pplus_s5_invariant_norm_20261203/evidence-local/**/*.png binary

@@ -1,0 +1,142 @@
+{
+  "schema": "prime31.kummer-tensor-holdout-amendment/v1",
+  "protocol": "PROTOCOL_KUMMER_TENSOR_20261129.md",
+  "amendment_date_utc": "2026-11-29",
+  "development_evidence_head": "0f4dd4b628c2b085a4ae3a63f4c68a9f816c4691",
+  "development_analysis": {
+    "path": "results/kummer-tensor-git-only-20261129/development-metrics-v1.json",
+    "sha256": "4244d7b4ff50d1fa3a90398a3c79c4e9b4f3d84aaac76c78a298f9750e251358",
+    "all_checks_pass": true
+  },
+  "source_bindings": {
+    "protocol_markdown_sha256": "0cf2adf3c5f09a07c6d291ea9f36db132c489751ccf008abd80ce819b2bffac7",
+    "protocol_json_sha256": "0b9e29af63729c026d932c0b0568daff6ede5f4bf904a625ee4f2c4d29cc279c",
+    "seed_manifest_sha256": "9f76e39edb814452e101c02afd91090cf6b4b4cbe6c2d6dff3ff3c48bfa754f4",
+    "kummer_tensor_source_sha256": "0adcefb3b81c0357ded9066cd0c9ba737d26f00463fd62d062544dfd3fededfa",
+    "main_source_sha256": "ea13de3cf01113be1ee8c4b223753a2752a1a2d56a1e7cba999623a260eed40f",
+    "analysis_source_sha256": "461d03b14b651ac894d199f72ac5a84c7ac1b11d2b085beb49234da48b211c44",
+    "candidate_binary_sha256": "65515970475e0448836746c8e154464d39f1cd4e223603650ec5bcffd9fca580"
+  },
+  "topology_selection": {
+    "selection_tuple_b8_b6_b4": [
+      65389,
+      20665,
+      4073
+    ],
+    "b8_best_tie_count": 1,
+    "b8_runner_up_gap_probes": 4,
+    "canonical": "(((0,1),(2,7)),((3,4),(5,6)))"
+  },
+  "selected": {
+    "left": {
+      "kind": "merge",
+      "left": {
+        "kind": "merge",
+        "left": {
+          "kind": "leaf",
+          "slot": 0
+        },
+        "right": {
+          "kind": "leaf",
+          "slot": 1
+        }
+      },
+      "right": {
+        "kind": "merge",
+        "left": {
+          "kind": "leaf",
+          "slot": 2
+        },
+        "right": {
+          "kind": "leaf",
+          "slot": 7
+        }
+      }
+    },
+    "right": {
+      "kind": "merge",
+      "left": {
+        "kind": "merge",
+        "left": {
+          "kind": "leaf",
+          "slot": 3
+        },
+        "right": {
+          "kind": "leaf",
+          "slot": 4
+        }
+      },
+      "right": {
+        "kind": "merge",
+        "left": {
+          "kind": "leaf",
+          "slot": 5
+        },
+        "right": {
+          "kind": "leaf",
+          "slot": 6
+        }
+      }
+    }
+  },
+  "dd_orders": {
+    "left": [
+      0,
+      1,
+      2,
+      7
+    ],
+    "right": [
+      3,
+      4,
+      5,
+      6
+    ],
+    "selection_basis": "all-24-orders-tied-at-b8-and-b6-then-canonical-order"
+  },
+  "heldout_execution": {
+    "base_sizes": [
+      12,
+      16,
+      31
+    ],
+    "targets": [
+      "natural-00",
+      "lowest-finite-planted-index-in-0-through-7"
+    ],
+    "topology_search": false,
+    "dd_order_search": false,
+    "execute_only_selected_topology": true,
+    "execute_only_selected_dd_orders": true,
+    "generic_root_fair_comparator": "minimum-of-the-two-enumerated-affine-support-sizes",
+    "wall_seconds_per_process": 600,
+    "virtual_memory_bytes_per_process": 8589934592,
+    "threads": 1,
+    "retries": 0
+  },
+  "development_decision": {
+    "exact_semantics_pass": true,
+    "observed_topology_or_dd_exponent_lead": false,
+    "observed_direct_kummer_constant_factor": true,
+    "continue_to_holdout": true,
+    "reason": "the frozen structural and constant-factor gates are defined at B12, B16, and B31",
+    "claim_boundary": "no index-calculus speedup claim; heldout continuation only"
+  },
+  "heldout_source_amendment": {
+    "reason": "execute only the frozen DD order without development-only order search or exhaustive terminal control",
+    "source_commit": "37e279aa17c7d3956c5b5c2b5f6943d77e81f8f0",
+    "kummer_tensor_source_sha256": "43864e220d4cf0f780832ad8397301fb60ddbb50c3047b526ed3ef7e6d486173",
+    "main_source_sha256": "bc20809b3d4ef229d5bbe4a365068e582efe95cb9626922a57652de832eb53d7",
+    "case_runner_sha256": "e67a742bbef67a2b77791b883dc3da761b209e2a83c2c4c3fd5d81022e1e8047",
+    "candidate_binary_sha256": "bc0a9b1404649698a7a74b92154162637bd980fa5e9fd10e6031c0698b780593",
+    "candidate_binary_build_id_sha1": "f2d46d2ff80844c7b5d25232a06b0e9315a2ed42",
+    "tests_passed": 28,
+    "tests_failed": 0,
+    "clippy_warnings": 0,
+    "b2_cli_smoke_control_executed": false,
+    "heldout_data_inspected_before_source_amendment": false
+  },
+  "registered": false,
+  "checkpoint_s3_admitted": false,
+  "pcc": "unverified"
+}

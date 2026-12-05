@@ -1,0 +1,25 @@
+{
+  "status": "isolated Lean check passed",
+  "source_commit": "ba0c4d60d9a0570ca00d70fb7701560c184a99d1",
+  "source_sha256": "389fcff8ac7a030c5094bc6bd601f38e07cb59ec61f63ae4542426666667cc39",
+  "command": "lake env lean /workspace/scratch/PackedExponentBitCostProbe.lean",
+  "log": "warning: mathlib: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/mathlib\nwarning: ECDLP: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/ECDLP\n/workspace/scratch/PackedExponentBitCostProbe.lean:193:68: warning: Unused tactic linter: `<;>` should be replaced with `;` or be removed.\n\nNote: This linter can be disabled with `set_option linter.unusedTactic false`\n/workspace/scratch/PackedExponentBitCostProbe.lean:193:72: warning: Unused tactic linter: `ring` does nothing.\n\nNote: This linter can be disabled with `set_option linter.unusedTactic false`\n/workspace/scratch/PackedExponentBitCostProbe.lean:193:72: warning: this tactic is never executed\n\nNote: This linter can be disabled with `set_option linter.unreachableTactic false`\n'TensorBoundaryBounds.setupPackedExponent_output' depends on axioms: [propext, Classical.choice, Quot.sound]\n'TensorBoundaryBounds.setupPackedExponent_bit_cost' depends on axioms: [propext, Classical.choice, Quot.sound]\n'TensorBoundaryBounds.setupPackedExponent_machine_output' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+  "integrated_audit": false,
+  "reuse": [
+    "setupExponentCaller_size_subexponential",
+    "setupPackedExponent_source (previous isolated check)",
+    "lits_wrapFn_le",
+    "steps_wrapFn_le_explicit",
+    "Sim.fullP_cost_le_scaled",
+    "Sim.fullP_spec"
+  ],
+  "scope": "Supplied composed exponent evaluator and padded serializer: subexponential SProg execution cost and exact stack-0 decoded value.",
+  "excluded": [
+    "program construction",
+    "input construction",
+    "search comparisons/controller",
+    "full ECDLP algorithm"
+  ],
+  "failure_history": "First check failed only in final coefficient normalization; convert using 1 resolves it without statement/limit/trust changes.",
+  "warnings": "Redundant final ring tactic warnings and unchanged pinned dependency-overlay warnings."
+}

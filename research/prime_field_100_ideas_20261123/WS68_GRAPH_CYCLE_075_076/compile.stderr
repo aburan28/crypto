@@ -1,0 +1,11 @@
+warning: fields `i`, `j`, and `cand` are never read
+  --> research/prime_field_100_ideas_20261123/WS68_GRAPH_CYCLE_075_076/producer.rs:14:52
+   |
+14 | #[derive(Clone)]struct Edge{v:Vec<i64>,a:i64,b:i64,i:usize,j:usize,cand:usize}
+   |                        ---- fields in this struct  ^       ^       ^^^^
+   |
+   = note: `Edge` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: 1 warning emitted
+

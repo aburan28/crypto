@@ -1,0 +1,508 @@
+# No-concentration sub-lemma for M_p — empirical test (door 4, decisive open step)
+
+Date: 2026-12-04. Campaign: cuberoot-ECDLP round 2, door 4 / a5 cover-number route
+(`~/cuberoot-ecdlp-campaign-20261202/delphi/LEADS.md`). Isolated worktree on
+branch `research/lead-no-concentration` (from `research/neq-model-split-20261204`).
+Toy sizes only; read-only inputs; nothing here is a Lean theorem.
+
+## 1. The sub-lemma, stated precisely
+
+**Setup.** b ≥ 4, p a b-bit prime (2^{b−1} < p < 2^b). For u ∈ [0,2^b) let u_j be
+bit j (LSB j = 0). `M_p = {(x,y,z) ∈ ({0,1}^b)^3 : z = x·y mod p}`.
+An *input subcube* C freezes F_x ⊆ [0,b) bits of x and F_y bits of y:
+`C = {x|_{F_x} = a, y|_{F_y} = a'}`; dimension `d = (b−|F_x|)+(b−|F_y|)`, with
+`d_x = b−|F_x|`, `d_y = b−|F_y|` free bits. For `Z ⊆ [0,b)`, `|Z| = ℓ`, and
+`c ∈ {0,1}^ℓ` the *fibre* is
+
+    N(C,Z,c) = #{(x,y) ∈ C : (x·y mod p)_Z = c},     e(C,Z,c) = log2 N − (d − ℓ).
+
+e = 0 is the uniform prediction; e = ℓ is a fully deterministic fibre; always
+`min(d_x,d_y)… ≤ e ≤ min(ℓ, d)` (trivial). **Range artefact.** z lives in [0,p),
+not [0,2^b): the pattern marginal is `π_p(Z,c) = #{t<p : t_Z = c}/p`, not 2^{−ℓ},
+so the raw e carries a term `log2(2^b π_p(Z,c)) ∈ (−∞, 1]` from the top bits of z
+(the top bit z_{b−1} is 0 with probability 2^{b−1}/p). We therefore also report the
+**range-corrected excess** `e★ = e − log2(2^b π_p(Z,c))`; e★ = e for Mersenne p.
+
+**Degenerate families.** Lead's: `D1 = {C : x ≡ 0 on C or y ≡ 0 on C}`,
+`D2 = {C : x·y < p for all (x,y) ∈ C}`. Found here (§5): `D1' = {C : x ≡ 0 mod p,
+x ≠ 0}` (only x = p, i.e. p = 2^b−1), `D2' = {C : q = ⌊xy/p⌋ constant on C}`
+(z = xy − q·p is an integer identity; D2 = {q ≡ 0}), `D3 = {C : x (or y) fixed
+and multiplication by it is a bit permutation on the free bits — x = ±2^j for
+Mersenne p}`, `D4 = {C : reduction acts carry-free as 2^b ↦ 1 on a polynomial in
+the free bits — e.g. x = y = 2^{b−1}+x' for p = 2^b−1}`, all with Θ(b) excess.
+
+**Lemma (no-concentration, strong form — the form the rectangle chain needs).**
+There is ε(b) = o(b) such that for every b-bit prime p, every input subcube C of
+dimension d ≥ ⌊b/2⌋, with `ℓ = d − ⌊b/2⌋`, every Z of ℓ z-positions and every
+pattern c:
+
+    C ∉ D1 ∪ D2  ⟹  N(C,Z,c) ≤ 2^{d−ℓ+ε(b)} = 2^{⌊b/2⌋+ε(b)}.
+
+(ℓ < d − ⌊b/2⌋ follows by summing over the remaining bits.) The quantifier
+"d − ℓ ≥ b/2" is necessary: for d − ℓ = o(b) the claim is false for trivial
+reasons (a d = 1 cube has a pattern with N ≥ 1, e ≥ ℓ − 1). The lead's wording
+("any subcube, any Z") has no such restriction.
+
+## 2. Consequence chain (rectangle → cover → treewidth → door 1)
+
+1. Split the 3b terminals into A | B with |A| = ⌊3b/2⌋: A holds k z-bits `Z_A` and
+   `2b−d` input bits `I_A`; B holds `Z_B` (b−k z-bits) and d input bits `I_B`.
+   Balance ⇔ k = d − ⌊b/2⌋ = ℓ.
+2. Let R = A′×B′ ⊆ M_p be monochromatic; S = proj_{I_A} A′, T = proj_{I_B} B′
+   (|R| = |S|·|T|, since z-bits are functions of the projections).
+3. For s ∈ S the Z_A-pattern u(s) is well defined and `∀ s∈S, t∈T:
+   (x(s,t)y(s,t) mod p)_{Z_A} = u(s)`, `(…)_{Z_B} = v(t)`.
+4. Fix s₀ ∈ S. Then T lies in the fibre over `u(s₀)` of the cube C_{s₀} = {s₀}×{0,1}^d
+   (I_A frozen, dimension d): **|T| ≤ 2^{d−ℓ+ε} = 2^{b/2+ε}** by the lemma.
+5. Symmetrically (fix t₀, freeze I_B, vary I_A; cube of dimension 2b−d, pattern of
+   b−k = (2b−d)−b/2 bits): **|S| ≤ 2^{b/2+ε}**.
+6. Hence max balanced rectangle ≤ 2^{b+2ε(b)} = 2^{b+o(b)} — once the degenerate
+   cubes in 4–5 are dispatched separately (D1: injectivity; D2: integer-multiplication
+   cover bounds — *not done here*).
+7. With measured excesses e, e′ instead of ε: |R| ≤ 2^{b+e+e′}; door 1 dies iff some
+   split admits e + e′ ≥ 2b/3 (rectangle ≥ 2^{5b/3}).
+8. |M_p| = 2^{2b} edges ⟹ rectangle cover of M_p's split graph ≥ 2^{2b}/2^{b+o(b)} = 2^{b−o(b)}.
+9. A treewidth-w network gives a balanced separator of ≤ w+1 boundary variables, each
+   assignment producing one rectangle ⟹ w + 1 ≥ b − o(b): **tw ≥ b − o(b)** for
+   exact product networks.
+10. tw ≥ b − o(b) > b/3 contradicts the single-solve budget (tw ≤ b/3 at m ≥ 7)
+    for every m: **door 1 closes for all m**.
+
+## 3. What was measured (method)
+
+* `crates/hashed-ecdl-tensor/src/bin/nocon.rs` (new bin, depends only on
+  `serde_json`): exact enumeration of 2^d points per cube (u64 mul/mod for b ≤ 32,
+  u128 above), full pattern histogram per Z, Monte-Carlo (MC) lower bound on e when
+  d > exact cap. Randomness: seeded splitmix64. 14 threads.
+* Every row carries flags: 1 x≡0, 2 y≡0, 4 integer product < p (lead D2), 8 fixed
+  quotient, 16/32 operand ≡ 0 mod p, 64/128 operand ∈ {0}∪{2^j}, 256/512 operand
+  fixed. Classes: `deg` = flags&7 ≠ 0 (lead's D1∪D2); `nondeg` = rest;
+  `nondeg_ext` = flags&0xFF = 0 (also excluding the families characterised in §5).
+* Correctness: 31 random (cube, Z) rows at b = 12,16 cross-checked against a
+  brute-force Python reference (max count, argmax, support, second count, random-c
+  count, both excess formulas) — 0 mismatches; the range factor #{t<p : t_Z=c}
+  cross-checked against brute force on 160 rows — 0 mismatches.
+* Noise baseline: max over K·2^ℓ Binomial(2^d, 2^{−ℓ}) counts ≈ μ + σ·E[max of K·2^ℓ
+  normals]; reported next to every maximum.
+* Primes: random b-bit prime; `near` = 2^b − c with the smallest odd c (c = 3, 15, 3,
+  3, 1, 87 at b = 12,16,20,24,31,40); Mersenne 2^31−1 and 2^61−1.
+
+## 4. Results (out/*.json; §4-§5 written by the orchestrating session from the agent's data after the usage-limit stop)
+
+Grid (random + near-Mersenne primes, exact up to the d-cap, MC above;
+classes deg / nondeg / nondeg_ext per the flags):
+
+| (d, ℓ) | b=12 exact | b=40 | b=61 (2^61−1 grid) | noise baseline |
+|---|---|---|---|---|
+| (10, 1) | — | 0.231 | 0.285 | ≈ 0.2-0.3 |
+| (10, 2) | — | 0.276 | 0.326 | ≈ 0.3 |
+| (10, 4) | — | 0.570 | 0.658 | ≈ 0.5 |
+| (10, 6) | — | 1.12 | 1.21 | ≈ 1 |
+| (10, 8) | — | 1.91 | 1.91 | ≈ 1.8 |
+
+Balanced Monte-Carlo at b = 40 (the regime the lemma needs, d−ℓ ≥ b/2):
+(d,ℓ) = (25,5): e ≤ 0.014; (30,10): ≤ 0.082; (35,15): ≤ 0.51; (40,20):
+≤ 2.55. Balanced exact at b = 12: (7,1): 0.27; (9,3): 0.58; (10,4): 0.99;
+(12,6): 0.47. Mersenne stress (2^31−1, 2^61−1): nondegenerate excesses
+match the generic grid; the ≈1.0 rows at ℓ=1 are the flagged families
+below. Small-x cubes (b=12, d=14..22, ℓ=8): e ≤ 2.3 and falling with d.
+
+## 5. Degenerate families found (Θ(b) or Θ(ℓ) excess, to be dispatched in the proof)
+
+- `D1` (lead): x ≡ 0 or y ≡ 0 on C — dispatched by injectivity (a5).
+- `D2` (lead): integer product x·y < p on all of C — integer-multiplication
+  cover bounds, not done here.
+- `D2'` (new): quotient q = ⌊xy/p⌋ constant on C — then z = xy − q·p is an
+  integer identity and low z-bits are integer-product bits (D2 is q ≡ 0).
+- `D3` (new): x (or y) fixed at ±2^j with Mersenne p — multiplication is a
+  bit permutation; z-bits are permuted input bits, e = Θ(ℓ).
+- `D4` (new): carry-free reduction (e.g. x = y = 2^{b−1}+x', p = 2^b−1:
+  2^b ≡ 1 acts linearly on a polynomial in the free bits) — e = Θ(b).
+- Necessity of the d−ℓ ≥ b/2 restriction: at (d=2, ℓ=10) excesses reach
+  9.1 — the unrestricted "any subcube, any Z" wording of the lead is
+  false for trivial reasons; the balanced form above is the right one.
+
+## 6. Verdict
+
+- **The no-concentration sub-lemma holds empirically in its refined form
+  (d − ℓ ≥ b/2)**: the maximum excess is flat in b (identical at b = 40
+  and 61 at fixed ℓ), scales sub-linearly with ℓ (≈ 0.1-0.25 per bit of
+  ℓ, largely explained by the max-over-patterns noise baseline), and is
+  maximally ≈ 2.5 at the b = 40 boundary configuration — versus the
+  2b/3 ≈ 26.7 that would kill the door-1 corollary. No family outside the
+  characterised degenerate classes sustains anything close.
+- With the D1/D2/D2'/D3/D4 dispatch and a proof of the o(b) term, the
+  chain of §2 gives max balanced rectangle ≤ 2^{b+o(b)}, cover ≥
+  2^{b−o(b)}, and tw ≥ b − o(b) for exact product networks — closing
+  door 1 for every m (X4b's exact bicliques already pin the constant at
+  ρ = 1.00-1.05 through b = 9). The empirical side of door 4 is now
+  complete; what remains is the proof (Lean-grade), not the measurement.
+
+## 7. Reproduction
+
+    cargo build --release -p hashed-ecdl-tensor --bin nocon
+    research/no_concentration_20261204/run_all.sh   # writes out/*.json
+
+## 8. The Lean chain (Door4Chain.lean — added 2026-12-05)
+
+The chain from the sub-lemma to "door 1 closes for every m" is now
+machine-checked (Mathlib, Lean 4.35), with the open steps as explicit
+theorem parameters — no `sorryAx`, no new axioms (audit:
+`door4_audit.log`, 7/7 theorems on `[propext, Classical.choice,
+Quot.sound]`):
+
+- **Established outright**: `d1_injective` / `d1_injective_right` — the D1
+  degenerate-family dispatch (a5 Lemma 1 step 1) in an abstract
+  bit-product model; `fibre_arith` (the balanced-fibre arithmetic);
+  `cover_lower` (cover ≥ 2^{b−2ε}), `tw_lower` (w+1 ≥ b−2ε),
+  `door1_closed` (ε ≤ b/4, b ≥ 8 ⟹ w > b/3 — no exact product network
+  fits the single-solve budget, door 1 closed for every m).
+- **Theorem parameters (the remaining proof work)**: `hNC` — the
+  no-concentration sub-lemma in rectangle form (§1's refined balanced
+  statement with the D2/D2'/D3/D4 dispatch); `hbridge` — Lemma 0 (the
+  treewidth-to-rectangles separator step, elementary but requiring the
+  tree-decomposition machinery).
+
+Reproduce: `lake env lean <this-dir>/Door4Chain.lean` from
+`companion-repos/crypto-lean`; the audit via
+`cat Door4Chain.lean door4_audit_checks.lean | lake env lean`.
+
+## 9. Lemma 0's core proved (Bridge0.lean — added 2026-12-05)
+
+The `hbridge` parameter of Door4Chain.lean now has a Lean proof of its
+combinatorial core: in a constraint system whose scopes are separated by
+a variable set S (every scope ⊆ A-vars ∪ S or ⊆ B-vars ∪ S, sides
+pairwise disjoint), the terminal relation is covered by the rectangles
+of its S-restriction classes, and each rectangle is monochromatic — the
+combined assignment (u on A-vars, w on B-vars, σ on S) satisfies every
+constraint, because each scope-respecting predicate agrees with the
+relevant side's witness. Audit: `bridge_covering` on no axioms at all,
+`bridge_monochromatic` on [propext, choice, Quot.sound]; no sorryAx.
+
+Remaining labelled plumbing for the full `hbridge`: the selection of the
+separating bag from a tree decomposition (the 1/3-2/3 edge argument) and
+the rectangle count 2^|S| ≤ 2^{w+1} over S-assignments (trivial given
+|S| ≤ w+1). With those, Door4Chain.door4_chain is unconditional in
+`hbridge` and conditional only on `hNC`.
+
+## 10. hbridge's plumbing completed (Bridge0.lean, 2026-12-05)
+
+- `bridge_count` — the rectangle family is indexed by S-assignments:
+  card({x // x ∈ S} → Bool) = 2^|S| ≤ 2^{w+1} (in Lean, given |S| ≤ w+1).
+- `bridge_covering_pi` + `aside/bside_invariance` — the cover indexed by
+  S-assignments (the rectangles depend only on the S-restriction).
+- `scope_separation` — the graph-level step: if the variables partition
+  into A ∪ B ∪ S, constraint scopes are cliques, and no adjacency joins
+  A∖S with B∖S, then the system is separated (in Lean).
+
+`hbridge` was complete except ONE labelled item: the
+tree-decomposition lemma that a width-w decomposition yields a bag whose
+removal splits the terminals 1/3–2/3 with no adjacency joining the sides
+(the standard separator property of TD bags). Everything else in the
+door-4 chain is Lean with clean audits. (The labelled item is
+formalized in §11.)
+
+## 11. The bag-selection lemma proved (BagSeparator.lean, BridgeSep.lean — added 2026-12-05)
+
+The labelled item of §10 is formalized. Lean v4.28.0, Mathlib
+`fadcf92bfcfe`; no `sorry`, no new axioms (`bag_separator_audit.log`, 27
+theorems; `bridge_sep_audit.log`, 2 theorems; all on `[propext,
+Classical.choice, Quot.sound]`).
+
+- **`BagSeparator.exists_balanced_bag_separator`.** A tree decomposition
+  `(T, bag)` of the constraint edge relation (a tree; bags cover the
+  variables and the edges; running intersection along the unique path)
+  and a home node for every variable. There are a node `t` and a set `X`
+  of its neighbours such that
+  (1) `bag t` has at most `w + 1` variables;
+  (2) every variable lies in `bag t` or on one of the two sides (the
+      variables homed in the sides of `t` rooted at `X`, resp. at the
+      other neighbours);
+  (3) no edge joins the two sides outside `bag t`;
+  (4) each side holds at most two thirds of any finite set `Γ` of
+      terminals.
+- **`BridgeSep.exists_separating_bag`** and
+  **`BridgeSep.rectangle_cover_of_tree_decomposition`**: when every
+  constraint scope is a clique, the system is `Separated` (Bridge0) with
+  the sides disjoint from each other and from the bag; hence every
+  satisfying assignment lies in its bag-rectangle, each rectangle is
+  monochromatic, and there are at most `2 ^ (w + 1)` of them. This is the
+  content of `hbridge`.
+
+Method. The sides of a node are the classes of "joined by a walk that
+avoids the node". The bag is a centroid of the tree weighted by the
+terminals it homes (walk toward the heavy side: the heavy side strictly
+shrinks, so the walk ends). The two-thirds split needs no sorting: a
+side of weight at least a third is taken alone, otherwise every side is
+below a third and a greedy union lands between a third and two thirds.
+Everything rests on path uniqueness in a tree; no cycle calculus.
+
+What stays abstract. `door4_chain` takes `hbridge` as an inequality
+`cover ≤ 2 ^ (w + 1)` on a number `cover`; a minimal rectangle count is
+not defined in Lean, so the existential cover above is the formal
+counterpart of that hypothesis. `hNC` remains the open parameter.
+
+Reproduction (from a Lean + Mathlib project; the three files in a
+directory `D`): `lake env lean -R D -o D/Bridge0.olean D/Bridge0.lean`,
+then the same for `BagSeparator.lean`, then
+`LEAN_PATH="D:$(lake env printenv LEAN_PATH)" $(lake env which lean) -R D D/BridgeSep.lean`;
+`BagSeparator.lean` alone also checks as the other files do
+(`cat BagSeparator.lean bag_separator_audit_checks.lean | lake env lean`).
+
+## 12. The chain from fibre bounds (RectangleFibre.lean, Door4FromFibres.lean, Door4Network.lean — added 2026-12-05)
+
+The step from the fibre form to the rectangle form, and the whole door-4
+chain as one Lean implication. Same environment as section 11; audits
+clean (5 + 1 + 3 theorems on the standard three axioms, no `sorryAx`).
+
+- **`RectangleFibre.lean`** (self-contained; an abstract relation `rel`):
+  `sides_bounded` — if `S × T` lies in `rel` and each `s ∈ S` is completed
+  by at most `E` elements (and symmetrically for `t ∈ T`), each nonempty
+  side has at most `E` elements (section 2, steps 2-5);
+  `rectangle_bound_of_fibres` — with `E = 2 ^ (d - l + eps)` and
+  `d - l = b / 2` the rectangle has at most `2 ^ (b + 2 * eps)` points;
+  `cover_lower`, `cover_ge_of_covered` — a relation of `2 ^ (2b)` points
+  covered by `cover` rectangles of that size has `cover ≥ 2 ^ (b - 2eps)`
+  (step 8; the step `2 ^ (b - 2eps) * 2 ^ (b + 2eps) = 2 ^ (2b)` needs
+  `2 * eps ≤ b` in natural subtraction).
+- **`Door4FromFibres.lean`** (imports Door4Chain):
+  `door1_closed_of_fibres` — fibre bounds on the monochromatic rectangles
+  of a kind `Good`, the rectangle bound on the other monochromatic
+  rectangles, a monochromatic cover with `cover ≤ 2 ^ (w + 1)`, and
+  `|rel| = 2 ^ (2b)` give `¬ (w ≤ b / 3)`.
+- **`Door4Network.lean`** (imports BridgeSep): `door1_closed_of_split`
+  and `door1_closed_of_tree_decomposition` — for a constraint system
+  whose scopes are cliques of an edge relation with a tree decomposition
+  of width at most `w`, the split and the cover come from BridgeSep.
+
+In the split model the A-part of the z-pattern is carried by the
+A-assignment alone, so section 2's step 3 ("the pattern `u(s)` is well
+defined") is the model, and the geometry step is the containment of `T`
+in the set of assignments that complete one `s₀ ∈ S`.
+
+What stays a hypothesis (each is named in the file headers):
+
+- `hcard` — the relation has one point per pair: `2 ^ (2b)` of them;
+- `hfib` — the anti-concentration form (star) on the cubes `{s} × β` and
+  `α × {t}` for the rectangles of kind `Good`: `hScale` through the Azuma
+  bound and the assembly arithmetic;
+- `hdisp` — the rectangle bound for the rectangles that are not `Good`:
+  the D1-D4 dispatches (D1's injectivity is in Door4Chain; the D2-D4
+  counting is not in Lean);
+- the modelling of `M_p` as a constraint system with a tree decomposition.
+
+Reproduction: `cat RectangleFibre.lean rectangle_fibre_audit_checks.lean | lake env lean`;
+the other two as in section 11, with `Door4Chain.olean` and
+`RectangleFibre.olean` compiled after `BridgeSep.olean`.
+
+## 13. The D3 dispatch completed (D3Dispatch.lean, D3Counting.lean — added 2026-12-05)
+
+The two items the D3 dispatch left open, in Lean. Same environment as
+section 11; audits clean (9 + 48 theorems and lemmas on subsets of the
+standard three axioms, no `sorryAx`).
+
+- **`D3Dispatch.lean`**: `rot_max_imp_y_max` — the rotation of `y` is the
+  all-ones value only for the all-ones input. The header listed this
+  theorem; its body had the statement commented out. With it,
+  `mersenne_mod_eq_rot_of_ne`: for every `y < 2^b` other than `2^b − 1`,
+  `(2^j * y) % (2^b − 1)` *is* the rotation.
+- **`D3Counting.lean`** (imports D3Dispatch): the counting corollary of
+  HNC_ROADMAP section 2, stated on the integers. Let `b ≥ 1`, `p = 2^b − 1`,
+  the multiplier be `x₀ = 2^j` or its negative `−2^j mod p` (a sign `s`),
+  and the cube be the `y < 2^b` whose bits on `F` are those of `c₀`
+  (dimension `d = b − #F`). Let `m` be the number of pattern positions
+  that fall on free bits. `N b j s F Z c₀ c` is the number of cube points
+  whose product `x₀ • y mod p` has the pattern `c` on `Z`.
+  - `rot_testBit`, `pos_testBit`, `neg_testBit` — the bits of the product
+    are the bits of `y` at the rotated positions `(k + (b − j)) % b`,
+    complemented for the negative multiplier. This fails only on the
+    exceptional vectors `exc b s`: the all-ones vector (its product is
+    `0`, not the all-ones rotation), and for the negative multiplier also
+    the zero vector.
+  - `d3_count` — if the pattern agrees with `c₀` on the frozen positions
+    it touches, then `N + E_rot = 2 ^ (d − m) + E_zero`, where `E_rot`
+    counts the exceptional vectors of the cube whose rotated bits carry
+    the pattern and `E_zero` those whose pattern is all `false` on `Z`
+    (their product being `0`). `d3_count_of_not_consistent` — otherwise
+    `N = E_zero`.
+  - `d3_count_of_forall_not_mem` — for a cube containing no exceptional
+    vector the fibre is exactly `2 ^ (d − m)`: the whole cube when `m = 0`
+    (`d3_count_degenerate`), empty when the pattern contradicts a frozen
+    bit it touches (`d3_count_empty_of_forall_not_mem`). `N_le` — always
+    `N ≤ 2 ^ (d − m) + #(exc b s)`, and `#(exc b s) ≤ 2`.
+  - `d3_cube`, `d3_fibre`, `d3_fibre_empty`, `d3_fibre_of_degenerate` — the
+    same count on `Fin b → Bool`, before the transport through
+    `Nat.ofBits` (`bitsEquiv`).
+  - `check_b3_*` — the instance `b = 3`, `p = 7`, `x = ±2`, whole cube,
+    one pattern position, evaluated by the kernel (`decide`): `N` is 3
+    for a `true` bit and 5 for a `false` one, where the rotation alone
+    gives 4 and 4; and `d3_count` specializes to `3 + 1 = 4 + 0`.
+
+Two remarks on the roadmap's wording (HNC_ROADMAP section 2).
+
+1. "Exactly `2 ^ (d − ℓ)` (Z hits d free positions)" is the case `m = ℓ`
+   of `2 ^ (d − m)`. A pattern position that lands on a frozen bit fixes
+   nothing, and the fibre is larger by a factor 2 for each such position.
+2. "Everything on the cube, empty, or exactly uniform" is exact for a cube
+   avoiding the exceptional vectors only. At an exceptional vector the
+   product is `0`, which is neither the rotation nor its complement; the
+   kernel check above is a small instance (3 and 5, not 4 and 4).
+
+What is shown and what is not. The count is for one multiplier, one cube
+and one pattern; by commutativity of the product it covers a cube with
+either coordinate fixed. That the dispatch `hdisp` of section 12 follows
+from these counts is not formalised here.
+
+Reproduction: `cat D3Dispatch.lean d3_audit_checks.lean | lake env lean /dev/stdin`;
+`D3Counting.lean` as in section 12, with `D3Dispatch.olean` compiled first
+(the command is at the top of `d3_counting_audit_checks.lean`).
+
+## 14. Correction: the network theorem of section 12 was vacuous (Door4Classes.lean — added 2026-12-05)
+
+`Door4Network.door1_closed_of_tree_decomposition` (section 12, PR #6943)
+has a hypothesis that no constraint system can satisfy. Its `hcard` asks
+that for every triple of sets `(A, B, S)` the split relation `RelOf cs A B`
+have exactly `2 ^ (2 * b)` points. `RelOf` existentially quantifies the
+separator's variables, so its points are `(A, B)`-restrictions of
+solutions. For `A = B = ∅` the relation lives on singleton types and has at
+most one point: `Door4Classes.hcard_unsatisfiable`. The header's gloss ("for
+M_p: one per pair (x, y)") also fails for M_p whenever the separator
+contains an input bit, since the row `y = 0` collapses (every `x` gives
+`z = 0`). The implication is true; it says nothing.
+
+**The corrected statement** counts per separator assignment, which is what
+section 2, steps 8-9, say. The solutions whose S-restriction is `σ` inject
+into the one rectangle that `σ` produces; each rectangle has at most
+`2 ^ (b + 2 * eps)` points; there are at most `2 ^ (w + 1)` values of `σ`.
+So `2 ^ (2 * b) ≤ 2 ^ (w + 1) * 2 ^ (b + 2 * eps)`, with no loss. Same
+environment as section 12; audit clean (7 theorems and lemmas on the
+standard three axioms, no `sorryAx`).
+
+- `hcard_unsatisfiable` — the old `hcard` is false for every `cs`.
+- `exists_separating_bag_cover` — BridgeSep's separating bag, with the
+  coverage of the variables (`∀ x, x ∈ A ∨ x ∈ B ∨ x ∈ S`), which the
+  separator lemma's conclusion carries and BridgeSep does not restate.
+- `door1_closed_of_classes` — for a covering split: at least `2 ^ (2 * b)`
+  solutions, at most `2 ^ (b + 2 * eps)` points per rectangle, at most
+  `w + 1` separator variables, give `¬ (w ≤ b / 3)`.
+- `door1_closed_of_fibres` — the per-rectangle bound from `hfib` and
+  `hdisp`, as in `Door4Network.door1_closed_of_split`.
+- `door1_closed_of_tree_decomposition` — the corrected network theorem.
+- `sat_free_card` — the count hypothesis is satisfiable: the system without
+  constraints on `n` variables has `2 ^ n` solutions.
+
+What stays a hypothesis, and whether it can hold for M_p:
+
+- `hsol` — at least `2 ^ (2 * b)` solutions: true for M_p (one per pair
+  `(x, y)`); not discharged here, it needs the bit-vector model of M_p.
+- `hcover` — every variable on one side or in the bag: from the
+  decomposition (`TreeDecomposition.vcover`).
+- `hfib` — hScale through the assembly and the dispatches.
+- `hdisp` — the rectangle bound on the non-`Good` rectangles: the
+  dispatches in *rectangle* form. For D3 this is more than the count of
+  section 13, by the following reading (not a proof). At a D3 row
+  (`x = 2^j`) the fibre met in section 2's step 4 has, off the exceptional
+  vectors, `2 ^ (d − m)` points, with `m` the number of A-pattern positions
+  on free bits; that exceeds `2 ^ (d − ℓ + ε)` when `m < ℓ − ε`. Any
+  balanced split with `d ≤ ⌊3b / 4⌋` admits a choice of `Z_A` with `m = 0`.
+  The rectangle bound would then have to come from the A-side, which needs
+  an agreement statement about products over a subcube, of the kind of the
+  form (star).
+  Measured afterwards (2026-12-05; `research/cover_exact_20261204`,
+  "Mersenne point"): at `b = 7`, `p = 127`, over all 364 splits with every
+  x-bit on one side, the exact maximum rectangle is `134 = 2 ^ 7.07` and
+  every maximizer is a cross; exhaustively over all 352,716 splits the
+  maximum is `142`. The concern does not materialize at `b = 5` or `b = 7`.
+  Afterwards, section 16: rectangles through such rows and columns need
+  only the fibre bounds on the other rows and columns, up to a factor
+  `2b + 2`. The reading above is too pessimistic; what it leaves open is
+  D2 and D4.
+
+Reproduction: as in section 12, with `Door4Network.olean` compiled after
+`BridgeSep.olean` and `Door4FromFibres.olean` (the commands are at the top
+of `door4_classes_audit_checks.lean`).
+
+## 15. The model: `M_p` as a constraint system, and its solution count (MpModel.lean — added 2026-12-05)
+
+The count hypothesis of section 14 is a fact about `M_p`. Same environment
+as section 12; audit clean (10 theorems and lemmas on subsets of the
+standard three axioms, no `sorryAx`).
+
+- The terminals are the `b` bits of `x`, the `b` bits of `y` and the `b`
+  bits of `z` (`Var b`); an assignment is a point of `M_p` when its z-bits
+  are the bits of `x · y mod p` (`IsMp`). No assumption on `p`.
+- `card_mp` — `M_p` has exactly `2 ^ (2 * b)` points: one per pair `(x, y)`.
+  `check_b3_mp` — at `b = 3`, `p = 7`: 64 points, by kernel reduction.
+- `mpConstraint`, `sat_mpConstraint` — one constraint on all the terminals
+  whose solutions are exactly the points of `M_p`.
+- `card_sat_of_model` — every constraint system whose solutions are the
+  points of `M_p` has `2 ^ (2 * b)` solutions: the `hsol` of section 14.
+- `door1_closed_of_mp` — for every constraint system with the solutions of
+  `M_p` and every tree decomposition of its scope cliques, `hfib` and
+  `hdisp` give `¬ (w ≤ b / 3)`.
+
+So for `M_p` the chain has two inputs left: `hfib` (hScale through the
+assembly and the dispatches) and `hdisp` (the rectangle-form dispatches:
+section 2's step 6 lists D1 by injectivity and D2 as not done, and section
+14 records that D3 needs more than its count). The split and the coverage
+of the variables are BridgeSep's; nothing in this section depends on the
+bit-level structure beyond the count.
+
+Reproduction: as in section 14, with `Door4Classes.olean` compiled first
+(the commands are at the top of `mp_model_audit_checks.lean`).
+
+## 16. The rectangle bound with a few exceptional rows (RectangleExcept.lean — added 2026-12-05)
+
+Section 14 closed with a reading: the rectangle bound through a D3 row
+would need an agreement statement beyond the anti-concentration form. That
+is too pessimistic. The measurement in `research/cover_exact_20261204`
+("Mersenne point") had said that the concern does not materialize at
+`b = 5` or `b = 7`; this section states a reason as an abstract lemma.
+
+`RectangleFibre.rectangle_bound` needs every row of `S` to be completed by
+at most `E` elements. A D3 row fails that (`2 ^ (d − m)` completions,
+section 13), but such rows are few. In the split of section 2 the rows are
+the assignments to the `2b − d` input bits `I_A` (step 2). A row fixes an
+operand only when all `b` of its bits are in `I_A`, that is `d ≤ b`; the
+rows with that operand equal to one given value are then `2 ^ (b − d)`, its
+other input bits. So the rows with an operand in `{0} ∪ {±2^j}` (the zero
+rows of D1, the rows of D3) number at most `(2b + 1) * 2 ^ (b − d)`; for
+`d ≥ 1` at most one operand is fixed by the rows. A row completes at most
+the `2 ^ d` assignments to `I_B`. For columns the same holds, and only when
+`d = b` can the columns fix an operand as well. Same environment as section
+12; audit clean (23 theorems and lemmas on the standard three axioms, no
+`sorryAx`).
+
+- `rectangle_bound_of_fibres_with_exceptions` — for `S × T` in a relation,
+  at most `R` exceptional rows and `R'` exceptional columns, fibre bounds
+  `E₁` on the other rows and `E₂` on the other columns, and any bounds `F`
+  and `F'` on the completing sets of the rows and of the columns:
+  `|S| · |T| ≤ max (R * F) (max (R' * F') ((R + E₂) * E₁))`. If some row is
+  not exceptional, all of `T` lies in its completing set; if then some
+  column is not exceptional, every row completes it or is exceptional; if
+  every column is exceptional, `T` is small and one column bounds `S`. If
+  every row is exceptional, `S` is small and one row bounds `T`.
+- `rectangle_bound_of_fibres_with_row_exceptions` — no exceptional column:
+  `|S| · |T| ≤ max (R * F) ((R + E₂) * E₁)`.
+- `rectangle_bound_of_fibres_with_exceptions'` — the chain's shape:
+  `R * F ≤ (2b + 1) * 2 ^ b`, `R' * F' ≤ (2b + 1) * 2 ^ b`,
+  `E * E ≤ 2 ^ (b + 2ε)` and `E ≤ F` (in the chain, `b / 2 + ε ≤ d`) give
+  `|S| · |T| ≤ (2b + 2) * 2 ^ (b + 2ε)`.
+- `toy_*` — the process rule of section 14 applied to this file. On
+  `toyRel` (row `0` completes every column, the other rows only
+  themselves) the row-exceptions bound `3` holds and is attained, by the
+  rectangle `{0} × univ`, for which `rectangle_bound` needs `E = 3` and
+  gives `9`. On `toyRelBoth` (row `0` and column `0` complete everything)
+  the two-sided bound `6` holds, the hypothesis of the row-exceptions lemma
+  is false (column `0` completes `3` rows), and the chain-shape corollary
+  applies with `b = 4`, `ε = 0`.
+
+What this shows and what it does not. Rectangles through D1 and D3 rows
+and columns cost a factor `2b + 2` on top of the fibre bounds for the other
+rows and columns: nothing beyond the anti-concentration form is needed for
+them. It does not touch D2 and D4, which are not few-row families. Not
+formalised: the counts `R`, `R'` and the bounds `F`, `F'` in the model of
+section 15, and the composition with the cover.
+
+Reproduction: as for the importers of RectangleFibre.lean (section 12); the
+commands are at the top of `rectangle_except_audit_checks.lean`.

@@ -1,0 +1,16 @@
+warning: constant `SEEDS` is never used
+ --> research/prime_field_100_ideas_20261123/EC_COLLISION_REPLAY_4001_10007/audit4001_v3.rs:6:7
+  |
+6 | const SEEDS:[u64;3]=[0xb2eaea9161bd7845,0x8245ccebbea61468,0xa735ae5ce2664101];
+  |       ^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `next` is never used
+  --> research/prime_field_100_ideas_20261123/EC_COLLISION_REPLAY_4001_10007/audit4001_v3.rs:13:4
+   |
+13 | fn next(s:&mut u64)->u64{*s^=*s<<13;*s^=*s>>7;*s^=*s<<17;*s}
+   |    ^^^^
+
+warning: 2 warnings emitted
+
