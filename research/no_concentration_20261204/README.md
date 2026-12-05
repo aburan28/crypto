@@ -294,3 +294,65 @@ What stays a hypothesis (each is named in the file headers):
 Reproduction: `cat RectangleFibre.lean rectangle_fibre_audit_checks.lean | lake env lean`;
 the other two as in section 11, with `Door4Chain.olean` and
 `RectangleFibre.olean` compiled after `BridgeSep.olean`.
+
+## 13. The D3 dispatch completed (D3Dispatch.lean, D3Counting.lean — added 2026-12-05)
+
+The two items the D3 dispatch left open, in Lean. Same environment as
+section 11; audits clean (9 + 48 theorems and lemmas on subsets of the
+standard three axioms, no `sorryAx`).
+
+- **`D3Dispatch.lean`**: `rot_max_imp_y_max` — the rotation of `y` is the
+  all-ones value only for the all-ones input. The header listed this
+  theorem; its body had the statement commented out. With it,
+  `mersenne_mod_eq_rot_of_ne`: for every `y < 2^b` other than `2^b − 1`,
+  `(2^j * y) % (2^b − 1)` *is* the rotation.
+- **`D3Counting.lean`** (imports D3Dispatch): the counting corollary of
+  HNC_ROADMAP section 2, stated on the integers. Let `b ≥ 1`, `p = 2^b − 1`,
+  the multiplier be `x₀ = 2^j` or its negative `−2^j mod p` (a sign `s`),
+  and the cube be the `y < 2^b` whose bits on `F` are those of `c₀`
+  (dimension `d = b − #F`). Let `m` be the number of pattern positions
+  that fall on free bits. `N b j s F Z c₀ c` is the number of cube points
+  whose product `x₀ • y mod p` has the pattern `c` on `Z`.
+  - `rot_testBit`, `pos_testBit`, `neg_testBit` — the bits of the product
+    are the bits of `y` at the rotated positions `(k + (b − j)) % b`,
+    complemented for the negative multiplier. This fails only on the
+    exceptional vectors `exc b s`: the all-ones vector (its product is
+    `0`, not the all-ones rotation), and for the negative multiplier also
+    the zero vector.
+  - `d3_count` — if the pattern agrees with `c₀` on the frozen positions
+    it touches, then `N + E_rot = 2 ^ (d − m) + E_zero`, where `E_rot`
+    counts the exceptional vectors of the cube whose rotated bits carry
+    the pattern and `E_zero` those whose pattern is all `false` on `Z`
+    (their product being `0`). `d3_count_of_not_consistent` — otherwise
+    `N = E_zero`.
+  - `d3_count_of_forall_not_mem` — for a cube containing no exceptional
+    vector the fibre is exactly `2 ^ (d − m)`: the whole cube when `m = 0`
+    (`d3_count_degenerate`), empty when the pattern contradicts a frozen
+    bit it touches (`d3_count_empty_of_forall_not_mem`). `N_le` — always
+    `N ≤ 2 ^ (d − m) + #(exc b s)`, and `#(exc b s) ≤ 2`.
+  - `d3_cube`, `d3_fibre`, `d3_fibre_empty`, `d3_fibre_of_degenerate` — the
+    same count on `Fin b → Bool`, before the transport through
+    `Nat.ofBits` (`bitsEquiv`).
+  - `check_b3_*` — the instance `b = 3`, `p = 7`, `x = ±2`, whole cube,
+    one pattern position, evaluated by the kernel (`decide`): `N` is 3
+    for a `true` bit and 5 for a `false` one, where the rotation alone
+    gives 4 and 4; and `d3_count` specializes to `3 + 1 = 4 + 0`.
+
+Two remarks on the roadmap's wording (HNC_ROADMAP section 2).
+
+1. "Exactly `2 ^ (d − ℓ)` (Z hits d free positions)" is the case `m = ℓ`
+   of `2 ^ (d − m)`. A pattern position that lands on a frozen bit fixes
+   nothing, and the fibre is larger by a factor 2 for each such position.
+2. "Everything on the cube, empty, or exactly uniform" is exact for a cube
+   avoiding the exceptional vectors only. At an exceptional vector the
+   product is `0`, which is neither the rotation nor its complement; the
+   kernel check above is a small instance (3 and 5, not 4 and 4).
+
+What is shown and what is not. The count is for one multiplier, one cube
+and one pattern; by commutativity of the product it covers a cube with
+either coordinate fixed. That the dispatch `hdisp` of section 12 follows
+from these counts is not formalised here.
+
+Reproduction: `cat D3Dispatch.lean d3_audit_checks.lean | lake env lean /dev/stdin`;
+`D3Counting.lean` as in section 12, with `D3Dispatch.olean` compiled first
+(the command is at the top of `d3_counting_audit_checks.lean`).
