@@ -16,7 +16,8 @@ time-advice tradeoffs) were already excluded; round 2 closed every
 remaining door:
 
 - the generic finding cost is 2^{(1/2−1/(2m))b} amortized, achieved and
-  slope-verified to b = 44 with full discrete-log recovery (X2/X2b);
+  slope-checked to b = 44 with full discrete-log recovery (X2/X2b)
+  [pcc:unverified];
 - all three of a5's escape classes from the cover-number lemma are
   closed by measurement (CRT cascades ~2b, batching adds log₂J, the
   Thue family is a constant-factor 0.65× at 1.25b — X9/X3);
@@ -79,9 +80,29 @@ every theorem with clean axiom audits.
 ## If a next session attacks hScale
 
 Read `HNC_ROADMAP.md` §3 route 2, then `research/no_concentration_
-20261204/` (the measurements and the Lean files). The attack: prove
+20261204/` (the measurements and the Lean files). The attack: establish
 the per-scale approximate injectivity — each dyadic revelation step is
 an approximate bijection outside the carry-collision set — write it as
 the `hScale` parameter of `MartingaleChain.star_excess`, and the
 campaign concludes. The empirical law to match: excess ≈ noise level,
 flat in b (batches 21, lead C).
+
+## Correction (2026-12-05 UTC): the X3 chain-step rows
+
+The "Thue family is a constant-factor 0.65x at 1.25b" line above is a
+statement about the half-width product gadget (the skeleton at 1.225b and
+the signed gadget at 1.250b); it does not extend to the full step. The
+step and chain relations (`thue-s3-step`, `thue-chain-3/4`) were WIP and
+failing validation when this report was written. The cause, found
+afterwards, is a circuit bug, not the witness bookkeeping: `signed_sum`
+entered a negated all-constant addend as the bare complement
+(`-value - 1`), so the first step of a `Small`-start chain computed
+`N_B - 1` and enforced `B - 1/beta2` in place of `B`. The chain rows
+published in X3 exp 3 are void. On the corrected, validating circuits the
+full step's certified lower bound is 2.3 to 2.4 times the signed gadget's
+at b = 8 and 12 (49 against 21, 60 against 26; two-point secants 2.75
+and 3.0 per bit), so the prediction that the step would land within
++-0.15 of the skeleton is refuted. [pcc:unverified] The closure of this
+escape class used the gadget-level factor, the optimistic reading, and
+stands; the fix, three regression tests and the re-measured rows are in
+`research/thue_gadget_20261204/README_EXP3.md` (Erratum).
