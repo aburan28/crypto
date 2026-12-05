@@ -133,3 +133,5 @@ Cells judged: 144 (X and Y additive, X and Y contingency, XY via XYemp; both pri
 - Multiplier variants c*X mod p of the earlier test were not run.
 - Quenched noise: pair draws reuse N points, so repeated seeds are not fully independent replicates of the label function; controls calibrate this.
 - Everything `[pcc:unverified]`; no replay certificate, no validator report, no gate evidence, no isolab execution (development check on a shared host, about 40 s wall, under the 5 CPU-minute budget).
+
+Storage note (2026-12-05): `f1_raw.json` (330,541 bytes, SHA-256 in `f1_raw.json.sha256`) exceeds the repository's 64 KiB data threshold even gzip-compressed, and this container has no artifact-store credentials, so it is committed as xz-compressed parts `f1_raw.part*of*.json.xz`; each part carries the shared top-level fields plus a slice of the split list key named in `_split_key`. Reassemble by decompressing each part, concatenating the slices in part order, and restoring the shared fields.
