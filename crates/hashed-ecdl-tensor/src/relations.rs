@@ -825,7 +825,14 @@ fn signed_sum(
         }
         if let Some(value) = constant_value(&term.word) {
             let value = value & &mask;
-            let value = if term.negative { &mask - &value } else { value };
+            // Two's-complement negation `2^modulus - value`: the bare
+            // complement `mask - value` would be `-value - 1` (the `+ 1` that
+            // a negated signal term receives through `offset`).
+            let value = if term.negative {
+                (&mask + BigUint::one() - &value) & &mask
+            } else {
+                value
+            };
             offset = (&offset + &value) & &mask;
             continue;
         }
@@ -1072,7 +1079,9 @@ fn thue_step(
             })),
             End::Shared(u, v, vsq) => Ok((u.clone(), v.clone(), vsq.clone())),
             End::Fixed(i, j) => {
-                let u = quotient(i)?;
+                // The numerator may be zero (the pair `(0, v)` of a target
+                // abscissa 0); only `v` is a denominator.
+                let u = signed_constant(w, i)?;
                 let v = quotient(j)?;
                 let vsq = product_word(encoder, &v, &v, 2 * w, meter)?;
                 Ok((u, v, vsq))
@@ -2089,6 +2098,197 @@ mod tests {
     use crate::reduction::HashSeed;
     use crate::Limits;
 
+    /// A fixed `z'` of abscissa 0 is the pair `(0, v)`: its numerator is not
+    /// a denominator and may be zero (the builder used to reject it).
+    #[test]
+    fn thue_chain_accepts_a_zero_target_numerator() {
+        let mut check = meter();
+        let spec = ThueSpec {
+            width: 8,
+            w: 6,
+            p: BigUint::from(191u32),
+            t: BigUint::one(),
+            a_prime: 11,
+            a_bits: 5,
+            b_prime: BigUint::from(139u32),
+            beta: (1, 11),
+        };
+        let built = thue_chain(&spec, 3, 3, ThueStart::Small, (0, 1), false, &mut check);
+        assert!(
+            built.is_ok(),
+            "a zero target numerator must build: {}",
+            built.as_ref().err().map(ToString::to_string).unwrap_or_default()
+        );
+        let (network, layout) = built.unwrap();
+        assert_eq!(layout.free[0], ("x1".to_owned(), 3));
+        assert!(network.edge_count() > 0);
+        // A zero denominator is still refused.
+        assert!(thue_chain(&spec, 3, 3, ThueStart::Small, (1, 0), false, &mut check).is_err());
+    }
+
+    /// A negated all-constant addend is a two's-complement negation. The
+    /// bare complement `mask - value` is `-value - 1`: with it every identity
+    /// holding a negated constant addend was off by -1 and rejected all its
+    /// honest witnesses (the first step of a `Small`-start Thue chain, whose
+    /// `v^2 * 2 beta1` folds to constants).
+    #[test]
+    fn signed_sum_negates_constant_terms_in_two_s_complement() {
+        use crate::encoding::Encoder;
+        let mut check = meter();
+        let meter = meter();
+        let modulus = 27usize;
+        let mut encoder = Encoder::new();
+        let signal = encoder.input_word(modulus, &meter).unwrap();
+        let constant = |value: u32| Encoder::constant(modulus, &BigUint::from(value)).unwrap();
+        // 594 + 118 - 128 = 584 (the complement bug gave 583).
+        let terms = vec![
+            Term {
+                word: signal,
+                negative: false,
+            },
+            Term {
+                word: constant(118),
+                negative: false,
+            },
+            Term {
+                word: constant(128),
+                negative: true,
+            },
+        ];
+        let sum = signed_sum(&mut encoder, &terms, modulus, &meter).unwrap();
+        let expected = encoder.input_word(modulus, &meter).unwrap();
+        encoder.assert_equal(&sum, &expected, &meter).unwrap();
+        let network = encoder.finish(&meter).unwrap();
+        let feed = |value: u32| {
+            let mut bits = bits_of(&BigUint::from(594u32), modulus);
+            bits.extend(bits_of(&BigUint::from(value), modulus));
+            bits
+        };
+        assert!(accepts(&network, &feed(584), &mut check).unwrap());
+        assert!(!accepts(&network, &feed(583), &mut check).unwrap());
+    }
+
+    /// The first step of a `Small`-start Thue chain carries `z = (x_1, 1)`:
+    /// `v = 1` and `v^2 = 1` are constants, so `N_B = (u + xv)(ux + a'v) beta2
+    /// + v^2 * 2 beta1` folds its last product to constant addends. This
+    /// rebuilds that prefix of [`thue_step`] with the `B` identity, asserting
+    /// every intermediate against its fed value (`p = 223`, `a' = 2`,
+    /// `beta = (-5, 9)`, `x_1 = x_2 = 3`: `N_B = 584`, `B = (-13, 4)`,
+    /// `q_B = 11`, and `584 * 4 - 9 * (-13) = 11 * 223`).
+    #[test]
+    fn small_start_first_step_computes_the_b_identity() {
+        use crate::encoding::Encoder;
+        use crate::network::Bit;
+        let mut check = meter();
+        let meter = meter();
+        let (w, c_bits, a_bits) = (6usize, 3usize, 4usize);
+        let (a_prime, beta) = (2i64, (-5i64, 9i64));
+        let p = BigUint::from(223u32);
+        let len = w + c_bits + 1;
+        let nb_bits = sum_width(&[2 * len + w, 3 * w + 1]);
+        let (q_bits, modulus) = identity_params(&[nb_bits + w, 4 * w], &p);
+        let mut encoder = Encoder::new();
+        let x1 = encoder.input_word(c_bits, &meter).unwrap();
+        let x = encoder.input_word(c_bits, &meter).unwrap();
+        let b1 = encoder.input_word(w, &meter).unwrap();
+        let b2 = encoder.input_word(w, &meter).unwrap();
+        let qb = encoder.input_word(q_bits, &meter).unwrap();
+        let mut probed = Vec::new();
+        // `word == value`, through a free word; records the value to feed.
+        macro_rules! probe {
+            ($word:expr, $value:expr) => {{
+                let word: &Word = &$word;
+                let free = encoder.input_word(word.width(), &meter).unwrap();
+                encoder.assert_equal(word, &free, &meter).unwrap();
+                probed.push(($value as i128, word.width()));
+            }};
+        }
+        // The carried `z` of `End::Small`.
+        let u = Encoder::pad(&x1, w).unwrap();
+        let v = signed_constant(w, 1).unwrap();
+        let vsq = {
+            let mut bits = vec![Bit::Constant(false); 2 * w];
+            bits[0] = Bit::Constant(true);
+            Word(bits)
+        };
+        // (1) Numerators.
+        let x_unsigned = Encoder::pad(&x, c_bits + 1).unwrap();
+        let xv = product_word(&mut encoder, &x_unsigned, &v, len, &meter).unwrap();
+        probe!(xv, 3);
+        let ux = product_word(&mut encoder, &u, &x_unsigned, len, &meter).unwrap();
+        probe!(ux, 9);
+        let a_word = signed_constant(a_bits, a_prime).unwrap();
+        let av = product_word(&mut encoder, &v, &a_word, a_bits + w, &meter).unwrap();
+        probe!(av, 2);
+        let addend = |word: &Word, negative: bool| Term {
+            word: word.clone(),
+            negative,
+        };
+        let n_plus = signed_sum(
+            &mut encoder,
+            &[
+                addend(&sext(&u, len), false),
+                addend(&sext(&xv, len), false),
+            ],
+            len,
+            &meter,
+        )
+        .unwrap();
+        probe!(n_plus, 6);
+        let n_a = signed_sum(
+            &mut encoder,
+            &[
+                addend(&sext(&ux, len), false),
+                addend(&sext(&av, len), false),
+            ],
+            len,
+            &meter,
+        )
+        .unwrap();
+        probe!(n_a, 11);
+        // (3) `B: N_B B2 = (v^2 beta2) B1 + q p`.
+        let square_bits = 2 * len;
+        let pr = product_word(&mut encoder, &n_plus, &n_a, square_bits, &meter).unwrap();
+        probe!(pr, 66);
+        let beta2 = signed_constant(w, beta.1).unwrap();
+        let vb = product_word(&mut encoder, &vsq, &beta2, 3 * w, &meter).unwrap();
+        probe!(vb, 9);
+        let two_beta1 = signed_constant(w + 1, 2 * beta.0).unwrap();
+        let mut nb_terms = signed_product(&mut encoder, &pr, &beta2, nb_bits, &meter).unwrap();
+        nb_terms.extend(signed_product(&mut encoder, &vsq, &two_beta1, nb_bits, &meter).unwrap());
+        let nb = signed_sum(&mut encoder, &nb_terms, nb_bits, &meter).unwrap();
+        probe!(nb, 584);
+        let p_word = Encoder::constant(w + 3, &p).unwrap();
+        let mut terms = signed_product(&mut encoder, &nb, &b2, modulus, &meter).unwrap();
+        terms.extend(negated(signed_product(&mut encoder, &vb, &b1, modulus, &meter).unwrap()));
+        terms.extend(negated(signed_product(&mut encoder, &qb, &p_word, modulus, &meter).unwrap()));
+        let residue = signed_sum(&mut encoder, &terms, modulus, &meter).unwrap();
+        probe!(residue, 0);
+        let network = encoder.finish(&meter).unwrap();
+        let signed = |value: i128, width: usize| {
+            bits_of(&BigUint::from(value.rem_euclid(1i128 << width) as u128), width)
+        };
+        // Free words in allocation order: x_1, x_2, B_1, B_2, q_B, probes.
+        let feed = |quotient: i128, residue: i128| {
+            let mut bits = bits_of(&BigUint::from(3u32), c_bits);
+            bits.extend(bits_of(&BigUint::from(3u32), c_bits));
+            bits.extend(signed(-13, w));
+            bits.extend(signed(4, w));
+            bits.extend(signed(quotient, q_bits));
+            for (index, &(value, width)) in probed.iter().enumerate() {
+                let value = if index + 1 == probed.len() { residue } else { value };
+                bits.extend(signed(value, width));
+            }
+            assert_eq!(bits.len(), network.model.as_ref().unwrap().free.len());
+            bits
+        };
+        // The honest identity holds.
+        assert!(accepts(&network, &feed(11, 0), &mut check).unwrap());
+        // A wrong quotient or residue rejects; so does an `N_B` of 583, the
+        // value the complement bug computed (it is asserted against 584).
+        assert!(!accepts(&network, &feed(12, 0), &mut check).unwrap());
+        assert!(!accepts(&network, &feed(11, 1), &mut check).unwrap());
+    }
     fn meter() -> Meter {
         Meter::new(Limits {
             steps: 2_000_000_000,
