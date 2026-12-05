@@ -1,0 +1,11 @@
+--- mutation 1
+rows 12; P_J equals census-derived charpoly and nJ on 12; N1 recount equal on 11; N2 recount equal on 0/0 checked (every 1000)
+findings: 1
+   p=53 curve=10 L=1 label=jac: N1 recount 50 != 63
+--- mutation 2
+rows 12; P_J equals census-derived charpoly and nJ on 12; N1 recount equal on 12; N2 recount equal on 0/0 checked (every 1000)
+findings: 2
+   p=53 curve=17 L=1 label=twist: label differs from census
+   p=53 curve=17 L=1 label=twist: label test FAILED P_X=[148877, -8427, 1431, -445, 27, -3, 1] P_J=[148877, -8427, 1431, -445, 27, -3, 1] P_J(-T)=[148877, 8427, 1431, 445, 27, 3, 1]
+--- mutation 3
+AssertionError: p=53 curve=22 L=0 label=jac: PX recomputation differs
