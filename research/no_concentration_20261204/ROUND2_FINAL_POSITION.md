@@ -106,3 +106,40 @@ that the step would land within +-0.15 of the skeleton is refuted. [pcc:unverifi
 escape class used the gadget-level factor, the optimistic reading, and
 stands; the fix, three regression tests and the re-measured rows are in
 `research/thue_gadget_20261204/README_EXP3.md` (Erratum).
+
+## Correction (2026-12-05 UTC, second): what "machine-checked Lean end-to-end" covers
+
+The sentence "the whole barrier chain [...] is machine-checked Lean
+end-to-end (Door4Chain, Bridge0, D1-D4 dispatches, MartingaleChain)"
+overstates in three places, and so does "all four dispatched in Lean"
+and "given it, `MartingaleChain.star_excess` delivers (star)". What the
+files contain: [pcc:unverified]
+
+- In Lean: Door4Chain from the rectangle form of `hNC` and from
+  `hbridge` downward (`cover_lower`, `tw_lower`, `door1_closed`,
+  `door4_chain`), with D1's injectivity and the fibre arithmetic;
+  Bridge0 (cover, monochromaticity, count, scope separation); and, since
+  #6943, the bag selection and the rectangle cover (BagSeparator.lean,
+  BridgeSep.lean). `hbridge` is thus accounted for except that
+  `door4_chain` takes `cover` as a number and no minimal rectangle count
+  is defined in Lean.
+- Not in Lean: (i) the no-concentration bound in rectangle form, which
+  is the hypothesis `hNC` of Door4Chain; (ii) the step from the fibre
+  form (star) to that rectangle form (README section 2, steps 1-6: the
+  geometry of a rectangle in the split graph); (iii) the counting
+  corollaries of the D2, D3 and D4 dispatches. Each of those files
+  establishes the defining algebra and labels the counting corollary
+  informal (D3: "remaining").
+- MartingaleChain establishes the assembly arithmetic (`dyadic_step_sum`,
+  `star_excess`). Both `hScale` and the Azuma bound are theorem
+  parameters of `star_excess`.
+
+The accurate statement. Conditional on `hNC` in rectangle form and on
+`hbridge`, door 1 is closed for every m (Lean). The rectangle form of
+`hNC` follows from `hScale` by four steps: the Azuma bound (standard), the
+assembly arithmetic (Lean, MartingaleChain), the passage to the fibre form
+(star), and the passage from it to the rectangle form. That last passage
+is an informal argument whose
+D-family exclusions rest on algebra that is in Lean and on counting that
+is not. `hScale` remains the only open input; the other gaps are
+formalization work, not mathematics.
