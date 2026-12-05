@@ -1,5 +1,12 @@
 # cg_bridge_channels_20261204 — the non-generic channel census
 
+**Closed lane. `REPORT.md` is the closure document**: the question, the
+escape criterion, the six-channel census with final statuses, the four
+rounds' measurements with their frozen numbers, the residual (a
+transparent non-homomorphic encoding of the challenge group into
+ray-class fiber data — named, no candidate), what is open, and the
+ledger. The files below are the per-round record.
+
 Founding round of the bridge lane (LEAD-STR-class-group-ecdlp-bridge,
 atlas PR #3569): after the corrected simulation lemma was machine-checked
 end-to-end (`research/p192_cg_simulator_20261204/`, crypto PRs
@@ -32,8 +39,9 @@ invertible Frobenius-commuting matrix (a genuine (O/n)^x unit) and on
 labels by the SCALAR mu_1 * mu_hat_2 — the ray-class refinement of the
 computable move set is scalar/matrix-linear, so the machine-checked
 bound covers it. The cross-curve pairing reduction e(phi U, phi V) =
-e(U, V)^deg(phi) is verified at all four toys: pairing-type quantities
-carry no more than the C2-priced channel.
+e(U, V)^deg(phi) holds at all four toys (checked numerically):
+pairing-type quantities carry no more than the C2-priced channel.
+[pcc:unverified]
 
 Round 3 (`C3_DICHOTOMY.md`, `c3_capacity.sage`, frozen in
 C3_CAPACITY_RESULTS.json): C3 is DECOMPOSED — an encoding must write d
@@ -87,4 +95,5 @@ sage pairing_price.sage   # ~5 s, writes PAIRING_PRICE_RESULTS.json
 - `SELECTION_AUDIT.md` / `selection_audit.sage` /
   `SELECTION_AUDIT_RESULTS.json` — round 4 (the transparent-encoding
   residual and the birthday/representation measurements).
+- `REPORT.md` — the lane's closure document (start here).
 - `RESULTS_HASHES.txt` — SHA-256 hashes.
