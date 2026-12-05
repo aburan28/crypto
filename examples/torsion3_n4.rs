@@ -339,7 +339,7 @@ fn main() {
         if r == nrows {
             break;
         }
-        if r % 1000 == 0 {
+        if r.is_multiple_of(1000) {
             eprintln!("pivot {r}");
         }
     }
