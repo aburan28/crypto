@@ -1555,7 +1555,10 @@ fn validate(
                 let z = rng.below(bound);
                 check(network, &feed(x, y, z), expected(x, y, z), &mut v, meter);
                 let q = moduli[rng.below(moduli.len() as u64) as usize] as u128;
-                let z = (x as u128 * y as u128 % q) as u64;
+                // The witness value must be clamped to the terminal width:
+                // a z >= 2^width wraps in the feed, and the circuit then
+                // checks (xy - z mod 2^width) = 0, a different triple.
+                let z = ((x as u128 * y as u128 % q) as u64) % bound;
                 check(network, &feed(x, y, z), expected(x, y, z), &mut v, meter);
             }
         }
