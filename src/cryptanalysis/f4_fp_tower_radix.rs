@@ -3690,10 +3690,7 @@ mod degree_budget_regression {
     /// `3 * 4^10 = 3,145,728` at `t_half = 11`.
     #[test]
     fn xmono_degree_field_covers_full_radix4_depth() {
-        assert!(
-            MAX_DEGREE >= (1 << 20),
-            "degree field regressed below the retained 2^20 capacity: {MAX_DEGREE}"
-        );
+        const _: () = assert!(MAX_DEGREE >= (1 << 20));
         let w = TowerWeights::full_radix4(2, 11);
         // Top level (l = 10) weight 4^10 = 1,048,576, exponent 3 -> 3,145,728.
         let m = x_mono_w(1u128 << (2 * 10), [0; MAX_XFREE], w);
