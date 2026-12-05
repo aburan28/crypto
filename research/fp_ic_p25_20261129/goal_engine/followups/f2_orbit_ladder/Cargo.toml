@@ -1,0 +1,17 @@
+[package]
+name = "f2_orbit_ladder"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "f2"
+path = "src/main.rs"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+debug = false
+codegen-units = 1
+lto = true
+panic = "abort"
