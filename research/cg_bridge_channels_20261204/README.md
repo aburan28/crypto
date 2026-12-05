@@ -46,10 +46,23 @@ itself, j(E/<[d]G>) = j(E_0) for all d at all toys); the capacity
 ladder (Frobenius-algebra units — inert/split/ramified) puts the
 conductor needed to host r values at ~ sqrt(r) (measured
 11/17/19/37 vs sqrt(r) ~ 8/12/19/31); the branch-(a) prices refrozen
-(k = 30/176/966, generic61 r-1). The open core after decomposition: a
-non-equivariant computable invariant of Q valued in D-free class
-data, an alphabet outside the level/fiber family, or C4's residue —
-none exhibited. Observations only, no verdict; no leaderboard or
+(k = 30/176/966, generic61 r-1). Round 4 (`SELECTION_AUDIT.md`, `selection_audit.sage`, frozen in
+SELECTION_AUDIT_RESULTS.json): the residual is NAMED — a writing map
+is useless without a reading, so the bridge is a PAIR (write
+W: <G> -> fiber, read R: oracle-answer -> d) = a TRANSPARENT ENCODING
+of the challenge group into an oracle-solvable alphabet. Homomorphic
+W reduces to branch (a) (computing W(Q) = w^d without d is a
+conductor-N torsion correspondence); selector-structured W is Lane
+1's screened world; unstructured W is birthday-limited — measured by
+full enumeration at each toy: x mod n* saturates at n* slots with
+2.7-9.1% of d-pairs colliding, hashes 5.3-18.7%, Kummer 24-50%, the
+only near-injective cheap map being x itself (reading = the DLP);
+n-division degrees at capacity conductors (40/136/360/36 at
+n = 11/17/19/37) put capacity-conductor level data at Ω(√N)
+representation size. The whole bridge question is now: does a
+transparent encoding of the challenge group into ray-class fiber
+data exist? Its existence for any DLP-hard group would be a transfer
+attack per se. Observations only, no verdict; no leaderboard or
 performance-graph change. [pcc:unverified]
 
 ## Reproduction
@@ -71,4 +84,7 @@ sage pairing_price.sage   # ~5 s, writes PAIRING_PRICE_RESULTS.json
   (C1 linear branch + C4 reduction).
 - `C3_DICHOTOMY.md` / `c3_capacity.sage` / `C3_CAPACITY_RESULTS.json`
   — round 3 (the C3 decomposition and capacity audit).
+- `SELECTION_AUDIT.md` / `selection_audit.sage` /
+  `SELECTION_AUDIT_RESULTS.json` — round 4 (the transparent-encoding
+  residual and the birthday/representation measurements).
 - `RESULTS_HASHES.txt` — SHA-256 hashes.
