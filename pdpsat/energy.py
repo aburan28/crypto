@@ -62,9 +62,12 @@ def signed(logs_of_points: list[int], N: int) -> np.ndarray:
 def subgroup_fb(E, size: int):
     """Points with x in the subgroup of F_p^* whose order is the divisor of p - 1 closest to 2*size."""
     p = E.p
-    divs = sorted(d for d in range(1, p) if (p - 1) % d == 0 and d <= 8 * size)
+    # about half the elements of the subgroup are abscissas of points, so aim for order 2*size
+    divs = [d for d in range(2, 8 * size + 1) if (p - 1) % d == 0 and size <= d <= 4 * size]
+    if not divs:
+        return None
     best = min(divs, key=lambda d: abs(d - 2 * size))
-    g = next(pow(h, (p - 1) // best, p) for h in range(2, p) if pow(h, (p - 1) // best, p) != 1 or best == 1)
+    g = next(pow(h, (p - 1) // best, p) for h in range(2, p) if pow(h, (p - 1) // best, p) != 1)
     xs = {pow(g, i, p) for i in range(best)}
     return [P for P in (E.lift_x(x) for x in sorted(xs)) if P is not None]
 
@@ -98,6 +101,9 @@ def run(bits: int = 18, seeds=range(0, 6), ell: int = 9, trials: int = 40, log=p
         fbs["subgroup"] = subgroup_fb(E, n)
         fbs["smooth"], B = smooth_fb(E, n)
         for name, fb in fbs.items():
+            if fb is None or len(fb) < 8:
+                log(f"{bits}b seed {seed} {name:9s}: no factor base of a usable size on this curve, skipped")
+                continue
             ks = signed([logs[P] for P in fb], N)
             e, r = energy(ks, N)
             m = len(ks)
@@ -111,7 +117,7 @@ def run(bits: int = 18, seeds=range(0, 6), ell: int = 9, trials: int = 40, log=p
             e_prog = energy(prog, N)[0]
             row = {"bits": bits, "seed": seed, "N": N, "factor_base": name, "points": len(fb), "signed_size": m,
                    "energy": e, "random_mean": float(np.mean(rand)), "random_sd": float(np.std(rand, ddof=1)),
-                   "ratio": e / float(np.mean(rand)), "z": (e - float(np.mean(rand))) / float(np.std(rand, ddof=1)),
+                   "ratio": e / float(np.mean(rand)), "z": (e - float(np.mean(rand))) / (float(np.std(rand, ddof=1)) or float("nan")),
                    "progression_energy": e_prog, "progression_ratio": e_prog / float(np.mean(rand)),
                    "max_representations": int(r.max()), "random_expected_max_repr_note": "see report",
                    "smooth_bound_B": B if name == "smooth" else None}
