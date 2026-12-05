@@ -300,11 +300,58 @@ blocked (b = 2 on 2 threads, 7.31 s, or b = 4 on 4 threads, 7.60 s) and beats
 the scalar serial run (9.17 s) by about 1.2×; the quadratic σ-basis still
 bounds larger `b`, so a fast `Õ(N b^{ω−1})` generator remains the next lever.
 
+## Sub-quadratic matrix generator (PM-basis)
+
+Added 2026-12-05 (crypto #6886). The matrix generator (σ-basis) was an
+iterative order basis, `O(s·m·L²)` in the sequence length `L` — the phase that
+capped the parallel gain above. `BwParams::generator` now selects a
+divide-and-conquer order basis (`PM-basis`, Giorgi–Jeannerod–Villard) over
+Karatsuba polynomial-matrix products, sub-quadratic in `L`:
+`Generator::{Iterative (default), PmBasis, Auto}`; `Auto` uses PM-basis at
+`L ≥ PM_BASIS_MIN_ORDER = 1024`.
+
+**Same σ-basis.** PM-basis and the iterative path compute the same order basis
+(same degree profile). Checked on 180 random inputs against the defining
+property `G·P ≡ 0 (mod x^L)` with matching degree profiles, and in-crate
+(`tests/block_wiedemann.rs`) by equal generator σ-degree and verified kernel
+recovery under both, and `solve` recovering the same `x` under all three
+`Generator` values.
+
+**Generator-stage scaling (prototype, 61-bit prime, m=n=4; single runs)
+[pcc:unverified]:** M-basis grows ×4.1 per order doubling (quadratic);
+PM-basis ×3.0–3.4 (sub-quadratic), so the gap widens with `L`:
+
+| order L | M-basis | PM-basis | speedup |
+| --- | --- | --- | --- |
+| 1024 | 0.60 s | 0.68 s | 0.89× |
+| 2048 | 2.54 s | 2.31 s | 1.10× |
+| 4096 | 10.1 s | 6.90 s | 1.46× |
+| 8192 | 41.7 s | 23.3 s | 1.79× |
+
+**Whole-solve wall, in-crate (`block_wiedemann_eval --generator`, 4-core VM,
+single runs; `block_wiedemann/bw_{iterative,pm}_*`) [pcc:unverified]:** the
+generator is one phase of the solve, so the net gain is smaller but real and
+grows with `L = ⌈N/m⌉+⌈N/n⌉`:
+
+| N | b | L | iterative | PM-basis | speedup |
+| --- | --- | --- | --- | --- | --- |
+| 4000 | 1 | 8008 | 2.71 s | 2.35 s | 1.15× |
+| 4000 | 4 | 2008 | 4.29 s | 4.25 s | 1.01× |
+| 8000 | 1 | 16008 | 10.19 s | 8.53 s | 1.19× |
+| 8000 | 2 | 8008 | 12.65 s | 9.68 s | 1.31× |
+| 8000 | 4 | 4008 | 17.96 s | 15.25 s | 1.18× |
+
+Every cell recovered a verified kernel vector and matched the iterative σ-degree.
+Karatsuba (not FFT) keeps the constant modest and is modulus-agnostic over any
+odd prime `F_ℓ`; an FFT generator would lower it further but needs a suitable
+root of unity. A native benchmark under the repository protocol remains future
+work before any speed claim.
+
 ## Next
 
-- A fast matrix generator for block Wiedemann (the quadratic σ-basis now
-  bounds the parallel gain), and a native benchmark run under the
-  repository's protocol before any speed claim.
+- An FFT-based matrix generator (the Karatsuba PM-basis is sub-quadratic but
+  an FFT generator would lower the constant further), and a native benchmark
+  run under the repository's protocol before any speed claim.
 - The prime-field collector's duplicate rows (up to 27 %) and its 6.6 GB
   large-prime table at 44 bits on generic curves are worth a look by its owner.
 - Any speed claim needs the repository's benchmark protocol (`ecbench`, bench
