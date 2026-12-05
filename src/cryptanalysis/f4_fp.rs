@@ -14078,7 +14078,7 @@ impl<'a> VisitPackedStorage<'a> {
                 assert!(index < self.trace.len(), "packed-storage trace overflow");
                 self.trace[index] = Some((role, capacity));
             }
-            return self.refuse_at == Some(self.allocation_count);
+            self.refuse_at == Some(self.allocation_count)
         }
         #[cfg(not(test))]
         {
@@ -18146,7 +18146,7 @@ mod visit_accounting_tests {
                     .expect("every packed allocation ordinal has a role")
             })
             .collect();
-        drop(storage);
+        let _ = storage;
         (result, trace)
     }
 
@@ -18203,8 +18203,8 @@ mod visit_accounting_tests {
         let trace = (1..=storage.allocation_count())
             .map(|ordinal| storage.request(ordinal).unwrap())
             .collect();
-        drop(storage);
-        drop(scope);
+        let _ = storage;
+        let _ = scope;
         (result, trace)
     }
 
@@ -18261,8 +18261,8 @@ mod visit_accounting_tests {
         let trace = (1..=storage.allocation_count())
             .map(|ordinal| storage.request(ordinal).unwrap())
             .collect();
-        drop(storage);
-        drop(scope);
+        let _ = storage;
+        let _ = scope;
         (result, trace)
     }
 
@@ -21192,7 +21192,7 @@ mod visit_accounting_tests {
             );
             assert!(matches!(interaction, Err(F4Stop::Accounting)));
             drop(interaction);
-            drop(deadline_control);
+            let _ = deadline_control;
             assert_eq!(clock_sites, vec![RootDeadlineSite::RoutedEntry]);
             let interaction = interaction_session.finish(VisitDispositionV1::Incomplete);
             assert_eq!(interaction.total.root_control_decisions, u64::MAX);
@@ -21431,14 +21431,14 @@ mod visit_accounting_tests {
             let mut expected_sites =
                 vec![RootDeadlineSite::RoutedEntry, RootDeadlineSite::KernelEntry];
             expected_sites
-                .extend(std::iter::repeat(RootDeadlineSite::FrobeniusPowIteration).take(7));
+                .extend(std::iter::repeat_n(RootDeadlineSite::FrobeniusPowIteration, 7));
             expected_sites.push(RootDeadlineSite::SplitFactor);
-            expected_sites.extend(std::iter::repeat(RootDeadlineSite::SplitPowIteration).take(6));
+            expected_sites.extend(std::iter::repeat_n(RootDeadlineSite::SplitPowIteration, 6));
             expected_sites.push(RootDeadlineSite::SplitFactor);
-            expected_sites.extend(std::iter::repeat(RootDeadlineSite::SplitPowIteration).take(6));
+            expected_sites.extend(std::iter::repeat_n(RootDeadlineSite::SplitPowIteration, 6));
             expected_sites.push(RootDeadlineSite::SplitFactor);
-            expected_sites.extend(std::iter::repeat(RootDeadlineSite::SplitPowIteration).take(6));
-            expected_sites.extend(std::iter::repeat(RootDeadlineSite::SplitFactor).take(3));
+            expected_sites.extend(std::iter::repeat_n(RootDeadlineSite::SplitPowIteration, 6));
+            expected_sites.extend(std::iter::repeat_n(RootDeadlineSite::SplitFactor, 3));
             expected_sites.push(RootDeadlineSite::KernelExit);
             assert_eq!(expected_sites.len(), 34);
 
@@ -21473,7 +21473,7 @@ mod visit_accounting_tests {
                     assert_eq!(roots.as_slice(), &[2, 5, 9]);
                 }
                 drop(result);
-                drop(deadline_control);
+                let _ = deadline_control;
                 let observed = stop.min(34);
                 assert_eq!(
                     sites,
@@ -21552,7 +21552,7 @@ mod visit_accounting_tests {
                     "refusal ordinal {stop}"
                 );
                 drop(result);
-                drop(deadline_control);
+                let _ = deadline_control;
                 assert_eq!(
                     clock_sites,
                     expected_sites[..stop - 1],

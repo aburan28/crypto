@@ -247,7 +247,7 @@ impl Fp {
         }
         let z = self.to_mont(z);
         let mut c = self.pow(z, q);
-        let mut x = self.pow(a, (q + 1) / 2);
+        let mut x = self.pow(a, q.div_ceil(2));
         let mut t = self.pow(a, q);
         let mut m = s;
         while t != self.one() {
@@ -397,7 +397,7 @@ impl Curve64 {
                     (Some(_), None) => None,
                 };
             }
-            base = base.and_then(|b| Some(self.double(b)));
+            base = base.map(|b| self.double(b));
             e >>= 1;
         }
         acc
@@ -519,7 +519,7 @@ pub fn is_prime_u64(n: u64) -> bool {
         if n == small {
             return true;
         }
-        if n % small == 0 {
+        if n.is_multiple_of(small) {
             return false;
         }
     }
@@ -954,9 +954,7 @@ pub fn collect_relations(
     let mut since: Vec<u64> = Vec::with_capacity(WALKS);
     let mut termv: Vec<bool> = Vec::with_capacity(WALKS);
     for _ in 0..WALKS {
-        let Some((r, a, b)) = restart(&mut stats) else {
-            return None;
-        };
+        let (r, a, b) = restart(&mut stats)?;
         cw.push(r);
         aw.push(a);
         bw.push(b);
