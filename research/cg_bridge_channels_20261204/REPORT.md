@@ -65,7 +65,8 @@ non-linear interactions with another target (open). [pcc:unverified]
 
 ## Evidence behind the census
 
-Each line is a toy-scale observation recorded on 2026-12-04. The
+Each line is a toy-scale observation recorded on 2026-12-04 and 2026-12-05
+(UTC). The
 computations behind them are parameter-side evaluations — embedding
 degrees, an endomorphism's action, unit-group orders, hash collision
 rates — which `AGENTS.md` ("Research Gate", §1) keeps out of the tree, so
@@ -188,8 +189,8 @@ For example `git show 8034a798add:research/cg_bridge_channels_20261204/pairing_p
 | closure | session-log entry, restored after the #6907 merge dropped it | crypto #6910 |
 | closure | ledger made self-contained | crypto #6914 |
 
-Session-log entries: `docs/session-logs/2026-12-04.md` (the four rounds)
-and the closure entry in `docs/session-logs/2026-12-05.md`. Conductor
+Session-log entries: rounds 1 and 2 in `docs/session-logs/2026-12-04.md`,
+rounds 3 and 4 and the closure entry in `docs/session-logs/2026-12-05.md`. Conductor
 could not be attached to this lane's rounds: the control plane's only
 reachable project is bound to another repository and the project
 configured for this repository does not exist on it; the checks were run
