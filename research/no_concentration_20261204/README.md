@@ -248,3 +248,49 @@ then the same for `BagSeparator.lean`, then
 `LEAN_PATH="D:$(lake env printenv LEAN_PATH)" $(lake env which lean) -R D D/BridgeSep.lean`;
 `BagSeparator.lean` alone also checks as the other files do
 (`cat BagSeparator.lean bag_separator_audit_checks.lean | lake env lean`).
+
+## 12. The chain from fibre bounds (RectangleFibre.lean, Door4FromFibres.lean, Door4Network.lean — added 2026-12-05)
+
+The step from the fibre form to the rectangle form, and the whole door-4
+chain as one Lean implication. Same environment as section 11; audits
+clean (5 + 1 + 3 theorems on the standard three axioms, no `sorryAx`).
+
+- **`RectangleFibre.lean`** (self-contained; an abstract relation `rel`):
+  `sides_bounded` — if `S × T` lies in `rel` and each `s ∈ S` is completed
+  by at most `E` elements (and symmetrically for `t ∈ T`), each nonempty
+  side has at most `E` elements (section 2, steps 2-5);
+  `rectangle_bound_of_fibres` — with `E = 2 ^ (d - l + eps)` and
+  `d - l = b / 2` the rectangle has at most `2 ^ (b + 2 * eps)` points;
+  `cover_lower`, `cover_ge_of_covered` — a relation of `2 ^ (2b)` points
+  covered by `cover` rectangles of that size has `cover ≥ 2 ^ (b - 2eps)`
+  (step 8; the step `2 ^ (b - 2eps) * 2 ^ (b + 2eps) = 2 ^ (2b)` needs
+  `2 * eps ≤ b` in natural subtraction).
+- **`Door4FromFibres.lean`** (imports Door4Chain):
+  `door1_closed_of_fibres` — fibre bounds on the monochromatic rectangles
+  of a kind `Good`, the rectangle bound on the other monochromatic
+  rectangles, a monochromatic cover with `cover ≤ 2 ^ (w + 1)`, and
+  `|rel| = 2 ^ (2b)` give `¬ (w ≤ b / 3)`.
+- **`Door4Network.lean`** (imports BridgeSep): `door1_closed_of_split`
+  and `door1_closed_of_tree_decomposition` — for a constraint system
+  whose scopes are cliques of an edge relation with a tree decomposition
+  of width at most `w`, the split and the cover come from BridgeSep.
+
+In the split model the A-part of the z-pattern is carried by the
+A-assignment alone, so section 2's step 3 ("the pattern `u(s)` is well
+defined") is the model, and the geometry step is the containment of `T`
+in the set of assignments that complete one `s₀ ∈ S`.
+
+What stays a hypothesis (each is named in the file headers):
+
+- `hcard` — the relation has one point per pair: `2 ^ (2b)` of them;
+- `hfib` — the anti-concentration form (star) on the cubes `{s} × β` and
+  `α × {t}` for the rectangles of kind `Good`: `hScale` through the Azuma
+  bound and the assembly arithmetic;
+- `hdisp` — the rectangle bound for the rectangles that are not `Good`:
+  the D1-D4 dispatches (D1's injectivity is in Door4Chain; the D2-D4
+  counting is not in Lean);
+- the modelling of `M_p` as a constraint system with a tree decomposition.
+
+Reproduction: `cat RectangleFibre.lean rectangle_fibre_audit_checks.lean | lake env lean`;
+the other two as in section 11, with `Door4Chain.olean` and
+`RectangleFibre.olean` compiled after `BridgeSep.olean`.
