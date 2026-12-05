@@ -117,6 +117,13 @@ pre-registered. Two bit sizes only: the skeleton's own b = 8..12 secant
 (1.50) overstates its five-point slope (1.225), so the long-run slope of
 the step is not claimed. [pcc:unverified]
 
+**A third bit size** (`erratum_rows_b16.json`: b = 16, 1 restart, min-fill
+analysis only, no validation at that size; `thue-chain-4` did not finish
+within its time-box). Lower bounds: skeleton 29, signed gadget 31, full
+step 73, `thue-chain-3` 74. The gadget is exactly linear (21, 26, 31:
+1.25 per bit); the step runs 49, 60, 73, which is 3.0 per bit over
+b = 8..16, and its lead over the gadget widens: 28, 34, 42. [pcc:unverified]
+
 **What does not change.** The signed gadget table and its 1.250/bit slope:
 the `thue-signed` rows are identical pre- and post-fix and reproduce here
 (lower bounds 21 and 26). The skeleton. The campaign's conclusion: the
