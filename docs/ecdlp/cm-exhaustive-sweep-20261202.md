@@ -39,7 +39,7 @@ prime-field curves, with three sharp positive by-products.
   the fundamental discriminant satisfies D_f ≡ 5 (mod 8) with f odd.
   Corollaries: no j = 1728-anomalous curves exist; anomalous families
   D = −7, −23, −31, … (|D| ≡ 7 mod 8) are impossible. Confirmed over
-  1,639,722 census classes below 2^32 with |D| ≤ 10^6: zero violations.
+  1,639,722 census classes below 2^32 with |D| ≤ 10^6: zero violations. [pcc:unverified]
 
 ## Exhaustive results
 
@@ -81,7 +81,7 @@ discriminants ≤ 2000 realizes k ≤ 6 classes in the p < 2^28 sweep; the
 proper pairing-friendly instances there (16, spread over 12
 discriminants) include an MNT-style k = 3 curve with CM by the Heegner
 order D = −163 (p = 1,529,387, n = 1,527,247), constructed and solved
-end to end via Weil-pairing transfer to F_{p³}^*.
+end to end via Weil-pairing transfer to F_{p³}^*. [pcc:unverified]
 
 ## End-to-end controls (all verified)
 
@@ -90,24 +90,41 @@ end to end via Weil-pairing transfer to F_{p³}^*.
   anomalous curve — each solved in milliseconds vs √p group operations.
 - **MOV transfers**: supersingular k = 2 (p = 67,109,323) and MNT-style
   k = 3 / D = −163 (above), with the discrete log solved in F_{p^k}^*.
-- **Folding cap** simulation: √m scaling exact; scalar folding a net loss.
+- **Folding cap** simulation: √m scaling exact; scalar folding a net loss. [pcc:unverified]
 
-## New implementation-level findings
+## Implementation notes
 
-1. **Naive-lift Smart fails silently on j = 0 anomalous curves.** Every
-   short-Weierstrass lift with a₄ = 0 has j = 0 exactly — pinned at the
-   canonical-lift j — so the formal parameter of p·P̃ has valuation 2
-   (measured, for all such lifts) and the standard p²-precision
-   extraction degenerates (ψ ≡ 0). Fix: check the valuation and perturb
-   a₄ → a₄ + c·p (c = 1, 2). Note a₄ = p³ is again degenerate — always
-   use the valuation check, not a fixed "large" perturbation.
+1. **Smart's attack on j = 0 anomalous curves needs a non-degenerate lift.**
+   The formal parameter of p·P̃ has valuation 2 for every short-Weierstrass
+   lift with a₄ ≡ 0 (mod p²), so the standard p²-precision extraction
+   gives nothing there; lifts with v(a₄) = 1 give valuation 1. This is the
+   rule of hypothesis `H-CZLIFT-889c9d` (crypto-autoresearcher ledger,
+   status supported): v_p(z([p]P̂)) ≥ 2 iff v_p(Δj) ≥ 2e, e = 3 at j = 0,
+   and v(Δj) = 3·v(a₄). The first version of this note called it a new
+   finding; it is a replication at larger primes. Operational form: check
+   that the valuation is 1, otherwise lift with a₄ + c·p.
 2. **Supersingular pairing-transfer cofactor trap.** E(F_{p²}) ≅
    (Z/(4r))², so a cofactor containing r annihilates every point; the
    cofactor must be the *prime-to-r part* of #E(F_{p²}).
-3. Walk-design artifacts for simulations: fixed multi-branch additive
+2. Walk-design artifacts for simulations: fixed multi-branch additive
    walks degenerate to arithmetic progressions (deterministic branch
    evolution); same-function two-walk simulations trap in disjoint
    cycles. Use keyed-hash steps / the random-walk birthday model.
+
+## Follow-up (2026-12-05)
+
+`research/cm_pairing_census_20261204/README.md` carries the rest of the
+campaign with its scripts and data:
+
+- Pell census, k ∈ {3,4,6}, \|D\| ≤ 2000, p < 2^64: 35 prime-order
+  instances, largest p = 8,122,501, none between 2^23 and 2^64.
+- φ(k) = 4 census, k ∈ {5,8,10,12}: 74 instances for p < 2^30 and 76 for
+  p < 2^32 (\|D\| ≤ 2000); D = −3 gives 14 of the 30 k = 12 instances
+  below 2^30, 13 of them with trace 6u² + 1.
+- LMFDB `av_fq` cross-check (dimension 1, complete for q ≤ 500): 93/93
+  primes match the class count 2⌊2√p⌋ + 1 and 52/52 census instances carry
+  the right trace.
+- Replication of the lift rule above at p = 8269, 9241, 10267, 11719.
 
 ## Extremes in the universe (p < 2^24)
 
@@ -126,7 +143,7 @@ beyond the |Aut| ≤ 6 folding factor. Literature: Waterhouse 1969 (trace
 existence), Smart 1999 / SSSA, MNT 2001 and the Freeman–Scott–Teske
 taxonomy (this census is a toy-scale exhaustive instance of that
 program), Jao–Miller–Venkatesan (class random-reducibility),
-Wiener–Zuccherato / GLV (orbit folding).
+Wiener–Zuccherato / GLV (orbit folding). [pcc:unverified]
 
 ## Reproduce
 
