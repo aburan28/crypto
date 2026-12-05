@@ -15,7 +15,7 @@
 //! cargo run --release --example special_j_fall_degree -- --p 1009 --m 2 --b 6
 //! ```
 
-use crypto_lib::cryptanalysis::f4_fp::{self, f4, normalise, F4Options, Ordering, Poly};
+use crypto_lib::cryptanalysis::f4_fp::{f4, normalise, F4Options, Ordering, Poly};
 use crypto_lib::cryptanalysis::semaev_prime_poly::Curve;
 use serde_json::json;
 use std::collections::BTreeMap;
@@ -44,7 +44,11 @@ fn legendre(rhs: u64, p: u64) -> u64 {
     if rhs == 0 {
         return 0;
     }
-    if powmod(rhs, (p - 1) / 2, p) == 1 { 1 } else { p - 1 }
+    if powmod(rhs, (p - 1) / 2, p) == 1 {
+        1
+    } else {
+        p - 1
+    }
 }
 fn group_order(p: u64, a: u64, b: u64) -> u64 {
     let mut count: i128 = 1;
@@ -58,7 +62,7 @@ fn group_order(p: u64, a: u64, b: u64) -> u64 {
 fn is_nonsingular(p: u64, a: u64, b: u64) -> bool {
     let a3 = mulmod(mulmod(a % p, a % p, p), a % p, p);
     let b2 = mulmod(b % p, b % p, p);
-    (mulmod(4, a3, p) + mulmod(27, b2, p)) % p != 0
+    !((mulmod(4, a3, p) + mulmod(27, b2, p)) % p).is_multiple_of(p)
 }
 fn matched_generics(p: u64, target: u64, k: usize) -> Vec<(u64, u64)> {
     let mut out = Vec::new();
@@ -133,11 +137,20 @@ fn monomials_le(n: usize, d: u32) -> (Vec<Vec<u32>>, BTreeMap<Vec<u32>, usize>) 
 }
 
 fn poly_degree(f: &Poly) -> u32 {
-    f.iter().map(|(e, _)| e.iter().sum::<u32>()).max().unwrap_or(0)
+    f.iter()
+        .map(|(e, _)| e.iter().sum::<u32>())
+        .max()
+        .unwrap_or(0)
 }
 
 /// Rows of `{ t·f : deg(t) <= d - deg(f) }` as sparse vectors over the monomial index.
-fn shift_rows(polys: &[Poly], d: u32, n: usize, index: &BTreeMap<Vec<u32>, usize>, p: u64) -> Vec<Vec<(usize, u64)>> {
+fn shift_rows(
+    polys: &[Poly],
+    d: u32,
+    n: usize,
+    index: &BTreeMap<Vec<u32>, usize>,
+    p: u64,
+) -> Vec<Vec<(usize, u64)>> {
     let mut rows = Vec::new();
     for f in polys {
         let df = poly_degree(f);
@@ -194,7 +207,13 @@ fn rank_mod(rows: &[Vec<(usize, u64)>], ncols: usize, p: u64) -> usize {
     rank
 }
 
-fn deficit_profile(generators: &[Poly], gb: &[Poly], n: usize, max_d: u32, p: u64) -> Vec<(u32, usize, usize, i64)> {
+fn deficit_profile(
+    generators: &[Poly],
+    gb: &[Poly],
+    n: usize,
+    max_d: u32,
+    p: u64,
+) -> Vec<(u32, usize, usize, i64)> {
     let mut out = Vec::new();
     for d in 1..=max_d {
         let (_, index) = monomials_le(n, d);
@@ -210,11 +229,17 @@ fn deficit_profile(generators: &[Poly], gb: &[Poly], n: usize, max_d: u32, p: u6
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let get = |name: &str| -> Option<String> { args.iter().position(|a| a == name).map(|i| args[i + 1].clone()) };
+    let get = |name: &str| -> Option<String> {
+        args.iter()
+            .position(|a| a == name)
+            .map(|i| args[i + 1].clone())
+    };
     let p: u64 = get("--p").map(|v| v.parse().unwrap()).unwrap_or(1009);
     let m: usize = get("--m").map(|v| v.parse().unwrap()).unwrap_or(2);
     let bdeg: u64 = get("--b").map(|v| v.parse().unwrap()).unwrap_or(6);
-    let zs: Vec<u64> = get("--z").map(|v| v.split(',').filter_map(|s| s.parse().ok()).collect()).unwrap_or_else(|| vec![1]);
+    let zs: Vec<u64> = get("--z")
+        .map(|v| v.split(',').filter_map(|s| s.parse().ok()).collect())
+        .unwrap_or_else(|| vec![1]);
     let mut records = Vec::new();
     let k: usize = get("--matches").map(|v| v.parse().unwrap()).unwrap_or(1);
     let special = [("j=0", 0u64, 1u64), ("j=1728", 1u64, 0u64)];
@@ -236,14 +261,20 @@ fn main() {
                     gens.push(normalise(&mem, p, Ordering::Grevlex));
                 }
                 let max_degree = bdeg as u32 + 12;
-                let opts = F4Options::new(Ordering::Grevlex, max_degree).with_budget(Duration::from_secs(120));
+                let opts = F4Options::new(Ordering::Grevlex, max_degree)
+                    .with_budget(Duration::from_secs(120));
                 let rep = f4(&gens, m, p, &opts);
                 if rep.timed_out {
                     println!("p={p} {arm} m={m} B={bdeg} z={z}: F4 timed out; skipped");
                     continue;
                 }
                 let profile = deficit_profile(&gens, &rep.basis, m, max_degree, p);
-                let ell_fd = profile.iter().rev().find(|(_, _, _, d)| *d > 0).map(|(d, _, _, _)| *d).unwrap_or(0);
+                let ell_fd = profile
+                    .iter()
+                    .rev()
+                    .find(|(_, _, _, d)| *d > 0)
+                    .map(|(d, _, _, _)| *d)
+                    .unwrap_or(0);
                 let peak = profile.iter().map(|(_, _, _, d)| *d).max().unwrap_or(0);
                 println!(
                     "p={p} {arm:18} m={m} B={bdeg:2} z={z}: N={n_order} D={} ell_fd={ell_fd} peak_deficit={peak}",
@@ -260,7 +291,8 @@ fn main() {
         }
     }
     if let Some(path) = get("--json") {
-        let doc = json!({"schema": "special-j-fall-degree/v1", "date": "2026-12-01", "records": records});
+        let doc =
+            json!({"schema": "special-j-fall-degree/v1", "date": "2026-12-01", "records": records});
         std::fs::write(&path, serde_json::to_string_pretty(&doc).unwrap()).unwrap();
         println!("wrote {path}");
     }

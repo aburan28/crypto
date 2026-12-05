@@ -7,8 +7,9 @@
 //! worktree's sparse checkout.
 
 use crypto_lib::cryptanalysis::ec_ic_graph::{
-    build_factor_base, build_pair_graph, collect_relations, curve_order_bsgs, find_prime_order_curve,
-    graph_ic_dlp, is_prime_u64, pollard_rho_u64, Curve64, Echelon, Fp, GraphIcOptions,
+    build_factor_base, build_pair_graph, collect_relations, curve_order_bsgs,
+    find_prime_order_curve, graph_ic_dlp, is_prime_u64, pollard_rho_u64, Curve64, Echelon, Fp,
+    GraphIcOptions,
 };
 use crypto_lib::cryptanalysis::research_bench::bench_curves_j0;
 use num_bigint::BigUint;
@@ -52,7 +53,13 @@ fn big_add(
     Some((x3, y3))
 }
 
-fn big_mul(p: &BigUint, a: &BigUint, k: u64, x: &BigUint, y: &BigUint) -> Option<(BigUint, BigUint)> {
+fn big_mul(
+    p: &BigUint,
+    a: &BigUint,
+    k: u64,
+    x: &BigUint,
+    y: &BigUint,
+) -> Option<(BigUint, BigUint)> {
     let mut acc: Option<(BigUint, BigUint)> = None;
     let mut base = Some((x.clone(), y.clone()));
     let mut e = k;
@@ -73,14 +80,22 @@ fn big_mul(p: &BigUint, a: &BigUint, k: u64, x: &BigUint, y: &BigUint) -> Option
 fn main() {
     let mut failures = Vec::new();
     let mut check = |name: &str, ok: bool, detail: String| {
-        println!("{:<52} {} {}", name, if ok { "PASS" } else { "FAIL" }, detail);
+        println!(
+            "{:<52} {} {}",
+            name,
+            if ok { "PASS" } else { "FAIL" },
+            detail
+        );
         if !ok {
             failures.push(name.to_string());
         }
     };
 
     // 0. what do the bench curves actually contain?
-    for (bits, params) in bench_curves_j0().iter().filter(|(b, _)| [16u32, 20, 24].contains(b)) {
+    for (bits, params) in bench_curves_j0()
+        .iter()
+        .filter(|(b, _)| [16u32, 20, 24].contains(b))
+    {
         println!(
             "bench {bits:>2} bits: name={} p={} a={} b={} gx={} gy={} n={}",
             params.name, params.p, params.a, params.b, params.gx, params.gy, params.n
@@ -124,7 +139,11 @@ fn main() {
             }
         }
     }
-    check("scalar_mul vs BigUint", mismatch.is_none(), mismatch.unwrap_or_default());
+    check(
+        "scalar_mul vs BigUint",
+        mismatch.is_none(),
+        mismatch.unwrap_or_default(),
+    );
 
     for k in [14u64, 15, 33, 344, 345, 65866] {
         if let Some(pt) = curve.scalar_mul(k, g) {
@@ -142,13 +161,24 @@ fn main() {
         Some((order, gen)) => check(
             "BSGS order vs published n",
             order == n,
-            format!("order={order} published={n} vanishes={}", probe.scalar_mul(order, gen).is_none()),
+            format!(
+                "order={order} published={n} vanishes={}",
+                probe.scalar_mul(order, gen).is_none()
+            ),
         ),
-        None => check("BSGS order vs published n", false, "BSGS returned None".into()),
+        None => check(
+            "BSGS order vs published n",
+            false,
+            "BSGS returned None".into(),
+        ),
     }
 
     // 4. [n]G == O
-    check("[n]G = O on 16-bit bench curve", curve.scalar_mul(n, g).is_none(), String::new());
+    check(
+        "[n]G = O on 16-bit bench curve",
+        curve.scalar_mul(n, g).is_none(),
+        String::new(),
+    );
 
     // 5. rho on a known scalar
     let d_true = 33566u64;
@@ -157,9 +187,17 @@ fn main() {
         Some(d) => check(
             "rho recovers known scalar",
             d == d_true || curve.scalar_mul(d, g) == Some(q),
-            format!("d={d} exact={} valid_dlog={}", d == d_true, curve.scalar_mul(d, g) == Some(q)),
+            format!(
+                "d={d} exact={} valid_dlog={}",
+                d == d_true,
+                curve.scalar_mul(d, g) == Some(q)
+            ),
         ),
-        None => check("rho recovers known scalar", false, "rho exhausted steps".into()),
+        None => check(
+            "rho recovers known scalar",
+            false,
+            "rho exhausted steps".into(),
+        ),
     }
 
     // 6. 31-bit prime-order curve search
@@ -210,7 +248,10 @@ fn main() {
     check(
         "16-bit e2e IC known answer",
         report.verified_dg_eq_q && report.recovered_d == small_d.to_string(),
-        format!("recovered={} failed={:?}", report.recovered_d, report.failed),
+        format!(
+            "recovered={} failed={:?}",
+            report.recovered_d, report.failed
+        ),
     );
 
     // 8. synthetic linear algebra: sparse rows with a known solution
@@ -219,12 +260,7 @@ fn main() {
         let fexp = Fp::new(n);
         let dim = 12usize;
         let mut state = 0x1234_5678u64;
-        let truth: Vec<u64> = (0..dim)
-            .map(|_| {
-                let v = splitmix(&mut state) % n;
-                v
-            })
-            .collect();
+        let truth: Vec<u64> = (0..dim).map(|_| splitmix(&mut state) % n).collect();
         let mut basis = Echelon::new(dim);
         let mut pushed = 0;
         for _ in 0..400 {
@@ -291,9 +327,18 @@ fn main() {
             truth[need - 1] = d_true;
         }
         if let Some((basis, _)) = collect_relations(
-            &curve, g, q4, &fb.points, &graph, &fexp, need, 2_000_000, 31337, 1 << 10,
+            &curve,
+            g,
+            q4,
+            &fb.points,
+            &graph,
+            &fexp,
+            need,
+            2_000_000,
+            31337,
+            1 << 10,
         ) {
-            for (k, row) in basis.rows.iter().enumerate() {
+            for (_k, row) in basis.rows.iter().enumerate() {
                 let mut acc = 0u64;
                 for col in 0..need {
                     acc = fexp.add(acc, fexp.mul(row[col], fexp.to_mont(truth[col])));
@@ -321,7 +366,16 @@ fn main() {
         let q3 = curve.scalar_mul(d_true, g).unwrap();
         let need = fb.points.len() + 1;
         let collected = collect_relations(
-            &curve, g, q3, &fb.points, &graph, &fexp, need, 5_000_000, 4242, 1 << 12,
+            &curve,
+            g,
+            q3,
+            &fb.points,
+            &graph,
+            &fexp,
+            need,
+            5_000_000,
+            4242,
+            1 << 12,
         );
         match collected {
             Some((basis, _st)) => {
@@ -364,7 +418,8 @@ fn main() {
                                 support.len(),
                                 fexp.from_mont(row[need]),
                                 fexp.from_mont(acc),
-                                (fexp.from_mont(row[need]) as i64 - fexp.from_mont(acc) as i64).rem_euclid(curve.n as i64),
+                                (fexp.from_mont(row[need]) as i64 - fexp.from_mont(acc) as i64)
+                                    .rem_euclid(curve.n as i64),
                             );
                         }
                     }
@@ -375,7 +430,11 @@ fn main() {
                     format!("bad_rows={bad}/{}", basis.rows.len()),
                 );
             }
-            None => check("collected rows satisfy true logs", false, "no full rank".into()),
+            None => check(
+                "collected rows satisfy true logs",
+                false,
+                "no full rank".into(),
+            ),
         }
     }
 
