@@ -233,3 +233,7 @@ shasum -c RESULTS_HASHES.txt
 Seeds and every source of randomness are listed in `seed-manifest.json`
 (sha256 in `RESULTS_HASHES.txt`). Files: `run1.log` is the stdout of the
 committed run. Environment: SageMath 10.10.rc0, CPython 3.14.3, darwin/arm64.
+
+The PNG is the 150 dpi render reduced to a 256-colour palette (about 48 KB),
+so that it stays in Git under the repository's 64 KiB data-file limit
+(`tools/artifacts/artifacts.py`). The PDF figure is the full-colour render.
