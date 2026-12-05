@@ -13,7 +13,7 @@ discriminating experiment. `[pcc:unverified]`
 |---|---|---|---|
 | C1 | richer move sets (ray-class levels, conductor-n, level structures) | 1 (linear) / 3 (escape branch) | **linear branch measured at toys** (this round, conductors 2 and 5) |
 | C2 | bilinear pairings (Weil/Tate/Frey–Rück) | 2 | **measured dead** (this round, 5 instances) |
-| C3 | point-to-class encodings | 3 | **open — the main target** |
+| C3 | point-to-class encodings | 3 | **decomposed** (this round): branch (a) = C2-priced, branch (b) = Lane-1-obstructed; open core = non-equivariant computable invariants |
 | C4 | self-pairing-type invariants | 3 | pairing reduction verified; ordinary-CM analogue unfound — residue open |
 | C5 | vectorization oracle as a charged primitive | 1 | priced, inert without C3 |
 | C6 | model-vs-reality cost gap | accounting | conservative direction, recorded |
@@ -102,7 +102,26 @@ equivariant maps.
 - *Discriminator*: any candidate encoding, run at toy scale against the
   equivariance and descent-consistency checks; a surviving candidate
   then needs its charged cost measured against √N.
-- *Status*: **open — this is where a bridge would have to come from.**
+- *Decomposed this round* (`C3_DICHOTOMY.md`, `c3_capacity.sage`,
+  frozen in C3_CAPACITY_RESULTS.json): an encoding must WRITE d into a
+  class-side alphabet of capacity >= N. The conductor splits it:
+  (a) conductor r (the only divisor, prime) — r-level arithmetic
+  lives in the r-division field, the C2 channel at its measured price
+  (k = 30/176/966 at the toys, r-1 at generic61); (b) conductor
+  coprime to r — the whole level/fiber alphabet is D-free public
+  structure (round 2), so the writing map is a computable invariant
+  of Q valued in public data — the Lane-1 selector world, closed
+  non-exact on P-192. Measurements: M1 subgroup quotients are D-free
+  (j(E/<[d]G>) = j(E_0) for all d — the quotient by the challenge
+  subgroup is the endomorphism pi - [1] itself); M2 the capacity
+  ladder (Frobenius-algebra units: inert n^2-1 / split (n-1)^2 /
+  ramified n(n-1); hosting r values needs conductor ~ sqrt(r) —
+  measured 11/17/19/37 vs sqrt(r) ~ 8/12/19/31); M3 the k-pricing
+  refrozen. **Open core**: a non-equivariant computable invariant of
+  Q valued in D-free class data, an alphabet outside the level/fiber
+  family, or C4's residue. None exhibited.
+- *Status*: **decomposed — the open core is the non-equivariant
+  computable-invariant class.**
 
 ## C4 — self-pairing-type invariants
 
