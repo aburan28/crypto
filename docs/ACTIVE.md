@@ -28,11 +28,13 @@ Previous pinned goal: Develop and independently validate a Rust index-calculus m
 Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrough for the DLP in Jacobians of genus g >= 2 hyperelliptic curves over prime fields: a measured, fully charged improvement in exponent or constant over the lab's best index calculus, and over matched rho where IC already wins. Targets: genus 3 prime-order Jacobians (exponent 1 via a transfer to a plane quartic and Diem's index calculus, against 4/3 for double large prime and 3/2 for rho), genus 2 (no known IC beats rho's exponent, so constants and structure), and the genus-g exponent ladder. (Owner, 2026-11-20. Previous goal, kept for reference: subexponential IC for ordinary elliptic curves over prime fields.)
 
 ## Active items
-- [x] Export per-matrix quotient-F4 telemetry from m31_native via a new committed entry point (`src/bin/matrix_telemetry.rs`): `producer_json` records only `"matrices": len()`, discarding `MatrixStat` columns/rows/nonzeros, which left a reported 6-summand preprocessing count uncheckable. Exact counts only; pinned producer path left byte-identical (Claude Code, completed 2026-12-05, branch claude/m31-matrix-telemetry-20261205, PR #6891)
 
+- [ ] Review and preregister generic one-step binary product reference fixtures (ChatGPT, started 2026-12-04, branch lane/one-step-binary-product-fixtures-20261204, PR #6890): source review and proposed correctness protocol in research/one_step_binary_product_fixtures_20261204/PROPOSAL.md; local lint and independent review pending.
 - [ ] Sub-quadratic PM-basis matrix generator for block Wiedemann (divide-and-conquer order basis + Karatsuba poly mult; `Generator::{Iterative,PmBasis,Auto}`), the study's open block-Wiedemann lever; verify same σ-basis as the iterative path, measure generator cost/wall vs L (Claude Code, started 2026-12-05, branch claude/lp-graph-pmbasis-20261205)
 
 - [ ] Reduce plane-quartic Picard reduction work with rank-based early exits and measure cold Diem on fresh synthetic targets (Codex, started 2026-12-05, branch codex/plane-quartic-rank-shortcuts-20261205) — PR #6887
+
+- [ ] Correct X6b quad-index packing above 64 factor-base points (Codex, started 2026-12-05, branch codex/fix-x6b-quad-packing-20261205).
 
 - [ ] Restore literature-watch tracking and journal custody for merged PR #6873 (ChatGPT, started 2026-12-04, branch lane/literature-watch-custody-20261204, PR #6877): original source record and journal restored; review and hosted checks pending.
 - [ ] Assess evidence and defensive security-estimate scope of ePrint 2026/3122 (ChatGPT, started 2026-12-04, branch lane/supersingular-source-risk-review-20261204, PR #6873): proposal in research/supersingular_source_risk_review_20261204/PROPOSAL.md; independent source review and prose checks pending.
