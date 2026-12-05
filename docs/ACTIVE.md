@@ -28,6 +28,8 @@ Previous pinned goal: Develop and independently validate a Rust index-calculus m
 Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrough for the DLP in Jacobians of genus g >= 2 hyperelliptic curves over prime fields: a measured, fully charged improvement in exponent or constant over the lab's best index calculus, and over matched rho where IC already wins. Targets: genus 3 prime-order Jacobians (exponent 1 via a transfer to a plane quartic and Diem's index calculus, against 4/3 for double large prime and 3/2 for rho), genus 2 (no known IC beats rho's exponent, so constants and structure), and the genus-g exponent ladder. (Owner, 2026-11-20. Previous goal, kept for reference: subexponential IC for ordinary elliptic curves over prime fields.)
 
 ## Active items
+- [x] Export per-matrix quotient-F4 telemetry from m31_native via a new committed entry point (`src/bin/matrix_telemetry.rs`): `producer_json` recorded only `"matrices": len()`, discarding `MatrixStat` columns/rows/nonzeros, which left a reported 6-summand preprocessing count uncheckable. Exact counts only; pinned producer path left byte-identical (Claude Code, completed 2026-12-05, branch claude/m31-matrix-telemetry-20261205, PR #6891)
+
 
 - [ ] Review ePrint 2026/3138 defensive EndRing security-estimate evidence (ChatGPT, started 2026-12-04, branch lane/endring-3138-source-review-20261204, PR #6895): proposal committed at research/endring_3138_source_review_20261204/PROPOSAL.md; manuscript retrieval, independent review and local validation pending.
 
