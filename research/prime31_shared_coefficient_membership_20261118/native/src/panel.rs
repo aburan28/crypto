@@ -84,8 +84,8 @@ pub fn prime31_target(base_size: usize, target: PanelTarget) -> Result<AffinePoi
             point.ok_or_else(|| "nonzero scalar unexpectedly produced infinity".into())
         }
         PanelTarget::Planted(index) => {
-            if index >= 8 {
-                return Err("planted panel index must be below 8".into());
+            if index >= 32 {
+                return Err("planted panel index must be below 32".into());
             }
             let slots = prime31_weighted_slots(base_size)?;
             let (indices, signs) = planted_word(base_size, index);
@@ -161,5 +161,14 @@ mod tests {
         );
         assert!((1..8)
             .any(|trial| { prime31_weighted_relation(2, PanelTarget::Planted(trial)).is_ok() }));
+    }
+
+    #[test]
+    fn planted_panel_supports_the_frozen_candidate_scan_range() {
+        assert!(prime31_weighted_relation(3, PanelTarget::Planted(31)).is_ok());
+        assert_eq!(
+            prime31_weighted_relation(3, PanelTarget::Planted(32)).unwrap_err(),
+            "planted panel index must be below 32"
+        );
     }
 }

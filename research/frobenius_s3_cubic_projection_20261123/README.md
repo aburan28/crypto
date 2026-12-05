@@ -396,6 +396,37 @@ All non-timing fields match on every run, including signed relation rows and the
 
 Build each checkout with `S3_OUTPUT_BIN=/absolute/path/to/binary RUSTC=rustc research/frobenius_s3_cubic_projection_20261123/run_m31_charted.sh larger-six 11781661 planted`, then run `python3 research/frobenius_s3_cubic_projection_20261123/bench_m31_resultant.py OLD NEW OUT.jsonl --repetitions 9`. Add `--seed-count 16 --repetitions 1` for the panel. The result is a fixed M31 six-summand reference improvement; a complete IC relation pipeline, Gröbner processing, and ECDLP solve were not timed in this comparison. [pcc:unverified]
 
+#### Matched six-summand native F4
+
+The completed F4 control uses the same public M31 curve, 16-abscissa factor base, seed 11781661, target, and complete ordered six-summand solution set as the composed-quartic resultant. It enumerates four-summand signed prefixes, then solves a two-variable suffix system for each of the 44,545 distinct nonidentity residual abscissae. Each suffix has two factor-base membership polynomials and one bivariate S3 equation. The current repository F4 finite-domain visitor uses Grevlex, degree cap 34, staircase stop 16, sibling batching, and four Rayon workers. Every returned pair passes signed point-sum verification before the ordered solutions are assembled. The resultant visits all 54,264 unordered six-multisets. Both arms rebuild their factor base and are timed through complete output recovery. [pcc:unverified]
+
+| Seed 11781661; nine fresh processes per target | Ordered roots | Current native F4 median | Composed resultant median | Median paired ratio | Minimum paired ratio |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Planted | 720 | 18.220 s | 44.28 ms | 417.70× | 365.14× |
+| Unplanted | 0 | 18.958 s | 44.14 ms | 423.45× | 366.80× |
+
+Arm order alternates between runs. All 18 F4 arms completed every residual system with no timeout, and the output sets agree with the resultant and independent signed-group arithmetic. External process wall time exceeds the sum of the two arm timers by a median of about 60 ms. The current-source F4 build needs `RUST_MIN_STACK=134217728` for its Rayon workers on this workload: the default and 32 MiB stacks aborted on overflow, and those attempts have no completed timing. Its per-worker elapsed aggregate is invalid on this host, so the records set it to `null`; the setup-inclusive F4 arm timer agrees with external wall. One planted/miss control with `F4_FP_LINEAR_ROOTS=1` completed in 18.419/19.450 seconds F4 and did not materially improve this workload. [pcc:unverified]
+
+The F4 source adapter selects exact byte ranges from the F4 parent and four children, pins the SHA-256 of each whole source file plus the GEMM dependency, and preserves the dependency closure. The measured binary used main source commit `056aa69f919` and Rust 1.100.0 on an AMD EPYC 9V74 host. Its SHA-256 is `bf36c8b913f2604bf4fab480f95175d72aba8cd4e0042041fd14508f75490899`. See the [nine-pair raw records](m31-six-current-f4-matched.jsonl), [linear-root control](m31-six-current-f4-linear-roots-smoke.jsonl), [benchmark driver](bench_m31_six_f4.py), and [current-source build wrapper](build_m31_current_f4.sh). The earlier five-summand F4 table uses a different, frozen November F4 source. [pcc:unverified]
+
+```sh
+CARGO_TARGET_DIR=/tmp/m31-f4-build S3_BUILD_ONLY=1 \
+  research/frobenius_s3_cubic_projection_20261123/build_m31_current_f4.sh
+python3 research/frobenius_s3_cubic_projection_20261123/bench_m31_six_f4.py \
+  /tmp/m31-f4-build/release/m31-current-f4-matched /tmp/m31-six-f4.jsonl \
+  --repetitions 9
+```
+
+The measured advantage is for this completed prefix-sliced native F4 formulation. The full 24-variable Boolean F4 presentation has no completed comparison here. Faugère's [F4 paper](https://wstein.org/129-05/refs/faugere_f4.pdf) describes matrix reduction for Gröbner bases; a basis computation is only part of solution recovery. This experiment times the complete output for the specified finite panel, not a full ECDLP solve. [pcc:unverified]
+
+#### Composed-resultant polynomial shapes
+
+The composed path now has direct formal-Sylvester checks for its polynomial branches. The scalar terminal step is tested with quadratic, repeated-root quadratic, linear, constant, and identically zero formal-degree-two inputs, paired with zero, low-degree, and degree-eight prefixes. The quartic norm is tested with monomial, generic nonmonic, fourth-power, and squared split-factor quartics, including shared factors and prefixes with vanishing leading terms. These checks compare values, including zero resultants, rather than only root sets. [pcc:unverified]
+
+An independent interpolation of the actual curve's composed quartic checked three target shapes against all 136 ordered factor-base pairs each. Of the 408 combinations, 406 used the degree-four norm, one made the final S3 quadratic linear, and one made the quartic cubic; both degeneracies used the formal-degree scalar fallback. All 408 values agreed with the formal composed resultant. Complete six-summand ordered roots for two target-at-base cases, the pair-sum case, and a seeded miss also agreed with the uncomposed resultant and signed group arithmetic. The tests keep the formal degrees when leading coefficients vanish. This covers every branch of this M31 implementation and the listed algebraic fixtures; it is not an exhaustive assertion about other curves or characteristic-two fields. [pcc:unverified]
+
+After the build command above, run `S3_PRIME_FIELD=/tmp/m31-f4-build/m31-field.rs cargo test --release --locked --manifest-path research/frobenius_s3_cubic_projection_20261123/native-current-f4-bench/Cargo.toml composed_tests -- --nocapture` to replay the four focused tests and the shape census. [pcc:unverified]
+
 #### Multi-target relation yield and basis processing
 
 The continuation uses seeds 11781661 through 11781676, with one planted and one unplanted target per seed. Each target runs in a fresh process with the 16-abscissa base rebuilt and charged. Both arms recover the complete ordered output and agree with independent signed group arithmetic. Every planted target has 720 ordered roots, one distinct signed relation row, and the same 258,864-row basis shape. Each miss has no row and a constant refutation. All 32 direct inputs have a nonzero degree-24 Boolean coefficient. [pcc:unverified]

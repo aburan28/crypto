@@ -1,6 +1,6 @@
 {
   "format": "correspondence-assessment-draft-v1",
-  "assessment_state": "bounded_evidence_finalized",
+  "assessment_state": "bounded_evidence_extended",
   "authority": "companion artifact; not a ledger record or certificate",
   "evidence_snapshot": {
     "producer": {
@@ -29,7 +29,7 @@
       "exact_source_composed_cover_tests": {
         "passed": 10,
         "total": 10,
-        "evidence_boundary": "production self-consistency; not an independent family-wide divisor-map oracle"
+        "evidence_boundary": "production self-consistency; separately specified divisor-map evidence is limited to the two frozen F7 fixtures"
       },
       "production_independent_adapter_harness": {
         "passed": 4,
@@ -44,6 +44,82 @@
           11
         ],
         "evidence_boundary": "independent field and group helpers but formula-mirroring; not an independent specification, CAS proof, or global isomorphism proof"
+      },
+      "independent_twisted_edwards_divisor_oracle": {
+        "passed": 1,
+        "total": 1,
+        "field": {
+          "p": 7
+        },
+        "model": {
+          "kind": "twisted_edwards",
+          "a": 5,
+          "d": 1,
+          "cover_shift": 0
+        },
+        "source_equation": "v^2=u^6+5*u^2+1",
+        "target_equation": "y^2=x^3+5*x+1",
+        "source_classes": 72,
+        "ordered_source_sums": 5184,
+        "associativity_triples": 373248,
+        "target_points": 12,
+        "ordered_target_pairs": 144,
+        "projective_boundary_points": 2,
+        "principal_zero_divisors": 2581,
+        "support_counters": {
+          "irreducible_quadratic_classes": 22,
+          "repeated_support_classes": 6,
+          "ordered_shared_support_pairs": 645,
+          "ordered_conjugate_support_pairs": 645
+        },
+        "composition_identities": [
+          "pi_* pi^*=[2]",
+          "pi^* pi_*=1+deck_*"
+        ],
+        "oracle_source_commit": "c2c81ba53512483c235484494f97e9297fabe310",
+        "workflow_head": "5a30dc6ac830c1e230432d7b47cb3830d296cee4",
+        "hosted_job_url": "https://github.com/isogeny-labs/crypto/actions/runs/46364740607/job/141667706949",
+        "test_runtime_seconds": 1.49,
+        "evidence_boundary": "exhaustive for this frozen finite fixture only; shared oracle core and published forward Edwards formulas, no independent global inverse atlas, no rational Z=0,Y=0 witness, and no live-subgroup or advantage inference"
+      },
+      "independent_scaled_edwards_divisor_oracle": {
+        "passed": 1,
+        "total": 1,
+        "field": {
+          "p": 7
+        },
+        "model": {
+          "kind": "scaled_edwards",
+          "c": 2,
+          "d": 5,
+          "effective_d": 3,
+          "cover_shift": 0
+        },
+        "source_equation": "v^2=u^6+3*u^2+6",
+        "target_equation": "y^2=x^3+3*x+6",
+        "source_classes": 24,
+        "ordered_source_sums": 576,
+        "associativity_triples": 13824,
+        "target_points": 4,
+        "ordered_target_pairs": 16,
+        "projective_boundary_points": 0,
+        "principal_zero_divisors": 2479,
+        "support_counters": {
+          "irreducible_quadratic_classes": 21,
+          "repeated_support_classes": 0,
+          "ordered_shared_support_pairs": 21,
+          "ordered_conjugate_support_pairs": 21
+        },
+        "composition_identities": [
+          "pi_* pi^*=[2]",
+          "pi^* pi_*=1+deck_*"
+        ],
+        "oracle_source_commit": "c2c81ba53512483c235484494f97e9297fabe310",
+        "workflow_head": "5a30dc6ac830c1e230432d7b47cb3830d296cee4",
+        "hosted_job_url": "https://github.com/isogeny-labs/crypto/actions/runs/46364740607/job/141667706949",
+        "test_runtime_seconds": 0.23,
+        "zero_repeated_support_interpretation": "expected and pinned because the source has no rational affine point; not treated as an unexecuted coverage check",
+        "evidence_boundary": "exhaustive for this frozen finite fixture only; shared oracle core and published forward Edwards formulas, no independent global inverse atlas, no rational Z=0 boundary witness, and no live-subgroup or advantage inference"
       },
       "cli_edwards_tests": {
         "passed": 4,
@@ -107,6 +183,51 @@
         "source_files_checked": 29,
         "proof_artifacts_checked": 1,
         "scope": "recorded source and proof-artifact bytes bound to the recorded Git tree"
+      },
+      {
+        "kind": "hosted_native_oracle_replay",
+        "focused_job_status": "success",
+        "workflow_conclusion": "failure",
+        "workflow_failure": {
+          "scope": "unrelated legacy certificates job",
+          "cause": "docs/curves/registry.json was 34,688,802 bytes and was read through the generic 33,554,432-byte input path; the 500,924-byte pinned certificate corpus was within its bound"
+        },
+        "oracle_source_commit": "c2c81ba53512483c235484494f97e9297fabe310",
+        "workflow_head": "5a30dc6ac830c1e230432d7b47cb3830d296cee4",
+        "workflow_run_id": 46364740607,
+        "workflow_url": "https://github.com/isogeny-labs/crypto/actions/runs/46364740607",
+        "job_id": 141667706949,
+        "job_url": "https://github.com/isogeny-labs/crypto/actions/runs/46364740607/job/141667706949",
+        "rust_toolchain": "1.98",
+        "commands": [
+          "cargo test --release --locked --test prime_edwards_twisted_transfer_oracle -- --nocapture --test-threads=1",
+          "cargo test --release --locked --test prime_edwards_scaled_transfer_oracle -- --nocapture --test-threads=1"
+        ],
+        "cold_release_build_seconds": 2652,
+        "test_runtime_seconds": {
+          "twisted": 1.49,
+          "scaled": 0.23
+        },
+        "emitted_counters": {
+          "twisted": {
+            "principal_zero_divisors": 2581,
+            "support": [22, 6, 645, 645],
+            "target_points": 12,
+            "boundary_points": 2
+          },
+          "scaled": {
+            "principal_zero_divisors": 2479,
+            "support": [21, 0, 21, 21],
+            "target_points": 4,
+            "boundary_points": 0
+          }
+        },
+        "source_paths": [
+          "tests/common/prime_split_sextic_oracle.rs",
+          "tests/prime_edwards_twisted_transfer_oracle.rs",
+          "tests/prime_edwards_scaled_transfer_oracle.rs"
+        ],
+        "scope": "native exhaustive replay for two frozen F7 fixtures; not a family-wide theorem, live-subgroup certificate, scaling result, solver, or computational-advantage result"
       }
     ]
   },
@@ -194,10 +315,15 @@
         "malformed-input, model-confusion, noncanonical-coordinate, and known-false exceptional-branch controls passed",
         "exact-source composed-cover suite passed 10/10, including pull-push, push-pull, homomorphism, exceptional-chart, and noncanonical-representative checks",
         "the adapter harness uses independent field and group helpers but mirrors the production formulas",
-        "the composed-cover suite is production self-consistency, not an independent family-wide divisor-map oracle",
+        "a separately specified principal-divisor/Picard oracle checks every class and ordered pair on the frozen twisted and scaled F7 fixtures before production comparison",
+        "the twisted fixture covers 72 source classes, 5184 ordered source sums, 373248 associativity triples, 12 target points, and 144 ordered target pairs",
+        "the scaled fixture covers 24 source classes, 576 ordered source sums, 13824 associativity triples, 4 target points, and 16 ordered target pairs",
+        "the pinned principal/support counters are twisted 2581 and (22,6,645,645), scaled 2479 and (21,0,21,21); the scaled zero is expected because its source has no rational affine point",
+        "the fixed-fixture oracle checks every source-class push/deck/pull comparison, every target pullback, and both degree-two composition identities",
+        "the two wrappers share one oracle core and published forward Edwards formulas; neither supplies an independent global inverse atlas or a rational Z=0,Y=0 witness",
         "the existing Charts.lean artifact proves denominator-qualified affine charts only, not the global P3 atlas"
       ],
-      "scope": "bounded implementation evidence for both P3 equations, runtime exceptional branches, coordinate round trips, target group law, and tested induced-map composition identities; no theorem-level global isomorphism or family-wide divisor-map claim"
+      "scope": "bounded implementation evidence for both P3 equations, runtime exceptional branches, coordinate round trips, target group law, and exhaustive induced-map checks on two frozen F7 fixtures; no theorem-level global isomorphism or family-wide divisor-map claim"
     },
     "subgroup_preservation": {
       "state": "unknown",
@@ -224,11 +350,11 @@
     "recovery_map": "pushforward on balanced divisor classes, validated only in the recorded bounded production fixtures",
     "scalar_multiplier": 2,
     "proof_artifact": null,
-    "claim_boundary": "runtime certificates and passing self-consistency tests are not an independent proof of family-wide divisor-map correctness or live-subgroup preservation"
+    "claim_boundary": "both composition identities are independently checked on every class of two frozen F7 fixtures; this is not a proof of family-wide divisor-map correctness or live-subgroup preservation"
   },
   "mechanism": {
     "proposed_benefit": "typed representation coverage and auditable induced maps for existing Edwards catalog records; no speed benefit is asserted",
-    "observed_bounded_result": "for every enumerated admitted model at p=5,7,11, the branch-complete P3 runtime adapter matched the formula-mirroring reference implementation, preserved the tested group law, and passed checked projective round trips; the composed production fixtures preserved the tested degree-two identities",
+    "observed_bounded_result": "for every enumerated admitted model at p=5,7,11, the branch-complete P3 runtime adapter matched the formula-mirroring reference implementation, preserved the tested group law, and passed checked projective round trips; a separately specified principal-divisor/Picard oracle exhaustively matched production arithmetic and both induced-map identities on the frozen twisted and scaled F7 fixtures",
     "prediction": "accepted inputs outside the enumerated small-field census will retain the same checked runtime behavior; theorem-level and scaling support remain open",
     "falsification_condition": "any admitted point without an image, failed projective round trip, model/field mismatch accepted as valid, group-law mismatch, or failed pull-push/push-pull certificate rejects the implementation claim",
     "assumptions": [
@@ -262,10 +388,13 @@
     "scaled d*c^2 mutation against required d*c^4",
     "wrong-T, one-quadric-only, all-zero, noncanonical, composite, and proof-range controls",
     "model-tag confusion between twisted and scaled inputs",
-    "production composed-cover self-consistency for pull-push, push-pull, and homomorphism identities; not an independent divisor-map oracle"
+    "production composed-cover self-consistency for pull-push, push-pull, and homomorphism identities",
+    "separately specified prime-place valuations, principal divisors, canonical Picard classes, complete source group tables, and short-Weierstrass target arithmetic on two frozen F7 fixtures",
+    "complete projective target census from both Edwards quadrics, with wrong model tag, corrupted T, wrong scaled d*c^2, altered Montgomery parameter, altered cover shift, and all nonzero projective-scaling controls",
+    "finite-fixture boundary: shared oracle core and published forward formulas, with no independent global inverse atlas or rational Z=0,Y=0 witness"
   ],
   "protocol": {
-    "parameter_scope": "all admissible twisted/scaled parameter tuples over p=5,7,11; live named rows are classification-only until accepted primality evidence exists",
+    "parameter_scope": "all admissible twisted/scaled parameter tuples over p=5,7,11 for the adapter harness, plus complete independent divisor-map checks for one frozen twisted F7 fixture and one frozen scaled F7 fixture; live named rows are classification-only until accepted primality evidence exists",
     "sample_selection": "complete enumeration inside the bounded small-field scope",
     "stopping_rules": "stop and retain the first mismatch while preserving totals and every failed control; no failed search is a nonexistence result",
     "invalidation_rules": "invalidate executable-construction or correctness support on a missing branch, mismatched model, non-bijective image set, group-law failure, composition failure, nondeterministic replay, or source/receipt mismatch",
@@ -279,7 +408,7 @@
       "the existing normalized degree-two split-sextic cover family"
     ],
     "parameters": "deterministically proved p>3 inside the repository proof range; exhaustive implementation diagnostics only at p=5,7,11",
-    "completed_scope": "accepted-input runtime construction, branch-complete per-input coordinate validation, bounded small-field adapter reference checks, focused composed-cover self-consistency, CLI and sweeper wiring, canonical catalog regeneration, and claim-boundary documentation",
+    "completed_scope": "accepted-input runtime construction, branch-complete per-input coordinate validation, bounded small-field adapter reference checks, exhaustive independent principal-divisor/Picard and induced-map replay for two frozen F7 fixtures, focused composed-cover self-consistency, CLI and sweeper wiring, canonical catalog regeneration, and claim-boundary documentation",
     "completeness_claim": "none beyond the explicit deterministic-prime runtime-construction scope and recorded bounded tests"
   },
   "composition": {
@@ -322,6 +451,30 @@
       "scope_limit": "denominator-qualified affine chart results only"
     },
     {
+      "kind": "independent_fixed_fixture_oracle",
+      "reference": "tests/common/prime_split_sextic_oracle.rs",
+      "scope_limit": "shared exact principal-divisor/Picard implementation for frozen split-sextic fixtures; not a family-wide theorem"
+    },
+    {
+      "kind": "independent_fixed_fixture_wrapper",
+      "reference": "tests/prime_edwards_twisted_transfer_oracle.rs",
+      "scope_limit": "one frozen twisted-Edwards F7 fixture"
+    },
+    {
+      "kind": "independent_fixed_fixture_wrapper",
+      "reference": "tests/prime_edwards_scaled_transfer_oracle.rs",
+      "scope_limit": "one frozen scaled-Edwards F7 fixture"
+    },
+    {
+      "kind": "hosted_native_oracle_replay",
+      "reference": "https://github.com/isogeny-labs/crypto/actions/runs/46364740607/job/141667706949",
+      "workflow_head": "5a30dc6ac830c1e230432d7b47cb3830d296cee4",
+      "oracle_source_commit": "c2c81ba53512483c235484494f97e9297fabe310",
+      "focused_job_status": "success",
+      "workflow_conclusion": "failure",
+      "scope_limit": "two frozen F7 fixtures only; the overall workflow failure came from the unrelated legacy certificates job reading the 34,688,802-byte registry through the generic 33,554,432-byte input path"
+    },
+    {
       "kind": "canonical_corpus",
       "reference": "docs/curves/odd-subgroup-transfer-certificates.json",
       "sha256": "fc6c144a1dffde21c0a25186d6cfcd607c2028660ada7afbaba33bb4fb928728"
@@ -339,7 +492,7 @@
   ],
   "claim_boundary": {
     "explicit_construction": "supported only for accepted deterministic-prime runtime inputs",
-    "map_correctness": "partial bounded implementation evidence; not a global formal isomorphism and not an independent family-wide divisor-map oracle",
+    "map_correctness": "partial bounded implementation evidence, including exhaustive independent checks on two frozen F7 fixtures; not a global formal isomorphism or an independent family-wide divisor-map oracle",
     "live_subgroup_preservation": "unknown for all 22 normalized bindings",
     "computational_advantage": "unknown",
     "scaling": "unknown",
@@ -351,7 +504,7 @@
     "obtain accepted field and annihilator primality evidence for each of the 22 normalized live bindings before assessing or promoting its named subgroup",
     "rerun each admitted generated-subgroup certificate path and the canonical replay after proof evidence is added",
     "provide an independent CAS/specification implementation or formally prove the global P3 atlas if theorem-level coordinate-map support is required",
-    "provide an independently specified divisor-map oracle or formal divisor-map proof if family-wide induced-map support is required",
+    "extend the independently specified divisor-map oracle beyond the two frozen fixtures or provide a formal divisor-map proof if family-wide induced-map support is required",
     "measure complete construction, transfer, destination, recovery, verification, failed-attempt, memory, and baseline costs before any advantage claim",
     "preserve structured unsupported outcomes and never report a failed search or rejected input as proof of nonexistence",
     "complete required packaging, CI, review, and evidence-signing gates before any official status change",

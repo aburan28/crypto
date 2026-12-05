@@ -21,6 +21,7 @@ const originals = Object.fromEntries(Object.entries(inputs).map(([key, path]) =>
     cwd: root,
     encoding: "utf8",
     maxBuffer: 128 * 1024 * 1024,
+    stdio: ["ignore", "pipe", "pipe"],
   })),
 ]));
 
@@ -56,6 +57,22 @@ const widePilot = (model) =>
   directShort(model) && model.p === "5902977611310272157103";
 const normalizedPrime = (model) =>
   model.field.startsWith("fp-") && model.form !== "y^2=x^3+a*x+b";
+
+test("genus-3 rational-cover constructor is bound as an implementation dependency", () => {
+  const sourcePath = "src/prime_hyperelliptic/rational_cover.rs";
+  const ledger = JSON.parse(readFileSync(join(root, "docs/curves/cover-transfer-assessments.json")));
+  const artifact = ledger.source_artifacts.find((row) => row.path === sourcePath);
+  assert.notEqual(artifact, undefined, "rational-cover source artifact missing");
+  assert.equal(
+    artifact.role,
+    `exact implementation-version dependency: ${sourcePath}`,
+  );
+  assert.equal(artifact.freshness.status, "supported");
+  assert.equal(
+    artifact.sha256,
+    createHash("sha256").update(readFileSync(join(root, sourcePath))).digest("hex"),
+  );
+});
 
 // Join mutations must fail at the catalog join; proof-boundary mutations must
 // fail at their dedicated classifier/count controls. Every case must stop
@@ -126,7 +143,9 @@ export function legacyFormulaSnapshotBytes() {
         writeFileSync(join(fixture, path), JSON.stringify(data[key]));
       }
       const result = spawnSync(process.execPath, [join(fixture, generator), "--write"], {
-        encoding: "utf8", timeout: 30_000,
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "pipe"],
+        timeout: 30_000,
       });
       assert.equal(result.error, undefined);
       assert.notEqual(result.status, 0);

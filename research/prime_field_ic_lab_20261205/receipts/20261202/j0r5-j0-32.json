@@ -1,0 +1,1340 @@
+{
+  "all_verified": true,
+  "calibration": {
+    "ns_per_add": 83.78333,
+    "ns_per_as_solve": null,
+    "ns_per_canon": null,
+    "ns_per_double": 84.250625,
+    "ns_per_frobenius": null,
+    "ns_per_inversion": null,
+    "ns_per_legendre": null,
+    "ns_per_lookup": 0.0,
+    "ns_per_row_op": 0.9543056640625,
+    "ns_per_s4_pair": null,
+    "ns_per_sqrt": null,
+    "ns_per_word_xor": 0.321929931640625,
+    "pinned_units": []
+  },
+  "calibration_pins": {
+    "measured": [
+      "ns_per_double",
+      "ns_per_lookup",
+      "ns_per_row_op",
+      "ns_per_word_xor"
+    ],
+    "pinned": []
+  },
+  "configurations_run": 5,
+  "configurations_skipped": [],
+  "cost_qualification": null,
+  "elapsed_seconds": 1.816665209,
+  "instance": "j0-32bit-p3650886103",
+  "markdown": "| instance | configuration | base | cols | pts/col | hit rate | trials | rows | rank | D_solve | D_sr | S | vs rho | correct |\n|:--|:--|--:|--:|--:|--:|--:|--:|--:|--:|:--|--:|--:|:--|\n| j0-32bit-p3650886103 | prime-abscissa[size=770] + mitm-prime-blocked[m=2] + — + walk | 1540 | 770 | 2.0 | 0.000 | 883849 | 302 | 302 | — | — | 24.509 | 26.99× | yes |\n| j0-32bit-p3650886103 | prime-abscissa[size=770] + mitm-prime-blocked[m=2] + — + walk | 1540 | 770 | 2.0 | 0.000 | 1209684 | 417 | 417 | — | — | 29.902 | 32.93× | yes |\n| j0-32bit-p3650886103 | prime-abscissa[size=770] + mitm-prime-blocked[m=2] + — + walk | 1540 | 770 | 2.0 | 0.000 | 1474829 | 454 | 454 | — | — | 34.293 | 37.76× | yes |\n| j0-32bit-p3650886103 | prime-abscissa[size=770] + mitm-prime-blocked[m=2] + — + walk | 1540 | 770 | 2.0 | 0.000 | 1254997 | 396 | 396 | — | — | 30.653 | 33.75× | yes |\n| j0-32bit-p3650886103 | prime-abscissa[size=770] + mitm-prime-blocked[m=2] + — + walk | 1540 | 770 | 2.0 | 0.000 | 785969 | 249 | 249 | — | — | 22.887 | 25.20× | yes |\n",
+  "operation": "bench",
+  "plan": {
+    "choices": [
+      {
+        "evidence": [
+          {
+            "claim": "Table B: the folded table with walked targets and the base at the family optimum, m = 2, is the best recipe on 11 of the 13 prime and random-binary rows (9.7–24.4 bits), 5.47–13.5× rho on prime fields and 10.6–38.2× on binary",
+            "path": "docs/ic/LEADERBOARD.md"
+          },
+          {
+            "claim": "20-bit holdout: 48 abscissae 6,980 GAE against 7,613 at 40 and 7,970 at 64 (B48/B64 0.876 [0.819, 0.937]); 6.67× rho",
+            "path": "research/ecbench_rootfinding_batchtable_20261013/followup/reports/holdout/REPORT.md"
+          },
+          {
+            "claim": "32-bit, N = 1,024–16,384: mitm-prime-blocked builds the same table 0.47–0.24× the batched and 0.25–0.13× the scalar builder's set-up wall at half the memory, identical counts; smallest gap 33.0× rho at 1,024 abscissae, target pinned at about 0.5 relations per column",
+            "path": "research/ic_oracle_setup_blocked_20261020/README.md"
+          },
+          {
+            "claim": "§5–§6: on j = 0 / j = 1728 curves the glv-orbit fold divides columns by 3 / 2, but with the pair table S moves only 1.00–1.13× (the table is 85–99% of S)",
+            "path": "research/notes/index-calculus/RESEARCH_GLV_INVARIANT_FACTOR_BASES.md"
+          }
+        ],
+        "reason": "about #E^(1/3)/2 = 770 abscissae, the family optimum that balances the |F|²/4-addition table against the relation trials; the CM fold is not used: with the pair table it moves S by at most 1.13×",
+        "rule": "prime.factor-base.family-optimum",
+        "stage": "factor_base",
+        "support": "measured",
+        "value": "prime-abscissa:size=770"
+      },
+      {
+        "evidence": [
+          {
+            "claim": "board[].recipes: on every Table B row walked targets beat random draws of the same base and table (e.g. 8.93× against 76.7× rho at 18 bits), and m = 2 beats m = 3",
+            "path": "docs/ic/leaderboard.json"
+          },
+          {
+            "claim": "prime panel 18–24 bits: rootfind-subtract equals subtract in counted operations (about 2.5× faster wall) and costs 310–2,775 S against the pair table's 10–44",
+            "path": "research/ecbench_rootfind_engine_20261012/README.md"
+          },
+          {
+            "claim": "20-bit B64: target-pinned stopping 0.431 [0.399, 0.470] of checked full rank; direct subtraction 42.4× the pair table",
+            "path": "research/ecbench_rootfinding_batchtable_20261013/followup/reports/sweep/REPORT.md"
+          },
+          {
+            "claim": "32-bit, N = 1,024–16,384: mitm-prime-blocked builds the same table 0.47–0.24× the batched and 0.25–0.13× the scalar builder's set-up wall at half the memory, identical counts; smallest gap 33.0× rho at 1,024 abscissae, target pinned at about 0.5 relations per column",
+            "path": "research/ic_oracle_setup_blocked_20261020/README.md"
+          }
+        ],
+        "reason": "two-summand pair table (m = 2 beats m = 3 and root finding by 4–60× in S); the cache-blocked builder makes the identical table 2–8× faster than the others",
+        "rule": "prime.oracle.blocked-table",
+        "stage": "oracle",
+        "support": "measured",
+        "value": "mitm-prime-blocked:m=2"
+      },
+      {
+        "evidence": [
+          {
+            "claim": "board[].recipes: on every Table B row walked targets beat random draws of the same base and table (e.g. 8.93× against 76.7× rho at 18 bits), and m = 2 beats m = 3",
+            "path": "docs/ic/leaderboard.json"
+          }
+        ],
+        "reason": "walked targets beat fresh random draws on every Table B row of the same base",
+        "rule": "targets.walk",
+        "stage": "targets",
+        "support": "measured",
+        "value": "walk"
+      },
+      {
+        "evidence": [
+          {
+            "claim": "20-bit B64: target-pinned stopping 0.431 [0.399, 0.470] of checked full rank; direct subtraction 42.4× the pair table",
+            "path": "research/ecbench_rootfinding_batchtable_20261013/followup/reports/sweep/REPORT.md"
+          },
+          {
+            "claim": "32-bit, N = 1,024–16,384: mitm-prime-blocked builds the same table 0.47–0.24× the batched and 0.25–0.13× the scalar builder's set-up wall at half the memory, identical counts; smallest gap 33.0× rho at 1,024 abscissae, target pinned at about 0.5 relations per column",
+            "path": "research/ic_oracle_setup_blocked_20261020/README.md"
+          },
+          {
+            "claim": "32-bit: sparse-cado is forced to full rank (about 4.75 relations per column); at full rank its linear-algebra wall is 0.72–0.25× dense's with S unchanged",
+            "path": "research/ic_linalg_pipeline_20261019/README.md"
+          }
+        ],
+        "reason": "stop when the target's column is pinned: about 0.5 relations per column, against 2–5 for full rank; sparse-cado would force full rank and multiply the relation trials",
+        "rule": "linalg.target-pinned",
+        "stage": "linalg",
+        "support": "measured",
+        "value": "incremental-gauss"
+      }
+    ],
+    "goal": "one-target",
+    "native_weight": 0.0,
+    "planner": "ic-planner/4",
+    "profile": {
+      "class": "prime_j0",
+      "cofactor": 1,
+      "group_order": 3650918119.0,
+      "n": null,
+      "p": 3650886103,
+      "r": 3650918119.0
+    },
+    "rho": {
+      "basis": "ecbench GAE, matched rho.negation, at 19.1 bits (48 abscissae) and 32 bits (1,024 abscissae); piecewise log-linear in log2 r between measured points",
+      "evidence": [
+        {
+          "claim": "20-bit holdout: 48 abscissae 6,980 GAE against 7,613 at 40 and 7,970 at 64 (B48/B64 0.876 [0.819, 0.937]); 6.67× rho",
+          "path": "research/ecbench_rootfinding_batchtable_20261013/followup/reports/holdout/REPORT.md"
+        },
+        {
+          "claim": "32-bit, N = 1,024–16,384: mitm-prime-blocked builds the same table 0.47–0.24× the batched and 0.25–0.13× the scalar builder's set-up wall at half the memory, identical counts; smallest gap 33.0× rho at 1,024 abscissae, target pinned at about 0.5 relations per column",
+          "path": "research/ic_oracle_setup_blocked_20261020/README.md"
+        }
+      ],
+      "ic_over_rho": 32.01193293445489,
+      "reference": "rho.negation",
+      "support": "measured"
+    },
+    "verdict": "`rho.negation` is cheaper: the planned index calculus is expected at about 32.0× its S (Measured); run the plan only to measure or improve index calculus",
+    "warnings": []
+  },
+  "regime": "prime",
+  "rho_reference": {
+    "all_verified": true,
+    "automorphisms": 2,
+    "max_s": 1.7764312580736623,
+    "mean_s": 0.9081656635510638,
+    "mean_s_walk": 0.898153925900664,
+    "method": "negation-map r-adding walk: look-ahead, short-cycle escape by doubling, distinguished points, stride starts",
+    "min_s": 0.17817769198338923,
+    "per_run": [
+      {
+        "planted": 2732353237,
+        "s": 1.7764312580736623,
+        "s_walk": 1.763323629237433,
+        "seed": 124055164282,
+        "steps": 102876,
+        "steps_over_expected": 1.9896976480787711,
+        "verified": true
+      },
+      {
+        "planted": 2732393740,
+        "s": 0.8368691410767285,
+        "s_walk": 0.827534920541838,
+        "seed": 124055164283,
+        "steps": 48325,
+        "steps_over_expected": 0.9337731643834504,
+        "verified": true
+      },
+      {
+        "planted": 2732434243,
+        "s": 0.34695496328625036,
+        "s_walk": 0.338977845736929,
+        "seed": 124055164280,
+        "steps": 19870,
+        "steps_over_expected": 0.3824955392364671,
+        "verified": true
+      },
+      {
+        "planted": 2732474746,
+        "s": 1.1116824956544897,
+        "s_walk": 1.1011566724981239,
+        "seed": 124055164281,
+        "steps": 64216,
+        "steps_over_expected": 1.242522248955099,
+        "verified": true
+      },
+      {
+        "planted": 2732515249,
+        "s": 0.24748924446587428,
+        "s_walk": 0.24015757833651877,
+        "seed": 124055164286,
+        "steps": 14005,
+        "steps_over_expected": 0.27098880821503635,
+        "verified": true
+      },
+      {
+        "planted": 2732353237,
+        "s": 1.192049472458441,
+        "s_walk": 1.1806464973723778,
+        "seed": 124055164287,
+        "steps": 68948,
+        "steps_over_expected": 1.332216911339278,
+        "verified": true
+      },
+      {
+        "planted": 2732393740,
+        "s": 0.7160538752882517,
+        "s_walk": 0.7069844553359113,
+        "seed": 124055164284,
+        "steps": 41272,
+        "steps_over_expected": 0.7977465308614101,
+        "verified": true
+      },
+      {
+        "planted": 2732434243,
+        "s": 0.17817769198338923,
+        "s_walk": 0.17096187610889937,
+        "seed": 124055164285,
+        "steps": 9990,
+        "steps_over_expected": 0.19290981936884607,
+        "verified": true
+      },
+      {
+        "planted": 2732474746,
+        "s": 1.5936857560412843,
+        "s_walk": 1.581488379207571,
+        "seed": 124055164274,
+        "steps": 92397,
+        "steps_over_expected": 1.784518540101471,
+        "verified": true
+      },
+      {
+        "planted": 2732515249,
+        "s": 0.8038187183671959,
+        "s_walk": 0.7938886965215677,
+        "seed": 124055164275,
+        "steps": 46381,
+        "steps_over_expected": 0.8958074661475487,
+        "verified": true
+      },
+      {
+        "planted": 2732353237,
+        "s": 1.3430189045848089,
+        "s_walk": 1.3312849287705582,
+        "seed": 124055164272,
+        "steps": 77741,
+        "steps_over_expected": 1.5021941790929312,
+        "verified": true
+      },
+      {
+        "planted": 2732393740,
+        "s": 1.4395056168514966,
+        "s_walk": 1.42739099019983,
+        "seed": 124055164273,
+        "steps": 83269,
+        "steps_over_expected": 1.610638256641323,
+        "verified": true
+      },
+      {
+        "planted": 2732434243,
+        "s": 0.5104196729017004,
+        "s_walk": 0.5014330031314069,
+        "seed": 124055164278,
+        "steps": 29291,
+        "steps_over_expected": 0.5658065544276185,
+        "verified": true
+      },
+      {
+        "planted": 2732474746,
+        "s": 0.7792253642628567,
+        "s_walk": 0.7696428931818254,
+        "seed": 124055164279,
+        "steps": 45003,
+        "steps_over_expected": 0.8684490067694887,
+        "verified": true
+      },
+      {
+        "planted": 2732515249,
+        "s": 0.5547572204424305,
+        "s_walk": 0.5460022511818683,
+        "seed": 124055164276,
+        "steps": 31944,
+        "steps_over_expected": 0.6160975654208714,
+        "verified": true
+      },
+      {
+        "planted": 2732353237,
+        "s": 1.100511221078158,
+        "s_walk": 1.089588197047967,
+        "seed": 124055164277,
+        "steps": 63716,
+        "steps_over_expected": 1.2294686222620863,
+        "verified": true
+      }
+    ],
+    "runs": 16
+  },
+  "rho_reference_candidates": [],
+  "rho_reference_plain": {
+    "all_verified": true,
+    "automorphisms": 1,
+    "max_s": 6.737586022404392,
+    "mean_s": 2.3117483919987243,
+    "mean_s_walk": 2.2826544623683094,
+    "method": "r-adding walk, distinguished points, 16 jumps",
+    "min_s": 0.3996833792865363,
+    "per_run": [
+      {
+        "planted": 2732353237,
+        "s": 2.240130178191682,
+        "s_walk": 2.2009231419378597,
+        "seed": 124055164282,
+        "steps": 132986,
+        "steps_over_expected": 1.7560825944659517,
+        "verified": true
+      },
+      {
+        "planted": 2732393740,
+        "s": 6.737586022404392,
+        "s_walk": 6.706041653008113,
+        "seed": 124055164283,
+        "steps": 405198,
+        "steps_over_expected": 5.350647099036099,
+        "verified": true
+      },
+      {
+        "planted": 2732434243,
+        "s": 4.009494570718539,
+        "s_walk": 3.987135471529466,
+        "seed": 124055164280,
+        "steps": 240914,
+        "steps_over_expected": 3.181273834562813,
+        "verified": true
+      },
+      {
+        "planted": 2732474746,
+        "s": 0.7684843906331688,
+        "s_walk": 0.7520833045514729,
+        "seed": 124055164281,
+        "steps": 45443,
+        "steps_over_expected": 0.6000756571392195,
+        "verified": true
+      },
+      {
+        "planted": 2732515249,
+        "s": 1.0033790573915047,
+        "s_walk": 0.9751777953499204,
+        "seed": 124055164286,
+        "steps": 58923,
+        "steps_over_expected": 0.7780793069474777,
+        "verified": true
+      },
+      {
+        "planted": 2732353237,
+        "s": 3.2679536393598414,
+        "s_walk": 3.232222110751989,
+        "seed": 124055164287,
+        "steps": 195300,
+        "steps_over_expected": 2.578940119254661,
+        "verified": true
+      },
+      {
+        "planted": 2732393740,
+        "s": 1.9742703933113954,
+        "s_walk": 1.944182427119142,
+        "seed": 124055164284,
+        "steps": 117473,
+        "steps_over_expected": 1.551233141982605,
+        "verified": true
+      },
+      {
+        "planted": 2732434243,
+        "s": 0.3996833792865363,
+        "s_walk": 0.38472214637245644,
+        "seed": 124055164285,
+        "steps": 23246,
+        "steps_over_expected": 0.30696386078952304,
+        "verified": true
+      },
+      {
+        "planted": 2732474746,
+        "s": 0.6618359560111216,
+        "s_walk": 0.6485793768472079,
+        "seed": 124055164274,
+        "steps": 39189,
+        "steps_over_expected": 0.5174914712415305,
+        "verified": true
+      },
+      {
+        "planted": 2732515249,
+        "s": 0.42781844118248297,
+        "s_walk": 0.4116987057197464,
+        "seed": 124055164275,
+        "steps": 24876,
+        "steps_over_expected": 0.32848804099630796,
+        "verified": true
+      },
+      {
+        "planted": 2732353237,
+        "s": 1.601331872862418,
+        "s_walk": 1.5682483500800666,
+        "seed": 124055164272,
+        "steps": 94758,
+        "steps_over_expected": 1.2512811460334519,
+        "verified": true
+      },
+      {
+        "planted": 2732393740,
+        "s": 1.6049728808724815,
+        "s_walk": 1.569142052046173,
+        "seed": 124055164273,
+        "steps": 94812,
+        "steps_over_expected": 1.2519942170341676,
+        "verified": true
+      },
+      {
+        "planted": 2732434243,
+        "s": 2.5389741856358636,
+        "s_walk": 2.4905487791020167,
+        "seed": 124055164278,
+        "steps": 150486,
+        "steps_over_expected": 1.9871704187719248,
+        "verified": true
+      },
+      {
+        "planted": 2732474746,
+        "s": 2.4493391884426594,
+        "s_walk": 2.419300872359634,
+        "seed": 124055164279,
+        "steps": 146181,
+        "steps_over_expected": 1.9303228139926554,
+        "verified": true
+      },
+      {
+        "planted": 2732515249,
+        "s": 1.7984924566073663,
+        "s_walk": 1.7717310477333983,
+        "seed": 124055164276,
+        "steps": 107053,
+        "steps_over_expected": 1.413636848881563,
+        "verified": true
+      },
+      {
+        "planted": 2732353237,
+        "s": 5.504227659068138,
+        "s_walk": 5.460734163384286,
+        "seed": 124055164277,
+        "steps": 329953,
+        "steps_over_expected": 4.3570354796130735,
+        "verified": true
+      }
+    ],
+    "runs": 16
+  },
+  "rho_reference_rule": "negation map (A = 2): the only eligible automorphism of this curve",
+  "rows": [
+    {
+      "decomposition": {
+        "cost": {
+          "gae": 887168.0,
+          "group_ops": {
+            "adds": 885192,
+            "doubles": 1976,
+            "scalar_mults": 66
+          },
+          "native": {
+            "canonicalisations": 0,
+            "direct_relations_skipped": 0,
+            "frobfold_mismatches": 0,
+            "inversions": 0,
+            "lift_failures": 0,
+            "lookups": 883754,
+            "relations": 302,
+            "repeated_targets_skipped": 95,
+            "s4_hits": 0,
+            "s4_pairs": 0,
+            "sqrt_solves": 0,
+            "target_guard_probes": 883849,
+            "trials": 883849,
+            "unliftable_systems": 0,
+            "walk_jumps": 32,
+            "walk_pool_offsets": 16,
+            "walk_pool_ops": 1462,
+            "walk_pool_restarts": 95,
+            "walk_restarts": 96,
+            "walk_steps": 883753
+          },
+          "wall_ns": 176850163,
+          "work_native": {
+            "counted:walk_bookkeeping": 1,
+            "target_rng_draws": 1459,
+            "walk_mix_hashes": 883753,
+            "walk_modr_adds": 1767696
+          }
+        },
+        "description": "negation-folded pair table built with batched prime-field inversions, inserted in cache-sized pieces; identical MITM probe",
+        "gae_before_solver": 887168.0,
+        "hit_rate": 0.0003416873244185376,
+        "name": "mitm-prime-blocked",
+        "relations_found": 302,
+        "setup": {
+          "gae": 593670.0,
+          "group_ops": {
+            "adds": 593670,
+            "doubles": 0,
+            "scalar_mults": 0
+          },
+          "native": {},
+          "wall_ns": 14835417,
+          "work_native": {
+            "counted:table_insert_attempts": 1,
+            "lookups": 770,
+            "table_insert_attempts": 592900
+          }
+        },
+        "solver": null,
+        "summands": 2,
+        "system": null,
+        "targets_tried": 883849
+      },
+      "exhausted": false,
+      "factor_base": {
+        "abscissae": 770,
+        "columns": 770,
+        "cost": {
+          "gae": 0.0,
+          "group_ops": {
+            "adds": 0,
+            "doubles": 0,
+            "scalar_mults": 0
+          },
+          "native": {
+            "abscissae_scanned": 1505,
+            "legendre_symbols": 1505,
+            "sqrt_solves": 770
+          },
+          "wall_ns": 334292,
+          "work_native": {
+            "counted:base_index_builds": 1,
+            "index_inserts": 2310,
+            "index_point_negations": 770,
+            "index_sort_word_ops": 8470
+          }
+        },
+        "description": "the 770 smallest abscissae carrying a point, one column each",
+        "name": "prime-abscissa",
+        "points_per_column": 2.0,
+        "signed_points": 1540
+      },
+      "group_order": 3650918119,
+      "instance": "j0-32bit-p3650886103",
+      "label": "prime-abscissa[size=770] + mitm-prime-blocked[m=2] + — + walk",
+      "linear_algebra": {
+        "cost": {
+          "gae": 31.34572459103738,
+          "group_ops": {
+            "adds": 0,
+            "doubles": 0,
+            "scalar_mults": 0
+          },
+          "native": {
+            "columns": 771,
+            "pinned_by_repeated_row": 0,
+            "rank": 302,
+            "repeated_column_rows": 0,
+            "row_ops": 2752,
+            "rows": 302,
+            "single_column_rows": 0,
+            "two_column_rows": 302
+          },
+          "wall_ns": 1227796,
+          "work_native": {
+            "column_part_inserts": 302,
+            "counted:gauss_column_scans_and_pivot_inversions": 1,
+            "counted:relation_row_construction": 1,
+            "gauss_entries_scanned": 735416,
+            "pivot_inversion_steps": 19328,
+            "row_build_modr_adds": 906,
+            "row_build_modr_muls": 604,
+            "row_build_words": 697922,
+            "row_key_mixes": 604
+          }
+        },
+        "dependent": 0,
+        "name": "incremental-gauss",
+        "rank": 302,
+        "rows": 302,
+        "work": 2752,
+        "work_unit": "row_ops"
+      },
+      "log2_r": 31.765612167065466,
+      "r": 3650918119,
+      "recovered": 2732353237,
+      "rho_s": 0.9081656635510638,
+      "s": 24.50921944098853,
+      "s_over_rho": 26.987608565989834,
+      "spec": {
+        "factor_base": "prime-abscissa",
+        "factor_base_params": {
+          "size": "770"
+        },
+        "linalg": "incremental-gauss",
+        "max_trials": 50000000,
+        "oracle": "mitm-prime-blocked",
+        "oracle_params": {
+          "m": "2"
+        },
+        "seed": 123212651130,
+        "solver": null,
+        "solver_budget_seconds": 120,
+        "solver_params": {},
+        "targets": "Walk"
+      },
+      "total_gae": 1480916.345724591,
+      "verified": true,
+      "verify": {
+        "gae": 47.0,
+        "group_ops": {
+          "adds": 16,
+          "doubles": 31,
+          "scalar_mults": 1
+        },
+        "native": {},
+        "wall_ns": 4125
+      },
+      "wall_seconds": 0.193302208
+    },
+    {
+      "decomposition": {
+        "cost": {
+          "gae": 1213018.0,
+          "group_ops": {
+            "adds": 1211069,
+            "doubles": 1949,
+            "scalar_mults": 66
+          },
+          "native": {
+            "canonicalisations": 0,
+            "direct_relations_skipped": 0,
+            "frobfold_mismatches": 0,
+            "inversions": 0,
+            "lift_failures": 0,
+            "lookups": 1209514,
+            "relations": 417,
+            "repeated_targets_skipped": 170,
+            "s4_hits": 0,
+            "s4_pairs": 0,
+            "sqrt_solves": 0,
+            "target_guard_probes": 1209684,
+            "trials": 1209684,
+            "unliftable_systems": 0,
+            "walk_jumps": 32,
+            "walk_pool_offsets": 16,
+            "walk_pool_ops": 1396,
+            "walk_pool_restarts": 170,
+            "walk_restarts": 171,
+            "walk_steps": 1209513
+          },
+          "wall_ns": 384693252,
+          "work_native": {
+            "counted:walk_bookkeeping": 1,
+            "target_rng_draws": 2584,
+            "walk_mix_hashes": 1209513,
+            "walk_modr_adds": 2419366
+          }
+        },
+        "description": "negation-folded pair table built with batched prime-field inversions, inserted in cache-sized pieces; identical MITM probe",
+        "gae_before_solver": 1213018.0,
+        "hit_rate": 0.00034471812473340144,
+        "name": "mitm-prime-blocked",
+        "relations_found": 417,
+        "setup": {
+          "gae": 593670.0,
+          "group_ops": {
+            "adds": 593670,
+            "doubles": 0,
+            "scalar_mults": 0
+          },
+          "native": {},
+          "wall_ns": 15411750,
+          "work_native": {
+            "counted:table_insert_attempts": 1,
+            "lookups": 770,
+            "table_insert_attempts": 592900
+          }
+        },
+        "solver": null,
+        "summands": 2,
+        "system": null,
+        "targets_tried": 1209684
+      },
+      "exhausted": false,
+      "factor_base": {
+        "abscissae": 770,
+        "columns": 770,
+        "cost": {
+          "gae": 0.0,
+          "group_ops": {
+            "adds": 0,
+            "doubles": 0,
+            "scalar_mults": 0
+          },
+          "native": {
+            "abscissae_scanned": 1505,
+            "legendre_symbols": 1505,
+            "sqrt_solves": 770
+          },
+          "wall_ns": 620208,
+          "work_native": {
+            "counted:base_index_builds": 1,
+            "index_inserts": 2310,
+            "index_point_negations": 770,
+            "index_sort_word_ops": 8470
+          }
+        },
+        "description": "the 770 smallest abscissae carrying a point, one column each",
+        "name": "prime-abscissa",
+        "points_per_column": 2.0,
+        "signed_points": 1540
+      },
+      "group_order": 3650918119,
+      "instance": "j0-32bit-p3650886103",
+      "label": "prime-abscissa[size=770] + mitm-prime-blocked[m=2] + — + walk",
+      "linear_algebra": {
+        "cost": {
+          "gae": 54.33107060292453,
+          "group_ops": {
+            "adds": 0,
+            "doubles": 0,
+            "scalar_mults": 0
+          },
+          "native": {
+            "columns": 771,
+            "pinned_by_repeated_row": 0,
+            "rank": 417,
+            "repeated_column_rows": 0,
+            "row_ops": 4770,
+            "rows": 417,
+            "single_column_rows": 0,
+            "two_column_rows": 417
+          },
+          "wall_ns": 1876582,
+          "work_native": {
+            "column_part_inserts": 417,
+            "counted:gauss_column_scans_and_pivot_inversions": 1,
+            "counted:relation_row_construction": 1,
+            "gauss_entries_scanned": 1129811,
+            "pivot_inversion_steps": 26688,
+            "row_build_modr_adds": 1251,
+            "row_build_modr_muls": 834,
+            "row_build_words": 963687,
+            "row_key_mixes": 834
+          }
+        },
+        "dependent": 0,
+        "name": "incremental-gauss",
+        "rank": 417,
+        "rows": 417,
+        "work": 4770,
+        "work_unit": "row_ops"
+      },
+      "log2_r": 31.765612167065466,
+      "r": 3650918119,
+      "recovered": 2732393740,
+      "rho_s": 0.9081656635510638,
+      "s": 29.90236301315287,
+      "s_over_rho": 32.926110525066704,
+      "spec": {
+        "factor_base": "prime-abscissa",
+        "factor_base_params": {
+          "size": "770"
+        },
+        "linalg": "incremental-gauss",
+        "max_trials": 50000000,
+        "oracle": "mitm-prime-blocked",
+        "oracle_params": {
+          "m": "2"
+        },
+        "seed": 123212691633,
+        "solver": null,
+        "solver_budget_seconds": 120,
+        "solver_params": {},
+        "targets": "Walk"
+      },
+      "total_gae": 1806785.3310706029,
+      "verified": true,
+      "verify": {
+        "gae": 43.0,
+        "group_ops": {
+          "adds": 12,
+          "doubles": 31,
+          "scalar_mults": 1
+        },
+        "native": {},
+        "wall_ns": 3916
+      },
+      "wall_seconds": 0.402653042
+    },
+    {
+      "decomposition": {
+        "cost": {
+          "gae": 1478284.0,
+          "group_ops": {
+            "adds": 1476299,
+            "doubles": 1985,
+            "scalar_mults": 66
+          },
+          "native": {
+            "canonicalisations": 0,
+            "direct_relations_skipped": 0,
+            "frobfold_mismatches": 0,
+            "inversions": 0,
+            "lift_failures": 0,
+            "lookups": 1474545,
+            "relations": 454,
+            "repeated_targets_skipped": 284,
+            "s4_hits": 0,
+            "s4_pairs": 0,
+            "sqrt_solves": 0,
+            "target_guard_probes": 1474829,
+            "trials": 1474829,
+            "unliftable_systems": 0,
+            "walk_jumps": 32,
+            "walk_pool_offsets": 16,
+            "walk_pool_ops": 1470,
+            "walk_pool_restarts": 284,
+            "walk_restarts": 285,
+            "walk_steps": 1474544
+          },
+          "wall_ns": 321120834,
+          "work_native": {
+            "counted:walk_bookkeeping": 1,
+            "target_rng_draws": 4294,
+            "walk_mix_hashes": 1474544,
+            "walk_modr_adds": 2949656
+          }
+        },
+        "description": "negation-folded pair table built with batched prime-field inversions, inserted in cache-sized pieces; identical MITM probe",
+        "gae_before_solver": 1478284.0,
+        "hit_rate": 0.0003078322978460554,
+        "name": "mitm-prime-blocked",
+        "relations_found": 454,
+        "setup": {
+          "gae": 593670.0,
+          "group_ops": {
+            "adds": 593670,
+            "doubles": 0,
+            "scalar_mults": 0
+          },
+          "native": {},
+          "wall_ns": 7248041,
+          "work_native": {
+            "counted:table_insert_attempts": 1,
+            "lookups": 770,
+            "table_insert_attempts": 592900
+          }
+        },
+        "solver": null,
+        "summands": 2,
+        "system": null,
+        "targets_tried": 1474829
+      },
+      "exhausted": false,
+      "factor_base": {
+        "abscissae": 770,
+        "columns": 770,
+        "cost": {
+          "gae": 0.0,
+          "group_ops": {
+            "adds": 0,
+            "doubles": 0,
+            "scalar_mults": 0
+          },
+          "native": {
+            "abscissae_scanned": 1505,
+            "legendre_symbols": 1505,
+            "sqrt_solves": 770
+          },
+          "wall_ns": 296917,
+          "work_native": {
+            "counted:base_index_builds": 1,
+            "index_inserts": 2310,
+            "index_point_negations": 770,
+            "index_sort_word_ops": 8470
+          }
+        },
+        "description": "the 770 smallest abscissae carrying a point, one column each",
+        "name": "prime-abscissa",
+        "points_per_column": 2.0,
+        "signed_points": 1540
+      },
+      "group_order": 3650918119,
+      "instance": "j0-32bit-p3650886103",
+      "label": "prime-abscissa[size=770] + mitm-prime-blocked[m=2] + — + walk",
+      "linear_algebra": {
+        "cost": {
+          "gae": 62.805350797594514,
+          "group_ops": {
+            "adds": 0,
+            "doubles": 0,
+            "scalar_mults": 0
+          },
+          "native": {
+            "columns": 771,
+            "pinned_by_repeated_row": 0,
+            "rank": 454,
+            "repeated_column_rows": 0,
+            "row_ops": 5514,
+            "rows": 454,
+            "single_column_rows": 0,
+            "two_column_rows": 454
+          },
+          "wall_ns": 1920957,
+          "work_native": {
+            "column_part_inserts": 454,
+            "counted:gauss_column_scans_and_pivot_inversions": 1,
+            "counted:relation_row_construction": 1,
+            "gauss_entries_scanned": 1258952,
+            "pivot_inversion_steps": 29056,
+            "row_build_modr_adds": 1362,
+            "row_build_modr_muls": 908,
+            "row_build_words": 1049194,
+            "row_key_mixes": 908
+          }
+        },
+        "dependent": 0,
+        "name": "incremental-gauss",
+        "rank": 454,
+        "rows": 454,
+        "work": 5514,
+        "work_unit": "row_ops"
+      },
+      "log2_r": 31.765612167065466,
+      "r": 3650918119,
+      "recovered": 2732434243,
+      "rho_s": 0.9081656635510638,
+      "s": 34.29271487107856,
+      "s_over_rho": 37.76041778213559,
+      "spec": {
+        "factor_base": "prime-abscissa",
+        "factor_base_params": {
+          "size": "770"
+        },
+        "linalg": "incremental-gauss",
+        "max_trials": 50000000,
+        "oracle": "mitm-prime-blocked",
+        "oracle_params": {
+          "m": "2"
+        },
+        "seed": 123212732136,
+        "solver": null,
+        "solver_budget_seconds": 120,
+        "solver_params": {},
+        "targets": "Walk"
+      },
+      "total_gae": 2072062.8053507975,
+      "verified": true,
+      "verify": {
+        "gae": 46.0,
+        "group_ops": {
+          "adds": 15,
+          "doubles": 31,
+          "scalar_mults": 1
+        },
+        "native": {},
+        "wall_ns": 4084
+      },
+      "wall_seconds": 0.330615959
+    },
+    {
+      "decomposition": {
+        "cost": {
+          "gae": 1258349.0,
+          "group_ops": {
+            "adds": 1256387,
+            "doubles": 1962,
+            "scalar_mults": 66
+          },
+          "native": {
+            "canonicalisations": 0,
+            "direct_relations_skipped": 0,
+            "frobfold_mismatches": 0,
+            "inversions": 0,
+            "lift_failures": 0,
+            "lookups": 1254806,
+            "relations": 396,
+            "repeated_targets_skipped": 191,
+            "s4_hits": 0,
+            "s4_pairs": 0,
+            "sqrt_solves": 0,
+            "target_guard_probes": 1254997,
+            "trials": 1254997,
+            "unliftable_systems": 0,
+            "walk_jumps": 32,
+            "walk_pool_offsets": 16,
+            "walk_pool_ops": 1448,
+            "walk_pool_restarts": 191,
+            "walk_restarts": 192,
+            "walk_steps": 1254805
+          },
+          "wall_ns": 277071491,
+          "work_native": {
+            "counted:walk_bookkeeping": 1,
+            "target_rng_draws": 2899,
+            "walk_mix_hashes": 1254805,
+            "walk_modr_adds": 2509992
+          }
+        },
+        "description": "negation-folded pair table built with batched prime-field inversions, inserted in cache-sized pieces; identical MITM probe",
+        "gae_before_solver": 1258349.0,
+        "hit_rate": 0.00031553860288112244,
+        "name": "mitm-prime-blocked",
+        "relations_found": 396,
+        "setup": {
+          "gae": 593670.0,
+          "group_ops": {
+            "adds": 593670,
+            "doubles": 0,
+            "scalar_mults": 0
+          },
+          "native": {},
+          "wall_ns": 7227959,
+          "work_native": {
+            "counted:table_insert_attempts": 1,
+            "lookups": 770,
+            "table_insert_attempts": 592900
+          }
+        },
+        "solver": null,
+        "summands": 2,
+        "system": null,
+        "targets_tried": 1254997
+      },
+      "exhausted": false,
+      "factor_base": {
+        "abscissae": 770,
+        "columns": 770,
+        "cost": {
+          "gae": 0.0,
+          "group_ops": {
+            "adds": 0,
+            "doubles": 0,
+            "scalar_mults": 0
+          },
+          "native": {
+            "abscissae_scanned": 1505,
+            "legendre_symbols": 1505,
+            "sqrt_solves": 770
+          },
+          "wall_ns": 297167,
+          "work_native": {
+            "counted:base_index_builds": 1,
+            "index_inserts": 2310,
+            "index_point_negations": 770,
+            "index_sort_word_ops": 8470
+          }
+        },
+        "description": "the 770 smallest abscissae carrying a point, one column each",
+        "name": "prime-abscissa",
+        "points_per_column": 2.0,
+        "signed_points": 1540
+      },
+      "group_order": 3650918119,
+      "instance": "j0-32bit-p3650886103",
+      "label": "prime-abscissa[size=770] + mitm-prime-blocked[m=2] + — + walk",
+      "linear_algebra": {
+        "cost": {
+          "gae": 53.76156252532573,
+          "group_ops": {
+            "adds": 0,
+            "doubles": 0,
+            "scalar_mults": 0
+          },
+          "native": {
+            "columns": 771,
+            "pinned_by_repeated_row": 0,
+            "rank": 396,
+            "repeated_column_rows": 0,
+            "row_ops": 4720,
+            "rows": 396,
+            "single_column_rows": 0,
+            "two_column_rows": 396
+          },
+          "wall_ns": 1492842,
+          "work_native": {
+            "column_part_inserts": 396,
+            "counted:gauss_column_scans_and_pivot_inversions": 1,
+            "counted:relation_row_construction": 1,
+            "gauss_entries_scanned": 1050702,
+            "pivot_inversion_steps": 25344,
+            "row_build_modr_adds": 1188,
+            "row_build_modr_muls": 792,
+            "row_build_words": 915156,
+            "row_key_mixes": 792
+          }
+        },
+        "dependent": 0,
+        "name": "incremental-gauss",
+        "rank": 396,
+        "rows": 396,
+        "work": 4720,
+        "work_unit": "row_ops"
+      },
+      "log2_r": 31.765612167065466,
+      "r": 3650918119,
+      "recovered": 2732474746,
+      "rho_s": 0.9081656635510638,
+      "s": 30.6526329383563,
+      "s_over_rho": 33.75224826107157,
+      "spec": {
+        "factor_base": "prime-abscissa",
+        "factor_base_params": {
+          "size": "770"
+        },
+        "linalg": "incremental-gauss",
+        "max_trials": 50000000,
+        "oracle": "mitm-prime-blocked",
+        "oracle_params": {
+          "m": "2"
+        },
+        "seed": 123212772639,
+        "solver": null,
+        "solver_budget_seconds": 120,
+        "solver_params": {},
+        "targets": "Walk"
+      },
+      "total_gae": 1852118.7615625253,
+      "verified": true,
+      "verify": {
+        "gae": 46.0,
+        "group_ops": {
+          "adds": 15,
+          "doubles": 31,
+          "scalar_mults": 1
+        },
+        "native": {},
+        "wall_ns": 3875
+      },
+      "wall_seconds": 0.286118208
+    },
+    {
+      "decomposition": {
+        "cost": {
+          "gae": 789160.0,
+          "group_ops": {
+            "adds": 787203,
+            "doubles": 1957,
+            "scalar_mults": 66
+          },
+          "native": {
+            "canonicalisations": 0,
+            "direct_relations_skipped": 0,
+            "frobfold_mismatches": 0,
+            "inversions": 0,
+            "lift_failures": 0,
+            "lookups": 785894,
+            "relations": 249,
+            "repeated_targets_skipped": 75,
+            "s4_hits": 0,
+            "s4_pairs": 0,
+            "sqrt_solves": 0,
+            "target_guard_probes": 785969,
+            "trials": 785969,
+            "unliftable_systems": 0,
+            "walk_jumps": 32,
+            "walk_pool_offsets": 16,
+            "walk_pool_ops": 1419,
+            "walk_pool_restarts": 75,
+            "walk_restarts": 76,
+            "walk_steps": 785893
+          },
+          "wall_ns": 237819500,
+          "work_native": {
+            "counted:walk_bookkeeping": 1,
+            "target_rng_draws": 1159,
+            "walk_mix_hashes": 785893,
+            "walk_modr_adds": 1571936
+          }
+        },
+        "description": "negation-folded pair table built with batched prime-field inversions, inserted in cache-sized pieces; identical MITM probe",
+        "gae_before_solver": 789160.0,
+        "hit_rate": 0.00031680638803820507,
+        "name": "mitm-prime-blocked",
+        "relations_found": 249,
+        "setup": {
+          "gae": 593670.0,
+          "group_ops": {
+            "adds": 593670,
+            "doubles": 0,
+            "scalar_mults": 0
+          },
+          "native": {},
+          "wall_ns": 9394500,
+          "work_native": {
+            "counted:table_insert_attempts": 1,
+            "lookups": 770,
+            "table_insert_attempts": 592900
+          }
+        },
+        "solver": null,
+        "summands": 2,
+        "system": null,
+        "targets_tried": 785969
+      },
+      "exhausted": false,
+      "factor_base": {
+        "abscissae": 770,
+        "columns": 770,
+        "cost": {
+          "gae": 0.0,
+          "group_ops": {
+            "adds": 0,
+            "doubles": 0,
+            "scalar_mults": 0
+          },
+          "native": {
+            "abscissae_scanned": 1505,
+            "legendre_symbols": 1505,
+            "sqrt_solves": 770
+          },
+          "wall_ns": 488250,
+          "work_native": {
+            "counted:base_index_builds": 1,
+            "index_inserts": 2310,
+            "index_point_negations": 770,
+            "index_sort_word_ops": 8470
+          }
+        },
+        "description": "the 770 smallest abscissae carrying a point, one column each",
+        "name": "prime-abscissa",
+        "points_per_column": 2.0,
+        "signed_points": 1540
+      },
+      "group_order": 3650918119,
+      "instance": "j0-32bit-p3650886103",
+      "label": "prime-abscissa[size=770] + mitm-prime-blocked[m=2] + — + walk",
+      "linear_algebra": {
+        "cost": {
+          "gae": 24.261044105708436,
+          "group_ops": {
+            "adds": 0,
+            "doubles": 0,
+            "scalar_mults": 0
+          },
+          "native": {
+            "columns": 771,
+            "pinned_by_repeated_row": 0,
+            "rank": 249,
+            "repeated_column_rows": 0,
+            "row_ops": 2130,
+            "rows": 249,
+            "single_column_rows": 0,
+            "two_column_rows": 249
+          },
+          "wall_ns": 1137834,
+          "work_native": {
+            "column_part_inserts": 249,
+            "counted:gauss_column_scans_and_pivot_inversions": 1,
+            "counted:relation_row_construction": 1,
+            "gauss_entries_scanned": 587512,
+            "pivot_inversion_steps": 15936,
+            "row_build_modr_adds": 747,
+            "row_build_modr_muls": 498,
+            "row_build_words": 575439,
+            "row_key_mixes": 498
+          }
+        },
+        "dependent": 0,
+        "name": "incremental-gauss",
+        "rank": 249,
+        "rows": 249,
+        "work": 2130,
+        "work_unit": "row_ops"
+      },
+      "log2_r": 31.765612167065466,
+      "r": 3650918119,
+      "recovered": 2732515249,
+      "rho_s": 0.9081656635510638,
+      "s": 22.887115870967225,
+      "s_over_rho": 25.201476767438194,
+      "spec": {
+        "factor_base": "prime-abscissa",
+        "factor_base_params": {
+          "size": "770"
+        },
+        "linalg": "incremental-gauss",
+        "max_trials": 50000000,
+        "oracle": "mitm-prime-blocked",
+        "oracle_params": {
+          "m": "2"
+        },
+        "seed": 123212813142,
+        "solver": null,
+        "solver_budget_seconds": 120,
+        "solver_params": {},
+        "targets": "Walk"
+      },
+      "total_gae": 1382904.2610441057,
+      "verified": true,
+      "verify": {
+        "gae": 50.0,
+        "group_ops": {
+          "adds": 19,
+          "doubles": 31,
+          "scalar_mults": 1
+        },
+        "native": {},
+        "wall_ns": 4333
+      },
+      "wall_seconds": 0.2488705
+    }
+  ],
+  "schema_version": 1,
+  "software": {
+    "arch": "aarch64",
+    "binary_blake3": "981cdc035e8e74ba51d853f32fbe13f156862e65eb77aed5a4f95b369c0050e1",
+    "git_commit": null,
+    "git_commit_source": null,
+    "git_dirty": null,
+    "os": "macos",
+    "version": "0.1.0"
+  },
+  "status": "complete",
+  "what_this_is": "Index-calculus configurations -- each a choice of factor base, target source, decomposition oracle, polynomial solver and relation matrix -- run end to end against a planted logarithm, with counted phase costs in group-addition equivalents divided by sqrt(r); consult cost_qualification for unpriced work.",
+  "what_this_is_not": [
+    "not a speed claim: a configuration on a known-answer instance is a measurement, and a comparison needs the matched reference rows AGENTS.md section 1 asks for",
+    "not a wall-clock benchmark: operation counts are the metric, wall time rides along",
+    "not a claim about any deployed curve"
+  ]
+}

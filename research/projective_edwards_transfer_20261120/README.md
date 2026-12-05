@@ -1,6 +1,6 @@
 # Projective Edwards transfer adapter
 
-This directory records the finalized bounded assessment of the projective
+This directory records the bounded assessment of the projective
 Edwards implementation slice specified in PR #4835 and reconstructed in the
 producer tree at commit
 0ef48efe0ae9593e2420f3b3795e6b5530684606. The runtime accepts the declared
@@ -10,11 +10,12 @@ checked round trips.
 
 That is an implementation result, not a proof of a global projective
 isomorphism. The adapter reference harness is independent of the production
-field and group helpers but mirrors the same formulas. The composed-cover
-tests exercise production arithmetic and self-consistency; they are not an
-independent, family-wide divisor-map oracle. Nothing here establishes
-catalog-wide subgroup preservation, computational advantage, scaling, or the
-separate full Jacobian index-calculus solver. [pcc:unverified]
+field and group helpers but mirrors the same formulas. A separately specified
+principal-divisor/Picard-class oracle now checks two complete frozen F7
+fixtures before crossing into production code. This is fixed-fixture evidence,
+not an independent family-wide theorem, a global inverse-atlas proof, a live-
+subgroup certificate, a scaling result, a solver, or an advantage result.
+[pcc:unverified]
 
 ## Requirement-to-evidence ledger
 
@@ -23,7 +24,8 @@ separate full Jacobian index-calculus solver. [pcc:unverified]
 | Exact supported models and fields | supported for explicit runtime construction | Deterministically proved prime p > 3 in the repository proof range; canonical nonsingular twisted and scaled Edwards parameters; rejected inputs return typed errors |
 | Projective representation | implemented, branch-complete per accepted input | Both defining quadrics, canonical projective normalization, identity, rational two-torsion, and both Z=0 boundary charts; bounded adapter suite passed 4/4 |
 | Forward and inverse coordinate maps | partial map-correctness evidence | Every runtime branch checks its result and round trip; the bounded production-independent adapter harness passed, but there is no global formal proof |
-| Composed cover and induced maps | partial map-correctness evidence | Exact-source isolated suite passed 10/10 for typed pullback, arbitrary-class pushforward, target arithmetic, and the two degree-two composition identities; this is production self-consistency, not an independent divisor-map oracle |
+| Composed cover and induced maps | partial map-correctness evidence | Exact-source isolated suite passed 10/10 for typed pullback, arbitrary-class pushforward, target arithmetic, and the two degree-two composition identities; two fixed F7 fixtures also have the separate oracle evidence below, but no family-wide result follows |
+| Independent divisor-map oracle | exhaustive fixed-fixture evidence only | Twisted fixture: 2,581 principal zero divisors, 72 source classes, 5,184 ordered sums, 373,248 associativity triples, 12 target points, and 144 target pairs; support counters `(22,6,645,645)`. Scaled fixture: 2,479 principal zero divisors, 24 classes, 576 sums, 13,824 triples, 4 target points, and 16 target pairs; support counters `(21,0,21,21)`. Every source-class push/deck/pull comparison and both composition identities are checked. The fixtures share one oracle core and published forward Edwards formulas; neither supplies a global inverse atlas or a rational `Z=0,Y=0` witness |
 | Adapter reference harness | passed in its bounded scope | Four of four tests passed over all admitted models at p in {5,7,11}; the reference field/group implementation does not reuse production helpers, but its formulas are not an independent specification or theorem |
 | CLI integration | passed in its focused scope | Four of four tests passed for original-coordinate construction and verification, including malformed and unsupported inputs |
 | Sweeper integration | passed in its focused scope | Two of two tests passed for deterministic Edwards enumeration and structured results |
@@ -48,6 +50,29 @@ The final focused run on the recorded producer source reported:
 | Curve-transfer-sweep Edwards tests | 2/2 passed |
 | Binary transfer-catalog inventory | 1/1 passed |
 
+The separately specified divisor-map replay passed on workflow head
+`5a30dc6ac830c1e230432d7b47cb3830d296cee4`, with oracle source head
+`c2c81ba53512483c235484494f97e9297fabe310`. The focused Rust 1.98 job is
+[Edwards divisor-map oracles](https://github.com/isogeny-labs/crypto/actions/runs/46364740607/job/141667706949).
+[pcc:unverified]
+
+| Independent fixture | Native result | Emitted counters |
+| --- | --- | --- |
+| Twisted F7 | 1/1 passed in 1.49 seconds; 72 source classes, 5,184 ordered sums, 373,248 associativity triples, 12 target points, 144 target pairs, 2 boundary points | principal `2581`; support `(22,6,645,645)` |
+| Scaled F7 | 1/1 passed in 0.23 seconds; 24 source classes, 576 ordered sums, 13,824 associativity triples, 4 target points, 16 target pairs, 0 boundary points | principal `2479`; support `(21,0,21,21)` |
+
+The cold release build took 44 minutes 12 seconds before those test bodies
+ran. These are validation runtimes, not transfer-cost, scaling, or advantage
+measurements. In the same exact-head run, deterministic assessment generation,
+negative membership controls, schema validation, typed evidence bindings, the
+fresh-kernel Lean theorem build, and its transitive-axiom audit all passed.
+The workflow's overall conclusion was nevertheless `failure`: the unrelated
+legacy certificates job read `docs/curves/registry.json` (34,688,802 bytes)
+through the generic 33,554,432-byte input path. The 500,924-byte pinned
+certificate corpus was within its bound, and the focused Edwards job remained
+successful.
+[pcc:unverified]
+
 The adapter harness census covered 264 nonsingular twisted or scaled models
 over p in {5,7,11}, 2,792 canonical P3 points, 33,120 ordered addition pairs,
 and 25,088 scalar representatives. It included malformed-input,
@@ -61,6 +86,23 @@ balanced source classes. Its focused checks include 4 pull-push identities,
 homomorphism checks. These counts are correctness-test coverage, not cost or
 performance measurements.
 
+The separate principal-divisor oracle first enumerates exact prime-place
+valuations, principal zero divisors from `L(3D0)=<1,x,x^2,x^3,y>`, canonical
+Picard classes, the complete source group table, and independent short-
+Weierstrass target arithmetic. It then checks every source-class pushforward,
+deck action, and pullback; every target pullback; both degree-two composition
+identities; and only afterward compares those results with production. The two
+Edwards wrappers reuse that oracle core and independently enumerate the full
+target P3 set from the two defining quadrics. They do not implement a separate
+global inverse atlas, and neither fixture contains a rational `Z=0,Y=0`
+boundary point. [pcc:unverified]
+
+The support-counter tuple records irreducible-quadratic classes, repeated-
+support classes, ordered shared-support pairs, and ordered conjugate-support
+pairs. The scaled fixture's zero repeated-support count is an expected and
+pinned geometric absence: its source has no rational affine point. It is not
+reported as an unexecuted exceptional-support check. [pcc:unverified]
+
 ## Evidence boundary
 
 The bounded evidence supports explicit construction for accepted inputs in the
@@ -72,7 +114,8 @@ the tested fixtures.
 It does not support any of the following stronger statements:
 
 - a global or formally proved Edwards/Montgomery projective isomorphism;
-- an independent CAS, proof-assistant, or family-wide divisor-map oracle;
+- an independent CAS, proof-assistant, family-wide divisor-map oracle, or
+  formal divisor-map proof beyond the two frozen fixtures; [pcc:unverified]
 - subgroup preservation for any of the 22 live normalized bindings;
 - computational advantage, asymptotic scaling, or measured transfer cost;
 - nonexistence when a construction is rejected or a search is exhausted; or
@@ -118,6 +161,11 @@ primary or official sources below; this is not a novelty claim.
 - [research/efd_coordinate_charts_20261108/Charts.lean](../efd_coordinate_charts_20261108/Charts.lean)
   proves only denominator-qualified affine chart round trips. It does not
   establish the global completion or exceptional branches.
+- [tests/common/prime_split_sextic_oracle.rs](../../tests/common/prime_split_sextic_oracle.rs),
+  [tests/prime_edwards_twisted_transfer_oracle.rs](../../tests/prime_edwards_twisted_transfer_oracle.rs),
+  and [tests/prime_edwards_scaled_transfer_oracle.rs](../../tests/prime_edwards_scaled_transfer_oracle.rs)
+  specify the independent finite-fixture Picard/divisor-map replay and its
+  production comparison.
 
 ## Exact model and parameter boundary
 
@@ -237,7 +285,7 @@ Two checked receipts preserve the replay boundary:
 The canonical receipt does not itself bind the source tree; the separate
 source receipt supplies that check. Neither receipt proves the concrete
 geometry, subgroup preservation for gated rows, advantage, or solver
-completion.
+completion. [pcc:unverified]
 
 ## Next action and open obligations
 
@@ -250,9 +298,10 @@ The remaining obligations are:
 
 - add an independent CAS/specification implementation or a formal proof of the
   complete projective atlas if theorem-level coordinate-map correctness is
-  required;
-- add an independently specified divisor-map oracle or formal divisor-map
-  proof if family-wide induced-map correctness is required;
+  required; [pcc:unverified]
+- extend the separately specified divisor-map oracle beyond the two frozen
+  fixtures, or add a formal divisor-map proof, if family-wide induced-map
+  correctness is required;
 - measure construction, transfer, destination computation, recovery,
   verification, failures, duplicates, memory, setup reuse, and a matched
   baseline before making any cost or advantage claim;

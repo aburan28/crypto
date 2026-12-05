@@ -1,0 +1,59 @@
+{
+  "schema": "ghs.local-bypass.plan-high-top/v1",
+  "frozen_before_high_top_outcomes": true,
+  "parent": "PLAN_MID.json",
+  "reason": "Complete the two missing frozen-grid sizes locally after native-reducer replay parity, without AWS and without changing the selected rho arm, target policy, estimator, or admission gates.",
+  "admission": {
+    "evidence_level": "L0-diagnostic-only",
+    "leaderboard_eligible": false,
+    "can_replace_required_L2": false,
+    "wall_time_claim_allowed": false
+  },
+  "source": {
+    "revision": "1132a0eb649ad49894eb2390a7cfc063af84004b",
+    "binary": "ghs-strong-rho",
+    "binary_sha256": "97f18e3588a1f4c2288b94cbf6c5d58735267d2be287032276ea688a1f41688f",
+    "historical_archive_sha256": "aac9a25ce50ac5d23895f0dba8f907fb223aaac32a2a41391bc590e3c6bcca42",
+    "historical_archive_bytes": 382105
+  },
+  "primary_extension": {
+    "q": [2097091, 4194271],
+    "seeds": [1, 2, 3],
+    "target_indices": [0, 1, 2],
+    "target_policy": "ic-repeat",
+    "arm": "strong-b8-mul5-walker-table",
+    "repetitions_per_seed": 3,
+    "deadline_seconds_by_q": {
+      "2097091": 7200,
+      "4194271": 10800
+    }
+  },
+  "execution": {
+    "route": "local_non_aws",
+    "max_parallel_seed_processes": 1,
+    "cpu_affinity": [2],
+    "resume_policy": "Reuse only a complete five-row cell with one matching instance row, one 600-triple calibration row, three matching successful rho rows, and the pinned source revision.",
+    "raw_status_policy": "Retain every exit status, stderr stream, partial output, timeout, and validation refusal. Stop at the first failed cell."
+  },
+  "pricing": "Use one 600-triple calibration per seed, the median of the three seed calibrations at fixed q, and apply that fixed-q calibration to both rho and historical IC raw counters.",
+  "historical_ic_coverage": {
+    "q_2097091": ["B0", "S", "L0", "L1", "L", "D", "DL1", "DL"],
+    "q_4194271": ["S", "L0", "L1", "L", "D", "DL1", "DL"],
+    "known_archive_omission": "The frozen archive has no B0 unit at q=4194271; selection at that size is among the seven archived successful arms and the omission must remain explicit."
+  },
+  "analysis": {
+    "weights": [0, 0.1, 1],
+    "rho_step_interval": [0.75, 1.15],
+    "bootstrap_clusters": "instance_seed",
+    "bootstrap_resamples": 10000,
+    "bootstrap_prng": "splitmix64-v1",
+    "primary_estimator": "ratio_of_seed_cluster_means",
+    "missing_or_excluded_rule": "A missing or step-gate-excluded size cannot support an IC-over-rho conclusion and cannot be extrapolated."
+  },
+  "stop_conditions": [
+    "correctness failure",
+    "source or archive hash mismatch",
+    "per-cell timeout",
+    "host resource exhaustion"
+  ]
+}

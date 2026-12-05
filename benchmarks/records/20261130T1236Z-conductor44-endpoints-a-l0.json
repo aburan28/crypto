@@ -1,0 +1,91 @@
+{
+  "branch": "research/conductor44-dual-outcome-20261130",
+  "closed_utc": "2026-11-30T12:56:04+00:00",
+  "commands": [
+    {
+      "argv": [
+        "timeout",
+        "--kill-after=5s",
+        "3600s",
+        "/workspace/recovery-tools/conductor-endpoint-target/release/conductor-endpoint-bench",
+        "bench",
+        "/workspace/recovery-tools/conductor44-runs/endpoint-prepare-a/data/cases.json",
+        "/workspace/recovery-tools/conductor44-runs/endpoint-bench-a/data"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-11-30T12:36:29+00:00",
+      "wall_s": 926.601
+    }
+  ],
+  "commit": "1ccee0a62d4aa3d5293dcb41c265a16527318928",
+  "commit_dirty": false,
+  "created_utc": "2026-11-30T12:36:28+00:00",
+  "curve_uid": null,
+  "entries": [
+    "benchmarks/20261130-conductor44-endpoints-l0"
+  ],
+  "host": {
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "cpus_online": 5,
+    "hostname": "9bedc0b21723",
+    "isolation": "unstated",
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41"
+  },
+  "id": "20261130T1236Z-conductor44-endpoints-a-l0",
+  "metrics": [
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": 1,
+      "name": "independent_endpoint_replay_checks",
+      "note": "32targets/6rounds/3models; allsavedrecoveries andscalarbatchoutputs replay. L0 timing unadmitted; boundedICexhaustions retained.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 6178.0
+    }
+  ],
+  "problem": "conductor44:endpoint-diagnostics",
+  "raw": [
+    {
+      "bytes": 8448,
+      "path": "research/prime_conductor_gap80_20261031/rust-candidate44-20261130/endpoint-prepare-a.tar.xz",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/95/958e919239d1dec99d0d91402f21a0a1d7b0408562df19b42243564016be6c23",
+      "sha256": "958e919239d1dec99d0d91402f21a0a1d7b0408562df19b42243564016be6c23",
+      "uploaded": false
+    },
+    {
+      "bytes": 218212,
+      "path": "research/prime_conductor_gap80_20261031/rust-candidate44-20261130/endpoint-bench-a.tar.xz",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/d3/d3e8917612674aec4152499f35a67b7d7ca387a47b6f75cd18dc18e28cf55bb8",
+      "sha256": "d3e8917612674aec4152499f35a67b7d7ca387a47b6f75cd18dc18e28cf55bb8",
+      "uploaded": false
+    },
+    {
+      "bytes": 9840,
+      "path": "research/prime_conductor_gap80_20261031/rust-candidate44-20261130/endpoint-analysis-a.tar.xz",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/7f/7f6df8a0ca4a42b3d9fb6bd23ca46d0d5d72c118446e61e4fee72c200ff29e9e",
+      "sha256": "7f6df8a0ca4a42b3d9fb6bd23ca46d0d5d72c118446e61e4fee72c200ff29e9e",
+      "uploaded": false
+    }
+  ],
+  "repo": "crypto",
+  "reports": {
+    "pdf": "research/prime_conductor_gap80_20261031/reports/run-20261130T1236Z/report.pdf",
+    "png": [
+      "research/prime_conductor_gap80_20261031/reports/run-20261130T1236Z/solver-diagnostics.png"
+    ],
+    "svg": [
+      "research/prime_conductor_gap80_20261031/reports/run-20261130T1236Z/solver-diagnostics.svg",
+      "research/prime_conductor_gap80_20261031/reports/run-20261130T1236Z/scalar-counts.svg"
+    ]
+  },
+  "schema": "bench.record/v1",
+  "session": null,
+  "slug": "conductor44-endpoints-a-l0",
+  "status": "invalid",
+  "summary": "Actual6762rows/6178independentchecks;32targets6rounds3models. Rho/BSGS192of192each;boundedIC0of192each. All7scalarcountcurvesmatch. MathematicsPASS; wallL0unadmitted, fullbitworkunpriced, no80completion.",
+  "validation": "research/prime_conductor_gap80_20261031/rust-candidate44-20261130/endpoint44-evidence.json"
+}

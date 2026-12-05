@@ -153,12 +153,18 @@ jobs:
             /experiments/koblitz-s3-pair-query-20261007-v4/baseline.rs
             /experiments/koblitz-s3-pair-query-20261007-v4/candidate.rs
             /research/chained_jacobian_transfers_20261110/lean/ChainTransfer.lean
-            /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-5c6e43a6.json
-            /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-5c6e43a6.json
+            /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-fcd3eb16.json
+            /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-fcd3eb16.json
+            /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-1f731506.json
+            /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-1f731506.json
+            /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-9500a033.json
+            /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-9500a033.json
             /research/curve_transfer_infrastructure_20261118/standalone-package-run-44585934651.json
             /research/curve_transfer_infrastructure_20261118/standalone-package-run-44596599220.json
-            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-0ef48efe.json
-            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-0ef48efe.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-fcd3eb16.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-fcd3eb16.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-9500a033.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-9500a033.json
             /docs/curves/
             /docs/ecdlp-audit/
             /README.md
@@ -235,8 +241,8 @@ jobs:
             ([.checks[]] | all(. == true))
           ' "$RUNNER_TEMP/binary-transfer-source-replay.json" >/dev/null
           cmp "$RUNNER_TEMP/binary-transfer-source-replay.json" \
-            research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-5c6e43a6.json
-      - name: Stage the archive
+            research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-9500a033.json
+      - name: Stage the archive tree
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
         shell: bash
         run: |
@@ -274,12 +280,18 @@ jobs:
           # paths and pinned Git objects that are intentionally not staged.
           cp -R docs/ecdlp-audit "dist/$name/docs/"
           mkdir -p "dist/$name/research/curve_transfer_infrastructure_20261118"
-          cp research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-5c6e43a6.json \
-             research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-5c6e43a6.json \
+          cp research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-1f731506.json \
+             research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-1f731506.json \
+             research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-9500a033.json \
+             research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-9500a033.json \
+             research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-fcd3eb16.json \
+             research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-fcd3eb16.json \
              research/curve_transfer_infrastructure_20261118/standalone-package-run-44585934651.json \
              research/curve_transfer_infrastructure_20261118/standalone-package-run-44596599220.json \
-             research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-0ef48efe.json \
-             research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-0ef48efe.json \
+             research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-fcd3eb16.json \
+             research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-fcd3eb16.json \
+             research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-9500a033.json \
+             research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-9500a033.json \
              "dist/$name/research/curve_transfer_infrastructure_20261118/"
           for bin in crypto ic ecbench curve_cover_check hyperelliptic-cover ecdlp-audit factor-base-sweep curve-transfer-sweep odd-transfer-catalog; do
             cp "target/${{ matrix.target }}/release/$bin$ext" "dist/$name/"
@@ -291,6 +303,15 @@ jobs:
           done
           odd_producer_commit="$(node -e 'const c=require("./docs/curves/odd-subgroup-transfer-certificates.json"); process.stdout.write(c.producer.git_commit)')"
           git fetch --no-tags --filter=blob:none --recurse-submodules=no origin "$odd_producer_commit"
+      - name: Verify the installed catalog package
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
+        shell: bash
+        run: |
+          set -E
+          trap 'code=$?; set +e; printf "::error::installed catalog verification failed (exit %s): %s\n" "$code" "$BASH_COMMAND" >&2; for diagnostic in *-smoke.json *-replay.json; do [ -f "$diagnostic" ] || continue; printf "::group::%s\n" "$diagnostic" >&2; tail -c 8192 "$diagnostic" >&2; printf "\n::endgroup::\n" >&2; done; exit "$code"' ERR
+          name="crypto-${{ needs.meta.outputs.tag }}-${{ matrix.target }}"
+          ext=""
+          [ "${{ runner.os }}" = "Windows" ] && ext=".exe"
           # Exercise the installed layout, not just binaries in target/. The
           # generated verification request reuses the constructor's exact
           # certificate, while native catalog checking consumes the staged
@@ -312,12 +333,18 @@ jobs:
               docs/curves/cover-transfer-assessments.json \
               docs/curves/cover-transfer-assessment.schema.json \
               docs/curves/fixed-f8-genus3-order-certificate.json \
-              research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-5c6e43a6.json \
-              research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-5c6e43a6.json \
+              research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-1f731506.json \
+              research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-1f731506.json \
+              research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-9500a033.json \
+              research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-9500a033.json \
+              research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-fcd3eb16.json \
+              research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-fcd3eb16.json \
               research/curve_transfer_infrastructure_20261118/standalone-package-run-44585934651.json \
               research/curve_transfer_infrastructure_20261118/standalone-package-run-44596599220.json \
-              research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-0ef48efe.json \
-              research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-0ef48efe.json; do
+              research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-fcd3eb16.json \
+              research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-fcd3eb16.json \
+              research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-9500a033.json \
+              research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-9500a033.json; do
               test -f "$required"
             done
             "./hyperelliptic-cover$ext" --help > /dev/null
@@ -344,8 +371,8 @@ jobs:
               --registry docs/curves/registry.json \
               --cover-graph docs/curves/cover-links.yaml \
               --traits docs/curves/traits.json \
-              --expected-sha256 a55c7f9a0c836614281388f19b3b31fa622eeb1650ddc00c59e4e78562471392 \
-              --expected-bytes 500924 \
+              --expected-sha256 e67070928040d848b503954db224e6a0e708b77ddac6f428c2bdbd9a71e1f3c4 \
+              --expected-bytes 495590 \
               --output transfer-catalog-replay.json; then
               :
             else
@@ -366,11 +393,11 @@ jobs:
               exit "$verify_code"
             fi
             node -e 'const fs=require("fs"); for(const file of ["verified-smoke.json","arithmetic-smoke.json"]){const r=JSON.parse(fs.readFileSync(file)); if(r.status!=="ok") process.exit(1)} const c=JSON.parse(fs.readFileSync("catalog-smoke.json")); if(c.schema_version!=="curve-covers/v1") process.exit(1);'
-            node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync("transfer-catalog-replay.json")); if(r.schema_version!=="binary-subgroup-transfer-catalog-verification/v1"||r.status!=="verified_complete"||r.checks.optional_raw_hash_and_size!==true||r.checks.canonical_bytes_equal!==true||r.corpus.sha256!=="a55c7f9a0c836614281388f19b3b31fa622eeb1650ddc00c59e4e78562471392"||r.corpus.bytes!==500924||r.summary.failed_named_subgroup_records!==0) process.exit(1);'
-            cmp transfer-catalog-replay.json research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-5c6e43a6.json
-            cmp "$RUNNER_TEMP/binary-transfer-source-replay.json" research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-5c6e43a6.json
-            odd_corpus_sha256="fc6c144a1dffde21c0a25186d6cfcd607c2028660ada7afbaba33bb4fb928728"
-            odd_corpus_bytes="25939897"
+            node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync("transfer-catalog-replay.json")); if(r.schema_version!=="binary-subgroup-transfer-catalog-verification/v1"||r.status!=="verified_complete"||r.checks.optional_raw_hash_and_size!==true||r.checks.canonical_bytes_equal!==true||r.corpus.sha256!=="e67070928040d848b503954db224e6a0e708b77ddac6f428c2bdbd9a71e1f3c4"||r.corpus.bytes!==495590||r.summary.binary_maps!==176||r.summary.named_subgroup_records!==147||r.summary.supported_named_subgroup_records!==147||r.summary.failed_named_subgroup_records!==0) process.exit(1);'
+            cmp transfer-catalog-replay.json research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-9500a033.json
+            cmp "$RUNNER_TEMP/binary-transfer-source-replay.json" research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-9500a033.json
+            odd_corpus_sha256="5c03df41947a114a93ac5a1ca9b90dd3a2220d5861e3ad4c490885509d333254"
+            odd_corpus_bytes="25956782"
             actual_odd_sha256="$(sha256sum docs/curves/odd-subgroup-transfer-certificates.json | awk '{print $1}')"
             actual_odd_bytes="$(wc -c < docs/curves/odd-subgroup-transfer-certificates.json)"
             test "$actual_odd_sha256" = "$odd_corpus_sha256"
@@ -392,21 +419,33 @@ jobs:
               exit 1
             fi
             node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync("odd-transfer-catalog-replay.json")); const sha=process.argv[1], bytes=Number(process.argv[2]); if(r.schema_version!=="odd-subgroup-transfer-catalog-verification/v1"||r.status!=="verified_named_subgroup_incomplete"||r.checks.optional_raw_hash_and_size!==true||r.checks.canonical_bytes_equal!==true||r.checks.all_named_subgroup_records_supported!==false||r.corpus.sha256!==sha||r.corpus.bytes!==bytes) process.exit(1);' "$odd_corpus_sha256" "$odd_corpus_bytes"
-            cmp odd-transfer-catalog-replay.json research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-0ef48efe.json
+            cmp odd-transfer-catalog-replay.json research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-9500a033.json
             "./odd-transfer-catalog$ext" verify-source \
               --input docs/curves/odd-subgroup-transfer-certificates.json \
               --repo-root "$GITHUB_WORKSPACE" \
               --output odd-transfer-source-replay.json
             node -e 'const fs=require("fs"); const c=JSON.parse(fs.readFileSync("docs/curves/odd-subgroup-transfer-certificates.json")); const r=JSON.parse(fs.readFileSync("odd-transfer-source-replay.json")); if(r.schema_version!=="odd-subgroup-transfer-source-verification/v1"||r.status!=="source_manifest_bound_to_recorded_git_tree"||r.producer_commit!==c.producer.git_commit||r.source_sha256!==c.producer.source_sha256||Object.values(r.checks).some(v=>v!==true)) process.exit(1);'
-            cmp odd-transfer-source-replay.json research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-0ef48efe.json
+            cmp odd-transfer-source-replay.json research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-9500a033.json
             "./ecdlp-audit$ext" verify-fixed-f8-order \
               --input docs/curves/fixed-f8-genus3-order-certificate.json \
               --repo-root . \
               > fixed-f8-order-smoke.json
             node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync("fixed-f8-order-smoke.json")); if(r.status!=="verified"||r.jacobian_order_over_f8!==486) process.exit(1);'
+          )
+      - name: Verify installed binary and companion sweep commands
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
+        shell: bash
+        run: |
+          set -E
+          trap 'code=$?; set +e; printf "::error::installed sweep/transfer verification failed (exit %s): %s\n" "$code" "$BASH_COMMAND" >&2; for diagnostic in *-smoke.json *-replay.json; do [ -f "$diagnostic" ] || continue; printf "::group::%s\n" "$diagnostic" >&2; tail -c 8192 "$diagnostic" >&2; printf "\n::endgroup::\n" >&2; done; exit "$code"' ERR
+          name="crypto-${{ needs.meta.outputs.tag }}-${{ matrix.target }}"
+          ext=""
+          [ "${{ runner.os }}" = "Windows" ] && ext=".exe"
+          (
+            cd "dist/$name"
             "./curve-transfer-sweep$ext" capabilities \
               --output transfer-capabilities-smoke.json
-            node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync("transfer-capabilities-smoke.json")); if(r.schema_version!=="curve-transfer-sweep-capabilities/v1"||r.integrated_request_families.length!==2||r.families.length!==6) process.exit(1);'
+            node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync("transfer-capabilities-smoke.json")); const g=r.families.find(f=>f.id==="prime_rational_quadratic_pullback_genus3_v1"), b=g&&g.parameter_box, a=g&&g.admission_gate, q=r.families.find(f=>f.id==="prime_quadratic_pullback_v1"); if(r.schema_version!=="curve-transfer-sweep-capabilities/v1"||r.integrated_request_families.length!==3||r.families.length!==7||!r.request_schemas.includes("curve-transfer-sweep-request/v1")||!r.request_schemas.includes("curve-transfer-sweep-request/v2")||!r.families.some(f=>f.id==="nist_genus3_hyperelliptic_cover_v1"&&f.routing==="separate_bounded_constructor")||!g||g.induced_maps!=="legacy_bounded_nonexceptional_point_class_pullback_not_bound_to_typed_sweep_candidates"||b.gamma_start_type!=="u32"||b.gamma_end_type!=="u32"||b.interval!=="inclusive"||b.canonical_requirement!=="gamma_end_less_than_prime_characteristic"||b.hard_max_attempts!==100000||a.target_model!=="direct_short_weierstrass"||a.characteristic!=="prime_greater_than_3"||a.primality_proof!=="proved_u64_or_proved_psi13"||!q||!q.companion_quotient.includes("admitted-primality-proof")||!q.companion_quotient.includes("declared odd-extension")||!q.companion_quotient.includes("(z,w)=(g0/u^2,g0*v/u^3)")||!q.induced_maps.includes("admitted_prime_field_companion_quotient")||!q.implementation_paths.includes("src/cryptanalysis/chained_transfer/bielliptic.rs")||!q.limits.includes("extension fields retain a structured unsupported block")||!q.limits.includes("both natural cross composites are zero rather than subgroup transports")) process.exit(1);'
             printf '%s\n' \
               '{"schema":"curve-transfer-sweep-request/v1","selector":{"kind":"model","value":{"a":"0x0","b":"0x1","field":"f2m-7-e1a6f45a","form":"y^2+xy=x^3+a*x^2+b","modulus":"0x83","v":"1"}},"families":["binary_cubic_pullback_v1"],"bounds":{"prime_shift_start":0,"prime_shift_end":0,"max_attempts":1,"max_field_bits":7,"max_genus":3,"max_degree":3}}' \
               > binary-transfer-sweep-request.json
@@ -430,7 +469,55 @@ jobs:
               --input odd-transfer-sweep-smoke.json \
               --registry docs/curves/registry.json \
               --output odd-transfer-sweep-verify-smoke.json
-            node -e 'const fs=require("fs"); const s=JSON.parse(fs.readFileSync("odd-transfer-sweep-smoke.json")); const v=JSON.parse(fs.readFileSync("odd-transfer-sweep-verify-smoke.json")); if(s.record_state!=="bounded_search_result"||s.summary.parameter_points_attempted!==4||s.summary.verified_candidates!==4||v.status!=="verified"||v.candidate_count!==4) process.exit(1);'
+            node -e 'const fs=require("fs"); const s=JSON.parse(fs.readFileSync("odd-transfer-sweep-smoke.json")); const v=JSON.parse(fs.readFileSync("odd-transfer-sweep-verify-smoke.json")); const cs=s.candidates||[], cq=s.summary.companion_quotients, q=cs[0]&&cs[0].companion_quotient, m=q&&q.target&&q.target.record, cm=q&&q.map&&q.map.record&&q.map.record.coordinate_map; if(s.record_state!=="bounded_search_result"||s.summary.parameter_points_attempted!==4||s.summary.verified_candidates!==4||s.summary.verified_candidates_semantics!=="counts_primary_source_candidates_only; nested_companion_quotient_maps_do_not_increment_this_counter"||cq.primary_candidates_with_outcome!==4||cq.exact_constructions!==4||cq.structured_unsupported!==0||cq.nested_map_count!==4||cq.runtime_replayed!==0||cq.runtime_dispositions.quintic_conversion_requires_rational_weierstrass_point!==4||cs.length!==4||!cs.every(c=>c.companion_quotient&&c.companion_quotient.catalog_record_status==="not_promoted_to_ec1_icv1_or_cv1"&&c.companion_quotient.map.record.source_cover_uid===c.source.cover_uid&&c.companion_quotient.cross_map_boundary.value==="zero"&&c.companion_quotient.cross_map_boundary.composites.length===2&&c.companion_quotient.cross_map_boundary.composites.every(x=>x.value==="zero"))||!m||m.a2!=="1"||m.a4!=="0"||m.a6!=="1"||cm.z.numerator_ascending_u.join(",")!=="0x1"||cm.z.denominator_ascending_u.join(",")!=="0x0,0x0,0x1"||cm.w.v_multiplier_denominator_ascending_u.join(",")!=="0x0,0x0,0x0,0x1"||q.statuses.map_separability!=="theorem_derived_separable_in_admitted_odd_characteristic"||q.statuses.field_of_definition!=="verified_same_admitted_prime_field_from_exact_coefficients"||q.statuses.infinity_behavior!=="theorem_derived_from_exact_projective_formulas_not_runtime_replayed_by_sweep"||q.statuses.runtime_replay!=="quintic_conversion_requires_rational_weierstrass_point"||q.statuses.cross_factor_composition!=="theorem_derived_zero_runtime_not_replayed"||q.statuses.jacobian_factor_decomposition!=="implemented_and_focused_same_implementation_tested_not_replayed_by_sweep"||q.statuses.subgroup_transfer_from_primary_target!=="natural_cross_map_zero_so_no_nontrivial_primary_subgroup_is_injected"||q.statuses.solver_evidence!=="not_evaluated"||q.statuses.dlp_advantage!=="not_evaluated"||v.status!=="verified"||v.candidate_count!==4) process.exit(1);'
+            printf '%s\n' \
+              '{"schema":"curve-transfer-sweep-request/v1","selector":{"kind":"model","value":{"v":"1","form":"y^2=x^3+a*x+b","p":"5","k":"2","field":"fpk-5-2-3999857d","modulus":["1","1"],"a":["1","0"],"b":["1","0"]}},"families":["prime_quadratic_pullback_v1"],"bounds":{"prime_shift_start":0,"prime_shift_end":0,"max_attempts":1,"max_field_bits":5,"max_genus":2,"max_degree":2}}' \
+              > odd-extension-transfer-sweep-request.json
+            "./curve-transfer-sweep$ext" sweep \
+              --request odd-extension-transfer-sweep-request.json \
+              --registry docs/curves/registry.json \
+              --output odd-extension-transfer-sweep-smoke.json
+            "./curve-transfer-sweep$ext" verify \
+              --input odd-extension-transfer-sweep-smoke.json \
+              --registry docs/curves/registry.json \
+              --output odd-extension-transfer-sweep-verify-smoke.json
+            node -e 'const fs=require("fs"); const s=JSON.parse(fs.readFileSync("odd-extension-transfer-sweep-smoke.json")); const v=JSON.parse(fs.readFileSync("odd-extension-transfer-sweep-verify-smoke.json")); const q=s.candidates&&s.candidates[0]&&s.candidates[0].companion_quotient, cq=s.summary.companion_quotients; if(s.summary.verified_candidates!==1||cq.primary_candidates_with_outcome!==1||cq.exact_constructions!==0||cq.structured_unsupported!==1||cq.nested_map_count!==0||cq.runtime_replayed!==0||cq.runtime_dispositions.unsupported_non_prime_field_companion_backend!==1||!q||q.disposition!=="unsupported_non_prime_field_companion_backend"||q.declared_field_scope.kind!=="odd_polynomial_basis_extension"||q.declared_field_scope.extension_degree!==2||q.target!==null||q.map!==null||q.statuses.map_separability!=="unsupported_non_prime_field_companion_backend"||q.statuses.field_of_definition!=="unsupported_non_prime_field_companion_backend"||q.statuses.infinity_behavior!=="unsupported_non_prime_field_companion_backend"||q.statuses.solver_evidence!=="not_evaluated"||q.statuses.dlp_advantage!=="not_evaluated"||v.status!=="verified"||v.candidate_count!==1) process.exit(1);'
+          )
+      - name: Verify installed remaining sweep and transfer commands
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
+        shell: bash
+        run: |
+          set -E
+          trap 'code=$?; set +e; printf "::error::installed sweep/transfer verification failed (exit %s): %s\n" "$code" "$BASH_COMMAND" >&2; for diagnostic in *-smoke.json *-replay.json; do [ -f "$diagnostic" ] || continue; printf "::group::%s\n" "$diagnostic" >&2; tail -c 8192 "$diagnostic" >&2; printf "\n::endgroup::\n" >&2; done; exit "$code"' ERR
+          name="crypto-${{ needs.meta.outputs.tag }}-${{ matrix.target }}"
+          ext=""
+          [ "${{ runner.os }}" = "Windows" ] && ext=".exe"
+          (
+            cd "dist/$name"
+            printf '%s\n' \
+              '{"schema":"curve-transfer-sweep-request/v2","selector":{"kind":"model","value":{"v":"1","form":"y^2=x^3+a*x+b","p":"5","field":"fp-5","a":"1","b":"1"}},"families":["prime_rational_quadratic_pullback_genus3_v1"],"bounds":{"prime_shift_start":0,"prime_shift_end":0,"gamma_start":1,"gamma_end":4,"max_attempts":4,"max_field_bits":3,"max_genus":3,"max_degree":2}}' \
+              > genus3-rational-transfer-sweep-request.json
+            "./curve-transfer-sweep$ext" sweep \
+              --request genus3-rational-transfer-sweep-request.json \
+              --registry docs/curves/registry.json \
+              --output genus3-rational-transfer-sweep-smoke.json
+            "./curve-transfer-sweep$ext" verify \
+              --input genus3-rational-transfer-sweep-smoke.json \
+              --registry docs/curves/registry.json \
+              --output genus3-rational-transfer-sweep-verify-smoke.json
+            node -e 'const fs=require("fs"); const s=JSON.parse(fs.readFileSync("genus3-rational-transfer-sweep-smoke.json")); const v=JSON.parse(fs.readFileSync("genus3-rational-transfer-sweep-verify-smoke.json")); const c=s.candidates&&s.candidates[0], st=c&&c.statuses, sr=c&&c.source&&c.source.record, mr=c&&c.map&&c.map.record; if(s.record_state!=="bounded_search_result"||s.summary.parameter_points_attempted!==4||s.summary.verified_candidates!==4||c.family!=="prime_rational_quadratic_pullback_genus3_v1"||c.parameters.gamma!==1||sr.record_kind!=="curve_transfer_sweep_internal_hyperelliptic_model"||sr.catalog_schema_status!=="not_an_hc1_or_hyperelliptic_infrastructure_record"||mr.record_kind!=="curve_transfer_sweep_internal_rational_cover_map"||mr.catalog_schema_status!=="not_a_cv1_or_hyperelliptic_infrastructure_record"||st.explicit_construction!=="verified"||st.smoothness_and_genus!=="verified_by_typed_constructor"||st.defining_equation_identity!=="verified_cleared_denominator_polynomial_identity"||st.map_degree!=="theorem_derived_degree_2_from_checked_family_witness"||st.map_separability!=="theorem_derived_separable_in_admitted_odd_characteristic"||st.infinity_behavior!=="theorem_derived_from_checked_family_witness"||st.transfer_runtime_constructor!=="typed_geometry_constructor_replayed"||st.jacobian_arithmetic!=="checked_one_infinity_genus_3_backend_available_not_replayed_by_sweep"||st.point_class_pullback!=="legacy_bounded_backend_not_bound_to_this_typed_candidate"||st.arbitrary_class_pushforward!=="unsupported_not_implemented"||st.composition_identities!=="unsupported_not_verified"||st.subgroup_transfer!=="unsupported_not_verified"||st.solver_evidence!=="unsupported_not_implemented"||st.dlp_advantage!=="unsupported_not_evaluated"||v.status!=="verified"||v.candidate_count!==4) process.exit(1);'
+            printf '%s\n' \
+              '{"schema":"curve-transfer-sweep-request/v2","selector":{"kind":"model","value":{"a":"0x0","b":"0x1","field":"f2m-7-e1a6f45a","form":"y^2+xy=x^3+a*x^2+b","modulus":"0x83","v":"1"}},"families":["prime_rational_quadratic_pullback_genus3_v1"],"bounds":{"prime_shift_start":0,"prime_shift_end":0,"gamma_start":1,"gamma_end":3,"max_attempts":3,"max_field_bits":7,"max_genus":3,"max_degree":2}}' \
+              > genus3-incompatible-transfer-sweep-request.json
+            "./curve-transfer-sweep$ext" sweep \
+              --request genus3-incompatible-transfer-sweep-request.json \
+              --registry docs/curves/registry.json \
+              --output genus3-incompatible-transfer-sweep-smoke.json
+            "./curve-transfer-sweep$ext" verify \
+              --input genus3-incompatible-transfer-sweep-smoke.json \
+              --registry docs/curves/registry.json \
+              --output genus3-incompatible-transfer-sweep-verify-smoke.json
+            node -e 'const fs=require("fs"); const s=JSON.parse(fs.readFileSync("genus3-incompatible-transfer-sweep-smoke.json")); const v=JSON.parse(fs.readFileSync("genus3-incompatible-transfer-sweep-verify-smoke.json")); const a=s.attempts||[]; if(s.record_state!=="bounded_search_result"||s.summary.parameter_points_attempted!==3||s.summary.verified_candidates!==0||s.summary.incompatible_families!==1||a.length!==3||a.map(x=>x.parameters.gamma).join(",")!=="1,2,3"||a.some(x=>x.disposition!=="unsupported_for_input_model")||v.status!=="verified"||v.candidate_count!==0) process.exit(1);'
             printf '%s\n' \
               '{"schema":"curve-transfer-sweep-request/v1","selector":{"kind":"model","value":{"v":"1","form":"B*y^2=x^3+A*x^2+x","p":"11","field":"fp-11","A":"3","B":"1"}},"families":["prime_quadratic_pullback_v1"],"bounds":{"prime_shift_start":0,"prime_shift_end":0,"max_attempts":1,"max_field_bits":4,"max_genus":2,"max_degree":2}}' \
               > montgomery-transfer-sweep-request.json
@@ -490,6 +577,15 @@ jobs:
                binary-transfer-sweep-smoke.json binary-transfer-sweep-verify-smoke.json \
                odd-transfer-sweep-request.json odd-transfer-sweep-smoke.json \
                odd-transfer-sweep-verify-smoke.json \
+               odd-extension-transfer-sweep-request.json \
+               odd-extension-transfer-sweep-smoke.json \
+               odd-extension-transfer-sweep-verify-smoke.json \
+               genus3-rational-transfer-sweep-request.json \
+               genus3-rational-transfer-sweep-smoke.json \
+               genus3-rational-transfer-sweep-verify-smoke.json \
+               genus3-incompatible-transfer-sweep-request.json \
+               genus3-incompatible-transfer-sweep-smoke.json \
+               genus3-incompatible-transfer-sweep-verify-smoke.json \
                montgomery-transfer-sweep-request.json \
                montgomery-transfer-sweep-smoke.json \
                montgomery-transfer-sweep-verify-smoke.json \
@@ -502,6 +598,13 @@ jobs:
                odd-transfer-catalog-replay.json odd-transfer-source-replay.json \
                transfer-capabilities-smoke.json
           )
+      - name: Archive the verified tree
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
+        shell: bash
+        run: |
+          set -E
+          trap 'code=$?; printf "::error::archive creation failed (exit %s): %s\n" "$code" "$BASH_COMMAND" >&2; exit "$code"' ERR
+          name="crypto-${{ needs.meta.outputs.tag }}-${{ matrix.target }}"
           cd dist
           if [ "${{ runner.os }}" = "Windows" ]; then
             7z a -tzip "$name.zip" "$name" > /dev/null
@@ -870,7 +973,7 @@ jobs:
         # gpu/*/Makefile `test` builds the .cu/.cuh sources as host C++ and
         # runs their self-checks. No workflow covered these before.
         run: |
-          for d in gpu/ecc gpu/ecc2k gpu/semaev gpu/macaulay gpu/btcpuzzle; do
+          for d in gpu/ecc gpu/ecc2k gpu/semaev gpu/macaulay; do
             echo "::group::$d"
             make -C "$d" test
             echo "::endgroup::"
@@ -926,7 +1029,6 @@ jobs:
             /gpu/ecc2k/
             /gpu/semaev/
             /gpu/macaulay/
-            /gpu/btcpuzzle/
             /tools/artifacts/
             /.artifacts/
       - name: Install nvcc

@@ -52,9 +52,169 @@ theorem orderThreeLinear_no_nonzero_fixed (v : Fin 2 → ZMod 2) (hv : v ≠ 0) 
   intro hfixed
   exact hv (orderThreeLinear_fixed_eq_zero v hfixed)
 
+/-- The identity representative underlying affine class 16. -/
+def class16Linear (v : Fin 2 → ZMod 4) : Fin 2 → ZMod 4 := v
+
+/-- The shear representative underlying affine class 25. -/
+def class25Linear (v : Fin 2 → ZMod 4) : Fin 2 → ZMod 4
+  | 0 => v 0
+  | 1 => 2 * v 0 + v 1
+
+/-- The identity fixes all sixteen points of the rank-two module over
+`ZMod 4`. -/
+theorem class16Linear_fixed_card :
+    Fintype.card {v : Fin 2 → ZMod 4 // class16Linear v = v} = 16 := by
+  decide
+
+/-- The nontrivial shear fixes exactly the eight vectors whose first
+coordinate is even. -/
+theorem class25Linear_fixed_card :
+    Fintype.card {v : Fin 2 → ZMod 4 // class25Linear v = v} = 8 := by
+  decide
+
+/-- Once all preceding invariants restrict a supplied object to two distinct
+classes with fixed-point counts sixteen and eight, the fixed count selects
+the class.  The hypotheses deliberately expose the finite-table premise. -/
+theorem fixedCount_selects_twoClass {C : Type*} (fixedCount : C → Nat)
+    (class16 class25 candidate : C) (hdistinct : class16 ≠ class25)
+    (h16 : fixedCount class16 = 16) (h25 : fixedCount class25 = 8)
+    (hcases : candidate = class16 ∨ candidate = class25) :
+    (fixedCount candidate = 16 ↔ candidate = class16) ∧
+      (fixedCount candidate = 8 ↔ candidate = class25) := by
+  rcases hcases with rfl | rfl
+  · constructor
+    · exact ⟨fun _ => rfl, fun _ => h16⟩
+    · constructor
+      · intro h
+        have : (16 : Nat) = 8 := h16.symm.trans h
+        omega
+      · intro h
+        exact (hdistinct h).elim
+  · constructor
+    · constructor
+      · intro h
+        have : (8 : Nat) = 16 := h25.symm.trans h
+        omega
+      · intro h
+        exact (hdistinct h.symm).elim
+    · exact ⟨fun _ => rfl, fun _ => h25⟩
+
+/-- The linear representative underlying affine class 28. -/
+def class28Linear (v : Fin 2 → ZMod 4) : Fin 2 → ZMod 4
+  | 0 => v 0 + 2 * v 1
+  | 1 => 2 * v 0 + v 1
+
+/-- The negative identity representative underlying affine class 32. -/
+def class32Linear (v : Fin 2 → ZMod 4) : Fin 2 → ZMod 4
+  | 0 => 3 * v 0
+  | 1 => 3 * v 1
+
+/-- Class 28 has exactly eight anti-fixed vectors.  These are the vectors
+fixed after changing the Frobenius action by the quadratic-twist sign. -/
+theorem class28Linear_antiFixed_card :
+    Fintype.card {v : Fin 2 → ZMod 4 // class28Linear v = -v} = 8 := by
+  decide
+
+/-- The negative identity fixes all sixteen vectors after the
+quadratic-twist sign change. -/
+theorem class32Linear_antiFixed_card :
+    Fintype.card {v : Fin 2 → ZMod 4 // class32Linear v = -v} = 16 := by
+  decide
+
+/-- Once a supplied compatible-class table leaves only classes 28 and 32,
+their anti-fixed counts select the class.  The table premise remains explicit. -/
+theorem antiFixedCount_selects_class28_class32 {C : Type*}
+    (antiFixedCount : C → Nat) (class28 class32 candidate : C)
+    (hdistinct : class28 ≠ class32) (h28 : antiFixedCount class28 = 8)
+    (h32 : antiFixedCount class32 = 16)
+    (hcases : candidate = class28 ∨ candidate = class32) :
+    (antiFixedCount candidate = 8 ↔ candidate = class28) ∧
+      (antiFixedCount candidate = 16 ↔ candidate = class32) := by
+  have h := fixedCount_selects_twoClass antiFixedCount class32 class28 candidate
+    hdistinct.symm h32 h28 (hcases.symm)
+  exact ⟨h.2, h.1⟩
+
+/-- The shear representative underlying affine class 23. -/
+def class23Linear (v : Fin 2 → ZMod 4) : Fin 2 → ZMod 4
+  | 0 => v 0
+  | 1 => 2 * v 0 + v 1
+
+/-- The symmetric shear representative underlying affine class 27. -/
+def class27Linear (v : Fin 2 → ZMod 4) : Fin 2 → ZMod 4
+  | 0 => v 0 + 2 * v 1
+  | 1 => 2 * v 0 + v 1
+
+/-- Class 23 fixes exactly eight vectors in the rank-two module. -/
+theorem class23Linear_fixed_card :
+    Fintype.card {v : Fin 2 → ZMod 4 // class23Linear v = v} = 8 := by
+  decide
+
+/-- Class 27 fixes exactly four vectors in the rank-two module. -/
+theorem class27Linear_fixed_card :
+    Fintype.card {v : Fin 2 → ZMod 4 // class27Linear v = v} = 4 := by
+  decide
+
+/-- After the quadratic-twist sign, class 23 fixes four vectors. -/
+theorem class23Linear_antiFixed_card :
+    Fintype.card {v : Fin 2 → ZMod 4 // class23Linear v = -v} = 4 := by
+  decide
+
+/-- After the quadratic-twist sign, class 27 fixes eight vectors. -/
+theorem class27Linear_antiFixed_card :
+    Fintype.card {v : Fin 2 → ZMod 4 // class27Linear v = -v} = 8 := by
+  decide
+
+/-- The displayed affine representative of class 23, including its frozen
+translation vector. -/
+def class23Affine (v : Fin 2 → ZMod 4) : Fin 2 → ZMod 4
+  | 0 => v 0
+  | 1 => 2 * v 0 + v 1 + 1
+
+/-- The displayed affine representative of class 27, including its frozen
+translation vector. -/
+def class27Affine (v : Fin 2 → ZMod 4) : Fin 2 → ZMod 4
+  | 0 => v 0 + 2 * v 1
+  | 1 => 2 * v 0 + v 1 + 1
+
+/-- Class 23 has no fixed point on the marked sixteen-point torsor. -/
+theorem class23Affine_no_fixed (v : Fin 2 → ZMod 4) : class23Affine v ≠ v := by
+  revert v
+  decide
+
+/-- Class 27 has no fixed point on the marked sixteen-point torsor. -/
+theorem class27Affine_no_fixed (v : Fin 2 → ZMod 4) : class27Affine v ≠ v := by
+  revert v
+  decide
+
+/-- Once the supplied compatible-class table leaves only classes 23 and 27,
+the reciprocal ordinary/twist fixed counts select the exact class. -/
+theorem reciprocalCounts_selects_class23_class27 {C : Type*}
+    (counts : C → Nat × Nat) (class23 class27 candidate : C)
+    (hdistinct : class23 ≠ class27) (h23 : counts class23 = (8, 4))
+    (h27 : counts class27 = (4, 8))
+    (hcases : candidate = class23 ∨ candidate = class27) :
+    (counts candidate = (8, 4) ↔ candidate = class23) ∧
+      (counts candidate = (4, 8) ↔ candidate = class27) := by
+  rcases hcases with rfl | rfl
+  · simp [h23, hdistinct]
+  · simp [h27, hdistinct.symm]
+
 end H116ReturnPhase
 
 #print axioms H116ReturnPhase.cycleType_complete_for_returnPhase
 #print axioms H116ReturnPhase.returnPhase_conjugator_lifts
 #print axioms H116ReturnPhase.orderThreeLinear_fixed_eq_zero
 #print axioms H116ReturnPhase.orderThreeLinear_no_nonzero_fixed
+#print axioms H116ReturnPhase.class16Linear_fixed_card
+#print axioms H116ReturnPhase.class25Linear_fixed_card
+#print axioms H116ReturnPhase.fixedCount_selects_twoClass
+#print axioms H116ReturnPhase.class28Linear_antiFixed_card
+#print axioms H116ReturnPhase.class32Linear_antiFixed_card
+#print axioms H116ReturnPhase.antiFixedCount_selects_class28_class32
+#print axioms H116ReturnPhase.class23Linear_fixed_card
+#print axioms H116ReturnPhase.class27Linear_fixed_card
+#print axioms H116ReturnPhase.class23Linear_antiFixed_card
+#print axioms H116ReturnPhase.class27Linear_antiFixed_card
+#print axioms H116ReturnPhase.class23Affine_no_fixed
+#print axioms H116ReturnPhase.class27Affine_no_fixed
+#print axioms H116ReturnPhase.reciprocalCounts_selects_class23_class27

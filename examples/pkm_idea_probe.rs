@@ -27,16 +27,27 @@ fn main() {
 
     let s: u64 = degrees.iter().product();
     let found = st::search_aux_exact(p, s, seed, 200_000).expect("aux");
-    let tower =
-        st::isogeny_tower_on(found.aux, found.order, found.q, &degrees, seed, found.curves_tried)
-            .expect("tower");
+    let tower = st::isogeny_tower_on(
+        found.aux,
+        found.order,
+        found.q,
+        &degrees,
+        seed,
+        found.curves_tried,
+    )
+    .expect("tower");
     tower.verify().expect("verify");
     let e = st::Curve { p, a: 1, b: 3 };
     let g = e.random_point(&mut st::Rng(seed ^ 0x51)).expect("G");
 
     // The base: abscissae of V that lift (the columns).
     let cols: Vec<u64> = {
-        let mut v: Vec<u64> = tower.v.iter().copied().filter(|&x| st::sqrtm(e.rhs(x), p).is_some()).collect();
+        let mut v: Vec<u64> = tower
+            .v
+            .iter()
+            .copied()
+            .filter(|&x| st::sqrtm(e.rhs(x), p).is_some())
+            .collect();
         v.sort_unstable();
         v.dedup();
         v
@@ -59,7 +70,13 @@ fn main() {
     }
     let anchor_search_ops = kmax;
     let a = anchors.len();
-    println!("n={} anchors={} (search {} adds, {:.1}/anchor)", n, a, kmax, kmax as f64 / a.max(1) as f64);
+    println!(
+        "n={} anchors={} (search {} adds, {:.1}/anchor)",
+        n,
+        a,
+        kmax,
+        kmax as f64 / a.max(1) as f64
+    );
 
     // Targets.
     let mut rng = st::Rng(seed ^ 0x77);
@@ -128,10 +145,24 @@ fn main() {
     println!("(a) direct-anchor: {} hits / {} tests ({:.4} per target); direct PIN hits {} ({:.5} per target), probe {:.2}s",
              anchor_rels, anchor_tests, anchor_rels as f64 / ntargets as f64,
              pin_hits, pin_hits as f64 / ntargets as f64, anchor_probe_s);
-    println!("    predicted pin rate 2a^2/p = {:.5}", 2.0 * (a * a) as f64 / p as f64);
-    println!("(b) scan: {} relations ({:.3} per target), {:.2}s; of which {} involve an anchor",
-             scan_rels, scan_rels as f64 / ntargets as f64, scan_s, scan_anchor_rels);
-    println!("(b') sieve: {} pair additions, build {:.2}s, {} of {} targets hit",
-             pair_adds, sieve_build_s, sieve_hits, ntargets);
-    println!("anchor search: {} adds ({:.0}s of wall uncounted here)", anchor_search_ops, t0.elapsed().as_secs_f64());
+    println!(
+        "    predicted pin rate 2a^2/p = {:.5}",
+        2.0 * (a * a) as f64 / p as f64
+    );
+    println!(
+        "(b) scan: {} relations ({:.3} per target), {:.2}s; of which {} involve an anchor",
+        scan_rels,
+        scan_rels as f64 / ntargets as f64,
+        scan_s,
+        scan_anchor_rels
+    );
+    println!(
+        "(b') sieve: {} pair additions, build {:.2}s, {} of {} targets hit",
+        pair_adds, sieve_build_s, sieve_hits, ntargets
+    );
+    println!(
+        "anchor search: {} adds ({:.0}s of wall uncounted here)",
+        anchor_search_ops,
+        t0.elapsed().as_secs_f64()
+    );
 }

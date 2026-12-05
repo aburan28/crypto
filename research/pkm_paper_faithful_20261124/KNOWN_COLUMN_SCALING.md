@@ -731,3 +731,267 @@ rho — and the pin-rate law `2a²/p` (confirmed to 5 %) is the mechanism on
 both sides of the filter. There is no interior configuration that beats the
 endpoints, which is why no measurement in this program ever crossed the rho
 line, and why none can within this family.
+
+## Expansion: the merge scheme (`--targets residual`) joins the family
+
+The merge idea — hash `R_j − P_i` across targets and collide, each collision
+giving a row on two base columns — is the repo's residual collector. Measured
+at `2^18` (`n = 250`, three seeds, all verified):
+
+| scheme | rows at stop | trials | `S` |
+|:--|--:|--:|--:|
+| plain IC (`subtract` + walk) | 92 | 223 | 158.5–252 |
+| merge (`residual`) | **251 = n+1 (full rank)** | 6 455–6 680 | **163.2–165.2** |
+| merge + 44 anchors | 207 = n+1−a | 5 725–5 942 | 145.9–148.6 |
+| lever (`subtract` + anchors) | 46 | 127 | **104.5** (best) |
+
+Three findings:
+
+1. **The merge scheme is a birthday search over structured points.** Trials
+   scale as `√(2·(n+1)·p)` (predicted ~11 k, measured 6.5–6.7 k — constants
+   rough), each trial ~13 operations. At the density condition its cost is
+   `~13·√(2np) = Θ(p^{3/4})` — **asymptotically better than the lever's
+   `p^{5/6}`**, crossing near `p ≈ 2^32`.
+2. **At measurable sizes it loses**, for two counted reasons: it stops at full
+   rank (`n+1` rows, not the walk scheme's early pin at `0.4n`), and its
+   per-trial cost is ~13 operations, not 1.
+3. **The levers compose exactly as rank arithmetic says** — 44 anchors reduce
+   the required rows from 251 to 207, one per anchor, no more — but the
+   composition (147) still loses to `subtract` + anchors (104), because the
+   early pin is worth more than the birthday saving at this size.
+
+So the family is now two-parameter — base size `n` and anchor fraction `f` —
+with four measured members at `2^18`: plain IC (`p`), merge (`p^{3/4}`),
+lever (`p^{5/6}`), and rho at the `n = 1` corner (`p^{1/2}`), where the merge
+scheme degenerates into an ordinary birthday search. Every measured point sits
+on or above the rho corner. The expansion found one new asymptotic ordering
+(merge beats lever above `~2^32`) and one new composition law (anchors reduce
+merge rows exactly one-for-one), and it confirms the closing statement: no
+interior point of the family reaches the generic bound.
+
+## The four family members in parallel, both sizes
+
+| scheme | `2^18` (`n = 250`), `S` | `2^24` (`n = 2048`), `S` |
+|:--|:--|:--|
+| 1. plain IC (`subtract` + walk) | 158.5, 254.8, 225.1 → **225.1** | 1242.3, 1837.2, 1042.5 → **1242.3** |
+| 2. merge (`residual`) | 165.2, 162.8, 163.2 → **163.2** | 1819.8, 3422.7, 5019.8 → **3422.7** |
+| 3. merge + anchors | 148.6, 145.9, 147.0 → **147.0** | 7497.1, 4096.7, 4050.6 → **4096.7** |
+| 4. lever (`subtract` + anchors) | 104.5, 61.4, 84.1 → **84.1** | 180.3, 151.6, 152.8 → **152.8** |
+
+(lever medians over 10 and 3 seeds respectively: 103.6 and 152.8.)
+
+The `2^24` column overturns the `2^18` ordering. At `2^18` the four are within
+a factor 1.5 of each other and the merge scheme ties plain IC (163 vs 158). At
+`2^24` the merge scheme is **2.8× worse than plain** (3422 vs 1242) and the
+anchor addition makes it worse still (4097) — the anchor search charge
+(`known_k = 400k` at this size, `S ≈ 98` of search plus the base rebuild)
+exceeds the 118-row saving. The lever's lead grows from 1.6× (over plain, at
+2^18) to 8.1× (at 2^24).
+
+The measured per-trial cost of the merge scheme also grows with `p` — ~13 ops
+at `2^18`, ~57 at `2^24` — so its `Θ(p^{3/4})` asymptotic advantage over plain
+IC's `Θ(p)` is not yet visible: the crossover is estimated beyond `p ≈ 2^30`,
+and the crossover over the *lever* (`p^{5/6}`) later still. Within every size
+this program can measure, the lever remains the best point of the family, and
+the merge scheme is dominated at both ends.
+
+## `2^26` and `2^28` refute the merge scheme's predicted crossover
+
+The `p^{3/4}` prediction assumed a constant per-trial cost. It is not
+constant — measured per-trial cost of the merge scheme: **13 ops (`2^18`),
+57 (`2^24`), 455–463 (`2^26`), 1099 (`2^28`)** — growing like `√p`, which
+makes the total `Θ(p)` or worse, not `p^{3/4}`.
+
+| scheme | 2^18 | 2^24 | 2^26 | 2^28 |
+|:--|--:|--:|--:|--:|
+| plain IC (`S`) | 225.1 | 1 242.3 | 2 563.7 | 6 460.9 |
+| merge (`S`) | 163.2 | 3 422.7 | **20 233 / 21 098** | **72 898.7** |
+| lever (`S`) | 103.6 | 152.8 | 846.1 | 871.6 |
+| merge / plain | 0.73 | 2.8 | **8.1** | **11.3** |
+
+The merge scheme tied plain at `2^18` and the ratio grows monotonically with
+`p` — 0.73, 2.8, 8.1, 11.3 — so it is **dominated at every size ≥ `2^24` and
+diverging**, not converging. The `Θ(p^{3/4})` classification from the small
+rungs was an artefact of the constant-per-trial assumption; with the measured
+`√p` growth the merge scheme is `Θ(p)` with a worse constant than plain IC,
+and the crossover beyond `2^30` does not exist.
+
+This is the third ordering in this program that flipped between rungs
+(tower-vs-dense at `m = 2`, the merge-vs-plain ratio, and now the merge
+asymptotic itself), and it validates the rule this record has converged on:
+**`2^18` is a tie detector, `2^24` ranks, and only `≥ 2^26` classifies.** The
+lever remains the best point of the family at every size, and the final map —
+plain `Θ(p)`, merge `Θ(p)` (dominated), lever `Θ(p^{5/6})`, rho `Θ(p^{1/2})`
+at the corner — is unchanged by the expansion.
+
+## The relation-finding optimization, solved: FB forced, LA slack, D_reg everything — and D_reg breaks at m = 5
+
+The subexponential promise is a three-term balance — factor-base size, degree of
+regularity, linear algebra — optimised over the decomposition length `m`. With
+this program's constants the optimization can be solved rather than sketched,
+and each term has a verdict:
+
+- **FB size is not free.** The density-1 condition pins `|F| ≈ (m!·p)^{1/m}`;
+  the tower construction ties the base to the decomposition density, so the
+  classical freedom to choose a "right-sized" base does not exist here.
+- **Variables are pinned.** `V = m·t ≈ log₂p` at density, independent of `m`:
+  the m-lever trades relation count against D_reg and nothing else.
+- **LA never binds.** `2.5·log₂|F|` sits below relations×Gröbner at every
+  optimum, even at dense ω = 2.5.
+- **D_reg is the whole game.** Under the linear law `D = m+3` the optimum is
+  interior and the crossover with rho sits at `p ≈ 2^465`:
+
+| `L = log₂p` | m* | IC total | rho | verdict |
+|--:|--:|--:|--:|:--|
+| 192 | 4 | 2^151.5 | 2^96 | lose 2^55.5 |
+| 256 | 4 | 2^174.4 | 2^128 | lose 2^46.4 |
+| 384 | 5 | 2^211.7 | 2^192 | lose 2^19.7 |
+| 448 | 6 | 2^228.6 | 2^224 | lose 2^4.6 |
+| 512 | 6 | 2^243.4 | 2^256 | **win 2^12.6** |
+
+—and it is decided by one integer: `D = m+4` loses at `L = 512` by `2^1.8`,
+`D = m+5` by `2^15.8`, `D = 2m` by `2^18.4`.
+
+**The density-1 D_reg ridge, measured** (`pkm_tower_pilot`, kummer, planted,
+`--engine tower`, density-1 primes chosen so `|V|^m/(m!·p) ≈ 1`; full log in
+`results/dreg_ridge_20261130.log`):
+
+| m | t | p | density | N | D | outcome |
+|--:|--:|--:|--:|--:|--:|:--|
+| 2 | 5 | 577 | 0.89 | 10 | 4 | solved, 34 ms |
+| 3 | 4 | 769 | 0.87 | 12 | 6 | solved, 1.2 s |
+| 4 | 3 | 241 | 0.71 | 12 | 7 | solved, 5.3 s |
+| 5 | 3 | 281 | **0.97** | 15 | **> 8** | 300 s, zero progress (`cols_to_sol = cols`), stuck at degree 8 |
+| 6 | 3 | 577 | 0.63 | 18 | **> 8** | 300 s, zero progress, stuck at degree 8 |
+
+The law is **4, 6, 7, then no solve** — and the earlier ladder already said
+this: the `m = 5, 6` rows at `p = 3907` returned `D = 0` with the F4 exceeding
+degree bounds 8, 10 and 12 on the same 18-variable shape. Today's runs close
+the loophole that those cells sat below density: the density-**1** instances
+behave identically (D_reg is a property of the system shape — monomial
+structure, not of the prime), so the linear-`D_reg` assumption is refuted
+exactly where the interior optimum needs it (`m* = 5–6` with `D = 8–9`), and
+the crossover at `2^465` does not exist in the measured world.
+
+**Structure is not a knob.** kummer / dickson / isogeny at the same cell
+(`p = 769, m = 3, t = 4`): identical `D = 6`, 1.2 / 2.2 / 1.9 s. And D_reg
+grows when the tower *exceeds* density too (`m = 3`: `t = 4 → 6`, `t = 5 → 7`;
+`m = 2`: `t = 5 → 4`, `t = 6 → 5`): density-1 is the D_reg sweet spot. The
+only way to contain D at `m = 5` is shrinking the tower, and the bench's
+`(m = 5, t = 2)` — which does solve, at `D = 7` — sits at density 0.0022,
+≈ 460 targets per relation. **The right-sized factor base and the bounded
+degree of regularity cannot be had simultaneously.**
+
+**The constrained optimum (m ≤ 4, the measured regime):**
+
+| `L` | m* | IC | rho | margin |
+|--:|--:|--:|--:|--:|
+| 192 | 4 | 2^151.5 | 2^96 | lose 2^55.5 |
+| 320 | 4 | 2^202.9 | 2^160 | lose 2^42.9 |
+| 384 | 4 | 2^242.9 | 2^192 | lose 2^50.9 |
+| 512 | 4 | 2^322.9 | 2^256 | lose 2^66.9 |
+
+The best legal arm loses to rho at **every** size, minimum margin `2^42.9` near
+`L ≈ 320`, growing both ways — LA-bound at `0.625·L` against rho's `0.5·L` at
+large sizes. With `D_reg(5) = 13` (the bench bound), `m = 5` costs `2^207.9`
+at `L = 192` — worse than `m = 4` — so the optimum collapses to `m = 4` and
+the family is dominated everywhere.
+
+**Closing.** The beauty of the subexponential algorithm is exactly the
+m-lever: a relation-finding optimization that yields the right-sized base and
+keeps the degree of regularity bounded. That lever is now measured end-to-end
+in this construction: the base size is forced by density, the degree of
+regularity is minimized at density and breaks the linear law at `m = 5`, no
+tower family moves it, and shrinking the tower trades it away for a 460×
+relation penalty. The optimization has no winning interior point at any size.
+
+## The m = 5 refusal pushed to degree 20: `D_reg(5) > 20`, the crossover is dead
+
+The ridge measurement left one soft edge: the `> 12` bound on `D_reg(5)` came
+from the recorded ladder at degree bounds 8/10/12, while the crossover's
+sensitivity was ±1 integer. Today the same bench ladder — same instance
+(`icv1-fp12-t19-d4a315df`, p = 3907), same seed, with the m = 4 control
+reproducing `D = 7` — was extended (`results/m5d16/18/20.json`,
+`m5t4d12.json`):
+
+| cell | degree bound | D | wall |
+|:--|--:|--:|--:|
+| m = 4, t = 3 (control) | 8 | **7** | ~4 s |
+| m = 5, t = 3 (recorded) | 8, 10, 12 | 0 | 291–466 s |
+| m = 5, t = 3 (today) | 16, 18, **20** | **0** | 483–516 s |
+| m = 5, t = 4, over density (today) | 12 | 0 | 3 743 s |
+
+**`D_reg(5) > 20`.** The m = 4 system decides at degree 7; the m = 5 system —
+same instance, same protocol, fourteen extra degrees of headroom — never
+decides. The t = 4 bracket closes the density loophole from the other side: an
+over-density tower (20 tower variables) is worse still — 62 minutes, no
+decision. The refusal is intrinsic to the five-summand chain, not a density
+artifact in either direction.
+
+Consequences for the solved optimization:
+
+- Under `D = m+3` the interior optimum needed `m* = 5–6` with `D = 8–9` and
+  crossed rho at `p ≈ 2^465`; `D = m+4` already lost (`2^1.8` at L = 512).
+- The measured `D_reg(5) ≥ 21 = m+16` excludes the m = 5 arm outright:
+
+| `L` | m = 5, D = 21 | m = 4 (best legal) | rho |
+|--:|--:|--:|--:|
+| 192 | 2^281.1 | 2^151.5 | 2^96 |
+| 256 | 2^313.8 | 2^174.4 | 2^128 |
+| 384 | 2^368.2 | 2^242.9 | 2^192 |
+| 512 | 2^414.6 | 2^322.9 | 2^256 |
+
+- The recorded m = 6 row (`D = 0` at bound 12) is worse by monotonicity; the
+  tip build's chain mode caps at m ≤ 5, so the m = 6 ladder cannot be extended
+  there.
+- The optimum is therefore m = 4, and the constrained table stands: the best
+  legal arm loses to rho at every size, minimum margin `2^42.9` near
+  `L ≈ 320`, growing to `2^66.9` at `L = 512`.
+
+**The subexponential crossover of this family does not exist** — not
+"unreachable in practice", absent from the measured cost model: the one
+parameter that could have bought it (a degree of regularity affine in `m`) is
+refuted by fourteen degrees at exactly the step where the balance needed it.
+
+Protocol: `ic bench --bits 12 --family generic --seed 123212651130
+--factor-base "prime-isogeny:t=3,seed=0,aux=ordinary" --oracle
+"pkm-semaev:m=5,engine=f4,mode=chain,degree=D" --targets walk --linalg
+incremental-gauss --max-trials 1 --json`. `D = 0` per the ladder's semantics:
+the F4 exceeded the bound on every system (the oracle fell back to the exact
+`|V|^m` grid). Whether the binding internal limit at the highest bounds is
+degree or nnz, the m = 5 system never decides under any setting tried, while
+m = 4 decides at 7 under the identical protocol.
+
+## PROVISIONAL — `D_reg(5) > 20` is engine-dependent; the tower order may solve m = 5 at D = 8
+
+The degree-20 refusal above was measured with the bench's plain `f4` engine.
+That engine is **not** a neutral instrument on these tower systems: with an
+explicit cap it fails to decide the *m = 4* density-1 cell at cap 9 (85 s,
+`cols_to_sol = cols`) — a cell the pilot's `f4_fp_tower` engine solves in 5 s
+at `D = 7`. So its refusals at m = 5 bound the plain F4, not the system.
+
+Two runs today bear directly on this:
+
+- **Tower order, long budget** (`pkm_tower_pilot --engine tower`, p = 281,
+  m = 5, t = 3, density 0.97, budget 1800 s): the run **completed without a
+  timeout** at 1453 s with `Dmax = 8, reached = 9, cols_to_sol = 88126 <
+  cols = 300163` — the exact signature of the solved m = 2–4 cells
+  (timeouts show `Dmax = reached` and `cols_to_sol = cols`). If confirmed, the
+  m = 5 system decides at **D = 8 = m + 3** and the linear law holds one step
+  further; the `sig` order, by contrast, climbed to weighted degree 23 without
+  solving (624 s), so the result is order-specific. The `hky*` engines could
+  not be run under the planted protocol (they return zeros on every cell,
+  including the trivial m = 2 control; they are a fall-degree mode needing
+  their own driver).
+- **Caveat on the signature**: `f4_fp_tower` sets `max_cols_to_solution` and
+  `steps_to_solution` on *both* the solved branch and the inconsistent branch,
+  so the no-timeout line alone does not exclude an inconsistent termination.
+  An unfiltered re-run (summary JSON, `planted_violations`, violation flag) is
+  in progress, together with the decisive m = 6 long run (p = 577, budget
+  7200 s).
+
+Until those land, treat the two preceding sections as follows: the solved
+optimization table and its sensitivity analysis stand (they are arithmetic);
+the statement "the crossover does not exist in the measured cost model" is
+**withdrawn pending verification** — it rested on an engine whose m = 4
+behaviour already disqualified it.

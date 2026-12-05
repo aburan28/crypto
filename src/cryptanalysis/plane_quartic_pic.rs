@@ -151,20 +151,36 @@ pub enum PicError {
 
 struct Fq {
     q: u64,
+    reciprocal: u64,
     c_mul: Cell<u64>,
     c_inv: Cell<u64>,
     c_add: Cell<u64>,
 }
 
 impl Fq {
+    fn new(q: u32) -> Self {
+        let q = u64::from(q);
+        Self {
+            q,
+            reciprocal: u64::MAX / q,
+            c_mul: Cell::new(0),
+            c_inv: Cell::new(0),
+            c_add: Cell::new(0),
+        }
+    }
+
     #[inline]
     fn mul(&self, a: u32, b: u32) -> u32 {
         self.c_mul.set(self.c_mul.get() + 1);
-        ((a as u64 * b as u64) % self.q) as u32
+        self.mulu(a, b)
     }
     #[inline]
     fn mulu(&self, a: u32, b: u32) -> u32 {
-        ((a as u64 * b as u64) % self.q) as u32
+        let product = u64::from(a) * u64::from(b);
+        // The high word gives a quotient at most one below the exact one.
+        let quotient = ((u128::from(product) * u128::from(self.reciprocal)) >> 64) as u64;
+        let residue = product - quotient * self.q;
+        residue.min(residue.wrapping_sub(self.q)) as u32
     }
     #[inline]
     fn add(&self, a: u32, b: u32) -> u32 {
@@ -190,7 +206,25 @@ impl Fq {
         }
     }
     fn invu(&self, a: u32) -> u32 {
-        // extended Euclid on (q, a)
+        if a == 1 {
+            return 1;
+        }
+        if u64::from(a) < self.q && self.q < (1u64 << 31) {
+            // Euclid's consecutive Bézout coefficients have alternating
+            // signs and magnitudes bounded by q, including the final q
+            // coefficient. Signed 32-bit intermediates therefore suffice.
+            let q = self.q as i32;
+            let (mut r0, mut r1) = (q, a as i32);
+            let (mut t0, mut t1) = (0i32, 1i32);
+            while r1 != 0 {
+                let quotient = r0 / r1;
+                (r0, r1) = (r1, r0 - quotient * r1);
+                (t0, t1) = (t1, t0 - quotient * t1);
+            }
+            debug_assert_eq!(r0, 1);
+            return (if t0 < 0 { t0 + q } else { t0 }) as u32;
+        }
+        // Extended Euclid for the generic, potentially noncanonical input.
         let (mut r0, mut r1) = (self.q as i64, a as i64);
         let (mut t0, mut t1) = (0i64, 1i64);
         while r1 != 0 {
@@ -269,12 +303,7 @@ pub struct PlaneQuartic {
 /// `(1+t+t^2)^3` (top degree 6) when smooth and never vanishes in a degree when
 /// the partials have a common zero.
 pub fn smoothness_certificate(q: u32, f: &[u32; 15]) -> bool {
-    let fq = Fq {
-        q: q as u64,
-        c_mul: Cell::new(0),
-        c_inv: Cell::new(0),
-        c_add: Cell::new(0),
-    };
+    let fq = Fq::new(q);
     let m4 = mons_of_degree(4);
     let m3 = mons_of_degree(3);
     let m7 = mons_of_degree(7);
@@ -393,12 +422,7 @@ impl PlaneQuartic {
         if !smoothness_certificate(q, &f) {
             return Err(PicError::NotSmooth);
         }
-        let fq = Fq {
-            q: q as u64,
-            c_mul: Cell::new(0),
-            c_inv: Cell::new(0),
-            c_add: Cell::new(0),
-        };
+        let fq = Fq::new(q);
         // monomial tables
         let mons: Vec<Vec<(u8, u8, u8)>> = (0..=MAXD).map(mons_of_degree).collect();
         let midx: Vec<Vec<usize>> = (0..=MAXD)
@@ -622,20 +646,18 @@ impl PlaneQuartic {
                     }
                 }
             }
-            let prow = rows[r].clone();
-            for i in 0..rows.len() {
-                if i == r {
-                    continue;
-                }
-                let fct = rows[i][col];
+            let (above, pivot_and_below) = rows.split_at_mut(r);
+            let (pivot, below) = pivot_and_below.split_first_mut().expect("selected pivot");
+            for row in above.iter_mut().chain(below) {
+                let fct = row[col];
                 if fct == 0 {
                     continue;
                 }
-                rows[i][col] = 0;
+                row[col] = 0;
                 for c in col + 1..ncols {
-                    if prow[c] != 0 {
-                        let t = self.fq.mul(fct, prow[c]);
-                        rows[i][c] = self.fq.sub(rows[i][c], t);
+                    if pivot[c] != 0 {
+                        let t = self.fq.mul(fct, pivot[c]);
+                        row[c] = self.fq.sub(row[c], t);
                     }
                 }
             }
@@ -684,10 +706,14 @@ impl PlaneQuartic {
 
     fn quot_from(&self, mut rows: Vec<Vec<u32>>, n: usize) -> Quot {
         let piv = self.rref(&mut rows, n);
+        self.quot_from_reduced(rows, &piv, n)
+    }
+
+    fn quot_from_reduced(&self, rows: Vec<Vec<u32>>, piv: &[usize], n: usize) -> Quot {
         let mut free_rank = vec![None; n];
         let mut free = Vec::new();
         let mut is_piv = vec![false; n];
-        for &p in &piv {
+        for &p in piv {
             is_piv[p] = true;
         }
         for i in 0..n {
@@ -708,8 +734,8 @@ impl PlaneQuartic {
         }
     }
 
-    fn quot_apply(&self, qt: &Quot, v: &[u32]) -> Vec<u32> {
-        let mut out = vec![0u32; qt.qdim];
+    fn quot_apply(&self, qt: &Quot, v: &[u32], out: &mut [u32]) {
+        out.fill(0);
         for (i, &vi) in v.iter().enumerate() {
             if vi == 0 {
                 continue;
@@ -725,11 +751,10 @@ impl PlaneQuartic {
                 }
             }
         }
-        out
     }
 
-    fn quot_apply_sparse(&self, qt: &Quot, v: &[(usize, u32)]) -> Vec<u32> {
-        let mut out = vec![0u32; qt.qdim];
+    fn quot_apply_sparse(&self, qt: &Quot, v: &[(usize, u32)], out: &mut [u32]) {
+        out.fill(0);
         for &(i, vi) in v {
             if let Some(k) = qt.free_rank[i] {
                 out[k] = if vi == 1 {
@@ -746,7 +771,6 @@ impl PlaneQuartic {
                 }
             }
         }
-        out
     }
 
     /// Product in the coordinate ring: `a in R_i`, `b in R_j` gives `R_{i+j}`.
@@ -779,6 +803,32 @@ impl PlaneQuartic {
         res
     }
 
+    /// Product by the `index`-th standard monomial of `R_j`.
+    fn mul_by_basis(&self, i: usize, a: &[u32], j: usize, index: usize) -> Vec<u32> {
+        let mut result = vec![0u32; self.dim[i + j]];
+        self.add_basis_product(i, a, j, index, &mut result);
+        result
+    }
+
+    fn add_basis_product(&self, i: usize, a: &[u32], j: usize, index: usize, result: &mut [u32]) {
+        let n = i + j;
+        let table = &self.prod[i][j];
+        let dj = self.dim[j];
+        for (x, &coefficient) in a.iter().enumerate() {
+            if coefficient == 0 {
+                continue;
+            }
+            for &(position, factor) in &self.nf[n][table[x * dj + index]] {
+                let term = if factor == 1 {
+                    coefficient
+                } else {
+                    self.fq.mul(coefficient, factor)
+                };
+                result[position] = self.fq.add(result[position], term);
+            }
+        }
+    }
+
     fn unit(&self, n: usize, i: usize) -> Vec<u32> {
         let mut v = vec![0u32; self.dim[n]];
         v[i] = 1;
@@ -789,15 +839,37 @@ impl PlaneQuartic {
     /// complete space of degree-`k` forms through a divisor `Z` (all of
     /// `H^0(kK - Z)`, with `deg(kK-Z) >= 6`). Equivalent to `div(e) >= Z`.
     fn forms_through(&self, w: &Quot, k: usize, m: usize) -> Vec<Vec<u32>> {
+        self.forms_through_monomials(w, k, m, self.dim[k - m])
+    }
+
+    // The full kernel is contained in the one-monomial kernel. When the
+    // latter attains the caller's dimension lower bound, the kernels agree.
+    fn forms_through_rank(&self, w: &Quot, k: usize, m: usize, lower: usize) -> Vec<Vec<u32>> {
+        let first = self.forms_through_monomials(w, k, m, 1);
+        if first.len() == lower {
+            first
+        } else {
+            self.forms_through(w, k, m)
+        }
+    }
+
+    fn forms_through_monomials(
+        &self,
+        w: &Quot,
+        k: usize,
+        m: usize,
+        ntests: usize,
+    ) -> Vec<Vec<u32>> {
         let t = k - m;
         let nm = self.dim[m];
         let nt = self.dim[t];
         let qd = w.qdim;
         let pt = &self.prod[m][t];
-        let mut eqs = vec![vec![0u32; nm]; nt * qd];
+        let mut eqs = vec![vec![0u32; nm]; ntests * qd];
+        let mut img = vec![0u32; qd];
         for j in 0..nm {
-            for s in 0..nt {
-                let img = self.quot_apply_sparse(w, &self.nf[k][pt[j * nt + s]]);
+            for s in 0..ntests {
+                self.quot_apply_sparse(w, &self.nf[k][pt[j * nt + s]], &mut img);
                 for (r, &v) in img.iter().enumerate() {
                     eqs[s * qd + r][j] = v;
                 }
@@ -811,29 +883,57 @@ impl PlaneQuartic {
     fn colon(&self, c: &[u32], cn: usize, vs: &[Vec<u32>], vk: usize, m: usize) -> Vec<Vec<u32>> {
         let n = m + vk;
         let t = n - cn;
-        let crows: Vec<Vec<u32>> = (0..self.dim[t])
-            .map(|i| self.mul_forms(cn, c, t, &self.unit(t, i)))
+        let crows = (0..self.dim[t])
+            .map(|i| self.mul_by_basis(cn, c, t, i))
             .collect();
+        self.colon_from_products(crows, vs, vk, m)
+    }
+
+    fn colon_from_products(
+        &self,
+        crows: Vec<Vec<u32>>,
+        vs: &[Vec<u32>],
+        vk: usize,
+        m: usize,
+    ) -> Vec<Vec<u32>> {
+        let n = m + vk;
+        let expected_rank = crows.len();
         let qt = self.quot_from(crows, self.dim[n]);
-        assert_eq!(
-            qt.rows.len(),
-            self.dim[t],
-            "multiplication by c not injective"
-        );
+        assert_eq!(qt.rows.len(), expected_rank, "multiplication by c not injective");
+        self.colon_with_quotient(&qt, vs, vk, m)
+    }
+
+    fn colon_with_quotient(&self, qt: &Quot, vs: &[Vec<u32>], vk: usize, m: usize) -> Vec<Vec<u32>> {
+        let n = m + vk;
         let nm = self.dim[m];
         let qd = qt.qdim;
         let mut eqs = vec![vec![0u32; nm]; vs.len() * qd];
+        let mut prod = vec![0u32; self.dim[n]];
+        let mut img = vec![0u32; qd];
         for j in 0..nm {
-            let uj = self.unit(m, j);
             for (s, v) in vs.iter().enumerate() {
-                let prod = self.mul_forms(m, &uj, vk, v);
-                let img = self.quot_apply(&qt, &prod);
+                prod.fill(0);
+                self.add_basis_product(vk, v, m, j, &mut prod);
+                self.quot_apply(qt, &prod, &mut img);
                 for (r, &val) in img.iter().enumerate() {
                     eqs[s * qd + r][j] = val;
                 }
             }
         }
         self.nullspace(eqs, nm)
+    }
+
+    fn residual_conic(&self, cols: Vec<Vec<u32>>, others: &[Vec<u32>]) -> Vec<Vec<u32>> {
+        let expected_rank = cols.len();
+        let quotient = self.quot_from(cols, self.dim[5]);
+        assert_eq!(quotient.rows.len(), expected_rank, "multiplication by c not injective");
+        // The residual divisor guarantees a conic in the full kernel.
+        let first = self.colon_with_quotient(&quotient, &others[..1], 3, 2);
+        if first.len() == 1 {
+            first
+        } else {
+            self.colon_with_quotient(&quotient, others, 3, 2)
+        }
     }
 
     /// Solve `sum_j x_j cols[j] = rhs[s]` for each `s`; `None` unless unique.
@@ -881,20 +981,40 @@ impl PlaneQuartic {
         Gen { k, rows }
     }
 
+    fn gen_square(&self, g: &Gen) -> Gen {
+        let k = 2 * g.k;
+        let len = g.rows.len();
+        let mut rows = Vec::with_capacity(len * (len + 1) / 2);
+        for (i, a) in g.rows.iter().enumerate() {
+            for b in &g.rows[i..] {
+                rows.push(self.mul_forms(g.k, a, g.k, b));
+            }
+        }
+        self.rref(&mut rows, self.dim[k]);
+        Gen { k, rows }
+    }
+
     /// Lift a generating space of a divisor of degree `dz` to the lowest
     /// degree `k` where it spans all of `H^0(kK - Z)` (and that system is base
     /// point free: `4k - dz >= 6`). Returns the degree and the quotient data.
-    fn complete(&self, g: Gen, dz: usize) -> (usize, Quot) {
-        let mut g = g;
+    fn complete(&self, mut g: Gen, dz: usize) -> (usize, Quot) {
+        self.rref(&mut g.rows, self.dim[g.k]);
+        self.complete_reduced(g, dz)
+    }
+
+    /// Complete a generating space already reduced by `gen_mul` or `gen_square`.
+    fn complete_reduced(&self, mut g: Gen, dz: usize) -> (usize, Quot) {
         let mut first = true;
         loop {
-            let k = g.k;
+            let Gen { k, rows } = g;
             let expect = self.dim[k] as isize - dz as isize;
             let n = self.dim[k];
-            let mut rows = g.rows.clone();
-            let r = self.rref(&mut rows, n).len();
+            let r = rows.len();
             if 4 * k as isize - dz as isize >= 6 && r as isize == expect {
-                return (k, self.quot_from(rows, n));
+                let pivots: Vec<_> = rows.iter().map(|row| {
+                    row.iter().position(|&entry| entry != 0).expect("reduced row")
+                }).collect();
+                return (k, self.quot_from_reduced(rows, &pivots, n));
             }
             assert!(
                 (r as isize) <= expect.max(0),
@@ -1124,7 +1244,7 @@ impl PlaneQuartic {
             // doubling: the 6 products q_i q_j of a conic space span only a
             // 6-dimensional space of quartics (8 are needed), so go straight
             // to degree 5 (designed path, not counted as a lift)
-            let g2 = self.gen_mul(&gx, &gx);
+            let g2 = self.gen_square(&gx);
             let r1 = Gen {
                 k: 1,
                 rows: (0..3).map(|i| self.unit(1, i)).collect(),
@@ -1134,7 +1254,7 @@ impl PlaneQuartic {
             let gy = self.gen_of_with(y, vy);
             self.gen_mul(&gx, &gy)
         };
-        self.reduce_deg6(&z6)
+        self.reduce_completed_deg6(self.complete_reduced(z6, 6), 0)
     }
 
     /// Doubling.
@@ -1175,9 +1295,13 @@ impl PlaneQuartic {
     /// cubic through `E7` as the auxiliary cubic (the result does not depend on
     /// it; exposed so that the independence is tested).
     pub fn reduce_deg6_aux(&self, z6: &Gen, aux: usize) -> PicClass {
+        self.reduce_completed_deg6(self.complete(z6.clone(), 6), aux)
+    }
+
+    fn reduce_completed_deg6(&self, (k, w): (usize, Quot), aux: usize) -> PicClass {
         self.bump(|s| s.ops += 1);
-        let (k, w) = self.complete(z6.clone(), 6);
-        let u4 = self.forms_through(&w, k, 3);
+        // Riemann–Roch gives four cubics through the degree-six divisor.
+        let u4 = self.forms_through_rank(&w, k, 3, 4);
         assert_eq!(u4.len(), 4, "cubics through a degree-6 divisor");
         let in_supp = w.rows.iter().all(|r| self.eval_p0(k, r) == 0);
         let mut e7: Option<(usize, Quot)> = None;
@@ -1209,15 +1333,16 @@ impl PlaneQuartic {
                 },
                 &self.lines_p0,
             );
-            let (k2, w2) = self.complete(g, 7);
-            let v = self.forms_through(&w2, k2, 3);
+            let (k2, w2) = self.complete_reduced(g, 7);
+            // The degree-seven divisor leaves three cubics.
+            let v = self.forms_through_rank(&w2, k2, 3, 3);
             e7 = Some((k2, w2));
             v
         };
         assert_eq!(v3.len(), 3, "cubics through E7");
         let v3q = self.quot_from(v3, self.dim[3]);
         assert_eq!(v3q.rows.len(), 3);
-        let conics = self.forms_through(&v3q, 3, 2);
+        let conics = self.forms_through_rank(&v3q, 3, 2, 0);
         if conics.len() == 1 {
             // E7 ~ 2K - P
             self.bump(|s| s.exc_results += 1);
@@ -1231,7 +1356,7 @@ impl PlaneQuartic {
                         },
                         &self.lines_p0,
                     );
-                    self.complete(g, 7)
+                    self.complete_reduced(g, 7)
                 }
             };
             let ls = self.colon(&conics[0], 2, &w2.rows, k2, 1);
@@ -1247,12 +1372,13 @@ impl PlaneQuartic {
             .filter(|&i| i != aux)
             .map(|i| v3q.rows[i].clone())
             .collect();
-        let qp = self.colon(&c, 3, &others, 3, 2);
+        // The colon quotient and the coefficient solve use the same products c R₂.
+        let cols: Vec<Vec<u32>> = (0..self.dim[2])
+            .map(|j| self.mul_by_basis(3, &c, 2, j))
+            .collect();
+        let qp = self.residual_conic(cols.clone(), &others);
         assert_eq!(qp.len(), 1, "conic through R5");
         let q1 = qp[0].clone();
-        let cols: Vec<Vec<u32>> = (0..self.dim[2])
-            .map(|j| self.mul_forms(3, &c, 2, &self.unit(2, j)))
-            .collect();
         let rhs: Vec<Vec<u32>> = others
             .iter()
             .map(|v| self.mul_forms(2, &q1, 3, v))
@@ -1308,7 +1434,7 @@ impl PlaneQuartic {
         self.bump(|s| s.ops += 1);
         let gx = self.gen_of_with(x, vx);
         let g = self.gen_mul(&gx, &self.cons2p0);
-        let (k, w) = self.complete(g, 5);
+        let (k, w) = self.complete_reduced(g, 5);
         let conics = self.forms_through(&w, k, 2);
         match conics.len() {
             1 => {
@@ -1324,13 +1450,11 @@ impl PlaneQuartic {
                 let (q1, q2) = (&conics[0], &conics[1]);
                 let mut cols: Vec<Vec<u32>> = Vec::new();
                 for j in 0..3 {
-                    let u = self.unit(1, j);
-                    let col = self.mul_forms(2, q2, 1, &u);
+                    let col = self.mul_by_basis(2, q2, 1, j);
                     cols.push(col.iter().map(|&c| self.fq.neg(c)).collect());
                 }
                 for j in 0..3 {
-                    let u = self.unit(1, j);
-                    cols.push(self.mul_forms(2, q1, 1, &u));
+                    cols.push(self.mul_by_basis(2, q1, 1, j));
                 }
                 // nullspace of the 10 x 6 matrix with the given columns
                 let nr = self.dim[3];
@@ -1580,12 +1704,7 @@ pub fn find_rational_point(q: u32, f: &[u32; 15], rng: &mut u64, max_tries: usiz
 /// First rational point in the canonical order `[1,x,y]` (by `x`, then `y`),
 /// then `[0,1,y]`, then `[0,0,1]` (brute force; small `q`).
 pub fn first_rational_point_canonical(q: u32, f: &[u32; 15]) -> Option<Pt> {
-    let fq = Fq {
-        q: q as u64,
-        c_mul: Cell::new(0),
-        c_inv: Cell::new(0),
-        c_add: Cell::new(0),
-    };
+    let fq = Fq::new(q);
     let m4 = mons_of_degree(4);
     let eval = |p: Pt| -> bool {
         let mut s = 0u64;
@@ -2967,12 +3086,7 @@ pub(crate) mod tests {
     /// median of 9 repetitions.
     fn inv_mul_ratio(q: u32) -> (f64, f64) {
         let qq = q as u64;
-        let fq = Fq {
-            q: qq,
-            c_mul: Cell::new(0),
-            c_inv: Cell::new(0),
-            c_add: Cell::new(0),
-        };
+        let fq = Fq::new(q);
         let med = |mut v: Vec<f64>| -> f64 {
             v.sort_by(|a, b| a.partial_cmp(b).unwrap());
             v[v.len() / 2]
@@ -3523,6 +3637,85 @@ pub(crate) mod tests {
             assert!(r.nonzero_images);
             assert_eq!(r.canonical_collisions_unexplained, 0);
             assert_eq!(r.distinct_canonical_keys, r.usable);
+        }
+    }
+}
+
+#[cfg(test)]
+mod reduction_tests {
+    use super::{Fq, xorshift_next};
+
+    #[test]
+    fn reciprocal_product_matches_remainder() {
+        let mut seed = 0xf4f0_a9bc_1770_44e5u64;
+        for q in [5u32, 251, 1031, 8209, 65_537, 2_147_483_647] {
+            let field = Fq::new(q);
+            for a in [0, 1, 2, q / 2, q - 2, q - 1] {
+                for b in [0, 1, 2, q / 2, q - 2, q - 1] {
+                    assert_eq!(field.mulu(a, b), (u64::from(a) * u64::from(b) % u64::from(q)) as u32);
+                }
+            }
+            for _ in 0..4096 {
+                let a = (xorshift_next(&mut seed) % u64::from(q)) as u32;
+                let b = (xorshift_next(&mut seed) % u64::from(q)) as u32;
+                assert_eq!(field.mulu(a, b), (u64::from(a) * u64::from(b) % u64::from(q)) as u32);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod divisor_reuse_tests {
+    use super::{next_smooth_quartic_with_point, xorshift_next, Fq, Gen, PlaneQuartic};
+
+    #[test]
+    fn narrow_inverse_handles_boundary_coefficients() {
+        let mut seed = 0x85ce_3c0a_f133_204bu64;
+        for q in [5u32, 1031, 8209, 65_537, 2_147_483_647] {
+            let field = Fq::new(q);
+            for a in [1, 2, q / 2, q - 2, q - 1, q + 1, u32::MAX - 1] {
+                if !a.is_multiple_of(q) {
+                    assert_eq!(field.mulu(a, field.invu(a)), 1, "q={q}, a={a}");
+                }
+            }
+            for _ in 0..4096 {
+                let a = 1 + (xorshift_next(&mut seed) % u64::from(q - 1)) as u32;
+                assert_eq!(field.mulu(a, field.invu(a)), 1, "q={q}, a={a}");
+            }
+        }
+    }
+
+    #[test]
+    fn rank_shortcut_rechecks_an_oversized_partial_kernel() {
+        let (f, p0) = next_smooth_quartic_with_point(11, &mut 42);
+        let curve = PlaneQuartic::new(11, f, p0).expect("smooth quartic");
+        // The space contains X^3, so X^2 passes the first (X) test. It
+        // fails the Y test, and the full preimage of this space is zero.
+        let quotient = curve.quot_from(vec![curve.unit(3, 0)], curve.dim[3]);
+        let partial = curve.forms_through_monomials(&quotient, 3, 2, 1);
+        assert_eq!(partial, vec![curve.unit(2, 0)]);
+        let full = curve.forms_through(&quotient, 3, 2);
+        assert!(full.is_empty());
+        assert_eq!(curve.forms_through_rank(&quotient, 3, 2, 0), full);
+    }
+
+    #[test]
+    fn symmetric_products_have_the_same_row_space() {
+        let mut rng = 0xa20d_0bf1_88af_47d1u64;
+        for q in [5u32, 31, 101] {
+            let (f, p0) = next_smooth_quartic_with_point(q, &mut rng);
+            let curve = PlaneQuartic::new(q, f, p0).unwrap();
+            for _ in 0..16 {
+                let rows = (0..3)
+                    .map(|_| {
+                        (0..curve.dim_r(2))
+                            .map(|_| (xorshift_next(&mut rng) % u64::from(q)) as u32)
+                            .collect()
+                    })
+                    .collect();
+                let g = Gen { k: 2, rows };
+                assert_eq!(curve.gen_square(&g).rows, curve.gen_mul(&g, &g).rows);
+            }
         }
     }
 }

@@ -12,27 +12,37 @@ mod checker;
 mod models;
 
 use clap::{Parser, Subcommand};
+use crypto_lib::cryptanalysis::chained_transfer::bielliptic::{
+    Bielliptic, BiellipticError, CompanionQuotientGeometry, Quotient,
+};
+use crypto_lib::cryptanalysis::chained_transfer::field::MAX_P as BIELLIPTIC_MAX_P;
+use crypto_lib::prime_hyperelliptic::rational_cover::{
+    PrimeGenus3QuadraticCoverError, PrimeGenus3QuadraticCoverP,
+};
 use crypto_lib::prime_hyperelliptic::{
     prime_proof_evidence, prime_proof_status, PrimeEdwardsModelP, PrimeEdwardsQuadraticCoverP,
-    PrimeMontgomeryQuadraticCoverP, PrimeProofStatus, PrimeQuadraticCoverP,
+    PrimeMontgomeryQuadraticCoverP, PrimeProofStatus, PrimeQuadraticCoverP, QuadraticCoverK2,
+    QuadraticField,
 };
 use num_bigint::BigUint;
-use num_traits::{One, Zero};
+use num_traits::{One, ToPrimitive, Zero};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::{
-    collections::BTreeSet,
+    collections::{BTreeMap, BTreeSet},
     fs,
     io::{Read, Write},
     path::{Path, PathBuf},
 };
 
 const REQUEST_SCHEMA: &str = "curve-transfer-sweep-request/v1";
+const REQUEST_SCHEMA_V2: &str = "curve-transfer-sweep-request/v2";
 const RESULT_SCHEMA: &str = "curve-transfer-sweep/v1";
 const VERIFY_SCHEMA: &str = "curve-transfer-sweep-verification/v1";
 const CAPABILITIES_SCHEMA: &str = "curve-transfer-sweep-capabilities/v1";
 const MAX_INPUT_BYTES: u64 = 64 * 1024 * 1024;
 const HARD_MAX_ATTEMPTS: u32 = 100_000;
+const COMPANION_RUNTIME_REPLAY_MAX_P: u64 = 4_096;
 
 #[derive(Parser)]
 #[command(
@@ -85,7 +95,9 @@ fn capabilities() -> Value {
         "integrated_request_families": [
             "binary_cubic_pullback_v1",
             "prime_quadratic_pullback_v1",
+            "prime_rational_quadratic_pullback_genus3_v1",
         ],
+        "request_schemas": [REQUEST_SCHEMA, REQUEST_SCHEMA_V2],
         "families": [
             {
                 "id": "binary_cubic_pullback_v1",
@@ -104,20 +116,29 @@ fn capabilities() -> Value {
                 "id": "prime_quadratic_pullback_v1",
                 "routing": "integrated_constructive_sweep",
                 "shape": "genus_2_hyperelliptic_split_two_infinity",
-                "field_scope": "odd_prime_or_declared_extension_geometry",
+                "field_scope": "same_field_geometry_over_odd_prime_and_declared_odd_extensions; transfer_runtime_over_odd_prime_and_exact_polynomial_basis_quadratic_extensions",
                 "map_degree": 2,
                 "construction": "explicit_equations_and_map",
-                "jacobian_arithmetic": "implemented_on_checked_balanced_genus_2_split_sextic_source_only",
-                "target_coordinate_models": "short_weierstrass_montgomery_and_projective_edwards",
-                "induced_maps": "implemented_pullback_and_arbitrary_class_pushforward_via_checked_degree_one_target_coordinate_adapters",
+                "companion_quotient": "each admitted-primality-proof prime-field candidate retains the same genus-2 source and adds the exact second elliptic quotient w^2=z^3+g1*z^2+g2*g0*z+g0^2 with (z,w)=(g0/u^2,g0*v/u^3); other prime-field and declared odd-extension candidates retain structured unsupported blocks",
+                "jacobian_arithmetic": "implemented_on_checked_balanced_genus_2_split_sextic_sources_over_admitted_prime_and_quadratic_fields",
+                "target_coordinate_models": "prime_fields: direct_short_weierstrass_plus_checked_montgomery_and_projective_edwards_adapters; exact_quadratic_extensions: direct_short_weierstrass_only",
+                "induced_maps": "direct_short_weierstrass_pullback_and_arbitrary_class_pushforward_over_admitted_prime_and_quadratic_fields; checked_degree_one_montgomery_and_projective_edwards_target_adapters_over_prime_fields_only; admitted_prime_field_companion_quotient_has_exact_map_metadata_plus_bounded_legacy_backend_replay",
                 "subgroup_evidence": "not_verified_by_sweep",
                 "implementation": "src/prime_hyperelliptic/cover_transfer.rs",
                 "implementation_paths": [
                     "src/prime_hyperelliptic/cover_transfer.rs",
+                    "src/prime_hyperelliptic/extension_field.rs",
+                    "src/prime_hyperelliptic/balanced_k2.rs",
+                    "src/prime_hyperelliptic/cover_transfer_k2.rs",
                     "src/prime_hyperelliptic/model_transfer.rs",
-                    "src/prime_hyperelliptic/normalized_cover_transfer.rs"
+                    "src/prime_hyperelliptic/normalized_cover_transfer.rs",
+                    "src/cryptanalysis/chained_transfer/atlas.rs",
+                    "src/cryptanalysis/chained_transfer/bielliptic.rs",
+                    "src/cryptanalysis/chained_transfer/ec.rs",
+                    "src/cryptanalysis/chained_transfer/field.rs",
+                    "src/cryptanalysis/genus2_fp.rs"
                 ],
-                "limits": "extension arithmetic and primes outside the accepted deterministic proof range remain structured unsupported cases; live subgroup preservation is separate",
+                "limits": "the geometry checker retains declared odd extensions, while Jacobian arithmetic and induced-transfer runtime support only prime fields and exact recorded quadratic extensions; every odd candidate retains a companion quotient outcome, exact companion geometry requires an admitted prime field, extension fields retain a structured unsupported block, bounded runtime replay requires p<=4096 inside the legacy p<2^31 and rational-Weierstrass-point boundary, and both natural cross composites are zero rather than subgroup transports; higher extension degrees and characteristics outside the accepted deterministic proof range remain structured unsupported for runtime transfer; live subgroup preservation, a solver, and an advantage claim are separate",
             },
             {
                 "id": "prime_bielliptic_genus2_atlas_v1",
@@ -146,6 +167,32 @@ fn capabilities() -> Value {
                 "implementation": "src/bin/nist_cover_quartic_map.rs",
                 "supporting_module": "src/cryptanalysis/nist_cover_quartic.rs",
                 "limits": "not a general catalog constructor and not evidence for every odd-prime curve",
+            },
+            {
+                "id": "prime_rational_quadratic_pullback_genus3_v1",
+                "routing": "integrated_constructive_sweep_v2",
+                "shape": "genus_3_hyperelliptic_one_infinity",
+                "field_scope": "direct_short_weierstrass_models_over_admitted_odd_prime_fields",
+                "map_degree": 2,
+                "construction": "typed_explicit_rational_cover_with_retained_gamma_attempts",
+                "jacobian_arithmetic": "checked_one_infinity_genus_3_backend_available_not_replayed_by_sweep",
+                "induced_maps": "legacy_bounded_nonexceptional_point_class_pullback_not_bound_to_typed_sweep_candidates",
+                "subgroup_evidence": "unsupported_not_verified",
+                "implementation": "src/prime_hyperelliptic/rational_cover.rs",
+                "supporting_module": "src/cryptanalysis/nist_cover_quartic.rs",
+                "parameter_box": {
+                    "gamma_start_type": "u32",
+                    "gamma_end_type": "u32",
+                    "interval": "inclusive",
+                    "canonical_requirement": "gamma_end_less_than_prime_characteristic",
+                    "hard_max_attempts": HARD_MAX_ATTEMPTS,
+                },
+                "admission_gate": {
+                    "target_model": "direct_short_weierstrass",
+                    "characteristic": "prime_greater_than_3",
+                    "primality_proof": "proved_u64_or_proved_psi13",
+                },
+                "limits": "request/v2 geometry provider only; gamma bounds are inclusive u32 canonical representatives, max_attempts is capped at 100000, and direct short-Weierstrass p>3 requires the deterministic u64/psi13 proof gate; the legacy u64/toy point pullback is not bound to arbitrary typed sweep candidates, and arbitrary-class pushforward, composition identities, subgroup transfer, solver evidence, DLP advantage, and HC1/CV1 catalog promotion are not implemented",
             },
             {
                 "id": "bielliptic_plane_quartic_diagnostic_v1",
@@ -210,6 +257,7 @@ enum TargetSelector {
 enum SweepFamily {
     BinaryCubicPullbackV1,
     PrimeQuadraticPullbackV1,
+    PrimeRationalQuadraticPullbackGenus3V1,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -223,6 +271,53 @@ struct SweepBounds {
     max_field_bits: u32,
     max_genus: u32,
     max_degree: u32,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct SweepRequestV2 {
+    schema: String,
+    selector: TargetSelector,
+    families: Vec<SweepFamily>,
+    bounds: SweepBoundsV2,
+}
+
+#[derive(Deserialize)]
+struct RequestSchemaProbe {
+    schema: String,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct SweepBoundsV2 {
+    /// Retained for the v1 prime-quadratic provider.
+    prime_shift_start: u32,
+    prime_shift_end: u32,
+    /// Inclusive integer representatives for the genus-three parameter.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    gamma_start: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    gamma_end: Option<u32>,
+    max_attempts: u32,
+    max_field_bits: u32,
+    max_genus: u32,
+    max_degree: u32,
+}
+
+#[derive(Clone, Serialize)]
+#[serde(untagged)]
+enum SweepRequestRecord {
+    V1(SweepRequest),
+    V2(SweepRequestV2),
+}
+
+#[derive(Clone)]
+struct SweepPlan {
+    request: SweepRequestRecord,
+    selector: TargetSelector,
+    families: Vec<SweepFamily>,
+    bounds: SweepBounds,
+    gamma_bounds: Option<(u32, u32)>,
 }
 
 #[derive(Clone)]
@@ -554,6 +649,549 @@ fn subgroup_obligations(target: &ResolvedTarget, degree: u32) -> Value {
     Value::Array(rows)
 }
 
+fn rational_genus3_candidate(
+    target: &ResolvedTarget,
+    model: &checker::Model,
+    cover: &PrimeGenus3QuadraticCoverP,
+    gamma: u32,
+) -> Result<Value, String> {
+    let p = match &model.field {
+        checker::Field::Prime(p) => p,
+        _ => return Err("genus-three rational cover requires a prime field".into()),
+    };
+    let source_record = json!({
+        "record_kind": "curve_transfer_sweep_internal_hyperelliptic_model",
+        "catalog_schema_status": "not_an_hc1_or_hyperelliptic_infrastructure_record",
+        "field": {
+            "label": target.model["field"],
+            "p": target.model["p"],
+        },
+        "form": "v^2=f(u)",
+        "h": [],
+        "f": encoded(cover.source_coefficients().to_vec()),
+        "genus": 3,
+        "infinity": {
+            "configuration": "one_rational_point",
+            "source_degree": 7,
+        },
+    });
+    let source_hash = checker::digest(source_record.to_string().as_bytes());
+    let source_uid = format!("urn:curve-transfer-sweep-source:1:sha256:{source_hash}");
+    let map_record = json!({
+        "record_kind": "curve_transfer_sweep_internal_rational_cover_map",
+        "catalog_schema_status": "not_a_cv1_or_hyperelliptic_infrastructure_record",
+        "source_model_uid": source_uid.clone(),
+        "target_model_sha256": target.model_sha256,
+        "target_model_json": target.model_json,
+        "degree": 2,
+        "source_coordinates": ["u", "v"],
+        "target_coordinates": ["x", "y"],
+        "coordinate_map": {
+            "x": {
+                "numerator_ascending_u": [format!("0x{:x}", cover.gamma()), "0x0", "0x1"],
+                "denominator_ascending_u": ["0x0", "0x1"],
+            },
+            "y": {
+                "v_multiplier_numerator_ascending_u": ["0x1"],
+                "v_multiplier_denominator_ascending_u": ["0x0", "0x0", "0x1"],
+                "offset": [],
+            },
+        },
+        "infinity_behavior": {
+            "fiber_over_target_infinity": ["source_(0,0)", "source_infinity"],
+            "ramification": "both_points_unramified",
+        },
+    });
+    let map_hash = checker::digest(map_record.to_string().as_bytes());
+    let map_uid = format!("urn:curve-transfer-sweep-map:1:sha256:{map_hash}");
+    let geometry_certificate = cover
+        .geometry_certificate()
+        .map_err(|error| format!("replay genus-three geometry certificate: {error}"))?;
+    if !geometry_certificate.validates_family() {
+        return Err(
+            "genus-three geometry certificate does not validate every family witness".into(),
+        );
+    }
+    let geometry_certificate = serde_json::to_value(geometry_certificate)
+        .map_err(|error| format!("serialize genus-three geometry certificate: {error}"))?;
+    let prime_proof = serde_json::to_value(prime_proof_evidence(p))
+        .map_err(|error| format!("serialize prime proof: {error}"))?;
+    Ok(json!({
+        "candidate_id": map_uid.clone(),
+        "family": SweepFamily::PrimeRationalQuadraticPullbackGenus3V1,
+        "parameters": {"gamma": gamma},
+        "catalog_record_status": "not_promoted_to_hc1_or_cv1",
+        "target": {
+            "model": target.model,
+            "model_sha256": target.model_sha256,
+            "icv1_slug": target.slug,
+            "icv1": target.icv1,
+        },
+        "source": {
+            "source_uid": source_uid,
+            "record": source_record,
+        },
+        "map": {
+            "map_uid": map_uid,
+            "record": map_record,
+        },
+        "certificate": geometry_certificate,
+        "field_of_definition": {
+            "relation": "same_as_target",
+            "field": target.model["field"],
+            "prime_proof": prime_proof,
+            "extension_field": null,
+        },
+        "statuses": {
+            "explicit_construction": "verified",
+            "smoothness_and_genus": "verified_by_typed_constructor",
+            "defining_equation_identity": "verified_cleared_denominator_polynomial_identity",
+            "map_degree": "theorem_derived_degree_2_from_checked_family_witness",
+            "map_separability": "theorem_derived_separable_in_admitted_odd_characteristic",
+            "infinity_behavior": "theorem_derived_from_checked_family_witness",
+            "transfer_runtime_constructor": "typed_geometry_constructor_replayed",
+            "jacobian_arithmetic": "checked_one_infinity_genus_3_backend_available_not_replayed_by_sweep",
+            "point_class_pullback": "legacy_bounded_backend_not_bound_to_this_typed_candidate",
+            "arbitrary_class_pushforward": "unsupported_not_implemented",
+            "composition_identities": "unsupported_not_verified",
+            "subgroup_transfer": "unsupported_not_verified",
+            "solver_evidence": "unsupported_not_implemented",
+            "dlp_advantage": "unsupported_not_evaluated",
+        },
+        "subgroup_obligations": subgroup_obligations(target, 2),
+    }))
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum CompanionRuntimeDisposition {
+    Verified {
+        e1_generic_fibers: usize,
+        e2_generic_fibers: usize,
+    },
+    NoRationalWeierstrassPoint,
+    AboveBoundedReplayLimit,
+    WordSizeUnsupported,
+    NoGenericRationalFiber {
+        e1_generic_fibers: usize,
+        e2_generic_fibers: usize,
+    },
+}
+
+fn replay_companion_runtime(
+    geometry: &CompanionQuotientGeometry,
+) -> Result<CompanionRuntimeDisposition, String> {
+    let Some(p) = geometry.characteristic().to_u64() else {
+        return Ok(CompanionRuntimeDisposition::WordSizeUnsupported);
+    };
+    if p >= BIELLIPTIC_MAX_P {
+        return Ok(CompanionRuntimeDisposition::WordSizeUnsupported);
+    }
+    if p > COMPANION_RUNTIME_REPLAY_MAX_P {
+        return Ok(CompanionRuntimeDisposition::AboveBoundedReplayLimit);
+    }
+    let coefficients = geometry
+        .shifted_cubic_u64()
+        .ok_or_else(|| "word-sized companion coefficients failed to encode".to_string())?;
+    let runtime = match Bielliptic::new(p, coefficients) {
+        Ok(runtime) => runtime,
+        Err(BiellipticError::NoRationalWeierstrassPoint) => {
+            return Ok(CompanionRuntimeDisposition::NoRationalWeierstrassPoint);
+        }
+        Err(error) => {
+            return Err(format!(
+                "legacy companion quotient runtime rejected checked geometry: {error:?}"
+            ));
+        }
+    };
+    let [expected_a2, expected_a4, expected_a6] =
+        geometry
+            .companion_coefficients()
+            .each_ref()
+            .map(|coefficient| {
+                coefficient
+                    .to_u64()
+                    .expect("p < 2^31 makes every reduced coefficient word-sized")
+            });
+    if runtime.e2.a2 != expected_a2 || runtime.e2.a4 != expected_a4 || runtime.e2.a6 != expected_a6
+    {
+        return Err("legacy runtime companion coefficients differ from checked geometry".into());
+    }
+    let shifted = geometry.shifted_cubic();
+    let expected_e1 = [
+        shifted[2].to_u64().unwrap(),
+        shifted[1].to_u64().unwrap(),
+        shifted[0].to_u64().unwrap(),
+    ];
+    if [runtime.e1.a2, runtime.e1.a4, runtime.e1.a6] != expected_e1 {
+        return Err("legacy runtime primary quotient differs from shifted target cubic".into());
+    }
+
+    let mut generic_fibers = [0usize; 2];
+    for quotient in [Quotient::E1, Quotient::E2] {
+        let other = match quotient {
+            Quotient::E1 => Quotient::E2,
+            Quotient::E2 => Quotient::E1,
+        };
+        let curve = *runtime.curve(quotient);
+        for point in curve.rational_points() {
+            if !runtime.fiber_generic(quotient, &point) {
+                continue;
+            }
+            let pulled = runtime.pull(quotient, &point);
+            if !runtime.jac.is_valid(&pulled) {
+                return Err("legacy runtime produced an invalid pulled-back divisor".into());
+            }
+            if runtime.push(quotient, &pulled) != curve.mul(&point, 2) {
+                return Err("legacy runtime same-factor push-pull identity failed".into());
+            }
+            if runtime.push(other, &pulled).is_some() {
+                return Err("legacy runtime cross-factor composite was nonzero".into());
+            }
+            generic_fibers[match quotient {
+                Quotient::E1 => 0,
+                Quotient::E2 => 1,
+            }] += 1;
+        }
+    }
+    if generic_fibers.contains(&0) {
+        Ok(CompanionRuntimeDisposition::NoGenericRationalFiber {
+            e1_generic_fibers: generic_fibers[0],
+            e2_generic_fibers: generic_fibers[1],
+        })
+    } else {
+        Ok(CompanionRuntimeDisposition::Verified {
+            e1_generic_fibers: generic_fibers[0],
+            e2_generic_fibers: generic_fibers[1],
+        })
+    }
+}
+
+fn companion_quotient_record(
+    target: &ResolvedTarget,
+    model: &checker::Model,
+    certificate: &checker::Certificate,
+    source_identity: &Value,
+) -> Result<Value, String> {
+    let p = match &model.field {
+        checker::Field::Prime(p) => p,
+        checker::Field::Extension { p, low } => {
+            let disposition = "unsupported_non_prime_field_companion_backend";
+            return Ok(json!({
+                "relation_to_primary_candidate": "same_genus_2_source_companion_lane_unavailable",
+                "disposition": disposition,
+                "catalog_record_status": "not_promoted_to_ec1_icv1_or_cv1",
+                "source_cover_uid": source_identity["cover_uid"],
+                "declared_field_scope": {
+                    "label": target.model["field"],
+                    "kind": "odd_polynomial_basis_extension",
+                    "base_characteristic": p.to_string(),
+                    "extension_degree": low.len(),
+                    "modulus_low_coefficients": low.iter().map(ToString::to_string).collect::<Vec<_>>(),
+                    "basis_policy": "exact_recorded_power_basis_no_change_of_basis",
+                },
+                "target": null,
+                "map": null,
+                "certificate": {
+                    "support_boundary": "companion_quotient_geometry_and_runtime_are_currently_prime_field_only",
+                    "failed_search_semantics": "unsupported_does_not_establish_nonexistence",
+                },
+                "cross_map_boundary": {
+                    "composites": [
+                        {"composite": "pi2_*_after_pi1^*", "value": disposition},
+                        {"composite": "pi1_*_after_pi2^*", "value": disposition},
+                    ],
+                    "value": disposition,
+                    "transport_disposition": "not_evaluated",
+                },
+                "statuses": {
+                    "explicit_construction": disposition,
+                    "smoothness_and_genus": disposition,
+                    "defining_equation_identity": disposition,
+                    "map_degree": disposition,
+                    "map_separability": disposition,
+                    "field_of_definition": disposition,
+                    "infinity_behavior": disposition,
+                    "runtime_replay": disposition,
+                    "same_factor_push_pull": disposition,
+                    "cross_factor_composition": disposition,
+                    "jacobian_factor_decomposition": disposition,
+                    "arbitrary_class_pushforward": disposition,
+                    "subgroup_transfer_from_primary_target": "not_evaluated",
+                    "solver_evidence": "not_evaluated",
+                    "dlp_advantage": "not_evaluated",
+                },
+            }));
+        }
+        checker::Field::Binary(_) => {
+            return Err("companion quotient record received a binary-field candidate".into());
+        }
+    };
+    let unsupported_primality = match prime_proof_status(p) {
+        PrimeProofStatus::ProvedU64 | PrimeProofStatus::ProvedPsi13 => None,
+        PrimeProofStatus::Composite => Some("unsupported_composite_modulus"),
+        PrimeProofStatus::UnsupportedWithoutPrimalityCertificate => {
+            Some("unsupported_without_primality_certificate")
+        }
+    };
+    if let Some(disposition) = unsupported_primality {
+        return Ok(json!({
+            "relation_to_primary_candidate": "same_genus_2_source_second_degree_2_quotient_family",
+            "disposition": disposition,
+            "catalog_record_status": "not_promoted_to_ec1_icv1_or_cv1",
+            "source_cover_uid": source_identity["cover_uid"],
+            "target": null,
+            "map": null,
+            "certificate": {
+                "primality_gate": "requires_proved_u64_or_proved_psi13",
+                "modulus_decimal": p.to_string(),
+            },
+            "cross_map_boundary": {
+                "composites": [
+                    {"composite": "pi2_*_after_pi1^*", "value": "unsupported_without_an_admitted_prime_field"},
+                    {"composite": "pi1_*_after_pi2^*", "value": "unsupported_without_an_admitted_prime_field"},
+                ],
+                "value": "unsupported_without_an_admitted_prime_field",
+                "transport_disposition": "not_evaluated",
+            },
+            "statuses": {
+                "explicit_construction": disposition,
+                "smoothness_and_genus": disposition,
+                "defining_equation_identity": disposition,
+                "map_degree": disposition,
+                "map_separability": disposition,
+                "field_of_definition": disposition,
+                "infinity_behavior": disposition,
+                "runtime_replay": disposition,
+                "same_factor_push_pull": disposition,
+                "cross_factor_composition": disposition,
+                "jacobian_factor_decomposition": disposition,
+                "arbitrary_class_pushforward": disposition,
+                "subgroup_transfer_from_primary_target": "not_evaluated",
+                "solver_evidence": "not_evaluated",
+                "dlp_advantage": "not_evaluated",
+            },
+        }));
+    }
+    let coordinate_map = checker::decoded(&certificate.x, &model.field)
+        .map_err(|reason| format!("decode companion quotient shift: {reason}"))?;
+    if coordinate_map.len() != 3
+        || !coordinate_map[1].is_zero()
+        || coordinate_map[2] != BigUint::one()
+    {
+        return Err("verified prime candidate has an unexpected coordinate map".into());
+    }
+    let geometry = CompanionQuotientGeometry::try_new(
+        p.clone(),
+        model.a.clone(),
+        model.b.clone(),
+        coordinate_map[0].clone(),
+    )
+    .map_err(|error| format!("construct checked companion quotient: {error}"))?;
+    if !geometry.validates_identities() {
+        return Err("checked companion quotient failed deterministic replay".into());
+    }
+    if encoded(geometry.source_sextic_coefficients().to_vec()) != certificate.f {
+        return Err("companion quotient source differs from the primary sweep candidate".into());
+    }
+    let checked_short_model = json!({
+        "v": "1",
+        "form": "y^2=x^3+a*x+b",
+        "p": p.to_string(),
+        "field": format!("fp-{p}"),
+        "a": model.a.to_string(),
+        "b": model.b.to_string(),
+    });
+    let primary_intermediate_model = if let Some(target_model_map) = &certificate.target_model_map {
+        if target_model_map.get("source_model") != Some(&checked_short_model)
+            || target_model_map.get("target_model") != Some(&target.model)
+        {
+            return Err(
+                "companion primary-quotient provenance differs from the checked target adapter"
+                    .into(),
+            );
+        }
+        checked_short_model
+    } else {
+        // With no degree-one adapter the resolved target itself is the checked
+        // short-Weierstrass codomain; retain its exact input encoding.
+        target.model.clone()
+    };
+
+    let shifted_cubic = geometry
+        .shifted_cubic()
+        .iter()
+        .map(|coefficient| format!("0x{coefficient:x}"))
+        .collect::<Vec<_>>();
+    let [a2, a4, a6] = geometry.companion_coefficients().each_ref();
+    let companion_model = json!({
+        "record_kind": "curve_transfer_sweep_internal_companion_elliptic_model",
+        "catalog_schema_status": "not_an_ec1_or_icv1_record",
+        "v": "1",
+        "form": "y^2=x^3+a2*x^2+a4*x+a6",
+        "field": target.model["field"],
+        "p": p.to_string(),
+        "a2": a2.to_string(),
+        "a4": a4.to_string(),
+        "a6": a6.to_string(),
+    });
+    let model_hash = checker::digest(companion_model.to_string().as_bytes());
+    let model_uid = format!("urn:curve-transfer-sweep-companion-target:1:sha256:{model_hash}");
+    let g0 = &geometry.shifted_cubic()[0];
+    let map_record = json!({
+        "record_kind": "curve_transfer_sweep_internal_companion_quotient_map",
+        "catalog_schema_status": "not_a_cv1_or_hyperelliptic_infrastructure_record",
+        "source_cover_uid": source_identity["cover_uid"],
+        "target_model_uid": model_uid.clone(),
+        "degree": 2,
+        "source_coordinates": ["u", "v"],
+        "target_coordinates": ["z", "w"],
+        "coordinate_map": {
+            "z": {
+                "numerator_ascending_u": [format!("0x{g0:x}")],
+                "denominator_ascending_u": ["0x0", "0x0", "0x1"],
+            },
+            "w": {
+                "v_multiplier_numerator_ascending_u": [format!("0x{g0:x}")],
+                "v_multiplier_denominator_ascending_u": ["0x0", "0x0", "0x0", "0x1"],
+                "offset": [],
+            },
+        },
+        "projective_behavior": {
+            "source_infinities": "map_to_(z,w)=(0,+/-g0)",
+            "fiber_over_target_infinity": "the_two_geometric_points_above_u=0",
+        },
+    });
+    let map_hash = checker::digest(map_record.to_string().as_bytes());
+    let runtime = replay_companion_runtime(&geometry)?;
+    let (
+        runtime_status,
+        same_factor_composition,
+        cross_factor_composition,
+        arbitrary_class_pushforward,
+        e1_generic_fibers_checked,
+        e2_generic_fibers_checked,
+    ) = match runtime {
+        CompanionRuntimeDisposition::Verified {
+            e1_generic_fibers,
+            e2_generic_fibers,
+        } => (
+            "legacy_quintic_backend_constructor_and_complete_rational_generic_fibers_replayed",
+            "verified_degree_two_on_complete_rational_generic_fibers",
+            "verified_zero_on_complete_rational_generic_fibers",
+            "implemented_by_legacy_quintic_backend_not_replayed_on_arbitrary_classes_by_sweep",
+            e1_generic_fibers,
+            e2_generic_fibers,
+        ),
+        CompanionRuntimeDisposition::NoRationalWeierstrassPoint => (
+            "quintic_conversion_requires_rational_weierstrass_point",
+            "theorem_derived_degree_two_runtime_not_replayed",
+            "theorem_derived_zero_runtime_not_replayed",
+            "quintic_conversion_requires_rational_weierstrass_point",
+            0,
+            0,
+        ),
+        CompanionRuntimeDisposition::AboveBoundedReplayLimit => (
+            "legacy_word_backend_not_invoked_above_bounded_sweep_limit",
+            "theorem_derived_degree_two_runtime_not_replayed",
+            "theorem_derived_zero_runtime_not_replayed",
+            "implemented_by_legacy_quintic_backend_not_replayed_above_bounded_sweep_limit",
+            0,
+            0,
+        ),
+        CompanionRuntimeDisposition::WordSizeUnsupported => (
+            "runtime_backend_word_size_unsupported",
+            "theorem_derived_degree_two_runtime_not_replayed",
+            "theorem_derived_zero_runtime_not_replayed",
+            "runtime_backend_word_size_unsupported",
+            0,
+            0,
+        ),
+        CompanionRuntimeDisposition::NoGenericRationalFiber {
+            e1_generic_fibers,
+            e2_generic_fibers,
+        } => (
+            "legacy_quintic_backend_constructor_replayed_no_generic_rational_fiber",
+            "theorem_derived_degree_two_runtime_not_replayed",
+            "theorem_derived_zero_runtime_not_replayed",
+            "implemented_by_legacy_quintic_backend_not_replayed_on_arbitrary_classes_by_sweep",
+            e1_generic_fibers,
+            e2_generic_fibers,
+        ),
+    };
+    Ok(json!({
+        "relation_to_primary_candidate": "same_genus_2_source_second_degree_2_quotient",
+        "catalog_record_status": "not_promoted_to_ec1_icv1_or_cv1",
+        "target": {
+            "model_uid": model_uid,
+            "model_sha256": model_hash,
+            "record": companion_model,
+        },
+        "map": {
+            "map_uid": format!("urn:curve-transfer-sweep-companion-map:1:sha256:{map_hash}"),
+            "record": map_record,
+        },
+        "cross_map_boundary": {
+            "composites": [
+                {
+                    "composite": "pi2_*_after_pi1^*",
+                    "value": "zero",
+                    "derivation": "the two primary-deck preimages are exchanged by u->-u and map to elliptic opposites under pi2",
+                },
+                {
+                    "composite": "pi1_*_after_pi2^*",
+                    "value": "zero",
+                    "derivation": "the two companion-deck preimages are exchanged by (u,v)->(-u,-v) and map to elliptic opposites under pi1",
+                },
+            ],
+            "value": "zero",
+            "transport_disposition": "both_natural_cross_maps_annihilate_the_other_elliptic_factor_instead_of_transporting_it",
+            "scope": "these statements concern the two natural pullback/pushforward composites and do not exclude separately constructed correspondences",
+        },
+        "certificate": {
+            "shifted_cubic_coefficients_ascending": shifted_cubic,
+            "source_identity_matches_primary_candidate": true,
+            "primary_quotient": {
+                "formula_to_intermediate_short_weierstrass": "(u,v)->(u^2+shift,v)",
+                "intermediate_short_weierstrass_model": primary_intermediate_model,
+                "intermediate_to_resolved_target_map": certificate.target_model_map,
+                "resolved_target_model_sha256": target.model_sha256,
+            },
+            "companion_quotient_formula": "(u,v)->(g0/u^2,g0*v/u^3)",
+            "companion_equation_identity": "verified_exact_cleared_denominator_polynomial_identity",
+            "companion_nonsingular": true,
+            "same_prime_field_definition": true,
+            "separable_in_admitted_characteristic": true,
+            "cross_composite_derivations": {
+                "pi2_*_after_pi1^*": "primary_deck_pair_maps_to_opposites_under_companion_quotient",
+                "pi1_*_after_pi2^*": "companion_deck_pair_maps_to_opposites_under_primary_quotient",
+            },
+            "runtime_generic_fibers_checked": {
+                "primary_quotient_e1": e1_generic_fibers_checked,
+                "companion_quotient_e2": e2_generic_fibers_checked,
+            },
+            "runtime_replay_characteristic_limit_inclusive": COMPANION_RUNTIME_REPLAY_MAX_P,
+            "legacy_runtime_characteristic_exclusive_bound": BIELLIPTIC_MAX_P,
+        },
+        "statuses": {
+            "explicit_construction": "verified",
+            "smoothness_and_genus": "inherited_from_verified_primary_source_and_checked_companion_nonsingularity",
+            "defining_equation_identity": "verified_exact_cleared_denominator_polynomial_identity",
+            "map_degree": "theorem_derived_degree_2",
+            "map_separability": "theorem_derived_separable_in_admitted_odd_characteristic",
+            "field_of_definition": "verified_same_admitted_prime_field_from_exact_coefficients",
+            "infinity_behavior": "theorem_derived_from_exact_projective_formulas_not_runtime_replayed_by_sweep",
+            "runtime_replay": runtime_status,
+            "same_factor_push_pull": same_factor_composition,
+            "cross_factor_composition": cross_factor_composition,
+            "jacobian_factor_decomposition": "implemented_and_focused_same_implementation_tested_not_replayed_by_sweep",
+            "arbitrary_class_pushforward": arbitrary_class_pushforward,
+            "subgroup_transfer_from_primary_target": "natural_cross_map_zero_so_no_nontrivial_primary_subgroup_is_injected",
+            "solver_evidence": "not_evaluated",
+            "dlp_advantage": "not_evaluated",
+        },
+    }))
+}
+
 fn candidate(
     target: &ResolvedTarget,
     model: &checker::Model,
@@ -573,7 +1211,7 @@ fn candidate(
     let edwards_target = normalization_kind == Some("edwards_from_short");
     let implemented_normalized_target = montgomery_target || edwards_target;
     let unsupported_normalized_target = normalized_target && !implemented_normalized_target;
-    let (prime_proof, transfer_runtime_constructor) = match &model.field {
+    let (prime_proof, extension_field_evidence, transfer_runtime_constructor) = match &model.field {
         checker::Field::Prime(p) => {
             let evidence = serde_json::to_value(prime_proof_evidence(p))
                 .map_err(|error| format!("serialize prime proof: {error}"))?;
@@ -664,7 +1302,7 @@ fn candidate(
                             _ => {
                                 return Err(format!(
                                     "unsupported normalized Edwards target form `{target_form}`"
-                                ))
+                                ));
                             }
                         };
                         let runtime = PrimeEdwardsQuadraticCoverP::try_new(
@@ -719,16 +1357,93 @@ fn candidate(
             } else {
                 "unsupported_without_primality_certificate"
             };
-            (evidence, status)
+            (evidence, Value::Null, status)
         }
         checker::Field::Binary(_) => (
             Value::Null,
+            Value::Null,
             "implemented_in_library_not_replayed_by_this_sweep",
         ),
-        checker::Field::Extension { .. } => (
-            Value::Null,
-            "unsupported_odd_extension_field_transfer_backend",
-        ),
+        checker::Field::Extension { p, low } => {
+            let evidence = serde_json::to_value(prime_proof_evidence(p))
+                .map_err(|error| format!("serialize base-characteristic proof: {error}"))?;
+            let basis = (0..low.len())
+                .map(|degree| match degree {
+                    0 => "1".to_string(),
+                    1 => "t".to_string(),
+                    _ => format!("t^{degree}"),
+                })
+                .collect::<Vec<_>>();
+            let mut extension_evidence = json!({
+                "degree": low.len(),
+                "basis": {
+                    "kind": "ordered_power_basis",
+                    "elements": basis,
+                },
+                "modulus": {
+                    "shape": "t^k + low(t)",
+                    "low_coefficients": low.iter().map(|value| value.to_string()).collect::<Vec<_>>(),
+                },
+                "basis_policy": "exact_recorded_polynomial_basis_no_change_of_basis",
+                "runtime_validation": "unsupported_extension_degree",
+            });
+            let status = if low.len() != 2 {
+                "unsupported_odd_extension_degree_transfer_backend"
+            } else if let (Some(characteristic), Some(c0), Some(c1)) =
+                (p.to_u64(), low[0].to_u64(), low[1].to_u64())
+            {
+                let field = QuadraticField::try_new(characteristic, [c0, c1])
+                    .map_err(|error| format!("runtime quadratic field construction: {error}"))?;
+                let coordinate_map = checker::decoded(&certificate.x, &model.field)
+                    .map_err(|reason| format!("decode verified coordinate map: {reason}"))?;
+                if coordinate_map.len() != 3
+                    || !coordinate_map[1].is_zero()
+                    || coordinate_map[2] != BigUint::one()
+                {
+                    return Err(
+                        "verified quadratic-extension candidate has an unexpected coordinate map"
+                            .into(),
+                    );
+                }
+                let target_a = field
+                    .unpack(&model.a)
+                    .map_err(|error| format!("decode exact-basis target a: {error}"))?;
+                let target_b = field
+                    .unpack(&model.b)
+                    .map_err(|error| format!("decode exact-basis target b: {error}"))?;
+                let shift = field
+                    .unpack(&coordinate_map[0])
+                    .map_err(|error| format!("decode exact-basis map shift: {error}"))?;
+                let runtime = QuadraticCoverK2::try_new(field, target_a, target_b, shift).map_err(
+                    |error| format!("runtime quadratic-extension transfer construction: {error}"),
+                )?;
+                runtime.validate().map_err(|error| {
+                    format!("runtime quadratic-extension transfer validation: {error}")
+                })?;
+                let runtime_source = runtime
+                    .source_curve()
+                    .f
+                    .coefficients()
+                    .iter()
+                    .map(|coefficient| runtime.field().pack(*coefficient))
+                    .collect::<Result<Vec<_>, _>>()
+                    .map_err(|error| format!("encode runtime quadratic source: {error}"))?;
+                if encoded(runtime_source) != certificate.f {
+                    return Err(
+                        "runtime quadratic-extension transfer source differs from the verified family certificate"
+                            .into(),
+                    );
+                }
+                extension_evidence["runtime_validation"] =
+                    json!("proved_irreducible_recorded_quadratic_and_constructor_replayed");
+                "runtime_k2_transfer_constructor_replayed"
+            } else {
+                extension_evidence["runtime_validation"] =
+                    json!("unsupported_outside_word_sized_exact_basis_backend");
+                "unsupported_odd_extension_field_transfer_backend"
+            };
+            (evidence, extension_evidence, status)
+        }
     };
     let proved_runtime_prime = matches!(
         &model.field,
@@ -739,6 +1454,8 @@ fn candidate(
                     PrimeProofStatus::ProvedU64 | PrimeProofStatus::ProvedPsi13
                 )
     );
+    let proved_runtime_k2 =
+        transfer_runtime_constructor == "runtime_k2_transfer_constructor_replayed";
     let jacobian_arithmetic = match &model.field {
         checker::Field::Binary(_) => "implemented_checked_one_infinity_model",
         checker::Field::Prime(p)
@@ -750,6 +1467,12 @@ fn candidate(
             "strict_proof_split_sextic_backend_available_not_replayed_by_sweep"
         }
         checker::Field::Prime(_) => "unsupported_without_primality_certificate",
+        checker::Field::Extension { .. } if proved_runtime_k2 => {
+            "exact_basis_k2_balanced_backend_available_not_replayed_by_sweep"
+        }
+        checker::Field::Extension { low, .. } if low.len() != 2 => {
+            "unsupported_odd_extension_degree_backend"
+        }
         checker::Field::Extension { .. } => "unsupported_odd_extension_field_backend",
     };
     let arbitrary_class_pushforward = match &model.field {
@@ -764,7 +1487,18 @@ fn candidate(
             "unsupported_odd_transfer_requires_characteristic_greater_than_three"
         }
         checker::Field::Prime(_) => "unsupported_without_primality_certificate",
+        checker::Field::Extension { .. } if proved_runtime_k2 => {
+            "runtime_k2_constructor_replayed_operations_not_replayed_by_sweep"
+        }
+        checker::Field::Extension { low, .. } if low.len() != 2 => {
+            "unsupported_odd_extension_degree_transfer_backend"
+        }
         checker::Field::Extension { .. } => "unsupported_odd_extension_field_transfer_backend",
+    };
+    let companion_quotient = if family == SweepFamily::PrimeQuadraticPullbackV1 {
+        companion_quotient_record(target, model, certificate, &source_identity)?
+    } else {
+        Value::Null
     };
     Ok(json!({
         "candidate_id": map_identity["map_id"],
@@ -783,11 +1517,13 @@ fn candidate(
         },
         "source": source_identity,
         "map": map_identity,
+        "companion_quotient": companion_quotient,
         "certificate": certificate,
         "field_of_definition": {
             "relation": "same_as_target",
             "field": target.model["field"],
             "prime_proof": prime_proof,
+            "extension_field": extension_field_evidence,
         },
         "statuses": {
             "explicit_construction": "verified",
@@ -807,8 +1543,12 @@ fn candidate(
                 "unsupported_normalized_target_transfer_backend"
             } else if proved_runtime_prime {
                 "runtime_constructor_replayed_operations_not_replayed_by_sweep"
+            } else if proved_runtime_k2 {
+                "runtime_k2_constructor_replayed_operations_not_replayed_by_sweep"
             } else if matches!(&model.field, checker::Field::Prime(_)) {
                 "unsupported_without_primality_certificate"
+            } else if matches!(&model.field, checker::Field::Extension { low, .. } if low.len() != 2) {
+                "unsupported_odd_extension_degree_transfer_backend"
             } else if matches!(&model.field, checker::Field::Extension { .. }) {
                 "unsupported_odd_extension_field_transfer_backend"
             } else {
@@ -826,14 +1566,26 @@ fn validate_request(request: &SweepRequest) -> Result<(), String> {
     if request.schema != REQUEST_SCHEMA {
         return Err(format!("unsupported request schema `{}`", request.schema));
     }
-    if request.families.is_empty() {
+    if request
+        .families
+        .contains(&SweepFamily::PrimeRationalQuadraticPullbackGenus3V1)
+    {
+        return Err(
+            "prime_rational_quadratic_pullback_genus3_v1 requires curve-transfer-sweep-request/v2"
+                .into(),
+        );
+    }
+    validate_common_request(&request.families, &request.bounds)
+}
+
+fn validate_common_request(families: &[SweepFamily], bounds: &SweepBounds) -> Result<(), String> {
+    if families.is_empty() {
         return Err("families must not be empty".into());
     }
-    let unique: BTreeSet<_> = request.families.iter().copied().collect();
-    if unique.len() != request.families.len() {
+    let unique: BTreeSet<_> = families.iter().copied().collect();
+    if unique.len() != families.len() {
         return Err("families must not contain duplicates".into());
     }
-    let bounds = &request.bounds;
     if bounds.prime_shift_start > bounds.prime_shift_end {
         return Err("prime_shift_start must not exceed prime_shift_end".into());
     }
@@ -849,8 +1601,69 @@ fn validate_request(request: &SweepRequest) -> Result<(), String> {
     Ok(())
 }
 
+fn validate_request_v2(
+    request: &SweepRequestV2,
+) -> Result<(SweepBounds, Option<(u32, u32)>), String> {
+    if request.schema != REQUEST_SCHEMA_V2 {
+        return Err(format!("unsupported request schema `{}`", request.schema));
+    }
+    let bounds = SweepBounds {
+        prime_shift_start: request.bounds.prime_shift_start,
+        prime_shift_end: request.bounds.prime_shift_end,
+        max_attempts: request.bounds.max_attempts,
+        max_field_bits: request.bounds.max_field_bits,
+        max_genus: request.bounds.max_genus,
+        max_degree: request.bounds.max_degree,
+    };
+    validate_common_request(&request.families, &bounds)?;
+    let requests_genus3 = request
+        .families
+        .contains(&SweepFamily::PrimeRationalQuadraticPullbackGenus3V1);
+    let gamma_bounds = match (request.bounds.gamma_start, request.bounds.gamma_end) {
+        (Some(_), Some(_)) if !requests_genus3 => {
+            return Err("gamma bounds require prime_rational_quadratic_pullback_genus3_v1".into())
+        }
+        (Some(start), Some(end)) if start > end => {
+            return Err("gamma_start must not exceed gamma_end".into())
+        }
+        (Some(start), Some(end)) => Some((start, end)),
+        (None, None) if requests_genus3 => {
+            return Err(
+                "gamma_start and gamma_end are required for prime_rational_quadratic_pullback_genus3_v1"
+                    .into(),
+            )
+        }
+        (None, None) => None,
+        _ => return Err("gamma_start and gamma_end must be supplied together".into()),
+    };
+    Ok((bounds, gamma_bounds))
+}
+
 fn sweep(request: SweepRequest, registry_bytes: &[u8]) -> Result<Value, String> {
     validate_request(&request)?;
+    let plan = SweepPlan {
+        selector: request.selector.clone(),
+        families: request.families.clone(),
+        bounds: request.bounds.clone(),
+        gamma_bounds: None,
+        request: SweepRequestRecord::V1(request),
+    };
+    sweep_plan(plan, registry_bytes)
+}
+
+fn sweep_v2(request: SweepRequestV2, registry_bytes: &[u8]) -> Result<Value, String> {
+    let (bounds, gamma_bounds) = validate_request_v2(&request)?;
+    let plan = SweepPlan {
+        selector: request.selector.clone(),
+        families: request.families.clone(),
+        bounds,
+        gamma_bounds,
+        request: SweepRequestRecord::V2(request),
+    };
+    sweep_plan(plan, registry_bytes)
+}
+
+fn sweep_plan(request: SweepPlan, registry_bytes: &[u8]) -> Result<Value, String> {
     let registry = parse_registry(registry_bytes)?;
     let target = resolve_target(&registry, &request.selector)?;
     let model = checker::model(&target.model).map_err(model_error)?;
@@ -866,7 +1679,9 @@ fn sweep(request: SweepRequest, registry_bytes: &[u8]) -> Result<Value, String> 
     let mut attempted = 0u32;
 
     for family in request.families.iter().copied() {
-        if !family_compatible(&model.field, family) {
+        if family != SweepFamily::PrimeRationalQuadraticPullbackGenus3V1
+            && !family_compatible(&model.field, family)
+        {
             attempts.push(json!({
                 "family": family,
                 "parameters": {},
@@ -910,6 +1725,22 @@ fn sweep(request: SweepRequest, registry_bytes: &[u8]) -> Result<Value, String> 
                 candidates.push(item);
             }
             SweepFamily::PrimeQuadraticPullbackV1 => {
+                let characteristic = match &model.field {
+                    checker::Field::Prime(p) | checker::Field::Extension { p, .. } => p,
+                    checker::Field::Binary(_) => {
+                        unreachable!("binary targets are rejected by the family boundary")
+                    }
+                };
+                let requested_shift_count = BigUint::from(
+                    u64::from(request.bounds.prime_shift_end)
+                        - u64::from(request.bounds.prime_shift_start)
+                        + 1,
+                );
+                if &requested_shift_count > characteristic {
+                    return Err(format!(
+                        "prime shift interval contains duplicate prime-subfield residues modulo characteristic {characteristic}; request a range of at most {characteristic} consecutive shifts"
+                    ));
+                }
                 for shift in request.bounds.prime_shift_start..=request.bounds.prime_shift_end {
                     attempted += 1;
                     if attempted > request.bounds.max_attempts {
@@ -958,6 +1789,101 @@ fn sweep(request: SweepRequest, registry_bytes: &[u8]) -> Result<Value, String> 
                     }
                 }
             }
+            SweepFamily::PrimeRationalQuadraticPullbackGenus3V1 => {
+                let (gamma_start, gamma_end) = request
+                    .gamma_bounds
+                    .expect("validated request/v2 genus-three parameter bounds");
+                let requested_gamma_count = u64::from(gamma_end) - u64::from(gamma_start) + 1;
+                if u64::from(attempted) + requested_gamma_count
+                    > u64::from(request.bounds.max_attempts)
+                {
+                    return Err(
+                        "declared search exceeds max_attempts; request was not truncated".into(),
+                    );
+                }
+                let characteristic = match &model.field {
+                    checker::Field::Prime(p) => Some(p),
+                    checker::Field::Binary(_) | checker::Field::Extension { .. } => None,
+                };
+                if let Some(characteristic) = characteristic {
+                    if &BigUint::from(gamma_end) >= characteristic {
+                        return Err(format!(
+                            "gamma_end must be smaller than prime characteristic {characteristic}; canonical field representatives are required"
+                        ));
+                    }
+                }
+                for gamma in gamma_start..=gamma_end {
+                    attempted += 1;
+                    if attempted > request.bounds.max_attempts {
+                        return Err(
+                            "declared search exceeds max_attempts; request was not truncated"
+                                .into(),
+                        );
+                    }
+                    let parameters = json!({"gamma": gamma});
+                    if request.bounds.max_genus < 3 || request.bounds.max_degree < 2 {
+                        attempts.push(json!({
+                            "family": family,
+                            "parameters": parameters,
+                            "disposition": "outside_declared_shape_bounds",
+                        }));
+                        continue;
+                    }
+                    let Some(characteristic) = characteristic else {
+                        attempts.push(json!({
+                            "family": family,
+                            "parameters": parameters,
+                            "disposition": "unsupported_for_input_model",
+                            "reason": "genus-three rational provider requires a direct short-Weierstrass target over a prime field",
+                        }));
+                        continue;
+                    };
+                    if model.normalization.is_some() {
+                        attempts.push(json!({
+                            "family": family,
+                            "parameters": parameters,
+                            "disposition": "unsupported_for_input_model",
+                            "reason": "genus-three rational provider requires a direct short-Weierstrass target; normalized target adapters are not implemented",
+                        }));
+                        continue;
+                    }
+                    match PrimeGenus3QuadraticCoverP::try_new(
+                        characteristic.clone(),
+                        model.a.clone(),
+                        model.b.clone(),
+                        BigUint::from(gamma),
+                    ) {
+                        Ok(cover) => {
+                            cover.validate().map_err(|error| {
+                                format!("replay genus-three typed constructor: {error}")
+                            })?;
+                            let item = rational_genus3_candidate(&target, &model, &cover, gamma)?;
+                            attempts.push(json!({
+                                "family": family,
+                                "parameters": parameters,
+                                "disposition": "verified_candidate",
+                                "candidate_id": item["candidate_id"],
+                            }));
+                            candidates.push(item);
+                        }
+                        Err(reason) => {
+                            let disposition = match &reason {
+                                PrimeGenus3QuadraticCoverError::UnsupportedCharacteristic
+                                | PrimeGenus3QuadraticCoverError::UnsupportedPrimalityProofRange {
+                                    ..
+                                } => "unsupported_for_input_model",
+                                _ => "rejected_invalid_candidate",
+                            };
+                            attempts.push(json!({
+                                "family": family,
+                                "parameters": parameters,
+                                "disposition": disposition,
+                                "reason": reason.to_string(),
+                            }));
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -969,11 +1895,47 @@ fn sweep(request: SweepRequest, registry_bytes: &[u8]) -> Result<Value, String> 
     let unsupported = attempts
         .iter()
         .filter(|attempt| attempt["disposition"] == "unsupported_for_input_model")
-        .count();
+        .filter_map(|attempt| attempt["family"].as_str())
+        .collect::<BTreeSet<_>>()
+        .len();
+    let mut companion_primary_candidates = 0usize;
+    let mut companion_exact_constructions = 0usize;
+    let mut companion_structured_unsupported = 0usize;
+    let mut companion_runtime_replayed = 0usize;
+    let mut companion_runtime_dispositions = BTreeMap::<String, usize>::new();
+    for candidate in &candidates {
+        if candidate["family"] != "prime_quadratic_pullback_v1" {
+            continue;
+        }
+        companion_primary_candidates += 1;
+        let companion = &candidate["companion_quotient"];
+        if companion["statuses"]["explicit_construction"] == "verified" {
+            companion_exact_constructions += 1;
+        } else {
+            companion_structured_unsupported += 1;
+        }
+        let runtime_status = companion["statuses"]["runtime_replay"]
+            .as_str()
+            .ok_or_else(|| "companion quotient is missing a runtime disposition".to_string())?;
+        if runtime_status.starts_with("legacy_quintic_backend_constructor") {
+            companion_runtime_replayed += 1;
+        }
+        *companion_runtime_dispositions
+            .entry(runtime_status.to_string())
+            .or_default() += 1;
+    }
+    let implemented_family_boundary = if request
+        .families
+        .contains(&SweepFamily::PrimeRationalQuadraticPullbackGenus3V1)
+    {
+        "same-field binary cubic, polynomial odd-characteristic quadratic, and direct-prime rational genus-three quadratic pullback constructors; each admitted direct-prime quadratic source also has one nested deterministic companion quotient outcome without an additional attempt, with bounded legacy runtime replay and structured unsupported outcomes elsewhere; extension arithmetic is exact recorded-basis GF(p^2) only, while the rational genus-three provider exposes checked geometry only and the legacy bounded point pullback is separate and not bound to typed sweep candidates"
+    } else {
+        "same-field binary cubic and odd-characteristic quadratic pullback constructors; each admitted direct-prime quadratic source also has one nested deterministic companion quotient outcome without an additional attempt, with bounded legacy runtime replay and structured unsupported outcomes elsewhere; extension arithmetic is exact recorded-basis GF(p^2) only"
+    };
     Ok(json!({
         "schema_version": RESULT_SCHEMA,
         "record_state": "bounded_search_result",
-        "request": request,
+        "request": request.request,
         "registry_sha256": checker::digest(registry_bytes),
         "resolved_target": {
             "registry_status": target.registry_status,
@@ -988,15 +1950,24 @@ fn sweep(request: SweepRequest, registry_bytes: &[u8]) -> Result<Value, String> 
         "search_space": {
             "exhaustiveness": "exhaustive_only_within_declared_families_and_finite_bounds",
             "failure_semantics": "zero candidates means no verified candidate was found in this search space; it is not a proof of nonexistence",
-            "implemented_family_boundary": "same-field binary cubic and odd-characteristic quadratic pullback constructors only",
+            "implemented_family_boundary": implemented_family_boundary,
         },
         "attempts": attempts,
         "candidates": candidates,
         "summary": {
             "parameter_points_attempted": attempted,
             "verified_candidates": verified,
+            "verified_candidates_semantics": "counts_primary_source_candidates_only; nested_companion_quotient_maps_do_not_increment_this_counter",
             "rejected_invalid_candidates": rejected,
             "incompatible_families": unsupported,
+            "companion_quotients": {
+                "primary_candidates_with_outcome": companion_primary_candidates,
+                "exact_constructions": companion_exact_constructions,
+                "structured_unsupported": companion_structured_unsupported,
+                "nested_map_count": companion_exact_constructions,
+                "runtime_replayed": companion_runtime_replayed,
+                "runtime_dispositions": companion_runtime_dispositions,
+            },
         },
         "claim_boundary": "construction and equation verification do not establish subgroup preservation, a Jacobian solver, or a DLP advantage",
     }))
@@ -1006,9 +1977,8 @@ fn verify(saved: Value, registry_bytes: &[u8]) -> Result<Value, String> {
     if saved["schema_version"] != RESULT_SCHEMA {
         return Err("input is not a curve-transfer-sweep/v1 result".into());
     }
-    let request: SweepRequest = serde_json::from_value(saved["request"].clone())
-        .map_err(|e| format!("embedded request: {e}"))?;
-    let replay = sweep(request, registry_bytes)?;
+    let replay = sweep_request_value(saved["request"].clone(), registry_bytes)
+        .map_err(|error| format!("embedded request: {error}"))?;
     if replay != saved {
         return Err("saved result differs from deterministic replay".into());
     }
@@ -1023,6 +1993,34 @@ fn verify(saved: Value, registry_bytes: &[u8]) -> Result<Value, String> {
     }))
 }
 
+fn sweep_request_value(request: Value, registry_bytes: &[u8]) -> Result<Value, String> {
+    match request.get("schema").and_then(Value::as_str) {
+        Some(REQUEST_SCHEMA) => serde_json::from_value::<SweepRequest>(request)
+            .map_err(|error| format!("request/v1 JSON: {error}"))
+            .and_then(|request| sweep(request, registry_bytes)),
+        Some(REQUEST_SCHEMA_V2) => serde_json::from_value::<SweepRequestV2>(request)
+            .map_err(|error| format!("request/v2 JSON: {error}"))
+            .and_then(|request| sweep_v2(request, registry_bytes)),
+        Some(schema) => Err(format!("unsupported request schema `{schema}`")),
+        None => Err("request JSON is missing string field `schema`".into()),
+    }
+}
+
+fn sweep_request_bytes(request: &[u8], registry_bytes: &[u8]) -> Result<Value, String> {
+    let schema = serde_json::from_slice::<RequestSchemaProbe>(request)
+        .map_err(|error| format!("request JSON: {error}"))?
+        .schema;
+    match schema.as_str() {
+        REQUEST_SCHEMA => serde_json::from_slice::<SweepRequest>(request)
+            .map_err(|error| format!("request/v1 JSON: {error}"))
+            .and_then(|request| sweep(request, registry_bytes)),
+        REQUEST_SCHEMA_V2 => serde_json::from_slice::<SweepRequestV2>(request)
+            .map_err(|error| format!("request/v2 JSON: {error}"))
+            .and_then(|request| sweep_v2(request, registry_bytes)),
+        schema => Err(format!("unsupported request schema `{schema}`")),
+    }
+}
+
 fn execute(command: Command) -> (Value, i32, Option<PathBuf>) {
     match command {
         Command::Capabilities { output } => (capabilities(), 0, output),
@@ -1031,12 +2029,9 @@ fn execute(command: Command) -> (Value, i32, Option<PathBuf>) {
             registry,
             output,
         } => {
-            let result = read_bytes(&request)
-                .and_then(|bytes| {
-                    serde_json::from_slice::<SweepRequest>(&bytes)
-                        .map_err(|e| format!("request JSON: {e}"))
-                })
-                .and_then(|request| read_bytes(&registry).and_then(|bytes| sweep(request, &bytes)));
+            let result = read_bytes(&request).and_then(|request| {
+                read_bytes(&registry).and_then(|registry| sweep_request_bytes(&request, &registry))
+            });
             match result {
                 Ok(value) => (value, 0, output),
                 Err(reason) => (
@@ -1101,6 +2096,28 @@ mod tests {
         json!({"v":"1","form":"y^2=x^3+a*x+b","p":"5","field":"fp-5","a":"1","b":"1"})
     }
 
+    fn quadratic_model(p: u64, modulus: [u64; 2], a: [u64; 2], b: [u64; 2]) -> Value {
+        let listed = format!("{},{}", modulus[0], modulus[1]);
+        let hash = checker::digest(format!("fpk-modulus:{p}:{listed}").as_bytes());
+        json!({
+            "v":"1", "form":"y^2=x^3+a*x+b", "p":p.to_string(), "k":"2",
+            "field":format!("fpk-{p}-2-{}", &hash[..8]),
+            "modulus":[modulus[0].to_string(), modulus[1].to_string()],
+            "a":[a[0].to_string(), a[1].to_string()],
+            "b":[b[0].to_string(), b[1].to_string()],
+        })
+    }
+
+    fn cubic_model() -> Value {
+        let hash = checker::digest(b"fpk-modulus:5:1,1,0");
+        json!({
+            "v":"1", "form":"y^2=x^3+a*x+b", "p":"5", "k":"3",
+            "field":format!("fpk-5-3-{}", &hash[..8]),
+            "modulus":["1","1","0"],
+            "a":["1","0","0"], "b":["1","0","0"],
+        })
+    }
+
     fn request(model: Value, family: SweepFamily, start: u32, end: u32) -> SweepRequest {
         SweepRequest {
             schema: REQUEST_SCHEMA.into(),
@@ -1117,6 +2134,24 @@ mod tests {
         }
     }
 
+    fn genus3_request(model: Value, start: u32, end: u32) -> SweepRequestV2 {
+        SweepRequestV2 {
+            schema: REQUEST_SCHEMA_V2.into(),
+            selector: TargetSelector::Model { value: model },
+            families: vec![SweepFamily::PrimeRationalQuadraticPullbackGenus3V1],
+            bounds: SweepBoundsV2 {
+                prime_shift_start: 0,
+                prime_shift_end: 0,
+                gamma_start: Some(start),
+                gamma_end: Some(end),
+                max_attempts: 32,
+                max_field_bits: 64,
+                max_genus: 3,
+                max_degree: 2,
+            },
+        }
+    }
+
     #[test]
     fn capability_inventory_separates_constructors_filters_and_diagnostics() {
         let inventory = capabilities();
@@ -1126,10 +2161,15 @@ mod tests {
                 .as_array()
                 .unwrap()
                 .len(),
-            2
+            3
         );
         let families = inventory["families"].as_array().unwrap();
-        assert_eq!(families.len(), 6);
+        assert_eq!(families.len(), 7);
+        let legacy_genus3 = families
+            .iter()
+            .find(|family| family["id"] == "nist_genus3_hyperelliptic_cover_v1")
+            .unwrap();
+        assert_eq!(legacy_genus3["routing"], "separate_bounded_constructor");
         let quartic = families
             .iter()
             .find(|family| family["id"] == "bielliptic_plane_quartic_diagnostic_v1")
@@ -1151,11 +2191,195 @@ mod tests {
             .unwrap();
         assert_eq!(
             prime["jacobian_arithmetic"],
-            "implemented_on_checked_balanced_genus_2_split_sextic_source_only"
+            "implemented_on_checked_balanced_genus_2_split_sextic_sources_over_admitted_prime_and_quadratic_fields"
+        );
+        assert_eq!(
+            prime["field_scope"],
+            "same_field_geometry_over_odd_prime_and_declared_odd_extensions; transfer_runtime_over_odd_prime_and_exact_polynomial_basis_quadratic_extensions"
         );
         assert_eq!(
             prime["target_coordinate_models"],
-            "short_weierstrass_montgomery_and_projective_edwards"
+            "prime_fields: direct_short_weierstrass_plus_checked_montgomery_and_projective_edwards_adapters; exact_quadratic_extensions: direct_short_weierstrass_only"
+        );
+        assert_eq!(
+            prime["induced_maps"],
+            "direct_short_weierstrass_pullback_and_arbitrary_class_pushforward_over_admitted_prime_and_quadratic_fields; checked_degree_one_montgomery_and_projective_edwards_target_adapters_over_prime_fields_only; admitted_prime_field_companion_quotient_has_exact_map_metadata_plus_bounded_legacy_backend_replay"
+        );
+        assert!(prime["companion_quotient"]
+            .as_str()
+            .unwrap()
+            .contains("(z,w)=(g0/u^2,g0*v/u^3)"));
+        assert!(prime["companion_quotient"]
+            .as_str()
+            .unwrap()
+            .contains("admitted-primality-proof"));
+        assert!(prime["companion_quotient"]
+            .as_str()
+            .unwrap()
+            .contains("declared odd-extension"));
+        let implementation_paths = prime["implementation_paths"].as_array().unwrap();
+        for path in [
+            "src/cryptanalysis/chained_transfer/atlas.rs",
+            "src/cryptanalysis/chained_transfer/bielliptic.rs",
+            "src/cryptanalysis/chained_transfer/ec.rs",
+            "src/cryptanalysis/chained_transfer/field.rs",
+            "src/cryptanalysis/genus2_fp.rs",
+        ] {
+            assert!(implementation_paths
+                .iter()
+                .any(|candidate| candidate == path));
+        }
+        assert_eq!(
+            prime["limits"],
+            "the geometry checker retains declared odd extensions, while Jacobian arithmetic and induced-transfer runtime support only prime fields and exact recorded quadratic extensions; every odd candidate retains a companion quotient outcome, exact companion geometry requires an admitted prime field, extension fields retain a structured unsupported block, bounded runtime replay requires p<=4096 inside the legacy p<2^31 and rational-Weierstrass-point boundary, and both natural cross composites are zero rather than subgroup transports; higher extension degrees and characteristics outside the accepted deterministic proof range remain structured unsupported for runtime transfer; live subgroup preservation, a solver, and an advantage claim are separate"
+        );
+        let genus3 = families
+            .iter()
+            .find(|family| family["id"] == "prime_rational_quadratic_pullback_genus3_v1")
+            .unwrap();
+        assert_eq!(genus3["routing"], "integrated_constructive_sweep_v2");
+        assert_eq!(
+            genus3["induced_maps"],
+            "legacy_bounded_nonexceptional_point_class_pullback_not_bound_to_typed_sweep_candidates"
+        );
+        assert_eq!(genus3["subgroup_evidence"], "unsupported_not_verified");
+        assert_eq!(genus3["parameter_box"]["hard_max_attempts"], 100_000);
+        assert_eq!(
+            genus3["parameter_box"]["canonical_requirement"],
+            "gamma_end_less_than_prime_characteristic"
+        );
+        assert_eq!(
+            genus3["admission_gate"]["primality_proof"],
+            "proved_u64_or_proved_psi13"
+        );
+    }
+
+    #[test]
+    fn exact_basis_quadratic_sweep_replays_the_runtime_constructor() {
+        let registry = empty_registry();
+        let result = sweep(
+            request(
+                quadratic_model(5, [1, 1], [1, 0], [1, 0]),
+                SweepFamily::PrimeQuadraticPullbackV1,
+                0,
+                0,
+            ),
+            &registry,
+        )
+        .unwrap();
+        assert_eq!(result["summary"]["verified_candidates"], 1);
+        let candidate = &result["candidates"][0];
+        assert_eq!(
+            candidate["statuses"]["transfer_runtime_constructor"],
+            "runtime_k2_transfer_constructor_replayed"
+        );
+        assert_eq!(
+            candidate["statuses"]["jacobian_arithmetic"],
+            "exact_basis_k2_balanced_backend_available_not_replayed_by_sweep"
+        );
+        assert_eq!(
+            candidate["statuses"]["arbitrary_class_pushforward"],
+            "runtime_k2_constructor_replayed_operations_not_replayed_by_sweep"
+        );
+        assert_eq!(
+            candidate["statuses"]["composition_identities"],
+            "runtime_k2_constructor_replayed_operations_not_replayed_by_sweep"
+        );
+        assert_eq!(
+            candidate["field_of_definition"]["extension_field"]["modulus"]["low_coefficients"],
+            json!(["1", "1"])
+        );
+        assert_eq!(
+            candidate["field_of_definition"]["extension_field"]["runtime_validation"],
+            "proved_irreducible_recorded_quadratic_and_constructor_replayed"
+        );
+        let companion = &candidate["companion_quotient"];
+        assert_eq!(
+            companion["disposition"],
+            "unsupported_non_prime_field_companion_backend"
+        );
+        assert_eq!(companion["declared_field_scope"]["extension_degree"], 2);
+        assert_eq!(
+            companion["declared_field_scope"]["modulus_low_coefficients"],
+            json!(["1", "1"])
+        );
+        assert!(companion["target"].is_null());
+        assert!(companion["map"].is_null());
+        assert_eq!(
+            companion["statuses"]["field_of_definition"],
+            "unsupported_non_prime_field_companion_backend"
+        );
+        assert_eq!(
+            result["summary"]["companion_quotients"]["exact_constructions"],
+            0
+        );
+        assert_eq!(
+            result["summary"]["companion_quotients"]["structured_unsupported"],
+            1
+        );
+        assert_eq!(verify(result, &registry).unwrap()["status"], "verified");
+    }
+
+    #[test]
+    fn live_nonzero_linear_quadratic_basis_is_replayed_without_conversion() {
+        let result = sweep(
+            request(
+                quadratic_model(
+                    2_147_483_647,
+                    [996_971_330, 270_963_791],
+                    [459_164_876, 1_077_033_002],
+                    [87_384_810, 1_624_838_696],
+                ),
+                SweepFamily::PrimeQuadraticPullbackV1,
+                0,
+                0,
+            ),
+            &empty_registry(),
+        )
+        .unwrap();
+        let candidate = &result["candidates"][0];
+        assert_eq!(
+            candidate["statuses"]["transfer_runtime_constructor"],
+            "runtime_k2_transfer_constructor_replayed"
+        );
+        assert_eq!(
+            candidate["field_of_definition"]["extension_field"]["basis_policy"],
+            "exact_recorded_polynomial_basis_no_change_of_basis"
+        );
+        assert_eq!(
+            candidate["field_of_definition"]["extension_field"]["modulus"]["low_coefficients"],
+            json!(["996971330", "270963791"])
+        );
+    }
+
+    #[test]
+    fn higher_odd_extension_degree_remains_structured_unsupported() {
+        let result = sweep(
+            request(cubic_model(), SweepFamily::PrimeQuadraticPullbackV1, 0, 0),
+            &empty_registry(),
+        )
+        .unwrap();
+        assert_eq!(result["summary"]["verified_candidates"], 1);
+        let candidate = &result["candidates"][0];
+        assert_eq!(
+            candidate["statuses"]["transfer_runtime_constructor"],
+            "unsupported_odd_extension_degree_transfer_backend"
+        );
+        assert_eq!(
+            candidate["statuses"]["jacobian_arithmetic"],
+            "unsupported_odd_extension_degree_backend"
+        );
+        assert_eq!(
+            candidate["statuses"]["composition_identities"],
+            "unsupported_odd_extension_degree_transfer_backend"
+        );
+        assert_eq!(
+            candidate["field_of_definition"]["extension_field"]["runtime_validation"],
+            "unsupported_extension_degree"
+        );
+        assert_eq!(
+            candidate["field_of_definition"]["extension_field"]["basis"]["elements"],
+            json!(["1", "t", "t^2"])
         );
     }
 
@@ -1192,22 +2416,492 @@ mod tests {
         assert_eq!(result["summary"]["parameter_points_attempted"], 4);
         assert_eq!(result["summary"]["verified_candidates"], 4);
         assert_eq!(
-            result["candidates"][0]["statuses"]["jacobian_arithmetic"],
+            result["summary"]["verified_candidates_semantics"],
+            "counts_primary_source_candidates_only; nested_companion_quotient_maps_do_not_increment_this_counter"
+        );
+        assert_eq!(
+            result["summary"]["companion_quotients"]["primary_candidates_with_outcome"],
+            4
+        );
+        assert_eq!(
+            result["summary"]["companion_quotients"]["exact_constructions"],
+            4
+        );
+        assert_eq!(
+            result["summary"]["companion_quotients"]["structured_unsupported"],
+            0
+        );
+        assert_eq!(
+            result["summary"]["companion_quotients"]["nested_map_count"],
+            4
+        );
+        assert!(result["search_space"]["implemented_family_boundary"]
+            .as_str()
+            .unwrap()
+            .contains(
+                "nested deterministic companion quotient outcome without an additional attempt"
+            ));
+        assert_eq!(result["attempts"].as_array().unwrap().len(), 4);
+        assert_eq!(result["candidates"].as_array().unwrap().len(), 4);
+        let candidate_ids = result["candidates"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|candidate| candidate["candidate_id"].as_str().unwrap())
+            .collect::<BTreeSet<_>>();
+        assert_eq!(candidate_ids.len(), 4);
+        for (attempt, candidate) in result["attempts"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .zip(result["candidates"].as_array().unwrap())
+        {
+            assert_eq!(attempt["candidate_id"], candidate["candidate_id"]);
+            assert_eq!(candidate["family"], "prime_quadratic_pullback_v1");
+            assert_eq!(
+                candidate["companion_quotient"]["relation_to_primary_candidate"],
+                "same_genus_2_source_second_degree_2_quotient"
+            );
+            assert_eq!(
+                candidate["companion_quotient"]["map"]["record"]["source_cover_uid"],
+                candidate["source"]["cover_uid"]
+            );
+            assert_eq!(
+                candidate["companion_quotient"]["catalog_record_status"],
+                "not_promoted_to_ec1_icv1_or_cv1"
+            );
+            assert_eq!(
+                candidate["companion_quotient"]["cross_map_boundary"]["value"],
+                "zero"
+            );
+            assert_eq!(
+                candidate["companion_quotient"]["cross_map_boundary"]["composites"]
+                    .as_array()
+                    .unwrap()
+                    .len(),
+                2
+            );
+            assert_eq!(
+                candidate["companion_quotient"]["statuses"]
+                    ["subgroup_transfer_from_primary_target"],
+                "natural_cross_map_zero_so_no_nontrivial_primary_subgroup_is_injected"
+            );
+            assert_eq!(
+                candidate["companion_quotient"]["statuses"]["map_separability"],
+                "theorem_derived_separable_in_admitted_odd_characteristic"
+            );
+            assert_eq!(
+                candidate["companion_quotient"]["statuses"]["field_of_definition"],
+                "verified_same_admitted_prime_field_from_exact_coefficients"
+            );
+            assert_eq!(
+                candidate["companion_quotient"]["statuses"]["infinity_behavior"],
+                "theorem_derived_from_exact_projective_formulas_not_runtime_replayed_by_sweep"
+            );
+        }
+        let first = &result["candidates"][0];
+        assert_eq!(first["candidate_id"], "CV1D2h522486999a30");
+        assert_eq!(first["companion_quotient"]["target"]["record"]["a2"], "1");
+        assert_eq!(first["companion_quotient"]["target"]["record"]["a4"], "0");
+        assert_eq!(first["companion_quotient"]["target"]["record"]["a6"], "1");
+        assert_eq!(
+            first["companion_quotient"]["certificate"]["shifted_cubic_coefficients_ascending"],
+            json!(["0x1", "0x1", "0x0", "0x1"])
+        );
+        assert_eq!(
+            first["companion_quotient"]["map"]["record"]["coordinate_map"]["z"],
+            json!({
+                "numerator_ascending_u": ["0x1"],
+                "denominator_ascending_u": ["0x0", "0x0", "0x1"],
+            })
+        );
+        assert_eq!(
+            first["companion_quotient"]["map"]["record"]["coordinate_map"]["w"],
+            json!({
+                "v_multiplier_numerator_ascending_u": ["0x1"],
+                "v_multiplier_denominator_ascending_u": ["0x0", "0x0", "0x0", "0x1"],
+                "offset": [],
+            })
+        );
+        assert_eq!(
+            first["statuses"]["jacobian_arithmetic"],
             "strict_proof_split_sextic_backend_available_not_replayed_by_sweep"
         );
         assert_eq!(
-            result["candidates"][0]["statuses"]["arbitrary_class_pushforward"],
+            first["statuses"]["arbitrary_class_pushforward"],
             "runtime_constructor_replayed_operations_not_replayed_by_sweep"
         );
         assert_eq!(
-            result["candidates"][0]["statuses"]["composition_identities"],
+            first["statuses"]["composition_identities"],
             "runtime_constructor_replayed_operations_not_replayed_by_sweep"
         );
         assert_eq!(
-            result["candidates"][0]["statuses"]["transfer_runtime_constructor"],
+            first["statuses"]["transfer_runtime_constructor"],
             "runtime_transfer_constructor_replayed"
         );
         assert_eq!(verify(result, &registry).unwrap()["status"], "verified");
+    }
+
+    #[test]
+    fn companion_runtime_replays_each_quotient_on_a_supported_fixture() {
+        let model = json!({
+            "v":"1", "form":"y^2=x^3+a*x+b", "p":"101",
+            "field":"fp-101", "a":"99", "b":"1"
+        });
+        let result = sweep(
+            request(model, SweepFamily::PrimeQuadraticPullbackV1, 0, 0),
+            &empty_registry(),
+        )
+        .unwrap();
+        let companion = &result["candidates"][0]["companion_quotient"];
+        assert_eq!(
+            companion["statuses"]["runtime_replay"],
+            "legacy_quintic_backend_constructor_and_complete_rational_generic_fibers_replayed"
+        );
+        assert_eq!(
+            companion["statuses"]["same_factor_push_pull"],
+            "verified_degree_two_on_complete_rational_generic_fibers"
+        );
+        assert_eq!(
+            companion["statuses"]["cross_factor_composition"],
+            "verified_zero_on_complete_rational_generic_fibers"
+        );
+        assert_eq!(
+            result["summary"]["companion_quotients"]["runtime_replayed"],
+            1
+        );
+        assert_eq!(
+            result["summary"]["companion_quotients"]["runtime_dispositions"]["legacy_quintic_backend_constructor_and_complete_rational_generic_fibers_replayed"],
+            1
+        );
+        assert!(
+            companion["certificate"]["runtime_generic_fibers_checked"]["primary_quotient_e1"]
+                .as_u64()
+                .unwrap()
+                > 0
+        );
+        assert!(
+            companion["certificate"]["runtime_generic_fibers_checked"]["companion_quotient_e2"]
+                .as_u64()
+                .unwrap()
+                > 0
+        );
+    }
+
+    #[test]
+    fn companion_runtime_dispositions_are_structured_and_bounded() {
+        let no_root = sweep(
+            request(prime_model(), SweepFamily::PrimeQuadraticPullbackV1, 0, 0),
+            &empty_registry(),
+        )
+        .unwrap();
+        assert_eq!(
+            no_root["candidates"][0]["companion_quotient"]["statuses"]["runtime_replay"],
+            "quintic_conversion_requires_rational_weierstrass_point"
+        );
+        assert_eq!(
+            no_root["candidates"][0]["companion_quotient"]["statuses"]["cross_factor_composition"],
+            "theorem_derived_zero_runtime_not_replayed"
+        );
+
+        let above_limit_model = json!({
+            "v":"1", "form":"y^2=x^3+a*x+b", "p":"5003",
+            "field":"fp-5003", "a":"1", "b":"1"
+        });
+        let above_limit = sweep(
+            request(
+                above_limit_model,
+                SweepFamily::PrimeQuadraticPullbackV1,
+                0,
+                0,
+            ),
+            &empty_registry(),
+        )
+        .unwrap();
+        assert_eq!(
+            above_limit["candidates"][0]["companion_quotient"]["statuses"]["runtime_replay"],
+            "legacy_word_backend_not_invoked_above_bounded_sweep_limit"
+        );
+    }
+
+    #[test]
+    fn companion_record_mutations_fail_deterministic_replay() {
+        let registry = empty_registry();
+        let result = sweep(
+            request(prime_model(), SweepFamily::PrimeQuadraticPullbackV1, 0, 0),
+            &registry,
+        )
+        .unwrap();
+
+        let mut coefficient = result.clone();
+        coefficient["candidates"][0]["companion_quotient"]["target"]["record"]["a6"] = json!("2");
+        assert!(verify(coefficient, &registry)
+            .unwrap_err()
+            .contains("differs from deterministic replay"));
+
+        let mut denominator = result.clone();
+        denominator["candidates"][0]["companion_quotient"]["map"]["record"]["coordinate_map"]
+            ["w"]["v_multiplier_denominator_ascending_u"][3] = json!("0x2");
+        assert!(verify(denominator, &registry)
+            .unwrap_err()
+            .contains("differs from deterministic replay"));
+
+        let mut cross_map = result.clone();
+        cross_map["candidates"][0]["companion_quotient"]["cross_map_boundary"]["value"] =
+            json!("nonzero");
+        assert!(verify(cross_map, &registry)
+            .unwrap_err()
+            .contains("differs from deterministic replay"));
+
+        let mut runtime = result;
+        runtime["candidates"][0]["companion_quotient"]["statuses"]["runtime_replay"] =
+            json!("verified");
+        assert!(verify(runtime, &registry)
+            .unwrap_err()
+            .contains("differs from deterministic replay"));
+    }
+
+    #[test]
+    fn request_v1_embedding_remains_free_of_v2_gamma_fields() {
+        let registry = empty_registry();
+        let request = request(prime_model(), SweepFamily::PrimeQuadraticPullbackV1, 0, 0);
+        let expected_request = serde_json::to_value(&request).unwrap();
+        assert_eq!(
+            serde_json::to_vec(&SweepRequestRecord::V1(request.clone())).unwrap(),
+            serde_json::to_vec(&request).unwrap()
+        );
+        let result = sweep(request, &registry).unwrap();
+        assert_eq!(result["request"], expected_request);
+        assert!(result["request"]["bounds"].get("gamma_start").is_none());
+        assert!(result["request"]["bounds"].get("gamma_end").is_none());
+        assert_eq!(verify(result, &registry).unwrap()["status"], "verified");
+    }
+
+    #[test]
+    fn genus3_gamma_box_retains_every_accepted_and_rejected_parameter() {
+        let registry = empty_registry();
+        let result = sweep_v2(genus3_request(prime_model(), 0, 4), &registry).unwrap();
+        assert_eq!(result["request"]["schema"], REQUEST_SCHEMA_V2);
+        assert_eq!(result["summary"]["parameter_points_attempted"], 5);
+        assert_eq!(result["attempts"].as_array().unwrap().len(), 5);
+        assert_eq!(result["attempts"][0]["parameters"]["gamma"], 0);
+        assert_eq!(
+            result["attempts"][0]["disposition"],
+            "rejected_invalid_candidate"
+        );
+        assert!(result["attempts"][0]["reason"]
+            .as_str()
+            .unwrap()
+            .contains("nonzero"));
+        let candidates = result["candidates"].as_array().unwrap();
+        assert!(!candidates.is_empty());
+        let candidate = &candidates[0];
+        assert_eq!(candidate["source"]["record"]["genus"], 3);
+        assert_eq!(candidate["map"]["record"]["degree"], 2);
+        assert_eq!(
+            candidate["source"]["record"]["catalog_schema_status"],
+            "not_an_hc1_or_hyperelliptic_infrastructure_record"
+        );
+        assert_eq!(
+            candidate["map"]["record"]["catalog_schema_status"],
+            "not_a_cv1_or_hyperelliptic_infrastructure_record"
+        );
+        assert!(candidate["source"]["record"]
+            .get("schema_version")
+            .is_none());
+        assert!(candidate["map"]["record"].get("schema_version").is_none());
+        assert_eq!(
+            candidate["statuses"]["point_class_pullback"],
+            "legacy_bounded_backend_not_bound_to_this_typed_candidate"
+        );
+        assert_eq!(
+            candidate["statuses"]["map_degree"],
+            "theorem_derived_degree_2_from_checked_family_witness"
+        );
+        assert_eq!(
+            candidate["statuses"]["map_separability"],
+            "theorem_derived_separable_in_admitted_odd_characteristic"
+        );
+        assert_eq!(
+            candidate["statuses"]["infinity_behavior"],
+            "theorem_derived_from_checked_family_witness"
+        );
+        assert_eq!(
+            candidate["statuses"]["arbitrary_class_pushforward"],
+            "unsupported_not_implemented"
+        );
+        assert_eq!(
+            candidate["statuses"]["composition_identities"],
+            "unsupported_not_verified"
+        );
+        assert_eq!(
+            candidate["statuses"]["subgroup_transfer"],
+            "unsupported_not_verified"
+        );
+        assert_eq!(
+            candidate["catalog_record_status"],
+            "not_promoted_to_hc1_or_cv1"
+        );
+        assert_eq!(verify(result, &registry).unwrap()["status"], "verified");
+    }
+
+    #[test]
+    fn genus3_empty_box_result_is_bounded_failure_not_nonexistence() {
+        let result = sweep_v2(genus3_request(prime_model(), 0, 0), &empty_registry()).unwrap();
+        assert_eq!(result["summary"]["parameter_points_attempted"], 1);
+        assert_eq!(result["summary"]["verified_candidates"], 0);
+        assert_eq!(result["summary"]["rejected_invalid_candidates"], 1);
+        assert!(result["search_space"]["failure_semantics"]
+            .as_str()
+            .unwrap()
+            .contains("not a proof of nonexistence"));
+    }
+
+    #[test]
+    fn genus3_incompatible_target_retains_and_charges_every_gamma() {
+        let result = sweep_v2(genus3_request(binary_model(), 1, 3), &empty_registry()).unwrap();
+        assert_eq!(result["summary"]["parameter_points_attempted"], 3);
+        assert_eq!(result["summary"]["verified_candidates"], 0);
+        assert_eq!(result["summary"]["incompatible_families"], 1);
+        let attempts = result["attempts"].as_array().unwrap();
+        assert_eq!(attempts.len(), 3);
+        for (index, attempt) in attempts.iter().enumerate() {
+            assert_eq!(attempt["parameters"]["gamma"], (index + 1) as u64);
+            assert_eq!(attempt["disposition"], "unsupported_for_input_model");
+            assert!(attempt["reason"].as_str().unwrap().contains("prime field"));
+        }
+
+        let mut over_budget = genus3_request(binary_model(), 1, 3);
+        over_budget.bounds.max_attempts = 2;
+        assert!(sweep_v2(over_budget, &empty_registry())
+            .unwrap_err()
+            .contains("not truncated"));
+    }
+
+    #[test]
+    fn genus3_v2_contract_rejects_missing_unused_and_noncanonical_bounds() {
+        let mut missing = genus3_request(prime_model(), 1, 1);
+        missing.bounds.gamma_end = None;
+        assert!(sweep_v2(missing, &empty_registry())
+            .unwrap_err()
+            .contains("must be supplied together"));
+
+        let mut unused = genus3_request(prime_model(), 1, 1);
+        unused.families = vec![SweepFamily::PrimeQuadraticPullbackV1];
+        assert!(sweep_v2(unused, &empty_registry())
+            .unwrap_err()
+            .contains("gamma bounds require"));
+
+        let noncanonical = genus3_request(prime_model(), 1, 5);
+        assert!(sweep_v2(noncanonical, &empty_registry())
+            .unwrap_err()
+            .contains("gamma_end must be smaller"));
+
+        let reversed = genus3_request(prime_model(), 3, 1);
+        assert!(sweep_v2(reversed, &empty_registry())
+            .unwrap_err()
+            .contains("gamma_start must not exceed gamma_end"));
+    }
+
+    #[test]
+    fn genus3_constructor_reports_the_wide_prime_proof_boundary() {
+        let modulus = BigUint::parse_bytes(b"3317044064679887385962123", 10).unwrap();
+        assert_eq!(
+            PrimeGenus3QuadraticCoverP::try_new(
+                modulus,
+                BigUint::one(),
+                BigUint::one(),
+                BigUint::one(),
+            )
+            .unwrap_err(),
+            PrimeGenus3QuadraticCoverError::UnsupportedPrimalityProofRange {
+                exclusive_upper_bound_decimal:
+                    crypto_lib::prime_hyperelliptic::PSI13_EXCLUSIVE_BOUND_DECIMAL,
+            }
+        );
+    }
+
+    #[test]
+    fn request_v2_combines_legacy_and_genus3_providers_without_truncation() {
+        let registry = empty_registry();
+        let mut request = genus3_request(prime_model(), 1, 1);
+        request.families = vec![
+            SweepFamily::PrimeQuadraticPullbackV1,
+            SweepFamily::PrimeRationalQuadraticPullbackGenus3V1,
+        ];
+        request.bounds.max_genus = 3;
+        request.bounds.max_degree = 2;
+
+        let result = sweep_v2(request, &registry).unwrap();
+        assert_eq!(result["summary"]["parameter_points_attempted"], 2);
+        assert_eq!(result["summary"]["verified_candidates"], 2);
+        assert_eq!(result["attempts"].as_array().unwrap().len(), 2);
+        assert_eq!(
+            result["attempts"][0]["family"],
+            "prime_quadratic_pullback_v1"
+        );
+        assert_eq!(
+            result["attempts"][1]["family"],
+            "prime_rational_quadratic_pullback_genus3_v1"
+        );
+        assert_eq!(verify(result, &registry).unwrap()["status"], "verified");
+    }
+
+    #[test]
+    fn genus3_box_fails_closed_before_returning_a_truncated_prefix() {
+        let mut request = genus3_request(prime_model(), 0, 3);
+        request.bounds.max_attempts = 2;
+        assert!(sweep_v2(request, &empty_registry())
+            .unwrap_err()
+            .contains("not truncated"));
+    }
+
+    #[test]
+    fn genus3_replay_rejects_source_map_certificate_and_infinity_mutations() {
+        let registry = empty_registry();
+        let result = sweep_v2(genus3_request(prime_model(), 1, 1), &registry).unwrap();
+        assert_eq!(result["summary"]["verified_candidates"], 1);
+
+        let mut source = result.clone();
+        source["candidates"][0]["source"]["record"]["f"][1] = json!("0x0");
+        assert!(verify(source, &registry)
+            .unwrap_err()
+            .contains("differs from deterministic replay"));
+
+        let mut map = result.clone();
+        map["candidates"][0]["map"]["record"]["coordinate_map"]["x"]["denominator_ascending_u"]
+            [1] = json!("0x2");
+        assert!(verify(map, &registry)
+            .unwrap_err()
+            .contains("differs from deterministic replay"));
+
+        let mut certificate = result.clone();
+        certificate["candidates"][0]["certificate"]["source_squarefree"] = json!(false);
+        assert!(verify(certificate, &registry)
+            .unwrap_err()
+            .contains("differs from deterministic replay"));
+
+        let mut infinity = result;
+        infinity["candidates"][0]["map"]["record"]["infinity_behavior"]["ramification"] =
+            json!("altered");
+        assert!(verify(infinity, &registry)
+            .unwrap_err()
+            .contains("differs from deterministic replay"));
+    }
+
+    #[test]
+    fn request_v1_rejects_the_v2_only_genus3_family() {
+        let error = sweep(
+            request(
+                prime_model(),
+                SweepFamily::PrimeRationalQuadraticPullbackGenus3V1,
+                0,
+                0,
+            ),
+            &empty_registry(),
+        )
+        .unwrap_err();
+        assert!(error.contains("requires curve-transfer-sweep-request/v2"));
     }
 
     #[test]
@@ -1216,6 +2910,7 @@ mod tests {
             "v":"1", "form":"B*y^2=x^3+A*x^2+x", "p":"11",
             "field":"fp-11", "A":"3", "B":"1"
         });
+        let target_model = model.clone();
         let result = sweep(
             request(model, SweepFamily::PrimeQuadraticPullbackV1, 0, 0),
             &empty_registry(),
@@ -1242,6 +2937,22 @@ mod tests {
             result["candidates"][0]["statuses"]["transfer_runtime_constructor"],
             "runtime_transfer_constructor_replayed"
         );
+        let primary_map = &result["candidates"][0]["map"]["record"]["target_model_map"];
+        let companion_primary =
+            &result["candidates"][0]["companion_quotient"]["certificate"]["primary_quotient"];
+        assert_eq!(
+            companion_primary["formula_to_intermediate_short_weierstrass"],
+            "(u,v)->(u^2+shift,v)"
+        );
+        assert_eq!(
+            companion_primary["intermediate_to_resolved_target_map"],
+            *primary_map
+        );
+        assert_eq!(
+            companion_primary["intermediate_short_weierstrass_model"],
+            primary_map["source_model"]
+        );
+        assert_eq!(primary_map["target_model"], target_model);
     }
 
     #[test]
@@ -1328,6 +3039,17 @@ mod tests {
             result["candidates"][0]["statuses"]["composition_identities"],
             "unsupported_without_primality_certificate"
         );
+        let companion = &result["candidates"][0]["companion_quotient"];
+        assert_eq!(
+            companion["disposition"],
+            "unsupported_without_primality_certificate"
+        );
+        assert!(companion["target"].is_null());
+        assert!(companion["map"].is_null());
+        assert_eq!(
+            companion["statuses"]["cross_factor_composition"],
+            "unsupported_without_primality_certificate"
+        );
     }
 
     #[test]
@@ -1360,6 +3082,14 @@ mod tests {
                 "not_verified_by_sweep"
             );
             assert_eq!(candidate["statuses"]["dlp_advantage"], "not_evaluated");
+            assert_eq!(
+                candidate["companion_quotient"]["statuses"]["runtime_replay"],
+                "runtime_backend_word_size_unsupported"
+            );
+            assert_eq!(
+                candidate["companion_quotient"]["statuses"]["cross_factor_composition"],
+                "theorem_derived_zero_runtime_not_replayed"
+            );
         }
         assert_eq!(verify(result, &registry).unwrap()["status"], "verified");
     }
@@ -1393,6 +3123,16 @@ mod tests {
     }
 
     #[test]
+    fn shift_interval_rejects_duplicate_prime_subfield_residues() {
+        let error = sweep(
+            request(prime_model(), SweepFamily::PrimeQuadraticPullbackV1, 0, 5),
+            &empty_registry(),
+        )
+        .unwrap_err();
+        assert!(error.contains("duplicate prime-subfield residues modulo characteristic 5"));
+    }
+
+    #[test]
     fn replay_rejects_a_changed_disposition() {
         let registry = empty_registry();
         let mut result = sweep(
@@ -1411,6 +3151,13 @@ mod tests {
         let mut request = request(binary_model(), SweepFamily::BinaryCubicPullbackV1, 0, 0);
         request.families.push(SweepFamily::BinaryCubicPullbackV1);
         assert!(sweep(request, &empty_registry())
+            .unwrap_err()
+            .contains("must not contain duplicates"));
+
+        let mut v2 = genus3_request(prime_model(), 1, 1);
+        v2.families
+            .push(SweepFamily::PrimeRationalQuadraticPullbackGenus3V1);
+        assert!(sweep_v2(v2, &empty_registry())
             .unwrap_err()
             .contains("must not contain duplicates"));
     }

@@ -1,0 +1,21 @@
+\documentclass[10pt]{article}\usepackage[margin=.7in]{geometry}\usepackage{amsmath,amssymb,tikz,hyperref,booktabs}\usetikzlibrary{positioning,arrows.meta}
+\begin{document}\sloppy
+\begin{center}{\Large\bfseries Compact-point projection and lift pass replay}\\[4pt]
+65 contexts, degree3/19/80 data, independent PARI/GP\\2026-11-30\end{center}
+\noindent\textbf{Observed result.} The corrected Rust binary passes1,025 coordinate-only queries:960 finite projection/lift round trips and65 origins. Independent GP checks every retained coordinate, compact root/norm equation and chosen-subgroup projection. All1,920 altered A/B inputs are rejected independently; all five malformed API inputs exit2 as required.
+\begin{center}\begin{tikzpicture}[>=Stealth,node distance=12mm and14mm,every node/.style={draw,rounded corners,align=center,font=\small}]
+\node(c){Compact coordinates\\strict origin or finite variant};\node(e)[right=of c]{Validated projection onE\\q-membership/root/norm};
+\node(l)[below=of e]{Direct canonical lift\\compared with old forward route};\node(g)[left=of l]{GP:1025 point queries\\1920 altered-root rejections};
+\draw[->](c)--(e);\draw[->](e)--(l);\draw[->](l)--(g);
+\end{tikzpicture}\end{center}
+\paragraph{Actual80-bit reverse-kernel check.} GP freshly certifies p/ell/q primality, both ordinary curve orders, discriminant $-19\ell^2$, maximal CM19 source j and the nonstable CM5 witness. A primitive Weil-pairing root $\zeta$ gives an explicit origin-fibre point over $\mathbb F_{p^2}$:
+\[
+U=V=0,\quad A_w=(\zeta+\zeta^{-1})/2,\quad B_w=(\zeta-\zeta^{-1})/(2s),\qquad s^2=2.
+\]
+Both ellth powers, norm1 and twisted Frobenius inversion pass. The80-bit value is the prime kernel parameter, not an ECDLP subgroup security level. The actual subgroup remains32 bits.
+\paragraph{API defect retained and corrected.} Original qualify-a passes arithmetic replay but fails the origin-extra-fields negative: serde's internally tagged unit variant silently accepts payload fields. Whole failed raw87,568B is retained. Versioned parser-v2 explicitly checks the allowed field set; the arithmetic source bodies and frozen Miller prefix remain unchanged. New build-b exits0; fresh qualify-v2-b passes every declared stage. Duplicate-key rejection was not tested or claimed; the JSON Value boundary collapses duplicate keys.
+\paragraph{Accounting.} Each query retains separate validation, direct-lift and reference-route counters, with shared class setup and negative-query work recorded. For the last actual80 query, direct/reference counts are respectively50/416 affine group calls,50/412 inverse calls and13,953/93,415 multiplication API calls. These overlapping BigUint counters are unpriced; they do not establish total bit-cost or wall-time speedup. Both routes produce exactly the same compact coordinates.
+\paragraph{Custody.} Whole successful raw87,320B, SHA256\newline\texttt{f86cc2ca305e09db851f5ef0e7d61a8869076b47b93404b4cab53c24fc594498}. Manifest/extraction/exact deterministic repack pass. Commands, source/binary pins, inputs, all partial outputs, negative errors and GP certificates retained. Owner-authorized task-scoped Git fallback; no localS3upload claim. Binary SHA23567299, compiled a15b154d90, execution347af9ab7c.
+\paragraph{Scope.} This qualifies the coordinate-only compact-point component. Global normalization/genus/descent/dual/End identification remains the typed argument in the frozen protocol, separately pending certification. Conventional80-bit compact-domain Weierstrass coefficients and matched endpoint measurements remain open. The completed conventional crossing/endpoint milestone is44 bits. Historical native pending flags remain immutable; this additive report records independent replay. No timing, world-record, formal-proof or full-goal completion claim. [pcc:unverified]
+\paragraph{Sources and reproduction.} README/protocol link the previously read Miller/Kummer/duality/ordinary-order primary sources and actual degree3/19/80 data; KB unavailable as recorded. Run versioned build/qualification wrappers only with fresh directories and their recorded pins. Degree3 anomalous case is geometry/API control only.
+\end{document}

@@ -18,6 +18,21 @@ type MulPreinv = unsafe extern "C" fn(
     *const c_void,
     *const c_void,
 );
+type DivRemPreinv = unsafe extern "C" fn(
+    *mut c_void,
+    *mut c_void,
+    *const c_void,
+    *const c_void,
+    *const c_void,
+    *const c_void,
+);
+
+#[derive(Default)]
+pub(super) struct RemainderWork {
+    pub(super) newton_calls: u128,
+    pub(super) generic_calls: u128,
+    pub(super) leading_cancellations: u128,
+}
 
 #[cfg(target_os = "linux")]
 #[link(name = "dl")]
@@ -108,6 +123,8 @@ pub(super) struct Api {
     mul: Binary,
     gcd: Binary,
     rem: Binary,
+    divrem_preinv: DivRemPreinv,
+    shift_left: SizedUnary,
     reverse: SizedUnary,
     inv_series: SizedUnary,
     derivative: Unary,
@@ -157,6 +174,8 @@ impl Api {
                 mul: sym!(c"fmpz_mod_poly_mul"),
                 gcd: sym!(c"fmpz_mod_poly_gcd"),
                 rem: sym!(c"fmpz_mod_poly_rem"),
+                divrem_preinv: sym!(c"fmpz_mod_poly_divrem_newton_n_preinv"),
+                shift_left: sym!(c"fmpz_mod_poly_shift_left"),
                 reverse: sym!(c"fmpz_mod_poly_reverse"),
                 inv_series: sym!(c"fmpz_mod_poly_inv_series"),
                 derivative: sym!(c"fmpz_mod_poly_derivative"),
@@ -300,6 +319,80 @@ impl Poly {
     }
     pub(super) fn remainder(&self, h: &Self) -> Self {
         self.binary(h, self.ctx.api.rem)
+    }
+    /// Reuse reverse(h)^-1 mod X^deg(h), including its implicit zero terms.
+    /// FLINT2.9's _n_preinv entry point requires len(A) <=2*deg(h).
+    /// Balanced jets exceed that bound by a few coefficients: cancel at most
+    /// four monic leading terms, then call the bounded native primitive.
+    /// More unbalanced inputs retain the original general remainder path.
+    pub(super) fn remainder_preinv(
+        &self,
+        h: &Self,
+        hi: &Self,
+    ) -> Result<(Self, RemainderWork), String> {
+        self.compatible(h);
+        self.compatible(hi);
+        let n = h
+            .len()
+            .checked_sub(1)
+            .filter(|&n| n > 0)
+            .ok_or("preinverse remainder requires nonconstant modulus")?;
+        if h.coefficient(n)? != BigUint::from(1u8) {
+            return Err("preinverse remainder requires monic modulus".into());
+        }
+        let limit = n.checked_mul(2).ok_or("preinverse remainder width")?;
+        let mut work = RemainderWork::default();
+        if self.len() < h.len() {
+            return Ok((self.clone(), work));
+        }
+        if self.len() > limit.saturating_add(4) {
+            work.generic_calls = 1;
+            return Ok((self.remainder(h), work));
+        }
+        let mut a = self.clone();
+        while a.len() > limit {
+            let previous = a.len();
+            let leading = a.coefficient(previous - 1)?;
+            let shift: c_long = (previous - 1 - n)
+                .try_into()
+                .map_err(|_| "preinverse remainder shift width")?;
+            let shifted = Self::zero(self.ctx.clone());
+            // SAFETY: distinct owned outputs, compatible context, nonnegative
+            // checked shift; FLINT's public sized-unary signature.
+            unsafe {
+                (self.ctx.api.shift_left)(
+                    shifted.raw.as_ptr(),
+                    h.raw.as_ptr(),
+                    shift,
+                    self.ctx.raw.as_ptr(),
+                );
+            }
+            a = a.sub(&shifted.scaled(&leading));
+            work.leading_cancellations += 1;
+            if a.len() >= previous {
+                return Err("monic leading cancellation failed".into());
+            }
+        }
+        if a.len() < h.len() {
+            return Ok((a, work));
+        }
+        let q = Self::zero(self.ctx.clone());
+        let r = Self::zero(self.ctx.clone());
+        // SAFETY: all objects share the same live context and no output aliases
+        // an input. h is monic/nonconstant; len(a)<=2*len(h)-2 is enforced
+        // above. Caller supplies the same prepared reciprocal used by mulmod.
+        unsafe {
+            (self.ctx.api.divrem_preinv)(
+                q.raw.as_ptr(),
+                r.raw.as_ptr(),
+                a.raw.as_ptr(),
+                h.raw.as_ptr(),
+                hi.raw.as_ptr(),
+                self.ctx.raw.as_ptr(),
+            );
+        }
+        work.newton_calls = 1;
+        Ok((r, work))
     }
     pub(super) fn scaled(&self, n: &BigUint) -> Self {
         let out = Self::zero(self.ctx.clone());

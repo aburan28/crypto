@@ -52,6 +52,8 @@ struct Cli {
 }
 #[derive(Subcommand)]
 enum Cmd {
+    /// Bounded native coordinates only; independent source/quotient checks pending.
+    IsogenyCandidate(isogeny_eval::candidate::Args),
     /// Installation identity only; no curve operation or benchmark.
     Identity {
         #[arg(long)]
@@ -85,6 +87,7 @@ enum Cmd {
 }
 fn run() -> Result<(), String> {
     match Cli::parse().cmd {
+        Cmd::IsogenyCandidate(args) => isogeny_eval::candidate::run(&args),
         Cmd::Identity { path, expected } => {
             let (sha, bytes) = store::hash_file(&path)?;
             if sha != expected {

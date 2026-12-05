@@ -4213,10 +4213,9 @@ fn pipeline_components_applicable(m: &ResolvedMethod, inst: &Instance) -> Result
                 Some("2") => 2,
                 Some(v) => return Err(format!("wwalk: tw is 0, 1 or 2, not `{v}`")),
             };
-            // The target walk packs coefficients in a u128 word (62 bits a
-            // seed); the plain walk table in 32 bits.
-            let coef_bits = if tw > 0 { TW_COEF_BITS } else { 32 };
-            wwalk_plan_check_bits(r, x, jumps, opts, coef_bits)?;
+            // Both the target walk and the plain walk table pack
+            // coefficients in a u128 word (62 bits a seed).
+            wwalk_plan_check_bits(r, x, jumps, opts, TW_COEF_BITS)?;
             let (cj, lazy) = (or.flag("cj"), or.flag("lazy"));
             if cj && tw == 0 {
                 return Err("wwalk: cj=1 needs tw=1 or tw=2".into());
@@ -8523,8 +8522,13 @@ fn solve_ic_prime(
     } else {
         RootfindKMitmOracle::new_prime(ms, inst)
     };
-    let mut rootfind_gpu =
-        crate::cryptanalysis::ic_framework::rootfind_gpu::RootfindSubtractGpuOracle::new(ms, inst);
+    let mut rootfind_gpu = if or_name == "rootfind-gpu-batch-v1" {
+        crate::cryptanalysis::ic_framework::rootfind_gpu::RootfindSubtractGpuOracle::new_batch_v1(
+            ms, inst,
+        )
+    } else {
+        crate::cryptanalysis::ic_framework::rootfind_gpu::RootfindSubtractGpuOracle::new(ms, inst)
+    };
     let mut plugin_oracle = prime_plugins().and_then(|p| (p.oracle)(or_name.as_str(), ms, inst));
     // `pkm-semaev` writes its system on the base's own tower; the shared
     // constructor rebuilds it from the base's spec (`ic bench` uses the same).
@@ -8554,7 +8558,7 @@ fn solve_ic_prime(
         "rootfind-subtract" => &mut rootfind,
         "rootfind-floor" | "rootfind-floor-batch-v1" => &mut rootfind_floor,
         "rootfind-kmitm" | "rootfind-kmitm-batch-v1" => &mut rootfind_kmitm,
-        "rootfind-subtract-gpu" => &mut rootfind_gpu,
+        "rootfind-subtract-gpu" | "rootfind-gpu-batch-v1" => &mut rootfind_gpu,
         other => match plugin_oracle.as_deref_mut() {
             Some(o) => o,
             None => return Err(format!("oracle `{other}` does not run on a prime curve")),

@@ -1,0 +1,16 @@
+digraph protocol006 {
+  graph [rankdir=LR, bgcolor="white", pad="0.15", nodesep="0.25", ranksep="0.36"];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=9, color="#334155", fillcolor="#f8fafc", margin="0.08,0.05"];
+  edge [color="#64748b", arrowsize=0.65, penwidth=1.1];
+
+  census [label="Label-free AGL(2,Z/4) census\ncompatible classes 23 / 27 / 30", fillcolor="#eff6ff", color="#2563eb"];
+  gate [label="trace 2, determinant 1\nleaves classes 23 / 27", fillcolor="#eff6ff", color="#2563eb"];
+  reciprocal [label="Reciprocal E[4] selector\nclass 23: (8,4)\nclass 27: (4,8)", fillcolor="#ecfdf5", color="#059669"];
+  rules [label="8 ordered features x 2 polarities\n1,520 frozen targets", fillcolor="#f8fafc"];
+  controls [label="Two controls\nsignature constant\ncovered-bit cyclic placebo", fillcolor="#fff7ed", color="#ea580c"];
+  calibration [label="4,096 paired within-curve shuffles\nfamily-wise reselection", fillcolor="#fff7ed", color="#ea580c"];
+  decision [label="Preserve exact / partial /\ncalibrated outcome", fillcolor="#fef2f2", color="#dc2626"];
+
+  census -> gate -> reciprocal -> rules -> calibration -> decision;
+  reciprocal -> controls -> calibration;
+}

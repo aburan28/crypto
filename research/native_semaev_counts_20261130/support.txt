@@ -1,0 +1,14 @@
+# lit2026 W10: Coppersmith reach for the prime-field S₃/S₄/S₅ small-root oracle
+
+## 2. Supports of `f = S_{m+1}(x₁..x_m, z)` over a 61-bit prime field
+
+| poly | m | box | #monomials | box vertices | max total deg | symmetric | 1, x_i present | off-grid = direct | S vanishes at decompositions | f vanishes at planted | #e-monomials | e max degrees | e weighted deg | ms interp / sym |
+|:--|---:|---:|---:|---:|---:|:--|:--|---:|---:|---:|---:|:--|---:|:--|
+| S3 | 2 | 3^2 = 9 | 9 | 4/4 | 4 | yes | yes | 8/8 | 8/8 | 4/4 | 6 | [2, 2] | 4 | 0 / 0 |
+| S4 | 3 | 5^3 = 125 | 125 | 8/8 | 12 | yes | yes | 8/8 | 8/8 | 4/4 | 35 | [4, 4, 4] | 12 | 0 / 1 |
+| S5 | 4 | 9^4 = 6561 | 6561 | 16/16 | 32 | yes | yes | 8/8 | 8/8 | 4/4 | 495 | [8, 8, 8, 8] | 32 | 469 / 737 |
+
+total wall 1.3 s
+wrote research/native_semaev_counts_20261130/support.json
+"$T/debug/examples/lit2026_w10_coppersmith_bound" --part support --json   0.43s user 0.04s system 28% cpu 1.639 total
+exit=0

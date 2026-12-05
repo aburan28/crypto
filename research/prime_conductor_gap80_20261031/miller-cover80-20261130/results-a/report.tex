@@ -1,0 +1,24 @@
+\documentclass[10pt]{article}\usepackage[margin=.75in]{geometry}\usepackage{amsmath,amssymb,tikz,hyperref,booktabs}\usetikzlibrary{positioning,arrows.meta}
+\begin{document}\title{Actual80-bit CM19 source and compact-function replay}\author{32 coordinate-only native queries; independent PARI arithmetic}\date{2026-11-30}\maketitle
+\noindent\textbf{Observed result.} Generation/sourceGP/native/copier/replay all exit0 with empty stderr, once, no retry. Actual prime degree604462909808096348171963 (80 bits), field1826877046668354101948113807385072434962748194883 (161 bits), subgroup2489023279 (32 bits). Source/auxiliary fresh counts, ordinary CM19 discriminant, maximal source j, exact kernel/subgroup orders, d2 nonsquare and nonstable CM5 witness pass independent GP. Cofactor733973467456812042917061525370395150437 requires wider arithmetic than the old endpoint backend.
+\begin{center}\begin{tikzpicture}[>=Stealth,node distance=12mm and8mm,every node/.style={draw,rounded corners,align=center,font=\small}]
+\node (s) {Actual80-bit CM19 source\\primes/counts/kernel independently checked};
+\node (r) [below=of s] {Rust compact Miller circuit\\100 instructions;32 queries};
+\node (g) [right=of r] {Independent GP line/divisor audit\\32 exact tuples;64 altered roots rejected};
+\node (o) [below=of r,dashed] {Open: global quotient geometry/End\\conventional W/endpoint ECDLP};
+\draw[->](s)--(r);\draw[->](r)--(g);\draw[->,dashed](r)--(o);
+\end{tikzpicture}\end{center}
+\noindent\textbf{What was checked.} GP independently checks every actual tangent/chord, sum denominator, exact line norm polynomial, normalized divisor recurrence and final $[\ell]K=O$. At32 declared points it independently evaluates the circuit with per-line division and compares source/projection/cover/function/norm coordinates, root powers and prescribed norms. Large-degree replay is a circuit audit, not a dense80-bit polynomial expansion. Previous degree19 dense/native parity remains separate bounded evidence.
+\begin{center}\begin{tabular}{lr}\toprule
+Recorded native total API calls & Count\\\midrule
+Fp multiplication, including powers&2,731,291\\
+Fp inversion, including validation&12,007\\
+Fp2 multiplication, overlapping Fp calls&16,000\\
+Affine group addition, including doubling&12,005\\
+Miller steps over32 queries&3,200\\\bottomrule\end{tabular}\end{center}
+\noindent\textbf{Accounting and limits.} Own setup/input/subgroup/root validation included in counters; overlapping unpriced calls, not full bit-work. No timing/security/scaling/speed claim. The target End conductor is not certified: pointed normalization/descent/geometric dual, conventional Weierstrass coefficients/coordinate map and matched endpoint ECDLP remain open. Original80-bit criterion unchanged; the completed conventional crossing with endpoint panel is44 bits. Native historical false/null global flags preserved. [pcc:unverified]
+
+\medskip\noindent\textbf{Evidence.} Whole raw26716B, SHA256\newline\texttt{fa788d767938f10daeeb6dddf7978522f30a99f1a138a4a9cae7e514f6522bb8}. Manifest/extraction/exact deterministic repack pass; commands/source/binaries/environment/UTC/statuses/all candidates/program/tuples/partial journal retained. Execution93ee55ef75, native1a92838d compiled3be8ebd59c5e; candidate070c compiledbf8c54. No overlap, failure, timeout, OOM or retry. Owner-authorized Git custody; no localS3upload/full-root-green claim.
+
+\medskip\noindent\textbf{Sources and next step.} README links actual evidence/success digests/raw and frozen source/protocol. MIT normalized Miller/dual notes, Miller--Stoll1010.3334/Schaefer--Stoll/Stacks references and KB-unavailable receipt remain in the original protocol. Next separate global geometric certificate and executable wide-cofactor endpoint representation, with conventional quotient criterion retained. No new PCC identifier or novelty/world-record claim.
+\end{document}

@@ -81,9 +81,8 @@ noise-dominated.
 1. **Preregistered decision rule** (split faster or slower on ≥ 3/4 instances on each of the top
    three compared rungs, beyond the A/A spread):
    - **m = 3: CHAIN is slower.** This is met on rungs 14, 15 and 16.
-   - **m = 4: formally undecided.** Only two rungs (12, 14) have both arms finished, and the rule
-     needs three. Descriptively, both CHAIN and TREE beat FULL on all 8 paired ladder instances and all 8 planted
-     ones. At b = 16, only TREE finished.
+   - **m = 4, first ladder: formally undecided.** Only two rungs (12, 14) had both arms finished,
+     and the rule needs three. That was settled by Amendment 5; see the next section.
 2. **The hypothesis H1 of Amendment 1 is only partly right.** It said splitting helps once
    `k ≤ 2^{m−1}`.
    - At m = 4 the split wins at every k tested (3–16), and its edge shrinks as k grows: CHAIN goes
@@ -101,15 +100,50 @@ noise-dominated.
    The FULL arm's growth with k (`X_i^k = 1` of degree `p^{1/m}`) is the cost those obstacles
    describe, and it shows on every arm.
 
+## Amendment 5: the third m = 4 rung (2026-11-30)
+
+Frozen before data. Clean re-run with nothing else on the CPU: b = 12, 13, 14, 15 at 180 s
+(`a5_rungs_final_out.json`), then b = 16 at 900 s with a 12 GiB per-process memory cap
+(`a5_long16_final_out.json`). Same seeds, solver source unchanged; binary hash in `FROZEN_A5.sha256`.
+All numbers are `[pcc:unverified]`.
+
+| m = 4 | k | FULL | CHAIN / FULL | TREE / FULL | A/A spread |
+|--:|--:|--:|--:|--:|--:|
+| b = 12 | 8 | 7.01 s | 0.22 (quicker 4/4) | 0.07 (quicker 4/4) | 0.13 |
+| b = 13 | 10 | 10.7 s | 0.91 (quicker 4/4) | **0.12 (quicker 4/4)** | 0.06 |
+| b = 14 | 11 | 27.9 s | 0.62 (quicker 4/4) | **0.08 (quicker 4/4)** | 0.08 |
+| b = 15 | 13 | 119 s | 0.98 (quicker 3/4) | **0.05 (quicker 4/4)** | 0.03 |
+| b = 16 | 16 | memory cap 4/4 (12 GiB, after 460–480 s) | timed out 4/4 (900 s) | **28–31 s, finished 4/4** | — |
+
+- **Decision rule, m = 4, TREE: "split faster" is met.** On each of the top three compared rungs
+  (13, 14, 15) TREE was quicker on 4/4, with median ratio beyond the A/A spread.
+- **Decision rule, m = 4, CHAIN: neither "faster" nor "slower".** At b = 15, the ratio 0.98 is within
+  the spread, on 3/4 instances.
+- **b = 16.** FULL cannot finish in this container's memory, so b = 16 gives no paired ratio. TREE
+  solves every instance in about 30 s, and each matches the brute-force set over μ_k⁴ (`tree_check.py`).
+  The planted b = 16 controls in `tree_planted_out.json` cover the case with solutions.
+- **Replay.** b = 12 and 14 rerun the original instances. 7 of 8 replay within the preregistered
+  tolerance. The exception is TREE at (12, 2): 0.39 s → 0.57 s, a sub-second run.
+- **Execution notes.** Two attempts were excluded and kept: a first A5a that overlapped a library
+  build, and a first A5b where the kernel OOM-killed FULL at 13.9 GB and the driver crashed on the
+  empty report. The driver now records such runs as unfinished. See `PROTOCOL.md`.
+
+So at m = 4 the balanced S_3 tree is the right form throughout the measured range. Its advantage
+over the full S_5 grows with size: 8× at b = 13, 12× at b = 14, 18× at b = 15. Beyond that, the full
+system no longer fits in 16 GB. This remains a constant-factor gain per decomposition attempt, and
+the parent audit's obstacles O1 and O2 are unchanged.
+
 ## Errors and corrections along the way
 
 - **msolve misparses nested parentheses.** A parenthesised `S_3` chain returned `[-1]` where Singular
   and brute force give 6 solutions. The first msolve ladder (superseded by Amendment 2, kept in
   `ladder_out.json`/`ladder.log`) expanded every polynomial and passed its own count gate. Its m = 3
   direction matches the Rust-F4 result: CHAIN about 2–3× slower.
-- **Solver change.** On the owner's instruction, every Rust-F4 number here replaces msolve. On these
-  systems `f4_fp` was about 3.5× slower than msolve in absolute terms (FULL at m = 3, b = 15: 19 s
-  against 5.5 s). This does not affect the paired comparison.
+- **Solver change.** On the owner's instruction, every Rust-F4 number here replaces msolve. The note
+  that `f4_fp` was "about 3.5× slower" compared different work. Like for like, the gap is 1.8–2.9×,
+  with the same F4 trace and about the same instruction count but 3× the L1 data misses
+  ([`../f4_vs_msolve/README.md`](../f4_vs_msolve/README.md)). This does not affect the paired
+  comparison, which uses one solver for every arm.
 - **Sympy bottleneck.** Parsing the 140 kB `S_5` with sympy took minutes, so a direct parser for
   Singular's output replaced it. It is checked equal to sympy term for term.
 
