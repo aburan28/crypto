@@ -2117,7 +2117,11 @@ mod tests {
         assert!(
             built.is_ok(),
             "a zero target numerator must build: {}",
-            built.as_ref().err().map(ToString::to_string).unwrap_or_default()
+            built
+                .as_ref()
+                .err()
+                .map(ToString::to_string)
+                .unwrap_or_default()
         );
         let (network, layout) = built.unwrap();
         assert_eq!(layout.free[0], ("x1".to_owned(), 3));
@@ -2260,13 +2264,20 @@ mod tests {
         probe!(nb, 584);
         let p_word = Encoder::constant(w + 3, &p).unwrap();
         let mut terms = signed_product(&mut encoder, &nb, &b2, modulus, &meter).unwrap();
-        terms.extend(negated(signed_product(&mut encoder, &vb, &b1, modulus, &meter).unwrap()));
-        terms.extend(negated(signed_product(&mut encoder, &qb, &p_word, modulus, &meter).unwrap()));
+        terms.extend(negated(
+            signed_product(&mut encoder, &vb, &b1, modulus, &meter).unwrap(),
+        ));
+        terms.extend(negated(
+            signed_product(&mut encoder, &qb, &p_word, modulus, &meter).unwrap(),
+        ));
         let residue = signed_sum(&mut encoder, &terms, modulus, &meter).unwrap();
         probe!(residue, 0);
         let network = encoder.finish(&meter).unwrap();
         let signed = |value: i128, width: usize| {
-            bits_of(&BigUint::from(value.rem_euclid(1i128 << width) as u128), width)
+            bits_of(
+                &BigUint::from(value.rem_euclid(1i128 << width) as u128),
+                width,
+            )
         };
         // Free words in allocation order: x_1, x_2, B_1, B_2, q_B, probes.
         let feed = |quotient: i128, residue: i128| {
@@ -2276,7 +2287,11 @@ mod tests {
             bits.extend(signed(4, w));
             bits.extend(signed(quotient, q_bits));
             for (index, &(value, width)) in probed.iter().enumerate() {
-                let value = if index + 1 == probed.len() { residue } else { value };
+                let value = if index + 1 == probed.len() {
+                    residue
+                } else {
+                    value
+                };
                 bits.extend(signed(value, width));
             }
             assert_eq!(bits.len(), network.model.as_ref().unwrap().free.len());
