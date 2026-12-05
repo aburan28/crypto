@@ -414,8 +414,9 @@ billing or a provider switch is needed for unattended continuation.
 ## U. CM-smoothness on E(F_p): notion established; classical-IC route closed by the exposure-inversion theorem (SMOOTHNESS.md)
 
 Landed: `isogeny-labs/crypto` PR #6902 (`research/cm_smoothness_20261204/`;
-tracking entry PR #6900, merged before the package was pushed). The numbers
-below are from the exploratory runs; the committed rows supersede them.
+fix-up PR #6906; tracking entry PR #6900, merged before the package was
+pushed). The numbers below are from the exploratory runs; the committed
+rows supersede them.
 
 The folklore "E(F_p) has no notion of smoothness" (subexp.txt 1.3) is
 replaced by a package (SMOOTHNESS.md + cm_smooth.py, seed 20261204):
@@ -483,3 +484,24 @@ cache-residency premise fails at this table size.  A true minimal perfect hash
 
 Reverted corpus.rs to the backup; the patch is kept at
 ~/subexp/corpus_compact_patch.rs for the record.  Closed.
+
+## V. SAT-based decomposition oracle - measured negative
+
+New lead: encode the m=3 Semaev decomposition (x_i in [1,B], B = p^{1/3}) as
+CNF via the group-law circuit with inversion witnesses (curve membership,
+two affine additions with inversion witnesses, interval comparators), and use
+Kissat as the decomposition oracle.  Mersenne moduli p = 2^b - 1 make the
+modular reduction a fold, so the encoding is uniform in b.
+
+  b=13 (p=8191, B=20), planted: 60,824 vars, 194,698 clauses, SAT in 20.95 s
+  b=17 (p=131071, B=50), planted: >400 s (timed out twice: 100 s, 400 s)
+
+Comparison at b=13: the enumeration oracle costs B^2 = 400 pair probes
+(~microseconds); SAT costs 21 s, i.e. ~5 x 10^5 times more work, and the
+scaling is ~2^{1.06 b} per bit (from 21 s at b=13 to >=100 s at b=17), which
+is worse than both the m=2 (2^{b/2}) and m=3 (2^{2b/3}) enumeration exponents.
+So SAT is a worse decomposition mechanism in both constant and exponent; the
+door is closed with data.
+
+The encoding itself (sat_decomp.py) is a correct, compact CNF for the
+decomposition and may be useful as a checker or for small-b experiments.
