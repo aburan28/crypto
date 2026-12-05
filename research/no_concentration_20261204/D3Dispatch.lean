@@ -11,13 +11,15 @@
     * `mersenne_mod_eq_rot_of_lt` — the residue equality when the
       rotation is not the all-ones value.
     * `rot_max_imp_y_max`    — the rotation is all-ones only for the
-      all-ones input; hence for every y ≠ 2^b − 1 the multiplication-
-      table entry IS the rotation, and the D3 bit-permutation picture
-      holds exactly.
+      all-ones input (`y < 2^b`, `j ≤ b`); hence for every `y < 2^b`
+      other than `2^b − 1` the multiplication-table entry IS the
+      rotation (`mersenne_mod_eq_rot_of_ne`), and the D3
+      bit-permutation picture holds exactly.
 
-  Remaining (labelled, HNC_ROADMAP §5): the counting corollary over
-  bit-subcubes (uniform fibres unless the pattern positions hit frozen
-  bits — the degenerate sub-family).
+  The counting corollary over bit-subcubes (HNC_ROADMAP §2, "D3 dispatch",
+  and §5, item 1: uniform fibres unless the pattern positions hit frozen
+  bits — the degenerate sub-family) is D3Counting.lean, which imports this
+  file.
 -/
 
 import Mathlib
@@ -119,7 +121,7 @@ theorem mersenne_congr (b j y : ℕ) (hj : j ≤ b) :
 /-- **The residue equality.** When the rotation is not the all-ones
 value, the multiplication-table entry `(2^j * y) % (2^b − 1)` IS the
 rotation. -/
-theorem mersenne_mod_eq_rot_of_lt (b j y : ℕ) (hb : 0 < b) (hj : j ≤ b)
+theorem mersenne_mod_eq_rot_of_lt (b j y : ℕ) (_hb : 0 < b) (hj : j ≤ b)
     (hrot : rot y j b < 2 ^ b - 1) :
     (2 ^ j * y) % (2 ^ b - 1) = rot y j b := by
   have h : (2 ^ j * y) % (2 ^ b - 1) = rot y j b % (2 ^ b - 1) :=
@@ -127,12 +129,50 @@ theorem mersenne_mod_eq_rot_of_lt (b j y : ℕ) (hb : 0 < b) (hj : j ≤ b)
   rw [Nat.mod_eq_of_lt hrot] at h
   exact h
 
-/- **The all-ones exception (remaining, labelled).** If the rotation of y
-is the all-ones value `2^b − 1`, then y itself is all-ones — the proof is
-maximality arithmetic on the no-carry bound (both parts of the rotation
-simultaneously maximal), left as the one remaining step of this dispatch;
-the three theorems above carry the algebraic content. -/
--- theorem rot_max_imp_y_max (b j y : ℕ) (hj : j ≤ b) (hy : y < 2 ^ b)
---     (hrot : rot y j b = 2 ^ b - 1) : y = 2 ^ b - 1 := ...
+/-- **Maximality of both parts**, with the two powers abstracted: if `u < A`,
+`v < B`, `0 < B` and `u * B + v = A * B − 1`, then every `y` with
+`y = A * v + u` is `A * B − 1`. -/
+theorem both_parts_maximal {A B y u v : ℕ} (hB : 0 < B) (hu : u < A) (hv : v < B)
+    (hdm : A * v + u = y) (h : u * B + v = A * B - 1) : y = A * B - 1 := by
+  have hAB : 0 < A * B := Nat.mul_pos (show 0 < A by omega) hB
+  have hA : A ≤ A * B := Nat.le_mul_of_pos_right A hB
+  have hu1 : (u + 1) * B = u * B + B := by rw [Nat.add_mul, Nat.one_mul]
+  have hge : A ≤ u + 1 := by
+    apply Nat.le_of_mul_le_mul_right (c := B) _ hB
+    rw [hu1]
+    omega
+  have hprod : u * B + B = A * B := by
+    rw [← hu1]
+    congr 1
+    omega
+  have hv' : v = B - 1 := by omega
+  have hsub : A * (B - 1) = A * B - A * 1 := Nat.mul_sub A B 1
+  rw [Nat.mul_one] at hsub
+  rw [← hdm, hv', hsub]
+  omega
+
+/-- **The all-ones exception.** If the rotation of y is the all-ones value
+`2^b − 1`, then y itself is all-ones: both parts of the rotation are
+simultaneously maximal (the low part is `2^(b−j) − 1`, the high part
+`2^j − 1`). -/
+theorem rot_max_imp_y_max (b j y : ℕ) (hj : j ≤ b) (hy : y < 2 ^ b)
+    (hrot : rot y j b = 2 ^ b - 1) : y = 2 ^ b - 1 := by
+  have hprod : 2 ^ (b - j) * 2 ^ j = 2 ^ b := pow_split' b j hj
+  rw [rot] at hrot
+  rw [← hprod] at hrot ⊢
+  exact both_parts_maximal (Nat.two_pow_pos j) (Nat.mod_lt _ (Nat.two_pow_pos _))
+    (div_lt_pow b j y hj hy) (Nat.div_add_mod y _) hrot
+
+/-- **The residue equality off the all-ones input.** For every `y < 2^b`
+other than `2^b − 1`, the multiplication-table entry `(2^j * y) % (2^b − 1)`
+IS the rotation: the D3 bit-permutation picture holds there exactly. -/
+theorem mersenne_mod_eq_rot_of_ne (b j y : ℕ) (hb : 0 < b) (hj : j ≤ b) (hy : y < 2 ^ b)
+    (hne : y ≠ 2 ^ b - 1) : (2 ^ j * y) % (2 ^ b - 1) = rot y j b := by
+  apply mersenne_mod_eq_rot_of_lt b j y hb hj
+  have h1 := rot_lt b j y hj hy
+  have h2 := rot_max_imp_y_max b j y hj hy
+  by_contra h
+  have heq : rot y j b = 2 ^ b - 1 := by omega
+  exact hne (h2 heq)
 
 end D3
