@@ -101,8 +101,8 @@ entered a negated all-constant addend as the bare complement
 published in X3 exp 3 are void. On the corrected, validating circuits the
 full step's certified lower bound is 2.3 to 2.4 times the signed gadget's
 at b = 8 and 12 (49 against 21, 60 against 26; two-point secants 2.75
-and 3.0 per bit), so the prediction that the step would land within
-+-0.15 of the skeleton is refuted. [pcc:unverified] The closure of this
+for the step and 3.0 to 3.25 for the chains, per bit), so the prediction
+that the step would land within +-0.15 of the skeleton is refuted. [pcc:unverified] The closure of this
 escape class used the gadget-level factor, the optimistic reading, and
 stands; the fix, three regression tests and the re-measured rows are in
 `research/thue_gadget_20261204/README_EXP3.md` (Erratum).
