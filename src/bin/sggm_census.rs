@@ -122,7 +122,7 @@ mod model {
     pub const SCHEMA: &str = "sggm-census/v1";
     pub const TOOL: &str = "sggm_census 0.1.0";
 
-    #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize)]
     #[serde(rename_all = "snake_case")]
     pub enum Verdict {
         Kill,
@@ -152,6 +152,7 @@ mod model {
     #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
     #[serde(rename_all = "snake_case")]
     pub enum SourceKind {
+        #[default]
         Leaderboard,
         Sessions,
         Yields,
@@ -175,12 +176,6 @@ mod model {
                 "boundary" => Some(SourceKind::Boundary),
                 _ => None,
             }
-        }
-    }
-
-    impl Default for SourceKind {
-        fn default() -> Self {
-            SourceKind::Leaderboard
         }
     }
 
@@ -716,10 +711,7 @@ mod read {
                 continue;
             }
             let v = serde_json::from_str(line).map_err(|e| {
-                AppError::input(
-                    "E_SCHEMA",
-                    format!("{}:{}: {e}", path.display(), i + 1),
-                )
+                AppError::input("E_SCHEMA", format!("{}:{}: {e}", path.display(), i + 1))
             })?;
             out.push(v);
         }
@@ -843,7 +835,8 @@ mod read {
             for e in fs::read_dir(&base)
                 .map_err(|e| AppError::input("E_IO", format!("{}: {e}", base.display())))?
             {
-                let e = e.map_err(|e| AppError::input("E_IO", format!("{}: {e}", base.display())))?;
+                let e =
+                    e.map_err(|e| AppError::input("E_IO", format!("{}: {e}", base.display())))?;
                 let p = e.path();
                 if p.is_dir() && p.join("records.jsonl").is_file() {
                     dirs.push(p);
@@ -875,9 +868,8 @@ mod read {
                     skipped_schema += 1;
                     continue;
                 }
-                let rec: Record = serde_json::from_value(v).map_err(|e| {
-                    AppError::input("E_SCHEMA", format!("{}: {e}", path.display()))
-                })?;
+                let rec: Record = serde_json::from_value(v)
+                    .map_err(|e| AppError::input("E_SCHEMA", format!("{}: {e}", path.display())))?;
                 recs.push(rec);
             }
             let session_name = dir
@@ -1251,7 +1243,10 @@ mod calc {
 
     /// Wilson score interval at 95 %, with `x` successes in `n` trials.
     pub fn wilson_interval(x: f64, n: f64) -> Option<(f64, f64)> {
-        if !(n > 0.0) || !x.is_finite() || !n.is_finite() {
+        if n.partial_cmp(&0.0) != Some(std::cmp::Ordering::Greater)
+            || !x.is_finite()
+            || !n.is_finite()
+        {
             return None;
         }
         let z = 1.959_963_984_540_054f64;
@@ -1301,6 +1296,7 @@ mod calc {
         pub flags: Vec<String>,
     }
 
+    #[allow(clippy::redundant_guards)]
     pub fn compute(inp: &Input) -> AppResult<Metrics> {
         if !inp.n.is_finite() || inp.n <= 1.0 {
             return Err(AppError::input(
@@ -1310,7 +1306,10 @@ mod calc {
         }
         let a = inp.a.unwrap_or(2.0);
         if !a.is_finite() || a < 1.0 {
-            return Err(AppError::input("E_BAD_A", format!("A must be >= 1, got {a}")));
+            return Err(AppError::input(
+                "E_BAD_A",
+                format!("A must be >= 1, got {a}"),
+            ));
         }
         let mut flags = Vec::new();
         if inp.h.is_none() {
@@ -1557,9 +1556,8 @@ mod emit {
     fn write_text(out: Option<&Path>, s: &str) -> AppResult<()> {
         match out {
             Some(p) if p.as_os_str() != "-" => {
-                fs::write(p, s).map_err(|e| {
-                    AppError::input("E_IO", format!("{}: {e}", p.display()))
-                })?;
+                fs::write(p, s)
+                    .map_err(|e| AppError::input("E_IO", format!("{}: {e}", p.display())))?;
                 Ok(())
             }
             _ => {
@@ -1651,10 +1649,9 @@ mod check {
 
     pub fn manual(rows: &[model::ArmRow]) -> Value {
         let mut bad = Vec::new();
-        let fp = rows.iter().find(|r| {
-            r.arm_id
-                == "icv1-fp10-t5-192cb216/mitm_m2_negfold_walk_balanced"
-        });
+        let fp = rows
+            .iter()
+            .find(|r| r.arm_id == "icv1-fp10-t5-192cb216/mitm_m2_negfold_walk_balanced");
         let f: f64 = 5.66666666667f64 / 92.0;
         let cap: f64 = (10.0 + 55.0) / 823.0;
         let used: f64 = cap.max(f);
@@ -1757,7 +1754,13 @@ mod check {
                 overlapping += 1;
                 let before = mismatches.len();
                 cmp_opt(id, "delta_used", r.delta, t.delta_used, &mut mismatches);
-                cmp_opt(id, "inv_delta", r.one_over_delta, t.inv_delta, &mut mismatches);
+                cmp_opt(
+                    id,
+                    "inv_delta",
+                    r.one_over_delta,
+                    t.inv_delta,
+                    &mut mismatches,
+                );
                 cmp_opt(
                     id,
                     "delta_counting_upper",
@@ -1929,7 +1932,12 @@ fn parse_args() -> AppResult<Opts> {
             "--strict" => opts.strict = true,
             "--stamp" => opts.stamp = true,
             "--check-overlap" => opts.check_overlap = true,
-            _ => return Err(AppError::input("E_ARGS", format!("unknown argument {arg:?}"))),
+            _ => {
+                return Err(AppError::input(
+                    "E_ARGS",
+                    format!("unknown argument {arg:?}"),
+                ))
+            }
         }
     }
     if opts.sources.is_empty() {
@@ -2181,12 +2189,10 @@ fn leaderboard_rows(
                 });
                 continue;
             }
-            let ratio_rho = rec
-                .ratio_rho
-                .or_else(|| match (rec.s, entry.reference_s) {
-                    (Some(a), Some(r)) if r != 0.0 => Some(a / r),
-                    _ => None,
-                });
+            let ratio_rho = rec.ratio_rho.or_else(|| match (rec.s, entry.reference_s) {
+                (Some(a), Some(r)) if r != 0.0 => Some(a / r),
+                _ => None,
+            });
             let mut rf = extra_flags.clone();
             if let Some(v) = rec.verified {
                 if !v {
@@ -2334,10 +2340,7 @@ fn session_rows(
             arm_id: format!("{}/{}/{}", g.session_name, g.curve, g.arm),
             source: model::SourceKind::Sessions,
             source_path: g.path.clone(),
-            source_pointer: format!(
-                "records.jsonl[arm={}&warmup=false&family=ic]",
-                g.arm
-            ),
+            source_pointer: format!("records.jsonl[arm={}&warmup=false&family=ic]", g.arm),
             family,
             curve: g.curve.clone(),
             n,
@@ -2353,9 +2356,9 @@ fn session_rows(
             a_defaulted,
             target_mode: "single".to_string(),
             targets: 1,
-            rho_reference: rho.as_ref().map(|r| {
-                format!("{} (same session, non-warmup)", r.arm)
-            }),
+            rho_reference: rho
+                .as_ref()
+                .map(|r| format!("{} (same session, non-warmup)", r.arm)),
             rho_reference_path: rho.as_ref().map(|r| r.path.clone()),
             rho_s,
             rho_s_unit: rho_unit,
@@ -2429,9 +2432,7 @@ fn yield_rows(
             None
         };
         let rho_reference_path = if rho_s.is_some() {
-            e.map(|x| {
-                format!("docs/ic/leaderboard.json board[slug={}].reference", x.slug)
-            })
+            e.map(|x| format!("docs/ic/leaderboard.json board[slug={}].reference", x.slug))
         } else {
             None
         };
@@ -2522,7 +2523,9 @@ fn boundary_rows(
             _ => None,
         };
         let derived_fraction = match (g.yield_over_ceiling, p_exact) {
-            (Some(y), Some(p)) if y.is_finite() && y >= 0.0 && p.is_finite() => Some((y * p).min(1.0)),
+            (Some(y), Some(p)) if y.is_finite() && y >= 0.0 && p.is_finite() => {
+                Some((y * p).min(1.0))
+            }
             _ => None,
         };
         let Some(f) = derived_fraction else {
@@ -2708,10 +2711,7 @@ fn run() -> AppResult<i32> {
     let mut rows = Vec::new();
     let mut unmeasurable = Vec::new();
 
-    if opts
-        .sources
-        .contains(&model::SourceKind::Leaderboard)
-    {
+    if opts.sources.contains(&model::SourceKind::Leaderboard) {
         let (mut r, mut u) = leaderboard_rows(&lb, &reg, &opts)?;
         rows.append(&mut r);
         unmeasurable.append(&mut u);
@@ -2813,8 +2813,7 @@ fn run() -> AppResult<i32> {
     unmeasurable.sort_by(|a, b| {
         (a.source.as_str(), a.arm.as_str()).cmp(&(b.source.as_str(), b.arm.as_str()))
     });
-    unmeasurable
-        .dedup_by(|a, b| a.source == b.source && a.arm == b.arm && a.reason == b.reason);
+    unmeasurable.dedup_by(|a, b| a.source == b.source && a.arm == b.arm && a.reason == b.reason);
 
     let mut check_values = Vec::new();
     let mut check_ok = true;
@@ -3056,10 +3055,6 @@ mod tests {
         assert!(close(m.delta_capacity.unwrap(), 0.07897934386391253, 1e-15));
         assert!(close(m.one_over_delta.unwrap(), 12.66153846153846, 1e-15));
         assert_eq!(m.verdict, model::Verdict::Permissive);
-        assert!(close(
-            m.one_over_delta_exponent.unwrap(),
-            2.408505,
-            1e-6
-        ));
+        assert!(close(m.one_over_delta_exponent.unwrap(), 2.408505, 1e-6));
     }
 }

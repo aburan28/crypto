@@ -2017,7 +2017,10 @@ fn inventory() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 fn small_prime(value: u64) -> bool {
-    value >= 2 && (2..).take_while(|d| d * d <= value).all(|d| value % d != 0)
+    value >= 2
+        && (2..)
+            .take_while(|d| d * d <= value)
+            .all(|d| !value.is_multiple_of(d))
 }
 
 fn discover(max_p: u64) -> Result<(), Box<dyn std::error::Error>> {
