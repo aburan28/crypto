@@ -21430,8 +21430,10 @@ mod visit_accounting_tests {
 
             let mut expected_sites =
                 vec![RootDeadlineSite::RoutedEntry, RootDeadlineSite::KernelEntry];
-            expected_sites
-                .extend(std::iter::repeat_n(RootDeadlineSite::FrobeniusPowIteration, 7));
+            expected_sites.extend(std::iter::repeat_n(
+                RootDeadlineSite::FrobeniusPowIteration,
+                7,
+            ));
             expected_sites.push(RootDeadlineSite::SplitFactor);
             expected_sites.extend(std::iter::repeat_n(RootDeadlineSite::SplitPowIteration, 6));
             expected_sites.push(RootDeadlineSite::SplitFactor);

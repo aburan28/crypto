@@ -451,10 +451,7 @@ impl Curve64 {
         let r = fp.double(fp.sub(s2, p.y));
         let v = fp.mul(p.x, i);
         let x3 = fp.sub(fp.sub(fp.mul(r, r), j), fp.double(v));
-        let y3 = fp.sub(
-            fp.mul(r, fp.sub(v, x3)),
-            fp.double(fp.mul(p.y, j)),
-        );
+        let y3 = fp.sub(fp.mul(r, fp.sub(v, x3)), fp.double(fp.mul(p.y, j)));
         let z3 = fp.sub(fp.sub(fp.mul(fp.add(p.z, h), fp.add(p.z, h)), z1z1), hh);
         Some(Jac {
             x: x3,
@@ -720,31 +717,37 @@ pub fn build_pair_graph(curve: &Curve64, fb: &[Affine]) -> PairGraph {
     // of the build wall.  Entries are exactly b*(b+1)/2.
     let entries = b.saturating_mul(b + 1) / 2;
     let mut graph = PairGraph {
-        table: FxMap::with_capacity_and_hasher(
-            entries,
-            BuildHasherDefault::<FxHasher>::default(),
-        ),
+        table: FxMap::with_capacity_and_hasher(entries, BuildHasherDefault::<FxHasher>::default()),
         entries: 0,
         collapsed: 0,
     };
 
     let flush = |num: &mut Vec<u64>,
-                     den: &mut Vec<u64>,
-                     owners: &mut Vec<(u32, u32, bool)>,
-                     graph: &mut PairGraph| {
+                 den: &mut Vec<u64>,
+                 owners: &mut Vec<(u32, u32, bool)>,
+                 graph: &mut PairGraph| {
         fp.batch_inv(den);
         for ((n, d), (i, j, is_double)) in num.iter().zip(den.iter()).zip(owners.iter()) {
             let lambda = fp.mul(*n, *d);
             let (x3, y3) = if *is_double {
-                let x3 = fp.sub(fp.sub(fp.mul(lambda, lambda), fb[*i as usize].x), fb[*i as usize].x);
-                let y3 = fp.sub(fp.mul(lambda, fp.sub(fb[*i as usize].x, x3)), fb[*i as usize].y);
+                let x3 = fp.sub(
+                    fp.sub(fp.mul(lambda, lambda), fb[*i as usize].x),
+                    fb[*i as usize].x,
+                );
+                let y3 = fp.sub(
+                    fp.mul(lambda, fp.sub(fb[*i as usize].x, x3)),
+                    fb[*i as usize].y,
+                );
                 (x3, y3)
             } else {
                 let x3 = fp.sub(
                     fp.sub(fp.mul(lambda, lambda), fb[*i as usize].x),
                     fb[*j as usize].x,
                 );
-                let y3 = fp.sub(fp.mul(lambda, fp.sub(fb[*i as usize].x, x3)), fb[*i as usize].y);
+                let y3 = fp.sub(
+                    fp.mul(lambda, fp.sub(fb[*i as usize].x, x3)),
+                    fb[*i as usize].y,
+                );
                 (x3, y3)
             };
             let key = fp.from_mont(x3);
@@ -1101,7 +1104,11 @@ pub fn pollard_rho_u64_counted(
         match branch {
             0 => Some((curve.add(r, g)?, (alpha + 1) % curve.n, beta)),
             1 => Some((curve.add(r, q)?, alpha, (beta + 1) % curve.n)),
-            _ => Some((curve.add(r, gq)?, (alpha + 1) % curve.n, (beta + 1) % curve.n)),
+            _ => Some((
+                curve.add(r, gq)?,
+                (alpha + 1) % curve.n,
+                (beta + 1) % curve.n,
+            )),
         }
     };
     let mut r1 = g;
@@ -1155,21 +1162,17 @@ pub struct RhoReport {
 pub fn pollard_rho_u64_jac(curve: &Curve64, g: Affine, q: Affine, max_steps: u64) -> RhoReport {
     let started = Instant::now();
     let Some(gq) = curve.add(g, q) else {
-        return RhoReport { d: None, iterations: 0, wall_ms: 0.0 };
+        return RhoReport {
+            d: None,
+            iterations: 0,
+            wall_ms: 0.0,
+        };
     };
     let step = |r: Jac, alpha: u64, beta: u64| -> Option<(Jac, u64, u64)> {
         let branch = curve.fp.from_mont(r.x) % 3;
         match branch {
-            0 => Some((
-                curve.jac_add_affine(r, g)?,
-                (alpha + 1) % curve.n,
-                beta,
-            )),
-            1 => Some((
-                curve.jac_add_affine(r, q)?,
-                alpha,
-                (beta + 1) % curve.n,
-            )),
+            0 => Some((curve.jac_add_affine(r, g)?, (alpha + 1) % curve.n, beta)),
+            1 => Some((curve.jac_add_affine(r, q)?, alpha, (beta + 1) % curve.n)),
             _ => Some((
                 curve.jac_add_affine(r, gq)?,
                 (alpha + 1) % curve.n,
@@ -1185,14 +1188,22 @@ pub fn pollard_rho_u64_jac(curve: &Curve64, g: Affine, q: Affine, max_steps: u64
     while iterations < max_steps {
         iterations += 1;
         let Some((n1, na1, nb1)) = step(r1, a1, b1) else {
-            return RhoReport { d: None, iterations, wall_ms: started.elapsed().as_secs_f64() * 1e3 };
+            return RhoReport {
+                d: None,
+                iterations,
+                wall_ms: started.elapsed().as_secs_f64() * 1e3,
+            };
         };
         r1 = n1;
         a1 = na1;
         b1 = nb1;
         for _ in 0..2 {
             let Some((n2, na2, nb2)) = step(r2, a2, b2) else {
-                return RhoReport { d: None, iterations, wall_ms: started.elapsed().as_secs_f64() * 1e3 };
+                return RhoReport {
+                    d: None,
+                    iterations,
+                    wall_ms: started.elapsed().as_secs_f64() * 1e3,
+                };
             };
             r2 = n2;
             a2 = na2;
@@ -1204,7 +1215,9 @@ pub fn pollard_rho_u64_jac(curve: &Curve64, g: Affine, q: Affine, max_steps: u64
             if den == 0 {
                 continue;
             }
-            let Some(den_inv) = mod_inv_u64(den, curve.n) else { continue };
+            let Some(den_inv) = mod_inv_u64(den, curve.n) else {
+                continue;
+            };
             let d = mulmod_u64(num, den_inv, curve.n);
             return RhoReport {
                 d: Some(d),
@@ -1213,7 +1226,11 @@ pub fn pollard_rho_u64_jac(curve: &Curve64, g: Affine, q: Affine, max_steps: u64
             };
         }
     }
-    RhoReport { d: None, iterations, wall_ms: started.elapsed().as_secs_f64() * 1e3 }
+    RhoReport {
+        d: None,
+        iterations,
+        wall_ms: started.elapsed().as_secs_f64() * 1e3,
+    }
 }
 
 /// Tuned control arm: Brent cycle detection over an 8-point r-adding walk
@@ -1239,19 +1256,31 @@ pub fn pollard_rho_brent_seeded(
     let mut steps: Vec<(u64, u64, Affine)> = Vec::with_capacity(16);
     let mut seed = walk_seed;
     let mut rnd = || {
-        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        seed = seed
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
         seed >> 33
     };
     for _ in 0..16 {
         let da = (rnd() % 64) + 1;
         let db = (rnd() % 64) + 1;
-        let Some(ag) = curve.scalar_mul(da, g) else { continue };
-        let Some(bq) = curve.scalar_mul(db, q) else { continue };
-        let Some(pt) = curve.add(ag, bq) else { continue };
+        let Some(ag) = curve.scalar_mul(da, g) else {
+            continue;
+        };
+        let Some(bq) = curve.scalar_mul(db, q) else {
+            continue;
+        };
+        let Some(pt) = curve.add(ag, bq) else {
+            continue;
+        };
         steps.push((da, db, pt));
     }
     if steps.len() < 4 {
-        return RhoReport { d: None, iterations: 0, wall_ms: 0.0 };
+        return RhoReport {
+            d: None,
+            iterations: 0,
+            wall_ms: 0.0,
+        };
     }
 
     #[inline]
@@ -1270,7 +1299,11 @@ pub fn pollard_rho_brent_seeded(
     let mut lam = 1u64;
     let mut tort = (g, 1u64, 0u64);
     let Some(mut hare) = f(g, 1, 0) else {
-        return RhoReport { d: None, iterations: 0, wall_ms: 0.0 };
+        return RhoReport {
+            d: None,
+            iterations: 0,
+            wall_ms: 0.0,
+        };
     };
     let mut iterations = 0u64;
     while (tort.0.x != hare.0.x || tort.0.y != hare.0.y) && iterations < max_steps {
@@ -1281,7 +1314,11 @@ pub fn pollard_rho_brent_seeded(
             lam = 0;
         }
         let Some(next) = f(hare.0, hare.1, hare.2) else {
-            return RhoReport { d: None, iterations, wall_ms: started.elapsed().as_secs_f64() * 1e3 };
+            return RhoReport {
+                d: None,
+                iterations,
+                wall_ms: started.elapsed().as_secs_f64() * 1e3,
+            };
         };
         hare = next;
         lam += 1;
@@ -1300,7 +1337,11 @@ pub fn pollard_rho_brent_seeded(
             }
         }
     }
-    RhoReport { d: None, iterations, wall_ms: started.elapsed().as_secs_f64() * 1e3 }
+    RhoReport {
+        d: None,
+        iterations,
+        wall_ms: started.elapsed().as_secs_f64() * 1e3,
+    }
 }
 
 fn mod_inv_u64(a: u64, m: u64) -> Option<u64> {
@@ -1476,12 +1517,7 @@ pub fn graph_ic_dlp(
     report.fb_logs_verified = good;
 
     let t3 = Instant::now();
-    let ok = d != 0
-        && d < curve.n
-        && curve
-            .scalar_mul(d, g)
-            .map(|pt| pt == q)
-            .unwrap_or(false);
+    let ok = d != 0 && d < curve.n && curve.scalar_mul(d, g).map(|pt| pt == q).unwrap_or(false);
     stage.verify = t3.elapsed().as_secs_f64() * 1e3;
 
     report.stage_ms = stage;
