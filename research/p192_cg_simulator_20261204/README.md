@@ -30,11 +30,28 @@ handled, explicit (B^2/2 + B + 4)/(N-1) + 1/(N-1) bound): PROOF.md; the
 counting core, Lemma A (the game's label invariant, for any spec
 satisfying the homomorphism laws), Lemma B (token structure: point
 equality iff formal-label congruence, identity iff vanishing, via
-exact-order generator injectivity), and Lemma D (the linear-condition
+exact-order generator injectivity), Lemma D (the linear-condition
 fiber bound: arithmetic core on propext only; the OR-composition
-grounding hbad with K := number of conditions) are ALL FORMALIZED in
-core Lean 4 with zero dependencies (lean/, `lake build`) — every piece
-except the probabilistic coupling (Lemma C's hsucc); the
+grounding hbad with K := number of conditions), and Lemma C's
+combinatorial core (the coupling: on the coincidence-free event, the
+true and master token transcripts coincide — generic assignment fold,
+shared fresh-token sequence, `propext` only) are ALL FORMALIZED in
+core Lean 4 with zero dependencies (lean/, `lake build`); the adaptive
+run-induction itself is ALSO machine-checked (`lean/SimulatorRun.lean`:
+`run_coupling_model`, `propext` only — an adversary querying inside a
+coincidence-free list produces the same transcript against both
+processes), `hsucc` is GROUNDED with the full grid bound assembled
+(`lean/SimulatorModel.lean`: `hsucc_model` proves the counting
+theorem's hsucc hypothesis for the model, and `simulator_bound_model`
+instantiates `simulator_bound` — successes over the (coins x scalars)
+grid ≤ (K+1)·|coins|), and `hbad` is GROUNDED as well
+(`lean/SimulatorHbad.lean`: the descriptor decomposition, the two
+val-to-LinCond conversions through the machine-checked `fiber_unique`,
+and `hbad_model` — Us.countP badB ≤ |L|² + |L|) — so
+**`simulator_bound_full` and `probability_full` are the COMPLETE
+simulation lemma, machine-checked end-to-end** (grid form
+`(K+1)·|coins|`, division form `(K+1)/|Us|`), under the label-side
+hypotheses (labels in range, inverse witnesses carried in `Setup`); the
 B^2/N law validated empirically at N = 9007 by birthday_scaling.sage.
 
 Reproduction: `sage toy_simulator.sage` (4 s), `sage lambda_density.sage`

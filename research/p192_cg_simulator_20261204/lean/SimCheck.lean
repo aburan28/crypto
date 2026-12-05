@@ -2,6 +2,10 @@ import SimulatorBound
 import SimulatorGame
 import SimulatorLemmaD
 import SimulatorLemmaB
+import SimulatorLemmaC
+import SimulatorRun
+import SimulatorModel
+import SimulatorHbad
 
 /-!
 # Self-check for the simulator-bound formalization
@@ -60,3 +64,52 @@ and identity iff the label vanishes. Expected axioms: standard only.
 #print axioms SimulatorLemmaB.GroupSpec.lemmaB_value_eq
 #print axioms SimulatorLemmaB.GroupSpec.lemmaB_zero
 #print axioms SimulatorLemmaB.GroupSpec.scale_gen_injective
+
+/-!
+# Self-check for Lemma C (coupling core)
+
+`SimulatorLemmaC.coupling`: on a coincidence-free label list, the true
+process's token transcript equals the master process's. Expected
+axioms: standard only.
+-/
+#print axioms SimulatorLemmaC.coupling
+#print axioms SimulatorLemmaC.eqv_pairwise
+#print axioms SimulatorLemmaC.assignAux_congr
+
+/-!
+# Self-check for the adaptive run (Lemma C, adaptive form)
+
+`SimulatorRun.run_coupling_model`: an adversary querying inside a
+coincidence-free list produces the same transcript against the true
+and master processes. Expected axioms: standard only.
+-/
+#print axioms SimulatorRun.run_coupling_model
+#print axioms SimulatorRun.runAux_congr
+#print axioms SimulatorRun.run_congr
+
+/-!
+# Self-check for the model instantiation
+
+`SimulatorModel.simulator_bound_model`: the assembled grid bound, with
+`hbad` (the coincidence count) the single remaining hypothesis.
+`SimulatorModel.hsucc_model` grounds the counting theorem's hsucc
+hypothesis. Expected axioms: standard only.
+-/
+#print axioms SimulatorModel.simulator_bound_model
+#print axioms SimulatorModel.hsucc_model
+#print axioms SimulatorModel.coincFreeB_iff
+#print axioms SimulatorModel.badB_true_iff
+
+/-!
+# Self-check for hbad and the assembled lemma
+
+`SimulatorHbad.hbad_model` grounds the last hypothesis;
+`SimulatorHbad.simulator_bound_full` and `probability_full` are the
+assembled simulation lemma — grid and division forms. Expected axioms:
+standard only.
+-/
+#print axioms SimulatorHbad.hbad_model
+#print axioms SimulatorHbad.simulator_bound_full
+#print axioms SimulatorHbad.probability_full
+#print axioms SimulatorHbad.desc_fiber
+#print axioms SimulatorHbad.badB_desc

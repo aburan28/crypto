@@ -101,3 +101,27 @@ adaptive J-multiplier absorbs (slope-neutral, recorded per row):
 Each row records n, J, the adaptive multiplier, list sizes, matches,
 expected matches, distinct relations, identity failures, the split addition
 counters, the fitted/predicted exponents, recovery, and wall time.
+
+## Erratum (2026-12-04, see `research/harvest_streaming_20261204/README.md`)
+
+- **The b=36 negative result above is withdrawn — it was a harness bug.**
+  The enumeration stored factor-base indices in a `u8` array; for n > 256
+  (b ≥ 33 at m = 4) every index ≥ 256 wrapped modulo 256, so any relation
+  touching such an index failed its on-curve check and columns ≥ 256 were
+  never covered (which is why the loop ran to the ×32 cap). The unmodified
+  binary at b=33 (n = 274): 283,008 identity failures out of 1,190,927
+  matches, rank 257 < 275 — while the match count itself was on target
+  (1,189,229 expected). With `u16` indices and a bucketed streaming join,
+  b=36/m=4 recovers at J multiplier ×2 (seed 1: 7,706 matches, 2,269
+  distinct patterns, rank 466/466). The ×32 attempt was never short of
+  distinct patterns.
+- "Split multiplicity ≈3.5× at m=4, ≈4.4× at m=6" should read 3.43 and
+  10.67 for full patterns: c_m = C(m, m/2)·2^(m−1) / (2^m − 2^(m/2−1)),
+  independent of n. The lower m=6 figures above come from the O(1/n)
+  shared-index admixture at small n.
+- "Match counts up to ±10σ at b=31": the match count is compound-Poisson
+  (one point identity spawns up to 6 matches at m=4, up to 20 at m=6, and a
+  phantom-index identity about n), so σ = √E understates the spread by
+  2–4×; the mean 2|A||B|/p is unbiased (60 independent batches, +1.4%).
+- The marginal m=4 verdict is resolved by the follow-up (slope inside
+  0.625 ± 0.03 once b = 36..44 points are included).

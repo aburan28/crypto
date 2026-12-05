@@ -1692,10 +1692,10 @@ mod soundness_regression {
         }
 
         // A real verifier: every reported Sat must actually vanish at the witness.
-        let is_root = |w: &[u64]| ((w[0] + p - 2) * (w[0] + p - 5)) % p == 0;
+        let is_root = |w: &[u64]| ((w[0] + p - 2) * (w[0] + p - 5)).is_multiple_of(p);
         for seed in 1..=16u64 {
             if let MacaulayBorderOutcome::Sat { witness, .. } =
-                solve_macaulay_border_wiedemann(&m, 1, seed, 8, &is_root).outcome
+                solve_macaulay_border_wiedemann(&m, 1, seed, 8, is_root).outcome
             {
                 assert!(is_root(&witness), "unverified Sat witness {witness:?}");
             }

@@ -231,10 +231,65 @@ along edges; the challenge `D` enters only the point semantics), and
 **Lemma A is proved for any spec satisfying the homomorphism laws**
 (`SimulatorGame.Spec.lemmaA`: `true(h) = [labA + labB·D]·G_curv` for
 every well-formed handle — group ops add labels, moves scale by the
-public `mu_e`; axiom audit again `propext` + `Quot.sound` only). The
-remaining hypotheses of the counting theorem (`hbad`'s fiber bound from
-Lemma D and `hsucc` from Lemma C's coupling) are stated as hypotheses
-with the mapping to this document in the file headers. Runtime checks
+public `mu_e`; axiom audit again `propext` + `Quot.sound` only). Lemma D
+is grounded in `lean/SimulatorLemmaD.lean` (`LinCond` carries the
+invertibility witness; `fiber_unique` — axioms `propext` only — two
+solutions below `N` coincide; `lemmaD` — the OR of `k` conditions
+holds for at most `k` scalars on a duplicate-free residue list, exactly
+`hbad` with `K := k`). Lemma B is grounded in
+`lean/SimulatorLemmaB.lean` (`GroupSpec` adds the point-group laws;
+periodicity, residue reduction, injectivity of `n |-> [n]G` on
+residues, then `lemmaB_value_eq` and `lemmaB_zero` — the full token
+structure, `propext` + `Quot.sound` only). Lemma C's combinatorial
+core is grounded in `lean/SimulatorLemmaC.lean`: a generic
+token-assignment fold `assign` (each element reuses the token of the
+first earlier match under an equivalence, else draws from a SHARED
+`fresh` sequence — the coupled coins), `assignAux_congr` (two
+equivalences agreeing pairwise on a list induce the identical
+assignment), the model instantiation (`Tri`, `eqvTrue` = Lemma B's
+merge rule, `eqvMaster` = exact duplicates, `CoincidenceFree` = this
+document's `G_u`), and `coupling` (axioms `propext` only): on a
+coincidence-free list the true and master token transcripts coincide.
+The ADAPTIVE run-induction is grounded in
+`lean/SimulatorRun.lean`: `step`/`runAux`/`run` encode the adversary
+as a fixed function of the transcript so far, each query drawing from
+the SHARED fresh-token sequence; `step_mem` (the accumulator stays in
+the query universe), `runAux_congr` (identical accumulators under
+pairwise-agreeing equivalences, by induction on the step count), and
+`run_coupling_model`: an adversary querying inside a
+`CoincidenceFree` list produces the SAME transcript against the true
+and master processes — the run induction of Lemma C on `G_u` (axioms
+`propext` only). The `hsucc` hypothesis itself is now GROUNDED in
+`lean/SimulatorModel.lean`: `coincFreeB` is a computable Bool mirror
+of `CoincidenceFree` (`coincFreeB_iff`), `succB`/`badB`/`outVal` are
+the model's success/bad/output functions (coins = fresh-token
+sources, `outVal` D-free by construction), and **`hsucc_model`**
+proves exactly the counting theorem's `hsucc`: success at `u` implies
+a coincidence at `u` or a blind match of the master output — on the
+coincidence-free event the transcripts coincide, so the guess equals
+the D-free master value; off it, it is the coincidence. Finally
+**`simulator_bound_model`** assembles the full grid bound: over
+(coins x scalars), successes number at most `(K + 1) * |coins|` —
+with `hbad` is now GROUNDED too, in
+`lean/SimulatorHbad.lean`: the descriptor set (same-curve pairs ++
+labels), the degenerate cases (equal `b`-coefficients force
+duplicates; zero `b`-coefficients never vanish — both need labels in
+range), the two conversions (a pair collision is the linear condition
+`(x.b + (N - y.b)) % N · u ≡ (y.a + (N - x.a)) % N`; a vanishing is
+`x.b · u ≡ (N - x.a) % N` — each a `LinCond` carrying its inverse
+witness, dispatched through the machine-checked `fiber_unique`), and
+**`hbad_model`**: `Us.countP (badB N L) ≤ |L|² + |L|` (ordered pairs;
+the prose `B²/2 + B + 4` halves unordered pairs, so the Lean `K`
+overcounts and the bound is weaker but valid). Finally
+**`simulator_bound_full`** and **`probability_full`** assemble the
+COMPLETE simulation lemma — grid bound `(K+1)·|coins|` and division
+form `(K+1)/|Us|` — under the label-side hypotheses: labels are
+residues, and the two condition families carry modular-inverse
+witnesses (the primality content, stated once as data in `Setup`).
+Every lemma and the theorem of this document are now machine-checked
+in dependency-free core Lean 4; axiom audits show standard plumbing
+only (`propext`/`Quot.sound`; `Classical.choice` in the classical
+counting steps). Runtime checks
 include the tight instance (3 successes against the bound `(0+1)·3`).
 A mathlib build was not available on this host, which is why the
 formalization is dependency-free; porting to mathlib's `Finset`/`ZMod`

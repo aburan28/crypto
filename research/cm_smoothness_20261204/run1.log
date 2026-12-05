@@ -1,0 +1,58 @@
+/Volumes/SSD990/llm/tmp/opencode/cm-smoothness-pr/research/cm_smoothness_20261204/cm_smooth.py:451: DeprecationWarning: Use sage.version.version instead.
+See https://github.com/sagemath/sage/issues/39015 for details.
+  "sage": str(sage_version()),
+curve p13: p=8017 t=25 N=7993 Delta=-31443
+curve p16: p=37967 t=157 N=37811 Delta=-127219
+curve p19: p=450557 t=-853 N=451411 Delta=-1074619
+curve p22: p=3495731 t=-2011 N=3497743 Delta=-9938803
+curve p31: p=2147483647 t=-3989 N=2147487637 Delta=-8574022467
+
+== E1: machinery ==
+[E1] p13   p=8017 t=25 N=7993 ok(nu)=True ok(action)=True w1len~89.4 w2len~7926.7 covol~7.087e+05
+[E1] p16   p=37967 t=157 N=37811 ok(nu)=True ok(action)=True w1len~194.5 w2len~34678.2 covol~6.743e+06
+[E1] p19   p=450557 t=-853 N=451411 ok(nu)=True ok(action)=True w1len~671.9 w2len~348243.9 covol~2.340e+08
+[E1] p22   p=3495731 t=-2011 N=3497743 ok(nu)=True ok(action)=True w1len~1870.2 w2len~2948024.0 covol~5.513e+09
+[E1] p31   p=2147483647 t=-3989 N=2147487637 ok(nu)=True ok(action)=True w1len~46341.0 w2len~2145495703.2 covol~9.942e+13
+
+== E2/E3: min-norm law + Dickman density ==
+[E2] p13   min-norm median = 0.068 * p^2  (min 0.000 max 0.243)  #reps<=Xmax: med 4573 vs pred 4558.8  [2s]
+[E3] p13   B=p^0.25=9      obs=0.1016  pred=0.0120  obs/pred=8.478
+[E3] p13   B=p^0.30=14     obs=0.2109  pred=0.0231  obs/pred=9.135
+[E3] p13   B=p^0.35=23     obs=0.3867  pred=0.0919  obs/pred=4.207
+[E3] p13   B=p^0.45=57     obs=0.7461  pred=0.7509  obs/pred=0.994
+[E3] p13   B=p^0.55=140    obs=0.9609  pred=0.9997  obs/pred=0.961
+[E3] p13   factoring 131072 norms took 0.5s
+[E2] p16   min-norm median = 0.060 * p^2  (min 0.000 max 0.208)  #reps<=Xmax: med 10793 vs pred 10745.3  [4s]
+[E3] p16   B=p^0.25=13     obs=0.0586  pred=0.0083  obs/pred=7.081
+[E3] p16   B=p^0.30=23     obs=0.1719  pred=0.0204  obs/pred=8.421
+[E3] p16   B=p^0.35=40     obs=0.3945  pred=0.1086  obs/pred=3.633
+[E3] p16   B=p^0.45=115    obs=0.8789  pred=0.8416  obs/pred=1.044
+[E3] p16   B=p^0.55=330    obs=0.9961  pred=1.0000  obs/pred=0.996
+[E3] p16   factoring 131072 norms took 0.5s
+[E2] p19   min-norm median = 0.035 * p^2  (min 0.000 max 0.148)  #reps<=Xmax: med 43511 vs pred 43611.4  [20s]
+[E3] p19   B=p^0.25=25     obs=0.0391  pred=0.0091  obs/pred=4.300
+[E3] p19   B=p^0.30=49     obs=0.1328  pred=0.0280  obs/pred=4.737
+[E3] p19   B=p^0.35=95     obs=0.3828  pred=0.1641  obs/pred=2.333
+[E3] p19   B=p^0.45=350    obs=0.9961  pred=0.9231  obs/pred=1.079
+[E3] p19   B=p^0.55=1286   obs=1.0000  pred=1.0000  obs/pred=1.000
+[E3] p19   factoring 131072 norms took 0.6s
+[E2] p22   min-norm median = 0.045 * p^2  (min 0.000 max 0.176)  #reps<=Xmax: med 110541 vs pred 111409.2  [28s]
+[E3] p22   B=p^0.25=43     obs=0.0078  pred=0.0090  obs/pred=0.870
+[E3] p22   B=p^0.30=91     obs=0.0391  pred=0.0259  obs/pred=1.508
+[E3] p22   B=p^0.35=195    obs=0.1484  pred=0.1559  obs/pred=0.952
+[E3] p22   B=p^0.45=880    obs=0.8203  pred=0.9087  obs/pred=0.903
+[E3] p22   B=p^0.55=3971   obs=1.0000  pred=1.0000  obs/pred=1.000
+[E3] p22   factoring 65536 norms took 0.3s
+
+== E4: exposure inversion (incl. real p31 curve) ==
+[E4] p13   two-query one-liner 25/25, any-representative log read-off 25/25 (24/25 reps not 2^20-smooth)
+[E4] p16   two-query one-liner 25/25, any-representative log read-off 25/25 (25/25 reps not 2^20-smooth)
+[E4] p19   two-query one-liner 25/25, any-representative log read-off 25/25 (24/25 reps not 2^20-smooth)
+[E4] p22   two-query one-liner 25/25, any-representative log read-off 25/25 (25/25 reps not 2^20-smooth)
+[E4] p31   two-query one-liner 25/25, any-representative log read-off 25/25 (25/25 reps not 2^20-smooth)
+
+== E5: hybrid collision law (p16) ==
+[E5] p16   S=1500 smooth (B=512, tried 178466), T=1000+1000: hits 44/50 vs exp 39.7/39.7; quotient pairs 29763328 (exp 29753227, genuine 946)
+[E5] p16   1.1s
+
+wrote /Volumes/SSD990/llm/tmp/opencode/cm-smoothness-pr/research/cm_smoothness_20261204/cm_smooth_results.json
