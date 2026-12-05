@@ -1,12 +1,13 @@
 # The C3 dichotomy: what a point-to-class encoding must do
 
-Round 3 of the bridge lane (`research/cg_bridge_channels_20261204/`).
+Rounds 3 and 4 of the bridge lane (`research/cg_bridge_channels_20261204/`).
 C3 — the main open channel — asks for a map that constructs, from the
 challenge points `(G, [d]G)` and public class data, a **class-side
-instance whose vectorization solution reveals `d`**. This document
-decomposes what such an encoding must do, grounds each branch in the
-round's measurements (`c3_capacity.sage`, frozen in
-C3_CAPACITY_RESULTS.json), and states precisely what remains open.
+instance whose vectorization solution reveals `d`**. This document says
+what such an encoding must do, states the residual precisely, and lists
+what remains open. The toy-scale observations it cites were recorded on
+2026-12-04; their computations are parameter-side and are not tracked
+(`AGENTS.md`, "Research Gate", §1) — provenance is in REPORT.md.
 `[pcc:unverified]`
 
 ## 1. The writing constraint
@@ -17,96 +18,106 @@ reveal `d` from X, the `d`-dependence of X must be **injective on a
 domain of size ~N**: X takes ~N distinct values as `d` ranges. So Φ
 must *write* `d` into a class-side alphabet of capacity ≥ N. Two
 questions follow: (i) which class-side alphabets have that capacity,
-and at what conductor; (ii) through what computable operations can the
-writing happen. The answers split C3 into a dichotomy.
+and at what conductor; (ii) through what computable operations the
+writing can happen. The answers split C3 into a dichotomy.
 
 ## 2. The two branches
 
 **Branch (a): the alphabet's conductor divides r (the challenge
-order).** The r-level structure (`E[r]` data — the only torsion that
-can host the challenge points) lives in the r-division field
-`F_{p^k}`, `k = ord_r(p)`. All writing and reading of r-level data is
-arithmetic in that field — **the C2 channel, priced by k** (measured
-dead in round 1: k = 30/176/966 at the toys, k = r−1 at the generic
-61-bit instance; the K-163 audit's MOV + Frey–Rück at +243.9 bits).
-Since r is prime, this branch is exactly conductor-r arithmetic.
+order).** The r-level structure — the only torsion that can host the
+challenge points — lives in the r-division field `F_{p^k}`,
+`k = ord_r(p)`. All writing and reading of r-level data is arithmetic in
+that field: **the C2 channel, priced by k**. Since r is prime, this
+branch is exactly conductor-r arithmetic.
 
-**Branch (b): the conductor n is coprime to r.** Then the n-level
-data — the entire alphabet of ray-class fibers, edge characters,
-level matrices — is **D-free public structure** (round 2: level
-matrices are Frobenius-commuting units computed from torsion alone;
-the crater and its labels are D-free by Lemma A's world). Writing `d`
-into a D-free alphabet requires a **computable map
-f: ⟨G⟩ ≅ Z/N → alphabet** — i.e. a computable invariant of Q valued in
-public structure. This is precisely the world Lane 1's closure
-machinery addresses on the selector side (the coset criterion, the
-descent-consistency obstruction that closed the P-192 selector gate):
-equivariant maps from the challenge torsor to public torsors are
-characters/selector structures, and all cheap-and-total ones on P-192
-are torus power maps or composites, screened non-exact. The residual
-class is *non-equivariant* computable invariants — none exhibited
-beyond the audited channels (C2 pairings, transported instances —
-measured isomorphic, no gain; subgroup quotients — below).
+**Branch (b): the conductor n is coprime to r.** Then the n-level data
+— the whole alphabet of ray-class fibers, edge characters, level
+matrices — is **D-free public structure** (round 2: the level matrices
+are Frobenius-commuting units built from torsion alone; the crater and
+its labels are D-free by Lemma A's world). Writing `d` into a D-free
+alphabet requires a **computable map `f: ⟨G⟩ ≅ Z/N → alphabet`**, that
+is, a computable invariant of Q valued in public structure. This is the
+world Lane 1's closure machinery addresses on the selector side: the
+coset criterion and the descent-consistency obstruction that closed the
+P-192 selector gate. Equivariant maps from the challenge torsor to
+public torsors are characters or selector structures, and the
+cheap-and-total ones on P-192 are torus power maps or composites,
+screened non-exact there. The residual class is *non-equivariant*
+computable invariants.
 
-## 3. The measurements (frozen)
+*Capacity observation (round 3).* The alphabet at conductor n is the
+unit group of the Frobenius algebra `F_n[π]/(π² − tπ + p)`: cyclic of
+order n² − 1 when the polynomial is inert, of order (n − 1)² when it
+splits, n(n − 1) when it ramifies. Hosting r values therefore needs a
+conductor near √r — at the toys 11, 17, 19 and 37 against √r ≈ 7.8, 12.3,
+18.8 and 31.1. Subgroup-level constructions write nothing: at prime
+order G generates E(F_p), `π − [1]` is an endomorphism of degree r with
+kernel E(F_p), and `E/⟨G⟩` is `E₀` itself, so `j(E/⟨[d]G⟩) = j(E₀)` for
+every d.
 
-**M1 — subgroup-level constructions are D-free.** ⟨[d]G⟩ = ⟨G⟩ for
-gcd(d, r) = 1, so every subgroup-level construction is
-d-independent. Measured: `j(E/⟨[d]G⟩)` is identical for all sampled d
-at all four toys. The cleaner identification: at prime order, G
-generates the full E(F_p), and π − [1] is an endomorphism of degree
-r = #E with kernel exactly E(F_p) — so **E/⟨G⟩ = E/⟨[d]G⟩ = E_0
-itself** (verified: the quotient j equals j(E_0) at every toy). The
-"quotient by the challenge subgroup" construction writes nothing.
+## 3. A writing map is useless without a reading
 
-**M2 — the capacity ladder.** For conductor n coprime to r, the
-level-structure alphabet is governed by the unit group of the
-Frobenius algebra `A_n = F_n[π]/(π² − tπ + p)`:
+The oracle returns the class or fiber element relating a base instance
+to X; the adversary must then recover `d` from that answer. So the
+bridge is a **pair**:
 
-| splitting of π² − tπ + p mod n | alphabet | order |
-|---|---|---|
-| inert | cyclic `F_{n²}^×` | n² − 1 |
-| split | `(F_n^×)²` | (n − 1)² |
-| ramified | `F_n^× × F_n` | n(n − 1) |
+- **write** `W: ⟨G⟩ → fiber` (cheap, from Q's public data);
+- **read** `R: oracle answer → Z/N` (cheap).
 
-Measured over prime conductors 3–61 at all four toys (splitting types
-as listed; the inert family dominates): **hosting r values needs
-conductor ≈ √r** — measured capacity conductors 11/17/19/37 against
-√r ≈ 8/12/19/31. The internal DLP in the alphabet costs
-√(largest prime factor of the largest cyclic component) — irrelevant
-when the vectorization oracle is charged per call (it solves the
-fiber problem), but recorded: the binding constraint in branch (b) is
-never the alphabet's internal hardness — it is the writing map.
+The pair `(W, R)` is a **transparent encoding** of the challenge group
+into an oracle-solvable alphabet. This is the "map from ⟨G⟩ to an easier
+group" shape the lab's K-163 and transfer lanes start from, arrived at
+from the class-field side. Three structural cases:
 
-**M3 — the branch-(a) price.** k = ord_r(p) recomputed and frozen with
-this round's results (toy1 degenerate: r = p, anomalous — the
-disclosed special case; toys 2/3/4: 30/176/966; generic61: r − 1).
+**Homomorphic.** If `W` is a group homomorphism, it is determined by
+`w = W(G)`, an element of order N in the fiber, and `W(Q) = w^d`.
+Evaluating that *without knowing d* requires the correspondence to be
+computable as torsion structure — a conductor-N level structure carrying
+the challenge points. That is branch (a).
 
-## 4. The reduced state of C3
+**Selector-structured.** Not homomorphic, but a small circuit with the
+algebraic structure Lane 1 classified: closed non-exact on P-192.
 
-After this round, C3 is **decomposed, not closed**:
+**Unstructured.** Without structure, counting binds. Enumerating all `d`
+at the four toys (round 4): `x mod n*` at the capacity conductor
+saturates at exactly n* slots with 2.7–9.1% of d-pairs colliding,
+fixed low-degree hashes mod n* with 5.3–18.7%, Kummer powers with
+24–50%; the only near-injective cheap map is x itself, whose reading is
+the DLP. Division-field degrees at and above the capacity conductors ran
+from about n to n² (40, 136, 360 and 36 at n = 11, 17, 19, 37), so a
+capacity-conductor level datum is an object of size Ω(√N) before any
+arithmetic. Injectivity on the challenge set is the exceptional,
+structured case.
 
-- branch (a) = the C2 channel at conductor r — priced, measured dead
-  at every audited instance;
-- branch (b)'s equivariant writing maps = the Lane-1 selector world —
-  closed non-exact on P-192;
-- the open core: a **non-equivariant computable invariant** of Q
-  valued in D-free class data, or a class-side alphabet outside the
-  level/fiber family, or (C4's residue) a self-pairing-type object
-  with non-linear D-dependence. None exhibited. The lane's census
-  now points at exactly this residual class.
+## 4. The residual
+
+After these rounds, C3's open core is a **transparent non-homomorphic
+encoding**: a cheap map `W: ⟨G⟩ → fiber-slice`, injective on the
+challenge set, with a cheap inverse `R`. Three observations fix its
+status:
+
+1. Its existence for *any* DLP-hard group would be a transfer attack in
+   its own right; none is known in the literature or the lab's lanes.
+2. The homomorphic and selector-structured subfamilies are priced or
+   screened.
+3. The unstructured subfamily is birthday-limited and Ω(√N)-sized at
+   capacity conductors.
+
+Whether one exists is the bridge lead's remaining question.
 
 ## 5. Scope and limits
 
-- The dichotomy's branch (b) reduction rests on an empirical stance —
-  "computable invariants are the audited channels" — not a theorem;
-  exhibiting a new computable invariant would reopen the branch.
-- The capacity ladder measures the Frobenius-algebra units, the
-  representative alphabet for the level-fiber family; exact ray-class
-  kernels depend on the CM order (toys 1 and 4 sit in Q(√−3), whose
-  extra units shift the fiber sizes by a constant factor — the ~n²
-  growth and the √r capacity threshold are unaffected).
-- Everything is at toy scale; the √r capacity law and the k-pricing
-  are the scale-free statements.
-
-[pcc:unverified]
+- The collision figures are at toy scale over specific families (modular,
+  Kummer, low-degree hashes); they are evidence for a profile, not a
+  proof that every cheap family fails. The counting constraints
+  (pigeonhole, capacity, representation size) are the scale-free parts.
+- "No transparent encoding exists" is an assumption-backed stance
+  (representation-independence of the DLP under efficient encodings),
+  not a theorem; a candidate would reopen the lane — and would be a
+  major DLP result independent of class fields.
+- Division-field degrees are Frobenius-order degrees at the measured
+  conductors; the Ω(n) floor held at every measurement but is an
+  empirical observation at these scales, not a bound.
+- The Frobenius algebra stood in as the alphabet for the level-fiber
+  family; exact ray-class kernels depend on the CM order, which changes
+  sizes by a constant factor and leaves the √r threshold unchanged.
