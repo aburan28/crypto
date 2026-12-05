@@ -408,6 +408,11 @@ What stays a hypothesis, and whether it can hold for M_p:
   The rectangle bound would then have to come from the A-side, which needs
   an agreement statement about products over a subcube, of the kind of the
   form (star).
+  Measured afterwards (2026-12-05; `research/cover_exact_20261204`,
+  "Mersenne point"): at `b = 7`, `p = 127`, over all 364 splits with every
+  x-bit on one side, the exact maximum rectangle is `134 = 2 ^ 7.07` and
+  every maximizer is a cross; exhaustively over all 352,716 splits the
+  maximum is `142`. The concern does not materialize at `b = 5` or `b = 7`.
 
 Reproduction: as in section 12, with `Door4Network.olean` compiled after
 `BridgeSep.olean` and `Door4FromFibres.olean` (the commands are at the top
