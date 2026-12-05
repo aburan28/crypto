@@ -8,8 +8,8 @@ import hasse_blowup as H
 from sympy import isprime, divisors
 from multiprocessing import Pool
 
-LADDER = {14: 139, 16: 220, 18: 349, 20: 554}   # target |V| for >=~150 expected J collisions (3+3)
-NJ_CAP = 2.6e7
+LADDER = {14: 170, 16: 265, 18: 420, 20: 600}   # target |V| for >=~150 expected J collisions (3+3)
+NJ_CAP = 4.0e7
 
 def seed64(k, cell):
     return int.from_bytes(hashlib.sha256(f"fp_ic_p25:F4:{k}:{cell}".encode()).digest()[:8], "big")
