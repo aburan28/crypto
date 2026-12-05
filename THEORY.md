@@ -107,6 +107,30 @@ time grow exponentially, because the $|\mathcal F|$ roots of the tower reappear 
 monomials. The speedup over exhaustive decomposition falls from $10^{-3}$ to
 $2 \times 10^{-6}$ as $p$ grows from 6 to 20 bits ($m = 2$).
 
+## 6b. The lift obstruction: why $\mathbb{F}_p^*$ has an index calculus and $E(\mathbb{F}_p)$ has none
+
+Index calculus in $\mathbb{F}_p^*$ does not use any structure of the finite group. It uses a
+*lift*: the reduction map $\mathbb{Z} \to \mathbb{Z}/p$ is a ring homomorphism from a ring with
+unique factorisation, so a residue that lifts to a $B$-smooth integer is a product of the
+lifts of the small primes, and that product relation survives reduction. The factor base
+(small primes) is cheap to test on the lift, and the lift's multiplicative structure is
+*not* a discrete-log relation in $\mathbb{F}_p^*$: it is extra information that the group
+alone does not carry. Condition 2 of §7 is met by $\mathbb{Z}$, and condition 3 by the fact
+that smoothness is an integer property, invisible modulo $p$.
+
+The elliptic analogue would be a lift $\tilde E / K$ to a number field with a reduction map
+$\tilde E(K) \to E(\mathbb{F}_p)$ whose image is large and whose source has a structured,
+cheaply searchable group: a Mordell–Weil group of rank $r$ with generators of small height,
+so that the "smooth" points are the reductions of the points of height at most $H$, about
+$H^{r/2}$ of them. For the image to cover a constant fraction of $E(\mathbb{F}_p)$ one needs
+$H^{r/2} \gtrsim p$, while every known curve over a number field of small degree has rank
+$r$ bounded by a small constant and generators of height growing with the conductor; the
+heights of the points one would need are exponential in $\log p$. This is the obstruction
+behind the failure of the xedni calculus (Jacobson, Koblitz, Silverman, Stein, Teske) and
+of every height-based factor base. §6 is the function-field version of the same statement:
+over $\mathbb{F}_{q^n}$ the Weil restriction supplies a lift with positive dimension; over
+$\mathbb{F}_p$ nothing does.
+
 ## 7. What a subexponential prime-field decomposition would need
 
 Putting §2 to §6 together, a method beating these barriers needs a family of sets
