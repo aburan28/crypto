@@ -240,10 +240,12 @@ All four scripts are deterministic and write their frozen JSON files.
 | 2 | C1 linear branch, C4 reduction | crypto #6885 |
 | 3 | C3 dichotomy, capacity audit | crypto #6888 |
 | 4 | transparent-encoding residual, birthday and representation floors | crypto #6896 |
-| closure | this report, README, atlas lead update | this PR |
+| closure | this report, README, hashes | crypto #6907 |
+| closure | the bridge lead carries the census outcome | crypto-autoresearcher #3570 |
+| closure | session-log entry, restored after the #6907 merge dropped it | crypto #6910 |
 
 Session-log entries: `docs/session-logs/2026-12-04.md`, 17:00, 19:00,
-21:00 and 23:00 UTC. Conductor could not be attached to this lane's
+21:00 and 23:00 UTC; the closure entry in `docs/session-logs/2026-12-05.md`. Conductor could not be attached to this lane's
 rounds: the control plane's only reachable project is bound to another
 repository and the project configured for this repository does not exist
 on it; the checks were run and recorded in each round's entry.
