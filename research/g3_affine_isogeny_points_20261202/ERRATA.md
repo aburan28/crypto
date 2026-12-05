@@ -65,3 +65,7 @@ applied in this change, by finding:
   the cost of the isogeny on points (R12); the persistence test was stated for p about 10^3 to 10^4 and run at 53 to 97 (R13).
 - The pinned `lean/PROOF_MAP.md` and `lean/RECEIPT.md` still say "no pcc claim binds"; claim `PCC-20261202-e9c501` now
   binds them (R16). They stay byte-equal because the claim pins them; this entry is the correction.
+
+## E4 (2026-12-05): the label-invariance-in-t observation was overstated
+
+Found by the NC-U analysis (`validation/sl-replay/NC_U_ANALYSIS.md`, `[pcc:unverified]`). (a) The statement in `validation/sl-replay/REPORT.md` and in the session summary that the label is unchanged under `t -> t+1` on 2172/2172 non-zero kernels, and so is not noise, is withdrawn as evidence for the labels: the invariance follows from the exact identity `val(t') = val(t) * (f(t')/f(t))^(-27)` (weight 27 derived from the formula, no violation in 155,654 kernel/t' pairs), so it holds for any evaluator that is Moebius covariant, including one whose labels are wrong or noise. (b) The "about 29 expected" coincidence figure used a wrong null; the exact independent-uniform expectation is 31.87, and the observed 75 equals the structural expectation 75.53 once the small-subgroup effect (3 | p-1) of the identity is counted. The replay's own result (0 mismatches on 2200/2200 census kernels) is unchanged. The census labels still lack per-kernel ground truth above p = 47 until the quartic codomain check reports.
