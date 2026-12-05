@@ -839,15 +839,36 @@ impl PlaneQuartic {
     /// complete space of degree-`k` forms through a divisor `Z` (all of
     /// `H^0(kK - Z)`, with `deg(kK-Z) >= 6`). Equivalent to `div(e) >= Z`.
     fn forms_through(&self, w: &Quot, k: usize, m: usize) -> Vec<Vec<u32>> {
+        self.forms_through_monomials(w, k, m, self.dim[k - m])
+    }
+
+    // The full kernel is contained in the one-monomial kernel. When the
+    // latter attains the caller's dimension lower bound, the kernels agree.
+    fn forms_through_rank(&self, w: &Quot, k: usize, m: usize, lower: usize) -> Vec<Vec<u32>> {
+        let first = self.forms_through_monomials(w, k, m, 1);
+        if first.len() == lower {
+            first
+        } else {
+            self.forms_through(w, k, m)
+        }
+    }
+
+    fn forms_through_monomials(
+        &self,
+        w: &Quot,
+        k: usize,
+        m: usize,
+        ntests: usize,
+    ) -> Vec<Vec<u32>> {
         let t = k - m;
         let nm = self.dim[m];
         let nt = self.dim[t];
         let qd = w.qdim;
         let pt = &self.prod[m][t];
-        let mut eqs = vec![vec![0u32; nm]; nt * qd];
+        let mut eqs = vec![vec![0u32; nm]; ntests * qd];
         let mut img = vec![0u32; qd];
         for j in 0..nm {
-            for s in 0..nt {
+            for s in 0..ntests {
                 self.quot_apply_sparse(w, &self.nf[k][pt[j * nt + s]], &mut img);
                 for (r, &v) in img.iter().enumerate() {
                     eqs[s * qd + r][j] = v;
@@ -879,6 +900,11 @@ impl PlaneQuartic {
         let expected_rank = crows.len();
         let qt = self.quot_from(crows, self.dim[n]);
         assert_eq!(qt.rows.len(), expected_rank, "multiplication by c not injective");
+        self.colon_with_quotient(&qt, vs, vk, m)
+    }
+
+    fn colon_with_quotient(&self, qt: &Quot, vs: &[Vec<u32>], vk: usize, m: usize) -> Vec<Vec<u32>> {
+        let n = m + vk;
         let nm = self.dim[m];
         let qd = qt.qdim;
         let mut eqs = vec![vec![0u32; nm]; vs.len() * qd];
@@ -888,13 +914,26 @@ impl PlaneQuartic {
             for (s, v) in vs.iter().enumerate() {
                 prod.fill(0);
                 self.add_basis_product(vk, v, m, j, &mut prod);
-                self.quot_apply(&qt, &prod, &mut img);
+                self.quot_apply(qt, &prod, &mut img);
                 for (r, &val) in img.iter().enumerate() {
                     eqs[s * qd + r][j] = val;
                 }
             }
         }
         self.nullspace(eqs, nm)
+    }
+
+    fn residual_conic(&self, cols: Vec<Vec<u32>>, others: &[Vec<u32>]) -> Vec<Vec<u32>> {
+        let expected_rank = cols.len();
+        let quotient = self.quot_from(cols, self.dim[5]);
+        assert_eq!(quotient.rows.len(), expected_rank, "multiplication by c not injective");
+        // The residual divisor guarantees a conic in the full kernel.
+        let first = self.colon_with_quotient(&quotient, &others[..1], 3, 2);
+        if first.len() == 1 {
+            first
+        } else {
+            self.colon_with_quotient(&quotient, others, 3, 2)
+        }
     }
 
     /// Solve `sum_j x_j cols[j] = rhs[s]` for each `s`; `None` unless unique.
@@ -1261,7 +1300,8 @@ impl PlaneQuartic {
 
     fn reduce_completed_deg6(&self, (k, w): (usize, Quot), aux: usize) -> PicClass {
         self.bump(|s| s.ops += 1);
-        let u4 = self.forms_through(&w, k, 3);
+        // Riemann–Roch gives four cubics through the degree-six divisor.
+        let u4 = self.forms_through_rank(&w, k, 3, 4);
         assert_eq!(u4.len(), 4, "cubics through a degree-6 divisor");
         let in_supp = w.rows.iter().all(|r| self.eval_p0(k, r) == 0);
         let mut e7: Option<(usize, Quot)> = None;
@@ -1294,14 +1334,15 @@ impl PlaneQuartic {
                 &self.lines_p0,
             );
             let (k2, w2) = self.complete_reduced(g, 7);
-            let v = self.forms_through(&w2, k2, 3);
+            // The degree-seven divisor leaves three cubics.
+            let v = self.forms_through_rank(&w2, k2, 3, 3);
             e7 = Some((k2, w2));
             v
         };
         assert_eq!(v3.len(), 3, "cubics through E7");
         let v3q = self.quot_from(v3, self.dim[3]);
         assert_eq!(v3q.rows.len(), 3);
-        let conics = self.forms_through(&v3q, 3, 2);
+        let conics = self.forms_through_rank(&v3q, 3, 2, 0);
         if conics.len() == 1 {
             // E7 ~ 2K - P
             self.bump(|s| s.exc_results += 1);
@@ -1335,7 +1376,7 @@ impl PlaneQuartic {
         let cols: Vec<Vec<u32>> = (0..self.dim[2])
             .map(|j| self.mul_by_basis(3, &c, 2, j))
             .collect();
-        let qp = self.colon_from_products(cols.clone(), &others, 3, 2);
+        let qp = self.residual_conic(cols.clone(), &others);
         assert_eq!(qp.len(), 1, "conic through R5");
         let q1 = qp[0].clone();
         let rhs: Vec<Vec<u32>> = others
@@ -3642,6 +3683,20 @@ mod divisor_reuse_tests {
                 assert_eq!(field.mulu(a, field.invu(a)), 1, "q={q}, a={a}");
             }
         }
+    }
+
+    #[test]
+    fn rank_shortcut_rechecks_an_oversized_partial_kernel() {
+        let (f, p0) = next_smooth_quartic_with_point(11, &mut 42);
+        let curve = PlaneQuartic::new(11, f, p0).expect("smooth quartic");
+        // The space contains X^3, so X^2 passes the first (X) test. It
+        // fails the Y test, and the full preimage of this space is zero.
+        let quotient = curve.quot_from(vec![curve.unit(3, 0)], curve.dim[3]);
+        let partial = curve.forms_through_monomials(&quotient, 3, 2, 1);
+        assert_eq!(partial, vec![curve.unit(2, 0)]);
+        let full = curve.forms_through(&quotient, 3, 2);
+        assert!(full.is_empty());
+        assert_eq!(curve.forms_through_rank(&quotient, 3, 2, 0), full);
     }
 
     #[test]
