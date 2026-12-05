@@ -2282,9 +2282,15 @@ mod tests {
 
     #[test]
     fn crt_moduli_exceed_the_range() {
-        // Below 8 bits the descending medium/two lists run out of primes.
+        // Below 8 bits the descending medium list runs out of primes; the
+        // two-prime list does NOT (31 * 29 = 899 > 225 at width 4) — the
+        // earlier assertion that Two errors at width 4 was wrong.
         assert!(crt_moduli(CrtKind::Medium, 4).is_err());
-        assert!(crt_moduli(CrtKind::Two, 4).is_err());
+        {
+            let moduli = crt_moduli(CrtKind::Two, 4).unwrap();
+            let product: u128 = moduli.iter().map(|q| q.to_u128().unwrap()).product();
+            assert!(product > 225u128, "two-prime cascade covers width 4");
+        }
         assert_eq!(crt_moduli(CrtKind::Small, 4).unwrap().len(), 4);
         for width in [8usize, 12, 16, 20, 24] {
             let range: u128 = ((1u128 << width) - 1).pow(2);
