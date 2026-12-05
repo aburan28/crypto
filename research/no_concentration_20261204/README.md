@@ -413,6 +413,10 @@ What stays a hypothesis, and whether it can hold for M_p:
   x-bit on one side, the exact maximum rectangle is `134 = 2 ^ 7.07` and
   every maximizer is a cross; exhaustively over all 352,716 splits the
   maximum is `142`. The concern does not materialize at `b = 5` or `b = 7`.
+  Afterwards, section 16: rectangles through such rows and columns need
+  only the fibre bounds on the other rows and columns, up to a factor
+  `2b + 2`. The reading above is too pessimistic; what it leaves open is
+  D2 and D4.
 
 Reproduction: as in section 12, with `Door4Network.olean` compiled after
 `BridgeSep.olean` and `Door4FromFibres.olean` (the commands are at the top
@@ -446,3 +450,59 @@ bit-level structure beyond the count.
 
 Reproduction: as in section 14, with `Door4Classes.olean` compiled first
 (the commands are at the top of `mp_model_audit_checks.lean`).
+
+## 16. The rectangle bound with a few exceptional rows (RectangleExcept.lean — added 2026-12-05)
+
+Section 14 closed with a reading: the rectangle bound through a D3 row
+would need an agreement statement beyond the anti-concentration form. That
+is too pessimistic. The measurement in `research/cover_exact_20261204`
+("Mersenne point") had said that the concern does not materialize at
+`b = 5` or `b = 7`; this section states a reason as an abstract lemma.
+
+`RectangleFibre.rectangle_bound` needs every row of `S` to be completed by
+at most `E` elements. A D3 row fails that (`2 ^ (d − m)` completions,
+section 13), but such rows are few. In the split of section 2 the rows are
+the assignments to the `2b − d` input bits `I_A` (step 2). A row fixes an
+operand only when all `b` of its bits are in `I_A`, that is `d ≤ b`; the
+rows with that operand equal to one given value are then `2 ^ (b − d)`, its
+other input bits. So the rows with an operand in `{0} ∪ {±2^j}` (the zero
+rows of D1, the rows of D3) number at most `(2b + 1) * 2 ^ (b − d)`; for
+`d ≥ 1` at most one operand is fixed by the rows. A row completes at most
+the `2 ^ d` assignments to `I_B`. For columns the same holds, and only when
+`d = b` can the columns fix an operand as well. Same environment as section
+12; audit clean (23 theorems and lemmas on the standard three axioms, no
+`sorryAx`).
+
+- `rectangle_bound_of_fibres_with_exceptions` — for `S × T` in a relation,
+  at most `R` exceptional rows and `R'` exceptional columns, fibre bounds
+  `E₁` on the other rows and `E₂` on the other columns, and any bounds `F`
+  and `F'` on the completing sets of the rows and of the columns:
+  `|S| · |T| ≤ max (R * F) (max (R' * F') ((R + E₂) * E₁))`. If some row is
+  not exceptional, all of `T` lies in its completing set; if then some
+  column is not exceptional, every row completes it or is exceptional; if
+  every column is exceptional, `T` is small and one column bounds `S`. If
+  every row is exceptional, `S` is small and one row bounds `T`.
+- `rectangle_bound_of_fibres_with_row_exceptions` — no exceptional column:
+  `|S| · |T| ≤ max (R * F) ((R + E₂) * E₁)`.
+- `rectangle_bound_of_fibres_with_exceptions'` — the chain's shape:
+  `R * F ≤ (2b + 1) * 2 ^ b`, `R' * F' ≤ (2b + 1) * 2 ^ b`,
+  `E * E ≤ 2 ^ (b + 2ε)` and `E ≤ F` (in the chain, `b / 2 + ε ≤ d`) give
+  `|S| · |T| ≤ (2b + 2) * 2 ^ (b + 2ε)`.
+- `toy_*` — the process rule of section 14 applied to this file. On
+  `toyRel` (row `0` completes every column, the other rows only
+  themselves) the row-exceptions bound `3` holds and is attained, by the
+  rectangle `{0} × univ`, for which `rectangle_bound` needs `E = 3` and
+  gives `9`. On `toyRelBoth` (row `0` and column `0` complete everything)
+  the two-sided bound `6` holds, the hypothesis of the row-exceptions lemma
+  is false (column `0` completes `3` rows), and the chain-shape corollary
+  applies with `b = 4`, `ε = 0`.
+
+What this shows and what it does not. Rectangles through D1 and D3 rows
+and columns cost a factor `2b + 2` on top of the fibre bounds for the other
+rows and columns: nothing beyond the anti-concentration form is needed for
+them. It does not touch D2 and D4, which are not few-row families. Not
+formalised: the counts `R`, `R'` and the bounds `F`, `F'` in the model of
+section 15, and the composition with the cover.
+
+Reproduction: as for the importers of RectangleFibre.lean (section 12); the
+commands are at the top of `rectangle_except_audit_checks.lean`.
