@@ -1,0 +1,138 @@
+name: MutantXL closure m4l7 degree-4 accept probe (EKS high-memory)
+# Certifies the MutantXL closure degree for m = 4, ell = 7 (subproblem
+# solver.engine.mutantxl-m4, rank 2 of ecdlp-ic): the degree-4 ACCEPT probe on
+# the two committed, sha256-verified B1 unsat draws (ids 433 = --draw 0,
+# 1521 = --draw 1). Runs research/dreg_closure_m4l7_20261203/run.sh, which calls
+# examples/pe_closure VERBATIM per the frozen spec in workspace
+# docs/notes/ecdlp-structured-relations-20261204/branches/branch1-3-mutantxl-m4-closure-20261205.md.
+#
+# Owner authorization (2026-12-05): USD 20 ceiling, scope = the ell=7 degree-4
+# accept probe only. No degree-5 kill pass here (it is far larger — ~52.6 GB,
+# longer — and would exceed USD 20); dispatch that separately only if budget
+# remains. Charge every attempt (builds, idle node, Spot restarts, storage,
+# transfer) against the ledger; stop at exhaustion; do NOT raise caps, change
+# node pool/account/region/provider, or auto-retry. The USD 20 is well inside
+# the IsoLab USD 200/day allowance (COST_CONTROLS.md), so budget is not the
+# limiting gate; the gates are (1) this workflow being on main, (2) the
+# crypto-eks-highmem ARC scale set being activated from minRunners/maxRunners 0
+# by an operator (restore to 0 after), and (3) the OIDC credential exchange.
+#
+# Cost envelope: at the cpu-spot node (16 vCPU / 128 GiB Spot; historically
+# ~USD 0.4-1.0/hr incl. EBS) the two degree-4 draws run sequentially at <= 4 h
+# each (frozen estimate 1-3 h, 19.6-44.6 GB RSS), so ~2-8 h compute ~= USD 1-8.
+# timeout-minutes: 600 hard-stops the job at ~USD 5-12 worst case, inside USD 20.
+#
+#   stage=measure  verify the panel sha256, restore finished records from
+#                  RESULTS_BRANCH, run the degree-4 closure on each unfinished
+#                  draw (sequential), then tally.
+#   stage=tally    restore records and re-emit the tally only (no compute).
+# Resume: finished records are pushed to RESULTS_BRANCH every SYNC_SECONDS and on
+# SIGTERM/SIGINT (Spot drain / cancel); a re-dispatched measure restores them and
+# reruns only the draw a Spot loss interrupted. A Spot interruption fails the job;
+# re-dispatch stage=measure.
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: measure or tally
+        type: choice
+        options: [measure, tally]
+        default: measure
+permissions:
+  contents: write
+concurrency:
+  group: dreg-m4l7-eks-highmem
+  cancel-in-progress: false
+env:
+  RESULTS_BRANCH: results/dreg-m4l7-eks-20261205
+  D: research/dreg_closure_m4l7_20261203
+  SYNC_SECONDS: "600"
+jobs:
+  m4l7:
+    if: github.ref == 'refs/heads/main'
+    runs-on: crypto-eks-highmem
+    # two degree-4 closures sequential, <= 4 h each; margin for build + restore.
+    timeout-minutes: 600
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+      - name: Host and toolchain
+        run: |
+          set -euo pipefail
+          printf 'runner=%s commit=%s\n' "$RUNNER_NAME" "$GITHUB_SHA"
+          test "$(uname -m)" = x86_64
+          memory_bytes=$(cat /sys/fs/cgroup/memory.max)
+          printf 'memory_bytes=%s cpu_quota=%s nproc=%s\n' "$memory_bytes" "$(cat /sys/fs/cgroup/cpu.max)" "$(nproc)"
+          # One degree-4 B1 closure peaks ~44.6 GB; require the 120 GiB pod so a
+          # draw never races the cgroup limit. Refuse anything smaller.
+          test "$memory_bytes" -ge $((112 * 1024 * 1024 * 1024))
+          rustc --version; cargo --version
+          # run.sh needs /usr/bin/time (GNU time) and the trap needs pkill; the
+          # ARC runner image ships neither package.
+          if [ ! -x /usr/bin/time ] || ! command -v pkill >/dev/null; then
+            sudo apt-get update -q && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends time procps
+          fi
+          /usr/bin/time -v true 2>&1 | grep 'Maximum resident set size' >/dev/null
+          command -v prlimit setsid pkill
+      - name: Build pe_closure (release, nightly bootstrap)
+        # pe_closure's crate needs the atomic_try_update feature (3 sites); the
+        # frozen build recipe bootstraps it on a stable rustc. If a newer
+        # toolchain has stabilized/removed the feature and this errors, repair
+        # by a dated pre-outcome amendment (do not silently change the recipe).
+        env:
+          RUSTC_BOOTSTRAP: "1"
+          RUSTFLAGS: "-Zcrate-attr=feature(atomic_try_update)"
+        run: cargo build --locked --release --example pe_closure
+      - name: Host record
+        run: |
+          set -euo pipefail
+          "$D/run.sh" target/release/examples/pe_closure host
+          echo "eks: run ${GITHUB_RUN_ID}/${GITHUB_RUN_ATTEMPT} runner ${RUNNER_NAME} commit ${GITHUB_SHA}" >> "$D/runs/queue.log"
+      - name: Restore finished records (resume)
+        env:
+          STAGE: ${{ inputs.stage }}
+        run: |
+          set -euo pipefail
+          if git ls-remote --exit-code --heads origin "$RESULTS_BRANCH" >/dev/null 2>&1; then
+            git fetch origin "$RESULTS_BRANCH"
+            git checkout "origin/$RESULTS_BRANCH" -- "$D/runs" 2>/dev/null || true
+            git reset -q
+            ls "$D/runs" 2>/dev/null || true
+          else
+            echo "no results branch yet; fresh run"
+          fi
+          echo "eks: ${STAGE} from run ${GITHUB_RUN_ID}/${GITHUB_RUN_ATTEMPT} runner ${RUNNER_NAME}" >> "$D/runs/queue.log"
+      - name: Degree-4 closures (measure)
+        if: inputs.stage == 'measure'
+        run: |
+          set -euo pipefail
+          sync() { "$D/sync-results.sh" "$RESULTS_BRANCH" "m4l7 degree-4 ($1) from EKS run ${GITHUB_RUN_ID}/${GITHUB_RUN_ATTEMPT}" || true; }
+          # Own session so a signal reaches the closure (timeout(1) gives each its
+          # own process group, but not its own session).
+          sid="$RUNNER_TEMP/m4l7-measure.sid"
+          setsid -w bash -c 'echo $$ > "$0"; exec "$@"' "$sid" \
+            "$D/run.sh" target/release/examples/pe_closure measure &
+          m=$!
+          trap 'pkill -TERM -s "$(cat "$sid")" || true; wait "$m" || true; sync stopped; exit 143' TERM INT
+          while kill -0 "$m" 2>/dev/null; do
+            sleep "$SYNC_SECONDS" & wait $! || true
+            sync periodic
+          done
+          wait "$m"
+          "$D/run.sh" target/release/examples/pe_closure tally | tee "$D/runs/tally.tsv"
+      - name: Tally only
+        if: inputs.stage == 'tally'
+        run: '"$D/run.sh" target/release/examples/pe_closure tally | tee "$D/runs/tally.tsv"'
+      - name: Push records to the results branch
+        if: always()
+        run: '"$D/sync-results.sh" "$RESULTS_BRANCH" "m4l7 degree-4 (final) from EKS run ${GITHUB_RUN_ID}/${GITHUB_RUN_ATTEMPT}"'
+      - name: Upload records
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dreg-m4l7-${{ inputs.stage }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.D }}/runs/
+          retention-days: 90
+          if-no-files-found: warn
