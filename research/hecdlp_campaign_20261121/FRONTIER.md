@@ -272,3 +272,47 @@ difference −0.008 [−0.012, −0.005]. S2 held, S3 and S4 failed (a drop of 0
 A 1–3 % constant gain that grows with p, and an exponent change of under 0.01. The same trade as
 R11: lowering W lowers the LA exponent and raises the relation phase's by about as much. W > 10 is
 untested but can only matter at the largest prime, where the excess is already above its floor.
+
+### R13-A: the quartic Diem arm's exponent on q = 4099 … 131101, not to 2^18 [pcc:unverified]
+
+`quartic_diem_exponent_20261122` (binary `99e57775…` at b2af3533, `dirty_src: []`; protocol and
+AMENDMENT1 frozen before data; 172 run rows, all certified, 0 decomposition fallbacks; the 48 rows at
+q = 4099 and 8209 equal C3's on every counted field). Arm `Q_diem_2lp+alg+sge(8,3)` on synthetic
+smooth plane quartics, 3 curves × 2 seeds per q, against negation-map rho. **q = 262147 was not
+measured**: its instance search ran 3 h 11 min for 1 of 3 curves and the binary cannot skip the
+full-factor-base reference arm (about 90 min per run there), so the frozen fallback grid 4099 …
+131101 (32×) is the primary window. At 131101 one run was lost to a host reset (5 runs) and rho was
+measured on 2 of them, the other 3 taking the expected-rho model.
+
+| exponent, 4099 … 131101 (run-level 95 %) | estimate |
+|---|---|
+| arm total, FPM at κ = 3 | 1.032 [0.930, 1.132] |
+| arm total, FPM at κ = 9 | 1.122 [0.999, 1.243] |
+| negation rho | 1.555 [1.383, 1.705] |
+| relation phase | 1.093 [1.078, 1.110] |
+| `la_mul` | 1.268 [1.116, 1.421] |
+| wall, contended | 1.309 [1.169, 1.435] |
+| wall, clean one-thread rerun (4099 … 65537) | 1.085 [0.864, 1.348] |
+
+**The exponent separation holds on the measured window**: the arm's upper bound (1.132) lies below
+rho's lower bound (1.383), on the secondary window 8209 … 131101 as well (1.175 against 1.361).
+This is the first arm in the campaign whose exponent interval excludes rho's. The ratio to rho
+falls from 3.9e-3 at 4099 to 6.7e-4 at 65537 and rises to 1.1e-3 at 131101 (1.7× higher with the
+L10 rho correction). Q1 and the count-exponent and separation parts of Q2 held; the wall-time
+part of Q2 was falsified (wall is 0.18–0.28 above the count exponent; the wall contains the
+original Wiedemann, not R8's solver); Q3's falling trend held but is not monotone; Q4's LA clause
+was falsified: the top-octave local `la_mul` exponent (65537 → 131101) is 2.48 [1.47, 3.37], and
+the merged-core weight exponent is 0.213 [0.208, 0.217] against a limit of 0.20.
+
+Post-hoc observation (not a frozen test): `la_mul` sums over Wiedemann attempts, which range from 1
+to 19 per run (mean 1.3 at 4099, 8.2 at 131101, one run with 19). Cost per attempt grows as q^0.93;
+with one attempt per run the total exponent would be 0.916. Why the original solver's attempts fail
+more often at larger q was not investigated.
+
+What this does and does not establish. The claim "the arm is about q^1.03 against rho's q^1.55"
+holds for 4099 … 131101 only, at κ = 3 as an assumed price, pre-gate, on one shared host, on
+synthetic `h ≤ 2` quartics. The original R13-A claim over 2^18 is untested, and the LA retry growth
+at the top octave is the open question before it: either the retries are an instrument effect the
+fast solver removes, or they are the start of a rising LA exponent that would close the gap.
+Next: wire the quartic arm to R8's `wiedemann`, diagnose the retries, and remeasure 65537 … 262147
+with a binary that skips the full-factor-base reference arm.
