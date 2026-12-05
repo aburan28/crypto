@@ -1282,12 +1282,18 @@ fn validate(
             };
             // Expected semantics, independent of the witnesses: every step
             // has nonzero denominators and S3(z, x, z') = 0 in the field.
+            // `expect_witness` is false for a perturbed-witness feed: a
+            // single-field perturbation breaks at least one gadget identity
+            // exactly (the changed term enters with a nonzero coefficient of
+            // magnitude far below 2^N), so the network must reject such a
+            // feed whatever the field identity says.
             let evaluate = |xs: &[u64],
                             steps: &[StepInput],
                             witnesses: &[StepWitness],
+                            expect_witness: bool,
                             v: &mut Validation,
                             meter: &mut Meter| {
-                let expected = steps.iter().all(|step| {
+                let field_identity = steps.iter().all(|step| {
                     step.z.1 != 0
                         && step.zp.1 != 0
                         && s3_direct(
@@ -1297,6 +1303,12 @@ fn validate(
                             pair_value(p, step.zp),
                         ) == 0
                 });
+                // The network's language is "S3 = 0 with a Thue certificate
+                // inside the word widths". An honest step for which
+                // `step_witness` finds no certificate (it returns its
+                // default) lies outside that language.
+                let certifiable = witnesses.iter().all(|witness| witness.valid);
+                let expected = expect_witness && field_identity && certifiable;
                 let values = thue_values(layout, xs, steps, witnesses, start, free_target);
                 if std::env::var_os("THUE_DEBUG").is_some() && v.evaluated < 6 {
                     for (step, witness) in steps.iter().zip(witnesses) {
@@ -1322,7 +1334,7 @@ fn validate(
                                  v: &mut Validation,
                                  meter: &mut Meter| {
                 let witnesses = witnesses_of(steps);
-                evaluate(xs, steps, &witnesses, v, meter);
+                evaluate(xs, steps, &witnesses, true, v, meter);
                 witnesses
             };
             if free_target {
@@ -1357,18 +1369,23 @@ fn validate(
                             for (count, z_pair) in z_pairs.iter().enumerate() {
                                 let steps = [StepInput { z: *z_pair, x, zp }];
                                 let witnesses = witnesses_of(&steps);
-                                evaluate(&xs, &steps, &witnesses, &mut v, meter);
+                                evaluate(&xs, &steps, &witnesses, true, &mut v, meter);
                                 if count == 0 {
-                                    // Perturbed witnesses reject.
+                                    // Perturbed witnesses reject, except a
+                                    // denominator change under a zero
+                                    // numerator: `T1' = (0, T2')` stays 0.
                                     for field in 0..4 {
                                         let mut perturbed = witnesses.clone();
                                         match field {
                                             0 => perturbed[0].a.0 += 1,
                                             1 => perturbed[0].qa += 1,
-                                            2 => perturbed[0].t1p.1 += 1,
+                                            2 if witnesses[0].t1p.0 != 0 => {
+                                                perturbed[0].t1p.1 += 1
+                                            }
+                                            2 => continue,
                                             _ => perturbed[0].qclose += 1,
                                         }
-                                        evaluate(&xs, &steps, &perturbed, &mut v, meter);
+                                        evaluate(&xs, &steps, &perturbed, false, &mut v, meter);
                                     }
                                 }
                             }
@@ -1406,7 +1423,8 @@ fn validate(
                             x: perturbed_x,
                             zp,
                         }];
-                        evaluate_steps(&xs, &steps, &mut v, meter);
+                        // The fed `x` word is the step's `x`.
+                        evaluate_steps(&[perturbed_x], &steps, &mut v, meter);
                         let steps = [StepInput { z: (0, 0), x, zp }];
                         evaluate_steps(&xs, &steps, &mut v, meter);
                     }
@@ -1474,10 +1492,17 @@ fn validate(
                             .enumerate()
                             .map(|(k, &x)| if k == index { perturbed_x } else { x })
                             .collect();
+                        // `x_1` is the first step's `z` (the pair `(x_1, 1)`): it
+                        // moves with the perturbation, as in `chain`.
                         let perturbed_steps: Vec<StepInput> = steps
                             .iter()
                             .enumerate()
                             .map(|(k, step)| StepInput {
+                                z: if k == 0 {
+                                    (perturbed_xs[0] as i64, 1)
+                                } else {
+                                    step.z
+                                },
                                 x: perturbed_xs[k + 1],
                                 ..*step
                             })
@@ -1500,14 +1525,16 @@ fn validate(
                         }
                     }
                     let witnesses = witnesses_of(&steps);
+                    // The same exception: `B = (0, B2)` stays 0.
                     for field in 0..3 {
                         let mut perturbed = witnesses.clone();
                         match field {
                             0 => perturbed[0].a.0 += 1,
-                            1 => perturbed[0].b.1 += 1,
+                            1 if witnesses[0].b.0 != 0 => perturbed[0].b.1 += 1,
+                            1 => continue,
                             _ => perturbed[0].qclose += 1,
                         }
-                        evaluate(&xs, &steps, &perturbed, &mut v, meter);
+                        evaluate(&xs, &steps, &perturbed, false, &mut v, meter);
                     }
                 }
             }
@@ -1555,7 +1582,10 @@ fn validate(
                 let z = rng.below(bound);
                 check(network, &feed(x, y, z), expected(x, y, z), &mut v, meter);
                 let q = moduli[rng.below(moduli.len() as u64) as usize] as u128;
-                let z = (x as u128 * y as u128 % q) as u64;
+                // The witness value must be clamped to the terminal width:
+                // a z >= 2^width wraps in the feed, and the circuit then
+                // checks (xy - z mod 2^width) = 0, a different triple.
+                let z = ((x as u128 * y as u128 % q) as u64) % bound;
                 check(network, &feed(x, y, z), expected(x, y, z), &mut v, meter);
             }
         }
