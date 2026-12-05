@@ -2,6 +2,18 @@
   Door4Network.lean — the door-4 chain for a constraint system with a
   tree decomposition.
 
+  CORRECTION (2026-12-05, after #6943; see Door4Classes.lean and README
+  section 14). `door1_closed_of_tree_decomposition` below is vacuous. Its
+  `hcard` asks that `points (RelOf cs A B)` equal `2 ^ (2 * b)` for EVERY
+  triple of sets `(A, B, S)`, and for `A = B = ∅` that relation lives on
+  singleton types and has at most one point
+  (Door4Classes.hcard_unsatisfiable). `RelOf` also quantifies the
+  separator's variables existentially, so for M_p the count is not "one
+  per pair (x, y)" when the separator contains an input bit. The
+  statements below are kept as merged; the corrected theorem, which counts
+  solutions per separator assignment, is
+  Door4Classes.door1_closed_of_tree_decomposition.
+
   A constraint system (Bridge0.Constraint) whose scopes are cliques of an
   edge relation with a tree decomposition of width at most `w` gets its
   separated split and its rectangle cover from BridgeSep; Door4FromFibres
