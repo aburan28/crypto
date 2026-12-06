@@ -27,7 +27,8 @@ BOOT_SEED = 20261205
 T975_DF2 = 4.302652729911275  # Student t, 0.975, 2 df (4 grid points, 2 fit parameters)
 PARENT = ["../quartic_diem_nofb_20261126/raw/run.jsonl",
           "../quartic_diem_nofb_20261126/raw/run131101.jsonl"]
-C0_FIELDS = ["certified", "ok", "recovered", "group_ops", "cantor_mul", "cantor_inv",
+PIC_FIELDS = ["cantor_mul", "cantor_inv"]  # AMENDMENT1: Picard arithmetic cost, reported separately
+C0_FIELDS = ["certified", "ok", "recovered", "group_ops",
              "rel_mul", "rel_add", "la_mul", "la_add", "relations", "rels_by_lp",
              "decomp_trials", "attempts", "core_rows", "core_cols", "core_nnz",
              "idx_lookups", "idx_inserts", "idx_points", "fb_samples",
@@ -37,12 +38,13 @@ PANEL_A_Q = [4099, 16411, 65537, 131101]
 Q_NEW = 262147
 RHO_BAND = (0.67, 1.15)  # R13-A measured/model band (tables.md T6)
 FIT_QUANTITIES = ["total_1.0", "total_0.1", "total_0.0", "la", "la_all", "rel", "pic",
-                  "attempts", "wall"]
+                  "attempts", "wall", "fpm"]
 QUANTITY_DOC = {
     "total_1.0": "GAE_1 = group_ops + 1.0 * native_all", "total_0.1": "GAE_0.1",
     "total_0.0": "GAE_0 = group_ops", "la": "la_mul (the frozen 'la')",
     "la_all": "la_add + la_mul", "rel": "relation phase rel_mul + rel_add",
     "pic": "Pic steps = group_ops (counted group operations)",
+    "fpm": "SECONDARY, instrument-dependent: cantor_mul + 10 cantor_inv + rel_mul + la_mul (R13-A style FPM)",
     "attempts": "attempts per run", "wall": "wall_ns / 1e9 (shared host)"}
 
 
@@ -54,7 +56,8 @@ def native_all(r):
 def qty(r, name):
     if name.startswith("total_"):
         return r["group_ops"] + float(name[6:]) * native_all(r)
-    return {"la": lambda: r["la_mul"], "la_all": lambda: r["la_add"] + r["la_mul"],
+    return {"fpm": lambda: r["cantor_mul"] + 10 * r["cantor_inv"] + r["rel_mul"] + r["la_mul"],
+            "la": lambda: r["la_mul"], "la_all": lambda: r["la_add"] + r["la_mul"],
             "rel": lambda: r["rel_mul"] + r["rel_add"], "pic": lambda: r["group_ops"],
             "attempts": lambda: r["attempts"], "wall": lambda: r["wall_ns"] / 1e9,
             "rho": lambda: math.sqrt(math.pi * r["r"] / 4)}[name]()
@@ -108,6 +111,9 @@ def c0_check(runs):
             out["missing_in_this"].append(list(k))
             continue
         out["compared"] += 1
+        pdiff = [f for f in PIC_FIELDS if ref.get(f) != a.get(f)]
+        if pdiff:
+            out.setdefault("picard_differs", []).append(list(k))
         diff = [f for f in C0_FIELDS if ref.get(f) != a.get(f)]
         if diff:
             out["mismatches"].append({"key": list(k), "fields": diff,
@@ -116,8 +122,14 @@ def c0_check(runs):
         else:
             out["identical"] += 1
     out["extra_in_this"] = [list(k) for k in runs if k not in parent]
+    out["original_C0_holds"] = out["holds_amended_placeholder"] = None
+    out["picard_rows_differing"] = len(out.get("picard_differs", []))
+    out["picard_cantor_mul_ratio_new_over_parent"] = (
+        sum(runs[k]["cantor_mul"] for k in parent if k in runs) / sum(parent[k]["cantor_mul"] for k in parent))
     out["holds"] = (out["compared"] == len(parent) == out["identical"]
                     and not out["missing_in_this"] and not out["extra_in_this"])
+    out["original_C0_holds"] = bool(out["holds"] and out["picard_rows_differing"] == 0)
+    del out["holds_amended_placeholder"]
     return out
 
 
@@ -273,7 +285,7 @@ def full(runs):
     unpaired = [list(k) for k in keys if any((a,) + k not in runs for a in ARMS)]
     out["integrity"] = {"n_runs": {a: sum(1 for k in runs if k[0] == a) for a in ARMS},
                         "uncertified_or_wrong_log": bad, "unpaired": unpaired,
-                        "C0_holds": c0["holds"],
+                        "C0_amended_holds": c0["holds"], "C0_original_holds": c0["original_C0_holds"],
                         "decomp_fallbacks_total": sum(r.get("decomp_fallbacks", 0) for r in runs.values())}
     resc = {"baseline_fallbacks": sum(r["la_fallbacks"] for k, r in runs.items() if k[0] == SGE),
             "baseline_rescues": sum(r["la_fallback_rescues"] for k, r in runs.items() if k[0] == SGE),
@@ -344,7 +356,7 @@ def full(runs):
                              "ratio_band_hi": a / (rr * RHO_BAND[0])}
     out["ic_over_rho"] = ic
     # scorecard inputs
-    sc = {"Q1_C0_holds": c0["holds"]}
+    sc = {"Q1_C0_amended_holds": c0["holds"], "Q1_C0_original_holds": c0["original_C0_holds"]}
     nm = "total_1.0"
     a = exps[NOFB][nm]["all"]
     sc["Q2"] = {"slope": a["slope"], "ci95_run": a["ci95_run"], "ci95_curve": a["ci95_curve"],
