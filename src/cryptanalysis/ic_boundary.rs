@@ -16283,7 +16283,33 @@ pub fn collect_and_solve_relations_touching_check_batched<
     batch_width: usize,
     batch_oracle: Option<&mut BatchRelationsOracle<'_, G::Elt>>,
 ) -> PipelineOutcome {
-    let capacity = if targets.is_guarded() { 1 << 12 } else { 0 };
+    // The guard holds one key per trial, so a walk of a few million steps
+    // rehashes a growing table repeatedly; the profile put that rehashing
+    // at several percent of the whole row.  Reserve the expected trial
+    // count once.  A folded m=2 table has about `points²/2` keys, so a
+    // trial hits with probability `points²/(2p)` and `columns/2` pinned
+    // relations need about `columns·p/points²` trials; using the sparsest
+    // native table overestimates the trials of a denser one, and the
+    // budget caps the answer.  Unknown group orders keep the old start.
+    let capacity = if targets.is_guarded() {
+        let points = fb.points.len() as u128;
+        let table = points * points / 2;
+        let estimate = match g.abscissa_key_bound() {
+            Some(bound) if table > 0 => {
+                let needed = match completion {
+                    CompletionRule::TargetPinned => (fb.columns as u128 / 2).max(1),
+                    CompletionRule::FullRank => fb.columns as u128,
+                };
+                (needed * bound as u128 / table).min(max_trials as u128)
+            }
+            _ => 1 << 12,
+        };
+        usize::try_from(estimate)
+            .unwrap_or(usize::MAX)
+            .clamp(1 << 12, 1 << 20)
+    } else {
+        0
+    };
     if line_guard {
         collect_and_solve_relations_scaled_touching(
             g,

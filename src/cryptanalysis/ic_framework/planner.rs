@@ -16,7 +16,7 @@
 //!
 //! | class | factor base | oracle | relation matrix | targets |
 //! |:--|:--|:--|:--|:--|
-//! | prime (any `j`) | `prime-abscissa`, `round(#E^{1/3}/2)` abscissae | `mitm-prime-blocked:m=2` (`p < 2^62`), else `mitm:m=2,negation_folded=1` | `incremental-gauss` (target pinned); `sparse-cado` for a log database | `walk` |
+//! | prime (any `j`) | `prime-abscissa`, `round(#E^{1/3}/2)` abscissae | `mitm-prime-blocked:m=2,filter=1` up to 2,048 abscissae, else `mitm-prime-blocked:m=2` (`p < 2^62`), else `mitm:m=2,negation_folded=1` | `incremental-gauss` (target pinned); `sparse-cado` for a log database | `walk` |
 //! | random binary | `binary-subspace`, dimension `round(log2 #E / 3)` | `mitm:m=2,negation_folded=1` | as above | `walk` |
 //! | Koblitz, odd `n < 64` | `compact-orbit-scan`, `max(1, round(0.6 (r/n³)^{1/3}))` orbit columns | `mitm-frobenius-counted:m=2` when `h = 1`; `mitm-frobenius-fiber:fiber=closed,m=2` when `h > 1` | as above | `stride-renew` for `log2 r ≤ 21`, else `walk` |
 //!
@@ -590,14 +590,30 @@ fn prime_choices(
         fb_evidence.push(E_GLV);
     }
     let fast = profile.p.is_some_and(|p| p < (1u64 << 62));
+    // The packed table's one-byte membership filter pays for itself while
+    // the bit array stays cache-resident; 2,048 abscissae is the measured
+    // crossover at 32 bits (a 10–17% row win through 2,048, a 10–20% loss
+    // from 3,072).
+    let filtered = fast && abscissae <= 2048;
     let oracle = if fast {
         Choice {
             stage: "oracle",
-            value: "mitm-prime-blocked:m=2".into(),
+            value: if filtered {
+                "mitm-prime-blocked:m=2,filter=1".into()
+            } else {
+                "mitm-prime-blocked:m=2".into()
+            },
             rule: "prime.oracle.blocked-table",
-            reason: "two-summand pair table (m = 2 beats m = 3 and root finding by 4–60× in S); the cache-blocked \
-                     builder makes the identical table 2–8× faster than the others"
-                .into(),
+            reason: if filtered {
+                "two-summand pair table (m = 2 beats m = 3 and root finding by 4–60× in S); the cache-blocked \
+                 builder makes the identical table 2–8× faster than the others, and at most 2,048 abscissae the \
+                 membership filter stays cache-resident and removes most absent-key probes"
+                    .into()
+            } else {
+                "two-summand pair table (m = 2 beats m = 3 and root finding by 4–60× in S); the cache-blocked \
+                 builder makes the identical table 2–8× faster than the others"
+                    .into()
+            },
             support: Support::Measured,
             evidence: vec![E_LADDER_JSON, E_ROOTFIND, E_SWEEP20, E_BLOCKED32],
         }
@@ -938,7 +954,7 @@ mod tests {
             .parse()
             .unwrap();
         assert!((768..=1024).contains(&n), "{fb}");
-        assert_eq!(pl.get("oracle"), Some("mitm-prime-blocked:m=2"));
+        assert_eq!(pl.get("oracle"), Some("mitm-prime-blocked:m=2,filter=1"));
         assert_eq!(pl.get("linalg"), Some("incremental-gauss"));
         assert_eq!(pl.get("targets"), Some("walk"));
         let x = pl.rho.ic_over_rho.unwrap();
