@@ -83,6 +83,12 @@ def decompose(R, sums):
             return ops, t + t2
     return ops, None
 
+def emit(led, args):
+    print(json.dumps(led, indent=2, default=int))
+    if args.json_out:
+        with open(args.json_out, "w") as f:
+            json.dump(led, f, indent=2, default=int)
+
 def main():
     args = parse_args()
     set_random_seed(args.seed)
