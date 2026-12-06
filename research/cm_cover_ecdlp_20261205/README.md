@@ -186,6 +186,28 @@ image) and 3.81x on the j = 0 curve (the order-6 orbit) [pcc:unverified].
 These are the numbers to use for the relation-stage budget, not the per-row
 ratios of C12.
 
+## 2k. C18 (DONE, negative): canonicalising the target set adds nothing to C17
+
+Query: can a negation- or orbit-closed target set halve the DESCENT count on its
+own, independently of the row multiplication of C17?  Measured at p = 1000003
+with orbit-stable bases (generic |F| = 1036, |Aut| = 2; CM j = 0 |F| = 960,
+|Aut| = 6), descent = successful/attempted pair-table lookup [pcc:unverified].
+
+  generic, 1200 random targets:        1199 classes after canonicalisation
+      (1.00x), 0.9 ms uncanonicalised vs 11.1 ms canonicalised.
+  generic, 1200 Aut-closed targets:    600 classes (2.00x), but 0.9 ms vs 9.6 ms.
+  CM j = 0, 3600 random targets:       3561 classes (1.01x), 2.4 ms vs 603.7 ms.
+  CM j = 0, 3600 Aut-closed targets:   598 classes (6.02x), but 3.3 ms vs 580.3 ms.
+
+Random targets almost never share an automorphism orbit (expected coincidences
+N^2|Aut|/2n ~ 0.2 at this size), so canonicalisation saves nothing and costs
+|Aut| point maps per target.  On an Aut-closed set it does cut descents by
+exactly |Aut| (2.00x, 6.02x), but the canonicalisation overhead exceeds the
+saved lookups; it only pays when a descent costs more than |Aut| orbit maps.
+In relation collection that regime is already covered for free by C17, which
+emits the |Aut| images of one descent without canonicalising anything
+[pcc:unverified].  Verdict: closed; C17 is the whole gain.
+
 ## 3. Decomposition leads (all closed in the p31 programme)
 
 Semaev/lattice (reduction-independent pivot theorem), SAT oracle
@@ -236,7 +258,7 @@ better than 2^{O(s/sqrt(log s))}).
 
 Closed after this file: C1 (CM generic), C2 argument (cover exponent).
 
-Queue status (2026-12-06): C1-C17 all closed. The CM/cover focus is
+Queue status (2026-12-06): C1-C18 all closed. The CM/cover focus is
 exhausted: CM endomorphisms are scalars on E(F_p) (C1, C3, C4), and covers
 - split or not, Mumford or x-only - pay the ~q^2 group price that caps them at
 the generic exponent (C2, C5, C6, C7, C8). The standing loop is idle-safe: it
