@@ -1522,3 +1522,31 @@ interval of the quadratic.
 
 Reproduction: imports `D4Fibre` (compiled to olean first); the commands are
 at the top of `d4_general_audit_checks.lean`.
+
+Section 38 put the high bits back for D2; section 40 does the same for D2'.
+
+## 40. The D2' input fibre at the model level (D2PrimeModel.lean — added 2026-12-06)
+
+A constant-quotient cube with high free bits, `x = x₀ + a + 2^l ξ`,
+`y = y₀ + b + 2^l η`, `a ∈ S_A`, `b ∈ S_B`, `ξ < Hx`, `η < Hy`.  The high
+parts are multiples of `2^l` and `q p` is a constant, so they do not touch
+`(x y − q p) mod 2^l` either: each low pair carries `Hx·Hy` points and the
+fibre is `Hx·Hy` copies of the D2' residue count.
+
+- `patP` — the point's pattern `(x y − q p) mod 2^l`.
+- `d2prime_model_le` — with `q p` at most the low products (true on a
+  constant-quotient cube): the fibre is at most `Hx · Hy · (l+2) · 2^(l−1)`.
+- Toys: `l = 2`, `Hx = Hy = 2`, `S_A = S_B = {0}`, `q = 1`, `p = 7`,
+  `x₀ = 2`, `y₀ = 4`: the points give `8, 16, 24, 48`, all `≡ 1 (mod 4)`
+  after `−7`; the fibre is `4`, the bound `32`.
+- Audit: `d2prime_model_audit.log` (3 declarations on subsets of the
+  standard three axioms, no `sorryAx`).
+
+What this gives.  For D2' the model link's input fibre is at most
+`2^(#high free) · (l+2) · 2^(l−1)` at every separator restriction — the
+chain's `hfib` for D2' rows, matching the D2 statement of section 38.  With
+sections 34, 37, 38 and 40, the D2/D2' family is closed at the model level.
+What it does not do: the wrap case, where the quotient varies.
+
+Reproduction: imports `D2Prime` and `D2Model` (compiled to olean first); the
+commands are at the top of `d2prime_model_audit_checks.lean`.

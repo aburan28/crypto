@@ -1377,6 +1377,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [ ] The D2 input fibre at the model level, machine-checked: `D2Model.lean` (the high free bits multiply the low-bit residue count by `2^(#high)`, so the D2 cube's low-`l` fibre is at most `Hx·Hy·(l+2)·2^(l−1)` for arbitrary free low-bit subsets; toys) (opencode, started 2026-12-06 UTC, branch research/d2-model-20261206)
 - [ ] The Lean corpus rebuilds (refreshed): `research/no_concentration_20261204/BUILD.md` updated to the current 37 modules, the acyclic build order, and a clean-room rebuild from the repository alone (`build.log`); the earlier 31-module manifest is superseded (opencode, started 2026-12-06 UTC, branch research/build-manifest-2-20261206)
 - [ ] The D4 low-bit fibre at any cube size, machine-checked: `D4General.lean` (the class-cardinality lemma `2^(m−l)`, and the fibre `= 2^(m−l+1)` on even patterns, `0` on odd, for `t < 2^m`, `l ≤ m`; one bit of excess at every cube size; toys) (opencode, started 2026-12-06 UTC, branch research/d4-general-20261206)
+- [ ] The D2' input fibre at the model level, machine-checked: `D2PrimeModel.lean` (the high free bits do not touch `(xy − qp) mod 2^l`, so the constant-quotient cube's low-`l` fibre is at most `Hx·Hy·(l+2)·2^(l−1)`; toys) (opencode, started 2026-12-06 UTC, branch research/d2prime-model-20261206)
 
 ## Blocked / questions for the owner
 
