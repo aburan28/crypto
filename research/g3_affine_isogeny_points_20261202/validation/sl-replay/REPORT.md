@@ -51,9 +51,9 @@ Per-kernel files (30 KB to 348 KB) are gitignored; their hashes are in `out/HASH
 
 The lowest rate is 2097/2200 = 95.3%. The 18 unchanged kernels in NC-F1 to NC-F4 all have recorded `val = 0`. `[pcc:unverified]`
 
-Extra observation (not requested): the label recomputed at `t+1` equals the recorded label on 2172/2172 non-zero kernels (28 zero kernels skipped), at every prime 53 to 97. This is the label-invariance-in-`t` test asked for by red-team R4 and R7, on 2172 kernels above p = 47. It tests mutual consistency of formula, odd model and class; it does not test `kappa_p` or the shared specification.
+Extra observation (not requested): the label recomputed at `t+1` equals the recorded label on 2172/2172 non-zero kernels (28 zero kernels skipped), at every prime 53 to 97. This is the label-invariance-in-`t` test asked for by red-team R4 and R7, on 2172 kernels above p = 47. **Correction (ERRATA E4, 2026-12-05):** the invariance follows from an exact identity, `val(t') = val(t) * (f(t')/f(t))^(-27)` (`NC_U_ANALYSIS.md`), so it shows only that the evaluator is Moebius covariant. It is not independent evidence that the labels are correct or not noise, and it does not test `kappa_p` or the shared specification.
 
-Open observation: in NC-U, 75 non-zero values coincide against about 29 expected for independent uniform values. Not analysed; the replay values themselves are close to uniform (collision-rate ratio 0.91 to 1.10).
+Open observation (explained, see `NC_U_ANALYSIS.md` and ERRATA E4): in NC-U, 75 non-zero values coincide against about 29 expected for independent uniform values; the null was wrong, NC-U is a deterministic function of the recorded value. Not analysed; the replay values themselves are close to uniform (collision-rate ratio 0.91 to 1.10).
 
 ## 4. Shared-specification caveat
 
