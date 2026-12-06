@@ -595,26 +595,71 @@ three axioms, no `sorryAx`).
   hold, it has four solutions, and on the split `A = {x, y}`, `B = {z}`,
   `S = {g}` the rectangle for `σ = 0` has `3` points.
 
-Why this identity. In a separated system no split puts an x-bit on the A
-side and a y-bit on the B side. Otherwise the A-part of the point
-`(2 ^ i, 0)` and the B-part of the point `(0, 2 ^ j)` lie in one
-σ-rectangle (both products are `0`, so the S-restrictions agree), and the
-rectangle property completes them to a solution with inputs
-`(2 ^ i, 2 ^ j)` and every z-bit `0`: against `2 ^ (i + j) mod p ≠ 0` for
-odd `p`. A reading, not formalised. It has a consequence for the chain. A
-row that fixes an operand faces a side without input bits, so the
-degenerate cubes of sections 5 and 13 are not rectangles of the variable
-space. They are rectangles of the terminal relation `M_p`, and the
-identity above carries a bound for those (on the input pairs with a given
-separator restriction) to the per-assignment rectangles, which is the
-count hypothesis of sections 14 and 17.
+Why this identity. In a separated system **on the terminals alone** no
+split puts an x-bit on the A side and a y-bit on the B side. Otherwise the
+A-part of the point `(2 ^ i, 0)` and the B-part of the point `(0, 2 ^ j)`
+lie in one σ-rectangle (both products are `0`, so the S-restrictions
+agree), and the rectangle property completes them to a solution with
+inputs `(2 ^ i, 2 ^ j)` and every z-bit `0`: against `2 ^ (i + j) mod p ≠ 0`
+for odd `p`. Section 19 shows this, and shows that it fails with gate
+variables: a gate can copy `x` into the separator. (This paragraph first
+stated it without the qualifier "on the terminals alone".) For a system on
+the terminals, then, a row that fixes an operand faces a side without
+input bits, so the degenerate cubes of sections 5 and 13 are not
+rectangles of the variable space. They are rectangles of the terminal
+relation `M_p`, and the identity above carries a bound for those (on the
+input pairs with a given separator restriction) to the per-assignment
+rectangles, which is the count hypothesis of sections 14 and 17.
 
 What this shows and what it does not. The gate model is in place and the
-count is discharged for it. Not formalised: the reading above; the bound
-on the input pairs with a given separator restriction (the terminal
-rectangle bound, where `hScale` and the D1–D4 dispatches live); and a toy
-for the tree-decomposition level, as in sections 14–17.
+count is discharged for it. The reading above is the subject of section
+19. Not formalised: the bound on the input pairs with a given separator
+restriction (the terminal rectangle bound, where `hScale` and the D1–D4
+dispatches live); and a toy for the tree-decomposition level, as in
+sections 14–17.
 
 Reproduction: as for Door4Except.lean (section 17), with
 Door4Except.olean compiled first; the commands are at the top of
 `mp_nets_audit_checks.lean`.
+
+## 19. A system on the terminals alone does not split the operands; with gate variables it can (MpSplit.lean — added 2026-12-06)
+
+Section 18 recorded a reading without its qualifier. This section states
+it with the qualifier, shows it, and shows that the qualifier is needed.
+Same environment as section 18; audit clean (18 theorems and lemmas on
+subsets of the standard three axioms, no `sorryAx`).
+
+- `inputs_not_split` — **for a system on the terminals whose solutions are
+  the points of `M_p`, with `2 ≤ p ≤ 2 ^ b` and `p` odd, no separated
+  split has an x-bit on the A side and a y-bit on the B side.** The two
+  points of `M_p` with one input bit set (`ptX`, `ptY`) have product `0`,
+  so they agree on every z-bit, and they agree on the separator (an x-bit
+  in A is not in S, nor is a y-bit in B). So the A-part of one and the
+  B-part of the other lie in one σ-rectangle, and the bridge
+  (`MpNets.combine_sat`) completes them to a solution whose inputs are
+  `(2 ^ i, 2 ^ j)` and whose z-bits are all `0`. A point of `M_p` with
+  those inputs has `2 ^ (i + j) mod p` in its z-register, which is not
+  `0` (`ofBits_indicator`, `eq_zero_of_testBit_false`, `not_dvd_two_pow`).
+- `y_bits_not_in_B` — for a covering split of such a system that puts an
+  x-bit on the A side, every y-bit is on the A side or in the separator.
+- `toy_not_separated` — the monolithic constraint `z = x · y mod 3` at
+  `b = 2` is not separated by the split `{x₀} | {y₀} | ∅`.
+- `network_splits` — **with gate variables the statement fails.** A
+  network at `b = 1`, `p = 3` with a gate `s` that copies `x` and a gate
+  `g = s ∧ y` (`z = g`) computes `M_3` and is determined by its inputs,
+  and its split `A = {x}`, `B = {y, g, z}`, `S = {s}` is separated, with
+  the x-bit on the A side and the y-bit on the B side. The gate `s`
+  carries the value of `x` across the separator, which the two points
+  cannot do when S holds terminals only.
+
+What this changes. The reading of section 18 holds for systems on the
+terminals alone. Such a system is not a network, and the consequence drawn
+there (a row that fixes an operand faces a side without input bits) is
+about these systems only. For a network the sides may hold input bits of
+both operands, and the rows that fix an operand are a live matter: the
+item planned after section 17 ("rows fixing an operand at `0` or `±2^j`
+are few") is not degenerate for networks, as section 18 said it was. The
+identity `MpNets.card_rect_eq` is unaffected.
+
+Reproduction: as for MpNets.lean (section 18), with MpNets.olean compiled
+first; the commands are at the top of `mp_split_audit_checks.lean`.
