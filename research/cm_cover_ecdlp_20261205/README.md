@@ -92,6 +92,28 @@ So CM gives a constant-factor rho speedup (about sqrt 3 for j = 0, sqrt 2 for [p
 the negation map on any curve), not an exponent change [pcc:unverified].  This
 is the only positive CM lever found; it does not affect the 2^{o(b)} question.
 
+## 2e. C12 (DONE): automorphism-orbit relation multiplication - a relation-solving speedup
+
+**Idea.** A relation R = A1 + ... + Am is preserved by every automorphism g of E:
+g(R) = g(A1) + ... + g(Am), and if the factor base is g-stable the image is a
+second valid row with coefficients scaled by the scalar lambda_g.  For m = 2 the
+images of one decomposition give up to |Aut(E)| rows for the cost of one
+decomposition [pcc:unverified].
+
+**Measured** at p = 1000003, m = 2, |F| ~ 1000, 150 decompositions each:
+
+  generic y^2 = x^3 - 3x + 1: negation image only (Aut = {+1,-1}), 300 rows,
+      rank 300, rank per decomposition 2.0
+  CM j = 0, y^2 = x^3 + 5 (p = 1 mod 3, full order-6 orbit), matched base 960,
+      900 rows, rank 840, rank per decomposition 5.6
+
+So the relation-collection cost per unit of rank drops 2x on any curve (the
+negation map) and about 5.6x on a j = 0 CM curve over a prime with p = 1 mod 3
+[pcc:unverified].  This is a constant-factor relation-solving speedup, not an
+exponent change.  It requires an automorphism-stable factor base (unions of
+scaled intervals); the pair-table build/probe tradeoff is separate and was
+measured in C10.
+
 ## 3. Decomposition leads (all closed in the p31 programme)
 
 Semaev/lattice (reduction-independent pivot theorem), SAT oracle
@@ -142,7 +164,7 @@ better than 2^{O(s/sqrt(log s))}).
 
 Closed after this file: C1 (CM generic), C2 argument (cover exponent).
 
-Queue status (2026-12-06): C1-C11 all closed. The CM/cover focus is
+Queue status (2026-12-06): C1-C12 all closed. The CM/cover focus is
 exhausted: CM endomorphisms are scalars on E(F_p) (C1, C3, C4), and covers
 - split or not, Mumford or x-only - pay the ~q^2 group price that caps them at
 the generic exponent (C2, C5, C6, C7, C8). The standing loop is idle-safe: it
