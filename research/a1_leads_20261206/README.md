@@ -98,3 +98,82 @@ line with sections 4 and 6.  This is consistent with, not proof of, the claim
 that a small JM lattice cannot reach density one; a larger lattice at a bigger
 p could behave differently, and the multivariate question remains open
 [pcc:unverified].
+## 8. The heuristic lattice at density one (scaled)
+
+Section 7's probe is scaled to the density-one regime it was meant to test:
+p = 65537, L = 40, so L^3/p = 0.98, with the same construction and the same
+known box point (x1,x2,x3) = (12,21,37) [pcc:unverified].
+
+| p | L | density | shifts | vanishing short vectors |
+|---|---|---|---|---|
+| 65537 | 5 | 0.0019 | deg 2 (54 rows) | 1 of 20 (control) |
+| 65537 | 40 | 0.98 | deg 2 (54 rows) | 0 of 20 |
+| 65537 | 40 | 0.98 | deg 3 (128 rows, 512 cols) | 0 of 20 |
+
+Strengthening the shift set does not help at density one: the lattice finds
+nothing even with 128 shifts and a 512-column basis, while the same code
+recovers the root when the box is far inside the univariate bound.  This is
+consistent with, and only evidence for, the p^{1/4} threshold; it is heuristic
+and no multivariate claim is made.  T7 remains open [pcc:unverified].
+## 9. The heuristic probe does not scale past p ~ 2^16 (control fails)
+
+Section 8's construction is reused at p = 1048573 (2^20 - 3), where the
+univariate threshold is p^{1/4} = 32.0 [pcc:unverified].
+
+| p | L | L vs threshold | vanishing short vectors |
+|---|---|---|---|
+| 1048573 | 15 | well below | 0 of 20 |
+| 1048573 | 101 | density one (1.03) | 0 of 20 |
+
+The L = 15 cell is the control, and it **fails**: the 54-shift degree-2
+lattice no longer recovers a root that is comfortably inside the univariate
+bound once p is around 10^6.  The density-one cell therefore carries no
+information; the earlier positive control (p = 65537, L = 5) was specific to
+its parameters, not a general property of the construction.
+
+Consequence: this heuristic probe can speak to the threshold only around
+p ~ 2^16.  Testing the multivariate question at density one for larger p needs
+a much larger shift set (and a heavier LLL), which is a build of its own; the
+sections above are not evidence for or against the multivariate bound beyond
+p ~ 2^16, and T7 remains open [pcc:unverified].
+### 9b. Strengthening the lattice does not rescue the 2^20 control
+
+Section 9's failure is not a matter of the shift count.  With degree-3 shifts
+(128 rows, 512 columns) at p = 1048573:
+
+| p | L | shifts | vanishing short vectors |
+|---|---|---|---|
+| 1048573 | 15 (well below threshold) | deg 3 | 0 of 20 |
+| 1048573 | 101 (density one) | deg 3 | 0 of 20 |
+
+So the control still fails at p ~ 2^20 even with the larger lattice, which
+confirms that the construction's reach at this prime is limited by the lattice
+size needed, not by the shift set as built.  The heuristic therefore remains
+informative only around p ~ 2^16; anything beyond needs a genuinely larger
+construction, and T7 stays open [pcc:unverified].
+## 10. CORRECTION: the section 7-9 "hits" were the zero lattice vector
+
+The success test in sections 7-9 was "a short vector vanishes at the known box
+point".  That test is invalid: the lattice matrices have rank `nrows - 1`
+(the shift rows are linearly dependent once the `p`-scaled monomials are
+included), LLL therefore returns one **zero** row, and the zero polynomial
+vanishes everywhere - including at the box point, with norm 0, so it also
+passes a naive Howgrave-Graham norm check [pcc:unverified].
+
+Re-running with zero rows filtered and the proper Howgrave-Graham condition
+(nonzero vector with l2 norm below `p / sqrt(N)`):
+
+| p | L | deg | nonzero vanishing vectors | genuine (norm < HG) |
+|---|---|---|---|---|
+| 65537 | 5 | 2 | 1 (norm above HG) | 0 |
+| 65537 | 40 | 2 | 0 | 0 |
+| 1048573 | 15 | 4 | 0 | 0 |
+| 1048573 | 101 | 4 | 0 | 0 |
+
+So **no configuration produced a genuine small-root recovery**, not even the
+previously reported "positive control" at p = 65537, L = 5: that vector
+vanished at the box point but its norm exceeded the HG bound, i.e. it was a
+coincidence.  Sections 7, 8, 9 and 9b are therefore withdrawn: the probe is
+uninformative at every size tested, and it says nothing for or against the
+`p^{1/4}` threshold.  T7 remains open, untouched by these experiments
+[pcc:unverified].
