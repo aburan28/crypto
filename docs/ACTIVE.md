@@ -1372,6 +1372,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [ ] The model link, machine-checked: `ModelLink.lean` (a row's completion set injects into its input-pair fibre, `|completes s| ≤ |inputFibre s|`, under the z-A read-off hypothesis; the one-sided rectangle bound from one input fibre; the smallest `BitProduct` toy) (opencode, started 2026-12-06 UTC, branch research/model-link-20261206)
 - [ ] The D2 low-bit fibre for arbitrary free low-bit subsets, machine-checked: `D2General.lean` (the coset count is a sub-count of the full window, hence `≤ N_l(c) ≤ (l+2)·2^(l−1)` for every free low-bit subset and frozen residue; even-residue toys at `l = 4`) (opencode, started 2026-12-06 UTC, branch research/d2-general-20261206)
 - [ ] The D4 low-bit concentration on a frozen block, machine-checked: `D4Block.lean` (`t = 2^l·k` gives `t² + t ≡ 0 (mod 2^l)`, so the block's pattern-0 fibre is the whole block, `l` bits of excess; the contrast with the subset-robust D2 count of section 34) (opencode, started 2026-12-06 UTC, branch research/d4-block-20261206)
+- [ ] The D4 high-bit fibre is small, machine-checked: `D4High.lean` (the quadratic `t² + t` is strictly increasing, so an interval of length `H` holds at most `√H + 1` values of `t`; `H = 2^(2k)` gives `2^k + 1`; the D4 top-`l` class costs `l/2` bits; toys) (opencode, started 2026-12-06 UTC, branch research/d4-high-20261206)
 
 ## Blocked / questions for the owner
 
