@@ -114,6 +114,22 @@ exponent change.  It requires an automorphism-stable factor base (unions of
 scaled intervals); the pair-table build/probe tradeoff is separate and was
 measured in C10.
 
+## 2f. C13 (DONE): the automorphism-stable base is free
+
+Timed comparison at p = 1000003, search cost only (pair-table lookups), 150
+decompositions each:
+
+  generic interval base, negation rows: |F| = 1036, 0.08 ms per decomposition,
+      rank per decomposition 2.0
+  CM j = 0 orbit-stable base, order-6 rows: |F| = 960, 0.09 ms per
+      decomposition, rank per decomposition 5.16
+
+The decomposition search costs the same per decomposition, while the rank per
+decomposition rises to 5.16 (2.58x over the generic negation baseline)
+[pcc:unverified].  The C12 speedup is therefore free: same base size, same
+pair-table size, and the membership predicate is three interval tests (the
+orbit of scaled intervals) instead of one [pcc:unverified].
+
 ## 3. Decomposition leads (all closed in the p31 programme)
 
 Semaev/lattice (reduction-independent pivot theorem), SAT oracle
@@ -164,7 +180,7 @@ better than 2^{O(s/sqrt(log s))}).
 
 Closed after this file: C1 (CM generic), C2 argument (cover exponent).
 
-Queue status (2026-12-06): C1-C12 all closed. The CM/cover focus is
+Queue status (2026-12-06): C1-C13 all closed. The CM/cover focus is
 exhausted: CM endomorphisms are scalars on E(F_p) (C1, C3, C4), and covers
 - split or not, Mumford or x-only - pay the ~q^2 group price that caps them at
 the generic exponent (C2, C5, C6, C7, C8). The standing loop is idle-safe: it
