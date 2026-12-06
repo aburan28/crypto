@@ -1,0 +1,45 @@
+{
+  "item_id": "T2-calibration-seed-equals-frozen-set",
+  "family": "diagnose",
+  "prompt": {
+    "text": "A study freezes an evaluation target set, a0, before any outcome. For calibration, a second target set is drawn from a separate, recorded seed (31). Before use, the two sets are compared as sorted lists with comm, and they turn out to contain the same targets. Both draws are deterministic: drawing again from either seed gives the same set every time, and no run was killed or censored. Using the calibration set would feed the frozen evaluation targets back into calibration. The fix is to draw a new calibration set (seed 32) and check by comm that it does not overlap a0.\n\nName the single cause. Reply with a JSON object: {\"cause\": \"<label>\"}. Choose the label from this closed list and nothing else:\n  - oom_kill\n  - rank_deficiency\n  - false_relation\n  - censored_attempt\n  - enumeration_cut_conflated_with_failure\n  - nondeterministic_tie_break\n  - seed_stream_collision\n  - factor_base_rebuild_cost"
+  },
+  "answer_format": {
+    "json_keys": [
+      "cause"
+    ],
+    "vocabulary": [
+      "oom_kill",
+      "rank_deficiency",
+      "false_relation",
+      "censored_attempt",
+      "enumeration_cut_conflated_with_failure",
+      "nondeterministic_tie_break",
+      "seed_stream_collision",
+      "factor_base_rebuild_cost"
+    ]
+  },
+  "grader": "exact_label",
+  "ground_truth": {
+    "cause": "seed_stream_collision",
+    "vocabulary": [
+      "oom_kill",
+      "rank_deficiency",
+      "false_relation",
+      "censored_attempt",
+      "enumeration_cut_conflated_with_failure",
+      "nondeterministic_tie_break",
+      "seed_stream_collision",
+      "factor_base_rebuild_cost"
+    ]
+  },
+  "budget": {
+    "wall_seconds": 180,
+    "max_output_tokens": 2000
+  },
+  "provenance": {
+    "repo_path": "crypto:docs/session-logs/2026-10-26.md",
+    "quote": "A calibration target set from seed 31 coincided with the frozen `a0`; discarded and replaced by seed 32 (no overlap, checked with `comm`)."
+  },
+  "notes": "Real documented error (2026-10-26T16:05:00Z entry 'Lead 1 native paired run', errors list). Distractor: nondeterministic_tie_break also causes two draws to differ or collide oddly, but here each draw is reproducible and the problem is that two logical streams produce the same set."
+}
