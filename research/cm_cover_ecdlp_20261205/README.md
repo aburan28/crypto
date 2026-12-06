@@ -70,9 +70,15 @@ better than 2^{O(s/sqrt(log s))}).
   #J_C(F_q) = 950,429 vs q^2 = 1,018,081 (ratio 0.9335, within the Hasse-Weil
   bound), confirming the ~q^2 group growth behind the cover-cost exponent
   [pcc:unverified].
-- C6: split genus-2 Jacobian (J_C ~ E x E'): check whether the split gives
-  any structural advantage for the DLP in E (expected none: the projection
-  is a group homomorphism and the DLP stays in E).
+- C6 (DONE): the split Jacobian J_C ~ E_sigma x E'' over q = 1009 with
+  #E_sigma = 989, #E'' = 961 (the Jacobian of the quotient quartic
+  Y^2 = X f(X), i.e. the quotient by (x,y) -> (-x,-y)), and #J = 989 x 961 =
+  950,429 exactly [pcc:unverified]. The small-x points of C project to
+  small-x^2 points of E_sigma (x_E = x_C^2, verified <= 100), so the cover's
+  factor base maps into E's small-x set and adds no decompositions beyond E's
+  own with factor base [1,B^2]; the decomposition search happens in the ~q^2
+  group, so the cover-cost exponent applies and the split gives no advantage
+  [pcc:unverified].
 - C7: Mumford-representation factor bases for genus 2: measure whether small
   u-polynomial height gives a cheaper decomposition than x-intervals
   (expected no; it is the same m-sum in a bigger group).
