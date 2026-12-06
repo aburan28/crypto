@@ -9,7 +9,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 
@@ -25,9 +25,10 @@ import {
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const verifier = join(root, "scripts/verify_binary_transfer_source.mjs");
 const corpusPath = join(root, "docs/curves/binary-subgroup-transfer-certificates.json");
+const oddCorpusPath = join(root, "docs/curves/odd-subgroup-transfer-certificates.json");
 const receiptPath = join(
   root,
-  "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-5c6e43a6.json",
+  "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-9500a033.json",
 );
 
 function corpus() {
@@ -73,6 +74,33 @@ test("framed digest binds path order and content bytes", () => {
     framedSourceDigest(entries),
     framedSourceDigest([{ ...entries[0], contents: Buffer.from([0, 1, 3]) }, entries[1]]),
   );
+});
+
+test("checked-in binary producer digest matches the current worktree closure", () => {
+  const entries = SOURCE_PATHS.map(path => ({
+    path,
+    contents: readFileSync(join(root, path)),
+  }));
+  assert.equal(framedSourceDigest(entries), corpus().producer.source_sha256);
+});
+
+test("checked-in odd producer digest matches the current worktree closure", () => {
+  const oddCorpus = JSON.parse(readFileSync(oddCorpusPath, "utf8"));
+  const paths = oddCorpus.producer?.source_paths;
+  assert.ok(Array.isArray(paths));
+  assert.equal(paths.length, 32);
+  assert.equal(new Set(paths).size, paths.length);
+  for (const path of paths) {
+    assert.equal(typeof path, "string");
+    assert.equal(path, posix.normalize(path));
+    assert.ok(path.length > 0 && path !== ".." && !path.startsWith("../"));
+    assert.ok(!path.startsWith("/") && !path.includes("\\"));
+  }
+  const entries = paths.map(path => ({
+    path,
+    contents: readFileSync(join(root, path)),
+  }));
+  assert.equal(framedSourceDigest(entries), oddCorpus.producer.source_sha256);
 });
 
 test("bounded producer parser recovers the reviewed exact closure", () => {

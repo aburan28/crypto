@@ -71,7 +71,7 @@ export function classify(files, embedded = new Set(), cargoSources = new Set()) 
     const client = file === 'ecc2k130/src/main.cu' || file === 'ecc2k130/Makefile'
       || /^ecc2k130\/(include|generated)\/.*\.(h|hpp|cuh|inc)$/.test(file);
     result.release_native ||= client || releaseAttributes || file === 'ecc2k130/README.md'
-      || /^gpu\/(ecc|ecc2k|semaev|macaulay|btcpuzzle)\//.test(file) && !prose.test(file);
+      || /^gpu\/(ecc|ecc2k|semaev|macaulay)\//.test(file) && !prose.test(file);
     result.release_cuda ||= client || releaseAttributes;
     result.ecbench_replay ||= root
       || /^research\/factor_base_shape_leads_20261018\//.test(file) && !prose.test(file)

@@ -833,12 +833,18 @@ fn run_prime(
         } else {
             RootfindKMitmOracle::new_prime(m, inst)
         };
-        let mut rootfind_gpu =
+        let mut rootfind_gpu = if or_name == "rootfind-gpu-batch-v1" {
+            crypto_lib::cryptanalysis::ic_framework::rootfind_gpu::RootfindSubtractGpuOracle::new_batch_v1(
+                m, inst,
+            )
+        } else {
             crypto_lib::cryptanalysis::ic_framework::rootfind_gpu::RootfindSubtractGpuOracle::new(
                 m, inst,
-            );
+            )
+        };
         let mut hashed = HashedTensorOracle::new();
-        let mut pkm_mixed = crypto_lib::cryptanalysis::ic_framework::pkm_mixed::PkmMixedOracle::new(m);
+        let mut pkm_mixed =
+            crypto_lib::cryptanalysis::ic_framework::pkm_mixed::PkmMixedOracle::new(m);
         let mut genroot = GenRootOracle::new(m);
         let mut indexed_s3 = IndexedResultantOracle::default();
         // Built on the base's own tower, so it refuses any other base.
@@ -857,7 +863,7 @@ fn run_prime(
             "rootfind-subtract" => &mut rootfind,
             "rootfind-floor" | "rootfind-floor-batch-v1" => &mut rootfind_floor,
             "rootfind-kmitm" | "rootfind-kmitm-batch-v1" => &mut rootfind_kmitm,
-            "rootfind-subtract-gpu" => &mut rootfind_gpu,
+            "rootfind-subtract-gpu" | "rootfind-gpu-batch-v1" => &mut rootfind_gpu,
             "hashed-tensor" => &mut hashed,
             "genroot" => &mut genroot,
             other => {
@@ -865,7 +871,8 @@ fn run_prime(
                     "oracle `{other}` is not available on a prime-field curve; try subtract, mitm, \
                      mitm-prime-batch, mitm-prime-blocked, rootfind-subtract, rootfind-floor, \
                      rootfind-floor-batch-v1, rootfind-kmitm, rootfind-kmitm-batch-v1, \
-                     rootfind-subtract-gpu, hashed-tensor, genroot, indexed-s3 or pkm-semaev"
+                     rootfind-subtract-gpu, rootfind-gpu-batch-v1, hashed-tensor, genroot, \
+                     indexed-s3 or pkm-semaev"
                 ))
             }
         };

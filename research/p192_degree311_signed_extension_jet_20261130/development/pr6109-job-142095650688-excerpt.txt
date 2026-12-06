@@ -1,0 +1,121 @@
+Post-publication CI log excerpt; final 120 lines only. Full log: https://github.com/isogeny-labs/crypto/actions/jobs/142095650688
+2026-11-30T18:58:11.3429093Z artifacts: research/ic_packed_filter_20261029/P32/wall/eks-results/session/plan.json: no Git-history object matches manifest SHA-256 15a6351918beec3e561c6773d1a4955a048d95d2fae8372bcc7fc19097da81b7 (261229 bytes). S3 was not contacted. Use a full-history checkout or populate the verified cache from an approved copy; data never committed to Git still requires recovery from its original store.
+2026-11-30T18:58:11.3433912Z artifacts: research/ic_packed_filter_20261029/P32/wall/eks-results/audit.stdout: no Git-history object matches manifest SHA-256 00a62049a460337552ef0175f7041687f991b2b0a5e773601755f548dab62624 (145815 bytes). S3 was not contacted. Use a full-history checkout or populate the verified cache from an approved copy; data never committed to Git still requires recovery from its original store.
+2026-11-30T18:58:11.3539072Z artifacts: research/ic_packed_filter_20261029/validation/code/out/replay/P28-wall.replay-receipt.json: no Git-history object matches manifest SHA-256 dd3fe87ee58adb5a5ad715af11d29383a0a5bfa129c2c29eae67bb99495c3291 (145815 bytes). S3 was not contacted. Use a full-history checkout or populate the verified cache from an approved copy; data never committed to Git still requires recovery from its original store.
+2026-11-30T18:58:11.3556507Z artifacts: research/ic_packed_filter_20261029/validation/code/out/replay/P24-wall.replay-receipt.json: no Git-history object matches manifest SHA-256 8fb69da3a639718cb6fc49c11d97a07648f128c79c387c07e463144506afc580 (145815 bytes). S3 was not contacted. Use a full-history checkout or populate the verified cache from an approved copy; data never committed to Git still requires recovery from its original store.
+2026-11-30T18:58:11.3596407Z artifacts: research/ic_packed_filter_20261029/validation/code/out/replay/P24-counted.replay-receipt.json: no Git-history object matches manifest SHA-256 f7fda4df211ec43582811a47260d19fb245fcca2b12be6f641319df70e89d01e (145815 bytes). S3 was not contacted. Use a full-history checkout or populate the verified cache from an approved copy; data never committed to Git still requires recovery from its original store.
+2026-11-30T18:58:11.3651510Z artifacts: research/ic_packed_filter_20261029/validation/code/out/replay/P32-counted.replay-receipt.json: no Git-history object matches manifest SHA-256 ffb4776d2510c79829b1374a02f8241571637c94be3b587d0a872a7bac52bce9 (145815 bytes). S3 was not contacted. Use a full-history checkout or populate the verified cache from an approved copy; data never committed to Git still requires recovery from its original store.
+2026-11-30T18:58:11.3717188Z artifacts: research/ic_packed_filter_20261029/validation/code/out/replay/P32-wall.replay-receipt.json: no Git-history object matches manifest SHA-256 a0af6812b680771d3675bdf1b008c6f97e2cf35b568dd460472b6e78a6d842df (145815 bytes). S3 was not contacted. Use a full-history checkout or populate the verified cache from an approved copy; data never committed to Git still requires recovery from its original store.
+2026-11-30T18:58:11.3744659Z artifacts: research/ic_packed_filter_20261029/validation/code/out/replay/P28-counted.replay-receipt.json: no Git-history object matches manifest SHA-256 7d6ce73146c73f354a77fb834136bb6c6e5b915a16e60c692e9e5233c5243adf (145815 bytes). S3 was not contacted. Use a full-history checkout or populate the verified cache from an approved copy; data never committed to Git still requires recovery from its original store.
+2026-11-30T18:58:11.8318306Z ##[error]Process completed with exit code 2.
+2026-11-30T18:58:11.8376854Z ##[group]Run git fetch --no-tags --depth=1 --filter=blob:none origin \
+2026-11-30T18:58:11.8377415Z [36;1mgit fetch --no-tags --depth=1 --filter=blob:none origin \[0m
+2026-11-30T18:58:11.8377848Z [36;1m  "+refs/heads/$BASE_REF:refs/remotes/origin/$BASE_REF"[0m
+2026-11-30T18:58:11.8378319Z [36;1m# validation_gate.py refuses a base ref that does not resolve; check[0m
+2026-11-30T18:58:11.8378753Z [36;1m# it here too so the failure names the fetch.[0m
+2026-11-30T18:58:11.8379123Z [36;1mgit rev-parse --verify "origin/$BASE_REF^{commit}"[0m
+2026-11-30T18:58:11.8421450Z shell: /usr/bin/bash -e {0}
+2026-11-30T18:58:11.8421717Z env:
+2026-11-30T18:58:11.8421917Z   BASE_REF: main
+2026-11-30T18:58:11.8422139Z ##[endgroup]
+2026-11-30T18:58:12.3998138Z From https://github.com/isogeny-labs/crypto
+2026-11-30T18:58:12.3998697Z  * [new branch]            main       -> origin/main
+2026-11-30T18:58:12.4959927Z e24ceac8b9e7c0f34cfc659a736ceb35c42dbe0a
+2026-11-30T18:58:12.5055309Z ##[group]Run actions/setup-python@v5
+2026-11-30T18:58:12.5055630Z with:
+2026-11-30T18:58:12.5055850Z   python-version: 3.11
+2026-11-30T18:58:12.5056081Z   check-latest: false
+2026-11-30T18:58:12.5058843Z   token: ***
+2026-11-30T18:58:12.5059063Z   update-environment: true
+2026-11-30T18:58:12.5059315Z   allow-prereleases: false
+2026-11-30T18:58:12.5059545Z   freethreaded: false
+2026-11-30T18:58:12.5059757Z ##[endgroup]
+2026-11-30T18:58:12.6464745Z ##[group]Installed versions
+2026-11-30T18:58:12.6574131Z (node:4441) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-11-30T18:58:12.6575421Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-11-30T18:58:12.6576218Z Successfully set up CPython (3.11.18)
+2026-11-30T18:58:12.6577022Z ##[endgroup]
+2026-11-30T18:58:12.6698885Z ##[group]Run git restore --source=HEAD --worktree -- \
+2026-11-30T18:58:12.6699714Z [36;1mgit restore --source=HEAD --worktree -- \[0m
+2026-11-30T18:58:12.6700215Z [36;1m  research/postgb_linear_stage_20261026 \[0m
+2026-11-30T18:58:12.6700815Z [36;1m  research/ic_m2_linear_ladder_20261024 \[0m
+2026-11-30T18:58:12.6701168Z [36;1m  research/s5_plain_c4_options_20261019 \[0m
+2026-11-30T18:58:12.6701712Z [36;1m  benchmarks/20261029-ic-aimed-gather/registry-binding-20261030 \[0m
+2026-11-30T18:58:12.6702270Z [36;1m  benchmarks/20261029-ic-aimed-gather/registry-binding-20261101 \[0m
+2026-11-30T18:58:12.6702821Z [36;1m  benchmarks/20261029-ic-aimed-gather/registry-binding-20261105[0m
+2026-11-30T18:58:12.6763948Z shell: /usr/bin/bash -e {0}
+2026-11-30T18:58:12.6764241Z env:
+2026-11-30T18:58:12.6764561Z   pythonLocation: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-11-30T18:58:12.6765097Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib/pkgconfig
+2026-11-30T18:58:12.6765624Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-11-30T18:58:12.6766072Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-11-30T18:58:12.6766518Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-11-30T18:58:12.6766963Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib
+2026-11-30T18:58:12.6767329Z ##[endgroup]
+2026-11-30T18:58:12.8298509Z ##[group]Run python3 benchmarks/20261029-ic-aimed-gather/registry-binding-20261127/test_numeric_fidelity.py
+2026-11-30T18:58:12.8299314Z [36;1mpython3 benchmarks/20261029-ic-aimed-gather/registry-binding-20261127/test_numeric_fidelity.py[0m
+2026-11-30T18:58:12.8343675Z shell: /usr/bin/bash -e {0}
+2026-11-30T18:58:12.8343976Z env:
+2026-11-30T18:58:12.8344313Z   pythonLocation: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-11-30T18:58:12.8344850Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib/pkgconfig
+2026-11-30T18:58:12.8345392Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-11-30T18:58:12.8345862Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-11-30T18:58:12.8346356Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-11-30T18:58:12.8346869Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib
+2026-11-30T18:58:12.8347268Z ##[endgroup]
+2026-11-30T18:58:13.0944357Z .......
+2026-11-30T18:58:13.0944969Z ----------------------------------------------------------------------
+2026-11-30T18:58:13.0945656Z Ran 7 tests in 0.027s
+2026-11-30T18:58:13.0945920Z 
+2026-11-30T18:58:13.0946058Z OK
+2026-11-30T18:58:13.1079203Z ##[group]Run python3 scripts/test_validation_gate.py
+2026-11-30T18:58:13.1079656Z [36;1mpython3 scripts/test_validation_gate.py[0m
+2026-11-30T18:58:13.1125095Z shell: /usr/bin/bash -e {0}
+2026-11-30T18:58:13.1125377Z env:
+2026-11-30T18:58:13.1125686Z   pythonLocation: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-11-30T18:58:13.1126186Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib/pkgconfig
+2026-11-30T18:58:13.1126671Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-11-30T18:58:13.1127132Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-11-30T18:58:13.1127582Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-11-30T18:58:13.1128021Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib
+2026-11-30T18:58:13.1128391Z ##[endgroup]
+2026-11-30T18:58:16.7341407Z ............................................................F..............................
+2026-11-30T18:58:16.7342503Z ======================================================================
+2026-11-30T18:58:16.7343474Z FAIL: test_gate_passes_on_the_committed_tree (__main__.Committed.test_gate_passes_on_the_committed_tree)
+2026-11-30T18:58:16.7344426Z ----------------------------------------------------------------------
+2026-11-30T18:58:16.7345033Z Traceback (most recent call last):
+2026-11-30T18:58:16.7352256Z   File "/home/runner/work/crypto/crypto/scripts/test_validation_gate.py", line 848, in test_gate_passes_on_the_committed_tree
+2026-11-30T18:58:16.7353189Z     self.assertEqual(g.check(REPO), [])
+2026-11-30T18:58:16.7354009Z AssertionError: Lists differ: ['benchmarks 20261029-ic-aimed-gather: unv[116 chars]eze'] != []
+2026-11-30T18:58:16.7354412Z 
+2026-11-30T18:58:16.7354542Z First list contains 1 additional elements.
+2026-11-30T18:58:16.7354851Z First extra element 0:
+2026-11-30T18:58:16.7355549Z 'benchmarks 20261029-ic-aimed-gather: unvalidated: validator report raw_data ../../docs/curves/registry.json: sha256 mismatch; row is not in the pre-gate freeze'
+2026-11-30T18:58:16.7356210Z 
+2026-11-30T18:58:16.7356294Z + []
+2026-11-30T18:58:16.7356642Z - ['benchmarks 20261029-ic-aimed-gather: unvalidated: validator report raw_data '
+2026-11-30T18:58:16.7357222Z -  '../../docs/curves/registry.json: sha256 mismatch; row is not in the pre-gate '
+2026-11-30T18:58:16.7357642Z -  'freeze']
+2026-11-30T18:58:16.7357771Z 
+2026-11-30T18:58:16.7357934Z ----------------------------------------------------------------------
+2026-11-30T18:58:16.7358290Z Ran 91 tests in 3.456s
+2026-11-30T18:58:16.7358446Z 
+2026-11-30T18:58:16.7358535Z FAILED (failures=1)
+2026-11-30T18:58:16.7548864Z ##[error]Process completed with exit code 1.
+2026-11-30T18:58:16.7682646Z Post job cleanup.
+2026-11-30T18:58:16.8607671Z [command]/usr/bin/git version
+2026-11-30T18:58:16.8689770Z git version 2.56.1
+2026-11-30T18:58:16.8731267Z Temporarily overriding HOME='/home/runner/work/_temp/915b96c3-8fa4-4687-a3c3-47ded5a2a49b' before making global git config changes
+2026-11-30T18:58:16.8732607Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-30T18:58:16.8738004Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/crypto/crypto
+2026-11-30T18:58:16.8787772Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T18:58:16.8833048Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T18:58:17.0066961Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T18:58:17.0107499Z http.https://github.com/.extraheader
+2026-11-30T18:58:17.0119193Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-11-30T18:58:17.0167543Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T18:58:17.1345645Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T18:58:17.1396673Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T18:58:17.2660143Z Cleaning up orphan processes
+2026-11-30T18:58:17.3049752Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-python@v5. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+

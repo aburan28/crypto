@@ -39,6 +39,8 @@ Sources (all committed, read at --ref unless noted):
                                 exact recovery counts and bounded two-target frontier; no L0 timing rank
   research/koblitz_n83_factor_base_sweep_20261008/verification/d18-full-orbit-20261025/ordered-cms-vsids-20261114/evidence/audit.json
                                 bounded D18 solver-policy gate on the a=0 N83 curve; no complete-cost rank
+  research/fp_ic_p25_20261129/goal_engine/round3_orbit_hash/evidence/report.json
+                                finite additive-defect support exponent on the public j=0 control
 Run: python3 tools/progress_metrics.py [--ref origin/main] [--since YYYY-MM-DD]
 """
 # ---- progress-metrics exporter boilerplate (copied verbatim into each repo's tools/progress_metrics.py) ----
@@ -1199,6 +1201,231 @@ def fixed_lucas_conductor(ref, since):
                  source=f"{path}@{commit}")
 
 
+def evaluated_prime_end_conductor(ref, since):
+    """Copy completed crossing certificates, separate from Frobenius parameters."""
+    cases = (
+        (40, "841409508619", "rust-local-20261130/conductor40-certificate.json"),
+        (42, "3124112184107", "rust-candidate42-20261130/conductor42-certificate.json"),
+        (44, "12201618579739", "rust-candidate44-20261130/conductor44-certificate.json"),
+    )
+    for bits, ratio, relative in cases:
+        path = f"research/prime_conductor_gap80_20261031/{relative}"
+        for date, commit, text in file_history(ref, path, since):
+            data = json.loads(text)
+            if (data.get("schema") != "conductor.evaluated-crossing-evidence/v1"
+                    or data.get("prime_End_conductor_ratio") != ratio
+                    or data.get("source_End_conductor") != "1"
+                    or data.get("target_End_conductor") != ratio
+                    or data.get("explicit_quotient_and_nonkernel_images") != 3
+                    or data.get("independently_checked_normalized_dual_compositions") != 3
+                    or data.get("prime_ratio_bits") != bits):
+                continue
+            emit("conductor.evaluated_prime_end_ratio.bits", data["prime_ratio_bits"],
+                 date=date, problem="ordinary-prime-conductor-crossing", unit="bits",
+                 better="higher", label="Actual quotient and three PARI-checked dual compositions; PCC unverified",
+                 source=f"{path}@{commit}")
+
+    # Forward milestones remain separate from full dual/endpoint evidence.
+    forward_cases = (
+        (42, "3124112184107", "rust-candidate42-20261130/forward42-evidence.json"),
+        (44, "12201618579739", "rust-candidate44-20261130/forward44-evidence.json"),
+    )
+    for bits, ratio, relative in forward_cases:
+        path = f"research/prime_conductor_gap80_20261031/{relative}"
+        for date, commit, text in file_history(ref, path, since):
+            data = json.loads(text)
+            if (data.get("schema") != "conductor.evaluated-forward-evidence/v1"
+                    or data.get("prime_End_conductor_ratio") != ratio
+                    or data.get("source_End_conductor") != "1"
+                    or data.get("target_End_conductor") != ratio
+                    or data.get("explicit_quotient_and_nonkernel_images") != 3
+                    or data.get("independent_main_check_passed") is not True
+                    or data.get("prime_ratio_bits") != bits):
+                continue
+            emit("conductor.evaluated_forward_prime_end_ratio.bits", data["prime_ratio_bits"],
+                 date=date, problem="ordinary-prime-conductor-crossing", unit="bits",
+                 better="higher", label="Actual quotient and three PARI-checked forward images; full-cycle status separate; PCC unverified",
+                 source=f"{path}@{commit}")
+
+
+def conductor_preinverse_controls(ref, since):
+    """Copy declared completed control counts; never infer timing admission."""
+    path = "research/prime_conductor_gap80_20261031/rust-preinverse-reduction-20261130/qualified-controls.json"
+    for date, commit, text in file_history(ref, path, since):
+        data = json.loads(text)
+        if (data.get("schema") != "conductor.preinverse-qualified-controls/v1"
+                or data.get("corrected_replay") != "polycheck-b"
+                or data.get("generic_default") is not True):
+            continue
+        for field, suffix, label in (
+                ("independent_PARI_polynomial_cases", "pari_polynomial_cases", "Independent PARI polynomial cases"),
+                ("complete_map_mode_panels", "complete_map_mode_panels", "Completed frozen full-map mode panels"),
+                ("full33_point_repeats", "full33_point_repeats", "Full33-image exact-reference construction repeats")):
+            emit(f"conductor.preinverse_controls.{suffix}", data.get(field),
+                 date=date, problem="ordinary-prime-conductor-crossing", unit="count",
+                 better="neutral", label=label + "; timing unadmitted, PCC unverified",
+                 source=f"{path}@{commit}")
+
+
+def conductor_measured_endpoints(ref, since):
+    """Recorded endpoint work counts only; independent of conductor-gap size."""
+    for bits, expected in [(42, "3124112184107"), (44, "12201618579739")]:
+        path = f"research/prime_conductor_gap80_20261031/rust-candidate{bits}-20261130/endpoint{bits}-evidence.json"
+        for date, commit, text in file_history(ref, path, since):
+            data = json.loads(text)
+            if (data.get("schema") != "conductor.measured-endpoints-evidence/v1"
+                    or data.get("independent_PARI_replay_passed") is not True
+                    or data.get("prime_End_conductor_ratio") != expected):
+                continue
+            for field in ("measured_targets", "measured_rounds", "native_recovered_including_warmup_AA", "scalar_multiplications_including_warmup"):
+                emit(f"conductor.endpoint{bits}.{field}", data.get(field),
+                     date=date, problem="ordinary-prime-conductor-crossing", unit="count",
+                     better="neutral", label="Recorded endpoint panel count; L0 wall unadmitted, PCC unverified",
+                     source=f"{path}@{commit}")
+
+
+def conductor_compact_point_qualification(ref, since):
+    """Exact independently replayed point-control counts, not an End crossing."""
+    path = "research/prime_conductor_gap80_20261031/rust-compact-point-20261130/results-v2-b/evidence.json"
+    for date, commit, text in file_history(ref, path, since):
+        data = json.loads(text)
+        if (data.get("schema") != "conductor.compact-point-qualification/v1"
+                or data.get("status") != "passed"
+                or data.get("independent_replay_passed") is not True):
+            continue
+        for field in ("contexts", "point_queries", "finite_roundtrips", "origin_queries",
+                      "altered_root_rejections", "malformed_api_rejections"):
+            emit(f"conductor.compact_point.{field}", data.get(field),
+                 date=date, problem="ordinary-prime-conductor-crossing", unit="count",
+                 better="neutral", label="Replayed compact-point control count; global End and endpoint timing separate; PCC unverified",
+                 source=f"{path}@{commit}")
+
+
+def conductor_compact_parameter80_endpoints(ref, since):
+    """Replayed work counts, separate from certified End ratios and timing ranks."""
+    path = "research/prime_conductor_gap80_20261031/rust-compact-endpoints-20261130/endpoint80-compact-evidence.json"
+    for date, commit, text in file_history(ref, path, since):
+        data = json.loads(text)
+        if (data.get("schema") != "conductor.compact-endpoint-measurement/v1"
+                or data.get("independent_replay_passed") is not True
+                or data.get("parameter_prime") != "604462909808096348171963"
+                or data.get("parameter_bits") != 80 or data.get("subgroup_bits") != 32):
+            continue
+        for field in ("measured_targets", "measured_rounds", "raw_rows",
+                      "native_recovered_including_warmup_AA",
+                      "scalar_multiplications_including_warmup",
+                      "compact_scalar_lifts_including_warmup",
+                      "paired_solver_core_checks", "paired_scalar_core_checks",
+                      "independent_endpoint_checks", "independent_compact_checks"):
+            emit(f"conductor.compact_parameter80.{field}", data.get(field),
+                 date=date, problem="ordinary-prime-conductor-crossing", unit="count",
+                 better="neutral", label="Replayed compact panel count; 80-bit prime parameter/32-bit subgroup; End certificate separate, L0 clocks unadmitted; PCC unverified",
+                 source=f"{path}@{commit}")
+
+
+
+def conductor_compact_global_binding(ref, since):
+    """Exact geometry/divisor counts; unreviewed End inference is not a gap record."""
+    path = "research/prime_conductor_gap80_20261031/rust-compact-global-certificate-20261130/evidence.json"
+    for date, commit, text in file_history(ref, path, since):
+        data = json.loads(text)
+        if (data.get("schema") != "conductor.compact-global-binding/v1"
+                or data.get("controls_passed") is not True
+                or data.get("parameter_prime") != "604462909808096348171963"):
+            continue
+        for field in ("actual_miller_prefixes", "exact_cubic_norm_identities",
+                      "changed_input_rejections", "degree3_polynomial_identities",
+                      "degree3_point_checks", "degree3_group_pairs",
+                      "degree5_horizontal_lines", "degree5_descending_lines"):
+            emit(f"conductor.compact_geometry.{field}", data.get(field),
+                 date=date, problem="ordinary-prime-conductor-crossing", unit="count",
+                 better="neutral", label="Exact compact geometry control count; global proof independent review pending; not a certified End-gap or timing record",
+                 source=f"{path}@{commit}")
+
+
+
+def conductor_fixed80_multifield_qualification(ref, since):
+    """Exact field/input controls; no promotion of conductor or timing records."""
+    path = "research/prime_conductor_gap80_20261031/rust-compact-fields80-20261130/reports/qualification/qualification-evidence.json"
+    for date, commit, text in file_history(ref, path, since):
+        data = json.loads(text)
+        if (data.get("schema") != "conductor.fixed80-multifield-qualification/v1"
+                or data.get("all_qualification_passed") is not True
+                or data.get("fixed_prime_parameter_bits") != 80
+                or data.get("fixed_ECDLP_subgroup_bits") != 32):
+            continue
+        fields = data.get("fields", [])
+        emit("conductor.fixed80_multifield.qualified_fields", len(fields),
+             date=date, problem="ordinary-prime-conductor-crossing", unit="count",
+             better="neutral", label="Additional fields with native and GP point qualification; global End proof review and full timings separate",
+             source=f"{path}@{commit}")
+        for field in fields:
+            for name, unit in (("field_bits", "bits"),
+                               ("native_constructor_queries", "count"),
+                               ("native_Miller_steps", "count"),
+                               ("new_random_targets", "count"),
+                               ("new_origin_queries", "count"),
+                               ("new_random_root_rejections", "count")):
+                emit(f"conductor.fixed80_multifield.field{field['field_index']}.{name}",
+                     field.get(name), date=date, problem="ordinary-prime-conductor-crossing",
+                     unit=unit, better="neutral",
+                     label="Verified additional-field control; fixed ell80/q32; field width is not certified End gap or ECDLP security",
+                     source=f"{path}@{commit}")
+
+
+def conductor_fixed80_multifield_endpoints(ref, since):
+    """Copy native completed-work counts, separately from timing and End-gap series."""
+    for run in ("20261130T1807Z", "20261130T1846Z"):
+        path = f"research/prime_conductor_gap80_20261031/rust-compact-fields80-20261130/reports/run-{run}/endpoint-evidence.json"
+        for date, commit, text in file_history(ref, path, since):
+            data = json.loads(text)
+            if (data.get("schema") != "conductor.fixed80-multifield-completed-endpoint/v1"
+                    or data.get("execution_complete") is not True
+                    or data.get("isogeny_parameter_bits") != 80
+                    or data.get("ECDLP_subgroup_bits") != 32):
+                continue
+            for name in ("raw_rows", "recoveries_including_warmup_AA",
+                         "scalar_calls_including_warmup", "compact_scalar_lifts_including_warmup",
+                         "paired_solver_core_comparisons", "paired_scalar_core_comparisons"):
+                emit(f"conductor.fixed80_multifield.field{data['field_index']}.endpoint.{name.lower()}",
+                     data.get(name), date=date, problem="ordinary-prime-conductor-crossing",
+                     unit="count", better="neutral",
+                     label="Completed native and GP-replayed work count; fixed ell80/q32, L0 clocks unadmitted; End proof independent review open",
+                     source=f"{path}@{commit}")
+
+
+def conductor_compact120_qualification(ref, since):
+    """Qualified construction counts only; no conductor-size or timing promotion."""
+    path = "research/prime_conductor_gap80_20261031/rust-compact120-20261130/results/evidence.json"
+    for date, commit, text in file_history(ref, path, since):
+        data = json.loads(text)
+        if (data.get("schema") != "conductor.compact120-qualified-construction/v1"
+                or data.get("qualification_passed") is not True
+                or data.get("parameter_prime_bits") != 120
+                or data.get("ECDLP_subgroup_bits") != 32):
+            continue
+        for name in ("native_images", "independent_miller_steps",
+                     "rejected_corrupted_roots", "native_miller_step_calls"):
+            emit(f"conductor.compact120.qualification.{name}", data.get(name),
+                 date=date, problem="ordinary-prime-conductor-crossing", unit="count",
+                 better="neutral", label="Independently replayed compact-construction count; prime degree120/q32; global conductor review and endpoint measurements remain open",
+                 source=f"{path}@{commit}")
+
+
+def conductor_source_candidate_sizes(ref, since):
+    """Native candidate sizes are separate from actually crossed End ratios."""
+    path = "research/prime_conductor_gap80_20261031/rust-candidate44-20261130/native-candidate.json"
+    for date, commit, text in file_history(ref, path, since):
+        data = json.loads(text)
+        if data.get("schema") != "conductor.native-coordinate-candidate/v1":
+            continue
+        for field in ("ell_bits", "field_bits", "r_bits"):
+            emit(f"conductor.source_candidate.{field}", data.get(field),
+                 date=date, problem="ordinary-prime-conductor-crossing", unit="bits",
+                 better="neutral", label="Native coordinate candidate size; no evaluated crossing; PCC unverified",
+                 source=f"{path}@{commit}")
+
+
 def conductor_memory_frontier(ref, since):
     """Exact source-model bounds; neither RSS nor an evaluated crossing."""
     path = "research/prime_conductor_gap80_20261031/memory-frontier-20261118/summary.json"
@@ -1329,10 +1556,328 @@ def p192_fixed_synthesis(ref, since):
                  source=f"{path}@{commit}")
 
 
+def p192_degree311_local_timing(ref, since):
+    """Copy admitted local CPU metrics; keep failed wall controls out of the series."""
+    path = "benchmarks/records/20261129T2143Z-p192-degree311-local-timing.json"
+    since_day = since + "T00:00:00Z" if len(since) == 10 else since
+    for date, commit, text in file_history(ref, path, since_day):
+        record = json.loads(text)
+        if record.get("schema") != "bench.record/v1" or record.get("status") != "measured":
+            continue
+        for metric in record.get("metrics", []):
+            if metric.get("unit") not in ("cpu_s", "ratio"):
+                continue
+            emit(f"p192.degree311.local_cpu.{metric['name']}", metric["value"],
+                 date=date, problem="p192-degree311-evaluator", unit=metric["unit"],
+                 better=metric.get("better", "neutral"),
+                 label="Local thread CPU, nine rounds; wall A/A failed, no L2 admission; PCC unverified",
+                 source=f"{path}@{commit}")
+
+
+def p192_degree311_pari_qualification(ref, since):
+    """External implementation correctness coverage, not a performance series."""
+    path = "research/p192_fp5_velu_20261129/pari/runs/local-20261129-a/result.json"
+    since_day = since + "T00:00:00Z" if len(since) == 10 else since
+    for date, commit, text in file_history(ref, path, since_day):
+        result = json.loads(text)
+        if (result.get("schema") != "p192-degree311-pari-qualification/v1"
+                or result.get("status") != "all_qualification_checks_passed"
+                or not result.get("checks")
+                or not all(value is True for value in result["checks"].values())):
+            continue
+        for name, value in (("named_checks", len(result["checks"])),
+                            ("stored_signed_fixtures", len(result["stored_outputs"])),
+                            ("additional_signed_fixtures", len(result["additional_outputs"]))):
+            emit(f"p192.degree311.pari_qualification.{name}", value, date=date,
+                 problem="p192-degree311-external-correctness", unit="count", better="neutral",
+                 label="PARI 2.19.1 external implementation; same author/host; correctness only",
+                 source=f"{path}@{commit}")
+
+
+def p192_degree311_external_matrix(ref, since):
+    """Copy native audit rows and admission flags, including rejected controls."""
+    path = "research/p192_fp5_velu_20261129/external/AUDIT.json"
+    since_day = since + "T00:00:00Z" if len(since) == 10 else since
+    for date, commit, text in file_history(ref, path, since_day):
+        audit = json.loads(text)
+        if audit.get("status") != "native_replay_passed":
+            continue
+        for row in audit["rows"]:
+            if not row["arm"].endswith("_a"):
+                continue
+            clock = "cpu" if row["clock"] == "thread_cpu_ns_per_call" else "wall"
+            name = f"{row['workload']}.{row['arm'][:-2]}.{clock}"
+            emit(f"p192.degree311.external.{name}", row["summary"]["median"], date=date,
+                 problem="p192-degree311-fullpoint-component", unit="ns/call", better="neutral",
+                 label=("Native median, nine rounds; local control " +
+                        ("passed" if row["admitted"] else "FAILED; not admitted") +
+                        "; complete output boundary; no L2/walk claim"), source=f"{path}@{commit}")
+
+
+def p192_degree311_resultant_matrix(ref, since):
+    """Copy the native resultant audit's values and admission flags unchanged."""
+    path = "research/p192_fp5_velu_20261129/resultant/AUDIT.json"
+    since_day = since + "T00:00:00Z" if len(since) == 10 else since
+    for date, commit, text in file_history(ref, path, since_day):
+        audit = json.loads(text)
+        if audit.get("status") != "native_replay_passed":
+            continue
+        for row in audit["rows"]:
+            if not row["arm"].endswith("_a"):
+                continue
+            clock = "cpu" if row["clock"] == "thread_cpu_ns_per_call" else "wall"
+            emit(f"p192.degree311.resultant.{row['workload']}.{row['family']}.{clock}",
+                 row["summary"]["median"], date=date, problem="p192-degree311-resultant-component",
+                 unit="ns/call", better="neutral", label=("Native median, nine rounds; local control " +
+                 ("passed" if row["admitted"] else "FAILED; not admitted") +
+                 "; full signed boundary; no L2/walk claim"), source=f"{path}@{commit}")
+
+
+def p192_degree311_gmp_replay(ref, since):
+    """Record completed fixture replay coverage; never export resource time as speed."""
+    path = "research/p192_fp5_velu_20261129/replay/runs/local-20261129-a/result.json"
+    since_day = since + "T00:00:00Z" if len(since) == 10 else since
+    for date, commit, text in file_history(ref, path, since_day):
+        result = json.loads(text)
+        if (result.get("schema") != "p192-degree311-gmp-replay/v1"
+                or result.get("status") != "all_replay_checks_passed"):
+            continue
+        for name, value in (("named_checks", len(result["checks"])),
+                            ("stored_signed_fixtures", len(result["fixture_outputs"])),
+                            ("additional_signed_fixtures", len(result["fresh_outputs"]))):
+            emit(f"p192.degree311.gmp_replay.{name}", value, date=date,
+                 problem="p192-degree311-correctness-replay", unit="count", better="neutral",
+                 label="Separate GMP replay; same author/host, no external signature or timing claim",
+                 source=f"{path}@{commit}")
+
+
+def p192_degree311_basefield(ref, since):
+    """Copy this run's admitted native CPU/wall observations, not cadence models."""
+    path = "benchmarks/records/20261129T2219Z-p192-degree311-basefield-local.json"
+    since_day = since + "T00:00:00Z" if len(since) == 10 else since
+    for date, commit, text in file_history(ref, path, since_day):
+        record = json.loads(text)
+        if record.get("schema") != "bench.record/v1" or record.get("status") != "measured":
+            continue
+        for metric in record.get("metrics", []):
+            emit(f"p192.degree311.basefield.{metric['name']}", metric["value"],
+                 date=date, problem="p192-degree311-basefield-evaluator",
+                 unit=metric["unit"], better=metric.get("better", "neutral"),
+                 label="Local base-field evaluator; nine rounds, all A/A pass; no L2 admission, PCC unverified",
+                 source=f"{path}@{commit}")
+
+
+def p192_round72_extractor(ref, since):
+    """Export exact native scope counts, never wrapper time as solver speed."""
+    path = "benchmarks/records/20261130T0302Z-p192-round72-extractor.json"
+    since_day = since + "T00:00:00Z" if len(since) == 10 else since
+    for date, commit, text in file_history(ref, path, since_day):
+        record = json.loads(text)
+        if record.get("schema") != "bench.record/v1" or record.get("status") != "measured":
+            continue
+        for metric in record.get("metrics", []):
+            emit(f"p192.round72.extractor.{metric['name']}", metric["value"],
+                 date=date, problem="p192-round72-coordinate-extractor",
+                 unit=metric["unit"], better="neutral",
+                 label="Complete tiny controls and fixed P192 prefix; exact counts, no timing claim",
+                 source=f"{path}@{commit}")
+
+
+def p192_round72_tail_multipoint(ref, since):
+    """Copy qualified F211 component ratios and exact native verification counts."""
+    path = "benchmarks/records/20261130T0447Z-p192-round72-tail-multipoint.json"
+    since_day = since + "T00:00:00Z" if len(since) == 10 else since
+    for date, commit, text in file_history(ref, path, since_day):
+        record = json.loads(text)
+        if record.get("schema") != "bench.record/v1" or record.get("status") != "measured":
+            continue
+        for metric in record.get("metrics", []):
+            emit(f"p192.round72.tail_multipoint.{metric['name']}", metric["value"],
+                 date=date, problem="p192-round72-tail-multipoint-component",
+                 unit=metric["unit"], better=metric.get("better", "neutral"),
+                 label="A/A-qualified F211 two-target engineering batches and native checks; P192 timing excluded; no L2/PCC admission",
+                 source=f"{path}@{commit}")
+
+
+def orbit_hash_support(ref, since):
+    """Export the frozen confirmation-panel support measurements."""
+    path = "research/fp_ic_p25_20261129/goal_engine/round3_orbit_hash/evidence/report.json"
+    for date, commit, text in file_history(ref, path, since):
+        report = json.loads(text)
+        if report.get("schema") != "isogeny-labs/orbit-additive-hash-check/v1":
+            continue
+        confirmation = ((report.get("summary") or {}).get("orbit_X") or {}).get("confirmation") or {}
+        source = f"{path}@{commit}"
+        emit("primefield.decomposition.orbit_hash.support_exponent",
+             confirmation.get("median_slope"), date=date, problem=P_IC,
+             unit="kappa", better="lower",
+             label="j=0 quotient-label additive-defect support exponent; bounded public control",
+             source=source)
+        emit("primefield.decomposition.orbit_hash.k999_fraction_m1024",
+             confirmation.get("median_k999_ratio_m1024"), date=date, problem=P_IC,
+             unit="fraction", better="lower",
+             label="j=0 quotient-label bins needed for 99.9% defect mass at M=1024",
+             source=source)
+
+
+def p192_degree311_quadratic_bridge(ref, since):
+    """Copy native scope/call counters; never promote descriptive timings."""
+    path = "benchmarks/records/20261130T0635Z-p192-degree311-quadratic-bridge.json"
+    since_day = since + "T00:00:00Z" if len(since) == 10 else since
+    for date, commit, text in file_history(ref, path, since_day):
+        record = json.loads(text)
+        if record.get("schema") != "bench.record/v1" or record.get("status") != "measured":
+            continue
+        for metric in record.get("metrics", []):
+            emit(f"p192.degree311.quadratic_bridge.{metric['name']}", metric["value"],
+                 date=date, problem="p192-degree311-quadratic-bridge",
+                 unit=metric["unit"], better="neutral",
+                 label="Coordinate bridge: exact native counts; local controls, no S-score or timing admission",
+                 source=f"{path}@{commit}")
+
+
+def p192_degree311_endpoint_invalid_attempt(ref, since):
+    """Record a closed failed qualification, never its unqualified performance counters."""
+    path = "benchmarks/records/20261130T1656Z-p192-degree311-round72-endpoint.json"
+    since_day = since + "T00:00:00Z" if len(since) == 10 else since
+    for date, commit, text in file_history(ref, path, since_day):
+        record = json.loads(text)
+        if record.get("schema") == "bench.record/v1" and record.get("status") == "invalid":
+            emit("p192.degree311.round72_endpoint.invalid_qualification", 1,
+                 date=date, problem="p192-degree311-round72-endpoint",
+                 unit="count", better="neutral", kind="event",
+                 label="First qualification invalid: incomplete byte bindings; no performance admission",
+                 source=f"{path}@{commit}")
+
+
+def p192_degree311_endpoint_requalified(ref, since):
+    """Copy qualified retained-output counters; do not reinterpret timing."""
+    path = "benchmarks/records/20261130T1716Z-p192-degree311-round72-requalified.json"
+    since_day = since + "T00:00:00Z" if len(since) == 10 else since
+    for date, commit, text in file_history(ref, path, since_day):
+        record = json.loads(text)
+        if record.get("schema") != "bench.record/v1" or record.get("status") != "measured":
+            continue
+        for metric in record.get("metrics", []):
+            emit(f"p192.degree311.round72_endpoint.requalified.{metric['name']}",
+                 metric["value"], date=date, problem="p192-degree311-round72-endpoint",
+                 unit=metric["unit"], better="neutral",
+                 label="Requalified retained outputs; six planted targets, shared arithmetic; no timing or S-score admission",
+                 source=f"{path}@{commit}")
+
+
+def p192_degree311_basex_carrier(ref, since):
+    """Copy native component counts; no timing or full-solver inference."""
+    path = "benchmarks/records/20261130T1749Z-p192-degree311-basex-carrier.json"
+    since_day = since + "T00:00:00Z" if len(since) == 10 else since
+    for date, commit, text in file_history(ref, path, since_day):
+        record = json.loads(text)
+        if record.get("schema") != "bench.record/v1" or record.get("status") != "measured":
+            continue
+        for metric in record.get("metrics", []):
+            emit(f"p192.degree311.basex_carrier.{metric['name']}", metric["value"],
+                 date=date, problem="p192-degree311-basex-carrier",
+                 unit=metric["unit"], better="neutral",
+                 label="Signed map and carrier coordinates: exact native counts; no timing or scalar-extraction admission",
+                 source=f"{path}@{commit}")
+
+
+def p192_degree311_guarded_jet(ref, since):
+    """Copy qualified native jet call counts, including the toy cost increase."""
+    path = "benchmarks/records/20261130T1815Z-p192-degree311-guarded-jet.json"
+    since_day = since + "T00:00:00Z" if len(since) == 10 else since
+    for date, commit, text in file_history(ref, path, since_day):
+        record = json.loads(text)
+        if record.get("schema") != "bench.record/v1" or record.get("status") != "measured":
+            continue
+        for metric in record.get("metrics", []):
+            emit(f"p192.degree311.guarded_jet.{metric['name']}", metric["value"],
+                 date=date, problem="p192-degree311-guarded-jet",
+                 unit=metric["unit"], better="neutral",
+                 label="Guarded jets: fixed signed-coordinate call counts; toy regression retained, no timing or extraction admission",
+                 source=f"{path}@{commit}")
+
+
+def p192_degree311_signed_extension_jet(ref, since):
+    """Copy recorded native counters; retain separate units and toy regression."""
+    path = "benchmarks/records/20261130T1856Z-p192-degree311-signed-extension-jet.json"
+    since_day = since + "T00:00:00Z" if len(since) == 10 else since
+    for date, commit, text in file_history(ref, path, since_day):
+        record = json.loads(text)
+        if record.get("schema") != "bench.record/v1" or record.get("status") != "measured":
+            continue
+        for metric in record.get("metrics", []):
+            emit(f"p192.degree311.signed_extension_jet.{metric['name']}", metric["value"],
+                 date=date, problem="p192-degree311-signed-extension-jet",
+                 unit=metric["unit"], better="neutral",
+                 label="Signed extension jets: native call counts; constants subset of M, toy regression retained; no timing or extraction admission",
+                 source=f"{path}@{commit}")
+
+
+
+def p192_round72_public_coverage(ref, since):
+    """Copy native bounded-coverage counters; keep units and opaque costs separate."""
+    path = "benchmarks/records/20261130T1939Z-p192-round72-public-coverage.json"
+    since_day = since + "T00:00:00Z" if len(since) == 10 else since
+    for date, commit, text in file_history(ref, path, since_day):
+        record = json.loads(text)
+        if record.get("schema") != "bench.record/v1" or record.get("status") != "measured":
+            continue
+        for metric in record.get("metrics", []):
+            emit(f"p192.round72.public_coverage.{metric['name']}", metric["value"],
+                 date=date, problem="p192-round72-public-coverage",
+                 unit=metric["unit"], better="neutral",
+                 label="Native fixed-prefix coordinate search and checker counters; no full-order extraction or timing admission",
+                 source=f"{path}@{commit}")
+
+
+def p192_degree311_fp5_poles(ref, since):
+    """Copy exact native counters; retain pole regression and named boundaries."""
+    path = "benchmarks/records/20261130T2007Z-p192-degree311-fp5-poles.json"
+    since_day = since + "T00:00:00Z" if len(since) == 10 else since
+    for date, commit, text in file_history(ref, path, since_day):
+        record = json.loads(text)
+        if record.get("schema") != "bench.record/v1" or record.get("status") != "measured":
+            continue
+        for metric in record.get("metrics", []):
+            emit(f"p192.degree311.fp5_poles.{metric['name']}", metric["value"],
+                 date=date, problem="p192-degree311-fp5-poles",
+                 unit=metric["unit"], better="neutral",
+                 label="Fixed Fp5 kernel/coset native counts; pole regression retained; separate opaque/source-derived costs, no timing or extraction admission",
+                 source=f"{path}@{commit}")
+
+
 def main():
     a = args()
+    p192_degree311_fp5_poles(a.ref, a.since)
+    p192_round72_public_coverage(a.ref, a.since)
+    p192_degree311_signed_extension_jet(a.ref, a.since)
+    p192_degree311_guarded_jet(a.ref, a.since)
+    p192_degree311_basex_carrier(a.ref, a.since)
+    p192_degree311_endpoint_requalified(a.ref, a.since)
+    p192_degree311_endpoint_invalid_attempt(a.ref, a.since)
+    p192_degree311_quadratic_bridge(a.ref, a.since)
+    orbit_hash_support(a.ref, a.since)
+    p192_round72_tail_multipoint(a.ref, a.since)
+    p192_round72_extractor(a.ref, a.since)
+    p192_degree311_pari_qualification(a.ref, a.since)
+    p192_degree311_external_matrix(a.ref, a.since)
+    p192_degree311_resultant_matrix(a.ref, a.since)
+    p192_degree311_gmp_replay(a.ref, a.since)
+    p192_degree311_basefield(a.ref, a.since)
+    p192_degree311_local_timing(a.ref, a.since)
     p192_fixed_synthesis(a.ref, a.since)
     fixed_lucas_conductor(a.ref, a.since)
+    evaluated_prime_end_conductor(a.ref, a.since)
+    conductor_preinverse_controls(a.ref, a.since)
+    conductor_measured_endpoints(a.ref, a.since)
+    conductor_compact_point_qualification(a.ref, a.since)
+    conductor_compact_parameter80_endpoints(a.ref, a.since)
+    conductor_compact_global_binding(a.ref, a.since)
+    conductor_fixed80_multifield_qualification(a.ref, a.since)
+    conductor_fixed80_multifield_endpoints(a.ref, a.since)
+    conductor_compact120_qualification(a.ref, a.since)
+    conductor_source_candidate_sizes(a.ref, a.since)
     conductor_memory_frontier(a.ref, a.since)
     jacobian_catalog(a.ref, a.since)
     leaderboard(a.ref, a.since)

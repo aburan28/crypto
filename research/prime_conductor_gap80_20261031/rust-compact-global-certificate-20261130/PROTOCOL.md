@@ -1,0 +1,11 @@
+# Compact quotient geometry controls (frozen v1)
+
+The original target is an at-least80-bit certified prime endomorphism conductor ratio, explicitly evaluated quotient/nonkernel images, and matched measured endpoint ECDLP. The existing actual80 endpoint panel is preserved. This protocol isolates missing geometry; it does not replace the target with small curves.
+
+Run `geometry-v1.gp` once using the independently preserved four degree3 native coordinate fixtures (literal copies only) on p43. Check three exact polynomial identities per kernel, a nonsingular explicit short Weierstrass equation, inverse birational coordinates, agreement of all42 finite inputs with independent PARI Vélu, and all43² group pairs per line. The p43 source is anomalous and has no security/performance role. Reject any mismatch. A comparison with normalized Vélu fixes the sign of the isomorphism from the first point; every other point checks it without refitting.
+
+On the independently constructed CM19 curve at p131, enumerate every nonzero rational5-torsion point and all cyclic lines. Prediction:24 points,6 lines,2 horizontal and4 descending. Compare the j-invariant equality classifier with the Weil-pairing stability test under an independently normalized norm5 self-endomorphism. A mismatch falsifies this control. This checks why prime degree alone is insufficient to infer a conductor change.
+
+Local authorized backend: PARI/GP,180-second cap,512MB GP stack,4GiB address-space cap. Fresh exclusive output directory `global-certificate-runs/geometry-v1-a`. Preserve exact source and fixture hashes, command, stdout, stderr, exit, UTC start/end and any partial outputs before corrections. No timing admission, PCC ID, novelty, full-CI or actual80 End certification follows from this finite control.
+
+Sources checked (KB unavailable: MCP absent, wrapper missing): existing `miller-cover80-20261130/check-native.gp` and `check-source.gp`; [Sutherland Lecture23, Theorem23.17 and line divisors](https://math.mit.edu/classes/18.783/2022/LectureNotes23.pdf); [Lecture6, Theorem6.7](https://math.mit.edu/classes/18.783/2022/LectureNotes6.pdf); [Ambro, sections2-B/3](https://arxiv.org/pdf/1310.3951); [Stacks03PK](https://stacks.math.columbia.edu/tag/03PK). These supply trusted background; the new control is executable, not a machine-formalized global proof.

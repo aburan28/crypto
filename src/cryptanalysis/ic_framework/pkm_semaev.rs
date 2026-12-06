@@ -50,6 +50,7 @@
 //! forms) is done once in `prepare` and reported as setup native work.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -60,7 +61,7 @@ use super::stages::{
 };
 use crate::cryptanalysis::f4_fp_tower::{
     degree_of, f4_tower, free_of, mask_of, mono, F4Trace, Fp, RPoly, SquareRule, TowerF4Options,
-    TowerF4Report, TowerRing, TowerWeights, MAX_FREE, ONE,
+    TowerF4Progress, TowerF4Report, TowerRing, TowerWeights, MAX_FREE, ONE,
 };
 use crate::cryptanalysis::ic_boundary::{
     lift_abscissae, CountedGroup, FactorBase, GroupOps, OracleCounters, PrimeCurve, PrimePoint,
@@ -86,6 +87,52 @@ fn subm(a: u64, b: u64, p: u64) -> u64 {
     } else {
         a + p - b
     }
+}
+
+fn report_f4_progress(event: &TowerF4Progress) {
+    let unix_ns = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos();
+    eprintln!(
+        "pdp_f4_progress/v1 unix_ns={unix_ns} step={} phase={} done={} total={} cols={} nnz={} dense_entries={} muladds={}",
+        event.step, event.phase, event.done, event.total, event.cols,
+        event.nnz, event.dense_entries, event.muladds,
+    );
+}
+
+fn report_f4_stop(
+    step: usize,
+    oversize: bool,
+    trace: &crate::cryptanalysis::f4_fp_tower::StepTrace,
+) {
+    report_f4_progress(&TowerF4Progress {
+        step,
+        phase: if oversize {
+            "stop_oversize"
+        } else {
+            "stop_deadline"
+        },
+        done: 0,
+        total: 0,
+        cols: trace.cols,
+        nnz: trace.nnz,
+        dense_entries: trace.dense_entries,
+        muladds: trace.muladds,
+    });
+}
+
+fn report_oracle_phase(phase: &'static str, rep: &TowerF4Report) {
+    report_f4_progress(&TowerF4Progress {
+        step: rep.steps,
+        phase,
+        done: 0,
+        total: 0,
+        cols: rep.max_cols,
+        nnz: rep.max_nnz,
+        dense_entries: rep.max_dense_entries,
+        muladds: rep.muladds,
+    });
 }
 
 // ── A small symbolic polynomial over F_p ─────────────────────────────
@@ -1010,6 +1057,183 @@ pub enum PkmEngine {
     Scan,
 }
 
+/// The Kummer coset `V = g·μ_n`, `n = 2^t`, used implicitly
+/// (`base=implicit`): membership and the exponent label `j` of `x = g·ζ^j`
+/// by repeated squaring, every field product counted.  `ζ` is the same
+/// deterministic root as `primitive_two_power_root`, so `rank(g·ζ^j) = j` is
+/// the index of `x` in the explicit `V` list and the descent's canonical
+/// order is unchanged.  No list of `V` is formed.  Counters are shared by
+/// clones (branch preparations) through `Arc`.
+#[derive(Clone, Debug)]
+struct ImplicitKummer {
+    p: u64,
+    t: u32,
+    ginv: u64,
+    /// `ζ^(-2^k)` for `k = 0..t`.
+    inv_pows: Vec<u64>,
+    queries: Arc<AtomicU64>,
+    query_mults: Arc<AtomicU64>,
+    legendre: Arc<AtomicU64>,
+    sqrts: Arc<AtomicU64>,
+    grid_refusals: Arc<AtomicU64>,
+}
+
+fn pow_counted(mut b: u64, mut e: u64, p: u64, mults: &mut u64) -> u64 {
+    let mut acc = 1 % p;
+    b %= p;
+    while e > 0 {
+        if e & 1 == 1 {
+            acc = mulm(acc, b, p);
+            *mults += 1;
+        }
+        e >>= 1;
+        if e > 0 {
+            b = mulm(b, b, p);
+            *mults += 1;
+        }
+    }
+    acc
+}
+
+impl ImplicitKummer {
+    /// Cold set-up: the root search (trials counted), `g⁻¹`, `ζ⁻¹` and its
+    /// `t` repeated squares.  O(trials·log p + t) products, no `2^t` term.
+    fn new(p: u64, t: u32, g: u64, setup: &mut BTreeMap<String, u64>) -> Result<Self, String> {
+        if t == 0 || t >= 63 || !(p - 1).is_multiple_of(1u64 << t) {
+            return Err(format!("pkm-semaev: 2^{t} does not divide p − 1"));
+        }
+        let g = g % p;
+        if g == 0 {
+            return Err("pkm-semaev: g must be non-zero".into());
+        }
+        let e = (p - 1) >> t;
+        let (mut mults, mut trials) = (0u64, 0u64);
+        let mut zeta = None;
+        for h in 2..p.min(1 << 20) {
+            trials += 1;
+            let z = pow_counted(h, e, p, &mut mults);
+            let mut w = z;
+            for _ in 0..t - 1 {
+                w = mulm(w, w, p);
+                mults += 1;
+            }
+            if w != 1 {
+                zeta = Some(z);
+                break;
+            }
+        }
+        let zeta = zeta.ok_or("pkm-semaev: no primitive 2^t-th root found")?;
+        if Some(zeta) != primitive_two_power_root(p, t) {
+            return Err("pkm-semaev: implicit root differs from the explicit V root".into());
+        }
+        let ginv = pow_counted(g, p - 2, p, &mut mults);
+        let mut c = pow_counted(zeta, p - 2, p, &mut mults);
+        let mut inv_pows = Vec::with_capacity(t as usize);
+        for k in 0..t {
+            inv_pows.push(c);
+            if k + 1 < t {
+                c = mulm(c, c, p);
+                mults += 1;
+            }
+        }
+        setup.insert("pkm_implicit_root_trials".into(), trials);
+        setup.insert("pkm_implicit_setup_fp_mults".into(), mults);
+        setup.insert("pkm_implicit_table_entries".into(), u64::from(t));
+        setup.insert("pkm_implicit_list_entries".into(), 0);
+        Ok(ImplicitKummer {
+            p,
+            t,
+            ginv,
+            inv_pows,
+            queries: Arc::default(),
+            query_mults: Arc::default(),
+            legendre: Arc::default(),
+            sqrts: Arc::default(),
+            grid_refusals: Arc::default(),
+        })
+    }
+
+    /// `Some(j)` when `x = g·ζ^j ∈ V`, else `None`; O(t²) products.
+    fn rank(&self, x: u64) -> Option<u32> {
+        let p = self.p;
+        let mut m = 0u64;
+        let out = (|| {
+            let x = x % p;
+            if x == 0 {
+                return None;
+            }
+            let mut r = mulm(x, self.ginv, p);
+            m += 1;
+            let mut s = r;
+            for _ in 0..self.t {
+                s = mulm(s, s, p);
+                m += 1;
+            }
+            if s != 1 {
+                return None;
+            }
+            let mut j = 0u32;
+            for k in 0..self.t {
+                let mut s = r;
+                for _ in 0..self.t - 1 - k {
+                    s = mulm(s, s, p);
+                    m += 1;
+                }
+                if s != 1 {
+                    j |= 1 << k;
+                    r = mulm(r, self.inv_pows[k as usize], p);
+                    m += 1;
+                }
+            }
+            (r == 1).then_some(j)
+        })();
+        self.queries.fetch_add(1, Ordering::Relaxed);
+        self.query_mults.fetch_add(m, Ordering::Relaxed);
+        out
+    }
+
+    /// `x ∈ V` and `x` carries a curve point (one Legendre symbol).
+    fn carries(&self, curve: &PrimeCurve, x: u64) -> bool {
+        if self.rank(x).is_none() {
+            return false;
+        }
+        self.legendre.fetch_add(1, Ordering::Relaxed);
+        curve.legendre(curve.rhs(x)) >= 0
+    }
+
+    fn counters(&self) -> [(&'static str, u64); 5] {
+        let g = |a: &AtomicU64| a.load(Ordering::Relaxed);
+        [
+            ("pkm_implicit_rank_queries", g(&self.queries)),
+            ("pkm_implicit_rank_fp_mults", g(&self.query_mults)),
+            ("pkm_implicit_legendre_symbols", g(&self.legendre)),
+            ("pkm_implicit_sqrt_solves", g(&self.sqrts)),
+            ("pkm_implicit_grid_refusals", g(&self.grid_refusals)),
+        ]
+    }
+}
+
+/// `V`'s rank map as the solver reads it: the explicit table, or the
+/// implicit Kummer decoder.
+#[derive(Clone, Debug)]
+enum VIndex {
+    Table(HashMap<u64, u32>),
+    Implicit(ImplicitKummer),
+}
+
+impl VIndex {
+    fn get(&self, x: &u64) -> Option<u32> {
+        match self {
+            VIndex::Table(m) => m.get(x).copied(),
+            VIndex::Implicit(k) => k.rank(*x),
+        }
+    }
+
+    fn contains_key(&self, x: &u64) -> bool {
+        self.get(x).is_some()
+    }
+}
+
 /// What a prepared run holds: the ring, the system split by powers of
 /// `x_R`, and the carrier table.
 struct Prepared {
@@ -1021,8 +1245,9 @@ struct Prepared {
     degrees: Vec<u32>,
     /// `V`, in canonical tower order.
     v: Vec<u64>,
-    /// Map from `x ∈ V` to its first index in `v` (canonical solution ordering).
-    v_rank: HashMap<u64, u32>,
+    /// Map from `x ∈ V` to its first index in `v` (canonical solution
+    /// ordering); the implicit decoder under `base=implicit`, with `v` empty.
+    v_rank: VIndex,
     /// For branches with dropped top tower variables on summand 0, the fixed values
     /// of `(0, j)` for `t - g_dropped .. t`.
     fixed_s0_top: Vec<(usize, u64)>,
@@ -1108,8 +1333,25 @@ pub struct PkmSemaevOracle {
     pair_lift: bool,
     pair_order: PairOrder,
     engine: PkmEngine,
+    /// Exact `m=2` negative-target filter: run the quadratic scan first and
+    /// invoke F4 only when the scan finds at least one abscissa pair.
+    scan_prescreen: bool,
+    /// Whole prescreen wall, including targets rejected before an F4 call.
+    scan_prescreen_wall_ns: u64,
     /// `F_V = ∏_{v ∈ V}(X − v)` for `engine=resgcd`, built on first use.
     resgcd_fv: Option<Vec<u64>>,
+    /// `base=implicit`: the Kummer base is used only through its tower
+    /// equations and the exponent decoder; the oracle reads no base list.
+    implicit: bool,
+    implicit_kummer: Option<ImplicitKummer>,
+    implicit_setup: BTreeMap<String, u64>,
+    /// `gcd=half`: `engine=resgcd` takes gcds by half-GCD (Newton division,
+    /// Thull–Yap recursion) instead of classical Euclid.
+    resgcd_half: bool,
+    /// `mul=ntt`: `engine=resgcd` multiplies by multi-prime NTT (with
+    /// transform reuse in the half-GCD's matrix steps) wherever the size-aware
+    /// cost model (`UG_NTT_CONSIDER_MIN`) prices it below Karatsuba.
+    resgcd_ntt: bool,
     max_degree: u32,
     max_nnz: Option<u64>,
     stop_staircase: Option<usize>,
@@ -1120,6 +1362,7 @@ pub struct PkmSemaevOracle {
     guess: u32,
     /// Explicit `trace=0|1` override (`None` = auto-enable on `p >= 2^16`).
     trace_explicit: Option<bool>,
+    progress: bool,
     /// F4 trace (`trace=1` or default on `p >= 2^16`): learn one minimal-1-witness
     /// refutation trace per branch system at `prepare`, replay per target, and
     /// fall back cleanly to plain F4 on pivot vanish or non-refutation.
@@ -1232,6 +1475,102 @@ impl PkmSemaevOracle {
         );
     }
 
+    /// `record_projective_chart` on the witness's signed points
+    /// (`base=implicit`, where there is no base to index).
+    fn record_projective_chart_points(&mut self, curve: &PrimeCurve, pts: &[PrimePoint]) {
+        if self.mode != PkmMode::Projective || pts.len() != 3 {
+            return;
+        }
+        self.native.entry("pkm_invalid_rows".into()).or_insert(0);
+        let (a, b) = (pts[0], pts[1]);
+        let identity = !a.infinity && !b.infinity && a.x == b.x && addm(a.y, b.y, curve.p) == 0;
+        self.bump(
+            if identity {
+                "pkm_projective_identity_chart_hits"
+            } else {
+                "pkm_projective_affine_chart_hits"
+            },
+            1,
+        );
+    }
+
+    /// `base=implicit` sign lift: each leaf must be in `V` and carry a
+    /// point; its two points are `(x, ±y)` with `y = curve.sqrt(f(x))` first,
+    /// the order the explicit base stores them in; the sign search is the
+    /// odometer of [`lift_abscissae`], re-added on the counted ledger.
+    /// Returns the signed points and their implicit labels `2j + s`, `s = 0`
+    /// for the canonical (smaller) ordinate and `1` for the other.
+    pub fn implicit_lift(
+        &mut self,
+        curve: &PrimeCurve,
+        ops: &mut GroupOps,
+        xs: &[u64],
+        target: PrimePoint,
+    ) -> Option<(Vec<PrimePoint>, Vec<usize>)> {
+        let k = self.implicit_kummer.clone()?;
+        let p = curve.p;
+        let mut choices: Vec<Vec<(PrimePoint, usize)>> = Vec::with_capacity(xs.len());
+        for &x in xs {
+            let j = k.rank(x)? as usize;
+            let rhs = curve.rhs(x);
+            k.legendre.fetch_add(1, Ordering::Relaxed);
+            if curve.legendre(rhs) < 0 {
+                return None;
+            }
+            k.sqrts.fetch_add(1, Ordering::Relaxed);
+            let y = curve.sqrt(rhs)?;
+            // The canonical (smaller) ordinate first, as the explicit base
+            // stores `P` before `−P`.
+            let y0 = if y == 0 { 0 } else { y.min(p - y) };
+            if y0 == 0 {
+                choices.push(vec![(PrimePoint::affine(x, 0), 2 * j)]);
+            } else {
+                choices.push(vec![
+                    (PrimePoint::affine(x, y0), 2 * j),
+                    (PrimePoint::affine(x, p - y0), 2 * j + 1),
+                ]);
+            }
+        }
+        let mut current = vec![0usize; xs.len()];
+        loop {
+            let mut acc = curve.identity();
+            for (i, &c) in current.iter().enumerate() {
+                acc = curve.add(ops, acc, choices[i][c].0);
+            }
+            if acc == target {
+                let pts = current
+                    .iter()
+                    .enumerate()
+                    .map(|(i, &c)| choices[i][c].0)
+                    .collect();
+                let labels = current
+                    .iter()
+                    .enumerate()
+                    .map(|(i, &c)| choices[i][c].1)
+                    .collect();
+                return Some((pts, labels));
+            }
+            let mut i = 0;
+            loop {
+                if i == current.len() {
+                    return None;
+                }
+                current[i] += 1;
+                if current[i] < choices[i].len() {
+                    break;
+                }
+                current[i] = 0;
+                i += 1;
+            }
+        }
+    }
+
+    /// `base=implicit` decoder for a harness: the implicit label `j` of an
+    /// abscissa, or `None` outside `V` (or before `prepare`).
+    pub fn implicit_rank(&self, x: u64) -> Option<u32> {
+        self.implicit_kummer.as_ref()?.rank(x)
+    }
+
     /// `m` summands over the Kummer tower `g·μ_{2^t}`.
     pub fn new(m: u32, t: u32, g: u64) -> Self {
         PkmSemaevOracle {
@@ -1244,7 +1583,14 @@ impl PkmSemaevOracle {
             pair_lift: false,
             pair_order: PairOrder::UuQq,
             engine: PkmEngine::F4,
+            scan_prescreen: false,
+            scan_prescreen_wall_ns: 0,
             resgcd_fv: None,
+            implicit: false,
+            implicit_kummer: None,
+            implicit_setup: BTreeMap::new(),
+            resgcd_half: false,
+            resgcd_ntt: false,
             max_degree: 12,
             max_nnz: None,
             stop_staircase: None,
@@ -1252,6 +1598,7 @@ impl PkmSemaevOracle {
             crosscheck: false,
             guess: 0,
             trace_explicit: None,
+            progress: false,
             trace: false,
             inherit: true,
             descent: true,
@@ -1646,11 +1993,52 @@ impl PkmSemaevOracle {
                 ))
             }
         };
+        self.scan_prescreen = match params.get("prescreen") {
+            None | Some("none") => false,
+            Some("scan") if self.engine == PkmEngine::F4 && self.m == 2 => true,
+            Some("scan") => return Err("pkm-semaev: prescreen=scan needs engine=f4 and m=2".into()),
+            Some(o) => return Err(format!("pkm-semaev: prescreen is none or scan, not {o}")),
+        };
+        self.scan_prescreen_wall_ns = 0;
+        self.resgcd_half = match params.get("gcd") {
+            None | Some("classical") => false,
+            Some("half") => true,
+            Some(o) => return Err(format!("pkm-semaev: gcd is classical or half, not {o}")),
+        };
+        self.resgcd_ntt = match params.get("mul") {
+            None | Some("karatsuba") => false,
+            Some("ntt") => true,
+            Some(o) => return Err(format!("pkm-semaev: mul is karatsuba or ntt, not {o}")),
+        };
+        if (self.resgcd_half || self.resgcd_ntt) && self.engine != PkmEngine::ResGcd {
+            return Err("pkm-semaev: gcd=half and mul=ntt need engine=resgcd".into());
+        }
         match self.engine {
             PkmEngine::Exhaustive => self.totals.solver = "tower-exhaustive".into(),
-            PkmEngine::ResGcd => self.totals.solver = "univariate-resultant-gcd".into(),
+            PkmEngine::ResGcd => {
+                let gcd = if params.get("gcd") == Some("half") {
+                    "half-gcd"
+                } else {
+                    "gcd"
+                };
+                let mul = if params.get("mul") == Some("ntt") {
+                    "-ntt"
+                } else {
+                    ""
+                };
+                self.totals.solver = format!("univariate-resultant-{gcd}{mul}");
+            }
             PkmEngine::Scan => self.totals.solver = "quadratic-scan".into(),
-            PkmEngine::F4 => {}
+            PkmEngine::F4 if self.scan_prescreen => {
+                self.totals.solver = "f4-fp-tower-exact-scan-prescreen".into();
+                self.totals.op_unit =
+                    "F4 multiply-adds (elimination only; exact scan prescreen included in whole-call wall)"
+                        .into();
+            }
+            PkmEngine::F4 => {
+                self.totals.solver = "f4-fp-tower".into();
+                self.totals.op_unit = "F_p multiply-adds (elimination only)".into();
+            }
         }
         self.max_degree = params.u64_or("degree", 12)? as u32;
         self.max_nnz = params
@@ -1670,6 +2058,11 @@ impl PkmSemaevOracle {
                 1 => Some(true),
                 o => return Err(format!("pkm-semaev: trace is 0 or 1, not {o}")),
             },
+        };
+        self.progress = match params.u64_or("progress", 0)? {
+            0 => false,
+            1 if self.engine == PkmEngine::F4 => true,
+            _ => return Err("pkm-semaev: progress is 0 or 1 and needs engine=f4".into()),
         };
         if self.trace_explicit == Some(true)
             && (self.engine != PkmEngine::F4 || self.stop_staircase.is_some())
@@ -1693,6 +2086,14 @@ impl PkmSemaevOracle {
         }
         self.lifts = lifts >= 1;
         self.shared_req = lifts == 2;
+        if self.scan_prescreen
+            && (lifts != 0 || matches!(self.membership, Membership::T0Bits { .. }))
+        {
+            return Err(
+                "pkm-semaev: prescreen=scan needs lifts=0 and a direct base-abscissa membership form"
+                    .into(),
+            );
+        }
         if self.shared_req
             && (self.engine != PkmEngine::F4
                 || self.stop_staircase.is_some()
@@ -1729,9 +2130,9 @@ impl PkmSemaevOracle {
             ));
         }
         if self.engine != PkmEngine::F4 || !self.descent || self.crosscheck {
-            if !(2..=3).contains(&self.m) {
+            if !(2..=5).contains(&self.m) {
                 return Err(format!(
-                    "pkm-semaev: grid/crosscheck modes take m in 2..=3, not {}",
+                    "pkm-semaev: grid/crosscheck modes take m in 2..=5, not {}",
                     self.m
                 ));
             }
@@ -1763,6 +2164,28 @@ impl PkmSemaevOracle {
                 "pkm-semaev: {tower_variables} tower variables including projective selectors; the engine takes 1 to 64"
             ));
         }
+        self.implicit = match params.get("base") {
+            None | Some("explicit") => false,
+            Some("implicit") => true,
+            Some(o) => {
+                return Err(format!("pkm-semaev: base is explicit or implicit, not {o}"));
+            }
+        };
+        if self.implicit
+            && !(matches!(self.membership, Membership::Kummer)
+                && self.engine == PkmEngine::F4
+                && self.descent
+                && self.grid_crossover == 0
+                && !self.crosscheck
+                && !self.lifts
+                && self.guess == 0)
+        {
+            return Err(
+                "pkm-semaev: base=implicit needs the Kummer tower, engine=f4, descent=1, \
+                 grid_crossover=0, no crosscheck, lifts=0 and guess=0"
+                    .into(),
+            );
+        }
         Ok(())
     }
 
@@ -1790,6 +2213,20 @@ impl PkmSemaevOracle {
             None
         };
         let prep = self.build_system_with_sym(curve, param_sym.clone());
+        if matches!(self.membership, Membership::Kummer) {
+            // The explicit arm lists `V` (one product an entry) and maps it;
+            // the implicit arm lists nothing.
+            let n = prep.v.len() as u64;
+            self.implicit_setup.insert("pkm_v_list_entries".into(), n);
+            self.implicit_setup
+                .insert("pkm_v_list_fp_mults_uncharged".into(), n);
+            let ranked = match &prep.v_rank {
+                VIndex::Table(m) => m.len() as u64,
+                VIndex::Implicit(_) => 0,
+            };
+            self.implicit_setup
+                .insert("pkm_v_rank_entries".into(), ranked);
+        }
         let n_vars = prep.ring.n_vars();
         let mut degrees = prep.degrees.clone();
         if let Some(sym) = &param_sym {
@@ -1837,6 +2274,10 @@ impl PkmSemaevOracle {
     /// The F4 options of a run (the budget clock starts here).
     fn f4_options(&self) -> TowerF4Options {
         let mut opts = TowerF4Options::new(self.max_degree);
+        if self.progress {
+            opts = opts.on_progress(report_f4_progress);
+            opts.on_stop = Some(report_f4_stop);
+        }
         if let Some(b) = self.budget {
             opts = opts.with_budget(b);
         }
@@ -2031,6 +2472,9 @@ impl PkmSemaevOracle {
         let Some(prep) = self.prepared.as_ref() else {
             return false;
         };
+        if self.implicit {
+            return false;
+        }
         let v = prep.v.len() as u64;
         v.saturating_pow(self.m) <= self.grid_crossover
     }
@@ -2291,7 +2735,7 @@ impl PkmSemaevOracle {
                 (PkmMode::Full, _) => unreachable!("checked in read_params"),
                 (PkmMode::Projective, _) if self.pair_lift => {
                     let one = Pol::constant(n, 1, p);
-                    let leaves: Vec<_> = (0..m).map(|i| x(i)).collect();
+                    let leaves: Vec<_> = (0..m).map(&x).collect();
                     projective_s3_balanced_pairlift_m4(
                         &leaves,
                         (&xr, &one),
@@ -2468,6 +2912,7 @@ impl PkmSemaevOracle {
             })
             .collect();
         let v = match &self.membership {
+            Membership::Kummer if self.implicit => Vec::new(),
             Membership::Kummer => {
                 let zeta = primitive_two_power_root(p, self.t).expect("checked in prepare");
                 let mut v = Vec::with_capacity(1 << t);
@@ -2498,10 +2943,16 @@ impl PkmSemaevOracle {
                 dickson_abscissae(p, self.t, *lo, *c_top).expect("checked in prepare")
             }
         };
-        let mut v_rank = HashMap::with_capacity(v.len());
-        for (idx, &vx) in v.iter().enumerate() {
-            v_rank.entry(vx).or_insert(idx as u32);
-        }
+        let v_rank = match (&self.implicit_kummer, self.implicit) {
+            (Some(k), true) => VIndex::Implicit(k.clone()),
+            _ => {
+                let mut v_rank = HashMap::with_capacity(v.len());
+                for (idx, &vx) in v.iter().enumerate() {
+                    v_rank.entry(vx).or_insert(idx as u32);
+                }
+                VIndex::Table(v_rank)
+            }
+        };
         let rule_roots = Self::build_rule_root_cache(curve, &ring, &[]);
         Prepared {
             ring,
@@ -2650,6 +3101,12 @@ impl PkmSemaevOracle {
     /// Every unordered `(x_1, …, x_m) ∈ V^m` with `S_{m+1}(x, x_R) = 0`,
     /// `F_p` multiplications counted.  `first_only` stops at the first.
     fn grid(&self, curve: &PrimeCurve, x_r: u64, first_only: bool) -> (Vec<Vec<u64>>, u64) {
+        if let (true, Some(k)) = (self.implicit, &self.implicit_kummer) {
+            // `base=implicit` has no `V` list to enumerate: the fallback is
+            // refused and counted; the attempt stays censored.
+            k.grid_refusals.fetch_add(1, Ordering::Relaxed);
+            return (Vec::new(), 0);
+        }
         let p = curve.p;
         let (a, b) = self.s3_coefficients(curve);
         let v = &self.prepared.as_ref().expect("prepared").v;
@@ -2709,7 +3166,31 @@ impl PkmSemaevOracle {
                     }
                 }
             }
-            _ => unreachable!("read_params admits m ≤ 3"),
+            m => {
+                let m = m as usize;
+                let mut idx = vec![0usize; m];
+                loop {
+                    let xs: Vec<u64> = idx.iter().map(|&i| v[i]).collect();
+                    if Self::semaev_zero_m(curve, a, b, &xs, x_r, &mut mults) {
+                        out.push(xs);
+                        if first_only {
+                            return (out, mults);
+                        }
+                    }
+                    let mut k = m;
+                    loop {
+                        if k == 0 {
+                            return (out, mults);
+                        }
+                        k -= 1;
+                        idx[k] += 1;
+                        if idx[k] < v.len() {
+                            break;
+                        }
+                        idx[k] = 0;
+                    }
+                }
+            }
         }
         (out, mults)
     }
@@ -2807,7 +3288,7 @@ fn ug_product_tree(mut level: Vec<Vec<u64>>, p: u64, mults: &mut u64) -> Vec<u64
         let mut it = level.into_iter();
         while let Some(x) = it.next() {
             match it.next() {
-                Some(y) => next.push(ug_karatsuba(&x, &y, p, mults)),
+                Some(y) => next.push(ug_mul(&x, &y, p, mults)),
                 None => next.push(x),
             }
         }
@@ -2867,6 +3348,607 @@ fn ug_gcd_monic(a: Vec<u64>, b: Vec<u64>, p: u64, mults: &mut u64) -> Vec<u64> {
     r0
 }
 
+// ---------------------------------------------------------------------------
+// Subquadratic gcd for `engine=resgcd,gcd=half`: Newton-iteration division
+// and the recursive half-GCD (Thull–Yap), over `ug_karatsuba`. Polynomials
+// are trimmed `Vec<u64>` (low to high, empty = 0); every `F_p`
+// multiplication is counted in `*mults`, an inversion as `UG_INV_MULTS`.
+// ---------------------------------------------------------------------------
+
+/// Below this many quotient coefficients division is classical.
+const UG_FAST_DIV_MIN: usize = 64;
+/// Newton division also needs a divisor at least this long: counted, against
+/// monic remaindering at quotient/divisor shapes 2m/m and 4m/m (p = 65521),
+/// it costs 1.07x / 1.15x at m = 1024 and 0.80x / 0.86x at m = 2048 on
+/// Karatsuba, and 1.50x / 1.17x at m = 512 and 0.82x / 0.63x at m = 1024 on NTT.
+const UG_FAST_DIV_MIN_DIVISOR_KARATSUBA: usize = 2048;
+const UG_FAST_DIV_MIN_DIVISOR_NTT: usize = 1024;
+/// Below this degree the half-GCD runs classical Euclid steps. Measured
+/// with the counted multiplications (random monic pairs, p = 65521):
+/// half / classical = 2.1, 1.7, 1.3, 1.02, 0.78 at degree 512, 1024, 2048,
+/// 4096, 8192 with a threshold of 48, and 1.5, 1.3, 1.17, 0.95, 0.75 with
+/// 512, so 512 it is. Over Karatsuba (M(n) ~ n^1.58) the crossover against
+/// classical Euclid is near degree 4096.
+const UG_HGCD_MIN: usize = 512;
+
+type UgMat = [[Vec<u64>; 2]; 2];
+
+fn ug_deg(a: &[u64]) -> isize {
+    a.len() as isize - 1
+}
+
+fn ug_mul(a: &[u64], b: &[u64], p: u64, mults: &mut u64) -> Vec<u64> {
+    if ug_ntt_enabled(a.len().min(b.len()))
+        && ug_ntt_sums_cost(&[vec![(0, 1)]], &[a.len(), b.len()], p) < ug_kar_cost(a.len(), b.len())
+    {
+        return ug_mul_ntt(a, b, p, mults);
+    }
+    let mut r = ug_karatsuba(a, b, p, mults);
+    ug_trim(&mut r);
+    r
+}
+
+fn ug_add(a: &[u64], b: &[u64], p: u64) -> Vec<u64> {
+    let mut r: Vec<u64> = (0..a.len().max(b.len()))
+        .map(|i| addm(*a.get(i).unwrap_or(&0), *b.get(i).unwrap_or(&0), p))
+        .collect();
+    ug_trim(&mut r);
+    r
+}
+
+fn ug_sub(a: &[u64], b: &[u64], p: u64) -> Vec<u64> {
+    let mut r: Vec<u64> = (0..a.len().max(b.len()))
+        .map(|i| subm(*a.get(i).unwrap_or(&0), *b.get(i).unwrap_or(&0), p))
+        .collect();
+    ug_trim(&mut r);
+    r
+}
+
+fn ug_neg(a: &[u64], p: u64) -> Vec<u64> {
+    a.iter().map(|&c| subm(0, c, p)).collect()
+}
+
+/// `a` truncated mod `x^n`, trimmed.
+fn ug_trunc(a: &[u64], n: usize) -> Vec<u64> {
+    let mut r = a[..a.len().min(n)].to_vec();
+    ug_trim(&mut r);
+    r
+}
+
+/// `⌊a / x^k⌋`.
+fn ug_shr(a: &[u64], k: usize) -> Vec<u64> {
+    if a.len() <= k {
+        Vec::new()
+    } else {
+        a[k..].to_vec()
+    }
+}
+
+/// `g` with `f·g ≡ 1 (mod x^n)`, `f[0] ≠ 0`, by Newton iteration
+/// `g ← g·(2 − f·g)`.
+fn ug_inv_series(f: &[u64], n: usize, p: u64, mults: &mut u64) -> Vec<u64> {
+    let f0 = *f.first().expect("f(0) != 0");
+    debug_assert!(f0 != 0);
+    *mults += UG_INV_MULTS;
+    let mut g = vec![crate::cryptanalysis::residual_walk::pow_mod(f0, p - 2, p)];
+    let mut len = 1usize;
+    while len < n {
+        let len2 = (2 * len).min(n);
+        let fg = ug_trunc(&ug_mul(&ug_trunc(f, len2), &g, p, mults), len2);
+        let mut h = ug_neg(&fg, p);
+        if h.is_empty() {
+            h.push(0);
+        }
+        h[0] = addm(h[0], 2, p);
+        ug_trim(&mut h);
+        g = ug_trunc(&ug_mul(&g, &h, p, mults), len2);
+        len = len2;
+    }
+    g
+}
+
+/// `(q, r)` with `a = q·b + r`, `deg r < deg b`, classical (one inversion).
+fn ug_divmod_classical(a: &[u64], b: &[u64], p: u64, mults: &mut u64) -> (Vec<u64>, Vec<u64>) {
+    let db = b.len() - 1;
+    let mut r = a.to_vec();
+    ug_trim(&mut r);
+    if r.len() <= db {
+        return (Vec::new(), r);
+    }
+    let inv = crate::cryptanalysis::residual_walk::pow_mod(b[db], p - 2, p);
+    *mults += UG_INV_MULTS;
+    let mut q = vec![0u64; r.len() - db];
+    while r.len() > db {
+        let top = r.len() - 1;
+        let c = mulm(r[top], inv, p);
+        *mults += 1;
+        let shift = top - db;
+        q[shift] = c;
+        if c != 0 {
+            for j in 0..db {
+                r[shift + j] = subm(r[shift + j], mulm(c, b[j], p), p);
+            }
+            *mults += db as u64;
+        }
+        r.pop();
+        ug_trim(&mut r);
+    }
+    ug_trim(&mut q);
+    (q, r)
+}
+
+/// `(q, r)` with `a = q·b + r`, `deg r < deg b`; Newton division of the
+/// reversed polynomials when both quotient and divisor are long.
+fn ug_divmod(a: &[u64], b: &[u64], p: u64, mults: &mut u64) -> (Vec<u64>, Vec<u64>) {
+    assert!(!b.is_empty(), "division by zero polynomial");
+    if a.len() < b.len() {
+        return (Vec::new(), a.to_vec());
+    }
+    let n = a.len() - b.len() + 1; // quotient length
+    let min_divisor = if UG_USE_NTT.with(|c| c.get()) {
+        UG_FAST_DIV_MIN_DIVISOR_NTT
+    } else {
+        UG_FAST_DIV_MIN_DIVISOR_KARATSUBA
+    };
+    if n < UG_FAST_DIV_MIN || b.len() < min_divisor {
+        return ug_divmod_classical(a, b, p, mults);
+    }
+    let ra: Vec<u64> = a.iter().rev().copied().collect();
+    let rb: Vec<u64> = b.iter().rev().copied().collect();
+    let g = ug_inv_series(&ug_trunc(&rb, n), n, p, mults);
+    let mut qr = ug_trunc(&ug_mul(&ug_trunc(&ra, n), &g, p, mults), n);
+    qr.resize(n, 0);
+    let mut q: Vec<u64> = qr.into_iter().rev().collect();
+    ug_trim(&mut q);
+    let r = ug_trunc(&ug_sub(a, &ug_mul(b, &q, p, mults), p), b.len() - 1);
+    (q, r)
+}
+
+fn ug_mat_identity() -> UgMat {
+    [[vec![1], Vec::new()], [Vec::new(), vec![1]]]
+}
+
+/// `[[0, 1], [1, −q]] · m`.
+fn ug_mat_step(q: &[u64], m: &UgMat, p: u64, mults: &mut u64) -> UgMat {
+    let r0 = [m[1][0].clone(), m[1][1].clone()];
+    let r1 = [
+        ug_sub(&m[0][0], &ug_mul(q, &m[1][0], p, mults), p),
+        ug_sub(&m[0][1], &ug_mul(q, &m[1][1], p, mults), p),
+    ];
+    [r0, r1]
+}
+
+fn ug_mat_mul(a: &UgMat, b: &UgMat, p: u64, mults: &mut u64) -> UgMat {
+    let la = a.iter().flatten().map(Vec::len).max().unwrap_or(0);
+    let lb = b.iter().flatten().map(Vec::len).max().unwrap_or(0);
+    let polys: [&[u64]; 8] = [
+        &a[0][0], &a[0][1], &a[1][0], &a[1][1], &b[0][0], &b[0][1], &b[1][0], &b[1][1],
+    ];
+    let terms = [
+        vec![(0, 4), (1, 6)],
+        vec![(0, 5), (1, 7)],
+        vec![(2, 4), (3, 6)],
+        vec![(2, 5), (3, 7)],
+    ];
+    if ug_ntt_enabled(la.min(lb)) && {
+        // Shared transforms against the best separate products.
+        let lens: Vec<usize> = polys.iter().map(|x| x.len()).collect();
+        let separate: u64 = terms
+            .iter()
+            .flatten()
+            .map(|&(i, j)| ug_mul_cost(lens[i], lens[j], p))
+            .sum();
+        ug_ntt_sums_cost(&terms, &lens, p) < separate
+    } {
+        // One forward transform per entry, products summed before the inverse.
+        let mut o = ug_ntt_sums(&terms, &polys, p, mults).into_iter();
+        let mut nx = || o.next().expect("four outputs");
+        return [[nx(), nx()], [nx(), nx()]];
+    }
+    let e = |i: usize, j: usize, mults: &mut u64| {
+        ug_add(
+            &ug_mul(&a[i][0], &b[0][j], p, mults),
+            &ug_mul(&a[i][1], &b[1][j], p, mults),
+            p,
+        )
+    };
+    [
+        [e(0, 0, mults), e(0, 1, mults)],
+        [e(1, 0, mults), e(1, 1, mults)],
+    ]
+}
+
+fn ug_mat_apply(m: &UgMat, a: &[u64], b: &[u64], p: u64, mults: &mut u64) -> (Vec<u64>, Vec<u64>) {
+    let lm = m.iter().flatten().map(Vec::len).max().unwrap_or(0);
+    let polys: [&[u64]; 6] = [&m[0][0], &m[0][1], &m[1][0], &m[1][1], a, b];
+    let terms = [vec![(0, 4), (1, 5)], vec![(2, 4), (3, 5)]];
+    if ug_ntt_enabled(lm.min(a.len().max(b.len()))) && {
+        let lens: Vec<usize> = polys.iter().map(|x| x.len()).collect();
+        let separate: u64 = terms
+            .iter()
+            .flatten()
+            .map(|&(i, j)| ug_mul_cost(lens[i], lens[j], p))
+            .sum();
+        ug_ntt_sums_cost(&terms, &lens, p) < separate
+    } {
+        let mut o = ug_ntt_sums(&terms, &polys, p, mults).into_iter();
+        let c = o.next().expect("two outputs");
+        return (c, o.next().expect("two outputs"));
+    }
+    (
+        ug_add(
+            &ug_mul(&m[0][0], a, p, mults),
+            &ug_mul(&m[0][1], b, p, mults),
+            p,
+        ),
+        ug_add(
+            &ug_mul(&m[1][0], a, p, mults),
+            &ug_mul(&m[1][1], b, p, mults),
+            p,
+        ),
+    )
+}
+
+/// Half-GCD: for `deg a > deg b`, a matrix `M` (a product of Euclid
+/// quotient steps) with `M·(a, b) = (c, d)`, `deg c ≥ ⌈deg a / 2⌉ > deg d`.
+fn ug_hgcd(a: &[u64], b: &[u64], p: u64, mults: &mut u64) -> UgMat {
+    let da = ug_deg(a);
+    debug_assert!(da > ug_deg(b));
+    let m = ((da + 1) / 2) as usize;
+    if ug_deg(b) < m as isize {
+        return ug_mat_identity();
+    }
+    if (da as usize) < UG_HGCD_MIN {
+        // Classical Euclid steps until the remainder drops below degree m.
+        let mut mat = ug_mat_identity();
+        let (mut x, mut y) = (a.to_vec(), b.to_vec());
+        while ug_deg(&y) >= m as isize {
+            let (q, r) = ug_divmod_classical(&x, &y, p, mults);
+            mat = ug_mat_step(&q, &mat, p, mults);
+            x = y;
+            y = r;
+        }
+        return mat;
+    }
+    let r = ug_hgcd(&ug_shr(a, m), &ug_shr(b, m), p, mults);
+    let (d, e) = ug_mat_apply(&r, a, b, p, mults);
+    if ug_deg(&e) < m as isize {
+        return r;
+    }
+    let (q, f) = ug_divmod(&d, &e, p, mults);
+    let qr = ug_mat_step(&q, &r, p, mults);
+    if ug_deg(&f) < m as isize {
+        return qr;
+    }
+    let k = 2 * m - ug_deg(&e) as usize;
+    let s = ug_hgcd(&ug_shr(&e, k), &ug_shr(&f, k), p, mults);
+    ug_mat_mul(&s, &qr, p, mults)
+}
+
+/// Monic `gcd(a, b)` for monic `a` with `deg a ≥ 1`, by half-GCD steps
+/// (classical Euclid once the degree drops below `UG_HGCD_MIN`).
+fn ug_gcd_half(a: Vec<u64>, b: Vec<u64>, p: u64, mults: &mut u64) -> Vec<u64> {
+    let mut x = a;
+    let mut y = ug_divmod(&b, &x, p, mults).1;
+    loop {
+        if y.is_empty() {
+            ug_monic(&mut x, p, mults);
+            return x;
+        }
+        if x.len() <= UG_HGCD_MIN {
+            ug_monic(&mut x, p, mults);
+            return ug_gcd_monic(x, y, p, mults);
+        }
+        let mat = ug_hgcd(&x, &y, p, mults);
+        let (c, d) = ug_mat_apply(&mat, &x, &y, p, mults);
+        if d.is_empty() {
+            // The remainder sequence ended inside the half-GCD: c is the gcd.
+            x = c;
+            y = Vec::new();
+            continue;
+        }
+        let r = ug_divmod(&c, &d, p, mults).1;
+        x = d;
+        y = r;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Multi-prime NTT multiplication for `mul=ntt`. A sum of `c` products of
+// polynomials over F_p (p < 2^31) with transform length n has integer
+// coefficients below c·n·(p − 1)²; the fewest NTT primes whose product
+// exceeds that bound are used (two for a 16-bit p, three for a 31-bit p),
+// the exact integers are recovered by Garner CRT and reduced mod p.
+// `ug_ntt_sums` transforms each input once and accumulates the products of
+// each output pointwise before one inverse transform, which is how the
+// half-GCD's 2×2 matrix products are formed. Every modular multiplication
+// (twiddles, butterflies, pointwise products, scaling, CRT) counts as one.
+// ---------------------------------------------------------------------------
+
+/// `(prime, primitive root)`: 119·2^23 + 1, 5·2^25 + 1, 7·2^26 + 1.
+const UG_NTT_PRIMES: [(u64, u64); 3] = [(998_244_353, 3), (167_772_161, 3), (469_762_049, 3)];
+/// With `mul=ntt`, a product or matrix step whose operands are at least this
+/// long is costed both ways and takes the cheaper path: `ug_kar_cost`
+/// against `ug_ntt_sums_cost`, which sees the padded transform length (a
+/// product of two length-(2^k + 1) factors pads to nearly 2× and loses to
+/// Karatsuba where a power-of-two-friendly one wins), the prime count and
+/// the transform reuse of the half-GCD's matrix steps. Replaces the fixed
+/// thresholds 512 (products) and 256 (matrix steps).
+const UG_NTT_CONSIDER_MIN: usize = 64;
+
+thread_local! {
+    static UG_KAR_COST_MEMO: std::cell::RefCell<HashMap<(usize, usize), u64>> =
+        std::cell::RefCell::new(HashMap::new());
+}
+
+/// Multiplications `ug_karatsuba` counts on factors of lengths `la`, `lb`
+/// when the first factor has no zero coefficient (the schoolbook base skips
+/// zero coefficients, so the real count can only be lower).
+fn ug_kar_cost(la: usize, lb: usize) -> u64 {
+    if la == 0 || lb == 0 {
+        return 0;
+    }
+    if la.min(lb) < UG_KARATSUBA_MIN {
+        return (la * lb) as u64;
+    }
+    if let Some(c) = UG_KAR_COST_MEMO.with(|m| m.borrow().get(&(la, lb)).copied()) {
+        return c;
+    }
+    let h = la.max(lb) / 2;
+    let split = |l: usize| if l <= h { (l, 0) } else { (h, l - h) };
+    let (a0, a1) = split(la);
+    let (b0, b1) = split(lb);
+    let c = ug_kar_cost(a0, b0) + ug_kar_cost(a1, b1) + ug_kar_cost(a0.max(a1), b0.max(b1));
+    UG_KAR_COST_MEMO.with(|m| m.borrow_mut().insert((la, lb), c));
+    c
+}
+
+/// Estimated cost of `ug_mul` on lengths `la × lb` under the current mode.
+fn ug_mul_cost(la: usize, lb: usize, p: u64) -> u64 {
+    let kar = ug_kar_cost(la, lb);
+    if la.min(lb) >= UG_NTT_CONSIDER_MIN && UG_USE_NTT.with(|c| c.get()) {
+        kar.min(ug_ntt_sums_cost(&[vec![(0, 1)]], &[la, lb], p))
+    } else {
+        kar
+    }
+}
+
+thread_local! {
+    /// `mul=ntt` for the resgcd engine: products and the half-GCD's matrix
+    /// steps use the NTT where the cost model prices it lower.
+    /// Set and restored around one
+    /// solver call.
+    static UG_USE_NTT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+fn ug_ntt_enabled(len: usize) -> bool {
+    len >= UG_NTT_CONSIDER_MIN && UG_USE_NTT.with(|c| c.get())
+}
+
+fn ug_ntt_pow(mut b: u64, mut e: u64, m: u64) -> u64 {
+    let mut r = 1u64;
+    b %= m;
+    while e > 0 {
+        if e & 1 == 1 {
+            r = r * b % m;
+        }
+        b = b * b % m;
+        e >>= 1;
+    }
+    r
+}
+
+/// Twiddle table for length-`n` transforms modulo `m`: stage `s` (half-size
+/// `h = 2^s`) occupies `[h, 2h)` with `w_{2h}^k`, `k < h`. `n − 1` products.
+fn ug_ntt_twiddles(n: usize, m: u64, g: u64, invert: bool, mults: &mut u64) -> Vec<u64> {
+    let mut tw = vec![0u64; n.max(2)];
+    let mut h = 1usize;
+    while h < n {
+        let mut w = ug_ntt_pow(g, (m - 1) / (2 * h) as u64, m);
+        if invert {
+            w = ug_ntt_pow(w, m - 2, m);
+        }
+        let mut x = 1u64;
+        for k in 0..h {
+            tw[h + k] = x;
+            x = x * w % m;
+        }
+        *mults += h as u64 + 2 * UG_INV_MULTS;
+        h <<= 1;
+    }
+    tw
+}
+
+/// In-place iterative radix-2 transform with a precomputed twiddle table;
+/// `(n/2)·log2 n` multiplications (the inverse's 1/n scaling is applied by
+/// the caller, folded into the CRT input).
+fn ug_ntt(a: &mut [u64], tw: &[u64], m: u64, mults: &mut u64) {
+    let n = a.len();
+    let mut j = 0usize;
+    for i in 1..n {
+        let mut bit = n >> 1;
+        while j & bit != 0 {
+            j ^= bit;
+            bit >>= 1;
+        }
+        j |= bit;
+        if i < j {
+            a.swap(i, j);
+        }
+    }
+    let mut h = 1usize;
+    while h < n {
+        for start in (0..n).step_by(2 * h) {
+            for k in 0..h {
+                let u = a[start + k];
+                let v = a[start + k + h] * tw[h + k] % m;
+                a[start + k] = if u + v >= m { u + v - m } else { u + v };
+                a[start + k + h] = if u >= v { u - v } else { u + m - v };
+            }
+        }
+        *mults += (n / 2) as u64;
+        h <<= 1;
+    }
+}
+
+/// For each output `o`, `Σ_{(i, j) ∈ terms[o]} polys[i] · polys[j]` over F_p.
+/// Transform length `n`, prime count `k`, per-output lengths and the used
+/// inputs of `ug_ntt_sums` on inputs of lengths `lens`; `None` when every
+/// output is zero. Shared with `ug_ntt_sums_cost`, so the cost model and the
+/// computation cannot drift apart.
+fn ug_ntt_plan(
+    terms: &[Vec<(usize, usize)>],
+    lens: &[usize],
+    p: u64,
+) -> Option<(usize, usize, Vec<usize>, Vec<bool>)> {
+    let out_len: Vec<usize> = terms
+        .iter()
+        .map(|t| {
+            t.iter()
+                .filter(|&&(i, j)| lens[i] > 0 && lens[j] > 0)
+                .map(|&(i, j)| lens[i] + lens[j] - 1)
+                .max()
+                .unwrap_or(0)
+        })
+        .collect();
+    let max_len = out_len.iter().copied().max().unwrap_or(0);
+    if max_len == 0 {
+        return None;
+    }
+    let n = max_len.next_power_of_two();
+    let c = terms.iter().map(|t| t.len()).max().unwrap_or(1) as f64;
+    let bound = c * n as f64 * ((p - 1) as f64).powi(2);
+    let mut k = 1usize;
+    let mut prod = UG_NTT_PRIMES[0].0 as f64;
+    while prod <= bound * 1.000_001 {
+        assert!(k < UG_NTT_PRIMES.len(), "NTT CRT range exceeded");
+        prod *= UG_NTT_PRIMES[k].0 as f64;
+        k += 1;
+    }
+    let used: Vec<bool> = (0..lens.len())
+        .map(|i| {
+            lens[i] > 0
+                && terms
+                    .iter()
+                    .any(|t| t.iter().any(|&(a, b)| a == i || b == i))
+        })
+        .collect();
+    Some((n, k, out_len, used))
+}
+
+/// The multiplications `ug_ntt_sums` counts on inputs of lengths `lens`,
+/// computed from the plan alone (an exact replica of its accounting).
+fn ug_ntt_sums_cost(terms: &[Vec<(usize, usize)>], lens: &[usize], p: u64) -> u64 {
+    let Some((n, k, out_len, used)) = ug_ntt_plan(terms, lens, p) else {
+        return 0;
+    };
+    let logn = n.trailing_zeros() as u64;
+    let n64 = n as u64;
+    let twiddles = 2 * ((n64 - 1) + 2 * UG_INV_MULTS * logn);
+    let forward = used.iter().filter(|&&u| u).count() as u64 * (n64 / 2) * logn;
+    let mut per_output = 0u64;
+    for t in terms {
+        let pairs = t.iter().filter(|&&(i, j)| used[i] && used[j]).count() as u64;
+        per_output += pairs * n64;
+        if pairs > 0 {
+            per_output += (n64 / 2) * logn + n64;
+        }
+    }
+    let per_prime = twiddles + UG_INV_MULTS + forward + per_output;
+    let crt = 2 * UG_INV_MULTS + 2 + [0u64, 0, 2, 5][k] * out_len.iter().sum::<usize>() as u64;
+    k as u64 * per_prime + crt
+}
+
+fn ug_ntt_sums(
+    terms: &[Vec<(usize, usize)>],
+    polys: &[&[u64]],
+    p: u64,
+    mults: &mut u64,
+) -> Vec<Vec<u64>> {
+    let lens: Vec<usize> = polys.iter().map(|x| x.len()).collect();
+    let Some((n, k, out_len, used)) = ug_ntt_plan(terms, &lens, p) else {
+        return vec![Vec::new(); terms.len()];
+    };
+    let mut res: Vec<Vec<Vec<u64>>> = Vec::with_capacity(k);
+    for &(m, g) in &UG_NTT_PRIMES[..k] {
+        let tw = ug_ntt_twiddles(n, m, g, false, mults);
+        let itw = ug_ntt_twiddles(n, m, g, true, mults);
+        let inv_n = ug_ntt_pow(n as u64, m - 2, m);
+        *mults += UG_INV_MULTS;
+        let fwd: Vec<Option<Vec<u64>>> = (0..polys.len())
+            .map(|i| {
+                used[i].then(|| {
+                    let mut f: Vec<u64> = polys[i].iter().map(|&x| x % m).collect();
+                    f.resize(n, 0);
+                    ug_ntt(&mut f, &tw, m, mults);
+                    f
+                })
+            })
+            .collect();
+        let mut outs = Vec::with_capacity(terms.len());
+        for t in terms {
+            let mut acc = vec![0u64; n];
+            let mut any = false;
+            for &(i, j) in t {
+                if let (Some(fi), Some(fj)) = (&fwd[i], &fwd[j]) {
+                    for (s, (x, y)) in acc.iter_mut().zip(fi.iter().zip(fj)) {
+                        *s = (*s + x * y) % m;
+                    }
+                    *mults += n as u64;
+                    any = true;
+                }
+            }
+            if any {
+                ug_ntt(&mut acc, &itw, m, mults);
+                for x in acc.iter_mut() {
+                    *x = *x * inv_n % m;
+                }
+                *mults += n as u64;
+            }
+            outs.push(acc);
+        }
+        res.push(outs);
+    }
+    // Garner: x = x1 + x2·m1 (+ x3·m1·m2), reduced mod p.
+    let (m1, m2, m3) = (UG_NTT_PRIMES[0].0, UG_NTT_PRIMES[1].0, UG_NTT_PRIMES[2].0);
+    let inv_m1_m2 = ug_ntt_pow(m1 % m2, m2 - 2, m2);
+    let inv_m1m2_m3 = ug_ntt_pow((m1 % m3) * (m2 % m3) % m3, m3 - 2, m3);
+    let (m1_p, m1m2_p) = (m1 % p, mulm(m1 % p, m2 % p, p));
+    *mults += 2 * UG_INV_MULTS + 2;
+    let mut out = Vec::with_capacity(terms.len());
+    for (o, &len) in out_len.iter().enumerate() {
+        let mut v = Vec::with_capacity(len);
+        for i in 0..len {
+            let x1 = res[0][o][i];
+            let val = match k {
+                1 => x1 % p,
+                2 => {
+                    let x2 = ((res[1][o][i] + m2 - x1 % m2) % m2) * inv_m1_m2 % m2;
+                    (x1 % p + mulm(x2 % p, m1_p, p)) % p
+                }
+                _ => {
+                    let x2 = ((res[1][o][i] + m2 - x1 % m2) % m2) * inv_m1_m2 % m2;
+                    let t = (res[2][o][i] + m3 - x1 % m3) % m3;
+                    let t = (t + m3 - x2 % m3 * (m1 % m3) % m3) % m3;
+                    let x3 = t * inv_m1m2_m3 % m3;
+                    (x1 % p + mulm(x2 % p, m1_p, p) + mulm(x3 % p, m1m2_p, p)) % p
+                }
+            };
+            v.push(val);
+        }
+        *mults += [0u64, 0, 2, 5][k] * len as u64;
+        ug_trim(&mut v);
+        out.push(v);
+    }
+    out
+}
+
+fn ug_mul_ntt(a: &[u64], b: &[u64], p: u64, mults: &mut u64) -> Vec<u64> {
+    ug_ntt_sums(&[vec![(0, 1)]], &[a, b], p, mults)
+        .pop()
+        .expect("one output")
+}
+
 impl PkmSemaevOracle {
     /// `engine=resgcd` (`m = 2`): every unordered `(x_1, x_2) ∈ V²` with
     /// `S₃(x_1, x_2, x_R) = 0`, in `grid()` order, and the `F_p`
@@ -2917,7 +3999,11 @@ impl PkmSemaevOracle {
         let tree0 = mults;
         let r = ug_product_tree(leaves, p, &mut mults);
         let tree = mults - tree0;
-        let g = ug_gcd_monic(fv, r, p, &mut mults);
+        let g = if self.resgcd_half {
+            ug_gcd_half(fv, r, p, &mut mults)
+        } else {
+            ug_gcd_monic(fv, r, p, &mut mults)
+        };
         let gcd_mults = mults - tree0 - tree;
         self.bump("pkm_resgcd_tree_fp_mults", tree);
         self.bump("pkm_resgcd_gcd_fp_mults", gcd_mults);
@@ -3058,7 +4144,11 @@ impl PkmSemaevOracle {
             };
             let t1 = mults;
             tree += t1 - t0;
-            let g = ug_gcd_monic(fv.clone(), r, p, &mut mults);
+            let g = if self.resgcd_half {
+                ug_gcd_half(fv.clone(), r, p, &mut mults)
+            } else {
+                ug_gcd_monic(fv.clone(), r, p, &mut mults)
+            };
             gcdm += mults - t1;
             if g.len() <= 1 {
                 continue;
@@ -3098,11 +4188,10 @@ impl PkmSemaevOracle {
         (out, mults)
     }
 
-    /// `engine=scan` (`m = 2`): for each `x_1 ∈ V`, the roots `X` of the
-    /// quadratic `S₃(x_1, X, x_R)` (one square root), kept when `X ∈ V`
-    /// with index at least `x_1`'s, in `grid()` order. Lookups are counted
-    /// separately (`pkm_scan_lookups`), not as multiplications.
-    fn scan(&mut self, curve: &PrimeCurve, x_r: u64) -> (Vec<Vec<u64>>, u64) {
+    /// Exact `m = 2` scan shared by `engine=scan` and the F4 negative-target
+    /// prescreen. For each `x_1 ∈ V`, solve the quadratic
+    /// `S₃(x_1, X, x_R)` and retain roots `X ∈ V` in `grid()` order.
+    fn scan_solutions(&self, curve: &PrimeCurve, x_r: u64) -> (Vec<Vec<u64>>, u64, u64) {
         let (a, b) = self.s3_coefficients(curve);
         let prep = self.prepared.as_ref().expect("prepared");
         let v = &prep.v;
@@ -3115,7 +4204,7 @@ impl PkmSemaevOracle {
             let mut js: Vec<usize> = Vec::new();
             for x in roots {
                 lookups += 1;
-                if let Some(&j) = rank.get(&x) {
+                if let Some(j) = rank.get(&x) {
                     let j = j as usize;
                     if j >= i && !js.contains(&j) {
                         js.push(j);
@@ -3127,6 +4216,13 @@ impl PkmSemaevOracle {
                 out.push(vec![v[i], v[j]]);
             }
         }
+        (out, mults, lookups)
+    }
+
+    /// `engine=scan` (`m = 2`), with membership lookups counted apart from
+    /// field multiplications.
+    fn scan(&mut self, curve: &PrimeCurve, x_r: u64) -> (Vec<Vec<u64>>, u64) {
+        let (out, mults, lookups) = self.scan_solutions(curve, x_r);
         self.bump("pkm_scan_lookups", lookups);
         (out, mults)
     }
@@ -3469,7 +4565,7 @@ impl PkmSemaevOracle {
             b: u64,
             x_r: u64,
             shared_lift_xs: Option<&[u64]>,
-            root_v_rank: &HashMap<u64, u32>,
+            root_v_rank: &VIndex,
             rule_roots: &HashMap<(u64, u64, u64, u64), Vec<u64>>,
             branch_v_set: &Option<HashSet<u64>>,
             mut cur_ring: TowerRing,
@@ -3878,16 +4974,16 @@ impl PkmSemaevOracle {
 
         let canonicalize = |list: &mut Vec<Vec<u64>>| {
             for xs in list.iter_mut() {
-                xs.sort_by_key(|x| root_v_rank.get(x).copied().unwrap_or(u32::MAX));
+                xs.sort_by_key(|x| root_v_rank.get(x).unwrap_or(u32::MAX));
             }
             list.sort_by(|u, w| {
                 let ku: Vec<u32> = u
                     .iter()
-                    .map(|x| root_v_rank.get(x).copied().unwrap_or(u32::MAX))
+                    .map(|x| root_v_rank.get(x).unwrap_or(u32::MAX))
                     .collect();
                 let kw: Vec<u32> = w
                     .iter()
-                    .map(|x| root_v_rank.get(x).copied().unwrap_or(u32::MAX))
+                    .map(|x| root_v_rank.get(x).unwrap_or(u32::MAX))
                     .collect();
                 ku.cmp(&kw)
             });
@@ -4278,10 +5374,19 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
             ("tree", "balanced only for m=4,mode=projective; omitted selects the left chain"),
             ("pair_lift", "1: use two q=x1*x2 auxiliaries with the balanced projective m=4 Kummer pair links"),
             ("pair_order", "uuqq (default), qquu or uquq: F4 free-variable order for the q-only pair lift"),
+            ("progress", "1: emit opt-in F4 stage progress to stderr; diagnostic only"),
             (
                 "engine",
-                "f4 (f4_fp_tower, default) or exhaustive (the V^m grid reference)",
+                "f4 (f4_fp_tower, default), exhaustive (the V^m grid reference), resgcd \
+                 (univariate resultant + gcd with F_V; m = 2, 3) or scan (per-v quadratic + \
+                 hash membership; m = 2)",
             ),
+            (
+                "prescreen",
+                "engine=f4,m=2 only: scan runs the exact per-v quadratic decision first; an empty target skips F4, while a positive target runs unchanged F4",
+            ),
+            ("gcd", "engine=resgcd only: classical (Euclid, default) or half (half-GCD)"),
+            ("mul", "engine=resgcd only: karatsuba (default) or ntt (multi-prime NTT)"),
             ("degree", "F4 degree bound, default 12"),
             (
                 "max_nnz",
@@ -4493,6 +5598,19 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
                 return self.finish_prepare(curve, 0);
             }
         }
+        if self.implicit {
+            // No base list: the tower is defined by `(t, g)`.  The stub base
+            // must be empty, so no later step can read a list unnoticed.
+            if !fb.points.is_empty() || !fb.abscissa_list.is_empty() {
+                return Err("pkm-semaev: base=implicit takes the empty stub base".into());
+            }
+            let mut setup = BTreeMap::new();
+            self.implicit_kummer = Some(ImplicitKummer::new(p, self.t, self.g, &mut setup)?);
+            self.implicit_setup = setup;
+            return self.finish_prepare(curve, 0);
+        }
+        self.implicit_kummer = None;
+        self.implicit_setup.clear();
         primitive_two_power_root(p, self.t)
             .ok_or_else(|| format!("pkm-semaev: 2^{} does not divide p − 1", self.t))?;
         // The base must be this tower: every abscissa x has (x/g)^(2^t) = 1.
@@ -4526,6 +5644,7 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
         m.extend(self.constructor_native.clone());
         m.extend(self.trace_setup.clone());
         m.extend(self.t0_setup.clone());
+        m.extend(self.implicit_setup.clone());
         if let Some(f) = &self.fiber {
             m.insert("pkm_fiber_size".into(), f.size() as u64);
             m.insert("pkm_fiber_cofactor".into(), f.h);
@@ -4644,11 +5763,29 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
                 snapshot["grid_extraction_attempted"] = serde_json::json!(false);
             }
         }
+        if self.scan_prescreen {
+            let started = Instant::now();
+            let (scan_solutions, mults, lookups) = self.scan_solutions(curve, x_r);
+            let wall_ns = started.elapsed().as_nanos() as u64;
+            self.scan_prescreen_wall_ns = self.scan_prescreen_wall_ns.saturating_add(wall_ns);
+            self.bump("pkm_scan_prescreen_calls", 1);
+            self.bump("pkm_scan_prescreen_fp_mults", mults);
+            self.bump("pkm_scan_prescreen_lookups", lookups);
+            self.bump("pkm_scan_prescreen_wall_ns", wall_ns);
+            if scan_solutions.is_empty() {
+                self.bump("pkm_scan_prescreen_rejected", 1);
+                return None;
+            }
+            self.bump("pkm_scan_prescreen_positive", 1);
+        }
         let solutions = match self.engine {
             PkmEngine::ResGcd | PkmEngine::Scan => {
                 let started = Instant::now();
                 let (sols, mults) = if self.engine == PkmEngine::ResGcd {
-                    self.resgcd(curve, x_r)
+                    UG_USE_NTT.with(|c| c.set(self.resgcd_ntt));
+                    let out = self.resgcd(curve, x_r);
+                    UG_USE_NTT.with(|c| c.set(false));
+                    out
                 } else {
                     self.scan(curve, x_r)
                 };
@@ -4846,12 +5983,24 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
                         } else {
                             f4_tower(&sys, &ring, &opts)
                         };
+                        let undecided = !rep.inconsistent
+                            && rep.staircase_at_stop.is_none()
+                            && (rep.timed_out || rep.oversize || rep.pairs_above_bound > 0);
+                        if self.progress {
+                            report_oracle_phase("f4_returned", &rep);
+                        }
                         if let Some(snapshot) = &mut self.dataset_artifact {
-                            snapshot["f4_basis"] = serde_json::json!(rep
-                                .basis
-                                .iter()
-                                .map(Self::polynomial_artifact)
-                                .collect::<Vec<_>>());
+                            if undecided {
+                                snapshot["f4_basis"] = serde_json::json!([]);
+                                snapshot["f4_basis_omitted"] = serde_json::json!(true);
+                            } else {
+                                snapshot["f4_basis"] = serde_json::json!(rep
+                                    .basis
+                                    .iter()
+                                    .map(Self::polynomial_artifact)
+                                    .collect::<Vec<_>>());
+                            }
+                            let full_debug = (!undecided).then(|| format!("{rep:#?}"));
                             snapshot["f4_report"] = serde_json::json!({"inconsistent":rep.inconsistent,
                                 "timed_out":rep.timed_out,"oversize":rep.oversize,"degree_reached":rep.degree_reached,
                                 "observed_productive_degree_max":rep.solving_degree_max,"pairs_above_bound":rep.pairs_above_bound,
@@ -4860,11 +6009,11 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
                                 "tower_pairs_reduced":rep.tower_pairs_reduced,"pairs_product_skipped":rep.pairs_product_skipped,
                                 "pairs_chain_skipped":rep.pairs_chain_skipped,"reducer_rows":rep.reducer_rows,
                                 "stopped_step":&rep.stopped_step,
-                                "full_exposed_native_report_debug":format!("{rep:#?}")});
+                                "full_exposed_native_report_debug":full_debug});
                         }
-                        let undecided = !rep.inconsistent
-                            && rep.staircase_at_stop.is_none()
-                            && (rep.timed_out || rep.oversize || rep.pairs_above_bound > 0);
+                        if self.progress {
+                            report_oracle_phase("snapshot_done", &rep);
+                        }
                         let mut extra = BTreeMap::new();
                         extra.insert("max_cols_max".to_string(), rep.max_cols as u64);
                         extra.insert("max_rows_max".to_string(), rep.max_rows as u64);
@@ -4915,6 +6064,10 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
                             Membership::T0Bits { q: Some(q), .. } => xs
                                 .iter()
                                 .all(|&xw| self.t0_map.contains_key(&subm(xw, q.s, curve.p))),
+                            _ if self.implicit => self
+                                .implicit_kummer
+                                .as_ref()
+                                .is_some_and(|k| xs.iter().all(|&x| k.carries(curve, x))),
                             _ => xs.iter().all(|x| fb.x_index.contains_key(x)),
                         });
                         gathered_sols.extend(br_sols);
@@ -4957,11 +6110,11 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
                         gathered_sols.sort_by(|u, w| {
                             let ku: Vec<u32> = u
                                 .iter()
-                                .map(|x| root_v_rank.get(x).copied().unwrap_or(u32::MAX))
+                                .map(|x| root_v_rank.get(x).unwrap_or(u32::MAX))
                                 .collect();
                             let kw: Vec<u32> = w
                                 .iter()
-                                .map(|x| root_v_rank.get(x).copied().unwrap_or(u32::MAX))
+                                .map(|x| root_v_rank.get(x).unwrap_or(u32::MAX))
                                 .collect();
                             ku.cmp(&kw)
                         });
@@ -5026,6 +6179,15 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
                 counters.lift_failures += 1;
                 continue;
             }
+            if self.implicit {
+                if let Some((pts, labels)) = self.implicit_lift(curve, ops, xs, point) {
+                    self.bump("pkm_basis_dfs_verified_tuples", 1);
+                    self.record_projective_chart_points(curve, &pts);
+                    return Some(labels);
+                }
+                counters.lift_failures += 1;
+                continue;
+            }
             if xs.iter().all(|x| fb.x_index.contains_key(x)) {
                 if let Some(idx) = lift_abscissae(curve, fb, ops, xs, point) {
                     if self.engine == PkmEngine::F4 && self.use_descent_extraction() {
@@ -5042,7 +6204,13 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
     }
 
     fn relation_counters(&self) -> BTreeMap<String, u64> {
-        self.native.clone()
+        let mut m = self.native.clone();
+        if let Some(k) = &self.implicit_kummer {
+            for (key, v) in k.counters() {
+                m.insert(key.into(), v);
+            }
+        }
+        m
     }
 
     fn last_system(&self) -> Option<SystemShape> {
@@ -5050,7 +6218,15 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
     }
 
     fn solver_totals(&self) -> Option<SolverTotals> {
-        Some(self.totals.clone())
+        let mut totals = self.totals.clone();
+        if self.scan_prescreen {
+            // Rejected targets never enter F4, so their scan time is not part
+            // of any per-call F4 report. Add every prescreen here; the custom
+            // unit deliberately has no pinned count conversion and is priced
+            // from this whole solver wall.
+            totals.wall_ns = totals.wall_ns.saturating_add(self.scan_prescreen_wall_ns);
+        }
+        Some(totals)
     }
 }
 
@@ -5148,6 +6324,169 @@ mod tests {
     /// coefficients of `(a0 + a1)(b0 + b1)` cancel often (the t = 11
     /// resgcd disagreements came from a cancelled `z1` leaving `z0`/`z2`
     /// overhang unsubtracted), on balanced and unbalanced lengths.
+    /// Newton division equals classical division, and the half-GCD
+    /// satisfies its degree postcondition and returns classical Euclid's
+    /// monic gcd, on random and planted-common-factor inputs over tiny and
+    /// 16-bit primes (degenerate remainder sequences are common for p = 3).
+    /// The multi-prime NTT product equals schoolbook (two primes for a
+    /// 16-bit p, three for a 31-bit p), the transform-sharing matrix steps
+    /// equal their Karatsuba forms, and the half-GCD on NTT returns
+    /// classical Euclid's gcd.
+    /// The dispatch cost models match the counted multiplications: the NTT
+    /// model exactly (any lengths, single products and the matrix shapes),
+    /// the Karatsuba model as an upper bound within 1 %.
+    #[test]
+    fn ntt_and_karatsuba_cost_models_match_counts() {
+        let mut rng = StdRng::seed_from_u64(4242);
+        for p in [65_521u64, 2_147_483_647] {
+            for _ in 0..40 {
+                let (la, lb) = (rng.gen_range(1..3000usize), rng.gen_range(1..3000usize));
+                let a: Vec<u64> = (0..la).map(|_| rng.gen_range(1..p)).collect();
+                let b: Vec<u64> = (0..lb).map(|_| rng.gen_range(1..p)).collect();
+                let mut kar = 0u64;
+                ug_karatsuba(&a, &b, p, &mut kar);
+                // a0 + a1 sums can vanish mod p and the schoolbook base skips
+                // zero coefficients, so the count may fall slightly short.
+                let model = ug_kar_cost(la, lb);
+                assert!(
+                    kar <= model && model - kar <= model / 100,
+                    "karatsuba model {la} x {lb}: {model} vs {kar}"
+                );
+                let mut ntt = 0u64;
+                ug_mul_ntt(&a, &b, p, &mut ntt);
+                assert_eq!(
+                    ug_ntt_sums_cost(&[vec![(0, 1)]], &[la, lb], p),
+                    ntt,
+                    "ntt model {la} x {lb}"
+                );
+            }
+            // 2x2 matrix product shape, with one zero entry.
+            let lens = [700usize, 0, 300, 650, 512, 513, 1, 1000];
+            let polys: Vec<Vec<u64>> = lens
+                .iter()
+                .map(|&l| (0..l).map(|_| rng.gen_range(1..p)).collect())
+                .collect();
+            let refs: Vec<&[u64]> = polys.iter().map(|v| v.as_slice()).collect();
+            let terms = [
+                vec![(0, 4), (1, 6)],
+                vec![(0, 5), (1, 7)],
+                vec![(2, 4), (3, 6)],
+                vec![(2, 5), (3, 7)],
+            ];
+            let mut got = 0u64;
+            ug_ntt_sums(&terms, &refs, p, &mut got);
+            assert_eq!(
+                ug_ntt_sums_cost(&terms, &lens, p),
+                got,
+                "ntt matrix model p = {p}"
+            );
+        }
+    }
+
+    #[test]
+    fn ntt_products_and_ntt_half_gcd_match_classical() {
+        let mut rng = StdRng::seed_from_u64(1201);
+        let rand_poly = |rng: &mut StdRng, len: usize, p: u64| -> Vec<u64> {
+            let mut v: Vec<u64> = (0..len).map(|_| rng.gen_range(0..p)).collect();
+            *v.last_mut().unwrap() = 1 + rng.gen_range(0..p - 1);
+            v
+        };
+        for p in [3u64, 65_521, 1_000_003, 2_147_483_647] {
+            for _ in 0..12 {
+                let (la, lb) = (rng.gen_range(1..2500usize), rng.gen_range(1..2500usize));
+                let a = rand_poly(&mut rng, la, p);
+                let b = rand_poly(&mut rng, lb, p);
+                let mut want = ug_school(&a, &b, p, &mut 0);
+                ug_trim(&mut want);
+                assert_eq!(
+                    ug_mul_ntt(&a, &b, p, &mut 0),
+                    want,
+                    "ntt p = {p}, {la} x {lb}"
+                );
+            }
+        }
+        UG_USE_NTT.with(|c| c.set(true));
+        for p in [5u64, 65_521] {
+            for round in 0..24 {
+                let lg = rng.gen_range(1..400usize);
+                let mut g = rand_poly(&mut rng, lg, p);
+                *g.last_mut().unwrap() = 1;
+                let (lu, lv) = (rng.gen_range(300..2500usize), rng.gen_range(1..3000usize));
+                let mut u = rand_poly(&mut rng, lu, p);
+                *u.last_mut().unwrap() = 1;
+                let v = rand_poly(&mut rng, lv, p);
+                let fa = ug_mul(&g, &u, p, &mut 0);
+                let fb = ug_mul(&g, &v, p, &mut 0);
+                UG_USE_NTT.with(|c| c.set(false));
+                let want = ug_gcd_monic(fa.clone(), fb.clone(), p, &mut 0);
+                UG_USE_NTT.with(|c| c.set(true));
+                assert_eq!(
+                    ug_gcd_half(fa, fb, p, &mut 0),
+                    want,
+                    "ntt half-gcd p = {p}, round {round}"
+                );
+            }
+        }
+        UG_USE_NTT.with(|c| c.set(false));
+    }
+
+    #[test]
+    fn half_gcd_and_fast_division_match_classical() {
+        let mut rng = StdRng::seed_from_u64(97);
+        let rand_poly = |rng: &mut StdRng, len: usize, p: u64, monic: bool| -> Vec<u64> {
+            let mut v: Vec<u64> = (0..len).map(|_| rng.gen_range(0..p)).collect();
+            if monic || v.last() == Some(&0) {
+                *v.last_mut().unwrap() = if monic {
+                    1
+                } else {
+                    1 + rng.gen_range(0..p - 1)
+                };
+            }
+            v
+        };
+        for p in [3u64, 5, 7, 65_521] {
+            for round in 0..160 {
+                // Division.
+                let lb = rng.gen_range(1..300usize);
+                let la = lb + rng.gen_range(0..400usize);
+                let a = rand_poly(&mut rng, la, p, false);
+                let b = rand_poly(&mut rng, lb, p, false);
+                let (q1, r1) = ug_divmod_classical(&a, &b, p, &mut 0);
+                let (q2, r2) = ug_divmod(&a, &b, p, &mut 0);
+                assert_eq!((&q1, &r1), (&q2, &r2), "divmod p = {p}, {la}/{lb}");
+                // Half-GCD postcondition on a pair of decreasing degrees.
+                let (x, y) = if ug_deg(&a) > ug_deg(&r1) {
+                    (a.clone(), r1.clone())
+                } else {
+                    continue;
+                };
+                let mat = ug_hgcd(&x, &y, p, &mut 0);
+                let (c, d) = ug_mat_apply(&mat, &x, &y, p, &mut 0);
+                let m = (ug_deg(&x) + 1) / 2;
+                assert!(
+                    ug_deg(&c) >= m && ug_deg(&d) < m,
+                    "hgcd postcondition p = {p}, deg {}",
+                    ug_deg(&x)
+                );
+                // gcd with a planted common factor.
+                let lg = if round % 3 == 0 {
+                    1
+                } else {
+                    rng.gen_range(1..120usize)
+                };
+                let g = rand_poly(&mut rng, lg, p, true);
+                let (lu, lv) = (rng.gen_range(2..500usize), rng.gen_range(1..700usize));
+                let u = rand_poly(&mut rng, lu, p, true);
+                let v = rand_poly(&mut rng, lv, p, false);
+                let fa = ug_mul(&g, &u, p, &mut 0);
+                let fb = ug_mul(&g, &v, p, &mut 0);
+                let want = ug_gcd_monic(fa.clone(), fb.clone(), p, &mut 0);
+                let got = ug_gcd_half(fa, fb, p, &mut 0);
+                assert_eq!(got, want, "gcd p = {p}, round {round}");
+            }
+        }
+    }
+
     #[test]
     fn karatsuba_matches_schoolbook_under_cancellation() {
         let mut rng = StdRng::seed_from_u64(11);
@@ -5258,6 +6597,17 @@ mod tests {
                 2,
                 1,
             );
+            assert!(oracle.read_params(&params).is_err(), "{spec}");
+        }
+        for spec in [
+            "m=2,engine=scan,prescreen=scan",
+            "m=3,prescreen=scan",
+            "m=2,prescreen=other",
+            "m=2,prescreen=scan,lifts=1",
+        ] {
+            let (_, params) = Params::parse_spec(&format!("pkm-semaev:{spec}")).unwrap();
+            let mut oracle =
+                PkmSemaevOracle::new(if spec.starts_with("m=3") { 3 } else { 2 }, 2, 1);
             assert!(oracle.read_params(&params).is_err(), "{spec}");
         }
     }
@@ -5613,9 +6963,122 @@ mod tests {
         assert!(n["pkm_system_fp_mults_uncharged"] > 0);
     }
 
+    /// The exact `m=2` scan prescreen changes only whether an empty target
+    /// enters F4.  Across the complete nonidentity subgroup of a small curve,
+    /// it returns the same first relation as plain F4, agrees with the exact
+    /// decomposable-point set, and charges every scan while reducing actual
+    /// F4 calls and multiply-adds.
+    #[test]
+    fn exact_scan_prescreen_preserves_m2_relations_and_reduces_f4_calls() {
+        let inst = PrimeInstance {
+            name: "pkm-prescreen-census-f97".into(),
+            curve: PrimeCurve { p: 97, a: 3, b: 15 },
+            group_order: 101,
+            r: 101,
+            cofactor: 1,
+            generator: (4, 24),
+            representation: None,
+        };
+        let curve = &inst.curve;
+        let fb = base(&inst, 3);
+        let exact = decomposable_points(curve, &fb, 2, &mut GroupOps::default());
+        let mut plain = oracle(&inst, &fb, 2, 3, "m=2,trace=0,grid_crossover=0");
+        let mut scan = oracle(&inst, &fb, 2, 3, "m=2,engine=scan,trace=0");
+        let mut screened = oracle(
+            &inst,
+            &fb,
+            2,
+            3,
+            "m=2,trace=0,grid_crossover=0,prescreen=scan",
+        );
+        let generator = inst.generator_point();
+        for scalar in 1..inst.r {
+            let target = curve.mul(&mut GroupOps::default(), generator, scalar);
+            let run = |oracle: &mut PkmSemaevOracle| {
+                oracle.decompose(
+                    &ctx(&inst),
+                    &fb,
+                    &mut GroupOps::default(),
+                    &mut OracleCounters::default(),
+                    target,
+                )
+            };
+            let want = exact.contains(&curve.key(&target));
+            let plain_relation = run(&mut plain);
+            let scan_relation = run(&mut scan);
+            let screened_relation = run(&mut screened);
+            assert_eq!(plain_relation.is_some(), want, "plain scalar {scalar}");
+            assert_eq!(scan_relation.is_some(), want, "scan scalar {scalar}");
+            assert_eq!(
+                screened_relation, plain_relation,
+                "screened scalar {scalar}"
+            );
+            if let Some(indices) = scan_relation {
+                assert_eq!(sum(curve, &fb, &indices), target, "scan scalar {scalar}");
+            }
+            if let Some(indices) = screened_relation {
+                assert_eq!(sum(curve, &fb, &indices), target, "scalar {scalar}");
+            }
+        }
+
+        let counters = screened.relation_counters();
+        let calls = counters["pkm_scan_prescreen_calls"];
+        let rejected = counters["pkm_scan_prescreen_rejected"];
+        let positive = counters["pkm_scan_prescreen_positive"];
+        assert_eq!(calls, inst.r - 1);
+        assert_eq!(rejected + positive, calls);
+        assert!(rejected > 0 && positive > 0);
+        assert!(counters["pkm_scan_prescreen_fp_mults"] > 0);
+        assert!(counters["pkm_scan_prescreen_lookups"] > 0);
+
+        let plain_totals = plain.solver_totals().unwrap();
+        let screened_totals = screened.solver_totals().unwrap();
+        assert_eq!(screened_totals.calls, positive);
+        assert!(screened_totals.calls < plain_totals.calls);
+        assert!(screened_totals.ops < plain_totals.ops);
+        assert_eq!(
+            screened_totals.solving_degree_max,
+            plain_totals.solving_degree_max
+        );
+        assert_eq!(
+            screened_totals.op_unit,
+            "F4 multiply-adds (elimination only; exact scan prescreen included in whole-call wall)"
+        );
+        assert!(screened_totals.wall_ns >= counters["pkm_scan_prescreen_wall_ns"]);
+    }
+
     /// Exercise the algebraic basis extractor at t=3 directly. The public
     /// oracle intentionally uses its grid crossover at this size, so a normal
     /// decompose() differential test would not exercise basis root descent.
+    /// `base=implicit`: the decoder's label of `g·ζ^j` is `j`, the index
+    /// of the explicit `V` list built from the same root, and no other
+    /// field element is a member; the set-up has no `2^t` term.
+    #[test]
+    fn implicit_kummer_rank_matches_explicit_v_list() {
+        for (p, g) in [(769u64, 1u64), (12_289, 1), (12_289, 5)] {
+            for t in 1..=((p - 1).trailing_zeros()).min(8) {
+                let mut setup = BTreeMap::new();
+                let k = ImplicitKummer::new(p, t, g, &mut setup).unwrap();
+                let zeta = primitive_two_power_root(p, t).unwrap();
+                let mut member = HashMap::new();
+                let mut x = g % p;
+                for j in 0..(1u32 << t) {
+                    member.insert(x, j);
+                    x = mulm(x, zeta, p);
+                }
+                for x in 0..p {
+                    assert_eq!(
+                        k.rank(x),
+                        member.get(&x).copied(),
+                        "p={p} t={t} g={g} x={x}"
+                    );
+                }
+                assert_eq!(setup["pkm_implicit_list_entries"], 0);
+                assert_eq!(setup["pkm_implicit_table_entries"], u64::from(t));
+            }
+        }
+    }
+
     /// The complete 100-point affine census includes all six base targets,
     /// which also have witnesses of the form (P, -P, R).
     #[test]
@@ -5895,6 +7358,8 @@ mod tests {
         let mut f4 = prep(&format!("m=2,crosscheck=1{extra}"));
         let mut grid = prep("m=2,engine=exhaustive");
         let mut resgcd = prep("m=2,engine=resgcd,crosscheck=1");
+        let mut half = prep("m=2,engine=resgcd,gcd=half,crosscheck=1");
+        let mut half_ntt = prep("m=2,engine=resgcd,gcd=half,mul=ntt,crosscheck=1");
         let mut scan = prep("m=2,engine=scan,crosscheck=1");
         let mut rng = StdRng::seed_from_u64(29);
         let g = inst.generator_point();
@@ -5934,6 +7399,16 @@ mod tests {
                 "{label}: resgcd against the grid, target {k}"
             );
             assert_eq!(
+                run(&mut half),
+                c,
+                "{label}: half-GCD resgcd against the grid, target {k}"
+            );
+            assert_eq!(
+                run(&mut half_ntt),
+                c,
+                "{label}: half-GCD NTT resgcd against the grid, target {k}"
+            );
+            assert_eq!(
                 run(&mut scan),
                 c,
                 "{label}: scan against the grid, target {k}"
@@ -5946,7 +7421,12 @@ mod tests {
             hits += usize::from(c);
         }
         assert!(hits >= 5, "{label}: planted targets decompose ({hits})");
-        for (name, o) in [("resgcd", &resgcd), ("scan", &scan)] {
+        for (name, o) in [
+            ("resgcd", &resgcd),
+            ("half", &half),
+            ("half_ntt", &half_ntt),
+            ("scan", &scan),
+        ] {
             let n = o.relation_counters();
             assert!(
                 n["pkm_crosscheck_systems"] > 0,
@@ -6476,6 +7956,8 @@ mod tests {
         let mut full = prep(&format!("m=3,mode=full,crosscheck=1{extra}"));
         let mut grid = prep("m=3,engine=exhaustive");
         let mut resgcd = prep("m=3,engine=resgcd,crosscheck=1");
+        let mut half = prep("m=3,engine=resgcd,gcd=half,crosscheck=1");
+        let mut half_ntt = prep("m=3,engine=resgcd,gcd=half,mul=ntt,crosscheck=1");
         let mut rng = StdRng::seed_from_u64(31);
         let g = inst.generator_point();
         let mut hits = 0;
@@ -6516,6 +7998,16 @@ mod tests {
                 "{label}: resgcd against the grid, target {k}"
             );
             assert_eq!(
+                run(&mut half),
+                c,
+                "{label}: half-GCD resgcd against the grid, target {k}"
+            );
+            assert_eq!(
+                run(&mut half_ntt),
+                c,
+                "{label}: half-GCD NTT resgcd against the grid, target {k}"
+            );
+            assert_eq!(
                 c,
                 decomposable.contains(&curve.key(&target)),
                 "{label}: target {k}"
@@ -6523,16 +8015,22 @@ mod tests {
             hits += usize::from(c);
         }
         assert!(hits >= 5, "{label}: planted targets decompose ({hits})");
-        let n = resgcd.relation_counters();
-        assert!(
-            n["pkm_crosscheck_systems"] > 0,
-            "{label}: resgcd m=3 crosschecked"
-        );
-        assert_eq!(
-            n.get("pkm_crosscheck_disagreements").copied().unwrap_or(0),
-            0,
-            "{label}: resgcd m=3 solution sets equal the grid's"
-        );
+        for (name, o) in [
+            ("resgcd", &resgcd),
+            ("half", &half),
+            ("half_ntt", &half_ntt),
+        ] {
+            let n = o.relation_counters();
+            assert!(
+                n["pkm_crosscheck_systems"] > 0,
+                "{label}: {name} m=3 crosschecked"
+            );
+            assert_eq!(
+                n.get("pkm_crosscheck_disagreements").copied().unwrap_or(0),
+                0,
+                "{label}: {name} m=3 solution sets equal the grid's"
+            );
+        }
         for o in [&chain, &full] {
             let n = o.relation_counters();
             assert_eq!(

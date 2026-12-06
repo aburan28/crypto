@@ -15,7 +15,20 @@ memory_limit_kib=16777216
 
 repo="$(git rev-parse --show-toplevel)"
 cd "$repo"
-scripts/checkpoint.sh gate
+study=research/prime31_shared_coefficient_membership_20261118
+custody_mode="${PRIME31_RR9_CUSTODY:-s3}"
+custody_preflight=null
+if [ "$custody_mode" = git_only_owner_override_20261129 ]; then
+  time_binary="${PRIME31_TIME_BINARY:-}"
+  custody_preflight="$("$study/rr9_git_custody_gate.sh")"
+  receipt="$repo/$study/toolchain/rr9-git-custody-receipt-20261129.json"
+  evidence_class=non_scientific_source_linkage_preflight
+else
+  time_binary=/usr/bin/time
+  scripts/checkpoint.sh gate
+  receipt="$repo/$study/toolchain/build-receipt.json"
+  evidence_class=registered_protocol_row
+fi
 
 case "$artifact_dir" in
   ""|/|.|"$repo") echo "refusing unsafe artifact directory: $artifact_dir" >&2; exit 2 ;;
@@ -25,24 +38,30 @@ case "$wall_seconds" in *[!0-9]*|"") echo "wall-seconds must be an integer" >&2;
 [ "$degree_cap" -ge 3 ] || { echo "degree-cap must be at least three" >&2; exit 2; }
 [ "$wall_seconds" -gt 0 ] || { echo "wall-seconds must be positive" >&2; exit 2; }
 [ -f "$case_file" ] || { echo "missing RR9 case: $case_file" >&2; exit 2; }
-[ -x /usr/bin/time ] || { echo "GNU /usr/bin/time is required" >&2; exit 2; }
+[ -x "$time_binary" ] || { echo "executable GNU time is required: $time_binary" >&2; exit 2; }
+time_binary_sha256="$(sha256sum "$time_binary" | cut -d' ' -f1)"
 
-candidate="$repo/research/prime31_shared_coefficient_membership_20261118/native/target/release/prime31-selector-sat"
-solver="$repo/research/prime31_shared_coefficient_membership_20261118/rr9-f4/target/release/prime31-rr9-f4"
-receipt="$repo/research/prime31_shared_coefficient_membership_20261118/toolchain/build-receipt.json"
+candidate="$repo/$study/native/target/release/prime31-selector-sat"
+solver="$repo/$study/rr9-f4/target/release/prime31-rr9-f4"
 
 check_hash() {
-  local file="$1" field="$2" expected actual
+  local file="$1" expected="$2" actual
   [ -x "$file" ] || { echo "missing executable: $file" >&2; exit 2; }
-  expected="$(jq -er ".$field" "$receipt")"
   actual="$(sha256sum "$file" | cut -d' ' -f1)"
   [ "$actual" = "$expected" ] || {
     echo "binary hash mismatch for $file: $actual != $expected" >&2
     exit 2
   }
 }
-check_hash "$candidate" selector_binary_sha256
-check_hash "$solver" rr9_f4_binary_sha256
+if [ "$custody_mode" = git_only_owner_override_20261129 ]; then
+  candidate_binary_sha256="$(jq -er '.binaries.selector_binary_sha256' "$receipt")"
+  solver_binary_sha256="$(jq -er '.binaries.rr9_f4_binary_sha256' "$receipt")"
+else
+  candidate_binary_sha256="$(jq -er '.selector_binary_sha256' "$receipt")"
+  solver_binary_sha256="$(jq -er '.rr9_f4_binary_sha256' "$receipt")"
+fi
+check_hash "$candidate" "$candidate_binary_sha256"
+check_hash "$solver" "$solver_binary_sha256"
 
 case_id="$(jq -er '.case_id' "$case_file")"
 if [[ "$case_id" =~ ^prime31-rr9-b(4|8)-(natural-([0-9]{2})|known-chart)$ ]]; then
@@ -54,6 +73,11 @@ else
 fi
 if [ "$target" = known-chart ] && [ "$base_size" != 8 ]; then
   echo "the known-chart smoke control is registered only at B8" >&2
+  exit 2
+fi
+if [ "$custody_mode" = git_only_owner_override_20261129 ] \
+  && { [ "$target" != known-chart ] || [ "$degree_cap" != 4 ]; }; then
+  echo "Git-only RR9 continuation authorizes only the B8 known-chart degree-4 compatibility preflight" >&2
   exit 2
 fi
 
@@ -97,7 +121,7 @@ printf '\n' >>"$command_record"
 set +e
 (
   ulimit -v "$memory_limit_kib"
-  exec /usr/bin/time --quiet \
+  exec "$time_binary" --quiet \
     -f '{"user_seconds":%U,"system_seconds":%S,"elapsed_seconds":%e,"max_rss_kib":%M,"exit_status":%x}' \
     -o "$resource_record" "${solver_command[@]}"
 ) >"$solver_stdout" 2>"$solver_stderr"
@@ -135,6 +159,14 @@ if [ -n "$synthetic_status" ]; then
 fi
 
 status="$(jq -er '.status' "$record")"
+forbidden_counters_all_zero=null
+if jq -e '.forbidden | type == "object"' "$record" >/dev/null 2>&1; then
+  if jq -e '.forbidden | [.[]] | all(. == 0)' "$record" >/dev/null; then
+    forbidden_counters_all_zero=true
+  else
+    forbidden_counters_all_zero=false
+  fi
+fi
 replay_ok=false
 replay_exit=null
 if [ "$status" = verified_sat ]; then
@@ -145,7 +177,9 @@ if [ "$status" = verified_sat ]; then
   if [ "$replay_exit" -eq 0 ]; then replay_ok=true; fi
 fi
 
-if [ "$status" = verified_sat ] && [ "$replay_ok" = true ]; then disposition=verified_sat
+if [ "$forbidden_counters_all_zero" = false ]; then
+  disposition=implementation_failure_forbidden_counter_nonzero
+elif [ "$status" = verified_sat ] && [ "$replay_ok" = true ]; then disposition=verified_sat
 elif [ "$status" = verified_sat ]; then disposition=implementation_failure_invalid_replay
 elif [ "$status" = complete_unsat ] && [ "$target" = known-chart ]; then
   disposition=implementation_failure_missed_known_chart
@@ -156,16 +190,21 @@ fi
 case_sha256="$(sha256sum "$case_file" | cut -d' ' -f1)"
 record_sha256="$(sha256sum "$record" | cut -d' ' -f1)"
 command_sha256="$(sha256sum "$command_record" | cut -d' ' -f1)"
-solver_binary_sha256="$(jq -er '.rr9_f4_binary_sha256' "$receipt")"
 jq -n --arg case_id "$case_id" --arg arm "$arm" --arg target "$target" \
+  --arg custody_mode "$custody_mode" --arg evidence_class "$evidence_class" \
+  --argjson custody_preflight "$custody_preflight" \
   --arg status "$status" --arg disposition "$disposition" \
   --arg case_sha256 "$case_sha256" --arg record_sha256 "$record_sha256" \
   --arg command_sha256 "$command_sha256" --arg solver_binary_sha256 "$solver_binary_sha256" \
+  --arg candidate_binary_sha256 "$candidate_binary_sha256" \
+  --arg time_binary_path "$time_binary" --arg time_binary_sha256 "$time_binary_sha256" \
   --argjson base_size "$base_size" --argjson degree_cap "$degree_cap" \
   --argjson wall_cap_seconds "$wall_seconds" --argjson internal_timeout_seconds "$internal_seconds" \
   --argjson memory_cap_bytes "$((memory_limit_kib * 1024))" \
   --argjson solver_exit "$solver_exit" --argjson replay_exit "$replay_exit" \
-  --argjson replay_ok "$replay_ok" --slurpfile solver_record "$record" \
+  --argjson replay_ok "$replay_ok" \
+  --argjson forbidden_counters_all_zero "$forbidden_counters_all_zero" \
+  --slurpfile solver_record "$record" \
   --slurpfile resource "$resource_record" \
   '{schema:"prime31.rr9-f4-case-summary/v1",case_id:$case_id,base_size:$base_size,
     target:$target,arm:$arm,status:$status,disposition:$disposition,
@@ -174,8 +213,16 @@ jq -n --arg case_id "$case_id" --arg arm "$arm" --arg target "$target" \
     solver_exit:$solver_exit,replay_exit:$replay_exit,replay_ok:$replay_ok,
     case_sha256:$case_sha256,solver_record_sha256:$record_sha256,
     command_sha256:$command_sha256,solver_binary_sha256:$solver_binary_sha256,
+    candidate_binary_sha256:$candidate_binary_sha256,
+    time_binary_path:$time_binary_path,time_binary_sha256:$time_binary_sha256,
     solver_record:$solver_record[0],process_resources:$resource[0],
-    grader_data_consumed_by_solver:false,forbidden_counters_all_zero:true,
+    grader_data_consumed_by_solver:false,
+    forbidden_counters_all_zero:$forbidden_counters_all_zero,
+    custody_mode:$custody_mode,registered:($custody_mode == "s3"),
+    checkpoint_s3_admitted:($custody_mode == "s3"),
+    custody_preflight:$custody_preflight,evidence_class:$evidence_class,
+    scientific_admission:false,accounting_complete:false,
+    accounting_blocker:"operation_memory_work_ownership_and_whole_collector_gaps",
     pcc:"unverified"}' >"$summary"
 
 printf '%s\n' "$summary"

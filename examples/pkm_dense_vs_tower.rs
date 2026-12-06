@@ -47,9 +47,15 @@ fn main() {
     let s: u64 = degrees.iter().product();
 
     let found = st::search_aux_exact(p, s, 11, 8000).expect("aux");
-    let tower =
-        st::isogeny_tower_on(found.aux, found.order, found.q, &degrees, 11, found.curves_tried)
-            .expect("tower");
+    let tower = st::isogeny_tower_on(
+        found.aux,
+        found.order,
+        found.q,
+        &degrees,
+        11,
+        found.curves_tried,
+    )
+    .expect("tower");
     tower.verify().expect("verify");
     let e = st::Curve { p, a: 1, b: 3 };
     let r = e.random_point(&mut st::Rng(7)).expect("target");
@@ -70,7 +76,10 @@ fn main() {
     let (dense, nv_d, _) = st::dense_relation_system_polys(&e, &v, m, r.0);
     let (tower_terms, nv_t) = st::relation_system_polys(&e, &tower, m, r.0);
 
-    println!("p={p} degrees={degrees:?} S={s} |V_E|={} m={m} dmax={dmax}", v.len());
+    println!(
+        "p={p} degrees={degrees:?} S={s} |V_E|={} m={m} dmax={dmax}",
+        v.len()
+    );
     println!("  {}", run("dense", &dense, nv_d, p, dmax));
     println!("  {}", run("tower", &tower_terms, nv_t, p, dmax));
 }

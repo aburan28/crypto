@@ -1258,6 +1258,22 @@ pub fn registry() -> &'static [MethodDecl] {
             ],
         },
         MethodDecl {
+            id: crate::cryptanalysis::ecbench::ghs_plane_quartic::METHOD_ID,
+            family: "rho",
+            summary: "counted strong Pollard rho for the restricted GHS-weak E_0/F_{q^3} plane-quartic family; coordinate-only target boundary, batched affine additions, negation quotient, raw base-field/native counters, and an internal candidate check; matched M-eq calibration and phase wall coverage are not yet applied, so records are not leaderboard-eligible",
+            entry: "ecbench::ghs_plane_quartic::solve (research/quartic_ghs_strong_rho_20261114/strong_rho.rs)",
+            applies: Applies::Any,
+            params: crate::cryptanalysis::ecbench::ghs_plane_quartic::PARAMS,
+        },
+        MethodDecl {
+            id: crate::cryptanalysis::ecbench::ghs_plane_quartic::METHOD_ID_V2,
+            family: "rho",
+            summary: "complete-route counted strong Pollard rho for the restricted GHS-weak E_0/F_{q^3} plane-quartic family; canonical decode, curve/subgroup validation, setup, walk/collision recovery, and internal verification have exclusive wall clocks and native field counters; matched M-eq calibration is still required before leaderboard admission",
+            entry: "ecbench::ghs_plane_quartic::solve_complete (research/quartic_ghs_strong_rho_20261114/strong_rho.rs)",
+            applies: Applies::Any,
+            params: crate::cryptanalysis::ecbench::ghs_plane_quartic::PARAMS,
+        },
+        MethodDecl {
             id: "ic.hyperelliptic",
             family: "ic",
             summary: "Adleman–DeMarrais–Huang / Gaudry index calculus on a genus-2 Jacobian (genus2 workloads): factor base of degree-1 places, factor-base walk, smoothness by gcd, sparse elimination mod r; Jacobian group operations charged, field and row operations unpriced",
@@ -3920,6 +3936,26 @@ pub fn applicable(m: &ResolvedMethod, inst: &Instance, curve: &CurveFacts) -> Re
         neg_strong_params(m, 2)?;
         return Ok(());
     }
+    if matches!(
+        id,
+        crate::cryptanalysis::ecbench::ghs_plane_quartic::METHOD_ID
+            | crate::cryptanalysis::ecbench::ghs_plane_quartic::METHOD_ID_V2
+    ) {
+        if !matches!(inst, Instance::GhsPlaneQuartic(_)) {
+            return Err(format!(
+                "`{id}` runs on restricted GHS plane-quartic curves only; {} is {}",
+                curve.slug, curve.family
+            ));
+        }
+        return crate::cryptanalysis::ecbench::ghs_plane_quartic::applicable(m);
+    }
+    if matches!(inst, Instance::GhsPlaneQuartic(_)) {
+        return Err(format!(
+            "`{id}` has no restricted GHS plane-quartic adapter; use `{}` for complete accounting or `{}` for frozen v1 replay",
+            crate::cryptanalysis::ecbench::ghs_plane_quartic::METHOD_ID_V2,
+            crate::cryptanalysis::ecbench::ghs_plane_quartic::METHOD_ID,
+        ));
+    }
     match inst {
         Instance::Prime(i) if super::aps::is_aps(id) => super::aps::applicable(m, i),
         Instance::Genus2(_) | Instance::Quartic(_) | Instance::Ghs(_) => {
@@ -4177,10 +4213,9 @@ fn pipeline_components_applicable(m: &ResolvedMethod, inst: &Instance) -> Result
                 Some("2") => 2,
                 Some(v) => return Err(format!("wwalk: tw is 0, 1 or 2, not `{v}`")),
             };
-            // The target walk packs coefficients in a u128 word (62 bits a
-            // seed); the plain walk table in 32 bits.
-            let coef_bits = if tw > 0 { TW_COEF_BITS } else { 32 };
-            wwalk_plan_check_bits(r, x, jumps, opts, coef_bits)?;
+            // Both the target walk and the plain walk table pack
+            // coefficients in a u128 word (62 bits a seed).
+            wwalk_plan_check_bits(r, x, jumps, opts, TW_COEF_BITS)?;
             let (cj, lazy) = (or.flag("cj"), or.flag("lazy"));
             if cj && tw == 0 {
                 return Err("wwalk: cj=1 needs tw=1 or tw=2".into());
@@ -4482,6 +4517,12 @@ pub fn solve_measured(
             solve_f2m4_wide(m, i, curve, tx, ty, seed)?
         } else {
             solve_inner(m, inst, curve, d, tx as u64, ty as u64, seed, None)?
+        }
+    } else if let Instance::GhsPlaneQuartic(i) = inst {
+        if m.id == crate::cryptanalysis::ecbench::ghs_plane_quartic::METHOD_ID_V2 {
+            crate::cryptanalysis::ecbench::ghs_plane_quartic::solve_complete(m, i, target, seed)?
+        } else {
+            crate::cryptanalysis::ecbench::ghs_plane_quartic::solve(m, i, target, seed)?
         }
     } else if matches!(
         inst,
@@ -5219,6 +5260,7 @@ fn solve_inner(
         | (Instance::Genus2(_), _)
         | (Instance::Quartic(_), _)
         | (Instance::Ghs(_), _)
+        | (Instance::GhsPlaneQuartic(_), _)
         | (Instance::Hyper(_), _)
         | (Instance::Hec(_), _) => {
             unreachable!("returned above")
@@ -8480,8 +8522,13 @@ fn solve_ic_prime(
     } else {
         RootfindKMitmOracle::new_prime(ms, inst)
     };
-    let mut rootfind_gpu =
-        crate::cryptanalysis::ic_framework::rootfind_gpu::RootfindSubtractGpuOracle::new(ms, inst);
+    let mut rootfind_gpu = if or_name == "rootfind-gpu-batch-v1" {
+        crate::cryptanalysis::ic_framework::rootfind_gpu::RootfindSubtractGpuOracle::new_batch_v1(
+            ms, inst,
+        )
+    } else {
+        crate::cryptanalysis::ic_framework::rootfind_gpu::RootfindSubtractGpuOracle::new(ms, inst)
+    };
     let mut plugin_oracle = prime_plugins().and_then(|p| (p.oracle)(or_name.as_str(), ms, inst));
     // `pkm-semaev` writes its system on the base's own tower; the shared
     // constructor rebuilds it from the base's spec (`ic bench` uses the same).
@@ -8511,7 +8558,7 @@ fn solve_ic_prime(
         "rootfind-subtract" => &mut rootfind,
         "rootfind-floor" | "rootfind-floor-batch-v1" => &mut rootfind_floor,
         "rootfind-kmitm" | "rootfind-kmitm-batch-v1" => &mut rootfind_kmitm,
-        "rootfind-subtract-gpu" => &mut rootfind_gpu,
+        "rootfind-subtract-gpu" | "rootfind-gpu-batch-v1" => &mut rootfind_gpu,
         other => match plugin_oracle.as_deref_mut() {
             Some(o) => o,
             None => return Err(format!("oracle `{other}` does not run on a prime curve")),
@@ -10292,6 +10339,9 @@ pub fn dump_factor_base(
     if let Instance::Ghs(_) = &inst {
         return Err("no factor-base plug-in runs on a ghs_fp6 curve".into());
     }
+    if let Instance::GhsPlaneQuartic(_) = &inst {
+        return Err("no factor-base plug-in runs on a restricted GHS plane-quartic curve".into());
+    }
     if let Instance::Genus2(_) | Instance::Quartic(_) = &inst {
         return Err(
             "no factor-base plug-in runs on a Jacobian; ic.hyperelliptic builds its own".into(),
@@ -10434,6 +10484,7 @@ pub fn dump_factor_base(
         | Instance::Genus2(_)
         | Instance::Quartic(_)
         | Instance::Ghs(_)
+        | Instance::GhsPlaneQuartic(_)
         | Instance::Hyper(_)
         | Instance::Hec(_) => unreachable!("returned above"),
     }

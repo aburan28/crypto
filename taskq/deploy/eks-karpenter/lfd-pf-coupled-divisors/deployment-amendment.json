@@ -1,0 +1,42 @@
+{
+  "schema": "lfd-pf-coupled-divisors-deployment-amendment/v1",
+  "amendment_id": "pre-data-l2-floor-and-memory-fit-20261202",
+  "recorded_at": "2026-12-02T20:36:46Z",
+  "timing": "before the first native L2 pilot panel",
+  "scientific_data_inspected": false,
+  "reason": "The shared submit-job contract requires at least four CPUs for L2, and a 16 GiB request cannot fit below the allocatable memory of a 16 GiB c8a.2xlarge node.",
+  "superseded_request": {
+    "cpu": 2,
+    "memory": "16Gi",
+    "instance_type": "c8a.2xlarge"
+  },
+  "revised_request": {
+    "cpu": 4,
+    "memory": "16Gi",
+    "instance_type": "m8a.2xlarge"
+  },
+  "build_contract": [
+    "cargo",
+    "+1.99.1",
+    "build",
+    "--locked",
+    "--release",
+    "--no-default-features",
+    "--target",
+    "x86_64-unknown-linux-musl",
+    "--example",
+    "lfd_pf_coupled_divisors"
+  ],
+  "unchanged": {
+    "scientific_worker_cpus": 1,
+    "seconds": 1800,
+    "isolation_profile": "l2",
+    "retries": 0,
+    "panel": "frozen protocol panel",
+    "analysis": "frozen protocol analysis"
+  },
+  "evidence": [
+    "taskq/deploy/eks-karpenter/submit-job: L2 requires cpu >= 4 and retries == 0",
+    "taskq/deploy/eks-karpenter/README.md: m8a.2xlarge has 8 physical cores / 8 vCPUs and 32 GiB in us-east-2"
+  ]
+}

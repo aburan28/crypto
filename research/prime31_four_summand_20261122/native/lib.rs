@@ -6,6 +6,7 @@ pub mod relation_adapter;
 pub mod query_pipeline;
 mod selector_circuit;
 pub mod selector_sectors;
+mod split_selector;
 
 #[cfg(test)]
 mod independent_tests;

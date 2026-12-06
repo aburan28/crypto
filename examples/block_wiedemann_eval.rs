@@ -15,7 +15,7 @@
 //! `--dead` rows are zero (so the matrix is singular). Modulus `2^61 − 1`.
 
 use crypto_lib::cryptanalysis::large_prime_graph::block_wiedemann::{
-    kernel_vector, kernel_vector_parallel, BwParams, SparseMatrix,
+    kernel_vector, kernel_vector_parallel, BwParams, Generator, SparseMatrix,
 };
 use std::time::Instant;
 
@@ -66,6 +66,12 @@ fn main() {
     // `--threads 0` (default) runs the serial path; `--threads t` runs
     // `kernel_vector_parallel` on a dedicated pool of `t` threads.
     let threads: usize = get("--threads", "0").parse().unwrap();
+    let generator = match get("--generator", "iterative").as_str() {
+        "iterative" => Generator::Iterative,
+        "pm" => Generator::PmBasis,
+        "auto" => Generator::Auto,
+        other => panic!("--generator must be iterative, pm or auto, not {other}"),
+    };
     let pool = (threads > 0).then(|| {
         rayon::ThreadPoolBuilder::new()
             .num_threads(threads)
@@ -86,6 +92,7 @@ fn main() {
                 n: b,
                 seed,
                 extra: 8,
+                generator,
             };
             let attempt = match &pool {
                 Some(pool) => pool.install(|| kernel_vector_parallel(&a, p, params)),
@@ -108,13 +115,13 @@ fn main() {
                         "projection_mults": s.projection_mults, "generator_mults": s.generator_mults,
                         "sequence_length": s.sequence_length, "generator_degree": s.generator_degree,
                         "candidates_tried": s.candidates_tried, "kernel_power": s.kernel_power,
-                        "seeds": seeds, "threads": threads, "wall_ns": ns, "verified": true
+                        "seeds": seeds, "threads": threads, "generator": format!("{generator:?}"), "wall_ns": ns, "verified": true
                     })
                 );
             }
             None => println!(
                 "{}",
-                serde_json::json!({"b": b, "seeds": seeds, "threads": threads, "wall_ns": ns, "verified": false})
+                serde_json::json!({"b": b, "seeds": seeds, "threads": threads, "generator": format!("{generator:?}"), "wall_ns": ns, "verified": false})
             ),
         }
     }

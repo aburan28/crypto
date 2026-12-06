@@ -1,0 +1,28 @@
+{
+  "schema": "h116-chiral-parent-child-frobenius-lift-tree-launch/v1",
+  "protocol_id": "H116-CHIRAL-PARENT-CHILD-FROBENIUS-LIFT-TREE-001",
+  "source_revision_rule": "execute the first pushed commit containing this manifest and exact hashes in CHIRAL_PARENT_CHILD_FROBENIUS_LIFT_TREE_SOURCE_GATE.md",
+  "quartic_pairs": [[0, 2], [1, 3], [4, 6], [5, 7]],
+  "marked_fiber_order": ["model0_source", "model0_dual", "model1_source", "model1_dual", "model2_source", "model2_dual", "model3_source", "model3_dual"],
+  "parent_profile_order": "lexicographically sorted present profiles, then zero padding to two slots",
+  "parent_profile_fields": ["present", "parent_x_degree_is_2", "parent_y_is_square", "c1", "c2", "c4", "c8", "c16"],
+  "cycle_count_bit_widths": [5, 4, 3, 2, 1],
+  "parent_profile_bits": 18,
+  "parent_profiles_per_fiber": 2,
+  "bits_per_fiber": 36,
+  "features": 288,
+  "rules": 576,
+  "rule_family": "each parent-decorated signature bit and its complement; no combinations",
+  "flat_control_features": 120,
+  "flat_control_rules": 240,
+  "target": "canonical_scalar_mod_2",
+  "replicates": 4096,
+  "shuffle_seed": "0x11604f",
+  "commands": {
+    "build": ["rustc", "--edition=2021", "-O", "-D", "warnings", "h116_chiral_branch_residual_parity.rs", "-o", "/tmp/h116_chiral_parent_child_frobenius_lift_tree"],
+    "selftest": ["/tmp/h116_chiral_parent_child_frobenius_lift_tree", "--selftest"],
+    "run": ["/tmp/h116_chiral_parent_child_frobenius_lift_tree", "--run-lift-tree", "CHIRAL_PARENT_CHILD_FROBENIUS_LIFT_TREE_RESULT.json"]
+  },
+  "outputs": ["CHIRAL_PARENT_CHILD_FROBENIUS_LIFT_TREE_RESULT.json", "CHIRAL_PARENT_CHILD_FROBENIUS_LIFT_TREE_RUN.txt", "CHIRAL_PARENT_CHILD_FROBENIUS_LIFT_TREE_SHA256SUMS"],
+  "measurement_scope": "all 576 bit/complement rules from the canonical parent-decorated depth-two lift-tree encoding, compared with the 240-rule flat cycle-count control on identical labels and shuffles"
+}

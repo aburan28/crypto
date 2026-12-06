@@ -22,9 +22,13 @@ chmod +x "$tmp/bundle/isolab-fresh-owner"
 owner_binary=$(sha256sum "$tmp/bundle/isolab-fresh-owner" | cut -d' ' -f1)
 revision=$(printf 'a%.0s' {1..40})
 binary=$(sha256sum "$tmp/bundle/ecbench" | cut -d' ' -f1)
-jq -n --arg revision "$revision" --arg binary "$binary" --arg owner_binary "$owner_binary" \
+root=$(realpath "$here/../../../..")
+cp "$root/research/ghs_frontier_3_7_20261119/ws5_matched_ghs/measurement_contract.json" \
+  "$tmp/bundle/ghs-v2-measurement-contract.json"
+contract=$(sha256sum "$tmp/bundle/ghs-v2-measurement-contract.json" | cut -d' ' -f1)
+jq -n --arg revision "$revision" --arg binary "$binary" --arg owner_binary "$owner_binary" --arg contract "$contract" \
   '{source_revision:$revision,ecbench_sha256:$binary,fresh_owner_sha256:$owner_binary,source_repository:"https://github.com/isogeny-labs/crypto",
-    architecture:"linux/amd64",target:"x86_64-unknown-linux-musl",default_features:false}' > "$tmp/bundle/build-info.json"
+    ghs_v2_measurement_contract_sha256:$contract,architecture:"linux/amd64",target:"x86_64-unknown-linux-musl",default_features:false}' > "$tmp/bundle/build-info.json"
 cat > "$tmp/bin/aws" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -60,7 +64,12 @@ cp "$tmp/owner-original" "$tmp/bundle/isolab-fresh-owner"
 : > "$TEST_PUBLISH_LOG"
 if "$here/../publish-image" "$tmp/bundle" "$(printf 'c%.0s' {1..40})" "$tmp/image.json" >/dev/null 2>&1; then exit 1; fi
 [[ ! -s "$TEST_PUBLISH_LOG" ]]
+printf changed >> "$tmp/bundle/ghs-v2-measurement-contract.json"
+if "$here/../publish-image" "$tmp/bundle" "$revision" "$tmp/image.json" >/dev/null 2>&1; then exit 1; fi
+[[ ! -s "$TEST_PUBLISH_LOG" && ! -e "$TEST_EXECUTED" ]]
+cp "$root/research/ghs_frontier_3_7_20261119/ws5_matched_ghs/measurement_contract.json" \
+  "$tmp/bundle/ghs-v2-measurement-contract.json"
 printf changed >> "$tmp/bundle/ecbench"
 if "$here/../publish-image" "$tmp/bundle" "$revision" "$tmp/image.json" >/dev/null 2>&1; then exit 1; fi
 [[ ! -s "$TEST_PUBLISH_LOG" && ! -e "$TEST_EXECUTED" ]]
-echo 'Publisher pins the pushed digest, never executes the artifact, and rejects commit/hash mismatches before AWS access'
+echo 'Publisher pins the pushed digest, never executes the artifact, and rejects commit/binary/contract mismatches before AWS access'

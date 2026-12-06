@@ -1,0 +1,143 @@
+#!/usr/bin/env bash
+set -euo pipefail
+[[ $# == 6 ]] || {
+  echo 'usage: run SOURCE_REVISION BUILD_INFO_SHA PROTOCOL_SHA SEED_MANIFEST_SHA REPLICATES QUERIES' >&2
+  exit 2
+}
+revision=$1
+expected_build=$2
+expected_protocol=$3
+expected_manifest=$4
+replicates=$5
+queries=$6
+[[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+for digest in "$expected_build" "$expected_protocol" "$expected_manifest"; do
+  [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
+done
+[[ "$replicates" =~ ^[1-9][0-9]*$ && "$queries" =~ ^[1-9][0-9]*$ ]]
+
+bundle=${NATURAL_CYCLE_BUNDLE_DIR:-/opt/isolab/natural-cycle-scaling}
+output=${ISOLAB_RESULTS_DIR:-${ISOLAB_OUTPUT_DIR:-/work/results}}
+capture=${NATURAL_CYCLE_CAPTURE:-/usr/local/bin/natural-cycle-capture}
+analyze=${NATURAL_CYCLE_ANALYZE:-/usr/local/bin/natural-cycle-analyze}
+verify=${NATURAL_CYCLE_VERIFY:-/usr/local/bin/natural-cycle-verify-capture}
+build="$bundle/build-info.json"
+protocol="$bundle/PROTOCOL.md"
+manifest="$bundle/seed-manifest.json"
+
+mkdir -p "$output"
+finish() {
+  status=$?
+  trap - EXIT
+  set +e
+  if (( status != 0 )); then
+    jq -n --argjson exit_code "$status" \
+      '{schema:"ic-natural-cycle-scaling-failure/v1",exit_code:$exit_code}' > "$output/failure.json"
+  fi
+  (
+    cd "$output" || exit 0
+    : > SHA256SUMS
+    mapfile -d '' files < <(find . -type f ! -name SHA256SUMS -printf '%P\0' | sort -z)
+    for file in "${files[@]}"; do sha256sum "$file" >> SHA256SUMS; done
+  )
+  if [[ -n "${ISOLAB_RESULTS_URI:-}" ]]; then
+    aws s3 cp "$output/" "$ISOLAB_RESULTS_URI" --recursive --only-show-errors || exit 91
+  fi
+  exit "$status"
+}
+trap finish EXIT
+
+test "$(sha256sum "$build" | cut -d' ' -f1)" = "$expected_build"
+test "$(sha256sum "$protocol" | cut -d' ' -f1)" = "$expected_protocol"
+test "$(sha256sum "$manifest" | cut -d' ' -f1)" = "$expected_manifest"
+jq -e --arg revision "$revision" --arg protocol "$expected_protocol" --arg seeds "$expected_manifest" \
+  '.schema=="ic-natural-cycle-scaling-build/v1" and .source_revision==$revision
+    and .protocol_sha256==$protocol and .seed_manifest_sha256==$seeds' "$build" >/dev/null
+jq -e --argjson replicates "$replicates" --argjson queries "$queries" \
+  '.schema=="ic-natural-cycle-scaling.seed-manifest/v1"
+    and (.replicates|length)==$replicates and .query_count==$queries
+    and .k_values==[42,84,126,168]' "$manifest" >/dev/null
+for item in capture_sha256 analyzer_sha256 verifier_sha256; do
+  case "$item" in
+    capture_sha256) binary=$capture ;;
+    analyzer_sha256) binary=$analyze ;;
+    verifier_sha256) binary=$verify ;;
+  esac
+  test "$(sha256sum "$binary" | cut -d' ' -f1)" = "$(jq -er ".$item" "$build")"
+done
+
+install -d -m755 "$output/captures" "$output/analyses" "$output/verifications" "$output/logs"
+install -m644 "$build" "$output/build-info.json"
+install -m644 "$protocol" "$output/PROTOCOL.md"
+install -m644 "$manifest" "$output/seed-manifest.json"
+mapfile -t ids < <(jq -r '.replicates[].id' "$manifest")
+mapfile -t seeds < <(jq -r '.replicates[].seed_hex' "$manifest")
+started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+failed=()
+run_replicate() {
+  local id=$1 seed=$2
+  "$capture" "$queries" --capture "$seed" \
+    > "$output/captures/$id.json" 2> "$output/logs/$id-capture.stderr"
+  "$verify" "$output/captures/$id.json" \
+    > "$output/verifications/$id.json" 2> "$output/logs/$id-verify.stderr"
+  "$analyze" "$output/captures/$id.json" "$output/analyses/$id.json" \
+    2> "$output/logs/$id-analyze.stderr"
+  jq -e --arg seed "0x$seed" --argjson queries "$queries" \
+    '.schema=="ic-natural-cycle-scaling-trial/v1" and .input.seed==$seed
+      and .input.configured_query_count==$queries and .input.executed_query_count==$queries
+      and (.k_results|keys|sort)==["126","168","42","84"]' \
+    "$output/analyses/$id.json" >/dev/null
+  jq -e --argjson queries "$queries" \
+    '.schema=="ic-natural-cycle-capture-verification/v1" and .status=="pass"
+      and .queries==$queries and .probe_ledgers_recomputed==$queries' \
+    "$output/verifications/$id.json" >/dev/null
+}
+export -f run_replicate
+export output capture analyze verify queries
+
+for ((offset=0; offset<replicates; offset+=8)); do
+  pids=()
+  names=()
+  for ((slot=offset; slot<replicates && slot<offset+8; slot++)); do
+    id=$(printf '%02d' "${ids[$slot]}")
+    seed=${seeds[$slot]}
+    names+=("$id")
+    (
+      export RAYON_NUM_THREADS=1 OMP_NUM_THREADS=1
+      ulimit -v $((2 * 1024 * 1024))
+      timeout --signal=TERM --kill-after=30s 1800 \
+        bash -c 'set -euo pipefail; run_replicate "$@"' _ "$id" "$seed"
+    ) &
+    pids+=("$!")
+  done
+  for index in "${!pids[@]}"; do
+    if ! wait "${pids[$index]}"; then
+      echo "replicate ${names[$index]} failed" >&2
+      failed+=("${names[$index]}")
+    fi
+  done
+done
+
+finished=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+jq -n --arg revision "$revision" --arg started "$started" --arg finished "$finished" \
+  --argjson replicates "$replicates" --argjson queries "$queries" \
+  --argjson failures "$(printf '%s\n' "${failed[@]}" | jq -Rsc 'split("\n")|map(select(length>0))')" \
+  '{schema:"ic-natural-cycle-scaling-run/v1",source_revision:$revision,
+    started_at:$started,finished_at:$finished,replicates:$replicates,
+    queries_per_replicate:$queries,logical_concurrency:8,retries:0,
+    per_replicate_vcpu:1,per_replicate_memory_gib:2,per_replicate_deadline_seconds:1800,
+    failed_replicates:$failures,captures_complete:($failures|length==0),
+    independent_replays_complete:($failures|length==0),analyses_complete:($failures|length==0),
+    timing_scope:"non-scientific end-to-end command wall time"}' > "$output/run.json"
+(
+  cd "$output"
+  : > SHA256SUMS
+  mapfile -d '' files < <(find . -type f ! -name SHA256SUMS -printf '%P\0' | sort -z)
+  for file in "${files[@]}"; do sha256sum "$file" >> SHA256SUMS; done
+  sha256sum -c SHA256SUMS >/dev/null
+)
+if ((${#failed[@]})); then
+  printf 'natural-cycle-scaling: failed replicates: %s\n' "${failed[*]}" >&2
+  exit 1
+fi
+printf 'natural-cycle-scaling: %s replicates x %s queries complete\n' "$replicates" "$queries"

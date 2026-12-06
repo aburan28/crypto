@@ -1,0 +1,333 @@
+{
+  "all_verified": false,
+  "calibration": {
+    "ns_per_add": 321.068055,
+    "ns_per_as_solve": null,
+    "ns_per_canon": null,
+    "ns_per_double": 352.79375271871504,
+    "ns_per_frobenius": null,
+    "ns_per_inversion": 241.18953359655004,
+    "ns_per_legendre": 164.467432241805,
+    "ns_per_lookup": 4.537012685205,
+    "ns_per_row_op": 5.73234905397,
+    "ns_per_s4_pair": null,
+    "ns_per_sqrt": 249.28879635198,
+    "ns_per_word_xor": 0.81936567636,
+    "pinned_units": [
+      "ns_per_double",
+      "ns_per_lookup",
+      "ns_per_row_op",
+      "ns_per_sqrt",
+      "ns_per_word_xor",
+      "ns_per_legendre",
+      "ns_per_inversion"
+    ]
+  },
+  "calibration_pins": {
+    "measured": [],
+    "pinned": [
+      "ns_per_double",
+      "ns_per_lookup",
+      "ns_per_row_op",
+      "ns_per_sqrt",
+      "ns_per_word_xor",
+      "ns_per_legendre",
+      "ns_per_inversion"
+    ]
+  },
+  "configurations_run": 1,
+  "configurations_skipped": [],
+  "cost_qualification": null,
+  "elapsed_seconds": 43757.761905587,
+  "frozen_target_scalars": [],
+  "instance": "icv1-fp18-t175-45770ebc",
+  "markdown": "| instance | configuration | base | cols | pts/col | hit rate | trials | rows | rank | D_solve | D_sr | S | vs rho | correct |\n|:--|:--|--:|--:|--:|--:|--:|--:|--:|--:|:--|--:|--:|:--|\n| icv1-fp18-t175-45770ebc | prime-isogeny[aux=ordinary,seed=0,t=14] + pkm-semaev[engine=resgcd,gcd=half,m=3,mul=ntt] + — + walk | 16484 | 8242 | 2.0 | 1.000 | 3 | 3 | 3 | — | — | 266425954.312 | — | gave up |\n",
+  "operation": "bench",
+  "plan": null,
+  "prime_workload_curve_validation": null,
+  "prime_workload_sha256": null,
+  "regime": "prime",
+  "rho_reference": null,
+  "rho_reference_candidates": [],
+  "rho_reference_plain": null,
+  "rho_reference_rule": "negation map (A = 2): the only eligible automorphism of this curve",
+  "rows": [
+    {
+      "decomposition": {
+        "cost": {
+          "gae": 136287413911.3396,
+          "group_ops": {
+            "adds": 326,
+            "doubles": 543,
+            "scalar_mults": 34
+          },
+          "native": {
+            "canonicalisations": 0,
+            "direct_relations_skipped": 0,
+            "frobfold_mismatches": 0,
+            "inversions": 0,
+            "lift_failures": 1,
+            "lookups": 0,
+            "pkm_consistent_systems": 3,
+            "pkm_resgcd_gcd_fp_mults": 5597414286132,
+            "pkm_resgcd_nontrivial_gcd": 32868,
+            "pkm_resgcd_setup_fp_mults": 9567847,
+            "pkm_resgcd_tree_fp_mults": 2627083385053,
+            "relations": 3,
+            "repeated_targets_skipped": 0,
+            "s4_hits": 0,
+            "s4_pairs": 0,
+            "solver_budget_exceeded": 0,
+            "solver_calls": 3,
+            "solver_ops": 8811983510155,
+            "sqrt_solves": 0,
+            "target_guard_probes": 3,
+            "trials": 3,
+            "unliftable_systems": 0,
+            "walk_jumps": 16,
+            "walk_jumps_materialised": 16,
+            "walk_pool_offsets": 0,
+            "walk_pool_ops": 0,
+            "walk_pool_restarts": 0,
+            "walk_restarts": 1,
+            "walk_steps": 2
+          },
+          "wall_ns": 43757663852505,
+          "work_native": {
+            "counted:walk_bookkeeping": 1,
+            "target_rng_draws": 34,
+            "walk_mix_hashes": 2,
+            "walk_modr_adds": 4
+          }
+        },
+        "description": "Semaev S_(m+1) over F_p with each x_i on the base's Vélu 2-isogeny tower (PKM isogeny form) (PKM), m = 3, t = 14, mode chain, engine resgcd",
+        "gae_before_solver": 869.042393,
+        "hit_rate": 1.0,
+        "name": "pkm-semaev",
+        "relations_found": 3,
+        "setup": {
+          "gae": 0.0,
+          "group_ops": {
+            "adds": 0,
+            "doubles": 0,
+            "scalar_mults": 0
+          },
+          "native": {},
+          "wall_ns": 1054313
+        },
+        "solver": {
+          "budget_exceeded": 0,
+          "calls": 3,
+          "degree_over_bound": null,
+          "extra": {},
+          "gae": 136287413042.29721,
+          "name": "univariate-resultant-half-gcd-ntt",
+          "ns_per_op": 4.965685032892478,
+          "op_unit": "F_p multiplications (resultant-gcd)",
+          "ops": 8811983510155,
+          "peak_bytes": 0,
+          "priced_by": "measured",
+          "semi_regular_degree": null,
+          "solving_degree_max": 0,
+          "solving_degree_mean": null,
+          "solving_degree_sum": 0,
+          "wall_ns": 43757534626472
+        },
+        "summands": 3,
+        "system": {
+          "degrees": [
+            4,
+            4,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "n_equations": 44,
+          "n_vars": 43,
+          "semi_regular_degree": null
+        },
+        "targets_tried": 3
+      },
+      "exhausted": true,
+      "factor_base": {
+        "abscissae": 8242,
+        "columns": 8242,
+        "cost": {
+          "gae": 74069.568617,
+          "group_ops": {
+            "adds": 32868,
+            "doubles": 24016,
+            "scalar_mults": 2657
+          },
+          "native": {
+            "aux_bsgs_table_entries": 45,
+            "aux_count_gae": 118,
+            "aux_curves_filtered_out": 1326,
+            "aux_curves_singular": 0,
+            "aux_curves_tried": 1327,
+            "aux_filter_false_positives": 0,
+            "aux_legendre_symbols": 2655,
+            "aux_orders_computed": 1,
+            "aux_orders_undetermined": 0,
+            "aux_search_gae": 24004,
+            "aux_sqrt_solves": 1331,
+            "aux_tower_build_gae": 32880,
+            "aux_two_sylow_rejected": 0,
+            "legendre_symbols": 19039,
+            "sqrt_solves": 9573,
+            "velu_evaluations_uncharged": 28
+          },
+          "wall_ns": 20258026,
+          "work_native": {
+            "counted:base_index_builds": 1,
+            "index_inserts": 49452,
+            "index_point_negations": 16484,
+            "index_sort_word_ops": 123630
+          }
+        },
+        "description": "PKM's isogeny tower: every point with x ∈ x(R' + ⟨Q⟩) for Q of order 2^t on a searched auxiliary curve, the zeros of a chain of t Vélu 2-isogeny x-maps, t = 14, seed = 0; the search is charged to the factor-base phase",
+        "name": "prime-isogeny",
+        "points_per_column": 2.0,
+        "signed_points": 16484
+      },
+      "group_order": 261673,
+      "instance": "icv1-fp18-t175-45770ebc",
+      "label": "prime-isogeny[aux=ordinary,seed=0,t=14] + pkm-semaev[engine=resgcd,gcd=half,m=3,mul=ntt] + — + walk",
+      "linear_algebra": {
+        "cost": {
+          "gae": 0.339226,
+          "group_ops": {
+            "adds": 0,
+            "doubles": 0,
+            "scalar_mults": 0
+          },
+          "native": {
+            "columns": 8243,
+            "pinned_by_repeated_row": 0,
+            "rank": 3,
+            "repeated_column_rows": 0,
+            "row_ops": 19,
+            "rows": 3,
+            "single_column_rows": 1,
+            "two_column_rows": 0
+          },
+          "wall_ns": 53747522,
+          "work_native": {
+            "column_part_inserts": 3,
+            "counted:gauss_column_scans_and_pivot_inversions": 1,
+            "counted:relation_row_construction": 1,
+            "gauss_entries_scanned": 62900,
+            "pivot_inversion_steps": 108,
+            "row_build_modr_adds": 12,
+            "row_build_modr_muls": 6,
+            "row_build_words": 74181,
+            "row_key_mixes": 7
+          }
+        },
+        "dependent": 0,
+        "name": "incremental-gauss",
+        "rank": 3,
+        "rows": 3,
+        "work": 19,
+        "work_unit": "row_ops"
+      },
+      "log2_r": 17.997405546030816,
+      "r": 261673,
+      "recovered": null,
+      "rho_s": null,
+      "s": 266425954.3116187,
+      "s_over_rho": null,
+      "spec": {
+        "factor_base": "prime-isogeny",
+        "factor_base_params": {
+          "aux": "ordinary",
+          "seed": "0",
+          "t": "14"
+        },
+        "linalg": "incremental-gauss",
+        "max_trials": 3,
+        "oracle": "pkm-semaev",
+        "oracle_params": {
+          "engine": "resgcd",
+          "gcd": "half",
+          "m": "3",
+          "mul": "ntt"
+        },
+        "seed": 20261400,
+        "solver": null,
+        "solver_budget_seconds": 345600,
+        "solver_params": {},
+        "targets": "Walk"
+      },
+      "total_gae": 136287487981.24745,
+      "verified": false,
+      "verify": {
+        "gae": 0.0,
+        "group_ops": {
+          "adds": 0,
+          "doubles": 0,
+          "scalar_mults": 0
+        },
+        "native": {},
+        "wall_ns": 0
+      },
+      "wall_seconds": 43757.745851937
+    }
+  ],
+  "schema_version": 1,
+  "software": {
+    "arch": "x86_64",
+    "binary_blake3": "d8a272def95422bb10ff432eed3b34ab1032f933545f05ad44124a0a657e874f",
+    "git_commit": null,
+    "git_commit_source": null,
+    "git_dirty": null,
+    "os": "linux",
+    "version": "0.1.0"
+  },
+  "status": "incomplete",
+  "what_this_is": "Index-calculus configurations -- each a choice of factor base, target source, decomposition oracle, polynomial solver and relation matrix -- run end to end against a planted logarithm, with counted phase costs in group-addition equivalents divided by sqrt(r); consult cost_qualification for unpriced work.",
+  "what_this_is_not": [
+    "not a speed claim: a configuration on a known-answer instance is a measurement, and a comparison needs the matched reference rows AGENTS.md section 1 asks for",
+    "not a wall-clock benchmark: operation counts are the metric, wall time rides along",
+    "not a claim about any deployed curve"
+  ]
+}

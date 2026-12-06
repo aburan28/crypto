@@ -1,0 +1,57 @@
+{
+  "arms": [
+    {
+      "method": {
+        "id": "rho.ghs_plane_strong_v2",
+        "params": {
+          "batch_width": "8",
+          "dp_bits": "auto",
+          "field_kernel": "mul5",
+          "max_steps": "auto",
+          "partitions": "32",
+          "reuse_setup_table": "true"
+        }
+      },
+      "name": "ghs-v2-ref",
+      "role": "reference"
+    },
+    {
+      "method": {
+        "id": "rho.ghs_plane_strong_v2",
+        "params": {
+          "batch_width": "8",
+          "dp_bits": "auto",
+          "field_kernel": "mul5",
+          "max_steps": "auto",
+          "partitions": "32",
+          "reuse_setup_table": "true"
+        }
+      },
+      "name": "ghs-v2-aa",
+      "role": "control"
+    }
+  ],
+  "description": "Deterministic restricted-GHS V2 native replay and isolation-route qualification; reference/control are byte-identical. No performance claim.",
+  "label": "Restricted GHS V2 q=223 audited ECBench route qualification",
+  "measurement": {
+    "isolation_required": "L2",
+    "order": "alternate",
+    "rounds": 6,
+    "seed": 1,
+    "timeout_seconds": 120,
+    "warmup": 1
+  },
+  "schema": "ecbench.spec/v1",
+  "workloads": {
+    "curves": [
+      {
+        "kind": "ghs_plane_quartic_search",
+        "q": 223,
+        "seed": 1
+      }
+    ],
+    "target_kind": "public",
+    "target_seed": 1,
+    "targets_per_curve": 1
+  }
+}

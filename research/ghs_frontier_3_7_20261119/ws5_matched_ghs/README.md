@@ -4,12 +4,21 @@ Status: **implemented, not measured**. This directory freezes the matched
 plane-quartic index-calculus versus composed strong-rho experiment. It contains
 no timing data and changes no frontier or leaderboard row.
 
-The machine contract is [`protocol.json`](protocol.json). The prospective
-four-job envelopes are [`request_templates.json`](request_templates.json).
-The standalone native Rust package checks both contracts and refuses
-incomplete result manifests; its second binary is a deterministic analysis
-skeleton for an independently normalized complete aggregate. Neither binary
-submits a job.
+The scientific contract is [`protocol.json`](protocol.json). The V2 accounting,
+source closure, calibration inputs, and admission receipts are frozen in
+[`measurement_contract.json`](measurement_contract.json). The prospective
+four-job envelopes are [`request_templates.json`](request_templates.json), and
+[`operator_preflight.template.json`](operator_preflight.template.json) is an
+intentionally non-admitting receipt template. The standalone native Rust
+package checks these boundaries and refuses incomplete result manifests; its
+second binary is a deterministic analysis skeleton for an independently
+normalized complete aggregate. Neither binary submits a job.
+
+The native ECBench qualification route is now implemented offline at
+`taskq/deploy/eks-karpenter/specs/ghs-v2-q223-l2.json`. The image build binds
+this measurement contract, the Pod exports it, and exact-Pod readback checks
+it before accepting a V2 package. This closes a transport/custody code gap; no
+image has been published and no qualification or measurement Job has run.
 
 ## Exact question and boundary
 
@@ -55,7 +64,10 @@ ratio = C_w(IC) / C_w(composed strong rho)
 ```
 
 The comparison is cold and one-target. Reusable setup and the online-only
-interval are reported separately and never replace the cold result.
+interval are reported separately and never replace the cold result. The V2
+record has two non-nested end-to-end ledgers: the enclosing method call plus
+the independent parent audit, and fork-to-reap process time plus that audit.
+The solve-phase clock is nested in the method call and is never added again.
 
 ## Evidence status and blockers
 
@@ -64,16 +76,19 @@ interval are reported separately and never replace the cold result.
   GHS protocol/amendment, the R0-R99 report, and the implementation spec.
 - No source revision, binary digest, image digest, live budget receipt, pool
   receipt, checkpoint, or result manifest is present here.
-- The current serial producer emits complete counted setup/walk/verification
-  vectors but not every required cold/online phase interval. The native
-  validator therefore requires explicit phase-coverage fields in a future result
-  manifest and refuses promotion when any is false.
-- The template names the prospective `run_split.sh`, but the runner is absent
-  and `request_templates.json` records `present=false`. More importantly, the
-  current custom command-job bridge cannot earn L2 with native replay and A/A,
-  so `l2_admission_capable=false` is a machine-validated blocker. The request
-  objects are planning templates, not launch envelopes, until both fields can
-  be prospectively changed with the reviewed bridge and runner in the tree.
+- `rho.ghs_plane_strong_v2` emits complete validation/setup/walk/internal-check
+  phase counters and clocks. ECBench now records checked disjoint sums that
+  include its post-return parent audit. This closes the accounting contract;
+  it does not supply isolated timing evidence.
+- Every calibration row must carry the three positive kernel medians, their
+  derived `r_inv` and `r_lmul`, exactly 600 triples, kernel and receipt hashes,
+  and an explicit same-receipt binding to historical IC and rho. Missing or
+  inconsistent inputs are refused.
+- The old standalone/custom-command bridge remains non-admitting. The smaller
+  native route now reuses ECBench replay-all, isolation grading, matched A/A,
+  fresh-owner custody, and exact-Pod readback. Its frozen q=223 spec is route
+  qualification only; `request_templates.json` remains a non-launching WS5
+  planning artifact and does not become authorized through this integration.
 - The historical IC archive remains bound to SHA-256
   `aac9a25ce50ac5d23895f0dba8f907fb223aaac32a2a41391bc590e3c6bcca42`
   and 382,105 bytes. A hydrated file is not accepted without that identity.
@@ -95,9 +110,30 @@ cargo run --quiet --manifest-path \
   --bin ghs-m3-validate -- protocol \
   research/ghs_frontier_3_7_20261119/ws5_matched_ghs/protocol.json \
   research/ghs_frontier_3_7_20261119/ws5_matched_ghs/request_templates.json
+
+cargo run --quiet --manifest-path \
+  research/ghs_frontier_3_7_20261119/ws5_matched_ghs/Cargo.toml \
+  --bin ghs-m3-validate -- contract \
+  research/ghs_frontier_3_7_20261119/ws5_matched_ghs/protocol.json \
+  research/ghs_frontier_3_7_20261119/ws5_matched_ghs/measurement_contract.json \
+  .
+
+# Expected refusal: the template has no operator receipts and authorizes no launch.
+cargo run --quiet --manifest-path \
+  research/ghs_frontier_3_7_20261119/ws5_matched_ghs/Cargo.toml \
+  --bin ghs-m3-validate -- preflight \
+  research/ghs_frontier_3_7_20261119/ws5_matched_ghs/measurement_contract.json \
+  research/ghs_frontier_3_7_20261119/ws5_matched_ghs/operator_preflight.template.json
+
+taskq/deploy/eks-karpenter/test-ghs-v2-source-closure.sh
+taskq/deploy/eks-karpenter/test-ghs-v2-spec.sh
+taskq/deploy/eks-karpenter/remote/test-build-verification.sh
+taskq/deploy/eks-karpenter/remote/test-publish-image.sh
+taskq/deploy/eks-karpenter/test-censored-gates.sh
 ```
 
 An actual result is not admissible until `ghs-m3-validate results` accepts its
+protocol-, measurement-contract-, operator-preflight-, and artifact-bound
 sealed manifest. `ghs-m3-analyze` is deliberately only the post-normalization
 cost/selection skeleton: the independent raw-record validator must first
 recompute the clustered intervals and bind its receipt; supplied intervals are

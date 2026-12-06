@@ -1,0 +1,40 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.7in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,tikz,hyperref}
+\usetikzlibrary{positioning,arrows.meta}
+\begin{document}
+\title{Rust Miller-cover prototype: source preparation}
+\author{Coordinate-input implementation; uncompiled and unqualified}\date{2026-11-30}\maketitle
+\noindent\textbf{Observed scope.} Rust source parsed/formatted, offline dependency lock prepared. No compiler, native trial or independent replay has run. The actual conventional44-bit probe continues; no build/trial overlaps it. Original80-bit target and conventional large-degree quotient coefficients remain open.
+\begin{center}
+\begin{tikzpicture}[>=Stealth,node distance=12mm and 9mm,every node/.style={draw,rounded corners,align=center,font=\small}]
+\node (p) {Public $P\in E(\mathbf F_p)$\\coordinates only};
+\node (r) [right=of p] {$R=[\ell]P$\\source arithmetic};
+\node (f) [right=of r] {Monic Miller circuit\\$a=f_{\ell,K}(R_T)$};
+\node (z) [below=of f] {Norm-constrained root\\$Z=a^e/n^k$};
+\node (c) [left=of z] {Local cover equations\\$X,C,A,B$};
+\draw[->] (p)--(r);\draw[->](r)--(f);\draw[->](f)--(z);\draw[->](z)--(c);
+\end{tikzpicture}
+\end{center}
+\noindent\textbf{Proposed target presentation.} $s^2=d$, $T:y^2=x^3+a_Tx+b_T$, $E=T^{(d)}$ with nonsquare $d$. Pointed smooth normalization of
+\[
+ dC^2=X^3+a_TX+b_T,\qquad(A+sB)^\ell=f_{\ell,K}(X,sC),
+ \qquad A^2-dB^2=-(X-x_K).
+\]
+For $R=[\ell]P$, let $X=x_R/d$, $C=y_R/d^2$, $n=-(X-x_K)$, $e=\ell^{-1}\bmod(p+1)$ and $k=(\ell e-1)/(p+1)$. Output includes the full binary Miller circuit, local root/norm checks and finite coordinates. The degree, smooth normalization and geometric dual map are external proof obligations; finite-field powers alone do not establish a global rational morphism.
+
+\medskip\noindent\textbf{Typed identities.} Source object, cover object and arithmetic source have separate identifiers. Native output retains null target conductor and Weierstrass coefficients, independent-validation false, ECDLP measured false and original80-bit complete false. External prime/count/CM reference is carried without being certified by this binary. Origin API and direct cover arithmetic are not implemented.
+
+\medskip\begin{tabular}{@{}p{0.28\linewidth}p{0.66\linewidth}@{}}\toprule
+Stage & Evidence / remaining check\\\midrule
+Source & Fixed dependency versions; formatter parsing only, no compilation\\
+Arithmetic ledger & Unpriced Fp calls, with overlapping Fp$^2$/group/power counters; no total bit-work\\
+Bounded replay & Frozen degree3 GP control first; all4 lines/all42 points; exact coordinate comparisons pending\\
+Extended replay & Nonanomalous degree19 protocol and dense independent Miller polynomial checks unimplemented\\
+Original goal & Conventional quotient, certified large-prime crossing and measured endpoints remain open\\\bottomrule
+\end{tabular}
+
+\medskip\noindent\textbf{Next execution.} After the live probe ends, retain its outcome; bounded GP control; then isolated offline Rust build300s/4GiB, dedicated target directory and exact hashes. Retain compiler/trial failures before correcting source. Query costs include membership, orders, source multiplication, conversion, root and verification. Allocation/reduction internals and complete cost comparison unpriced. Full-root release gate unestablished. [pcc:unverified]
+
+\medskip\noindent\textbf{Sources.} \texttt{miller-cover-native-20261130/src/main.rs}, \texttt{Cargo.lock}, frozen GP source from PR5956. \href{https://math.mit.edu/classes/18.783/2022/LectureSlides23.pdf}{MIT18.783 Lecture23}, \href{https://arxiv.org/pdf/1010.3334}{Miller--Stoll\S2}, \href{https://mathe2.uni-bayreuth.de/stoll/papers/p-descent-long.pdf}{Schaefer--Stoll}, \href{https://stacks.math.columbia.edu/tag/03PK}{Stacks03PK}. Proposed evaluator is untested inference. KB wrapper unavailable; no novelty, performance or scaling claim.
+\end{document}

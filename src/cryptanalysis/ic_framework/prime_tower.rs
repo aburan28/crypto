@@ -607,6 +607,9 @@ fn z2xz8_halving_q32(
 /// Frozen equal-size selector: m = 1..64, then ascending R.x and at most 64
 /// distinct cosets per m. A zero aux_order means no group census was needed.
 /// The target point and scalar are never consulted; only the public curve is.
+// `IsogenySelectionFailure` is a large diagnostic record; boxing it would change
+// this public signature for every caller.
+#[allow(clippy::result_large_err)]
 pub fn z2xz8_equal_size_tower(
     target: &PrimeCurve,
     ops: &mut GroupOps,
@@ -614,6 +617,7 @@ pub fn z2xz8_equal_size_tower(
     z2xz8_equal_size_tower_bounded(target, ops, 64, 64)
 }
 
+#[allow(clippy::result_large_err)]
 fn z2xz8_equal_size_tower_bounded(
     target: &PrimeCurve,
     ops: &mut GroupOps,
@@ -1492,7 +1496,7 @@ pub struct MixedSpec {
 pub fn mixed_spec(params: &Params) -> Result<MixedSpec, String> {
     let spec = params.get("degrees").unwrap_or("");
     let degrees: Vec<u64> = spec
-        .split(|c| c == ',' || c == ';')
+        .split([',', ';'])
         .map(str::trim)
         .filter(|s| !s.is_empty())
         .map(|s| s.parse::<u64>())
@@ -1533,7 +1537,13 @@ pub fn mixed_chain(
     g: PrimePoint,
     r: u64,
     spec: &MixedSpec,
-) -> Result<(crate::cryptanalysis::pkm_smooth_tower::SmoothTower, Vec<KnownCol>), String> {
+) -> Result<
+    (
+        crate::cryptanalysis::pkm_smooth_tower::SmoothTower,
+        Vec<KnownCol>,
+    ),
+    String,
+> {
     use crate::cryptanalysis::ic_boundary::GroupOps;
     use crate::cryptanalysis::pkm_smooth_tower as st;
     let p = curve.p;
@@ -1580,7 +1590,11 @@ pub fn mixed_chain(
                         if seen.insert(acc.x) {
                             let canon = y.min(p - y);
                             let log = if canon == acc.y { kk } else { r - kk };
-                            known.push(KnownCol { x: acc.x, log, k: kk });
+                            known.push(KnownCol {
+                                x: acc.x,
+                                log,
+                                k: kk,
+                            });
                         }
                     }
                 }
@@ -1628,7 +1642,11 @@ impl FactorBaseBuilder<PrimeCurve> for PrimeMixedIsogenyBase<'_> {
         format!(
             "mixed-degree Vélu chain degrees={}{} (aux search and chain build uncharged)",
             params.get("degrees").unwrap_or("?"),
-            if params.get("require_x").is_some() { ", coset chosen so require_x is in V" } else { "" }
+            if params.get("require_x").is_some() {
+                ", coset chosen so require_x is in V"
+            } else {
+                ""
+            }
         )
     }
 

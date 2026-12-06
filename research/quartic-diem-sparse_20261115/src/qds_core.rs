@@ -3694,7 +3694,7 @@ pub fn solve_supplied(input: SuppliedDlp) -> Result<SuppliedDlpSolution, Supplie
         return Err(SuppliedDlpError::InvalidBasePoint);
     }
     let ell = input.subgroup_order;
-    if ell < 3 || ell >= (1u64 << 63) || !dq::is_prime_u64(ell) {
+    if !(3..(1u64 << 63)).contains(&ell) || !dq::is_prime_u64(ell) {
         return Err(SuppliedDlpError::InvalidSubgroup);
     }
     if input.factor_base_mult_100 == 0 || input.factor_base_mult_100 > 1000 {

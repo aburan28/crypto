@@ -1,0 +1,24 @@
+import UniformPrefixSchedule
+namespace TensorBoundaryBounds
+/-- Replace repeated checks by the strongest denominator, preserving stage zero. -/
+theorem productionStageAdmissible_strongest (s L : ℕ) :
+    ProductionStageAdmissible s L ↔
+      s ≤ L ∧ (s = 0 ∨ ProductionExplicitExponent s L ≤ L / (4809 * s)) := by
+  simp only [ProductionStageAdmissible, Bool.and_eq_true, decide_eq_true_eq,
+    List.all_eq_true, List.mem_range]
+  constructor
+  · rintro ⟨hs, h⟩
+    refine ⟨hs, ?_⟩
+    by_cases hz : s = 0
+    · exact Or.inl hz
+    · right
+      have he := h (s - 1) (by omega)
+      simpa [Nat.sub_add_cancel (show 1 ≤ s by omega)] using he
+  · rintro ⟨hs, hz | he⟩
+    · subst s
+      exact ⟨hs, by intro j hj; omega⟩
+    · refine ⟨hs, fun j hj => ?_⟩
+      exact he.trans (Nat.div_le_div_left
+        (Nat.mul_le_mul_left 4809 (show j + 1 ≤ s by omega)) (by omega))
+end TensorBoundaryBounds
+#print axioms TensorBoundaryBounds.productionStageAdmissible_strongest

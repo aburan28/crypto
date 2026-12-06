@@ -1,0 +1,11 @@
+The copied native qualifier is preserved in qualifier.gz (gzip -n), with its
+uncompressed SHA256 in BUILD_INPUTS.sha256/FROZEN_INPUTS.sha256. Reconstruct:
+  mkdir -p research/p192_round72_tail_multipoint_20261130/build
+  gzip -dc research/p192_round72_tail_multipoint_20261130/publication/qualifier.gz > research/p192_round72_tail_multipoint_20261130/build/qualifier
+  chmod 555 research/p192_round72_tail_multipoint_20261130/build/qualifier
+Absolute dependency paths identify this execution host. Fresh builds can set
+P192_FLINT_DEPS to an extracted Debian FLINT 3.1.3-2 installation; build.sh uses
+the retained exact-json header at /workspace/.p192-replay-deps. Shared-library
+hashes are frozen. No claim that a different build reproduces timing is made.
+Source, failure logs and all evidence are published in Git under the existing
+local/Git custody authorization. S3 credentials/admission remain unavailable.

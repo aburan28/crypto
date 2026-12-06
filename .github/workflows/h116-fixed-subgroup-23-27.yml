@@ -1,0 +1,346 @@
+name: H116 fixed-subgroup 23/27 custody
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SCORER_SHA256: 4036a544e25ee3cef48792a5a980cda5998e75bc04d0ac1bdd902b01109aa036
+  VERIFIER_SHA256: 4d33d733fe1a4206ea29877e4d7ea527b5c202fd6cdf41b23518a52b498819cf
+  GEOMETRY_PRODUCER_SHA256: e3085af9fdb4c4648c413cbff7a84ed8eae3fdffbcea50760e8eb276f4f8e7e6
+  GEOMETRY_VERIFIER_SHA256: 13ae152cbf87a48e12f4ecb6e1022ae135d2f8f4e19e173435d7f7c2b6526a93
+  SHARED_SHA256: e5f508ffb20586f500b0c54c8f6529a6157893a339f9dc42cdd5356c689ecdc8
+  FIELD_SHA256: 577015b44fae9828b9bddf1b2afc0403e4f44d732b3a01325f42253f0982cc82
+  HASH_SHA256: 2bafe271f1b2f6e6eb1a100f672f81e2b16bbe30b6db29ac579c0740dfe9eddf
+  LEAN_SHA256: 514af558f8e8581a685b75f11f7701b8b1dcfac5bb14b7abaff20bff3ab5e3d5
+  PROTOCOL_SHA256: 7eccc73e0234294ff247105fe4bd8cac4c67453345c65b0bfe58252803ddf399
+  SEEDS_SHA256: 38bdcd785643a5fc247513de30d2c31533489d5910ef83f4865fc756d8392c65
+  COHORT_SHA256: 29e2fd5596ce3ed8e93933161e05b92229cd3065a892bc8ee59d6265f6fa2d99
+  AFFINE_CENSUS_SHA256: a18f7b60cff7a038263ad0e1c7b68d8fe9e8fc3caf8845361be1c1f269330c6b
+  COMPATIBLE_TABLE_SHA256: aeccf0e6dde5442811bb4c31d52ca67ca0637fd2807e574b521d9269f0882578
+  AFFINE_PREDECESSOR_SHA256: 57b59c581775b9086b5d04b42a24d46e381acfc48121fd4942a4dbeea9d65a0d
+  PREDECESSOR_SHA256: b84339c3e3602aa5030e2f06fc45077aac42b3f2d34b73098b2aa6f709eaca15
+  LAUNCH_SHA256: 2d4acdca272d6a6d7366ac1353b3d59a16dcc987931957b2cae24a8c501c8ffb
+  SOURCE_GATE_SHA256: 80fbc9e6de09f29d88c3fdb13cd2e2ce0c040355764bd2cd78e1a6a749557d1d
+
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/h116-fixed-subgroup-23-27.yml
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_FIXED_SUBGROUP_23_27_PROTOCOL.md
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_FIXED_SUBGROUP_23_27_SEEDS.json
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_FIXED_SUBGROUP_23_27_LAUNCH.json
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_FIXED_SUBGROUP_23_27_SOURCE_GATE.md
+            /research/h116_truncated_fiber_traces_20261118/COHORT_V2.json
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_AFFINE_TORSOR_RESULT.json
+            /research/h116_truncated_fiber_traces_20261118/evidence/h116-r2t-46360683864/result.json
+            /research/h116_truncated_fiber_traces_20261118/evidence/h116-affine-class-46370817790/result.json
+            /research/h116_truncated_fiber_traces_20261118/evidence/h116-twist-anti-fixed-46385827818/result.json
+            /research/h116_truncated_fiber_traces_20261118/h116_fixed_subgroup_23_27.rs
+            /research/h116_truncated_fiber_traces_20261118/h116_fixed_subgroup_23_27_verify.rs
+            /research/h116_truncated_fiber_traces_20261118/h116_twist_anti_fixed_class.rs
+            /research/h116_truncated_fiber_traces_20261118/h116_twist_anti_fixed_class_verify.rs
+            /research/h116_truncated_fiber_traces_20261118/h116_producer.rs
+            /research/h116_truncated_fiber_traces_20261118/h116_field.rs
+            /research/h116_truncated_fiber_traces_20261118/lean/H116ReturnPhase.lean
+            /src/hash/sha256.rs
+      - name: Verify the merged pre-result contract
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF" == refs/heads/main ]]
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          study=research/h116_truncated_fiber_traces_20261118
+          printf '%s  %s\n' \
+            "$SCORER_SHA256" "$study/h116_fixed_subgroup_23_27.rs" \
+            "$VERIFIER_SHA256" "$study/h116_fixed_subgroup_23_27_verify.rs" \
+            "$GEOMETRY_PRODUCER_SHA256" "$study/h116_twist_anti_fixed_class.rs" \
+            "$GEOMETRY_VERIFIER_SHA256" "$study/h116_twist_anti_fixed_class_verify.rs" \
+            "$SHARED_SHA256" "$study/h116_producer.rs" \
+            "$FIELD_SHA256" "$study/h116_field.rs" \
+            "$HASH_SHA256" src/hash/sha256.rs \
+            "$LEAN_SHA256" "$study/lean/H116ReturnPhase.lean" \
+            "$PROTOCOL_SHA256" "$study/CHIRAL_FROBENIUS_FIXED_SUBGROUP_23_27_PROTOCOL.md" \
+            "$SEEDS_SHA256" "$study/CHIRAL_FROBENIUS_FIXED_SUBGROUP_23_27_SEEDS.json" \
+            "$COHORT_SHA256" "$study/COHORT_V2.json" \
+            "$AFFINE_CENSUS_SHA256" "$study/CHIRAL_FROBENIUS_AFFINE_TORSOR_RESULT.json" \
+            "$COMPATIBLE_TABLE_SHA256" "$study/evidence/h116-r2t-46360683864/result.json" \
+            "$AFFINE_PREDECESSOR_SHA256" "$study/evidence/h116-affine-class-46370817790/result.json" \
+            "$PREDECESSOR_SHA256" "$study/evidence/h116-twist-anti-fixed-46385827818/result.json" \
+            "$LAUNCH_SHA256" "$study/CHIRAL_FROBENIUS_FIXED_SUBGROUP_23_27_LAUNCH.json" \
+            "$SOURCE_GATE_SHA256" "$study/CHIRAL_FROBENIUS_FIXED_SUBGROUP_23_27_SOURCE_GATE.md" \
+            | sha256sum -c -
+          jq -e --arg scorer "$SCORER_SHA256" --arg verifier "$VERIFIER_SHA256" \
+            --arg geometry "$GEOMETRY_PRODUCER_SHA256" \
+            --arg geometry_verifier "$GEOMETRY_VERIFIER_SHA256" \
+            --arg protocol "$PROTOCOL_SHA256" --arg seeds "$SEEDS_SHA256" \
+            --arg cohort "$COHORT_SHA256" --arg census "$AFFINE_CENSUS_SHA256" \
+            --arg compatible "$COMPATIBLE_TABLE_SHA256" \
+            --arg affine_predecessor "$AFFINE_PREDECESSOR_SHA256" \
+            --arg predecessor "$PREDECESSOR_SHA256" \
+            '.schema=="h116-fixed-subgroup-23-27-launch/v1"
+              and .protocol_id=="H116-CHIRAL-FROBENIUS-FIXED-SUBGROUP-23-27-006"
+              and .scorer_source_sha256==$scorer
+              and .independent_verifier_sha256==$verifier
+              and .geometry_producer_sha256==$geometry
+              and .geometry_verifier_sha256==$geometry_verifier
+              and .protocol_sha256==$protocol
+              and .seed_manifest_sha256==$seeds
+              and .cohort_sha256==$cohort
+              and .affine_torsor_census_sha256==$census
+              and .compatible_table_result_sha256==$compatible
+              and .affine_class_predecessor_sha256==$affine_predecessor
+              and .predecessor_result_sha256==$predecessor
+              and .targets==1520 and .expected_marked_models==11984
+              and .shuffle_replicates==4096 and .seed_stream_rows==20520
+              and .geometry_producer_repetitions==3 and .scorer_repetitions==3
+              and .independent_verifier_executions==2
+              and .required_mutations==["ordinary_e4","twist_e4","placebo_offset"]
+              and .timing_scientific==false and .scientific_run_executed==false' \
+            "$study/CHIRAL_FROBENIUS_FIXED_SUBGROUP_23_27_LAUNCH.json" >/dev/null
+
+  build:
+    needs: contract
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_FIXED_SUBGROUP_23_27_PROTOCOL.md
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_FIXED_SUBGROUP_23_27_SEEDS.json
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_FIXED_SUBGROUP_23_27_LAUNCH.json
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_FIXED_SUBGROUP_23_27_SOURCE_GATE.md
+            /research/h116_truncated_fiber_traces_20261118/COHORT_V2.json
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_AFFINE_TORSOR_RESULT.json
+            /research/h116_truncated_fiber_traces_20261118/evidence/h116-r2t-46360683864/result.json
+            /research/h116_truncated_fiber_traces_20261118/evidence/h116-affine-class-46370817790/result.json
+            /research/h116_truncated_fiber_traces_20261118/evidence/h116-twist-anti-fixed-46385827818/result.json
+            /research/h116_truncated_fiber_traces_20261118/h116_fixed_subgroup_23_27.rs
+            /research/h116_truncated_fiber_traces_20261118/h116_fixed_subgroup_23_27_verify.rs
+            /research/h116_truncated_fiber_traces_20261118/h116_twist_anti_fixed_class.rs
+            /research/h116_truncated_fiber_traces_20261118/h116_twist_anti_fixed_class_verify.rs
+            /research/h116_truncated_fiber_traces_20261118/h116_producer.rs
+            /research/h116_truncated_fiber_traces_20261118/h116_field.rs
+            /research/h116_truncated_fiber_traces_20261118/lean/H116ReturnPhase.lean
+            /src/hash/sha256.rs
+      - name: Install pinned Rust
+        run: rustup toolchain install 1.100.0 --profile minimal
+      - name: Build and run label-free self-tests
+        run: |
+          set -euo pipefail
+          [[ -z "${AWS_ACCESS_KEY_ID:-}" && -z "${AWS_WEB_IDENTITY_TOKEN_FILE:-}" ]]
+          study=research/h116_truncated_fiber_traces_20261118
+          output="$RUNNER_TEMP/h116-fixed-subgroup-build"
+          mkdir -p "$output"
+          rustc +1.100.0 --edition=2021 -O -D warnings \
+            "$study/h116_twist_anti_fixed_class.rs" -o "$output/geometry-producer"
+          rustc +1.100.0 --edition=2021 -O -D warnings \
+            "$study/h116_twist_anti_fixed_class_verify.rs" -o "$output/geometry-verifier"
+          rustc +1.100.0 --edition=2021 -O -D warnings \
+            "$study/h116_fixed_subgroup_23_27.rs" -o "$output/scorer"
+          rustc +1.100.0 --edition=2021 -O -D warnings \
+            "$study/h116_fixed_subgroup_23_27_verify.rs" -o "$output/verifier"
+          "$output/geometry-producer" --selftest > "$output/geometry-producer-selftest.txt"
+          "$output/geometry-verifier" --selftest > "$output/geometry-verifier-selftest.txt"
+          "$output/scorer" --selftest > "$output/scorer-selftest.txt"
+          "$output/verifier" --selftest > "$output/verifier-selftest.txt"
+          install -m644 "$study/CHIRAL_FROBENIUS_FIXED_SUBGROUP_23_27_PROTOCOL.md" "$output/protocol.md"
+          install -m644 "$study/CHIRAL_FROBENIUS_FIXED_SUBGROUP_23_27_SEEDS.json" "$output/seeds.json"
+          install -m644 "$study/CHIRAL_FROBENIUS_FIXED_SUBGROUP_23_27_LAUNCH.json" "$output/launch.json"
+          install -m644 "$study/CHIRAL_FROBENIUS_FIXED_SUBGROUP_23_27_SOURCE_GATE.md" "$output/source-gate.md"
+          install -m644 "$study/evidence/h116-twist-anti-fixed-46385827818/result.json" \
+            "$output/predecessor-result.json"
+          jq -n --arg workflow "$GITHUB_SHA" --arg scorer "$SCORER_SHA256" \
+            --arg verifier "$VERIFIER_SHA256" \
+            '{schema:"h116.fixed-subgroup-23-27-build/v1",workflow_revision:$workflow,
+              scorer_source_sha256:$scorer,independent_verifier_sha256:$verifier,
+              rust_toolchain:"1.100.0",aws_credentials_present:false,
+              scientific_run_executed:false}' > "$output/build-info.json"
+          manifest="$RUNNER_TEMP/h116-fixed-subgroup-build.sha256"
+          (cd "$output" && find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%P\0' \
+            | sort -z | xargs -0 sha256sum > "$manifest")
+          install -m644 "$manifest" "$output/SHA256SUMS"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: h116-fixed-subgroup-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h116-fixed-subgroup-build
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+  run:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: h116-fixed-subgroup-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h116-fixed-subgroup-build
+      - name: Run two fresh geometry producers, scorers, controls, and verifiers
+        run: |
+          set -euo pipefail
+          [[ -z "${AWS_ACCESS_KEY_ID:-}" && -z "${AWS_WEB_IDENTITY_TOKEN_FILE:-}" ]]
+          build="$RUNNER_TEMP/h116-fixed-subgroup-build"
+          evidence="$RUNNER_TEMP/h116-fixed-subgroup-evidence"
+          mkdir -p "$evidence"
+          (cd "$build" && sha256sum -c SHA256SUMS)
+          chmod 0555 "$build/geometry-producer" "$build/geometry-verifier" \
+            "$build/scorer" "$build/verifier"
+          "$build/geometry-producer" --run "$evidence/geometry-result.json" \
+            "$evidence/models.tsv" > "$evidence/geometry-producer.stdout" \
+            2> "$evidence/geometry-producer.stderr"
+          "$build/geometry-producer" --run "$evidence/geometry-result-replay.json" \
+            "$evidence/models-replay.tsv" > "$evidence/geometry-producer-replay.stdout" \
+            2> "$evidence/geometry-producer-replay.stderr"
+          cmp "$evidence/geometry-result.json" "$evidence/geometry-result-replay.json"
+          cmp "$evidence/models.tsv" "$evidence/models-replay.tsv"
+          cmp "$build/predecessor-result.json" "$evidence/geometry-result.json"
+          "$build/geometry-verifier" --verify "$evidence/geometry-result.json" \
+            "$evidence/models.tsv" > "$evidence/geometry-verifier.stdout" \
+            2> "$evidence/geometry-verifier.stderr"
+          "$build/scorer" --run "$evidence/result.json" "$evidence/models.tsv" \
+            "$evidence/seed-streams.tsv" > "$evidence/scorer.stdout" \
+            2> "$evidence/scorer.stderr"
+          "$build/scorer" --run "$evidence/result-replay.json" "$evidence/models-replay.tsv" \
+            "$evidence/seed-streams-replay.tsv" > "$evidence/scorer-replay.stdout" \
+            2> "$evidence/scorer-replay.stderr"
+          cmp "$evidence/result.json" "$evidence/result-replay.json"
+          cmp "$evidence/seed-streams.tsv" "$evidence/seed-streams-replay.tsv"
+          "$build/verifier" --verify "$evidence/result.json" "$evidence/models.tsv" \
+            "$evidence/seed-streams.tsv" > "$evidence/verifier.stdout" \
+            2> "$evidence/verifier.stderr"
+          awk -F '\t' 'BEGIN{OFS="\t"} NR<=2{print;next}
+            !done && $14==0 && $11==0 && $12==0 && $13=="" && $4%4==1 && (($7%4+4)%4)==2 && (($10==8&&$21==4)||($10==4&&$21==8)) {$10=($10==8?4:8);done=1}
+            {print} END{if(!done)exit 2}' "$evidence/models.tsv" > "$evidence/mutated-ordinary.tsv"
+          set +e
+          "$build/verifier" --verify "$evidence/result.json" "$evidence/mutated-ordinary.tsv" \
+            "$evidence/seed-streams.tsv" > "$evidence/mutation-ordinary.stdout" \
+            2> "$evidence/mutation-ordinary.stderr"
+          ordinary_status=$?
+          set -e
+          printf '%s\n' "$ordinary_status" > "$evidence/mutation-ordinary.exit"
+          [[ "$ordinary_status" -ne 0 ]]
+          awk -F '\t' 'BEGIN{OFS="\t"} NR<=2{print;next}
+            !done && $14==0 && $11==0 && $12==0 && $13=="" && $4%4==1 && (($7%4+4)%4)==2 && (($10==8&&$21==4)||($10==4&&$21==8)) {$21=($21==8?4:8);done=1}
+            {print} END{if(!done)exit 2}' "$evidence/models.tsv" > "$evidence/mutated-twist.tsv"
+          set +e
+          "$build/verifier" --verify "$evidence/result.json" "$evidence/mutated-twist.tsv" \
+            "$evidence/seed-streams.tsv" > "$evidence/mutation-twist.stdout" \
+            2> "$evidence/mutation-twist.stderr"
+          twist_status=$?
+          set -e
+          printf '%s\n' "$twist_status" > "$evidence/mutation-twist.exit"
+          [[ "$twist_status" -ne 0 ]]
+          awk -F '\t' 'BEGIN{OFS="\t"} NR<=2{print;next}
+            !done && $1=="placebo" {$7=$7+1;done=1} {print} END{if(!done)exit 2}' \
+            "$evidence/seed-streams.tsv" > "$evidence/mutated-seeds.tsv"
+          set +e
+          "$build/verifier" --verify "$evidence/result.json" "$evidence/models.tsv" \
+            "$evidence/mutated-seeds.tsv" > "$evidence/mutation-placebo.stdout" \
+            2> "$evidence/mutation-placebo.stderr"
+          placebo_status=$?
+          set -e
+          printf '%s\n' "$placebo_status" > "$evidence/mutation-placebo.exit"
+          [[ "$placebo_status" -ne 0 ]]
+          rm -f "$evidence/mutated-ordinary.tsv" "$evidence/mutated-twist.tsv" \
+            "$evidence/mutated-seeds.tsv"
+          result_sha=$(sha256sum "$evidence/result.json" | cut -d' ' -f1)
+          ledger_sha=$(sha256sum "$evidence/models.tsv" | cut -d' ' -f1)
+          seeds_sha=$(sha256sum "$evidence/seed-streams.tsv" | cut -d' ' -f1)
+          jq -n --arg workflow "$GITHUB_SHA" --arg result "$result_sha" \
+            --arg ledger "$ledger_sha" --arg seeds "$seeds_sha" \
+            '{schema:"h116.fixed-subgroup-23-27-verification/v1",workflow_revision:$workflow,
+              result_sha256:$result,geometry_ledger_sha256:$ledger,seed_streams_sha256:$seeds,
+              independent_recomputation:true,ordinary_e4_mutation_rejected:true,
+              twist_e4_mutation_rejected:true,placebo_offset_mutation_rejected:true,matched:true}' \
+            > "$evidence/verification.json"
+          verdict=$(jq -r '.outcome' "$evidence/result.json")
+          jq -n --arg workflow "$GITHUB_SHA" --arg verdict "$verdict" \
+            '{schema:"h116.fixed-subgroup-23-27-run/v1",workflow_revision:$workflow,
+              verdict:$verdict,geometry_producer_executions:2,scorer_executions:2,
+              independent_verifications:1,results_byte_identical:true,
+              geometry_ledgers_byte_identical:true,seed_receipts_byte_identical:true,
+              predecessor_result_byte_identical:true,aws_credentials_present:false,
+              timing_scope:"transport diagnostics only"}' > "$evidence/run.json"
+          manifest="$RUNNER_TEMP/h116-fixed-subgroup-evidence.sha256"
+          (cd "$evidence" && find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%P\0' \
+            | sort -z | xargs -0 sha256sum > "$manifest")
+          install -m644 "$manifest" "$evidence/SHA256SUMS"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: h116-fixed-subgroup-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h116-fixed-subgroup-evidence
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+  replay:
+    needs: run
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: h116-fixed-subgroup-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h116-fixed-subgroup-build
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: h116-fixed-subgroup-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h116-fixed-subgroup-evidence
+      - name: Run third fresh geometry producer and second independent verification
+        run: |
+          set -euo pipefail
+          [[ -z "${AWS_ACCESS_KEY_ID:-}" && -z "${AWS_WEB_IDENTITY_TOKEN_FILE:-}" ]]
+          build="$RUNNER_TEMP/h116-fixed-subgroup-build"
+          evidence="$RUNNER_TEMP/h116-fixed-subgroup-evidence"
+          replay="$RUNNER_TEMP/h116-fixed-subgroup-verified"
+          mkdir -p "$replay"
+          (cd "$build" && sha256sum -c SHA256SUMS)
+          (cd "$evidence" && sha256sum -c SHA256SUMS)
+          chmod 0555 "$build/geometry-producer" "$build/geometry-verifier" \
+            "$build/scorer" "$build/verifier"
+          "$build/geometry-producer" --run "$replay/geometry-result.json" \
+            "$replay/models.tsv" > "$replay/geometry-producer.stdout" \
+            2> "$replay/geometry-producer.stderr"
+          cmp "$evidence/geometry-result.json" "$replay/geometry-result.json"
+          cmp "$evidence/models.tsv" "$replay/models.tsv"
+          "$build/geometry-verifier" --verify "$replay/geometry-result.json" \
+            "$replay/models.tsv" > "$replay/geometry-verifier.stdout" \
+            2> "$replay/geometry-verifier.stderr"
+          "$build/scorer" --run "$replay/result.json" "$replay/models.tsv" \
+            "$replay/seed-streams.tsv" > "$replay/scorer.stdout" 2> "$replay/scorer.stderr"
+          cmp "$evidence/result.json" "$replay/result.json"
+          cmp "$evidence/seed-streams.tsv" "$replay/seed-streams.tsv"
+          "$build/verifier" --verify "$replay/result.json" "$replay/models.tsv" \
+            "$replay/seed-streams.tsv" > "$replay/verifier.stdout" 2> "$replay/verifier.stderr"
+          cp "$evidence/verification.json" "$replay/verification.json"
+          cp "$evidence/run.json" "$replay/run.json"
+          jq -n --arg workflow "$GITHUB_SHA" \
+            '{schema:"h116.fixed-subgroup-23-27-replay/v1",workflow_revision:$workflow,
+              third_geometry_result_byte_identical:true,third_geometry_ledger_byte_identical:true,
+              third_scored_result_byte_identical:true,third_seed_receipt_byte_identical:true,
+              second_geometry_verification_matched:true,
+              second_independent_scoring_verification_matched:true,
+              aws_credentials_present:false}' > "$replay/replay.json"
+          manifest="$RUNNER_TEMP/h116-fixed-subgroup-replay.sha256"
+          (cd "$replay" && find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%P\0' \
+            | sort -z | xargs -0 sha256sum > "$manifest")
+          install -m644 "$manifest" "$replay/SHA256SUMS"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: h116-fixed-subgroup-verified-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h116-fixed-subgroup-verified
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0

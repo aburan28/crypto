@@ -1,0 +1,7 @@
+# Cold auxiliary-map gate for split PDP
+
+Frozen 2026-12-04 before publishing the audit. This is a read-only derivation and source audit, with no new solver or benchmark run. The question is whether PKM's auxiliary isogeny map, or the smooth fixed-sum `S3` pair curve, supplies a no-preprocessing `p^{o(1)}` four-point relation attempt and rows of required rank for the user's split `S_m` projective chain. [pcc:unverified]
+
+Inspect Petit–Kosters–Messeng, *Algebraic approaches for the Elliptic Curve Discrete Logarithm Problem over prime fields*, PKC 2016 §§3.2–3.5 and §5 (https://iacr.org/archive/pkc2016/96140156/96140156.pdf), the committed `research/pdp_auxiliary_geometry_20261129/RESULTS.md`, `research/pdp_implicit_kummer_20261129/RESULTS.md`, `research/pdp_t4_qquu_160m_20261204/RESULTS.md`, and the exact base/oracle source at `src/cryptanalysis/ic_framework/prime_tower.rs` and `pkm_semaev.rs`. Separate PKM's unrelated auxiliary curve `E'` from the target-dependent pair curve `C_Q`. Account for constructing any curve, subgroup, isogeny, root/label provider, base, solver, extraction, misses and rank rows on each cold attempt. [pcc:unverified]
+
+Report only implications supported by those sources. An expected random-curve selection cost is a cost of that construction, not an unconditional lower bound on every possible auxiliary curve algorithm. A finite rank or F4 run does not prove a growing-family runtime. Do not claim `p^{o(1)}` or required oracle rank unless both follow with their assumptions and cold charges. [pcc:unverified]

@@ -1,0 +1,17 @@
+migrate	Upload changed data and replay remote bytes	﻿2026-11-30T17:29:19.6264968Z ##[group]Run set -euo pipefail
+migrate	Upload changed data and replay remote bytes	2026-11-30T17:29:19.6265326Z [36;1mset -euo pipefail[0m
+migrate	Upload changed data and replay remote bytes	2026-11-30T17:29:19.6265717Z [36;1mtest -n "$AWS_ACCESS_KEY_ID" && test -n "$AWS_SECRET_ACCESS_KEY"[0m
+migrate	Upload changed data and replay remote bytes	2026-11-30T17:29:19.6266103Z [36;1mcd candidate[0m
+migrate	Upload changed data and replay remote bytes	2026-11-30T17:29:19.6266392Z [36;1mbase=$(git merge-base "$BASE_SHA" HEAD)[0m
+migrate	Upload changed data and replay remote bytes	2026-11-30T17:29:19.6266830Z [36;1mpython3 ../trusted/tools/artifacts/artifacts.py migrate "$base" HEAD[0m
+migrate	Upload changed data and replay remote bytes	2026-11-30T17:29:19.6267271Z [36;1mgit diff --cached --check[0m
+migrate	Upload changed data and replay remote bytes	2026-11-30T17:29:19.6303442Z shell: /usr/bin/bash -e {0}
+migrate	Upload changed data and replay remote bytes	2026-11-30T17:29:19.6303709Z env:
+migrate	Upload changed data and replay remote bytes	2026-11-30T17:29:19.6304312Z   AWS_ACCESS_KEY_ID: ***
+migrate	Upload changed data and replay remote bytes	2026-11-30T17:29:19.6304674Z   AWS_SECRET_ACCESS_KEY: ***
+migrate	Upload changed data and replay remote bytes	2026-11-30T17:29:19.6304941Z   AWS_REGION: us-west-2
+migrate	Upload changed data and replay remote bytes	2026-11-30T17:29:19.6305225Z   BASE_SHA: 61755fdf68a97cce2de1d089f0138e1014e7d540
+migrate	Upload changed data and replay remote bytes	2026-11-30T17:29:19.6305541Z ##[endgroup]
+migrate	Upload changed data and replay remote bytes	2026-11-30T17:29:23.6388782Z artifacts: upload store/sha256/5c/5cb44e266f183c20aa030d84fb003d678bdc8c4e507ad902bdc27bba2998a8d3: aws: [ERROR]: An error occurred (InvalidAccessKeyId) when calling the PutObject operation: The AWS Access Key Id you provided does not exist in our records.
+migrate	Upload changed data and replay remote bytes	2026-11-30T17:29:23.6408557Z artifacts: upload store/sha256/f8/f8f339e095d07b32dd6074e891dcd365834d97a6faec2d8f55e79beb589b390f: aws: [ERROR]: An error occurred (InvalidAccessKeyId) when calling the PutObject operation: The AWS Access Key Id you provided does not exist in our records.
+migrate	Upload changed data and replay remote bytes	2026-11-30T17:29:23.6558174Z ##[error]Process completed with exit code 2.

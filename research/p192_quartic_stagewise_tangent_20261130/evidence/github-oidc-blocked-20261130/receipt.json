@@ -1,0 +1,125 @@
+{
+  "schema": "p192.tangent-relations-infrastructure-receipt/v1",
+  "recorded_at": "2026-11-30T04:50:31Z",
+  "scientific_status": "not_executed",
+  "verification_status": "unsigned_unverified",
+  "workflow_run": {
+    "id": 46354839927,
+    "attempt": 1,
+    "url": "https://github.com/isogeny-labs/crypto/actions/runs/46354839927",
+    "event": "workflow_dispatch",
+    "head_branch": "main",
+    "workflow_head_sha": "b28e986a905d0ad2c419ff31877f1f69876042a4",
+    "source_revision": "fc32e01b4fa70c7397519432249993e6ac54285e",
+    "created_at": "2026-11-30T04:41:24Z",
+    "completed_at": "2026-11-30T04:44:41Z",
+    "conclusion": "failure"
+  },
+  "jobs": [
+    {
+      "id": 141636429038,
+      "name": "contracts",
+      "started_at": "2026-11-30T04:41:27Z",
+      "completed_at": "2026-11-30T04:41:35Z",
+      "wall_seconds": 8,
+      "conclusion": "success"
+    },
+    {
+      "id": 141636482046,
+      "name": "build",
+      "started_at": "2026-11-30T04:41:37Z",
+      "completed_at": "2026-11-30T04:42:24Z",
+      "wall_seconds": 47,
+      "conclusion": "success",
+      "artifact": {
+        "id": 15347553366,
+        "name": "p192-tangent-build-46354839927-1",
+        "size_bytes": 24659705,
+        "digest": "sha256:2beaefc27bdba62af9eb580f7cfd5c4eddbd03e141409539d3bcd0f45fc7c4a1",
+        "retention_days": 30,
+        "contains_per_binary_build_costs": true,
+        "download_from_current_executor": "forbidden_by_actions_blob_transport"
+      }
+    },
+    {
+      "id": 141636755373,
+      "name": "experiment",
+      "started_at": "2026-11-30T04:42:26Z",
+      "completed_at": "2026-11-30T04:44:40Z",
+      "wall_seconds": 134,
+      "conclusion": "failure",
+      "source_tooling_match": true,
+      "failed_step": "Obtain temporary AWS credentials for checkpoint and admission",
+      "failed_at": "2026-11-30T04:44:37Z",
+      "role_arn": "arn:aws:iam::104186811093:role/isolab-remote-launcher-GitHubRole-FaCZneVBkF6D",
+      "error": "Could not assume role with OIDC: Not authorized to perform sts:AssumeRoleWithWebIdentity"
+    }
+  ],
+  "aggregate_cost": {
+    "github_job_wall_seconds_sum": 189,
+    "workflow_elapsed_seconds": 197,
+    "aws_authenticated_seconds": 0,
+    "aws_scientific_workers_started": 0,
+    "aws_paid_scientific_cost_usd": 0.0,
+    "github_actions_billing_cost_usd": null,
+    "github_actions_billing_note": "not exposed by the run API; job wall times are retained instead"
+  },
+  "stage_boundary": {
+    "contracts_executed": true,
+    "static_build_executed": true,
+    "source_tooling_match_executed": true,
+    "oidc_role_assumption_succeeded": false,
+    "checkpoint_executed": false,
+    "budget_read_executed": false,
+    "pool_check_executed": false,
+    "image_publication_executed": false,
+    "command_request_created": false,
+    "launcher_invoked": false,
+    "eks_job_created": false,
+    "producer_executed": false,
+    "checker_executed": false,
+    "off_worker_replay_executed": false,
+    "quartic_relations_observed": false,
+    "p192_relations_observed": false
+  },
+  "oidc_diagnosis": {
+    "github_settings_observed_at": "2026-11-30T04:50:31Z",
+    "use_default": true,
+    "use_immutable_subject": true,
+    "sub_claim_prefix": "repo:isogeny-labs@347052081/crypto@1221029056",
+    "required_main_subject": "repo:isogeny-labs@347052081/crypto@1221029056:ref:refs/heads/main",
+    "audience": "sts.amazonaws.com",
+    "repository_id": 1221029056,
+    "repository_owner_id": 347052081,
+    "deployed_role_trust_readback": "unavailable_without_authorized_aws_identity",
+    "inference": "the deployed exact-subject trust does not match the repository's current immutable main subject"
+  },
+  "independent_control": {
+    "workflow_run": 46350125965,
+    "url": "https://github.com/isogeny-labs/crypto/actions/runs/46350125965",
+    "experiment_job": 141630409712,
+    "role_arn": "arn:aws:iam::104186811093:role/isolab-remote-launcher-GitHubRole-FaCZneVBkF6D",
+    "failed_at": "2026-11-30T04:25:29Z",
+    "same_error": true,
+    "scope": "different frozen H116 workload using the shared main-branch OIDC role"
+  },
+  "repair": {
+    "owner": "authorized AWS deployment operator",
+    "required_action": "read back the current role trust, then redeploy isolab-remote-launcher with the exact immutable main subject",
+    "environment": "ISOLAB_GITHUB_SUBJECT=repo:isogeny-labs@347052081/crypto@1221029056:ref:refs/heads/main",
+    "entrypoint": "taskq/deploy/eks-karpenter/remote/deploy-remote",
+    "wildcard_subject_allowed": false,
+    "rerun_before_trust_readback": false
+  },
+  "related_repository_evidence": [
+    "research/ghs_frontier_3_7_20261119/ws5_matched_ghs/q223_eks_admission_20261130/github-oidc-config.json",
+    "problems/ghs-strong-rho-measurement-admission.md"
+  ],
+  "evidence": [
+    "https://github.com/isogeny-labs/crypto/actions/runs/46354839927",
+    "https://github.com/isogeny-labs/crypto/actions/runs/46354839927/job/141636755373",
+    "https://github.com/isogeny-labs/crypto/actions/runs/46350125965",
+    "https://docs.github.com/en/actions/reference/security/oidc",
+    "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html"
+  ]
+}

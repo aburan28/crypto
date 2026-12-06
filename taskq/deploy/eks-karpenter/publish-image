@@ -7,7 +7,7 @@ bundle=$(realpath "$1") revision=$2 output=$3
 : "${ISOLAB_IMAGE_REPOSITORY:?}" "${AWS_REGION:?}" "${GITHUB_RUN_ID:?}" "${GITHUB_RUN_ATTEMPT:?}"
 [[ "$revision" =~ ^[a-f0-9]{40}$ && "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$GITHUB_RUN_ATTEMPT" =~ ^[0-9]+$ ]]
 [[ "$ISOLAB_IMAGE_REPOSITORY" =~ ^[0-9]{12}\.dkr\.ecr\.[a-z0-9-]+\.amazonaws\.com/isolab/tasks$ ]]
-for name in ecbench isolab-fresh-owner build-info.json; do
+for name in ecbench isolab-fresh-owner build-info.json ghs-v2-measurement-contract.json; do
   [[ -f "$bundle/$name" && ! -L "$bundle/$name" ]]
 done
 jq -e --arg revision "$revision" '
@@ -16,7 +16,12 @@ jq -e --arg revision "$revision" '
       or .source_repository=="https://github.com/aburan28/crypto")
  and .architecture=="linux/amd64" and .target=="x86_64-unknown-linux-musl"
  and .default_features==false and (.ecbench_sha256|test("^[a-f0-9]{64}$"))
+ and (.ghs_v2_measurement_contract_sha256|test("^[a-f0-9]{64}$"))
 ' "$bundle/build-info.json" >/dev/null
+[[ $(jq -r .ghs_v2_measurement_contract_sha256 "$bundle/build-info.json") == \
+   5a53130b70ab17ce00e27714446cde8ebd787665feb89b785d24f9b95f6eed81 ]]
+[[ $(sha256sum "$bundle/ghs-v2-measurement-contract.json" | cut -d' ' -f1) == \
+   "$(jq -r .ghs_v2_measurement_contract_sha256 "$bundle/build-info.json")" ]]
 owner_binary=$(sha256sum "$bundle/isolab-fresh-owner" | cut -d' ' -f1)
 [[ "$owner_binary" == "$(jq -r .fresh_owner_sha256 "$bundle/build-info.json")" ]]
 binary=$(sha256sum "$bundle/ecbench" | cut -d' ' -f1)
@@ -26,6 +31,7 @@ trap 'rm -rf "$context"' EXIT
 install -m755 "$bundle/ecbench" "$context/ecbench"
 install -m755 "$bundle/isolab-fresh-owner" "$context/isolab-fresh-owner"
 install -m644 "$bundle/build-info.json" "$context/build-info.json"
+install -m644 "$bundle/ghs-v2-measurement-contract.json" "$context/ghs-v2-measurement-contract.json"
 install -m644 "$here/l2-validation.json" "$context/smoke-prime.json"
 # The Dockerfile is trusted workflow code, never taken from the tested commit.
 registry=${ISOLAB_IMAGE_REPOSITORY%%/*}

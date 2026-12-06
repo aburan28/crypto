@@ -1,0 +1,68 @@
+self-tests: SplitMix64 vector, norm multiplicative / constants / chi_q, Legendre, N2 explicit-square cross-check: all pass
+rows: main 1000 A/A 100
+
+=== panel main ===
+primes present: [53, 59, 61, 67, 71, 73, 79, 83, 89, 97]
+L1/G structural: rows not (monic, f(0)!=0, coeffs<p, deg 7): 0
+G irreducible septic (no F_p root and x^(p^7)=x mod f): failures 0
+G t in [0,p): failures 0
+G recorded c == f(t) mod p: failures 0
+G kernel bookkeeping (L = 0 then 1): failures 0
+G every aa true: failures 0
+L1 label = chi(-1)*chi(c)*chi(val) (recorded val; val=0 degenerate) equals recorded label: mismatches 0 of 2000 kernels
+G duplicate (p, f): 0
+G N1,N2,N3 recounted from f (own counter over F_p, F_p^2, F_p^3): rows with any difference 0 of 1000 (24.4s)
+G charpoly integral: failures 0
+G inside Weil bounds (3 real roots in [-2 sqrt p, 2 sqrt p], f64, tol 1e-9): failures 0; smallest margin 0.0233
+G #J from recounted N equals recorded nJ: failures 0
+G recorded nJ prime: failures 0
+
+-- tallies for panel main (kappa = chi_p(-1)), recomputed labels --
+   p curves   jac  twist   deg atleast atleast_k1     agree   both_nd
+  53    100   101     94     5      75         75        50        95
+  59    100   108     89     3      82         71        44        97
+  61    100   100     97     3      74         74        51        97
+  67    100   105     93     2      80         73        45        98
+  71    100    79    118     3      63         83        51        97
+  73    100    85    112     3      67         67        49        97
+  79    100    96    102     2      72         75        51        98
+  83    100   101     98     1      75         74        50        99
+  89    100   104     93     3      74         74        54        97
+  97    100    98    100     2      74         74        48        98
+ all   1000   977    996    27     736        740       493       973
+r (jac / non-degenerate)         977/1973 = 0.4952 [0.473, 0.517]
+at least one usable (chi(-1))    736/1000 = 0.7360 [0.708, 0.762]
+at least one usable (kappa=+1)   740/1000 = 0.7400 [0.712, 0.766]
+agreement (both non-degenerate)  493/973 = 0.5067 [0.475, 0.538]
+degenerate kernels               27 of 2000
+REPORT_CHI18.md per-prime table (jac, twist, degenerate, at-least-one) vs recomputed: 0 of 10 primes differ
+REPORT_CHI18.md pooled (977 jac, 996 twist, 27 degenerate, 736 at-least-one, 740 under kappa=+1, 493/973 agree) equal to recomputed: true
+
+=== panel aa ===
+primes present: [53, 59]
+L1/G structural: rows not (monic, f(0)!=0, coeffs<p, deg 7): 0
+G irreducible septic (no F_p root and x^(p^7)=x mod f): failures 0
+G t in [0,p): failures 0
+G recorded c == f(t) mod p: failures 0
+G kernel bookkeeping (L = 0 then 1): failures 0
+G every aa true: failures 0
+L1 label = chi(-1)*chi(c)*chi(val) (recorded val; val=0 degenerate) equals recorded label: mismatches 0 of 200 kernels
+G duplicate (p, f): 0
+G N1,N2,N3 recounted from f (own counter over F_p, F_p^2, F_p^3): rows with any difference 0 of 100 (1.1s)
+G charpoly integral: failures 0
+G inside Weil bounds (3 real roots in [-2 sqrt p, 2 sqrt p], f64, tol 1e-9): failures 0; smallest margin 0.0700
+G #J from recounted N equals recorded nJ: failures 0
+G recorded nJ prime: failures 0
+
+-- tallies for panel aa (kappa = chi_p(-1)), recomputed labels --
+   p curves   jac  twist   deg atleast atleast_k1     agree   both_nd
+  53     50    49     50     1      36         36        26        49
+  59     50    43     57     0      32         39        29        50
+ all    100    92    107     1      68         75        55        99
+r (jac / non-degenerate)         92/199 = 0.4623 [0.394, 0.532]
+at least one usable (chi(-1))    68/100 = 0.6800 [0.583, 0.763]
+at least one usable (kappa=+1)   75/100 = 0.7500 [0.657, 0.825]
+agreement (both non-degenerate)  55/99 = 0.5556 [0.457, 0.650]
+degenerate kernels               1 of 200
+negative control NC-label (val -> val+1 mod p): label mismatches 1067 of 2000 kernels (must be >> 0)
+negative control NC-count (f[0] -> f[0]+1): N differs from recorded on 30 of 30 perturbed rows (must be ~all)

@@ -1,0 +1,27 @@
+# Supersingular isogeny cost-model evidence and defensive risk review
+
+Status: proposed independent source assessment; no new computational result, implementation, measured result or PCC ID. Source-to-lead mapping: ePrint 2026/3122, PR #6873.
+
+## Source and evidence
+
+Zexuan Qian, Renmin University of China, *Refined Complexity of Supersingular Isogeny Path Finding via Smooth Cyclic Isogenies*, [IACR ePrint 2026/3122](https://eprint.iacr.org/2026/3122), received November 30, approved December 3, 2026. The [December 3 manuscript mirror](https://opencryptology.org/2026/3122.pdf) was accessible (17 pages); direct IACR PDF was inaccessible. The manuscript cites a public reproducibility repository at snapshot fec6166; that snapshot was not executed or independently checked.
+
+The introduction and conclusion delimit the new result to lower-order arithmetic costs of a specific supersingular isogeny-path procedure. Proposition 3 is a fixed-cohort accounting bound with an incomplete-layer charge and auxiliary storage. The subsequent concurrent-search estimate assumes aggregate averaging, adaptive root-work control and search success. The leading exponent of the previously known unconditional algorithm is not changed. The curve model is supersingular over the quadratic extension of a prime field with scalar Frobenius, not ordinary prime-field ECDLP. These are statements about the preprint, not independent proof certification.
+
+Section 6 reports a small decoder calibration in characteristic 10007 with prime degrees 2 and 3. The author fits counts at 16 and 64 requests, then reports relative residuals of 0.14% and 7.16% below prediction for two held-out 256-request cohorts. Unit-weight field operations exclude coefficient and random-tape generation. The calibration does not establish growth in prime degree, wall time, hardware performance, adaptive behavior or concurrent-search success. Tables 1 and 2 are conditional cost-model outputs, not measured gate counts. Table 2 changes its conclusion when the success proxy changes, and the paper explicitly leaves full path recovery accounting and validation of concurrent scheduling open. [pcc:unverified]
+
+## Prior art and relevance
+
+The paper compares against Mamah ([ePrint 2026/1821](https://eprint.iacr.org/2026/1821)), Wesolowski ([ePrint 2026/1486](https://eprint.iacr.org/2026/1486)), Delgado ([arXiv:2609.22018](https://arxiv.org/abs/2609.22018)) and HyperSolver ([ePrint 2026/1823](https://eprint.iacr.org/2026/1823)). These references are identified from the manuscript; their full proofs are not newly audited here. The historical atlas at research/prime_field_lead_assessment_20261107/atlas_survey.md distinguishes ordinary-curve generic invariance from other settings. This work supplies no reason to reverse those ordinary-curve negative findings. The recently merged generic Groebner fixture proposal (#6864) concerns a different correctness problem. The open F4 source audit (#6871) is a separate lane.
+
+KB unavailable: no research-kb connector or local repository wrapper; native Git failed DNS resolution. Repository default-branch search and all-state PR search for the exact ID, organization PR search for the title and open PR search for supersingular modular decoding returned no hits. Eight locally mounted prior watch receipts did not contain 3122. Historical atlas consulted; incomplete deduplication and cross-repository coverage remain.
+
+## Proposed defensive evidence audit (unexecuted)
+
+Question: does the published evidence justify a change in defensive security-estimate documentation, or only an explicitly conditional note? Hypothesis: the fixed-cohort result and the overall estimate have different evidentiary scope and the latter remains contingent on unvalidated assumptions.
+
+1. Independently read Proposition 3, its corollary, the concurrent-schedule assumptions, and the limitations in Sections 5–7. Produce a source-linked table with one row per claimed implication, proof dependencies, resource units, missing costs, and evidence classification. Include Mamah and Delgado as prior-art controls and distinguish conditional estimates from an unconditional leading exponent.
+2. Check Section 6 and Figure 1 against the published author records if accessible, using only the already published aggregate observations and their units. No new path search, cryptographic target, key recovery or attack optimization is in scope. Negative controls for the review: an unsupported assumption marked proved, a field-operation count labeled gate count, and a model estimate labeled measured must all be rejected.
+3. Acceptance: an independent reviewer can trace every classification to a source statement, identify any omitted assumptions, and reproduce the distinction between the reported calibration and the conditional overall estimates. Falsification: a source-backed independent proof or complete validation of an assumption currently classified as open warrants revising that classification. Missing evidence stays unknown, not zero. Do not change a security category from this source alone.
+
+Estimated resources: one mathematical reviewer, two to four hours after obtaining the pinned source material; no compute allocation or experiments. Existing benchmark and PCC ledgers unchanged. Next: independently review the evidence matrix and obtain the original version and author data provenance.

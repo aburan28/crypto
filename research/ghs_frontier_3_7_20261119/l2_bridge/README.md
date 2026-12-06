@@ -3,6 +3,11 @@
 Status: **design and offline contract validation only; not runnable and not
 measurement-admitting**.
 
+This document describes the rejected standalone/custom-command route. The
+smaller native ECBench route recommended below is now implemented offline with
+a q=223 qualification spec and measurement-contract custody. The standalone
+bridge remains deliberately non-admitting and is not the launch path.
+
 No Job was submitted, no image was built or published, no AWS resource was
 changed, and no spend was incurred.  The new verifier exits `3` by default even
 for a structurally valid package because no independent native isolation grade
@@ -131,26 +136,26 @@ rounds, mismatched A/A control, a wrong `i0/i1` interval, disabled replay, and a
 unknown field.  The artifact tests cover one hash-bound structural package, a
 tampered package, and the mandatory default non-admission exit.
 
-## Exact unblocker
+## Native-route status and exact remaining unblocker
 
-Implement the GHS method natively inside ECBench and demonstrate, at one frozen
-source commit, that `[pcc:unverified]`:
+The GHS method is now native in ECBench. At one frozen source commit, the route
+must still demonstrate that `[pcc:unverified]`:
 
-1. the build workflow emits an image digest and hashes the GHS code into the
-   same build identity;
-2. the native GHS validator re-derives the target relation and replay-all
-   reproduces every canonical record;
-3. reference/control are the same method and input, independently labeled;
+1. the implemented build workflow actually emits a published image digest;
+2. the native GHS validator and replay-all reproduce every canonical record in
+   that published image;
+3. the frozen reference/control labels execute the same method and input;
 4. the existing native grader produces L2/L3 for every measured record after at
    least one warmup and five measured rounds;
-5. `run-request` downloads the exact Pod-UID prefix, verifies `SHA256SUMS`, image
-   digest, source/binary identity, replay, A/A, and L2 gate;
+5. `run-request` exercises its implemented exact-Pod-UID, `SHA256SUMS`, image,
+   source/binary/contract, replay, A/A, and L2 checks on the real package;
 6. tests demonstrate rejection of wrong answers, a replay mismatch, a sub-L2
    record, a mismatched image, a restarted Pod, and a changed source commit
    `[pcc:unverified]`.
 
-Only after those checks pass should a finite-budget request be generated and
-submitted through the existing ECBench MCP route.
+Only after a qualification package passes those checks and the operator
+preflight receipts are complete should a finite-budget measurement request be
+generated and submitted through the existing ECBench route.
 
 ## Scope limit: WS5 high/top jobs
 

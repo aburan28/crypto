@@ -79,6 +79,8 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Cmd {
+    /// Bounded native source/kernel/probe coordinates; quotient not evaluated.
+    IsogenyCandidate(isogeny_eval::candidate::Args),
     /// Complete public-input isogeny evaluation in Rust with FLINT primitives.
     IsogenyEvaluate {
         #[arg(long)]
@@ -1228,95 +1230,6 @@ fn read_child_input(reader: impl std::io::Read) -> Result<String, String> {
     String::from_utf8(bytes).map_err(|error| format!("child input is not UTF-8: {error}"))
 }
 
-#[cfg(test)]
-mod child_input_bound_tests {
-    use super::{read_child_input, rebuild_profile_workload};
-    use crypto_lib::cryptanalysis::ecbench::{
-        methods::MethodSpec,
-        record::{
-            ChildInput, PublicStudyExecution, PublicStudyItem, CHILD_INPUT_SCHEMA,
-            MAX_DIAGNOSTIC_CHILD_BYTES,
-        },
-        workload::{CurveSpec, TargetKind, Workload},
-    };
-
-    #[test]
-    fn accepts_exact_bound_and_rejects_one_byte_more() {
-        assert_eq!(
-            read_child_input(&vec![b'x'; MAX_DIAGNOSTIC_CHILD_BYTES][..])
-                .unwrap()
-                .len(),
-            MAX_DIAGNOSTIC_CHILD_BYTES
-        );
-        assert!(
-            read_child_input(&vec![b'x'; MAX_DIAGNOSTIC_CHILD_BYTES + 1][..])
-                .unwrap_err()
-                .contains("exceeds")
-        );
-    }
-
-    #[test]
-    fn rejects_non_utf8_within_the_bound() {
-        assert!(read_child_input(&[0xff][..])
-            .unwrap_err()
-            .contains("not UTF-8"));
-    }
-
-    #[test]
-    fn fixed_study_profile_rebuild_uses_the_explicit_public_point() {
-        let curve = CurveSpec::PrimeExplicit {
-            p: 16_777_199,
-            a: 16_777_196,
-            b: 31,
-            group_order: 16_782_299,
-            r: 16_782_299,
-            gx: 2,
-            gy: 5_412_647,
-        };
-        let instance = curve.build().unwrap();
-        let target = ["0x2".to_string(), format!("0x{:x}", 5_412_647u64)];
-        let expected =
-            Workload::from_explicit_public_target(&curve, &instance, target.clone()).unwrap();
-        let study = PublicStudyExecution {
-            study: "blocked-bsgs-rho-wall/v1".into(),
-            curve_slug: expected.curve.slug.clone(),
-            panel: "warmup".into(),
-            replicate: 0,
-            arm: "bsgs-cold".into(),
-            copy: "main".into(),
-            schedule_position: 0,
-            items: vec![PublicStudyItem {
-                item: 0,
-                target,
-                rho_derived_u64_hex: Some("0000000000000001".into()),
-            }],
-        };
-        let mut input = ChildInput {
-            diagnostics: None,
-            diagnostic_lifecycle: None,
-            study: Some(study),
-            schema: CHILD_INPUT_SCHEMA.into(),
-            curve,
-            target_seed: 0,
-            target_index: 0,
-            target_kind: TargetKind::Public,
-            expected_workload_id: expected.workload_id.clone(),
-            method: MethodSpec {
-                id: "bsgs.prime_paired_v1".into(),
-                params: Default::default(),
-            },
-            expected_method_id: "not-needed-for-workload-rebuild".into(),
-            algorithm_seed: 0,
-        };
-        assert_eq!(rebuild_profile_workload(&input).unwrap(), expected);
-
-        input.expected_workload_id = "Wtampered".into();
-        assert!(rebuild_profile_workload(&input)
-            .unwrap_err()
-            .contains("not the planned"));
-    }
-}
-
 fn load_independent(path: &Path, pointer: String) -> Result<claim::Independent, String> {
     let bytes = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
     Ok(claim::Independent {
@@ -1434,6 +1347,7 @@ fn compare_pooled_cmd(
 
 fn run(cli: Cli) -> Result<ExitCode, String> {
     match cli.cmd {
+        Cmd::IsogenyCandidate(args) => isogeny_eval::candidate::run(&args)?,
         Cmd::IsogenyEvaluate {
             input,
             out,
@@ -3755,4 +3669,93 @@ fn table(dirs: &[PathBuf], reference: Option<&str>) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod child_input_bound_tests {
+    use super::{read_child_input, rebuild_profile_workload};
+    use crypto_lib::cryptanalysis::ecbench::{
+        methods::MethodSpec,
+        record::{
+            ChildInput, PublicStudyExecution, PublicStudyItem, CHILD_INPUT_SCHEMA,
+            MAX_DIAGNOSTIC_CHILD_BYTES,
+        },
+        workload::{CurveSpec, TargetKind, Workload},
+    };
+
+    #[test]
+    fn accepts_exact_bound_and_rejects_one_byte_more() {
+        assert_eq!(
+            read_child_input(&vec![b'x'; MAX_DIAGNOSTIC_CHILD_BYTES][..])
+                .unwrap()
+                .len(),
+            MAX_DIAGNOSTIC_CHILD_BYTES
+        );
+        assert!(
+            read_child_input(&vec![b'x'; MAX_DIAGNOSTIC_CHILD_BYTES + 1][..])
+                .unwrap_err()
+                .contains("exceeds")
+        );
+    }
+
+    #[test]
+    fn rejects_non_utf8_within_the_bound() {
+        assert!(read_child_input(&[0xff][..])
+            .unwrap_err()
+            .contains("not UTF-8"));
+    }
+
+    #[test]
+    fn fixed_study_profile_rebuild_uses_the_explicit_public_point() {
+        let curve = CurveSpec::PrimeExplicit {
+            p: 16_777_199,
+            a: 16_777_196,
+            b: 31,
+            group_order: 16_782_299,
+            r: 16_782_299,
+            gx: 2,
+            gy: 5_412_647,
+        };
+        let instance = curve.build().unwrap();
+        let target = ["0x2".to_string(), format!("0x{:x}", 5_412_647u64)];
+        let expected =
+            Workload::from_explicit_public_target(&curve, &instance, target.clone()).unwrap();
+        let study = PublicStudyExecution {
+            study: "blocked-bsgs-rho-wall/v1".into(),
+            curve_slug: expected.curve.slug.clone(),
+            panel: "warmup".into(),
+            replicate: 0,
+            arm: "bsgs-cold".into(),
+            copy: "main".into(),
+            schedule_position: 0,
+            items: vec![PublicStudyItem {
+                item: 0,
+                target,
+                rho_derived_u64_hex: Some("0000000000000001".into()),
+            }],
+        };
+        let mut input = ChildInput {
+            diagnostics: None,
+            diagnostic_lifecycle: None,
+            study: Some(study),
+            schema: CHILD_INPUT_SCHEMA.into(),
+            curve,
+            target_seed: 0,
+            target_index: 0,
+            target_kind: TargetKind::Public,
+            expected_workload_id: expected.workload_id.clone(),
+            method: MethodSpec {
+                id: "bsgs.prime_paired_v1".into(),
+                params: Default::default(),
+            },
+            expected_method_id: "not-needed-for-workload-rebuild".into(),
+            algorithm_seed: 0,
+        };
+        assert_eq!(rebuild_profile_workload(&input).unwrap(), expected);
+
+        input.expected_workload_id = "Wtampered".into();
+        assert!(rebuild_profile_workload(&input)
+            .unwrap_err()
+            .contains("not the planned"));
+    }
 }

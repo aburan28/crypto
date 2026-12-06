@@ -1,0 +1,23 @@
+{
+  "argv": [
+    "timeout",
+    "--signal=TERM",
+    "--kill-after=5s",
+    "120s",
+    "taskset",
+    "-c",
+    "0",
+    "bash",
+    "research/p192_degree311_basex_carrier_20261130/build.sh",
+    "research/p192_degree311_basex_carrier_20261130/build/dispatch",
+    "-O3"
+  ],
+  "boundary": "wait4 child-command resource observation including timeout/taskset wrapper and process startup; descriptive only, not solver online timing",
+  "exit": 0,
+  "max_rss_kib": 689664,
+  "raw_wait_status": 0,
+  "schema": "endpoint-command-resource/v1",
+  "system_cpu_us": 3149028,
+  "user_cpu_us": 22977330,
+  "wall_ns": 26135734950
+}

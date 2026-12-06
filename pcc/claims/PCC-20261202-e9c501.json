@@ -1,0 +1,42 @@
+{
+ "claim_type": "data",
+ "created_at": "2026-12-02T05:35:34Z",
+ "id": "PCC-20261202-e9c501",
+ "kind": "theorem",
+ "producer": {
+  "commit": "f13132210a0345ac0c179a9a84dad9a8d3f61bf9",
+  "model": "",
+  "session": "session_01TCbLH6QB8QdWkQWEYK28bx"
+ },
+ "proofs": [
+  {
+   "decl_sha256": "303389bc40495773ddcd1be77f553a75321ac57dce612b481434c6e5c1f75253",
+   "kind": "lean",
+   "project": "research/g3_affine_isogeny_points_20261202/lean",
+   "theorem": "TwoPointReduction.dlog_transfer_iff_two_odd"
+  },
+  {
+   "decl_sha256": "138c61a18e36dda3d428812d14ab2c6764119f0c2241ed115aa75b7502eb5c51",
+   "kind": "lean",
+   "project": "research/g3_affine_isogeny_points_20261202/lean",
+   "theorem": "TwoPointReduction.card_map_two_odd"
+  },
+  {
+   "kind": "attestation",
+   "subject": {
+    "path": "research/g3_affine_isogeny_points_20261202/lean/PROOF_MAP.md",
+    "sha256": "e155ddba8231085c55d0a6beb83da98bc542a7708090d43d8c8c8409c318fe7d"
+   }
+  },
+  {
+   "kind": "attestation",
+   "subject": {
+    "path": "research/g3_affine_isogeny_points_20261202/lean/RECEIPT.md",
+    "sha256": "1c9b242bd048f819de6d90e119aba49b13973bb1391fcd377d3842dc3239e070"
+   }
+  }
+ ],
+ "schema": "pcc.claim/v1",
+ "scope": "Group-level abstraction only: that Phi is an F_p-isogeny of genus-3 Jacobians, maps J(F_p) into B(F_p), and has kernel inside J[2] are hypotheses, not formalized; no statement about morphisms of varieties and no cost statement.",
+ "statement": "Lean 4 (toolchain v4.34.1, Mathlib d13f23b7), kernel-checked: for additive commutative groups A, B, an additive hom phi : A ->+ B whose kernel lies in the 2-torsion, and an additive subgroup G of A with Nat.card G odd, (i) for d1, d2 in G and k in Z, d2 = k*d1 iff phi d2 = k*phi d1 (TwoPointReduction.dlog_transfer_iff_two_odd); (ii) Nat.card (G.map phi) = Nat.card G (TwoPointReduction.card_map_two_odd). This is the group-theoretic content of Prop 1 of research/g3_affine_isogeny_points_20261202/THEORY.md."
+}
