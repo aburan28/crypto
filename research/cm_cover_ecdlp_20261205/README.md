@@ -237,6 +237,49 @@ over GF(2), the same proxy as C12-C17; the arithmetic here is pure-Python
 affine coordinates, because Sage's point constructor costs about 0.1 s per
 E((x, y)) at this prime [pcc:unverified].
 
+## 2m. C20 (CORRECTION, generic curves): the negation image is rank-neutral in the x-only model
+
+The standard factor-base model has one column per x value (the two points with
+that x differ by sign, and the sign is a coefficient of +1 or -1).  In that
+model the negation image of a relation is exactly minus the relation:
+
+  R = A1 + A2 (+ A3)  =>  -R = (-A1) + (-A2) (+ -A3),
+  and column(-A) = column(A), coefficient(-A) = -coefficient(A).
+
+Checked directly on every run below ("negation row = -original row: True") [pcc:unverified].
+Hence it adds no rank, over any field.
+
+Measured at p = 1000003, generic y^2 = x^3 - 3x + 1, interval 1..1001 (518
+x-columns), rank over Z/n with n = 999979, until full column rank:
+
+  m = 2:  1 row per decomposition  1871 decompositions
+          with the negation image 1871 decompositions  (no change)
+  m = 3:  1 row per decomposition  2088 decompositions
+          with the negation image 2088 decompositions  (no change)
+
+Cost accounting that counts decomposition ATTEMPTS (the honest unit, since the
+base size changes the density), same target stream, 40000-try cap:
+
+  m = 2:  x-only base, 1 row                    5424 tries
+          doubled base (1036 columns), 1 row   11410 tries
+          doubled base, 2 rows (negation)       4466 tries
+  m = 3:  x-only base, 1 row                    1597 tries
+          doubled base, 1 row                   3906 tries
+          doubled base, 2 rows (negation)       2545 tries
+
+So the only way to make the negation image "add rank" is to materialise a base
+with both signs as separate columns, which doubles the number of columns and
+the rank needed; doing that recovers at most 1.21x at m = 2 and is 1.59x WORSE
+than the standard x-only base at m = 3 [pcc:unverified].
+
+**Retraction.** The 2x claim of C15 and the 2.16x claim of C17 are artefacts of
+that doubled-column bookkeeping (and C17 additionally measured GF(2) support
+rank, not rank over Z/n).  The correct statement is: the negation image is an
+identity, not a speedup.  The CM figures of C12, C16 and C19 multiply in that
+same factor of 2 and are correspondingly overstated by it; CM special curves
+(j = 0, j = 1728) are out of scope from this entry on, so only this correction
+is recorded here [pcc:unverified].
+
 ## 3. Decomposition leads (all closed in the p31 programme)
 
 Semaev/lattice (reduction-independent pivot theorem), SAT oracle
