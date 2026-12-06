@@ -74,3 +74,21 @@ Two of the three A1 exclusions are now machine-checked; the third lead that a
 reader would naturally propose next, the multiplier gadget, is quantified and
 alive only in the asymptotic BTN regime, not at p31.  No exponent-level claim
 is made anywhere in this note [pcc:unverified].
+
+## 8. The heuristic lattice at density one (scaled)
+
+Section 7's probe is scaled to the density-one regime it was meant to test:
+p = 65537, L = 40, so L^3/p = 0.98, with the same construction and the same
+known box point (x1,x2,x3) = (12,21,37) [pcc:unverified].
+
+| p | L | density | shifts | vanishing short vectors |
+|---|---|---|---|---|
+| 65537 | 5 | 0.0019 | deg 2 (54 rows) | 1 of 20 (control) |
+| 65537 | 40 | 0.98 | deg 2 (54 rows) | 0 of 20 |
+| 65537 | 40 | 0.98 | deg 3 (128 rows, 512 cols) | 0 of 20 |
+
+Strengthening the shift set does not help at density one: the lattice finds
+nothing even with 128 shifts and a 512-column basis, while the same code
+recovers the root when the box is far inside the univariate bound.  This is
+consistent with, and only evidence for, the p^{1/4} threshold; it is heuristic
+and no multivariate claim is made.  T7 remains open [pcc:unverified].
