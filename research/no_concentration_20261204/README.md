@@ -1292,3 +1292,42 @@ does it touch the model link from cube fibres to completion counts.
 
 Reproduction: imports `Door4TwoExcess` (compiled to olean first); the
 commands are at the top of `cover_except_audit_checks.lean`.
+
+Sections 14–17 called the passage from `completes` to a fibre the "model
+link" and left it unformalised.  Section 33 states it.
+
+## 33. The model link: completions are an input-pair fibre (ModelLink.lean — added 2026-12-06)
+
+The chain's per-row input is a bound on `completes rel s`, the number of
+B-side assignments completing a fixed A-side assignment.  In the bit-product
+model (`Door4Chain.BitProduct`) the glue `mkZ (zA s) (zB t)` — the relation
+`z = f x y` — is injective in its `zB` argument.  So for a fixed row and fixed
+B-side *inputs* `(xB, yB)` the value `z`, and hence `zB t`, is determined:
+`t ↦ (xB t, yB t)` is injective on the completing set.
+
+- `inputFibre P zApart s` — the B-side input pairs whose `z`-A-part (read off
+  by `zApart`) is `zA s`.
+- `completes_card_le_inputFibre` — **`|completes s| ≤ |inputFibre s|`**: the
+  completing set is no larger than the input-pair fibre.  The one structural
+  hypothesis is `zApart (mkZ a b) = a`, the read-off of the A-part of the
+  glue, which the concrete split provides.
+- `rectangle_bound_of_input_fibre` — one row whose input fibre is at most
+  `2^(d−l+eps)`, every column's completing set at most the same, and the
+  rectangle has at most `2^(b+2 eps)` points (the one-sided bound with the
+  fibre replaced by the input fibre).
+- Toy: the smallest non-degenerate `BitProduct` (`Fin 1` on each side, inputs
+  in `Fin 2`, glued value in `Fin 1`): one completing `t`, four input pairs,
+  `toy_link` gives `1 ≤ 4`.
+- Audit: `model_link_audit.log` (3 declarations on subsets of the standard
+  three axioms, no `sorryAx`).
+
+What this does.  The chain's `completes` is now a *fibre count*: the set of
+B-side input pairs whose `z`-pattern is the row's.  The fibre bounds of
+sections 27 and 28 are exactly bounds on this object (for the lower-window
+cubes).  What it does not do: it does not bound the input fibre for an
+*arbitrary* separator restriction — the free input bits are an arbitrary
+subset, and that bound is the open `hScale`.  So the link is closed; the
+analysis on the other side of it is not.
+
+Reproduction: imports `Door4Chain` and `RectangleOneSided` (compiled to
+olean first); the commands are at the top of `model_link_audit_checks.lean`.
