@@ -129,3 +129,38 @@ Q1-Q5 are constant-factor levers on the measured frontier, not exponent
 changes. A genuine 2^{o(b)} would need a sublinear descent (n/K -> n^{1-eps})
 or a subquadratic pair-graph build (K -> n^{1/2-eps}), which is the A1 door and
 remains open. Next step: run the Q1 falsification on the anchor64 binary.
+
+## 10. Q3 measurement: difference keys double K and the hit rate, but the build is now the larger half
+
+Standalone measurement at p = 2^31 - 1 with the anchor64 factor base
+(64 anchors x 24 strides, |F| = 1536 points; scripts `q3_keys.py`,
+`q3_build.py`) [pcc:unverified]:
+
+| key set | distinct keys K | pairs | overlap |
+|---|---|---|---|
+| sums x(P_i+P_j), i<=j | 1,163,590 | 1,180,416 | - |
+| differences x(P_i-P_j), i<j | 1,162,113 | 1,178,880 | 2,712 with the sums (0.23%) |
+| union | 2,322,991 | | |
+
+Hit rate on 100,061 valid random points: 0.000979 with sums only versus
+0.001979 with the differences included (2.02x), against the Poisson reference
+2K/n = 0.001084 and 0.002163 (measured/predicted ~0.90 in both arms, a
+factor-base structure bias that cancels) [pcc:unverified].
+
+So the mechanism is confirmed: K doubles, probes per target halve (923 -> 462),
+and the descent halves [pcc:unverified].
+
+Cost verdict: at fixed B the build doubles while the descent halves, which is
+a net loss with the current constants (build ~25-27 ms versus descent ~17 ms,
+c_p ~ 17.6 ns/probe). Re-optimising B downward makes it roughly neutral: the
+model total scales as sqrt(r/2), where r is the marginal build cost of the
+second key per pair, so r = 1.5 gives about -11%, r = 2 is a wash and r = 2.5
+about +12% [pcc:unverified]. The Python build ratio is not usable because the
+per-pair pow inversion dominates there, while anchor64 uses a batched inversion
+and the marginal cost is 2 multiplications plus one FxMap insert.
+
+Verdict: Q3 is mechanism-confirmed but end-to-end bounded to about +/-15%, and
+its sign depends on the unmeasured Rust insert cost r; it is not the 2x that
+the hit-rate doubling suggests. Since the build is now the larger half of the
+frontier, Q4 (sorted-array build) is the better target: it cuts the build
+without changing K, so it does not move the optimum [pcc:unverified].
