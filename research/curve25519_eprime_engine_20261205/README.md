@@ -19,7 +19,7 @@ once the isogeny transport of each target is charged?
 
 ## Answer
 
-**VERDICT_SENTENCE** [pcc:unverified]
+**Instrument valid (P1, P5, P6, P7 held); the lead is not confirmed at engine level under the frozen rule, because P2 and P4 failed. The cost side is exactly neutral and E' covers more than E in every cell, so the failures are failures of the preregistered magnitudes, not of the direction.** [pcc:unverified]
 
 1. **The F4 cost per target does not depend on the curve at all.** The mean counted `field_ops` per
    target agree between E and E' to within 1e-5 in all 9 (k, t) cells (ratio 1.000, descriptors
@@ -38,7 +38,7 @@ once the isogeny transport of each target is charged?
    0.91 to 0.97 at t = 5 and 0.89 to 0.96 at t = 6; the single failure of P4 is (16, 5), whose upper
    bound is 1.037 [pcc:unverified]. Because P3 held exactly, this ratio is the inverse of the coverage
    ratio up to the transport term, as the protocol's unit note anticipated.
-4. **The engine finds what the census predicts.** YIELD_SENTENCE [pcc:unverified]
+4. **The engine finds what the census predicts.** In the 4 yield cells the engine's hit counts against the exact census of frame j = 0 are 50 against 58.5 expected (E, t = 4, 20,000 targets), 45 against 53.6 (E', t = 4), 51 against 43.9 (E, t = 5, 10,000 targets) and 102 against 117.0 (E', t = 5); |z| <= 1.38 in all four, so P5 held. The engine finds the census relations on E' as on E; nothing is lost in the Weierstrass-input path. [pcc:unverified]
 5. **Controls.** P1 (this census reproduces L3's means within 3 SE) held in 18 of 18 cells, largest
    |z| = 2.51 at (20, 6, E'). P6 (A/A, two independent frame sets on E) held in 8 of 9 cells; the
    exception is (16, 5), 0.919 [0.856, 0.986]. P7 held: the binary sha256 is in every cell record and the
@@ -80,7 +80,7 @@ numbers. Open thread: bisect the upstream counter change.
 
 - Census: 5,400 `subcensus` calls (3 k x 3 t x 3 arms x 200 frames), 2026-12-05 22:59 to 23:01 UTC.
 - Cost: 150 `f4sub` cells (2 arms x 3 k x (10 + 10 + 5) frames; 20, 20, 10 targets), 23:01 to 23:24 UTC.
-- Yield: 4 `f4sub` cells, 20,000 targets at (16, 4) and 10,000 at (16, 5) per arm, 23:01 to YIELD_END UTC.
+- Yield: 4 `f4sub` cells, 20,000 targets at (16, 4) and 10,000 at (16, 5) per arm, 23:01 to 01:29 (2026-12-06) UTC.
 - Frames, seeds, caps: PROTOCOL.md "Instrument". Everything is in `cells/` with `ext` metadata (lo, seed,
   wall, command, binary sha256); `run.log` is the launch log; `smoke/` holds the role-8 smoke runs
   (not data). Analysis: `python3 analyse.py cells` (frozen) writes `analysis.json` and `analysis.md`;
