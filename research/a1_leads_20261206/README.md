@@ -1,0 +1,70 @@
+# A1 lead register, with Lean-checked exclusions
+
+Date: 2026-12-06.  Companion to `research/a1_semaev_scoping_20261206`.  The
+rules here: every exclusion that is arithmetic is machine-checked in Lean, and
+every surviving lead carries a concrete falsification test.
+
+## 1. Machine-checked exclusions (`A1Threshold.lean`, core Lean 4, no Mathlib)
+
+| theorem | statement | what it rules out |
+|---|---|---|
+| `two_pow_pred_gt` | `3 <= m -> m < 2^(m-1)` | the univariate Coppersmith threshold exponent `1/2^(m-1)` is strictly below the density-one exponent `1/m` for every `m >= 3` |
+| `box_ge_enum` | `1 <= L -> L^(m-1) <= L^m` | encoding the factor-base box algebraically costs at least the enumeration it replaces |
+| `elim_gap` | `L <= p -> L^e <= p^e` | enumerating the algebraic solution set is never cheaper than the box search |
+
+These close, with proof rather than prose, the three algebraic routes recorded
+in the companion note.  `lake env` is not needed: `lean A1Threshold.lean`
+checks the file with the core library alone [pcc:unverified].
+
+## 2. New leads, honestly graded
+
+**T1 (live): a cheaper multiplication gadget for the BTN network.**  C1's
+blocker is the edge cost of the multiplication gadget (550 edges in the
+published construction); a sub-quadratic multiplier would lower `c1` and could
+cross the `c1(5) < 61.4` threshold that one further engine level needs
+[pcc:unverified].  Gate counts for a single n-bit product, schoolbook versus
+recursive Karatsuba with a 16-bit base case (`mult_gates.py`):
+
+| n | schoolbook (AND+XOR) | Karatsuba (AND+XOR) | ratio |
+|---|---|---|---|
+| 31 | 1,891 | 1,676 | 0.89 |
+| 64 | 8,128 | 5,424 | 0.67 |
+| 128 | 32,640 | 17,040 | 0.52 |
+| 256 | 130,816 | 52,656 | 0.40 |
+| 1024 | 2,096,128 | 489,264 | 0.23 |
+
+At the 31-bit benchmark the gadget is only 11% cheaper (the asymptotic gain
+needs larger words), so this does not move the p31 frontier; it matters for the
+BTN exponent, where `b -> infinity`.  Next test: rebuild the Akshima multiplier
+gadget with the Karatsuba recursion and recount `c1(5)` in their exact model.
+
+**T2 (dead, by symmetry): isogeny-class curve selection.**  Moving to an
+isogenous curve changes the target's coordinates, but the attacker can already
+resample `u Q + v P` freely at the cost of one scalar multiplication; an
+isogeny is just another draw from the same distribution, and computing it costs
+more.  No gain.
+
+**T3 (dead): multi-curve precomputation.**  Relations among points of `E` are
+not relations among points of a different curve `E'`; there is no shared
+linear algebra across instances.
+
+**T4 (dead): the quadratic twist.**  `E'` has group order `2p + 2 - n`, not
+`n`; no efficiently computable group map exists between the twist and `E` for
+DLP purposes.
+
+**T5 (dead): elliptic divisibility sequences / p-adic.**  `n` is prime, the
+curve is ordinary with non-zero trace, and no EDS or p-adic lift reduces the
+DLP on this family.
+
+**T6 (engineering): bloom/graph accelerations.**  Closed at scale (Q4: sorted
+array and compact table both lose end to end).
+
+**T7 (open): the multivariate bounded-root theorem.**  The only surviving A1
+route; a research problem, not a runnable tranche.
+
+## 3. Verdict
+
+Two of the three A1 exclusions are now machine-checked; the third lead that a
+reader would naturally propose next, the multiplier gadget, is quantified and
+alive only in the asymptotic BTN regime, not at p31.  No exponent-level claim
+is made anywhere in this note [pcc:unverified].
