@@ -1176,3 +1176,43 @@ both families, and the few-row counts `R, R', F, F'` are what remain.
 
 Reproduction: imports `Door4TwoExcess` (compiled to olean first); the
 commands are at the top of `dispatch_price_audit_checks.lean`.
+
+Section 16 said "not formalised: the counts `R`, `R'`".  Section 30 does them.
+
+## 30. The exceptional-row counts `R` (RowCounts.lean — added 2026-12-06)
+
+The rows of the rectangle are the assignments to the A-side input bits
+`I_A ⊆ Fin b ⊕ Fin b` (section 2, step 2); `d = 2b − |I_A|` is the number of
+free input bits.  A row fixes an operand when all `b` of its bits lie in
+`I_A`.  `RowCounts.lean` counts them.
+
+- `sel` — the value of a chosen family of `b` positions on a row (the x-bits,
+  the y-bits, or any injective `Fin b → Pos b` with image in `I_A`);
+  `sel_testBit` — its bits are the row's values.
+- `fiber_card_le` — for every value `v`, the rows with `sel r = v` number at
+  most `2^(|I_A| − b)`: a row with a fixed read-off is determined by its
+  values on the free part `I_A \ image`.
+- `exceptional_rows_le` — the rows with `sel r ∈ E` number at most
+  `|E| · 2^(|I_A| − b)`; `exceptional_rows_le_x`, `_y` — the x- and
+  y-instances (the rows with `x ∈ E`, with `y ∈ E`).
+- `exceptional_times_le` — with `F = 2^(2b − |I_A|)` the assignments to the
+  other input positions: `R · F ≤ (2b + 1) · 2^b` for `|E| ≤ 2b + 1`,
+  `b ≤ |I_A| ≤ 2b` — the `R · F` of section 16 and the `hRF` hypothesis of
+  `RectangleExcept.rectangle_bound_of_fibres_with_row_exceptions`.
+- `not_both_fixed` — with fewer than `2b` positions the rows cannot fix both
+  operands: "for `d ≥ 1` at most one operand is fixed" (section 16).
+- Toys: `b = 2`, all four positions in `I_A`: rows with `x = 0` are four
+  (`toy_x_zero`, by kernel computation); the exceptional set `{0,1,2}`
+  counts twelve rows and the product `12 · 1 ≤ 5 · 4` holds (`toy_product`).
+- Audit: `row_counts_audit.log` (10 declarations on subsets of the standard
+  three axioms, no `sorryAx`; `sel_testBit` uses `propext` only).
+
+What this closes.  The count `R` of exceptional rows in the model of
+section 15, and the shape `R · F ≤ (2b + 1) · 2^b` that the row-exceptions
+rectangle bound consumes — the item section 16 left open.  What it does not
+do: it counts rows, not completions; the fibre bound on the completing set
+is the model link from `D2Fibre`/`D4Fibre` to the split model, which stays
+open.
+
+Reproduction: imports Mathlib only; the commands are at the top of
+`row_counts_audit_checks.lean`.
