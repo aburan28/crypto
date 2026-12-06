@@ -21,13 +21,13 @@ input and `twoisog`); seeds and frames derived by the rules in PROTOCOL.md; cont
 cells (`control_check.py`), L3 baselines (`l3_baselines.json`).
 
 ## State
-2026-12-05: ACTIVE line and draft PR #6956 done; engine addition in progress (agent on
-`src/bin/curve25519_family.rs`); runner `run_cells.py`, `analyse.py`, `control_check.py` written; no data.
+2026-12-05 23:05Z: ACTIVE line, draft PR #6956, engine addition committed (2de7c113d3; binary sha256
+a7d8ee6a...aead4), protocol frozen at dc7ebbfb49 (FREEZE.md), instrument control P7 passed (target
+sequences exact; field_ops unit changed upstream, disclosed), smoke done; the run is launched as three
+processes (census, cost, yield), outputs in research/curve25519_eprime_engine_20261205/cells/, log run.log.
 S3 checkpoint push is blocked (upload token expired 2026-11-12; no AWS CLI in this container).
 
 ## Next steps
-1. `cargo build --release --bin curve25519_family`; `cargo test --release --bin curve25519_family`; commit the engine change.
-2. `python3 research/curve25519_eprime_engine_20261205/control_check.py target/release/curve25519_family` (P7).
-3. Smoke: `python3 research/curve25519_eprime_engine_20261205/run_cells.py research/curve25519_eprime_engine_20261205 target/release/curve25519_family all --smoke`.
-4. Freeze: write FREEZE.md (commit, sha256), commit; then `run_cells.py ... all` (one core), commit cells as they land.
-5. `analyse.py`, README, figure, REPORT.pdf, independent validator, errata, session log, mark PR #6956 ready.
+1. If the run died: rerun `python3 research/curve25519_eprime_engine_20261205/run_cells.py research/curve25519_eprime_engine_20261205 target/release/curve25519_family <census|cost|yield>` (resumable; skips existing cells); the binary must hash to a7d8ee6a...aead4 (rebuild at 2de7c113d3 if missing).
+2. Commit cells/ and run.log as they land.
+3. `analyse.py`, README, figure, REPORT.pdf, independent validator, errata, session log, mark PR #6956 ready.
