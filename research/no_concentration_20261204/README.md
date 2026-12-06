@@ -1090,3 +1090,47 @@ product are not governed by the low-bit locality (that is the few-wraps
 
 Reproduction: imports Mathlib only; the commands are at the top of
 `d2_fibre_audit_checks.lean`.
+
+Section 27 counted the D2 low-bit fibre.  Section 28 does D4.
+
+## 28. The D4 low-bit fibre, exactly (D4Fibre.lean — added 2026-12-06)
+
+D4 is the carry-free family: `p = 2^b − 1`, `x = y = 2^(b−1) + t`, so
+
+    x² = 2^(2b−2) + 2^b t + t² ≡ 2^(b−2) + t + t²  (mod p),
+
+and `t² + t` is always even (the l = 1 concentration of `D4Dispatch.lean`).
+This section does the low-bit fibre for every `l`.
+
+Write `Q_l(c) = #{ t < 2^l : t² + t ≡ c (mod 2^l) }`.
+
+- `phi_lift` — the Hensel step: `(t + 2^(l−1))² + (t + 2^(l−1)) ≡ t² + t +
+  2^(l−1) (mod 2^l)` for `l ≥ 2`; `phi_move_ne` — so adding the half always
+  changes the value: the two lifts of a residue never both solve.
+- `Q_succ` — `Q_l(c) = Q_(l−1)(c mod 2^(l−1))` for `c < 2^l`: the map
+  `t ↦ t mod 2^(l−1)` is a bijection from the `l`-bit solutions to the
+  `l−1`-bit ones (exactly one of the two lifts is again a solution).
+- `Q_count` — **`Q_l(c) = 2` for even `c < 2^l` and `0` for odd `c`**: the
+  map `t ↦ t² + t` is 2-to-1 onto the even residues, for every `l ≥ 1`.
+- `d4_collapse`, `d4_z` — the carry-free reduction, and `z` explicitly on
+  the no-wrap cube.
+- `d4_fibre`, `d4_count` — the model statement: on the D4 cube `t < 2^l`
+  with no wrap, the low-`l` fibre of `z = x² mod p` is `Q_l(c)`, i.e. `2`
+  for an even pattern and `0` for an odd one — **exactly twice the uniform
+  `1`, for every `l`**.
+- Toys: `Q 4 0 = 2`, `Q 4 1 = 0`, `Q 4 2 = 2` (kernel computation); the
+  cubes `p = 63 = 2^6 − 1` at `l = 2` (`z = 16, 18, 22, 28`, classes
+  `0, 2, 2, 0`) and `p = 127` at `l = 3` (classes `0,2,6,4,4,6,2,0`), both
+  with fibre `2` on the even class and `0` on the odd one.
+- Audit: `d4_fibre_audit.log` (13 declarations on subsets of the standard
+  three axioms, no `sorryAx`; `phi_lift` uses `propext` only).
+
+What this gives the dispatch.  D4 rows with a *low* pattern are `Good` at
+excess exactly one bit — not Θ(b).  The Θ(b) label the family carries must
+come from patterns that include high bits, where the carry-free polynomial
+acts rather than the parity; that part is not treated here.  Together with
+section 27 this settles both non-few-row families at the low bits: D2 at
+`log₂(l+2) − 1` bits, D4 at exactly 1.
+
+Reproduction: imports Mathlib only; the commands are at the top of
+`d4_fibre_audit_checks.lean`.
