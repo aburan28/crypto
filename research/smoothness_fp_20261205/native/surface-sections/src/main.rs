@@ -27,6 +27,8 @@
 use std::collections::HashMap;
 use std::fmt::Write as _;
 
+mod k3;
+
 // ---------------------------------------------------------------- PRNG
 
 struct SplitMix64(u64);
@@ -962,6 +964,11 @@ fn json_escape(s: &str) -> String {
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    if args.get(1).is_some_and(|arg| arg == "--k3") {
+        assert_eq!(args.len(), 3, "usage: surface-sections --k3 FIXTURES.tsv");
+        k3::run(&args[2]);
+        return;
+    }
     let mut primes: Vec<u64> = vec![1021, 2039, 4093, 8191];
     let mut dmax = 12usize;
     let mut hmax = 8u64;
