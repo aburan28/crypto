@@ -1382,6 +1382,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [ ] The Lean corpus rebuilds (39 modules): `research/no_concentration_20261204/BUILD.md` and `build.log` refreshed after `D4General` and `D2PrimeModel`; 39/39 compiled, no errors; the 31- and 37-module manifests are superseded (opencode, started 2026-12-06 UTC, branch research/build-manifest-3-20261206)
 - [x] Index-calculus novel-smoothness proposal under minmax-m3: a single scoped, falsifiable proposal in `research/minmax_m3_smoothness_survey_20261206/PROPOSAL.md` ("eigen-feature smoothness via the Cynthia invariant" on the chosen y²=x³−3x+40 over p = 2^61−1 curve), with a reproducible control on a smaller toy p and an explicit pre-PCC cost ledger (setup, query, witness recovery, rank, target descent); §4 Scoped Research Without a PCC Claim — no PCC-* claim, no implied solver or speedup [pcc:unverified], deliberately distinct from yesterday's PR #6960 section-criterion probe (opencode, started 2026-12-06 UTC, completed 2026-12-06 UTC, branch codex/m3-novel-smoothness-survey-20261206, draft PR #7031 opened, ready-for-review pending gate)
+- [ ] The model link at the bit level, machine-checked: `BitSplit.lean` (side-supported vectors, glue by OR; the completing set of a row has the cardinality of its input-pair fibre; the bit-level `zApart` read-off is by construction) and the 40-module `BUILD.md` (opencode, started 2026-12-06 UTC, branch research/bit-split-20261206)
 
 ## Blocked / questions for the owner
 

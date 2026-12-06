@@ -1550,3 +1550,37 @@ What it does not do: the wrap case, where the quotient varies.
 
 Reproduction: imports `D2Prime` and `D2Model` (compiled to olean first); the
 commands are at the top of `d2prime_model_audit_checks.lean`.
+
+Section 40 closed the D2/D2' model-level counts.  Section 41 gives the
+bit-level instance of the model link that sections 33/38 assumed.
+
+## 41. The model link at the bit level (BitSplit.lean — added 2026-12-06)
+
+`ModelLink.lean` (section 33) states that a row's completing set injects into
+an input-pair fibre, under the read-off hypothesis `zApart (mkZ a b) = a`.
+This section supplies that read-off concretely.
+
+The model.  The terminals are the `b` bits of `x`, `y`, `z`.  The split puts
+the position sets `X_A`, `Y_A`, `Z_A` on the A side; a side assignment is a
+bit-vector supported on its side (`Side S = {v : Fin b → Bool // ∀ i ∉ S, v i
+= false}`); the glue is the pointwise OR; the relation is `z = x·y mod p`.
+
+- `glue_apply_mem`, `glue_apply_notmem` — the glue reads the supported side.
+- `completes_card_eq_pairFibre` — **the completing set of a row has the same
+  cardinality as its pair fibre** `{(u,v) : ∀ i ∈ Z_A, (x·y mod p).testBit i
+  = s_z i}`: the `z`-B part is forced, so each matching pair extends to
+  exactly one completing `t`.
+- `toy_two_bits` — the identity at `b = 2`, `p = 3`, `X_A = Y_A = {0}`,
+  `Z_A = {1}`, for every row.
+- Audit: `bit_split_audit.log` (4 declarations on subsets of the standard
+  three axioms, no `sorryAx`).
+
+What this gives.  At the bit level the read-off hypothesis of section 33 is
+not an assumption: with the natural split it holds by construction, and the
+completing set *is* the cube fibre that `D2Model`/`D4General` bound.  What it
+does not do: connect this bit split to the chain's constraint-system model
+(`Door4Classes`/`MpNets`, the network semantics); that correspondence is the
+remaining formalisation project, separate from the open analytic bound.
+
+Reproduction: imports Mathlib only; the commands are at the top of
+`bit_split_audit_checks.lean`.
