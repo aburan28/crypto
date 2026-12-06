@@ -1331,3 +1331,40 @@ analysis on the other side of it is not.
 
 Reproduction: imports `Door4Chain` and `RectangleOneSided` (compiled to
 olean first); the commands are at the top of `model_link_audit_checks.lean`.
+
+Section 27 counted the D2 low-bit fibre on the full window; the model link
+(section 33) leaves an arbitrary set of free bits on each side.  Section 34
+takes that case.
+
+## 34. The D2 low-bit fibre for arbitrary free low-bit subsets (D2General.lean — added 2026-12-06)
+
+A general cube `x = x₀ + a + 2^l·ξ`, `y = y₀ + b + 2^l·η` with `a ∈ S_A`,
+`b ∈ S_B` (any sets of residues below `2^l`), `ξ < Hx`, `η < Hy`: its low-`l`
+pattern depends only on `(x₀ + a)(y₀ + b) mod 2^l`, and the high parts
+multiply the fibre by `Hx · Hy`.
+
+- `residue_pairs_le` — the coset count `#{(a,b) ∈ S_A × S_B :
+  (x₀+a)(y₀+b) ≡ c (mod 2^l)}` is at most `N_l(c)`: the map
+  `(a,b) ↦ ((x₀+a) mod 2^l, (y₀+b) mod 2^l)` is injective (the low parts are
+  below `2^l`) and lands in the full-window fibre, so the coset fibre is a
+  *sub-count* of the full window.
+- `residue_pairs_le_window` — hence at most `(l+2)·2^(l−1)`, the full-window
+  constant, for *every* choice of free low-bit subset and frozen low residue.
+- Toy: the even residues at `l = 4`, `x₀ = y₀ = 0`: the pattern `0` has
+  thirty-two pairs of the sixty-four (uniform is four), within the bound
+  `48` — concentration, but below the full-window worst case.
+- Audit: `d2_general_audit.log` (4 declarations on subsets of the standard
+  three axioms, no `sorryAx`).
+
+What this gives.  The D2 low-bit bound does not depend on *which* low bits
+are free: the input fibre of a D2 row (no wrap) is at most
+`2^(#high free) · (l+2) · 2^(l−1)`.  In terms of the excess over the uniform
+`2^(d−l)`, this is `log₂((l+2)/2) + (l − |A| − |B|)` bits — the full-window
+constant when most low bits are free, and larger when they are not.  What it
+does not do: it is the D2 (no-wrap) case.  A cube whose products wrap modulo
+`p` is not a D2 cube, and there the low-bit pattern depends on the quotient
+too (the strip reduction of section 21); that, and the D4 high patterns, are
+the open parts.
+
+Reproduction: imports `D2Fibre` (compiled to olean first); the commands are
+at the top of `d2_general_audit_checks.lean`.
