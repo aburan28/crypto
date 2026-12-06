@@ -1360,6 +1360,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [ ] The one-sided rectangle bound for hNC: `RectangleFibre.rectangle_bound` needs one good row per rectangle, not every row; the row-exception form costs max(R·F, E₁·E₂), the regime inequality ℓ ≤ ⌊(b+1)/4⌋ and the full-fibre budget are machine-checked (opencode, started 2026-12-06 UTC, branch research/rect-onesided-20261206)
 - [ ] Integer-product rectangles and the divisor bound: `HyperbolaRect.lean` (divisor-pair count, |S|·|T| ≤ (2 d(P))² for a pinned integer product with injective side parts) — the counting core of the D2/D4 rectangle dispatch; the `P = 0` (D1) degeneracy recorded (opencode, started 2026-12-06 UTC, branch research/hyperbola-rect-20261206)
 - [ ] The per-row bound of the fibre analysis, machine-checked: `APInterval.lean` (an arithmetic progression of step `s` and length `M` in `Z/N` meets any interval in at most `(M·s/N + 2)(L/s + 1)` points; the reflected `N−s` bound; the `min`; the real form `M·L/N + M·s/N + 2·L/s + 2`; toys) (opencode, started 2026-12-06 UTC, branch research/ap-interval-20261206)
+- [ ] The door-4 chain with a different excess per side, machine-checked: `Door4TwoExcess.lean` (two-excess rectangle bound, one-sided and row-exception forms, cover/treewidth chain with arbitrary total excess `E`, the packaged theorem with price `e1 + e2 ≤ 2 eps`, toys including the sharp counterexample at `b = 6`, `eps = 1`) (opencode, started 2026-12-06 UTC, branch research/door4-two-excess-20261206)
 
 ## Blocked / questions for the owner
 
