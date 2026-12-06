@@ -62,3 +62,41 @@ direct search (pair tables, walks) is therefore the correct baseline, and a
 sub-enumeration m-sum would need a new bounded-root theorem.  This closes the
 elimination variant of A1 as a negative scoping result; A1 itself, in the
 bounded-root form, remains open [pcc:unverified].
+
+## 4. The bounded-root threshold never reaches a density-one factor base
+
+The remaining hope for A1 is a bounded-root (Coppersmith / Howgrave-Graham)
+method.  The standard univariate bound is decisive here.  If f is a polynomial
+of degree d with a root x_0 modulo p and |x_0| <= p^{1/d}, then x_0 can be
+recovered in polynomial time; above p^{1/d} the method fails
+[pcc:unverified].
+
+Semaev's S_{m+1} has degree d = 2^{m-1} in each variable, so the univariate
+threshold is p^{1/2^{m-1}}.  A density-one factor base needs L = p^{1/m}.
+Since 2^{m-1} >= m, with strict inequality for every m >= 3,
+
+    L = p^{1/m} > p^{1/2^{m-1}} = L_max,
+
+so the required root size exceeds the theorem's bound for every m >= 3.  The
+case m = 2 is the boundary (2 = 2) and is exactly the pair-table search, which
+is not a subexponential gain [pcc:unverified].
+
+| m | degree 2^{m-1} | 1/m | 1/2^{m-1} | p^{1/m} > p^{1/2^{m-1}} |
+|---|---|---|---|---|
+| 2 | 2 | 0.500 | 0.5000 | no (boundary) |
+| 3 | 4 | 0.333 | 0.2500 | yes |
+| 4 | 8 | 0.250 | 0.1250 | yes |
+| 5 | 16 | 0.200 | 0.0625 | yes |
+| 6 | 32 | 0.167 | 0.0312 | yes |
+| 10 | 512 | 0.100 | 0.0020 | yes |
+
+Numeric sanity at the instance of section 2: p = 1009, d = 4, the univariate
+threshold is p^{1/4} = 5.63, while density one needs L = 10, so the standard
+bound fails exactly as predicted [pcc:unverified].
+
+Consequence: the univariate small-root route cannot solve the density-one
+m-sum for any m >= 3.  The only surviving version of A1 is a *multivariate*
+bounded-root theorem (Jochemsz-May, Herrmann-May style), where several bounded
+variables can in some cases beat the univariate p^{1/d} threshold; whether the
+Semaev system admits such a bound at density one is the open problem
+[pcc:unverified].
