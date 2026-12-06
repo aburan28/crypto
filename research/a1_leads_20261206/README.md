@@ -115,3 +115,24 @@ nothing even with 128 shifts and a 512-column basis, while the same code
 recovers the root when the box is far inside the univariate bound.  This is
 consistent with, and only evidence for, the p^{1/4} threshold; it is heuristic
 and no multivariate claim is made.  T7 remains open [pcc:unverified].
+## 9. The heuristic probe does not scale past p ~ 2^16 (control fails)
+
+Section 8's construction is reused at p = 1048573 (2^20 - 3), where the
+univariate threshold is p^{1/4} = 32.0 [pcc:unverified].
+
+| p | L | L vs threshold | vanishing short vectors |
+|---|---|---|---|
+| 1048573 | 15 | well below | 0 of 20 |
+| 1048573 | 101 | density one (1.03) | 0 of 20 |
+
+The L = 15 cell is the control, and it **fails**: the 54-shift degree-2
+lattice no longer recovers a root that is comfortably inside the univariate
+bound once p is around 10^6.  The density-one cell therefore carries no
+information; the earlier positive control (p = 65537, L = 5) was specific to
+its parameters, not a general property of the construction.
+
+Consequence: this heuristic probe can speak to the threshold only around
+p ~ 2^16.  Testing the multivariate question at density one for larger p needs
+a much larger shift set (and a heavier LLL), which is a build of its own; the
+sections above are not evidence for or against the multivariate bound beyond
+p ~ 2^16, and T7 remains open [pcc:unverified].
