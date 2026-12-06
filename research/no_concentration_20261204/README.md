@@ -1368,3 +1368,34 @@ the open parts.
 
 Reproduction: imports `D2Fibre` (compiled to olean first); the commands are
 at the top of `d2_general_audit_checks.lean`.
+
+Section 34 showed the D2 low-bit count is subset-robust.  Section 35 shows
+the D4 count is not.
+
+## 35. The D4 low-bit concentration on a frozen block (D4Block.lean — added 2026-12-06)
+
+Section 28 counted the low-`l` fibre of `t² + t` on the full cube `t < 2^l`:
+exactly `2` on the even patterns, `0` on the odd ones — one bit of excess.
+That is the *full* cube.  On a block of multiples of `2^l` the quadratic
+degenerates completely.
+
+- `block_val` — for `t = 2^l k`, `t² + t ≡ 0 (mod 2^l)`.
+- `block_fibre` — the fibre of the pattern `0` over `{2^l k : k < K}` is the
+  whole block, `K`.
+- `block_excess` — `K / 2^l < K` (for `K > 0`, `l ≥ 1`): the fibre exceeds
+  the uniform `K / 2^l` by the full factor `2^l`, i.e. `l` bits — against the
+  one bit of the full cube.
+- Toys: `l = 2`, `K = 4`: `t = 0, 4, 8, 12`, all in the class `0`, fibre `4`
+  against the uniform `1`.
+- Audit: `d4_block_audit.log` (5 declarations on subsets of the standard
+  three axioms, no `sorryAx`; `block_val` uses `propext` only).
+
+The contrast with section 34 is the point.  The D2 low-bit count is a
+sub-count of the full window for *every* free low-bit subset; the D4 count is
+not — a cube that freezes the low `l` bits to a block concentrates all `l`
+bits.  So the model-link input fibre can be the whole cube for a D4 row (no
+wrap), and no subset-robust bound exists there: the D4 rows must be
+dispatched, which is exactly the D4 family of the classification.
+
+Reproduction: imports Mathlib only; the commands are at the top of
+`d4_block_audit_checks.lean`.
