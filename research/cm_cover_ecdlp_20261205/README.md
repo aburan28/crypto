@@ -78,6 +78,20 @@ tradeoff: build /3, probe x3, which at the p31 frontier is net worse because
 the descent dominates (measured decomposition 67 ms versus build 40 ms)
 [pcc:unverified].
 
+## 2d. C11 (DONE): the CM automorphism orbit gives a constant (sqrt 3) rho speedup [pcc:unverified]
+
+Model measurement on the j = 0 automorphism (order 3) at n = 999007: a
+hash-mixed rho walk on Z_n, with and without canonicalising each state to the
+minimum of its orbit {y, lambda y, lambda^2 y}, 25 trials each:
+
+  plain:  mean 1257.4 steps  (birthday estimate sqrt(pi n / 2) = 1253)
+  orbit:  mean  675.4 steps
+  speedup 1.862 (sqrt 3 = 1.732, the expected orbit factor) [pcc:unverified]
+
+So CM gives a constant-factor rho speedup (about sqrt 3 for j = 0, sqrt 2 for [pcc:unverified]
+the negation map on any curve), not an exponent change [pcc:unverified].  This
+is the only positive CM lever found; it does not affect the 2^{o(b)} question.
+
 ## 3. Decomposition leads (all closed in the p31 programme)
 
 Semaev/lattice (reduction-independent pivot theorem), SAT oracle
@@ -128,7 +142,7 @@ better than 2^{O(s/sqrt(log s))}).
 
 Closed after this file: C1 (CM generic), C2 argument (cover exponent).
 
-Queue status (2026-12-06): C1-C10 all closed. The CM/cover focus is
+Queue status (2026-12-06): C1-C11 all closed. The CM/cover focus is
 exhausted: CM endomorphisms are scalars on E(F_p) (C1, C3, C4), and covers
 - split or not, Mumford or x-only - pay the ~q^2 group price that caps them at
 the generic exponent (C2, C5, C6, C7, C8). The standing loop is idle-safe: it
