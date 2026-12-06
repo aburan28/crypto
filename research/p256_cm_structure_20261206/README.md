@@ -9,8 +9,10 @@ measured on **j = 0 curves**. This note instantiates the gate on P-256 itself,
 so the question "does the incumbent have that structure?" is answered by a
 certificate instead of by analogy.
 
-Script: `p256_structure_audit.py` (pure Python + sympy, ~1 s, all checks
-asserted). Captured run: `audit_run.log`.
+Binary: `src/bin/p256_structure_audit.rs` (Rust, reuses the repo's
+`CurveParams::p256`, `FieldElement`, `Point` and
+`chained_transfer::endo_census::analyse`; all checks asserted in-process).
+Captured run: `audit_run.log`.
 
 ## Verdict
 
@@ -172,9 +174,15 @@ the `hScale` item - not CM.
 ## Reproduction
 
 ```
-cd research/p256_cm_structure_20261206
-python3 p256_structure_audit.py        # ALL CHECKS PASSED, ~0.7 s
+rustup run 1.99.1 cargo run --release --bin p256_structure_audit
 ```
 
-No network, no Sage, deterministic seeds for the point sampling (the
-isogeny checks are exact equalities, not statistical).
+Toolchain note: the workspace lockfile now pulls dependencies with MSRV
+1.94.1 (AWS crates), and the library uses a feature stabilised after 1.94
+(`Vec::try_update` under 1.94.1 is E0658); 1.99.1 builds both. Runtime is
+0.12 s; there is no network, no Sage, and no external algebra system.
+
+The binary is also a regression test: `t`, `j`, `x0`, `a'`, `b'` and
+`(|D|+1)/4` are asserted against the audited constants, so a change in the
+field/curve code that alters any of them fails the run rather than silently
+changing the report.
