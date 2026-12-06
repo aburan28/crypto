@@ -451,6 +451,9 @@ bit-level structure beyond the count.
 Reproduction: as in section 14, with `Door4Classes.olean` compiled first
 (the commands are at the top of `mp_model_audit_checks.lean`).
 
+Afterwards (section 18): these systems are on the terminals alone. A network
+has gate variables; section 18 adds them.
+
 ## 16. The rectangle bound with a few exceptional rows (RectangleExcept.lean — added 2026-12-05)
 
 Section 14 closed with a reading: the rectangle bound through a D3 row
@@ -556,3 +559,62 @@ constraint-system and model levels are the open ones of sections 14 and
 Reproduction: as for MpModel.lean (section 15), with RectangleExcept.olean
 compiled after RectangleFibre.olean; the commands are at the top of
 `door4_except_audit_checks.lean`.
+
+The count hypothesis of the chain, for a network with gate variables, is
+section 18.
+
+## 18. Networks: constraint systems with gate variables (MpNets.lean — added 2026-12-06)
+
+Section 15 models `M_p` by constraint systems on the terminals alone: the
+solutions of `cs : Set (Constraint (Var b))` are the points of `M_p`. A
+network that computes `z = x · y mod p` has gate variables, and its
+solutions project onto the points of `M_p`. This section adds them and
+states the identity that connects the two levels. Same environment as
+section 17; audit clean (29 theorems and lemmas on subsets of the standard
+three axioms, no `sorryAx`).
+
+- `NetVar b g` — the terminals and `g` gate variables. `Projects`: the
+  solutions project onto the points of `M_p`, and every point is the
+  terminal part of a solution. `Determined`: a solution is determined by
+  its input bits.
+- `combine`, `combine_sat`, `combine_eqOn_A`, `_B`, `_S` — the bridge of
+  Bridge0 with its separator agreement: the combined assignment (`u` on
+  A, `w` on B, `σ` on S) satisfies the system and agrees with `σ` on S.
+  `Bridge0.bridge_monochromatic` states the agreements with `u` and `w`
+  only.
+- `card_sat_of_net` — a network for `M_p` that is determined by its inputs
+  has `2 ^ (2b)` solutions. `door1_closed_of_mp_net` — the chain's end for
+  a network, `Door4Except.door1_closed_of_mp_with_exceptions` for a system
+  with gate variables: `hfib`, `hexc` and `hdisp` remain the inputs.
+- `card_rect_eq` — per separator assignment `σ`, the rectangle
+  `AsideF σ ×ˢ BsideF σ` of a covering, separated split has as many points
+  as there are input pairs whose solution has restriction `σ`: a bijection,
+  by the bridge and by determination.
+- `toy_*` — the process rule of section 14 on a one-gate network at
+  `b = 1`, `p = 3` (`g = x ∧ y`, `z = g`): `Projects` and `Determined`
+  hold, it has four solutions, and on the split `A = {x, y}`, `B = {z}`,
+  `S = {g}` the rectangle for `σ = 0` has `3` points.
+
+Why this identity. In a separated system no split puts an x-bit on the A
+side and a y-bit on the B side. Otherwise the A-part of the point
+`(2 ^ i, 0)` and the B-part of the point `(0, 2 ^ j)` lie in one
+σ-rectangle (both products are `0`, so the S-restrictions agree), and the
+rectangle property completes them to a solution with inputs
+`(2 ^ i, 2 ^ j)` and every z-bit `0`: against `2 ^ (i + j) mod p ≠ 0` for
+odd `p`. A reading, not formalised. It has a consequence for the chain. A
+row that fixes an operand faces a side without input bits, so the
+degenerate cubes of sections 5 and 13 are not rectangles of the variable
+space. They are rectangles of the terminal relation `M_p`, and the
+identity above carries a bound for those (on the input pairs with a given
+separator restriction) to the per-assignment rectangles, which is the
+count hypothesis of sections 14 and 17.
+
+What this shows and what it does not. The gate model is in place and the
+count is discharged for it. Not formalised: the reading above; the bound
+on the input pairs with a given separator restriction (the terminal
+rectangle bound, where `hScale` and the D1–D4 dispatches live); and a toy
+for the tree-decomposition level, as in sections 14–17.
+
+Reproduction: as for Door4Except.lean (section 17), with
+Door4Except.olean compiled first; the commands are at the top of
+`mp_nets_audit_checks.lean`.
