@@ -1492,3 +1492,33 @@ case, where the quotient varies and the pattern is a union of strips.
 
 Reproduction: imports `D2General` (compiled to olean first); the commands are
 at the top of `d2_model_audit_checks.lean`.
+
+Section 28 counted the D4 low-bit fibre on the self-similar cube `t < 2^l`.
+Section 39 lifts it to any cube size.
+
+## 39. The D4 low-bit fibre at any cube size (D4General.lean — added 2026-12-06)
+
+A D4 cube's free range is `t < 2^m` with `m > l` in general.  Splitting by
+`t mod 2^l` — on which `t² + t` depends — each residue class contributes
+`2^(m−l)` points, so the fibre is `Q_l(c) · 2^(m−l)`.
+
+- `class_card` — a residue class mod `2^l` below `2^m` has `2^(m−l)`
+  members (`l ≤ m`).
+- `d4_general_count` — for `1 ≤ l ≤ m`, `c < 2^l`:
+  `#{t < 2^m : t² + t ≡ c (mod 2^l)} = 2^(m−l+1)` for even `c` and `0` for
+  odd `c` — **exactly twice the uniform `2^(m−l)`, one bit at every cube
+  size**.
+- `d4_general_le` — the bound form, at most `2^(m−l+1)`.
+- Toys: `l = 2`, `m = 4`: `c = 0` gives eight of sixteen, `c = 1` gives
+  none.
+- Audit: `d4_general_audit.log` (5 declarations on subsets of the standard
+  three axioms, no `sorryAx`).
+
+What this gives.  The D4 low-bit concentration on the full cube is one bit,
+independent of the cube size — so the D4 hazard is the frozen low block of
+section 35 and nothing else on the low side.  What it does not do: the wrap
+case, where `t² + t` is reduced modulo `p = 2^b − 1` and the class is not an
+interval of the quadratic.
+
+Reproduction: imports `D4Fibre` (compiled to olean first); the commands are
+at the top of `d4_general_audit_checks.lean`.
