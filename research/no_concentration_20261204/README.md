@@ -1134,3 +1134,45 @@ section 27 this settles both non-few-row families at the low bits: D2 at
 
 Reproduction: imports Mathlib only; the commands are at the top of
 `d4_fibre_audit_checks.lean`.
+
+Sections 27 and 28 counted the two families at the low bits.  Section 29
+prices them in the chain.
+
+## 29. The dispatch price of the low-bit fibre counts (DispatchPrice.lean — added 2026-12-06)
+
+The per-side fibre counts are `2 · N_l(c) ≤ (l+2) · 2^(l-1)`-shaped (D2,
+section 27) and `Q_l(c) = 2` (D4, section 28).  On a balanced rectangle
+(`d − l = b/2`) the two-sided product of `Door4TwoExcess` consumes them
+directly.
+
+- `d2_low_rectangle` — two sides with `2 · A, 2 · C ≤ (l+2) · 2^(d−l)`:
+  `4 · (A · C) ≤ (l+2)^2 · 2^b`.
+- `d2_price` — if `(l+2)^2 ≤ 4 · 2^(2ε)` then `A · C ≤ 2^(b + 2ε)`: the
+  D2-low rectangle fits the chain at excess `ε` (per side `log₂(l+2) − 1`,
+  exactly the count of section 27).
+- `d4_low_rectangle` — two sides with `A, C ≤ 2 · 2^(d−l)`:
+  `A · C ≤ 4 · 2^b = 2^(b+2)`; `d4_price` — `A · C ≤ 2^(b+2)`, excess one
+  per side.
+- `d4_chain`, `d2_chain` — the cover/treewidth chain at total excess `E = 2`
+  and `E = 2ε`: `cover ≥ 2^(b−E)`, `w + 1 ≥ b − E`, and for `4ε ≤ b`,
+  `b ≥ 8`, `w > b/3`.
+- Toys/instances: at `b = 16`, `l = 4` the D2 price is met at `ε = 2`
+  (`(4+2)^2 = 36 ≤ 4 · 2^4 = 64`, and `4ε = 8 ≤ 16`), the concrete sides
+  `A = C = 3 · 2^8 = 768` giving `768² ≤ 2^20`, and `ε = 1` is
+  *impossible* (`36 > 16`) — the price condition is binding
+  (`toy_d2_price_binding`).  D4 at `b = 16`: `A = C = 2 · 2^8 = 512`,
+  `512² = 2^18 = 2^(16+2)`, and the chain runs from `b = 8`.
+- Audit: `dispatch_price_audit.log` (11 declarations on subsets of the
+  standard three axioms, no `sorryAx`).
+
+What this gives.  Both low-bit excesses are `o(b)` — D4 exactly one bit,
+D2 `log₂(l+2) − 1` — so for every fixed pattern size `l` the chain's budget
+`4ε ≤ b` is met once `b` is large enough, and the bound on the cover and on
+the treewidth is `b − O(log l)`.  What this does not do: the model link —
+the passage from the fibre of a cube (sections 27, 28) to the completions of
+a side in the split model — is the per-side hypothesis here, exactly as it
+is in `RectangleFibre.rectangle_bound`.  That link, the high-bit patterns of
+both families, and the few-row counts `R, R', F, F'` are what remain.
+
+Reproduction: imports `Door4TwoExcess` (compiled to olean first); the
+commands are at the top of `dispatch_price_audit_checks.lean`.
