@@ -1,0 +1,70 @@
+PASS  sha256("")
+PASS  sha256("abc")
+PASS  sha256(10^6 x 'a')
+PASS  SplitMix64 seed 0 first three outputs
+PASS  SplitMix64 seed 1234567 first three outputs
+PASS  Rng::below(7) roughly uniform over 7000 draws
+PASS  json parse
+PASS  json strict key access panics on a missing key (identity-script rule)
+PASS  field F_{47^1}: associativity
+PASS  field F_{47^1}: distributivity
+PASS  field F_{47^1}: a * a^-1 = 1 (extended Euclid)
+PASS  field F_{47^1}: Frobenius table = a^p and order N
+PASS  field F_{47^1}: a^(q-1) = 1
+PASS  field F_{47^1}: norm by Frobenius product = a^((q-1)/(p-1)) in F_p
+PASS  field F_{47^1}: sqrt(a^2)^2 = a^2 (Tonelli-Shanks)
+PASS  field F_{47^1}: non-residues rejected (34 seen)
+PASS  field F_{47^2}: associativity
+PASS  field F_{47^2}: distributivity
+PASS  field F_{47^2}: a * a^-1 = 1 (extended Euclid)
+PASS  field F_{47^2}: Frobenius table = a^p and order N
+PASS  field F_{47^2}: a^(q-1) = 1
+PASS  field F_{47^2}: norm by Frobenius product = a^((q-1)/(p-1)) in F_p
+PASS  field F_{47^2}: sqrt(a^2)^2 = a^2 (Tonelli-Shanks)
+PASS  field F_{47^2}: non-residues rejected (22 seen)
+PASS  field F_{53^3}: associativity
+PASS  field F_{53^3}: distributivity
+PASS  field F_{53^3}: a * a^-1 = 1 (extended Euclid)
+PASS  field F_{53^3}: Frobenius table = a^p and order N
+PASS  field F_{53^3}: a^(q-1) = 1
+PASS  field F_{53^3}: norm by Frobenius product = a^((q-1)/(p-1)) in F_p
+PASS  field F_{53^3}: sqrt(a^2)^2 = a^2 (Tonelli-Shanks)
+PASS  field F_{53^3}: non-residues rejected (29 seen)
+PASS  field F_{59^56}: associativity
+PASS  field F_{59^56}: distributivity
+PASS  field F_{59^56}: a * a^-1 = 1 (extended Euclid)
+PASS  field F_{59^56}: Frobenius table = a^p and order N
+PASS  field F_{59^56}: a^(q-1) = 1
+PASS  field F_{59^56}: norm by Frobenius product = a^((q-1)/(p-1)) in F_p
+PASS  field F_{59^56}: sqrt(a^2)^2 = a^2 (Tonelli-Shanks)
+PASS  field F_{59^56}: non-residues rejected (6 seen)
+PASS  irreducibility test: x^2+1 irreducible over F_47
+PASS  irreducibility test: x^2-4 reducible over F_47 rejected
+PASS  irreducibility test: x^3-1 reducible over F_47 rejected
+PASS  Cantor-Zassenhaus returns a root of a split quartic over F_{53^56}
+PASS  quartic counter (gcd, with and without Frobenius orbits) = brute force on 32 random cases
+PASS  hyperelliptic counter = direct enumeration over F_p and F_{p^2} (p = 7, 11, 13)
+PASS  known answer: RESULTS.md quartic over F_47 has N1,N2,N3 = 41, 2267, 103469
+PASS  known answer: charpoly = [103823, -15463, 2491, -375, 53, -7, 1], integral
+PASS  known answer: #Jac(X)(F_47) = P(1) = 90523
+PASS  Weil-bound check accepts this charpoly
+PASS  Weil-bound check rejects a perturbed charpoly
+PASS  negative control: perturbed quartic gives different (N1,N2)
+PASS  known answer: C: y^2 = f(x) over F_47 has N1(C) = 41 and charpoly P_J = P_X above
+PASS  classification: label +1 passes against P_J, label -1 does not
+PASS  classification: swapped label on the twist polynomial is rejected
+PASS  twist polynomial P_J(-T) differs from P_J for this curve (informative)
+PASS  tables: 288 Aronhold sets, 2016 Jacobi triples, 315 Riemann relations, 106 products, 28 pairs
+PASS  tables: 36 even and 28 odd characteristics
+PASS  formula table prod_001000.json hashes to the lab's frozen.sha256 value
+PASS  formula table jacobi.json hashes to the lab's frozen.sha256 value
+PASS  formula table riemann_rel.json hashes to the lab's frozen.sha256 value
+PASS  f_001000.json hashes to the value in the census manifest
+PASS  sigma table: 30 affine Lagrangians, 2 Frobenius-stable, first sigma of every key is the lexicographically first
+PASS  sigma table: 40320 = 30 x 1344 permutations
+INFO  census rows 1000, kernels 2000
+PASS  census: c = f(t) mod p recomputed on 1000/1000 rows
+PASS  census: nJ = P(1) from recorded N and charpoly integral on 1000/1000 rows
+PASS  census: nJ prime on 1000/1000 rows
+PASS  census: label = chi(-1) chi(c) chi(val) recomputed on 2000/2000 kernels
+selftest: 68 passed, 0 failed
