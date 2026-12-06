@@ -709,3 +709,79 @@ and `RectangleExcept.lean`.
 
 Reproduction: as for MpSplit.lean (section 19), with MpSplit.olean compiled
 first; the commands are at the top of `mp_rect_audit_checks.lean`.
+
+What the fibres do on the rows that bound has to cover, and the regime of
+the D4 family, is section 21.
+
+## 21. The mechanism of the fibre excess (CoarseFibre.lean — added 2026-12-06)
+
+The open input of sections 12–20 is the fibre bound (`hfib`, `hScale`).
+This section records what the fibres do, and reduces the coarse-regime
+half of the lemma to a lattice count. The bound itself is not proved.
+The computations are in `research/fibre_bilinear_20261206/` (its README
+has the tables; every number there is `[pcc:unverified]`).
+
+`CoarseFibre.lean` (imports Mathlib only). *Coarse regime*: every free bit
+of both operands at a position at least `ℓ`, pattern the low `ℓ` bits of
+`z`. Then `x·y ≡ x_f·y_f (mod 2^ℓ)` on the cube, and `z = x·y − q·p` with
+`q = ⌊x·y/p⌋` gives `(z : ZMod 2^ℓ) = x_f·y_f − q·p` with `p` a unit. So
+the pattern is a condition on `q` alone:
+
+    z % 2^ℓ = c  ⇔  (q : ZMod 2^ℓ) = (x_f·y_f − c)·p⁻¹ =: r
+               ⇔  ∃ t, (r + t·2^ℓ)·p ≤ x·y < (r + t·2^ℓ + 1)·p.
+
+- `isUnit_of_odd`, `pattern_iff_quotient`, `pattern_iff_strip`, and
+  `fibre_eq_strip_count`: the two filtered cardinals on `U ×ˢ V` are equal.
+- `toy_*` (the process rule of section 14): `p = 7`, one pattern bit,
+  `x ∈ {2, 4}`, `y ∈ {4, 6}`. Products `8, 12, 16, 24`, quotients
+  `1, 1, 2, 3`, `r = 1`: the pattern `1` selects the three points with an
+  odd quotient on both sides.
+- Audit: `coarse_fibre_audit.log` (7 theorems on `[propext,
+  Classical.choice, Quot.sound]`, no `sorryAx`).
+
+What the fibre does (exact computation at toy sizes).
+
+- **The excess is structure, not selection noise.** It sits in the strip
+  that holds the critical value of the bilinear lift
+  `E = g·uv + a·u + b·v + c₀ ≡ x·y (mod 2^ℓ·p)`. At `b = 16`,
+  `p = 2^16 − 15`, `x_f = y_f = 1015`, free bits `[10, 16)`: fibre 1611 on
+  pattern `0111` against 256 predicted, all of it in that one strip.
+- **Size law, independent of `b`:** for the saddle row of a prime
+  `p = 2^b − c`, excess `= ℓ − log₂ c + log₂(1 + ln c) + 1 − δ` with
+  `δ ∈ [0.11, 0.36]` (`c = 17`: 2.492 bits at `ℓ = 4` for `b = 20, 24, 32`
+  alike, one bit more per bit of `ℓ`).
+- **Regime.** The lift's coefficient can be small only when
+  `m_x + m_y ≥ b + ℓ` (`m` the lowest free position), which forces
+  `d ≤ b − ℓ` and `ℓ ≤ ⌊(b+1)/4⌋`. No saddle row exists above that.
+- **The uniform budget is false.** The lossless chain (`4ε ≤ b`) at
+  `ε = ⌊b/4⌋` needs `N ≤ 2^{⌊b/2⌋ + ⌊b/4⌋}` on the rows it does not
+  dispatch. A family of at most four rows per configuration reaches
+  `1.193` times that at `(b, ℓ) = (32, 10)`: `p = 2^32 − 1441793`,
+  `x_f = y_f = 4293394463`, free bits `[5, 18)`, 20,021,923 of `2^26`
+  points on one pattern (10 of 1024 patterns occur). The family is empty
+  for primes near `2^b`.
+
+What this changes for the chain.
+
+1. D4-type rows can be `Good` at `ε = ⌊b/4⌋`: their full fibres lie within
+   the budget, except for one bit at Mersenne primes with `b ≡ 3
+   (mod 4)`. The "not a few-row family" of section 16 needs no rectangle
+   dispatch of its own for the fibre bound.
+2. The hypothesis of `Door4FromFibres.door1_closed_of_fibres` (every row
+   of a `Good` rectangle satisfies the bound) is stronger than its proof
+   uses: `rectangle_bound` takes one row and one column. A one-sided form
+   (`min_s fibre(s) · min_t fibre′(t) ≤ 2^{b + 2ε}` per rectangle, or
+   "exceptional rows only in rectangles all of whose columns are `Good`")
+   is what the four-row family above needs. Not formalised.
+3. The chain of section 17 (`4ε + 2·loss(2b + 2) ≤ b`) cannot run at
+   `ε = ⌊b/4⌋`. For the families identified so far it is not needed: D1 is
+   by injectivity, D3-type rows are within the budget (paper), and the
+   four-row family costs `R·F ≤ 2^{b+2}`.
+
+What this does not show. The bound on a generic row: no proof, at any `ε`.
+The dyadic variant of the four-row family at `b > 16`. The one-sided
+hypothesis in Lean.
+
+Reproduction: as for the Lean files of this directory, with no dependency
+on the others; the commands are at the top of
+`coarse_fibre_audit_checks.lean`.
