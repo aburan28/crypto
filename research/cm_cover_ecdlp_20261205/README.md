@@ -141,6 +141,21 @@ targets are found by both, so coverage is unchanged [pcc:unverified].  Verdict:
 memory-only; no time gain, and the six probes make it worse where the descent
 dominates.  Closed.
 
+## 2h. C15 (DONE): the negation image gives 2x at the p31 frontier (m = 3, density one)
+
+p = 2^31-1, benchmark curve y^2 = x^3-3x+21, B = 1290, base 1264 points, pair
+table 798,675 sums.  200 decompositions collected from 1,373 target trials
+(density one); rows over the base columns:
+
+  original rows only:           200 rows, rank 200, rank/dec 1.000
+  with the negation image:      400 rows, rank 400, rank/dec 2.000
+
+So the negation image doubles the rank per decomposition at the actual
+benchmark, at no extra search cost (the interval base is negation-symmetric)
+[pcc:unverified].  This is the order-2 automorphism case and applies to any
+curve, including the incumbent; the order-6 CM orbit extends it to ~5x on j=0
+curves (C12/C13).
+
 ## 3. Decomposition leads (all closed in the p31 programme)
 
 Semaev/lattice (reduction-independent pivot theorem), SAT oracle
@@ -191,7 +206,7 @@ better than 2^{O(s/sqrt(log s))}).
 
 Closed after this file: C1 (CM generic), C2 argument (cover exponent).
 
-Queue status (2026-12-06): C1-C14 all closed. The CM/cover focus is
+Queue status (2026-12-06): C1-C15 all closed. The CM/cover focus is
 exhausted: CM endomorphisms are scalars on E(F_p) (C1, C3, C4), and covers
 - split or not, Mumford or x-only - pay the ~q^2 group price that caps them at
 the generic exponent (C2, C5, C6, C7, C8). The standing loop is idle-safe: it
