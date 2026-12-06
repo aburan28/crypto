@@ -100,3 +100,30 @@ bounded-root theorem (Jochemsz-May, Herrmann-May style), where several bounded
 variables can in some cases beat the univariate p^{1/d} threshold; whether the
 Semaev system admits such a bound at density one is the open problem
 [pcc:unverified].
+
+## 5. Encoding the factor-base box algebraically costs at least L^m
+
+The natural repair for the underdetermined system of section 1 is to encode the
+box: adjoin, for each i,
+
+    P_i(X_i) = prod_{x=1}^{L} (X_i - x) = 0.
+
+The variety of {S_{m+1}, P_1, ..., P_m} is exactly the set of factor-base
+solutions (times the sign patterns), a set of at most L^m points.  Any
+zero-dimensional algebraic solver (resultant, Groebner, FGLM) returns that whole
+variety, and the quotient ring of the ideal has dimension L^m when the ideal is
+radical, so the solver's output size - and its work - is at least Theta(L^m)
+[pcc:unverified].
+
+The direct search costs L^{m-1}: the last variable is solved from the
+polynomial, as in the pair table.  The box encoding is therefore L times worse
+than enumeration, for every m and every nontrivial L, and the gap grows with L
+(that is, with density).  Numerically, m = 3: L = 10 gives 1000 box points
+versus 100 pairs; L = 5 gives 125 versus 25 [pcc:unverified].
+
+Consequence: A1 cannot be reached by algebraically encoding the factor base
+either.  With section 3 (the unconstrained system is underdetermined by m-1
+dimensions) and section 4 (the univariate bounded-root threshold is below
+density one for every m >= 3), the only surviving route is a multivariate
+bounded-root theorem that uses x_i <= L as *smallness* without enumerating the
+box - and that is the open form of A1 [pcc:unverified].
