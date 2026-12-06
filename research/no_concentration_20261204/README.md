@@ -1039,3 +1039,54 @@ distribution of the row steps across rows, and no model-level dispatch.
 
 Reproduction: imports `APInterval` (compiled to olean first); the commands
 are at the top of `mfold_audit_checks.lean`.
+
+Section 5 left D2 ("integer product on the cube") as "integer-multiplication
+cover bounds, not done here".  Section 27 does the low-bit half of it.
+
+## 27. The D2 low-bit fibre, exactly (D2Fibre.lean — added 2026-12-06)
+
+On a D2 cube the integer product stays below `p`, so `z = x·y` and the low
+`l` bits of `z` are the low `l` bits of the integer product; they depend only
+on the low `l` bits of the operands (`D2Dispatch.mul_mod_pow_two`).  What
+those bits are distributed like is the arithmetic of the family, and it is
+exactly computable.  Write
+
+    N_l(c) = #{ (a, b) : 0 ≤ a, b < 2^l,  a·b ≡ c (mod 2^l) }.
+
+- `d2_fibre`: take the cube `{x₁·2^l + a} × {y₁·2^l + b}`, `a, b < 2^l`,
+  with `(x₁·2^l + 2^l − 1)(y₁·2^l + 2^l − 1) < p` (D2).  Then the fibre of
+  the low-`l` pattern `c` is exactly `N_l(c)`.  Extra free bits above the
+  window multiply the cube and every fibre by the same factor, so `N_l` is
+  the whole low-bit D2 distribution.
+- `odd_unique`: for odd `a` the map `b ↦ a·b (mod 2^l)` is injective (an odd
+  `a` is a unit mod `2^l`); `odd_part_le`: the odd rows contribute at most
+  `2^(l−1)` in total.
+- `even_val`, `even_part_le`, `even_part_zero`: the even rows are a double
+  cover of the `l−1` problem — `a = 2a'` turns the `l`-bit condition into the
+  `l−1`-bit condition on `a'·b`, and each low-`l−1` solution has exactly two
+  lifts — or nothing when `c` is odd.
+- `N_decomp`, `N_le_rec`: `N_l(c) ≤ 2^(l−1) + [c even] · 2·N_(l−1)(c/2)`.
+- `N_le`: **`N_l(c) ≤ (l+2)·2^(l−1)`**; `two_mul_N_le`:
+  `2·N_l(c) ≤ (l+2)·2^l`.  The excess over the uniform `2^l` is at most the
+  factor `(l+2)/2`, i.e. `log₂(l+2) − 1` bits — sublinear in `b`.
+- Sharpness: `N_l(0) = (l+2)·2^(l−1)` is attained at `c = 0` (a Python scan
+  of `l ≤ 10` shows the maximum at `c = 0` in every case), and
+  `toy_N4_zero` records `N_4(0) = 48 = (4+2)·2^3` by kernel computation.
+- Campaign prime: `p = 65521`, `l = 4`, `x₁ = 3, y₁ = 2` (the cube
+  `[48, 64) × [32, 48)`, products ≤ `63·47 = 2961 < p`): `toy_campaign`
+  records the D2 condition and the exact fibre `48` of the pattern `0`
+  against the uniform `16`, the factor `3 = (l+2)/2`.
+- Audit: `d2_fibre_audit.log` (19 declarations on subsets of the standard
+  three axioms, no `sorryAx`; `pow_split`, `even_val` and `toy_N4_bound`
+  use `propext` only).
+
+What this gives the dispatch.  D2 rows with a *low* pattern are `Good` with
+excess at most `log₂(l+2) − 1` bits: sublinear, hence inside the chain's
+budget whenever `l` is not absurdly large relative to `2^(2ε)`.  This is the
+first of the two non-few-row families to be counted exactly.  What it does
+not cover: D2 cubes with a *high* pattern — the top bits of the integer
+product are not governed by the low-bit locality (that is the few-wraps
+`dfw` mechanism of `research/fibre_bilinear_20261206/` section 6) — and D4.
+
+Reproduction: imports Mathlib only; the commands are at the top of
+`d2_fibre_audit_checks.lean`.
