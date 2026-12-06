@@ -408,6 +408,15 @@ What stays a hypothesis, and whether it can hold for M_p:
   The rectangle bound would then have to come from the A-side, which needs
   an agreement statement about products over a subcube, of the kind of the
   form (star).
+  Measured afterwards (2026-12-05; `research/cover_exact_20261204`,
+  "Mersenne point"): at `b = 7`, `p = 127`, over all 364 splits with every
+  x-bit on one side, the exact maximum rectangle is `134 = 2 ^ 7.07` and
+  every maximizer is a cross; exhaustively over all 352,716 splits the
+  maximum is `142`. The concern does not materialize at `b = 5` or `b = 7`.
+  Afterwards, section 16: rectangles through such rows and columns need
+  only the fibre bounds on the other rows and columns, up to a factor
+  `2b + 2`. The reading above is too pessimistic; what it leaves open is
+  D2 and D4.
 
 Reproduction: as in section 12, with `Door4Network.olean` compiled after
 `BridgeSep.olean` and `Door4FromFibres.olean` (the commands are at the top
@@ -441,3 +450,109 @@ bit-level structure beyond the count.
 
 Reproduction: as in section 14, with `Door4Classes.olean` compiled first
 (the commands are at the top of `mp_model_audit_checks.lean`).
+
+## 16. The rectangle bound with a few exceptional rows (RectangleExcept.lean — added 2026-12-05)
+
+Section 14 closed with a reading: the rectangle bound through a D3 row
+would need an agreement statement beyond the anti-concentration form. That
+is too pessimistic. The measurement in `research/cover_exact_20261204`
+("Mersenne point") had said that the concern does not materialize at
+`b = 5` or `b = 7`; this section states a reason as an abstract lemma.
+
+`RectangleFibre.rectangle_bound` needs every row of `S` to be completed by
+at most `E` elements. A D3 row fails that (`2 ^ (d − m)` completions,
+section 13), but such rows are few. In the split of section 2 the rows are
+the assignments to the `2b − d` input bits `I_A` (step 2). A row fixes an
+operand only when all `b` of its bits are in `I_A`, that is `d ≤ b`; the
+rows with that operand equal to one given value are then `2 ^ (b − d)`, its
+other input bits. So the rows with an operand in `{0} ∪ {±2^j}` (the zero
+rows of D1, the rows of D3) number at most `(2b + 1) * 2 ^ (b − d)`; for
+`d ≥ 1` at most one operand is fixed by the rows. A row completes at most
+the `2 ^ d` assignments to `I_B`. For columns the same holds, and only when
+`d = b` can the columns fix an operand as well. Same environment as section
+12; audit clean (23 theorems and lemmas on the standard three axioms, no
+`sorryAx`).
+
+- `rectangle_bound_of_fibres_with_exceptions` — for `S × T` in a relation,
+  at most `R` exceptional rows and `R'` exceptional columns, fibre bounds
+  `E₁` on the other rows and `E₂` on the other columns, and any bounds `F`
+  and `F'` on the completing sets of the rows and of the columns:
+  `|S| · |T| ≤ max (R * F) (max (R' * F') ((R + E₂) * E₁))`. If some row is
+  not exceptional, all of `T` lies in its completing set; if then some
+  column is not exceptional, every row completes it or is exceptional; if
+  every column is exceptional, `T` is small and one column bounds `S`. If
+  every row is exceptional, `S` is small and one row bounds `T`.
+- `rectangle_bound_of_fibres_with_row_exceptions` — no exceptional column:
+  `|S| · |T| ≤ max (R * F) ((R + E₂) * E₁)`.
+- `rectangle_bound_of_fibres_with_exceptions'` — the chain's shape:
+  `R * F ≤ (2b + 1) * 2 ^ b`, `R' * F' ≤ (2b + 1) * 2 ^ b`,
+  `E * E ≤ 2 ^ (b + 2ε)` and `E ≤ F` (in the chain, `b / 2 + ε ≤ d`) give
+  `|S| · |T| ≤ (2b + 2) * 2 ^ (b + 2ε)`.
+- `toy_*` — the process rule of section 14 applied to this file. On
+  `toyRel` (row `0` completes every column, the other rows only
+  themselves) the row-exceptions bound `3` holds and is attained, by the
+  rectangle `{0} × univ`, for which `rectangle_bound` needs `E = 3` and
+  gives `9`. On `toyRelBoth` (row `0` and column `0` complete everything)
+  the two-sided bound `6` holds, the hypothesis of the row-exceptions lemma
+  is false (column `0` completes `3` rows), and the chain-shape corollary
+  applies with `b = 4`, `ε = 0`.
+
+What this shows and what it does not. Rectangles through D1 and D3 rows
+and columns cost a factor `2b + 2` on top of the fibre bounds for the other
+rows and columns: nothing beyond the anti-concentration form is needed for
+them. It does not touch D2 and D4, which are not few-row families. Not
+formalised: the counts `R`, `R'` and the bounds `F`, `F'` in the model of
+section 15, and the composition with the cover. The composition is
+section 17; the counts in the model are still open.
+
+Reproduction: as for the importers of RectangleFibre.lean (section 12); the
+commands are at the top of `rectangle_except_audit_checks.lean`.
+
+## 17. The chain with a factor on the rectangle bound (Door4Except.lean — added 2026-12-05)
+
+Section 16 bounds the rectangles through a few exceptional rows and
+columns by `(2b + 2) * 2 ^ (b + 2ε)`. `MpModel.door1_closed_of_mp`
+(section 15) asks for `2 ^ (b + 2ε)` on every rectangle that is not
+`Good`. This section carries the factor through the chain: the rectangles
+with exceptions become a third kind, and `hdisp` is required for the rest
+only. Same environment as section 15; audit clean (26 theorems on the
+standard three axioms, no `sorryAx`).
+
+- `loss K = log₂ K + 1`, so `K < 2 ^ loss K`. `tw_lower_of_factor` — if
+  `2 ^ (2b)` points need at most `2 ^ (w + 1)` rectangles of at most
+  `K * 2 ^ (b + 2ε)` points, then `w + 1 + loss K ≥ b − 2ε`.
+  `door1_closed_with_loss` — with `4ε + 2L ≤ b` and `b ≥ 8`, that rules
+  out `w ≤ b / 3`: the loss is paid from the slack that `4ε ≤ b` leaves.
+- `rectangle_bound_of_three_kinds` — a rectangle that is `Good`, or `Exc`
+  (at most `R` exceptional rows and `R'` exceptional columns, in the sense
+  of section 16), or dispatched by `hdisp`, has at most
+  `(2b + 2) * 2 ^ (b + 2ε)` points.
+- `door1_closed_of_fibres_with_exceptions` — the chain from fibre bounds of
+  section 12 with the third kind. `door1_closed_of_classes_with_factor` —
+  the count per separator assignment of section 14 with a factor `K`.
+  `door1_closed_of_split_with_exceptions`,
+  `door1_closed_of_tree_decomposition_with_exceptions` and
+  `door1_closed_of_mp_with_exceptions` — the replays of sections 14 and 15
+  up to the model. The chain loses `loss (2b + 2)` bits, so the hypothesis
+  on `ε` becomes `4ε + 2 * loss (2b + 2) ≤ b`.
+- `toy_*` — the process rule of section 14, at the two levels that carry
+  an argument. Arithmetic: `loss 22 = 5`, and at `b = 10`, `ε = 0`,
+  `w = 9` the loss is exactly paid. Abstract chain: a block relation with
+  `2 ^ 20` points (a row and a column is `(i, e)` with `i` a 10-bit and
+  `e` a 5-bit string; `(i, e)` completes `(j, f)` iff `i = j`). Every
+  rectangle with both sides nonempty is `Exc` with all of its rows and
+  columns exceptional, a cover has `2 ^ 10` rectangles, and `w = 9`.
+
+What this shows and what it does not. In `door1_closed_of_mp_with_exceptions`
+an `Exc` rectangle needs the fibre bounds off its exceptional rows and
+columns, and four numbers `R`, `R'`, `F`, `F'` with `R * F` and `R' * F'`
+at most `(2b + 1) * 2 ^ b` and the fibre bound at most `F`. That in the
+model `R = (2b + 1) * 2 ^ (b − d)` rows fix an operand at `0` or `±2^j`,
+and that a row completes at most `F = 2 ^ d` columns, is not formalised:
+that is the next file's content. The toy instantiations at the
+constraint-system and model levels are the open ones of sections 14 and
+15.
+
+Reproduction: as for MpModel.lean (section 15), with RectangleExcept.olean
+compiled after RectangleFibre.olean; the commands are at the top of
+`door4_except_audit_checks.lean`.
