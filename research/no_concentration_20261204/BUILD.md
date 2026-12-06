@@ -2,7 +2,7 @@
 
 Date: 2026-12-06 (UTC). Campaign: cuberoot-ECDLP round 2, door 4.
 
-`research/no_concentration_20261204/` holds 40 Lean modules (`*.lean`, excluding the
+`research/no_concentration_20261204/` holds 41 Lean modules (`*.lean`, excluding the
 `*_audit_checks.lean` files and the generated `*_audit.lean` concatenations).
 This file records the order in which they compile together, and that they do.
 
@@ -46,13 +46,14 @@ The local import graph is acyclic. A topological sort of the `import` lines
 34. Door4TwoExcess
 35. CoverExcept
 36. D3Counting
-37. ModelLink
-38. DispatchPrice
-39. BitSplit
-40. HyperbolaRect
+37. BitSplit
+38. BitInstance
+39. ModelLink
+40. DispatchPrice
+41. HyperbolaRect
 ```
 
-Clean-room rebuild: the 40 `.lean` files copied into an empty directory `D`,
+Clean-room rebuild: the 41 `.lean` files copied into an empty directory `D`,
 compiled in the order above with
 
 ```
@@ -60,10 +61,10 @@ LEAN_BIN="$(lake env which lean)"; LEANP="$(lake env printenv LEAN_PATH)"
 LEAN_PATH="$D:$LEANP" "$LEAN_BIN" -R "$D" -o "$D/<M>.olean" "<M>.lean"
 ```
 
-Result: 40/40 compiled, no errors (Lean v4.28.0, Mathlib `fadcf92bfcfe`).  The
+Result: 41/41 compiled, no errors (Lean v4.28.0, Mathlib `fadcf92bfcfe`).  The
 per-module log is `build.log`; the only output is the pre-existing unused-variable
-warnings of `Bridge0.lean` and `MartingaleChain.lean`.  The earlier 31-, 37- and
-39-module manifests are superseded by this one.
+warnings of `Bridge0.lean` and `MartingaleChain.lean`.  The earlier 31-, 37-, 39- and
+40-module manifests are superseded by this one.
 
 What this is and is not. It is a consistency check of the committed record:
 every module compiles against the others and against Mathlib, in a stated

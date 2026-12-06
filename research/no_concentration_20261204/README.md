@@ -1584,3 +1584,46 @@ remaining formalisation project, separate from the open analytic bound.
 
 Reproduction: imports Mathlib only; the commands are at the top of
 `bit_split_audit_checks.lean`.
+
+Section 41 gave the bit split and its pair fibre; section 33's abstract
+model carried structural hypotheses.  Section 42 supplies the instance.
+
+## 42. The bit split as a `BitProduct` (BitInstance.lean — added 2026-12-06)
+
+`Door4Chain.BitProduct` (section 33's model) is a split with per-variable
+gluing and two structural hypotheses on the `z`-glue: `hzLeft`/`hzRight`,
+injectivity in each argument.  Read as pointwise OR on full bit-vectors the
+glue is *not* injective (two vectors agreeing on a support OR to the same
+value), so it is not obvious the hypotheses are satisfiable at all.  This
+section gives a finite instance where they are, and on which the relation is
+exactly the bit relation of section 41.
+
+- `vecXor`, `vecXor_cancel_right`, `vecXor_cancel_left` — pointwise XOR and
+  its cancellation.
+- `bitProduct` — the instance: `X = Y = Z = Fin b → Bool`, the A/B parts are
+  the padded bit-vectors, the `x`/`y` glues are OR (bit concatenation read
+  position by position), the `z` glue is XOR, and `f` is `x·y mod p` read bit
+  by bit.  All four structural hypotheses are discharged: `hdet`/`hdetB`
+  because an assignment is its three parts, `hzLeft`/`hzRight` by XOR
+  cancellation.  The `z`-parts have disjoint supports, so XOR and OR agree
+  there; the XOR is what makes the glue injective on a finite `Z`.
+- `inM_iff_rel` — membership in the instance's relation is exactly
+  `BitSplit.rel`: at each position the A side carries `z` on `Z_A` and the B
+  side off it, and OR equals XOR on disjoint supports.
+- `completes_bitProduct_eq_pairFibre` — **the chain's completing set on the
+  instance has the cardinality of the pair fibre** (so `≤` as well,
+  `completes_bitProduct_le_pairFibre`).  With section 41 this is the model
+  link made concrete on a genuine `BitProduct`.
+- Toys: `b = 2`, `p = 3`, `X_A = Y_A = {0}`, `Z_A = {1}`.
+- Audit: `bit_instance_audit.log` (6 declarations on subsets of the standard
+  three axioms, no `sorryAx`).
+
+What this gives.  The abstract model of sections 33/38 is faithful: its
+hypotheses are met by the bit split with finite `Z`, and `completes` on the
+instance *is* the cube fibre that `D2Model`/`D4General` bound.  So the chain's
+per-row hypothesis can be read as a statement about that fibre without any
+modelling gap.  What it does not do: bound the fibre for arbitrary free-bit
+sets — the open `hScale`/wrap case, untouched here.
+
+Reproduction: imports `BitSplit`, `Door4Chain`, `RectangleFibre` (compiled to
+oleans first); the commands are at the top of `bit_instance_audit_checks.lean`.
