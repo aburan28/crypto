@@ -980,3 +980,62 @@ also does not formalise the dispatch that a rectangle has a good row.
 Reproduction: imports `Door4Chain`, `RectangleFibre`, `RectangleOneSided`
 (compiled to olean first); the commands are at the top of
 `door4_two_excess_audit_checks.lean`.
+
+Section 25 priced the two sides.  Section 24 bounded one step.  The rows the
+one-step bound does not see are the subject of section 26.
+
+## 26. The m-fold subsequence form of the per-row bound (MFold.lean — added 2026-12-06)
+
+The mechanism rows of section 21 (`research/fibre_bilinear_20261206/`
+section 6) are not one-step rows: their step `s` is large, but a multiple
+`m s` is close to a multiple of `N`, so every `m`-th point moves slowly and
+one residue class can fill an interval.  `MFold.lean` states the
+decomposition and the bound.
+
+- `sub_val`: for `v = r + m k`,
+  `(τ + v s) mod N = ((τ + r s) mod N + k ρ) mod N`, `ρ = (m s) mod N` —
+  the class-`r` subsequence is an arithmetic progression of step `ρ`.
+- `class_card_le`: the steps `v < M` with `v ≡ r (mod m)` that hit the
+  interval number at most the `ρ`-progression bound of length
+  `M / m + 1` (the map `v ↦ v / m` is injective on the class and lands in
+  that progression; no further hypotheses).
+- `hits_card_le_mfold`: `|hits| ≤ m ((M / m + 1) ρ / N + 2) (L / ρ + 1)`
+  for `ρ > 0` — split into the `m` classes mod `m` and bound each.
+- `hits_card_le_mfold_min`: at most the smaller of this and the one-step
+  bound of section 24.  This is the form the row analysis should use: the
+  one-step bound is better for small steps, the `m`-fold bound for steps
+  whose multiple is small.
+- Toys.  `N = 61`, `s = 20`, so `3 s = N − 1`: the row of length 27 from
+  `τ = 8` has nine hits in `[0, 9)`, all of the class `v ≡ 0 (mod 3)`
+  (`toy_mechanism_class0` = 9, the other two classes = 0) — the mechanism
+  at `M / 3`; the one-step bound is 10 and the `m`-fold bound at `m = 3` is
+  33, so here the minimum is the one-step one.  `N = 101`, `s = 51`,
+  `2 s = N + 1`: the row of length 100 in an interval of length 3 has at
+  most 3 hits, the one-step bound is 52 and the `m`-fold bound at `m = 2`
+  is 16 (`toy_gain_min_value`: the minimum is 16) — here the `m`-fold bound
+  is the better one.  A Python scan of 40,000 random instances finds no
+  violation of the `m`-fold inequality.
+- Audit: `mfold_audit.log` (14 declarations on subsets of the standard
+  three axioms, no `sorryAx`; `sub_val` and `toy_gain_ap` use `propext`
+  only).
+
+What this buys.  The minimum over `m` of the elementary bounds, which is
+the `m`-fold subsequence form named as the natural next object in
+`research/fibre_bilinear_20261206/` section 7.  The campaign's own rows
+(`3 · 21824 = p − 49`, `3 s_u − p = 416`) are the case `m = 3`, `ρ` small;
+the miniature at `N = 61` is the exact same algebra with exact counts.
+
+The negative.  In the clustering regime — `ρ` small and the class length
+`M / m` at most `L / ρ` — the `m`-fold bound is `≥ M / m` per class, i.e.
+trivial up to a factor `m`.  The excess of the mechanism rows is therefore
+not an artifact of a loose estimate: interval counting admits a whole class
+inside one interval.  `hScale` cannot be reached by sharpening this bound;
+the mechanism rows need the structural dispatch (the families of
+`research/fibre_bilinear_20261206/` section 6), not a better arithmetic
+progression count.  This is a negative result on the analytic route.
+
+What this does not do.  It gives no bound that excludes the mechanism, no
+distribution of the row steps across rows, and no model-level dispatch.
+
+Reproduction: imports `APInterval` (compiled to olean first); the commands
+are at the top of `mfold_audit_checks.lean`.
