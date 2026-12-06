@@ -1366,6 +1366,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [ ] The D4 low-bit fibre, exact, machine-checked: `D4Fibre.lean` (the quadratic count `Q_l(c) = 2` for even `c` and `0` for odd, for every `l`, via the Hensel recursion `Q_l(c) = Q_(l−1)(c mod 2^(l−1))`; the carry-free collapse; the model theorem that the D4 cube's low-`l` fibre is exactly twice uniform; toys at `p = 63` and `p = 127`) (opencode, started 2026-12-06 UTC, branch research/d4-fibre-20261206)
 - [ ] The dispatch price of the two low-bit fibre counts, machine-checked: `DispatchPrice.lean` (the sharp rectangle bounds `4·A·C ≤ (l+2)²·2^b` for D2-low and `A·C ≤ 2^(b+2)` for D4-low, the price `(l+2)² ≤ 4·2^(2ε)`, the cover/treewidth chain at those prices, and the binding instances at `b = 16`) (opencode, started 2026-12-06 UTC, branch research/dispatch-price-20261206)
 - [ ] The exceptional-row counts of section 16, machine-checked: `RowCounts.lean` (rows as assignments to the A-side input bits; fibre `≤ 2^(|I_A|−b)`, exceptional rows `≤ |E|·2^(|I_A|−b)`, `R·F ≤ (2b+1)·2^b`, and at most one operand fixed when `d ≥ 1`) (opencode, started 2026-12-06 UTC, branch research/row-counts-20261206)
+- [ ] The few-wraps regime, machine-checked: `FewWraps.lean` (the strip-union collapse to the single quotient strip when the products stay below `2^l p`, the per-row AP bound `p/s + 1`, and the summed fibre bound `Σ_u (p/((x_f+u)2^l) + 1)`; toys at `p = 7`) (opencode, started 2026-12-06 UTC, branch research/few-wraps-20261206)
 
 ## Blocked / questions for the owner
 
