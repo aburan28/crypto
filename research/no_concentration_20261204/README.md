@@ -1216,3 +1216,42 @@ open.
 
 Reproduction: imports Mathlib only; the commands are at the top of
 `row_counts_audit_checks.lean`.
+
+`CoarseFibre.lean` reduces the fibre to a union of strips.  Section 31 takes
+the short-product range, where the union is one strip.
+
+## 31. The few-wraps regime: one strip, and the per-row count (FewWraps.lean — added 2026-12-06)
+
+In the coarse regime the fibre of a low-`l` pattern is the number of cube
+points whose integer product lies in one of the strips
+`[(r + t 2^l) p, (r + t 2^l + 1) p)`, `t ∈ ℕ` (section 21).  When every
+product is below `2^l p` — the "few wraps" of
+`research/fibre_bilinear_20261206/` section 6 — only `t = 0` survives.
+
+- `strip_pred_collapse`: for `X < 2^l p`, the strip predicate is
+  `r p ≤ X < (r+1) p`; `fibre_eq_single_strip`: hence the pattern fibre on
+  the cube is the single-strip count
+  `#{(u,v) : r p ≤ (x_f+u)(y_f+v) < (r+1) p}`.
+- `row_count_le`: the products along one row are an arithmetic progression of
+  integer step `s`; an interval of length `p` holds at most `p / s + 1` of
+  them (`toy_row` attains it at `s = 2`, `p = 7`, `V = 5`: four points).
+- `fibre_le_sum`: with `V` the multiples of `2^l` below `2^l · V₀` and every
+  product below `2^l p`, the fibre is at most
+  `Σ_{u ∈ U} (p / ((x_f+u) 2^l) + 1)` — the few-wraps per-row bound, one
+  strip per row.  The hypothesis `x_f + u > 0` is needed and is the D1
+  exclusion of the `x = 0` row, which is dispatched separately.
+- Toys: `toy_collapse` at `p = 7`, `l = 1`; `toy_row`/`toy_row_le` (the row
+  bound is attained).
+- Audit: `few_wraps_audit.log` (7 declarations on subsets of the standard
+  three axioms, no `sorryAx`; `strip_pred_collapse` uses `propext` only).
+
+What this shows.  In the few-wraps regime the fibre is a single-strip count
+and each row contributes at most `p / (x 2^l) + 1`.  What it does not show:
+that the bound is small — at the campaign's scale the row term can be large
+when the strip sits at the hyperbolic peak (the `q = 0` row of
+`research/fibre_bilinear_20261206/` section 6), which is exactly the `dfw`
+concentration.  This is the analytic form of the mechanism's cost, not a
+dispatch; the few-wraps family still needs the structural treatment.
+
+Reproduction: imports `CoarseFibre` (compiled to olean first); the commands
+are at the top of `few_wraps_audit_checks.lean`.
