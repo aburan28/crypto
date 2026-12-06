@@ -47,7 +47,9 @@ use crypto_lib::cryptanalysis::ic_framework::plugins::{
     PrimeAbscissaBase, PrimeBatchMitmOracle, RootfindSubtractOracle, SubtractOracle,
     SymmetrisedOracle,
 };
-use crypto_lib::cryptanalysis::ic_framework::prime_tower::{PrimeIsogenyBase, PrimeKummerBase};
+use crypto_lib::cryptanalysis::ic_framework::prime_tower::{
+    PrimeDicksonBase, PrimeIsogenyBase, PrimeKummerBase,
+};
 use crypto_lib::cryptanalysis::ic_framework::rootfind_floor::RootfindFloorOracle;
 use crypto_lib::cryptanalysis::ic_framework::rootfind_kmitm::RootfindKMitmOracle;
 use crypto_lib::cryptanalysis::ic_framework::solvers::{
@@ -782,6 +784,7 @@ fn run_prime(
     let multiplier = CmMultiplierBase { instance: inst };
     let hashed = HashedAffineBase { instance: inst };
     let kummer = PrimeKummerBase { instance: inst };
+    let dickson = PrimeDicksonBase { instance: inst };
     let isogeny = PrimeIsogenyBase { instance: inst };
     let base: &dyn FactorBaseBuilder<_> = match fb_name {
         "archive" => &archive,
@@ -792,10 +795,11 @@ fn run_prime(
         "cm-multiplier" => &multiplier,
         "hashed-affine" => &hashed,
         "prime-kummer" => &kummer,
+        "prime-dickson" => &dickson,
         "prime-isogeny" => &isogeny,
         other => {
             return Err(format!(
-                "factor base `{other}` is not available on a prime-field curve; try prime-abscissa, prime-interval, glv-orbit, known-log, cm-multiplier, hashed-affine, prime-kummer or prime-isogeny"
+                "factor base `{other}` is not available on a prime-field curve; try prime-abscissa, prime-interval, glv-orbit, known-log, cm-multiplier, hashed-affine, prime-kummer, prime-dickson or prime-isogeny"
             ))
         }
     };

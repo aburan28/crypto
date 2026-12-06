@@ -60,11 +60,20 @@ use super::stages::{
     DecompositionOracle, InstanceCtx, Params, SolverCost, SolverTotals, SystemShape,
 };
 use crate::cryptanalysis::f4_fp_tower::{
-    degree_of, f4_tower, free_of, mask_of, mono, F4Trace, Fp, RPoly, SquareRule, TowerF4Options,
-    TowerF4Progress, TowerF4Report, TowerRing, TowerWeights, MAX_FREE, ONE,
+    degree_of, f4_tower, free_of, mask_of, mono, F4Trace, Fp, Mono, RPoly, SquareRule,
+    TowerF4Options, TowerF4Progress, TowerF4Report, TowerRing, TowerWeights, MAX_FREE,
+    MAX_KEY_DEGREE, ONE,
+};
+use crate::cryptanalysis::f4_fp_tower_radix::{
+    f4_radix, x_free, x_mono, x_tw, PowRule, RadixRing, XMono, XPoly,
+    MAX_DEGREE as MAX_RADIX_DEGREE, MAX_XFREE, MAX_XTOWER,
 };
 use crate::cryptanalysis::ic_boundary::{
     lift_abscissae, CountedGroup, FactorBase, GroupOps, OracleCounters, PrimeCurve, PrimePoint,
+};
+use crate::cryptanalysis::jv_trace_replay::{
+    solve_macaulay_border_wiedemann, JvReplayOutcome, JvStaircaseTrace, MacaulayBorderOutcome,
+    SparseMacaulayMatrix,
 };
 use crate::cryptanalysis::symmetrized_semaev::{
     eval_s3_u64, eval_s4_counted, eval_s5_counted, ParamSymmetricSemaev,
@@ -1046,6 +1055,19 @@ impl PairOrder {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PkmEngine {
     F4,
+    /// 2-bit packed Radix-4 tower quotient (`Y_{i,l} = y_{i,2l}`) with
+    /// un-truncated full-tower exponential weights `w_{i,l} = 4^l`.
+    Radix4WpFull,
+    /// 2-bit packed Radix-4 tower quotient (`Y_{i,l} = y_{i,2l}`) in unit grading.
+    Radix4Dp,
+    /// Calibrated Staircase-Adaptive Joux–Vitse Macaulay trace replay over the
+    /// tower quotient ring, with exact root verification and cold `f4_tower`
+    /// fallback on multi-root (`qdim >= 2`) consistent targets.
+    JvReplay,
+    /// Public-only matrix-free Sparse Wiedemann XL (`SAC 2026` inverse-free BM
+    /// and verified left-kernel unit certificate `u^T M = e_0^T`), with cold
+    /// `f4_tower` fallback on multi-root consistent targets.
+    WiedemannXl,
     Exhaustive,
     /// `m = 2` univariate elimination: `R(X) = Res_Y(F_V(Y), S₃(Y, x_R, X))
     /// = ∏_{v ∈ V} S₃(v, x_R, X)` by a Karatsuba product tree, then
@@ -1055,6 +1077,14 @@ pub enum PkmEngine {
     /// `S₃(v, X, x_R) = 0` and test `X ∈ V` by hash lookup — `O(|V|)`
     /// quadratic solves, the algebraic engines' `O~(|V|)` comparator.
     Scan,
+}
+
+/// Tower monomial weight grading for `PkmEngine::F4`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PkmWeights {
+    Unit,
+    WpFull,
+    WpTrunc,
 }
 
 /// The Kummer coset `V = g·μ_n`, `n = 2^t`, used implicitly
@@ -1317,6 +1347,26 @@ pub enum Membership {
     Dickson { lo: u64, c_top: u64 },
 }
 
+struct Radix4Prepared {
+    ring: RadixRing,
+    /// `eqs[e][k]`: part of equation `e` multiplying `x_R^k`, in `RadixRing` unit grading.
+    eqs: Vec<Vec<XPoly>>,
+}
+
+struct MacaulayRowTemplate {
+    /// Sorted `(jv_col_idx, vec_of_(xr_power, coeff))` entries for one shifted row.
+    entries: Vec<(usize, Vec<(usize, u64)>)>,
+}
+
+struct MacaulayPrepared {
+    degree: u32,
+    nrows: usize,
+    ncols: usize,
+    n_vars: usize,
+    rows: Vec<MacaulayRowTemplate>,
+    jv_trace: Option<JvStaircaseTrace>,
+}
+
 /// The oracle.  Built by the harness with the base's `t` and `g`, which it
 /// reads from the `prime-kummer` spec; `prepare` checks that every
 /// abscissa of the base is in `V` and refuses any other base.  The
@@ -1333,6 +1383,9 @@ pub struct PkmSemaevOracle {
     pair_lift: bool,
     pair_order: PairOrder,
     engine: PkmEngine,
+    weights: PkmWeights,
+    jv_degree: Option<u32>,
+    jv_max_cols: usize,
     /// Exact `m=2` negative-target filter: run the quadratic scan first and
     /// invoke F4 only when the scan finds at least one abscissa pair.
     scan_prescreen: bool,
@@ -1399,6 +1452,8 @@ pub struct PkmSemaevOracle {
     t0_setup: BTreeMap<String, u64>,
     branches: Vec<Prepared>,
     prepared: Option<Prepared>,
+    radix4_prepared: Option<Radix4Prepared>,
+    macaulay_prepared: Option<MacaulayPrepared>,
     totals: SolverTotals,
     shape: Option<SystemShape>,
     setup_mults: u64,
@@ -1583,6 +1638,9 @@ impl PkmSemaevOracle {
             pair_lift: false,
             pair_order: PairOrder::UuQq,
             engine: PkmEngine::F4,
+            weights: PkmWeights::Unit,
+            jv_degree: None,
+            jv_max_cols: 2048,
             scan_prescreen: false,
             scan_prescreen_wall_ns: 0,
             resgcd_fv: None,
@@ -1615,6 +1673,8 @@ impl PkmSemaevOracle {
             t0_setup: BTreeMap::new(),
             branches: Vec::new(),
             prepared: None,
+            radix4_prepared: None,
+            macaulay_prepared: None,
             totals: SolverTotals {
                 solver: "f4-fp-tower".into(),
                 op_unit: "F_p multiply-adds (elimination only)".into(),
@@ -1695,6 +1755,12 @@ impl PkmSemaevOracle {
         let fb = &spec.factor_base_params;
         let oracle = match spec.factor_base.as_str() {
             "prime-kummer" => Self::new(m, fb.u64("t")? as u32, fb.u64_or("g", 1)?),
+            "prime-dickson" => Self::new_dickson(
+                m,
+                fb.u64("t")? as u32,
+                fb.u64_or("lo", 0)?,
+                fb.u64_or("c_top", 0)?,
+            ),
             "prime-isogeny" => {
                 let p = inst.curve.p;
                 let t = u32::try_from(fb.u64("t")?)
@@ -1982,17 +2048,63 @@ impl PkmSemaevOracle {
                 )
             }
         };
-        self.engine = match params.get("engine") {
-            None | Some("f4") => PkmEngine::F4,
+        let engine_raw = params.get("engine");
+        self.engine = match engine_raw {
+            None | Some("f4") | Some("f4-wp-full") => PkmEngine::F4,
+            Some("radix4-wp-full") => PkmEngine::Radix4WpFull,
+            Some("radix4-dp") => PkmEngine::Radix4Dp,
+            Some("jv-replay") => PkmEngine::JvReplay,
+            Some("wiedemann-xl") => PkmEngine::WiedemannXl,
             Some("exhaustive") => PkmEngine::Exhaustive,
             Some("resgcd") => PkmEngine::ResGcd,
             Some("scan") => PkmEngine::Scan,
             Some(o) => {
                 return Err(format!(
-                    "pkm-semaev: engine is f4, exhaustive, resgcd or scan, not {o}"
+                    "pkm-semaev: engine is f4, f4-wp-full, radix4-wp-full, radix4-dp, jv-replay, \
+                     wiedemann-xl, exhaustive, resgcd or scan, not {o}"
                 ))
             }
         };
+        self.weights = match params.get("weights") {
+            None if engine_raw == Some("f4-wp-full") => PkmWeights::WpFull,
+            None => PkmWeights::Unit,
+            Some("unit" | "dp") if engine_raw != Some("f4-wp-full") => PkmWeights::Unit,
+            Some("wp_full") => PkmWeights::WpFull,
+            Some("wp_trunc") if engine_raw != Some("f4-wp-full") => PkmWeights::WpTrunc,
+            Some(o) => {
+                return Err(format!(
+                    "pkm-semaev: weights is unit, wp_full or wp_trunc (consistent with engine), not {o}"
+                ))
+            }
+        };
+        if self.weights != PkmWeights::Unit {
+            if self.engine != PkmEngine::F4 {
+                return Err(
+                    "pkm-semaev: weights=wp_full|wp_trunc applies to engine=f4 (use engine=radix4-wp-full for Radix-4)"
+                        .into(),
+                );
+            }
+            if !matches!(
+                self.membership,
+                Membership::Kummer | Membership::Dickson { .. }
+            ) {
+                return Err(
+                    "pkm-semaev: weights=wp_full|wp_trunc requires a Kummer or Dickson 2-power tower"
+                        .into(),
+                );
+            }
+            if self.t > 21 {
+                return Err(format!(
+                    "pkm-semaev: weights=wp_full|wp_trunc needs t <= 21, got t = {}",
+                    self.t
+                ));
+            }
+        }
+        self.jv_degree = params
+            .get("jv_degree")
+            .map(|_| params.u64("jv_degree").map(|v| v as u32))
+            .transpose()?;
+        self.jv_max_cols = params.u64_or("jv_max_cols", 2048)? as usize;
         self.scan_prescreen = match params.get("prescreen") {
             None | Some("none") => false,
             Some("scan") if self.engine == PkmEngine::F4 && self.m == 2 => true,
@@ -2029,6 +2141,23 @@ impl PkmSemaevOracle {
                 self.totals.solver = format!("univariate-resultant-{gcd}{mul}");
             }
             PkmEngine::Scan => self.totals.solver = "quadratic-scan".into(),
+            PkmEngine::Radix4WpFull => {
+                self.totals.solver = "f4-fp-tower-radix4-wp-full".into();
+                self.totals.op_unit = "F_p multiply-adds (elimination only)".into();
+            }
+            PkmEngine::Radix4Dp => {
+                self.totals.solver = "f4-fp-tower-radix4-dp".into();
+                self.totals.op_unit = "F_p multiply-adds (elimination only)".into();
+            }
+            PkmEngine::JvReplay => {
+                self.totals.solver = "jv-staircase-adaptive-replay".into();
+                self.totals.op_unit = "F_p arithmetic ops (JV replay + consistent fallback)".into();
+            }
+            PkmEngine::WiedemannXl => {
+                self.totals.solver = "sparse-wiedemann-xl".into();
+                self.totals.op_unit =
+                    "F_p arithmetic ops (Wiedemann XL + consistent fallback)".into();
+            }
             PkmEngine::F4 if self.scan_prescreen => {
                 self.totals.solver = "f4-fp-tower-exact-scan-prescreen".into();
                 self.totals.op_unit =
@@ -2036,11 +2165,31 @@ impl PkmSemaevOracle {
                         .into();
             }
             PkmEngine::F4 => {
-                self.totals.solver = "f4-fp-tower".into();
+                self.totals.solver = match self.weights {
+                    PkmWeights::Unit => "f4-fp-tower".into(),
+                    PkmWeights::WpFull => "f4-fp-tower-wp-full".into(),
+                    PkmWeights::WpTrunc => "f4-fp-tower-wp-trunc".into(),
+                };
                 self.totals.op_unit = "F_p multiply-adds (elimination only)".into();
             }
         }
-        self.max_degree = params.u64_or("degree", 12)? as u32;
+        let default_degree = if (self.engine == PkmEngine::F4 && self.weights != PkmWeights::Unit)
+            || self.engine == PkmEngine::Radix4WpFull
+        {
+            let cap = if self.engine == PkmEngine::Radix4WpFull {
+                u64::from(MAX_RADIX_DEGREE)
+            } else {
+                u64::from(MAX_KEY_DEGREE)
+            };
+            ((4u64 << self.t.min(20)).min(cap) as u32).max(256)
+        } else {
+            12
+        };
+        self.max_degree = params
+            .get("degree")
+            .map(|_| params.u64("degree").map(|v| v as u32))
+            .transpose()?
+            .unwrap_or(default_degree);
         self.max_nnz = params
             .get("max_nnz")
             .map(|_| params.u64("max_nnz"))
@@ -2129,7 +2278,15 @@ impl PkmSemaevOracle {
                 self.m
             ));
         }
-        if self.engine != PkmEngine::F4 || !self.descent || self.crosscheck {
+        let algebraic_descent_engine = matches!(
+            self.engine,
+            PkmEngine::F4
+                | PkmEngine::Radix4WpFull
+                | PkmEngine::Radix4Dp
+                | PkmEngine::JvReplay
+                | PkmEngine::WiedemannXl
+        );
+        if !algebraic_descent_engine || !self.descent || self.crosscheck {
             if !(2..=5).contains(&self.m) {
                 return Err(format!(
                     "pkm-semaev: grid/crosscheck modes take m in 2..=5, not {}",
@@ -2137,17 +2294,75 @@ impl PkmSemaevOracle {
                 ));
             }
         } else {
+            let max_free = if matches!(self.engine, PkmEngine::Radix4WpFull | PkmEngine::Radix4Dp) {
+                MAX_XFREE as u32
+            } else {
+                MAX_FREE as u32
+            };
             let max_m = match self.mode {
                 PkmMode::Full => 3,
-                PkmMode::Projective => MAX_FREE as u32 + 2,
+                PkmMode::Projective => max_free + 2,
                 PkmMode::Sym => 4,
-                PkmMode::Chain => MAX_FREE as u32 + 2,
+                PkmMode::Chain => max_free + 2,
             };
             if !(2..=max_m).contains(&self.m) {
                 return Err(format!(
                     "pkm-semaev: mode {:?} takes m in 2..={max_m}, not {}",
                     self.mode, self.m
                 ));
+            }
+        }
+        if matches!(self.engine, PkmEngine::Radix4WpFull | PkmEngine::Radix4Dp) {
+            if !matches!(
+                self.membership,
+                Membership::Kummer | Membership::Dickson { .. }
+            ) {
+                return Err(
+                    "pkm-semaev: engine=radix4-wp-full|radix4-dp requires a Kummer or Dickson tower"
+                        .into(),
+                );
+            }
+            if self.t < 2 || !self.t.is_multiple_of(2) {
+                return Err(format!(
+                    "pkm-semaev: engine=radix4-* requires even tower height t >= 2, got t = {}",
+                    self.t
+                ));
+            }
+            let t_half = (self.t / 2) as usize;
+            if self.engine == PkmEngine::Radix4WpFull && t_half > 11 {
+                return Err(format!(
+                    "pkm-semaev: engine=radix4-wp-full requires t/2 <= 11, got t/2 = {t_half}"
+                ));
+            }
+            if self.guess > 0 || self.shared_req {
+                return Err(
+                    "pkm-semaev: engine=radix4-* does not take guess > 0 or lifts = 2".into(),
+                );
+            }
+            let selectors = if self.mode == PkmMode::Projective {
+                (self.m - 2) as usize
+            } else {
+                0
+            };
+            let r4_tower_vars = (self.m as usize) * t_half + selectors;
+            if r4_tower_vars > MAX_XTOWER {
+                return Err(format!(
+                    "pkm-semaev: engine=radix4-* takes at most {MAX_XTOWER} packed lanes, got {r4_tower_vars}"
+                ));
+            }
+        }
+        if matches!(self.engine, PkmEngine::JvReplay | PkmEngine::WiedemannXl) {
+            if self.guess > 0 || self.shared_req {
+                return Err(
+                    "pkm-semaev: engine=jv-replay|wiedemann-xl does not take guess > 0 or lifts = 2"
+                        .into(),
+                );
+            }
+            if self.mode == PkmMode::Sym {
+                return Err(
+                    "pkm-semaev: engine=jv-replay|wiedemann-xl uses mode=full|chain|projective"
+                        .into(),
+                );
             }
         }
         if self.mode == PkmMode::Sym && matches!(self.membership, Membership::EdwardsBits { .. }) {
@@ -2197,6 +2412,7 @@ impl PkmSemaevOracle {
             None => {
                 curve.p >= (1 << 16)
                     && self.engine == PkmEngine::F4
+                    && self.weights == PkmWeights::Unit
                     && self.stop_staircase.is_none()
                     && !self.dataset_trace
             }
@@ -2258,22 +2474,82 @@ impl PkmSemaevOracle {
                 .map(|idx| self.build_system_fixed(curve, Some(idx), param_sym.clone()))
                 .collect()
         };
-        self.prepared = Some(prep);
+        self.radix4_prepared =
+            if matches!(self.engine, PkmEngine::Radix4WpFull | PkmEngine::Radix4Dp) {
+                Some(self.build_radix4_prepared(&prep))
+            } else {
+                None
+            };
         self.traces.clear();
         self.trace_setup.clear();
         if let Some(sym) = &param_sym {
             self.trace_setup
                 .insert("pkm_param_sym_setup_mults".into(), sym.setup_fp_mults);
         }
+        self.macaulay_prepared =
+            if matches!(self.engine, PkmEngine::JvReplay | PkmEngine::WiedemannXl) {
+                Some(self.build_macaulay_prepared(&prep))
+            } else {
+                None
+            };
+        self.prepared = Some(prep);
         if self.trace {
             self.learn_traces();
         }
         Ok(())
     }
 
+    fn tower_weights_for(&self, dropped_s0: usize) -> Option<TowerWeights> {
+        match self.weights {
+            PkmWeights::Unit => None,
+            PkmWeights::WpFull | PkmWeights::WpTrunc => {
+                let t = self.t as usize;
+                let m = self.m as usize;
+                let k = match self.weights {
+                    PkmWeights::WpFull => t as u32,
+                    PkmWeights::WpTrunc => 4,
+                    PkmWeights::Unit => unreachable!(),
+                };
+                let mut w = Vec::with_capacity(m * t);
+                for j in 0..t.saturating_sub(dropped_s0) {
+                    w.push(1u32 << ((j as u32) % k));
+                }
+                for _ in 1..m {
+                    for j in 0..t {
+                        w.push(1u32 << ((j as u32) % k));
+                    }
+                }
+                Some(TowerWeights::from_slice(&w))
+            }
+        }
+    }
+
+    fn rekey_basis_to_unit(p: u64, basis: &[RPoly]) -> Vec<RPoly> {
+        let fp = Fp::new(p);
+        basis
+            .iter()
+            .map(|g| {
+                let terms: Vec<_> = g
+                    .monos
+                    .iter()
+                    .zip(&g.coefs)
+                    .map(|(&mo, &cf)| (mono(mask_of(mo), free_of(mo)), u64::from(cf)))
+                    .collect();
+                RPoly::from_terms(fp, terms)
+            })
+            .collect()
+    }
+
     /// The F4 options of a run (the budget clock starts here).
     fn f4_options(&self) -> TowerF4Options {
+        self.f4_options_for_dropped(0)
+    }
+
+    fn f4_options_for_dropped(&self, dropped_s0: usize) -> TowerF4Options {
         let mut opts = TowerF4Options::new(self.max_degree);
+        if let Some(w) = self.tower_weights_for(dropped_s0) {
+            opts = opts.with_weights(w);
+        }
         if self.progress {
             opts = opts.on_progress(report_f4_progress);
             opts.on_stop = Some(report_f4_stop);
@@ -2288,6 +2564,477 @@ impl PkmSemaevOracle {
             opts = opts.stopping_below(s);
         }
         opts
+    }
+
+    /// Build the 2-bit packed Radix-4 presentation (`Y_{i,l} = y_{i,2l}`) via
+    /// the exact isomorphism `y_{i,2l} -> Y_{i,l}`, `y_{i,2l+1} -> Y_{i,l}^2 - c_dickson`.
+    fn build_radix4_prepared(&self, prep: &Prepared) -> Radix4Prepared {
+        let p = prep.ring.p;
+        let m = self.m as usize;
+        let t = self.t as usize;
+        let t_half = t / 2;
+        let n_selectors = if self.mode == PkmMode::Projective {
+            m - 2
+        } else {
+            0
+        };
+        let mut rules = Vec::with_capacity(m * t_half + n_selectors);
+        let dickson_c = match &self.membership {
+            Membership::Kummer => None,
+            Membership::Dickson { c_top, .. } => Some(*c_top % p),
+            _ => unreachable!("checked in read_params"),
+        };
+        for i in 0..m {
+            for l in 0..t_half {
+                let top = l + 1 == t_half;
+                let next = (!top).then_some((i * t_half + l + 1) as u8);
+                match dickson_c {
+                    None => rules.push(PowRule::kummer(4, next)),
+                    Some(c_top) => {
+                        let c0 = if top {
+                            subm(c_top, 2 % p, p)
+                        } else {
+                            subm(0, 2 % p, p)
+                        };
+                        let b0 = u64::from(!top);
+                        rules.push(PowRule {
+                            radix: 4,
+                            next,
+                            c: [c0, 0, 4 % p, 0],
+                            b: [b0, 0, 0, 0],
+                        });
+                    }
+                }
+            }
+        }
+        for _ in 0..n_selectors {
+            rules.push(PowRule {
+                radix: 2,
+                next: None,
+                c: [0, 1, 0, 0],
+                b: [0; 4],
+            });
+        }
+        let ring = RadixRing {
+            p,
+            rules,
+            n_free: prep.ring.n_free,
+        };
+        ring.check();
+        let n_r4_vars = ring.n_vars();
+        let r4_n_t = ring.n_tower();
+        let convert_rpoly = |g: &RPoly| -> XPoly {
+            let mut raw_terms: Vec<(Vec<u32>, u64)> = Vec::new();
+            for (&mo, &cf) in g.monos.iter().zip(&g.coefs) {
+                let msk = mask_of(mo);
+                let fr = free_of(mo);
+                let mut cur_branches: Vec<(Vec<u32>, u64)> =
+                    vec![(vec![0u32; n_r4_vars], u64::from(cf))];
+                for k in 0..ring.n_free {
+                    cur_branches[0].0[r4_n_t + k] = u32::from(fr[k]);
+                }
+                for sel in 0..n_selectors {
+                    if ((msk >> (m * t + sel)) & 1) != 0 {
+                        cur_branches[0].0[m * t_half + sel] = 1;
+                    }
+                }
+                for i in 0..m {
+                    for l in 0..t_half {
+                        let b_even = ((msk >> (i * t + 2 * l)) & 1) as u32;
+                        let b_odd = ((msk >> (i * t + 2 * l + 1)) & 1) as u32;
+                        let lane = i * t_half + l;
+                        if b_odd == 0 {
+                            if b_even == 1 {
+                                for (exps, _) in &mut cur_branches {
+                                    exps[lane] += 1;
+                                }
+                            }
+                        } else if dickson_c.is_none() {
+                            for (exps, _) in &mut cur_branches {
+                                exps[lane] += 2 + b_even;
+                            }
+                        } else {
+                            // Dickson: y_{i,2l+1} = Y_{i,l}^2 - 2.
+                            let neg2 = subm(0, 2 % p, p);
+                            let mut next_branches = Vec::with_capacity(cur_branches.len() * 2);
+                            for (exps, c_val) in cur_branches {
+                                let mut e_hi = exps.clone();
+                                e_hi[lane] += 2 + b_even;
+                                next_branches.push((e_hi, c_val));
+                                let mut e_lo = exps;
+                                e_lo[lane] += b_even;
+                                next_branches.push((e_lo, mulm(c_val, neg2, p)));
+                            }
+                            cur_branches = next_branches;
+                        }
+                    }
+                }
+                raw_terms.extend(cur_branches);
+            }
+            ring.from_raw(&raw_terms)
+        };
+        let eqs = prep
+            .eqs
+            .iter()
+            .map(|parts| parts.iter().map(convert_rpoly).collect())
+            .collect();
+        Radix4Prepared { ring, eqs }
+    }
+
+    fn specialise_radix4(&mut self, x_r: u64) -> Vec<XPoly> {
+        let r4 = self.radix4_prepared.as_ref().expect("radix4 prepared");
+        let prep = self.prepared.as_ref().expect("prepared");
+        let p = r4.ring.p;
+        let fp = Fp::new(p);
+        let mut mults = 0u64;
+        let mut out = Vec::with_capacity(r4.eqs.len() + usize::from(prep.param_sym.is_some()));
+        for parts in &r4.eqs {
+            let mut terms: Vec<(XMono, u64)> = Vec::new();
+            let mut pw = 1u64;
+            for (k, part) in parts.iter().enumerate() {
+                if k > 0 {
+                    pw = mulm(pw, x_r, p);
+                    mults += 1;
+                }
+                for (&mo, &c) in part.monos.iter().zip(&part.coefs) {
+                    let v = if k == 0 {
+                        u64::from(c)
+                    } else {
+                        mults += 1;
+                        mulm(u64::from(c), pw, p)
+                    };
+                    terms.push((mo, v));
+                }
+            }
+            out.push(XPoly::from_terms(fp, terms));
+        }
+        if let Some(sym) = &prep.param_sym {
+            let (sym_terms, sym_mults) = sym.specialize(x_r);
+            mults += sym_mults;
+            let terms: Vec<(XMono, u64)> = sym_terms
+                .into_iter()
+                .map(|(exp4, coef)| {
+                    let mut free = [0u8; MAX_XFREE];
+                    free[..exp4.len()].copy_from_slice(&exp4);
+                    (x_mono(0, free), coef)
+                })
+                .collect();
+            out.push(XPoly::from_terms(fp, terms));
+        }
+        self.bump("pkm_system_fp_mults_uncharged", mults);
+        let terms = out.iter().map(|q| q.len() as u64).sum::<u64>();
+        self.bump("pkm_system_terms", terms);
+        self.bump("pkm_system_specialisations", 1);
+        out
+    }
+
+    /// Lift a Radix-4 basis (`Y_{i,l}`) into the Radix-2 `TowerRing` (`y_{i,2l}`)
+    /// in unit grading so `extract_solutions_from_basis` resolves every root algebraically.
+    fn lift_radix4_basis_to_tower(&self, ring2: &TowerRing, basis: &[XPoly]) -> Vec<RPoly> {
+        let m = self.m as usize;
+        let t = self.t as usize;
+        let t_half = t / 2;
+        let n_selectors = if self.mode == PkmMode::Projective {
+            m - 2
+        } else {
+            0
+        };
+        let n_t2 = ring2.n_tower();
+        let n_vars2 = ring2.n_vars();
+        basis
+            .iter()
+            .filter(|g| !g.is_empty())
+            .map(|g| {
+                let mut raw: Vec<(Vec<u32>, u64)> = Vec::with_capacity(g.len());
+                for (&xm, &cf) in g.monos.iter().zip(&g.coefs) {
+                    let tw = x_tw(xm);
+                    let fr = x_free(xm);
+                    let mut exps = vec![0u32; n_vars2];
+                    for i in 0..m {
+                        for l in 0..t_half {
+                            let lane = i * t_half + l;
+                            let ej = ((tw >> (2 * lane)) & 3) as u32;
+                            if ej > 0 {
+                                exps[i * t + 2 * l] = ej;
+                            }
+                        }
+                    }
+                    for sel in 0..n_selectors {
+                        let lane = m * t_half + sel;
+                        let ej = ((tw >> (2 * lane)) & 3) as u32;
+                        if ej > 0 {
+                            exps[m * t + sel] = ej;
+                        }
+                    }
+                    for k in 0..ring2.n_free {
+                        exps[n_t2 + k] = u32::from(fr[k]);
+                    }
+                    raw.push((exps, u64::from(cf)));
+                }
+                ring2.from_raw(&raw)
+            })
+            .collect()
+    }
+
+    /// Precompute the fixed-column-order `TowerRing` Macaulay template and
+    /// calibrate `JvStaircaseTrace` on a deterministic public UNSAT target `x_R`.
+    fn build_macaulay_prepared(&mut self, prep: &Prepared) -> MacaulayPrepared {
+        let p = prep.ring.p;
+        let n_t = prep.ring.n_tower();
+        let n_f = prep.ring.n_free;
+        let n_vars = n_t + n_f;
+        let max_eq_deg = prep
+            .eqs
+            .iter()
+            .flat_map(|parts| parts.iter())
+            .filter_map(|g| g.monos.first().map(|&mo| degree_of(mo)))
+            .max()
+            .unwrap_or(2);
+
+        let mut var_monos = Vec::with_capacity(n_vars);
+        for j in 0..n_t {
+            var_monos.push(mono(1u64 << j, [0; MAX_FREE]));
+        }
+        for k in 0..n_f {
+            let mut fr = [0u8; MAX_FREE];
+            fr[k] = 1;
+            var_monos.push(mono(0, fr));
+        }
+        let var_set: HashSet<Mono> = var_monos.iter().copied().collect();
+
+        // Enumerate standard `TowerRing` monomials by unweighted degree up to `max_shift_deg`.
+        let (deg_lo, deg_hi) = match self.jv_degree {
+            Some(d) => (d, d),
+            None => {
+                let lo = max_eq_deg.max(3);
+                let hi = ((n_vars as u32) + max_eq_deg).clamp(lo, 14);
+                (lo, hi)
+            }
+        };
+        let max_shift_deg = if n_f == 0 {
+            (deg_hi as usize).min(n_t)
+        } else {
+            deg_hi.saturating_sub(1) as usize
+        };
+        let mut monos_by_deg: Vec<Vec<Mono>> = vec![vec![ONE]];
+        let mut seen_shifts: HashSet<Mono> = HashSet::from([ONE]);
+        for d in 1..=max_shift_deg {
+            let mut next_d = Vec::new();
+            for &prev in &monos_by_deg[d - 1] {
+                let msk = mask_of(prev);
+                let fr = free_of(prev);
+                for j in 0..n_t {
+                    if ((msk >> j) & 1) == 0 {
+                        let cand = mono(msk | (1u64 << j), fr);
+                        if seen_shifts.insert(cand) {
+                            next_d.push(cand);
+                        }
+                    }
+                }
+                for k in 0..n_f {
+                    if fr[k] < 255 {
+                        let mut fr2 = fr;
+                        fr2[k] += 1;
+                        let cand = mono(msk, fr2);
+                        if seen_shifts.insert(cand) {
+                            next_d.push(cand);
+                        }
+                    }
+                }
+            }
+            next_d.sort_unstable_by(|a, b| b.cmp(a));
+            monos_by_deg.push(next_d);
+        }
+
+        let mut chosen: Option<MacaulayPrepared> = None;
+        for cand_deg in deg_lo..=deg_hi {
+            let mut shifted_rows: Vec<Vec<RPoly>> = Vec::new();
+            let mut higher_monos: HashSet<Mono> = HashSet::new();
+            for parts in &prep.eqs {
+                let eq_deg = parts
+                    .iter()
+                    .filter_map(|g| g.monos.first().map(|&mo| degree_of(mo)))
+                    .max()
+                    .unwrap_or(0);
+                let max_s = cand_deg.saturating_sub(eq_deg) as usize;
+                for s_deg in 0..=max_s.min(monos_by_deg.len() - 1) {
+                    for &sm in &monos_by_deg[s_deg] {
+                        let sparts: Vec<RPoly> =
+                            parts.iter().map(|pt| prep.ring.mul_mono(pt, sm)).collect();
+                        if sparts.iter().all(RPoly::is_empty) {
+                            continue;
+                        }
+                        for sp in &sparts {
+                            for &mo in &sp.monos {
+                                if mo != ONE && !var_set.contains(&mo) {
+                                    higher_monos.insert(mo);
+                                }
+                            }
+                        }
+                        shifted_rows.push(sparts);
+                    }
+                }
+            }
+            let mut hi_vec: Vec<Mono> = higher_monos.into_iter().collect();
+            hi_vec.sort_unstable_by(|a, b| b.cmp(a));
+            let ncols = hi_vec.len() + n_vars + 1;
+            if ncols > self.jv_max_cols && chosen.is_some() {
+                break;
+            }
+            let mut col_of: HashMap<Mono, usize> = HashMap::with_capacity(ncols);
+            for (idx, &mo) in hi_vec.iter().enumerate() {
+                col_of.insert(mo, idx);
+            }
+            for (i, &vmo) in var_monos.iter().enumerate() {
+                col_of.insert(vmo, hi_vec.len() + i);
+            }
+            col_of.insert(ONE, ncols - 1);
+
+            let rows: Vec<MacaulayRowTemplate> = shifted_rows
+                .into_iter()
+                .map(|sparts| {
+                    let mut by_col: BTreeMap<usize, Vec<(usize, u64)>> = BTreeMap::new();
+                    for (k, sp) in sparts.into_iter().enumerate() {
+                        for (&mo, &cf) in sp.monos.iter().zip(&sp.coefs) {
+                            by_col
+                                .entry(col_of[&mo])
+                                .or_default()
+                                .push((k, u64::from(cf)));
+                        }
+                    }
+                    MacaulayRowTemplate {
+                        entries: by_col.into_iter().collect(),
+                    }
+                })
+                .collect();
+            let nrows = rows.len();
+
+            // Attempt public deterministic calibration on up to 8 candidate `x_R` values.
+            let mut x_r = 0x9e37_79b9_7f4a_7c15u64 % p;
+            let mut learned_trace = None;
+            if nrows > 0 {
+                for _ in 0..8 {
+                    x_r = (x_r
+                        .wrapping_mul(6_364_136_223_846_793_005)
+                        .wrapping_add(1_442_695_040_888_963_407))
+                        % p;
+                    let (spec_rows, _) = Self::eval_macaulay_rows(&rows, x_r, p);
+                    if let Ok(tr) = JvStaircaseTrace::learn_from_miss(&spec_rows, ncols, n_vars, p)
+                    {
+                        learned_trace = Some(tr);
+                        break;
+                    }
+                }
+            }
+            let calibrated = learned_trace.is_some();
+            chosen = Some(MacaulayPrepared {
+                degree: cand_deg,
+                nrows,
+                ncols,
+                n_vars,
+                rows,
+                jv_trace: learned_trace,
+            });
+            if calibrated || ncols >= self.jv_max_cols {
+                break;
+            }
+        }
+        let mp = chosen.expect("at least one Macaulay degree candidate");
+        self.trace_setup
+            .insert("pkm_macaulay_degree".into(), u64::from(mp.degree));
+        self.trace_setup
+            .insert("pkm_macaulay_nrows".into(), mp.nrows as u64);
+        self.trace_setup
+            .insert("pkm_macaulay_ncols".into(), mp.ncols as u64);
+        self.trace_setup
+            .insert("pkm_jv_calibrated".into(), u64::from(mp.jv_trace.is_some()));
+        mp
+    }
+
+    fn eval_macaulay_rows(
+        rows: &[MacaulayRowTemplate],
+        x_r: u64,
+        p: u64,
+    ) -> (Vec<Vec<(usize, u64)>>, u64) {
+        let mut mults = 0u64;
+        let mut pws = vec![1u64, x_r % p];
+        let mut out = Vec::with_capacity(rows.len());
+        for row in rows {
+            let mut rvec = Vec::with_capacity(row.entries.len());
+            for &(col, ref parts) in &row.entries {
+                let mut acc = 0u64;
+                for &(k, cf) in parts {
+                    while pws.len() <= k {
+                        let last = *pws.last().unwrap();
+                        pws.push(mulm(last, x_r % p, p));
+                        mults += 1;
+                    }
+                    let term = if k == 0 {
+                        cf
+                    } else {
+                        mults += 1;
+                        mulm(cf, pws[k], p)
+                    };
+                    acc = addm(acc, term, p);
+                }
+                if acc != 0 {
+                    rvec.push((col, acc));
+                }
+            }
+            out.push(rvec);
+        }
+        (out, mults)
+    }
+
+    /// Verify a candidate `(y_0..y_{n_t-1}, u_0..u_{n_f-1})` witness against every
+    /// tower square rule, every specialized equation in `sys`, and `S_{m+1} == 0`
+    /// over `V^m`, returning the canonical `(x_0, …, x_{m-1})` tuple if valid.
+    fn verify_macaulay_witness(
+        &self,
+        curve: &PrimeCurve,
+        prep: &Prepared,
+        sys: &[RPoly],
+        witness: &[u64],
+        x_r: u64,
+    ) -> Option<Vec<u64>> {
+        let p = prep.ring.p;
+        if witness.len() != prep.ring.n_vars() {
+            return None;
+        }
+        for (j, rl) in prep.ring.rules.iter().enumerate() {
+            let yv = witness[j] % p;
+            let lhs = mulm(yv, yv, p);
+            let yn = rl.next.map_or(0, |nx| witness[usize::from(nx)] % p);
+            let rhs = addm(
+                addm(mulm(rl.a % p, mulm(yv, yn, p), p), mulm(rl.b % p, yn, p), p),
+                addm(mulm(rl.c % p, yv, p), rl.d % p, p),
+                p,
+            );
+            if lhs != rhs {
+                return None;
+            }
+        }
+        if sys.iter().any(|g| prep.ring.eval(g, witness) != 0) {
+            return None;
+        }
+        let m = self.m as usize;
+        let t = self.t as usize;
+        let mut dummy_mults = 0u64;
+        let mut xs = Vec::with_capacity(m);
+        for s in 0..m {
+            let fixed_s: Vec<Option<u64>> = (0..t).map(|j| Some(witness[s * t + j] % p)).collect();
+            let x_s = self.abscissa_of_summand(p, &fixed_s, &mut dummy_mults)?;
+            if !prep.v_rank.contains_key(&x_s) {
+                return None;
+            }
+            xs.push(x_s);
+        }
+        let (a, b) = self.s3_coefficients(curve);
+        if !Self::semaev_zero_m(curve, a, b, &xs, x_r, &mut dummy_mults) {
+            return None;
+        }
+        xs.sort_by_key(|x| prep.v_rank.get(x).unwrap_or(u32::MAX));
+        Some(xs)
     }
 
     /// Learn one refutation trace per branch system (one system without
@@ -5377,9 +6124,24 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
             ("progress", "1: emit opt-in F4 stage progress to stderr; diagnostic only"),
             (
                 "engine",
-                "f4 (f4_fp_tower, default), exhaustive (the V^m grid reference), resgcd \
-                 (univariate resultant + gcd with F_V; m = 2, 3) or scan (per-v quadratic + \
-                 hash membership; m = 2)",
+                "f4 (f4_fp_tower, default), f4-wp-full (f4 with weights=wp_full), \
+                 radix4-wp-full (2-bit Radix-4 tower + full 4^l weights), radix4-dp \
+                 (2-bit Radix-4 tower, unit grading), jv-replay (calibrated Staircase-Adaptive \
+                 Joux–Vitse Macaulay replay), wiedemann-xl (matrix-free Sparse Wiedemann XL + \
+                 unit certificate), exhaustive (V^m grid reference), resgcd (univariate \
+                 resultant + gcd with F_V; m = 2, 3) or scan (per-v quadratic; m = 2)",
+            ),
+            (
+                "weights",
+                "engine=f4 on Kummer/Dickson: unit (default), wp_full (un-truncated 2^j), or wp_trunc (4-level block)",
+            ),
+            (
+                "jv_degree",
+                "engine=jv-replay|wiedemann-xl: explicit Macaulay degree bound (default: auto-calibrated minimal refuting degree)",
+            ),
+            (
+                "jv_max_cols",
+                "engine=jv-replay|wiedemann-xl: maximum Macaulay columns during auto-calibration (default 2048)",
             ),
             (
                 "prescreen",
@@ -5857,6 +6619,293 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
                 self.bump("pkm_consistent_systems", 1);
                 sols
             }
+            PkmEngine::Radix4WpFull | PkmEngine::Radix4Dp => {
+                let x_sys = self.specialise_radix4(x_r);
+                let r4_ring = self
+                    .radix4_prepared
+                    .as_ref()
+                    .expect("radix4 prepared")
+                    .ring
+                    .clone();
+                let mut opts = TowerF4Options::new(self.max_degree);
+                if self.engine == PkmEngine::Radix4WpFull {
+                    opts = opts.with_weights(TowerWeights::full_radix4(
+                        self.m as usize,
+                        (self.t / 2) as usize,
+                    ));
+                }
+                if let Some(b) = self.budget {
+                    opts = opts.with_budget(b);
+                }
+                if let Some(n) = self.max_nnz {
+                    opts = opts.with_max_nnz(n);
+                }
+                if let Some(s) = self.stop_staircase {
+                    opts = opts.stopping_below(s);
+                }
+                let rep = f4_radix(&x_sys, &r4_ring, &opts);
+                let undecided = !rep.inconsistent
+                    && rep.staircase_at_stop.is_none()
+                    && (rep.timed_out || rep.oversize || rep.pairs_above_bound > 0);
+                let mut extra = BTreeMap::new();
+                extra.insert("max_cols_max".to_string(), rep.max_cols as u64);
+                extra.insert("max_rows_max".to_string(), rep.max_rows as u64);
+                extra.insert("max_nnz_max".to_string(), rep.max_nnz);
+                extra.insert("steps".to_string(), rep.steps as u64);
+                extra.insert("refutations".to_string(), u64::from(rep.inconsistent));
+                extra.insert(
+                    "staircase_stops".to_string(),
+                    u64::from(rep.staircase_at_stop.is_some()),
+                );
+                let cost = SolverCost {
+                    ops: rep.muladds,
+                    op_unit: "F_p multiply-adds (elimination only)".into(),
+                    wall_ns: (rep.ms * 1e6) as u64,
+                    degree_reached: Some(rep.degree_reached),
+                    solving_degree: (!undecided).then_some(rep.solving_degree_max),
+                    timed_out: rep.timed_out,
+                    extra,
+                    ..Default::default()
+                };
+                let shape = self.shape.clone().unwrap_or_default();
+                self.totals.absorb(&shape, Some(&cost), undecided);
+                if rep.inconsistent {
+                    self.bump("pkm_radix4_refuted", 1);
+                    if self.crosscheck {
+                        let (sols, mults) = self.grid(curve, x_r, true);
+                        self.bump("pkm_crosscheck_fp_mults", mults);
+                        if !sols.is_empty() {
+                            self.bump("pkm_crosscheck_disagreements", 1);
+                        }
+                    }
+                    return None;
+                }
+                let sols = if self.use_descent_extraction() {
+                    let ring2 = self.prepared.as_ref().expect("prepared").ring.clone();
+                    let lifted_basis = self.lift_radix4_basis_to_tower(&ring2, &rep.basis);
+                    let (sols, _, m_ext, dfs) = self.extract_solutions_from_basis(
+                        curve,
+                        None,
+                        &ring2,
+                        &lifted_basis,
+                        &[],
+                        x_r,
+                        None,
+                    );
+                    self.bump("pkm_grid_fp_mults_uncharged", m_ext);
+                    self.record_basis_dfs(dfs);
+                    sols
+                } else {
+                    let (sols, mults) = self.grid(curve, x_r, false);
+                    self.bump("pkm_grid_fp_mults_uncharged", mults);
+                    sols
+                };
+                if undecided {
+                    self.bump("pkm_undecided_systems", 1);
+                } else if sols.is_empty() {
+                    self.bump("pkm_consistent_without_grid_solution", 1);
+                } else {
+                    self.bump("pkm_consistent_systems", 1);
+                }
+                if sols.is_empty() {
+                    return None;
+                }
+                sols
+            }
+            PkmEngine::JvReplay | PkmEngine::WiedemannXl => {
+                let started = Instant::now();
+                let sys = self.specialise_branch(None, x_r, None);
+                let (nrows, ncols, n_vars, spec_rows, spec_mults) = {
+                    let mp = self.macaulay_prepared.as_ref().expect("macaulay prepared");
+                    let p = self.prepared.as_ref().expect("prepared").ring.p;
+                    let (r, sm) = Self::eval_macaulay_rows(&mp.rows, x_r, p);
+                    (mp.nrows, mp.ncols, mp.n_vars, r, sm)
+                };
+                self.bump("pkm_system_fp_mults_uncharged", spec_mults);
+                let mut primary_ops = 0u64;
+                let mut direct_sol: Option<Vec<Vec<u64>>> = None;
+                let mut refuted = false;
+                if self.engine == PkmEngine::JvReplay {
+                    let jv_trace = self
+                        .macaulay_prepared
+                        .as_ref()
+                        .and_then(|mp| mp.jv_trace.clone());
+                    if let Some(tr) = jv_trace {
+                        let prep_ref = self.prepared.as_ref().expect("prepared");
+                        let rep = tr.replay_staircase_adaptive(&spec_rows, |w| {
+                            self.verify_macaulay_witness(curve, prep_ref, &sys, w, x_r)
+                                .is_some()
+                        });
+                        primary_ops = rep.counters.muls
+                            + rep.counters.adds
+                            + rep.counters.subs
+                            + 32 * rep.counters.invs;
+                        match rep.outcome {
+                            JvReplayOutcome::Unsat => {
+                                self.bump("pkm_jv_replay_refuted", 1);
+                                refuted = true;
+                            }
+                            JvReplayOutcome::Sat { witness } => {
+                                let prep_ref = self.prepared.as_ref().expect("prepared");
+                                let xs = self
+                                    .verify_macaulay_witness(curve, prep_ref, &sys, &witness, x_r)
+                                    .expect("verified witness");
+                                self.bump("pkm_jv_replay_sat_direct", 1);
+                                direct_sol = Some(vec![xs]);
+                            }
+                            JvReplayOutcome::Indeterminate => {
+                                self.bump("pkm_jv_replay_consistent_fallbacks", 1);
+                            }
+                        }
+                    } else {
+                        self.bump("pkm_jv_uncalibrated_fallbacks", 1);
+                    }
+                } else {
+                    // Map JV column ordering `[hi..., vars..., ONE]` to Macaulay border
+                    // ordering `[ONE, vars..., hi...]` in O(nnz).
+                    let var_base = ncols - 1 - n_vars;
+                    let border_rows: Vec<Vec<(usize, u64)>> = spec_rows
+                        .iter()
+                        .map(|r| {
+                            r.iter()
+                                .map(|&(c, v)| {
+                                    let bc = if c == ncols - 1 {
+                                        0
+                                    } else if c >= var_base {
+                                        1 + (c - var_base)
+                                    } else {
+                                        1 + n_vars + c
+                                    };
+                                    (bc, v)
+                                })
+                                .collect()
+                        })
+                        .collect();
+                    let p = self.prepared.as_ref().expect("prepared").ring.p;
+                    let mat = SparseMacaulayMatrix::from_rows(nrows, ncols, p, &border_rows);
+                    let seed = 0x5749_4544_584C_0001u64 ^ x_r.wrapping_mul(0x9E37_79B9_7F4A_7C15);
+                    let prep_ref = self.prepared.as_ref().expect("prepared");
+                    let rep = solve_macaulay_border_wiedemann(&mat, n_vars, seed, 2, |w| {
+                        self.verify_macaulay_witness(curve, prep_ref, &sys, w, x_r)
+                            .is_some()
+                    });
+                    primary_ops = rep.counters.muls
+                        + rep.counters.adds
+                        + rep.counters.subs
+                        + 32 * rep.counters.invs;
+                    self.bump("pkm_wiedemann_xl_spmvs", rep.counters.spmvs);
+                    match rep.outcome {
+                        MacaulayBorderOutcome::Unsat {
+                            certificate_verified: true,
+                            ..
+                        } => {
+                            self.bump("pkm_wiedemann_xl_refuted", 1);
+                            self.bump("pkm_wiedemann_xl_unit_certs_verified", 1);
+                            refuted = true;
+                        }
+                        MacaulayBorderOutcome::Sat { witness, .. } => {
+                            let prep_ref = self.prepared.as_ref().expect("prepared");
+                            let xs = self
+                                .verify_macaulay_witness(curve, prep_ref, &sys, &witness, x_r)
+                                .expect("verified witness");
+                            self.bump("pkm_wiedemann_xl_sat_direct", 1);
+                            direct_sol = Some(vec![xs]);
+                        }
+                        _ => {
+                            self.bump("pkm_wiedemann_xl_consistent_fallbacks", 1);
+                        }
+                    }
+                }
+                let unit = self.totals.op_unit.clone();
+                let shape = self.shape.clone().unwrap_or_default();
+                if refuted {
+                    let mut extra = BTreeMap::new();
+                    extra.insert("max_cols_max".to_string(), ncols as u64);
+                    extra.insert("max_rows_max".to_string(), nrows as u64);
+                    extra.insert("refutations".to_string(), 1);
+                    let cost = SolverCost {
+                        ops: primary_ops,
+                        op_unit: unit,
+                        wall_ns: started.elapsed().as_nanos() as u64,
+                        extra,
+                        ..Default::default()
+                    };
+                    self.totals.absorb(&shape, Some(&cost), false);
+                    return None;
+                }
+                if let Some(sols) = direct_sol {
+                    let mut extra = BTreeMap::new();
+                    extra.insert("max_cols_max".to_string(), ncols as u64);
+                    extra.insert("max_rows_max".to_string(), nrows as u64);
+                    extra.insert("refutations".to_string(), 0);
+                    let cost = SolverCost {
+                        ops: primary_ops,
+                        op_unit: unit,
+                        wall_ns: started.elapsed().as_nanos() as u64,
+                        extra,
+                        ..Default::default()
+                    };
+                    self.totals.absorb(&shape, Some(&cost), false);
+                    self.bump("pkm_consistent_systems", 1);
+                    sols
+                } else {
+                    // Multi-root (`qdim >= 2`) consistent target or uncalibrated system:
+                    // run exact `f4_tower` + algebraic descent and charge both stages.
+                    let ring = self.prepared.as_ref().expect("prepared").ring.clone();
+                    let opts = self.f4_options();
+                    let rep = f4_tower(&sys, &ring, &opts);
+                    let undecided = !rep.inconsistent
+                        && rep.staircase_at_stop.is_none()
+                        && (rep.timed_out || rep.oversize || rep.pairs_above_bound > 0);
+                    let mut extra = BTreeMap::new();
+                    extra.insert("max_cols_max".to_string(), ncols.max(rep.max_cols) as u64);
+                    extra.insert("max_rows_max".to_string(), nrows.max(rep.max_rows) as u64);
+                    extra.insert("refutations".to_string(), u64::from(rep.inconsistent));
+                    let cost = SolverCost {
+                        ops: primary_ops + rep.muladds,
+                        op_unit: unit,
+                        wall_ns: started.elapsed().as_nanos() as u64,
+                        degree_reached: Some(rep.degree_reached),
+                        solving_degree: (!undecided).then_some(rep.solving_degree_max),
+                        timed_out: rep.timed_out,
+                        extra,
+                        ..Default::default()
+                    };
+                    self.totals.absorb(&shape, Some(&cost), undecided);
+                    if rep.inconsistent {
+                        return None;
+                    }
+                    let sols = if self.use_descent_extraction() {
+                        let (sols, _, m_ext, dfs) = self.extract_solutions_from_basis(
+                            curve,
+                            None,
+                            &ring,
+                            &rep.basis,
+                            &[],
+                            x_r,
+                            None,
+                        );
+                        self.bump("pkm_grid_fp_mults_uncharged", m_ext);
+                        self.record_basis_dfs(dfs);
+                        sols
+                    } else {
+                        let (sols, mults) = self.grid(curve, x_r, false);
+                        self.bump("pkm_grid_fp_mults_uncharged", mults);
+                        sols
+                    };
+                    if undecided {
+                        self.bump("pkm_undecided_systems", 1);
+                    } else if sols.is_empty() {
+                        self.bump("pkm_consistent_without_grid_solution", 1);
+                    } else {
+                        self.bump("pkm_consistent_systems", 1);
+                    }
+                    if sols.is_empty() {
+                        return None;
+                    }
+                    sols
+                }
+            }
             PkmEngine::F4 => {
                 // The T0 quotient admits raw interval roots without base-curve
                 // preimages. Parent-basis inheritance can falsely refute one
@@ -5864,6 +6913,7 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
                 if !self.trace
                     && self.inherit
                     && self.guess > 0
+                    && self.weights == PkmWeights::Unit
                     && !self.dataset_trace
                     && !matches!(&self.membership, Membership::T0Bits { .. })
                 {
@@ -5935,10 +6985,10 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
                                 Vec::new(),
                             ),
                         };
-                        let opts = self.f4_options();
+                        let opts = self.f4_options_for_dropped(fixed_s0.len());
                         let mut extra_ops = 0u64;
                         let mut extra_ms = 0.0f64;
-                        let rep = if self.trace {
+                        let mut rep = if self.trace {
                             let tr = self.traces.get(br).cloned().flatten();
                             match tr {
                                 None => {
@@ -6043,6 +7093,9 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
                         if rep.inconsistent {
                             last = Some((rep, ring, fixed_s0, branch, undecided));
                             continue;
+                        }
+                        if self.weights != PkmWeights::Unit {
+                            rep.basis = Self::rekey_basis_to_unit(ring.p, &rep.basis);
                         }
                         any_undecided |= undecided;
                         if !self.use_descent_extraction() || !self.shared_pts.is_empty() {
