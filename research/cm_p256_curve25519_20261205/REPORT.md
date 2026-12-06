@@ -11,7 +11,7 @@ for the complex multiplication characteristics"). Instrument: PARI/GP 2.15.4
 (compiled C library; transcripts in [`gp/`](gp/)). Public standardized curves
 only (FIPS 186-4 / SP 800-186 P-256, RFC 7748 Curve25519), with secp256k1 as
 the small-discriminant foil. Branch `claude/nist-p256-curve25519-mult-a9hs71`,
-crypto PR #6965, workspace PR #421 (results-index record).
+crypto PR #6970 (the `docs/ACTIVE.md` line went up in draft PR #6965, which the owner merged on its own), workspace PR #421 (results-index record).
 
 Evidence labels, as in `research/p224_class_number_20261022/`: **EXACT** (a
 theorem plus exact integer or finite-field arithmetic, every prime factor

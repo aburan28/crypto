@@ -1,0 +1,14 @@
+{
+  "action": "Check the PR's state (merged, head sha, branch) right before pushing the result; the owner may mark the draft ready and merge it within minutes, which deletes the branch and can drop the ACTIVE line from main in the merge's conflict resolution. If it is merged, rebase onto main, re-add the ticked line, push to a fresh claude/<topic>-<timestamp> branch (a force-push is refused by the runtime) and open the result PR ready for review",
+  "created": "2026-12-06T01:02:00Z",
+  "evidence": [
+    "crypto PRs #6965 (merged 00:45 UTC with the ACTIVE line only), #6970, #6972; docs/session-logs/2026-12-06.md"
+  ],
+  "kind": "lesson",
+  "schema": "crypto.lesson/v1",
+  "scope": [
+    "default-workflow"
+  ],
+  "trigger": "A task's docs/ACTIVE.md-only draft PR is open while the result work is still local (hours of computation, report, PDF)",
+  "why": "On 2026-12-06 draft PR #6965 was merged by the owner 40 minutes after it opened; the result then needed a rebase, a fresh branch and two more PRs (#6970, #6972)"
+}

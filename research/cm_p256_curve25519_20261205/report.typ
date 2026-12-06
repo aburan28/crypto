@@ -17,6 +17,6 @@
   it
 }
 #align(center)[#text(size: 17pt, weight: "bold")[Complex-multiplication characteristics of NIST P-256 and Curve25519]]
-#align(center)[2026-12-06 · isogeny-labs/crypto `research/cm_p256_curve25519_20261205/` · PR \#6965 · PARI/GP 2.15.4]
+#align(center)[2026-12-06 · isogeny-labs/crypto `research/cm_p256_curve25519_20261205/` · PR \#6970 · PARI/GP 2.15.4]
 #v(4pt)
 #include "body.typ"
