@@ -25,17 +25,20 @@
       every point of `AsideF σ ×ˢ BsideF σ` to a solution; the network being
       determined, the input pair recovers the point.
 
-  Why the last item is the one to prove. In a separated system no split
-  puts an x-bit on the A side and a y-bit on the B side: the rectangle of
-  the points `(2 ^ i, 0)` and `(0, 2 ^ j)` would complete to a solution
-  with inputs `(2 ^ i, 2 ^ j)` and all z-bits `0`, against `2 ^ (i + j) mod
-  p ≠ 0` for odd `p`. (A reading; not formalised.) So a row that fixes an
-  operand faces a side without input bits, and the degenerate cubes of the
-  chain (README sections 5 and 13) are not rectangles of the variable
-  space. They are rectangles of the terminal relation `M_p`. The identity
-  above is the bridge between the two levels: a bound on the input pairs
-  with a given separator restriction bounds the per-assignment rectangle,
-  which is the count hypothesis of the chain.
+  Why the last item is the one to prove. In a separated system ON THE
+  TERMINALS ALONE no split puts an x-bit on the A side and a y-bit on the
+  B side: the rectangle of the points `(2 ^ i, 0)` and `(0, 2 ^ j)` would
+  complete to a solution with inputs `(2 ^ i, 2 ^ j)` and all z-bits `0`,
+  against `2 ^ (i + j) mod p ≠ 0` for odd `p`. (First stated without the
+  qualifier, as a reading. MpSplit.lean shows it, and shows that it fails
+  with a gate in the separator: a gate can copy `x` across.) So for a
+  system on the terminals a row that fixes an operand faces a side
+  without input bits, and the degenerate cubes of the chain (README
+  sections 5 and 13) are not rectangles of the variable space. They are
+  rectangles of the terminal relation `M_p`. The identity above is the
+  bridge between the two levels: a bound on the input pairs with a given
+  separator restriction bounds the per-assignment rectangle, which is the
+  count hypothesis of the chain.
 
   The toy (process rule of README section 14) is a one-gate network at
   `b = 1`, `p = 3` (`g = x ∧ y`, `z = g`): its hypotheses are checked, and
