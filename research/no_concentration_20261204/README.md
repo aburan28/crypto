@@ -1627,3 +1627,38 @@ sets — the open `hScale`/wrap case, untouched here.
 
 Reproduction: imports `BitSplit`, `Door4Chain`, `RectangleFibre` (compiled to
 oleans first); the commands are at the top of `bit_instance_audit_checks.lean`.
+
+Sections 34-42 give the counts at constant quotient.  Section 43 pins the
+other side: how large the excess `eps` must be.
+
+## 43. The fibre excess is at least logarithmic (SmallProd.lean — added 2026-12-06)
+
+The chain's per-row hypothesis is `completes ≤ 2^(d-l+eps)` with
+`d - l = b/2`; the D2/D2'/D4 sections give `eps = 0` on the constant-quotient
+strips.  This section gives a family where `eps` cannot be bounded.
+
+The family.  At `b = 2k`, take the row with the top `k` bits of `x`, `y` and
+`z` fixed to zero (`d = 2k` free input bits, `l = k` pattern bits, so
+`d - l = k = b/2`).  Every pair with `x·y < 2^k` has `z = x·y mod p = x·y`
+(since `x·y < 2^k < p`), so it is in the fibre.  The number of such pairs is
+the hyperbola sum `#{(x,y) : x,y < 2^k, x·y < 2^k}`, and the divisor sum is
+bounded below by the harmonic bound `log(n+1) ≤ H_n`.
+
+- `card_smallPairs` — the hyperbola count `Σ_{x≤2^k-1} ⌊(2^k-1)/x⌋`.
+- `divSum_lower` — `M·log M / 2 ≤ Σ_{x≤M} ⌊M/x⌋` for `M ≥ 8`.
+- `fibre_lower` — **`2^k·(k-1)·log 2 / 4 ≤ fibre k`** for `k ≥ 4`.
+- `excess_lower` — if `fibre k ≤ 2^k·2^eps` then
+  `(k-1)·log 2 / 4 ≤ 2^eps`, i.e. `eps ≥ log₂(k-1) - 3` bits.
+- Toys: `fibre 4 = 76` by decision; the bound at `k = 4`.
+- Audit: `small_prod_audit.log` (5 declarations on subsets of the standard
+  three axioms, no `sorryAx`).
+
+What this gives.  Any `hScale` with `eps = O(1)` is false.  The measured
+`~2.4` bits of excess at `b = 16` is this family (at `k = 8` the count is
+`≈ 2^k·k·log 2`, about `2.5` bits).  The campaign's target `eps = o(b)` is
+consistent: `log₂ k = o(b)`, but the statement must carry a growing `eps`,
+and the cost ledger has to pay at least `log₂ b` bits.  What it does not do:
+the matching upper bound, i.e. `hScale` itself.
+
+Reproduction: imports Mathlib only; the commands are at the top of
+`small_prod_audit_checks.lean`.
