@@ -269,3 +269,62 @@ descent halving exactly as predicted.  It is not an exponent change
 `T = 2 sqrt(c_b c_p T n)`; the correct minimised total is
 `sqrt(2 c_b c_p T n)`.  The ratio between configurations is unaffected, and the
 quoted 44 ms follows the correct formula [pcc:unverified].
+
+## 13. Scale-up: a payload-width bug, and the Q3 win holds at p = 2^32
+
+The earlier scale note (section 12, caveat ii) reported that at p ~ 2^32 the
+relation stage needed 127.8M trials for full rank and that the descent hung at
+2^34.  That was not a fundamental limit: the difference-key payload packed the
+second pair index in 11 bits (`(i << 12) | j`, with `j & 0x7ff` on decode).
+With |F| = 2072 points (259 anchors x 8 strides) the indices 2048-2071 wrap, so
+both the sum and the difference rows were corrupted, which inflated the rank
+tail and made the descent accept unverifiable hits [pcc:unverified].
+
+Fix: pack `(i << 14) | (j << 1) | df`, i.e. 13 bits for `j` (up to 8191) and a
+flag bit in position 0, decoded identically in the relation and descent probe
+paths.  After the fix, at p = 4,294,967,291 (n = 4,294,959,973) with 259x8
+(2072 points, 260 unknowns):
+
+  relation stage trials  713,728 (base) versus 403,456 (differences), so the
+      doubled hit rate now halves the relation work as well;
+  charged total, 1024 targets (medians of 2 rounds): base at B = 2072
+      88 ms (pair graph 45, relations 20, descent 21, 951 probes/target);
+      differences at B = 1368 (171x8) 67 ms (pair graph 27, relations 15,
+      descent 23, 1102 probes/target); differences at B = 1464 70 ms.
+
+So the difference-key win is about 24% at p = 2^32 (67 versus 88 ms), at or
+slightly above the 20% measured at p = 2^31, and the difference variant's
+optimum shifts down to B ~ 1368 at this scale.  The previously reported
+relation-stage blocker was the wrapped payload, not the rank-tail cost
+[pcc:unverified].
+
+Caveats: one seed and two rounds per cell (host noise of a few ms); targets
+1024; the harness revision (r222-r284) is still uncommitted, so this section
+describes a patch rather than a committed change.
+
+## 14. Scale sweep with the fixed payload: the win persists to 2^34
+
+Same harness and fixed payload, 1024 targets, two rounds per cell, medians
+[pcc:unverified].
+
+| p | base, best B | differences, best B | ratio |
+|---|---|---|---|
+| 2^31 (benchmark) | 39.4 ms at B = 1536 | 31.4 ms at B = 1056 | 0.80 |
+| 2^32 (4,294,967,291) | 88 ms at B = 2072 | 67 ms at B = 1368 | 0.76 |
+| 2^33 (8,589,934,583) | 148 ms at B = 2928 | 123 ms at B = 2072 | 0.83 |
+| 2^34 (17,179,869,143) | 303 ms at B = 4144 | 262 ms at B = 2928 | 0.87 |
+
+At 2^33 the difference sweep was 2072/123 ms, 2344/138, 2584/160, 2928/216,
+and the base 2928/148.  At 2^34 the base was 303 ms at B = 4144 (pair graph
+215, relations 59, descent 24, 1001 probes/target) and the differences were
+262 ms at B = 2928 (pair graph 166, relations 68, descent 25, 1019
+probes/target), 307 ms at 3464 and 589 ms at 4144 [pcc:unverified].
+
+So the lever holds across four scales, about 13-24%, shrinking slowly as the
+pair-graph build becomes the dominant term and the difference optimum sits at
+a smaller B.  At 2^34 the doubled table at B = 4144 hits a memory cliff (pair
+graph 535 ms), which is why the optimum stays at 2928.
+
+Caveats: two rounds and one seed per cell (a few ms to tens of ms of host
+noise, larger at 2^34); targets 1024; the harness revision is still
+uncommitted, so this remains a described patch.
