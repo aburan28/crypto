@@ -186,6 +186,57 @@ image) and 3.81x on the j = 0 curve (the order-6 orbit) [pcc:unverified].
 These are the numbers to use for the relation-stage budget, not the per-row
 ratios of C12.
 
+## 2k. C18 (DONE, negative): canonicalising the target set adds nothing to C17
+
+Query: can a negation- or orbit-closed target set halve the DESCENT count on its
+own, independently of the row multiplication of C17?  Measured at p = 1000003
+with orbit-stable bases (generic |F| = 1036, |Aut| = 2; CM j = 0 |F| = 960,
+|Aut| = 6), descent = successful/attempted pair-table lookup [pcc:unverified].
+
+  generic, 1200 random targets:        1199 classes after canonicalisation
+      (1.00x), 0.9 ms uncanonicalised vs 11.1 ms canonicalised.
+  generic, 1200 Aut-closed targets:    600 classes (2.00x), but 0.9 ms vs 9.6 ms.
+  CM j = 0, 3600 random targets:       3561 classes (1.01x), 2.4 ms vs 603.7 ms.
+  CM j = 0, 3600 Aut-closed targets:   598 classes (6.02x), but 3.3 ms vs 580.3 ms.
+
+Random targets almost never share an automorphism orbit (expected coincidences
+N^2|Aut|/2n ~ 0.2 at this size), so canonicalisation saves nothing and costs
+|Aut| point maps per target.  On an Aut-closed set it does cut descents by
+exactly |Aut| (2.00x, 6.02x), but the canonicalisation overhead exceeds the
+saved lookups; it only pays when a descent costs more than |Aut| orbit maps.
+In relation collection that regime is already covered for free by C17, which
+emits the |Aut| images of one descent without canonicalising anything
+[pcc:unverified].  Verdict: closed; C17 is the whole gain.
+
+## 2l. C19 (DONE): the orbit gain grows with m - 10.24x at m = 3 on the benchmark prime
+
+At p = 2^31-1, j = 0 curve y^2 = x^3 + 5, p + 1 = 13 * 165188041, working in
+the prime-order subgroup r = 165188041.  Orbit-stable base |F| = 654 (216
+interval reps projected by [13], then the full order-6 orbit), predicted 3-sum
+density |F|^3/r = 1.69.  2000 decompositions collected from 8,340 target
+trials, then rows emitted and rank accumulated until full support rank (654
+columns):
+
+  1 row per decomposition:   1690 decompositions to full rank
+  6 rows per decomposition:   165 decompositions to full rank
+  gain 10.24x
+
+Small-prime control at p = 1000003, m = 3, 6000 decompositions (same
+decomposition list for both arms):
+
+  generic y^2 = x^3 - 3x + 1, |F| = 1036:  3275 -> 1860 decompositions
+      (negation image), 1.76x
+  CM j = 0, y^2 = x^3 + 5, |F| = 966:      2933 -> 445 decompositions
+      (order-6 orbit), 6.59x
+
+So the orbit gain grows with m: 3.81x at m = 2 (C17), 6.59x at m = 3 on the
+generic-prime control and 10.24x at the benchmark prime, because the rank tail
+grows faster than the column count as m rises and the extra rows cut it
+[pcc:unverified].  Metric note: "rank" is the rank of the 0/1 support matrix
+over GF(2), the same proxy as C12-C17; the arithmetic here is pure-Python
+affine coordinates, because Sage's point constructor costs about 0.1 s per
+E((x, y)) at this prime [pcc:unverified].
+
 ## 3. Decomposition leads (all closed in the p31 programme)
 
 Semaev/lattice (reduction-independent pivot theorem), SAT oracle
@@ -236,7 +287,7 @@ better than 2^{O(s/sqrt(log s))}).
 
 Closed after this file: C1 (CM generic), C2 argument (cover exponent).
 
-Queue status (2026-12-06): C1-C17 all closed. The CM/cover focus is
+Queue status (2026-12-06): C1-C18 all closed. The CM/cover focus is
 exhausted: CM endomorphisms are scalars on E(F_p) (C1, C3, C4), and covers
 - split or not, Mumford or x-only - pay the ~q^2 group price that caps them at
 the generic exponent (C2, C5, C6, C7, C8). The standing loop is idle-safe: it
