@@ -916,3 +916,67 @@ part (section 21, and `research/fibre_bilinear_20261206/` section 7).
 
 Reproduction: imports Mathlib only; the commands are at the top of
 `ap_interval_audit_checks.lean`.
+
+Section 24 bounded one side; the chain of sections 2 and 21 uses both, and
+the two need not carry the same excess.  Section 25 is the composition.
+
+## 25. The door-4 chain with two excesses (Door4TwoExcess.lean — added 2026-12-06)
+
+The fibre analysis bounds the two sides of a rectangle separately: the row
+side at `2 ^ (d - l + e1)` and the column side at `2 ^ (d - l + e2)`.  The
+chain never needs the two excesses to be equal — only their sum enters, and
+the price is `e1 + e2 <= 2 * eps`.  `Door4TwoExcess.lean` states the
+composition as theorems.
+
+- `rectangle_bound_two`: rows at most `A`, columns at most `C` => the
+  rectangle has at most `A * C` points (a column bounds `S.card`, a row
+  bounds `T.card`; `RectangleFibre.rectangle_bound` is the case `A = C`).
+- `rectangle_bound_two_excess`: with `d - l = b / 2`,
+  `|S| * |T| <= 2 ^ (b + e1 + e2)` — the `2 * (d - l) <= b` floor is the
+  only arithmetic.
+- `one_sided_two_excess`: one good row at `2 ^ (d - l + e1)` and all
+  columns at `2 ^ (d - l + e2)` give the same product.  This is the shape of
+  the one-sided chain hypothesis of section 21 / `RectangleOneSided`: the
+  two factors may come from different sides with different excesses.
+- `row_exceptions_two_excess`: the row-exception form of
+  `RectangleOneSided.rectangle_bound_of_row_exceptions`, priced at
+  `2 ^ (b + E)` by two explicit hypotheses — the exceptional mass
+  `R * F <= 2 ^ (b + E)` and the exponents `A + C <= b + E`.
+- `cover_lower_excess`: `cover * maxRect >= 2 ^ (2 b)` and
+  `maxRect <= 2 ^ (b + E)` (with `E <= b`) give `cover >= 2 ^ (b - E)`;
+  `tw_lower_excess`: `w + 1 >= b - E`; `door1_closed_of_excess`: with
+  `E <= 2 * eps`, `4 * eps <= b`, `b >= 8`, the budget `w <= b / 3` is
+  unreachable.  (`Door4Chain.cover_lower`, `tw_lower`, `door1_closed` are
+  the case `E = 2 * eps`.)
+- `door1_closed_of_two_excess_fibres`: the packaged theorem.  Same as
+  `Door4FromFibres.door1_closed_of_fibres`, but the `Good` rectangles carry
+  `2 ^ (d - l + e1)` per row and `2 ^ (d - l + e2)` per column; the
+  dispatched rectangles keep `2 ^ (b + 2 * eps)`; the price is
+  `e1 + e2 <= 2 * eps`.
+- Toys: at `b = 6`, `eps = 1` the split `(1, 2)` has sum `3 > 2`; a cover of
+  `8` rectangles of `512 = 2 ^ (6 + 1 + 2)` points covers
+  `8 * 512 = 2 ^ (2 * 6)` points yet `8 < 2 ^ (6 - 2) = 16`, so the sum
+  condition cannot be dropped (`toy_price_necessary`).  `toy_chain_closes`:
+  at `b = 8`, `eps = 1`, `E = 2` the chain gives `w + 1 >= 6` and
+  `w <= 8 / 3 = 2` is impossible.  `toy_two_factors`: on `Fin 2` with
+  every row completing `{0}`, the bounds `A = 1`, `C = 2` are attained
+  (`univ x {0}` has `2 = 1 * 2` points).  `toy_split_price`: at `eps = 1`
+  the split `(0, 2)` is allowed although the second side exceeds `eps`.
+- Audit: `door4_two_excess_audit.log` (12 declarations on subsets of the
+  standard three axioms, no `sorryAx`).
+
+What this gives the chain.  A per-side fibre bound with excesses `e1` and
+`e2` is enough whenever `e1 + e2 <= 2 * eps`: the `hNC` hypothesis of
+`Door4Chain.door4_chain` follows from two one-sided bounds rather than from
+a uniform two-sided one.  In particular the one-good-row form of section 21
+(forced by the four-row counterexample of section 15) composes with the
+chain.
+
+What this does not do.  It is arithmetic: it does not produce `e1` or `e2`,
+nor the distribution of the row steps; that remains the open part of
+`hScale` (section 21, `research/fibre_bilinear_20261206/` section 7).  It
+also does not formalise the dispatch that a rectangle has a good row.
+
+Reproduction: imports `Door4Chain`, `RectangleFibre`, `RectangleOneSided`
+(compiled to olean first); the commands are at the top of
+`door4_two_excess_audit_checks.lean`.
