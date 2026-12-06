@@ -1255,3 +1255,40 @@ dispatch; the few-wraps family still needs the structural treatment.
 
 Reproduction: imports `CoarseFibre` (compiled to olean first); the commands
 are at the top of `few_wraps_audit_checks.lean`.
+
+Section 16 left two things open: the counts `R`, `R'` (section 30) and the
+composition with the cover.  Section 32 is the composition.
+
+## 32. The row-exception bound composed with the cover (CoverExcept.lean — added 2026-12-06)
+
+`RectangleExcept.rectangle_bound_of_fibres_with_row_exceptions` bounds a
+rectangle through exceptional rows by `max (R · F) ((R + E₂) · E₁)`.  The
+cover argument needs one uniform rectangle bound, so the two masses have to
+be priced against the same budget.
+
+- `maxRect_le` — `R · F ≤ 2^(b+E)` and `E₁ · E₂ ≤ 2^(b+E)` give
+  `max (R·F) (E₁·E₂) ≤ 2^(b+E)`.
+- `cover_ge_with_exceptions` — a cover by `cover` rectangles, each of size at
+  most `max (R·F) (E₁·E₂)` with both masses at most `2^(b+E)`, of a relation
+  with `2^(2b)` points, has `cover ≥ 2^(b−E)`.
+- `tw_with_exceptions` — `w + 1 ≥ b − E`; with `E ≤ 2ε`, `4ε ≤ b`, `b ≥ 8`,
+  `w > b/3`.
+- `exceptions_price` — the section-16 arithmetic: if `R · F ≤ (2b+1) · 2^b`
+  (the count of `RowCounts.lean`) and `2b+1 ≤ 2^E`, then `R · F ≤ 2^(b+E)`:
+  the exceptional rows cost `E = ⌈log₂(2b+1)⌉` bits.
+- Instance: at `b = 16` the exceptions cost `6` bits (`33 ≤ 64`), so with the
+  fibre excess `2ε_f` the total is `E = max 6 (2ε_f)`; at `ε = 3` the chain's
+  budget `4 · 3 = 12 ≤ 16` holds (`toy_chain`).
+- Audit: `cover_except_audit.log` (7 declarations on subsets of the standard
+  three axioms, no `sorryAx`; `exceptions_price` uses `[propext,
+  Quot.sound]`).
+
+What this closes.  The composition of the row-exception rectangle bound with
+the cover — the second item section 16 left open — is now a theorem chain:
+`R · F` priced at `⌈log₂(2b+1)⌉` bits, the fibre mass priced at `2ε_f`, the
+uniform max, and the treewidth kill at the total.  What it does not do: it
+does not make the exceptional rows cheaper (the `log₂(2b+1)` is real), nor
+does it touch the model link from cube fibres to completion counts.
+
+Reproduction: imports `Door4TwoExcess` (compiled to olean first); the
+commands are at the top of `cover_except_audit_checks.lean`.
