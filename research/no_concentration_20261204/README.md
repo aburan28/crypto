@@ -832,3 +832,46 @@ row: that is the dispatch content. The fibre bound itself is untouched.
 Reproduction: as for RectangleFibre.lean (section 12) with RectangleFibre.olean
 compiled first; the commands are at the top of
 `rectangle_one_sided_audit_checks.lean`.
+
+The D2/D4 counting at the rectangle level — integer products on a hyperbola —
+is section 23.
+
+## 23. Integer-product rectangles: the divisor bound (HyperbolaRect.lean — added 2026-12-06)
+
+Section 21's item 3 and section 16's open "D2 and D4 in rectangle form". On
+a D2 rectangle (integer product, `q = 0`) or a D4 rectangle (carry-free:
+`z = 2^l · P` with `P` an integer product of the shifted parts), all `b` bits
+of `z` are pinned by the rectangle's two sides, and the product is an integer
+identity:
+
+    (x_A s + x_B t) * (y_A s + y_B t) = P    for all s ∈ S, t ∈ T,
+
+with `P ≠ 0` the nondegenerate case (`P = 0` is `x = 0` or `y = 0`, the D1
+family; `x_A = x_B = 0` with distinct `y` parts gives an arbitrarily large
+rectangle with every product zero, so no divisor bound can hold there).
+
+- `divisor_pairs_card_le`: a finite set of integer pairs with fixed nonzero
+  product `P` has at most `2 d(|P|)` elements (inject `X` into the divisors
+  of `|P|` with both signs).
+- `hyperbola_rect`: with `(x_A, y_A)` injective on `S`, `(x_B, y_B)`
+  injective on `T` and the identity above, `|S| · |T| ≤ (2 d(|P|))²`.
+- Toy: `d(12) = 6`; three explicit divisor pairs against the bound; a `1 × 3`
+  and a `2 × 1` rectangle on `X Y = 6`; and the degenerate `P = 0` rectangle
+  of four points, recorded to show why `P ≠ 0` is a hypothesis.
+- Audit: `hyperbola_rect_audit.log` (7 theorems, standard axioms, no
+  `sorryAx`).
+
+What this gives the chain. On such a rectangle
+`|S| · |T| ≤ (2 d(P))² = 2 ^ (O(b / log log b))`, far below `2 ^ (b + 2ε)`
+for every `ε`: D2/D4 rectangles are dispatched with room to spare, and with
+section 22 only the model-level content remains — that a rectangle of these
+kinds has all `z`-bits pinned with the product an integer identity, and that
+the side parts are injective (a side assignment determines its operand
+parts), which `MpModel`/`MpNets` must supply.
+
+What this does not do. It does not instantiate the model: the pinning of
+`z`, the integer identity and the injectivity of the side parts are the
+hypotheses, not conclusions. The `P = 0` case stays with D1's injectivity.
+
+Reproduction: imports Mathlib only; the commands are at the top of
+`hyperbola_rect_audit_checks.lean`.
