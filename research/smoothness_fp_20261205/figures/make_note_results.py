@@ -74,6 +74,14 @@ note = os.path.join(ROOT, "NOTE.md")
 s = open(note).read()
 start = s.index("## 6. Results\n") + len("## 6. Results\n")
 end = s.index("## 7. ")
+# The hand-written reading of the coverage statistic is kept across regenerations:
+# it replaces the COVERAGE_READING token when the current Section 6 already has one.
+old6 = s[start:end]
+marker = "*Reading of the coverage statistic.*"
+if marker in old6:
+    para = old6[old6.index(marker):]
+    para = para.split("\n\n", 1)[0]
+    txt = txt.replace(" COVERAGE_READING", "\n\n" + para)
 s = s[:start] + "\n" + txt + "\n" + s[end:]
 open(note, "w").write(s)
 print(txt[:3000])

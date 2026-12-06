@@ -38,9 +38,14 @@ Lemmas B and C exactly on rational elliptic surfaces over `F_p` for
 `E_8` theta series `1 + 240 sum sigma_3(k)`), each the unique curve in its class,
 each specializing where Cayley-Bacharach predicts on every tested fibre, and
 every collision between sections located by the tangent cone of their
-difference, including a positive-control fibre where the predicted block of
-joint collisions appears exactly (hundreds of pairs against a chance expectation
-of about twenty) while random fibres receive none.
+difference, including a positive-control fibre per prime where the predicted
+block of joint collisions appears exactly (2596 to 6128 pairs against a chance
+expectation of 6 to 330), while the fibres `t = 1, 2, 3` receive either nothing
+or a predicted block. One preregistered statistical prediction did not hold as
+written: the coverage of the lift's smooth set lies outside the spread of the 20
+random-base arms at `p = 4093` (below, one seed of two) and `p = 8191` (above,
+both seeds); Section 6 reads this as collision-block statistics with no bearing
+on the decomposition cost.
 
 The honest outcome: the criterion is a triage tool and a closure, not a new
 smoothness. No method in branch (A) or (B) can expose smoothness on `E(F_p)`
@@ -317,7 +322,81 @@ heuristic directly (rational against non-rational other directions).
 
 ## 6. Results
 
-RESULTS_PLACEHOLDER
+Records: `records/surface_sections_seed20261205.json` (sha256 `cde1a602f4e3e0b2e3aa6acfceda7f5d5a1caf8bab8f5dc383c653f6f5a3990a`) and the A/A record `records/surface_sections_seed20261206.json` (sha256 `3516f7e89ed7dde642ca1cf47d659eec4260a148ed5b48f043233746b243558c`); sums in `records/SHA256SUMS`. Primes 1021, 2039, 4093, 8191; enumeration degree `<= 20`, height `<= 8`; difference sections resolved to degree `<= 30`; 20 random arms; wall seconds per prime 347, 226, 190, 157 on the session CPU (not a benchmark). All numbers `[pcc:unverified]`.
+
+**Exact checks (all pass).** Enumeration: 26641 classes, by height {'0': 1, '2': 240, '4': 2160, '6': 6720, '8': 17520}, equal to the `E_8` theta series plus the zero section. Rigidity: 106564 one-dimensional linear systems, 0 failures, over the four primes. Cayley-Bacharach: 426148 predicted moving points on their class's curve on fibres 0, 1, 2, 3, 0 failures, 0 fibres skipped as singular. Intersection identity `sigma . sigma' = 1 + sigma . O + sigma' . O - <sigma, sigma'> = m_9(tau)` on every colliding pair of fibre 0 (325782 + 166545 + 86581 + 40318 pairs): 0 failures. Every colliding pair whose difference is enumerated has that difference in the kernel of fibre 0 (121716 pairs, 0 failures, 0 differences lost to the degree cut). Tangent cone at `O` of every resolved difference section contains the direction of fibre 0: 1437 of 1437 resolved sections (0 failures); their other rational directions, mapped to fibres, were confirmed by the group law on those fibres for the enumerated kernel elements (56 confirmed, 0 failed). Lines: 6048 line-pair consistency checks, 0 inconsistent, with no group law used. Kernel of fibre 0 among the enumerated classes: 28, 18, 6, 4 sections at p = 1021, 2039, 4093, 8191.
+
+**Collision locus.** Distinct difference sections among the colliding pairs: 2601, 1262, 659, 319; resolved (degree `<= 30`): 773, 364, 205, 95, carrying 291073, 148308, 78004, 36106 of the pairs (unresolved: 34709, 18237, 8577, 4212). Other tangent-cone directions at `O` of the resolved sections: rational 731, 317, 224, 113, non-rational 4665, 2179, 1206, 555, that is 0.95, 0.87, 1.09, 1.19 rational other directions per kernel element at p = 1021, 2039, 4093, 8191: the "about one further rational root" heuristic of Section 5 holds. The rational other directions point to 411, 219, 164, 81 distinct fibres.
+
+**Joint collisions.** Observed joint collision pairs between fibre 0 and fibres t = 1, 2, 3 (observed / predicted from resolved differences / chance expectation under fibre independence): p = 1021, t = 1: 9 / 0 / 308; p = 1021, t = 2: 0 / 0 / 294; p = 1021, t = 3: 116 / 99 / 299; p = 2039, t = 1: 0 / 0 / 78; p = 2039, t = 2: 76 / 0 / 88; p = 2039, t = 3: 224 / 179 / 79; p = 4093, t = 1: 0 / 0 / 20; p = 4093, t = 2: 0 / 0 / 23; p = 4093, t = 3: 0 / 0 / 19; p = 8191, t = 1: 0 / 0 / 4; p = 8191, t = 2: 0 / 0 / 5; p = 8191, t = 3: 0 / 0 / 4. Every observed joint pair whose difference section is resolved was predicted by its tangent cone, and the predicted count equals the observed count among resolved pairs, at every prime and fibre: yes; the remainder of each observed count comes from differences above the degree cut. Positive-control fibres (largest predicted block): p = 1021: t* = 398, predicted 6128, observed 6293 (6128 predicted, 0 resolved and not predicted, 165 unresolved), chance 330; p = 2039: t* = 1240, predicted 5845, observed 5845 (5845 predicted, 0 resolved and not predicted, 0 unresolved), chance 78; p = 4093: t* = 2083, predicted 3912, observed 3913 (3912 predicted, 0 resolved and not predicted, 1 unresolved), chance 19; p = 8191: t* = 870, predicted 2596, observed 2596 (2596 predicted, 0 resolved and not predicted, 0 unresolved), chance 6. Exact on resolved pairs at every prime: yes. Distribution over all `p` rational fibres of the predicted joint pairs: p = 1021: 610 of 1021 fibres with none, mean 291.6, median 0, 99th percentile 3912, maximum 6128; p = 2039: 1820 of 2039 fibres with none, mean 73.7, median 0, 99th percentile 2596, maximum 5845; p = 4093: 3929 of 4093 fibres with none, mean 19.6, median 0, 99th percentile 676, maximum 3912; p = 8191: 8110 of 8191 fibres with none, mean 4.5, median 0, 99th percentile 0, maximum 2596. The per-fibre mean matches the chance expectation and the median is zero: joint collisions are blocks, as Lemma C says.
+
+**Coverage against the random null.** Distinct images of the 26641 classes on fibre 0 (section arm) against 20 random-base arms: p = 1021 (N = 1063): sections 1063, random mean 1060.7 (sd 10.3, range 1017 to 1063), 19 arms at or above and 20 at or below the section arm, progression control 256; p = 2039 (N = 2113): sections 2113, random mean 2112.9 (sd 0.2, range 2112 to 2113), 19 arms at or above and 20 at or below the section arm, progression control 256; p = 4093 (N = 4021): sections 4007, random mean 4015.2 (sd 10.0, range 3976 to 4021), 18 arms at or above and 2 at or below the section arm, progression control 256; p = 8191 (N = 8167): sections 8025, random mean 7808.1 (sd 304.5, range 6694 to 7980), 0 arms at or above and 20 at or below the section arm, progression control 256. At p = 1021 and 2039 every arm saturates E(F_p).
+
+*Reading of the coverage statistic.* The preregistered prediction (Section 5) was that the section arm lies inside the spread of the random arms. It does at p = 1021 and 2039, where every arm saturates E(F_p), and at p = 4093 in the first seed (18 arms at or above, 2 at or below). It does not at p = 4093 in the second seed (3963 against a random range 4009 to 4093: below every arm) nor at p = 8191 in either seed (8025 and 8081 against random ranges 6694 to 7980 and 5737 to 7967: above every arm). The deviation is a few percent of N, has opposite signs at the two primes, and is the same sign in both seeds at each prime. The colliding pairs explain its shape without a new mechanism. By Lemma C every colliding pair on fibre 0 belongs to a block of pairs differing by one kernel element tau, and the block size is a lattice constant of tau's class (8660 for every height-4 class, 5770 at height 6, 7824 or 3912 at height 8, 2596, 3396 and 2164 among the heights 10 to 14 observed, from `pairs_by_tau_height` and the resolved blocks), so the number of collisions, and with it the number of distinct images, is a sum of a few hundred heavy-tailed blocks and fluctuates by a quarter of its mean from one curve to the next. The random arms are single draws of the same kind: a random homomorphism out of Z^8 has a kernel with short vectors (Gaussian heuristic about N^{1/8}), and an arm whose kernel contains a coefficient difference of norm 2 or 4 loses a block of thousands of images at once, which is the heavy left tail of the random arms (minimum 6694 and 5737 at p = 8191, against means near 7800). The section arm cannot lose a height-2 block anywhere (tau . O = 0 for a height-2 difference, Lemma C) and loses a height-4 block on fibre 0 only when one of the 2160 height-4 sections meets O there (expected about 2160 / (p + 1) such sections: 2.1, 1.1, 0.5, 0.3). The record shows a height-4 kernel element at p = 4093 in both seeds and at p = 1021 in the second seed, and none at p = 2039 and p = 8191 in either seed, which is where the section arm sits below the arms (p = 4093) and above them (p = 8191). This is an account of two seeds, not a measured effect: the per-arm block tally for the random arms was not recorded (open thread), two seeds and four primes cannot separate a systematic difference from the block fluctuation, and nothing in it changes the decomposition cost of Lemma B. It is recorded as a deviation from the preregistered prediction, not as a result. `[pcc:unverified]`
+
+**A/A (seed 20261206, different curves and base points).** Exact-check failures summed over the four primes: 0; positive-control fibres exact on resolved pairs at every prime: yes; every observed joint pair with a resolved difference section predicted: yes; coverage of the section arm against the 20 random arms (arms at or above / at or below): p = 1021: 971 vs mean 971.0 (sd 0.2), 19 / 20; p = 2039: 2111 vs mean 2110.9 (sd 0.2), 19 / 20; p = 4093: 3963 vs mean 4080.8 (sd 20.6), 20 / 0; p = 8191: 8081 vs mean 7776.9 (sd 485.3), 0 / 20. `[pcc:unverified]`
+
+### Tables and figures
+
+Records: `records/surface_sections_seed20261205.json` (sha256 `cde1a602f4e3e0b2...`), `records/surface_sections_seed20261206.json` (sha256 `3516f7e89ed7dde6...`). Enumeration: degree <= 20, height <= 8, tau resolved to degree <= 30.
+
+**Table 1. Class enumeration (p-independent).** Classes by height against the `E_8` theta series `240 sigma_3(k)` (height 0 is the zero section).
+
+| height | classes | expected | match |
+|---|---|---|---|
+| 0 | 1 | 1 | yes |
+| 2 | 240 | 240 | yes |
+| 4 | 2160 | 2160 | yes |
+| 6 | 6720 | 6720 | yes |
+| 8 | 17520 | 17520 | yes |
+
+**Table 2. Exact checks per prime (seed 20261205).** uniq = classes whose linear system has a one-dimensional kernel (rigidity); on-curve = predicted moving point lies on the class's curve, fibre 0 and fibres t = 1, 2, 3; identity = `sigma.sigma' = 1 + sigma.O + sigma'.O - <sigma,sigma'> = m_9(tau)` on every colliding pair; tc0 = resolved difference sections whose tangent cone at O contains the direction of fibre 0; lines = disjoint line pairs collide exactly at the fibre through their meeting point (fibre 0 / fibres t).
+
+| p | N | uniq ok/fail | on-curve fibre 0 ok/fail | on-curve fibres t ok/fail (skipped fibres) | assoc | identity ok/fail | tc0 ok/fail | lines ok/fail | wall s (not a benchmark) |
+|---|---|---|---|---|---|---|---|---|---|
+| 1021 | 1063 | 26641/0 | 26641/0 | 79896/0 (0) | 4of4/4of4/4of4 | 325782/0 | 773/0 | 378+1134/0 | 347 |
+| 2039 | 2113 | 26641/0 | 26641/0 | 79896/0 (0) | 4of4/4of4/4of4 | 166545/0 | 364/0 | 378+1134/0 | 226 |
+| 4093 | 4021 | 26641/0 | 26641/0 | 79896/0 (0) | 4of4/4of4/4of4 | 86581/0 | 205/0 | 378+1134/0 | 190 |
+| 8191 | 8167 | 26641/0 | 26641/0 | 79896/0 (0) | 4of4/4of4/4of4 | 40318/0 | 95/0 | 378+1134/0 | 157 |
+
+**Table 3. Coverage of E(F_p) by the lift's smooth set at height <= 8 (fibre 0) against controls.** distinct = distinct images among all 26,641 classes; random = mean, sd, min and max over the random-base arms and how many of them are at or above / at or below the section arm; uniform = `N(1-(1-1/N)^n)` (the arms are not independent uniform draws, so the random arms, not this formula, are the null).
+
+| p | N | sections distinct | random mean (sd) [min, max] | arms >= / <= sections | uniform formula | progression control | sections collision pairs / random mean |
+|---|---|---|---|---|---|---|---|
+| 1021 | 1063 | 1063 | 1060.7 (10.3) [1017, 1063] | 19 / 20 of 20 | 1063.0 | 256 | 325782 / 340913 |
+| 2039 | 2113 | 2113 | 2112.9 (0.2) [2112, 2113] | 19 / 20 of 20 | 2113.0 | 256 | 166545 / 167083 |
+| 4093 | 4021 | 4007 | 4015.2 (10.0) [3976, 4021] | 18 / 2 of 20 | 4015.7 | 256 | 86581 / 87409 |
+| 8191 | 8167 | 8025 | 7808.1 (304.5) [6694, 7980] | 0 / 20 of 20 | 7854.2 | 256 | 40318 / 43649 |
+
+**Table 4. Collision locus on fibre 0 and joint collisions.** pairs = colliding pairs on fibre 0; tau = distinct difference sections among them (resolved = curve and tangent cone computed, degree <= cut); other rational / non-rational = tangent-cone directions at O other than fibre 0, summed over resolved tau; fibres hit = distinct rational fibres carrying at least one tau block; joint t=1,2,3 = observed / predicted / chance; t* = positive-control fibre with the largest predicted block: predicted / observed / chance.
+
+| p | pairs | tau distinct (resolved) | pairs resolved | other dirs rational / non-rational | fibres hit | joint t=1 | joint t=2 | joint t=3 | t*: predicted / observed / chance |
+|---|---|---|---|---|---|---|---|---|---|
+| 1021 | 325782 | 2601 (773) | 291073 of 325782 | 731 / 4665 | 411 | 9 / 0 / 308.3 | 0 / 0 / 294.2 | 116 / 99 / 298.5 | t=398: 6128 / 6293 (6128 predicted, 0 resolved-unpredicted, 165 unresolved) / 329.8 |
+| 2039 | 166545 | 1262 (364) | 148308 of 166545 | 317 / 2179 | 219 | 0 / 0 / 78.3 | 76 / 0 / 88.5 | 224 / 179 / 79.4 | t=1240: 5845 / 5845 (5845 predicted, 0 resolved-unpredicted, 0 unresolved) / 78.2 |
+| 4093 | 86581 | 659 (205) | 78004 of 86581 | 224 / 1206 | 164 | 0 / 0 / 20.5 | 0 / 0 / 22.7 | 0 / 0 / 19.3 | t=2083: 3912 / 3913 (3912 predicted, 0 resolved-unpredicted, 1 unresolved) / 18.7 |
+| 8191 | 40318 | 319 (95) | 36106 of 40318 | 113 / 555 | 81 | 0 / 0 / 4.1 | 0 / 0 / 5.5 | 0 / 0 / 4.4 | t=870: 2596 / 2596 (2596 predicted, 0 resolved-unpredicted, 0 unresolved) / 6.3 |
+
+**Table 4b. Predicted joint collisions with fibre 0 over all p rational fibres t != 0 (resolved tau only).** The mean matches the chance expectation; the median is 0.
+
+| p | fibres | fibres with 0 | mean | median | q90 | q99 | max | chance expectation at t = 1 |
+|---|---|---|---|---|---|---|---|---|
+| 1021 | 1021 | 610 | 291.6 | 0 | 855 | 3912 | 6128 | 308.3 |
+| 2039 | 2039 | 1820 | 73.7 | 0 | 48 | 2596 | 5845 | 78.3 |
+| 4093 | 4093 | 3929 | 19.6 | 0 | 0 | 676 | 3912 | 20.5 |
+| 8191 | 8191 | 8110 | 4.5 | 0 | 0 | 0 | 2596 | 4.1 |
+
+**Table 5. A/A second seed (20261206): exact checks and coverage.**
+
+| p | N | rigidity fail | on-curve fail (all fibres) | identity fail | tangent-cone fail | lines fail | sections distinct vs random mean (sd), arms >= / <= | joint t=1,2,3 observed (resolved pairs all predicted) | t*: predicted / observed (unresolved) |
+|---|---|---|---|---|---|---|---|---|---|
+| 1021 | 971 | 0 | 0 | 0 | 0 | 0 | 971 vs 971.0 (0.2), 19 / 20 | 676, 10, 168 (yes) | 8504 / 8793 (289) |
+| 2039 | 2111 | 0 | 0 | 0 | 0 | 0 | 2111 vs 2110.9 (0.2), 19 / 20 | 8, 0, 0 (yes) | 6334 / 6341 (7) |
+| 4093 | 4093 | 0 | 0 | 0 | 0 | 0 | 3963 vs 4080.8 (20.6), 20 / 0 | 0, 0, 0 (yes) | 3912 / 3913 (1) |
+| 8191 | 8147 | 0 | 0 | 0 | 0 | 0 | 8081 vs 7776.9 (485.3), 0 / 20 | 0, 0, 0 (yes) | 2596 / 2596 (0) |
+
+
+Figures: `figures/coverage.svg`, `figures/joint_collisions.svg`, `figures/joint_distribution.svg`, `figures/tau_resolution.svg` (PNG renders beside them); report `REPORT.pdf`.
 
 ## 7. What this does and does not say; the needle for branch (C)
 
