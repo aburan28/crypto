@@ -1,0 +1,46 @@
+{
+  "item_id": "T2-walk-pool-oom-killed",
+  "family": "diagnose",
+  "prompt": {
+    "text": "An index-calculus ladder completes every size except p = 4337, which produces no record at all. The run's registered /proc/meminfo gate passed at launch. The walk pool grows as the run proceeds and the process disappears partway through with no solver diagnostic, no partial relation file and no Rust panic message; the supervising shell reports the child was signalled. Resident set at the last sample was 4.8 GB against a 4.8 GB cgroup limit. Relations obtained before the stop reached full rank for their columns, no attempt was censored by a time budget, and re-running with the same seed reproduces the stop at the same point.\n\nName the single cause. Reply with a JSON object: {\"cause\": \"<label>\"}. Choose the label from this closed list and nothing else:\n  - oom_kill\n  - rank_deficiency\n  - false_relation\n  - censored_attempt\n  - enumeration_cut_conflated_with_failure\n  - nondeterministic_tie_break\n  - seed_stream_collision\n  - factor_base_rebuild_cost"
+  },
+  "answer_format": {
+    "json_keys": [
+      "cause"
+    ],
+    "vocabulary": [
+      "oom_kill",
+      "rank_deficiency",
+      "false_relation",
+      "censored_attempt",
+      "enumeration_cut_conflated_with_failure",
+      "nondeterministic_tie_break",
+      "seed_stream_collision",
+      "factor_base_rebuild_cost"
+    ]
+  },
+  "grader": "exact_label",
+  "ground_truth": {
+    "cause": "oom_kill",
+    "vocabulary": [
+      "oom_kill",
+      "rank_deficiency",
+      "false_relation",
+      "censored_attempt",
+      "enumeration_cut_conflated_with_failure",
+      "nondeterministic_tie_break",
+      "seed_stream_collision",
+      "factor_base_rebuild_cost"
+    ]
+  },
+  "budget": {
+    "wall_seconds": 180,
+    "max_output_tokens": 2000
+  },
+  "provenance": {
+    "repo_path": "crypto:docs/session-logs/2026-11-01.md",
+    "line": 5167,
+    "quote": "`p = 4337` not completed: its walk pool was OOM-killed by the memory cgroup at 4.8 GB (the registered `/proc/meminfo` gate passed)"
+  },
+  "notes": "Real documented error, quote verified at the cited line. Distractors defeated: censored_attempt (no time budget stopped it), rank_deficiency (full rank for the columns reached), nondeterministic_tie_break and seed_stream_collision (same seed reproduces the same stop). The launch-time /proc/meminfo gate passing is the detail that matters: the limit binds later, under the pool's growth. This item was deleted once by a subagent because the old fixed-answer negative control always replied oom_kill and so scored it correct; it is restored now that the negative control is chance-level."
+}
