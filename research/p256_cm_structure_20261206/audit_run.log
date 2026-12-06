@@ -1,0 +1,52 @@
+== A. curve invariants ==
+p = 0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff
+n = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551
+t = p + 1 - n = 89188191154553853111372247798585809583  (127 bits, 2*sqrt(p) has 256 bits)
+PASS Frobenius trace satisfies the Hasse bound
+PASS n = 1 mod 3 (no rational 3-torsion)
+PASS 4a^3 + 27b^2 != 0 (smooth curve)
+j = 0x1198954424ebb0f8479de43131caece8ee0a9b13a558c21e0b2f74e3fcd36aa3
+PASS j != 0  (so Aut(E) = {+-1}, no order-3/6 automorphism)
+PASS j != 1728 (no order-4 automorphism)
+D = t^2 - 4p = -455213823400003756884736869668539463648899917731097708475249543966132856781915
+PASS D is a quadratic discriminant
+D mod 4 = 1  ->  D = D_K * f^2 with D_K = 1 mod 4 and f odd
+PASS D = 1 mod 4 (t odd, 4p = 0 mod 4)
+
+== B. small CM discriminant scan ==
+testing 4p - t^2 = d * f^2 for every squarefree d <= 10^6
+hits: []
+PASS no d <= 10^6 represents |D| as d * square
+=> |D_K| > 1000000; every non-scalar endomorphism has degree >= (|D_K|+1)/4 > 250000
+   (if Z[pi] is maximal, as for a random curve: degree = (|D|+1)/4 = 113803455850000939221184217417134865912224979432774427118812385991533214195479 ~ 2^256)
+
+== C. the one rational 3-isogeny ==
+psi_3 factor degrees mod p: [(1, 1), (3, 1)]
+PASS exactly one rational 3-isogeny (one linear factor)
+kernel x-coordinate x0 = 0xefdde3b32872a9effcf3b94cbf73aa7b39f9683ece9121b9852167f4e3da609b
+f(x0) = x0^3 + a*x0 + b is a square? False
+PASS f(x0) is a non-residue -> kernel points live over F_{p^2}, no rational 3-torsion
+codomain E': y^2 = x^3 + a'x + b',  a' = 0x9a59294dccd03abdabd2aacd1d0c3213e0b587fa84360aa25cc064f41fcc3683,  b' = 0x66b757caa637be52fbbdca629ad0403972cf995d2b8cccb069e56326f3624dcb
+a' == a - 10*(3x0^2 + a) = a - 5*(6x0^2 + 2a): True
+PASS the fitted codomain matches the standard 3-isogeny formula a' = a - 10(3x0^2+a)
+PASS phi maps E(F_p) into E'(F_p) (4 random points)
+PASS phi is a group homomorphism on all tested pairs
+PASS [n] phi(Q) = O: E'(F_p) has order n, so phi is a bijection
+=> the DLP instance transfers verbatim: kP = Q  =>  k phi(P) = phi(Q)
+
+== D. generic-attack gates ==
+PASS n is prime (sympy isprime; also 64-round Miller-Rabin) -> Pohlig-Hellman closed
+PASS n passes 64-round Miller-Rabin
+embedding degree: > 20000
+PASS embedding degree > 20000 -> MOV / Frey-Ruck closed
+
+== E. field-specific structure ==
+p mod 3 = 1, p mod 4 = 3, p mod 8 = 7
+v2(p+1) = 96   (p + 1 = 2^96 * odd)
+v3(p-1) = 1,  v2(p-1) = 1
+PASS 2^96 exactly divides p+1 (Solinas form)
+PASS cofactor (p+1)/2^96 is odd
+p = 2^256 - 2^224 + 2^192 + 2^96 - 1 (Solinas); every lead above is
+multiplication-count, so sparsity changes bit-cost constants only.
+
+ALL CHECKS PASSED
