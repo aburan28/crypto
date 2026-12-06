@@ -1399,3 +1399,36 @@ dispatched, which is exactly the D4 family of the classification.
 
 Reproduction: imports Mathlib only; the commands are at the top of
 `d4_block_audit_checks.lean`.
+
+Section 35 showed the D4 low bits are dangerous.  Section 36 shows the high
+bits are not.
+
+## 36. The D4 high-bit fibre is small (D4High.lean — added 2026-12-06)
+
+On the no-wrap D4 cube `z = 2^(b−2) + t² + t` (section 28).  A *high*
+pattern — the top `l` bits of `z` — is one interval of `z` of length
+`H = 2^(b−l)`, hence a condition `A ≤ t² + t < A + H` on the quadratic.
+Unlike the low bits, this cannot concentrate: `t ↦ t² + t` is strictly
+increasing, so the fibre is an interval of `t`s whose span `d` satisfies
+`d(d+1) < H`.
+
+- `quad_strictMono` — `t ↦ t² + t` is strictly increasing on `ℕ`.
+- `d4_interval_fibre` — at most `√H + 1` values of `t` lie in any interval
+  `[A, A+H)` (any `A`, any cube `t < M`, `H > 0`): the span `d` has
+  `d² < H`, so `d ≤ √H`.
+- `d4_interval_fibre_pow` — with `H = 2^(2k)`: at most `2^k + 1`.
+- Toys: `A = 0`, `H = 128`, `M = 16`: the fibre is `t = 0..10`, eleven
+  points against the uniform `4` — 1.46 bits, sublinear in `l`.
+- Audit: `d4_high_audit.log` (5 declarations on subsets of the standard
+  three axioms, no `sorryAx`; `quad_strictMono` uses `propext` only).
+
+What this gives.  A D4 top-`l` class costs at most `√(2^(b−l)) + 1 =
+2^((b−l)/2) + 1` points; against the uniform `2^(m−l)` (cube `t < 2^m`) that
+is `l/2` bits of excess, so for `l ≤ b/2` the D4 *high* patterns are inside
+the chain's budget.  The D4 danger is the low bits only (section 35), which
+is why the family is dispatched there.  What it does not do: the wrap case —
+if the products wrap modulo `p`, the class is clipped and split, and `t²+t`
+is not the whole story; that part is open.
+
+Reproduction: imports Mathlib only; the commands are at the top of
+`d4_high_audit_checks.lean`.
