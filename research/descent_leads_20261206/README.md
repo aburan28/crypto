@@ -206,3 +206,66 @@ Q5 closed (no action). The descent/build optimisation line is exhausted on this
 host; the only stable remaining lever is the prefilter membership flag, and the
 larger frontier delta is the in-flight r222-r260 revision, which is uncommitted
 work outside this PR.
+
+## 12. Q3 end to end: difference keys win about 20% at B = 1056
+
+The Q3 cost question left open in section 10 (the marginal cost r of the second,
+difference key) is settled here by measurement, first isolated, then in the real
+frontier harness.
+
+**Isolated insert cost** (`scripts/q3_insert.rs`, 5 rounds, minima): FxMap
+insert 3.31-3.45 ns/op at 1.18M entries, 4.15-4.27 ns at 2.36M, Vec push
+0.34-0.51 ns.  So the second key costs about 4.2 ns of insert plus 2 ns of
+field arithmetic, r = 1.18-1.25 against a 25-34 ns/pair build [pcc:unverified].
+
+**In situ build** (the same chunked batch-inversion build, hash map only, both
+build orders): sums-only 19.7-20.0 ms versus sums + differences 28.8-29.6 ms,
+so r = 1.44-1.49, higher than the isolated estimate because the second key is
+interleaved with the arithmetic [pcc:unverified].
+
+**End to end** (the frontier harness with a `--diff-keys` flag: payload
+`(i<<12)|j|0x800`, `pair_diff_y` for the sign, `u_i - u_j` in the descent log
+and `-s t_j` in the anchor coefficients).  Every run below passes the harness's
+log gate: 1024/1024 targets, 0 mismatches, 1536/1536 base logs
+[pcc:unverified].
+
+At fixed B = 1536 (5 paired rounds, medians): pair graph 22.4 -> 40.9 ms,
+descent 15.8 -> 9.0 ms (trials/target 930.5 -> 473.0), charged total
+43.2 -> 52.6 ms.  So at the base's optimum the difference keys lose, exactly
+as the cost model says: the build nearly doubles, r = 1.83 in the real
+harness [pcc:unverified].
+
+Re-optimising B changes the answer.  B sweep (3 rounds per cell, medians of
+charged ms):
+
+| B | base | differences |
+|---|---|---|
+| 768 | 65.0 | 39.3 |
+| 1152 | 41.9 | 34.4 |
+| 1536 | 39.8 | 45.9 |
+| 1920 | 50.1 | 67.1 |
+
+The difference variant's optimum is lower, and a finer sweep puts it at
+B = 1056 (44 anchors x 24 strides): 31.7 ms, versus 32.4 at 960, 35.1 at 1152,
+40.6 at 864 and 37.9 at 1248 [pcc:unverified].
+
+Seed robustness, base 1536 versus differences at 1056 (2 rounds each):
+39.1/31.4 (0.803), 39.8/31.1 (0.782), 39.9/31.0 (0.776), 38.1/32.7 (0.859);
+median ratio about 0.79 [pcc:unverified].
+
+Configuration check at B = 1056: hash membership 31.4 ms, prefilter 33.2,
+bitmap 70.8; split 44/24 31.4, 33/32 31.6, 66/16 33.8, 48/22 33.7.  The 2 MB
+prefilter is a loss end to end (it adds about 2 ms of build and the descent is
+walk-bound, not lookup-bound), which retires the "prefilter is the stable win"
+reading of section 11 [pcc:unverified].
+
+**Verdict.** Difference keys are a real constant-factor win of about 20% end to
+end, but only at the variant's own optimum B ~ 1056; at the base optimum they
+lose 22%.  That is consistent with the model ratio sqrt(r/2) and with the
+descent halving exactly as predicted.  It is not an exponent change
+[pcc:unverified].
+
+**Erratum.** Sections 2 and 3 write the minimised total as
+`T = 2 sqrt(c_b c_p T n)`; the correct minimised total is
+`sqrt(2 c_b c_p T n)`.  The ratio between configurations is unaffected, and the
+quoted 44 ms follows the correct formula [pcc:unverified].
