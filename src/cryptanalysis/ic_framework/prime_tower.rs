@@ -112,6 +112,59 @@ impl FactorBaseBuilder<PrimeCurve> for PrimeKummerBase<'_> {
     }
 }
 
+/// The Dickson / `T_2`-torus 2-power tower base (`prime-dickson:t=T[,lo=L,c_top=C]`):
+/// `y_{t-1}² = c_top + 2`, `y_j² = y_{j+1} + 2`, `x = y_0 + lo`.
+pub struct PrimeDicksonBase<'i> {
+    pub instance: &'i PrimeInstance,
+}
+
+impl FactorBaseBuilder<PrimeCurve> for PrimeDicksonBase<'_> {
+    fn name(&self) -> &str {
+        "prime-dickson"
+    }
+
+    fn describe(&self, params: &Params) -> String {
+        format!(
+            "PKM's Dickson/T2 tower: y_(t-1)^2 = c_top + 2, y_j^2 = y_(j+1) + 2, x = y_0 + lo, \
+             t = {}, lo = {}, c_top = {}, one column an abscissa",
+            params.get("t").unwrap_or("?"),
+            params.get("lo").unwrap_or("0"),
+            params.get("c_top").unwrap_or("0"),
+        )
+    }
+
+    fn parameters(&self) -> &[(&str, &str)] {
+        &[
+            (
+                "t",
+                "tower height: |V| = 2^t; needs 2^{t+2} | p ± 1 so the Dickson chain splits in F_p",
+            ),
+            ("lo", "affine abscissa shift, default 0"),
+            ("c_top", "top trace value, default 0 (2-torsion fiber)"),
+        ]
+    }
+
+    fn build(
+        &self,
+        _ctx: &InstanceCtx<PrimeCurve>,
+        params: &Params,
+        _ops: &mut GroupOps,
+    ) -> Result<FactorBase<PrimePoint>, String> {
+        let p = self.instance.curve.p;
+        let t = u32::try_from(params.u64("t")?)
+            .map_err(|_| "t must be at most 2^32 − 1".to_string())?;
+        let lo = params.u64_or("lo", 0)? % p;
+        let c_top = params.u64_or("c_top", 0)? % p;
+        let mut xs = super::pkm_semaev::dickson_abscissae(p, t, lo, c_top)?;
+        xs.sort_unstable();
+        lift_abscissae(self.instance, &xs, |columns| {
+            format!(
+                "Dickson tower t = {t}, lo = {lo}, c_top = {c_top}, {columns} of 2^{t} abscissae on the curve"
+            )
+        })
+    }
+}
+
 /// The base over a sorted abscissa set: every point of the curve whose
 /// abscissa is in `xs`, both signs, one column an abscissa.  The
 /// Legendre symbols and square roots it takes are counted in the base's
