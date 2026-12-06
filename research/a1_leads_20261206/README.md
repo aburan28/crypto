@@ -33,10 +33,16 @@ recursive Karatsuba with a 16-bit base case (`mult_gates.py`):
 | 256 | 130,816 | 52,656 | 0.40 |
 | 1024 | 2,096,128 | 489,264 | 0.23 |
 
-At the 31-bit benchmark the gadget is only 11% cheaper (the asymptotic gain
-needs larger words), so this does not move the p31 frontier; it matters for the
-BTN exponent, where `b -> infinity`.  Next test: rebuild the Akshima multiplier
-gadget with the Karatsuba recursion and recount `c1(5)` in their exact model.
+Against the *published* gadget the comparison is decisive in the other
+direction.  A Karatsuba multiplier costs 456 gates at 16 bits, 705 at 20, 954
+at 24 and 1,556 at 31, while the Akshima gadget is 550 edges; so Karatsuba is
+cheaper only at word sizes <= 16 bits (0.83x at 16, 0.49x at 12), and larger
+above 20 bits.  At large `b` the gadget is unnecessary anyway: LEADS X shows
+that for every practical `b` a single vertex can multiply (degree 3b <=
+c1 (30mb)^{0.9}, c1 >= 0.64 at b = 2^31), so the network is s ~ 30mb rather
+than ~5500mb.  The lead therefore has no regime: too large to beat 550 at the
+engine's plausible word size, and irrelevant once the vertex trick applies
+[pcc:unverified].  Closed.
 
 **T2 (dead, by symmetry): isogeny-class curve selection.**  Moving to an
 isogenous curve changes the target's coordinates, but the attacker can already
