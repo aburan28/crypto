@@ -128,4 +128,49 @@ all five by charged wall-clock and trials/target, never by rank or row counts
 Q1-Q5 are constant-factor levers on the measured frontier, not exponent
 changes. A genuine 2^{o(b)} would need a sublinear descent (n/K -> n^{1-eps})
 or a subquadratic pair-graph build (K -> n^{1/2-eps}), which is the A1 door and
-remains open. Next step: run the Q1 falsification on the anchor64 binary.
+remains open. The Q1 falsification has been run on anchor64 (section 9): it
+closes at -20% descent, not 3x, and redirects the remaining work to Q3/Q4
+(build-side).
+
+## 9. Q1 falsification on anchor64 (measured 2026-12-06)
+
+The offsets patch was applied to a local copy of the in-flight frontier revision
+(anchor64.rs with the r222-r260 walk optimisations, which is uncommitted work in
+the main checkout and is not included in this PR) and built with
+`rustc --edition 2021 -O`. Benchmark: anchors 64, strides 24, targets 1024,
+seed 20261123, membership hash, 5 runs per k [pcc:unverified].
+
+| k offsets | probes/target | descent median ms | charged median ms |
+|---|---|---|---|
+| 1 (baseline) | 930.5 | 21.0 | 54.3 |
+| 2 | 931.0 | 18.5 | 51.3 |
+| 4 | 932.0 | 17.3 | 51.7 |
+| 8 | 934.1 | **16.8** | 51.6 |
+| 16 | 937.7 | 16.9 | 50.4 |
+
+All runs: 1024/1024 targets solved, 0 failures, 0 restarts. The k = 1 arm
+reproduces the unpatched binary exactly on the deterministic metric
+(930.5 probes/target), so the harness is unchanged by the patch
+[pcc:unverified].
+
+Verdict: Q1 gives **-20% descent (21.0 -> 16.8 ms) and about -5% end to end**,
+not the predicted 3x [pcc:unverified]. The prediction assumed the corpus.rs
+Jacobian walk at 73 ns/step; the frontier's r78 affine walk already costs about
+22 ns per probe (21 ms / 1024 / 930), so an offset probe costs almost exactly
+one walk step and there is no throughput multiplier to collect. The measured
+gain is only the amortisation of the per-iteration bookkeeping (live list,
+snapshot, write-back) over k probes, and it saturates at k = 8
+[pcc:unverified].
+
+Consequences: Q1 closes as a minor constant-factor win; Q2 (x-only walk) has
+little headroom left for the same reason (the step is already about 20 ns, so
+its predicted 73 -> 15-20 ns saving is mostly already banked by r78/r222). The
+remaining measurable levers are build-side: Q3 (difference keys, doubles the
+hit rate) and Q4 (sorted-array build). Q5's re-optimisation should use the
+measured c_p ~ 22 ns, not 73 ns, which moves the predicted optimum toward
+smaller B and makes the build cost relatively more important [pcc:unverified].
+
+Caveat: the host is shared and noisy; the charged totals span 47.5-55.0 ms
+across all arms, so only the descent medians (spread about 1 ms within an arm)
+are resolved. The deterministic probe counts are the reliable signal
+[pcc:unverified].
