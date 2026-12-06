@@ -130,6 +130,17 @@ decomposition rises to 5.16 (2.58x over the generic negation baseline)
 pair-table size, and the membership predicate is three interval tests (the
 orbit of scaled intervals) instead of one [pcc:unverified].
 
+## 2g. C14 (DONE): the orbit-compressed pair table is memory-only
+
+j = 0 base |F| = 960 at p = 1000003: the full pair table has 369,637 entries
+and builds in 1.26 s; compressing one representative per automorphism orbit
+gives 61,607 entries (6.0x less memory) but the naive build takes 9.64 s
+because each pair pays six canonicalisation applications, and the search needs
+six lookups per step (0.007 s versus ~0 s for 150 targets).  The same 63/150
+targets are found by both, so coverage is unchanged [pcc:unverified].  Verdict:
+memory-only; no time gain, and the six probes make it worse where the descent
+dominates.  Closed.
+
 ## 3. Decomposition leads (all closed in the p31 programme)
 
 Semaev/lattice (reduction-independent pivot theorem), SAT oracle
@@ -180,7 +191,7 @@ better than 2^{O(s/sqrt(log s))}).
 
 Closed after this file: C1 (CM generic), C2 argument (cover exponent).
 
-Queue status (2026-12-06): C1-C13 all closed. The CM/cover focus is
+Queue status (2026-12-06): C1-C14 all closed. The CM/cover focus is
 exhausted: CM endomorphisms are scalars on E(F_p) (C1, C3, C4), and covers
 - split or not, Mumford or x-only - pay the ~q^2 group price that caps them at
 the generic exponent (C2, C5, C6, C7, C8). The standing loop is idle-safe: it
