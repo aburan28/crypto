@@ -1662,3 +1662,85 @@ the matching upper bound, i.e. `hScale` itself.
 
 Reproduction: imports Mathlib only; the commands are at the top of
 `small_prod_audit_checks.lean`.
+
+Section 43 gave the lower bound on the excess.  Section 44 gives the
+matching upper bound on the same family.
+
+## 44. The matching upper bound: the excess is Θ(log b) (SmallProdUpper.lean — added 2026-12-06)
+
+At `b = 2k`, `L = 2^k` and `p > 2^(2k-1)` the quotient `⌊xy/p⌋` is at most
+`1` for `x, y < L` (since `xy < L² ≤ 2p`).  So the fibre of the low-`L`
+pattern is exactly the union of two strips:
+
+    { xy < L }  ∪  { p ≤ xy < p + L },
+
+the small products and one strip just above `p`.  Each is counted by rows:
+for fixed `x`, the admissible `y` lie in an interval of length `L/x`, and
+`Σ_{x<L} L/x ≤ L·(1 + log L)`.
+
+- `fibreModL_subset` — the two-strip decomposition when `L² ≤ 2p`.
+- `divSum_upper` — `Σ_{x≤M} ⌊M/x⌋ ≤ M·(1 + log M)`.
+- `row1_le` — one row of the second strip has at most `L/x + 2` values.
+- `strip0L_card_real_le`, `strip1L_card_real_le` — each strip is at most
+  `L·(1 + log L) + 2L`.
+- `fibreModL_card_real_le` — the whole fibre is at most `2L·(1 + log L) + 4L`.
+- `fibreMod_upper` — at `L = 2^k`, at most `2^k·(2k·log 2 + 8)`.
+- **`excess_two_sided`** — with section 43, the ratio of the fibre to `2^k`
+  lies between `(k−1)·log 2/4` and `2k·log 2 + 8`: **the excess is Θ(log k)**.
+- Toys: `fibreModL 16 211` has `77` points by decision (`76` small products
+  plus `15·15 = 225` in the strip); the two-sided bound at `k = 4`.
+- Audit: `small_prod_upper_audit.log` (9 declarations on subsets of the
+  standard three axioms, no `sorryAx`).
+
+What this gives.  On this family the strip method closes: the wrap count is
+`2`, the divisor/row count supplies the matching upper bound, and the
+excess is `Θ(log b)` rather than merely `Ω(log b)`.  What it does not do:
+`hScale` itself.  The remaining case is exactly when the wrap count is not
+bounded — the quotient taking many values in a mod-`2^l` class — where the
+per-strip sum loses a factor equal to the wrap count and section 43's
+`Σ`-method does not apply.
+
+Reproduction: imports `SmallProd` (compiled to olean first); the commands
+are at the top of `small_prod_upper_audit_checks.lean`.
+
+Section 44 handled the case of two strips.  Section 45 makes the wrap
+count explicit.
+
+## 45. The wrap ledger (SmallProdWraps.lean — added 2026-12-06)
+
+The row is `z < Z` (the top bits of `z` fixed to zero) on the input cube
+`x, y < X`, with `X = 2^f` and `Z = 2^g` allowed to differ.  Every fibre
+point lies in the strip
+
+    q·p ≤ xy < q·p + Z,     q = ⌊xy/p⌋,
+
+and `q < W := ⌊(X²−1)/p⌋ + 1`.  For fixed `x`, the admissible `y` lie in an
+interval of length `Z/x`, so each strip contributes at most
+`Z·(1 + log X) + 3X` (the `3X` covers the `x = 0` row), and
+
+- `row_interval_le` — one row of a strip has at most `Z/x + 2` values.
+- `sum_div_gen` — `Σ_{x<X} Z/x ≤ Z·(1 + log X)`.
+- `stripXZ_card_real_le` — each strip is at most `Z·(1 + log X) + 3X`.
+- `fibreXZ_subset_wraps` — the `W`-strip cover.
+- **`fibreXZ_card_wraps`** — `fibre ≤ W·(Z·(1 + log X) + 3X)`.
+- `fibreXZ_upper` — at `X = 2^f`, `Z = 2^g`, the same with logarithms
+  evaluated.
+- Toys: `W = 2` at `X = 16`, `p = 211`; `W = 3` at `p = 113`.
+- Audit: `small_prod_wraps_audit.log` (8 declarations on subsets of the
+  standard three axioms, no `sorryAx`).
+
+What this gives.  The cost of the strip decomposition is exactly the wrap
+count `W`, machine-checked.  In the chain's regime `d = 2f`, `d − l = b/2`
+(so `Z = 2^(b−l) = 2^(3b/2−2f)`) and `p > 2^(b−1)`, `W ≤ 2^(2f−b+1)`, and
+the ratio of the bound to the target `2^(2f−l)` is
+
+    2·(1 + f·log 2) + 3·2^(3f−3b/2+1).
+
+At the critical `f = b/2` this is `O(b)`, recovering section 44; for
+`f > b/2` the second term is the price of the wraps.  With the budget
+`4·ε ≤ b` the method covers `f ≲ 7b/12`, i.e. pattern sizes `l ≲ 2b/3`.
+What it does not do: bound the fibre when `W` is large.  That is exactly the
+open `hScale` — the spread-out subcube where the quotient takes many values.
+
+Reproduction: imports `SmallProdUpper` (compiled to olean first); the
+commands are at the top of `small_prod_wraps_audit_checks.lean`.

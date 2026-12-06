@@ -414,6 +414,15 @@ path = "src/bin/classgroup_structure.rs"
 [[bin]]
 name = "semaev-descent-treewidth"
 path = "src/bin/semaev_descent_treewidth.rs"
+
+# `cy_smooth` — the §2 executable evaluator for the cynthia-invariant smoothness
+# probe (research/minmax_m3_smoothness_survey_20261206/PROPOSAL.md). Skeleton:
+# the predicate is a stub returning `None` matching the predicted null at the
+# calibration step. Adds the binary target; the predicate lands in a follow-up
+# commit. §4 scoped-research.
+[[bin]]
+name = "cy_smooth"
+path = "src/bin/cy_smooth.rs"
 # `lab` — an opt-in build profile for long measured runs (assessment
 # 2026-11-10, R8). One codegen unit and thin LTO let the compiler inline
 # across modules (for example the `#[target_feature]` pclmul kernels into
