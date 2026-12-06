@@ -1370,6 +1370,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [ ] The row-exception bound composed with the cover, machine-checked: `CoverExcept.lean` (the uniform max of the exceptional and fibre masses, `cover ≥ 2^(b−E)`, the treewidth kill, and the exceptional price `⌈log₂(2b+1)⌉` bits; instances at `b = 16`) (opencode, started 2026-12-06 UTC, branch research/cover-except-20261206)
 - [ ] The Lean corpus rebuilds, machine-checked: `research/no_concentration_20261204/BUILD.md` (the 31 modules, the acyclic build order, and a clean-room rebuild from the repository alone; `build.log`) (opencode, started 2026-12-06 UTC, branch research/build-manifest-20261206)
 - [ ] The model link, machine-checked: `ModelLink.lean` (a row's completion set injects into its input-pair fibre, `|completes s| ≤ |inputFibre s|`, under the z-A read-off hypothesis; the one-sided rectangle bound from one input fibre; the smallest `BitProduct` toy) (opencode, started 2026-12-06 UTC, branch research/model-link-20261206)
+- [ ] The D2 low-bit fibre for arbitrary free low-bit subsets, machine-checked: `D2General.lean` (the coset count is a sub-count of the full window, hence `≤ N_l(c) ≤ (l+2)·2^(l−1)` for every free low-bit subset and frozen residue; even-residue toys at `l = 4`) (opencode, started 2026-12-06 UTC, branch research/d2-general-20261206)
 
 ## Blocked / questions for the owner
 
