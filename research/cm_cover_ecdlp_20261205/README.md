@@ -47,6 +47,20 @@ with g and m. Covers therefore cannot improve the exponent over E(F_p).
 Numeric check pending: construct a small genus-2 cover, count J_C(F_p), and
 confirm the density/exponent bookkeeping.
 
+## 2b. C9 (DONE): CM automorphisms are scalars on prime-order Jacobian subgroups
+
+**Lemma.** For an abelian variety A/F_p (in particular the Jacobian of a
+genus-2 curve) and a prime-order cyclic subgroup G in A(F_p), every
+endomorphism of A restricts to a group endomorphism of G, hence acts as a
+scalar on G.  CM or automorphism structure therefore gives no non-generic DLP
+operation on G.  This extends C1 from elliptic curves to Jacobians, which is
+the setting of the current genus >= 2 programme [pcc:unverified].
+
+**Numerical check** (`scripts/cm_cover_c9c.sage`): J of y^2 = x^5 + 1 over
+F_1021 has #J = 999,680 = 2^8 * 5 * 11 * 71; the order-5 automorphism
+phi(x,y) = (zeta_5 x, y) acts as the scalar lambda = 57 on the order-71
+subgroup, with lambda^5 = 1 mod 71 [pcc:unverified].
+
 ## 3. Decomposition leads (all closed in the p31 programme)
 
 Semaev/lattice (reduction-independent pivot theorem), SAT oracle
@@ -97,7 +111,7 @@ better than 2^{O(s/sqrt(log s))}).
 
 Closed after this file: C1 (CM generic), C2 argument (cover exponent).
 
-Queue status (2026-12-06): C1-C8 all closed. The CM/cover focus is
+Queue status (2026-12-06): C1-C9 all closed. The CM/cover focus is
 exhausted: CM endomorphisms are scalars on E(F_p) (C1, C3, C4), and covers
 - split or not, Mumford or x-only - pay the ~q^2 group price that caps them at
 the generic exponent (C2, C5, C6, C7, C8). The standing loop is idle-safe: it
