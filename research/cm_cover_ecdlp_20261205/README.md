@@ -61,6 +61,23 @@ F_1021 has #J = 999,680 = 2^8 * 5 * 11 * 71; the order-5 automorphism
 phi(x,y) = (zeta_5 x, y) acts as the scalar lambda = 57 on the order-71
 subgroup, with lambda^5 = 1 mod 71 [pcc:unverified].
 
+## 2c. C10 (DONE): CM does not change the decomposition cost (measured)
+
+CM versus generic curve at the same prime, same factor-base size, m = 2:
+p = 1000003, B = 1001, prime-order curves y^2 = x^3 + 5 (j = 0, CM) with
+n = 999007 and y^2 = x^3 - 3x + 1 (generic) with n = 999979.  Both bases have
+~1000 points and the pair tables ~500k sums; 200 random targets each:
+
+  CM:      coverage 200/200 = 1.000, density 1.004, build+probe 7.13 s
+  generic: coverage 200/200 = 1.000, density 1.073, build+probe 7.39 s
+
+The CM structure does not change the decomposition yield or cost
+[pcc:unverified].  The automorphism-orbit compression of the pair table
+(store one representative per zeta-orbit, probe three mates) is a constant
+tradeoff: build /3, probe x3, which at the p31 frontier is net worse because
+the descent dominates (measured decomposition 67 ms versus build 40 ms)
+[pcc:unverified].
+
 ## 3. Decomposition leads (all closed in the p31 programme)
 
 Semaev/lattice (reduction-independent pivot theorem), SAT oracle
@@ -111,7 +128,7 @@ better than 2^{O(s/sqrt(log s))}).
 
 Closed after this file: C1 (CM generic), C2 argument (cover exponent).
 
-Queue status (2026-12-06): C1-C9 all closed. The CM/cover focus is
+Queue status (2026-12-06): C1-C10 all closed. The CM/cover focus is
 exhausted: CM endomorphisms are scalars on E(F_p) (C1, C3, C4), and covers
 - split or not, Mumford or x-only - pay the ~q^2 group price that caps them at
 the generic exponent (C2, C5, C6, C7, C8). The standing loop is idle-safe: it
