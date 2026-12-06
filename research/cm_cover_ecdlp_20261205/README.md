@@ -33,7 +33,7 @@ is quadratic) gives no non-generic DLP operation on E(F_p).  The only
 non-generic handle remains the coordinate representation (the 2026 circuit
 route), which is independent of CM.
 
-## 2. Covers cannot beat the generic exponent (C2 - argument, numeric check pending)
+## 2. Covers cannot beat the generic exponent (C2 - argument, numeric check closed by C5-C8)
 
 **Lemma (cover cost).** Let C -> E be a cover of degree d defined over F_p with [pcc:unverified]
 C of genus g >= 2. The Albanese map J_C -> E embeds the DLP of E(F_p) into
@@ -94,6 +94,11 @@ is the only positive CM lever found; it does not affect the 2^{o(b)} question.
 
 ## 2e. C12 (DONE): automorphism-orbit relation multiplication - a relation-solving speedup
 
+**Correction (C20, see 2m).** The factor-of-2 half of these numbers (the negation
+image) is a doubled-column artefact and adds no rank in the standard x-only
+model; the order-3 orbit part remains, but j = 0 curves are out of scope by
+owner instruction (2026-12-05) [pcc:unverified].
+
 **Idea.** A relation R = A1 + ... + Am is preserved by every automorphism g of E:
 g(R) = g(A1) + ... + g(Am), and if the factor base is g-stable the image is a
 second valid row with coefficients scaled by the scalar lambda_g.  For m = 2 the
@@ -115,6 +120,10 @@ scaled intervals); the pair-table build/probe tradeoff is separate and was
 measured in C10.
 
 ## 2f. C13 (DONE): the automorphism-stable base is free
+
+**Correction (C20, see 2m).** The rank-per-decomposition figures inherit the
+same factor-of-2 artefact; the search-cost comparison itself is unaffected
+[pcc:unverified].
 
 Timed comparison at p = 1000003, search cost only (pair-table lookups), 150
 decompositions each:
@@ -143,6 +152,10 @@ dominates.  Closed.
 
 ## 2h. C15 (DONE): the negation image gives 2x at the p31 frontier (m = 3, density one)
 
+**RETRACTED by C20 (see 2m).** In the standard x-only factor base the negation
+image is exactly minus the original relation, so it adds no rank; the 2x here is
+a doubled-column artefact [pcc:unverified].
+
 p = 2^31-1, benchmark curve y^2 = x^3-3x+21, B = 1290, base 1264 points, pair
 table 798,675 sums.  200 decompositions collected from 1,373 target trials
 (density one); rows over the base columns:
@@ -158,6 +171,9 @@ curves (C12/C13).
 
 ## 2i. C16 (DONE): the order-6 CM orbit gives 6x at p = 2^31-1 (j = 0 subgroup)
 
+**Correction (C20, see 2m).** The 6x includes the retracted factor of 2; the
+genuine part is the order-3 orbit, and j = 0 is out of scope [pcc:unverified].
+
 Curve y^2 = x^3 + 5 over p = 2^31-1 (j = 0, p = 1 mod 3), order
 n = 13 * 165188041; work in the prime-order subgroup r = 165188041.  Base =
 orbits of the projected interval points (|F| = 648, density |F|^3/r = 1.65).
@@ -169,6 +185,9 @@ per decomposition, i.e. 6x fewer decompositions per unit of rank, versus 2x
 on the generic curve from the negation image (C15) [pcc:unverified].
 
 ## 2j. C17 (DONE): the rank-tail gain - full-rank cost with 1, 2 and 6 rows per decomposition
+
+**Retracted (negation half) and overstated (CM); see 2m.** C17 also measured
+GF(2) support rank rather than rank over Z/n [pcc:unverified].
 
 p = 1000003, m = 2, collect decompositions until the row matrix reaches full
 column rank (the rank tail included):
@@ -209,6 +228,9 @@ emits the |Aut| images of one descent without canonicalising anything
 [pcc:unverified].  Verdict: closed; C17 is the whole gain.
 
 ## 2l. C19 (DONE): the orbit gain grows with m - 10.24x at m = 3 on the benchmark prime
+
+**Correction (C20, see 2m).** The 10.24x includes the retracted factor of 2;
+j = 0 is out of scope and the lead is closed [pcc:unverified].
 
 At p = 2^31-1, j = 0 curve y^2 = x^3 + 5, p + 1 = 13 * 165188041, working in
 the prime-order subgroup r = 165188041.  Orbit-stable base |F| = 654 (216
@@ -330,11 +352,18 @@ better than 2^{O(s/sqrt(log s))}).
 
 Closed after this file: C1 (CM generic), C2 argument (cover exponent).
 
-Queue status (2026-12-06): C1-C18 all closed. The CM/cover focus is
-exhausted: CM endomorphisms are scalars on E(F_p) (C1, C3, C4), and covers
-- split or not, Mumford or x-only - pay the ~q^2 group price that caps them at
-the generic exponent (C2, C5, C6, C7, C8). The standing loop is idle-safe: it
-re-checks this queue and does not repeat closed items.
+Queue status (2026-12-06): C1-C20 all closed. The CM/cover focus is
+exhausted: CM endomorphisms are scalars on E(F_p) and on prime-order Jacobian
+subgroups (C1, C3, C4, C9), and covers - split or not, Mumford or x-only - pay
+the ~q^2 group price that caps them at the generic exponent (C2, C5-C8). C20
+retracts the relation-stage negation claim: in the standard x-only factor base
+the negation image is exactly minus the original relation, so C15 and C17 are
+withdrawn and the multipliers of C12, C16 and C19 are overstated by that factor
+of 2. The five p31 frontier leads derived on 2026-12-06 (LEADS.md section Q) are
+also closed: Q1 -20% descent, Q2 no headroom, Q3 neutral, Q4 negative, Q5 no
+action; the only stable frontier lever left is the prefilter membership flag,
+which is already implemented. The standing loop is idle-safe: it re-checks this
+queue and does not repeat closed items.
 
 ## 5. Record
 
