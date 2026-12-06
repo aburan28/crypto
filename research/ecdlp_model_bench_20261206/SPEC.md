@@ -48,7 +48,24 @@ lab's own standing assumption that every producer may be sabotaging the work.
 Under `docs/experiment-seeds.md`, policy `isogeny-labs/experiment-seeds/v1`:
 
 - **A/A arm.** The same model, same items, two independent seed streams. Its
-  spread is the noise floor; no two arms are ranked inside it.
+  spread is the noise floor; no two arms are ranked inside it. Measured on a
+  deterministic control arm it necessarily reads 0, which says nothing: it has
+  to be measured on the model arm itself, where sampling makes it nonzero.
+- **Positive control.** `controls/oracle_arm.py` answers every item from that
+  item's own recorded ground truth. Full marks on the runnable items is the
+  check that the graders accept correct work; anything less means a grader is
+  rejecting it. Because it reads the item set, a new item is covered with no
+  edit, which a hand-written stub was not: eight items were once added and left
+  unvalidated by one.
+- **Negative control at chance, not at zero.** `controls/chance_arm.py` reads
+  the closed vocabulary out of the prompt and picks from it by hashing the
+  prompt: deterministic, replayable, and knowing nothing about the answer. Its
+  score is the **chance floor**, and that floor, not 0, is what a model must be
+  compared against. A fixed-wrong-answer control was tried first and rejected:
+  it eventually coincides with some item's correct answer, and the pressure is
+  then to delete the item or narrow its grader to protect the control. That
+  happened once, to a legitimate `oom_kill` item, which is now restored. A
+  grader's tolerance is set by what is correct, never by what a control emits.
 - **Matched inputs.** Every arm sees byte-identical prompts and the same drawn
   curves, by replaying the recipe seed, not by re-drawing.
 - **Masked grading.** Arm labels are withheld from the grader's input.
