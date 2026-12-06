@@ -1432,3 +1432,36 @@ is not the whole story; that part is open.
 
 Reproduction: imports Mathlib only; the commands are at the top of
 `d4_high_audit_checks.lean`.
+
+Section 5 listed D2' (constant quotient) among the families and left it at
+that.  Section 37 shows it is D2 in disguise at the low bits.
+
+## 37. The D2' family has the D2 low-bit count (D2Prime.lean — added 2026-12-06)
+
+On a cube with constant quotient `q = ⌊x y / p⌋`, `z = x y mod p = x y − q p`
+is an integer identity, so the low-`l` pattern of `z` is the low-`l` pattern
+of `x y` shifted by `q p`:
+
+    (x y − q p) ≡ c (mod 2^l)   ⟺   x y ≡ c + q p (mod 2^l).
+
+So the D2' low-bit fibre is a D2 residue count at the shifted class
+`c' = (c + q p) mod 2^l`, and `D2General.lean` bounds it by the full-window
+constant for *any* free low-bit subsets.
+
+- `d2prime_shift` — the shift identity (`q p ≤ x y`, `c < 2^l`).
+- `d2prime_residue_le` — on a cube of low parts `S_A × S_B` with `q p ≤ x y`
+  throughout: the fibre of `z = x y − q p` is at most `(l+2) · 2^(l−1)`.
+- Toys: `p = 7`, `q = 1`, `x ∈ {2}`, `y ∈ {4, 6}`: products `8, 12` in
+  `[7, 14)`, `z = 1, 5`, both `≡ 1 (mod 4)` — the class `1` has fibre `2`,
+  within the bound `(2+2)·2^1 = 8`.
+- Audit: `d2prime_audit.log` (4 declarations on subsets of the standard
+  three axioms, no `sorryAx`; `d2prime_shift` uses `propext` only).
+
+What this shows.  D2' costs the same as D2 at the low bits: no new
+mechanism.  What it does not do: a cube on which the quotient takes
+*several* values (`q ≡ r mod 2^l` over a range of the strips) is not a D2'
+cube, and there the fibre is a union of strips — the general wrap case,
+which is the open one.
+
+Reproduction: imports `D2General` (compiled to olean first); the commands
+are at the top of `d2prime_audit_checks.lean`.

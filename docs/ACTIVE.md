@@ -1373,6 +1373,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [ ] The D2 low-bit fibre for arbitrary free low-bit subsets, machine-checked: `D2General.lean` (the coset count is a sub-count of the full window, hence `≤ N_l(c) ≤ (l+2)·2^(l−1)` for every free low-bit subset and frozen residue; even-residue toys at `l = 4`) (opencode, started 2026-12-06 UTC, branch research/d2-general-20261206)
 - [ ] The D4 low-bit concentration on a frozen block, machine-checked: `D4Block.lean` (`t = 2^l·k` gives `t² + t ≡ 0 (mod 2^l)`, so the block's pattern-0 fibre is the whole block, `l` bits of excess; the contrast with the subset-robust D2 count of section 34) (opencode, started 2026-12-06 UTC, branch research/d4-block-20261206)
 - [ ] The D4 high-bit fibre is small, machine-checked: `D4High.lean` (the quadratic `t² + t` is strictly increasing, so an interval of length `H` holds at most `√H + 1` values of `t`; `H = 2^(2k)` gives `2^k + 1`; the D4 top-`l` class costs `l/2` bits; toys) (opencode, started 2026-12-06 UTC, branch research/d4-high-20261206)
+- [ ] The D2' family (constant quotient) has the D2 low-bit count, machine-checked: `D2Prime.lean` (`z = xy − qp` is an integer identity, so the low-`l` pattern is the D2 residue condition shifted by `qp`; the fibre is at most `(l+2)·2^(l−1)` for any free low-bit subsets; toys at `p = 7`) (opencode, started 2026-12-06 UTC, branch research/d2-prime-20261206)
 
 ## Blocked / questions for the owner
 
