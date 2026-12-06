@@ -164,3 +164,45 @@ its sign depends on the unmeasured Rust insert cost r; it is not the 2x that
 the hit-rate doubling suggests. Since the build is now the larger half of the
 frontier, Q4 (sorted-array build) is the better target: it cuts the build
 without changing K, so it does not move the optimum [pcc:unverified].
+
+## 11. Q4/Q5 measured: the sorted-array build is not resolvable, the prefilter is the only stable win
+
+Standalone benchmark (`scripts/q4_bench.rs`, built from the committed anchor64
+primitives; 64 anchors x 24 strides, 1,180,416 pairs, host shared and noisy)
+[pcc:unverified]. Probe mix is realistic: 0.1% hits, the rest random misses.
+Each structure is built twice (hash, sorted, hash, sorted) as an order control.
+
+| quantity | median | range (5 runs) |
+|---|---|---|
+| hash build | 46.1 ms | 31.7-58.8 (second build 34.2-58.2) |
+| sorted build (arithmetic + radix sort) | 25.2 ms | 21.3-61.9 (second build 37.5-48.9) |
+| hash probe | 3.93 ns | 3.48-6.52 |
+| hash probe with 2 MB prefilter | **2.20 ns** | 2.15-4.17 |
+| sorted probe (binary search) | 52.8 ns | 32.2-81.7 |
+| sorted probe with prefilter | 5.58 ns | 4.90-18.13 |
+
+The double-build control shows the host noise is larger than the effect: the
+second hash build ranges 34-58 ms and the second sorted build 37-49 ms, so the
+apparent 45% build saving is not resolvable [pcc:unverified].
+
+Verdict: Q4 is **not supported**. The sorted build is not measurably cheaper
+under the noise, and the sorted probe path is measurably worse (+3.4 ns per
+probe at the median, about +3.2 ms over 1024 x 930 probes). The only stable
+signal in the table is that the 2 MB prefilter halves the hash probe cost
+(3.93 -> 2.20 ns, about -1.6 ms end to end), and that is already implemented
+as `Membership::Prefilter`; it is a configuration choice, not new code
+[pcc:unverified].
+
+Q5 closes analytically with the measured constants. With `c_b = 25 ns/pair`,
+`c_p = 17.6 ns/probe`, T = 1024 and n = 2,147,487,637, the model
+`T(B) = 12.5 B^2 + c_p T n / B^2` (ns) has its optimum at B = 1577 and
+T = 44 ms, against the current B = 1536 and the measured 44-46 ms. The current
+base size is within 3% of the model optimum, so there is nothing to re-optimise
+[pcc:unverified].
+
+Queue status: Q1 closed (-20% descent), Q2 closed with low headroom, Q3 closed
+(mechanism confirmed, end-to-end bounded to about +/-15%), Q4 closed negative,
+Q5 closed (no action). The descent/build optimisation line is exhausted on this
+host; the only stable remaining lever is the prefilter membership flag, and the
+larger frontier delta is the in-flight r222-r260 revision, which is uncommitted
+work outside this PR.
