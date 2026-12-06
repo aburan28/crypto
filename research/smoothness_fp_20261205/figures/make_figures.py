@@ -21,24 +21,32 @@ def sha(p):
 fig, axes = plt.subplots(1, len(main["instances"]), figsize=(4.2 * len(main["instances"]), 3.6), sharey=False)
 if len(main["instances"]) == 1:
     axes = [axes]
-colors = {"sections_fibre0": "#1f4e79", "random_A": "#7f7f7f", "random_B": "#b0b0b0", "arith_progression_positive_control": "#c0392b"}
-labels = {"sections_fibre0": "sections (fibre 0)", "random_A": "random base A", "random_B": "random base B", "arith_progression_positive_control": "progression g..8g (control)"}
+def style(name):
+    if name == "sections_fibre0": return ("#1f4e79", "sections (fibre 0)", 1.8, 1.0)
+    if name.startswith("random_"): return ("#9a9a9a", "random bases (%d arms)" % main["random_arms"], 0.8, 0.5)
+    return ("#c0392b", "progression g..8g (control)", 1.4, 1.0)
 for ax, inst in zip(axes, main["instances"]):
     N = inst["N"]
+    seen = set()
     for arm in inst["arms"]:
         xs = [c["classes"] for c in arm["coverage"]]
         ys = [c["distinct"] / N for c in arm["coverage"]]
-        ax.plot(xs, ys, marker="o", ms=4, lw=1.4, color=colors[arm["name"]], label=labels[arm["name"]])
+        col, lab, lw, al = style(arm["name"])
+        ax.plot(xs, ys, marker="o" if not arm["name"].startswith("random_") else None, ms=4, lw=lw, alpha=al, color=col, label=None if lab in seen else lab, zorder=3 if arm["name"] == "sections_fibre0" else 2)
+        seen.add(lab)
     exp = [c["random_expected_distinct"] / N for c in inst["arms"][0]["coverage"]]
     ax.plot(xs, exp, ls="--", lw=1, color="black", label="random expectation N(1-(1-1/N)^n)")
     ax.set_xscale("log")
+    ax.set_xticks(xs)
+    ax.set_xticklabels([f"h<={c['height']}\n{c['classes']}" for c in inst["arms"][0]["coverage"]], fontsize=7)
+    ax.minorticks_off()
     ax.set_ylim(0, 1.05)
     ax.set_title(f"p = {inst['p']}, N = {N}")
-    ax.set_xlabel("section classes (height <= 2, 4, 6, 8)")
+    ax.set_xlabel("section classes up to height h")
     ax.grid(alpha=0.3)
 axes[0].set_ylabel("fraction of E(F_p) covered")
 axes[0].legend(fontsize=7, loc="lower right")
-fig.suptitle("Smooth set of the rational-elliptic-surface lift: image coverage on fibre 0 vs controls", fontsize=10)
+fig.suptitle("Smooth set of the lift (images of the section classes on fibre 0): coverage against random bases and a progression control", fontsize=9)
 fig.tight_layout()
 fig.savefig(os.path.join(HERE, "coverage.svg"))
 fig.savefig(os.path.join(HERE, "coverage.png"), dpi=150)
@@ -100,6 +108,35 @@ fig.savefig(os.path.join(HERE, "tau_resolution.svg"))
 fig.savefig(os.path.join(HERE, "tau_resolution.png"), dpi=150)
 plt.close(fig)
 
+# ---------- Figure 4: distribution over fibres of the predicted joint pairs ----------
+fig, ax = plt.subplots(figsize=(8.4, 3.6))
+ps = [inst["p"] for inst in main["instances"]]
+keys = ["median", "q90", "q99", "max"]
+cols = ["#b0b0b0", "#7f7f7f", "#1f4e79", "#c0392b"]
+xx = np.arange(len(ps)); w = 0.18
+for k, (key, col) in enumerate(zip(keys, cols)):
+    vals = [inst["collision_locus"]["tau_resolution"]["predicted_joint_over_fibres"][key] for inst in main["instances"]]
+    ax.bar(xx + (k - 1.5) * w, vals, w, color=col, label=key)
+means = [inst["collision_locus"]["tau_resolution"]["predicted_joint_over_fibres"]["mean"] for inst in main["instances"]]
+chances = []
+for inst in main["instances"]:
+    fr = [f for f in inst["fibres"] if f.get("t") == 1 and not f.get("skipped")]
+    chances.append(fr[0]["chance_expected_joint"] if fr else float("nan"))
+ax.plot(xx, means, "k_", ms=22, mew=2, label="mean over all fibres")
+ax.plot(xx, chances, "kx", ms=8, label="chance expectation (t = 1)")
+for i, inst in enumerate(main["instances"]):
+    pj = inst["collision_locus"]["tau_resolution"]["predicted_joint_over_fibres"]
+    ax.text(xx[i], 0.6, f"{100.0 * pj['zero'] / pj['fibres']:.0f}% of fibres: 0", ha="center", fontsize=7)
+ax.set_yscale("symlog", linthresh=1)
+ax.set_xticks(xx); ax.set_xticklabels([f"p={p}" for p in ps])
+ax.set_ylabel("predicted joint pairs with fibre 0, per fibre")
+ax.set_title("Joint collisions are blocks: distribution over all rational fibres of the predicted joint pairs (resolved tau)", fontsize=9)
+ax.legend(fontsize=7, ncol=3); ax.grid(axis="y", alpha=0.3)
+fig.tight_layout()
+fig.savefig(os.path.join(HERE, "joint_distribution.svg"))
+fig.savefig(os.path.join(HERE, "joint_distribution.png"), dpi=150)
+plt.close(fig)
+
 # ---------- Results tables (Markdown) ----------
 out = []
 out.append(f"Records: " + ", ".join(f"`records/{os.path.basename(p)}` (sha256 `{sha(p)[:16]}...`)" for p in paths) + f". Enumeration: degree <= {main['dmax']}, height <= {main['hmax']}, tau resolved to degree <= {main['tau_dmax']}.")
@@ -124,14 +161,15 @@ for inst in main["instances"]:
     li = cl["lines"]
     out.append(f"| {inst['p']} | {inst['N']} | {inst['uniqueness_ok']}/{inst['uniqueness_fail']} | {inst['on_curve_ok_fibre0']}/{inst['on_curve_fail_fibre0']} | {fo}/{ff} ({sk}) | {assoc} | {cl['intersection_identity_ok']}/{cl['intersection_identity_fail']} | {tr['fibre0_in_tangent_cone_ok']}/{tr['fibre0_in_tangent_cone_fail']} | {li['fibre0_consistent']}+{li['fibre_t_consistent']}/{li['fibre0_inconsistent']+li['fibre_t_inconsistent']} | {inst['wall_seconds_not_a_benchmark']:.0f} |")
 out.append("")
-out.append("**Table 3. Coverage of E(F_p) by the lift's smooth set at height <= 8 (fibre 0) against controls.** distinct = distinct images among all classes; expected = `N(1-(1-1/N)^n)`.")
+out.append("**Table 3. Coverage of E(F_p) by the lift's smooth set at height <= 8 (fibre 0) against controls.** distinct = distinct images among all 26,641 classes; random = mean, sd, min and max over the random-base arms and how many of them are at or above / at or below the section arm; uniform = `N(1-(1-1/N)^n)` (the arms are not independent uniform draws, so the random arms, not this formula, are the null).")
 out.append("")
-out.append("| p | N | classes | sections distinct | random A | random B | expected random | progression control |")
+out.append("| p | N | sections distinct | random mean (sd) [min, max] | arms >= / <= sections | uniform formula | progression control | sections collision pairs / random mean |")
 out.append("|---|---|---|---|---|---|---|---|")
 for inst in main["instances"]:
+    cs = inst["coverage_summary"]
     arms = {a["name"]: a for a in inst["arms"]}
-    last = lambda a: arms[a]["coverage"][-1]
-    out.append(f"| {inst['p']} | {inst['N']} | {last('sections_fibre0')['classes']} | {last('sections_fibre0')['distinct']} | {last('random_A')['distinct']} | {last('random_B')['distinct']} | {last('sections_fibre0')['random_expected_distinct']:.1f} | {last('arith_progression_positive_control')['distinct']} |")
+    prog = arms["arith_progression_positive_control"]["coverage"][-1]["distinct"]
+    out.append(f"| {inst['p']} | {inst['N']} | {cs['sections_distinct']} | {cs['random_mean']:.1f} ({cs['random_sd']:.1f}) [{cs['random_min']}, {cs['random_max']}] | {cs['random_arms_at_or_above_sections']} / {cs['random_arms_at_or_below_sections']} of {cs['random_arms']} | {cs['uniform_expected_distinct']:.1f} | {prog} | {cs['sections_collision_pairs']} / {cs['random_collision_pairs_mean']:.0f} |")
 out.append("")
 out.append("**Table 4. Collision locus on fibre 0 and joint collisions.** pairs = colliding pairs on fibre 0; tau = distinct difference sections among them (resolved = curve and tangent cone computed, degree <= cut); other rational / non-rational = tangent-cone directions at O other than fibre 0, summed over resolved tau; fibres hit = distinct rational fibres carrying at least one tau block; joint t=1,2,3 = observed / predicted / chance; t* = positive-control fibre with the largest predicted block: predicted / observed / chance.")
 out.append("")
@@ -145,23 +183,32 @@ for inst in main["instances"]:
         if t not in js: return "fibre skipped"
         return f"{js[t]['joint_pairs_observed']} / {js[t]['predicted_from_tau_resolution']} / {fr[t]['chance_expected_joint']:.1f}"
     pc = tr["positive_control_fibre"]
-    pcs = "none" if not pc else (f"t={pc['t']} skipped" if pc.get("skipped") else f"t={pc['t']}: {pc['predicted_joint_pairs']} / {pc['observed_joint_pairs']} / {pc['chance_expected_joint']:.1f}")
+    pcs = "none" if not pc else (f"t={pc['t']} skipped" if pc.get("skipped") else f"t={pc['t']}: {pc['predicted_joint_pairs']} / {pc['observed_joint_pairs']} ({pc['observed_pairs_predicted_by_their_tau']} predicted, {pc['observed_pairs_resolved_not_predicted']} resolved-unpredicted, {pc['observed_pairs_tau_unresolved']} unresolved) / {pc['chance_expected_joint']:.1f}")
     out.append(f"| {inst['p']} | {cl['colliding_pairs_fibre0']} | {tr['distinct_tau']} ({tr['resolved']}) | {tr['pairs_resolved']} of {cl['colliding_pairs_fibre0']} | {tr['other_directions_rational']} / {tr['other_directions_nonrational']} | {tr['other_fibres_hit_distinct']} | {jcell(1)} | {jcell(2)} | {jcell(3)} | {pcs} |")
+out.append("")
+out.append("**Table 4b. Predicted joint collisions with fibre 0 over all p rational fibres t != 0 (resolved tau only).** The mean matches the chance expectation; the median is 0.")
+out.append("")
+out.append("| p | fibres | fibres with 0 | mean | median | q90 | q99 | max | chance expectation at t = 1 |")
+out.append("|---|---|---|---|---|---|---|---|---|")
+for inst in main["instances"]:
+    pj = inst["collision_locus"]["tau_resolution"]["predicted_joint_over_fibres"]
+    fr = {f["t"]: f for f in inst["fibres"]}
+    ch = fr[1]["chance_expected_joint"] if 1 in fr and not fr[1].get("skipped") else float("nan")
+    out.append(f"| {inst['p']} | {pj['fibres']} | {pj['zero']} | {pj['mean']:.1f} | {pj['median']} | {pj['q90']} | {pj['q99']} | {pj['max']} | {ch:.1f} |")
 out.append("")
 if len(runs) > 1:
     out.append("**Table 5. A/A second seed (" + str(runs[1]["seed"]) + "): exact checks and coverage.**")
     out.append("")
-    out.append("| p | N | uniq fail | on-curve fail (all fibres) | identity fail | tc0 fail | lines fail | sections distinct / expected random | joint t=1,2,3 observed = predicted | t*: predicted / observed |")
+    out.append("| p | N | rigidity fail | on-curve fail (all fibres) | identity fail | tangent-cone fail | lines fail | sections distinct vs random mean (sd), arms >= / <= | joint t=1,2,3 observed (resolved pairs all predicted) | t*: predicted / observed (unresolved) |")
     out.append("|---|---|---|---|---|---|---|---|---|---|")
     for inst in runs[1]["instances"]:
         cl = inst["collision_locus"]; tr = cl["tau_resolution"]; li = cl["lines"]
         ff = inst["on_curve_fail_fibre0"] + sum(f["on_curve_fail"] for f in inst["fibres"] if not f.get("skipped"))
-        arms = {a["name"]: a for a in inst["arms"]}
-        s = arms["sections_fibre0"]["coverage"][-1]
-        jm = all(j["joint_pairs_observed"] == j["predicted_from_tau_resolution"] for j in cl["joint"])
+        cs = inst["coverage_summary"]
+        jm = all(j["observed_pairs_not_predicted"] == 0 and j["observed_pairs_predicted_by_their_tau"] == j["predicted_from_tau_resolution"] for j in cl["joint"])
         pc = tr["positive_control_fibre"]
-        pcs = "none" if not pc else (f"skipped" if pc.get("skipped") else f"{pc['predicted_joint_pairs']} / {pc['observed_joint_pairs']}")
-        out.append(f"| {inst['p']} | {inst['N']} | {inst['uniqueness_fail']} | {ff} | {cl['intersection_identity_fail']} | {tr['fibre0_in_tangent_cone_fail']} | {li['fibre0_inconsistent']+li['fibre_t_inconsistent']} | {s['distinct']} / {s['random_expected_distinct']:.1f} | {'yes' if jm else 'NO'} ({', '.join(str(j['joint_pairs_observed']) for j in cl['joint'])}) | {pcs} |")
+        pcs = "none" if not pc else ("skipped" if pc.get("skipped") else f"{pc['predicted_joint_pairs']} / {pc['observed_joint_pairs']} ({pc['observed_pairs_tau_unresolved']})" + ("" if pc["exact_match_on_resolved"] else " MISMATCH"))
+        out.append(f"| {inst['p']} | {inst['N']} | {inst['uniqueness_fail']} | {ff} | {cl['intersection_identity_fail']} | {tr['fibre0_in_tangent_cone_fail']} | {li['fibre0_inconsistent']+li['fibre_t_inconsistent']} | {cs['sections_distinct']} vs {cs['random_mean']:.1f} ({cs['random_sd']:.1f}), {cs['random_arms_at_or_above_sections']} / {cs['random_arms_at_or_below_sections']} | {', '.join(str(j['joint_pairs_observed']) for j in cl['joint'])} ({'yes' if jm else 'NO'}) | {pcs} |")
     out.append("")
 open(os.path.join(HERE, "RESULTS_TABLES.md"), "w").write("\n".join(out) + "\n")
 print("\n".join(out))

@@ -31,10 +31,18 @@ for inst in main["instances"]:
 t2 = table(["p", "N", "rigidity ok/fail", "on-curve fibre 0", "on-curve fibres t", "identity ok/fail", "tangent cone has fibre 0", "lines ok/fail", "wall s (not a benchmark)"], rows)
 rows = []
 for inst in main["instances"]:
+    cs = inst["coverage_summary"]
     arms = {a["name"]: a for a in inst["arms"]}
-    last = lambda a: arms[a]["coverage"][-1]
-    rows.append([inst["p"], inst["N"], last("sections_fibre0")["classes"], last("sections_fibre0")["distinct"], last("random_A")["distinct"], last("random_B")["distinct"], f"{last('sections_fibre0')['random_expected_distinct']:.1f}", last("arith_progression_positive_control")["distinct"]])
-t3 = table(["p", "N", "classes", "sections distinct", "random A", "random B", "expected random", "progression control"], rows)
+    prog = arms["arith_progression_positive_control"]["coverage"][-1]["distinct"]
+    rows.append([inst["p"], inst["N"], cs["sections_distinct"], f"{cs['random_mean']:.1f} ({cs['random_sd']:.1f}) [{cs['random_min']}, {cs['random_max']}]", f"{cs['random_arms_at_or_above_sections']} / {cs['random_arms_at_or_below_sections']} of {cs['random_arms']}", f"{cs['uniform_expected_distinct']:.1f}", prog, f"{cs['sections_collision_pairs']} / {cs['random_collision_pairs_mean']:.0f}"])
+t3 = table(["p", "N", "sections distinct", "random mean (sd) [min, max]", "arms >= / <= sections", "uniform formula", "progression control", "collision pairs sections / random mean"], rows)
+rows = []
+for inst in main["instances"]:
+    pj = inst["collision_locus"]["tau_resolution"]["predicted_joint_over_fibres"]
+    fr = {f["t"]: f for f in inst["fibres"]}
+    ch = fr[1]["chance_expected_joint"] if 1 in fr and not fr[1].get("skipped") else float("nan")
+    rows.append([inst["p"], pj["fibres"], pj["zero"], f"{pj['mean']:.1f}", pj["median"], pj["q90"], pj["q99"], pj["max"], f"{ch:.1f}"])
+t4b = table(["p", "fibres", "fibres with 0", "mean", "median", "q90", "q99", "max", "chance at t = 1"], rows)
 rows = []
 for inst in main["instances"]:
     cl = inst["collision_locus"]; tr = cl["tau_resolution"]
@@ -43,7 +51,7 @@ for inst in main["instances"]:
         if t not in js: return "skipped"
         return f"{js[t]['joint_pairs_observed']} / {js[t]['predicted_from_tau_resolution']} / {fr[t]['chance_expected_joint']:.1f}"
     pc = tr["positive_control_fibre"]
-    pcs = "none" if not pc else (f"t={pc['t']} skipped" if pc.get("skipped") else f"t={pc['t']}: {pc['predicted_joint_pairs']} / {pc['observed_joint_pairs']} / {pc['chance_expected_joint']:.1f}")
+    pcs = "none" if not pc else (f"t={pc['t']} skipped" if pc.get("skipped") else f"t={pc['t']}: {pc['predicted_joint_pairs']} / {pc['observed_joint_pairs']} ({pc['observed_pairs_tau_unresolved']} unresolved) / {pc['chance_expected_joint']:.1f}")
     rows.append([inst["p"], cl["colliding_pairs_fibre0"], f"{tr['distinct_tau']} ({tr['resolved']})", f"{tr['pairs_resolved']}", f"{tr['other_directions_rational']} / {tr['other_directions_nonrational']}", tr["other_fibres_hit_distinct"], jcell(1), jcell(2), jcell(3), pcs])
 t4 = table(["p", "colliding pairs fibre 0", "tau distinct (resolved)", "pairs resolved", "other dirs rational / non-rational", "fibres hit", "joint t=1 obs/pred/chance", "t=2", "t=3", "t* pred/obs/chance"], rows)
 t5 = ""
@@ -52,12 +60,12 @@ if len(runs) > 1:
     for inst in runs[1]["instances"]:
         cl = inst["collision_locus"]; tr = cl["tau_resolution"]; li = cl["lines"]
         ff = inst["on_curve_fail_fibre0"] + sum(f["on_curve_fail"] for f in inst["fibres"] if not f.get("skipped"))
-        arms = {a["name"]: a for a in inst["arms"]}; s = arms["sections_fibre0"]["coverage"][-1]
-        jm = all(j["joint_pairs_observed"] == j["predicted_from_tau_resolution"] for j in cl["joint"])
+        cs = inst["coverage_summary"]
+        jm = all(j["observed_pairs_not_predicted"] == 0 and j["observed_pairs_predicted_by_their_tau"] == j["predicted_from_tau_resolution"] for j in cl["joint"])
         pc = tr["positive_control_fibre"]
-        pcs = "none" if not pc else ("skipped" if pc.get("skipped") else f"{pc['predicted_joint_pairs']} / {pc['observed_joint_pairs']}")
-        rows.append([inst["p"], inst["N"], inst["uniqueness_fail"], ff, cl["intersection_identity_fail"], tr["fibre0_in_tangent_cone_fail"], li["fibre0_inconsistent"] + li["fibre_t_inconsistent"], f"{s['distinct']} / {s['random_expected_distinct']:.1f}", ("yes" if jm else "NO") + " (" + ", ".join(str(j["joint_pairs_observed"]) for j in cl["joint"]) + ")", pcs])
-    t5 = "== A/A second seed " + str(runs[1]["seed"]) + "\n\n" + table(["p", "N", "rigidity fail", "on-curve fail", "identity fail", "tangent-cone fail", "lines fail", "sections distinct / expected", "joint obs = pred (t=1,2,3)", "t* pred / obs"], rows)
+        pcs = "none" if not pc else ("skipped" if pc.get("skipped") else f"{pc['predicted_joint_pairs']} / {pc['observed_joint_pairs']} ({pc['observed_pairs_tau_unresolved']} unresolved)" + ("" if pc["exact_match_on_resolved"] else " MISMATCH"))
+        rows.append([inst["p"], inst["N"], inst["uniqueness_fail"], ff, cl["intersection_identity_fail"], tr["fibre0_in_tangent_cone_fail"], li["fibre0_inconsistent"] + li["fibre_t_inconsistent"], f"{cs['sections_distinct']} vs {cs['random_mean']:.1f} ({cs['random_sd']:.1f}), {cs['random_arms_at_or_above_sections']} / {cs['random_arms_at_or_below_sections']}", ", ".join(str(j["joint_pairs_observed"]) for j in cl["joint"]) + (" (all resolved pairs predicted)" if jm else " (MISMATCH)"), pcs])
+    t5 = "== A/A second seed " + str(runs[1]["seed"]) + "\n\n" + table(["p", "N", "rigidity fail", "on-curve fail", "identity fail", "tangent-cone fail", "lines fail", "sections vs random mean (sd), arms >= / <=", "joint t=1,2,3", "t* pred / obs"], rows)
 
 recs = "; ".join(f"records/{os.path.basename(p)} sha256 {sha(p)}" for p in paths)
 src_sha = sha(os.path.join(ROOT, "native/surface-sections/src/main.rs"))
@@ -100,7 +108,12 @@ Pencil of cubics through eight points of a prime-order curve $E/FF_p$ with sum $
 == Collision locus and joint collisions
 {t4}
 
+Predicted joint collisions with fibre 0 over all rational fibres $t != 0$ (resolved $tau$ only): the mean matches the chance expectation, the median is 0.
+{t4b}
+
 #figure(image("figures/joint_collisions.png", width: 100%), caption: [Joint collisions between fibre 0 and a second fibre: chance expectation under fibre independence, the exact prediction from the tangent cones of the difference sections, and the observation. Random fibres receive none; the positive-control fibre $t^*$ receives exactly its predicted block.])
+
+#figure(image("figures/joint_distribution.png", width: 100%), caption: [Distribution over all rational fibres of the predicted joint collisions with fibre 0: the mean equals the chance expectation, the median is zero, and a few fibres carry blocks of thousands of pairs.])
 
 #figure(image("figures/tau_resolution.png", width: 100%), caption: [Difference sections of colliding pairs by degree, and where their other tangent-cone directions at $O$ point: mostly to non-rational (conjugate) fibres, the rational ones spread over hundreds of fibres.])
 

@@ -968,6 +968,7 @@ fn main() {
     let mut seed = 20261205u64;
     let mut fibres: Vec<u64> = vec![1, 2, 3];
     let mut tau_dmax = 24usize;
+    let mut random_arms = 2usize;
     let mut i = 1;
     while i < args.len() {
         match args[i].as_str() {
@@ -988,6 +989,10 @@ fn main() {
                 i += 1;
             }
             "--enumerate-only" => {}
+            "--random-arms" => {
+                random_arms = args[i + 1].parse().unwrap();
+                i += 1;
+            }
             "--tau-dmax" => {
                 tau_dmax = args[i + 1].parse().unwrap();
                 i += 1;
@@ -1024,7 +1029,7 @@ fn main() {
     let mut out = String::new();
     writeln!(out, "{{").unwrap();
     writeln!(out, "  \"schema\": \"smoothness-fp.surface-sections/v1\",").unwrap();
-    writeln!(out, "  \"seed\": {seed}, \"dmax\": {dmax}, \"hmax\": {hmax}, \"tau_dmax\": {tau_dmax},").unwrap();
+    writeln!(out, "  \"seed\": {seed}, \"dmax\": {dmax}, \"hmax\": {hmax}, \"tau_dmax\": {tau_dmax}, \"random_arms\": {random_arms},").unwrap();
     writeln!(out, "  \"classes_total\": {},", classes.len()).unwrap();
     write!(out, "  \"classes_by_height\": {{").unwrap();
     for (k, h) in heights.iter().enumerate() {
@@ -1207,7 +1212,8 @@ fn main() {
         // ---- controls: random points (two seeds) and arithmetic progression
         let mut arms: Vec<Arm> = Vec::new();
         arms.push(Arm { name: "sections_fibre0".into(), images: images0.clone() });
-        for (ci, cname) in ["random_A", "random_B"].iter().enumerate() {
+        for ci in 0..random_arms {
+            let cname = format!("random_{ci:02}");
             let mut r2 = SplitMix64::new(seed ^ (0x5151 + ci as u64 * 7919 + p));
             let rpts: Vec<Pt> = (0..8).map(|_| curve.random_point(&mut r2)).collect();
             let imgs: Vec<Pt> = classes
@@ -1224,7 +1230,7 @@ fn main() {
                     curve.neg(s)
                 })
                 .collect();
-            arms.push(Arm { name: cname.to_string(), images: imgs });
+            arms.push(Arm { name: cname, images: imgs });
         }
         {
             let mut r3 = SplitMix64::new(seed ^ (0xA9A9 + p));
@@ -1521,15 +1527,32 @@ fn main() {
         let tau_lookup: HashMap<(usize, [i64; 9]), usize> = tau_infos.iter().enumerate().map(|(i, (k, _))| (*k, i)).collect();
         // the fibre with the most predicted joint collisions (a positive control for the joint machinery)
         let mut best: Option<(u64, u64, u64)> = None; // (t, pairs, distinct tau)
+        // deterministic choice: the largest predicted block, ties broken by the smallest t
         for (t, (nt, np)) in &other_fibre_hits {
             if let Some(tt) = t {
-                if best.map_or(true, |b| *np > b.1) {
+                if best.map_or(true, |b| *np > b.1 || (*np == b.1 && *tt < b.0)) {
                     best = Some((*tt, *np, *nt));
                 }
             }
         }
         let inf_hits = other_fibre_hits.get(&None).cloned().unwrap_or((0, 0));
         let fibres_hit = other_fibre_hits.iter().filter(|(t, _)| t.is_some()).count();
+        // distribution over the p rational fibres t != 0 of the predicted joint pairs (resolved tau only)
+        let mut per_fibre: Vec<u64> = other_fibre_hits.iter().filter(|(t, _)| t.is_some()).map(|(_, v)| v.1).collect();
+        per_fibre.sort_unstable();
+        let fibres_total = p as usize; // t in F_p minus t = 0, plus t = infinity
+        let zero_fibres = fibres_total.saturating_sub(per_fibre.len());
+        let pf_sum: u64 = per_fibre.iter().sum();
+        let pf_mean = pf_sum as f64 / fibres_total as f64;
+        let pf_max = per_fibre.last().cloned().unwrap_or(0);
+        let quantile = |q: f64| -> u64 {
+            // quantile over all fibres_total values (zeros first)
+            let idx = ((fibres_total as f64) * q).floor() as usize;
+            if idx < zero_fibres { 0 } else { per_fibre[(idx - zero_fibres).min(per_fibre.len().saturating_sub(1))] }
+        };
+        let pf_median = quantile(0.5);
+        let pf_q90 = quantile(0.9);
+        let pf_q99 = quantile(0.99);
         // verify the positive control fibre exactly
         let control_record = match best {
             None => "null".to_string(),
@@ -1548,7 +1571,26 @@ fn main() {
                     let pairs_t = collision_pairs(&imgs);
                     let total_pairs = n_classes * (n_classes - 1) / 2;
                     let chance = (pairs0 as f64) * (pairs_t as f64) / (total_pairs as f64);
-                    format!("{{\"t\": {tstar}, \"predicted_joint_pairs\": {pred_pairs}, \"distinct_tau\": {ntau}, \"skipped\": false, \"points\": {npts}, \"observed_joint_pairs\": {observed}, \"collision_pairs\": {pairs_t}, \"chance_expected_joint\": {chance:.3}, \"exact_match\": {}}}", observed == pred_pairs)
+                    // split the observed joint pairs: tau resolved and predicted / resolved but not predicted / unresolved
+                    let mut groups: HashMap<(Pt, Pt), Vec<usize>> = HashMap::new();
+                    for (ci, (x, y)) in images0.iter().zip(imgs.iter()).enumerate() {
+                        groups.entry((*x, *y)).or_default().push(ci);
+                    }
+                    let (mut ok, mut notp, mut unres) = (0u64, 0u64, 0u64);
+                    for (_k, idxs) in groups.iter() {
+                        for a in 0..idxs.len() {
+                            for b in (a + 1)..idxs.len() {
+                                let tau = mw_sub(&classes[idxs[a]], &classes[idxs[b]]);
+                                match tau_lookup.get(&(tau.d, tau.m)) {
+                                    Some(&ix) if tau_infos[ix].1.resolved => {
+                                        if tau_infos[ix].1.predicted.iter().any(|(tt, _)| *tt == Some(tstar)) { ok += 1 } else { notp += 1 }
+                                    }
+                                    _ => unres += 1,
+                                }
+                            }
+                        }
+                    }
+                    format!("{{\"t\": {tstar}, \"predicted_joint_pairs\": {pred_pairs}, \"distinct_tau\": {ntau}, \"skipped\": false, \"points\": {npts}, \"observed_joint_pairs\": {observed}, \"observed_pairs_predicted_by_their_tau\": {ok}, \"observed_pairs_resolved_not_predicted\": {notp}, \"observed_pairs_tau_unresolved\": {unres}, \"collision_pairs\": {pairs_t}, \"chance_expected_joint\": {chance:.3}, \"exact_match_on_resolved\": {}}}", ok == pred_pairs && notp == 0)
                 }
             }
         };
@@ -1556,7 +1598,7 @@ fn main() {
         fibre_hit_sorted.sort_by(|a, b| b.1 .1.cmp(&a.1 .1).then(a.0.cmp(&b.0)));
         let top_fibres: Vec<String> = fibre_hit_sorted.iter().take(8).map(|(t, (nt, np))| format!("[{}, {nt}, {np}]", fmt_t(*t))).collect();
         let tau_resolution = format!(
-            "\"tau_resolution\": {{\"tau_dmax\": {tau_dmax}, \"distinct_tau\": {}, \"resolved\": {tau_resolved}, \"unresolved_degree\": {tau_unresolved_degree}, \"curve_not_unique\": {tau_curve_not_unique}, \"fibre0_in_tangent_cone_ok\": {tau_fibre0_ok}, \"fibre0_in_tangent_cone_fail\": {tau_fibre0_fail}, \"pairs_resolved\": {pairs_resolved}, \"pairs_unresolved\": {pairs_unresolved}, \"tau_degree_histogram\": {{{}}}, \"other_directions_rational\": {other_directions_rational}, \"other_directions_nonrational\": {other_directions_nonrational}, \"extra_multiplicity_at_fibre0\": {other_directions_multiplicity_at_fibre0}, \"other_fibres_hit_distinct\": {fibres_hit}, \"fibre_at_infinity_hits\": [{}, {}], \"top_fibres_t_distinct_tau_pairs\": [{}], \"positive_control_fibre\": {control_record}}}",
+            "\"tau_resolution\": {{\"tau_dmax\": {tau_dmax}, \"distinct_tau\": {}, \"resolved\": {tau_resolved}, \"unresolved_degree\": {tau_unresolved_degree}, \"curve_not_unique\": {tau_curve_not_unique}, \"fibre0_in_tangent_cone_ok\": {tau_fibre0_ok}, \"fibre0_in_tangent_cone_fail\": {tau_fibre0_fail}, \"pairs_resolved\": {pairs_resolved}, \"pairs_unresolved\": {pairs_unresolved}, \"tau_degree_histogram\": {{{}}}, \"other_directions_rational\": {other_directions_rational}, \"other_directions_nonrational\": {other_directions_nonrational}, \"extra_multiplicity_at_fibre0\": {other_directions_multiplicity_at_fibre0}, \"other_fibres_hit_distinct\": {fibres_hit}, \"predicted_joint_over_fibres\": {{\"fibres\": {fibres_total}, \"zero\": {zero_fibres}, \"mean\": {pf_mean:.2}, \"median\": {pf_median}, \"q90\": {pf_q90}, \"q99\": {pf_q99}, \"max\": {pf_max}}}, \"fibre_at_infinity_hits\": [{}, {}], \"top_fibres_t_distinct_tau_pairs\": [{}], \"positive_control_fibre\": {control_record}}}",
             tau_infos.len(),
             tau_degree_hist.iter().map(|(d, c)| format!("\"{d}\": {c}")).collect::<Vec<_>>().join(", "),
             inf_hits.0, inf_hits.1,
@@ -1673,6 +1715,23 @@ fn main() {
             writeln!(out, "]}}{}", if ai + 1 < arms.len() { "," } else { "" }).unwrap();
         }
         writeln!(out, "      ],").unwrap();
+        // coverage summary at the full height: the section arm against the empirical null of the random arms
+        {
+            let final_distinct = |arm: &Arm| distinct_by_height(&classes, &arm.images, hmax).last().map(|x| x.2).unwrap_or(0);
+            let sec = final_distinct(&arms[0]);
+            let sec_pairs = collision_pairs(&arms[0].images);
+            let rnd: Vec<usize> = arms.iter().filter(|a| a.name.starts_with("random_")).map(|a| final_distinct(a)).collect();
+            let rnd_pairs: Vec<u64> = arms.iter().filter(|a| a.name.starts_with("random_")).map(|a| collision_pairs(&a.images)).collect();
+            let k = rnd.len().max(1) as f64;
+            let mean = rnd.iter().sum::<usize>() as f64 / k;
+            let var = rnd.iter().map(|&v| (v as f64 - mean).powi(2)).sum::<f64>() / (k - 1.0).max(1.0);
+            let ge = rnd.iter().filter(|&&v| v >= sec).count();
+            let le = rnd.iter().filter(|&&v| v <= sec).count();
+            let pmean = rnd_pairs.iter().sum::<u64>() as f64 / k;
+            writeln!(out, "      \"coverage_summary\": {{\"height\": {hmax}, \"sections_distinct\": {sec}, \"sections_collision_pairs\": {sec_pairs}, \"random_arms\": {}, \"random_distinct\": {:?}, \"random_mean\": {mean:.2}, \"random_sd\": {:.2}, \"random_min\": {}, \"random_max\": {}, \"random_arms_at_or_above_sections\": {ge}, \"random_arms_at_or_below_sections\": {le}, \"random_collision_pairs_mean\": {pmean:.1}, \"uniform_expected_distinct\": {:.2}}},",
+                rnd.len(), rnd, var.sqrt(), rnd.iter().min().cloned().unwrap_or(0), rnd.iter().max().cloned().unwrap_or(0),
+                (n as f64) * (1.0 - (1.0 - 1.0 / n as f64).powi(classes.len() as i32))).unwrap();
+        }
         writeln!(out, "      \"fibres\": [{}],", fibre_records.join(", ")).unwrap();
         writeln!(out, "      {collision_locus},").unwrap();
         writeln!(out, "      \"wall_seconds_not_a_benchmark\": {elapsed:.3}").unwrap();

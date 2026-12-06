@@ -285,17 +285,35 @@ the figures from the JSON (`figures/make_figures.py`).
    check that uses no group law at all).
 6. **Controls for the coverage statistic.** The smooth set of the lift at
    height `<= h` is the image of the classes on fibre `0`. Null arms replace
-   the base points by eight random points (two seeds); the positive control
-   replaces them by the arithmetic progression `g, 2g, ..., 8g`, a maximally
-   structured base whose image set is far smaller. The random-expected number
-   of distinct images is `N (1 - (1 - 1/N)^n)`.
+   the base points by eight random points of `E` (20 arms, seeds derived from
+   the run seed and `p`); the positive control replaces them by the arithmetic
+   progression `g, 2g, ..., 8g`, a maximally structured base whose image set
+   is far smaller. The uniform formula `N (1 - (1 - 1/N)^n)` is printed for
+   orientation only: the images of small-coefficient combinations are not
+   independent uniform draws, so the random arms are the null.
+7. **Distribution of the collision blocks.** For every resolved difference
+   section the rational tangent-cone directions other than fibre `0` are
+   mapped to their fibres, so the predicted number of joint collisions with
+   fibre `0` is known for every rational fibre `t != 0`; the record keeps the
+   zero count, mean, median, 90th and 99th percentiles and maximum over the
+   `p` fibres, the eight largest blocks, and the fibre at infinity. The fibre
+   with the largest block is the positive control; its observed joint pairs
+   are split into those whose difference section is resolved and predicted,
+   resolved and not predicted (must be zero), and unresolved (degree above
+   the cut).
 
 Preregistered predictions (written before the full run; the quick test at
 `p = 1021`, height `<= 6`, degree `<= 10` had already passed the exact checks):
-all exact checks pass at every `p`; coverage of the section images is
-indistinguishable from the random arms and far above the progression control;
-joint collisions on random fibres are zero or a full `tau` block, never the
-chance value.
+all exact checks pass at every `p`; coverage of the section images lies inside
+the spread of the random arms and far above the progression control; joint
+collisions on a random fibre are zero or a full `tau` block, with a per-fibre
+median of zero and a per-fibre mean near the chance value. The last prediction
+follows from Lemma C and one heuristic: the tangent cone of `C_tau` at `O` is a
+binary form of degree `m_9(tau)`, and a form of degree `m >= 1` over `F_p`
+with one prescribed rational root has about one further rational root on
+average, so a kernel element at fibre `0` meets `O` on about one other
+rational fibre, wherever that fibre happens to be. The record tests the
+heuristic directly (rational against non-rational other directions).
 
 ## 6. Results
 
