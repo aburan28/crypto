@@ -74,3 +74,27 @@ Two of the three A1 exclusions are now machine-checked; the third lead that a
 reader would naturally propose next, the multiplier gadget, is quantified and
 alive only in the asymptotic BTN regime, not at p31.  No exponent-level claim
 is made anywhere in this note [pcc:unverified].
+
+## 7. Heuristic multivariate lattice probe (authorised as heuristic, no proof)
+
+With the multivariate question explicitly left open in section 2 (T7),
+this is a small exploratory probe, labelled heuristic: it is data, not a
+theorem, and none of it is used as a claim [pcc:unverified].
+
+Setup (`jm_heur.sage`): m = 3, f(x,y,z) = S_4(x,y,z,x_R) mod p, shifts
+x^a y^b z^c f for a,b,c in [0,2] plus p times the same monomials (54 rows,
+343 columns), weights X^a Y^b Z^c with X = L, LLL, and the test is whether a
+short vector vanishes at the known box point.
+
+| p | p^{1/4} | L | short vectors vanishing at the box point |
+|---|---|---|---|
+| 65537 | 16.0 | 5 | 1 of 20 (positive control, below the bound) |
+| 101 | 3.17 | 5 | 0 of 20 (above the bound) |
+| 101 | 3.17 | 3 | 0 of 20 (borderline) |
+
+The positive control shows the construction can recover a box root when the
+root is well inside the univariate bound; above the bound it finds nothing, in
+line with sections 4 and 6.  This is consistent with, not proof of, the claim
+that a small JM lattice cannot reach density one; a larger lattice at a bigger
+p could behave differently, and the multivariate question remains open
+[pcc:unverified].
