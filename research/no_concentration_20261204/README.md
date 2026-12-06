@@ -875,3 +875,44 @@ hypotheses, not conclusions. The `P = 0` case stays with D1's injectivity.
 
 Reproduction: imports Mathlib only; the commands are at the top of
 `hyperbola_rect_audit_checks.lean`.
+
+The per-row count of section 21, as a theorem about arithmetic
+progressions, is section 24.
+
+## 24. The per-row bound (APInterval.lean — added 2026-12-06)
+
+Section 21's row analysis rests on an elementary fact about an arithmetic
+progression in an interval, now machine-checked.  A row of a fibre count is
+the progression `v ↦ (τ + v s) mod N` of length `M`, and the class is an
+interval of length `L`; `hits` is the set of steps whose value lies in it.
+
+- `hits_card_le`: for `N > 0`, `s > 0`, `τ < N`,
+  `|hits| ≤ (M s / N + 2) (L / s + 1)`.  Each term has a quotient
+  `q = (τ + v s) / N` in a range of `M s / N + 2` values, and for a fixed
+  `q` the terms form an interval of length `L` in steps of `s`, so at most
+  `L / s + 1` of them.
+- `reflect_val`, `hits_reflect`: the same progression is the progression of
+  step `N - s` from `(τ + (M-1) s) mod N`, read backwards;
+  `hits_card_le_rev`: `|hits| ≤ (M (N - s) / N + 2) (L / (N - s) + 1)`.
+- `hits_card_le_real`, `hits_card_le_real_rev`: the real forms
+  `M L / N + M s / N + 2 (L / s) + 2`; `hits_card_le_min`: at most the
+  smaller of the two.
+- Toy: `N = 100`, `M = 50`, `L = 8`, `s = 7`, `τ = 3`, `a = 20`: five hits
+  against the bound ten; with `s = 93` the direct bound is 48 and the
+  reflected one 10.  The constants are not tight: no small instance in a
+  scan of `N ≤ 30`, `M ≤ 40` attains the bound (Python check, this session).
+- Audit: `ap_interval_audit.log` (11 declarations on subsets of the standard
+  three axioms; `toy_rev_direct` uses none).
+
+What this gives section 21.  The `2 p / s` term and its `N - s` twin are
+theorems, not estimates.  In the fibre application
+`M = 2 ^ (d_y)`, `L = p`, `N = 2 ^ l p`: `M L / N = 2 ^ (d_y - l)` and
+`2 L / s = 2 p / s`, so the per-row bound of section 21 is
+`min` of the two forms, summed over the rows.
+
+What this does not do.  It says nothing about the distribution of `s` across
+rows — the `m`-fold form of the bound and that distribution are the open
+part (section 21, and `research/fibre_bilinear_20261206/` section 7).
+
+Reproduction: imports Mathlib only; the commands are at the top of
+`ap_interval_audit_checks.lean`.
