@@ -79,9 +79,14 @@ better than 2^{O(s/sqrt(log s))}).
   own with factor base [1,B^2]; the decomposition search happens in the ~q^2
   group, so the cover-cost exponent applies and the split gives no advantage
   [pcc:unverified].
-- C7: Mumford-representation factor bases for genus 2: measure whether small
-  u-polynomial height gives a cheaper decomposition than x-intervals
-  (expected no; it is the same m-sum in a bigger group).
+- C7 (DONE): Mumford pair factor base (both x-coordinates in [1,B]) on the
+  genus-2 curve y^2 = x^6+3x^4+5x^2+7 over q = 1009 (#J = 950,429): at
+  B = 45 the base has 38 points / 741 pairs and m = 2 density 0.58, so
+  density one needs B ~ sqrt(2) q^{1/2} and the search costs |F| ~ 741 ~ 0.73q,
+  about 12x rho (2 q^{1/2} = 63.5) [pcc:unverified]. The E case at B = 32 has
+  density 1.46 and cost B = 32 ~ q^{1/2}, matching rho. The Mumford factor base
+  is the same m-sum in the ~q^2 group, as the cover-cost lemma predicts
+  [pcc:unverified].
 - C8: x-only covers and Semaev systems with covers: check the degree/count
   bookkeeping (expected closed by the cover-cost lemma).
 

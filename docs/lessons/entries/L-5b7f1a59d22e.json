@@ -1,0 +1,14 @@
+{
+  "action": "do not: the detached process is killed when the tool call ends (four factorint jobs died silently, found by pgrep). Launch each long job as its own Bash call with run_in_background: true, one job per call, and read its output file when notified",
+  "created": "2026-12-06T00:40:55Z",
+  "evidence": [
+    "docs/session-logs/2026-12-06.md (Errors, 00:50 entry); research/cm_p256_curve25519_20261205/gp/disc255_cofactor.out (the relaunched job)"
+  ],
+  "kind": "lesson",
+  "schema": "crypto.lesson/v1",
+  "scope": [
+    "curve-algebra"
+  ],
+  "trigger": "launching a long PARI/GP (or any) job from a Claude Code Bash tool call with nohup ... & so the call can return",
+  "why": "the tool's shell kills its process group on return; nohup/setsid inside the call did not survive in the cloud container"
+}

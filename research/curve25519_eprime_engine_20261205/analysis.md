@@ -19,17 +19,28 @@
 | k | t | E ops/target | E' ops/target | E'/E [95 % CI] | descriptors equal | cost/relation E'/E [95 % CI] (transport charged) | transport share of E' cost |
 |--:|--:|--:|--:|:--|:--|:--|--:|
 | 16 | 4 | 1.355e+07 | 1.355e+07 | 1.000 [1.000, 1.000] | True | 0.782 [0.703, 0.873] | 1.92e-06 |
+| 16 | 5 | 2.396e+08 | 2.396e+08 | 1.000 [1.000, 1.000] | True | 0.973 [0.908, 1.037] | 1.09e-07 |
+| 16 | 6 | 3.768e+09 | 3.768e+09 | 1.000 [1.000, 1.000] | True | 0.957 [0.913, 1.000] | 6.90e-09 |
+| 18 | 4 | 1.157e+07 | 1.157e+07 | 1.000 [1.000, 1.000] | True | 0.855 [0.765, 0.951] | 2.51e-06 |
+| 18 | 5 | 2.023e+08 | 2.023e+08 | 1.000 [1.000, 1.000] | True | 0.920 [0.862, 0.986] | 1.43e-07 |
+| 18 | 6 | 3.031e+09 | 3.031e+09 | 1.000 [1.000, 1.000] | True | 0.887 [0.838, 0.931] | 9.57e-09 |
+| 20 | 4 | 1.157e+07 | 1.157e+07 | 1.000 [1.000, 1.000] | True | 0.856 [0.767, 0.946] | 2.77e-06 |
+| 20 | 5 | 2.023e+08 | 2.023e+08 | 1.000 [1.000, 1.000] | True | 0.910 [0.851, 0.975] | 1.58e-07 |
+| 20 | 6 | 3.031e+09 | 3.031e+09 | 1.000 [1.000, 1.000] | True | 0.888 [0.841, 0.935] | 1.06e-08 |
 
 ## Engine hit rate against the exact census (frame j = 0)
 
 | k | t | arm | targets | hits | expected | z |
 |--:|--:|:--|--:|--:|--:|--:|
+| 16 | 4 | E | 20000 | 50 | 58.5 | -1.11 |
+| 16 | 4 | Ep | 20000 | 45 | 53.6 | -1.18 |
+| 16 | 5 | E | 10000 | 51 | 43.9 | 1.08 |
 
 ## Predictions
 
 - **P1_census_matches_L3**: held [pcc:unverified]
 - **P2_Ep_over_E_coverage**: FAILED [pcc:unverified]
-- **P3_cost_per_target_ratio**: FAILED [pcc:unverified]
+- **P3_cost_per_target_ratio**: held [pcc:unverified]
 - **P4_cost_per_relation_Ep_below_E**: FAILED [pcc:unverified]
 - **P5_engine_hits_match_census**: FAILED [pcc:unverified]
 - **P6_AA_E_vs_E**: held [pcc:unverified]
