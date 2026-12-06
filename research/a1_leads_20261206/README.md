@@ -151,3 +151,29 @@ confirms that the construction's reach at this prime is limited by the lattice
 size needed, not by the shift set as built.  The heuristic therefore remains
 informative only around p ~ 2^16; anything beyond needs a genuinely larger
 construction, and T7 stays open [pcc:unverified].
+## 10. CORRECTION: the section 7-9 "hits" were the zero lattice vector
+
+The success test in sections 7-9 was "a short vector vanishes at the known box
+point".  That test is invalid: the lattice matrices have rank `nrows - 1`
+(the shift rows are linearly dependent once the `p`-scaled monomials are
+included), LLL therefore returns one **zero** row, and the zero polynomial
+vanishes everywhere - including at the box point, with norm 0, so it also
+passes a naive Howgrave-Graham norm check [pcc:unverified].
+
+Re-running with zero rows filtered and the proper Howgrave-Graham condition
+(nonzero vector with l2 norm below `p / sqrt(N)`):
+
+| p | L | deg | nonzero vanishing vectors | genuine (norm < HG) |
+|---|---|---|---|---|
+| 65537 | 5 | 2 | 1 (norm above HG) | 0 |
+| 65537 | 40 | 2 | 0 | 0 |
+| 1048573 | 15 | 4 | 0 | 0 |
+| 1048573 | 101 | 4 | 0 | 0 |
+
+So **no configuration produced a genuine small-root recovery**, not even the
+previously reported "positive control" at p = 65537, L = 5: that vector
+vanished at the box point but its norm exceeded the HG bound, i.e. it was a
+coincidence.  Sections 7, 8, 9 and 9b are therefore withdrawn: the probe is
+uninformative at every size tested, and it says nothing for or against the
+`p^{1/4}` threshold.  T7 remains open, untouched by these experiments
+[pcc:unverified].
