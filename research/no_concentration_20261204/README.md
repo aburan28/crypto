@@ -1465,3 +1465,30 @@ which is the open one.
 
 Reproduction: imports `D2General` (compiled to olean first); the commands
 are at the top of `d2prime_audit_checks.lean`.
+
+Section 34 bounded the D2 residue count; the model link's cube also has high
+free bits.  Section 38 puts them back.
+
+## 38. The D2 input fibre at the model level (D2Model.lean — added 2026-12-06)
+
+The model-link cube is `x = x₀ + a + 2^l·ξ`, `y = y₀ + b + 2^l·η` with
+`a ∈ S_A`, `b ∈ S_B` (any residues below `2^l`), `ξ < Hx`, `η < Hy`.  The
+high parts do not touch the low residue, so every low pair carries `Hx·Hy`
+high assignments and the fibre is `Hx·Hy` copies of the residue count.
+
+- `cube`, `pat` — the cube and the low-`l` pattern of a point.
+- `d2_model_le` — with all products below `p`: the fibre of the pattern `c`
+  is at most `Hx · Hy · (l+2) · 2^(l−1)`.
+- Toys: `l = 2`, `Hx = Hy = 2`, `S_A = S_B = {0}`: four points, all in the
+  class `0`; the bound is `2·2·(2+2)·2^1 = 32`.
+- Audit: `d2_model_audit.log` (3 declarations on subsets of the standard
+  three axioms, no `sorryAx`).
+
+What this gives.  For the D2 (no-wrap) family the model link's input fibre
+is at most `2^(#high free) · (l+2) · 2^(l−1)` at *every* separator
+restriction — this is the chain's `hfib` hypothesis for the D2 rows, at the
+model level rather than at the residue level.  What it does not do: the wrap
+case, where the quotient varies and the pattern is a union of strips.
+
+Reproduction: imports `D2General` (compiled to olean first); the commands are
+at the top of `d2_model_audit_checks.lean`.
