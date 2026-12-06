@@ -57,13 +57,19 @@ better than 2^{O(s/sqrt(log s))}).
 
 ## 4. Queue for the standing loop (one tranche per run)
 
-- C3: j = 1728 curves (y^2 = x^3 + a x) with phi(x,y) = (-x, i y): repeat the
-  generic-scalar check; expected the same (lambda^2 = -1 mod r).
-- C4: supersingular E/F_p: confirm that every endomorphism still acts as a
-  scalar on the cyclic group E(F_p) (order p+1), so the same barrier applies.
-- C5: construct an explicit genus-2 cover of a small E/F_p, count J_C(F_p),
-  and verify the cover-cost lemma numerically (group size, factor base,
-  exponent).
+- C3 (DONE): j = 1728 curve y^2 = x^3 + 199x over p = 10069, prime-order
+  subgroup r = 997: phi(x,y) = (-x, i y) acts as the scalar lambda = 836 on
+  two independent generators, lambda^2 + 1 = 0 mod r [pcc:unverified].  On the
+  full composite-order group the scalar is only determined modulo each
+  point's order (1833 vs 836), which is the same lemma.
+- C4 (DONE): supersingular y^2 = x^3 + 10x + 48 over p = 10069 has #E = p+1 =
+  10070 and cyclic group Z/10070, so every endomorphism restricts to a scalar
+  on it [pcc:unverified]; the same barrier applies.
+- C5 (DONE): genus-2 cover C: y^2 = x^6 + 3x^4 + 5x^2 + 7 over q = 1009 with the
+  degree-2 map (x,y) -> (x^2,y) to E: y^2 = u^3 + 3u^2 + 5u + 7 (#E = 989):
+  #J_C(F_q) = 950,429 vs q^2 = 1,018,081 (ratio 0.9335, within the Hasse-Weil
+  bound), confirming the ~q^2 group growth behind the cover-cost exponent
+  [pcc:unverified].
 - C6: split genus-2 Jacobian (J_C ~ E x E'): check whether the split gives
   any structural advantage for the DLP in E (expected none: the projection
   is a group homomorphism and the DLP stays in E).
