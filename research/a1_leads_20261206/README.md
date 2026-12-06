@@ -136,3 +136,18 @@ p ~ 2^16.  Testing the multivariate question at density one for larger p needs
 a much larger shift set (and a heavier LLL), which is a build of its own; the
 sections above are not evidence for or against the multivariate bound beyond
 p ~ 2^16, and T7 remains open [pcc:unverified].
+### 9b. Strengthening the lattice does not rescue the 2^20 control
+
+Section 9's failure is not a matter of the shift count.  With degree-3 shifts
+(128 rows, 512 columns) at p = 1048573:
+
+| p | L | shifts | vanishing short vectors |
+|---|---|---|---|
+| 1048573 | 15 (well below threshold) | deg 3 | 0 of 20 |
+| 1048573 | 101 (density one) | deg 3 | 0 of 20 |
+
+So the control still fails at p ~ 2^20 even with the larger lattice, which
+confirms that the construction's reach at this prime is limited by the lattice
+size needed, not by the shift set as built.  The heuristic therefore remains
+informative only around p ~ 2^16; anything beyond needs a genuinely larger
+construction, and T7 stays open [pcc:unverified].
