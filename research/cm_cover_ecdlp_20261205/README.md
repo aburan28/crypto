@@ -168,6 +168,24 @@ So at the benchmark prime a j = 0 CM curve gives six independent relation rows
 per decomposition, i.e. 6x fewer decompositions per unit of rank, versus 2x
 on the generic curve from the negation image (C15) [pcc:unverified].
 
+## 2j. C17 (DONE): the rank-tail gain - full-rank cost with 1, 2 and 6 rows per decomposition
+
+p = 1000003, m = 2, collect decompositions until the row matrix reaches full
+column rank (the rank tail included):
+
+  generic y^2 = x^3 - 3x + 1, base 1036:
+      1 row/dec:  3471 decompositions to full rank
+      2 rows/dec (negation image): 1607 decompositions -> 2.16x fewer
+  CM j = 0, y^2 = x^3 + 5, base 960:
+      1 row/dec:  3055 decompositions to full rank
+      6 rows/dec (order-6 orbit): 801 decompositions -> 3.81x fewer
+
+The full-rank cost is dominated by the rank tail (3471 >> 1036), and the
+extra rows cut the tail as well: 2.16x on the generic curve (the negation
+image) and 3.81x on the j = 0 curve (the order-6 orbit) [pcc:unverified].
+These are the numbers to use for the relation-stage budget, not the per-row
+ratios of C12.
+
 ## 3. Decomposition leads (all closed in the p31 programme)
 
 Semaev/lattice (reduction-independent pivot theorem), SAT oracle
@@ -218,7 +236,7 @@ better than 2^{O(s/sqrt(log s))}).
 
 Closed after this file: C1 (CM generic), C2 argument (cover exponent).
 
-Queue status (2026-12-06): C1-C16 all closed. The CM/cover focus is
+Queue status (2026-12-06): C1-C17 all closed. The CM/cover focus is
 exhausted: CM endomorphisms are scalars on E(F_p) (C1, C3, C4), and covers
 - split or not, Mumford or x-only - pay the ~q^2 group price that caps them at
 the generic exponent (C2, C5, C6, C7, C8). The standing loop is idle-safe: it
