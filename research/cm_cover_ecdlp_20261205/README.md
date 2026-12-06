@@ -156,6 +156,18 @@ benchmark, at no extra search cost (the interval base is negation-symmetric)
 curve, including the incumbent; the order-6 CM orbit extends it to ~5x on j=0
 curves (C12/C13).
 
+## 2i. C16 (DONE): the order-6 CM orbit gives 6x at p = 2^31-1 (j = 0 subgroup)
+
+Curve y^2 = x^3 + 5 over p = 2^31-1 (j = 0, p = 1 mod 3), order
+n = 13 * 165188041; work in the prime-order subgroup r = 165188041.  Base =
+orbits of the projected interval points (|F| = 648, density |F|^3/r = 1.65).
+60 decompositions from 240 target trials; 6 orbit rows per decomposition:
+360 rows, rank 360, **rank per decomposition 6.0** [pcc:unverified].  A run
+with 150 decompositions saturated at rank 642/648 (near-full column rank).
+So at the benchmark prime a j = 0 CM curve gives six independent relation rows
+per decomposition, i.e. 6x fewer decompositions per unit of rank, versus 2x
+on the generic curve from the negation image (C15) [pcc:unverified].
+
 ## 3. Decomposition leads (all closed in the p31 programme)
 
 Semaev/lattice (reduction-independent pivot theorem), SAT oracle
@@ -206,7 +218,7 @@ better than 2^{O(s/sqrt(log s))}).
 
 Closed after this file: C1 (CM generic), C2 argument (cover exponent).
 
-Queue status (2026-12-06): C1-C15 all closed. The CM/cover focus is
+Queue status (2026-12-06): C1-C16 all closed. The CM/cover focus is
 exhausted: CM endomorphisms are scalars on E(F_p) (C1, C3, C4), and covers
 - split or not, Mumford or x-only - pay the ~q^2 group price that caps them at
 the generic exponent (C2, C5, C6, C7, C8). The standing loop is idle-safe: it
