@@ -663,3 +663,49 @@ identity `MpNets.card_rect_eq` is unaffected.
 
 Reproduction: as for MpNets.lean (section 18), with MpNets.olean compiled
 first; the commands are at the top of `mp_split_audit_checks.lean`.
+
+Section 20 states what the input pairs of section 18's identity are: a
+rectangle per separator assignment.
+
+## 20. Per separator assignment, the input pairs form a rectangle (MpRect.lean — added 2026-12-06)
+
+The identity of section 18 counts the per-assignment rectangle of a
+network by the input pairs whose solution has that separator restriction.
+This section says what those input pairs are. Same environment as section
+19; audit clean (12 theorems and lemmas on subsets of the standard three
+axioms, no `sorryAx`).
+
+- `input_pairs_rect` — **if the solutions of two input pairs `qA` and `qB`
+  both have restriction `σ`, then so does the solution of the pair whose
+  A-side input bits come from `qA` and whose other input bits come from
+  `qB`** (`mixPairs`). With `qA` and `qB` exchanged this is the other
+  cross. So for every `σ` the input pairs with restriction `σ` form a
+  rectangle for the partition of the input bits into the A side and the
+  rest. The bridge completes the A-side of one solution and the B-side of
+  the other to a solution agreeing with `σ` on the separator; the network
+  being determined, that solution is the solution of its own input pair,
+  which is the mixed pair (the input bits in the separator are the same in
+  both).
+- `copy_*` — the toy, on the copy network of section 19: the split's
+  disjointness and coverage hold, and with `σ = 0` the input pairs with
+  restriction `σ` are `(0, 0)` and `(0, 1)`: a `1 × 2` rectangle.
+
+What this gives the chain. By `MpNets.card_rect_eq` the per-assignment
+rectangle of a network has as many points as these input pairs. So the
+count hypothesis of sections 14 and 17 is, for a network, a statement
+about `M_p` alone: for every separator assignment, at most
+`2 ^ (b + 2ε)` input pairs have a solution with that restriction; and the
+set is a rectangle for the input-bit split `I_A | I_B`, with the input
+bits of the separator fixed. That is the rectangle of section 2, steps
+2–5. Its rows are the A-side input bits: a row fixes `x` when the x-bits
+lie on the A side or in the separator, and the rows with
+`x ∈ {0} ∪ {±2^j}` are the exceptional rows of section 16.
+
+What this does not do. The bound on these rectangles is not shown: it is
+the anti-concentration form (star) with the dispatches of sections 5, 13
+and 16, at the level of the terminal relation. Not stated either: the
+matching of these rectangles to the abstract `rel` of `RectangleFibre.lean`
+and `RectangleExcept.lean`.
+
+Reproduction: as for MpSplit.lean (section 19), with MpSplit.olean compiled
+first; the commands are at the top of `mp_rect_audit_checks.lean`.
