@@ -87,10 +87,21 @@ better than 2^{O(s/sqrt(log s))}).
   density 1.46 and cost B = 32 ~ q^{1/2}, matching rho. The Mumford factor base
   is the same m-sum in the ~q^2 group, as the cover-cost lemma predicts
   [pcc:unverified].
-- C8: x-only covers and Semaev systems with covers: check the degree/count
-  bookkeeping (expected closed by the cover-cost lemma).
+- C8 (DONE): x-only (Kummer) pair bookkeeping on the same genus-2 curve: at
+  B = 45 only 19 x-values carry points, giving 190 x-only pairs and m = 2
+  density 0.038; density one needs B ~ 90 and a search of ~3000 pairs ~ 3q,
+  still worse than rho [pcc:unverified]. The Kummer quotient changes the
+  constants, not the exponent; the m = 2 system has 4 variables of degree 2
+  against 2 variables of degree 2 for E, and the same m-sum solution count
+  [pcc:unverified].
 
 Closed after this file: C1 (CM generic), C2 argument (cover exponent).
+
+Queue status (2026-12-06): C1-C8 all closed. The CM/cover focus is
+exhausted: CM endomorphisms are scalars on E(F_p) (C1, C3, C4), and covers
+- split or not, Mumford or x-only - pay the ~q^2 group price that caps them at
+the generic exponent (C2, C5, C6, C7, C8). The standing loop is idle-safe: it
+re-checks this queue and does not repeat closed items.
 
 ## 5. Record
 
