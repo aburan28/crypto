@@ -3,7 +3,7 @@
 comparison, the per-target F4 cost ratio, and the derived cost-per-relation ratio. Reads analysis.json."""
 import json, os
 import matplotlib
-matplotlib.use("Agg")
+matplotlib.use("Agg"); matplotlib.rcParams["svg.fonttype"] = "none"
 import matplotlib.pyplot as plt
 
 H = os.path.dirname(os.path.abspath(__file__))

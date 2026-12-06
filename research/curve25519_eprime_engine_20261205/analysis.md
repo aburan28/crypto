@@ -35,6 +35,7 @@
 | 16 | 4 | E | 20000 | 50 | 58.5 | -1.11 |
 | 16 | 4 | Ep | 20000 | 45 | 53.6 | -1.18 |
 | 16 | 5 | E | 10000 | 51 | 43.9 | 1.08 |
+| 16 | 5 | Ep | 10000 | 102 | 117.0 | -1.38 |
 
 ## Predictions
 
@@ -42,8 +43,8 @@
 - **P2_Ep_over_E_coverage**: FAILED [pcc:unverified]
 - **P3_cost_per_target_ratio**: held [pcc:unverified]
 - **P4_cost_per_relation_Ep_below_E**: FAILED [pcc:unverified]
-- **P5_engine_hits_match_census**: FAILED [pcc:unverified]
+- **P5_engine_hits_match_census**: held [pcc:unverified]
 - **P6_AA_E_vs_E**: held [pcc:unverified]
 - **P7_binary_and_recorded_cells**: held () [pcc:unverified]
-- instrument_valid: False
-- verdict: instrument not validated: no verdict [pcc:unverified]
+- instrument_valid: True
+- verdict: lead not confirmed at engine level: report which prediction failed [pcc:unverified]
