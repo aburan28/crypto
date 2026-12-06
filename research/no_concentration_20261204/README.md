@@ -785,3 +785,50 @@ hypothesis in Lean.
 Reproduction: as for the Lean files of this directory, with no dependency
 on the others; the commands are at the top of
 `coarse_fibre_audit_checks.lean`.
+
+What the rectangle side of the chain should ask for, given that: section 22.
+
+## 22. The one-sided rectangle bound (RectangleOneSided.lean — added 2026-12-06)
+
+Section 21, item 2. `RectangleFibre.rectangle_bound` asks the fibre bound on
+every row of a rectangle. Its proof does not: it takes one `s ∈ S` to bound
+`T` by `|completes s|` and one `t ∈ T` to bound `S` by `|completesLeft t|`.
+This file states the one-sided form, and the row-exception case that the
+four-row family of `research/fibre_bilinear_20261206/` needs.
+
+- `completes_card_le`, `completesLeft_card_le`: the trivial bounds `card β`
+  and `card α` (in the chain `F = 2 ^ d`).
+- `rectangle_bound_one_sided`: if some `s ∈ S` completes at most `E₁`
+  elements and every `t ∈ T` is completed by at most `E₂`, then
+  `|S| · |T| ≤ E₁ · E₂`. (`rectangle_bound_all_rows_one_column`: the
+  symmetric form, all rows good and one good column.)
+- `rectangle_bound_of_row_exceptions`: at most `R` rows exceed `E₁` (the set
+  `D` contains them), every row is at most `F`, every column at most `E₂`:
+  `|S| · |T| ≤ max (R · F) (E₁ · E₂)`. The second term carries no `R +`
+  factor: that is the sharp form of section 16's row-exception lemma when
+  only one good row is needed.
+- `regime_le`: `d = b / 2 + l`, `b + l ≤ m`, `d ≤ 2 * b - m` imply
+  `l ≤ (b + 1) / 4` (section 21's regime, now machine-checked).
+- `full_fibre_le_budget`: `l ≤ b / 4` puts a full fibre `2 ^ (b/2 + l)`
+  inside `2 ^ (b/2 + b/4)`.
+- Toy, on `Fin 4` with `rel s t ↔ t = 0 ∨ s = t`: the rectangle
+  `univ × {0}` has four points; the one-sided bound with `E₁ = 1` (row `0`
+  completes `{0}`) and `E₂ = 4` (column `0` is completed by all four) is
+  attained; `E₂ = 2` fails, so it is sharp; and `rectangle_bound` with
+  `E = 1` does not apply, because row `1` completes two elements.
+- Audit: `rectangle_one_sided_audit.log` (11 theorems, standard axioms, no
+  `sorryAx`).
+
+What this gives the chain. The hypothesis `hfib` can be weakened from "every
+row of a `Good` rectangle" to "one row per rectangle, with all columns
+bounded" — exactly what the four-row family requires: at most four rows are
+exceptional (`R = 4`, `F = 2 ^ d`, so `R · F ≤ 2 ^ (b + 2)`), and the other
+side of such a rectangle is `Good`. With that, the family costs nothing on
+top of the fibre bound (section 21).
+
+What this does not do. It does not show that a given rectangle has a good
+row: that is the dispatch content. The fibre bound itself is untouched.
+
+Reproduction: as for RectangleFibre.lean (section 12) with RectangleFibre.olean
+compiled first; the commands are at the top of
+`rectangle_one_sided_audit_checks.lean`.
