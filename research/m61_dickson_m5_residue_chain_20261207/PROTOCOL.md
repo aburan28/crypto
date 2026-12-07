@@ -187,8 +187,8 @@ do not imply S3 durability.
   an asymptotic result.
 - **Scaling candidate:** G0 through G3 all complete, exact counters reconcile,
   and complete work is compatible with near-linear growth in B. This justifies
-  a separately frozen larger-B, rank and descent study. Four toy sizes cannot
-  prove an asymptotic bound.
+  a separately frozen larger-B, rank and descent study. Four toy sizes do not
+  establish an asymptotic bound.
 - **Inconclusive:** a censor occurs before enough like-scoped work is exposed to
   distinguish representation growth. Record the precise missing counter or
   solver capability and select a materially different encoding.
