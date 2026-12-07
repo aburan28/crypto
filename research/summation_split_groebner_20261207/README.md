@@ -34,7 +34,7 @@ The native paired runner is `examples/split_domain_matched_bench.rs`. Its
 `native-benchmark/baseline.rs` is the unmodified split-domain implementation
 from commit `2053d28d7827529b3d6cb12ae86d7a76d915609a` (SHA-256
 `f9d1de4430c499dd5721a3cad23ee40dee8a0fc8b18f768d8f4e44bdd4bb6e43`). Both
-arms use the same crate helpers, input data, solver limits and compilation.
+arms use the same crate helpers, input data, solver limits and Cargo profile.
 The 20 checked-in S4 instances use y²=x³+x+1 over the five primes 4099,
 8191, 65519, 2147483647 and 4294967291, with domain sizes 4, 6, 8 and 11.
 `native-benchmark/generate.rs` deterministically generates the inputs from
