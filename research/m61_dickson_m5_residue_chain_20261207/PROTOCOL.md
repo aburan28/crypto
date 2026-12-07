@@ -181,7 +181,7 @@ do not imply S3 durability.
   produces an invalid assignment, or cannot independently certify its miss.
   This rejects this state-variable/grevlex implementation, not all compact
   circuits or solvers.
-- **Finite implementation improvement:** both G1 calls complete and their
+- **Finite lower-prefix outcome:** both G1 calls complete and their
   like-scoped structural/F4 counters are lower than the corresponding censored
   expanded prefixes without any correctness loss. This admits G2, but is not
   an asymptotic result.
