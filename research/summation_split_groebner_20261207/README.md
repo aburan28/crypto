@@ -99,3 +99,8 @@ fixture hash and all errors. A mismatch or failed arm invalidates the
 comparison. The outcome is the aggregate basis-call instruction count on this
 specified toy panel; it is not an end-to-end ECDLP or wall-time speedup.
 A claim of lower wall time additionally needs the isolated timing protocol.
+
+The confirmation fixture generator at this protocol revision has SHA-256
+`915f38dab242d1ad3bd0aad32ec9fb144298051505df271c41f15628e815a884`.
+Its frozen `native-benchmark/confirmation.tsv` has SHA-256
+`b2a3266f5fd866ae0a6e1452f7810c5944e882c24940ea120b0d44ddfbbb4012`.
