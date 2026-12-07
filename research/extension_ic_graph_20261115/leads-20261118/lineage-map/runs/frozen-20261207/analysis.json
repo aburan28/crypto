@@ -1,0 +1,16 @@
+{
+  "schema": "lineage-map.composition/v1",
+  "targets": 128,
+  "bootstrap": {"resamples": 20000, "seed": 20261217, "rng": "xorshift64*, paired cluster over targets", "interval": "percentile 2.5/97.5"},
+  "sums": {"relations_A": 128942854911824, "relations_B": 133658553247814, "relations_C": 124633539358842, "front_B": 147071986657222, "front_C": 138046972768250, "descent_B": 176705474639372, "descent_C": 176705474639372, "la_B": 13270131674794, "la_C": 13270131674794},
+  "R_relations": {"point": 0.932477, "ci95": [0.931611, 0.933384], "median": 0.932485},
+  "R_relations_verdict": "REDUCES",
+  "R_front": {"point": 0.938635},
+  "R_pipeline": {"point": 0.972126, "ci95": [0.970113, 0.973967], "median": 0.972125},
+  "E2E_with_l1c1_descent": {"point": 0.957245, "ci95": [0.955846, 0.958681], "median": 0.957232, "descent_source": "l1c1-cost run 1 targets.tsv C_l1c1"},
+  "R_linear_algebra": {"point": 1.000000, "expected": 1.0},
+  "F_acc": {"inc_delta_sum": 4715698335990, "class": "accounting", "note": "relations(B) - relations(A); the incidence charge the frozen callers dropped"},
+  "C1_effect": {"stick_delta_sum": -9025013888972},
+  "CPU_indicative": {"sum_B": 1723.6, "sum_C": 1673.7, "ratio": 0.9711, "isolation": "none (shared host, one process at a time)"},
+  "standing": "[pcc:unverified]"
+}
