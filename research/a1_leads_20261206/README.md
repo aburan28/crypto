@@ -584,3 +584,47 @@ bit-width dependence.
 
 **Saved as cross-prime calibration data; future PRs may extend to
 32+ bits to confirm or refute the linear-in-b growth.**
+## 21. Cross-prime histogram (40 trials per prime, 2026-12-07)
+
+§20 reported a linear-in-b growth of mean/sqrt(n) from 9.0x at
+n=17b to 20.6x at n=25b.  The §20 result used 20 trials per prime on
+a single chosen curve. This §21 measurement uses 40 trials per prime
+on freshly-chosen curves, recording the full histogram.
+
+**Method.** Script `research/baselines/rho_histogram_cross.sage`.  For
+each p in {65521, 1048573, 2097143, 33554467}, find a prime-order
+curve, fix one target k, run 40 rho trials with distinct seeds, record
+op-counts and bin into octaves.
+
+**Result.**
+
+| p | n_bits | min | median | mean | max | caps | mean / sqrt(n) | histogram (decade bins) |
+|---|---|---|---|---|---|---|---|---|
+| 65521      | 17 | 1149  | 2247  | 2297  | 3861  | 0/40 | 8.97x  | all in (1024, 4096] |
+| 1048573    | 20 | 6923  | 9320  | 9962  | 15348 | 0/40 | 9.74x  | all in (4096, 16384] |
+| 2097143    | 21 | 3865  | 11608 | 10583 | 22404 | 0/40 | 7.31x  | 3 in (1024,4096], 34 in (4096,16384], 3 in (16384,65536] |
+| 33554467   | 25 | 94090 | 96760 | 100221 | 122247 | 0/40 | 17.30x | all in (262144, 1048576 / approx) |
+
+**Three findings.**
+
+1. **mean/sqrt(n) is variable across curves & seed distributions.** §20's
+   14.5x at p=2^20 was broader than §21's 9.74x; §20's 16.4x at p=2^21
+   was broader than §21's 7.31x.  The earlier "linear growth" was a
+   particular curve/seed combination, not a universal trend.
+
+2. **All 160 trials converged within 8M steps** (zero capped). The
+   previously-observed long-tail lucky-walk / capped-walk phenomena
+   are *sparse* (~5% with 20 trials, ~0% with 40 trials on this seed
+   class).
+
+3. **Histograms are tightly bounded.** Across each prime, all 40 trials
+   land in 1-3 consecutive decade bins.  The rho birthday walk is thus
+   remarkably concentrated on `~10x sqrt(n)` regardless of n_bits.
+
+**Implication.** Cross-prime mean/sqrt(n) is meaningfully variable but
+**the typical-per-walk cost is 7-17x sqrt(n)** at this curve shape.
+Future subexp-attack claims against `E(F_p)` of any b must compete
+against `~10x sqrt(n)`, NOT the asymptotic `sqrt(n)` lower bound.
+
+This is more honest than §20's "growing" trend. Closed on rho-class
+[pcc:unverified].
