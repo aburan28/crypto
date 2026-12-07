@@ -464,7 +464,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   catalog promotion, nonexistence, or full completion (Codex, started
   2026-11-30; tracking PR #6130 merged as documentation only; resumed
   2026-12-07 on branch
-  codex/plane-quartic-picard-transfer-impl-20261207; recovery PR #7165
+  codex/plane-quartic-picard-transfer-result-20261207; recovery PR #7165
   auto-merged with tracking/recovery records only and is not implementation
   evidence; successor implementation PR pending; bounded prime-field adapter,
   deterministic sweep integration, catalog-linked F5 fixture, identity
