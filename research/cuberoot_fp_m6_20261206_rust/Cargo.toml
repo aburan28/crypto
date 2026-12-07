@@ -32,5 +32,4 @@ debug = false
 
 [dev-dependencies]
 criterion = "0.8.2"     # micro-benchmarks
-# tests/test_aggregate_schema.rs uses only `serde_json::Value`,
-# which carries serde transitively; no direct `serde = ...` needed.
+serde = { version = "1" } # serde::Deserialize derive for tests/*.rs schema files
