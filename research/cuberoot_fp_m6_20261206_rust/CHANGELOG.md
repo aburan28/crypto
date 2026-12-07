@@ -1,6 +1,6 @@
 # CHANGELOG — Rust port m=6
 
-Thirty-first m=6-lane artifact.  Chronological changelog of the
+Forty-second m=6-lane artifact.  Chronological changelog of the
 Rust port subdirectory's commits since `opencode/cuberoot-fp-20261206`
 was established in December 2026.
 
@@ -24,7 +24,16 @@ was established in December 2026.
 |  v28     | 2dd4177d5c | rust port v28 (STATUS.md refresh to v27)                     |
 |  v29     | 47d772c19e | lane done (LANE_DONE.md on lane top-level)                   |
 |  v30     | 6c914a1d3e | lane session-log catch-up                                    |
-|  v31     | this      | this changelog                                               |
+|  v31     | fffd369c05 | this changelog                                               |
+|  v32     | a3cf48d0d2 | cargo fmt + runbook fmt-check gate                           |
+|  v33     | ce2db755ea | RUNBOOK.md refresh (top-level)                                |
+|  v34     | 315793da3f | README.md refresh to v32                                     |
+|  v35     | 5428bd701f | drop unused serde + rust-toolchain.toml                       |
+|  v36     | 5e60370dfc | Criterion bench suite + runbook bench_no_run gate             |
+|  v37     | 1e9a772eca | cargo audit gate (RustSec advisory scan)                      |
+|  v38     | 9240db5c21 | GH Actions 8-gate workflow                                    |
+|  v39     | 41347da2ef | STATUS.md refresh to v38                                     |
+|  v42     | this       | this changelog refresh through v38                           |
 
 ## Bug fixes recorded
 
@@ -62,6 +71,40 @@ was established in December 2026.
 |  v25     | 21 warnings             |
 |  v26     | clean                   |
 
+## Cross-toolchain portability (post-v35)
+
+Following the v35 cross-toolchain portability fix, the lane passes
+all 8 runbook gates under both:
+
+- Homebrew rustc 1.93.1 (Apple silicon)
+- rustup-stable rustc 1.100.0
+
+## Runbook gates over time
+
+| Artifact | gates in runbook's rust_runner step                    |
+|---------:|:--------------------------------------------------------|
+|  v27     | 4 (build, test, clippy, run_toy_catalog)                |
+|  v32     | 5 (+ cargo fmt --check)                                 |
+|  v36     | 6 (+ cargo bench --no-run, cargo doc)                   |
+|  v37     | 7 (+ cargo audit --no-fetch)                            |
+|  v38     | 8 (no change in the runbook; CI-side GH Actions added)  |
+
+## Criterion bench timings (post-v36)
+
+Recorded on an Apple-silicon box, rustc 1.93.1, `opt-level = 3`,
+sample size 100 with 3 s warm-up:
+
+| Bench                         | Time / iter        |
+|-------------------------------|--------------------|
+| `bsgs_log_F19`                | ~      2 ns        |
+| `cube_root_envelope_F47`      | ~      5 ns        |
+| `qr_sqrt_F47`                 | ~     28 ns        |
+| `add_F19`                     | ~     53 ns        |
+| `cbrt_u64_u64MAX`             | ~     64 ns        |
+| `qr_sqrt_F53`                 | ~     73 ns        |
+| `scalar_F19`                  | ~    257 ns        |
+| `build_factor_base_F53`       | ~ 11,733 ns (~ 12 us) |
+
 ## Notes for archaeologists
 
 - `cargo test --release` runs 14 lib + 8 bin + 1 doc-test (post-v25).
@@ -71,9 +114,15 @@ was established in December 2026.
   `cmp_python.py` (in `src/`), which compares JSON outputs and reports
   `n_match_byte_fields 7/7` along with `n_match_verdict 7/7` and
   `n_match_decoded 7/7`.
-- See `STATUS.md` for the post-v27 status snapshot.
+- See `STATUS.md` for the post-v38 status snapshot.
 - See `README.md` for the build/run commands.
 - See `READER_NOTES.md` for the bug-hunt story.
 - See `HONEST_V6.md` and `V23_FIX_NOTES.md` for archived negatives.
 - See `LANG_CMP.md` for the cross-language comparison transcript.
 - See `v5_RUST_SHORT_CIRCUIT.md` for the v5 op-count justification.
+- See `BENCHMARKS.md` for the post-v36 Criterion bench discography.
+- The m=6 lane runbook (`research/cuberoot_fp_m6_20261206/
+  src/run_runbook.py`) runs the 8 sequential gates inside its
+  `rust_runner` step.
+- The lane's CI workflow (`.github/workflows/m6-lane-8-gate-runbook.yml`)
+  re-runs the same gate stack on every lane-touching PR.
