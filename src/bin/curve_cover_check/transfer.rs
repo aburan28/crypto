@@ -37,7 +37,7 @@
 use super::checker::{Certificate, Field, Model};
 use crypto_lib::prime_hyperelliptic::{
     prime_proof_evidence, prime_proof_status, FieldAdmission, PrimeEllipticPointP,
-    PrimeQuadraticCoverP, PrimeSubgroupTransferStatus, PrimeProofStatus,
+    PrimeProofStatus, PrimeQuadraticCoverP, PrimeSubgroupTransferStatus,
 };
 use num_bigint::BigUint;
 use num_traits::Zero;
@@ -136,10 +136,9 @@ pub(super) fn subgroup_transfer_finding(
         PrimeProofStatus::ProvedU64 | PrimeProofStatus::ProvedPsi13 => {
             (FieldAdmission::Strict, "strict")
         }
-        PrimeProofStatus::UnsupportedWithoutPrimalityCertificate => (
-            FieldAdmission::ProbableStrongMR,
-            "probable_strong_mr",
-        ),
+        PrimeProofStatus::UnsupportedWithoutPrimalityCertificate => {
+            (FieldAdmission::ProbableStrongMR, "probable_strong_mr")
+        }
         // The catalog's own screen accepted this modulus, so the module's
         // stronger screen finding a compositeness witness would be an
         // inconsistency; do not certify, and let the row stay not_tested.
@@ -148,11 +147,7 @@ pub(super) fn subgroup_transfer_finding(
 
     // The certified shift is the certificate's own x-polynomial constant term:
     // x(u) = c + u^2 in ascending encoding.
-    let shift = parse_hex0x(
-        cert.x
-            .first()
-            .ok_or("certificate x polynomial is empty")?,
-    )?;
+    let shift = parse_hex0x(cert.x.first().ok_or("certificate x polynomial is empty")?)?;
 
     let cover = PrimeQuadraticCoverP::try_new_with_admission(
         p.clone(),
@@ -188,7 +183,9 @@ pub(super) fn subgroup_transfer_finding(
             }
             Ok(_) => continue,
             Err(e) => {
-                return Err(format!("subgroup-transfer scalar multiplication failed: {e}"));
+                return Err(format!(
+                    "subgroup-transfer scalar multiplication failed: {e}"
+                ));
             }
         }
     }
@@ -220,8 +217,7 @@ pub(super) fn subgroup_transfer_finding(
         .map_err(|e| format!("pullback computation failed: {e}"))?;
     if pullback.is_identity() {
         return Err(
-            "pullback of the declared generator is trivial: subgroup transfer is refuted"
-                .into(),
+            "pullback of the declared generator is trivial: subgroup transfer is refuted".into(),
         );
     }
 
@@ -238,7 +234,10 @@ pub(super) fn subgroup_transfer_finding(
         PrimeSubgroupTransferStatus::InjectiveIfExactSubgroupOrder {
             degree_inverse_mod_order,
             ..
-        } => ("injective_if_exact_subgroup_order", degree_inverse_mod_order.clone()),
+        } => (
+            "injective_if_exact_subgroup_order",
+            degree_inverse_mod_order.clone(),
+        ),
         PrimeSubgroupTransferStatus::KernelIntersectionUnresolved { common_factor, .. } => {
             // Unreachable for the odd orders this module certifies.
             return Err(format!(

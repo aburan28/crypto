@@ -674,9 +674,7 @@ pub(super) fn catalog(bytes: &[u8]) -> Check<Value> {
                         }
                         Ok(None) => {}
                         Err(e) => {
-                            return Err(format!(
-                                "subgroup-transfer check failure for {slug}: {e}"
-                            ));
+                            return Err(format!("subgroup-transfer check failure for {slug}: {e}"));
                         }
                     }
                 }

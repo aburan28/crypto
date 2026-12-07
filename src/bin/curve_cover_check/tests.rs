@@ -537,8 +537,7 @@ fn p256_declared_generator_transfer_is_tested_probable_field() {
         .iter()
         .find(|r| {
             r["slug"].as_str().is_some_and(|s| {
-                s.ends_with("f188c491")
-                    && s.contains("t89188191154553853111372247798585809583")
+                s.ends_with("f188c491") && s.contains("t89188191154553853111372247798585809583")
             })
         })
         .expect("P-256 registry row");
@@ -553,8 +552,14 @@ fn p256_declared_generator_transfer_is_tested_probable_field() {
     let ev = &finding["subgroup_transfer_evidence"];
     assert_eq!(ev["field_admission"], json!("probable_strong_mr"));
     assert!(ev["field_prime_premise"].is_string());
-    assert_eq!(ev["field_prime_evidence"]["status"], json!("unsupported_without_primality_certificate"));
-    assert_eq!(ev["field_prime_evidence"]["method"], json!("outside_strict_psi13_proof_range"));
+    assert_eq!(
+        ev["field_prime_evidence"]["status"],
+        json!("unsupported_without_primality_certificate")
+    );
+    assert_eq!(
+        ev["field_prime_evidence"]["method"],
+        json!("outside_strict_psi13_proof_range")
+    );
     assert_eq!(ev["witnesses"]["pull_push_identity"], json!(true));
     assert_eq!(ev["witnesses"]["push_pull_identity"], json!(true));
     assert_eq!(ev["witnesses"]["pullback_nontrivial"], json!(true));
