@@ -143,14 +143,39 @@ binary genus-three selection or its historical not-tested fields.
 ## Interpretation and scope
 
 These elementary same-field constructions establish existence. This geometry
-checker performs **no Weil descent to a smaller field**, no subgroup-map
-computation, and no relation-solving or discrete-log benchmark. Its graph
-fields therefore remain `not_tested`/null. Existence carries no speedup or
-vulnerability label. The elliptic factor already accounts for part of the
-cover's Jacobian; its existence alone does not establish cheaper computation
-there. The separate `hyperelliptic-cover transfer` command evaluates induced
-maps within narrower arithmetic boundaries; its results do not retroactively
-change the geometry checker's status fields.
+checker performs **no Weil descent to a smaller field** and no relation-solving
+or discrete-log benchmark. Since 2026-12-07 it also runs an **executable
+subgroup-transfer injectivity certificate** for the prime-field
+`prime_quadratic_pullback_v1` family: for a row whose EC1 representation
+declares a generator `G` and an odd subgroup order `r`, and whose model is
+directly short Weierstrass (rows normalized from Montgomery or Edwards form
+are excluded — the generator's coordinates live in the pre-normalization
+model and coordinate transport is not implemented). A row may carry several
+representations: the first one fully consistent with the row's model
+(generator on the curve, `[r]G = O`) certifies. When no odd-order candidate
+is consistent, the row stays `not_tested` and `subgroup_transfer_evidence`
+records the declared-data inconsistency (`declared_subgroup_data_inconsistent`)
+instead of failing the catalog. For a certified row the checker verifies
+`[r]G = O`, the functorial identities `pi_* pi^* = [2]` and
+`pi^* pi_* = 1 + deck_*`, and the non-triviality of `pi^*(G)` in
+`Jac(C)(F_p)`, then records `subgroup_transfer` as
+`tested_injective_odd_order` (modulus inside the deterministic
+primality-proof range) or `tested_injective_odd_order_probable_field`
+(modulus passed the 16-base strong Miller--Rabin screen with no compositeness
+witness but lies outside that range; every group-theoretic conclusion is then
+conditional on the modulus being prime — the same input-assumption convention
+the `field_check` text already records for the cover geometry). The structured
+witnesses, the primality receipt, and the premises are in each row's
+`subgroup_transfer_evidence`. The order argument (`ord(pi^*(G)) = ord(G)` for
+odd declared order) certifies the transfer map only: solving the transported
+DLP in `Jac(C)(F_p)` remains the open cost question, and `subfield_descent`,
+`dlp_advantage` and the linkage graph's `subgroup_transport` fields remain
+`not_tested`/null. Existence carries no speedup or vulnerability label. The
+elliptic factor already accounts for part of the cover's Jacobian; its
+existence alone does not establish cheaper computation there. The separate
+`hyperelliptic-cover transfer` command evaluates induced maps within narrower
+arithmetic boundaries; its results do not retroactively change the geometry
+checker's status fields.
 
 The separate generated
 [`cover-transfer-assessments.json`](cover-transfer-assessments.json) v2 ledger

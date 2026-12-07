@@ -422,3 +422,150 @@ fn cover_graph_is_content_addressed_and_rejects_wrong_ec1_binding() {
     identify(&mut registry["curves"][0]["representations"][0]);
     assert!(super::links::graph(&registry, &report).is_err());
 }
+
+fn row_with_subgroup(v: Value, generator: [&str; 2], order: &str) -> Value {
+    let raw = v.to_string();
+    let hash = digest(raw.as_bytes());
+    json!({"slug":format!("test-{}",&hash[..8]),
+           "icv1":format!("ICV1:test:{}",&hash[..12]),
+           "model_json":raw,
+           "representations":[{"curve":{
+               "generator":[generator[0],generator[1]],
+               "subgroup_order":order,
+               "cofactor":"1"}}]})
+}
+
+#[test]
+fn strict_field_row_with_odd_declared_order_is_tested_injective() {
+    // E: y^2 = x^3 + x + 1 over GF(7) has exactly 5 points (prime order);
+    // (0,1) generates the whole group, so the declared (generator, order)
+    // pair is exact. p = 7 is inside the strict primality-proof range.
+    let row = row_with_subgroup(prime(7, 1, 1), ["0x0", "0x1"], "5");
+    let input = json!({"schema_version":1,"curves":[row]});
+    let report = catalog(input.to_string().as_bytes()).unwrap();
+    let finding = &report["curves"][0];
+    assert_eq!(finding["status"], json!("verified_over_declared_field"));
+    assert_eq!(
+        finding["subgroup_transfer"],
+        json!("tested_injective_odd_order")
+    );
+    let ev = &finding["subgroup_transfer_evidence"];
+    assert_eq!(ev["field_admission"], json!("strict"));
+    assert!(ev["field_prime_premise"].is_null());
+    assert_eq!(ev["witnesses"]["pull_push_identity"], json!(true));
+    assert_eq!(ev["witnesses"]["push_pull_identity"], json!(true));
+    assert_eq!(ev["witnesses"]["pullback_nontrivial"], json!(true));
+    assert_eq!(
+        ev["subgroup_transfer_status"]["kind"],
+        json!("injective_if_exact_subgroup_order")
+    );
+    assert_eq!(ev["declared_subgroup"]["order_parity"], json!("odd"));
+}
+
+#[test]
+fn even_declared_order_stays_not_tested() {
+    // E: y^2 = x^3 + 1 over GF(5) has 6 points (even order); the injectivity
+    // argument needs the declared order odd, so the row stays not_tested
+    // without any transfer computation.
+    let row = row_with_subgroup(prime(5, 0, 1), ["0x0", "0x1"], "6");
+    let input = json!({"schema_version":1,"curves":[row]});
+    let report = catalog(input.to_string().as_bytes()).unwrap();
+    let finding = &report["curves"][0];
+    assert_eq!(finding["status"], json!("verified_over_declared_field"));
+    assert_eq!(finding["subgroup_transfer"], json!("not_tested"));
+    assert!(finding["subgroup_transfer_evidence"].is_null());
+}
+
+#[test]
+fn inconsistent_declared_generator_is_recorded_not_fatal() {
+    // A row whose only declared generator is off the model curve (y^2=4 vs
+    // x^3+x+1=1 at x=0 over GF(7)) stays not_tested, and the evidence
+    // records the declared-data inconsistency instead of failing the
+    // catalog.
+    let row = row_with_subgroup(prime(7, 1, 1), ["0x0", "0x2"], "5");
+    let input = json!({"schema_version":1,"curves":[row]});
+    let report = catalog(input.to_string().as_bytes()).unwrap();
+    let finding = &report["curves"][0];
+    assert_eq!(finding["status"], json!("verified_over_declared_field"));
+    assert_eq!(finding["subgroup_transfer"], json!("not_tested"));
+    assert_eq!(
+        finding["subgroup_transfer_evidence"]["status"],
+        json!("declared_subgroup_data_inconsistent")
+    );
+}
+
+#[test]
+fn fp224_row_certifies_via_its_consistent_representation() {
+    // The registry row icv1-fp224-t4733100108545601916421827343930821-a120b97a
+    // carries an inconsistent representation (generator off the model) beside
+    // a consistent one; the checker certifies with the consistent one.
+    let registry_bytes = include_bytes!("../../../docs/curves/registry.json");
+    let registry: Value = serde_json::from_slice(registry_bytes).unwrap();
+    let rows = registry["curves"].as_array().unwrap();
+    let row = rows
+        .iter()
+        .find(|r| r["slug"].as_str().is_some_and(|s| s.ends_with("a120b97a")))
+        .expect("fp224 multi-representation row");
+    let input = json!({"schema_version":1,"curves":[row.clone()]});
+    let report = catalog(input.to_string().as_bytes()).unwrap();
+    let finding = &report["curves"][0];
+    assert_eq!(finding["status"], json!("verified_over_declared_field"));
+    assert_eq!(
+        finding["subgroup_transfer"],
+        json!("tested_injective_odd_order_probable_field")
+    );
+    let ev = &finding["subgroup_transfer_evidence"];
+    assert_eq!(ev["field_admission"], json!("probable_strong_mr"));
+    assert_eq!(ev["witnesses"]["pullback_nontrivial"], json!(true));
+    assert_eq!(
+        ev["subgroup_transfer_status"]["kind"],
+        json!("injective_if_exact_subgroup_order")
+    );
+}
+
+#[test]
+fn p256_declared_generator_transfer_is_tested_probable_field() {
+    // The real P-256 registry row (EC1 representation carries the SEC2
+    // generator and the published prime subgroup order). p is outside the
+    // strict primality-proof range, so the finding is conditional on the
+    // modulus being prime — the probable-field admission — and the evidence
+    // records the screen receipt and the premise.
+    let registry_bytes = include_bytes!("../../../docs/curves/registry.json");
+    let registry: Value = serde_json::from_slice(registry_bytes).unwrap();
+    let rows = registry["curves"].as_array().unwrap();
+    let p256 = rows
+        .iter()
+        .find(|r| {
+            r["slug"].as_str().is_some_and(|s| {
+                s.ends_with("f188c491")
+                    && s.contains("t89188191154553853111372247798585809583")
+            })
+        })
+        .expect("P-256 registry row");
+    let input = json!({"schema_version":1,"curves":[p256.clone()]});
+    let report = catalog(input.to_string().as_bytes()).unwrap();
+    let finding = &report["curves"][0];
+    assert_eq!(finding["status"], json!("verified_over_declared_field"));
+    assert_eq!(
+        finding["subgroup_transfer"],
+        json!("tested_injective_odd_order_probable_field")
+    );
+    let ev = &finding["subgroup_transfer_evidence"];
+    assert_eq!(ev["field_admission"], json!("probable_strong_mr"));
+    assert!(ev["field_prime_premise"].is_string());
+    assert_eq!(ev["field_prime_evidence"]["status"], json!("unsupported_without_primality_certificate"));
+    assert_eq!(ev["field_prime_evidence"]["method"], json!("outside_strict_psi13_proof_range"));
+    assert_eq!(ev["witnesses"]["pull_push_identity"], json!(true));
+    assert_eq!(ev["witnesses"]["push_pull_identity"], json!(true));
+    assert_eq!(ev["witnesses"]["pullback_nontrivial"], json!(true));
+    assert_eq!(
+        ev["subgroup_transfer_status"]["kind"],
+        json!("injective_if_exact_subgroup_order")
+    );
+    // The declared order is P-256's published prime subgroup order.
+    assert_eq!(
+        ev["declared_subgroup"]["order"],
+        json!("115792089210356248762697446949407573529996955224135760342422259061068512044369")
+    );
+    assert_eq!(ev["declared_subgroup"]["order_parity"], json!("odd"));
+}
