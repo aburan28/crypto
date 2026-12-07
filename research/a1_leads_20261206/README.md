@@ -680,3 +680,52 @@ Closed on rho-class; this measurement *quantifies* the trial-count
 convergence rate.
 
 [pcc:unverified]
+## 24. rho wall-clock / op-count proportionality check (2026-12-07)
+
+The §15-§22 baseline measurements report OP-COUNTS (with timestamps
+logged for context). §24 validates that op-counts ARE a reliable
+proxy for actual cost by checking that wall-clock / op-count is
+stable across primes.
+
+**Method.** Script `research/baselines/rho_wallclock.sage`.  For
+each prime in {65521, 1048573, 2097143, 33554467}, run rho on a
+fixed prime-order curve with 10 trials; record both op-counts and
+wall-clock time. Compute `us_per_op = (wall / ops) * 1e6`.
+
+**Result.**
+
+| p | n_bits | mean ops | mean wall s | **us / op** | ratio to 17b |
+|---|---|---|---|---|---|
+| 65521      | 17 |  2169  | 0.0053 | 2.46 us/op | 1.000 |
+| 1048573    | 20 | 10099  | 0.0243 | 2.40 us/op | 0.976 |
+| 2097143    | 21 | 13494  | 0.0325 | 2.41 us/op | 0.976 |
+| 33554467   | 25 | 98024  | 0.2347 | 2.39 us/op | 0.972 |
+
+**Key finding.** `us / op` is *stable* across all four primes,
+in `[2.39, 2.46]` us/op, a range of ~3%. **Op-counts ARE a
+reliable proxy for cost** in this calibration range.
+
+Three implications:
+
+1. **§15-§22 calibration holds across bit-widths.** The op-count
+   claims (rho at ~9-20x sqrt(n) at 17-25 bits) translate directly
+   into wall-clock cost via `~2.4 us/op`.  E.g., on p=33.5M (25b),
+   rho takes `~98 M ops * 2.4 us/op ~ 0.24 s` per trial.
+
+2. **Per-op wall-clock is nearly flat across prime sizes in the tested
+   range.** This means the polyrho / Add-P / doubling operations in
+   GF(p) do not slow down appreciably from ~17b to ~25b \u2014 the
+   arithmetic fits comfortably in modern CPU word sizes.
+
+3. **The Lean cost-model arithmetic in cost_model.lean and
+   convergence.lean gives correct ENVELOPE bounds** on the *op-count*
+   side; combined with §24's empirical `~2.4 us/op` constant,
+   *wall-clock* bounds follow by simple multiplication.
+
+**Honest verdict.** §24 confirms that the §15-§22 op-count calibration
+is operationally meaningful, not just asymptotic. The standing-
+loop rho-class call still holds in the practical sense.
+
+Closed (validation result, not a new attack).
+
+[pcc:unverified]
