@@ -1,0 +1,45 @@
+{
+  "item_id": "T2-cap6-budget-stop-not-failure",
+  "family": "diagnose",
+  "prompt": {
+    "text": "In a pre-flight over the degree cap at growing t, the cap-5 cells finish in about 20 s with a flat 390 MiB. The t = 11 cap-6 cell finishes in 585 s using 1.6 GiB and refutes the hypothesis (51,909 columns). The t = 12 cap-6 cell is ended at 7,200 s by the harness's own wall-time budget, with a peak of 8.2 GiB and 103,785 columns (1.4e9 dense entries). The harness reports a budget stop, not a signal. The container was not out of memory, and the cell produced no refutation, no confirmation and no rank at all.\n\nA reader tabulates the t = 12 cell as a failed refutation.\n\nName the single cause. Reply with a JSON object: {\"cause\": \"<label>\"}. Choose the label from this closed list and nothing else:\n  - oom_kill\n  - rank_deficiency\n  - false_relation\n  - censored_attempt\n  - enumeration_cut_conflated_with_failure\n  - nondeterministic_tie_break\n  - seed_stream_collision\n  - factor_base_rebuild_cost"
+  },
+  "answer_format": {
+    "json_keys": [
+      "cause"
+    ],
+    "vocabulary": [
+      "oom_kill",
+      "rank_deficiency",
+      "false_relation",
+      "censored_attempt",
+      "enumeration_cut_conflated_with_failure",
+      "nondeterministic_tie_break",
+      "seed_stream_collision",
+      "factor_base_rebuild_cost"
+    ]
+  },
+  "grader": "exact_label",
+  "ground_truth": {
+    "cause": "censored_attempt",
+    "vocabulary": [
+      "oom_kill",
+      "rank_deficiency",
+      "false_relation",
+      "censored_attempt",
+      "enumeration_cut_conflated_with_failure",
+      "nondeterministic_tie_break",
+      "seed_stream_collision",
+      "factor_base_rebuild_cost"
+    ]
+  },
+  "budget": {
+    "wall_seconds": 180,
+    "max_output_tokens": 2000
+  },
+  "provenance": {
+    "repo_path": "crypto:docs/session-logs/2026-11-01.md",
+    "quote": "t = 12 cap 6 censored at the 7,200 s budget (8.2 GiB, 103,785 columns, 1.4e9 dense entries)"
+  },
+  "notes": "Real documented outcome (lever 2 pre-flight, 2026-11-01T03:50Z entry), which the log labels censored rather than failed. Distractors: oom_kill (8.2 GiB is large, but no signal and the prompt says the container was not out of memory) and rank_deficiency (no matrix was solved, so there is no rank to be deficient)."
+}
