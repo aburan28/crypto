@@ -445,6 +445,18 @@ path = "src/bin/lmfdb_catalog_verify.rs"
 [[bin]]
 name = "lmfdb_isogeny_audit"
 path = "src/bin/lmfdb_isogeny_audit.rs"
+
+# `cynthia_smooth_count` — runs the cynthia-invariant triple search count
+# predicate `tau_p(C, B_0)` on each row of an LMFDB-provenanced toy
+# catalog and emits a per-row drift verdict against the catalog-wide
+# median. Reads the same catalog JSON on stdin as lmfdb_isogeny_audit;
+# emits one row JSON line + one summary line on stdout. The cynthia
+# predicate is non-trivial (`|d1| >= 2` rules out the trivial
+# `(1, 1, x-1)` representation). §4 bridge for PR #7031 (cynthia
+# proposal) and PR #7071 (audit binary's open thread #1).
+[[bin]]
+name = "cynthia_smooth_count"
+path = "src/bin/cynthia_smooth_count.rs"
 # `lab` — an opt-in build profile for long measured runs (assessment
 # 2026-11-10, R8). One codegen unit and thin LTO let the compiler inline
 # across modules (for example the `#[target_feature]` pclmul kernels into
