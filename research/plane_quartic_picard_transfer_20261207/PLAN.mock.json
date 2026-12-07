@@ -9,6 +9,9 @@
   "implementation_merge_commit": "4861e4417a21496bf81b19bc33e3cfcb13aa81f4",
   "ci_closeout_branch": "codex/plane-quartic-transfer-ci-closeout-20261207",
   "ci_closeout_pull_request": 7194,
+  "ci_closeout_merge_commit": "e52d3d190380a8390f797f296eb14aa367503430",
+  "fixture_custody_branch": "codex/plane-quartic-transfer-fixture-custody-20261207",
+  "fixture_custody_pull_request": 7205,
   "objective": "Add one bounded, typed non-hyperelliptic genus-3 Picard transfer family to the standalone curve-transfer sweep without promoting it to a solver or advantage result.",
   "authorization": {
     "fixture_classes": [
@@ -154,12 +157,15 @@
   },
   "validation": {
     "implementation_rebased_onto": "origin/main d8d4b7d864; focused checks rerun after rebase",
-    "ci_closeout_rebased_onto": "origin/main d5943f7c25e4282bca93f2c33d7e6af94730d8ea; closeout validation pending final revision",
+    "ci_closeout_rebased_onto": "origin/main d5943f7c25e4282bca93f2c33d7e6af94730d8ea; PR #7194 then auto-merged before final validation settled",
+    "fixture_custody_rebased_onto": "origin/main 07c0b7faf65c49f0e6554eab0d518bfd51be7909; final-revision validation pending",
     "targeted_rustfmt": "passed",
     "isolated_adapter_tests": "10 passed, 0 failed",
     "curve_transfer_sweep_tests": "35 passed, 0 failed",
     "identity_certificate_replay": "1 passed, 0 failed; IDC1h3ecc1247f9280be3; 32 seeded evaluations over 2^61-1 with proof payload null, so this is reproducible probabilistic checking rather than a formal polynomial proof",
-    "standalone_f5_sweep_replay": "verified one candidate against docs/curves/registry.json",
+    "standalone_f5_sweep_replay": "verified one candidate against docs/curves/registry.json; the closeout replay refreshed only adapter source custody to SHA-256 875b88dc6b29b6e21a0cfae04d016d4f1ab3fa0ee56d671db160825a5a0339a7 and the resulting canonical result digest to 59402cba0714679ee82ba9b5759bfab1524b36cedbbb67f0a716cf641e52afc6",
+    "ci_closeout_intermediate_clippy": "manual Rust-lint run 47926037302 passed clippy (crypto) and clippy (cd_attack) on intermediate closeout head 7a8a498a1c9038cbefe726a312a540b96fa6118e; this is not the final-revision receipt",
+    "ci_closeout_intermediate_release": "manual release run 47926040667 built and smoke-started the Rust binaries on intermediate head 7a8a498a1c9038cbefe726a312a540b96fa6118e, then failed before archive staging because two inherited producer-source tests rejected current-worktree digest drift; it is not a fresh package receipt",
     "native_plan_verifier": "the new WS2-D12 binding, digest, inventory entry, and plan_uid were accepted; the command remains red only on pre-existing origin/main WS2-D1 and WS2-D9 digest drift",
     "research_gate": "passed against origin/main with zero PCC claims touched",
     "benchmark_sparse_gate": "inherited main-history failure only: unchanged 20261105T0828Z-icb-large-prime-n53-s1-archive record has no successful integer exit code; this branch adds or edits no benchmark record or benchmark entry",

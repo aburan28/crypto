@@ -475,9 +475,13 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   corpus, validation, PCC, Rust check, formatting, scope, parity, software and
   size checks passed; the global smoke job later passed, but the original
   oversized image failed `artifacts` and inherited unrelated Rust debt failed
-  `clippy (crypto)`; closeout branch
-  codex/plane-quartic-transfer-ci-closeout-20261207, draft PR #7194, carries
-  those two repairs,
+  `clippy (crypto)`; closeout PR #7194 supplied both repairs and its manually
+  dispatched maintained-Clippy run passed, but repository automation
+  auto-merged it as `e52d3d1903` while final custody validation was still in
+  progress; successor branch
+  codex/plane-quartic-transfer-fixture-custody-20261207, draft PR #7205,
+  carries the resulting deterministic F5 source-digest fixture refresh and
+  final package replay,
   while arbitrary-class pushforward, the production-independent F5
   divisor-map oracle, characteristic two, extension fields, additional
   infinity configurations, catalog-wide subgroup evidence, cryptanalysis
