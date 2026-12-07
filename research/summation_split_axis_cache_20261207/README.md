@@ -63,3 +63,26 @@ executable, `VALGRIND_LIB` directory and run directory as arguments. It creates
 a new `cases/` directory. Run it under the repository benchmark recorder and
 retain failures; this producer-written model is not an independent signed
 replay or a substitute for isolated timing.
+
+## Local model result
+
+The [report](run-20261207T2336Z/report.pdf) and adjacent files retain the
+producer-checked simulation. All eight cases returned matching full bases.
+Candidate instructions were lower in all eight, while simulated L1 data
+misses were higher in all eight, with candidate/baseline ratios from 1.068
+to 24.998. Baseline repeats matched for instructions and modeled data-cache
+misses. A second producer-written Rust verifier re-read the case files and
+rejected one changed count in a copy. This is a cache-model warning, not a
+measured wall-time regression, and has not had independent review.
+`[pcc:unverified]`
+
+The verifier source is `run-20261207T2336Z/verify.rs` and uses the repository
+`sha2` dependency. Its SHA-256 is
+`29ecc2608a9db38d6ac046014e2fafb0d48b1aa58323a1a7ef8a89aa56b33a50`.
+After building a `sha2`-using example, set `SHA2_RLIB` and `DEPENDENCY_DIR`
+to the matching compiled library and dependency directory, then run:
+
+```sh
+rustc --edition=2021 -O research/summation_split_axis_cache_20261207/run-20261207T2336Z/verify.rs --extern "sha2=$SHA2_RLIB" -L "dependency=$DEPENDENCY_DIR" -o /tmp/axis-cache-verify
+/tmp/axis-cache-verify research/summation_split_axis_cache_20261207/fixtures.tsv research/summation_split_axis_cache_20261207/run-20261207T2336Z
+```
