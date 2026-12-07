@@ -1,0 +1,426 @@
+{
+  "schema": "prime31.kummer-pair-qfff-execution/v1",
+  "source_commit": "ef327d82edd603ba67da73dc33b76cead7bdb3f3",
+  "execution_commit": "5268b86d1865784e42027b4338e95455c7467ff6",
+  "base_size": 2,
+  "arm": "disjunction-split",
+  "target_kind": "planted",
+  "target_index": 3,
+  "status": "sat",
+  "disposition": "verified_sat",
+  "preflight_sha256": "12b70d031ca7bf714f58cc3a460d550f89e5261567a0d171805343f47053a30b",
+  "formula": {
+    "sha256": "e4793ca69a27c9765b08d4a8d1811a96690551f99fd9a263a53983d23faa933a",
+    "blake3": "2ddb6855ccb928b9fd87a7e4743f6186dc3010cd4b043cc318ed24af70e00f82",
+    "bytes": 2486,
+    "deterministic_repeat_equal": true,
+    "receipt_sha256": "5eb5c394402d70ab1f479286f03361723abe2f41da6a2bde7482c9ba4cfe0b5b"
+  },
+  "setup": {
+    "field_variables": 6,
+    "boolean_variables": 6,
+    "assertions": 9,
+    "local_kummer_relations": 3,
+    "pair_domain_entries": [
+      8,
+      8,
+      8,
+      8
+    ],
+    "pair_finite_roots": [
+      8,
+      8,
+      8,
+      8
+    ],
+    "pair_infinity_entries": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "product_factors": 0,
+    "maximum_domain_degree": 1,
+    "maximum_product_depth": 0,
+    "domain_disjuncts": 32,
+    "smt_list_nodes": 182,
+    "pair_construction_probes": 64,
+    "pair_point_add_calls": 64,
+    "pair_point_neg_calls": 64,
+    "pair_retained_entry_bytes": 5629,
+    "query_bytes": 2486,
+    "query_sha256": "e4793ca69a27c9765b08d4a8d1811a96690551f99fd9a263a53983d23faa933a",
+    "forbidden": {
+      "secret_scalars_consumed": 0,
+      "witness_indices_or_signs_consumed_by_solver": 0,
+      "four_slot_entries": 0,
+      "half_table_entries": 0,
+      "complete_selector_assignments_enumerated_by_solver": 0,
+      "hidden_generic_fallbacks": 0
+    }
+  },
+  "formula_setup_resources": {
+    "user_seconds": 0.00,
+    "system_seconds": 0.00,
+    "elapsed_seconds": 0.00,
+    "max_rss_kib": 1308,
+    "exit_status": 0
+  },
+  "determinism_repeat_resources": {
+    "user_seconds": 0.00,
+    "system_seconds": 0.00,
+    "elapsed_seconds": 0.00,
+    "max_rss_kib": 1244,
+    "exit_status": 0
+  },
+  "solver": {
+    "exit_status": 0,
+    "command_sha256": "6f9af89ec898b9d85d7db174ad4caa72d40bf2fb4ca0b927a297630b6d969f4c",
+    "stdout_sha256": "7a1a306ff18bff8847dabca8367d3389fd7cb51a1518a69c24337d5976843ceb",
+    "stderr_sha256": "af49d00356f389e642c631d6bbaad52328a1d42bd16a65369096ca91d9478565",
+    "statistics_sha256": "57df157e5b5b0f1d052de337696d405953b31e1530c500f2cad865f1c8d6ae27",
+    "resources": {
+      "user_seconds": 17.01,
+      "system_seconds": 0.29,
+      "elapsed_seconds": 17.38,
+      "max_rss_kib": 40752,
+      "exit_status": 0
+    },
+    "counter_availability": {
+      "resource_steps": {
+        "status": "available",
+        "matches": [
+          {
+            "key": "resource::resourceUnitsUsed",
+            "value": "929713"
+          },
+          {
+            "key": "resource::steps::inference-id",
+            "value": "{ FF_LEMMA: 6614 }"
+          },
+          {
+            "key": "resource::steps::resource",
+            "value": "{ BvSatStep: 612, CnfStep: 6631, DecisionStep: 13279, PreprocessStep: 35, RewriteStep: 875974, TheoryCheckStep: 19953, TheoryFullCheckStep: 6615 }"
+          }
+        ]
+      },
+      "decisions": {
+        "status": "available",
+        "matches": [
+          {
+            "key": "cadical::propagator::notify_new_decision",
+            "value": "6664"
+          }
+        ]
+      },
+      "conflicts": {
+        "status": "available",
+        "matches": [
+          {
+            "key": "theory::ff::conflicts",
+            "value": "6614"
+          },
+          {
+            "key": "theory::ff::inferencesConflict",
+            "value": "{ FF_LEMMA: 6614 }"
+          }
+        ]
+      },
+      "lemmas": {
+        "status": "unavailable",
+        "value": null,
+        "reason": "no cvc5 1.4.2 statistic key matched /lemma/; raw stderr is retained"
+      },
+      "gb_calls": {
+        "status": "available",
+        "matches": [
+          {
+            "key": "theory::ff::num_gb_runs",
+            "value": "6655"
+          },
+          {
+            "key": "theory::ff::time_gb_runs",
+            "value": "10080ms"
+          }
+        ]
+      },
+      "reductions": {
+        "status": "unavailable",
+        "value": null,
+        "reason": "no cvc5 1.4.2 statistic key matched /(finite.?field|theory::ff|ff::|gb).*reduc/; raw stderr is retained"
+      },
+      "splits": {
+        "status": "unavailable",
+        "value": null,
+        "reason": "no cvc5 1.4.2 statistic key matched /(finite.?field|theory::ff|ff::).*split|split/; raw stderr is retained"
+      },
+      "basis_or_monomial_maxima": {
+        "status": "unavailable",
+        "value": null,
+        "reason": "no cvc5 1.4.2 statistic key matched /(basis|monomial).*(max|size)|max.*(basis|monomial)/; raw stderr is retained"
+      },
+      "memory": {
+        "status": "unavailable",
+        "value": null,
+        "reason": "no cvc5 1.4.2 statistic key matched /memory|resident|rss/; raw stderr is retained"
+      }
+    }
+  },
+  "recorder": {
+    "exit_status": 0,
+    "resources": {
+      "user_seconds": 0.00,
+      "system_seconds": 0.00,
+      "elapsed_seconds": 0.00,
+      "max_rss_kib": 1348,
+      "exit_status": 0
+    }
+  },
+  "independent_verifier": {
+    "exit_status": 0,
+    "resources": {
+      "user_seconds": 0.22,
+      "system_seconds": 0.00,
+      "elapsed_seconds": 0.22,
+      "max_rss_kib": 1644,
+      "exit_status": 0
+    },
+    "evidence_consistent": true,
+    "solver_answer_verified": true
+  },
+  "candidate_run": {
+    "schema": "prime31.kummer-pair-qfff-run/v1",
+    "source_commit": "ef327d82edd603ba67da73dc33b76cead7bdb3f3",
+    "arm": "disjunction-split",
+    "encoding": "disjunction",
+    "case_id": "prime31-w8-b2-planted-03",
+    "target_kind": "planted",
+    "target_index": 3,
+    "public_target": {
+      "x": 1549087186,
+      "y": 303067662
+    },
+    "base_size": 2,
+    "formula_sha256": "e4793ca69a27c9765b08d4a8d1811a96690551f99fd9a263a53983d23faa933a",
+    "solver_stdout_sha256": "7a1a306ff18bff8847dabca8367d3389fd7cb51a1518a69c24337d5976843ceb",
+    "status": "sat",
+    "model": {
+      "pair_states": [
+        {
+          "infinity": false,
+          "x": 254499976
+        },
+        {
+          "infinity": false,
+          "x": 2019979313
+        },
+        {
+          "infinity": false,
+          "x": 65410250
+        },
+        {
+          "infinity": false,
+          "x": 1263703651
+        }
+      ],
+      "hidden_states": [
+        {
+          "infinity": false,
+          "x": 356992263
+        },
+        {
+          "infinity": false,
+          "x": 541152053
+        }
+      ],
+      "selected_entries": [
+        0,
+        7,
+        0,
+        5
+      ]
+    },
+    "recovery": {
+      "selected_entries": [
+        0,
+        7,
+        0,
+        5
+      ],
+      "representative_negation_mask": 9,
+      "indices": [
+        0,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        1
+      ],
+      "signs": [
+        true,
+        true,
+        false,
+        true,
+        false,
+        false,
+        true,
+        false
+      ],
+      "masks_tested": 10,
+      "replay_point_add_calls": 48
+    },
+    "candidate_domain_membership": true,
+    "candidate_kummer_relations": true,
+    "candidate_affine_replay": true,
+    "statistics": {
+      "field_variables": 6,
+      "boolean_variables": 6,
+      "assertions": 9,
+      "local_kummer_relations": 3,
+      "pair_domain_entries": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "pair_finite_roots": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "pair_infinity_entries": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "product_factors": 0,
+      "maximum_domain_degree": 1,
+      "maximum_product_depth": 0,
+      "domain_disjuncts": 32,
+      "smt_list_nodes": 182,
+      "pair_construction_probes": 64,
+      "pair_point_add_calls": 64,
+      "pair_point_neg_calls": 64,
+      "pair_retained_entry_bytes": 5629,
+      "query_bytes": 2486,
+      "query_sha256": "e4793ca69a27c9765b08d4a8d1811a96690551f99fd9a263a53983d23faa933a",
+      "forbidden": {
+        "secret_scalars_consumed": 0,
+        "witness_indices_or_signs_consumed_by_solver": 0,
+        "four_slot_entries": 0,
+        "half_table_entries": 0,
+        "complete_selector_assignments_enumerated_by_solver": 0,
+        "hidden_generic_fallbacks": 0
+      }
+    },
+    "forbidden": {
+      "secret_scalars_consumed": 0,
+      "witness_indices_or_signs_consumed_by_solver": 0,
+      "four_slot_entries": 0,
+      "half_table_entries": 0,
+      "complete_selector_assignments_enumerated_by_solver": 0,
+      "hidden_generic_fallbacks": 0
+    },
+    "pcc": "unverified"
+  },
+  "verification": {
+    "arm": "disjunction-split",
+    "b2_complete_signed_assignments": 65536,
+    "b2_direct_output_count": 5625,
+    "b2_pair_equals_direct": true,
+    "b2_pair_output_count": 5625,
+    "base_size": 2,
+    "evidence_consistent": true,
+    "forbidden_zero": true,
+    "formula_sha256": "e4793ca69a27c9765b08d4a8d1811a96690551f99fd9a263a53983d23faa933a",
+    "independent_affine_replay": true,
+    "independent_domain_membership": true,
+    "independent_exact_truth": true,
+    "independent_implementation": "standalone u128 field/affine arithmetic, panel, pair domains, formula reconstruction, and affine-lift AddK; no candidate arithmetic imports",
+    "independent_kummer_relations": true,
+    "independent_recovery": {
+      "indices": [
+        0,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        1
+      ],
+      "masks_tested": 10,
+      "replay_point_add_calls": 48,
+      "representative_negation_mask": 9,
+      "selected_entries": [
+        0,
+        7,
+        0,
+        5
+      ],
+      "signs": [
+        true,
+        true,
+        false,
+        true,
+        false,
+        false,
+        true,
+        false
+      ]
+    },
+    "mutations": {
+      "all_required_mutations_rejected": true,
+      "curve_a_mutation_rejected": true,
+      "curve_b_mutation_rejected": true,
+      "domain_factor_mutation_rejected": true,
+      "formula_factor_mutation_rejected": true,
+      "hidden_state_mutations_rejected": 2,
+      "hidden_state_mutations_required": 2,
+      "infinity_flag_mutations_rejected": 6,
+      "infinity_flag_mutations_required": 6,
+      "model_field_mutations_rejected": 6,
+      "model_field_mutations_required": 6,
+      "pair_state_mutations_rejected": 4,
+      "pair_state_mutations_required": 4,
+      "recovered_index_mutation_rejected": true,
+      "recovered_sign_mutation_rejected": true,
+      "target_mutation_rejected": true
+    },
+    "pcc": "unverified",
+    "query_receipt_sha256": "5eb5c394402d70ab1f479286f03361723abe2f41da6a2bde7482c9ba4cfe0b5b",
+    "run_sha256": "fbcba7a5b53b4db372651b04466c893ee992b2710d83d8c886d6396a23a2d160",
+    "schema": "prime31.kummer-pair-qfff-independent-verification/v1",
+    "solver_answer_verified": true,
+    "solver_stdout_sha256": "7a1a306ff18bff8847dabca8367d3389fd7cb51a1518a69c24337d5976843ceb",
+    "source_commit": "ef327d82edd603ba67da73dc33b76cead7bdb3f3",
+    "target_index": 3,
+    "target_kind": "planted",
+    "toy_addk_matches_affine_lifts": true,
+    "toy_addk_triples_exhausted": 5832
+  },
+  "binaries": {
+    "candidate_sha256": "016d593af3861679a4c634f14fad484d90c4152361a2edca63ff2cf826e58b29",
+    "verifier_sha256": "a7bb08864b4940c6686dc0411f947e38c656538d86969db8f5b592abdf83a601",
+    "cvc5_sha256": "754bc9abb49bcd2ae095bf07a9ba2f68759bf0f232e71f601ac642f802a59fc8",
+    "gnu_time_sha256": "c4e3d28726bb947aad8d85ce321afeea93dba03e4de738f283c434bc1e5b042d"
+  },
+  "limits": {
+    "formula_wall_seconds": 60,
+    "solver_internal_milliseconds": 60000,
+    "solver_outer_wall_seconds": 65,
+    "address_space_bytes": 4294967296,
+    "resource_step_cap": 100000000,
+    "threads": 1,
+    "retries": 0
+  },
+  "expected_label_consumed_by_solver": false,
+  "forbidden_counters_all_zero": true,
+  "custody": "git-only",
+  "checkpoint_s3_admitted": false,
+  "pcc": "unverified"
+}

@@ -1,0 +1,14 @@
+{
+  "action": "the returned polynomial is in the variable y, not x: use variable(P) (or polrootsmod, which ignores the name) instead of subst(P, x, ...); otherwise a membership test silently returns a non-zero polynomial and reads as false",
+  "created": "2026-12-06T00:40:56Z",
+  "evidence": [
+    "research/cm_p256_curve25519_20261205/gp/cm_main.out vs the superseded run (session log 2026-12-06, Errors)"
+  ],
+  "kind": "lesson",
+  "schema": "crypto.lesson/v1",
+  "scope": [
+    "curve-algebra"
+  ],
+  "trigger": "evaluating a PARI modular polynomial at a j-invariant, polmodular(l, 0, Mod(j, p)), and substituting into or reading off the result",
+  "why": "a false negative 'j' is not a root of Phi_2(X, j)' in the first clean transcript, contradicted by the root list of the same polynomial"
+}
