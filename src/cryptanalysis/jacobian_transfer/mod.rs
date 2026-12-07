@@ -1383,11 +1383,18 @@ mod tests {
                 .collect();
             rows.sort_by_key(|(k, _)| *k);
             assert_eq!(rows.len(), 5, "{name}");
-            assert_eq!(rows.iter().map(|(k, _)| *k).collect::<Vec<_>>(), vec![2, 3, 4, 5, 6], "{name}");
+            assert_eq!(
+                rows.iter().map(|(k, _)| *k).collect::<Vec<_>>(),
+                vec![2, 3, 4, 5, 6],
+                "{name}"
+            );
             for w in rows.windows(2) {
                 let (k1, r1) = w[0];
                 let (k2, r2) = w[1];
-                assert!(r2 < r1, "{name}: ratio must deepen strictly with n ({k1}->{k2}: {r1} -> {r2})");
+                assert!(
+                    r2 < r1,
+                    "{name}: ratio must deepen strictly with n ({k1}->{k2}: {r1} -> {r2})"
+                );
             }
         }
     }
