@@ -16,6 +16,12 @@ pub struct Poly {
     pub n: usize,
 }
 
+impl Default for Poly {
+    fn default() -> Self {
+        Poly::zero()
+    }
+}
+
 impl Poly {
     #[inline]
     pub const fn zero() -> Self {
@@ -92,6 +98,22 @@ impl Poly {
             p.c[d] = coeff;
             p.n = d + 1;
         }
+        p
+    }
+
+    /// Create a random polynomial of the given degree.
+    pub fn random(degree: usize, fp: &Fp, rng: &mut impl rand::RngCore) -> Self {
+        let mut p = Poly::zero();
+        if degree >= CAP {
+            return p;
+        }
+        // Generate random coefficients in [0, p)
+        for i in 0..=degree {
+            let val = (rng.next_u64() % fp.p) as u64;
+            p.c[i] = val;
+        }
+        p.n = degree + 1;
+        p.trim();
         p
     }
 
@@ -577,6 +599,24 @@ impl Poly {
         } else {
             vec![(self.clone(), 1)]
         }
+    }
+
+    /// Check if this polynomial is the constant 1.
+    pub fn is_one(&self) -> bool {
+        self.n == 1 && self.c[0] == 1
+    }
+
+    /// Modular inverse using extended Euclidean algorithm.
+    /// Returns None if the inverse doesn't exist (gcd != 1).
+    pub fn inv_mod(&self, m: &Poly, fp: &Fp) -> Option<Poly> {
+        let (g, s, _) = Poly::xgcd(self, m, fp);
+        // Check if g is a unit (constant nonzero)
+        if g.n != 1 {
+            return None;
+        }
+        // Normalize: we want s * self ≡ 1 (mod m)
+        let g_inv = fp.inv(g.c[0]);
+        Some(s.scale(g_inv, fp).rem(m, fp))
     }
 }
 

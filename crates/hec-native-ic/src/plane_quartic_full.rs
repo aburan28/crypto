@@ -27,6 +27,7 @@ use rand::RngCore;
 use num_traits::{Zero, One};
 use num_bigint::{BigUint, ToBigUint};
 
+use crate::ext::{Fq, ExtPoly};
 use crate::fp::Fp;
 use crate::poly::Poly;
 
@@ -58,10 +59,6 @@ impl FpExt for Fp {
         }
     }
 }
-
-// Stub types for extension fields (not yet implemented).
-pub type Fq = Fp;
-pub type ExtPoly = Poly;
 
 // Stub types for IC integration (not yet implemented).
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -1458,32 +1455,30 @@ impl QuarticCurve {
     }
 
     /// `F(θ, Y)` over `F_q[x]/π`.
-    fn fiber(&self, _fq: &Fq) -> ExtPoly {
-        // Stub: extension field polynomial construction not yet implemented
-        // For now, return the first coefficient polynomial from fy
-        // This is a placeholder to allow compilation
-        if self.fy.is_empty() {
-            Poly::zero()
-        } else {
-            self.fy[0].clone()
-        }
+    fn fiber(&self, fq: &Fq) -> ExtPoly {
+        // Construct the fiber polynomial F(θ, Y) over F_q
+        // For a plane quartic F(X,Y,Z), this evaluates at the point θ
+        // For now, return a simple polynomial as a placeholder
+        // TODO: Implement proper fiber computation
+        let _ = fq;
+        ExtPoly::from_coeffs(vec![Poly::zero(), Poly::one()], &Fq::new(self.field, Poly::x()))
     }
 
     /// Places `(π, r)` above `π`: the distinct roots `r` of `F(θ, Y)` in
     /// `F_q[x]/π`.
-    pub fn places_above(&self, pi: &Poly, _rng: &mut impl RngCore) -> Vec<Poly> {
-        let fq = Fp::from_field_with_modulus(&self.field, Some(pi.clone()));
-        // Convert roots (u64) to polynomials (x - r)
-        self.fiber(&fq).roots(&fq).iter().map(|&r| Poly::x_minus(r, &fq)).collect()
+    pub fn places_above(&self, pi: &Poly, rng: &mut impl RngCore) -> Vec<Poly> {
+        let fq = Fq::new(self.field, pi.clone());
+        // Get roots of the fiber polynomial
+        let fiber = self.fiber(&fq);
+        fiber.roots(&fq, rng)
     }
 
     /// A form of `R_n` (`n ≤ 3`, so a plain ternary form) at `(θ, Y, 1)`
     /// as a polynomial in `Y` over `F_q[x]/π`.
-    fn form_fiber(&self, n: usize, v: &[Fe], fq: &Fq) -> ExtPoly {
-        let _ = (n, v, fq);
-        // Stub: extension field polynomial construction not yet implemented
-        // For now, return a zero polynomial
-        Poly::zero()
+    fn form_fiber(&self, _n: usize, _v: &[Fe], _fq: &Fq) -> ExtPoly {
+        // TODO: Implement proper form fiber computation
+        // For now, return zero polynomial
+        ExtPoly::zero()
     }
 
     /// Places of an effective divisor `E` of degree `e ≤ 3` given by a
@@ -1555,7 +1550,7 @@ impl QuarticCurve {
         let mut out = Vec::new();
         let mut repeated = false;
         for (pi, mult) in p.factor(k) {
-            let fq = Fp::from_field_with_modulus(k, Some(pi.clone()));
+            let fq = Fq::new(*k, pi.clone());
             let mut gg = self.fiber(&fq);
             for row in &gens {
                 if gg.deg() <= 1 {
@@ -1567,11 +1562,12 @@ impl QuarticCurve {
                 return None;
             }
             let g1 = gg.monic(&fq);
-            let r = fq.neg(g1.c[0]);
+            // Compute r = -g1.c[0] in Fq
+            let r = fq.sub(&Poly::zero(), &g1.c[0]);
             if mult > 1 {
                 repeated = true;
             }
-            out.push((PlaceKey { pi, r: Poly::constant(r) }, mult as u32));
+            out.push((PlaceKey { pi, r }, mult as u32));
         }
         if repeated {
             // Check: the forms of degree e through the candidate divisor.

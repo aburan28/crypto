@@ -15,6 +15,7 @@
 //!
 //! Every discrete logarithm this crate returns has been checked (`k·D₁ = D₂`).
 
+pub mod ext;
 pub mod fp;
 #[cfg(test)]
 pub mod genus_tests;

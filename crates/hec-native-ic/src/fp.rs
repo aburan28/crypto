@@ -242,6 +242,12 @@ impl Fp {
         self.p
     }
 
+    /// Get field order as BigUint (compatibility with cryptanalysis API).
+    #[inline]
+    pub fn q_big(&self) -> num_bigint::BigUint {
+        num_bigint::BigUint::from(self.p)
+    }
+
     /// Frobenius endomorphism (x -> x^p, which is identity in F_p).
     #[inline]
     pub fn frobenius(&self, a: u64) -> u64 {
