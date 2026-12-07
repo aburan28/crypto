@@ -26,25 +26,31 @@ the bench did not have:
 ## Files
 
 - `native/cuberoot_fp.rs` — the native solver (the deliverable; rustc -O,
-  std only). Mirrors `mitm_bench.sage` curve family, factor base (smaller-y
-  lift) and 3+3 table construction; `--selftest` cross-checks the FB and all
-  four table sizes against the committed bench. Curve parameters frozen with
-  provenance (Sage `E.order()` selector).
+  std only). Mirrors `mitm_bench.sage` curve family and factor-base lift;
+  `--selftest` cross-checks the FB and all four frontier-B table sizes
+  against the committed bench. Default factor-base policy since the
+  2026-12-06 sweep: `B = round(1.9 p^0.221)` (`--fb-size` overrides;
+  `REPORT.md` "B-policy ratchet" carries the cost chain and limits).
+- `sweep_20261206/` — the 18 B-sweep ledgers behind the policy fit.
 - `cuberoot_solver.sage`, `results_b*.json`, `run_b*.log` — prior Sage
   harness, kept as labelled historical diagnostic only (AGENTS.md
   "Implementation language: no Python"); its b32 rank-deficient attempt is
   preserved as a failure record.
-- `results_native_b*.json` — native ledgers, one per size (the deliverable
-  measurements).
-- `REPORT.md` — findings, fitted exponents, gap to the oracle budget, and
-  the ec_double defect the selftest caught.
+- `results_native_b*.json` — v1 native ledgers (frontier B = 3p^{1/6}).
+- `results_native_v1w_b*.json` — matched control: frontier B through the
+  current harness with LA/echelon ops charged (EC-adds reproduce v1).
+- `results_native_v2_b*.json` — v2 native ledgers (policy B; the ratchet
+  step).
+- `REPORT.md` — findings, fitted exponents, gap to the oracle budget, the
+  B-policy ratchet, and the ec_double defect the selftest caught.
 
 ## Run
 
 ```
 cd native && rustc -O cuberoot_fp.rs -o cuberoot_fp
 ./cuberoot_fp --selftest                                  # FB + table cross-checks + b20 e2e
-./cuberoot_fp --bits 32 --seed 20261206 --json-out ../results_native_b32.json
+./cuberoot_fp --bits 32 --seed 20261206 --json-out ../results_native_v2_b32.json
+./cuberoot_fp --bits 32 --fb-size 108 --seed 20261206     # frontier-B control
 ```
 
 Bits in {20, 24, 28, 32}; curves frozen: y^2 = x^3 - 3x + 1 over the
@@ -55,9 +61,11 @@ by default for reproducibility.
 ## Honest scope
 
 No PCC claim, no solver-or-speedup claim, no breakthrough, and no rho
-comparison is appended (verification artifact, not a speed evaluation). The
-decomposition finder is the birthday-bounded MITM table, so the end-to-end
-cost is **not** p^{1/3}; the report measures and states the gap to the
-p^{1/6} oracle budget (148x at 20b growing to 2,780x at 32b). The artifact
-is the verified regime: native scalar recovery through the m=6
-parameterization, with every cost charged, including misses.
+comparison is appended (verification artifact + parameter ratchet, not a
+performance evaluation against rho). The B-policy ratchet cut measured cold
+cost 2.2-4.9x (EC adds) over the frontier-B pipeline at the same seed, with
+anchor misses driven to zero, but the pipeline exponent stays above the
+p^{1/3} objective (0.586 fitted over 2^20..2^32) and table memory grows
+(~p^{0.66}); the p^{1/3} goal remains blocked on the m-sum decomposition
+oracle at cost n^{1/6}. Every cost is charged, including misses and
+linear algebra.
