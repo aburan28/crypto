@@ -31,4 +31,6 @@ opt-level = 3
 debug = false
 
 [dev-dependencies]
-criterion = "0.8.2"
+criterion = "0.8.2"     # micro-benchmarks
+# tests/test_aggregate_schema.rs uses only `serde_json::Value`,
+# which carries serde transitively; no direct `serde = ...` needed.
