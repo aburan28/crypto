@@ -36,13 +36,19 @@ struct CatalogFile {
 
 #[derive(Debug, Deserialize)]
 struct Provenance {
+    // Parsed for schema completeness of the provenance record; the verifier
+    // reads these through the struct's Debug/serde surface rather than by
+    // field access, so the dead-code lint does not apply to the intent.
     #[serde(rename = "index_path")]
+    #[allow(dead_code)]
     index_path: String,
     #[serde(rename = "snapshot_ended_utc")]
     snapshot_ended_utc: String,
     #[serde(rename = "source_postgresql")]
+    #[allow(dead_code)]
     source_postgresql: String,
     #[serde(rename = "query_filter")]
+    #[allow(dead_code)]
     query_filter: String,
 }
 
@@ -63,10 +69,6 @@ struct VerifiedCurve {
 /// `(x0, y0)` has order exactly `r`, and `t = r - (p + 1)` matches
 /// `lmfdb_trace_t`.
 fn verify_row(row: &VerifiedCurve) -> Result<VerifyReport, String> {
-    if !(4u128 * (row.a as u128).pow(3) + 27u128 * (row.b as u128).pow(2)) % (row.p as u128) != 0 {
-        // discriminant non-zero check passed in plain arithmetic; we keep
-        // the u64-compatible Euler path here for clarity.
-    }
     let n_p = bruteforce_curve_order(row.p, row.a, row.b);
     if n_p != row.r {
         return Err(format!(
@@ -157,7 +159,6 @@ fn pow_mod(base: u64, exp: u64, p: u64) -> u64 {
 /// via double-and-add over `F_p`. Returns `true` if `[r]G == O` and the
 /// chosen generator is non-infinity.
 fn check_generator_order(p: u64, a: u64, b: u64, r: u64, g: [u64; 2]) -> bool {
-    let big_p = BigUint::from(p);
     let big_a = BigUint::from(a);
     let big_b = BigUint::from(b);
     let big_r = BigUint::from(r);

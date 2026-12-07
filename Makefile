@@ -27,8 +27,8 @@ help:
 	@echo "  make all           - run the entire 9-step runbook + Rust gates"
 	@echo "  make runbook       - run_cuberoot_fp_m6_20261206/src/run_runbook.py"
 	@echo "  make python-tests  - pytest against $(PYTHON_TESTS)/"
-	@echo "  make rust-build    - cargo build --release"
-	@echo "  make rust-test     - cargo test --release"
+	@echo "  make rust-build    - cargo build --release --locked"
+	@echo "  make rust-test     - cargo test --release --locked"
 	@echo "  make rust-clippy   - cargo clippy --all-targets -- -D warnings"
 	@echo "  make rust-fmt      - cargo fmt --check"
 	@echo "  make rust-bench    - cargo bench --bench cuberoot_fp_m6 --no-run"
@@ -55,10 +55,10 @@ python-tests:
 # ---- rust ---------------------------------------------------------------
 
 rust-build:
-	cd $(RUST_DIR) && cargo build --release
+	cd $(RUST_DIR) && cargo build --release --locked
 
 rust-test:
-	cd $(RUST_DIR) && cargo test --release
+	cd $(RUST_DIR) && cargo test --release --locked
 
 rust-clippy:
 	cd $(RUST_DIR) && cargo clippy --release --no-deps --all-targets -- -D warnings
@@ -73,7 +73,11 @@ rust-doc:
 	cd $(RUST_DIR) && cargo doc --release --no-deps
 
 rust-audit:
-	cd $(RUST_DIR) && cargo audit --no-fetch
+	@if command -v cargo-audit >/dev/null 2>&1 || cargo audit --help >/dev/null 2>&1; then \
+		cd $(RUST_DIR) && cargo audit --no-fetch ; \
+	else \
+		echo "[rust-audit] cargo-audit not on PATH; skipping." >&2 ; \
+	fi
 
 # ---- clean ---------------------------------------------------------------
 

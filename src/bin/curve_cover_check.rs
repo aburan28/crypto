@@ -5,11 +5,11 @@ mod checker;
 mod links;
 #[path = "curve_cover_check/models.rs"]
 mod models;
-#[path = "curve_cover_check/transfer.rs"]
-mod transfer;
 #[cfg(test)]
 #[path = "curve_cover_check/tests.rs"]
 mod tests;
+#[path = "curve_cover_check/transfer.rs"]
+mod transfer;
 
 use clap::Parser;
 use std::{fs, path::PathBuf};

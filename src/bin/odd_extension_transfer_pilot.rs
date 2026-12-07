@@ -14,6 +14,8 @@ mod checker;
 mod links;
 #[path = "curve_cover_check/models.rs"]
 mod models;
+#[path = "curve_cover_check/transfer.rs"]
+mod transfer;
 
 use crypto_lib::prime_hyperelliptic::{Fp2, Fp2Ctx};
 use serde_json::{json, Value};

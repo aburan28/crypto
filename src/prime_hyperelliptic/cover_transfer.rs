@@ -215,11 +215,9 @@ impl PrimeQuadraticCoverP {
             PrimeProofStatus::Composite => return Err(PrimeQuadraticCoverError::ModulusNotPrime),
             PrimeProofStatus::UnsupportedWithoutPrimalityCertificate => {
                 if admission != FieldAdmission::ProbableStrongMR {
-                    return Err(
-                        PrimeQuadraticCoverError::UnsupportedPrimalityProofRange {
-                            exclusive_upper_bound_decimal: PSI13_EXCLUSIVE_BOUND_DECIMAL,
-                        },
-                    );
+                    return Err(PrimeQuadraticCoverError::UnsupportedPrimalityProofRange {
+                        exclusive_upper_bound_decimal: PSI13_EXCLUSIVE_BOUND_DECIMAL,
+                    });
                 }
             }
         }
@@ -1233,11 +1231,10 @@ mod tests {
         cover.validate().expect("revalidation");
         assert_eq!(cover.admission(), FieldAdmission::ProbableStrongMR);
 
-        let g = PrimeEllipticPointP::Affine {
-            x: b(0),
-            y: b(1),
-        };
-        cover.validate_target_point(&g).expect("point on the target");
+        let g = PrimeEllipticPointP::Affine { x: b(0), y: b(1) };
+        cover
+            .validate_target_point(&g)
+            .expect("point on the target");
         // (0,1) is not 2-torsion (y != 0), and ker(pi^*) is contained in the
         // 2-torsion because pi_* pi^* = [2], so the pullback is non-trivial
         // unconditionally.
