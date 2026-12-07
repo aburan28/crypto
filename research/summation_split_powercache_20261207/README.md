@@ -96,3 +96,17 @@ raw profile, input and output digest. A changed basis or repeated-baseline
 count invalidates the comparison. The host remains contended, so no wall-time
 claim follows. Even sibling modules may differ in code generation or layout;
 this control narrows a specific concern and does not certify a general result.
+
+The [same-crate control](reports/run-20261207T2258Z-samecrate/report.pdf)
+recorded 74,656,775 baseline, 75,533,673 candidate and 74,656,775 repeated
+baseline instructions. The candidate count was 1.175% higher on these same
+inputs. All full basis digests matched. This post-hoc producer-checked
+observation is not independently reviewed and does not establish a wall-time
+result. The candidate remains unintegrated. `[pcc:unverified]`
+
+Recheck the saved control with:
+
+```sh
+rustc --edition=2021 -O research/summation_split_powercache_20261207/reports/run-20261207T2258Z-samecrate/verify.rs -o /tmp/powercache-samecrate-ir-verify
+/tmp/powercache-samecrate-ir-verify research/summation_split_powercache_20261207/reports/run-20261207T2258Z-samecrate research/summation_split_powercache_20261207/fixtures.tsv
+```

@@ -16,6 +16,15 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
+Diagnostic Rust power-cache same-crate control (outside admitted performance results):
+[20 previously inspected S4 systems, 2026-12-07](20261207-split-domain-powercache-samecrate-ir/README.md).
+The contended-host Callgrind run on AMD Threadripper PRO 9975WX recorded
+74,656,775 baseline and 75,533,673 candidate instructions over 220 calls per
+arm; the baseline repeat matched. The candidate count was 1.175% higher. This
+post-hoc producer-checked control is not a wall-time comparison.
+[Report](20261207-split-domain-powercache-samecrate-ir/report.pdf) ·
+[study](../research/summation_split_powercache_20261207/). `[pcc:unverified]`
+
 Diagnostic Rust interpolation power-cache screen (outside admitted performance results):
 [20 fixed S4 systems, 2026-12-07](20261207-split-domain-powercache-ir/README.md).
 On the local AMD Threadripper PRO 9975WX, the contended-host Callgrind run
