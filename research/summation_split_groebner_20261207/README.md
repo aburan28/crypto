@@ -15,3 +15,17 @@ python summary.py holdout-replay.jsonl --baseline std
 ```
 
 The benchmark exits nonzero for timeouts, errors or mismatches. The JSONL retains warmups and each individual trial. `round-2-grid.jsonl` and `holdout.jsonl` are the local comparison records. The solver assumes its first input polynomial and domains correspond exactly to the caller's intended ideal. It does not derive or validate membership constraints from arbitrary input ideals.
+
+## Native modular arithmetic investigation
+
+The native split-domain implementation in `src/cryptanalysis/f4_fp/split_domain`
+uses a modulus below 2^32. The next experiment compares its existing u128
+modular multiplication with u64 multiplication and bounded accumulation in
+its tensor contractions. The bound must be checked before accumulating and
+must preserve the fallback for larger fields. Compare complete reduced lex
+bases and refusal behavior on matching inputs, including a prime near 2^32.
+
+The exploratory input manifest is the frozen `plan.json` and its fixture
+hashes in `fixture-hashes.txt`. Earlier local exploratory timing is
+contended and is not a performance result. Any reported timing needs an
+isolated, paired Rust baseline and candidate with recorded inputs and host.
