@@ -256,6 +256,51 @@ objective still requires the m-sum decomposition oracle at cost n^{1/6} —
 unchanged — but the scans/dec metric now runs within 8x-40x of that budget,
 against 148x-2,780x at v1.
 
+## Table-fraction ratchet (2026-12-07, round 5): theta = 0.55 seeded partial table
+
+### Cost chain (§3a), class = engineering
+
+```text
+C(v4, b32) = build 1,435,616 (full C(B+2,3) enumeration) + scans 303,192
+             + echelon 729,615 + solve 8,016 = 2,476,439 w=1   def., results_native_v4_b32.json
+   -> replace ONE component: the build. Keep a seeded-random frac = 0.55 of
+      the i<=j<=k 3-multisets (shuffled enumeration order; pair sums computed
+      once for all pairs and reused; dedup unchanged). Build scales with
+      frac; the scan's good-count scales with frac^2 (E[g] = (frac*S)^2/n),
+      so scans/dec grows like 1/frac; an interior optimum exists,
+      theta* = 6*sqrt(trials*n)/B^3 = 0.48..0.66 over b20..b32.
+             = build 798,907 + scans 556,352 + echelon ~724k + solve ~8k
+             = 1,929,207 w=1 (1.28x)                           def., results_native_v5_b32.json
+```
+
+2D sweep `sweep_20261207_tablefrac/` (29 ledgers): w=1 optima b32 (B=203,
+theta 0.55) 1.28x, b28 (B=112, theta 0.7) 1.24x, b24 (B=62, theta 0.6) 1.25x
+vs v4. Fixed default theta = 0.55 (within noise of every optimum; a per-size
+theta fit on four noisy optima would overfit).
+
+| bits | B | theta | w=1 v4 → v5 | ratio | EC adds ratio | scans/dec | gap to p^{1/6} | kG==Q |
+|---:|---:|---:|---:|---:|---:|---:|:--|
+| 20 | 34 | 0.55 | 17,354 → 17,742 | 0.98x | 0.95x | 173 | 19x | yes |
+| 24 | 62 | 0.55 | 105,025 → 76,495 | 1.37x | 1.22x | 395 | 28x | yes |
+| 28 | 112 | 0.55 | 466,313 → 474,371 | 0.98x | 1.15x | 944 | 42x | yes |
+| 32 | 203 | 0.55 | 2,476,439 → 1,929,207 | 1.28x | 1.28x | 2,662 | 74x | yes |
+
+**Honest readings**: (1) fixed theta=0.55 is a small regression at b20/b28
+(0.98x) — their optima sit at higher theta (b28: 0.7 measured); recorded,
+not tuned away. (2) The per-decomposition scan metric rises (b32: 1,451 →
+2,662; gap 40x → 74x) while TOTAL cost falls — the pipeline moves from
+build-dominated (83%) to balanced (build 42% / scans 29% / field 29%). The
+objective charges total time, so the ratchet stands on totals; the oracle
+metric is reported beside it. (3) Rank-full relation counts vary run to run
+(b28: 116 in the sweep, 144 in v5 at identical parameters — different build
+order changes the dependent-relation trajectory); +-4-8% noise on the w=1
+surface is why per-size theta fitting was rejected.
+
+Fitted exponents over 2^20..2^32: w=1 0.591 → **0.573**; EC adds 0.613 →
+**0.583**. Cumulative v1 → v5 at b32: **8.3x (w=1), 11.6x (EC adds)**.
+Misses 0, rank full, seed 20261206 throughout; selftest green (theta path
+exercises the b20 e2e).
+
 ## Findings (including negative and inconclusive)
 
 1. **Verified**: the cube-root regime runs end to end, natively, at all four
