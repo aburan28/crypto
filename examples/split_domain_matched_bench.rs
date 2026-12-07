@@ -5,6 +5,7 @@
 //! The polynomial, domains, preparation boundary, and solver limits are equal.
 use crypto_lib::cryptanalysis::f4_fp::{normalise, split_domain, Ordering, Poly};
 use sha2::{Digest, Sha256};
+use std::collections::BTreeSet;
 use std::hint::black_box;
 use std::time::Instant;
 
@@ -121,27 +122,47 @@ fn main() {
     eprintln!("fixture_sha256={:x}", Sha256::digest(input.as_bytes()));
     let fixtures: Vec<_> = input.lines().map(parse_fixture).collect();
     assert!(!fixtures.is_empty(), "fixture file is empty");
+    let seeds: BTreeSet<_> = fixtures.iter().map(|f| f.seed).collect();
+    assert_eq!(
+        seeds.len(),
+        fixtures.len(),
+        "fixture seeds must be distinct"
+    );
     let verify_only = argument.as_deref() == Some("--verify-only");
+    let aa_only = argument.as_deref() == Some("--aa");
     let repetitions = if verify_only {
         0
+    } else if aa_only {
+        9
     } else {
         argument.map_or(9, |n| n.parse().unwrap())
     };
-    let solvers: [(&str, Solver); 2] = [
-        ("baseline", baseline::basis),
-        ("candidate", split_domain::basis),
-    ];
+    assert!(
+        verify_only || repetitions > 0,
+        "timing requires a positive repetition count"
+    );
+    let candidate: (&str, Solver) = if aa_only {
+        ("baseline_aa", baseline::basis)
+    } else {
+        ("candidate", split_domain::basis)
+    };
+    let solvers: [(&str, Solver); 2] = [("baseline", baseline::basis), candidate];
     println!("kind,seed,trial,solver,wall_ns,points,basis_sha256");
     for fixture in &fixtures {
         let expected = baseline::basis(&fixture.polynomial, &fixture.domains, fixture.p)
             .expect("baseline failed");
-        let candidate = split_domain::basis(&fixture.polynomial, &fixture.domains, fixture.p)
+        let candidate = (candidate.1)(&fixture.polynomial, &fixture.domains, fixture.p)
             .expect("candidate failed");
         assert_eq!(candidate, expected, "basis mismatch for {}", fixture.seed);
         let (basis, points) = &expected;
         let hash = digest(basis, *points);
         println!("verified,{},0,both,0,{},{}", fixture.seed, points, hash);
         let (old_remainders, new_remainders) = contraction_remainders(fixture);
+        let new_remainders = if aa_only {
+            old_remainders
+        } else {
+            new_remainders
+        };
         eprintln!(
             "tensor_source_remainders,{},{},{}",
             fixture.seed, old_remainders, new_remainders
@@ -187,5 +208,30 @@ mod tests {
             polynomial: vec![],
         };
         assert_eq!(contraction_remainders(&fixture), (18, 12));
+    }
+
+    #[test]
+    fn contraction_count_covers_overflow_fallback() {
+        let mut fixture = Fixture {
+            seed: 1,
+            p: 101,
+            domains: vec![vec![0, 1], vec![0, 1]],
+            polynomial: vec![(vec![1, 0], 1)],
+        };
+        assert_eq!(contraction_remainders(&fixture), (24, 14));
+        fixture.p = 4_294_967_291;
+        assert_eq!(contraction_remainders(&fixture), (24, 16));
+    }
+
+    #[test]
+    fn frozen_fixture_counts_match_instrumented_replay() {
+        let totals = FIXTURES.lines().map(parse_fixture).fold(
+            (0u128, 0u128),
+            |(baseline, candidate), fixture| {
+                let (a, b) = contraction_remainders(&fixture);
+                (baseline + a, candidate + b)
+            },
+        );
+        assert_eq!(totals, (261_375, 112_154));
     }
 }

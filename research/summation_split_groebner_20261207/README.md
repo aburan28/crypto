@@ -69,3 +69,6 @@ The runner also prints a per-case count of source-level remainder operations
 in tensor contractions. These counts exclude input preparation, interpolation
 and compiler effects. They describe arithmetic work and are not wall-time or
 end-to-end speedup measurements.
+The `--aa` argument compares two calls to the same baseline for nine paired
+trials. It characterizes timing noise for that binary; it does not quantify
+the separate compilation-boundary effect.
