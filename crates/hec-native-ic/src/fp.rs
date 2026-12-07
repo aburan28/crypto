@@ -206,6 +206,105 @@ impl Fp {
         }
         Some(r)
     }
+
+    /// Reduce a value modulo p (compatibility method).
+    #[inline]
+    pub fn canon(&self, a: u64) -> u64 {
+        a % self.p
+    }
+
+    /// Get the prime p (compatibility method).
+    #[inline]
+    pub fn p(&self) -> u64 {
+        self.p
+    }
+
+    /// Check if this is a prime field (always true for Fp).
+    #[inline]
+    pub fn is_prime_field(&self) -> bool {
+        true
+    }
+
+    /// Generate a random field element.
+    pub fn random<R: rand::RngCore>(&self, rng: &mut R) -> u64 {
+        (rng.next_u64() % (self.p - 1)) + 1
+    }
+
+    /// Get field element (compatibility with cryptanalysis API).
+    #[inline]
+    pub fn element(&self, a: u64) -> u64 {
+        a % self.p
+    }
+
+    /// Get field order as u64 (compatibility with cryptanalysis API).
+    #[inline]
+    pub fn q_u64(&self) -> u64 {
+        self.p
+    }
+
+    /// Get field order as BigUint (compatibility with cryptanalysis API).
+    #[inline]
+    pub fn q_big(&self) -> num_bigint::BigUint {
+        num_bigint::BigUint::from(self.p)
+    }
+
+    /// Frobenius endomorphism (x -> x^p, which is identity in F_p).
+    #[inline]
+    pub fn frobenius(&self, a: u64) -> u64 {
+        a % self.p  // Identity in prime field
+    }
+
+    /// Reduce a polynomial (compatibility with cryptanalysis Fq API).
+    /// In prime field, this is identity.
+    #[inline]
+    pub fn reduce(&self, p: &crate::poly::Poly) -> crate::poly::Poly {
+        *p  // Identity reduction in F_p
+    }
+
+    /// Get field name (compatibility with cryptanalysis API).
+    #[inline]
+    pub fn name(&self) -> String {
+        format!("F_{}", self.p)
+    }
+
+    /// Reduce a BigUint modulo p (compatibility with cryptanalysis API).
+    pub fn reduce_big(&self, a: &num_bigint::BigUint) -> u64 {
+        use num_bigint::BigUint;
+        use num_traits::Zero;
+        
+        if a.is_zero() {
+            return 0;
+        }
+        
+        // Convert to u64 by taking modulo p
+        let p_u64 = self.p;
+        let mut result: u64 = 0;
+        let mut base: u64 = 1;
+        let p_squared = (p_u64 as u128) * (p_u64 as u128);
+        
+        // Process the number in chunks
+        let bytes = a.to_bytes_le();
+        for &byte in bytes.iter() {
+            result = ((result as u128 + (byte as u128 * base as u128)) % p_squared as u128) as u64;
+            base = ((base as u128 * 256) % p_squared as u128) as u64;
+        }
+        
+        result % p_u64
+    }
+
+    /// Create a new field element (compatibility with cryptanalysis Fq API).
+    /// For prime fields, the modulus parameter is ignored.
+    #[inline]
+    pub fn new_with_modulus(p: u64, _modulus: Option<crate::poly::Poly>) -> Self {
+        Self::new(p)
+    }
+
+    /// Create from an existing field and modulus (compatibility with cryptanalysis Fq API).
+    /// For prime fields, returns a clone of the input field.
+    #[inline]
+    pub fn from_field_with_modulus(field: &Self, _modulus: Option<crate::poly::Poly>) -> Self {
+        field.clone()
+    }
 }
 
 #[cfg(test)]
