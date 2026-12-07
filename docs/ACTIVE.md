@@ -464,10 +464,16 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   catalog promotion, nonexistence, or full completion (Codex, started
   2026-11-30; tracking PR #6130 merged as documentation only; resumed
   2026-12-07 on branch
-  codex/plane-quartic-picard-transfer-impl-20261207, successor draft PR
-  #7165; repository Picard implementation and in-repository transfer sources
-  reviewed; primary-reference reconciliation in progress; shared KB executable
-  unavailable, so no novelty claim). [pcc:unverified]
+  codex/plane-quartic-picard-transfer-impl-20261207; recovery PR #7165
+  auto-merged with tracking/recovery records only and is not implementation
+  evidence; successor implementation PR pending; bounded prime-field adapter,
+  deterministic sweep integration, catalog-linked F5 fixture, identity
+  certificate and report are implemented locally with focused receipts, while
+  arbitrary-class pushforward, the production-independent F5 divisor-map
+  oracle, characteristic two/extension fields, catalog-wide subgroup
+  preservation, cryptanalysis mirror parity, release CI/review and the full
+  Jacobian index-calculus solver remain open; shared KB executable unavailable,
+  so no novelty claim). [pcc:unverified]
 
 - [x] Preregister and test a nonenumerative solver for the target-conditioned
   elliptic-normal coefficient variety `q_F | (x^n-1)`, with exhaustive-section

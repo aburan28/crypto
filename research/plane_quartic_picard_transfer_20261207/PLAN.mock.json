@@ -2,7 +2,9 @@
   "schema_version": "plane-quartic-picard-transfer-plan/v1",
   "record_state": "mock_non_authoritative",
   "as_of": "2026-12-07",
-  "pull_request": 7165,
+  "tracking_pull_request": 7165,
+  "tracking_pull_request_scope": "Recovery and planning documentation only; auto-merged before the implementation was present.",
+  "implementation_pull_request": null,
   "objective": "Add one bounded, typed non-hyperelliptic genus-3 Picard transfer family to the standalone curve-transfer sweep without promoting it to a solver or advantage result.",
   "authorization": {
     "fixture_classes": [
@@ -18,8 +20,8 @@
     "id": "prime_plane_quartic_picard_v1",
     "target": "E: y^2=x^3+a*x+b",
     "source": "C: V^4=X^3*Z+a*X*Z^3+b*Z^4",
-    "map_off_infinity": "[V:X:Z] |-> [X*Z:V^2:Z^2]",
-    "map_at_infinity": "the rational formula extends uniquely at P0=[0:1:0] with P0 |-> O_E and ramification index 2",
+    "map_off_infinity": "[X:V:Z] |-> [X*Z:V^2:Z^2]",
+    "map_at_infinity": "the rational formula extends uniquely at P0=[1:0:0] with P0 |-> O_E and ramification index 2",
     "degree": 2,
     "genus": 3,
     "curve_type": "smooth_plane_quartic_non_hyperelliptic"
@@ -47,8 +49,8 @@
     {
       "id": "PQPT-R3",
       "title": "Specify supported inputs and structured refusals",
-      "status": "in_progress",
-      "planned_evidence": [
+      "status": "verified_local",
+      "evidence": [
         "src/cryptanalysis/plane_quartic_transfer.rs",
         "src/bin/curve_transfer_sweep.rs"
       ],
@@ -57,27 +59,32 @@
     {
       "id": "PQPT-R4",
       "title": "Construct and certify the cover",
-      "status": "in_progress",
-      "planned_checks": [
+      "status": "verified_local",
+      "checks": [
         "target discriminant",
         "geometric smoothness",
         "plane-quartic genus",
-        "cleared affine equation identity",
+        "cleared homogeneous equation identity",
         "degree and separability",
         "split nonsplit and ramified fibres",
         "local-chart extension and ramification at infinity"
+      ],
+      "evidence": [
+        "examples/identity_certificate_plane_quartic_cover.rs",
+        "research/plane_quartic_picard_transfer_20261207/identity-certificate.json",
+        "research/plane_quartic_picard_transfer_20261207/f5-sweep-result.json"
       ],
       "boundary": "A failed constructor or bounded search is never a nonexistence proof."
     },
     {
       "id": "PQPT-R5",
       "title": "Bind genuine canonical Picard arithmetic",
-      "status": "in_progress",
-      "planned_evidence": [
+      "status": "verified_local",
+      "evidence": [
         "src/cryptanalysis/plane_quartic_pic.rs",
         "src/cryptanalysis/plane_quartic_transfer.rs"
       ],
-      "planned_operations": [
+      "operations": [
         "validity by opaque construction",
         "canonical equality",
         "zero",
@@ -85,14 +92,14 @@
         "negation",
         "subtraction",
         "scalar multiplication",
-        "curve-instance binding"
+        "exact curve-model binding"
       ]
     },
     {
       "id": "PQPT-R6",
       "title": "Implement and certify induced maps",
-      "status": "in_progress",
-      "planned_operations": [
+      "status": "partial_verified_local",
+      "operations": [
         "elliptic point-class pullback including nonsplit and ramified fibres",
         "deck action",
         "norm and anti-invariant operators",
@@ -107,18 +114,21 @@
     {
       "id": "PQPT-R7",
       "title": "Integrate identities and evidence records",
-      "status": "in_progress",
-      "planned_evidence": [
+      "status": "partial_verified_local",
+      "evidence": [
         "src/bin/curve_transfer_sweep.rs",
-        "docs/ecdlp-audit/ECDLP_AUDIT_PLAN.mock.json"
+        "docs/ecdlp-audit/ECDLP_AUDIT_PLAN.mock.json",
+        "research/plane_quartic_picard_transfer_20261207/f5-sweep-request.json",
+        "research/plane_quartic_picard_transfer_20261207/f5-sweep-result.json",
+        "research/plane_quartic_picard_transfer_20261207/f5-sweep-verification.json"
       ],
       "boundary": "Sweep-internal content identities link exact target, source, Picard backend, map, implementation, and certificates but do not claim unvalidated EC1/ICV1/HC1/CV1 catalog promotion."
     },
     {
       "id": "PQPT-R8",
       "title": "Ship and validate the standalone path",
-      "status": "in_progress",
-      "planned_evidence": [
+      "status": "partial_verified_local",
+      "evidence": [
         "Cargo.toml",
         ".github/workflows/curve-covers.yml",
         ".github/workflows/release.yml",
@@ -138,5 +148,26 @@
     "production_independent_oracle": "planned follow-up after the adapter stabilizes",
     "cryptanalysis_mirror": "planned follow-up bound to the merged crypto revision and artifact digest"
   },
+  "validation": {
+    "targeted_rustfmt": "passed",
+    "isolated_adapter_tests": "10 passed, 0 failed",
+    "curve_transfer_sweep_tests": "35 passed, 0 failed",
+    "identity_certificate_replay": "1 passed, 0 failed; IDC1h3ecc1247f9280be3; proof payload null",
+    "standalone_f5_sweep_replay": "verified one candidate against docs/curves/registry.json",
+    "native_plan_verifier": "the new WS2-D12 binding, digest, inventory entry, and plan_uid were accepted; the command remains red only on pre-existing origin/main WS2-D1 and WS2-D9 digest drift",
+    "resource_aborted_nonpasses": [
+      "release-profile all-library test compilation stopped before test execution near 16 GiB resident memory",
+      "an earlier debug all-library test compilation was stopped after source changed and before test execution"
+    ],
+    "hosted_ci": "pending successor implementation pull request"
+  },
+  "remaining_work": [
+    "production-independent plane-quartic F5 divisor-map oracle",
+    "arbitrary canonical Picard-class divisor-support decoder and pushforward",
+    "cryptanalysis mirror bound to the merged crypto revision and artifact digests",
+    "fresh packaged-release and hosted CI receipts",
+    "optional standalone arithmetic and official catalog-export subcommands",
+    "the separately specified full Jacobian index-calculus solver"
+  ],
   "claim_boundary": "This mock is a work plan, not proof of family-wide support, catalog subgroup preservation, nonexistence, scaling, cryptanalytic advantage, solver completion, or full completion. [pcc:unverified]"
 }
