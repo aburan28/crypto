@@ -1095,6 +1095,32 @@ fn mutate_field_until_rejected(
     false
 }
 
+fn mutate_formula_domain_root(
+    formula: &str,
+    encoding: Encoding,
+    pair: usize,
+    root: u64,
+) -> Result<String, String> {
+    let mutated_root = add(root, 1);
+    let (factor, mutated_factor) = match encoding {
+        Encoding::Product => (
+            format!("(fp.sub r{pair}x {})", ff(root)),
+            format!("(fp.sub r{pair}x {})", ff(mutated_root)),
+        ),
+        Encoding::Disjunction => (
+            format!("(= r{pair}x {})", ff(root)),
+            format!("(= r{pair}x {})", ff(mutated_root)),
+        ),
+    };
+    let occurrences = formula.matches(&factor).count();
+    if occurrences != 1 {
+        return Err(format!(
+            "expected exactly one {encoding:?} domain atom for pair {pair} root {root}, found {occurrences}"
+        ));
+    }
+    Ok(formula.replacen(&factor, &mutated_factor, 1))
+}
+
 fn mutation_controls(
     panel: &Panel,
     domains: &[Vec<DomainEntry>; 4],
@@ -1149,11 +1175,9 @@ fn mutation_controls(
         .ok_or_else(|| "pair domain has no finite factor to mutate".to_string())?
         .state
         .x;
-    let factor = format!("(fp.sub r0x {})", ff(root));
-    let mutated_factor = format!("(fp.sub r0x {})", ff(add(root, 1)));
-    let mutated_formula = formula.replacen(&factor, &mutated_factor, 1);
-    let formula_factor_mutation_rejected = mutated_formula != formula
-        && sha256(mutated_formula.as_bytes()) != receipt.statistics.query_sha256;
+    let mutated_formula = mutate_formula_domain_root(formula, receipt.encoding, 0, root)?;
+    let formula_factor_mutation_rejected =
+        sha256(mutated_formula.as_bytes()) != receipt.statistics.query_sha256;
 
     let recovered_index_mutation_rejected = (0..8).any(|slot| {
         (0..panel.slots[slot].len())
@@ -1429,5 +1453,18 @@ mod tests {
         .unwrap();
         assert_eq!(receipt.statistics.query_sha256, sha256(first.as_bytes()));
         assert!(receipt.statistics.forbidden.all_zero());
+    }
+
+    #[test]
+    fn formula_domain_root_mutation_covers_both_encodings() {
+        let panel = panel(2, "planted", 1).unwrap();
+        let domains = build_domains(&panel.slots);
+        let root = finite_roots(&domains[0])[0];
+        for encoding in [Encoding::Product, Encoding::Disjunction] {
+            let formula = expected_formula(&domains, panel.target, encoding).unwrap();
+            let mutated = mutate_formula_domain_root(&formula, encoding, 0, root).unwrap();
+            assert_ne!(mutated, formula);
+            assert_ne!(sha256(mutated.as_bytes()), sha256(formula.as_bytes()));
+        }
     }
 }
