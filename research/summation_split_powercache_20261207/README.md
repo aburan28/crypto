@@ -71,3 +71,42 @@ Recheck the saved files from the repository root with:
 rustc --edition=2021 -O research/summation_split_powercache_20261207/reports/run-20261207T2252Z/verify.rs -o /tmp/powercache-ir-verify
 /tmp/powercache-ir-verify research/summation_split_powercache_20261207/reports/run-20261207T2252Z research/summation_split_powercache_20261207/fixtures.tsv
 ```
+
+## Same-crate follow-up protocol
+
+The first screen compiled the baseline in a prebuilt library and the candidate
+in an example. To probe that compilation-boundary limitation, the follow-up
+compiles a byte-identical copy of the current baseline and the power-cache
+candidate as sibling modules in one Rust example, sharing the same library
+helpers. `samecrate-baseline.rs` is copied from commit
+`4031a420f8b550ff6f977ff1efb91c85d40ebaa8` and has SHA-256
+`4330151c1626eec5170485e559bf5a3e83d9226b98da1f7dda5b2647aced22d1`;
+the follow-up example has SHA-256
+`61d0d123e159cee7795a3f26e1f497ab8f5df9c88d65a3be8025e1387f549a4b`.
+Its release-profile binary has SHA-256
+`80b7d6fba6df075123e9ade8cba3bda35e4c125e123af2f15c4d94de48689e07`.
+It links the same hash-pinned prebuilt helper library described above.
+
+This is a post-hoc control on the same 20 systems, already inspected in the
+first screen. It is not a new holdout. The analysis will compare the baseline,
+candidate and repeated baseline with Callgrind `Ir` toggles
+`*baseline::basis`, `*powercache::basis`, and `*baseline::basis`, using the
+same 220 calls per arm and complete-result comparisons. Record each command,
+raw profile, input and output digest. A changed basis or repeated-baseline
+count invalidates the comparison. The host remains contended, so no wall-time
+claim follows. Even sibling modules may differ in code generation or layout;
+this control narrows a specific concern and does not certify a general result.
+
+The [same-crate control](reports/run-20261207T2258Z-samecrate/report.pdf)
+recorded 74,656,775 baseline, 75,533,673 candidate and 74,656,775 repeated
+baseline instructions. The candidate count was 1.175% higher on these same
+inputs. All full basis digests matched. This post-hoc producer-checked
+observation is not independently reviewed and does not establish a wall-time
+result. The candidate remains unintegrated. `[pcc:unverified]`
+
+Recheck the saved control with:
+
+```sh
+rustc --edition=2021 -O research/summation_split_powercache_20261207/reports/run-20261207T2258Z-samecrate/verify.rs -o /tmp/powercache-samecrate-ir-verify
+/tmp/powercache-samecrate-ir-verify research/summation_split_powercache_20261207/reports/run-20261207T2258Z-samecrate research/summation_split_powercache_20261207/fixtures.tsv
+```
