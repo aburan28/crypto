@@ -66,11 +66,13 @@ Use coordinates `[X:V:Z]` and
 F = V^4 - X^3*Z - a*X*Z^3 - b*Z^4.
 ```
 
-The target discriminant condition `4*a^3 + 27*b^2 != 0` makes the affine
-singularity equations equivalent to a repeated root of the target cubic. At
-the unique point at infinity `P0=[1:0:0]`, `F_Z(P0)=-1`; hence a supported
-source is smooth. A smooth plane quartic has genus three and is
-non-hyperelliptic.
+The exact-family smoothness derivation starts from the target discriminant
+condition `4*a^3 + 27*b^2 != 0`, which makes the affine singularity equations
+equivalent to a repeated root of the target cubic. At the unique point at
+infinity `P0=[1:0:0]`, `F_Z(P0)=-1`. Together with the backend smoothness
+check, this establishes smoothness for a supported source. A smooth plane
+quartic has genus three and is non-hyperelliptic. This derivation is not
+presented as an independent geometry oracle.
 
 Away from infinity the map is
 
@@ -156,8 +158,31 @@ pre-existing `origin/main` digest mismatches for `WS2-D1` and `WS2-D9`. A
 release-profile all-library test compile was resource-stopped before test
 execution near 16 GiB resident memory; an earlier debug all-library compile
 was also stopped before execution after the source changed. Neither attempt is
-reported as a test pass. Hosted CI and fresh packaged-release receipts remain
-pending the implementation pull request.
+reported as a test pass.
+
+Implementation PR #7181 final head:
+
+```text
+7a792341faa4eb76f87643f022b3236cd58b2b70
+```
+
+It auto-merged as:
+
+```text
+4861e4417a21496bf81b19bc33e3cfcb13aa81f4
+```
+
+That happened before all required checks settled. Hosted transfer replay,
+corpus, validation, PCC, Rust check, formatting, scope, parity, software,
+size, and related checks passed. The suite was not green: `artifacts`
+rejected the original 129,085-byte
+`evidence-flow.png`, while `clippy (crypto)` failed on inherited unrelated
+debt in `cy_smooth.rs`, `lmfdb_isogeny_audit.rs`, and
+`cynthia_smooth_count.rs`. The repository-wide `smoke` job later passed in
+19m43s. Consequently, neither a clean required-CI receipt nor a fresh
+packaged-release receipt is claimed. Draft closeout PR #7194 compresses the
+image without changing its dimensions and carries the inherited lint repairs
+for separate validation.
 
 ## Evidence states
 

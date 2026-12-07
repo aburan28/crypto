@@ -629,9 +629,10 @@ impl PlaneQuarticTransfer {
         self.sub(class, &deck)
     }
 
-    /// Push forward a degree-zero class when its construction retains an exact
-    /// divisor-level meaning.  An arbitrary canonical class is refused rather
-    /// than guessed.
+    /// Replay a pushforward only when construction provenance identifies the
+    /// represented divisor class exactly.  This is not a decoder for support
+    /// in an arbitrary canonical Picard representation: an opaque canonical
+    /// class is refused rather than guessed.
     pub fn pushforward_class(&self, class: &TransferClass) -> Result<TargetPoint, TransferError> {
         self.check_class(class)?;
         match class.provenance {
@@ -645,6 +646,8 @@ impl PlaneQuarticTransfer {
         }
     }
 
+    /// Pull back the supported provenance-replayed pushforward.  This helper
+    /// does not provide an independent arbitrary-divisor map oracle.
     pub fn pullback_pushforward(
         &self,
         class: &TransferClass,

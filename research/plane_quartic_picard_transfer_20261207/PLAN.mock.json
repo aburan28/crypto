@@ -5,6 +5,10 @@
   "tracking_pull_request": 7165,
   "tracking_pull_request_scope": "Recovery and planning documentation only; auto-merged before the implementation was present.",
   "implementation_pull_request": 7181,
+  "implementation_final_head": "7a792341faa4eb76f87643f022b3236cd58b2b70",
+  "implementation_merge_commit": "4861e4417a21496bf81b19bc33e3cfcb13aa81f4",
+  "ci_closeout_branch": "codex/plane-quartic-transfer-ci-closeout-20261207",
+  "ci_closeout_pull_request": 7194,
   "objective": "Add one bounded, typed non-hyperelliptic genus-3 Picard transfer family to the standalone curve-transfer sweep without promoting it to a solver or advantage result.",
   "authorization": {
     "fixture_classes": [
@@ -62,12 +66,12 @@
       "status": "verified_local",
       "checks": [
         "target discriminant",
-        "geometric smoothness",
+        "exact-family smoothness derivation plus backend smoothness check",
         "plane-quartic genus",
         "cleared homogeneous equation identity",
         "degree and separability",
         "split nonsplit and ramified fibres",
-        "local-chart extension and ramification at infinity"
+        "exact-family local-chart extension and ramification derivation at infinity"
       ],
       "evidence": [
         "examples/identity_certificate_plane_quartic_cover.rs",
@@ -134,7 +138,7 @@
         ".github/workflows/release.yml",
         "docs/curves/CURVE_TRANSFER_SWEEP.md"
       ],
-      "boundary": "The existing packaged curve-transfer-sweep executable supplies capabilities, sweep, and deterministic verify commands. Arithmetic and official catalog-export subcommands remain separate unless explicitly implemented."
+      "boundary": "The existing standalone curve-transfer-sweep executable build path supplies capabilities, sweep, and deterministic verify commands. A fresh packaged-executable receipt, arithmetic subcommands, and official catalog-export subcommands remain separate unless explicitly implemented."
     },
     {
       "id": "PQPT-R9",
@@ -149,11 +153,12 @@
     "cryptanalysis_mirror": "planned follow-up bound to the merged crypto revision and artifact digest"
   },
   "validation": {
-    "rebased_onto": "origin/main d8d4b7d864; focused checks rerun after rebase",
+    "implementation_rebased_onto": "origin/main d8d4b7d864; focused checks rerun after rebase",
+    "ci_closeout_rebased_onto": "origin/main d5943f7c25e4282bca93f2c33d7e6af94730d8ea; closeout validation pending final revision",
     "targeted_rustfmt": "passed",
     "isolated_adapter_tests": "10 passed, 0 failed",
     "curve_transfer_sweep_tests": "35 passed, 0 failed",
-    "identity_certificate_replay": "1 passed, 0 failed; IDC1h3ecc1247f9280be3; proof payload null",
+    "identity_certificate_replay": "1 passed, 0 failed; IDC1h3ecc1247f9280be3; 32 seeded evaluations over 2^61-1 with proof payload null, so this is reproducible probabilistic checking rather than a formal polynomial proof",
     "standalone_f5_sweep_replay": "verified one candidate against docs/curves/registry.json",
     "native_plan_verifier": "the new WS2-D12 binding, digest, inventory entry, and plan_uid were accepted; the command remains red only on pre-existing origin/main WS2-D1 and WS2-D9 digest drift",
     "research_gate": "passed against origin/main with zero PCC claims touched",
@@ -162,13 +167,13 @@
       "release-profile all-library test compilation stopped before test execution near 16 GiB resident memory",
       "an earlier debug all-library test compilation was stopped after source changed and before test execution"
     ],
-    "hosted_ci": "draft successor implementation PR #7181 opened; checks and required review pending"
+    "hosted_ci": "PR #7181 final head 7a792341faa4eb76f87643f022b3236cd58b2b70 auto-merged as 4861e4417a21496bf81b19bc33e3cfcb13aa81f4 before all required checks settled. Transfer replay, corpus, validation, PCC, Rust check, formatting, scope, parity, software, size, smoke, and related checks passed. The suite was not green: artifacts rejected the original 129085-byte evidence-flow.png; clippy (crypto) failed on inherited unrelated debt in cy_smooth.rs, lmfdb_isogeny_audit.rs, and cynthia_smooth_count.rs. No clean required-CI receipt is claimed."
   },
   "remaining_work": [
     "production-independent plane-quartic F5 divisor-map oracle",
     "arbitrary canonical Picard-class divisor-support decoder and pushforward",
     "cryptanalysis mirror bound to the merged crypto revision and artifact digests",
-    "fresh packaged-release and hosted CI receipts",
+    "clean required-hosted-CI closeout and fresh packaged-release receipt",
     "optional standalone arithmetic and official catalog-export subcommands",
     "the separately specified full Jacobian index-calculus solver"
   ],
