@@ -61,7 +61,7 @@ data; pre-data prediction R_relations ≈ 0.93–0.98.)
 **Engineering** under AGENTS.md §3: the counted cost of the named baseline
 (arm B, the current champion configuration with the F-acc correction) falls
 at the measured scope (relations phase, 128 frozen targets), with every
-answer verified (byte-identical outputs, rank checks equal, scalar recovery
+answer checked (byte-identical outputs, rank checks equal, scalar recovery
 unchanged) and the protocol frozen before timing. The ratio to any floor is
 unchanged (no advance claim); no distance-to-rho figure is recomputed here
 (the §5a null-count gaps stay open, so the distance remains a lower bound
@@ -86,8 +86,8 @@ other hosts, not here.
 - Patched sources: chainA jv_sieve.rs `7c24046f…`, chainB jv_sieve.rs
   `88d01452…`; patches: patch_facc.py `c4bee580…`, patch_stick.py `5c45646f…`
   (full record: build_record.json, committed with this report).
-- Inputs: nonce `9819c501…a791`; per-target public files verified against
-  `RAW.sha256.part*` at reconstruction; PC1 re-verified the committed qsplit
+- Inputs: nonce `9819c501…a791`; per-target public files matched against
+  `RAW.sha256.part*` at reconstruction; PC1 re-checked the committed qsplit
   row on every target of both runs.
 - Raw trees (local-only custody, the goal-4 S3 blocker): inherited rows from
   `frozen-out` (89 targets; manifest in `../frozen-20261207-failed/`), rerun

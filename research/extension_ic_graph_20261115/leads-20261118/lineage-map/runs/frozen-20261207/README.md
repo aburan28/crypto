@@ -19,7 +19,7 @@ full narrative is `REPORT.md` (and `REPORT.pdf` with both figures).
   incidence charge the frozen callers dropped, now in every arm.
 - C1 effect: −9,025,013,888,972 relations bitops.
 - Classification: **engineering** — the counted cost of the named baseline
-  falls at the measured scope, every answer verified, protocol frozen before
+  falls at the measured scope, every answer checked, protocol frozen before
   timing. No advance claim; no distance-to-rho recomputation (§5a gaps open).
 
 ## Files
@@ -58,5 +58,5 @@ full narrative is `REPORT.md` (and `REPORT.pdf` with both figures).
 - Host: AMD Ryzen Threadripper PRO 9975WX (32c/64t), one process at a time,
   no isolation (wall/cpu indicative only), local, no paid compute.
 - Inputs: the reconstructed run-1 tree (`../../reconstruct_s1.sh`, 128/128
-  verified against `targets.tsv` and `RAW.sha256.part*`); PC1 re-verified the
+  verified against `targets.tsv` and `RAW.sha256.part*`); PC1 re-checked the
   committed qsplit arm-B row on every target of both runs.
