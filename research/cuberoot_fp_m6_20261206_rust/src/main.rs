@@ -265,11 +265,16 @@ fn main() {
         let generator = (gen_arr[0].as_u64().unwrap(), gen_arr[1].as_u64().unwrap());
         let label = c["lmfdb_label"].as_str().unwrap();
         let t_frob = c["lmfdb_trace_t"].as_i64().unwrap();
-        let out = run_once(&mut rng_state, p, a, b, r, generator, label, t_frob, 12000, 30000);
+        let out = run_once(&mut rng_state, p, a, b, r, generator, label, t_frob, 4000, 8000);
         eprintln!("  {}: p={} |V|={} rel={} verdict={}",
                   label, p,
                   out["|V|"], out["n_relations"],
                   out["target_decode"]["verdict"]);
+        if (out["|V|"].as_u64().unwrap_or(0)) < 6
+           || out["target_decode"]["verdict"].as_str() == Some("killed_factor_base") {
+            eprintln!("  [{}] skipping remainder of catalog due to small |V| or kill", label);
+            break;
+        }
         let lbl_short = label.split('.').last().unwrap();
         let _ = std::fs::create_dir_all("runs");
         let path = format!("runs/rust_catalog_toy_uniform_p{}_{}.json", p, lbl_short);
