@@ -1,0 +1,110 @@
+pin OK   6724d34b6104fb0abe2ea362cdd6c7d05c4a0f8b5c586213584cf47c7e689584 data/census_main.jsonl
+pin OK   020fe39f8374b1b657bb124fbaf2641edee59f97de2e5913805165517dffc343 data/census_aa.jsonl
+pin OK   7586cd08ff27dbd7f7cd5f9a29c4bece7b58e309440975a43d81d93e71ff357e @sl/R1_P_MAIN.jsonl
+pin OK   a4db71ce6a1be725c5b933e2c6d4f02664d95371be406419112c608c4f925d92 @sl/R1_P_AA.jsonl
+pin OK   c777cd79c21f03f07e1ce4329191c6f474ef7367ed58ee42a2b19f7dceb69fc8 @sl/NC-U_CENSUS.jsonl
+pin OK   548ddebb57813fc4f5ce589e9581a3e4cb3df669b60941f57246c73e0c4e0f62 formulas/f_001000.json
+joined kernels 2200 (census main 1000 + aa 100 rows)
+== A1 counts ==
+kernels 2200; recorded zero 28; NC-U zero 28; both zero 28; v=0,w!=0 0; v!=0,w=0 0; eligible (both non-zero) 2172
+X (eligible, w = v) = 75; X' (all kernels, w = v, zero-zero included) = 103
+expected X under H0 (uniform on F_p^*, sum 1/(p-1) over eligible) = 31.8747, sd 5.6027
+  same with rate 1/p over eligible = 31.3977; sum 1/p over all 2200 kernels = 31.8158; sum 1/(p-1) over all = 32.2994; 2200/75.5 style estimate n/mean(p) = 30.7107
+exact Poisson-binomial P(X >= 75) = 3.621041e-11; z = 7.70; P(X >= 75) = 3.621041e-11
+check: observed X equals the reported 75: true
+== A1 per prime (exact binomial upper tail, rate 1/(p-1)) ==
+  p    kernels eligible  X   expected   P(X_p >= obs)   Holm-adjusted   X'_p  zero_rec  zero_NCU
+  53   300     294      7   5.654      3.377e-1        1.000e0         13    6         6
+  59   300     297      4   5.121      7.540e-1        1.000e0         7     3         3
+  61   200     197      12  3.283      1.360e-4        1.088e-3        15    3         3
+  67   200     198      8   3.000      1.125e-2        6.752e-2        10    2         2
+  71   200     197      0   2.814      1.000e0         1.000e0         3     3         3
+  73   200     197      14  2.736      8.774e-7        7.897e-6        17    3         3
+  79   200     198      18  2.538      1.506e-10       1.506e-9        20    2         2
+  83   200     199      4   2.427      2.262e-1        1.000e0         5     1         1
+  89   200     197      0   2.239      1.000e0         1.000e0         3     3         3
+  97   200     198      8   2.062      1.228e-3        8.596e-3        10    2         2
+== H6 zero pattern ==
+recorded-zero kernels 28: NC-U zero on 28/28; eligible-side: NC-U zero among recorded non-zero 0/2172
+== H2 / H3 on eligible kernels ==
+H2: q in {1, -1} on 151/2172 eligible kernels (chance expectation 63.7)
+H3: chi_p(q) = chi_p(s) on 2172/2172 eligible kernels; kernels with chi_p(s) = +1: 1081
+H3 expected X if q uniform in the class of s: 31.544 (sd 5.531); observed 75; expected + 3 sd = 48.137
+== H1 one-shift: q = eps * s^e, e in -60..60, eps = +-1, per prime ==
+  p=53: eligible 294, best match 294/294 for 2 (e, eps) pairs; e values with eps=+1 and full match: [-27, 25]; eps=-1 and full match: []
+  p=59: eligible 297, best match 297/297 for 2 (e, eps) pairs; e values with eps=+1 and full match: [-27, 31]; eps=-1 and full match: []
+  p=61: eligible 197, best match 197/197 for 2 (e, eps) pairs; e values with eps=+1 and full match: [-27, 33]; eps=-1 and full match: []
+  p=67: eligible 198, best match 198/198 for 2 (e, eps) pairs; e values with eps=+1 and full match: [-27, 39]; eps=-1 and full match: []
+  p=71: eligible 197, best match 197/197 for 2 (e, eps) pairs; e values with eps=+1 and full match: [-27, 43]; eps=-1 and full match: []
+  p=73: eligible 197, best match 197/197 for 2 (e, eps) pairs; e values with eps=+1 and full match: [-27, 45]; eps=-1 and full match: []
+  p=79: eligible 198, best match 198/198 for 2 (e, eps) pairs; e values with eps=+1 and full match: [-27, 51]; eps=-1 and full match: []
+  p=83: eligible 199, best match 199/199 for 2 (e, eps) pairs; e values with eps=+1 and full match: [-27, 55]; eps=-1 and full match: []
+  p=89: eligible 197, best match 197/197 for 1 (e, eps) pairs; e values with eps=+1 and full match: [-27]; eps=-1 and full match: []
+  p=97: eligible 198, best match 198/198 for 1 (e, eps) pairs; e values with eps=+1 and full match: [-27]; eps=-1 and full match: []
+e in -60..60 fitting q = s^e (eps=+1) on 100% of eligible kernels at every prime: [-27]
+  e = -27: predicted X = #{s^e = 1} = 75 (observed 75); expected under uniform s: sum gcd(e,p-1)/(p-1) = 75.532
+== H1(b)/H5 per kernel index and concordance ==
+  L=0: eligible 1091, X 37, expected under H0 16.014
+  L=1: eligible 1081, X 38, expected under H0 15.861
+  rows with both kernels eligible 1072: q(L=0) = q(L=1) on 1072; both coincide 37 (independence expectation 0.2389); exactly one coincides 0
+== H4 small subgroup: per-prime rate gcd(m,p-1)/(p-1), m = 1..60, binomial log-likelihood ==
+  log-likelihood of m = 1 (H0): -350.015
+  m = 3: logL -310.425, 2*(logL - logL(m=1)) = 79.180
+  m = 51: logL -310.425, 2*(logL - logL(m=1)) = 79.180
+  m = 57: logL -310.425, 2*(logL - logL(m=1)) = 79.180
+  m = 9: logL -311.692, 2*(logL - logL(m=1)) = 76.646
+  m = 27: logL -311.692, 2*(logL - logL(m=1)) = 76.646
+  m = 6: logL -317.869, 2*(logL - logL(m=1)) = 64.291
+  m = 21: logL -328.346, 2*(logL - logL(m=1)) = 43.337
+  m = 2: logL -329.542, 2*(logL - logL(m=1)) = 40.946
+  best m = 3; per prime: p, X_p, expected under m, expected under H0
+    53: 7, 5.654, 5.654
+    59: 4, 5.121, 5.121
+    61: 12, 9.850, 3.283
+    67: 8, 9.000, 3.000
+    71: 0, 2.814, 2.814
+    73: 14, 8.208, 2.736
+    79: 18, 7.615, 2.538
+    83: 4, 2.427, 2.427
+    89: 0, 2.239, 2.239
+    97: 8, 6.188, 2.062
+== order of q = w/v in F_p^* per prime: observed vs expected n*phi(d)/(p-1) ==
+  p=53 (n=294): d=1:7/5.7 d=2:4/5.7 d=4:11/11.3 d=13:69/67.8 d=26:50/67.8 d=52:153/135.7
+  p=59 (n=297): d=1:4/5.1 d=2:6/5.1 d=29:141/143.4 d=58:146/143.4
+  p=61 (n=197): d=1:12/3.3 d=2:13/3.3 d=3:0/6.6 d=4:18/6.6 d=5:52/13.1 d=6:0/6.6 d=10:24/13.1 d=12:0/13.1 d=15:0/26.3 d=20:78/26.3 d=30:0/26.3 d=60:0/52.5
+  p=67 (n=198): d=1:8/3.0 d=2:8/3.0 d=3:0/6.0 d=6:0/6.0 d=11:85/30.0 d=22:97/30.0 d=33:0/60.0 d=66:0/60.0
+  p=71 (n=197): d=1:0/2.8 d=2:6/2.8 d=5:7/11.3 d=7:15/16.9 d=10:14/11.3 d=14:28/16.9 d=35:77/67.5 d=70:50/67.5
+  p=73 (n=197): d=1:14/2.7 d=2:31/2.7 d=3:0/5.5 d=4:72/5.5 d=6:0/5.5 d=8:80/10.9 d=9:0/16.4 d=12:0/10.9 d=18:0/16.4 d=24:0/21.9 d=36:0/32.8 d=72:0/65.7
+  p=79 (n=198): d=1:18/2.5 d=2:0/2.5 d=3:0/5.1 d=6:0/5.1 d=13:85/30.5 d=26:95/30.5 d=39:0/60.9 d=78:0/60.9
+  p=83 (n=199): d=1:4/2.4 d=2:2/2.4 d=41:89/97.1 d=82:104/97.1
+  p=89 (n=197): d=1:0/2.2 d=2:4/2.2 d=4:4/4.5 d=8:7/9.0 d=11:26/22.4 d=22:24/22.4 d=44:50/44.8 d=88:82/89.5
+  p=97 (n=198): d=1:8/2.1 d=2:2/2.1 d=3:0/4.1 d=4:8/4.1 d=6:0/4.1 d=8:20/8.2 d=12:0/8.2 d=16:54/16.5 d=24:0/16.5 d=32:106/33.0 d=48:0/33.0 d=96:0/66.0
+== order of s = f(t+1)/f(t) per prime (same format) ==
+  p=53 (n=294): d=1:7/5.7 d=2:4/5.7 d=4:11/11.3 d=13:69/67.8 d=26:50/67.8 d=52:153/135.7
+  p=59 (n=297): d=1:4/5.1 d=2:6/5.1 d=29:141/143.4 d=58:146/143.4
+  p=61 (n=197): d=1:8/3.3 d=2:4/3.3 d=3:4/6.6 d=4:6/6.6 d=5:18/13.1 d=6:9/6.6 d=10:6/13.1 d=12:12/13.1 d=15:34/26.3 d=20:9/26.3 d=30:18/26.3 d=60:69/52.5
+  p=67 (n=198): d=1:4/3.0 d=2:0/3.0 d=3:4/6.0 d=6:8/6.0 d=11:26/30.0 d=22:36/30.0 d=33:59/60.0 d=66:61/60.0
+  p=71 (n=197): d=1:0/2.8 d=2:6/2.8 d=5:7/11.3 d=7:15/16.9 d=10:14/11.3 d=14:28/16.9 d=35:77/67.5 d=70:50/67.5
+  p=73 (n=197): d=1:4/2.7 d=2:0/2.7 d=3:4/5.5 d=4:12/5.5 d=6:8/5.5 d=8:2/10.9 d=9:6/16.4 d=12:12/10.9 d=18:23/16.4 d=24:13/21.9 d=36:48/32.8 d=72:65/65.7
+  p=79 (n=198): d=1:4/2.5 d=2:0/2.5 d=3:14/5.1 d=6:0/5.1 d=13:40/30.5 d=26:26/30.5 d=39:45/60.9 d=78:69/60.9
+  p=83 (n=199): d=1:4/2.4 d=2:2/2.4 d=41:89/97.1 d=82:104/97.1
+  p=89 (n=197): d=1:0/2.2 d=2:4/2.2 d=4:4/4.5 d=8:7/9.0 d=11:26/22.4 d=22:24/22.4 d=44:50/44.8 d=88:82/89.5
+  p=97 (n=198): d=1:4/2.1 d=2:0/2.1 d=3:4/4.1 d=4:4/4.1 d=6:2/4.1 d=8:4/8.2 d=12:4/8.2 d=16:19/16.5 d=24:16/16.5 d=32:38/33.0 d=48:35/33.0 d=96:68/66.0
+== scan checks (H7) and H1(f) ==
+scan A /home/user/crypto/research/g3_affine_isogeny_points_20261202/validation/sl-replay/out_ncu/scan_seed20261272.jsonl sha256 14c427ec9b766c16e8972d6e1063fbb8a2e0d18cdaba5f66b8481cd312831ebd
+scan B /home/user/crypto/research/g3_affine_isogeny_points_20261202/validation/sl-replay/out_ncu/scan_seed20261273.jsonl sha256 14c427ec9b766c16e8972d6e1063fbb8a2e0d18cdaba5f66b8481cd312831ebd
+scan kernels A 2200 B 2200; identical value vectors A = B on 2200 kernels
+scan delta = 0 equals recorded v on 2200/2200; scan delta = 1 equals NC-U w on 2200/2200; evaluations not in F_p: 0
+zero locus: recorded-zero kernels 28, of which zero at every t' in F_p: 28; recorded non-zero kernels with some zero t': 0
+  p=53: pairs 15288, zero hits among non-zero kernels 0, best exponent(s) e mod 52: [25] match 15288/15288
+  p=59: pairs 17226, zero hits among non-zero kernels 0, best exponent(s) e mod 58: [31] match 17226/17226
+  p=61: pairs 11820, zero hits among non-zero kernels 0, best exponent(s) e mod 60: [33] match 11820/11820
+  p=67: pairs 13068, zero hits among non-zero kernels 0, best exponent(s) e mod 66: [39] match 13068/13068
+  p=71: pairs 13790, zero hits among non-zero kernels 0, best exponent(s) e mod 70: [43] match 13790/13790
+  p=73: pairs 14184, zero hits among non-zero kernels 0, best exponent(s) e mod 72: [45] match 14184/14184
+  p=79: pairs 15444, zero hits among non-zero kernels 0, best exponent(s) e mod 78: [51] match 15444/15444
+  p=83: pairs 16318, zero hits among non-zero kernels 0, best exponent(s) e mod 82: [55] match 16318/16318
+  p=89: pairs 17336, zero hits among non-zero kernels 0, best exponent(s) e mod 88: [61] match 17336/17336
+  p=97: pairs 19008, zero hits among non-zero kernels 0, best exponent(s) e mod 96: [69] match 19008/19008
+integers e in -2000..2000 consistent with the scan at every prime (val(t') = val(t) (f(t')/f(t))^e on every pair): [-27]
+primes with a full-match exponent: 10/10

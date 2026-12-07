@@ -16,7 +16,7 @@
 //!
 //! | class | factor base | oracle | relation matrix | targets |
 //! |:--|:--|:--|:--|:--|
-//! | prime (any `j`) | `prime-abscissa`, `round(#E^{1/3}/2)` abscissae | `mitm-prime-blocked:m=2` (`p < 2^62`), else `mitm:m=2,negation_folded=1` | `incremental-gauss` (target pinned); `sparse-cado` for a log database | `walk` |
+//! | prime (any `j`) | `prime-abscissa`, `round(#E^{1/3}/2)` abscissae | `mitm-prime-blocked:m=2,filter=1` up to 2,048 abscissae, else `mitm-prime-blocked:m=2` (`p < 2^62`), else `mitm:m=2,negation_folded=1` | `incremental-gauss` (target pinned); `sparse-cado` for a log database | `walk` |
 //! | random binary | `binary-subspace`, dimension `round(log2 #E / 3)` | `mitm:m=2,negation_folded=1` | as above | `walk` |
 //! | Koblitz, odd `n < 64` | `compact-orbit-scan`, `max(1, round(0.6 (r/n³)^{1/3}))` orbit columns | `mitm-frobenius-counted:m=2` when `h = 1`; `mitm-frobenius-fiber:fiber=closed,m=2` when `h > 1` | as above | `stride-renew` for `log2 r ≤ 21`, else `walk` |
 //!
@@ -153,6 +153,10 @@ pub struct PlanOptions {
     /// unpriced native operation (lookups, guard probes, Legendre symbols,
     /// square roots, row operations). 0 plans for counted `S`.
     pub native_weight: f64,
+    /// Opt into the 8-lane batch walk (`walk-prime-batch-8`) on prime
+    /// curves.  It is faster in wall time but changes the counted trial
+    /// stream, so it is never the default.
+    pub fast_targets: bool,
 }
 
 impl Default for PlanOptions {
@@ -161,6 +165,7 @@ impl Default for PlanOptions {
             goal: Goal::OneTarget,
             max_table_bytes: 8.0 * (1u64 << 30) as f64,
             native_weight: 0.0,
+            fast_targets: false,
         }
     }
 }
@@ -280,6 +285,10 @@ const E_SWEEP20: Evidence = Evidence {
 const E_BLOCKED32: Evidence = Evidence {
     path: "research/ic_oracle_setup_blocked_20261020/README.md",
     claim: "32-bit, N = 1,024–16,384: mitm-prime-blocked builds the same table 0.47–0.24× the batched and 0.25–0.13× the scalar builder's set-up wall at half the memory, identical counts; smallest gap 33.0× rho at 1,024 abscissae, target pinned at about 0.5 relations per column",
+};
+const E_BATCH8: Evidence = Evidence {
+    path: "research/ic_batch8_fast_20261206/README.md",
+    claim: "32-bit, 802 abscissae: walk-prime-batch-8 is 0.16785 -> 0.13703 s row wall (-18.4%) with the same recovered target and verified=true, but 1,302,826 trials / 453 relations against 1,469,901 / 457 (S 32.956 -> 30.366), so it is opt-in",
 };
 const E_LINALG32: Evidence = Evidence {
     path: "research/ic_linalg_pipeline_20261019/README.md",
@@ -477,6 +486,17 @@ pub fn plan(profile: &CurveProfile, opts: &PlanOptions) -> Plan {
             Vec::new()
         }
     };
+    if opts.fast_targets
+        && !matches!(
+            profile.class,
+            CurveClass::Prime | CurveClass::PrimeJ0 | CurveClass::PrimeJ1728
+        )
+    {
+        warnings.push(
+            "fast targets (`walk-prime-batch-8`) need a prime curve; the default target is kept"
+                .into(),
+        );
+    }
     if !choices.is_empty() {
         choices.push(linalg_choice(opts.goal));
     }
@@ -590,14 +610,30 @@ fn prime_choices(
         fb_evidence.push(E_GLV);
     }
     let fast = profile.p.is_some_and(|p| p < (1u64 << 62));
+    // The packed table's one-byte membership filter pays for itself while
+    // the bit array stays cache-resident; 2,048 abscissae is the measured
+    // crossover at 32 bits (a 10–17% row win through 2,048, a 10–20% loss
+    // from 3,072).
+    let filtered = fast && abscissae <= 2048;
     let oracle = if fast {
         Choice {
             stage: "oracle",
-            value: "mitm-prime-blocked:m=2".into(),
+            value: if filtered {
+                "mitm-prime-blocked:m=2,filter=1".into()
+            } else {
+                "mitm-prime-blocked:m=2".into()
+            },
             rule: "prime.oracle.blocked-table",
-            reason: "two-summand pair table (m = 2 beats m = 3 and root finding by 4–60× in S); the cache-blocked \
-                     builder makes the identical table 2–8× faster than the others"
-                .into(),
+            reason: if filtered {
+                "two-summand pair table (m = 2 beats m = 3 and root finding by 4–60× in S); the cache-blocked \
+                 builder makes the identical table 2–8× faster than the others, and at most 2,048 abscissae the \
+                 membership filter stays cache-resident and removes most absent-key probes"
+                    .into()
+            } else {
+                "two-summand pair table (m = 2 beats m = 3 and root finding by 4–60× in S); the cache-blocked \
+                 builder makes the identical table 2–8× faster than the others"
+                    .into()
+            },
             support: Support::Measured,
             evidence: vec![E_LADDER_JSON, E_ROOTFIND, E_SWEEP20, E_BLOCKED32],
         }
@@ -628,12 +664,31 @@ fn prime_choices(
         oracle,
         Choice {
             stage: "targets",
-            value: "walk".into(),
-            rule: "targets.walk",
-            reason: "walked targets beat fresh random draws on every Table B row of the same base"
-                .into(),
+            value: if opts.fast_targets {
+                "walk-prime-batch-8"
+            } else {
+                "walk"
+            }
+            .into(),
+            rule: if opts.fast_targets {
+                "targets.fast.batch-8"
+            } else {
+                "targets.walk"
+            },
+            reason: if opts.fast_targets {
+                "the 8-lane Montgomery-batch walk is 18% faster at 802 abscissae and recovers the same \
+                 target, but it changes the counted trial stream (1,302,826 trials / 453 relations against \
+                 1,469,901 / 457), so it is only planned when fast mode is requested"
+                    .into()
+            } else {
+                "walked targets beat fresh random draws on every Table B row of the same base".into()
+            },
             support: Support::Measured,
-            evidence: vec![E_LADDER_JSON],
+            evidence: if opts.fast_targets {
+                vec![E_BATCH8, E_LADDER_JSON]
+            } else {
+                vec![E_LADDER_JSON]
+            },
         },
     ]
 }
@@ -908,6 +963,7 @@ mod tests {
             E_HOLDOUT20,
             E_SWEEP20,
             E_BLOCKED32,
+            E_BATCH8,
             E_LINALG32,
             E_LA_ENGINES,
             E_ROOTFIND,
@@ -938,11 +994,46 @@ mod tests {
             .parse()
             .unwrap();
         assert!((768..=1024).contains(&n), "{fb}");
-        assert_eq!(pl.get("oracle"), Some("mitm-prime-blocked:m=2"));
+        assert_eq!(pl.get("oracle"), Some("mitm-prime-blocked:m=2,filter=1"));
         assert_eq!(pl.get("linalg"), Some("incremental-gauss"));
         assert_eq!(pl.get("targets"), Some("walk"));
         let x = pl.rho.ic_over_rho.unwrap();
         assert!((x - 32.955).abs() < 0.01 && pl.rho.support == Support::Measured);
+    }
+
+    #[test]
+    fn fast_mode_plans_the_batch_walk() {
+        let opts = PlanOptions {
+            fast_targets: true,
+            ..PlanOptions::default()
+        };
+        let pl = plan(&prime(32.0, 4_294_967_291), &opts);
+        assert_eq!(pl.get("targets"), Some("walk-prime-batch-8"));
+        let targets = pl.choices.iter().find(|c| c.stage == "targets").unwrap();
+        assert_eq!(targets.rule, "targets.fast.batch-8");
+        assert!(targets.evidence.iter().any(|e| e.path == E_BATCH8.path));
+    }
+
+    #[test]
+    fn fast_mode_is_prime_only() {
+        let bin = CurveProfile {
+            class: CurveClass::BinaryRandom,
+            p: None,
+            n: Some(17),
+            group_order: 2f64.powi(17),
+            r: 2f64.powi(16),
+            cofactor: 2,
+        };
+        let opts = PlanOptions {
+            fast_targets: true,
+            ..PlanOptions::default()
+        };
+        let pl = plan(&bin, &opts);
+        assert_eq!(pl.get("targets"), Some("walk"));
+        assert!(pl
+            .warnings
+            .iter()
+            .any(|w| w.contains("need a prime curve")));
     }
 
     fn size(pl: &Plan) -> u64 {
