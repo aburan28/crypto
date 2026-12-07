@@ -1,6 +1,6 @@
 # CHANGELOG — Rust port m=6
 
-Forty-second m=6-lane artifact.  Chronological changelog of the
+Fiftieth m=6-lane artifact.  Chronological changelog of the
 Rust port subdirectory's commits since `opencode/cuberoot-fp-20261206`
 was established in December 2026.
 
@@ -33,7 +33,10 @@ was established in December 2026.
 |  v37     | 1e9a772eca | cargo audit gate (RustSec advisory scan)                      |
 |  v38     | 9240db5c21 | GH Actions 8-gate workflow                                    |
 |  v39     | 41347da2ef | STATUS.md refresh to v38                                     |
-|  v42     | this       | this changelog refresh through v38                           |
+|  v40     | 53704dd01a | this changelog refresh through v38                           |
+|  v42     | fa16e6bb07 | tests/external_consume.rs (downstream-crate smoke tests)    |
+|  v43     | 1879d20429 | MSRV = 1.87; toolchain components pin                        |
+|  v50     | this       | this changelog refresh extending rust port entries           |
 
 ## Bug fixes recorded
 
@@ -59,10 +62,11 @@ was established in December 2026.
 
 ## Test counts over time
 
-| Artifact | lib tests | bin tests | doc-tests | total |
-|---------:|----------:|----------:|----------:|------:|
-|  v17     | 11        | 0         | 1         | 12    |
-|  v25     | 14        | 8         | 1         | 23    |
+| Artifact | lib tests | bin tests | tests/ ext | total |
+|---------:|----------:|----------:|-----------:|------:|
+|  v17     | 11        | 0         |  0         | 12    |
+|  v25     | 14        | 8         |  0         | 22    |
+|  v42     | 14        | 8         |  9         | 31    |
 
 ## Clippy status
 
@@ -107,7 +111,8 @@ sample size 100 with 3 s warm-up:
 
 ## Notes for archaeologists
 
-- `cargo test --release` runs 14 lib + 8 bin + 1 doc-test (post-v25).
+- `cargo test --release` runs 14 lib + 8 bin + 0 doc-tests, plus 9
+  tests-exclusive (`tests/external_consume.rs`) = 31 total (post-v42).
 - `cargo clippy --release --no-deps --all-targets -- -D warnings` is
   clean (post-v26).
 - The lane's tech-bridge to the python catalog is
