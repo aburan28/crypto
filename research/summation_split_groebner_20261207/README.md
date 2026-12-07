@@ -14,4 +14,4 @@ python bench.py --split holdout --methods std,grid-tensor,grid-shape --repeats 3
 python summary.py holdout-replay.jsonl --baseline std
 ```
 
-The benchmark exits nonzero for timeouts, errors or mismatches. The JSONL retains warmups and each individual trial. `round-1-cas.jsonl` is an interrupted exploratory run and may include Singular diagnostic lines. `round-2-grid.jsonl` and `holdout.jsonl` are the local comparison records. The solver assumes its first input polynomial and domains correspond exactly to the caller's intended ideal. It does not derive or validate membership constraints from arbitrary input ideals.
+The benchmark exits nonzero for timeouts, errors or mismatches. The JSONL retains warmups and each individual trial. `round-2-grid.jsonl` and `holdout.jsonl` are the local comparison records. The solver assumes its first input polynomial and domains correspond exactly to the caller's intended ideal. It does not derive or validate membership constraints from arbitrary input ideals.
