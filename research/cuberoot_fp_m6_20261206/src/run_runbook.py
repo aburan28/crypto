@@ -96,6 +96,11 @@ STEPS = [
         'description': 'Decomposition-engine candidate (baby-giant on 2-tuples)',
     },
     {
+        'name': 'python_unit_tests',
+        'kind': 'python_unit_tests',
+        'description': 'Pytest structural tests on src/curve.py + src/solver.py',
+    },
+    {
         'name': 'rust_runner',
         'kind': 'rust_runner',
         'description': 'Rust port: cargo build --release + run_toy_catalog',
@@ -125,6 +130,89 @@ def run_step(step):
             'elapsed_seconds': elapsed,
             'stdout_tail': result.stdout[-300:] if result.stdout else '',
             'stderr_tail': result.stderr[-300:] if result.stderr else '',
+        }
+    except subprocess.TimeoutExpired:
+        return {'status': 'timeout', 'elapsed_seconds': time.time() - t0}
+    except Exception as e:
+        return {'status': 'exception', 'error': str(e),
+                'elapsed_seconds': time.time() - t0}
+
+
+def run_python_tests_step(_step):
+    """Run the lane's pytest test suite (added in v44).
+
+    Discovers tests via `python3 -m pytest tests/ -v` from the
+    lane top-level directory (HERE = .../src/, so cwd is HERE/..).
+    Skipped silently if `pytest` is not installed (then falls back
+    to `python3 tests/test_python_core.py`).  Reports:
+    - status: 'ok' if all tests pass, 'fail' if any fail.
+    - tests_passed, tests_failed, tests_total.
+    - elapsed_seconds.
+    """
+    lane_root = os.path.normpath(os.path.join(HERE, '..'))
+    tests_dir = os.path.join(lane_root, 'tests')
+    if not os.path.isdir(tests_dir):
+        return {'status': 'skipped_no_tests_dir'}
+    t0 = time.time()
+    try:
+        # Prefer pytest if available; fall back to the runnable
+        # `python3 tests/test_python_core.py` path otherwise.
+        try:
+            r = subprocess.run(['python3', '-m', 'pytest', tests_dir, '-v',
+                                '--tb=short'],
+                               capture_output=True, text=True, timeout=120,
+                               cwd=lane_root)
+            used_pytest = True
+        except FileNotFoundError:
+            r = subprocess.run(['python3',
+                                os.path.join(tests_dir, 'test_python_core.py')],
+                               capture_output=True, text=True, timeout=120,
+                               cwd=lane_root)
+            used_pytest = False
+        elapsed = time.time() - t0
+        # Parse the pytest summary line if we ran pytest.
+        passed = failed = total = 0
+        if used_pytest and r.returncode == 0:
+            # `====== 11 passed in 0.02s ======`
+            # Find the line that starts and ends with '='.
+            for ln in r.stdout.splitlines():
+                s = ln.strip()
+                if s.startswith('=') and s.endswith('=') and ' passed' in s:
+                    # Pull the leading integer.
+                    for token in s.split():
+                        if token.isdigit():
+                            total = int(token)
+                            break
+                    break
+            # crude but works: count "PASSED" / "FAILED" lines.
+            passed = sum(1 for ln in r.stdout.splitlines() if 'PASSED' in ln)
+            failed = sum(1 for ln in r.stdout.splitlines() if 'FAILED' in ln)
+            if total == 0:
+                total = passed + failed
+        elif not used_pytest and r.returncode == 0:
+            # `11 passed, 0 failed (total: 11)`
+            tail = (r.stdout.splitlines() or [''])[-1]
+            try:
+                # parse "<n> passed, <m> failed (total: N)"
+                lhs, rhs = tail.split('(total:')
+                p_tok = lhs.split('passed')[0].strip().split()[-1]
+                f_tok = lhs.split('passed')[1].split('failed')[0].strip().split()[-1]
+                t_tok = rhs.strip().rstrip(')').strip()
+                passed = int(p_tok)
+                failed = int(f_tok)
+                total = int(t_tok)
+            except Exception:
+                passed = failed = total = 0
+        return {
+            'status': 'ok' if r.returncode == 0 else 'fail',
+            'returncode': r.returncode,
+            'used_pytest': used_pytest,
+            'tests_passed': passed,
+            'tests_failed': failed,
+            'tests_total': total,
+            'elapsed_seconds': elapsed,
+            'stdout_tail': r.stdout[-400:] if r.stdout else '',
+            'stderr_tail': r.stderr[-200:] if r.stderr else '',
         }
     except subprocess.TimeoutExpired:
         return {'status': 'timeout', 'elapsed_seconds': time.time() - t0}
@@ -343,6 +431,9 @@ def main():
         elif kind == 'python_vs_rust_comparison':
             run = run_comparison_step(step)
             outs = []
+        elif kind == 'python_unit_tests':
+            run = run_python_tests_step(step)
+            outs = []
         else:
             run = {'status': 'unknown_kind', 'kind': kind}
             outs = []
@@ -356,6 +447,8 @@ def main():
             return s in ('ok', 'skipped_no_cargo', 'skipped_missing_source')
         if r['kind'] == 'python_vs_rust_comparison':
             return s in ('ok', 'skipped_no_cmp')
+        if r['kind'] == 'python_unit_tests':
+            return s in ('ok', 'skipped_no_tests_dir')
         return s == 'ok'
 
     summary = {
@@ -364,11 +457,13 @@ def main():
         'all_outputs_present': all(
             (r['kind'] == 'python_vs_rust_comparison')
             or (r['kind'] == 'rust_runner')
+            or (r['kind'] == 'python_unit_tests')
             or all(o['present'] for o in r['outputs']) for r in results
         ),
         'all_outputs_json_ok': all(
             (r['kind'] == 'python_vs_rust_comparison')
             or (r['kind'] == 'rust_runner')
+            or (r['kind'] == 'python_unit_tests')
             or all(o.get('json_ok', False) for o in r['outputs']) for r in results
         ),
     }
