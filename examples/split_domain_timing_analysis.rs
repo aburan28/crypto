@@ -9,6 +9,10 @@ use std::{
 const FIXTURE_HASH: &str = "b2a3266f5fd866ae0a6e1452f7810c5944e882c24940ea120b0d44ddfbbb4012";
 const REFERENCE_HASH: &str = "24ec3c767e5c76fc183df1ea7295da24c5b74159e48005a0b16378c7fae4eef4";
 const BINARY_HASH: &str = "0823a1e66bd84e16c94551f713c16ed53d81b244028fae3fec9dd16ff073e305";
+const AXIS_FIXTURE_HASH: &str = "f524523846a82d694c4f9b743924353fc869b8fc48f9531eb4a198f4e13c48ff";
+const AXIS_REFERENCE_HASH: &str =
+    "dbcb7f43adf6252045f0766ce20dc97e4f3f6395ec1061278fbdfbbeb1fa885e";
+const AXIS_BINARY_HASH: &str = "97b3fdd5817b69db9e7022f5ff887c48cddf76cc03fc626fb8545b93e1b39387";
 struct Pins<'a> {
     fixture: &'a str,
     reference: &'a str,
@@ -183,11 +187,24 @@ fn sample(run: &Run, seed: &str, trial: u32, arm: &str) -> u128 {
         .get(&(seed.to_owned(), trial, arm.to_owned()))
         .unwrap()
 }
-fn analyze(fixture_path: &str, reference_path: &str, dir: &Path) -> Result<String, String> {
-    let pins = Pins {
-        fixture: FIXTURE_HASH,
-        reference: REFERENCE_HASH,
-        binary: BINARY_HASH,
+fn analyze(
+    fixture_path: &str,
+    reference_path: &str,
+    dir: &Path,
+    axis: bool,
+) -> Result<String, String> {
+    let pins = if axis {
+        Pins {
+            fixture: AXIS_FIXTURE_HASH,
+            reference: AXIS_REFERENCE_HASH,
+            binary: AXIS_BINARY_HASH,
+        }
+    } else {
+        Pins {
+            fixture: FIXTURE_HASH,
+            reference: REFERENCE_HASH,
+            binary: BINARY_HASH,
+        }
     };
     analyze_with_pins(fixture_path, reference_path, dir, &pins)
 }
@@ -349,11 +366,18 @@ fn analyze_with_pins(
 }
 fn main() {
     let a: Vec<_> = std::env::args().collect();
-    if a.len() != 4 {
-        eprintln!("usage: analyze FIXTURE.tsv REFERENCE.csv RUN_DIR");
+    let axis = a.get(1).is_some_and(|arg| arg == "--axis");
+    let offset = usize::from(axis);
+    if a.len() != 4 + offset {
+        eprintln!("usage: analyze [--axis] FIXTURE.tsv REFERENCE.csv RUN_DIR");
         std::process::exit(2);
     }
-    match analyze(&a[1], &a[2], Path::new(&a[3])) {
+    match analyze(
+        &a[1 + offset],
+        &a[2 + offset],
+        Path::new(&a[3 + offset]),
+        axis,
+    ) {
         Ok(out) => print!("{out}"),
         Err(e) => {
             eprintln!("analysis refused: {e}");
@@ -501,6 +525,8 @@ mod tests {
             analyze_with_pins(fixture_str, reference_path.to_str().unwrap(), &dir, &pins).unwrap();
         assert_eq!(output.lines().count(), 22);
         assert!(output.lines().skip(2).all(|line| line.ends_with(",true")));
+        assert!(analyze(fixture_str, reference_path.to_str().unwrap(), &dir, false).is_err());
+        assert!(analyze(fixture_str, reference_path.to_str().unwrap(), &dir, true).is_err());
         let bad_path = dir.join("ab.isolation.jsonl");
         let mut bad: Value = serde_json::from_str(&fs::read_to_string(&bad_path).unwrap()).unwrap();
         bad["run"]["contended"] = serde_json::json!(true);
