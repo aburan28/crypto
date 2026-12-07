@@ -201,6 +201,61 @@ at b28 the optimum shifts to ~100-110 (942k) with the policy's 119 within
   which also pins the practical B ceiling); (2) the build term itself;
   (3) the frontier's 3-LP grid; (4) a tableless relation source.
 
+## Table-order ratchet (2026-12-07, round 4): scan-diag → seeded shuffle → policy refit
+
+### The anomaly that started it
+
+v3's measured first-hit scan (~S/253 at b32) sat 5.8x above the uniform-
+placement model (S+1)/(g+1) with g = E[#good positions] = S^2/n. The
+diagnostic `--diag-scan` (full scan, no early break) settled it at B=219:
+
+- mean total good positions **1,484** vs S^2/n = 1,465 — the model is right,
+  good positions are plentiful (diag_20261207/ re-run at the policy B=203:
+  922 vs 932);
+- mean first-hit **5,338** (range 519-14,394) vs the uniform ideal ~1,197 —
+  good positions **cluster late in the lexicographic (i,j,k) insertion
+  order**, so the fixed scan order pays ~4.5x more entries than necessary.
+
+### Cost chain (§3a), class = engineering; two replace lines, each measured
+
+```text
+C(v3, b32) = build 1,798,720 + scans 1,936,598 + echelon 1,221,054
+             + solve 8,287 = 4,964,659 w=1                     def., results_native_v3_b32.json
+   -> replace ONE component: scan order. Seeded Fisher-Yates shuffle of
+      the table (dedup unaffected; index rebuilt over the permuted order;
+      permutation-invariant uniform placement in expectation) + the echelon
+      inversion elimination (basis pivots are normalized to 1, so f = red[pc]
+      with no inv). Measured at B=219: scans 1,936,598 -> 295,137 (6.6x),
+      echelon 1,221,054 -> 735,792.
+             = 2,837,854 w=1 (1.75x)                           measured, sweep_20261207_shuffle/b32_B219.json
+   -> replace ONE component: policy B refit on the shuffled optima
+      (35/64/100/219 -> B* = round(2.0 p^0.215); b32 B 219 -> 203).
+             = 2,476,439 w=1 (1.15x)                           def., results_native_v4_b32.json
+```
+
+| bits | B v3 → v4 | w=1 v3 → v4 | ratio | EC adds ratio | scans/dec v4 | gap to p^{1/6} budget | kG==Q |
+|---:|---:|---:|---:|---:|---:|---:|:--|
+| 20 | 35 → 34 | 36,543 → 17,354 | 2.11x | 2.54x | 72 | 8x | yes |
+| 24 | 64 → 62 | 231,106 → 105,025 | 2.20x | 2.89x | 213 | 15x | yes |
+| 28 | 119 → 112 | 990,376 → 466,313 | 2.12x | 2.22x | 589 | 26x | yes |
+| 32 | 219 → 203 | 4,964,659 → 2,476,439 | 2.00x | 2.15x | 1,451 | 40x | yes |
+
+Misses 0 at every size; rank full everywhere; seed 20261206 throughout.
+**Cumulative v1 → v4 at b32: 6.5x (w=1), 9.0x (EC adds).** The oracle-metric
+gap to the p^{1/6} cube-root budget: 148x-2,780x (v1) → 49x-195x (v2/v3) →
+**8x-40x (v4)**.
+
+### Honest exponent note (the fit went UP, and why)
+
+Fitted exponents over 2^20..2^32: w=1 0.584 → 0.591; EC adds 0.586 → 0.613.
+The v3 fit was pulled down by the p^{0.52}-ish scan term; the shuffle removed
+that term, so the fit is now build-dominated (~B^3/6). At the model-optimal
+B ~ n^{1/5} this family floors at ~n^{3/5} asymptotically; the policy fit
+(2.0 p^0.215) sits near that optimum over the measured range. The p^{1/3}
+objective still requires the m-sum decomposition oracle at cost n^{1/6} —
+unchanged — but the scans/dec metric now runs within 8x-40x of that budget,
+against 148x-2,780x at v1.
+
 ## Findings (including negative and inconclusive)
 
 1. **Verified**: the cube-root regime runs end to end, natively, at all four
