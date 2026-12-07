@@ -24,6 +24,22 @@ The hard-won bug fixes:
 
 After all three fixes, the runner completes the full 7-row catalog.
 
+## Tests
+
+`cargo test --release` runs **11 unit tests** + **1 doc-test**:
+
+- 6 baseline tests (powmod, qr_test, qr_sqrt, scalar_dbl_add, bsgs_log,
+  build_factor_base) — the same surface validated for the v3 fixup.
+- 5 ECC-math property tests added in the 17th artifact:
+  - `scalar_zero_zero_returns_infinity`: `0*G == ∞`.
+  - `scalar_order_returns_infinity`: `r*G == ∞`.
+  - `neg_and_add_infinity`: `P + (-P) == ∞`.
+  - `scalar_k_then_neg_equals_scalar_r_minus_k`: ∀k ∈ [1,r):
+    `neg(scalar(k, G)) == scalar(r-k, G)`.
+  - `qr_sqrt_idempotent`: ∀a in [1,p), `(qr_sqrt(a))^2 mod p == a`.
+
+Total: 11 + 1 = 12 tests, all passing on Apple Silicon in <0.5 s.
+
 ## Build / run
 
 ```

@@ -327,4 +327,60 @@ mod tests {
         let v = build_factor_base(&cv, 19, &mut c);
         assert!(v.len() >= 6, "|V|={} expected >= 6", v.len());
     }
+
+    // ---- 17th-artifact ECC math property tests ----
+
+    #[test]
+    fn scalar_zero_zero_returns_infinity() {
+        let cv = CurveFp::new(19, 0, 2, 13, (4, 16));
+        let mut c = Counter::new();
+        assert!(scalar(&cv, 0, Some(cv.generator), &mut c).is_none(),
+                "0*G should be infinity");
+    }
+
+    #[test]
+    fn scalar_order_returns_infinity() {
+        let cv = CurveFp::new(19, 0, 2, 13, (4, 16));
+        let mut c = Counter::new();
+        assert!(scalar(&cv, 13, Some(cv.generator), &mut c).is_none(),
+                "r*G should be infinity");
+    }
+
+    #[test]
+    fn neg_and_add_infinity() {
+        let cv = CurveFp::new(19, 0, 2, 13, (4, 16));
+        let mut c = Counter::new();
+        let p = Some(cv.generator);
+        let pn = neg(&cv, p);
+        let sum = add(&cv, p, pn, &mut c);
+        assert!(sum.is_none(), "P + (-P) should be infinity");
+    }
+
+    #[test]
+    fn scalar_k_then_neg_equals_scalar_r_minus_k() {
+        // scalar(neg(P)) = scalar(r - k) where k*dlog(P).
+        let cv = CurveFp::new(19, 0, 2, 13, (4, 16));
+        let r = cv.r;
+        for k in 1..r {
+            let mut c1 = Counter::new();
+            let kp = scalar(&cv, k, Some(cv.generator), &mut c1);
+            let neg_kp = neg(&cv, kp);
+            let mut c2 = Counter::new();
+            let expected = scalar(&cv, (r - k) % r, Some(cv.generator), &mut c2);
+            assert!(point_eq(neg_kp, expected),
+                    "[k={k}] neg(scalar(k, G)) should equal scalar(r-k mod r, G)");
+        }
+    }
+
+    #[test]
+    fn qr_sqrt_idempotent() {
+        // qr_sqrt(a)^2 == a (mod p)
+        for p in [7u64, 11, 13, 17, 19, 23, 29, 31, 37, 41, 47, 53, 59, 61, 67, 71] {
+            for a in 1..p {
+                if let Some(y) = qr_sqrt(a, p) {
+                    assert_eq!((y * y) % p, a, "p={p} a={a}: y*y mod p should be a");
+                }
+            }
+        }
+    }
 }

@@ -94,7 +94,7 @@ fn try_target_decode(
     let len = v.len();
     if len < 6 { return None; }
     while cnt.add < max_ops {
-        let mut pick: Vec<u64> = (0..6).map(|_| rng() % len as u64).collect();
+        let pick: Vec<u64> = (0..6).map(|_| rng() % len as u64).collect();
         let mut r = target;
         for &i in &pick {
             r = add(curve, r, v[i as usize].0, cnt);
