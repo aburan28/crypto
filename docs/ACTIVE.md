@@ -476,7 +476,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   size checks passed; the global smoke job later passed, but the original
   oversized image failed `artifacts` and inherited unrelated Rust debt failed
   `clippy (crypto)`; closeout branch
-  codex/plane-quartic-transfer-ci-closeout-20261207 carries those two repairs,
+  codex/plane-quartic-transfer-ci-closeout-20261207, draft PR #7194, carries
+  those two repairs,
   while arbitrary-class pushforward, the production-independent F5
   divisor-map oracle, characteristic two, extension fields, additional
   infinity configurations, catalog-wide subgroup evidence, cryptanalysis

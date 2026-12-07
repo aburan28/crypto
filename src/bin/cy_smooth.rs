@@ -25,10 +25,12 @@ use std::process::ExitCode;
 enum Verdict {
     /// Smooth point found at the calibration bound; never expected on
     /// the toy curve at the calibration step (`PROPOSAL.md` §4).
+    #[allow(dead_code)] // Reserved by the documented evaluator output contract.
     Found { residual_norm: u64 },
     /// No smooth point under the calibration bound; the modal outcome.
     None,
     /// Bad input — undocumented field or out-of-range value.
+    #[allow(dead_code)] // Reserved for the non-skeleton predicate implementation.
     BadInput(String),
 }
 
@@ -74,19 +76,27 @@ fn parse_input(s: &str) -> Result<Input, String> {
     if g_x >= p || g_y >= p {
         return Err(format!("G not in F_p: g_x={g_x} g_y={g_y}"));
     }
-    Ok(Input { p, a, b, g_x, g_y, r, q_x, q_y, b0 })
+    Ok(Input {
+        p,
+        a,
+        b,
+        g_x,
+        g_y,
+        r,
+        q_x,
+        q_y,
+        b0,
+    })
 }
 
 fn read_u64(slot: Option<&str>, name: &str) -> Result<u64, String> {
-    slot
-        .ok_or_else(|| format!("missing field: {name}"))?
+    slot.ok_or_else(|| format!("missing field: {name}"))?
         .parse::<u64>()
         .map_err(|e| format!("{name} not a u64: {e}"))
 }
 
 fn read_i64(slot: Option<&str>, name: &str) -> Result<i64, String> {
-    slot
-        .ok_or_else(|| format!("missing field: {name}"))?
+    slot.ok_or_else(|| format!("missing field: {name}"))?
         .parse::<i64>()
         .map_err(|e| format!("{name} not an i64: {e}"))
 }
@@ -100,7 +110,7 @@ fn read_i64(slot: Option<&str>, name: &str) -> Result<i64, String> {
 /// distinguishes from the random base — the skeleton's stub returns
 /// `None` so a §2 harness can verify the call path without committing
 /// to a result yet.
-pub fn evaluate_f(input: &Input) -> Verdict {
+fn evaluate_f(input: &Input) -> Verdict {
     // Stub: no cynthia-tower arithmetic yet.
     let _ = input;
     Verdict::None
