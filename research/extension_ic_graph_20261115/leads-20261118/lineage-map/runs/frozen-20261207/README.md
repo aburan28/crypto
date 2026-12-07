@@ -58,5 +58,5 @@ full narrative is `REPORT.md` (and `REPORT.pdf` with both figures).
 - Host: AMD Ryzen Threadripper PRO 9975WX (32c/64t), one process at a time,
   no isolation (wall/cpu indicative only), local, no paid compute.
 - Inputs: the reconstructed run-1 tree (`../../reconstruct_s1.sh`, 128/128
-  verified against `targets.tsv` and `RAW.sha256.part*`); PC1 re-checked the
+  matched against `targets.tsv` and `RAW.sha256.part*`); PC1 re-checked the
   committed qsplit arm-B row on every target of both runs.
