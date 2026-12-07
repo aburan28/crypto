@@ -30,6 +30,7 @@ From the repository root, on a machine with the Rust build dependencies:
 
 ```sh
 cargo build --release --example split_domain_algebraic_check
+cargo test --release --example split_domain_algebraic_check
 target/release/examples/split_domain_algebraic_check \
   research/summation_split_groebner_20261207/native-benchmark/confirmation.tsv \
   research/summation_split_groebner_20261207/reports/run-20261207T2207Z-callgrind-confirmation/verify.csv
@@ -42,7 +43,7 @@ SUMMATION_CHECK_MUTATE=1 target/release/examples/split_domain_algebraic_check \
 
 The recorded replay used `rustc 1.100.1` with `-C opt-level=3` and
 `-C overflow-checks=yes`, linking a prebuilt production library. Source
-SHA-256: `de8f6d7eb5e6778d4c3e6d391af5bd2fe275ecf6926d4267fe66f50cdc3afe8e`.
+SHA-256: `55c5691f457dc5592b2efa642ea0bb5869215a66f2a7a1befc3db1394730cbb6`.
 Library SHA-256: `ad35fa4cc0a5e1bd31bf2a3759ef57cf3261c4bdbcb1a5c049b50d52c634f22a`.
 Binary SHA-256: `2bf15d7618cc3113290f5fc15705cd09e3c42aaa94f6b5676f93a5d5398524d1`.
 The prebuilt library's source revision was not independently pinned; matching

@@ -257,3 +257,52 @@ fn main() {
     assert_eq!(count, 20);
     assert_eq!(seen, expected.keys().cloned().collect());
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn poly(terms: &[(u32, u32, u64)]) -> P {
+        let mut out = P::new();
+        for &(x, y, c) in terms {
+            put(&mut out, vec![x, y], c, 5);
+        }
+        out
+    }
+
+    #[test]
+    fn reduction_handles_divisible_and_irreducible_terms() {
+        // x^2 - y over F_5: x^2*y - y^2 is divisible; x^2*y + 1
+        // leaves y^2 + 1.
+        let basis = vec![poly(&[(2, 0, 1), (0, 1, 4)])];
+        assert!(normal_form(poly(&[(2, 1, 1), (0, 2, 4)]), &basis, 5).is_empty());
+        assert_eq!(
+            normal_form(poly(&[(2, 1, 1), (0, 0, 1)]), &basis, 5),
+            poly(&[(0, 2, 1), (0, 0, 1)])
+        );
+    }
+
+    #[test]
+    fn reduction_detects_a_missing_spair_generator() {
+        // S(x^2-y, xy-1) = x-y^2; this pair is not a Gröbner basis.
+        let first = poly(&[(2, 0, 1), (0, 1, 4)]);
+        let second = poly(&[(1, 1, 1), (0, 0, 4)]);
+        let spair = poly(&[(1, 0, 1), (0, 2, 4)]);
+        assert_eq!(
+            normal_form(spair.clone(), &[first.clone(), second.clone()], 5),
+            spair
+        );
+        assert!(normal_form(spair.clone(), &[first, second, spair], 5).is_empty());
+    }
+
+    #[test]
+    fn membership_polynomial_has_exact_roots() {
+        let membership = membership(0, &[0, 1, 3], 2, 5);
+        for x in 0..5 {
+            assert_eq!(
+                evaluate(&membership, &[x, 2], 5) == 0,
+                [0, 1, 3].contains(&x)
+            );
+        }
+    }
+}
