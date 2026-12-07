@@ -53,3 +53,21 @@ The panel is one input per field/width cell, not a broad workload distribution.
 Instruction counts do not establish a wall-clock or end-to-end solve speedup.
 If the host is contended, the runner's clock columns are invalid for timing.
 An isolated, paired wall-time experiment with A/A controls would be separate.
+
+## Local instruction screen
+
+The [run report](reports/run-20261207T2252Z/report.pdf) and its adjacent raw
+files preserve the completed comparison. The baseline, candidate and baseline
+repeat recorded 74,884,376, 75,636,314 and 74,884,376 instructions. The
+candidate count was 1.004% higher; the candidate was not integrated. All
+20 complete basis digests matched, and the producer-written Rust verifier
+checked sample coverage, fixture identity and the repeated baseline count.
+This observation has not received an independent signed replay and does not
+establish a wall-time comparison. `[pcc:unverified]`
+
+Recheck the saved files from the repository root with:
+
+```sh
+rustc --edition=2021 -O research/summation_split_powercache_20261207/reports/run-20261207T2252Z/verify.rs -o /tmp/powercache-ir-verify
+/tmp/powercache-ir-verify research/summation_split_powercache_20261207/reports/run-20261207T2252Z research/summation_split_powercache_20261207/fixtures.tsv
+```

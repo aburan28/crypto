@@ -16,6 +16,15 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
+Diagnostic Rust interpolation power-cache screen (outside admitted performance results):
+[20 fixed S4 systems, 2026-12-07](20261207-split-domain-powercache-ir/README.md).
+On the local AMD Threadripper PRO 9975WX, the contended-host Callgrind run
+recorded 74,884,376 baseline and 75,636,314 candidate instructions over 220
+basis calls per arm; the baseline repeat matched. The candidate count was
+1.004% higher and was not integrated. This is an unreviewed instruction count,
+not a wall-time comparison. [Report](20261207-split-domain-powercache-ir/report.pdf) ·
+[study](../research/summation_split_powercache_20261207/). `[pcc:unverified]`
+
 Diagnostic native split-domain polynomial kernel (outside admitted performance results):
 [20 fixed S4 systems, 2026-12-07](20261207-split-domain-s4-confirm-ir/README.md).
 The local Callgrind run recorded 100,754,454 baseline and 73,631,571
