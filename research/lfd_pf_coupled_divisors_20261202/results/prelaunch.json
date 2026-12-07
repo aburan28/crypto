@@ -1,0 +1,92 @@
+{
+  "schema": "lfd-pf-coupled-divisors/prelaunch-v1",
+  "recorded_at": "2026-12-02T22:10:01Z",
+  "scientific_status": "not_started",
+  "workflow": {
+    "name": "LFD prime-field coupled divisors",
+    "run_id": 46973945733,
+    "run_attempt": 1,
+    "url": "https://github.com/isogeny-labs/crypto/actions/runs/46973945733",
+    "event": "workflow_dispatch",
+    "head_branch": "main",
+    "metadata_revision": "5f3cf13496c9dec5f7d5c4c26f532c412cd19b77",
+    "created_at": "2026-12-02T21:24:14Z",
+    "completed_at": "2026-12-02T22:05:50Z",
+    "conclusion": "failure"
+  },
+  "frozen_identity": {
+    "instrument_revision": "ea4004e1315fbad4264fcea2e5f89f181d0bb074",
+    "protocol_sha256": "411e4572dd215500dd56948dbdc56040c49c53d266a2c1b176bf8e81a13a0227",
+    "analysis_sha256": "d2a3ef9ecd434f6ecfb867a3682eb9c9d66ffb48afd789a61cb862f4009cc61f"
+  },
+  "completed_gates": {
+    "contracts": true,
+    "exact_static_build": true,
+    "metadata_tooling_match": true,
+    "publisher_tools": true,
+    "oidc_subject_validation": true
+  },
+  "failure": {
+    "job_id": 143816531532,
+    "step": "Obtain temporary AWS credentials for checkpoint and admission",
+    "service": "sts",
+    "operation": "AssumeRoleWithWebIdentity",
+    "message": "Not authorized to perform sts:AssumeRoleWithWebIdentity",
+    "role_arn": "arn:aws:iam::104186811093:role/isolab-remote-launcher-GitHubRole-FaCZneVBkF6D",
+    "region": "us-east-2",
+    "validated_subject": "repo:isogeny-labs@347052081/crypto@1221029056:ref:refs/heads/main",
+    "repository_oidc_uses_immutable_subject": true
+  },
+  "not_reached": {
+    "source_checkpoint": true,
+    "budget_admission": true,
+    "pool_admission": true,
+    "image_publication": true,
+    "command_request": true,
+    "eks_job_launch": true,
+    "pod_execution": true,
+    "payload_collection": true,
+    "independent_raw_replay": true
+  },
+  "scientific_accounting": {
+    "natural_targets_processed": 0,
+    "raw_rows": 0,
+    "jobs_launched": 0,
+    "pods_launched": 0,
+    "aws_scientific_compute_cost_usd": 0,
+    "github_actions_cost_usd": null,
+    "github_hosted_job_wall_seconds": {
+      "contracts": 8,
+      "exact_static_build": 1865,
+      "experiment_prelaunch": 607,
+      "total": 2480
+    },
+    "s59_attempted": false,
+    "engineering_gate": "unresolved"
+  },
+  "retained_artifacts": [
+    {
+      "artifact_id": 15659130734,
+      "name": "lfd-pf-coupled-build-46973945733-1",
+      "size_bytes": 7153365,
+      "digest": "sha256:1275f11bcee105d782335da4ce454025d79f741c6b59bbfed487361c477ab74c"
+    },
+    {
+      "artifact_id": 15660776509,
+      "name": "lfd-pf-coupled-evidence-46973945733-1",
+      "size_bytes": 1323,
+      "digest": "sha256:cb6a8a876f7916c27c2fdf77af7f8ed6eda66093458cc57ecde3272614d67e25"
+    }
+  ],
+  "disposition": {
+    "automatic_retry_allowed": false,
+    "owner_action": "Deploy and read back the trigger role trust for the validated immutable subject.",
+    "scientific_claim": "No measured cost, rank, success-rate, scaling, or DLP claim is available from this run."
+  },
+  "evidence_sources": [
+    "GitHub Actions run and job metadata",
+    "GitHub Actions failed-step log",
+    "GitHub repository OIDC customization API",
+    "retained artifact metadata and digests"
+  ]
+}

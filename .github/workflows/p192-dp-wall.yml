@@ -1,0 +1,415 @@
+name: P-192 DP rho parallel wall time (Iso Lab L2)
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - .github/workflows/p192-dp-wall.yml
+      - taskq/deploy/eks-karpenter/p192-dp-wall/**
+      - research/p192_dp_wall_isolab_20261204/**
+  workflow_dispatch:
+    inputs:
+      source_revision:
+        description: Exact published 40-hex source revision; blank uses the workflow revision
+        type: string
+        default: ''
+permissions:
+  contents: read
+
+jobs:
+  contracts:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /taskq/deploy/eks-karpenter/p192-dp-wall/
+            /taskq/deploy/eks-karpenter/submit-job
+            /research/p192_dp_wall_isolab_20261204/
+      - name: Check frozen inputs, runner and verifier contracts, and the L2 Job shape
+        run: |
+          set -euo pipefail
+          mode=taskq/deploy/eks-karpenter/p192-dp-wall
+          bash -n "$mode/build-bundle" "$mode/publish-image" "$mode/test-run.sh"
+          python3 -m py_compile "$mode/run" "$mode/verify-artifacts"
+          (cd research/p192_dp_wall_isolab_20261204/study && sha256sum -c ../study.sha256)
+          bash "$mode/test-run.sh"
+          image=104186811093.dkr.ecr.us-east-2.amazonaws.com/isolab/tasks@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+          taskq/deploy/eks-karpenter/submit-job --image "$image" --name p192-dp-wall-contract \
+            --cpu 4 --memory 4Gi --seconds 1800 --retries 0 --isolation-profile l2 \
+            --instance-type c8a.2xlarge --dry-run -- \
+            /opt/isolab/p192-dp-wall/run \
+            0123456789abcdef0123456789abcdef01234567 \
+            aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \
+            > "$RUNNER_TEMP/p192-dp-wall-manifest.json"
+          jq -e '.spec.backoffLimit==0 and .spec.activeDeadlineSeconds==1800
+            and (.spec.template.spec |
+              .nodeSelector["isolab.dev/pool"]=="cpu-l2-spot"
+              and .nodeSelector["isolab.dev/cpu-isolation"]=="v6"
+              and .nodeSelector["node.kubernetes.io/instance-type"]=="c8a.2xlarge"
+              and any(.tolerations[]; .key=="isolab.dev/measurement" and .value=="l2")
+              and .containers[0].resources.requests==.containers[0].resources.limits
+              and .containers[0].resources.requests.cpu=="4"
+              and .containers[0].resources.requests.memory=="4Gi")' \
+            "$RUNNER_TEMP/p192-dp-wall-manifest.json" >/dev/null
+
+  build:
+    needs: contracts
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ${{ vars.ISOLAB_BUILD_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 20
+    env:
+      SOURCE_REVISION: ${{ inputs.source_revision || github.sha }}
+    steps:
+      - name: Validate exact source identity
+        run: '[[ "$SOURCE_REVISION" =~ ^[a-f0-9]{40}$ ]]'
+      - name: Check out trusted build tooling
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: control
+          persist-credentials: false
+          sparse-checkout: taskq/deploy/eks-karpenter/p192-dp-wall
+      - name: Check out exact scientific source closure
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ env.SOURCE_REVISION }}
+          path: source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/p192-dp-wall.yml
+            /taskq/deploy/eks-karpenter/p192-dp-wall/
+            /research/p192_dp_wall_isolab_20261204/
+      - name: Assemble the exact payload without AWS credentials
+        run: control/taskq/deploy/eks-karpenter/p192-dp-wall/build-bundle source "$SOURCE_REVISION" "$RUNNER_TEMP/p192-dp-wall-build"
+      - name: Retain the complete build closure
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: p192-dp-wall-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p192-dp-wall-build
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+  experiment:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ${{ vars.ISOLAB_ACTIONS_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      SOURCE_REVISION: ${{ inputs.source_revision || github.sha }}
+      AWS_REGION: ${{ vars.ISOLAB_AWS_REGION }}
+      ISOLAB_BUCKET: ${{ vars.ISOLAB_RESULTS_BUCKET }}
+      ISOLAB_CODEBUILD_PROJECT: ${{ vars.ISOLAB_CODEBUILD_PROJECT }}
+      ISOLAB_IMAGE_REPOSITORY: ${{ vars.ISOLAB_IMAGE_REPOSITORY }}
+      ISOLAB_CLIENT_OUTPUT: ${{ github.workspace }}/p192-dp-wall-launch-output
+    steps:
+      - name: Check out trusted launch and checkpoint tooling
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: control
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            taskq/deploy/eks-karpenter
+      - name: Check out exact checkpoint source closure
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ env.SOURCE_REVISION }}
+          path: checkpoint-source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/p192-dp-wall.yml
+            /taskq/deploy/eks-karpenter/p192-dp-wall/
+            /research/p192_dp_wall_isolab_20261204/
+      - name: Download exact tested bundle
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: p192-dp-wall-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p192-dp-wall-build
+      - name: Require selected source tooling to match this trusted workflow revision
+        run: |
+          set -euo pipefail
+          mode=taskq/deploy/eks-karpenter/p192-dp-wall
+          for name in build-bundle run verify-artifacts Dockerfile publish-image requirements.lock RESUME.md test-run.sh; do
+            cmp "control/$mode/$name" "checkpoint-source/$mode/$name"
+          done
+      - name: Install publisher tools when absent
+        run: |
+          set -euo pipefail
+          if ! command -v aws >/dev/null; then
+            curl --fail --silent --show-error --location https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o "$RUNNER_TEMP/awscliv2.zip"
+            unzip -q "$RUNNER_TEMP/awscliv2.zip" -d "$RUNNER_TEMP/awscli-install"
+            sudo "$RUNNER_TEMP/awscli-install/aws/install"
+          fi
+      - name: Record and require the exact GitHub OIDC subject
+        env:
+          EXPECTED_OIDC_SUB: repo:isogeny-labs@347052081/crypto@1221029056:ref:refs/heads/main
+        run: |
+          set -euo pipefail
+          receipts="$RUNNER_TEMP/p192-dp-wall-receipts"
+          mkdir -p "$receipts"
+          response=$(curl --fail --silent --show-error \
+            -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com")
+          token=$(jq -er .value <<<"$response")
+          payload=${token#*.}
+          payload=${payload%%.*}
+          payload=${payload//-/+}
+          payload=${payload//_/\/}
+          case $((${#payload} % 4)) in
+            0) ;;
+            2) payload="${payload}==" ;;
+            3) payload="${payload}=" ;;
+            *) echo 'invalid OIDC JWT payload length' >&2; exit 1 ;;
+          esac
+          printf '%s' "$payload" | base64 --decode | jq -e \
+            '{iss,aud,sub,repository,repository_id,repository_owner,
+              repository_owner_id,ref,sha,event_name,workflow_ref,
+              job_workflow_ref,runner_environment}' > "$receipts/oidc-claims.json"
+          jq -e --arg subject "$EXPECTED_OIDC_SUB" \
+            '.iss=="https://token.actions.githubusercontent.com" and
+             .aud=="sts.amazonaws.com" and .sub==$subject and
+             .repository=="isogeny-labs/crypto" and .ref=="refs/heads/main"' \
+            "$receipts/oidc-claims.json" >/dev/null
+      - name: Obtain temporary AWS credentials for checkpoint and admission
+        uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5
+        with:
+          role-to-assume: ${{ vars.ISOLAB_TRIGGER_ROLE_ARN }}
+          role-session-name: p192-dp-wall-checkpoint-${{ github.run_id }}
+          role-duration-seconds: 7200
+          aws-region: ${{ env.AWS_REGION }}
+          mask-aws-account-id: true
+      - name: Checkpoint exact published source before publication or launch
+        working-directory: checkpoint-source
+        env:
+          CHECKPOINT_AWS_PROFILE: github-oidc-ambient
+          CHECKPOINT_AWS_REGION: ${{ env.AWS_REGION }}
+          CHECKPOINT_BUCKET: ${{ env.ISOLAB_BUCKET }}
+          CHECKPOINT_PREFIX: checkpoints
+          CHECKPOINT_SESSION: github-actions-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_REVISION"
+          receipts="$RUNNER_TEMP/p192-dp-wall-receipts"
+          build="$RUNNER_TEMP/p192-dp-wall-build"
+          sha256sum -c "$build/source.sha256" > "$receipts/source-readback.txt"
+          paths=()
+          while IFS= read -r line; do paths+=(--path "${line:66}"); done < "$build/source.sha256"
+          python3 ../control/taskq/deploy/eks-karpenter/check-experiment-git \
+            --repository "$GITHUB_REPOSITORY" "${paths[@]}" > "$receipts/publication.json"
+          git update-ref refs/remotes/origin/checkpoint-source "$SOURCE_REVISION"
+          install -d -m755 .resume
+          install -m644 ../control/taskq/deploy/eks-karpenter/p192-dp-wall/RESUME.md .resume/RESUME.md
+          # shellcheck disable=SC2016 # Backticks are literal Markdown in the format string.
+          printf '\nWorkflow run: `%s/%s`; exact tested source: `%s`.\n' \
+            "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$SOURCE_REVISION" >> .resume/RESUME.md
+          ../control/scripts/checkpoint.sh gate
+          install -m644 .resume/.last-push "$receipts/checkpoint.txt"
+          grep -F "s3://$CHECKPOINT_BUCKET/$CHECKPOINT_PREFIX/" "$receipts/checkpoint.txt"
+      - name: Require live budget and L2-pool headroom before spending
+        run: |
+          set -euo pipefail
+          receipts="$RUNNER_TEMP/p192-dp-wall-receipts"
+          control/taskq/deploy/eks-karpenter/read-budget-telemetry.sh "$receipts/budget"
+          for budget in isolab-daily-cost-100 spot-experiments-daily-25 isolab-monthly-account-cost; do
+            jq -e '.BudgetLimit.Unit=="USD" and
+              ((.BudgetLimit.Amount|tonumber)-(.CalculatedSpend.ActualSpend.Amount|tonumber) >= 5)' \
+              "$receipts/budget/$budget.json" >/dev/null
+          done
+          aws eks update-kubeconfig --name isolab --region us-east-2 --alias isolab
+          control/scripts/isolab_pool_check.sh --cpu 4 --memory 4Gi --pool cpu-l2-spot \
+            --save "$receipts/pool.json" --json > "$receipts/pool-verdict.json"
+          jq -e '.fits==true' "$receipts/pool-verdict.json" >/dev/null
+          jq -n --arg checked "$(date -u +%FT%TZ)" \
+            '{schema:"p192.dp-wall-preflight-admission/v1",checked_at:$checked,
+              owner_budget_total_usd:5.00,budget_headroom_floor_usd:5.00,
+              cpu:4,memory:"4Gi",seconds:1800,retries:0,isolation_profile:"l2",
+              instance_type:"c8a.2xlarge",pool:"cpu-l2-spot",
+              budget_receipts_verified:true,pool_receipt_verified:true,admitted:true}' \
+            > "$receipts/preflight-admission.json"
+      - name: Publish the smoke-tested digest-pinned image
+        run: |
+          control/taskq/deploy/eks-karpenter/p192-dp-wall/publish-image \
+            "$RUNNER_TEMP/p192-dp-wall-build" "$SOURCE_REVISION" "$RUNNER_TEMP/p192-dp-wall-receipts/image.json"
+      - name: Prepare one fixed zero-retry L2 command request
+        run: |
+          set -euo pipefail
+          receipts="$RUNNER_TEMP/p192-dp-wall-receipts"
+          image=$(jq -er .image_uri "$receipts/image.json")
+          build=$(jq -er .build_info_sha256 "$receipts/image.json")
+          protocol=$(jq -er .protocol_sha256 "$receipts/image.json")
+          jq -n --arg name "gh-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-p192-dp-wall" \
+            --arg image "$image" --arg revision "$SOURCE_REVISION" --arg build "$build" --arg protocol "$protocol" \
+            '{schema:"isolab.eks.command-request/v1",
+              job:{job_name:$name,image:$image,
+                command:["/opt/isolab/p192-dp-wall/run",$revision,$build],
+                cpu:4,memory:"4Gi",seconds:1800,isolation_profile:"l2",
+                instance_type:"c8a.2xlarge",retries:0,wait_seconds:300},
+              provenance:{harness:"github-actions",source_revision:$revision,
+                study:"p192_dp_wall_isolab_20261204",protocol_sha256:$protocol,
+                note:"Frozen workspace amendment-v4 DP rho wall-time study replicated on L2 (amendment v5); 4 CPUs as on the L0 host; owner budget USD 5 total; no resubmission."}}' \
+            > "$receipts/request.json"
+      - name: Refresh AWS credentials immediately before the only launch
+        uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5
+        with:
+          role-to-assume: ${{ vars.ISOLAB_TRIGGER_ROLE_ARN }}
+          role-session-name: p192-dp-wall-launch-${{ github.run_id }}
+          role-duration-seconds: 7200
+          aws-region: ${{ env.AWS_REGION }}
+          mask-aws-account-id: true
+      - name: Launch the fixed L2 command Job exactly once
+        id: launch
+        continue-on-error: true
+        run: |
+          control/taskq/deploy/eks-karpenter/remote/launch-remote-command \
+            "$RUNNER_TEMP/p192-dp-wall-receipts/request.json"
+      - name: Preserve initial client and server launcher receipts
+        if: always()
+        run: |
+          set -euo pipefail
+          receipts="$RUNNER_TEMP/p192-dp-wall-receipts"
+          mkdir -p "$receipts/launch-client" "$receipts/launch-server"
+          [[ ! -d "$ISOLAB_CLIENT_OUTPUT" ]] || cp -R "$ISOLAB_CLIENT_OUTPUT/." "$receipts/launch-client/"
+          initial="$receipts/launch-client/result.json"
+          [[ -f "$initial" ]] || exit 0
+          uri=$(jq -er .receipt_uri "$initial")
+          aws s3 cp "$uri" "$receipts/launch-server/" --recursive --only-show-errors
+      - name: Poll the same Job with read-only status requests
+        if: always()
+        run: |
+          set -euo pipefail
+          receipts="$RUNNER_TEMP/p192-dp-wall-receipts"
+          initial="$receipts/launch-client/result.json"
+          [[ -f "$initial" ]] || exit 0
+          cp "$initial" "$receipts/final-result.json"
+          state=$(jq -r .state "$initial")
+          [[ "$state" == active || "$state" == submitted ]] || exit 0
+          job=$(jq -er .job_name "$initial")
+          for attempt in $(seq 1 30); do
+            request="$receipts/status-request-$attempt.json"
+            client="$receipts/status-client-$attempt"
+            server="$receipts/status-server-$attempt"
+            jq -n --arg job "$job" \
+              '{schema:"isolab.eks.command-status/v1",job_name:$job,log_tail_lines:800}' > "$request"
+            ISOLAB_CLIENT_OUTPUT="$client" \
+              control/taskq/deploy/eks-karpenter/remote/launch-remote-command "$request"
+            cp "$client/result.json" "$receipts/final-result.json"
+            mkdir -p "$server"
+            uri=$(jq -er .receipt_uri "$client/result.json")
+            aws s3 cp "$uri" "$server/" --recursive --only-show-errors
+            state=$(jq -r .state "$client/result.json")
+            [[ "$state" == succeeded || "$state" == failed ]] && exit 0
+            sleep 60
+          done
+          echo 'Job did not reach a terminal state inside the bounded read-only observation window' >&2
+          exit 1
+      - name: Download the payload, admit the L2 Job shape and verify off the worker
+        if: always()
+        id: collect
+        run: |
+          set -euo pipefail
+          receipts="$RUNNER_TEMP/p192-dp-wall-receipts"
+          final="$receipts/final-result.json"
+          initial="$receipts/launch-client/result.json"
+          if [[ ! -f "$final" || ! -f "$initial" ]]; then
+            jq -n --arg revision "$SOURCE_REVISION" \
+              '{schema:"p192.dp-wall-collection/v1",source_revision:$revision,
+                payload_available:false,off_worker_verification_executed:false,
+                reason:"no launcher result; workflow stopped before scientific launch"}' \
+              > "$receipts/collection.json"
+            exit 0
+          fi
+          job=$(jq -er .job_name "$final")
+          job_uid=$(jq -er .job_uid "$final")
+          [[ "$job_uid" == "$(jq -er .job_uid "$initial")" ]]
+          pod=$(jq -er '.pods[0].uid' "$final")
+          artifacts="$RUNNER_TEMP/p192-dp-wall-artifacts"
+          verification="$RUNNER_TEMP/p192-dp-wall-verification"
+          mkdir -p "$artifacts"
+          aws s3 cp "s3://$ISOLAB_BUCKET/runs/$job/$pod/" "$artifacts/" --recursive --only-show-errors
+          jq -e '.state=="succeeded" and (.pods|length)==1
+            and ([.pods[] | select(.exit_code==0)]|length)==1' "$final" >/dev/null
+
+          request="$receipts/launch-client/request.json"
+          manifest="$receipts/launch-server/manifest.json"
+          submitted_job="$receipts/launch-server/job.json"
+          [[ -f "$request" && -f "$manifest" && -f "$submitted_job" ]]
+          request_sha=$(sha256sum "$request" | cut -d' ' -f1)
+          manifest_sha=$(sha256sum "$manifest" | cut -d' ' -f1)
+          [[ "$request_sha" == "$(jq -er .request_sha256 "$initial")" ]]
+          [[ "$manifest_sha" == "$(jq -er .manifest_sha256 "$initial")" ]]
+          jq -e --arg uid "$job_uid" --arg name "$job" \
+            '.metadata.uid==$uid and .metadata.name==$name' "$submitted_job" >/dev/null
+          jq -e --slurpfile request "$request" '
+            .metadata.name==$request[0].job.job_name
+            and .spec.backoffLimit==0 and .spec.activeDeadlineSeconds==1800
+            and .spec.template.spec.restartPolicy=="Never"
+            and .spec.template.spec.nodeSelector["isolab.dev/pool"]=="cpu-l2-spot"
+            and .spec.template.spec.nodeSelector["isolab.dev/cpu-isolation"]=="v6"
+            and .spec.template.spec.nodeSelector["node.kubernetes.io/instance-type"]=="c8a.2xlarge"
+            and any(.spec.template.spec.tolerations[];
+              .key=="isolab.dev/measurement" and .value=="l2")
+            and .spec.template.spec.containers[0].image==$request[0].job.image
+            and .spec.template.spec.containers[0].resources.requests==
+              .spec.template.spec.containers[0].resources.limits
+            and .spec.template.spec.containers[0].resources.requests.cpu=="4"
+            and .spec.template.spec.containers[0].resources.requests.memory=="4Gi"' \
+            "$manifest" >/dev/null
+          image=$(jq -er .job.image "$request")
+          [[ "$image" == "$(jq -er .image_uri "$receipts/image.json")" ]]
+          jq -n --arg revision "$SOURCE_REVISION" --arg image "$image" --arg request "$request_sha" \
+            --arg manifest "$manifest_sha" --arg job_uid "$job_uid" --arg pod_uid "$pod" \
+            '{schema:"p192.dp-wall-l2-admission/v1",admitted:true,
+              native_l2_gate:false,note:"command Jobs have no native L2/A/A gate; A/A and scaling probe are in the study",
+              isolation_profile:"l2",node_pool:"cpu-l2-spot",cpu_isolation:"v6",
+              measurement_toleration:"l2",instance_type:"c8a.2xlarge",cpu:4,memory:"4Gi",
+              resource_requests_equal_limits:true,retries:0,pod_exit_code:0,source_revision:$revision,
+              image_digest:$image,request_sha256:$request,manifest_sha256:$manifest,
+              job_uid:$job_uid,pod_uid:$pod_uid}' > "$receipts/l2-admission.json"
+          build="$RUNNER_TEMP/p192-dp-wall-build"
+          mkdir -p "$verification"
+          docker run --rm --network none --user "$(id -u):$(id -g)" \
+            -v "$build:/bundle:ro" -v "$artifacts:/artifacts:ro" -v "$verification:/out" \
+            "$image" python3 /opt/isolab/p192-dp-wall/verify-artifacts \
+            /bundle /artifacts "$SOURCE_REVISION" /out/verification
+          jq -n --arg revision "$SOURCE_REVISION" --arg job "$job" --arg pod "$pod" \
+            '{schema:"p192.dp-wall-collection/v1",source_revision:$revision,job_name:$job,pod_uid:$pod,
+              payload_available:true,sha256sums_verified:true,off_worker_verification_executed:true}' \
+            > "$receipts/collection.json"
+      - name: Retain checkpoint, admission, launch, payload, costs and verification
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: p192-dp-wall-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/p192-dp-wall-receipts
+            ${{ runner.temp }}/p192-dp-wall-artifacts
+            ${{ runner.temp }}/p192-dp-wall-verification
+          if-no-files-found: warn
+          retention-days: 30
+          compression-level: 0
+      - name: Report the bounded outcome
+        if: always()
+        run: |
+          verification="$RUNNER_TEMP/p192-dp-wall-verification/verification/verification.json"
+          comparison="$RUNNER_TEMP/p192-dp-wall-verification/verification/comparison.json"
+          if [[ -f "$verification" && -f "$comparison" ]]; then
+            jq -r --arg revision "$SOURCE_REVISION" \
+              '"P-192 DP rho parallel wall time on L2: payload verified off the worker. [pcc:unverified]\n\nTested source: `\($revision)`; machine ceiling (isolab / L0): \(.machine_ceiling.isolab) / \(.machine_ceiling.L0).\n\nPredictions P1-P6 are scored in the workspace study, not here."' \
+              "$comparison" >> "$GITHUB_STEP_SUMMARY"
+          else
+            if [[ -f "$RUNNER_TEMP/p192-dp-wall-receipts/launch-client/result.json" ]]; then
+              printf 'A launcher result exists but no off-worker verified payload was retained. Inspect launch, admission and partial payload artifacts; no measurement is reported.\n' >> "$GITHUB_STEP_SUMMARY"
+              exit 1
+            fi
+            printf 'The workflow stopped before scientific launch. Inspect OIDC, checkpoint, budget and pool receipts.\n' >> "$GITHUB_STEP_SUMMARY"
+          fi

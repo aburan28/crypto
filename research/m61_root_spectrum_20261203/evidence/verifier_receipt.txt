@@ -1,0 +1,31 @@
+Independent verifier receipt, 2026-12-03 UTC
+
+Protocol freeze: d4eaae0d04
+Producer source freeze: 4f886dfa9b
+Verifier source freeze: 3dd2454506
+Verifier source SHA-256: 3c81f2e0c3043f43278de194d83b24615d565a1e5af5755d3add36d5edce2b0f
+Rust compiler: rustc 1.100.0 (0ef1bc386 2026-11-09)
+
+Build (exit 0):
+RUSTUP_HOME=/workspace/.rustup CARGO_HOME=/workspace/.cargo /workspace/.cargo/bin/rustc --edition=2021 -O -D warnings research/m61_root_spectrum_20261203/verifier/verify.rs -o /tmp/m61-root-spectrum-verify
+Binary SHA-256: 697ead14cac78ca87cc7abf7377a1e626ac5e3689faf4f51fd199e709b383532
+
+Input: research/m61_root_spectrum_20261203/evidence/producer.tsv
+Input SHA-256: e346e6be5b4913d90ba40775d00dba01e857134602bb4bd0aa376a8d21139bc5
+
+Replay (exit 0):
+bash -c 'time -p /tmp/m61-root-spectrum-verify research/m61_root_spectrum_20261203/evidence/producer.tsv > research/m61_root_spectrum_20261203/evidence/verifier.txt' 2> research/m61_root_spectrum_20261203/evidence/verifier.time
+Result: VERIFIER_OK cells=4; every one of 24 fields in each row matched.
+Output SHA-256: ba825171f724c52008213b5d385043cd6be0c514ba98da9eaa43b8c53377bd6b
+Shell time: real 2.14 s, user 1.73 s, sys 0.40 s. Shared-host diagnostic only.
+
+Mutation: copied the TSV and changed only the k=17 D field from 2802 to 2803.
+Mutation input: research/m61_root_spectrum_20261203/evidence/mutated.tsv
+Mutation SHA-256: cd982af260faaf79203c76e4e6dab27e5abb4a7d58d6cae037d7e17c6f73e11c
+Mutation replay (exit 1):
+/tmp/m61-root-spectrum-verify research/m61_root_spectrum_20261203/evidence/mutated.tsv > research/m61_root_spectrum_20261203/evidence/mutation.stdout 2> research/m61_root_spectrum_20261203/evidence/mutation.stderr
+Result: VERIFIER_REJECT k=17 field D: producer=2803, verifier=2802
+
+An initial timing wrapper using /usr/bin/time failed before verifier execution
+because that path is absent on this host (exit 127). Its stderr is preserved in
+verifier_attempt1.stderr. The successful replay used the shell time builtin.

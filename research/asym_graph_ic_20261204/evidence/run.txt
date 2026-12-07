@@ -1,0 +1,23 @@
+[adversarial shapes] cut<=E/4 and conservation must always hold:
+  path(1000)                   E=999    V=1000  dense=false cut=199   (<=E/4:true) cycles=0     (>=E/2:true) tree=800    cons=true maxcyc=0   rad=4(<= 65) => OK
+  cycle(1000)                  E=1000   V=1000  dense=false cut=200   (<=E/4:true) cycles=0     (>=E/2:true) tree=800    cons=true maxcyc=0   rad=4(<= 65) => OK
+  star(1000)                   E=999    V=1000  dense=false cut=0     (<=E/4:true) cycles=0     (>=E/2:true) tree=999    cons=true maxcyc=0   rad=1(<= 65) => OK
+  sparse bip 500x500 E=600     E=600    V=684   dense=false cut=74    (<=E/4:true) cycles=4     (>=E/2:true) tree=522    cons=true maxcyc=16  rad=8(<= 61) => OK
+
+[random dense bipartite] E>=4V forces >=E/2 short cycles:
+  V=128   E=512    seeds=0..63  worst_cut=111   (E/4=128) min_cycles=289   (E/2=256) worst_radius=4   => OK
+  V=256   E=2048   seeds=0..63  worst_cut=442   (E/4=512) min_cycles=1384  (E/2=1024) worst_radius=4   => OK
+  V=512   E=8192   seeds=0..63  worst_cut=809   (E/4=2048) min_cycles=6900  (E/2=4096) worst_radius=3   => OK
+
+[secp256k1 sampling ledger] exact big-integer certificate:
+  q           bits= 256  (secp256k1 order, SEC 2 s2.4.1)
+  L0=floor((q/64)^1/5)         bits=  50
+  B0=L0^2                      bits= 100
+  N =16*B0  (accepted rows)    bits= 104  (note ~2^104)
+  n =2*L0+1 (cycle rows)       bits=  51  (note ~2^51)
+  attempts=ceil(8N/mu_lo)      bits= 114  (note ~2^113)
+  1/mu_lo = floor(q/mu_num)    = 64  (note ~64)
+  collision 32(B0+1)^2(L0+1) <= q : true
+  ledger.verify() => OK
+
+==> ALL CHECKS PASSED

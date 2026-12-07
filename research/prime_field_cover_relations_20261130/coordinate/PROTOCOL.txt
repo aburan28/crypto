@@ -1,0 +1,39 @@
+Coordinate-index follow-up, v1
+
+Fixtures are precisely the 32 ordered source bases of #6043. Reconstruct
+old representatives using the unchanged native seed and verify pair counts
+and ranks against the published all-2 and all-2-offsets records. Source labels,
+cofactor projection, auxiliary signed lift support, and offset selection stay
+the same. The offset targets on the doubled auxiliary group are O and the
+positive and negative doubles of the first two chosen signed lift points.
+
+For both arms compare:
+- A matched signed-point reference that folds input signs once and uses
+  full-point additions for both target signs before looking up canonical
+  signed point representatives.
+- A Kummer x-coordinate index with both target-sign neighbors computed
+  using one denominator reciprocal. Test scalar inversion and batch
+  inversion variants separately. Handle O, equal x, and torsion explicitly.
+
+For the torsion arm also compare a raw source-coordinate index. For each
+rational auxiliary 2-torsion root t use the fractional linear transform
+u -> (1-tu)/(t+(f'(t)-t^2)u), with u on the raw source x-line. Handle poles
+and u=0. The identity torsion shift keeps u unchanged. Charge reconstruction
+of raw source coordinates from the shared lift representation, and count
+a complete root census separately as one-time model setup.
+
+Require exact equality of the distinct source-index pair sets against the
+legacy selector for every fixture, every applicable arm, and exact matching
+signed rank against the existing native result. A separate p=101 validation
+checks all rational auxiliary points against group-based translation by each
+rational torsion root and tests x-neighbor formulas for every pair of rational
+auxiliary points. The comparisons do not require or recover a discrete log.
+
+Count field multiply, add/subtract and inverse calls in selector setup and
+online work, dictionary probes, pair witnesses, inversion workset size, and
+shared lift setup group-add calls separately. A field inversion is one unit in
+the inversion column, with its internal arithmetic excluded. For torsion roots
+record the field census arithmetic and evaluations separately. Field costs
+exclude coordinate serialization and dictionary implementation costs. No
+wall-time, whole-curve solver, or scaling claim. Stop after 32 fixture cells
+and one identical replay.

@@ -47,7 +47,9 @@ use crypto_lib::cryptanalysis::ic_framework::plugins::{
     PrimeAbscissaBase, PrimeBatchMitmOracle, RootfindSubtractOracle, SubtractOracle,
     SymmetrisedOracle,
 };
-use crypto_lib::cryptanalysis::ic_framework::prime_tower::{PrimeIsogenyBase, PrimeKummerBase};
+use crypto_lib::cryptanalysis::ic_framework::prime_tower::{
+    PrimeDicksonBase, PrimeIsogenyBase, PrimeKummerBase,
+};
 use crypto_lib::cryptanalysis::ic_framework::rootfind_floor::RootfindFloorOracle;
 use crypto_lib::cryptanalysis::ic_framework::rootfind_kmitm::RootfindKMitmOracle;
 use crypto_lib::cryptanalysis::ic_framework::solvers::{
@@ -106,6 +108,13 @@ pub struct BenchArgs {
     /// native operation); 0 plans for counted S.
     #[arg(long, default_value_t = 0.0)]
     pub native_weight: f64,
+    /// With `--auto`: plan the 8-lane batch walk (`walk-prime-batch-8`) on
+    /// prime curves. It is about 18% faster in row wall at 802 abscissae and
+    /// recovers the same target, but it changes the counted trial stream
+    /// (1,302,826 trials / 453 relations against 1,469,901 / 457), so it is
+    /// opt-in and never the default.
+    #[arg(long, requires = "auto")]
+    pub fast: bool,
     /// Prime-field instance of this subgroup bit length.
     #[arg(long)]
     pub bits: Option<u32>,
@@ -181,7 +190,8 @@ pub struct BenchArgs {
     /// The polynomial solver, for oracles that use one.
     #[arg(long)]
     pub solver: Option<String>,
-    /// `random` or `walk`.
+    /// Target source: `random`, `walk`, or a `walk-prime-*` variant
+    /// (`--fast` selects the 8-lane batch walk with `--auto`).
     #[arg(long, default_value = "walk")]
     pub targets: String,
     /// The relation matrix: `incremental-gauss`, `structured-gauss`,
@@ -782,6 +792,7 @@ fn run_prime(
     let multiplier = CmMultiplierBase { instance: inst };
     let hashed = HashedAffineBase { instance: inst };
     let kummer = PrimeKummerBase { instance: inst };
+    let dickson = PrimeDicksonBase { instance: inst };
     let isogeny = PrimeIsogenyBase { instance: inst };
     let base: &dyn FactorBaseBuilder<_> = match fb_name {
         "archive" => &archive,
@@ -792,10 +803,11 @@ fn run_prime(
         "cm-multiplier" => &multiplier,
         "hashed-affine" => &hashed,
         "prime-kummer" => &kummer,
+        "prime-dickson" => &dickson,
         "prime-isogeny" => &isogeny,
         other => {
             return Err(format!(
-                "factor base `{other}` is not available on a prime-field curve; try prime-abscissa, prime-interval, glv-orbit, known-log, cm-multiplier, hashed-affine, prime-kummer or prime-isogeny"
+                "factor base `{other}` is not available on a prime-field curve; try prime-abscissa, prime-interval, glv-orbit, known-log, cm-multiplier, hashed-affine, prime-kummer, prime-dickson or prime-isogeny"
             ))
         }
     };
@@ -833,10 +845,15 @@ fn run_prime(
         } else {
             RootfindKMitmOracle::new_prime(m, inst)
         };
-        let mut rootfind_gpu =
+        let mut rootfind_gpu = if or_name == "rootfind-gpu-batch-v1" {
+            crypto_lib::cryptanalysis::ic_framework::rootfind_gpu::RootfindSubtractGpuOracle::new_batch_v1(
+                m, inst,
+            )
+        } else {
             crypto_lib::cryptanalysis::ic_framework::rootfind_gpu::RootfindSubtractGpuOracle::new(
                 m, inst,
-            );
+            )
+        };
         let mut hashed = HashedTensorOracle::new();
         let mut pkm_mixed =
             crypto_lib::cryptanalysis::ic_framework::pkm_mixed::PkmMixedOracle::new(m);
@@ -858,7 +875,7 @@ fn run_prime(
             "rootfind-subtract" => &mut rootfind,
             "rootfind-floor" | "rootfind-floor-batch-v1" => &mut rootfind_floor,
             "rootfind-kmitm" | "rootfind-kmitm-batch-v1" => &mut rootfind_kmitm,
-            "rootfind-subtract-gpu" => &mut rootfind_gpu,
+            "rootfind-subtract-gpu" | "rootfind-gpu-batch-v1" => &mut rootfind_gpu,
             "hashed-tensor" => &mut hashed,
             "genroot" => &mut genroot,
             other => {
@@ -866,7 +883,8 @@ fn run_prime(
                     "oracle `{other}` is not available on a prime-field curve; try subtract, mitm, \
                      mitm-prime-batch, mitm-prime-blocked, rootfind-subtract, rootfind-floor, \
                      rootfind-floor-batch-v1, rootfind-kmitm, rootfind-kmitm-batch-v1, \
-                     rootfind-subtract-gpu, hashed-tensor, genroot, indexed-s3 or pkm-semaev"
+                     rootfind-subtract-gpu, rootfind-gpu-batch-v1, hashed-tensor, genroot, \
+                     indexed-s3 or pkm-semaev"
                 ))
             }
         };
@@ -1528,6 +1546,7 @@ pub fn run(mut args: BenchArgs, json_only: bool) -> Result<Value, String> {
             &PlanOptions {
                 max_table_bytes: args.max_table_gib * (1u64 << 30) as f64,
                 native_weight: args.native_weight,
+                fast_targets: args.fast,
                 ..PlanOptions::default()
             },
         );
@@ -1998,6 +2017,27 @@ mod tests {
             label.contains("mitm[") && !label.contains("blocked"),
             "{label}"
         );
+    }
+
+    /// `--auto --fast` plans the 8-lane batch walk and still verifies.
+    #[test]
+    fn auto_fast_plans_the_batch_walk() {
+        let report = run(
+            bench_args(&["--bits", "14", "--auto", "--fast", "--repeats", "1"]),
+            true,
+        )
+        .unwrap();
+        let row = &report["rows"][0];
+        assert_eq!(row["spec"]["targets"], "WalkPrimeBatch8");
+        let label = row["label"].as_str().unwrap_or_default();
+        assert!(label.contains("walk-prime-batch-8"), "{label}");
+        assert_eq!(row["verified"], true);
+    }
+
+    /// `--fast` without `--auto` is refused: the explicit target is `--targets`.
+    #[test]
+    fn fast_requires_auto() {
+        assert!(Cli::try_parse_from(["ic-bench", "--bits", "14", "--fast"]).is_err());
     }
 
     /// `ic bench --list` names `chained-x` among the decomposition oracles,

@@ -1,0 +1,361 @@
+{
+  "provenance": "research/cuberoot_fp_m6_20261206/src/run_runbook.py",
+  "summary": {
+    "steps_run": 8,
+    "all_steps_ok": true,
+    "all_outputs_present": true,
+    "all_outputs_json_ok": true
+  },
+  "rust_runner_step": {
+    "step": "rust_runner",
+    "description": "Rust port: cargo build --release + run_toy_catalog",
+    "kind": "rust_runner",
+    "run": {
+      "status": "ok",
+      "verified": 7,
+      "expected": 7,
+      "cargo_test_passed": true,
+      "clippy_passed": true,
+      "elapsed_seconds": 0.7901289463043213,
+      "stderr_tail": "verdict=\"verified_eq\"\n  1.29.ab: p=29 |V|=8 rel=16 verdict=\"verified_eq\"\n  1.37.ab: p=37 |V|=8 rel=16 verdict=\"verified_eq\"\n  1.41.f: p=41 |V|=8 rel=16 verdict=\"verified_eq\"\n  1.47.l: p=47 |V|=8 rel=16 verdict=\"verified_eq\"\n  1.53.h: p=53 |V|=8 rel=16 verdict=\"verified_eq\"\nRust catalog runner done.\n",
+      "stdout_tail": ""
+    },
+    "outputs": [
+      {
+        "file": "rust_catalog_toy_uniform_p13_f.json",
+        "present": true,
+        "size": 859,
+        "json_ok": true
+      },
+      {
+        "file": "rust_catalog_toy_uniform_p19_ah.json",
+        "present": true,
+        "size": 849,
+        "json_ok": true
+      },
+      {
+        "file": "rust_catalog_toy_uniform_p29_ab.json",
+        "present": true,
+        "size": 855,
+        "json_ok": true
+      },
+      {
+        "file": "rust_catalog_toy_uniform_p37_ab.json",
+        "present": true,
+        "size": 857,
+        "json_ok": true
+      },
+      {
+        "file": "rust_catalog_toy_uniform_p41_f.json",
+        "present": true,
+        "size": 856,
+        "json_ok": true
+      },
+      {
+        "file": "rust_catalog_toy_uniform_p47_l.json",
+        "present": true,
+        "size": 858,
+        "json_ok": true
+      },
+      {
+        "file": "rust_catalog_toy_uniform_p53_h.json",
+        "present": true,
+        "size": 862,
+        "json_ok": true
+      }
+    ]
+  },
+  "comparison_step": {
+    "step": "python_vs_rust_comparison",
+    "description": "Cross-language comparison: Python toy vs Rust port",
+    "kind": "python_vs_rust_comparison",
+    "run": {
+      "status": "ok",
+      "returncode": 0,
+      "output_present": true,
+      "elapsed_seconds": 0.022959232330322266,
+      "stdout_tail": "wrote /Volumes/SSD990/llm/tmp/opencode/crypto-d3log/research/cuberoot_fp_m6_20261206_rust/runs/python_vs_rust_comparison.json\nmatched verdict: 7/7; matched decoded: 7/7; byte-fields all good: 7/7\n",
+      "stderr_tail": ""
+    },
+    "outputs": []
+  },
+  "results": [
+    {
+      "step": "factor_base_scaling",
+      "description": "Per-row B<->|V| sweep at p <= 53",
+      "kind": "python",
+      "run": {
+        "status": "ok",
+        "returncode": 0,
+        "elapsed_seconds": 0.023589134216308594,
+        "stdout_tail": "1.41.f  p= 41  B4:1 B6:2 B8:2 B10:4 B12:5 B16:9 B20:11 B24:13 B28:15 B32:18  -> B>=6 at 16\n          1.47.l  p= 47  B4:4 B6:5 B8:6 B10:8 B12:9 B16:10 B20:11 B24:14 B28:18 B32:20  -> B>=6 at 8\n          1.53.h  p= 53  B4:2 B6:2 B8:3 B10:4 B12:6 B16:9 B20:12 B24:15 B28:15 B32:18 B48:27  -> B>=6 at 12\n",
+        "stderr_tail": ""
+      },
+      "outputs": [
+        {
+          "file": "toy_factor_base_scaling.json",
+          "present": true,
+          "size": 5206,
+          "json_ok": true
+        }
+      ]
+    },
+    {
+      "step": "toy_catalog_small_B",
+      "description": "Toy index calculus on each catalog row (small B=10)",
+      "kind": "python",
+      "run": {
+        "status": "ok",
+        "returncode": 0,
+        "elapsed_seconds": 0.027938127517700195,
+        "stdout_tail": "",
+        "stderr_tail": "runs/catalog_toy_p47_l.json\n  p= 53 r= 61 |V|=4 rel=- decode=- -> /Volumes/SSD990/llm/tmp/opencode/crypto-d3log/research/cuberoot_fp_m6_20261206/runs/catalog_toy_p53_h.json\nwrote aggregate /Volumes/SSD990/llm/tmp/opencode/crypto-d3log/research/cuberoot_fp_m6_20261206/runs/catalog_toy_aggregate.json\n"
+      },
+      "outputs": [
+        {
+          "file": "catalog_toy_aggregate.json",
+          "present": true,
+          "size": 4970,
+          "json_ok": true
+        },
+        {
+          "file": "catalog_toy_p13_f.json",
+          "present": true,
+          "size": 856,
+          "json_ok": true
+        },
+        {
+          "file": "catalog_toy_p19_ah.json",
+          "present": true,
+          "size": 243,
+          "json_ok": true
+        },
+        {
+          "file": "catalog_toy_p29_ab.json",
+          "present": true,
+          "size": 865,
+          "json_ok": true
+        },
+        {
+          "file": "catalog_toy_p37_ab.json",
+          "present": true,
+          "size": 243,
+          "json_ok": true
+        },
+        {
+          "file": "catalog_toy_p41_f.json",
+          "present": true,
+          "size": 243,
+          "json_ok": true
+        },
+        {
+          "file": "catalog_toy_p47_l.json",
+          "present": true,
+          "size": 866,
+          "json_ok": true
+        },
+        {
+          "file": "catalog_toy_p53_h.json",
+          "present": true,
+          "size": 243,
+          "json_ok": true
+        }
+      ]
+    },
+    {
+      "step": "toy_catalog_uniform_B",
+      "description": "Toy index calculus on each catalog row (uniform-min B)",
+      "kind": "python",
+      "run": {
+        "status": "ok",
+        "returncode": 0,
+        "elapsed_seconds": 0.029529094696044922,
+        "stdout_tail": "",
+        "stderr_tail": "20261206/runs/catalog_toy_uniform_p53_h.json\nwrote aggregate /Volumes/SSD990/llm/tmp/opencode/crypto-d3log/research/cuberoot_fp_m6_20261206/runs/catalog_toy_uniform_aggregate.json\nsummary: {\n  \"kinds\": 7,\n  \"killed_count\": 0,\n  \"verified_eq_count\": 7,\n  \"mismatch_count\": 0,\n  \"no_decode_count\": 0\n}\n"
+      },
+      "outputs": [
+        {
+          "file": "catalog_toy_uniform_aggregate.json",
+          "present": true,
+          "size": 8061,
+          "json_ok": true
+        },
+        {
+          "file": "catalog_toy_uniform_p13_f.json",
+          "present": true,
+          "size": 906,
+          "json_ok": true
+        },
+        {
+          "file": "catalog_toy_uniform_p19_ah.json",
+          "present": true,
+          "size": 907,
+          "json_ok": true
+        },
+        {
+          "file": "catalog_toy_uniform_p29_ab.json",
+          "present": true,
+          "size": 909,
+          "json_ok": true
+        },
+        {
+          "file": "catalog_toy_uniform_p37_ab.json",
+          "present": true,
+          "size": 914,
+          "json_ok": true
+        },
+        {
+          "file": "catalog_toy_uniform_p41_f.json",
+          "present": true,
+          "size": 914,
+          "json_ok": true
+        },
+        {
+          "file": "catalog_toy_uniform_p47_l.json",
+          "present": true,
+          "size": 915,
+          "json_ok": true
+        },
+        {
+          "file": "catalog_toy_uniform_p53_h.json",
+          "present": true,
+          "size": 912,
+          "json_ok": true
+        }
+      ]
+    },
+    {
+      "step": "per_curve_dashboard",
+      "description": "Per-curve cost dashboard aggregator",
+      "kind": "python",
+      "run": {
+        "status": "ok",
+        "returncode": 0,
+        "elapsed_seconds": 0.022970914840698242,
+        "stdout_tail": "ncode/crypto-d3log/research/cuberoot_fp_m6_20261206/runs/lmfdb_verified_toy_curves.json', 'cost_env': '/Volumes/SSD990/llm/tmp/opencode/crypto-d3log/research/cuberoot_fp_m6_20261206/runs/cost_envelope.json'}, 'n_catalog_rows': 7, 'n_verified_eq': 7, 'n_no_decode': 0, 'n_killed': 0, 'n_mismatch': 0}\n",
+        "stderr_tail": ""
+      },
+      "outputs": [
+        {
+          "file": "per_curve_cost_dashboard.json",
+          "present": true,
+          "size": 5515,
+          "json_ok": true
+        }
+      ]
+    },
+    {
+      "step": "cost_envelope",
+      "description": "Campaign-scale cost envelope projection",
+      "kind": "python",
+      "run": {
+        "status": "ok",
+        "returncode": 0,
+        "elapsed_seconds": 0.022557973861694336,
+        "stdout_tail": "wrote /Volumes/SSD990/llm/tmp/opencode/crypto-d3log/research/cuberoot_fp_m6_20261206/runs/cost_envelope.json\ncampaign_scale_p_2_128 B=7926738, B\u00b2=62,833,175,320,644\noracle speedup target: 5e+24\n",
+        "stderr_tail": ""
+      },
+      "outputs": [
+        {
+          "file": "cost_envelope.json",
+          "present": true,
+          "size": 9623,
+          "json_ok": true
+        }
+      ]
+    },
+    {
+      "step": "decoder_baby_giant",
+      "description": "Decomposition-engine candidate (baby-giant on 2-tuples)",
+      "kind": "python",
+      "run": {
+        "status": "ok",
+        "returncode": 0,
+        "elapsed_seconds": 0.025503873825073242,
+        "stdout_tail": "wrote /Volumes/SSD990/llm/tmp/opencode/crypto-d3log/research/cuberoot_fp_m6_20261206/runs/decoder_baby_giant.json\nsummary: 7 found, 0 honest_negatives (out of 7)\n",
+        "stderr_tail": "d=True [0.00s]\n  1.37.ab: p=37 |V|=8 pair_table=36 decode=[1, 1, 1] found=True [0.00s]\n  1.41.f: p=41 |V|=8 pair_table=36 decode=[1, 1, 1] found=True [0.00s]\n  1.47.l: p=47 |V|=8 pair_table=36 decode=[2, 2, 9] found=True [0.00s]\n  1.53.h: p=53 |V|=8 pair_table=36 decode=[2, 2, 1] found=True [0.00s]\n"
+      },
+      "outputs": [
+        {
+          "file": "decoder_baby_giant.json",
+          "present": true,
+          "size": 4807,
+          "json_ok": true
+        }
+      ]
+    },
+    {
+      "step": "rust_runner",
+      "description": "Rust port: cargo build --release + run_toy_catalog",
+      "kind": "rust_runner",
+      "run": {
+        "status": "ok",
+        "verified": 7,
+        "expected": 7,
+        "cargo_test_passed": true,
+        "clippy_passed": true,
+        "elapsed_seconds": 0.7901289463043213,
+        "stderr_tail": "verdict=\"verified_eq\"\n  1.29.ab: p=29 |V|=8 rel=16 verdict=\"verified_eq\"\n  1.37.ab: p=37 |V|=8 rel=16 verdict=\"verified_eq\"\n  1.41.f: p=41 |V|=8 rel=16 verdict=\"verified_eq\"\n  1.47.l: p=47 |V|=8 rel=16 verdict=\"verified_eq\"\n  1.53.h: p=53 |V|=8 rel=16 verdict=\"verified_eq\"\nRust catalog runner done.\n",
+        "stdout_tail": ""
+      },
+      "outputs": [
+        {
+          "file": "rust_catalog_toy_uniform_p13_f.json",
+          "present": true,
+          "size": 859,
+          "json_ok": true
+        },
+        {
+          "file": "rust_catalog_toy_uniform_p19_ah.json",
+          "present": true,
+          "size": 849,
+          "json_ok": true
+        },
+        {
+          "file": "rust_catalog_toy_uniform_p29_ab.json",
+          "present": true,
+          "size": 855,
+          "json_ok": true
+        },
+        {
+          "file": "rust_catalog_toy_uniform_p37_ab.json",
+          "present": true,
+          "size": 857,
+          "json_ok": true
+        },
+        {
+          "file": "rust_catalog_toy_uniform_p41_f.json",
+          "present": true,
+          "size": 856,
+          "json_ok": true
+        },
+        {
+          "file": "rust_catalog_toy_uniform_p47_l.json",
+          "present": true,
+          "size": 858,
+          "json_ok": true
+        },
+        {
+          "file": "rust_catalog_toy_uniform_p53_h.json",
+          "present": true,
+          "size": 862,
+          "json_ok": true
+        }
+      ]
+    },
+    {
+      "step": "python_vs_rust_comparison",
+      "description": "Cross-language comparison: Python toy vs Rust port",
+      "kind": "python_vs_rust_comparison",
+      "run": {
+        "status": "ok",
+        "returncode": 0,
+        "output_present": true,
+        "elapsed_seconds": 0.022959232330322266,
+        "stdout_tail": "wrote /Volumes/SSD990/llm/tmp/opencode/crypto-d3log/research/cuberoot_fp_m6_20261206_rust/runs/python_vs_rust_comparison.json\nmatched verdict: 7/7; matched decoded: 7/7; byte-fields all good: 7/7\n",
+        "stderr_tail": ""
+      },
+      "outputs": []
+    }
+  ]
+}

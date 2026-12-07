@@ -1,0 +1,9 @@
+# Origin and finite-coordinate overlap pass
+
+[pcc:unverified] The corrected trial passes65 saved contexts spanning degree3/19/80:960 exact finite-origin coordinate round trips, zero excluded overlap points,65 explicit origin/Jacobian checks,65 local unit-root/norm checks through degree15 and130 rejected incorrect origin values. GP and copier exit0 with empty stderr. The actual80-bit compact evaluator's saved32 points are included; no native evaluator/source search is repeated. No timing claim.
+
+The original origin-a trial is retained as failed. Its first-predicate diagnostic shows discrepancies only at degree16, outside the declared0..15 interval: the implementation compared GP series literally after a through15 log/exp expansion. The corrected checker asserts both series have precision at least16 and compares every coefficient0..15, preserving the original mathematical criterion. Original source/protocol/failed trial/diagnostic stay unchanged. [Correction and exact evidence](../series-correction.md).
+
+Whole [v2 raw archive](../origin-v2-a.tar.xz), with source/commands/input hashes/UTC/exits/series receipt, passes internal manifest, extraction and exact deterministic repack. [Additive outcome](evidence.json), [success hashes](../origin-v2-success.sha256), [typed protocol and global obligations](../protocol.pdf), [actual report](report.pdf). Every actual report page is visually inspected. Owner-authorized Git custody, no localS3upload/full-root-green claim.
+
+These checks establish the stated local chart/overlap properties. They do not certify the global compact quotient/target End conductor or fulfill conventional80-bit Weierstrass/endpoint ECDLP requirements. The typed normalization/descent/Picard-dual/ordinary-order argument remains separate review work. Largest full conventional crossing with endpoint panel is44 bits. Historical native flags are unchanged. [pcc:unverified]

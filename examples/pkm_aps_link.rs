@@ -49,7 +49,8 @@ fn main() {
     v.retain(|&x| st::sqrtm(e.rhs(x), p).is_some());
     v.sort_unstable();
     v.dedup();
-    let mut aps_row = String::from("aps:none");
+    // every arm of the match below sets the row
+    let aps_row: String;
     // APS needs disjoint domains per summand; split V into two halves.
     let v1: Vec<u64> = v.iter().step_by(2).copied().collect();
     let v2: Vec<u64> = v.iter().skip(1).step_by(2).copied().collect();

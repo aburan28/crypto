@@ -1,0 +1,245 @@
+import ECDLPChainArithmetic
+import FactoringAux.UniCostSetup
+
+namespace Factoring.Aux
+open Ex
+
+/-- Fixed arithmetic only: K, G and current width are runtime inputs. -/
+def runtimeLnE (vK vG vL : Nat) : Ex :=
+  let g3 := .mul (.var vG) (.mul (.var vG) (.var vG))
+  let g4 := .mul (.var vG) g3
+  let k3 := .mul (.var vK) (.mul (.var vK) (.var vK))
+  .div (.add (.mul (.var vK)
+    (.div (.add (.add (.mul (.mul (.lit 12) g3) (.var vL))
+      (.mul (.mul (.lit 11) g4) (.var vL))) (.mul (.lit 24) g4)) (.lit 12)))
+    (.mul g4 (.var vL))) k3
+
+theorem runtimeLnE_eval (vK vG vL : Nat) (σ : Nat → Nat) (A : Nat → Nat → Nat) :
+    eval σ A (runtimeLnE vK vG vL) = Lnext (σ vK) (σ vG) (σ vL) := by
+  simp only [runtimeLnE, eval, Lnext, Umax, pow_succ, pow_zero, one_mul, mul_assoc]
+
+theorem runtimeLnE_bdd (vK vG vL R : Nat) (σ : Nat → Nat) (A : Nat → Nat → Nat)
+    (hK : σ vK ≤ R) (hG : σ vG ≤ R) (hL : σ vL ≤ R) :
+    Bdd (64*(R+1)^6) σ A (runtimeLnE vK vG vL) := by
+  have h2 : σ vG * σ vG ≤ R^2 := by simpa only [pow_two] using Nat.mul_le_mul hG hG
+  have h3 : σ vG * (σ vG * σ vG) ≤ R^3 := by
+    calc
+      _ ≤ R * R^2 := Nat.mul_le_mul hG h2
+      _ = _ := by ring
+  have h4 : σ vG * (σ vG * (σ vG * σ vG)) ≤ R^4 := by
+    calc
+      _ ≤ R * R^3 := Nat.mul_le_mul hG h3
+      _ = _ := by ring
+  have hk2 : σ vK * σ vK ≤ R^2 := by simpa only [pow_two] using Nat.mul_le_mul hK hK
+  have hk3 : σ vK * (σ vK * σ vK) ≤ R^3 := by
+    calc
+      _ ≤ R * R^2 := Nat.mul_le_mul hK hk2
+      _ = _ := by ring
+  have h3L : 12 * (σ vG * (σ vG * σ vG)) * σ vL ≤ 12*R^4 := by
+    calc
+      _ ≤ (12*R^3)*R := Nat.mul_le_mul (Nat.mul_le_mul_left 12 h3) hL
+      _ = _ := by ring
+  have h4L : 11 * (σ vG * (σ vG * (σ vG * σ vG))) * σ vL ≤ 11*R^5 := by
+    calc
+      _ ≤ (11*R^4)*R := Nat.mul_le_mul (Nat.mul_le_mul_left 11 h4) hL
+      _ = _ := by ring
+  have hq := Nat.div_le_self
+    (12*(σ vG*(σ vG*σ vG))*σ vL+11*(σ vG*(σ vG*(σ vG*σ vG)))*σ vL+
+      24*(σ vG*(σ vG*(σ vG*σ vG)))) 12
+  have hq' : (12*(σ vG*(σ vG*σ vG))*σ vL+11*(σ vG*(σ vG*(σ vG*σ vG)))*σ vL+
+      24*(σ vG*(σ vG*(σ vG*σ vG))))/12 ≤ 36*R^4+11*R^5 := by omega
+  have hkq := Nat.mul_le_mul hK hq'
+  have hgL := Nat.mul_le_mul h4 hL
+  have hdiv := Nat.div_le_self
+    (σ vK*((12*(σ vG*(σ vG*σ vG))*σ vL+11*(σ vG*(σ vG*(σ vG*σ vG)))*σ vL+
+      24*(σ vG*(σ vG*(σ vG*σ vG))))/12)+
+      (σ vG*(σ vG*(σ vG*σ vG)))*σ vL) (σ vK*(σ vK*σ vK))
+  simp only [runtimeLnE, Bdd, eval]
+  repeat' apply And.intro
+  all_goals ring_nf at *
+  all_goals omega
+
+theorem runtimeLnE_cost (vK vG vL R : Nat) (σ : Nat → Nat) (A : Nat → Nat → Nat)
+    (hK : σ vK ≤ R) (hG : σ vG ≤ R) (hL : σ vL ≤ R) :
+    cost σ A (runtimeLnE vK vG vL) ≤ (64*(64*(R+1)^6+1)^3)^dp (runtimeLnE vK vG vL) :=
+  cost_le_of_Bdd A _ σ (runtimeLnE_bdd vK vG vL R σ A hK hG hL)
+
+
+open Factoring.Aux.Copied Factoring.Aux.Copied.PLib
+
+/-- The fixed next-width command; caller supplies K in43, G in44 and width in40. -/
+theorem runtimeLnCmd_spec (st : St) (R : Nat)
+    (hK : st.sc 43 ≤ R) (hG : st.sc 44 ≤ R) (hL : st.sc 40 ≤ R) :
+    let res := Cmd.run (comp (runtimeLnE 43 44 40) 101 1000) st
+    res.1.sc 101 = Lnext (st.sc 43) (st.sc 44) (st.sc 40) ∧
+    (∀ y < 1000, y ≠ 101 → res.1.sc y = st.sc y) ∧ res.1.ar = st.ar ∧
+    res.2 ≤ (64*(64*(R+1)^6+1)^3)^dp (runtimeLnE 43 44 40) := by
+  have hs := comp_spec (runtimeLnE 43 44 40) 101 1000 st
+    (by simp [runtimeLnE, VB]) (by decide)
+  exact ⟨hs.1.trans (runtimeLnE_eval _ _ _ _ _), hs.2.1, hs.2.2.1,
+    hs.2.2.2.trans (runtimeLnE_cost _ _ _ R _ _ hK hG hL)⟩
+
+
+open SB UCost
+
+def runtimeLevelLogE : Ex :=
+  .lett 0 (.add (.add (.add (.add (.var 40) (.var 13)) (.var 43)) (.var 44)) (.lit 64)) log2E
+
+theorem runtimeLevelLogE_eval (σ : Nat → Nat) (A : Nat → Nat → Nat) :
+    eval σ A runtimeLevelLogE=Nat.log 2 (σ 40+σ 13+σ 43+σ 44+64) := by
+  rw [runtimeLevelLogE,eval_log2E_lett]; rfl
+
+theorem runtimeLevelLogE_bdd (σ : Nat → Nat) (A : Nat → Nat → Nat) (R : Nat)
+    (hl : σ 40 ≤ R) (hm : σ 13 ≤ R) (hk : σ 43 ≤ R) (hg : σ 44 ≤ R) :
+    Bdd (16*R+132) σ A runtimeLevelLogE := by
+  apply log2E_lett_bdd
+  · simp only [Bdd,eval]; omega
+  · simp only [eval]; omega
+
+def runtimeLevelPartsE : Ex :=
+  let g2 := .mul (.var 44) (.var 44)
+  let g3 := .mul (.var 44) g2
+  let g4 := .mul g2 g2
+  .add (.add (.add (.add (.add
+    (.mul (.mul (.var 40) g3) (.div (.mul (.lit 2) (.var 44)) (.var 43)))
+    (.mul (.var 40) g3)) (.mul (.lit 3) (.mul (.var 40) g2)))
+    (.mul (.lit 7) (tBE 40))) (.mul (.var 101) (.var 43)))
+    (.mul (.add g4 (.lit 9)) (.add (.var 315) (.lit 1)))
+
+theorem runtimeLevelPartsE_eval (σ : Nat → Nat) (A : Nat → Nat → Nat)
+    (hn : σ 101=Lnext (σ 43) (σ 44) (σ 40))
+    (hh : σ 315=Nat.log 2 (σ 40+σ 13+σ 43+σ 44+64)) :
+    eval σ A runtimeLevelPartsE=eLev (σ 43) (σ 44) (σ 40) (σ 13) := by
+  simp only [runtimeLevelPartsE,eval,eval_tBE rfl,hn,hh,eLev,ePolyL]
+
+theorem runtimeLevelPartsE_bdd (σ : Nat → Nat) (A : Nat → Nat → Nat) (R : Nat)
+    (hk : σ 43 ≤ R) (hg : σ 44 ≤ R) (hl : σ 40 ≤ R)
+    (hn : σ 101 ≤ R) (hh : σ 315 ≤ R) :
+    Bdd (512*(R+1)^6) σ A runtimeLevelPartsE := by
+  have hg2 : σ 44*σ 44 ≤ R^2 := by simpa only [pow_two] using Nat.mul_le_mul hg hg
+  have hg3 : σ 44*(σ 44*σ 44) ≤ R^3 := by
+    calc
+      _ ≤ R*R^2 := Nat.mul_le_mul hg hg2
+      _ = _ := by ring
+  have hg4 : (σ 44*σ 44)*(σ 44*σ 44) ≤ R^4 := by
+    calc
+      _ ≤ R^2*R^2 := Nat.mul_le_mul hg2 hg2
+      _ = _ := by ring
+  have hl3 := Nat.mul_le_mul hl hg3
+  have hl2 := Nat.mul_le_mul hl hg2
+  have hq : 2*σ 44/σ 43 ≤ 2*R := (Nat.div_le_self _ _).trans (by omega)
+  have hterm := Nat.mul_le_mul hl3 hq
+  have ht : (σ 40+2)/3 ≤ R+2 := (Nat.div_le_self _ _).trans (by omega)
+  have hnk := Nat.mul_le_mul hn hk
+  have hpoly := Nat.mul_le_mul (Nat.add_le_add_right hg4 9) (Nat.add_le_add_right hh 1)
+  simp only [runtimeLevelPartsE,tBE,Bdd,eval]
+  repeat' apply And.intro
+  all_goals ring_nf at *
+  all_goals omega
+
+
+/-- Fixed expression: all curve-independent arithmetic parameters are read at runtime. -/
+def runtimeLevelE : Ex :=
+  .lett 101 (runtimeLnE 43 44 40) (.lett 315 runtimeLevelLogE runtimeLevelPartsE)
+
+theorem runtimeLevelE_eval (σ : Nat → Nat) (A : Nat → Nat → Nat) :
+    eval σ A runtimeLevelE=eLev (σ 43) (σ 44) (σ 40) (σ 13) := by
+  rw [runtimeLevelE,eval_lett,eval_lett]
+  have hn := runtimeLnE_eval 43 44 40 σ A
+  have hl := runtimeLevelLogE_eval (Function.update σ 101 (eval σ A (runtimeLnE 43 44 40))) A
+  have h := runtimeLevelPartsE_eval
+    (Function.update (Function.update σ 101 (eval σ A (runtimeLnE 43 44 40)))
+      315 (eval (Function.update σ 101 (eval σ A (runtimeLnE 43 44 40))) A runtimeLevelLogE)) A
+    (by simpa using hn) (by simpa using hl)
+  simpa using h
+
+theorem runtimeLevelE_bdd (σ : Nat → Nat) (A : Nat → Nat → Nat) (R : Nat)
+    (hk : σ 43 ≤ R) (hg : σ 44 ≤ R) (hl : σ 40 ≤ R) (hm : σ 13 ≤ R) :
+    let S := 64*(R+1)^6+16*R+132+R
+    Bdd (512*(S+1)^6) σ A runtimeLevelE := by
+  intro S
+  have grow (x : Nat) : x ≤ 512*(x+1)^6 := by ring_nf; omega
+  have hST := grow S
+  have hn := runtimeLnE_bdd 43 44 40 R σ A hk hg hl
+  have hnv := eval_le_of_Bdd A _ σ hn
+  let τ := Function.update σ 101 (eval σ A (runtimeLnE 43 44 40))
+  have hlog := runtimeLevelLogE_bdd τ A R (by simpa [τ] using hl)
+    (by simpa [τ] using hm) (by simpa [τ] using hk) (by simpa [τ] using hg)
+  have hlogv := eval_le_of_Bdd A _ τ hlog
+  let υ := Function.update τ 315 (eval τ A runtimeLevelLogE)
+  have hRS : R ≤ S := by dsimp [S]; omega
+  have hnS : eval σ A (runtimeLnE 43 44 40) ≤ S := by dsimp [S]; omega
+  have hlS : eval τ A runtimeLevelLogE ≤ S := by dsimp [S]; omega
+  change Bdd (512*(S+1)^6) σ A (.lett 101 (runtimeLnE 43 44 40) (.lett 315 runtimeLevelLogE runtimeLevelPartsE))
+  have hns : 64*(R+1)^6 ≤ S := by dsimp [S]; omega
+  apply B_lett (UCost.Bdd_mono (hns.trans hST) A _ σ hn)
+  change Bdd (512*(S+1)^6) τ A (.lett 315 runtimeLevelLogE runtimeLevelPartsE)
+  have hls : 16*R+132 ≤ S := by dsimp [S]; omega
+  apply B_lett (UCost.Bdd_mono (hls.trans hST) A _ τ hlog)
+  change Bdd (512*(S+1)^6) υ A runtimeLevelPartsE
+  exact runtimeLevelPartsE_bdd υ A S (by simpa [υ,τ] using hk.trans hRS)
+    (by simpa [υ,τ] using hg.trans hRS) (by simpa [υ,τ] using hl.trans hRS)
+    (by simpa [υ,τ] using hnS) (by simpa [υ] using hlS)
+
+theorem runtimeLevelE_cost (σ : Nat → Nat) (A : Nat → Nat → Nat) (R : Nat)
+    (hk : σ 43 ≤ R) (hg : σ 44 ≤ R) (hl : σ 40 ≤ R) (hm : σ 13 ≤ R) :
+    let S := 64*(R+1)^6+16*R+132+R
+    cost σ A runtimeLevelE ≤ (64*(512*(S+1)^6+1)^3)^dp runtimeLevelE :=
+  cost_le_of_Bdd A _ σ (runtimeLevelE_bdd σ A R hk hg hl hm)
+
+theorem runtimeLevelCmd_spec (st : St) (R : Nat)
+    (hk : st.sc 43 ≤ R) (hg : st.sc 44 ≤ R) (hl : st.sc 40 ≤ R) (hm : st.sc 13 ≤ R) :
+    let S := 64*(R+1)^6+16*R+132+R
+    let res := Cmd.run (comp runtimeLevelE 312 1000) st
+    res.1.sc 312=eLev (st.sc 43) (st.sc 44) (st.sc 40) (st.sc 13) ∧
+    (∀ y < 1000, y ≠ 312 → res.1.sc y=st.sc y) ∧ res.1.ar=st.ar ∧
+    res.2 ≤ (64*(512*(S+1)^6+1)^3)^dp runtimeLevelE := by
+  have hs := comp_spec runtimeLevelE 312 1000 st
+    (by simp [runtimeLevelE,runtimeLnE,runtimeLevelLogE,runtimeLevelPartsE,tBE,log2E,pow2,VB]) (by decide)
+  exact ⟨hs.1.trans (runtimeLevelE_eval _ _),hs.2.1,hs.2.2.1,
+    hs.2.2.2.trans (runtimeLevelE_cost _ _ R hk hg hl hm)⟩
+
+#print axioms runtimeLevelLogE_eval
+#print axioms runtimeLevelLogE_bdd
+#print axioms runtimeLevelPartsE_eval
+#print axioms runtimeLevelPartsE_bdd
+#print axioms runtimeLevelE_eval
+#print axioms runtimeLevelE_bdd
+#print axioms runtimeLevelE_cost
+#print axioms runtimeLevelCmd_spec
+end Factoring.Aux
+
+namespace TensorBoundaryBounds
+open Factoring.Aux Ex Factoring.Aux.Copied.PLib ECDLP.L60 ECDLP.L65
+
+/-- The fixed level command has a uniform polynomial source bound at every chain position. -/
+theorem edge_runtimeLevelCmd_cost (st : St) (n r L j : Nat)
+    (hr : r ≤ n) (hL : L ≤ 10*n) (hj : j ≤ ellOf L)
+    (h40 : st.sc 40=iterF
+      (fun k y => Lnext (Kb K0u (ellOf L-k-1)) (Gs K0u (ellOf L-k-1)) y)
+      ((edgeFamily r).Ltop (Kb K0u (ellOf L)) (Gs K0u (ellOf L)) L) j)
+    (h13 : st.sc 13=(edgeFamily r).mbn K0u (ellOf L) L)
+    (h43 : st.sc 43=Kb K0u (ellOf L-j-1))
+    (h44 : st.sc 44=Gs K0u (ellOf L-j-1)) :
+    let J := 3*(48+10*n)^8
+    let W := 10000000*(n+1)*(40*n+4)*(1+J)+20*n*J^4
+    let B := 20*n+40*n*J^4*(W+1)+9
+    let R := W+B+2*J+64
+    let S := 64*(R+1)^6+16*R+132+R
+    (Cmd.run (comp runtimeLevelE 312 1000) st).2 ≤
+      (64*(512*(S+1)^6+1)^3)^dp runtimeLevelE := by
+  intro J W B R S
+  obtain ⟨_,hg,_,hw⟩ := edge_chain_uniform_parameters n r L hr hL
+  have hb := edge_chain_mbn_uniform n r L hr hL
+  change (edgeFamily r).mbn K0u (ellOf L) L ≤ B at hb
+  have ha := weighted_chain_log_argument K0u W J (ellOf L)
+    ((edgeFamily r).Ltop (Kb K0u (ellOf L)) (Gs K0u (ellOf L)) L)
+    ((edgeFamily r).mbn K0u (ellOf L) L) j (by decide) hg hw hj
+  have hsum : st.sc 40+st.sc 13+st.sc 43+st.sc 44+64 ≤ R := by
+    rw [h40,h13,h43,h44]
+    change _ ≤ W+B+2*J+64
+    omega
+  exact (runtimeLevelCmd_spec st R (by omega) (by omega) (by omega) (by omega)).2.2.2
+
+#print axioms edge_runtimeLevelCmd_cost
+end TensorBoundaryBounds

@@ -1,0 +1,23 @@
+\documentclass[10pt]{article}
+\usepackage[margin=.7in]{geometry}
+\usepackage{graphicx,hyperref}
+\title{Actual42-bit auxiliary probe: dual-kernel input checked}
+\author{Public synthetic local Rust experiment}\date{30 November 2026}
+\begin{document}\sloppy\maketitle
+Frozen Rust probe-a returns an actual quotient/image. Independent PARI passes the exact twist identity with the checked main quotient, fresh auxiliary count, nonzero prime-order image and three-point dual input. This supplies the dual-kernel generator; compositions and endpoint measurements remain pending. Original80-bit criterion unchanged.
+
+\noindent\includegraphics[width=\linewidth]{probe-order.pdf}
+
+\paragraph{Actual coordinates.} Field p48800384694425925204753139.
+\begin{center}\begin{tabular}{ll}
+D.a4 & 27745505123931805813630859\\
+D.a6 & 38345634089706689514903523\\
+S.x & 13069063283532874117261098\\
+S.y & 31638161458505617250207875
+\end{tabular}\end{center}
+Image S has exact order3124112184107. The source probe was independently selected by nontrivial Weil pairing. Three actual forward images in the coprime q2172037831 subgroup form the dual input under the scale2 twist.
+
+\paragraph{Coverage and execution.} Full1562056092053 kernel pairs, b883757/g883758, one rectangle. Two norms, one inverse, three batch products, two reductions, zero GCD/fallback. Native3600s/12GiB/window-block2000000/batch64/scale1. GP120s/512MB stack/12GiB. Both exit0/empty stderr. One process observation849.214s/user1112.743s/system48.518s is L0 unadmitted; no uncertainty or timing ratio, arithmetic/FFI unpriced.
+
+\paragraph{Evidence.} Executed source9c16eb6756, binarySHAe33d4068, bridgeSHA094a409e; full identities/commands/UTC/host/phases in whole raw probe-a (5548bytes) and check-probe-a (5208bytes), extracted hashes and exact repacks pass. REPORT.md links scripts, references and archives. Gate binds actual frozen compiled-source bytes while current HEAD, binaries, input and scripts remain checked. Owner-authorized Git custody, no local S3 assertion. Same-host PARI is independent arithmetic, not external/formal certification. Next: actual dual map and all three normalized compositions, then endpoint panel. No world-record claim.
+\end{document}

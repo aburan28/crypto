@@ -1,0 +1,237 @@
+{
+ "schema": "relcut.analysis/v1",
+ "pcc": "unverified",
+ "primary": "R_relations",
+ "bootstrap_seed": 20261204,
+ "resamples": 20000,
+ "strata": {
+  "heldout-1009": 128,
+  "ladder-383": 24,
+  "ladder-661": 24,
+  "ladder-1009": 24,
+  "ladder-1511": 24
+ },
+ "prediction_before_data": "R_relations ~ 0.985 at p1009 (dev t0000/t0001 0.986/0.984); expected to vary across the ladder as fp.inv scales with bits(p). The verdict comes from the rule, not from this prediction.",
+ "verdict": "REDUCES",
+ "estimates": {
+  "R_relations": {
+   "point": 0.9861351788025015,
+   "ci95": [
+    0.9859691924487833,
+    0.9863007663549103
+   ],
+   "verdict": "REDUCES"
+  },
+  "R_front": {
+   "point": 0.987705635375152,
+   "ci95": [
+    0.9874389652059645,
+    0.9880784227266628
+   ]
+  },
+  "R_total": {
+   "point": 0.9945131108404631,
+   "ci95": [
+    0.9942135602428234,
+    0.994788461789843
+   ]
+  },
+  "R_relations_no_dev": {
+   "point": 0.9861435119411414,
+   "ci95": [
+    0.9859749533403348,
+    0.9863107126459411
+   ],
+   "verdict": "REDUCES"
+  },
+  "R_relations@heldout-1009": {
+   "point": 0.9863588168401978,
+   "ci95": [
+    0.986148820030733,
+    0.9865624172600534
+   ],
+   "verdict": "REDUCES"
+  },
+  "R_front@heldout-1009": {
+   "point": 0.9876441489045366,
+   "ci95": [
+    0.9874897478974111,
+    0.9877948827519356
+   ]
+  },
+  "R_total@heldout-1009": {
+   "point": 0.9944871704942683,
+   "ci95": [
+    0.9940812149570221,
+    0.9948599098088592
+   ]
+  },
+  "R_relations@ladder-383": {
+   "point": 0.990555857668475,
+   "ci95": [
+    0.989899464232547,
+    0.9911473393167738
+   ],
+   "verdict": "REDUCES"
+  },
+  "R_front@ladder-383": {
+   "point": 0.9910496511867815,
+   "ci95": [
+    0.9904829914970634,
+    0.9915685403561563
+   ]
+  },
+  "R_total@ladder-383": {
+   "point": 0.9984076372010218,
+   "ci95": [
+    0.9981251764508273,
+    0.9986215842187948
+   ]
+  },
+  "R_relations@ladder-661": {
+   "point": 0.9872428508404497,
+   "ci95": [
+    0.986739897961662,
+    0.9876929835152826
+   ],
+   "verdict": "REDUCES"
+  },
+  "R_front@ladder-661": {
+   "point": 0.9881927876019468,
+   "ci95": [
+    0.9877949246144901,
+    0.9885539723510758
+   ]
+  },
+  "R_total@ladder-661": {
+   "point": 0.9964544427594191,
+   "ci95": [
+    0.9954577208380863,
+    0.9972104250668015
+   ]
+  },
+  "R_relations@ladder-1009": {
+   "point": 0.986041727633195,
+   "ci95": [
+    0.9854398434474229,
+    0.9865966147512736
+   ],
+   "verdict": "REDUCES"
+  },
+  "R_front@ladder-1009": {
+   "point": 0.9874191916525406,
+   "ci95": [
+    0.9869852132478382,
+    0.9878259168292569
+   ]
+  },
+  "R_total@ladder-1009": {
+   "point": 0.9941901953073257,
+   "ci95": [
+    0.9931753935060127,
+    0.9950205132547165
+   ]
+  },
+  "R_relations@ladder-1511": {
+   "point": 0.98475072857382,
+   "ci95": [
+    0.9842994179957796,
+    0.9851858635813083
+   ],
+   "verdict": "REDUCES"
+  },
+  "R_front@ladder-1511": {
+   "point": 0.9875234671959449,
+   "ci95": [
+    0.9864811912230849,
+    0.9889086978248576
+   ]
+  },
+  "R_total@ladder-1511": {
+   "point": 0.9925059363311153,
+   "ci95": [
+    0.9917133986625882,
+    0.9932066104852405
+   ]
+  }
+ },
+ "e2e_compose_outside_tables_abc": {
+  "n": 128,
+  "R_e2e_compose_heldout": 0.9914768085135305,
+  "descent_share_compose_heldout_A": 0.3101898508959151
+ },
+ "distance_to_rho": {
+  "heldout-1009/total_A/rho_registered": 0.01609471555486503,
+  "heldout-1009/total_B/rho_registered": 0.016005988132067814,
+  "heldout-1009/total_A/rho_karatsuba": 0.025473678152010282,
+  "heldout-1009/total_B/rho_karatsuba": 0.025333246107474366,
+  "ladder-383/total_A/rho_registered": 0.20115503909135435,
+  "ladder-383/total_B/rho_registered": 0.20083472729027826,
+  "ladder-383/total_A/rho_karatsuba": 0.3150643733666558,
+  "ladder-383/total_B/rho_karatsuba": 0.3145626765792234,
+  "ladder-661/total_A/rho_registered": 0.04446272648228939,
+  "ladder-661/total_B/rho_registered": 0.04430508134047414,
+  "ladder-661/total_A/rho_karatsuba": 0.07037273695889198,
+  "ladder-661/total_B/rho_karatsuba": 0.07012322639182789,
+  "ladder-1009/total_A/rho_registered": 0.01514084047406691,
+  "ladder-1009/total_B/rho_registered": 0.015052875148029641,
+  "ladder-1009/total_A/rho_karatsuba": 0.02396394617056316,
+  "ladder-1009/total_B/rho_karatsuba": 0.023824720323646426,
+  "ladder-1511/total_A/rho_registered": 0.006508424011554921,
+  "ladder-1511/total_B/rho_registered": 0.00645964946762823,
+  "ladder-1511/total_A/rho_karatsuba": 0.010390981572293905,
+  "ladder-1511/total_B/rho_karatsuba": 0.010313110894808927
+ },
+ "per_stratum": {
+  "heldout-1009": {
+   "bits_p": 10,
+   "n": 128,
+   "n_dev": 4,
+   "mean_relations_A": 1007366053998.625,
+   "mean_relations_B": 993624389147.0625,
+   "mean_total_A": 2492670023129.7188,
+   "mean_total_B": 2478928358278.1562,
+   "saved_relations_total": 1758933101000
+  },
+  "ladder-383": {
+   "bits_p": 9,
+   "n": 24,
+   "n_dev": 0,
+   "mean_relations_A": 236410642875.125,
+   "mean_relations_B": 234177947115.125,
+   "mean_total_A": 1402127556253.3333,
+   "mean_total_B": 1399894860493.3333,
+   "saved_relations_total": 53584698240
+  },
+  "ladder-661": {
+   "bits_p": 10,
+   "n": 24,
+   "n_dev": 0,
+   "mean_relations_A": 538070674430.0,
+   "mean_relations_B": 531206426577.9167,
+   "mean_total_A": 1936013829791.8333,
+   "mean_total_B": 1929149581939.75,
+   "saved_relations_total": 164741948450
+  },
+  "ladder-1009": {
+   "bits_p": 10,
+   "n": 24,
+   "n_dev": 0,
+   "mean_relations_A": 976025880112.9166,
+   "mean_relations_B": 962402245041.25,
+   "mean_total_A": 2344938563742.9165,
+   "mean_total_B": 2331314928671.25,
+   "saved_relations_total": 326967241720
+  },
+  "ladder-1511": {
+   "bits_p": 11,
+   "n": 24,
+   "n_dev": 0,
+   "mean_relations_A": 1987368355101.9167,
+   "mean_relations_B": 1957062435631.1667,
+   "mean_total_A": 4043990124687.625,
+   "mean_total_B": 4013684205216.875,
+   "saved_relations_total": 727342067298
+  }
+ }
+}

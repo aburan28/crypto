@@ -6,7 +6,8 @@
 //! ```text
 //! cargo run --release --example block_wiedemann_eval -- \
 //!     [--dim 2000] [--weight 6] [--dead 4] [--seed 1] [--blocks 1,2,4,8,16] \
-//!     [--threads T] \
+//!     [--threads T] [--generator iterative|pm|auto] \
+//!     [--inner auto|karatsuba] \
 //!     [--input matrix.json]
 //! ```
 //!
@@ -15,8 +16,9 @@
 //! `--dead` rows are zero (so the matrix is singular). Modulus `2^61 − 1`.
 
 use crypto_lib::cryptanalysis::large_prime_graph::block_wiedemann::{
-    kernel_vector, kernel_vector_parallel, BwParams, SparseMatrix,
+    kernel_vector, kernel_vector_parallel, BwParams, Generator, SparseMatrix, NTT_CUTOFF_OVERRIDE,
 };
+use std::sync::atomic::Ordering;
 use std::time::Instant;
 
 fn main() {
@@ -66,6 +68,21 @@ fn main() {
     // `--threads 0` (default) runs the serial path; `--threads t` runs
     // `kernel_vector_parallel` on a dedicated pool of `t` threads.
     let threads: usize = get("--threads", "0").parse().unwrap();
+    let generator = match get("--generator", "iterative").as_str() {
+        "iterative" => Generator::Iterative,
+        "pm" => Generator::PmBasis,
+        "auto" => Generator::Auto,
+        other => panic!("--generator must be iterative, pm or auto, not {other}"),
+    };
+    // `--inner karatsuba` forces the Karatsuba polynomial-matrix product even
+    // where the NTT path would apply, so the two inner products can be
+    // measured against each other on the identical matrix and seeds.
+    let inner = get("--inner", "auto");
+    match inner.as_str() {
+        "auto" => NTT_CUTOFF_OVERRIDE.store(0, Ordering::Relaxed),
+        "karatsuba" => NTT_CUTOFF_OVERRIDE.store(usize::MAX, Ordering::Relaxed),
+        other => panic!("--inner must be auto or karatsuba, not {other}"),
+    }
     let pool = (threads > 0).then(|| {
         rayon::ThreadPoolBuilder::new()
             .num_threads(threads)
@@ -86,6 +103,7 @@ fn main() {
                 n: b,
                 seed,
                 extra: 8,
+                generator,
             };
             let attempt = match &pool {
                 Some(pool) => pool.install(|| kernel_vector_parallel(&a, p, params)),
@@ -108,13 +126,14 @@ fn main() {
                         "projection_mults": s.projection_mults, "generator_mults": s.generator_mults,
                         "sequence_length": s.sequence_length, "generator_degree": s.generator_degree,
                         "candidates_tried": s.candidates_tried, "kernel_power": s.kernel_power,
-                        "seeds": seeds, "threads": threads, "wall_ns": ns, "verified": true
+                        "seeds": seeds, "threads": threads, "generator": format!("{generator:?}"),
+                        "inner": inner, "wall_ns": ns, "verified": true
                     })
                 );
             }
             None => println!(
                 "{}",
-                serde_json::json!({"b": b, "seeds": seeds, "threads": threads, "wall_ns": ns, "verified": false})
+                serde_json::json!({"b": b, "seeds": seeds, "threads": threads, "generator": format!("{generator:?}"), "inner": inner, "wall_ns": ns, "verified": false})
             ),
         }
     }

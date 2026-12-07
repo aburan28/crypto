@@ -1,0 +1,61 @@
+{
+  "source_sha256": "65463bcc2147c40f507e9ada136edd2e7a0a9f4b9de510749bd4f3690718077c",
+  "command": "lake env lean /workspace/scratch/RuntimeChainCostProbe.lean",
+  "exit_status": 0,
+  "axiom_output": "warning: mathlib: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/mathlib\nwarning: ECDLP: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/ECDLP\n'Factoring.Aux.runtimeLevelLogE_eval' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.runtimeLevelLogE_bdd' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.runtimeLevelPartsE_eval' depends on axioms: [propext]\n'Factoring.Aux.runtimeLevelPartsE_bdd' depends on axioms: [propext, Quot.sound]\n'Factoring.Aux.runtimeLevelE_eval' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.runtimeLevelE_bdd' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.runtimeLevelE_cost' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.runtimeLevelCmd_spec' depends on axioms: [propext, Classical.choice, Quot.sound]\n'TensorBoundaryBounds.edge_runtimeLevelCmd_cost' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.runtimeMaxE_eval' depends on axioms: [propext]\n'Factoring.Aux.runtimeChainBody_spec' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.runtimeChainLoop_spec' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.runtimeChainFinish_spec' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.runtimeChainController_spec' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.runtimeChainCmd_spec' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.runtimeMaxE_cost' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.runtimeChainBody_cost' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.runtimeChainLoop_cost' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.runtimeBruteE_cost' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.runtimeChainFinish_cost' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.runtimeChainController_cost' depends on axioms: [propext, Quot.sound]\n'Factoring.Aux.runtimeChainCmd_cost' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.runtimeChainStepBound_mono' depends on axioms: [propext, Classical.choice, Quot.sound]\n'TensorBoundaryBounds.edge_runtimeChainCmd_cost' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+  "new_declarations": [
+    "runtimeMaxE_cost",
+    "runtimeChainBody_cost",
+    "runtimeChainLoop_cost",
+    "runtimeBruteE_cost",
+    "runtimeChainFinish_cost",
+    "runtimeChainController_cost",
+    "runtimeChainCmd_cost",
+    "runtimeChainStepBound_mono",
+    "edge_runtimeChainCmd_cost"
+  ],
+  "result": "Complete fixed chainMax controller source-cost bound, including initialization, d/K/G arithmetic, level evaluation, max, next width, copies/seq, loop control and final brute exponent. Explicit polynomial envelope for every r<=n,L<=10n.",
+  "bound": "With existing polynomial J,W,B, R=10n+J+W+B+64, cost<=10n*(runtimeChainStepBound(R)+1)+1+F(R)+5; F(R)=(64*(2*(R+113)+1)^3)^dp(log2E)+2304*(2R+6)+14*(R+113)+319. runtimeChainStepBound is fixed polynomial defined in source.",
+  "input_contract": "sc307=ellOf L,sc12=family top width,sc13=family mbn; incoming max need not be initialized, command handles it",
+  "scope": "Nine new resource declarations checked, inherited semantic/level endpoints retained; isolated outside integrated2999audit",
+  "limitations": [
+    "Input acquisition and physical bit-machine transport separate",
+    "Full mbn/exponent/schedule/collector integration not established here"
+  ],
+  "step_record": {
+    "structure": "Existing Cmd source costs and weighted chain invariant",
+    "theorems": [
+      "seq_le",
+      "Cmd.loop_cost_le",
+      "kbE_bdd",
+      "gE_bdd",
+      "runtimeLevelE_cost",
+      "runtimeLnE_cost",
+      "weighted_chain_step",
+      "log2E_cost_polynomial",
+      "eBrE_cost_exact"
+    ],
+    "assembly": "Sum three setup arithmetic costs, level evaluation, maximum, next width, copy and sequencing; loop weighted invariant; initialize and finish",
+    "order": [
+      "step cost",
+      "weighted full loop cost",
+      "final brute force cost",
+      "controller cost",
+      "bounded ECDLP instance"
+    ],
+    "missing": [
+      "Cost composition for previously checked fixed controller"
+    ],
+    "fidelity": "Source-cost theorem only; physical bit-machine transport and input acquisition separate",
+    "owner": "Isolated generic upstream-candidate proof, no trusted exceptions or raised limits"
+  },
+  "toolchain": "leanprover/lean4:v4.35.0",
+  "mathlib_revision": "cfc55fc58714a59dc06e6e79edc6d1d95140d3c2",
+  "frozen_source": "ba0c4d60d9a0570ca00d70fb7701560c184a99d1",
+  "errors": [
+    "Needed mul_zero simplification at end of weighted loop",
+    "Over-split monotonicity fixed with explicit lifted inequalities",
+    "Separated brute expression cost from compiled command to avoid recursion during arithmetic automation",
+    "Normalized symbolic result projections before final controller arithmetic; no raised limits/trust exceptions"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+ "policy": "isogeny-labs/experiment-seeds/v1",
+ "frozen": "2026-12-04",
+ "protocol": "validation/census-replay/PROTOCOL_NULL.md",
+ "prng": "SplitMix64 (u64, wrapping), reference vector for state 0 checked at start",
+ "master_seed": 20261205,
+ "master_seed_hex": "0x0000000001352955",
+ "stream_seed": "seed + panel*2^40 + 1000003*p + 1000000007*rep (wrapping u64)",
+ "panels": {"0": "main coin null", "1": "A/A coin null", "3": "label-shuffle (p=0)", "4..8": "main alternatives q_i", "20..24": "A/A alternatives q_i"},
+ "alternatives_q": [0.50, 0.516, 0.55, 0.60, 0.70],
+ "replicates": {"coin_null": 100000, "label_shuffle": 100000, "per_alternative": 20000},
+ "coin": "+1 iff (output >> 11) < q * 2^53",
+ "kernel_order": "curve number ascending, L = 0 then 1, one draw per kernel regardless of degenerate status",
+ "inputs": {"data/census_main.jsonl": "6724d34b6104fb0abe2ea362cdd6c7d05c4a0f8b5c586213584cf47c7e689584", "data/census_aa.jsonl": "020fe39f8374b1b657bb124fbaf2641edee59f97de2e5913805165517dffc343"}
+}

@@ -87,6 +87,7 @@ pub fn replay(dir: &Path, req: &Request) -> Result<usize> {
         return Err("result identity differs from request/inventory".into());
     }
     if record["certified_degree_of_regularity"] != Value::Null
+        || record["total_cost_winner"] != Value::Null
         || record["full_pipeline_speedup"] != Value::Null
     {
         return Err("unsupported promoted claim".into());
@@ -179,6 +180,20 @@ fn trials<G: CountedGroup>(
     let mut witnesses = 0;
     let mut counts: BTreeMap<&str, [u64; 4]> = BTreeMap::new();
     let mut best_degree: Option<u64> = None;
+    let mut decomposition_attempts = 0u64;
+    let mut decomposition_successes = 0u64;
+    let mut matrix_events = 0u64;
+    let mut matrix_nonzeros = 0u64;
+    let mut training_solver_work = 0u64;
+    let mut phase_charged_work: BTreeMap<&str, u64> = BTreeMap::new();
+    let mut training_system_construction = 0u64;
+    let mut training_root_extraction = 0u64;
+    let mut training_inventory_lookups = 0u64;
+    let mut training_root_verification = 0u64;
+    let mut training_verification_adds = 0u64;
+    let mut training_verification_doubles = 0u64;
+    let mut training_verification_scalar_mults = 0u64;
+    let mut rank_gains = Vec::new();
     for v in trials {
         let phase = v["phase"].as_str().ok_or("missing phase")?;
         let j = v["trial"].as_u64().ok_or("missing trial")?;
@@ -200,6 +215,105 @@ fn trials<G: CountedGroup>(
         count[1] += u64::from(status == "verified_decomposition");
         count[2] += u64::from(status == "exhausted");
         count[3] += u64::from(status == "refuted");
+        if phase != "positive_control" {
+            decomposition_attempts += 1;
+            decomposition_successes += u64::from(status == "verified_decomposition");
+        }
+        if phase == "train" {
+            training_solver_work = training_solver_work
+                .saturating_add(v["field_reduction_multiplications"].as_u64().unwrap_or(0));
+        }
+        let cost = &v["cost_accounting"];
+        if cost["schema"] != "factor_base_sweep.trial_cost/v1"
+            || cost["unit"] != "wall_nanoseconds_operational"
+        {
+            return Err("missing or unsupported trial cost accounting".into());
+        }
+        let solver = &cost["solver"];
+        let solver_total = [
+            "f4",
+            "root_extraction",
+            "specialization",
+            "traversal",
+            "final_filter",
+        ]
+        .into_iter()
+        .try_fold(0u64, |sum, key| {
+            solver[key]
+                .as_u64()
+                .map(|value| sum.saturating_add(value))
+                .ok_or_else(|| format!("missing solver cost component {key}"))
+        })?;
+        if solver["total"] != json!(solver_total) {
+            return Err("solver cost components do not sum to their total".into());
+        }
+        let total = [
+            "target_generation",
+            "independent_truth_census",
+            "system_construction",
+            "witness_processing",
+            "relation_matrix",
+        ]
+        .into_iter()
+        .try_fold(solver_total, |sum, key| {
+            cost[key]
+                .as_u64()
+                .map(|value| sum.saturating_add(value))
+                .ok_or_else(|| format!("missing trial cost component {key}"))
+        })?;
+        if cost["total_charged_work"] != json!(total) {
+            return Err("exclusive trial costs do not sum to charged work".into());
+        }
+        let phase_total = phase_charged_work.entry(phase).or_default();
+        *phase_total = phase_total.saturating_add(total);
+        if phase == "train" {
+            training_system_construction = training_system_construction.saturating_add(
+                cost["system_construction"]
+                    .as_u64()
+                    .ok_or("missing construction cost")?,
+            );
+            training_root_extraction = training_root_extraction.saturating_add(
+                solver["root_extraction"]
+                    .as_u64()
+                    .ok_or("missing root extraction cost")?,
+            );
+            training_inventory_lookups = training_inventory_lookups.saturating_add(
+                cost["inventory_coordinate_comparisons"]
+                    .as_u64()
+                    .ok_or("missing inventory lookup count")?,
+            );
+            training_root_verification = training_root_verification.saturating_add(
+                cost["root_verification_field_multiplications"]
+                    .as_u64()
+                    .ok_or("missing root verification count")?,
+            );
+            training_verification_adds = training_verification_adds
+                .saturating_add(v["verification_ops"]["adds"].as_u64().unwrap_or(0));
+            training_verification_doubles = training_verification_doubles
+                .saturating_add(v["verification_ops"]["doubles"].as_u64().unwrap_or(0));
+            training_verification_scalar_mults = training_verification_scalar_mults
+                .saturating_add(v["verification_ops"]["scalar_mults"].as_u64().unwrap_or(0));
+        }
+        let trial_matrix_events = v["f4_matrix_work"]["matrix_events"]
+            .as_u64()
+            .ok_or("missing F4 matrix event count")?;
+        matrix_events = matrix_events.saturating_add(trial_matrix_events);
+        if trial_matrix_events > 0 {
+            matrix_nonzeros = matrix_nonzeros.saturating_add(
+                v["f4_matrix_work"]["nonzeros_across_matrix_events"]
+                    .as_u64()
+                    .ok_or("missing F4 matrix nonzero count")?,
+            );
+        } else if !v["f4_matrix_work"]["nonzeros_across_matrix_events"].is_null() {
+            return Err("F4 nonzero count present without a matrix event".into());
+        }
+        if v["f4_matrix_work"]["elimination_field_multiplications"]
+            != v["field_reduction_multiplications"]
+            || !v["f4_matrix_work"]["peak_memory_bytes"].is_null()
+            || !v["raw_decomposition_count"].is_null()
+        {
+            return Err("solver work or unavailable measurement sentinel is inconsistent".into());
+        }
         if phase == "train" && status == "verified_decomposition" {
             if let Some(d) = v["observed_solving_degree"].as_u64() {
                 best_degree = Some(best_degree.map_or(d, |old| old.min(d)));
@@ -222,7 +336,16 @@ fn trials<G: CountedGroup>(
         }
         let target_xy: [u64; 2] =
             serde_json::from_value(v["target"].clone()).map_err(|e| e.to_string())?;
-        if system["target"] != v["target"] || system["equations"] != json!(encode(target_xy[0])) {
+        let equations = encode(target_xy[0]);
+        let support = polynomials::support_observation(
+            &equations,
+            system["coefficient_modulus"].as_u64() == Some(2),
+        );
+        if system["target"] != v["target"]
+            || system["equations"] != json!(equations)
+            || system["polynomial_support"] != support
+            || v["polynomial_support"] != support
+        {
             return Err("polynomial system is not the declared target/base system".into());
         }
         let mut ops = GroupOps::default();
@@ -265,12 +388,25 @@ fn trials<G: CountedGroup>(
                 let rhs = (scalar as u128 * h as u128 % r as u128) as u64;
                 let before = matrix.rank();
                 matrix.add_row(row.clone(), rhs);
+                let delta = matrix.rank() - before;
                 if v["relation"]
-                    != json!({"row":row,"rhs":rhs,"cofactor_projection":h,"rank_gain":matrix.rank()-before})
+                    != json!({"row":row,"rhs":rhs,"cofactor_projection":h,"rank_gain":delta})
                     || matrix.inconsistent != 0
                 {
                     return Err("relation coefficients or independence do not replay".into());
                 }
+                if v["relation_rank_before"] != json!(before)
+                    || v["relation_rank_after"] != json!(matrix.rank())
+                    || v["incremental_relation_rank"] != json!(delta)
+                {
+                    return Err("incremental relation rank does not replay".into());
+                }
+                rank_gains.push(json!({
+                    "trial": j,
+                    "rank_before": before,
+                    "rank_after": matrix.rank(),
+                    "delta": delta,
+                }));
             } else if !v["relation"].is_null() {
                 return Err("control/holdout was counted as a training relation".into());
             }
@@ -279,6 +415,13 @@ fn trials<G: CountedGroup>(
             || status == "verified_decomposition"
         {
             return Err("unverified relation was promoted".into());
+        }
+        if !(phase == "train" && status == "verified_decomposition")
+            && (!v["relation_rank_before"].is_null()
+                || !v["relation_rank_after"].is_null()
+                || !v["incremental_relation_rank"].is_null())
+        {
+            return Err("relation rank was synthesized for a non-admitted row".into());
         }
         let q = target
             .or(matched)
@@ -297,6 +440,9 @@ fn trials<G: CountedGroup>(
         let s = &result["phase_summary"][phase];
         if s["trials"] != count[0]
             || s["verified"] != count[1]
+            || s["success_probability"]
+                != json!((count[0] > 0).then_some(count[1] as f64 / count[0] as f64))
+            || !s["raw_decomposition_count"].is_null()
             || s["exhausted"] != count[2]
             || s["refuted"] != count[3]
         {
@@ -305,6 +451,70 @@ fn trials<G: CountedGroup>(
     }
     if result["best_observed_successful_solving_degree"] != json!(best_degree) {
         return Err("training degree selection does not match recorded successful probes".into());
+    }
+    if result["decomposition"]
+        != json!({
+            "attempts": decomposition_attempts,
+            "successes": decomposition_successes,
+            "success_probability": (decomposition_attempts > 0).then_some(decomposition_successes as f64 / decomposition_attempts as f64),
+            "raw_decomposition_count": null,
+            "raw_decomposition_count_status": "not measured; the engine stops after the first verified point witness",
+            "scope": "training plus holdout probes; positive control excluded",
+        })
+    {
+        return Err("decomposition success summary does not replay".into());
+    }
+    if result["f4_matrix_work"]["matrix_events"] != json!(matrix_events)
+        || result["f4_matrix_work"]["nonzeros_across_matrix_events"]
+            != json!((matrix_events > 0).then_some(matrix_nonzeros))
+        || !result["f4_matrix_work"]["peak_memory_bytes"].is_null()
+    {
+        return Err("aggregate F4 matrix work does not replay".into());
+    }
+    let partial_work = training_solver_work.saturating_add(matrix.row_ops);
+    let partial_rate = (partial_work > 0).then_some(matrix.rank() as f64 / partial_work as f64);
+    let cold_setup = result["relation_phase_work"]["cold_setup"]
+        .as_u64()
+        .ok_or("missing cold setup cost")?;
+    let positive_control_work = phase_charged_work
+        .get("positive_control")
+        .copied()
+        .unwrap_or(0);
+    let training_work = phase_charged_work.get("train").copied().unwrap_or(0);
+    let holdout_work = phase_charged_work.get("holdout").copied().unwrap_or(0);
+    let total_work = cold_setup
+        .saturating_add(positive_control_work)
+        .saturating_add(training_work);
+    let total_rate = (total_work > 0).then_some(matrix.rank() as f64 / total_work as f64);
+    if result["incremental_relation_rank_gains"] != json!(rank_gains)
+        || result["relation_phase_work"]["solver_field_reduction_multiplications"]
+            != json!(training_solver_work)
+        || result["relation_phase_work"]["relation_matrix_row_operations"] != json!(matrix.row_ops)
+        || result["relation_phase_work"]["charged_work_unit"]
+            != "wall_nanoseconds_operational"
+        || result["relation_phase_work"]["positive_control"] != json!(positive_control_work)
+        || result["relation_phase_work"]["training"] != json!(training_work)
+        || result["relation_phase_work"]["holdout_reported_not_charged"]
+            != json!(holdout_work)
+        || result["relation_phase_work"]["system_construction"]
+            != json!(training_system_construction)
+        || result["relation_phase_work"]["root_extraction"]
+            != json!(training_root_extraction)
+        || result["relation_phase_work"]["inventory_lookups"]
+            != json!({"unit":"point_coordinate_comparisons","value":training_inventory_lookups})
+        || result["relation_phase_work"]["verification_overhead"]
+            != json!({"group_operations":{"adds":training_verification_adds,"doubles":training_verification_doubles,"scalar_mults":training_verification_scalar_mults},"root_evaluation_field_multiplications":training_root_verification})
+        || result["relation_phase_work"]["total_charged_work"] != json!(total_work)
+        || result["relation_phase_work"]["incremental_relation_rank_per_charged_work"]
+            != json!(total_rate)
+        || result["relation_phase_work"]["observed_rank_per_solver_plus_relation_matrix_work"]
+            != json!(partial_rate)
+        || result["relation_phase_work"]["complete"] != true
+        || result["unpriced_native_operations_complete"] != false
+        || result["promotion_rule"]
+            != "complete-DLP promotion requires total verified cost; degree, sparsity, decomposition count, success probability and relation rank are diagnostics only"
+    {
+        return Err("relation work or rank-efficiency summary does not replay".into());
     }
     Ok(witnesses)
 }

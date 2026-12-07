@@ -69,9 +69,9 @@ full-order P192 extraction remain separate open obligations.
 
 Repository-wide validation is separate from the completed native study. The
 one-job release library build finished after 66m 23s and started 8,531 tests;
-failures are already present and the suite is still running. The timestamped
+the attempt ended by SIGKILL with 52 observed failures and no final test summary. The timestamped
 [partial log receipt](development/cargo-test-07-snapshot/receipt.json) is not a
-complete run. An isolated diagnostic reproduces the unchanged curve-traits
+complete run. The later [termination receipt](development/cargo-test-07-termination.json) binds the full retained attempt logs; the cause of SIGKILL is unknown. An isolated diagnostic reproduces the unchanged curve-traits
 catalog/input digest mismatch at `src/cryptanalysis/curve_traits/query.rs:195`;
 its [stderr](development/cargo-catalog-diagnostic.stderr) is retained. The
 artifact migration CI job also failed with `InvalidAccessKeyId`;

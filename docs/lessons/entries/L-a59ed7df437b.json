@@ -1,0 +1,14 @@
+{
+  "action": "check the engine's own Limits caps first: a reported 'before' value above a cap (m31_native producer_limits max_columns=512 vs a reported 1,305 columns) cannot have been observed, because the run stops as Incomplete{reason:\"matrix columns\"} instead; also confirm the configuration exists (fixture arity 3..5, bounded by semaev S_3..S_6 with the target included) before planning a host or campaign for it",
+  "created": "2026-12-05T00:34:20Z",
+  "evidence": [
+    "crypto#6891; summation_split/m31_native/src/bin/matrix_telemetry.rs tests column_cap_stops_the_run_instead_of_reporting_past_it and six_summands_is_rejected"
+  ],
+  "kind": "lesson",
+  "schema": "crypto.lesson/v1",
+  "scope": [
+    "queue-experiment"
+  ],
+  "trigger": "asked to corroborate a reported count metric (columns/rows/nonzeros) from a session summary",
+  "why": ""
+}

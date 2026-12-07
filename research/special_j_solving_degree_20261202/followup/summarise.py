@@ -1,0 +1,297 @@
+#!/usr/bin/env python3
+"""Summarise followup/runs/*.jsonl into tables and one SVG (AMENDMENT_LOCAL.md section 6).
+
+Orchestration/summary only: every number is copied or divided from recorded JSONL rows written
+by the Rust tool; nothing is measured here. All output numbers are [pcc:unverified].
+Usage: summarise.py  -> writes summary.json, tables.md, ratio_vs_mt.svg next to this file.
+"""
+import glob, json, math, os
+from collections import defaultdict
+
+H = os.path.dirname(os.path.abspath(__file__))
+P = os.path.dirname(H)
+ARMS = ["J0", "G0a", "G0b", "J1728", "G1a", "G1b", "CUSP"]
+TAG = "[pcc:unverified]"
+
+
+def load(paths, src):
+    out = []
+    for p in paths:
+        for line in open(p):
+            line = line.strip()
+            if not line:
+                continue
+            r = json.loads(line)
+            r["_src"] = src + "/" + os.path.basename(p)
+            out.append(r)
+    return out
+
+
+new = load(sorted(g for g in glob.glob(os.path.join(H, "runs", "*.jsonl"))
+                  if not os.path.basename(g).startswith(("REPLAY", "status"))), "followup/runs")
+prior = load(sorted(glob.glob(os.path.join(P, "runs", "*.jsonl"))), "runs") + \
+    load(sorted(glob.glob(os.path.join(P, "runs_f1", "*.jsonl"))), "runs_f1")
+status = [json.loads(l) for l in open(os.path.join(H, "runs", "status.jsonl"))] \
+    if os.path.exists(os.path.join(H, "runs", "status.jsonl")) else []
+
+
+def d_ok(r):
+    if r["f4_timed_out"] or r["f4_oversize"]:
+        return False
+    # planted (consistent) rows: D counts only if the positive control is sane - the planted
+    # solution was built and F4 completed the basis without refuting (review of PR #6705).
+    if r.get("planted"):
+        return bool(r.get("planted_ok")) and not r["f4_inconsistent"]
+    return bool(r["f4_inconsistent"])
+
+
+def dval(r):
+    return r["f4_D"] if d_ok(r) else None
+
+
+def dstr(r):
+    if r is None:
+        return "-"
+    if d_ok(r):
+        return str(r["f4_D"])
+    why = "timeout" if r["f4_timed_out"] else ("oversize" if r["f4_oversize"] else "no-refutation")
+    return f"cens({why},reached {r['f4_degree_reached']})"
+
+
+def dfstr(r):
+    if r is None:
+        return "-"
+    if r["dF"] is not None:
+        return str(r["dF"])
+    c = r["hky_closures"]
+    if r["hky_censored"]:
+        D = dval(r)
+        if D is not None and not r.get("planted") and D == c:
+            return f"{D} (>={c} cens, <=D)"
+        return f">={c} ({r['hky_censored']})"
+    # closure completed through cmax without 1: dF > cmax; with dF <= D, dF = D if D = cmax+1
+    D = dval(r)
+    if D is not None and not r.get("planted") and D == r["hky_cmax"] + 1:
+        return f"{D} (>{r['hky_cmax']}, <=D)"
+    return f">{r['hky_cmax']}" if not r.get("planted") else f"no 1 to c={r['hky_cmax']}"
+
+
+def cellkey(r):
+    return (r["m"], r["t"], bool(r.get("planted")))
+
+
+def group(rows):
+    g = defaultdict(dict)
+    for r in rows:
+        g[(cellkey(r), r["draw"])][r["arm"]] = r
+    return g
+
+
+def ratio(a, b):
+    return a / b if a is not None and b else None
+
+
+def mean2(x, y):
+    return (x + y) / 2 if x is not None and y is not None else None
+
+
+def cost(arms, arm, key="f4_muladds", need=d_ok):
+    r = arms.get(arm)
+    if r is None or not need(r):
+        return None
+    return r[key]
+
+
+def hky_ok(r):
+    return r["hky_censored"] is None
+
+
+def fmt(x, n=3):
+    return "-" if x is None else f"{x:.{n}f}"
+
+
+def analyse(rows):
+    g = group(rows)
+    cells = defaultdict(list)
+    for (ck, d), arms in sorted(g.items()):
+        rec = {"draw": d, "arms": arms}
+        f = {a: cost(arms, a) for a in ARMS}
+        h = {a: cost(arms, a, "hky_muladds", hky_ok) for a in ARMS}
+        g0, g1 = mean2(f["G0a"], f["G0b"]), mean2(f["G1a"], f["G1b"])
+        rec["f4_J0_G0"] = ratio(f["J0"], g0)
+        rec["f4_J1728_G1"] = ratio(f["J1728"], g1)
+        rec["f4_AA0"] = ratio(f["G0a"], f["G0b"])
+        rec["f4_AA1"] = ratio(f["G1a"], f["G1b"])
+        rec["f4_CUSP_G0"] = ratio(f["CUSP"], g0)
+        rec["hky_J0_G0"] = ratio(h["J0"], mean2(h["G0a"], h["G0b"]))
+        rec["hky_J1728_G1"] = ratio(h["J1728"], mean2(h["G1a"], h["G1b"]))
+        rec["D"] = {a: dval(arms[a]) if a in arms else None for a in ARMS}
+        rec["dF"] = {a: arms[a]["dF"] if a in arms else None for a in ARMS}
+        rec["ffd"] = {a: arms[a]["ffd"] if a in arms else None for a in ARMS}
+        cells[ck].append(rec)
+    return cells
+
+
+def deg_cmp(rec, sp, ga, gb):
+    """'lower' if special < both generics with generics equal; 'equal'; 'higher'; None."""
+    D = rec["D"]
+    if D.get(sp) is None or D.get(ga) is None or D.get(gb) is None:
+        return None
+    if D[ga] != D[gb]:
+        return "AA-mismatch"
+    return "lower" if D[sp] < D[ga] else ("equal" if D[sp] == D[ga] else "higher")
+
+
+newc = analyse(new)
+oldc = analyse([r for r in prior if not r.get("planted")])
+out = []
+w = out.append
+w(f"# Follow-up tables (generated by summarise.py from followup/runs/*.jsonl) {TAG}\n")
+w(f"Rows read: {len(new)} new, {len(prior)} prior (prior only for the trend columns).\n")
+
+w("## Degrees per draw\n")
+w("| cell (m,t) | draw | ffd (all arms) | D J0,G0a,G0b,J1728,G1a,G1b,CUSP | dF J0 / G0a / G0b / J1728 / G1a / G1b / CUSP | J0 vs G0 | J1728 vs G1 |")
+w("|---|---|---|---|---|---|---|")
+for ck in sorted(newc):
+    for rec in newc[ck]:
+        a = rec["arms"]
+        ffds = sorted({v for v in rec["ffd"].values() if v is not None})
+        Ds = ",".join(dstr(a.get(x)) for x in ARMS)
+        dFs = " / ".join(dfstr(a.get(x)) for x in ARMS)
+        lab = f"{ck[0]},{ck[1]}" + (" planted" if ck[2] else "")
+        w(f"| {lab} | {rec['draw']} | {ffds} | {Ds} | {dFs} | {deg_cmp(rec,'J0','G0a','G0b')} | {deg_cmp(rec,'J1728','G1a','G1b')} |")
+w("")
+
+w("## F4 counted cost (F_p multiply-adds) ratios per draw; generic = mean of the matched pair\n")
+w("| cell | draw | J0/G0 | J1728/G1 | A/A G0a/G0b | A/A G1a/G1b | CUSP/G0 | closure J0/G0 | closure J1728/G1 | F4 muladds J0 | G0a | J1728 | G1a | max cols J0/G0a |")
+w("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+for ck in sorted(newc):
+    for rec in newc[ck]:
+        a = rec["arms"]
+        mc = (a["J0"]["f4_max_cols"], a["G0a"]["f4_max_cols"]) if "J0" in a and "G0a" in a else None
+        mus = [str(a[x]["f4_muladds"]) if x in a and d_ok(a[x]) else "-" for x in ("J0", "G0a", "J1728", "G1a")]
+        lab = f"{ck[0]},{ck[1]}" + (" planted" if ck[2] else "")
+        w(f"| {lab} | {rec['draw']} | {fmt(rec['f4_J0_G0'])} | {fmt(rec['f4_J1728_G1'])} | {fmt(rec['f4_AA0'])} | {fmt(rec['f4_AA1'])} | {fmt(rec['f4_CUSP_G0'])} | {fmt(rec['hky_J0_G0'])} | {fmt(rec['hky_J1728_G1'])} | {' | '.join(mus)} | {mc[0] if mc else '-'}/{mc[1] if mc else '-'} |")
+w("")
+
+# ---- rules ----
+summary = {"cells": {}, "rules": {}}
+def cell_summary(ck):
+    recs = newc.get(ck, [])
+    cmp0 = [deg_cmp(r, "J0", "G0a", "G0b") for r in recs]
+    gaps = [r["D"]["G0a"] - r["D"]["J0"] for r in recs
+            if None not in (r["D"]["G0a"], r["D"]["J0"])]
+    r0 = [r["f4_J0_G0"] for r in recs if r["f4_J0_G0"] is not None]
+    r1 = [r["f4_J1728_G1"] for r in recs if r["f4_J1728_G1"] is not None]
+    aa = [x for r in recs for x in (r["f4_AA0"], r["f4_AA1"]) if x is not None]
+    # per-pair coverage: a cell without a G1 pair (planted cells) still reports its G0 pair
+    aaD = [r["D"][a] == r["D"][b] for r in recs for a, b in (("G0a", "G0b"), ("G1a", "G1b"))
+           if r["D"].get(a) is not None and r["D"].get(b) is not None]
+    return {"draws": [r["draw"] for r in recs], "J0_vs_G0": cmp0, "gaps_G_minus_J0": gaps,
+            "f4_J0_G0": r0, "f4_J1728_G1": r1, "f4_AA": aa, "AA_D_equal": aaD,
+            "J1728_vs_G1": [deg_cmp(r, "J1728", "G1a", "G1b") for r in recs]}
+
+for ck in sorted(newc):
+    summary["cells"][f"m{ck[0]}_t{ck[1]}" + ("_planted" if ck[2] else "")] = cell_summary(ck)
+
+w("## Cell summary and rules (AMENDMENT_LOCAL.md section 5)\n")
+w("| cell | draws complete (J0 & G0 pair D) | J0 vs G0 per draw | gap D(G)-D(J0) | F4 J0/G0 range | F4 J1728/G1 range | A/A F4 range | A/A D equal |")
+w("|---|---|---|---|---|---|---|---|")
+rng = lambda v: "-" if not v else (f"{min(v):.3f}" if min(v) == max(v) else f"{min(v):.3f}-{max(v):.3f}")
+for name, s in summary["cells"].items():
+    nc = sum(1 for c in s["J0_vs_G0"] if c is not None)
+    w(f"| {name} | {nc}/{len(s['draws'])} | {s['J0_vs_G0']} | {sorted(set(s['gaps_G_minus_J0']))} | {rng(s['f4_J0_G0'])} | {rng(s['f4_J1728_G1'])} | {rng(s['f4_AA'])} | {all(s['AA_D_equal']) if s['AA_D_equal'] else '-'} ({len(s['AA_D_equal'])}) |")
+w("")
+
+# J1728 trend m=3..6, t=2 (prior m=3..5 + new m=6)
+trend = []
+for m in (3, 4, 5, 6):
+    src = newc if m == 6 else oldc
+    recs = src.get((m, 2, False), [])
+    v = [r["f4_J1728_G1"] for r in recs if r["f4_J1728_G1"] is not None]
+    v0 = [r["f4_J0_G0"] for r in recs if r["f4_J0_G0"] is not None]
+    trend.append({"m": m, "J1728_G1": v, "J0_G0": v0, "draws": [r["draw"] for r in recs]})
+summary["j1728_trend_t2"] = trend
+w("## J1728 cost trend at t = 2 (m = 3..5 recorded earlier, m = 6 new)\n")
+w("| m | draws | F4 J1728/G1 (range) | F4 J0/G0 (range) |")
+w("|---|---|---|---|")
+for t in trend:
+    w(f"| {t['m']} | {len(t['draws'])} | {rng(t['J1728_G1'])} | {rng(t['J0_G0'])} |")
+w("")
+
+# planted
+pk = [ck for ck in newc if ck[2]]
+w("## Planted control (consistent systems)\n")
+w("| cell | draw | arm | planted_ok | closure contains 1 | F4 inconsistent | D (full GB) | closure dims last | F4 muladds | F4 s |")
+w("|---|---|---|---|---|---|---|---|---|---|")
+for ck in sorted(pk):
+    for rec in newc[ck]:
+        for an, r in sorted(rec["arms"].items(), key=lambda kv: ARMS.index(kv[0])):
+            w(f"| {ck[0]},{ck[1]} | {rec['draw']} | {an} | {r['planted_ok']} | {r['dF'] is not None} | {r['f4_inconsistent']} | {dstr(r)} | {r['hky_dims_last']} | {r['f4_muladds']} | {r['f4_s']:.1f} |")
+w("")
+
+# status / censoring
+w("## Process status (every process, failures retained)\n")
+w("| label | exit | seconds | rows |")
+w("|---|---|---|---|")
+for s in status:
+    w(f"| {s['label']} | {s['exit']} | {s['seconds']} | {s['rows']} |")
+nr = os.path.join(H, "runs", "not_run.txt")
+notrun = [l.split("|")[0] for l in open(nr).read().split("\n") if l.strip()] if os.path.exists(nr) else []
+summary["not_run"] = notrun
+w(f"\nNot run (wall budget): {len(notrun)} processes" + (": " + ", ".join(notrun) if notrun else ""))
+open(os.path.join(H, "tables.md"), "w").write("\n".join(out) + "\n")
+json.dump(summary, open(os.path.join(H, "summary.json"), "w"), indent=1, default=str)
+
+# ---- SVG: F4 ratio vs (m,t) ----
+pts = []  # (label, J0/G0 list, J1728/G1 list, source)
+for ck in sorted(set(k for k in oldc if not k[2]) | set(k for k in newc if not k[2])):
+    if ck[0] < 3:
+        continue
+    for src, name in ((oldc, "prior"), (newc, "local")):
+        recs = src.get(ck, [])
+        a = [r["f4_J0_G0"] for r in recs if r["f4_J0_G0"] is not None]
+        b = [r["f4_J1728_G1"] for r in recs if r["f4_J1728_G1"] is not None]
+        if a or b:
+            pts.append((f"m{ck[0]} t{ck[1]}", a, b, name))
+W, Hh, L, Rm, T, B = 760, 380, 70, 20, 40, 80
+lo, hi = 0.6, 1.3
+for _, a, b, _ in pts:
+    for v in a + b:
+        lo, hi = min(lo, v - 0.05), max(hi, v + 0.05)
+X = lambda i: L + (i + 0.5) * (W - L - Rm) / max(1, len(pts))
+Y = lambda v: T + (hi - v) / (hi - lo) * (Hh - T - B)
+s = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{Hh}" viewBox="0 0 {W} {Hh}" font-family="sans-serif" font-size="11">',
+     f'<rect width="{W}" height="{Hh}" fill="#fff"/>',
+     f'<text x="{L}" y="18" font-size="13">F4 multiply-adds, special / mean matched generic, by cell (min-max over draws) {TAG}</text>']
+for v, lab, col in ((1.0, "1.0", "#444"), (0.9, "0.9 cost rule", "#b06000"), (1 / math.sqrt(2), "1/sqrt2 = 0.707 (Aut, J1728)", "#7030a0"), (1 / math.sqrt(3), "1/sqrt3 = 0.577 (Aut, J0)", "#2060a0")):
+    if lo <= v <= hi:
+        s.append(f'<line x1="{L}" x2="{W-Rm}" y1="{Y(v):.1f}" y2="{Y(v):.1f}" stroke="{col}" stroke-dasharray="4 3"/>')
+        s.append(f'<text x="{W-Rm-4}" y="{Y(v)-3:.1f}" text-anchor="end" fill="{col}">{lab}</text>')
+k = lo - lo % 0.1
+while k <= hi:
+    if k >= lo:
+        s.append(f'<text x="{L-6}" y="{Y(k)+4:.1f}" text-anchor="end">{k:.1f}</text>')
+        s.append(f'<line x1="{L-3}" x2="{L}" y1="{Y(k):.1f}" y2="{Y(k):.1f}" stroke="#000"/>')
+    k += 0.1
+s.append(f'<line x1="{L}" x2="{L}" y1="{T}" y2="{Hh-B}" stroke="#000"/><line x1="{L}" x2="{W-Rm}" y1="{Hh-B}" y2="{Hh-B}" stroke="#000"/>')
+for i, (lab, a, b, src) in enumerate(pts):
+    x = X(i)
+    s.append(f'<text x="{x:.1f}" y="{Hh-B+16}" text-anchor="middle">{lab}</text>')
+    s.append(f'<text x="{x:.1f}" y="{Hh-B+30}" text-anchor="middle" fill="#666">{src}</text>')
+    for vals, dx, col, shape in ((a, -6, "#c0392b", "c"), (b, 6, "#1f77b4", "s")):
+        if not vals:
+            continue
+        y1, y2 = Y(max(vals)), Y(min(vals))
+        s.append(f'<line x1="{x+dx:.1f}" x2="{x+dx:.1f}" y1="{y1:.1f}" y2="{y2:.1f}" stroke="{col}"/>')
+        ym = Y(sum(vals) / len(vals))
+        if shape == "c":
+            s.append(f'<circle cx="{x+dx:.1f}" cy="{ym:.1f}" r="4" fill="{col}"/>')
+        else:
+            s.append(f'<rect x="{x+dx-4:.1f}" y="{ym-4:.1f}" width="8" height="8" fill="{col}"/>')
+s.append(f'<circle cx="{L+10}" cy="{Hh-22}" r="4" fill="#c0392b"/><text x="{L+18}" y="{Hh-18}">J0 / G0 (a = 0)</text>')
+s.append(f'<rect x="{L+150}" y="{Hh-26}" width="8" height="8" fill="#1f77b4"/><text x="{L+162}" y="{Hh-18}">J1728 / G1 (b = 0)</text>')
+s.append(f'<text x="{L+300}" y="{Hh-18}" fill="#666">prior = ../runs, ../runs_f1 (4 threads); local = followup/runs (2 threads)</text>')
+s.append("</svg>")
+open(os.path.join(H, "ratio_vs_mt.svg"), "w").write("\n".join(s) + "\n")
+print("wrote tables.md, summary.json, ratio_vs_mt.svg;", len(new), "new rows")

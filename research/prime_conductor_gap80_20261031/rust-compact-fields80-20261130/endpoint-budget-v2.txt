@@ -1,0 +1,25 @@
+Field244 fresh full panel: explicit resource-budget revision v2, 2026-11-30.
+
+Historical run-endpoint.sh, measurement-runner.sha256, ENDPOINT-PROTOCOL.md and
+all field239 records/caps remain immutable. This separate field2-only wrapper
+uses3600s nativecap (+5s killgrace), instead of historical1800s. It requires the
+completed/replayed field239 successor and both qualified frozen field inputs.
+It refuses a predecessor argument: this is a fresh full panel, not a resume.
+
+Reason: actual field239 original native cap at1800s retained4080rows; qualified
+resume retained3864whole-round rows and needed a further native18:12:29Z to
+18:33:44Z to finish. Use a published larger budget for the queued field244 full
+workload rather than require another avoidable cap/restart. This changes only
+the execution envelope, not any endpoint accounting interval or acceptance gate.
+
+Unchanged: dfb8b6f0 native binary/cold entry points; exactly the frozen field2
+cases,32answers, seeds,32targets,6measuredrounds pluswarmup,3arms,3methods,
+bounded genericIC B32/cap10000,7scalars and64actual calls per scalarbatch.
+Native4GiB address-space cap; independent endpoint and compact GP each180s;
+all correctness/membership/recovery/counter checks; one numerical job at a time.
+Preserve any failure/censoring and entire raw/source/command/status tree. No
+actual field2 outcome is asserted before execution. L0 clocks remain unadmitted;
+no full-bit-cost, independent End review or conventional80 coefficient promotion.
+
+Freeze run-endpoint-v2.sh and this file in measurement-runner-v2.sha256 and
+publish exact source before opening/launching its separate clean-source record.

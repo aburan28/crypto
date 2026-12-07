@@ -1,0 +1,48 @@
+\documentclass[10pt]{article}\usepackage[margin=.7in]{geometry}\usepackage{amsmath,amssymb,tikz,hyperref,booktabs}\usetikzlibrary{positioning,arrows.meta}
+\begin{document}\sloppy
+\begin{center}{\Large\bfseries Coordinate-only compact points and reverse kernel}\\[4pt]
+Frozen pre-execution protocol, actual degree3/19/80 data\\2026-11-30\end{center}
+\noindent\textbf{Status.} New API/control source, uncompiled and unexecuted. Existing80-bit source/function/origin and wide-cofactor results remain separately scoped. No endpoint80-bit measurement or target-End promotion.
+\paragraph{Point API.} The compact model is the pointed smooth projective normalization of
+\[
+ dC^2=X^3+a_TX+b_T,\quad(A+sB)^\ell=f_{\ell,K}(X,sC),\quad A^2-dB^2=-(X-x_K),\quad s^2=d.
+\]
+Finite inputs contain only canonical coordinates; class parameters must not contain source query points. The explicit origin is a strict separate variant. Membership includes curve/root/norm and q-subgroup checks. Projection returns $(dX,d^2C)$ onE.
+\begin{center}\begin{tikzpicture}[>=Stealth,node distance=10mm and12mm,every node/.style={draw,rounded corners,align=center,font=\small}]
+\node(c){Compact point coordinates\\no sourceP/scalar oracle};
+\node(e)[right=of c]{Validated projectionR onE\\known quotient equation};
+\node(l)[below=of e]{Direct prescribed-norm lift\\no inverse-scalar/forward round trip};
+\node(g)[left=of l]{Independent GP replay\\and explicit origin/kernel checks};
+\draw[->](c)--(e);\draw[->](e)--(l);\draw[->](l)--(g);
+\end{tikzpicture}\end{center}
+\paragraph{Direct lift.} AtR, let $a=f(X,sC)$, $n=-(X-x_K)$, $e=\ell^{-1}\pmod{p+1}$ and $k=(\ell e-1)/(p+1)$. Set
+\[
+ Z=a^e/n^k,\qquad Z^\ell=a,\qquad Z^{p+1}=n.
+\]
+The conditions follow from $a^{p+1}=n^\ell$ and Fermat. Any other root differs by $\zeta\in\mu_\ell\subset\mathbb F_p$; the same norm requires $\zeta^2=1$, hence $\zeta=1$ for oddell. All verification remains explicit. Since q dividesN, checking $[q]R=O$ already implies $[N]R=O$; removing a second N multiplication changes no accepted point.
+\begin{center}\begin{tabular}{lr}\toprule
+Predeclared control scope&Count\\\midrule
+Saved class/subgroup contexts&65\\
+Finite point projection/lift round trips&960\\
+Explicit origin queries&65\\
+Altered A/B root rejections&1920\\
+Malformed-input boundary cases&5\\\bottomrule\end{tabular}\end{center}
+\noindent\textbf{Accounting.} Cache class constants/program only; record setup, successful validation/lift and every rejected query separately. BigUint API counts overlap, with parsing/allocations/unpriced work retained as a limitation. No performance or full-bit-cost conclusion. Every direct lift is also compared with the equivalent inverse-scalar/forward reference route, retaining separate query counters and shared setup. Old Miller arithmetic is an exact source prefix; new API and controls are separate.
+\paragraph{Execution.} Build300s/4GiB; native300s; GP point/kernel120s each; copiers30s; malformed controls60s each. Clean exact remote/source/binary pins. Retain all failures/partial rows before correction; no hidden retry or overlapping numerical job. Prior source control is not a positive new-binary result. Degree3 anomalous control is geometry only.
+\newpage
+\begin{center}{\Large\bfseries Typed geometric certificate obligations}\\
+Standard-theory argument to review beside executable hypotheses\end{center}
+\begin{enumerate}
+\item \textbf{Degree and genus.} The audited normalized Miller circuit has divisor $\ell([K]-[O])$. Nonzero K in Picard degree0 means f is not an ellth power. Primeell and characteristic notell give a connected degreeell Kummer extension. Every valuation of f is a multiple ofell, so the smooth normalization is tame unramified. Riemann--Hurwitz gives genus1. The monic local branch $Zt=1$, $t=-x/y$, supplies a rational origin.
+\item \textbf{Descent.} The global identity $f(X,Y)f(X,-Y)=-(X-x_K)^\ell$ gives the order2 lift $(X,Y,Z)\mapsto(X,-Y,-(X-x_K)/Z)$. It fixes the chosen origin and induces negation under projection. Its sum with identity has connected image in a finite kernel, so it is negation. Twisting by nonsquared gives the displayed compact model and the ordinary source twistE. Normalization, rather than naive singular affine equations alone, is part of the object.
+\item \textbf{Reverse quotient and explicit kernel.} Projection $\Pi:C_d\to E$ is the descended degreeell isogeny. In the origin chart, a primitive $\zeta\in\mu_\ell$ gives
+\[
+ U=V=0,\quad A_w=(\zeta+\zeta^{-1})/2,\quad B_w=(\zeta-\zeta^{-1})/(2s).
+\]
+The actual GP audit checks both root powers, norm1, primitive cyclic parameter and Frobenius $(A_w,B_w)\mapsto(A_w,-B_w)$. This is inversion in the cyclic kernel. Oddell makes its rational kernel trivial. The known quotientE has explicit short Weierstrass coefficients; the compact domain's short Weierstrass coefficients remain uncomputed.
+\item \textbf{Dual kernel and evaluated map.} For the untwisted cover, $\operatorname{div}_C Z=\Pi^*([K]-[O])$ makes the classK lie in the Picard pullback kernel. Under the elliptic Picard identification this is the dual isogeny; prime degree identifies its kernel with the cyclic subgroup generated byK. Twisting preserves this statement. The previously evaluated prescribed-norm image over $[\ell]P$ equals the geometric dual on rational points by the uniqueness argument. Field-power code is not claimed to be a global degreeell rational formula over the algebraic closure.
+\item \textbf{Actual End orders.} Fresh source counts give ordinary $D_\pi=-19\ell^2$. The source j is a root of the maximal CM19 class polynomial. Independently, its explicit degree5 self-endomorphism has norm5; in $\mathbb Q(\sqrt{-19})$, $20=t_\alpha^2+19b^2$ with nonzerointegerb forces $b=\pm1,t_\alpha=\pm1$, generating the maximal order. If the compact target were also maximal, conjugating its maximal order across the dual would preserve the dual kernelK. The actual non-CM-stable CM5/Weil-pairing witness contradicts this. Only conductors1 or primeell divide the Frobenius conductor; the compact order must therefore have conductorell, conditional on the preceding exact model/kernel identification.
+\end{enumerate}
+\noindent\textbf{Evidence boundary.} The new numeric kernel/point checks are unexecuted. This typed argument is not a newly machine-formalized theorem or official target-End promotion. Any compact-model result must be disclosed separately from an uncomputed conventional domain equation and from pending matched endpoint measurements. Original80-bit criterion remains open. [pcc:unverified]
+\paragraph{Sources.} README links normalized Miller (MITLecture23/Miller--Stoll1010.3334), normalized Kummer covers (Ambro1310.3951/Stacks03PK), duality (MITLecture6), ordinary orders (MITLecture13) and trace/norm/degree (MITLecture16). A secondary Picard note is labeled as such. Actual prior3/19/80 arithmetic/hashes are reused; KB unavailable as recorded. No novelty, world-record, formal-proof or speed claim. Owner-authorized Git custody; no localS3upload/full-root-green claim.
+\end{document}

@@ -1,0 +1,314 @@
+{
+  "branch": "codex/m61-m8-coordinate-filter-result-20261204",
+  "closed_utc": "2026-12-04T05:18:11+00:00",
+  "commands": [
+    {
+      "argv": [
+        "/tmp/m8_filter_result_runner_release/release/m61-dickson-m8-coordinate-filter-runner",
+        "run",
+        "/tmp/m8_filter_result_producer_release/release/m61-dickson-m8-coordinate-filter-producer",
+        "/tmp/m8_filter_result_verifier_release/release/m61-dickson-m8-coordinate-filter-verifier",
+        "/tmp/m8_filter_result_census.json",
+        "research/m61_dickson_m8_coordinate_filter_20261204/evidence/run-20261204T0511Z",
+        "/workspace/isogeny-labs-crypto-filter-result/research/m61_dickson_m8_coordinate_filter_20261204"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-12-04T05:11:46+00:00",
+      "wall_s": 2.67
+    }
+  ],
+  "commit": "4d583cb6e38f7c3d7c0a1fa195bc9a6450d8c801",
+  "commit_dirty": true,
+  "created_utc": "2026-12-04T05:11:35+00:00",
+  "curve_uid": null,
+  "entries": [
+    "benchmarks/20261204-m61-dickson-m8-coordinate-filter"
+  ],
+  "host": {
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "cpus_online": 5,
+    "hostname": "5653dee60f94",
+    "isolation": "unstated",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41"
+  },
+  "id": "20261204T0511Z-m61-m8-coordinate-filter-p8191-b32-confirmation",
+  "metrics": [
+    {
+      "baseline": null,
+      "better": "higher",
+      "n": null,
+      "name": "m8_filter_unique_rows",
+      "note": "Exact signed eight-column rows after D512 middle filter; one residual",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 25.0
+    },
+    {
+      "baseline": null,
+      "better": "higher",
+      "n": null,
+      "name": "m8_filter_row_rank",
+      "note": "Rank over F59 from 25 distinct selected rows",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 18.0
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": null,
+      "name": "m8_filter_setup_middle_joins",
+      "note": "Explicit n squared first and second joins across 18 partitions; excludes extra diagnostics",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 14976.0
+    },
+    {
+      "baseline": null,
+      "better": "higher",
+      "n": null,
+      "name": "m8_filter_first_predicate_hits",
+      "note": "D512 predicate hits among 10368 explicit first joins",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 750.0
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": null,
+      "name": "m8_filter_sign_blind_proxy_candidates",
+      "note": "T(A+B) or T(A-B) proxy; no resultant constructed",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 1448.0
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": null,
+      "name": "m8_filter_query_middle_joins",
+      "note": "Held-out coordinate query; all tested second joins through first hit",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 256.0
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": null,
+      "name": "m8_filter_producer_wall",
+      "note": "External wait4 diagnostic on shared unpinned host; no matched rho",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "wall_s",
+      "value": 0.018595851
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": null,
+      "name": "m8_filter_verifier_wall",
+      "note": "Independent replay diagnostic on shared unpinned host",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "wall_s",
+      "value": 0.026017674
+    }
+  ],
+  "problem": "ecdlp:e40-m8-coordinate-filter-control",
+  "raw": [
+    {
+      "bytes": 7526,
+      "path": "research/m61_dickson_m8_coordinate_filter_20261204/evidence/run-20261204T0511Z/panel_summary.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/4b/4b42af1eff32947fece9c0f0d03042430ac6e5d16a17fe3677eef71eac44b9d6",
+      "sha256": "4b42af1eff32947fece9c0f0d03042430ac6e5d16a17fe3677eef71eac44b9d6",
+      "uploaded": false
+    },
+    {
+      "bytes": 1136,
+      "path": "research/m61_dickson_m8_coordinate_filter_20261204/evidence/run-20261204T0511Z/custody/build_manifest.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/6b/6b8acc41f17fe8652523ca034ffffaeeb6b3f5abdb38514aa0d16860d2966acf",
+      "sha256": "6b8acc41f17fe8652523ca034ffffaeeb6b3f5abdb38514aa0d16860d2966acf",
+      "uploaded": false
+    },
+    {
+      "bytes": 6585,
+      "path": "research/m61_dickson_m8_coordinate_filter_20261204/evidence/run-20261204T0511Z/custody/post_call_manifest.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/99/99ebdc38188e44d557823da514d68325ab11ebbd34e4b2b8cd2e130b54c40910",
+      "sha256": "99ebdc38188e44d557823da514d68325ab11ebbd34e4b2b8cd2e130b54c40910",
+      "uploaded": false
+    },
+    {
+      "bytes": 1048,
+      "path": "research/m61_dickson_m8_coordinate_filter_20261204/evidence/run-20261204T0511Z/custody/pre_call_manifest.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/0b/0b4955f38e580853f182d9784d3322b11844345690b51475133beb128e9e6d51",
+      "sha256": "0b4955f38e580853f182d9784d3322b11844345690b51475133beb128e9e6d51",
+      "uploaded": false
+    },
+    {
+      "bytes": 6647,
+      "path": "research/m61_dickson_m8_coordinate_filter_20261204/evidence/run-20261204T0511Z/calls/mutated_receipt.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/c3/c32fcd85b023aff6a885f8a9a97e357f74e5cb5d7bbfd898c1fe1f385f1cd84f",
+      "sha256": "c32fcd85b023aff6a885f8a9a97e357f74e5cb5d7bbfd898c1fe1f385f1cd84f",
+      "uploaded": false
+    },
+    {
+      "bytes": 1026,
+      "path": "research/m61_dickson_m8_coordinate_filter_20261204/evidence/run-20261204T0511Z/calls/mutation_copy.call.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/86/86a906966ab87e07c2715f076a85c467da112d4d62826b3b2c55c515c53b857c",
+      "sha256": "86a906966ab87e07c2715f076a85c467da112d4d62826b3b2c55c515c53b857c",
+      "uploaded": false
+    },
+    {
+      "bytes": 0,
+      "path": "research/m61_dickson_m8_coordinate_filter_20261204/evidence/run-20261204T0511Z/calls/mutation_copy.stderr",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/e3/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "uploaded": false
+    },
+    {
+      "bytes": 292,
+      "path": "research/m61_dickson_m8_coordinate_filter_20261204/evidence/run-20261204T0511Z/calls/mutation_copy.stdout",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/ad/adb0a73a8a70dcbf4230cb892c5619153fe4fecc4e83c0b8473ffaf473bf23cd",
+      "sha256": "adb0a73a8a70dcbf4230cb892c5619153fe4fecc4e83c0b8473ffaf473bf23cd",
+      "uploaded": false
+    },
+    {
+      "bytes": 893,
+      "path": "research/m61_dickson_m8_coordinate_filter_20261204/evidence/run-20261204T0511Z/calls/mutation_refusal.call.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/ac/acac69f27148d2ffa780d3ee46721020f5f05c4cb1d9fb059ec429aaa1a1525a",
+      "sha256": "acac69f27148d2ffa780d3ee46721020f5f05c4cb1d9fb059ec429aaa1a1525a",
+      "uploaded": false
+    },
+    {
+      "bytes": 257,
+      "path": "research/m61_dickson_m8_coordinate_filter_20261204/evidence/run-20261204T0511Z/calls/mutation_refusal.stderr",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/41/414a671942a1638226d633159f6cf2b170ac93040c713552bbd120135a5c5cb1",
+      "sha256": "414a671942a1638226d633159f6cf2b170ac93040c713552bbd120135a5c5cb1",
+      "uploaded": false
+    },
+    {
+      "bytes": 0,
+      "path": "research/m61_dickson_m8_coordinate_filter_20261204/evidence/run-20261204T0511Z/calls/mutation_refusal.stdout",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/e3/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "uploaded": false
+    },
+    {
+      "bytes": 681,
+      "path": "research/m61_dickson_m8_coordinate_filter_20261204/evidence/run-20261204T0511Z/calls/producer.call.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/be/bebc6d2be598ef0f4947512932c18f40b116e0ff01999391d59791d7dbbc4ae5",
+      "sha256": "bebc6d2be598ef0f4947512932c18f40b116e0ff01999391d59791d7dbbc4ae5",
+      "uploaded": false
+    },
+    {
+      "bytes": 0,
+      "path": "research/m61_dickson_m8_coordinate_filter_20261204/evidence/run-20261204T0511Z/calls/producer.stderr",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/e3/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "uploaded": false
+    },
+    {
+      "bytes": 6649,
+      "path": "research/m61_dickson_m8_coordinate_filter_20261204/evidence/run-20261204T0511Z/calls/producer.stdout",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/a9/a97f6511fca643b21d397bf63b92131e43466f8665869f19336febe656ce3520",
+      "sha256": "a97f6511fca643b21d397bf63b92131e43466f8665869f19336febe656ce3520",
+      "uploaded": false
+    },
+    {
+      "bytes": 658,
+      "path": "research/m61_dickson_m8_coordinate_filter_20261204/evidence/run-20261204T0511Z/calls/producer_self_check.call.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/b5/b52cdd78ae3fa92ab34ff60c46078d620346d2242dd1877c932e1d9e400ef024",
+      "sha256": "b52cdd78ae3fa92ab34ff60c46078d620346d2242dd1877c932e1d9e400ef024",
+      "uploaded": false
+    },
+    {
+      "bytes": 0,
+      "path": "research/m61_dickson_m8_coordinate_filter_20261204/evidence/run-20261204T0511Z/calls/producer_self_check.stderr",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/e3/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "uploaded": false
+    },
+    {
+      "bytes": 68,
+      "path": "research/m61_dickson_m8_coordinate_filter_20261204/evidence/run-20261204T0511Z/calls/producer_self_check.stdout",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/56/56f5ed7c3cf982a5cdf6d6101e2d5b9afe50817bf332cddec1b0a9efbe00865a",
+      "sha256": "56f5ed7c3cf982a5cdf6d6101e2d5b9afe50817bf332cddec1b0a9efbe00865a",
+      "uploaded": false
+    },
+    {
+      "bytes": 712,
+      "path": "research/m61_dickson_m8_coordinate_filter_20261204/evidence/run-20261204T0511Z/calls/qualifier_self_check.call.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/6a/6aabd1676a5b584e0766f682c9298f02f26d728cf7307ccbbaf260ae2028a34e",
+      "sha256": "6aabd1676a5b584e0766f682c9298f02f26d728cf7307ccbbaf260ae2028a34e",
+      "uploaded": false
+    },
+    {
+      "bytes": 0,
+      "path": "research/m61_dickson_m8_coordinate_filter_20261204/evidence/run-20261204T0511Z/calls/qualifier_self_check.stderr",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/e3/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "uploaded": false
+    },
+    {
+      "bytes": 146,
+      "path": "research/m61_dickson_m8_coordinate_filter_20261204/evidence/run-20261204T0511Z/calls/qualifier_self_check.stdout",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/6b/6bbf62cd60e33d9e9a862b98d37aea0b68251812cdda02136b766e4b9861606c",
+      "sha256": "6bbf62cd60e33d9e9a862b98d37aea0b68251812cdda02136b766e4b9861606c",
+      "uploaded": false
+    },
+    {
+      "bytes": 888,
+      "path": "research/m61_dickson_m8_coordinate_filter_20261204/evidence/run-20261204T0511Z/calls/verifier.call.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/a0/a0d94d791897134e8bb2867c54fc1291a8b39d41875649cd15221b2ea95f2d6b",
+      "sha256": "a0d94d791897134e8bb2867c54fc1291a8b39d41875649cd15221b2ea95f2d6b",
+      "uploaded": false
+    },
+    {
+      "bytes": 0,
+      "path": "research/m61_dickson_m8_coordinate_filter_20261204/evidence/run-20261204T0511Z/calls/verifier.stderr",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/e3/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "uploaded": false
+    },
+    {
+      "bytes": 380,
+      "path": "research/m61_dickson_m8_coordinate_filter_20261204/evidence/run-20261204T0511Z/calls/verifier.stdout",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/a7/a7210665afa38399c053d5e57a54a8bdb19676e097d35538ae981159bb65669b",
+      "sha256": "a7210665afa38399c053d5e57a54a8bdb19676e097d35538ae981159bb65669b",
+      "uploaded": false
+    }
+  ],
+  "repo": "crypto",
+  "reports": {
+    "pdf": "research/m61_dickson_m8_coordinate_filter_20261204/REPORT.pdf",
+    "png": [
+      "research/m61_dickson_m8_coordinate_filter_20261204/figures/coordinate-filter.png"
+    ],
+    "svg": [
+      "research/m61_dickson_m8_coordinate_filter_20261204/figures/coordinate-filter.svg"
+    ]
+  },
+  "schema": "bench.record/v1",
+  "session": null,
+  "slug": "m61-m8-coordinate-filter-p8191-b32-confirmation",
+  "status": "measured",
+  "summary": "One source-frozen toy coordinate filter: 25 exact selected eight-column rows, rank 18/18, held-out Q log 21; 14,976 explicit middle joins and no fast-extractor or matched-rho claim. Earlier no-child launch is a separate invalid record.",
+  "validation": null
+}

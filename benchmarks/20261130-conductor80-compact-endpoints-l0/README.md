@@ -1,0 +1,3 @@
+# Actual80 compact-projection endpoint diagnostics
+
+[pcc:unverified] Open trial, not yet measured. Thirty-two synthetic targets, six measured rounds plus warmup, originalE/compactC-via-projection/projected-generator control; rho/BSGS/bounded signed-two-sum IC and seven scalar values with64actual calls per batch. Compact calls charge map/context/membership/recovery and every scalar lift. All core group arithmetic is onE. Protocol/source and eventual whole raw/evidence/report are in research/prime_conductor_gap80_20261031/rust-compact-endpoints-20261130. L0 timing only; global compact End/conventional80 coefficients remain separate.

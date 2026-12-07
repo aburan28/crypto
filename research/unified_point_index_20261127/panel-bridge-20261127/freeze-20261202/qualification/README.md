@@ -1,0 +1,5 @@
+# Source-freeze local qualification
+
+On source commit be4d0d80d57377b65fe21dfac9c1e402eda329f3, the full frozen-input guard accepted the 86-file copied public panel without AWS. Its independent negative controls rejected changed source, malformed input, tampered readback and wrong offline L2 request. The publisher/runner controls accepted the valid frozen fixture and rejected tampered bundles, spec and source markers before any fake cloud call; no supplied solver executable ran. The prepush research gate passed. `source.sha256` binds the exact reviewed input and control files; `SHA256SUMS` covers these logs and the source manifest. [pcc:unverified]
+
+This is local software qualification only. Hosted CI, review, main-only OIDC S3 checkpoint upload/readback, pair image, authenticated native L2 admission, three-slot results, independent certificate replay and calibrated cost remain outstanding. The frozen protocol was filed before affected timing data. No runtime conclusion exists. [pcc:unverified]

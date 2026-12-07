@@ -352,6 +352,9 @@ struct Miniature {
     cm_conductor: u64,
     embedding_degree_gt: u64,
     s3_checks: u64,
+    /// Built from `w=<p>,<a>,<b>` (no Montgomery model: `a_mont`, `shift`,
+    /// `order4_x_mont` are 0).
+    weier_form: bool,
 }
 
 fn largest_prime_5mod8_below(k: u32) -> u64 {
@@ -421,6 +424,107 @@ fn build_miniature_at(k: u32, p: u64, a_cap: Option<u64>) -> Option<Miniature> {
     }
 }
 
+/// The fields of a [`Miniature`] that each construction path supplies;
+/// [`finish_miniature`] derives the rest.
+struct MiniatureCore {
+    k: u32,
+    p: u64,
+    a_mont: u64,
+    order: u64,
+    r: u64,
+    twist_order: u64,
+    r_twist: u64,
+    candidates_tried: u64,
+    u_base: u64,
+    weier: Weier,
+    shift: u64,
+    g: Pt,
+    t0_weier: Pt,
+    order4_x_mont: u64,
+}
+
+/// The shared tail of both construction paths: trace, CM discriminant,
+/// embedding degree and (for a Montgomery curve, `s3_curve = Some`) the
+/// summation-polynomial checks.  A `w=` curve has no Montgomery `S₃`, so
+/// `s3_curve = None` gives `s3_checks = 0` and marks `weier_form`.
+fn finish_miniature(c: MiniatureCore, s3_curve: Option<Mont>) -> Miniature {
+    let MiniatureCore {
+        k,
+        p,
+        a_mont,
+        order: n,
+        r,
+        twist_order,
+        r_twist,
+        candidates_tried,
+        u_base,
+        weier: w,
+        shift,
+        g,
+        t0_weier,
+        order4_x_mont,
+    } = c;
+    let trace = (p + 1) as i64 - n as i64;
+    let (d0, f) = cm_discriminant(trace, p);
+    // Embedding degree: smallest e with p^e ≡ 1 (mod r).
+    let mut e = 1u64;
+    let mut pe = p % r;
+    while pe != 1 && e < 1000 {
+        pe = mulm(pe, p % r, r);
+        e += 1;
+    }
+    // Summation polynomial checks on random triples P1 + P2 + P3 = O.
+    let m = s3_curve.unwrap_or(Mont { p, a: 0 });
+    let mut s3_checks = 0;
+    let mut seed = 0x2551_9u64 ^ p;
+    let rounds = if s3_curve.is_some() { 200 } else { 0 };
+    for _ in 0..rounds {
+        seed = seed
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        let s1 = w.mul(g, (seed >> 11) % r);
+        seed = seed
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        let s2 = w.mul(g, (seed >> 11) % r);
+        let s3 = w.neg(w.add(s1, s2));
+        if s1.inf || s2.inf || s3.inf {
+            continue;
+        }
+        let mx = |q: Pt| subm(q.x, shift, p);
+        assert_eq!(m.s3(mx(s1), mx(s2), mx(s3)), 0, "S3 must vanish");
+        // And a perturbed abscissa must not (overwhelmingly).
+        let bad = addm(mx(s3), 1, p);
+        let other = w.add(s1, w.neg(s2));
+        if !other.inf && mx(other) != bad {
+            assert_ne!(m.s3(mx(s1), mx(s2), bad), 0);
+        }
+        s3_checks += 1;
+    }
+    Miniature {
+        k,
+        p,
+        a_mont,
+        order: n,
+        r,
+        twist_order,
+        r_twist,
+        candidates_tried,
+        u_base,
+        weier: w,
+        shift,
+        g,
+        t0_weier,
+        order4_x_mont,
+        trace,
+        cm_disc_fundamental: d0,
+        cm_conductor: f,
+        embedding_degree_gt: e,
+        s3_checks,
+        weier_form: s3_curve.is_none(),
+    }
+}
+
 /// The curve of the family at `(p, A)` if `A` passes the family's checks
 /// (`A² − 4` a non-square, `#E = 8 r` and `#E' = 4 r'` with `r`, `r'` prime,
 /// `r > r_above`), with every derived quantity of [`Miniature`].
@@ -465,71 +569,47 @@ fn miniature_for_a(k: u32, p: u64, a: u64, tried: u64, r_above: u64) -> Option<M
             } else {
                 p - 1
             };
-            let trace = (p + 1) as i64 - n as i64;
-            let (d0, f) = cm_discriminant(trace, p);
-            // Embedding degree: smallest e with p^e ≡ 1 (mod r).
-            let mut e = 1u64;
-            let mut pe = p % r;
-            while pe != 1 && e < 1000 {
-                pe = mulm(pe, p % r, r);
-                e += 1;
-            }
-            // Summation polynomial checks on random triples P1 + P2 + P3 = O.
-            let mut s3_checks = 0;
-            let mut seed = 0x2551_9u64 ^ p;
-            for _ in 0..200 {
-                seed = seed
-                    .wrapping_mul(6364136223846793005)
-                    .wrapping_add(1442695040888963407);
-                let s1 = w.mul(g, (seed >> 11) % r);
-                seed = seed
-                    .wrapping_mul(6364136223846793005)
-                    .wrapping_add(1442695040888963407);
-                let s2 = w.mul(g, (seed >> 11) % r);
-                let s3 = w.neg(w.add(s1, s2));
-                if s1.inf || s2.inf || s3.inf {
-                    continue;
-                }
-                let mx = |q: Pt| subm(q.x, shift, p);
-                assert_eq!(m.s3(mx(s1), mx(s2), mx(s3)), 0, "S3 must vanish");
-                // And a perturbed abscissa must not (overwhelmingly).
-                let bad = addm(mx(s3), 1, p);
-                let other = w.add(s1, w.neg(s2));
-                if !other.inf && mx(other) != bad {
-                    assert_ne!(m.s3(mx(s1), mx(s2), bad), 0);
-                }
-                s3_checks += 1;
-            }
-            return Some(Miniature {
-                k,
-                p,
-                a_mont: a,
-                order: n,
-                r,
-                twist_order: nt,
-                r_twist: nt / 4,
-                candidates_tried: tried,
-                u_base: u,
-                weier: w,
-                shift,
-                g,
-                t0_weier: t0,
-                order4_x_mont: o4,
-                trace,
-                cm_disc_fundamental: d0,
-                cm_conductor: f,
-                embedding_degree_gt: e,
-                s3_checks,
-            });
+            return Some(finish_miniature(
+                MiniatureCore {
+                    k,
+                    p,
+                    a_mont: a,
+                    order: n,
+                    r,
+                    twist_order: nt,
+                    r_twist: nt / 4,
+                    candidates_tried: tried,
+                    u_base: u,
+                    weier: w,
+                    shift,
+                    g,
+                    t0_weier: t0,
+                    order4_x_mont: o4,
+                },
+                Some(m),
+            ));
         }
     }
     None
 }
 
-/// Argument 0 of `f4sub` and `subcensus`: `K` (the family curve at `k` bits,
+/// Argument 0 of `f4sub` and `subcensus`: `w=<p>,<a>,<b>` (a short Weierstrass
+/// curve with `#E = 8 r`, [`miniature_weier`]; the flag is false), `K` (the family curve at `k` bits,
 /// [`build_miniature`]) or the explicit curve `p=<prime>,A=<A>` with
 /// `k` the bit length of `p`.  The flag says which form was given.
 fn curve_arg(s: &str) -> (Miniature, bool) {
+    if let Some(rest) = s.strip_prefix("w=") {
+        let v: Vec<&str> = rest.split(',').collect();
+        assert!(v.len() == 3, "Weierstrass curve: w=<p>,<a>,<b>");
+        let num = |t: &str, name: &str| -> u64 {
+            t.parse()
+                .unwrap_or_else(|_| panic!("w=<p>,<a>,<b>: {name} must be an integer"))
+        };
+        return (
+            miniature_weier(num(v[0], "p"), num(v[1], "a"), num(v[2], "b")),
+            false,
+        );
+    }
     let Some(rest) = s.strip_prefix("p=") else {
         return (
             build_miniature(s.parse().expect("K or p=<prime>,A=<A>")),
@@ -564,6 +644,100 @@ fn miniature_explicit(p: u64, a: u64) -> Miniature {
     miniature_for_a(k, p, a, (a - 2) / 4, 0).unwrap_or_else(|| {
         panic!("explicit curve: #E = 8 r and #E' = 4 r' with r, r' prime fail at p = {p}, A = {a}")
     })
+}
+
+/// A short Weierstrass curve `y² = x³ + a x + b` over `F_p` (`p < 2^32`
+/// prime) with `#E = 8 r`, `r` prime, as a [`Miniature`]: the generator is
+/// `[8]P` for the point `P` of smallest `x ≥ 0` with `[8]P` of order `r`,
+/// `t0` the rational 2-torsion point of smallest `x`.  There is no
+/// Montgomery model (`a_mont = shift = order4_x_mont = 0`, `s3_checks = 0`).
+fn miniature_weier(p: u64, a: u64, b: u64) -> Miniature {
+    assert!(
+        p > 100 && p < (1u64 << 32) && is_prime_u64(p),
+        "w= curve: p = {p} must be a prime in (100, 2^32)"
+    );
+    assert!(
+        a < p && b < p,
+        "w= curve: a = {a}, b = {b} must be below p = {p}"
+    );
+    let disc = addm(
+        mulm(4, mulm(a, mulm(a, a, p), p), p),
+        mulm(27, mulm(b, b, p), p),
+        p,
+    );
+    assert!(
+        disc != 0,
+        "w= curve: singular (4a^3 + 27b^2 = 0) at p = {p}, a = {a}, b = {b}"
+    );
+    let w = Weier { p, a, b };
+    let n = w.order();
+    assert!(
+        n.is_multiple_of(8) && is_prime_u64(n / 8),
+        "w= curve: need #E = 8 r with r prime, got #E = {n} at p = {p}, a = {a}, b = {b}"
+    );
+    let r = n / 8;
+    let nt = 2 * p + 2 - n;
+    let r_twist = if nt.is_multiple_of(4) && is_prime_u64(nt / 4) {
+        nt / 4
+    } else {
+        0
+    };
+    let g = (0..p)
+        .find_map(|x| {
+            let y = sqrtm(w.rhs(x), p)?;
+            let q = w.mul(
+                Pt {
+                    x,
+                    y: y.min(p - y),
+                    inf: false,
+                },
+                8,
+            );
+            (!q.inf && w.mul(q, r).inf).then_some(q)
+        })
+        .expect("w= curve: no point with [8]P of order r");
+    assert!(w.on(g) && w.mul(g, r).inf);
+    let t0x = (0..p)
+        .find(|&x| w.rhs(x) == 0)
+        .expect("w= curve: no rational 2-torsion point");
+    let t0 = Pt {
+        x: t0x,
+        y: 0,
+        inf: false,
+    };
+    assert!(w.on(t0));
+    let k = 64 - p.leading_zeros();
+    finish_miniature(
+        MiniatureCore {
+            k,
+            p,
+            a_mont: 0,
+            order: n,
+            r,
+            twist_order: nt,
+            r_twist,
+            candidates_tried: 1,
+            u_base: g.x,
+            weier: w,
+            shift: 0,
+            g,
+            t0_weier: t0,
+            order4_x_mont: 0,
+        },
+        None,
+    )
+}
+
+/// Adds the `"curve"` object to the output of a `w=` curve (nothing for the
+/// Montgomery forms).
+fn with_curve(mut v: Value, m: &Miniature) -> Value {
+    if m.weier_form {
+        v["curve"] = json!({
+            "form": "weier", "p": m.p, "a": m.weier.a, "b": m.weier.b,
+            "order": m.order, "r": m.r, "cofactor": 8, "generator": [m.g.x, m.g.y],
+        });
+    }
+    v
 }
 
 /// Adds `"a_mont"` to an output object when the curve was given explicitly.
@@ -1684,7 +1858,13 @@ fn study_base(
 ) -> crypto_lib::cryptanalysis::ic_framework::subgroup_semaev::Base {
     use crypto_lib::cryptanalysis::ic_framework::subgroup_semaev::*;
     let lo = match frame {
-        "mont" => m.shift % m.p,
+        "mont" => {
+            assert!(
+                !m.weier_form,
+                "frame mont needs a Montgomery curve; give zero or <lo>"
+            );
+            m.shift % m.p
+        }
         "zero" => 0,
         s => s.parse::<u64>().expect("frame: mont | zero | <lo>"),
     };
@@ -1713,7 +1893,7 @@ fn study_base(
     }
 }
 
-/// `f4sub <k|p=<prime>,A=<A>> <sub|subflat|bits> <d|t> <gidx> <frame> <m>
+/// `f4sub <k|p=<prime>,A=<A>|w=<p>,<a>,<b>> <sub|subflat|bits> <d|t> <gidx> <frame> <m>
 /// <sym|sym-efirst|plain> <targets> <seed> <cap_s>`:
 /// the decomposition system of the exponent study on `targets` random
 /// multiples of the generator, one F4 run each; one JSON object.
@@ -1805,10 +1985,10 @@ fn f4sub(args: &[String]) -> Value {
         "mean_field_ops": if done > 0 { Some(tot_ops as f64 / done as f64) } else { None },
         "per_target": rows,
     });
-    with_a_mont(out, &m, explicit)
+    with_curve(with_a_mont(out, &m, explicit), &m)
 }
 
-/// `subcensus <k|p=<prime>,A=<A>> <sub|subflat|bits> <d|t> <gidx> <frame> <mmax>`:
+/// `subcensus <k|p=<prime>,A=<A>|w=<p>,<a>,<b>> <sub|subflat|bits> <d|t> <gidx> <frame> <mmax>`:
 /// the factor base of the study's base and its exact m-sum coverage of the
 /// order-r subgroup.
 fn subcensus(args: &[String]) -> Value {
@@ -1861,7 +2041,100 @@ fn subcensus(args: &[String]) -> Value {
     let out = json!({"k": k, "p": m.p, "r": m.r, "base": kind, "d_or_t": d, "gidx": gidx,
            "frame": frame, "v_size": xs.len(), "columns": cols, "base_points": pts.len(),
            "covered_points": cov});
-    with_a_mont(out, &m, explicit)
+    with_curve(with_a_mont(out, &m, explicit), &m)
+}
+
+/// The short Weierstrass model `(a2, b2)` of `E2 = E/<(0,0)>`,
+/// `y² = x³ + A x² − 4x − 4A` in the Montgomery abscissa, shifted by `A/3`
+/// as for `E` (`x_W = x + A/3`, the `x²` coefficient is `A` in both).
+fn quotient_weier(m: &Miniature) -> Weier {
+    let p = m.p;
+    let s = m.shift; // A/3
+    let a = m.a_mont;
+    let c = p - 4;
+    let d = mulm(p - 4, a, p);
+    // (X − s)³ + A (X − s)² + c (X − s) + d = X³ + a2 X + b2
+    let s2 = mulm(s, s, p);
+    let a2 = subm(addm(mulm(3, s2, p), c, p), mulm(mulm(2, a, p), s, p), p);
+    let b2 = subm(
+        addm(mulm(a, s2, p), d, p),
+        addm(mulm(s2, s, p), mulm(c, s, p), p),
+        p,
+    );
+    Weier { p, a: a2, b: b2 }
+}
+
+/// The 2-isogeny `phi: E -> E2` with kernel `<(0,0)>` on points in `E`'s
+/// short Weierstrass coordinates, returning `E2`'s short Weierstrass
+/// coordinates.  In the Montgomery abscissa `x = x_W − A/3`,
+/// `phi(x, y) = (x + 1/x, y (1 − 1/x²))`; both models shift by the same
+/// `A/3` and keep `y`, so `x2_W = x_W + 1/x` (the shifts cancel) and
+/// `y2 = y (1 − 1/x²)`.  The kernel point `x = 0` goes to the identity.
+/// Cost: 1 inversion, 2 multiplications, 3 additions/subtractions
+/// ([`TRANSPORT_COST`]).
+fn phi_to_e2(m: &Miniature, pt: Pt) -> Pt {
+    if pt.inf {
+        return INF;
+    }
+    let p = m.p;
+    let x = subm(pt.x, m.shift, p); // addition 1
+    if x == 0 {
+        return INF;
+    }
+    let u = invm(x, p); // inversion
+    let x2 = addm(pt.x, u, p); // addition 2
+    let y2 = mulm(pt.y, subm(1, mulm(u, u, p), p), p); // 2 multiplications, addition 3
+    Pt {
+        x: x2,
+        y: y2,
+        inf: false,
+    }
+}
+
+/// `(inversions, multiplications, additions)` of one [`phi_to_e2`].
+const TRANSPORT_COST: (u64, u64, u64) = (1, 2, 3);
+
+/// `twoisog <K|p=<prime>,A=<A>>`: the curve `E`, its 2-isogenous quotient
+/// `E2 = E/<(0,0)>` and the data to continue on `E2` with the `w=` form.
+fn twoisog(arg: &str) -> Value {
+    let (m, _) = curve_arg(arg);
+    assert!(
+        !m.weier_form,
+        "twoisog needs a Montgomery curve: K or p=<prime>,A=<A>"
+    );
+    let p = m.p;
+    let e2 = quotient_weier(&m);
+    let n2 = e2.order();
+    assert_eq!(n2, m.order, "isogenous curves have equal order");
+    let m2 = miniature_weier(p, e2.a, e2.b);
+    assert_eq!(m2.r, m.r);
+    // The three 2-torsion abscissae x = -A, 2, -2 (Montgomery) in E2's model.
+    let a = m.a_mont;
+    let mut tors: Vec<u64> = [subm(0, a, p), 2, p - 2]
+        .iter()
+        .map(|&x| addm(x, m.shift, p))
+        .collect();
+    tors.sort_unstable();
+    for &x in &tors {
+        assert_eq!(e2.rhs(x), 0, "2-torsion abscissa must be a root");
+    }
+    // phi checks: the image of E's generator is on E2 and has order r.
+    let img = phi_to_e2(&m, m.g);
+    assert!(!img.inf && e2.on(img) && e2.mul(img, m.r).inf);
+    json!({
+        "k": m.k,
+        "E": {"p": p, "A": a, "a": m.weier.a, "b": m.weier.b, "shift": m.shift,
+              "order": m.order, "r": m.r},
+        "E2": {"p": p, "montgomery": "y^2 = x^3 + A x^2 - 4x - 4A",
+               "a": e2.a, "b": e2.b, "order": n2, "r": m2.r,
+               "r_twist": m2.r_twist, "two_torsion_x": tors,
+               "generator": [m2.g.x, m2.g.y], "w": format!("w={},{},{}", p, e2.a, e2.b)},
+        "phi": "(x, y) -> (x + 1/x, y (1 - 1/x^2)), kernel (0,0)",
+        "transport_cost_per_point": {
+            "inversions": TRANSPORT_COST.0, "multiplications": TRANSPORT_COST.1,
+            "additions": TRANSPORT_COST.2,
+        },
+    })
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -2554,6 +2827,9 @@ fn main() {
         "subcensus" => {
             println!("{}", serde_json::to_string(&subcensus(&args[2..])).unwrap());
         }
+        "twoisog" => {
+            println!("{}", serde_json::to_string(&twoisog(&args[2])).unwrap());
+        }
         "summarise" => {
             // summarise <out_prefix> <session_dir>...
             let (j, md, svg) = summarise(&args[3..]);
@@ -2569,7 +2845,7 @@ fn main() {
         }
         _ => {
             eprintln!(
-                "usage: curve25519-family audit | family [k1,k2,...] | wide [base] [trials] [seed] | spec <k> <targets> <seed>"
+                "usage: curve25519-family audit | family [k1,k2,...] | twoisog <K|p=<prime>,A=<A>> | wide [base] [trials] [seed] | spec <k> <targets> <seed>"
             );
             std::process::exit(2);
         }
@@ -2724,6 +3000,138 @@ mod tests {
             let b: std::collections::BTreeSet<u64> = flat.abscissae(m.p).into_iter().collect();
             assert_eq!(a.len(), 9);
             assert_eq!(a, b);
+        }
+    }
+
+    /// The solver's field-operation counter is process-global: tests that
+    /// read `field_ops` must not overlap.
+    static SOLVER_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    fn lcg(st: &mut u64) -> u64 {
+        *st = st
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        *st >> 11
+    }
+
+    fn random_point(w: &Weier, st: &mut u64) -> Pt {
+        loop {
+            let x = lcg(st) % w.p;
+            if let Some(y) = sqrtm(w.rhs(x), w.p) {
+                return Pt { x, y, inf: false };
+            }
+        }
+    }
+
+    fn args(v: &[&str]) -> Vec<String> {
+        v.iter().map(|s| s.to_string()).collect()
+    }
+
+    /// (a) the quotient has the same order and the same prime `r`.
+    #[test]
+    fn twoisog_preserves_order_and_r() {
+        let m = build_miniature(16);
+        let j = twoisog("16");
+        assert_eq!(j["E2"]["order"], json!(m.order));
+        assert_eq!(j["E2"]["r"], json!(m.r));
+        assert!(is_prime_u64(m.r));
+        let e2 = quotient_weier(&m);
+        assert_eq!(e2.order(), m.order);
+        let (a2, b2) = (e2.a, e2.b);
+        assert_eq!(
+            j["E2"]["w"].as_str().unwrap(),
+            format!("w={},{},{}", m.p, a2, b2)
+        );
+    }
+
+    /// (b) phi is a homomorphism killing `(shift, 0)` and sending the
+    /// order-`r` subgroup into the order-`r` subgroup.
+    #[test]
+    fn phi_is_a_homomorphism() {
+        let m = build_miniature(16);
+        let e2 = quotient_weier(&m);
+        let w = m.weier;
+        let t0 = Pt {
+            x: m.shift,
+            y: 0,
+            inf: false,
+        };
+        let mut st = 0xC0FFEE_u64;
+        for _ in 0..200 {
+            let (pp, qq) = (random_point(&w, &mut st), random_point(&w, &mut st));
+            let (fp, fq) = (phi_to_e2(&m, pp), phi_to_e2(&m, qq));
+            assert!(e2.on(fp) && e2.on(fq));
+            assert_eq!(phi_to_e2(&m, w.add(pp, qq)), e2.add(fp, fq));
+            assert_eq!(phi_to_e2(&m, w.add(pp, t0)), fp);
+        }
+        assert!(phi_to_e2(&m, t0).inf);
+        for _ in 0..200 {
+            let q = w.mul(m.g, 1 + lcg(&mut st) % (m.r - 1));
+            let img = phi_to_e2(&m, q);
+            assert!(!img.inf && e2.on(img));
+            assert!(e2.mul(img, m.r).inf);
+        }
+    }
+
+    /// (c) the `w=` form on `E`'s own `(a, b)` is the same curve for the
+    /// base and the solver.
+    #[test]
+    fn weier_form_matches_family_curve() {
+        let _g = SOLVER_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let m = build_miniature(16);
+        let spec = format!("w={},{},{}", m.p, m.weier.a, m.weier.b);
+        let (mw, explicit) = curve_arg(&spec);
+        assert!(!explicit && mw.weier_form && !m.weier_form);
+        assert_eq!((mw.p, mw.order, mw.r), (m.p, m.order, m.r));
+        assert_eq!(mw.twist_order, m.twist_order);
+        assert!(mw.weier.on(mw.g) && mw.weier.mul(mw.g, mw.r).inf);
+        let lo = (m.shift % m.p).to_string();
+        let ca = subcensus(&args(&["16", "bits", "4", "0", &lo, "2"]));
+        let cb = subcensus(&args(&[&spec, "bits", "4", "0", &lo, "2"]));
+        for key in ["columns", "base_points", "covered_points"] {
+            assert_eq!(ca[key], cb[key], "{key}");
+        }
+        assert_eq!(cb["curve"]["form"], json!("weier"));
+        assert_eq!(cb["curve"]["cofactor"], json!(8));
+        assert!(ca.get("curve").is_none());
+        let fa = f4sub(&args(&[
+            "16", "bits", "4", "0", &lo, "2", "sym", "3", "7", "60",
+        ]));
+        let fb = f4sub(&args(&[
+            &spec, "bits", "4", "0", &lo, "2", "sym", "3", "7", "60",
+        ]));
+        let (x, y) = (
+            fa["mean_field_ops"].as_f64().unwrap(),
+            fb["mean_field_ops"].as_f64().unwrap(),
+        );
+        assert!((x - y).abs() <= 1e-6 * x.abs().max(1.0), "{x} vs {y}");
+        assert_eq!(fb["curve"]["generator"], json!([mw.g.x, mw.g.y]));
+    }
+
+    #[test]
+    #[should_panic(expected = "frame mont needs a Montgomery curve; give zero or <lo>")]
+    fn weier_form_rejects_frame_mont() {
+        let m = build_miniature(16);
+        let (mw, _) = curve_arg(&format!("w={},{},{}", m.p, m.weier.a, m.weier.b));
+        let _ = study_base(&mw, "bits", 4, 0, "mont");
+    }
+
+    /// (d) the quotient curve runs through the exponent study.
+    #[test]
+    fn quotient_curve_runs_the_study() {
+        let _g = SOLVER_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let m = build_miniature(16);
+        let e2 = quotient_weier(&m);
+        let spec = format!("w={},{},{}", m.p, e2.a, e2.b);
+        let c = subcensus(&args(&[&spec, "bits", "4", "0", "zero", "2"]));
+        assert_eq!(c["v_size"], json!(16));
+        let f = f4sub(&args(&[
+            &spec, "bits", "4", "0", "zero", "2", "sym", "3", "5", "60",
+        ]));
+        assert_eq!(f["v_size"], json!(16));
+        assert_eq!(f["targets_done"], json!(3));
+        for row in f["per_target"].as_array().unwrap() {
+            assert_eq!(row["complete"], json!(true));
         }
     }
 }

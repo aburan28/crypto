@@ -1,0 +1,26 @@
+{
+  "policy": "isogeny-labs/experiment-seeds/v1",
+  "study_id": "crypto-g3-222-lead-review-census-20261202",
+  "frozen_before_data": "2026-12-02",
+  "master_seed_hex256": "46b4eb5ac7e7d933fbf0dbb753328ad4e49e87ef28dfa3e8a5802a1b3ca3422b",
+  "master_definition": "SHA-256 of UTF-8 isogeny-labs/crypto/g3-222-lead-review/census/2026-12-02/v1",
+  "stream_derivation": "seed(arm,p) = first 8 bytes (big-endian u64) of SHA-256 of UTF-8 \"g3-222-review/census/v1\" || 0x00 || master_hex_ascii || 0x00 || arm || 0x00 || decimal p",
+  "prng": "SplitMix64 u64, wrapping increment 0x9E3779B97F4A7C15, rejection-sampled below(n); source census/src/main.rs",
+  "draw_order": "per curve: 9 coefficients a0..a8 via below(p); if a8==0 replace by 1+below(p-1); resample whole f if not squarefree",
+  "arms": ["A", "B"], "arm_relation": "A/A: independent streams, identical instrument and primes",
+  "primes": [11, 13, 17, 19, 23, 29], "curves_per_arm_per_prime": 4000,
+  "streams": {
+    "A/11": "0x3a84c392a3d90166",
+    "A/13": "0x96d67636ddf935ae",
+    "A/17": "0x76092ddbb3bc6507",
+    "A/19": "0x2560e03278b63e09",
+    "A/23": "0x2852ca7a05802502",
+    "A/29": "0xcd04eba40392c4d5",
+    "B/11": "0x43c654e1c03d4e2b",
+    "B/13": "0xe474e331ea5492f3",
+    "B/17": "0x21519204a05f3c72",
+    "B/19": "0x0b05cae59d3a2264",
+    "B/23": "0x36b4b2ee53a4d851",
+    "B/29": "0x338eb22ca2038642"
+  }
+}

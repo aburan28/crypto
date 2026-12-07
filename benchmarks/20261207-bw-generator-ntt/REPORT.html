@@ -1,0 +1,75 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Block Wiedemann matrix generator</title>
+<style>
+@page { size: A4; margin: 18mm 16mm; }
+body { font: 10.5pt/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; color:#111827; }
+h1 { font-size: 16pt; margin:0 0 2pt; } h2 { font-size: 11.5pt; margin:16pt 0 4pt; }
+.sub { color:#6b7280; font-size:9pt; margin-bottom:10pt; }
+table { border-collapse: collapse; width:100%; font-size:9.5pt; margin:6pt 0; }
+th,td { border:1px solid #e5e7eb; padding:3pt 5pt; text-align:right; }
+th { background:#f9fafb; font-weight:600; } td:first-child, th:first-child { text-align:left; }
+.note { background:#fffbeb; border-left:3px solid #f59e0b; padding:6pt 9pt; font-size:9.5pt; margin:8pt 0; }
+code { font-size:9pt; background:#f3f4f6; padding:0 2px; }
+img { width:100%; }
+</style></head><body>
+<h1>Block Wiedemann matrix generator: native benchmark</h1>
+<div class="sub">Record <code>benchmarks/records/20261207T1933Z-bw-generator-ntt.json</code> &middot;
+problem <code>kernel:block-wiedemann-generator</code> &middot; 2026-12-07</div>
+
+<div class="note"><b>What this is and is not.</b> A component measurement of one phase of a
+solve &mdash; the matrix generator &mdash; and its effect on that solve's wall time. It is
+<b>not</b> an ECDLP cost, not a complete cold solve, and not a leaderboard row. Isolation is
+<code>unstated</code>: a shared 4-core cloud VM. Any speed claim needs <code>ecbench</code>,
+complete cold solves and the validation gate.</div>
+
+<h2>Design (frozen before data)</h2>
+<p>Four arms on one frozen sparse matrix over F(2<sup>61</sup>&minus;1) &mdash; dimension
+8000, 47,959 nonzeros, row weight 6, 4 zero rows, seed 1 &mdash; with identical
+<code>BwParams</code> seeds, 5 repeats, and arm order reversed on alternate repeats so a
+monotone drift in machine load cannot be read as an arm effect.</p>
+<ul>
+<li><b>M-basis</b> &mdash; the iterative order basis, the pre-#6893 reference arm.</li>
+<li><b>PM + Karatsuba</b> &mdash; divide-and-conquer order basis, Karatsuba inner product.</li>
+<li><b>PM + NTT</b> &mdash; the same recursion with the multi-modular NTT inner product (the committed default).</li>
+<li><b>A/A</b> &mdash; a second execution of PM + NTT, giving the noise floor.</li>
+</ul>
+<p>Karatsuba vs NTT changes only the inner product, so it isolates the change under test.
+All 80 runs recovered a kernel vector verified against the matrix, and the generator
+&sigma;-degrees agree across arms in every cell; the summary refuses to be produced otherwise.</p>
+<p>The cell set was widened from b &isin; {1,2} to {1,2,4,8} after an exploratory probe showed
+b=1 too small for the inner product to matter, <b>before</b> any recorded data was taken; the probe
+runs are discarded. b=1 is kept deliberately as the cell where the change should do least.</p>
+
+<h2>Whole-solve wall, median seconds</h2>
+<table><thead><tr><th>b</th><th>L</th><th>&sigma;-deg</th><th>M-basis</th><th>PM + Karatsuba</th>
+<th>PM + NTT</th><th>A/A floor</th><th>Karatsuba&divide;NTT</th><th>M-basis&divide;NTT</th></tr></thead>
+<tbody><tr><td>1</td><td>16008</td><td>7970</td><td>8.814</td><td>7.503</td><td><b>7.157</b></td><td>0.994</td><td>1.048</td><td>1.232</td></tr><tr><td>2</td><td>8008</td><td>3985</td><td>10.490</td><td>8.423</td><td><b>7.568</b></td><td>1.027</td><td>1.113</td><td>1.386</td></tr><tr><td>4</td><td>4008</td><td>1993</td><td>16.094</td><td>12.582</td><td><b>10.525</b></td><td>1.005</td><td>1.195</td><td>1.529</td></tr><tr><td>8</td><td>2008</td><td>996</td><td>26.210</td><td>23.528</td><td><b>20.342</b></td><td>1.001</td><td>1.157</td><td>1.288</td></tr></tbody></table>
+<img src="generator-arms.svg" alt="grouped bar chart of median wall time per arm">
+
+<h2>Reading</h2>
+<p>The A/A floor bounds run-to-run spread at 0.6&ndash;2.7&nbsp;%. The NTT inner product moves
+whole-solve wall by 1.05&times; (b=1), 1.11&times; (b=2), 1.20&times; (b=4) and 1.16&times; (b=8),
+above the floor in every cell and smallest at b=1, where the &sigma;-basis is 2&times;1 and the
+transform hoisting has almost nothing to amortise over. The user-visible choice,
+<code>Generator::Iterative</code> against <code>Auto</code>, is 1.23&ndash;1.53&times;.</p>
+<p>These are far below the generator-stage prototype ratios (up to 4.24&times; at order 8192)
+because the generator is one phase: the dense projection phase, O(N<sup>2</sup>b), grows with b
+while the generator's L shrinks, which is why the largest inner-product effect is at b=4 and not
+b=8. On these sizes the projection phase now dominates the generator at b&nbsp;&ge;&nbsp;4.</p>
+
+<h2>Generator operation counter</h2>
+<p>Recorded, and <b>not</b> a cost comparison: Karatsuba counts coefficient multiplies while the
+NTT counts butterfly layers, so the two columns are different units.</p>
+<table><thead><tr><th>b</th><th>PM + Karatsuba</th><th>PM + NTT</th></tr></thead>
+<tbody><tr><td>1</td><td>126,679,513</td><td>91,552,577</td></tr><tr><td>2</td><td>333,069,899</td><td>203,162,479</td></tr><tr><td>4</td><td>869,521,960</td><td>551,719,178</td></tr><tr><td>8</td><td>2,240,748,218</td><td>1,774,662,098</td></tr></tbody></table>
+<p>At b=8 the Karatsuba arm's counter (2.24&nbsp;G) exceeds the M-basis arm's (2.05&nbsp;G) while
+finishing 2.7&nbsp;s sooner &mdash; a direct demonstration that this counter is not a cost model
+across different inner products.</p>
+
+<h2>Evidence and limitation</h2>
+<p>Raw rows <code>benchmarks/20261207-bw-generator-ntt/evidence/run-20261207T1935Z/runs.jsonl</code>
+(80 objects, one per run) and <code>summary.json</code>; both hashed into the record. Launcher
+<code>benchmarks/20261207-bw-generator-ntt/run.sh</code>; design
+<code>PLAN.md</code>. <code>benchrec.py upload</code> needs the <code>aws</code> CLI, absent in this
+runtime, so the record carries the raw-file hashes and the derived S3 location but the raw bytes
+need an upload by someone with credentials.</p>
+</body></html>

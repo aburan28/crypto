@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+[[ $# == 4 ]] || { echo 'usage: verify-artifacts BUNDLE ARTIFACTS REVISION NEW_OUTPUT_DIR' >&2; exit 2; }
+bundle=$(realpath "$1") artifacts=$(realpath "$2") revision=$3 requested_output=$4
+[[ "$revision" =~ ^[a-f0-9]{40}$ && ! -e "$requested_output" ]]
+mkdir -p "$requested_output"
+output=$(realpath "$requested_output")
+(cd "$bundle" && sha256sum -c bundle.sha256) > "$output/bundle-check.txt"
+(cd "$artifacts" && sha256sum -c SHA256SUMS) > "$output/artifact-check.txt"
+jq -e --arg revision "$revision" '.schema=="p192.fiber-degree2-census-build/v1" and .source_revision==$revision' "$bundle/build-info.json" >/dev/null
+jq -e --arg revision "$revision" '.schema=="p192.fiber-degree2-census-run/v1" and .source_revision==$revision and .scientific_run_completed==true and .replay_byte_identical==true' "$artifacts/run.json" >/dev/null
+cmp "$artifacts/result.json" "$artifacts/result-replay.json"
+cmp "$artifacts/producer-stage-names.json" "$artifacts/deterministic-replay-stage-names.json"
+[[ $(sha256sum "$artifacts/result.json" | cut -d' ' -f1) == "$(jq -er .result_sha256 "$artifacts/run.json")" ]]
+jq -e '.target_columns==225 and .complete_fibers==225 and .rational_places==304 and .degree2_places==.distinct_degree2_places and .factor_product_checks==225 and .conjugate_map_checks==(2*.degree2_places) and .trace_2Q_checks==.degree2_places' "$artifacts/result.json" >/dev/null
+model=$bundle/input/evidence/p192-d7-kernel3-plane-quartic.json
+backmap=$bundle/input/backmap.json
+accepted=$bundle/input/accepted-result.json
+"$bundle/bin/checker" "$model" "$backmap" "$accepted" "$artifacts/result.json" > "$output/checker-result.json" 2> "$output/checker.stderr"
+jq -S 'del(.wall_us,.cpu_us)' "$artifacts/checker-result.json" > "$output/worker-checker-stable.json"
+jq -S 'del(.wall_us,.cpu_us)' "$output/checker-result.json" > "$output/off-worker-checker-stable.json"
+cmp "$output/worker-checker-stable.json" "$output/off-worker-checker-stable.json"
+checker_sha=$(sha256sum "$output/checker-result.json" | cut -d' ' -f1)
+result_sha=$(sha256sum "$artifacts/result.json" | cut -d' ' -f1)
+positive=$(jq -r '.degree2_places>0' "$artifacts/result.json")
+jq -n --arg revision "$revision" --arg result "$result_sha" --arg checker "$checker_sha" --argjson positive "$positive" '{schema:"p192.fiber-degree2-census-verification/v1",source_revision:$revision,result_sha256:$result,off_worker_checker_sha256:$checker,base_expansion_positive:$positive,relation_result:false,payload_hashes_verified:true,replay_byte_identical:true,independent_checker_stable_fields_identical:true}' > "$output/verification.json"
+sha256sum "$output/"* > "$output/SHA256SUMS"

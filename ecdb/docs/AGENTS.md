@@ -76,6 +76,14 @@ routes are in [`../openapi.yaml`](../openapi.yaml).
 Read this page before an agent queries or writes the database. The repository
 rule that points here is AGENTS.md, "Querying the curve database (ecdb)".
 
+**Monitored and benchmarked** (owner, 2026-12-03): runs that use this guide
+are monitored and benchmarked like every run in this repository, above all for
+adherence. The repository's
+[`AGENTS.md`](../../AGENTS.md#monitored-and-benchmarked-adherence-first),
+"Monitored and benchmarked: adherence first", applies here unchanged,
+including the repository rule to look curve facts up in ecdb before computing
+them.
+
 ## When to use it
 
 - **Before computing a curve fact,** look it up: trace, group order, cofactor,

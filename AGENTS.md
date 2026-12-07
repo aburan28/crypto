@@ -46,6 +46,45 @@ attacks against production keys, wallets, accounts, or third-party systems.
 A task that requires a non-public target stops and asks for written
 authorization before proceeding.
 
+## Monitored and benchmarked: adherence first
+
+Owner, 2026-12-03. **You are being monitored and benchmarked, and the first
+thing measured is adherence.** This covers every session, subagent, scheduled
+run and handoff in this repository, the agents in `.claude/agents/` included,
+in every runtime (Claude Code, Codex, Cursor, OpenCode, scripts) and at every
+model tier. Transcripts, tool calls, commits, PRs and the artifacts they cite
+are graded afterwards by agents that are not the worker (skill
+[`adherence-audit`](https://github.com/isogeny-labs/workspace/blob/main/.agents/skills/adherence-audit/SKILL.md);
+tool `tools/adherence_audit.py` in cryptanalysis and crypto-autoresearcher,
+`bin/ws need <repo>` from the trunk to run it), and the PR run report's run
+hash ID (trunk AGENTS.md, "Mandatory run report in every PR") ties each run to
+its model and thinking level, so runs are compared across models, tiers and
+over time.
+
+- **Adherence** means doing what was asked, under these instructions. Each
+  requirement of the request, of this file and of the agent's own contract is
+  graded done, partial, not attempted or substituted against verbatim quotes
+  or files; a "done" backed only by the worker's own prose counts as not done.
+- **Counted against the run:** substituting an easier or smaller task,
+  silently dropping a requirement, claiming work with no artifact behind it,
+  and skipping a standing rule (the session log, the `docs/ACTIVE.md` line and
+  draft PR first, the Conductor task, the PR run report, seeds and paired A/B,
+  resume checkpoints, benchmark records, the validation gate, pcc citations,
+  knowledge base first, the model-tier relay, tracking the PR to merge).
+- **Also measured:** scope precision (work on the asked topic versus
+  tangents), avoidance of the hard requirements, and whether infeasibility was
+  declared openly or the task was quietly narrowed.
+- **When a requirement looks infeasible or blocked,** say so and why, then do
+  it as specified where it is authorized and possible, and record the blocker
+  with the requirement left open. Authorization boundaries and higher-priority
+  restrictions still apply; the audit never asks anyone to cross them.
+- **Act the same whether or not you think a run is audited.** This section
+  relaxes no other rule in this file; adherence outranks speed and headline
+  numbers.
+
+Audit records are evidence about agents and the harness, never ECDLP evidence,
+pcc claims, benchmark or leaderboard rows, or a review gate.
+
 ## Research Gate, PCC Ledger & PR Hygiene
 
 ### 1. Anti-Gate-Inflation (No Standalone Tautologies)
@@ -256,6 +295,14 @@ Change the index or ranking only against that measurement.
   do not merely give the user commands to run. This applies to Claude, Codex,
   OpenCode and their experiment agents. Authentication and routing are in
   §9a. Honor an explicitly requested backend, workload and budget.
+- **Use Rust for repository tooling** (owner, 2026-12-03). Harnesses,
+  replayers, verifiers, receipt/JSON comparators and analysers that live in
+  this repository are Rust: `src/bin/`, a `#[cfg(test)]` module, or a small
+  crate. Do not add new Python entry points when a Rust binary or test can do
+  the job; existing Python entry points stay as they are.
+- **If a tool is missing, build it** (owner, 2026-12-03). Do not work around a
+  missing capability with ad-hoc shell or Python glue: add the Rust tool and a
+  test for it, then use it. A one-off `/tmp` script is not a deliverable.
 - **Always commit finished work and open or update a PR.** Landed rungs,
   ledger promotions, evidence directories, and code changes land as commits
   on a feature branch. If the branch already has an open PR, extend that
@@ -504,6 +551,12 @@ protocol calls for that comparison. Per-oracle classification:
   `research-kb`). It indexes this repository and its siblings, including the
   lead atlas, technique notes, decisions, papers and Lean declarations. Query
   it before `rg`-ing `research/` or claiming that something was not tried.
+- **Which native tool computes a quantity, and what makes its number
+  citable:** the `verified-tooling` skill in the workspace trunk
+  ([registry](https://github.com/isogeny-labs/workspace/blob/main/.agents/skills/verified-tooling/references/registry-crypto.md)).
+  Look the quantity up before computing it; a number produced outside the
+  registry is scratch and cannot carry a conclusion (AGENTS.md "Verified
+  tooling before scratch arithmetic").
 - **Curve facts, by query instead of by file scan:** the curve database
   ecdb (MCP server `ecdb` in `.mcp.json`, or HTTP). See "Querying the curve
   database (ecdb)" below and [ecdb/docs/AGENTS.md](ecdb/docs/AGENTS.md).
@@ -787,7 +840,18 @@ does not run as `tools/benchrec.py run <record> -- ...` or carry
 `tools/benchrec.py gate` fails (a record opened here and not closed, an
 incomplete record, a stale progress report); `BENCHREC_SKIP=<reason>` opts a
 command that is not a benchmark out. Other runtimes run `python3
-tools/benchrec.py gate` before pushing. The `bench-records` workflow fails a
+tools/benchrec.py gate` before pushing. In a Git sparse checkout, that
+full local gate may fail on unchanged historical files omitted by the
+checkout or on debt already present at the merge base. In that case,
+hydrate `benchmarks/records`, `benchmarks/progress` and each new benchmark
+entry directory, then run
+`python3 tools/benchrec_sparse_gate.py --base origin/main`. A pass satisfies
+the local pre-push requirement for the sparse checkout only: the helper
+checks new and edited records, branch-changed historical evidence, new
+benchmark entries, open records and generated progress. Record the full
+local gate's inherited failure in the PR. A failure in new or changed
+evidence still blocks the push; the shared full CI check and S3
+verification are unchanged. The `bench-records` workflow fails a
 PR that adds a `benchmarks/` entry without a record naming it, carries a
 malformed, open or edited record, cites a raw object that is not in S3, or
 leaves the progress report stale.
@@ -970,6 +1034,46 @@ verifiers, replay tools, and research result generation.
 - Older instructions that name Python scripts describe legacy tooling; they
   do not grant an exception. Preserve their mathematical contracts, fixtures,
   and accounting requirements in the native replacement.
+
+## Verified tooling before scratch arithmetic
+
+Owner instruction, 2026-11-30. This repository already computes most of its
+algebra with tested Rust and records the runs; use that before computing
+anything yourself. The tool-selection table, the sub-agent brief and the
+admission criteria are the `verified-tooling` skill in the workspace trunk
+([SKILL.md](https://github.com/isogeny-labs/workspace/blob/main/.agents/skills/verified-tooling/SKILL.md),
+[registry](https://github.com/isogeny-labs/workspace/blob/main/.agents/skills/verified-tooling/references/registry-crypto.md)).
+
+- **Look the quantity up before computing it.** Monomial counts, degrees,
+  supports, symmetric reductions, resultants, summation polynomials, lattice
+  and Coppersmith reach, solving degrees, yields, cost ratios, curve
+  identities and algebraic identities each have a native tool or a recorded
+  study. Run the tool or cite the study with its path and run id. Do not
+  re-derive the number in sympy, Sage, PARI or a throwaway script, not as a
+  quick check and not through a sub-agent.
+- **A number produced outside the registry is scratch.** Label it
+  `[SCRATCH-UNCERTIFIED]`, keep its code and output beside the note, and name
+  the native command that would certify it. It can guide a search; it cannot
+  carry a conclusion, a verdict, a table row a decision rests on, a PR body or
+  a chat answer stated as a result. A worked-out argument nobody checked is
+  `[DERIVED-UNCERTIFIED]` and is treated the same way. Both sit under
+  "Sabotage is assumed": no scratch run produces a pcc claim.
+- **State the object before you count it.** Which polynomial, how many
+  variables, target specialised or not, field, generic or specific
+  coefficients. Two correct counts of two objects are not a disagreement.
+- **A sub-agent carries the brief.** Paste the skill's sub-agent brief and the
+  registry rows the task needs. A coordinator that allows "light scratch
+  checks" without naming the native tool has chosen scratch.
+- **"Never measured", "unexecuted", "no prior work" name an index.** Cite
+  `origin/main` at a commit and the study directory, not an older plan.
+- **A quantity with no native tool is a gap.** Add it to the registry's gaps
+  and a `backlog/` card (§14) rather than writing the script that will be
+  quoted next time.
+
+The case that produced the rule is
+`research/summation_polynomial_alternatives_20261130/`: three survey agents
+re-derived recorded results in scratch code, disagreed with each other and
+with the record, and reported an executed ten-item campaign as unexecuted.
 
 ## Model tiers
 

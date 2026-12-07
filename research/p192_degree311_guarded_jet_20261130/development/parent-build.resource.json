@@ -1,0 +1,23 @@
+{
+  "argv": [
+    "timeout",
+    "--signal=TERM",
+    "--kill-after=5s",
+    "120s",
+    "taskset",
+    "-c",
+    "0",
+    "bash",
+    "research/p192_degree311_guarded_jet_20261130/build.sh",
+    "research/p192_degree311_guarded_jet_20261130/build/frozen-dispatch",
+    "-O3"
+  ],
+  "boundary": "wait4 child-command resource observation including timeout/taskset wrapper and process startup; descriptive only, not solver online timing",
+  "exit": 0,
+  "max_rss_kib": 716680,
+  "raw_wait_status": 0,
+  "schema": "endpoint-command-resource/v1",
+  "system_cpu_us": 3418714,
+  "user_cpu_us": 20916520,
+  "wall_ns": 24371360459
+}

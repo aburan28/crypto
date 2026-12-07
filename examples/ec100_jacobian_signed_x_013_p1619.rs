@@ -213,7 +213,7 @@ fn main() {
         let u = d.u_coeffs();
         let v = d.v_coeffs();
         let roots: Vec<u64> = (0..P)
-            .filter(|&x| (u[0] + u[1] * x + x * x) % P == 0)
+            .filter(|&x| (u[0] + u[1] * x + x * x).is_multiple_of(P))
             .collect();
         if roots.len() != 2 {
             nonsplit += 1;

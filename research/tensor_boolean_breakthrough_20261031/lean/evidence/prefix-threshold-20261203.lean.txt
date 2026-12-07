@@ -1,0 +1,81 @@
+import UniformPrefixSchedule
+import FactoringAux.Ex
+namespace TensorBoundaryBounds
+open Factoring.Aux Factoring.Aux.Ex Factoring.Aux.Copied Factoring.Aux.Copied.PLib
+open ECDLP.L65 ECDLP.L92
+
+def aritySuccE : Ex := .add (.var 1) (.lit 1)
+def thresholdAE : Ex :=
+  .add (.add (.mul (.lit 18) (.mul aritySuccE aritySuccE))
+    (.mul (.lit 3) aritySuccE)) (.lit 1)
+def widthScaleE : Ex := .mul (.lit 1544832) aritySuccE
+def widthSquareE : Ex := .mul widthScaleE widthScaleE
+def thresholdBE : Ex := .mul (.lit 4) (.mul widthSquareE widthSquareE)
+def prefixThresholdExpr : Ex :=
+  .ifLt (.var 2) (.var 1) (.lit 0)
+    (.ifLt (.var 1) (.lit 1) (.lit 1)
+      (.ifLt (.var 2) thresholdAE (.lit 0)
+        (.ifLt (.var 2) thresholdBE (.lit 0) (.lit 1))))
+def prefixThresholdCmd : Cmd := comp prefixThresholdExpr 3 4
+
+theorem threshold_values (st : St) :
+    eval st.sc st.ar thresholdAE = T0of (st.sc 1) ∧
+    eval st.sc st.ar thresholdBE = 4*(Uc (st.sc 1))^4 := by
+  simp only [thresholdAE, aritySuccE, thresholdBE, widthSquareE, widthScaleE,
+    eval, T0of, Uc]
+  constructor <;> ring
+
+theorem prefixThreshold_eval (st : St) :
+    eval st.sc st.ar prefixThresholdExpr =
+      if st.sc 1 ≤ st.sc 2 ∧ (st.sc 1 = 0 ∨ T1 (st.sc 1) ≤ st.sc 2)
+      then 1 else 0 := by
+  simp only [prefixThresholdExpr, eval, (threshold_values st).1, (threshold_values st).2,
+    T1, max_le_iff]
+  by_cases h : st.sc 2 < st.sc 1
+  · simp [h, show ¬ st.sc 1 ≤ st.sc 2 by omega]
+  · have hs : st.sc 1 ≤ st.sc 2 := by omega
+    by_cases hz : st.sc 1 < 1
+    · simp [h,hz,hs,show st.sc 1 = 0 by omega]
+    · have hn : st.sc 1 ≠ 0 := by omega
+      by_cases ha : st.sc 2 < T0of (st.sc 1) <;>
+        by_cases hb : st.sc 2 < 4*(Uc (st.sc 1))^4 <;>
+        simp [h,hz,hs,hn,ha,hb] <;> omega
+
+theorem threshold_costs (st : St) :
+    cost st.sc st.ar thresholdAE = 44*(st.sc 1+1)^2+24*(st.sc 1+1)+101 ∧
+    cost st.sc st.ar thresholdBE = 16*1544832^4*(st.sc 1+1)^4+
+      10*1544832^2*(st.sc 1+1)^2+(20*1544832+24)*(st.sc 1+1)+133 := by
+  simp only [thresholdAE, aritySuccE, thresholdBE, widthSquareE, widthScaleE, cost, eval]
+  constructor <;> ring
+
+theorem prefixThreshold_cost (st : St) :
+    cost st.sc st.ar prefixThresholdExpr ≤
+      (16*1544832^4+10*1544832^2+20*1544832+366)*(st.sc 1+1)^4 := by
+  have hb : cost st.sc st.ar prefixThresholdExpr ≤
+      cost st.sc st.ar thresholdAE + cost st.sc st.ar thresholdBE + 40 := by
+    simp only [prefixThresholdExpr, cost, eval]
+    by_cases h : st.sc 2 < st.sc 1 <;>
+      by_cases hz : st.sc 1 < 1 <;>
+      by_cases ha : st.sc 2 < eval st.sc st.ar thresholdAE <;>
+      by_cases hb : st.sc 2 < eval st.sc st.ar thresholdBE <;>
+      simp [h,hz,ha,hb] <;> omega
+  rw [(threshold_costs st).1, (threshold_costs st).2] at hb
+  have hu : 1 ≤ st.sc 1+1 := by omega
+  have h1 : 1 ≤ (st.sc 1+1)^4 := Nat.one_le_pow 4 _ hu
+  have h2 : (st.sc 1+1)^2 ≤ (st.sc 1+1)^4 := Nat.pow_le_pow_right hu (by decide)
+  have h3 : st.sc 1+1 ≤ (st.sc 1+1)^4 := Nat.le_self_pow (by decide) _
+  nlinarith only [hb,h1,h2,h3]
+
+theorem prefixThresholdCmd_spec (st : St) :
+    let res := Cmd.run prefixThresholdCmd st
+    res.1.sc 3 = (if st.sc 1 ≤ st.sc 2 ∧ (st.sc 1 = 0 ∨ T1 (st.sc 1) ≤ st.sc 2)
+      then 1 else 0) ∧
+    (∀ j, j < 3 → res.1.sc j = st.sc j) ∧ res.1.ar = st.ar ∧
+    res.2 ≤ (16*1544832^4+10*1544832^2+20*1544832+366)*(st.sc 1+1)^4 := by
+  have h := comp_spec prefixThresholdExpr 3 4 st
+    (by simp [prefixThresholdExpr, thresholdAE, thresholdBE, widthSquareE,
+      widthScaleE, aritySuccE, VB]) (by decide)
+  exact ⟨h.1.trans (prefixThreshold_eval st), fun j hj => h.2.1 j (by omega) (by omega),
+    h.2.2.1, h.2.2.2.trans (prefixThreshold_cost st)⟩
+end TensorBoundaryBounds
+#print axioms TensorBoundaryBounds.prefixThresholdCmd_spec

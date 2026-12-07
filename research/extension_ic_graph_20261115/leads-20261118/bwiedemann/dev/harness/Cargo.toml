@@ -1,0 +1,22 @@
+[package]
+name = "bw-f5-harness"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+# Dev-only harness for nagao-nof4 REDTEAM F5 (block Wiedemann / matrix-BM cost).
+# Compiles the CANONICAL src/cryptanalysis/large_prime_graph/block_wiedemann.rs
+# byte-for-byte via #[path] (pinned in ../../SOURCES.sha256); versions match the
+# crypto crate Cargo.toml (serde 1.0, rayon 1.10). It computes nothing itself:
+# it only drives kernel_vector and prints the BwStats op counts.
+
+[[bin]]
+name = "bw_f5"
+path = "src/main.rs"
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+rayon = "1.10"
+
+[profile.release]
+opt-level = 3

@@ -3968,6 +3968,7 @@ mod tests {
             for a in &ms {
                 for b in ms.iter().take(16) {
                     let want = ctx.mul(a, b);
+                    #[cfg(target_arch = "x86_64")]
                     // SAFETY: the caller checked has_adx().
                     assert_eq!(unsafe { ctx.mul_mulx(a, b) }, want, "mulx N={N} m={m}");
                     if N == 4 {

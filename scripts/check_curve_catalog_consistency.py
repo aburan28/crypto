@@ -23,6 +23,7 @@ def check_catalog(root: Path) -> None:
         "src/bin/curve_cover_check/checker.rs",
         "src/bin/curve_cover_check/models.rs",
         "src/bin/curve_cover_check/links.rs",
+        "src/bin/curve_cover_check/transfer.rs",
         "src/bin/curve_cover_check.rs",
     ]
     source_sha = hashlib.sha256(b"".join((root / p).read_bytes() for p in sources)).hexdigest()

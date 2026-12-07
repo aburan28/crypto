@@ -1,0 +1,238 @@
+import ECDLP.L61_Driver
+import ECDLPPointwiseOracle
+namespace Factoring.Aux.Copied.PLib
+
+theorem scalarPreserved_seq (a b : Cmd) (y : Nat)
+    (ha : ∀ s : St, (Cmd.run a s).1.sc y=s.sc y)
+    (hb : ∀ s : St, (Cmd.run b s).1.sc y=s.sc y) (st : St) :
+    (Cmd.run (.seq a b) st).1.sc y=st.sc y := by
+  simp only [Cmd.run_seq]
+  exact (hb _).trans (ha st)
+end Factoring.Aux.Copied.PLib
+
+namespace TensorBoundaryBounds
+open Factoring.Aux Factoring.Aux.Copied Factoring.Aux.Copied.PLib
+open ECDLP.L61 ECDLP.L70 ECDLP.L71 ECDLP.L76 ECDLP.L78 ECDLP.L80 ECDLP.L92
+
+theorem frameWriter_arity_not_written : 330 ∉ (frameW' 1400).wsc := by decide
+
+theorem checks_preserve_arity (m : Nat) (st : St) : (Cmd.run (checkC m) st).1.sc 330=st.sc 330 := by
+  apply Cmd.run_sc_frame
+  intro h
+  have hh := (checkC_rng m).1 330 h
+  omega
+
+theorem lengthGuard_preserves_arity (m : Nat) (st : St) : (Cmd.run (lenCmd m) st).1.sc 330=st.sc 330 := by
+  have hset : ∀ s : St, (Cmd.run (ECDLP.L78.setW m) s).1.sc 330=s.sc 330 := by
+    intro s
+    exact (ECDLP.L78.setW_run (m:=m) s).2.2.2.1 330 (by decide) (by decide)
+  have hp : ∀ s : St, (Cmd.run parseAll s).1.sc 330=s.sc 330 := by
+    intro s
+    apply Cmd.run_sc_frame
+    intro h
+    have hh := parseAll_rng.1 330 h
+    omega
+  have hc : ∀ s : St, (Cmd.run (computeC m) s).1.sc 330=s.sc 330 := by
+    intro s
+    apply Cmd.run_sc_frame
+    intro h
+    have hh := (computeC_rng m).1 330 h
+    omega
+  have hs : ∀ s : St, (Cmd.run scanC s).1.sc 330=s.sc 330 := by
+    intro s
+    exact (scan_run s (s.sc 710) rfl).2.2.1 330 (by decide) (by decide) (by decide)
+  have hf : ∀ s : St, (Cmd.run (finC m) s).1.sc 330=s.sc 330 := by
+    intro s
+    exact (fin_run m s).2.2.1 330 (by decide) (by decide) (by decide) (by decide)
+  have h := scalarPreserved_seq _ _ 330 hset (scalarPreserved_seq _ _ 330 hp
+    (scalarPreserved_seq _ _ 330 hc (scalarPreserved_seq _ _ 330 hs hf))) st
+  have he : (.seq (ECDLP.L78.setW m) (.seq parseAll (.seq (computeC m) (.seq scanC (finC m)))))=lenCmd m := rfl
+  rw [he] at h
+  exact h
+
+theorem actualOracle_preserves_arity (m : Nat) (eng : Cmd) (st : St) :
+    (Cmd.run (oraC1 m 1400 eng) st).1.sc 330=st.sc 330 := by
+  have hf : ∀ s : St, (Cmd.run (frameW' 1400) s).1.sc 330=s.sc 330 :=
+    fun s => Cmd.run_sc_frame _ _ _ frameWriter_arity_not_written
+  have he : ∀ s : St, (Cmd.run (eng.shift 1400) s).1.sc 330=s.sc 330 := by
+    intro s
+    apply Cmd.run_sc_frame
+    intro h
+    have hh := shift_wsc 1400 eng 330 h
+    omega
+  have hc : ∀ s : St, (Cmd.run (.copy 3 1403) s).1.sc 330=s.sc 330 := by
+    intro s
+    simp [Cmd.run_copy]
+  exact scalarPreserved_seq _ _ 330 (checks_preserve_arity m)
+    (scalarPreserved_seq _ _ 330 hf (scalarPreserved_seq _ _ 330 he hc)) st
+
+theorem guardedOracle_preserves_arity (m : Nat) (eng : Cmd) (st : St) :
+    (Cmd.run (wrapCmd (lenCmd m) (oraC1 m 1400 eng)) st).1.sc 330=st.sc 330 := by
+  have hf : ∀ s : St, (Cmd.run flipCmd s).1.sc 330=s.sc 330 := by
+    intro s
+    apply Cmd.run_sc_frame
+    decide
+  apply scalarPreserved_seq _ _ 330 (lengthGuard_preserves_arity m) _ st
+  intro s
+  simp only [Cmd.run_ifZero]
+  split
+  · simp [Cmd.run_skip]
+  · exact scalarPreserved_seq _ _ 330 (actualOracle_preserves_arity m eng) hf s
+
+#print axioms guardedOracle_preserves_arity
+end TensorBoundaryBounds
+
+namespace ECDLP.L61
+open Factoring.Aux Factoring.Aux.Copied Factoring.Aux.Copied.PLib
+
+def runtimeBoundCmd : Cmd := .seq (.setK 9 1) (.loop 330 6 addL)
+
+theorem runtimeBoundCmd_run (st : St) :
+    let res := Cmd.run runtimeBoundCmd st
+    res.1.sc 9=st.sc 330*(st.sc 0+1)+1 ∧ res.1.sc 0=st.sc 0 ∧
+    (∀ y, y≠6 → y≠9 → res.1.sc y=st.sc y) ∧ res.1.ar=st.ar ∧
+    res.2 ≤ (st.sc 330+1)*(2*st.sc 0+4) := by
+  let init := st.setSc 9 1
+  let P : Nat → St → Prop := fun j s =>
+    s.sc 9=j*(st.sc 0+1)+1 ∧ s.sc 0=st.sc 0 ∧
+    (∀ y, y≠6 → y≠9 → s.sc y=st.sc y) ∧ s.ar=st.ar
+  have hinit : P 0 init := by
+    refine ⟨by simp [P,init],by simp [init],?_,rfl⟩
+    intro y h6 h9
+    simp [init,h9]
+  have step : ∀ j s, j < init.sc 330 → P j s → P (j+1) (Cmd.run addL (s.setSc 6 j)).1 := by
+    intro j s hj hs
+    rcases hs with ⟨hv,h0,hf,ha⟩
+    have h := addL_run (s.setSc 6 j)
+    refine ⟨?_,?_,?_,?_⟩
+    · have v := h.1
+      simp only [St.setSc_sc,Function.update_of_ne (by decide : 9≠6),
+        Function.update_of_ne (by decide : 0≠6),hv,h0] at v
+      rw [v]
+      ring
+    · exact h.2.1.trans (by simpa using h0)
+    · intro y h6 h9
+      exact (h.2.2.1 y h6 h9).trans ((show (s.setSc 6 j).sc y=s.sc y by simp [h6]).trans (hf y h6 h9))
+    · exact (funext h.2.2.2.1).trans ha
+  have hv := Cmd.loop_inv (b:=330) (c:=6) (body:=addL) (st:=init) P hinit step
+  have hc := Cmd.loop_cost_le (b:=330) (c:=6) (body:=addL) (st:=init)
+    P (2*st.sc 0+3) hinit step (by
+      intro j s hj hs
+      have h := (addL_run (s.setSc 6 j)).2.2.2.2
+      simpa only [St.setSc_sc,Function.update_of_ne (by decide : 0≠6),hs.2.1] using h)
+  have hn : init.sc 330=st.sc 330 := by simp [init]
+  rw [hn] at hv hc
+  dsimp only [runtimeBoundCmd,Cmd.run_seq,Cmd.run_setK]
+  refine ⟨hv.1,hv.2.1,hv.2.2.1,hv.2.2.2,?_⟩
+  change 1+(Cmd.run (.loop 330 6 addL) init).2+1 ≤ _
+  nlinarith only [hc]
+
+#print axioms runtimeBoundCmd_run
+end ECDLP.L61
+
+namespace ECDLP.L61
+open Factoring.Aux Factoring.Aux.Copied Factoring.Aux.Copied.PLib
+
+def runtimeDrvZ (c : Cmd) : Cmd :=
+  .seq (.loop 0 1 parseBody)
+    (.seq c (.ifZero 3 noneOut
+      (.seq runtimeBoundCmd (.seq (.loop 9 1 (roundBody c)) someOut))))
+
+theorem runtimeDrvZ_spec (m : ℕ) (c : Cmd) (xs π r : List Bool) (hxs : xs = block π ++ r)
+    (Z : List Bool → ℕ) (ok : List Bool → Prop) (T : ℕ)
+    (hk : Keep c) (ho : Orc c (startingMemory xs) xs.length Z ok T)
+    (harity : ∀ st : St, (Cmd.run c st).1.sc 330=st.sc 330) (hπ : ok π)
+    (hW : 0 < Z π → ∀ i, i < m * (xs.length + 1) + 1 → ((stepF Z)^[i] (π, false)).2 = false →
+      ok (((stepF Z)^[i] (π, false)).1 ++ [false]) ∧ ok (((stepF Z)^[i] (π, false)).1 ++ [true])) :
+    outOf ((Cmd.run (runtimeDrvZ c) ((St.init xs).setSc 330 m)).1.ar 2) =
+      ECDLP.encOut (if 0 < Z π then some (((stepF Z)^[m * (xs.length + 1) + 1] (π, false)).1) else none) ∧
+    (Cmd.run (runtimeDrvZ c) ((St.init xs).setSc 330 m)).2 ≤ drvBound m xs.length T := by
+  subst hxs
+  simp only [runtimeDrvZ, Cmd.run_seq, Cmd.run_ifZero]
+  set L := (block π ++ r).length with hL
+  have hπL : π.length ≤ L := by
+    have := block_length π; rw [hL]; simp only [List.length_append]; omega
+  set st0 := (St.init (block π ++ r)).setSc 330 m with hst0
+  have e2 : st0.sc 2 = 0 := by simp [st0, St.init]
+  have e5 : st0.sc 5 = 0 := by simp [st0, St.init]
+  have e7 : st0.sc 7 = 0 := by simp [st0, St.init]
+  have e8 : st0.sc 8 = 0 := by simp [st0, St.init]
+  obtain ⟨p2, pc, p0, pA, psc, par, pcost⟩ := parse_run π r st0 rfl rfl e2 e7 e8
+  have p0' : (Cmd.run (.loop 0 1 parseBody) st0).1.sc 0 = L := p0
+  have pA' : (Cmd.run (.loop 0 1 parseBody) st0).1.ar 0 = startingMemory (block π ++ r) := pA
+  have p5 : (Cmd.run (.loop 0 1 parseBody) st0).1.sc 5 = 0 := by
+    rw [psc 5 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num), e5]
+  have pcost' : (Cmd.run (.loop 0 1 parseBody) st0).2 ≤ 21 * L + 1 := pcost
+  have p330 : (Cmd.run (.loop 0 1 parseBody) st0).1.sc 330=m := by
+    rw [psc 330 (by decide) (by decide) (by decide) (by decide) (by decide)]
+    simp [st0,St.init]
+  generalize hs1 : Cmd.run (.loop 0 1 parseBody) st0 = s1 at p2 pc p0' pA' p5 p330 pcost' ⊢
+  have hv := ho.val s1.1 π p0' pA' p2 pc hπ
+  have hkS := hk.sc s1.1
+  have hkA := hk.ar s1.1
+  have hm330 := harity s1.1
+  generalize hr2 : Cmd.run c s1.1 = r2 at hv hkS hkA hm330 ⊢
+  have r2330 : r2.1.sc 330=m := hm330.trans p330
+  have r20 : r2.1.sc 0 = L := by rw [hkS 0 (by norm_num) (by norm_num), p0']
+  by_cases hp : 0 < Z π
+  · have h3 : r2.1.sc 3 ≠ 0 := by rw [hv.1]; simp [hp]
+    simp only [h3, if_false, Cmd.run_seq, hp, if_true]
+    obtain ⟨b9, b0, bsc, barEq, bcost⟩ := runtimeBoundCmd_run r2.1
+    rw [r2330] at b9 bcost
+    have bar : ∀ a, (Cmd.run runtimeBoundCmd r2.1).1.ar a=r2.1.ar a := fun a => congrFun barEq a
+    rw [r20] at b9 bcost
+    set R := m * (L + 1) + 1 with hR
+    generalize hsb : Cmd.run runtimeBoundCmd r2.1 = sb at b9 b0 bsc bar bcost ⊢
+    have hRI : RInv (startingMemory (block π ++ r)) L R π false sb.1 := by
+      refine ⟨?_, ?_, b9, ?_, ?_, ?_⟩
+      · rw [b0, r20]
+      · rw [bar 0, hkA 0 (by norm_num), pA']
+      · rw [bsc 2 (by norm_num) (by norm_num), hkS 2 (by norm_num) (by norm_num), p2]
+      · intro j hj
+        rw [bar 1, hkA 1 (by norm_num)]
+        exact pc j hj
+      · rw [bsc 5 (by norm_num) (by norm_num), hkS 5 (by norm_num) (by norm_num), p5]; simp
+    let P : ℕ → St → Prop := fun j s => RInv (startingMemory (block π ++ r)) L R
+      ((stepF Z)^[j] (π, false)).1 ((stepF Z)^[j] (π, false)).2 s
+    have hstep : ∀ j s, j < sb.1.sc 9 → P j s → P (j + 1) (Cmd.run (roundBody c) (s.setSc 1 j)).1 := by
+      intro j s hj hs
+      rw [b9] at hj
+      have := (round_step c _ L R T Z ok hk ho _ _ (s.setSc 1 j) (RInv_setSc1 hs j) (hW hp j hj))
+      show RInv _ L R (((stepF Z)^[j + 1]) (π, false)).1 (((stepF Z)^[j + 1]) (π, false)).2 _
+      rw [Function.iterate_succ_apply']
+      exact this.1
+    have hcost : ∀ j s, j < sb.1.sc 9 → P j s → (Cmd.run (roundBody c) (s.setSc 1 j)).2 ≤ 2 * T + 30 := by
+      intro j s hj hs
+      rw [b9] at hj
+      exact (round_step c _ L R T Z ok hk ho _ _ (s.setSc 1 j) (RInv_setSc1 hs j) (hW hp j hj)).2
+    have hP0 : P 0 sb.1 := hRI
+    have hI := Cmd.loop_inv (b := 9) (c := 1) (body := roundBody c) P hP0 hstep
+    have hC := Cmd.loop_cost_le (b := 9) (c := 1) (body := roundBody c) P (2 * T + 30) hP0 hstep hcost
+    rw [b9] at hI hC
+    generalize hsl : Cmd.run (.loop 9 1 (roundBody c)) sb.1 = sl at hI hC ⊢
+    obtain ⟨_, _, _, i2, ic, _⟩ := hI
+    obtain ⟨o1, o2⟩ := someOut_run _ sl.1 i2 ic
+    have hlen := iter_len Z π R
+    refine ⟨o1, ?_⟩
+    simp only [drvBound]
+    have hmL : m ≤ m * (L + 1) := Nat.le_mul_of_pos_right _ (by omega)
+    have hcl : R * (2 * T + 30 + 1) = m * (L + 1) * (2 * T + 31) + 2 * T + 31 := by rw [hR]; ring
+    have hlen' : ((stepF Z)^[R] (π, false)).1.length ≤ L + R := by omega
+    have e2 : (m + 1) * (2 * L + 4) = 2 * (m * (L + 1)) + 2 * m + 2 * L + 4 := by ring
+    have e3 : (m * (L + 1) + 2) * (2 * T + 31) = m * (L + 1) * (2 * T + 31) + 4 * T + 62 := by ring
+    have e4 : (m + 2) * (40 * L + 40) = 40 * (m * (L + 1)) + 80 * L + 80 := by ring
+    rw [e3, e4]
+    omega
+  · have h3 : r2.1.sc 3 = 0 := by rw [hv.1]; simp [hp]
+    simp only [h3, if_true, hp, if_false]
+    obtain ⟨o1, o2⟩ := noneOut_run r2.1
+    refine ⟨o1, ?_⟩
+    simp only [drvBound]
+    have e4 : (m + 2) * (40 * L + 40) = 40 * (m * (L + 1)) + 80 * L + 80 := by ring
+    have e3 : (m * (L + 1) + 2) * (2 * T + 31) = m * (L + 1) * (2 * T + 31) + 4 * T + 62 := by ring
+    rw [e3, e4]
+    omega
+
+
+#print axioms runtimeDrvZ_spec
+end ECDLP.L61

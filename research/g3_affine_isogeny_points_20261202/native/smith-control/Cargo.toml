@@ -1,0 +1,13 @@
+[package]
+name = "smith-control"
+version = "0.1.0"
+edition = "2021"
+description = "Native port of research/g3_affine_twist_20261121/smith.py (pair-type rationality check and Prop 4 symbols on toy split even models) plus a chi_18 kappa_p test at p > 47. No dependencies."
+publish = false
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
+debug = false

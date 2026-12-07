@@ -1,0 +1,97 @@
+{
+  "branch": "research/conductor44-forward-report-20261130",
+  "closed_utc": "2026-11-30T11:30:51+00:00",
+  "commands": [
+    {
+      "argv": [
+        "timeout",
+        "--kill-after=5s",
+        "3600s",
+        "/workspace/recovery-tools/focused-preinverse-target/release/conductor-isogeny",
+        "isogeny-evaluate",
+        "--input",
+        "/workspace/recovery-tools/conductor44-runs/verify-a/raw/probe.txt",
+        "--out",
+        "/workspace/recovery-tools/conductor44-runs/probe-a/result.json",
+        "--native-library",
+        "/workspace/recovery-tools/libcrypto_flint_bridge_threads4.so",
+        "--native-sha256",
+        "094a409e5e7ad253d55e15a2ae25ac0308aef88dc2b0cad6c8e8b7edb5b71cbf",
+        "--twist-scale",
+        "1",
+        "--max-window",
+        "2200000",
+        "--block",
+        "2200000",
+        "--projective-batch",
+        "64"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-11-30T10:51:37+00:00",
+      "wall_s": 1359.684
+    }
+  ],
+  "commit": "ef70571e9c8d42147a4d89cda5060101bc6c23d5",
+  "commit_dirty": false,
+  "created_utc": "2026-11-30T10:51:36+00:00",
+  "curve_uid": null,
+  "entries": [
+    "benchmarks/20261130-conductor44-probe-l0"
+  ],
+  "host": {
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "cpus_online": 5,
+    "hostname": "9bedc0b21723",
+    "isolation": "unstated",
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41"
+  },
+  "id": "20261130T1051Z-conductor44-probe-a-l0",
+  "metrics": [
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": 1,
+      "name": "independently_checked_dual_kernel_points",
+      "note": "Actual complementary map and exact prime-order dual kernel independently checked. L0 process observation unadmitted; actualdual/compositions and44-bit endpoint panel pending.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 1.0
+    }
+  ],
+  "problem": "conductor44:probe-construction",
+  "raw": [
+    {
+      "bytes": 6012,
+      "path": "research/prime_conductor_gap80_20261031/rust-candidate44-20261130/probe-a.tar.xz",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/30/300a2cd612e15a5a74f031e4d3e23c396a50196550a1a29466f1006d285db27b",
+      "sha256": "300a2cd612e15a5a74f031e4d3e23c396a50196550a1a29466f1006d285db27b",
+      "uploaded": false
+    },
+    {
+      "bytes": 5628,
+      "path": "research/prime_conductor_gap80_20261031/rust-candidate44-20261130/check-probe-a.tar.xz",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/92/9259f40e9a731083e8f20d34b85139a71f33be3b631eaebc83dab9e1637cf4d7",
+      "sha256": "9259f40e9a731083e8f20d34b85139a71f33be3b631eaebc83dab9e1637cf4d7",
+      "uploaded": false
+    }
+  ],
+  "repo": "crypto",
+  "reports": {
+    "pdf": "research/prime_conductor_gap80_20261031/reports/run-20261130T1051Z/report.pdf",
+    "png": [
+      "research/prime_conductor_gap80_20261031/reports/run-20261130T1051Z/volcano.png"
+    ],
+    "svg": [
+      "research/prime_conductor_gap80_20261031/reports/run-20261130T1051Z/volcano.svg"
+    ]
+  },
+  "schema": "bench.record/v1",
+  "session": null,
+  "slug": "conductor44-probe-a-l0",
+  "status": "invalid",
+  "summary": "Mathematical probePASS: actual1image/exactprimeorderdual kernel/3pointdualinput checked independently.1359.769s wall is single L0 unadmitted observation; no matched comparator/pricedbitwork. Full44dual/endpoints and80 goal open.",
+  "validation": "research/prime_conductor_gap80_20261031/rust-candidate44-20261130/probe44-evidence.json"
+}

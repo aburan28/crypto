@@ -1,0 +1,46 @@
+import UniformPrefixSchedule
+namespace TensorBoundaryBounds
+/-- Replace repeated checks by the strongest denominator, preserving stage zero. -/
+theorem productionStageAdmissible_strongest (s L : ℕ) :
+    ProductionStageAdmissible s L ↔
+      s ≤ L ∧ (s = 0 ∨ ProductionExplicitExponent s L ≤ L / (4809 * s)) := by
+  simp only [ProductionStageAdmissible, Bool.and_eq_true, decide_eq_true_eq,
+    List.all_eq_true, List.mem_range]
+  constructor
+  · rintro ⟨hs, h⟩
+    refine ⟨hs, ?_⟩
+    by_cases hz : s = 0
+    · exact Or.inl hz
+    · right
+      have he := h (s - 1) (by omega)
+      simpa [Nat.sub_add_cancel (show 1 ≤ s by omega)] using he
+  · rintro ⟨hs, hz | he⟩
+    · subst s
+      exact ⟨hs, by intro j hj; omega⟩
+    · refine ⟨hs, fun j hj => ?_⟩
+      exact he.trans (Nat.div_le_div_left
+        (Nat.mul_le_mul_left 4809 (show j + 1 ≤ s by omega)) (by omega))
+
+/-- One exponent comparison for each relevant length, with the same guards. -/
+def prefixStageCheck (s n : ℕ) : Bool :=
+  decide (s ≤ n ∧ (s = 0 ∨ ECDLP.L92.T1 s ≤ n)) &&
+    (List.range (10 * n + 1)).all (fun L =>
+      decide (n ≤ L → s ≤ L ∧
+        (s = 0 ∨ ProductionExplicitExponent s L ≤ L / (4809 * s))))
+
+theorem prefixStageCheck_spec (s n : ℕ) :
+    prefixStageCheck s n = true ↔ PrefixStageAdmissible s n := by
+  simp only [prefixStageCheck, PrefixStageAdmissible,
+    productionStageAdmissible_strongest]
+
+/-- Choice-free implementation using the simplified admission check. -/
+def checkedPrefixSchedule (n : ℕ) : ℕ :=
+  Nat.findGreatest (fun s => prefixStageCheck s n = true) n
+
+theorem checkedPrefixSchedule_eq (n : ℕ) :
+    checkedPrefixSchedule n = PrefixGrowingSchedule n := by
+  simp only [checkedPrefixSchedule, PrefixGrowingSchedule, prefixStageCheck_spec]
+
+end TensorBoundaryBounds
+#print axioms TensorBoundaryBounds.prefixStageCheck_spec
+#print axioms TensorBoundaryBounds.checkedPrefixSchedule_eq

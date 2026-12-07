@@ -1,0 +1,104 @@
+{
+  "schema": "backlog.card/v1",
+  "id": "XP-20261201-sggm-delta-census",
+  "title": "SGGM delta-census: 1/delta per IC arm beside matched rho, from committed relation records",
+  "created": "2026-12-01",
+  "authors": [
+    "verified-tooling survey lane"
+  ],
+  "status": "draft",
+  "status_note": "Draft, specification landed: research/sggm_census_20261201/SPEC.md (1,323 lines) corrects the definition (delta is a fraction; delta = max(delta_capacity, f); 1/delta vs sqrt(N)) and shows most of T23 already exists in examples/lit2026_w3_ggm_audit.rs (delta_used, 208 configurations). Remaining: the sggm_census bin, session-record arms, the --check regression, and an independent recomputation of the dry-run rows. The census is now built: src/bin/sggm_census.rs (7 unit tests pass); --check matches 116/116 overlapping ids to 1e-12 and exits 0; the first census has 122 rows (116 leaderboard + 6 session), 5 kills (all session), 72 permissive, 36 vacuous, 9 batch-secondary, reproducing the dry run's 0 leaderboard kills and 5/6 session arms. Four recorded deviations (session status, scan scope, mapping_assumption placement, mirror dedup) are in research/sggm_census_20261201/README.md.",
+  "blocked_on": [
+    "note:The EC statement of ePrint 2026/384 is unextracted (the thesaurus, structure section); the census needs the arm list and each arm's committed relation records."
+  ],
+  "links": {
+    "lead": "research/summation_polynomial_alternatives_20261130/ADDENDUM_lab_thesaurus_20261201.md",
+    "notes": [
+      "research/sggm_census_20261201/README.md",
+      "research/sggm_census_20261201/SPEC.md",
+      "research/lit2026_w3_ggm_audit_20261011/README.md",
+      "research/lit2026_w3_ggm_audit_20261011/reports/run-20261011T2012Z/table.json"
+    ]
+  },
+  "question": "For each IC arm with committed relation records, what is its SGGM delta (a fraction, delta = max(capacity bound, relations/attempts)) and 1/delta, and does 1/delta exceed sqrt(N)?",
+  "decision_value": "In the committed definition 1/delta is the SGGM group-operation coefficient compared with sqrt(N): an arm with 1/delta > sqrt(N) has no exponent-level advantage over rho in that model. A dry run over committed records (spec author, not recomputed here) finds 0 primary kills among the 116 measurable leaderboard rows and 5 of 6 direct-record session arms killed (ic-p20-glv and four koblitz17-algebraic). The census therefore tests the small-base exploratory arms, not the leaderboard rows.",
+  "protocol": {
+    "path": null,
+    "blob": null
+  },
+  "code": {
+    "repo": "crypto",
+    "commit": null,
+    "branch": "main",
+    "build": [
+      [
+        "cargo",
+        "build",
+        "--release",
+        "--bin",
+        "sggm_census"
+      ]
+    ]
+  },
+  "resources": {
+    "cpus": 2,
+    "ram_gb": 8,
+    "disk_gb": 4,
+    "gpu": null,
+    "est_core_hours": 8,
+    "est_wall_hours": 8,
+    "notes": "Planning estimate from the thesaurus (about one day, no runs); no measurement."
+  },
+  "run": {
+    "argv": [
+      "target/release/sggm_census",
+      "--out",
+      "{out}/census.json"
+    ],
+    "env": {},
+    "timeout_per_shard_s": 14400
+  },
+  "shards": {
+    "count": 1,
+    "scheme": "single",
+    "params": {},
+    "stop": "all"
+  },
+  "checkpoint": {
+    "file": null,
+    "resume_flag": null
+  },
+  "outputs": {
+    "result_schema": "json",
+    "verify": [
+      "sh",
+      "-c",
+      "echo TODO: recompute one arm's delta by hand from its session record"
+    ],
+    "land": "research/sggm_census_20261201"
+  },
+  "cairn": {
+    "mode": "lab-task",
+    "space": "TBD",
+    "tasks": [
+      "XP-20261201-sggm-delta-census"
+    ],
+    "ttl_s": 86400,
+    "env": {
+      "name": "crypto-verified-tooling",
+      "recipe": "Build from a merged commit of isogeny-labs/crypto with the Rust toolchain of that commit. No environment or task has been published by this card."
+    },
+    "exec": {
+      "cpus": 2,
+      "memory_mb": 8192,
+      "timeout_s": 14400,
+      "sandbox": "auto",
+      "publish": "runs/XP-20261201-sggm-delta-census"
+    },
+    "notes": "Read-only census of committed records; not published to any lab.",
+    "funding": {
+      "units": 131072,
+      "rationale": "Lowest seed-card level: read-only, about a day, and it gates every IC row."
+    }
+  }
+}

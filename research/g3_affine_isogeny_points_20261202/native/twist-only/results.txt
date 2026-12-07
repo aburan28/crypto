@@ -1,0 +1,250 @@
+# twist-only analyzer output (master seed 20261205, B_row 20000, B_prime 200000)
+rows 1000  primes [53, 59, 61, 67, 71, 73, 79, 83, 89, 97]
+sanity: f monic irreducible septic 1000/1000; c == f(t) mod p 1000/1000
+label pairs (stored kappa = chi_p(-1)): {"degenerate+jac": 15, "degenerate+twist": 12, "jac+jac": 241, "jac+twist": 480, "twist+twist": 252}
+outcome S1 twist-only (stored kappa=chi_p(-1)): 264/1000 = 0.2640 [0.2376, 0.2922]
+outcome S2 twist-only (kappa=+1): 260/1000 = 0.2600 [0.2338, 0.2881]
+outcome AGREE kernels carry equal sign (kappa-free, non-degenerate rows): 493/973 = 0.5067 [0.4753, 0.5380]
+twist+twist 252 (0.2590 [0.2325, 0.2874] of 973 non-degenerate rows), degenerate+twist 12, degenerate+degenerate 0
+independence reference: P(twist) per non-degenerate kernel 0.5057 -> q^2 = 0.2557 vs observed twist+twist share 0.2590
+
+## per-prime S1 (twist-only) rate
+p= 53 p%3=2 p%4=1 p%8=5   25/100 = 0.250 [0.175, 0.343]
+p= 59 p%3=2 p%4=3 p%8=3   18/100 = 0.180 [0.117, 0.267]
+p= 61 p%3=1 p%4=1 p%8=5   26/100 = 0.260 [0.184, 0.354]
+p= 67 p%3=1 p%4=3 p%8=3   20/100 = 0.200 [0.133, 0.289]
+p= 71 p%3=2 p%4=3 p%8=7   37/100 = 0.370 [0.282, 0.468]
+p= 73 p%3=1 p%4=1 p%8=1   33/100 = 0.330 [0.246, 0.427]
+p= 79 p%3=1 p%4=3 p%8=7   28/100 = 0.280 [0.201, 0.375]
+p= 83 p%3=2 p%4=3 p%8=3   25/100 = 0.250 [0.175, 0.343]
+p= 89 p%3=2 p%4=1 p%8=1   26/100 = 0.260 [0.184, 0.354]
+p= 97 p%3=1 p%4=1 p%8=1   26/100 = 0.260 [0.184, 0.354]
+heterogeneity across the 10 primes: chi2 = 14.122 (9 df), permutation p = 0.1220 (B=20000)
+charpoly from N1,N2,N3: P(1) == #J on 1000/1000 rows; #J prime 1000/1000; P mod 2 == x^6+x^5+...+1 (Phi_7 mod 2) 1000/1000; a3 != 0 mod p (ordinary) 985/1000; #J divides P(-1) on 0/1000 rows
+e1 = p+1-N1 odd on 1000/1000 rows
+
+## Part B data: necessary condition for an F-stable Lagrangian in J[l] (P = Q Q^dagger mod l), by p mod l and twist-only status (S1)
+l=3 p mod l=1: all rows 217/500 = 0.434 [0.391, 0.478]; twist-only rows 56/133 = 0.421 [0.341, 0.506]
+l=3 p mod l=2: all rows 122/500 = 0.244 [0.208, 0.284]; twist-only rows 36/131 = 0.275 [0.206, 0.357]
+l=5 p mod l=1: all rows 78/200 = 0.390 [0.325, 0.459]; twist-only rows 21/63 = 0.333 [0.229, 0.456]
+l=5 p mod l=2: all rows 60/200 = 0.300 [0.241, 0.367]; twist-only rows 14/46 = 0.304 [0.191, 0.448]
+l=5 p mod l=3: all rows 81/300 = 0.270 [0.223, 0.323]; twist-only rows 26/83 = 0.313 [0.224, 0.419]
+l=5 p mod l=4: all rows 123/300 = 0.410 [0.356, 0.466]; twist-only rows 30/72 = 0.417 [0.310, 0.532]
+l=7 p mod l=1: all rows 32/100 = 0.320 [0.237, 0.417]; twist-only rows 10/37 = 0.270 [0.154, 0.430]
+l=7 p mod l=2: all rows 33/100 = 0.330 [0.246, 0.427]; twist-only rows 11/28 = 0.393 [0.236, 0.576]
+l=7 p mod l=3: all rows 55/200 = 0.275 [0.218, 0.341]; twist-only rows 15/51 = 0.294 [0.187, 0.430]
+l=7 p mod l=4: all rows 77/200 = 0.385 [0.320, 0.454]; twist-only rows 18/45 = 0.400 [0.270, 0.545]
+l=7 p mod l=5: all rows 63/200 = 0.315 [0.255, 0.382]; twist-only rows 19/52 = 0.365 [0.248, 0.501]
+l=7 p mod l=6: all rows 55/200 = 0.275 [0.218, 0.341]; twist-only rows 15/51 = 0.294 [0.187, 0.430]
+
+## omnibus tests (permutation p; row-level features: outcome shuffled within primes; p-mod features: level map shuffled across the 10 primes)
+tests per outcome (non-control features): 17; across the 3 outcomes: 51
+Bonferroni thresholds at alpha 0.05: one outcome 0.00294; three outcomes 0.00098
+
+### outcome S1 twist-only (stored kappa=chi_p(-1))
+control  [control] chi(-f(0)) = chi(norm of a root of f)            stat    4.7605  p 0.03015  raw<0.05:true  bonf(one outcome):false  bonf(three outcomes):false
+feature  p mod 8                                                    stat    8.9928  p 0.07997  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  e1 mod 3                                                   stat    4.5995  p 0.09745  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+control  [control] f[6]==0 (trace of root zero)                     stat    2.8954  p 0.14039  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  e1 mod 5                                                   stat    6.4735  p 0.16394  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+control  [control] chi(f(1))                                        stat    1.9740  p 0.16909  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  #J/p^3 (mean difference)                                   stat    0.0112  p 0.21004  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  e1/sqrt(p) (mean difference)                               stat    0.0782  p 0.28299  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  e1 mod 7                                                   stat    7.1105  p 0.30383  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  PartB: l=7 Lagrangian necessary condition holds            stat    0.5587  p 0.48303  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  (p / #J) Legendre                                          stat    0.2507  p 0.66412  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  p mod 4                                                    stat    0.3294  p 0.68932  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  PartB: l=3 Lagrangian necessary condition holds            stat    0.1440  p 0.70471  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  #J mod 8                                                   stat    1.3658  p 0.71331  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  (#J / p) Legendre                                          stat    0.1836  p 0.71676  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+control  [control] chi(f(-1))                                       stat    0.1737  p 0.71716  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  #J mod 3                                                   stat    0.0870  p 0.77576  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  PartB: l=5 Lagrangian necessary condition holds            stat    0.0116  p 0.93620  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+control  [control] chi(c), c = f(t) (enters the label formula)      stat    0.0183  p 0.94215  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  N1 vs p+1 (sign of e1 = p+1-N1)                            stat    0.0112  p 0.94245  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+control  [control] t mod 2 (random tower parameter)                 stat    0.0054  p 0.94255  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  p mod 3                                                    stat    0.0206  p 0.95330  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  e1 mod 2                                                   stat    0.0000  p 1.00000  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+non-control features with raw p<0.05: 0 of 17 (about 0.9 expected under the global null)
+
+### outcome S2 twist-only (kappa=+1)
+feature  e1 mod 5                                                   stat    7.8307  p 0.09885  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  p mod 8                                                    stat    3.7509  p 0.13930  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  PartB: l=7 Lagrangian necessary condition holds            stat    1.9080  p 0.18349  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+control  [control] chi(-f(0)) = chi(norm of a root of f)            stat    1.7939  p 0.19949  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  #J/p^3 (mean difference)                                   stat    0.0102  p 0.24229  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  e1/sqrt(p) (mean difference)                               stat    0.0816  p 0.25514  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+control  [control] chi(f(-1))                                       stat    0.9788  p 0.34753  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  PartB: l=5 Lagrangian necessary condition holds            stat    0.8538  p 0.35938  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  e1 mod 3                                                   stat    2.0606  p 0.36063  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  e1 mod 7                                                   stat    6.3977  p 0.37633  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  p mod 3                                                    stat    1.0187  p 0.41477  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  #J mod 8                                                   stat    2.4721  p 0.47583  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  p mod 4                                                    stat    0.7484  p 0.50980  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  (#J / p) Legendre                                          stat    0.5081  p 0.51122  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  PartB: l=3 Lagrangian necessary condition holds            stat    0.3456  p 0.59462  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  #J mod 3                                                   stat    0.1822  p 0.71726  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+control  [control] f[6]==0 (trace of root zero)                     stat    0.1890  p 0.74761  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  N1 vs p+1 (sign of e1 = p+1-N1)                            stat    0.1062  p 0.76691  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  (p / #J) Legendre                                          stat    0.0070  p 0.94040  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+control  [control] t mod 2 (random tower parameter)                 stat    0.0070  p 0.94405  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  e1 mod 2                                                   stat    0.0000  p 1.00000  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+control  [control] chi(f(1))                                        stat    0.0010  p 1.00000  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+control  [control] chi(c), c = f(t) (enters the label formula)      stat    0.0000  p 1.00000  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+non-control features with raw p<0.05: 0 of 17 (about 0.9 expected under the global null)
+
+### outcome AGREE kernels carry equal sign (kappa-free, non-degenerate rows)
+control  [control] chi(c), c = f(t) (enters the label formula)      stat    4.0958  p 0.04530  raw<0.05:true  bonf(one outcome):false  bonf(three outcomes):false
+feature  p mod 8                                                    stat    1.9761  p 0.13989  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  p mod 4                                                    stat    0.7531  p 0.17422  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  e1/sqrt(p) (mean difference)                               stat    0.0695  p 0.27929  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  #J/p^3 (mean difference)                                   stat    0.0082  p 0.29834  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+control  [control] chi(-f(0)) = chi(norm of a root of f)            stat    1.0813  p 0.30653  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+control  [control] f[6]==0 (trace of root zero)                     stat    1.5107  p 0.34053  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  #J mod 3                                                   stat    0.6337  p 0.43928  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  N1 vs p+1 (sign of e1 = p+1-N1)                            stat    0.6473  p 0.43938  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  PartB: l=3 Lagrangian necessary condition holds            stat    0.5965  p 0.44098  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+control  [control] chi(f(1))                                        stat    0.5470  p 0.47918  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  p mod 3                                                    stat    0.1748  p 0.52591  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  e1 mod 3                                                   stat    1.2260  p 0.53677  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+control  [control] chi(f(-1))                                       stat    0.3023  p 0.60597  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  #J mod 8                                                   stat    1.8427  p 0.60747  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+control  [control] t mod 2 (random tower parameter)                 stat    0.1334  p 0.74776  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  e1 mod 7                                                   stat    3.4654  p 0.75076  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  PartB: l=5 Lagrangian necessary condition holds            stat    0.0946  p 0.78781  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  (#J / p) Legendre                                          stat    0.0745  p 0.79426  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  PartB: l=7 Lagrangian necessary condition holds            stat    0.0471  p 0.83721  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  e1 mod 5                                                   stat    0.8500  p 0.93160  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  (p / #J) Legendre                                          stat    0.0069  p 0.94710  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+feature  e1 mod 2                                                   stat    0.0000  p 1.00000  raw<0.05:false  bonf(one outcome):false  bonf(three outcomes):false
+non-control features with raw p<0.05: 0 of 17 (about 0.9 expected under the global null)
+
+## level-by-level (level vs all other levels), outcome S1 twist-only (stored kappa=chi_p(-1))
+feature | level | n | events | rate [Wilson 95%] | rest rate | diff [Newcombe 95%] | Fisher p (row-level, ignores per-prime heterogeneity)
+p mod 8 | 3 | 300 | 63 | 0.210 [0.168, 0.260] | 0.287 | -0.077 [-0.132, -0.018] | 0.0122
+[control] chi(-f(0)) = chi(norm of a root of f) | square | 478 | 111 | 0.232 [0.197, 0.272] | 0.293 | -0.061 [-0.115, -0.006] | 0.0313 (control)
+[control] chi(-f(0)) = chi(norm of a root of f) | nonsquare | 522 | 153 | 0.293 [0.256, 0.334] | 0.232 | +0.061 [+0.006, +0.115] | 0.0313 (control)
+p mod 8 | 7 | 200 | 65 | 0.325 [0.264, 0.393] | 0.249 | +0.076 [+0.008, +0.150] | 0.0315
+e1 mod 5 | 0 | 216 | 69 | 0.319 [0.261, 0.384] | 0.249 | +0.071 [+0.004, +0.142] | 0.0447
+e1 mod 3 | 1 | 336 | 102 | 0.304 [0.257, 0.355] | 0.244 | +0.060 [+0.002, +0.119] | 0.0483
+e1 mod 7 | 2 | 147 | 47 | 0.320 [0.250, 0.399] | 0.254 | +0.065 [-0.011, +0.149] | 0.1052
+e1 mod 3 | 0 | 316 | 73 | 0.231 [0.188, 0.281] | 0.279 | -0.048 [-0.104, +0.011] | 0.1227
+[control] f[6]==0 (trace of root zero) | 0 | 990 | 259 | 0.262 [0.235, 0.290] | 0.500 | -0.238 [-0.503, +0.027] | 0.1404 (control)
+[control] f[6]==0 (trace of root zero) | 1 | 10 | 5 | 0.500 [0.237, 0.763] | 0.262 | +0.238 [-0.027, +0.503] | 0.1404 (control)
+[control] chi(f(1)) | nonsquare | 503 | 123 | 0.245 [0.209, 0.284] | 0.284 | -0.039 [-0.094, +0.015] | 0.1730 (control)
+[control] chi(f(1)) | square | 497 | 141 | 0.284 [0.246, 0.325] | 0.245 | +0.039 [-0.015, +0.094] | 0.1730 (control)
+e1 mod 5 | 2 | 180 | 40 | 0.222 [0.168, 0.288] | 0.273 | -0.051 [-0.114, +0.021] | 0.1909
+e1 mod 7 | 5 | 145 | 32 | 0.221 [0.161, 0.295] | 0.271 | -0.051 [-0.118, +0.029] | 0.2221
+e1 mod 5 | 1 | 221 | 51 | 0.231 [0.180, 0.291] | 0.273 | -0.043 [-0.103, +0.024] | 0.2263
+e1 mod 7 | 1 | 166 | 38 | 0.229 [0.172, 0.299] | 0.271 | -0.042 [-0.107, +0.033] | 0.2894
+e1 mod 7 | 3 | 139 | 42 | 0.302 [0.232, 0.383] | 0.258 | +0.044 [-0.032, +0.130] | 0.2996
+#J mod 8 | 7 | 269 | 77 | 0.286 [0.236, 0.343] | 0.256 | +0.030 [-0.030, +0.095] | 0.3329
+e1 mod 7 | 6 | 136 | 31 | 0.228 [0.165, 0.305] | 0.270 | -0.042 [-0.111, +0.041] | 0.3466
+#J mod 8 | 1 | 249 | 60 | 0.241 [0.192, 0.298] | 0.272 | -0.031 [-0.090, +0.034] | 0.3623
+p mod 8 | 1 | 300 | 85 | 0.283 [0.235, 0.337] | 0.256 | +0.028 [-0.031, +0.089] | 0.3893
+PartB: l=7 Lagrangian necessary condition holds | 0 | 685 | 176 | 0.257 [0.226, 0.291] | 0.279 | -0.022 [-0.083, +0.035] | 0.4871
+PartB: l=7 Lagrangian necessary condition holds | 1 | 315 | 88 | 0.279 [0.233, 0.331] | 0.257 | +0.022 [-0.035, +0.083] | 0.4871
+e1 mod 7 | 0 | 129 | 37 | 0.287 [0.216, 0.370] | 0.261 | +0.026 [-0.051, +0.114] | 0.5223
+p mod 4 | 1 | 500 | 136 | 0.272 [0.235, 0.313] | 0.256 | +0.016 [-0.039, +0.070] | 0.6156
+p mod 4 | 3 | 500 | 128 | 0.256 [0.220, 0.296] | 0.272 | -0.016 [-0.070, +0.039] | 0.6156
+e1 mod 5 | 4 | 202 | 56 | 0.277 [0.220, 0.343] | 0.261 | +0.017 [-0.049, +0.088] | 0.6553
+(p / #J) Legendre | square | 517 | 133 | 0.257 [0.221, 0.297] | 0.271 | -0.014 [-0.069, +0.041] | 0.6667
+(p / #J) Legendre | nonsquare | 483 | 131 | 0.271 [0.233, 0.313] | 0.257 | +0.014 [-0.041, +0.069] | 0.6667
+PartB: l=3 Lagrangian necessary condition holds | 0 | 661 | 172 | 0.260 [0.228, 0.295] | 0.271 | -0.011 [-0.070, +0.045] | 0.7054
+PartB: l=3 Lagrangian necessary condition holds | 1 | 339 | 92 | 0.271 [0.227, 0.321] | 0.260 | +0.011 [-0.045, +0.070] | 0.7054
+e1 mod 3 | 2 | 348 | 89 | 0.256 [0.213, 0.304] | 0.268 | -0.013 [-0.068, +0.046] | 0.7067
+(#J / p) Legendre | square | 519 | 140 | 0.270 [0.233, 0.310] | 0.258 | +0.012 [-0.043, +0.066] | 0.7197
+(#J / p) Legendre | nonsquare | 481 | 124 | 0.258 [0.221, 0.299] | 0.270 | -0.012 [-0.066, +0.043] | 0.7197
+[control] chi(f(-1)) | nonsquare | 511 | 132 | 0.258 [0.222, 0.298] | 0.270 | -0.012 [-0.066, +0.043] | 0.7198 (control)
+[control] chi(f(-1)) | square | 489 | 132 | 0.270 [0.232, 0.311] | 0.258 | +0.012 [-0.043, +0.066] | 0.7198 (control)
+#J mod 3 | 1 | 496 | 133 | 0.268 [0.231, 0.309] | 0.260 | +0.008 [-0.046, +0.063] | 0.7746
+#J mod 3 | 2 | 504 | 131 | 0.260 [0.224, 0.300] | 0.268 | -0.008 [-0.063, +0.046] | 0.7746
+p mod 8 | 5 | 200 | 51 | 0.255 [0.200, 0.320] | 0.266 | -0.011 [-0.075, +0.060] | 0.7883
+e1 mod 7 | 4 | 138 | 37 | 0.268 [0.201, 0.348] | 0.263 | +0.005 [-0.069, +0.089] | 0.9173
+PartB: l=5 Lagrangian necessary condition holds | 0 | 658 | 173 | 0.263 [0.231, 0.298] | 0.266 | -0.003 [-0.062, +0.053] | 0.9398
+PartB: l=5 Lagrangian necessary condition holds | 1 | 342 | 91 | 0.266 [0.222, 0.315] | 0.263 | +0.003 [-0.053, +0.062] | 0.9398
+p mod 3 | 1 | 500 | 133 | 0.266 [0.229, 0.306] | 0.262 | +0.004 [-0.051, +0.059] | 0.9428
+p mod 3 | 2 | 500 | 131 | 0.262 [0.225, 0.302] | 0.266 | -0.004 [-0.059, +0.051] | 0.9428
+[control] chi(c), c = f(t) (enters the label formula) | nonsquare | 496 | 130 | 0.262 [0.225, 0.303] | 0.266 | -0.004 [-0.058, +0.051] | 0.9428 (control)
+[control] chi(c), c = f(t) (enters the label formula) | square | 504 | 134 | 0.266 [0.229, 0.306] | 0.262 | +0.004 [-0.051, +0.058] | 0.9428 (control)
+N1 vs p+1 (sign of e1 = p+1-N1) | N1>p+1 | 501 | 133 | 0.265 [0.229, 0.306] | 0.263 | +0.003 [-0.052, +0.057] | 0.9429
+N1 vs p+1 (sign of e1 = p+1-N1) | N1<p+1 | 499 | 131 | 0.263 [0.226, 0.303] | 0.265 | -0.003 [-0.057, +0.052] | 0.9429
+[control] t mod 2 (random tower parameter) | 0 | 517 | 137 | 0.265 [0.229, 0.305] | 0.263 | +0.002 [-0.053, +0.056] | 0.9429 (control)
+[control] t mod 2 (random tower parameter) | 1 | 483 | 127 | 0.263 [0.226, 0.304] | 0.265 | -0.002 [-0.056, +0.053] | 0.9429 (control)
+#J mod 8 | 5 | 224 | 59 | 0.263 [0.210, 0.325] | 0.264 | -0.001 [-0.063, +0.067] | 1.0000
+#J mod 8 | 3 | 258 | 68 | 0.264 [0.214, 0.321] | 0.264 | -0.001 [-0.060, +0.064] | 1.0000
+e1 mod 5 | 3 | 181 | 48 | 0.265 [0.206, 0.334] | 0.264 | +0.001 [-0.065, +0.076] | 1.0000
+non-control level-vs-rest tests: 41; Bonferroni threshold 0.00122; smallest Fisher p 0.0122
+
+## level-by-level (level vs all other levels), outcome AGREE kernels carry equal sign (kappa-free, non-degenerate rows)
+feature | level | n | events | rate [Wilson 95%] | rest rate | diff [Newcombe 95%] | Fisher p (row-level, ignores per-prime heterogeneity)
+[control] chi(c), c = f(t) (enters the label formula) | nonsquare | 482 | 260 | 0.539 [0.495, 0.583] | 0.475 | +0.065 [+0.002, +0.127] | 0.0469 (control)
+[control] chi(c), c = f(t) (enters the label formula) | square | 491 | 233 | 0.475 [0.431, 0.519] | 0.539 | -0.065 [-0.127, -0.002] | 0.0469 (control)
+e1 mod 7 | 0 | 122 | 69 | 0.566 [0.477, 0.650] | 0.498 | +0.067 [-0.027, +0.158] | 0.1759
+p mod 8 | 3 | 294 | 139 | 0.473 [0.416, 0.530] | 0.521 | -0.049 [-0.116, +0.020] | 0.1846
+#J mod 8 | 3 | 252 | 120 | 0.476 [0.415, 0.538] | 0.517 | -0.041 [-0.112, +0.030] | 0.2728
+[control] chi(-f(0)) = chi(norm of a root of f) | nonsquare | 509 | 266 | 0.523 [0.479, 0.566] | 0.489 | +0.033 [-0.029, +0.096] | 0.3050 (control)
+[control] chi(-f(0)) = chi(norm of a root of f) | square | 464 | 227 | 0.489 [0.444, 0.535] | 0.523 | -0.033 [-0.096, +0.029] | 0.3050 (control)
+#J mod 8 | 5 | 214 | 115 | 0.537 [0.471, 0.603] | 0.498 | +0.039 [-0.036, +0.114] | 0.3154
+e1 mod 3 | 1 | 325 | 172 | 0.529 [0.475, 0.583] | 0.495 | +0.034 [-0.033, +0.100] | 0.3414
+[control] f[6]==0 (trace of root zero) | 1 | 10 | 7 | 0.700 [0.397, 0.892] | 0.505 | +0.195 [-0.110, +0.390] | 0.3417 (control)
+[control] f[6]==0 (trace of root zero) | 0 | 963 | 486 | 0.505 [0.473, 0.536] | 0.700 | -0.195 [-0.390, +0.110] | 0.3417 (control)
+e1 mod 3 | 0 | 309 | 150 | 0.485 [0.430, 0.541] | 0.517 | -0.031 [-0.098, +0.036] | 0.3715
+e1 mod 5 | 1 | 213 | 102 | 0.479 [0.413, 0.546] | 0.514 | -0.036 [-0.111, +0.040] | 0.3938
+p mod 4 | 3 | 489 | 241 | 0.493 [0.449, 0.537] | 0.521 | -0.028 [-0.090, +0.035] | 0.4047
+p mod 4 | 1 | 484 | 252 | 0.521 [0.476, 0.565] | 0.493 | +0.028 [-0.035, +0.090] | 0.4047
+N1 vs p+1 (sign of e1 = p+1-N1) | N1>p+1 | 490 | 242 | 0.494 [0.450, 0.538] | 0.520 | -0.026 [-0.088, +0.037] | 0.4418
+N1 vs p+1 (sign of e1 = p+1-N1) | N1<p+1 | 483 | 251 | 0.520 [0.475, 0.564] | 0.494 | +0.026 [-0.037, +0.088] | 0.4418
+#J mod 3 | 2 | 493 | 256 | 0.519 [0.475, 0.563] | 0.494 | +0.026 [-0.037, +0.088] | 0.4419
+#J mod 3 | 1 | 480 | 237 | 0.494 [0.449, 0.538] | 0.519 | -0.026 [-0.088, +0.037] | 0.4419
+PartB: l=3 Lagrangian necessary condition holds | 1 | 329 | 161 | 0.489 [0.436, 0.543] | 0.516 | -0.026 [-0.092, +0.040] | 0.4564
+PartB: l=3 Lagrangian necessary condition holds | 0 | 644 | 332 | 0.516 [0.477, 0.554] | 0.489 | +0.026 [-0.040, +0.092] | 0.4564
+e1 mod 7 | 3 | 136 | 73 | 0.537 [0.453, 0.618] | 0.502 | +0.035 [-0.055, +0.123] | 0.4609
+e1 mod 7 | 5 | 143 | 68 | 0.476 [0.395, 0.557] | 0.512 | -0.037 [-0.124, +0.052] | 0.4689
+[control] chi(f(1)) | square | 484 | 251 | 0.519 [0.474, 0.563] | 0.495 | +0.024 [-0.039, +0.086] | 0.4808 (control)
+[control] chi(f(1)) | nonsquare | 489 | 242 | 0.495 [0.451, 0.539] | 0.519 | -0.024 [-0.086, +0.039] | 0.4808 (control)
+p mod 8 | 5 | 192 | 101 | 0.526 [0.456, 0.595] | 0.502 | +0.024 [-0.055, +0.102] | 0.5733
+e1 mod 7 | 1 | 162 | 79 | 0.488 [0.412, 0.564] | 0.510 | -0.023 [-0.106, +0.061] | 0.6066
+[control] chi(f(-1)) | square | 481 | 248 | 0.516 [0.471, 0.560] | 0.498 | +0.018 [-0.045, +0.080] | 0.6081 (control)
+[control] chi(f(-1)) | nonsquare | 492 | 245 | 0.498 [0.454, 0.542] | 0.516 | -0.018 [-0.080, +0.045] | 0.6081 (control)
+p mod 8 | 7 | 195 | 102 | 0.523 [0.453, 0.592] | 0.503 | +0.021 [-0.058, +0.098] | 0.6313
+e1 mod 7 | 6 | 134 | 65 | 0.485 [0.402, 0.569] | 0.510 | -0.025 [-0.115, +0.065] | 0.6420
+p mod 8 | 1 | 292 | 151 | 0.517 [0.460, 0.574] | 0.502 | +0.015 [-0.053, +0.083] | 0.6753
+p mod 3 | 2 | 485 | 249 | 0.513 [0.469, 0.558] | 0.500 | +0.013 [-0.049, +0.076] | 0.7006
+p mod 3 | 1 | 488 | 244 | 0.500 [0.456, 0.544] | 0.513 | -0.013 [-0.076, +0.049] | 0.7006
+e1 mod 7 | 4 | 135 | 66 | 0.489 [0.406, 0.572] | 0.510 | -0.021 [-0.110, +0.069] | 0.7108
+[control] t mod 2 (random tower parameter) | 0 | 501 | 251 | 0.501 [0.457, 0.545] | 0.513 | -0.012 [-0.074, +0.051] | 0.7485 (control)
+[control] t mod 2 (random tower parameter) | 1 | 472 | 242 | 0.513 [0.468, 0.558] | 0.501 | +0.012 [-0.051, +0.074] | 0.7485 (control)
+e1 mod 5 | 0 | 211 | 109 | 0.517 [0.449, 0.583] | 0.504 | +0.013 [-0.063, +0.088] | 0.7562
+#J mod 8 | 7 | 262 | 135 | 0.515 [0.455, 0.575] | 0.504 | +0.012 [-0.059, +0.082] | 0.7727
+e1 mod 7 | 2 | 141 | 73 | 0.518 [0.436, 0.599] | 0.505 | +0.013 [-0.076, +0.101] | 0.7854
+PartB: l=5 Lagrangian necessary condition holds | 1 | 333 | 171 | 0.514 [0.460, 0.567] | 0.503 | +0.010 [-0.056, +0.076] | 0.7871
+PartB: l=5 Lagrangian necessary condition holds | 0 | 640 | 322 | 0.503 [0.464, 0.542] | 0.514 | -0.010 [-0.076, +0.056] | 0.7871
+(#J / p) Legendre | nonsquare | 468 | 235 | 0.502 [0.457, 0.547] | 0.511 | -0.009 [-0.071, +0.054] | 0.7977
+(#J / p) Legendre | square | 505 | 258 | 0.511 [0.467, 0.554] | 0.502 | +0.009 [-0.054, +0.071] | 0.7977
+PartB: l=7 Lagrangian necessary condition holds | 0 | 662 | 337 | 0.509 [0.471, 0.547] | 0.502 | +0.007 [-0.060, +0.074] | 0.8369
+PartB: l=7 Lagrangian necessary condition holds | 1 | 311 | 156 | 0.502 [0.446, 0.557] | 0.509 | -0.007 [-0.074, +0.060] | 0.8369
+e1 mod 5 | 3 | 175 | 90 | 0.514 [0.441, 0.587] | 0.505 | +0.009 [-0.072, +0.090] | 0.8675
+e1 mod 5 | 2 | 177 | 91 | 0.514 [0.441, 0.587] | 0.505 | +0.009 [-0.072, +0.090] | 0.8681
+e1 mod 5 | 4 | 197 | 101 | 0.513 [0.443, 0.582] | 0.505 | +0.008 [-0.070, +0.085] | 0.8734
+#J mod 8 | 1 | 245 | 123 | 0.502 [0.440, 0.564] | 0.508 | -0.006 [-0.078, +0.066] | 0.8827
+e1 mod 3 | 2 | 339 | 171 | 0.504 [0.451, 0.557] | 0.508 | -0.003 [-0.069, +0.062] | 0.9464
+(p / #J) Legendre | square | 502 | 255 | 0.508 [0.464, 0.551] | 0.505 | +0.003 [-0.060, +0.065] | 0.9489
+(p / #J) Legendre | nonsquare | 471 | 238 | 0.505 [0.460, 0.550] | 0.508 | -0.003 [-0.065, +0.060] | 0.9489
+non-control level-vs-rest tests: 41; Bonferroni threshold 0.00122; smallest Fisher p 0.0469
+
+## negative control: 100 random 3-level features (seeded), full stratified omnibus on S1, B=2000
+false-positive rate: p<0.05 in 4/100, p<0.01 in 2/100 (nominal 5 and 1)
+
+## positive control A: planted effect, Fisher exact, 500/500 split, base rate 0.264, 1000 replicates per delta
+delta 0.03: detection at p<0.05 0.174; at p<0.05/17 0.025
+delta 0.05: detection at p<0.05 0.384; at p<0.05/17 0.094
+delta 0.08: detection at p<0.05 0.809; at p<0.05/17 0.424
+delta 0.10: detection at p<0.05 0.935; at p<0.05/17 0.655
+delta 0.12: detection at p<0.05 0.984; at p<0.05/17 0.858
+delta 0.16: detection at p<0.05 1.000; at p<0.05/17 0.992
+
+## positive control B: end-to-end, real S1 outcome with the outcome re-drawn Bernoulli(0.264+delta) on rows with e1 mod 3 == 0, full omnibus, 40 seeds, B=2000
+delta 0.00: detected at p<0.05 2/40; at p<0.05/17 0/40
+delta 0.10: detected at p<0.05 29/40; at p<0.05/17 13/40
+delta 0.20: detected at p<0.05 40/40; at p<0.05/17 40/40

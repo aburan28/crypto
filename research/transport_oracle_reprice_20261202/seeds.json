@@ -1,0 +1,13 @@
+{
+  "policy": "isogeny-labs/experiment-seeds/v1",
+  "study": "transport_oracle_reprice_20261202",
+  "frozen": "2026-12-02, before any re-priced ratio was computed",
+  "streams": {
+    "census": "none: every base is deterministic (smallest-x points), every count exact enumeration",
+    "reprice_census.py:check_points": {"prng": "python3 random.Random (MT19937)", "seed": "0x00000007", "use": "random points for [N]P=O, zeta action, Velu dual checks only"},
+    "lemma_check.py:targets": {"prng": "python3 random.Random (MT19937)", "seed": "0x01352952", "decimal": 20261202, "n": 300, "use": "targets R in Z/N for the simulator-vs-bruteforce check; check points after"},
+    "AA_window": {"start_x": 5000, "use": "disjoint x-window for the A/A null bases"}
+  },
+  "inputs": "the eight census_*.json of research/isogeny_fibers_20261010/round6/r6_8_transport_oracle/ (curve, isogeny kernels, recorded counts for replay)",
+  "replay": "sh run.sh twice; raw/SHA256SUMS identical (checked for reprice_*.json)"
+}

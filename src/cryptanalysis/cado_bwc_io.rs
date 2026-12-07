@@ -31,7 +31,7 @@ pub fn write_rectangular_system(
     matrix: &mut impl Write,
     rhs: &mut impl Write,
 ) -> io::Result<CadoExportSummary> {
-    if modulus < 3 || modulus >= (1u64 << 63) || !is_prime_u64(modulus) {
+    if !(3..(1u64 << 63)).contains(&modulus) || !is_prime_u64(modulus) {
         return Err(invalid("modulus must be an odd prime below 2^63"));
     }
     if columns == 0 || columns > u32::MAX as usize || rows.len() < columns {
@@ -112,13 +112,13 @@ pub fn verify_rectangular_solution(
     modulus: u64,
     bytes: &[u8],
 ) -> Result<Vec<u64>, &'static str> {
-    if modulus < 3 || modulus >= (1u64 << 63) || !is_prime_u64(modulus) {
+    if !(3..(1u64 << 63)).contains(&modulus) || !is_prime_u64(modulus) {
         return Err("invalid modulus");
     }
     if columns == 0 || rows.len() < columns {
         return Err("CADO solution needs at least as many rows as columns");
     }
-    if bytes.len() % 8 != 0 || bytes.len() / 8 < columns + 1 {
+    if !bytes.len().is_multiple_of(8) || bytes.len() / 8 < columns + 1 {
         return Err("CADO solution has a bad word count");
     }
     let words: Vec<u64> = bytes

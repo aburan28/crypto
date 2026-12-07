@@ -1,0 +1,52 @@
+{
+  "status": 0,
+  "source": "RuntimeOracleComparisonsProbe.lean",
+  "sha256": "b0398ea83218decdb84a3a87046096b61b1c2e698c5c03ee39ce6607f2ff38d2",
+  "command": "lake env lean /workspace/scratch/RuntimeOracleComparisonsProbe.lean",
+  "cwd": "/workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean",
+  "toolchain": "leanprover/lean4:v4.35.0",
+  "frozen_revision": "ba0c4d60d9a0570ca00d70fb7701560c184a99d1",
+  "axiom_log": "warning: mathlib: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/mathlib\nwarning: ECDLP: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/ECDLP\n/workspace/scratch/RuntimeOracleComparisonsProbe.lean:80:18: warning: `if_true` has been deprecated: Use `ite_true` instead\n\nHint: Replace the deprecated name:\n  i\u0335f\u0335_\u0335t\u0335r\u0335u\u0335e\u0335i\u0332t\u0332e\u0332_\u0332t\u0332r\u0332u\u0332e\u0332\n/workspace/scratch/RuntimeOracleComparisonsProbe.lean:84:18: warning: `if_false` has been deprecated: Use `ite_false` instead\n\nHint: Replace the deprecated name:\n  i\u0335f\u0335_\u0335f\u0335a\u0335l\u0335s\u0335e\u0335i\u0332t\u0332e\u0332_\u0332f\u0332a\u0332l\u0332s\u0332e\u0332\n'ECDLP.L78.runtimeDecrM_run' depends on axioms: [propext, Quot.sound]\n'ECDLP.L78.runtimeFinC_run' depends on axioms: [propext, Classical.choice, Quot.sound]\n/workspace/scratch/RuntimeOracleComparisonsProbe.lean:152:8: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead\n\nHint: Replace the deprecated name:\n  i\u0335f\u0335_\u0335p\u0335o\u0335s\u0335i\u0332t\u0332e\u0332_\u0332e\u0332q\u0332_\u0332l\u0332e\u0332f\u0332t\u0332\n/workspace/scratch/RuntimeOracleComparisonsProbe.lean:157:8: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead\n\nHint: Replace the deprecated name:\n  i\u0335f\u0335_\u0335n\u0335e\u0335g\u0335i\u0332t\u0332e\u0332_\u0332e\u0332q\u0332_\u0332r\u0332i\u0332g\u0332h\u0332t\u0332\n'ECDLP.L76.runtimeRepAdd_run' depends on axioms: [propext, Quot.sound]\n'ECDLP.L76.runtimeNlenFlag_run' depends on axioms: [propext, Quot.sound]\n",
+  "scope": "Fixed runtimeFinC computes flag3=[input2<=arity330*(length951+1)] with original scratch3/951/953/954 and cost <=(length951+1)*(2*arity330+2)+8. Fixed runtimeNlenFlag computes flag774=[input2<=arity330*(length782+1)] with original scratch785/786/774 and cost <=arity330*(2*length782+6)+6. Both preserve arrays and every other scalar, including330; no initial-state premises.",
+  "new_endpoints": [
+    "runtimeDecrM_run",
+    "runtimeFinC_run",
+    "runtimeRepAdd_run",
+    "runtimeNlenFlag_run"
+  ],
+  "reuse": [
+    "Original L78.fin_run assembly",
+    "L76.addL_run",
+    "Cmd.loop_inv",
+    "Cmd.loop_cost_le"
+  ],
+  "remaining": [
+    "Runtime power/root computation",
+    "Compose fixed checks and length guard with new width costs",
+    "Parameterized engine expressions",
+    "Adaptive collection and recovery"
+  ],
+  "step_record": {
+    "structure": "Cmd loop invariant for truncated subtraction",
+    "reuse": [
+      "Cmd.loop_inv",
+      "Cmd.loop_cost_le",
+      "L78.fin_run assembly"
+    ],
+    "object": "runtimeDecrM=loop330954(decr953), runtimeFinC replaces decrM m with that fixed block",
+    "order": [
+      "Runtime decrement block",
+      "Preservation330 inside outer loop",
+      "Reuse fin_run semantics and cost"
+    ],
+    "missing": [
+      "Runtime arity in the final guard comparison"
+    ],
+    "fidelity": "Same comparison and same scratch set3/951/953/954; runtime decrement count has same2m+1 cost envelope as unrolled decrM"
+  },
+  "errors": [
+    "Generator initially left two old loop-body annotations and omitted alias normalization; corrected.",
+    "Combined comparison source needed direct L76_Flags import; corrected."
+  ],
+  "limits": "Default limits; standard axioms only; scratch outside integrated2999audit."
+}

@@ -1,0 +1,45 @@
+{
+  "toolchain": "leanprover/lean4:v4.35.0",
+  "mathlib_revision": "cfc55fc58714a59dc06e6e79edc6d1d95140d3c2",
+  "frozen_source": "ba0c4d60d9a0570ca00d70fb7701560c184a99d1",
+  "source_sha256": "870bf49468759b19b643e4a1c660ee8a8f93913d101dc47aaa22b8fbe58000c9",
+  "command": "lake env lean /workspace/scratch/RuntimeMbnChainProbe.lean",
+  "exit_status": 0,
+  "axiom_output": "warning: mathlib: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/mathlib\nwarning: ECDLP: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/ECDLP\n/workspace/scratch/RuntimeMbnChainProbe.lean:1093:43: warning: Variable name `hr` is not explicitly referenced.\n\nHint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:\n  [apply] _hr\n\nNote: This linter can be disabled with `set_option linter.unusedVariables false`\n/workspace/scratch/RuntimeMbnChainProbe.lean:1093:56: warning: Variable name `hL` is not explicitly referenced.\n\nHint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:\n  [apply] _hL\n\nNote: This linter can be disabled with `set_option linter.unusedVariables false`\n/workspace/scratch/RuntimeMbnChainProbe.lean:1094:5: warning: Variable name `h0` is not explicitly referenced.\n\nHint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:\n  [apply] _h0\n\nNote: This linter can be disabled with `set_option linter.unusedVariables false`\n/workspace/scratch/RuntimeMbnChainProbe.lean:1094:22: warning: Variable name `h307` is not explicitly referenced.\n\nHint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:\n  [apply] _h307\n\nNote: This linter can be disabled with `set_option linter.unusedVariables false`\n/workspace/scratch/RuntimeMbnChainProbe.lean:1095:5: warning: Variable name `h12` is not explicitly referenced.\n\nHint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:\n  [apply] _h12\n\nNote: This linter can be disabled with `set_option linter.unusedVariables false`\n/workspace/scratch/RuntimeMbnChainProbe.lean:1110:44: warning: Variable name `hr` is not explicitly referenced.\n\nHint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:\n  [apply] _hr\n\nNote: This linter can be disabled with `set_option linter.unusedVariables false`\n/workspace/scratch/RuntimeMbnChainProbe.lean:1110:57: warning: Variable name `hL` is not explicitly referenced.\n\nHint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:\n  [apply] _hL\n\nNote: This linter can be disabled with `set_option linter.unusedVariables false`\n/workspace/scratch/RuntimeMbnChainProbe.lean:1111:5: warning: Variable name `h307` is not explicitly referenced.\n\nHint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:\n  [apply] _h307\n\nNote: This linter can be disabled with `set_option linter.unusedVariables false`\n/workspace/scratch/RuntimeMbnChainProbe.lean:1112:5: warning: Variable name `h12` is not explicitly referenced.\n\nHint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:\n  [apply] _h12\n\nNote: This linter can be disabled with `set_option linter.unusedVariables false`\n/workspace/scratch/RuntimeMbnChainProbe.lean:1113:5: warning: Variable name `h13` is not explicitly referenced.\n\nHint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:\n  [apply] _h13\n\nNote: This linter can be disabled with `set_option linter.unusedVariables false`\n'TensorBoundaryBounds.edge_runtimeMbnChainCmd_spec' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+  "new_declarations": [
+    "TensorBoundaryBounds.runtimeMbnChainController_spec",
+    "TensorBoundaryBounds.edge_runtimeMbnChainCmd_spec"
+  ],
+  "result": "Fixed sequential program computes original family mbn into scalar13 and chainMax into scalar14, preserves arrays/frame, costs at most M+C+1 where M,C are the checked polynomial component bounds.",
+  "input_contract": "scalar0=L, scalar307=ellOf L, scalar12=family top width; r<=n and L<=10n. Incoming mbn is not supplied.",
+  "scope": "Isolated source proof outside the integrated2999audit; final endpoint axiom closure checks both new declarations.",
+  "limitations": [
+    "Input preparation still supplied",
+    "Physical bit transport, full exponent/schedule and adaptive relation collector integration remain open",
+    "No end-to-end subexponential ECDLP result"
+  ],
+  "step_record": {
+    "structure": "Existing Cmd sequential composition and checked mbn/chain contracts",
+    "theorems": [
+      "edge_runtimeMbnCmd_spec",
+      "runtimeChainCmd_spec",
+      "edge_runtimeChainCmd_cost",
+      "Cmd.run_seq_of_results"
+    ],
+    "assembly": "seq runtimeMbnCmd runtimeChainCmd; reuse shared next-width arithmetic once",
+    "order": [
+      "consolidate unchanged checked declarations",
+      "apply first command frame to second inputs",
+      "compose exact outputs/frame/cost"
+    ],
+    "missing": [
+      "Joint command endpoint only"
+    ],
+    "fidelity": "Inputs length0/depth307/topwidth12 remain supplied; mbn13 is computed; source cost includes both programs and sequencing; no bittransport/full exponent claim",
+    "owner": "Generic command composition endpoint with ECDLP family instance; isolated outside integrated audit"
+  },
+  "errors": [
+    "Direct concrete composition hit kernel recursion limits; local irreducibility alone did not fix it. Abstract command contracts with concrete instantiation passed at default limits.",
+    "Corrected explicit unfolding for command equality and let-block indentation. Four failed logs retained locally."
+  ]
+}

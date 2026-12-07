@@ -1,0 +1,64 @@
+{
+  "schema": "ic-natural-cycle-scaling.seed-manifest/v1",
+  "study_id": "ic-natural-cycle-scaling-20261202",
+  "status": "frozen-before-implementation-and-study-outcomes",
+  "master_seed_hex": "dcf9b6e7e079415ea3b3e460a4d59f82fa962a483e7d5b7fe14965f8255aae3d",
+  "master_seed_derivation": {
+    "algorithm": "SHA-256",
+    "input_encoding": "UTF-8",
+    "input": "isogeny-labs/crypto/ic-natural-cycle-scaling/2026-12-02/v1"
+  },
+  "residual_seed_derivation": {
+    "algorithm": "SHA-256",
+    "input": "UTF-8('ic-natural-cycle-scaling/residual/v1') || 0x00 || master_seed_raw_32_bytes || replicate_id_u16_be",
+    "output": "first_8_digest_bytes_interpreted_as_unsigned_u64_big_endian"
+  },
+  "collector_prng": "source-defined-u64-splitmix64-v1",
+  "seed_width_bits": 64,
+  "query_words_per_replicate": 256,
+  "query_count": 128,
+  "k_values": [42, 84, 126, 168],
+  "replicates": [
+    {"id": 0, "seed_hex": "2dfa7a41ec5742a4"},
+    {"id": 1, "seed_hex": "0a5841f1a68f2722"},
+    {"id": 2, "seed_hex": "6a62279023f6a431"},
+    {"id": 3, "seed_hex": "83da93b6ef4392ac"},
+    {"id": 4, "seed_hex": "0ae01fa446f02b99"},
+    {"id": 5, "seed_hex": "f77bcc357b9649ba"},
+    {"id": 6, "seed_hex": "457ed262f31facfe"},
+    {"id": 7, "seed_hex": "a151bccfaeea62f8"},
+    {"id": 8, "seed_hex": "0eb975668c01434b"},
+    {"id": 9, "seed_hex": "49227221882fe36b"},
+    {"id": 10, "seed_hex": "96bf1dde161984d1"},
+    {"id": 11, "seed_hex": "c7685cab66193f9a"},
+    {"id": 12, "seed_hex": "db3c43bc1f831e4c"},
+    {"id": 13, "seed_hex": "a2168ca04426896d"},
+    {"id": 14, "seed_hex": "b11446d6689baed1"},
+    {"id": 15, "seed_hex": "04409600963f3306"},
+    {"id": 16, "seed_hex": "ffad45b4dd90e80d"},
+    {"id": 17, "seed_hex": "29a4dbd3767c5db3"},
+    {"id": 18, "seed_hex": "cd568dc02f03e218"},
+    {"id": 19, "seed_hex": "6b2d8b32bd0eb6f0"},
+    {"id": 20, "seed_hex": "648e5c8c1393159b"},
+    {"id": 21, "seed_hex": "c06fe66978886dd8"},
+    {"id": 22, "seed_hex": "12e534785a27cb39"},
+    {"id": 23, "seed_hex": "8c69b07d8b905c52"},
+    {"id": 24, "seed_hex": "9464f65eb2315aa9"},
+    {"id": 25, "seed_hex": "17846dda287d422a"},
+    {"id": 26, "seed_hex": "516011b4edcec3e8"},
+    {"id": 27, "seed_hex": "648a148213661d7d"},
+    {"id": 28, "seed_hex": "e67d951a5189f414"},
+    {"id": 29, "seed_hex": "dea302bdbb5b24a0"},
+    {"id": 30, "seed_hex": "0f4aa25a4107d22f"},
+    {"id": 31, "seed_hex": "e0766150a835c2e5"}
+  ],
+  "analysis_stream": {
+    "algorithm": "SHA-256 counter stream",
+    "input": "UTF-8('ic-natural-cycle-scaling/bootstrap/v1') || 0x00 || master_seed_raw_32_bytes || counter_u64_be",
+    "use": "replicate-cluster bootstrap only if the preregistered fit gate passes"
+  },
+  "compatibility_replay": {
+    "seed_hex": "7033315f6d340101",
+    "included_in_inference": false
+  }
+}

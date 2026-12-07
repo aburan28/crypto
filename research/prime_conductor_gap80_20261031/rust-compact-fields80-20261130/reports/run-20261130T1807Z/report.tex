@@ -1,0 +1,43 @@
+\documentclass[10pt]{article}
+\usepackage[margin=.65in]{geometry}
+\usepackage{graphicx,hyperref,amsmath,amssymb,booktabs}
+\begin{document}\sloppy
+\begin{center}{\Large\bfseries Field 239: complete matched endpoint panel}\\20261130T1807Z-conductor80-field239-endpoints-resume-b-l0\\2026-11-30\end{center}
+\noindent\textbf{Observed result.} All 32 synthetic targets complete six measured rounds plus warmup on source E, compact C via its projection and E with projected generator. Native 6,762 rows and 2,240 paired core comparisons pass. Independent GP verifies 1,372 recoveries, 4,704 scalar outputs and 686 IC calls in 6,174 checks; the separate compact replay passes 1,601 root/norm/projection checks. Rust analysis confirms 301,056 scalar calls and 100,352 compact lifts including warmup. Per arm, rho and BSGS recover 192/192 measured targets; bounded signed-two-sum IC B32/cap 10,000 recovers 0/192. All unsuccessful attempts remain in raw data.
+\paragraph{Sizes.} Prime field 239 bits; fixed prime isogeny parameter $\ell=604462909808096348171963$ (80 bits); subgroup $q=2489023279$ (32 bits). These are 32-bit ECDLP instances. The source and compact objects remain distinct. Every core uses PrimeMont4 arithmetic on E; compact validation, projection and recovery are charged separately. The third arm shares the compact arm's projected generator/targets and its exact non-clock core outputs/counters.
+\begin{center}\small\input{solver-table.tex}\end{center}
+\noindent\textbf{Descriptive diagnostics.} Each row has 192 measured calls. Quartiles use linear interpolation at $(n-1)p$, not confidence intervals or independent-sample assumptions. L0 wall clocks are unadmitted; counters overlap and are unpriced. No causal conductor effect, fastest result or speed ratio is inferred.
+\begin{center}\includegraphics[width=\linewidth]{solver-diagnostics.pdf}\end{center}
+\paragraph{Cold boundary.} Each solve includes class/backend construction, subgroup/input validation, solver setup/search/check, recovery and verification. Compact calls additionally build the Miller context, validate roots/norms, project inputs and reproduce recovered compact coordinates. Core wall\_ns is separate from cold\_total\_wall\_ns. Input read, synthetic preparation, serialization/teardown and external GP replay are excluded. Medians of separate intervals are not additive.
+\newpage
+\begin{center}{\Large\bfseries Scalar observations and process provenance}\end{center}
+\noindent Each cell is a recorded median in milliseconds per 64-call batch, with 192 measured batches per arm/scalar. Every compact repetition performs its own lift: 64 lifts per batch. Setup is shared only within that explicitly labeled batch. Core and lift sums remain separately recorded intervals.
+\begin{center}\small\input{scalar-table.tex}\end{center}
+\begin{center}\includegraphics[width=\linewidth]{scalar-diagnostics.pdf}\end{center}
+\paragraph{Matched checks.} Rust independently compares 672 paired solver cores and 1,568 paired scalar cores. All deterministic non-clock outputs/counters match between compact and projected-generator control. Differences from originalE also include the changed generator/walk. These are representation and implementation measurements.
+\paragraph{Original resource-censored segment.} Field1-a ran 17:07:42Z--17:37:46Z under its declared 1,800s cap; native 124, wrapper 1, launcher wall 1,805.377s. All 4,080 complete rows and expected interruption stderr remain in the immutable original archive/closed record1706. The last 216 rows form an incomplete round and are preserved without reuse.
+\paragraph{Qualified successor.} The unchanged binary \texttt{dfb8b6f0} validated the full predecessor and retained 3,864 rows from rounds 0--3: warmup plus three measured rounds. It restarted the entire incomplete round with the same seeds and completed the remaining three measured rounds. Native actual 18:12:29Z--18:33:44Z; wrapper launcher 1,278.546s including replay. Native, both GP checks and wrapper exit 0 with empty stage stderr. The full panel pools actual cold calls from two processes; no single-process wall total is invented. Host AMD EPYC 9V74/local Linux; conditions/cgroup retained, L0 only.
+\paragraph{Earlier evidence.} Independent two-field preparation/point qualification and its reused 64 contexts remain separately scoped. The multiline-loader preparation failure and administrative preflight refusal remain archived. Original field 161 full panel and conventional 44-bit crossing/endpoints are preserved unchanged.
+\newpage
+\begin{center}{\Large\bfseries Requirement status and reproduction}\end{center}
+\begin{center}\begin{tabular}{ll}\toprule
+Requested component&Evidence status\\\midrule
+Local Rust execution&Complete; unchanged binary and frozen cases\\
+32 targets, six measured rounds&Complete; 6,762 rows, both independent GP checks\\
+Different scalars&Seven values, 301,056 actual calls including warmup\\
+Second additional field 244&Prepared/qualified; full measurement not yet started\\
+80-bit prime isogeny parameter&Prime ell certified in preserved source receipt\\
+Global endomorphism-conductor crossing&Source-linked argument; independent review open\\
+Conventional80-bit target equation&Uncomputed; completed conventional milestone 44 bits\\
+High-fidelity wall admission&Open; L0 clocks unadmitted, no speed ratio\\\bottomrule\end{tabular}\end{center}
+\paragraph{Compact equation and cost scope.} The smooth projective normalization of the compact presentation is used, with separate origin. With $s^2=d$, $Y=sC$, $z=A+sB$:
+\[
+dC^2=X^3+a_TX+b_T,\qquad (A+sB)^\ell=f_{\ell,K}(X,sC),\qquad A^2-dB^2=-(X-x_K).
+\]
+Its explicit projection toE is $\Pi=(dX,d^2C)$. The evaluated coordinate-only interface, root lifts and paired transported arithmetic are measured here. The global normalization/genus/descent/dual/End argument is linked separately and remains pending independent mathematical review; point tests do not promote that argument. Conventional actual 80 target Weierstrass coefficients remain uncomputed. Original 80-bit goal completion is not claimed. [pcc:unverified]
+\paragraph{Whole custody.} Completed raw 398,932 B, SHA256\newline
+\texttt{9e2624b71292a922fea4ce8d9574fcb0bc10f61217c7ba98892616bd2a420fb8}. Rust analysis 7,768 B, SHA256\newline
+\texttt{e90ef84770859025ca8c706f5f1d51c11f73d1405229d64ab892775a8eec2888}. Original censored raw 238,964 B remains separately preserved. All member hashes and exact deterministic repacks pass. Owner-authorized whole Git custody is used; no S3 upload or full-root CI-green claim.
+\paragraph{Reproduction.} Extract the full raw and analysis archives into a fresh common parent; run sha256sum -c SHA256SUMS inside each stage. Check source/binary/input hashes and exact commands, UTC/status/environment. Reuse the frozen native analyzer on the independently replayed completed stage; its output is data/analysis.json. The administrative prepare-report.py copies those literals and identities; plot-layout.py lays out the native descriptive values. No Python curve arithmetic, solver or statistics are used. The renderer command labels this 239-bit-field panel. Source revision 8063bae67c and byte-identical input pin 8f34c813 are recorded in raw custody.
+\paragraph{Sources.} Existing fixed 80 two-field qualification, original 161-bit endpoint panel, and source-linked global proof report with primary Miller/Kummer/duality/ordinary-order references. KB unavailable as previously recorded (MCP absent, wrapper127); no novelty/world-record/formal-proof assertion. A green review job on proof PR 6045 had an explicit no-provider-configured annotation and supplies no mathematical sign-off. Field 2 follows under a separately published resource budget with the same full workload.
+\end{document}

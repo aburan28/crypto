@@ -1,0 +1,159 @@
+{
+  "format": "correspondence-assessment-draft-v1",
+  "assessment_state": "draft",
+  "authority": "companion artifact; not a ledger record or mathematical certificate",
+  "source": {
+    "object_uid": "cm19-p43-twist2",
+    "representation_uid": "short-weierstrass-E",
+    "equations": "y\u00b2=x\u00b3+4aT*x+8bT; counts/coefficients unexecuted assertions",
+    "field": "Fp, p=43",
+    "dimension": 1,
+    "subgroup_order": 43
+  },
+  "destination": {
+    "object_uid": "miller3-cubic-per-kernel-line",
+    "representation_uid": "pointed-plane-cubic plus explicit Weierstrass conversion",
+    "equations": "A\u00b3+6AB\u00b2+lambda*A\u00b2U-2lambda*B\u00b2U-yK*U\u00b3=0",
+    "field": "Fp, p=43; evaluator works in Fp2=s\u00b2-2",
+    "dimension": 1,
+    "ambient_group_order": null
+  },
+  "transformation": {
+    "kind": "proposed degree3 elliptic isogeny",
+    "family": "normalized Miller cover with quadratic descent",
+    "degree": 3,
+    "field_of_definition": "Fp",
+    "formulas": "control3.gp lift3; norm root Z=a^e/n^k; dual=(dX,d\u00b2C)",
+    "exceptional_cases": [
+      "origin handled separately",
+      "finite source three-kernel rejected",
+      "zero a/n/linear target denominator invalidate the run"
+    ],
+    "normalization": "t=-x/y, f3=lambda*X+beta-Y monic"
+  },
+  "obligations": {
+    "existence": {
+      "state": "unknown",
+      "evidence": [
+        "control3.gp prepared source, no execution"
+      ],
+      "scope": "specific cubic nonsingularity/counts pending; general smooth normalization not proved here"
+    },
+    "explicit_construction": {
+      "state": "unknown",
+      "evidence": [
+        "control3.gp prepared source, no execution"
+      ],
+      "scope": "concrete degree3 formulas and code; parsing/execution pending"
+    },
+    "map_correctness": {
+      "state": "unknown",
+      "evidence": [
+        "control3.gp prepared source, no execution"
+      ],
+      "scope": "168 independent Velu coordinate comparisons and7396 group laws specified"
+    },
+    "subgroup_preservation": {
+      "state": "unknown",
+      "evidence": [
+        "control3.gp prepared source, no execution"
+      ],
+      "scope": "order43, dual composition3 invertible mod43; execution pending"
+    },
+    "computational_advantage": {
+      "state": "unknown",
+      "evidence": [
+        "control3.gp prepared source, no execution"
+      ],
+      "scope": "no runtime experiment"
+    },
+    "scaling_support": {
+      "state": "unknown",
+      "evidence": [
+        "control3.gp prepared source, no execution"
+      ],
+      "scope": "no large-degree model/control"
+    }
+  },
+  "preservation_certificate": {
+    "identity": "proposed pi o phi=[3]",
+    "kernel_intersection": "order43 coprime3; exact field/count tests pending",
+    "recovery_map": "public projection (dX,d\u00b2C)",
+    "scalar_multiplier": 3,
+    "proof_artifact": null
+  },
+  "mechanism": {
+    "proposed_benefit": "compact quotient-model point evaluation without dense polynomial expansion",
+    "prediction": "unique prescribed-norm root matches same-kernel Velu quotient in all bounded cases",
+    "falsification_condition": "any equation, point, count, full-coordinate or group-law mismatch",
+    "assumptions": [
+      "p43/d2 fixture assertions are checked before controls",
+      "anomalous fixture for geometry only",
+      "no promotion to original80-bit conventional quotient gate"
+    ]
+  },
+  "cost_comparison": {
+    "workload": "geometry control only, no timings",
+    "baseline": "independent PARI ellisogeny/ellisogenyapply same kernel",
+    "units": null,
+    "construction": null,
+    "transfer": null,
+    "destination": null,
+    "recovery": null,
+    "verification": null,
+    "failed_attempts_and_duplicates": "retain entire raw directory including failure",
+    "memory_and_data": "2GiB VM/512MB PARI stack cap; not observed usage",
+    "setup_reuse": null,
+    "uncertainty": null,
+    "evidence_label": "unmeasured"
+  },
+  "controls": [
+    "all4 cyclic lines",
+    "all42 nonzero source points per line",
+    "7396 ordered group laws including origin",
+    "complete plane point counts",
+    "168 root-component mutations",
+    "symbolic Miller norm polynomial identity",
+    "full independent Velu point coordinates after checked scaling"
+  ],
+  "protocol": {
+    "parameter_scope": "ell3/p43/CM19/d2 only",
+    "sample_selection": "complete enumeration, no fitted subset",
+    "stopping_rules": "60s cap, first assertion/stderr/missing output invalidates",
+    "invalidation_rules": "do not retry unchanged; archive partial raw before correction",
+    "hardware_manifest": "run-control.sh records host/cgroup/revision before GP",
+    "execution_route": "existing local GP, only after live44 numerical job completes"
+  },
+  "exploration_boundary": {
+    "families": [
+      "degree3 normalized Miller plane cubic"
+    ],
+    "parameters": "p43 only",
+    "completed_scope": "source/document preparation only",
+    "completeness_claim": "none"
+  },
+  "composition": {
+    "edge_ids": [
+      "candidate-E-to-cover",
+      "candidate-cover-to-E"
+    ],
+    "junction_compatibility": "Fp/Fp2 descent and origin checks pending",
+    "weakest_open_obligation": "executable coordinate/control correctness"
+  },
+  "sources": [
+    "https://math.mit.edu/classes/18.783/2022/LectureSlides23.pdf",
+    "https://mathe2.uni-bayreuth.de/stoll/papers/p-descent-long.pdf",
+    "https://arxiv.org/pdf/1010.3334",
+    "https://stacks.math.columbia.edu/tag/03PK"
+  ],
+  "open_obligations": [
+    "execute archived bounded GP control",
+    "nonanomalous degree19 control",
+    "Rust port and independent parity",
+    "general odd-degree smooth normalization/descent/dual proof",
+    "conventional large-degree quotient coefficients",
+    "original80-bit crossing and endpoints"
+  ],
+  "recommended_next_action": "publish frozen sources then run once after44 probe completion",
+  "official_status_change": "none"
+}

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="880" viewBox="0 0 1600 880" role="img" aria-labelledby="title desc">
+<title id="title">E40 Dickson coordinate filter: exact toy rows and explicit discovery cost</title>
+<desc id="desc">The source-frozen Rust control tested 14976 middle joins across 18 partitions, emitted 25 distinct rows with rank 18 of 18, and descended a held-out coordinate target. It explicitly enumerated all candidate middle pairs, so this is not a fast extractor. Producer SHA-256 a97f6511fca643b21d397bf63b92131e43466f8665869f19336febe656ce3520; verifier SHA-256 a7210665afa38399c053d5e57a54a8bdb19676e097d35538ae981159bb65669b; panel SHA-256 4b42af1eff32947fece9c0f0d03042430ac6e5d16a17fe3677eef71eac44b9d6.</desc>
+<rect width="1600" height="880" fill="#f6f8fb"/>
+<text x="66" y="70" font-family="DejaVu Sans,Arial,sans-serif" font-size="31" font-weight="700" fill="#132a44">D512 coordinate filter: valid rows, costly discovery</text>
+<text x="68" y="110" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" fill="#40546a">E: y² = x³ − 3x + 40 over F₈₁₉₁ · D32 base · one frozen Rust panel</text>
+
+<rect x="60" y="150" width="1480" height="415" rx="18" fill="white" stroke="#d7e1ed"/>
+<text x="86" y="190" font-family="DejaVu Sans,Arial,sans-serif" font-size="20" font-weight="700" fill="#132a44">One of 18 fixed partitions</text>
+<rect x="86" y="215" width="270" height="108" rx="13" fill="#e9f3f9" stroke="#9fc8df"/>
+<text x="106" y="252" font-family="DejaVu Sans,Arial,sans-serif" font-size="21" font-weight="700" fill="#115378">Four signed pair lists</text>
+<text x="106" y="288" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#31556b">24 · 24 · 16 · 16 entries</text>
+<path d="M365 268 H410" stroke="#678aa4" stroke-width="4" marker-end="url(#arrow)"/>
+<rect x="420" y="215" width="270" height="108" rx="13" fill="#fff0e4" stroke="#e9ad77"/>
+<text x="440" y="252" font-family="DejaVu Sans,Arial,sans-serif" font-size="21" font-weight="700" fill="#9d4a13">Explicit middle joins</text>
+<text x="440" y="288" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#765032">576 first + 256 second</text>
+<path d="M699 268 H744" stroke="#678aa4" stroke-width="4" marker-end="url(#arrow)"/>
+<rect x="754" y="215" width="280" height="108" rx="13" fill="#f0eafa" stroke="#b69edc"/>
+<text x="774" y="252" font-family="DejaVu Sans,Arial,sans-serif" font-size="21" font-weight="700" fill="#61418b">Coordinate tests</text>
+<text x="774" y="288" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#66557b">T and translated R − T</text>
+<path d="M1043 268 H1088" stroke="#678aa4" stroke-width="4" marker-end="url(#arrow)"/>
+<rect x="1098" y="215" width="410" height="108" rx="13" fill="#e7f4ed" stroke="#9bceb0"/>
+<text x="1118" y="252" font-family="DejaVu Sans,Arial,sans-serif" font-size="21" font-weight="700" fill="#26764b">Exact eight-leaf witnesses</text>
+<text x="1118" y="288" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#37684c">Row IDs checked against full census</text>
+<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="7" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#678aa4"/></marker></defs>
+<line x1="86" y1="353" x2="1508" y2="353" stroke="#d7e1ed"/>
+<text x="94" y="393" font-family="DejaVu Sans,Arial,sans-serif" font-size="19" fill="#40546a">All 14,976 middle pairs were found and tested before the filter could keep a match.</text>
+<text x="94" y="438" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#40546a">Filter hits: 750 first · 319 translated second · 1,448 sign-blind proxy candidates</text>
+<text x="94" y="480" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#40546a">26 row occurrences → 25 distinct rows · rank 18/18 over F₅₉ · section u values all from pinned census metadata</text>
+<text x="94" y="522" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#40546a">Held-out Q by coordinates: 256 query joins including misses → recovered d = 21 mod 59, verified by point multiplication</text>
+
+<rect x="60" y="590" width="1480" height="228" rx="18" fill="#132a44"/>
+<text x="88" y="635" font-family="DejaVu Sans,Arial,sans-serif" font-size="21" font-weight="700" fill="white">M61/B4096 extrapolation for the same balanced eight-chunk design</text>
+<text x="88" y="681" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" fill="#d7e8f7">Pair lists: 258,064 · 258,064 · 258,064 · 257,048   |   K = 2⁴³</text>
+<text x="88" y="721" font-family="DejaVu Sans,Arial,sans-serif" font-size="22" font-weight="700" fill="#ffcf99">132,931,863,168 explicit joins per partition</text>
+<text x="88" y="761" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#d7e8f7">Uniform-lift model: 0.00731 rows per partition. A compact predicate does not make an Õ(B²) extractor.</text>
+<text x="65" y="856" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" fill="#61758a">Exact toy counts and held-out target: independent native verifier. M61 relation yield: model only. No matched-rho claim.</text>
+</svg>

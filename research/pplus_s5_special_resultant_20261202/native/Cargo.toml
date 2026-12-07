@@ -1,0 +1,22 @@
+[package]
+name = "pplus-s5-special-resultant"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "special-resultant-candidate"
+path = "src/bin/special_resultant_candidate.rs"
+
+[[bin]]
+name = "special-resultant-verify"
+path = "src/bin/special_resultant_verify.rs"
+
+[[bin]]
+name = "special-resultant-analyze"
+path = "src/bin/special_resultant_analyze.rs"
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+panic = "abort"

@@ -64,6 +64,15 @@ cofactor is prime? = false (Miller-Rabin)
 The 216-bit composite cofactor remains unfactored at 10⁶ Pollard
 rho iterations — needs ECM or NFS for further extraction.
 
+> **Correction (2026-12-03).** The 216-bit cofactor factors as
+> `1428624589419343516204097 · 46523541035814968339936406074986559003387`
+> (p25 · p41, both ECPP-certified), so `|D|` is squarefree, `f_π = 1`,
+> `End(E) = O_K` and `D_K = t² − 4p` (258 bits). The class number is
+> `log₂ h(O_K) ≈ 126.87` (Euler product), within `[123.74, 131.54]` under
+> GRH, with `16 | h`; the `O(2^125)` below is not a Brauer–Siegel value.
+> See `research/nist_prime_cm_structure_20261203/REPORT.md` and
+> `docs/guides/P256_PROPERTIES.md` §2.
+
 So `|D|`'s smooth-prime structure is `3 · 5 · 456597257999 = 6849958869985`
 (approximately 43 bits).  The remaining 215+ bits is "generic random
 big number" structure consistent with a random-curve discriminant.

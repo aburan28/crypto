@@ -1,0 +1,20 @@
+{
+  "schema": "research-figure-data/v1",
+  "note": "Every value is copied from a recorded study output of the Rust exact optimiser. Nothing is computed here. Sources: W10 = crypto:research/lit2026_w10_s5_coppersmith_20261011/README.md (2026-10-11); item05 = crypto:research/ic_next10_20261014/05-multipoly-lattice/README.md and reports/run-20261014T1905Z/lp.md (2026-10-14).",
+  "target": { "label": "m = 4 oracle target δ = 1/5 = 0.2 (gate, FINAL-VERDICTS 2026-11-05)", "value": 0.2, "color": "#b8322a" },
+  "bars": [
+    { "label": "S₃, single polynomial (limit 1/6)", "value": 0.1666666667, "display": "1/6 = 0.16667", "color": "#33415c", "source": "W10 verdict; box limit reproduced to 1e-12 in item05" },
+    { "label": "S₃ pair sharing one unknown, ℓ = 12 (finite ℓ)", "value": 0.167558, "display": "0.167558 (single: 0.154789)", "color": "#6b7a90", "source": "item05 lp.md, V3 S3 pair s=1, ℓ = 12" },
+    { "label": "S₄, single polynomial (limit 1/24)", "value": 0.0416666667, "display": "1/24 = 0.041667", "color": "#33415c", "source": "W10 verdict" },
+    { "label": "S₅ family ceiling, top-corner leading monomials", "value": 0.03125, "display": "1/32 = 0.03125", "color": "#b8860b", "source": "item05 §3: every monomial set, multiplicity ℓ and sublattice" },
+    { "label": "S₅, three targets sharing two summands", "value": 0.01398, "display": "0.01398 (1.12×)", "color": "#6b7a90", "source": "item05 verdict: best variant" },
+    { "label": "S₅, two targets sharing three summands", "value": 0.01361, "display": "0.01361", "color": "#6b7a90", "source": "item05 verdict: s = 3" },
+    { "label": "S₅, two targets sharing one summand", "value": 0.01313, "display": "0.01313", "color": "#6b7a90", "source": "item05 verdict: s = 1" },
+    { "label": "S₅, single polynomial (limit 1/80)", "value": 0.0125, "display": "1/80 = 0.0125", "color": "#33415c", "source": "W10 verdict" }
+  ],
+  "footnote": [
+    "Dark bars: single-polynomial limits (W10). Grey bars: recorded multi-polynomial / shared-target variants (IC next-10 item 05). Gold: the family ceiling proved in item 05 §3.",
+    "Item 05 verdict: NEGATIVE. No variant reaches a δ at which relation collection beats rho; at m = 4 every sharing pattern leaves the (r − ½)/(n − 1) < δ < 1/4 window empty.",
+    "These are asymptotic or finite-ℓ lattice bounds, not measured recovery rates; the LLL gain for the S₃ pair was not significant (Fisher p = 0.09 and 0.14)."
+  ]
+}

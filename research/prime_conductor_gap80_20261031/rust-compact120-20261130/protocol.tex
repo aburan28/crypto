@@ -1,0 +1,29 @@
+\documentclass[10pt]{article}
+\usepackage[margin=.8in]{geometry}
+\usepackage{amsmath,amssymb,hyperref,booktabs}
+\begin{document}
+\title{Local120: prime compact-isogeny construction}
+\author{Synthetic inputs; source-frozen qualification}
+\date{2026-11-30}\maketitle
+\noindent No 120-bit candidate has been searched or evaluated at this pre-execution snapshot. The original 80-bit acceptance criteria remain unchanged. This trial extends the existing Rust constructor within its declared 120-bit degree and 256-bit field bounds, retaining the 32-bit subgroup $q=2489023279$.
+\[
+p=5\ell^2-\ell+1,\quad N_T=5\ell^2,\quad N_E=5\ell^2-2\ell+4.
+\]
+\noindent Search the two CRT classes $\ell=(1\pm\sqrt{-19})/5\pmod q$ and $\ell=43\pmod {80}$ in descending merged order below $2^{120}-1$. Freeze 20,000 attempts, 120seconds and 16 fixed Miller--Rabin bases. The filter does not certify primality. Exact GP checks must certify the first joint survivor, both curve orders, ordinary trace, explicit CM5 endomorphism and nonstable kernel.
+
+\medskip\noindent The pipeline then evaluates 32 nonkernel images using the unchanged Rust constructor and independently replays every actual Miller instruction, norm/root/projection tuple and 64 corrupted roots in GP. Prime/composite/pseudoprime and historical certified-family filter controls precede search. A failed stage stops the trial; keep every transcript, partial result and command/UTC/status receipt.
+
+\begin{center}\begin{tabular}{lr}\toprule
+Stage&Frozen cap(seconds)\\\midrule
+Offline Rust build / filter controls&180 / 30\\
+Rust candidate search&120\\
+GP generation / independent source replay&300 / 300\\
+Unchanged Rust32-image evaluation&300\\
+Literal audit encoding / independent GP image replay&30 / 120\\\bottomrule
+\end{tabular}\end{center}
+\noindent One numerical process at a time; 4 GiB virtual memory, 512 MB GP stack. Exact source/input/binary hashes and whole authorized Git custody are retained. No S3 upload or admitted performance clock is claimed.
+
+\medskip\noindent\textbf{Scope and open obligations.} Qualification success is not an independently reviewed global conductor proof. Pointed normalization, quadratic twist, dual-kernel and End inference retain their review obligation; conventional target Weierstrass coefficients and separately frozen matched endpoint measurements remain open. Preserve historical null/false flags. The canonical conventional crossing remains 44 bits. No 120-bit ECDLP security, speedup, world-record, PCC promotion or original-goal completion is implied. [pcc:unverified]
+
+\medskip\noindent\textbf{Sources read.} Existing actual80 source/native/auditor artifacts; Donnelly2003\S2.2pp32--34, arbitrary-field Pic0/Kummer dual description; Sutherland, \emph{Isogeny volcanoes}, arXiv1208.5370v3\S\S2.7--2.9/Theorem7, ordinary order/kernel alternatives; MIT2022 Lecture13, ordinary endomorphism algebra/order bounds. These support existing hypotheses and do not supply instance sign-off. KB unavailable (tools absent; wrapper127); pinned repository and directly read primary sources supply the fallback. Protocol.md retains exact scope and methods; source.sha256 binds executable inputs before execution.
+\end{document}

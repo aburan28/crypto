@@ -1,0 +1,33 @@
+{
+  "source_sha256": "5c2d0cd69682fab2b281df1bdbf7266455344f187a92b071173d127de6cfc0e0",
+  "command": "lake env lean /workspace/scratch/RuntimeNextWidthProbe.lean",
+  "exit_status": 0,
+  "axiom_output": "warning: mathlib: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/mathlib\nwarning: ECDLP: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/ECDLP\n'Factoring.Aux.runtimeLnE_eval' depends on axioms: [propext]\n'Factoring.Aux.runtimeLnE_bdd' depends on axioms: [propext, Quot.sound]\n'Factoring.Aux.runtimeLnE_cost' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.runtimeLnCmd_spec' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+  "result": "Fixed compiled next-width arithmetic exactly Lnext, frame/arrays preserved, polynomial source cost from numeric bound R; no DeepReq or lvlV premise.",
+  "scope": "Isolated upstream candidate, outside integrated2999audit; not yet substituted into mlogBody",
+  "toolchain": "leanprover/lean4:v4.35.0",
+  "mathlib_revision": "cfc55fc58714a59dc06e6e79edc6d1d95140d3c2",
+  "frozen_source": "ba0c4d60d9a0570ca00d70fb7701560c184a99d1",
+  "step_record": {
+    "structure": "Existing Ex, Bdd, Cmd and Wr",
+    "theorem_used": "cost_le_of_Bdd and comp_spec",
+    "instance": "runtimeLnE 43 44 40, comp result101 scratch1000",
+    "source": "EngineGroup.Lnext/Umax; EngineLevelEx.LnE; UniLevelV.lvlVals contains unused K^G; UniSet.lvlV exponential bound; EngineCostDeep.LevelReq includes unrelated exponential values",
+    "assembly": "fixed mul/add/div expression followed by existing compiler; exact Lnext by arithmetic normalization, Bdd then cost_le_of_Bdd then comp_spec",
+    "missing_components": [
+      "Value-envelope proof for direct runtime next width (checked in probe)",
+      "Replacement in mlogBody and weaker full-loop envelope (still open)"
+    ],
+    "inheritance": {
+      "semantics": "Ex.eval and existing Lnext formula",
+      "cost": "cost_le_of_Bdd",
+      "command": "comp_spec",
+      "arrays_and_frame": "comp_spec"
+    },
+    "fidelity": "Cost polynomial in numeric bound R; not yet input-bit-length subexponential or a completed new mlog loop. No DeepReq/lvlV assumptions in this component.",
+    "opening": "New straight-line arithmetic primitive opened for evaluation and Bdd; no applicable literal-free cost theorem for this new variable-input expression was found in reviewed scope.",
+    "axioms": "Checked separately; no new limits or trust settings",
+    "kb": "Previously unavailable; scoped primary-source fallback, no novelty claim."
+  },
+  "failure": "First eval proof needed multiplication normalization; nlinarith Bdd proof exhausted default heartbeat limit. Replaced with ring_nf and omega, no raised limits."
+}

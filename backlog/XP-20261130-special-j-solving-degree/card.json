@@ -1,0 +1,107 @@
+{
+  "schema": "backlog.card/v1",
+  "id": "XP-20261130-special-j-solving-degree",
+  "title": "Measure the first-fall and MutantXL degree of the prime-field Semaev system at j = 0 and j = 1728 against generic j at fixed order",
+  "created": "2026-11-30",
+  "authors": [
+    "verified-tooling survey lane"
+  ],
+  "status": "draft",
+  "status_note": "Draft with a frozen protocol. Two first passes (exploratory, 2026-12-01): (1) the counted F4 cost does not favour j = 0 (1.44–1.66× the matched generic at m = 3, B = 8, identical degree); (2) the deficit-profile first-fall degree is identical between j-classes at matched order (13/17 at m = 2, B = 6/8, both primes; 18/20 at m = 3, B = 6/8), with only a one-degree drop on SAT cells. The matched-generic panels (three generics per special curve) are null at m=2 (B=6/8, two primes) and at m=3 (B=6/8, p=1009). Records: research/special_j_degree_20261130/ and its deficit/ subdirectory. The full protocol run (more curves, three primes, planted targets) remains open.",
+  "blocked_on": [
+    "note:The thesaurus entry lives in isogeny-labs/workspace:docs/ic-thesaurus/structure-generic.md ('Special-j curves and S3 support'); no checked-in example measures the prime-field first-fall/MutantXL degree at fixed order yet."
+  ],
+  "links": {
+    "lead": "research/summation_polynomial_alternatives_20261130/ADDENDUM_lab_thesaurus_20261201.md",
+    "notes": [
+      "research/special_j_degree_20261130/README.md",
+      "research/summation_polynomial_alternatives_20261130/ADDENDUM_lab_thesaurus_20261201.md",
+      "research/summation_polynomial_alternatives_20261130/SURVEY.md",
+      "research/volcano_ecdlp_census_followup_20261023/README.md"
+    ],
+    "prs": []
+  },
+  "question": "At fixed group order N, does the prime-field Semaev system for a j = 0 or j = 1728 curve have a lower first-fall and MutantXL closure degree, and a lower counted F4 cost, than a generic-j curve of the same order?",
+  "decision_value": "The lab's thesaurus records this as OPEN-NEXT-STEP and the only Part-1 lead aimed at the solving degree rather than the yield. The measured yield/wall side loses to rho-cubic (89–141× on the V5 crater), and the survey measured only the Macaulay memory split from the automorphism weights (2.2×). A degree drop at fixed N would be the first representation effect on solving degree not excluded by the x-line universality; a null closes the lead.",
+  "protocol": {
+    "path": "PROTOCOL.md",
+    "blob": "380e6da7c19693933924565f741abca283985ef3"
+  },
+  "code": {
+    "repo": "crypto",
+    "commit": null,
+    "branch": "main",
+    "build": [
+      [
+        "cargo",
+        "build",
+        "--release",
+        "--example",
+        "special_j_degree"
+      ]
+    ]
+  },
+  "resources": {
+    "cpus": 2,
+    "ram_gb": 16,
+    "disk_gb": 8,
+    "gpu": null,
+    "est_core_hours": 8,
+    "est_wall_hours": 8,
+    "notes": "Estimate: four matched-order families (generic, j=0, j=1728, and a control) times three sizes, MutantXL closure at small N; no value measured. MutantXL is a calibrated F4 proxy, so the F4 cost must be counted in a second arm."
+  },
+  "run": {
+    "argv": [
+      "target/release/examples/special_j_degree",
+      "--json",
+      "{out}/records.json"
+    ],
+    "env": {
+      "RAYON_NUM_THREADS": "1"
+    },
+    "timeout_per_shard_s": 14400
+  },
+  "shards": {
+    "count": 1,
+    "scheme": "single",
+    "params": {},
+    "stop": "all"
+  },
+  "checkpoint": {
+    "file": null,
+    "resume_flag": null
+  },
+  "outputs": {
+    "result_schema": "json",
+    "verify": [
+      "sh",
+      "-c",
+      "echo TODO independent check: recompute the closure degree from the recorded systems with f4_fp and compare"
+    ],
+    "land": "research/special_j_degree_20261130"
+  },
+  "cairn": {
+    "mode": "lab-task",
+    "space": "TBD",
+    "tasks": [
+      "XP-20261130-special-j-solving-degree"
+    ],
+    "ttl_s": 86400,
+    "env": {
+      "name": "crypto-verified-tooling",
+      "recipe": "Build from a merged commit of isogeny-labs/crypto with the Rust toolchain of that commit. No environment or task has been published by this card."
+    },
+    "exec": {
+      "cpus": 2,
+      "memory_mb": 16384,
+      "timeout_s": 14400,
+      "sandbox": "auto",
+      "publish": "runs/XP-20261130-special-j-solving-degree"
+    },
+    "notes": "Toy sizes only; the closure is a proxy for F4 and must be paired with a counted F4 arm. Not published to any lab.",
+    "funding": {
+      "units": 131072,
+      "rationale": "Lowest seed-card level: about eight core-hours, and it decides the only open representation lead aimed at the solving degree."
+    }
+  }
+}

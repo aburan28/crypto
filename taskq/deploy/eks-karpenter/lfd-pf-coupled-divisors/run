@@ -1,0 +1,168 @@
+#!/usr/bin/env bash
+# One frozen, zero-retry coupled-divisor panel with durable partial outcomes.
+set -euo pipefail
+[[ $# == 2 ]] || { echo 'usage: run METADATA_REVISION BUILD_INFO_SHA256' >&2; exit 2; }
+metadata_revision=$1
+expected_build=$2
+[[ "$metadata_revision" =~ ^[a-f0-9]{40}$ && "$expected_build" =~ ^[a-f0-9]{64}$ ]]
+bundle=${LFD_PF_COUPLED_BUNDLE_DIR:-/opt/isolab/lfd-pf-coupled-divisors}
+output=${LFD_PF_COUPLED_OUTPUT_DIR:-${ISOLAB_OUTPUT_DIR:?}}
+results_uri=${ISOLAB_RESULTS_URI:?}
+[[ "$results_uri" == s3://isolab-results-104186811093-us-east-2/runs/* ]]
+[[ -d "$bundle" && ! -e "$output" ]]
+mkdir -p "$output"
+child=''
+raw_completed=false
+analysis_completed=false
+finish() {
+  local status=$?
+  trap - EXIT
+  set +e
+  jq -n --argjson status "$status" --arg metadata "$metadata_revision" \
+    --argjson raw "$raw_completed" --argjson analysis "$analysis_completed" \
+    '{schema:"lfd-pf-coupled-divisors-job-exit/v1",exit_status:$status,
+      metadata_revision:$metadata,raw_panel_completed:$raw,
+      preliminary_analysis_completed:$analysis,retries:0}' > "$output/job-exit.json" || status=92
+  (
+    cd "$output" || exit 1
+    : > SHA256SUMS
+    # shellcheck disable=SC2094 # The just-created manifest is explicitly excluded.
+    find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS
+  ) || status=92
+  aws s3 cp "$output/" "$results_uri" --recursive --only-show-errors || exit 91
+  exit "$status"
+}
+trap finish EXIT
+stop_child() {
+  local status=$1 pid=${child:-}
+  trap '' TERM INT
+  [[ -n "$pid" ]] && {
+    kill -KILL -- "-$pid" "$pid" 2>/dev/null || true
+    wait "$pid" 2>/dev/null || true
+  }
+  exit "$status"
+}
+trap 'stop_child 143' TERM
+trap 'stop_child 130' INT
+
+(cd "$bundle" && sha256sum -c bundle.sha256) > "$output/bundle-check.txt"
+[[ $(sha256sum "$bundle/build-info.json" | cut -d' ' -f1) == "$expected_build" ]]
+jq -e --arg revision "$metadata_revision" '
+  .schema=="lfd-pf-coupled-divisors-build/v1"
+  and .metadata_revision==$revision
+  and .source_repository=="https://github.com/isogeny-labs/crypto"
+  and .target=="x86_64-unknown-linux-musl"
+  and .scientific_run_executed==false
+  and (.instrument_revision|test("^[a-f0-9]{40}$"))
+  and (.binary_sha256|test("^[a-f0-9]{64}$"))
+' "$bundle/build-info.json" >/dev/null
+binary=$bundle/bin/lfd-pf-coupled-divisors
+protocol=$bundle/metadata/protocol.json
+gnu_time=${LFD_GNU_TIME:-/usr/bin/time}
+[[ "$gnu_time" == /* && -x "$gnu_time" ]]
+if [[ -x "$bundle/bin/rustc" ]]; then
+  export LFD_RUSTC_VERSION_FILE="$bundle/instrument/rustc-version.txt"
+  export PATH="$bundle/bin:$PATH"
+fi
+[[ $(sha256sum "$binary" | cut -d' ' -f1) == "$(jq -er .binary_sha256 "$bundle/build-info.json")" ]]
+[[ $(sha256sum "$protocol" | cut -d' ' -f1) == "$(jq -er .protocol_file_sha256 "$bundle/build-info.json")" ]]
+[[ $(sha256sum "$bundle/metadata/deployment-amendment.json" | cut -d' ' -f1) == \
+  "$(jq -er .deployment_amendment_sha256 "$bundle/build-info.json")" ]]
+[[ $(jq -er .freeze.commit "$protocol") == "$(jq -er .instrument_revision "$bundle/build-info.json")" ]]
+cp "$bundle/build-info.json" "$bundle/metadata-source.sha256" "$bundle/instrument-source.sha256" \
+  "$bundle/inventory.json" "$protocol" "$bundle/metadata/deployment-amendment.json" "$output/"
+[[ -f "$bundle/runtime-packages.txt" ]] && cp "$bundle/runtime-packages.txt" "$output/"
+
+allowed=$(awk '/^Cpus_allowed_list:/ {print $2}' /proc/self/status)
+first_range=${allowed%%,*}
+selected_cpu=${first_range%%-*}
+[[ "$selected_cpu" =~ ^[0-9]+$ ]]
+printf '%s\n' "$allowed" > "$output/cpus-allowed-list.txt"
+printf '%s\n' "$selected_cpu" > "$output/selected-cpu.txt"
+export RAYON_NUM_THREADS=1
+export OMP_NUM_THREADS=1
+
+run_timed() {
+  local name=$1
+  shift
+  set +e
+  setsid "$gnu_time" \
+    -f '{"wall_seconds":%e,"user_seconds":%U,"system_seconds":%S,"max_rss_kib":%M,"exit_code":%x}' \
+    -o "$output/$name-cost.json" taskset -c "$selected_cpu" "$@" \
+    > "$output/$name.stdout" 2> "$output/$name.stderr" &
+  child=$!
+  wait "$child"
+  local status=$?
+  child=''
+  set -e
+  printf '%s\n' "$status" > "$output/$name-EXIT_CODE.txt"
+  return "$status"
+}
+
+run_timed inventory "$binary" inventory
+jq -e '.schema=="lfd-pf-coupled-inventory/v1"' "$output/inventory.stdout" >/dev/null
+
+inputs=$(jq -c '.inputs // .extensions' "$protocol")
+master_seed=$(jq -er '.master_seed' <<< "$inputs")
+targets=$(jq -er '.target_counts_per_curve.natural' <<< "$inputs")
+slice_retries=$(jq -er '.slice_retries' <<< "$inputs")
+timeout_ms=$(jq -er '.attempt_budget.timeout_ms' <<< "$inputs")
+max_degree=$(jq -er '.attempt_budget.max_degree' <<< "$inputs")
+max_pairs=$(jq -er '.attempt_budget.max_pairs' <<< "$inputs")
+max_symbolic=$(jq -er '.attempt_budget.max_symbolic_monomials' <<< "$inputs")
+max_matrix=$(jq -er '.attempt_budget.max_matrix_entries' <<< "$inputs")
+run_id="isolab-${ISOLAB_JOB_ID:-${ISOLAB_JOB_NAME:-command-job}}"
+jq -n --arg run_id "$run_id" --argjson master "$master_seed" --argjson targets "$targets" \
+  --argjson retries "$slice_retries" --argjson timeout "$timeout_ms" --argjson degree "$max_degree" \
+  --argjson pairs "$max_pairs" --argjson symbolic "$max_symbolic" --argjson matrix "$max_matrix" \
+  '{panel:"pilot",run_id:$run_id,master_seed:$master,targets_per_kind:$targets,
+    slice_retries:$retries,timeout_ms:$timeout,max_degree:$degree,max_pairs:$pairs,
+    max_symbolic_monomials:$symbolic,max_matrix_entries:$matrix,
+    measurement_class:"native-l2"}' > "$output/frozen-run-arguments.json"
+
+started=$(date -u +%FT%TZ)
+start_ns=$(date +%s%N)
+run_timed raw-panel "$binary" run \
+  --out "$output/panel.raw.jsonl" --protocol "$protocol" --run-id "$run_id" --panel pilot \
+  --targets-per-kind "$targets" --slice-retries "$slice_retries" --master-seed "$master_seed" \
+  --measurement-class native-l2 --timeout-ms "$timeout_ms" --max-degree "$max_degree" \
+  --max-pairs "$max_pairs" --max-symbolic-monomials "$max_symbolic" \
+  --max-matrix-entries "$max_matrix"
+raw_completed=true
+jq -e -s 'length>0 and all(.[]; .schema=="lfd-pf-coupled-attempt/v1")' \
+  "$output/panel.raw.jsonl" >/dev/null
+
+run_timed preliminary-analysis "$binary" analyse \
+  --input "$output/panel.raw.jsonl" --out "$output/preliminary-summary.json" \
+  --protocol "$protocol" --bootstrap-repetitions 2000
+analysis_completed=true
+jq -e '.schema=="lfd-pf-coupled-summary/v1" and .native_l2_admission==false' \
+  "$output/preliminary-summary.json" >/dev/null
+end_ns=$(date +%s%N)
+finished=$(date -u +%FT%TZ)
+
+raw_sha=$(sha256sum "$output/panel.raw.jsonl" | cut -d' ' -f1)
+summary_sha=$(sha256sum "$output/preliminary-summary.json" | cut -d' ' -f1)
+records=$(wc -l < "$output/panel.raw.jsonl")
+instrument_revision=$(jq -er .instrument_revision "$bundle/build-info.json")
+binary_sha=$(jq -er .binary_sha256 "$bundle/build-info.json")
+protocol_sha=$(jq -er .protocol_sha256 "$bundle/build-info.json")
+amendment_sha=$(jq -er .deployment_amendment_sha256 "$bundle/build-info.json")
+jq -n --arg metadata "$metadata_revision" --arg instrument "$instrument_revision" \
+  --arg binary "$binary_sha" --arg protocol "$protocol_sha" --arg started "$started" --arg finished "$finished" \
+  --arg amendment "$amendment_sha" --arg raw "$raw_sha" --arg summary "$summary_sha" --arg allowed "$allowed" \
+  --argjson cpu "$selected_cpu" --argjson records "$records" --argjson elapsed "$((end_ns-start_ns))" \
+  --slurpfile raw_cost "$output/raw-panel-cost.json" \
+  --slurpfile analysis_cost "$output/preliminary-analysis-cost.json" \
+  '{schema:"lfd-pf-coupled-divisors-run/v1",metadata_revision:$metadata,
+    instrument_revision:$instrument,binary_sha256:$binary,protocol_sha256:$protocol,
+    deployment_amendment_sha256:$amendment,
+    started_at:$started,finished_at:$finished,elapsed_ns:$elapsed,
+    raw_sha256:$raw,preliminary_summary_sha256:$summary,raw_records:$records,
+    cpus_allowed_list:$allowed,selected_scientific_cpu:$cpu,
+    kubernetes_requested_cpu:4,kubernetes_requested_memory:"16Gi",
+    kubernetes_instance_type:"m8a.2xlarge",kubernetes_isolation_profile:"l2",
+    job_seconds:1800,retries:0,
+    raw_panel_completed:true,preliminary_analysis_completed:true,
+    costs:{raw_panel:$raw_cost[0],preliminary_analysis:$analysis_cost[0]}}' > "$output/run.json"
+printf 'raw_sha256=%s records=%s selected_cpu=%s\n' "$raw_sha" "$records" "$selected_cpu"

@@ -1,0 +1,51 @@
+{
+  "source_sha256": "e040b4d04e169521495c45d359dfeb42bd68c269a66d3c5ed3a59a5cae142b86",
+  "command": "lake env lean /workspace/scratch/ArithmeticMlogProbe.lean",
+  "exit_status": 0,
+  "axiom_output": "warning: mathlib: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/mathlib\nwarning: ECDLP: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/ECDLP\n'Factoring.Aux.arithmeticMlogBody_spec' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.arithmeticMlogLoop_spec' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.arithmeticMlogLoop_output' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.arithmeticMlogBody_cost' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.arithmeticMlogLoop_cost' depends on axioms: [propext, Classical.choice, Quot.sound]\n'TensorBoundaryBounds.edge_arithmeticMlogLoop_cost' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+  "result": "Fixed arithmetic-only mlogN loop: exact output/array preservation; full cost from weighted invariant; polynomial source-cost envelope for all r<=n,L<=10n, without DeepReq,lvlV,NPof or accepted-stage assumptions.",
+  "input_contract": "sc307=ellOf L, sc40=edge-family top width, sc310=0",
+  "bound": "J=3*(48+10n)^8; W=10000000*(n+1)*(40n+4)*(1+J)+20n*J^4; R=10n+J+W+20n*J^4*(W+1); cost<=10n*(30*YB(128*(R+1)^6)+1)+1, with fixed polynomial YB from UCost",
+  "limitations": [
+    "Input preparation excluded",
+    "No full exponent/schedule/collector integration",
+    "Source-cost theorem; new bit-machine transport not established in this probe",
+    "Isolated scratch upstream candidate outside integrated2999audit"
+  ],
+  "step_record": {
+    "structure": "Existing Cmd/St/Ex; residual mlogN invariant and weighted_chain_step",
+    "theorems": [
+      "runtimeLnE_eval",
+      "runtimeLnE_cost",
+      "vw_cset",
+      "eval_gE",
+      "eval_kbE",
+      "Cmd.loop_inv",
+      "Cmd.loop_cost_le",
+      "weighted_chain_step",
+      "mlogN_le"
+    ],
+    "assembly": "dE to45; kbE to43; gE to44; accumulated mlog increment to310; runtimeLnE43 44 40 to101; copy101 to40; runtime depth loop307/306",
+    "order": [
+      "exact new step and loop semantics",
+      "arithmetic step envelope",
+      "weighted loop cost",
+      "edge-family specialization"
+    ],
+    "missing": [
+      "Contracts for this substitution",
+      "Cost invariant without DeepReq/lvlV"
+    ],
+    "frame": "Writes40,43,44,45,101,310 plus compiler scratch>=1000; loop counter306",
+    "fidelity": "Semantic proof first; no cost claim until checked; all isolated upstream candidates outside integrated audit",
+    "source": "Existing mlogN recurrence and previous two checked scratch probes; no formula change",
+    "inheritance": "Existing arithmetic/compile laws, existing loop laws; direct next width replaces full level setup; no new syntax type or trust settings."
+  },
+  "toolchain": "leanprover/lean4:v4.35.0",
+  "mathlib_revision": "cfc55fc58714a59dc06e6e79edc6d1d95140d3c2",
+  "frozen_source": "ba0c4d60d9a0570ca00d70fb7701560c184a99d1",
+  "errors": [
+    "Cost assembly nested proof layout fixed without limit changes",
+    "Family gcongr split2ell<=20n too far; explicit scaled inequality fixed it"
+  ]
+}

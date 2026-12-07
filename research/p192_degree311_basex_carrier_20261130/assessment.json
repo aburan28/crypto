@@ -1,0 +1,186 @@
+{
+  "format": "correspondence-assessment-draft-v1",
+  "assessment_state": "draft; fixed-coordinate component executed and locally qualified",
+  "authority": "companion artifact; not a ledger record or certificate",
+  "source": {
+    "object_uid": "EC1P192Cp192h20829656e5e9",
+    "representation_uid": null,
+    "equations": {
+      "model": "short Weierstrass",
+      "a": "6277101735386680763835789423207666416083908700390324961276",
+      "b": "2455155546008943817740293915197451784769108058161191238065"
+    },
+    "field": {
+      "characteristic": "6277101735386680763835789423207666416083908700390324961279",
+      "working_degree": 2,
+      "polynomial": "W^2+1"
+    },
+    "dimension": 1,
+    "subgroup_order": "6277101735386680763835789423176059013767194773182842284081"
+  },
+  "destination": {
+    "object_uid": null,
+    "representation_uid": null,
+    "equations": {
+      "model": "short Weierstrass",
+      "a": "4679462306466533085595554053439449673050831262480649301724",
+      "b": "4583243917422882878560161125735743877775646924939169702010"
+    },
+    "field": {
+      "characteristic": "6277101735386680763835789423207666416083908700390324961279",
+      "working_degree": 2,
+      "polynomial": "W^2+1"
+    },
+    "dimension": 1,
+    "ambient_group_order": null
+  },
+  "transformation": {
+    "kind": "elliptic_isogeny",
+    "family": "normalized Velu from supplied Fp5 cyclic kernel",
+    "degree": 311,
+    "field_of_definition": "Fp",
+    "formulas": "(N(x)/D(x)^2, y*M(x)/D(x)^3)",
+    "exceptional_cases": [
+      "infinity",
+      "D(x)=0 maps to infinity"
+    ],
+    "normalization": "M=Nprime*D-2*N*Dprime; exact existing polynomial certificate"
+  },
+  "obligations": {
+    "existence": {
+      "state": "supported",
+      "evidence": [
+        "research/p192_degree311_quadratic_bridge_20261130/RESULTS.md"
+      ],
+      "scope": "Retained explicit normalized degree-311 map from supplied kernel; prior certificate scope unchanged."
+    },
+    "explicit_construction": {
+      "state": "supported",
+      "evidence": [
+        "dispatch.cpp",
+        "publication/source-custody.json",
+        "publication/p192.json"
+      ],
+      "scope": "Published guarded base-x dispatcher and unchanged generic extension fallback executed on the fixed scope."
+    },
+    "map_correctness": {
+      "state": "supported",
+      "evidence": [
+        "RESULTS.md",
+        "publication/toy.json",
+        "publication/p192.json",
+        "publication/qualification.tar.gz"
+      ],
+      "scope": "Exact signed outputs on all 48 F49 points and their negatives, 45 fixed P192 calls, five carrier calls; fresh O2 semantic replay and eight corruption rejections. Shared field arithmetic; not a new global proof."
+    },
+    "subgroup_preservation": {
+      "state": "supported",
+      "evidence": [
+        "publication/carrier.json",
+        "RESULTS.md"
+      ],
+      "scope": "Five actual source and codomain r-subgroup points checked; coordinate scalar-image square and signed matrix action match. Actual [r]R6 is nonzero. Fixed-coordinate evidence supplements the retained degree-coprimality argument."
+    },
+    "computational_advantage": {
+      "state": "unknown",
+      "evidence": [
+        "RESULTS.md",
+        "publication/p192.json"
+      ],
+      "scope": "Separate native call counts recorded; no equivalent CPU weighting, admitted timing, end-to-end or matched-rho advantage."
+    },
+    "scaling_support": {
+      "state": "unknown",
+      "evidence": [],
+      "scope": "Only fixed degree311/P192 and degree3/F49. No asymptotic or quotient-walk claim."
+    }
+  },
+  "preservation_certificate": {
+    "identity": "Retained normalized rational-map identity; five coordinate phi([mu^i]G)=[mu^i]phi(G) equalities now checked",
+    "kernel_intersection": "Prior degree311 restriction argument plus five finite noncollapsed transported r-subgroup points; not a new all-input proof",
+    "recovery_map": null,
+    "scalar_multiplier": null,
+    "proof_artifact": "publication/carrier.json"
+  },
+  "mechanism": {
+    "proposed_benefit": "Representation-specific map evaluation: base-field Horner and inversion when x is rational",
+    "prediction": "Same full signed coordinates, poles and guards as generic map; nonrational-x fallback unchanged",
+    "falsification_condition": "Any mismatch, guard escape, incomplete replay scope or accepted mutation fails this component",
+    "assumptions": [
+      "Existing exact D/N/M coefficients and normalized setup",
+      "No y sign reconstruction",
+      "No timing or GAE substitution"
+    ]
+  },
+  "cost_comparison": {
+    "workload": "Fixed toy/P192/carrier panels in PROTOCOL.md",
+    "baseline": "Frozen RationalMap::evaluate; direct toy Velu and retained rational evaluator",
+    "units": [
+      "base arithmetic calls",
+      "extension scale/coefficient products",
+      "guard Field calls",
+      "group/scalar invocation counts",
+      "descriptive resource receipts"
+    ],
+    "construction": "Per-mode supplied-kernel setup retained; discovery unpriced",
+    "transfer": "Per-call base-core, scaling, guards and generic-reference ledgers retained",
+    "destination": "Coordinate and carrier qualification only",
+    "recovery": "Full-order scalar extraction absent",
+    "verification": "Candidate/reference, subgroup, signed matrix, O2 and mutation checks retained",
+    "failed_attempts_and_duplicates": "Keep every failed command and duplicate call; no amortization",
+    "memory_and_data": "Native wait4 RSS, argv, exits and CPU/wall receipts in both raw archives",
+    "setup_reuse": "No cross-mode amortization",
+    "uncertainty": "Shared field/group arithmetic and opaque internals; no timing inference",
+    "evidence_label": "measured exact call counts at named boundaries; no performance admission"
+  },
+  "controls": [
+    "complete48-point F49 census and signed direct Velu",
+    "28 rational fixtures",
+    "actual R6 plus signed translations",
+    "negativeM/target/canonical/offcurve",
+    "five carrier images and10signeddistinct",
+    "carrier sign/matrix/R6subgroup",
+    "fresh O2 semantic replay",
+    "four one-sided and four common-mode corrupted artifacts"
+  ],
+  "protocol": {
+    "parameter_scope": "PROTOCOL.md",
+    "sample_selection": "fixed before execution",
+    "stopping_rules": "120 seconds/2 GiB per command; failed mode retained",
+    "invalidation_rules": "Any failed required scope/control; no unchanged success rerun",
+    "hardware_manifest": "benchmarks/records/20261130T1749Z-p192-degree311-basex-carrier.json",
+    "execution_route": "native local CPU0 wrappers under owner authorization"
+  },
+  "exploration_boundary": {
+    "families": [
+      "existing degree311 normalized map",
+      "degree3 F49 control",
+      "coordinatewise E4 to codomain E4 carrier"
+    ],
+    "parameters": "fixed inputs, not a parameter search",
+    "completed_scope": "Three original modes, fresh O2 replay, three strict comparisons and eight mutation controls at the frozen scope",
+    "completeness_claim": "none"
+  },
+  "composition": {
+    "edge_ids": [],
+    "junction_compatibility": "Actual source/codomain subgroup checks and transported carrier matrix square passed on five supplied scalar points",
+    "weakest_open_obligation": "Full-order scalar extraction; cheap same-curve action and quotient walk absent"
+  },
+  "sources": [
+    "research/p192_degree311_quadratic_bridge_20261130/RESULTS.md",
+    "PROTOCOL.md",
+    "https://cs.uwaterloo.ca/~eschost/publications/BoMoSaSc06.pdf",
+    "https://arxiv.org/pdf/2306.16072",
+    "RESULTS.md",
+    "publication/carrier.json",
+    "publication/RESULT_INPUTS.sha256"
+  ],
+  "open_obligations": [
+    "Measured equivalent-cost or timing benefit",
+    "Guarded signed-extension polynomial-jet candidate with unchanged full controls",
+    "Cheap mu action, dual return and quotient walk",
+    "Full-order scalar extraction"
+  ],
+  "recommended_next_action": "Freeze and publish a separate guarded polynomial-jet candidate, then compare signed outputs and separate call ledgers over the same fixed scope",
+  "official_status_change": "none"
+}

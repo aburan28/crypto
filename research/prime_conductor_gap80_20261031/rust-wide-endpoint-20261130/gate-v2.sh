@@ -1,0 +1,8 @@
+#!/bin/bash
+set -euo pipefail
+repo=$(git rev-parse --show-toplevel)
+cd "$repo"
+study=research/prime_conductor_gap80_20261031/rust-wide-endpoint-20261130
+out=${1:?fresh output}
+bash "$study/gate.sh" "$out"
+sha256sum -c "$study/source-v2.sha256" > "$out/source-v2-check.txt"

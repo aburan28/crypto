@@ -1,0 +1,109 @@
+{
+  "schema": "backlog.card/v1",
+  "id": "XP-20261130-cuso-grbner-shifts",
+  "title": "Run cuso's Groebner-optimal shift search on S_3, S_4 and S_5 in both encodings",
+  "created": "2026-11-30",
+  "authors": [
+    "verified-tooling survey lane"
+  ],
+  "status": "draft",
+  "status_note": "Draft, check executed 2026-12-01: the upstream cuso (Sage 10.10, one compatibility patch in ideal.py) gives delta* = 1/6 on S3 and 1/24 on S4, matching the recorded W10 closure; no value above 1/6. Record: research/cuso_semaev_20261201/. S5 was not run (asymptotic 1/80 already recorded; the feasible 1/313 is a determinant figure, not cuso's bound). Promotion to done needs a frozen PROTOCOL.md; this was a tool-availability check.",
+  "blocked_on": [
+    "note:cuso (keeganryan/cuso, ePrint 2024/1577) needs Sage; inputs are the support JSON written by lit2026_w10_coppersmith_bound --part support."
+  ],
+  "links": {
+    "lead": "research/summation_polynomial_alternatives_20261130/SURVEY.md",
+    "notes": [
+      "research/cuso_semaev_20261201/README.md",
+      "research/summation_polynomial_alternatives_20261130/ADDENDUM_lab_thesaurus_20261201.md",
+      "research/lit2026_w10_s5_coppersmith_20261011/README.md",
+      "research/s5_small_roots_variants_20261018/README.md"
+    ],
+    "prs": [
+      6180
+    ]
+  },
+  "question": "Does any Groebner-optimal (non-triangular) shift set reach a delta above 1/6, 1/24, 1/80 on the target-specialised S_3, S_4 and S_5, in the x-encoding and in the elementary-symmetric encoding?",
+  "decision_value": "A reach above 1/6 on S3 from the published tool would break the 2026-10-18 desk conclusion that the box is closure-optimal and would locate where its argument fails; a value at or below 1/6 closes the published tool as well as the local bound script.",
+  "protocol": {
+    "path": null,
+    "blob": null
+  },
+  "code": {
+    "repo": "https://github.com/keeganryan/cuso",
+    "commit": null,
+    "branch": "main",
+    "build": [
+      [
+        "sage",
+        "-pip",
+        "install",
+        "-e",
+        "."
+      ]
+    ]
+  },
+  "resources": {
+    "cpus": 1,
+    "ram_gb": 8,
+    "disk_gb": 4,
+    "gpu": null,
+    "est_core_hours": 8,
+    "est_wall_hours": 8,
+    "notes": "Estimate from the survey's assessment (about one day of symbolic computation, no lattice reduction); not a measurement."
+  },
+  "run": {
+    "argv": [
+      "sage",
+      "cuso.sage",
+      "{out}/support.json",
+      "--out",
+      "{out}"
+    ],
+    "env": {},
+    "timeout_per_shard_s": 86400
+  },
+  "shards": {
+    "count": 1,
+    "scheme": "single",
+    "params": {},
+    "stop": "all"
+  },
+  "checkpoint": {
+    "file": null,
+    "resume_flag": null
+  },
+  "outputs": {
+    "result_schema": "json",
+    "verify": [
+      "sh",
+      "-c",
+      "echo TODO: re-derive the printed bound with lit2026_w10_coppersmith_bound --part closure for the triangular subfamily and compare"
+    ],
+    "land": "research/cuso_semaev_20261130"
+  },
+  "cairn": {
+    "mode": "lab-task",
+    "space": "TBD",
+    "tasks": [
+      "XP-20261130-cuso-grbner-shifts"
+    ],
+    "ttl_s": 86400,
+    "env": {
+      "name": "crypto-verified-tooling",
+      "recipe": "Build from a merged commit of isogeny-labs/crypto with the Rust toolchain of that commit. No environment or task has been published by this card."
+    },
+    "exec": {
+      "cpus": 2,
+      "memory_mb": 8192,
+      "timeout_s": 14400,
+      "sandbox": "auto",
+      "publish": "runs/XP-20261130-cuso-grbner-shifts"
+    },
+    "notes": "Symbolic only. Not published to any lab.",
+    "funding": {
+      "units": 131072,
+      "rationale": "Lowest seed-card level: about a day of one core, and it decides the first open route of a recorded closure."
+    }
+  }
+}

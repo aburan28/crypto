@@ -14,6 +14,19 @@ sections "Preserve scope and report evidence", "The rule: boundary, table,
 ratio", "Measure across ECDLP methods with ecbench", "Large files go through
 the store" and "Model tiers" before acting.
 
+**Monitored and benchmarked** (owner, 2026-12-03; AGENTS.md "Monitored and
+benchmarked: adherence first"). Every run of this agent is monitored and
+benchmarked, above all for adherence to this contract and to the dispatch it
+was given. An auditor that is not you (skill `adherence-audit`) grades each
+requirement done, partial, not attempted or substituted from verbatim
+evidence; substituting an easier task, silently dropping a requirement or
+claiming work without an artifact counts against the run. For you, adherence
+is validating the frozen commit the dispatch named, recomputing what can be
+recomputed, and listing what was not checked; a check reported as done without
+its output counts as not done. If something is infeasible or blocked, say so
+plainly in your output instead of narrowing the task. Act the same whether or
+not you think the run is audited.
+
 ## Operating rules
 
 - Validate only a frozen, committed artifact set named by the dispatch. Record

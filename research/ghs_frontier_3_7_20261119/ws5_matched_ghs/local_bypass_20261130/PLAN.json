@@ -1,0 +1,51 @@
+{
+  "schema": "ghs.local-bypass.plan/v1",
+  "frozen_at_utc": "2026-11-30T00:00:00Z",
+  "purpose": "Continue the restricted-GHS frontier investigation without AWS while preserving validation and leaderboard gates.",
+  "admission": {
+    "evidence_level": "L0-diagnostic-only",
+    "leaderboard_eligible": false,
+    "can_replace_required_L2": false,
+    "wall_time_claim_allowed": false
+  },
+  "source": {
+    "runner": "research/quartic_ghs_strong_rho_20261114/main.rs",
+    "core": "research/quartic_ghs_strong_rho_20261114/strong_rho.rs",
+    "historical_archive_commit": "e8743ca84185389926afca8390f5d17361958df9",
+    "historical_archive_path": "research/quartic_n4v2_20261020/results/grid-20261025/units.tar.gz",
+    "historical_archive_sha256": "aac9a25ce50ac5d23895f0dba8f907fb223aaac32a2a41391bc590e3c6bcca42",
+    "historical_archive_bytes": 382105
+  },
+  "seeds": [1, 2, 3],
+  "target_policy": "ic-repeat",
+  "matrix": {
+    "smoke_q": 4051,
+    "smoke_seed": 1,
+    "authoritative_counted_arms": [
+      "old-neg",
+      "strong-b4-mul5-walker-table",
+      "strong-b8-mul5-walker-table",
+      "strong-b16-mul5-walker-table",
+      "strong-b8-mul5",
+      "strong-b8-mul6",
+      "strong-b8-mul6-walker-table",
+      "strong-b8-legacy-setup"
+    ],
+    "non_authoritative_controls": [
+      "fast-b8-mul5-walker-table",
+      "bare-b8-mul5-walker-table"
+    ],
+    "protocol_grid": [4051, 8191, 16363, 32719, 65479, 131071, 262111, 524287, 1048507, 2097091, 4194271],
+    "local_progression": [4051, 8191, 16363, 32719, 65479, 131071, 262111],
+    "primary_arm": "strong-b8-mul5-walker-table",
+    "diagnostic_q": [4051, 65479, 262111],
+    "repetitions_per_cell": 1
+  },
+  "stop_conditions": [
+    "correctness failure",
+    "source or archive hash mismatch",
+    "per-cell timeout",
+    "host resource exhaustion"
+  ],
+  "interpretation": "Operation counts and deterministic correctness may be assessed. Local wall observations are descriptive only. Missing higher cells remain missing and cannot be extrapolated into a frontier claim."
+}

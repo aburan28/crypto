@@ -1,0 +1,288 @@
+   Compiling libc v0.2.191
+   Compiling getrandom v0.2.17
+   Compiling rand_core v0.6.4
+   Compiling rand_chacha v0.3.1
+   Compiling rand v0.8.8
+   Compiling rr5-original-f4-closure v0.1.0 (/tmp/L4/c/repo/research/prime31_four_summand_20261122/native/f4-source)
+   Compiling num-bigint v0.4.8
+warning: function `reduce_f64_to_u32_avx512` is never used
+   --> /tmp/L4/c/repo/research/prime31_four_summand_20261122/native/f4-source/src/../../../../../src/cryptanalysis/fp_gemm.rs:139:11
+    |
+139 | unsafe fn reduce_f64_to_u32_avx512(src: &[f64], dst: &mut [u32], p: u64) -> u32 {
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `reduce_f64_to_u32` is never used
+   --> /tmp/L4/c/repo/research/prime31_four_summand_20261122/native/f4-source/src/../../../../../src/cryptanalysis/fp_gemm.rs:197:8
+    |
+197 | pub fn reduce_f64_to_u32(simd: GemmSimd, src: &[f64], dst: &mut [u32], p: u64, bm: u64) -> u32 {
+    |        ^^^^^^^^^^^^^^^^^
+
+warning: function `add_f64_reduced_into_u64` is never used
+   --> /tmp/L4/c/repo/research/prime31_four_summand_20261122/native/f4-source/src/../../../../../src/cryptanalysis/fp_gemm.rs:216:8
+    |
+216 | pub fn add_f64_reduced_into_u64(dst: &mut [u64], c_f64: &[f64], p: u64, bm: u64, p2: u64) {
+    |        ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `add_f64_reduced_into_u64_avx512` is never used
+   --> /tmp/L4/c/repo/research/prime31_four_summand_20261122/native/f4-source/src/../../../../../src/cryptanalysis/fp_gemm.rs:237:11
+    |
+237 | unsafe fn add_f64_reduced_into_u64_avx512(dst: &mut [u64], c_f64: &[f64], p: u64, p2: u64) {
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `gemm_f64_raw` is never used
+   --> /tmp/L4/c/repo/research/prime31_four_summand_20261122/native/f4-source/src/../../../../../src/cryptanalysis/fp_gemm.rs:592:8
+    |
+592 | pub fn gemm_f64_raw(
+    |        ^^^^^^^^^^^^
+
+warning: function `prepare_b_pack` is never used
+   --> /tmp/L4/c/repo/research/prime31_four_summand_20261122/native/f4-source/src/../../../../../src/cryptanalysis/fp_gemm.rs:761:8
+    |
+761 | pub fn prepare_b_pack(b_pack: &mut Vec<f64>, kc: usize, nc: usize, nr: usize) {
+    |        ^^^^^^^^^^^^^^
+
+warning: function `pack_b_put_u32_row` is never used
+   --> /tmp/L4/c/repo/research/prime31_four_summand_20261122/native/f4-source/src/../../../../../src/cryptanalysis/fp_gemm.rs:769:8
+    |
+769 | pub fn pack_b_put_u32_row(
+    |        ^^^^^^^^^^^^^^^^^^
+
+warning: function `pack_b_put_entry` is never used
+   --> /tmp/L4/c/repo/research/prime31_four_summand_20261122/native/f4-source/src/../../../../../src/cryptanalysis/fp_gemm.rs:796:8
+    |
+796 | pub fn pack_b_put_entry(b_pack: &mut [f64], kc: usize, nr: usize, kk: usize, col: usize, val: f64) {
+    |        ^^^^^^^^^^^^^^^^
+
+warning: function `gemm_f64_mod_p` is never used
+    --> /tmp/L4/c/repo/research/prime31_four_summand_20261122/native/f4-source/src/../../../../../src/cryptanalysis/fp_gemm.rs:1210:8
+     |
+1210 | pub fn gemm_f64_mod_p(
+     |        ^^^^^^^^^^^^^^
+
+warning: struct `MaskHasher` is never constructed
+  --> /tmp/L4/c/repo/research/prime31_four_summand_20261122/native/f4-source/src/../../../../../src/cryptanalysis/fx_hash.rs:89:19
+   |
+89 | pub(crate) struct MaskHasher(u64);
+   |                   ^^^^^^^^^^
+
+warning: type alias `MaskMap` is never used
+   --> /tmp/L4/c/repo/research/prime31_four_summand_20261122/native/f4-source/src/../../../../../src/cryptanalysis/fx_hash.rs:128:17
+    |
+128 | pub(crate) type MaskMap<V> = HashMap<Mask, V, BuildHasherDefault<MaskHasher>>;
+    |                 ^^^^^^^
+
+warning: type alias `MaskSet` is never used
+   --> /tmp/L4/c/repo/research/prime31_four_summand_20261122/native/f4-source/src/../../../../../src/cryptanalysis/fx_hash.rs:131:17
+    |
+131 | pub(crate) type MaskSet = HashSet<Mask, BuildHasherDefault<MaskHasher>>;
+    |                 ^^^^^^^
+
+warning: type alias `FastMap` is never used
+   --> /tmp/L4/target_c/release/build/rr5-original-f4-closure-d93f1ff2663710d9/out/ic_boundary.rs:101:17
+    |
+101 | pub(crate) type FastMap<V> = HashMap<u64, V, BuildHasherDefault<MixHasher>>;
+    |                 ^^^^^^^
+
+warning: function `fast_map` is never used
+   --> /tmp/L4/target_c/release/build/rr5-original-f4-closure-d93f1ff2663710d9/out/ic_boundary.rs:103:15
+    |
+103 | pub(crate) fn fast_map<V>(capacity: usize) -> FastMap<V> {
+    |               ^^^^^^^^
+
+warning: struct `OpenCoefMap` is never constructed
+   --> /tmp/L4/target_c/release/build/rr5-original-f4-closure-d93f1ff2663710d9/out/ic_boundary.rs:111:8
+    |
+111 | struct OpenCoefMap {
+    |        ^^^^^^^^^^^
+
+warning: multiple associated items are never used
+   --> /tmp/L4/target_c/release/build/rr5-original-f4-closure-d93f1ff2663710d9/out/ic_boundary.rs:121:8
+    |
+120 | impl OpenCoefMap {
+    | ---------------- associated items in this implementation
+121 |     fn with_capacity(slots: usize) -> Self {
+    |        ^^^^^^^^^^^^^
+...
+135 |     fn with_capacity_bound(slots: usize, _key_bound: u64) -> Self {
+    |        ^^^^^^^^^^^^^^^^^^^
+...
+157 |     fn home(&self, key: u64) -> usize {
+    |        ^^^^
+...
+162 |     fn prefetch(&self, key: u64) {
+    |        ^^^^^^^^
+...
+167 |     fn len(&self) -> usize {
+    |        ^^^
+...
+173 |     fn insert_vacant(&mut self, key: u64, val: (u128, u64, u64)) -> Result<(), (u128, u64, u64)> {
+    |        ^^^^^^^^^^^^^
+...
+197 |     fn get(&self, key: u64) -> Option<(u128, u64, u64)> {
+    |        ^^^
+...
+214 |     fn grow(&mut self) {
+    |        ^^^^
+
+warning: struct `OpenRefMap` is never constructed
+   --> /tmp/L4/target_c/release/build/rr5-original-f4-closure-d93f1ff2663710d9/out/ic_boundary.rs:232:8
+    |
+232 | struct OpenRefMap {
+    |        ^^^^^^^^^^
+
+warning: associated items `with_capacity_bound`, `home`, `insert`, `grow`, and `get` are never used
+   --> /tmp/L4/target_c/release/build/rr5-original-f4-closure-d93f1ff2663710d9/out/ic_boundary.rs:243:8
+    |
+242 | impl OpenRefMap {
+    | --------------- associated items in this implementation
+243 |     fn with_capacity_bound(slots: usize, _key_bound: u64) -> Self {
+    |        ^^^^^^^^^^^^^^^^^^^
+...
+257 |     fn home(&self, key: u64) -> usize {
+    |        ^^^^
+...
+262 |     fn insert(&mut self, key: u64, val: (usize, usize, bool, u64)) {
+    |        ^^^^^^
+...
+287 |     fn grow(&mut self) {
+    |        ^^^^
+...
+307 |     fn get(&self, key: u64) -> Option<(usize, usize, bool, u64)> {
+    |        ^^^
+
+warning: function `powmod` is never used
+   --> /tmp/L4/target_c/release/build/rr5-original-f4-closure-d93f1ff2663710d9/out/ic_boundary.rs:403:4
+    |
+403 | fn powmod(mut a: u64, mut e: u64, m: u64) -> u64 {
+    |    ^^^^^^
+
+warning: field `r` is never read
+    --> /tmp/L4/target_c/release/build/rr5-original-f4-closure-d93f1ff2663710d9/out/ic_boundary.rs:1082:5
+     |
+1081 | pub struct CubicClasses {
+     |            ------------ field in this struct
+1082 |     r: u64,
+     |     ^
+
+warning: function `prefetch_cache_line` is never used
+    --> /tmp/L4/target_c/release/build/rr5-original-f4-closure-d93f1ff2663710d9/out/ic_boundary.rs:2049:4
+     |
+2049 | fn prefetch_cache_line<T>(lines: &[T], index: usize) {
+     |    ^^^^^^^^^^^^^^^^^^^
+
+warning: function `add_mod` is never used
+   --> /tmp/L4/target_c/release/build/rr5-original-f4-closure-d93f1ff2663710d9/out/prime_fast.rs:395:4
+    |
+395 | fn add_mod(a: u64, b: u64, n: u64) -> u64 {
+    |    ^^^^^^^
+
+warning: function `neg_mod` is never used
+   --> /tmp/L4/target_c/release/build/rr5-original-f4-closure-d93f1ff2663710d9/out/prime_fast.rs:405:4
+    |
+405 | fn neg_mod(a: u64, n: u64) -> u64 {
+    |    ^^^^^^^
+
+warning: method `jac_to_affine_many` is never used
+   --> /tmp/L4/target_c/release/build/rr5-original-f4-closure-d93f1ff2663710d9/out/prime_fast.rs:667:8
+    |
+463 | impl FastCurve {
+    | -------------- method in this implementation
+...
+667 |     fn jac_to_affine_many(
+    |        ^^^^^^^^^^^^^^^^^^
+
+warning: function `add_mod` is never used
+  --> /tmp/L4/target_c/release/build/rr5-original-f4-closure-d93f1ff2663710d9/out/residual_arithmetic.rs:22:4
+   |
+22 | fn add_mod(a: u64, b: u64, p: u64) -> u64 {
+   |    ^^^^^^^
+
+warning: function `sub_mod` is never used
+  --> /tmp/L4/target_c/release/build/rr5-original-f4-closure-d93f1ff2663710d9/out/residual_arithmetic.rs:29:4
+   |
+29 | fn sub_mod(a: u64, b: u64, p: u64) -> u64 {
+   |    ^^^^^^^
+
+warning: constant `SHOUP_MAX_MODULUS` is never used
+  --> /tmp/L4/target_c/release/build/rr5-original-f4-closure-d93f1ff2663710d9/out/residual_arithmetic.rs:37:7
+   |
+37 | const SHOUP_MAX_MODULUS: u64 = 1 << 63;
+   |       ^^^^^^^^^^^^^^^^^
+
+warning: struct `FixedFactor` is never constructed
+  --> /tmp/L4/target_c/release/build/rr5-original-f4-closure-d93f1ff2663710d9/out/residual_arithmetic.rs:48:8
+   |
+48 | struct FixedFactor {
+   |        ^^^^^^^^^^^
+
+warning: associated items `new` and `mul` are never used
+  --> /tmp/L4/target_c/release/build/rr5-original-f4-closure-d93f1ff2663710d9/out/residual_arithmetic.rs:55:8
+   |
+53 | impl FixedFactor {
+   | ---------------- associated items in this implementation
+54 |     #[inline]
+55 |     fn new<const SHOUP: bool>(w: u64, n: u64) -> FixedFactor {
+   |        ^^^
+...
+70 |     fn mul<const SHOUP: bool>(self, x: u64, n: u64) -> u64 {
+   |        ^^^
+
+warning: `rr5-original-f4-closure` (lib) generated 29 warnings
+   Compiling prime31-algebraic-ic v0.1.0 (/tmp/L4/c/repo/research/prime31_four_summand_20261122/native/original-native)
+   Compiling prime31-four-summand v0.1.0 (/tmp/L4/c/repo/research/prime31_four_summand_20261122/native)
+error[E0433]: cannot find `split_selector` in `crate`
+   --> /tmp/L4/c/repo/research/prime31_four_summand_20261122/native/extractor.rs:523:20
+    |
+523 |             crate::split_selector::VARIABLES
+    |                    ^^^^^^^^^^^^^^ could not find `split_selector` in the crate root
+
+error[E0433]: cannot find `split_selector` in `crate`
+   --> /tmp/L4/c/repo/research/prime31_four_summand_20261122/native/extractor.rs:616:16
+    |
+616 |         crate::split_selector::build(&mut b, e, target, fixture)
+    |                ^^^^^^^^^^^^^^ could not find `split_selector` in the crate root
+
+error[E0061]: this function takes 7 arguments but 6 arguments were supplied
+   --> /tmp/L4/c/repo/research/prime31_four_summand_20261122/native/extractor.rs:488:5
+    |
+488 |       extract_internal(
+    |  _____^^^^^^^^^^^^^^^^-
+489 | |         prime31_algebraic_ic::PRIME31,
+490 | |         base.points(),
+491 | |         q,
+...   |
+494 | |         Some(resource_limits),
+495 | |     )
+    | |_____- argument #7 of type `std::option::Option<&mut dyn for<'a> FnMut(&'a SignedRelation) -> bool>` is missing
+    |
+note: function defined here
+   --> /tmp/L4/c/repo/research/prime31_four_summand_20261122/native/extractor.rs:506:4
+    |
+506 | fn extract_internal(
+    |    ^^^^^^^^^^^^^^^^
+...
+513 |     mut visitor: Option<&mut dyn FnMut(&SignedRelation) -> bool>,
+    |     ------------------------------------------------------------
+help: provide the argument
+    |
+488 |     extract_internal(
+...
+494 |         Some(resource_limits),
+495 ~         /* std::option::Option<&mut dyn for<'a> FnMut(&'a SignedRelation) -> bool> */,
+496 ~     )
+    |
+
+error[E0277]: the size for values of type `[BTreeMap<Vec<u32>, u64>]` cannot be known at compilation time
+   --> /tmp/L4/c/repo/research/prime31_four_summand_20261122/native/extractor.rs:629:10
+    |
+629 |     let (u, constraints) = match built {
+    |          ^ doesn't have a size known at compile-time
+    |
+    = help: the trait `Sized` is not implemented for `[BTreeMap<Vec<u32>, u64>]`
+    = note: all local variables must have a statically known size
+
+Some errors have detailed explanations: E0061, E0277, E0433.
+For more information about an error, try `rustc --explain E0061`.
+error: could not compile `prime31-four-summand` (lib) due to 4 previous errors

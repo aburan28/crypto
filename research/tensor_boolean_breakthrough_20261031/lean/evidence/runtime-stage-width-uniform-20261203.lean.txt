@@ -1,0 +1,121 @@
+import ECDLPWidthCost
+
+namespace Factoring.Aux.Ex
+open SB
+
+def runtimeScaledPowerE (a c v : Nat) : Ex :=
+  .mul (.mul (.lit a) (.add (.var v) (.lit 1))) (ECDLP.L72.XpE c)
+
+theorem runtimeScaledPowerE_eval (a c v : Nat) (σ : Nat → Nat) (A : Nat → Nat → Nat) :
+    eval σ A (runtimeScaledPowerE a c v) = a*(σ v+1)*(2^σ 11)^c := by
+  simp only [runtimeScaledPowerE, eval, ECDLP.L72.eval_XpE]
+
+theorem runtimeScaledPowerE_bdd (a c v R : Nat) (σ : Nat → Nat) (A : Nat → Nat → Nat)
+    (ha : 1 ≤ a) (hc : 1 ≤ c) (hca : c ≤ a) (hR : 2 ≤ R)
+    (hv : a*(σ v+1)*(2^σ 11)^c ≤ R) :
+    Bdd R σ A (runtimeScaledPowerE a c v) := by
+  have hcoef : a*(σ v+1) ≤ R := (Nat.le_mul_of_pos_right _ (by positivity)).trans hv
+  have hv1 : σ v+1 ≤ R := (Nat.le_mul_of_pos_left _ (by omega)).trans hcoef
+  have haR : a ≤ R := (Nat.le_mul_of_pos_right _ (by positivity)).trans hcoef
+  have old := scaled_pow2_bdd (a*(σ v+1)) c 11 20 R σ A hc
+    (hca.trans (Nat.le_mul_of_pos_right _ (by positivity))) hR hv
+  change Bdd R σ A (.mul (.lit (a*(σ v+1))) (ECDLP.L72.XpE c)) at old
+  apply B_mul
+  · exact B_mul (B_lit haR) (B_add (B_var (by omega)) (B_lit (by omega)) (by simpa [eval] using hv1)) (by simpa [eval] using hcoef)
+  · exact old.2.1
+  · simpa only [eval, ECDLP.L72.eval_XpE] using hv
+end Factoring.Aux.Ex
+
+namespace ECDLP.L72
+open Factoring.Aux Ex SB ECDLP.L65
+
+def runtimeStageWidthE : Ex :=
+  let u := runtimeScaledPowerE 1544832 4 318
+  let w := runtimeScaledPowerE 20532 3 318
+  .div (.add (.mul (.var 5) u) (.mul (.var 6) (.add (.div u (.var 6)) w))) (.var 7)
+
+theorem runtimeStageWidthE_eval (σ : Nat → Nat) (A : Nat → Nat → Nat) :
+    eval σ A runtimeStageWidthE = eval σ A (edgeL0v (σ 318)) := by
+  simp only [runtimeStageWidthE, edgeL0v, eval, runtimeScaledPowerE_eval,
+    edgeU, edgeW, eval_XpE, Uc, Wcn]
+
+theorem runtimeStageWidthE_bdd (R : Nat) (σ : Nat → Nat) (A : Nat → Nat → Nat)
+    (h5 : σ 5 ≤ R) (h6 : σ 6 ≤ R) (h7 : σ 7 ≤ R)
+    (hU : Uc (σ 318)*(2^σ 11)^4 ≤ R) (hW : Wcn (σ 318)*(2^σ 11)^3 ≤ R) :
+    Bdd (3*(R+1)^2) σ A runtimeStageWidthE := by
+  have hu : Uc (σ 318) ≤ R := (Nat.le_mul_of_pos_right _ (by positivity)).trans hU
+  have hR : 2 ≤ R := by unfold Uc at hu; omega
+  exact width_fraction_bdd _ _ _ _ _ R σ A (B_var h5) (B_var h6) (B_var h7)
+    (runtimeScaledPowerE_bdd _ _ _ _ σ A (by decide) (by decide) (by decide) hR hU)
+    (runtimeScaledPowerE_bdd _ _ _ _ σ A (by decide) (by decide) (by decide) hR hW)
+
+open Factoring.Aux.Copied.PLib
+
+theorem runtimeStageWidthCmd_spec (st : St) (R : Nat)
+    (h5 : st.sc 5 ≤ R) (h6 : st.sc 6 ≤ R) (h7 : st.sc 7 ≤ R)
+    (hU : Uc (st.sc 318)*(2^st.sc 11)^4 ≤ R)
+    (hW : Wcn (st.sc 318)*(2^st.sc 11)^3 ≤ R) :
+    let res := Cmd.run (comp runtimeStageWidthE 12 1000) st
+    res.1.sc 12 = eval st.sc st.ar (edgeL0v (st.sc 318)) ∧
+    (∀ y < 1000, y≠12 → res.1.sc y=st.sc y) ∧ res.1.ar=st.ar ∧
+    res.2 ≤ (64*(3*(R+1)^2+1)^3)^dp runtimeStageWidthE := by
+  have hs := comp_spec runtimeStageWidthE 12 1000 st
+    (by simp [runtimeStageWidthE, runtimeScaledPowerE, XpE, pow2, VB]) (by decide)
+  exact ⟨hs.1.trans (runtimeStageWidthE_eval _ _),hs.2.1,hs.2.2.1,
+    hs.2.2.2.trans (cost_le_of_Bdd _ _ _ (runtimeStageWidthE_bdd R _ _ h5 h6 h7 hU hW))⟩
+
+#print axioms runtimeScaledPowerE_eval
+#print axioms runtimeScaledPowerE_bdd
+#print axioms runtimeStageWidthE_eval
+#print axioms runtimeStageWidthE_bdd
+#print axioms runtimeStageWidthCmd_spec
+end ECDLP.L72
+
+namespace ECDLP.L72
+open Factoring.Aux Ex ECDLP.L65 Factoring.Aux.Copied.PLib
+
+theorem runtimeStageWidthCmd_of_bdd (st : St) (V : Nat)
+    (h : Bdd V st.sc st.ar (edgeL0v (st.sc 318))) :
+    let res := Cmd.run (comp runtimeStageWidthE 12 1000) st
+    res.1.sc 12 = eval st.sc st.ar (edgeL0v (st.sc 318)) ∧
+    (∀ y < 1000, y≠12 → res.1.sc y=st.sc y) ∧ res.1.ar=st.ar ∧
+    res.2 ≤ (64*(3*(V+1)^2+1)^3)^dp runtimeStageWidthE := by
+  have hu : Bdd V st.sc st.ar (edgeU (st.sc 318)) := h.1.1.2.1
+  have hw : Bdd V st.sc st.ar (edgeW (st.sc 318)) := h.1.2.1.2.1.2.1
+  have hU := eval_le_of_Bdd st.ar _ st.sc hu
+  have hW := eval_le_of_Bdd st.ar _ st.sc hw
+  rw [eval_edgeU] at hU
+  rw [eval_edgeW] at hW
+  exact runtimeStageWidthCmd_spec st V h.1.1.1 h.1.2.1.1 h.2 hU hW
+end ECDLP.L72
+
+namespace TensorBoundaryBounds
+open Factoring.Aux Ex ECDLP.L60 ECDLP.L65 ECDLP.L72 Factoring.Aux.Copied.PLib
+
+theorem edge_runtimeStageWidthCmd_spec (st : St) (n r L : Nat)
+    (hr : r ≤ n) (hL : L ≤ 10*n) (h318 : st.sc 318=r)
+    (h5 : st.sc 5=Kb K0u (ellOf L)) (h6 : st.sc 6=Gs K0u (ellOf L))
+    (h7 : st.sc 7=(Kb K0u (ellOf L))^3) (h11 : st.sc 11=sOf L) :
+    let J := 3*(48+10*n)^8
+    let R := (J+1)^3+2000000*(n+1)*(40*n+4)+4*(40*n+4)+4
+    let V := 3*(R+1)^2
+    let res := Cmd.run (comp runtimeStageWidthE 12 1000) st
+    res.1.sc 12=(edgeFamily r).Ltop (Kb K0u (ellOf L)) (Gs K0u (ellOf L)) L ∧
+    (∀ y < 1000, y≠12 → res.1.sc y=st.sc y) ∧ res.1.ar=st.ar ∧
+    res.2 ≤ (64*(3*(V+1)^2+1)^3)^dp runtimeStageWidthE := by
+  intro J R V res
+  have hb := edgeL0v_bdd_uniform n r L hr hL st.sc st.ar h5 h6 h7 h11
+  rw [← h318] at hb
+  have hs := runtimeStageWidthCmd_of_bdd st V hb
+  obtain ⟨out,c,hrun⟩ : ∃ out c, Cmd.run (comp runtimeStageWidthE 12 1000) st=(out,c) := ⟨_,_,Prod.mk.eta.symm⟩
+  rw [hrun] at hs
+  dsimp only at hs
+  have he := hs.1
+  rw [h318,eval_edgeL0v r _ _ h5 h6 h7,h11] at he
+  dsimp only [res]
+  rw [hrun]
+  exact ⟨he,hs.2⟩
+
+#print axioms ECDLP.L72.runtimeStageWidthCmd_of_bdd
+#print axioms edge_runtimeStageWidthCmd_spec
+end TensorBoundaryBounds

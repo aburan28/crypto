@@ -1,0 +1,21 @@
+[package]
+name = "pplus-s5-block-krylov"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "dickson-krylov-candidate"
+path = "src/bin/dickson_krylov_candidate.rs"
+
+[[bin]]
+name = "dickson-krylov-verify"
+path = "src/bin/dickson_krylov_verify.rs"
+
+[[bin]]
+name = "dickson-krylov-analyze"
+path = "src/bin/dickson_krylov_analyze.rs"
+
+[profile.release]
+overflow-checks = true
+lto = "thin"

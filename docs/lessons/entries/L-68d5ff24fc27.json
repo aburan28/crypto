@@ -1,0 +1,14 @@
+{
+  "action": "pgrep takes an extended regex, so \\| is a literal bar and matches nothing; use pgrep -af 'a|b' or ps -eo pid,etime,args | grep -E 'a|b' before concluding a job died; a false 'dead' started a duplicate pcc verify that contended for the same Lake build",
+  "created": "2026-12-02T17:41:12Z",
+  "evidence": [
+    "crypto PR #6567 (session 2026-12-02, research/g3_affine_isogeny_points_20261202)"
+  ],
+  "kind": "lesson",
+  "schema": "crypto.lesson/v1",
+  "scope": [
+    "*"
+  ],
+  "trigger": "checking whether a background job is still alive with pgrep -af 'a\\|b'",
+  "why": ""
+}

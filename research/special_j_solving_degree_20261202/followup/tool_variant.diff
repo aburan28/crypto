@@ -1,0 +1,92 @@
+16a17,26
+> //!
+> //! FOLLOW-UP VARIANT (followup/AMENDMENT_LOCAL.md). Additive changes only; with
+> //! none of the env vars below set and m = 2 / random targets, every row is the
+> //! frozen binary's row plus the extra fields "variant" and "limits".
+> //!   SPECIALJ_ARMS=J0,G0a,...   run only these arms (arm index, hence the target
+> //!                              stream [4,d,m,t,arm], is unchanged)
+> //!   SPECIALJ_HKY_BUDGET_S=n    closure budget per c (default: BUDGET_S)
+> //!   SPECIALJ_HKY_MAX_ENTRIES=n closure echelon entry cap (default 600e6)
+> //!   SPECIALJ_F4_MAX_DENSE=n    F4 reducer-block cap (default none)
+> //!   planted with m >= 3        target x(P1+...+Pm), x(Pi) in V (chain-consistent)
+414a425,431
+>     let envu = |k: &str| std::env::var(k).ok().and_then(|v| v.parse::<u64>().ok());
+>     let arm_filter: Option<Vec<String>> = std::env::var("SPECIALJ_ARMS")
+>         .ok()
+>         .map(|v| v.split(',').map(|x| x.trim().to_string()).filter(|x| !x.is_empty()).collect());
+>     let hky_budget = envu("SPECIALJ_HKY_BUDGET_S").map(Duration::from_secs).unwrap_or(budget);
+>     let hky_max_entries = envu("SPECIALJ_HKY_MAX_ENTRIES");
+>     let f4_max_dense = envu("SPECIALJ_F4_MAX_DENSE");
+467a485,491
+>                     if let Some(f) = &arm_filter {
+>                         if !f.iter().any(|x| x == name) {
+>                             continue;
+>                         }
+>                     }
+>                     eprintln!("start draw {d} m {m} t {t} arm {name}");
+>                     let arm_t0 = Instant::now();
+489a514,550
+>                     } else if planted_mode && m >= 3 {
+>                         // R = P1 + ... + Pm with x(P_i) in V; every partial sum != O,
+>                         // so the chain S3(x1,x2,u0),...,S3(u_{m-3},x_m,x_R) has the
+>                         // solution u_k = x(P1+...+P_{k+2}).
+>                         let mut found = None;
+>                         'outer: for _attempt in 0..256 {
+>                             let mut pts = Vec::new();
+>                             let mut tries = 0u64;
+>                             while pts.len() < m && tries < 64 * m as u64 {
+>                                 tries += 1;
+>                                 let x = mulm(g, powm(zeta, xrng.gen_range(0..1u64 << t)));
+>                                 if let Some(y) = sqrtm(curve.rhs(x)) {
+>                                     if y != 0 {
+>                                         let y = if xrng.gen::<bool>() { y } else { neg(y) };
+>                                         pts.push(Pt::A(x, y));
+>                                     }
+>                                 }
+>                             }
+>                             if pts.len() < m {
+>                                 continue;
+>                             }
+>                             let mut acc = pts[0];
+>                             for q in &pts[1..] {
+>                                 acc = curve.add(acc, *q);
+>                                 if acc == Pt::O {
+>                                     continue 'outer;
+>                                 }
+>                             }
+>                             if let Pt::A(x, _) = acc {
+>                                 found = Some(x);
+>                                 break;
+>                             }
+>                         }
+>                         match found {
+>                             Some(x) => (x, true),
+>                             None => continue,
+>                         }
+509c570,573
+<                     let lim = HkyLimits { budget, ..HkyLimits::default() };
+---
+>                     let mut lim = HkyLimits { budget: hky_budget, ..HkyLimits::default() };
+>                     if let Some(e) = hky_max_entries {
+>                         lim.max_entries = e;
+>                     }
+519c583,586
+<                     let opts = TowerF4Options::new(4 * cmax.max(8)).with_budget(budget);
+---
+>                     let mut opts = TowerF4Options::new(4 * cmax.max(8)).with_budget(budget);
+>                     if let Some(x) = f4_max_dense {
+>                         opts.max_dense = Some(x);
+>                     }
+527c594
+<                         "planted": planted_mode && m == 2, "planted_ok": planted_ok,
+---
+>                         "planted": planted_mode, "planted_ok": planted_ok,
+543a611,614
+>                         "variant": "followup-v1",
+>                         "limits": {"hky_budget_s": hky_budget.as_secs(), "f4_budget_s": budget.as_secs(),
+>                                    "hky_max_entries": lim.max_entries, "f4_max_dense": f4_max_dense},
+>                         "arm_s": arm_t0.elapsed().as_secs_f64(),
+545a617,619
+>                     use std::io::Write;
+>                     std::io::stdout().flush().ok();
+>                     eprintln!("done draw {d} m {m} t {t} arm {name} in {:.1} s", arm_t0.elapsed().as_secs_f64());

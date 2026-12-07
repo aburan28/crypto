@@ -1,0 +1,54 @@
+{
+  "status": 0,
+  "source": "RuntimeDriverAssemblyProbe.lean",
+  "sha256": "3bd23f24b67fb8234ddc783895ebe29f645c4b5a773ede2793608af885cc4904",
+  "command": "lake env lean /workspace/scratch/RuntimeDriverAssemblyProbe.lean",
+  "cwd": "/workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean",
+  "toolchain": "leanprover/lean4:v4.35.0",
+  "frozen_revision": "ba0c4d60d9a0570ca00d70fb7701560c184a99d1",
+  "axiom_log": "warning: mathlib: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/mathlib\nwarning: ECDLP: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/ECDLP\n'TensorBoundaryBounds.guardedOracle_preserves_arity' depends on axioms: [propext, Classical.choice, Quot.sound]\n/workspace/scratch/RuntimeDriverAssemblyProbe.lean:100:21: warning: This simp argument is unused:\n  P\n\nHint: Omit it from the simp argument list.\n  [apply] simp [init]\n\nNote: This linter can be disabled with `set_option linter.unusedSimpArgs false`\n'ECDLP.L61.runtimeBoundCmd_run' depends on axioms: [propext, Classical.choice, Quot.sound]\n/workspace/scratch/RuntimeDriverAssemblyProbe.lean:179:19: warning: `if_false` has been deprecated: Use `ite_false` instead\n\nHint: Replace the deprecated name:\n  i\u0335f\u0335_\u0335f\u0335a\u0335l\u0335s\u0335e\u0335i\u0332t\u0332e\u0332_\u0332f\u0332a\u0332l\u0332s\u0332e\u0332\n/workspace/scratch/RuntimeDriverAssemblyProbe.lean:179:46: warning: `if_true` has been deprecated: Use `ite_true` instead\n\nHint: Replace the deprecated name:\n  i\u0335f\u0335_\u0335t\u0335r\u0335u\u0335e\u0335i\u0332t\u0332e\u0332_\u0332t\u0332r\u0332u\u0332e\u0332\n/workspace/scratch/RuntimeDriverAssemblyProbe.lean:227:19: warning: `if_true` has been deprecated: Use `ite_true` instead\n\nHint: Replace the deprecated name:\n  i\u0335f\u0335_\u0335t\u0335r\u0335u\u0335e\u0335i\u0332t\u0332e\u0332_\u0332t\u0332r\u0332u\u0332e\u0332\n/workspace/scratch/RuntimeDriverAssemblyProbe.lean:227:32: warning: `if_false` has been deprecated: Use `ite_false` instead\n\nHint: Replace the deprecated name:\n  i\u0335f\u0335_\u0335f\u0335a\u0335l\u0335s\u0335e\u0335i\u0332t\u0332e\u0332_\u0332f\u0332a\u0332l\u0332s\u0332e\u0332\n/workspace/scratch/RuntimeDriverAssemblyProbe.lean:179:29: warning: This simp argument is unused:\n  Cmd.run_seq\n\nHint: Omit it from the simp argument list.\n  [apply] simp only [h3, if_false, hp, if_true]\n\nNote: This linter can be disabled with `set_option linter.unusedSimpArgs false`\n'ECDLP.L61.runtimeDrvZ_spec' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+  "scope": "Actual guarded oracle wrapCmd(lenCmd m)(oraC1 m1400eng) preserves330 for every state and arbitrary shifted engine. runtimeDrvZ c has outer syntax independent of arity, reads330, and inherits original drvZ semantic output and drvBound cost from (St.init xs).setSc330m.",
+  "premises": [
+    "Supplied oracle c with Keep, Orc and preservation330",
+    "Initial prefix is valid and both successor-prefix calls valid for unfinished rounds",
+    "Input arity m already loaded in330"
+  ],
+  "discharged": "Actual guarded oracle preservation330 is unconditional and supplies the new frame premise.",
+  "not_claimed": [
+    "Uniform oracle constructor",
+    "Cost of loading initial arity or query input",
+    "Complete ECDLP recovery"
+  ],
+  "reuse": "Original L61 drvZ_spec assembly proof adapted only at initial-state and round-bound interfaces; existing parse_run, round_step, loops, output laws reused.",
+  "step_record": {
+    "structure": "Scalar preservation under Cmd composition",
+    "reuse": [
+      "Cmd.run_sc_frame",
+      "ECDLP.L80.checkC_rng",
+      "ECDLP.L80.parseAll_rng",
+      "ECDLP.L80.computeC_rng",
+      "ECDLP.L78.setW_run",
+      "ECDLP.L78.scan_run",
+      "ECDLP.L78.fin_run",
+      "shift_wsc"
+    ],
+    "object": "Existing lenCmd m and oraC1 m1400eng wrapped by wrapCmd",
+    "order": [
+      "Generic sequence preservation",
+      "Fixed frame writer write-set exclusion",
+      "Existing guard/check frames",
+      "Shifted engine frame",
+      "Wrapped oracle preservation"
+    ],
+    "missing": [
+      "Actual preservation of scalar330, beyond Keep below10"
+    ],
+    "scope": "No oracle semantic or cost premises required for frame; arbitrary engine shifted1400"
+  },
+  "errors": [
+    "Length guard frame composition first hit default recursion; inferred intermediate contract plus explicit command equality fixed it.",
+    "Assembly generator first invoked from wrong cwd, before any file write; corrected.",
+    "Driver assembly proof passed first Lean run."
+  ],
+  "limits": "Default; standard axioms only; scratch outside integrated2999audit."
+}

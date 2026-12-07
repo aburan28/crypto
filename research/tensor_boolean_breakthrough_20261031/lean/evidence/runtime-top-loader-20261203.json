@@ -1,0 +1,52 @@
+{
+  "toolchain": "leanprover/lean4:v4.35.0",
+  "mathlib_revision": "cfc55fc58714a59dc06e6e79edc6d1d95140d3c2",
+  "frozen_source": "ba0c4d60d9a0570ca00d70fb7701560c184a99d1",
+  "source_sha256": "28c8d89b50d2bba082487214ca983553eaea3594d5625c2a437b79e504006824",
+  "command": "lake env lean /workspace/scratch/RuntimeTopLoaderProbe.lean",
+  "exit_status": 0,
+  "axiom_output": "warning: mathlib: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/mathlib\nwarning: ECDLP: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/ECDLP\n'Factoring.Aux.runtimeCubeE_bdd' depends on axioms: [propext, Quot.sound]\n'Factoring.Aux.runtimeK5_spec' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.runtimeG6_spec' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.runtimeCube7_spec' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.runtimeTopLoader_spec' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.setupSearchPrefix_frame' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.runtimeWidthInputs_spec' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+  "new_declarations": [
+    "runtimeCubeE_eval",
+    "runtimeCubeE_bdd",
+    "runtimeK5_spec",
+    "runtimeG6_spec",
+    "runtimeCube7_spec",
+    "runtimeTopLoader_spec",
+    "setupSearchPrefix_frame",
+    "runtimeWidthInputs_spec"
+  ],
+  "result": "Fixed runtimeWidthInputs computes scale11,depth307,K5,G6,Kcube7 from length0, preserves all other scalar registers below1000 and arrays; polynomial total source cost. Avoids unused K^G calculation.",
+  "input_contract": "Only length in scalar0; stage318 remains untouched. No supplied scale/depth/group parameters required.",
+  "bound": "n=sc0,R=48+n. Cost<=2*PB(16n+64+9^40*(48+n)^640)+1 + ((64*(R+1)^3)^100+(64*(3*R^8+9)^3)^dp(gE5)+(64*((R+1)^3+1)^3)^dp(cubeE5)+2)+1.",
+  "scope": "Eight declarations; seven explicit axiom printouts cover the eighth transitively. Isolated outside2999audit.",
+  "limitations": [
+    "Fixed width evaluator not yet composed",
+    "Full exponent/schedule/bittransport/adaptive collector remain open"
+  ],
+  "step_record": {
+    "structure": "Existing Ex comp_spec, numeric Bdd and Cmd sequential composition",
+    "theorems": [
+      "kbE_bdd",
+      "gE_bdd",
+      "eval_kbE",
+      "eval_gE",
+      "cost_le_of_Bdd",
+      "Cmd.run_seq_of_results"
+    ],
+    "assembly": "Three fixed assignments: K from depth307 into5, G from5 into6, Kcube from5 into7",
+    "order": [
+      "generic cube expression laws",
+      "K/G/cube component contracts",
+      "compose exact outputs/frame/cost",
+      "prefix frame law",
+      "compose existing scale/depth prefix and minimal top loader"
+    ],
+    "missing": [
+      "minimal three-register loader"
+    ],
+    "fidelity": "Full width inputs from length0; preserves stage318, arrays and other low registers. Width evaluation itself and physical bit transport separate.",
+    "owner": "Generic arithmetic and command composition isolated probe"
+  },
+  "errors": []
+}

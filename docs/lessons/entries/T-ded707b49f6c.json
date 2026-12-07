@@ -1,0 +1,11 @@
+{
+  "context": "The lesson's action is necessary but not sufficient: repo-side automation (or another actor) can ready+merge a draft tracking PR before the work commits exist. Corrected action recorded in the successor lesson.",
+  "created": "2026-12-07T10:14:21Z",
+  "evidence": [
+    "2026-12-07: draft PR #7126 (created with --draft, author never ran 'gh pr ready' or enabled auto-merge) was merged at 10:13:10Z with only its tracking-line commit a9af86ad6a, ~1 min after creation; the tick commit 5bc881ce1f was orphaned on the recreated branch. The author-side guard (don't mark ready / don't enable auto-merge until work is pushed) did not prevent the premature merge."
+  ],
+  "kind": "test",
+  "lesson": "L-931e098c37b7",
+  "outcome": "refute",
+  "schema": "crypto.lesson/v1"
+}

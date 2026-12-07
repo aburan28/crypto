@@ -91,7 +91,9 @@ use crate::cryptanalysis::ic_framework::plugins::{
     PrimeProjectedAbscissaBase, ResidualSweepOracle, RootfindSubtractOracle, SubtractOracle,
     WSumOracle, WWalkOracle,
 };
-use crate::cryptanalysis::ic_framework::prime_tower::{PrimeIsogenyBase, PrimeKummerBase};
+use crate::cryptanalysis::ic_framework::prime_tower::{
+    PrimeDicksonBase, PrimeIsogenyBase, PrimeKummerBase,
+};
 use crate::cryptanalysis::ic_framework::rootfind::{RootfindMitmOracle, RootfindPairsOracle};
 use crate::cryptanalysis::ic_framework::rootfind_floor::RootfindFloorOracle;
 use crate::cryptanalysis::ic_framework::rootfind_kmitm::RootfindKMitmOracle;
@@ -321,7 +323,7 @@ const IC_PIPELINE_PARAMS: &[ParamDecl] = &[
         ParamDecl {
             name: "linalg",
             default: Some("incremental-gauss"),
-            help: "incremental-gauss (stop at target pin), incremental-gauss-full-rank (all columns independent), incremental-gauss-full-rank-checked (also point-check each base column), incremental-gauss-echelon (sparse forward-only elimination, same pins and answer as incremental-gauss), structured-gauss, sparse-cado = filter+wiedemann (CADO-style filter + block Wiedemann, full-rank rule), filter+lanczos, wiedemann or lanczos (no filter, block Wiedemann / block Lanczos, full-rank rule), filter+wiedemann+match / filter+lanczos+match (the same behind the structural-rank matching gate), mixed-peel (gate + matched square system: two-sided peeling, Markowitz core, one certified solve; full-rank rule), mixed-peel+bloom (mixed-peel with a Bloom duplicate screen)",
+            help: "incremental-gauss (stop at target pin), incremental-gauss-full-rank (all columns independent), incremental-gauss-full-rank-checked (also point-check each base column), incremental-gauss-echelon (sparse forward-only elimination, same pins and answer as incremental-gauss), structured-gauss, left-kernel-2core (iterated 2-core singleton peeling + first-dependency left-kernel target pinning on possibly rank-deficient bases), functional-wiedemann-2n (2-core peeling + H066 2N-SpMV scalar-functional Wiedemann with left-kernel fallback), sparse-cado = filter+wiedemann (CADO-style filter + block Wiedemann, full-rank rule), filter+lanczos, wiedemann or lanczos (no filter, block Wiedemann / block Lanczos, full-rank rule), filter+wiedemann+match / filter+lanczos+match (the same behind the structural-rank matching gate), mixed-peel (gate + matched square system: two-sided peeling, Markowitz core, one certified solve; full-rank rule), mixed-peel+bloom (mixed-peel with a Bloom duplicate screen)",
         },
         ParamDecl {
             name: "targets",
@@ -4213,10 +4215,9 @@ fn pipeline_components_applicable(m: &ResolvedMethod, inst: &Instance) -> Result
                 Some("2") => 2,
                 Some(v) => return Err(format!("wwalk: tw is 0, 1 or 2, not `{v}`")),
             };
-            // The target walk packs coefficients in a u128 word (62 bits a
-            // seed); the plain walk table in 32 bits.
-            let coef_bits = if tw > 0 { TW_COEF_BITS } else { 32 };
-            wwalk_plan_check_bits(r, x, jumps, opts, coef_bits)?;
+            // Both the target walk and the plain walk table pack
+            // coefficients in a u128 word (62 bits a seed).
+            wwalk_plan_check_bits(r, x, jumps, opts, TW_COEF_BITS)?;
             let (cj, lazy) = (or.flag("cj"), or.flag("lazy"));
             if cj && tw == 0 {
                 return Err("wwalk: cj=1 needs tw=1 or tw=2".into());
@@ -8454,6 +8455,7 @@ fn prime_base_for<'a>(
         "glv-orbit" => Box::new(GlvOrbitBase { instance: inst }),
         "cm-multiplier" => Box::new(CmMultiplierBase { instance: inst }),
         "prime-kummer" => Box::new(PrimeKummerBase { instance: inst }),
+        "prime-dickson" => Box::new(PrimeDicksonBase { instance: inst }),
         "prime-isogeny" => Box::new(PrimeIsogenyBase { instance: inst }),
         "prime-interval" => Box::new(
             crate::cryptanalysis::ic_framework::pkm_semaev::PrimeIntervalBase { instance: inst },
@@ -8523,8 +8525,13 @@ fn solve_ic_prime(
     } else {
         RootfindKMitmOracle::new_prime(ms, inst)
     };
-    let mut rootfind_gpu =
-        crate::cryptanalysis::ic_framework::rootfind_gpu::RootfindSubtractGpuOracle::new(ms, inst);
+    let mut rootfind_gpu = if or_name == "rootfind-gpu-batch-v1" {
+        crate::cryptanalysis::ic_framework::rootfind_gpu::RootfindSubtractGpuOracle::new_batch_v1(
+            ms, inst,
+        )
+    } else {
+        crate::cryptanalysis::ic_framework::rootfind_gpu::RootfindSubtractGpuOracle::new(ms, inst)
+    };
     let mut plugin_oracle = prime_plugins().and_then(|p| (p.oracle)(or_name.as_str(), ms, inst));
     // `pkm-semaev` writes its system on the base's own tower; the shared
     // constructor rebuilds it from the base's spec (`ic bench` uses the same).
@@ -8554,7 +8561,7 @@ fn solve_ic_prime(
         "rootfind-subtract" => &mut rootfind,
         "rootfind-floor" | "rootfind-floor-batch-v1" => &mut rootfind_floor,
         "rootfind-kmitm" | "rootfind-kmitm-batch-v1" => &mut rootfind_kmitm,
-        "rootfind-subtract-gpu" => &mut rootfind_gpu,
+        "rootfind-subtract-gpu" | "rootfind-gpu-batch-v1" => &mut rootfind_gpu,
         other => match plugin_oracle.as_deref_mut() {
             Some(o) => o,
             None => return Err(format!("oracle `{other}` does not run on a prime curve")),
@@ -10360,6 +10367,7 @@ pub fn dump_factor_base(
             let orbit = GlvOrbitBase { instance: i };
             let multiplier = CmMultiplierBase { instance: i };
             let kummer = PrimeKummerBase { instance: i };
+            let dickson = PrimeDicksonBase { instance: i };
             let isogeny = PrimeIsogenyBase { instance: i };
             let interval =
                 crate::cryptanalysis::ic_framework::pkm_semaev::PrimeIntervalBase { instance: i };
@@ -10371,6 +10379,7 @@ pub fn dump_factor_base(
                 "glv-orbit" => &orbit,
                 "cm-multiplier" => &multiplier,
                 "prime-kummer" => &kummer,
+                "prime-dickson" => &dickson,
                 "prime-isogeny" => &isogeny,
                 "prime-interval" => &interval,
                 other => match plugin_base.as_deref() {

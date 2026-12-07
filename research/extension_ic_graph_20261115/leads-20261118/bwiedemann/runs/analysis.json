@@ -1,0 +1,243 @@
+{
+ "schema": "bwiedemann.f5.analysis/dev",
+ "pcc": "unverified",
+ "question": "nagao-nof4 REDTEAM F5: is block Wiedemann c4 (m=6,n=1 + matrix BM) a net reduction?",
+ "delta_N": 70,
+ "primary": {
+  "matrix_bm_macs_m6": 266714.125,
+  "matrix_bm_macs_m6_ci": [
+   266505.875,
+   266853
+  ],
+  "f5_breakeven_matrix_bm_macs": 74000.0,
+  "matrix_bm_over_breakeven": 3.6042449324324326,
+  "verdict": "NET LOSS: measured matrix-BM >> F5 break-even",
+  "record_units": {
+   "current_total_macs": 170882.35294117648,
+   "c4_total_macs": 389487.5307586999,
+   "R_linear_krylov_bm_proj": 2.279272985507022,
+   "c4_minus_current_macs": 218605.17781752345,
+   "nagao_fraction_added": 0.4165658425554601,
+   "seq_matvec_ratio_block_over_scalar": 0.6081081081081081
+  },
+  "note": "generator_mults is deterministic in (N,m,n) (near-zero variance), so N=70 == t0000."
+ },
+ "schedule_sweep": {
+  "N70_k17": {
+   "nnz": 1260,
+   "scalar_kb_macs": 217571.125,
+   "schedules": {
+    "2x1": {
+     "matrix_bm_macs": 47713,
+     "R_kb_vs_sigma11": 0.9464169475614009,
+     "ci": [
+      0.9464169475614009,
+      0.9464169475614009
+     ],
+     "verdict_vs_sigma11": "WIN"
+    },
+    "3x1": {
+     "matrix_bm_macs": 86210.75,
+     "R_kb_vs_sigma11": 1.0853956378632506,
+     "ci": [
+      1.0850348363092759,
+      1.0855760386402378
+     ],
+     "verdict_vs_sigma11": "LOSS"
+    },
+    "4x1": {
+     "matrix_bm_macs": 135361.875,
+     "R_kb_vs_sigma11": 1.3016519310639223,
+     "ci": [
+      1.3012003545966866,
+      1.3018777192975401
+     ],
+     "verdict_vs_sigma11": "LOSS"
+    },
+    "6x1": {
+     "matrix_bm_macs": 266714.125,
+     "R_kb_vs_sigma11": 1.9208161239226944,
+     "ci": [
+      1.919860114709615,
+      1.9214544209393596
+     ],
+     "verdict_vs_sigma11": "LOSS"
+    }
+   }
+  },
+  "N70_k12": {
+   "nnz": 910,
+   "scalar_kb_macs": 165771.25,
+   "schedules": {
+    "2x1": {
+     "matrix_bm_macs": 47596.875,
+     "R_kb_vs_sigma11": 1.0028691645867425,
+     "ci": [
+      1.0023443449934775,
+      1.003394738231147
+     ],
+     "verdict_vs_sigma11": "LOSS"
+    },
+    "3x1": {
+     "matrix_bm_macs": 86054.375,
+     "R_kb_vs_sigma11": 1.2082576140313837,
+     "ci": [
+      1.207312787953279,
+      1.2092009320072088
+     ],
+     "verdict_vs_sigma11": "LOSS"
+    },
+    "4x1": {
+     "matrix_bm_macs": 135263.25,
+     "R_kb_vs_sigma11": 1.5051056802672356,
+     "ci": [
+      1.5039157875687128,
+      1.5059969687144181
+     ],
+     "verdict_vs_sigma11": "LOSS"
+    },
+    "6x1": {
+     "matrix_bm_macs": 266508.25,
+     "R_kb_vs_sigma11": 2.329766168741564,
+     "ci": [
+      2.328528770821237,
+      2.3310126152755677
+     ],
+     "verdict_vs_sigma11": "LOSS"
+    }
+   }
+  },
+  "N70_k24": {
+   "nnz": 1750,
+   "scalar_kb_macs": 290110,
+   "schedules": {
+    "2x1": {
+     "matrix_bm_macs": 47713,
+     "R_kb_vs_sigma11": 0.9006342421839991,
+     "ci": [
+      0.9006342421839991,
+      0.9006342421839991
+     ],
+     "verdict_vs_sigma11": "WIN"
+    },
+    "3x1": {
+     "matrix_bm_macs": 86250,
+     "R_kb_vs_sigma11": 0.9864189445382786,
+     "ci": [
+      0.9864189445382786,
+      0.9864189445382786
+     ],
+     "verdict_vs_sigma11": "WIN"
+    },
+    "4x1": {
+     "matrix_bm_macs": 135312.5,
+     "R_kb_vs_sigma11": 1.1381631105442762,
+     "ci": [
+      1.1376538209644618,
+      1.1385026369308193
+     ],
+     "verdict_vs_sigma11": "LOSS"
+    },
+    "6x1": {
+     "matrix_bm_macs": 266575.75,
+     "R_kb_vs_sigma11": 1.5920711109579124,
+     "ci": [
+      1.5911154389714246,
+      1.592787218641205
+     ],
+     "verdict_vs_sigma11": "LOSS"
+    }
+   }
+  },
+  "N64_k17": {
+   "nnz": 1152,
+   "scalar_kb_macs": 182809.625,
+   "schedules": {
+    "2x1": {
+     "matrix_bm_macs": 40082,
+     "R_kb_vs_sigma11": 0.9474446435738818,
+     "ci": [
+      0.9470070298541446,
+      0.947737297748956
+     ],
+     "verdict_vs_sigma11": "WIN"
+    },
+    "3x1": {
+     "matrix_bm_macs": 72593.5,
+     "R_kb_vs_sigma11": 1.0881784807555948,
+     "ci": [
+      1.0875849671482012,
+      1.0887719943629883
+     ],
+     "verdict_vs_sigma11": "LOSS"
+    },
+    "4x1": {
+     "matrix_bm_macs": 113375.25,
+     "R_kb_vs_sigma11": 1.2979581901117077,
+     "ci": [
+      1.2969667215279284,
+      1.2987007658923866
+     ],
+     "verdict_vs_sigma11": "LOSS"
+    },
+    "6x1": {
+     "matrix_bm_macs": 225061.625,
+     "R_kb_vs_sigma11": 1.9285069098522576,
+     "ci": [
+      1.9278026252720557,
+      1.9288590521423585
+     ],
+     "verdict_vs_sigma11": "LOSS"
+    }
+   }
+  },
+  "N76_k17": {
+   "nnz": 1368,
+   "scalar_kb_macs": 255415,
+   "schedules": {
+    "2x1": {
+     "matrix_bm_macs": 55880.75,
+     "R_kb_vs_sigma11": 0.9448182369868645,
+     "ci": [
+      0.9445735371845819,
+      0.9449405868880058
+     ],
+     "verdict_vs_sigma11": "WIN"
+    },
+    "3x1": {
+     "matrix_bm_macs": 100739.375,
+     "R_kb_vs_sigma11": 1.0817664389327173,
+     "ci": [
+      1.0807739365346594,
+      1.0824271283988802
+     ],
+     "verdict_vs_sigma11": "LOSS"
+    },
+    "4x1": {
+     "matrix_bm_macs": 157527.75,
+     "R_kb_vs_sigma11": 1.2910116868625572,
+     "ci": [
+      1.2903925963627823,
+      1.2916312667619365
+     ],
+     "verdict_vs_sigma11": "LOSS"
+    },
+    "6x1": {
+     "matrix_bm_macs": 311735.875,
+     "R_kb_vs_sigma11": 1.913215257522072,
+     "ci": [
+      1.9117539103028405,
+      1.9143829649785644
+     ],
+     "verdict_vs_sigma11": "LOSS"
+    }
+   }
+  }
+ },
+ "baseline_caveat": {
+  "sigma11_bm_macs": 20731.125,
+  "record_tight_bm_macs": 8323.529411764706,
+  "sigma11_overstates_scalar_bm_by_macs": 12407.595588235294,
+  "implication": "R_kb vs sigma11 flatters the block by ~this much; the m=2/m=3 near-wins do not survive the tight pipeline BM, so no block schedule is a robust reduction of the actual pipeline."
+ }
+}

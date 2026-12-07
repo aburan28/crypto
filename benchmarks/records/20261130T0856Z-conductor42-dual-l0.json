@@ -1,0 +1,98 @@
+{
+  "branch": "research/conductor42-dual-run-20261130",
+  "closed_utc": "2026-11-30T08:56:01+00:00",
+  "commands": [
+    {
+      "argv": [
+        "timeout",
+        "--kill-after=5s",
+        "3600s",
+        "/workspace/recovery-tools/focused-candidate-target/release/conductor-isogeny",
+        "isogeny-evaluate",
+        "--input",
+        "/workspace/recovery-tools/conductor42-runs/check-probe-a/raw/dual-input.txt",
+        "--out",
+        "/workspace/recovery-tools/conductor42-runs/dual-a/result.json",
+        "--native-library",
+        "/workspace/recovery-tools/libcrypto_flint_bridge_threads4.so",
+        "--native-sha256",
+        "094a409e5e7ad253d55e15a2ae25ac0308aef88dc2b0cad6c8e8b7edb5b71cbf",
+        "--twist-scale",
+        "2",
+        "--max-window",
+        "2000000",
+        "--block",
+        "2000000",
+        "--projective-batch",
+        "64"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-11-30T08:04:26Z",
+      "wall_s": 1717.951
+    }
+  ],
+  "commit": "d3c0ffa977e6ee6ca8de19983d8506e9d904aa9f",
+  "commit_dirty": false,
+  "created_utc": "2026-11-30T08:56:00+00:00",
+  "curve_uid": null,
+  "entries": [
+    "benchmarks/20261130-conductor42-forward-l0"
+  ],
+  "host": {
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "cpus_online": 5,
+    "hostname": "9bedc0b21723",
+    "isolation": "unstated",
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41"
+  },
+  "id": "20261130T0856Z-conductor42-dual-l0",
+  "metrics": [
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": 1,
+      "name": "independently_checked_normalized_dual_compositions",
+      "note": "Actual three-point compositions and inverse subgroup transfers; endpoint measurements pending, original80-bit criterion unchanged.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 3.0
+    }
+  ],
+  "problem": "conductor42:dual-construction",
+  "provenance": "Retrospective diagnostic catalog from actual source/argv/UTC/exit/process-time, no new execution. Actual compiled e33 source is separately pinned to9c16eb6756.",
+  "raw": [
+    {
+      "bytes": 5860,
+      "path": "research/prime_conductor_gap80_20261031/rust-candidate42-20261130/dual-a.tar.xz",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/cb/cb033da74705472904b88f0e750518af3faf732590286308c585f2ccd943fc76",
+      "sha256": "cb033da74705472904b88f0e750518af3faf732590286308c585f2ccd943fc76",
+      "uploaded": false
+    },
+    {
+      "bytes": 5280,
+      "path": "research/prime_conductor_gap80_20261031/rust-candidate42-20261130/check-dual-a.tar.xz",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/22/220a118e7170a503f4f1ffaae288a41a0837a86e0db0b59047aad4f5ab915d9b",
+      "sha256": "220a118e7170a503f4f1ffaae288a41a0837a86e0db0b59047aad4f5ab915d9b",
+      "uploaded": false
+    }
+  ],
+  "repo": "crypto",
+  "reports": {
+    "pdf": "research/prime_conductor_gap80_20261031/reports/run-20261130T0804Z/report.pdf",
+    "png": [
+      "research/prime_conductor_gap80_20261031/reports/run-20261130T0804Z/checked-crossing.png"
+    ],
+    "svg": [
+      "research/prime_conductor_gap80_20261031/reports/run-20261130T0804Z/checked-crossing.svg"
+    ]
+  },
+  "schema": "bench.record/v1",
+  "session": null,
+  "slug": "conductor42-dual-l0",
+  "status": "invalid",
+  "summary": "Actual42-bit quotient/three images/dual kernel/three normalized compositions/inverse transfers pass independent PARI. Timing admission invalid (L0/unpriced work), retrospective receipt of one original dual. Endpoint measurements and80-bit minimum pending.",
+  "validation": "research/prime_conductor_gap80_20261031/rust-candidate42-20261130/conductor42-certificate.json"
+}

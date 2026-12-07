@@ -1,0 +1,130 @@
+{
+  "schema_version": 2,
+  "task_id": "TASK-IC-BOUNDARY-AUTOLAB-20260910",
+  "beat_id": "prime.end_to_end_dlp.graph_mersenne31",
+  "regime": "prime",
+  "stage": "end_to_end_dlp",
+  "claim_boundary": "synthetic_known_answer",
+  "claim_boundary_non_claims": [
+    "not key recovery on deployed curves",
+    "not asymptotic sub-rho",
+    "not a vs_rho claim (IC wall exceeds tuned rho wall at this size)",
+    "not ledger promotion until independent validation"
+  ],
+  "created_at": "2026-11-24T02:42:38.621771+00:00",
+  "curve": "generated a=-3 over p=17592186044399",
+  "n_or_bits": 44,
+  "recovered_d_verified": true,
+  "ic_agrees_rho": true,
+  "relations": {
+    "collected": 24577,
+    "needed": 24577,
+    "trials_total": 3873130496,
+    "hits": 133412,
+    "dependent_rows": 108835,
+    "trials_per_relation": 157591.67091182814,
+    "surplus": 0
+  },
+  "factor_base": {
+    "size_B": 24576,
+    "orbit_count_K": 24576,
+    "construction_method": "small-x lift enumeration, one point per x coordinate",
+    "pair_graph_entries": 302002176,
+    "pair_graph_collapsed": 5189
+  },
+  "stage_timers": {
+    "factor_base_ms": 12.77125,
+    "pair_graph_ms": 20937.204334000002,
+    "relations_ms": 220289.858666,
+    "sampling_ms": 213075.27071500005,
+    "elimination_ms": 7214.5879509999395,
+    "linear_algebra_ms": 90.86245799999999,
+    "verify_ms": 0.011250000000000001,
+    "ic_total_ms": 241331.449334,
+    "rho_ms": 3111.281,
+    "rho_iterations": 15419517
+  },
+  "evidence_paths": [
+    "research/prime_ic_graph_20261123/artifacts/ladder_16bit.json",
+    "research/prime_ic_graph_20261123/artifacts/ladder_20bit.json",
+    "research/prime_ic_graph_20261123/artifacts/ladder_24bit_semaev.json",
+    "research/prime_ic_graph_20261123/artifacts/mersenne31_a3_seed20261123.json",
+    "research/prime_ic_graph_20261123/artifacts/mersenne31_a3_seed20261124.json",
+    "research/prime_ic_graph_20261123/artifacts/mersenne31_a3_seed20261125.json",
+    "research/prime_ic_graph_20261123/artifacts/p34_a3_seed20261123.json",
+    "research/prime_ic_graph_20261123/artifacts/p34_seed20261124.json",
+    "research/prime_ic_graph_20261123/artifacts/p34_seed20261125.json",
+    "research/prime_ic_graph_20261123/artifacts/p36_seed20261123.json",
+    "research/prime_ic_graph_20261123/artifacts/p36_seed20261124.json",
+    "research/prime_ic_graph_20261123/artifacts/p36_seed20261125.json",
+    "research/prime_ic_graph_20261123/artifacts/p38_seed20261123.json",
+    "research/prime_ic_graph_20261123/artifacts/p38_seed20261124.json",
+    "research/prime_ic_graph_20261123/artifacts/p38_seed20261125.json",
+    "research/prime_ic_graph_20261123/artifacts/p40_seed20261123.json",
+    "research/prime_ic_graph_20261123/artifacts/p40_seed20261124.json",
+    "research/prime_ic_graph_20261123/artifacts/p40_seed20261125.json",
+    "research/prime_ic_graph_20261123/artifacts/p42_seed20261123.json",
+    "research/prime_ic_graph_20261123/artifacts/p42_seed20261124.json",
+    "research/prime_ic_graph_20261123/artifacts/p42_seed20261125.json",
+    "research/prime_ic_graph_20261123/artifacts/p44_seed20261123.json",
+    "research/prime_ic_graph_20261123/artifacts/p44_seed20261124.json",
+    "research/prime_ic_graph_20261123/artifacts/p44_seed20261125.json"
+  ],
+  "independent_replay_pointer": "research/prime_ic_graph_20261123/artifacts/p44_seed20261124.json",
+  "provenance": {
+    "fixture_hash": "8ea2e93f5fffada68c8a293d312c0f50e1e8df4d8dc5880ceb2b4d37b7b29363",
+    "executable_or_source_hash": {
+      "src/cryptanalysis/ec_ic_graph.rs": "11273cbec738160b771aef020f159d8150323edcdc23a5209d13629222a99b4b",
+      "examples/prime_graph_ic_ladder.rs": "44532450fe60ee47e76a4133dcc15e27dad81bb74808448f6674ecdde0b83824",
+      "research/prime_ic_graph_20261123/build_report.py": "a9ce27ab67523ace297fce7b4f83657451e6446b40d655d434ddb37642a31cbe"
+    },
+    "host_id": {
+      "node": "Mac.attlocal.net",
+      "platform": "macOS-27.2-arm64-arm-64bit",
+      "arch": "arm64"
+    },
+    "resource_caps": {
+      "gpu": "none",
+      "threads": 1,
+      "stage": "single-process cargo --release"
+    },
+    "seeds": {
+      "target_seed": 20261123,
+      "replay_target_seeds": [
+        20261124,
+        20261125,
+        20261126,
+        20261127,
+        20261128
+      ],
+      "ic_sampler_seed": "target_seed ^ 0x1c1c1c1c"
+    }
+  },
+  "fixture_hash": "8ea2e93f5fffada68c8a293d312c0f50e1e8df4d8dc5880ceb2b4d37b7b29363",
+  "executable_or_source_hash": {
+    "src/cryptanalysis/ec_ic_graph.rs": "11273cbec738160b771aef020f159d8150323edcdc23a5209d13629222a99b4b",
+    "examples/prime_graph_ic_ladder.rs": "44532450fe60ee47e76a4133dcc15e27dad81bb74808448f6674ecdde0b83824",
+    "research/prime_ic_graph_20261123/build_report.py": "a9ce27ab67523ace297fce7b4f83657451e6446b40d655d434ddb37642a31cbe"
+  },
+  "host_id": {
+    "node": "Mac.attlocal.net",
+    "platform": "macOS-27.2-arm64-arm-64bit",
+    "arch": "arm64"
+  },
+  "resource_caps": {
+    "gpu": "none",
+    "threads": 1,
+    "stage": "single-process cargo --release"
+  },
+  "seeds": {
+    "target_seed": 20261123,
+    "replay_target_seeds": [
+      20261124,
+      20261125,
+      20261126,
+      20261127,
+      20261128
+    ],
+    "ic_sampler_seed": "target_seed ^ 0x1c1c1c1c"
+  }
+}

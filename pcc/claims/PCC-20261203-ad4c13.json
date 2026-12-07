@@ -1,0 +1,30 @@
+{
+ "claim_type": "interpretive",
+ "created_at": "2026-12-03T03:19:23Z",
+ "id": "PCC-20261203-ad4c13",
+ "kind": "theorem",
+ "producer": {
+  "commit": "22867933f361e227a01c54d76b538779c9076607",
+  "model": "",
+  "session": "session_01A52AU57Cok762BoqUkFhhM"
+ },
+ "proofs": [
+  {
+   "kind": "attestation",
+   "subject": {
+    "path": "research/class_group_bridge_lemma_20261202/THEORY.md",
+    "sha256": "9cdf2e89b530e703f61097ebaaab4d9e55da568c89de798ef6b75bdf3879d186"
+   }
+  },
+  {
+   "kind": "attestation",
+   "subject": {
+    "path": "research/class_group_bridge_lemma_20261202/review_20261203/REVIEW.md",
+    "sha256": "8ac310504dd2394da533a93ebf84ca697902e53d6618518e88055e53e7d0c738"
+   }
+  }
+ ],
+ "schema": "pcc.claim/v1",
+ "scope": "Desk proof plus one independent model verifier review (review_20261203/REVIEW.md, fixes F1-F12 applied); no Lean proof (the ordered-pair Lean plan of THEORY.md section 9 would certify only (M+2)(M+1)/r+1/r and is not compiled). Generic model only: says nothing about representation-level uses of CM (coordinates, factor bases, summation polynomials), point-dependent oracles outside H5, characteristic-0 or p-adic lifts, GHS-weak composite fields, or e=1. Inherits the unverified Thm 15.1 model. No cost statement beyond query counts.",
+ "statement": "Lemma S (class-group simulation lemma), THEORY.md section 5: in the isogeny-augmented generic group model of RESEARCH_ISOGENY_FIBERS_ECDLP.md Thm 15.1, with lazily created curves of the whole F_q-isogeny class, under H1, H2 and H5, an algorithm with free unbounded label oracles (Cl(O) action, vectorization, roots of H_O, X_0-level Hecke neighbours, End and eigenvalue tables, genus characters) and point-level oracles acting as fixed known homomorphisms (TR, TR^-1, HECKE_pt, diamond operators, SAMPLE) outputs the discrete logarithm x with probability at most (C(M+2,2)+1)/r over uniform x, where M counts returned point-level handles (negations and per-handle unit twists included). Hence Omega(sqrt r) handles for constant success; exponent 1/2 unchanged."
+}

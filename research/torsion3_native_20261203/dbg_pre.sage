@@ -1,0 +1,11 @@
+p=2147483629; F=GF(p); K.<w>=GF(p**3); a0=F(1)
+s=F(3).sqrt(); i=F(-1).sqrt()
+Rx.<x>=PolynomialRing(K)
+Rf.<t>=PolynomialRing(F)
+for av in [F(2),F(3),F(5)]:
+    a=K(av); c=i*(a-1)/(s*(a+1))
+    cub=(c*(x+3*a0))**2-(x**3+x**2+2*a0*x+a0**2)
+    print("a=",av,"deg",cub.degree(),"roots in K:",len(cub.roots()))
+    cf=Rf([F(co) for co in cub.list()])
+    print("   over F: factor degrees",[q.degree() for q,e in cf.factor()])
+    print("   disc square?", cf.discriminant().is_square())

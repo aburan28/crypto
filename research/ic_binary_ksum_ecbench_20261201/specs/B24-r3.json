@@ -1,0 +1,183 @@
+{
+ "schema": "ecbench.spec/v2",
+ "curve_policy": {
+  "mode": "diagnostic",
+  "off_panel_reason": "Independent-instrument re-measurement of the 2026-11-19 generic binary k-sum study on its three registered random-binary curves (n = 21, 24, 27), which are off the canonical ladder."
+ },
+ "label": "ic_binary_ksum_ecbench_20261201 B24 replicate 3",
+ "description": "Binary pruned negation-folded k-sum arms (and free=1) as ecbench records with matched rho-neg. Public synthetic curve; no security claim.",
+ "workloads": {
+  "curves": [
+   {
+    "kind": "binary_explicit",
+    "n": 24,
+    "modulus": 16777243,
+    "a": 0,
+    "b": 6277594,
+    "group_order": 16780264,
+    "r": 2097533,
+    "gx": 11058037,
+    "gy": 14510317
+   }
+  ],
+  "targets_per_curve": 48,
+  "target_seed": 20261119243,
+  "target_kind": "public"
+ },
+ "arms": [
+  {
+   "name": "rho-neg",
+   "role": "reference",
+   "method": {
+    "id": "rho.negation"
+   }
+  },
+  {
+   "name": "rho-neg-aa",
+   "role": "control",
+   "method": {
+    "id": "rho.negation"
+   }
+  },
+  {
+   "name": "k4-p-m1",
+   "role": "candidate",
+   "method": {
+    "id": "ic.pipeline",
+    "params": {
+     "factor_base": "binary-multiplier:size=11,mult=1",
+     "oracle": "ksum:m=4,prune=1",
+     "max_trials": "13528399621"
+    }
+   }
+  },
+  {
+   "name": "k4-p-p0",
+   "role": "baseline",
+   "method": {
+    "id": "ic.pipeline",
+    "params": {
+     "factor_base": "binary-multiplier:size=12,mult=1",
+     "oracle": "ksum:m=4,prune=1",
+     "max_trials": "13528399621"
+    }
+   }
+  },
+  {
+   "name": "k4-p-p1",
+   "role": "candidate",
+   "method": {
+    "id": "ic.pipeline",
+    "params": {
+     "factor_base": "binary-multiplier:size=13,mult=1",
+     "oracle": "ksum:m=4,prune=1",
+     "max_trials": "13528399621"
+    }
+   }
+  },
+  {
+   "name": "k4-p-p2",
+   "role": "candidate",
+   "method": {
+    "id": "ic.pipeline",
+    "params": {
+     "factor_base": "binary-multiplier:size=14,mult=1",
+     "oracle": "ksum:m=4,prune=1",
+     "max_trials": "13528399621"
+    }
+   }
+  },
+  {
+   "name": "k5-p-m1",
+   "role": "candidate",
+   "method": {
+    "id": "ic.pipeline",
+    "params": {
+     "factor_base": "binary-multiplier:size=8,mult=1",
+     "oracle": "ksum:m=5,prune=1",
+     "max_trials": "13528399621"
+    }
+   }
+  },
+  {
+   "name": "k5-p-p0",
+   "role": "baseline",
+   "method": {
+    "id": "ic.pipeline",
+    "params": {
+     "factor_base": "binary-multiplier:size=9,mult=1",
+     "oracle": "ksum:m=5,prune=1",
+     "max_trials": "13528399621"
+    }
+   }
+  },
+  {
+   "name": "k5-p-p1",
+   "role": "candidate",
+   "method": {
+    "id": "ic.pipeline",
+    "params": {
+     "factor_base": "binary-multiplier:size=10,mult=1",
+     "oracle": "ksum:m=5,prune=1",
+     "max_trials": "13528399621"
+    }
+   }
+  },
+  {
+   "name": "k5-p-p2",
+   "role": "candidate",
+   "method": {
+    "id": "ic.pipeline",
+    "params": {
+     "factor_base": "binary-multiplier:size=11,mult=1",
+     "oracle": "ksum:m=5,prune=1",
+     "max_trials": "13528399621"
+    }
+   }
+  },
+  {
+   "name": "k4-pf-p0",
+   "role": "candidate",
+   "method": {
+    "id": "ic.pipeline",
+    "params": {
+     "factor_base": "binary-multiplier:size=12,mult=1",
+     "oracle": "ksum:m=4,prune=1,free=1",
+     "max_trials": "13528399621"
+    }
+   }
+  },
+  {
+   "name": "k5-pf-p0",
+   "role": "candidate",
+   "method": {
+    "id": "ic.pipeline",
+    "params": {
+     "factor_base": "binary-multiplier:size=9,mult=1",
+     "oracle": "ksum:m=5,prune=1,free=1",
+     "max_trials": "13528399621"
+    }
+   }
+  },
+  {
+   "name": "k5-p-p0-aa",
+   "role": "control",
+   "method": {
+    "id": "ic.pipeline",
+    "params": {
+     "factor_base": "binary-multiplier:size=9,mult=1",
+     "oracle": "ksum:m=5,prune=1",
+     "max_trials": "13528399621"
+    }
+   }
+  }
+ ],
+ "measurement": {
+  "rounds": 3,
+  "warmup": 0,
+  "order": "alternate_measured",
+  "seed": 20261201243,
+  "isolation_required": "L0",
+  "timeout_seconds": 1800
+ }
+}
