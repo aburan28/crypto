@@ -120,7 +120,7 @@ fn bruteforce_curve_order(p: u64, a: u64, b: u64) -> u64 {
             * (x as u128) % (p as u128)
             + (a as u128) * (x as u128) % (p as u128)
             + b as u128)
-            % (p as u128) as u64;
+            % (p as u128)) as u64;
         if rhs == 0 {
             n += 1;
             continue;
