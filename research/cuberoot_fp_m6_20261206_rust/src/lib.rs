@@ -81,9 +81,13 @@ fn qr_test(rhs: u64, p: u64) -> bool {
 }
 
 /// Tonelli-Shanks square root for F_p.  Returns y with y^2 = rhs.
-pub fn qr_sqrt(rhs: u64, p: u64) -> Option<u64> {
-    if rhs == 0 { return Some(0); }
-    let rhs = rhs % p;
+///
+/// Safe underflow fix: `m - i - 1` is signed-subtract in the inner
+/// loop's `1u64 << (m - i - 1)` shift.  When m == i, this would
+/// underflow to a huge shift count.  Clamp via `checked_shl`.
+pub fn qr_sqrt(rhs_in: u64, p: u64) -> Option<u64> {
+    if rhs_in == 0 { return Some(0); }
+    let rhs = rhs_in % p;
     if rhs == 0 { return Some(0); }
     if !qr_test(rhs, p) { return None; }
     if p % 4 == 3 { return Some(powmod(rhs, (p + 1) / 4, p)); }
@@ -104,7 +108,13 @@ pub fn qr_sqrt(rhs: u64, p: u64) -> Option<u64> {
             tt = modp(tt, tt, p);
             i += 1;
         }
-        let b = powmod(c, 1u64 << (m - i - 1), p);
+        // Compute `c^(2^(m-i-1))` safely; if m == i, exponent is 0 -> b = 1.
+        let shift = if m > i { m - i - 1 } else { 0 };
+        let b = if shift < 64 {
+            powmod(c, 1u64 << shift, p)
+        } else {
+            1
+        };
         r = modp(r, b, p);
         t = modp(t, modp(b, b, p), p);
         m = i;
@@ -194,7 +204,10 @@ pub fn bsgs_log(curve: &CurveFp, target: Point, cnt: &mut Counter) -> Option<u64
     let r = curve.r;
     if point_eq(target, Some(curve.generator)) { return Some(1); }
     if r <= 1 { return None; }
-    let m = ((r as f64).sqrt() as u64).max(1);
+    // CRITICAL: use ceiling of sqrt(r), otherwise m^2 < r and BSGS misses
+    // dlogs in the upper residue classes.  Previously used floor which
+    // caused build_factor_base to stall on curves with r up to (m^2+1).
+    let m = ((r as f64).sqrt().ceil() as u64).max(1);
     let mut baby: std::collections::HashMap<u64, u64> =
         std::collections::HashMap::with_capacity((m as usize) + 1);
     let mut cur = Some(curve.generator);
@@ -206,7 +219,7 @@ pub fn bsgs_log(curve: &CurveFp, target: Point, cnt: &mut Counter) -> Option<u64
             if cur.is_none() { break; }
         }
     }
-    let gamma = scalar(curve, r - m, Some(curve.generator), cnt);
+    let gamma = scalar(curve, r % m, Some(curve.generator), cnt);
     cur = target;
     let mut i = 0u64;
     loop {
@@ -215,7 +228,7 @@ pub fn bsgs_log(curve: &CurveFp, target: Point, cnt: &mut Counter) -> Option<u64
                 return Some((j + i * m) % r);
             }
         }
-        if i == m { break; }
+        if i >= m { break; }
         if gamma.is_some() && cur.is_some() {
             cur = add(curve, cur, gamma, cnt);
             cnt.add += 1;
@@ -234,18 +247,22 @@ pub fn build_factor_base(curve: &CurveFp, b: u64, cnt: &mut Counter) -> Vec<(Poi
     for x in 0..b {
         if !seen.insert(x) { continue; }
         let rhs = (x.pow(3) + curve.a * x + curve.b) % curve.p;
-        let pt = match qr_sqrt(rhs, curve.p) {
-            Some(y0) => {
-                let p1 = Some((x, y0));
-                let p2 = Some((x, negmod(y0, curve.p)));
-                bsgs_log(curve, p1, cnt)
-                    .and_then(|k| bsgs_log(curve, p2, cnt).map(|k2| (p1, p2, k, k2)))
+        let Some(y0) = qr_sqrt(rhs, curve.p) else { continue; };
+        let p1 = Some((x, y0));
+        let p2 = Some((x, negmod(y0, curve.p)));
+        let mut best_dlog: Option<u64> = None;
+        let mut best_pt: Point = None;
+        for &candidate in &[p1, p2] {
+            if let Some(k) = bsgs_log(curve, candidate, cnt) {
+                let kk = if k > curve.r / 2 { (curve.r - k) % curve.r } else { k };
+                if best_dlog.is_none() || kk < best_dlog.unwrap() {
+                    best_dlog = Some(kk);
+                    best_pt = candidate;
+                }
             }
-            None => None,
-        };
-        if let Some((_, _, k, _k2)) = pt {
-            let kk = if k > curve.r / 2 { (curve.r - k) % curve.r } else { k };
-            v.push((Some((x, qr_sqrt(rhs, curve.p).unwrap())), kk));
+        }
+        if let Some(_) = best_dlog {
+            v.push((best_pt, best_dlog.unwrap()));
         }
     }
     v
