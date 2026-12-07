@@ -38,6 +38,23 @@ It links a prebuilt helper library with SHA-256
 the helper library's complete source revision is not independently pinned.
 A clean source build and separate review remain necessary.
 
+## Local result
+
+The [run report](run-20261207T2320Z/report.pdf) and adjacent files retain the
+producer-written replay. All 2,560 generated cases returned identical full
+bases and matched the direct grid point count; the six refusal checks per
+field also agreed. The 30 refusal checks include a repeated non-prime control.
+The runner visited 16,212 grid points, of which 7,808 satisfied the input
+polynomial. A second execution produced identical summary bytes. These checks
+have not had independent review and do not prove correctness for all allowed
+inputs. `[pcc:unverified]`
+
+The output and repeat SHA-256 are both
+`fcbba6cf84a9ca043c22cda6a34f0541f43f0d1c34824a518ac89bb931a87520`.
+The run used `tools/isolated_bench.py busy -- nice -n 19 timeout 120s` around
+the pinned Rust executable to respect the local benchmark lock; no timing
+data is used. Both commands exited successfully.
+
 Build with `cargo build --release --example split_domain_axis_checks`, then
 run `target/release/examples/split_domain_axis_checks` to print one row per
 field. The initial local binary was built with rustc 1.100.1, `-C opt-level=3`
