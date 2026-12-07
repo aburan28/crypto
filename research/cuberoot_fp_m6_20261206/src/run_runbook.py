@@ -232,7 +232,7 @@ def run_rust_step(_step):
     t0 = time.time()
     log = []
     try:
-        b = subprocess.run(['cargo', 'build', '--release'],
+        b = subprocess.run(['cargo', 'build', '--release', '--locked'],
                             capture_output=True, text=True, timeout=600,
                             cwd=rust_root)
         log.append(('cargo_build', b.returncode,
@@ -240,9 +240,12 @@ def run_rust_step(_step):
         if b.returncode != 0:
             return {'status': 'cargo_build_fail',
                     'log': log, 'elapsed_seconds': time.time() - t0}
-        # cargo test --release runs the 11 unit tests + 1 doc-test on the
-        # library.  A failure here is a regression in src/lib.rs.
-        t = subprocess.run(['cargo', 'test', '--release'],
+        # cargo test --release runs the unit + doc + bin tests on the
+        # library / main.rs / tests/.  A failure here is a regression
+        # in any of those surfaces.  --locked pins the dependency
+        # closure to the tracked Cargo.lock (post-v52), preventing
+        # version drift between CI and local runs.
+        t = subprocess.run(['cargo', 'test', '--release', '--locked'],
                             capture_output=True, text=True, timeout=600,
                             cwd=rust_root)
         log.append(('cargo_test', t.returncode,
