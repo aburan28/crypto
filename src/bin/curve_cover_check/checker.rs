@@ -672,8 +672,7 @@ pub(super) fn catalog(bytes: &[u8]) -> Check<Value> {
                     // cover: the applicability axis is settled, not open.
                     // Extension and binary rows keep not_tested — proper
                     // subfields exist there and the route is untested.
-                    finding["subfield_descent"] =
-                        json!("not_applicable_no_proper_subfield");
+                    finding["subfield_descent"] = json!("not_applicable_no_proper_subfield");
                     match super::transfer::subgroup_transfer_finding(row, &m, &cert) {
                         Ok(Some(super::transfer::TransferFinding { flat, evidence })) => {
                             finding["subgroup_transfer"] = json!(flat);
