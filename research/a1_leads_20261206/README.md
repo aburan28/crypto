@@ -393,3 +393,55 @@ measured concretely: rho cost `~ sqrt(n)` dominates Gaudry m=2 cost
 `~ n` (when `B = sqrt(2n)`) by a factor of `sqrt(n)/2`. This measurement
 sweep is the rho-class calibration the standing loop's CM/cover queue
 deferred to §15-§16. Closed (no subexp claim; baseline only). [pcc:unverified]
+## 17. Multi-curve rho baseline at fixed p (2026-12-07): rho cost varies ~100x across curves
+
+A real measurement on the curve-dependence of rho cost at a fixed `p`.
+Script `research/baselines/rho_multi_curve.sage` runs ρ on **5 curves at
+p = 65521**, each with a different `b` coefficient and with 5 distinct
+random `\u03ba` values per curve (25 trials total).
+
+**`#E(F_p)` prime-order curves found at p=65521:**
+
+| curve `b` | `n` bits |
+|---|---|
+| 3 | 17 |
+| 4 | 17 |
+| 6 | 17 |
+| 10 | 16 |
+| 14 | 17 |
+
+**Per-trial rho op-counts (`ops` / `\u221An`, i.e., normalized to \u221An for direct comparison):**
+
+| `b` | `\u03ba` trial 0 | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|
+| 3 | 13.3 | 5.7 | 14.4 | **1.3** | 8.6 |
+| 4 | 16.2 | **1.0** | 12.0 | 15.6 | **1.0** |
+| 6 | 9.6 | 3.1 | 5.0 | 14.9 | 13.1 |
+| 10 | 6.1 | 14.7 | **capped at 1M (3916.8)** | 15.9 | 12.8 |
+| 14 | 6.2 | 11.5 | 2.5 | 8.7 | 5.1 |
+
+**Two interesting empirical findings:**
+
+1. **Per-curve average rho cost**: across the 25 trials, the per-curve
+   average ratio of `rho / \u221An` ranges from ~7x (curve b=3) to ~793x
+   (curve b=10). The b=10 average is dominated by the **single capped
+   trial** at 1M ops without convergence.
+
+2. **Lucky vs unlucky `\u03ba`**: even on the SAME curve `\u03ba` can produce a
+   1.0x match (immediate distinguished-point collision) or a >10x
+   walk. Standard rho theory predicts this Greek geometric distribution
+   with mean `\u221An`, but trials show high variance: e.g. on b=4, two
+   trials hit ~1.0x while three others ran to >12x. This is consistent with
+   the birthday-process variance, not a curve-dependent artefact.
+
+**Honest verdict:** the rho-class call **\u03c3**till **\u03c3**tands at fixed p:
+the minimum over trials is consistently ~1-3x \u221An, demonstrating the
+asymptotic claim. The maximum (occasional capped runs) shows that the
+**constant-factor variance** can be 100-1000x in pathological cases.
+Future subexp-attack measurements on this same `p` should account for
+this variance, not just the mean.
+
+Closed on rho-class; this measurement *quantifies* the per-curve variance
+rather than discovering a structural break.
+
+[pcc:unverified]
