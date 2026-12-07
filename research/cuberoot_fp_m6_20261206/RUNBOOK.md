@@ -21,6 +21,7 @@ Output: `runs/runbook_verification.json` with step-by-step pass/fail.
 | 3. toy_catalog_uniform_B | `run_toy_catalog_uniform.py` | toy on each row, uniform-min `B ≤ p` |
 | 4. per_curve_dashboard | `run_per_curve_dashboard.py` | dashboard aggregator |
 | 5. cost_envelope | `run_cost_envelope.py` | campaign projection at `p = 2^128` |
+| 6. decoder_baby_giant | `run_decoder_baby_giant.py` | baby-giant 2-tuple decomposition engine attempt |
 
 Each step is checked: the script returns 0 + the expected JSON
 output files exist + they parse cleanly.
