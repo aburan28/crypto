@@ -168,9 +168,14 @@ the `field_check` text already records for the cover geometry). The structured
 witnesses, the primality receipt, and the premises are in each row's
 `subgroup_transfer_evidence`. The order argument (`ord(pi^*(G)) = ord(G)` for
 odd declared order) certifies the transfer map only: solving the transported
-DLP in `Jac(C)(F_p)` remains the open cost question, and `subfield_descent`,
-`dlp_advantage` and the linkage graph's `subgroup_transport` fields remain
-`not_tested`/null. Existence carries no speedup or vulnerability label. The
+DLP in `Jac(C)(F_p)` remains the open cost question, and `dlp_advantage` and
+the linkage graph's `subgroup_transport` fields remain `not_tested`/null. The
+subfield-descent axis is settled for prime fields: GF(p) has no proper
+subfield, so every verified same-field prime cover records
+`subfield_descent: not_applicable_no_proper_subfield` (32,342 rows); binary
+and extension covers keep `not_tested` because proper subfields exist there
+and the route is untested. Existence carries no speedup or vulnerability
+label. The
 elliptic factor already accounts for part of the cover's Jacobian; its
 existence alone does not establish cheaper computation there. The separate
 `hyperelliptic-cover transfer` command evaluates induced maps within narrower
