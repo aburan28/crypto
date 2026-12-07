@@ -315,3 +315,92 @@ fn main() {
                           serde_json::to_string_pretty(&agg).unwrap());
     eprintln!("Rust catalog runner done.");
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // ---- 25th-artifact: pin B_min / count_qr to verified catalog values ----
+    // These tests guard the byte-fields reported by the 23rd-artifact
+    // byte-equality assertions and lock them into the Rust unit-test suite.
+    //
+    // Counts cross-checked against Python's run_toy_catalog_uniform.py:
+
+    #[test]
+    fn minimal_b_p13() {
+        // CurveFp::new(13, 0, 2, 19, (1, 9)) == 1.13.f in catalog
+        let cv = CurveFp::new(13, 0, 2, 19, (1, 9));
+        let (b, v) = minimal_b(&cv, 6, 2);
+        assert_eq!(b, 11, "B_min = curve_qr_count(B) >= 8 smallest B");
+        assert_eq!(v, 8, "v_at_b_min = curve_qr_count(11) = 8");
+    }
+    #[test]
+    fn minimal_b_p19() {
+        // 1.19.ah
+        let cv = CurveFp::new(19, 0, 2, 13, (4, 16));
+        let (b, v) = minimal_b(&cv, 6, 2);
+        assert_eq!(b, 19, "B_min for 1.19.ah = 19");
+        assert_eq!(v, 6, "v_at_b_min = 6");
+    }
+    #[test]
+    fn minimal_b_p29() {
+        // 1.29.ab
+        let cv = CurveFp::new(29, 1, 11, 29, (9, 11));
+        let (b, v) = minimal_b(&cv, 6, 2);
+        assert_eq!(b, 17);
+        assert_eq!(v, 8);
+    }
+    #[test]
+    fn minimal_b_p37() {
+        // 1.37.ab
+        let cv = CurveFp::new(37, 0, 5, 37, (11, 11));
+        let (b, v) = minimal_b(&cv, 6, 2);
+        assert_eq!(b, 23);
+        assert_eq!(v, 8);
+    }
+    #[test]
+    fn minimal_b_p41() {
+        // 1.41.f
+        let cv = CurveFp::new(41, 1, 5, 47, (3, 21));
+        let (b, v) = minimal_b(&cv, 6, 2);
+        assert_eq!(b, 15);
+        assert_eq!(v, 8);
+    }
+    #[test]
+    fn minimal_b_p47() {
+        // 1.47.l
+        let cv = CurveFp::new(47, 1, 4, 59, (8, 35));
+        let (b, v) = minimal_b(&cv, 6, 2);
+        assert_eq!(b, 10);
+        assert_eq!(v, 8);
+    }
+    #[test]
+    fn minimal_b_p53() {
+        // 1.53.h
+        let cv = CurveFp::new(53, 1, 8, 61, (10, 23));
+        let (b, v) = minimal_b(&cv, 6, 2);
+        assert_eq!(b, 15);
+        assert_eq!(v, 8);
+    }
+
+    // Sanity: count_qr at B_min should equal v_at_b_min.
+    #[test]
+    fn count_qr_at_bmin_matches_minimal_b() {
+        let curves = [
+            (13, 0, 2, 19, (1, 9), 11u64),
+            (19, 0, 2, 13, (4, 16), 19),
+            (29, 1, 11, 29, (9, 11), 17),
+            (37, 0, 5, 37, (11, 11), 23),
+            (41, 1, 5, 47, (3, 21), 15),
+            (47, 1, 4, 59, (8, 35), 10),
+            (53, 1, 8, 61, (10, 23), 15),
+        ];
+        for (p, a, b_, r, generator_, b_min_expected) in curves {
+            let cv = CurveFp::new(p, a, b_, r, generator_);
+            let (b_min, v_at_min) = minimal_b(&cv, 6, 2);
+            assert_eq!(b_min, b_min_expected, "p={p}: B_min mismatch");
+            assert_eq!(count_qr(&cv, b_min), v_at_min,
+                       "p={p}: count_qr(B_min) should equal v_at_min");
+        }
+    }
+}
