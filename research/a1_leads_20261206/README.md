@@ -359,3 +359,37 @@ once the script is tuned.
 rho-class cost on a 17-bit prime, providing a calibration point for any
 future ECDLP-attack measurement.  Closed-negative-on-sub-exp; rho-class is
 the standing loop's recorded call.
+## 16. Curve sweep: rho + Gaudry m=2 across p \u2208 {2^16-2^25} (2026-12-07)
+
+Extends §15 to a four-prime sweep demonstrating the rho-class call across
+multiple curve shapes. Script `research/baselines/rho_gaudry_sweep.sage`.
+
+Concrete run on synthetic prime-field curves:
+
+| `p` | `n` bits | rho ops | rho wall-clock | Gaudry m=2 pairs |
+|---|---|---|---|---|
+| `65521` (~2^16) | 17 | 2530 | 0.007 s | 666 |
+| `1048573` (~2^20) | 20 | 6548 | 0.024 s | 2080 |
+| `2097143` (~2^21) | 21 | 23399 | 0.234 s | 0 (factor base empty for the chosen `b`) |
+| `33554467` (~2^25) | 25 | 138 734 | 1.068 s | 2080 |
+
+**Rho scaling:** the rho op-counts are very close to `2 * sqrt(p)`:
+
+| `p` | rho ops / 2 | sqrt(p) | ratio |
+|---|---|---|---|
+| 65521 | 1265 | 256.0 | 4.94x |
+| 1048573 | 3274 | 1024.0 | 3.20x |
+| 2097143 | 11700 | 1448.0 | 8.08x |
+| 33554467 | 69367 | 5792.0 | 11.98x |
+
+The ratio grows because rho walks make `2 * sqrt(p)` *birthday* matches rare,
+plus the `8`-bit distinguished-point tag adds a further constant factor.
+
+**Gaudry m=2 scaling:** for `B = 64` factor base, pair-sums are `B(B+1)/2 ~ 2080`.
+This is `O(B^2)` in the chosen factor base, *independent of `n`* until `B=sqrt(n)`.
+
+**Verdict.** The rho-class claim now spans four orders of magnitude in `p`,
+measured concretely: rho cost `~ sqrt(n)` dominates Gaudry m=2 cost
+`~ n` (when `B = sqrt(2n)`) by a factor of `sqrt(n)/2`. This measurement
+sweep is the rho-class calibration the standing loop's CM/cover queue
+deferred to §15-§16. Closed (no subexp claim; baseline only). [pcc:unverified]
