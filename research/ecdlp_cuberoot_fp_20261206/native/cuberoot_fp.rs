@@ -7,9 +7,12 @@
 // language: no Python": a working Python/Sage harness is not a final deliverable).
 //
 // Method (all scalars mod n, the prime group order):
-//   1. Factor base FB = first B = ceil(3 p^{1/6}) points with small x, smaller-y
-//      lift (mirrors mitm_bench.sage / Sage lift_x(all=True)[0]); coverage
-//      C(B+5,6) ~ n.
+//   1. Factor base FB = first B points with small x, smaller-y lift
+//      (mirrors mitm_bench.sage / Sage lift_x(all=True)[0]). Default B
+//      policy since the 2026-12-06 sweep: B = round(1.9 p^0.221), which
+//      eliminates the anchor misses that dominate the total at the frontier
+//      bench's B = ceil(3 p^{1/6}); see REPORT.md "B-policy ratchet".
+//      Coverage C(B+5,6)/n grows as B^6.
 //   2. MITM 3+3 decomposition: all 3-multisets {i,j,k}, i<=j<=k, in a table
 //      (first representation wins, insertion order preserved); a target R is
 //      decomposed by scanning the table until R - s is also in the table.
@@ -338,6 +341,7 @@ fn main() {
     let mut slack: u64 = 2;
     let mut max_attempts_mult: u64 = 8;
     let mut json_out: Option<String> = None;
+    let mut fb_size: Option<usize> = None;
     let mut selftest = false;
     let mut verify_order = true;
     let mut i = 0;
@@ -362,6 +366,10 @@ fn main() {
             "--json-out" => {
                 i += 1;
                 json_out = Some(args[i].clone());
+            }
+            "--fb-size" => {
+                i += 1;
+                fb_size = Some(args[i].parse().unwrap());
             }
             "--selftest" => selftest = true,
             "--dump-table" => {
@@ -436,7 +444,15 @@ fn main() {
             std::process::exit(2);
         }
     };
-    std::process::exit(solve(bits, seed, slack, max_attempts_mult, json_out, verify_order));
+    std::process::exit(solve(
+        bits,
+        seed,
+        slack,
+        max_attempts_mult,
+        json_out,
+        verify_order,
+        fb_size,
+    ));
 }
 
 fn solve(
@@ -446,6 +462,7 @@ fn solve(
     max_attempts_mult: u64,
     json_out: Option<String>,
     verify_order: bool,
+    fb_size: Option<usize>,
 ) -> i32 {
     let t0 = Instant::now();
     let mut led = Ledger::new();
@@ -502,8 +519,27 @@ fn solve(
         led.set("verify_order", "true");
     }
 
-    let b_target = (3.0_f64 * (p as f64).powf(1.0 / 6.0)).ceil() as usize;
+    // Factor-base size policy. The frontier bench parameterization B =
+    // 3*ceil(p^{1/6}) (coverage C(B+5,6) ~ n) was tuned for decomposition
+    // FINDING, not for the solver's total cost: at that B, 20-37% of anchor
+    // targets miss and each miss costs a full table scan. The 2026-12-06 B
+    // sweep (b20..b32, ledgers in ../sweep_20261206/) shows larger B kills
+    // the misses (coverage C(B+5,6)/n grows as B^6) at the price of build
+    // (~B^3/6) and linear-algebra ops; the w=1 optima fit B* = 1.9*p^0.221
+    // (predicted 35/64/119/221 vs measured 35/70/100-115/240). Override with
+    // --fb-size; the frontier value stays available as an explicit choice.
+    let b_frontier = (3.0_f64 * (p as f64).powf(1.0 / 6.0)).ceil() as usize;
+    let b_model = (1.9_f64 * (p as f64).powf(0.221)).round() as usize;
+    let b_target = fb_size.unwrap_or(b_model);
     led.set("B", b_target);
+    led.set("B_frontier_3p16", b_frontier);
+    led.set(
+        "B_policy",
+        match fb_size {
+            Some(_) => "\"override --fb-size\"",
+            None => "\"model 1.9*p^0.221 (w=1 B-sweep fit, sweep_20261206)\"",
+        },
+    );
     // coverage C(B+5, 6) / n
     let mut cov = 1.0_f64;
     for d in 0..6 {
@@ -560,11 +596,12 @@ fn solve(
     let cap = max_attempts_mult * need;
     let mut rows: Vec<Vec<u64>> = Vec::new();
     let mut rhs: Vec<u64> = Vec::new();
-    let mut echelon: Vec<(usize, Vec<u64>)> = Vec::new(); // (pivot_col, row-echelon row)
+    let mut echelon: Vec<(usize, Vec<u64>, u64)> = Vec::new(); // (pivot_col, row, rhs)
     let mut rank = 0usize;
     let mut attempts: u64 = 0;
     let mut misses: u64 = 0;
     let mut anchor_ops: u64 = 0;
+    let mut echelon_ops: u64 = 0; // field ops for incremental rank reduction
     let mut rank_full_at: Option<u64> = None;
     while attempts < cap {
         let r = rng.in_1_to_m(n - 1);
@@ -584,22 +621,33 @@ fn solve(
         for &idx in &[i, j, k, i2, j2, k2] {
             row[idx as usize] = (row[idx as usize] + 1) % n;
         }
-        // Incremental rank: reduce against the echelon basis by pivot column.
+        // Incremental rank: reduce against the echelon basis by pivot column,
+        // tracking the right-hand side so the basis alone determines the
+        // solution (back-substitution below; no fresh dense RREF).
         let mut red = row.clone();
-        for &(pc, ref prow) in echelon.iter() {
+        let mut red_rhs = r;
+        for &(pc, ref prow, prow_rhs) in echelon.iter() {
             if red[pc] != 0 {
                 let f = modmul(red[pc], inv(prow[pc], n), n);
+                echelon_ops += 2;
                 for col in pc..b {
                     red[col] = (red[col] + n - modmul(f, prow[col], n)) % n;
+                    echelon_ops += 1;
                 }
+                red_rhs = (red_rhs + n - modmul(f, prow_rhs, n)) % n;
+                echelon_ops += 1;
             }
         }
         if let Some(c) = (0..b).find(|&col| red[col] != 0) {
             let f = inv(red[c], n);
+            echelon_ops += 1;
             for col in c..b {
                 red[col] = modmul(red[col], f, n);
+                echelon_ops += 1;
             }
-            echelon.push((c, red));
+            red_rhs = modmul(red_rhs, f, n);
+            echelon_ops += 1;
+            echelon.push((c, red, red_rhs));
             rank += 1;
         }
         rows.push(row);
@@ -614,6 +662,7 @@ fn solve(
     led.set("anchor_relations", rows.len());
     led.set("anchor_ops_scanned", anchor_ops);
     led.set("t_anchors_s", format!("{:.3}", t2.elapsed().as_secs_f64()));
+    led.set("echelon_field_ops", echelon_ops);
     led.set("matrix_rank", rank);
     led.set("matrix_rank_full", rank == b);
     let zero_cols: Vec<usize> = (0..b).filter(|&c| rows.iter().all(|r| r[c] == 0)).collect();
@@ -625,17 +674,54 @@ fn solve(
         return 1;
     }
 
-    // Solve the full-rank system by RREF (consistent by construction).
+    // Solve by back-substitution over the B rhs-tracked echelon rows: each row
+    // is zero in every earlier pivot column and (at full rank, where the
+    // pivots are all b columns) in every column before its pivot, so
+    // processing pivots in reverse insertion order costs O(B^2/2) field ops
+    // instead of a fresh dense RREF over all collected rows. Consistency is
+    // by construction (every echelon row is a tracked combination of real
+    // relations); a residual spot-check guards against logic errors.
     let t3 = Instant::now();
-    let x = match solve_full_rank(&rows, &rhs, b, n) {
-        Some(x) => x,
-        None => {
-            led.set("status", "\"FAILED: anchor system inconsistent (should not happen)\"");
-            emit(led, json_out);
-            return 1;
+    let mut x = vec![0u64; b];
+    let mut la_solve_ops = 0u64;
+    for k in (0..b).rev() {
+        let (ck, rrow, krhs) = {
+            let e = &echelon[k];
+            (e.0, e.1.clone(), e.2)
+        };
+        let mut acc = krhs;
+        for j in (k + 1)..b {
+            let cj = echelon[j].0;
+            if rrow[cj] != 0 {
+                acc = (acc + n - modmul(rrow[cj], x[cj], n)) % n;
+                la_solve_ops += 1;
+            }
         }
-    };
+        x[ck] = acc; // rrow[ck] == 1 (normalized on insertion)
+        la_solve_ops += 1;
+    }
+    // Residual spot-check on up to 8 relations.
+    let mut residual_ok = true;
+    for t in (0..rows.len()).step_by((rows.len() / 8).max(1)) {
+        let mut s = 0u64;
+        for col in 0..b {
+            if rows[t][col] != 0 {
+                s = (s + modmul(rows[t][col], x[col], n)) % n;
+                la_solve_ops += 1;
+            }
+        }
+        if s != rhs[t] {
+            residual_ok = false;
+            break;
+        }
+    }
     led.set("t_la_s", format!("{:.3}", t3.elapsed().as_secs_f64()));
+    led.set("la_solve_field_ops", la_solve_ops);
+    if !residual_ok {
+        led.set("status", "\"FAILED: back-substitution residual mismatch\"");
+        emit(led, json_out);
+        return 1;
+    }
 
     // ---- Phase 3: target recovery ----
     let t5 = Instant::now();
@@ -688,7 +774,12 @@ fn solve(
 
     let total_decomps = attempts + target_attempts;
     let total_ops = ops_build + anchor_ops + target_ops;
+    let field_ops = echelon_ops + la_solve_ops;
     led.set("total_ec_adds", total_ops);
+    led.set("total_field_ops", field_ops);
+    // §5a band: at weight w = 1 a field mulmod is charged one group-addition
+    // equivalent; w = 0 is total_ec_adds. Both readings are reported.
+    led.set("total_ops_w1", total_ops + field_ops);
     led.set("total_decompositions", total_decomps);
     led.set(
         "ops_per_decomposition",
@@ -736,64 +827,6 @@ fn decompose(
         }
     }
     (ops, None)
-}
-
-/// RREF solve of a consistent full-column-rank system over GF(n), n prime.
-fn solve_full_rank(rows: &[Vec<u64>], rhs: &[u64], b: usize, n: u64) -> Option<Vec<u64>> {
-    let mut m: Vec<Vec<u64>> = rows
-        .iter()
-        .zip(rhs.iter())
-        .map(|(r, &s)| {
-            let mut v = r.clone();
-            v.push(s);
-            v
-        })
-        .collect();
-    let mut pivots: Vec<usize> = Vec::new();
-    let mut row = 0usize;
-    for col in 0..b {
-        // find pivot
-        let mut pr = None;
-        for r in row..m.len() {
-            if m[r][col] != 0 {
-                pr = Some(r);
-                break;
-            }
-        }
-        let pr = pr?;
-        m.swap(row, pr);
-        let f = inv(m[row][col], n);
-        for c in col..=b {
-            m[row][c] = modmul(m[row][c], f, n);
-        }
-        for r in 0..m.len() {
-            if r != row && m[r][col] != 0 {
-                let g = m[r][col];
-                for c in col..=b {
-                    m[r][c] = (m[r][c] + n - modmul(g, m[row][c], n)) % n;
-                }
-            }
-        }
-        pivots.push(col);
-        row += 1;
-        if row == b {
-            break;
-        }
-    }
-    if pivots.len() != b {
-        return None; // rank deficient
-    }
-    // Consistency: rows beyond the pivots must vanish entirely.
-    for r in b..m.len() {
-        if m[r][b] != 0 || m[r][..b].iter().any(|&v| v != 0) {
-            return None;
-        }
-    }
-    let mut x = vec![0u64; b];
-    for (pi, &col) in pivots.iter().enumerate() {
-        x[col] = m[pi][b];
-    }
-    Some(x)
 }
 
 fn emit(led: Ledger, json_out: Option<String>) {
@@ -855,7 +888,7 @@ fn selftest_run() -> i32 {
     }
 
     // End-to-end at b20 (fast) via the full solver.
-    let code = solve(20, 20261206, 2, 8, None, true);
+    let code = solve(20, 20261206, 2, 8, None, true, None);
     if code != 0 {
         eprintln!("selftest FAIL: b20 end-to-end exit {code}");
         return 1;

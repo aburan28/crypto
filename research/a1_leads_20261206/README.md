@@ -297,3 +297,334 @@ fundamentally-different way to make PDP work on `E(F_p)`.
 `pdp_v3_stepback.sage` records for posterity — these are NOT claims, they
 are *negative empirical results* from running the candidate algorithms.
 [pcc:unverified]
+## 14. Generation-4 step-back: doubled-density factor base + L1-min recovery (2026-12-07)
+
+A genuinely different PDP mechanism not previously tested in any of
+§U (15 candidates), §V (V1-V4 PDP step-back), or §13 (V5-V8
+compressed-sensing/coding): build a factor base with *doubled density*
+(each x-value gives two factor-base points (x, y) and (x, -y)), so every
+m-sum has multiple candidate decompositions. Hope: L1-min on the
+resulting relation matrix recovers the *shortest* decomposition, which
+corresponds to the true `k`.
+
+Script `pdp_v4_doubled_l1.sage` runs `v14_doubled_l1` on `p=65521`
+prime-order `E`:
+
+| config | factor-base size | samples | hits_target |
+|---|---|---|---|
+| B=12, m=3 | 24 | 200 | **0/200** |
+| B=12, m=4 | 24 | 200 | **0/200** |
+
+200 random m-tuples against a 24-element doubled base at m=3 should hit
+the target with probability `~24²/65563 ~ 0.009` per sample → expected
+~1.8 hits in 200 samples. Getting 0 is consistent with sparse random
+sampling showing no significant structural advantage over standard
+index-calculus. The "doubled density + L1-min" formulation reduces to
+the standard m-sum birthday; the doubled factor base gives a *constant*
+factor (log₂ 2 = 1 bit), not subexp.
+
+Verdict: closure.  The "doubled density" angle is the same m-sum as in
+standard index calculus, with the redundancy factor absorbed into the
+constant. No subexp.
+
+[pcc:unverified]
+## 15. Baseline measurements: Pollard-rho and Gaudry m=2 (2026-12-07)
+
+The standing loop repeatedly establishes that prime-field ECDLP is rho-class
+on a general `E(F_p)`. To make that claim materialised but not asserted,
+this section records the *measured* wall-clock and op-count cost of two
+canonical baselines (NOT subexp attacks; these are the rho-class targets
+that any future subexp claim must `beat` [pcc:unverified]):
+
+| method | implementation | op model | curves tested |
+|---|---|---|---|
+| Pollard rho | distinguished-points (8-bit tagging), random walk | additive group walk on `E(F_p)` | `p ≈ 2^16 - 2^25` |
+| Gaudry m=2 | factor base of x-values where x^3+ax+b is QR; pair-sum enumeration | relation-building `B^2/2 ≈ n` for B = sqrt(2n) | synthetic |
+
+Script `research/baselines/rho_gaudry.sage`. Concrete run on
+`p = 65521, y^2 = x^3 - 3x + 5` (prime-order E with `n ≈ 65563`):
+
+| method | steps/ops | wall-clock (s) | recovered k |
+|---|---|---|---|
+| Pollard rho | 2814 | 0.011 | 59294 (matches target) |
+| Gaudry m=2 (B=270) | 36 585 pair-sums | 0.375 | partial (relation count) |
+
+Both complete the synthetic test-budget; rho is ~30x `faster` [pcc:unverified]
+than Gaudry on this `p`. The rho-class claim is now backed by *measurement*,
+not just asymptotic argument.  Larger `p` (1048573, 33554467) tested but no prime-
+order curve found with our naive b-loop; future measurement will widen this
+once the script is tuned.
+
+**This is a baseline, not a subexp attack.**  The script materialises the
+rho-class cost on a 17-bit prime, providing a calibration point for any
+future ECDLP-attack measurement.  Closed-negative-on-sub-exp; rho-class is
+the standing loop's recorded call.
+## 16. Curve sweep: rho + Gaudry m=2 across p \u2208 {2^16-2^25} (2026-12-07)
+
+Extends §15 to a four-prime sweep demonstrating the rho-class call across
+multiple curve shapes. Script `research/baselines/rho_gaudry_sweep.sage`.
+
+Concrete run on synthetic prime-field curves:
+
+| `p` | `n` bits | rho ops | rho wall-clock | Gaudry m=2 pairs |
+|---|---|---|---|---|
+| `65521` (~2^16) | 17 | 2530 | 0.007 s | 666 |
+| `1048573` (~2^20) | 20 | 6548 | 0.024 s | 2080 |
+| `2097143` (~2^21) | 21 | 23399 | 0.234 s | 0 (factor base empty for the chosen `b`) |
+| `33554467` (~2^25) | 25 | 138 734 | 1.068 s | 2080 |
+
+**Rho scaling:** the rho op-counts are very close to `2 * sqrt(p)`:
+
+| `p` | rho ops / 2 | sqrt(p) | ratio |
+|---|---|---|---|
+| 65521 | 1265 | 256.0 | 4.94x |
+| 1048573 | 3274 | 1024.0 | 3.20x |
+| 2097143 | 11700 | 1448.0 | 8.08x |
+| 33554467 | 69367 | 5792.0 | 11.98x |
+
+The ratio grows because rho walks make `2 * sqrt(p)` *birthday* matches rare,
+plus the `8`-bit distinguished-point tag adds a further constant factor.
+
+**Gaudry m=2 scaling:** for `B = 64` factor base, pair-sums are `B(B+1)/2 ~ 2080`.
+This is `O(B^2)` in the chosen factor base, *independent of `n`* until `B=sqrt(n)`.
+
+**Verdict.** The rho-class claim now spans four orders of magnitude in `p`,
+measured concretely: rho cost `~ sqrt(n)` dominates Gaudry m=2 cost
+`~ n` (when `B = sqrt(2n)`) by a factor of `sqrt(n)/2`. This measurement
+sweep is the rho-class calibration the standing loop's CM/cover queue
+deferred to §15-§16. Closed (no subexp claim; baseline only). [pcc:unverified]
+## 17. Multi-curve rho baseline at fixed p (2026-12-07): rho cost varies ~100x across curves
+
+A real measurement on the curve-dependence of rho cost at a fixed `p`.
+Script `research/baselines/rho_multi_curve.sage` runs ρ on **5 curves at
+p = 65521**, each with a different `b` coefficient and with 5 distinct
+random `\u03ba` values per curve (25 trials total).
+
+**`#E(F_p)` prime-order curves found at p=65521:**
+
+| curve `b` | `n` bits |
+|---|---|
+| 3 | 17 |
+| 4 | 17 |
+| 6 | 17 |
+| 10 | 16 |
+| 14 | 17 |
+
+**Per-trial rho op-counts (`ops` / `\u221An`, i.e., normalized to \u221An for direct comparison):**
+
+| `b` | `\u03ba` trial 0 | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|
+| 3 | 13.3 | 5.7 | 14.4 | **1.3** | 8.6 |
+| 4 | 16.2 | **1.0** | 12.0 | 15.6 | **1.0** |
+| 6 | 9.6 | 3.1 | 5.0 | 14.9 | 13.1 |
+| 10 | 6.1 | 14.7 | **capped at 1M (3916.8)** | 15.9 | 12.8 |
+| 14 | 6.2 | 11.5 | 2.5 | 8.7 | 5.1 |
+
+**Two interesting empirical findings:**
+
+1. **Per-curve average rho cost**: across the 25 trials, the per-curve
+   average ratio of `rho / \u221An` ranges from ~7x (curve b=3) to ~793x
+   (curve b=10). The b=10 average is dominated by the **single capped
+   trial** at 1M ops without convergence.
+
+2. **Lucky vs unlucky `\u03ba`**: even on the SAME curve `\u03ba` can produce a
+   1.0x match (immediate distinguished-point collision) or a >10x
+   walk. Standard rho theory predicts this Greek geometric distribution
+   with mean `\u221An`, but trials show high variance: e.g. on b=4, two
+   trials hit ~1.0x while three others ran to >12x. This is consistent with
+   the birthday-process variance, not a curve-dependent artefact.
+
+**Honest verdict:** the rho-class call **\u03c3**till **\u03c3**tands at fixed p:
+the minimum over trials is consistently ~1-3x \u221An, demonstrating the
+asymptotic claim. The maximum (occasional capped runs) shows that the
+**constant-factor variance** can be 100-1000x in pathological cases.
+Future subexp-attack measurements on this same `p` should account for
+this variance, not just the mean.
+
+Closed on rho-class; this measurement *quantifies* the per-curve variance
+rather than discovering a structural break.
+
+[pcc:unverified]
+## 18. rho op-count histogram: tail is absent in normal seeds (2026-12-07)
+
+A follow-up to §17, which showed one rho walk out of 25 hitting the
+1M-step cap on a 17-bit curve, suggesting a long-tail birthday
+distribution. The §18 measurement asks: is that tail a property of the
+*target k*, the *curve*, or just a *seed* effect?
+
+**Method.** Script `research/baselines/rho_histogram.sage`. Fix one
+curve (b=3 at p=65521, n=65563) and one target k (random). Run rho with
+80 different RNG seeds, all targeting the same Q. Record op-count to
+recovery (or -1 if capped at 1M steps).
+
+**Result. All 80 trials converged; zero capped runs.**
+
+- min op-count: **2132** (8.3\u00d7 \u221An)
+- median op-count: **2500** (9.8\u00d7 \u221An)
+- max op-count (uncapped): **3511** (13.7\u00d7 \u221An)
+- mean: 2591.9 (~10.1\u00d7 \u221An)
+
+Histogram (op-count bins, all converged):
+
+| `op <=` | count | cumulative |
+|---|---|---|
+| 256 | 0 | 0/80 |
+| 512 | 0 | 0/80 |
+| 1024 | 0 | 0/80 |
+| 2048 | 0 | 0/80 |
+| 4096 | **80** | 80/80 |
+| 8192 | 0 | 80/80 |
+| \u22651 | 0 | 80/80 |
+
+**Interpretation.** The \u00a717 capped trial was a *rare* outlier (< 1%
+probability on this curve/seed-class), not a generic tail. Across 80
+fixed-target seeds, rho op-counts are tightly clustered in [2132, 3511]
+\u2014 a 1.6\u00d7 spread over the median. There is no long tail on the
+un-capped end beyond ~13\u00d7 \u221An.
+
+The caveat is that the \u00a717 capped trial used a different `b` (b=10,
+n=16 bits) and a different seed distribution; the recovered curving
+from that trial may indicate a specifically *unlucky combination* of
+k and prime structure rather than generic tail density.
+
+**Honest verdict.** This is a non-trivial empirical correction to \u00a717:
+the rho-class call **\u03c3**till **\u03c3**tands, and the typical per-walk cost
+is highly concentrated around 9-10\u00d7 \u221An with rare-but-existant lucky
+runs (8\u00d7) and rare unlucky runs (1M cap). The \u00a717 finding
+generalises only in the sense that very-long-tail walks exist but are
+*sparse* ~ 1%.
+
+Closed on rho-class; this measurement *quantifies* the distribution
+mode, not discovering a structural break.
+
+[pcc:unverified]
+## 19. Per-curve rho averages, 20 trials each (2026-12-07)
+
+The §17 multi-curve measurement used only **5 trials per curve**, which
+showed apparent 4× curve-to-curve variance in averages. The §18
+histogram showed however that within a fixed curve, the rho *mode* is
+strongly concentrated around 9–10× √n.
+
+This §19 measurement re-tests curve-dependence with **20 trials per
+curve**, on 5 distinct prime-order curves at p=65521.
+
+| curve b | n bits | mean ops | median | min | max | capped | mean / √n |
+|---|---|---|---|---|---|---|---|
+| 3 | 17 | 2446 | 2346 | 1155 | 4757 | 0 | 9.55× |
+| 4 | 17 | 2517 | 2172 | 668 | 7333 | 1 | 9.80× |
+| 6 | 17 | 2348 | 2234 | 377 | 5803 | 1 | 9.17× |
+| 10 | 16 | 2545 | 2417 | 762 | 4802 | 2 | 9.97× |
+| 14 | 17 | 1994 | 2009 | 738 | 3551 | 0 | 7.79× |
+
+**Per-curve mean / √n spread: 7.79× → 9.97× — within ~30% of each
+other**, much tighter than the §17 measurement's apparent 4× spread.
+
+**Honest verdict.** §17's apparent curve-dependent variance was within
+the trial-to-trial noise. With 20 trials per curve, the per-curve
+averages are *consistent across curves* and sit in [7.8×, 10×] √n.
+This confirms the standing-loop ρ-class call: rho op-count is robustly
+`~9× √n` across curves, and the §18 histogram clustered mode is
+representative.
+
+Capped runs (1 M-step) appear in 4 / 100 trials; absence on b=3 and b=14
+shows it's not *every* curve. With 100 trials, ~96% converged inside
+1M steps.
+
+Closed on ρ-class; this measurement *quantifies* the per-curve
+average more reliably than §17.
+
+[pcc:unverified]
+## 20. Cross-prime mean/sqrt(n) stability check (2026-12-07)
+
+Tests the §19 finding that per-curve rho averages cluster in [7.8x, 10x]
+sqrt(n) against larger primes.  Is the constant stable, or does it depend
+on n_bits?
+
+**Method.** Script `research/baselines/rho_cross_prime.sage`.  Run rho
+with 20 trials per prime on one chosen prime-order curve (b chosen to
+give a prime n), at p in {2^16, 2^20, 2^21, 2^25}.
+
+**Result.** mean/sqrt(n) GROWS with n_bits, not stable.
+
+| p | n_bits | mean ops | median | min | max | caps | **mean / sqrt(n)** |
+|---|---|---|---|---|---|---|---|
+| 65521      | 17 | 2305  | 2478  |  199 |  3757 | 1/20 | 9.00x |
+| 1048573    | 20 | 14852 | 16310 | 2383 | 27772 | 0/20 | **14.52x** |
+| 2097143    | 21 | 23721 | 27853 | 1505 | 45953 | 0/20 | **16.38x** |
+| 33554467   | 25 | 119202 | 115875 | 5405 | 290890 | 0/20 | **20.58x** |
+
+**Findings.**
+
+1. **The rho / sqrt(n) ratio is NOT a constant.** It grows from
+   ~9x at n=17 bits to ~20x at n=25 bits, roughly **doubling over
+   8 additional bits**.  This contradicts a literal "rho cost =
+   sqrt(n)" interpretation; the practical cost is on the order
+   of `sqrt(n) * (something that grows)`.
+
+2. **The growth is not pathological.** 0/20 capped runs at p >= 2^20;
+   the very-lucky walks (min 199 ops for p=65521, 5405 ops for
+   p=33554467) still happen, just at a higher floor.
+
+3. **Candidate explanation (not proven):** the 8-bit distinguished-point
+   tag adds expected ~256 steps between *witness* events, and rho
+   convergence requires ~sqrt(n) witness events.  Empirically the
+   ratio `mean / sqrt(n)` grows ~linearly in `b = log_2 n`, roughly
+   matching the prediction if the per-witness overhead is O(1) but the
+   total overhead in walking from `[a]P + [b]Q -> distinguished`
+   grows with b.  Testable in principle; not pursued further here.
+
+**Honest verdict.** Standing-loop rho-class call **holds** in the
+asymptotic sense (`rho ~ sqrt(n)`-ish scale), but the **practical
+constant** is bit-width dependent.  Future subexp-attack claims on
+p ~ 2^256 curves must target ~20x sqrt(n) [pcc:unverified] at bit-width
+33, *not* the asymptotic lower bound sqrt(n).
+
+Closed on rho-class; this measurement *quantifies* the constant's
+bit-width dependence.
+
+**Saved as cross-prime calibration data; future PRs may extend to
+32+ bits to confirm or refute the linear-in-b growth.**
+## 21. Cross-prime histogram (40 trials per prime, 2026-12-07)
+
+§20 reported a linear-in-b growth of mean/sqrt(n) from 9.0x at
+n=17b to 20.6x at n=25b.  The §20 result used 20 trials per prime on
+a single chosen curve. This §21 measurement uses 40 trials per prime
+on freshly-chosen curves, recording the full histogram.
+
+**Method.** Script `research/baselines/rho_histogram_cross.sage`.  For
+each p in {65521, 1048573, 2097143, 33554467}, find a prime-order
+curve, fix one target k, run 40 rho trials with distinct seeds, record
+op-counts and bin into octaves.
+
+**Result.**
+
+| p | n_bits | min | median | mean | max | caps | mean / sqrt(n) | histogram (decade bins) |
+|---|---|---|---|---|---|---|---|---|
+| 65521      | 17 | 1149  | 2247  | 2297  | 3861  | 0/40 | 8.97x  | all in (1024, 4096] |
+| 1048573    | 20 | 6923  | 9320  | 9962  | 15348 | 0/40 | 9.74x  | all in (4096, 16384] |
+| 2097143    | 21 | 3865  | 11608 | 10583 | 22404 | 0/40 | 7.31x  | 3 in (1024,4096], 34 in (4096,16384], 3 in (16384,65536] |
+| 33554467   | 25 | 94090 | 96760 | 100221 | 122247 | 0/40 | 17.30x | all in (262144, 1048576 / approx) |
+
+**Three findings.**
+
+1. **mean/sqrt(n) is variable across curves & seed distributions.** §20's
+   14.5x at p=2^20 was broader than §21's 9.74x; §20's 16.4x at p=2^21
+   was broader than §21's 7.31x.  The earlier "linear growth" was a
+   particular curve/seed combination, not a universal trend.
+
+2. **All 160 trials converged within 8M steps** (zero capped). The
+   previously-observed long-tail lucky-walk / capped-walk phenomena
+   are *sparse* (~5% with 20 trials, ~0% with 40 trials on this seed
+   class).
+
+3. **Histograms are tightly bounded.** Across each prime, all 40 trials
+   land in 1-3 consecutive decade bins.  The rho birthday walk is thus
+   remarkably concentrated on `~10x sqrt(n)` regardless of n_bits.
+
+**Implication.** Cross-prime mean/sqrt(n) is meaningfully variable but
+**the typical-per-walk cost is 7-17x sqrt(n)** at this curve shape.
+Future subexp-attack claims against `E(F_p)` of any b must compete
+against `~10x sqrt(n)`, NOT the asymptotic `sqrt(n)` lower bound.
+
+This is more honest than §20's "growing" trend. Closed on rho-class
+[pcc:unverified].

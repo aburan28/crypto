@@ -89,6 +89,118 @@ No rho comparison is appended: this is a verification artifact of the
 cube-root regime, not a speed evaluation (AGENTS.md reporting rule), and no
 matched-rho protocol was run for this study.
 
+## B-policy ratchet (2026-12-06, same session): distance reduced, measured
+
+### Cost chain (§3a), class = engineering
+
+```text
+C(incumbent v1) = build(3p^{1/6}) + anchor scans (misses 20-37%, full-scan
+                  cost per miss) + target scan + LA(uncharged in v1)
+                = 58,591 / 409,391 / 3,435,333 / 15,697,264 EC adds
+                  (b20/b24/b28/b32, seed 20261206)          def., results_native_b*.json
+             -> replace ONE component: factor-base size B, tuned by sweep
+                (sweep_20261206/, 18 ledgers): B* = 1.9 p^0.221 (w=1 fit;
+                predicted 35/64/119/221 vs measured optima 35/70/100-115/240)
+                misses -> 0 at every size; scans/dec 0.523 -> 0.317 exponent
+             = C(candidate v2)                              def., results_native_v2_b*.json
+                26,348 / 178,184 / 702,233 / 3,735,318 EC adds
+```
+
+Matched control: `results_native_v1w_b*.json` re-runs the frontier B through
+the current harness (LA/echelon now charged); its EC-adds reproduce the v1
+ledgers exactly (asserted), so the comparison is same-harness, same-seed.
+
+| bits | B v1 → v2 | EC adds v1 → v2 | ratio | w=1 v1w → v2 | ratio | misses v1 → v2 | wall v2 s |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 20 | 27 → 35 | 58,591 → 26,348 | 2.22x | 69,081 → 50,035 | 1.38x | 8/40 → 0/40 | 0.004 |
+| 24 | 43 → 64 | 409,391 → 178,184 | 2.30x | 445,967 → 311,629 | 1.43x | 14/62 → 0/80 | 0.026 |
+| 28 | 68 → 119 | 3,435,333 → 702,233 | 4.89x | 3,564,951 → 1,441,368 | 2.47x | 42/114 → 0/156 | 0.123 |
+| 32 | 108 → 219 | 15,697,264 → 3,735,318 | 4.20x | 16,077,253 → 6,963,357 | 2.31x | 41/153 → 0/276 | 0.806 |
+
+Every v2 run re-verified: `kG == Q` and scalar equality true at all sizes.
+
+### Fitted exponents over 2^20..2^32 (4 points each)
+
+- Cold pipeline, EC adds: **0.682 → 0.586**. w=1 (EC adds + field ops at
+  weight 1): **0.665 → 0.589**.
+- Scans per decomposition (the oracle metric): **0.523 → 0.317**. Gap to the
+  p^{1/6} oracle budget: 148x→2,780x (v1, growing) becomes 49x→195x (v2,
+  mildly growing).
+- Distance to the objective's time exponent 1/3 over the measured range:
+  0.348 → 0.252; distance to rho's 1/2: 0.182 → 0.086.
+
+### Why it works (mechanism, not a new oracle)
+
+The frontier B = 3p^{1/6} was tuned for decomposition *finding* (coverage
+C(B+5,6) ~ n), not for solver cost: at that B, 20-37% of anchor targets are
+non-decomposable and each miss costs a full S-entry scan (58% of v2's
+incumbent scan cost at b32). Coverage grows as B^6, so enlarging B to
+~1.9p^{0.221} drives misses to zero and shrinks per-hit scans (~n/S), at
+the price of build (~B^3/6) and linear-algebra ops. This is parameter
+re-tuning of the same generic-decomposition family — **class: engineering**
+(S fell; no new mechanism; the family's asymptotic build-dominated exponent
+is unchanged).
+
+### Limits of this ratchet (stated, not hidden)
+
+- The policy is a 4-point fit over 2^20..2^32; extrapolation beyond is
+  untested. Memory grows with the table: 1.77M entries (~43 MB) at b32 vs
+  216k before; ~p^{0.66} asymptotically. The band prices operations, not
+  bytes, but the space half of the cube-root objective (p^{o(1)}) is moved
+  further from, not closer to, satisfied by this lever.
+- At v2 the linear-algebra field ops are a material share of the w=1 total
+  (3.2M of 6.96M at b32); a sparse/structured solve is the next lever, then
+  the build term itself.
+- The p^{1/3} objective remains blocked on the m-sum decomposition oracle at
+  cost n^{1/6} (GOAL_LOWMEM_CUBEROOT.md §5); this round reduced the measured
+  distance, it did not close it.
+
+## Sparse-solve ratchet (2026-12-07, round 3): back-substitution over the tracked echelon
+
+### Cost chain (§3a), class = engineering
+
+```text
+C(incumbent v2, b32) = build 1,798,720 + scans 1,936,598 (EC adds)
+                     + echelon 1,221,054 + dense RREF solve 2,021,392 (field)
+                     = 6,963,357 w=1                          def., results_native_v2_b32.json
+             -> replace ONE component: the final solve. The incremental
+                echelon already computes the basis; v2 threw its right-hand
+                sides away and re-ran a dense RREF over all collected rows
+                (rows x B^2). v3 tracks rhs through the reduction and
+                back-substitutes from the B echelon rows (O(B^2/2), pivot
+                order = reverse insertion; residual spot-check on 8
+                relations; consistency by construction).
+             = C(candidate v3)                                def., results_native_v3_b32.json
+               build 1,798,720 + scans 1,936,598 + echelon 1,221,054
+               + solve 8,287 = 4,964,659 w=1
+```
+
+| bits | B | v2 w=1 | v3 w=1 | ratio | solve ops v2 → v3 | ec adds (unchanged) | kG==Q |
+|---:|---:|---:|---:|---:|---:|---:|:--|
+| 20 | 35 | 50,035 | 36,543 | 1.37x | 14,255 → 299 | 26,348 | yes |
+| 24 | 64 | 311,629 | 231,106 | 1.35x | 83,048 → 907 | 178,184 | yes |
+| 28 | 119 | 1,441,368 | 990,376 | 1.46x | 459,451 → 2,932 | 702,233 | yes |
+| 32 | 219 | 6,963,357 | 4,964,659 | 1.40x | 2,021,392 → 8,287 | 3,735,318 | yes |
+
+Policy re-check after the solve fix (`sweep_20261207/`, 11 ledgers): the
+optimum at b32 stays at B=219 (w=1 4.96M; B=260 -> 5.31M, B=180 -> 6.94M);
+at b28 the optimum shifts to ~100-110 (942k) with the policy's 119 within
+5% (990k). The policy `B* = round(1.9 p^0.221)` stands; no refit.
+
+### Distance after round 3 (v1 -> v3)
+
+- w=1 totals: 1.89x / 1.93x / 3.60x / 3.24x lower (b20/b24/b28/b32).
+- Pipeline exponent (w=1): 0.665 -> 0.589 (v2) -> **0.584** (v3). EC-adds
+  exponent unchanged at 0.586 (round 3 touched field ops only).
+- Distance to the objective's 1/3 exponent over the measured range:
+  0.348 (v1) -> 0.251 (v3). Scans/dec and the oracle-budget gap (49x-195x)
+  are untouched this round (group-op side unchanged).
+- Remaining b32 composition: build 36%, scans 39%, incremental echelon 25%,
+  solve 0.2%. Named next levers: (1) sparse/lazy rank maintenance (echelon
+  collection is superlinear in B: 7.56M field ops at B=350, 4.18M at B=400,
+  which also pins the practical B ceiling); (2) the build term itself;
+  (3) the frontier's 3-LP grid; (4) a tableless relation source.
+
 ## Findings (including negative and inconclusive)
 
 1. **Verified**: the cube-root regime runs end to end, natively, at all four
