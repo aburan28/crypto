@@ -139,7 +139,7 @@ exact `F_5` target to `ICV1:fp-5:0:6:0:unk:unk:r:0388b21e05d1` and
 URN. The exact order-three generator replays successfully within the
 provenance and oracle boundaries above. Deterministic replay reports canonical
 result SHA-256
-`1ab3dd6c…3c365`, with the complete digest in the verification record.
+`59402cba…2afc6`, with the complete digest in the verification record.
 
 Local validation passed:
 
@@ -180,9 +180,21 @@ rejected the original 129,085-byte
 debt in `cy_smooth.rs`, `lmfdb_isogeny_audit.rs`, and
 `cynthia_smooth_count.rs`. The repository-wide `smoke` job later passed in
 19m43s. Consequently, neither a clean required-CI receipt nor a fresh
-packaged-release receipt is claimed. Draft closeout PR #7194 compresses the
-image without changing its dimensions and carries the inherited lint repairs
-for separate validation.
+packaged-release receipt is claimed. Closeout PR #7194 compressed the image
+without changing its dimensions and carried the inherited lint repairs, but
+repository automation auto-merged it as `e52d3d1903` while final custody
+validation was still in progress. Draft successor PR #7205 carries the
+resulting deterministic fixture refresh and final package replay.
+
+On intermediate closeout head `7a8a498a1c`, manually dispatched Rust-lint run
+`47926037302` passed both maintained Clippy jobs. Release dry run
+`47926040667` built and smoke-started the Rust binaries, including
+`curve-transfer-sweep`, then stopped before archive staging when two inherited
+producer-source tests rejected current-worktree digest drift. That partial run
+is not a fresh package receipt. The fresh standalone replay also exposed a
+custody-only fixture change: the adapter source digest is now
+`875b88dc…339a7`, so the result was refreshed without any arithmetic change
+and its canonical verification digest is now `59402cba…2afc6`.
 
 ## Evidence states
 
