@@ -1456,29 +1456,31 @@ impl QuarticCurve {
 
     /// `F(θ, Y)` over `F_q[x]/π`.
     fn fiber(&self, fq: &Fq) -> ExtPoly {
-        // Construct the fiber polynomial F(θ, Y) over F_q
-        // For a plane quartic F(X,Y,Z), this evaluates at the point θ
-        // For now, return a simple polynomial as a placeholder
-        // TODO: Implement proper fiber computation
-        let _ = fq;
-        ExtPoly::from_coeffs(vec![Poly::zero(), Poly::one()], &Fq::new(self.field, Poly::x()))
+        // F(x, y, 1) = Σ_j fy[j](x) y^j
+        // Reduce each coefficient modulo π to get the fiber over F_q
+        ExtPoly::from_coeffs(self.fy.iter().map(|c| fq.reduce(c)).collect(), fq)
     }
 
     /// Places `(π, r)` above `π`: the distinct roots `r` of `F(θ, Y)` in
     /// `F_q[x]/π`.
     pub fn places_above(&self, pi: &Poly, rng: &mut impl RngCore) -> Vec<Poly> {
         let fq = Fq::new(self.field, pi.clone());
-        // Get roots of the fiber polynomial
-        let fiber = self.fiber(&fq);
-        fiber.roots(&fq, rng)
+        self.fiber(&fq).roots(&fq, rng)
     }
 
     /// A form of `R_n` (`n ≤ 3`, so a plain ternary form) at `(θ, Y, 1)`
     /// as a polynomial in `Y` over `F_q[x]/π`.
-    fn form_fiber(&self, _n: usize, _v: &[Fe], _fq: &Fq) -> ExtPoly {
-        // TODO: Implement proper form fiber computation
-        // For now, return zero polynomial
-        ExtPoly::zero()
+    fn form_fiber(&self, n: usize, v: &[Fe], fq: &Fq) -> ExtPoly {
+        let mut c = vec![Poly::zero(); n + 1];
+        for (i, &coef) in v.iter().enumerate() {
+            if coef.is_zero() {
+                continue;
+            }
+            let (a, b, _) = self.mons[n][self.std_mon[n][i]];
+            let t = fq.reduce(&Poly::monomial(a as usize, coef));
+            c[b as usize] = fq.add(&c[b as usize], &t);
+        }
+        ExtPoly::from_coeffs(c, fq)
     }
 
     /// Places of an effective divisor `E` of degree `e ≤ 3` given by a
