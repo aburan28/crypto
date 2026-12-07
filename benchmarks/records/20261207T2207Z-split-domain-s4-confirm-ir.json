@@ -1,0 +1,318 @@
+{
+  "branch": "codex/split-domain-confirmation-20261207",
+  "closed_utc": "2026-12-07T22:15:55+00:00",
+  "commands": [
+    {
+      "argv": [
+        "env",
+        "RAYON_NUM_THREADS=1",
+        "/home/adamburan/work/crypto-ic-perf/target/release/examples/split_domain_matched_bench",
+        "--verify-only",
+        "research/summation_split_groebner_20261207/native-benchmark/confirmation.tsv"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-12-07T22:08:24+00:00",
+      "wall_s": 0.004
+    },
+    {
+      "argv": [
+        "env",
+        "RAYON_NUM_THREADS=1",
+        "VALGRIND_LIB=/home/adamburan/runs/summation-groebner-20261207/rust-loop/valgrind-local/usr/libexec/valgrind",
+        "/home/adamburan/runs/summation-groebner-20261207/rust-loop/valgrind-local/usr/bin/valgrind",
+        "--tool=callgrind",
+        "--collect-atstart=no",
+        "--toggle-collect=*baseline::basis",
+        "--callgrind-out-file=research/summation_split_groebner_20261207/reports/run-20261207T2207Z-callgrind-confirmation/baseline.callgrind",
+        "/home/adamburan/work/crypto-ic-perf/target/release/examples/split_domain_matched_bench",
+        "9",
+        "research/summation_split_groebner_20261207/native-benchmark/confirmation.tsv"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-12-07T22:08:24+00:00",
+      "wall_s": 0.631
+    },
+    {
+      "argv": [
+        "env",
+        "RAYON_NUM_THREADS=1",
+        "VALGRIND_LIB=/home/adamburan/runs/summation-groebner-20261207/rust-loop/valgrind-local/usr/libexec/valgrind",
+        "/home/adamburan/runs/summation-groebner-20261207/rust-loop/valgrind-local/usr/bin/valgrind",
+        "--tool=callgrind",
+        "--collect-atstart=no",
+        "--toggle-collect=*split_domain::basis",
+        "--callgrind-out-file=research/summation_split_groebner_20261207/reports/run-20261207T2207Z-callgrind-confirmation/candidate.callgrind",
+        "/home/adamburan/work/crypto-ic-perf/target/release/examples/split_domain_matched_bench",
+        "9",
+        "research/summation_split_groebner_20261207/native-benchmark/confirmation.tsv"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-12-07T22:08:24+00:00",
+      "wall_s": 0.625
+    },
+    {
+      "argv": [
+        "env",
+        "RAYON_NUM_THREADS=1",
+        "VALGRIND_LIB=/home/adamburan/runs/summation-groebner-20261207/rust-loop/valgrind-local/usr/libexec/valgrind",
+        "/home/adamburan/runs/summation-groebner-20261207/rust-loop/valgrind-local/usr/bin/valgrind",
+        "--tool=callgrind",
+        "--collect-atstart=no",
+        "--toggle-collect=*baseline::basis",
+        "--callgrind-out-file=research/summation_split_groebner_20261207/reports/run-20261207T2207Z-callgrind-confirmation/baseline-aa.callgrind",
+        "/home/adamburan/work/crypto-ic-perf/target/release/examples/split_domain_matched_bench",
+        "9",
+        "research/summation_split_groebner_20261207/native-benchmark/confirmation.tsv"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-12-07T22:08:25+00:00",
+      "wall_s": 0.642
+    },
+    {
+      "argv": [
+        "/tmp/summation-ir-verify",
+        "research/summation_split_groebner_20261207/reports/run-20261207T2207Z-callgrind-confirmation",
+        "research/summation_split_groebner_20261207/native-benchmark/confirmation.tsv"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-12-07T22:11:38+00:00",
+      "wall_s": 0.002
+    }
+  ],
+  "commit": "51f7a0b896db63cb50560c07696df3b8aa80d351",
+  "commit_dirty": false,
+  "created_utc": "2026-12-07T22:07:40+00:00",
+  "curve_uid": null,
+  "entries": [
+    "benchmarks/20261207-split-domain-s4-confirm-ir"
+  ],
+  "host": {
+    "cpu": "AMD Ryzen Threadripper PRO 9975WX 32-Cores",
+    "cpus_online": 64,
+    "hostname": "wrx90",
+    "isolation": "instruction-only-contended",
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43"
+  },
+  "id": "20261207T2207Z-split-domain-s4-confirm-ir",
+  "metrics": [
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 20,
+      "name": "baseline_ir",
+      "note": "Aggregate function-inclusive Callgrind Ir over 20 frozen S4 systems, with 11 calls per system; repeated calls are not independent systems.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ir",
+      "value": 100754454.0
+    },
+    {
+      "baseline": 100754454.0,
+      "better": "lower",
+      "n": 20,
+      "name": "candidate_ir",
+      "note": "Aggregate function-inclusive Callgrind Ir over the same 20 S4 systems and 220 calls; wall-clock fields are invalid due to host contention.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ir",
+      "value": 73631571.0
+    },
+    {
+      "baseline": 100754454.0,
+      "better": "lower",
+      "n": 20,
+      "name": "baseline_aa_ir",
+      "note": "Repeat of the baseline instruction-count arm on the same binary and inputs; not an independent input sample.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ir",
+      "value": 100754454.0
+    },
+    {
+      "baseline": null,
+      "better": "higher",
+      "n": 20,
+      "name": "baseline_over_candidate_ir",
+      "note": "Derived from aggregate baseline Ir divided by candidate Ir; does not measure wall time or an end-to-end solve.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ratio",
+      "value": 1.368359
+    }
+  ],
+  "problem": "kernel:split-domain-s4-ir",
+  "raw": [
+    {
+      "bytes": 22569,
+      "path": "research/summation_split_groebner_20261207/reports/run-20261207T2207Z-callgrind-confirmation/baseline.callgrind",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/37/37aa63a6296bba77d183295ad37ba7a9c0926fa8054f9604396dbf72514bd851",
+      "sha256": "37aa63a6296bba77d183295ad37ba7a9c0926fa8054f9604396dbf72514bd851",
+      "uploaded": false
+    },
+    {
+      "bytes": 47511,
+      "path": "research/summation_split_groebner_20261207/reports/run-20261207T2207Z-callgrind-confirmation/baseline.csv",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/79/7991149f5338726ffef40cd277161cf5e411346571ffdc8941b6f2a72b38dc11",
+      "sha256": "7991149f5338726ffef40cd277161cf5e411346571ffdc8941b6f2a72b38dc11",
+      "uploaded": false
+    },
+    {
+      "bytes": 1801,
+      "path": "research/summation_split_groebner_20261207/reports/run-20261207T2207Z-callgrind-confirmation/baseline.log",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/d9/d9230a15fad7335457f36d6416fbd93c385baca5620ee44059092a5b0437cb70",
+      "sha256": "d9230a15fad7335457f36d6416fbd93c385baca5620ee44059092a5b0437cb70",
+      "uploaded": false
+    },
+    {
+      "bytes": 21876,
+      "path": "research/summation_split_groebner_20261207/reports/run-20261207T2207Z-callgrind-confirmation/candidate.callgrind",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/43/43496316ed8d288acf585cf44427902fde792aa385cd3eede13a5f3e1ead7d84",
+      "sha256": "43496316ed8d288acf585cf44427902fde792aa385cd3eede13a5f3e1ead7d84",
+      "uploaded": false
+    },
+    {
+      "bytes": 47511,
+      "path": "research/summation_split_groebner_20261207/reports/run-20261207T2207Z-callgrind-confirmation/candidate.csv",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/74/74549c93894a9e43032c962df71321ad7269a90756537e372d081360cfea2b8f",
+      "sha256": "74549c93894a9e43032c962df71321ad7269a90756537e372d081360cfea2b8f",
+      "uploaded": false
+    },
+    {
+      "bytes": 1799,
+      "path": "research/summation_split_groebner_20261207/reports/run-20261207T2207Z-callgrind-confirmation/candidate.log",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/f7/f73659d50400123a1a62646467f478a644a75890a42009aa1c97b02162e4e964",
+      "sha256": "f73659d50400123a1a62646467f478a644a75890a42009aa1c97b02162e4e964",
+      "uploaded": false
+    },
+    {
+      "bytes": 22569,
+      "path": "research/summation_split_groebner_20261207/reports/run-20261207T2207Z-callgrind-confirmation/baseline-aa.callgrind",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/48/486a72fd27c138ad063f17380d2967f8952b37024238efb23e4923004cbd7f81",
+      "sha256": "486a72fd27c138ad063f17380d2967f8952b37024238efb23e4923004cbd7f81",
+      "uploaded": false
+    },
+    {
+      "bytes": 47514,
+      "path": "research/summation_split_groebner_20261207/reports/run-20261207T2207Z-callgrind-confirmation/baseline-aa.csv",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/05/05aeb95073466e2746f7d167617f86e6f15f05ceb1b9f5a24d53f53e8133fa61",
+      "sha256": "05aeb95073466e2746f7d167617f86e6f15f05ceb1b9f5a24d53f53e8133fa61",
+      "uploaded": false
+    },
+    {
+      "bytes": 1801,
+      "path": "research/summation_split_groebner_20261207/reports/run-20261207T2207Z-callgrind-confirmation/baseline-aa.log",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/05/05d5ec8912c5d37938e1109df5648935fee007b53d47e7a69e91679b210ac4e7",
+      "sha256": "05d5ec8912c5d37938e1109df5648935fee007b53d47e7a69e91679b210ac4e7",
+      "uploaded": false
+    },
+    {
+      "bytes": 2161,
+      "path": "research/summation_split_groebner_20261207/reports/run-20261207T2207Z-callgrind-confirmation/verify.csv",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/24/24ec3c767e5c76fc183df1ea7295da24c5b74159e48005a0b16378c7fae4eef4",
+      "sha256": "24ec3c767e5c76fc183df1ea7295da24c5b74159e48005a0b16378c7fae4eef4",
+      "uploaded": false
+    },
+    {
+      "bytes": 1199,
+      "path": "research/summation_split_groebner_20261207/reports/run-20261207T2207Z-callgrind-confirmation/verify.log",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/d5/d5856e1381e0482029f7bccc6b30892b5a9fcaf8f6dfd792112f55d905116bee",
+      "sha256": "d5856e1381e0482029f7bccc6b30892b5a9fcaf8f6dfd792112f55d905116bee",
+      "uploaded": false
+    },
+    {
+      "bytes": 4445,
+      "path": "research/summation_split_groebner_20261207/reports/run-20261207T2207Z-callgrind-confirmation/host.txt",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/f2/f2ad5adab1d3816be66712a0bfa5cde7b3006df231df8d9d6aeac7d26bbc7f83",
+      "sha256": "f2ad5adab1d3816be66712a0bfa5cde7b3006df231df8d9d6aeac7d26bbc7f83",
+      "uploaded": false
+    },
+    {
+      "bytes": 4878,
+      "path": "research/summation_split_groebner_20261207/reports/run-20261207T2207Z-callgrind-confirmation/verify.rs",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/14/147130a3d0f755bfa51913909e5efcceb567d455344fb052324bd525e91464c3",
+      "sha256": "147130a3d0f755bfa51913909e5efcceb567d455344fb052324bd525e91464c3",
+      "uploaded": false
+    },
+    {
+      "bytes": 267,
+      "path": "research/summation_split_groebner_20261207/reports/run-20261207T2207Z-callgrind-confirmation/summary-initial.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/44/4405831679c9dcfc3fce92fd844ad4f1c521694935dfcfe617def41846cf9373",
+      "sha256": "4405831679c9dcfc3fce92fd844ad4f1c521694935dfcfe617def41846cf9373",
+      "uploaded": false
+    },
+    {
+      "bytes": 267,
+      "path": "research/summation_split_groebner_20261207/reports/run-20261207T2207Z-callgrind-confirmation/summary.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/44/4405831679c9dcfc3fce92fd844ad4f1c521694935dfcfe617def41846cf9373",
+      "sha256": "4405831679c9dcfc3fce92fd844ad4f1c521694935dfcfe617def41846cf9373",
+      "uploaded": false
+    },
+    {
+      "bytes": 37106,
+      "path": "research/summation_split_groebner_20261207/native-benchmark/confirmation.tsv",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/b2/b2a3266f5fd866ae0a6e1452f7810c5944e882c24940ea120b0d44ddfbbb4012",
+      "sha256": "b2a3266f5fd866ae0a6e1452f7810c5944e882c24940ea120b0d44ddfbbb4012",
+      "uploaded": false
+    },
+    {
+      "bytes": 1915,
+      "path": "research/summation_split_groebner_20261207/native-benchmark/confirmation-seeds.tsv",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/b4/b486f11c8680a88557bed38ca29cd1b55b4e4c11eae915c3eb40f943e745a75f",
+      "sha256": "b486f11c8680a88557bed38ca29cd1b55b4e4c11eae915c3eb40f943e745a75f",
+      "uploaded": false
+    },
+    {
+      "bytes": 6879,
+      "path": "research/summation_split_groebner_20261207/native-benchmark/generate.rs",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/91/915f38dab242d1ad3bd0aad32ec9fb144298051505df271c41f15628e815a884",
+      "sha256": "915f38dab242d1ad3bd0aad32ec9fb144298051505df271c41f15628e815a884",
+      "uploaded": false
+    },
+    {
+      "bytes": 10790,
+      "path": "research/summation_split_groebner_20261207/native-benchmark/baseline.rs",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/f9/f9d1de4430c499dd5721a3cad23ee40dee8a0fc8b18f768d8f4e44bdd4bb6e43",
+      "sha256": "f9d1de4430c499dd5721a3cad23ee40dee8a0fc8b18f768d8f4e44bdd4bb6e43",
+      "uploaded": false
+    },
+    {
+      "bytes": 8419,
+      "path": "examples/split_domain_matched_bench.rs",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/d4/d43ab0f7416c9af64cc5f7fb153cbc47a5e6240d8fc839379385150d702b6e7e",
+      "sha256": "d43ab0f7416c9af64cc5f7fb153cbc47a5e6240d8fc839379385150d702b6e7e",
+      "uploaded": false
+    },
+    {
+      "bytes": 13536,
+      "path": "src/cryptanalysis/f4_fp/split_domain/mod.rs",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/43/4330151c1626eec5170485e559bf5a3e83d9226b98da1f7dda5b2647aced22d1",
+      "sha256": "4330151c1626eec5170485e559bf5a3e83d9226b98da1f7dda5b2647aced22d1",
+      "uploaded": false
+    }
+  ],
+  "repo": "crypto",
+  "reports": {
+    "pdf": "research/summation_split_groebner_20261207/reports/run-20261207T2207Z-callgrind-confirmation/report.pdf",
+    "png": [
+      "research/summation_split_groebner_20261207/reports/run-20261207T2207Z-callgrind-confirmation/chart.png"
+    ],
+    "svg": [
+      "research/summation_split_groebner_20261207/reports/run-20261207T2207Z-callgrind-confirmation/chart.svg"
+    ]
+  },
+  "schema": "bench.record/v1",
+  "session": null,
+  "slug": "split-domain-s4-confirm-ir",
+  "status": "measured",
+  "summary": "Unreviewed Callgrind instruction-count diagnostic on 20 matched Rust S4 fixtures; no isolated wall-time claim.",
+  "validation": null
+}

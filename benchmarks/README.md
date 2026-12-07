@@ -16,6 +16,16 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
+Diagnostic native split-domain polynomial kernel (outside admitted performance results):
+[20 fixed S4 systems, 2026-12-07](20261207-split-domain-s4-confirm-ir/README.md).
+The local Callgrind run recorded 100,754,454 baseline and 73,631,571
+candidate instructions across 220 basis calls per arm; a baseline repeat
+recorded the same instruction count. Full basis outputs matched on every
+call. These are unreviewed instruction counts, not isolated wall times or an
+end-to-end solve. [Report](20261207-split-domain-s4-confirm-ir/report.pdf) ·
+[raw data](../research/summation_split_groebner_20261207/reports/run-20261207T2207Z-callgrind-confirmation/).
+`[pcc:unverified]`
+
 Diagnostic E40 m8 coordinate-filter control (outside admitted performance results):
 [18 fixed p8191/B32 partitions, 2026-12-04](20261204-m61-dickson-m8-coordinate-filter/README.md).
 The source-frozen Rust producer explicitly tested 14,976 middle pairs,
