@@ -5,16 +5,19 @@
 
 use std::time::Instant;
 
-use cuberoot_fp_m6::{add, build_factor_base, cube_root_envelope, scalar, point_eq, CurveFp, Counter};
+use cuberoot_fp_m6::{
+    Counter, CurveFp, add, build_factor_base, cube_root_envelope, point_eq, scalar,
+};
 use serde_json::json;
 
 fn count_qr(curve: &CurveFp, b: u64) -> u64 {
     let mut cnt = 0u64;
     for x in 0..b {
         let rhs = (x.pow(3) + curve.a * x + curve.b) % curve.p;
-        let is_qr = rhs == 0
-            || cuberoot_fp_m6::powmod(rhs, (curve.p - 1) / 2, curve.p) == 1;
-        if is_qr { cnt += 1; }
+        let is_qr = rhs == 0 || cuberoot_fp_m6::powmod(rhs, (curve.p - 1) / 2, curve.p) == 1;
+        if is_qr {
+            cnt += 1;
+        }
     }
     cnt
 }
@@ -24,28 +27,37 @@ fn minimal_b(curve: &CurveFp, m_min: u64, span: u64) -> (u64, u64) {
     let cap = curve.p.min(128);
     while b <= cap {
         let v = count_qr(curve, b);
-        if v >= m_min + span { return (b, v); }
+        if v >= m_min + span {
+            return (b, v);
+        }
         b += 1;
     }
     let v = count_qr(curve, cap);
     (cap, v)
 }
 
-fn modinv(a: u64, p: u64) -> u64 { cuberoot_fp_m6::powmod(a % p, p - 2, p) }
+fn modinv(a: u64, p: u64) -> u64 {
+    cuberoot_fp_m6::powmod(a % p, p - 2, p)
+}
 
 #[allow(clippy::needless_range_loop)]
 fn solve_anchored(rels: &[Vec<i64>], k_anchor: usize, anchor_value: u64, r: u64) -> Vec<i64> {
     let rid = r as i64;
     let ncols = rels.first().map(|r| r.len()).unwrap_or(0);
-    if ncols == 0 || k_anchor >= ncols { return vec![0i64; ncols]; }
-    let mut a: Vec<Vec<i64>> = rels.iter()
+    if ncols == 0 || k_anchor >= ncols {
+        return vec![0i64; ncols];
+    }
+    let mut a: Vec<Vec<i64>> = rels
+        .iter()
         .map(|row| {
             let mut r = row.iter().map(|v| v.rem_euclid(rid)).collect::<Vec<i64>>();
             r.push(0);
             r
         })
         .collect();
-    let mut anchor_row: Vec<i64> = (0..ncols).map(|i| if i == k_anchor { 1 } else { 0 }).collect();
+    let mut anchor_row: Vec<i64> = (0..ncols)
+        .map(|i| if i == k_anchor { 1 } else { 0 })
+        .collect();
     anchor_row.push(anchor_value as i64);
     a.push(anchor_row);
     let nrows = a.len();
@@ -64,14 +76,23 @@ fn solve_anchored(rels: &[Vec<i64>], k_anchor: usize, anchor_value: u64, r: u64)
                 break;
             }
         }
-        let p = match pivot { Some(x) => x, None => continue };
+        let p = match pivot {
+            Some(x) => x,
+            None => continue,
+        };
         a.swap(rk, p);
         // Collect multipliers, then apply.  We split collection from
         // application to avoid overlap between mutating `a[r0]` and
         // reading `a[rk]`.
         let mut row_factors: Vec<(usize, i64)> = Vec::new();
-        for row in a.iter().enumerate().map(|(i, r)| (i, r[col].rem_euclid(rid))) {
-            if row.0 == rk || row.1 == 0 { continue; }
+        for row in a
+            .iter()
+            .enumerate()
+            .map(|(i, r)| (i, r[col].rem_euclid(rid)))
+        {
+            if row.0 == rk || row.1 == 0 {
+                continue;
+            }
             row_factors.push(row);
         }
         for (r0, f) in row_factors.into_iter().collect::<Vec<_>>() {
@@ -87,7 +108,9 @@ fn solve_anchored(rels: &[Vec<i64>], k_anchor: usize, anchor_value: u64, r: u64)
         }
         pivots.push(col);
         rk += 1;
-        if rk == nrows { break; }
+        if rk == nrows {
+            break;
+        }
     }
     let mut x = vec![0i64; ncols];
     for (i, &col) in pivots.iter().enumerate() {
@@ -106,16 +129,22 @@ fn try_target_decode(
     max_ops: u64,
 ) -> Option<(u64, Vec<u64>, usize)> {
     let len = v.len();
-    if len < 6 { return None; }
+    if len < 6 {
+        return None;
+    }
     while cnt.add < max_ops {
         let pick: Vec<u64> = (0..6).map(|_| rng() % len as u64).collect();
         let mut r = target;
         for &i in &pick {
             r = add(curve, r, v[i as usize].0, cnt);
             cnt.add += 1;
-            if r.is_none() { break; }
+            if r.is_none() {
+                break;
+            }
         }
-        if r.is_none() { continue; }
+        if r.is_none() {
+            continue;
+        }
         for (j, (pt, kj)) in v.iter().enumerate() {
             if point_eq(*pt, r) {
                 return Some((*kj, pick, j));
@@ -126,9 +155,18 @@ fn try_target_decode(
 }
 
 #[allow(clippy::too_many_arguments)]
-fn run_once(rng_state: &mut u64, p: u64, a: u64, b: u64, r: u64, generator: (u64, u64),
-            lmfdb_label: &str, lmfdb_t: i64,
-            relation_budget: u64, decode_budget: u64) -> serde_json::Value {
+fn run_once(
+    rng_state: &mut u64,
+    p: u64,
+    a: u64,
+    b: u64,
+    r: u64,
+    generator: (u64, u64),
+    lmfdb_label: &str,
+    lmfdb_t: i64,
+    relation_budget: u64,
+    decode_budget: u64,
+) -> serde_json::Value {
     let curve = CurveFp::new(p, a, b, r, generator);
     let mut fb_counter = Counter::new();
     let (b_min, v_at_b_min) = minimal_b(&curve, 6, 2);
@@ -152,10 +190,15 @@ fn run_once(rng_state: &mut u64, p: u64, a: u64, b: u64, r: u64, generator: (u64
     let idx_g = v.iter().position(|(pt, _)| point_eq(*pt, Some(generator)));
     let mut v = v;
     if let Some(idx) = idx_g
-        && idx != 0 { v.swap(0, idx); }
+        && idx != 0
+    {
+        v.swap(0, idx);
+    }
 
     let mut rel_counter = Counter::new();
-    let target_count = (v.len() + 4).max(16).min((24usize).max((v.len() as f64 * 1.5) as usize));
+    let target_count = (v.len() + 4)
+        .max(16)
+        .min((24usize).max((v.len() as f64 * 1.5) as usize));
     let target_count = target_count as u64;
     let t2 = Instant::now();
     let mut rng2 = || {
@@ -166,21 +209,34 @@ fn run_once(rng_state: &mut u64, p: u64, a: u64, b: u64, r: u64, generator: (u64
     let mut seen: std::collections::HashSet<Vec<u64>> = std::collections::HashSet::new();
     while rel_counter.add < relation_budget && (relations.len() as u64) < target_count {
         let mut pick: Vec<u64> = Vec::with_capacity(6);
-        for _ in 0..6 { pick.push(rng2() % v.len() as u64); }
-        if seen.contains(&pick) { continue; }
+        for _ in 0..6 {
+            pick.push(rng2() % v.len() as u64);
+        }
+        if seen.contains(&pick) {
+            continue;
+        }
         seen.insert(pick.clone());
-        if seen.len() > 4 * v.len() * v.len() { seen.clear(); seen.insert(pick.clone()); }
+        if seen.len() > 4 * v.len() * v.len() {
+            seen.clear();
+            seen.insert(pick.clone());
+        }
         let mut sum: cuberoot_fp_m6::Point = None;
         for &i in &pick {
             sum = add(&curve, sum, v[i as usize].0, &mut rel_counter);
             rel_counter.add += 1;
-            if sum.is_none() { break; }
+            if sum.is_none() {
+                break;
+            }
         }
-        if sum.is_none() { continue; }
+        if sum.is_none() {
+            continue;
+        }
         for j in 0..v.len() {
             if point_eq(v[j].0, sum) {
                 let mut vec: Vec<i64> = (0..v.len() as i64).map(|_| 0i64).collect();
-                for &ii in &pick { vec[ii as usize] += 1; }
+                for &ii in &pick {
+                    vec[ii as usize] += 1;
+                }
                 vec[j] -= 1;
                 relations.push(vec);
                 break;
@@ -205,28 +261,36 @@ fn run_once(rng_state: &mut u64, p: u64, a: u64, b: u64, r: u64, generator: (u64
     let k_truth: u64 = rng2() % (r - 1) + 1;
     let target_point = scalar(&curve, k_truth, Some(generator), &mut dec_counter);
     let t7 = Instant::now();
-    let decoded = try_target_decode(&curve, &v, target_point, &mut rng2, &mut dec_counter, decode_budget);
+    let decoded = try_target_decode(
+        &curve,
+        &v,
+        target_point,
+        &mut rng2,
+        &mut dec_counter,
+        decode_budget,
+    );
     let t8 = Instant::now();
 
     let mut verdict = "no_decode".to_string();
     let mut k_recovered: Option<i64> = None;
     if let Some((kj, idxs, j)) = decoded.clone()
-        && j < x.len() {
-            let s: i64 = idxs.iter().filter_map(|&i| x.get(i as usize)).sum();
-            let alt = x[j] - s;
-            let k_alt = (alt.rem_euclid(r as i64) + r as i64) % r as i64;
-            let mut vc = Counter::new();
-            let p_at = scalar(&curve, k_alt as u64, Some(generator), &mut vc);
-            dec_counter.add += vc.add;
-            dec_counter.mul += vc.mul;
-            if point_eq(p_at, target_point) {
-                k_recovered = Some(k_alt);
-                verdict = "verified_eq".to_string();
-            } else {
-                verdict = "MISMATCH".to_string();
-            }
-            let _ = kj;
+        && j < x.len()
+    {
+        let s: i64 = idxs.iter().filter_map(|&i| x.get(i as usize)).sum();
+        let alt = x[j] - s;
+        let k_alt = (alt.rem_euclid(r as i64) + r as i64) % r as i64;
+        let mut vc = Counter::new();
+        let p_at = scalar(&curve, k_alt as u64, Some(generator), &mut vc);
+        dec_counter.add += vc.add;
+        dec_counter.mul += vc.mul;
+        if point_eq(p_at, target_point) {
+            k_recovered = Some(k_alt);
+            verdict = "verified_eq".to_string();
+        } else {
+            verdict = "MISMATCH".to_string();
         }
+        let _ = kj;
+    }
 
     json!({
         "lmfdb_label": lmfdb_label,
@@ -269,8 +333,11 @@ fn main() {
         .or_else(|_| std::fs::read_to_string("/Volumes/SSD990/llm/tmp/opencode/crypto-d3log/research/cuberoot_fp_m6_20261206/runs/lmfdb_verified_toy_curves.json"))
         .or_else(|_| std::fs::read_to_string("../research/cuberoot_fp_m6_20261206/runs/lmfdb_verified_toy_curves.json"))
         .expect("failed to load verified catalog");
-    let verified: serde_json::Value = serde_json::from_str(&verified_str).expect("parse verified json");
-    let arr = verified["verified_curves"].as_array().expect("verified_curves array");
+    let verified: serde_json::Value =
+        serde_json::from_str(&verified_str).expect("parse verified json");
+    let arr = verified["verified_curves"]
+        .as_array()
+        .expect("verified_curves array");
     let mut rng_state: u64 = 20272080;
     let mut summary = Vec::with_capacity(arr.len());
     for c in arr {
@@ -282,14 +349,29 @@ fn main() {
         let generator = (gen_arr[0].as_u64().unwrap(), gen_arr[1].as_u64().unwrap());
         let label = c["lmfdb_label"].as_str().unwrap();
         let t_frob = c["lmfdb_trace_t"].as_i64().unwrap();
-        let out = run_once(&mut rng_state, p, a, b, r, generator, label, t_frob, 4000, 8000);
-        eprintln!("  {}: p={} |V|={} rel={} verdict={}",
-                  label, p,
-                  out["|V|"], out["n_relations"],
-                  out["target_decode"]["verdict"]);
+        let out = run_once(
+            &mut rng_state,
+            p,
+            a,
+            b,
+            r,
+            generator,
+            label,
+            t_frob,
+            4000,
+            8000,
+        );
+        eprintln!(
+            "  {}: p={} |V|={} rel={} verdict={}",
+            label, p, out["|V|"], out["n_relations"], out["target_decode"]["verdict"]
+        );
         if (out["|V|"].as_u64().unwrap_or(0)) < 6
-           || out["target_decode"]["verdict"].as_str() == Some("killed_factor_base") {
-            eprintln!("  [{}] skipping remainder of catalog due to small |V| or kill", label);
+            || out["target_decode"]["verdict"].as_str() == Some("killed_factor_base")
+        {
+            eprintln!(
+                "  [{}] skipping remainder of catalog due to small |V| or kill",
+                label
+            );
             break;
         }
         let lbl_short = label.split('.').next_back().unwrap();
@@ -322,8 +404,10 @@ fn main() {
         "no_decode_count": n_no_decode,
         "rows": summary,
     });
-    let _ = std::fs::write("runs/rust_catalog_toy_uniform_aggregate.json",
-                          serde_json::to_string_pretty(&agg).unwrap());
+    let _ = std::fs::write(
+        "runs/rust_catalog_toy_uniform_aggregate.json",
+        serde_json::to_string_pretty(&agg).unwrap(),
+    );
     eprintln!("Rust catalog runner done.");
 }
 
@@ -410,8 +494,11 @@ mod tests {
             let cv = CurveFp::new(p, a, b_, r, generator_);
             let (b_min, v_at_min) = minimal_b(&cv, 6, 2);
             assert_eq!(b_min, b_min_expected, "p={p}: B_min mismatch");
-            assert_eq!(count_qr(&cv, b_min), v_at_min,
-                       "p={p}: count_qr(B_min) should equal v_at_min");
+            assert_eq!(
+                count_qr(&cv, b_min),
+                v_at_min,
+                "p={p}: count_qr(B_min) should equal v_at_min"
+            );
         }
     }
 }

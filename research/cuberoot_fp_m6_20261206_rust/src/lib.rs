@@ -13,7 +13,9 @@ pub struct Counter {
 }
 
 impl Counter {
-    pub fn new() -> Self { Self::default() }
+    pub fn new() -> Self {
+        Self::default()
+    }
 }
 
 impl std::ops::AddAssign for Counter {
@@ -38,7 +40,13 @@ pub struct CurveFp {
 
 impl CurveFp {
     pub const fn new(p: u64, a: u64, b: u64, r: u64, generator: (u64, u64)) -> Self {
-        Self { p, a, b, r, generator }
+        Self {
+            p,
+            a,
+            b,
+            r,
+            generator,
+        }
     }
 }
 
@@ -49,13 +57,19 @@ fn modp(a: u64, b: u64, m: u64) -> u64 {
 }
 
 #[inline]
-fn addmod(a: u64, b: u64, m: u64) -> u64 { (a + b) % m }
+fn addmod(a: u64, b: u64, m: u64) -> u64 {
+    (a + b) % m
+}
 
 #[inline]
-fn submod(a: u64, b: u64, m: u64) -> u64 { (a + m - b % m) % m }
+fn submod(a: u64, b: u64, m: u64) -> u64 {
+    (a + m - b % m) % m
+}
 
 #[inline]
-fn negmod(a: u64, m: u64) -> u64 { (m - a) % m }
+fn negmod(a: u64, m: u64) -> u64 {
+    (m - a) % m
+}
 
 #[inline]
 pub fn powmod(mut base: u64, mut exp: u64, p: u64) -> u64 {
@@ -72,12 +86,16 @@ pub fn powmod(mut base: u64, mut exp: u64, p: u64) -> u64 {
 }
 
 #[inline]
-fn modinv(a: u64, p: u64) -> u64 { powmod(a % p, p - 2, p) }
+fn modinv(a: u64, p: u64) -> u64 {
+    powmod(a % p, p - 2, p)
+}
 
 /// Integer cube root floor: largest u64 `c` such that `c³ ≤ n`.
 /// Byte-exact across platforms (compared to floating-point `powf`).
 pub fn cbrt_u64(n: u64) -> u64 {
-    if n < 2 { return n; }
+    if n < 2 {
+        return n;
+    }
     let mut lo = 0u64;
     let mut hi = 1u64 << ((64 - n.leading_zeros()).div_ceil(3) + 1);
     while lo < hi {
@@ -101,7 +119,9 @@ pub fn cube_root_envelope(p: u64) -> u64 {
 
 #[inline]
 fn qr_test(rhs: u64, p: u64) -> bool {
-    if rhs == 0 { return true; }
+    if rhs == 0 {
+        return true;
+    }
     powmod(rhs, (p - 1) / 2, p) == 1
 }
 
@@ -111,16 +131,29 @@ fn qr_test(rhs: u64, p: u64) -> bool {
 /// loop's `1u64 << (m - i - 1)` shift.  When m == i, this would
 /// underflow to a huge shift count.  Clamp via `checked_shl`.
 pub fn qr_sqrt(rhs_in: u64, p: u64) -> Option<u64> {
-    if rhs_in == 0 { return Some(0); }
+    if rhs_in == 0 {
+        return Some(0);
+    }
     let rhs = rhs_in % p;
-    if rhs == 0 { return Some(0); }
-    if !qr_test(rhs, p) { return None; }
-    if p % 4 == 3 { return Some(powmod(rhs, (p + 1) / 4, p)); }
+    if rhs == 0 {
+        return Some(0);
+    }
+    if !qr_test(rhs, p) {
+        return None;
+    }
+    if p % 4 == 3 {
+        return Some(powmod(rhs, (p + 1) / 4, p));
+    }
     let mut q = p - 1;
     let mut s = 0u32;
-    while q.is_multiple_of(2) { q /= 2; s += 1; }
+    while q.is_multiple_of(2) {
+        q /= 2;
+        s += 1;
+    }
     let mut z = 2u64;
-    while qr_test(z, p) { z += 1; }
+    while qr_test(z, p) {
+        z += 1;
+    }
     let c = powmod(z, q, p);
     let mut r = powmod(rhs, q.div_ceil(2), p);
     let mut t = powmod(rhs, q, p);
@@ -129,7 +162,9 @@ pub fn qr_sqrt(rhs_in: u64, p: u64) -> Option<u64> {
         let mut i = 1u32;
         let mut tt = modp(t, t, p);
         while i < m {
-            if tt == 1 { break; }
+            if tt == 1 {
+                break;
+            }
             tt = modp(tt, tt, p);
             i += 1;
         }
@@ -159,8 +194,14 @@ pub fn point_eq(p: Point, q: Point) -> bool {
 /// P + Q on E/F_p.
 pub fn add(curve: &CurveFp, p: Point, q: Point, cnt: &mut Counter) -> Point {
     cnt.add += 1;
-    let p_ = match p { Some(x) => x, None => return q };
-    let q_ = match q { Some(x) => x, None => return p };
+    let p_ = match p {
+        Some(x) => x,
+        None => return q,
+    };
+    let q_ = match q {
+        Some(x) => x,
+        None => return p,
+    };
     let (x1, y1) = p_;
     let (x2, y2) = q_;
     let m = curve.p;
@@ -199,15 +240,27 @@ pub fn scalar(curve: &CurveFp, k: u64, point: Point, cnt: &mut Counter) -> Point
         return None;
     }
     let n = (64u32 - k.leading_zeros()) as usize;
-    let mut r: Point = if ((k >> (n - 1)) & 1) == 1 { point } else { None };
-    let kk = if n > 1 { k & ((1u64 << (n - 1)) - 1) } else { 0 };
+    let mut r: Point = if ((k >> (n - 1)) & 1) == 1 {
+        point
+    } else {
+        None
+    };
+    let kk = if n > 1 {
+        k & ((1u64 << (n - 1)) - 1)
+    } else {
+        0
+    };
     for i in (0..(n.saturating_sub(1))).rev() {
         if r.is_some() {
             r = add(curve, r, r, cnt);
             r?;
         }
         if ((kk >> i) & 1) == 1 {
-            r = if r.is_some() { add(curve, r, point, cnt) } else { point };
+            r = if r.is_some() {
+                add(curve, r, point, cnt)
+            } else {
+                point
+            };
             r?;
         }
     }
@@ -222,10 +275,16 @@ impl fmt::Display for Counter {
 
 /// BSGS discrete log on E/F_p.
 pub fn bsgs_log(curve: &CurveFp, target: Point, cnt: &mut Counter) -> Option<u64> {
-    if target.is_none() { return Some(0); }
+    if target.is_none() {
+        return Some(0);
+    }
     let r = curve.r;
-    if point_eq(target, Some(curve.generator)) { return Some(1); }
-    if r <= 1 { return None; }
+    if point_eq(target, Some(curve.generator)) {
+        return Some(1);
+    }
+    if r <= 1 {
+        return None;
+    }
     // CRITICAL: use ceiling of sqrt(r), otherwise m^2 < r and BSGS misses
     // dlogs in the upper residue classes.  Previously used floor which
     // caused build_factor_base to stall on curves with r up to (m^2+1).
@@ -238,7 +297,9 @@ pub fn bsgs_log(curve: &CurveFp, target: Point, cnt: &mut Counter) -> Option<u64
             baby.insert(x, j);
             cur = add(curve, cur, Some(curve.generator), cnt);
             cnt.add += 1;
-            if cur.is_none() { break; }
+            if cur.is_none() {
+                break;
+            }
         }
     }
     let gamma = scalar(curve, r % m, Some(curve.generator), cnt);
@@ -246,14 +307,19 @@ pub fn bsgs_log(curve: &CurveFp, target: Point, cnt: &mut Counter) -> Option<u64
     let mut i = 0u64;
     loop {
         if let Some((x, _)) = cur
-            && let Some(&j) = baby.get(&x) {
-                return Some((j + i * m) % r);
-            }
-        if i >= m { break; }
+            && let Some(&j) = baby.get(&x)
+        {
+            return Some((j + i * m) % r);
+        }
+        if i >= m {
+            break;
+        }
         if gamma.is_some() && cur.is_some() {
             cur = add(curve, cur, gamma, cnt);
             cnt.add += 1;
-            if cur.is_none() { break; }
+            if cur.is_none() {
+                break;
+            }
         }
         i += 1;
     }
@@ -274,30 +340,47 @@ pub fn build_factor_base(curve: &CurveFp, b: u64, cnt: &mut Counter) -> Vec<(Poi
     let mut v: Vec<(Point, u64)> = Vec::new();
     let mut seen: HashSet<u64> = HashSet::new();
     for x in 0..b {
-        if !seen.insert(x) { continue; }
+        if !seen.insert(x) {
+            continue;
+        }
         let rhs = (x.pow(3) + curve.a * x + curve.b) % curve.p;
-        let Some(y0) = qr_sqrt(rhs, curve.p) else { continue; };
+        let Some(y0) = qr_sqrt(rhs, curve.p) else {
+            continue;
+        };
         let p1 = Some((x, y0));
         let p2 = Some((x, negmod(y0, curve.p)));
         let k1_opt = bsgs_log(curve, p1, cnt);
         let mut best_dlog: u64 = u64::MAX;
         let mut best_pt: Point = None;
         if let Some(k) = k1_opt {
-            let kk = if k > curve.r / 2 { (curve.r - k) % curve.r } else { k };
+            let kk = if k > curve.r / 2 {
+                (curve.r - k) % curve.r
+            } else {
+                k
+            };
             best_dlog = kk;
             best_pt = p1;
             // Short-circuit: if +y has k <= r/2, the -y counterpart
             // is the bigger value; not worth running another BSGS.
             if kk > (curve.r / 2).saturating_sub(1)
-                && let Some(k2) = bsgs_log(curve, p2, cnt) {
-                    let k2k = if k2 > curve.r / 2 { (curve.r - k2) % curve.r } else { k2 };
-                    if k2k < best_dlog {
-                        best_dlog = k2k;
-                        best_pt = p2;
-                    }
+                && let Some(k2) = bsgs_log(curve, p2, cnt)
+            {
+                let k2k = if k2 > curve.r / 2 {
+                    (curve.r - k2) % curve.r
+                } else {
+                    k2
+                };
+                if k2k < best_dlog {
+                    best_dlog = k2k;
+                    best_pt = p2;
                 }
+            }
         } else if let Some(k2) = bsgs_log(curve, p2, cnt) {
-            let kk = if k2 > curve.r / 2 { (curve.r - k2) % curve.r } else { k2 };
+            let kk = if k2 > curve.r / 2 {
+                (curve.r - k2) % curve.r
+            } else {
+                k2
+            };
             best_dlog = kk;
             best_pt = p2;
         }
@@ -354,16 +437,20 @@ mod tests {
     fn scalar_zero_zero_returns_infinity() {
         let cv = CurveFp::new(19, 0, 2, 13, (4, 16));
         let mut c = Counter::new();
-        assert!(scalar(&cv, 0, Some(cv.generator), &mut c).is_none(),
-                "0*G should be infinity");
+        assert!(
+            scalar(&cv, 0, Some(cv.generator), &mut c).is_none(),
+            "0*G should be infinity"
+        );
     }
 
     #[test]
     fn scalar_order_returns_infinity() {
         let cv = CurveFp::new(19, 0, 2, 13, (4, 16));
         let mut c = Counter::new();
-        assert!(scalar(&cv, 13, Some(cv.generator), &mut c).is_none(),
-                "r*G should be infinity");
+        assert!(
+            scalar(&cv, 13, Some(cv.generator), &mut c).is_none(),
+            "r*G should be infinity"
+        );
     }
 
     #[test]
@@ -387,15 +474,19 @@ mod tests {
             let neg_kp = neg(&cv, kp);
             let mut c2 = Counter::new();
             let expected = scalar(&cv, (r - k) % r, Some(cv.generator), &mut c2);
-            assert!(point_eq(neg_kp, expected),
-                    "[k={k}] neg(scalar(k, G)) should equal scalar(r-k mod r, G)");
+            assert!(
+                point_eq(neg_kp, expected),
+                "[k={k}] neg(scalar(k, G)) should equal scalar(r-k mod r, G)"
+            );
         }
     }
 
     #[test]
     fn qr_sqrt_idempotent() {
         // qr_sqrt(a)^2 == a (mod p)
-        for p in [7u64, 11, 13, 17, 19, 23, 29, 31, 37, 41, 47, 53, 59, 61, 67, 71] {
+        for p in [
+            7u64, 11, 13, 17, 19, 23, 29, 31, 37, 41, 47, 53, 59, 61, 67, 71,
+        ] {
             for a in 1..p {
                 if let Some(y) = qr_sqrt(a, p) {
                     assert_eq!((y * y) % p, a, "p={p} a={a}: y*y mod p should be a");
