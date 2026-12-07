@@ -79,9 +79,9 @@ fn modinv(a: u64, p: u64) -> u64 { powmod(a % p, p - 2, p) }
 pub fn cbrt_u64(n: u64) -> u64 {
     if n < 2 { return n; }
     let mut lo = 0u64;
-    let mut hi = 1u64 << ((64 - n.leading_zeros() + 2) / 3 + 1);
+    let mut hi = 1u64 << ((64 - n.leading_zeros()).div_ceil(3) + 1);
     while lo < hi {
-        let mid = (lo + hi + 1) / 2;
+        let mid = (lo + hi).div_ceil(2);
         let c = mid.checked_mul(mid).and_then(|x| x.checked_mul(mid));
         if c.map_or(u64::MAX, |x| x) <= n {
             lo = mid;
@@ -118,11 +118,11 @@ pub fn qr_sqrt(rhs_in: u64, p: u64) -> Option<u64> {
     if p % 4 == 3 { return Some(powmod(rhs, (p + 1) / 4, p)); }
     let mut q = p - 1;
     let mut s = 0u32;
-    while q % 2 == 0 { q /= 2; s += 1; }
+    while q.is_multiple_of(2) { q /= 2; s += 1; }
     let mut z = 2u64;
     while qr_test(z, p) { z += 1; }
     let c = powmod(z, q, p);
-    let mut r = powmod(rhs, (q + 1) / 2, p);
+    let mut r = powmod(rhs, q.div_ceil(2), p);
     let mut t = powmod(rhs, q, p);
     let mut m = s;
     while t != 1 {
@@ -189,10 +189,7 @@ pub fn add(curve: &CurveFp, p: Point, q: Point, cnt: &mut Counter) -> Point {
 }
 
 pub fn neg(curve: &CurveFp, p: Point) -> Point {
-    match p {
-        None => None,
-        Some((x, y)) => Some((x, negmod(y, curve.p))),
-    }
+    p.map(|(x, y)| (x, negmod(y, curve.p)))
 }
 
 /// MSB-first double-and-add scalar multiplication (k >= 0).
@@ -207,11 +204,11 @@ pub fn scalar(curve: &CurveFp, k: u64, point: Point, cnt: &mut Counter) -> Point
     for i in (0..(n.saturating_sub(1))).rev() {
         if r.is_some() {
             r = add(curve, r, r, cnt);
-            if r.is_none() { return None; }
+            r?;
         }
         if ((kk >> i) & 1) == 1 {
             r = if r.is_some() { add(curve, r, point, cnt) } else { point };
-            if r.is_none() { return None; }
+            r?;
         }
     }
     r
@@ -248,11 +245,10 @@ pub fn bsgs_log(curve: &CurveFp, target: Point, cnt: &mut Counter) -> Option<u64
     cur = target;
     let mut i = 0u64;
     loop {
-        if let Some((x, _)) = cur {
-            if let Some(&j) = baby.get(&x) {
+        if let Some((x, _)) = cur
+            && let Some(&j) = baby.get(&x) {
                 return Some((j + i * m) % r);
             }
-        }
         if i >= m { break; }
         if gamma.is_some() && cur.is_some() {
             cur = add(curve, cur, gamma, cnt);
@@ -292,21 +288,20 @@ pub fn build_factor_base(curve: &CurveFp, b: u64, cnt: &mut Counter) -> Vec<(Poi
             best_pt = p1;
             // Short-circuit: if +y has k <= r/2, the -y counterpart
             // is the bigger value; not worth running another BSGS.
-            if kk > (curve.r / 2).saturating_sub(1) {
-                if let Some(k2) = bsgs_log(curve, p2, cnt) {
+            if kk > (curve.r / 2).saturating_sub(1)
+                && let Some(k2) = bsgs_log(curve, p2, cnt) {
                     let k2k = if k2 > curve.r / 2 { (curve.r - k2) % curve.r } else { k2 };
                     if k2k < best_dlog {
                         best_dlog = k2k;
                         best_pt = p2;
                     }
                 }
-            }
         } else if let Some(k2) = bsgs_log(curve, p2, cnt) {
             let kk = if k2 > curve.r / 2 { (curve.r - k2) % curve.r } else { k2 };
             best_dlog = kk;
             best_pt = p2;
         }
-        if let Some(_) = best_pt {
+        if best_pt.is_some() {
             v.push((best_pt, best_dlog));
         }
     }

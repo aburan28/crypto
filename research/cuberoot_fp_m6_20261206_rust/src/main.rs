@@ -33,6 +33,7 @@ fn minimal_b(curve: &CurveFp, m_min: u64, span: u64) -> (u64, u64) {
 
 fn modinv(a: u64, p: u64) -> u64 { cuberoot_fp_m6::powmod(a % p, p - 2, p) }
 
+#[allow(clippy::needless_range_loop)]
 fn solve_anchored(rels: &[Vec<i64>], k_anchor: usize, anchor_value: u64, r: u64) -> Vec<i64> {
     let rid = r as i64;
     let ncols = rels.first().map(|r| r.len()).unwrap_or(0);
@@ -48,7 +49,6 @@ fn solve_anchored(rels: &[Vec<i64>], k_anchor: usize, anchor_value: u64, r: u64)
     anchor_row.push(anchor_value as i64);
     a.push(anchor_row);
     let nrows = a.len();
-    let ncols_aug = ncols + 1;
     let mut rk = 0usize;
     let mut pivots: Vec<usize> = Vec::new();
     for col in 0..ncols {
@@ -56,8 +56,9 @@ fn solve_anchored(rels: &[Vec<i64>], k_anchor: usize, anchor_value: u64, r: u64)
         for r0 in rk..nrows {
             if (a[r0][col].rem_euclid(rid)) != 0 {
                 let inv = modinv(a[r0][col].rem_euclid(rid) as u64, r) as i64;
-                for c in 0..ncols_aug {
-                    a[r0][c] = (a[r0][c] * inv).rem_euclid(rid);
+                // Use plain index for output matrix.
+                for val in a[r0].iter_mut() {
+                    *val = (*val * inv).rem_euclid(rid);
                 }
                 pivot = Some(r0);
                 break;
@@ -65,21 +66,32 @@ fn solve_anchored(rels: &[Vec<i64>], k_anchor: usize, anchor_value: u64, r: u64)
         }
         let p = match pivot { Some(x) => x, None => continue };
         a.swap(rk, p);
-        for r0 in 0..nrows {
-            if r0 == rk { continue; }
-            let f = a[r0][col];
-            if f.rem_euclid(rid) == 0 { continue; }
-            for c in 0..ncols_aug {
-                a[r0][c] = (a[r0][c] - f * a[rk][c]).rem_euclid(rid);
-            }
+        // Collect multipliers, then apply.  We split collection from
+        // application to avoid overlap between mutating `a[r0]` and
+        // reading `a[rk]`.
+        let mut row_factors: Vec<(usize, i64)> = Vec::new();
+        for row in a.iter().enumerate().map(|(i, r)| (i, r[col].rem_euclid(rid))) {
+            if row.0 == rk || row.1 == 0 { continue; }
+            row_factors.push(row);
+        }
+        for (r0, f) in row_factors.into_iter().collect::<Vec<_>>() {
+            let rk_snapshot = a[rk].clone();
+            a[r0] = a[r0]
+                .iter()
+                .enumerate()
+                .map(|(c, val)| {
+                    let v = *val - f * rk_snapshot[c];
+                    v.rem_euclid(rid)
+                })
+                .collect();
         }
         pivots.push(col);
         rk += 1;
         if rk == nrows { break; }
     }
     let mut x = vec![0i64; ncols];
-    for i in 0..pivots.len() {
-        x[pivots[i]] = a[i][ncols].rem_euclid(rid);
+    for (i, &col) in pivots.iter().enumerate() {
+        x[col] = a[i][ncols].rem_euclid(rid);
     }
     x[k_anchor] = anchor_value as i64;
     x
@@ -105,7 +117,7 @@ fn try_target_decode(
         }
         if r.is_none() { continue; }
         for (j, (pt, kj)) in v.iter().enumerate() {
-            if point_eq(pt.clone(), r.clone()) {
+            if point_eq(*pt, r) {
                 return Some((*kj, pick, j));
             }
         }
@@ -113,6 +125,7 @@ fn try_target_decode(
     None
 }
 
+#[allow(clippy::too_many_arguments)]
 fn run_once(rng_state: &mut u64, p: u64, a: u64, b: u64, r: u64, generator: (u64, u64),
             lmfdb_label: &str, lmfdb_t: i64,
             relation_budget: u64, decode_budget: u64) -> serde_json::Value {
@@ -138,9 +151,8 @@ fn run_once(rng_state: &mut u64, p: u64, a: u64, b: u64, r: u64, generator: (u64
     }
     let idx_g = v.iter().position(|(pt, _)| point_eq(*pt, Some(generator)));
     let mut v = v;
-    if let Some(idx) = idx_g {
-        if idx != 0 { v.swap(0, idx); }
-    }
+    if let Some(idx) = idx_g
+        && idx != 0 { v.swap(0, idx); }
 
     let mut rel_counter = Counter::new();
     let target_count = (v.len() + 4).max(16).min((24usize).max((v.len() as f64 * 1.5) as usize));
@@ -198,10 +210,10 @@ fn run_once(rng_state: &mut u64, p: u64, a: u64, b: u64, r: u64, generator: (u64
 
     let mut verdict = "no_decode".to_string();
     let mut k_recovered: Option<i64> = None;
-    if let Some((kj, idxs, j)) = decoded.clone() {
-        if (j as usize) < x.len() {
+    if let Some((kj, idxs, j)) = decoded.clone()
+        && j < x.len() {
             let s: i64 = idxs.iter().filter_map(|&i| x.get(i as usize)).sum();
-            let alt = x[j as usize] - s;
+            let alt = x[j] - s;
             let k_alt = (alt.rem_euclid(r as i64) + r as i64) % r as i64;
             let mut vc = Counter::new();
             let p_at = scalar(&curve, k_alt as u64, Some(generator), &mut vc);
@@ -215,7 +227,6 @@ fn run_once(rng_state: &mut u64, p: u64, a: u64, b: u64, r: u64, generator: (u64
             }
             let _ = kj;
         }
-    }
 
     json!({
         "lmfdb_label": lmfdb_label,
@@ -281,7 +292,7 @@ fn main() {
             eprintln!("  [{}] skipping remainder of catalog due to small |V| or kill", label);
             break;
         }
-        let lbl_short = label.split('.').last().unwrap();
+        let lbl_short = label.split('.').next_back().unwrap();
         let _ = std::fs::create_dir_all("runs");
         let path = format!("runs/rust_catalog_toy_uniform_p{}_{}.json", p, lbl_short);
         let text = serde_json::to_string_pretty(&out).unwrap();
