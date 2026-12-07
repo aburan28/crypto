@@ -37,7 +37,7 @@ X4b, already covers b ≤ 9 with ρ = 1.00–1.05).
 max-over-2^ℓ-patterns noise baseline `log2(μ + σ·E[max of 2^ℓ normals])`
 — i.e. the observed ≈0.25·ℓ-per-bit excess is selection noise, not
 structure. What must be proved is precisely the absence of STRUCTURAL
-excess beyond it.
+excess beyond it. [pcc:unverified]
 
 ## 2. The degenerate families (each needs its dispatch lemma)
 
@@ -46,8 +46,8 @@ excess beyond it.
 | D1 | x ≡ 0 or y ≡ 0 on C | injectivity — **Lean, proved** (`d1_injective`) | done |
 | D2 | x·y < p on all of C (integer product) | integer-multiplication fibre bounds | open (see §4) |
 | D2' | quotient q = ⌊xy/p⌋ constant on C | z = xy − q·p is an integer identity — reduces to D2 | open |
-| D3 | x (or y) fixed at ±2^j, Mersenne p: multiplication is a bit permutation | the z-bits are permuted input bits: the pattern is constant iff Z hits permuted FROZEN bits; otherwise exactly uniform | **Lean-ready, elementary** (rotation algebra on Z/(2^b−1)) |
-| D4 | carry-free reduction (2^b ≡ small: z bits are integer-arithmetic functions of the free bits) | polynomial-in-free-bits structure; degree bounds | open, concrete |
+| D3 | x (or y) fixed at ±2^j, Mersenne p: multiplication is a bit permutation | the z-bits are permuted input bits: the pattern is constant iff Z hits permuted FROZEN bits; otherwise exactly uniform | **Lean, proved** (D3Dispatch.lean, D3Counting.lean; README section 13) |
+| D4 | carry-free reduction (2^b ≡ small: z bits are integer-arithmetic functions of the free bits) | bilinear lift of the coarse regime: the family exists only for ℓ ≤ ⌊(b+1)/4⌋, d ≤ b − ℓ, where a full fibre is within the budget | regime 2026-12-06 (README section 21); the rectangle argument (integer product) is not formalised |
 
 **D3 dispatch (Lean-ready statement).** For p = 2^b − 1 and x = 2^j:
 `x·y mod p = rot_b(y, j)` (the b-bit rotation). Hence
@@ -56,6 +56,35 @@ excess beyond it.
 free positions). Corollary: outside the everything/empty cases the
 excess is 0. Formalizable as a lemma about `Nat` bit rotation and
 `Fin b` permutations — a bounded Lean exercise.
+
+**D3 dispatch — formalised (2026-12-05; D3Dispatch.lean, D3Counting.lean,
+README section 13).** Two precisions to the paragraph above. With `m` the
+number of pattern positions that fall on free bits, the fibre off the
+exceptional vectors is exactly `2^{d−m}`; it is `2^{d−ℓ}` only when no
+pattern position lands on a frozen bit. The exceptional vectors are the
+all-ones `y` (its product is 0, not the all-ones rotation) and, for
+`x = −2^j`, also `y = 0`. A cube avoiding them has fibre `2^{d−m}`, 0, or
+the whole cube, exactly; the count for every cube is stated and checked
+at `b = 3`.
+
+**D4 regime (2026-12-06; README section 21, `research/fibre_bilinear_20261206/`).**
+D4 is the "small coefficient" case of the bilinear lift of the coarse
+regime (`CoarseFibre.lean`: there the fibre is a lattice count for the
+integer product modulo `2^ℓ p`). The coefficient `2^{m_x+m_y}` is reduced,
+and can be small, only when `m_x + m_y ≥ b + ℓ`; with
+`d ≤ 2b − m_x − m_y` this confines the family to `d ≤ b − ℓ`,
+`ℓ ≤ ⌊(b+1)/4⌋`, where a full fibre is within the budget
+`2^{⌊b/2⌋+⌊b/4⌋}` of the lossless chain (one bit over for Mersenne `p`
+with `b ≡ 3 (mod 4)`). The size law there is
+`excess = ℓ − log₂ c + log₂(1 + ln c) + 1 − δ`, `c = 2^b − p`, `δ ∈ [0.11, 0.36]`.
+
+Two corrections to section 1 and to this table, from the same directory.
+The measured excess is structure in identified families, not selection
+noise: rows whose excess is given by a formula exist at every `b` tested.
+And the uniform budget `2^{⌊b/2⌋+⌊b/4⌋}` is false as a bound on every row
+outside D1: a family of at most four rows per configuration reaches
+`1.193 ×` that at `(b, ℓ) = (32, 10)`. The fibre hypothesis should be the
+one-sided form that the rectangle proof actually uses.
 
 ## 3. The analytic attack on (★)
 
@@ -111,10 +140,12 @@ generalise to: no subcube fixings can concentrate ℓ output bits by more
 than the degenerate carries). A Lean-ready proxy: prove it for
 ℓ = O(1) first (single output bits of the integer product over
 subcubes — bounded case analysis on carry propagation), then induct.
+[pcc:unverified]
 
 ## 5. Session plan (if attacking next)
 
-1. D3 dispatch in Lean (elementary, closes a family outright).
+1. D3 dispatch in Lean (elementary, closes a family outright) — done
+   2026-12-05 (D3Dispatch.lean, D3Counting.lean, README section 13).
 2. Route 2 at ℓ = 1, b ≤ 32, exhaustive over small d: verify the
    per-scale approximate-injectivity numerically where provable
    (the nocon harness already measures exactly this — extend it to

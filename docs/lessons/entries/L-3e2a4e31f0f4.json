@@ -1,0 +1,15 @@
+{
+  "action": "fetch and grep main for the task's docs/ACTIVE.md line and its session-log entry before the next commit; a by-hand conflict resolution can drop both, and the next PR must restore them",
+  "created": "2026-12-06T01:35:20Z",
+  "evidence": [
+    "isogeny-labs/crypto commits 313aa57e7b and 8e73400b05 (merges of origin/main into pr-6956 and pr-6968) each dropped the Wave-7 follow-up ACTIVE line; 2933e77a09's session-log entry was also lost; restored in d58107565d, 4a3cc364a2 and febaf1d39d"
+  ],
+  "kind": "lesson",
+  "schema": "crypto.lesson/v1",
+  "scope": [
+    "research",
+    "*"
+  ],
+  "trigger": "a PR branch receives a merge of main pushed by someone else (or the PR is merged by hand) while the task is still running",
+  "why": "merge conflicts on the shared ACTIVE.md and same-day session log are resolved by taking one side; the other side's new lines vanish silently"
+}

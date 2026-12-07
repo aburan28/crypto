@@ -61,12 +61,57 @@ transfer.
 
 ## Sources checked
 
+### 2026-11-30 follow-up: knowledge base and lead atlas (both blocked)
+
+Three parallel checks were run after PR #5615 merged.
+
+- **Results index**: done. Record `RES-k163-easier-group-map-20261129`
+  in `isogeny-labs/workspace` `docs/results/index.json` (workspace PR #241,
+  merged 2026-11-30; `kind: negative`, `standing: measured-unverified`).
+- **research-kb**: still blocked. `isogeny-labs/crypto-autoresearcher`
+  (cloned read-only at commit `4323c6398`) is an encrypted vault: every
+  tracked file except `VAULT.md` starts with the ciphertext marker `VLT1`
+  (AES-256-SIV, per `VAULT.md`), including `research-kb/README.md`,
+  `Makefile`, `pyproject.toml` and `src/crypto_kb/*.py`. The CLI is not on
+  PyPI (`pip download research-kb`: no matching distribution), no
+  `catalog.sqlite` or `sources.toml` exists on disk, and `KEY` is not set in
+  this environment. Catalog coverage checked: 0 sources, 0 passages. No
+  query was run; no hit confirms or contradicts the table in §2.
+- **Lead atlas** (`knowledge/leads/ecdlp/`, 196 `.yaml` leads): same vault,
+  same block. `tools/lead_atlas.py --brief` fails (`SyntaxError: Non-UTF-8`
+  on the ciphertext). Only file names are readable. By name alone, the
+  leads map onto the classes in §2 (MOV / small embedding degree, pairing
+  target-field recost, prime-field isogeny-to-weak, Teske secret-isogeny
+  trapdoor, GHS binary composite, Weil-restriction Jacobian class,
+  Frobenius-orbit factor base, cover catalogue, anomalous p-adic lift, CM
+  canonical-lift heights, function-field Xedni lift). Six names do not
+  obviously fit any row of §2 and must be read once the vault is unlocked:
+  `transfer/LEAD-TRF-kernel-of-reduction-lemma`,
+  `transfer/LEAD-TRF-second-torsion-direction`,
+  `transfer/LEAD-TRF-signature-calculus-euler-system`,
+  `transfer/LEAD-TRF-curve-parameter-transfer-audits`,
+  `ic-binary/LEAD-ICB-cofactor-torsion-quotients`,
+  `ic-binary/LEAD-ICB-cofactor-projected-ladder-base`.
+  This is an inference from file names; no lead's status, verdict or
+  content was read. The atlas's `REVIEW_STATE.json` and `coverage.tsv` are
+  also ciphertext.
+
+Until both are read, the completeness of the nine-class table in §2 is a
+producer assertion [pcc:unverified] against the lab's own records as well
+as against the literature. To unblock: the owner sets `KEY` in the cloud
+environment, then `python3 tools/vault/vaultctl.py setup --codex && python3
+tools/vault/vaultctl.py unlock` in the crypto-autoresearcher checkout
+(needs `cryptography>=46` on OpenSSL 3.5+), build the `research-kb/.venv`
+per its README, and rerun the five queries below.
+
+### Original (2026-11-29)
+
 - `research-kb` MCP and CLI: not reachable from this runtime (no MCP tool is
   exposed; `scripts/research-kb` says `no executable found`). Recorded per
   AGENTS.md; queries to run when it is available: "Koblitz curve
   homomorphism transfer", "trace zero variety index calculus F_2",
   "no transfer for prime extension degree binary curve".
-- Lead atlas (crypto-autoresearcher): not checked out in this session.
+- Lead atlas (crypto-autoresearcher): not checked out in this session (see the 2026-11-30 follow-up above: now checked out, but encrypted).
 - Repo records read: `research/transfer_audit_20261011/RESULTS_SUMMARY.md`,
   `RESULTS_TABLE.md` (K-163 rows);
   `research/notes/ecc2k130/RESEARCH_KOBLITZ_INDEX_CALCULUS.md` (GGMP);

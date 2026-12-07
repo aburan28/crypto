@@ -1,13 +1,13 @@
 //! Dense polynomials over `F_p` in a fixed-size array (no allocation).
 //!
-//! `CAP` bounds the number of coefficients.  Genus 4 is the worst case: a
-//! Cantor composition forms products of degree up to `4g − 1 = 15` before it
-//! divides, so 24 slots leave margin.  Coefficients at index `>= n` are
+//! `CAP` bounds the number of coefficients.  Genus 11 is the worst case: a
+//! Cantor composition forms products of degree up to `4g − 1 = 43` before it
+//! divides, so 48 slots leave margin.  Coefficients at index `>= n` are
 //! always zero, so derived equality and hashing are on the polynomial.
 
 use crate::fp::Fp;
 
-pub const CAP: usize = 24;
+pub const CAP: usize = 48;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub struct Poly {

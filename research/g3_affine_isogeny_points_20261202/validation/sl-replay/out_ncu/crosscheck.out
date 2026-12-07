@@ -1,0 +1,69 @@
+pin OK   6724d34b6104fb0abe2ea362cdd6c7d05c4a0f8b5c586213584cf47c7e689584 census_main.jsonl
+pin OK   020fe39f8374b1b657bb124fbaf2641edee59f97de2e5913805165517dffc343 census_aa.jsonl
+pin OK   7586cd08ff27dbd7f7cd5f9a29c4bece7b58e309440975a43d81d93e71ff357e R1_P_MAIN.jsonl
+pin OK   a4db71ce6a1be725c5b933e2c6d4f02664d95371be406419112c608c4f925d92 R1_P_AA.jsonl
+pin OK   c777cd79c21f03f07e1ce4329191c6f474ef7367ed58ee42a2b19f7dceb69fc8 NC-U_CENSUS.jsonl
+kernels 2200
+recorded zero 28 NC-U zero 28 both zero 28 eligible 2172 X 75 X' 103
+expected X (sum 1/(p-1) over eligible) 31.87469313813931 sd 5.60269862656623
+exact Poisson-binomial P(X >= 75) = 3.621041e-11
+exact Poisson-binomial P(X >= 40) = 9.009747e-02
+exact Poisson-binomial P(X >= 50) = 1.651481e-03
+exact Poisson-binomial P(X >= 60) = 4.716470e-06
+  p=53 eligible 294 X_p 7 expected 5.654 exact tail 3.377e-01 Holm 1.000e+00
+  p=59 eligible 297 X_p 4 expected 5.121 exact tail 7.540e-01 Holm 1.000e+00
+  p=61 eligible 197 X_p 12 expected 3.283 exact tail 1.360e-04 Holm 1.088e-03
+  p=67 eligible 198 X_p 8 expected 3.000 exact tail 1.125e-02 Holm 6.752e-02
+  p=71 eligible 197 X_p 0 expected 2.814 exact tail 1.000e+00 Holm 1.000e+00
+  p=73 eligible 197 X_p 14 expected 2.736 exact tail 8.774e-07 Holm 7.897e-06
+  p=79 eligible 198 X_p 18 expected 2.538 exact tail 1.506e-10 Holm 1.506e-09
+  p=83 eligible 199 X_p 4 expected 2.427 exact tail 2.262e-01 Holm 1.000e+00
+  p=89 eligible 197 X_p 0 expected 2.239 exact tail 1.000e+00 Holm 1.000e+00
+  p=97 eligible 198 X_p 8 expected 2.062 exact tail 1.228e-03 Holm 8.596e-03
+chi(q) = chi(s) on 2172 / 2172
+q in {1,-1} on 151 / 2172
+e in -60..60 with q = s^e on every eligible kernel at every prime: [-27]
+per prime fitting e: {53: [-27, 25], 59: [-27, 31], 61: [-27, 33], 67: [-27, 39], 71: [-27, 43], 73: [-27, 45], 79: [-27, 51], 83: [-27, 55], 89: [-27], 97: [-27]}
+coinciding kernels by multiplicative order of s: {1: 39, 3: 30, 9: 6}
+coinciding kernels with f(t+1) = f(t) (s = 1): 39 ; all eligible kernels with s = 1: 39
+per prime: coinciding kernels by order of s (order 1 means f(t+1) = f(t)); H0 expected sum 1/(p-1); gcd(27,p-1):
+  p=53 gcd 1 n 294 X_p 7 by order {1: 7} expected_H0 5.654
+  p=59 gcd 1 n 297 X_p 4 by order {1: 4} expected_H0 5.121
+  p=61 gcd 3 n 197 X_p 12 by order {1: 8, 3: 4} expected_H0 3.283
+  p=67 gcd 3 n 198 X_p 8 by order {1: 4, 3: 4} expected_H0 3.000
+  p=71 gcd 1 n 197 X_p 0 by order {} expected_H0 2.814
+  p=73 gcd 9 n 197 X_p 14 by order {1: 4, 3: 4, 9: 6} expected_H0 2.736
+  p=79 gcd 3 n 198 X_p 18 by order {1: 4, 3: 14} expected_H0 2.538
+  p=83 gcd 1 n 199 X_p 4 by order {1: 4} expected_H0 2.427
+  p=89 gcd 1 n 197 X_p 0 by order {} expected_H0 2.239
+  p=97 gcd 3 n 198 X_p 8 by order {1: 4, 3: 4} expected_H0 2.062
+primes with 3 | p-1: [61, 67, 73, 79, 97] X = 60 H0 expected 13.620
+primes with 3 not dividing p-1: [53, 59, 71, 83, 89] X = 15 H0 expected 18.254
+kernels with s^27 = 1: 75 ; w == v: 75
+expected X if s were uniform and q = s^-27: sum gcd(27,p-1)/(p-1) = 75.53217177061795
+per prime gcd(27,p-1): {53: 1, 59: 1, 61: 3, 67: 3, 71: 1, 73: 9, 79: 3, 83: 1, 89: 1, 97: 3}
+structural null (s uniform, coincide iff s^27 = 1): mean 75.532 sd 8.413; P(X >= 75) = 0.5420; P(X <= 75) = 0.5054
+  p=53 gcd(27,p-1)=1 eligible 294 observed 7 expected 5.654 P(>=) 0.338 P(<=) 0.792
+  p=59 gcd(27,p-1)=1 eligible 297 observed 4 expected 5.121 P(>=) 0.754 P(<=) 0.418
+  p=61 gcd(27,p-1)=3 eligible 197 observed 12 expected 9.850 P(>=) 0.283 P(<=) 0.811
+  p=67 gcd(27,p-1)=3 eligible 198 observed 8 expected 9.000 P(>=) 0.682 P(<=) 0.453
+  p=71 gcd(27,p-1)=1 eligible 197 observed 0 expected 2.814 P(>=) 1.000 P(<=) 0.059
+  p=73 gcd(27,p-1)=9 eligible 197 observed 14 expected 24.625 P(>=) 0.995 P(<=) 0.010
+  p=79 gcd(27,p-1)=3 eligible 198 observed 18 expected 7.615 P(>=) 0.001 P(<=) 1.000
+  p=83 gcd(27,p-1)=1 eligible 199 observed 4 expected 2.427 P(>=) 0.226 P(<=) 0.902
+  p=89 gcd(27,p-1)=1 eligible 197 observed 0 expected 2.239 P(>=) 1.000 P(<=) 0.105
+  p=97 gcd(27,p-1)=3 eligible 198 observed 8 expected 6.188 P(>=) 0.280 P(<=) 0.830
+post-hoc row-level structural null (rows with s^27 = 1 against gcd(27,p-1)/(p-1)):
+  p=53 rows 150 with s^27=1: 4 expected 2.885 P(>=) 0.3267 P(<=) 0.8360
+  p=59 rows 150 with s^27=1: 2 expected 2.586 P(>=) 0.7326 P(<=) 0.5206
+  p=61 rows 100 with s^27=1: 6 expected 5.000 P(>=) 0.3840 P(<=) 0.7660
+  p=67 rows 100 with s^27=1: 4 expected 4.545 P(>=) 0.6713 P(<=) 0.5211
+  p=71 rows 100 with s^27=1: 0 expected 1.429 P(>=) 1.0000 P(<=) 0.2372
+  p=73 rows 100 with s^27=1: 7 expected 12.500 P(>=) 0.9733 P(<=) 0.0576
+  p=79 rows 100 with s^27=1: 9 expected 3.846 P(>=) 0.0151 P(<=) 0.9948
+  p=83 rows 100 with s^27=1: 2 expected 1.220 P(>=) 0.3449 P(<=) 0.8763
+  p=89 rows 100 with s^27=1: 0 expected 1.136 P(>=) 1.0000 P(<=) 0.3189
+  p=97 rows 100 with s^27=1: 4 expected 3.125 P(>=) 0.3812 P(<=) 0.7963
+post-hoc row-clustered null (one uniform q per row): rows 1100, mean 31.875 sd 7.897, exact P(X >= 75) = 1.699e-06
+rows with both kernels eligible 1072 ; q(L=0) = q(L=1) on 1072
+scan: (kernel, t') pairs with recorded non-zero kernels 155654 ; violations of val(t') = val(t) (f(t')/f(t))^-27: 0 ; zero or null values at non-zero kernels: 0 ; recorded-zero kernels zero at every t': 28

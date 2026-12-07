@@ -272,3 +272,99 @@ difference −0.008 [−0.012, −0.005]. S2 held, S3 and S4 failed (a drop of 0
 A 1–3 % constant gain that grows with p, and an exponent change of under 0.01. The same trade as
 R11: lowering W lowers the LA exponent and raises the relation phase's by about as much. W > 10 is
 untested but can only matter at the largest prime, where the excess is already above its floor.
+
+### R13-A: the quartic Diem arm's exponent on q = 4099 … 131101, not to 2^18 [pcc:unverified]
+
+`quartic_diem_exponent_20261122` (binary `99e57775…` at b2af3533, `dirty_src: []`; protocol and
+AMENDMENT1 frozen before data; 172 run rows, all certified, 0 decomposition fallbacks; the 48 rows at
+q = 4099 and 8209 equal C3's on every counted field). Arm `Q_diem_2lp+alg+sge(8,3)` on synthetic
+smooth plane quartics, 3 curves × 2 seeds per q, against negation-map rho. **q = 262147 was not
+measured**: its instance search ran 3 h 11 min for 1 of 3 curves and the binary cannot skip the
+full-factor-base reference arm (about 90 min per run there), so the frozen fallback grid 4099 …
+131101 (32×) is the primary window. At 131101 one run was lost to a host reset (5 runs) and rho was
+measured on 2 of them, the other 3 taking the expected-rho model.
+
+| exponent, 4099 … 131101 (run-level 95 %) | estimate |
+|---|---|
+| arm total, FPM at κ = 3 | 1.032 [0.930, 1.132] |
+| arm total, FPM at κ = 9 | 1.122 [0.999, 1.243] |
+| negation rho | 1.555 [1.383, 1.705] |
+| relation phase | 1.093 [1.078, 1.110] |
+| `la_mul` | 1.268 [1.116, 1.421] |
+| wall, contended | 1.309 [1.169, 1.435] |
+| wall, clean one-thread rerun (4099 … 65537) | 1.085 [0.864, 1.348] |
+
+**The exponent separation holds on the measured window**: the arm's upper bound (1.132) lies below
+rho's lower bound (1.383), on the secondary window 8209 … 131101 as well (1.175 against 1.361).
+This is the first arm in the campaign whose exponent interval excludes rho's. The ratio to rho
+falls from 3.9e-3 at 4099 to 6.7e-4 at 65537 and rises to 1.1e-3 at 131101 (1.7× higher with the
+L10 rho correction). Q1 and the count-exponent and separation parts of Q2 held; the wall-time
+part of Q2 was falsified (wall is 0.18–0.28 above the count exponent; the wall contains the
+original Wiedemann, not R8's solver); Q3's falling trend held but is not monotone; Q4's LA clause
+was falsified: the top-octave local `la_mul` exponent (65537 → 131101) is 2.48 [1.47, 3.37], and
+the merged-core weight exponent is 0.213 [0.208, 0.217] against a limit of 0.20.
+
+Post-hoc observation (not a frozen test): `la_mul` sums over Wiedemann attempts, which range from 1
+to 19 per run (mean 1.3 at 4099, 8.2 at 131101, one run with 19). Cost per attempt grows as q^0.93;
+with one attempt per run the total exponent would be 0.916. Why the original solver's attempts fail
+more often at larger q was not investigated.
+
+What this does and does not establish. The claim "the arm is about q^1.03 against rho's q^1.55"
+holds for 4099 … 131101 only, at κ = 3 as an assumed price, pre-gate, on one shared host, on
+synthetic `h ≤ 2` quartics. The original R13-A claim over 2^18 is untested, and the LA retry growth
+at the top octave is the open question before it: either the retries are an instrument effect the
+fast solver removes, or they are the start of a rising LA exponent that would close the gap.
+Next: wire the quartic arm to R8's `wiedemann`, diagnose the retries, and remeasure 65537 … 262147
+with a binary that skips the full-factor-base reference arm.
+
+### R14: the best quartic arm's exponent holds to 2^18 under a frozen prediction [pcc:unverified]
+
+`quartic_diem_exponent_nofb_20261205` (binary `e51bee94…` at d3a68e1c, `src/` clean; freeze 1 in
+commit 276883eb02, freeze 2 in 8eaeed2ce4, both before the data they govern). Arm
+`2lp-sfb-sge-nofb` (sampled factor base, coordinate solver, fallback skipped: the arm of
+`quartic_diem_nofb_20261126`), paired with `2lp-sfb-sge`, on prime-order plane quartics with
+`--max-h 1`. Panel A replicated the parent's 20 instances × 4 solver seeds (160 runs); Panel B added
+q = 262147 with 4 curves × 4 seeds (32 runs, 1 thread, no other load). All 192 runs certified, 0
+decomposition fallbacks, attempts equal in every pair, 24 baseline fallbacks with 0 rescues.
+
+The original C0 failed (0 of 160 rows identical) because `plane_quartic_pic.rs` was optimized on main
+after the parent study (commits c4d59e13df and 26dc1327b0): the counted Picard multiplications fell
+to 0.704 of the parent's with every other counted field identical. The parent's `source.sha256`
+never hashed that file. AMENDMENT1 redefines C0 on the fields that enter the cost and the certificate
+(160 of 160 hold) and reports the Picard count separately. One order slip is disclosed: the analysis
+script was amended and stage 1 run once before the amendment was written, with no 262147 data in
+existence.
+
+**The out-of-sample prediction held.** Fitted on 4099 … 131101 before the 262147 cell was run:
+
+| nofb arm at q = 262147 | frozen point [95 % prediction interval] | measured (16 runs) |
+|---|---|--:|
+| total, GAE at w = 1 | 1.828e8 [1.363e8, 2.451e8] | 1.912e8 |
+| `la_mul` | 3.90e6 [1.34e6, 1.14e7] | 4.52e6 |
+| attempts per run | 1.32 [0.48, 3.63] | 1.50 (1 … 3) |
+| relation phase | 7.43e7 [4.80e7, 1.15e8] | 5.78e7 |
+
+| exponent, 4099 … 262147 (run-level 95 %) | nofb arm |
+|---|---|
+| total, GAE at w = 1 | 1.080 [1.045, 1.113] |
+| total, w = 0.1 | 1.079 [1.045, 1.112] |
+| `la_mul` | 0.943 [0.901, 0.981] |
+| `la_add + la_mul` | 1.174 [1.128, 1.216] |
+| relation phase | 0.961 [0.940, 0.982] |
+| Pic steps (group operations) | 0.785 [0.715, 0.850] |
+| secondary FPM (pic_mul + 10 pic_inv + rel_mul + la_mul) | 0.856 [0.810, 0.901] |
+
+Rho's slope is analytic here (1.501, sqrt(pi r / 4) on the same instances; no rho measured), so the
+arm/rho slope is −0.421 [−0.456, −0.388] from the arm alone, and the R13-A measured/model band
+0.67–1.15 could move it by at most ±0.13. The top-octave total exponent is 1.14 [0.83, 1.45]; the
+retry growth that R13-A saw in the original solver is absent in this arm (attempts 1.0 → 1.5 over
+64× in q, exponent 0.07 [0.02, 0.11]). Q1 (amended), Q2, Q3 and Q4 held; Q5 held on the point
+estimate (top-octave `la_mul` 1.10 against a limit of 1.5) with the curve-level upper bound 1.52.
+
+**Standing.** The arm's cost exponent is about 1.08 against rho's 1.50 on 4099 … 262147, with the
+first out-of-sample confirmation in the campaign. In absolute terms the arm still costs 1.61× the
+ideal negation rho at 262147 at w = 1 (8.9× at 4099) and 0.16× at w = 0.1, so the order flips inside
+the §5a band and no ranking is claimed; the crossover at w = 1 is extrapolated to about 2^19.5 and
+is unmeasured. Pre-gate (one shared host, 4 curves in the top cell, no replay certificate), so no
+leaderboard row. Next: a 2^19 cell needs a cheaper prime-order instance search (about 8 min per curve
+at 2^18 on 3 threads, growing with q), or a non-prime-order admission with the cofactor charged.

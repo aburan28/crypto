@@ -1,0 +1,100 @@
+{
+  "schema": "prime31.kummer-pair-qfff-preflight/v1",
+  "source_commit": "24157833bebe623d2963d2a332f15178eaaf072e",
+  "protocol_sha256": "1bd098f32d595e9aea03a4b863e7767db07d34e6cfc2719f087fa1da6f96ed22",
+  "seeds_sha256": "c40463cf031814ea84e6f9b087ff9e231f9bc703f849ae007d4a17bc2717c7f0",
+  "tool_receipt_sha256": "e54db39ea010a33c96a61936a1f3b69ec63819af7f360ec303ce8fae862673a1",
+  "frozen_arguments": {
+    "common": [
+      "--lang=smt2",
+      "--tlimit-per=60000",
+      "--rlimit-per=100000000",
+      "--stats",
+      "--stats-internal",
+      "--seed=0",
+      "--sat-random-seed=0"
+    ],
+    "product-gb": [
+      "--ff-solver=gb"
+    ],
+    "product-split": [
+      "--ff-solver=split"
+    ],
+    "disjunction-split": [
+      "--ff-solver=split"
+    ]
+  },
+  "limits": {
+    "outer_timeout_ms": 65000,
+    "address_space_bytes": 4294967296,
+    "threads": 1,
+    "retry_count": 0
+  },
+  "development_b": [
+    2,
+    3,
+    4,
+    6,
+    8
+  ],
+  "heldout_b": [
+    12,
+    16,
+    31
+  ],
+  "arm_order": [
+    "product-gb",
+    "product-split",
+    "disjunction-split"
+  ],
+  "retry_count": 0,
+  "tools": {
+    "cvc5_archive": {
+      "path": "/workspace/.prime31-tools/cvc5-1.4.2-gpl/cvc5-Linux-x86_64-static-gpl.zip",
+      "sha256": "bcfc59e9a5ca8bfe2891bd024faa08bc86e48d79b5705f781b6f5738eeda13ad",
+      "blake3": "b15d715784c3b9f8f52f266e675dd108361de381fec69eb789293f8b6a73444b"
+    },
+    "cvc5": {
+      "path": "/workspace/.prime31-tools/cvc5-1.4.2-gpl/extracted/cvc5-Linux-x86_64-static-gpl/bin/cvc5",
+      "sha256": "754bc9abb49bcd2ae095bf07a9ba2f68759bf0f232e71f601ac642f802a59fc8",
+      "blake3": "c1489622c7382b99a671e55d29f86f6508a16ef23706c6f1391b10cf08d7d309",
+      "elf_build_id_sha1": "288e6b34abf784587ab835724b5f78b87429d3b3",
+      "version": "cvc5 1.4.2 [git 282d5e0 on branch HEAD]\ncompiled as a unrestricted build with GCC version 11.4.0 on Oct  8 2026 01:43:29\n\nCopyright (c) 2009-2026 by the authors and their institutional\naffiliations listed at https://cvc5.github.io/people.html\n\nThis build of cvc5 uses GPLed libraries, and is thus covered by\nthe GNU General Public License (GPL) version 3.  Versions of cvc5\nare available that are covered by the (modified) BSD license. If\nyou want to license cvc5 under this license, please configure cvc5\nwith the \"--no-gpl\" option before building from sources.\n\nTHIS SOFTWARE IS PROVIDED AS-IS, WITHOUT ANY WARRANTIES.\nUSE AT YOUR OWN RISK.\n\nThis version of cvc5 is linked against the following non-(L)GPL'ed\nthird party libraries.\n\n  CaDiCaL - Simplified Satisfiability Solver\n  See https://github.com/arminbiere/cadical for copyright information.\n\n  Editline Library\n  See https://thrysoee.dk/editline\n  for copyright information.\n\n  SymFPU - The Symbolic Floating Point Unit\n  See https://github.com/martin-cs/symfpu/tree/main for copyright information.\n\nThis version of cvc5 is linked against the following third party\nlibraries covered by the LGPLv3 license.\nSee licenses/lgpl-3.0.txt for more information.\n\n  LibPoly polynomial library\n  See https://github.com/SRI-CSL/libpoly for copyright and\n  licensing information.\n\ncvc5 is statically linked against these libraries. To recompile\nthis version of cvc5 with different versions of these libraries\nfollow the instructions on https://github.com/cvc5/cvc5/blob/main/INSTALL.md\n\nThis version of cvc5 is linked against the following third party\nlibraries covered by the GPLv3 license.\nSee licenses/gpl-3.0.txt for more information.\n\n  CLN - Class Library for Numbers\n  See http://www.ginac.de/CLN for copyright information.\n\n  glpk-cut-log - a modified version of GPLK, the GNU Linear Programming Kit\n  See http://github.com/timothy-king/glpk-cut-log for copyright information\n\n  CoCoALib - a computer algebra library\n  See https://cocoa.dima.unige.it/cocoa/cocoalib/index.shtml for copyright information\n\n  Normaliz - a rational cones library\n  See https://github.com/Normaliz/Normaliz for copyright information\n\nSee the file COPYING (distributed with the source code, and with\nall binaries) for the full cvc5 copyright, licensing, and (lack of)\nwarranty information."
+    },
+    "b3sum": {
+      "path": "/workspace/.prime31-tools/b3sum/bin/b3sum",
+      "sha256": "0d71c1b595711c2138e22f9abf16a82039110d4918d8c882e857112391316cb3",
+      "blake3": "2a283cf2d26d462b0a72bee088d0e6ca42bf08bc90f45837d8b7152d9949439c",
+      "version": "b3sum 1.8.8"
+    },
+    "gnu_time": {
+      "path": "/workspace/.prime31-tools/gnu-time/install/bin/time",
+      "sha256": "c4e3d28726bb947aad8d85ce321afeea93dba03e4de738f283c434bc1e5b042d",
+      "blake3": "4cf6dd616f62eeecb11cf123d2a5886b414c56c7a6550500a783dbc9b82cf46a",
+      "version": "time (GNU Time) 1.9"
+    },
+    "timeout": {
+      "path": "/usr/bin/timeout",
+      "sha256": "6ca1891dfc0b05d7680770c2884c0391b92467c7bb6500a5c84677e6481739f1"
+    },
+    "candidate": {
+      "sha256": "016d593af3861679a4c634f14fad484d90c4152361a2edca63ff2cf826e58b29",
+      "blake3": "1182afcf446eaaf9d8f9327cfed373b0aa55df2d3af84aaf34653874cb2be7dd"
+    },
+    "independent_verifier": {
+      "sha256": "855c333f211653dd9ee59efd2738d945d07ec29ae6b8b7100bb4d6986f252717",
+      "blake3": "c61882e19e7594d5e50cc90a8c6816b361218227e4fb3f12e77224a4f6c2c894"
+    }
+  },
+  "environment": {
+    "uname": "Linux b02672192ed3 6.18.64 #1 SMP Fri Nov 20 00:21:14 UTC 2026 x86_64 GNU/Linux",
+    "solver_threads": 1,
+    "OMP_NUM_THREADS": 1,
+    "OPENBLAS_NUM_THREADS": 1,
+    "MKL_NUM_THREADS": 1,
+    "RAYON_NUM_THREADS": 1
+  },
+  "custody": "git-only",
+  "checkpoint_s3_admitted": false,
+  "pcc": "unverified"
+}
