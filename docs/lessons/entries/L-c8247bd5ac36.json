@@ -1,0 +1,14 @@
+{
+  "action": "Push ALL work commits to the branch BEFORE running 'gh pr create' — a draft tracking PR can be marked ready and auto-merged by repo-side automation within about a minute of creation, with no author action (observed: #7126 merged 10:13:10Z, ~1 min after creation, draft, author never ran gh pr ready or gh pr merge --auto). After creation, verify 'gh pr view <n> --json commits' lists every intended commit before relying on any merge; after any merge, re-check that the ACTIVE line survived in origin/main.",
+  "created": "2026-12-07T10:14:25Z",
+  "evidence": [
+    "Successor to L-931e098c37b7 (contested by refute on 2026-12-07). Occurrences: batch-8 #7038 (code orphaned, re-landed #7056); p256 #7059 (code orphaned, re-landed #7115); hygiene #7126 (ticks orphaned by an automation-side ready+merge of a --draft PR, re-landed as the follow-up PR carrying 5bc881ce1f)."
+  ],
+  "kind": "lesson",
+  "schema": "crypto.lesson/v1",
+  "scope": [
+    "*"
+  ],
+  "trigger": "Opening a tracking draft PR whose first commit is only the docs/ACTIVE.md line while the substantive work is still uncommitted or unpushed locally",
+  "why": "Author-side guards (keeping the PR draft, withholding auto-merge) do not survive repo-side automation; the only robust guard is that the PR head already contains every commit the PR should merge"
+}
