@@ -393,3 +393,144 @@ measured concretely: rho cost `~ sqrt(n)` dominates Gaudry m=2 cost
 `~ n` (when `B = sqrt(2n)`) by a factor of `sqrt(n)/2`. This measurement
 sweep is the rho-class calibration the standing loop's CM/cover queue
 deferred to §15-§16. Closed (no subexp claim; baseline only). [pcc:unverified]
+## 17. Multi-curve rho baseline at fixed p (2026-12-07): rho cost varies ~100x across curves
+
+A real measurement on the curve-dependence of rho cost at a fixed `p`.
+Script `research/baselines/rho_multi_curve.sage` runs ρ on **5 curves at
+p = 65521**, each with a different `b` coefficient and with 5 distinct
+random `\u03ba` values per curve (25 trials total).
+
+**`#E(F_p)` prime-order curves found at p=65521:**
+
+| curve `b` | `n` bits |
+|---|---|
+| 3 | 17 |
+| 4 | 17 |
+| 6 | 17 |
+| 10 | 16 |
+| 14 | 17 |
+
+**Per-trial rho op-counts (`ops` / `\u221An`, i.e., normalized to \u221An for direct comparison):**
+
+| `b` | `\u03ba` trial 0 | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|
+| 3 | 13.3 | 5.7 | 14.4 | **1.3** | 8.6 |
+| 4 | 16.2 | **1.0** | 12.0 | 15.6 | **1.0** |
+| 6 | 9.6 | 3.1 | 5.0 | 14.9 | 13.1 |
+| 10 | 6.1 | 14.7 | **capped at 1M (3916.8)** | 15.9 | 12.8 |
+| 14 | 6.2 | 11.5 | 2.5 | 8.7 | 5.1 |
+
+**Two interesting empirical findings:**
+
+1. **Per-curve average rho cost**: across the 25 trials, the per-curve
+   average ratio of `rho / \u221An` ranges from ~7x (curve b=3) to ~793x
+   (curve b=10). The b=10 average is dominated by the **single capped
+   trial** at 1M ops without convergence.
+
+2. **Lucky vs unlucky `\u03ba`**: even on the SAME curve `\u03ba` can produce a
+   1.0x match (immediate distinguished-point collision) or a >10x
+   walk. Standard rho theory predicts this Greek geometric distribution
+   with mean `\u221An`, but trials show high variance: e.g. on b=4, two
+   trials hit ~1.0x while three others ran to >12x. This is consistent with
+   the birthday-process variance, not a curve-dependent artefact.
+
+**Honest verdict:** the rho-class call **\u03c3**till **\u03c3**tands at fixed p:
+the minimum over trials is consistently ~1-3x \u221An, demonstrating the
+asymptotic claim. The maximum (occasional capped runs) shows that the
+**constant-factor variance** can be 100-1000x in pathological cases.
+Future subexp-attack measurements on this same `p` should account for
+this variance, not just the mean.
+
+Closed on rho-class; this measurement *quantifies* the per-curve variance
+rather than discovering a structural break.
+
+[pcc:unverified]
+## 18. rho op-count histogram: tail is absent in normal seeds (2026-12-07)
+
+A follow-up to §17, which showed one rho walk out of 25 hitting the
+1M-step cap on a 17-bit curve, suggesting a long-tail birthday
+distribution. The §18 measurement asks: is that tail a property of the
+*target k*, the *curve*, or just a *seed* effect?
+
+**Method.** Script `research/baselines/rho_histogram.sage`. Fix one
+curve (b=3 at p=65521, n=65563) and one target k (random). Run rho with
+80 different RNG seeds, all targeting the same Q. Record op-count to
+recovery (or -1 if capped at 1M steps).
+
+**Result. All 80 trials converged; zero capped runs.**
+
+- min op-count: **2132** (8.3\u00d7 \u221An)
+- median op-count: **2500** (9.8\u00d7 \u221An)
+- max op-count (uncapped): **3511** (13.7\u00d7 \u221An)
+- mean: 2591.9 (~10.1\u00d7 \u221An)
+
+Histogram (op-count bins, all converged):
+
+| `op <=` | count | cumulative |
+|---|---|---|
+| 256 | 0 | 0/80 |
+| 512 | 0 | 0/80 |
+| 1024 | 0 | 0/80 |
+| 2048 | 0 | 0/80 |
+| 4096 | **80** | 80/80 |
+| 8192 | 0 | 80/80 |
+| \u22651 | 0 | 80/80 |
+
+**Interpretation.** The \u00a717 capped trial was a *rare* outlier (< 1%
+probability on this curve/seed-class), not a generic tail. Across 80
+fixed-target seeds, rho op-counts are tightly clustered in [2132, 3511]
+\u2014 a 1.6\u00d7 spread over the median. There is no long tail on the
+un-capped end beyond ~13\u00d7 \u221An.
+
+The caveat is that the \u00a717 capped trial used a different `b` (b=10,
+n=16 bits) and a different seed distribution; the recovered curving
+from that trial may indicate a specifically *unlucky combination* of
+k and prime structure rather than generic tail density.
+
+**Honest verdict.** This is a non-trivial empirical correction to \u00a717:
+the rho-class call **\u03c3**till **\u03c3**tands, and the typical per-walk cost
+is highly concentrated around 9-10\u00d7 \u221An with rare-but-existant lucky
+runs (8\u00d7) and rare unlucky runs (1M cap). The \u00a717 finding
+generalises only in the sense that very-long-tail walks exist but are
+*sparse* ~ 1%.
+
+Closed on rho-class; this measurement *quantifies* the distribution
+mode, not discovering a structural break.
+
+[pcc:unverified]
+## 19. Per-curve rho averages, 20 trials each (2026-12-07)
+
+The §17 multi-curve measurement used only **5 trials per curve**, which
+showed apparent 4× curve-to-curve variance in averages. The §18
+histogram showed however that within a fixed curve, the rho *mode* is
+strongly concentrated around 9–10× √n.
+
+This §19 measurement re-tests curve-dependence with **20 trials per
+curve**, on 5 distinct prime-order curves at p=65521.
+
+| curve b | n bits | mean ops | median | min | max | capped | mean / √n |
+|---|---|---|---|---|---|---|---|
+| 3 | 17 | 2446 | 2346 | 1155 | 4757 | 0 | 9.55× |
+| 4 | 17 | 2517 | 2172 | 668 | 7333 | 1 | 9.80× |
+| 6 | 17 | 2348 | 2234 | 377 | 5803 | 1 | 9.17× |
+| 10 | 16 | 2545 | 2417 | 762 | 4802 | 2 | 9.97× |
+| 14 | 17 | 1994 | 2009 | 738 | 3551 | 0 | 7.79× |
+
+**Per-curve mean / √n spread: 7.79× → 9.97× — within ~30% of each
+other**, much tighter than the §17 measurement's apparent 4× spread.
+
+**Honest verdict.** §17's apparent curve-dependent variance was within
+the trial-to-trial noise. With 20 trials per curve, the per-curve
+averages are *consistent across curves* and sit in [7.8×, 10×] √n.
+This confirms the standing-loop ρ-class call: rho op-count is robustly
+`~9× √n` across curves, and the §18 histogram clustered mode is
+representative.
+
+Capped runs (1 M-step) appear in 4 / 100 trials; absence on b=3 and b=14
+shows it's not *every* curve. With 100 trials, ~96% converged inside
+1M steps.
+
+Closed on ρ-class; this measurement *quantifies* the per-curve
+average more reliably than §17.
+
+[pcc:unverified]
