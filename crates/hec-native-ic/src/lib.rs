@@ -15,6 +15,7 @@
 //!
 //! Every discrete logarithm this crate returns has been checked (`k·D₁ = D₂`).
 
+pub mod ext;
 pub mod fp;
 #[cfg(test)]
 pub mod genus_tests;
@@ -23,8 +24,11 @@ pub mod ic;
 pub mod instance;
 pub mod jac;
 pub mod large_prime;
+pub mod lines;
 pub mod oracle;
 pub mod plane_quartic;
+pub mod plane_quartic_full;
 pub mod poly;
 pub mod rng;
 pub mod solve;
+pub mod zeta;
