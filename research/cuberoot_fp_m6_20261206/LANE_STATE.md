@@ -15,6 +15,17 @@ artifact shows, what stays open, what the next lane step should be.
 | #7074 | `1f8f52543a` | campaign cost envelope | `B² ≈ 9·p^{1/3}` envelope; oracle speedup target `2^85` over brute force |
 | #7077 | `a27b872e21` / `6d0a254a4b` | per-curve cost dashboard | every LMFDB-provenanced row on the same columns |
 
+## Rust port stack (12th–17th artifacts, in `research/cuberoot_fp_m6_20261206_rust/`)
+
+| PR | commit(s) | artifact | key result |
+|---|---|---|---|
+| #7087 | `96a727890b` | Rust port v0 (partial, 4 / 7) | cargo build clean, runner stalls on `1.41.f` |
+| #7088 | `cc93acb1d4` | Rust port v3 (finalized 7 / 7) | 3 bug fixes: BSGS ceiling, qr_sqrt TS shift clamp, build_factor_base mirroring Python |
+| #7089 | `6709d8f900` | Rust-vs-Python comparison (LANG_CMP) | n_match_verdict 7 / 7, n_match_decoded 7 / 7, op counts ~2× Python's |
+| #7091 | `76a007dcd1` | Rust port v5 (short-circuit 2nd sign) | Most FB rows in 0.7-0.9× Python's factor-base adds |
+| #7092 | `4b96409c53` | Lane runbook v16 (dual-language, 8 steps) | runbook.py extended for Rust runner + cross-language comparison |
+| #7095 | `6cf3671b3f` | Rust port v17 (5 ECC tests + v6 honest negative) | 11 unit tests + 1 doc-test pass; v6 single-BSGS revert logged |
+
 ## Standings (toy end-to-end)
 
 - **7 / 7 verified_eq** [pcc:unverified] (catalog runner with uniform `B ≤ p`).
@@ -117,3 +128,7 @@ unless the open decomposition engine outcome generates new tasks.
 Toy m=6 prime-field index calculus is **correct end-to-end on
 LMFDB-provenanced curves at toy scale**, with a campaign-cost
 envelope that names the open engine as the missing `2^85` factor.
+A **Rust port** matches Python's 7 / 7 verified_eq outcomes under
+`build_factor_base` v5, with a documented v6 attempt (single BSGS
+via `dlog(-P) = r - dlog(P)`) that regressed `1.47.l` and was
+reverted.
