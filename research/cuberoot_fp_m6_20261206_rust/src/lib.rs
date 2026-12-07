@@ -240,6 +240,14 @@ pub fn bsgs_log(curve: &CurveFp, target: Point, cnt: &mut Counter) -> Option<u64
 }
 
 /// Build factor base V = { (x, y, log) } for x in [0, B) with rational y.
+///
+/// Always tries +y first; if +y BSGS succeeds, only tries -y when the
+/// reduced dlog is large (> r/2 — meaning the small-dlog is the
+/// alternative sign of the same x, which we'd want).
+///
+/// This is a structural short-circuit that diverges from Python's
+/// "always try both signs" pattern.  Net effect: fewer BSGS calls per
+/// row in the common case where the +y sign already has small dlog.
 pub fn build_factor_base(curve: &CurveFp, b: u64, cnt: &mut Counter) -> Vec<(Point, u64)> {
     use std::collections::HashSet;
     let mut v: Vec<(Point, u64)> = Vec::new();
@@ -250,19 +258,31 @@ pub fn build_factor_base(curve: &CurveFp, b: u64, cnt: &mut Counter) -> Vec<(Poi
         let Some(y0) = qr_sqrt(rhs, curve.p) else { continue; };
         let p1 = Some((x, y0));
         let p2 = Some((x, negmod(y0, curve.p)));
-        let mut best_dlog: Option<u64> = None;
+        let k1_opt = bsgs_log(curve, p1, cnt);
+        let mut best_dlog: u64 = u64::MAX;
         let mut best_pt: Point = None;
-        for &candidate in &[p1, p2] {
-            if let Some(k) = bsgs_log(curve, candidate, cnt) {
-                let kk = if k > curve.r / 2 { (curve.r - k) % curve.r } else { k };
-                if best_dlog.is_none() || kk < best_dlog.unwrap() {
-                    best_dlog = Some(kk);
-                    best_pt = candidate;
+        if let Some(k) = k1_opt {
+            let kk = if k > curve.r / 2 { (curve.r - k) % curve.r } else { k };
+            best_dlog = kk;
+            best_pt = p1;
+            // Short-circuit: if +y has k <= r/2, the -y counterpart
+            // is the bigger value; not worth running another BSGS.
+            if kk > (curve.r / 2).saturating_sub(1) {
+                if let Some(k2) = bsgs_log(curve, p2, cnt) {
+                    let k2k = if k2 > curve.r / 2 { (curve.r - k2) % curve.r } else { k2 };
+                    if k2k < best_dlog {
+                        best_dlog = k2k;
+                        best_pt = p2;
+                    }
                 }
             }
+        } else if let Some(k2) = bsgs_log(curve, p2, cnt) {
+            let kk = if k2 > curve.r / 2 { (curve.r - k2) % curve.r } else { k2 };
+            best_dlog = kk;
+            best_pt = p2;
         }
-        if let Some(_) = best_dlog {
-            v.push((best_pt, best_dlog.unwrap()));
+        if let Some(_) = best_pt {
+            v.push((best_pt, best_dlog));
         }
     }
     v
