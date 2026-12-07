@@ -461,10 +461,12 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   controls into `curve-transfer-sweep` without changing the existing
   `quartic_ic` line-section experiment or claiming a solver, advantage,
   catalog promotion, nonexistence, or full completion (Codex, started
-  2026-11-30, branch codex/plane-quartic-picard-transfer-20261130, draft PR
-  #6130; repository
-  Picard implementation and its Shaska/Galbraith transfer references reviewed;
-  shared KB executable unavailable, so no novelty claim). [pcc:unverified]
+  2026-11-30; tracking PR #6130 merged as documentation only; resumed
+  2026-12-07 on branch
+  codex/plane-quartic-picard-transfer-impl-20261207, successor draft PR
+  pending; repository Picard implementation and in-repository transfer sources
+  reviewed; primary-reference reconciliation in progress; shared KB executable
+  unavailable, so no novelty claim). [pcc:unverified]
 
 - [x] Preregister and test a nonenumerative solver for the target-conditioned
   elliptic-normal coefficient variety `q_F | (x^n-1)`, with exhaustive-section
