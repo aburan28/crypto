@@ -1,0 +1,33 @@
+--- /home/user/crypto/research/extension_ic_graph_20261115/leads-20261118/l1c1-cost/l1c1_cost.rs	2026-11-20 01:52:59.374409470 +0000
++++ /tmp/claude-0/-home-user/53beab17-35e6-5dd9-bf91-c8753a71ee81/scratchpad/wf-learnbound/lane/l1c1-cost/l1c1_cost.rs	2026-12-03 20:27:37.443179676 +0000
+@@ -956,8 +956,29 @@
+             }
+         }
+         None => {
++            let _ = f4_fp::take_learn_rref_counts();
+             let (r, trace) = f4_fp::f4_record(input, VARS, p, opts);
+-            let bound = learning_bound(&r);
++            let lc = f4_fp::take_learn_rref_counts();
++            let frozen_bound = learning_bound(&r);
++            // dev (wf-learnbound): LEARN_CHARGE=exact charges the tracked RREF's counted
++            // multiply-adds (elimination + normalisation + Fermat products) instead of the bound
++            let exact = lc.madds + lc.norm_muls + lc.inv_muls;
++            let bound = if std::env::var("LEARN_CHARGE").as_deref() == Ok("exact") { exact } else { frozen_bound };
++            {
++                let tj = serde_json::to_vec(&trace).unwrap_or_default();
++                let th = Sha256::digest(&tj);
++                eprintln!(
++                    "LEARNDEV {{\"trace_sha256\":\"{}\",\"trace_rows\":{},\"trace_steps\":{},\"stopped\":{},\"certified\":{},\"frozen_bound\":{},\"exact\":{},\"madds\":{},\"norm_muls\":{},\"invs\":{},\"inv_muls\":{},\"or_words\":{},\"calls\":{},\"sum_rows\":{},\"sum_cols\":{},\"sum_rank\":{},\"max_rows_rref\":{},\"max_cols_rref\":{},\"f4_steps\":{},\"f4_max_rows\":{},\"f4_max_cols\":{},\"f4_field_ops\":{}}}",
++                    th.iter().map(|b| format!("{b:02x}")).collect::<String>(),
++                    trace.steps.iter().map(|s| s.rows.len()).sum::<usize>(),
++                    trace.steps.len(),
++                    trace.stopped,
++                    certified(&r),
++                    frozen_bound, exact, lc.madds, lc.norm_muls, lc.invs, lc.inv_muls, lc.or_words,
++                    lc.calls, lc.sum_rows, lc.sum_cols, lc.sum_rank, lc.max_rows, lc.max_cols,
++                    r.steps, r.max_rows, r.max_cols, r.field_ops,
++                );
++            }
+             TTALLY.with(|t| {
+                 let mut t = t.borrow_mut();
+                 t.learned += 1;

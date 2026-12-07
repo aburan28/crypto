@@ -22,13 +22,16 @@
 //! - `roster:<bits>` — `roster_prime_instance(bits)`, the bench roster.
 //! - `fp4torsion:<p>:<seed>:<max cofactor>` — the frozen D4 ecbench workload;
 //! - `glsfp2:<bits>:<seed>:<max cofactor>` — the frozen GLS rho workloads;
-//! - `subfieldfp3:<bits>:<seed>:<max cofactor ratio>` — the frozen Frobenius rho workloads.
+//! - `subfieldfp3:<bits>:<seed>:<max cofactor ratio>` — the frozen Frobenius rho workloads;
+//! - `f2m4a0:<m>:<seed>:<max cofactor>` — the C1 end-to-end `f2m4_a0` workloads over
+//!   `F_{2^{4m}}`, written in the polynomial basis of the tower's canonical generator.
 
 use crypto_lib::binary_ecc::BinaryPoint;
 use crypto_lib::cryptanalysis::curve_id::modulus_integer;
 use crypto_lib::cryptanalysis::ecbench::ext::ExtInstance;
 use crypto_lib::cryptanalysis::ecbench::workload::{CurveSpec, Instance};
 use crypto_lib::cryptanalysis::ext_curve::{ExtCurve, ExtField, ExtPoint};
+use crypto_lib::cryptanalysis::gaudry_quartic_bin::TowerBasis;
 use crypto_lib::cryptanalysis::gaudry_quartic_d4::find_d4_curve;
 use crypto_lib::cryptanalysis::ic_boundary::{
     find_prime_order_curve, random_binary_instance, roster_prime_instance, CountedGroup, GroupOps,
@@ -191,6 +194,34 @@ fn one(spec: &str) -> Result<Value, String> {
                 format!("subfield_fp3::generate_subfield_instance({bits}, {seed}, false, {cap})"),
             ))
         }
+        Some("f2m4a0") => {
+            let (m, seed, cap) = (num(1)? as u32, num(2)?, num(3)?);
+            let spec = CurveSpec::F2m4A0 { m, seed, max_cofactor: cap };
+            let inst = spec.build()?;
+            let id = inst.facts(&spec);
+            let Instance::F2m4(c) = &inst else {
+                unreachable!()
+            };
+            assert!(!c.generator.inf);
+            assert_eq!(c.r.checked_mul(c.cofactor), Some(c.group_order));
+            // The same polynomial basis ecbench's identity uses (workload.rs).
+            let f = &c.curve.f;
+            let tb = TowerBasis::new(f);
+            let n = 4 * f.f.m;
+            let low: Vec<u32> = (0..n).rev().filter(|i| tb.modulus >> i & 1 == 1).collect();
+            Ok(json!({
+                "name": id.slug.clone(),
+                "generator_call": format!("ecbench::xline_bin::find_bin_curve_a0({m}, {seed}, {cap})"),
+                "field": field(n, &low),
+                "a": format!("0x{:x}", tb.coords(f, &c.curve.a)),
+                "b": format!("0x{:x}", tb.coords(f, &c.curve.b)),
+                "group_order": c.group_order.to_string(), "subgroup_order": c.r.to_string(),
+                "cofactor": c.cofactor.to_string(),
+                "generator": {"x": format!("0x{:x}", tb.coords(f, &c.generator.x)),
+                              "y": format!("0x{:x}", tb.coords(f, &c.generator.y))},
+                "koblitz": false, "icv1": id.icv1, "slug": id.slug,
+            }))
+        }
         Some("koblitz") => {
             let (a, n) = (num(1)? as u8, num(2)? as u32);
             let c = KoblitzCurve::new(a, n).ok_or_else(|| format!("{spec}: no curve"))?;
@@ -230,7 +261,7 @@ fn one(spec: &str) -> Result<Value, String> {
             Ok(v)
         }
         _ => Err(format!(
-            "{spec}: expected prime:, roster:, char2:, subfield:, koblitz:, fp4torsion:, glsfp2: or subfieldfp3:"
+            "{spec}: expected prime:, roster:, char2:, subfield:, koblitz:, fp4torsion:, glsfp2:, subfieldfp3: or f2m4a0:"
         )),
     }
 }

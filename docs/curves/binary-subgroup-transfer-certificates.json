@@ -3,24 +3,24 @@
   "inputs": {
     "cover_graph": {
       "path": "docs/curves/cover-links.yaml",
-      "sha256": "4f5ecf4db98098ad3a2bdf35481d123ab0ba3e0eaea1cfdf1bf61f67bcfafa28"
+      "sha256": "32afa6661999572587a695fe7659207cc24961135b15c838fe7da8d76a963b29"
     },
     "registry": {
       "path": "docs/curves/registry.json",
-      "sha256": "b7046bad4a8e0b9e261a851b20e54affc035bd3dda12bc893796c38db5dc6183"
+      "sha256": "57bb99abf09a4e7b3f4cba00eac88cbca7524123c0bc0426d98b92a396f41885"
     },
     "traits": {
       "path": "docs/curves/traits.json",
-      "sha256": "ffce05374cc02628afda44c123f7184d7a3f3d2d15fed66496b85cf58830d2fc"
+      "sha256": "c5591e3482b4522257f7e68dce054cb04be4296b47552bab2a048ca611dab65f"
     }
   },
   "producer": {
     "attestation": "caller_supplied_unverified",
     "command": "hyperelliptic-cover transfer-catalog-export --registry docs/curves/registry.json --cover-graph docs/curves/cover-links.yaml --traits docs/curves/traits.json",
-    "git_commit": "5c6e43a6f0cffe0afc4c962ff54056716cf6437e",
+    "git_commit": "9500a033722e819c27e7fa55541225bb7070feb8",
     "repository": "aburan28/crypto",
-    "rustc_version": "rustc 1.98.0 (88d9e12ae 2026-08-18)",
-    "source_sha256": "e7a12f60c219624b2442bb54a79bb114ad8c89cfd1d33f6f0ca4643af7bae7dd"
+    "rustc_version": "rustc 1.98.1 (48a229cea 2026-09-01)",
+    "source_sha256": "50892e9496842d9c55e6b86ead4f4779a3bd6735c35376ccc0d93f0002dd0509"
   },
   "records": [
     {
@@ -4457,65 +4457,8 @@
       "map_uid": "urn:curve-cover-map:1:sha256:598684ac5c973c3aacda1c4ff4342fc0fc8d5ff7cee450854b954d8be8f30c96",
       "model_json": "{\"a\":\"0x0\",\"b\":\"0x2e72\",\"field\":\"f2m-15-2d490b65\",\"form\":\"y^2+xy=x^3+a*x^2+b\",\"modulus\":\"0x8003\",\"v\":\"1\"}",
       "model_sha256": "aff6d9df421a3aa37c94ec0371232db7d1c509c6d855ffe198e5090f74228625",
-      "named_subgroups": [
-        {
-          "annihilator": "4093",
-          "checks": {
-            "annihilator_kills_pullback": true,
-            "annihilator_kills_target_generator": true,
-            "arbitrary_norm_matches_typed_pushforward": true,
-            "degree_inverse_recovers_generator": true,
-            "pull_push_equals_degree_times_generator": true,
-            "pullback_nonidentity": true,
-            "target_generator_nonidentity": true,
-            "target_generator_on_curve": true
-          },
-          "claim_scope": "named_generated_subgroup_only",
-          "curve_uid": "urn:ec-record:1:sha256:4b3985d546cfba427c7876d0ceb1aa57379d19d3a17e19995816be274fb51400",
-          "degree_inverse_mod_annihilator": "2729",
-          "ec1": "EC1N15Crbh4b3985d546cf",
-          "exact_order_evidence": {
-            "annihilator_primality": {
-              "evidence_ref": "Sorenson-Webster-Theorem-1.1-psi13;strong-Miller-Rabin-first-16-prime-bases-through-53;exclusive-bound-3317044064679887385961981;src/prime_hyperelliptic/primality.rs#prime_proof_status;named-generator-nonidentity-and-annihilation-checks",
-              "status": "proved"
-            },
-            "generated_subgroup_cardinality": {
-              "evidence_ref": "Sorenson-Webster-Theorem-1.1-psi13;strong-Miller-Rabin-first-16-prime-bases-through-53;exclusive-bound-3317044064679887385961981;src/prime_hyperelliptic/primality.rs#prime_proof_status;named-generator-nonidentity-and-annihilation-checks",
-              "status": "proved"
-            }
-          },
-          "failures": [],
-          "gcd_degree_annihilator": 1,
-          "generator": {
-            "x": "0x76b4",
-            "y": "0x5c28"
-          },
-          "map_degree": 3,
-          "pullback_witness": {
-            "u": [
-              "0x76b4",
-              "0x0",
-              "0x0",
-              "0x1"
-            ],
-            "v": [
-              "0x0",
-              "0x0",
-              "0x2b6e"
-            ]
-          },
-          "status": "supported_on_named_generated_subgroup",
-          "three_times_generator": {
-            "x": "0xf24",
-            "y": "0x6eb5"
-          },
-          "typed_pushforward": {
-            "x": "0xf24",
-            "y": "0x6eb5"
-          }
-        }
-      ],
-      "status": "supported_on_all_named_generated_subgroups"
+      "named_subgroups": [],
+      "status": "not_applicable_no_named_subgroup"
     },
     {
       "cover_uid": "urn:hc-model:1:sha256:a9f856d7b4f5fc0d385ebb01c1f6493ecbd475f87f4e382e7eb0069ae5e4068a",
@@ -4796,6 +4739,77 @@
           "typed_pushforward": {
             "x": "0x7647",
             "y": "0x4482"
+          }
+        }
+      ],
+      "status": "supported_on_all_named_generated_subgroups"
+    },
+    {
+      "cover_uid": "urn:hc-model:1:sha256:8639ecde03adf2e2aee65c88e80b23d3f676dfd91250efd7ad32340084099ebb",
+      "failures": [],
+      "icv1_identity": {
+        "full": "ICV1:f2m-15-2d490b65:-249:33018:0xc32:unk:unk:r:9e24ae343938",
+        "slug": "icv1-f2m15-tm249-9e24ae34"
+      },
+      "map_degree": 3,
+      "map_uid": "urn:curve-cover-map:1:sha256:568c564807f2c5c07004ea98afcec3b70561e6a4e28665dde7b599261b4808be",
+      "model_json": "{\"a\":\"0x1\",\"b\":\"0x79d2\",\"field\":\"f2m-15-2d490b65\",\"form\":\"y^2+xy=x^3+a*x^2+b\",\"modulus\":\"0x8003\",\"v\":\"1\"}",
+      "model_sha256": "9e24ae343938e9246764dd2daa3039d00d5edb59253bb04be2e1370b0e011b6f",
+      "named_subgroups": [
+        {
+          "annihilator": "5503",
+          "checks": {
+            "annihilator_kills_pullback": true,
+            "annihilator_kills_target_generator": true,
+            "arbitrary_norm_matches_typed_pushforward": true,
+            "degree_inverse_recovers_generator": true,
+            "pull_push_equals_degree_times_generator": true,
+            "pullback_nonidentity": true,
+            "target_generator_nonidentity": true,
+            "target_generator_on_curve": true
+          },
+          "claim_scope": "named_generated_subgroup_only",
+          "curve_uid": "urn:ec-record:1:sha256:9617f0c381ceb2afc084db6c7cf9a61a543bc9e8954cac2621298983337f6773",
+          "degree_inverse_mod_annihilator": "3669",
+          "ec1": "EC1N15Crbh9617f0c381ce",
+          "exact_order_evidence": {
+            "annihilator_primality": {
+              "evidence_ref": "Sorenson-Webster-Theorem-1.1-psi13;strong-Miller-Rabin-first-16-prime-bases-through-53;exclusive-bound-3317044064679887385961981;src/prime_hyperelliptic/primality.rs#prime_proof_status;named-generator-nonidentity-and-annihilation-checks",
+              "status": "proved"
+            },
+            "generated_subgroup_cardinality": {
+              "evidence_ref": "Sorenson-Webster-Theorem-1.1-psi13;strong-Miller-Rabin-first-16-prime-bases-through-53;exclusive-bound-3317044064679887385961981;src/prime_hyperelliptic/primality.rs#prime_proof_status;named-generator-nonidentity-and-annihilation-checks",
+              "status": "proved"
+            }
+          },
+          "failures": [],
+          "gcd_degree_annihilator": 1,
+          "generator": {
+            "x": "0x334d",
+            "y": "0x3b17"
+          },
+          "map_degree": 3,
+          "pullback_witness": {
+            "u": [
+              "0x334d",
+              "0x0",
+              "0x0",
+              "0x1"
+            ],
+            "v": [
+              "0x0",
+              "0x0",
+              "0x39b2"
+            ]
+          },
+          "status": "supported_on_named_generated_subgroup",
+          "three_times_generator": {
+            "x": "0x67f3",
+            "y": "0x1d13"
+          },
+          "typed_pushforward": {
+            "x": "0x67f3",
+            "y": "0x1d13"
           }
         }
       ],
@@ -5664,65 +5678,8 @@
       "map_uid": "urn:curve-cover-map:1:sha256:e9db8f6ba2709f68d57f4085167b5443dd96035d62a21451310920d9c83bd244",
       "model_json": "{\"a\":\"0x0\",\"b\":\"0x22323\",\"field\":\"f2m-18-5c53157a\",\"form\":\"y^2+xy=x^3+a*x^2+b\",\"modulus\":\"0x40009\",\"v\":\"1\"}",
       "model_sha256": "4b9564e998d89913c88cf73d5db7869412f7d8803b82036615fca79df2b6577b",
-      "named_subgroups": [
-        {
-          "annihilator": "32803",
-          "checks": {
-            "annihilator_kills_pullback": true,
-            "annihilator_kills_target_generator": true,
-            "arbitrary_norm_matches_typed_pushforward": true,
-            "degree_inverse_recovers_generator": true,
-            "pull_push_equals_degree_times_generator": true,
-            "pullback_nonidentity": true,
-            "target_generator_nonidentity": true,
-            "target_generator_on_curve": true
-          },
-          "claim_scope": "named_generated_subgroup_only",
-          "curve_uid": "urn:ec-record:1:sha256:d9722f1f897fbdc1a28fb9c981cfd07d1f44dbff34a9b7d6edeeba70f4e45d9c",
-          "degree_inverse_mod_annihilator": "21869",
-          "ec1": "EC1N18Crbhd9722f1f897f",
-          "exact_order_evidence": {
-            "annihilator_primality": {
-              "evidence_ref": "Sorenson-Webster-Theorem-1.1-psi13;strong-Miller-Rabin-first-16-prime-bases-through-53;exclusive-bound-3317044064679887385961981;src/prime_hyperelliptic/primality.rs#prime_proof_status;named-generator-nonidentity-and-annihilation-checks",
-              "status": "proved"
-            },
-            "generated_subgroup_cardinality": {
-              "evidence_ref": "Sorenson-Webster-Theorem-1.1-psi13;strong-Miller-Rabin-first-16-prime-bases-through-53;exclusive-bound-3317044064679887385961981;src/prime_hyperelliptic/primality.rs#prime_proof_status;named-generator-nonidentity-and-annihilation-checks",
-              "status": "proved"
-            }
-          },
-          "failures": [],
-          "gcd_degree_annihilator": 1,
-          "generator": {
-            "x": "0x172c2",
-            "y": "0x17f6f"
-          },
-          "map_degree": 3,
-          "pullback_witness": {
-            "u": [
-              "0x172c2",
-              "0x0",
-              "0x0",
-              "0x1"
-            ],
-            "v": [
-              "0x0",
-              "0x0",
-              "0x35d1d"
-            ]
-          },
-          "status": "supported_on_named_generated_subgroup",
-          "three_times_generator": {
-            "x": "0x32729",
-            "y": "0x39ef7"
-          },
-          "typed_pushforward": {
-            "x": "0x32729",
-            "y": "0x39ef7"
-          }
-        }
-      ],
-      "status": "supported_on_all_named_generated_subgroups"
+      "named_subgroups": [],
+      "status": "not_applicable_no_named_subgroup"
     },
     {
       "cover_uid": "urn:hc-model:1:sha256:5fcc8ce623f2f12220708d833ca1f98cbbac6d16df10a9f7a5c8c0fede52bc39",
@@ -6577,6 +6534,77 @@
       "status": "supported_on_all_named_generated_subgroups"
     },
     {
+      "cover_uid": "urn:hc-model:1:sha256:8046170abea5412db980123414a0c6843b0dca0374a29020dae528fc3597f2e4",
+      "failures": [],
+      "icv1_identity": {
+        "full": "ICV1:f2m-21-a6f878a4:-1325:2098478:0xe88a8:unk:unk:r:b6925563824b",
+        "slug": "icv1-f2m21-tm1325-b6925563"
+      },
+      "map_degree": 3,
+      "map_uid": "urn:curve-cover-map:1:sha256:f3b0aaeaa8203d2f6598e28641176aabbc2be3a701ee3f6966b0e8031103aa11",
+      "model_json": "{\"a\":\"0x1\",\"b\":\"0x8aaf6\",\"field\":\"f2m-21-a6f878a4\",\"form\":\"y^2+xy=x^3+a*x^2+b\",\"modulus\":\"0x200005\",\"v\":\"1\"}",
+      "model_sha256": "b6925563824b052054f9eb03f4d87003bc0c0e216d45946423d6b9b5c124be02",
+      "named_subgroups": [
+        {
+          "annihilator": "1049239",
+          "checks": {
+            "annihilator_kills_pullback": true,
+            "annihilator_kills_target_generator": true,
+            "arbitrary_norm_matches_typed_pushforward": true,
+            "degree_inverse_recovers_generator": true,
+            "pull_push_equals_degree_times_generator": true,
+            "pullback_nonidentity": true,
+            "target_generator_nonidentity": true,
+            "target_generator_on_curve": true
+          },
+          "claim_scope": "named_generated_subgroup_only",
+          "curve_uid": "urn:ec-record:1:sha256:27110b5c7efb5a156cda08dcaed0ce80a541cf56d2c7d35f4705849fe6ee59e5",
+          "degree_inverse_mod_annihilator": "699493",
+          "ec1": "EC1N21Crbh27110b5c7efb",
+          "exact_order_evidence": {
+            "annihilator_primality": {
+              "evidence_ref": "Sorenson-Webster-Theorem-1.1-psi13;strong-Miller-Rabin-first-16-prime-bases-through-53;exclusive-bound-3317044064679887385961981;src/prime_hyperelliptic/primality.rs#prime_proof_status;named-generator-nonidentity-and-annihilation-checks",
+              "status": "proved"
+            },
+            "generated_subgroup_cardinality": {
+              "evidence_ref": "Sorenson-Webster-Theorem-1.1-psi13;strong-Miller-Rabin-first-16-prime-bases-through-53;exclusive-bound-3317044064679887385961981;src/prime_hyperelliptic/primality.rs#prime_proof_status;named-generator-nonidentity-and-annihilation-checks",
+              "status": "proved"
+            }
+          },
+          "failures": [],
+          "gcd_degree_annihilator": 1,
+          "generator": {
+            "x": "0x1263b5",
+            "y": "0xf8c27"
+          },
+          "map_degree": 3,
+          "pullback_witness": {
+            "u": [
+              "0x1263b5",
+              "0x0",
+              "0x0",
+              "0x1"
+            ],
+            "v": [
+              "0x0",
+              "0x0",
+              "0xa767d"
+            ]
+          },
+          "status": "supported_on_named_generated_subgroup",
+          "three_times_generator": {
+            "x": "0x1b0a7c",
+            "y": "0x1ed5a6"
+          },
+          "typed_pushforward": {
+            "x": "0x1b0a7c",
+            "y": "0x1ed5a6"
+          }
+        }
+      ],
+      "status": "supported_on_all_named_generated_subgroups"
+    },
+    {
       "cover_uid": "urn:hc-model:1:sha256:655f489b77016595fb04fe9c67efae22d52be9284ac11a3b96d63023e601cb9e",
       "failures": [],
       "icv1_identity": {
@@ -6658,65 +6686,8 @@
       "map_uid": "urn:curve-cover-map:1:sha256:d0b32d9104a729a4f276c56f536f228d4d116d346e5db0fbea780231cf3f010d",
       "model_json": "{\"a\":\"0x0\",\"b\":\"0x3cf87\",\"field\":\"f2m-21-a6f878a4\",\"form\":\"y^2+xy=x^3+a*x^2+b\",\"modulus\":\"0x200005\",\"v\":\"1\"}",
       "model_sha256": "0de02aae03c4ad163c6274942a9b715be1dd5982ee2fed76bdc63cf0157d5d91",
-      "named_subgroups": [
-        {
-          "annihilator": "524389",
-          "checks": {
-            "annihilator_kills_pullback": true,
-            "annihilator_kills_target_generator": true,
-            "arbitrary_norm_matches_typed_pushforward": true,
-            "degree_inverse_recovers_generator": true,
-            "pull_push_equals_degree_times_generator": true,
-            "pullback_nonidentity": true,
-            "target_generator_nonidentity": true,
-            "target_generator_on_curve": true
-          },
-          "claim_scope": "named_generated_subgroup_only",
-          "curve_uid": "urn:ec-record:1:sha256:bfe7a6146dd97e140111b268a54df010c8c7b55db7162cf8d4708a71a09f1cef",
-          "degree_inverse_mod_annihilator": "349593",
-          "ec1": "EC1N21Crbhbfe7a6146dd9",
-          "exact_order_evidence": {
-            "annihilator_primality": {
-              "evidence_ref": "Sorenson-Webster-Theorem-1.1-psi13;strong-Miller-Rabin-first-16-prime-bases-through-53;exclusive-bound-3317044064679887385961981;src/prime_hyperelliptic/primality.rs#prime_proof_status;named-generator-nonidentity-and-annihilation-checks",
-              "status": "proved"
-            },
-            "generated_subgroup_cardinality": {
-              "evidence_ref": "Sorenson-Webster-Theorem-1.1-psi13;strong-Miller-Rabin-first-16-prime-bases-through-53;exclusive-bound-3317044064679887385961981;src/prime_hyperelliptic/primality.rs#prime_proof_status;named-generator-nonidentity-and-annihilation-checks",
-              "status": "proved"
-            }
-          },
-          "failures": [],
-          "gcd_degree_annihilator": 1,
-          "generator": {
-            "x": "0x7510a",
-            "y": "0x1dba46"
-          },
-          "map_degree": 3,
-          "pullback_witness": {
-            "u": [
-              "0x7510a",
-              "0x0",
-              "0x0",
-              "0x1"
-            ],
-            "v": [
-              "0x0",
-              "0x0",
-              "0x18485"
-            ]
-          },
-          "status": "supported_on_named_generated_subgroup",
-          "three_times_generator": {
-            "x": "0x104c4a",
-            "y": "0x2a3f6"
-          },
-          "typed_pushforward": {
-            "x": "0x104c4a",
-            "y": "0x2a3f6"
-          }
-        }
-      ],
-      "status": "supported_on_all_named_generated_subgroups"
+      "named_subgroups": [],
+      "status": "not_applicable_no_named_subgroup"
     },
     {
       "cover_uid": "urn:hc-model:1:sha256:06f0c5249056daaf7564894c186741683a5f1cfd9e50746115d56dc66e6db15d",
@@ -7155,65 +7126,8 @@
       "map_uid": "urn:curve-cover-map:1:sha256:691c2b677927524a354cdb77df8f058efec02222bbfed4273f5b80cb4157f86e",
       "model_json": "{\"a\":\"0x0\",\"b\":\"0x62719b\",\"field\":\"f2m-24-4580e493\",\"form\":\"y^2+xy=x^3+a*x^2+b\",\"modulus\":\"0x100001b\",\"v\":\"1\"}",
       "model_sha256": "b991f2f98ed7070c4bfb4fca7818a6e247b40f8c5633ef1388f37181018f9af8",
-      "named_subgroups": [
-        {
-          "annihilator": "4194271",
-          "checks": {
-            "annihilator_kills_pullback": true,
-            "annihilator_kills_target_generator": true,
-            "arbitrary_norm_matches_typed_pushforward": true,
-            "degree_inverse_recovers_generator": true,
-            "pull_push_equals_degree_times_generator": true,
-            "pullback_nonidentity": true,
-            "target_generator_nonidentity": true,
-            "target_generator_on_curve": true
-          },
-          "claim_scope": "named_generated_subgroup_only",
-          "curve_uid": "urn:ec-record:1:sha256:df4490577f98cafc9547e862398dbd890b03c7695d153f5ae50d29f4d9dbac99",
-          "degree_inverse_mod_annihilator": "2796181",
-          "ec1": "EC1N24Crbhdf4490577f98",
-          "exact_order_evidence": {
-            "annihilator_primality": {
-              "evidence_ref": "Sorenson-Webster-Theorem-1.1-psi13;strong-Miller-Rabin-first-16-prime-bases-through-53;exclusive-bound-3317044064679887385961981;src/prime_hyperelliptic/primality.rs#prime_proof_status;named-generator-nonidentity-and-annihilation-checks",
-              "status": "proved"
-            },
-            "generated_subgroup_cardinality": {
-              "evidence_ref": "Sorenson-Webster-Theorem-1.1-psi13;strong-Miller-Rabin-first-16-prime-bases-through-53;exclusive-bound-3317044064679887385961981;src/prime_hyperelliptic/primality.rs#prime_proof_status;named-generator-nonidentity-and-annihilation-checks",
-              "status": "proved"
-            }
-          },
-          "failures": [],
-          "gcd_degree_annihilator": 1,
-          "generator": {
-            "x": "0x93402",
-            "y": "0x9702c7"
-          },
-          "map_degree": 3,
-          "pullback_witness": {
-            "u": [
-              "0x93402",
-              "0x0",
-              "0x0",
-              "0x1"
-            ],
-            "v": [
-              "0x0",
-              "0x0",
-              "0x87b6e9"
-            ]
-          },
-          "status": "supported_on_named_generated_subgroup",
-          "three_times_generator": {
-            "x": "0xaf363",
-            "y": "0x493bea"
-          },
-          "typed_pushforward": {
-            "x": "0xaf363",
-            "y": "0x493bea"
-          }
-        }
-      ],
-      "status": "supported_on_all_named_generated_subgroups"
+      "named_subgroups": [],
+      "status": "not_applicable_no_named_subgroup"
     },
     {
       "cover_uid": "urn:hc-model:1:sha256:4b6f63afaeb36eca338750722b127e377a2cd6b297bc23908efa9f8f198db01b",
@@ -7581,65 +7495,8 @@
       "map_uid": "urn:curve-cover-map:1:sha256:e6d234a340ba01dbac5443b6e469a8047cf900f4ea5d2065df1a30c74d6d2816",
       "model_json": "{\"a\":\"0x1\",\"b\":\"0x492433b\",\"field\":\"f2m-27-070a37b6\",\"form\":\"y^2+xy=x^3+a*x^2+b\",\"modulus\":\"0x8000027\",\"v\":\"1\"}",
       "model_sha256": "d2add23b88e6309ee4e395a31f3189a4bc3b2ee9b261661b88b22166f5aa374c",
-      "named_subgroups": [
-        {
-          "annihilator": "67101791",
-          "checks": {
-            "annihilator_kills_pullback": true,
-            "annihilator_kills_target_generator": true,
-            "arbitrary_norm_matches_typed_pushforward": true,
-            "degree_inverse_recovers_generator": true,
-            "pull_push_equals_degree_times_generator": true,
-            "pullback_nonidentity": true,
-            "target_generator_nonidentity": true,
-            "target_generator_on_curve": true
-          },
-          "claim_scope": "named_generated_subgroup_only",
-          "curve_uid": "urn:ec-record:1:sha256:fc1bd8e459b0e94e3564daa67deb37fb7594936a5d0d31389071f4e477f04706",
-          "degree_inverse_mod_annihilator": "22367264",
-          "ec1": "EC1N27Crbhfc1bd8e459b0",
-          "exact_order_evidence": {
-            "annihilator_primality": {
-              "evidence_ref": "Sorenson-Webster-Theorem-1.1-psi13;strong-Miller-Rabin-first-16-prime-bases-through-53;exclusive-bound-3317044064679887385961981;src/prime_hyperelliptic/primality.rs#prime_proof_status;named-generator-nonidentity-and-annihilation-checks",
-              "status": "proved"
-            },
-            "generated_subgroup_cardinality": {
-              "evidence_ref": "Sorenson-Webster-Theorem-1.1-psi13;strong-Miller-Rabin-first-16-prime-bases-through-53;exclusive-bound-3317044064679887385961981;src/prime_hyperelliptic/primality.rs#prime_proof_status;named-generator-nonidentity-and-annihilation-checks",
-              "status": "proved"
-            }
-          },
-          "failures": [],
-          "gcd_degree_annihilator": 1,
-          "generator": {
-            "x": "0x72d52a4",
-            "y": "0x28893ec"
-          },
-          "map_degree": 3,
-          "pullback_witness": {
-            "u": [
-              "0x72d52a4",
-              "0x0",
-              "0x0",
-              "0x1"
-            ],
-            "v": [
-              "0x0",
-              "0x0",
-              "0x10d91cb"
-            ]
-          },
-          "status": "supported_on_named_generated_subgroup",
-          "three_times_generator": {
-            "x": "0x378208a",
-            "y": "0x20b83a2"
-          },
-          "typed_pushforward": {
-            "x": "0x378208a",
-            "y": "0x20b83a2"
-          }
-        }
-      ],
-      "status": "supported_on_all_named_generated_subgroups"
+      "named_subgroups": [],
+      "status": "not_applicable_no_named_subgroup"
     },
     {
       "cover_uid": "urn:hc-model:1:sha256:2d034d0ff15cd7f12ecd3e3bd675769860c6d1e1d8205c871cf92be19567fe79",
@@ -11020,11 +10877,11 @@
     "traits_role": "advisory_provenance_only_not_used_for_exact_order"
   },
   "summary": {
-    "binary_maps": 174,
+    "binary_maps": 176,
     "failed_named_subgroup_records": 0,
-    "maps_with_named_subgroups": 147,
-    "maps_without_named_subgroups": 27,
-    "named_subgroup_records": 150,
-    "supported_named_subgroup_records": 150
+    "maps_with_named_subgroups": 144,
+    "maps_without_named_subgroups": 32,
+    "named_subgroup_records": 147,
+    "supported_named_subgroup_records": 147
   }
 }

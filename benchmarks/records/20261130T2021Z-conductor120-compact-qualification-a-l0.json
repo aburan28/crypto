@@ -1,0 +1,108 @@
+{
+  "branch": "research/conductor120-compact-construction-20261130",
+  "closed_utc": "2026-11-30T20:29:53+00:00",
+  "commands": [
+    {
+      "argv": [
+        "bash",
+        "research/prime_conductor_gap80_20261031/rust-compact120-20261130/run.sh",
+        "a"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-11-30T20:21:46+00:00",
+      "wall_s": 7.495
+    }
+  ],
+  "commit": "14866f8ff89cfcb28afd6bc741c35ca6d1857954",
+  "commit_dirty": false,
+  "created_utc": "2026-11-30T20:21:12+00:00",
+  "curve_uid": null,
+  "entries": [
+    "benchmarks/20261130-conductor120-compact-qualification-a-l0"
+  ],
+  "host": {
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "cpus_online": 5,
+    "hostname": "9bedc0b21723",
+    "isolation": "unstated",
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41"
+  },
+  "id": "20261130T2021Z-conductor120-compact-qualification-a-l0",
+  "metrics": [
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": 1,
+      "name": "native_images",
+      "note": "Completed exact construction/replay count; prime degree120/q32, not a certified conductor gap or timing/solver measurement.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 32.0
+    },
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": 1,
+      "name": "independent_miller_steps",
+      "note": "Completed exact construction/replay count; prime degree120/q32, not a certified conductor gap or timing/solver measurement.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 218.0
+    },
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": 1,
+      "name": "rejected_corrupted_roots",
+      "note": "Completed exact construction/replay count; prime degree120/q32, not a certified conductor gap or timing/solver measurement.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 64.0
+    },
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": 1,
+      "name": "native_miller_step_calls",
+      "note": "Completed exact construction/replay count; prime degree120/q32, not a certified conductor gap or timing/solver measurement.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 6976.0
+    }
+  ],
+  "problem": "ordinary-prime-conductor-crossing",
+  "raw": [
+    {
+      "bytes": 233224,
+      "path": "research/prime_conductor_gap80_20261031/rust-compact120-20261130/qualification-a.tar.xz",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/92/92b5ba96c9ad95fc2983c944941e6267f51a25bdf97c08833b33eb0f59908962",
+      "sha256": "92b5ba96c9ad95fc2983c944941e6267f51a25bdf97c08833b33eb0f59908962",
+      "uploaded": false
+    }
+  ],
+  "repo": "crypto",
+  "reports": {
+    "pdf": "benchmarks/20261130-conductor120-compact-qualification-a-l0/report.pdf",
+    "png": [
+      "benchmarks/20261130-conductor120-compact-qualification-a-l0/replay-coverage.png"
+    ],
+    "svg": [
+      "benchmarks/20261130-conductor120-compact-qualification-a-l0/replay-coverage.svg"
+    ]
+  },
+  "schema": "bench.record/v1",
+  "session": null,
+  "slug": "conductor120-compact-qualification-a-l0",
+  "status": "invalid",
+  "summary": "Construction/replay PASS: exact120-bit prime parameters and both orders, nonstable CM5 kernel,32 native images,218 independent Miller steps and64 corrupted roots rejected. Execution-only L0 receipts, no admitted timing or120 endpoint ECDLP measurement. Independent global End review and conventional target coefficients remain open; canonical conventional44 unchanged.",
+  "validation": "research/prime_conductor_gap80_20261031/rust-compact120-20261130/results/evidence.json"
+}

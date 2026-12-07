@@ -1,0 +1,352 @@
+{
+  "amendments": [],
+  "analysis_plan": {
+    "blinded": false,
+    "frozen_before_data": true,
+    "inputs": [
+      "research/unified_point_index_20261127/panel-bridge-20261127/frozen-inputs-20261202/inputs.sha256",
+      "three distinct signed result trees and image/build/checkpoint receipts"
+    ],
+    "outputs": [
+      "independent replay and split summaries",
+      "complete cost/calibration record"
+    ],
+    "script": {
+      "path": "research/unified_point_index_20261127/panel-bridge-20261127/verify-result-readback.py",
+      "sha256": "7639500ba568875195f80581fee77014a11c7f1de53b0185867f1ab21a0d3a24"
+    }
+  },
+  "arms": [
+    {
+      "description": "Native solver at frozen pre-index revision, with the same public metrics overlay and options.",
+      "id": "baseline",
+      "instrument": {
+        "binary_sha256": null,
+        "build": null,
+        "commit": "57110758a23985975b943a3597ea153518c2279f",
+        "repo": "crypto",
+        "threads": 1
+      },
+      "role": "baseline"
+    },
+    {
+      "description": "Native solver with the shared exact point index, same public metrics overlay and options.",
+      "id": "candidate",
+      "instrument": {
+        "binary_sha256": null,
+        "build": null,
+        "commit": "fde23fd73445463c692f59312dcf319d525de923",
+        "repo": "crypto",
+        "threads": 1
+      },
+      "role": "candidate"
+    },
+    {
+      "description": "Identical baseline binary used for the paired A/A control.",
+      "id": "baseline_repeat",
+      "instrument": {
+        "binary_sha256": null,
+        "build": null,
+        "commit": "57110758a23985975b943a3597ea153518c2279f",
+        "repo": "crypto",
+        "threads": 1
+      },
+      "role": "control_aa",
+      "same_instrument_as": "baseline"
+    }
+  ],
+  "authors": [
+    "Codex"
+  ],
+  "claims": [
+    {
+      "class": "comparative",
+      "decided_by": [
+        "AB"
+      ],
+      "id": "C1",
+      "if_not_supported": "Report negative or inconclusive with complete raw rows.",
+      "if_supported": "Report only at the fixed-toy held-out-randomness scope after correctness, calibration and all admission gates.",
+      "text": "The candidate has a lower complete cold solve time on this fixed panel under the frozen matched schedule."
+    },
+    {
+      "class": "exact_computation",
+      "decided_by": [
+        "AB",
+        "AA"
+      ],
+      "id": "C2",
+      "text": "The candidate preserves recovered scalar and witness replay on each successful matched public case."
+    },
+    {
+      "class": "out_of_scope",
+      "decided_by": [],
+      "id": "C3",
+      "text": "Production-curve, independent-target and challenge-scalar performance are outside this panel."
+    }
+  ],
+  "controls": {
+    "aa": {
+      "comparison": "AA",
+      "not_applicable_reason": null,
+      "present": true
+    },
+    "negative": {
+      "arm": null,
+      "not_applicable_reason": "A/A is the direct null comparison; no separate negative timing population is defined.",
+      "null_population": null,
+      "present": false
+    },
+    "positive": {
+      "arm": null,
+      "expected_detection": null,
+      "not_applicable_reason": "No known positive timing effect is available for this native pair; use exact witness replay and A/A calibration.",
+      "present": false
+    }
+  },
+  "created": "2026-12-02",
+  "decision_rule": {
+    "comparison_ids": [
+      "AA",
+      "AB"
+    ],
+    "effect_size_measure": "Complete cold wall-time ratio and absolute seconds",
+    "interval": "Paired 95% bootstrap interval, predeclared three-slot schedule and separate development/held-out summaries.",
+    "multiple_comparison_correction": "none",
+    "statistic": "Paired baseline/candidate complete cold wall-time ratio across all prespecified successful matches, with failed cases retained separately in denominators.",
+    "text": "Call a fixed-toy held-out-randomness runtime improvement only if every source/execution/replay gate passes and the paired 95% interval for baseline/candidate complete cold wall-time ratio is wholly above 1; otherwise report negative, inconclusive or blocked at the observed scope. A/A drift and common-operation calibration must be reported before any full-pipeline claim.",
+    "verdict_vocabulary": [
+      "positive",
+      "negative",
+      "inconclusive",
+      "blocked"
+    ]
+  },
+  "execution": {
+    "backend": "isolab-k8s",
+    "checkpoint": {
+      "after_restore": {
+        "counted_units": "valid",
+        "wall_time": "invalid"
+      },
+      "grace_seconds": null,
+      "interval_seconds": null,
+      "policy": "none",
+      "restore_validation": "none"
+    },
+    "measurement_class": "measurement",
+    "placement": {
+      "budget_max_usd": 10,
+      "cpu": 4,
+      "instance_type": "c8a.2xlarge",
+      "isolation": "L2",
+      "job_lifetime_seconds": 2100,
+      "max_jobs": 3,
+      "memory": "8Gi"
+    },
+    "queue": "EKS Spot",
+    "retries": {
+      "infrastructure_only": true,
+      "max_attempts": 1
+    },
+    "timeout_seconds": 1800
+  },
+  "freeze": {
+    "commit": "0fb716bc3c4ce5b30aa535917638c4b50c1d71d1",
+    "filed_before_affected_data": true,
+    "frozen_at": "2026-12-02T05:40:45Z",
+    "protocol_sha256": "f117c53c6798c8235ce22ac0e00a76283e701dc29b75ca4e95482d323786216a",
+    "status": "frozen"
+  },
+  "inadmissible": [
+    "Missing current-source checkpoint upload and independent S3 readback",
+    "Unbound exact image or native L2 job identity",
+    "Repeated schedule seed",
+    "Changed public input or dropped failed row",
+    "Certificate replay mismatch",
+    "Uncalibrated common-operation cost",
+    "Only local timings or unrelated ecbench fixtures"
+  ],
+  "links": {
+    "design": "FRESH_PROTOCOL.md",
+    "prior_panel": "research/hashed_ecdl_speed_20261029/PROTOCOL.md",
+    "seed_policy": "docs/experiment-seeds.md",
+    "source_spec": "spec-20261202.json"
+  },
+  "measurement": {
+    "clock": "monotonic",
+    "isolation_required": "L2",
+    "order": "alternate",
+    "record": [
+      "cold setup",
+      "all attempts and failures",
+      "relation collection",
+      "matrix work",
+      "witness extraction",
+      "certificate replay",
+      "build and image hashes",
+      "job and pod identity",
+      "schedule seed",
+      "all operation counters"
+    ],
+    "timed_primary_justification": "The question is an end-to-end runtime comparison; complete cold elapsed time is the direct observable.",
+    "warmups": 0
+  },
+  "metrics": {
+    "primary": [
+      {
+        "aggregation": "paired_ratio",
+        "definition": "From cold process start through relation collection, matrix extraction and certificate replay, including setup and failed attempts.",
+        "id": "cold_wall",
+        "kind": "timed",
+        "name": "Complete cold end-to-end solve wall time",
+        "source": "raw result row and phase trace",
+        "uncertainty": "paired_bootstrap_ci95",
+        "unit": "seconds"
+      }
+    ],
+    "secondary": [
+      {
+        "aggregation": "sum",
+        "definition": "Apply predeclared common-operation calibration to all setup, query, matrix, extraction and replay counters.",
+        "id": "operations",
+        "kind": "derived",
+        "name": "Complete counted common operations",
+        "source": "raw operation counters and calibration table",
+        "uncertainty": "none_exact",
+        "unit": "weighted operation units"
+      },
+      {
+        "aggregation": "distribution",
+        "definition": "Successful independently replayed certificates over all scheduled cases, retaining failures in denominator.",
+        "id": "success",
+        "kind": "rate",
+        "name": "Verified solved cases",
+        "source": "independent result readback",
+        "uncertainty": "clopper_pearson_ci95",
+        "unit": "fraction"
+      }
+    ]
+  },
+  "protocol_id": "point-index-fresh-panel-20261202",
+  "question": "On the fixed public toy cases, does the shared exact point index reduce complete cold end-to-end native solve time while preserving exact witness replay?",
+  "randomization": {
+    "arm_order": "interleaved",
+    "arm_order_reason": "Original five A/A and five interleaved A/B rounds; retain order as emitted by the frozen runner.",
+    "blinding": {
+      "analysis_labels_masked": false,
+      "how": "Raw labels are needed for replay; freeze analysis before data and retain every row."
+    },
+    "instance_sampling": {
+      "independent_of_arm": true,
+      "rule": "All 84 prespecified public cases; 60 development and 24 held-out-randomness cases, no replacement."
+    },
+    "seed_derivation": {
+      "method": "explicit_list",
+      "note": "One distinct frozen schedule seed per job; do not reroll failures.",
+      "seeds": [
+        16818245236990737041,
+        14481075801228219236,
+        1511192426156936103
+      ]
+    }
+  },
+  "repository": "crypto",
+  "sample_size": {
+    "instances": 84,
+    "power": {
+      "alpha": 0.05,
+      "correction": "none",
+      "method": "paired_bootstrap",
+      "note": "Fixed first-pilot sample; no pre-run effect-size distribution or power assurance. A non-excluding interval is inconclusive.",
+      "passes": false,
+      "tests_in_family": 1
+    },
+    "preflight_runtime": {
+      "estimated_total_seconds": null,
+      "fixed_seconds": null,
+      "measured_on": null,
+      "per_sample_seconds": null,
+      "threads": 1
+    },
+    "replicates": 3
+  },
+  "schema": "experiment.protocol/v1",
+  "stopping_rules": [
+    {
+      "kind": "fixed_n",
+      "preregistered": true,
+      "rule": "Stop after all three distinct schedule jobs complete or the fixed budget/deadline is reached; retain incomplete and failed rows."
+    },
+    {
+      "kind": "invalidation",
+      "preregistered": true,
+      "rule": "Do not dispatch if source, checkpoint readback, exact image, L2 identity or cost gate fails."
+    }
+  ],
+  "study_dir": "research/unified_point_index_20261127/panel-bridge-20261127",
+  "variable_ledger": {
+    "comparisons": [
+      {
+        "arms": [
+          "baseline",
+          "baseline_repeat"
+        ],
+        "design": "aa",
+        "differs_in": [],
+        "id": "AA"
+      },
+      {
+        "arms": [
+          "baseline",
+          "candidate"
+        ],
+        "design": "one_factor",
+        "differs_in": [
+          "index variant"
+        ],
+        "id": "AB"
+      }
+    ],
+    "crosses_map": true,
+    "factors": [
+      {
+        "how": "Same six strata in both arms.",
+        "name": "curve and target stratum",
+        "treatment": "fixed",
+        "value": "F5/F7/F17, two public targets each"
+      },
+      {
+        "how": "Same public instance and fixture seed in both paired arms.",
+        "name": "fixture seed",
+        "treatment": "crossed",
+        "value": "84 distinct fixed seeds"
+      },
+      {
+        "how": "Three distinct frozen slots, one per job.",
+        "name": "schedule seed",
+        "treatment": "fixed",
+        "value": [
+          16818245236990737041,
+          14481075801228219236,
+          1511192426156936103
+        ]
+      }
+    ],
+    "independent": [
+      {
+        "levels": [
+          "baseline",
+          "candidate"
+        ],
+        "name": "index variant"
+      }
+    ],
+    "transfer_obligations": [
+      {
+        "claim": "No inference to other curve sizes or target populations without new frozen inputs and a native run."
+      }
+    ]
+  },
+  "version": 1
+}

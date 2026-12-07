@@ -1,0 +1,111 @@
+{
+  "schema": "backlog.card/v1",
+  "id": "XP-20261130-semaev-full-counts",
+  "title": "Native record of the monomial counts of the full Semaev polynomials and their elementary-symmetric encodings",
+  "created": "2026-11-30",
+  "authors": [
+    "verified-tooling survey lane"
+  ],
+  "status": "draft",
+  "status_note": "Draft, native pass executed 2026-12-01/02: unsectioned counts 13/5 (n=3), 439/43 (n=4), 54,777/1,100 (n=5) in the depressed short-Weierstrass model; the FHJRV 5/36/940 row is the same polynomial in the curve's original Legendre coordinates, now fully reproduced natively (5 at n=3, 36 at n=4, 940 at n=5, x 46,377; e-checks pass). Counts depend on the coordinate representative; the P/Q torsion-symmetrised rows (5/13/182/4125, 3/6/32/396) match the paper's explicit formulas at n=3,4 and are reproduced natively at n=3 (5), n=4 (13) and n=5 (182); P_6 (4,125) needs a larger candidate space. The Q row (3/6/32/396) was open at that point and is now reproduced (see the end of this note). The Q_phi row is now fully reproduced too: 3 (n=3), 6 (n=4), 32 (n=5) and 396 (n=6) terms in the G4 generators (sigma_1..sigma_{n-2}, w0, w1), with the paper's explicit Q_3/Q_4 formulas matched at random points and the counts repeated at a second prime; the open question is cost, not counting. A special-Legendre-parameter census at p=10009 (all 2,501 valid lambda) and the n=6 special set: lambda=-1 (the j=1728 model y^2=x^3-x) gives Q counts 3/4/29/184 at n=3..6, against 3/6/32/396 generic; the 184 support is identical at p=10009, 10169 and 10177 and under a reversed monomial order. lambda=2 and 1/2 (the same j=1728 curve) give 396, and lambda=+/-i give 386, so the n=6 collapse is a model choice, not a j-class law. P_4 at lambda=-1 drops 13->9 (the printed t^4+1 terms); P_5 stays 182. Q_n has total degree 2^{n-3} (Q6 is degree 8, irreducible over F_p at lambda=-1/2/i). The open question is whether the 184-term Q6 lowers solver cost; see research/q_special_lambda_20261202/.",
+  "blocked_on": [
+    "note:No checked-in tool computes the elementary-symmetric encoding of the full S_n; write the example and its test before ready."
+  ],
+  "links": {
+    "lead": "research/summation_polynomial_alternatives_20261130/SURVEY.md",
+    "notes": [
+      "research/summation_polynomial_alternatives_20261130/SURVEY.md#41-monomial-counts-with-the-object-stated",
+      "research/lit2026_w10_s5_coppersmith_20261011/README.md",
+      "research/summation_polynomial_alternatives_20261130/notes/recorded_native_results.md"
+    ],
+    "prs": [
+      6180
+    ]
+  },
+  "question": "What are the monomial counts, per-variable degrees and elementary-symmetric encoding counts of the full S_3, S_4 and S_5, and of the target-specialised S_4, when the repository's own tools compute them?",
+  "decision_value": "The verified-tooling skill lists this quantity as a registry gap: three survey agents re-derived 13 / 439 / 54777 and 5 / 43 / 1100 in scratch code, and FHJRV Table 2 reports 5 / 36 / 940 for objects nobody has matched to a native run. A recorded native value closes the gap, settles or scopes the disagreement, and stops the next survey from writing sympy for it.",
+  "protocol": {
+    "path": null,
+    "blob": null
+  },
+  "code": {
+    "repo": "crypto",
+    "commit": null,
+    "branch": "main",
+    "build": [
+      [
+        "cargo",
+        "build",
+        "--release",
+        "--example",
+        "semaev_higher_demo"
+      ],
+      [
+        "cargo",
+        "build",
+        "--release",
+        "--example",
+        "lit2026_w10_coppersmith_bound"
+      ]
+    ]
+  },
+  "resources": {
+    "cpus": 1,
+    "ram_gb": 8,
+    "disk_gb": 12,
+    "gpu": null,
+    "est_core_hours": null,
+    "est_wall_hours": null,
+    "notes": "Not estimated: the examples have not been timed at a recorded commit. A cold release build of the crate is about 8 GB of target; the examples themselves are expected to run in seconds to minutes."
+  },
+  "run": {
+    "argv": [
+      "target/release/examples/semaev_higher_demo"
+    ],
+    "env": {},
+    "timeout_per_shard_s": 3600
+  },
+  "shards": {
+    "count": 1,
+    "scheme": "single",
+    "params": {},
+    "stop": "all"
+  },
+  "checkpoint": {
+    "file": null,
+    "resume_flag": null
+  },
+  "outputs": {
+    "result_schema": "text",
+    "verify": [
+      "sh",
+      "-c",
+      "echo TODO independent check: recompute the sectioned counts with lit2026_w10_coppersmith_bound --part support and compare; cross-check one count in msolve or Sage"
+    ],
+    "land": "research/native_semaev_counts_20261130"
+  },
+  "cairn": {
+    "mode": "lab-task",
+    "space": "TBD",
+    "tasks": [
+      "XP-20261130-semaev-full-counts"
+    ],
+    "ttl_s": 86400,
+    "env": {
+      "name": "crypto-verified-tooling",
+      "recipe": "Build from a merged commit of isogeny-labs/crypto with the Rust toolchain of that commit. No environment or task has been published by this card."
+    },
+    "exec": {
+      "cpus": 2,
+      "memory_mb": 8192,
+      "timeout_s": 14400,
+      "sandbox": "auto",
+      "publish": "runs/XP-20261130-semaev-full-counts"
+    },
+    "notes": "A correctness run, not a performance result. Not published to any lab.",
+    "funding": {
+      "units": 131072,
+      "rationale": "Lowest seed-card level: seconds to minutes of CPU once built, and it closes a documented gap."
+    }
+  }
+}

@@ -144,15 +144,16 @@ lake env lean AxiomAudit.lean
 lake env lean PrecisionAxiomAudit.lean
 ```
 
-The build completes 9,059 jobs. `#print axioms` reports only `propext`,
+The build completes 9,077 jobs. `#print axioms` reports only `propext`,
 `Classical.choice`, and `Quot.sound` for each exported theorem; there are no
-project axioms or admitted proofs. There are 111 explicitly audited declarations,
-including four reused precision declarations, fifteen new precision/schedule
-bridges, the natural-number mode/precision cancellation theorem, and ten
-generic finite mode-to-group factorization identities plus ten nilpotent,
-geometric-remainder, tile-shift, and exact Cauchy-series lemmas, plus thirty-eight
-extension-ring decoding, source-shaped mutable convolution, reduction,
-nilpotence, and Cauchy-instantiation lemmas.
+project axioms or admitted proofs. There are 413 explicitly audited
+declarations: 394 in the main audit and 19 in the precision audit. They include
+the reused precision declarations and schedule bridges, natural-number
+mode/precision cancellation, generic finite mode-to-group factorization,
+nilpotent geometric-series and exact Cauchy identities, extension-ring replay,
+and the checked native group, packet-owner, packet-slot, packet-table-order,
+table-key/mask, fixed-width table-value, packet-polynomial-data artifact
+importers, and the native-shaped packet coefficient evaluator.
 The native endpoint-group projection and `GroupAssignmentArtifact.lean` now
 bind the concrete row/column group arrays to exact typed lookups and the formal
 `2M` endpoint-fiber identity; tensor-value refinement remains open.
@@ -162,6 +163,25 @@ exact packet owner per edge, align it with the endpoint-group artifact, and
 instantiate the complete packet/group child-family factorization. Packet table
 values, scalar modes, child tensors, and execution refinement remain open.
 `[pcc:unverified]`
+The packet-layout projection now binds exact per-edge slots and packet lengths
+to a checked Lean bundle with common-dimension, slot-bound, and unique-position
+proofs. The packet-table-order projection now binds all `2M` endpoint
+incidences to the native group-major, packet-major, row-then-column slot order,
+with checked source fields, local positions, transitions, and distinct bounded
+codes. Key, mask, and value import is handled by the following checked bundle.
+`[pcc:unverified]`
+The packet-table-key projection now imports the complete tuple array and exact
+tuple/group/packet schedule, recomputes incidence arities, and checks
+`2^arity` mask counts. The value projection imports every extension-ring
+coordinate in table/mask order as padded 32-bit limbs and checks total counts,
+degree widths, and canonical precision bounds. The packet-polynomial-data
+projection additionally imports every weight matrix and mode header, row
+element, and column scalar, and the checked bundle aligns their counts and
+slot/group placement with that value domain. `PacketPolynomialSemantics.lean`
+now defines both the claimed and expected extension-ring elements and proves
+the coefficient/source-monomial row expansion at the concrete imported
+fibers. Native-loop replay of their `TableSemantics` equality and concrete
+child semantics remain open. `[pcc:unverified]`
 The frozen pre-module precision-history source emits six Lean
 module-compatibility warnings when imported into this project; its bytes are
 unchanged.

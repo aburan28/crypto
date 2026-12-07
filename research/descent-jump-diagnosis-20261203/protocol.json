@@ -1,0 +1,40 @@
+{
+  "schema": "experiment.protocol/v1 (bdj-protocol/v1)",
+  "study": "bdj-20261203/v1",
+  "builds_on": "crypto #5253, #5261, #5290, #5291, #5301 (merged); modules included unchanged by #[path]",
+  "seed_policy": "isogeny-labs/experiment-seeds/v1",
+  "single_target": "every solve is one cold solve of one public Q; no multi-target amortisation (owner instruction)",
+  "seed_derivation": "unchanged #5253 seeds.rs: seed(parts) = first 8 bytes big-endian of SHA-256('bcr-20261126/v1|' + '|'.join(parts)); stream = SplitMix64(seed)",
+  "streams": {
+    "curve": ["curve", "<n>", "<ci>"],
+    "target": ["target", "<n>", "<ci>", "<ti>"],
+    "relation targets (A1, unchanged)": ["icstream-a1", "<n>", "<ci>", "<ti>"],
+    "small-base hash ordering": ["bdj-fbsub", "<n>", "<ci>", "<x as 0x-hex>"],
+    "random-subspace ordering (census only)": ["bdj-rsub", "<n>", "<ci>"],
+    "LA, arm D2SH": ["la-bdj", "<n>", "<ci>", "<ti>", "D2SH"],
+    "LA, arm D2Sfirst (= #5301 D2S)": ["la-d2s", "<n>", "<ci>", "<ti>", "D2S"],
+    "bootstrap": ["boot", "bdj", "<label>"]
+  },
+  "arms": {
+    "D2SH": {"family": "D2S", "small_base": "hash", "rule": "fs = min(F-1, ceil(99.58909231956032 * F^0.5)), small base = the fs classes with the smallest keyed hash"},
+    "D2Sfirst": {"family": "D2S", "small_base": "first", "rule": "#5301 D2S unchanged (control: must reproduce #5301 records)"}
+  },
+  "rungs": [
+    {"n": 60, "np": 20, "run_arms": ["D2SH"]},
+    {"n": 57, "np": 19, "run_arms": ["D2SH"]},
+    {"n": 54, "np": 18, "run_arms": ["D2SH"]},
+    {"n": 48, "np": 16, "run_arms": ["D2Sfirst"]}
+  ],
+  "references": {
+    "D2S": "../binary-descent-2lp-sparse-20261127/data/runs_d2s.jsonl",
+    "RHO": "data/rho_ref.jsonl = #5290 runs_rho_new.jsonl (n = 54, W = 64) + #5301 runs_rho.jsonl (n = 57, 60, W = 256), 16 seeds per case, unchanged"
+  },
+  "d2s_summary": "../binary-descent-2lp-sparse-20261127/data/summary.json",
+  "census_summary": "data/census_summary.json",
+  "bootstrap_draws": 10000,
+  "primary_metric": "Meq(s=1,u=1) of the whole cold solve (#5253 unit unchanged)",
+  "band": "u in {0, 0.1, 1}, s in {1, 0.25} (AGENTS.md 5a)",
+  "resources": {"per_process_address_space": "prlimit --as 12 GiB", "wall_budget_s": 28800, "threads": 3},
+  "predictions": "PROTOCOL.md part B, P1..P4",
+  "exclusions": "none; every record, failure, kill and mismatch is retained"
+}

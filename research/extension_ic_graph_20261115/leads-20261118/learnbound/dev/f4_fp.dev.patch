@@ -1,0 +1,135 @@
+--- /tmp/claude-0/-home-user/53beab17-35e6-5dd9-bf91-c8753a71ee81/scratchpad/l1c1-cost-run/build/mini23/src/cryptanalysis/f4_fp.rs	2026-11-20 03:52:03.650170645 +0000
++++ /tmp/claude-0/-home-user/53beab17-35e6-5dd9-bf91-c8753a71ee81/scratchpad/wf-learnbound/mini23/src/cryptanalysis/f4_fp.rs	2026-12-03 20:27:21.589562016 +0000
+@@ -1273,6 +1273,55 @@
+     pub stopped: bool,
+ }
+ 
++/// Dev instrumentation (wf-learnbound): exact operation counts of the tracked RREF.
++#[derive(Clone, Copy, Debug, Default)]
++pub struct LearnRrefCounts {
++    /// multiply-adds of the elimination loop (one product + one addition each)
++    pub madds: u64,
++    /// products of the pivot-row normalisation
++    pub norm_muls: u64,
++    /// pivot inversions
++    pub invs: u64,
++    /// products inside the Fermat inversions
++    pub inv_muls: u64,
++    /// 64-bit word ORs of the contributor bitsets
++    pub or_words: u64,
++    /// calls (steps) and the sum of rows*cols and rank over them
++    pub calls: u64,
++    pub sum_rows: u64,
++    pub sum_cols: u64,
++    pub sum_rank: u64,
++    pub max_rows: u64,
++    pub max_cols: u64,
++}
++thread_local! {
++    static LEARN_RREF: std::cell::Cell<LearnRrefCounts> = std::cell::Cell::new(LearnRrefCounts::default());
++}
++/// Take (and reset) the tracked-RREF counts of this thread.
++pub fn take_learn_rref_counts() -> LearnRrefCounts {
++    LEARN_RREF.with(|c| c.replace(LearnRrefCounts::default()))
++}
++/// `LEARN_RREF=trim`: the same Gauss-Jordan, eliminating only over the pivot row's
++/// nonzero entries right of the pivot (the entries left of the pivot are zero), so
++/// the who-sets, the pivots and every value are identical. Default `full` is the
++/// frozen loop over every column.
++fn learn_trim() -> bool {
++    static T: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
++    *T.get_or_init(|| std::env::var("LEARN_RREF").as_deref() == Ok("trim"))
++}
++fn fermat_muls(p: u64) -> u64 {
++    let mut e = p - 2;
++    let mut k = 0u64;
++    while e > 0 {
++        if e & 1 == 1 {
++            k += 1;
++        }
++        k += 1;
++        e >>= 1;
++    }
++    k
++}
++
+ /// Gauss–Jordan over `F_p` on dense `rows` (over the free columns), tracking
+ /// for every pivot row which input rows it is a combination of.  Returns
+ /// `(pivot column, contributing input rows)` per pivot.  Used once per `p`
+@@ -1282,7 +1331,14 @@
+     if n == 0 {
+         return Vec::new();
+     }
++    let trim = learn_trim();
++    let mut cnt = LEARN_RREF.with(|c| c.get());
+     let ncols = rows[0].len();
++    cnt.calls += 1;
++    cnt.sum_rows += n as u64;
++    cnt.sum_cols += ncols as u64;
++    cnt.max_rows = cnt.max_rows.max(n as u64);
++    cnt.max_cols = cnt.max_cols.max(ncols as u64);
+     let words = n.div_ceil(64);
+     let mut m: Vec<Vec<u64>> = rows.to_vec();
+     let mut who: Vec<Vec<u64>> = (0..n)
+@@ -1304,26 +1360,57 @@
+         m.swap(r, pr);
+         who.swap(r, pr);
+         let inv = inv_mod_u64(m[r][c], p);
+-        for v in m[r].iter_mut() {
+-            *v = ((*v as u128 * inv as u128) % p as u128) as u64;
++        cnt.invs += 1;
++        cnt.inv_muls += fermat_muls(p);
++        if trim {
++            m[r][c] = 1;
++            for v in m[r][c + 1..].iter_mut() {
++                if *v != 0 {
++                    *v = ((*v as u128 * inv as u128) % p as u128) as u64;
++                    cnt.norm_muls += 1;
++                }
++            }
++        } else {
++            for v in m[r].iter_mut() {
++                *v = ((*v as u128 * inv as u128) % p as u128) as u64;
++            }
++            cnt.norm_muls += ncols as u64;
+         }
+         let pivot_row = m[r].clone();
+         let pivot_who = who[r].clone();
++        let nz: Vec<usize> = if trim {
++            (c + 1..ncols).filter(|&j| pivot_row[j] != 0).collect()
++        } else {
++            Vec::new()
++        };
+         for i in 0..n {
+             if i != r && m[i][c] != 0 {
+                 let f = m[i][c];
+                 let neg = p - f;
+-                for (x, &y) in m[i].iter_mut().zip(&pivot_row) {
+-                    *x = ((*x as u128 + neg as u128 * y as u128) % p as u128) as u64;
++                if trim {
++                    m[i][c] = 0;
++                    for &j in &nz {
++                        let x = &mut m[i][j];
++                        *x = ((*x as u128 + neg as u128 * pivot_row[j] as u128) % p as u128) as u64;
++                    }
++                    cnt.madds += nz.len() as u64;
++                } else {
++                    for (x, &y) in m[i].iter_mut().zip(&pivot_row) {
++                        *x = ((*x as u128 + neg as u128 * y as u128) % p as u128) as u64;
++                    }
++                    cnt.madds += ncols as u64;
+                 }
+                 for (a, &b) in who[i].iter_mut().zip(&pivot_who) {
+                     *a |= b;
+                 }
++                cnt.or_words += words as u64;
+             }
+         }
+         piv.push((r, c));
+         r += 1;
+     }
++    cnt.sum_rank += piv.len() as u64;
++    LEARN_RREF.with(|c| c.set(cnt));
+     piv.into_iter()
+         .map(|(row, col)| {
+             let contributors: Vec<usize> = (0..n)

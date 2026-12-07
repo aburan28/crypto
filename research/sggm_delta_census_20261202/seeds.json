@@ -1,0 +1,15 @@
+{
+  "policy": "isogeny-labs/experiment-seeds/v1",
+  "study": "sggm_delta_census_20261202",
+  "frozen": "2026-12-02, before any control run",
+  "master_seed_hex": "0x5d1e7a0c3e2f4b19",
+  "derivation": "stream_seed = int.from_bytes(sha256(f'{study}|{master_seed_hex}|{stream}|{replicate}').digest()[:8], 'big'); PRNG = Python random.Random(stream_seed) (MT19937, CPython 3)",
+  "streams": {
+    "curve": "toy curve search (a,b) over F_p, p = 131071; replicate 0 only",
+    "targets/<arm>": "uniform target index into the enumerated point list; replicates 0..49; independent across arms and replicates",
+    "aa/<arm>": "A/A second stream: replicates 0..49 with label 'aa'"
+  },
+  "sample_size": "N = 20000 targets per (arm, replicate)",
+  "arms": "factor base = signed points over the k smallest on-curve abscissae, k in {2,4,8,13,16,32,64}; m = 2",
+  "census_part": "the census over committed records draws no randomness"
+}

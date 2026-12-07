@@ -1,0 +1,44 @@
+import ECDLPBoundedLogarithm
+namespace TensorBoundaryBounds
+open Factoring.Aux Factoring.Aux.Ex Factoring.Aux.Copied Factoring.Aux.Copied.PLib
+
+/-- Fixed syntax: the budget is read once, before iteration, from scalar 913. -/
+def runtimeBudgetLogE : Ex :=
+  .iter 910 911 (.ifLt (.var 0) (.var 913) (.var 0) (.var 913)) (.lit 0)
+    (.ifLt (.var 0) (pow2 912 (.add (.var 911) (.lit 1)))
+      (.var 911) (.add (.var 911) (.lit 1)))
+
+theorem runtimeBudgetLog_eval_eq (σ : ℕ → ℕ) (A : ℕ → ℕ → ℕ) :
+    eval σ A runtimeBudgetLogE = eval σ A (log2BudgetE (σ 913)) := rfl
+
+theorem runtimeBudgetLog_cost_eq (σ : ℕ → ℕ) (A : ℕ → ℕ → ℕ) :
+    cost σ A runtimeBudgetLogE = cost σ A (log2BudgetE (σ 913)) := rfl
+
+def runtimeBudgetLogCmd : Cmd := comp runtimeBudgetLogE 1 914
+
+theorem runtimeBudgetLogCmd_spec (st : St) :
+    let res := Cmd.run runtimeBudgetLogCmd st
+    res.1.sc 1 = min (min (st.sc 0) (st.sc 913)) (Nat.log 2 (st.sc 0)) ∧
+    res.1.sc 0 = st.sc 0 ∧ res.1.sc 913 = st.sc 913 ∧ res.1.ar = st.ar ∧
+    res.2 ≤ (64*(2*(st.sc 0+1)+1)^3)^dp log2E+8 := by
+  have h := comp_spec runtimeBudgetLogE 1 914 st
+    (by simp [runtimeBudgetLogE,pow2,VB]) (by decide)
+  have hv : eval st.sc st.ar runtimeBudgetLogE =
+      min (min (st.sc 0) (st.sc 913)) (Nat.log 2 (st.sc 0)) := by
+    rw [runtimeBudgetLog_eval_eq,eval_log2BudgetE_exact]
+  have hc : cost st.sc st.ar runtimeBudgetLogE ≤
+      (64*(2*(st.sc 0+1)+1)^3)^dp log2E+8 := by
+    rw [runtimeBudgetLog_cost_eq]
+    exact (log2BudgetE_cost_le _ _ _).trans
+      (Nat.add_le_add_right (log2E_cost_polynomial _ _) 8)
+  exact ⟨h.1.trans hv,h.2.1 0 (by decide) (by decide),
+    h.2.1 913 (by decide) (by decide),h.2.2.1,h.2.2.2.trans hc⟩
+
+theorem runtimeBudgetLogCmd_exact (st : St) (hb : Nat.log 2 (st.sc 0) ≤ st.sc 913) :
+    (Cmd.run runtimeBudgetLogCmd st).1.sc 1 = Nat.log 2 (st.sc 0) := by
+  rw [(runtimeBudgetLogCmd_spec st).1]
+  exact Nat.min_eq_right (le_min (Nat.log_le_self 2 (st.sc 0)) hb)
+end TensorBoundaryBounds
+#print axioms TensorBoundaryBounds.runtimeBudgetLog_cost_eq
+#print axioms TensorBoundaryBounds.runtimeBudgetLogCmd_spec
+#print axioms TensorBoundaryBounds.runtimeBudgetLogCmd_exact

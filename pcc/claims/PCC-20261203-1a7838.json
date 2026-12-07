@@ -1,0 +1,44 @@
+{
+ "claim_type": "literature",
+ "created_at": "2026-12-03T03:19:23Z",
+ "id": "PCC-20261203-1a7838",
+ "kind": "theorem",
+ "producer": {
+  "commit": "22867933f361e227a01c54d76b538779c9076607",
+  "model": "",
+  "session": "session_01A52AU57Cok762BoqUkFhhM"
+ },
+ "proofs": [
+  {
+   "kind": "attestation",
+   "subject": {
+    "path": "research/class_group_bridge_lemma_20261202/THEORY.md",
+    "sha256": "9cdf2e89b530e703f61097ebaaab4d9e55da568c89de798ef6b75bdf3879d186"
+   }
+  },
+  {
+   "kind": "attestation",
+   "subject": {
+    "path": "research/class_group_bridge_lemma_20261202/review_20261203/REVIEW.md",
+    "sha256": "8ac310504dd2394da533a93ebf84ca697902e53d6618518e88055e53e7d0c738"
+   }
+  },
+  {
+   "kind": "attestation",
+   "subject": {
+    "path": "research/class_group_bridge_lemma_20261202/review_20261203/check_output.jsonl",
+    "sha256": "5140d801ee7cf448807708bd4fdcf787b67ed9f59b1ae7146c444c4395ceb684"
+   }
+  },
+  {
+   "kind": "attestation",
+   "subject": {
+    "path": "research/class_group_bridge_lemma_20261202/review_20261203/check/src/main.rs",
+    "sha256": "e7fdef1a2a844d0a80849d2937959e87a36061cedbed6c1af141629aa0c30689"
+   }
+  }
+ ],
+ "schema": "pcc.claim/v1",
+ "scope": "Desk proof restating published results, one independent model verifier review (review_20261203/REVIEW.md), and an exact deterministic native Rust toy check (review_20261203/check/, 9 instances with p < 700, counts 9/9, free and transitive pointed Velu walk 4/4; producer-run, not a signed replay). No Lean proof (ray class groups of orders are not in Mathlib or crypto-lean). The principal-generator extraction of (iii) is polynomial time but unpriced. Not a novelty claim.",
+ "statement": "Lemma C (pointed action = DLP), THEORY.md section 6: under H1, H3, H4 and r >= 5, with r = (r, pi - 1) and G_E = E(F_q)[r], the ray class group Cl_r(O) = I_O(r)/P_{O,1}(r) acts freely and transitively on X_1(O) = {(E,P): E in Ell_O(F_q), P in G_E minus 0}/F_q-isomorphism; the unit map O^* -> F_r^* is injective; there is an exact sequence 1 -> O^* -> (O/r)^* -> Cl_r(O) -> Cl(O) -> 1, so ker(Cl_r(O) -> Cl(O)) is isomorphic to F_r^*/e(O^*) and |Cl_r(O)| = |X_1(O)| = h(O)(r-1)/|O^*| (divide by 4 at j=1728, by 6 at j=0); and pointed vectorization PVEC is equivalent to the ECDLP in G up to a unit (DLP from 1 PVEC call, 1 principal-generator extraction and at most |O^*| comparisons; PVEC from 1 DLP, 1 VEC and 1 TR call). A restatement of Arpin-Castryck-Komada Eriksen-Lorenzon-Vercauteren (ePrint 2024/1172, Thm 3.1, 3.2, Prop. 1) and Galbraith-Perrin-Voloch (ePrint 2023/1726, Prop. 2.5), specialised to this setting."
+}

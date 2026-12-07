@@ -1,0 +1,118 @@
+{
+  "format": "correspondence-assessment-draft-v1",
+  "assessment_state": "implemented-awaiting-scientific-run",
+  "authority": "companion artifact; not a ledger record or certificate",
+  "source": {
+    "object_uid": "NIST-P192-prime-order-subgroup",
+    "representation_uid": "prime192v1-affine-projective-exceptional-safe",
+    "equations": "y^2=x^3-3x+b over F_p",
+    "field": "p=6277101735386680763835789423207666416083908700390324961279",
+    "dimension": 1,
+    "subgroup_order": "6277101735386680763835789423176059013767194773182842284081"
+  },
+  "destination": {
+    "object_uid": "P192-kernel3-plane-quartic-Jacobian",
+    "representation_uid": "retained-smooth-plane-quartic-with-degree1-and-degree2-closed-places",
+    "equations": "research/nist_cover_three_tests_20261116/evidence/kernel3-resume-v1.tar.gz:p192-d7-kernel3-plane-quartic.json",
+    "field": "F_p",
+    "dimension": 3,
+    "ambient_group_order": null
+  },
+  "transformation": {
+    "kind": "curve-cover pullback/pushforward and Jacobian correspondence",
+    "family": "F=phi o pi^*, B=pi_* o phi^vee",
+    "degree": 6,
+    "field_of_definition": "F_p",
+    "formulas": "retained correspondence plus executable degree-six quartic-to-P192 map",
+    "exceptional_cases": [
+      "source and destination infinity",
+      "old-shift -2G representation",
+      "local rational-map chart",
+      "repeated support",
+      "special Riemann--Roch dimension-two class",
+      "triple-pole representative",
+      "degree-two Frobenius orbit and trace descent"
+    ],
+    "normalization": "degree-two quartic place keys remain distinct even though all target traces collapse to existing columns"
+  },
+  "obligations": {
+    "existence": {"state": "supported", "evidence": ["research/p192_quartic_transfer_scale_20261128/REPORT.md"], "scope": "retained smooth P-192/quartic instance"},
+    "explicit_construction": {"state": "supported", "evidence": ["research/nist_cover_three_tests_20261116/evidence/elliptic-backmap-v1/result.json"], "scope": "retained executable correspondence and back map"},
+    "map_correctness": {"state": "supported", "evidence": ["research/nist_cover_three_tests_20261116/composition_verification_20261126", "research/p192_quartic_transfer_scale_20261128/REPORT.md"], "scope": "B o F=[6] on the supplied subgroup and retained exceptional panels; this census separately checks both conjugates"},
+    "subgroup_preservation": {"state": "supported", "evidence": ["B o F=[6] and gcd(6,r)=1"], "scope": "prime-order P-192 subgroup"},
+    "computational_advantage": {"state": "unknown", "evidence": [], "scope": "census and subsequent relation yield are unmeasured"},
+    "scaling_support": {"state": "unknown", "evidence": [], "scope": "one frozen 225-fiber census only"}
+  },
+  "preservation_certificate": {
+    "identity": "B o F=[6] on E[r]",
+    "kernel_intersection": "trivial because 6 is invertible modulo prime r",
+    "recovery_map": "[6^{-1}] o B",
+    "scalar_multiplier": 6,
+    "proof_artifact": "research/nist_cover_three_tests_20261116/composition_verification_20261126"
+  },
+  "mechanism": {
+    "proposed_benefit": "expand the quartic factor base with nonrational degree-two places while keeping the P-192 target-column universe fixed",
+    "prediction": "at least one complete fiber may contain an irreducible quadratic factor; every such place has trace [2]Q",
+    "falsification_condition": "zero degree-two places, or any completeness, factor, map, trace, subgroup, custody or replay mismatch",
+    "assumptions": ["the accepted prefix, quartic model and back map remain byte-identical", "a post-census nonlinear schedule is frozen without selecting on partial results"]
+  },
+  "cost_comparison": {
+    "workload": "all 225 complete degree-six fibers",
+    "baseline": "prior rational-fiber and same-image conic results are controls, not repeated measurements",
+    "units": "one-CPU wall/user/system seconds, KiB RSS, fibers, resultants, factors, places and bytes",
+    "construction": "pending scientific run",
+    "transfer": "pending scientific run",
+    "destination": "pending scientific run",
+    "recovery": "not part of this census and not priced as zero",
+    "verification": "zero-source controls measured separately; full checker and replay pending",
+    "failed_attempts_and_duplicates": "all factor patterns and duplicate place keys charged",
+    "memory_and_data": "1 GiB hard limit; exact receipts pending",
+    "setup_reuse": "no scientific predecessor cost is amortized into this run",
+    "uncertainty": "one functional observation; no speed or scaling inference",
+    "evidence_label": "unmeasured scientific mechanism; unsigned [pcc:unverified]"
+  },
+  "controls": [
+    "304 exact-image rational degree-one factors",
+    "complete degree-six factor products",
+    "factor Frobenius irreducibility",
+    "two independent conjugate map evaluations",
+    "whole-fiber unit denominators",
+    "changed support, omitted fiber, split factor, changed trace and changed count mutations",
+    "byte-identical deterministic replay"
+  ],
+  "protocol": {
+    "parameter_scope": "one supplied P-192/quartic instance and 225 deterministic targets",
+    "sample_selection": "stored accepted target order",
+    "stopping_rules": "process all targets once; zero retries; stop on invariant failure",
+    "invalidation_rules": "input/source drift, omitted fiber, arithmetic mismatch, custody failure or nonreproducible payload",
+    "hardware_manifest": "one pinned CPU in a two-vCPU standard-pool request, 1 GiB memory",
+    "execution_route": "zero-retry EKS route after exact GitHub OIDC subject trust is repaired and read back"
+  },
+  "exploration_boundary": {
+    "families": ["irreducible degree-two factors of the 225 complete degree-six fibers"],
+    "parameters": "exact F_p and F_p^2 arithmetic",
+    "completed_scope": "producer and separate checker implemented; scientific census not launched",
+    "completeness_claim": "all factors in the bounded 225-fiber schedule after execution"
+  },
+  "composition": {
+    "edge_ids": ["F=phi o pi^*", "B=pi_* o phi^vee", "complete degree-six fibers", "degree-two Frobenius trace descent"],
+    "junction_compatibility": "all maps are over F_p; each admitted place is a length-two orbit and both conjugates map to Q",
+    "weakest_open_obligation": "measure degree-two yield and then freeze a nonlinear mixed-place relation schedule"
+  },
+  "sources": [
+    "https://doi.org/10.5802/jtnb.815",
+    "https://cacr.uwaterloo.ca/techreports/2004/corr2004-29.pdf",
+    "research/nist_cover_three_tests_20261116/CLOSED_FIBER_PROTOCOL.md",
+    "research/nist_cover_three_tests_20261116/closed_rank_20261127/REPORT.md",
+    "research/p192_quartic_transfer_scale_20261128/REPORT.md"
+  ],
+  "open_obligations": [
+    "repair and independently read back exact GitHub OIDC subject trust",
+    "execute the frozen census once without retry",
+    "retain and verify all factors, traces and complete costs",
+    "freeze a changed nonlinear or partial-relation schedule only after the census",
+    "do not infer a relation result, complete ECDLP or asymptotic speedup from the census"
+  ],
+  "recommended_next_action": "complete the no-dispatch workflow contract, then launch exactly once only after the OIDC gate passes",
+  "official_status_change": "none"
+}

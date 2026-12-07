@@ -1,0 +1,159 @@
+# 16-bit / truncation audit of every module the D2 and D2S runs compile (study bdj-20261203/v1)
+# command: grep -nE '<pattern>' <files>; pattern below; crypto main d4b54fa3a
+# pattern: u16|i16|0xFFFF|0xffff|65535|65536|1 ?<< ?16|<< ?16|>> ?16|as u16|as u8|as i8|as u32|as i32|u32::MAX|\[u64; *[0-9]+\]|\[u32; *[0-9]+\]|\[usize; *[0-9]+\]|wrapping_|truncate|% *\(1|bits\(|& *\(\(1
+## binary-composite-rootfind-20261126/harness/src/binary_ecc.rs (6 lines, sha256 948da8522972c27d)
+(no match)
+## binary-composite-rootfind-20261126/harness/src/cryptanalysis.rs (5 lines, sha256 8d1b5e08d45a1787)
+(no match)
+## binary-composite-rootfind-20261126/harness/src/field.rs (340 lines, sha256 1bb84c336edef684)
+(no match)
+## binary-composite-rootfind-20261126/harness/src/gen.rs (307 lines, sha256 143a3ad2b9b24eee)
+29:    let deg = |x: u128| 127 - x.leading_zeros() as i32;
+218:        let b = rng.bits(n);
+219:        let a = rng.bits(1);
+230:            let x = rng.bits(n);
+305:    assert_eq!(kernel.len() as u32, np, "subfield dimension");
+## binary-composite-rootfind-20261126/harness/src/ic.rs (984 lines, sha256 559d0ea9f7d2d991)
+109:fn as_roots(c: &Curve, cf: &CF, a: u64, b: u64, cc: u64, ab_inv: u64) -> Option<[u64; 2]> {
+130:pub fn quartic(cf: &CF, b: u64, x1: u64, x2: u64, r: u64, r2: u64, r4: u64) -> [u64; 5] {
+196:                    us.push((j as u32, u));
+202:                us.push((j as u32, cf.mul(c.sqrt_b, cf.inv(x1 ^ x2))));
+208:                    us.push((j as u32, u0));
+209:                    us.push((j as u32, u1));
+211:                None => ir.push(j as u32),
+225:pub fn solve_factored(c: &Curve, cf: &CF, sub: &Sub, fb: &Fb, pt: &PairTable, xr: u64, out: &mut Vec<[u64; 3]>) {
+231:    let accept = |x1: u64, x2: u64, x: u64, out: &mut Vec<[u64; 3]>| {
+304:            lv ^= cf.mul(aj, cf.sqr_k(v, j as u32));
+382:pub fn solve_gcd(c: &Curve, cf: &CF, fb: &Fb, lv: &[u64], xr: u64, out: &mut Vec<[u64; 3]>) {
+388:    let mut qs: Vec<[u64; 5]> = vec![];
+484:            self.0 = (self.0 ^ b as u64).wrapping_mul(0x100_0000_01b3);
+488:        self.0 = (x ^ (x >> 29)).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+497:            map.entry(u).or_default().push((i as u32, j));
+505:pub fn solve_m3(c: &Curve, cf: &CF, fb: &Fb, uh: &UHash, xr: u64, out: &mut Vec<[u64; 3]>) {
+518:    let probe = |u: u64, x3: u64, out: &mut Vec<[u64; 3]>| {
+556:pub fn solve_m2(cf: &CF, fb: &Fb, uh: &UHash, xr: u64, out: &mut Vec<[u64; 2]>) {
+586:    ((x.wrapping_mul(0xC2B2_AE3D_27D4_EB4F) >> 40) as usize) % r
+603:            let (a, b) = (rng.bits(12) % ell, rng.bits(12) % ell);
+826:            y.truncate(rows.len());
+846:/// is one `z`, every addition one `za`, an inversion `2·bits(ℓ)` `z`.
+## binary-composite-rootfind-20261126/harness/src/rho.rs (222 lines, sha256 173dfb98d794687f)
+7://! `jump_coefficient_bits` bits, distinguished points of `⌊bits(ℓ)/4⌋`
+25:fn jump_coefficient_bits(jumps: usize) -> u32 {
+31:    ((x.wrapping_mul(0x9E37_79B9_7F4A_7C15) >> 40) as usize) % r
+35:    bits == 0 || (x.wrapping_mul(0xD6E8_FEB8_6659_FD93) >> (64 - bits)) == 0
+63:    let cb = jump_coefficient_bits(r);
+70:        let (a, b) = (rng.bits(cb).max(1) % ell, rng.bits(cb).max(1) % ell);
+## binary-composite-rootfind-20261126/harness/src/seeds.rs (56 lines, sha256 475a438c9c51d02a)
+32:        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
+34:        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+35:        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+49:    pub fn bits(&mut self, n: u32) -> u64 {
+53:            self.next() & ((1u64 << n) - 1)
+## binary-weil-descent-20261126/harness/src/descent.rs (749 lines, sha256 13c2806035ecfbc9)
+215:    pub bj: [u64; 3],
+216:    pub bj2: [u64; 3],
+537:    pub fn decompose(&mut self, cf_red: &CF, cf_rf: &CF, cf_lift: &CF, fb: &Fb, xr: u64, out: &mut Vec<[u64; 3]>) {
+672:pub fn split_cubic(c: &Curve, cf: &CF, sub: &Sub, np: u32, e1: u64, e2: u64, e3: u64) -> Option<[u64; 3]> {
+674:    let cands: Vec<[u64; 3]> = match rs.len() {
+## binary-descent-2lp-20261127/harness/src/graph.rs (380 lines, sha256 5bd3d690ede7eae2)
+28://! does), every inversion mod ℓ `2·bits(ℓ)` `z`, every union-find step,
+34:pub const NONE: u32 = u32::MAX;
+148:            sv: f as u32,
+151:            uf: (0..nv as u32).collect(),
+217:        let root = self.find(cf, r as u32);
+271:                (large[0].0 as u32, self.sv)
+275:                (large[0].0 as u32, large[1].0 as u32)
+284:        let e = self.rels.len() as u32;
+306:            self.ground[ru as usize] = self.grounds.len() as u32;
+360:            if !(self.touched[v] || v as u32 == self.sv) {
+363:            let mut r = v as u32;
+## binary-descent-sparse-la-20261127/harness/src/sparse_la.rs (686 lines, sha256 0cafbd3a62a3815e)
+15://! inversion mod ℓ `2·bits(ℓ)` `z` (the #5253 `inv_mod` charge).  A product
+107:/// Inversion mod prime ℓ, charged `2·bits(ℓ)` products (#5253 `inv_mod`).
+139:                adj[fill[c] as usize] = j as u32;
+196:        let ci = if i < r.c.len() { r.c[i].0 } else { u32::MAX };
+197:        let cj = if j < p.c.len() { p.c[j].0 } else { u32::MAX };
+276:        let mut c: Vec<(u32, u64)> = r.cols.iter().filter(|e| e.1 != 0).map(|&(c, e)| (c as u32, signed(e, ell))).filter(|e| e.1 != 0).collect();
+279:        rs.push(Some(SR { c, a: r.a, b: r.b, src: if track { vec![(j as u32, 1)] } else { vec![] } }));
+285:            col[c as usize].push(j as u32);
+295:            heap.push(Reverse((v.len() as u32, c as u32)));
+313:        if col[cu].len() as u32 != w || w == 0 {
+314:            if !col[cu].is_empty() && col[cu].len() as u32 != w {
+316:                heap.push(Reverse((col[cu].len() as u32, c)));
+338:                    heap.push(Reverse((l as u32, c2)));
+348:        let (mut pj, mut pl) = (u32::MAX, usize::MAX);
+406:                heap.push(Reverse((l as u32, c2)));
+436:        unlink(&mut col, &r, j as u32, cnt);
+442:    let mut cmap = vec![u32::MAX; ncol_bound];
+## binary-descent-2lp-sparse-20261127/harness/src/bfs.rs (388 lines, sha256 bcc94c0089a29a03)
+30://! addition one `za`, an inversion `2·bits(ℓ)` `z` (cached per build for the
+37:pub const NONE: u32 = u32::MAX;
+93:        BfsLp { ell, fs, f, sv: f as u32, full: vec![], ends: vec![], rels: vec![], uf: (0..nv as u32).collect(), size: vec![1; nv], st: BStats::default() }
+134:                (large[0] as u32, self.sv)
+138:                (large[0] as u32, large[1] as u32)
+212:                adj[fill[u as usize] as usize] = k as u32;
+214:                adj[fill[w as usize] as usize] = k as u32;
+244:                        pedge[x as usize] = e as u32;
+273:                assert!(left.len() == 1 && left[0].0 as u32 == r0 && r0 != self.sv, "a cycle reduces to at most the root column");
+## binary-descent-2lp-sparse-20261127/harness/src/main.rs (706 lines, sha256 187d948b357ffd47)
+376:                let s = if rng.bits(1) == 1 { 1 } else { -1 };
+388:                cols = vec![(c1, if rng.bits(1) == 1 { 1 } else { -1 }), (c2, if rng.bits(1) == 1 { 1 } else { -1 })];
+524:                        let s = if rng.bits(1) == 1 { 1 } else { -1 };
+650:    let curves = p["curves_per_rung"].as_u64().unwrap() as u32;
+651:    let targets = p["targets_per_curve"].as_u64().unwrap() as u32;
+652:    let rho_seeds = p["rho_seeds_per_target"].as_u64().unwrap() as u32;
+656:        let n = r["n"].as_u64().unwrap() as u32;
+657:        let np = r["np"].as_u64().unwrap() as u32;
+658:        let curves = r["curves"].as_u64().map(|x| x as u32).unwrap_or(curves);
+659:        let targets = r["targets"].as_u64().map(|x| x as u32).unwrap_or(targets);
+662:            Some(cs) => cs.iter().map(|x| (x[0].as_u64().unwrap() as u32, x[1].as_u64().unwrap() as u32)).collect(),
+677:    let lanes: HashMap<u32, usize> = rungs.iter().filter_map(|r| r["rho_lanes"].as_u64().map(|w| (r["n"].as_u64().unwrap() as u32, w as usize))).collect();
+## binary-descent-2lp-20261127/harness/src/main.rs (549 lines, sha256 84622d27d697120f)
+290:                let s = if rng.bits(1) == 1 { 1 } else { -1 };
+380:                        let s = if rng.bits(1) == 1 { 1 } else { -1 };
+498:    let curves = p["curves_per_rung"].as_u64().unwrap() as u32;
+499:    let targets = p["targets_per_curve"].as_u64().unwrap() as u32;
+500:    let rho_seeds = p["rho_seeds_per_target"].as_u64().unwrap() as u32;
+504:        let n = r["n"].as_u64().unwrap() as u32;
+505:        let np = r["np"].as_u64().unwrap() as u32;
+506:        let curves = r["curves"].as_u64().map(|x| x as u32).unwrap_or(curves);
+507:        let targets = r["targets"].as_u64().map(|x| x as u32).unwrap_or(targets);
+523:    let lanes: HashMap<u32, usize> = rungs.iter().filter_map(|r| r["rho_lanes"].as_u64().map(|w| (r["n"].as_u64().unwrap() as u32, w as usize))).collect();
+## src/cryptanalysis/semaev_decomp.rs (4491 lines, sha256 222b426931725cd4)
+191:    let mut x = x & 0xFFFF_FFFF;
+192:    x = (x | (x << 16)) & 0x0000_FFFF_0000_FFFF;
+450:            acc ^= row[usize::from(h as u8)];
+953:        scratch.truncate(xs.len());
+1017:        scratch.truncate(xs.len());
+1058:        scratch.truncate(xs.len());
+1101:        let raw = e.raw_bits();
+1489:        let raw = e.raw_bits();
+1670:            acc ^ gf.mul(aj, gf.sqr_k(b, j as u32))
+1754:        let root = |a: u64, j: usize| gf.sqr_k(a, (n - j as u32 % n) % n);
+2198:            acc ^ gf.mul(aj, gf.sqr_k(v, j as u32))
+2239:        let l = basis.len() as u32;
+2274:            acc ^ gf.mul(ai, gf.sqr_k(x, i as u32))
+2382:        state.wrapping_mul(0x2545_F491_4F6C_DD1D)
+2680:                state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
+3069:            assert_eq!(lv.len() as u32, l + 1);
+3073:                    acc ^ gf.mul(ai, gf.sqr_k(t, i as u32))
+3347:            let mut x = x & 0xFFFF_FFFF;
+3348:            x = (x | (x << 16)) & 0x0000_FFFF_0000_FFFF;
+3407:                    acc ^= row[usize::from(h as u8)];
+3966:        state.wrapping_mul(0x2545_F491_4F6C_DD1D)
+4050:                            q.c[j] = gf.mul((idx >> (j as u32 * n)) & gf.mask, k);
+4318:                .wrapping_mul(6364136223846793005)
+4319:                .wrapping_add(1442695040888963407);
+4374:                    .wrapping_mul(0x2360_ED05_1FC6_5DA4_4385_DF64_9FCC_F645)
+4375:                    .wrapping_add(0x1442_6950_4088_9634_07E6_F4B7_D32B_4C2Du128);
+4417:                    .wrapping_mul(0x2360_ED05_1FC6_5DA4_4385_DF64_9FCC_F645)
+4418:                    .wrapping_add(0x1442_6950_4088_9634_07E6_F4B7_D32B_4C2Du128);
+4454:            .map(|i| (i.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ 0x1234) & gf.mask)
+4477:        let x71 = gf.sqr_k(x, 71).wrapping_rem(u128::MAX);
+## src/cryptanalysis/binary_radical_root.rs (1565 lines, sha256 bb8cbef9abc3481e)
+578:        sc.idx.truncate(keep);
+602:        sc.idx.truncate(keep);
+603:        sc.st.truncate(keep);
+630:        sc.idx.truncate(keep);
+631:        sc.st.truncate(keep);
+1014:        let l = basis.len() as u32;

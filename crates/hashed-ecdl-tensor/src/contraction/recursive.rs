@@ -512,8 +512,9 @@ pub(super) fn contract(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::canonical::PredicateProgram;
     use crate::contraction::{Edge, Tensor, TensorKind, TensorVertex};
-    use crate::network::FnPredicate;
+    use crate::network::{FnPredicate, PredicateTag};
     use crate::ring::polynomial_value;
     use crate::Limits;
     use std::sync::Arc;
@@ -905,11 +906,30 @@ mod tests {
         for (left_table, right_table) in [(3u8, 3u8), (2, 2), (1, 2), (0, 3)] {
             for (row_label, column_label) in [(0, 3), (3, 0)] {
                 let tensor = |table: u8| {
+                    let predicate: Arc<dyn crate::network::Predicate> = match table {
+                        1 => Arc::new(FnPredicate::programmed(
+                            1,
+                            PredicateTag::new(
+                                "control.unary-integer-add-relation",
+                                vec![("value".into(), "0".into())],
+                            ),
+                            PredicateProgram::unary_integer_add_relation(false),
+                        )),
+                        2 => Arc::new(FnPredicate::programmed(
+                            1,
+                            PredicateTag::new(
+                                "control.unary-less-than-relation",
+                                vec![("value".into(), "1".into())],
+                            ),
+                            PredicateProgram::unary_less_than_relation(true),
+                        )),
+                        _ => Arc::new(FnPredicate::new(1, move |bits, _| {
+                            Ok(table & (1 << u8::from(bits[0])) != 0)
+                        })),
+                    };
                     Arc::new(Tensor {
                         creation_precision: 3,
-                        kind: TensorKind::Boolean(Arc::new(FnPredicate::new(1, move |bits, _| {
-                            Ok(table & (1 << u8::from(bits[0])) != 0)
-                        }))),
+                        kind: TensorKind::Boolean(predicate),
                     })
                 };
                 let graph = Bipartite {

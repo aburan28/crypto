@@ -1,0 +1,149 @@
+#!/usr/bin/env bash
+# Off-worker payload, L2 admission, and analysis replay verification.
+set -euo pipefail
+[[ $# == 5 ]] || {
+  echo 'usage: verify-artifacts BUNDLE ARTIFACTS METADATA_REVISION L2_ADMISSION.json NEW_OUTPUT' >&2
+  exit 2
+}
+bundle=$(realpath "$1")
+artifacts=$(realpath "$2")
+metadata_revision=$3
+admission=$(realpath "$4")
+requested_output=$5
+[[ "$metadata_revision" =~ ^[a-f0-9]{40}$ && ! -e "$requested_output" ]]
+mkdir -p "$requested_output"
+output=$(realpath "$requested_output")
+[[ -s "$artifacts/SHA256SUMS" ]]
+if grep -Ev '^[a-f0-9]{64}  \./[A-Za-z0-9._/-]+$' "$artifacts/SHA256SUMS" >/dev/null \
+  || grep -E '(^|/)\.\.(/|$)' "$artifacts/SHA256SUMS" >/dev/null; then
+  echo 'unsafe payload SHA256SUMS path' >&2
+  exit 2
+fi
+(cd "$artifacts" && sha256sum -c SHA256SUMS) > "$output/payload-hashes.txt"
+(cd "$bundle" && sha256sum -c bundle.sha256) > "$output/bundle-hashes.txt"
+cmp "$bundle/build-info.json" "$artifacts/build-info.json"
+cmp "$bundle/metadata/deployment-amendment.json" "$artifacts/deployment-amendment.json"
+jq -e --arg revision "$metadata_revision" '
+  .schema=="lfd-pf-coupled-divisors-build/v1"
+  and .metadata_revision==$revision
+  and .scientific_run_executed==false
+  and (.deployment_amendment_sha256|test("^[a-f0-9]{64}$"))
+' "$bundle/build-info.json" >/dev/null
+[[ $(sha256sum "$bundle/metadata/deployment-amendment.json" | cut -d' ' -f1) == \
+  "$(jq -er .deployment_amendment_sha256 "$bundle/build-info.json")" ]]
+jq -e --arg revision "$metadata_revision" '
+  .schema=="lfd-pf-coupled-divisors-run/v1"
+  and .metadata_revision==$revision
+  and .raw_panel_completed==true
+  and .preliminary_analysis_completed==true
+  and .kubernetes_requested_cpu==4
+  and .kubernetes_requested_memory=="16Gi"
+  and .kubernetes_instance_type=="m8a.2xlarge"
+  and .kubernetes_isolation_profile=="l2"
+  and .job_seconds==1800 and .retries==0
+' "$artifacts/run.json" >/dev/null
+jq -e --arg revision "$metadata_revision" '
+  .schema=="lfd-pf-coupled-divisors-job-exit/v1"
+  and .metadata_revision==$revision
+  and .exit_status==0
+  and .raw_panel_completed==true
+  and .preliminary_analysis_completed==true
+  and .retries==0
+' "$artifacts/job-exit.json" >/dev/null
+jq -e -s 'length>0 and all(.[]; .schema=="lfd-pf-coupled-attempt/v1")' \
+  "$artifacts/panel.raw.jsonl" >/dev/null
+
+raw_sha=$(sha256sum "$artifacts/panel.raw.jsonl" | cut -d' ' -f1)
+[[ "$raw_sha" == "$(jq -er .raw_sha256 "$artifacts/run.json")" ]]
+binary_sha=$(jq -er .binary_sha256 "$bundle/build-info.json")
+instrument_revision=$(jq -er .instrument_revision "$bundle/build-info.json")
+protocol_sha=$(jq -er .protocol_sha256 "$bundle/build-info.json")
+amendment_sha=$(jq -er .deployment_amendment_sha256 "$bundle/build-info.json")
+[[ "$(jq -er .deployment_amendment_sha256 "$artifacts/run.json")" == "$amendment_sha" ]]
+raw_binary=$(head -n 1 "$artifacts/panel.raw.jsonl" | jq -er .provenance.binary_sha256)
+raw_source=$(head -n 1 "$artifacts/panel.raw.jsonl" | jq -er .provenance.source_commit)
+raw_protocol=$(head -n 1 "$artifacts/panel.raw.jsonl" | jq -er .provenance.protocol_sha256)
+[[ "$raw_binary" == "$binary_sha" && "$raw_source" == "$instrument_revision" && "$raw_protocol" == "$protocol_sha" ]]
+
+jq -e --arg source "$instrument_revision" --arg protocol "$protocol_sha" \
+  --arg binary "$binary_sha" --arg raw "$raw_sha" '
+  type=="object"
+  and (keys-["schema","admitted","isolation_profile","node_pool","cpu_isolation",
+    "measurement_toleration","instance_type","memory","resource_requests_equal_limits","cpu","retries","pod_exit_code",
+    "source_commit","protocol_sha256","binary_sha256","raw_sha256","image_digest",
+    "request_sha256","manifest_sha256","job_uid","pod_uid"]|length)==0
+  and .schema=="lfd-pf-coupled-l2-admission/v1" and .admitted==true
+  and .isolation_profile=="l2" and .node_pool=="cpu-l2-spot"
+  and .cpu_isolation=="v6" and .measurement_toleration=="l2"
+  and .instance_type=="m8a.2xlarge"
+  and .memory=="16Gi" and .resource_requests_equal_limits==true
+  and .cpu==4 and .retries==0 and .pod_exit_code==0
+  and .source_commit==$source and .protocol_sha256==$protocol
+  and .binary_sha256==$binary and .raw_sha256==$raw
+  and (.image_digest|test("^[^[:space:]]+@sha256:[a-f0-9]{64}$"))
+  and (.request_sha256|test("^[a-f0-9]{64}$"))
+  and (.manifest_sha256|test("^[a-f0-9]{64}$"))
+  and (.job_uid|test("^[a-f0-9-]{36}$")) and (.pod_uid|test("^[a-f0-9-]{36}$"))
+' "$admission" >/dev/null
+install -m444 "$admission" "$output/l2-admission.json"
+
+binary=$bundle/bin/lfd-pf-coupled-divisors
+protocol=$bundle/metadata/protocol.json
+gnu_time=${LFD_GNU_TIME:-/usr/bin/time}
+[[ "$gnu_time" == /* && -x "$gnu_time" ]]
+set +e
+"$gnu_time" -f '{"wall_seconds":%e,"user_seconds":%U,"system_seconds":%S,"max_rss_kib":%M,"exit_code":%x}' \
+  -o "$output/qualified-analysis-cost.json" \
+  "$binary" analyse --input "$artifacts/panel.raw.jsonl" --out "$output/qualified-summary.json" \
+    --protocol "$protocol" --l2-admission "$admission" --bootstrap-repetitions 2000 \
+    > "$output/qualified-analysis.stdout" 2> "$output/qualified-analysis.stderr"
+analysis_status=$?
+set -e
+printf '%s\n' "$analysis_status" > "$output/qualified-analysis-EXIT_CODE.txt"
+[[ "$analysis_status" == 0 ]]
+jq -e --arg raw "$raw_sha" '
+  .schema=="lfd-pf-coupled-summary/v1"
+  and .raw_sha256==$raw and .native_l2_admission==true
+  and (.l2_admission_receipt_sha256|test("^[a-f0-9]{64}$"))
+' "$output/qualified-summary.json" >/dev/null
+
+hook_status=absent
+"$binary" --help > "$output/instrument-help.txt" 2> "$output/instrument-help.stderr"
+if grep -Eq '(^|[[:space:]])verify-raw([[:space:]]|$)' "$output/instrument-help.txt"; then
+  hook_status=present-unsupported
+  set +e
+  "$binary" verify-raw --help > "$output/verify-raw-help.txt" 2> "$output/verify-raw-help.stderr"
+  help_status=$?
+  set -e
+  if [[ "$help_status" == 0 ]] \
+    && grep -q -- '--input' "$output/verify-raw-help.txt" \
+    && grep -q -- '--protocol' "$output/verify-raw-help.txt" \
+    && grep -q -- '--out' "$output/verify-raw-help.txt"; then
+    hook_args=(verify-raw --input "$artifacts/panel.raw.jsonl" --protocol "$protocol" \
+      --out "$output/verify-raw.json")
+    if grep -q -- '--l2-admission' "$output/verify-raw-help.txt"; then
+      hook_args+=(--l2-admission "$admission")
+    fi
+    "$binary" "${hook_args[@]}" > "$output/verify-raw.stdout" 2> "$output/verify-raw.stderr"
+    [[ -s "$output/verify-raw.json" ]]
+    hook_status=executed
+  fi
+fi
+
+admission_sha=$(sha256sum "$admission" | cut -d' ' -f1)
+qualified_sha=$(sha256sum "$output/qualified-summary.json" | cut -d' ' -f1)
+jq -n --arg metadata "$metadata_revision" --arg instrument "$instrument_revision" \
+  --arg binary "$binary_sha" --arg protocol "$protocol_sha" --arg raw "$raw_sha" \
+  --arg amendment "$amendment_sha" --arg admission "$admission_sha" \
+  --arg summary "$qualified_sha" --arg hook "$hook_status" \
+  '{schema:"lfd-pf-coupled-divisors-off-worker-verification/v1",
+    metadata_revision:$metadata,instrument_revision:$instrument,
+    binary_sha256:$binary,protocol_sha256:$protocol,
+    deployment_amendment_sha256:$amendment,raw_sha256:$raw,
+    l2_admission_sha256:$admission,qualified_summary_sha256:$summary,
+    payload_hashes_verified:true,raw_provenance_verified:true,l2_admission_verified:true,
+    qualified_analysis_replayed:true,verify_raw_hook:$hook}' > "$output/verification.json"
+(
+  cd "$output"
+  find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+)

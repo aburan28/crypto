@@ -1,0 +1,94 @@
+import ECDLPFamilyArithmeticCost
+
+namespace Factoring.Aux.Ex
+open SB
+
+def runtimeScaledPowerE (a c v : Nat) : Ex :=
+  .mul (.mul (.lit a) (.add (.var v) (.lit 1))) (ECDLP.L72.XpE c)
+
+theorem runtimeScaledPowerE_eval (a c v : Nat) (σ : Nat → Nat) (A : Nat → Nat → Nat) :
+    eval σ A (runtimeScaledPowerE a c v) = a*(σ v+1)*(2^σ 11)^c := by
+  simp only [runtimeScaledPowerE, eval, ECDLP.L72.eval_XpE]
+
+theorem runtimeScaledPowerE_bdd (a c v R : Nat) (σ : Nat → Nat) (A : Nat → Nat → Nat)
+    (ha : 1 ≤ a) (hc : 1 ≤ c) (hca : c ≤ a) (hR : 2 ≤ R)
+    (hv : a*(σ v+1)*(2^σ 11)^c ≤ R) :
+    Bdd R σ A (runtimeScaledPowerE a c v) := by
+  have hcoef : a*(σ v+1) ≤ R := (Nat.le_mul_of_pos_right _ (by positivity)).trans hv
+  have hv1 : σ v+1 ≤ R := (Nat.le_mul_of_pos_left _ (by omega)).trans hcoef
+  have haR : a ≤ R := (Nat.le_mul_of_pos_right _ (by positivity)).trans hcoef
+  have old := scaled_pow2_bdd (a*(σ v+1)) c 11 20 R σ A hc
+    (hca.trans (Nat.le_mul_of_pos_right _ (by positivity))) hR hv
+  change Bdd R σ A (.mul (.lit (a*(σ v+1))) (ECDLP.L72.XpE c)) at old
+  apply B_mul
+  · exact B_mul (B_lit haR) (B_add (B_var (by omega)) (B_lit (by omega)) (by simpa [eval] using hv1)) (by simpa [eval] using hcoef)
+  · exact old.2.1
+  · simpa only [eval, ECDLP.L72.eval_XpE] using hv
+end Factoring.Aux.Ex
+
+namespace ECDLP.L72
+open Factoring.Aux Ex SB ECDLP.L65
+
+def runtimeEFamE : Ex := eFamFromWidthE
+  (runtimeScaledPowerE 1544832 4 318) (runtimeScaledPowerE 20532 3 318)
+  (.mul (.lit Scn) (XpE 3)) (.var 5) (.var 6) (.var 12)
+
+theorem runtimeEFamE_eval (σ : Nat → Nat) (A : Nat → Nat → Nat) :
+    eval σ A runtimeEFamE=eval σ A (edgeEFamFromWidth (σ 318)) := by
+  simp only [runtimeEFamE,edgeEFamFromWidth,eFamFromWidthE,eval,
+    runtimeScaledPowerE_eval,edgeU,edgeW,eval_XpE,Uc,Wcn]
+
+theorem runtimeEFamE_bdd_of_old (V : Nat) (σ : Nat → Nat) (A : Nat → Nat → Nat)
+    (h : Bdd V σ A (edgeEFamFromWidth (σ 318))) :
+    Bdd (8*(V+1)^2) σ A runtimeEFamE := by
+  have hu : Bdd V σ A (edgeU (σ 318)) := h.1.1.2.1.1.1
+  have hw : Bdd V σ A (edgeW (σ 318)) := h.1.1.2.1.2.1
+  have hcoef : Uc (σ 318)≤V := hu.1
+  have hV : 2≤V := by unfold Uc at hcoef; omega
+  have hU := eval_le_of_Bdd A _ σ hu
+  have hW := eval_le_of_Bdd A _ σ hw
+  rw [eval_edgeU] at hU
+  rw [eval_edgeW] at hW
+  exact eFamFromWidthE_bdd _ _ _ _ _ _ V σ A
+    (runtimeScaledPowerE_bdd _ _ _ _ σ A (by decide) (by decide) (by decide) hV hU)
+    (runtimeScaledPowerE_bdd _ _ _ _ σ A (by decide) (by decide) (by decide) hV hW)
+    h.1.1.1 h.2.1.2.1 h.1.1.2.1.1.2 h.2.1.1
+end ECDLP.L72
+
+namespace TensorBoundaryBounds
+open Factoring.Aux Ex ECDLP.L60 ECDLP.L65 ECDLP.L72 Factoring.Aux.Copied.PLib
+
+theorem edge_runtimeEFamCmd_spec (st : St) (n r L : Nat)
+    (hr : r≤n) (hL : L≤10*n) (h318 : st.sc 318=r)
+    (h5 : st.sc 5=Kb K0u (ellOf L)) (h6 : st.sc 6=Gs K0u (ellOf L))
+    (h11 : st.sc 11=sOf L)
+    (h12 : st.sc 12=(edgeFamily r).Ltop (Kb K0u (ellOf L)) (Gs K0u (ellOf L)) L) :
+    let J := 3*(48+10*n)^8
+    let X := 40*n+4
+    let W := 10000000*(n+1)*X*(1+J)+20*n*J^4
+    let R := 2000000*(n+1)*X+J+W+2
+    let V := 8*(R+1)^2
+    let res := Cmd.run (comp runtimeEFamE 15 1000) st
+    res.1.sc 15=(edgeFamily r).eFam (Kb K0u (ellOf L)) (Gs K0u (ellOf L)) L ∧
+    (∀ y<1000, y≠15 → res.1.sc y=st.sc y) ∧ res.1.ar=st.ar ∧
+    res.2≤(64*(8*(V+1)^2+1)^3)^dp runtimeEFamE := by
+  intro J X W R V res
+  have hb := edgeEFamFromWidth_bdd_uniform n r L hr hL st.sc st.ar h5 h6 h11 h12
+  rw [← h318] at hb
+  have hc := cost_le_of_Bdd st.ar runtimeEFamE st.sc (runtimeEFamE_bdd_of_old V _ _ hb)
+  have hs := comp_spec runtimeEFamE 15 1000 st
+    (by simp [runtimeEFamE,eFamFromWidthE,runtimeScaledPowerE,XpE,pow2,VB]) (by decide)
+  obtain ⟨out,c,hrun⟩ : ∃ out c, Cmd.run (comp runtimeEFamE 15 1000) st=(out,c) := ⟨_,_,Prod.mk.eta.symm⟩
+  dsimp only [Wr] at hs
+  rw [hrun] at hs
+  dsimp only at hs
+  have he := hs.1
+  rw [runtimeEFamE_eval,h318,eval_edgeEFamFromWidth r _ _ L st.sc st.ar h5 h6 h11 h12] at he
+  dsimp only [res]
+  rw [hrun]
+  exact ⟨he,hs.2.1,hs.2.2.1,hs.2.2.2.trans hc⟩
+
+#print axioms ECDLP.L72.runtimeEFamE_eval
+#print axioms ECDLP.L72.runtimeEFamE_bdd_of_old
+#print axioms edge_runtimeEFamCmd_spec
+end TensorBoundaryBounds

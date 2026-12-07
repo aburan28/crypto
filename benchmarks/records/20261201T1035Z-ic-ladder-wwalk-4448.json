@@ -1,0 +1,107 @@
+{
+  "branch": "claude/bloom-hyperloglog-index-calculus-kh3pgr",
+  "closed_utc": "2026-12-01T10:36:02+00:00",
+  "commands": [
+    {
+      "argv": [
+        "bash",
+        "-c",
+        "cd research/ic_ladder_wwalk_4448_20261201 && SIZES='44 48' node ../ic_ladder_wwalk_ksum_20261115/analysis/evaluate.mjs /home/user/crypto/target/release/ecbench sessions/pod analysis >/dev/null && rm -f analysis/.band.json && python3 analysis/ladder_fig.py"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-12-01T10:35:40+00:00",
+      "wall_s": 21.376
+    }
+  ],
+  "commit": "1637abe3d946ed035526d7c2750816b71c5b7a83",
+  "commit_dirty": true,
+  "created_utc": "2026-12-01T10:35:32+00:00",
+  "curve_uid": null,
+  "entries": [
+    "research/ic_ladder_wwalk_4448_20261201"
+  ],
+  "host": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "cpus_online": 4,
+    "hostname": "vm",
+    "isolation": "unstated",
+    "platform": "Linux-6.18.44-fc-v1045-x86_64-with-glibc2.39"
+  },
+  "id": "20261201T1035Z-ic-ladder-wwalk-4448",
+  "metrics": [
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 24,
+      "name": "wwalk_c2_over_rho_w0_p48",
+      "note": "paired, 95% interval; 44 bits 1.679 [1.413, 2.039]. Distance remaining to rho",
+      "reference": 1.0,
+      "reference_kind": "matched_rho",
+      "spread": [
+        1.48,
+        2.265
+      ],
+      "unit": "ratio",
+      "value": 1.818
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 24,
+      "name": "wwalk_c2_over_rho_w0_p44",
+      "note": "paired, 95% interval",
+      "reference": 1.0,
+      "reference_kind": "matched_rho",
+      "spread": [
+        1.413,
+        2.039
+      ],
+      "unit": "ratio",
+      "value": 1.679
+    },
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": null,
+      "name": "records_verified",
+      "note": "P44 replay-all, P48 replay 60; verify rc=0 both",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 1584.0
+    }
+  ],
+  "problem": "ic:ladder-wwalk-generic",
+  "raw": [
+    {
+      "bytes": 7635542,
+      "path": "research/ic_ladder_wwalk_4448_20261201/sessions/pod/test/P44/records.jsonl",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/71/719d3d8c8f1f0e82c5b195799b508b9b515b7114f0c125e9bf3e286279387382",
+      "sha256": "719d3d8c8f1f0e82c5b195799b508b9b515b7114f0c125e9bf3e286279387382",
+      "uploaded": false
+    },
+    {
+      "bytes": 7723099,
+      "path": "research/ic_ladder_wwalk_4448_20261201/sessions/pod/test/P48/records.jsonl",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/a5/a5fcdb637e3370e7e049e9a393bde881aa847f9d8b79b92759098a90ef7e5d55",
+      "sha256": "a5fcdb637e3370e7e049e9a393bde881aa847f9d8b79b92759098a90ef7e5d55",
+      "uploaded": false
+    }
+  ],
+  "repo": "crypto",
+  "reports": {
+    "pdf": "research/ic_ladder_wwalk_4448_20261201/REPORT.pdf",
+    "png": [],
+    "svg": [
+      "research/ic_ladder_wwalk_4448_20261201/figure.svg"
+    ]
+  },
+  "schema": "bench.record/v1",
+  "session": null,
+  "slug": "ic-ladder-wwalk-4448",
+  "status": "measured",
+  "summary": "w-walk ladder at 44/48 bits: wwalk-c2/rho-neg at w=0 1.68 and 1.82, flat across 36-48 bits (N1 held); no improvement claimed [pcc:unverified]",
+  "validation": null
+}

@@ -1,0 +1,20 @@
+META schema=pplus-s5-transfer-preflight-v1 role=candidate seed_manifest=null cross_target_cache=0 pair_coordinates=0 root_grid=0 s3_oracle=0 zkp=0
+ROW depth=0 n=1 inner_nodes=0 prs_coeff_visits=1 optimistic_lift_work=1 streamed_state=4 witness_state=5 work_ratio=0/0 stream_ratio=0/0 witness_ratio=0/0
+ROW depth=1 n=2 inner_nodes=1 prs_coeff_visits=2 optimistic_lift_work=4 streamed_state=8 witness_state=12 work_ratio=4/1 stream_ratio=8/4 witness_ratio=12/5
+ROW depth=2 n=4 inner_nodes=2 prs_coeff_visits=4 optimistic_lift_work=16 streamed_state=15 witness_state=31 work_ratio=16/4 stream_ratio=15/8 witness_ratio=31/12
+ROW depth=3 n=8 inner_nodes=3 prs_coeff_visits=8 optimistic_lift_work=64 streamed_state=28 witness_state=92 work_ratio=64/16 stream_ratio=28/15 witness_ratio=92/31
+ROW depth=4 n=16 inner_nodes=4 prs_coeff_visits=16 optimistic_lift_work=256 streamed_state=53 witness_state=309 work_ratio=256/64 stream_ratio=53/28 witness_ratio=309/92
+ROW depth=5 n=32 inner_nodes=5 prs_coeff_visits=32 optimistic_lift_work=1024 streamed_state=102 witness_state=1126 work_ratio=1024/256 stream_ratio=102/53 witness_ratio=1126/309
+ROW depth=6 n=64 inner_nodes=6 prs_coeff_visits=64 optimistic_lift_work=4096 streamed_state=199 witness_state=4295 work_ratio=4096/1024 stream_ratio=199/102 witness_ratio=4295/1126
+ROW depth=7 n=128 inner_nodes=7 prs_coeff_visits=128 optimistic_lift_work=16384 streamed_state=392 witness_state=16776 work_ratio=16384/4096 stream_ratio=392/199 witness_ratio=16776/4295
+ROW depth=8 n=256 inner_nodes=8 prs_coeff_visits=256 optimistic_lift_work=65536 streamed_state=777 witness_state=66313 work_ratio=65536/16384 stream_ratio=777/392 witness_ratio=66313/16776
+ROW depth=9 n=512 inner_nodes=9 prs_coeff_visits=512 optimistic_lift_work=262144 streamed_state=1546 witness_state=263690 work_ratio=262144/65536 stream_ratio=1546/777 witness_ratio=263690/66313
+ROW depth=10 n=1024 inner_nodes=10 prs_coeff_visits=1024 optimistic_lift_work=1048576 streamed_state=3083 witness_state=1051659 work_ratio=1048576/262144 stream_ratio=3083/1546 witness_ratio=1051659/263690
+ROW depth=11 n=2048 inner_nodes=11 prs_coeff_visits=2048 optimistic_lift_work=4194304 streamed_state=6156 witness_state=4200460 work_ratio=4194304/1048576 stream_ratio=6156/3083 witness_ratio=4200460/1051659
+ROW depth=12 n=4096 inner_nodes=12 prs_coeff_visits=4096 optimistic_lift_work=16777216 streamed_state=12301 witness_state=16789517 work_ratio=16777216/4194304 stream_ratio=12301/6156 witness_ratio=16789517/4200460
+ROW depth=13 n=8192 inner_nodes=13 prs_coeff_visits=8192 optimistic_lift_work=67108864 streamed_state=24590 witness_state=67133454 work_ratio=67108864/16777216 stream_ratio=24590/12301 witness_ratio=67133454/16789517
+ROW depth=14 n=16384 inner_nodes=14 prs_coeff_visits=16384 optimistic_lift_work=268435456 streamed_state=49167 witness_state=268484623 work_ratio=268435456/67108864 stream_ratio=49167/24590 witness_ratio=268484623/67133454
+ROW depth=15 n=32768 inner_nodes=15 prs_coeff_visits=32768 optimistic_lift_work=1073741824 streamed_state=98320 witness_state=1073840144 work_ratio=1073741824/268435456 stream_ratio=98320/49167 witness_ratio=1073840144/268484623
+ROW depth=16 n=65536 inner_nodes=16 prs_coeff_visits=65536 optimistic_lift_work=4294967296 streamed_state=196625 witness_state=4295163921 work_ratio=4294967296/1073741824 stream_ratio=196625/98320 witness_ratio=4295163921/1073840144
+VERDICT label=IMPLICIT_PRS_BASE4_STOP exactness_scope=algebraic_nested_resultant_semantics implementation_scope=separated_coefficient_lift algorithm_pass=0 work_recurrence=W(2n)=4W(n) state_recurrence_streamed_lt4=1 witness_state_ratio_tends4=1 m7_admitted=0
+

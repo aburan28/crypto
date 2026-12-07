@@ -1,0 +1,98 @@
+{
+  "branch": "research/conductor-candidate42-maps-20261130",
+  "closed_utc": "2026-11-30T07:26:55+00:00",
+  "commands": [
+    {
+      "argv": [
+        "timeout",
+        "--kill-after=5s",
+        "3600s",
+        "/workspace/recovery-tools/focused-candidate-target/release/conductor-isogeny",
+        "isogeny-evaluate",
+        "--input",
+        "/workspace/recovery-tools/conductor42-runs/generate-a/raw/main.txt",
+        "--out",
+        "/workspace/recovery-tools/conductor42-runs/main-a/result.json",
+        "--native-library",
+        "/workspace/recovery-tools/libcrypto_flint_bridge_threads4.so",
+        "--native-sha256",
+        "094a409e5e7ad253d55e15a2ae25ac0308aef88dc2b0cad6c8e8b7edb5b71cbf",
+        "--twist-scale",
+        "2",
+        "--max-window",
+        "2000000",
+        "--block",
+        "2000000",
+        "--projective-batch",
+        "64"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-11-30T06:54:33Z",
+      "wall_s": 1695.499
+    }
+  ],
+  "commit": "99012ba0e6ebd6d784ab4590c85d3b64fb448a03",
+  "commit_dirty": false,
+  "created_utc": "2026-11-30T07:25:28+00:00",
+  "curve_uid": null,
+  "entries": [
+    "benchmarks/20261130-conductor42-forward-l0"
+  ],
+  "host": {
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "cpus_online": 5,
+    "hostname": "9bedc0b21723",
+    "isolation": "unstated",
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41"
+  },
+  "id": "20261130T0725Z-conductor42-forward-l0",
+  "metrics": [
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": 1,
+      "name": "checked_forward_prime_ratio_bit_count",
+      "note": "Bit count of actual prime End-conductor ratio with three independently checked images; dual/endpoint pending, original80-bit minimum unchanged.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 42.0
+    }
+  ],
+  "problem": "conductor42:forward-construction",
+  "provenance": "Retrospective diagnostic catalog receipt from immutable source checkpoint/argv/UTC/exit/process-time; no new execution. Local owner-authorized Git custody waiver applies.",
+  "raw": [
+    {
+      "bytes": 5636,
+      "path": "research/prime_conductor_gap80_20261031/rust-candidate42-20261130/main-a.tar.xz",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/3b/3bfb78b357fea74890d1b042c55ff1f925c82549549050e0add309d270e227cf",
+      "sha256": "3bfb78b357fea74890d1b042c55ff1f925c82549549050e0add309d270e227cf",
+      "uploaded": false
+    },
+    {
+      "bytes": 4844,
+      "path": "research/prime_conductor_gap80_20261031/rust-candidate42-20261130/check-main-a.tar.xz",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/0e/0e9c50a818ac26f38d2a78f2e1adfa15a4fd55a0ef4ddc348f66b5957d14bf10",
+      "sha256": "0e9c50a818ac26f38d2a78f2e1adfa15a4fd55a0ef4ddc348f66b5957d14bf10",
+      "uploaded": false
+    }
+  ],
+  "repo": "crypto",
+  "reports": {
+    "pdf": "research/prime_conductor_gap80_20261031/reports/run-20261130T0654Z/report.pdf",
+    "png": [
+      "research/prime_conductor_gap80_20261031/reports/run-20261130T0654Z/forward-crossing.png"
+    ],
+    "svg": [
+      "research/prime_conductor_gap80_20261031/reports/run-20261130T0654Z/forward-crossing.svg"
+    ]
+  },
+  "schema": "bench.record/v1",
+  "session": null,
+  "slug": "conductor42-forward-l0",
+  "status": "invalid",
+  "summary": "Correctness checks pass for actual42-bit forward crossing; timing admission invalid (L0/unpriced work). Retrospective receipt of one completed native run, not a rerun. Dual/endpoint stages pending; original80-bit minimum unchanged.",
+  "validation": "research/prime_conductor_gap80_20261031/rust-candidate42-20261130/forward42-evidence.json"
+}

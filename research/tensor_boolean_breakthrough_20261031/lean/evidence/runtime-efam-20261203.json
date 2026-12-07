@@ -1,0 +1,47 @@
+{
+  "toolchain": "leanprover/lean4:v4.35.0",
+  "mathlib_revision": "cfc55fc58714a59dc06e6e79edc6d1d95140d3c2",
+  "frozen_source": "ba0c4d60d9a0570ca00d70fb7701560c184a99d1",
+  "source_sha256": "00e1c12d91d1128197fe6d05f6d2cac461405dd1bea75677a4adbb6be8dc421c",
+  "command": "lake env lean /workspace/scratch/RuntimeEFamProbe.lean",
+  "exit_status": 0,
+  "axiom_output": "warning: mathlib: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/mathlib\nwarning: ECDLP: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/ECDLP\n'ECDLP.L72.runtimeEFamE_eval' depends on axioms: [propext]\n'ECDLP.L72.runtimeEFamE_bdd_of_old' depends on axioms: [propext, Classical.choice, Quot.sound]\n'TensorBoundaryBounds.edge_runtimeEFamCmd_spec' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+  "new_declarations": [
+    "runtimeEFamE_eval",
+    "runtimeEFamE_bdd_of_old",
+    "edge_runtimeEFamCmd_spec"
+  ],
+  "result": "Fixed runtime-stage family expression equals original edgeEFamFromWidth(stage318); scheduled compiled command outputs original family eFam to15, preserves other low registers and arrays, polynomial source cost.",
+  "bound": "J=3*(48+10n)^8; X=40n+4; W=10000000*(n+1)*X*(1+J)+20n*J^4; R=2000000*(n+1)*X+J+W+2; V=8*(R+1)^2; source cost<=(64*(8*(V+1)^2+1)^3)^dp(runtimeEFamE).",
+  "input_contract": "r<=n,L<=10n; stage318=r; K5,G6,scale11,topwidth12 match scheduled family. Existing setup can supply these but composition not proved here.",
+  "scope": "Three new endpoints plus inherited runtime scaled-power laws; isolated outside2999audit.",
+  "limitations": [
+    "Remaining EPoly/ZP and full exponent composition open",
+    "Setup final parameters must be exposed before integrating this endpoint",
+    "Physical bittransport/schedule/adaptive collector separate"
+  ],
+  "step_record": {
+    "structure": "Existing Ex arithmetic Bdd and compiler contracts",
+    "theorems": [
+      "eFamFromWidthE_bdd",
+      "edgeEFamFromWidth_bdd_uniform",
+      "runtimeScaledPowerE_bdd",
+      "eval_edgeEFamFromWidth",
+      "comp_spec"
+    ],
+    "assembly": "Replace two stage coefficient literals with runtimeScaledPowerE; reuse old expression Bdd for all component numeric bounds",
+    "order": [
+      "runtime family expression equivalence",
+      "generic old-Bdd conversion",
+      "scheduled compiled endpoint"
+    ],
+    "missing": [
+      "fixed family exponent term only"
+    ],
+    "fidelity": "Stage318 and prepared setup registers remain supplied; output15 and source cost only, full exponent and bit transport separate",
+    "owner": "Generic arithmetic contract composition and scheduled instance"
+  },
+  "errors": [
+    "Unfolded comp_spec Wr contract before rewriting named run result; no proof-limit/trust changes. Failed log retained."
+  ]
+}

@@ -1,0 +1,54 @@
+import ECDLPExponentBitCost
+namespace TensorBoundaryBounds
+open Factoring.Aux Factoring.Aux.Copied Factoring.Aux.Copied.PLib
+
+/-- Sum of supplied exponent-evaluator runtimes over the full search rectangle.
+This excludes constructing programs, inputs, comparisons and the search controller. -/
+def prefixExponentBatchCost (n : ℕ) : ℕ :=
+  ∑ r ∈ Finset.range (n + 1), ∑ t ∈ Finset.range (9 * n + 1),
+    (Sim.fullP (wrapDec (setupExponentCaller r (n + t)))).cost
+      (SProg.initStacks (List.replicate (n + t) false))
+
+theorem prefixExponentBatchCost_subexponential (k : ℕ) (hk : 1 ≤ k) :
+    ∃ C : ℕ, ∀ n, prefixExponentBatchCost n ≤ C * 2 ^ (n / k) := by
+  obtain ⟨A, hA⟩ := setup_exponent_fullP_cost_subexponential (30*k) (by omega)
+  obtain ⟨B, hB⟩ := alongScheduleSubexponential_input id (3*k) (by omega)
+  refine ⟨(B+1)*(9*B+1)*A, fun n => ?_⟩
+  let E := 2^(n/(3*k))
+  have hE : 1 ≤ E := Nat.one_le_two_pow
+  have hn : n ≤ B*E := hB n
+  have hfirst : n+1 ≤ (B+1)*E := by nlinarith only [hn,hE]
+  have hsecond : 9*n+1 ≤ (9*B+1)*E := by nlinarith only [hn,hE]
+  have hterm : ∀ r ∈ Finset.range (n+1), ∀ t ∈ Finset.range (9*n+1),
+      (Sim.fullP (wrapDec (setupExponentCaller r (n+t)))).cost
+        (SProg.initStacks (List.replicate (n+t) false)) ≤ A*E := by
+    intro r hr t ht
+    have hrn : r ≤ n := by simpa using Finset.mem_range.mp hr
+    have htn : t ≤ 9*n := by simpa using Finset.mem_range.mp ht
+    have hc := hA r (List.replicate (n+t) false) (by simp; omega)
+    simp only [List.length_replicate] at hc
+    have hd : (n+t)/(30*k) ≤ n/(3*k) := by
+      have h := Nat.div_le_div_right (c := 30*k) (show n+t ≤ 10*n by omega)
+      have he : 30*k = 10*(3*k) := by omega
+      rw [he, Nat.mul_div_mul_left n (3*k) (by decide : 0 < 10)] at h
+      simpa only [he] using h
+    exact hc.trans (Nat.mul_le_mul_left A (Nat.pow_le_pow_right (by decide) hd))
+  have hsum : prefixExponentBatchCost n ≤ (n+1)*((9*n+1)*(A*E)) := by
+    unfold prefixExponentBatchCost
+    calc
+      _ ≤ ∑ r ∈ Finset.range (n+1), ∑ t ∈ Finset.range (9*n+1), A*E :=
+        Finset.sum_le_sum (fun r hr => Finset.sum_le_sum (fun t ht => hterm r hr t ht))
+      _ = _ := by simp
+  have hp : E^3 ≤ 2^(n/k) := by
+    dsimp only [E]
+    rw [← pow_mul]
+    apply Nat.pow_le_pow_right (by decide)
+    simpa only [Nat.mul_comm] using Factoring.Aux.mul_div_mul_le 3 k n
+  calc
+    _ ≤ (n+1)*((9*n+1)*(A*E)) := hsum
+    _ ≤ ((B+1)*E)*(((9*B+1)*E)*(A*E)) :=
+      Nat.mul_le_mul hfirst (Nat.mul_le_mul_right _ hsecond)
+    _ = ((B+1)*(9*B+1)*A)*E^3 := by ring
+    _ ≤ _ := Nat.mul_le_mul_left _ hp
+end TensorBoundaryBounds
+#print axioms TensorBoundaryBounds.prefixExponentBatchCost_subexponential

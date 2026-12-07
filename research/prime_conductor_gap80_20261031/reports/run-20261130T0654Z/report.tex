@@ -1,0 +1,17 @@
+\documentclass[10pt]{article}
+\usepackage[margin=.7in]{geometry}
+\usepackage{graphicx,hyperref}
+\hypersetup{colorlinks=true,urlcolor=blue}
+\title{Actual42-bit prime End-conductor crossing: forward checks pass}
+\author{Public synthetic local Rust experiment}\date{30 November 2026}
+\begin{document}\sloppy\maketitle
+Rust evaluates prime degree3124112184107 and returns an explicit quotient and three nonkernel images. Independent PARI passes fresh endpoint counts, exact32-bit subgroup orders and all three scalar-image laws. Checked ordinary CM(-19) predicates establish End conductors1 and3124112184107. Probe/dual compositions and matched endpoint measurements remain pending. Original80-bit minimum remains open; no formal proof or world-record claim.
+
+\noindent\includegraphics[width=\linewidth]{forward-crossing.pdf}
+
+\paragraph{Actual equation.} Over p=48800384694425925204753139, source coefficients are a=48800384694388279447304947, b=48800295703469310393891571. Actual quotient coefficients are a=13381251106875372845017158, b=13962764551097964890709350. Both group orders are48800384694422801092569035; chosen prime subgroup2172037831. Actual generator image is (42615265805250247096408117,30523084496762045436389952). Three frozen scalars1,836674825,2166611421 pass. Full native result is linked in REPORT.md.
+
+\paragraph{Coverage and costs.} Complete kernel pairs1562056092053; baby883757/giant883758, one rectangle. One norm batch with4 evaluations,1 inverse,9 modular products,4 reductions, zero GCD/fallback calls. Native3600s/12GiB/window-block2000000/batch64/scale2. GP120s/512MB stack/12GiB. Main UTC06:54:33--07:22:49, exit0 with empty stderr. One process observation: real1695.499s/user2204.405s/system89.299s; L0 unadmitted, no uncertainty or timing ratio. Arithmetic/FFI work remains unpriced.
+
+\paragraph{Custody and next step.} Executed source99012ba0e6; check080bd72981. BinarySHAe33d4068, bridgeSHA094a409e (full hashes/manifests in protocol). Whole raw main-a (5636bytes) and check-main-a archived beside constructed42-result.json; extracted hashes and exact repacks pass. Owner-authorized Git custody; no S3 assertion. Independent arithmetic uses PARI on the same host, not an external auditor. CM references and prior18/470/8 plus33-image controls are linked in REPORT.md. Next: independent auxiliary probe image, exact dual kernel and all three normalized dual compositions, then endpoint panel. Original80-bit/high-fidelity criteria stay unchanged.
+\end{document}

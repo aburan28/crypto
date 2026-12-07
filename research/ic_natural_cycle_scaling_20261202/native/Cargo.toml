@@ -1,0 +1,25 @@
+[package]
+name = "ic-natural-cycle-scaling"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[[bin]]
+name = "natural-cycle-capture"
+path = "../../prime31_graph_ecdlp_20261123/native/mitm_four.rs"
+
+[[bin]]
+name = "natural-cycle-analyze"
+path = "analyze.rs"
+
+[[bin]]
+name = "natural-cycle-verify-capture"
+path = "verify_capture.rs"
+
+[dependencies]
+prime31-algebraic-ic = { path = "../../prime31_four_summand_20261122/native/original-native" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"

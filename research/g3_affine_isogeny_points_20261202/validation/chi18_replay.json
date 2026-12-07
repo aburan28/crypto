@@ -1,0 +1,886 @@
+{
+  "schema": "chi18_replay/v1",
+  "standing": "[pcc:unverified]",
+  "verdict": "REPRODUCED",
+  "what_was_replayed": "S_L (chi_18 value) of the frozen formula f_001000 over F_p[z]/(f) with a quartic extension, for every evaluation of data/main.jsonl; labels s = chi_p(-1)*chi_p(c)*chi_p(val)",
+  "binding": {
+    "repo_head": "6c83e68a4c545bd82473cf6da49f4ec1b7c700b2",
+    "branch": "aburan28/zen-curie-krcrbw",
+    "last_commit_touching_study_dir": "d33939479cfdcb81ba111bb2add61456ff99d806",
+    "git_status_porcelain_of_study_dir_empty": true,
+    "git_ls_files_inputs": "research/g3_affine_twist_20261121/data/main.jsonl\nresearch/g3_affine_twist_20261121/formulas/f_001000.json\nresearch/g3_affine_twist_20261121/formulas/f_110111.json",
+    "src_main_rs_sha256": "c53e0b49287180da2ded18bfb3b4e8e22c13413954f0ba295c61e5bc7cd695d7",
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+    "cargo": "cargo 1.97.0 (c980f4866 2026-06-30)",
+    "input_sha256": {
+      "research/g3_affine_twist_20261121/fpeval.py": "3d250f60b7dae88fb957f5152f912cc04fe759cc63c020a8275479b02c4ac3b2",
+      "research/g3_affine_twist_20261121/run.py": "d4e855eb988e984b4f572b5cd7941a62072707fd6551765d06095cff36867db5",
+      "research/g3_affine_twist_20261121/derive.py": "2de49d8827c85dadff3793a5888efa188449a3347148945dfe7d88ebaf445011",
+      "research/g3_affine_twist_20261121/formulas/f_001000.json": "548ddebb57813fc4f5ce589e9581a3e4cb3df669b60941f57246c73e0c4e0f62",
+      "research/g3_affine_twist_20261121/formulas/f_110111.json": "e9d19b0a4489e2ff5fb11fed4c060f340304ebf526a43360963f5b5f81364e1a",
+      "research/g3_affine_twist_20261121/data/main.jsonl": "3df1c091266d81721caf3cfb2107408c45c4bc7aa4074a1711775c2183556721",
+      "research/g3_affine_twist_20261121/data/summary.json": "75a304eab801e5869115a9f6ea6b427609c30a32ab61d913b255578353b5ed9c",
+      "research/g3_affine_twist_20261121/RESULTS.md": "f6b06926bca5265641f1c49c7b31c4c76d4e03987f6f0c8fafd1f7f572749a5d",
+      "research/g3_affine_twist_20261121/data.sha256": "c09537499200660a24b264598c2b4cce025ef18023fe71ca935a57b3b8cefabc",
+      "research/g3_affine_twist_20261121/frozen.sha256": "35271a6880d4e1d069c3413c0f32e43a8c10292e30df069517ccfe218ecfb581"
+    },
+    "formula_f_001000_sha256_parsed": "548ddebb57813fc4f5ce589e9581a3e4cb3df669b60941f57246c73e0c4e0f62",
+    "formula_f_110111_sha256_parsed": "e9d19b0a4489e2ff5fb11fed4c060f340304ebf526a43360963f5b5f81364e1a"
+  },
+  "formula": {
+    "id": "f_001000",
+    "factors": 18,
+    "terms": 72,
+    "L_subsets_bitmasks": [99, 135, 27, 177, 45, 201, 85]
+  },
+  "method_differences_from_study_and_python": ["K4 = (F_p[z]/(f))[w]/(g) with one random irreducible quartic g (Rabin test over K); the study uses two nested quadratic extensions with a non-square n of F_p and a random non-square m of K2", "fourth roots by d = d1^4 c^(-m) with d1 = d^(1/4 mod Q), c = d^Q in the 2-Sylow subgroup and a discrete-log table zeta^k (k < 2^s); the study uses two Tonelli-Shanks square roots", "primitive 8th root zeta8 = zeta^(j 2^(s-3)) taken from the Sylow generator, j in {1,3,5,7} varied across runs; the study fixes one", "each fourth root optionally multiplied by a random power of i in the A/A, NC and formula-2 runs", "permutation table decoded from my own lexicographic enumeration of S_8 and my own normset; 30 classes of 1344", "own JSON reader, own SHA-256, own 155-bit integer exponent code; Rust native, no dependencies"],
+  "data_sanity_checks": [
+    {
+      "check": "data/main.jsonl sha256 equals the value pinned in data.sha256",
+      "pass": true,
+      "detail": "mine 3df1c091266d81721caf3cfb2107408c45c4bc7aa4074a1711775c2183556721 pinned 3df1c091266d81721caf3cfb2107408c45c4bc7aa4074a1711775c2183556721"
+    },
+    {
+      "check": "data/summary.json sha256 equals the value pinned in data.sha256",
+      "pass": true,
+      "detail": "mine 75a304eab801e5869115a9f6ea6b427609c30a32ab61d913b255578353b5ed9c pinned 75a304eab801e5869115a9f6ea6b427609c30a32ab61d913b255578353b5ed9c"
+    },
+    {
+      "check": "fpeval.py sha256 equals the value pinned in frozen.sha256",
+      "pass": true,
+      "detail": "mine 3d250f60b7dae88fb957f5152f912cc04fe759cc63c020a8275479b02c4ac3b2 pinned 3d250f60b7dae88fb957f5152f912cc04fe759cc63c020a8275479b02c4ac3b2"
+    },
+    {
+      "check": "run.py sha256 equals the value pinned in frozen.sha256",
+      "pass": true,
+      "detail": "mine d4e855eb988e984b4f572b5cd7941a62072707fd6551765d06095cff36867db5 pinned d4e855eb988e984b4f572b5cd7941a62072707fd6551765d06095cff36867db5"
+    },
+    {
+      "check": "derive.py sha256 equals the value pinned in frozen.sha256",
+      "pass": true,
+      "detail": "mine 2de49d8827c85dadff3793a5888efa188449a3347148945dfe7d88ebaf445011 pinned 2de49d8827c85dadff3793a5888efa188449a3347148945dfe7d88ebaf445011"
+    },
+    {
+      "check": "formulas/f_001000.json sha256 equals the value pinned in frozen.sha256",
+      "pass": true,
+      "detail": "mine 548ddebb57813fc4f5ce589e9581a3e4cb3df669b60941f57246c73e0c4e0f62 pinned 548ddebb57813fc4f5ce589e9581a3e4cb3df669b60941f57246c73e0c4e0f62"
+    },
+    {
+      "check": "formulas/f_110111.json sha256 equals the value pinned in frozen.sha256",
+      "pass": true,
+      "detail": "mine e9d19b0a4489e2ff5fb11fed4c060f340304ebf526a43360963f5b5f81364e1a pinned e9d19b0a4489e2ff5fb11fed4c060f340304ebf526a43360963f5b5f81364e1a"
+    },
+    {
+      "check": "RESULTS.md is not pinned by data.sha256 or frozen.sha256 (informational; hash reported only)",
+      "pass": true,
+      "detail": "sha256 f6b06926bca5265641f1c49c7b31c4c76d4e03987f6f0c8fafd1f7f572749a5d"
+    },
+    {
+      "check": "row and evaluation counts",
+      "pass": true,
+      "detail": "rows 1600 evaluations 1680 rows_with_2_evals 80"
+    },
+    {
+      "check": "prime set",
+      "pass": true,
+      "detail": "[17, 19, 29, 31, 37, 41, 43, 47]"
+    },
+    {
+      "check": "rows with 2 evaluations are exactly the rows carrying the G2 gate keys",
+      "pass": true,
+      "detail": "key presence checked with has(), values read with get()"
+    },
+    {
+      "check": "recorded c equals f(t) mod p recomputed from f and t, every evaluation",
+      "pass": true,
+      "detail": "all 1680"
+    },
+    {
+      "check": "recorded L_subsets are already normalised (each subset contains 0) in every row",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "no recorded val is null",
+      "pass": true,
+      "detail": "null count 0"
+    },
+    {
+      "check": "table decoding: 30 Lagrangian classes of 1344 permutations each; same key set for formula 2",
+      "pass": true,
+      "detail": "classes 30 sizes min 1344 max 1344 keys_equal_formula2 true"
+    },
+    {
+      "check": "exactly 2 keys stable under the Frobenius permutation [1,2,3,4,5,6,0,7] and every row key is one of them",
+      "pass": true,
+      "detail": "stable keys [[23, 57, 75, 101, 141, 163, 209], [29, 39, 83, 105, 139, 177, 197]]"
+    },
+    {
+      "check": "per curve (p,f): the two rows are L=0 and L=1 with the two distinct stable keys",
+      "pass": true,
+      "detail": "800 curves"
+    }
+  ],
+  "table_decoding": {
+    "classes": 30,
+    "class_size_min": 1344,
+    "class_size_max": 1344,
+    "frobenius_stable_keys": [
+      [23, 57, 75, 101, 141, 163, 209],
+      [29, 39, 83, 105, 139, 177, 197]
+    ]
+  },
+  "main_run": {
+    "seed": 1001,
+    "zeta8_index_j": 1,
+    "sigma": "first permutation in lexicographic order of the class",
+    "rows": 1600,
+    "evaluations_compared": 1680,
+    "recorded_vals_null": 0,
+    "mismatches": 0,
+    "equal": 1680,
+    "my_values_not_in_Fp": 0,
+    "first_mismatches": [],
+    "per_prime": [
+      {
+        "p": 17,
+        "n": 210,
+        "mismatches": 0
+      },
+      {
+        "p": 19,
+        "n": 210,
+        "mismatches": 0
+      },
+      {
+        "p": 29,
+        "n": 210,
+        "mismatches": 0
+      },
+      {
+        "p": 31,
+        "n": 210,
+        "mismatches": 0
+      },
+      {
+        "p": 37,
+        "n": 210,
+        "mismatches": 0
+      },
+      {
+        "p": 41,
+        "n": 210,
+        "mismatches": 0
+      },
+      {
+        "p": 43,
+        "n": 210,
+        "mismatches": 0
+      },
+      {
+        "p": 47,
+        "n": 210,
+        "mismatches": 0
+      }
+    ],
+    "fourth_roots_verified_r4_eq_d": 47040,
+    "quartic_trials_total": 6364,
+    "max_2adic_valuation_s_of_p28_minus_1": 7,
+    "seconds": 7.080151861
+  },
+  "labels_first_evaluation_of_each_row": {
+    "rule": "s = chi_p(-1)*chi_p(c)*chi_p(val); +1 Jacobian, -1 twist, val = 0 degenerate",
+    "total": {
+      "jacobian": 803,
+      "twist": 753,
+      "degenerate": 44
+    },
+    "per_prime": [
+      {
+        "p": 17,
+        "jac": 99,
+        "twist": 93,
+        "degenerate": 8
+      },
+      {
+        "p": 19,
+        "jac": 100,
+        "twist": 89,
+        "degenerate": 11
+      },
+      {
+        "p": 29,
+        "jac": 104,
+        "twist": 92,
+        "degenerate": 4
+      },
+      {
+        "p": 31,
+        "jac": 105,
+        "twist": 93,
+        "degenerate": 2
+      },
+      {
+        "p": 37,
+        "jac": 106,
+        "twist": 86,
+        "degenerate": 8
+      },
+      {
+        "p": 41,
+        "jac": 89,
+        "twist": 109,
+        "degenerate": 2
+      },
+      {
+        "p": 43,
+        "jac": 92,
+        "twist": 106,
+        "degenerate": 2
+      },
+      {
+        "p": 47,
+        "jac": 108,
+        "twist": 85,
+        "degenerate": 7
+      }
+    ],
+    "curves": 800,
+    "curves_with_at_least_one_jacobian": 606,
+    "curves_both_twist": 174,
+    "two_kernel_table": {
+      "++": 197,
+      "+-": 188,
+      "-+": 197,
+      "--": 174,
+      "curves_with_a_degenerate_kernel": 44
+    }
+  },
+  "comparison_with_recorded_summary_and_results_md": [
+    {
+      "check": "summary.json main.per_prime[17] jac/twist/degenerate",
+      "pass": true,
+      "detail": "mine 99/93/8 recorded 99/93/8"
+    },
+    {
+      "check": "summary.json main.per_prime[17] r and Wilson 95",
+      "pass": true,
+      "detail": "mine r 0.5156 [0.4453,0.5853] recorded r 0.5156 [0.4453,0.5853]"
+    },
+    {
+      "check": "summary.json main.per_prime[19] jac/twist/degenerate",
+      "pass": true,
+      "detail": "mine 100/89/11 recorded 100/89/11"
+    },
+    {
+      "check": "summary.json main.per_prime[19] r and Wilson 95",
+      "pass": true,
+      "detail": "mine r 0.5291 [0.4581,0.5990] recorded r 0.5291 [0.4581,0.599]"
+    },
+    {
+      "check": "summary.json main.per_prime[29] jac/twist/degenerate",
+      "pass": true,
+      "detail": "mine 104/92/4 recorded 104/92/4"
+    },
+    {
+      "check": "summary.json main.per_prime[29] r and Wilson 95",
+      "pass": true,
+      "detail": "mine r 0.5306 [0.4608,0.5992] recorded r 0.5306 [0.4608,0.5992]"
+    },
+    {
+      "check": "summary.json main.per_prime[31] jac/twist/degenerate",
+      "pass": true,
+      "detail": "mine 105/93/2 recorded 105/93/2"
+    },
+    {
+      "check": "summary.json main.per_prime[31] r and Wilson 95",
+      "pass": true,
+      "detail": "mine r 0.5303 [0.4609,0.5986] recorded r 0.5303 [0.4609,0.5986]"
+    },
+    {
+      "check": "summary.json main.per_prime[37] jac/twist/degenerate",
+      "pass": true,
+      "detail": "mine 106/86/8 recorded 106/86/8"
+    },
+    {
+      "check": "summary.json main.per_prime[37] r and Wilson 95",
+      "pass": true,
+      "detail": "mine r 0.5521 [0.4814,0.6207] recorded r 0.5521 [0.4814,0.6207]"
+    },
+    {
+      "check": "summary.json main.per_prime[41] jac/twist/degenerate",
+      "pass": true,
+      "detail": "mine 89/109/2 recorded 89/109/2"
+    },
+    {
+      "check": "summary.json main.per_prime[41] r and Wilson 95",
+      "pass": true,
+      "detail": "mine r 0.4495 [0.3818,0.5191] recorded r 0.4495 [0.3818,0.5191]"
+    },
+    {
+      "check": "summary.json main.per_prime[43] jac/twist/degenerate",
+      "pass": true,
+      "detail": "mine 92/106/2 recorded 92/106/2"
+    },
+    {
+      "check": "summary.json main.per_prime[43] r and Wilson 95",
+      "pass": true,
+      "detail": "mine r 0.4646 [0.3965,0.5341] recorded r 0.4646 [0.3965,0.5341]"
+    },
+    {
+      "check": "summary.json main.per_prime[47] jac/twist/degenerate",
+      "pass": true,
+      "detail": "mine 108/85/7 recorded 108/85/7"
+    },
+    {
+      "check": "summary.json main.per_prime[47] r and Wilson 95",
+      "pass": true,
+      "detail": "mine r 0.5596 [0.4891,0.6278] recorded r 0.5596 [0.4891,0.6278]"
+    },
+    {
+      "check": "summary.json main.all jac/twist/degenerate/codomains",
+      "pass": true,
+      "detail": "mine 803/753/44/1600 recorded 803/753/44/1600"
+    },
+    {
+      "check": "summary.json main.all r and Wilson 95",
+      "pass": true,
+      "detail": "mine r 0.5161 [0.4912,0.5408] (803/1556) recorded r 0.5161 [0.4912,0.5408]"
+    },
+    {
+      "check": "summary.json coverage_at_least_one_jacobian (curves with at least one Jacobian codomain)",
+      "pass": true,
+      "detail": "mine 606/800 recorded 606/800"
+    },
+    {
+      "check": "summary.json two_L_table ++ +- -+ -- and with_degenerate",
+      "pass": true,
+      "detail": "mine ++ 197 +- 188 -+ 197 -- 174 with_degenerate 44 ; recorded ++ 197 +- 188 -+ 197 -- 174 with_degenerate 44"
+    },
+    {
+      "check": "curves with both codomains twisted (RESULTS.md: 174/800)",
+      "pass": true,
+      "detail": "mine 174"
+    },
+    {
+      "check": "RESULTS.md main-arm table (8 primes + all) equals my counts",
+      "pass": true,
+      "detail": "parsed rows [(\"17\", 99, 93, 8), (\"19\", 100, 89, 11), (\"29\", 104, 92, 4), (\"31\", 105, 93, 2), (\"37\", 106, 86, 8), (\"41\", 89, 109, 2), (\"43\", 92, 106, 2), (\"47\", 108, 85, 7), (\"all\", 803, 753, 44)]"
+    },
+    {
+      "check": "per-prime counts sum to the totals and to 1600",
+      "pass": true,
+      "detail": "803/753/44"
+    },
+    {
+      "check": "labels from my values equal labels from the recorded vals (row by row)",
+      "pass": true,
+      "detail": "recorded c vs f(t) mismatches while labelling: 0 / 0"
+    },
+    {
+      "check": "headline: 803 Jacobian / 753 twist / 44 degenerate",
+      "pass": true,
+      "detail": "mine 803/753/44"
+    }
+  ],
+  "A_A": {
+    "all_identical_to_main_and_to_recorded": true,
+    "runs": [
+      {
+        "name": "AA1_seed2002_zeta8^3_randroots_sigma_last",
+        "seed": 2002,
+        "zeta8_index_j_(zeta8=zeta^(j*2^(s-3)))": 3,
+        "random_i_power_on_each_fourth_root": true,
+        "sigma_mode": "Last",
+        "rows_whose_sigma_differs_from_main_run": 1600,
+        "values_identical_to_main_run": true,
+        "vs_recorded": {
+          "evaluations_compared": 1680,
+          "mismatches": 0,
+          "equal": 1680,
+          "my_values_not_in_Fp": 0,
+          "first_mismatches": [],
+          "per_prime": [
+            {
+              "p": 17,
+              "n": 210,
+              "mismatches": 0
+            },
+            {
+              "p": 19,
+              "n": 210,
+              "mismatches": 0
+            },
+            {
+              "p": 29,
+              "n": 210,
+              "mismatches": 0
+            },
+            {
+              "p": 31,
+              "n": 210,
+              "mismatches": 0
+            },
+            {
+              "p": 37,
+              "n": 210,
+              "mismatches": 0
+            },
+            {
+              "p": 41,
+              "n": 210,
+              "mismatches": 0
+            },
+            {
+              "p": 43,
+              "n": 210,
+              "mismatches": 0
+            },
+            {
+              "p": 47,
+              "n": 210,
+              "mismatches": 0
+            }
+          ]
+        },
+        "fourth_roots_verified_r4_eq_d": 47040,
+        "quartic_trials_total": 6473,
+        "seconds": 7.367162085
+      },
+      {
+        "name": "AA2_seed3003_zeta8^5_randroots_sigma_random",
+        "seed": 3003,
+        "zeta8_index_j_(zeta8=zeta^(j*2^(s-3)))": 5,
+        "random_i_power_on_each_fourth_root": true,
+        "sigma_mode": "Random",
+        "rows_whose_sigma_differs_from_main_run": 1600,
+        "values_identical_to_main_run": true,
+        "vs_recorded": {
+          "evaluations_compared": 1680,
+          "mismatches": 0,
+          "equal": 1680,
+          "my_values_not_in_Fp": 0,
+          "first_mismatches": [],
+          "per_prime": [
+            {
+              "p": 17,
+              "n": 210,
+              "mismatches": 0
+            },
+            {
+              "p": 19,
+              "n": 210,
+              "mismatches": 0
+            },
+            {
+              "p": 29,
+              "n": 210,
+              "mismatches": 0
+            },
+            {
+              "p": 31,
+              "n": 210,
+              "mismatches": 0
+            },
+            {
+              "p": 37,
+              "n": 210,
+              "mismatches": 0
+            },
+            {
+              "p": 41,
+              "n": 210,
+              "mismatches": 0
+            },
+            {
+              "p": 43,
+              "n": 210,
+              "mismatches": 0
+            },
+            {
+              "p": 47,
+              "n": 210,
+              "mismatches": 0
+            }
+          ]
+        },
+        "fourth_roots_verified_r4_eq_d": 47040,
+        "quartic_trials_total": 6468,
+        "seconds": 7.343924031
+      },
+      {
+        "name": "AA3_seed4004_zeta8^7_randroots_sigma_first",
+        "seed": 4004,
+        "zeta8_index_j_(zeta8=zeta^(j*2^(s-3)))": 7,
+        "random_i_power_on_each_fourth_root": true,
+        "sigma_mode": "First",
+        "rows_whose_sigma_differs_from_main_run": 0,
+        "values_identical_to_main_run": true,
+        "vs_recorded": {
+          "evaluations_compared": 1680,
+          "mismatches": 0,
+          "equal": 1680,
+          "my_values_not_in_Fp": 0,
+          "first_mismatches": [],
+          "per_prime": [
+            {
+              "p": 17,
+              "n": 210,
+              "mismatches": 0
+            },
+            {
+              "p": 19,
+              "n": 210,
+              "mismatches": 0
+            },
+            {
+              "p": 29,
+              "n": 210,
+              "mismatches": 0
+            },
+            {
+              "p": 31,
+              "n": 210,
+              "mismatches": 0
+            },
+            {
+              "p": 37,
+              "n": 210,
+              "mismatches": 0
+            },
+            {
+              "p": 41,
+              "n": 210,
+              "mismatches": 0
+            },
+            {
+              "p": 43,
+              "n": 210,
+              "mismatches": 0
+            },
+            {
+              "p": 47,
+              "n": 210,
+              "mismatches": 0
+            }
+          ]
+        },
+        "fourth_roots_verified_r4_eq_d": 47040,
+        "quartic_trials_total": 6388,
+        "seconds": 7.1594337
+      },
+      {
+        "name": "AA4_seed5005_zeta8^1_randroots_sigma_random",
+        "seed": 5005,
+        "zeta8_index_j_(zeta8=zeta^(j*2^(s-3)))": 1,
+        "random_i_power_on_each_fourth_root": true,
+        "sigma_mode": "Random",
+        "rows_whose_sigma_differs_from_main_run": 1597,
+        "values_identical_to_main_run": true,
+        "vs_recorded": {
+          "evaluations_compared": 1680,
+          "mismatches": 0,
+          "equal": 1680,
+          "my_values_not_in_Fp": 0,
+          "first_mismatches": [],
+          "per_prime": [
+            {
+              "p": 17,
+              "n": 210,
+              "mismatches": 0
+            },
+            {
+              "p": 19,
+              "n": 210,
+              "mismatches": 0
+            },
+            {
+              "p": 29,
+              "n": 210,
+              "mismatches": 0
+            },
+            {
+              "p": 31,
+              "n": 210,
+              "mismatches": 0
+            },
+            {
+              "p": 37,
+              "n": 210,
+              "mismatches": 0
+            },
+            {
+              "p": 41,
+              "n": 210,
+              "mismatches": 0
+            },
+            {
+              "p": 43,
+              "n": 210,
+              "mismatches": 0
+            },
+            {
+              "p": 47,
+              "n": 210,
+              "mismatches": 0
+            }
+          ]
+        },
+        "fourth_roots_verified_r4_eq_d": 47040,
+        "quartic_trials_total": 6532,
+        "seconds": 7.426212231
+      },
+      {
+        "name": "AA5_all_four_primitive_8th_roots_in_the_same_tower",
+        "seed": 5555,
+        "per_evaluation_extra_evaluations_with_zeta8_j_in_1_3_5_7_same_tower": 6720,
+        "disagreements_between_the_four_zeta8_choices": 0,
+        "values_identical_to_main_run": true,
+        "vs_recorded": {
+          "evaluations_compared": 1680,
+          "mismatches": 0,
+          "equal": 1680,
+          "my_values_not_in_Fp": 0,
+          "first_mismatches": [],
+          "per_prime": [
+            {
+              "p": 17,
+              "n": 210,
+              "mismatches": 0
+            },
+            {
+              "p": 19,
+              "n": 210,
+              "mismatches": 0
+            },
+            {
+              "p": 29,
+              "n": 210,
+              "mismatches": 0
+            },
+            {
+              "p": 31,
+              "n": 210,
+              "mismatches": 0
+            },
+            {
+              "p": 37,
+              "n": 210,
+              "mismatches": 0
+            },
+            {
+              "p": 41,
+              "n": 210,
+              "mismatches": 0
+            },
+            {
+              "p": 43,
+              "n": 210,
+              "mismatches": 0
+            },
+            {
+              "p": 47,
+              "n": 210,
+              "mismatches": 0
+            }
+          ]
+        },
+        "fourth_roots_verified_r4_eq_d": 235200,
+        "seconds": 18.054723835
+      }
+    ]
+  },
+  "negative_controls": {
+    "all_fail_as_required": true,
+    "runs": [
+      {
+        "name": "NC1_perturb_f0_plus_1_until_irreducible",
+        "description": "one coefficient of f (the constant term) changed in a copy of each row, same t and same Lagrangian key; recorded val compared",
+        "evaluations_compared": 1680,
+        "mismatches": 1583,
+        "equal_by_coincidence": 97,
+        "of_which_my_value_not_in_Fp": 0,
+        "expected_equal_by_chance_if_values_were_uniform_in_Fp_about": 57.570578545953055,
+        "perturbation_steps_total": 11062,
+        "first_mismatches": [
+          {
+            "row": 0,
+            "p": 17,
+            "L": 0,
+            "eval": 0,
+            "t": 9,
+            "mine": 10,
+            "recorded": 0
+          },
+          {
+            "row": 0,
+            "p": 17,
+            "L": 0,
+            "eval": 1,
+            "t": 12,
+            "mine": 11,
+            "recorded": 0
+          },
+          {
+            "row": 1,
+            "p": 17,
+            "L": 1,
+            "eval": 0,
+            "t": 9,
+            "mine": 3,
+            "recorded": 14
+          },
+          {
+            "row": 1,
+            "p": 17,
+            "L": 1,
+            "eval": 1,
+            "t": 12,
+            "mine": 5,
+            "recorded": 1
+          },
+          {
+            "row": 2,
+            "p": 17,
+            "L": 0,
+            "eval": 0,
+            "t": 12,
+            "mine": 0,
+            "recorded": 2
+          }
+        ],
+        "seconds": 7.342700261
+      },
+      {
+        "name": "NC2_other_stable_lagrangian_sigma",
+        "description": "sigma taken from the OTHER Frobenius-stable Lagrangian of the curve (the other codomain); recorded val of this row compared",
+        "evaluations_compared": 1680,
+        "mismatches": 1608,
+        "equal_by_coincidence": 72,
+        "of_which_my_value_not_in_Fp": 0,
+        "expected_equal_by_chance_if_values_were_uniform_in_Fp_about": 57.570578545953055,
+        "perturbation_steps_total": 0,
+        "first_mismatches": [
+          {
+            "row": 0,
+            "p": 17,
+            "L": 0,
+            "eval": 0,
+            "t": 9,
+            "mine": 14,
+            "recorded": 0
+          },
+          {
+            "row": 0,
+            "p": 17,
+            "L": 0,
+            "eval": 1,
+            "t": 12,
+            "mine": 1,
+            "recorded": 0
+          },
+          {
+            "row": 1,
+            "p": 17,
+            "L": 1,
+            "eval": 0,
+            "t": 9,
+            "mine": 0,
+            "recorded": 14
+          },
+          {
+            "row": 1,
+            "p": 17,
+            "L": 1,
+            "eval": 1,
+            "t": 12,
+            "mine": 0,
+            "recorded": 1
+          },
+          {
+            "row": 2,
+            "p": 17,
+            "L": 0,
+            "eval": 0,
+            "t": 12,
+            "mine": 6,
+            "recorded": 2
+          }
+        ],
+        "seconds": 7.257467948
+      },
+      {
+        "name": "NC3_non_stable_lagrangian_sigma",
+        "description": "sigma taken from a Lagrangian key that is not Frobenius-stable; recorded val compared",
+        "evaluations_compared": 1680,
+        "mismatches": 1680,
+        "equal_by_coincidence": 0,
+        "of_which_my_value_not_in_Fp": 1680,
+        "expected_equal_by_chance_if_values_were_uniform_in_Fp_about": 57.570578545953055,
+        "perturbation_steps_total": 0,
+        "first_mismatches": [
+          {
+            "row": 0,
+            "p": 17,
+            "L": 0,
+            "eval": 0,
+            "t": 9,
+            "mine": null,
+            "recorded": 0
+          },
+          {
+            "row": 0,
+            "p": 17,
+            "L": 0,
+            "eval": 1,
+            "t": 12,
+            "mine": null,
+            "recorded": 0
+          },
+          {
+            "row": 1,
+            "p": 17,
+            "L": 1,
+            "eval": 0,
+            "t": 9,
+            "mine": null,
+            "recorded": 14
+          },
+          {
+            "row": 1,
+            "p": 17,
+            "L": 1,
+            "eval": 1,
+            "t": 12,
+            "mine": null,
+            "recorded": 1
+          },
+          {
+            "row": 2,
+            "p": 17,
+            "L": 0,
+            "eval": 0,
+            "t": 12,
+            "mine": null,
+            "recorded": 2
+          }
+        ],
+        "seconds": 7.315327187
+      }
+    ]
+  },
+  "extra_gate_second_affine_formula_f_110111": {
+    "rows": 80,
+    "evaluations_compared_with_recorded_formula2_val": 160,
+    "mismatches_vs_formula2_val": 0,
+    "mismatches_vs_val_(formula equality)": 0,
+    "first_mismatches": []
+  },
+  "recorded_gate_booleans_counted_not_recomputed": {
+    "gate_evaluations": 160,
+    "inv_roots_true": 160,
+    "inv_zeta8_true": 160,
+    "inv_sigma_true": 160
+  },
+  "wall_seconds_total": 77.457790873
+}

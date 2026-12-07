@@ -1,0 +1,165 @@
+{
+  "format": "correspondence-assessment-draft-v1",
+  "assessment_state": "draft companion; supplied degree311 Fp5 poles and selected signed cosets locally qualified",
+  "authority": "companion artifact; not a ledger record or certificate",
+  "source": {
+    "object_uid": "EC1P192Cp192h20829656e5e9",
+    "representation_uid": null,
+    "equations": {
+      "model": "short Weierstrass",
+      "a": "6277101735386680763835789423207666416083908700390324961276",
+      "b": "2455155546008943817740293915197451784769108058161191238065"
+    },
+    "field": {
+      "characteristic": "6277101735386680763835789423207666416083908700390324961279",
+      "working_degree": 5,
+      "polynomial": "T^5-T-8"
+    },
+    "dimension": 1,
+    "subgroup_order": "6277101735386680763835789423176059013767194773182842284081"
+  },
+  "destination": {
+    "object_uid": null,
+    "representation_uid": null,
+    "equations": {
+      "model": "short Weierstrass",
+      "a": "4679462306466533085595554053439449673050831262480649301724",
+      "b": "4583243917422882878560161125735743877775646924939169702010"
+    },
+    "field": {
+      "characteristic": "6277101735386680763835789423207666416083908700390324961279",
+      "working_degree": 5,
+      "polynomial": "T^5-T-8"
+    },
+    "dimension": 1,
+    "ambient_group_order": null
+  },
+  "transformation": {
+    "kind": "elliptic_isogeny",
+    "family": "normalized Velu from supplied Fp5 cyclic kernel",
+    "degree": 311,
+    "field_of_definition": "Fp",
+    "formulas": "Four divided derivatives of D; R=ell*x-2s-2fprime*L+4f*S2, Rprime=ell-2fsecond*L+6fprime*S2-8f*S3; rational-x output uses full signed-y scale, nonrational-x output uses Field::mul(y,Rprime)",
+    "exceptional_cases": [
+      "infinity",
+      "D(x)=0 maps to infinity"
+    ],
+    "normalization": "M=Nprime*D-2*N*Dprime; exact existing polynomial certificate"
+  },
+  "obligations": {
+    "existence": {
+      "state": "supported",
+      "evidence": [
+        "../p192_degree311_quadratic_bridge_20261130/RESULTS.md"
+      ],
+      "scope": "Retained normalized degree311 map from the supplied kernel; kernel discovery not performed."
+    },
+    "explicit_construction": {
+      "state": "supported",
+      "evidence": [
+        "poles.cpp",
+        "publication/source-custody.json"
+      ],
+      "scope": "Unchanged signed jet dispatch attached to the Fp5 source, complete signed output and canonical/source/target guards."
+    },
+    "map_correctness": {
+      "state": "supported",
+      "evidence": [
+        "RESULTS.md",
+        "publication/original.tar.xz",
+        "publication/qualification.tar.xz"
+      ],
+      "scope": "All 310 nonzero supplied kernel points, infinity, \u00b1G and ten selected signed cosets; generic signed D/N/M and counted direct Velu references; fresh O2 plus full checker suite; nine artifact rejections. Shared arithmetic; not all Fp5 points."
+    },
+    "subgroup_preservation": {
+      "state": "supported",
+      "evidence": [
+        "publication/original-summary.json",
+        "../p192_degree311_signed_extension_jet_20261130/RESULTS.md"
+      ],
+      "scope": "Generator r-subgroup check and selected coset image equalities; prior degree-coprimality/certificate scope retained, not a new all-input theorem."
+    },
+    "computational_advantage": {
+      "state": "unknown",
+      "evidence": [
+        "RESULTS.md"
+      ],
+      "scope": "Guarded pole624M/622A/0I versus generic160M/158A/0I: regression retained. Selected finite coset654M/636A/1I versus generic947M/938A/1I. API calls with operand-dependent internals, not physical speed ratios."
+    },
+    "scaling_support": {
+      "state": "unknown",
+      "evidence": [],
+      "scope": "Fixed degree311 supplied map and 323 inputs; no asymptotic or walk advantage."
+    }
+  },
+  "preservation_certificate": {
+    "identity": "Retained normalized rational-map certificate; exact signed candidate/generic/direct equality on323 fixed inputs",
+    "kernel_intersection": "Degree311 prior restriction argument retained; this run covers every supplied nonzero kernel point",
+    "recovery_map": null,
+    "scalar_multiplier": null,
+    "proof_artifact": "publication/original.tar.xz"
+  },
+  "cost_comparison": {
+    "workload": "Each complete suite has323 main candidate/generic/direct triples, one extra wrong-derivative candidate, and four throwing candidate invocations. Original, fresh and successful checker are three separately charged suites.",
+    "baseline": "Unchanged generic signed D/N/M and separately counted direct Velu on identical coordinates",
+    "units": [
+      "base arithmetic calls",
+      "extension Field API calls",
+      "constant-product subset of multiplication",
+      "instrumented candidate conversions",
+      "source-derived generic conversions",
+      "group/comparison invocations",
+      "opaque setup/rejection invocations",
+      "native descriptive resource receipts"
+    ],
+    "construction": "Full supplied-kernel/map reconstruction, inherited Fp2 bridge, separate Fp5 attachment, jet constants and coordinate construction retained; kernel discovery unpriced.",
+    "verification": "Complete signed scope, five live controls, one full checker recomputation and nine preflight corruption rejections; shared field/group primitives.",
+    "recovery": "Full-order Round72 selector and scalar extraction absent.",
+    "memory_and_data": "Native wait4 CPU/wall/RSS, argv, exits and exact raw manifests in both archives.",
+    "uncertainty": "All12 finite outputs rational; arbitrary Fp5 nonkernel points/dense extension outputs untested. Exception-lost work opaque, not zero; no setup amortization or timing inference."
+  },
+  "protocol": {
+    "parameter_scope": "PROTOCOL.md",
+    "sample_selection": "fixed before execution",
+    "stopping_rules": "CPU0,180 seconds/2GiB per command; failures retained",
+    "hardware_manifest": "benchmarks/records/20261130T2007Z-p192-degree311-fp5-poles.json",
+    "execution_route": "native local original/fresh wrappers under existing owner authorization"
+  },
+  "exploration_boundary": {
+    "families": [
+      "All nonzero points of the supplied Fp5 kernel",
+      "Infinity and \u00b1G",
+      "\u00b1(G+Kj), j=1,2,17,155,310"
+    ],
+    "parameters": "fixed before execution",
+    "completed_scope": "Original323 rows, fresh323 rows, complete checker323 rows and9 required artifact rejections; fresh schedule ended20:09:15Z",
+    "completeness_claim": "supplied nonzero kernel only; not all Fp5 points or scalar labels"
+  },
+  "composition": {
+    "edge_ids": [],
+    "junction_compatibility": "Existing source/codomain model retained; no new same-curve return",
+    "weakest_open_obligation": "Coordinate-constructed descending Fr circuit or cheaper graph-dependent signed index selector"
+  },
+  "sources": [
+    "PROTOCOL.md",
+    "RESULTS.md",
+    "RESULTS.pdf",
+    "publication/RESULT_INPUTS.sha256",
+    "publication/source-custody.json",
+    "https://github.com/isogeny-labs/crypto/pull/6144",
+    "https://cs.uwaterloo.ca/~eschost/publications/BoMoSaSc06.pdf",
+    "https://arxiv.org/pdf/2306.16072",
+    "../cm-isogeny-attack-20261107/round49-p192/report.md",
+    "../cm-isogeny-attack-20261107/round52-p192/report.md",
+    "../cm-isogeny-attack-20261107/round60-p192/cross-norm-proof.md"
+  ],
+  "open_obligations": [
+    "Arbitrary nonkernel Fp5 coordinate/output coverage",
+    "Physical matched workload costs including setup, conversion and verification",
+    "Kernel discovery and opaque arithmetic/allocation internals",
+    "Cheap same-curve CM action and full quotient-walk accounting",
+    "Round49 coordinate-built descending Fr circuit with actual degree/domain guarantees, or graph-dependent transverse response/index selection retaining sign; full-order scalar extraction"
+  ],
+  "recommended_next_action": "Review prior coordinate-selector mechanisms before specifying a new discriminating test. Round49 already removes dense expansion conditionally; its fixture knows k. Round60 compressed base loses Q/-Q information. No new coordinate-only selector is supplied by this evaluator qualification.",
+  "official_status_change": "none"
+}

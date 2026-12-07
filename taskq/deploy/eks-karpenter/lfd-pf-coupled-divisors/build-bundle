@@ -1,0 +1,165 @@
+#!/usr/bin/env bash
+# Build the exact protocol-pinned instrument while retaining its later metadata closure.
+set -euo pipefail
+[[ $# == 4 ]] || {
+  echo 'usage: build-bundle METADATA_DIR INSTRUMENT_DIR METADATA_REVISION NEW_OUTPUT_DIR' >&2
+  exit 2
+}
+metadata_dir=$(realpath "$1")
+instrument_dir=$(realpath "$2")
+metadata_revision=$3
+requested_output=$4
+[[ "$metadata_revision" =~ ^[0-9a-f]{40}$ ]]
+[[ $(git -C "$metadata_dir" rev-parse HEAD) == "$metadata_revision" ]]
+[[ -z $(git -C "$metadata_dir" status --porcelain --untracked-files=no) ]]
+[[ -z $(git -C "$instrument_dir" status --porcelain --untracked-files=no) ]]
+[[ ! -e "$requested_output" ]] || { echo "output already exists: $requested_output" >&2; exit 2; }
+
+mode=taskq/deploy/eks-karpenter/lfd-pf-coupled-divisors
+launcher=taskq/deploy/eks-karpenter
+workflow=.github/workflows/lfd-pf-coupled-divisors.yml
+study=research/lfd_pf_coupled_divisors_20261202
+protocol=$study/protocol.json
+example=examples/lfd_pf_coupled_divisors.rs
+for path in "$workflow" "$mode/build-bundle" "$mode/run" "$mode/verify-artifacts" \
+  "$mode/Dockerfile" "$mode/publish-image" "$mode/RESUME.md" "$mode/test-run.sh" \
+  "$mode/rustc-shim" "$mode/deployment-amendment.json" \
+  "$launcher/submit-job" "$launcher/README.md" \
+  "$protocol" "$study/PROTOCOL.md" "$study/README.md"; do
+  [[ -e "$metadata_dir/$path" ]] || { echo "missing metadata input: $path" >&2; exit 2; }
+done
+for path in Cargo.toml Cargo.lock src "$example" crates isogeny_algos tools/factor-base \
+  tools/volcano-cli research/pencil_large_prime_20261029; do
+  [[ -e "$instrument_dir/$path" ]] || { echo "missing instrument input: $path" >&2; exit 2; }
+done
+cmp "$0" "$metadata_dir/$mode/build-bundle"
+jq -e '
+  .schema=="lfd-pf-coupled-divisors-deployment-amendment/v1"
+  and .timing=="before the first native L2 pilot panel"
+  and .scientific_data_inspected==false
+  and .revised_request=={cpu:4,memory:"16Gi",instance_type:"m8a.2xlarge"}
+  and .unchanged.scientific_worker_cpus==1
+  and .unchanged.seconds==1800 and .unchanged.isolation_profile=="l2"
+  and .unchanged.retries==0
+  and .build_contract==["cargo","+1.99.1","build","--locked","--release",
+    "--no-default-features","--target","x86_64-unknown-linux-musl","--example",
+    "lfd_pf_coupled_divisors"]
+' "$metadata_dir/$mode/deployment-amendment.json" >/dev/null
+
+instrument_revision=$(jq -er '.freeze.commit' "$metadata_dir/$protocol")
+[[ "$instrument_revision" =~ ^[0-9a-f]{40}$ ]]
+[[ $(git -C "$instrument_dir" rev-parse HEAD) == "$instrument_revision" ]]
+jq -e --arg revision "$instrument_revision" \
+  --arg amendment "pre-data-l2-floor-and-memory-fit-20261202" '
+  .schema=="experiment.protocol/v1"
+  and .protocol_id=="lfd-pf-coupled-divisors-pilot-v1"
+  and .freeze.status=="frozen"
+  and .freeze.filed_before_affected_data==true
+  and (.freeze.protocol_sha256|test("^[a-f0-9]{64}$"))
+  and (.arms|length)>0
+  and all(.arms[]; .instrument.commit==$revision)
+  and all(.arms[]; any(.instrument.build[];
+    .==["cargo","+1.99.1","build","--locked","--release","--no-default-features",
+      "--target","x86_64-unknown-linux-musl","--example","lfd_pf_coupled_divisors"]))
+  and any(.amendments[]; (.id // .amendment_id)==$amendment)
+' "$metadata_dir/$protocol" >/dev/null
+analysis_sha=$(sha256sum "$instrument_dir/$example" | cut -d' ' -f1)
+[[ "$analysis_sha" == "$(jq -er '.analysis_plan.script.sha256' "$metadata_dir/$protocol")" ]] || {
+  echo 'frozen analysis script hash does not match the protocol-pinned instrument checkout' >&2
+  exit 2
+}
+
+mkdir -p "$requested_output"
+output=$(realpath "$requested_output")
+mkdir -p "$output/bin" "$output/metadata" "$output/instrument"
+install -m555 "$metadata_dir/$mode/run" "$output/run"
+install -m555 "$metadata_dir/$mode/verify-artifacts" "$output/verify-artifacts"
+install -m555 "$metadata_dir/$mode/rustc-shim" "$output/bin/rustc"
+install -m444 "$metadata_dir/$mode/deployment-amendment.json" "$output/metadata/deployment-amendment.json"
+install -m444 "$metadata_dir/$protocol" "$output/metadata/protocol.json"
+install -m444 "$metadata_dir/$study/PROTOCOL.md" "$output/metadata/PROTOCOL.md"
+install -m444 "$metadata_dir/$study/README.md" "$output/metadata/README.md"
+
+(
+  cd "$metadata_dir"
+  git ls-files -z -- "$workflow" "$mode" "$study" "$launcher/submit-job" "$launcher/README.md" \
+    | sort -z | xargs -0 sha256sum
+) > "$output/metadata-source.sha256"
+(
+  cd "$instrument_dir"
+  git ls-files -z -- Cargo.toml Cargo.lock build.rs src "$example" crates isogeny_algos \
+    tools/factor-base tools/volcano-cli research/pencil_large_prime_20261029 \
+    | sort -z | xargs -0 sha256sum
+) > "$output/instrument-source.sha256"
+(cd "$metadata_dir" && sha256sum -c "$output/metadata-source.sha256") > "$output/metadata-source-readback.txt"
+(cd "$instrument_dir" && sha256sum -c "$output/instrument-source.sha256") > "$output/instrument-source-readback.txt"
+
+export CARGO_BUILD_JOBS=2
+export CARGO_TARGET_DIR="$instrument_dir/target"
+export RUSTFLAGS='-C target-cpu=x86-64'
+# The experiment binary consumes this at compile time. Runtime containers are
+# intentionally not source checkouts and must not infer identity from `.git`.
+export LFD_SOURCE_COMMIT="$instrument_revision"
+started=$(date -u +%FT%TZ)
+start_ns=$(date +%s%N)
+set +e
+/usr/bin/time -f '{"wall_seconds":%e,"user_seconds":%U,"system_seconds":%S,"max_rss_kib":%M,"exit_code":%x}' \
+  -o "$output/build-cost.json" \
+  cargo +1.99.1 build --manifest-path "$instrument_dir/Cargo.toml" --locked --release \
+    --no-default-features --target x86_64-unknown-linux-musl \
+    --example lfd_pf_coupled_divisors \
+    > "$output/build.stdout" 2> "$output/build.stderr"
+build_status=$?
+set -e
+printf '%s\n' "$build_status" > "$output/build-EXIT_CODE.txt"
+[[ "$build_status" == 0 ]]
+end_ns=$(date +%s%N)
+finished=$(date -u +%FT%TZ)
+install -m555 \
+  "$CARGO_TARGET_DIR/x86_64-unknown-linux-musl/release/examples/lfd_pf_coupled_divisors" \
+  "$output/bin/lfd-pf-coupled-divisors"
+file "$output/bin/lfd-pf-coupled-divisors" > "$output/binary-file.txt"
+grep -Eq 'statically linked|static-pie linked' "$output/binary-file.txt"
+if readelf -l "$output/bin/lfd-pf-coupled-divisors" | grep -q INTERP; then
+  echo 'instrument must be a static musl executable' >&2
+  exit 2
+fi
+rustc +1.99.1 --version --verbose > "$output/instrument/rustc-version.txt"
+printf '%s\n' "$instrument_revision" > "$output/instrument/source-commit.txt"
+
+"$output/bin/lfd-pf-coupled-divisors" inventory \
+  > "$output/inventory.json" 2> "$output/inventory.stderr"
+jq -e '.schema=="lfd-pf-coupled-inventory/v1"' "$output/inventory.json" >/dev/null
+(cd "$metadata_dir" && sha256sum -c "$output/metadata-source.sha256") > "$output/metadata-source-after.txt"
+(cd "$instrument_dir" && sha256sum -c "$output/instrument-source.sha256") > "$output/instrument-source-after.txt"
+[[ -z $(git -C "$metadata_dir" status --porcelain --untracked-files=no) ]]
+[[ -z $(git -C "$instrument_dir" status --porcelain --untracked-files=no) ]]
+
+binary_sha=$(sha256sum "$output/bin/lfd-pf-coupled-divisors" | cut -d' ' -f1)
+protocol_file_sha=$(sha256sum "$output/metadata/protocol.json" | cut -d' ' -f1)
+protocol_sha=$(jq -er '.freeze.protocol_sha256' "$output/metadata/protocol.json")
+amendment_sha=$(sha256sum "$output/metadata/deployment-amendment.json" | cut -d' ' -f1)
+metadata_manifest_sha=$(sha256sum "$output/metadata-source.sha256" | cut -d' ' -f1)
+instrument_manifest_sha=$(sha256sum "$output/instrument-source.sha256" | cut -d' ' -f1)
+jq -n --arg metadata_revision "$metadata_revision" --arg instrument_revision "$instrument_revision" \
+  --arg protocol "$protocol_sha" --arg protocol_file "$protocol_file_sha" \
+  --arg binary "$binary_sha" --arg analysis "$analysis_sha" --arg amendment "$amendment_sha" \
+  --arg metadata_manifest "$metadata_manifest_sha" --arg instrument_manifest "$instrument_manifest_sha" \
+  --arg rustc "$(rustc +1.99.1 --version | head -1)" --arg started "$started" --arg finished "$finished" \
+  --argjson elapsed_ns "$((end_ns-start_ns))" \
+  '{schema:"lfd-pf-coupled-divisors-build/v1",
+    source_repository:"https://github.com/isogeny-labs/crypto",
+    metadata_revision:$metadata_revision,instrument_revision:$instrument_revision,
+    protocol_sha256:$protocol,protocol_file_sha256:$protocol_file,
+    metadata_source_manifest_sha256:$metadata_manifest,
+    instrument_source_manifest_sha256:$instrument_manifest,
+    analysis_script_sha256:$analysis,deployment_amendment_sha256:$amendment,binary_sha256:$binary,
+    target:"x86_64-unknown-linux-musl",architecture:"linux/amd64",default_features:false,
+    compiler:$rustc,build_started_at:$started,build_finished_at:$finished,build_elapsed_ns:$elapsed_ns,
+    scientific_run_executed:false,signed_pcc:false}' > "$output/build-info.json"
+(
+  cd "$output"
+  : > bundle.sha256
+  mapfile -d '' files < <(find . -type f ! -name bundle.sha256 -printf '%P\0' | sort -z)
+  for file in "${files[@]}"; do sha256sum "$file" >> bundle.sha256; done
+)

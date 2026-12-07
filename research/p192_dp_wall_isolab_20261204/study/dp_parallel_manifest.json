@@ -1,0 +1,60 @@
+{
+  "schema": "isogeny-labs/experiment-seeds/v1 + experiment.protocol.amendment/v1",
+  "version": 4,
+  "study": "p192-dp-wall-v4",
+  "date": "2026-11-29",
+  "frozen": "before the full run; committed with this file",
+  "builds_on": "deg513_rho_dp_amendment.json (v3, sha256 ff19bdd69e897f96e44bd5296314728e56c064fe20f7e2b33491a4d93c3525be); v3 rows unchanged",
+  "reason": "v3 gap: DP arms simulated round-robin on one core; 'rounds' was a wall proxy, not measured parallel wall time.",
+  "instrument": {
+    "run_script": "docs/notes/p192-protocol-rerun-20261125/scripts/deg513_rho_dp_parallel.py",
+    "run_script_sha256": "85501314049dbb0c0f3a032e6f06946d94c76cb1bb75798e018a876272842856",
+    "analysis_script": "docs/notes/p192-protocol-rerun-20261125/scripts/analyze_dp_parallel.py",
+    "analysis_script_sha256": "56b7417d90b90b8c9a217f631dffa19c04c5f7f21917eba4aefe73300b32bf92"
+  },
+  "master_seed_hex": "e58196c128157028077bc3a2f619b368",
+  "master_seed_origin": "first 32 hex of sha256('isogeny-labs/p192-dp-wall/v1')",
+  "prng": {
+    "algorithm": "CPython random.Random (MT19937)",
+    "python": "3.13",
+    "seeding": "random.Random(int) with the child seed below"
+  },
+  "derivation": "child = int.from_bytes(sha256(UTF-8('master_seed_hex|study|label|...')).digest()[:8], 'big')",
+  "streams": {
+    "curve": "('curve', bits): ladder curve search",
+    "secret": "('secret', rung, rep): target scalar (evaluator custody)",
+    "mult": "('mult', rung, rep): R=16 walk multipliers",
+    "start": "('start', rung, rep, w): logical worker w start point and offset",
+    "order": "('order', rung, rep): arm execution order",
+    "bootstrap": "sha256(master|bootstrap): analysis resampling"
+  },
+  "sharing": "workload streams (curve, secret, mult, start) exclude the arm: all arms of a replicate share them (paired). Logical worker w always uses start stream w regardless of OS process. The ledger rung uses the ledger's committed fixture target.",
+  "custody": "ladder targets: k is derived, used once to form Q, its sha256 commitment recorded, and not passed to solvers; revealed after all rows are written and checked against every recovered log.",
+  "reproducibility": "inproc: bitwise (path, ops, k). Parallel arms race on the shared DP store: path and op counts are scheduling-dependent; reproducibility is semantic (k verified [k]G = Q and equal to the committed secret). Timing is not expected to reproduce bitwise.",
+  "replicates": 13,
+  "ladder_bits": [
+    28,
+    36,
+    40
+  ],
+  "R": 16,
+  "L": 3,
+  "ms": [
+    1,
+    2,
+    4
+  ],
+  "probe_adds": 2000000,
+  "probe_reps": 5,
+  "spawn_reps": 20,
+  "arms": "inproc, proc1a, proc1b (A/A), proc2, proc4; plus *_neg variants on the ledger rung only",
+  "scope": "m = 8 not measured (4 vCPUs; would measure oversubscription). Negation-map DP only at n = 877 (no in-walk fruitless-cycle escape; at large n it measures that defect).",
+  "isolation": "L0: local dedicated-vCPU KVM VM (4 vCPU, 1 thread/core), idle; no isolab run. Wall times are measured, not controlled.",
+  "predictions": [
+    "n = 877: parallel arms slower than inproc (S_m < 1): spawn/IPC overhead (~3-5 ms) exceeds the ~ms solve.",
+    "40 bits: S_4 > 2 and below the machine ceiling measured by the scaling probe; efficiency < 1.",
+    "rounds proxy over-predicts measured speedup at small n; the gap shrinks with n."
+  ],
+  "decision_relevance": "descriptive; counted group ops remain the gate's primary metric and the G6 decision is unchanged by wall time.",
+  "dry_run_disclosure": "Dry runs (dummy master seed 0, one 28-bit replicate) found that multiprocessing.Queue's feeder thread is GIL-starved by the CPU-bound walker (DP delivery ~100 ms late; a single worker overshot 7.4k-step solves to 50k steps). Fixed before this freeze: one Pipe per worker with synchronous send and connection.wait in the parent (single-worker overshoot now 141 steps, within the 256-step stop check). Dry-run numbers are not results."
+}

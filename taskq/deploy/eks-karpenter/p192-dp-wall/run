@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+"""One fixed, zero-retry run of the frozen P-192 DP rho parallel wall-time study on an Iso Lab
+L2 worker (workspace amendment v4, replicated under research/p192_dp_wall_isolab_20261204).
+
+Steps, all inside the pod:
+  1. check the bundle hashes and the build-info identity passed on the command line;
+  2. record the worker environment (CPU set, cgroup limits, CPU model, load);
+  3. run the frozen study script unchanged, from a fresh tree laid out as in the workspace;
+  4. run the frozen representative replay (replicate 0) and the frozen + post-hoc analyses;
+  5. write run.json and job-exit.json, hash every file into SHA256SUMS and upload the
+     output directory to ISOLAB_RESULTS_URI, whatever happened before.
+The study script's own host.isolation string is frozen text ("L0 ...") and is wrong for this
+run; environment.json is the authoritative record of where it ran.
+Usage: run SOURCE_REVISION BUILD_INFO_SHA256
+"""
+import hashlib, json, os, platform, re, resource, shutil, signal, subprocess, sys, time
+
+STUDY = "docs/notes/p192-protocol-rerun-20261125"
+NAMES = ("dp_parallel_manifest.json", "scripts/deg513_rho_dp_parallel.py", "scripts/analyze_dp_parallel.py",
+         "scripts/posthoc_dp_parallel_decomposition.py", "scripts/replay_dp_parallel.py",
+         "results/deg513_ledger.json")  # pinned by build-info.study_sha256 (build-bundle checks the pins)
+LIMITS = {"study": 1500, "replay": 600, "analysis": 300, "posthoc": 300}
+
+
+def sha(path):
+    return hashlib.sha256(open(path, "rb").read()).hexdigest()
+
+
+def die(msg):
+    raise SystemExit(f"run: {msg}")
+
+
+def read(path):
+    try:
+        return open(path).read().strip()
+    except OSError:
+        return None
+
+
+def environment():
+    models = sorted({l.split(":", 1)[1].strip() for l in open("/proc/cpuinfo") if l.startswith("model name")})
+    mem = next((l.split()[1] for l in open("/proc/meminfo") if l.startswith("MemTotal")), None)
+    return {
+        "nproc": os.cpu_count(), "affinity": sorted(os.sched_getaffinity(0)),
+        "cgroup_cpu_max": read("/sys/fs/cgroup/cpu.max"),
+        "cgroup_cpuset_effective": read("/sys/fs/cgroup/cpuset.cpus.effective"),
+        "cgroup_memory_max": read("/sys/fs/cgroup/memory.max"),
+        "cpu_models": models, "smt_active": read("/sys/devices/system/cpu/smt/active"),
+        "mem_total_kib": mem, "loadavg": read("/proc/loadavg"), "platform": platform.platform(),
+        "python": sys.version.split()[0], "hostname": platform.node(),
+        "results_uri": os.environ.get("ISOLAB_RESULTS_URI"),
+        "captured_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    }
+
+
+CHILD = None
+
+
+def on_term(signum, _frame):
+    if CHILD is not None and CHILD.poll() is None:
+        os.killpg(CHILD.pid, signal.SIGKILL)
+    raise SystemExit(128 + signum)
+
+
+def step(name, argv, cwd, out):
+    """Run one stage with a wall limit; record wall, CPU and peak RSS of its process tree."""
+    global CHILD
+    before = resource.getrusage(resource.RUSAGE_CHILDREN)
+    t0 = time.perf_counter()
+    with open(f"{out}/{name}.stdout", "w") as so, open(f"{out}/{name}.stderr", "w") as se:
+        CHILD = subprocess.Popen(argv, cwd=cwd, stdout=so, stderr=se, start_new_session=True)
+        try:
+            code = CHILD.wait(timeout=LIMITS[name])
+            timed_out = False
+        except subprocess.TimeoutExpired:
+            os.killpg(CHILD.pid, signal.SIGKILL)
+            code, timed_out = CHILD.wait(), True
+        CHILD = None
+    after = resource.getrusage(resource.RUSAGE_CHILDREN)
+    cost = {"stage": name, "argv": argv, "exit_code": code, "timed_out": timed_out,
+            "limit_seconds": LIMITS[name], "wall_seconds": time.perf_counter() - t0,
+            "user_seconds": after.ru_utime - before.ru_utime,
+            "system_seconds": after.ru_stime - before.ru_stime,
+            "max_rss_kib_children": after.ru_maxrss}
+    json.dump(cost, open(f"{out}/{name}-cost.json", "w"), indent=1)
+    if code != 0 or timed_out:
+        die(f"stage {name} failed (exit {code}, timed_out {timed_out})")
+    return cost
+
+
+def main():
+    if len(sys.argv) != 3:
+        die("usage: run SOURCE_REVISION BUILD_INFO_SHA256")
+    revision, build_sha = sys.argv[1:]
+    if not re.fullmatch(r"[0-9a-f]{40}", revision) or not re.fullmatch(r"[0-9a-f]{64}", build_sha):
+        die("bad revision or build sha")
+    bundle = os.environ.get("P192_DP_WALL_BUNDLE_DIR", "/opt/isolab/p192-dp-wall")
+    out = os.environ.get("P192_DP_WALL_OUTPUT_DIR") or os.environ["ISOLAB_OUTPUT_DIR"]
+    uri = os.environ["ISOLAB_RESULTS_URI"]
+    if not uri.startswith("s3://isolab-results-104186811093-us-east-2/runs/"):
+        die("unexpected results URI")
+    if os.path.exists(out):
+        die("output directory already exists")
+    os.makedirs(out)
+    signal.signal(signal.SIGTERM, on_term)
+    signal.signal(signal.SIGINT, on_term)
+    status, summary = 1, {}
+    try:
+        summary = execute(bundle, out, revision, build_sha)
+        status = 0
+    except SystemExit as e:
+        status = e.code if isinstance(e.code, int) else 1
+        print(e, file=sys.stderr)
+    except Exception as e:  # keep partial evidence; report the failure
+        print(f"run: {type(e).__name__}: {e}", file=sys.stderr)
+    finally:
+        json.dump({"schema": "p192.dp-wall-job-exit/v1", "exit_status": status,
+                   "source_revision": revision, "scientific_run_completed": status == 0, **summary},
+                  open(f"{out}/job-exit.json", "w"), indent=1)
+        files = sorted(os.path.relpath(os.path.join(d, f), out)
+                       for d, _, fs in os.walk(out) for f in fs if f != "SHA256SUMS")
+        with open(f"{out}/SHA256SUMS", "w") as h:
+            for f in files:
+                h.write(f"{sha(os.path.join(out, f))}  ./{f}\n")
+        if subprocess.call(["aws", "s3", "cp", f"{out}/", uri, "--recursive", "--only-show-errors"]) != 0:
+            status = 91
+    sys.exit(status)
+
+
+def execute(bundle, out, revision, build_sha):
+    lines = open(f"{bundle}/bundle.sha256").read().split("\n")
+    for line in filter(None, lines):
+        digest, path = line.split("  ", 1)
+        if sha(f"{bundle}/{path}") != digest:
+            die(f"bundle hash mismatch: {path}")
+    if sha(f"{bundle}/build-info.json") != build_sha:
+        die("build-info hash differs from the request")
+    info = json.load(open(f"{bundle}/build-info.json"))
+    if info.get("schema") != "p192.dp-wall-build/v1" or info.get("source_revision") != revision \
+            or info.get("scientific_run_executed") is not False:
+        die("build-info identity")
+    pins = info["study_sha256"]
+    for name in NAMES:
+        if sha(f"{bundle}/study/{name}") != pins[name]:
+            die(f"frozen input differs from its pin: {name}")
+    for name in ("build-info.json", "PROTOCOL.md", "source.sha256", "runtime-packages.txt"):
+        if os.path.exists(f"{bundle}/{name}"):
+            shutil.copy(f"{bundle}/{name}", out)
+    json.dump(environment(), open(f"{out}/environment-start.json", "w"), indent=1)
+
+    tree = os.path.join(os.path.dirname(os.path.abspath(out)), "p192-dp-wall-tree")
+    study = f"{tree}/{STUDY}"
+    os.makedirs(f"{study}/scripts")
+    os.makedirs(f"{study}/results")
+    for name in NAMES:
+        shutil.copy(f"{bundle}/study/{name}", f"{study}/{name}")
+    py = sys.executable
+    started = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    costs = [step("study", [py, f"{STUDY}/scripts/deg513_rho_dp_parallel.py"], tree, out)]
+    result = f"{out}/deg513_rho_dp_parallel.json"
+    shutil.copy(f"{study}/results/deg513_rho_dp_parallel.json", result)
+    json.dump(environment(), open(f"{out}/environment-end.json", "w"), indent=1)
+    costs.append(step("replay", [py, f"{STUDY}/scripts/replay_dp_parallel.py", result, f"{out}/replay.json"], tree, out))
+    costs.append(step("analysis", [py, f"{STUDY}/scripts/analyze_dp_parallel.py", result, f"{out}/analysis.json"], tree, out))
+    costs.append(step("posthoc", [py, f"{STUDY}/scripts/posthoc_dp_parallel_decomposition.py", result,
+                                  f"{out}/posthoc.json"], tree, out))
+    pins = info["study_sha256"]
+    D = json.load(open(result))
+    replay = json.load(open(f"{out}/replay.json"))
+    checks = {
+        "manifest_sha256_pinned": D["manifest_sha256"] == pins["dp_parallel_manifest.json"],
+        "not_dry_run": D["dry_run"] is False,
+        "rows": len(D["rows"]),
+        "all_rows_verified": all(r["verified"] for r in D["rows"]),
+        "reveal_all_ladder_logs_equal_committed_secret": D["reveal_all_ladder_logs_equal_committed_secret"],
+        "replay_all_as_declared": replay["all_as_declared"],
+    }
+    run = {"schema": "p192.dp-wall-run/v1", "source_revision": revision, "started_at": started,
+           "finished_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+           "result_sha256": sha(result), "checks": checks, "costs": costs,
+           "timing_scope": "time.perf_counter walls measured by the frozen script inside one L2 pod; "
+                           "stage costs are process-tree totals from getrusage"}
+    json.dump(run, open(f"{out}/run.json", "w"), indent=1)
+    if not (checks["manifest_sha256_pinned"] and checks["not_dry_run"] and checks["rows"] == 325
+            and checks["all_rows_verified"] and checks["reveal_all_ladder_logs_equal_committed_secret"]
+            and checks["replay_all_as_declared"]):
+        die(f"integrity checks failed: {checks}")
+    print(f"rows={checks['rows']} verified=true replay=true result_sha256={run['result_sha256']}")
+    return {"result_sha256": run["result_sha256"]}
+
+
+if __name__ == "__main__":
+    main()

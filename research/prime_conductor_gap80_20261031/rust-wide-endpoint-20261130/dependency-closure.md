@@ -1,0 +1,3 @@
+# Complete frozen source dependency closure
+
+[pcc:unverified] build-a misses an explicit nested Rust module; build-b then reveals a literal JSON include used by curve identity. Both failed compiler runs are fully retained. The new v3 administrative copier follows all literal include/include_str/include_bytes and explicit path attributes recursively through exact f13 Git blobs, including cfg-test dependencies. It freezes a new immutable root and hashes every copied byte; no arithmetic rewriting. The corresponding v3 build uses fresh labelc and qualification binds that binary only after successful publication. Original source/manifests and both failed builds remain unchanged. No new compilation or qualification result yet.

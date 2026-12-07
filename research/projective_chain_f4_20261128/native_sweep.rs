@@ -88,7 +88,7 @@ fn parse_u64(s: &str, label: &str) -> Result<u64, String> {
 }
 
 fn run(args: &[String]) -> Result<Value, String> {
-    if !matches!(args.len(), 6 | 7 | 8) {
+    if !matches!(args.len(), 6..=8) {
         return Err(
             "usage: projective_chain_f4_cold P T M chain|projective cancel|scalar|rank K [DEGREE] [trace]"
                 .into(),

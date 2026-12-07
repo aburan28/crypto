@@ -1,0 +1,30 @@
+{
+  "protocol_id": "PRIMEFIELD-IC-ELLIPTIC-NORMAL-CREMONA-PAIR-CODE-015",
+  "policy": "isogeny-labs/experiment-seeds/v1",
+  "master_label": "isogeny-labs/crypto/primefield-ic/elliptic-normal-cremona-pair-code/015/2026-11-30/v1",
+  "master_seed_hex": "b073cda9bcb7d6106a483feddd19bc4df49aa23f9e40add02c6c12158bf272ed",
+  "panel": "exactly the 22 Protocol-014 cells in their existing order",
+  "target_arms": [
+    "fresh",
+    "planted"
+  ],
+  "pair_order": "lexicographic increasing signed-point indices with distinct abscissa labels",
+  "streams": {
+    "degree_split": "HKDF-SHA256(master, cell_id || '/degree-split/v1'); sort eligible pair IDs by digest; positions mod 3 equal 0 are holdout",
+    "random_output": "HKDF-SHA256(master, cell_id || '/random-output/v1'); Fisher-Yates permutation within calibration and holdout strata",
+    "ideal_basis": "HKDF-SHA256(master, cell_id || '/ideal-basis/v1'); rejection-sample row-major 5x5 matrices until determinant is nonzero",
+    "nonideal_quadrics": "HKDF-SHA256(master, cell_id || '/nonideal-quadrics/v1'); dense symmetric coefficients reduced modulo p, rejecting any member of the ideal span",
+    "projective_scalars": "HKDF-SHA256(master, cell_id || '/projective-scalars/v1'); first two nonzero residues for each synthetic endpoint"
+  },
+  "predecessor": {
+    "protocol_id": "PRIMEFIELD-IC-ELLIPTIC-NORMAL-PAIR-PENCIL-DICKSON-014",
+    "result_pr": 6082,
+    "merge_commit": "9500a033722e819c27e7fa55541225bb7070feb8",
+    "merged_head": "47edcf8351d5b2cb24d6fe5ed0aedc85d2c0992d",
+    "decision": "PAIR_PENCIL_NO_COMPONENT_ADVANCE",
+    "result_sha256": "22441b32d102cc590357bcc1d60cdb249de152cfae4257c609622b95e6c524be",
+    "verification_sha256": "675e604c41857376b53d0157ee50e912d7450d01922a1368ff481f5b4acddab6"
+  },
+  "frozen_before_candidate_panel_evaluation": true,
+  "replacement_allowed": false
+}

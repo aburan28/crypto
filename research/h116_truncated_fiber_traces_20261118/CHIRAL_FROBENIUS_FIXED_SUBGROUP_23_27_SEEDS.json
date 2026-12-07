@@ -1,0 +1,51 @@
+{
+  "schema": "isogeny-labs/experiment-seeds/v1",
+  "study_id": "h116-chiral-frobenius-fixed-subgroup-23-27-006",
+  "protocol_id": "H116-CHIRAL-FROBENIUS-FIXED-SUBGROUP-23-27-006",
+  "status": "frozen-before-field-scoring",
+  "master_seed": {
+    "encoding": "32 raw bytes represented as 64 lowercase hexadecimal characters",
+    "derivation": "SHA-256 of the exact UTF-8 string isogeny-labs/crypto/h116/chiral-frobenius-fixed-subgroup/006/2026-11-30/v1",
+    "hex": "c7100b39e7590ff5637d198c8d963cceeb2adeda4b95438f2ca62a17ebdbfd8e"
+  },
+  "fixed_inputs": {
+    "cohort": "COHORT_V2.json",
+    "target_order": "curve order in COHORT_V2.json, then scalar 1 through r-1",
+    "ordered_features": 8,
+    "shuffle_replicates": 4096
+  },
+  "streams": [
+    {
+      "name": "within-curve-scalar-parity-shuffle",
+      "domain_utf8": "h116-fixed-subgroup-23-27/shuffle/v1",
+      "case_key": "domain UTF-8 || 0x00 || master seed raw bytes || replicate as u32 big-endian || curve-slug byte length as u16 big-endian || curve-slug UTF-8",
+      "child_seed": "first eight SHA-256 digest bytes interpreted as unsigned u64 big-endian",
+      "prng": "source-defined SplitMix64 with wrapping constants 0x9e3779b97f4a7c15, 0xbf58476d1ce4e5b9, 0x94d049bb133111eb",
+      "consumer": "descending Fisher-Yates shuffle of scalar parity labels within one curve",
+      "pairing": "the candidate, signature control, and cyclic-placebo control receive the same shuffled label vector in each replicate"
+    },
+    {
+      "name": "covered-bit-cyclic-placebo",
+      "domain_utf8": "h116-fixed-subgroup-23-27/placebo/v1",
+      "case_key": "domain UTF-8 || 0x00 || master seed raw bytes || curve-slug byte length as u16 big-endian || curve-slug UTF-8 || feature index as u8",
+      "child_seed": "first eight SHA-256 digest bytes interpreted as unsigned u64 big-endian",
+      "consumer": "for n covered positions, offset is zero when n is less than two and otherwise 1 + child_seed mod (n-1); assign position j the candidate bit at (j+offset) mod n",
+      "pairing": "coverage positions and class-bit marginals are preserved exactly; scalar labels are not read"
+    }
+  ],
+  "stream_receipt": {
+    "required_output": "seed-streams.tsv",
+    "rows": "all 5*4096 shuffle child seeds followed by every curve-feature placebo seed, covered count, and offset",
+    "verification": "the independent verifier recomputes every row and its SHA-256 before scoring"
+  },
+  "randomness_exclusions": [
+    "the five curves, targets, marked fibers, class census, candidate gates, rule order, tie breaks, stopping rules, and mutation cases are deterministic",
+    "no wall-clock, process, host, operating-system entropy, randomized language hash, or worker identity enters a stream",
+    "execution scheduling is not randomized and does not alter logical stream identities"
+  ],
+  "replay": {
+    "required": "bitwise-identical result, ledger, and seed-stream receipt",
+    "failed_or_empty_cases": "retained without seed replacement",
+    "independent_replication": "a deterministic replay is plumbing evidence, not an independent seed panel"
+  }
+}

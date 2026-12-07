@@ -1,0 +1,23 @@
+{
+  "status": "isolated Lean check passed",
+  "source_commit": "ba0c4d60d9a0570ca00d70fb7701560c184a99d1",
+  "source_sha256": "32ff893fbd528e50865d6bde82732c2b920890837bdda5f89db154ae229a7a59",
+  "command": "lake env lean /workspace/scratch/DynamicBudgetLogProbe.lean",
+  "log": "warning: mathlib: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/mathlib\nwarning: ECDLP: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/ECDLP\n'TensorBoundaryBounds.runtimeBudgetLog_cost_eq' depends on axioms: [propext, Classical.choice, Quot.sound]\n'TensorBoundaryBounds.runtimeBudgetLogCmd_spec' depends on axioms: [propext, Classical.choice, Quot.sound]\n'TensorBoundaryBounds.runtimeBudgetLogCmd_exact' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+  "integrated_audit": false,
+  "reuse": [
+    "eval_log2BudgetE_exact",
+    "log2BudgetE_cost_le",
+    "log2E_cost_polynomial",
+    "Ex.comp_spec"
+  ],
+  "scope": "Fixed expression/command with runtime budget sc913 has identical evaluation and expression cost to literal-budget expression; exact truncated-log result, scalar0/sc913/arrays preserved, polynomial source-cost bound.",
+  "interface": "input sc0, budget sc913, result sc1, compiler scratch >=914",
+  "excluded": [
+    "budget acquisition",
+    "integration into variable-depth chain expressions",
+    "uniform complete evaluator",
+    "full schedule constructor and ECDLP composition"
+  ],
+  "construction_review": "No charged general constructor found in reviewed resource, Copied compiler, SProg or Simulate sources; these contain syntax/execution bounds. This search is not an exhaustive library-absence claim."
+}

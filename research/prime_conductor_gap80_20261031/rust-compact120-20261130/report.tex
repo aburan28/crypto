@@ -1,0 +1,48 @@
+\documentclass[10pt]{article}
+\usepackage[margin=.75in]{geometry}
+\usepackage{amsmath,amssymb,graphicx,booktabs,hyperref,fancyvrb}
+\setlength{\emergencystretch}{2em}
+\input{observed-values.tex}
+\begin{document}
+\title{A 120-bit prime compact-isogeny candidate: actual construction and replay}
+\author{Synthetic ordinary CM19 instance; global conductor review pending}
+\date{2026-11-30}\maketitle
+\noindent Exact GP primality, both point counts, ordinary trace/discriminant, CM5 self-endomorphism and nonstable kernel checks passed for
+\[
+\ell=\PrimeDegree,\qquad q=\SubgroupOrder.
+\]
+\noindent The field prime is\par\smallskip
+\noindent\texttt{\small\PrimeField}\par\smallskip
+\noindent The frozen Rust filter first joint survivor has index \SearchIndex. The complete search transcript retains every attempted candidate and every omitted $p$ test as a null flag. Fixed-base MR was a filter; independent GP supplied the exact prime checks.
+
+\medskip\noindent Let $T:y^2=x^3+a_Tx+b_T$ and $E=T^{(2)}$. The actual source orders are checked against
+\[
+p=5\ell^2-\ell+1,\quad \#T=5\ell^2,\quad\#E=5\ell^2-2\ell+4,
+\quad t_E^2-4p=-19\ell^2.
+\]
+\noindent The unchanged Rust constructor emitted \NativeImages{} actual nonkernel images. Independent GP checked all \MillerSteps{} actual Miller instructions, every image's function/root/norm/dual-projection tuple, and \CorruptRoots{} altered-root rejections.
+\begin{center}\includegraphics[width=.95\linewidth]{replay-coverage.pdf}\end{center}
+\noindent The compact target means the pointed smooth normalization of
+\[
+2C^2=X^3+a_TX+b_T,\quad (A+sB)^\ell=f_{\ell,K}(X,sC),
+\quad A^2-2B^2=-(X-x_K),\quad s^2=2.
+\]
+\noindent Its explicit dual projection is $(X,C,A,B)\mapsto(2X,4C)$. The circuit is monic in the local parameter $t=-x/y$. Point tests certify their declared coordinates; the general normalization/twist/dual-kernel/End argument retains independent mathematical-review obligations. Conventional target Weierstrass coefficients remain uncomputed.
+
+\medskip\noindent\textbf{Scope.} This is a 120-bit prime degree with evaluated compact coordinates, not an independently certified 120-bit conductor gap. The canonical completed conventional crossing remains 44 bits. The ECDLP subgroup is 32 bits; this trial has no endpoint solver or scalar benchmark. No speedup, world-record, security or original-goal-completion claim. [pcc:unverified]
+\newpage
+\section*{Exact coordinate example and custody}
+\noindent The complete 32 tuples and every circuit instruction are in the whole raw archive. The first tuple is reproduced below; the dual projection is checked against $[\ell]P$.
+\VerbatimInput[fontsize=\scriptsize]{coordinates.txt}
+\noindent Build, filter controls, search, exact generation, independent source validation, unchanged native evaluation, literal encoding, GP replay and wrapper all exited zero. Scientific stderr is empty; build stderr retains ordinary compiler diagnostics. Source 04ad334d6a was clean and remote-matched. Actual stage bounds were 20:21:47Z--20:21:53Z; execution receipts include compilation and are not admitted performance measurements.
+
+\medskip\noindent Native API counters include \MillerCalls{} Miller-step calls. Complete setup/total counters remain in evidence.json and native-result.json; nested Fp/Fp2/group/power counters overlap and are unpriced. No bit-work estimate is inferred.
+
+\medskip\noindent Whole raw archive: \RawBytes{} bytes. SHA-256:\par\smallskip
+\noindent\texttt{\scriptsize\RawHash}\par\smallskip
+\noindent Every archived member hash and the exact deterministic repack passed. The archive contains all candidate events, source certificates, 32 native results/partials, 218-step circuit, independent replay, commands, UTC/statuses, source/binary/input pins and the explicitly open post-command benchmark-record snapshot. Final record closure is retained separately in Git. Owner-authorized whole Git custody is used; no S3 upload is claimed.
+
+\medskip\noindent\textbf{Reproduction.} Extract the whole archive into a fresh directory and check its root SHA256SUMS. Source.sha256 binds the pre-execution protocol, locked Rust filter and reused native/encoder sources. Rebuild the filter offline with the frozen lock or inspect its retained binary hash. Replaying a stage requires exclusive new outputs; do not overwrite original evidence. All report values are literal producer/certificate copies; Python supplies metadata and layout only.
+
+\medskip\noindent\textbf{Sources.} Existing actual 80 native/source/auditor controls; Donnelly2003\S2.2pp32--34, arbitrary-field Pic0/Kummer dual description; Sutherland, \emph{Isogeny volcanoes}, arXiv1208.5370v3\S\S2.7--2.9/Theorem7; MIT2022 Lecture13, ordinary endomorphism algebra and order divisibility. Existing primary-source receipts were directly read, with KB unavailable (tools absent/wrapper127). These sources support the retained argument, not independent instance sign-off. Matched 120 endpoint measurements require separately qualified cases and a frozen budget.
+\end{document}

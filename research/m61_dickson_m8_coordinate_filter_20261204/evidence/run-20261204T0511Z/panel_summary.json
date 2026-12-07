@@ -1,0 +1,179 @@
+{
+  "build_manifest_sha256": "6b8acc41f17fe8652523ca034ffffaeeb6b3f5abdb38514aa0d16860d2966acf",
+  "calls": [
+    {
+      "call": {
+        "command": [
+          "/workspace/isogeny-labs-crypto-filter-result/research/m61_dickson_m8_coordinate_filter_20261204/evidence/run-20261204T0511Z/qualifier/verifier",
+          "--self-check"
+        ],
+        "error": null,
+        "peak_rss_kib": 1284,
+        "returncode": 0,
+        "rlimit_as_bytes": 536870912,
+        "schema": "m61-m8-coordinate-filter-child-call/v1",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "6bbf62cd60e33d9e9a862b98d37aea0b68251812cdda02136b766e4b9861606c",
+        "system_cpu_ns": 0,
+        "thread_env": {
+          "OMP_NUM_THREADS": "1",
+          "RAYON_NUM_THREADS": "1"
+        },
+        "timed_out": false,
+        "user_cpu_ns": 1272000,
+        "wall_limit_seconds": 10,
+        "wall_ns": 5541822
+      },
+      "name": "qualifier_self_check"
+    },
+    {
+      "call": {
+        "command": [
+          "/tmp/m8_filter_result_producer_release/release/m61-dickson-m8-coordinate-filter-producer",
+          "--self-check"
+        ],
+        "error": null,
+        "peak_rss_kib": 1180,
+        "returncode": 0,
+        "rlimit_as_bytes": 536870912,
+        "schema": "m61-m8-coordinate-filter-child-call/v1",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "56f5ed7c3cf982a5cdf6d6101e2d5b9afe50817bf332cddec1b0a9efbe00865a",
+        "system_cpu_ns": 0,
+        "thread_env": {
+          "OMP_NUM_THREADS": "1",
+          "RAYON_NUM_THREADS": "1"
+        },
+        "timed_out": false,
+        "user_cpu_ns": 1132000,
+        "wall_limit_seconds": 10,
+        "wall_ns": 5431997
+      },
+      "name": "producer_self_check"
+    },
+    {
+      "call": {
+        "command": [
+          "/tmp/m8_filter_result_producer_release/release/m61-dickson-m8-coordinate-filter-producer",
+          "/tmp/m8_filter_result_census.json"
+        ],
+        "error": null,
+        "peak_rss_kib": 6692,
+        "returncode": 0,
+        "rlimit_as_bytes": 536870912,
+        "schema": "m61-m8-coordinate-filter-child-call/v1",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "a97f6511fca643b21d397bf63b92131e43466f8665869f19336febe656ce3520",
+        "system_cpu_ns": 0,
+        "thread_env": {
+          "OMP_NUM_THREADS": "1",
+          "RAYON_NUM_THREADS": "1"
+        },
+        "timed_out": false,
+        "user_cpu_ns": 16767000,
+        "wall_limit_seconds": 10,
+        "wall_ns": 18595851
+      },
+      "name": "producer"
+    },
+    {
+      "call": {
+        "command": [
+          "/workspace/isogeny-labs-crypto-filter-result/research/m61_dickson_m8_coordinate_filter_20261204/evidence/run-20261204T0511Z/qualifier/verifier",
+          "/workspace/isogeny-labs-crypto-filter-result/research/m61_dickson_m8_coordinate_filter_20261204/evidence/run-20261204T0511Z/calls/producer.stdout",
+          "/tmp/m8_filter_result_census.json"
+        ],
+        "error": null,
+        "peak_rss_kib": 7684,
+        "returncode": 0,
+        "rlimit_as_bytes": 536870912,
+        "schema": "m61-m8-coordinate-filter-child-call/v1",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "a7210665afa38399c053d5e57a54a8bdb19676e097d35538ae981159bb65669b",
+        "system_cpu_ns": 0,
+        "thread_env": {
+          "OMP_NUM_THREADS": "1",
+          "RAYON_NUM_THREADS": "1"
+        },
+        "timed_out": false,
+        "user_cpu_ns": 23965000,
+        "wall_limit_seconds": 10,
+        "wall_ns": 26017674
+      },
+      "name": "verifier"
+    },
+    {
+      "call": {
+        "command": [
+          "/workspace/isogeny-labs-crypto-filter-result/research/m61_dickson_m8_coordinate_filter_20261204/evidence/run-20261204T0511Z/qualifier/verifier",
+          "--mutation-copy",
+          "/workspace/isogeny-labs-crypto-filter-result/research/m61_dickson_m8_coordinate_filter_20261204/evidence/run-20261204T0511Z/calls/producer.stdout",
+          "/workspace/isogeny-labs-crypto-filter-result/research/m61_dickson_m8_coordinate_filter_20261204/evidence/run-20261204T0511Z/calls/mutated_receipt.json"
+        ],
+        "error": null,
+        "peak_rss_kib": 1284,
+        "returncode": 0,
+        "rlimit_as_bytes": 536870912,
+        "schema": "m61-m8-coordinate-filter-child-call/v1",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "adb0a73a8a70dcbf4230cb892c5619153fe4fecc4e83c0b8473ffaf473bf23cd",
+        "system_cpu_ns": 0,
+        "thread_env": {
+          "OMP_NUM_THREADS": "1",
+          "RAYON_NUM_THREADS": "1"
+        },
+        "timed_out": false,
+        "user_cpu_ns": 1339000,
+        "wall_limit_seconds": 10,
+        "wall_ns": 6304003
+      },
+      "name": "mutation_copy"
+    },
+    {
+      "call": {
+        "command": [
+          "/workspace/isogeny-labs-crypto-filter-result/research/m61_dickson_m8_coordinate_filter_20261204/evidence/run-20261204T0511Z/qualifier/verifier",
+          "/workspace/isogeny-labs-crypto-filter-result/research/m61_dickson_m8_coordinate_filter_20261204/evidence/run-20261204T0511Z/calls/mutated_receipt.json",
+          "/tmp/m8_filter_result_census.json"
+        ],
+        "error": null,
+        "peak_rss_kib": 7748,
+        "returncode": 1,
+        "rlimit_as_bytes": 536870912,
+        "schema": "m61-m8-coordinate-filter-child-call/v1",
+        "stderr_sha256": "414a671942a1638226d633159f6cf2b170ac93040c713552bbd120135a5c5cb1",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "system_cpu_ns": 0,
+        "thread_env": {
+          "OMP_NUM_THREADS": "1",
+          "RAYON_NUM_THREADS": "1"
+        },
+        "timed_out": false,
+        "user_cpu_ns": 24537000,
+        "wall_limit_seconds": 10,
+        "wall_ns": 25715275
+      },
+      "name": "mutation_refusal"
+    }
+  ],
+  "custody_valid": true,
+  "input_sha256": "8aaa84d1abc6d8082348c9a62902377468d95e01661f1e0560af022b3d214cd1",
+  "mutation_receipt_sha256": "c32fcd85b023aff6a885f8a9a97e357f74e5cb5d7bbfd898c1fe1f385f1cd84f",
+  "mutation_refusal_stderr_sha256": "414a671942a1638226d633159f6cf2b170ac93040c713552bbd120135a5c5cb1",
+  "post_call_manifest_sha256": "99ebdc38188e44d557823da514d68325ab11ebbd34e4b2b8cd2e130b54c40910",
+  "pre_call_manifest_sha256": "0b4955f38e580853f182d9784d3322b11844345690b51475133beb128e9e6d51",
+  "producer_binary_sha256": "bb139d154a9f2d2add5ae63bbac7167fcc7678cba69aaf841543019fdfa4ef1b",
+  "producer_stdout_sha256": "a97f6511fca643b21d397bf63b92131e43466f8665869f19336febe656ce3520",
+  "qualifier_sha256": "88941f213e4b2ac090ccb0b7120c8a855fdf7384a6f76b33707dcb69a6c08f0e",
+  "reason": null,
+  "schema": "m61-m8-coordinate-filter-panel/v1",
+  "source_head": "4d583cb6e38f7c3d7c0a1fa195bc9a6450d8c801",
+  "source_sha256": {
+    "producer": "d6a4135494baa995c15d5a068062ce33ac44dddc49d11e86243f58d9d439d7a0",
+    "runner": "0654bf2e22f229e63c6d5d9127a32543f55c31ecf9543106b3c946bfbc9c1c01",
+    "verifier": "9e2445499b7c961aebe137b5475771d31bd129d684a3dfd6f85c493a548812c2"
+  },
+  "status": "verified_complete",
+  "verifier_binary_sha256": "88941f213e4b2ac090ccb0b7120c8a855fdf7384a6f76b33707dcb69a6c08f0e",
+  "verifier_stdout_sha256": "a7210665afa38399c053d5e57a54a8bdb19676e097d35538ae981159bb65669b"
+}

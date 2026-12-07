@@ -1,0 +1,15 @@
+schema=pplus-s5-resource-cap/v1
+command=["taskset", "-c", "0", "script", "-q", "-e", "-c", "env ELAN_HOME=/dev/shm/pplus-s5-elan PATH=/dev/shm/pplus-s5-elan/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin TMPDIR=/dev/shm/pplus-s5-tmp LEAN_NUM_THREADS=1 lake build", "../evidence-local/attempt-02/lean-build.typescript"]
+rss_cap_scope=each_individual_process
+aggregate_scope=complete_process_tree_current_samples
+rss_cap_bytes=1073741824
+timeout_seconds=600
+poll_interval_millis=10
+peak_process_count=3
+peak_aggregate_rss_bytes=631595008
+peak_largest_process_rss_bytes=517865472
+elapsed_millis=566
+termination=exit
+exit_code=Some(0)
+exit_signal=None
+cap_pass=1

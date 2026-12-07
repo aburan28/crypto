@@ -1,0 +1,25 @@
+{
+  "status": "isolated Lean check passed",
+  "source_commit": "ba0c4d60d9a0570ca00d70fb7701560c184a99d1",
+  "source_sha256": "0898e093f92a8205e79eec920198052d18b2682e93863253fb34c564cbd4c20f",
+  "command": "lake env lean /workspace/scratch/ExponentSerializationProbe.lean",
+  "log": "warning: mathlib: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/mathlib\nwarning: ECDLP: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/ECDLP\n/workspace/scratch/ExponentSerializationProbe.lean:83:8: warning: This simp argument is unused:\n  Function.update_apply\n\nHint: Omit it from the simp argument list.\n  [apply] simp [show j \u2260 0 by omega]\n\nNote: This linter can be disabled with `set_option linter.unusedSimpArgs false`\n'TensorBoundaryBounds.setupPackedExponent_source' depends on axioms: [propext, Classical.choice, Quot.sound]\n'TensorBoundaryBounds.setupPackedExponent_output' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+  "integrated_audit": false,
+  "reuse": [
+    "initializedBitsC_run",
+    "setup_exponent_caller_subexponential",
+    "productionExplicitExponent_value_subexponential",
+    "numCells_congr",
+    "outOf_wrapFn",
+    "valL_outOf_eq_numCells"
+  ],
+  "scope": "Composed source evaluator and padded binary serializer: source cost subexponential; compiled wrapFn output decodes exactly to exponent.",
+  "excluded": [
+    "compiled bit-machine cost for combined serializer",
+    "program construction",
+    "search controller"
+  ],
+  "width": "ProductionExplicitExponent r n bits; intentionally padded, not minimal binary width",
+  "failure_history": "Initial header proof used two incorrect Function.update lemma names; corrected to existing update_self/update_of_ne. No statement or trust changes.",
+  "warnings": "One harmless unused simp argument; existing pinned dependency-overlay warnings."
+}

@@ -1,0 +1,46 @@
+{
+  "toolchain": "leanprover/lean4:v4.35.0",
+  "mathlib_revision": "cfc55fc58714a59dc06e6e79edc6d1d95140d3c2",
+  "frozen_source": "ba0c4d60d9a0570ca00d70fb7701560c184a99d1",
+  "source_sha256": "e1c1529317ead6e3d003e2627986637cdc3e2c73ff782f80bc1360e051fc550a",
+  "command": "lake env lean /workspace/scratch/RuntimeStageWidthProbe.lean",
+  "exit_status": 0,
+  "axiom_output": "warning: mathlib: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/mathlib\nwarning: ECDLP: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/ECDLP\n'Factoring.Aux.Ex.runtimeScaledPowerE_eval' depends on axioms: [propext]\n'Factoring.Aux.Ex.runtimeScaledPowerE_bdd' depends on axioms: [propext, Classical.choice, Quot.sound]\n'ECDLP.L72.runtimeStageWidthE_eval' depends on axioms: [propext]\n'ECDLP.L72.runtimeStageWidthE_bdd' depends on axioms: [propext, Classical.choice, Quot.sound]\n'ECDLP.L72.runtimeStageWidthCmd_spec' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+  "new_declarations": [
+    "runtimeScaledPowerE_eval",
+    "runtimeScaledPowerE_bdd",
+    "runtimeStageWidthE_eval",
+    "runtimeStageWidthE_bdd",
+    "runtimeStageWidthCmd_spec"
+  ],
+  "result": "Fixed runtime-stage width expression equals edgeL0v(stage318); compiled output12 exact, other scalars below1000 and arrays preserved; source cost <= (64*(3*(R+1)^2+1)^3)^dp(runtimeStageWidthE).",
+  "input_contract": "K5,G6,Kcube7<=R; Uc(stage318)*(2^scale11)^4<=R and Wcn(stage318)*(2^scale11)^3<=R. Stage and all numeric inputs supplied.",
+  "scope": "Five isolated declarations outside integrated2999audit. Generic scaled-coefficient and width bounds reuse existing scaled_pow2_bdd and width_fraction_bdd.",
+  "limitations": [
+    "Numeric envelope premises not yet specialized to scheduled family in this probe",
+    "Minimal input loader not yet composed",
+    "Full exponent, schedule, physical bit transport and adaptive collector remain separate"
+  ],
+  "step_record": {
+    "structure": "Existing Ex evaluation, Bdd and comp_spec",
+    "theorems": [
+      "scaled_pow2_bdd",
+      "width_fraction_bdd",
+      "eval_edgeL0v",
+      "cost_le_of_Bdd",
+      "comp_spec"
+    ],
+    "assembly": "Runtime scaled coefficient replaces only stage literal; reuse power and width bounds",
+    "order": [
+      "generic runtime scaled expression equality and Bdd",
+      "fixed width equality and Bdd",
+      "compiled endpoint"
+    ],
+    "missing": [
+      "runtime stage coefficient replacement"
+    ],
+    "fidelity": "Stage register318 and K/G/Kcube/scale remain supplied; input loader and bit transport not claimed",
+    "owner": "Generic Ex upstream candidate plus ECDLP width instance; isolated probe"
+  },
+  "errors": []
+}

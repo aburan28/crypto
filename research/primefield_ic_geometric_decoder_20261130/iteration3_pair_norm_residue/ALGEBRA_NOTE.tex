@@ -1,0 +1,160 @@
+\documentclass[11pt]{article}
+\usepackage[margin=0.75in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,hyperref,tikz,xcolor}
+\usetikzlibrary{arrows.meta,positioning}
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue}
+\definecolor{verified}{RGB}{31,119,84}
+\definecolor{measured}{RGB}{44,95,145}
+\definecolor{stopped}{RGB}{166,62,48}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\title{Dickson Pair-Norm Residue: Exact Bridge and Algorithmic Boundary}
+\author{Protocol 003 technical note}
+\date{30 November 2026}
+
+\begin{document}
+\maketitle
+
+\section*{The bridge that was tested}
+
+Let $K=\mathbb F_p$ with $p\ne2,3$, and let
+$E/K:y^2=x^3+ax+b$ satisfy $4a^3+27b^2\ne0$.  For a square-free
+Dickson fibre $X_n$, write $A=(s,p_A)$ and $B=(S,p_B)$ for unordered
+pairs of distinct roots.  Fix a finite target abscissa $r$.  The experiment
+evaluates
+\[
+  \Phi_r(A,B)=\operatorname{Res}_z(S_{3,A}(z),S_{4,B,r}(z)),\qquad
+  G_r(B)=\prod_{A\in\operatorname{Pair}(X_n)}\Phi_r(A,B).
+\]
+
+\begin{center}
+\begin{tikzpicture}[
+  node distance=8mm and 9mm,
+  box/.style={draw,rounded corners,align=center,minimum height=9mm,
+              text width=30mm,fill=blue!4},
+  arr/.style={-{Latex[length=2mm]},thick}
+]
+\node[box] (roots) {Dickson roots\\$D_n(x_i)=0$};
+\node[box,right=of roots] (pairs) {unordered pairs\\$A,B$};
+\node[box,right=of pairs] (phi) {Semaev resultant\\$\Phi_r(A,B)$};
+\node[box,right=of phi] (norm) {first-pair norm\\$G_r(B)$};
+\node[box,below=of norm,draw=stopped] (state) {second-pair state\\rank/support test};
+\draw[arr] (roots)-- node[above,scale=.78]{derived} (pairs);
+\draw[arr] (pairs)-- node[above,scale=.78]{derived} (phi);
+\draw[arr] (phi)-- node[above,scale=.78]{proved} (norm);
+\draw[arr] (norm)-- node[right,scale=.78]{measured} (state);
+\end{tikzpicture}
+\end{center}
+
+\textbf{Exact zero lemma.}  For every fixed $B$ in the evaluated fibre,
+\[
+G_r(B)=0\quad\Longleftrightarrow\quad
+\exists A\in\operatorname{Pair}(X_n),\;\Phi_r(A,B)=0.
+\]
+\textit{Proof.}  The forward direction follows because a finite product in
+the field $K$ is zero only if one factor is zero.  The reverse direction is
+immediate because a zero factor makes the product zero.  This proves the
+predicate on the named algebraic fibre.  It says nothing about how to find a
+zero factor without evaluating or otherwise representing the factors.
+
+The candidate used quadratic remainders.  The independent checker used the
+closed quadratic resultant for $S_4$, generic polynomial reduction for
+$\Phi$, and sampled Sylvester determinants.  Agreement of these evaluators is
+an arithmetic verification receipt, not a complexity theorem.
+
+\newpage
+\section*{What the measurement says}
+
+The frozen panel used three prime fields, $n\in\{8,16,32,64\}$, and fresh
+and planted targets.  Every one of the 24 residue matrices has rank $n$ and
+two-dimensional Fourier support $n^2$.  The positive character control
+$C_{ij}=\omega^{i+j}$ has rank one and support one.  Thus the instrument sees
+compact character structure when it is present, while the tested norm
+residue is maximally dense under both measurements.
+
+\begin{center}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+object & rank & Fourier support & status\\
+\midrule
+$G_r(B_{ij})$, all geometry cells & $n$ & $n^2$ & \textcolor{stopped}{dense stop}\\
+global entry shuffle & $n$ & $n^2$ & matched negative control\\
+$\omega^{i+j}$ & $1$ & $1$ & \textcolor{verified}{positive control passes}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The direct materialization performs exactly
+\[
+  \frac{n(n+1)}2\frac{n(n-1)}2=\frac{n^4-n^2}{4}
+\]
+$\Phi$ evaluations per target cell.  At $n=64$ that is 4,193,280.  A
+product tree can change multiplication scheduling but does not, by itself,
+remove the need to obtain the leaves.  A claimed speedup therefore needs an
+explicit target-query map that constructs or rejects whole groups of factors
+without enumerating them, plus witness recovery and full relation accounting.
+
+\begin{center}
+\begin{tikzpicture}[
+  node distance=7mm,
+  box/.style={draw,rounded corners,align=left,text width=109mm,minimum height=9mm},
+  arr/.style={-{Latex[length=2mm]},thick}
+]
+\node[box,draw=verified] (p) {\textbf{Proved:} product-zero equivalence on the finite algebraic fibre};
+\node[box,below=of p,draw=measured] (m) {\textbf{Measured:} full rank and full Fourier support on the frozen panel};
+\node[box,below=of m,draw=stopped] (u) {\textbf{Unproved:} subquadratic query, rational witness yield, relation rank, or subexponential ECDLP runtime};
+\draw[arr] (p)--(m);
+\draw[arr] (m)--(u);
+\end{tikzpicture}
+\end{center}
+
+\newpage
+\section*{Proof frontier and successor}
+
+The result stops only the direct cyclic-character representation of the
+first-pair norm.  It is not a lower bound on nonlinear circuits, adaptive
+elimination, other coordinates, or every target-specific locator.  Extra
+zeros on the algebraic Dickson fibre are not rational elliptic-curve
+witnesses unless curve lifts are retained and their signed point sum replays.
+
+The distinct successor is an elliptic-normal secant locator.  Its admission
+obligations are: (1) a coordinate map defined on the target curve; (2) exact
+equivalence between a locator hit and a retained rational decomposition;
+(3) direct construction cost smaller than enumerating the pair state;
+(4) witness recovery; and (5) relation-yield, rank, memory and bit-cost
+accounting.  A low-rank incidence matrix without these bridges is not an
+algorithm.
+
+\textbf{Lean boundary.}  The finite-product zero lemma is a suitable small
+formal lemma, but formalizing it alone would not certify an ECDLP algorithm.
+The requested end-state proof becomes meaningful only after an executable
+locator and the five obligations above are assembled.  Until then the honest
+formal endpoint is a scoped predicate theorem, not a subexponential runtime
+theorem.
+
+\textbf{Questions.}
+\begin{itemize}
+\item Does $G_r(B)=0$ recover $A$? No; it proves existence of a zero factor.
+\item Does a balanced product tree make the query subquadratic? Not without a
+      way to obtain aggregated factors below the enumeration cost.
+\item Does full Fourier support prove every representation is dense? No; it
+      closes only the tested basis and state.
+\item Why retain planted points? Summation-polynomial zeros can be algebraic;
+      point replay certifies the named rational witness.
+\end{itemize}
+
+\textbf{Sources and receipts.}
+\begin{itemize}
+\item I. Semaev, ``Summation polynomials and the discrete logarithm problem
+      on elliptic curves,'' IACR ePrint 2004/031:
+      \url{https://eprint.iacr.org/2004/031}.
+\item Frozen formulas, panel and claim boundary: \texttt{PROTOCOL.md} in this
+      experiment directory.
+\item Exact candidate, independent evaluator and negative controls:
+      \texttt{pair\_norm\_residue.cpp}, \texttt{verify.py}, and
+      \texttt{evidence/verifier.json}.
+\item Raw A/A SHA-256:
+      \texttt{6754f2fe8342cf32b4fae7dd9f242451f2dcc8777bc10fad29726ab52f8780d4}.
+\end{itemize}
+
+\end{document}

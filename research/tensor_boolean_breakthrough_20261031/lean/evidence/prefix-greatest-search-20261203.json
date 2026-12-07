@@ -1,0 +1,25 @@
+{
+  "status": "isolated Lean check passed",
+  "source_commit": "ba0c4d60d9a0570ca00d70fb7701560c184a99d1",
+  "source_sha256": "437ae9b29c4fe55dcda1dc9e20888cecad9ab70ec23863048b376283df9fa3e8",
+  "command": "lake env lean /workspace/scratch/PrefixGreatestSearchProbe.lean",
+  "log": "warning: mathlib: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/mathlib\nwarning: ECDLP: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/ECDLP\n/workspace/scratch/PrefixGreatestSearchProbe.lean:35:17: warning: this tactic is never executed\n\nNote: This linter can be disabled with `set_option linter.unreachableTactic false`\n/workspace/scratch/PrefixGreatestSearchProbe.lean:37:22: warning: this tactic is never executed\n\nNote: This linter can be disabled with `set_option linter.unreachableTactic false`\n/workspace/scratch/PrefixGreatestSearchProbe.lean:35:13: warning: Unused tactic linter: `<;>` should be replaced with `;` or be removed.\n\nNote: This linter can be disabled with `set_option linter.unusedTactic false`\n/workspace/scratch/PrefixGreatestSearchProbe.lean:35:17: warning: Unused tactic linter: `omega` does nothing.\n\nNote: This linter can be disabled with `set_option linter.unusedTactic false`\n/workspace/scratch/PrefixGreatestSearchProbe.lean:37:18: warning: Unused tactic linter: `<;>` should be replaced with `;` or be removed.\n\nNote: This linter can be disabled with `set_option linter.unusedTactic false`\n/workspace/scratch/PrefixGreatestSearchProbe.lean:37:22: warning: Unused tactic linter: `omega` does nothing.\n\nNote: This linter can be disabled with `set_option linter.unusedTactic false`\n/workspace/scratch/PrefixGreatestSearchProbe.lean:293:12: warning: This simp argument is unused:\n  h\n\nHint: Omit it from the simp argument list.\n  [apply] simp [hz, hs, show st.sc 1 = 0 by omega]\n\nNote: This linter can be disabled with `set_option linter.unusedSimpArgs false`\n/workspace/scratch/PrefixGreatestSearchProbe.lean:293:14: warning: This simp argument is unused:\n  hz\n\nHint: Omit it from the simp argument list.\n  [apply] simp [h, hs, show st.sc 1 = 0 by omega]\n\nNote: This linter can be disabled with `set_option linter.unusedSimpArgs false`\n/workspace/scratch/PrefixGreatestSearchProbe.lean:293:17: warning: This simp argument is unused:\n  hs\n\nHint: Omit it from the simp argument list.\n  [apply] simp [h, hz, show st.sc 1 = 0 by omega]\n\nNote: This linter can be disabled with `set_option linter.unusedSimpArgs false`\n/workspace/scratch/PrefixGreatestSearchProbe.lean:297:36: warning: this tactic is never executed\n\nNote: This linter can be disabled with `set_option linter.unreachableTactic false`\n/workspace/scratch/PrefixGreatestSearchProbe.lean:297:32: warning: Unused tactic linter: `<;>` should be replaced with `;` or be removed.\n\nNote: This linter can be disabled with `set_option linter.unusedTactic false`\n/workspace/scratch/PrefixGreatestSearchProbe.lean:297:36: warning: Unused tactic linter: `omega` does nothing.\n\nNote: This linter can be disabled with `set_option linter.unusedTactic false`\n/workspace/scratch/PrefixGreatestSearchProbe.lean:389:8: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead\n\nHint: Replace the deprecated name:\n  i\u0335f\u0335_\u0335p\u0335o\u0335s\u0335i\u0332t\u0332e\u0332_\u0332e\u0332q\u0332_\u0332l\u0332e\u0332f\u0332t\u0332\n/workspace/scratch/PrefixGreatestSearchProbe.lean:395:8: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead\n\nHint: Replace the deprecated name:\n  i\u0335f\u0335_\u0335n\u0335e\u0335g\u0335i\u0332t\u0332e\u0332_\u0332e\u0332q\u0332_\u0332r\u0332i\u0332g\u0332h\u0332t\u0332\n'TensorBoundaryBounds.prefixGreatestCmd_source_bound' depends on axioms: [propext, Classical.choice, Quot.sound]\n'TensorBoundaryBounds.prefixGrowingSchedule_source' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+  "integrated_audit": false,
+  "reuse": [
+    "evaluatedPrefixAdmission_source (previous isolated check)",
+    "Nat.findGreatest_succ",
+    "alongScheduleSubexponential_input",
+    "Factoring.Aux.mul_div_mul_le",
+    "Cmd.run_seq",
+    "Cmd.run_ifZero"
+  ],
+  "scope": "Actual descending source search returns PrefixGrowingSchedule n in scalar0 for arbitrary initial state, preserves arrays, and has subexponential source execution cost including rejected candidates.",
+  "partial_search_cost": "1+m*(C*2^(n/k)+3) for m<=n",
+  "excluded": [
+    "construction of parameterized unrolled program",
+    "combined bit-machine transport and output serialization",
+    "full ECDLP composition"
+  ],
+  "failure_history": "Fixed a reflexivity witness after simplification changed the goal to True; no theorem weakening or trust/limit changes.",
+  "warnings": "Inherited redundant tactics/deprecated conditional names and pinned dependency-overlay warnings."
+}

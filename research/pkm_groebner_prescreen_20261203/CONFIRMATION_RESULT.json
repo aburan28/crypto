@@ -1,0 +1,128 @@
+{
+  "schema": "pkm-groebner-prescreen-confirmation-record/v1",
+  "study": "pkm-groebner-prescreen-20261203-v1",
+  "source_revision": "4d88dc11e936294bee5605b636c4989b243a53e0",
+  "workflow_run": 47040307996,
+  "workflow_job": 144026706673,
+  "workflow_url": "https://github.com/isogeny-labs/crypto/actions/runs/47040307996",
+  "source_hashes": {
+    "Cargo.lock": "192c1d7e8bf2c3bbfb084721d192a6ab08d86d67adbb452cc3f79cff70ccfec0",
+    "pkm_groebner_prescreen": "c05f94ff9712a165fa4d16940e3f6752b49036d6d9aa6f56ea503240132dfd17"
+  },
+  "panel": {
+    "pairs_per_seed": 2,
+    "planted_log": 2261,
+    "seeds": [
+      {
+        "seed": 20261185,
+        "instance": "icv1-fp13-tm13-9e2d11f6",
+        "targets_tried_per_arm": 129,
+        "relations_found_per_arm": 16,
+        "repeated_targets_skipped_per_arm": 0,
+        "reference_f4_calls": 516,
+        "candidate_f4_calls": 64,
+        "prescreen_calls": 516,
+        "prescreen_rejected": 452,
+        "prescreen_positive": 64,
+        "reference_f4_multiply_adds": 2050544916,
+        "candidate_f4_multiply_adds": 262655168,
+        "f4_ops_candidate_over_reference": 0.12809042413582516,
+        "reference_total_gae": 130281925.2637032,
+        "candidate_total_gae": 22311040.34729498,
+        "e2e_gae_candidate_over_reference": 0.17125200062967505,
+        "verified": true,
+        "exit_status": 0
+      },
+      {
+        "seed": 20261221,
+        "instance": "icv1-fp13-tm101-1737775c",
+        "targets_tried_per_arm": 65,
+        "relations_found_per_arm": 12,
+        "repeated_targets_skipped_per_arm": 0,
+        "reference_f4_calls": 260,
+        "candidate_f4_calls": 48,
+        "prescreen_calls": 260,
+        "prescreen_rejected": 212,
+        "prescreen_positive": 48,
+        "reference_f4_multiply_adds": 1035823736,
+        "candidate_f4_multiply_adds": 197027764,
+        "f4_ops_candidate_over_reference": 0.19021360213355837,
+        "reference_total_gae": 63741013.853765756,
+        "candidate_total_gae": 16342779.951771596,
+        "e2e_gae_candidate_over_reference": 0.25639347358460757,
+        "verified": true,
+        "exit_status": 0
+      },
+      {
+        "seed": 20261276,
+        "instance": "icv1-fp13-tm137-9a89da76",
+        "targets_tried_per_arm": 181,
+        "relations_found_per_arm": 14,
+        "repeated_targets_skipped_per_arm": 3,
+        "reference_f4_calls": 712,
+        "candidate_f4_calls": 56,
+        "prescreen_calls": 712,
+        "prescreen_rejected": 656,
+        "prescreen_positive": 56,
+        "reference_f4_multiply_adds": 2826330992,
+        "candidate_f4_multiply_adds": 230455028,
+        "f4_ops_candidate_over_reference": 0.08153858435275581,
+        "reference_total_gae": 164345890.91968566,
+        "candidate_total_gae": 19353923.542691752,
+        "e2e_gae_candidate_over_reference": 0.11776335528917993,
+        "verified": true,
+        "exit_status": 0
+      }
+    ]
+  },
+  "aggregate": {
+    "reference_total_gae": 358368830.0371546,
+    "candidate_total_gae": 58007743.841758326,
+    "e2e_gae_candidate_over_reference": 0.1618660412953444,
+    "e2e_gae_speedup_x": 6.1779480859445846,
+    "reference_f4_calls": 1488,
+    "candidate_f4_calls": 168,
+    "f4_calls_reduction_x": 8.857142857142858,
+    "reference_f4_multiply_adds": 5912699644,
+    "candidate_f4_multiply_adds": 690137960,
+    "f4_ops_candidate_over_reference": 0.11672129510253879,
+    "f4_ops_reduction_x": 8.567416932116007,
+    "prescreen_rejected_fraction": 0.8870967741935484
+  },
+  "correctness": {
+    "verified_scalar": true,
+    "base_abscissae": 18,
+    "system_variables": 10,
+    "system_equations": 11,
+    "system_degrees": [4, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    "positive_system_solving_degree": 5,
+    "relation_matrix_parity": true,
+    "phase_reconciliation": true,
+    "per_seed_complete_gae_ratio_at_most_0_5": true,
+    "combined_complete_gae_ratio_at_most_0_25": true,
+    "actual_f4_calls_and_ops_lower": true
+  },
+  "decision": {
+    "drastic_complete_pipeline_qualifier": true,
+    "scope": "Selected 13-bit degree-32 exact m=2 negative-target filter only.",
+    "not_claimed": [
+      "lower positive-system solving degree",
+      "larger-field or asymptotic improvement",
+      "fastest-external solver result",
+      "rho crossover",
+      "wall-speed result"
+    ]
+  },
+  "diagnostic_only": {
+    "process_wall_seconds_by_seed": [10.28, 5.52, 12.66],
+    "maximum_resident_set_kib_by_seed": [8940, 9288, 9172],
+    "reason": "The frozen isolation, five-round interleaving, and A/A wall-claim protocol was not run."
+  },
+  "raw_custody": {
+    "actions_log_contains_all_raw_json": true,
+    "artifact_name": "pkm-prescreen-confirmation-47040307996-1",
+    "artifact_id": 15689980977,
+    "artifact_sha256": "fe47e8d102fdd7d1cc7d92615a502ff8f8c045b981fa441216346d6b25535958",
+    "artifact_retention_days": 30
+  }
+}

@@ -1,0 +1,118 @@
+import ECDLPZPSetupCost
+
+namespace Factoring.Aux.Ex
+open SB
+
+def runtimeScaledPowerE (a c v : Nat) : Ex :=
+  .mul (.mul (.lit a) (.add (.var v) (.lit 1))) (ECDLP.L72.XpE c)
+
+theorem runtimeScaledPowerE_eval (a c v : Nat) (σ : Nat → Nat) (A : Nat → Nat → Nat) :
+    eval σ A (runtimeScaledPowerE a c v) = a*(σ v+1)*(2^σ 11)^c := by
+  simp only [runtimeScaledPowerE, eval, ECDLP.L72.eval_XpE]
+
+theorem runtimeScaledPowerE_bdd (a c v R : Nat) (σ : Nat → Nat) (A : Nat → Nat → Nat)
+    (ha : 1 ≤ a) (hc : 1 ≤ c) (hca : c ≤ a) (hR : 2 ≤ R)
+    (hv : a*(σ v+1)*(2^σ 11)^c ≤ R) :
+    Bdd R σ A (runtimeScaledPowerE a c v) := by
+  have hcoef : a*(σ v+1) ≤ R := (Nat.le_mul_of_pos_right _ (by positivity)).trans hv
+  have hv1 : σ v+1 ≤ R := (Nat.le_mul_of_pos_left _ (by omega)).trans hcoef
+  have haR : a ≤ R := (Nat.le_mul_of_pos_right _ (by positivity)).trans hcoef
+  have old := scaled_pow2_bdd (a*(σ v+1)) c 11 20 R σ A hc
+    (hca.trans (Nat.le_mul_of_pos_right _ (by positivity))) hR hv
+  change Bdd R σ A (.mul (.lit (a*(σ v+1))) (ECDLP.L72.XpE c)) at old
+  apply B_mul
+  · exact B_mul (B_lit haR) (B_add (B_var (by omega)) (B_lit (by omega)) (by simpa [eval] using hv1)) (by simpa [eval] using hcoef)
+  · exact old.2.1
+  · simpa only [eval, ECDLP.L72.eval_XpE] using hv
+end Factoring.Aux.Ex
+
+namespace ECDLP.L72
+open Factoring.Aux Ex SB ECDLP.L60 ECDLP.L65
+
+def runtimeWnE : Ex :=
+  .add (.add (runtimeScaledPowerE 10000000 4 318)
+    (.mul (.var 6) (runtimeScaledPowerE 10000000 3 318)))
+    (.mul (.mul (.lit 2) (.var 307)) (fourthPowerE (.var 6)))
+
+theorem runtimeWnE_eval (σ : Nat → Nat) (A : Nat → Nat → Nat) :
+    eval σ A runtimeWnE=eval σ A (edgeWnFromSetupE (σ 318)) := by
+  simp only [runtimeWnE,edgeWnFromSetupE,eval,runtimeScaledPowerE_eval,eval_XpE,cE]
+
+theorem runtimeWnE_bdd_of_old (V : Nat) (σ : Nat → Nat) (A : Nat → Nat → Nat)
+    (h : Bdd V σ A (edgeWnFromSetupE (σ 318))) : Bdd V σ A runtimeWnE := by
+  have hu := h.1.1
+  have hs := h.1.2.1.2.1
+  have hc : cE (σ 318)≤V := hu.1
+  have hV : 2≤V := by unfold cE at hc; omega
+  have hU : 10000000*(σ 318+1)*(2^σ 11)^4≤V := by
+    simpa only [eval,eval_XpE,cE] using eval_le_of_Bdd A _ σ hu
+  have hS : 10000000*(σ 318+1)*(2^σ 11)^3≤V := by
+    simpa only [eval,eval_XpE,cE] using eval_le_of_Bdd A _ σ hs
+  apply B_add
+  · apply B_add
+    · exact runtimeScaledPowerE_bdd _ _ _ _ σ A (by decide) (by decide) (by decide) hV hU
+    · apply B_mul h.1.2.1.1
+      · exact runtimeScaledPowerE_bdd _ _ _ _ σ A (by decide) (by decide) (by decide) hV hS
+      · simpa only [eval,runtimeScaledPowerE_eval,eval_XpE,cE] using h.1.2.1.2.2
+    · simpa only [eval,runtimeScaledPowerE_eval,eval_XpE,cE] using h.1.2.2
+  · exact h.2.1
+  · simpa only [eval,runtimeScaledPowerE_eval,eval_XpE,cE] using h.2.2
+
+def runtimeZPE : Ex := zPFromComponentsE (.var 307) (fourthPowerE (.var 6)) runtimeWnE
+  (.var 13) (.var 0) (.var 5) (.var 6)
+
+theorem runtimeZPE_eval (σ : Nat → Nat) (A : Nat → Nat → Nat) :
+    eval σ A runtimeZPE=eval σ A (edgeZPFromSetupE (σ 318)) := by
+  simp only [runtimeZPE,edgeZPFromSetupE,eval_zPFromComponentsE,runtimeWnE_eval]
+
+theorem runtimeZPE_bdd_of_old (V : Nat) (σ : Nat → Nat) (A : Nat → Nat → Nat)
+    (h : Bdd V σ A (edgeZPFromSetupE (σ 318))) : Bdd (8192*(V+1)^3) σ A runtimeZPE := by
+  have ht := h.1.1.1.1
+  have hm := h.1.1.1.2.1
+  have hn := h.1.1.2.1
+  have hk := h.1.2.1
+  have hg := h.2.1
+  have hw : Bdd V σ A (edgeWnFromSetupE (σ 318)) := ht.2.1.1.1.1
+  exact zPFromComponentsE_bdd _ _ _ _ _ _ _ V σ A ht.1.1 ht.1.2.1
+    (runtimeWnE_bdd_of_old V σ A hw) hm.1.1 hn.1.1.1.1 hk.2.1.1.1 hg.1.1
+end ECDLP.L72
+
+namespace TensorBoundaryBounds
+open Factoring.Aux Ex ECDLP.L60 ECDLP.L65 ECDLP.L72 Factoring.Aux.Copied.PLib
+
+theorem edge_runtimeZPCmd_spec (st : St) (n r L : Nat)
+    (hr : r≤n) (hL : L≤10*n) (h318 : st.sc 318=r)
+    (h0 : st.sc 0=L) (h5 : st.sc 5=Kb K0u (ellOf L)) (h6 : st.sc 6=Gs K0u (ellOf L))
+    (h11 : st.sc 11=sOf L) (h13 : st.sc 13=(edgeFamily r).mbn K0u (ellOf L) L)
+    (h307 : st.sc 307=ellOf L) :
+    let J := 3*(48+10*n)^8
+    let W := 10000000*(n+1)*(40*n+4)*(1+J)+20*n*J^4
+    let M := 20*n+40*n*J^4*(W+1)+9
+    let R := W+J^4+M+10*n+64
+    let V := 8192*(R+1)^3
+    let res := Cmd.run (comp runtimeZPE 17 1000) st
+    res.1.sc 17=(edgeFamily r).zP (ellOf L) L ∧
+    (∀ y<1000, y≠17 → res.1.sc y=st.sc y) ∧ res.1.ar=st.ar ∧
+    res.2≤(64*(8192*(V+1)^3+1)^3)^dp runtimeZPE := by
+  intro J W M R V res
+  have hb := edgeZPFromSetupE_bdd_uniform n r L hr hL st.sc st.ar h0 h5 h6 h11 h13 h307
+  rw [← h318] at hb
+  have hc := cost_le_of_Bdd st.ar runtimeZPE st.sc (runtimeZPE_bdd_of_old V _ _ hb)
+  have hs := comp_spec runtimeZPE 17 1000 st
+    (by simp [runtimeZPE,zPFromComponentsE,runtimeWnE,runtimeScaledPowerE,fourthPowerE,XpE,pow2,log2E,VB]) (by decide)
+  dsimp only [Wr] at hs
+  obtain ⟨out,c,hrun⟩ : ∃ out c, Cmd.run (comp runtimeZPE 17 1000) st=(out,c) := ⟨_,_,Prod.mk.eta.symm⟩
+  rw [hrun] at hs
+  dsimp only at hs
+  have he := hs.1
+  rw [runtimeZPE_eval,h318,eval_edgeZPFromSetupE r (ellOf L) L st.sc st.ar h0 h5 h6 h11 h307 h13] at he
+  dsimp only [res]
+  rw [hrun]
+  exact ⟨he,hs.2.1,hs.2.2.1,hs.2.2.2.trans hc⟩
+
+#print axioms ECDLP.L72.runtimeWnE_eval
+#print axioms ECDLP.L72.runtimeWnE_bdd_of_old
+#print axioms ECDLP.L72.runtimeZPE_eval
+#print axioms ECDLP.L72.runtimeZPE_bdd_of_old
+#print axioms edge_runtimeZPCmd_spec
+end TensorBoundaryBounds

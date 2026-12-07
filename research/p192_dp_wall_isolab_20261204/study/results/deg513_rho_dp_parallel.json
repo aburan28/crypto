@@ -1,0 +1,10763 @@
+{
+ "schema": "p192-gate-rho-dp-parallel/v1",
+ "dry_run": false,
+ "manifest_sha256": "de2649605ee6c49214a5501131011c4bd712be54048b3e512f357c45099467d5",
+ "manifest": {
+  "schema": "isogeny-labs/experiment-seeds/v1 + experiment.protocol.amendment/v1",
+  "version": 4,
+  "study": "p192-dp-wall-v4",
+  "date": "2026-11-29",
+  "frozen": "before the full run; committed with this file",
+  "builds_on": "deg513_rho_dp_amendment.json (v3, sha256 ff19bdd69e897f96e44bd5296314728e56c064fe20f7e2b33491a4d93c3525be); v3 rows unchanged",
+  "reason": "v3 gap: DP arms simulated round-robin on one core; 'rounds' was a wall proxy, not measured parallel wall time.",
+  "instrument": {
+   "run_script": "docs/notes/p192-protocol-rerun-20261125/scripts/deg513_rho_dp_parallel.py",
+   "run_script_sha256": "85501314049dbb0c0f3a032e6f06946d94c76cb1bb75798e018a876272842856",
+   "analysis_script": "docs/notes/p192-protocol-rerun-20261125/scripts/analyze_dp_parallel.py",
+   "analysis_script_sha256": "56b7417d90b90b8c9a217f631dffa19c04c5f7f21917eba4aefe73300b32bf92"
+  },
+  "master_seed_hex": "e58196c128157028077bc3a2f619b368",
+  "master_seed_origin": "first 32 hex of sha256('isogeny-labs/p192-dp-wall/v1')",
+  "prng": {
+   "algorithm": "CPython random.Random (MT19937)",
+   "python": "3.13",
+   "seeding": "random.Random(int) with the child seed below"
+  },
+  "derivation": "child = int.from_bytes(sha256(UTF-8('master_seed_hex|study|label|...')).digest()[:8], 'big')",
+  "streams": {
+   "curve": "('curve', bits): ladder curve search",
+   "secret": "('secret', rung, rep): target scalar (evaluator custody)",
+   "mult": "('mult', rung, rep): R=16 walk multipliers",
+   "start": "('start', rung, rep, w): logical worker w start point and offset",
+   "order": "('order', rung, rep): arm execution order",
+   "bootstrap": "sha256(master|bootstrap): analysis resampling"
+  },
+  "sharing": "workload streams (curve, secret, mult, start) exclude the arm: all arms of a replicate share them (paired). Logical worker w always uses start stream w regardless of OS process. The ledger rung uses the ledger's committed fixture target.",
+  "custody": "ladder targets: k is derived, used once to form Q, its sha256 commitment recorded, and not passed to solvers; revealed after all rows are written and checked against every recovered log.",
+  "reproducibility": "inproc: bitwise (path, ops, k). Parallel arms race on the shared DP store: path and op counts are scheduling-dependent; reproducibility is semantic (k verified [k]G = Q and equal to the committed secret). Timing is not expected to reproduce bitwise.",
+  "replicates": 13,
+  "ladder_bits": [
+   28,
+   36,
+   40
+  ],
+  "R": 16,
+  "L": 3,
+  "ms": [
+   1,
+   2,
+   4
+  ],
+  "probe_adds": 2000000,
+  "probe_reps": 5,
+  "spawn_reps": 20,
+  "arms": "inproc, proc1a, proc1b (A/A), proc2, proc4; plus *_neg variants on the ledger rung only",
+  "scope": "m = 8 not measured (4 vCPUs; would measure oversubscription). Negation-map DP only at n = 877 (no in-walk fruitless-cycle escape; at large n it measures that defect).",
+  "isolation": "L0: local dedicated-vCPU KVM VM (4 vCPU, 1 thread/core), idle; no isolab run. Wall times are measured, not controlled.",
+  "predictions": [
+   "n = 877: parallel arms slower than inproc (S_m < 1): spawn/IPC overhead (~3-5 ms) exceeds the ~ms solve.",
+   "40 bits: S_4 > 2 and below the machine ceiling measured by the scaling probe; efficiency < 1.",
+   "rounds proxy over-predicts measured speedup at small n; the gap shrinks with n."
+  ],
+  "decision_relevance": "descriptive; counted group ops remain the gate's primary metric and the G6 decision is unchanged by wall time.",
+  "dry_run_disclosure": "Dry runs (dummy master seed 0, one 28-bit replicate) found that multiprocessing.Queue's feeder thread is GIL-starved by the CPU-bound walker (DP delivery ~100 ms late; a single worker overshot 7.4k-step solves to 50k steps). Fixed before this freeze: one Pipe per worker with synchronous send and connection.wait in the parent (single-worker overshoot now 141 steps, within the 256-step stop check). Dry-run numbers are not results."
+ },
+ "host": {
+  "nproc": 4,
+  "platform": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39",
+  "python": "3.13.18",
+  "pari": "2.19.1",
+  "loadavg_start": [
+   "0.08",
+   "0.04",
+   "0.01"
+  ],
+  "isolation": "L0: dedicated-vCPU KVM cloud VM, idle, not isolated (no isolab run)",
+  "loadavg_end": [
+   "1.30",
+   "0.81",
+   "0.34"
+  ]
+ },
+ "rungs": [
+  {
+   "name": "ledger-n877",
+   "q": 853,
+   "a": 66,
+   "b": 304,
+   "n": 877,
+   "D": 4,
+   "G": [
+    105,
+    278
+   ]
+  },
+  {
+   "name": "ladder-28b",
+   "q": 236601413,
+   "a": 2214057,
+   "b": 148094639,
+   "n": 236624459,
+   "D": 128,
+   "G": [
+    89772607,
+    146846591
+   ]
+  },
+  {
+   "name": "ladder-36b",
+   "q": 68292167059,
+   "a": 34431479063,
+   "b": 52716326988,
+   "n": 68292075653,
+   "D": 512,
+   "G": [
+    54476106150,
+    68021493715
+   ]
+  },
+  {
+   "name": "ladder-40b",
+   "q": 1070243962201,
+   "a": 761059467120,
+   "b": 143473638778,
+   "n": 1070242574777,
+   "D": 1024,
+   "G": [
+    1002351347285,
+    953514149760
+   ]
+  }
+ ],
+ "secret_commitments": {
+  "ledger-n877/0": "ledger fixture target (committed in deg513_ledger.json)",
+  "ledger-n877/1": "ledger fixture target (committed in deg513_ledger.json)",
+  "ledger-n877/2": "ledger fixture target (committed in deg513_ledger.json)",
+  "ledger-n877/3": "ledger fixture target (committed in deg513_ledger.json)",
+  "ledger-n877/4": "ledger fixture target (committed in deg513_ledger.json)",
+  "ledger-n877/5": "ledger fixture target (committed in deg513_ledger.json)",
+  "ledger-n877/6": "ledger fixture target (committed in deg513_ledger.json)",
+  "ledger-n877/7": "ledger fixture target (committed in deg513_ledger.json)",
+  "ledger-n877/8": "ledger fixture target (committed in deg513_ledger.json)",
+  "ledger-n877/9": "ledger fixture target (committed in deg513_ledger.json)",
+  "ledger-n877/10": "ledger fixture target (committed in deg513_ledger.json)",
+  "ledger-n877/11": "ledger fixture target (committed in deg513_ledger.json)",
+  "ledger-n877/12": "ledger fixture target (committed in deg513_ledger.json)",
+  "ladder-28b/0": "dbba3af1537d905292f75b0651cb5d1078dd366fca2a9bf9559d2cdd5b394d9b",
+  "ladder-28b/1": "c29306ea6b4bdb19b2edd6d6039426d7596def4332b45a06375c0c233b87f356",
+  "ladder-28b/2": "052ad6deac29a2dfedaf7523fc88deb808c865eb2ae5386a573eff9aa08c8895",
+  "ladder-28b/3": "68ffdf918d5fa1b3895b447b382b2d9a6e507a04be02bef6df034aba70a339ac",
+  "ladder-28b/4": "b3e04c569d7806d90117c77200cf939e2acfde14f73568155705d00c6df48aae",
+  "ladder-28b/5": "e50e5bb4b079ccbc60168937ed9c6ead46889c9651eaefa1183bf44bb08ef122",
+  "ladder-28b/6": "14be5e4c5e1aefcb90a83c0a1ed834c8646466b5693a386325ae4447355e2d59",
+  "ladder-28b/7": "8940a2d739238e8b91c5cb6f610ca94c0249b0a02f3d3c9b156d0d36ee07a754",
+  "ladder-28b/8": "1bb56ebfeef830e5d09464159078d452f0f672ee12083334bd7ce6d5d7bce196",
+  "ladder-28b/9": "631fa11f397a2fc8137a76b74e4bdb0a2c6f5f1bb19846185cc06eafe2fd6d5a",
+  "ladder-28b/10": "6561744b8b2a66bd72aa59d19645754e4573cf047e4e4ac24eb0172e7514f483",
+  "ladder-28b/11": "9469140055d7c13294340a20f4551ce23e849aab307703458455549691003bef",
+  "ladder-28b/12": "034c4f87fb4cd56341b40337ef6dc2db9551500a0a31a2cf33158500ae42e512",
+  "ladder-36b/0": "eab506f39b349be8b8955fe3e183a6f4e6970c8ef243a6c62d139a5619da7c1e",
+  "ladder-36b/1": "e62670e2c8ddbb76653657e8073c53b1e5e57e6536d62c05566fd8be3bf164a1",
+  "ladder-36b/2": "580e9d0f7f1bf3ccbed55d1368612f69fb1d2b048af5bd3ecedaa9a1edfa733d",
+  "ladder-36b/3": "cf5b747def02f2f2c5f4392ce4adf260f53885652261d335a71272f3969ba298",
+  "ladder-36b/4": "5075b298291640da737c6459f4f2b11aef17943ed5f539ef432890a885e29676",
+  "ladder-36b/5": "442f390697d630bf8ad6c493eba0ae952271f2db54b6f09fcd4c2fe425a8a1aa",
+  "ladder-36b/6": "a4f42d1c9623d710471567fa40c5dbc42cfadd692aaedfab99817a1f6a75f269",
+  "ladder-36b/7": "67bd7d71babcd81cbd767c6b4910cc41946f1ad2773e8fc216a3bf0b2318d9de",
+  "ladder-36b/8": "e490f5665202d5f5eda88043cc7ae0ac3dc1e22c65be5345627d042d7295f49a",
+  "ladder-36b/9": "e13175bb60f57ed343c691354e029946b3a4020662a0900f33800994a968f620",
+  "ladder-36b/10": "85ed85ccd92509cbcdab6ce8e91cf37f1600447cc423030785834f6ef3525ce6",
+  "ladder-36b/11": "8b042103d6d261422ee8169cd2f9b4f0411327774d4ad3368ca933cea3d98ccf",
+  "ladder-36b/12": "f9f360d1b40767134b257a6160fc3cac7eb99b4b81dc3afa1ae07f04d0449d0e",
+  "ladder-40b/0": "f43677c0c06a29162ce3301025251da64e587c88328f91e69c79ad4cf27b0e51",
+  "ladder-40b/1": "7ddf0d8b04d24514812d0676753d6a78e8e0e9457daa20cf2cbdffed5b159451",
+  "ladder-40b/2": "332b1492d06b97abb6d4f435b70f9745db11a6a912e632af6755685048a461ad",
+  "ladder-40b/3": "7bba264079461d773b8d206890384bdea430b5089a1c5253bd45f30772e42219",
+  "ladder-40b/4": "943dc5e18f9263c280a8fb7c246062dd5cf1bbe197a9bb2ca863d9c6cb1297d8",
+  "ladder-40b/5": "e12a0fb07f857b6578e820df6370b36636272cc2c53c6151529739bc47954479",
+  "ladder-40b/6": "0f2bdd274ff10cc8405aa9044b79cce288f4c1fe568726f8be309d067e09358f",
+  "ladder-40b/7": "5d436eab7b904cf53e9fe274cb9a577578dc74412eb0013637912f31a8b6260d",
+  "ladder-40b/8": "f850dfcfff31fd855564269c43f28491344dc3a7abc35372880675a50b7f2e32",
+  "ladder-40b/9": "381b7a448e67d2416fc1e7c6ed45df04501b326410115f8da4088ecc3a376a36",
+  "ladder-40b/10": "403ccfe6dfe0be22740a508f168b7e47973ba34851fdc938e1d9d7a1f6c36fcc",
+  "ladder-40b/11": "bce2414d63386a53dd55de1d1ad676c57fc8b5869742aaab50a04705c7712823",
+  "ladder-40b/12": "43ce3238ae7f772c5dcae0ffc886b590d547c23db75271bed9e87957d44dba04"
+ },
+ "rows": [
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 0,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.011949071999993066,
+   "wall_join": 0.013006114999996043,
+   "ops_total": 947,
+   "ops_max_worker": 550,
+   "workers": [
+    {
+     "ops": 550,
+     "steps": 392,
+     "dps": 126,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 126,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 0,
+   "arm": "inproc_neg",
+   "m": 1,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.0012207510000052935,
+   "wall_join": 0.0012207510000052935,
+   "ops_total": 454,
+   "ops_max_worker": 57,
+   "workers": [
+    {
+     "ops": 454,
+     "steps": 18,
+     "dps": 7,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 7,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 0,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.003986306000001605,
+   "wall_join": 0.004762540000001536,
+   "ops_total": 518,
+   "ops_max_worker": 121,
+   "workers": [
+    {
+     "ops": 121,
+     "steps": 64,
+     "dps": 25,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 25,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 0,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.0008271080000099573,
+   "wall_join": 0.0008271080000099573,
+   "ops_total": 478,
+   "ops_max_worker": 81,
+   "workers": [
+    {
+     "ops": 478,
+     "steps": 33,
+     "dps": 16,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 16,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 0,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.0034592660000498654,
+   "wall_join": 0.005676975000028506,
+   "ops_total": 646,
+   "ops_max_worker": 93,
+   "workers": [
+    {
+     "ops": 67,
+     "steps": 23,
+     "dps": 12,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 39,
+     "steps": 2,
+     "dps": 1,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 93,
+     "steps": 45,
+     "dps": 14,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 50,
+     "steps": 9,
+     "dps": 1,
+     "abandoned": 0,
+     "w": 3
+    }
+   ],
+   "dps_total": 28,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 0,
+   "arm": "proc1b_neg",
+   "m": 1,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.0030845709999880455,
+   "wall_join": 0.0037518510000040806,
+   "ops_total": 487,
+   "ops_max_worker": 90,
+   "workers": [
+    {
+     "ops": 90,
+     "steps": 44,
+     "dps": 13,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 13,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 0,
+   "arm": "proc4_neg",
+   "m": 4,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.0030963049999854775,
+   "wall_join": 0.006071469999994861,
+   "ops_total": 689,
+   "ops_max_worker": 128,
+   "workers": [
+    {
+     "ops": 128,
+     "steps": 76,
+     "dps": 17,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 39,
+     "steps": 2,
+     "dps": 1,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 80,
+     "steps": 41,
+     "dps": 5,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 45,
+     "steps": 4,
+     "dps": 1,
+     "abandoned": 0,
+     "w": 3
+    }
+   ],
+   "dps_total": 24,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 0,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.0033468610000113586,
+   "wall_join": 0.005821069999967676,
+   "ops_total": 524,
+   "ops_max_worker": 93,
+   "workers": [
+    {
+     "ops": 93,
+     "steps": 45,
+     "dps": 14,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 34,
+     "steps": 1,
+     "dps": 1,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 15,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 0,
+   "arm": "proc1a_neg",
+   "m": 1,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.005698147999964931,
+   "wall_join": 0.006233027999996921,
+   "ops_total": 471,
+   "ops_max_worker": 74,
+   "workers": [
+    {
+     "ops": 74,
+     "steps": 31,
+     "dps": 10,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 10,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 0,
+   "arm": "proc2_neg",
+   "m": 2,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.0040792919999717014,
+   "wall_join": 0.004922503999978289,
+   "ops_total": 995,
+   "ops_max_worker": 331,
+   "workers": [
+    {
+     "ops": 267,
+     "steps": 192,
+     "dps": 36,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 331,
+     "steps": 248,
+     "dps": 45,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 81,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 1,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.005471579000015936,
+   "wall_join": 0.006229017000009662,
+   "ops_total": 478,
+   "ops_max_worker": 103,
+   "workers": [
+    {
+     "ops": 103,
+     "steps": 54,
+     "dps": 17,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 17,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 1,
+   "arm": "proc1a_neg",
+   "m": 1,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.002658736000000772,
+   "wall_join": 0.006264261000012539,
+   "ops_total": 462,
+   "ops_max_worker": 87,
+   "workers": [
+    {
+     "ops": 87,
+     "steps": 38,
+     "dps": 14,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 14,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 1,
+   "arm": "proc1b_neg",
+   "m": 1,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.0027018220000059046,
+   "wall_join": 0.006275193000021773,
+   "ops_total": 455,
+   "ops_max_worker": 80,
+   "workers": [
+    {
+     "ops": 80,
+     "steps": 34,
+     "dps": 12,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 12,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 1,
+   "arm": "proc2_neg",
+   "m": 2,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.003061094999964098,
+   "wall_join": 0.004577216999962275,
+   "ops_total": 592,
+   "ops_max_worker": 179,
+   "workers": [
+    {
+     "ops": 179,
+     "steps": 128,
+     "dps": 15,
+     "abandoned": 1,
+     "w": 0
+    },
+    {
+     "ops": 38,
+     "steps": 1,
+     "dps": 1,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 16,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 1,
+   "arm": "inproc_neg",
+   "m": 1,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.0007419440000262512,
+   "wall_join": 0.0007419440000262512,
+   "ops_total": 435,
+   "ops_max_worker": 60,
+   "workers": [
+    {
+     "ops": 435,
+     "steps": 23,
+     "dps": 5,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 5,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 1,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.000535534999983156,
+   "wall_join": 0.000535534999983156,
+   "ops_total": 441,
+   "ops_max_worker": 66,
+   "workers": [
+    {
+     "ops": 441,
+     "steps": 25,
+     "dps": 9,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 9,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 1,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.008425069999987045,
+   "wall_join": 0.012205787999960194,
+   "ops_total": 4605,
+   "ops_max_worker": 1775,
+   "workers": [
+    {
+     "ops": 650,
+     "steps": 475,
+     "dps": 134,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 1251,
+     "steps": 957,
+     "dps": 262,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 1775,
+     "steps": 1364,
+     "dps": 375,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 554,
+     "steps": 401,
+     "dps": 115,
+     "abandoned": 0,
+     "w": 3
+    }
+   ],
+   "dps_total": 886,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 1,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.0027039660000127697,
+   "wall_join": 0.0037148470000261113,
+   "ops_total": 533,
+   "ops_max_worker": 120,
+   "workers": [
+    {
+     "ops": 120,
+     "steps": 69,
+     "dps": 19,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 38,
+     "steps": 1,
+     "dps": 1,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 20,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 1,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.0025472199999967415,
+   "wall_join": 0.0030651399999896967,
+   "ops_total": 473,
+   "ops_max_worker": 98,
+   "workers": [
+    {
+     "ops": 98,
+     "steps": 50,
+     "dps": 16,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 16,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 1,
+   "arm": "proc4_neg",
+   "m": 4,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.004752883999969981,
+   "wall_join": 0.005940513999973973,
+   "ops_total": 1161,
+   "ops_max_worker": 302,
+   "workers": [
+    {
+     "ops": 191,
+     "steps": 135,
+     "dps": 19,
+     "abandoned": 1,
+     "w": 0
+    },
+    {
+     "ops": 207,
+     "steps": 122,
+     "dps": 30,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 302,
+     "steps": 212,
+     "dps": 36,
+     "abandoned": 1,
+     "w": 1
+    },
+    {
+     "ops": 86,
+     "steps": 36,
+     "dps": 11,
+     "abandoned": 0,
+     "w": 3
+    }
+   ],
+   "dps_total": 96,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 2,
+   "arm": "inproc_neg",
+   "m": 1,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.0007645899999602079,
+   "wall_join": 0.0007645899999602079,
+   "ops_total": 454,
+   "ops_max_worker": 96,
+   "workers": [
+    {
+     "ops": 454,
+     "steps": 49,
+     "dps": 6,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 6,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 2,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.00086707899998828,
+   "wall_join": 0.00086707899998828,
+   "ops_total": 452,
+   "ops_max_worker": 94,
+   "workers": [
+    {
+     "ops": 452,
+     "steps": 46,
+     "dps": 13,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 13,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 2,
+   "arm": "proc4_neg",
+   "m": 4,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.004797407000012299,
+   "wall_join": 0.008214646999988418,
+   "ops_total": 1321,
+   "ops_max_worker": 428,
+   "workers": [
+    {
+     "ops": 184,
+     "steps": 117,
+     "dps": 30,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 428,
+     "steps": 289,
+     "dps": 47,
+     "abandoned": 1,
+     "w": 0
+    },
+    {
+     "ops": 47,
+     "steps": 8,
+     "dps": 1,
+     "abandoned": 0,
+     "w": 3
+    },
+    {
+     "ops": 304,
+     "steps": 212,
+     "dps": 26,
+     "abandoned": 1,
+     "w": 1
+    }
+   ],
+   "dps_total": 104,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 2,
+   "arm": "proc1b_neg",
+   "m": 1,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.0027504459999931896,
+   "wall_join": 0.003294804999995904,
+   "ops_total": 479,
+   "ops_max_worker": 121,
+   "workers": [
+    {
+     "ops": 121,
+     "steps": 67,
+     "dps": 9,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 9,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 2,
+   "arm": "proc2_neg",
+   "m": 2,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.003286433000027955,
+   "wall_join": 0.004387290000011035,
+   "ops_total": 535,
+   "ops_max_worker": 142,
+   "workers": [
+    {
+     "ops": 142,
+     "steps": 82,
+     "dps": 14,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 35,
+     "steps": 3,
+     "dps": 1,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 15,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 2,
+   "arm": "proc1a_neg",
+   "m": 1,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.002795267999999851,
+   "wall_join": 0.003325737000011486,
+   "ops_total": 477,
+   "ops_max_worker": 119,
+   "workers": [
+    {
+     "ops": 119,
+     "steps": 66,
+     "dps": 8,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 8,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 2,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.002662950000001274,
+   "wall_join": 0.0031457110000019384,
+   "ops_total": 480,
+   "ops_max_worker": 122,
+   "workers": [
+    {
+     "ops": 122,
+     "steps": 68,
+     "dps": 19,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 19,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 2,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.005675456000005852,
+   "wall_join": 0.009624321999979202,
+   "ops_total": 2397,
+   "ops_max_worker": 744,
+   "workers": [
+    {
+     "ops": 478,
+     "steps": 357,
+     "dps": 90,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 667,
+     "steps": 496,
+     "dps": 136,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 744,
+     "steps": 556,
+     "dps": 163,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 150,
+     "steps": 85,
+     "dps": 27,
+     "abandoned": 0,
+     "w": 3
+    }
+   ],
+   "dps_total": 416,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 2,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.0028758900000411813,
+   "wall_join": 0.0034983460000148625,
+   "ops_total": 488,
+   "ops_max_worker": 130,
+   "workers": [
+    {
+     "ops": 130,
+     "steps": 75,
+     "dps": 20,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 20,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 2,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.0028408320000039566,
+   "wall_join": 0.0037868480000042837,
+   "ops_total": 510,
+   "ops_max_worker": 117,
+   "workers": [
+    {
+     "ops": 117,
+     "steps": 64,
+     "dps": 18,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 35,
+     "steps": 3,
+     "dps": 1,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 19,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 3,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.008467688999985512,
+   "wall_join": 0.011645434000001842,
+   "ops_total": 5758,
+   "ops_max_worker": 1996,
+   "workers": [
+    {
+     "ops": 691,
+     "steps": 527,
+     "dps": 129,
+     "abandoned": 0,
+     "w": 3
+    },
+    {
+     "ops": 1123,
+     "steps": 893,
+     "dps": 202,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 1550,
+     "steps": 1234,
+     "dps": 286,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 1996,
+     "steps": 1613,
+     "dps": 344,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 961,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 3,
+   "arm": "proc2_neg",
+   "m": 2,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.0027451550000137104,
+   "wall_join": 0.004831620000004477,
+   "ops_total": 535,
+   "ops_max_worker": 95,
+   "workers": [
+    {
+     "ops": 95,
+     "steps": 51,
+     "dps": 5,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 42,
+     "steps": 13,
+     "dps": 1,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 6,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 3,
+   "arm": "proc1a_neg",
+   "m": 1,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.0026744470000039655,
+   "wall_join": 0.003290793999951802,
+   "ops_total": 493,
+   "ops_max_worker": 95,
+   "workers": [
+    {
+     "ops": 95,
+     "steps": 51,
+     "dps": 5,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 5,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 3,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.002617718999999852,
+   "wall_join": 0.0036634090000120523,
+   "ops_total": 572,
+   "ops_max_worker": 140,
+   "workers": [
+    {
+     "ops": 140,
+     "steps": 81,
+     "dps": 20,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 34,
+     "steps": 5,
+     "dps": 1,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 21,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 3,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.0028340630000229794,
+   "wall_join": 0.003395320000038282,
+   "ops_total": 518,
+   "ops_max_worker": 120,
+   "workers": [
+    {
+     "ops": 120,
+     "steps": 65,
+     "dps": 16,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 16,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 3,
+   "arm": "proc1b_neg",
+   "m": 1,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.002567929000008462,
+   "wall_join": 0.003180779000047096,
+   "ops_total": 493,
+   "ops_max_worker": 95,
+   "workers": [
+    {
+     "ops": 95,
+     "steps": 51,
+     "dps": 5,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 5,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 3,
+   "arm": "proc4_neg",
+   "m": 4,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.005148133999966831,
+   "wall_join": 0.006957528999976148,
+   "ops_total": 1525,
+   "ops_max_worker": 432,
+   "workers": [
+    {
+     "ops": 360,
+     "steps": 268,
+     "dps": 46,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 297,
+     "steps": 209,
+     "dps": 49,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 432,
+     "steps": 314,
+     "dps": 66,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 38,
+     "steps": 2,
+     "dps": 1,
+     "abandoned": 0,
+     "w": 3
+    }
+   ],
+   "dps_total": 162,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 3,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.0006614000000126907,
+   "wall_join": 0.0006614000000126907,
+   "ops_total": 491,
+   "ops_max_worker": 93,
+   "workers": [
+    {
+     "ops": 491,
+     "steps": 43,
+     "dps": 11,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 11,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 3,
+   "arm": "inproc_neg",
+   "m": 1,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.0005283520000034514,
+   "wall_join": 0.0005283520000034514,
+   "ops_total": 464,
+   "ops_max_worker": 66,
+   "workers": [
+    {
+     "ops": 464,
+     "steps": 24,
+     "dps": 3,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 3,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 3,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.0028116649999674337,
+   "wall_join": 0.003358859999991637,
+   "ops_total": 518,
+   "ops_max_worker": 120,
+   "workers": [
+    {
+     "ops": 120,
+     "steps": 65,
+     "dps": 16,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 16,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 4,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.000639822000039203,
+   "wall_join": 0.000639822000039203,
+   "ops_total": 510,
+   "ops_max_worker": 98,
+   "workers": [
+    {
+     "ops": 510,
+     "steps": 40,
+     "dps": 16,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 16,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 4,
+   "arm": "proc1b_neg",
+   "m": 1,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.0028400260000012167,
+   "wall_join": 0.0034361040000021603,
+   "ops_total": 536,
+   "ops_max_worker": 124,
+   "workers": [
+    {
+     "ops": 124,
+     "steps": 60,
+     "dps": 18,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 18,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 4,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.008659297999997762,
+   "wall_join": 0.01190344299999424,
+   "ops_total": 4278,
+   "ops_max_worker": 1519,
+   "workers": [
+    {
+     "ops": 538,
+     "steps": 395,
+     "dps": 107,
+     "abandoned": 0,
+     "w": 3
+    },
+    {
+     "ops": 509,
+     "steps": 381,
+     "dps": 97,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 1300,
+     "steps": 1002,
+     "dps": 256,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 1519,
+     "steps": 1167,
+     "dps": 320,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 780,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 4,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.0029578079999623696,
+   "wall_join": 0.0034719959999733874,
+   "ops_total": 527,
+   "ops_max_worker": 115,
+   "workers": [
+    {
+     "ops": 115,
+     "steps": 53,
+     "dps": 20,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 20,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 4,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.00461438199999975,
+   "wall_join": 0.0051703240000051665,
+   "ops_total": 539,
+   "ops_max_worker": 127,
+   "workers": [
+    {
+     "ops": 127,
+     "steps": 64,
+     "dps": 21,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 21,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 4,
+   "arm": "proc1a_neg",
+   "m": 1,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.0031166630000143414,
+   "wall_join": 0.0037545499999964704,
+   "ops_total": 536,
+   "ops_max_worker": 124,
+   "workers": [
+    {
+     "ops": 124,
+     "steps": 60,
+     "dps": 18,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 18,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 4,
+   "arm": "proc2_neg",
+   "m": 2,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.0028478080000127193,
+   "wall_join": 0.004356311000037749,
+   "ops_total": 590,
+   "ops_max_worker": 131,
+   "workers": [
+    {
+     "ops": 47,
+     "steps": 11,
+     "dps": 4,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 131,
+     "steps": 64,
+     "dps": 21,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 25,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 4,
+   "arm": "inproc_neg",
+   "m": 1,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.0007796439999765425,
+   "wall_join": 0.0007796439999765425,
+   "ops_total": 520,
+   "ops_max_worker": 108,
+   "workers": [
+    {
+     "ops": 520,
+     "steps": 47,
+     "dps": 15,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 15,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 4,
+   "arm": "proc4_neg",
+   "m": 4,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.006722288999981174,
+   "wall_join": 0.008729902999959904,
+   "ops_total": 2587,
+   "ops_max_worker": 862,
+   "workers": [
+    {
+     "ops": 343,
+     "steps": 226,
+     "dps": 58,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 862,
+     "steps": 655,
+     "dps": 130,
+     "abandoned": 3,
+     "w": 2
+    },
+    {
+     "ops": 858,
+     "steps": 632,
+     "dps": 151,
+     "abandoned": 1,
+     "w": 1
+    },
+    {
+     "ops": 112,
+     "steps": 60,
+     "dps": 13,
+     "abandoned": 0,
+     "w": 3
+    }
+   ],
+   "dps_total": 352,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 4,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.0030279549999931987,
+   "wall_join": 0.0038646300000095835,
+   "ops_total": 591,
+   "ops_max_worker": 127,
+   "workers": [
+    {
+     "ops": 52,
+     "steps": 15,
+     "dps": 5,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 127,
+     "steps": 64,
+     "dps": 21,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 26,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 5,
+   "arm": "inproc_neg",
+   "m": 1,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.0009735280000313651,
+   "wall_join": 0.0009735280000313651,
+   "ops_total": 477,
+   "ops_max_worker": 77,
+   "workers": [
+    {
+     "ops": 477,
+     "steps": 35,
+     "dps": 13,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 13,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 5,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.002922339999997803,
+   "wall_join": 0.003667324999980792,
+   "ops_total": 505,
+   "ops_max_worker": 105,
+   "workers": [
+    {
+     "ops": 105,
+     "steps": 62,
+     "dps": 16,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 16,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 5,
+   "arm": "proc1b_neg",
+   "m": 1,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.0043114119999927425,
+   "wall_join": 0.004885360000002947,
+   "ops_total": 499,
+   "ops_max_worker": 99,
+   "workers": [
+    {
+     "ops": 99,
+     "steps": 50,
+     "dps": 20,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 20,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 5,
+   "arm": "proc2_neg",
+   "m": 2,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.0030188650000013695,
+   "wall_join": 0.004296070000009422,
+   "ops_total": 549,
+   "ops_max_worker": 96,
+   "workers": [
+    {
+     "ops": 53,
+     "steps": 11,
+     "dps": 2,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 96,
+     "steps": 48,
+     "dps": 19,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 21,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 5,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.002444356000012249,
+   "wall_join": 0.003158058999986224,
+   "ops_total": 487,
+   "ops_max_worker": 87,
+   "workers": [
+    {
+     "ops": 87,
+     "steps": 47,
+     "dps": 13,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 13,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 5,
+   "arm": "proc1a_neg",
+   "m": 1,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.003149483000015607,
+   "wall_join": 0.003828973999986829,
+   "ops_total": 496,
+   "ops_max_worker": 96,
+   "workers": [
+    {
+     "ops": 96,
+     "steps": 48,
+     "dps": 19,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 19,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 5,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.0075899380000237215,
+   "wall_join": 0.010442423000029066,
+   "ops_total": 5473,
+   "ops_max_worker": 1513,
+   "workers": [
+    {
+     "ops": 875,
+     "steps": 668,
+     "dps": 173,
+     "abandoned": 0,
+     "w": 3
+    },
+    {
+     "ops": 1203,
+     "steps": 921,
+     "dps": 243,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 1482,
+     "steps": 1169,
+     "dps": 286,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 1513,
+     "steps": 1176,
+     "dps": 299,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 1001,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 5,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.000592083000015009,
+   "wall_join": 0.000592083000015009,
+   "ops_total": 456,
+   "ops_max_worker": 56,
+   "workers": [
+    {
+     "ops": 456,
+     "steps": 25,
+     "dps": 4,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 4,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 5,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.0031049190000089766,
+   "wall_join": 0.0047950169999921854,
+   "ops_total": 570,
+   "ops_max_worker": 117,
+   "workers": [
+    {
+     "ops": 117,
+     "steps": 69,
+     "dps": 21,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 53,
+     "steps": 11,
+     "dps": 4,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 25,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 5,
+   "arm": "proc4_neg",
+   "m": 4,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.006791009999972175,
+   "wall_join": 0.009103032999973948,
+   "ops_total": 3219,
+   "ops_max_worker": 967,
+   "workers": [
+    {
+     "ops": 439,
+     "steps": 281,
+     "dps": 83,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 784,
+     "steps": 534,
+     "dps": 131,
+     "abandoned": 2,
+     "w": 2
+    },
+    {
+     "ops": 967,
+     "steps": 696,
+     "dps": 176,
+     "abandoned": 1,
+     "w": 0
+    },
+    {
+     "ops": 629,
+     "steps": 421,
+     "dps": 111,
+     "abandoned": 1,
+     "w": 3
+    }
+   ],
+   "dps_total": 501,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 6,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.0025558489999752965,
+   "wall_join": 0.003062792999969588,
+   "ops_total": 457,
+   "ops_max_worker": 75,
+   "workers": [
+    {
+     "ops": 75,
+     "steps": 34,
+     "dps": 12,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 12,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 6,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.006877391999978499,
+   "wall_join": 0.008953924000024926,
+   "ops_total": 3700,
+   "ops_max_worker": 1497,
+   "workers": [
+    {
+     "ops": 260,
+     "steps": 205,
+     "dps": 19,
+     "abandoned": 1,
+     "w": 3
+    },
+    {
+     "ops": 660,
+     "steps": 498,
+     "dps": 127,
+     "abandoned": 1,
+     "w": 1
+    },
+    {
+     "ops": 901,
+     "steps": 694,
+     "dps": 167,
+     "abandoned": 1,
+     "w": 2
+    },
+    {
+     "ops": 1497,
+     "steps": 1240,
+     "dps": 223,
+     "abandoned": 5,
+     "w": 0
+    }
+   ],
+   "dps_total": 536,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 6,
+   "arm": "inproc_neg",
+   "m": 1,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.0005959700000062185,
+   "wall_join": 0.0005959700000062185,
+   "ops_total": 430,
+   "ops_max_worker": 48,
+   "workers": [
+    {
+     "ops": 430,
+     "steps": 13,
+     "dps": 4,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 4,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 6,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.0025968420000026526,
+   "wall_join": 0.00342423099999678,
+   "ops_total": 508,
+   "ops_max_worker": 89,
+   "workers": [
+    {
+     "ops": 89,
+     "steps": 44,
+     "dps": 16,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 37,
+     "steps": 2,
+     "dps": 1,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 17,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 6,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.0025885229999857984,
+   "wall_join": 0.0031930969999507397,
+   "ops_total": 461,
+   "ops_max_worker": 79,
+   "workers": [
+    {
+     "ops": 79,
+     "steps": 37,
+     "dps": 13,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 13,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 6,
+   "arm": "proc4_neg",
+   "m": 4,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.005322908999971787,
+   "wall_join": 0.012230017999968368,
+   "ops_total": 2884,
+   "ops_max_worker": 951,
+   "workers": [
+    {
+     "ops": 531,
+     "steps": 346,
+     "dps": 114,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 433,
+     "steps": 280,
+     "dps": 89,
+     "abandoned": 0,
+     "w": 3
+    },
+    {
+     "ops": 587,
+     "steps": 388,
+     "dps": 129,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 951,
+     "steps": 646,
+     "dps": 218,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 550,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 6,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.000565472999994654,
+   "wall_join": 0.000565472999994654,
+   "ops_total": 432,
+   "ops_max_worker": 50,
+   "workers": [
+    {
+     "ops": 432,
+     "steps": 16,
+     "dps": 5,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 5,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 6,
+   "arm": "proc2_neg",
+   "m": 2,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.0025835810000103265,
+   "wall_join": 0.005826098000000002,
+   "ops_total": 485,
+   "ops_max_worker": 65,
+   "workers": [
+    {
+     "ops": 38,
+     "steps": 2,
+     "dps": 1,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 65,
+     "steps": 24,
+     "dps": 9,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 10,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 6,
+   "arm": "proc1a_neg",
+   "m": 1,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.003704153999990467,
+   "wall_join": 0.004420173000028171,
+   "ops_total": 450,
+   "ops_max_worker": 68,
+   "workers": [
+    {
+     "ops": 68,
+     "steps": 26,
+     "dps": 10,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 10,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 6,
+   "arm": "proc1b_neg",
+   "m": 1,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.0026511870000263116,
+   "wall_join": 0.0031745830000318165,
+   "ops_total": 450,
+   "ops_max_worker": 68,
+   "workers": [
+    {
+     "ops": 68,
+     "steps": 26,
+     "dps": 10,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 10,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 7,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.0023797890000309962,
+   "wall_join": 0.0028681710000455496,
+   "ops_total": 479,
+   "ops_max_worker": 100,
+   "workers": [
+    {
+     "ops": 100,
+     "steps": 63,
+     "dps": 12,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 12,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 7,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.002496822000011889,
+   "wall_join": 0.0034133199999928365,
+   "ops_total": 543,
+   "ops_max_worker": 123,
+   "workers": [
+    {
+     "ops": 123,
+     "steps": 83,
+     "dps": 15,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 41,
+     "steps": 1,
+     "dps": 1,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 16,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 7,
+   "arm": "proc1a_neg",
+   "m": 1,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.00270487900002081,
+   "wall_join": 0.003300324000008459,
+   "ops_total": 502,
+   "ops_max_worker": 123,
+   "workers": [
+    {
+     "ops": 123,
+     "steps": 74,
+     "dps": 19,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 19,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 7,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.005501627000001008,
+   "wall_join": 0.0066865940000298,
+   "ops_total": 2420,
+   "ops_max_worker": 883,
+   "workers": [
+    {
+     "ops": 332,
+     "steps": 247,
+     "dps": 49,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 96,
+     "steps": 50,
+     "dps": 10,
+     "abandoned": 0,
+     "w": 3
+    },
+    {
+     "ops": 730,
+     "steps": 573,
+     "dps": 132,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 883,
+     "steps": 687,
+     "dps": 157,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 348,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 7,
+   "arm": "proc1b_neg",
+   "m": 1,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.0030595449999850644,
+   "wall_join": 0.003559098999971866,
+   "ops_total": 471,
+   "ops_max_worker": 92,
+   "workers": [
+    {
+     "ops": 92,
+     "steps": 49,
+     "dps": 14,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 14,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 7,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.002650668000001133,
+   "wall_join": 0.0031688230000099793,
+   "ops_total": 515,
+   "ops_max_worker": 136,
+   "workers": [
+    {
+     "ops": 136,
+     "steps": 95,
+     "dps": 16,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 16,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 7,
+   "arm": "proc2_neg",
+   "m": 2,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.003239838000013151,
+   "wall_join": 0.00411314399997309,
+   "ops_total": 537,
+   "ops_max_worker": 92,
+   "workers": [
+    {
+     "ops": 92,
+     "steps": 49,
+     "dps": 14,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 66,
+     "steps": 19,
+     "dps": 6,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 20,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 7,
+   "arm": "proc4_neg",
+   "m": 4,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.007058002000007946,
+   "wall_join": 0.0085861379999983,
+   "ops_total": 1218,
+   "ops_max_worker": 461,
+   "workers": [
+    {
+     "ops": 126,
+     "steps": 68,
+     "dps": 16,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 211,
+     "steps": 135,
+     "dps": 30,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 461,
+     "steps": 321,
+     "dps": 90,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 41,
+     "steps": 3,
+     "dps": 1,
+     "abandoned": 0,
+     "w": 3
+    }
+   ],
+   "dps_total": 137,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 7,
+   "arm": "inproc_neg",
+   "m": 1,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.0006235000000174296,
+   "wall_join": 0.0006235000000174296,
+   "ops_total": 440,
+   "ops_max_worker": 61,
+   "workers": [
+    {
+     "ops": 440,
+     "steps": 24,
+     "dps": 10,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 10,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 7,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.0005143169999541897,
+   "wall_join": 0.0005143169999541897,
+   "ops_total": 446,
+   "ops_max_worker": 67,
+   "workers": [
+    {
+     "ops": 446,
+     "steps": 35,
+     "dps": 7,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 7,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 8,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.0005392770000298697,
+   "wall_join": 0.0005392770000298697,
+   "ops_total": 461,
+   "ops_max_worker": 61,
+   "workers": [
+    {
+     "ops": 461,
+     "steps": 27,
+     "dps": 8,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 8,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 8,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.004462955000008151,
+   "wall_join": 0.005933202999983678,
+   "ops_total": 1585,
+   "ops_max_worker": 481,
+   "workers": [
+    {
+     "ops": 307,
+     "steps": 213,
+     "dps": 54,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 359,
+     "steps": 247,
+     "dps": 75,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 38,
+     "steps": 3,
+     "dps": 1,
+     "abandoned": 0,
+     "w": 3
+    },
+    {
+     "ops": 481,
+     "steps": 359,
+     "dps": 96,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 226,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 8,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.0026185340000211,
+   "wall_join": 0.003116180000006352,
+   "ops_total": 494,
+   "ops_max_worker": 94,
+   "workers": [
+    {
+     "ops": 94,
+     "steps": 54,
+     "dps": 14,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 14,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 8,
+   "arm": "inproc_neg",
+   "m": 1,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.0005908230000386538,
+   "wall_join": 0.0005908230000386538,
+   "ops_total": 447,
+   "ops_max_worker": 47,
+   "workers": [
+    {
+     "ops": 447,
+     "steps": 16,
+     "dps": 3,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 3,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 8,
+   "arm": "proc1b_neg",
+   "m": 1,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.0024360789999491317,
+   "wall_join": 0.002975886999990962,
+   "ops_total": 462,
+   "ops_max_worker": 62,
+   "workers": [
+    {
+     "ops": 62,
+     "steps": 26,
+     "dps": 7,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 7,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 8,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.002538555000000997,
+   "wall_join": 0.003975223999987065,
+   "ops_total": 603,
+   "ops_max_worker": 159,
+   "workers": [
+    {
+     "ops": 159,
+     "steps": 102,
+     "dps": 31,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 44,
+     "steps": 6,
+     "dps": 1,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 32,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 8,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.002474538000001303,
+   "wall_join": 0.003223760000025777,
+   "ops_total": 494,
+   "ops_max_worker": 94,
+   "workers": [
+    {
+     "ops": 94,
+     "steps": 54,
+     "dps": 14,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 14,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 8,
+   "arm": "proc1a_neg",
+   "m": 1,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.0024350629999503326,
+   "wall_join": 0.0031388579999998,
+   "ops_total": 474,
+   "ops_max_worker": 74,
+   "workers": [
+    {
+     "ops": 74,
+     "steps": 36,
+     "dps": 9,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 9,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 8,
+   "arm": "proc2_neg",
+   "m": 2,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.002960027999961312,
+   "wall_join": 0.00382919599996967,
+   "ops_total": 509,
+   "ops_max_worker": 65,
+   "workers": [
+    {
+     "ops": 65,
+     "steps": 28,
+     "dps": 8,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 44,
+     "steps": 6,
+     "dps": 1,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 9,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 8,
+   "arm": "proc4_neg",
+   "m": 4,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.004570116000024882,
+   "wall_join": 0.00585417199999938,
+   "ops_total": 1820,
+   "ops_max_worker": 568,
+   "workers": [
+    {
+     "ops": 298,
+     "steps": 193,
+     "dps": 53,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 80,
+     "steps": 38,
+     "dps": 8,
+     "abandoned": 0,
+     "w": 3
+    },
+    {
+     "ops": 474,
+     "steps": 326,
+     "dps": 97,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 568,
+     "steps": 414,
+     "dps": 114,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 272,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 9,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.0026310250000278756,
+   "wall_join": 0.003124095000032412,
+   "ops_total": 507,
+   "ops_max_worker": 109,
+   "workers": [
+    {
+     "ops": 109,
+     "steps": 56,
+     "dps": 14,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 14,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 9,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.00264257099996712,
+   "wall_join": 0.003519261999997525,
+   "ops_total": 551,
+   "ops_max_worker": 119,
+   "workers": [
+    {
+     "ops": 119,
+     "steps": 64,
+     "dps": 16,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 34,
+     "steps": 1,
+     "dps": 1,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 17,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 9,
+   "arm": "proc1a_neg",
+   "m": 1,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.004583729999978914,
+   "wall_join": 0.0052458239999850775,
+   "ops_total": 519,
+   "ops_max_worker": 121,
+   "workers": [
+    {
+     "ops": 121,
+     "steps": 64,
+     "dps": 16,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 16,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 9,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.005974715000036213,
+   "wall_join": 0.00779029900002115,
+   "ops_total": 2943,
+   "ops_max_worker": 981,
+   "workers": [
+    {
+     "ops": 140,
+     "steps": 85,
+     "dps": 22,
+     "abandoned": 0,
+     "w": 3
+    },
+    {
+     "ops": 666,
+     "steps": 516,
+     "dps": 120,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 758,
+     "steps": 566,
+     "dps": 153,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 981,
+     "steps": 741,
+     "dps": 208,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 503,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 9,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.0029846460000158004,
+   "wall_join": 0.00348265400003811,
+   "ops_total": 503,
+   "ops_max_worker": 105,
+   "workers": [
+    {
+     "ops": 105,
+     "steps": 53,
+     "dps": 13,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 13,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 9,
+   "arm": "proc1b_neg",
+   "m": 1,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.002667582000015045,
+   "wall_join": 0.003596544000004087,
+   "ops_total": 479,
+   "ops_max_worker": 81,
+   "workers": [
+    {
+     "ops": 81,
+     "steps": 33,
+     "dps": 9,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 9,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 9,
+   "arm": "proc4_neg",
+   "m": 4,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.005655485999966459,
+   "wall_join": 0.007663566000019273,
+   "ops_total": 2168,
+   "ops_max_worker": 728,
+   "workers": [
+    {
+     "ops": 347,
+     "steps": 237,
+     "dps": 70,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 578,
+     "steps": 388,
+     "dps": 130,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 728,
+     "steps": 515,
+     "dps": 157,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 117,
+     "steps": 60,
+     "dps": 22,
+     "abandoned": 0,
+     "w": 3
+    }
+   ],
+   "dps_total": 379,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 9,
+   "arm": "inproc_neg",
+   "m": 1,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.0006440790000397101,
+   "wall_join": 0.0006440790000397101,
+   "ops_total": 467,
+   "ops_max_worker": 69,
+   "workers": [
+    {
+     "ops": 467,
+     "steps": 23,
+     "dps": 7,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 7,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 9,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.000548618000038914,
+   "wall_join": 0.000548618000038914,
+   "ops_total": 473,
+   "ops_max_worker": 75,
+   "workers": [
+    {
+     "ops": 473,
+     "steps": 26,
+     "dps": 10,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 10,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 9,
+   "arm": "proc2_neg",
+   "m": 2,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.0026839810000183206,
+   "wall_join": 0.003526844000020901,
+   "ops_total": 523,
+   "ops_max_worker": 84,
+   "workers": [
+    {
+     "ops": 84,
+     "steps": 35,
+     "dps": 10,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 41,
+     "steps": 6,
+     "dps": 1,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 11,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 10,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.002702880000015284,
+   "wall_join": 0.0036727810000343197,
+   "ops_total": 575,
+   "ops_max_worker": 135,
+   "workers": [
+    {
+     "ops": 135,
+     "steps": 88,
+     "dps": 19,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 37,
+     "steps": 2,
+     "dps": 1,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 20,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 10,
+   "arm": "proc1b_neg",
+   "m": 1,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.0033066909999774907,
+   "wall_join": 0.003920318999973915,
+   "ops_total": 594,
+   "ops_max_worker": 191,
+   "workers": [
+    {
+     "ops": 191,
+     "steps": 121,
+     "dps": 38,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 38,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 10,
+   "arm": "proc2_neg",
+   "m": 2,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.0049144689999707225,
+   "wall_join": 0.006305784000005588,
+   "ops_total": 626,
+   "ops_max_worker": 170,
+   "workers": [
+    {
+     "ops": 170,
+     "steps": 103,
+     "dps": 28,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 53,
+     "steps": 18,
+     "dps": 5,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 33,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 10,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.005455707000010079,
+   "wall_join": 0.005956128000036642,
+   "ops_total": 519,
+   "ops_max_worker": 116,
+   "workers": [
+    {
+     "ops": 116,
+     "steps": 72,
+     "dps": 16,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 16,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 10,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.0028490960000340237,
+   "wall_join": 0.0035257760000035887,
+   "ops_total": 536,
+   "ops_max_worker": 133,
+   "workers": [
+    {
+     "ops": 133,
+     "steps": 87,
+     "dps": 18,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 18,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 10,
+   "arm": "inproc_neg",
+   "m": 1,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.0008355580000056761,
+   "wall_join": 0.0008355580000056761,
+   "ops_total": 490,
+   "ops_max_worker": 87,
+   "workers": [
+    {
+     "ops": 490,
+     "steps": 45,
+     "dps": 12,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 12,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 10,
+   "arm": "proc4_neg",
+   "m": 4,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.004588108999996621,
+   "wall_join": 0.006138382000017373,
+   "ops_total": 1445,
+   "ops_max_worker": 578,
+   "workers": [
+    {
+     "ops": 180,
+     "steps": 107,
+     "dps": 28,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 249,
+     "steps": 161,
+     "dps": 48,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 578,
+     "steps": 407,
+     "dps": 125,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 35,
+     "steps": 1,
+     "dps": 1,
+     "abandoned": 0,
+     "w": 3
+    }
+   ],
+   "dps_total": 202,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 10,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.004638659999955053,
+   "wall_join": 0.005926486999953795,
+   "ops_total": 1718,
+   "ops_max_worker": 675,
+   "workers": [
+    {
+     "ops": 213,
+     "steps": 147,
+     "dps": 29,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 333,
+     "steps": 236,
+     "dps": 63,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 94,
+     "steps": 51,
+     "dps": 10,
+     "abandoned": 0,
+     "w": 3
+    },
+    {
+     "ops": 675,
+     "steps": 512,
+     "dps": 135,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 237,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 10,
+   "arm": "proc1a_neg",
+   "m": 1,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.003115903999969305,
+   "wall_join": 0.003722208999988652,
+   "ops_total": 513,
+   "ops_max_worker": 110,
+   "workers": [
+    {
+     "ops": 110,
+     "steps": 62,
+     "dps": 17,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 17,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 10,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.0016942209999797342,
+   "wall_join": 0.0016942209999797342,
+   "ops_total": 472,
+   "ops_max_worker": 69,
+   "workers": [
+    {
+     "ops": 472,
+     "steps": 32,
+     "dps": 9,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 9,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 11,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.0012414980000130527,
+   "wall_join": 0.0012414980000130527,
+   "ops_total": 486,
+   "ops_max_worker": 82,
+   "workers": [
+    {
+     "ops": 486,
+     "steps": 36,
+     "dps": 9,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 9,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 11,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.002923382999995283,
+   "wall_join": 0.0035451329999887093,
+   "ops_total": 515,
+   "ops_max_worker": 111,
+   "workers": [
+    {
+     "ops": 111,
+     "steps": 60,
+     "dps": 14,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 14,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 11,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.002886445999990883,
+   "wall_join": 0.003941312999984348,
+   "ops_total": 557,
+   "ops_max_worker": 111,
+   "workers": [
+    {
+     "ops": 42,
+     "steps": 3,
+     "dps": 1,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 111,
+     "steps": 60,
+     "dps": 14,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 15,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 11,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.005238444000042364,
+   "wall_join": 0.00675582700000632,
+   "ops_total": 2200,
+   "ops_max_worker": 548,
+   "workers": [
+    {
+     "ops": 449,
+     "steps": 315,
+     "dps": 96,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 273,
+     "steps": 187,
+     "dps": 47,
+     "abandoned": 0,
+     "w": 3
+    },
+    {
+     "ops": 526,
+     "steps": 385,
+     "dps": 104,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 548,
+     "steps": 399,
+     "dps": 114,
+     "abandoned": 0,
+     "w": 2
+    }
+   ],
+   "dps_total": 361,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 11,
+   "arm": "proc1b_neg",
+   "m": 1,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.003017661000001226,
+   "wall_join": 0.003717173999973511,
+   "ops_total": 467,
+   "ops_max_worker": 63,
+   "workers": [
+    {
+     "ops": 63,
+     "steps": 20,
+     "dps": 6,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 6,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 11,
+   "arm": "proc2_neg",
+   "m": 2,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.0036336850000111554,
+   "wall_join": 0.005467452999994293,
+   "ops_total": 580,
+   "ops_max_worker": 137,
+   "workers": [
+    {
+     "ops": 137,
+     "steps": 75,
+     "dps": 20,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 39,
+     "steps": 1,
+     "dps": 1,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 21,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 11,
+   "arm": "proc4_neg",
+   "m": 4,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.008613483000033284,
+   "wall_join": 0.011023433999980625,
+   "ops_total": 4344,
+   "ops_max_worker": 1196,
+   "workers": [
+    {
+     "ops": 1196,
+     "steps": 1077,
+     "dps": 56,
+     "abandoned": 11,
+     "w": 2
+    },
+    {
+     "ops": 803,
+     "steps": 678,
+     "dps": 57,
+     "abandoned": 6,
+     "w": 1
+    },
+    {
+     "ops": 1054,
+     "steps": 893,
+     "dps": 84,
+     "abandoned": 8,
+     "w": 0
+    },
+    {
+     "ops": 887,
+     "steps": 758,
+     "dps": 55,
+     "abandoned": 7,
+     "w": 3
+    }
+   ],
+   "dps_total": 252,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 11,
+   "arm": "inproc_neg",
+   "m": 1,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.0006207070000527892,
+   "wall_join": 0.0006207070000527892,
+   "ops_total": 461,
+   "ops_max_worker": 57,
+   "workers": [
+    {
+     "ops": 461,
+     "steps": 15,
+     "dps": 5,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 5,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 11,
+   "arm": "proc1a_neg",
+   "m": 1,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.007203895999964516,
+   "wall_join": 0.007922987999961606,
+   "ops_total": 487,
+   "ops_max_worker": 83,
+   "workers": [
+    {
+     "ops": 83,
+     "steps": 32,
+     "dps": 10,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 10,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 11,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.0031402010000078917,
+   "wall_join": 0.0037225449999596094,
+   "ops_total": 512,
+   "ops_max_worker": 108,
+   "workers": [
+    {
+     "ops": 108,
+     "steps": 58,
+     "dps": 13,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 13,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 12,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.0026577380000389894,
+   "wall_join": 0.0031830050000394294,
+   "ops_total": 513,
+   "ops_max_worker": 121,
+   "workers": [
+    {
+     "ops": 121,
+     "steps": 65,
+     "dps": 14,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 14,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 12,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.0026616220000050816,
+   "wall_join": 0.0034411850000424238,
+   "ops_total": 548,
+   "ops_max_worker": 124,
+   "workers": [
+    {
+     "ops": 124,
+     "steps": 67,
+     "dps": 15,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 32,
+     "steps": 2,
+     "dps": 1,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 16,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 12,
+   "arm": "inproc_neg",
+   "m": 1,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.0005779229999802737,
+   "wall_join": 0.0005779229999802737,
+   "ops_total": 455,
+   "ops_max_worker": 63,
+   "workers": [
+    {
+     "ops": 455,
+     "steps": 16,
+     "dps": 4,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 4,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 12,
+   "arm": "proc2_neg",
+   "m": 2,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.0027932799999916824,
+   "wall_join": 0.003704908000031537,
+   "ops_total": 517,
+   "ops_max_worker": 88,
+   "workers": [
+    {
+     "ops": 37,
+     "steps": 6,
+     "dps": 2,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 88,
+     "steps": 36,
+     "dps": 8,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 10,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 12,
+   "arm": "proc4_neg",
+   "m": 4,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.005155339000054937,
+   "wall_join": 0.006926074000034532,
+   "ops_total": 2327,
+   "ops_max_worker": 714,
+   "workers": [
+    {
+     "ops": 415,
+     "steps": 271,
+     "dps": 81,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 596,
+     "steps": 412,
+     "dps": 123,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 714,
+     "steps": 509,
+     "dps": 130,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 210,
+     "steps": 135,
+     "dps": 33,
+     "abandoned": 0,
+     "w": 3
+    }
+   ],
+   "dps_total": 367,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 12,
+   "arm": "proc1a_neg",
+   "m": 1,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.002886959999955252,
+   "wall_join": 0.003501561000007314,
+   "ops_total": 488,
+   "ops_max_worker": 96,
+   "workers": [
+    {
+     "ops": 96,
+     "steps": 43,
+     "dps": 9,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 9,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 12,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.003439980999985437,
+   "wall_join": 0.004165592999981982,
+   "ops_total": 509,
+   "ops_max_worker": 117,
+   "workers": [
+    {
+     "ops": 117,
+     "steps": 63,
+     "dps": 12,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 12,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 12,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.005501442000024781,
+   "wall_join": 0.007114056000034452,
+   "ops_total": 1557,
+   "ops_max_worker": 483,
+   "workers": [
+    {
+     "ops": 147,
+     "steps": 87,
+     "dps": 23,
+     "abandoned": 0,
+     "w": 3
+    },
+    {
+     "ops": 334,
+     "steps": 249,
+     "dps": 56,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 483,
+     "steps": 351,
+     "dps": 90,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 201,
+     "steps": 130,
+     "dps": 31,
+     "abandoned": 0,
+     "w": 2
+    }
+   ],
+   "dps_total": 200,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 12,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 589,
+   "wall_solve": 0.0007690639999964333,
+   "wall_join": 0.0007690639999964333,
+   "ops_total": 484,
+   "ops_max_worker": 92,
+   "workers": [
+    {
+     "ops": 484,
+     "steps": 43,
+     "dps": 7,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 7,
+   "verified": true
+  },
+  {
+   "rung": "ledger-n877",
+   "bits": 10,
+   "n": 877,
+   "D": 4,
+   "rep": 12,
+   "arm": "proc1b_neg",
+   "m": 1,
+   "negation": true,
+   "k": 589,
+   "wall_solve": 0.0025145790000351553,
+   "wall_join": 0.00317042000000356,
+   "ops_total": 480,
+   "ops_max_worker": 88,
+   "workers": [
+    {
+     "ops": 88,
+     "steps": 36,
+     "dps": 8,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 8,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 0,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 191425497,
+   "wall_solve": 0.042342545999986214,
+   "wall_join": 0.04348378299999922,
+   "ops_total": 21049,
+   "ops_max_worker": 11180,
+   "workers": [
+    {
+     "ops": 11180,
+     "steps": 10999,
+     "dps": 73,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 8632,
+     "steps": 8443,
+     "dps": 79,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 152,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 0,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 191425497,
+   "wall_solve": 0.07110788199997842,
+   "wall_join": 0.07241092300000673,
+   "ops_total": 18096,
+   "ops_max_worker": 16859,
+   "workers": [
+    {
+     "ops": 16859,
+     "steps": 16640,
+     "dps": 110,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 110,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 0,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 191425497,
+   "wall_solve": 0.046263230000022304,
+   "wall_join": 0.046263230000022304,
+   "ops_total": 17950,
+   "ops_max_worker": 16713,
+   "workers": [
+    {
+     "ops": 17950,
+     "steps": 16495,
+     "dps": 110,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 110,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 0,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 191425497,
+   "wall_solve": 0.05076919900000121,
+   "wall_join": 0.051808740000012676,
+   "ops_total": 18096,
+   "ops_max_worker": 16859,
+   "workers": [
+    {
+     "ops": 16859,
+     "steps": 16640,
+     "dps": 110,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 110,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 0,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 191425497,
+   "wall_solve": 0.02170181000002458,
+   "wall_join": 0.02421262799998658,
+   "ops_total": 18190,
+   "ops_max_worker": 5605,
+   "workers": [
+    {
+     "ops": 5605,
+     "steps": 5445,
+     "dps": 50,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 3995,
+     "steps": 3840,
+     "dps": 40,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 3636,
+     "steps": 3498,
+     "dps": 22,
+     "abandoned": 0,
+     "w": 3
+    },
+    {
+     "ops": 3717,
+     "steps": 3584,
+     "dps": 24,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 136,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 1,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 110487102,
+   "wall_solve": 0.023225213999978678,
+   "wall_join": 0.024080150000031608,
+   "ops_total": 7562,
+   "ops_max_worker": 6317,
+   "workers": [
+    {
+     "ops": 6317,
+     "steps": 6144,
+     "dps": 44,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 44,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 1,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 110487102,
+   "wall_solve": 0.019005924999987656,
+   "wall_join": 0.020100241000022834,
+   "ops_total": 7562,
+   "ops_max_worker": 6317,
+   "workers": [
+    {
+     "ops": 6317,
+     "steps": 6144,
+     "dps": 44,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 44,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 1,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 110487102,
+   "wall_solve": 0.02557257099999788,
+   "wall_join": 0.02652440800000022,
+   "ops_total": 12321,
+   "ops_max_worker": 6317,
+   "workers": [
+    {
+     "ops": 6317,
+     "steps": 6144,
+     "dps": 44,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 4759,
+     "steps": 4608,
+     "dps": 37,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 81,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 1,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 110487102,
+   "wall_solve": 0.02010566500001687,
+   "wall_join": 0.02010566500001687,
+   "ops_total": 7447,
+   "ops_max_worker": 6202,
+   "workers": [
+    {
+     "ops": 7447,
+     "steps": 6030,
+     "dps": 44,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 44,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 1,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 110487102,
+   "wall_solve": 0.026724420999983067,
+   "wall_join": 0.02788488799996003,
+   "ops_total": 29913,
+   "ops_max_worker": 9631,
+   "workers": [
+    {
+     "ops": 6202,
+     "steps": 6030,
+     "dps": 44,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 9631,
+     "steps": 9421,
+     "dps": 97,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 5801,
+     "steps": 5610,
+     "dps": 62,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 7034,
+     "steps": 6879,
+     "dps": 46,
+     "abandoned": 0,
+     "w": 3
+    }
+   ],
+   "dps_total": 249,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 2,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 173683341,
+   "wall_solve": 0.11039861500000825,
+   "wall_join": 0.1113245380000194,
+   "ops_total": 42989,
+   "ops_max_worker": 41704,
+   "workers": [
+    {
+     "ops": 41704,
+     "steps": 41269,
+     "dps": 321,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 321,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 2,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 173683341,
+   "wall_solve": 0.05664527800001906,
+   "wall_join": 0.05777871100002585,
+   "ops_total": 31167,
+   "ops_max_worker": 16622,
+   "workers": [
+    {
+     "ops": 13260,
+     "steps": 13056,
+     "dps": 89,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 16622,
+     "steps": 16384,
+     "dps": 122,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 211,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 2,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 173683341,
+   "wall_solve": 0.02157830099997682,
+   "wall_join": 0.022910276000004615,
+   "ops_total": 19221,
+   "ops_max_worker": 4937,
+   "workers": [
+    {
+     "ops": 3996,
+     "steps": 3840,
+     "dps": 44,
+     "abandoned": 0,
+     "w": 3
+    },
+    {
+     "ops": 4937,
+     "steps": 4783,
+     "dps": 40,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 4242,
+     "steps": 4096,
+     "dps": 30,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 4761,
+     "steps": 4608,
+     "dps": 37,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 151,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 2,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 173683341,
+   "wall_solve": 0.12650253500004283,
+   "wall_join": 0.127445248000015,
+   "ops_total": 42936,
+   "ops_max_worker": 41651,
+   "workers": [
+    {
+     "ops": 41651,
+     "steps": 41216,
+     "dps": 320,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 320,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 2,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 173683341,
+   "wall_solve": 0.11333155800002714,
+   "wall_join": 0.11333155800002714,
+   "ops_total": 42866,
+   "ops_max_worker": 41581,
+   "workers": [
+    {
+     "ops": 42866,
+     "steps": 41147,
+     "dps": 320,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 320,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 3,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 118238728,
+   "wall_solve": 0.050489695000010215,
+   "wall_join": 0.051791380999986814,
+   "ops_total": 19332,
+   "ops_max_worker": 18075,
+   "workers": [
+    {
+     "ops": 18075,
+     "steps": 17808,
+     "dps": 145,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 145,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 3,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 118238728,
+   "wall_solve": 0.012716585000021041,
+   "wall_join": 0.013787805999982083,
+   "ops_total": 13734,
+   "ops_max_worker": 3730,
+   "workers": [
+    {
+     "ops": 3730,
+     "steps": 3584,
+     "dps": 24,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 2692,
+     "steps": 2560,
+     "dps": 15,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 2888,
+     "steps": 2749,
+     "dps": 17,
+     "abandoned": 0,
+     "w": 3
+    },
+    {
+     "ops": 3167,
+     "steps": 3022,
+     "dps": 23,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 79,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 3,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 118238728,
+   "wall_solve": 0.05646065799999178,
+   "wall_join": 0.05722323000003371,
+   "ops_total": 19188,
+   "ops_max_worker": 17931,
+   "workers": [
+    {
+     "ops": 17931,
+     "steps": 17664,
+     "dps": 144,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 144,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 3,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 118238728,
+   "wall_solve": 0.05667544399994995,
+   "wall_join": 0.05667544399994995,
+   "ops_total": 19139,
+   "ops_max_worker": 17882,
+   "workers": [
+    {
+     "ops": 19139,
+     "steps": 17616,
+     "dps": 144,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 144,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 3,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 118238728,
+   "wall_solve": 0.0717878699999801,
+   "wall_join": 0.07277775799997244,
+   "ops_total": 36500,
+   "ops_max_worker": 17931,
+   "workers": [
+    {
+     "ops": 17931,
+     "steps": 17664,
+     "dps": 144,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 17312,
+     "steps": 17066,
+     "dps": 125,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 269,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 4,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 215670445,
+   "wall_solve": 0.03638767300003565,
+   "wall_join": 0.03776300100003027,
+   "ops_total": 32159,
+   "ops_max_worker": 8291,
+   "workers": [
+    {
+     "ops": 7354,
+     "steps": 7170,
+     "dps": 68,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 7410,
+     "steps": 7235,
+     "dps": 57,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 8291,
+     "steps": 8107,
+     "dps": 66,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 7866,
+     "steps": 7680,
+     "dps": 61,
+     "abandoned": 0,
+     "w": 3
+    }
+   ],
+   "dps_total": 252,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 4,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 215670445,
+   "wall_solve": 0.04094037100003334,
+   "wall_join": 0.04172173000000612,
+   "ops_total": 20645,
+   "ops_max_worker": 9859,
+   "workers": [
+    {
+     "ops": 9548,
+     "steps": 9343,
+     "dps": 89,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 9859,
+     "steps": 9667,
+     "dps": 74,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 163,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 4,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 215670445,
+   "wall_solve": 0.03936565299994754,
+   "wall_join": 0.03936565299994754,
+   "ops_total": 18077,
+   "ops_max_worker": 16839,
+   "workers": [
+    {
+     "ops": 18077,
+     "steps": 16609,
+     "dps": 112,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 112,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 4,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 215670445,
+   "wall_solve": 0.050202812999998514,
+   "wall_join": 0.051623716999984026,
+   "ops_total": 18365,
+   "ops_max_worker": 17127,
+   "workers": [
+    {
+     "ops": 17127,
+     "steps": 16896,
+     "dps": 112,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 112,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 4,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 215670445,
+   "wall_solve": 0.05430722800002741,
+   "wall_join": 0.05566412899997886,
+   "ops_total": 18365,
+   "ops_max_worker": 17127,
+   "workers": [
+    {
+     "ops": 17127,
+     "steps": 16896,
+     "dps": 112,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 112,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 5,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 72024290,
+   "wall_solve": 0.07081150599998409,
+   "wall_join": 0.0720225100000107,
+   "ops_total": 22814,
+   "ops_max_worker": 21542,
+   "workers": [
+    {
+     "ops": 21542,
+     "steps": 21248,
+     "dps": 183,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 183,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 5,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 72024290,
+   "wall_solve": 0.029918404999989434,
+   "wall_join": 0.031163027999980386,
+   "ops_total": 18738,
+   "ops_max_worker": 9873,
+   "workers": [
+    {
+     "ops": 9873,
+     "steps": 9687,
+     "dps": 76,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 7593,
+     "steps": 7424,
+     "dps": 55,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 131,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 5,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 72024290,
+   "wall_solve": 0.052951833999998144,
+   "wall_join": 0.052951833999998144,
+   "ops_total": 22598,
+   "ops_max_worker": 21326,
+   "workers": [
+    {
+     "ops": 22598,
+     "steps": 21033,
+     "dps": 183,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 183,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 5,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 72024290,
+   "wall_solve": 0.06589365099995348,
+   "wall_join": 0.06713652999997066,
+   "ops_total": 22814,
+   "ops_max_worker": 21542,
+   "workers": [
+    {
+     "ops": 21542,
+     "steps": 21248,
+     "dps": 183,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 183,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 5,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 72024290,
+   "wall_solve": 0.034266405999971994,
+   "wall_join": 0.036190644999976485,
+   "ops_total": 35310,
+   "ops_max_worker": 11202,
+   "workers": [
+    {
+     "ops": 7636,
+     "steps": 7470,
+     "dps": 53,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 7955,
+     "steps": 7785,
+     "dps": 60,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 7245,
+     "steps": 7079,
+     "dps": 59,
+     "abandoned": 0,
+     "w": 3
+    },
+    {
+     "ops": 11202,
+     "steps": 11008,
+     "dps": 80,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 252,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 6,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 128661647,
+   "wall_solve": 0.08723800500001744,
+   "wall_join": 0.08723800500001744,
+   "ops_total": 31543,
+   "ops_max_worker": 30301,
+   "workers": [
+    {
+     "ops": 31543,
+     "steps": 29939,
+     "dps": 263,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 263,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 6,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 128661647,
+   "wall_solve": 0.08489939899999399,
+   "wall_join": 0.08594058899996071,
+   "ops_total": 31689,
+   "ops_max_worker": 30447,
+   "workers": [
+    {
+     "ops": 30447,
+     "steps": 30083,
+     "dps": 265,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 265,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 6,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 128661647,
+   "wall_solve": 0.03637376500000755,
+   "wall_join": 0.03792832999999973,
+   "ops_total": 29632,
+   "ops_max_worker": 8394,
+   "workers": [
+    {
+     "ops": 7824,
+     "steps": 7632,
+     "dps": 69,
+     "abandoned": 0,
+     "w": 3
+    },
+    {
+     "ops": 5615,
+     "steps": 5467,
+     "dps": 49,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 8394,
+     "steps": 8192,
+     "dps": 76,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 6557,
+     "steps": 6400,
+     "dps": 54,
+     "abandoned": 0,
+     "w": 2
+    }
+   ],
+   "dps_total": 248,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 6,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 128661647,
+   "wall_solve": 0.10814511000000948,
+   "wall_join": 0.10913298400004123,
+   "ops_total": 31689,
+   "ops_max_worker": 30447,
+   "workers": [
+    {
+     "ops": 30447,
+     "steps": 30083,
+     "dps": 265,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 265,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 6,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 128661647,
+   "wall_solve": 0.03649552299998504,
+   "wall_join": 0.03768651499996167,
+   "ops_total": 22904,
+   "ops_max_worker": 11490,
+   "workers": [
+    {
+     "ops": 11490,
+     "steps": 11264,
+     "dps": 100,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 10172,
+     "steps": 9984,
+     "dps": 88,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 188,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 7,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 203405797,
+   "wall_solve": 0.07520353499995736,
+   "wall_join": 0.07520353499995736,
+   "ops_total": 33192,
+   "ops_max_worker": 31957,
+   "workers": [
+    {
+     "ops": 33192,
+     "steps": 31594,
+     "dps": 243,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 243,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 7,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 203405797,
+   "wall_solve": 0.017156399999976202,
+   "wall_join": 0.018652187999975922,
+   "ops_total": 10982,
+   "ops_max_worker": 3427,
+   "workers": [
+    {
+     "ops": 1654,
+     "steps": 1523,
+     "dps": 11,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 1507,
+     "steps": 1383,
+     "dps": 7,
+     "abandoned": 0,
+     "w": 3
+    },
+    {
+     "ops": 3159,
+     "steps": 3017,
+     "dps": 31,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 3427,
+     "steps": 3297,
+     "dps": 17,
+     "abandoned": 0,
+     "w": 2
+    }
+   ],
+   "dps_total": 66,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 7,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 203405797,
+   "wall_solve": 0.008138806000033583,
+   "wall_join": 0.009103478000042742,
+   "ops_total": 4282,
+   "ops_max_worker": 2110,
+   "workers": [
+    {
+     "ops": 937,
+     "steps": 819,
+     "dps": 7,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 2110,
+     "steps": 1974,
+     "dps": 16,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 23,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 7,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 203405797,
+   "wall_solve": 0.09152061899999353,
+   "wall_join": 0.09244425800000045,
+   "ops_total": 33295,
+   "ops_max_worker": 32060,
+   "workers": [
+    {
+     "ops": 32060,
+     "steps": 31696,
+     "dps": 244,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 244,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 7,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 203405797,
+   "wall_solve": 0.0872303200000033,
+   "wall_join": 0.08832377400000269,
+   "ops_total": 33295,
+   "ops_max_worker": 32060,
+   "workers": [
+    {
+     "ops": 32060,
+     "steps": 31696,
+     "dps": 244,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 244,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 8,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 209573888,
+   "wall_solve": 0.07141328900002009,
+   "wall_join": 0.07281136400001742,
+   "ops_total": 26928,
+   "ops_max_worker": 25650,
+   "workers": [
+    {
+     "ops": 25650,
+     "steps": 25344,
+     "dps": 197,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 197,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 8,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 209573888,
+   "wall_solve": 0.06183104199999434,
+   "wall_join": 0.06183104199999434,
+   "ops_total": 26618,
+   "ops_max_worker": 25340,
+   "workers": [
+    {
+     "ops": 26618,
+     "steps": 25035,
+     "dps": 197,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 197,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 8,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 209573888,
+   "wall_solve": 0.013273836999985633,
+   "wall_join": 0.014368386999990435,
+   "ops_total": 8132,
+   "ops_max_worker": 3988,
+   "workers": [
+    {
+     "ops": 3988,
+     "steps": 3840,
+     "dps": 39,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 2866,
+     "steps": 2727,
+     "dps": 17,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 56,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 8,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 209573888,
+   "wall_solve": 0.014108733000000484,
+   "wall_join": 0.016872185000011086,
+   "ops_total": 12326,
+   "ops_max_worker": 2952,
+   "workers": [
+    {
+     "ops": 2786,
+     "steps": 2650,
+     "dps": 28,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 2444,
+     "steps": 2304,
+     "dps": 21,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 2866,
+     "steps": 2727,
+     "dps": 17,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 2952,
+     "steps": 2816,
+     "dps": 22,
+     "abandoned": 0,
+     "w": 3
+    }
+   ],
+   "dps_total": 88,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 8,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 209573888,
+   "wall_solve": 0.06708496700002797,
+   "wall_join": 0.06845331099998475,
+   "ops_total": 26928,
+   "ops_max_worker": 25650,
+   "workers": [
+    {
+     "ops": 25650,
+     "steps": 25344,
+     "dps": 197,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 197,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 9,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 8703047,
+   "wall_solve": 0.01172299600000315,
+   "wall_join": 0.013094102000025032,
+   "ops_total": 10135,
+   "ops_max_worker": 2942,
+   "workers": [
+    {
+     "ops": 1860,
+     "steps": 1733,
+     "dps": 13,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 2436,
+     "steps": 2296,
+     "dps": 14,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 2942,
+     "steps": 2814,
+     "dps": 19,
+     "abandoned": 0,
+     "w": 3
+    },
+    {
+     "ops": 1640,
+     "steps": 1504,
+     "dps": 15,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 61,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 9,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 8703047,
+   "wall_solve": 0.04736870099998214,
+   "wall_join": 0.048388305999992554,
+   "ops_total": 29946,
+   "ops_max_worker": 18192,
+   "workers": [
+    {
+     "ops": 10497,
+     "steps": 10307,
+     "dps": 64,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 18192,
+     "steps": 17920,
+     "dps": 150,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 214,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 9,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 8703047,
+   "wall_solve": 0.035287316999983886,
+   "wall_join": 0.035287316999983886,
+   "ops_total": 13469,
+   "ops_max_worker": 12212,
+   "workers": [
+    {
+     "ops": 13469,
+     "steps": 12010,
+     "dps": 76,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 76,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 9,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 8703047,
+   "wall_solve": 0.04570160200000828,
+   "wall_join": 0.046782198000016706,
+   "ops_total": 13580,
+   "ops_max_worker": 12323,
+   "workers": [
+    {
+     "ops": 12323,
+     "steps": 12118,
+     "dps": 79,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 79,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 9,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 8703047,
+   "wall_solve": 0.048313826999958565,
+   "wall_join": 0.049404491999951006,
+   "ops_total": 13580,
+   "ops_max_worker": 12323,
+   "workers": [
+    {
+     "ops": 12323,
+     "steps": 12118,
+     "dps": 79,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 79,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 10,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 181472187,
+   "wall_solve": 0.029675200000042423,
+   "wall_join": 0.03147191800002247,
+   "ops_total": 15700,
+   "ops_max_worker": 7609,
+   "workers": [
+    {
+     "ops": 7609,
+     "steps": 7424,
+     "dps": 63,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 6828,
+     "steps": 6656,
+     "dps": 54,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 117,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 10,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 181472187,
+   "wall_solve": 0.07949620800002322,
+   "wall_join": 0.07949620800002322,
+   "ops_total": 35887,
+   "ops_max_worker": 34624,
+   "workers": [
+    {
+     "ops": 35887,
+     "steps": 34232,
+     "dps": 275,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 275,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 10,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 181472187,
+   "wall_solve": 0.10557713999997986,
+   "wall_join": 0.10712976199999957,
+   "ops_total": 35999,
+   "ops_max_worker": 34736,
+   "workers": [
+    {
+     "ops": 34736,
+     "steps": 34342,
+     "dps": 277,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 277,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 10,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 181472187,
+   "wall_solve": 0.11395745599998008,
+   "wall_join": 0.1149202329999639,
+   "ops_total": 35961,
+   "ops_max_worker": 34698,
+   "workers": [
+    {
+     "ops": 34698,
+     "steps": 34304,
+     "dps": 276,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 276,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 10,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 181472187,
+   "wall_solve": 0.039870577999977286,
+   "wall_join": 0.042658401999972284,
+   "ops_total": 26002,
+   "ops_max_worker": 9724,
+   "workers": [
+    {
+     "ops": 9724,
+     "steps": 9535,
+     "dps": 72,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 2950,
+     "steps": 2807,
+     "dps": 22,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 8642,
+     "steps": 8448,
+     "dps": 72,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 3423,
+     "steps": 3276,
+     "dps": 24,
+     "abandoned": 0,
+     "w": 3
+    }
+   ],
+   "dps_total": 190,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 11,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 229675892,
+   "wall_solve": 0.009030473999985134,
+   "wall_join": 0.012741118999997525,
+   "ops_total": 6485,
+   "ops_max_worker": 2117,
+   "workers": [
+    {
+     "ops": 2117,
+     "steps": 1982,
+     "dps": 20,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 864,
+     "steps": 745,
+     "dps": 5,
+     "abandoned": 0,
+     "w": 3
+    },
+    {
+     "ops": 638,
+     "steps": 512,
+     "dps": 3,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 1613,
+     "steps": 1491,
+     "dps": 8,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 36,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 11,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 229675892,
+   "wall_solve": 0.03479630999999017,
+   "wall_join": 0.03617977599998312,
+   "ops_total": 17926,
+   "ops_max_worker": 8641,
+   "workers": [
+    {
+     "ops": 8032,
+     "steps": 7857,
+     "dps": 61,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 8641,
+     "steps": 8448,
+     "dps": 70,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 131,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 11,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 229675892,
+   "wall_solve": 0.024871375999964584,
+   "wall_join": 0.026236705999963306,
+   "ops_total": 9894,
+   "ops_max_worker": 8641,
+   "workers": [
+    {
+     "ops": 8641,
+     "steps": 8448,
+     "dps": 70,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 70,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 11,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 229675892,
+   "wall_solve": 0.03101534500001435,
+   "wall_join": 0.03231755500002009,
+   "ops_total": 9894,
+   "ops_max_worker": 8641,
+   "workers": [
+    {
+     "ops": 8641,
+     "steps": 8448,
+     "dps": 70,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 70,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 11,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 229675892,
+   "wall_solve": 0.0267986599999972,
+   "wall_join": 0.0267986599999972,
+   "ops_total": 9616,
+   "ops_max_worker": 8363,
+   "workers": [
+    {
+     "ops": 9616,
+     "steps": 8172,
+     "dps": 69,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 69,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 12,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 215849995,
+   "wall_solve": 0.006831187999978283,
+   "wall_join": 0.009478116000025238,
+   "ops_total": 4982,
+   "ops_max_worker": 1408,
+   "workers": [
+    {
+     "ops": 734,
+     "steps": 621,
+     "dps": 4,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 1408,
+     "steps": 1276,
+     "dps": 7,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 703,
+     "steps": 583,
+     "dps": 4,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 873,
+     "steps": 749,
+     "dps": 5,
+     "abandoned": 0,
+     "w": 3
+    }
+   ],
+   "dps_total": 20,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 12,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 215849995,
+   "wall_solve": 0.1115999870000337,
+   "wall_join": 0.1115999870000337,
+   "ops_total": 46880,
+   "ops_max_worker": 45616,
+   "workers": [
+    {
+     "ops": 46880,
+     "steps": 45156,
+     "dps": 351,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 351,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 12,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 215849995,
+   "wall_solve": 0.11941179399997282,
+   "wall_join": 0.1202764369999727,
+   "ops_total": 46947,
+   "ops_max_worker": 45683,
+   "workers": [
+    {
+     "ops": 45683,
+     "steps": 45221,
+     "dps": 353,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 353,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 12,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 215849995,
+   "wall_solve": 0.11941982700000153,
+   "wall_join": 0.12028704299996207,
+   "ops_total": 46947,
+   "ops_max_worker": 45683,
+   "workers": [
+    {
+     "ops": 45683,
+     "steps": 45221,
+     "dps": 353,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 353,
+   "verified": true
+  },
+  {
+   "rung": "ladder-28b",
+   "bits": 28,
+   "n": 236624459,
+   "D": 128,
+   "rep": 12,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 215849995,
+   "wall_solve": 0.007506470999999237,
+   "wall_join": 0.008330077999971763,
+   "ops_total": 4123,
+   "ops_max_worker": 1461,
+   "workers": [
+    {
+     "ops": 1398,
+     "steps": 1280,
+     "dps": 8,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 1461,
+     "steps": 1328,
+     "dps": 8,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 16,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 0,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 47826792090,
+   "wall_solve": 0.2541988360000005,
+   "wall_join": 0.25542673199998944,
+   "ops_total": 185847,
+   "ops_max_worker": 92751,
+   "workers": [
+    {
+     "ops": 92751,
+     "steps": 92416,
+     "dps": 183,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 91468,
+     "steps": 91136,
+     "dps": 175,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 358,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 0,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 47826792090,
+   "wall_solve": 1.2781201810000198,
+   "wall_join": 1.2793287439999972,
+   "ops_total": 500140,
+   "ops_max_worker": 498512,
+   "workers": [
+    {
+     "ops": 498512,
+     "steps": 497355,
+     "dps": 1001,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 1001,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 0,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 47826792090,
+   "wall_solve": 1.395198587999971,
+   "wall_join": 1.3964866320000056,
+   "ops_total": 500140,
+   "ops_max_worker": 498512,
+   "workers": [
+    {
+     "ops": 498512,
+     "steps": 497355,
+     "dps": 1001,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 1001,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 0,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 47826792090,
+   "wall_solve": 0.2587234500000477,
+   "wall_join": 0.2601725700000088,
+   "ops_total": 319665,
+   "ops_max_worker": 94546,
+   "workers": [
+    {
+     "ops": 63772,
+     "steps": 63488,
+     "dps": 127,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 94546,
+     "steps": 94208,
+     "dps": 187,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 93409,
+     "steps": 93090,
+     "dps": 167,
+     "abandoned": 0,
+     "w": 3
+    },
+    {
+     "ops": 66310,
+     "steps": 66022,
+     "dps": 137,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 618,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 0,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 47826792090,
+   "wall_solve": 1.4008246249999843,
+   "wall_join": 1.4008246249999843,
+   "ops_total": 499960,
+   "ops_max_worker": 498332,
+   "workers": [
+    {
+     "ops": 499960,
+     "steps": 497176,
+     "dps": 1000,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 1000,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 1,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 13677834333,
+   "wall_solve": 0.5557270029999586,
+   "wall_join": 0.5570574010000087,
+   "ops_total": 206215,
+   "ops_max_worker": 204587,
+   "workers": [
+    {
+     "ops": 204587,
+     "steps": 204032,
+     "dps": 408,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 408,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 1,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 13677834333,
+   "wall_solve": 0.4208455459999527,
+   "wall_join": 0.4230498169999919,
+   "ops_total": 488572,
+   "ops_max_worker": 143535,
+   "workers": [
+    {
+     "ops": 107387,
+     "steps": 107008,
+     "dps": 222,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 125322,
+     "steps": 124928,
+     "dps": 230,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 143535,
+     "steps": 143104,
+     "dps": 275,
+     "abandoned": 0,
+     "w": 3
+    },
+    {
+     "ops": 110700,
+     "steps": 110336,
+     "dps": 217,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 944,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 1,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 13677834333,
+   "wall_solve": 0.5120312960000319,
+   "wall_join": 0.51334374999999,
+   "ops_total": 405651,
+   "ops_max_worker": 204843,
+   "workers": [
+    {
+     "ops": 204843,
+     "steps": 204288,
+     "dps": 408,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 199180,
+     "steps": 198656,
+     "dps": 360,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 768,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 1,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 13677834333,
+   "wall_solve": 0.5061215259999585,
+   "wall_join": 0.5074734729999477,
+   "ops_total": 206215,
+   "ops_max_worker": 204587,
+   "workers": [
+    {
+     "ops": 204587,
+     "steps": 204032,
+     "dps": 408,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 408,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 1,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 13677834333,
+   "wall_solve": 0.5346879379999905,
+   "wall_join": 0.5346879379999905,
+   "ops_total": 205970,
+   "ops_max_worker": 204342,
+   "workers": [
+    {
+     "ops": 205970,
+     "steps": 203788,
+     "dps": 408,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 408,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 2,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 46476886455,
+   "wall_solve": 0.5204974760000027,
+   "wall_join": 0.5219960969999988,
+   "ops_total": 189261,
+   "ops_max_worker": 187638,
+   "workers": [
+    {
+     "ops": 187638,
+     "steps": 187136,
+     "dps": 352,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 352,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 2,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 46476886455,
+   "wall_solve": 0.4661156629999823,
+   "wall_join": 0.4674915740000074,
+   "ops_total": 189261,
+   "ops_max_worker": 187638,
+   "workers": [
+    {
+     "ops": 187638,
+     "steps": 187136,
+     "dps": 352,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 352,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 2,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 46476886455,
+   "wall_solve": 0.36381758900000705,
+   "wall_join": 0.36685108599999694,
+   "ops_total": 495938,
+   "ops_max_worker": 147606,
+   "workers": [
+    {
+     "ops": 116002,
+     "steps": 115641,
+     "dps": 211,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 147606,
+     "steps": 147200,
+     "dps": 256,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 100171,
+     "steps": 99840,
+     "dps": 173,
+     "abandoned": 0,
+     "w": 3
+    },
+    {
+     "ops": 130536,
+     "steps": 130166,
+     "dps": 212,
+     "abandoned": 0,
+     "w": 2
+    }
+   ],
+   "dps_total": 852,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 2,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 46476886455,
+   "wall_solve": 0.4853649300000029,
+   "wall_join": 0.4853649300000029,
+   "ops_total": 188972,
+   "ops_max_worker": 187349,
+   "workers": [
+    {
+     "ops": 188972,
+     "steps": 186848,
+     "dps": 352,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 352,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 2,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 46476886455,
+   "wall_solve": 0.31165502999999717,
+   "wall_join": 0.3130134589999898,
+   "ops_total": 232009,
+   "ops_max_worker": 116119,
+   "workers": [
+    {
+     "ops": 116119,
+     "steps": 115757,
+     "dps": 212,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 114267,
+     "steps": 113920,
+     "dps": 197,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 409,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 3,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 53669916718,
+   "wall_solve": 0.8136598500000218,
+   "wall_join": 0.8136598500000218,
+   "ops_total": 316974,
+   "ops_max_worker": 315323,
+   "workers": [
+    {
+     "ops": 316974,
+     "steps": 314530,
+     "dps": 644,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 644,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 3,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 53669916718,
+   "wall_solve": 1.2072668129999897,
+   "wall_join": 1.2085571449999861,
+   "ops_total": 630925,
+   "ops_max_worker": 315418,
+   "workers": [
+    {
+     "ops": 315418,
+     "steps": 314624,
+     "dps": 644,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 313856,
+     "steps": 313088,
+     "dps": 620,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 1264,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 3,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 53669916718,
+   "wall_solve": 0.8390597549999939,
+   "wall_join": 0.8402372740000033,
+   "ops_total": 317069,
+   "ops_max_worker": 315418,
+   "workers": [
+    {
+     "ops": 315418,
+     "steps": 314624,
+     "dps": 644,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 644,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 3,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 53669916718,
+   "wall_solve": 0.9027376740000363,
+   "wall_join": 0.9037918650000165,
+   "ops_total": 317069,
+   "ops_max_worker": 315418,
+   "workers": [
+    {
+     "ops": 315418,
+     "steps": 314624,
+     "dps": 644,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 644,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 3,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 53669916718,
+   "wall_solve": 0.2582767819999958,
+   "wall_join": 0.2599702420000085,
+   "ops_total": 264779,
+   "ops_max_worker": 69420,
+   "workers": [
+    {
+     "ops": 69420,
+     "steps": 69120,
+     "dps": 152,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 65265,
+     "steps": 64958,
+     "dps": 147,
+     "abandoned": 0,
+     "w": 3
+    },
+    {
+     "ops": 64226,
+     "steps": 63941,
+     "dps": 136,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 64217,
+     "steps": 63940,
+     "dps": 130,
+     "abandoned": 0,
+     "w": 2
+    }
+   ],
+   "dps_total": 565,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 4,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 52841086751,
+   "wall_solve": 0.2785920890000284,
+   "wall_join": 0.2801274110000236,
+   "ops_total": 349775,
+   "ops_max_worker": 106306,
+   "workers": [
+    {
+     "ops": 106306,
+     "steps": 105941,
+     "dps": 215,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 103246,
+     "steps": 102912,
+     "dps": 181,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 68896,
+     "steps": 68608,
+     "dps": 139,
+     "abandoned": 0,
+     "w": 3
+    },
+    {
+     "ops": 69662,
+     "steps": 69376,
+     "dps": 137,
+     "abandoned": 0,
+     "w": 2
+    }
+   ],
+   "dps_total": 672,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 4,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 52841086751,
+   "wall_solve": 0.6509205579999957,
+   "wall_join": 0.6520843229999969,
+   "ops_total": 462638,
+   "ops_max_worker": 257936,
+   "workers": [
+    {
+     "ops": 257936,
+     "steps": 257265,
+     "dps": 521,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 203037,
+     "steps": 202496,
+     "dps": 388,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 909,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 4,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 52841086751,
+   "wall_solve": 1.4069426920000296,
+   "wall_join": 1.4080196799999953,
+   "ops_total": 475072,
+   "ops_max_worker": 473407,
+   "workers": [
+    {
+     "ops": 473407,
+     "steps": 472320,
+     "dps": 934,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 934,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 4,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 52841086751,
+   "wall_solve": 1.347939686000018,
+   "wall_join": 1.3488582240000255,
+   "ops_total": 475072,
+   "ops_max_worker": 473407,
+   "workers": [
+    {
+     "ops": 473407,
+     "steps": 472320,
+     "dps": 934,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 934,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 4,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 52841086751,
+   "wall_solve": 1.1374252329999877,
+   "wall_join": 1.1374252329999877,
+   "ops_total": 474952,
+   "ops_max_worker": 473287,
+   "workers": [
+    {
+     "ops": 474952,
+     "steps": 472201,
+     "dps": 934,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 934,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 5,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 47042579691,
+   "wall_solve": 0.15809430500002009,
+   "wall_join": 0.1591528189999849,
+   "ops_total": 215452,
+   "ops_max_worker": 63012,
+   "workers": [
+    {
+     "ops": 42323,
+     "steps": 42097,
+     "dps": 75,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 61723,
+     "steps": 61440,
+     "dps": 133,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 63012,
+     "steps": 62720,
+     "dps": 133,
+     "abandoned": 0,
+     "w": 3
+    },
+    {
+     "ops": 46770,
+     "steps": 46537,
+     "dps": 75,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 416,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 5,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 47042579691,
+   "wall_solve": 1.273179525000046,
+   "wall_join": 1.2744411980000336,
+   "ops_total": 533271,
+   "ops_max_worker": 531647,
+   "workers": [
+    {
+     "ops": 531647,
+     "steps": 530432,
+     "dps": 1056,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 1056,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 5,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 47042579691,
+   "wall_solve": 0.11549701299998105,
+   "wall_join": 0.11652770500000997,
+   "ops_total": 94966,
+   "ops_max_worker": 46770,
+   "workers": [
+    {
+     "ops": 46572,
+     "steps": 46336,
+     "dps": 84,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 46770,
+     "steps": 46537,
+     "dps": 75,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 159,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 5,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 47042579691,
+   "wall_solve": 1.3303710960000217,
+   "wall_join": 1.331730637000021,
+   "ops_total": 533271,
+   "ops_max_worker": 531647,
+   "workers": [
+    {
+     "ops": 531647,
+     "steps": 530432,
+     "dps": 1056,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 1056,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 5,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 47042579691,
+   "wall_solve": 1.2777520090000394,
+   "wall_join": 1.2777520090000394,
+   "ops_total": 532956,
+   "ops_max_worker": 531332,
+   "workers": [
+    {
+     "ops": 532956,
+     "steps": 530118,
+     "dps": 1056,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 1056,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 6,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 2736021602,
+   "wall_solve": 0.7718064320000053,
+   "wall_join": 0.7727207080000085,
+   "ops_total": 306010,
+   "ops_max_worker": 304367,
+   "workers": [
+    {
+     "ops": 304367,
+     "steps": 303616,
+     "dps": 594,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 594,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 6,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 2736021602,
+   "wall_solve": 0.7544124860000352,
+   "wall_join": 0.7552639940000176,
+   "ops_total": 306010,
+   "ops_max_worker": 304367,
+   "workers": [
+    {
+     "ops": 304367,
+     "steps": 303616,
+     "dps": 594,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 594,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 6,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 2736021602,
+   "wall_solve": 0.4975670420000142,
+   "wall_join": 0.4989094370000089,
+   "ops_total": 334591,
+   "ops_max_worker": 167640,
+   "workers": [
+    {
+     "ops": 165308,
+     "steps": 164851,
+     "dps": 301,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 167640,
+     "steps": 167168,
+     "dps": 321,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 622,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 6,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 2736021602,
+   "wall_solve": 0.7591381949999914,
+   "wall_join": 0.7591381949999914,
+   "ops_total": 305911,
+   "ops_max_worker": 304268,
+   "workers": [
+    {
+     "ops": 305911,
+     "steps": 303518,
+     "dps": 594,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 594,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 6,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 2736021602,
+   "wall_solve": 0.20250289299997348,
+   "wall_join": 0.20372527099999616,
+   "ops_total": 245700,
+   "ops_max_worker": 70417,
+   "workers": [
+    {
+     "ops": 61419,
+     "steps": 61134,
+     "dps": 127,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 54098,
+     "steps": 53836,
+     "dps": 106,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 58123,
+     "steps": 57856,
+     "dps": 103,
+     "abandoned": 0,
+     "w": 3
+    },
+    {
+     "ops": 70417,
+     "steps": 70144,
+     "dps": 122,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 458,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 7,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 63136673012,
+   "wall_solve": 0.3813326169999982,
+   "wall_join": 0.38213859800004,
+   "ops_total": 153854,
+   "ops_max_worker": 152217,
+   "workers": [
+    {
+     "ops": 152217,
+     "steps": 151767,
+     "dps": 304,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 304,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 7,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 63136673012,
+   "wall_solve": 0.32017100899997786,
+   "wall_join": 0.3215708349999886,
+   "ops_total": 225601,
+   "ops_max_worker": 120446,
+   "workers": [
+    {
+     "ops": 120446,
+     "steps": 120064,
+     "dps": 235,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 103518,
+     "steps": 103168,
+     "dps": 206,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 441,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 7,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 63136673012,
+   "wall_solve": 0.1795637010000064,
+   "wall_join": 0.1808516460000078,
+   "ops_total": 242543,
+   "ops_max_worker": 72551,
+   "workers": [
+    {
+     "ops": 72551,
+     "steps": 72262,
+     "dps": 147,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 53236,
+     "steps": 52992,
+     "dps": 97,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 63675,
+     "steps": 63412,
+     "dps": 111,
+     "abandoned": 0,
+     "w": 3
+    },
+    {
+     "ops": 51444,
+     "steps": 51200,
+     "dps": 100,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 455,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 7,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 63136673012,
+   "wall_solve": 0.40871661300002415,
+   "wall_join": 0.40974363899999844,
+   "ops_total": 153854,
+   "ops_max_worker": 152217,
+   "workers": [
+    {
+     "ops": 152217,
+     "steps": 151767,
+     "dps": 304,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 304,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 7,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 63136673012,
+   "wall_solve": 0.41780931599998894,
+   "wall_join": 0.41780931599998894,
+   "ops_total": 153769,
+   "ops_max_worker": 152132,
+   "workers": [
+    {
+     "ops": 153769,
+     "steps": 151683,
+     "dps": 303,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 303,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 8,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 2156889626,
+   "wall_solve": 0.9156149220000316,
+   "wall_join": 0.9165143620000435,
+   "ops_total": 343951,
+   "ops_max_worker": 342319,
+   "workers": [
+    {
+     "ops": 342319,
+     "steps": 341504,
+     "dps": 659,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 659,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 8,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 2156889626,
+   "wall_solve": 1.0544582269999978,
+   "wall_join": 1.0558076949999986,
+   "ops_total": 658561,
+   "ops_max_worker": 342319,
+   "workers": [
+    {
+     "ops": 342319,
+     "steps": 341504,
+     "dps": 659,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 314610,
+     "steps": 313834,
+     "dps": 622,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 1281,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 8,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 2156889626,
+   "wall_solve": 0.8755045880000125,
+   "wall_join": 0.8755045880000125,
+   "ops_total": 343829,
+   "ops_max_worker": 342197,
+   "workers": [
+    {
+     "ops": 343829,
+     "steps": 341383,
+     "dps": 659,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 659,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 8,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 2156889626,
+   "wall_solve": 0.8342765269999859,
+   "wall_join": 0.8354293159999884,
+   "ops_total": 343951,
+   "ops_max_worker": 342319,
+   "workers": [
+    {
+     "ops": 342319,
+     "steps": 341504,
+     "dps": 659,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 659,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 8,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 2156889626,
+   "wall_solve": 0.3252047699999707,
+   "wall_join": 0.3267771229999994,
+   "ops_total": 422315,
+   "ops_max_worker": 119426,
+   "workers": [
+    {
+     "ops": 107794,
+     "steps": 107444,
+     "dps": 196,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 119426,
+     "steps": 119040,
+     "dps": 226,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 84786,
+     "steps": 84480,
+     "dps": 150,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 108677,
+     "steps": 108288,
+     "dps": 236,
+     "abandoned": 0,
+     "w": 3
+    }
+   ],
+   "dps_total": 808,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 9,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 17627808618,
+   "wall_solve": 0.42814391800004614,
+   "wall_join": 0.42814391800004614,
+   "ops_total": 168207,
+   "ops_max_worker": 166541,
+   "workers": [
+    {
+     "ops": 168207,
+     "steps": 166033,
+     "dps": 338,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 338,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 9,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 17627808618,
+   "wall_solve": 0.4517303380000044,
+   "wall_join": 0.45267109700000674,
+   "ops_total": 168319,
+   "ops_max_worker": 166653,
+   "workers": [
+    {
+     "ops": 166653,
+     "steps": 166144,
+     "dps": 338,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 338,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 9,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 17627808618,
+   "wall_solve": 0.4300719919999665,
+   "wall_join": 0.43126181200000246,
+   "ops_total": 279175,
+   "ops_max_worker": 141630,
+   "workers": [
+    {
+     "ops": 135879,
+     "steps": 135424,
+     "dps": 284,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 141630,
+     "steps": 141182,
+     "dps": 301,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 585,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 9,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 17627808618,
+   "wall_solve": 0.41490118500001927,
+   "wall_join": 0.4158772820000536,
+   "ops_total": 168319,
+   "ops_max_worker": 166653,
+   "workers": [
+    {
+     "ops": 166653,
+     "steps": 166144,
+     "dps": 338,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 338,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 9,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 17627808618,
+   "wall_solve": 0.21230317999999215,
+   "wall_join": 0.2137887849999629,
+   "ops_total": 214471,
+   "ops_max_worker": 58987,
+   "workers": [
+    {
+     "ops": 52855,
+     "steps": 52594,
+     "dps": 114,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 48247,
+     "steps": 47971,
+     "dps": 106,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 52716,
+     "steps": 52480,
+     "dps": 83,
+     "abandoned": 0,
+     "w": 3
+    },
+    {
+     "ops": 58987,
+     "steps": 58706,
+     "dps": 125,
+     "abandoned": 0,
+     "w": 2
+    }
+   ],
+   "dps_total": 428,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 10,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 63693860636,
+   "wall_solve": 0.17033361199997898,
+   "wall_join": 0.17154789500000334,
+   "ops_total": 121226,
+   "ops_max_worker": 61207,
+   "workers": [
+    {
+     "ops": 61207,
+     "steps": 60928,
+     "dps": 124,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 58374,
+     "steps": 58112,
+     "dps": 116,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 240,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 10,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 63693860636,
+   "wall_solve": 0.07382130700000289,
+   "wall_join": 0.07523284100000183,
+   "ops_total": 85852,
+   "ops_max_worker": 25529,
+   "workers": [
+    {
+     "ops": 18008,
+     "steps": 17814,
+     "dps": 40,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 22568,
+     "steps": 22370,
+     "dps": 42,
+     "abandoned": 0,
+     "w": 3
+    },
+    {
+     "ops": 25529,
+     "steps": 25326,
+     "dps": 45,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 18102,
+     "steps": 17920,
+     "dps": 36,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 163,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 10,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 63693860636,
+   "wall_solve": 0.9943311130000438,
+   "wall_join": 0.9957088560000216,
+   "ops_total": 362165,
+   "ops_max_worker": 360520,
+   "workers": [
+    {
+     "ops": 360520,
+     "steps": 359624,
+     "dps": 742,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 742,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 10,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 63693860636,
+   "wall_solve": 1.0623894419999829,
+   "wall_join": 1.0623894419999829,
+   "ops_total": 361994,
+   "ops_max_worker": 360349,
+   "workers": [
+    {
+     "ops": 361994,
+     "steps": 359454,
+     "dps": 741,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 741,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 10,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 63693860636,
+   "wall_solve": 0.9985661709999931,
+   "wall_join": 1.0015765960000067,
+   "ops_total": 362165,
+   "ops_max_worker": 360520,
+   "workers": [
+    {
+     "ops": 360520,
+     "steps": 359624,
+     "dps": 742,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 742,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 11,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 55656070376,
+   "wall_solve": 0.5127979570000321,
+   "wall_join": 0.514295226999991,
+   "ops_total": 174977,
+   "ops_max_worker": 173307,
+   "workers": [
+    {
+     "ops": 173307,
+     "steps": 172800,
+     "dps": 356,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 356,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 11,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 55656070376,
+   "wall_solve": 0.33801431599999887,
+   "wall_join": 0.33959892000001446,
+   "ops_total": 355002,
+   "ops_max_worker": 102513,
+   "workers": [
+    {
+     "ops": 85578,
+     "steps": 85249,
+     "dps": 179,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 102513,
+     "steps": 102144,
+     "dps": 215,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 84024,
+     "steps": 83712,
+     "dps": 162,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 81217,
+     "steps": 80896,
+     "dps": 166,
+     "abandoned": 0,
+     "w": 3
+    }
+   ],
+   "dps_total": 722,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 11,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 55656070376,
+   "wall_solve": 0.44752973399999973,
+   "wall_join": 0.44752973399999973,
+   "ops_total": 174685,
+   "ops_max_worker": 173015,
+   "workers": [
+    {
+     "ops": 174685,
+     "steps": 172510,
+     "dps": 355,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 355,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 11,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 55656070376,
+   "wall_solve": 0.57208658899998,
+   "wall_join": 0.5736610879999944,
+   "ops_total": 351104,
+   "ops_max_worker": 176127,
+   "workers": [
+    {
+     "ops": 176127,
+     "steps": 175616,
+     "dps": 357,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 173307,
+     "steps": 172800,
+     "dps": 356,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 713,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 11,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 55656070376,
+   "wall_solve": 0.488651166000011,
+   "wall_join": 0.49018747200000234,
+   "ops_total": 174977,
+   "ops_max_worker": 173307,
+   "workers": [
+    {
+     "ops": 173307,
+     "steps": 172800,
+     "dps": 356,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 356,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 12,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 46271385667,
+   "wall_solve": 0.9655516530000341,
+   "wall_join": 0.9670268100000499,
+   "ops_total": 320907,
+   "ops_max_worker": 319257,
+   "workers": [
+    {
+     "ops": 319257,
+     "steps": 318464,
+     "dps": 634,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 634,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 12,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 46271385667,
+   "wall_solve": 0.03362229300000763,
+   "wall_join": 0.035110441999961495,
+   "ops_total": 23513,
+   "ops_max_worker": 11185,
+   "workers": [
+    {
+     "ops": 10678,
+     "steps": 10496,
+     "dps": 23,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 11185,
+     "steps": 11008,
+     "dps": 22,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 45,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 12,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 46271385667,
+   "wall_solve": 0.8907652240000061,
+   "wall_join": 0.8923089410000102,
+   "ops_total": 320907,
+   "ops_max_worker": 319257,
+   "workers": [
+    {
+     "ops": 319257,
+     "steps": 318464,
+     "dps": 634,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 634,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 12,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 46271385667,
+   "wall_solve": 0.052569001999984266,
+   "wall_join": 0.05400138900000684,
+   "ops_total": 50670,
+   "ops_max_worker": 15287,
+   "workers": [
+    {
+     "ops": 11091,
+     "steps": 10915,
+     "dps": 22,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 15287,
+     "steps": 15104,
+     "dps": 26,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 10682,
+     "steps": 10496,
+     "dps": 30,
+     "abandoned": 0,
+     "w": 3
+    },
+    {
+     "ops": 11960,
+     "steps": 11776,
+     "dps": 25,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 103,
+   "verified": true
+  },
+  {
+   "rung": "ladder-36b",
+   "bits": 36,
+   "n": 68292075653,
+   "D": 512,
+   "rep": 12,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 46271385667,
+   "wall_solve": 0.9174350399999867,
+   "wall_join": 0.9174350399999867,
+   "ops_total": 320598,
+   "ops_max_worker": 318948,
+   "workers": [
+    {
+     "ops": 320598,
+     "steps": 318156,
+     "dps": 634,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 634,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 0,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 402692709853,
+   "wall_solve": 0.2901323599999728,
+   "wall_join": 0.2914743069999872,
+   "ops_total": 376552,
+   "ops_max_worker": 113444,
+   "workers": [
+    {
+     "ops": 104213,
+     "steps": 103936,
+     "dps": 102,
+     "abandoned": 0,
+     "w": 3
+    },
+    {
+     "ops": 79744,
+     "steps": 79512,
+     "dps": 55,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 77309,
+     "steps": 77056,
+     "dps": 83,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 113444,
+     "steps": 113152,
+     "dps": 117,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 357,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 0,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 402692709853,
+   "wall_solve": 2.793040585999961,
+   "wall_join": 2.7949155999999675,
+   "ops_total": 1686794,
+   "ops_max_worker": 844504,
+   "workers": [
+    {
+     "ops": 844504,
+     "steps": 843520,
+     "dps": 806,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 840448,
+     "steps": 839424,
+     "dps": 849,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 1655,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 0,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 402692709853,
+   "wall_solve": 2.7320668970000384,
+   "wall_join": 2.733637844000043,
+   "ops_total": 995481,
+   "ops_max_worker": 993639,
+   "workers": [
+    {
+     "ops": 993639,
+     "steps": 992512,
+     "dps": 949,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 949,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 0,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 402692709853,
+   "wall_solve": 2.507309595000038,
+   "wall_join": 2.507309595000038,
+   "ops_total": 995192,
+   "ops_max_worker": 993350,
+   "workers": [
+    {
+     "ops": 995192,
+     "steps": 992224,
+     "dps": 949,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 949,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 0,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 402692709853,
+   "wall_solve": 2.567424814999981,
+   "wall_join": 2.5687268589999803,
+   "ops_total": 995481,
+   "ops_max_worker": 993639,
+   "workers": [
+    {
+     "ops": 993639,
+     "steps": 992512,
+     "dps": 949,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 949,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 1,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 343977416387,
+   "wall_solve": 2.805091247000007,
+   "wall_join": 2.805091247000007,
+   "ops_total": 1127761,
+   "ops_max_worker": 1125906,
+   "workers": [
+    {
+     "ops": 1127761,
+     "steps": 1124620,
+     "dps": 1118,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 1118,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 1,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 343977416387,
+   "wall_solve": 2.7375234099999943,
+   "wall_join": 2.73867454599997,
+   "ops_total": 1128006,
+   "ops_max_worker": 1126151,
+   "workers": [
+    {
+     "ops": 1126151,
+     "steps": 1124864,
+     "dps": 1118,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 1118,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 1,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 343977416387,
+   "wall_solve": 0.6418948219999834,
+   "wall_join": 0.642926631000023,
+   "ops_total": 526547,
+   "ops_max_worker": 266676,
+   "workers": [
+    {
+     "ops": 266676,
+     "steps": 266240,
+     "dps": 267,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 258016,
+     "steps": 257536,
+     "dps": 303,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 570,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 1,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 343977416387,
+   "wall_solve": 2.715939113000047,
+   "wall_join": 2.717314581000039,
+   "ops_total": 1128006,
+   "ops_max_worker": 1126151,
+   "workers": [
+    {
+     "ops": 1126151,
+     "steps": 1124864,
+     "dps": 1118,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 1118,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 1,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 343977416387,
+   "wall_solve": 0.6971208879999722,
+   "wall_join": 0.7019564880000075,
+   "ops_total": 1053185,
+   "ops_max_worker": 282105,
+   "workers": [
+    {
+     "ops": 250261,
+     "steps": 249845,
+     "dps": 248,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 282105,
+     "steps": 281600,
+     "dps": 328,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 245376,
+     "steps": 244992,
+     "dps": 229,
+     "abandoned": 0,
+     "w": 3
+    },
+    {
+     "ops": 273588,
+     "steps": 273152,
+     "dps": 273,
+     "abandoned": 0,
+     "w": 2
+    }
+   ],
+   "dps_total": 1078,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 2,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 443385407851,
+   "wall_solve": 3.5435984480000116,
+   "wall_join": 3.5444285190000073,
+   "ops_total": 1500311,
+   "ops_max_worker": 1498460,
+   "workers": [
+    {
+     "ops": 1498460,
+     "steps": 1496832,
+     "dps": 1446,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 1446,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 2,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 443385407851,
+   "wall_solve": 3.5924428899999725,
+   "wall_join": 3.5924428899999725,
+   "ops_total": 1500163,
+   "ops_max_worker": 1498312,
+   "workers": [
+    {
+     "ops": 1500163,
+     "steps": 1496685,
+     "dps": 1446,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 1446,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 2,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 443385407851,
+   "wall_solve": 3.622970226999996,
+   "wall_join": 3.6238889669999708,
+   "ops_total": 1500311,
+   "ops_max_worker": 1498460,
+   "workers": [
+    {
+     "ops": 1498460,
+     "steps": 1496832,
+     "dps": 1446,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 1446,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 2,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 443385407851,
+   "wall_solve": 0.9219032639999796,
+   "wall_join": 0.9229685629999835,
+   "ops_total": 742106,
+   "ops_max_worker": 378920,
+   "workers": [
+    {
+     "ops": 378920,
+     "steps": 378368,
+     "dps": 388,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 361335,
+     "steps": 360829,
+     "dps": 325,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 713,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 2,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 443385407851,
+   "wall_solve": 0.8006700550000119,
+   "wall_join": 0.8019171839999899,
+   "ops_total": 1093292,
+   "ops_max_worker": 305086,
+   "workers": [
+    {
+     "ops": 260691,
+     "steps": 260278,
+     "dps": 232,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 293318,
+     "steps": 292864,
+     "dps": 290,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 232346,
+     "steps": 231936,
+     "dps": 246,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 305086,
+     "steps": 304639,
+     "dps": 270,
+     "abandoned": 0,
+     "w": 3
+    }
+   ],
+   "dps_total": 1038,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 3,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 636660017121,
+   "wall_solve": 2.4301853459999734,
+   "wall_join": 2.4301853459999734,
+   "ops_total": 1023377,
+   "ops_max_worker": 1021545,
+   "workers": [
+    {
+     "ops": 1023377,
+     "steps": 1020377,
+     "dps": 1010,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 1010,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 3,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 636660017121,
+   "wall_solve": 1.8989706990000172,
+   "wall_join": 1.900175475000026,
+   "ops_total": 1519945,
+   "ops_max_worker": 766091,
+   "workers": [
+    {
+     "ops": 752022,
+     "steps": 751104,
+     "dps": 739,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 766091,
+     "steps": 765184,
+     "dps": 748,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 1487,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 3,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 636660017121,
+   "wall_solve": 2.4804680610000105,
+   "wall_join": 2.4816263380000123,
+   "ops_total": 1023563,
+   "ops_max_worker": 1021731,
+   "workers": [
+    {
+     "ops": 1021731,
+     "steps": 1020562,
+     "dps": 1011,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 1011,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 3,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 636660017121,
+   "wall_solve": 2.5687610269999936,
+   "wall_join": 2.570324462999963,
+   "ops_total": 1023563,
+   "ops_max_worker": 1021731,
+   "workers": [
+    {
+     "ops": 1021731,
+     "steps": 1020562,
+     "dps": 1011,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 1011,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 3,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 636660017121,
+   "wall_solve": 1.3641423100000338,
+   "wall_join": 1.3656463920000306,
+   "ops_total": 1934115,
+   "ops_max_worker": 540141,
+   "workers": [
+    {
+     "ops": 540141,
+     "steps": 539434,
+     "dps": 543,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 425524,
+     "steps": 424960,
+     "dps": 388,
+     "abandoned": 0,
+     "w": 3
+    },
+    {
+     "ops": 528273,
+     "steps": 527616,
+     "dps": 498,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 438345,
+     "steps": 437733,
+     "dps": 434,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 1863,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 4,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 231566024061,
+   "wall_solve": 3.7213266830000293,
+   "wall_join": 3.7223568620000265,
+   "ops_total": 2878029,
+   "ops_max_worker": 1461788,
+   "workers": [
+    {
+     "ops": 1414426,
+     "steps": 1412864,
+     "dps": 1390,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 1461788,
+     "steps": 1460224,
+     "dps": 1391,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 2781,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 4,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 231566024061,
+   "wall_solve": 6.613711563999971,
+   "wall_join": 6.614650230999985,
+   "ops_total": 2767884,
+   "ops_max_worker": 2766069,
+   "workers": [
+    {
+     "ops": 2766069,
+     "steps": 2763227,
+     "dps": 2670,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 2670,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 4,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 231566024061,
+   "wall_solve": 6.696119798999973,
+   "wall_join": 6.697212849999971,
+   "ops_total": 2767884,
+   "ops_max_worker": 2766069,
+   "workers": [
+    {
+     "ops": 2766069,
+     "steps": 2763227,
+     "dps": 2670,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 2670,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 4,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 231566024061,
+   "wall_solve": 2.0949769359999664,
+   "wall_join": 2.0963014849999695,
+   "ops_total": 3208580,
+   "ops_max_worker": 841960,
+   "workers": [
+    {
+     "ops": 826200,
+     "steps": 825257,
+     "dps": 774,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 748673,
+     "steps": 747776,
+     "dps": 724,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 789932,
+     "steps": 788992,
+     "dps": 767,
+     "abandoned": 0,
+     "w": 3
+    },
+    {
+     "ops": 841960,
+     "steps": 840960,
+     "dps": 828,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 3093,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 4,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 231566024061,
+   "wall_solve": 6.513157283999988,
+   "wall_join": 6.513157283999988,
+   "ops_total": 2767761,
+   "ops_max_worker": 2765946,
+   "workers": [
+    {
+     "ops": 2767761,
+     "steps": 2763105,
+     "dps": 2669,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 2669,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 5,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 515735483815,
+   "wall_solve": 0.4893915320000133,
+   "wall_join": 0.4906243450000147,
+   "ops_total": 740674,
+   "ops_max_worker": 196963,
+   "workers": [
+    {
+     "ops": 182526,
+     "steps": 182162,
+     "dps": 191,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 193360,
+     "steps": 193024,
+     "dps": 178,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 196963,
+     "steps": 196608,
+     "dps": 190,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 165963,
+     "steps": 165632,
+     "dps": 159,
+     "abandoned": 0,
+     "w": 3
+    }
+   ],
+   "dps_total": 718,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 5,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 515735483815,
+   "wall_solve": 0.4423790660000009,
+   "wall_join": 0.4434175220000043,
+   "ops_total": 365561,
+   "ops_max_worker": 182638,
+   "workers": [
+    {
+     "ops": 182638,
+     "steps": 182272,
+     "dps": 192,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 181061,
+     "steps": 180736,
+     "dps": 167,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 359,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 5,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 515735483815,
+   "wall_solve": 3.326453898000011,
+   "wall_join": 3.3275015400000143,
+   "ops_total": 1386333,
+   "ops_max_worker": 1384471,
+   "workers": [
+    {
+     "ops": 1384471,
+     "steps": 1382912,
+     "dps": 1385,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 1385,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 5,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 515735483815,
+   "wall_solve": 3.3690332450000255,
+   "wall_join": 3.3690332450000255,
+   "ops_total": 1386210,
+   "ops_max_worker": 1384348,
+   "workers": [
+    {
+     "ops": 1386210,
+     "steps": 1382790,
+     "dps": 1385,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 1385,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 5,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 515735483815,
+   "wall_solve": 3.425300285999981,
+   "wall_join": 3.426455212999997,
+   "ops_total": 1386333,
+   "ops_max_worker": 1384471,
+   "workers": [
+    {
+     "ops": 1384471,
+     "steps": 1382912,
+     "dps": 1385,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 1385,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 6,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 42310834876,
+   "wall_solve": 3.4513532610000084,
+   "wall_join": 3.4523028209999893,
+   "ops_total": 1427520,
+   "ops_max_worker": 1425680,
+   "workers": [
+    {
+     "ops": 1425680,
+     "steps": 1424128,
+     "dps": 1374,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 1374,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 6,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 42310834876,
+   "wall_solve": 3.6061161490000018,
+   "wall_join": 3.6071566109999935,
+   "ops_total": 1427520,
+   "ops_max_worker": 1425680,
+   "workers": [
+    {
+     "ops": 1425680,
+     "steps": 1424128,
+     "dps": 1374,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 1374,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 6,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 42310834876,
+   "wall_solve": 0.5056057810000425,
+   "wall_join": 0.5067347760000303,
+   "ops_total": 735784,
+   "ops_max_worker": 208649,
+   "workers": [
+    {
+     "ops": 202606,
+     "steps": 202240,
+     "dps": 188,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 159559,
+     "steps": 159213,
+     "dps": 165,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 163130,
+     "steps": 162816,
+     "dps": 144,
+     "abandoned": 0,
+     "w": 3
+    },
+    {
+     "ops": 208649,
+     "steps": 208282,
+     "dps": 192,
+     "abandoned": 0,
+     "w": 2
+    }
+   ],
+   "dps_total": 689,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 6,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 42310834876,
+   "wall_solve": 0.44816523399998687,
+   "wall_join": 0.4492650149999804,
+   "ops_total": 366814,
+   "ops_max_worker": 185685,
+   "workers": [
+    {
+     "ops": 185685,
+     "steps": 185316,
+     "dps": 188,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 179289,
+     "steps": 178944,
+     "dps": 167,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 355,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 6,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 42310834876,
+   "wall_solve": 3.464839541999993,
+   "wall_join": 3.464839541999993,
+   "ops_total": 1427362,
+   "ops_max_worker": 1425522,
+   "workers": [
+    {
+     "ops": 1427362,
+     "steps": 1423971,
+     "dps": 1374,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 1374,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 7,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 205021836880,
+   "wall_solve": 1.9749411380000197,
+   "wall_join": 1.9758460500000297,
+   "ops_total": 775119,
+   "ops_max_worker": 773295,
+   "workers": [
+    {
+     "ops": 773295,
+     "steps": 772352,
+     "dps": 775,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 775,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 7,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 205021836880,
+   "wall_solve": 1.9182544270000221,
+   "wall_join": 1.9182544270000221,
+   "ops_total": 775013,
+   "ops_max_worker": 773189,
+   "workers": [
+    {
+     "ops": 775013,
+     "steps": 772247,
+     "dps": 775,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 775,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 7,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 205021836880,
+   "wall_solve": 2.0710020010000108,
+   "wall_join": 2.07220120300002,
+   "ops_total": 1601126,
+   "ops_max_worker": 826007,
+   "workers": [
+    {
+     "ops": 773295,
+     "steps": 772352,
+     "dps": 775,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 826007,
+     "steps": 825088,
+     "dps": 762,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 1537,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 7,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 205021836880,
+   "wall_solve": 1.828471329000024,
+   "wall_join": 1.8292390980000164,
+   "ops_total": 775119,
+   "ops_max_worker": 773295,
+   "workers": [
+    {
+     "ops": 773295,
+     "steps": 772352,
+     "dps": 775,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 775,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 7,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 205021836880,
+   "wall_solve": 0.40135644800000136,
+   "wall_join": 0.40680560099997365,
+   "ops_total": 589668,
+   "ops_max_worker": 162143,
+   "workers": [
+    {
+     "ops": 128613,
+     "steps": 128313,
+     "dps": 132,
+     "abandoned": 0,
+     "w": 3
+    },
+    {
+     "ops": 162143,
+     "steps": 161792,
+     "dps": 171,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 137265,
+     "steps": 136960,
+     "dps": 148,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 159823,
+     "steps": 159488,
+     "dps": 167,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 618,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 8,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 212354270018,
+   "wall_solve": 2.907527167000012,
+   "wall_join": 2.908866377000038,
+   "ops_total": 2187162,
+   "ops_max_worker": 1107181,
+   "workers": [
+    {
+     "ops": 1107181,
+     "steps": 1105920,
+     "dps": 1084,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 1078153,
+     "steps": 1076992,
+     "dps": 984,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 2068,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 8,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 212354270018,
+   "wall_solve": 1.433715339999992,
+   "wall_join": 1.435043080000014,
+   "ops_total": 2164090,
+   "ops_max_worker": 566883,
+   "workers": [
+    {
+     "ops": 566883,
+     "steps": 566161,
+     "dps": 542,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 512412,
+     "steps": 511744,
+     "dps": 483,
+     "abandoned": 0,
+     "w": 3
+    },
+    {
+     "ops": 529022,
+     "steps": 528384,
+     "dps": 461,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 553945,
+     "steps": 553216,
+     "dps": 552,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 2038,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 8,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 212354270018,
+   "wall_solve": 6.56617659799997,
+   "wall_join": 6.567218260999994,
+   "ops_total": 2737560,
+   "ops_max_worker": 2735732,
+   "workers": [
+    {
+     "ops": 2735732,
+     "steps": 2732982,
+     "dps": 2574,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 2574,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 8,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 212354270018,
+   "wall_solve": 6.525882125999999,
+   "wall_join": 6.5268757209999535,
+   "ops_total": 2737560,
+   "ops_max_worker": 2735732,
+   "workers": [
+    {
+     "ops": 2735732,
+     "steps": 2732982,
+     "dps": 2574,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 2574,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 8,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 212354270018,
+   "wall_solve": 6.528643245000012,
+   "wall_join": 6.528643245000012,
+   "ops_total": 2737393,
+   "ops_max_worker": 2735565,
+   "workers": [
+    {
+     "ops": 2737393,
+     "steps": 2732816,
+     "dps": 2573,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 2573,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 9,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 783312807044,
+   "wall_solve": 2.1724270099999785,
+   "wall_join": 2.175432745999956,
+   "ops_total": 1696582,
+   "ops_max_worker": 856154,
+   "workers": [
+    {
+     "ops": 856154,
+     "steps": 855168,
+     "dps": 816,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 838574,
+     "steps": 837632,
+     "dps": 766,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 1582,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 9,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 783312807044,
+   "wall_solve": 0.7154090280000105,
+   "wall_join": 0.7167119439999965,
+   "ops_total": 1085188,
+   "ops_max_worker": 295885,
+   "workers": [
+    {
+     "ops": 261291,
+     "steps": 260864,
+     "dps": 251,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 261813,
+     "steps": 261376,
+     "dps": 266,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 295885,
+     "steps": 295424,
+     "dps": 283,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 264345,
+     "steps": 263915,
+     "dps": 250,
+     "abandoned": 0,
+     "w": 3
+    }
+   ],
+   "dps_total": 1050,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 9,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 783312807044,
+   "wall_solve": 5.554419988999996,
+   "wall_join": 5.556106159000024,
+   "ops_total": 2220131,
+   "ops_max_worker": 2218277,
+   "workers": [
+    {
+     "ops": 2218277,
+     "steps": 2215936,
+     "dps": 2165,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 2165,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 9,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 783312807044,
+   "wall_solve": 5.237037102999977,
+   "wall_join": 5.237037102999977,
+   "ops_total": 2219815,
+   "ops_max_worker": 2217961,
+   "workers": [
+    {
+     "ops": 2219815,
+     "steps": 2215621,
+     "dps": 2165,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 2165,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 9,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 783312807044,
+   "wall_solve": 5.381222890999993,
+   "wall_join": 5.382698913000013,
+   "ops_total": 2220131,
+   "ops_max_worker": 2218277,
+   "workers": [
+    {
+     "ops": 2218277,
+     "steps": 2215936,
+     "dps": 2165,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 2165,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 10,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 213450350574,
+   "wall_solve": 1.5907356609999965,
+   "wall_join": 1.5921773630000189,
+   "ops_total": 1239885,
+   "ops_max_worker": 622108,
+   "workers": [
+    {
+     "ops": 615944,
+     "steps": 615168,
+     "dps": 606,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 622108,
+     "steps": 621312,
+     "dps": 618,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 1224,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 10,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 213450350574,
+   "wall_solve": 4.354614594999987,
+   "wall_join": 4.3558494339999925,
+   "ops_total": 1782457,
+   "ops_max_worker": 1780624,
+   "workers": [
+    {
+     "ops": 1780624,
+     "steps": 1778688,
+     "dps": 1766,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 1766,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 10,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 213450350574,
+   "wall_solve": 4.301183589999994,
+   "wall_join": 4.301183589999994,
+   "ops_total": 1782254,
+   "ops_max_worker": 1780421,
+   "workers": [
+    {
+     "ops": 1782254,
+     "steps": 1778486,
+     "dps": 1766,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 1766,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 10,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 213450350574,
+   "wall_solve": 1.43381228100003,
+   "wall_join": 1.435500348000005,
+   "ops_total": 2181489,
+   "ops_max_worker": 568665,
+   "workers": [
+    {
+     "ops": 560768,
+     "steps": 560053,
+     "dps": 546,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 502188,
+     "steps": 501504,
+     "dps": 506,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 568665,
+     "steps": 567954,
+     "dps": 536,
+     "abandoned": 0,
+     "w": 3
+    },
+    {
+     "ops": 548035,
+     "steps": 547328,
+     "dps": 540,
+     "abandoned": 0,
+     "w": 2
+    }
+   ],
+   "dps_total": 2128,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 10,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 213450350574,
+   "wall_solve": 4.273721158000001,
+   "wall_join": 4.2749655860000075,
+   "ops_total": 1782457,
+   "ops_max_worker": 1780624,
+   "workers": [
+    {
+     "ops": 1780624,
+     "steps": 1778688,
+     "dps": 1766,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 1766,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 11,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 557748330701,
+   "wall_solve": 3.7706077910000317,
+   "wall_join": 3.771640247999983,
+   "ops_total": 1535871,
+   "ops_max_worker": 1534009,
+   "workers": [
+    {
+     "ops": 1534009,
+     "steps": 1532416,
+     "dps": 1433,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 1433,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 11,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 557748330701,
+   "wall_solve": 3.779436665999981,
+   "wall_join": 3.7804792789999624,
+   "ops_total": 1535871,
+   "ops_max_worker": 1534009,
+   "workers": [
+    {
+     "ops": 1534009,
+     "steps": 1532416,
+     "dps": 1433,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 1433,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 11,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 557748330701,
+   "wall_solve": 0.4380969800000116,
+   "wall_join": 0.43976579700000684,
+   "ops_total": 595167,
+   "ops_max_worker": 167220,
+   "workers": [
+    {
+     "ops": 138102,
+     "steps": 137818,
+     "dps": 125,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 157892,
+     "steps": 157570,
+     "dps": 155,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 130091,
+     "steps": 129792,
+     "dps": 125,
+     "abandoned": 0,
+     "w": 3
+    },
+    {
+     "ops": 167220,
+     "steps": 166912,
+     "dps": 148,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 553,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 11,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 557748330701,
+   "wall_solve": 2.5829793269999755,
+   "wall_join": 2.5842992410000534,
+   "ops_total": 1981673,
+   "ops_max_worker": 990499,
+   "workers": [
+    {
+     "ops": 990499,
+     "steps": 989440,
+     "dps": 899,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 989312,
+     "steps": 988160,
+     "dps": 992,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 1891,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 11,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 557748330701,
+   "wall_solve": 3.722420308999972,
+   "wall_join": 3.722420308999972,
+   "ops_total": 1535762,
+   "ops_max_worker": 1533900,
+   "workers": [
+    {
+     "ops": 1535762,
+     "steps": 1532308,
+     "dps": 1433,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 1433,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 12,
+   "arm": "proc1b",
+   "m": 1,
+   "negation": false,
+   "k": 649002428502,
+   "wall_solve": 3.5189629749999085,
+   "wall_join": 3.5205632749999722,
+   "ops_total": 1414462,
+   "ops_max_worker": 1412622,
+   "workers": [
+    {
+     "ops": 1412622,
+     "steps": 1411072,
+     "dps": 1371,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 1371,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 12,
+   "arm": "proc4",
+   "m": 4,
+   "negation": false,
+   "k": 649002428502,
+   "wall_solve": 1.503216572000042,
+   "wall_join": 1.5046299530000624,
+   "ops_total": 2009475,
+   "ops_max_worker": 572910,
+   "workers": [
+    {
+     "ops": 553584,
+     "steps": 552886,
+     "dps": 528,
+     "abandoned": 0,
+     "w": 1
+    },
+    {
+     "ops": 572910,
+     "steps": 572160,
+     "dps": 571,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 445040,
+     "steps": 444416,
+     "dps": 451,
+     "abandoned": 0,
+     "w": 2
+    },
+    {
+     "ops": 436101,
+     "steps": 435534,
+     "dps": 400,
+     "abandoned": 0,
+     "w": 3
+    }
+   ],
+   "dps_total": 1950,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 12,
+   "arm": "inproc",
+   "m": 1,
+   "negation": false,
+   "k": 649002428502,
+   "wall_solve": 3.417943181999931,
+   "wall_join": 3.417943181999931,
+   "ops_total": 1414179,
+   "ops_max_worker": 1412339,
+   "workers": [
+    {
+     "ops": 1414179,
+     "steps": 1410790,
+     "dps": 1371,
+     "abandoned": 0
+    }
+   ],
+   "dps_total": 1371,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 12,
+   "arm": "proc1a",
+   "m": 1,
+   "negation": false,
+   "k": 649002428502,
+   "wall_solve": 3.508076714000026,
+   "wall_join": 3.5097648400000026,
+   "ops_total": 1414462,
+   "ops_max_worker": 1412622,
+   "workers": [
+    {
+     "ops": 1412622,
+     "steps": 1411072,
+     "dps": 1371,
+     "abandoned": 0,
+     "w": 0
+    }
+   ],
+   "dps_total": 1371,
+   "verified": true
+  },
+  {
+   "rung": "ladder-40b",
+   "bits": 40,
+   "n": 1070242574777,
+   "D": 1024,
+   "rep": 12,
+   "arm": "proc2",
+   "m": 2,
+   "negation": false,
+   "k": 649002428502,
+   "wall_solve": 1.3946819459999915,
+   "wall_join": 1.3960574100000258,
+   "ops_total": 1105086,
+   "ops_max_worker": 553915,
+   "workers": [
+    {
+     "ops": 549331,
+     "steps": 548608,
+     "dps": 544,
+     "abandoned": 0,
+     "w": 0
+    },
+    {
+     "ops": 553915,
+     "steps": 553216,
+     "dps": 528,
+     "abandoned": 0,
+     "w": 1
+    }
+   ],
+   "dps_total": 1072,
+   "verified": true
+  }
+ ],
+ "scaling_probe": [
+  {
+   "p": 1,
+   "wall": 2.6647572580000087,
+   "worker_inner": [
+    2.660655841999983
+   ]
+  },
+  {
+   "p": 2,
+   "wall": 1.4314928170000485,
+   "worker_inner": [
+    1.3308166059999849,
+    1.4277048840000361
+   ]
+  },
+  {
+   "p": 4,
+   "wall": 0.8048507729999983,
+   "worker_inner": [
+    0.6729360299999598,
+    0.7106206969999675,
+    0.7227495669999371,
+    0.7996884709999676
+   ]
+  },
+  {
+   "p": 1,
+   "wall": 2.628748838999968,
+   "worker_inner": [
+    2.6240868920000366
+   ]
+  },
+  {
+   "p": 2,
+   "wall": 1.5442947490000734,
+   "worker_inner": [
+    1.454660454999953,
+    1.5390280560000065
+   ]
+  },
+  {
+   "p": 4,
+   "wall": 0.7965315210000199,
+   "worker_inner": [
+    0.6841056700000081,
+    0.7476869820000047,
+    0.7676403750000418,
+    0.790731707999953
+   ]
+  },
+  {
+   "p": 1,
+   "wall": 2.7388133389999894,
+   "worker_inner": [
+    2.7346972550000146
+   ]
+  },
+  {
+   "p": 2,
+   "wall": 1.3821476900000107,
+   "worker_inner": [
+    1.3215104529999735,
+    1.3781485089999705
+   ]
+  },
+  {
+   "p": 4,
+   "wall": 0.7178220560000454,
+   "worker_inner": [
+    0.6536829819999639,
+    0.6947367129999975,
+    0.6999403649999749,
+    0.7145903069999804
+   ]
+  },
+  {
+   "p": 1,
+   "wall": 2.637695667999992,
+   "worker_inner": [
+    2.6338763040000686
+   ]
+  },
+  {
+   "p": 2,
+   "wall": 1.4319685240000126,
+   "worker_inner": [
+    1.4057721399999537,
+    1.428568925000036
+   ]
+  },
+  {
+   "p": 4,
+   "wall": 0.8684363549999716,
+   "worker_inner": [
+    0.6714315570000053,
+    0.69045646699999,
+    0.8307774579999432,
+    0.8634450509999851
+   ]
+  },
+  {
+   "p": 1,
+   "wall": 2.6325535810000247,
+   "worker_inner": [
+    2.628648885999951
+   ]
+  },
+  {
+   "p": 2,
+   "wall": 1.384962230000042,
+   "worker_inner": [
+    1.3198620349999146,
+    1.3808897909999587
+   ]
+  },
+  {
+   "p": 4,
+   "wall": 0.8611774849999847,
+   "worker_inner": [
+    0.6548956379999709,
+    0.6696720539999887,
+    0.8349935500000356,
+    0.8517038369999455
+   ]
+  }
+ ],
+ "spawn_probe": [
+  {
+   "m": 1,
+   "wall": 0.002923683000062738
+  },
+  {
+   "m": 2,
+   "wall": 0.00445165899998301
+  },
+  {
+   "m": 4,
+   "wall": 0.004733468000040375
+  },
+  {
+   "m": 1,
+   "wall": 0.002739803000054053
+  },
+  {
+   "m": 2,
+   "wall": 0.0031964709999101615
+  },
+  {
+   "m": 4,
+   "wall": 0.005540686000017558
+  },
+  {
+   "m": 1,
+   "wall": 0.002452188000006572
+  },
+  {
+   "m": 2,
+   "wall": 0.003271712000014304
+  },
+  {
+   "m": 4,
+   "wall": 0.004727199999933873
+  },
+  {
+   "m": 1,
+   "wall": 0.0025494189999335504
+  },
+  {
+   "m": 2,
+   "wall": 0.0037849369999776172
+  },
+  {
+   "m": 4,
+   "wall": 0.005149910999989515
+  },
+  {
+   "m": 1,
+   "wall": 0.0024503519999825585
+  },
+  {
+   "m": 2,
+   "wall": 0.0035371689999692535
+  },
+  {
+   "m": 4,
+   "wall": 0.004398124999966058
+  },
+  {
+   "m": 1,
+   "wall": 0.002503583000020626
+  },
+  {
+   "m": 2,
+   "wall": 0.0030028950000087207
+  },
+  {
+   "m": 4,
+   "wall": 0.005196356000055857
+  },
+  {
+   "m": 1,
+   "wall": 0.0036439900000004855
+  },
+  {
+   "m": 2,
+   "wall": 0.0032330139999885432
+  },
+  {
+   "m": 4,
+   "wall": 0.00472511200007375
+  },
+  {
+   "m": 1,
+   "wall": 0.0023522540000158187
+  },
+  {
+   "m": 2,
+   "wall": 0.002978892000101041
+  },
+  {
+   "m": 4,
+   "wall": 0.004587983999954304
+  },
+  {
+   "m": 1,
+   "wall": 0.0022725169999375794
+  },
+  {
+   "m": 2,
+   "wall": 0.00350371600006838
+  },
+  {
+   "m": 4,
+   "wall": 0.00410910599998715
+  },
+  {
+   "m": 1,
+   "wall": 0.002490715000021737
+  },
+  {
+   "m": 2,
+   "wall": 0.0031284890000051746
+  },
+  {
+   "m": 4,
+   "wall": 0.004832232000012482
+  },
+  {
+   "m": 1,
+   "wall": 0.002426409000008789
+  },
+  {
+   "m": 2,
+   "wall": 0.0032752060000120764
+  },
+  {
+   "m": 4,
+   "wall": 0.005427803000088716
+  },
+  {
+   "m": 1,
+   "wall": 0.0024475830000483256
+  },
+  {
+   "m": 2,
+   "wall": 0.0032572140000866057
+  },
+  {
+   "m": 4,
+   "wall": 0.004629483000030632
+  },
+  {
+   "m": 1,
+   "wall": 0.0025683279999384467
+  },
+  {
+   "m": 2,
+   "wall": 0.003228538000030312
+  },
+  {
+   "m": 4,
+   "wall": 0.005052928000054635
+  },
+  {
+   "m": 1,
+   "wall": 0.002316049999990355
+  },
+  {
+   "m": 2,
+   "wall": 0.003083486000036828
+  },
+  {
+   "m": 4,
+   "wall": 0.008432104000007712
+  },
+  {
+   "m": 1,
+   "wall": 0.002582972999903177
+  },
+  {
+   "m": 2,
+   "wall": 0.0032927060000247366
+  },
+  {
+   "m": 4,
+   "wall": 0.005218331000037324
+  },
+  {
+   "m": 1,
+   "wall": 0.002487677999965854
+  },
+  {
+   "m": 2,
+   "wall": 0.003148468000063076
+  },
+  {
+   "m": 4,
+   "wall": 0.004740729999980431
+  },
+  {
+   "m": 1,
+   "wall": 0.0029437220000545494
+  },
+  {
+   "m": 2,
+   "wall": 0.0029457489999913378
+  },
+  {
+   "m": 4,
+   "wall": 0.004805466999982855
+  },
+  {
+   "m": 1,
+   "wall": 0.0024312589999908596
+  },
+  {
+   "m": 2,
+   "wall": 0.00394809100009752
+  },
+  {
+   "m": 4,
+   "wall": 0.004190526999991562
+  },
+  {
+   "m": 1,
+   "wall": 0.0023705809999228222
+  },
+  {
+   "m": 2,
+   "wall": 0.0036954710000145496
+  },
+  {
+   "m": 4,
+   "wall": 0.004685847000018839
+  },
+  {
+   "m": 1,
+   "wall": 0.0025973830000793896
+  },
+  {
+   "m": 2,
+   "wall": 0.003184282000006533
+  },
+  {
+   "m": 4,
+   "wall": 0.0045506359999762935
+  }
+ ],
+ "reveal_all_ladder_logs_equal_committed_secret": true
+}

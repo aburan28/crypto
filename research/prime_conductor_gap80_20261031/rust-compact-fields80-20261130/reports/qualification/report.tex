@@ -1,0 +1,38 @@
+\documentclass[10pt]{article}
+\usepackage[margin=.7in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,hyperref,fvextra}
+\DefineVerbatimEnvironment{code}{Verbatim}{breaklines=true,breakanywhere=true,fontsize=\small}
+\begin{document}\sloppy
+\begin{center}{\Large\bfseries Two additional fields for a fixed80-bit compact isogeny}\\[4pt]
+Completed qualification snapshot:30 November2026\end{center}
+\noindent\textbf{Observed result.} Two new ordinary source instances over239-bit and244-bit prime fields pass independent GP source certification, unchanged native Rust evaluation of32nonkernel points each, and independent GP replay of every line/root/norm tuple. Their endpoint input panels pass the unchanged native point API and separate GP verifier. This document reports qualification; it asserts no completed timing outcome for the new fields.
+\begin{center}\includegraphics[width=.94\linewidth]{field-widths.png}\end{center}
+\noindent The prime parameter is $\ell=604462909808096348171963$ (80-bit integer), fixed across all three fields. The benchmark subgroup is $q=2489023279$ (32bits), not80-bit ECDLP security. The completed conventional crossing/endpoints milestone remains44bits; the source-linked compact End-order proof awaits independent mathematical review and conventional80-bit target coefficients are uncomputed.
+\begin{center}\begin{tabular}{lrr}\toprule
+Exact check & Field1 & Field2\\\midrule
+Prime-field bits &239&244\\
+Native constructor coordinate queries &32&32\\
+Independent Miller steps &100&100\\
+Altered constructor roots rejected &64&64\\
+New random benchmark target points &32&32\\
+Native/GP point-harness queries, all contexts &1025&1025\\
+Native/GP altered-root checks, all contexts &1920&1920\\
+New origin queries inside that harness &1&1\\
+New altered random-target roots inside harness &64&64\\\bottomrule
+\end{tabular}\end{center}
+\paragraph{Control accounting.} Each point-harness fixture keeps the prior64contexts unchanged and replaces only case65 with the new field's32finite targets and origin. These1025-query totals include reused controls; they are not1025new curve instances per field. New native point lifts agree with the retained forward-reference implementation, and GP independently reconstructs every coordinate and mutation. Constructor queries use the32sequential points; benchmark targets use the prior field's same32fixed known answers and original solver/scalar settings.
+\newpage
+\section*{Exact field construction and preserved evidence}
+For $j\equiv1\pmod{80}$, let $A=(j^2+19)/4$ and
+\[p=A\ell^2-j\ell+1,\quad N_T=A\ell^2,\quad N_E=A\ell^2-2j\ell+4.\]
+The CRT condition $(j\ell-4)^2+19\ell^2\equiv0\pmod q$ fixes the same subgroup prime. The deterministic progression uses the smaller square root of$-19\bmod q$, excludes the old$j=1$field, and retains the first two certified prime fields within the frozen256-bit backend bound. Their progression indices are12and73; $j_1=2416334543521$, $j_2=14562768145041$.
+\begin{code}
+p1=533326850191953754435157813879661828086321517804592560645911255180038963
+p2=19371675874251324378420537774199037190996110317825147046248106840829098843
+\end{code}
+GP freshly verifies primality, both counts, ordinarity and discriminant$-19\ell^2$, maximal-source CM19 evidence, exact kernel/subgroup orders, and an explicit degree5CM self-endomorphism whose pairing proves the kernel line is not CM-stable. The unchanged Rust constructor returns local compact coordinates. GP independently checks100actual instructions, exact cubic line norms, the final vertical, source projection, function values, prescribed norms and all32returned tuples per field. These numeric checks bind the source-linked global argument; a Frobenius discriminant alone does not establish the target End order.
+\paragraph{Failures preserved.} The first administrative launcher refused an unpublished source head before creating numerical outputs. The next GP preparation failed on multiline JSON-vector parsing, before target coordinates or timings. Version2changes only the loader to the existing replay's multiline-safe method; the same fields, answers, workload and caps then pass. Failed sources, stdout/stderr, exits and the whole failed preparation tree remain archived. No target, field or acceptance check was dropped.
+\paragraph{Custody.} Whole qualification archive62,528B; failed preparation1,788B; successful preparation126,440B. All member hashes and exact deterministic repacks pass. Machine-readable evidence records full source/input/binary/archive hashes, field-specific identifiers and CM witness values. Owner-authorized whole Git custody; no S3 upload assertion.
+\paragraph{Reproduction and sources.} See study PROTOCOL.md, ENDPOINT-PROTOCOL.md, source manifests, inputs.sha256, and versioned run/preparation scripts. Reuse the pinned Rust binaries and fresh output directories. KB was unavailable (no loaded MCP; wrapper absent); prior source/point/endpoint evidence and MIT18.783(2022)Lecture13 Theorems13.6/13.8, plus the source-linked normalized-cover/duality proof in PR6045, informed the construction. No novelty, PCC, world-record, admitted timing or full-goal completion claim.
+\paragraph{Next measurement scope.} Preserve32targets, six measured rounds plus warmup, three arms/methods, seven scalars and64actual calls per batch. All solver cores use sourceE arithmetic; compact membership/projection/recovery/root-lift costs are charged explicitly, with a projected-generator Econtrol. L0 clocks and overlapping unpriced counters remain diagnostic. Resource-capped partial runs are retained and resumed only by the qualified whole-round procedure; measurement outcomes belong in separate completed records/reports.
+\end{document}

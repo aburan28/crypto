@@ -1,0 +1,24 @@
+\documentclass[10pt]{article}\usepackage[margin=.75in]{geometry}\usepackage{amsmath,amssymb,tikz,hyperref,booktabs}\usetikzlibrary{positioning,arrows.meta}
+\begin{document}\sloppy
+\begin{center}{\Large\bfseries Full-width Rust cofactor qualification passes}\\[4pt]
+Four models, three fields, independent PARI replay\\2026-11-30\end{center}
+\noindent\textbf{Observed result.} All 3,040 full scalar products and the corresponding low64/low128 outputs match independent GP.304 actual-cofactor subgroup checks and 40 identity cases pass. The actual 80-bit source cofactor is130 bits; the panel exercises scalars through 251 bits. All 1,487 narrow results/counters match the unchanged legacy routine.
+\begin{center}\begin{tikzpicture}[>=Stealth,node distance=12mm and12mm,every node/.style={draw,rounded corners,align=center,font=\small}]
+\node(p){Ambient curve point\\full cofactor h=N/q};\node(m)[right=of p]{Counted full-width product\\u64 legacy branch preserved};
+\node(g)[below=of m]{GP:3040 exact full products\\and low64/low128 negative controls};
+\node(s)[left=of g]{Finite solver control\\120 recoveries/505 GP checks};
+\draw[->](p)--(m);\draw[->](m)--(g);\draw[->](m)--(s);
+\end{tikzpicture}\end{center}
+\begin{center}\begin{tabular}{lrrr}\toprule
+Model&Field bits&Low64 differs&Low128 differs\\\midrule
+Complete finite order 205 group&8&816&408\\
+Source (44-bit case)&90&160&128\\
+Target (44-bit case)&90&160&128\\
+Source (80-bit case)&161&192&160\\\bottomrule\end{tabular}\end{center}
+\noindent\textbf{Meaning of the controls.} Differences are expected for deliberately incorrect truncated scalars; every full-width product passes independent GP. The fixed panel includes identity and ambient points, actual h, $2^{64}+1$, $2^{128}+1$, $2^{192}+1$ and high multiples of N plus h. The actual cofactor is never reduced modulo q before multiplying an ambient point. Native adds/doubles remain charged to IC setup.
+\paragraph{Complete finite ECDLP control.} Every one of 40 nonzero order41 targets is recovered by each of rho/BSGS/IC (120 recoveries).160 scalar outputs and all retained relation/rank witnesses pass 505 independent GP checks. Production field/group/rho/BSGS bodies are exact f13 Git blobs; only cofactor storage/projection/metadata changes in the new IC arm. No timing comparison or 80-bit endpoint measurement.
+\paragraph{Failures retained.} build-a/b fail on omitted frozen nested-module/literal-data dependencies; the complete 15-blob Git closure repairs packaging. qualify-v3-a fails at infinity encoding; v4-a rejects decimal coordinates at the production hex decoder after ten identity rows. The v5 administrative format conversion preserves the actual points/scalars/cohort. No Rust arithmetic change after build-c, no acceptance weakening or discarded failure. Successful v5 seven positive stages plus wrapper all exit0/empty stderr.
+\paragraph{Custody and scope.} Whole raw 94,444 B, SHA256\newline\texttt{2036c35ead4a154da0685b4fac6265f98d417a7db69c62df00d28f01aa2f89a2}; manifest/extraction/exact deterministic repack pass. Commands/UTC/environment/input representations/partial rows/statuses/full native/GP/solver witnesses retained. Owner-authorized Git fallback for archive above 64 KiB; no splitting, raw rewriting or localS3upload claim. Shared CI mirror/full-root gate unresolved.
+\paragraph{Remaining goal.} This qualifies the wide cofactor component. Compact-point validation/projection integration, global quotient/End certificate, conventional 80-bit Weierstrass coordinates and matched endpoint ECDLP remain open. Full conventional crossing with endpoint measurements remains 44 bits. Clocks are unused correctness diagnostics; counters are unpriced, not full bit-work. No speed/world-record claim. [pcc:unverified]
+\paragraph{Reproduction.} Native 1e65e0ef, compiled 1305c7fd19/f13 backend; trial 00492e23e4. README links raw/additive evidence/success hashes/source protocol and all failures. Sources checked: frozen production scalar/Mont4/IC bodies and prior 44/80/PARI certificates. KB unavailable as recorded; no novelty or formal-proof claim.
+\end{document}

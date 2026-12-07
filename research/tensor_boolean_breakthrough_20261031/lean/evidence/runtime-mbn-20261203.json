@@ -1,0 +1,52 @@
+{
+  "source_sha256": "4a5915fcb130d9f9f2bcc32e19cb8356304c6ab3938dea5ae4b837ea36925938",
+  "command": "lake env lean /workspace/scratch/RuntimeMbnProbe.lean",
+  "exit_status": 0,
+  "axiom_output": "warning: mathlib: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/mathlib\nwarning: ECDLP: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/ECDLP\n'Factoring.Aux.arithmeticMlogBody_spec' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.arithmeticMlogLoop_spec' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.arithmeticMlogLoop_output' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.arithmeticMlogBody_cost' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.arithmeticMlogLoop_cost' depends on axioms: [propext, Classical.choice, Quot.sound]\n'TensorBoundaryBounds.edge_arithmeticMlogLoop_cost' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.runtimeMbnCmd_spec' depends on axioms: [propext, Classical.choice, Quot.sound]\n'TensorBoundaryBounds.edge_runtimeMbnCmd_spec' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+  "new_declarations": [
+    "runtimeMbnCmd_spec",
+    "edge_runtimeMbnCmd_spec"
+  ],
+  "result": "Fixed command initializes width40 from12 and accumulator310=0, executes arithmetic mlog loop, computes mbn=2*(inputlength+mlogN+4)+1 into13. Exact semantics, frame/arrays, polynomial source-cost envelope for all bounded candidates.",
+  "cost": "loop source cost +12*mlogN+10*inputlength+104; family envelope substitutes existing polynomial loop/accumulator bounds",
+  "input_contract": "sc0=L,sc307=ellOf L,sc12=edge-family top width; r<=n,L<=10n",
+  "frame": "all scalars below1000 except13,40,43,44,45,101,306,310; arrays preserved",
+  "limitations": [
+    "Incoming length/depth/top width remain supplied",
+    "Bit-machine transport and complete exponent/schedule/collector integration separate",
+    "Isolated proof outside integrated2999audit"
+  ],
+  "step_record": {
+    "structure": "Cmd/St, existing arithmeticMlogLoop contracts and NetFamily.mbn",
+    "theorems": [
+      "arithmeticMlogLoop_spec",
+      "arithmeticMlogLoop_output",
+      "edge_arithmeticMlogLoop_cost",
+      "comp_spec",
+      "mlogN_le",
+      "edge_chain_uniform_parameters"
+    ],
+    "assembly": "copy12 to40; set310=0; fixed mlog loop; comp2*(var0+var310+4)+1 into13; scratch1000",
+    "source": "L60_Fam.Mof/mbn, ECDLPChainInput.mbnE",
+    "order": [
+      "generic command semantics/frame/cost",
+      "family specialization with charged initialization and final arithmetic"
+    ],
+    "missing": [
+      "composition contract for new fixed command only"
+    ],
+    "inheritance": {
+      "loop": "arithmeticMlogLoop contracts",
+      "finish": "comp_spec",
+      "family": "NetFamily.mbn definition and previous uniform weighted bounds"
+    },
+    "fidelity": "Incoming depth307 and width12 still supplied; initialization and final arithmetic included, full upstream width construction and bittransport separate"
+  },
+  "toolchain": "leanprover/lean4:v4.35.0",
+  "mathlib_revision": "cfc55fc58714a59dc06e6e79edc6d1d95140d3c2",
+  "frozen_source": "ba0c4d60d9a0570ca00d70fb7701560c184a99d1",
+  "errors": [
+    "Unfolded local state/result aliases consistently for composition",
+    "Normalized initialized state on both sides of family cost bound; no limit/trust changes"
+  ]
+}

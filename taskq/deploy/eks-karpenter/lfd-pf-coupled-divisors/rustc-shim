@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Expose the build-time compiler receipt to the frozen binary's provenance probe.
+set -euo pipefail
+[[ "$*" == '--version --verbose' ]]
+cat "${LFD_RUSTC_VERSION_FILE:?}"

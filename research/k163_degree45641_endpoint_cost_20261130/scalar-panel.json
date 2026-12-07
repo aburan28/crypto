@@ -1,0 +1,39 @@
+{
+  "schema": "k163-degree45641-scalar-panel-v1",
+  "study_id": "k163-degree45641-endpoint-cost-20261130-v1",
+  "master_seed_hex": "24fa376ac461a8a895e98d9d32a8ebc9cdacdd228d75ad25941e1fb724cc6a5e",
+  "derivation": "Boundary values are literal. Derived i=0..11 is first 21 SHA-256 bytes of UTF8(k163-endpoint-cost/scalar/v1)||00||UTF8(master_seed_hex)||UTF8(i as 8 lower hex digits), with byte 0 masked by 03; materialized values control.",
+  "scalars_hex": [
+    "1",
+    "2",
+    "3",
+    "b249",
+    "bc614e",
+    "10000000000000000",
+    "3ffffffffffffffffffffffffffffffffffffffff",
+    "4000000000000000000020108a2e0cc0d99f8a5ee",
+    "1b0906091210fe7e3d03c1d0202b0f2188c2dfcef",
+    "1e82bbee4b851e4003270920ff4df53fb1cf42b75",
+    "f564cc1e7270622189b96fba3a3d4602a9e8b553",
+    "107bb8483ec6a07d4e799853bb784826ac608d66c",
+    "1829b519055fcefd79ba91f3ee4315dec96cec565",
+    "3854f0913c51f96b5f62f46c4ab33569bf121d31b",
+    "8c2a302b108770b5842b9ef60a07a121b9291985",
+    "2c203e8fca0e63cd40e77e8ebf9482ecc473254e7",
+    "3ad1fefeb4bd30ea9cdd079e92d61b4f7a770973e",
+    "d422a272e23824cee6e58a51a9c7949cbf59625b",
+    "1c30d1c2b6479056b3f7eefd7dd572fef5f10d15c",
+    "29209d0f8143af5d86080467232c92c7bf33efa63"
+  ],
+  "rounds": 7,
+  "repetitions_per_trial": 64,
+  "arm_order_by_round": [
+    ["source-ld-a", "endpoint-ld", "source-tau-naf", "identity-isomorphism-null", "source-ld-b"],
+    ["endpoint-ld", "source-tau-naf", "identity-isomorphism-null", "source-ld-b", "source-ld-a"],
+    ["source-tau-naf", "identity-isomorphism-null", "source-ld-b", "source-ld-a", "endpoint-ld"],
+    ["identity-isomorphism-null", "source-ld-b", "source-ld-a", "endpoint-ld", "source-tau-naf"],
+    ["source-ld-b", "source-ld-a", "endpoint-ld", "source-tau-naf", "identity-isomorphism-null"],
+    ["source-ld-a", "source-tau-naf", "source-ld-b", "endpoint-ld", "identity-isomorphism-null"],
+    ["endpoint-ld", "identity-isomorphism-null", "source-ld-a", "source-ld-b", "source-tau-naf"]
+  ]
+}

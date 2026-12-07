@@ -1,0 +1,22 @@
+{
+  "status": "isolated Lean check passed",
+  "source_commit": "ba0c4d60d9a0570ca00d70fb7701560c184a99d1",
+  "source_sha256": "32f83be064bd8ddfb0cf127fd230d1af98541c4db5f05b76e9c0593cf4317cf1",
+  "command": "lake env lean /workspace/scratch/PrefixExponentBatchProbe.lean",
+  "log": "warning: mathlib: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/mathlib\nwarning: ECDLP: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/ECDLP\n'TensorBoundaryBounds.prefixExponentBatchCost_subexponential' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+  "integrated_audit": false,
+  "reuse": [
+    "setup_exponent_fullP_cost_subexponential",
+    "alongScheduleSubexponential_input",
+    "Finset.sum_le_sum",
+    "Factoring.Aux.mul_div_mul_le"
+  ],
+  "domain": "0 <= r <= n and n <= L <= 10*n; supplied evaluator programs on zero-filled inputs of length L",
+  "excluded": [
+    "program and input construction",
+    "result transfer and comparisons",
+    "search controller",
+    "physical sequential composition"
+  ],
+  "failed_attempt": "First attempt had a denominator-normalization type mismatch; repaired using the existing equality, without changing theorem statement or limits."
+}

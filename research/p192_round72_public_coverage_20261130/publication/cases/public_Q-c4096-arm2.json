@@ -1,0 +1,513 @@
+{
+  "arm": 2,
+  "boundary": "Coordinate-only bounded coverage, not a full-order extractor or timing admission. Historical mu_G and relation_lambda_G are scalar-named fixtures; no target is generated here. Solver group calls are opaque; Field/FLINT internals, uninstrumented conversions/negations, allocation, hashing and serialization are not zero-cost. Separate references, setup, construction, rejected work and qualification are retained. Shared arithmetic is not independent arithmetic verification.",
+  "case_id": "public_Q-c4096-arm2",
+  "checks": {
+    "cold_historical_coordinates_only": true,
+    "full_solver_ledgers_retained": true,
+    "invalid_public_label_rejected": true,
+    "main_matches_complete_reference": true,
+    "main_signed_qualification": true,
+    "zero_control_exact17": true,
+    "zero_control_null_scalar": true,
+    "zero_matches_complete_reference": true
+  },
+  "coverage": 4096,
+  "excluded_observations": [
+    "control_construction_duration",
+    "input_import_duration",
+    "invalid_label_duration",
+    "max_rss_kib",
+    "qualification_duration",
+    "reference_duration",
+    "setup_duration",
+    "solver_duration",
+    "total_duration"
+  ],
+  "input_import_duration": {
+    "process_cpu_ns": 1399053,
+    "wall_ns": 1399878
+  },
+  "input_sha256": {
+    "research/cm-isogeny-attack-20261107/round52-p192/input.json": "25dd564a3bbe97139e8bc2e2a57a63191ed173e74493937eeda7c0a5f7d9e88f",
+    "research/cm-isogeny-attack-20261107/round54-p192/P192-shift.json": "ebec6a4832b33307d855d248fb25434e77bdd111299481d512aa6fb628385268",
+    "research/cm-isogeny-attack-20261107/round57-p192/P192-degrees.json": "4949cdc06b4d72372bb4691876722571cd725069ae75373565c13fb9fb1fdd72"
+  },
+  "invalid_label_control": {
+    "error": "invalid public U labels",
+    "input": {
+      "D": "6277101735386680763835789423207666416083908700390324961278",
+      "G": [
+        [
+          "602046282375688656758213480587526111916698976636884684818"
+        ],
+        [
+          "174050332293622031404857552280219410364023488927386650641"
+        ]
+      ],
+      "P": [
+        [
+          "1473504303731061401568462818790297461176394477736223309620"
+        ],
+        [
+          "0",
+          "5933193493224634634072809409886727002117336049568953418756"
+        ]
+      ],
+      "Q": [
+        [
+          "5892619392005769449053028117569399532581077618299253327438"
+        ],
+        [
+          "5940295464764491651145130907579321980081408975273106126197"
+        ]
+      ],
+      "U": [
+        [
+          "602046282375688656758213480587526111916698976636884684818"
+        ],
+        [
+          "174050332293622031404857552280219410364023488927386650641"
+        ]
+      ],
+      "a": "6277101735386680763835789423207666416083908700390324961276",
+      "alpha": "2",
+      "b": "2455155546008943817740293915197451784769108058161191238065",
+      "beta": "0",
+      "coverage": "4096",
+      "p": "6277101735386680763835789423207666416083908700390324961279",
+      "r": "6277101735386680763835789423176059013767194773182842284081",
+      "width": "64"
+    },
+    "invalid_label_duration": {
+      "process_cpu_ns": 5999425,
+      "wall_ns": 5999681
+    },
+    "opaque_solver_invocations": 1,
+    "preexception_boundary": "One actual frozen-solver invocation rejects at invalid public U labels after its guards/subgroup/shift/label work. Its internal Meter is lost on exception; all pre-exception arithmetic and conversions are explicitly opaque, not zero or deducted from the retained duration/resource receipt.",
+    "rejected": true
+  },
+  "main": {
+    "input": {
+      "D": "6277101735386680763835789423207666416083908700390324961278",
+      "G": [
+        [
+          "602046282375688656758213480587526111916698976636884684818"
+        ],
+        [
+          "174050332293622031404857552280219410364023488927386650641"
+        ]
+      ],
+      "P": [
+        [
+          "1473504303731061401568462818790297461176394477736223309620"
+        ],
+        [
+          "0",
+          "5933193493224634634072809409886727002117336049568953418756"
+        ]
+      ],
+      "Q": [
+        [
+          "5892619392005769449053028117569399532581077618299253327438"
+        ],
+        [
+          "5940295464764491651145130907579321980081408975273106126197"
+        ]
+      ],
+      "U": [
+        [
+          "602046282375688656758213480587526111916698976636884684818"
+        ],
+        [
+          "174050332293622031404857552280219410364023488927386650641"
+        ]
+      ],
+      "a": "6277101735386680763835789423207666416083908700390324961276",
+      "alpha": "1",
+      "b": "2455155546008943817740293915197451784769108058161191238065",
+      "beta": "0",
+      "coverage": "4096",
+      "p": "6277101735386680763835789423207666416083908700390324961279",
+      "r": "6277101735386680763835789423176059013767194773182842284081",
+      "width": "64"
+    },
+    "qualification": {
+      "group_operations": {
+        "canonical_point_checks": 0,
+        "curve_membership_calls": 0,
+        "group_add_calls": 1,
+        "point_equality_checks": 0,
+        "point_negation_calls": 1,
+        "scalar_multiplication_calls": 0
+      },
+      "original_scalar_verifications": 0,
+      "qualification_duration": {
+        "process_cpu_ns": 838839,
+        "wall_ns": 839438
+      },
+      "scalar_ring_calls": {
+        "equation_multiply_reduce_calls": 0,
+        "witness_modular_reductions": 0
+      },
+      "witnesses": []
+    },
+    "reference": {
+      "covered_indices": 4096,
+      "group_operations": {
+        "canonical_point_checks": 0,
+        "curve_membership_calls": 0,
+        "group_add_calls": 8191,
+        "point_equality_checks": 4096,
+        "point_negation_calls": 0,
+        "scalar_multiplication_calls": 0
+      },
+      "indices": [],
+      "reference_duration": {
+        "process_cpu_ns": 140285770,
+        "wall_ns": 144203505
+      }
+    },
+    "result": {
+      "arm": 2,
+      "costs": {
+        "centres": {
+          "signed_point_pair_checks": 31
+        },
+        "evaluation_setup": {
+          "flint_context_init": 1,
+          "flint_root_conversions": 64,
+          "flint_root_slots": 64,
+          "flint_tree_builds": 1
+        },
+        "evaluation_teardown": {
+          "flint_context_clear": 1,
+          "flint_tree_frees": 1
+        },
+        "guards": {
+          "curve_membership_calls": 4,
+          "group_add_calls": 670
+        },
+        "labels": {
+          "group_add_calls": 2
+        },
+        "layout": {
+          "group_add_calls": 253
+        },
+        "surface_evaluation": {
+          "baby_chunk_evaluations": 256,
+          "extension_add_outside_group": 8192,
+          "extension_mul_outside_group": 8448,
+          "flint_coefficient_conversions": 3872,
+          "flint_dense_coefficient_slots": 3872,
+          "flint_output_conversions": 15872,
+          "flint_row_calls": 248,
+          "flint_row_point_outputs": 15872
+        },
+        "surface_formation": {
+          "extension_add_outside_group": 82653,
+          "extension_mul_outside_group": 79502
+        },
+        "tail": {
+          "group_add_calls": 236,
+          "signed_point_pair_checks": 97
+        },
+        "transcript": {
+          "surface_records": 256
+        }
+      },
+      "layout": {
+        "chunk_size": 8,
+        "coverage": 4096,
+        "dense_product_slot_bound": 578,
+        "full_blocks": 31,
+        "max_individual_degree": 16,
+        "max_product_coefficient_slots": 514,
+        "paired_blocks": 31,
+        "stored_point_slots": 197,
+        "tail_indices": 97,
+        "width": 64
+      },
+      "scalar": null,
+      "status": "no_hit",
+      "surface_sha256": "a7e2930f9cbfc7ed60cda69f7a8b3b07e149456e623700da73896204592028f3",
+      "witnesses": [],
+      "zero_baby_chunks": []
+    },
+    "solver_duration": {
+      "process_cpu_ns": 191472624,
+      "wall_ns": 191637433
+    }
+  },
+  "max_rss_kib": 8432,
+  "mode": "--case",
+  "schema": "p192-round72-public-coverage/v1",
+  "setup": {
+    "checks": {
+      "G_in_r_subgroup": true,
+      "Q_in_r_subgroup": true,
+      "finite_distinct_rational_G_Q": true,
+      "nonrational_double_shift": true,
+      "nonsingular": true,
+      "p_prime": true,
+      "quadratic_irreducible": true,
+      "r_prime": true,
+      "three_canonical": true,
+      "three_on_curve": true
+    },
+    "group_operations": {
+      "canonical_point_checks": 3,
+      "curve_membership_calls": 3,
+      "group_add_calls": 670,
+      "point_equality_checks": 1,
+      "point_negation_calls": 0,
+      "scalar_multiplication_calls": 3
+    },
+    "opaque_calls": {
+      "historical_json_imports": 3,
+      "irreducibility_calls": 1,
+      "nonsingular_calls": 1,
+      "point_parses": 3,
+      "probable_prime_calls": 2
+    },
+    "setup_duration": {
+      "process_cpu_ns": 6124927,
+      "wall_ns": 6129781
+    }
+  },
+  "source_sha256": {
+    "research/p192_fp5_velu_20261129/replay/replay.cpp": "f25065903f7cf3ade39ee91d4048418eae2ea45c3087a4905ff0428a1e03f80d",
+    "research/p192_round72_public_coverage_20261130/build.sh": "58d6f7b33fcbd43d6e773c5453071302994d43b8d8d22d3dc724fccb2c53e1a9",
+    "research/p192_round72_public_coverage_20261130/build/frozen-extractor.inc": "685727f50fc16738bf6c2d4c4117c8fd1764743eb3daaa44284c94f85d277d46",
+    "research/p192_round72_public_coverage_20261130/coverage.cpp": "17d2854f2477f7cdde674ef7e26a0620413f1c6fe297c85aebdd9794966e231c",
+    "research/p192_round72_tail_multipoint_20261130/experiments.inc": "d54dbb9c44a451a0ab481b276f69fd0d92dba909ad5a01c7d9de4ee2f986090c",
+    "research/p192_round72_tail_multipoint_20261130/extractor.cpp": "9f7b0f302b4dfd26e1e235d8784156371acec33870fb2fa696ec7505f7fec91e",
+    "research/p192_round72_tail_multipoint_20261130/row_evaluator.inc": "ef43198bb5f566d5b468d3b9d9a5c9d7ad5f6d3c3f9c303858ecbd0cfa176eef"
+  },
+  "status": "passed",
+  "target_id": "public_Q",
+  "target_index": 4,
+  "total_duration": {
+    "process_cpu_ns": 683534134,
+    "wall_ns": 687636729
+  },
+  "width": 64,
+  "zero_control": {
+    "input": {
+      "D": "6277101735386680763835789423207666416083908700390324961278",
+      "G": [
+        [
+          "602046282375688656758213480587526111916698976636884684818"
+        ],
+        [
+          "174050332293622031404857552280219410364023488927386650641"
+        ]
+      ],
+      "P": [
+        [
+          "1473504303731061401568462818790297461176394477736223309620"
+        ],
+        [
+          "0",
+          "5933193493224634634072809409886727002117336049568953418756"
+        ]
+      ],
+      "Q": [
+        [
+          "5892619392005769449053028117569399532581077618299253327438"
+        ],
+        [
+          "5940295464764491651145130907579321980081408975273106126197"
+        ]
+      ],
+      "U": [
+        [
+          "2946402271785163224974557320979428085285539504550168197111"
+        ],
+        [
+          "3973346588435908275647675204294768775753174977263569960621"
+        ]
+      ],
+      "a": "6277101735386680763835789423207666416083908700390324961276",
+      "alpha": "17",
+      "b": "2455155546008943817740293915197451784769108058161191238065",
+      "beta": "-17",
+      "coverage": "4096",
+      "p": "6277101735386680763835789423207666416083908700390324961279",
+      "r": "6277101735386680763835789423176059013767194773182842284081",
+      "width": "64"
+    },
+    "qualification": {
+      "group_operations": {
+        "canonical_point_checks": 2,
+        "curve_membership_calls": 2,
+        "group_add_calls": 22,
+        "point_equality_checks": 2,
+        "point_negation_calls": 1,
+        "scalar_multiplication_calls": 3
+      },
+      "original_scalar_verifications": 0,
+      "qualification_duration": {
+        "process_cpu_ns": 308041,
+        "wall_ns": 308195
+      },
+      "scalar_ring_calls": {
+        "equation_multiply_reduce_calls": 0,
+        "witness_modular_reductions": 2
+      },
+      "witnesses": [
+        {
+          "coordinate_relation": true,
+          "j": 17,
+          "left": [
+            [
+              "711065832948115118073922084242822529386313093137329591068",
+              "1445211140254779287128314072564120633775569372663048070843"
+            ],
+            [
+              "6168114066700927309221490454451335012842593151499642473098",
+              "1485913017617241963460650045558435415864308282617069531563"
+            ]
+          ],
+          "right": [
+            [
+              "711065832948115118073922084242822529386313093137329591068",
+              "1445211140254779287128314072564120633775569372663048070843"
+            ],
+            [
+              "6168114066700927309221490454451335012842593151499642473098",
+              "1485913017617241963460650045558435415864308282617069531563"
+            ]
+          ],
+          "scalar_equation": true,
+          "signed_equality": true
+        }
+      ]
+    },
+    "reference": {
+      "covered_indices": 4096,
+      "group_operations": {
+        "canonical_point_checks": 0,
+        "curve_membership_calls": 0,
+        "group_add_calls": 8191,
+        "point_equality_checks": 4096,
+        "point_negation_calls": 0,
+        "scalar_multiplication_calls": 0
+      },
+      "indices": [
+        17
+      ],
+      "reference_duration": {
+        "process_cpu_ns": 132755682,
+        "wall_ns": 132751369
+      }
+    },
+    "result": {
+      "arm": 2,
+      "costs": {
+        "centres": {
+          "signed_point_pair_checks": 31
+        },
+        "evaluation_setup": {
+          "flint_context_init": 1,
+          "flint_root_conversions": 64,
+          "flint_root_slots": 64,
+          "flint_tree_builds": 1
+        },
+        "evaluation_teardown": {
+          "flint_context_clear": 1,
+          "flint_tree_frees": 1
+        },
+        "guards": {
+          "curve_membership_calls": 4,
+          "group_add_calls": 670
+        },
+        "labels": {
+          "group_add_calls": 339
+        },
+        "layout": {
+          "group_add_calls": 253
+        },
+        "leaf_scan": {
+          "extension_add_outside_group": 88,
+          "extension_mul_outside_group": 208,
+          "leaf_factor_evaluations": 8
+        },
+        "surface_evaluation": {
+          "baby_chunk_evaluations": 256,
+          "extension_add_outside_group": 8192,
+          "extension_mul_outside_group": 8448,
+          "flint_coefficient_conversions": 3872,
+          "flint_dense_coefficient_slots": 3872,
+          "flint_output_conversions": 15872,
+          "flint_row_calls": 248,
+          "flint_row_point_outputs": 15872
+        },
+        "surface_formation": {
+          "extension_add_outside_group": 82653,
+          "extension_mul_outside_group": 79502
+        },
+        "tail": {
+          "group_add_calls": 236,
+          "signed_point_pair_checks": 97
+        },
+        "transcript": {
+          "surface_records": 256
+        },
+        "witness_checks": {
+          "group_add_calls": 4,
+          "signed_point_pair_checks": 2
+        }
+      },
+      "layout": {
+        "chunk_size": 8,
+        "coverage": 4096,
+        "dense_product_slot_bound": 578,
+        "full_blocks": 31,
+        "max_individual_degree": 16,
+        "max_product_coefficient_slots": 514,
+        "paired_blocks": 31,
+        "stored_point_slots": 197,
+        "tail_indices": 97,
+        "width": 64
+      },
+      "scalar": null,
+      "status": "zero_denominator",
+      "surface_sha256": "1a0e2ea1e409615467fd4edf96f9feb17ab05b3398ca089b93f73d0449a5456d",
+      "witnesses": [
+        {
+          "denominator": "0",
+          "j": 17,
+          "numerator": "0",
+          "status": "zero_denominator"
+        }
+      ],
+      "zero_baby_chunks": [
+        {
+          "baby": 47,
+          "block_end": 8,
+          "first_block": 0
+        }
+      ]
+    },
+    "solver_duration": {
+      "process_cpu_ns": 201814655,
+      "wall_ns": 201848221
+    }
+  },
+  "zero_control_construction": {
+    "control_construction_duration": {
+      "process_cpu_ns": 122082,
+      "wall_ns": 122305
+    },
+    "formula": "U=[17](G-Q), constructed solely from supplied coordinates",
+    "group_operations": {
+      "canonical_point_checks": 1,
+      "curve_membership_calls": 1,
+      "group_add_calls": 7,
+      "point_equality_checks": 0,
+      "point_negation_calls": 1,
+      "scalar_multiplication_calls": 1
+    }
+  }
+}

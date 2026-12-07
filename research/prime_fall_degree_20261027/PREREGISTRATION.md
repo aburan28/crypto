@@ -1545,3 +1545,63 @@ Every number is `[pcc:unverified]`. Spend comes from `GET /v2/billing/pods?podId
   US$549 of the US$690 ceiling.
 - **State of the question.** At `m = 2`, `t = 14`: `d_F ≥ 7`, unchanged. The validation gate is 2 of 4 pass and 2 undecided.
   No relaunch without the owner's balance confirmation (decision 18).
+
+## Amendment 36 (2026-12-02; the degree of regularity and the syzygy-based first fall degree on the same systems; before any row)
+
+Every number is `[pcc:unverified]`.
+
+- **Owner instruction (2026-12-02, session 01TCbLH6osebpnEbutNogBzD).** The owner asked whether the degree of regularity was
+  shown to equal the first fall degree for these systems, and then said "Yes to all" to measuring:
+  - `D_reg` on the study's own presentation;
+  - the syzygy-based first fall degree that §2 excluded.
+- **Prior state (sources checked).**
+  - `research/notes/index-calculus/RESEARCH_PKM_TOWER_ORACLE.md` §3.4 derives that the *raw* presentation is degenerate at
+    infinity: its top parts lie in `(y²)` and `d_reg = N + 1`.
+  - `research/ic_next10_20261014/03-pkm-degree/README.md` §2.4 measured that at `m = 2, N = 12` (`d_reg = 13`). It also
+    found that `m = 3` is positive-dimensional at infinity, with no `d_reg`.
+  - Neither measured the *reduced* (normal-form) presentation that §2 uses for `ffd` and `d_F`. No syzygy-based first fall
+    degree was ever computed.
+- **Instrument: `pkm_tower_pilot --engine dreg`.** It reads the same systems from the same seeds as `--engine hky`.
+  - It takes the top-degree forms `h_i` of the normal-form generators in the graded ring
+    `R^top = F_p[y, u] / (y_j² − a_j·y_j·y_next)`. These are the degree-2 parts of the tower rules. Their leading monomials
+    are coprime, so `R^top` keeps the square-free basis.
+  - **`HF(d)` and `D_reg`.** `HF(d) = #mon_d − dim (h)_d`, from the HKY closure of the homogeneous `h_i` (§3's engine).
+    `D_reg` is the least `d ≥ 1` with `HF(d) = 0`, absent if none exists up to `--hky-cmax` or the closure limits.
+  - **Syzygy-based first fall degree.** For each `d` it computes `dim Syz_d = Σ_i #mon_{d−d_i} − rank M_d`, against the
+    rank of the trivial syzygies, counted two ways:
+    - (K) the Koszul syzygies `u·(h_j e_i − h_i e_j)`;
+    - (K+) (K) together with `u·h_i e_i` for every `h_i` with `h_i² = 0` in `R^top`, the analogue of the field-equation
+      syzygies.
+
+    `ffd_syz^K` and `ffd_syz^{K+}` are the least `d` with `dim Syz_d > rank`. This is the Hodges–Petit–Schlather and
+    Caminata–Gorla first fall degree, read in `R^top`.
+  - **Checks before any row.** `rank(K) ≤ dim Syz_d` on every cell, since trivial syzygies are syzygies. On the towers alone
+    (no generators), `HF` equals the square-free count. Any failure stops this amendment.
+- **Cells.** Prime `P1`, seed as §5, two random targets.
+  - Kummer `m = 2`, `t = 2…12`.
+  - Kummer `m = 3`, `t = 2…5`; `m = 4`, `t = 2…4`; `m = 5`, `t = 2…3`; `m = 6`, `t = 2`.
+  - Isogeny `m = 2`, `t = 2…10`.
+  - Limits: `--hky-cmax 14`, `--dreg-syz-max 8`, `max_cols 2·10⁶`, budget 1800 s per closure. They run locally, with no
+    paid compute. A censored value is reported as a bound, never dropped.
+- **Hypotheses (fixed now).**
+  - **H-REG.** On each ladder, `D_reg` against the recorded medians of `ffd`, `d_F` and `D`:
+    - reads **"D_reg = ffd"** if equal on every completed cell;
+    - reads **"D_reg = d_F"** if equal to `d_F` on every completed cell;
+    - reads **"neither"** otherwise;
+    - reads **"no D_reg"** where `HF` does not reach 0 and is non-decreasing over its last three degrees (positive-dimensional
+      at infinity).
+  - **H-SYZ.** The fraction of draws with `ffd_syz^K = ffd` (operational), and the same for K+. No pass or fail.
+  - **The owner's question.** It is answered **"D_reg = first fall degree"** only if `D_reg = ffd_syz^K` on every completed
+    cell of a ladder, and **"not equal"** otherwise, per ladder.
+- **Predictions (before data, from §3.4).** `D_reg` far above `ffd` at `m = 2`, growing with `N`. No `D_reg` at `m ≥ 3`.
+- No seed, draw, hypothesis or earlier rule changes.
+
+## Amendment 37 (2026-12-02; correction to Amendment 36's isogeny cells; before any isogeny row past `t = 2`)
+
+- Amendment 36 put the isogeny ladder at `P1`. The study runs its isogeny arm at `P0 = 786433` (Amendment 1, `run.sh`). At
+  `P1`, the pilot's tower construction does not return for the isogeny `t = 3` cell: it ran more than 25 min at 6 MB, and
+  `--engine hky` on the same cell hangs the same way.
+- **Correction.** The isogeny `m = 2` ladder runs at `P0`, `t = 2…8`, the largest `t` with `λ < 0.1` (Amendment 1). All
+  other settings are as Amendment 36.
+- **The two isogeny `t = 2` rows already produced at `P1`.** They are reported in their own block and enter no rule.
+- The Kummer ladders stay at `P1`.

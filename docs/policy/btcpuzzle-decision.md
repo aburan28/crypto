@@ -1,7 +1,9 @@
 # Decision record: `gpu/btcpuzzle`
 
-Status: **options and a recommendation, 2026-11-22. The Principal
-Cryptographer decides** (action plan 2026-11-21, row F5; workspace
+Status: **decided 2026-11-30: option B (move to a private repository),
+for `gpu/btcpuzzle/` and `src/cryptanalysis/multi_key_hnp.rs`.** The owner
+chose it on 2026-11-30. Options and a recommendation were written 2026-11-22.
+The Principal Cryptographer decides (action plan 2026-11-21, row F5; workspace
 `docs/strategy/2026-11-21-action-plan.md`). Nothing has been removed or
 moved. Whatever is chosen is recorded in [`SECURITY.md`](../../SECURITY.md),
 "Decisions under this policy".
@@ -104,3 +106,20 @@ it should get the same decision.
   merged.
 - The follow-up PR that carries out A, B or C (not started; this record
   changes no code).
+
+## Decision (2026-11-30)
+
+**Option B**, chosen by the owner, applied to both `gpu/btcpuzzle/` and
+`src/cryptanalysis/multi_key_hnp.rs`. A further reason, beyond D5: NVIDIA's
+startup program excludes companies "associated with cryptocurrency"
+(workspace `docs/business/nvidia-inception-application.md`).
+
+- The private repository holds `gpu/btcpuzzle/`, a vendored snapshot of the
+  `gpu/ecc/` headers it includes, and `multi_key_hnp.rs`, all copied from
+  `c0f871a19`. There, `make test` in `gpu/btcpuzzle` passes on its own.
+- Here: the directory is replaced by a stub README; the module is removed
+  from `src/cryptanalysis/mod.rs` (nothing else in the crate used it); the
+  `release.yml` loop and sparse checkout, `README.md`, `docs/RELEASES.md`,
+  `docs/POLLARD_COLLAB_DESIGN.md`, `docs/ECDLP_ATTACK_MATRIX.md` and
+  `SECURITY.md` are updated.
+- History is not rewritten.

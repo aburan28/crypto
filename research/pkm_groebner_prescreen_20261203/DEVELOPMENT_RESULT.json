@@ -1,0 +1,70 @@
+{
+  "schema": "pkm-groebner-prescreen-development-record/v1",
+  "study": "pkm-groebner-prescreen-20261203-v1",
+  "source_revision": "c73413262eda09319be37c0eb3ade233f0848a5d",
+  "workflow_run": 47032483190,
+  "workflow_job": 144000489346,
+  "workflow_url": "https://github.com/isogeny-labs/crypto/actions/runs/47032483190",
+  "instance_seed": 20261185,
+  "pairs": 1,
+  "planted_log": 2261,
+  "result_schema": "pkm-groebner-prescreen/v1",
+  "source_hashes": {
+    "Cargo.lock": "192c1d7e8bf2c3bbfb084721d192a6ab08d86d67adbb452cc3f79cff70ccfec0",
+    "pkm_groebner_prescreen": "81d7a90d12c2e5bf80b3f8b84212f95387b48f24b6f440ee984256eb11afb5fb"
+  },
+  "reference": {
+    "runs": 2,
+    "targets_tried_per_run": 129,
+    "relations_found_per_run": 16,
+    "f4_calls_per_run": 129,
+    "f4_multiply_adds": 1025272458,
+    "total_gae": 65130972.60471539
+  },
+  "candidate": {
+    "runs": 2,
+    "targets_tried_per_run": 129,
+    "relations_found_per_run": 16,
+    "f4_calls_per_run": 16,
+    "prescreen_calls_per_run": 129,
+    "prescreen_rejected_per_run": 113,
+    "prescreen_positive_per_run": 16,
+    "prescreen_fp_mults_per_run": 150116,
+    "prescreen_lookups_per_run": 4642,
+    "f4_multiply_adds": 131327584,
+    "total_gae": 11636946.606791265
+  },
+  "ratios": {
+    "f4_ops_candidate_over_reference": 0.12809042413582516,
+    "f4_ops_reduction_x": 7.806984844859401,
+    "e2e_gae_candidate_over_reference": 0.17866993446292811,
+    "e2e_gae_speedup_x": 5.596912558377236
+  },
+  "correctness": {
+    "verified_scalar": true,
+    "base_abscissae": 18,
+    "system_variables": 10,
+    "system_equations": 11,
+    "system_degrees": [4, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    "positive_system_solving_degree": 5,
+    "relation_matrix_parity": true,
+    "phase_reconciliation": true
+  },
+  "development_gate": {
+    "maximum_f4_ops_candidate_over_reference": 0.5,
+    "passed": true,
+    "confirmation_admitted": true
+  },
+  "diagnostic_only": {
+    "elapsed_wall_seconds": 5.16,
+    "maximum_resident_set_kib": 9044,
+    "cpu_percent": 322,
+    "reason": "The frozen isolation and A/A wall-claim protocol was not run."
+  },
+  "raw_custody": {
+    "actions_log_contains_raw_json": true,
+    "artifact_name": "pkm-prescreen-development-47032483190-1",
+    "artifact_retention_days": 30,
+    "process_exit_status": 0
+  }
+}

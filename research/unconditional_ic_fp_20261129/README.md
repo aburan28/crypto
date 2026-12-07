@@ -198,8 +198,11 @@ touch O1 (density), and it does not turn C2 into a theorem.
 **Measured (2026-11-30, [`split/`](split/README.md), in-house Rust F4, single thread):**
 - **m = 3:** the S_3 chain is 2.0–2.8× *slower* than full S_4 on every ladder rung (b = 11–16). This
   meets the preregistered "split slower" rule.
-- **m = 4:** the balanced S_3 tree is 12–17× faster than full S_5 (median ratios; b = 12, 14; faster on 8/8 paired instances), and
-  3.3–14× faster on planted instances that do have decompositions. At b = 16 only the tree finished.
+- **m = 4:** the balanced S_3 tree is faster than full S_5. It meets the frozen "split faster" rule on
+  b = 13–15 (quicker 4/4 each; median ratios 0.12, 0.08, 0.05). At b = 16 only the tree finishes (about
+  30 s); full exceeds 12 GiB. Planted instances: tree 3.3–14× quicker.
+- **Solver note:** `f4_fp` against msolve, like for like, is 1.8–2.9× apart with the same F4 trace;
+  the difference is cache behaviour ([`f4_vs_msolve/`](f4_vs_msolve/README.md)).
 - **Scope:** a constant-factor gain per attempt; O1, O2 and C2 are untouched. `[pcc:unverified]`
 
 ### 3.2 Balance

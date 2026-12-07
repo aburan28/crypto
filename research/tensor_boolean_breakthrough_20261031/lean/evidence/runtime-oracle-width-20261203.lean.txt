@@ -1,0 +1,117 @@
+import ECDLP.L78_Len
+import ECDLPSetupWidth
+namespace TensorBoundaryBounds
+open Factoring.Aux Factoring.Aux.Copied Factoring.Aux.Copied.PLib
+
+def WidthStepSpec (body : Cmd) (q : Nat) : Prop := ∀ st : St,
+  let res := Cmd.run body st
+  res.1.sc 710=st.sc 710+st.sc 0 ∧ res.1.sc 0=st.sc 0 ∧
+  (∀ y, y≠710 → y≠q → res.1.sc y=st.sc y) ∧ res.1.ar=st.ar ∧
+  res.2 ≤ 10*(st.sc 0+1)
+
+theorem runtimeWidthLoop_spec (body : Cmd) (q : Nat) (hq0 : q≠0) (hq710 : q≠710)
+    (hb : WidthStepSpec body q) (st : St) :
+    let res := Cmd.run (.loop 330 q body) st
+    res.1.sc 710=st.sc 710+st.sc 330*st.sc 0 ∧ res.1.sc 0=st.sc 0 ∧
+    (∀ y, y≠710 → y≠q → res.1.sc y=st.sc y) ∧ res.1.ar=st.ar ∧
+    res.2 ≤ st.sc 330*(10*(st.sc 0+1)+1)+1 := by
+  let P : Nat → St → Prop := fun j s =>
+    s.sc 710=st.sc 710+j*st.sc 0 ∧ s.sc 0=st.sc 0 ∧
+    (∀ y, y≠710 → y≠q → s.sc y=st.sc y) ∧ s.ar=st.ar
+  have hi : P 0 st := ⟨by simp,rfl,fun _ _ _ => rfl,rfl⟩
+  have step : ∀ j s, j < st.sc 330 → P j s → P (j+1) (Cmd.run body (s.setSc q j)).1 := by
+    intro j s hj hs
+    rcases hs with ⟨hv,h0,hf,ha⟩
+    have h := hb (s.setSc q j)
+    refine ⟨?_,?_,?_,h.2.2.2.1.trans ha⟩
+    · have hh := h.1
+      simp only [St.setSc_sc,Function.update_of_ne (Ne.symm hq710),
+        Function.update_of_ne (Ne.symm hq0),hv,h0] at hh
+      rw [hh]
+      ring
+    · exact h.2.1.trans (by simpa [hq0.symm] using h0)
+    · intro y h710 hq
+      exact (h.2.2.1 y h710 hq).trans ((show (s.setSc q j).sc y=s.sc y by simp [hq]).trans (hf y h710 hq))
+  have hv := Cmd.loop_inv (b:=330) (c:=q) (body:=body) (st:=st) P hi step
+  have hc := Cmd.loop_cost_le (b:=330) (c:=q) (body:=body) (st:=st) P (10*(st.sc 0+1)) hi step (by
+    intro j s hj hs
+    have h := (hb (s.setSc q j)).2.2.2.2
+    simpa only [St.setSc_sc,Function.update_of_ne (Ne.symm hq0),hs.2.1] using h)
+  exact ⟨hv.1,hv.2.1,hv.2.2.1,hv.2.2.2,hc⟩
+
+def runtimeWidthCmd (base q : Nat) (body : Cmd) : Cmd :=
+  .seq (.setK 710 base) (.seq (.loop 330 q body) (.seq body body))
+
+theorem runtimeWidthCmd_spec (base q : Nat) (body : Cmd) (hq0 : q≠0) (hq710 : q≠710)
+    (hb : WidthStepSpec body q) (st : St) :
+    let res := Cmd.run (runtimeWidthCmd base q body) st
+    res.1.sc 710=base+(st.sc 330+2)*st.sc 0 ∧ res.1.sc 0=st.sc 0 ∧
+    (∀ y, y≠710 → y≠q → res.1.sc y=st.sc y) ∧ res.1.ar=st.ar ∧
+    res.2 ≤ (st.sc 330+2)*(10*(st.sc 0+1)+1)+3 := by
+  let init := st.setSc 710 base
+  obtain ⟨s1,c1,h1⟩ : ∃ s c, Cmd.run (.loop 330 q body) init=(s,c) := ⟨_,_,Prod.mk.eta.symm⟩
+  obtain ⟨s2,c2,h2⟩ : ∃ s c, Cmd.run body s1=(s,c) := ⟨_,_,Prod.mk.eta.symm⟩
+  obtain ⟨s3,c3,h3⟩ : ∃ s c, Cmd.run body s2=(s,c) := ⟨_,_,Prod.mk.eta.symm⟩
+  have a := runtimeWidthLoop_spec body q hq0 hq710 hb init
+  rw [h1] at a
+  dsimp only at a
+  have b := hb s1
+  rw [h2] at b
+  dsimp only at b
+  have c := hb s2
+  rw [h3] at c
+  dsimp only at c
+  have n1 : s1.sc 0=st.sc 0 := a.2.1.trans (by simp [init])
+  have n2 : s2.sc 0=st.sc 0 := b.2.1.trans n1
+  have n3 : s3.sc 0=st.sc 0 := c.2.1.trans n2
+  have hv : s3.sc 710=base+(st.sc 330+2)*st.sc 0 := by
+    rw [c.1,b.1,a.1,n1,n2]
+    simp only [init,St.setSc_sc,Function.update_self,Function.update_of_ne (by decide : 330≠710),
+      Function.update_of_ne (by decide : 0≠710)]
+    ring
+  have hc1 : c1 ≤ st.sc 330*(10*(st.sc 0+1)+1)+1 := by simpa [init] using a.2.2.2.2
+  have hc2 : c2 ≤ 10*(st.sc 0+1) := by simpa only [n1] using b.2.2.2.2
+  have hc3 : c3 ≤ 10*(st.sc 0+1) := by simpa only [n2] using c.2.2.2.2
+  have hrun := Cmd.run_seq_of_results (Cmd.run_setK 710 base st)
+    (Cmd.run_seq_of_results h1 (Cmd.run_seq_of_results h2 h3))
+  dsimp only [runtimeWidthCmd]
+  rw [hrun]
+  refine ⟨hv,n3,?_,c.2.2.2.1.trans (b.2.2.2.1.trans a.2.2.2.1),?_⟩
+  · intro y h710 hq
+    exact (c.2.2.1 y h710 hq).trans ((b.2.2.1 y h710 hq).trans
+      ((a.2.2.1 y h710 hq).trans (by simp [init,h710])))
+  · nlinarith only [hc1,hc2,hc3]
+
+theorem checkWidthStep_spec : WidthStepSpec (ECDLP.L76.repN 1) 787 := by
+  intro st
+  have h := ECDLP.L76.repN_run 1 st
+  refine ⟨by simpa using h.1,h.2.2.1,h.2.2.2.1,h.2.1,?_⟩
+  have hc := h.2.2.2.2
+  omega
+
+theorem guardWidthStep_spec : WidthStepSpec (ECDLP.L78.addN 1) 950 := by
+  intro st
+  have h := ECDLP.L78.addN_run 1 st
+  refine ⟨by simpa using h.1,h.2.1,h.2.2.2.1,h.2.2.1,?_⟩
+  have hc := h.2.2.2.2
+  omega
+
+def runtimeCheckWidth : Cmd := runtimeWidthCmd 8 787 (ECDLP.L76.repN 1)
+def runtimeGuardWidth : Cmd := runtimeWidthCmd 5 950 (ECDLP.L78.addN 1)
+
+theorem runtimeCheckWidth_spec (st : St) :
+    let res := Cmd.run runtimeCheckWidth st
+    res.1.sc 710=8+(st.sc 330+2)*st.sc 0 ∧ res.1.sc 0=st.sc 0 ∧
+    (∀ y, y≠710 → y≠787 → res.1.sc y=st.sc y) ∧ res.1.ar=st.ar ∧
+    res.2 ≤ (st.sc 330+2)*(10*(st.sc 0+1)+1)+3 :=
+  runtimeWidthCmd_spec 8 787 (ECDLP.L76.repN 1) (by decide) (by decide) checkWidthStep_spec st
+
+theorem runtimeGuardWidth_spec (st : St) :
+    let res := Cmd.run runtimeGuardWidth st
+    res.1.sc 710=5+(st.sc 330+2)*st.sc 0 ∧ res.1.sc 0=st.sc 0 ∧
+    (∀ y, y≠710 → y≠950 → res.1.sc y=st.sc y) ∧ res.1.ar=st.ar ∧
+    res.2 ≤ (st.sc 330+2)*(10*(st.sc 0+1)+1)+3 :=
+  runtimeWidthCmd_spec 5 950 (ECDLP.L78.addN 1) (by decide) (by decide) guardWidthStep_spec st
+#print axioms runtimeCheckWidth_spec
+#print axioms runtimeGuardWidth_spec
+end TensorBoundaryBounds

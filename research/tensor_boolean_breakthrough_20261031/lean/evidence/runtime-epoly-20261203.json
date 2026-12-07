@@ -1,0 +1,48 @@
+{
+  "toolchain": "leanprover/lean4:v4.35.0",
+  "mathlib_revision": "cfc55fc58714a59dc06e6e79edc6d1d95140d3c2",
+  "frozen_source": "ba0c4d60d9a0570ca00d70fb7701560c184a99d1",
+  "source_sha256": "09ba9b6ab9307679b3c89e5d5d9340edd3fb09f3204d75532603f2e68e16897c",
+  "command": "lake env lean /workspace/scratch/RuntimeEPolyProbe.lean",
+  "exit_status": 0,
+  "axiom_output": "warning: mathlib: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/mathlib\nwarning: ECDLP: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/ECDLP\n'ECDLP.L72.runtimeEPolyE_eval' depends on axioms: [propext]\n'ECDLP.L72.runtimeEPolyE_bdd_of_old' depends on axioms: [propext, Classical.choice, Quot.sound]\n'TensorBoundaryBounds.edge_runtimeEPolyCmd_spec' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+  "new_declarations": [
+    "runtimeEPolyE_eval",
+    "runtimeEPolyE_bdd_of_old",
+    "edge_runtimeEPolyCmd_spec"
+  ],
+  "result": "Fixed runtime-stage EPoly exactly equals original stage-specific term; transports old Bdd at unchanged V, compiled output16 exact, preserves other low registers and arrays, polynomial scheduled source cost.",
+  "bound": "J=3*(48+10n)^8; W=10000000*(n+1)*(40n+4)*(1+J)+20n*J^4; M=20n+40n*J^4*(W+1)+9; R=J+M+10n+828*(n+1)*(40n+4); V=512*(R+1)^2; cost<=(64*(V+1)^3)^dp(runtimeEPolyE).",
+  "input_contract": "r<=n,L<=10n; length0,stage318,K5,G6,scale11,mbn13 match scheduled family.",
+  "scope": "Three new endpoints with inherited runtime-scaled-power laws; isolated outside2999audit.",
+  "limitations": [
+    "ZP and full exponent composition remain open",
+    "Setup output parameter contract must be exposed before composing",
+    "Schedule, bit transport and adaptive collector separate"
+  ],
+  "step_record": {
+    "structure": "Existing let-expression evaluation/Bdd and compiler contracts",
+    "theorems": [
+      "runtimeScaledPowerE_eval",
+      "runtimeScaledPowerE_bdd",
+      "edgeEPolyFromSetupE_bdd_uniform",
+      "eval_edgeEPolyFromSetupE",
+      "comp_spec"
+    ],
+    "assembly": "Replace nodes coefficient by fixed runtime scaled expression; transport unchanged ePoly body through equal bound node values",
+    "order": [
+      "runtime expression equality",
+      "old-Bdd transport at same bound",
+      "scheduled compiled endpoint"
+    ],
+    "missing": [
+      "fixed EPoly term"
+    ],
+    "fidelity": "Prepared setup/mbn supplied; stage318 runtime; output16 preserves other low registers; source cost only",
+    "owner": "Generic expression substitution and scheduled instance"
+  },
+  "errors": [
+    "Added missing ECDLP.L60 namespace for NetFamily.ePolyE",
+    "Unfolded existing log2E in compiler register-bound proof; two failed logs retained, no proof-limit/trust changes"
+  ]
+}

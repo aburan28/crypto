@@ -723,6 +723,9 @@ mod ifma {
 pub struct RootfindSubtractGpuOracle<'i> {
     cpu: RootfindSubtractOracle<'i>,
     m: u32,
+    /// A separately named scheduling identity. The legacy oracle batches
+    /// through `touch`; v1 uses the framework's explicit batch contract.
+    batch_v1: bool,
     mode: WorkerMode,
     backend: u32,
     lookup: u32,
@@ -740,6 +743,7 @@ impl<'i> RootfindSubtractGpuOracle<'i> {
         Self {
             cpu: RootfindSubtractOracle::new(m, instance),
             m,
+            batch_v1: false,
             mode: WorkerMode::Spawn,
             backend: 0,
             lookup: 0,
@@ -749,6 +753,15 @@ impl<'i> RootfindSubtractGpuOracle<'i> {
             counters: BTreeMap::new(),
             native: None,
         }
+    }
+
+    /// Explicit 1024-target scheduling identity. This is deliberately a
+    /// constructor, rather than a parameter on the historical GPU oracle, so
+    /// old records retain their method name and touch-driven semantics.
+    pub fn new_batch_v1(m: u32, instance: &'i PrimeInstance) -> Self {
+        let mut out = Self::new(m, instance);
+        out.batch_v1 = true;
+        out
     }
 
     fn bump(&mut self, name: &str, by: u64) {
@@ -930,15 +943,35 @@ impl<'i> RootfindSubtractGpuOracle<'i> {
         }
     }
 
-    /// Sweep `point` and every touched point not yet swept, in batches.
-    fn sweep_batch(&mut self, point: PrimePoint) -> Result<(), String> {
-        let mut batch = vec![point];
-        let mut seen: std::collections::HashSet<(u64, u64)> = [(point.x, point.y)].into();
-        for p in self.pending.borrow_mut().drain(..) {
+    /// Sweep the requested points, plus (for the historical identity) every
+    /// touched point not yet swept. Duplicate and infinity targets do no
+    /// native work; callers can still return one answer per input slot.
+    fn sweep_points(&mut self, points: &[PrimePoint], include_pending: bool) -> Result<(), String> {
+        let mut batch = Vec::with_capacity(points.len());
+        let mut seen = std::collections::HashSet::new();
+        for &p in points {
             let key = (p.x, p.y);
             if !p.infinity && !self.swept.contains_key(&key) && seen.insert(key) {
                 batch.push(p);
             }
+        }
+        if include_pending {
+            for p in self.pending.borrow_mut().drain(..) {
+                let key = (p.x, p.y);
+                if !p.infinity && !self.swept.contains_key(&key) && seen.insert(key) {
+                    batch.push(p);
+                }
+            }
+        }
+        if batch.is_empty() {
+            return Ok(());
+        }
+        if self.batch_v1 {
+            let candidates = self
+                .cpu
+                .sweep()
+                .map_or(0, |(_, reps)| 2 * reps.len() as u64 * batch.len() as u64);
+            self.bump("gpu_full_sweep_candidates", candidates);
         }
         if let Some(native) = &self.native {
             let hits = native.sweep(&batch);
@@ -992,7 +1025,11 @@ impl<'i> RootfindSubtractGpuOracle<'i> {
 
 impl DecompositionOracle<PrimeCurve> for RootfindSubtractGpuOracle<'_> {
     fn name(&self) -> &str {
-        "rootfind-subtract-gpu"
+        if self.batch_v1 {
+            "rootfind-gpu-batch-v1"
+        } else {
+            "rootfind-subtract-gpu"
+        }
     }
 
     fn summands(&self) -> u32 {
@@ -1042,6 +1079,51 @@ impl DecompositionOracle<PrimeCurve> for RootfindSubtractGpuOracle<'_> {
                  at once in AVX-512 IFMA lanes; refused without IFMA or for p >= 2^52)",
             ),
         ]
+    }
+
+    fn preferred_batch_size(&self) -> usize {
+        if self.batch_v1 {
+            1024
+        } else {
+            1
+        }
+    }
+
+    fn decompose_batch(
+        &mut self,
+        ctx: &InstanceCtx<PrimeCurve>,
+        fb: &FactorBase<PrimePoint>,
+        ops: &mut GroupOps,
+        counters: &mut OracleCounters,
+        points: &[PrimePoint],
+        out: &mut [Option<Vec<usize>>],
+    ) {
+        assert_eq!(
+            points.len(),
+            out.len(),
+            "decompose_batch requires one output slot per point"
+        );
+        if !self.batch_v1 {
+            for (slot, &point) in out.iter_mut().zip(points) {
+                *slot = self.decompose(ctx, fb, ops, counters, point);
+            }
+            return;
+        }
+        if let Err(e) = self.sweep_points(points, false) {
+            panic!("rootfind-gpu-batch-v1: {e}");
+        }
+        // Clone before removing so duplicate input slots receive the same
+        // native hits without launching the worker twice.
+        let hits: Vec<Hits> = points
+            .iter()
+            .map(|p| self.swept.get(&(p.x, p.y)).cloned().unwrap_or_default())
+            .collect();
+        for p in points {
+            self.swept.remove(&(p.x, p.y));
+        }
+        for ((slot, &point), hits) in out.iter_mut().zip(points).zip(hits) {
+            *slot = self.decompose_hits(ctx, fb, ops, counters, point, hits);
+        }
     }
 
     fn prepare(
@@ -1256,7 +1338,9 @@ impl DecompositionOracle<PrimeCurve> for RootfindSubtractGpuOracle<'_> {
     }
 
     fn touch(&self, _ctx: &InstanceCtx<PrimeCurve>, point: &PrimePoint) {
-        self.pending.borrow_mut().push(*point);
+        if !self.batch_v1 {
+            self.pending.borrow_mut().push(*point);
+        }
     }
 
     fn decompose(
@@ -1270,19 +1354,36 @@ impl DecompositionOracle<PrimeCurve> for RootfindSubtractGpuOracle<'_> {
         if point.infinity {
             return None;
         }
-        let (f, k) = {
-            let (f, reps) = self.cpu.sweep()?;
-            (f, reps.len())
-        };
         let key = (point.x, point.y);
         if !self.swept.contains_key(&key) {
-            if let Err(e) = self.sweep_batch(point) {
+            if let Err(e) = self.sweep_points(&[point], !self.batch_v1) {
                 // Fail closed: a run with a broken worker must not report
                 // relations it did not find, nor silently become a CPU run.
                 panic!("rootfind-subtract-gpu: {e}");
             }
         }
         let hits = self.swept.remove(&key).unwrap_or_default();
+        self.decompose_hits(ctx, fb, ops, counters, point, hits)
+    }
+}
+
+impl RootfindSubtractGpuOracle<'_> {
+    fn decompose_hits(
+        &mut self,
+        ctx: &InstanceCtx<PrimeCurve>,
+        fb: &FactorBase<PrimePoint>,
+        ops: &mut GroupOps,
+        counters: &mut OracleCounters,
+        point: PrimePoint,
+        hits: Hits,
+    ) -> Option<Vec<usize>> {
+        if point.infinity {
+            return None;
+        }
+        let (f, k) = {
+            let (f, reps) = self.cpu.sweep()?;
+            (f, reps.len())
+        };
         if self.lookup == 4 {
             return self.decompose_pairs(ctx, fb, ops, counters, point, hits);
         }
@@ -1321,6 +1422,9 @@ impl DecompositionOracle<PrimeCurve> for RootfindSubtractGpuOracle<'_> {
             RootfindSubtractOracle::charge_candidate(ops);
             self.bump("gpu_hits_confirmed_on_cpu", 1);
             if let Some(found) = self.cpu.lookup(ctx, fb, ops, counters, point, summand, t) {
+                if self.batch_v1 {
+                    self.bump("gpu_post_hit_candidates", (2 * k - next) as u64);
+                }
                 return Some(found);
             }
         }
@@ -1408,6 +1512,9 @@ impl RootfindSubtractGpuOracle<'_> {
                 self.lookup_pairs(ctx, fb, ops, counters, summand, t, b)
             };
             if found.is_some() {
+                if self.batch_v1 {
+                    self.bump("gpu_post_hit_candidates", (2 * k - next) as u64);
+                }
                 return found;
             }
         }

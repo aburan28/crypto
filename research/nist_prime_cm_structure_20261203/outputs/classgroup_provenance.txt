@@ -1,0 +1,8 @@
+# Provenance of the exact class-group runs (native/classgroup.c against the PARI 2.19.1 shared library
+# shipped in the cypari2 2.2.9 wheel). SHA-256 values.
+library            5edda6d750a794466ce43923315403bd2cfabaf0d85e867e1d66f5d535b12cc0  libpari-gmp-tls-723f5447.so.2.19.1
+classgroup.c (v1)  5204f21a6f4aa9a105a580bf353a489342779dbac8d35d9f7733df0fe2d92fdd  P-192, P-224, P-256 runs, started 05:33 UTC 2026-12-03 (commit 8eae01ac97)
+classgroup.c (v2)  43c4231b3090d5b96772e00ad31a0fc6fedf6f861de8aa41f063a1e739ad5f04  driver control (--control 200)
+# v1 -> v2 changes one line, in the control loop only: the test D = 1 mod 4 used mod4(), which reduces
+# |D| (so it picked D = 3 mod 4, never fundamental) and the loop accepted no D; v2 uses umodiu(D, 4). one()
+# is byte-identical in v1 and v2 (git diff of native/classgroup.c).

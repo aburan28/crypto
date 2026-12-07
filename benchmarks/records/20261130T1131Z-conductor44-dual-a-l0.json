@@ -1,0 +1,95 @@
+{
+  "branch": "research/conductor44-probe-outcome-20261130",
+  "closed_utc": "2026-11-30T12:56:03+00:00",
+  "commands": [
+    {
+      "argv": [
+        "timeout",
+        "--kill-after=5s",
+        "3600s",
+        "/workspace/recovery-tools/focused-preinverse-target/release/conductor-isogeny",
+        "isogeny-evaluate",
+        "--input",
+        "/workspace/recovery-tools/conductor44-runs/check-probe-a/raw/dual-input.txt",
+        "--out",
+        "/workspace/recovery-tools/conductor44-runs/dual-a/result.json",
+        "--native-library",
+        "/workspace/recovery-tools/libcrypto_flint_bridge_threads4.so",
+        "--native-sha256",
+        "094a409e5e7ad253d55e15a2ae25ac0308aef88dc2b0cad6c8e8b7edb5b71cbf",
+        "--twist-scale",
+        "2",
+        "--max-window",
+        "2200000",
+        "--block",
+        "2200000",
+        "--projective-batch",
+        "64"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-11-30T11:31:50+00:00",
+      "wall_s": 2609.849
+    }
+  ],
+  "commit": "0947f8dc647785f7ede67903d9b33bae515c2d6f",
+  "commit_dirty": false,
+  "created_utc": "2026-11-30T11:31:50+00:00",
+  "curve_uid": null,
+  "entries": [
+    "benchmarks/20261130-conductor44-endpoints-l0"
+  ],
+  "host": {
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "cpus_online": 5,
+    "hostname": "9bedc0b21723",
+    "isolation": "unstated",
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41"
+  },
+  "id": "20261130T1131Z-conductor44-dual-a-l0",
+  "metrics": [
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": 1,
+      "name": "independently_checked_normalized_dual_compositions",
+      "note": "Actual full44-bit crossing; all3 independent normalized dual compositions/inverse transfers pass. Timing L0 unadmitted, full bit-work unpriced.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 3.0
+    }
+  ],
+  "problem": "conductor44:dual-construction",
+  "raw": [
+    {
+      "bytes": 6220,
+      "path": "research/prime_conductor_gap80_20261031/rust-candidate44-20261130/dual-a.tar.xz",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/d3/d34f8cb87c2d1843b3a3b2d815b41bc4e0b490b218e5e769e86874569e6310b5",
+      "sha256": "d34f8cb87c2d1843b3a3b2d815b41bc4e0b490b218e5e769e86874569e6310b5",
+      "uploaded": false
+    },
+    {
+      "bytes": 5600,
+      "path": "research/prime_conductor_gap80_20261031/rust-candidate44-20261130/check-dual-a.tar.xz",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/51/51c4859b659d7a7f7733f06eb64eb74bf06cde175c4f3acb6935e318361f2755",
+      "sha256": "51c4859b659d7a7f7733f06eb64eb74bf06cde175c4f3acb6935e318361f2755",
+      "uploaded": false
+    }
+  ],
+  "repo": "crypto",
+  "reports": {
+    "pdf": "research/prime_conductor_gap80_20261031/reports/run-20261130T1236Z/report.pdf",
+    "png": [],
+    "svg": [
+      "research/prime_conductor_gap80_20261031/reports/run-20261130T1236Z/volcano.svg"
+    ]
+  },
+  "schema": "bench.record/v1",
+  "session": null,
+  "slug": "conductor44-dual-a-l0",
+  "status": "invalid",
+  "summary": "MathematicsPASS actual quotient/3images/exactdualkernel/3normalizedcompositions and inverse transfers.2609.918s dual is L0 n1 unadmitted; original80 goalopen.",
+  "validation": "research/prime_conductor_gap80_20261031/rust-candidate44-20261130/conductor44-certificate.json"
+}

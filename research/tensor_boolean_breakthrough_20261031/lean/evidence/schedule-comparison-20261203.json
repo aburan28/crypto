@@ -1,0 +1,23 @@
+{
+  "status": "isolated Lean check passed",
+  "source_commit": "ba0c4d60d9a0570ca00d70fb7701560c184a99d1",
+  "source_sha256": "16f04140ab623a74290eaac0c4b5670a24b11a22ec75a67b530f533b491e8101",
+  "command": "lake env lean /workspace/scratch/ScheduleComparisonProbe.lean",
+  "log": "warning: mathlib: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/mathlib\nwarning: ECDLP: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/ECDLP\n/workspace/scratch/ScheduleComparisonProbe.lean:34:17: warning: this tactic is never executed\n\nNote: This linter can be disabled with `set_option linter.unreachableTactic false`\n/workspace/scratch/ScheduleComparisonProbe.lean:36:22: warning: this tactic is never executed\n\nNote: This linter can be disabled with `set_option linter.unreachableTactic false`\n/workspace/scratch/ScheduleComparisonProbe.lean:34:13: warning: Unused tactic linter: `<;>` should be replaced with `;` or be removed.\n\nNote: This linter can be disabled with `set_option linter.unusedTactic false`\n/workspace/scratch/ScheduleComparisonProbe.lean:34:17: warning: Unused tactic linter: `omega` does nothing.\n\nNote: This linter can be disabled with `set_option linter.unusedTactic false`\n/workspace/scratch/ScheduleComparisonProbe.lean:36:18: warning: Unused tactic linter: `<;>` should be replaced with `;` or be removed.\n\nNote: This linter can be disabled with `set_option linter.unusedTactic false`\n/workspace/scratch/ScheduleComparisonProbe.lean:36:22: warning: Unused tactic linter: `omega` does nothing.\n\nNote: This linter can be disabled with `set_option linter.unusedTactic false`\n'TensorBoundaryBounds.scheduleAdmissionCmd_spec' depends on axioms: [propext, Classical.choice, Quot.sound]\n'TensorBoundaryBounds.scheduleAdmissionCmd_stage' depends on axioms: [propext, Classical.choice, Quot.sound]\n'TensorBoundaryBounds.scheduleAdmissionCmd_window_cost' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+  "integrated_audit": false,
+  "reuse": [
+    "Ex.comp_spec",
+    "productionStageAdmissible_strongest (previous checked isolated lemma)"
+  ],
+  "inputs": "sc0 exponent, sc1 candidate arity, sc2 window length; result sc3, scratch >=4",
+  "scope": "Fixed command implements exact stage admission and preserves input scalars/arrays. Source cost <=9624*s+7*L+60, hence <=9694*n+60 on schedule window.",
+  "excluded": [
+    "register acquisition from evaluator output",
+    "bit-machine transport",
+    "prefix T1 guard",
+    "bounded-search controller",
+    "program/input construction for the evaluator"
+  ],
+  "failure_history": "Two attempts failed during conditional simplification; explicit cases resolved them without weakening statements or changing limits/trust.",
+  "warnings": "Redundant omega tactic warnings and unchanged pinned dependency-overlay warnings."
+}

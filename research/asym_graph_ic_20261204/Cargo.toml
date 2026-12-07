@@ -1,0 +1,17 @@
+[package]
+name = "asym-graph-shortcycle"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Verified short-cycle (low-diameter) partition lemma + secp256k1 sampling ledger salvaged from the audited SqDH note"
+
+[lib]
+name = "shortcycle"
+path = "src/lib.rs"
+
+[[bin]]
+name = "shortcycle"
+path = "src/main.rs"
+
+# Own workspace root: isolate this nested research crate from the repo build.
+[workspace]

@@ -109,14 +109,14 @@ cost at the deployed parameter is about 2^128 group operations or more
 
 | Path | What it does | Intended use | Safeguards and limits |
 |:--|:--|:--|:--|
-| `gpu/btcpuzzle/` | Pollard kangaroo for the interval discrete log on secp256k1, multi-GPU, framed around the public 2015 Bitcoin puzzle series | Interval and small-range key research; cost of the interval ECDLP | Interval ECDLP only: no address scanner, no HASH160 kernel, no wallet or Bitcoin-network access. Real puzzle public keys are not shipped; the registry holds synthetic keys only. An unknown recovered key goes to a mode-0600 file and is not printed by default. Its README states that no kernel has been run on a GPU. **Decision pending:** [`docs/policy/btcpuzzle-decision.md`](docs/policy/btcpuzzle-decision.md) |
+| `gpu/btcpuzzle/` (moved) | Pollard kangaroo for the interval discrete log on secp256k1, framed around the 2015 Bitcoin puzzle series | — | **Moved to a private repository on 2026-11-30** (decision F5, option B; [`docs/policy/btcpuzzle-decision.md`](docs/policy/btcpuzzle-decision.md)). A stub README remains; the code is in public history only |
 | `gpu/ecc/` | secp256k1 GPU Pollard rho (Z/6 automorphism fold) and BSGS, full-group and interval | Cost measurement; toy and planted instances | Full size out of reach. Its README says no kernel has been run on a GPU, but `gpu/ecc/validation/` records later device runs (RTX 4090, 2026-10-13; RTX PRO 6000, 2026-10-17) on toy curves and throughput walks |
 | `gpu/nist/`, `src/cryptanalysis/ecdlp_nist/` | P-256 and P-384 Pollard rho engine (CUDA and CPU) | Measured rho rate for cost-to-break estimates | Full size out of reach. Its tests solve a planted toy curve of about 2^20 points; the device runs measured walk throughput only (`gpu/nist/README.md`, `RESULTS.md`) |
 | `gpu/certicom/`, `gpu/certicom131/`, `src/cryptanalysis/certicom_dlp*` | rho, BSGS and index calculus on the published Certicom ECC2-131 and ECCp-131 challenge curves; native 131-bit arithmetic | Public-challenge research | Public challenge curves that protect nothing. Correctness references; no challenge solution is claimed |
 | `ecc2k130/`, `gpu/ecc2k/`, `hdl/ecc2k130/` | GPU client and FPGA engine for the Certicom ECC2K-130 public challenge (distinguished-point rho on a 131-bit Koblitz curve) | Public-challenge campaign; reference family for binary-field cost | The challenge curve protects nothing |
 | `hdl/ecc/`, `docs/ecc_fpga_cost_model.md`, `ecc2k130/FPGA-CEILING.md` | FPGA rho datapath for secp256k1 and cost models comparing FPGA with GPU | Cost estimation | The secp256k1 document states nothing was run on an FPGA or GPU; full size out of reach |
 | `hdl/sha1/`, `docs/sha1_fpga_cost_model.md` | FPGA pipeline and cost model for the birthday phase of the 2020 SHA-1 chosen-prefix collision (Leurent–Peyrin) | Cost estimation of a published attack | Numbers are estimates (the document says so). SHA-1 is deprecated for signatures |
-| `src/cryptanalysis/hnp_ecdsa.rs`, `bleichenbacher.rs`, `ecdsa_audit.rs`, `multi_key_hnp.rs`; `secp256k1_cm_audit/glv_hnp_*` | Biased-nonce ECDSA key recovery (lattice HNP, Bleichenbacher's spectral bias test), a transcript auditor that detects bias and recovers keys from P-256, secp256k1 and P-384 signature streams, joint HNP across BIP32 child keys, GLV-HNP on a toy curve | Defensive audit of signature corpora their owners provide (action plan P8, pack 1) | Run only on your own or authorised signatures; recovered keys follow engagement rule 3. `multi_key_hnp.rs` aims at HD-wallet master secrets: flagged for the Principal Cryptographer's review |
+| `src/cryptanalysis/hnp_ecdsa.rs`, `bleichenbacher.rs`, `ecdsa_audit.rs`; `secp256k1_cm_audit/glv_hnp_*` | Biased-nonce ECDSA key recovery (lattice HNP, Bleichenbacher's spectral bias test), a transcript auditor that detects bias and recovers keys from P-256, secp256k1 and P-384 signature streams, GLV-HNP on a toy curve | Defensive audit of signature corpora their owners provide (action plan P8, pack 1) | Run only on your own or authorised signatures; recovered keys follow engagement rule 3. `multi_key_hnp.rs` (joint HNP across BIP32 child keys, aimed at HD-wallet master secrets) was moved to a private repository on 2026-11-30 with `gpu/btcpuzzle/` |
 | `src/cryptanalysis/invalid_curve_attack.rs`, `ml_kem_pco.rs`, `ml_dsa_fault.rs` | Invalid-curve key recovery (simulated victim), chosen-ciphertext key recovery from ML-KEM decryption leakage (modelled oracles), fault attacks on ML-DSA-65 | Teaching and testing implementation countermeasures | Run against the library's own implementations and simulated oracles; no remote target code |
 | `cd_attack/`, `eigen_seta/` | Castryck–Decru key recovery on SIDH | Education | SIDH/SIKE is withdrawn and not deployed |
 | `quantum_circuit_secp256k1/` | Reversible circuit for one secp256k1 point addition (the public ecdsa.fail challenge), the inner step of Shor's algorithm | Quantum resource estimation | No quantum hardware; a circuit-size study only |
@@ -130,14 +130,15 @@ claimed or found.
 
 ### Decisions under this policy
 
-- `gpu/btcpuzzle/`: options and a recommendation in
-  [`docs/policy/btcpuzzle-decision.md`](docs/policy/btcpuzzle-decision.md).
-  **The Principal Cryptographer decides** (action plan F5); until then the
-  directory is unchanged.
+- `gpu/btcpuzzle/` and `src/cryptanalysis/multi_key_hnp.rs`: **decided
+  2026-11-30, option B.** Both moved to a private organization repository,
+  with a stub README left in `gpu/btcpuzzle/`. Git history was not rewritten.
+  Options and reasons: [`docs/policy/btcpuzzle-decision.md`](docs/policy/btcpuzzle-decision.md).
 - Licence: MIT ([`LICENSE`](LICENSE)), with the third-party exceptions in
   [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). The action plan's D5
   default is MIT **or making this repository private** if `gpu/btcpuzzle`
-  and the other offensive kernels stay; the owners choose.
+  and the other offensive kernels stay; with both moved out (above), MIT
+  stands for this repository.
 
 ---
 
@@ -933,42 +934,10 @@ does not change this conclusion.
   sub-bit bias, multi-target preprocessing, joint multi-key HNP,
   quantum-classical hybrid) with calibrated probability estimates.
 
-- **`cryptanalysis::multi_key_hnp` — joint HNP attack on BIP32 /
-  HD-wallet ECDSA.**  *Original research deliverable* (research-
-  note item #4, ~5% probability of incremental result).  The
-  observation: hierarchical-deterministic wallets derive child
-  keys via the public relation `d_j = master_d + δ_j (mod n)`,
-  where `δ_j` is computable from the master xpub.  Substituting
-  into the ECDSA equation gives a Hidden-Number-Problem instance
-  in `master_d` for any signature from any child key.  Pooling
-  signatures across many children attacks the master with much
-  weaker per-signature bias than single-key HNP needs.
-  Implementation: `ChildKeySignature` carries `(r, s, z, k_bits,
-  offset)`; `multi_key_hnp_recover_master` substitutes
-  `z' = z + r·δ_j (mod n)`, builds standard `BiasedSignature`
-  instances over the master variable, and dispatches to the
-  existing `hnp_recover_key`.  The key-recovery test
-  (`multi_key_recovers_master_p256`) plants a P-256 master,
-  derives 4 child keys, generates 2 biased signatures per child
-  (8 pooled), and recovers the master at 64-bit bias; the
-  control test (`single_key_fails_with_two_sigs`) confirms the
-  same 2 sigs at the same bias on a *single* key are below the
-  HNP threshold and fail.  Cross-key advantage demonstrated
-  empirically.  Negative-control test verifies full-entropy
-  nonces produce no false-positive recovery.
-  **Honest novelty assessment** (in module docs): the
-  mathematical mechanism is straightforward (HNP with `z'`
-  substitution); the *formulation as an attack on BIP32* does
-  not appear in the surveyed literature.  Closest published
-  work: standard HNP (Boneh-Venkatesan 1996), cross-signer
-  HNP via shared randomness (LadderLeak CCS 2020),
-  implicit-factoring RSA shared-prime (May-Ritzenhofen PKC
-  2009).  Realistic threat model: any HD wallet exposing its
-  xpub publicly (e.g. Bitcoin merchant payment processors)
-  while signing with biased nonces — a known implementation
-  smell that this attack would amplify across the wallet's
-  address set.  Modern wallets using RFC 6979 are immune
-  by construction.
+- **`cryptanalysis::multi_key_hnp`** (joint HNP attack on BIP32 / HD-wallet
+  ECDSA) was moved to a private repository on 2026-11-30 (decision F5, option
+  B; see "Decisions under this policy"). Its description stays in public git
+  history.
 
 - **`cryptanalysis::preprocessing_rho` — Bernstein-Lange non-uniform
   ECDLP attack** (research-note item #3).  Asiacrypt 2013, "Non-

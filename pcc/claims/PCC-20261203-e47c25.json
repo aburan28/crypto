@@ -1,0 +1,46 @@
+{
+ "claim_type": "data",
+ "created_at": "2026-12-03T05:11:12Z",
+ "id": "PCC-20261203-e47c25",
+ "kind": "theorem",
+ "producer": {
+  "commit": "4222fe70c6681f92ac227818011ef34cc2cf8aba",
+  "model": "",
+  "session": "session_01TCbLH6k9uYMfF6GLEmrPd7"
+ },
+ "proofs": [
+  {
+   "decl_sha256": "ca125339ba5606df7bd39c403549aa9d4b95873b1d1153420c2a8a9adf0fb51e",
+   "kind": "lean",
+   "project": "research/nist_prime_cm_structure_20261203/lean/NistCMIdentities.lean",
+   "theorem": "NistCM.P192.pinned_identities"
+  },
+  {
+   "decl_sha256": "4922a35353d455c551d1c82ca3d8f9ddcf2c7725de6bffd3735f67ba946ce6ad",
+   "kind": "lean",
+   "project": "research/nist_prime_cm_structure_20261203/lean/NistCMIdentities.lean",
+   "theorem": "NistCM.P224.pinned_identities"
+  },
+  {
+   "decl_sha256": "447b0b064b5b139ef083b4ea1300175eff87cfdcaeaa4641256ec06244e9084a",
+   "kind": "lean",
+   "project": "research/nist_prime_cm_structure_20261203/lean/NistCMIdentities.lean",
+   "theorem": "NistCM.P256.pinned_identities"
+  },
+  {
+   "decl_sha256": "30deb1af9c071bf79c36211464fda020a4bd1e4c945cca48f0b86309de8c043b",
+   "kind": "lean",
+   "project": "research/nist_prime_cm_structure_20261203/lean/NistCMIdentities.lean",
+   "theorem": "NistCM.P384.pinned_identities"
+  },
+  {
+   "decl_sha256": "2b3f9baa297ad61b8f0460198670534e44890f58f7e45243750cd28317365ae1",
+   "kind": "lean",
+   "project": "research/nist_prime_cm_structure_20261203/lean/NistCMIdentities.lean",
+   "theorem": "NistCM.P521.pinned_identities"
+  }
+ ],
+ "schema": "pcc.claim/v1",
+ "scope": "research/nist_prime_cm_structure_20261203",
+ "statement": "NIST prime curves P-192, P-224, P-256, P-384, P-521 (FIPS 186-4 p and n): with t = p + 1 - n, 4p = t^2 + f^2*|D_K| where f = 1 for P-192, P-256, P-384, P-521 and f = 3 for P-224; |D_K| = 3 mod 4; and |D_K| equals the product of the integers listed in lean/NistCMIdentities.lean (pinned_identities). Primality of those factors (ECPP certificates) is not part of this claim."
+}

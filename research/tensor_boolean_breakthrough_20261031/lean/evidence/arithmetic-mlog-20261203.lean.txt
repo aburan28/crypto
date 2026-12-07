@@ -1,0 +1,385 @@
+import ECDLPMlogArithmeticCost
+import FactoringAux.UniCostSetup
+
+namespace Factoring.Aux
+open Ex
+
+/-- Fixed arithmetic only: K, G and current width are runtime inputs. -/
+def runtimeLnE (vK vG vL : Nat) : Ex :=
+  let g3 := .mul (.var vG) (.mul (.var vG) (.var vG))
+  let g4 := .mul (.var vG) g3
+  let k3 := .mul (.var vK) (.mul (.var vK) (.var vK))
+  .div (.add (.mul (.var vK)
+    (.div (.add (.add (.mul (.mul (.lit 12) g3) (.var vL))
+      (.mul (.mul (.lit 11) g4) (.var vL))) (.mul (.lit 24) g4)) (.lit 12)))
+    (.mul g4 (.var vL))) k3
+
+theorem runtimeLnE_eval (vK vG vL : Nat) (σ : Nat → Nat) (A : Nat → Nat → Nat) :
+    eval σ A (runtimeLnE vK vG vL) = Lnext (σ vK) (σ vG) (σ vL) := by
+  simp only [runtimeLnE, eval, Lnext, Umax, pow_succ, pow_zero, one_mul, mul_assoc]
+
+theorem runtimeLnE_bdd (vK vG vL R : Nat) (σ : Nat → Nat) (A : Nat → Nat → Nat)
+    (hK : σ vK ≤ R) (hG : σ vG ≤ R) (hL : σ vL ≤ R) :
+    Bdd (64*(R+1)^6) σ A (runtimeLnE vK vG vL) := by
+  have h2 : σ vG * σ vG ≤ R^2 := by simpa only [pow_two] using Nat.mul_le_mul hG hG
+  have h3 : σ vG * (σ vG * σ vG) ≤ R^3 := by
+    calc
+      _ ≤ R * R^2 := Nat.mul_le_mul hG h2
+      _ = _ := by ring
+  have h4 : σ vG * (σ vG * (σ vG * σ vG)) ≤ R^4 := by
+    calc
+      _ ≤ R * R^3 := Nat.mul_le_mul hG h3
+      _ = _ := by ring
+  have hk2 : σ vK * σ vK ≤ R^2 := by simpa only [pow_two] using Nat.mul_le_mul hK hK
+  have hk3 : σ vK * (σ vK * σ vK) ≤ R^3 := by
+    calc
+      _ ≤ R * R^2 := Nat.mul_le_mul hK hk2
+      _ = _ := by ring
+  have h3L : 12 * (σ vG * (σ vG * σ vG)) * σ vL ≤ 12*R^4 := by
+    calc
+      _ ≤ (12*R^3)*R := Nat.mul_le_mul (Nat.mul_le_mul_left 12 h3) hL
+      _ = _ := by ring
+  have h4L : 11 * (σ vG * (σ vG * (σ vG * σ vG))) * σ vL ≤ 11*R^5 := by
+    calc
+      _ ≤ (11*R^4)*R := Nat.mul_le_mul (Nat.mul_le_mul_left 11 h4) hL
+      _ = _ := by ring
+  have hq := Nat.div_le_self
+    (12*(σ vG*(σ vG*σ vG))*σ vL+11*(σ vG*(σ vG*(σ vG*σ vG)))*σ vL+
+      24*(σ vG*(σ vG*(σ vG*σ vG)))) 12
+  have hq' : (12*(σ vG*(σ vG*σ vG))*σ vL+11*(σ vG*(σ vG*(σ vG*σ vG)))*σ vL+
+      24*(σ vG*(σ vG*(σ vG*σ vG))))/12 ≤ 36*R^4+11*R^5 := by omega
+  have hkq := Nat.mul_le_mul hK hq'
+  have hgL := Nat.mul_le_mul h4 hL
+  have hdiv := Nat.div_le_self
+    (σ vK*((12*(σ vG*(σ vG*σ vG))*σ vL+11*(σ vG*(σ vG*(σ vG*σ vG)))*σ vL+
+      24*(σ vG*(σ vG*(σ vG*σ vG))))/12)+
+      (σ vG*(σ vG*(σ vG*σ vG)))*σ vL) (σ vK*(σ vK*σ vK))
+  simp only [runtimeLnE, Bdd, eval]
+  repeat' apply And.intro
+  all_goals ring_nf at *
+  all_goals omega
+
+theorem runtimeLnE_cost (vK vG vL R : Nat) (σ : Nat → Nat) (A : Nat → Nat → Nat)
+    (hK : σ vK ≤ R) (hG : σ vG ≤ R) (hL : σ vL ≤ R) :
+    cost σ A (runtimeLnE vK vG vL) ≤ (64*(64*(R+1)^6+1)^3)^dp (runtimeLnE vK vG vL) :=
+  cost_le_of_Bdd A _ σ (runtimeLnE_bdd vK vG vL R σ A hK hG hL)
+
+
+open Factoring.Aux.Copied Factoring.Aux.Copied.PLib
+
+/-- The fixed next-width command; caller supplies K in43, G in44 and width in40. -/
+theorem runtimeLnCmd_spec (st : St) (R : Nat)
+    (hK : st.sc 43 ≤ R) (hG : st.sc 44 ≤ R) (hL : st.sc 40 ≤ R) :
+    let res := Cmd.run (comp (runtimeLnE 43 44 40) 101 1000) st
+    res.1.sc 101 = Lnext (st.sc 43) (st.sc 44) (st.sc 40) ∧
+    (∀ y < 1000, y ≠ 101 → res.1.sc y = st.sc y) ∧ res.1.ar = st.ar ∧
+    res.2 ≤ (64*(64*(R+1)^6+1)^3)^dp (runtimeLnE 43 44 40) := by
+  have hs := comp_spec (runtimeLnE 43 44 40) 101 1000 st
+    (by simp [runtimeLnE, VB]) (by decide)
+  exact ⟨hs.1.trans (runtimeLnE_eval _ _ _ _ _), hs.2.1, hs.2.2.1,
+    hs.2.2.2.trans (runtimeLnE_cost _ _ _ R _ _ hK hG hL)⟩
+
+
+open Uni
+
+def arithmeticMlogBody : Cmd :=
+  .seq (cset dE 45) <| .seq (cset (kbE 45) 43) <| .seq (cset (gE 43) 44) <|
+  .seq (cset (.add (.var 310) (.mul (.mul (.lit 2) (g4E 43)) (tBE 40))) 310) <|
+  .seq (cset (runtimeLnE 43 44 40) 101) (.copy 40 101)
+
+def arithmeticMlogWrites (y : Nat) : Prop :=
+  y = 40 ∨ y = 43 ∨ y = 44 ∨ y = 45 ∨ y = 101 ∨ y = 310
+
+theorem arithmeticMlogBody_spec (st : St) {d L : ℕ}
+    (h307 : st.sc 307 = d + 1 + st.sc 306) (h40 : st.sc 40 = L) :
+    (Cmd.run arithmeticMlogBody st).1.sc 40 = Lnext (Kb K0u d) (Gs K0u d) L ∧
+    (Cmd.run arithmeticMlogBody st).1.sc 310 = st.sc 310 + 2 * Gs K0u d ^ 4 * tB L ∧
+    (∀ y < 1000, ¬ arithmeticMlogWrites y → (Cmd.run arithmeticMlogBody st).1.sc y = st.sc y) ∧
+    (Cmd.run arithmeticMlogBody st).1.ar = st.ar := by
+  rw [arithmeticMlogBody]
+  repeat rw [Cmd.run_seq]
+  set K := Kb K0u d
+  obtain ⟨v1, a1, -⟩ := vw_cset vb_dE (show 45 < 1000 by norm_num) st
+  set s1 := (Cmd.run (cset dE 45) st).1
+  rw [show eval (vw st) st.ar dE = d by
+    simp only [dE, Ex.eval, vw_lt (show 307 < 1000 by norm_num),
+      vw_lt (show 306 < 1000 by norm_num), h307]
+    omega] at v1
+  obtain ⟨v2, a2, -⟩ := vw_cset (vb_kbE 45 (by norm_num)) (show 43 < 1000 by norm_num) s1
+  set s2 := (Cmd.run (cset (kbE 45) 43) s1).1
+  rw [eval_kbE, v1, Function.update_self] at v2
+  have L2 : vw s2 40 = L := by
+    rw [v2, Function.update_of_ne (by norm_num), Function.update_of_ne (by norm_num), vw_lt (by norm_num), h40]
+  have K2 : vw s2 43 = K := by rw [v2, Function.update_self]
+  obtain ⟨vg, ag, -⟩ := vw_cset (e := gE 43)
+    (by simp [gE, powE, VB]) (show 44 < 1000 by norm_num) s2
+  set sg := (Cmd.run (cset (gE 43) 44) s2).1
+  rw [eval_gE (by norm_num), K2] at vg
+  have Kg : vw sg 43 = K := by rw [vg, Function.update_of_ne (by norm_num), K2]
+  have Lg : vw sg 40 = L := by rw [vg, Function.update_of_ne (by norm_num), L2]
+  have Gg : vw sg 44 = Gs K0u d := by rw [vg, Function.update_self]; rfl
+  have Mg : vw sg 310 = st.sc 310 := by
+    rw [vg, Function.update_of_ne (by norm_num), v2, Function.update_of_ne (by norm_num),
+      Function.update_of_ne (by norm_num), vw_lt (by norm_num)]
+  obtain ⟨v3, a3, -⟩ := vw_cset (e := .add (.var 310) (.mul (.mul (.lit 2) (g4E 43)) (tBE 40)))
+    (by simp [VB, g4E, gE, powE, tBE]) (show 310 < 1000 by norm_num) sg
+  set s3 := (Cmd.run (cset (.add (.var 310) (.mul (.mul (.lit 2) (g4E 43)) (tBE 40))) 310) sg).1
+  rw [show eval (vw sg) sg.ar (.add (.var 310) (.mul (.mul (.lit 2) (g4E 43)) (tBE 40))) =
+      st.sc 310 + 2 * Gs K0u d ^ 4 * tB L by
+    simp only [Ex.eval]; rw [eval_g4E (by norm_num) (by norm_num), eval_tBE Lg, Kg, Mg]; rfl] at v3
+  have K3 : vw s3 43 = K := by rw [v3, Function.update_of_ne (by norm_num), Kg]
+  have G3 : vw s3 44 = Gs K0u d := by rw [v3, Function.update_of_ne (by norm_num), Gg]
+  have L3 : vw s3 40 = L := by rw [v3, Function.update_of_ne (by norm_num), Lg]
+  obtain ⟨v4, a4, -⟩ := vw_cset (e := runtimeLnE 43 44 40)
+    (by simp [runtimeLnE, VB]) (show 101 < 1000 by norm_num) s3
+  set s4 := (Cmd.run (cset (runtimeLnE 43 44 40) 101) s3).1
+  rw [runtimeLnE_eval, K3, G3, L3] at v4
+  obtain ⟨v5, a5, -⟩ := vw_copy (show 40 < 1000 by norm_num) (show 101 < 1000 by norm_num) s4
+  refine ⟨?_, ?_, fun y hy hW => ?_, ?_⟩
+  · rw [← vw_lt (show 40 < 1000 by norm_num), v5, Function.update_self, v4, Function.update_self]
+  · rw [← vw_lt (show 310 < 1000 by norm_num), v5, Function.update_of_ne (by norm_num),
+      v4, Function.update_of_ne (by norm_num), v3, Function.update_self]
+  · simp only [arithmeticMlogWrites] at hW
+    rw [← vw_lt hy, v5, Function.update_of_ne (by omega), v4, Function.update_of_ne (by omega),
+      v3, Function.update_of_ne (by omega), vg, Function.update_of_ne (by omega), v2,
+      Function.update_of_ne (by omega), Function.update_of_ne (by omega), vw_lt hy]
+  · rw [a5, a4, a3, ag, a2, a1]
+
+/-- Residual-sum invariant, with the existing sweep's frame contract. -/
+def ArithmeticMlogInv (st : St) (ℓ L : ℕ) (j : ℕ) (s : St) : Prop :=
+  (∀ d, d + j = ℓ → ∃ lam, s.sc 40 = lam ∧
+      s.sc 310 + mlogN K0u d lam = mlogN K0u ℓ L) ∧
+  (∀ y < 1000, ¬ arithmeticMlogWrites y → y ≠ 306 → s.sc y = st.sc y) ∧ s.ar = st.ar
+
+theorem arithmeticMlogLoop_spec (st : St) {ℓ L : ℕ} (h307 : st.sc 307 = ℓ)
+    (h40 : st.sc 40 = L) (h310 : st.sc 310 = 0) :
+    ArithmeticMlogInv st ℓ L ℓ (Cmd.run (.loop 307 306 arithmeticMlogBody) st).1 := by
+  have h0 : ArithmeticMlogInv st ℓ L 0 st := by
+    refine ⟨fun d hd => ⟨L, h40, ?_⟩, fun _ _ _ _ => rfl, rfl⟩
+    obtain rfl : d = ℓ := by omega
+    rw [h310, zero_add]
+  have := Cmd.loop_inv (b := 307) (c := 306) (body := arithmeticMlogBody)
+    (st := st) (ArithmeticMlogInv st ℓ L) h0 ?_
+  · rwa [h307] at this
+  intro j s hj ⟨hI, sfr, sar⟩
+  rw [h307] at hj
+  set s' := s.setSc 306 j
+  obtain ⟨d, rfl⟩ : ∃ d, ℓ = d + 1 + j := ⟨ℓ - 1 - j, by omega⟩
+  obtain ⟨lam, e40, e310⟩ := hI (d + 1) (by omega)
+  have g : ∀ y, y ≠ 306 → s'.sc y = s.sc y := fun y hy => by
+    simp [s', Function.update_of_ne hy]
+  obtain ⟨r40, r310, rfr, rar⟩ := arithmeticMlogBody_spec s' (d := d) (L := lam)
+    (by rw [g 307 (by norm_num), sfr 307 (by norm_num) (by simp [arithmeticMlogWrites]) (by norm_num), h307]; simp [s'])
+    (by rw [g 40 (by norm_num), e40])
+  refine ⟨fun d' hd' => ?_, fun y hy hW h306 => ?_, by rw [rar]; exact sar⟩
+  · obtain rfl : d' = d := by omega
+    refine ⟨_, r40, ?_⟩
+    rw [r310, g 310 (by norm_num), ← e310, mlogN]; ring
+  · rw [rfr y hy hW, g y h306, sfr y hy hW h306]
+
+/-- Fixed supplied command; depth and starting width are runtime scalar inputs. -/
+theorem arithmeticMlogLoop_output (st : St) {ℓ L : ℕ} (h307 : st.sc 307 = ℓ)
+    (h40 : st.sc 40 = L) (h310 : st.sc 310 = 0) :
+    (Cmd.run (.loop 307 306 arithmeticMlogBody) st).1.sc 310 = mlogN K0u ℓ L ∧
+    (Cmd.run (.loop 307 306 arithmeticMlogBody) st).1.ar = st.ar := by
+  obtain ⟨hi, _, ha⟩ := arithmeticMlogLoop_spec st h307 h40 h310
+  obtain ⟨lam, _, hm⟩ := hi 0 (by omega)
+  exact ⟨by simpa only [mlogN, add_zero] using hm, ha⟩
+
+
+
+open UCost SB
+theorem arithmeticMlogBody_cost {d lam R : Nat} (st : St)
+    (h307 : st.sc 307 = d + 1 + st.sc 306) (h40 : st.sc 40 = lam)
+    (hdR : st.sc 307 ≤ R) (hKR : Kb K0u d ≤ R) (hGR : Gs K0u d ≤ R)
+    (hLR : lam ≤ R) (hMR : st.sc 310 ≤ R) :
+    (Cmd.run arithmeticMlogBody st).2 ≤ 30 * YB (128*(R+1)^6) := by
+  let V := 128*(R+1)^6
+  let W := Wv V
+  have hVW : V ≤ W := le_Wv
+  have hRV : R ≤ V := by dsimp [V]; ring_nf; omega
+  have h64 : 64 ≤ V := by dsimp [V]; ring_nf; omega
+  have h307V : st.sc 307 ≤ V := hdR.trans hRV
+  let K := Kb K0u d
+  let G := Gs K0u d
+  have hKV : K ≤ V := hKR.trans hRV
+  have hGV : G ≤ V := hGR.trans hRV
+  have hg4 : G^4 ≤ R^4 := Nat.pow_le_pow_left hGR 4
+  have hG4 : G*G*(G*G) ≤ V := by
+    have he : G*G*(G*G) = G^4 := by ring
+    rw [he]; dsimp [V]; ring_nf; omega
+  have hl2 : lam+2 ≤ V := by dsimp [V]; ring_nf; omega
+  have h2G4 : 2*Gs K0u d^4 ≤ V := by dsimp [V]; change 2*G^4 ≤ _; ring_nf; omega
+  have ht : tB lam ≤ R+1 := (tB_le lam).trans (by omega)
+  have hi := Nat.mul_le_mul (Nat.mul_le_mul_left 2 hg4) ht
+  have hML : st.sc 310 + 2*Gs K0u d^4*tB lam ≤ V := by
+    change st.sc 310+2*G^4*tB lam ≤ _
+    dsimp [V]; ring_nf at hi ⊢; omega
+  have hPB := PB_le_YB V
+  have hY := YB_ge V
+  -- s1: 45 := d
+  obtain ⟨v1, a1, k1⟩ := vw_cset vb_dE (show 45 < 1000 by norm_num) st
+  set s1 := (Cmd.run (cset dE 45) st).1
+  have k1' : (Cmd.run (cset dE 45) st).2 ≤ PB V := by
+    refine le_trans k1 (cost_le_PB ?_ dp_dE)
+    exact B_sub (B_sub (B_var (by rw [vw_lt (by norm_num)]; omega)) (B_lit (by omega)))
+      (B_var (by rw [vw_lt (by norm_num)]; omega))
+  rw [show eval (vw st) st.ar dE = d by
+    simp only [dE, Ex.eval, vw_lt (show 307 < 1000 by norm_num), vw_lt (show 306 < 1000 by norm_num), h307]
+    omega] at v1
+  -- s2: 43 := K
+  obtain ⟨v2, a2, k2⟩ := vw_cset (vb_kbE 45 (by norm_num)) (show 43 < 1000 by norm_num) s1
+  set s2 := (Cmd.run (cset (kbE 45) 43) s1).1
+  have k2' : (Cmd.run (cset (kbE 45) 43) s1).2 ≤ PB V :=
+    le_trans k2 (cost_le_PB (kbE_bdd (by rw [v1, Function.update_self]; omega)
+      (by rw [v1, Function.update_self]; omega)) (dp_kbE 45))
+  rw [eval_kbE, v1, Function.update_self] at v2
+  have L2 : vw s2 40 = lam := by
+    rw [v2, Function.update_of_ne (by norm_num), Function.update_of_ne (by norm_num), vw_lt (by norm_num), h40]
+  have K2 : vw s2 43 = K := by rw [v2, Function.update_self]
+  obtain ⟨vg, ag, kg⟩ := vw_cset (e := gE 43)
+    (by simp [gE, powE, VB]) (show 44 < 1000 by norm_num) s2
+  set sg := (Cmd.run (cset (gE 43) 44) s2).1
+  have kg' : (Cmd.run (cset (gE 43) 44) s2).2 ≤ PB V :=
+    kg.trans (cost_le_PB (gE_bdd (by norm_num) K2 (hGV.trans hVW) (by omega))
+      (by simp [gE, powE, Ex.dp]))
+  rw [eval_gE (by norm_num), K2] at vg
+  -- s6: 310 := 310 + 2 G^4 tB(λ)
+  set s5 := sg
+  obtain ⟨v6, a6, k6⟩ := vw_cset (e := .add (.var 310) (.mul (.mul (.lit 2) (g4E 43)) (tBE 40)))
+    (by simp [VB, g4E, gE, powE, tBE]) (show 310 < 1000 by norm_num) s5
+  set s6 := (Cmd.run (cset (.add (.var 310) (.mul (.mul (.lit 2) (g4E 43)) (tBE 40))) 310) s5).1
+  have K5 : vw s5 43 = K := by rw [vg, Function.update_of_ne (by norm_num), K2]
+  have L5 : vw s5 40 = lam := by rw [vg, Function.update_of_ne (by norm_num), L2]
+  have M5 : vw s5 310 = st.sc 310 := by
+    rw [vg, Function.update_of_ne (by norm_num), v2, Function.update_of_ne (by norm_num), Function.update_of_ne (by norm_num), vw_lt (by norm_num)]
+  have eg4 : eval (vw s5) s5.ar (g4E 43) = Gs K0u d ^ 4 := by rw [eval_g4E (by norm_num) (by norm_num), K5]; rfl
+  have k6' : (Cmd.run (cset (.add (.var 310) (.mul (.mul (.lit 2) (g4E 43)) (tBE 40))) 310) s5).2 ≤ PB V := by
+    refine le_trans k6 (cost_le_PB ?_ dp_add310)
+    have Bg : Bdd W (vw s5) s5.ar (.mul (.lit 2) (g4E 43)) :=
+      B_mul (B_lit (by omega)) (g4E_bdd (by norm_num) (by norm_num) K5 (le_trans hG4 hVW) (by omega))
+        (by rw [eg4]; simp only [Ex.eval]; omega)
+    have Bm : Bdd W (vw s5) s5.ar (.mul (.mul (.lit 2) (g4E 43)) (tBE 40)) :=
+      B_mul Bg (tBE_bdd L5 (le_trans hl2 hVW) (by omega)) (by
+        simp only [Ex.eval]; rw [eg4, eval_tBE L5]; omega)
+    refine B_add (B_var (by rw [M5]; omega)) Bm ?_
+    simp only [Ex.eval]; rw [eg4, eval_tBE L5, M5]; omega
+  have K6 : vw s6 43 = K := by rw [v6, Function.update_of_ne (by norm_num), K5]
+  have L6 : vw s6 40 = lam := by rw [v6, Function.update_of_ne (by norm_num), L5]
+  have G6 : vw s6 44 = G := by rw [v6, Function.update_of_ne (by norm_num), vg, Function.update_self]; rfl
+  obtain ⟨-, -, k7⟩ := vw_cset (e := runtimeLnE 43 44 40)
+    (by simp [runtimeLnE, VB]) (show 101 < 1000 by norm_num) s6
+  have k7' : (Cmd.run (cset (runtimeLnE 43 44 40) 101) s6).2 ≤ PB V := by
+    apply k7.trans
+    apply cost_le_PB
+    · apply UCost.Bdd_mono (V := 64*(R+1)^6) (W := W)
+        (by
+          have hv : 64*(R+1)^6 ≤ V := by dsimp [V]; omega
+          exact hv.trans hVW)
+      exact runtimeLnE_bdd _ _ _ R _ _ (by rw [K6]; exact hKR)
+        (by rw [G6]; exact hGR) (by rw [L6]; exact hLR)
+    · simp [runtimeLnE, Ex.dp]
+  set s7 := (Cmd.run (cset (runtimeLnE 43 44 40) 101) s6).1
+  have hle := seq_le k1' (seq_le k2' (seq_le kg' (seq_le k6' (seq_le k7'
+    (le_refl (Cmd.run (.copy 40 101) s7).2)))))
+  change (Cmd.run (.seq (cset dE 45) <| .seq (cset (kbE 45) 43) <|
+      .seq (cset (gE 43) 44) <|
+      .seq (cset (.add (.var 310) (.mul (.mul (.lit 2) (g4E 43)) (tBE 40))) 310) <|
+      .seq (cset (runtimeLnE 43 44 40) 101) (.copy 40 101)) st).2 ≤ _
+  refine le_trans hle ?_
+  simp only [Cmd.run_copy]
+  change _ ≤ 30*YB V
+  omega
+
+
+/-- Arithmetic-only loop cost from the existing weighted width invariant. -/
+theorem arithmeticMlogLoop_cost (st : St) (ell L Gm W : Nat)
+    (h307 : st.sc 307 = ell) (h40 : st.sc 40 = L) (h310 : st.sc 310 = 0)
+    (hGm : Kb K0u ell ≤ Gm)
+    (hW : Kb K0u ell^2*L+2*ell*(Gm*Gm*(Gm*Gm)) ≤ W) :
+    let R := ell+Gm+W+2*ell*(Gm*Gm*(Gm*Gm))*(W+1)
+    (Cmd.run (.loop 307 306 arithmeticMlogBody) st).2 ≤
+      ell*(30*YB (128*(R+1)^6)+1)+1 := by
+  intro R
+  have htotal := mlogN_le K0u W Gm (by decide) ell L hGm hW
+  let I := fun j s => ArithmeticMlogInv st ell L j s ∧
+    ∀ d, d+j=ell → Kb K0u d^2*s.sc 40+2*d*(Gm*Gm*(Gm*Gm)) ≤ W
+  have h0 : I 0 st := by
+    refine ⟨⟨fun d hd => ?_, fun _ _ _ _ => rfl, rfl⟩, fun d hd => ?_⟩
+    · obtain rfl : d=ell := by omega
+      exact ⟨L,h40,by rw [h310,zero_add]⟩
+    · obtain rfl : d=ell := by omega
+      rwa [h40]
+  have step : ∀ j s, j < ell → I j s →
+      I (j+1) (Cmd.run arithmeticMlogBody (s.setSc 306 j)).1 ∧
+      (Cmd.run arithmeticMlogBody (s.setSc 306 j)).2 ≤ 30*YB (128*(R+1)^6) := by
+    intro j s hj ⟨⟨hI,sfr,sar⟩,hw⟩
+    set s' := s.setSc 306 j
+    obtain ⟨d,he⟩ : ∃ d, ell = d+1+j := ⟨ell-1-j,by omega⟩
+    obtain ⟨lam,e40,e310⟩ := hI (d+1) (by omega)
+    have hweight := hw (d+1) (by omega)
+    rw [e40] at hweight
+    have hg : Kb K0u (d+1) ≤ Gm := (Kb_mono K0u (by decide) (by omega)).trans hGm
+    obtain ⟨hk,hchild,hl,hg',_⟩ := weighted_chain_step K0u W Gm d lam (by decide) hg hweight
+    have g : ∀ y, y ≠ 306 → s'.sc y=s.sc y := fun y hy => by simp [s',Function.update_of_ne hy]
+    have h307' : s'.sc 307=d+1+s'.sc 306 := by
+      rw [g 307 (by norm_num),sfr 307 (by norm_num) (by simp [arithmeticMlogWrites]) (by norm_num),h307,he]
+      simp [s']
+    obtain ⟨r40,r310,rfr,rar⟩ := arithmeticMlogBody_spec s' h307' (by rw [g 40 (by norm_num),e40])
+    have hc := arithmeticMlogBody_cost s' h307' (by rw [g 40 (by norm_num),e40])
+      (R := R)
+      (by rw [g 307 (by norm_num),sfr 307 (by norm_num) (by simp [arithmeticMlogWrites]) (by norm_num),h307]; dsimp [R]; omega)
+      (by dsimp [R]; omega) (by dsimp [R]; omega) (by dsimp [R]; omega)
+      (by rw [g 310 (by norm_num)]; dsimp [R]; omega)
+    refine ⟨⟨⟨fun d' hd' => ?_,fun y hy hwr h306 => ?_,by rw [rar]; exact sar⟩,fun d' hd' => ?_⟩,hc⟩
+    · obtain rfl : d'=d := by omega
+      refine ⟨_,r40,?_⟩
+      rw [r310,g 310 (by norm_num),←e310,mlogN]; ring
+    · rw [rfr y hy hwr,g y h306,sfr y hy hwr h306]
+    · obtain rfl : d'=d := by omega
+      rw [r40]; exact hchild
+  have hc := Cmd.loop_cost_le (b := 307) (c := 306) (body := arithmeticMlogBody)
+    I (30*YB (128*(R+1)^6)) h0
+    (fun j s hj hi => (step j s (by omega) hi).1)
+    (fun j s hj hi => (step j s (by omega) hi).2)
+  rwa [h307] at hc
+
+#print axioms arithmeticMlogBody_spec
+#print axioms arithmeticMlogLoop_spec
+#print axioms arithmeticMlogLoop_output
+#print axioms arithmeticMlogBody_cost
+#print axioms arithmeticMlogLoop_cost
+end Factoring.Aux
+
+namespace TensorBoundaryBounds
+open Factoring.Aux Factoring.Aux.Copied.PLib Factoring.Aux.UCost ECDLP.L60 ECDLP.L65
+
+/-- Arithmetic-only runtime loop cost for every bounded schedule candidate. -/
+theorem edge_arithmeticMlogLoop_cost (st : St) (n r L : Nat) (hr : r ≤ n) (hL : L ≤ 10*n)
+    (h307 : st.sc 307 = ellOf L)
+    (h40 : st.sc 40 = (edgeFamily r).Ltop (Kb K0u (ellOf L)) (Gs K0u (ellOf L)) L)
+    (h310 : st.sc 310 = 0) :
+    let J := 3*(48+10*n)^8
+    let W := 10000000*(n+1)*(40*n+4)*(1+J)+20*n*J^4
+    let R := 10*n+J+W+20*n*(J*J*(J*J))*(W+1)
+    (Cmd.run (.loop 307 306 arithmeticMlogBody) st).2 ≤
+      10*n*(30*YB (128*(R+1)^6)+1)+1 := by
+  intro J W R
+  obtain ⟨hell,hG,_,hw⟩ := edge_chain_uniform_parameters n r L hr hL
+  have hc := arithmeticMlogLoop_cost st (ellOf L) _ J W h307 h40 h310
+    ((K_le_G _).trans hG) hw
+  have he : 2*ellOf L ≤ 20*n := by omega
+  have hs : ellOf L+J+W+2*ellOf L*(J*J*(J*J))*(W+1) ≤ R := by
+    dsimp only [R]
+    exact Nat.add_le_add (by omega)
+      (Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ he))
+  have hy : YB (128*((ellOf L+J+W+2*ellOf L*(J*J*(J*J))*(W+1))+1)^6) ≤
+      YB (128*(R+1)^6) := by
+    dsimp only [YB,PB,Wv]
+    gcongr
+  apply hc.trans
+  exact Nat.add_le_add_right
+    (Nat.mul_le_mul hell (Nat.add_le_add_right (Nat.mul_le_mul_left 30 hy) 1)) 1
+
+#print axioms edge_arithmeticMlogLoop_cost
+end TensorBoundaryBounds

@@ -1,0 +1,56 @@
+{
+  "source_sha256": "44257e4a0a4d26c8f95993a9c7254308a56cd07c7fd1a12779acb560f7a5a363",
+  "command": "lake env lean /workspace/scratch/RuntimeChainProbe.lean",
+  "exit_status": 0,
+  "axiom_output": "warning: mathlib: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/mathlib\nwarning: ECDLP: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/ECDLP\n'Factoring.Aux.runtimeLevelLogE_eval' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.runtimeLevelLogE_bdd' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.runtimeLevelPartsE_eval' depends on axioms: [propext]\n'Factoring.Aux.runtimeLevelPartsE_bdd' depends on axioms: [propext, Quot.sound]\n'Factoring.Aux.runtimeLevelE_eval' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.runtimeLevelE_bdd' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.runtimeLevelE_cost' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.runtimeLevelCmd_spec' depends on axioms: [propext, Classical.choice, Quot.sound]\n'TensorBoundaryBounds.edge_runtimeLevelCmd_cost' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.runtimeMaxE_eval' depends on axioms: [propext]\n'Factoring.Aux.runtimeChainBody_spec' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.runtimeChainLoop_spec' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.runtimeChainFinish_spec' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.runtimeChainController_spec' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.runtimeChainCmd_spec' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+  "new_declarations": [
+    "runtimeMaxE_eval",
+    "runtimeChainBody_spec",
+    "runtimeChainLoop_spec",
+    "runtimeChainFinish_spec",
+    "runtimeChainController_spec",
+    "runtimeChainCmd_spec"
+  ],
+  "result": "Fixed runtimeChainCmd returns chainMax(sc13,K0u,sc307,sc12) into14, including zero-depth case and final brute-force exponent, with exact frame/array preservation.",
+  "frame": "All scalars below1000 except14,40,43,44,45,101,306,312,313; arrays preserved. In particular modulus13, width12 and depth307 preserved.",
+  "scope": "Six new semantic declarations and nine inherited level declarations checked; isolated outside integrated2999audit",
+  "limitations": [
+    "Whole-chain source-cost theorem not yet established",
+    "Inputs mb/depth/top width supplied",
+    "Full exponent/schedule and bit transport remain separate"
+  ],
+  "step_record": {
+    "structure": "Cmd/St, chainMax recurrence and max associativity",
+    "theorems": [
+      "runtimeLevelE_eval",
+      "runtimeLnE_eval",
+      "vw_cset",
+      "Cmd.loop_inv",
+      "eval_eBrE",
+      "max_assoc"
+    ],
+    "assembly": "Fixed d/K/G calculations, fixed level evaluator312, maximum313, nextwidth101->40; runtime loop307/306; initialize40from12 and313zero; finish eBrK0 into312 and max into14",
+    "invariant": "max(accumulator,chainMax mb K0u remaining currentWidth)=original chainMax",
+    "order": [
+      "max expression",
+      "step semantics/frame",
+      "loop invariant",
+      "final brute-force/initialization composition"
+    ],
+    "missing": [
+      "composition contracts only",
+      "whole-loop cost still separate"
+    ],
+    "fidelity": "Exact semantic replacement first; do not claim full runtime bound until separate proof",
+    "owner": "Isolated generic Factoring.Aux upstream candidate; uses existing source recurrence unchanged"
+  },
+  "toolchain": "leanprover/lean4:v4.35.0",
+  "mathlib_revision": "cfc55fc58714a59dc06e6e79edc6d1d95140d3c2",
+  "frozen_source": "ba0c4d60d9a0570ca00d70fb7701560c184a99d1",
+  "errors": [
+    "Maximum branch proof required eval_ifLt and direct split",
+    "Register-update rewrites corrected after whole-function substitution",
+    "Large compiled program expansion hit kernel recursion limit; symbolic composition contract, Prod.mk.eta state extraction and explicit program equality transport passed default limits",
+    "No new limits/trust exceptions"
+  ]
+}

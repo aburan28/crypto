@@ -1,0 +1,45 @@
+{
+  "source_sha256": "e6a021ad5cf7ba9a2e34c567630675840b90d3ce20786a342c1cc4768263db48",
+  "command": "lake env lean /workspace/scratch/RuntimeLevelProbe.lean",
+  "exit_status": 0,
+  "axiom_output": "warning: mathlib: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/mathlib\nwarning: ECDLP: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/ECDLP\n'Factoring.Aux.runtimeLevelLogE_eval' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.runtimeLevelLogE_bdd' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.runtimeLevelPartsE_eval' depends on axioms: [propext]\n'Factoring.Aux.runtimeLevelPartsE_bdd' depends on axioms: [propext, Quot.sound]\n'Factoring.Aux.runtimeLevelE_eval' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.runtimeLevelE_bdd' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.runtimeLevelE_cost' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.runtimeLevelCmd_spec' depends on axioms: [propext, Classical.choice, Quot.sound]\n'TensorBoundaryBounds.edge_runtimeLevelCmd_cost' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+  "result": "Fixed runtime level exponent command computes original eLev exactly, frame/arrays preserved, polynomial source cost; explicit uniform polynomial bound at every bounded ECDLP chain position.",
+  "registers": "K43,G44,width40,mb13 -> output312, scratch1000; every other scalar below1000 and arrays preserved",
+  "logarithm": "Existing exact fixed log2E, no supplied budget; log argument has polynomial numeric envelope, inherited log2E cost suffices.",
+  "scope": "Nine new declarations checked; isolated evidence outside integrated2999audit",
+  "limitations": [
+    "Full chainMax running-maximum loop not implemented here",
+    "Inputs are supplied and must be linked to loop invariants",
+    "Full exponent/schedule/collector and bit transport remain separate"
+  ],
+  "step_record": {
+    "structure": "Ex/Bdd/comp_spec, existing eLev/Lnext and log2E",
+    "source": "EngineCostReq.eLev/ePolyL, ECDLPLogarithmCost, checked runtimeLnE",
+    "decision": "Use exact fixed log2E; numeric log arguments polynomial in bounded schedule n, so polynomial numeric log cost suffices without budget913",
+    "assembly": "let101=runtimeLnE; let315=log2(L+mb+K+G+64); fixed original level arithmetic; compile output312 scratch1000",
+    "theorems": [
+      "runtimeLnE_eval/bdd",
+      "log2E_lett_bdd",
+      "eval_log2E_lett",
+      "cost_le_of_Bdd",
+      "comp_spec"
+    ],
+    "missing": [
+      "Fixed arithmetic expression semantic/Bdd contracts",
+      "Full max loop integration"
+    ],
+    "order": [
+      "log expression",
+      "level arithmetic parts",
+      "composite evaluation/Bdd/cost",
+      "compiled command"
+    ],
+    "fidelity": "No chainMax loop or complete exponent result until composition checked; independent source-cost component first"
+  },
+  "toolchain": "leanprover/lean4:v4.35.0",
+  "mathlib_revision": "cfc55fc58714a59dc06e6e79edc6d1d95140d3c2",
+  "frozen_source": "ba0c4d60d9a0570ca00d70fb7701560c184a99d1",
+  "errors": [
+    "Nested proof term layout parsed incorrectly; replaced with named inequalities, no limit/trust changes"
+  ]
+}

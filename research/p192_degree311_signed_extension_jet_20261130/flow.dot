@@ -1,0 +1,14 @@
+digraph flow {
+ graph [rankdir=LR,bgcolor="transparent",nodesep=.18,ranksep=.22];
+ node [shape=box,style="rounded,filled",fillcolor="#edf4f7",fontname="DejaVu Sans",fontsize=10];
+ edge [color="#456579",arrowsize=.6,fontname="DejaVu Sans",fontsize=9];
+ input [label="Full signed Fp2 point\ncanonical + source guard"];
+ branch [shape=diamond,label="x in Fp?"];
+ base [label="Retained base jets\nscale full y by R′"];
+ ext [label="Extension jets + y·R′\nM/A/I and conversions"];
+ target [label="Canonical + target guard\nexact signed D/N/M reference"];
+ control [label="Two wrong-derivative controls\non curve, signed equality rejects"];
+ replay [label="Full toy/P192/CM scope\nfresh O2 +10 corruptions"];
+ input->branch;branch->base[label="yes"];branch->ext[label="no"];
+ base->target;ext->target;target->control;target->replay;
+}

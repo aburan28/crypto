@@ -1,0 +1,14 @@
+research/p192_degree311_basex_carrier_20261130/dispatch.cpp: In function ‘J basex311::negative_point(J, const Z&)’:
+research/p192_degree311_basex_carrier_20261130/dispatch.cpp:551:5: warning: this ‘for’ clause does not guard... [-Wmisleading-indentation]
+  551 |     for(auto &c:v[1])c=Ring{p}.mod(-quad311::signed_integer(c)).get_str();return v;
+      |     ^~~
+research/p192_degree311_basex_carrier_20261130/dispatch.cpp:551:75: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘for’
+  551 |     for(auto &c:v[1])c=Ring{p}.mod(-quad311::signed_integer(c)).get_str();return v;
+      |                                                                           ^~~~~~
+research/p192_degree311_basex_carrier_20261130/dispatch.cpp: In function ‘void basex311::validate_artifact(const J&)’:
+research/p192_degree311_basex_carrier_20261130/dispatch.cpp:656:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  656 |         if(carrier)inputs.insert({carrier_certificate,carrier_dimension});hash_map(value.at("input_sha256"),inputs);
+      |         ^~
+research/p192_degree311_basex_carrier_20261130/dispatch.cpp:656:75: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  656 |         if(carrier)inputs.insert({carrier_certificate,carrier_dimension});hash_map(value.at("input_sha256"),inputs);
+      |                                                                           ^~~~~~~~

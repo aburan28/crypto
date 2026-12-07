@@ -1,0 +1,14 @@
+{
+  "action": "do not recreate the file through Bash; run pcc lint-prose --stdin on the report text, commit the code and outputs, and return the whole report inline with REPORT.md named as not on disk and the harness refusal quoted",
+  "created": "2026-12-04T17:23:30Z",
+  "evidence": [
+    "g3 census replay: Write of validation/census-replay/REPORT.md refused; lint via stdin gave 0 findings; report returned in the handback"
+  ],
+  "kind": "lesson",
+  "schema": "crypto.lesson/v1",
+  "scope": [
+    "validator"
+  ],
+  "trigger": "when the dispatch asks a subagent validator to write REPORT.md and the Write tool refuses with 'Subagents should return findings as text'",
+  "why": "keeps the report content and the lint result while not evading a guardrail"
+}

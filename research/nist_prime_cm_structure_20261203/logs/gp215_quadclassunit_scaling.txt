@@ -1,0 +1,12 @@
+# gp 2.15.4 quadclassunit timing on random fundamental discriminants (2026-12-03, this host, 4 vCPU,
+# 3 other CPU-bound jobs running). Transcribed from the terminal; one run each, not a benchmark.
+# for dig in 30 40 45 50; do echo "setrand(1); D=-(nextprime(10^$dig+12345)); while(D%4!=1 || !isfundamental(D), D-=1);
+#   T=getabstime(); Q=quadclassunit(D); print($dig, \" digits: \", (getabstime()-T)/1000.0, \" s, h bits \", round(log(Q[1])/log(2)));" | timeout 600 gp -q -s 2G; done
+30 digits: 0.756 s, h bits 49
+40 digits: 11.367 s, h bits 66
+45 digits: 73.813 s, h bits 75
+50 digits: stopped after > 8 min (probe cancelled)
+# About 6.5x per 5 digits. Extrapolated: 59 digits (P-192) ~ hours, 69 digits (P-224) ~ days,
+# 78 digits (P-256) ~ months. The gp 2.15.4 runs for P-224 and P-256 were stopped after 49 min;
+# their class groups are computed by native/classgroup.c against the PARI 2.19.1 library instead
+# (PARI 2.19.1 computed P-192 in 227 s in the superseded first pass).

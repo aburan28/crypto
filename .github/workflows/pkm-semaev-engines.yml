@@ -15,6 +15,17 @@ on:
       - 'src/cryptanalysis/ic_framework/pkm_semaev.rs'
       - '.github/workflows/pkm-semaev-engines.yml'
   workflow_dispatch:
+    inputs:
+      prescreen_development:
+        description: Run the frozen seed-20261185 exact-prescreen development cell
+        required: false
+        type: boolean
+        default: false
+      prescreen_confirmation:
+        description: Run the admitted three-seed/two-pair exact-prescreen confirmation panel
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -25,7 +36,7 @@ concurrency:
 
 jobs:
   library:
-    if: ${{ !github.event.pull_request.draft }}
+    if: ${{ !(github.event_name == 'workflow_dispatch' && (inputs.prescreen_development || inputs.prescreen_confirmation)) && !github.event.pull_request.draft }}
     runs-on: ${{ (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'release' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && contains(vars.CRYPTO_EKS_HIGHMEM_WORKFLOWS, '|pkm-semaev-engines.yml|') && 'crypto-eks-highmem' || (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'release' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && contains(vars.CRYPTO_EKS_WORKFLOWS, '|pkm-semaev-engines.yml|') && 'crypto-eks-linux' || 'ubuntu-latest' }}
     timeout-minutes: 60
     env:
@@ -57,3 +68,219 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Engines agree with the grid; Karatsuba equals schoolbook
         run: cargo test --release --locked --lib pkm_semaev::tests -- --test-threads=2
+
+  prescreen-development:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.prescreen_development }}
+    runs-on: ${{ contains(vars.CRYPTO_EKS_HIGHMEM_WORKFLOWS, '|pkm-semaev-engines.yml|') && 'crypto-eks-highmem' || contains(vars.CRYPTO_EKS_WORKFLOWS, '|pkm-semaev-engines.yml|') && 'crypto-eks-linux' || 'ubuntu-latest' }}
+    timeout-minutes: 60
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 256
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/factor-base/
+            /Cargo.toml
+            /Cargo.lock
+            /.cargo/
+            /build.rs
+            /src/
+            /examples/
+            /tests/
+            /tools/aps-export/
+            /tools/volcano-cli/
+            /isogeny_algos/
+            /.github/scripts/
+      - name: Materialize compile-time inputs
+        run: node .github/scripts/ci-scope.mjs --materialize
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: '1.98'
+      - uses: Swatinem/rust-cache@v2
+      - name: Record exact-prescreen development source
+        run: |
+          set -euo pipefail
+          mkdir -p prescreen-development
+          git rev-parse HEAD > prescreen-development/source-revision.txt
+          sha256sum Cargo.lock > prescreen-development/source-hashes.txt
+          uname -a > prescreen-development/host.txt
+          lscpu >> prescreen-development/host.txt
+      - name: Build the frozen exact-prescreen development binary
+        run: |
+          set -o pipefail
+          cargo build --release --locked --example pkm_groebner_prescreen --no-default-features \
+            2>&1 | tee prescreen-development/build.log
+          sha256sum target/release/examples/pkm_groebner_prescreen >> prescreen-development/source-hashes.txt
+      - name: Run the frozen exact-prescreen development cell
+        env:
+          RAYON_NUM_THREADS: '4'
+          PKM_INSTANCE_SEED: '20261185'
+          PKM_E2E_PAIRS: '1'
+          PKM_MAX_F4_RATIO: '0.5'
+          PKM_MAX_E2E_GAE_RATIO: '0.5'
+        run: |
+          set -euo pipefail
+          mkdir -p prescreen-development
+          git rev-parse HEAD > prescreen-development/source-revision.txt
+          sha256sum Cargo.lock target/release/examples/pkm_groebner_prescreen > prescreen-development/source-hashes.txt
+          uname -a > prescreen-development/host.txt
+          lscpu >> prescreen-development/host.txt
+          set +e
+          /usr/bin/time -v timeout --kill-after=5 240 \
+            target/release/examples/pkm_groebner_prescreen \
+            > prescreen-development/result.json \
+            2> prescreen-development/stderr.txt
+          status=$?
+          set -e
+          echo "$status" > prescreen-development/exit-status.txt
+          echo '--- exact-prescreen source hashes ---'
+          cat prescreen-development/source-hashes.txt
+          echo '--- exact-prescreen stderr ---'
+          cat prescreen-development/stderr.txt
+          echo '--- exact-prescreen raw result ---'
+          cat prescreen-development/result.json
+          echo '--- exact-prescreen exit status ---'
+          cat prescreen-development/exit-status.txt
+          test "$status" -eq 0
+      - name: Retain exact-prescreen development success or failure
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: pkm-prescreen-development-${{ github.run_id }}-${{ github.run_attempt }}
+          path: prescreen-development/
+          if-no-files-found: error
+          retention-days: 30
+
+  prescreen-confirmation:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.prescreen_confirmation && !inputs.prescreen_development }}
+    runs-on: ${{ contains(vars.CRYPTO_EKS_HIGHMEM_WORKFLOWS, '|pkm-semaev-engines.yml|') && 'crypto-eks-highmem' || contains(vars.CRYPTO_EKS_WORKFLOWS, '|pkm-semaev-engines.yml|') && 'crypto-eks-linux' || 'ubuntu-latest' }}
+    timeout-minutes: 60
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 256
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/factor-base/
+            /Cargo.toml
+            /Cargo.lock
+            /.cargo/
+            /build.rs
+            /src/
+            /examples/
+            /tests/
+            /tools/aps-export/
+            /tools/volcano-cli/
+            /isogeny_algos/
+            /.github/scripts/
+      - name: Materialize compile-time inputs
+        run: node .github/scripts/ci-scope.mjs --materialize
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: '1.98'
+      - uses: Swatinem/rust-cache@v2
+      - name: Record exact-prescreen confirmation source
+        run: |
+          set -euo pipefail
+          mkdir -p prescreen-confirmation
+          git rev-parse HEAD > prescreen-confirmation/source-revision.txt
+          sha256sum Cargo.lock > prescreen-confirmation/source-hashes.txt
+          uname -a > prescreen-confirmation/host.txt
+          lscpu >> prescreen-confirmation/host.txt
+      - name: Build the frozen exact-prescreen confirmation binary
+        run: |
+          set -o pipefail
+          cargo build --release --locked --example pkm_groebner_prescreen --no-default-features \
+            2>&1 | tee prescreen-confirmation/build.log
+          sha256sum target/release/examples/pkm_groebner_prescreen >> prescreen-confirmation/source-hashes.txt
+      - name: Run the frozen exact-prescreen confirmation panel
+        env:
+          RAYON_NUM_THREADS: '4'
+          PKM_E2E_PAIRS: '2'
+          PKM_MAX_F4_RATIO: '0.5'
+          PKM_MAX_E2E_GAE_RATIO: '0.5'
+        run: |
+          set -euo pipefail
+          overall_status=0
+          for seed in 20261185 20261221 20261276; do
+            export PKM_INSTANCE_SEED="$seed"
+            set +e
+            /usr/bin/time -v timeout --kill-after=5 240 \
+              target/release/examples/pkm_groebner_prescreen \
+              > "prescreen-confirmation/result-${seed}.json" \
+              2> "prescreen-confirmation/stderr-${seed}.txt"
+            status=$?
+            set -e
+            echo "$status" > "prescreen-confirmation/exit-status-${seed}.txt"
+            if [ "$status" -ne 0 ]; then
+              overall_status="$status"
+              break
+            fi
+          done
+
+          if [ "$overall_status" -eq 0 ]; then
+            jq -s '
+              (map(.aggregate.reference_total_gae) | add) as $reference_gae |
+              (map(.aggregate.candidate_total_gae) | add) as $candidate_gae |
+              (map([.reference[].f4_calls] | add) | add) as $reference_calls |
+              (map([.candidate[].f4_calls] | add) | add) as $candidate_calls |
+              (map(.aggregate.reference_f4_multiply_adds) | add) as $reference_ops |
+              (map(.aggregate.candidate_f4_multiply_adds) | add) as $candidate_ops |
+              {
+                schema: "pkm-groebner-prescreen-confirmation/v1",
+                seeds: map(.instance_seed),
+                reference_total_gae: $reference_gae,
+                candidate_total_gae: $candidate_gae,
+                e2e_gae_candidate_over_reference: ($candidate_gae / $reference_gae),
+                e2e_gae_speedup_x: ($reference_gae / $candidate_gae),
+                reference_f4_calls: $reference_calls,
+                candidate_f4_calls: $candidate_calls,
+                reference_f4_multiply_adds: $reference_ops,
+                candidate_f4_multiply_adds: $candidate_ops,
+                f4_ops_candidate_over_reference: ($candidate_ops / $reference_ops),
+                drastic_qualifier_limit: 0.25
+              }
+            ' prescreen-confirmation/result-*.json > prescreen-confirmation/aggregate.json
+            if ! jq -e '
+              .e2e_gae_candidate_over_reference <= .drastic_qualifier_limit and
+              .candidate_f4_calls < .reference_f4_calls and
+              .candidate_f4_multiply_adds < .reference_f4_multiply_adds
+            ' prescreen-confirmation/aggregate.json > /dev/null
+            then
+              overall_status=1
+            fi
+          fi
+
+          echo '--- exact-prescreen confirmation source revision ---'
+          cat prescreen-confirmation/source-revision.txt
+          echo '--- exact-prescreen confirmation source hashes ---'
+          cat prescreen-confirmation/source-hashes.txt
+          for path in prescreen-confirmation/result-*.json; do
+            seed="${path##*-}"
+            seed="${seed%.json}"
+            echo "--- exact-prescreen confirmation seed ${seed} stderr ---"
+            cat "prescreen-confirmation/stderr-${seed}.txt"
+            echo "--- exact-prescreen confirmation seed ${seed} raw result ---"
+            cat "$path"
+            echo "--- exact-prescreen confirmation seed ${seed} exit status ---"
+            cat "prescreen-confirmation/exit-status-${seed}.txt"
+          done
+          if [ -f prescreen-confirmation/aggregate.json ]; then
+            echo '--- exact-prescreen confirmation aggregate ---'
+            cat prescreen-confirmation/aggregate.json
+          fi
+          exit "$overall_status"
+      - name: Retain exact-prescreen confirmation success or failure
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: pkm-prescreen-confirmation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: prescreen-confirmation/
+          if-no-files-found: error
+          retention-days: 30

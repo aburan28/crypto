@@ -1,0 +1,41 @@
+\documentclass[10pt]{article}\usepackage[margin=.7in]{geometry}\usepackage{amsmath,amssymb,tikz,hyperref,booktabs}\usetikzlibrary{positioning,arrows.meta}
+\begin{document}\title{Explicit pointed chart and the remaining geometric bridge}\author{Degree3/19/80 saved native fixtures; new independent GP check}\date{2026-11-30}\maketitle
+\noindent\textbf{Pre-execution protocol.} New65-context/960-saved-point chart check, unexecuted. The original conventional80-bit crossing/endpoint criterion is unchanged. No native/source-search rerun or timing claim.
+\paragraph{Finite presentation.} With $s^2=d$ nonsquare and actual normalized Miller function f,
+\[
+dC^2=X^3+a_TX+b_T,\quad (A+sB)^\ell=f(X,sC),\quad A^2-dB^2=-(X-x_K).
+\]
+The projection to E is $(dX,d^2C)$. The existing evaluator uses projection $[\ell]P$ and a prescribed-norm root; its global dual identification is a separate geometric obligation.
+\paragraph{Origin chart.} Put $U=-X/(dC),\ V=-1/(dC),\ g=1-da_TUV-db_TV^2$. Then
+\[
+Vg=dU^3,\quad w=A_w+sB_w,\quad w^\ell=F(U,V),\quad A_w^2-dB_w^2=g-dx_KU^2.
+\]
+Here $F=(sU)^\ell f$ is evaluated as a unit circuit. A ratio instruction becomes
+\[
+\frac{g+s(\lambda gU+\beta dU^3)}{g-dx_{\rm den}U^2},
+\]
+a vertical becomes $g-dx_AU^2$, with the original square flags. All denominators equal1 atO. The chosen origin is $(0,0,1,0)$; the source, imaginary-power and norm equations have Jacobian minor $2\ell\ne0$. On the unit overlap,
+\[
+ A_w=dBU,\quad B_w=AU;\qquad
+ X=\frac{g}{dU^2},\ C=-\frac{g}{d^2U^3},\ A=\frac{B_w}{U},\ B=\frac{A_w}{dU}.
+\]
+\begin{center}\begin{tikzpicture}[>=Stealth,node distance=9mm and35mm,every node/.style={draw,rounded corners,align=center,font=\small}]
+\node(f){Finite chart\\actual saved tuples};\node(o)[right=of f]{Origin unit chart\\explicitO=(0,0,1,0)};
+\node(g)[below=of o,dashed]{Global smooth normalization\\descent/dual/End inference};
+\draw[<->](f)--node[above,draw=none,font=\scriptsize]{exact transition}(o);\draw[->,dashed](o)--(g);
+\end{tikzpicture}\end{center}
+\noindent\textbf{Executable controls.} GP checks formal source series through order15, F(0)=1, unit-root/log-exp/root/norm identities, Jacobian minor, all eligible saved-point transitions and exact round trips. X=0/C=0 remain finite-chart points and are counted as excluded from the overlap. Per context a nonroot and a nontrivial Kummer branch with wrong descent norm must fail. Fixed4 degree3,60 degree19 and1 degree80 contexts; no unexecuted count is a result. Copier30s/GP120s,2GiB VM/512MB stack. Preserve all failures before correction. [pcc:unverified]
+\newpage
+\section*{Typed global argument to audit, not a consequence of truncated series}
+\begin{enumerate}
+\item \textbf{Connected cover.} Over the algebraic closure, nonzero prime-order K and $\operatorname{div}(f)=\ell([K]-[O])$ imply f is not an ellth power: otherwise $[K]-[O]$ is principal. For prime ell and characteristic not ell, the Kummer extension has degree ell. This uses the genus1 Picard identification, not just a numerical norm value.
+\item \textbf{Normalization and genus.} Every valuation of f is divisible by ell. Over an algebraically closed field of characteristic prime to ell, the normalized cover is tame unramified; Riemann--Hurwitz gives genus1. The unit branch $Zt=1$ supplies a point overO. Normalization, rather than the naive singular affine equations alone, is essential.
+\item \textbf{Quadratic descent.} Normalized functions satisfy $f(X,Y)f(X,-Y)=-(X-x_K)^\ell$. The lift $(X,Y,Z)\mapsto(X,-Y,-(X-x_K)/Z)$ has order2 and fixes the chosen origin branch. Twisting by this involution gives the displayed d-model; after base extension the norm relation recovers the other complex equation. Audit component/smooth-completion identification; local-series tests alone do not do this.
+\item \textbf{Dual orientation and kernel.} For pointed projection $\pi:C\to T$, $\operatorname{div}_C Z=\pi^*([K]-[O])$. Thus the classK lies in the kernel of Picard pullback. Under Abel--Jacobi this is the dual isogeny $\widehat\pi:T\to C$; prime degree identifies its kernel. Quadratic twisting gives $E\to C_d$ with projection composite $[\ell]$. The Fp norm-root evaluator equals this map only after uniqueness of the rational fibre is established; its field-power code is not itself a global degree-ell formula over the algebraic closure.
+\item \textbf{Rational fibre and subgroup.} The twist acts by inversion on the ell-kernel, giving no nontrivial rational kernel for odd ell. Projection is bijective on rational points; an existing normalized cover point over $[\ell]P$ is the dual image. For chosen q coprime to ell, inverse transfer uses ell-inverse modulo q. Input membership/setup/transfer/recovery must be charged in any endpoint solver.
+\item \textbf{Ordinary End order.} The actual source has maximal CM19 order and $D_\pi=-19\ell^2$. Isogeny preserves trace, so target conductors can only be1 or ell. If the target were maximal, conjugating its maximal order across the isogeny would preserve the source kernel. The retained non-CM-stable CM5 witness contradicts that. This inference requires the preceding exact quotient/kernel identification, not merely the source Frobenius discriminant.
+\end{enumerate}
+\noindent\textbf{Status.} These are explicit proof obligations/inferences for review, not a newly formalized theorem or target-conductor promotion. The executable check here establishes only its declared origin/overlap/local-series properties if it passes. Conventional Weierstrass coefficients/coordinate conversion, full compact quotient certification and matched endpoint ECDLP remain open. [pcc:unverified]
+
+\medskip\noindent\textbf{Primary links.} README links normalized Miller (MITLecture23/Miller--Stoll1010.3334), normalized-root covers (Ambro1310.3951v2 §2B/2C), Kummer (Stacks03PK), duality (MITLecture6 §6.3) and ordinary order inclusion (MITLecture13). Picard orientation also has a secondary Lheem/Fresan note, explicitly identified as such. KB unavailable; no novelty claim. The source/success manifests bind actual fixtures; diagrams are editable TikZ and source-linked. Owner-authorized Git custody, no localS3upload/full-root-green claim.
+\end{document}

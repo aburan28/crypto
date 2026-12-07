@@ -1,0 +1,15 @@
+{
+  "action": "Push every commit the PR needs before gh pr create: the package and a session-log entry that does not depend on the PR number. A draft can be marked ready by an automation acting as the owner within about two minutes and merged in under a minute, before CI finishes. Put the PR number in a later entry or commit.",
+  "created": "2026-12-05T02:56:16Z",
+  "evidence": [
+    "https://github.com/isogeny-labs/crypto/pull/6900/timeline",
+    "https://github.com/isogeny-labs/crypto/pull/6902"
+  ],
+  "kind": "lesson",
+  "schema": "crypto.lesson/v1",
+  "scope": [
+    "*"
+  ],
+  "trigger": "Opening a pull request in isogeny-labs/crypto, draft or not, where AGENTS.md says auto-merge is already enabled when the PR is opened",
+  "why": "Generalises L-ff541a0087de (scope ic-autolab, session enabled auto-merge itself) to every runtime. Here an automation made the draft ready; main has no required status checks, so nothing holds the merge for CI."
+}

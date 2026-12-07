@@ -2848,7 +2848,7 @@ impl Lines {
 }
 
 /// `A`, `Aᵀ` and the modulus data of one system.
-struct Sys {
+pub(super) struct Sys {
     r: u64,
     bar: u64,
     a: Lines,
@@ -2857,7 +2857,7 @@ struct Sys {
 }
 
 impl Sys {
-    fn new(rows: &[Row], ncols: usize, r: u64, transpose: bool) -> Sys {
+    pub(super) fn new(rows: &[Row], ncols: usize, r: u64, transpose: bool) -> Sys {
         let a = Lines::build(rows.iter().map(|x| x.0.as_slice()), r);
         let at = transpose.then(|| {
             let mut cols: Vec<Vec<(u32, u64)>> = vec![Vec::new(); ncols];
@@ -2878,14 +2878,14 @@ impl Sys {
     }
 
     /// `y = A x`, counted as `mat_vec`.
-    fn mat_vec(&self, x: &[u64], y: &mut [u64], nat: &mut Nat) {
+    pub(super) fn mat_vec(&self, x: &[u64], y: &mut [u64], nat: &mut Nat) {
         self.a.apply(x, y, self.r, self.bar, None);
         nat.add += self.a.tot_len;
         nat.mul += self.a.tot_nonu;
     }
 
     /// `z = Aᵀ y`, counted as `mat_t_vec` (rows with `y = 0` are not charged).
-    fn mat_t_vec(&self, y: &[u64], z: &mut [u64], nat: &mut Nat) {
+    pub(super) fn mat_t_vec(&self, y: &[u64], z: &mut [u64], nat: &mut Nat) {
         let at = self.at.as_ref().expect("transpose built");
         at.apply(y, z, self.r, self.bar, None);
         let (mut add, mut mul) = (0u64, 0u64);
@@ -2900,7 +2900,7 @@ impl Sys {
     }
 
     /// `out = AᵀDA v`, counted as `m_apply`.
-    fn m_apply(
+    pub(super) fn m_apply(
         &self,
         d: (&[u64], &[u64]),
         v: &[u64],
@@ -2915,12 +2915,12 @@ impl Sys {
     }
 }
 
-fn diag_shoup(d: &[u64], r: u64) -> Vec<u64> {
+pub(super) fn diag_shoup(d: &[u64], r: u64) -> Vec<u64> {
     d.iter().map(|&x| shoup_pre(x, r)).collect()
 }
 
 /// Berlekamp–Massey, as `ic_control`'s, with `u128` dot products.
-fn berlekamp_massey(s: &[u64], r: u64, nat: &mut Nat) -> Vec<u64> {
+pub(super) fn berlekamp_massey(s: &[u64], r: u64, nat: &mut Nat) -> Vec<u64> {
     let mut c = vec![1u64];
     let mut b = vec![1u64];
     let mut l = 0usize;

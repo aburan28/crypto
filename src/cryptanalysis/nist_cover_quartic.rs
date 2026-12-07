@@ -65,19 +65,20 @@
 
 use crate::cryptanalysis::smith_canonical as sc;
 use crate::cryptanalysis::smith_prop24 as sp;
+use crate::prime_hyperelliptic::genus3_quadratic_source_coefficients;
+use num_bigint::BigUint;
 
 /// Ascending coefficients `[c0..c7]` of `f(u)` for `H_gamma`, monic degree 7.
 pub fn cover_f(p: u64, a: u64, b: u64, gamma: u64) -> Vec<u64> {
-    let m = |x: u128| (x % p as u128) as u64;
-    let g = gamma as u128;
-    let a = a as u128;
-    let g2 = m(g * g);
-    let g3 = m(g * g2 as u128);
-    let c1 = g3;
-    let c3 = m(3 * g2 as u128 + a * g);
-    let c4 = b % p;
-    let c5 = m(3 * g + a);
-    vec![0, c1, 0, c3, c4, c5, 0, 1]
+    genus3_quadratic_source_coefficients(
+        &BigUint::from(p),
+        &BigUint::from(a),
+        &BigUint::from(b),
+        &BigUint::from(gamma),
+    )
+    .into_iter()
+    .map(|coefficient| coefficient.to_u64_digits().first().copied().unwrap_or(0))
+    .collect()
 }
 
 /// A minimal affine elliptic curve `y^2 = x^3 + a x + b` over `F_p`.
