@@ -498,3 +498,39 @@ Closed on rho-class; this measurement *quantifies* the distribution
 mode, not discovering a structural break.
 
 [pcc:unverified]
+## 19. Per-curve rho averages, 20 trials each (2026-12-07)
+
+The §17 multi-curve measurement used only **5 trials per curve**, which
+showed apparent 4× curve-to-curve variance in averages. The §18
+histogram showed however that within a fixed curve, the rho *mode* is
+strongly concentrated around 9–10× √n.
+
+This §19 measurement re-tests curve-dependence with **20 trials per
+curve**, on 5 distinct prime-order curves at p=65521.
+
+| curve b | n bits | mean ops | median | min | max | capped | mean / √n |
+|---|---|---|---|---|---|---|---|
+| 3 | 17 | 2446 | 2346 | 1155 | 4757 | 0 | 9.55× |
+| 4 | 17 | 2517 | 2172 | 668 | 7333 | 1 | 9.80× |
+| 6 | 17 | 2348 | 2234 | 377 | 5803 | 1 | 9.17× |
+| 10 | 16 | 2545 | 2417 | 762 | 4802 | 2 | 9.97× |
+| 14 | 17 | 1994 | 2009 | 738 | 3551 | 0 | 7.79× |
+
+**Per-curve mean / √n spread: 7.79× → 9.97× — within ~30% of each
+other**, much tighter than the §17 measurement's apparent 4× spread.
+
+**Honest verdict.** §17's apparent curve-dependent variance was within
+the trial-to-trial noise. With 20 trials per curve, the per-curve
+averages are *consistent across curves* and sit in [7.8×, 10×] √n.
+This confirms the standing-loop ρ-class call: rho op-count is robustly
+`~9× √n` across curves, and the §18 histogram clustered mode is
+representative.
+
+Capped runs (1 M-step) appear in 4 / 100 trials; absence on b=3 and b=14
+shows it's not *every* curve. With 100 trials, ~96% converged inside
+1M steps.
+
+Closed on ρ-class; this measurement *quantifies* the per-curve
+average more reliably than §17.
+
+[pcc:unverified]
