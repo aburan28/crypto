@@ -446,6 +446,10 @@ fn strict_field_row_with_odd_declared_order_is_tested_injective() {
     let finding = &report["curves"][0];
     assert_eq!(finding["status"], json!("verified_over_declared_field"));
     assert_eq!(
+        finding["subfield_descent"],
+        json!("not_applicable_no_proper_subfield")
+    );
+    assert_eq!(
         finding["subgroup_transfer"],
         json!("tested_injective_odd_order")
     );
@@ -472,6 +476,10 @@ fn even_declared_order_stays_not_tested() {
     let report = catalog(input.to_string().as_bytes()).unwrap();
     let finding = &report["curves"][0];
     assert_eq!(finding["status"], json!("verified_over_declared_field"));
+    assert_eq!(
+        finding["subfield_descent"],
+        json!("not_applicable_no_proper_subfield")
+    );
     assert_eq!(finding["subgroup_transfer"], json!("not_tested"));
     assert!(finding["subgroup_transfer_evidence"].is_null());
 }
@@ -487,6 +495,10 @@ fn inconsistent_declared_generator_is_recorded_not_fatal() {
     let report = catalog(input.to_string().as_bytes()).unwrap();
     let finding = &report["curves"][0];
     assert_eq!(finding["status"], json!("verified_over_declared_field"));
+    assert_eq!(
+        finding["subfield_descent"],
+        json!("not_applicable_no_proper_subfield")
+    );
     assert_eq!(finding["subgroup_transfer"], json!("not_tested"));
     assert_eq!(
         finding["subgroup_transfer_evidence"]["status"],
@@ -510,6 +522,10 @@ fn fp224_row_certifies_via_its_consistent_representation() {
     let report = catalog(input.to_string().as_bytes()).unwrap();
     let finding = &report["curves"][0];
     assert_eq!(finding["status"], json!("verified_over_declared_field"));
+    assert_eq!(
+        finding["subfield_descent"],
+        json!("not_applicable_no_proper_subfield")
+    );
     assert_eq!(
         finding["subgroup_transfer"],
         json!("tested_injective_odd_order_probable_field")
@@ -546,6 +562,10 @@ fn p256_declared_generator_transfer_is_tested_probable_field() {
     let finding = &report["curves"][0];
     assert_eq!(finding["status"], json!("verified_over_declared_field"));
     assert_eq!(
+        finding["subfield_descent"],
+        json!("not_applicable_no_proper_subfield")
+    );
+    assert_eq!(
         finding["subgroup_transfer"],
         json!("tested_injective_odd_order_probable_field")
     );
@@ -573,4 +593,18 @@ fn p256_declared_generator_transfer_is_tested_probable_field() {
         json!("115792089210356248762697446949407573529996955224135760342422259061068512044369")
     );
     assert_eq!(ev["declared_subgroup"]["order_parity"], json!("odd"));
+}
+
+#[test]
+fn binary_rows_keep_subfield_descent_not_tested() {
+    // GF(2^3) has the proper subfield GF(2), so the subfield-descent route
+    // exists for a binary cover and is untested: the row keeps not_tested
+    // while its geometry still verifies.
+    let row = row(binary(0xb, 1, 1));
+    let input = json!({"schema_version":1,"curves":[row]});
+    let report = catalog(input.to_string().as_bytes()).unwrap();
+    let finding = &report["curves"][0];
+    assert_eq!(finding["status"], json!("verified_over_declared_field"));
+    assert_eq!(finding["subfield_descent"], json!("not_tested"));
+    assert_eq!(finding["subgroup_transfer"], json!("not_tested"));
 }
