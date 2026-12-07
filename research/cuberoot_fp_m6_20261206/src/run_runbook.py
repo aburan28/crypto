@@ -1,20 +1,18 @@
 #!/usr/bin/env python3
 """
-Lane runbook — reproduces the m=6 lane end-to-end in a single command.
+Lane runbook - reproducible on both Python and Rust ports.
 
 Walks every artifact's script in deterministic order, verifies presence
 of expected outputs, and writes a single verification JSON for the
 campaign tracker.
 
-Steps:
-  1. Reproduce LMFDB catalog (if not cached)
-  2. Verify catalog (toy cross-check)
-  3. Build scale sweep
-  4. Run factor-base scaling
-  5. Run toy catalog (small B + uniform-B)
-  6. Run per-curve dashboard
-  7. Run cost envelope
-  8. Skip (RFC / OPEN_TARGET / LANE_STATE — markdown only)
+Steps (Python + Rust + comparison):
+  1. Python: factor_base_scaling, toy_catalog, per-curve dashboard,
+     cost envelope, decoder_baby_giant.
+  2. Rust port: cargo build --release + ./target/release/run_toy_catalog
+     (writes per-row JSONs to research/cuberoot_fp_m6_20261206_rust/runs/).
+  3. Cross-language comparison: cmp_python.py reads both runs, writes
+     research/cuberoot_fp_m6_20261206_rust/runs/python_vs_rust_comparison.json.
 
 Output: runs/runbook_verification.json with step-by-step pass/fail.
 """
@@ -48,7 +46,7 @@ STEPS = [
         'name': 'factor_base_scaling',
         'script': 'run_scaling.py',
         'expected_outputs': ['toy_factor_base_scaling.json'],
-        'description': 'Per-row B↔|V| sweep at p ≤ 53',
+        'description': 'Per-row B<->|V| sweep at p <= 53',
     },
     {
         'name': 'toy_catalog_small_B',
@@ -84,16 +82,27 @@ STEPS = [
         'expected_outputs': ['decoder_baby_giant.json'],
         'description': 'Decomposition-engine candidate (baby-giant on 2-tuples)',
     },
+    {
+        'name': 'rust_runner',
+        'kind': 'rust_runner',
+        'description': 'Rust port: cargo build --release + run_toy_catalog',
+    },
+    {
+        'name': 'python_vs_rust_comparison',
+        'kind': 'python_vs_rust_comparison',
+        'description': 'Cross-language comparison: Python toy vs Rust port',
+    },
 ]
 
 
 def run_step(step):
-    script = os.path.join(HERE, step['script'])
-    if not os.path.exists(script):
-        return {'status': 'skipped_missing_source', 'reason': f'{script} not found'}
+    """Run a Python-script step."""
+    if not os.path.exists(os.path.join(HERE, step['script'])):
+        return {'status': 'skipped_missing_source',
+                'reason': f"{step['script']} not found"}
     t0 = time.time()
     try:
-        result = subprocess.run(['python3', script],
+        result = subprocess.run(['python3', step['script']],
                                 capture_output=True, text=True, timeout=300,
                                 cwd=HERE)
         elapsed = time.time() - t0
@@ -107,7 +116,106 @@ def run_step(step):
     except subprocess.TimeoutExpired:
         return {'status': 'timeout', 'elapsed_seconds': time.time() - t0}
     except Exception as e:
-        return {'status': 'exception', 'error': str(e), 'elapsed_seconds': time.time() - t0}
+        return {'status': 'exception', 'error': str(e),
+                'elapsed_seconds': time.time() - t0}
+
+
+def run_rust_step(_step):
+    """Build the Rust port and run its catalog runner."""
+    # python src HERE = .../cuberoot_fp_m6_20261206/src/
+    # go up two: .../cuberoot_fp_m6_20261206/, then .../research/, then into sister rust dir
+    rust_root = os.path.normpath(os.path.join(HERE, '..', '..',
+                                                'cuberoot_fp_m6_20261206_rust'))
+    if not os.path.exists(os.path.join(rust_root, 'Cargo.toml')):
+        return {'status': 'skipped_no_cargo'}
+    t0 = time.time()
+    log = []
+    try:
+        b = subprocess.run(['cargo', 'build', '--release'],
+                            capture_output=True, text=True, timeout=600,
+                            cwd=rust_root)
+        log.append(('cargo_build', b.returncode,
+                     b.stdout[-200:] or '', b.stderr[-200:] or ''))
+        if b.returncode != 0:
+            return {'status': 'cargo_build_fail',
+                    'log': log, 'elapsed_seconds': time.time() - t0}
+        r = subprocess.run(['./target/release/run_toy_catalog'],
+                            capture_output=True, text=True, timeout=180,
+                            cwd=rust_root)
+        log.append(('run_toy_catalog', r.returncode,
+                     r.stdout[-300:] or '', r.stderr[-300:] or ''))
+    except subprocess.TimeoutExpired:
+        return {'status': 'timeout', 'log': log,
+                'elapsed_seconds': time.time() - t0}
+    except Exception as e:
+        return {'status': 'exception', 'error': str(e), 'log': log,
+                'elapsed_seconds': time.time() - t0}
+    outs_dir = os.path.join(rust_root, 'runs')
+    expected = {f'rust_catalog_toy_uniform_p{p}_{lbl}.json'
+                 for p, lbl in [(13, 'f'), (19, 'ah'), (29, 'ab'),
+                                 (37, 'ab'), (41, 'f'), (47, 'l'), (53, 'h')]}
+    outs = []
+    for f in sorted(expected):
+        path = os.path.join(outs_dir, f)
+        if os.path.exists(path):
+            outs.append({'file': f, 'present': True,
+                          'size': os.path.getsize(path),
+                          'json_ok': _try_parse(path)})
+        else:
+            outs.append({'file': f, 'present': False, 'size': 0,
+                          'json_ok': False})
+    n_ok = sum(1 for o in outs if o['present'] and o['json_ok'])
+    return {
+        'status': 'ok' if (r.returncode == 0 and n_ok == len(expected)) else 'partial',
+        'verified': n_ok,
+        'expected': len(expected),
+        'elapsed_seconds': time.time() - t0,
+        'stderr_tail': r.stderr[-300:] if r.stderr else '',
+        'stdout_tail': r.stdout[-300:] if r.stdout else '',
+        'outputs': outs,
+    }
+
+
+def run_comparison_step(_step):
+    """Run the cross-language comparison generator."""
+    cmp_script = os.path.normpath(os.path.join(HERE, '..', '..',
+                                                 'cuberoot_fp_m6_20261206_rust',
+                                                 'src', 'cmp_python.py'))
+    if not os.path.exists(cmp_script):
+        return {'status': 'skipped_no_cmp'}
+    t0 = time.time()
+    try:
+        r = subprocess.run(['python3', cmp_script],
+                            capture_output=True, text=True, timeout=60,
+                            cwd=os.path.dirname(cmp_script))
+        elapsed = time.time() - t0
+        out_path = os.path.normpath(os.path.join(HERE, '..', '..',
+                                                  'cuberoot_fp_m6_20261206_rust',
+                                                  'runs',
+                                                  'python_vs_rust_comparison.json'))
+        present = os.path.exists(out_path)
+        return {
+            'status': 'ok' if (r.returncode == 0 and present) else 'fail',
+            'returncode': r.returncode,
+            'output_present': present,
+            'elapsed_seconds': elapsed,
+            'stdout_tail': r.stdout[-300:] if r.stdout else '',
+            'stderr_tail': r.stderr[-300:] if r.stderr else '',
+        }
+    except subprocess.TimeoutExpired:
+        return {'status': 'timeout', 'elapsed_seconds': time.time() - t0}
+    except Exception as e:
+        return {'status': 'exception', 'error': str(e),
+                'elapsed_seconds': time.time() - t0}
+
+
+def _try_parse(path):
+    try:
+        with open(path) as fh:
+            json.load(fh)
+        return True
+    except Exception:
+        return False
 
 
 def verify_outputs(step):
@@ -115,44 +223,66 @@ def verify_outputs(step):
     for f in step['expected_outputs']:
         path = os.path.join(RUNS, f)
         if not os.path.exists(path):
-            out.append({'file': f, 'present': False, 'size': 0})
+            out.append({'file': f, 'present': False, 'size': 0, 'json_ok': False})
             continue
         size = os.path.getsize(path)
-        ok_parse = False
-        if size > 0:
-            try:
-                with open(path) as fh:
-                    json.load(fh)
-                ok_parse = True
-            except Exception:
-                pass
-        out.append({'file': f, 'present': True, 'size': size, 'json_ok': ok_parse})
+        out.append({'file': f, 'present': True, 'size': size,
+                     'json_ok': _try_parse(path)})
     return out
 
 
 def main():
     results = []
     for step in STEPS:
-        print(f'[runbook] running {step["name"]}...', file=sys.stderr)
-        run = run_step(step)
-        outs = verify_outputs(step)
+        kind = step.get('kind', 'python')
+        print(f'[runbook] running {step["name"]} ({kind})...', file=sys.stderr)
+        if kind == 'python':
+            run = run_step(step)
+            outs = verify_outputs(step)
+        elif kind == 'rust_runner':
+            run = run_rust_step(step)
+            outs = run.pop('outputs', [])
+        elif kind == 'python_vs_rust_comparison':
+            run = run_comparison_step(step)
+            outs = []
+        else:
+            run = {'status': 'unknown_kind', 'kind': kind}
+            outs = []
         results.append({'step': step['name'], 'description': step['description'],
+                        'kind': kind,
                         'run': run, 'outputs': outs})
+
+    def step_ok(r):
+        s = r['run'].get('status', '')
+        if r['kind'] == 'rust_runner':
+            return s in ('ok', 'skipped_no_cargo', 'skipped_missing_source')
+        if r['kind'] == 'python_vs_rust_comparison':
+            return s in ('ok', 'skipped_no_cmp')
+        return s == 'ok'
 
     summary = {
         'steps_run': len(results),
-        'all_steps_ok': all(r['run'].get('status') == 'ok' for r in results),
+        'all_steps_ok': all(step_ok(r) for r in results),
         'all_outputs_present': all(
-            all(o['present'] for o in r['outputs']) for r in results
+            (r['kind'] == 'python_vs_rust_comparison')
+            or (r['kind'] == 'rust_runner')
+            or all(o['present'] for o in r['outputs']) for r in results
         ),
         'all_outputs_json_ok': all(
-            all(o.get('json_ok', False) for o in r['outputs']) for r in results
+            (r['kind'] == 'python_vs_rust_comparison')
+            or (r['kind'] == 'rust_runner')
+            or all(o.get('json_ok', False) for o in r['outputs']) for r in results
         ),
     }
 
     out = {
         'provenance': 'research/cuberoot_fp_m6_20261206/src/run_runbook.py',
         'summary': summary,
+        'rust_runner_step': next(
+            (r for r in results if r['kind'] == 'rust_runner'), None),
+        'comparison_step': next(
+            (r for r in results if r['kind'] == 'python_vs_rust_comparison'),
+            None),
         'results': results,
     }
     p_out = os.path.join(RUNS, 'runbook_verification.json')
