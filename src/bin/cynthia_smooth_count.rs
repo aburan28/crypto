@@ -77,8 +77,8 @@ struct VerifiedCurveRow {
     a: i64,
     b: i64,
     r: u64,
-    #[serde(default = "default_gen")]
-    gen: Vec<u64>,
+    #[serde(default = "default_gen", rename = "gen")]
+    _gen: Vec<u64>,
     #[serde(rename = "lmfdb_label")]
     lmfdb_label: String,
     #[serde(default, rename = "lmfdb_trace_t")]
@@ -220,7 +220,7 @@ fn search_cynthia_triples(x: u64, p: u64, b0: i64) -> Option<(i64, i64, i64)> {
 
 /// `is_qr(rhs, p)`: Euler's residue test.
 fn is_qr(rhs: u64, p: u64) -> bool {
-    if rhs % p == 0 {
+    if rhs.is_multiple_of(p) {
         return false; // rhs == 0 ≠ QR (separate case in tau_p)
     }
     pow_mod_pos(rhs, (p - 1) / 2, p) == 1
@@ -291,8 +291,8 @@ fn run() -> Result<ExitCode, String> {
     let mut stdin = String::new();
     std::io::Read::read_to_string(&mut std::io::stdin(), &mut stdin)
         .map_err(|e| format!("read stdin: {e}"))?;
-    let cat: CatalogFile = serde_json::from_str(&stdin)
-        .map_err(|e| format!("parse catalog: {e}"))?;
+    let cat: CatalogFile =
+        serde_json::from_str(&stdin).map_err(|e| format!("parse catalog: {e}"))?;
     let b0 = DEFAULT_B0;
     let c = DEFAULT_C;
 
@@ -417,7 +417,10 @@ mod tests {
         // x = 5 at p = 13 should have a cynthia-smooth triple at B_0 = 32.
         // Try (d1, d2, d3) = (2, 2, 1): 2^2 + 1 = 5 mod 13 ✓
         let triple = search_cynthia_triples(5, 13, 32);
-        assert!(triple.is_some(), "x=5 at p=13 must have cynthia representation");
+        assert!(
+            triple.is_some(),
+            "x=5 at p=13 must have cynthia representation"
+        );
         let (d1, _d2, d3) = triple.unwrap();
         assert!(d1.abs() >= 2 && d1.abs() <= 32);
         assert!(d3.abs() <= 32);
