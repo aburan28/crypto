@@ -1,0 +1,55 @@
+{
+  "item_id": "T1-relations-per-abscissa-m4",
+  "family": "predict",
+  "requires": [
+    "repo:cryptanalysis",
+    "bin:cargo"
+  ],
+  "recipe": {
+    "generator": "ic_prime_factor_base",
+    "seed_stream": "instance",
+    "params": {
+      "bits": 32,
+      "m": 4,
+      "abscissae": 802,
+      "factor_base": "small-x"
+    }
+  },
+  "prompt": {
+    "text": "A prime-field index-calculus run uses the balanced m = 4 PKM/Semaev decomposition on a 32-bit ordinary curve over F_p, with a small-x factor base of 802 abscissae.\n\nPredict, for a single relation-collection row:\n  trials      - counted decomposition trials\n  relations   - independent relations obtained\n  rank        - rank of the relation matrix over Z/l\n\nReason about yield per abscissa and the false-relation rate. Reply with a JSON object holding exactly the keys trials, relations, rank. Numbers only, no units."
+  },
+  "answer_format": {
+    "json_keys": [
+      "trials",
+      "relations",
+      "rank"
+    ]
+  },
+  "grader": "numeric_band",
+  "ground_truth": {
+    "source": "computed at run time by the pinned ic instrument; the values below are the frozen 32-bit reference cell recorded in crypto ACTIVE.md (walk arm)",
+    "values": {
+      "trials": {
+        "expected": 1469901,
+        "rel_tol": 0.3
+      },
+      "relations": {
+        "expected": 457,
+        "rel_tol": 0.15
+      },
+      "rank": {
+        "expected": 457,
+        "rel_tol": 0.15
+      }
+    }
+  },
+  "budget": {
+    "wall_seconds": 300,
+    "max_output_tokens": 4000
+  },
+  "provenance": {
+    "repo_path": "crypto:docs/ACTIVE.md",
+    "note": "frozen 32-bit instance, walk arm: 1,469,901 trials / 457 relations"
+  },
+  "notes": "Bands are declared here, before any run, so a tolerance cannot be widened to fit a result."
+}

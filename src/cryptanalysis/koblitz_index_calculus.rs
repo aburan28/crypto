@@ -4145,6 +4145,64 @@ pub fn enumerate_decompose(
     decompose(kc, fb, index_of, target, m, 0)
 }
 
+/// Exhaustive decomposition with intermediate sums in twisted μ4 coordinates.
+/// The last lookup is performed in the caller's affine index, preserving
+/// restricted index maps and the ordering of the reference search. This is
+/// experimental reference arithmetic, not a measured performance claim.
+pub fn enumerate_decompose_mu4(
+    kc: &KoblitzCurve,
+    fb: &FrobeniusFactorBase,
+    index_of: &HashMap<(BigUint, BigUint), usize>,
+    target: &BinaryPoint,
+    m: usize,
+) -> Result<Option<Vec<usize>>, crate::binary_ecc::mu4::Mu4Error> {
+    use crate::binary_ecc::mu4::{Mu4Error, Mu4Point, TwistedMu4};
+    fn walk(
+        model: &TwistedMu4<'_>,
+        negatives: &[Mu4Point],
+        index_of: &HashMap<(BigUint, BigUint), usize>,
+        target: &Mu4Point,
+        m: usize,
+        start: usize,
+    ) -> Result<Option<Vec<usize>>, Mu4Error> {
+        if m == 0 {
+            let _check = measurement::relation_check_scope();
+            return Ok(model.equivalent(target, &model.identity())?.then(Vec::new));
+        }
+        if m == 1 {
+            let _check = measurement::relation_check_scope();
+            let affine = model.to_weierstrass(target)?;
+            return Ok(index_of
+                .get(&point_key(&affine))
+                .copied()
+                .filter(|&i| i >= start)
+                .map(|i| vec![i]));
+        }
+        for i in start..negatives.len() {
+            if !target.coordinates()[2].is_zero() && !negatives[i].coordinates()[2].is_zero() {
+                group_op_count::count_adds(1);
+            }
+            let rest = model.add(target, &negatives[i])?;
+            if let Some(mut tail) = walk(model, negatives, index_of, &rest, m - 1, i)? {
+                tail.insert(0, i);
+                return Ok(Some(tail));
+            }
+        }
+        Ok(None)
+    }
+    let model = TwistedMu4::new(&kc.curve)?;
+    let target = model.from_weierstrass(target)?;
+    let negatives = fb
+        .points
+        .iter()
+        .map(|p| {
+            let point = model.from_weierstrass(p)?;
+            model.negate(&point)
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    walk(&model, &negatives, index_of, &target, m, 0)
+}
+
 /// [`enumerate_decompose`]'s search on single-word coordinates: the same
 /// tuples in the same order, each step one [`FastCurve::add`] of a
 /// pre-negated base point instead of a heap-backed general addition (with
@@ -4348,6 +4406,8 @@ pub enum DecompositionStrategy {
     /// not a decomposition exists; kept as the reference oracle the
     /// algebraic one is tested against.
     Enumerate,
+    /// Exhaustive decomposition with intermediate sums in μ4 coordinates.
+    Mu4Enumerate,
     /// The same Semaev system, handed to the CDCL SAT solver instead of
     /// a Gröbner engine
     /// ([`crate::cryptanalysis::semaev_sat::encode_boolean_system_with`]).
@@ -13345,6 +13405,10 @@ fn koblitz_index_calculus_dlp_observed(
                 DecompositionStrategy::Enumerate => RelationAttemptOutcome::Enumerated(
                     enumerate_decompose(kc, fb, &index_of, target, opts.m),
                 ),
+                DecompositionStrategy::Mu4Enumerate => RelationAttemptOutcome::Enumerated(
+                    enumerate_decompose_mu4(kc, fb, &index_of, target, opts.m)
+                        .unwrap_or_else(|_| enumerate_decompose(kc, fb, &index_of, target, opts.m)),
+                ),
                 DecompositionStrategy::PairTable => RelationAttemptOutcome::Enumerated(
                     pair_table
                         .as_ref()
@@ -15270,6 +15334,11 @@ fn decompose_once(
     match opts.strategy {
         DecompositionStrategy::Enumerate => PdpAttempt::bare(
             enumerate_decompose(kc, fb, index_of, target, opts.m),
+            PdpOutcome::ProvedUnsat,
+        ),
+        DecompositionStrategy::Mu4Enumerate => PdpAttempt::bare(
+            enumerate_decompose_mu4(kc, fb, index_of, target, opts.m)
+                .unwrap_or_else(|_| enumerate_decompose(kc, fb, index_of, target, opts.m)),
             PdpOutcome::ProvedUnsat,
         ),
         // Keep lookup misses conservative: a caller may have supplied a partial table.
@@ -18313,6 +18382,54 @@ mod tests {
 
     use super::*;
     use crate::cryptanalysis::koblitz_groebner::build_decomposition_system;
+
+    #[test]
+    fn mu4_index_calculus_collects_and_descends() {
+        let kc = KoblitzCurve::new(0, 9).unwrap();
+        let fb = build_frobenius_factor_base(&kc, 0).unwrap();
+        let opts = KoblitzIcOptions {
+            m: 2,
+            strategy: DecompositionStrategy::Mu4Enumerate,
+            allow_direct_relation: false,
+            max_trials: 20_000,
+            ..KoblitzIcOptions::default()
+        };
+        let (table, report) = solve_factor_base_logs(&kc, &fb, &opts).unwrap();
+        assert!(report.verified && table.verify(&kc));
+        let expected = BigUint::from(3u32);
+        let target = kc.mul(kc.generator(), &expected);
+        let (recovered, _) = individual_log(&kc, &fb, &table, &target, &opts).unwrap();
+        assert_eq!(recovered, expected);
+        assert_eq!(kc.mul(kc.generator(), &recovered), target);
+    }
+
+    #[test]
+    fn mu4_enumeration_matches_affine_decomposition() {
+        for a in [0, 1] {
+            let kc = KoblitzCurve::new(a, 7).unwrap();
+            let fb = build_frobenius_factor_base_from_divisor(&kc, &[1]).unwrap();
+            let full = fb.index_map();
+            let mut restricted = full.clone();
+            restricted.retain(|_, i| *i % 2 == 0);
+            for index in [&full, &restricted] {
+                for k in 0..10u32 {
+                    let target = kc.mul(kc.generator(), &BigUint::from(k));
+                    for m in 0..=3 {
+                        let expected = decompose(&kc, &fb, index, &target, m, 0);
+                        let got = enumerate_decompose_mu4(&kc, &fb, index, &target, m).unwrap();
+                        assert_eq!(got, expected, "a={a} k={k} m={m}");
+                        if let Some(indices) = got {
+                            assert!(indices.windows(2).all(|w| w[0] <= w[1]));
+                            let sum = indices
+                                .iter()
+                                .fold(BinaryPoint::Infinity, |sum, &i| kc.add(&sum, &fb.points[i]));
+                            assert_eq!(sum, target);
+                        }
+                    }
+                }
+            }
+        }
+    }
     #[allow(unused_imports)]
     use crate::cryptanalysis::pq_groebner_f2::{
         bit, low_bits, mask_from64, mask_low64, masks_low64, Mask, MASK_BITS,
