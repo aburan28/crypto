@@ -1,0 +1,55 @@
+# Rust interpolation power-cache experiment
+
+The candidate caches powers of each coordinate while constructing the
+interpolation matrix for the split-domain solver. The baseline is the current
+optimized split-domain library function. The experimental copy and the paired
+runner are isolated from production until a correctness and cost comparison
+supports a change. The baseline is compiled in the library and the candidate
+in the example, so compilation and code placement may affect the result.
+
+## Frozen panel and comparison
+
+The 20-system panel is fixed before its first solver replay and profile. It
+uses the five prime fields 4099, 8191, 65519, 2147483647 and 4294967291,
+with domain widths 4, 6, 8 and 11, one seed for each cell, and S4 inputs
+generated from the curve `y² = x³ + x + 1`. The Rust generator checks a
+nondegenerate planted relation. The public seed for a cell is the unsigned
+big-endian integer in the first eight bytes of SHA-256 over the exact ASCII
+string, without a newline,
+`split-domain-powercache-confirm-v1|master=26c7d15a08e493bf|prime=P|width=W|replicate=0|stream=fixture`.
+P and W are decimal. SplitMix64 and the remaining generation details are in
+`generate.rs`; `manifest.rs` produces the complete seed table.
+
+| File | SHA-256 |
+| --- | --- |
+| `manifest.rs` | `7bd63ee33b845f4e58c0c276876b2e1c1b8670fd8987013d0750eb04a09f88fe` |
+| `seeds.tsv` | `bb0a0b545094255be0a4c82751629cb07c458bb5c0acd83656b9abb6ba563d71` |
+| `generate.rs` | `915f38dab242d1ad3bd0aad32ec9fb144298051505df271c41f15628e815a884` |
+| `fixtures.tsv` | `5a2794b97a56036d8935fd3d5f845168d076a6e618b9c718ccdf7e6f01cbdc7d` |
+| `powercache.rs` | `2b8899a9727738c55c0d09979b5d9c1cc4c85b530775ff4980328fb628584a10` |
+| `examples/split_domain_powercache_bench.rs` | `6ab563bb736461369b06219cb38fecbfe0d28cccc02d1921d5a720d138ff8c81` |
+
+The initial local profiling binary is SHA-256
+`36392eefc922128663f4b1dfd91ddcb65755d858b48aa0e37855cf8103e3dca0`.
+It was built with rustc 1.100.1, `-C opt-level=3`, and a prebuilt production
+library with SHA-256
+`ad35fa4cc0a5e1bd31bf2a3759ef57cf3261c4bdbcb1a5c049b50d52c634f22a`.
+The prebuilt library's complete source revision has not been independently
+pinned. Any observation from this binary is exploratory; a clean source build
+and independent review are required before integrating the candidate.
+
+First run `--verify-only fixtures.tsv`, which compares complete bases for each
+input. Then use Callgrind 3.26.0 with collection initially disabled and toggle
+collection at `*split_domain::basis`, `*powercache::basis`, and a repeat of
+`*split_domain::basis`, in that order. Each run uses `9 fixtures.tsv`, one
+precheck and ten calls per arm per case; the runner compares full outputs on
+every call and emits a basis digest. Count function-inclusive `Ir` only. The
+baseline A/A totals and all per-case digests must match; a mismatch invalidates
+the comparison. Retain each raw profile, every CSV and log, command, host and
+hash under a benchmark record. The single-thread process uses
+`RAYON_NUM_THREADS=1`.
+
+The panel is one input per field/width cell, not a broad workload distribution.
+Instruction counts do not establish a wall-clock or end-to-end solve speedup.
+If the host is contended, the runner's clock columns are invalid for timing.
+An isolated, paired wall-time experiment with A/A controls would be separate.
