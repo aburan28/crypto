@@ -176,6 +176,25 @@ def solve(M, b, r):
     return [v % r for v in x]
 
 
+def anchored_solve(M, k_anchor, anchor_value, r):
+    """Solve M x = 0 over F_r subject to x[k_anchor] == anchor_value.
+
+    Standard index-calculus LA trick: add an anchor row that fixes
+    x[k_anchor] = anchor_value.  Augment with `+1` in column `k_anchor`
+    and `anchor_value` on the rhs; solve the resulting inhomogeneous
+    system.  Returns x or zeros if rank-degenerate.
+    """
+    if not M or len(M[0]) <= k_anchor:
+        return [0] * (len(M[0]) if M else 0)
+    ncols = len(M[0])
+    A = [row[:] for row in M]
+    anchor_row = [0] * ncols
+    anchor_row[k_anchor] = 1
+    A.append(anchor_row)
+    b = [0] * len(M) + [anchor_value % r]
+    return solve(A, b, r)
+
+
 # ---------- target recovery -----------------------------------------------------
 
 def try_target(curve, V, T, rng, counter, max_ops):
