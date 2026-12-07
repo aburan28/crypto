@@ -459,7 +459,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   `C: V^4=X^3*Z+a*X*Z^3+b*Z^4` and
   `pi([X:V:Z])=[X*Z:V^2:Z^2]`; bind the exact cover, genuine
   `plane_quartic_pic` arithmetic, elliptic-to-Picard pullback, deck/norm
-  projectors, rational-point-class pushforward, structured unsupported
+  operators, rational-point-class pushforward, structured unsupported
   arbitrary-class pushforward and non-prime cases, and mutation/oracle
   controls into `curve-transfer-sweep` without changing the existing
   `quartic_ic` line-section experiment or claiming a solver, advantage,
@@ -468,12 +468,19 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   2026-12-07 on branch
   codex/plane-quartic-picard-transfer-result-20261207; recovery PR #7165
   auto-merged with tracking/recovery records only and is not implementation
-  evidence; successor draft implementation PR #7181; bounded prime-field adapter,
-  deterministic sweep integration, catalog-linked F5 fixture, identity
-  certificate and report are implemented locally with focused receipts, while
-  arbitrary-class pushforward, the production-independent F5 divisor-map
-  oracle, characteristic two/extension fields, catalog-wide subgroup
-  preservation, cryptanalysis mirror parity, release CI/review and the full
+  evidence; implementation PR #7181 final head `7a792341faa4` auto-merged as
+  `4861e4417a21` before all required checks settled; the bounded prime-field
+  adapter, deterministic sweep integration, catalog-linked F5 fixture,
+  identity certificate and report are now on `main`, and transfer replay,
+  corpus, validation, PCC, Rust check, formatting, scope, parity, software and
+  size checks passed; the global smoke job later passed, but the original
+  oversized image failed `artifacts` and inherited unrelated Rust debt failed
+  `clippy (crypto)`; closeout branch
+  codex/plane-quartic-transfer-ci-closeout-20261207 carries those two repairs,
+  while arbitrary-class pushforward, the production-independent F5
+  divisor-map oracle, characteristic two, extension fields, additional
+  infinity configurations, catalog-wide subgroup evidence, cryptanalysis
+  mirror parity, clean required CI/review, a fresh package receipt and the full
   Jacobian index-calculus solver remain open; shared KB executable unavailable,
   so no novelty claim). [pcc:unverified]
 
