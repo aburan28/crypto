@@ -78,6 +78,12 @@ STEPS = [
         'expected_outputs': ['cost_envelope.json'],
         'description': 'Campaign-scale cost envelope projection',
     },
+    {
+        'name': 'decoder_baby_giant',
+        'script': 'run_decoder_baby_giant.py',
+        'expected_outputs': ['decoder_baby_giant.json'],
+        'description': 'Decomposition-engine candidate (baby-giant on 2-tuples)',
+    },
 ]
 
 
@@ -88,7 +94,7 @@ def run_step(step):
     t0 = time.time()
     try:
         result = subprocess.run(['python3', script],
-                                capture_output=True, text=True, timeout=240,
+                                capture_output=True, text=True, timeout=300,
                                 cwd=HERE)
         elapsed = time.time() - t0
         return {
@@ -105,7 +111,6 @@ def run_step(step):
 
 
 def verify_outputs(step):
-    """Check that expected output files exist with non-empty content."""
     out = []
     for f in step['expected_outputs']:
         path = os.path.join(RUNS, f)
