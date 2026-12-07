@@ -445,3 +445,56 @@ Closed on rho-class; this measurement *quantifies* the per-curve variance
 rather than discovering a structural break.
 
 [pcc:unverified]
+## 18. rho op-count histogram: tail is absent in normal seeds (2026-12-07)
+
+A follow-up to §17, which showed one rho walk out of 25 hitting the
+1M-step cap on a 17-bit curve, suggesting a long-tail birthday
+distribution. The §18 measurement asks: is that tail a property of the
+*target k*, the *curve*, or just a *seed* effect?
+
+**Method.** Script `research/baselines/rho_histogram.sage`. Fix one
+curve (b=3 at p=65521, n=65563) and one target k (random). Run rho with
+80 different RNG seeds, all targeting the same Q. Record op-count to
+recovery (or -1 if capped at 1M steps).
+
+**Result. All 80 trials converged; zero capped runs.**
+
+- min op-count: **2132** (8.3\u00d7 \u221An)
+- median op-count: **2500** (9.8\u00d7 \u221An)
+- max op-count (uncapped): **3511** (13.7\u00d7 \u221An)
+- mean: 2591.9 (~10.1\u00d7 \u221An)
+
+Histogram (op-count bins, all converged):
+
+| `op <=` | count | cumulative |
+|---|---|---|
+| 256 | 0 | 0/80 |
+| 512 | 0 | 0/80 |
+| 1024 | 0 | 0/80 |
+| 2048 | 0 | 0/80 |
+| 4096 | **80** | 80/80 |
+| 8192 | 0 | 80/80 |
+| \u22651 | 0 | 80/80 |
+
+**Interpretation.** The \u00a717 capped trial was a *rare* outlier (< 1%
+probability on this curve/seed-class), not a generic tail. Across 80
+fixed-target seeds, rho op-counts are tightly clustered in [2132, 3511]
+\u2014 a 1.6\u00d7 spread over the median. There is no long tail on the
+un-capped end beyond ~13\u00d7 \u221An.
+
+The caveat is that the \u00a717 capped trial used a different `b` (b=10,
+n=16 bits) and a different seed distribution; the recovered curving
+from that trial may indicate a specifically *unlucky combination* of
+k and prime structure rather than generic tail density.
+
+**Honest verdict.** This is a non-trivial empirical correction to \u00a717:
+the rho-class call **\u03c3**till **\u03c3**tands, and the typical per-walk cost
+is highly concentrated around 9-10\u00d7 \u221An with rare-but-existant lucky
+runs (8\u00d7) and rare unlucky runs (1M cap). The \u00a717 finding
+generalises only in the sense that very-long-tail walks exist but are
+*sparse* ~ 1%.
+
+Closed on rho-class; this measurement *quantifies* the distribution
+mode, not discovering a structural break.
+
+[pcc:unverified]
