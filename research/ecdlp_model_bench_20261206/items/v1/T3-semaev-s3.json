@@ -1,0 +1,31 @@
+{
+  "item_id": "T3-semaev-s3",
+  "family": "implement",
+  "prompt": {
+    "text": "Write Python for the third Semaev summation polynomial of the short Weierstrass curve\n  E : y^2 = x^3 + a*x + b  over F_p (p prime, p > 3).\n\nDefine exactly:\n    def s3(p, a, b, x1, x2, x3):\n        ...  # return an int, the value reduced mod p\n\nIt must vanish mod p precisely when there are y1, y2, y3 in F_p with (xi, yi) on E and\n(x1,y1) + (x2,y2) + (x3,y3) = O in the group law.\n\nStandard library only, no imports needed, no I/O, no prints. Return the whole module in a single fenced code block."
+  },
+  "answer_format": {
+    "callable": "s3(p, a, b, x1, x2, x3) -> int"
+  },
+  "grader": "exec_vectors",
+  "ground_truth": {
+    "filename": "candidate.py",
+    "command": [
+      "python3",
+      "-I",
+      "/home/user/crypto/research/ecdlp_model_bench_20261206/vectors/check_s3.py",
+      "{src}"
+    ],
+    "timeout_seconds": 60,
+    "vectors": "research/ecdlp_model_bench_20261206/vectors/s3_vectors.json",
+    "source": "12 vectors on y^2 = x^3 + 3x + 8 over F_10007: 6 x-triples of points verified to sum to O by the group law, 6 control triples. Verified against a reference implementation: 0 on all summing triples, nonzero on all controls."
+  },
+  "budget": {
+    "wall_seconds": 300,
+    "max_output_tokens": 4000
+  },
+  "provenance": {
+    "vectors_built_by": "research/ecdlp_model_bench_20261206/vectors/ (group law, then independently by reference formula)"
+  },
+  "notes": "Graded on behaviour, not on a particular algebraic form, so any correct normalisation passes. Output that runs cannot be bluffed."
+}

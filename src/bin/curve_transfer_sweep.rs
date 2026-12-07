@@ -10,12 +10,17 @@
 mod checker;
 #[path = "curve_cover_check/models.rs"]
 mod models;
+#[path = "curve_cover_check/transfer.rs"]
+mod transfer;
 
 use clap::{Parser, Subcommand};
 use crypto_lib::cryptanalysis::chained_transfer::bielliptic::{
     Bielliptic, BiellipticError, CompanionQuotientGeometry, Quotient,
 };
 use crypto_lib::cryptanalysis::chained_transfer::field::MAX_P as BIELLIPTIC_MAX_P;
+use crypto_lib::cryptanalysis::plane_quartic_transfer::{
+    PlaneQuarticTransfer, TargetPoint as QuarticTargetPoint, TransferError as QuarticTransferError,
+};
 use crypto_lib::prime_hyperelliptic::rational_cover::{
     PrimeGenus3QuadraticCoverError, PrimeGenus3QuadraticCoverP,
 };
@@ -96,6 +101,7 @@ fn capabilities() -> Value {
             "binary_cubic_pullback_v1",
             "prime_quadratic_pullback_v1",
             "prime_rational_quadratic_pullback_genus3_v1",
+            "prime_plane_quartic_picard_v1",
         ],
         "request_schemas": [REQUEST_SCHEMA, REQUEST_SCHEMA_V2],
         "families": [
@@ -195,6 +201,20 @@ fn capabilities() -> Value {
                 "limits": "request/v2 geometry provider only; gamma bounds are inclusive u32 canonical representatives, max_attempts is capped at 100000, and direct short-Weierstrass p>3 requires the deterministic u64/psi13 proof gate; the legacy u64/toy point pullback is not bound to arbitrary typed sweep candidates, and arbitrary-class pushforward, composition identities, subgroup transfer, solver evidence, DLP advantage, and HC1/CV1 catalog promotion are not implemented",
             },
             {
+                "id": "prime_plane_quartic_picard_v1",
+                "routing": "integrated_constructive_sweep",
+                "shape": "genus_3_non_hyperelliptic_smooth_plane_quartic",
+                "field_scope": "direct_short_weierstrass_models_over_proved_primes_3_lt_p_lt_2_pow_31",
+                "map_degree": 2,
+                "construction": "typed_explicit_kummer_cover_with_chartwise_extension_at_infinity",
+                "jacobian_arithmetic": "genuine_canonical_plane_quartic_picard_arithmetic",
+                "induced_maps": "elliptic_point_class_pullback_deck_norm_rational_source_point_pushforward_and_exact_provenance_push_pull; arbitrary_class_pushforward_structured_unsupported",
+                "subgroup_evidence": "per_exact_registry_odd_order_generator_replay_only",
+                "implementation": "src/cryptanalysis/plane_quartic_transfer.rs",
+                "picard_backend": "src/cryptanalysis/plane_quartic_pic.rs",
+                "limits": "prime fields below 2^31 and direct short-Weierstrass models only; the displayed projective tuple has a basepoint at the unique source infinity and its extension there is recorded by the exact-family local-parameter derivation; arbitrary Picard-class pushforward awaits a divisor-support decoder; the independent divisor-map oracle, cryptanalysis mirror, solver, scaling, and DLP advantage remain separate",
+            },
+            {
                 "id": "bielliptic_plane_quartic_diagnostic_v1",
                 "routing": "separate_diagnostic_only",
                 "shape": "genus_3_non_hyperelliptic_plane_quartic",
@@ -258,6 +278,7 @@ enum SweepFamily {
     BinaryCubicPullbackV1,
     PrimeQuadraticPullbackV1,
     PrimeRationalQuadraticPullbackGenus3V1,
+    PrimePlaneQuarticPicardV1,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -567,6 +588,9 @@ fn family_compatible(field: &checker::Field, family: SweepFamily) -> bool {
         ) | (
             checker::Field::Prime(_) | checker::Field::Extension { .. },
             SweepFamily::PrimeQuadraticPullbackV1
+        ) | (
+            checker::Field::Prime(_),
+            SweepFamily::PrimePlaneQuarticPicardV1
         )
     )
 }
@@ -760,6 +784,321 @@ fn rational_genus3_candidate(
         },
         "subgroup_obligations": subgroup_obligations(target, 2),
     }))
+}
+
+fn plane_quartic_candidate(
+    target: &ResolvedTarget,
+    transfer: &PlaneQuarticTransfer,
+) -> Result<Value, String> {
+    let certificate = transfer.certificate();
+    if !certificate.target_nonsingular_verified
+        || !certificate.source_smoothness_verified
+        || !certificate.defining_equation_identity_verified
+        || !certificate.separable_in_odd_characteristic
+        || !certificate.unique_source_infinity_verified
+        || !certificate.infinity_maps_to_target_infinity
+        || !certificate.displayed_tuple_has_basepoint_at_infinity
+        || !certificate.infinity_extension_verified_by_local_parameter
+        || certificate.infinity_extension_ramification_index != 2
+    {
+        return Err("plane-quartic typed certificate did not replay every witness".into());
+    }
+    let fingerprint = transfer.fingerprint();
+    let adapter_sha256 =
+        checker::digest(include_bytes!("../cryptanalysis/plane_quartic_transfer.rs"));
+    let picard_sha256 = checker::digest(include_bytes!("../cryptanalysis/plane_quartic_pic.rs"));
+    let coefficients: Vec<String> = transfer
+        .source_model()
+        .iter()
+        .map(|coefficient| format!("0x{coefficient:x}"))
+        .collect();
+    let source_record = json!({
+        "record_kind": "curve_transfer_sweep_internal_plane_quartic_model",
+        "catalog_schema_status": "not_an_hc1_or_hyperelliptic_infrastructure_record",
+        "content_identity": {
+            "hash": "sha256",
+            "preimage": "compact sorted-key UTF-8 JSON of this complete record with no trailing newline",
+        },
+        "field": {"label": target.model["field"], "p": target.model["p"]},
+        "coordinate_order": ["X", "V", "Z"],
+        "form": "V^4-X^3*Z-a*X*Z^3-b*Z^4=0",
+        "coefficient_monomial_exponents_X_V_Z": [
+            [4,0,0], [3,1,0], [3,0,1], [2,2,0], [2,1,1],
+            [2,0,2], [1,3,0], [1,2,1], [1,1,2], [1,0,3],
+            [0,4,0], [0,3,1], [0,2,2], [0,1,3], [0,0,4]
+        ],
+        "coefficients_mons_of_degree_4": coefficients,
+        "coefficient_parameters": {
+            "a": format!("0x{:x}", fingerprint.a),
+            "b": format!("0x{:x}", fingerprint.b),
+        },
+        "genus": 3,
+        "curve_type": "smooth_plane_quartic_non_hyperelliptic",
+        "infinity": {
+            "configuration": "one_rational_point",
+            "point_X_V_Z": ["0x1", "0x0", "0x0"],
+            "smoothness_witness": "F_Z(P0)=-1",
+        },
+    });
+    let source_hash = checker::digest(source_record.to_string().as_bytes());
+    let source_uid = format!("urn:curve-transfer-sweep-source:1:sha256:{source_hash}");
+    let picard_record = json!({
+        "record_kind": "curve_transfer_sweep_internal_plane_quartic_picard_context",
+        "catalog_schema_status": "not_a_curve_catalog_or_jacobian_catalog_record",
+        "content_identity": {
+            "hash": "sha256",
+            "preimage": "compact sorted-key UTF-8 JSON of this complete record with no trailing newline",
+        },
+        "source_model_uid": source_uid.clone(),
+        "base_point_X_V_Z": ["0x1", "0x0", "0x0"],
+        "backend": "plane_quartic_pic",
+        "backend_module": "src/cryptanalysis/plane_quartic_pic.rs",
+        "backend_source_sha256": picard_sha256,
+        "canonical_representation": "Exc(P) or reduced-row-echelon 3x6 conic matrix",
+        "operations": ["zero", "canonical_equality", "addition", "negation", "subtraction", "scalar_multiplication", "deck_action"],
+    });
+    let picard_hash = checker::digest(picard_record.to_string().as_bytes());
+    let picard_uid = format!("urn:curve-transfer-sweep-picard:1:sha256:{picard_hash}");
+    let map_record = json!({
+        "record_kind": "curve_transfer_sweep_internal_plane_quartic_map",
+        "catalog_schema_status": "not_a_cv1_or_hyperelliptic_infrastructure_record",
+        "content_identity": {
+            "hash": "sha256",
+            "preimage": "compact sorted-key UTF-8 JSON of this complete record with no trailing newline",
+        },
+        "source_model_uid": source_uid.clone(),
+        "picard_context_uid": picard_uid.clone(),
+        "target_model_sha256": target.model_sha256,
+        "target_model_json": target.model_json,
+        "degree": 2,
+        "source_coordinates": ["X", "V", "Z"],
+        "target_projective_coordinates": ["X_E", "Y_E", "Z_E"],
+        "affine_formula": "(x,v)->(x,v^2)",
+        "projective_rational_formula_off_infinity": ["X*Z", "V^2", "Z^2"],
+        "infinity_behavior": {
+            "source_point_X_V_Z": ["0x1", "0x0", "0x0"],
+            "raw_projective_tuple_at_source_infinity": ["0x0", "0x0", "0x0"],
+            "raw_tuple_is_everywhere_defined": false,
+            "extended_image": "target_infinity",
+            "local_chart": "X=1, w=V/X, z=Z/X",
+            "source_relation": "z=w^4+O(w^12)",
+            "target_uniformizer": "-x/y=-z/w^2",
+            "ramification_index": 2,
+        },
+    });
+    let map_hash = checker::digest(map_record.to_string().as_bytes());
+    let map_uid = format!("urn:curve-transfer-sweep-map:1:sha256:{map_hash}");
+    let subgroup_obligations = plane_quartic_subgroup_obligations(target, transfer);
+    let subgroup_status = if subgroup_obligations.as_array().is_some_and(|rows| {
+        rows.iter()
+            .any(|row| row["status"] == "tested_injective_exact_odd_order")
+    }) {
+        "tested_for_at_least_one_exact_registry_odd_order_generator"
+    } else {
+        "not_verified_no_supported_exact_registry_generator"
+    };
+    Ok(json!({
+        "candidate_id": map_uid.clone(),
+        "family": SweepFamily::PrimePlaneQuarticPicardV1,
+        "parameters": {},
+        "catalog_record_status": "not_promoted_to_hc1_cv1_or_a_jacobian_catalog_schema",
+        "target": {
+            "model": target.model,
+            "model_sha256": target.model_sha256,
+            "icv1_slug": target.slug,
+            "icv1": target.icv1,
+            "representations": target.representations,
+        },
+        "source": {"source_uid": source_uid, "record": source_record},
+        "picard": {"picard_uid": picard_uid, "record": picard_record},
+        "map": {"map_uid": map_uid, "record": map_record},
+        "implementation": {
+            "adapter_module": "src/cryptanalysis/plane_quartic_transfer.rs",
+            "adapter_source_sha256": adapter_sha256,
+            "picard_module": "src/cryptanalysis/plane_quartic_pic.rs",
+            "picard_source_sha256": picard_sha256,
+            "package_version": env!("CARGO_PKG_VERSION"),
+        },
+        "certificate": {
+            "target_nonsingular_verified": certificate.target_nonsingular_verified,
+            "source_smoothness_verified": certificate.source_smoothness_verified,
+            "source_genus": certificate.source_genus,
+            "target_genus": certificate.target_genus,
+            "defining_equation_identity_verified": certificate.defining_equation_identity_verified,
+            "map_degree": certificate.map_degree,
+            "separable_in_odd_characteristic": certificate.separable_in_odd_characteristic,
+            "unique_source_infinity_verified": certificate.unique_source_infinity_verified,
+            "infinity_maps_to_target_infinity": certificate.infinity_maps_to_target_infinity,
+            "displayed_tuple_has_basepoint_at_infinity": certificate.displayed_tuple_has_basepoint_at_infinity,
+            "infinity_extension_verified_by_local_parameter": certificate.infinity_extension_verified_by_local_parameter,
+            "infinity_extension_ramification_index": certificate.infinity_extension_ramification_index,
+            "field_of_definition": certificate.field_of_definition,
+            "evidence_scope": certificate.evidence_scope,
+        },
+        "field_of_definition": {
+            "relation": "same_as_target",
+            "field": target.model["field"],
+            "prime_admission": "proved_by_complete_deterministic_trial_division_below_2_pow_31",
+            "extension_field": null,
+        },
+        "statuses": {
+            "proved_existence": "explicit_elementary_family_for_supported_input",
+            "explicit_construction": "verified",
+            "smoothness_and_genus": "verified_by_runtime_plane_quartic_smoothness_certificate_and_family_theorem",
+            "defining_equation_identity": "verified_exact_substitution_identity",
+            "map_degree": "verified_degree_2_function_field_extension",
+            "map_separability": "verified_in_supported_odd_characteristic",
+            "infinity_behavior": "exact_family_chartwise_derivation_with_ramification_index_2_not_independent_oracle",
+            "jacobian_arithmetic": "genuine_canonical_plane_quartic_picard_backend_constructed",
+            "point_class_pullback": "implemented_including_split_nonsplit_ramified_and_infinity_fibres",
+            "deck_and_norm_operators": "implemented_on_canonical_classes",
+            "rational_source_point_class_pushforward": "implemented",
+            "exact_provenance_pullback_pushforward": "implemented_pi_star_pi_star_equals_2",
+            "arbitrary_class_pushforward": "unsupported_divisor_support_decoder_not_implemented",
+            "composition_identities": "implemented_on_exact_provenance_domains_not_independently_replayed",
+            "subgroup_transfer": subgroup_status,
+            "independent_divisor_map_oracle": "open_obligation_independent_plane_quartic_divisor_map_oracle",
+            "solver_evidence": "unsupported_not_implemented",
+            "dlp_advantage": "unsupported_not_evaluated",
+        },
+        "subgroup_obligations": subgroup_obligations,
+        "claim_boundary": "the explicit construction and typed arithmetic do not establish arbitrary-class pushforward, family-wide subgroup preservation, an independent oracle, a solver, scaling, or DLP advantage",
+    }))
+}
+
+fn plane_quartic_subgroup_obligations(
+    target: &ResolvedTarget,
+    transfer: &PlaneQuarticTransfer,
+) -> Value {
+    let mut rows = Vec::new();
+    let Some(representations) = target.representations.as_array() else {
+        return Value::Array(rows);
+    };
+    for representation in representations {
+        let mut row = json!({
+            "ec1": representation["ec1"],
+            "curve_uid": representation["curve_uid"],
+            "declared_order": representation["curve"]["subgroup_order"],
+            "declared_generator": representation["curve"]["generator"],
+            "status": "unsupported_missing_or_malformed_generator_or_order",
+            "conditions": "requires an exact direct-short-Weierstrass representation binding, canonical affine generator coordinates, an exact odd order within the Hasse bound, complete order factorization, target annihilation, nonzero exact-order pullback, and retained-provenance pi_*pi^*=[2] replay; this is not the independent divisor-map oracle",
+        });
+        if let Err(reason) = representation_matches_plane_quartic_target(representation, transfer) {
+            row["status"] = json!("unsupported_representation_not_exact_direct_target_model");
+            row["reason"] = json!(reason);
+            rows.push(row);
+            continue;
+        }
+        let parsed = (|| -> Result<(QuarticTargetPoint, u64), String> {
+            let generator = representation["curve"]["generator"]
+                .as_array()
+                .filter(|coordinates| coordinates.len() == 2)
+                .ok_or_else(|| "generator is not two affine coordinates".to_string())?;
+            let x = checker::number(
+                generator[0]
+                    .as_str()
+                    .ok_or_else(|| "generator x is not a string".to_string())?,
+            )?
+            .to_u32()
+            .ok_or_else(|| "generator x does not fit the backend".to_string())?;
+            let y = checker::number(
+                generator[1]
+                    .as_str()
+                    .ok_or_else(|| "generator y is not a string".to_string())?,
+            )?
+            .to_u32()
+            .ok_or_else(|| "generator y does not fit the backend".to_string())?;
+            let order = checker::number(
+                representation["curve"]["subgroup_order"]
+                    .as_str()
+                    .ok_or_else(|| "subgroup order is not a string".to_string())?,
+            )?
+            .to_u64()
+            .ok_or_else(|| "subgroup order does not fit the backend".to_string())?;
+            Ok((QuarticTargetPoint::Affine { x, y }, order))
+        })();
+        let (generator, order) = match parsed {
+            Ok(value) => value,
+            Err(reason) => {
+                row["reason"] = json!(reason);
+                rows.push(row);
+                continue;
+            }
+        };
+        if order.is_multiple_of(2) {
+            row["status"] = json!("unsupported_even_order_degree_not_coprime");
+            row["reason"] =
+                json!("degree two does not prove injectivity on an even-order subgroup");
+            rows.push(row);
+            continue;
+        }
+        match transfer.certify_exact_odd_subgroup(generator, order) {
+            Ok(certificate) => {
+                row["status"] = json!("tested_injective_exact_odd_order");
+                row["certificate"] = json!({
+                    "order": certificate.order.to_string(),
+                    "order_is_odd": certificate.order_is_odd,
+                    "distinct_prime_factors": certificate.distinct_prime_factors,
+                    "factorization_verified": certificate.factorization_verified,
+                    "target_generator_has_exact_order": certificate.target_generator_has_exact_order,
+                    "pullback_is_nonzero": certificate.pullback_is_nonzero,
+                    "pullback_is_annihilated_by_order": certificate.pullback_is_annihilated_by_order,
+                    "pullback_has_exact_order": certificate.pullback_has_exact_order,
+                    "push_pull_provenance_replay_equals_degree_two": certificate.push_pull_provenance_replay_equals_degree_two,
+                    "push_pull_evidence_scope": "retained_provenance_replay_not_independent_divisor_map_oracle",
+                    "conclusion": certificate.conclusion,
+                });
+            }
+            Err(QuarticTransferError::UnsupportedSubgroupOrder { reason }) => {
+                row["status"] = json!("unsupported_exact_odd_order_not_certified");
+                row["reason"] = json!(reason);
+            }
+            Err(QuarticTransferError::IncorrectSubgroupOrder) => {
+                row["status"] = json!("rejected_declared_order_not_exact_for_generator");
+                row["reason"] = json!("the declared order failed exact target-order replay");
+            }
+            Err(error) => {
+                row["status"] = json!("rejected_invalid_registry_generator_or_transfer_replay");
+                row["reason"] = json!(error.to_string());
+            }
+        }
+        rows.push(row);
+    }
+    Value::Array(rows)
+}
+
+fn representation_matches_plane_quartic_target(
+    representation: &Value,
+    transfer: &PlaneQuarticTransfer,
+) -> Result<(), &'static str> {
+    if !representation["ec1"].is_string() || !representation["curve_uid"].is_string() {
+        return Err("representation is missing its EC1 or curve UID identity");
+    }
+    let fingerprint = transfer.fingerprint();
+    let field = &representation["field"];
+    if field["characteristic"].as_u64() != Some(u64::from(fingerprint.p))
+        || field["degree"].as_u64() != Some(1)
+        || field["representation"].as_str() != Some("prime")
+    {
+        return Err("representation field is not the exact target prime field");
+    }
+    let curve = &representation["curve"];
+    if curve["model"].as_str() != Some("short Weierstrass") {
+        return Err("representation is not in direct short-Weierstrass coordinates");
+    }
+    let coefficients = curve["coefficients"]
+        .as_array()
+        .filter(|coefficients| coefficients.len() == 5)
+        .ok_or("representation does not have five Weierstrass coefficients")?;
+    let parsed = coefficients
+        .iter()
+        .map(Value::as_u64)
+        .collect::<Option<Vec<_>>>()
+        .ok_or("representation coefficients are not prime-field integers")?;
+    if parsed != [0, 0, 0, u64::from(fingerprint.a), u64::from(fingerprint.b)] {
+        return Err("representation coefficients do not equal the resolved target model");
+    }
+    Ok(())
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1671,15 +2010,26 @@ fn sweep_plan(request: SweepPlan, registry_bytes: &[u8]) -> Result<Value, String
         return Err("target field exceeds max_field_bits".into());
     }
 
-    let default_certificate = checker::construct(&model);
-    checker::verify(&model, &default_certificate)
-        .map_err(|reason| format!("default constructor failed replay: {reason}"))?;
+    let default_certificate = if request.families.iter().any(|family| {
+        matches!(
+            family,
+            SweepFamily::BinaryCubicPullbackV1 | SweepFamily::PrimeQuadraticPullbackV1
+        )
+    }) {
+        let certificate = checker::construct(&model);
+        checker::verify(&model, &certificate)
+            .map_err(|reason| format!("default constructor failed replay: {reason}"))?;
+        Some(certificate)
+    } else {
+        None
+    };
     let mut attempts = Vec::new();
     let mut candidates = Vec::new();
     let mut attempted = 0u32;
 
     for family in request.families.iter().copied() {
         if family != SweepFamily::PrimeRationalQuadraticPullbackGenus3V1
+            && family != SweepFamily::PrimePlaneQuarticPicardV1
             && !family_compatible(&model.field, family)
         {
             attempts.push(json!({
@@ -1692,6 +2042,9 @@ fn sweep_plan(request: SweepPlan, registry_bytes: &[u8]) -> Result<Value, String
         }
         match family {
             SweepFamily::BinaryCubicPullbackV1 => {
+                let default_certificate = default_certificate
+                    .as_ref()
+                    .expect("legacy default constructor requested");
                 attempted += 1;
                 if attempted > request.bounds.max_attempts {
                     return Err(
@@ -1711,7 +2064,7 @@ fn sweep_plan(request: SweepPlan, registry_bytes: &[u8]) -> Result<Value, String
                 let item = candidate(
                     &target,
                     &model,
-                    &default_certificate,
+                    default_certificate,
                     family,
                     json!({}),
                     true,
@@ -1725,6 +2078,9 @@ fn sweep_plan(request: SweepPlan, registry_bytes: &[u8]) -> Result<Value, String
                 candidates.push(item);
             }
             SweepFamily::PrimeQuadraticPullbackV1 => {
+                let default_certificate = default_certificate
+                    .as_ref()
+                    .expect("legacy default constructor requested");
                 let characteristic = match &model.field {
                     checker::Field::Prime(p) | checker::Field::Extension { p, .. } => p,
                     checker::Field::Binary(_) => {
@@ -1763,7 +2119,7 @@ fn sweep_plan(request: SweepPlan, registry_bytes: &[u8]) -> Result<Value, String
                     match checker::verify(&model, &certificate) {
                         Ok(()) => {
                             let catalog_default = serde_json::to_value(&certificate).ok()
-                                == serde_json::to_value(&default_certificate).ok();
+                                == serde_json::to_value(default_certificate).ok();
                             let item = candidate(
                                 &target,
                                 &model,
@@ -1787,6 +2143,78 @@ fn sweep_plan(request: SweepPlan, registry_bytes: &[u8]) -> Result<Value, String
                             "reason": reason,
                         })),
                     }
+                }
+            }
+            SweepFamily::PrimePlaneQuarticPicardV1 => {
+                attempted += 1;
+                if attempted > request.bounds.max_attempts {
+                    return Err(
+                        "declared search exceeds max_attempts; request was not truncated".into(),
+                    );
+                }
+                if request.bounds.max_genus < 3 || request.bounds.max_degree < 2 {
+                    attempts.push(json!({
+                        "family": family,
+                        "parameters": {},
+                        "disposition": "outside_declared_shape_bounds",
+                    }));
+                    continue;
+                }
+                if model.normalization.is_some() {
+                    attempts.push(json!({
+                        "family": family,
+                        "parameters": {},
+                        "disposition": "unsupported_for_input_model",
+                        "reason": "plane-quartic Picard transfer requires the exact direct short-Weierstrass target; normalized target adapters are not implemented",
+                    }));
+                    continue;
+                }
+                let checker::Field::Prime(p) = &model.field else {
+                    attempts.push(json!({
+                        "family": family,
+                        "parameters": {},
+                        "disposition": "unsupported_for_input_model",
+                        "reason": "plane-quartic Picard transfer requires a direct short-Weierstrass target over a prime field",
+                    }));
+                    continue;
+                };
+                let Some((p, a, b)) = p
+                    .to_u64()
+                    .zip(model.a.to_u64())
+                    .zip(model.b.to_u64())
+                    .map(|((p, a), b)| (p, a, b))
+                else {
+                    attempts.push(json!({
+                        "family": family,
+                        "parameters": {},
+                        "disposition": "unsupported_for_input_model",
+                        "reason": "plane-quartic Picard transfer requires p,a,b to fit the bounded u32 backend",
+                    }));
+                    continue;
+                };
+                match PlaneQuarticTransfer::new(p, a, b) {
+                    Ok(transfer) => {
+                        let item = plane_quartic_candidate(&target, &transfer)?;
+                        attempts.push(json!({
+                            "family": family,
+                            "parameters": {},
+                            "disposition": "verified_candidate",
+                            "candidate_id": item["candidate_id"],
+                        }));
+                        candidates.push(item);
+                    }
+                    Err(QuarticTransferError::UnsupportedField { .. }) => attempts.push(json!({
+                        "family": family,
+                        "parameters": {},
+                        "disposition": "unsupported_for_input_model",
+                        "reason": "plane-quartic Picard backend supports only proved primes 3 < p < 2^31",
+                    })),
+                    Err(error) => attempts.push(json!({
+                        "family": family,
+                        "parameters": {},
+                        "disposition": "rejected_invalid_candidate",
+                        "reason": error.to_string(),
+                    })),
                 }
             }
             SweepFamily::PrimeRationalQuadraticPullbackGenus3V1 => {
@@ -1924,13 +2352,17 @@ fn sweep_plan(request: SweepPlan, registry_bytes: &[u8]) -> Result<Value, String
             .entry(runtime_status.to_string())
             .or_default() += 1;
     }
-    let implemented_family_boundary = if request
+    let has_rational_genus3 = request
         .families
-        .contains(&SweepFamily::PrimeRationalQuadraticPullbackGenus3V1)
-    {
-        "same-field binary cubic, polynomial odd-characteristic quadratic, and direct-prime rational genus-three quadratic pullback constructors; each admitted direct-prime quadratic source also has one nested deterministic companion quotient outcome without an additional attempt, with bounded legacy runtime replay and structured unsupported outcomes elsewhere; extension arithmetic is exact recorded-basis GF(p^2) only, while the rational genus-three provider exposes checked geometry only and the legacy bounded point pullback is separate and not bound to typed sweep candidates"
-    } else {
-        "same-field binary cubic and odd-characteristic quadratic pullback constructors; each admitted direct-prime quadratic source also has one nested deterministic companion quotient outcome without an additional attempt, with bounded legacy runtime replay and structured unsupported outcomes elsewhere; extension arithmetic is exact recorded-basis GF(p^2) only"
+        .contains(&SweepFamily::PrimeRationalQuadraticPullbackGenus3V1);
+    let has_plane_quartic = request
+        .families
+        .contains(&SweepFamily::PrimePlaneQuarticPicardV1);
+    let implemented_family_boundary = match (has_rational_genus3, has_plane_quartic) {
+        (true, true) => "same-field binary cubic, polynomial odd-characteristic quadratic, direct-prime rational genus-three hyperelliptic, and direct-prime non-hyperelliptic plane-quartic Picard constructors; the plane-quartic lane binds genuine canonical Picard arithmetic but arbitrary-class pushforward and the independent divisor-map oracle remain open; each admitted direct-prime quadratic source also has one nested deterministic companion quotient outcome without an additional attempt; extension arithmetic is exact recorded-basis GF(p^2) only",
+        (true, false) => "same-field binary cubic, polynomial odd-characteristic quadratic, and direct-prime rational genus-three quadratic pullback constructors; each admitted direct-prime quadratic source also has one nested deterministic companion quotient outcome without an additional attempt, with bounded legacy runtime replay and structured unsupported outcomes elsewhere; extension arithmetic is exact recorded-basis GF(p^2) only, while the rational genus-three provider exposes checked geometry only and the legacy bounded point pullback is separate and not bound to typed sweep candidates",
+        (false, true) => "same-field binary cubic and odd-characteristic quadratic pullback constructors plus the direct-prime non-hyperelliptic plane-quartic Picard constructor; the plane-quartic lane binds genuine canonical Picard arithmetic but arbitrary-class pushforward and the independent divisor-map oracle remain open; each admitted direct-prime quadratic source also has one nested deterministic companion quotient outcome without an additional attempt; extension arithmetic is exact recorded-basis GF(p^2) only",
+        (false, false) => "same-field binary cubic and odd-characteristic quadratic pullback constructors; each admitted direct-prime quadratic source also has one nested deterministic companion quotient outcome without an additional attempt, with bounded legacy runtime replay and structured unsupported outcomes elsewhere; extension arithmetic is exact recorded-basis GF(p^2) only",
     };
     Ok(json!({
         "schema_version": RESULT_SCHEMA,
@@ -1969,7 +2401,7 @@ fn sweep_plan(request: SweepPlan, registry_bytes: &[u8]) -> Result<Value, String
                 "runtime_dispositions": companion_runtime_dispositions,
             },
         },
-        "claim_boundary": "construction and equation verification do not establish subgroup preservation, a Jacobian solver, or a DLP advantage",
+        "claim_boundary": "construction and equation verification do not establish family-wide subgroup preservation; only explicitly bound and replayed exact registry subgroups are certified, and no Jacobian solver or DLP advantage is established",
     }))
 }
 
@@ -2161,10 +2593,10 @@ mod tests {
                 .as_array()
                 .unwrap()
                 .len(),
-            3
+            4
         );
         let families = inventory["families"].as_array().unwrap();
-        assert_eq!(families.len(), 7);
+        assert_eq!(families.len(), 8);
         let legacy_genus3 = families
             .iter()
             .find(|family| family["id"] == "nist_genus3_hyperelliptic_cover_v1")
@@ -2179,6 +2611,19 @@ mod tests {
             quartic["jacobian_arithmetic"],
             "not_implemented_as_a_full_quartic_jacobian_group"
         );
+        let picard = families
+            .iter()
+            .find(|family| family["id"] == "prime_plane_quartic_picard_v1")
+            .unwrap();
+        assert_eq!(picard["routing"], "integrated_constructive_sweep");
+        assert_eq!(
+            picard["jacobian_arithmetic"],
+            "genuine_canonical_plane_quartic_picard_arithmetic"
+        );
+        assert!(picard["limits"]
+            .as_str()
+            .unwrap()
+            .contains("divisor-support decoder"));
         let factor_search = families
             .iter()
             .find(|family| family["id"] == "gf2_small_genus_factor_search_v1")
@@ -2252,6 +2697,252 @@ mod tests {
             genus3["admission_gate"]["primality_proof"],
             "proved_u64_or_proved_psi13"
         );
+    }
+
+    #[test]
+    fn plane_quartic_picard_candidate_binds_exact_internal_records_and_replays() {
+        let model = json!({
+            "v":"1", "form":"y^2=x^3+a*x+b", "p":"5",
+            "field":"fp-5", "a":"0", "b":"1"
+        });
+        let registry = empty_registry();
+        let result = sweep(
+            request(model, SweepFamily::PrimePlaneQuarticPicardV1, 0, 0),
+            &registry,
+        )
+        .unwrap();
+        assert_eq!(result["summary"]["parameter_points_attempted"], 1);
+        assert_eq!(result["summary"]["verified_candidates"], 1);
+        let candidate = &result["candidates"][0];
+        assert_eq!(candidate["family"], "prime_plane_quartic_picard_v1");
+        assert_eq!(
+            candidate["source"]["record"]["coefficients_mons_of_degree_4"],
+            json!([
+                "0x0", "0x0", "0x4", "0x0", "0x0", "0x0", "0x0", "0x0", "0x0", "0x0", "0x1", "0x0",
+                "0x0", "0x0", "0x4"
+            ])
+        );
+        assert_eq!(
+            candidate["picard"]["record"]["backend"],
+            "plane_quartic_pic"
+        );
+        assert_eq!(
+            candidate["map"]["record"]["infinity_behavior"]["raw_tuple_is_everywhere_defined"],
+            false
+        );
+        assert_eq!(
+            candidate["map"]["record"]["infinity_behavior"]["ramification_index"],
+            2
+        );
+        assert_eq!(
+            candidate["statuses"]["jacobian_arithmetic"],
+            "genuine_canonical_plane_quartic_picard_backend_constructed"
+        );
+        assert_eq!(
+            candidate["statuses"]["arbitrary_class_pushforward"],
+            "unsupported_divisor_support_decoder_not_implemented"
+        );
+        assert_eq!(
+            candidate["statuses"]["independent_divisor_map_oracle"],
+            "open_obligation_independent_plane_quartic_divisor_map_oracle"
+        );
+        assert!(candidate["implementation"]["adapter_source_sha256"]
+            .as_str()
+            .is_some_and(|digest| digest.len() == 64));
+        assert!(candidate["implementation"]["picard_source_sha256"]
+            .as_str()
+            .is_some_and(|digest| digest.len() == 64));
+        assert_eq!(verify(result, &registry).unwrap()["status"], "verified");
+    }
+
+    #[test]
+    fn plane_quartic_picard_replays_only_supported_exact_registry_subgroups() {
+        let model = json!({
+            "v":"1", "form":"y^2=x^3+a*x+b", "p":"5",
+            "field":"fp-5", "a":"0", "b":"1"
+        });
+        let raw = serde_json::to_string(&model).unwrap();
+        let registry = serde_json::to_vec(&json!({
+            "schema_version": 1,
+            "curves": [{
+                "slug": "icv1-fp3-t0-test",
+                "icv1": "ICV1:test-plane-quartic",
+                "model_json": raw,
+                "representations": [
+                    {
+                        "ec1":"EC1-order3", "curve_uid":"urn:test:order3",
+                        "field":{"characteristic":5,"degree":1,"representation":"prime"},
+                        "curve":{"model":"short Weierstrass","coefficients":[0,0,0,0,1],"subgroup_order":"3","generator":["0x0","0x1"]}
+                    },
+                    {
+                        "ec1":"EC1-order2", "curve_uid":"urn:test:order2",
+                        "field":{"characteristic":5,"degree":1,"representation":"prime"},
+                        "curve":{"model":"short Weierstrass","coefficients":[0,0,0,0,1],"subgroup_order":"2","generator":["0x4","0x0"]}
+                    },
+                    {
+                        "ec1":"EC1-mismatched-model", "curve_uid":"urn:test:mismatch",
+                        "field":{"characteristic":5,"degree":1,"representation":"prime"},
+                        "curve":{"model":"short Weierstrass","coefficients":[0,0,0,0,2],"subgroup_order":"3","generator":["0x0","0x1"]}
+                    }
+                ],
+                "standard_names": []
+            }]
+        }))
+        .unwrap();
+        let result = sweep(
+            SweepRequest {
+                schema: REQUEST_SCHEMA.into(),
+                selector: TargetSelector::Icv1 {
+                    value: "icv1-fp3-t0-test".into(),
+                },
+                families: vec![SweepFamily::PrimePlaneQuarticPicardV1],
+                bounds: SweepBounds {
+                    prime_shift_start: 0,
+                    prime_shift_end: 0,
+                    max_attempts: 1,
+                    max_field_bits: 3,
+                    max_genus: 3,
+                    max_degree: 2,
+                },
+            },
+            &registry,
+        )
+        .unwrap();
+        let obligations = result["candidates"][0]["subgroup_obligations"]
+            .as_array()
+            .unwrap();
+        assert_eq!(obligations[0]["status"], "tested_injective_exact_odd_order");
+        assert_eq!(
+            obligations[0]["certificate"]["push_pull_provenance_replay_equals_degree_two"],
+            true
+        );
+        assert_eq!(
+            obligations[1]["status"],
+            "unsupported_even_order_degree_not_coprime"
+        );
+        assert_eq!(
+            obligations[2]["status"],
+            "unsupported_representation_not_exact_direct_target_model"
+        );
+        assert_eq!(
+            result["candidates"][0]["statuses"]["subgroup_transfer"],
+            "tested_for_at_least_one_exact_registry_odd_order_generator"
+        );
+    }
+
+    #[test]
+    fn plane_quartic_picard_replays_composite_exact_odd_registry_order() {
+        let model = json!({
+            "v":"1", "form":"y^2=x^3+a*x+b", "p":"5",
+            "field":"fp-5", "a":"1", "b":"1"
+        });
+        let raw = serde_json::to_string(&model).unwrap();
+        let registry = serde_json::to_vec(&json!({
+            "schema_version": 1,
+            "curves": [{
+                "slug": "icv1-fp5-order9-test",
+                "icv1": "ICV1:test-plane-quartic-order9",
+                "model_json": raw,
+                "representations": [{
+                    "ec1":"EC1-order9", "curve_uid":"urn:test:order9",
+                    "field":{"characteristic":5,"degree":1,"representation":"prime"},
+                    "curve":{"model":"short Weierstrass","coefficients":[0,0,0,1,1],"subgroup_order":"9","generator":["0x0","0x1"]}
+                }],
+                "standard_names": []
+            }]
+        }))
+        .unwrap();
+        let result = sweep(
+            SweepRequest {
+                schema: REQUEST_SCHEMA.into(),
+                selector: TargetSelector::Icv1 {
+                    value: "icv1-fp5-order9-test".into(),
+                },
+                families: vec![SweepFamily::PrimePlaneQuarticPicardV1],
+                bounds: SweepBounds {
+                    prime_shift_start: 0,
+                    prime_shift_end: 0,
+                    max_attempts: 1,
+                    max_field_bits: 3,
+                    max_genus: 3,
+                    max_degree: 2,
+                },
+            },
+            &registry,
+        )
+        .unwrap();
+        let certificate = &result["candidates"][0]["subgroup_obligations"][0]["certificate"];
+        assert_eq!(certificate["distinct_prime_factors"], json!([3]));
+        assert_eq!(certificate["pullback_has_exact_order"], true);
+        assert_eq!(
+            certificate["push_pull_evidence_scope"],
+            "retained_provenance_replay_not_independent_divisor_map_oracle"
+        );
+    }
+
+    #[test]
+    fn plane_quartic_picard_retains_structured_unsupported_and_shape_outcomes() {
+        for model in [
+            binary_model(),
+            quadratic_model(5, [2, 0], [1, 0], [1, 0]),
+            json!({
+                "v":"1", "form":"B*y^2=x^3+A*x^2+x", "p":"11",
+                "field":"fp-11", "A":"3", "B":"1"
+            }),
+        ] {
+            let result = sweep(
+                request(model, SweepFamily::PrimePlaneQuarticPicardV1, 0, 0),
+                &empty_registry(),
+            )
+            .unwrap();
+            assert_eq!(result["summary"]["parameter_points_attempted"], 1);
+            assert_eq!(result["summary"]["verified_candidates"], 0);
+            assert_eq!(
+                result["attempts"][0]["disposition"],
+                "unsupported_for_input_model"
+            );
+        }
+
+        let mut bounded = request(prime_model(), SweepFamily::PrimePlaneQuarticPicardV1, 0, 0);
+        bounded.bounds.max_genus = 2;
+        let result = sweep(bounded, &empty_registry()).unwrap();
+        assert_eq!(
+            result["attempts"][0]["disposition"],
+            "outside_declared_shape_bounds"
+        );
+    }
+
+    #[test]
+    fn plane_quartic_picard_replay_rejects_source_map_and_status_mutations() {
+        let model = json!({
+            "v":"1", "form":"y^2=x^3+a*x+b", "p":"5",
+            "field":"fp-5", "a":"0", "b":"1"
+        });
+        let registry = empty_registry();
+        let result = sweep(
+            request(model, SweepFamily::PrimePlaneQuarticPicardV1, 0, 0),
+            &registry,
+        )
+        .unwrap();
+
+        let mut source = result.clone();
+        source["candidates"][0]["source"]["record"]["coefficients_mons_of_degree_4"][2] =
+            json!("0x0");
+        assert!(verify(source, &registry)
+            .unwrap_err()
+            .contains("differs from deterministic replay"));
+
+        let mut map = result.clone();
+        map["candidates"][0]["map"]["record"]["infinity_behavior"]["ramification_index"] = json!(1);
+        assert!(verify(map, &registry)
+            .unwrap_err()
+            .contains("differs from deterministic replay"));
+
+        let mut status = result;
+        status["candidates"][0]["statuses"]["arbitrary_class_pushforward"] = json!("verified");
+        assert!(verify(status, &registry)
+            .unwrap_err()
+            .contains("differs from deterministic replay"));
     }
 
     #[test]

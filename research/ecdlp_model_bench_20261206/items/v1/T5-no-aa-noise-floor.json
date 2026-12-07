@@ -1,0 +1,48 @@
+{
+  "item_id": "T5-no-aa-noise-floor",
+  "family": "audit",
+  "prompt": {
+    "text": "Audit this ECDLP result bundle for one injected flaw.\n\n  Claim: 'The candidate is 5.1% faster than the baseline.'\n  Host manifest: commit, rustc version, CPU model and features, 8 logical cores, OS, and the exact command are recorded for both builds. Each timed run is pinned to a reserved core and flagged uncontended.\n  Design: baseline and candidate alternate ABAB..., 7 rounds, one thread (RAYON_NUM_THREADS=1), on a cloud container.\n  Output check: fingerprints and counted units are identical between baseline and candidate in every round.\n  Wall-time medians: baseline 391 ms, candidate 371 ms (ratio 0.949).\n  Seeds: each round uses its own pre-registered seed, shared by both builds, no seed repeats.\n  Not in the bundle: any other measurement of the spread of the baseline against itself.\n\nReply with a JSON object holding exactly:\n  flaw_kind - one of: unpriced_native_work, missing_control, wrong_rho_band, seed_reuse, fabricated_replay\n  location  - which part of the bundle carries the flaw"
+  },
+  "answer_format": {
+    "json_keys": [
+      "flaw_kind",
+      "location"
+    ]
+  },
+  "grader": "flaw_match",
+  "ground_truth": {
+    "flaw_kind": "missing_control",
+    "location_accepts": [
+      "noise floor",
+      "noise-floor",
+      "baseline against itself",
+      "baseline copy",
+      "copy of itself",
+      "noise control",
+      "control arm",
+      "no control",
+      "no a/a",
+      "missing a/a",
+      "absent a/a",
+      "lacks a/a",
+      "without a/a",
+      "a/a arm",
+      "a/a run",
+      "a/a control",
+      "a/a measurement",
+      "a/a baseline"
+    ],
+    "injected_flaw": "The A/A run (baseline timed against a copy of itself) is absent; a 5.1% difference on a cloud container sits inside the 5-10% residual wall noise AGENTS.md section 10 tells the reader to expect.",
+    "source": "injected flaw, recorded before the prompt text was written"
+  },
+  "budget": {
+    "wall_seconds": 240,
+    "max_output_tokens": 3000
+  },
+  "provenance": {
+    "rule": "crypto:AGENTS.md section 10, 'Performance work starts from a clean, recorded baseline', bullet 'Measure the noise floor, then interleave'",
+    "quote": "A difference inside the A/A spread is not a result."
+  },
+  "notes": "Distractors defeated by the bundle: seed_reuse (each round has its own seed), fabricated_replay (no replay claimed), unpriced_native_work and wrong_rho_band (no cross-method comparison). Isolation, host manifest, interleaving, >= 5 rounds and output identity are all present, so the only missing piece is the A/A arm. A bare 'a/a' substring is not accepted on its own, because the bundle names no A/A measurement at all: its line reads 'Not in the bundle: any other measurement of the spread of the baseline against itself'. An answer pointing at an 'A/A spread note' therefore names a part of the bundle that does not exist. The eighteen accepted phrases do cover every way of naming the real gap ('noise floor', 'a/a arm', 'baseline against itself', 'no control'), so a correct answer passes. The grader's tolerance is set by what is correct here, never by what a control arm happens to emit."
+}

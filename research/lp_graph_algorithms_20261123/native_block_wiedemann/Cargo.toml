@@ -1,0 +1,42 @@
+# Source-exact harness for src/cryptanalysis/large_prime_graph/block_wiedemann.rs.
+#
+# That module depends only on serde and rayon, so this crate compiles it and
+# runs its ORIGINAL in-file unit tests plus the original integration test in
+# seconds. The root crate's own `cargo test --lib` cannot be built in a 14 GB
+# container: the single rustc for its lib test target is killed by the OOM
+# killer. This harness does not build the root crate and must not be used to
+# claim its qualification.
+[package]
+name = "crypto"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# block_wiedemann::kernel_vector_parallel (same version as the root crate).
+rayon = "1.10"
+
+# Mirrors the root crate's clippy allow list for the lints that reach this
+# module, so the harness reads the source under the same rules CI does.
+[lints.clippy]
+needless_range_loop = "allow"
+type_complexity = "allow"
+
+[lib]
+# Same library name as the root crate, so the original integration test
+# (`use crypto_lib::…`) compiles unchanged in both.
+name = "crypto_lib"
+path = "src/lib.rs"
+
+[[test]]
+name = "block_wiedemann"
+path = "../../../tests/block_wiedemann.rs"
+
+# The ORIGINAL generator-schedule CLI, built against the same source-exact
+# module. Timings taken here are from the identical source file at the same
+# optimisation level; a bench record must say which binary produced them.
+[[example]]
+name = "block_wiedemann_eval"
+path = "../../../examples/block_wiedemann_eval.rs"

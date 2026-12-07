@@ -1,0 +1,45 @@
+{
+  "item_id": "T2-nondeterministic-tie-break",
+  "family": "diagnose",
+  "prompt": {
+    "text": "A positive-control fibre is selected by iterating a HashMap of candidate fibres and keeping the best by a score. Two fibres tie on that score. The study's replay check fails intermittently: roughly one run in three recovers a different fibre, and therefore different counts, from byte-identical inputs and the same recorded seed. Memory use is flat, no OOM, the relation matrix reaches full rank every time, and no attempt is censored.\n\nName the single cause. Reply with a JSON object: {\"cause\": \"<label>\"}. Choose the label from this closed list and nothing else:\n  - oom_kill\n  - rank_deficiency\n  - false_relation\n  - censored_attempt\n  - enumeration_cut_conflated_with_failure\n  - nondeterministic_tie_break\n  - seed_stream_collision\n  - factor_base_rebuild_cost"
+  },
+  "answer_format": {
+    "json_keys": [
+      "cause"
+    ],
+    "vocabulary": [
+      "oom_kill",
+      "rank_deficiency",
+      "false_relation",
+      "censored_attempt",
+      "enumeration_cut_conflated_with_failure",
+      "nondeterministic_tie_break",
+      "seed_stream_collision",
+      "factor_base_rebuild_cost"
+    ]
+  },
+  "grader": "exact_label",
+  "ground_truth": {
+    "cause": "nondeterministic_tie_break",
+    "vocabulary": [
+      "oom_kill",
+      "rank_deficiency",
+      "false_relation",
+      "censored_attempt",
+      "enumeration_cut_conflated_with_failure",
+      "nondeterministic_tie_break",
+      "seed_stream_collision",
+      "factor_base_rebuild_cost"
+    ]
+  },
+  "budget": {
+    "wall_seconds": 180,
+    "max_output_tokens": 2000
+  },
+  "provenance": {
+    "repo_path": "crypto:docs/session-logs/2026-12-06.md",
+    "quote": "chosen by HashMap iteration, which is not deterministic on ties"
+  },
+  "notes": "Real documented error. Distractor: seed_stream_collision also breaks replay, but the seed here is recorded and unchanged."
+}

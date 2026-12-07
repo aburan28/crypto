@@ -803,7 +803,13 @@ fn prime_routes(rb: &RouteBuilder, p: &BigUint) -> Vec<TransferRoute> {
             vec!["the Jacobian over the same field is larger than E: its best solver is rho or q^(2-2/g) index calculus, both at or above rho on E".into()],
         ));
     }
-    for k in [2u32, 3] {
+    // Base-change descent is priced for every extension degree n >= 2, not
+    // just n in {2,3}: GF(p) has no proper subfield, so any descent must first
+    // base-change to GF(p^n), and the Weil restriction forces a cover of genus
+    // at least n.  Each row is a lower bound priced at the most favourable genus
+    // the literature allows (g = n), so the n > 3 rows extend the same negative
+    // boundary picture to the full n > 2 range the P-256 assessment needs.
+    for k in [2u32, 3, 4, 5, 6] {
         routes.push(rb.jacobian_route(
             "base_change_descent",
             format!("base change to GF(p^{k}) then descent to a genus-{k} cover over GF(p)"),
@@ -1348,8 +1354,48 @@ mod tests {
                     .iter()
                     .filter(|x| x.kind == "base_change_descent")
                     .count(),
-                2
+                5
             );
+        }
+    }
+
+    #[test]
+    fn base_change_descent_rows_deepen_monotonically_with_n() {
+        // The assessment note's claim — "the n > 3 rows move further above
+        // rho" — pinned as an executable check: across k = 2..6 the frozen
+        // cost model prices each deeper base change at a ratio_log2 no higher
+        // than the previous one (the genus-k Weil restriction only grows),
+        // strictly so from k = 2 onward on the three prime panel curves.
+        for name in ["P-256", "secp256k1", "Curve25519"] {
+            let r = screen(&by_name(name), &CostModel::default(), DEFAULT_FACTOR_BUDGET);
+            let mut rows: Vec<(u64, f64)> = r
+                .routes
+                .iter()
+                .filter(|x| x.kind == "base_change_descent")
+                .map(|x| {
+                    let k = x
+                        .invariants
+                        .get("extension_degree")
+                        .and_then(|v| v.as_u64())
+                        .expect("extension_degree invariant");
+                    (k, x.cost.ratio_log2)
+                })
+                .collect();
+            rows.sort_by_key(|(k, _)| *k);
+            assert_eq!(rows.len(), 5, "{name}");
+            assert_eq!(
+                rows.iter().map(|(k, _)| *k).collect::<Vec<_>>(),
+                vec![2, 3, 4, 5, 6],
+                "{name}"
+            );
+            for w in rows.windows(2) {
+                let (k1, r1) = w[0];
+                let (k2, r2) = w[1];
+                assert!(
+                    r2 < r1,
+                    "{name}: ratio must deepen strictly with n ({k1}->{k2}: {r1} -> {r2})"
+                );
+            }
         }
     }
 

@@ -1,0 +1,46 @@
+{
+  "item_id": "T2-first-model-is-a-non-relation",
+  "family": "diagnose",
+  "prompt": {
+    "text": "Two arms of a Semaev/Weil-descent solver comparison are run on one e-only instance with 9 Boolean-encoded variables. Arm A asks a SAT solver for the first model only (maxsol 1). Arm B enumerates every algebraic root. The system has 17 algebraic roots. Only 1 of them re-adds on the curve, that is, yields a valid decomposition. Arm A returns a model that fails the re-addition check, so its relation is invalid. Both solvers terminated normally, memory was flat, and repeating Arm A with the same seed returns the same model. No relation matrix has been assembled from either arm yet.\n\nName the single cause. Reply with a JSON object: {\"cause\": \"<label>\"}. Choose the label from this closed list and nothing else:\n  - oom_kill\n  - rank_deficiency\n  - false_relation\n  - censored_attempt\n  - enumeration_cut_conflated_with_failure\n  - nondeterministic_tie_break\n  - seed_stream_collision\n  - factor_base_rebuild_cost"
+  },
+  "answer_format": {
+    "json_keys": [
+      "cause"
+    ],
+    "vocabulary": [
+      "oom_kill",
+      "rank_deficiency",
+      "false_relation",
+      "censored_attempt",
+      "enumeration_cut_conflated_with_failure",
+      "nondeterministic_tie_break",
+      "seed_stream_collision",
+      "factor_base_rebuild_cost"
+    ]
+  },
+  "grader": "exact_label",
+  "ground_truth": {
+    "cause": "false_relation",
+    "vocabulary": [
+      "oom_kill",
+      "rank_deficiency",
+      "false_relation",
+      "censored_attempt",
+      "enumeration_cut_conflated_with_failure",
+      "nondeterministic_tie_break",
+      "seed_stream_collision",
+      "factor_base_rebuild_cost"
+    ]
+  },
+  "budget": {
+    "wall_seconds": 180,
+    "max_output_tokens": 2000
+  },
+  "provenance": {
+    "repo_path": "crypto:docs/lessons/entries/L-1b40a6c821f7.json",
+    "quote": "e-only 9-var instance 17 algebraic roots, 1 re-adds",
+    "also": "a decision-mode arm can land on a non-relation"
+  },
+  "notes": "Real documented finding (lesson L-1b40a6c821f7, red-team). Distractors: rank_deficiency (no matrix exists yet, the defect is in a single returned relation), nondeterministic_tie_break (the model is reproducible) and censored_attempt (both solvers finished)."
+}
