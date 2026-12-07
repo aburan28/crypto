@@ -391,6 +391,32 @@ pub fn build_factor_base(curve: &CurveFp, b: u64, cnt: &mut Counter) -> Vec<(Poi
     v
 }
 
+/// Brute-force count of #E(F_p) including infinity.
+///
+/// Mirrors `src/curve.py::count_curve_order_simple` in the Python lane.
+/// Each x is checked for `rhs = x^3 + a*x + b (mod p)` being a
+/// quadratic residue via Euler's criterion:  `rhs^((p-1)/2) ≡ 1 (mod p)`.
+/// Returns `None` if `p` is not a prime > 2 (Euler's criterion
+/// assumes odd p).
+///
+/// This is curve-inventory utility, not the decomposition engine.
+/// The m=6 decomposition-engine target stays on its own lane branch.
+pub fn count_curve_order_simple(p: u64, a: u64, b: u64) -> Option<u64> {
+    if p < 2 || p.is_multiple_of(2) {
+        return None;
+    }
+    let mut count: u64 = 1; // infinity
+    for x in 0..p {
+        let rhs = (powmod(x, 3, p) + a.wrapping_mul(x).wrapping_rem(p).wrapping_add(b)) % p;
+        if powmod(rhs, (p - 1) / 2, p) == 1 {
+            count += 2;
+        } else if rhs == 0 {
+            count += 1;
+        }
+    }
+    Some(count)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
