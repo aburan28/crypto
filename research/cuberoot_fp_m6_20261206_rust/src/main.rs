@@ -19,14 +19,16 @@ fn count_qr(curve: &CurveFp, b: u64) -> u64 {
     cnt
 }
 
-fn minimal_b(curve: &CurveFp, m_min: u64, span: u64) -> u64 {
+fn minimal_b(curve: &CurveFp, m_min: u64, span: u64) -> (u64, u64) {
     let mut b = 8u64;
     let cap = curve.p.min(128);
     while b <= cap {
-        if count_qr(curve, b) >= m_min + span { return b; }
+        let v = count_qr(curve, b);
+        if v >= m_min + span { return (b, v); }
         b += 1;
     }
-    cap
+    let v = count_qr(curve, cap);
+    (cap, v)
 }
 
 fn modinv(a: u64, p: u64) -> u64 { cuberoot_fp_m6::powmod(a % p, p - 2, p) }
@@ -116,7 +118,7 @@ fn run_once(rng_state: &mut u64, p: u64, a: u64, b: u64, r: u64, generator: (u64
             relation_budget: u64, decode_budget: u64) -> serde_json::Value {
     let curve = CurveFp::new(p, a, b, r, generator);
     let mut fb_counter = Counter::new();
-    let b = minimal_b(&curve, 6, 2);
+    let (b, v_at_b_min) = minimal_b(&curve, 6, 2);
     let t0 = Instant::now();
     let v = build_factor_base(&curve, b, &mut fb_counter);
     let t1 = Instant::now();
@@ -127,6 +129,8 @@ fn run_once(rng_state: &mut u64, p: u64, a: u64, b: u64, r: u64, generator: (u64
             "p": p, "a": a, "b": b, "r": r,
             "B": b,
             "|V|": v.len(),
+            "B_min_for_|V|>=8": b,
+            "|V|at_B_min": v_at_b_min,
             "turnaround": "killed_factor_base",
             "fb_ops": { "add": fb_counter.add, "mul": fb_counter.mul },
             "fb_seconds": t1.duration_since(t0).as_secs_f64(),
@@ -219,6 +223,8 @@ fn run_once(rng_state: &mut u64, p: u64, a: u64, b: u64, r: u64, generator: (u64
         "p": p, "a": a, "b": b, "r": r,
         "B": b,
         "|V|": v.len(),
+        "B_min_for_|V|>=8": b,
+        "|V|at_B_min": v_at_b_min,
         "n_relations": relations.len(),
         "cube_root_envelope_p^1/3": ((p as f64).powf(1.0/3.0) as u64).max(1),
         "relation_budget": relation_budget,
