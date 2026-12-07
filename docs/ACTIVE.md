@@ -675,7 +675,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   900.09 seconds with no scientific JSON, successor PR #7203 merged; candidate
   B's execution session ended without an exit/resource record and was not
   retried, matched random controls remain unopened, and the Git-local chart-0
-  continuation is closed incomplete without advancing the full panel).
+  continuation is closed incomplete without advancing the full panel; closeout
+  branch `codex/primefield-schur-chart0-closeout-20261207`, draft PR #7228).
   [pcc:unverified]
 
 - [x] Measure full32target/sixround compact-projection endpoint panel and verify whole-round restart;6762rows/1372recoveries/301056scalar calls/100352lifts/6179endpoint+1601compact GP checks pass; L0 only, no global80End certificate (Codex, completed measurement component 2026-11-30, branch research/conductor-compact-endpoints-20261130). [pcc:unverified]
