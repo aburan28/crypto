@@ -79,9 +79,48 @@ fn digest(basis: &[Poly], points: usize) -> String {
     format!("{:x}", hash.finalize())
 }
 
+// Count the source-level remainder operations in the tensor contractions.
+// This excludes input preparation, interpolation and compiler effects.
+fn contraction_remainders(fixture: &Fixture) -> (u128, u128) {
+    let mut shape = vec![1usize; fixture.domains.len()];
+    for (exponents, _) in &fixture.polynomial {
+        for (size, &exponent) in shape.iter_mut().zip(exponents) {
+            *size = (*size).max(exponent as usize + 1);
+        }
+    }
+    let mut baseline = 0u128;
+    let mut candidate = 0u128;
+    for axis in 0..shape.len() {
+        let before: u128 = shape[..axis].iter().map(|&n| n as u128).product();
+        let after: u128 = shape[axis + 1..].iter().map(|&n| n as u128).product();
+        let old = shape[axis] as u128;
+        let new = fixture.domains[axis].len() as u128;
+        let max_product = (fixture.p - 1) as u128 * (fixture.p - 1) as u128;
+        let batch_safe = max_product * old <= u64::MAX as u128;
+        baseline += before * new * (2 * old * after + old);
+        candidate += before
+            * new
+            * (if batch_safe {
+                after + old
+            } else {
+                old * after + old
+            });
+        shape[axis] = new as usize;
+    }
+    (baseline, candidate)
+}
+
 fn main() {
-    let fixtures: Vec<_> = FIXTURES.lines().map(parse_fixture).collect();
-    let argument = std::env::args().nth(1);
+    let mut arguments = std::env::args().skip(1);
+    let argument = arguments.next();
+    let input = match arguments.next() {
+        Some(path) => std::fs::read_to_string(path).expect("read fixture file"),
+        None => FIXTURES.to_owned(),
+    };
+    assert!(arguments.next().is_none(), "too many arguments");
+    eprintln!("fixture_sha256={:x}", Sha256::digest(input.as_bytes()));
+    let fixtures: Vec<_> = input.lines().map(parse_fixture).collect();
+    assert!(!fixtures.is_empty(), "fixture file is empty");
     let verify_only = argument.as_deref() == Some("--verify-only");
     let repetitions = if verify_only {
         0
@@ -102,6 +141,11 @@ fn main() {
         let (basis, points) = &expected;
         let hash = digest(basis, *points);
         println!("verified,{},0,both,0,{},{}", fixture.seed, points, hash);
+        let (old_remainders, new_remainders) = contraction_remainders(fixture);
+        eprintln!(
+            "tensor_source_remainders,{},{},{}",
+            fixture.seed, old_remainders, new_remainders
+        );
         if verify_only {
             continue;
         }
@@ -127,5 +171,21 @@ fn main() {
                 );
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn contraction_count_matches_small_manual_case() {
+        let fixture = Fixture {
+            seed: 1,
+            p: 101,
+            domains: vec![vec![0, 1], vec![0, 1]],
+            polynomial: vec![],
+        };
+        assert_eq!(contraction_remainders(&fixture), (18, 12));
     }
 }

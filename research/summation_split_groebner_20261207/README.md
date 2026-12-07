@@ -56,3 +56,16 @@ and launch it through `tools/benchrec.py run` and `tools/isolated_bench.py`
 with a reserved CPU and its SMT sibling. Retain the record, every trial,
 isolation evidence and any failures; the README's exploratory timings do
 not satisfy that protocol.
+An optional second argument supplies another fixture TSV in the same format;
+its SHA-256 is printed to stderr. For example, `--verify-only path/to/file.tsv`
+checks another frozen corpus without taking timings. The fixture source must
+be retained and identified separately when using this option.
+The frozen baseline is compiled as part of the benchmark example, while the
+candidate is compiled in the library crate. This preserves both source bodies
+and shared helpers, but cross-crate inlining and code placement can differ.
+A release A/A check and separately built revisions are needed to quantify
+that compilation-boundary effect before treating a timing as a general gain.
+The runner also prints a per-case count of source-level remainder operations
+in tensor contractions. These counts exclude input preparation, interpolation
+and compiler effects. They describe arithmetic work and are not wall-time or
+end-to-end speedup measurements.
