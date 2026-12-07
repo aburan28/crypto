@@ -73,7 +73,11 @@ rust-doc:
 	cd $(RUST_DIR) && cargo doc --release --no-deps
 
 rust-audit:
-	cd $(RUST_DIR) && cargo audit --no-fetch
+	@if command -v cargo-audit >/dev/null 2>&1 || cargo audit --help >/dev/null 2>&1; then \
+		cd $(RUST_DIR) && cargo audit --no-fetch ; \
+	else \
+		echo "[rust-audit] cargo-audit not on PATH; skipping." >&2 ; \
+	fi
 
 # ---- clean ---------------------------------------------------------------
 
