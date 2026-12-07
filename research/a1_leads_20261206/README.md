@@ -297,3 +297,34 @@ fundamentally-different way to make PDP work on `E(F_p)`.
 `pdp_v3_stepback.sage` records for posterity — these are NOT claims, they
 are *negative empirical results* from running the candidate algorithms.
 [pcc:unverified]
+## 14. Generation-4 step-back: doubled-density factor base + L1-min recovery (2026-12-07)
+
+A genuinely different PDP mechanism not previously tested in any of
+§U (15 candidates), §V (V1-V4 PDP step-back), or §13 (V5-V8
+compressed-sensing/coding): build a factor base with *doubled density*
+(each x-value gives two factor-base points (x, y) and (x, -y)), so every
+m-sum has multiple candidate decompositions. Hope: L1-min on the
+resulting relation matrix recovers the *shortest* decomposition, which
+corresponds to the true `k`.
+
+Script `pdp_v4_doubled_l1.sage` runs `v14_doubled_l1` on `p=65521`
+prime-order `E`:
+
+| config | factor-base size | samples | hits_target |
+|---|---|---|---|
+| B=12, m=3 | 24 | 200 | **0/200** |
+| B=12, m=4 | 24 | 200 | **0/200** |
+
+200 random m-tuples against a 24-element doubled base at m=3 should hit
+the target with probability `~24²/65563 ~ 0.009` per sample → expected
+~1.8 hits in 200 samples. Getting 0 is consistent with sparse random
+sampling showing no significant structural advantage over standard
+index-calculus. The "doubled density + L1-min" formulation reduces to
+the standard m-sum birthday; the doubled factor base gives a *constant*
+factor (log₂ 2 = 1 bit), not subexp.
+
+Verdict: closure.  The "doubled density" angle is the same m-sum as in
+standard index calculus, with the redundancy factor absorbed into the
+constant. No subexp.
+
+[pcc:unverified]
