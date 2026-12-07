@@ -34,7 +34,7 @@ The native paired runner is `examples/split_domain_matched_bench.rs`. Its
 `native-benchmark/baseline.rs` is the unmodified split-domain implementation
 from commit `2053d28d7827529b3d6cb12ae86d7a76d915609a` (SHA-256
 `f9d1de4430c499dd5721a3cad23ee40dee8a0fc8b18f768d8f4e44bdd4bb6e43`). Both
-arms use the same crate helpers, input data, solver limits and compilation.
+arms use the same crate helpers, input data, solver limits and Cargo profile.
 The 20 checked-in S4 instances use y²=x³+x+1 over the five primes 4099,
 8191, 65519, 2147483647 and 4294967291, with domain sizes 4, 6, 8 and 11.
 `native-benchmark/generate.rs` deterministically generates the inputs from
@@ -56,3 +56,19 @@ and launch it through `tools/benchrec.py run` and `tools/isolated_bench.py`
 with a reserved CPU and its SMT sibling. Retain the record, every trial,
 isolation evidence and any failures; the README's exploratory timings do
 not satisfy that protocol.
+An optional second argument supplies another fixture TSV in the same format;
+its SHA-256 is printed to stderr. For example, `--verify-only path/to/file.tsv`
+checks another frozen corpus without taking timings. The fixture source must
+be retained and identified separately when using this option.
+The frozen baseline is compiled as part of the benchmark example, while the
+candidate is compiled in the library crate. This preserves both source bodies
+and shared helpers, but cross-crate inlining and code placement can differ.
+A release A/A check and separately built revisions are needed to quantify
+that compilation-boundary effect before treating a timing as a general gain.
+The runner also prints a per-case count of source-level remainder operations
+in tensor contractions. These counts exclude input preparation, interpolation
+and compiler effects. They describe arithmetic work and are not wall-time or
+end-to-end speedup measurements.
+The `--aa` argument compares two calls to the same baseline for nine paired
+trials. It characterizes timing noise for that binary; it does not quantify
+the separate compilation-boundary effect.
