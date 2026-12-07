@@ -7,7 +7,8 @@ with h the membership polynomial of the base x-set (degree k), so this is the
 same object as `crypto/examples/ic_semaev_gb.rs`, but solved by msolve's F4
 instead of the in-repo dense F4.
 """
-import subprocess, sys, time, tempfile, os, random
+import subprocess, sys, time, tempfile, os, random, json
+from pathlib import Path
 
 P = 4099
 A, B = 1, 1
@@ -112,7 +113,7 @@ def decomposition_counts(xset):
                     counts[s] = counts.get(s, 0) + 1
     return counts
 
-def run(k, family="window", timeout=900, threads=8, want_count=None, force_xq=None):
+def run(k, family="window", timeout=900, threads=8, want_count=None, force_xq=None, backend=None):
     aff = curve_affine()
     by_x = {}
     for q in aff: by_x.setdefault(q[0], q)
@@ -148,7 +149,36 @@ def run(k, family="window", timeout=900, threads=8, want_count=None, force_xq=No
             return dict(k=k, family=family, actual_k=len(xset), error=f"no target with count {want_count}")
         target = cands[0]
     xq = force_xq if force_xq is not None else target[0]
-    polys = [render(s4(var(0), var(1), var(2), const(xq))),
+    backend = backend or os.environ.get("SEMAEV_GB_BACKEND", "msolve")
+    if backend not in ("msolve", "split-grid"):
+        raise ValueError(f"unknown Gröbner backend: {backend}")
+    summation = s4(var(0), var(1), var(2), const(xq))
+    if backend == "split-grid":
+        worker = (Path(__file__).resolve().parent.parent / "research" /
+                  "summation_split_groebner_20261207" / "worker.py")
+        request = {"prime": P, "roots": [xset] * 3,
+                   "terms": [[list(e), c] for e, c in sorted(summation.items())]}
+        start = time.perf_counter()
+        try:
+            command = [os.environ.get("SAGE_PYTHON", "python")]
+            result = subprocess.run(
+                [*command, str(worker)],
+                input=json.dumps(request), capture_output=True, text=True, timeout=timeout,
+                check=False,
+            )
+        except subprocess.TimeoutExpired:
+            return dict(k=k, family=family, actual_k=len(xset), backend=backend,
+                        timeout=True, wall=timeout, stderr="timeout", out="")
+        wall = time.perf_counter() - start
+        if result.returncode:
+            return dict(k=k, family=family, actual_k=len(xset), backend=backend,
+                        timeout=False, wall=wall, rc=result.returncode, stderr=result.stderr,
+                        out="")
+        response = json.loads(result.stdout)
+        return dict(k=k, family=family, actual_k=len(xset), backend=backend,
+                    timeout=False, wall=wall, rc=0, basis=response["basis"],
+                    point_count=response["points"], stderr=result.stderr)
+    polys = [render(summation),
              render(membership(xset, 0)),
              render(membership(xset, 1)),
              render(membership(xset, 2))]
