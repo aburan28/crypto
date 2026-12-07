@@ -666,6 +666,20 @@ pub(super) fn catalog(bytes: &[u8]) -> Check<Value> {
                         "20_fixed_base_probable_prime_screen of p, whose primality remains an input assumption; irreducibility of the modulus over GF(p) proved by Rabin",
                 });
                 finding["reason"]=json!("polynomial substitution and genus/degree conditions checked; smooth projective models understood");
+                if let Field::Prime(_) = m.field {
+                    match super::transfer::subgroup_transfer_finding(row, &m, &cert) {
+                        Ok(Some(super::transfer::TransferFinding { flat, evidence })) => {
+                            finding["subgroup_transfer"] = json!(flat);
+                            finding["subgroup_transfer_evidence"] = evidence;
+                        }
+                        Ok(None) => {}
+                        Err(e) => {
+                            return Err(format!(
+                                "subgroup-transfer check failure for {slug}: {e}"
+                            ));
+                        }
+                    }
+                }
                 verified += 1;
             }
             Err(ModelError::Unsupported(reason)) => {
@@ -684,8 +698,8 @@ pub(super) fn catalog(bytes: &[u8]) -> Check<Value> {
     Ok(
         json!({"schema_version":"curve-covers/v1","generated_by":"cargo run --bin curve_cover_check --",
         "registry_sha256":digest(bytes),
-        "checker_source_sha256":digest(concat!(include_str!("checker.rs"),include_str!("models.rs"),include_str!("links.rs"),include_str!("../curve_cover_check.rs")).as_bytes()),
-        "scope":"same-field existence for the supplied elliptic model; no optimality, descent, subgroup-map or DLP-cost claim",
+        "checker_source_sha256":digest(concat!(include_str!("checker.rs"),include_str!("models.rs"),include_str!("links.rs"),include_str!("transfer.rs"),include_str!("../curve_cover_check.rs")).as_bytes()),
+        "scope":"same-field existence for the supplied elliptic model; executable subgroup-transfer injectivity testing for the prime-field quadratic-pullback family with a declared generator (strict or probable-field admission, recorded in subgroup_transfer_evidence); no optimality, descent or DLP-cost claim",
         "coefficient_encoding":"0x field elements, ascending powers of u; H: v^2+h(u)*v=f(u); x=x(u), y=y_v(u)*v+y_0(u); a GF(p^k) element e_0+e_1*t+...+e_{k-1}*t^(k-1) is the integer e_0+e_1*p+...+e_{k-1}*p^(k-1)",
         "proof":"docs/curves/COVERS.md","summary":{"verified":verified,"unsupported":unsupported,"invalid_input":invalid},"curves":curves}),
     )
