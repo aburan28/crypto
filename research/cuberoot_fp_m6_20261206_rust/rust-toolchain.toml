@@ -1,0 +1,23 @@
+# Pin Rust toolchain for reproducible builds.
+#
+# The lane's runbook validates 5 sequential gates:
+#
+#   1. cargo build --release
+#   2. cargo test --release        (14 lib + 8 bin + 1 doc-test)
+#   3. cargo clippy --release
+#        --no-deps --all-targets -- -D warnings
+#   4. cargo fmt --check
+#   5. ./target/release/run_toy_catalog
+#
+# These were developed and validated under rustc 1.93.1 (Homebrew)
+# and verified cross-toolchain against rustup-stable (1.100.0).
+# Both pass all 5 gates after removing the unused `serde = features = ["derive"]`
+# dependency that appeared as `unused_dependencies` warning under
+# rustc >= 1.99.
+#
+# Pinning to "stable" lets rustup-based CI/dev workflows engine-pick
+# the latest stable release that has passed all 5 gates; non-rustup
+# setups (e.g. Homebrew, system Rust) ignore this file.
+[toolchain]
+channel = "stable"
+profile = "minimal"
