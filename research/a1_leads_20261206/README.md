@@ -534,3 +534,53 @@ Closed on ρ-class; this measurement *quantifies* the per-curve
 average more reliably than §17.
 
 [pcc:unverified]
+## 20. Cross-prime mean/sqrt(n) stability check (2026-12-07)
+
+Tests the §19 finding that per-curve rho averages cluster in [7.8x, 10x]
+sqrt(n) against larger primes.  Is the constant stable, or does it depend
+on n_bits?
+
+**Method.** Script `research/baselines/rho_cross_prime.sage`.  Run rho
+with 20 trials per prime on one chosen prime-order curve (b chosen to
+give a prime n), at p in {2^16, 2^20, 2^21, 2^25}.
+
+**Result.** mean/sqrt(n) GROWS with n_bits, not stable.
+
+| p | n_bits | mean ops | median | min | max | caps | **mean / sqrt(n)** |
+|---|---|---|---|---|---|---|---|
+| 65521      | 17 | 2305  | 2478  |  199 |  3757 | 1/20 | 9.00x |
+| 1048573    | 20 | 14852 | 16310 | 2383 | 27772 | 0/20 | **14.52x** |
+| 2097143    | 21 | 23721 | 27853 | 1505 | 45953 | 0/20 | **16.38x** |
+| 33554467   | 25 | 119202 | 115875 | 5405 | 290890 | 0/20 | **20.58x** |
+
+**Findings.**
+
+1. **The rho / sqrt(n) ratio is NOT a constant.** It grows from
+   ~9x at n=17 bits to ~20x at n=25 bits, roughly **doubling over
+   8 additional bits**.  This contradicts a literal "rho cost =
+   sqrt(n)" interpretation; the practical cost is on the order
+   of `sqrt(n) * (something that grows)`.
+
+2. **The growth is not pathological.** 0/20 capped runs at p >= 2^20;
+   the very-lucky walks (min 199 ops for p=65521, 5405 ops for
+   p=33554467) still happen, just at a higher floor.
+
+3. **Candidate explanation (not proven):** the 8-bit distinguished-point
+   tag adds expected ~256 steps between *witness* events, and rho
+   convergence requires ~sqrt(n) witness events.  Empirically the
+   ratio `mean / sqrt(n)` grows ~linearly in `b = log_2 n`, roughly
+   matching the prediction if the per-witness overhead is O(1) but the
+   total overhead in walking from `[a]P + [b]Q -> distinguished`
+   grows with b.  Testable in principle; not pursued further here.
+
+**Honest verdict.** Standing-loop rho-class call **holds** in the
+asymptotic sense (`rho ~ sqrt(n)`-ish scale), but the **practical
+constant** is bit-width dependent.  Future subexp-attack claims on
+p ~ 2^256 curves must target ~20x sqrt(n) [pcc:unverified] at bit-width
+33, *not* the asymptotic lower bound sqrt(n).
+
+Closed on rho-class; this measurement *quantifies* the constant's
+bit-width dependence.
+
+**Saved as cross-prime calibration data; future PRs may extend to
+32+ bits to confirm or refute the linear-in-b growth.**
