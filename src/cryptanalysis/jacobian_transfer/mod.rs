@@ -1360,6 +1360,39 @@ mod tests {
     }
 
     #[test]
+    fn base_change_descent_rows_deepen_monotonically_with_n() {
+        // The assessment note's claim — "the n > 3 rows move further above
+        // rho" — pinned as an executable check: across k = 2..6 the frozen
+        // cost model prices each deeper base change at a ratio_log2 no higher
+        // than the previous one (the genus-k Weil restriction only grows),
+        // strictly so from k = 2 onward on the three prime panel curves.
+        for name in ["P-256", "secp256k1", "Curve25519"] {
+            let r = screen(&by_name(name), &CostModel::default(), DEFAULT_FACTOR_BUDGET);
+            let mut rows: Vec<(u64, f64)> = r
+                .routes
+                .iter()
+                .filter(|x| x.kind == "base_change_descent")
+                .map(|x| {
+                    let k = x
+                        .invariants
+                        .get("extension_degree")
+                        .and_then(|v| v.as_u64())
+                        .expect("extension_degree invariant");
+                    (k, x.cost.ratio_log2)
+                })
+                .collect();
+            rows.sort_by_key(|(k, _)| *k);
+            assert_eq!(rows.len(), 5, "{name}");
+            assert_eq!(rows.iter().map(|(k, _)| *k).collect::<Vec<_>>(), vec![2, 3, 4, 5, 6], "{name}");
+            for w in rows.windows(2) {
+                let (k1, r1) = w[0];
+                let (k2, r2) = w[1];
+                assert!(r2 < r1, "{name}: ratio must deepen strictly with n ({k1}->{k2}: {r1} -> {r2})");
+            }
+        }
+    }
+
+    #[test]
     fn extension_curves_get_both_extension_routes() {
         let c = registry()
             .into_iter()
