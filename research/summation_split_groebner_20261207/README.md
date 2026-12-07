@@ -104,3 +104,19 @@ The confirmation fixture generator at this protocol revision has SHA-256
 `915f38dab242d1ad3bd0aad32ec9fb144298051505df271c41f15628e815a884`.
 Its frozen `native-benchmark/confirmation.tsv` has SHA-256
 `b2a3266f5fd866ae0a6e1452f7810c5944e882c24940ea120b0d44ddfbbb4012`.
+
+The [confirmation run](reports/run-20261207T2207Z-callgrind-confirmation/)
+retains raw profiles, full-result digests and a Rust verifier. Across 220
+basis calls per arm, the baseline, candidate and baseline repeat recorded
+100,754,454, 73,631,571 and 100,754,454 instructions respectively. Candidate
+instructions were 26.92% lower for these fixed inputs. The compilation
+boundary caveat above applies; this producer-checked result has not received
+independent review or a signed replay. The host was busy, so the retained
+clock fields do not support a wall-time claim. `[pcc:unverified]`
+
+To recheck the saved run using Rust, from the repository root:
+
+```sh
+rustc --edition=2021 -O research/summation_split_groebner_20261207/reports/run-20261207T2207Z-callgrind-confirmation/verify.rs -o /tmp/summation-ir-verify
+/tmp/summation-ir-verify research/summation_split_groebner_20261207/reports/run-20261207T2207Z-callgrind-confirmation research/summation_split_groebner_20261207/native-benchmark/confirmation.tsv
+```

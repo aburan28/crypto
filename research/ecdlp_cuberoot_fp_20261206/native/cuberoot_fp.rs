@@ -10,6 +10,9 @@
 //   1. Factor base FB = first B points with small x, smaller-y lift
 //      (mirrors mitm_bench.sage / Sage lift_x(all=True)[0]). Default B
 //      policy since the 2026-12-07 shuffle-era sweep: B = round(2.0 p^0.215), which
+//      keeps the anchor misses at zero; the table keeps a seeded-random 55%
+//      fraction of the 3-multisets (round-5 theta ratchet, sweep_20261207_
+//      tablefrac/), which
 //      eliminates the anchor misses that dominate the total at the frontier
 //      bench's B = ceil(3 p^{1/6}); see REPORT.md "B-policy ratchet".
 //      Coverage C(B+5,6)/n grows as B^6.
@@ -426,6 +429,7 @@ fn main() {
     let mut json_out: Option<String> = None;
     let mut fb_size: Option<usize> = None;
     let mut diag_n: Option<u64> = None;
+    let mut table_frac: Option<f64> = None;
     let mut selftest = false;
     let mut verify_order = true;
     let mut i = 0;
@@ -458,6 +462,10 @@ fn main() {
             "--diag-scan" => {
                 i += 1;
                 diag_n = Some(args[i].parse().unwrap());
+            }
+            "--table-frac" => {
+                i += 1;
+                table_frac = Some(args[i].parse().unwrap());
             }
             "--selftest" => selftest = true,
             "--dump-table" => {
@@ -550,6 +558,7 @@ fn main() {
         json_out,
         verify_order,
         fb_size,
+        table_frac,
     ));
 }
 
@@ -561,6 +570,7 @@ fn solve(
     json_out: Option<String>,
     verify_order: bool,
     fb_size: Option<usize>,
+    table_frac: Option<f64>,
 ) -> i32 {
     let t0 = Instant::now();
     let mut led = Ledger::new();
@@ -653,24 +663,64 @@ fn solve(
     assert_eq!(b, b_target);
 
     // ---- MITM 3+3 table (mirrors mitm_bench.sage: i<=j<=k, first wins) ----
-    let mut table: Vec<Pt> = Vec::new();
-    let mut trips: Vec<(u32, u32, u32)> = Vec::new();
-    let mut index: HashMap<(u64, u64), u32> = HashMap::with_capacity(4 * b_target * b_target);
+    // Table-fraction build (round 5, 2026-12-07): enumerate all i<=j<=k
+    // multisets in a seeded shuffled order and keep the first frac*count.
+    // Build cost scales with frac (pair sums are computed once for all pairs
+    // and reused); the scan's good-count scales with frac^2
+    // (E[g] = (frac*S)^2/n), so scans/dec grows like 1/frac -- an interior
+    // optimum exists (theta* ~ 0.5 at b32 by the build/scan balance model).
+    // frac = 1.0 reproduces the v4 build (same set; enumeration order differs
+    // but the round-4 shuffle re-permutes the table anyway).
+    // Default policy since the 2026-12-07 2D sweep (../sweep_20261207_
+    // tablefrac/, 29 ledgers): fixed frac = 0.55, within noise of the
+    // model-optimal theta* = 6*sqrt(trials*n)/B^3 = 0.48..0.66 at b20..b32;
+    // measured w=1 optima: b32 (B=203, 0.55) 1.28x, b28 (B=112, 0.7) 1.24x,
+    // b24 (B=62, 0.6) 1.25x vs the v4 theta=1.0 ledgers. Trade recorded in
+    // REPORT.md: total cost falls while the per-decomposition scan metric
+    // rises (the pipeline moves from build-dominated to balanced).
+    let frac: f64 = table_frac.unwrap_or(0.55);
+    let m_total = (b as u64) * (b as u64 + 1) * (b as u64 + 2) / 6; // C(B+2,3)
+    let kept = ((frac * m_total as f64).round() as usize).min(m_total as usize).max(1);
+    led.set("table_frac", frac);
+    let mut pairs: Vec<Pt> = vec![O; b * (b + 1) / 2];
     let mut ops_build: u64 = 0;
     for i in 0..b {
         for j in i..b {
             let pij = ec_add(fb[i], fb[j], p);
+            pairs[j * (j + 1) / 2 + i] = pij;
             ops_build += 1;
-            for k in j..b {
-                let s = ec_add(pij, fb[k], p);
-                ops_build += 1;
-                let key = (s.0, s.1);
-                if !index.contains_key(&key) {
-                    index.insert(key, table.len() as u32);
-                    table.push(s);
-                    trips.push((i as u32, j as u32, k as u32));
-                }
+        }
+    }
+    let mut ms: Vec<u64> = Vec::with_capacity(m_total as usize);
+    for i in 0..b as u64 {
+        for j in i..b as u64 {
+            let base = (i << 42) | (j << 21);
+            for k in j..b as u64 {
+                ms.push(base | k);
             }
+        }
+    }
+    {
+        let mut srng = Rng::new(seed ^ 0x7A8E1F3D5C0B);
+        for idx in (1..ms.len()).rev() {
+            let j = (srng.next() % (idx as u64 + 1)) as usize;
+            ms.swap(idx, j);
+        }
+    }
+    let mut table: Vec<Pt> = Vec::new();
+    let mut trips: Vec<(u32, u32, u32)> = Vec::new();
+    let mut index: HashMap<(u64, u64), u32> = HashMap::with_capacity(kept);
+    for &code in ms.iter().take(kept) {
+        let i = (code >> 42) as usize;
+        let j = ((code >> 21) & 0x1FFFFF) as usize;
+        let k = (code & 0x1FFFFF) as usize;
+        let s = ec_add(pairs[j * (j + 1) / 2 + i], fb[k], p);
+        ops_build += 1;
+        let key = (s.0, s.1);
+        if !index.contains_key(&key) {
+            index.insert(key, table.len() as u32);
+            table.push(s);
+            trips.push((i as u32, j as u32, k as u32));
         }
     }
     led.set("table_size", table.len());
@@ -1015,7 +1065,7 @@ fn selftest_run() -> i32 {
     }
 
     // End-to-end at b20 (fast) via the full solver.
-    let code = solve(20, 20261206, 2, 8, None, true, None);
+    let code = solve(20, 20261206, 2, 8, None, true, None, None);
     if code != 0 {
         eprintln!("selftest FAIL: b20 end-to-end exit {code}");
         return 1;
