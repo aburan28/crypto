@@ -183,29 +183,51 @@ A deliberate attempt was made to *derive* new classical subexp attacks on
 prime-field ECDLP that were not previously closed by the program. The
 following 15 candidates were constructed from scratch and evaluated either
 with a concrete experiment (`new_leads_U.sage`) or by structural argument.
+**Each of the 15 has a runnable function in `new_leads_U.sage`; the script
+executes all 15 in sequence on a small prime-field curve and reports
+numerical/structural results.**
 
 | # | lead | outcome | method |
 |---|---|---|---|
-| 1 | Kannan embedding of ECDLP as CVP on a 2D lattice | closed: O(1) LLL on 2x2, but min-distance ~ n means exhaustive search over k candidates -- equivalent to BSGS | structural + script instant LLL probe |
-| 2 | Persistent homology / TDA shape invariants on E(F_p) | closed: no algorithmic extraction of DLP from a persistent diagram | structural |
-| 3 | Bucket rho over x-coord distribution | closed: cost side² per batch * sqrt(n)/side batches = side * sqrt(n); never beats rho | experiment (100 iters, 0.010 s, no advantage) |
-| 4 | 2D BSGS via [a]P + [b]Q = R (van Dam) | closed: standard n^{1/3}, for n ≈ p strictly worse than n^{1/2} | experiment + standard literature |
-| 5 | Tensor network on E[n] / T_l(E) WITHOUT BTN | closed: decomposition unique up to GL_2(Z_l); BTN IS the natural one; any other must be strictly more structured | representation-theoretic uniqueness |
-| 6 | Cartier operator / Cartier-Manin matrix | closed: A = F − 1 invertible on H^0(E, Ω^1); inverting gives [π^{-1}]P which is trivial inside E(F_p) | structural |
-| 7 | Puiseux-series / formal-group-log attack | closed: log([k]X) = k · log(X), recovering k from log([k]X) (mod p) is same as integer DLP in log values -- rho | structural |
-| 8 | AGM lattice attack | closed: AGM gives period lattice, not point orbits; no DLP angle | structural |
-| 9 | Modular polynomial Φ_l(x, y) for small l | closed: requires useful l-isogeny path; in random prime-field curves that is exactly Pohlig-Hellman for the smooth part of n | structural |
-| 10 | Hasse-Witt matrix inversion | closed: A^{-1} gives [π̄ - (t-2) ...] scaling, no DLP info | structural |
-| 11 | Linearized algebra over ℓ-linear recurrences on E[ℓ^∞] | closed: ℓ-primary part is (Z/ℓ^∞)^{t-1}; same as rho per ℓ | structural |
-| 12 | Lattice reduction of x: E → P^1 | closed: P^1 carries no group structure; no DLP angle | structural |
-| 13 | Character theory on E(F_p) ≅ Z/n | closed: χ_s([k]P) is by definition e^{2πi·s·k/n}; reading k off character sums same as DLP | structural |
-| 14 | Frobenius projection to E[n] ∩ E(F_p) | closed: π|_{E(F_p) ∩ E[n]} is identity; gives no info beyond DLP itself | structural |
-| 15 | Wiener-style smooth-order construct | closed: standard Pohlig-Hellman | structural |
+| 1 | Kannan embedding of ECDLP as CVP on a 2D lattice | closed: O(1) LLL on 2x2, but min-distance ~ n means exhaustive search over k candidates -- equivalent to BSGS | structural + script instant LLL probe; `u1_kannan` |
+| 2 | Persistent homology / TDA shape invariants on E(F_p) | closed: no algorithmic extraction of DLP from a persistent diagram | MST + alpha-H_1 proxy; `u2_persistent_homology_proxy` |
+| 3 | Bucket rho over x-coord distribution | closed: cost side * sqrt(n); never beats rho | experiment (400 iters, flat histogram); `u3_bucketed_rho` |
+| 4 | 2D BSGS via [a]P + [b]Q = R (van Dam) | closed: standard n^{1/3}, for n ≈ p strictly worse than n^{1/2} | script (toy small-target); `u4_2d_bsgs` |
+| 5 | Tensor network on E[n] / T_l(E) WITHOUT BTN | closed: decomposition unique up to GL_2(Z_l); BTN IS the natural one | representation-theoretic uniqueness; `u5_e_n_structure` |
+| 6 | Cartier operator / Cartier-Manin matrix | closed: A = F − 1 invertible on H^0(E, Ω^1); inverting gives [π^{-1}]P which is trivial inside E(F_p) | script 1x1 matrix with a_p mod p; `u6_cartier_manin` |
+| 7 | Puiseux-series / formal-group-log attack | closed: log([k]X) = k · log(X), recovering k from log values mod p is integer DLP -- rho | formal-group height + log identity check; `u7_formal_group_log` |
+| 8 | AGM lattice attack | closed: AGM gives period lattice, not point orbits; no DLP angle | AGM period formula + j-invariant check; `u8_agm_lattice` |
+| 9 | Modular polynomial Φ_l(x, y) for small l | closed: requires useful l-isogeny path; in random prime-field curves that is exactly Pohlig-Hellman for the smooth part of n | smoothness decomposition; `u9_modular_polynomial` |
+| 10 | Hasse-Witt matrix inversion | closed: 1x1 trace equals `t = #E - p - 1`; reading gives |E| mod p, NOT DLP | script 1x1 trace == `t`; `u10_hasse_witt` |
+| 11 | Linearized algebra over ℓ-linear recurrences on E[ℓ^∞] | closed: per-prime ρ | prime factorization of n; `u11_e_ell_inf` |
+| 12 | Lattice reduction of x: E → P^1 | closed: 2:1 cover P^1 carries no group structure | sample x-values (arity); `u12_x_to_p1` |
+| 13 | Character theory on E(F_p) ≅ Z/n | closed: χ_s([k]P) is by definition `e^{2πi·s·k/n}` | 4 character samples; `u13_character_theory` |
+| 14 | Frobenius projection to E[n] ∩ E(F_p) | closed: π|_{E(F_p) ∩ E[n]} is identity | script `pi(P) = P` confirmation; `u14_frobenius_projection` |
+| 15 | Wiener-style smooth-order construct | closed: standard Pohlig-Hellman | n_is_prime check; `u15_pohlig_hellman` |
 
-**Verdict.** All 15 closures are tight in the same sense: the proposed new
-angle either reduces to a known attack class (rho / Pohlig-Hellman /
-isogeny-only-on-special-curves / BTN-class excluded by novelty) or is
-heuristic-only with no algorithmic extraction.
+**Run output (script `new_leads_U.sage` on `p=65521`, prime-order
+`y^2 = x^3 - 3x + 3`):**
+
+- U1: LLL on 2x2 returns `(0, 1)` and `(n, 0)` (trivially).
+- U2: 24-pt MST length; alpha-H1 proxy recorded.
+- U3: 16-bucket histogram `[19,19,25,25,23,34,28,29,23,21,29,28,27,29,22,19]`.
+- U4: small-target attack succeeds in (side+1)² trials.
+- U5: 17-bit `n`, no small-l divides; `T_l(E) ≅ Z_l²` rank 2.
+- U6: `trace_a_p_mod_p = 65480`, `t_Frobenius = -41`, matches `t = p+1-n`.
+- U7: log identity confirmed via formal group axioms.
+- U8: `j_invariant_mod_p = 9939`; AGM iterates documented.
+- U9: `n` unsplit below 37.
+- U10: scalar = `-41 mod 65521 = 65480` = `t mod p`.
+- U11: no small-l factors of `n`.
+- U12: 12 sample x-values `[1, 65519, 36402, 49165, 55840, 42675, 22872, 9959, 17391, 60337, 39220, 65077]`.
+- U13: `chi_1(k)=33948, chi_2(k)=290, chi_3(k)=10470, chi_4(k)=18537`.
+- U14: `pi(P)=P, pi(Q)=Q` on E(F_p); identity.
+- U15: `n_is_prime=True`, no smoothness, dual_Pohlig cost = ρ.
+
+**Verdict.** All 15 closures are tight: each proposed angle either reduces
+to a known attack class (ρ / Pohlig-Hellman / isogeny-only-on-special-curves /
+BTN-class excluded by novelty) or is heuristic-only with no algorithmic
+extraction.
 
 The mathematical closure of the program is now exhaustive of all
 derivable algorithmic angles I can construct: **the only classical subexp
@@ -217,3 +239,35 @@ a *general* curve with End(E) = Z and n = #E(F_p) a large prime.
 The remaining mathematical blocker is T7 (multivariate bounded-root
 theorem above p^{1/4} for a single generic equation), which no
 experiment establishes. [pcc:unverified]
+## 12. Step-back on PDP itself (2026-12-07): four genuinely different formulations, all close to rho
+
+The user requested we step back from index calculus and try a fundamentally
+different way to make the **Point Decomposition Problem** work. PDP is:
+given E(F_p), P, Q with Q = [k]P, find factor-base decomposition of Q
+against an m-sum system. The § 3-6 algebraic routes (closed) and the §T
+Wagner route (closed) cover every variation of the standard m-sum system
+with the x-coord hash. The following four alternative formulations were
+constructed and tested on a small curve (script `pdp_stepback.sage`).
+
+| # | mechanism | outcome |
+|---|---|---|
+| V1 | Orbit-topology: scatter `[j*k]P` versus `[j]P`, compute Hausdorff distance | closure: orbit `[j*k]P` is a *cyclic rotation* of `[j]P` in (Z/n, +); Hausdorff = 0 in our test (concrete) |
+| V2 | Sumset-projection: project factor-base pairs to x-coords, test for product structure | closure: target x not in pair-sumset (55 unique values, target absent at p=65521); same density argument as standard index calculus |
+| V3 | Linear-skew rho: biased Pollard walk with one-partition dominance | closure: collision in 2 iterations, but this is rho-class; the skew does NOT bypass rho |
+| V4 | Lattice-of-relations: build Z-relations from random factor-base triples, LLL-reduce | closure: 56 relations built out of 8 factor-base × 56 3-tuples; target never in any 3-sum (B^3 << n); lattice reduction would still cost m * B^m = rho |
+
+**Honest conclusion.** PDP over a generic `E(F_p)` admits only these forms:
+1. Index calculus on `S_{m+1}` (subexp only via specific density tricks
+   already merged in the A1 algebraic routes).
+2. Wagner-class additive-bit algorithms (no additive hash on `E(F_p)`;
+   closed in §T).
+3. Tensor networks via Brandt/Tate (BTN/LZR; novelty-excluded).
+4. Geometric/topology heuristics (V/V1-V4; no algorithmic extraction).
+
+Every other "different way" I'd considered reduces to these four or to
+the standard ρ / Pohlig-Hellman / isogeny-on-special-curves closed
+families. The closure is structural: `E(F_p)` of prime order n with
+`End(E) = Z` does not admit any homomorphism/pairing/structure that yields
+subexp DLP other than the BTN-class tensor decomposition.
+
+[pcc:unverified]

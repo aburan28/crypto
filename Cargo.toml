@@ -434,6 +434,17 @@ path = "src/bin/cy_smooth.rs"
 [[bin]]
 name = "lmfdb_catalog_verify"
 path = "src/bin/lmfdb_catalog_verify.rs"
+
+# `lmfdb_isogeny_audit` — runs the §4 unary smoothness-count predicate
+# `sigma_p(C, B_0)` on each row of the LMFDB-provenanced toy catalog
+# (research/m3_lmfdb_isogeny_smoothness_audit_20261206/PROPOSAL.md, PR
+# #7064) and emits a per-row drift verdict against the catalog-wide
+# median. Reads the same catalog JSON on stdin as lmfdb_catalog_verify;
+# emits one row JSON line + one summary line on stdout. Deterministic,
+# no network, no randomness. §4 scoped research without a PCC claim.
+[[bin]]
+name = "lmfdb_isogeny_audit"
+path = "src/bin/lmfdb_isogeny_audit.rs"
 # `lab` — an opt-in build profile for long measured runs (assessment
 # 2026-11-10, R8). One codegen unit and thin LTO let the compiler inline
 # across modules (for example the `#[target_feature]` pclmul kernels into
