@@ -11,9 +11,17 @@ path = "src/main.rs"
 name = "cuberoot_fp_m6"
 path = "src/lib.rs"
 
+[[bench]]
+name = "cuberoot_fp_m6"
+path = "benches/cuberoot_fp_m6.rs"
+harness = false
+
 [dependencies]
 serde_json = "1"
 
 [profile.release]
 opt-level = 3
 debug = false
+
+[dev-dependencies]
+criterion = "0.8.2"

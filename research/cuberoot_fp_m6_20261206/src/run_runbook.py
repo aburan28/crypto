@@ -9,14 +9,22 @@ campaign tracker.
 Steps (Python + Rust + comparison):
   1. Python: factor_base_scaling, toy_catalog, per-curve dashboard,
      cost envelope, decoder_baby_giant.
-  2. Rust port: `cargo build --release` + `cargo test --release`
-     (11 unit tests + 1 doc-test) + `cargo clippy -- -D warnings`
-     + `cargo fmt --check` + `./target/release/run_toy_catalog`
-     (writes per-row JSONs to research/cuberoot_fp_m6_20261206_rust/runs/).
+  2. Rust port: 7 sequential gates inside `run_rust_step`.
+       (a) cargo build --release                 (gate 1: build clean)
+       (b) cargo test --release                  (gate 2: 14+8+1 tests)
+       (c) cargo clippy -- -D warnings           (gate 3: 0 clippy lints)
+       (d) cargo fmt --check                     (gate 4: formatting)
+       (e) cargo bench --no-run                  (gate 5: bench harness
+                                                  compiles; full bench
+                                                  measurements deferred
+                                                  to developer workflow)
+       (f) cargo doc --release --no-deps         (gate 6: rustdoc clean)
+       (g) ./target/release/run_toy_catalog      (gate 7: 7/7 verified_eq)
   3. Cross-language comparison: cmp_python.py reads both runs, writes
      research/cuberoot_fp_m6_20261206_rust/runs/python_vs_rust_comparison.json.
 
-Output: runs/runbook_verification.json with step-by-step pass/fail.
+Output: runs/runbook_verification.json with step-by-step pass/fail,
+including the per-gate status of the rust_runner step.
 """
 from __future__ import annotations
 
@@ -168,6 +176,28 @@ def run_rust_step(_step):
         log.append(('cargo_fmt_check', fmt.returncode,
                      fmt.stdout[-200:] or '', fmt.stderr[-200:] or ''))
         fmt_ok = (fmt.returncode == 0)
+        # cargo bench --no-run compiles the benchmark harness (Criterion)
+        # but does NOT execute Criterion's measurement loop; that loop
+        # takes ~80 s per default warm-up/measurement budget.  A
+        # compile-only pass verifies that the bench file remains
+        # compilable without paying the ~80 s cost an on-every-run
+        # runbook would impose.  Bench measurements are still part of
+        # the developer workflow via `cargo bench --bench cuberoot_fp_m6`
+        # directly.
+        bn = subprocess.run(['cargo', 'bench', '--no-run'],
+                             capture_output=True, text=True, timeout=600,
+                             cwd=rust_root)
+        log.append(('cargo_bench_no_run', bn.returncode,
+                     bn.stdout[-200:] or '', bn.stderr[-200:] or ''))
+        bench_no_run_ok = (bn.returncode == 0)
+        # cargo doc --no-deps generates the doc without re-resolving deps.
+        # A fail means a doc-link or rustdoc invariant regressioned.
+        doc = subprocess.run(['cargo', 'doc', '--release', '--no-deps'],
+                              capture_output=True, text=True, timeout=300,
+                              cwd=rust_root)
+        log.append(('cargo_doc', doc.returncode,
+                     doc.stdout[-200:] or '', doc.stderr[-200:] or ''))
+        doc_ok = (doc.returncode == 0)
         r = subprocess.run(['./target/release/run_toy_catalog'],
                             capture_output=True, text=True, timeout=180,
                             cwd=rust_root)
@@ -195,10 +225,12 @@ def run_rust_step(_step):
                           'json_ok': False})
     n_ok = sum(1 for o in outs if o['present'] and o['json_ok'])
     # "ok" requires: cargo build, cargo test, cargo clippy,
-    # cargo fmt --check all passed; run_toy_catalog returned 0;
+    # cargo fmt --check, cargo bench --no-run, cargo doc --no-deps
+    # all passed; run_toy_catalog returned 0;
     # all 7 output JSONs present and parseable.
     if (r.returncode == 0 and n_ok == len(expected)
-            and cargo_test_ok and clippy_ok and fmt_ok):
+            and cargo_test_ok and clippy_ok and fmt_ok
+            and bench_no_run_ok and doc_ok):
         status = 'ok'
     else:
         status = 'partial'
@@ -209,6 +241,8 @@ def run_rust_step(_step):
         'cargo_test_passed': cargo_test_ok,
         'clippy_passed': clippy_ok,
         'fmt_passed': fmt_ok,
+        'bench_no_run_passed': bench_no_run_ok,
+        'doc_passed': doc_ok,
         'elapsed_seconds': time.time() - t0,
         'stderr_tail': r.stderr[-300:] if r.stderr else '',
         'stdout_tail': r.stdout[-300:] if r.stdout else '',
