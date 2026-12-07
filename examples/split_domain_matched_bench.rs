@@ -1,0 +1,131 @@
+//! Paired native comparison against the frozen split-domain implementation.
+//!
+//! Build in release mode, then run under `tools/isolated_bench.py`. The output
+//! contains the full-basis digest for each fixture and paired nanosecond rows.
+//! The polynomial, domains, preparation boundary, and solver limits are equal.
+use crypto_lib::cryptanalysis::f4_fp::{normalise, split_domain, Ordering, Poly};
+use sha2::{Digest, Sha256};
+use std::hint::black_box;
+use std::time::Instant;
+
+// The frozen implementation uses these same production helpers. The module
+// paths preserve its original crate-relative imports without changing its code.
+mod gcd {
+    pub use crypto_lib::gcd::int;
+}
+mod cryptanalysis {
+    pub mod challenge_ladder {
+        pub use crypto_lib::cryptanalysis::challenge_ladder::is_prime_u64;
+    }
+    #[cfg(test)]
+    pub mod f4_fp {
+        pub use crypto_lib::cryptanalysis::f4_fp::{f4, reduce, F4Options};
+    }
+}
+#[path = "../research/summation_split_groebner_20261207/native-benchmark/baseline.rs"]
+mod baseline;
+
+const FIXTURES: &str =
+    include_str!("../research/summation_split_groebner_20261207/native-benchmark/fixtures.tsv");
+type Output = Result<(Vec<Poly>, usize), &'static str>;
+type Solver = fn(&Poly, &[Vec<u64>], u64) -> Output;
+
+struct Fixture {
+    seed: u64,
+    p: u64,
+    domains: Vec<Vec<u64>>,
+    polynomial: Poly,
+}
+
+fn parse_fixture(line: &str) -> Fixture {
+    let fields: Vec<_> = line.split('\t').collect();
+    assert_eq!(fields.len(), 5);
+    let domains = fields[3]
+        .split(';')
+        .map(|domain| domain.split(',').map(|x| x.parse().unwrap()).collect())
+        .collect();
+    let polynomial = fields[4]
+        .split(';')
+        .map(|term| {
+            let (exponents, coefficient) = term.split_once(':').expect("term separator");
+            (
+                exponents.split(',').map(|x| x.parse().unwrap()).collect(),
+                coefficient.parse().unwrap(),
+            )
+        })
+        .collect();
+    Fixture {
+        seed: fields[0].parse().unwrap(),
+        p: fields[2].parse().unwrap(),
+        domains,
+        polynomial,
+    }
+}
+
+fn digest(basis: &[Poly], points: usize) -> String {
+    let mut hash = Sha256::new();
+    hash.update((points as u64).to_le_bytes());
+    hash.update((basis.len() as u64).to_le_bytes());
+    for polynomial in basis {
+        hash.update((polynomial.len() as u64).to_le_bytes());
+        for (exponents, coefficient) in polynomial {
+            hash.update((exponents.len() as u64).to_le_bytes());
+            for exponent in exponents {
+                hash.update(exponent.to_le_bytes());
+            }
+            hash.update(coefficient.to_le_bytes());
+        }
+    }
+    format!("{:x}", hash.finalize())
+}
+
+fn main() {
+    let fixtures: Vec<_> = FIXTURES.lines().map(parse_fixture).collect();
+    let argument = std::env::args().nth(1);
+    let verify_only = argument.as_deref() == Some("--verify-only");
+    let repetitions = if verify_only {
+        0
+    } else {
+        argument.map_or(9, |n| n.parse().unwrap())
+    };
+    let solvers: [(&str, Solver); 2] = [
+        ("baseline", baseline::basis),
+        ("candidate", split_domain::basis),
+    ];
+    println!("kind,seed,trial,solver,wall_ns,points,basis_sha256");
+    for fixture in &fixtures {
+        let expected = baseline::basis(&fixture.polynomial, &fixture.domains, fixture.p)
+            .expect("baseline failed");
+        let candidate = split_domain::basis(&fixture.polynomial, &fixture.domains, fixture.p)
+            .expect("candidate failed");
+        assert_eq!(candidate, expected, "basis mismatch for {}", fixture.seed);
+        let (basis, points) = &expected;
+        let hash = digest(basis, *points);
+        println!("verified,{},0,both,0,{},{}", fixture.seed, points, hash);
+        if verify_only {
+            continue;
+        }
+        for trial in 0..=repetitions {
+            for offset in 0..solvers.len() {
+                let (name, solve) = solvers[(offset + trial + fixture.seed as usize) % 2];
+                let start = Instant::now();
+                let result = solve(
+                    black_box(&fixture.polynomial),
+                    black_box(&fixture.domains),
+                    fixture.p,
+                );
+                let elapsed = start.elapsed().as_nanos();
+                let result = result.expect("timed solve failed");
+                assert_eq!(
+                    result, expected,
+                    "timed result changed for {}",
+                    fixture.seed
+                );
+                println!(
+                    "sample,{},{},{},{},{},{}",
+                    fixture.seed, trial, name, elapsed, points, hash
+                );
+            }
+        }
+    }
+}
