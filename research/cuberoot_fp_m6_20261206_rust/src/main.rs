@@ -118,18 +118,18 @@ fn run_once(rng_state: &mut u64, p: u64, a: u64, b: u64, r: u64, generator: (u64
             relation_budget: u64, decode_budget: u64) -> serde_json::Value {
     let curve = CurveFp::new(p, a, b, r, generator);
     let mut fb_counter = Counter::new();
-    let (b, v_at_b_min) = minimal_b(&curve, 6, 2);
+    let (b_min, v_at_b_min) = minimal_b(&curve, 6, 2);
     let t0 = Instant::now();
-    let v = build_factor_base(&curve, b, &mut fb_counter);
+    let v = build_factor_base(&curve, b_min, &mut fb_counter);
     let t1 = Instant::now();
     if v.len() < 6 {
         return json!({
             "lmfdb_label": lmfdb_label,
             "lmfdb_trace_t": lmfdb_t,
             "p": p, "a": a, "b": b, "r": r,
-            "B": b,
+            "B": b_min,
             "|V|": v.len(),
-            "B_min_for_|V|>=8": b,
+            "B_min_for_|V|>=8": b_min,
             "|V|at_B_min": v_at_b_min,
             "turnaround": "killed_factor_base",
             "fb_ops": { "add": fb_counter.add, "mul": fb_counter.mul },
@@ -221,9 +221,9 @@ fn run_once(rng_state: &mut u64, p: u64, a: u64, b: u64, r: u64, generator: (u64
         "lmfdb_label": lmfdb_label,
         "lmfdb_trace_t": lmfdb_t,
         "p": p, "a": a, "b": b, "r": r,
-        "B": b,
+        "B": b_min,
         "|V|": v.len(),
-        "B_min_for_|V|>=8": b,
+        "B_min_for_|V|>=8": b_min,
         "|V|at_B_min": v_at_b_min,
         "n_relations": relations.len(),
         "cube_root_envelope_p^1/3": cube_root_envelope(p),
