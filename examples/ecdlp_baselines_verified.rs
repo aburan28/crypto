@@ -115,13 +115,13 @@ fn is_prime(n: u64) -> bool {
         if n == s {
             return true;
         }
-        if n % s == 0 {
+        if n.is_multiple_of(s) {
             return false;
         }
     }
     let mut d = n - 1;
     let mut r = 0u32;
-    while d % 2 == 0 {
+    while d.is_multiple_of(2) {
         d /= 2;
         r += 1;
     }
@@ -288,7 +288,7 @@ fn bsgs(curve: &Curve, p: Point, q: Point, r: u64) -> Option<u64> {
             Some((x, y)) => table.get(&(x.val(), y.val())).copied(),
         };
         if let Some(j) = j_opt {
-            let d = (i as u64) * m + j;
+            let d = i * m + j;
             if d < r && verify(curve, d % r.max(1), p, q) {
                 return Some(d % r.max(1));
             }
@@ -338,7 +338,7 @@ fn solve_mod(curve: &Curve, p: Point, q: Point, r: u64, num: u64, den: u64) -> O
         return None;
     }
     let m = r / g;
-    if num % g != 0 {
+    if !num.is_multiple_of(g) {
         return None;
     }
     let den_inv = mod_inv(den / g, m)?;
