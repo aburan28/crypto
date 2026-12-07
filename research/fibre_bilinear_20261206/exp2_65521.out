@@ -1,0 +1,67 @@
+== b=16 p=65521 (2^16 - 15)
+[low-low, low z] p=65521 Fx=[0, 1, 2, 3, 4, 5] Fy=[0, 1, 2, 3, 4, 5] ZA=[0, 1, 2, 3] d=12 l=4 rows=1048576 max=769 (1.587 b)  generic_max=0 (nan b)  (31s+1s)
+    fibre=769 c=1101 x_f=768 y_f=256 ['round'] x~p:768 y~p:256
+    fibre=769 c=1100 x_f=512 y_f=512 ['round'] x~p:512 y~p:512
+    fibre=769 c=1101 x_f=256 y_f=768 ['round'] x~p:256 y~p:768
+    fibre=768 c=0000 x_f=0 y_f=0 ['D1', 'D2', 'D2q', 'small', 'round'] x~p:0 y~p:0
+    fibre=768 c=0000 x_f=960 y_f=0 ['D1', 'D2', 'D2q', 'small', 'round'] x~p:960 y~p:0
+[low-low, high z] p=65521 Fx=[0, 1, 2, 3, 4, 5] Fy=[0, 1, 2, 3, 4, 5] ZA=[12, 13, 14, 15] d=12 l=4 rows=1048576 max=4096 (4.000 b)  generic_max=0 (nan b)  (32s+1s)
+    fibre=4096 c=0000 x_f=0 y_f=0 ['D1', 'D2', 'D2q', 'small', 'round'] x~p:0 y~p:0
+    fibre=3228 c=1111 x_f=65408 y_f=0 ['D1', 'small', 'round'] x~p:-113 y~p:0
+    fibre=3228 c=1111 x_f=0 y_f=65408 ['D1', 'small', 'round'] x~p:0 y~p:-113
+    fibre=3087 c=1111 x_f=65472 y_f=0 ['D1', 'small', 'round'] x~p:-49 y~p:0
+    fibre=3087 c=1111 x_f=0 y_f=65472 ['D1', 'small', 'round'] x~p:0 y~p:-49
+[x-heavy, low z] p=65521 Fx=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9] Fy=[0, 1] ZA=[0, 1, 2, 3] d=12 l=4 rows=1048576 max=1281 (2.323 b)  generic_max=0 (nan b)  (32s+1s)
+    fibre=1281 c=0000 x_f=21504 y_f=0 ['D1', 'small', 'round'] x~p:21504 y~p:0
+    fibre=1281 c=1011 x_f=20480 y_f=16 ['small', 'round'] x~p:20480 y~p:16
+    fibre=1281 c=1100 x_f=16384 y_f=16 ['small', 'round'] x~p:16384 y~p:16
+    fibre=1281 c=1101 x_f=13312 y_f=16 ['small', 'round'] x~p:13312 y~p:16
+    fibre=1281 c=1111 x_f=6144 y_f=16 ['small', 'round'] x~p:6144 y~p:16
+[x-heavy, spread z] p=65521 Fx=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9] Fy=[0, 1] ZA=[3, 7, 11, 15] d=12 l=4 rows=1048576 max=1706 (2.736 b)  generic_max=0 (nan b)  (31s+1s)
+    fibre=1706 c=0000 x_f=0 y_f=0 ['D1', 'D2', 'D2q', 'small', 'round'] x~p:0 y~p:0
+    fibre=1706 c=0000 x_f=4096 y_f=0 ['D1', 'D2', 'D2q', 'small', 'round'] x~p:4096 y~p:0
+    fibre=1706 c=0000 x_f=8192 y_f=0 ['D1', 'D2', 'D2q', 'small', 'round'] x~p:8192 y~p:0
+    fibre=1537 c=0000 x_f=0 y_f=65520 ['D1', 'small', 'round'] x~p:0 y~p:-1
+    fibre=1536 c=0000 x_f=12288 y_f=0 ['D1', 'D2', 'D2q', 'small', 'round'] x~p:12288 y~p:0
+[mid free, low z] p=65521 Fx=[5, 6, 7, 8, 9, 10] Fy=[5, 6, 7, 8, 9, 10] ZA=[0, 1, 2, 3] d=12 l=4 rows=1048576 max=551 (1.106 b)  generic_max=551 (1.106 b)  (31s+0s)
+    fibre=551 c=0000 x_f=0 y_f=0 ['D1', 'small', 'round'] x~p:0 y~p:0
+    fibre=551 c=0000 x_f=1 y_f=0 ['D1', 'small', 'round'] x~p:1 y~p:0
+    fibre=551 c=0000 x_f=0 y_f=1 ['D1', 'small', 'round'] x~p:0 y~p:1
+    fibre=551 c=0000 x_f=63505 y_f=63504 ['generic'] x~p:-2016 y~p:-2017
+    fibre=551 c=0000 x_f=63505 y_f=63505 ['generic'] x~p:-2016 y~p:-2016
+[mid free, high z] p=65521 Fx=[5, 6, 7, 8, 9, 10] Fy=[5, 6, 7, 8, 9, 10] ZA=[12, 13, 14, 15] d=12 l=4 rows=1048576 max=396 (0.629 b)  generic_max=396 (0.629 b)  (31s+0s)
+    fibre=396 c=1001 x_f=51219 y_f=12316 ['generic'] x~p:-14302 y~p:12316
+    fibre=396 c=1001 x_f=12316 y_f=51219 ['generic'] x~p:12316 y~p:-14302
+    fibre=395 c=0010 x_f=53267 y_f=31 ['small'] x~p:-12254 y~p:31
+    fibre=395 c=0010 x_f=63506 y_f=10270 ['generic'] x~p:-2015 y~p:10270
+    fibre=395 c=0010 x_f=31 y_f=53267 ['small'] x~p:31 y~p:-12254
+[d=16 l=8 low] p=65521 Fx=[0, 1, 2, 3, 4, 5, 6, 7] Fy=[0, 1, 2, 3, 4, 5, 6, 7] ZA=[0, 1, 2, 3, 4, 5, 6, 7] d=16 l=8 rows=65536 max=1280 (2.322 b)  generic_max=0 (nan b)  (50s+0s)
+    fibre=1280 c=00000000 x_f=0 y_f=0 ['D1', 'D2', 'D2q', 'small', 'round'] x~p:0 y~p:0
+    fibre=1256 c=00000000 x_f=65280 y_f=65280 ['round'] x~p:-241 y~p:-241
+    fibre=1109 c=00000000 x_f=256 y_f=0 ['D1', 'small', 'round'] x~p:256 y~p:0
+    fibre=1109 c=00000000 x_f=0 y_f=256 ['D1', 'small', 'round'] x~p:0 y~p:256
+    fibre=1098 c=00000000 x_f=65280 y_f=65024 ['round'] x~p:-241 y~p:-497
+[d=16 l=8 mid] p=65521 Fx=[0, 1, 2, 3, 4, 5, 6, 7] Fy=[0, 1, 2, 3, 4, 5, 6, 7] ZA=[4, 5, 6, 7, 8, 9, 10, 11] d=16 l=8 rows=65536 max=752 (1.555 b)  generic_max=0 (nan b)  (50s+0s)
+    fibre=752 c=00000000 x_f=65280 y_f=65280 ['round'] x~p:-241 y~p:-241
+    fibre=742 c=00000000 x_f=65280 y_f=0 ['D1', 'small', 'round'] x~p:-241 y~p:0
+    fibre=742 c=00000000 x_f=0 y_f=65280 ['D1', 'small', 'round'] x~p:0 y~p:-241
+    fibre=729 c=00000000 x_f=0 y_f=0 ['D1', 'D2', 'D2q', 'small', 'round'] x~p:0 y~p:0
+    fibre=680 c=00000000 x_f=61184 y_f=0 ['D1', 'small', 'round'] x~p:-4337 y~p:0
+[d=16 l=8 high] p=65521 Fx=[0, 1, 2, 3, 4, 5, 6, 7] Fy=[0, 1, 2, 3, 4, 5, 6, 7] ZA=[8, 9, 10, 11, 12, 13, 14, 15] d=16 l=8 rows=65536 max=2136 (3.061 b)  generic_max=0 (nan b)  (47s+0s)
+    fibre=2136 c=00000000 x_f=65280 y_f=65280 ['round'] x~p:-241 y~p:-241
+    fibre=1968 c=00000000 x_f=0 y_f=0 ['D1', 'D2', 'D2q', 'small', 'round'] x~p:0 y~p:0
+    fibre=1365 c=11111111 x_f=65280 y_f=0 ['D1', 'small', 'round'] x~p:-241 y~p:0
+    fibre=1365 c=11111111 x_f=0 y_f=65280 ['D1', 'small', 'round'] x~p:0 y~p:-241
+    fibre=1069 c=00000000 x_f=65280 y_f=32512 ['round'] x~p:-241 y~p:32512
+[high free, low z] p=65521 Fx=[10, 11, 12, 13, 14, 15] Fy=[10, 11, 12, 13, 14, 15] ZA=[0, 1, 2, 3] d=12 l=4 rows=1048576 max=1611 (2.654 b)  generic_max=1611 (2.654 b)  (31s+0s)
+    fibre=1611 c=0111 x_f=1015 y_f=1015 ['generic'] x~p:1015 y~p:1015
+    fibre=1608 c=1010 x_f=1018 y_f=1015 ['generic'] x~p:1018 y~p:1015
+    fibre=1608 c=1010 x_f=1015 y_f=1018 ['generic'] x~p:1015 y~p:1018
+    fibre=1605 c=0111 x_f=1018 y_f=1018 ['generic'] x~p:1018 y~p:1018
+    fibre=1589 c=0101 x_f=1016 y_f=1016 ['generic'] x~p:1016 y~p:1016
+[high free, high z] p=65521 Fx=[10, 11, 12, 13, 14, 15] Fy=[10, 11, 12, 13, 14, 15] ZA=[12, 13, 14, 15] d=12 l=4 rows=1048576 max=399 (0.640 b)  generic_max=399 (0.640 b)  (32s+0s)
+    fibre=399 c=0000 x_f=64 y_f=0 ['D1', 'small', 'round'] x~p:64 y~p:0
+    fibre=399 c=0000 x_f=0 y_f=64 ['D1', 'small', 'round'] x~p:0 y~p:64
+    fibre=399 c=0000 x_f=1009 y_f=945 ['generic'] x~p:1009 y~p:945
+    fibre=399 c=0000 x_f=945 y_f=1009 ['generic'] x~p:945 y~p:1009
+    fibre=392 c=1111 x_f=60 y_f=60 ['small'] x~p:60 y~p:60

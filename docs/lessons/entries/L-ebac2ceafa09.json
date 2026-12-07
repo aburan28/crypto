@@ -1,0 +1,14 @@
+{
+  "action": "Run pandoc with --wrap=none (a wrapped table cell starting with '/ ' is a Typst term list and fails with 'expected colon'); keep headings ASCII (pandoc derives a <label> from the heading text and superscripts make it unclosed); in the Typst preamble add 'show figure.caption: it => it.body' so Typst does not prefix a second 'Figure N:', and inside 'show table' re-emit inline raw as DejaVu Sans Mono text joined with U+200B so long numbers wrap in their column; then render every page and look at it",
+  "created": "2026-12-06T00:49:25Z",
+  "evidence": [
+    "crypto PR #6965: research/cm_p256_curve25519_20261205/report.typ and the page renders inspected on 2026-12-06"
+  ],
+  "kind": "lesson",
+  "schema": "crypto.lesson/v1",
+  "scope": [
+    "research-visuals"
+  ],
+  "trigger": "Rendering a Markdown report through pandoc -t typst (tables with 256-bit integers or hex strings in inline code, Unicode superscripts in headings, captions that already say 'Figure N.')",
+  "why": "Three successive compile failures and two layout defects (overflowing numbers, double figure labels) cost a rebuild cycle each; all five are avoided by this preamble"
+}

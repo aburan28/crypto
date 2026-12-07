@@ -1,0 +1,21 @@
+{
+ "schema": "isogeny-labs/experiment-seeds/v1",
+ "study": "research/quartic_diem_exponent_nofb_20261205",
+ "master_seed": null,
+ "note": "No master seed: every stream is keyed by its public identity (prime, curve seed, target seed, solver seed) through the binary's fixed derivations, unchanged from research/quartic_diem_nofb_20261126/seeds.json (same streams, same PRNG). Workload keys exclude the arm; both arms share the solver stream. Panel A repeats the parent's 20 curves and solver seeds 1-4 (replication, C0). Panel B is new: q = 262147, curve 92 (found by an earlier aborted search) plus whatever the frozen search (run_search.sh) admits; its curve list is written to seeds_panelB.json after the search and frozen before any Panel B run.",
+ "prng": {"library": "rand 0.8.8 (Cargo.lock)", "algorithm": "StdRng = ChaCha12", "seeding": "StdRng::seed_from_u64", "mix64": "SplitMix64 finaliser, src/cryptanalysis/residual_walk.rs"},
+ "streams": {
+  "curve": "make_instance(p, curve_seed, target_seed = curve_seed, max_h = 1) as in the parent",
+  "solver": "StdRng::seed_from_u64(solver_seed), solver_seed in 1..4",
+  "bootstrap": "numpy default_rng(20261205) in analyze.py; curve-level and run-level use the same seed"
+ },
+ "panel_A": {
+  "primes": [4099, 16411, 65537, 131101],
+  "curve_seeds": {"4099": [35, 205, 220, 257, 295], "16411": [93, 158, 252, 366, 382], "65537": [13, 57, 156, 166, 369], "131101": [53, 177, 193, 228, 288]},
+  "solver_seeds": [1, 2, 3, 4], "arms": ["2lp-sfb-sge", "2lp-sfb-sge-nofb"]
+ },
+ "panel_B": {
+  "prime": 262147, "known_curve_seeds": [92], "search": {"start_seed": 93, "stride": "chunks of 3 consecutive seeds, chunk c = seeds 93+3c..95+3c, worker w takes chunks with c mod 3 = w, 3 workers", "time_box": "no new chunk after 3 h 50 min, hard stop at 4 h 00 min", "seeds_1_to_91_rejected_by": "research/quartic_diem_exponent_20261122/p2_aborted_search.jsonl"},
+  "solver_seeds": [1, 2, 3, 4], "arms": ["2lp-sfb-sge", "2lp-sfb-sge-nofb"]
+ }
+}

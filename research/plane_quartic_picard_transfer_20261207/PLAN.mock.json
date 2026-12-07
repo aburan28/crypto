@@ -1,0 +1,187 @@
+{
+  "schema_version": "plane-quartic-picard-transfer-plan/v1",
+  "record_state": "mock_non_authoritative",
+  "as_of": "2026-12-07",
+  "tracking_pull_request": 7165,
+  "tracking_pull_request_scope": "Recovery and planning documentation only; auto-merged before the implementation was present.",
+  "implementation_pull_request": 7181,
+  "implementation_final_head": "7a792341faa4eb76f87643f022b3236cd58b2b70",
+  "implementation_merge_commit": "4861e4417a21496bf81b19bc33e3cfcb13aa81f4",
+  "ci_closeout_branch": "codex/plane-quartic-transfer-ci-closeout-20261207",
+  "ci_closeout_pull_request": 7194,
+  "ci_closeout_merge_commit": "e52d3d190380a8390f797f296eb14aa367503430",
+  "fixture_custody_branch": "codex/plane-quartic-transfer-fixture-custody-20261207",
+  "fixture_custody_pull_request": 7205,
+  "objective": "Add one bounded, typed non-hyperelliptic genus-3 Picard transfer family to the standalone curve-transfer sweep without promoting it to a solver or advantage result.",
+  "authorization": {
+    "fixture_classes": [
+      "passive_public",
+      "public_synthetic",
+      "known_answer"
+    ],
+    "live_target_execution": false,
+    "secret_key_material": false,
+    "production_exploitation": false
+  },
+  "family": {
+    "id": "prime_plane_quartic_picard_v1",
+    "target": "E: y^2=x^3+a*x+b",
+    "source": "C: V^4=X^3*Z+a*X*Z^3+b*Z^4",
+    "map_off_infinity": "[X:V:Z] |-> [X*Z:V^2:Z^2]",
+    "map_at_infinity": "the rational formula extends uniquely at P0=[1:0:0] with P0 |-> O_E and ramification index 2",
+    "degree": 2,
+    "genus": 3,
+    "curve_type": "smooth_plane_quartic_non_hyperelliptic"
+  },
+  "requirements": [
+    {
+      "id": "PQPT-R1",
+      "title": "Audit the original hyperelliptic-cover theorem",
+      "status": "verified_existing",
+      "evidence": [
+        "research/hyperelliptic_cover_theorem_audit_20261128/README.md"
+      ],
+      "boundary": "Xarles Corollary 3 is a two-independent-map theorem over the same field; it is not this plane-quartic family and not the trivial genus-one interpretation."
+    },
+    {
+      "id": "PQPT-R2",
+      "title": "Audit the historical quartic experiment",
+      "status": "verified_existing",
+      "evidence": [
+        "research/hyperelliptic_cover_infrastructure_20261006/README.md",
+        "research/cover_transfer_assessment_20261013/README.md"
+      ],
+      "boundary": "Crypto PR #1389 and cryptanalysis PR #290 are a non-hyperelliptic line-section and elliptic-norm experiment, not full Picard arithmetic or a Jacobian index-calculus solver."
+    },
+    {
+      "id": "PQPT-R3",
+      "title": "Specify supported inputs and structured refusals",
+      "status": "verified_local",
+      "evidence": [
+        "src/cryptanalysis/plane_quartic_transfer.rs",
+        "src/bin/curve_transfer_sweep.rs"
+      ],
+      "boundary": "Direct short-Weierstrass targets over proved primes 3<p<2^31 only; characteristic two, characteristic three, extension fields, normalized target models, singular curves, and noncanonical coefficients retain distinct unsupported or invalid outcomes."
+    },
+    {
+      "id": "PQPT-R4",
+      "title": "Construct and certify the cover",
+      "status": "verified_local",
+      "checks": [
+        "target discriminant",
+        "exact-family smoothness derivation plus backend smoothness check",
+        "plane-quartic genus",
+        "cleared homogeneous equation identity",
+        "degree and separability",
+        "split nonsplit and ramified fibres",
+        "exact-family local-chart extension and ramification derivation at infinity"
+      ],
+      "evidence": [
+        "examples/identity_certificate_plane_quartic_cover.rs",
+        "research/plane_quartic_picard_transfer_20261207/identity-certificate.json",
+        "research/plane_quartic_picard_transfer_20261207/f5-sweep-result.json"
+      ],
+      "boundary": "A failed constructor or bounded search is never a nonexistence proof."
+    },
+    {
+      "id": "PQPT-R5",
+      "title": "Bind genuine canonical Picard arithmetic",
+      "status": "verified_local",
+      "evidence": [
+        "src/cryptanalysis/plane_quartic_pic.rs",
+        "src/cryptanalysis/plane_quartic_transfer.rs"
+      ],
+      "operations": [
+        "validity by opaque construction",
+        "canonical equality",
+        "zero",
+        "addition",
+        "negation",
+        "subtraction",
+        "scalar multiplication",
+        "exact curve-model binding"
+      ]
+    },
+    {
+      "id": "PQPT-R6",
+      "title": "Implement and certify induced maps",
+      "status": "partial_verified_local",
+      "operations": [
+        "elliptic point-class pullback including nonsplit and ramified fibres",
+        "deck action",
+        "norm and anti-invariant operators",
+        "rational source-point-class pushforward",
+        "exact-provenance pullback pushforward"
+      ],
+      "unsupported": [
+        "arbitrary Picard-class pushforward until a divisor-support decoder exists"
+      ],
+      "subgroup_boundary": "Only exact checked odd-order generator evidence may receive an injectivity status; cover existence alone is insufficient."
+    },
+    {
+      "id": "PQPT-R7",
+      "title": "Integrate identities and evidence records",
+      "status": "partial_verified_local",
+      "evidence": [
+        "src/bin/curve_transfer_sweep.rs",
+        "docs/ecdlp-audit/ECDLP_AUDIT_PLAN.mock.json",
+        "research/plane_quartic_picard_transfer_20261207/f5-sweep-request.json",
+        "research/plane_quartic_picard_transfer_20261207/f5-sweep-result.json",
+        "research/plane_quartic_picard_transfer_20261207/f5-sweep-verification.json"
+      ],
+      "boundary": "Sweep-internal content identities link exact target, source, Picard backend, map, implementation, and certificates but do not claim unvalidated EC1/ICV1/HC1/CV1 catalog promotion."
+    },
+    {
+      "id": "PQPT-R8",
+      "title": "Ship and validate the standalone path",
+      "status": "partial_verified_local",
+      "evidence": [
+        "Cargo.toml",
+        ".github/workflows/curve-covers.yml",
+        ".github/workflows/release.yml",
+        "docs/curves/CURVE_TRANSFER_SWEEP.md"
+      ],
+      "boundary": "The existing standalone curve-transfer-sweep executable build path supplies capabilities, sweep, and deterministic verify commands. A fresh packaged-executable receipt, arithmetic subcommands, and official catalog-export subcommands remain separate unless explicitly implemented."
+    },
+    {
+      "id": "PQPT-R9",
+      "title": "Full Jacobian index-calculus solver",
+      "status": "separate_deliverable",
+      "acceptance_boundary": "Require actual Jacobian relations, verified linear algebra and target decomposition, independently checked outputs, explicit supported parameters, and accounting for preprocessing, failed searches, duplicates, memory, and total runtime. Elliptic norm projection is not this solver."
+    }
+  ],
+  "independent_evidence": {
+    "same_repository_control": "src/cryptanalysis/ecbench/cover_quartic.rs",
+    "production_independent_oracle": "planned follow-up after the adapter stabilizes",
+    "cryptanalysis_mirror": "planned follow-up bound to the merged crypto revision and artifact digest"
+  },
+  "validation": {
+    "implementation_rebased_onto": "origin/main d8d4b7d864; focused checks rerun after rebase",
+    "ci_closeout_rebased_onto": "origin/main d5943f7c25e4282bca93f2c33d7e6af94730d8ea; PR #7194 then auto-merged before final validation settled",
+    "fixture_custody_rebased_onto": "origin/main 07c0b7faf65c49f0e6554eab0d518bfd51be7909; final-revision validation pending",
+    "targeted_rustfmt": "passed",
+    "isolated_adapter_tests": "10 passed, 0 failed",
+    "curve_transfer_sweep_tests": "35 passed, 0 failed",
+    "identity_certificate_replay": "1 passed, 0 failed; IDC1h3ecc1247f9280be3; 32 seeded evaluations over 2^61-1 with proof payload null, so this is reproducible probabilistic checking rather than a formal polynomial proof",
+    "standalone_f5_sweep_replay": "verified one candidate against docs/curves/registry.json; the closeout replay refreshed only adapter source custody to SHA-256 875b88dc6b29b6e21a0cfae04d016d4f1ab3fa0ee56d671db160825a5a0339a7 and the resulting canonical result digest to 59402cba0714679ee82ba9b5759bfab1524b36cedbbb67f0a716cf641e52afc6",
+    "ci_closeout_intermediate_clippy": "manual Rust-lint run 47926037302 passed clippy (crypto) and clippy (cd_attack) on intermediate closeout head 7a8a498a1c9038cbefe726a312a540b96fa6118e; this is not the final-revision receipt",
+    "ci_closeout_intermediate_release": "manual release run 47926040667 built and smoke-started the Rust binaries on intermediate head 7a8a498a1c9038cbefe726a312a540b96fa6118e, then failed before archive staging because two inherited producer-source tests rejected current-worktree digest drift; it is not a fresh package receipt",
+    "native_plan_verifier": "the new WS2-D12 binding, digest, inventory entry, and plan_uid were accepted; the command remains red only on pre-existing origin/main WS2-D1 and WS2-D9 digest drift",
+    "research_gate": "passed against origin/main with zero PCC claims touched",
+    "benchmark_sparse_gate": "inherited main-history failure only: unchanged 20261105T0828Z-icb-large-prime-n53-s1-archive record has no successful integer exit code; this branch adds or edits no benchmark record or benchmark entry",
+    "resource_aborted_nonpasses": [
+      "release-profile all-library test compilation stopped before test execution near 16 GiB resident memory",
+      "an earlier debug all-library test compilation was stopped after source changed and before test execution"
+    ],
+    "hosted_ci": "PR #7181 final head 7a792341faa4eb76f87643f022b3236cd58b2b70 auto-merged as 4861e4417a21496bf81b19bc33e3cfcb13aa81f4 before all required checks settled. Transfer replay, corpus, validation, PCC, Rust check, formatting, scope, parity, software, size, smoke, and related checks passed. The suite was not green: artifacts rejected the original 129085-byte evidence-flow.png; clippy (crypto) failed on inherited unrelated debt in cy_smooth.rs, lmfdb_isogeny_audit.rs, and cynthia_smooth_count.rs. No clean required-CI receipt is claimed."
+  },
+  "remaining_work": [
+    "production-independent plane-quartic F5 divisor-map oracle",
+    "arbitrary canonical Picard-class divisor-support decoder and pushforward",
+    "cryptanalysis mirror bound to the merged crypto revision and artifact digests",
+    "clean required-hosted-CI closeout and fresh packaged-release receipt",
+    "optional standalone arithmetic and official catalog-export subcommands",
+    "the separately specified full Jacobian index-calculus solver"
+  ],
+  "claim_boundary": "This mock is a work plan, not proof of family-wide support, catalog subgroup preservation, nonexistence, scaling, cryptanalytic advantage, solver completion, or full completion. [pcc:unverified]"
+}

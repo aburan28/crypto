@@ -91,7 +91,9 @@ use crate::cryptanalysis::ic_framework::plugins::{
     PrimeProjectedAbscissaBase, ResidualSweepOracle, RootfindSubtractOracle, SubtractOracle,
     WSumOracle, WWalkOracle,
 };
-use crate::cryptanalysis::ic_framework::prime_tower::{PrimeIsogenyBase, PrimeKummerBase};
+use crate::cryptanalysis::ic_framework::prime_tower::{
+    PrimeDicksonBase, PrimeIsogenyBase, PrimeKummerBase,
+};
 use crate::cryptanalysis::ic_framework::rootfind::{RootfindMitmOracle, RootfindPairsOracle};
 use crate::cryptanalysis::ic_framework::rootfind_floor::RootfindFloorOracle;
 use crate::cryptanalysis::ic_framework::rootfind_kmitm::RootfindKMitmOracle;
@@ -321,7 +323,7 @@ const IC_PIPELINE_PARAMS: &[ParamDecl] = &[
         ParamDecl {
             name: "linalg",
             default: Some("incremental-gauss"),
-            help: "incremental-gauss (stop at target pin), incremental-gauss-full-rank (all columns independent), incremental-gauss-full-rank-checked (also point-check each base column), incremental-gauss-echelon (sparse forward-only elimination, same pins and answer as incremental-gauss), structured-gauss, sparse-cado = filter+wiedemann (CADO-style filter + block Wiedemann, full-rank rule), filter+lanczos, wiedemann or lanczos (no filter, block Wiedemann / block Lanczos, full-rank rule), filter+wiedemann+match / filter+lanczos+match (the same behind the structural-rank matching gate), mixed-peel (gate + matched square system: two-sided peeling, Markowitz core, one certified solve; full-rank rule), mixed-peel+bloom (mixed-peel with a Bloom duplicate screen)",
+            help: "incremental-gauss (stop at target pin), incremental-gauss-full-rank (all columns independent), incremental-gauss-full-rank-checked (also point-check each base column), incremental-gauss-echelon (sparse forward-only elimination, same pins and answer as incremental-gauss), structured-gauss, left-kernel-2core (iterated 2-core singleton peeling + first-dependency left-kernel target pinning on possibly rank-deficient bases), functional-wiedemann-2n (2-core peeling + H066 2N-SpMV scalar-functional Wiedemann with left-kernel fallback), sparse-cado = filter+wiedemann (CADO-style filter + block Wiedemann, full-rank rule), filter+lanczos, wiedemann or lanczos (no filter, block Wiedemann / block Lanczos, full-rank rule), filter+wiedemann+match / filter+lanczos+match (the same behind the structural-rank matching gate), mixed-peel (gate + matched square system: two-sided peeling, Markowitz core, one certified solve; full-rank rule), mixed-peel+bloom (mixed-peel with a Bloom duplicate screen)",
         },
         ParamDecl {
             name: "targets",
@@ -8453,6 +8455,7 @@ fn prime_base_for<'a>(
         "glv-orbit" => Box::new(GlvOrbitBase { instance: inst }),
         "cm-multiplier" => Box::new(CmMultiplierBase { instance: inst }),
         "prime-kummer" => Box::new(PrimeKummerBase { instance: inst }),
+        "prime-dickson" => Box::new(PrimeDicksonBase { instance: inst }),
         "prime-isogeny" => Box::new(PrimeIsogenyBase { instance: inst }),
         "prime-interval" => Box::new(
             crate::cryptanalysis::ic_framework::pkm_semaev::PrimeIntervalBase { instance: inst },
@@ -10364,6 +10367,7 @@ pub fn dump_factor_base(
             let orbit = GlvOrbitBase { instance: i };
             let multiplier = CmMultiplierBase { instance: i };
             let kummer = PrimeKummerBase { instance: i };
+            let dickson = PrimeDicksonBase { instance: i };
             let isogeny = PrimeIsogenyBase { instance: i };
             let interval =
                 crate::cryptanalysis::ic_framework::pkm_semaev::PrimeIntervalBase { instance: i };
@@ -10375,6 +10379,7 @@ pub fn dump_factor_base(
                 "glv-orbit" => &orbit,
                 "cm-multiplier" => &multiplier,
                 "prime-kummer" => &kummer,
+                "prime-dickson" => &dickson,
                 "prime-isogeny" => &isogeny,
                 "prime-interval" => &interval,
                 other => match plugin_base.as_deref() {

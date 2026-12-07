@@ -12,6 +12,8 @@
 
 #[path = "curve_cover_check/checker.rs"]
 mod checker;
+#[path = "curve_cover_check/transfer.rs"]
+mod transfer;
 #[path = "curve_cover_check/links.rs"]
 mod links;
 #[path = "curve_cover_check/models.rs"]
