@@ -230,7 +230,7 @@ fn sigma_p(row: &VerifiedCurveRow, b0: u64) -> SigmaCount {
         smooth_x_count += 1;
         let x_cubed = (x as u128).pow(3) % (p as u128);
         let ax = a_canon * (x as u128) % (p as u128);
-        let rhs = (x_cubed + ax + b_canon) % (p as u128) as u64;
+        let rhs = ((x_cubed + ax + b_canon) % (p as u128)) as u64;
         let class = euler_class(rhs, p);
         if class == 0 {
             sigma += 1;
