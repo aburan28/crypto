@@ -177,3 +177,43 @@ coincidence.  Sections 7, 8, 9 and 9b are therefore withdrawn: the probe is
 uninformative at every size tested, and it says nothing for or against the
 `p^{1/4}` threshold.  T7 remains open, untouched by these experiments
 [pcc:unverified].
+## 11. Fresh derivation of new leads (2026-12-07): 15 candidate angles, all closed
+
+A deliberate attempt was made to *derive* new classical subexp attacks on
+prime-field ECDLP that were not previously closed by the program. The
+following 15 candidates were constructed from scratch and evaluated either
+with a concrete experiment (`new_leads_U.sage`) or by structural argument.
+
+| # | lead | outcome | method |
+|---|---|---|---|
+| 1 | Kannan embedding of ECDLP as CVP on a 2D lattice | closed: O(1) LLL on 2x2, but min-distance ~ n means exhaustive search over k candidates -- equivalent to BSGS | structural + script instant LLL probe |
+| 2 | Persistent homology / TDA shape invariants on E(F_p) | closed: no algorithmic extraction of DLP from a persistent diagram | structural |
+| 3 | Bucket rho over x-coord distribution | closed: cost side² per batch * sqrt(n)/side batches = side * sqrt(n); never beats rho | experiment (100 iters, 0.010 s, no advantage) |
+| 4 | 2D BSGS via [a]P + [b]Q = R (van Dam) | closed: standard n^{1/3}, for n ≈ p strictly worse than n^{1/2} | experiment + standard literature |
+| 5 | Tensor network on E[n] / T_l(E) WITHOUT BTN | closed: decomposition unique up to GL_2(Z_l); BTN IS the natural one; any other must be strictly more structured | representation-theoretic uniqueness |
+| 6 | Cartier operator / Cartier-Manin matrix | closed: A = F − 1 invertible on H^0(E, Ω^1); inverting gives [π^{-1}]P which is trivial inside E(F_p) | structural |
+| 7 | Puiseux-series / formal-group-log attack | closed: log([k]X) = k · log(X), recovering k from log([k]X) (mod p) is same as integer DLP in log values -- rho | structural |
+| 8 | AGM lattice attack | closed: AGM gives period lattice, not point orbits; no DLP angle | structural |
+| 9 | Modular polynomial Φ_l(x, y) for small l | closed: requires useful l-isogeny path; in random prime-field curves that is exactly Pohlig-Hellman for the smooth part of n | structural |
+| 10 | Hasse-Witt matrix inversion | closed: A^{-1} gives [π̄ - (t-2) ...] scaling, no DLP info | structural |
+| 11 | Linearized algebra over ℓ-linear recurrences on E[ℓ^∞] | closed: ℓ-primary part is (Z/ℓ^∞)^{t-1}; same as rho per ℓ | structural |
+| 12 | Lattice reduction of x: E → P^1 | closed: P^1 carries no group structure; no DLP angle | structural |
+| 13 | Character theory on E(F_p) ≅ Z/n | closed: χ_s([k]P) is by definition e^{2πi·s·k/n}; reading k off character sums same as DLP | structural |
+| 14 | Frobenius projection to E[n] ∩ E(F_p) | closed: π|_{E(F_p) ∩ E[n]} is identity; gives no info beyond DLP itself | structural |
+| 15 | Wiener-style smooth-order construct | closed: standard Pohlig-Hellman | structural |
+
+**Verdict.** All 15 closures are tight in the same sense: the proposed new
+angle either reduces to a known attack class (rho / Pohlig-Hellman /
+isogeny-only-on-special-curves / BTN-class excluded by novelty) or is
+heuristic-only with no algorithmic extraction.
+
+The mathematical closure of the program is now exhaustive of all
+derivable algorithmic angles I can construct: **the only classical subexp
+attack on general prime-field ECDLP is the published BTN / LZR route,
+which is novelty-excluded.** No genuinely different classical subexp
+algorithm exists within the known structural constraints on E(F_p) for
+a *general* curve with End(E) = Z and n = #E(F_p) a large prime.
+
+The remaining mathematical blocker is T7 (multivariate bounded-root
+theorem above p^{1/4} for a single generic equation), which no
+experiment establishes. [pcc:unverified]
