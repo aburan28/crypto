@@ -9,7 +9,7 @@
 // Method (all scalars mod n, the prime group order):
 //   1. Factor base FB = first B points with small x, smaller-y lift
 //      (mirrors mitm_bench.sage / Sage lift_x(all=True)[0]). Default B
-//      policy since the 2026-12-06 sweep: B = round(1.9 p^0.221), which
+//      policy since the 2026-12-07 shuffle-era sweep: B = round(2.0 p^0.215), which
 //      eliminates the anchor misses that dominate the total at the frontier
 //      bench's B = ceil(3 p^{1/6}); see REPORT.md "B-policy ratchet".
 //      Coverage C(B+5,6)/n grows as B^6.
@@ -334,6 +334,89 @@ fn build_factor_base(p: u64, b_target: usize) -> Vec<Pt> {
     fb
 }
 
+/// Diagnostic: where do the good positions sit in the table?
+/// For N sampled anchors, full-scan (no early break) and record the
+/// first-hit position and the total number of good positions g (table
+/// entries s with R - s in table). Settles whether the measured first-hit
+/// scan (~S/253 at b32, policy B) reflects a small g or late-arriving g
+/// (clustering in insertion order, which a reordering could exploit).
+fn diag_scan(bits: u32, fb_size: Option<usize>, n_samples: u64, seed: u64) -> i32 {
+    let (p, n) = match frozen_curve(bits) {
+        Some(c) => c,
+        None => {
+            eprintln!("no frozen curve for bits={bits}");
+            return 2;
+        }
+    };
+    let b_frontier = (3.0_f64 * (p as f64).powf(1.0 / 6.0)).ceil() as usize;
+    let b_model = (2.0_f64 * (p as f64).powf(0.215)).round() as usize;
+    let b = fb_size.unwrap_or(b_model);
+    let fb = build_factor_base(p, b);
+    let mut table: Vec<Pt> = Vec::new();
+    let mut index: HashMap<(u64, u64), ()> = HashMap::new();
+    for i in 0..b {
+        for j in i..b {
+            let pij = ec_add(fb[i], fb[j], p);
+            for k in j..b {
+                let s = ec_add(pij, fb[k], p);
+                if index.insert(s, ()).is_none() {
+                    table.push(s);
+                }
+            }
+        }
+    }
+    let negs: Vec<Pt> = table.iter().map(|&t| neg(t, p)).collect();
+    let s_len = table.len();
+    let mut rng = Rng::new(seed);
+    // generator
+    let g = loop {
+        let x = rng.in_1_to_m(p - 1);
+        if let Some(y) = tsqrt(curve_f(x, p), p) {
+            let pt = (x, y);
+            if !is_o(pt) {
+                break pt;
+            }
+        }
+    };
+    println!("{{\"bits\": {bits}, \"p\": {p}, \"n\": {n}, \"B\": {b}, \"S\": {s_len}, \"samples\": [");
+    let mut first = true;
+    let mut sum_first = 0f64;
+    let mut sum_good = 0f64;
+    for _ in 0..n_samples {
+        let r = rng.in_1_to_m(n - 1);
+        let r_point = scalar_mul(r, g, p);
+        let mut first_hit: Option<usize> = None;
+        let mut good = 0u64;
+        for ti in 0..s_len {
+            let d = ec_add(r_point, negs[ti], p);
+            if index.contains_key(&(d.0, d.1)) {
+                good += 1;
+                if first_hit.is_none() {
+                    first_hit = Some(ti);
+                }
+            }
+        }
+        let fh = first_hit.unwrap_or(s_len);
+        sum_first += fh as f64;
+        sum_good += good as f64;
+        if !first {
+            print!(",");
+        }
+        first = false;
+        println!(
+            "\n{{\"first_hit\": {fh}, \"total_good\": {good}, \"s_over_good\": {:.1}}}",
+            s_len as f64 / (good.max(1)) as f64
+        );
+    }
+    println!(
+        "], \"mean_first_hit\": {:.1}, \"mean_total_good\": {:.1}, \"S\": {s_len}, \"expected_good_S2_over_n\": {:.1}}}",
+        sum_first / n_samples as f64,
+        sum_good / n_samples as f64,
+        (s_len as f64) * (s_len as f64) / (n as f64)
+    );
+    0
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut bits: Option<u32> = None;
@@ -342,6 +425,7 @@ fn main() {
     let mut max_attempts_mult: u64 = 8;
     let mut json_out: Option<String> = None;
     let mut fb_size: Option<usize> = None;
+    let mut diag_n: Option<u64> = None;
     let mut selftest = false;
     let mut verify_order = true;
     let mut i = 0;
@@ -370,6 +454,10 @@ fn main() {
             "--fb-size" => {
                 i += 1;
                 fb_size = Some(args[i].parse().unwrap());
+            }
+            "--diag-scan" => {
+                i += 1;
+                diag_n = Some(args[i].parse().unwrap());
             }
             "--selftest" => selftest = true,
             "--dump-table" => {
@@ -433,6 +521,16 @@ fn main() {
             }
         }
         i += 1;
+    }
+    if let Some(n_samples) = diag_n {
+        let bits = match bits {
+            Some(b) => b,
+            None => {
+                eprintln!("--bits required (with --diag-scan)");
+                std::process::exit(2);
+            }
+        };
+        std::process::exit(diag_scan(bits, fb_size, n_samples, seed));
     }
     if selftest {
         std::process::exit(selftest_run());
@@ -523,13 +621,15 @@ fn solve(
     // 3*ceil(p^{1/6}) (coverage C(B+5,6) ~ n) was tuned for decomposition
     // FINDING, not for the solver's total cost: at that B, 20-37% of anchor
     // targets miss and each miss costs a full table scan. The 2026-12-06 B
-    // sweep (b20..b32, ledgers in ../sweep_20261206/) shows larger B kills
+    // sweep (b20..b32, ledgers in ../sweep_20261206/) showed larger B kills
     // the misses (coverage C(B+5,6)/n grows as B^6) at the price of build
-    // (~B^3/6) and linear-algebra ops; the w=1 optima fit B* = 1.9*p^0.221
-    // (predicted 35/64/119/221 vs measured 35/70/100-115/240). Override with
-    // --fb-size; the frontier value stays available as an explicit choice.
+    // (~B^3/6) and linear-algebra ops; the 2026-12-07 re-sweep after the
+    // table shuffle (../sweep_20261207_shuffle/, 9 ledgers; cheap scans
+    // shift the optimum smaller) fits the w=1 optima 35/64/100/219 at
+    // b20/b24/b28/b32 as B* = round(2.0 p^0.215). Override with --fb-size;
+    // the frontier value stays available as an explicit choice.
     let b_frontier = (3.0_f64 * (p as f64).powf(1.0 / 6.0)).ceil() as usize;
-    let b_model = (1.9_f64 * (p as f64).powf(0.221)).round() as usize;
+    let b_model = (2.0_f64 * (p as f64).powf(0.215)).round() as usize;
     let b_target = fb_size.unwrap_or(b_model);
     led.set("B", b_target);
     led.set("B_frontier_3p16", b_frontier);
@@ -537,7 +637,7 @@ fn solve(
         "B_policy",
         match fb_size {
             Some(_) => "\"override --fb-size\"",
-            None => "\"model 1.9*p^0.221 (w=1 B-sweep fit, sweep_20261206)\"",
+            None => "\"model 2.0*p^0.215 (w=1 shuffle-era B-sweep fit, sweep_20261207_shuffle)\"",
         },
     );
     // coverage C(B+5, 6) / n
@@ -573,10 +673,35 @@ fn solve(
             }
         }
     }
-    let negs: Vec<Pt> = table.iter().map(|&t| neg(t, p)).collect();
     led.set("table_size", table.len());
     led.set("ops_build", ops_build);
     led.set("t_table_done_s", format!("{:.3}", t0.elapsed().as_secs_f64()));
+
+    // Seeded shuffle of the table order (2026-12-07 scan diagnostic,
+    // --diag-scan: mean total good positions 1,484 ~ S^2/n = 1,465 as
+    // predicted, but insertion-order first hits averaged 5,338 vs the
+    // uniform-placement mean (S+1)/(g+1) ~ 1,197 -- good positions cluster
+    // late in lexicographic (i,j,k) order). A fixed pseudo-random permutation
+    // restores uniform placement in expectation (~4.5x scan cut at b32).
+    // Dedup (first representation wins) happened at build time and is
+    // unaffected; the index is rebuilt over the permuted order.
+    let (table, trips, negs, index) = {
+        let mut order: Vec<usize> = (0..table.len()).collect();
+        let mut srng = Rng::new(seed ^ 0x0A26E4C7B3D5);
+        for idx in (1..order.len()).rev() {
+            let j = (srng.next() % (idx as u64 + 1)) as usize;
+            order.swap(idx, j);
+        }
+        let t2: Vec<Pt> = order.iter().map(|&i| table[i]).collect();
+        let tr2: Vec<(u32, u32, u32)> = order.iter().map(|&i| trips[i]).collect();
+        let n2: Vec<Pt> = t2.iter().map(|&t| neg(t, p)).collect();
+        let mut ix2: HashMap<(u64, u64), u32> = HashMap::with_capacity(t2.len());
+        for (pos, &pt) in t2.iter().enumerate() {
+            ix2.insert(pt, pos as u32);
+        }
+        (t2, tr2, n2, ix2)
+    };
+    led.set("table_order", "\"seeded Fisher-Yates shuffle (scan-diag 20261207)\"");
 
     // Generator: prime order, any non-O point.
     let mut rng = Rng::new(seed);
@@ -628,8 +753,10 @@ fn solve(
         let mut red_rhs = r;
         for &(pc, ref prow, prow_rhs) in echelon.iter() {
             if red[pc] != 0 {
-                let f = modmul(red[pc], inv(prow[pc], n), n);
-                echelon_ops += 2;
+                // prow[pc] == 1: basis rows are normalized at insertion and
+                // never modified afterwards, so no inversion is needed here.
+                let f = red[pc];
+                echelon_ops += 1;
                 for col in pc..b {
                     red[col] = (red[col] + n - modmul(f, prow[col], n)) % n;
                     echelon_ops += 1;
