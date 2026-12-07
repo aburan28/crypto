@@ -198,11 +198,16 @@ def anchored_solve(M, k_anchor, anchor_value, r):
 # ---------- target recovery -----------------------------------------------------
 
 def try_target(curve, V, T, rng, counter, max_ops):
-    """Try to express T as 6-SUM from V.  Counts attempt operations."""
+    """Try to express T as 6-SUM from V.  Counts attempt operations.
+
+    Uses *sampling with replacement* to actually vary the 6-tuple space.
+    (Calling rng.sample(range(n), n) for n=6 returns the same single
+    tuple, which is the bug fixed on 2026-12-06.)
+    """
     if len(V) < 6:
         return None
     while counter.add < max_ops:
-        idxs = rng.sample(range(len(V)), 6)
+        idxs = tuple(rng.choices(range(len(V)), k=6))
         R = T
         for i in idxs:
             R = add(curve, R, V[i][0], counter)
@@ -223,7 +228,7 @@ def try_target(curve, V, T, rng, counter, max_ops):
             continue
         if len(V) < 6:
             break
-        idxs = rng.sample(range(len(V)), 6)
+        idxs = tuple(rng.choices(range(len(V)), k=6))
         R = T_anchor
         for i in idxs:
             R = add(curve, R, V[i][0], counter)
