@@ -52,3 +52,26 @@ There is only one input per field/width cell. Instruction counts do not
 establish a wall-clock or end-to-end solve speedup. If the host is contended,
 clock fields are invalid; an isolated paired wall-time experiment would be
 separate.
+
+## Local instruction screen
+
+The [run report](reports/run-20261207T2305Z/report.pdf) and adjacent raw
+files retain the comparison. Baseline, candidate and repeated baseline
+recorded 76,207,508, 69,416,834 and 76,207,508 instructions, respectively.
+The candidate count was 8.911% lower for these fixed inputs. Full basis
+digests matched. A producer-written Rust algebraic checker also checked the
+returned bases against the grid and rejected one changed basis. The result
+has not received independent review or a signed replay and is not a wall-time
+claim. `[pcc:unverified]`
+
+Recheck the saved instruction data from the repository root with:
+
+```sh
+rustc --edition=2021 -O research/summation_split_axis_20261207/reports/run-20261207T2305Z/verify.rs -o /tmp/axis-ir-verify
+/tmp/axis-ir-verify research/summation_split_axis_20261207/reports/run-20261207T2305Z research/summation_split_axis_20261207/fixtures.tsv
+```
+
+The algebraic check used `examples/split_domain_algebraic_check.rs` with the
+fixture TSV and the run's `verify.csv`; its output and mutation diagnostic are
+retained alongside the profiles. The locally linked checker's binary SHA-256
+was `2bf15d7618cc3113290f5fc15705cd09e3c42aaa94f6b5676f93a5d5398524d1`.

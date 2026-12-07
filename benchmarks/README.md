@@ -16,6 +16,15 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
+Diagnostic Rust tensor loop-order screen (outside admitted performance results):
+[20 fixed S4 systems, 2026-12-07](20261207-split-domain-axis-ir/README.md).
+On the contended AMD Threadripper PRO 9975WX, Callgrind recorded 76,207,508
+baseline and 69,416,834 candidate instructions over 220 basis calls per
+arm; the baseline repeat matched. The candidate count was 8.911% lower on
+this panel. This producer-checked observation is not a wall-time comparison.
+[Report](20261207-split-domain-axis-ir/report.pdf) ·
+[study](../research/summation_split_axis_20261207/). `[pcc:unverified]`
+
 Diagnostic Rust power-cache same-crate control (outside admitted performance results):
 [20 previously inspected S4 systems, 2026-12-07](20261207-split-domain-powercache-samecrate-ir/README.md).
 The contended-host Callgrind run on AMD Threadripper PRO 9975WX recorded
