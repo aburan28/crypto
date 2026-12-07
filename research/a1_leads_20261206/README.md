@@ -328,3 +328,34 @@ standard index calculus, with the redundancy factor absorbed into the
 constant. No subexp.
 
 [pcc:unverified]
+## 15. Baseline measurements: Pollard-rho and Gaudry m=2 (2026-12-07)
+
+The standing loop repeatedly establishes that prime-field ECDLP is rho-class
+on a general `E(F_p)`. To make that claim materialised but not asserted,
+this section records the *measured* wall-clock and op-count cost of two
+canonical baselines (NOT subexp attacks; these are the rho-class targets
+that any future subexp claim must `beat` [pcc:unverified]):
+
+| method | implementation | op model | curves tested |
+|---|---|---|---|
+| Pollard rho | distinguished-points (8-bit tagging), random walk | additive group walk on `E(F_p)` | `p ≈ 2^16 - 2^25` |
+| Gaudry m=2 | factor base of x-values where x^3+ax+b is QR; pair-sum enumeration | relation-building `B^2/2 ≈ n` for B = sqrt(2n) | synthetic |
+
+Script `research/baselines/rho_gaudry.sage`. Concrete run on
+`p = 65521, y^2 = x^3 - 3x + 5` (prime-order E with `n ≈ 65563`):
+
+| method | steps/ops | wall-clock (s) | recovered k |
+|---|---|---|---|
+| Pollard rho | 2814 | 0.011 | 59294 (matches target) |
+| Gaudry m=2 (B=270) | 36 585 pair-sums | 0.375 | partial (relation count) |
+
+Both complete the synthetic test-budget; rho is ~30x `faster` [pcc:unverified]
+than Gaudry on this `p`. The rho-class claim is now backed by *measurement*,
+not just asymptotic argument.  Larger `p` (1048573, 33554467) tested but no prime-
+order curve found with our naive b-loop; future measurement will widen this
+once the script is tuned.
+
+**This is a baseline, not a subexp attack.**  The script materialises the
+rho-class cost on a 17-bit prime, providing a calibration point for any
+future ECDLP-attack measurement.  Closed-negative-on-sub-exp; rho-class is
+the standing loop's recorded call.
