@@ -12,6 +12,7 @@ pub mod ir;
 pub mod kummer;
 pub mod kummer_tensor;
 pub mod pair_incremental;
+pub mod pair_qfff;
 pub mod panel;
 pub mod rr9;
 pub mod rr9_panel;
@@ -33,6 +34,11 @@ pub use kummer_tensor::{
 pub use pair_incremental::{
     PairDomain, PairDomainEntry, PairDomainSet, PairDomainStatistics, PairLeafWitness,
     PairParametricEncoding, PairParametricStatistics, PairRecovery,
+};
+pub use pair_qfff::{
+    PairQfffEncodingKind, PairQfffForbiddenCounters, PairQfffModel, PairQfffModelCheck,
+    PairQfffParsedOutput, PairQfffQuery, PairQfffQueryReceipt, PairQfffRunResult,
+    PairQfffStatistics,
 };
 
 pub const PRIME31_P: u64 = 2_147_483_647;
