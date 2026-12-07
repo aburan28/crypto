@@ -9,6 +9,10 @@
 //!   window   : k smallest x-values                    -> generic membership h
 //!   pullback : {x : x^2 in T}, |T| = k/2               -> even h = prod (x^2 - t)
 //!
+//! Set `SEMAEV_SPLIT_DOMAIN=1` to use the native finite-domain lex basis
+//! implementation for the same S4 and membership sets. This path refuses
+//! grids above 200,000 entries or interpolation sets above 256 points.
+//!
 //! Reports F4's `solving_degree` / `degree_reached` / matrix size for each,
 //! plus a correctness check of S4 against the group law.
 //!
@@ -285,6 +289,22 @@ fn main() {
             )];
             for i in 0..3 {
                 polys.push(to_poly(&membership(set, p, i), p));
+            }
+            if std::env::var_os("SEMAEV_SPLIT_DOMAIN").is_some() {
+                let start = std::time::Instant::now();
+                match crypto_lib::cryptanalysis::f4_fp::split_domain::basis(
+                    &polys[0],
+                    &[set.clone(), set.clone(), set.clone()],
+                    p,
+                ) {
+                    Ok((basis, points)) => println!(
+                        "k={k:2} {name:9} split-domain points={points} basis={} ms={:.1}",
+                        basis.len(),
+                        start.elapsed().as_secs_f64() * 1000.0
+                    ),
+                    Err(error) => eprintln!("k={k} {name} split-domain: {error}"),
+                }
+                continue;
             }
             let opts = F4Options::new(Ordering::Grevlex, 40).with_budget(Duration::from_secs(120));
             let rep = f4(&polys, 3, p, &opts);
