@@ -11,7 +11,7 @@ Steps (Python + Rust + comparison):
      cost envelope, decoder_baby_giant.
   2. Rust port: `cargo build --release` + `cargo test --release`
      (11 unit tests + 1 doc-test) + `cargo clippy -- -D warnings`
-     + `./target/release/run_toy_catalog`
+     + `cargo fmt --check` + `./target/release/run_toy_catalog`
      (writes per-row JSONs to research/cuberoot_fp_m6_20261206_rust/runs/).
   3. Cross-language comparison: cmp_python.py reads both runs, writes
      research/cuberoot_fp_m6_20261206_rust/runs/python_vs_rust_comparison.json.
@@ -160,6 +160,14 @@ def run_rust_step(_step):
         log.append(('cargo_clippy', cl.returncode,
                      cl.stdout[-200:] or '', cl.stderr[-200:] or ''))
         clippy_ok = (cl.returncode == 0)
+        # cargo fmt --check verifies the source is formatted; a fail
+        # means a formatting regression.
+        fmt = subprocess.run(['cargo', 'fmt', '--check'],
+                             capture_output=True, text=True, timeout=120,
+                             cwd=rust_root)
+        log.append(('cargo_fmt_check', fmt.returncode,
+                     fmt.stdout[-200:] or '', fmt.stderr[-200:] or ''))
+        fmt_ok = (fmt.returncode == 0)
         r = subprocess.run(['./target/release/run_toy_catalog'],
                             capture_output=True, text=True, timeout=180,
                             cwd=rust_root)
@@ -186,11 +194,11 @@ def run_rust_step(_step):
             outs.append({'file': f, 'present': False, 'size': 0,
                           'json_ok': False})
     n_ok = sum(1 for o in outs if o['present'] and o['json_ok'])
-    # "ok" requires: cargo build, cargo test, cargo clippy all
-    # passed; run_toy_catalog returned 0; all 7 output JSONs
-    # present and parseable.
+    # "ok" requires: cargo build, cargo test, cargo clippy,
+    # cargo fmt --check all passed; run_toy_catalog returned 0;
+    # all 7 output JSONs present and parseable.
     if (r.returncode == 0 and n_ok == len(expected)
-            and cargo_test_ok and clippy_ok):
+            and cargo_test_ok and clippy_ok and fmt_ok):
         status = 'ok'
     else:
         status = 'partial'
@@ -200,6 +208,7 @@ def run_rust_step(_step):
         'expected': len(expected),
         'cargo_test_passed': cargo_test_ok,
         'clippy_passed': clippy_ok,
+        'fmt_passed': fmt_ok,
         'elapsed_seconds': time.time() - t0,
         'stderr_tail': r.stderr[-300:] if r.stderr else '',
         'stdout_tail': r.stdout[-300:] if r.stdout else '',
