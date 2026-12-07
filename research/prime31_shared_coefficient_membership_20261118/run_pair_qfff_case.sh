@@ -35,10 +35,14 @@ bytes_file() {
 }
 
 write_command() {
-  local output="$1"
+  local output="$1" argument separator=""
   shift
   [ ! -e "$output" ] || fail "refusing to overwrite command record: $output"
-  printf '%q ' "$@" >"$output"
+  : >"$output"
+  for argument in "$@"; do
+    printf '%s%q' "$separator" "$argument" >>"$output"
+    separator=" "
+  done
   printf '\n' >>"$output"
 }
 
