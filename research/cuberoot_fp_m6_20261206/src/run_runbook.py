@@ -9,7 +9,7 @@ campaign tracker.
 Steps (Python + Rust + comparison):
   1. Python: factor_base_scaling, toy_catalog, per-curve dashboard,
      cost envelope, decoder_baby_giant.
-  2. Rust port: 7 sequential gates inside `run_rust_step`.
+  2. Rust port: 8 sequential gates inside `run_rust_step`.
        (a) cargo build --release                 (gate 1: build clean)
        (b) cargo test --release                  (gate 2: 14+8+1 tests)
        (c) cargo clippy -- -D warnings           (gate 3: 0 clippy lints)
@@ -19,7 +19,10 @@ Steps (Python + Rust + comparison):
                                                   measurements deferred
                                                   to developer workflow)
        (f) cargo doc --release --no-deps         (gate 6: rustdoc clean)
-       (g) ./target/release/run_toy_catalog      (gate 7: 7/7 verified_eq)
+       (g) cargo audit --no-fetch                (gate 7: advisory-db
+                                                  scan; skipped if
+                                                  cargo-audit not on PATH)
+       (h) ./target/release/run_toy_catalog      (gate 8: 7/7 verified_eq)
   3. Cross-language comparison: cmp_python.py reads both runs, writes
      research/cuberoot_fp_m6_20261206_rust/runs/python_vs_rust_comparison.json.
 
@@ -224,13 +227,32 @@ def run_rust_step(_step):
             outs.append({'file': f, 'present': False, 'size': 0,
                           'json_ok': False})
     n_ok = sum(1 for o in outs if o['present'] and o['json_ok'])
+    # cargo audit --no-fetch scans Cargo.lock for advisories from the
+    # RustSec advisory-db.  A fail here means a transitive dep has
+    # been flagged.  --no-fetch avoids re-pulling the advisory-db on
+    # every runbook invocation (the db is updated nightly by the
+    # `audit-runs-daily` workflow independently).  If the `cargo audit`
+    # subcommand is not installed on the developer's machine, the
+    # gate is reported as `audit_skipped: True`, not as a fail.
+    try:
+        ad = subprocess.run(['cargo', 'audit', '--no-fetch'],
+                             capture_output=True, text=True, timeout=120,
+                             cwd=rust_root)
+        log.append(('cargo_audit', ad.returncode,
+                     ad.stdout[-300:] or '', ad.stderr[-300:] or ''))
+        audit_ok = (ad.returncode == 0)
+        audit_skipped = False
+    except FileNotFoundError:
+        log.append(('cargo_audit', -1, '', 'cargo-audit not on PATH'))
+        audit_ok = True
+        audit_skipped = True
     # "ok" requires: cargo build, cargo test, cargo clippy,
-    # cargo fmt --check, cargo bench --no-run, cargo doc --no-deps
-    # all passed; run_toy_catalog returned 0;
+    # cargo fmt --check, cargo bench --no-run, cargo doc --no-deps,
+    # cargo audit all passed; run_toy_catalog returned 0;
     # all 7 output JSONs present and parseable.
     if (r.returncode == 0 and n_ok == len(expected)
             and cargo_test_ok and clippy_ok and fmt_ok
-            and bench_no_run_ok and doc_ok):
+            and bench_no_run_ok and doc_ok and audit_ok):
         status = 'ok'
     else:
         status = 'partial'
@@ -243,6 +265,8 @@ def run_rust_step(_step):
         'fmt_passed': fmt_ok,
         'bench_no_run_passed': bench_no_run_ok,
         'doc_passed': doc_ok,
+        'audit_passed': audit_ok,
+        'audit_skipped': audit_skipped,
         'elapsed_seconds': time.time() - t0,
         'stderr_tail': r.stderr[-300:] if r.stderr else '',
         'stdout_tail': r.stdout[-300:] if r.stdout else '',
