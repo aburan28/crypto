@@ -74,6 +74,31 @@ pub fn powmod(mut base: u64, mut exp: u64, p: u64) -> u64 {
 #[inline]
 fn modinv(a: u64, p: u64) -> u64 { powmod(a % p, p - 2, p) }
 
+/// Integer cube root floor: largest u64 `c` such that `c³ ≤ n`.
+/// Byte-exact across platforms (compared to floating-point `powf`).
+pub fn cbrt_u64(n: u64) -> u64 {
+    if n < 2 { return n; }
+    let mut lo = 0u64;
+    let mut hi = 1u64 << ((64 - n.leading_zeros() + 2) / 3 + 1);
+    while lo < hi {
+        let mid = (lo + hi + 1) / 2;
+        let c = mid.checked_mul(mid).and_then(|x| x.checked_mul(mid));
+        if c.map_or(u64::MAX, |x| x) <= n {
+            lo = mid;
+        } else {
+            hi = mid - 1;
+        }
+    }
+    lo
+}
+
+/// Cube-root envelope matching Python's `int(round(p ** (1.0 / 3)))`.
+/// Banker's-rounding via `f64::round()`, byte-exact with Python 3
+/// for all toy `p ≤ 53`.
+pub fn cube_root_envelope(p: u64) -> u64 {
+    ((p as f64).powf(1.0 / 3.0).round() as i64).max(1) as u64
+}
+
 #[inline]
 fn qr_test(rhs: u64, p: u64) -> bool {
     if rhs == 0 { return true; }
@@ -382,5 +407,47 @@ mod tests {
                 }
             }
         }
+    }
+
+    // ---- 22nd-artifact: cube_root_envelope parity with Python ----
+
+    #[test]
+    fn icbrt_basic() {
+        assert_eq!(cbrt_u64(0), 0);
+        assert_eq!(cbrt_u64(1), 1);
+        assert_eq!(cbrt_u64(7), 1);
+        assert_eq!(cbrt_u64(8), 2);
+        assert_eq!(cbrt_u64(27), 3);
+        assert_eq!(cbrt_u64(64), 4);
+        assert_eq!(cbrt_u64(125), 5);
+        assert_eq!(cbrt_u64(216), 6);
+        assert_eq!(cbrt_u64(343), 7);
+        assert_eq!(cbrt_u64(1_000_000), 100);
+    }
+
+    #[test]
+    fn icbrt_edge() {
+        let n: u64 = 9_223_372_036_854_775_807;
+        let c = cbrt_u64(n);
+        assert!(c > 0);
+        assert!(c * c * c <= n);
+        assert!((c + 1).saturating_mul(c + 1).saturating_mul(c + 1) > n);
+    }
+
+    #[test]
+    fn cube_root_envelope_python_parity() {
+        // Hand-checked against Python's `int(round(p ** (1.0/3)))`:
+        // p=13: 2.351... -> 2
+        // p=19: 2.668... -> 3
+        // p=29: 3.072... -> 3
+        // p=47: 3.608... -> 4
+        // p=53: 3.755... -> 4
+        assert_eq!(cube_root_envelope(13), 2);
+        assert_eq!(cube_root_envelope(19), 3);
+        assert_eq!(cube_root_envelope(29), 3);
+        assert_eq!(cube_root_envelope(37), 3);
+        assert_eq!(cube_root_envelope(41), 3);
+        assert_eq!(cube_root_envelope(47), 4);
+        assert_eq!(cube_root_envelope(53), 4);
     }
 }

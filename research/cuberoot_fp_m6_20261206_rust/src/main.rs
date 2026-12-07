@@ -5,7 +5,7 @@
 
 use std::time::Instant;
 
-use cuberoot_fp_m6::{add, build_factor_base, scalar, point_eq, CurveFp, Counter};
+use cuberoot_fp_m6::{add, build_factor_base, cube_root_envelope, scalar, point_eq, CurveFp, Counter};
 use serde_json::json;
 
 fn count_qr(curve: &CurveFp, b: u64) -> u64 {
@@ -226,7 +226,7 @@ fn run_once(rng_state: &mut u64, p: u64, a: u64, b: u64, r: u64, generator: (u64
         "B_min_for_|V|>=8": b,
         "|V|at_B_min": v_at_b_min,
         "n_relations": relations.len(),
-        "cube_root_envelope_p^1/3": ((p as f64).powf(1.0/3.0) as u64).max(1),
+        "cube_root_envelope_p^1/3": cube_root_envelope(p),
         "relation_budget": relation_budget,
         "factor_base": {
             "ops": { "add": fb_counter.add, "mul": fb_counter.mul },
