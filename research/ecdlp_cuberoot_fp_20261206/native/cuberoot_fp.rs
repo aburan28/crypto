@@ -596,7 +596,7 @@ fn solve(
     let cap = max_attempts_mult * need;
     let mut rows: Vec<Vec<u64>> = Vec::new();
     let mut rhs: Vec<u64> = Vec::new();
-    let mut echelon: Vec<(usize, Vec<u64>)> = Vec::new(); // (pivot_col, row-echelon row)
+    let mut echelon: Vec<(usize, Vec<u64>, u64)> = Vec::new(); // (pivot_col, row, rhs)
     let mut rank = 0usize;
     let mut attempts: u64 = 0;
     let mut misses: u64 = 0;
@@ -621,9 +621,12 @@ fn solve(
         for &idx in &[i, j, k, i2, j2, k2] {
             row[idx as usize] = (row[idx as usize] + 1) % n;
         }
-        // Incremental rank: reduce against the echelon basis by pivot column.
+        // Incremental rank: reduce against the echelon basis by pivot column,
+        // tracking the right-hand side so the basis alone determines the
+        // solution (back-substitution below; no fresh dense RREF).
         let mut red = row.clone();
-        for &(pc, ref prow) in echelon.iter() {
+        let mut red_rhs = r;
+        for &(pc, ref prow, prow_rhs) in echelon.iter() {
             if red[pc] != 0 {
                 let f = modmul(red[pc], inv(prow[pc], n), n);
                 echelon_ops += 2;
@@ -631,6 +634,8 @@ fn solve(
                     red[col] = (red[col] + n - modmul(f, prow[col], n)) % n;
                     echelon_ops += 1;
                 }
+                red_rhs = (red_rhs + n - modmul(f, prow_rhs, n)) % n;
+                echelon_ops += 1;
             }
         }
         if let Some(c) = (0..b).find(|&col| red[col] != 0) {
@@ -640,7 +645,9 @@ fn solve(
                 red[col] = modmul(red[col], f, n);
                 echelon_ops += 1;
             }
-            echelon.push((c, red));
+            red_rhs = modmul(red_rhs, f, n);
+            echelon_ops += 1;
+            echelon.push((c, red, red_rhs));
             rank += 1;
         }
         rows.push(row);
@@ -667,19 +674,54 @@ fn solve(
         return 1;
     }
 
-    // Solve the full-rank system by RREF (consistent by construction).
+    // Solve by back-substitution over the B rhs-tracked echelon rows: each row
+    // is zero in every earlier pivot column and (at full rank, where the
+    // pivots are all b columns) in every column before its pivot, so
+    // processing pivots in reverse insertion order costs O(B^2/2) field ops
+    // instead of a fresh dense RREF over all collected rows. Consistency is
+    // by construction (every echelon row is a tracked combination of real
+    // relations); a residual spot-check guards against logic errors.
     let t3 = Instant::now();
-    let (x_opt, la_solve_ops) = solve_full_rank(&rows, &rhs, b, n);
-    let x = match x_opt {
-        Some(x) => x,
-        None => {
-            led.set("status", "\"FAILED: anchor system inconsistent (should not happen)\"");
-            emit(led, json_out);
-            return 1;
+    let mut x = vec![0u64; b];
+    let mut la_solve_ops = 0u64;
+    for k in (0..b).rev() {
+        let (ck, rrow, krhs) = {
+            let e = &echelon[k];
+            (e.0, e.1.clone(), e.2)
+        };
+        let mut acc = krhs;
+        for j in (k + 1)..b {
+            let cj = echelon[j].0;
+            if rrow[cj] != 0 {
+                acc = (acc + n - modmul(rrow[cj], x[cj], n)) % n;
+                la_solve_ops += 1;
+            }
         }
-    };
+        x[ck] = acc; // rrow[ck] == 1 (normalized on insertion)
+        la_solve_ops += 1;
+    }
+    // Residual spot-check on up to 8 relations.
+    let mut residual_ok = true;
+    for t in (0..rows.len()).step_by((rows.len() / 8).max(1)) {
+        let mut s = 0u64;
+        for col in 0..b {
+            if rows[t][col] != 0 {
+                s = (s + modmul(rows[t][col], x[col], n)) % n;
+                la_solve_ops += 1;
+            }
+        }
+        if s != rhs[t] {
+            residual_ok = false;
+            break;
+        }
+    }
     led.set("t_la_s", format!("{:.3}", t3.elapsed().as_secs_f64()));
     led.set("la_solve_field_ops", la_solve_ops);
+    if !residual_ok {
+        led.set("status", "\"FAILED: back-substitution residual mismatch\"");
+        emit(led, json_out);
+        return 1;
+    }
 
     // ---- Phase 3: target recovery ----
     let t5 = Instant::now();
@@ -785,72 +827,6 @@ fn decompose(
         }
     }
     (ops, None)
-}
-
-/// RREF solve of a consistent full-column-rank system over GF(n), n prime.
-/// Returns (solution, field ops charged: mulmods + inversions).
-fn solve_full_rank(rows: &[Vec<u64>], rhs: &[u64], b: usize, n: u64) -> (Option<Vec<u64>>, u64) {
-    let mut ops = 0u64;
-    let mut m: Vec<Vec<u64>> = rows
-        .iter()
-        .zip(rhs.iter())
-        .map(|(r, &s)| {
-            let mut v = r.clone();
-            v.push(s);
-            v
-        })
-        .collect();
-    let mut pivots: Vec<usize> = Vec::new();
-    let mut row = 0usize;
-    for col in 0..b {
-        // find pivot
-        let mut pr = None;
-        for r in row..m.len() {
-            if m[r][col] != 0 {
-                pr = Some(r);
-                break;
-            }
-        }
-        let pr = match pr {
-            Some(p) => p,
-            None => return (None, ops),
-        };
-        m.swap(row, pr);
-        let f = inv(m[row][col], n);
-        ops += 1;
-        for c in col..=b {
-            m[row][c] = modmul(m[row][c], f, n);
-            ops += 1;
-        }
-        for r in 0..m.len() {
-            if r != row && m[r][col] != 0 {
-                let g = m[r][col];
-                for c in col..=b {
-                    m[r][c] = (m[r][c] + n - modmul(g, m[row][c], n)) % n;
-                    ops += 1;
-                }
-            }
-        }
-        pivots.push(col);
-        row += 1;
-        if row == b {
-            break;
-        }
-    }
-    if pivots.len() != b {
-        return (None, ops); // rank deficient
-    }
-    // Consistency: rows beyond the pivots must vanish entirely.
-    for r in b..m.len() {
-        if m[r][b] != 0 || m[r][..b].iter().any(|&v| v != 0) {
-            return (None, ops);
-        }
-    }
-    let mut x = vec![0u64; b];
-    for (pi, &col) in pivots.iter().enumerate() {
-        x[col] = m[pi][b];
-    }
-    (Some(x), ops)
 }
 
 fn emit(led: Ledger, json_out: Option<String>) {
