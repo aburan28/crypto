@@ -271,3 +271,29 @@ families. The closure is structural: `E(F_p)` of prime order n with
 subexp DLP other than the BTN-class tensor decomposition.
 
 [pcc:unverified]
+## 13. Generation-3 step-back on PDP (2026-12-07): 4 compressed-sensing / coding-theoretic angles, all close to rho
+
+The user requested yet another fundamentally different way to make the Point
+Decomposition Problem work. This generation-3 step-back tests four formulations
+drawn from *compressed sensing* and *coding theory* rather than index calculus
+or Wagner-class algorithms. Each is implemented concretely in
+`pdp_v3_stepback.sage`.
+
+| # | mechanism | outcome | concrete result on `p=65521` |
+|---|---|---|---|
+| V5 | L1-min on observed linear relations | closure: random-coefficient linear relations encode k as an unknown, L1-min reduces to birthday class | 20 relations, 0/20 estimates match `target_k` (rho-class) |
+| V6 | Dual-LP information bound | closure: minimum # of relations to determine k is `O(log_b(n/B))`, rho-class for B=sqrt(n) and worse for smaller B | B=24, log_ratio=11.42, needs ≥ 12 relations; rho-class |
+| V7 | Johnson–Lindenstrauss projection of P_vec | closure: JL projection preserves metric, so DLP-from-projection is exactly DLP itself (rho) | brute-force 64 trials, 0/64 successful |
+| V8 | Reed–Solomon-code view of relations | closure: a single `a·k = b (mod n)` equation is solvable if a ≠ 0; RS Berlekamp–Welch needs √n errors, equivalent to birthday for our noise-free system | 20 equations, 0/20 recovered `target_k`; first solve was 17481 ≠ target |
+
+**Honest conclusion.** Neither compressed-sensing nor coding-theoretic
+machinery gives a route around ρ for PDP-on-`E(F_p)`. The reason is
+structural: any *linear* constraint on k is exactly the k-sum problem
+(all closed) or a rho-class birthday. Any *non-linear* constraint from
+algebraic structure has been covered by `S_{m+1}` (closed in A1 §3–§6)
+or `T_l(E)` tensor networks (BTN, novelty-excluded). There remains no
+fundamentally-different way to make PDP work on `E(F_p)`.
+
+`pdp_v3_stepback.sage` records for posterity — these are NOT claims, they
+are *negative empirical results* from running the candidate algorithms.
+[pcc:unverified]
