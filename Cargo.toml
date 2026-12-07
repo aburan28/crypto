@@ -423,6 +423,17 @@ path = "src/bin/semaev_descent_treewidth.rs"
 [[bin]]
 name = "cy_smooth"
 path = "src/bin/cy_smooth.rs"
+
+# `lmfdb_catalog_verify` — native Rust companion to
+# research/cuberoot_fp_m6_20261206/src/verify_catalog.py. Reads the seven
+# verified toy rows in `.../runs/lmfdb_verified_toy_curves.json`, brute-
+# force-counts `#E(F_p)` over each row, and emits one JSON verdict line
+# per row. Deterministic, no network, no randomness. §4 scoped-research
+# for the catalog-rider (PR #7061 / #7063) and the §4 catalog-drift
+# probe (PR #7064).
+[[bin]]
+name = "lmfdb_catalog_verify"
+path = "src/bin/lmfdb_catalog_verify.rs"
 # `lab` — an opt-in build profile for long measured runs (assessment
 # 2026-11-10, R8). One codegen unit and thin LTO let the compiler inline
 # across modules (for example the `#[target_feature]` pclmul kernels into
