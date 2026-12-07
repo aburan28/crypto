@@ -100,9 +100,31 @@ fn main() {
     // Seeds, field list and widths are fixed before generating any output.
     let primes = [4099u64, 8191, 65519, 2147483647, 4294967291];
     let widths = [4usize, 6, 8, 11];
+    let seeds = std::env::args().nth(1).map(|path| {
+        let input = std::fs::read_to_string(path).expect("read seed manifest");
+        let mut seeds = BTreeMap::new();
+        let mut unique = BTreeSet::new();
+        for line in input.lines().skip(1) {
+            let fields: Vec<_> = line.split('\t').collect();
+            assert_eq!(fields.len(), 5);
+            assert_eq!(fields[2], "0");
+            let p: u64 = fields[0].parse().unwrap();
+            let width: usize = fields[1].parse().unwrap();
+            assert!(fields[4].len() == 64 && fields[4].starts_with(fields[3]));
+            let seed = u64::from_str_radix(fields[3], 16).unwrap();
+            assert!(primes.contains(&p) && widths.contains(&width));
+            assert!(unique.insert(seed), "duplicate seed");
+            assert!(seeds.insert((p, width), seed).is_none(), "duplicate cell");
+        }
+        assert_eq!(seeds.len(), primes.len() * widths.len());
+        seeds
+    });
     for (pi, &p) in primes.iter().enumerate() {
         for (wi, &width) in widths.iter().enumerate() {
-            let seed = 0x0765_4321_0000_0000u64 + (pi as u64) * 100 + wi as u64;
+            let seed = seeds.as_ref().map_or_else(
+                || 0x0765_4321_0000_0000u64 + (pi as u64) * 100 + wi as u64,
+                |s| s[&(p, width)],
+            );
             let mut rng = seed;
             let mut points = Vec::new();
             let mut seen = BTreeSet::new();
