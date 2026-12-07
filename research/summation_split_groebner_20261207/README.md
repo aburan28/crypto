@@ -72,3 +72,30 @@ end-to-end speedup measurements.
 The `--aa` argument compares two calls to the same baseline for nine paired
 trials. It characterizes timing noise for that binary; it does not quantify
 the separate compilation-boundary effect.
+
+### Fresh confirmation protocol
+
+Before the confirmation outcomes, `native-benchmark/confirmation-seeds.tsv`
+was frozen with SHA-256
+`b486f11c8680a88557bed38ca29cd1b55b4e4c11eae915c3eb40f943e745a75f`.
+It lists the complete 20-cell panel and full SHA-256 derivations. Each seed is
+an unsigned big-endian interpretation of the first eight hash bytes. The hash
+input is the ASCII string, without a trailing newline,
+`split-domain-s4-confirm-v1|master=8f6c2ad14b7309e5|prime=P|width=W|replicate=0|stream=fixture`,
+where P and W are the decimal manifest fields. SplitMix64 uses the standard
+increment and mixing constants in `generate.rs`, with one independent keyed
+seed per cell. Both solver arms receive the identical generated TSV.
+
+The Rust generator accepts this manifest as its first argument. Freeze and
+hash the generated TSV before running either arm. The release binary for the
+initial confirmation is SHA-256
+`0823a1e66bd84e16c94551f713c16ed53d81b244028fae3fec9dd16ff073e305`.
+It uses the frozen baseline and candidate in the paired runner, with one
+precheck and ten calls per arm per cell. Compare complete basis outputs on
+every call. For instruction counts, run Valgrind Callgrind 3.26.0 twice with
+function collection toggled on the baseline and candidate basis functions,
+and repeat the baseline for an A/A check. Retain the binary hash, raw outputs,
+fixture hash and all errors. A mismatch or failed arm invalidates the
+comparison. The outcome is the aggregate basis-call instruction count on this
+specified toy panel; it is not an end-to-end ECDLP or wall-time speedup.
+A claim of lower wall time additionally needs the isolated timing protocol.
