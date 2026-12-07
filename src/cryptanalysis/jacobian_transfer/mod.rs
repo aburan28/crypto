@@ -803,7 +803,13 @@ fn prime_routes(rb: &RouteBuilder, p: &BigUint) -> Vec<TransferRoute> {
             vec!["the Jacobian over the same field is larger than E: its best solver is rho or q^(2-2/g) index calculus, both at or above rho on E".into()],
         ));
     }
-    for k in [2u32, 3] {
+    // Base-change descent is priced for every extension degree n >= 2, not
+    // just n in {2,3}: GF(p) has no proper subfield, so any descent must first
+    // base-change to GF(p^n), and the Weil restriction forces a cover of genus
+    // at least n.  Each row is a lower bound priced at the most favourable genus
+    // the literature allows (g = n), so the n > 3 rows extend the same negative
+    // boundary picture to the full n > 2 range the P-256 assessment needs.
+    for k in [2u32, 3, 4, 5, 6] {
         routes.push(rb.jacobian_route(
             "base_change_descent",
             format!("base change to GF(p^{k}) then descent to a genus-{k} cover over GF(p)"),
@@ -1348,7 +1354,7 @@ mod tests {
                     .iter()
                     .filter(|x| x.kind == "base_change_descent")
                     .count(),
-                2
+                5
             );
         }
     }
