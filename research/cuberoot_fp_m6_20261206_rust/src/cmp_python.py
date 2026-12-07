@@ -61,12 +61,31 @@ def main():
         rs_rel = rs.get('relations', {}).get('ops', {})
         py_dec = py.get('target_decode', {}).get('scalar_prep_ops', {})
         rs_dec = rs.get('target_decode', {}).get('scalar_prep_ops', {})
+        # Byte-equality on stable fields (RNG-driven fields like kT_recovered
+        # and decode_outcome are kept in qualitative-match above).
+        BYTE_FIELDS = [
+            'lmfdb_label', 'lmfdb_trace_t',
+            'p', 'a', 'b', 'r',
+            'B', '|V|',
+            'B_min_for_|V|>=8', '|V|at_B_min',
+            'cube_root_envelope_p^1/3',
+            'n_relations',
+        ]
+        byte_diffs = []
+        for f in BYTE_FIELDS:
+            py_v = py.get(f)
+            rs_v = rs.get(f)
+            if py_v != rs_v:
+                byte_diffs.append({'field': f, 'python': py_v, 'rust': rs_v})
         rows.append({
             'lmfdb_label': label,
             'available': True,
             'match_verdict': py_verdict == rs_verdict,
             'match_decoded': py_decoded == rs_decoded,
             'match_kT': py_kT == rs_kT,
+            'match_byte_fields': len(byte_diffs) == 0,
+            'n_byte_diffs': len(byte_diffs),
+            'byte_diffs': byte_diffs,
             'python': {
                 'B': py.get('B'),
                 '|V|': py.get('|V|'),
@@ -99,6 +118,7 @@ def main():
 
     n_match_verdict = sum(1 for r in rows if r.get('available') and r.get('match_verdict'))
     n_match_decoded = sum(1 for r in rows if r.get('available') and r.get('match_decoded'))
+    n_match_byte = sum(1 for r in rows if r.get('available') and r.get('match_byte_fields'))
     n_rows = sum(1 for r in rows if r.get('available'))
 
     out = {
@@ -106,13 +126,22 @@ def main():
         'n_rows': n_rows,
         'n_match_verdict': n_match_verdict,
         'n_match_decoded': n_match_decoded,
+        'n_match_byte_fields': n_match_byte,
+        'byte_fields': [
+            'lmfdb_label', 'lmfdb_trace_t',
+            'p', 'a', 'b', 'r',
+            'B', '|V|',
+            'B_min_for_|V|>=8', '|V|at_B_min',
+            'cube_root_envelope_p^1/3',
+            'n_relations',
+        ],
         'rows': rows,
     }
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, 'w') as fp:
         json.dump(out, fp, indent=2)
     print(f'wrote {OUT}')
-    print(f'matched verdict: {n_match_verdict}/{n_rows}; matched decoded: {n_match_decoded}/{n_rows}')
+    print(f'matched verdict: {n_match_verdict}/{n_rows}; matched decoded: {n_match_decoded}/{n_rows}; byte-fields all good: {n_match_byte}/{n_rows}')
 
 
 if __name__ == '__main__':
