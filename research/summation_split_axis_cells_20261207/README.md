@@ -44,3 +44,26 @@ and a run directory. It creates a new `cases/` directory there. Run it under
 the repository benchmark recorder, preserve every raw file and all failures,
 and publish the record, report and graph with the result. It does not replace
 an independent signed replay.
+
+## Local post-hoc result
+
+The [report](run-20261207T2326Z/report.pdf) and adjacent files retain the
+per-case replay. The candidate recorded fewer instructions in all 20 cases;
+per-case reductions ranged from 0.533% to 17.958%, and each baseline repeat
+matched. A separate producer-written Rust verifier re-read all case inputs
+and raw files; a changed result count in a copied run was rejected. The
+fixture was already inspected, this is not independently reviewed, and the
+contended-host clock fields do not support a wall-time claim. `[pcc:unverified]`
+
+The saved verifier source is `run-20261207T2326Z/verify.rs` and uses the
+repository's `sha2` dependency. After building an example that uses `sha2`,
+set `SHA2_RLIB` to that build's `libsha2-*.rlib` and `DEPENDENCY_DIR` to its
+dependency directory, then run from the repository root:
+
+```sh
+rustc --edition=2021 -O research/summation_split_axis_cells_20261207/run-20261207T2326Z/verify.rs --extern "sha2=$SHA2_RLIB" -L "dependency=$DEPENDENCY_DIR" -o /tmp/axis-cells-verify
+/tmp/axis-cells-verify research/summation_split_axis_20261207/fixtures.tsv research/summation_split_axis_20261207/reports/run-20261207T2305Z/verify.csv research/summation_split_axis_cells_20261207/run-20261207T2326Z
+```
+
+The verifier source SHA-256 is
+`6fad3378e3ae574f8a9a313927c681eda3a8f0b2bb4e22ba2375f2804155605a`.
