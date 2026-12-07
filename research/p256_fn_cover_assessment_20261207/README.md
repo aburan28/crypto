@@ -35,9 +35,11 @@ is regenerated in the same PR (`jacobian_transfers build`, then `check` passes):
 - verdicts unchanged: boundary 1,920, formula_advantage 598, formula_marginal 57
   (no verdict flips; every new row is at or above rho);
 - tests: `cargo test --release --lib --no-default-features --offline jacobian_transfer`
-  → 30 passed, 0 failed, including `prime_field_curves_are_boundary_rows_only`
+  → 31 passed, 0 failed, including `prime_field_curves_are_boundary_rows_only`
   (now expects 5 base-change rows for P-256, secp256k1, Curve25519, all with
-  `ratio_log2 < 0`).
+  `ratio_log2 < 0`) and `base_change_descent_rows_deepen_monotonically_with_n`
+  (pins the "deeper n moves further above rho" claim as an executable check on
+  the three prime panel curves).
 
 `docs/curves/jacobian-transfers.json` is an ecdb-imported file (AGENTS.md §ecdb);
 after merge, redeploy ecdb.
