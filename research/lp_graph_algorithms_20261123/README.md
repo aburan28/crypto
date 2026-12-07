@@ -347,15 +347,143 @@ odd prime `F_ℓ`; an FFT generator would lower it further but needs a suitable
 root of unity. A native benchmark under the repository protocol remains future
 work before any speed claim.
 
+## FFT matrix generator (multi-modular NTT, transform hoisting)
+
+Added 2026-12-07. The PM-basis generator above multiplies polynomial matrices
+with Karatsuba. This replaces that inner product with a number-theoretic
+transform for large orders, which lowers the constant without changing the
+σ-basis.
+
+**Why multi-modular.** The moduli this solver runs at are the group orders
+`F_ℓ` themselves (e.g. `2⁶¹ − 1`), which have no large power-of-two root of
+unity, so a direct NTT mod `ℓ` is not available. Each coefficient product is
+instead computed exactly over three NTT-friendly 62-bit primes and recombined
+by Garner, then reduced mod `ℓ`. The three primes
+(`65535·2⁴⁶+1`, `16777167·2³⁸+1`, `33554429·2³⁷+1`, each 62-bit and prime,
+each listed with a primitive root) carry transforms up to length `2³⁷`, and
+their 186-bit product exceeds the largest coefficient `L·(ℓ−1)²` of a product
+of two degree-`L` polynomials over `F_ℓ` for every `ℓ < 2⁶²` and `L < 2³⁷`
+(`< 2¹⁶¹ < 2¹⁸⁶`), so the reconstruction is exact rather than approximate.
+
+**Transform hoisting is what makes it pay.** A first attempt transformed inside
+each scalar polynomial multiply and was *slower* than Karatsuba
+(0.86×/1.14×/1.68× at orders 2048/4096/8192): an `s×s` by `s×s` product does
+`O(s³)` scalar multiplies, so a transform pair per multiply dominates. The
+committed version transforms each matrix *entry* once per prime, does the
+`s×s` products pointwise in the transformed domain, and inverse-transforms only
+the `s²` outputs — `O(s²)` transforms instead of `O(s³)` pairs. Dispatch is in
+`PolyMat::mulmat`: the NTT path is taken when both operands have max entry
+degree `≥ 32` and the summed degree is `≥ NTT_CUTOFF = 1024`; below that
+Karatsuba wins and is kept.
+
+**Exactness.** The NTT product is checked against entrywise Karatsuba
+(`reference_mul`) over moduli `65537`, `1000003` and `2⁶¹ − 1` and shapes
+`(1,1)·(1,700)`, `(2,2)·(2,600)`, `(3,2)·(4,520)`; 32/32 length-and-modulus
+combinations matched in the standalone prototype. All three in-file tests run against the production file through a new
+source-exact harness, `native_block_wiedemann/run.sh`: that module depends
+only on `serde` and `rayon`, so the harness symlinks it and compiles its
+original unit tests and the original `tests/block_wiedemann.rs` in under a
+second. (The root crate's own `cargo test --lib` cannot be built in a 14 GB
+container — the single `rustc` for its lib test target is killed by the OOM
+killer — and the pre-existing `native_gain_dsu` harness cannot run lib unit
+tests because its `jv_bitops` shim is too thin for `large_prime_filter`'s own
+test module.) 3/3 unit and 9/9 integration tests pass. In-crate
+(`tests/block_wiedemann.rs::ntt_path_agrees_with_the_iterative_generator`) a
+`1024×1024` sparse matrix at `m = n = 2` drives the sequence past the NTT
+cutoff and the NTT generator's σ-degree equals the iterative generator's, with
+both kernel vectors checked against the matrix.
+
+**Generator-stage scaling (prototype, 61-bit prime, m=n=b=4; single runs; one
+run, so the M-basis column differs slightly from the Karatsuba table above)
+[pcc:unverified]:**
+
+| order L | M-basis | PM-basis + NTT | speedup | (Karatsuba was) |
+| --- | --- | --- | --- | --- |
+| 512 | 0.137 s | 0.180 s | 0.76× | — |
+| 1024 | 0.540 s | 0.584 s | 0.92× | — |
+| 2048 | 2.170 s | 1.452 s | 1.49× | 1.10× |
+| 4096 | 8.722 s | 3.501 s | 2.49× | 1.46× |
+| 8192 | 35.889 s | 8.465 s | 4.24× | 1.79× |
+| 16384 | 143.381 s | 19.253 s | 7.45× | — |
+
+`PM_BASIS_MIN_ORDER` moves from 1024 to 2048 to match where the NTT path
+starts paying, so `Generator::Auto` now selects PM-basis at `L ≥ 2048`.
+
+That the NTT path is actually taken (rather than silently falling back to
+Karatsuba) is visible in the last column: from order 2048 up, the same
+PM-basis recursion on the same inputs changes ratio, which only the inner
+product can explain. The top of a PM-basis recursion at `L = 2048` multiplies
+σ-bases of degree ≈1024 each, so both `ntt_applies` conditions
+(`min degree ≥ 32`, `summed degree ≥ 1024`) hold there.
+
+These are generator-stage and component measurements on one 4-core VM, not an
+ECDLP speed claim and not a leaderboard row.
+
+### Native benchmark under the repository protocol
+
+Record `benchmarks/records/20261207T1933Z-bw-generator-ntt.json`
+(`kernel:block-wiedemann-generator`), design frozen in
+`benchmarks/20261207-bw-generator-ntt/PLAN.md` before any data was taken.
+Four arms on one frozen sparse matrix over `F_(2⁶¹−1)` (dim 8000, 47,959
+nonzeros, row weight 6, 4 zero rows, seed 1 — the same producer as the
+PM-basis table above), identical `BwParams` seeds, 5 repeats, arm order
+reversed on alternate repeats. All 80 runs recovered a kernel vector verified
+against the matrix and the generator σ-degrees agree across arms in every
+cell. Medians, in seconds [pcc:unverified]:
+
+| b | L | σ-deg | M-basis | PM + Karatsuba | PM + NTT | A/A floor | Karatsuba÷NTT | M-basis÷NTT |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 16008 | 7970 | 8.814 | 7.503 | 7.157 | 0.994 | 1.048 | 1.232 |
+| 2 | 8008 | 3985 | 10.490 | 8.423 | 7.568 | 1.027 | 1.113 | 1.386 |
+| 4 | 4008 | 1993 | 16.094 | 12.582 | 10.525 | 1.005 | 1.195 | 1.529 |
+| 8 | 2008 | 996 | 26.210 | 23.528 | 20.342 | 1.001 | 1.157 | 1.288 |
+
+The **A/A floor** is a second execution of the PM+NTT arm divided by the
+first, both the same configuration: it bounds the run-to-run spread on this
+shared 4-core VM at 0.6–2.7 %. The **Karatsuba÷NTT** column changes only the
+inner product, so it isolates this change: 1.05–1.20×, above the floor in
+every cell, smallest at `b = 1` where the σ-basis is `2×1` and the hoisting
+has almost nothing to amortise over.
+
+**Read these against the prototype table above, not instead of it.** The
+generator-stage ratios there reach 4.24× at order 8192; whole-solve ratios
+here are 1.05–1.20× because the generator is one phase of a solve, and the
+dense projection phase (`O(N² b)`) grows with `b` while the generator's `L`
+shrinks — which is why the largest inner-product effect is at `b = 4` rather
+than `b = 8`.
+
+The generator's own operation counter, for the record and **not** as a cost
+comparison — Karatsuba counts coefficient multiplies and the NTT counts
+butterfly layers, so the two are different units:
+
+| b | PM + Karatsuba | PM + NTT |
+| --- | --- | --- |
+| 1 | 126,679,513 | 91,552,577 |
+| 2 | 333,069,899 | 203,162,479 |
+| 4 | 869,521,960 | 551,719,178 |
+| 8 | 2,240,748,218 | 1,774,662,098 |
+
+At `b = 8` the Karatsuba arm's counter (2.24 G) exceeds the M-basis arm's
+(2.05 G) while finishing 2.7 s sooner, which is a direct demonstration that
+this counter is not a cost model across different inner products.
+
+Isolation is `unstated` in the record: a shared 4-core cloud VM. That is the
+honest tier available here, and it is why this is a component measurement of
+one solve phase and not a speed claim. `benchrec.py upload` needs the `aws`
+CLI, which is absent in this runtime, so the record carries the raw-file
+hashes and the derived S3 location but the raw bytes need an upload by someone
+with credentials.
+
+
 ## Next
 
-- An FFT-based matrix generator (the Karatsuba PM-basis is sub-quadratic but
-  an FFT generator would lower the constant further), and a native benchmark
-  run under the repository's protocol before any speed claim.
+- A complete cold solve, rather than a phase, before anything here becomes a
+  speed claim: these records measure one phase's effect on its own solve on a
+  shared VM, and `ecbench` plus the validation gate are what a claim needs.
+- The dense projection phase (`O(N² b)`) now dominates the generator at
+  `b ≥ 4` on these sizes, so it is where the next constant-factor work is.
 - The prime-field collector's duplicate rows (up to 27 %) and its 6.6 GB
   large-prime table at 44 bits on generic curves are worth a look by its owner.
-- Any speed claim needs the repository's benchmark protocol (`ecbench`, bench
-  records, validation gate) and complete cold solves.
 
 Sources checked (KB): research-kb MCP not available in this session; fallback
 was the #4917 catalog and the six source files it pins, plus the modules read

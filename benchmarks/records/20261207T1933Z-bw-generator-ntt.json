@@ -1,0 +1,485 @@
+{
+  "branch": "claude/bw-generator-bench-20261207",
+  "closed_utc": "2026-12-07T19:55:12+00:00",
+  "commands": [
+    {
+      "argv": [
+        "./benchmarks/20261207-bw-generator-ntt/run.sh",
+        "target/release/examples/block_wiedemann_eval",
+        "benchmarks/20261207-bw-generator-ntt/evidence/run-20261207T1935Z"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-12-07T19:33:58+00:00",
+      "wall_s": 1031.453
+    }
+  ],
+  "commit": "7a336d3d5df86690742138c950ed5f9f5bb9ca4e",
+  "commit_dirty": false,
+  "created_utc": "2026-12-07T19:33:58+00:00",
+  "curve_uid": null,
+  "entries": [
+    "benchmarks/20261207-bw-generator-ntt"
+  ],
+  "host": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "cpus_online": 4,
+    "hostname": "vm",
+    "isolation": "unstated",
+    "platform": "Linux-6.18.44-fc-v1300-x86_64-with-glibc2.39"
+  },
+  "id": "20261207T1933Z-bw-generator-ntt",
+  "metrics": [
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 5,
+      "name": "wall_b1_iterative",
+      "note": "b=1, L=16008, sigma-degree 7970: whole-solve wall, M-basis (pre-#6893 reference arm). Median of 5 interleaved repeats, one frozen matrix (dim 8000, 47959 nonzeros, F_(2^61-1)). Component measurement of one solve phase's effect on its own solve.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        8.726,
+        9.08
+      ],
+      "unit": "wall_s",
+      "value": 8.814
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 5,
+      "name": "wall_b1_pm_karatsuba",
+      "note": "b=1, L=16008, sigma-degree 7970: whole-solve wall, PM-basis, Karatsuba inner product. Median of 5 interleaved repeats, one frozen matrix (dim 8000, 47959 nonzeros, F_(2^61-1)). Component measurement of one solve phase's effect on its own solve.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        7.256,
+        7.56
+      ],
+      "unit": "wall_s",
+      "value": 7.503
+    },
+    {
+      "baseline": 7.503,
+      "better": "lower",
+      "n": 5,
+      "name": "wall_b1_pm_ntt",
+      "note": "b=1, L=16008, sigma-degree 7970: whole-solve wall, PM-basis, multi-modular NTT inner product (default). Median of 5 interleaved repeats, one frozen matrix (dim 8000, 47959 nonzeros, F_(2^61-1)). Component measurement of one solve phase's effect on its own solve.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        7.085,
+        7.541
+      ],
+      "unit": "wall_s",
+      "value": 7.157
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 5,
+      "name": "aa_noise_floor_b1",
+      "note": "b=1: A/A arm over pm-ntt, both the same configuration. Bounds the run-to-run spread the arm differences must be read against. 1.0 is a perfectly quiet host.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ratio",
+      "value": 0.9938
+    },
+    {
+      "baseline": null,
+      "better": "higher",
+      "n": 5,
+      "name": "inner_product_ratio_b1",
+      "note": "b=1: Karatsuba over NTT whole-solve wall, same generator, same matrix, same seeds, so this isolates the inner product. Read against aa_noise_floor_b1.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ratio",
+      "value": 1.0483
+    },
+    {
+      "baseline": null,
+      "better": "higher",
+      "n": 5,
+      "name": "generator_over_pm_ntt_b1",
+      "note": "b=1: M-basis over PM-basis+NTT whole-solve wall, the user-visible choice (Generator::Iterative vs Auto).",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ratio",
+      "value": 1.2316
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 5,
+      "name": "generator_mults_b1_pm_karatsuba",
+      "note": "b=1: the generator's own operation counter, PM-basis, Karatsuba inner product. NOT comparable across inner products: Karatsuba counts coefficient multiplies, the NTT counts butterfly layers. Recorded, not a cost comparison.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 126679513.0
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 5,
+      "name": "generator_mults_b1_pm_ntt",
+      "note": "b=1: the generator's own operation counter, PM-basis, multi-modular NTT inner product (default). NOT comparable across inner products: Karatsuba counts coefficient multiplies, the NTT counts butterfly layers. Recorded, not a cost comparison.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 91552577.0
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 5,
+      "name": "wall_b2_iterative",
+      "note": "b=2, L=8008, sigma-degree 3985: whole-solve wall, M-basis (pre-#6893 reference arm). Median of 5 interleaved repeats, one frozen matrix (dim 8000, 47959 nonzeros, F_(2^61-1)). Component measurement of one solve phase's effect on its own solve.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        10.342,
+        10.94
+      ],
+      "unit": "wall_s",
+      "value": 10.49
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 5,
+      "name": "wall_b2_pm_karatsuba",
+      "note": "b=2, L=8008, sigma-degree 3985: whole-solve wall, PM-basis, Karatsuba inner product. Median of 5 interleaved repeats, one frozen matrix (dim 8000, 47959 nonzeros, F_(2^61-1)). Component measurement of one solve phase's effect on its own solve.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        8.175,
+        8.746
+      ],
+      "unit": "wall_s",
+      "value": 8.423
+    },
+    {
+      "baseline": 8.423,
+      "better": "lower",
+      "n": 5,
+      "name": "wall_b2_pm_ntt",
+      "note": "b=2, L=8008, sigma-degree 3985: whole-solve wall, PM-basis, multi-modular NTT inner product (default). Median of 5 interleaved repeats, one frozen matrix (dim 8000, 47959 nonzeros, F_(2^61-1)). Component measurement of one solve phase's effect on its own solve.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        7.543,
+        7.795
+      ],
+      "unit": "wall_s",
+      "value": 7.568
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 5,
+      "name": "aa_noise_floor_b2",
+      "note": "b=2: A/A arm over pm-ntt, both the same configuration. Bounds the run-to-run spread the arm differences must be read against. 1.0 is a perfectly quiet host.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ratio",
+      "value": 1.0273
+    },
+    {
+      "baseline": null,
+      "better": "higher",
+      "n": 5,
+      "name": "inner_product_ratio_b2",
+      "note": "b=2: Karatsuba over NTT whole-solve wall, same generator, same matrix, same seeds, so this isolates the inner product. Read against aa_noise_floor_b2.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ratio",
+      "value": 1.1129
+    },
+    {
+      "baseline": null,
+      "better": "higher",
+      "n": 5,
+      "name": "generator_over_pm_ntt_b2",
+      "note": "b=2: M-basis over PM-basis+NTT whole-solve wall, the user-visible choice (Generator::Iterative vs Auto).",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ratio",
+      "value": 1.386
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 5,
+      "name": "generator_mults_b2_pm_karatsuba",
+      "note": "b=2: the generator's own operation counter, PM-basis, Karatsuba inner product. NOT comparable across inner products: Karatsuba counts coefficient multiplies, the NTT counts butterfly layers. Recorded, not a cost comparison.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 333069899.0
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 5,
+      "name": "generator_mults_b2_pm_ntt",
+      "note": "b=2: the generator's own operation counter, PM-basis, multi-modular NTT inner product (default). NOT comparable across inner products: Karatsuba counts coefficient multiplies, the NTT counts butterfly layers. Recorded, not a cost comparison.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 203162479.0
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 5,
+      "name": "wall_b4_iterative",
+      "note": "b=4, L=4008, sigma-degree 1993: whole-solve wall, M-basis (pre-#6893 reference arm). Median of 5 interleaved repeats, one frozen matrix (dim 8000, 47959 nonzeros, F_(2^61-1)). Component measurement of one solve phase's effect on its own solve.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        15.917,
+        16.179
+      ],
+      "unit": "wall_s",
+      "value": 16.094
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 5,
+      "name": "wall_b4_pm_karatsuba",
+      "note": "b=4, L=4008, sigma-degree 1993: whole-solve wall, PM-basis, Karatsuba inner product. Median of 5 interleaved repeats, one frozen matrix (dim 8000, 47959 nonzeros, F_(2^61-1)). Component measurement of one solve phase's effect on its own solve.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        12.296,
+        12.961
+      ],
+      "unit": "wall_s",
+      "value": 12.582
+    },
+    {
+      "baseline": 12.582,
+      "better": "lower",
+      "n": 5,
+      "name": "wall_b4_pm_ntt",
+      "note": "b=4, L=4008, sigma-degree 1993: whole-solve wall, PM-basis, multi-modular NTT inner product (default). Median of 5 interleaved repeats, one frozen matrix (dim 8000, 47959 nonzeros, F_(2^61-1)). Component measurement of one solve phase's effect on its own solve.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        10.439,
+        10.887
+      ],
+      "unit": "wall_s",
+      "value": 10.525
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 5,
+      "name": "aa_noise_floor_b4",
+      "note": "b=4: A/A arm over pm-ntt, both the same configuration. Bounds the run-to-run spread the arm differences must be read against. 1.0 is a perfectly quiet host.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ratio",
+      "value": 1.0048
+    },
+    {
+      "baseline": null,
+      "better": "higher",
+      "n": 5,
+      "name": "inner_product_ratio_b4",
+      "note": "b=4: Karatsuba over NTT whole-solve wall, same generator, same matrix, same seeds, so this isolates the inner product. Read against aa_noise_floor_b4.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ratio",
+      "value": 1.1954
+    },
+    {
+      "baseline": null,
+      "better": "higher",
+      "n": 5,
+      "name": "generator_over_pm_ntt_b4",
+      "note": "b=4: M-basis over PM-basis+NTT whole-solve wall, the user-visible choice (Generator::Iterative vs Auto).",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ratio",
+      "value": 1.5291
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 5,
+      "name": "generator_mults_b4_pm_karatsuba",
+      "note": "b=4: the generator's own operation counter, PM-basis, Karatsuba inner product. NOT comparable across inner products: Karatsuba counts coefficient multiplies, the NTT counts butterfly layers. Recorded, not a cost comparison.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 869521960.0
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 5,
+      "name": "generator_mults_b4_pm_ntt",
+      "note": "b=4: the generator's own operation counter, PM-basis, multi-modular NTT inner product (default). NOT comparable across inner products: Karatsuba counts coefficient multiplies, the NTT counts butterfly layers. Recorded, not a cost comparison.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 551719178.0
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 5,
+      "name": "wall_b8_iterative",
+      "note": "b=8, L=2008, sigma-degree 996: whole-solve wall, M-basis (pre-#6893 reference arm). Median of 5 interleaved repeats, one frozen matrix (dim 8000, 47959 nonzeros, F_(2^61-1)). Component measurement of one solve phase's effect on its own solve.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        25.651,
+        26.483
+      ],
+      "unit": "wall_s",
+      "value": 26.21
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 5,
+      "name": "wall_b8_pm_karatsuba",
+      "note": "b=8, L=2008, sigma-degree 996: whole-solve wall, PM-basis, Karatsuba inner product. Median of 5 interleaved repeats, one frozen matrix (dim 8000, 47959 nonzeros, F_(2^61-1)). Component measurement of one solve phase's effect on its own solve.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        22.733,
+        24.058
+      ],
+      "unit": "wall_s",
+      "value": 23.528
+    },
+    {
+      "baseline": 23.528,
+      "better": "lower",
+      "n": 5,
+      "name": "wall_b8_pm_ntt",
+      "note": "b=8, L=2008, sigma-degree 996: whole-solve wall, PM-basis, multi-modular NTT inner product (default). Median of 5 interleaved repeats, one frozen matrix (dim 8000, 47959 nonzeros, F_(2^61-1)). Component measurement of one solve phase's effect on its own solve.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        20.221,
+        20.487
+      ],
+      "unit": "wall_s",
+      "value": 20.342
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 5,
+      "name": "aa_noise_floor_b8",
+      "note": "b=8: A/A arm over pm-ntt, both the same configuration. Bounds the run-to-run spread the arm differences must be read against. 1.0 is a perfectly quiet host.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ratio",
+      "value": 1.0008
+    },
+    {
+      "baseline": null,
+      "better": "higher",
+      "n": 5,
+      "name": "inner_product_ratio_b8",
+      "note": "b=8: Karatsuba over NTT whole-solve wall, same generator, same matrix, same seeds, so this isolates the inner product. Read against aa_noise_floor_b8.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ratio",
+      "value": 1.1566
+    },
+    {
+      "baseline": null,
+      "better": "higher",
+      "n": 5,
+      "name": "generator_over_pm_ntt_b8",
+      "note": "b=8: M-basis over PM-basis+NTT whole-solve wall, the user-visible choice (Generator::Iterative vs Auto).",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ratio",
+      "value": 1.2885
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 5,
+      "name": "generator_mults_b8_pm_karatsuba",
+      "note": "b=8: the generator's own operation counter, PM-basis, Karatsuba inner product. NOT comparable across inner products: Karatsuba counts coefficient multiplies, the NTT counts butterfly layers. Recorded, not a cost comparison.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 2240748218.0
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 5,
+      "name": "generator_mults_b8_pm_ntt",
+      "note": "b=8: the generator's own operation counter, PM-basis, multi-modular NTT inner product (default). NOT comparable across inner products: Karatsuba counts coefficient multiplies, the NTT counts butterfly layers. Recorded, not a cost comparison.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 1774662098.0
+    }
+  ],
+  "problem": "kernel:block-wiedemann-generator",
+  "raw": [
+    {
+      "bytes": 30560,
+      "path": "benchmarks/20261207-bw-generator-ntt/evidence/run-20261207T1935Z/runs.jsonl",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/dc/dc778c8cec95e4188b3ba6ce4145f993c87a3f6e2eeac1d79e86494442fa25f7",
+      "sha256": "dc778c8cec95e4188b3ba6ce4145f993c87a3f6e2eeac1d79e86494442fa25f7",
+      "uploaded": false
+    },
+    {
+      "bytes": 3781,
+      "path": "benchmarks/20261207-bw-generator-ntt/evidence/run-20261207T1935Z/summary.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/f1/f17b8346f1317ec3c0a45c55be8e78dc8acdf73ee83cc45598d77b0383d9b4a4",
+      "sha256": "f17b8346f1317ec3c0a45c55be8e78dc8acdf73ee83cc45598d77b0383d9b4a4",
+      "uploaded": false
+    }
+  ],
+  "repo": "crypto",
+  "reports": {
+    "pdf": "benchmarks/20261207-bw-generator-ntt/REPORT.pdf",
+    "png": [],
+    "svg": [
+      "benchmarks/20261207-bw-generator-ntt/generator-arms.svg"
+    ]
+  },
+  "schema": "bench.record/v1",
+  "session": null,
+  "slug": "bw-generator-ntt",
+  "status": "measured",
+  "summary": "Component measurement of the block Wiedemann matrix generator as a phase of its own solve, on one frozen sparse matrix over F_(2^61-1) (dim 8000, 47959 nonzeros, seed 1). Four arms, identical matrix and BwParams seeds, 5 interleaved repeats, arm order reversed on alternate repeats; all 80 runs recovered a kernel vector verified against the matrix and the generator sigma-degrees agree across arms in every cell. Replacing the PM-basis Karatsuba inner product with the multi-modular NTT moves whole-solve wall by 1.05x (b=1), 1.11x (b=2), 1.20x (b=4) and 1.16x (b=8); the A/A arm bounds run-to-run spread at 0.6-2.7 percent, so every cell is above the floor, and the smallest effect is at b=1 where the sigma-basis is 2x1 and the hoisting has almost nothing to amortise over. M-basis over PM-basis+NTT is 1.23-1.53x. Whole-solve ratios are far below the generator-stage prototype ratios (up to 4.24x) because the generator is one phase and the dense projection phase O(N^2 b) grows with b. Isolation unstated (shared 4-core cloud VM). Not an ECDLP cost, not a complete solve and not a leaderboard row.",
+  "validation": null
+}

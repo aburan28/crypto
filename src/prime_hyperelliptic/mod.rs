@@ -89,7 +89,7 @@ pub mod primality;
 pub mod rational_cover;
 
 pub use balanced::{
-    BalancedDivisorP, BalancedHyperellipticError, SplitHyperellipticCurveP,
+    BalancedDivisorP, BalancedHyperellipticError, FieldAdmission, SplitHyperellipticCurveP,
     MAX_BALANCED_ENUMERATION_PRIME,
 };
 pub use balanced_k2::{

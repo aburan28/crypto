@@ -1,0 +1,314 @@
+{
+  "schema": "prime31.kummer-pair-qfff-execution/v1",
+  "source_commit": "ef327d82edd603ba67da73dc33b76cead7bdb3f3",
+  "execution_commit": "7a325b2d2f1310401bd07d383ffed31cbd63c82c",
+  "base_size": 3,
+  "arm": "disjunction-split",
+  "target_kind": "planted",
+  "target_index": 0,
+  "status": "unknown",
+  "disposition": "solver_unknown",
+  "preflight_sha256": "12b70d031ca7bf714f58cc3a460d550f89e5261567a0d171805343f47053a30b",
+  "formula": {
+    "sha256": "493deff93f8dc8b136b4a6f0ee42f4110f8697445174c85b6f29ca5c0697155e",
+    "blake3": "dc243635ce19bf85712b05a6a16d33a5288d5fe3342fbde2273154cf7f9ff9d6",
+    "bytes": 3586,
+    "deterministic_repeat_equal": true,
+    "receipt_sha256": "e71c0b2046e17333dd556a459ccaa49e5bbff8588c1cdb338484fd94151f8f19"
+  },
+  "setup": {
+    "field_variables": 6,
+    "boolean_variables": 6,
+    "assertions": 9,
+    "local_kummer_relations": 3,
+    "pair_domain_entries": [
+      18,
+      18,
+      18,
+      18
+    ],
+    "pair_finite_roots": [
+      18,
+      18,
+      18,
+      18
+    ],
+    "pair_infinity_entries": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "product_factors": 0,
+    "maximum_domain_degree": 1,
+    "maximum_product_depth": 0,
+    "domain_disjuncts": 72,
+    "smt_list_nodes": 262,
+    "pair_construction_probes": 144,
+    "pair_point_add_calls": 144,
+    "pair_point_neg_calls": 144,
+    "pair_retained_entry_bytes": 12673,
+    "query_bytes": 3586,
+    "query_sha256": "493deff93f8dc8b136b4a6f0ee42f4110f8697445174c85b6f29ca5c0697155e",
+    "forbidden": {
+      "secret_scalars_consumed": 0,
+      "witness_indices_or_signs_consumed_by_solver": 0,
+      "four_slot_entries": 0,
+      "half_table_entries": 0,
+      "complete_selector_assignments_enumerated_by_solver": 0,
+      "hidden_generic_fallbacks": 0
+    }
+  },
+  "formula_setup_resources": {
+    "user_seconds": 0.00,
+    "system_seconds": 0.00,
+    "elapsed_seconds": 0.01,
+    "max_rss_kib": 1240,
+    "exit_status": 0
+  },
+  "determinism_repeat_resources": {
+    "user_seconds": 0.00,
+    "system_seconds": 0.00,
+    "elapsed_seconds": 0.01,
+    "max_rss_kib": 1308,
+    "exit_status": 0
+  },
+  "solver": {
+    "exit_status": 0,
+    "command_sha256": "de092efb0a431f28079253bd5fb54af7b658114f111ee6fb7c4cb8e64a1825b5",
+    "stdout_sha256": "3a60dbaac41a5274e6edf19f95eea9f195b10642497fde0bf180bdc1ced5083b",
+    "stderr_sha256": "46b2965e374cd91f02a4b6fa35402fa212f0aa2bc99afce5c573fda0b0c72ee3",
+    "statistics_sha256": "de045f00ca08102a54e259e1edddba44e5d5f4987275a0f4742f5e7bb9060815",
+    "resources": {
+      "user_seconds": 59.24,
+      "system_seconds": 0.63,
+      "elapsed_seconds": 60.09,
+      "max_rss_kib": 40108,
+      "exit_status": 0
+    },
+    "counter_availability": {
+      "resource_steps": {
+        "status": "available",
+        "matches": [
+          {
+            "key": "resource::resourceUnitsUsed",
+            "value": "1829633"
+          },
+          {
+            "key": "resource::steps::inference-id",
+            "value": "{ FF_LEMMA: 7015 }"
+          },
+          {
+            "key": "resource::steps::resource",
+            "value": "{ BvSatStep: 1717, CnfStep: 7032, DecisionStep: 14348, PreprocessStep: 35, RewriteStep: 1770992, TheoryCheckStep: 21478, TheoryFullCheckStep: 7016 }"
+          }
+        ]
+      },
+      "decisions": {
+        "status": "available",
+        "matches": [
+          {
+            "key": "cadical::propagator::notify_new_decision",
+            "value": "7332"
+          }
+        ]
+      },
+      "conflicts": {
+        "status": "available",
+        "matches": [
+          {
+            "key": "theory::ff::conflicts",
+            "value": "7015"
+          },
+          {
+            "key": "theory::ff::inferencesConflict",
+            "value": "{ FF_LEMMA: 7015 }"
+          }
+        ]
+      },
+      "lemmas": {
+        "status": "unavailable",
+        "value": null,
+        "reason": "no cvc5 1.4.2 statistic key matched /lemma/; raw stderr is retained"
+      },
+      "gb_calls": {
+        "status": "available",
+        "matches": [
+          {
+            "key": "theory::ff::num_gb_runs",
+            "value": "7016"
+          },
+          {
+            "key": "theory::ff::time_gb_runs",
+            "value": "43114ms"
+          }
+        ]
+      },
+      "reductions": {
+        "status": "unavailable",
+        "value": null,
+        "reason": "no cvc5 1.4.2 statistic key matched /(finite.?field|theory::ff|ff::|gb).*reduc/; raw stderr is retained"
+      },
+      "splits": {
+        "status": "unavailable",
+        "value": null,
+        "reason": "no cvc5 1.4.2 statistic key matched /(finite.?field|theory::ff|ff::).*split|split/; raw stderr is retained"
+      },
+      "basis_or_monomial_maxima": {
+        "status": "unavailable",
+        "value": null,
+        "reason": "no cvc5 1.4.2 statistic key matched /(basis|monomial).*(max|size)|max.*(basis|monomial)/; raw stderr is retained"
+      },
+      "memory": {
+        "status": "unavailable",
+        "value": null,
+        "reason": "no cvc5 1.4.2 statistic key matched /memory|resident|rss/; raw stderr is retained"
+      }
+    }
+  },
+  "recorder": {
+    "exit_status": 0,
+    "resources": {
+      "user_seconds": 0.00,
+      "system_seconds": 0.00,
+      "elapsed_seconds": 0.00,
+      "max_rss_kib": 1244,
+      "exit_status": 0
+    }
+  },
+  "independent_verifier": {
+    "exit_status": 0,
+    "resources": {
+      "user_seconds": 0.00,
+      "system_seconds": 0.00,
+      "elapsed_seconds": 0.00,
+      "max_rss_kib": 1260,
+      "exit_status": 0
+    },
+    "evidence_consistent": true,
+    "solver_answer_verified": false
+  },
+  "candidate_run": {
+    "schema": "prime31.kummer-pair-qfff-run/v1",
+    "source_commit": "ef327d82edd603ba67da73dc33b76cead7bdb3f3",
+    "arm": "disjunction-split",
+    "encoding": "disjunction",
+    "case_id": "prime31-w8-b3-planted-00",
+    "target_kind": "planted",
+    "target_index": 0,
+    "public_target": {
+      "x": 1324140059,
+      "y": 441440261
+    },
+    "base_size": 3,
+    "formula_sha256": "493deff93f8dc8b136b4a6f0ee42f4110f8697445174c85b6f29ca5c0697155e",
+    "solver_stdout_sha256": "3a60dbaac41a5274e6edf19f95eea9f195b10642497fde0bf180bdc1ced5083b",
+    "status": "unknown",
+    "model": null,
+    "recovery": null,
+    "candidate_domain_membership": null,
+    "candidate_kummer_relations": null,
+    "candidate_affine_replay": null,
+    "statistics": {
+      "field_variables": 6,
+      "boolean_variables": 6,
+      "assertions": 9,
+      "local_kummer_relations": 3,
+      "pair_domain_entries": [
+        18,
+        18,
+        18,
+        18
+      ],
+      "pair_finite_roots": [
+        18,
+        18,
+        18,
+        18
+      ],
+      "pair_infinity_entries": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "product_factors": 0,
+      "maximum_domain_degree": 1,
+      "maximum_product_depth": 0,
+      "domain_disjuncts": 72,
+      "smt_list_nodes": 262,
+      "pair_construction_probes": 144,
+      "pair_point_add_calls": 144,
+      "pair_point_neg_calls": 144,
+      "pair_retained_entry_bytes": 12673,
+      "query_bytes": 3586,
+      "query_sha256": "493deff93f8dc8b136b4a6f0ee42f4110f8697445174c85b6f29ca5c0697155e",
+      "forbidden": {
+        "secret_scalars_consumed": 0,
+        "witness_indices_or_signs_consumed_by_solver": 0,
+        "four_slot_entries": 0,
+        "half_table_entries": 0,
+        "complete_selector_assignments_enumerated_by_solver": 0,
+        "hidden_generic_fallbacks": 0
+      }
+    },
+    "forbidden": {
+      "secret_scalars_consumed": 0,
+      "witness_indices_or_signs_consumed_by_solver": 0,
+      "four_slot_entries": 0,
+      "half_table_entries": 0,
+      "complete_selector_assignments_enumerated_by_solver": 0,
+      "hidden_generic_fallbacks": 0
+    },
+    "pcc": "unverified"
+  },
+  "verification": {
+    "arm": "disjunction-split",
+    "b2_complete_signed_assignments": null,
+    "b2_direct_output_count": null,
+    "b2_pair_equals_direct": null,
+    "b2_pair_output_count": null,
+    "base_size": 3,
+    "evidence_consistent": true,
+    "forbidden_zero": true,
+    "formula_sha256": "493deff93f8dc8b136b4a6f0ee42f4110f8697445174c85b6f29ca5c0697155e",
+    "independent_affine_replay": null,
+    "independent_domain_membership": null,
+    "independent_exact_truth": null,
+    "independent_implementation": "standalone u128 field/affine arithmetic, panel, pair domains, formula reconstruction, and affine-lift AddK; no candidate arithmetic imports",
+    "independent_kummer_relations": null,
+    "independent_recovery": null,
+    "mutations": null,
+    "pcc": "unverified",
+    "query_receipt_sha256": "e71c0b2046e17333dd556a459ccaa49e5bbff8588c1cdb338484fd94151f8f19",
+    "run_sha256": "a0c391b59aac8b178910c4e30a0a7ba602aebefa28c0a027765de199f4b4939a",
+    "schema": "prime31.kummer-pair-qfff-independent-verification/v1",
+    "solver_answer_verified": false,
+    "solver_stdout_sha256": "3a60dbaac41a5274e6edf19f95eea9f195b10642497fde0bf180bdc1ced5083b",
+    "source_commit": "ef327d82edd603ba67da73dc33b76cead7bdb3f3",
+    "target_index": 0,
+    "target_kind": "planted",
+    "toy_addk_matches_affine_lifts": true,
+    "toy_addk_triples_exhausted": 5832
+  },
+  "binaries": {
+    "candidate_sha256": "016d593af3861679a4c634f14fad484d90c4152361a2edca63ff2cf826e58b29",
+    "verifier_sha256": "a7bb08864b4940c6686dc0411f947e38c656538d86969db8f5b592abdf83a601",
+    "cvc5_sha256": "754bc9abb49bcd2ae095bf07a9ba2f68759bf0f232e71f601ac642f802a59fc8",
+    "gnu_time_sha256": "c4e3d28726bb947aad8d85ce321afeea93dba03e4de738f283c434bc1e5b042d"
+  },
+  "limits": {
+    "formula_wall_seconds": 60,
+    "solver_internal_milliseconds": 60000,
+    "solver_outer_wall_seconds": 65,
+    "address_space_bytes": 4294967296,
+    "resource_step_cap": 100000000,
+    "threads": 1,
+    "retries": 0
+  },
+  "expected_label_consumed_by_solver": false,
+  "forbidden_counters_all_zero": true,
+  "custody": "git-only",
+  "checkpoint_s3_admitted": false,
+  "pcc": "unverified"
+}

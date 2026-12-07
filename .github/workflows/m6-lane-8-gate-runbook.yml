@@ -1,0 +1,68 @@
+name: m6 lane 8-gate runbook
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/m6-lane-8-gate-runbook.yml'
+      - 'research/cuberoot_fp_m6_20261206/**'
+      - 'research/cuberoot_fp_m6_20261206_rust/**'
+  push:
+    branches:
+      - opencode/cuberoot-fp-20261206
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: m6-lane-8-gate-runbook
+  cancel-in-progress: false
+
+jobs:
+  eight-gate-runbook:
+    if: github.repository == 'isogeny-labs/crypto'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: dtolnay/rust-toolchain@stable
+      - name: cargo-audit install
+        run: cargo install --locked cargo-audit --version "^0.21"
+      - name: refresh RustSec advisory database (nightly cadence parallel)
+        run: cargo audit --fetch
+      - name: 8 sequential gates (runbook)
+        shell: bash
+        working-directory: ${{ github.workspace }}/research/cuberoot_fp_m6_20261206
+        run: |
+          set -euo pipefail
+          python3 src/run_runbook.py
+      - name: assert rust_runner.run.all gates pass
+        shell: bash
+        working-directory: ${{ github.workspace }}/research/cuberoot_fp_m6_20261206
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          v = json.load(open('runs/runbook_verification.json'))
+          rr = v['rust_runner_step']['run']
+          # verified count is read off runbook_verification.json; treat
+          # any number other than 7 as a regression [pcc:unverified].
+          must = [
+              ('status',               rr['status']               == 'ok'),
+              ('verified',             rr['verified']             == 7),
+              ('cargo_test_passed',    rr['cargo_test_passed']    is True),
+              ('clippy_passed',        rr['clippy_passed']        is True),
+              ('fmt_passed',           rr['fmt_passed']           is True),
+              ('bench_no_run_passed',  rr['bench_no_run_passed']  is True),
+              ('doc_passed',           rr['doc_passed']           is True),
+              ('audit_passed',         rr['audit_passed']         is True),
+          ]
+          for k, ok in must:
+              print(f'gate {k}: {ok}')
+              assert ok, f'gate {k} failed'
+          print('rust_runner', rr['status'])
+          PY
