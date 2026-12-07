@@ -337,9 +337,10 @@ mod split_domain_tests {
         let polynomial = to_poly(&s4(p, 1, 1, &bvar(0), &bvar(1), &bvar(2), &bconst(7)), p);
         let domains = vec![roots.clone(); 3];
         let (basis, _) = split_domain::basis(&polynomial, &domains, p).unwrap();
-        let mut generators = vec![polynomial];
+        let mut generators = vec![normalise(&polynomial, p, Ordering::Lex)];
         for variable in 0..3 {
-            generators.push(to_poly(&membership(&roots, p, variable), p));
+            let equation = to_poly(&membership(&roots, p, variable), p);
+            generators.push(normalise(&equation, p, Ordering::Lex));
         }
         let report = f4(&generators, 3, p, &F4Options::new(Ordering::Lex, 40));
         assert!(!report.timed_out && report.pairs_above_bound == 0);
