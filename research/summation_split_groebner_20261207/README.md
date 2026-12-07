@@ -29,3 +29,30 @@ The exploratory input manifest is the frozen `plan.json` and its fixture
 hashes in `fixture-hashes.txt`. Earlier local exploratory timing is
 contended and is not a performance result. Any reported timing needs an
 isolated, paired Rust baseline and candidate with recorded inputs and host.
+
+The native paired runner is `examples/split_domain_matched_bench.rs`. Its
+`native-benchmark/baseline.rs` is the unmodified split-domain implementation
+from commit `2053d28d7827529b3d6cb12ae86d7a76d915609a` (SHA-256
+`f9d1de4430c499dd5721a3cad23ee40dee8a0fc8b18f768d8f4e44bdd4bb6e43`). Both
+arms use the same crate helpers, input data, solver limits and compilation.
+The 20 checked-in S4 instances use y²=x³+x+1 over the five primes 4099,
+8191, 65519, 2147483647 and 4294967291, with domain sizes 4, 6, 8 and 11.
+`native-benchmark/generate.rs` deterministically generates the inputs from
+SplitMix64 seed `0x0765432100000000 + 100*field_index + width_index`; it
+checks a nondegenerate planted curve sum for every case. The resulting
+`fixtures.tsv` SHA-256 is
+`7ddfd91f13c1402190eb772b62e186d1b56b44815b1e5e7064a06660c9662c18`.
+These inputs have been used for correctness screening and are not a blind
+performance holdout.
+
+The runner verifies full basis equality before timing and after every timed
+solve. It emits a SHA-256 digest of each basis and point count. Trial 0 is a
+warmup; subsequent trials are paired with alternating order. Input creation,
+process startup, validation and digesting lie outside the timed solver
+boundary. Report their costs separately if making a cold end-to-end claim.
+Use `cargo run --release --example split_domain_matched_bench -- --verify-only`
+to check outputs without a timing run. For timing, build the release example
+and launch it through `tools/benchrec.py run` and `tools/isolated_bench.py`
+with a reserved CPU and its SMT sibling. Retain the record, every trial,
+isolation evidence and any failures; the README's exploratory timings do
+not satisfy that protocol.

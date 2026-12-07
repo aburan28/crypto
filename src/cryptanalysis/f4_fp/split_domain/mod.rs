@@ -9,7 +9,8 @@ const MAX_POINTS: usize = 256;
 const MAX_VARS: usize = 8;
 
 fn mul(a: u64, b: u64, p: u64) -> u64 {
-    ((a as u128 * b as u128) % p as u128) as u64
+    // All operands are reduced and the public entry point requires p < 2^32.
+    (a * b) % p
 }
 fn sub(a: u64, b: u64, p: u64) -> u64 {
     (a + p - b) % p
@@ -151,17 +152,35 @@ pub fn basis(
             .filter(|&size| size <= MAX_GRID)
             .ok_or("intermediate tensor too large")?;
         let mut transformed = vec![0u64; length];
+        // Every tensor coefficient and power is below p. Only defer the
+        // reductions when the sum of `old` maximal products fits in u64.
+        let max_product = (p - 1) as u128 * (p - 1) as u128;
+        let batch_safe = max_product * old as u128 <= u64::MAX as u128;
         for prefix in 0..before {
             for (j, &x) in domains[axis].iter().enumerate() {
                 let mut x_power = 1;
-                for exponent in 0..old {
-                    for suffix in 0..after {
-                        let source = (prefix * old + exponent) * after + suffix;
-                        let target = (prefix * new + j) * after + suffix;
-                        transformed[target] =
-                            (transformed[target] + mul(tensor[source], x_power, p)) % p;
+                let target_start = (prefix * new + j) * after;
+                if batch_safe {
+                    for exponent in 0..old {
+                        for suffix in 0..after {
+                            let source = (prefix * old + exponent) * after + suffix;
+                            transformed[target_start + suffix] += tensor[source] * x_power;
+                        }
+                        x_power = mul(x_power, x, p);
                     }
-                    x_power = mul(x_power, x, p);
+                    for value in &mut transformed[target_start..target_start + after] {
+                        *value %= p;
+                    }
+                } else {
+                    for exponent in 0..old {
+                        for suffix in 0..after {
+                            let source = (prefix * old + exponent) * after + suffix;
+                            let target = target_start + suffix;
+                            transformed[target] =
+                                (transformed[target] + tensor[source] * x_power) % p;
+                        }
+                        x_power = mul(x_power, x, p);
+                    }
                 }
             }
         }
@@ -315,5 +334,52 @@ mod tests {
         assert!(basis(&vec![], &[vec![], vec![0]], 101).is_err());
         assert!(basis(&vec![(vec![1, 0], 1)], &[vec![0]], 101).is_err());
         assert!(basis(&vec![], &[(0..257).collect()], 1009).is_err());
+    }
+
+    #[test]
+    fn tensor_arithmetic_at_field_boundaries() {
+        for p in [2u64, 101, 4_294_967_291] {
+            let mut values = vec![0, 1, p - 2, p - 1];
+            values.sort_unstable();
+            values.dedup();
+            let domains = vec![values.clone(); 3];
+            let polynomial = normalise(
+                &[
+                    (vec![2, 1, 0], p - 1),
+                    (vec![0, 2, 1], p - 1),
+                    (vec![1, 0, 2], 1),
+                    (vec![0, 0, 0], p - 1),
+                ],
+                p,
+                Ordering::Lex,
+            );
+            let (basis, count) = basis(&polynomial, &domains, p).unwrap();
+            let evaluate = |poly: &Poly, point: &[u64; 3]| -> u64 {
+                let mut sum = 0u128;
+                for (exponents, coefficient) in poly {
+                    let mut term = *coefficient as u128;
+                    for (&x, &exponent) in point.iter().zip(exponents) {
+                        for _ in 0..exponent {
+                            term = term * x as u128 % p as u128;
+                        }
+                    }
+                    sum = (sum + term) % p as u128;
+                }
+                sum as u64
+            };
+            let mut expected = 0;
+            for &x in &values {
+                for &y in &values {
+                    for &z in &values {
+                        let point = [x, y, z];
+                        if evaluate(&polynomial, &point) == 0 {
+                            expected += 1;
+                            assert!(basis.iter().all(|f| evaluate(f, &point) == 0));
+                        }
+                    }
+                }
+            }
+            assert_eq!(count, expected);
+        }
     }
 }
