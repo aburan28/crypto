@@ -149,6 +149,7 @@ write_failure_summary() {
   [ -f "$repeat_resource" ] || jq -n '{measurement:"not_started"}' >"$repeat_resource"
   jq -n \
     --arg phase "$phase" --arg source_commit "$source_commit" \
+    --arg execution_commit "$head_commit" \
     --arg preflight_sha256 "$(sha256_file "$preflight")" \
     --argjson exit_code "$exit_code" --argjson base_size "$base_size" \
     --arg arm "$arm" --arg target_kind "$target_kind" \
@@ -156,6 +157,7 @@ write_failure_summary() {
     --slurpfile generation "$generation_resource" \
     --slurpfile repeat "$repeat_resource" \
     '{schema:"prime31.kummer-pair-qfff-execution/v1",source_commit:$source_commit,
+      execution_commit:$execution_commit,
       base_size:$base_size,arm:$arm,target_kind:$target_kind,target_index:$target_index,
       phase:$phase,status:"implementation_failure",disposition:($phase + "_failure"),
       phase_exit:$exit_code,preflight_sha256:$preflight_sha256,
@@ -211,7 +213,8 @@ cvc5_binary="${PRIME31_CVC5_BINARY:?PRIME31_CVC5_BINARY is required}"
 b3sum_binary="${PRIME31_B3SUM_BINARY:?PRIME31_B3SUM_BINARY is required}"
 time_binary="${PRIME31_TIME_BINARY:?PRIME31_TIME_BINARY is required}"
 timeout_binary="$(command -v timeout)"
-source_commit="$(git rev-parse HEAD)"
+head_commit="$(git rev-parse HEAD)"
+source_commit="$head_commit"
 address_space_bytes="$(jq -er '.solver.address_space_bytes' "$protocol_contract")"
 formula_timeout_ms="$(jq -er '.formula_setup.timeout_ms' "$protocol_contract")"
 solver_outer_timeout_ms="$(jq -er '.solver.outer_timeout_ms' "$protocol_contract")"
@@ -304,8 +307,21 @@ case "$command_name" in
     case "$target_index" in ''|*[!0-9]*) fail "target index must be a nonnegative integer" ;; esac
     require_file "$preflight"
     jq -e '.schema == "prime31.kummer-pair-qfff-preflight/v1"' "$preflight" >/dev/null || fail "invalid preflight schema"
-    [ "$(jq -er '.source_commit' "$preflight")" = "$source_commit" ] || fail "preflight source commit does not equal HEAD"
     validate_tracked_tree
+    source_commit="$(jq -er '.source_commit' "$preflight")"
+    git merge-base --is-ancestor "$source_commit" "$head_commit" || fail "preflight source commit is not an ancestor of HEAD"
+    critical_paths=(
+      "research/prime31_shared_coefficient_membership_20261118/run_pair_qfff_case.sh"
+      "research/prime31_shared_coefficient_membership_20261118/native/src"
+      "research/prime31_shared_coefficient_membership_20261118/native/Cargo.toml"
+      "research/prime31_shared_coefficient_membership_20261118/native/Cargo.lock"
+      "research/prime31_shared_coefficient_membership_20261118/PROTOCOL_KUMMER_PAIR_QFFF_20261130.md"
+      "research/prime31_shared_coefficient_membership_20261118/protocol-kummer-pair-qfff-v1.json"
+      "research/prime31_shared_coefficient_membership_20261118/kummer-pair-qfff-seeds-v1.json"
+      "research/prime31_shared_coefficient_membership_20261118/toolchain/pair-qfff-cvc5-receipt-20261130.json"
+    )
+    git diff --quiet "$source_commit..$head_commit" -- "${critical_paths[@]}" || \
+      fail "execution-critical files changed after the preflight source commit"
     validate_tools
     [ "$(jq -er '.tools.cvc5.sha256' "$preflight")" = "$(sha256_file "$cvc5_binary")" ] || fail "preflight cvc5 no longer matches"
     [ "$(jq -er '.tools.cvc5_archive.sha256' "$preflight")" = "$(sha256_file "$cvc5_archive")" ] || fail "preflight cvc5 archive no longer matches"
@@ -470,7 +486,8 @@ case "$command_name" in
     fi
 
     jq -n \
-      --arg source_commit "$source_commit" --argjson base_size "$base_size" \
+      --arg source_commit "$source_commit" --arg execution_commit "$head_commit" \
+      --argjson base_size "$base_size" \
       --arg arm "$arm" --arg target_kind "$target_kind" --argjson target_index "$target_index" \
       --arg status "$terminal_status" --arg disposition "$disposition" \
       --arg preflight_sha256 "$(sha256_file "$preflight")" \
@@ -502,6 +519,7 @@ case "$command_name" in
       --slurpfile verifier_resources "$verifier_resource" \
       --slurpfile counters "$counter_status" \
       '{schema:"prime31.kummer-pair-qfff-execution/v1",source_commit:$source_commit,
+        execution_commit:$execution_commit,
         base_size:$base_size,arm:$arm,target_kind:$target_kind,target_index:$target_index,
         status:$status,disposition:$disposition,preflight_sha256:$preflight_sha256,
         formula:{sha256:$formula_sha256,blake3:$formula_blake3,bytes:$formula_bytes,
