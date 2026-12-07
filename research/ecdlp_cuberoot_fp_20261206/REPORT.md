@@ -1,0 +1,138 @@
+# Run report — prime-field cube-root ECDLP, end to end (2026-12-06)
+
+Descriptive record; it sits beside the run's records and does not promote any
+hypothesis. Harness: OpenCode, model qwen4-lan/qwen4. No PCC claim, no solver,
+no speedup claim is made; the findings below are verifications, negative
+results, and one engineering defect found and fixed.
+
+## Question
+
+Can the cube-root parameter regime for prime-field ECDLP index calculus
+(m = 6, B = ceil(3 p^{1/6}), the setting of
+`research/ecdlp-ic-frontier-20261204/GOAL_LOWMEM_CUBEROOT.md`) be carried
+end to end — factor-base logs, target decomposition, scalar recovery, exact
+verification — and what does the fully charged cost ledger say about the
+p^{1/6} decomposition-oracle budget that the p^{1/3} total-time target needs?
+
+The frontier (`MITM_BENCH.md`) measured 6-sum *decomposition finding* only
+(16-18 of 20 targets found, fitted exponent 0.487). It did not recover a
+discrete log, solve the factor-base log system, or charge the anchor/miss
+costs. This run closes those gaps natively.
+
+## What was run (commands and artifacts)
+
+- Native harness (the deliverable): `native/cuberoot_fp.rs` (rustc -O),
+  `./native/cuberoot_fp --bits {20,24,28,32} --seed 20261206
+  --json-out results_native_b*.json`; `--selftest` cross-checks the factor
+  base and all four table sizes against the committed bench and runs b20
+  end to end.
+- Method (README.md): FB = first B small-x points, smaller-y lift (mirrors
+  `mitm_bench.sage`); MITM 3+3 table, first representation wins; anchor
+  relations from decompositions of [r]G give equations `sum x_Pi = r` over
+  GF(n), collected until full column rank B (capped); target recovery
+  `k = sum x_Pi - s` from a decomposed Q + [s]G; verification: n prime
+  (deterministic Miller-Rabin), [n]P = O on random points, Hasse-interval
+  uniqueness of the multiple of n, and exact `kG == Q`.
+- Prior Sage harness (`cuberoot_solver.sage`, `results_b20/24/28.json`):
+  kept as labelled historical diagnostic only (AGENTS.md "Implementation
+  language: no Python"); its b32 attempt failed rank-deficient and is
+  preserved as `results_b32.json` / `run_b32.log`.
+
+## Results — native harness, every size recovered and verified
+
+| bits | p | n (prime) | B | table (= bench) | relations (rank) | misses | scans/dec | total EC adds | wall s | kG == Q |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|:--|
+| 20 | 524,353 | 524,219 | 27 | 3,646 = 3,646 | 32 (27/27) | 8/40 | 1,331 | 58,591 | 0.007 | yes |
+| 24 | 8,388,619 | 8,385,337 | 43 | 14,138 = 14,138 | 48 (43/43) | 14/62 | 6,258 | 409,391 | 0.069 | yes |
+| 28 | 134,217,877 | 134,215,507 | 68 | 54,727 = 54,727 | 72 (68/68) | 42/114 | 29,376 | 3,435,333 | 0.628 | yes |
+| 32 | 2,147,484,083 | 2,147,549,563 | 108 | 215,801 = 215,801 | 112 (108/108) | 41/153 | 99,842 | 15,697,264 | 7.581 | yes |
+
+Table sizes reproduce `MITM_BENCH.md` **exactly** at every size (same frozen
+curve family, same FB selector, same table construction), cross-validating
+the ledger against the committed bench. Anchor miss rates (20-37%) are
+consistent with the bench's 16-18-of-20 found rates. Every anchor system
+reached full column rank B; no zero columns (every FB point appeared in at
+least one relation) at any size.
+
+### b32 rank note (Sage diagnostic preserved)
+
+The first b32 attempt (Sage harness, B + 2 = 110 relations, no rank
+continuation) ended **rank 106/108 — FAILED**, preserved as
+`results_b32.json`. The native harness keeps collecting relations while
+rank < B (capped at 8(B+2)) and reached rank 108/108 at 112 relations with
+`zero_columns: []`: the deficit was dependent relations / sampling gaps,
+not unused factor-base points. Two extra relations sufficed.
+
+### Engineering defect found and fixed (native harness)
+
+The selftest's curve-membership assertion caught an off-curve point from
+`ec_double`: the tangent slope had been written as 3x^2/(2y), dropping the
+curve coefficient a = -3 of y^2 = x^3 - 3x + 1 (correct: (3x^2 + a)/(2y)).
+The chord branch of `ec_add` needs no a-term and was correct. After the
+fix, all four table sizes match the bench exactly (they did not before:
+b20 was 3,647 vs 3,646). Recorded because the assertion-only catch is the
+reason the defect did not reach the ledger.
+
+## Fitted exponents and the gap to the oracle budget
+
+4-point fits over p (native ledgers):
+
+- Scans per decomposition (the decomposition-oracle metric): **0.523**.
+- Full cold pipeline (anchor setup + target): **0.682** ≈ 1/6 (anchor
+  decompositions) + 0.52 (scan cost per decomposition).
+- Oracle budget for a p^{1/3} total is p^{1/6} per decomposition. Measured
+  gap factor: 148x (20b) → 439x (24b) → 1,298x (28b) → 2,780x (32b). The
+  gap **grows** with p: the table scan costs ~p^{0.52} while the budget is
+  p^{0.167}.
+
+No rho comparison is appended: this is a verification artifact of the
+cube-root regime, not a speed evaluation (AGENTS.md reporting rule), and no
+matched-rho protocol was run for this study.
+
+## Findings (including negative and inconclusive)
+
+1. **Verified**: the cube-root regime runs end to end, natively, at all four
+   sizes. FB logs are uniquely determined by B + O(1) known-log anchor
+   relations (full rank, no zero columns), and the target scalar is recovered
+   and exactly verified (`kG == Q`, scalar equality) on every instance. The
+   anchor-relation formulation (equations with known right-hand side r) needs
+   no homogeneous-relation bookkeeping.
+2. **Negative (expected)**: no exponent improvement. The finder is the
+   birthday MITM table; measured 0.523 scan exponent, 0.682 pipeline
+   exponent; the gap to the p^{1/6} oracle budget grows with p (148x →
+   2,780x over 20-32 bits).
+3. **Reproduction**: table sizes reproduce the committed frontier bench
+   exactly at all four sizes; miss statistics are consistent with it.
+4. **Inconclusive**: 4-point fits cannot separate 0.487 (bench) from 0.523
+   (this run); no claim is made about which birthday constant applies at
+   larger sizes. The b32 rank-deficit mechanism (dependent relations vs
+   sampling gaps) is characterized only at this one instance.
+
+## Graphs and benchmark record
+
+No new verified, graphable finding: the measured cost curves are the known
+birthday scaling already recorded in `MITM_BENCH.md` (reproduced here through
+scalar recovery, natively), and the verification results are boolean.
+Following the frontier run's precedent (`ecdlp-ic-frontier-20261204/
+RUN_REPORT.md`, 2026-12-04), no `benchmarks/` PDF/SVG/PNG record was produced
+for this run; the tables above carry the measured values. No `benchmarks/`
+entry exists, so no benchrec record is opened or closed by this PR.
+
+## Status
+
+Verified artifact for the cube-root parameter regime, native. The p^{1/3}
+goal stays blocked on the m-sum decomposition oracle at cost n^{1/6}
+(unchanged from `ecdlp-ic-frontier-20261204/RUN_REPORT.md`). Next concrete
+step if this lane continues: the 3-LP grid extension named in `MITM_BENCH.md`
+(decomposition step, not algebra), or a tableless relation source evading
+S·T^2 (`GOAL_LOWMEM_CUBEROOT.md` §5).
+
+## Sources checked (KB)
+
+- research-kb MCP (`search_knowledge`): queries "cube root ECDLP prime field"
+  and "cube root discrete logarithm" returned no items in this runtime;
+  recorded as KB-unavailable-for-this-topic, fallback = repository paths.
+- Repository: `research/ecdlp-ic-frontier-20261204/{GOAL_LOWMEM_CUBEROOT,
+  README, RUN_REPORT, MITM_BENCH, DISPERSION_SWEEP, AUDIT_BARRIER}.md`,
+  `scripts/mitm_bench.sage` (curve family, FB selector, table construction,
+  bench table sizes), `docs/ACTIVE.md` (prior cube-root pins).

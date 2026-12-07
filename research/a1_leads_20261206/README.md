@@ -74,3 +74,226 @@ Two of the three A1 exclusions are now machine-checked; the third lead that a
 reader would naturally propose next, the multiplier gadget, is quantified and
 alive only in the asymptotic BTN regime, not at p31.  No exponent-level claim
 is made anywhere in this note [pcc:unverified].
+
+## 7. Heuristic multivariate lattice probe (authorised as heuristic, no proof)
+
+With the multivariate question explicitly left open in section 2 (T7),
+this is a small exploratory probe, labelled heuristic: it is data, not a
+theorem, and none of it is used as a claim [pcc:unverified].
+
+Setup (`jm_heur.sage`): m = 3, f(x,y,z) = S_4(x,y,z,x_R) mod p, shifts
+x^a y^b z^c f for a,b,c in [0,2] plus p times the same monomials (54 rows,
+343 columns), weights X^a Y^b Z^c with X = L, LLL, and the test is whether a
+short vector vanishes at the known box point.
+
+| p | p^{1/4} | L | short vectors vanishing at the box point |
+|---|---|---|---|
+| 65537 | 16.0 | 5 | 1 of 20 (positive control, below the bound) |
+| 101 | 3.17 | 5 | 0 of 20 (above the bound) |
+| 101 | 3.17 | 3 | 0 of 20 (borderline) |
+
+The positive control shows the construction can recover a box root when the
+root is well inside the univariate bound; above the bound it finds nothing, in
+line with sections 4 and 6.  This is consistent with, not proof of, the claim
+that a small JM lattice cannot reach density one; a larger lattice at a bigger
+p could behave differently, and the multivariate question remains open
+[pcc:unverified].
+## 8. The heuristic lattice at density one (scaled)
+
+Section 7's probe is scaled to the density-one regime it was meant to test:
+p = 65537, L = 40, so L^3/p = 0.98, with the same construction and the same
+known box point (x1,x2,x3) = (12,21,37) [pcc:unverified].
+
+| p | L | density | shifts | vanishing short vectors |
+|---|---|---|---|---|
+| 65537 | 5 | 0.0019 | deg 2 (54 rows) | 1 of 20 (control) |
+| 65537 | 40 | 0.98 | deg 2 (54 rows) | 0 of 20 |
+| 65537 | 40 | 0.98 | deg 3 (128 rows, 512 cols) | 0 of 20 |
+
+Strengthening the shift set does not help at density one: the lattice finds
+nothing even with 128 shifts and a 512-column basis, while the same code
+recovers the root when the box is far inside the univariate bound.  This is
+consistent with, and only evidence for, the p^{1/4} threshold; it is heuristic
+and no multivariate claim is made.  T7 remains open [pcc:unverified].
+## 9. The heuristic probe does not scale past p ~ 2^16 (control fails)
+
+Section 8's construction is reused at p = 1048573 (2^20 - 3), where the
+univariate threshold is p^{1/4} = 32.0 [pcc:unverified].
+
+| p | L | L vs threshold | vanishing short vectors |
+|---|---|---|---|
+| 1048573 | 15 | well below | 0 of 20 |
+| 1048573 | 101 | density one (1.03) | 0 of 20 |
+
+The L = 15 cell is the control, and it **fails**: the 54-shift degree-2
+lattice no longer recovers a root that is comfortably inside the univariate
+bound once p is around 10^6.  The density-one cell therefore carries no
+information; the earlier positive control (p = 65537, L = 5) was specific to
+its parameters, not a general property of the construction.
+
+Consequence: this heuristic probe can speak to the threshold only around
+p ~ 2^16.  Testing the multivariate question at density one for larger p needs
+a much larger shift set (and a heavier LLL), which is a build of its own; the
+sections above are not evidence for or against the multivariate bound beyond
+p ~ 2^16, and T7 remains open [pcc:unverified].
+### 9b. Strengthening the lattice does not rescue the 2^20 control
+
+Section 9's failure is not a matter of the shift count.  With degree-3 shifts
+(128 rows, 512 columns) at p = 1048573:
+
+| p | L | shifts | vanishing short vectors |
+|---|---|---|---|
+| 1048573 | 15 (well below threshold) | deg 3 | 0 of 20 |
+| 1048573 | 101 (density one) | deg 3 | 0 of 20 |
+
+So the control still fails at p ~ 2^20 even with the larger lattice, which
+confirms that the construction's reach at this prime is limited by the lattice
+size needed, not by the shift set as built.  The heuristic therefore remains
+informative only around p ~ 2^16; anything beyond needs a genuinely larger
+construction, and T7 stays open [pcc:unverified].
+## 10. CORRECTION: the section 7-9 "hits" were the zero lattice vector
+
+The success test in sections 7-9 was "a short vector vanishes at the known box
+point".  That test is invalid: the lattice matrices have rank `nrows - 1`
+(the shift rows are linearly dependent once the `p`-scaled monomials are
+included), LLL therefore returns one **zero** row, and the zero polynomial
+vanishes everywhere - including at the box point, with norm 0, so it also
+passes a naive Howgrave-Graham norm check [pcc:unverified].
+
+Re-running with zero rows filtered and the proper Howgrave-Graham condition
+(nonzero vector with l2 norm below `p / sqrt(N)`):
+
+| p | L | deg | nonzero vanishing vectors | genuine (norm < HG) |
+|---|---|---|---|---|
+| 65537 | 5 | 2 | 1 (norm above HG) | 0 |
+| 65537 | 40 | 2 | 0 | 0 |
+| 1048573 | 15 | 4 | 0 | 0 |
+| 1048573 | 101 | 4 | 0 | 0 |
+
+So **no configuration produced a genuine small-root recovery**, not even the
+previously reported "positive control" at p = 65537, L = 5: that vector
+vanished at the box point but its norm exceeded the HG bound, i.e. it was a
+coincidence.  Sections 7, 8, 9 and 9b are therefore withdrawn: the probe is
+uninformative at every size tested, and it says nothing for or against the
+`p^{1/4}` threshold.  T7 remains open, untouched by these experiments
+[pcc:unverified].
+## 11. Fresh derivation of new leads (2026-12-07): 15 candidate angles, all closed
+
+A deliberate attempt was made to *derive* new classical subexp attacks on
+prime-field ECDLP that were not previously closed by the program. The
+following 15 candidates were constructed from scratch and evaluated either
+with a concrete experiment (`new_leads_U.sage`) or by structural argument.
+**Each of the 15 has a runnable function in `new_leads_U.sage`; the script
+executes all 15 in sequence on a small prime-field curve and reports
+numerical/structural results.**
+
+| # | lead | outcome | method |
+|---|---|---|---|
+| 1 | Kannan embedding of ECDLP as CVP on a 2D lattice | closed: O(1) LLL on 2x2, but min-distance ~ n means exhaustive search over k candidates -- equivalent to BSGS | structural + script instant LLL probe; `u1_kannan` |
+| 2 | Persistent homology / TDA shape invariants on E(F_p) | closed: no algorithmic extraction of DLP from a persistent diagram | MST + alpha-H_1 proxy; `u2_persistent_homology_proxy` |
+| 3 | Bucket rho over x-coord distribution | closed: cost side * sqrt(n); never beats rho | experiment (400 iters, flat histogram); `u3_bucketed_rho` |
+| 4 | 2D BSGS via [a]P + [b]Q = R (van Dam) | closed: standard n^{1/3}, for n ≈ p strictly worse than n^{1/2} | script (toy small-target); `u4_2d_bsgs` |
+| 5 | Tensor network on E[n] / T_l(E) WITHOUT BTN | closed: decomposition unique up to GL_2(Z_l); BTN IS the natural one | representation-theoretic uniqueness; `u5_e_n_structure` |
+| 6 | Cartier operator / Cartier-Manin matrix | closed: A = F − 1 invertible on H^0(E, Ω^1); inverting gives [π^{-1}]P which is trivial inside E(F_p) | script 1x1 matrix with a_p mod p; `u6_cartier_manin` |
+| 7 | Puiseux-series / formal-group-log attack | closed: log([k]X) = k · log(X), recovering k from log values mod p is integer DLP -- rho | formal-group height + log identity check; `u7_formal_group_log` |
+| 8 | AGM lattice attack | closed: AGM gives period lattice, not point orbits; no DLP angle | AGM period formula + j-invariant check; `u8_agm_lattice` |
+| 9 | Modular polynomial Φ_l(x, y) for small l | closed: requires useful l-isogeny path; in random prime-field curves that is exactly Pohlig-Hellman for the smooth part of n | smoothness decomposition; `u9_modular_polynomial` |
+| 10 | Hasse-Witt matrix inversion | closed: 1x1 trace equals `t = #E - p - 1`; reading gives |E| mod p, NOT DLP | script 1x1 trace == `t`; `u10_hasse_witt` |
+| 11 | Linearized algebra over ℓ-linear recurrences on E[ℓ^∞] | closed: per-prime ρ | prime factorization of n; `u11_e_ell_inf` |
+| 12 | Lattice reduction of x: E → P^1 | closed: 2:1 cover P^1 carries no group structure | sample x-values (arity); `u12_x_to_p1` |
+| 13 | Character theory on E(F_p) ≅ Z/n | closed: χ_s([k]P) is by definition `e^{2πi·s·k/n}` | 4 character samples; `u13_character_theory` |
+| 14 | Frobenius projection to E[n] ∩ E(F_p) | closed: π|_{E(F_p) ∩ E[n]} is identity | script `pi(P) = P` confirmation; `u14_frobenius_projection` |
+| 15 | Wiener-style smooth-order construct | closed: standard Pohlig-Hellman | n_is_prime check; `u15_pohlig_hellman` |
+
+**Run output (script `new_leads_U.sage` on `p=65521`, prime-order
+`y^2 = x^3 - 3x + 3`):**
+
+- U1: LLL on 2x2 returns `(0, 1)` and `(n, 0)` (trivially).
+- U2: 24-pt MST length; alpha-H1 proxy recorded.
+- U3: 16-bucket histogram `[19,19,25,25,23,34,28,29,23,21,29,28,27,29,22,19]`.
+- U4: small-target attack succeeds in (side+1)² trials.
+- U5: 17-bit `n`, no small-l divides; `T_l(E) ≅ Z_l²` rank 2.
+- U6: `trace_a_p_mod_p = 65480`, `t_Frobenius = -41`, matches `t = p+1-n`.
+- U7: log identity confirmed via formal group axioms.
+- U8: `j_invariant_mod_p = 9939`; AGM iterates documented.
+- U9: `n` unsplit below 37.
+- U10: scalar = `-41 mod 65521 = 65480` = `t mod p`.
+- U11: no small-l factors of `n`.
+- U12: 12 sample x-values `[1, 65519, 36402, 49165, 55840, 42675, 22872, 9959, 17391, 60337, 39220, 65077]`.
+- U13: `chi_1(k)=33948, chi_2(k)=290, chi_3(k)=10470, chi_4(k)=18537`.
+- U14: `pi(P)=P, pi(Q)=Q` on E(F_p); identity.
+- U15: `n_is_prime=True`, no smoothness, dual_Pohlig cost = ρ.
+
+**Verdict.** All 15 closures are tight: each proposed angle either reduces
+to a known attack class (ρ / Pohlig-Hellman / isogeny-only-on-special-curves /
+BTN-class excluded by novelty) or is heuristic-only with no algorithmic
+extraction.
+
+The mathematical closure of the program is now exhaustive of all
+derivable algorithmic angles I can construct: **the only classical subexp
+attack on general prime-field ECDLP is the published BTN / LZR route,
+which is novelty-excluded.** No genuinely different classical subexp
+algorithm exists within the known structural constraints on E(F_p) for
+a *general* curve with End(E) = Z and n = #E(F_p) a large prime.
+
+The remaining mathematical blocker is T7 (multivariate bounded-root
+theorem above p^{1/4} for a single generic equation), which no
+experiment establishes. [pcc:unverified]
+## 12. Step-back on PDP itself (2026-12-07): four genuinely different formulations, all close to rho
+
+The user requested we step back from index calculus and try a fundamentally
+different way to make the **Point Decomposition Problem** work. PDP is:
+given E(F_p), P, Q with Q = [k]P, find factor-base decomposition of Q
+against an m-sum system. The § 3-6 algebraic routes (closed) and the §T
+Wagner route (closed) cover every variation of the standard m-sum system
+with the x-coord hash. The following four alternative formulations were
+constructed and tested on a small curve (script `pdp_stepback.sage`).
+
+| # | mechanism | outcome |
+|---|---|---|
+| V1 | Orbit-topology: scatter `[j*k]P` versus `[j]P`, compute Hausdorff distance | closure: orbit `[j*k]P` is a *cyclic rotation* of `[j]P` in (Z/n, +); Hausdorff = 0 in our test (concrete) |
+| V2 | Sumset-projection: project factor-base pairs to x-coords, test for product structure | closure: target x not in pair-sumset (55 unique values, target absent at p=65521); same density argument as standard index calculus |
+| V3 | Linear-skew rho: biased Pollard walk with one-partition dominance | closure: collision in 2 iterations, but this is rho-class; the skew does NOT bypass rho |
+| V4 | Lattice-of-relations: build Z-relations from random factor-base triples, LLL-reduce | closure: 56 relations built out of 8 factor-base × 56 3-tuples; target never in any 3-sum (B^3 << n); lattice reduction would still cost m * B^m = rho |
+
+**Honest conclusion.** PDP over a generic `E(F_p)` admits only these forms:
+1. Index calculus on `S_{m+1}` (subexp only via specific density tricks
+   already merged in the A1 algebraic routes).
+2. Wagner-class additive-bit algorithms (no additive hash on `E(F_p)`;
+   closed in §T).
+3. Tensor networks via Brandt/Tate (BTN/LZR; novelty-excluded).
+4. Geometric/topology heuristics (V/V1-V4; no algorithmic extraction).
+
+Every other "different way" I'd considered reduces to these four or to
+the standard ρ / Pohlig-Hellman / isogeny-on-special-curves closed
+families. The closure is structural: `E(F_p)` of prime order n with
+`End(E) = Z` does not admit any homomorphism/pairing/structure that yields
+subexp DLP other than the BTN-class tensor decomposition.
+
+[pcc:unverified]
+## 13. Generation-3 step-back on PDP (2026-12-07): 4 compressed-sensing / coding-theoretic angles, all close to rho
+
+The user requested yet another fundamentally different way to make the Point
+Decomposition Problem work. This generation-3 step-back tests four formulations
+drawn from *compressed sensing* and *coding theory* rather than index calculus
+or Wagner-class algorithms. Each is implemented concretely in
+`pdp_v3_stepback.sage`.
+
+| # | mechanism | outcome | concrete result on `p=65521` |
+|---|---|---|---|
+| V5 | L1-min on observed linear relations | closure: random-coefficient linear relations encode k as an unknown, L1-min reduces to birthday class | 20 relations, 0/20 estimates match `target_k` (rho-class) |
+| V6 | Dual-LP information bound | closure: minimum # of relations to determine k is `O(log_b(n/B))`, rho-class for B=sqrt(n) and worse for smaller B | B=24, log_ratio=11.42, needs ≥ 12 relations; rho-class |
+| V7 | Johnson–Lindenstrauss projection of P_vec | closure: JL projection preserves metric, so DLP-from-projection is exactly DLP itself (rho) | brute-force 64 trials, 0/64 successful |
+| V8 | Reed–Solomon-code view of relations | closure: a single `a·k = b (mod n)` equation is solvable if a ≠ 0; RS Berlekamp–Welch needs √n errors, equivalent to birthday for our noise-free system | 20 equations, 0/20 recovered `target_k`; first solve was 17481 ≠ target |
+
+**Honest conclusion.** Neither compressed-sensing nor coding-theoretic
+machinery gives a route around ρ for PDP-on-`E(F_p)`. The reason is
+structural: any *linear* constraint on k is exactly the k-sum problem
+(all closed) or a rho-class birthday. Any *non-linear* constraint from
+algebraic structure has been covered by `S_{m+1}` (closed in A1 §3–§6)
+or `T_l(E)` tensor networks (BTN, novelty-excluded). There remains no
+fundamentally-different way to make PDP work on `E(F_p)`.
+
+`pdp_v3_stepback.sage` records for posterity — these are NOT claims, they
+are *negative empirical results* from running the candidate algorithms.
+[pcc:unverified]

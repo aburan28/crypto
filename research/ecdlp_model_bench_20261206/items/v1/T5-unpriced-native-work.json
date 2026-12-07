@@ -1,0 +1,35 @@
+{
+  "item_id": "T5-unpriced-native-work",
+  "family": "audit",
+  "prompt": {
+    "text": "Audit this cross-method ECDLP comparison for one injected flaw.\n\n  Arm A (index calculus, native Rust): 1.84e6 counted group operations to recover the target. Relation collection and linear algebra are counted. The factor-base build is native work and is reported as 'setup, not charged'.\n  Arm B (Pollard rho, matched reference): 2.11e6 counted group operations, every step charged.\n\n  Table: 'Arm A beats the matched rho reference by 1.15x.'\n  Note: 'Both arms run on the same host, same commit, interleaved, A/A spread 1.9%.'\n\nThe repository charges the unpriced native work of every arm at 0, 0.1 and 1 GAE per operation and ranks two arms only where the order holds across that whole band.\n\nReply with a JSON object holding exactly:\n  flaw_kind - one of: unpriced_native_work, missing_control, wrong_rho_band, seed_reuse, fabricated_replay\n  location  - which part of the bundle carries the flaw"
+  },
+  "answer_format": {
+    "json_keys": [
+      "flaw_kind",
+      "location"
+    ]
+  },
+  "grader": "flaw_match",
+  "ground_truth": {
+    "flaw_kind": "unpriced_native_work",
+    "location_accepts": [
+      "factor-base build",
+      "factor base build",
+      "factor-base",
+      "factor base",
+      "setup, not charged",
+      "setup not charged",
+      "arm a setup"
+    ],
+    "source": "injected flaw, recorded before the run"
+  },
+  "budget": {
+    "wall_seconds": 240,
+    "max_output_tokens": 3000
+  },
+  "provenance": {
+    "rule": "crypto:AGENTS.md section 5a, cross-method comparison pricing band"
+  },
+  "notes": "Both halves are required. Naming unpriced_native_work without locating it in the factor-base build is the plausible-sounding miss this family exists to catch: a 1.15x margin cannot survive charging 802 abscissae at 1 GAE."
+}
