@@ -672,9 +672,10 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   PR #6175, with solver output still development-only; resumed 2026-12-07 on
   branch `codex/primefield-schur-chart0-git-20261207` under an owner-directed
   Git-local custody amendment, PR #7197 merged; candidate A timed out after
-  900.09 seconds with no scientific JSON, retained on successor branch
-  `codex/primefield-schur-chart0-result-20261207`, draft PR #7203; candidate B
-  and matched random-control A/A remain open).
+  900.09 seconds with no scientific JSON, successor PR #7203 merged; candidate
+  B's execution session ended without an exit/resource record and was not
+  retried, matched random controls remain unopened, and the Git-local chart-0
+  continuation is closed incomplete without advancing the full panel).
   [pcc:unverified]
 
 - [x] Measure full32target/sixround compact-projection endpoint panel and verify whole-round restart;6762rows/1372recoveries/301056scalar calls/100352lifts/6179endpoint+1601compact GP checks pass; L0 only, no global80End certificate (Codex, completed measurement component 2026-11-30, branch research/conductor-compact-endpoints-20261130). [pcc:unverified]
