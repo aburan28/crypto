@@ -664,7 +664,10 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   merged PR #6166; curve-structure draft PR #6170 auto-merged before source;
   source-refreeze PR #6172 and byte-identical `p31,n5,fresh` structural result
   PR #6174 merged; chart-0 candidate/random symbolic source-refreeze in draft
-  PR #6175, with solver output still development-only).
+  PR #6175, with solver output still development-only; resumed 2026-12-07 on
+  branch `codex/primefield-schur-chart0-git-20261207` under an owner-directed
+  Git-local custody amendment and draft PR #7197, before any chart-0 solver
+  output).
   [pcc:unverified]
 
 - [x] Measure full32target/sixround compact-projection endpoint panel and verify whole-round restart;6762rows/1372recoveries/301056scalar calls/100352lifts/6179endpoint+1601compact GP checks pass; L0 only, no global80End certificate (Codex, completed measurement component 2026-11-30, branch research/conductor-compact-endpoints-20261130). [pcc:unverified]
