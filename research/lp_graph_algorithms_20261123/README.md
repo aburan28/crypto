@@ -347,11 +347,83 @@ odd prime `F_ℓ`; an FFT generator would lower it further but needs a suitable
 root of unity. A native benchmark under the repository protocol remains future
 work before any speed claim.
 
+## FFT matrix generator (multi-modular NTT, transform hoisting)
+
+Added 2026-12-07. The PM-basis generator above multiplies polynomial matrices
+with Karatsuba. This replaces that inner product with a number-theoretic
+transform for large orders, which lowers the constant without changing the
+σ-basis.
+
+**Why multi-modular.** The moduli this solver runs at are the group orders
+`F_ℓ` themselves (e.g. `2⁶¹ − 1`), which have no large power-of-two root of
+unity, so a direct NTT mod `ℓ` is not available. Each coefficient product is
+instead computed exactly over three NTT-friendly 62-bit primes and recombined
+by Garner, then reduced mod `ℓ`. The three primes
+(`65535·2⁴⁶+1`, `16777167·2³⁸+1`, `33554429·2³⁷+1`, each 62-bit and prime,
+each listed with a primitive root) carry transforms up to length `2³⁷`, and
+their 186-bit product exceeds the largest coefficient `L·(ℓ−1)²` of a product
+of two degree-`L` polynomials over `F_ℓ` for every `ℓ < 2⁶²` and `L < 2³⁷`
+(`< 2¹⁶¹ < 2¹⁸⁶`), so the reconstruction is exact rather than approximate.
+
+**Transform hoisting is what makes it pay.** A first attempt transformed inside
+each scalar polynomial multiply and was *slower* than Karatsuba
+(0.86×/1.14×/1.68× at orders 2048/4096/8192): an `s×s` by `s×s` product does
+`O(s³)` scalar multiplies, so a transform pair per multiply dominates. The
+committed version transforms each matrix *entry* once per prime, does the
+`s×s` products pointwise in the transformed domain, and inverse-transforms only
+the `s²` outputs — `O(s²)` transforms instead of `O(s³)` pairs. Dispatch is in
+`PolyMat::mulmat`: the NTT path is taken when both operands have max entry
+degree `≥ 32` and the summed degree is `≥ NTT_CUTOFF = 1024`; below that
+Karatsuba wins and is kept.
+
+**Exactness.** The NTT product is checked against entrywise Karatsuba
+(`reference_mul`) over moduli `65537`, `1000003` and `2⁶¹ − 1` and shapes
+`(1,1)·(1,700)`, `(2,2)·(2,600)`, `(3,2)·(4,520)`; 32/32 length-and-modulus
+combinations matched in the standalone prototype. All three in-file tests run against the production file through a new
+source-exact harness, `native_block_wiedemann/run.sh`: that module depends
+only on `serde` and `rayon`, so the harness symlinks it and compiles its
+original unit tests and the original `tests/block_wiedemann.rs` in under a
+second. (The root crate's own `cargo test --lib` cannot be built in a 14 GB
+container — the single `rustc` for its lib test target is killed by the OOM
+killer — and the pre-existing `native_gain_dsu` harness cannot run lib unit
+tests because its `jv_bitops` shim is too thin for `large_prime_filter`'s own
+test module.) 3/3 unit and 9/9 integration tests pass. In-crate
+(`tests/block_wiedemann.rs::ntt_path_agrees_with_the_iterative_generator`) a
+`1024×1024` sparse matrix at `m = n = 2` drives the sequence past the NTT
+cutoff and the NTT generator's σ-degree equals the iterative generator's, with
+both kernel vectors checked against the matrix.
+
+**Generator-stage scaling (prototype, 61-bit prime, m=n=b=4; single runs; one
+run, so the M-basis column differs slightly from the Karatsuba table above)
+[pcc:unverified]:**
+
+| order L | M-basis | PM-basis + NTT | speedup | (Karatsuba was) |
+| --- | --- | --- | --- | --- |
+| 512 | 0.137 s | 0.180 s | 0.76× | — |
+| 1024 | 0.540 s | 0.584 s | 0.92× | — |
+| 2048 | 2.170 s | 1.452 s | 1.49× | 1.10× |
+| 4096 | 8.722 s | 3.501 s | 2.49× | 1.46× |
+| 8192 | 35.889 s | 8.465 s | 4.24× | 1.79× |
+| 16384 | 143.381 s | 19.253 s | 7.45× | — |
+
+`PM_BASIS_MIN_ORDER` moves from 1024 to 2048 to match where the NTT path
+starts paying, so `Generator::Auto` now selects PM-basis at `L ≥ 2048`.
+
+That the NTT path is actually taken (rather than silently falling back to
+Karatsuba) is visible in the last column: from order 2048 up, the same
+PM-basis recursion on the same inputs changes ratio, which only the inner
+product can explain. The top of a PM-basis recursion at `L = 2048` multiplies
+σ-bases of degree ≈1024 each, so both `ntt_applies` conditions
+(`min degree ≥ 32`, `summed degree ≥ 1024`) hold there.
+
+These are generator-stage and component measurements on one 4-core VM, not an
+ECDLP speed claim and not a leaderboard row; a native benchmark under the
+repository's protocol is still required before any speed claim.
+
 ## Next
 
-- An FFT-based matrix generator (the Karatsuba PM-basis is sub-quadratic but
-  an FFT generator would lower the constant further), and a native benchmark
-  run under the repository's protocol before any speed claim.
+- A native benchmark run of the generator under the repository's protocol
+  (`ecbench`, bench records, validation gate) before any speed claim.
 - The prime-field collector's duplicate rows (up to 27 %) and its 6.6 GB
   large-prime table at 44 bits on generic curves are worth a look by its owner.
 - Any speed claim needs the repository's benchmark protocol (`ecbench`, bench
