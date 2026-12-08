@@ -318,16 +318,18 @@ def run_rust_step(_step):
             outs.append({'file': f, 'present': False, 'size': 0,
                           'json_ok': False})
     n_ok = sum(1 for o in outs if o['present'] and o['json_ok'])
-    # cargo audit --no-fetch scans Cargo.lock for advisories from the
-    # RustSec advisory-db.  A fail here means a transitive dep has
-    # been flagged.  --no-fetch avoids re-pulling the advisory-db on
-    # every runbook invocation (the db is updated nightly by the
-    # `audit-runs-daily` workflow independently).  If the `cargo audit`
-    # subcommand is not installed on the developer's machine, the
-    # gate is reported as `audit_skipped: True`, not as a fail.
+    # v70: dropped --no-fetch from `cargo audit` invocation.  A fresh
+    # CI runner has no advisory-db on disk, so `cargo audit --no-fetch`
+    # errors out with `Error: could not read advisory database`
+    # (returncode != 0), causing the rust_runner step to report
+    # status='partial' even when no advisories are present.  cargo-audit
+    # ^0.21 fetches the advisory-db automatically on first use; we
+    # want that behaviour so the runbook succeeds in any CI checkout.
+    # If the `cargo audit` subcommand is not on PATH, the gate is
+    # reported as `audit_skipped: True`, not as a fail.
     try:
-        ad = subprocess.run(['cargo', 'audit', '--no-fetch'],
-                             capture_output=True, text=True, timeout=120,
+        ad = subprocess.run(['cargo', 'audit'],
+                             capture_output=True, text=True, timeout=300,
                              cwd=rust_root)
         log.append(('cargo_audit', ad.returncode,
                      ad.stdout[-300:] or '', ad.stderr[-300:] or ''))
