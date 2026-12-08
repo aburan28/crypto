@@ -2,8 +2,9 @@
 
 Status: one-bit controls and the 16-model width-two enumeration are complete.
 Semantic normalization disproves model 14's apparent width advantage. The
-seven-gate carry alias is operation-only at width two and does not recur at
-width three; larger-width scaling remains blocked and unclaimed.
+seven-gate carry alias does not recur at width three, and the exact guarded
+high-carry factorization adds two operations at equal width. Larger-width
+scaling remains blocked and unclaimed.
 
 This study tests SAT as a one-time **representation synthesizer** for the
 Boolean multiplier inside prime-field tensor index calculus.  It does not use
@@ -31,7 +32,9 @@ artifacts, reducing it to strict width 4; normalized model 14 ties that width
 and costs slightly more. Models 5 and 7 expose a seven-gate core with 10.3943%
 less exact table work at the same width, but exact whole-function aliasing finds
 no corresponding width-three gate. No family, scaling, index-calculus or
-performance claim exists. `[pcc:unverified]`
+performance claim exists. The separate final-column factorization is exact but
+scores worse at width three, so the tested local carry-rewrite lane is closed.
+`[pcc:unverified]`
 
 Files:
 
@@ -44,6 +47,9 @@ Files:
 - [`carry_alias/PROTOCOL.md`](carry_alias/PROTOCOL.md) — sequential exact
   whole-function test of whether the seven-gate carry alias recurs at width
   three before any held-out larger control is opened.
+- [`high_carry_factorization/RESULTS.md`](high_carry_factorization/RESULTS.md)
+  — guarded final-column factorization, exhaustive controls and strict-cost
+  regression stop.
 - [`SEEDS.json`](SEEDS.json) — pre-outcome deterministic stream custody.
 - [`toolchain/`](toolchain/) — pre-call source/build receipt, exact solver and
   proof-checker executables, hashes, rebuild script and licenses.

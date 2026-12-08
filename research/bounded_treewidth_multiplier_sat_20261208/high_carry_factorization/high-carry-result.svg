@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc">
+  <title id="title">BTMS1 constrained high-carry factorization result</title>
+  <desc id="desc">The guarded majority factorization is exact, equal to baseline at width two, and two exact operations worse at equal strict width eight at width three. Widths four and five remain unopened.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#334155"/></marker>
+    <style>
+      .bg{fill:#f8fafc}.box{fill:#fff;stroke:#334155;stroke-width:2;rx:16}.proof{fill:#ecfeff;stroke:#0891b2}.pass{fill:#f0fdf4;stroke:#16a34a}.stop{fill:#fff1f2;stroke:#e11d48}.next{fill:#eef2ff;stroke:#4f46e5}.text{font-family:Inter,Arial,sans-serif;fill:#0f172a;font-size:18px}.small{font-size:15px;fill:#475569}.head{font-size:23px;font-weight:700}.metric{font-size:19px;font-weight:700}.line{stroke:#334155;stroke-width:2.5;fill:none;marker-end:url(#arrow)}.muted{fill:#64748b;font-size:14px}
+    </style>
+  </defs>
+  <rect class="bg" width="1200" height="720"/>
+  <text class="text head" x="600" y="46" text-anchor="middle">Guarded high-carry factorization is exact, but costs more</text>
+
+  <rect class="box proof" x="70" y="90" width="310" height="185"/>
+  <text class="text head" x="225" y="126" text-anchor="middle">Final-column invariant</text>
+  <text class="text small" x="225" y="160" text-anchor="middle">x implies top multiplicand bit</text>
+  <text class="text small" x="225" y="187" text-anchor="middle">d implies active multiplier bit</text>
+  <text class="text metric" x="225" y="222" text-anchor="middle">x AND d =&gt; h</text>
+  <text class="text small" x="225" y="251" text-anchor="middle">MAJ = h AND (x OR d)</text>
+
+  <rect class="box pass" x="445" y="90" width="310" height="185"/>
+  <text class="text head" x="600" y="126" text-anchor="middle">Width 2 control</text>
+  <text class="text metric" x="600" y="164" text-anchor="middle">EQUAL</text>
+  <text class="text small" x="600" y="194" text-anchor="middle">width 4 • 558 operations</text>
+  <text class="text small" x="600" y="221" text-anchor="middle">32 edges • degree 3</text>
+  <text class="text small" x="600" y="248" text-anchor="middle">8 live gates in both arms</text>
+
+  <rect class="box stop" x="820" y="90" width="310" height="185"/>
+  <text class="text head" x="975" y="126" text-anchor="middle">Width 3 training</text>
+  <text class="text metric" x="975" y="164" text-anchor="middle">REGRESSION</text>
+  <text class="text small" x="975" y="194" text-anchor="middle">width 8 unchanged</text>
+  <text class="text small" x="975" y="221" text-anchor="middle">6,482 → 6,484 operations</text>
+  <text class="text small" x="975" y="248" text-anchor="middle">21 → 22 live gates</text>
+
+  <path class="line" d="M380 182 H438"/>
+  <path class="line" d="M755 182 H813"/>
+
+  <rect class="box proof" x="95" y="355" width="300" height="150"/>
+  <text class="text head" x="245" y="392" text-anchor="middle">Mutation control</text>
+  <text class="text small" x="245" y="426" text-anchor="middle">unguarded row 2, column 1</text>
+  <text class="text small" x="245" y="453" text-anchor="middle">assignment 61: 35 → 19</text>
+  <text class="text small" x="245" y="480" text-anchor="middle">guard is load-bearing</text>
+
+  <rect class="box stop" x="450" y="355" width="300" height="150"/>
+  <text class="text head" x="600" y="392" text-anchor="middle">Holdouts closed</text>
+  <text class="text metric" x="600" y="430" text-anchor="middle">w = 4, 5 unopened</text>
+  <text class="text small" x="600" y="460" text-anchor="middle">strict finite gate failed</text>
+  <text class="text small" x="600" y="486" text-anchor="middle">no scaling claim</text>
+
+  <rect class="box next" x="805" y="355" width="300" height="150"/>
+  <text class="text head" x="955" y="392" text-anchor="middle">Next search class</text>
+  <text class="text small" x="955" y="426" text-anchor="middle">global equivalent networks</text>
+  <text class="text small" x="955" y="453" text-anchor="middle">rewrite panels + order search</text>
+  <text class="text small" x="955" y="480" text-anchor="middle">then rank, precision, memory</text>
+
+  <path class="line" d="M395 430 H443"/>
+  <path class="line" d="M750 430 H798"/>
+
+  <text class="text small" x="600" y="590" text-anchor="middle">Exact semantics alone are insufficient: promotion requires a held-out strict-cost improvement.</text>
+  <text class="muted" x="600" y="640" text-anchor="middle">Sources: PROTOCOL.md • PRECALL.json • results/w2/report.json • results/w3/report.json</text>
+  <text class="muted" x="600" y="670" text-anchor="middle">Producer evidence • pcc unverified</text>
+</svg>
