@@ -99,10 +99,14 @@ by `z=37206`. In exponent order `t=0,...,101`, try `x=z^t`, take the
 canonical finite lift `(x,min(y,p-y))` when it exists and `y!=0`, project it
 by `[h]`, discard infinity, canonicalize the projected sign, and discard a
 projected point if its x-coordinate has appeared before. The resulting list
-must contain the previously checked 53 nonzero projected root columns. The
-nested factor bases are its first 8, 16 and 32 entries. Any count, order,
-on-curve, subgroup, zero, or signed-duplicate mismatch invalidates the
-implementation before a candidate call.
+must contain exactly 52 canonical signed classes: 54 source x-values lift,
+the lift at exponent 29 (`x=121510`) is killed by `[37]`, and the finite
+projections at exponents 57 and 90 are negatives with shared `x=66764`.
+The earlier count of 53 referred only to finite survivors and did not fold
+that signed duplicate. The nested factor bases are the first 8, 16 and 32
+canonical classes. Any count, order, on-curve, subgroup, zero, or
+signed-duplicate mismatch invalidates the implementation before a candidate
+call. `[pcc:unverified]`
 
 Choose `G` as the lexicographically first canonical nonzero point obtained by
 scanning ordinary curve lifts in increasing x, projecting by `[37]`, and
