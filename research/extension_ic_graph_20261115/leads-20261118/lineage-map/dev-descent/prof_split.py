@@ -116,6 +116,19 @@ def main():
             per.sort()
             print(f"  per-residual replay share: min {per[0][0]:.3f} (t{per[0][1]})  max {per[-1][0]:.3f} (t{per[-1][1]})  "
                   f"mean {sum(x[0] for x in per)/len(per):.3f}")
+        # the reduction's two halves (prof_reduce.py instrumentation):
+        # reduce_ops (the pair-row reducer pass) vs rref_ops (the rref
+        # echelon form of the surviving rows); the replay's row_ops total
+        # is the field_mul count (each row op charges one mul + one add)
+        red = sum(num(r.get("reduce_ops")) for r in recs)
+        rref = sum(num(r.get("rref_ops")) for r in recs)
+        fm_total = prims.get("field_mul", 0)
+        if red + rref > 0:
+            print(f"  reduction halves (row-ops): reducer pass {red:,} ({red/(red+rref):.3f})  "
+                  f"rref echelon {rref:,} ({rref/(red+rref):.3f})")
+            if fm_total:
+                print(f"    coverage: (red+rref)/field_mul = {(red+rref)/fm_total:.3f} "
+                      f"(the rest: interreduction + other count_ops sites)")
 
 
 if __name__ == "__main__":

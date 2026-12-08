@@ -26,6 +26,7 @@ mkdir -p "$DD/runs"
 for i in "$@"; do
   id=$(printf %04d "$i")
   R="$DD/runs/t$id"; mkdir -p "$R"
+  for ext in prof.jsonl det.json time.json log; do rm -f -- "$R/arm.$ext" "$R/prof.jsonl"; done
   O="$SRC/t$id/K"
   if [ ! -f "$O/dexact.jsonl" ]; then
     O2="/home/adamburan/work/scratch-cuberoot/dev-c2/t$id/K"
