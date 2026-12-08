@@ -64,3 +64,23 @@ executable, `VALGRIND_LIB` directory and a new run directory. Use the
 repository benchmark recorder and retain all inputs, logs, profiles and
 reports. A clean source build, fresh holdout and isolated wall-time evidence
 are required for a production performance conclusion. [pcc:unverified]
+
+## Observed diagnostic
+
+All 28 complete bases matched saved references. Repeated original baseline
+instruction and simulated L1 counts matched on every case; simulated unified
+cache counts matched on 27 of 28, differing by one miss in the remaining case.
+On 12 smaller-field cases, the guarded candidate used 13,113,105 versus
+12,795,880 reordered instructions (2.479% more). On eight larger-field cases it
+used 6,051,088 versus 6,126,529 instructions (1.231% fewer). Aggregate small
+panel counts were 19,164,193 versus 18,922,409. These producer observations
+do not price divisions or establish wall speed; the candidate was not
+integrated. [pcc:unverified]
+
+The [report](run-20261208T0025Z/report.pdf),
+[results](run-20261208T0025Z/results.csv),
+[raw profiles](run-20261208T0025Z/cases/),
+[verifier](run-20261208T0025Z/verify.rs) and
+[record](../../benchmarks/records/20261208T0025Z-split-domain-axis-barrett-guarded.json)
+retain the evidence. The producer verifier reconciled 420 case files and
+rejected a mutation; independent review is pending.
