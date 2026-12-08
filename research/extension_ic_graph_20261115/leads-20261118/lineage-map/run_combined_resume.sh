@@ -53,8 +53,10 @@ BSHA=$(sha256sum "$B" | cut -d' ' -f1)
 XSHA=$(sha256sum "$X" | cut -d' ' -f1)
 XREC_SHA=$(python3 -c "import json;print(json.load(open('$SCRATCH/bin/build_record.json'))['binary'])")
 [ "$XSHA" = "$XREC_SHA" ] || die "candidate binary hash differs from its build record ($XSHA != $XREC_SHA)"
+# (The grep form reads the tree fact from the build record with no
+# interpreter to fail — see run_combined.sh's comment on attempt 1.)
 XFLAGS="STICK=1 W8=1"
-if python3 -c "import sys; sys.exit(0 if 'patch_sharedbfast.py' in json.load(open('$SCRATCH/bin/build_record.json')).get('execution_patch_hashes', {}) else 1)" 2>/dev/null; then
+if grep -q "patch_sharedbfast.py" "$SCRATCH/bin/build_record.json"; then
   XFLAGS="$XFLAGS SHAREDBFAST=1"
 fi
 echo "X flags: $XFLAGS" > "$OUT/log/xflags.txt"
