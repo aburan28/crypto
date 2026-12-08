@@ -1,0 +1,44 @@
+# BTMS1 one-bit control results
+
+Run: 2026-12-08, exact source `b016e6afc585a632c21766fece4ae10aeedc9993`
+
+These are finite encoder controls, not a multiplier-family or index-calculus
+result.
+
+## `w=1, k=2`: admitted SAT control
+
+CaDiCaL returned SAT on the initial complete four-assignment set. The native
+decoder recovered the sole live gate as the one-bit product, replayed all four
+inputs, rebuilt the actual shared graph at width 2, lowered it through ordinary
+edges and equality trees at strict width 2, and round-tripped `BTNIR001`.
+
+Key custody facts:
+
+- formula: 126 variables, 686 clauses,
+  SHA-256 `be764cbf69eb19bcea89ccf383de3aeef9ae125cc92e64ac17c583427cda99be`;
+- seed: 690,983,050 from the frozen training domain;
+- solver diagnostics: 66 conflicts, 133 decisions, 935 propagations, 3.01 MB
+  reported peak RSS; command wall receipt 19 ms;
+- canonical digest:
+  `f004565ac8dc6d9c0e525a33713f576ec45caaf3219b4a56253b1bdc8d1285fe`.
+
+Status: **SAT, exhaustive replay passed**. `[pcc:unverified]`
+
+## `w=1, k=1`: invalid control attempt, not admitted as UNSAT
+
+CaDiCaL returned UNSAT for the 106-variable, 656-clause formula and emitted a
+2,903-byte textual proof. Frozen `drat-trim` accepted the complete proof. It
+rejected the 25% and 50% prefixes, but accepted the 2,901-byte prefix that
+removed the final empty-clause line. Its own report shows that the shorter
+147-lemma prefix already derives a conflict; the full proof has 148 lemmas, so
+the removed suffix is redundant.
+
+The runner correctly stopped before writing `cell.json`. Under the frozen
+control wording this attempt is **INVALID_CONTROL**, not an admitted UNSAT
+cell. The complete proof verification remains a retained observation, not a
+promoted minimum-width result. `[pcc:unverified]`
+
+The repair must be additive and precommitted: replace suffix truncation with an
+essential-prefix or checked-core mutation that cannot target a redundant proof
+suffix, then apply it to this preserved proof without rerunning CaDiCaL. No
+larger cell opens until that verifier control is resolved.

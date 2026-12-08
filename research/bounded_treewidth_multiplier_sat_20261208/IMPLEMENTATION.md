@@ -71,8 +71,9 @@ tensor-multiplier-synth replay <candidate.json> <strict-report.json>
 ```
 
 `solve-cell` refuses a nonempty output directory and mismatched executable
-hashes. Every round retains the formula, variable map, seed preimage fields,
-stdout, stderr, proof, candidate, replay and command receipt. It invokes the
-frozen tools through `prlimit` and `timeout`; a SAT model is exhausted over the
-complete truth table, while UNSAT is admitted only after proof checking and all
-three truncation controls.
+hashes. Its pre-call record also binds the full source commit and SHA-256 of the
+executing runner. Every round retains the formula, variable map, seed preimage
+fields, stdout, stderr, proof, candidate, replay and command receipt. It invokes
+the frozen tools through `prlimit` and `timeout`; a SAT model is exhausted over
+the complete truth table, while UNSAT is admitted only after proof checking and
+all three truncation controls.

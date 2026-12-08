@@ -1455,6 +1455,9 @@ fn command_solve_cell(arguments: &[String]) -> AppResult<()> {
     }
     fs::create_dir_all(&output_directory)?;
     let output_directory = fs::canonicalize(output_directory)?;
+    let runner = fs::canonicalize(env::current_exe()?)?;
+    let runner_bytes = fs::read(&runner)?;
+    let runner_sha256 = hex_digest(&runner_bytes);
 
     let seed_manifest: SeedManifest = serde_json::from_slice(&fs::read(&seed_manifest_path)?)?;
     let cadical = fs::canonicalize(toolchain_directory.join("bin/cadical"))?;
@@ -1480,6 +1483,11 @@ fn command_solve_cell(arguments: &[String]) -> AppResult<()> {
             "operand_bits": operand_bits,
             "width_bound": width_bound,
             "source_commit": source_commit,
+            "runner": {
+                "path": runner,
+                "sha256": runner_sha256,
+                "bytes": runner_bytes.len(),
+            },
             "seed_manifest": seed_manifest_path,
             "toolchain": {
                 "cadical": cadical,
