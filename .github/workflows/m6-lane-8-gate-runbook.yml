@@ -111,6 +111,18 @@ jobs:
         run: |
           set -euo pipefail
           python3 src/run_runbook.py
+      - name: bench regression check (post-v82)
+        # v82: run cargo bench and compare against v36-vintage baseline.
+        # Catches 2x-or-greater perf regressions before they merge.
+        # Adds ~80 s on cold cache (cargo bench compile + Criterion
+        # measurement); ~30 s on warm cache from v80's target/ caching.
+        # Exits 1 if any bench is >50% slower than baseline; speedups
+        # (negative diffs) never fail.
+        shell: bash
+        working-directory: ${{ github.workspace }}/research/cuberoot_fp_m6_20261206
+        run: |
+          set -euo pipefail
+          python3 src/run_bench_compare.py
       - name: assert rust_runner.run.all gates pass
         shell: bash
         working-directory: ${{ github.workspace }}/research/cuberoot_fp_m6_20261206
