@@ -54,8 +54,13 @@ XREC_SHA=$(python3 -c "import json;print(json.load(open('$SCRATCH/bin/build_reco
 [ "$XSHA" = "$XREC_SHA" ] || die "candidate binary hash differs from its build record ($XSHA != $XREC_SHA)"
 # The X arm's flags follow the tree: if build_combined.sh ran without the
 # sharedbfast patch (the C3 primary did not pass), SHAREDBFAST is not set.
+# (The first combined run's version of this check used an inline python
+# that was missing `import json`; the suppressed NameError left
+# SHAREDBFAST unset and attempt 1 measured the C1+C2 composition — the
+# xflags.txt provenance line caught it. The grep form below reads the same
+# fact from the build record with no interpreter to fail.)
 XFLAGS="STICK=1 W8=1"
-if python3 -c "import sys; sys.exit(0 if 'patch_sharedbfast.py' in json.load(open('$SCRATCH/bin/build_record.json')).get('execution_patch_hashes', {}) else 1)" 2>/dev/null; then
+if grep -q "patch_sharedbfast.py" "$SCRATCH/bin/build_record.json"; then
   XFLAGS="$XFLAGS SHAREDBFAST=1"
 fi
 echo "X flags: $XFLAGS" > "$OUT/log/xflags.txt"
