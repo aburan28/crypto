@@ -1,0 +1,60 @@
+   Compiling version_check v0.9.5
+   Compiling proc-macro2 v1.0.107
+   Compiling typenum v1.20.1
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling generic-array v0.14.7
+   Compiling autocfg v1.5.1
+   Compiling serde_core v1.0.229
+   Compiling zmij v1.0.23
+   Compiling num-traits v0.2.19
+   Compiling syn v3.0.10
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling serde_json v1.0.151
+   Compiling serde v1.0.229
+   Compiling digest v0.10.7
+   Compiling num-integer v0.1.47
+   Compiling cpufeatures v0.2.17
+   Compiling memchr v2.8.4
+   Compiling itoa v1.0.19
+   Compiling cfg-if v1.0.5
+   Compiling sha2 v0.10.9
+   Compiling num-bigint v0.4.8
+   Compiling serde_derive v1.0.229
+   Compiling conductor-direct-compact120 v0.1.0 (/workspace/conductor-miller-control-20261130/research/prime_conductor_gap80_20261031/rust-compact120-endpoints-20261130/native-large-v1)
+error[E0753]: expected outer doc comment
+ --> recorded-miller-core.rs:1:1
+  |
+1 | //! Unqualified coordinate-input prototype. Independent geometry controls and
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: inner doc comments like this (starting with `//!` or `/*!`) can only appear before items
+help: you might have meant to write a regular comment
+  |
+1 - //! Unqualified coordinate-input prototype. Independent geometry controls and
+1 + // Unqualified coordinate-input prototype. Independent geometry controls and
+  |
+
+error[E0753]: expected outer doc comment
+ --> recorded-miller-core.rs:2:1
+  |
+2 | //! general cover/duality certificates are separate obligations. No PCC claim.
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+3 | use num_bigint::{BigInt, BigUint, Sign};
+  | ---------------------------------------- the inner doc comment doesn't annotate this `use` import
+  |
+help: to annotate the `use` import, change the doc comment from inner to outer style
+  |
+2 - //! general cover/duality certificates are separate obligations. No PCC claim.
+2 + /// general cover/duality certificates are separate obligations. No PCC claim.
+  |
+
+error: couldn't find file `compact_api.rs`
+   --> recorded-miller-core.rs:631:1
+    |
+631 | include!("compact_api.rs");
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+For more information about this error, try `rustc --explain E0753`.
+error: could not compile `conductor-direct-compact120` (bin "conductor-direct-compact120" test) due to 3 previous errors
