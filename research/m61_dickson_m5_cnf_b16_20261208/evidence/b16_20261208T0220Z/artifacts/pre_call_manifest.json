@@ -1,0 +1,136 @@
+{
+  "candidate_enumerated_complete_selector_assignments": false,
+  "candidate_received_expected_labels": false,
+  "candidate_received_pair_or_half_tables": false,
+  "candidate_received_secret_scalars": false,
+  "candidate_received_witnesses": false,
+  "cases": [
+    {
+      "cnf": {
+        "bytes": 6503959,
+        "path": "case-a/formula.cnf",
+        "sha256": "7f6b7eaeeffa8b1edc0b4170fd273ee1611f7d25928ffbb156961b6526374c72"
+      },
+      "cnf_manifest": {
+        "bytes": 1529,
+        "path": "case-a/formula.cnf.manifest.json",
+        "sha256": "816d13787d55fad1e59a1bc8924e3404f4b154172b3aa01275aaed344f7ecd41"
+      },
+      "key": "case-a",
+      "relation": {
+        "bytes": 647,
+        "path": "case-a/relation.json",
+        "sha256": "90a9e6b1955c53ce27ff4ca79e51e2b6ecc5d86d997d562d4a0104c50058ca19"
+      }
+    },
+    {
+      "cnf": {
+        "bytes": 6475020,
+        "path": "case-b/formula.cnf",
+        "sha256": "15d0f305fd0188331811cf0d4c88fe92ccef71e9c431172d06d5cedc8d86ff86"
+      },
+      "cnf_manifest": {
+        "bytes": 1523,
+        "path": "case-b/formula.cnf.manifest.json",
+        "sha256": "5035dfbbbe83ed02ec541221284986c9a5ad4b973ec1e949af67106865f2912a"
+      },
+      "key": "case-b",
+      "relation": {
+        "bytes": 641,
+        "path": "case-b/relation.json",
+        "sha256": "a60e2aa6c9c35205877d69a96401a23f43ee74b6805821bb25ad3262e875f05b"
+      }
+    }
+  ],
+  "checkpoint_s3_admitted": false,
+  "checkpoint_s3_skip_reason": "user requested Git-only custody",
+  "dickson_degree": 16,
+  "executables": {
+    "cadical": {
+      "bytes": 1766784,
+      "path": "/workspace/.e40-sat-tools/bin/cadical-3.0.1",
+      "sha256": "966c075c6c0ee36d3704186964e095634c5dbaad95d540fb07b53979f47109e8"
+    },
+    "drat_trim": {
+      "bytes": 51520,
+      "path": "/workspace/.e40-sat-tools/bin/drat-trim-2e3b2dc",
+      "sha256": "4465025817df60228ee0fab5b38e683a94983d103cb9db43bbafb584ab6ecf27"
+    },
+    "external_wrapper": {
+      "bytes": 2572792,
+      "path": "tools/b0-ext-solvers/target/release/b0-ext-solvers",
+      "sha256": "2b0fe8a5cabc0502f389d6dfb74119a18b38b6c21d3e5f29dfb6c4836da7756c"
+    },
+    "generator": {
+      "bytes": 753272,
+      "path": "research/m61_dickson_m5_sat_20261208/generator/target/release/e40-m5-selector-sat",
+      "sha256": "4bba9e6e428912c360165b51fdd02e829574e4c38aeaaf1494bf10d99fd7a25c"
+    },
+    "grader": {
+      "bytes": 578768,
+      "path": "research/m61_dickson_m5_sat_20261208/grader/target/release/e40-m5-truth-grader",
+      "sha256": "bfec6d6bc76e03a916e8d087f7881868a774ff4602fe55e8a9a16e5686a35ff6"
+    },
+    "runner": {
+      "bytes": 790336,
+      "path": "research/m61_dickson_m5_cnf_b16_20261208/target/release/e40-m5-cnf-b16-runner",
+      "sha256": "9bf5184df94628d60d3f290ba416cdab10ab1feb36e5ce4e9576c4af1435eb42"
+    }
+  },
+  "gate": "B16",
+  "limits": {
+    "address_space_bytes": 2147483648,
+    "formula_proof_bytes": 2147483648,
+    "threads": 1,
+    "wall_seconds": 120
+  },
+  "p": 8191,
+  "pcc": "unverified",
+  "receipts": {
+    "runner": {
+      "bytes": 3310,
+      "path": "research/m61_dickson_m5_cnf_b16_20261208/toolchain/RUNNER_BUILD_RECEIPT.json",
+      "sha256": "6167fd537699d25abe2be8e7f417da5f17ceb2cc827f4c3c5e8a5d4e4ee87b47"
+    },
+    "toolchain": {
+      "bytes": 5563,
+      "path": "research/m61_dickson_m5_sat_20261208/toolchain/BUILD_RECEIPT.json",
+      "sha256": "e997b8831c850cd157b5673058b6849f8e1aba9440d60f572f9184b5521de3fa"
+    }
+  },
+  "renderings": [
+    "ordinary-cnf"
+  ],
+  "runner_invocation": {
+    "arguments": [
+      "B16",
+      "/workspace/crypto-pr4692",
+      "/workspace/crypto-pr4692/research/m61_dickson_m5_cnf_b16_20261208/evidence/b16_20261208T0220Z/artifacts",
+      "/workspace/crypto-pr4692/research/m61_dickson_m5_sat_20261208/toolchain/BUILD_RECEIPT.json",
+      "/workspace/crypto-pr4692/research/m61_dickson_m5_cnf_b16_20261208/toolchain/RUNNER_BUILD_RECEIPT.json"
+    ],
+    "current_directory": "/workspace/crypto-pr4692",
+    "program": "/workspace/crypto-pr4692/research/m61_dickson_m5_cnf_b16_20261208/target/release/e40-m5-cnf-b16-runner",
+    "started_unix_ms": 1796696435969
+  },
+  "schema": "e40.m5-cnf-b16-pre-call/v1",
+  "solver_calls_before_manifest": 0,
+  "solver_order": [
+    [
+      "case-a",
+      "cadical-cnf"
+    ],
+    [
+      "case-b",
+      "cms-cnf"
+    ],
+    [
+      "case-a",
+      "cms-cnf"
+    ],
+    [
+      "case-b",
+      "cadical-cnf"
+    ]
+  ]
+}
