@@ -8219,7 +8219,11 @@ fn command_high_carry_audit(arguments: &[String]) -> AppResult<()> {
 }
 
 fn usage() -> &'static str {
-    "usage:\n  tensor-multiplier-synth initial <w>\n  tensor-multiplier-synth control <w> <out-dir>\n  tensor-multiplier-synth emit <w> <k> <initial|comma-samples> <out-dir>\n  tensor-multiplier-synth decode <w> <k> <initial|comma-samples> <model> <candidate.json>\n  tensor-multiplier-synth proof-control <formula.cnf> <proof.drat> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth enumerate-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth verify-resume-prefix <w> <k> <prior-dir> <SEEDS.json> <report.json>\n  tensor-multiplier-synth resume-enumeration <w> <k> <prior-dir> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth solve-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth replay <candidate.json> <strict-report.json>\n  tensor-multiplier-synth normalize <candidate.json> <normalized.json> <report.json>\n  tensor-multiplier-synth carry-alias-audit <w> <out-dir>\n  tensor-multiplier-synth high-carry-audit <w> <out-dir>\n  tensor-multiplier-synth binary-factorization-panel <out-dir>\n  tensor-multiplier-synth binary-factor-role-transfer-audit <w> <out-dir>\n  tensor-multiplier-synth payload-relocation-rescue <out-dir>\n  tensor-multiplier-synth payload-suffix-two-relocation-rescue <out-dir>\n  tensor-multiplier-synth joint-full-adder-rank-rewrite <toolchain-dir> <out-dir>"
+    "usage:\n  tensor-multiplier-synth initial <w>\n  tensor-multiplier-synth control <w> <out-dir>\n  tensor-multiplier-synth emit <w> <k> <initial|comma-samples> <out-dir>\n  tensor-multiplier-synth decode <w> <k> <initial|comma-samples> <model> <candidate.json>\n  tensor-multiplier-synth proof-control <formula.cnf> <proof.drat> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth enumerate-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth verify-resume-prefix <w> <k> <prior-dir> <SEEDS.json> <report.json>\n  tensor-multiplier-synth resume-enumeration <w> <k> <prior-dir> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth solve-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth replay <candidate.json> <strict-report.json>\n  tensor-multiplier-synth normalize <candidate.json> <normalized.json> <report.json>\n  tensor-multiplier-synth carry-alias-audit <w> <out-dir>\n  tensor-multiplier-synth high-carry-audit <w> <out-dir>\n  tensor-multiplier-synth binary-factorization-panel <out-dir>\n  tensor-multiplier-synth binary-factor-role-transfer-audit <w> <out-dir>\n  tensor-multiplier-synth payload-relocation-rescue <out-dir>\n  tensor-multiplier-synth payload-suffix-two-relocation-rescue <out-dir>\n  tensor-multiplier-synth joint-full-adder-rank-rewrite-repair1 <toolchain-dir> <sentinel-formula.cnf> <sentinel-proof.drat> <out-dir>"
+}
+
+fn is_joint_full_adder_repair_dispatch(command: Option<&str>, argument_count: usize) -> bool {
+    command == Some("joint-full-adder-rank-rewrite-repair1") && argument_count == 6
 }
 
 fn run() -> AppResult<()> {
@@ -8254,7 +8258,7 @@ fn run() -> AppResult<()> {
         Some("payload-suffix-two-relocation-rescue") if arguments.len() == 3 => {
             command_payload_suffix_two_relocation_rescue(&arguments)
         }
-        Some("joint-full-adder-rank-rewrite") if arguments.len() == 4 => {
+        command if is_joint_full_adder_repair_dispatch(command, arguments.len()) => {
             joint_full_adder::command(&arguments)
         }
         _ => Err(app_error(usage())),
@@ -8271,6 +8275,26 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn joint_full_adder_repair_dispatch_is_new_and_exact_width() {
+        assert!(is_joint_full_adder_repair_dispatch(
+            Some("joint-full-adder-rank-rewrite-repair1"),
+            6
+        ));
+        for argument_count in [0, 4, 5, 7] {
+            assert!(!is_joint_full_adder_repair_dispatch(
+                Some("joint-full-adder-rank-rewrite-repair1"),
+                argument_count
+            ));
+        }
+        assert!(!is_joint_full_adder_repair_dispatch(
+            Some("joint-full-adder-rank-rewrite"),
+            4
+        ));
+        assert!(!usage().contains("joint-full-adder-rank-rewrite <toolchain-dir>"));
+        assert!(usage().contains("joint-full-adder-rank-rewrite-repair1"));
+    }
 
     #[test]
     fn gate_truth_tables_match_named_operations() {
