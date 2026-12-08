@@ -1287,7 +1287,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [ ] Improve the exact Semaev projection/index-calculus lane toward cold one-target rho parity, with complete counted costs and verified recovery (Codex, started 2026-11-18, branch codex/semaev-rho-parity-20261118, PR #4682)
 
-- [ ] Complete the next curve-transfer infrastructure slice: catalog-general norm replay, independent divisor-map oracle, odd two-infinity support, cryptanalysis mirror, standalone packaging, and CI evidence (Codex, started 2026-11-18; resumed 2026-12-08 on branch `codex/transfer-certificate-replay-20261208`, draft PR #7241; tracking PR #4683 merged; implementation continuation PR #4697; cryptanalysis continuation PR #1770; per-job artifact-hydration PR #4705)
+- [ ] Complete the next curve-transfer infrastructure slice: catalog-general norm replay, independent divisor-map oracle, odd two-infinity support, cryptanalysis mirror, standalone packaging, and CI evidence (Codex, started 2026-11-18; resumed 2026-12-08 on branch `codex/transfer-certificate-replay-20261208`; historical documentation-only tracking PR #7241 merged before implementation push; current implementation draft PR #7267 with `do-not-merge`; tracking PR #4683 merged; implementation continuation PR #4697; cryptanalysis continuation PR #1770; per-job artifact-hydration PR #4705)
 
 - [x] Formalize or refute the ready yield/rank frontier obligations: population contract, solver visibility, and kernel-mode scope (Codex, completed 2026-11-18, branch codex/extend-ecdlp-obligation-graph-20261118, PR #4704; follows merged #4685)
 
