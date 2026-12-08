@@ -9,7 +9,7 @@ use hashed_ecdl_tensor::treewidth::{
 use hashed_ecdl_tensor::{Limits, Meter};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -18,6 +18,7 @@ use std::time::Instant;
 
 const CANDIDATE_SCHEMA: &str = "isogeny-labs/btms1-candidate/v1";
 const FORMULA_SCHEMA: &str = "isogeny-labs/btms1-formula/v1";
+const PROOF_CONTROL_SCHEMA: &str = "isogeny-labs/btms1-proof-control/v3";
 const STRICT_SCHEMA: &str = "isogeny-labs/btms1-strict-report/v1";
 const MAX_OPERAND_BITS: usize = 8;
 
@@ -188,6 +189,30 @@ struct StrictReport {
     canonical_bytes: usize,
     canonical_sha256: String,
     canonical_roundtrip: bool,
+}
+
+#[derive(Debug, Serialize)]
+struct ProofPrefixCheck {
+    lines: usize,
+    bytes: usize,
+    accepted: bool,
+    rejected: bool,
+    call: LimitedOutput,
+}
+
+#[derive(Debug, Serialize)]
+struct ProofControlReport {
+    schema: &'static str,
+    formula_sha256: String,
+    proof_sha256: String,
+    proof_bytes: usize,
+    proof_lines: usize,
+    full_accepted: bool,
+    empty_rejected: bool,
+    first_accepted_line_boundary: Option<usize>,
+    rejected_immediate_predecessor: Option<usize>,
+    admitted: bool,
+    checks: Vec<ProofPrefixCheck>,
 }
 
 fn gate_slots(operand_bits: usize) -> Result<usize, String> {
@@ -1256,11 +1281,186 @@ fn run_limited(
 }
 
 fn checker_accepted(stdout: &[u8], stderr: &[u8], status_code: Option<i32>) -> bool {
+    let output = [stdout, stderr].concat();
     status_code == Some(0)
-        && [stdout, stderr]
-            .concat()
+        && output
             .windows(b"s VERIFIED".len())
-            .any(|window| window == b"s VERIFIED")
+            .filter(|window| *window == b"s VERIFIED")
+            .count()
+            == 1
+        && output
+            .windows(b"s NOT VERIFIED".len())
+            .all(|window| window != b"s NOT VERIFIED")
+}
+
+fn checker_rejected(stdout: &[u8], stderr: &[u8], status_code: Option<i32>) -> bool {
+    let output = [stdout, stderr].concat();
+    status_code == Some(1)
+        && output
+            .windows(b"s NOT VERIFIED".len())
+            .filter(|window| *window == b"s NOT VERIFIED")
+            .count()
+            == 1
+        && output
+            .windows(b"s VERIFIED".len())
+            .all(|window| window != b"s VERIFIED")
+}
+
+fn proof_line_boundaries(proof: &[u8]) -> Result<Vec<usize>, String> {
+    if proof.is_empty() {
+        return Err("empty UNSAT proof".to_owned());
+    }
+    std::str::from_utf8(proof).map_err(|_| "UNSAT proof is not textual UTF-8".to_owned())?;
+    let mut boundaries = proof
+        .iter()
+        .enumerate()
+        .filter_map(|(index, byte)| (*byte == b'\n').then_some(index + 1))
+        .collect::<Vec<_>>();
+    if boundaries.last().copied() != Some(proof.len()) {
+        boundaries.push(proof.len());
+    }
+    let mut start = 0;
+    for end in &boundaries {
+        if proof[start..*end]
+            .iter()
+            .all(|byte| byte.is_ascii_whitespace())
+        {
+            return Err("UNSAT proof contains an empty line".to_owned());
+        }
+        start = *end;
+    }
+    Ok(boundaries)
+}
+
+fn run_proof_prefix_check(
+    formula_path: &Path,
+    proof: &[u8],
+    boundaries: &[usize],
+    lines: usize,
+    drat_trim: &Path,
+    output_directory: &Path,
+) -> AppResult<ProofPrefixCheck> {
+    let bytes = if lines == 0 {
+        0
+    } else {
+        *boundaries
+            .get(lines - 1)
+            .ok_or_else(|| app_error("proof-prefix line index out of range"))?
+    };
+    let stem = format!("prefix-{lines:06}");
+    let prefix_path = output_directory.join(format!("{stem}.drat"));
+    fs::write(&prefix_path, &proof[..bytes])?;
+    let arguments = vec![
+        formula_path.display().to_string(),
+        prefix_path.display().to_string(),
+    ];
+    let call = run_limited(
+        drat_trim,
+        &arguments,
+        &output_directory.join(format!("{stem}.stdout")),
+        &output_directory.join(format!("{stem}.stderr")),
+    )?;
+    write_json(&output_directory.join(format!("{stem}.call.json")), &call)?;
+    let stdout = fs::read(output_directory.join(format!("{stem}.stdout")))?;
+    let stderr = fs::read(output_directory.join(format!("{stem}.stderr")))?;
+    let accepted = checker_accepted(&stdout, &stderr, call.status_code);
+    let rejected = checker_rejected(&stdout, &stderr, call.status_code);
+    if accepted == rejected {
+        return Err(app_error(
+            "proof-prefix checker did not return exactly one explicit verdict",
+        ));
+    }
+    Ok(ProofPrefixCheck {
+        lines,
+        bytes,
+        accepted,
+        rejected,
+        call,
+    })
+}
+
+fn run_proof_control(
+    formula_path: &Path,
+    proof_path: &Path,
+    drat_trim: &Path,
+    output_directory: &Path,
+) -> AppResult<ProofControlReport> {
+    fs::create_dir_all(output_directory)?;
+    let formula = fs::read(formula_path)?;
+    let proof = fs::read(proof_path)?;
+    let boundaries = proof_line_boundaries(&proof).map_err(app_error)?;
+    let proof_lines = boundaries.len();
+    let mut checks = BTreeMap::<usize, ProofPrefixCheck>::new();
+
+    for lines in [0, proof_lines] {
+        checks.insert(
+            lines,
+            run_proof_prefix_check(
+                formula_path,
+                &proof,
+                &boundaries,
+                lines,
+                drat_trim,
+                output_directory,
+            )?,
+        );
+    }
+    let full_accepted = checks
+        .get(&proof_lines)
+        .expect("full proof check inserted")
+        .accepted;
+    let empty_rejected = checks.get(&0).expect("empty proof check inserted").rejected;
+
+    let mut first_accepted_line_boundary = None;
+    let mut rejected_immediate_predecessor = None;
+    if full_accepted && empty_rejected {
+        // DRAT acceptance is monotone over complete-line prefixes: before a
+        // conflict the checker reports NOT VERIFIED; after a conflict,
+        // appending valid proof lines cannot restore satisfiability. Locate
+        // the exact transition and test both adjacent prefixes.
+        let mut rejected = 0usize;
+        let mut accepted = proof_lines;
+        while accepted - rejected > 1 {
+            let middle = rejected + (accepted - rejected) / 2;
+            checks.insert(
+                middle,
+                run_proof_prefix_check(
+                    formula_path,
+                    &proof,
+                    &boundaries,
+                    middle,
+                    drat_trim,
+                    output_directory,
+                )?,
+            );
+            if checks.get(&middle).expect("middle check inserted").accepted {
+                accepted = middle;
+            } else {
+                rejected = middle;
+            }
+        }
+        first_accepted_line_boundary = Some(accepted);
+        rejected_immediate_predecessor = Some(rejected);
+    }
+    let admitted = full_accepted
+        && empty_rejected
+        && first_accepted_line_boundary
+            .zip(rejected_immediate_predecessor)
+            .is_some_and(|(accepted, rejected)| accepted == rejected + 1);
+
+    Ok(ProofControlReport {
+        schema: PROOF_CONTROL_SCHEMA,
+        formula_sha256: hex_digest(&formula),
+        proof_sha256: hex_digest(&proof),
+        proof_bytes: proof.len(),
+        proof_lines,
+        full_accepted,
+        empty_rejected,
+        first_accepted_line_boundary,
+        rejected_immediate_predecessor,
+        admitted,
+        checks: checks.into_values().collect(),
+    })
 }
 
 impl SatModel {
@@ -1420,6 +1620,82 @@ fn command_decode(arguments: &[String]) -> AppResult<()> {
             "counterexample": counterexample,
         }))?
     );
+    Ok(())
+}
+
+fn command_proof_control(arguments: &[String]) -> AppResult<()> {
+    let formula_path = fs::canonicalize(PathBuf::from(
+        arguments
+            .get(2)
+            .ok_or_else(|| app_error("missing formula path"))?,
+    ))?;
+    let proof_path = fs::canonicalize(PathBuf::from(
+        arguments
+            .get(3)
+            .ok_or_else(|| app_error("missing proof path"))?,
+    ))?;
+    let toolchain_directory = PathBuf::from(
+        arguments
+            .get(4)
+            .ok_or_else(|| app_error("missing toolchain directory"))?,
+    );
+    let output_directory = PathBuf::from(
+        arguments
+            .get(5)
+            .ok_or_else(|| app_error("missing output directory"))?,
+    );
+    let source_commit = arguments
+        .get(6)
+        .ok_or_else(|| app_error("missing source commit"))?
+        .clone();
+    if source_commit.len() != 40 || !source_commit.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return Err(app_error(
+            "source commit must be a full hexadecimal Git hash",
+        ));
+    }
+    if output_directory.exists() && fs::read_dir(&output_directory)?.next().is_some() {
+        return Err(app_error("proof-control output directory is not empty"));
+    }
+    fs::create_dir_all(&output_directory)?;
+    let output_directory = fs::canonicalize(output_directory)?;
+    let runner = fs::canonicalize(env::current_exe()?)?;
+    let runner_bytes = fs::read(&runner)?;
+    let drat_trim = fs::canonicalize(toolchain_directory.join("bin/drat-trim"))?;
+    let drat_trim_sha256 = hex_digest(&fs::read(&drat_trim)?);
+    if drat_trim_sha256 != "11928317347a53f2699a0278c7b2156320057318c9ac5cbc8eb2174383b501ce" {
+        return Err(app_error("proof checker executable hash"));
+    }
+    write_json(
+        &output_directory.join("precall.json"),
+        &serde_json::json!({
+            "schema": "isogeny-labs/btms1-proof-control-precall/v3",
+            "source_commit": source_commit,
+            "runner": {
+                "path": runner,
+                "sha256": hex_digest(&runner_bytes),
+                "bytes": runner_bytes.len(),
+            },
+            "formula": formula_path,
+            "proof": proof_path,
+            "drat_trim": drat_trim,
+            "drat_trim_sha256": drat_trim_sha256,
+            "limits": {
+                "address_space_bytes": 2147483648u64,
+                "command_wall_seconds": 120,
+            },
+        }),
+    )?;
+    let report = run_proof_control(
+        &formula_path,
+        &proof_path,
+        &drat_trim,
+        &output_directory.join("checks"),
+    )?;
+    write_json(&output_directory.join("proof-control.json"), &report)?;
+    println!("{}", serde_json::to_string_pretty(&report)?);
+    if !report.admitted {
+        return Err(app_error("proof boundary control failed"));
+    }
     Ok(())
 }
 
@@ -1599,62 +1875,19 @@ fn command_solve_cell(arguments: &[String]) -> AppResult<()> {
                 if !proof_path.is_file() {
                     return Err(app_error("UNSAT result lacks proof"));
                 }
-                let checker_arguments = vec![
-                    formula_path.display().to_string(),
-                    proof_path.display().to_string(),
-                ];
-                let checker_call = run_limited(
-                    &drat_trim,
-                    &checker_arguments,
-                    &round_directory.join("checker.stdout"),
-                    &round_directory.join("checker.stderr"),
-                )?;
-                let checker_stdout = fs::read(round_directory.join("checker.stdout"))?;
-                let checker_stderr = fs::read(round_directory.join("checker.stderr"))?;
-                let proof_verified =
-                    checker_accepted(&checker_stdout, &checker_stderr, checker_call.status_code);
-                write_json(&round_directory.join("checker-call.json"), &checker_call)?;
-                if !proof_verified {
-                    return Err(app_error("drat-trim rejected UNSAT proof"));
-                }
                 let proof = fs::read(&proof_path)?;
-                let final_nonwhitespace = proof
-                    .iter()
-                    .rposition(|byte| !byte.is_ascii_whitespace())
-                    .ok_or_else(|| app_error("empty UNSAT proof"))?;
-                let cuts = [
-                    ("quarter", proof.len() / 4),
-                    ("half", proof.len() / 2),
-                    ("final-nonwhitespace", final_nonwhitespace),
-                ];
-                let mut truncations = Vec::new();
-                for (name, length) in cuts {
-                    let truncated_path = round_directory.join(format!("proof-{name}.truncated"));
-                    fs::write(&truncated_path, &proof[..length])?;
-                    let arguments = vec![
-                        formula_path.display().to_string(),
-                        truncated_path.display().to_string(),
-                    ];
-                    let call = run_limited(
-                        &drat_trim,
-                        &arguments,
-                        &round_directory.join(format!("checker-{name}.stdout")),
-                        &round_directory.join(format!("checker-{name}.stderr")),
-                    )?;
-                    let stdout = fs::read(round_directory.join(format!("checker-{name}.stdout")))?;
-                    let stderr = fs::read(round_directory.join(format!("checker-{name}.stderr")))?;
-                    let accepted = checker_accepted(&stdout, &stderr, call.status_code);
-                    truncations.push(serde_json::json!({
-                        "name": name,
-                        "bytes": length,
-                        "accepted": accepted,
-                        "call": call,
-                    }));
-                    if accepted {
-                        return Err(app_error(format!(
-                            "proof checker accepted {name} truncation"
-                        )));
-                    }
+                let proof_control = run_proof_control(
+                    &formula_path,
+                    &proof_path,
+                    &drat_trim,
+                    &round_directory.join("proof-control-v3"),
+                )?;
+                write_json(
+                    &round_directory.join("proof-control-v3.json"),
+                    &proof_control,
+                )?;
+                if !proof_control.admitted {
+                    return Err(app_error("proof boundary control failed"));
                 }
                 rounds.push(serde_json::json!({
                     "round": round,
@@ -1663,8 +1896,7 @@ fn command_solve_cell(arguments: &[String]) -> AppResult<()> {
                     "status": "UNSAT_PROOF_CHECKED",
                     "proof_sha256": hex_digest(&proof),
                     "proof_bytes": proof.len(),
-                    "checker": checker_call,
-                    "truncations": truncations,
+                    "proof_control": proof_control,
                 }));
                 let summary = serde_json::json!({
                     "schema": "isogeny-labs/btms1-cell/v1",
@@ -1758,7 +1990,7 @@ fn command_replay(arguments: &[String]) -> AppResult<()> {
 }
 
 fn usage() -> &'static str {
-    "usage:\n  tensor-multiplier-synth initial <w>\n  tensor-multiplier-synth control <w> <out-dir>\n  tensor-multiplier-synth emit <w> <k> <initial|comma-samples> <out-dir>\n  tensor-multiplier-synth decode <w> <k> <initial|comma-samples> <model> <candidate.json>\n  tensor-multiplier-synth solve-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth replay <candidate.json> <strict-report.json>"
+    "usage:\n  tensor-multiplier-synth initial <w>\n  tensor-multiplier-synth control <w> <out-dir>\n  tensor-multiplier-synth emit <w> <k> <initial|comma-samples> <out-dir>\n  tensor-multiplier-synth decode <w> <k> <initial|comma-samples> <model> <candidate.json>\n  tensor-multiplier-synth proof-control <formula.cnf> <proof.drat> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth solve-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth replay <candidate.json> <strict-report.json>"
 }
 
 fn run() -> AppResult<()> {
@@ -1768,6 +2000,7 @@ fn run() -> AppResult<()> {
         Some("control") if arguments.len() == 4 => command_control(&arguments),
         Some("emit") if arguments.len() == 6 => command_emit(&arguments),
         Some("decode") if arguments.len() == 7 => command_decode(&arguments),
+        Some("proof-control") if arguments.len() == 7 => command_proof_control(&arguments),
         Some("solve-cell") if arguments.len() == 8 => command_solve_cell(&arguments),
         Some("replay") if arguments.len() == 4 => command_replay(&arguments),
         _ => Err(app_error(usage())),
@@ -1853,6 +2086,44 @@ mod tests {
         );
         assert_eq!(seed.raw_u64_le, 13_947_553_264_690_983_049);
         assert_eq!(seed.cadical_seed, 690_983_050);
+    }
+
+    #[test]
+    fn proof_prefixes_use_complete_nonempty_text_lines() {
+        assert_eq!(
+            proof_line_boundaries(b"1 0\n-2 0\n0\n").unwrap(),
+            [4, 9, 11]
+        );
+        assert_eq!(proof_line_boundaries(b"1 0\n0").unwrap(), [4, 5]);
+        assert!(proof_line_boundaries(b"").is_err());
+        assert!(proof_line_boundaries(b"1 0\n\n0\n").is_err());
+        assert!(proof_line_boundaries(b"\xff\n").is_err());
+    }
+
+    #[test]
+    fn proof_checker_verdict_requires_clean_explicit_status() {
+        assert!(checker_accepted(b"s VERIFIED\n", b"", Some(0)));
+        assert!(checker_rejected(b"s NOT VERIFIED\n", b"", Some(1)));
+        assert!(!checker_accepted(b"s VERIFIED\n", b"", Some(1)));
+        assert!(!checker_rejected(b"s NOT VERIFIED\n", b"", Some(0)));
+        assert!(!checker_accepted(
+            b"s VERIFIED\ns NOT VERIFIED\n",
+            b"",
+            Some(0)
+        ));
+        assert!(!checker_rejected(
+            b"s VERIFIED\ns NOT VERIFIED\n",
+            b"",
+            Some(1)
+        ));
+        assert!(!checker_accepted(b"s VERIFIED\ns VERIFIED\n", b"", Some(0)));
+        assert!(!checker_rejected(
+            b"s NOT VERIFIED\ns NOT VERIFIED\n",
+            b"",
+            Some(1)
+        ));
+        assert!(!checker_accepted(b"", b"", Some(0)));
+        assert!(!checker_rejected(b"", b"", Some(1)));
     }
 
     #[test]
