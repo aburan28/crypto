@@ -45,3 +45,18 @@ this plan alone: freeze the actual binary, fixture hashes, case limits,
 verifiers, repeat control and complete profiling procedure first. The panel is
 new relative to the earlier tuning cases; it does not independently establish
 wall speed on a contended host. [pcc:unverified]
+
+## Frozen generated panel
+
+The seed manifest SHA-256 is
+`f27504cb977594355e4a0fa58e2a96f0e2deadb52a60dbf91eedd49a72dfac31`;
+the fixture SHA-256 is
+`5d4e221042b573a4df612b31e8720d742d83cda15d98846a4e626f02de4869ff`.
+All 40 seed digests were independently checked using `sha256sum`; no seed
+matched the previously inspected 28-case panel. The Rust structural checker
+`check_panel.rs`, SHA-256
+`f12a9620060974ecc1219be5d9992f4d384492d269980e1347268c0185ba6455`,
+checked all 40 field/width cells, domains, coefficient ranges, unique
+monomials and the 195,112 maximum grid size, and rejected a mutated fixture.
+The generator checked each planted relation. No solver has evaluated this
+panel. These are producer checks, not independent review. [pcc:unverified]
