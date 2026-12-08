@@ -48,6 +48,17 @@ rebuilds the actual shared graph, and calls the independent explicit-order
 width checker. Strict lowering then uses the existing `Encoder::finish`
 ordinary-edge/equality-tree path and a `BTNIR001` byte round trip.
 
+The seed manifest's first eight digest bytes are decoded little-endian as
+`raw_u64`. CaDiCaL's admitted range is `0..2,000,000,000`, so its adapter is
+frozen as `1 + (raw_u64 mod 2,000,000,000)`. The native derivation is pinned by
+an independently computed test vector before the first solver call.
+
+The final proof-truncation sabotage cut is immediately before the final
+non-whitespace byte. Cutting only the terminal newline is a semantically empty
+formatting change that a correct parser may accept; removing the final proof
+token tests the intended incomplete-certificate rejection. Quarter and half
+prefix truncations are unchanged.
+
 ## Commands in the first source slice
 
 ```text
@@ -55,8 +66,13 @@ tensor-multiplier-synth initial <w>
 tensor-multiplier-synth control <w> <out-dir>
 tensor-multiplier-synth emit <w> <k> <initial|comma-samples> <out-dir>
 tensor-multiplier-synth decode <w> <k> <samples> <model> <candidate.json>
+tensor-multiplier-synth solve-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>
 tensor-multiplier-synth replay <candidate.json> <strict-report.json>
 ```
 
-The first slice deliberately does not invoke an external solver. Solver and
-proof-checker custody is committed separately before the first such call.
+`solve-cell` refuses a nonempty output directory and mismatched executable
+hashes. Every round retains the formula, variable map, seed preimage fields,
+stdout, stderr, proof, candidate, replay and command receipt. It invokes the
+frozen tools through `prlimit` and `timeout`; a SAT model is exhausted over the
+complete truth table, while UNSAT is admitted only after proof checking and all
+three truncation controls.
