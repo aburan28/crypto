@@ -17,7 +17,7 @@ git archive "$task_commit" -- "${task_inputs[@]}" | tar -x -C "$task_root/source
 sha256sum "$task_root/source/Cargo.toml" "$task_root/source/Cargo.lock" "$task_root/source/src/cryptanalysis/f4_fp/split_domain/mod.rs" > "$task_root/source-hashes.txt"
 rustc --version --verbose > "$task_root/rust-version.txt"
 CARGO_TARGET_DIR="$task_root/target" cargo metadata --manifest-path "$task_root/source/Cargo.toml" --offline --locked --no-deps --format-version 1 > "$task_root/metadata.json" 2> "$task_root/metadata.log"
-ulimit -v 6291456
+ulimit -v 8388608
 set +e
 CARGO_TARGET_DIR="$task_root/target" CARGO_BUILD_JOBS=1 timeout 900s nice -n 19 ionice -c 3 cargo build --manifest-path "$task_root/source/Cargo.toml" --offline --locked --lib --release --no-default-features > "$task_root/build.log" 2>&1
 task_status=$?

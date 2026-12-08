@@ -59,3 +59,11 @@ that tracked input from the same commit. A third attempt uses a 6 GiB
 per-process virtual-memory cap, one low-priority job, and the same 900-second
 timeout; the first two attempts used 4 GiB. This is a build attempt, not a
 performance measurement. [pcc:unverified]
+
+The third attempt included the missing tracked input but the compiler again
+aborted on allocation at the 6 GiB virtual-memory cap. Its
+[log](attempt3-build.log) and [exit status](attempt3-exit-status.txt) are
+retained. A fourth attempt raises the per-process virtual-memory cap to 8 GiB,
+retaining the single low-priority job and 900-second timeout. The host reported
+16 GiB available memory immediately before this decision; the limit bounds
+virtual address space, not actual resident memory. [pcc:unverified]
