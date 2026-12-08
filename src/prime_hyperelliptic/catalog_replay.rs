@@ -112,6 +112,8 @@ pub enum DirectPrimeAdmission {
 /// conditional on the proved-prime annihilator and the checked nonidentity and
 /// annihilation witnesses retained in the successful certificate.
 #[derive(Debug, Clone, PartialEq, Eq)]
+// Keep the public certificate shape stable; consumers inspect it by value.
+#[allow(clippy::large_enum_variant)]
 pub enum DirectPrimeNamedSubgroupAssessment {
     Supported(DirectPrimeReplayCertificate),
     UnsupportedNonprimeOrder(DirectPrimeNamedSubgroupBinding),
