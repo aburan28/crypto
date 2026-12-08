@@ -157,12 +157,12 @@
       "sha256": "95485dfd5a3c23e120474d55320bb6eaf3c5c7557978a2e9039681f53cae6d78"
     }
   ],
-  "latest_record": "20261208T0003Z-split-domain-axis-adaptive",
+  "latest_record": "20261208T0018Z-split-domain-axis-barrett",
   "note": "Every value is quoted from the record it names, in that record's unit. Percentages and ratios under 'derived' are computed here from those values and are not measurements. Series in different units are never compared. 31 digest-pinned historical measured records are excluded from all series and derived comparisons; recorded status counts retain them. See integrity_exclusions in progress.json and PROGRESS.md for reasons.",
   "records": {
     "censored": 26,
     "invalid": 31,
-    "measured": 390,
+    "measured": 392,
     "open": 68
   },
   "repo": "crypto",
@@ -51344,6 +51344,52 @@
     },
     {
       "better": "lower",
+      "first": 8717618.0,
+      "latest": 8717618.0,
+      "latest_derived": {},
+      "metric": "large_field_reciprocal_instructions",
+      "points": [
+        {
+          "commit": "672fb6a93359",
+          "date": "2026-12-08",
+          "derived": {},
+          "n": 8,
+          "record": "20261208T0018Z-split-domain-axis-barrett",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Post-hoc producer model: reciprocal reduction lowered instructions on 12 smaller-field cases but increased them on 8 larger-field cases; division latency and wall speed unmeasured.",
+          "value": 8717618.0
+        }
+      ],
+      "problem": "kernel:split-domain-s4-axis-barrett",
+      "unit": "ir"
+    },
+    {
+      "better": "lower",
+      "first": 12434875.0,
+      "latest": 12434875.0,
+      "latest_derived": {},
+      "metric": "small_field_reciprocal_instructions",
+      "points": [
+        {
+          "commit": "672fb6a93359",
+          "date": "2026-12-08",
+          "derived": {},
+          "n": 12,
+          "record": "20261208T0018Z-split-domain-axis-barrett",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Post-hoc producer model: reciprocal reduction lowered instructions on 12 smaller-field cases but increased them on 8 larger-field cases; division latency and wall speed unmeasured.",
+          "value": 12434875.0
+        }
+      ],
+      "problem": "kernel:split-domain-s4-axis-barrett",
+      "unit": "ir"
+    },
+    {
+      "better": "lower",
       "first": 1.124899,
       "latest": 1.124899,
       "latest_derived": {},
@@ -51662,6 +51708,52 @@
         }
       ],
       "problem": "kernel:split-domain-s4-axis-ir",
+      "unit": "ir"
+    },
+    {
+      "better": "neutral",
+      "first": 7.0,
+      "latest": 7.0,
+      "latest_derived": {},
+      "metric": "large_power_table_lower_d1_cases",
+      "points": [
+        {
+          "commit": "16222c85f23e",
+          "date": "2026-12-08",
+          "derived": {},
+          "n": 8,
+          "record": "20261208T0012Z-split-domain-axis-powertable",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Post-hoc 28-case producer model: prefix-local power table reduced modeled D1 misses in 7 of 8 larger cases but increased instructions on all 20 small cases; no wall-time claim.",
+          "value": 7.0
+        }
+      ],
+      "problem": "kernel:split-domain-s4-axis-powertable",
+      "unit": "count"
+    },
+    {
+      "better": "lower",
+      "first": 20695805.0,
+      "latest": 20695805.0,
+      "latest_derived": {},
+      "metric": "small_power_table_instructions",
+      "points": [
+        {
+          "commit": "16222c85f23e",
+          "date": "2026-12-08",
+          "derived": {},
+          "n": 20,
+          "record": "20261208T0012Z-split-domain-axis-powertable",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Post-hoc 28-case producer model: prefix-local power table reduced modeled D1 misses in 7 of 8 larger cases but increased instructions on all 20 small cases; no wall-time claim.",
+          "value": 20695805.0
+        }
+      ],
+      "problem": "kernel:split-domain-s4-axis-powertable",
       "unit": "ir"
     },
     {
