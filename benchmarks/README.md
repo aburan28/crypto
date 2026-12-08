@@ -28,6 +28,19 @@ end-to-end ECDLP claim is made. [Run report](20261208-m61-dickson-m5-selector-sa
 [result PDF](20261208-m61-dickson-m5-selector-sat-g0/RESULTS.pdf) ·
 [study](../research/m61_dickson_m5_sat_20261208/). `[pcc:unverified]`
 
+Diagnostic E40 five-column ordinary-CNF B16 control (outside admitted performance results):
+[four required p8191/B16 solver rows, 2026-12-08](20261208-m61-dickson-m5-cnf-b16/README.md).
+CaDiCaL completed the planted row with an independently replayed SAT model;
+both CryptoMiniSat rows and the CaDiCaL absent row timed out at the frozen
+120-second cap without verdicts. The registered protocol therefore rejects
+this exact direct selector representation at B16 and does not admit the held
+field. The shared five-vCPU Xeon 8573C host, one-thread/2 GiB child limits and
+solver-native counters are diagnostic only; no cross-backend speed,
+asymptotic or end-to-end ECDLP claim is made.
+[Run report](20261208-m61-dickson-m5-cnf-b16/RUN_REPORT.pdf) ·
+[result PDF](20261208-m61-dickson-m5-cnf-b16/RESULTS.pdf) ·
+[study](../research/m61_dickson_m5_cnf_b16_20261208/). `[pcc:unverified]`
+
 Diagnostic conditional Rust tensor-loop comparison (outside admitted performance results):
 [28 previously inspected S4 cases, 2026-12-07](20261207-split-domain-axis-adaptive/README.md).
 The candidate reduced simulated L1 misses in five of eight larger cases versus
