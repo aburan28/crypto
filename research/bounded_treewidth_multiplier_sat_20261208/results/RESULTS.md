@@ -194,3 +194,23 @@ Status: **finite structural observation at the model limit**. The original
 `w=2,k=2` timeout remains censored and, under the frozen gates, still blocks
 `w=3` and held-out `w=4`. There is no multiplier-family, scaling,
 index-calculus or complete-cost claim. `[pcc:unverified]`
+
+## Semantic-normalization falsification
+
+The committed successor transform processed the registered control and all 16
+retained circuits without invoking SAT. Exhaustive equivalence and two
+separate runner replays pass for all 17 outputs.
+
+The fair normalized comparison reverses the model-14 interpretation. The
+control moves from width 5 / 1,002 operations to width 4 / 558 operations;
+model 14 moves from width 4 / 826 operations to width 4 / 566 operations.
+Model 14 therefore loses by eight operations at equal width and equal edge,
+degree and live-gate counts. Verdict: **NORMALIZATION STOP**.
+
+Models 5 and 7 independently expose a seven-gate carry-elision core at width
+4, 500 operations, 30 edges and maximum degree 3. It saves 10.3943% exact
+table work versus the normalized control but does not reduce width, so it is
+classified **OPERATION-ONLY** and requires a separate recurring-family test.
+Full receipts and the complete 17-row panel are in
+`normalization/SUMMARY.json` and `normalization/RESULTS.md`.
+`[pcc:unverified]`

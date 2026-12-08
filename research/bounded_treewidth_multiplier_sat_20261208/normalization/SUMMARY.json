@@ -1,0 +1,133 @@
+{
+  "schema": "isogeny-labs/btms1-semantic-normalization-summary/v1",
+  "completed_utc": "2026-12-08T08:48:52Z",
+  "status": "NORMALIZATION STOP",
+  "producer_evidence": true,
+  "pcc_verdict": "unverified",
+  "precall": {
+    "source_commit": "ebcfe86f9bff2c6f944e5b295213d53ef6390da8",
+    "manifest_sha256": "6618b996d00302fd4a53a030b16310f2733a7b7f74b37b2ba2787f1ce5077c36",
+    "normalizer_runner_sha256": "b9bf300c20531008e075c084397f5aa52e48b276dd208ebbc03429041f31adc2",
+    "legacy_replay_runner_sha256": "9ff6999764da87fb50b5e6fff55887a67f7b90eb435fe6c34ea01801d34c7c16"
+  },
+  "panel": {
+    "candidates": 17,
+    "registered_controls": 1,
+    "retained_models": 16,
+    "semantic_equivalence_passed": 17,
+    "normalizer_stderr_nonempty": 0,
+    "fresh_replay_passed": 17,
+    "pre_normalizer_runner_replay_passed": 17,
+    "solver_calls": 0,
+    "proof_checker_calls": 0
+  },
+  "primary": {
+    "question": "does terminal model 14 retain a strict-width advantage over the registered control after frozen local semantic normalization?",
+    "registered_control": {
+      "report_sha256": "33080342d9258d36c3e47ec5b58f527d9423c58cfb48f7e1fcb7aa769298aba1",
+      "source": {
+        "strict_width": 5,
+        "strict_table_operations_exact": "1002",
+        "strict_edges": 38,
+        "strict_maximum_degree": 4,
+        "live_nonconstant_gates": 8
+      },
+      "normalized": {
+        "strict_width": 4,
+        "strict_lower_bound": 4,
+        "strict_table_operations_exact": "558",
+        "strict_edges": 32,
+        "strict_maximum_degree": 3,
+        "live_nonconstant_gates": 8,
+        "canonical_sha256": "89a24f68ba5ddf1bc8e7134f6641b0f65c990794c5d54919a2219b00d6f312c0"
+      }
+    },
+    "model_14": {
+      "report_sha256": "575dabbbf2477cd11b4d4dd444919f05fc3ea7f96662b262133a56e04d0226be",
+      "source": {
+        "strict_width": 4,
+        "strict_table_operations_exact": "826",
+        "strict_edges": 40,
+        "strict_maximum_degree": 4,
+        "live_nonconstant_gates": 10
+      },
+      "normalized": {
+        "strict_width": 4,
+        "strict_lower_bound": 4,
+        "strict_table_operations_exact": "566",
+        "strict_edges": 32,
+        "strict_maximum_degree": 3,
+        "live_nonconstant_gates": 8,
+        "canonical_sha256": "804b75ef4c3eb750930a6cc8b37ee43d92cad74631d3c99249e43ac333acebf1"
+      }
+    },
+    "normalized_model_14_versus_control": {
+      "strict_width_delta": 0,
+      "strict_table_operations_exact_delta": 8,
+      "strict_edges_delta": 0,
+      "strict_maximum_degree_delta": 0,
+      "live_nonconstant_gates_delta": 0,
+      "verdict": "NORMALIZATION STOP"
+    }
+  },
+  "secondary_observation": {
+    "classification": "OPERATION-ONLY",
+    "best_model_index": 5,
+    "structural_tie_model_index": 7,
+    "model_05_report_sha256": "832b5e969df9c9716df760e25688b12fbda6411be3eabdce822cc753a30d2776",
+    "model_07_report_sha256": "26b75500ea1059e447eb2a16f5bd4fff2b182db789230c26474ed43a656a2c2f",
+    "strict_width": 4,
+    "strict_lower_bound": 4,
+    "strict_table_operations_exact": "500",
+    "strict_edges": 30,
+    "strict_maximum_degree": 3,
+    "live_nonconstant_gates": 7,
+    "exact_operation_reduction_versus_normalized_control": 58,
+    "exact_operation_reduction_percent": 10.39426523297491,
+    "model_05_canonical_sha256": "197527f010471a3c9f57fd2bdf9f5a70f5bfeb886b0289ef3a61c6065816522b",
+    "model_07_canonical_sha256": "a14c0f99511eaa3a8f23a77a3d56069f222b1eb2471a8f0b6f7a277e758df202",
+    "algebraic_core": [
+      "u = a0 AND b1",
+      "v = a1 AND b0",
+      "c = u AND v",
+      "p0 = a0 AND b0",
+      "p1 = u XOR v",
+      "p2 = (a1 AND b1) XOR c",
+      "p3 = c"
+    ],
+    "interpretation": "the two models expose the same seven-equation carry-elision identity in different gate orders; this is a finite width-two constant-factor lead, not a width or family result"
+  },
+  "normalized_scores": [
+    {"name":"registered-control","width":4,"lower_bound":4,"operations":"558","edges":32,"maximum_degree":3,"live_gates":8},
+    {"name":"model-00","width":5,"lower_bound":5,"operations":"1282","edges":42,"maximum_degree":4,"live_gates":10},
+    {"name":"model-01","width":6,"lower_bound":5,"operations":"1610","edges":40,"maximum_degree":4,"live_gates":10},
+    {"name":"model-02","width":6,"lower_bound":5,"operations":"1208","edges":36,"maximum_degree":4,"live_gates":9},
+    {"name":"model-03","width":6,"lower_bound":5,"operations":"1866","edges":44,"maximum_degree":4,"live_gates":10},
+    {"name":"model-04","width":5,"lower_bound":4,"operations":"1154","edges":40,"maximum_degree":4,"live_gates":10},
+    {"name":"model-05","width":4,"lower_bound":4,"operations":"500","edges":30,"maximum_degree":3,"live_gates":7},
+    {"name":"model-06","width":6,"lower_bound":5,"operations":"1698","edges":44,"maximum_degree":4,"live_gates":10},
+    {"name":"model-07","width":4,"lower_bound":4,"operations":"500","edges":30,"maximum_degree":3,"live_gates":7},
+    {"name":"model-08","width":6,"lower_bound":5,"operations":"990","edges":36,"maximum_degree":4,"live_gates":8},
+    {"name":"model-09","width":5,"lower_bound":5,"operations":"868","edges":36,"maximum_degree":4,"live_gates":9},
+    {"name":"model-10","width":6,"lower_bound":4,"operations":"1306","edges":40,"maximum_degree":4,"live_gates":10},
+    {"name":"model-11","width":5,"lower_bound":4,"operations":"816","edges":34,"maximum_degree":4,"live_gates":9},
+    {"name":"model-12","width":4,"lower_bound":4,"operations":"756","edges":36,"maximum_degree":4,"live_gates":9},
+    {"name":"model-13","width":5,"lower_bound":4,"operations":"1186","edges":40,"maximum_degree":4,"live_gates":10},
+    {"name":"model-14","width":4,"lower_bound":4,"operations":"566","edges":32,"maximum_degree":3,"live_gates":8},
+    {"name":"model-15","width":6,"lower_bound":5,"operations":"1298","edges":40,"maximum_degree":4,"live_gates":10}
+  ],
+  "scope_boundary": {
+    "model_14_width_breakthrough_survives": false,
+    "family_claim": false,
+    "scaling_claim": false,
+    "index_calculus_claim": false,
+    "complete_cost_claim": false,
+    "width_three_or_four_sat_opened": false,
+    "unmeasured_before_any_scaling_claim": [
+      "separator flattening ranks",
+      "count precision growth",
+      "peak contraction memory",
+      "complete relation-network composition"
+    ]
+  }
+}
