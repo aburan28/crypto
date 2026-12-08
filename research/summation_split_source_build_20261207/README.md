@@ -137,3 +137,25 @@ The maximum limits all processes in this scope and does not alter system-wide
 settings. `build-cgroup.sh` now accepts an existing absolute build directory
 and a unique run label, retaining each attempt's files separately. This is a
 build attempt, not a timing measurement. [pcc:unverified]
+
+The eighth attempt was manually stopped after host `MemAvailable` fell to
+approximately 4.2 GiB while the compiler was near its 10 GiB hard limit. Its
+[journal](attempt8-scope-journal.txt), [build log](attempt8-build.log),
+[exit status](attempt8-exit-status.txt), and
+[snapshot check](attempt8-snapshot-check.txt) are retained. The scope reported
+a 9.7 GiB peak and no completed library artifact; stopping it restored host
+availability. This was a deliberate stop, not an out-of-memory verdict.
+[pcc:unverified]
+
+For a later retry, the continuation script monitors host `MemAvailable` every
+five seconds and stops only its own named scope if availability falls below
+5 GiB or cannot be read. It retains the 10 GiB hard scoped limit, no swap,
+one CPU, low priority and 900-second timeout. This operational threshold
+protects the shared host and is not a benchmark admission rule. The fresh
+40-case panel remains unused by any solver. [pcc:unverified]
+
+The guard checks available memory before launching Cargo and during the run.
+A low-memory preflight leaves the scope unstarted; a later guard event stops
+only the uniquely named scope and records exit 125. Both paths passed local
+mocked-command checks, and a real short named-scope probe passed. The guard is
+not a substitute for the separate isolated benchmark admission check.
