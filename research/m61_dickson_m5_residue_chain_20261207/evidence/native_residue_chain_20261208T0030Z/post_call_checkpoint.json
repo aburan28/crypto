@@ -1,0 +1,465 @@
+{
+  "cases": [
+    {
+      "B": 8,
+      "baseline_call": {
+        "command": [
+          "/tmp/m5-residue-chain-baseline",
+          "8191",
+          "8",
+          "7706",
+          "1806"
+        ],
+        "deadline_seconds": 120,
+        "error": null,
+        "peak_rss_kib": 1092,
+        "returncode": 0,
+        "rlimit_as_bytes": 2147483648,
+        "schema": "m5-residue-chain-external-call/v1",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "50a193b30dfff89c9396896d62d5e1e793ab885923c380279690004078f2e890",
+        "system_cpu_ns": 0,
+        "thread_env": {
+          "OMP_NUM_THREADS": "1",
+          "OPENBLAS_NUM_THREADS": "1",
+          "RAYON_NUM_THREADS": "1",
+          "RUST_TEST_THREADS": "1"
+        },
+        "timed_out": false,
+        "user_cpu_ns": 2315000,
+        "wall_ns": 20927817
+      },
+      "baseline_reason": null,
+      "baseline_stdout_sha256": "50a193b30dfff89c9396896d62d5e1e793ab885923c380279690004078f2e890",
+      "baseline_verified": true,
+      "candidate_call": {
+        "command": [
+          "/workspace/.cargo-target-m5-residue/release/m61-dickson-m5-solver",
+          "q74ca3df97ccaff75",
+          "8191",
+          "8",
+          "7706",
+          "1806",
+          "118",
+          "/workspace/crypto-pr4692/research/m61_dickson_m5_residue_chain_20261207/evidence/native_residue_chain_20261208T0030Z/candidate/q74ca3df97ccaff75/receipt.json"
+        ],
+        "deadline_seconds": 120,
+        "error": null,
+        "peak_rss_kib": 12008,
+        "returncode": 0,
+        "rlimit_as_bytes": 2147483648,
+        "schema": "m5-residue-chain-external-call/v1",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "81c259c5bffa51fcb3404442723636fa00a3128812090f741d057227b70e6038",
+        "system_cpu_ns": 12615000,
+        "thread_env": {
+          "OMP_NUM_THREADS": "1",
+          "OPENBLAS_NUM_THREADS": "1",
+          "RAYON_NUM_THREADS": "1",
+          "RUST_TEST_THREADS": "1"
+        },
+        "timed_out": false,
+        "user_cpu_ns": 230614000,
+        "wall_ns": 261697849
+      },
+      "candidate_reason": null,
+      "candidate_receipt_path": "candidate/q74ca3df97ccaff75/receipt.json",
+      "candidate_receipt_sha256": "3ce51c420381b2692391762e4982bb28120e6299b9e4fd3f4a7cc43639638d62",
+      "candidate_state": "complete",
+      "expected_truth": "relation",
+      "fixture_id": "p8191_b8_pos",
+      "gate": "G0",
+      "launch_order": [
+        "candidate",
+        "baseline"
+      ],
+      "p": 8191,
+      "public_input_id": "q74ca3df97ccaff75",
+      "qualifier_call": {
+        "command": [
+          "/tmp/m5-residue-chain-qualifier-53dc74d1684dd4043193/qualifier",
+          "--qualify-case",
+          "p8191_b8_pos",
+          "q74ca3df97ccaff75",
+          "/workspace/crypto-pr4692/research/m61_dickson_m5_residue_chain_20261207/evidence/native_residue_chain_20261208T0030Z/baseline/q74ca3df97ccaff75/process.call.json",
+          "/workspace/crypto-pr4692/research/m61_dickson_m5_residue_chain_20261207/evidence/native_residue_chain_20261208T0030Z/baseline/q74ca3df97ccaff75/process.stdout",
+          "/workspace/crypto-pr4692/research/m61_dickson_m5_residue_chain_20261207/evidence/native_residue_chain_20261208T0030Z/candidate/q74ca3df97ccaff75/process.call.json",
+          "/workspace/crypto-pr4692/research/m61_dickson_m5_residue_chain_20261207/evidence/native_residue_chain_20261208T0030Z/candidate/q74ca3df97ccaff75/receipt.json",
+          "/workspace/crypto-pr4692/research/m61_dickson_m5_residue_chain_20261207/evidence/native_residue_chain_20261208T0030Z/qualifier/q74ca3df97ccaff75/verification.json"
+        ],
+        "deadline_seconds": 30,
+        "error": null,
+        "peak_rss_kib": 1460,
+        "returncode": 0,
+        "rlimit_as_bytes": 2147483648,
+        "schema": "m5-residue-chain-external-call/v1",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "f8fc5cd55e21f01e82a0d6afb43431b4f87a0687d6954b168ac29a0038433095",
+        "system_cpu_ns": 0,
+        "thread_env": {
+          "OMP_NUM_THREADS": "1",
+          "OPENBLAS_NUM_THREADS": "1",
+          "RAYON_NUM_THREADS": "1",
+          "RUST_TEST_THREADS": "1"
+        },
+        "timed_out": false,
+        "user_cpu_ns": 2519000,
+        "wall_ns": 20880730
+      },
+      "qualifier_receipt_path": "qualifier/q74ca3df97ccaff75/verification.json",
+      "qualifier_receipt_sha256": "927691be617802b3f696b8dfec03ba2a93b663944991898c199727ea170626f1",
+      "solver_budget_seconds": 118,
+      "target": [
+        7706,
+        1806
+      ],
+      "wall_cap_seconds": 120
+    },
+    {
+      "B": 8,
+      "baseline_call": {
+        "command": [
+          "/tmp/m5-residue-chain-baseline",
+          "8191",
+          "8",
+          "0",
+          "2791"
+        ],
+        "deadline_seconds": 120,
+        "error": null,
+        "peak_rss_kib": 1040,
+        "returncode": 0,
+        "rlimit_as_bytes": 2147483648,
+        "schema": "m5-residue-chain-external-call/v1",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "6899e1bbc217a08c0f4eeb73c6a384636f42720e7c2d8fc0d5c8cecf630713e7",
+        "system_cpu_ns": 0,
+        "thread_env": {
+          "OMP_NUM_THREADS": "1",
+          "OPENBLAS_NUM_THREADS": "1",
+          "RAYON_NUM_THREADS": "1",
+          "RUST_TEST_THREADS": "1"
+        },
+        "timed_out": false,
+        "user_cpu_ns": 2976000,
+        "wall_ns": 21512909
+      },
+      "baseline_reason": null,
+      "baseline_stdout_sha256": "6899e1bbc217a08c0f4eeb73c6a384636f42720e7c2d8fc0d5c8cecf630713e7",
+      "baseline_verified": true,
+      "candidate_call": {
+        "command": [
+          "/workspace/.cargo-target-m5-residue/release/m61-dickson-m5-solver",
+          "q08949ffaae93bbea",
+          "8191",
+          "8",
+          "0",
+          "2791",
+          "118",
+          "/workspace/crypto-pr4692/research/m61_dickson_m5_residue_chain_20261207/evidence/native_residue_chain_20261208T0030Z/candidate/q08949ffaae93bbea/receipt.json"
+        ],
+        "deadline_seconds": 120,
+        "error": null,
+        "peak_rss_kib": 11064,
+        "returncode": 0,
+        "rlimit_as_bytes": 2147483648,
+        "schema": "m5-residue-chain-external-call/v1",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "df467e206cb121afbd30cab4d1d110413895ae0cd863b54aa60dbf2da8dbc398",
+        "system_cpu_ns": 19807000,
+        "thread_env": {
+          "OMP_NUM_THREADS": "1",
+          "OPENBLAS_NUM_THREADS": "1",
+          "RAYON_NUM_THREADS": "1",
+          "RUST_TEST_THREADS": "1"
+        },
+        "timed_out": false,
+        "user_cpu_ns": 89696000,
+        "wall_ns": 121653632
+      },
+      "candidate_reason": null,
+      "candidate_receipt_path": "candidate/q08949ffaae93bbea/receipt.json",
+      "candidate_receipt_sha256": "ee5ddfe76f7fe0b1ac6845fb02c97416171457588d8e8322909e33272a84937e",
+      "candidate_state": "complete",
+      "expected_truth": "miss",
+      "fixture_id": "p8191_b8_miss",
+      "gate": "G0",
+      "launch_order": [
+        "baseline",
+        "candidate"
+      ],
+      "p": 8191,
+      "public_input_id": "q08949ffaae93bbea",
+      "qualifier_call": {
+        "command": [
+          "/tmp/m5-residue-chain-qualifier-53dc74d1684dd4043193/qualifier",
+          "--qualify-case",
+          "p8191_b8_miss",
+          "q08949ffaae93bbea",
+          "/workspace/crypto-pr4692/research/m61_dickson_m5_residue_chain_20261207/evidence/native_residue_chain_20261208T0030Z/baseline/q08949ffaae93bbea/process.call.json",
+          "/workspace/crypto-pr4692/research/m61_dickson_m5_residue_chain_20261207/evidence/native_residue_chain_20261208T0030Z/baseline/q08949ffaae93bbea/process.stdout",
+          "/workspace/crypto-pr4692/research/m61_dickson_m5_residue_chain_20261207/evidence/native_residue_chain_20261208T0030Z/candidate/q08949ffaae93bbea/process.call.json",
+          "/workspace/crypto-pr4692/research/m61_dickson_m5_residue_chain_20261207/evidence/native_residue_chain_20261208T0030Z/candidate/q08949ffaae93bbea/receipt.json",
+          "/workspace/crypto-pr4692/research/m61_dickson_m5_residue_chain_20261207/evidence/native_residue_chain_20261208T0030Z/qualifier/q08949ffaae93bbea/verification.json"
+        ],
+        "deadline_seconds": 30,
+        "error": null,
+        "peak_rss_kib": 1420,
+        "returncode": 0,
+        "rlimit_as_bytes": 2147483648,
+        "schema": "m5-residue-chain-external-call/v1",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "7bb2a319e4b3de8e686a948cde6707ca0461313aa3604bc338fcf88ad50b1378",
+        "system_cpu_ns": 0,
+        "thread_env": {
+          "OMP_NUM_THREADS": "1",
+          "OPENBLAS_NUM_THREADS": "1",
+          "RAYON_NUM_THREADS": "1",
+          "RUST_TEST_THREADS": "1"
+        },
+        "timed_out": false,
+        "user_cpu_ns": 2990000,
+        "wall_ns": 21092175
+      },
+      "qualifier_receipt_path": "qualifier/q08949ffaae93bbea/verification.json",
+      "qualifier_receipt_sha256": "ba34021d7f3c566823277b9082034119fdb893a463724b5ca7e9b0a97cd59120",
+      "solver_budget_seconds": 118,
+      "target": [
+        0,
+        2791
+      ],
+      "wall_cap_seconds": 120
+    },
+    {
+      "B": 16,
+      "baseline_call": {
+        "command": [
+          "/tmp/m5-residue-chain-baseline",
+          "8191",
+          "16",
+          "1283",
+          "3333"
+        ],
+        "deadline_seconds": 120,
+        "error": null,
+        "peak_rss_kib": 1240,
+        "returncode": 0,
+        "rlimit_as_bytes": 2147483648,
+        "schema": "m5-residue-chain-external-call/v1",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "5693614e80bec24f6afb6cd56d45467ca985c90d7bf9d91cc9b34a21f1c9ce85",
+        "system_cpu_ns": 0,
+        "thread_env": {
+          "OMP_NUM_THREADS": "1",
+          "OPENBLAS_NUM_THREADS": "1",
+          "RAYON_NUM_THREADS": "1",
+          "RUST_TEST_THREADS": "1"
+        },
+        "timed_out": false,
+        "user_cpu_ns": 2449000,
+        "wall_ns": 20699366
+      },
+      "baseline_reason": null,
+      "baseline_stdout_sha256": "5693614e80bec24f6afb6cd56d45467ca985c90d7bf9d91cc9b34a21f1c9ce85",
+      "baseline_verified": true,
+      "candidate_call": {
+        "command": [
+          "/workspace/.cargo-target-m5-residue/release/m61-dickson-m5-solver",
+          "qe4d900da4efbbcef",
+          "8191",
+          "16",
+          "1283",
+          "3333",
+          "118",
+          "/workspace/crypto-pr4692/research/m61_dickson_m5_residue_chain_20261207/evidence/native_residue_chain_20261208T0030Z/candidate/qe4d900da4efbbcef/receipt.json"
+        ],
+        "deadline_seconds": 120,
+        "error": null,
+        "peak_rss_kib": 12920,
+        "returncode": 0,
+        "rlimit_as_bytes": 2147483648,
+        "schema": "m5-residue-chain-external-call/v1",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "1cae4b9cc897c29c282daf7fef341282015a61973e1ef87b1584bf7e8a8414f3",
+        "system_cpu_ns": 11879000,
+        "thread_env": {
+          "OMP_NUM_THREADS": "1",
+          "OPENBLAS_NUM_THREADS": "1",
+          "RAYON_NUM_THREADS": "1",
+          "RUST_TEST_THREADS": "1"
+        },
+        "timed_out": false,
+        "user_cpu_ns": 76435000,
+        "wall_ns": 101549815
+      },
+      "candidate_reason": "f4_preflight_resource_limit",
+      "candidate_receipt_path": "candidate/qe4d900da4efbbcef/receipt.json",
+      "candidate_receipt_sha256": "74ef7e15526c1478b292b16fd3e0f5938d48bdb263665ddd7cd66dad6c216bbe",
+      "candidate_state": "censored",
+      "expected_truth": "relation",
+      "fixture_id": "p8191_b16_pos",
+      "gate": "G1",
+      "launch_order": [
+        "candidate",
+        "baseline"
+      ],
+      "p": 8191,
+      "public_input_id": "qe4d900da4efbbcef",
+      "qualifier_call": {
+        "command": [
+          "/tmp/m5-residue-chain-qualifier-53dc74d1684dd4043193/qualifier",
+          "--qualify-case",
+          "p8191_b16_pos",
+          "qe4d900da4efbbcef",
+          "/workspace/crypto-pr4692/research/m61_dickson_m5_residue_chain_20261207/evidence/native_residue_chain_20261208T0030Z/baseline/qe4d900da4efbbcef/process.call.json",
+          "/workspace/crypto-pr4692/research/m61_dickson_m5_residue_chain_20261207/evidence/native_residue_chain_20261208T0030Z/baseline/qe4d900da4efbbcef/process.stdout",
+          "/workspace/crypto-pr4692/research/m61_dickson_m5_residue_chain_20261207/evidence/native_residue_chain_20261208T0030Z/candidate/qe4d900da4efbbcef/process.call.json",
+          "/workspace/crypto-pr4692/research/m61_dickson_m5_residue_chain_20261207/evidence/native_residue_chain_20261208T0030Z/candidate/qe4d900da4efbbcef/receipt.json",
+          "/workspace/crypto-pr4692/research/m61_dickson_m5_residue_chain_20261207/evidence/native_residue_chain_20261208T0030Z/qualifier/qe4d900da4efbbcef/verification.json"
+        ],
+        "deadline_seconds": 30,
+        "error": null,
+        "peak_rss_kib": 1460,
+        "returncode": 0,
+        "rlimit_as_bytes": 2147483648,
+        "schema": "m5-residue-chain-external-call/v1",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "b68f06ca9995501dbb80d35afbde7f136e08cd06cd2712cd90d4206df69a54bb",
+        "system_cpu_ns": 2575000,
+        "thread_env": {
+          "OMP_NUM_THREADS": "1",
+          "OPENBLAS_NUM_THREADS": "1",
+          "RAYON_NUM_THREADS": "1",
+          "RUST_TEST_THREADS": "1"
+        },
+        "timed_out": false,
+        "user_cpu_ns": 0,
+        "wall_ns": 20636004
+      },
+      "qualifier_receipt_path": "qualifier/qe4d900da4efbbcef/verification.json",
+      "qualifier_receipt_sha256": "25f8a388a103bbe23c0feb5ca96061fb11fe96cc5148126b99fb50ed349ae925",
+      "solver_budget_seconds": 118,
+      "target": [
+        1283,
+        3333
+      ],
+      "wall_cap_seconds": 120
+    },
+    {
+      "B": 16,
+      "baseline_call": {
+        "command": [
+          "/tmp/m5-residue-chain-baseline",
+          "8191",
+          "16",
+          "1",
+          "1857"
+        ],
+        "deadline_seconds": 120,
+        "error": null,
+        "peak_rss_kib": 1176,
+        "returncode": 0,
+        "rlimit_as_bytes": 2147483648,
+        "schema": "m5-residue-chain-external-call/v1",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "ad0c13225a442261b9fd9bba10317dc50bdc62d33aa328d5b99683156e6bbd23",
+        "system_cpu_ns": 0,
+        "thread_env": {
+          "OMP_NUM_THREADS": "1",
+          "OPENBLAS_NUM_THREADS": "1",
+          "RAYON_NUM_THREADS": "1",
+          "RUST_TEST_THREADS": "1"
+        },
+        "timed_out": false,
+        "user_cpu_ns": 2513000,
+        "wall_ns": 20548126
+      },
+      "baseline_reason": null,
+      "baseline_stdout_sha256": "ad0c13225a442261b9fd9bba10317dc50bdc62d33aa328d5b99683156e6bbd23",
+      "baseline_verified": true,
+      "candidate_call": {
+        "command": [
+          "/workspace/.cargo-target-m5-residue/release/m61-dickson-m5-solver",
+          "q22e238b6a760bdee",
+          "8191",
+          "16",
+          "1",
+          "1857",
+          "118",
+          "/workspace/crypto-pr4692/research/m61_dickson_m5_residue_chain_20261207/evidence/native_residue_chain_20261208T0030Z/candidate/q22e238b6a760bdee/receipt.json"
+        ],
+        "deadline_seconds": 120,
+        "error": null,
+        "peak_rss_kib": 12800,
+        "returncode": 0,
+        "rlimit_as_bytes": 2147483648,
+        "schema": "m5-residue-chain-external-call/v1",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "1cae4b9cc897c29c282daf7fef341282015a61973e1ef87b1584bf7e8a8414f3",
+        "system_cpu_ns": 11247000,
+        "thread_env": {
+          "OMP_NUM_THREADS": "1",
+          "OPENBLAS_NUM_THREADS": "1",
+          "RAYON_NUM_THREADS": "1",
+          "RUST_TEST_THREADS": "1"
+        },
+        "timed_out": false,
+        "user_cpu_ns": 68227000,
+        "wall_ns": 101069718
+      },
+      "candidate_reason": "f4_preflight_resource_limit",
+      "candidate_receipt_path": "candidate/q22e238b6a760bdee/receipt.json",
+      "candidate_receipt_sha256": "daba446bb6ac8fc2c8f65ffb6fee96853e975fcd27a5d0de0e396e8e146a7bc7",
+      "candidate_state": "censored",
+      "expected_truth": "miss",
+      "fixture_id": "p8191_b16_miss",
+      "gate": "G1",
+      "launch_order": [
+        "baseline",
+        "candidate"
+      ],
+      "p": 8191,
+      "public_input_id": "q22e238b6a760bdee",
+      "qualifier_call": {
+        "command": [
+          "/tmp/m5-residue-chain-qualifier-53dc74d1684dd4043193/qualifier",
+          "--qualify-case",
+          "p8191_b16_miss",
+          "q22e238b6a760bdee",
+          "/workspace/crypto-pr4692/research/m61_dickson_m5_residue_chain_20261207/evidence/native_residue_chain_20261208T0030Z/baseline/q22e238b6a760bdee/process.call.json",
+          "/workspace/crypto-pr4692/research/m61_dickson_m5_residue_chain_20261207/evidence/native_residue_chain_20261208T0030Z/baseline/q22e238b6a760bdee/process.stdout",
+          "/workspace/crypto-pr4692/research/m61_dickson_m5_residue_chain_20261207/evidence/native_residue_chain_20261208T0030Z/candidate/q22e238b6a760bdee/process.call.json",
+          "/workspace/crypto-pr4692/research/m61_dickson_m5_residue_chain_20261207/evidence/native_residue_chain_20261208T0030Z/candidate/q22e238b6a760bdee/receipt.json",
+          "/workspace/crypto-pr4692/research/m61_dickson_m5_residue_chain_20261207/evidence/native_residue_chain_20261208T0030Z/qualifier/q22e238b6a760bdee/verification.json"
+        ],
+        "deadline_seconds": 30,
+        "error": null,
+        "peak_rss_kib": 1528,
+        "returncode": 0,
+        "rlimit_as_bytes": 2147483648,
+        "schema": "m5-residue-chain-external-call/v1",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "0269612436ac4d3ac018d2dc7c36f39af591f9a6586674f9bb9ed4a36cdc3b15",
+        "system_cpu_ns": 3653000,
+        "thread_env": {
+          "OMP_NUM_THREADS": "1",
+          "OPENBLAS_NUM_THREADS": "1",
+          "RAYON_NUM_THREADS": "1",
+          "RUST_TEST_THREADS": "1"
+        },
+        "timed_out": false,
+        "user_cpu_ns": 0,
+        "wall_ns": 21278632
+      },
+      "qualifier_receipt_path": "qualifier/q22e238b6a760bdee/verification.json",
+      "qualifier_receipt_sha256": "52fb93b11656873ca0cb2b6d25d5434e33692b802a6ed85915a7b4988f32a2c3",
+      "solver_budget_seconds": 118,
+      "target": [
+        1,
+        1857
+      ],
+      "wall_cap_seconds": 120
+    }
+  ],
+  "schema": "m5-residue-chain-post-call-checkpoint/v1"
+}
