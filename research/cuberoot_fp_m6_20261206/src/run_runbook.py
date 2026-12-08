@@ -509,7 +509,7 @@ def main():
             print(f"  - step={r['step']} kind={r['kind']} "
                   f"status={r['run'].get('status')!r} "
                   f"returncode={r['run'].get('returncode', 'n/a')} "
-                  f"stderr_tail={(r['run'].get('stderr_tail') or '')[:120]!r}",
+                  f"stderr_tail={(r['run'].get('stderr_tail') or '')[:600]!r}",
                   file=sys.stderr)
     # Exit non-zero if any step reported a status other than 'ok' (or
     # its kind-specific skip sentinel).  The 8 sequential gates workflow
