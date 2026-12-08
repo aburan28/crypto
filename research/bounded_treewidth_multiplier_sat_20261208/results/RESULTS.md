@@ -52,3 +52,21 @@ incorrectly required exit 0 for both positive and negative verdicts; frozen
 `drat-trim` uses exit 1 for the latter. The command stopped before checking the
 full proof. This is retained as **INVALID_CONTROL**, not as evidence against
 the proof or boundary method. CaDiCaL was not rerun. `[pcc:unverified]`
+
+## Proof-control v3: admitted preserved UNSAT result
+
+Exact v3 source `e0fc30b78483075bf20d02be0a590886ed7bd4c6` and release
+runner SHA-256 `d35d9b9e...3ed859` were published before reuse. On the unchanged
+formula and proof, all ten retained checker calls returned one of the two
+frozen adapter verdicts. The zero-line prefix and every tested prefix through
+line 182 were explicitly `NOT VERIFIED`; line 183 was the first accepted
+complete-line boundary. The adjacent evidence is:
+
+- 182 lines / 2,879 bytes: exit 1, `s NOT VERIFIED`;
+- 183 lines / 2,884 bytes: exit 0, `s VERIFIED`; and
+- 187 lines / 2,903 bytes: exit 0, `s VERIFIED`.
+
+Status: **UNSAT admitted under amendment 002**, with no CaDiCaL rerun.
+Together with the exhaustively replayed `w=1,k=2` SAT witness, this establishes
+that the exact minimum shared width of the frozen one-bit BTMS1 cell is 2.
+This remains only a finite encoder control. `[pcc:unverified]`
