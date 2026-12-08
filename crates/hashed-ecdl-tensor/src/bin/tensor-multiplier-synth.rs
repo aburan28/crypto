@@ -13,6 +13,8 @@ use std::collections::BTreeSet;
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::time::Instant;
 
 const CANDIDATE_SCHEMA: &str = "isogeny-labs/btms1-candidate/v1";
 const FORMULA_SCHEMA: &str = "isogeny-labs/btms1-formula/v1";
@@ -574,14 +576,17 @@ fn app_error(message: impl Into<String>) -> Box<dyn std::error::Error> {
     ))
 }
 
-fn hex_digest(bytes: &[u8]) -> String {
-    let digest = Sha256::digest(bytes);
+fn hex_bytes(bytes: &[u8]) -> String {
     let mut out = String::with_capacity(64);
-    for byte in digest {
+    for byte in bytes {
         use std::fmt::Write;
         write!(&mut out, "{byte:02x}").expect("writing to String cannot fail");
     }
     out
+}
+
+fn hex_digest(bytes: &[u8]) -> String {
+    hex_bytes(&Sha256::digest(bytes))
 }
 
 type Lit = i32;
@@ -1156,6 +1161,108 @@ struct SatModel {
     values: Vec<Option<bool>>,
 }
 
+#[derive(Clone, Debug, Deserialize)]
+struct SeedManifest {
+    master_seed_hex: String,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct DerivedSeed {
+    domain: String,
+    fields: Vec<u64>,
+    digest_hex: String,
+    raw_u64_le: u64,
+    cadical_seed: u64,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct LimitedOutput {
+    argv: Vec<String>,
+    status_code: Option<i32>,
+    wall_milliseconds: u128,
+    stdout_sha256: String,
+    stderr_sha256: String,
+}
+
+fn decode_hex_32(text: &str) -> Result<[u8; 32], String> {
+    if text.len() != 64 || !text.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return Err("master seed must be 32 hexadecimal bytes".to_owned());
+    }
+    let mut bytes = [0u8; 32];
+    for (index, byte) in bytes.iter_mut().enumerate() {
+        *byte = u8::from_str_radix(&text[2 * index..2 * index + 2], 16)
+            .map_err(|_| "master seed hexadecimal syntax".to_owned())?;
+    }
+    Ok(bytes)
+}
+
+fn derive_seed(
+    manifest: &SeedManifest,
+    domain: &str,
+    fields: &[u64],
+) -> Result<DerivedSeed, String> {
+    if domain.is_empty() {
+        return Err("empty seed domain".to_owned());
+    }
+    let master = decode_hex_32(&manifest.master_seed_hex)?;
+    let mut hasher = Sha256::new();
+    hasher.update(master);
+    hasher.update([0]);
+    hasher.update(domain.as_bytes());
+    for field in fields {
+        hasher.update(field.to_le_bytes());
+    }
+    let digest: [u8; 32] = hasher.finalize().into();
+    let raw_u64_le = u64::from_le_bytes(digest[..8].try_into().expect("eight digest bytes"));
+    let cadical_seed = 1 + raw_u64_le % 2_000_000_000;
+    Ok(DerivedSeed {
+        domain: domain.to_owned(),
+        fields: fields.to_vec(),
+        digest_hex: hex_bytes(&digest),
+        raw_u64_le,
+        cadical_seed,
+    })
+}
+
+fn run_limited(
+    program: &Path,
+    arguments: &[String],
+    stdout_path: &Path,
+    stderr_path: &Path,
+) -> AppResult<LimitedOutput> {
+    let mut argv = vec![program.display().to_string()];
+    argv.extend(arguments.iter().cloned());
+    let start = Instant::now();
+    let output = Command::new("/usr/bin/prlimit")
+        .arg("--as=2147483648")
+        .arg("--")
+        .arg("/usr/bin/timeout")
+        .arg("--signal=TERM")
+        .arg("--kill-after=5s")
+        .arg("120s")
+        .arg(program)
+        .args(arguments)
+        .output()?;
+    let wall_milliseconds = start.elapsed().as_millis();
+    fs::write(stdout_path, &output.stdout)?;
+    fs::write(stderr_path, &output.stderr)?;
+    Ok(LimitedOutput {
+        argv,
+        status_code: output.status.code(),
+        wall_milliseconds,
+        stdout_sha256: hex_digest(&output.stdout),
+        stderr_sha256: hex_digest(&output.stderr),
+    })
+}
+
+fn checker_accepted(stdout: &[u8], stderr: &[u8], status_code: Option<i32>) -> bool {
+    status_code == Some(0)
+        && [stdout, stderr]
+            .concat()
+            .windows(b"s VERIFIED".len())
+            .any(|window| window == b"s VERIFIED")
+}
+
 impl SatModel {
     fn parse(text: &str, variables: usize) -> Result<Self, String> {
         if text.lines().any(|line| line.trim() == "s UNSATISFIABLE") {
@@ -1316,6 +1423,307 @@ fn command_decode(arguments: &[String]) -> AppResult<()> {
     Ok(())
 }
 
+fn command_solve_cell(arguments: &[String]) -> AppResult<()> {
+    let operand_bits = parse_usize(arguments.get(2), "operand bits")?;
+    let width_bound = parse_usize(arguments.get(3), "width bound")?;
+    let seed_manifest_path = PathBuf::from(
+        arguments
+            .get(4)
+            .ok_or_else(|| app_error("missing seed manifest"))?,
+    );
+    let toolchain_directory = PathBuf::from(
+        arguments
+            .get(5)
+            .ok_or_else(|| app_error("missing toolchain directory"))?,
+    );
+    let output_directory = PathBuf::from(
+        arguments
+            .get(6)
+            .ok_or_else(|| app_error("missing output directory"))?,
+    );
+    let source_commit = arguments
+        .get(7)
+        .ok_or_else(|| app_error("missing source commit"))?
+        .clone();
+    if source_commit.len() != 40 || !source_commit.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return Err(app_error(
+            "source commit must be a full hexadecimal Git hash",
+        ));
+    }
+    if output_directory.exists() && fs::read_dir(&output_directory)?.next().is_some() {
+        return Err(app_error("solve-cell output directory is not empty"));
+    }
+    fs::create_dir_all(&output_directory)?;
+    let output_directory = fs::canonicalize(output_directory)?;
+
+    let seed_manifest: SeedManifest = serde_json::from_slice(&fs::read(&seed_manifest_path)?)?;
+    let cadical = fs::canonicalize(toolchain_directory.join("bin/cadical"))?;
+    let drat_trim = fs::canonicalize(toolchain_directory.join("bin/drat-trim"))?;
+    let cadical_sha256 = hex_digest(&fs::read(&cadical)?);
+    let drat_trim_sha256 = hex_digest(&fs::read(&drat_trim)?);
+    if cadical_sha256 != "dd2eb780dc696539639a80c75e4ce6b7d468e889a62f24232474a307be026dc8"
+        || drat_trim_sha256 != "11928317347a53f2699a0278c7b2156320057318c9ac5cbc8eb2174383b501ce"
+    {
+        return Err(app_error("toolchain executable hash"));
+    }
+    let domain = if operand_bits == 4 {
+        "btms1/cadical/heldout"
+    } else {
+        "btms1/cadical/training"
+    };
+    let mut samples = initial_assignments(operand_bits).map_err(app_error)?;
+    let mut rounds = Vec::new();
+    write_json(
+        &output_directory.join("precall.json"),
+        &serde_json::json!({
+            "schema": "isogeny-labs/btms1-precall/v1",
+            "operand_bits": operand_bits,
+            "width_bound": width_bound,
+            "source_commit": source_commit,
+            "seed_manifest": seed_manifest_path,
+            "toolchain": {
+                "cadical": cadical,
+                "cadical_sha256": cadical_sha256,
+                "drat_trim": drat_trim,
+                "drat_trim_sha256": drat_trim_sha256,
+            },
+            "limits": {
+                "threads": 1,
+                "address_space_bytes": 2147483648u64,
+                "command_wall_seconds": 120,
+                "cegis_rounds": 32,
+            },
+            "initial_assignments": samples,
+        }),
+    )?;
+
+    for round in 0..32usize {
+        let round_directory = output_directory.join(format!("round-{round:02}"));
+        fs::create_dir(&round_directory)?;
+        let formula =
+            EncodedFormula::build(operand_bits, width_bound, samples.clone()).map_err(app_error)?;
+        let formula_path = round_directory.join("formula.cnf");
+        let variable_path = round_directory.join("variables.json");
+        let proof_path = round_directory.join("proof.drat");
+        fs::write(&formula_path, formula.cnf_bytes())?;
+        write_json(&variable_path, &formula.manifest())?;
+        let seed = derive_seed(
+            &seed_manifest,
+            domain,
+            &[operand_bits as u64, width_bound as u64, round as u64, 0],
+        )
+        .map_err(app_error)?;
+        write_json(&round_directory.join("seed.json"), &seed)?;
+        let solver_arguments = vec![
+            format!("--seed={}", seed.cadical_seed),
+            "--no-binary".to_owned(),
+            "-t".to_owned(),
+            "120".to_owned(),
+            formula_path.display().to_string(),
+            proof_path.display().to_string(),
+        ];
+        let solver_call = run_limited(
+            &cadical,
+            &solver_arguments,
+            &round_directory.join("solver.stdout"),
+            &round_directory.join("solver.stderr"),
+        )?;
+        write_json(&round_directory.join("solver-call.json"), &solver_call)?;
+        let solver_stdout = fs::read(round_directory.join("solver.stdout"))?;
+        let solver_stderr = fs::read(round_directory.join("solver.stderr"))?;
+        let formula_sha256 = formula.manifest().cnf_sha256;
+
+        match solver_call.status_code {
+            Some(10) => {
+                let model_text = std::str::from_utf8(&solver_stdout)
+                    .map_err(|_| app_error("solver stdout is not UTF-8"))?;
+                let model =
+                    SatModel::parse(model_text, formula.cnf.names.len()).map_err(app_error)?;
+                let candidate = formula.decode(&model).map_err(app_error)?;
+                write_json(&round_directory.join("candidate.json"), &candidate)?;
+                let counterexample = candidate.first_counterexample().map_err(app_error)?;
+                write_json(
+                    &round_directory.join("replay.json"),
+                    &serde_json::json!({
+                        "exhaustive_assignments": 1u64 << (2 * operand_bits),
+                        "counterexample": counterexample,
+                    }),
+                )?;
+                if let Some(counterexample) = counterexample {
+                    if !samples.contains(&counterexample.packed_assignment) {
+                        samples.push(counterexample.packed_assignment);
+                        samples.sort_unstable();
+                    } else {
+                        return Err(app_error("repeated CEGIS counterexample"));
+                    }
+                    rounds.push(serde_json::json!({
+                        "round": round,
+                        "formula_sha256": formula_sha256,
+                        "solver": solver_call,
+                        "status": "COUNTEREXAMPLE",
+                        "counterexample": counterexample,
+                    }));
+                    continue;
+                }
+                let mut meter = Meter::new(Limits::default());
+                let report = candidate.lower_strict(&mut meter)?;
+                write_json(&round_directory.join("strict-report.json"), &report)?;
+                rounds.push(serde_json::json!({
+                    "round": round,
+                    "formula_sha256": formula_sha256,
+                    "solver": solver_call,
+                    "status": "SAT_REPLAYED",
+                    "strict_report": report,
+                }));
+                let summary = serde_json::json!({
+                    "schema": "isogeny-labs/btms1-cell/v1",
+                    "operand_bits": operand_bits,
+                    "width_bound": width_bound,
+                    "status": "SAT",
+                    "rounds": rounds,
+                    "final_assignments": samples,
+                });
+                write_json(&output_directory.join("cell.json"), &summary)?;
+                println!("{}", serde_json::to_string_pretty(&summary)?);
+                return Ok(());
+            }
+            Some(20) => {
+                if !proof_path.is_file() {
+                    return Err(app_error("UNSAT result lacks proof"));
+                }
+                let checker_arguments = vec![
+                    formula_path.display().to_string(),
+                    proof_path.display().to_string(),
+                ];
+                let checker_call = run_limited(
+                    &drat_trim,
+                    &checker_arguments,
+                    &round_directory.join("checker.stdout"),
+                    &round_directory.join("checker.stderr"),
+                )?;
+                let checker_stdout = fs::read(round_directory.join("checker.stdout"))?;
+                let checker_stderr = fs::read(round_directory.join("checker.stderr"))?;
+                let proof_verified =
+                    checker_accepted(&checker_stdout, &checker_stderr, checker_call.status_code);
+                write_json(&round_directory.join("checker-call.json"), &checker_call)?;
+                if !proof_verified {
+                    return Err(app_error("drat-trim rejected UNSAT proof"));
+                }
+                let proof = fs::read(&proof_path)?;
+                let final_nonwhitespace = proof
+                    .iter()
+                    .rposition(|byte| !byte.is_ascii_whitespace())
+                    .ok_or_else(|| app_error("empty UNSAT proof"))?;
+                let cuts = [
+                    ("quarter", proof.len() / 4),
+                    ("half", proof.len() / 2),
+                    ("final-nonwhitespace", final_nonwhitespace),
+                ];
+                let mut truncations = Vec::new();
+                for (name, length) in cuts {
+                    let truncated_path = round_directory.join(format!("proof-{name}.truncated"));
+                    fs::write(&truncated_path, &proof[..length])?;
+                    let arguments = vec![
+                        formula_path.display().to_string(),
+                        truncated_path.display().to_string(),
+                    ];
+                    let call = run_limited(
+                        &drat_trim,
+                        &arguments,
+                        &round_directory.join(format!("checker-{name}.stdout")),
+                        &round_directory.join(format!("checker-{name}.stderr")),
+                    )?;
+                    let stdout = fs::read(round_directory.join(format!("checker-{name}.stdout")))?;
+                    let stderr = fs::read(round_directory.join(format!("checker-{name}.stderr")))?;
+                    let accepted = checker_accepted(&stdout, &stderr, call.status_code);
+                    truncations.push(serde_json::json!({
+                        "name": name,
+                        "bytes": length,
+                        "accepted": accepted,
+                        "call": call,
+                    }));
+                    if accepted {
+                        return Err(app_error(format!(
+                            "proof checker accepted {name} truncation"
+                        )));
+                    }
+                }
+                rounds.push(serde_json::json!({
+                    "round": round,
+                    "formula_sha256": formula_sha256,
+                    "solver": solver_call,
+                    "status": "UNSAT_PROOF_CHECKED",
+                    "proof_sha256": hex_digest(&proof),
+                    "proof_bytes": proof.len(),
+                    "checker": checker_call,
+                    "truncations": truncations,
+                }));
+                let summary = serde_json::json!({
+                    "schema": "isogeny-labs/btms1-cell/v1",
+                    "operand_bits": operand_bits,
+                    "width_bound": width_bound,
+                    "status": "UNSAT",
+                    "rounds": rounds,
+                    "final_assignments": samples,
+                });
+                write_json(&output_directory.join("cell.json"), &summary)?;
+                println!("{}", serde_json::to_string_pretty(&summary)?);
+                return Ok(());
+            }
+            Some(124) | Some(137) | Some(143) => {
+                rounds.push(serde_json::json!({
+                    "round": round,
+                    "formula_sha256": formula_sha256,
+                    "solver": solver_call,
+                    "status": "TIMEOUT_OR_RESOURCE",
+                    "stderr_sha256": hex_digest(&solver_stderr),
+                }));
+                let summary = serde_json::json!({
+                    "schema": "isogeny-labs/btms1-cell/v1",
+                    "operand_bits": operand_bits,
+                    "width_bound": width_bound,
+                    "status": "TIMEOUT_OR_RESOURCE",
+                    "rounds": rounds,
+                    "final_assignments": samples,
+                });
+                write_json(&output_directory.join("cell.json"), &summary)?;
+                println!("{}", serde_json::to_string_pretty(&summary)?);
+                return Ok(());
+            }
+            _ => {
+                rounds.push(serde_json::json!({
+                    "round": round,
+                    "formula_sha256": formula_sha256,
+                    "solver": solver_call,
+                    "status": "INVALID_SOLVER_EXIT",
+                    "stderr_sha256": hex_digest(&solver_stderr),
+                }));
+                let summary = serde_json::json!({
+                    "schema": "isogeny-labs/btms1-cell/v1",
+                    "operand_bits": operand_bits,
+                    "width_bound": width_bound,
+                    "status": "INVALID",
+                    "rounds": rounds,
+                    "final_assignments": samples,
+                });
+                write_json(&output_directory.join("cell.json"), &summary)?;
+                return Err(app_error("invalid solver exit"));
+            }
+        }
+    }
+    let summary = serde_json::json!({
+        "schema": "isogeny-labs/btms1-cell/v1",
+        "operand_bits": operand_bits,
+        "width_bound": width_bound,
+        "status": "CEGIS_LIMIT",
+        "rounds": rounds,
+        "final_assignments": samples,
+    });
+    write_json(&output_directory.join("cell.json"), &summary)?;
+    println!("{}", serde_json::to_string_pretty(&summary)?);
+    Ok(())
+}
+
 fn command_replay(arguments: &[String]) -> AppResult<()> {
     let candidate_path = PathBuf::from(
         arguments
@@ -1342,7 +1750,7 @@ fn command_replay(arguments: &[String]) -> AppResult<()> {
 }
 
 fn usage() -> &'static str {
-    "usage:\n  tensor-multiplier-synth initial <w>\n  tensor-multiplier-synth control <w> <out-dir>\n  tensor-multiplier-synth emit <w> <k> <initial|comma-samples> <out-dir>\n  tensor-multiplier-synth decode <w> <k> <initial|comma-samples> <model> <candidate.json>\n  tensor-multiplier-synth replay <candidate.json> <strict-report.json>"
+    "usage:\n  tensor-multiplier-synth initial <w>\n  tensor-multiplier-synth control <w> <out-dir>\n  tensor-multiplier-synth emit <w> <k> <initial|comma-samples> <out-dir>\n  tensor-multiplier-synth decode <w> <k> <initial|comma-samples> <model> <candidate.json>\n  tensor-multiplier-synth solve-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth replay <candidate.json> <strict-report.json>"
 }
 
 fn run() -> AppResult<()> {
@@ -1352,6 +1760,7 @@ fn run() -> AppResult<()> {
         Some("control") if arguments.len() == 4 => command_control(&arguments),
         Some("emit") if arguments.len() == 6 => command_emit(&arguments),
         Some("decode") if arguments.len() == 7 => command_decode(&arguments),
+        Some("solve-cell") if arguments.len() == 8 => command_solve_cell(&arguments),
         Some("replay") if arguments.len() == 4 => command_replay(&arguments),
         _ => Err(app_error(usage())),
     }
@@ -1421,6 +1830,21 @@ mod tests {
             serde_json::to_vec(&first.manifest()).unwrap(),
             serde_json::to_vec(&second.manifest()).unwrap()
         );
+    }
+
+    #[test]
+    fn solver_seed_derivation_matches_independent_vector() {
+        let manifest = SeedManifest {
+            master_seed_hex: "50aeee18a1db076a905d23a72acb222a7f33b06dd4c1f9d055f5ef3a39f5da10"
+                .into(),
+        };
+        let seed = derive_seed(&manifest, "btms1/cadical/training", &[1, 2, 0, 0]).unwrap();
+        assert_eq!(
+            seed.digest_hex,
+            "89f0be03cca98fc1554acb40e2b66f0a7855f3e92e2f99aec63986c15c2354d0"
+        );
+        assert_eq!(seed.raw_u64_le, 13_947_553_264_690_983_049);
+        assert_eq!(seed.cadical_seed, 690_983_050);
     }
 
     #[test]
