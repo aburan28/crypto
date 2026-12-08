@@ -33,6 +33,8 @@ pub struct Mu4SubtractOracle {
 }
 
 #[cfg(test)]
+// The oracle implementation follows these local regression tests deliberately.
+#[allow(clippy::items_after_test_module)]
 mod tests {
     use super::*;
     use crate::cryptanalysis::ic_boundary::{koblitz_instance, random_binary_instance};

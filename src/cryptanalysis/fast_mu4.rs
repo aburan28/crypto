@@ -30,6 +30,8 @@ impl<'a> FastMu4<'a> {
         FastMu4Point([1, 1, 0, 1])
     }
 
+    // This is a curve-bound conversion, so retaining `self` is intentional.
+    #[allow(clippy::wrong_self_convention)]
     pub fn from_affine(&self, point: FastPoint) -> Option<FastMu4Point> {
         if point.infinity {
             return Some(self.identity());
