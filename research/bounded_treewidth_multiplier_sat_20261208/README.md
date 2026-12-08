@@ -31,6 +31,8 @@ Files:
 - [`SEEDS.json`](SEEDS.json) — pre-outcome deterministic stream custody.
 - [`toolchain/`](toolchain/) — pre-call source/build receipt, exact solver and
   proof-checker executables, hashes, rebuild script and licenses.
+- [`results/RESULTS.md`](results/RESULTS.md) — admitted one-bit SAT control and
+  retained invalid UNSAT-control attempt with raw Git artifacts.
 - [`synthesis-flow.svg`](synthesis-flow.svg) — editable decision flow source.
 - [`synthesis-flow.png`](synthesis-flow.png) — rendered decision flow used by
   the Markdown and PDF reports.
