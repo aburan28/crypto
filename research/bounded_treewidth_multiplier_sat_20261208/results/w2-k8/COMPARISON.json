@@ -1,0 +1,37 @@
+{
+  "schema": "isogeny-labs/btms1-candidate-control-comparison/v1",
+  "recorded_utc": "2026-12-08T07:34:00Z",
+  "operand_bits": 2,
+  "width_bound": 8,
+  "candidate": {
+    "canonical_sha256": "cd2386b40aa685a7ce098fb6e8de5d41a88d9289f67c168092b68e6214cb4ab6",
+    "shared_width": 7,
+    "strict_lower_bound": 6,
+    "strict_width": 6,
+    "strict_edges": 46,
+    "live_nonconstant_gates": 10,
+    "strict_log2_table_operations": 11.018200178813226,
+    "second_replay_byte_identical": true
+  },
+  "registered_control": {
+    "canonical_sha256": "a74726f733797c500c1afa3b86e9fedc1acac9ea0eee7992e1416b962b2a039a",
+    "shared_width": 4,
+    "strict_lower_bound": 4,
+    "strict_width": 5,
+    "strict_edges": 38,
+    "live_nonconstant_gates": 8,
+    "strict_log2_table_operations": 9.968666793195208,
+    "second_replay_byte_identical": true
+  },
+  "candidate_minus_control": {
+    "shared_width": 3,
+    "strict_width": 1,
+    "strict_edges": 8,
+    "live_nonconstant_gates": 2,
+    "strict_log2_table_operations": 1.0495333856180178,
+    "table_operation_ratio": 2.0698602794411185
+  },
+  "decision": "FIRST_MODEL_REJECTED",
+  "reason": "candidate is strictly worse than the registered control on the frozen lexicographic score",
+  "remaining_frozen_allowance": "enumerate at most 16 fully correct models at the admitted shared width before closing the representation lane"
+}

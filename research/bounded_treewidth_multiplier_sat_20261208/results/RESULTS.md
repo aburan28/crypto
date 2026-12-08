@@ -86,3 +86,22 @@ The timeout left a 560,312,198-byte partial DRAT stream. It is not a proof and
 was not passed to the checker. For exact Git-only custody it is stored as a
 72,904,103-byte Zstandard artifact plus a hash/restore receipt; streaming
 decompression reproduced raw SHA-256 `cf8a5413...bcee` exactly.
+
+## `w=2, k=8`: SAT endpoint, first model rejected
+
+CEGIS added the six missing assignments `3,7,12,11,14,13` in that order. The
+seventh solver call produced a circuit that replayed all 16 input pairs,
+round-tripped canonical IR digest `cd2386b4...4ab6`, reconstructed at actual
+shared width 7 and had exact strict width 6 (matching lower bound 6).
+
+The registered shift/add control was then materialized and replayed under the
+same exact runner. It has shared width 4 and strict width 5, with 38 strict
+edges, eight live gates and `log2` table work 9.9687. The synthesized model has
+46 strict edges, ten live gates and `log2` work 11.0182—about 2.07 times the
+table operations.
+
+Status: **SAT endpoint; first model rejected by the frozen structural score**.
+This is not yet the final representation decision because the protocol allows
+up to 16 fully correct models at the admitted shared width. The current runner
+returns after the first model, so that predeclared enumeration remains an
+implementation gap to close before the lane is exhausted. `[pcc:unverified]`
