@@ -349,6 +349,23 @@ def run_rust_step(_step):
         status = 'ok'
     else:
         status = 'partial'
+    # v72: when status != 'ok', surface the FIRST inner gate that
+    # returned non-zero (and its stderr) so the v68/v71 failing-step
+    # print points straight at the offending gate.  Previously the
+    # runbook only stored the LAST subprocess's stderr (run_toy_catalog),
+    # which made partial-status diagnostics useless: run_toy_catalog
+    # succeeds in CI but one of the 7 cargo invocations before it does
+    # not, and CI logs couldn't see which one.
+    failing_gate_name = None
+    failing_gate_rc = None
+    failing_gate_stderr = ''
+    if status != 'ok':
+        for name, rc, _stdout_tail, stderr_tail in log:
+            if rc != 0:
+                failing_gate_name = name
+                failing_gate_rc = rc
+                failing_gate_stderr = stderr_tail
+                break
     return {
         'status': status,
         'verified': n_ok,
@@ -361,6 +378,9 @@ def run_rust_step(_step):
         'audit_passed': audit_ok,
         'audit_skipped': audit_skipped,
         'elapsed_seconds': time.time() - t0,
+        'failing_gate': failing_gate_name,
+        'failing_gate_returncode': failing_gate_rc,
+        'failing_gate_stderr_tail': failing_gate_stderr,
         'stderr_tail': r.stderr[-300:] if r.stderr else '',
         'stdout_tail': r.stdout[-300:] if r.stdout else '',
         'outputs': outs,
@@ -506,10 +526,22 @@ def main():
     if failing:
         print('[runbook] failing step(s):', file=sys.stderr)
         for r in failing:
+            run = r.get('run', {})
+            # v72: rust_runner steps set `failing_gate` per-gate in the
+            # inner cargo invocations; surface that too so the next CI
+            # failure points at the exact subprocess inside the rust_runner.
+            extra = ''
+            fg = run.get('failing_gate')
+            if fg:
+                extra += f"  failing_gate={fg!r} rc={run.get('failing_gate_returncode')} "
+                fg_stderr = run.get('failing_gate_stderr_tail') or ''
+                if fg_stderr:
+                    extra += f"failing_gate_stderr={fg_stderr[:600]!r}"
             print(f"  - step={r['step']} kind={r['kind']} "
-                  f"status={r['run'].get('status')!r} "
-                  f"returncode={r['run'].get('returncode', 'n/a')} "
-                  f"stderr_tail={(r['run'].get('stderr_tail') or '')[:600]!r}",
+                  f"status={run.get('status')!r} "
+                  f"returncode={run.get('returncode', 'n/a')} "
+                  f"stderr_tail={(run.get('stderr_tail') or '')[:600]!r}"
+                  f"{extra}",
                   file=sys.stderr)
     # Exit non-zero if any step reported a status other than 'ok' (or
     # its kind-specific skip sentinel).  The 8 sequential gates workflow
