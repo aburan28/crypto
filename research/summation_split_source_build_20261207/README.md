@@ -48,3 +48,14 @@ into newly extracted auxiliary Rust files. The failed build's compiled
 dependencies can be reused in the existing scratch directory after restoring
 that directory from the pinned commit; a clean reproduction uses the amended
 script. [pcc:unverified]
+
+The second attempt restored the nested module and reached a later library
+input, `forward-dual.json`, which is referenced through a multiline
+`concat!(env!("CARGO_MANIFEST_DIR"), ...)` and was not found by the literal
+relative-path scan. The compiler also aborted at the 4 GiB virtual-memory
+limit. Its [log](attempt2-build.log) and
+[exit status](attempt2-exit-status.txt) are retained. The export now includes
+that tracked input from the same commit. A third attempt uses a 6 GiB
+per-process virtual-memory cap, one low-priority job, and the same 900-second
+timeout; the first two attempts used 4 GiB. This is a build attempt, not a
+performance measurement. [pcc:unverified]
