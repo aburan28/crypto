@@ -117,6 +117,9 @@ Files:
 - [`binary_factor_role_transfer/payload_relocation/suffix_two_relocation/IMPLEMENTATION.md`](binary_factor_role_transfer/payload_relocation/suffix_two_relocation/IMPLEMENTATION.md)
   — source-only deterministic corpus generator, predecessor-artifact replay,
   exact scoring/certification path and mutation controls; no new command run.
+- [`binary_factor_role_transfer/payload_relocation/suffix_two_relocation/PRECALL.json`](binary_factor_role_transfer/payload_relocation/suffix_two_relocation/PRECALL.json)
+  — pre-outcome binding of merged source, predecessor evidence, two
+  byte-identical clean release builds and exactly two fresh local calls.
 - [`SEEDS.json`](SEEDS.json) — pre-outcome deterministic stream custody.
 - [`toolchain/`](toolchain/) — pre-call source/build receipt, exact solver and
   proof-checker executables, hashes, rebuild script and licenses.
