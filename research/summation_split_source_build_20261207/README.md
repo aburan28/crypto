@@ -159,3 +159,8 @@ A low-memory preflight leaves the scope unstarted; a later guard event stops
 only the uniquely named scope and records exit 125. Both paths passed local
 mocked-command checks, and a real short named-scope probe passed. The guard is
 not a substitute for the separate isolated benchmark admission check.
+
+Run `test-build-guard.sh` to exercise the low-memory and unreadable-memory
+preflight cases and an unreadable-memory event during a mocked build. The
+mocked commands start no real build or scope. An unreadable memory reading
+fails closed and records exit 125 rather than leaving a build unmonitored.
