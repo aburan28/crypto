@@ -217,8 +217,120 @@ fn audit(raw: &Path, out: &Path) -> Result<()> {
     println!("PASS4032 unique paired rows,288 complete oracle keys,18 exact summary bins,deterministic counters,no timed Miller transport");
     Ok(())
 }
+fn journal_blocks(s: &str) -> (String, Vec<String>) {
+    let mut header = String::new();
+    let mut current = String::new();
+    let mut blocks = Vec::new();
+    for line in s.lines() {
+        if line.starts_with("## ") {
+            if current.is_empty() {
+                header = header.trim_end().to_owned();
+            } else {
+                blocks.push(current.trim().to_owned());
+                current.clear();
+            }
+        }
+        if blocks.is_empty() && current.is_empty() && !line.starts_with("## ") {
+            header.push_str(line);
+            header.push('\n');
+        } else {
+            current.push_str(line);
+            current.push('\n');
+        }
+    }
+    if !current.trim().is_empty() {
+        blocks.push(current.trim().to_owned());
+    }
+    (header, blocks)
+}
+fn block_counts(blocks: &[String]) -> BTreeMap<String, usize> {
+    let mut counts = BTreeMap::new();
+    for b in blocks {
+        *counts.entry(b.clone()).or_default() += 1;
+    }
+    counts
+}
+fn journal_union(ours: &str, theirs: &str) -> Result<String> {
+    let (_, left) = journal_blocks(ours);
+    let (header, mut right) = journal_blocks(theirs);
+    let left_counts = block_counts(&left);
+    let mut present = block_counts(&right);
+    for block in &left {
+        let count = present.get(block).copied().unwrap_or(0);
+        if count < left_counts[block] {
+            let time = |b: &str| -> Option<(u8, u8)> {
+                let first = b.strip_prefix("## ")?.split_whitespace().next()?;
+                let (h, m) = first.split_once(':')?;
+                let (h, m): (u8, u8) = (h.parse().ok()?, m.parse().ok()?);
+                if h < 24 && m < 60 {
+                    Some((h, m))
+                } else {
+                    None
+                }
+            };
+            let at = time(block)
+                .and_then(|t| right.iter().position(|b| time(b).is_some_and(|r| r > t)))
+                .unwrap_or(right.len());
+            right.insert(at, block.clone());
+            present.insert(block.clone(), count + 1);
+        }
+    }
+    let result = format!("{}\n\n{}\n", header.trim_end(), right.join("\n\n"));
+    let (_, check) = journal_blocks(&result);
+    let got = block_counts(&check);
+    for (b, n) in left_counts
+        .into_iter()
+        .chain(block_counts(&journal_blocks(theirs).1))
+    {
+        need(
+            got.get(&b).copied().unwrap_or(0) >= n,
+            "complete journal block multiplicity",
+        )?;
+    }
+    Ok(result)
+}
+fn merge_handoff(mode: &str, ours: &Path, theirs: &Path, output: &Path) -> Result<()> {
+    let left = fs::read_to_string(ours)?;
+    let right = fs::read_to_string(theirs)?;
+    let result = if mode == "merge-journal" {
+        journal_union(&left, &right)?
+    } else {
+        let own = |l: &str| {
+            l.starts_with("- [ ] Continue prime End-conductor crossing")
+                && l.contains("research/conductor120-cocycle-recovery-20261208")
+        };
+        let task = left.lines().find(|l| own(l)).ok_or("own active task")?;
+        let mut result = String::new();
+        let mut inserted = false;
+        for line in right.lines() {
+            if own(line) {
+                continue;
+            }
+            result.push_str(line);
+            result.push('\n');
+            if line == "## Active items" {
+                result.push('\n');
+                result.push_str(task);
+                result.push('\n');
+                inserted = true;
+            }
+        }
+        need(inserted, "active heading")?;
+        result
+    };
+    fs::write(output, result)?;
+    println!("PASS {mode}: complete main history and own current handoff retained");
+    Ok(())
+}
 fn main() {
     let a: Vec<_> = std::env::args().collect();
+    if a.len() == 5 && (a[1] == "merge-journal" || a[1] == "merge-active") {
+        if let Err(e) = merge_handoff(&a[1], Path::new(&a[2]), Path::new(&a[3]), Path::new(&a[4])) {
+            eprintln!("ERROR:{e}");
+            std::process::exit(2);
+        }
+        return;
+    }
     if a.len() != 3 {
         eprintln!("usage: result-tools raw-dir new-output-dir");
         std::process::exit(2);
@@ -236,5 +348,16 @@ mod tests {
         let mut v: Vec<u128> = (0..192).rev().collect();
         assert_eq!(median(&mut v).unwrap(), 95);
         assert!(median(&mut [0, 1]).is_err());
+    }
+    #[test]
+    fn journal_preserves_full_blocks_and_duplicate_multiplicity() {
+        let left="# Day\n\n## 01:00 UTC — same heading\n\nA\n\n## 01:00 UTC — same heading\n\nA\n\n## 01:00 UTC — same heading\n\nB\n";
+        let right = "# Day\n\n## 01:00 UTC — same heading\n\nA\n\n## 02:00 UTC — other\n\nC\n";
+        let merged = journal_union(left, right).unwrap();
+        let (_, blocks) = journal_blocks(&merged);
+        let counts = block_counts(&blocks);
+        assert_eq!(counts["## 01:00 UTC — same heading\n\nA"], 2);
+        assert_eq!(counts["## 01:00 UTC — same heading\n\nB"], 1);
+        assert_eq!(counts["## 02:00 UTC — other\n\nC"], 1);
     }
 }

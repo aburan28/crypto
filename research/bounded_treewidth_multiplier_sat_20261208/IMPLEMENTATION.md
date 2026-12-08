@@ -1,0 +1,78 @@
+# BTMS1 implementation binding
+
+Recorded: 2026-12-08T06:43:05Z, before the first external SAT-solver call.
+
+This note resolves representation details left implicit by the frozen protocol.
+It does not change a cell, score, resource bound, held-out rule or stop rule.
+
+## Source and assignment order
+
+Shared signals have this stable order:
+
+1. `FALSE` and `TRUE`;
+2. little-endian `a_0..a_(w-1)` then `b_0..b_(w-1)`; and
+3. gate outputs in slot order.
+
+Packed exhaustive assignments use `a | (b << w)`. The initial CEGIS set is the
+sorted, deduplicated union of all-zero, all-one, every unit vector, and the four
+operand pairs `(0101...,1010...)`, its swap, and the two equal-pattern pairs.
+The native `initial` command emits the exact integer list for review.
+
+The two fixed terminals become unary constant predicates in the strict BTN.
+They are therefore actual shared signals in both graph reconstructions, not
+hardcoded bits that disappear during lowering. All `2w` primary inputs and all
+`2w` selected outputs are marked as ordered strict-network interfaces.
+
+## Formula binding
+
+`tensor-multiplier-synth` emits plain DIMACS and a separate ordered variable
+map. Pairwise exactly-one clauses bind operations, gate sources and output
+sources. Inactive gate ports select `FALSE`; commutative source identifiers are
+nondecreasing; every nonconstant gate is referenced later or by an output.
+
+For each CEGIS assignment, source multiplexers feed complete selected-gate
+truth tables and every selected output is equated with the corresponding
+integer-product bit. No solver-provided evaluator is executed.
+
+The width part contains:
+
+- one orientation variable per signal pair, with both directed triangle cycles
+  forbidden;
+- one chordal-supergraph edge per pair;
+- selected gate scopes implying original graph edges;
+- later-neighbour clique closure for every possible eliminated signal; and
+- a deterministic sequential at-most-`k` counter for each later-neighbour set.
+
+The decoder ignores the claimed fill graph. It reconstructs the typed circuit,
+rebuilds the actual shared graph, and calls the independent explicit-order
+width checker. Strict lowering then uses the existing `Encoder::finish`
+ordinary-edge/equality-tree path and a `BTNIR001` byte round trip.
+
+The seed manifest's first eight digest bytes are decoded little-endian as
+`raw_u64`. CaDiCaL's admitted range is `0..2,000,000,000`, so its adapter is
+frozen as `1 + (raw_u64 mod 2,000,000,000)`. The native derivation is pinned by
+an independently computed test vector before the first solver call.
+
+The final proof-truncation sabotage cut is immediately before the final
+non-whitespace byte. Cutting only the terminal newline is a semantically empty
+formatting change that a correct parser may accept; removing the final proof
+token tests the intended incomplete-certificate rejection. Quarter and half
+prefix truncations are unchanged.
+
+## Commands in the first source slice
+
+```text
+tensor-multiplier-synth initial <w>
+tensor-multiplier-synth control <w> <out-dir>
+tensor-multiplier-synth emit <w> <k> <initial|comma-samples> <out-dir>
+tensor-multiplier-synth decode <w> <k> <samples> <model> <candidate.json>
+tensor-multiplier-synth solve-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>
+tensor-multiplier-synth replay <candidate.json> <strict-report.json>
+```
+
+`solve-cell` refuses a nonempty output directory and mismatched executable
+hashes. Every round retains the formula, variable map, seed preimage fields,
+stdout, stderr, proof, candidate, replay and command receipt. It invokes the
+frozen tools through `prlimit` and `timeout`; a SAT model is exhausted over the
+complete truth table, while UNSAT is admitted only after proof checking and all
+three truncation controls.
