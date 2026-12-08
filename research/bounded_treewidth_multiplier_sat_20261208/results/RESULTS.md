@@ -125,3 +125,28 @@ real within the completed sample, but the bounded search is not yet complete
 and still cannot support scaling or index-calculus claims. Resume may verify
 and import models 0–13, then call only the untouched frozen seeds 14 and 15;
 none of the completed solver calls may be rerun. `[pcc:unverified]`
+
+## Width-two resume-prefix qualification
+
+The amendment-004 native dry verifier completed without invoking CaDiCaL or
+`drat-trim`. It reconstructed every formula and variable manifest byte for
+byte, required each retained SAT assignment to satisfy its reconstructed
+formula, reproduced every candidate byte, exhaustively replayed all 16 input
+pairs, reconstructed every strict network, reproduced each unique 44-literal
+complete-circuit blocker, and hash-checked all 14 compressed traces. It also
+confirmed that the prior campaign contains no model-14 or model-15 directory.
+
+The qualification exposed and bounded one legacy reporting defect: identical
+strict structures can serialize `log2` of the same operation count one ULP
+apart because factor arities were accumulated in hash iteration order. All
+non-floating strict fields remained equal. The repaired comparator now uses
+the exact integer operation count. Model 7 and model 11 each cost exactly 994
+table operations; model 7 remains preferred because it has 38 rather than 40
+strict edges. The registered control costs exactly 1,002 operations, so model
+7 saves exactly 8/1,002 = 0.7984031936% at unchanged strict width 5.
+
+The reconstructed model-14 formula has 2,539 variables, 37,183 clauses and
+SHA-256 `77b37a60...fc586`. The complete qualification is retained as
+`w2-k4-resume-prefix-qualification.json` (SHA-256
+`a627bce5...ccb07`). Status: **resume prefix admitted; zero new solver calls
+made**. `[pcc:unverified]`

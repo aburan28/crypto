@@ -96,9 +96,20 @@ tensor-multiplier-synth emit <w> <k> <initial|comma-samples> <out-dir>
 tensor-multiplier-synth decode <w> <k> <samples> <model> <candidate.json>
 tensor-multiplier-synth proof-control <formula.cnf> <proof.drat> <toolchain-dir> <out-dir> <source-commit>
 tensor-multiplier-synth enumerate-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>
+tensor-multiplier-synth verify-resume-prefix <w> <k> <prior-dir> <SEEDS.json> <report.json>
+tensor-multiplier-synth resume-enumeration <w> <k> <prior-dir> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>
 tensor-multiplier-synth solve-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>
 tensor-multiplier-synth replay <candidate.json> <strict-report.json>
 ```
+
+`verify-resume-prefix` is a no-solver command frozen to `w=2,k=4`. It hashes
+the compressed traces and reconstructs formulas, models, candidate decodes,
+exhaustive replay, strict lowering and complete-circuit blockers for indices
+0 through 13. `resume-enumeration` runs the same verifier internally, writes
+and binds its report before any external process, then permits only indices 14
+and 15. It refuses a nonempty output directory or any prior artifact for those
+indices. The exact table-operation integer, rather than its floating log
+serialization, is the score comparator under amendment 004.
 
 `solve-cell` refuses a nonempty output directory and mismatched executable
 hashes. Its pre-call record also binds the full source commit and SHA-256 of the
