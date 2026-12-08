@@ -273,6 +273,27 @@ No formula, seed, solver output or solver limit changes. Quarter- and
 half-prefix outcomes remain custody diagnostics for the failed attempt, but
 arbitrary fractional or suffix cuts are no longer admission controls.
 
+### Implementation amendment 003: bounded complete-circuit enumeration
+
+Recorded 2026-12-08T07:37:50Z, after retaining the first complete
+`w=2,k=8` model and before any enumeration call. The first model is worse than
+the registered control, but the frozen protocol already allows up to 16 fully
+correct models. The initial runner returned after one; this amendment closes
+that implementation gap without changing the grammar, score or model cap.
+
+For `w=2`, enumeration runs at `k=4`, the registered control's independently
+replayed actual shared width. Every formula contains all 16 multiplication
+assignments from the first call. After each verified model, one clause blocks
+the complete selected circuit—gate operations, all three gate-source choices
+and outputs—while excluding order, fill, simulation and cardinality
+auxiliaries. Thus alternate certificates for one circuit cannot consume the
+budget. Model `i` uses frozen seed fields `[w,k,0,i]`. Enumeration ends at 16
+models, proof-checked exhaustion, or the first resource/invalid outcome.
+
+No width-3 or held-out-width call is reopened: the `w=2,k=2` timeout still
+blocks both. A model advances only under the original strict lexicographic
+score; otherwise this representation lane stops.
+
 ## 7. Recorded invariants and score
 
 Every retained candidate records:

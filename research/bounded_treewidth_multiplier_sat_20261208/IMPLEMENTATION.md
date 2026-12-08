@@ -76,6 +76,17 @@ recorded at 2026-12-08T07:19:18Z before reuse. It binds `(0, VERIFIED)` and
 call receipt before interpreting the verdict. All other process/verdict pairs
 remain invalid. The boundary search itself is unchanged.
 
+The first complete `w=2,k=8` model exposed that `solve-cell` returned before
+the protocol's predeclared 16-model strict-score search. Enumeration support
+was recorded at 2026-12-08T07:37:50Z before any enumeration solver call. The
+new command starts with the complete multiplication truth table, uses the
+registered control's independently verified shared width 4, and blocks only
+the complete selected circuit: every gate operation, all three gate-source
+selectors and every output selector. It deliberately excludes elimination
+order, fill, simulation and cardinality auxiliaries so alternate certificates
+for the same circuit do not consume the 16-model budget. Seeds use fields
+`[w,k,0,model_index]`; every formula, model, blocker and replay is retained.
+
 ## Commands in the first source slice
 
 ```text
@@ -84,6 +95,7 @@ tensor-multiplier-synth control <w> <out-dir>
 tensor-multiplier-synth emit <w> <k> <initial|comma-samples> <out-dir>
 tensor-multiplier-synth decode <w> <k> <samples> <model> <candidate.json>
 tensor-multiplier-synth proof-control <formula.cnf> <proof.drat> <toolchain-dir> <out-dir> <source-commit>
+tensor-multiplier-synth enumerate-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>
 tensor-multiplier-synth solve-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>
 tensor-multiplier-synth replay <candidate.json> <strict-report.json>
 ```
@@ -94,4 +106,4 @@ executing runner. Every round retains the formula, variable map, seed preimage
 fields, stdout, stderr, proof, candidate, replay and command receipt. It invokes
 the frozen tools through `prlimit` and `timeout`; a SAT model is exhausted over
 the complete truth table, while UNSAT is admitted only after proof checking and
-the proof-control-v2 acceptance-boundary check.
+the proof-control-v3 acceptance-boundary check.
