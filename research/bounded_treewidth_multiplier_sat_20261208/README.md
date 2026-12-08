@@ -53,6 +53,9 @@ Files:
 - [`binary_factorization_panel/PROTOCOL.md`](binary_factorization_panel/PROTOCOL.md)
   — frozen 163-configuration global XOR3/MAJ3 binary-topology panel with
   elimination-order search and held-out promotion gate.
+- [`binary_factorization_panel/IMPLEMENTATION.md`](binary_factorization_panel/IMPLEMENTATION.md)
+  — source-only deterministic generator, controls and artifact contract; no
+  panel outcome is computed before runner binding.
 - [`SEEDS.json`](SEEDS.json) — pre-outcome deterministic stream custody.
 - [`toolchain/`](toolchain/) — pre-call source/build receipt, exact solver and
   proof-checker executables, hashes, rebuild script and licenses.
