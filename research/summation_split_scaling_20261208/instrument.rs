@@ -77,7 +77,7 @@ fn main() {
         false,
     );
     instrument(
-        "src/cryptanalysis/f4_fp/split_domain/mod.rs",
+        "src/cryptanalysis/f4_fp/split_domain_scaled/mod.rs",
         &Path::new(&out).join("candidate.rs"),
         true,
     );

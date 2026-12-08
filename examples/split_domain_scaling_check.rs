@@ -20,7 +20,7 @@ mod cryptanalysis {
 #[allow(dead_code)]
 #[path = "../research/summation_split_scaling_20261208/baseline.rs"]
 mod baseline;
-#[path = "../src/cryptanalysis/f4_fp/split_domain/mod.rs"]
+#[path = "../src/cryptanalysis/f4_fp/split_domain_scaled/mod.rs"]
 mod candidate;
 #[allow(dead_code)]
 #[path = "../research/summation_split_scaling_20261208/generator.rs"]

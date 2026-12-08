@@ -11,5 +11,5 @@ mod cryptanalysis {
         pub use crypto_lib::cryptanalysis::f4_fp::{f4, reduce, F4Options};
     }
 }
-#[path = "../../src/cryptanalysis/f4_fp/split_domain/mod.rs"]
+#[path = "../../src/cryptanalysis/f4_fp/split_domain_scaled/mod.rs"]
 mod candidate;

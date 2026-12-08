@@ -12,7 +12,7 @@ shift 3
 case "$task_out" in /*) ;; *) echo 'output directory must be absolute' >&2; exit 2;; esac
 for task_dir in "$@"; do [ -d "$task_dir" ]; done
 mkdir "$task_out"
-sha256sum -c research/summation_split_scaling_20261208/source.sha256 > "$task_out/source-hash-check.txt"
+sha256sum -c research/summation_split_scaling_20261208/source-scaled.sha256 > "$task_out/source-hash-check.txt"
 printf '%s  %s\n' ad35fa4cc0a5e1bd31bf2a3759ef57cf3261c4bdbcb1a5c049b50d52c634f22a "$task_helper" | sha256sum -c - > "$task_out/helper-hash-check.txt"
 mapfile -t task_dirs < <(rg --files --no-ignore "$@" | rg '\.(rlib|so|a)$' | xargs -r -n1 dirname | sort -u)
 task_search=()

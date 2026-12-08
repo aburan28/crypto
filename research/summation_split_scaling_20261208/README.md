@@ -2,7 +2,7 @@
 
 This producer-written differential replay uses two deterministic S4 systems on the curve `y²=x³+x+1`. For each field 65519 and 4294967291 and width 11, 32, 64, 96, 128, or 160, it generates distinct curve points from the fixed Rust SplitMix64 seed and plants a target from their elliptic sum. The ordered x-coordinate domain is shared across all three variables. The full specification is in `generator.rs`.
 
-`baseline.rs` is the original split-domain implementation with only its grid cap changed to 4,200,000 and its point cap to 600. `examples/split_domain_scaling_check.rs` compares its complete result to the current source module using `Limits::scaled()`; for grids above 200,000 cells it also verifies that the default entry point refuses. The checker links the same field and normalization helpers to both arms. These inputs were previously explored and are not a holdout. [pcc:unverified]
+`baseline.rs` is the original split-domain implementation with its test module omitted, its grid cap changed to 4,200,000, and its point cap to 600. `examples/split_domain_scaling_check.rs` compares its complete result to the current source module using `Limits::scaled()`; for grids above 200,000 cells it also verifies that the default entry point refuses. The checker links the same field and normalization helpers to both arms. These inputs were previously explored and are not a holdout. [pcc:unverified]
 
 Freeze hashes for the checker, both modules, generator, binary, and cached helper before replay. Execute with overflow checks, one Rayon thread, a 512 MiB virtual-memory cap and a 120-second timeout. Preserve output and exit status; any mismatch or unexpected refusal invalidates the replay. This is a correctness comparison, not a timing benchmark.
 
@@ -10,14 +10,16 @@ The local helper library is prebuilt and its complete source provenance is not i
 
 ## Opting in
 
-The existing `basis` API retains its original 200,000-cell and 256-point limits. Callers can explicitly request the larger resource envelope:
+The original `split_domain::basis` and its limits remain unchanged because a sealed historical benchmark records that module's exact source. The separate `split_domain_scaled` module retains the same default bounds and lets callers explicitly request the larger resource envelope:
 
 ```rust
-use crypto_lib::cryptanalysis::f4_fp::split_domain::{basis_with_limits, Limits};
+use crypto_lib::cryptanalysis::f4_fp::split_domain_scaled::{basis_with_limits, Limits};
 let (basis, points) = basis_with_limits(&polynomial, &domains, p, Limits::scaled())?;
 ```
 
 The scaled preset is bounded at 4,200,000 cells per grid or intermediate tensor and 600 solution points. Larger inputs still return an error. The dense symmetry path checks the full coefficient tensor and requires three identical ordered domains, degree shape `[5,5,5]`, at least 100 nonzero coefficients, and width at least 32; all other inputs use the general path. The zero-factor skip applies to interpolation independently of the grid path. The preset can require substantially more memory and work than the default.
+
+The `ic_semaev_gb` example exposes the preset with `SEMAEV_SPLIT_DOMAIN=scaled`. Other values of `SEMAEV_SPLIT_DOMAIN` retain the original behavior.
 
 ## Local replay and algebraic checks
 
@@ -33,7 +35,7 @@ research/summation_split_scaling_20261208/reproduce.sh \
   /absolute/path/to/new/output-directory /absolute/path/to/dependency/build [...]
 ```
 
-The script checks `source.sha256` and the fixed helper hash, compiles Rust with overflow checks, runs the seven unit tests, checks the 12 complete bases, replays the algebraic and mutation checks, and compares instrumented operation counts. It preserves the outputs and binary hashes. `results/reproduction/` records one successful local rerun. Full Cargo compilation was not performed in this local replay.
+The script checks `source-scaled.sha256` and the fixed helper hash, compiles Rust with overflow checks, runs the seven unit tests, checks the 12 complete bases, replays the algebraic and mutation checks, and compares instrumented operation counts. It preserves the outputs and binary hashes. `results/reproduction/` records one successful local rerun. Full Cargo compilation was not performed in this local replay. The earlier `source.sha256` is retained unchanged as raw evidence for the first registered run, before the production module was moved; the implementation bytes themselves are identical.
 
 ## Operation accounting
 
@@ -51,3 +53,5 @@ The script checks `source.sha256` and the fixed helper hash, compiles Rust with 
 For the 528-point case, the grid charge is 60.84% lower and the interpolation charge is 32.54% lower on these inputs. These are producer-written results with unpinned cached helpers and no independent review. [pcc:unverified]
 
 `chart.rs` renders the same `results/count.csv` to SVG, PNG, and PDF using Cairo. For systems with the Cairo development library, build it with `rustc --edition=2021 -C opt-level=2 research/summation_split_scaling_20261208/chart.rs -lcairo -o /tmp/split-scale-chart` and run `/tmp/split-scale-chart research/summation_split_scaling_20261208/results/count.csv /absolute/output/directory`.
+
+A local compatibility check also compiled `ic_semaev_gb.rs` against a small shim exposing the new source module and the cached helper crate. `SEMAEV_SPLIT_DOMAIN=1` and `SEMAEV_SPLIT_DOMAIN=scaled` produced identical non-timing summaries for the `k=6` example; both reported the 20 planted four-sum checks passing and one solution in each domain family. The [default](results/semaev-default-summary.txt) and [scaled](results/semaev-scaled-summary.txt) summaries are retained. This shim is not a complete source-built production crate. [pcc:unverified]
