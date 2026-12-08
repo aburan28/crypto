@@ -62,6 +62,9 @@ Files:
 - [`binary_factorization_panel/ATTEMPT1_FAILURE.md`](binary_factorization_panel/ATTEMPT1_FAILURE.md)
   — implementation-invalid baseline-order stop before enumeration or scoring,
   with a frozen one-defect repair protocol.
+- [`binary_factorization_panel/REPAIR1_IMPLEMENTATION.md`](binary_factorization_panel/REPAIR1_IMPLEMENTATION.md)
+  — source-only shared-order repair and configuration-0 byte regression; the
+  attempt-1 runner remains retired.
 - [`SEEDS.json`](SEEDS.json) — pre-outcome deterministic stream custody.
 - [`toolchain/`](toolchain/) — pre-call source/build receipt, exact solver and
   proof-checker executables, hashes, rebuild script and licenses.
