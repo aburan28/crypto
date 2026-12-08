@@ -86,3 +86,31 @@ the cap, a sixth attempt reuses the same source and dependencies but invokes
 one low-priority job, 10 GiB virtual-memory cap and 900-second timeout. This
 changes optimization of the root library and cannot reproduce or establish
 production performance. [pcc:unverified]
+
+The sixth, root-library `opt-level=0` attempt also failed under the 10 GiB
+virtual-memory cap while creating encoded Rust metadata. Its
+[log](attempt6-build.log), [status](attempt6-exit-status.txt) and
+[resource summary](attempt6-resources.txt) are retained. No library artifact
+was produced. The cap applied to virtual mappings as well as resident memory.
+
+A producer-written [Rust snapshot verifier](verify_snapshot.rs) checked all
+4,458 regular files actually present in the exported source tree against Git
+blobs at the pinned commit. Its [summary](snapshot-check.txt),
+[paths](snapshot-paths.txt), [Git hashes](snapshot-git-hashes.txt), and
+[mutation control](snapshot-mutation.log) are retained. This verifies the
+files present, not that the snapshot contains every input a build may need.
+[pcc:unverified]
+
+A seventh attempt uses the same source and cached dependencies, with optimized
+release settings, but runs inside a temporary user systemd scope rather than a
+virtual-address limit: `MemoryMax=9G`, `MemoryHigh=8G`, `MemorySwapMax=0`,
+`CPUQuota=100%`, one low-priority Cargo job and a 900-second timeout. A small
+scope probe confirmed these effective cgroup settings. This caps actual scoped
+memory and prevents the build from using swap while allowing address mappings;
+it does not alter system-wide settings. [pcc:unverified]
+
+`build-cgroup.sh` reproduces this continuation on an already exported build
+directory, rechecking every present source file first. It needs a user systemd
+manager with delegated memory and CPU controllers. Its outcome is a build
+result, not a timing benchmark. A successful library still needs a separately
+frozen Rust replay and uncontended timing.
