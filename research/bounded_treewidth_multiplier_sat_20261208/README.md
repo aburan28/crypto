@@ -4,12 +4,13 @@ Status: one-bit controls and the 16-model width-two enumeration are complete.
 Semantic normalization disproves model 14's apparent width advantage. The
 seven-gate carry alias does not recur at width three, and the exact guarded
 high-carry factorization adds two operations at equal width. A global binary
-panel now finds one exact XOR association that reduces width-three table work
-from 6,482 to 6,268 at unchanged width. Larger-width scaling remains blocked
-and unclaimed; a semantic-role transfer with deep order and exact resource
-audits is now frozen before either larger width is opened. The merged source
-has a byte-reproducible release runner bound to exactly two width-three calls;
-no role-transfer audit has yet been invoked.
+panel now finds one exact XOR association that reduces the disclosed
+width-three table work from 6,482 to 6,268 at unchanged width. Under the deeper
+4,096-restart audit, the same semantic-role transfer advances more narrowly:
+the pooled exact champion improves from 5,986 to 5,964 operations at width 8,
+and every registered exact resource is nonregressing. Width four is now
+eligible for a separate pre-call receipt; it remains uninvoked, and
+larger-width scaling and family behavior remain unclaimed.
 
 This study tests SAT as a one-time **representation synthesizer** for the
 Boolean multiplier inside prime-field tensor index calculus.  It does not use
