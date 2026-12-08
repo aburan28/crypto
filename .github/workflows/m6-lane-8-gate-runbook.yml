@@ -30,6 +30,21 @@ jobs:
         with:
           fetch-depth: 1
       - uses: dtolnay/rust-toolchain@stable
+      # v78: cache cargo registry+git ~ ~/.cargo keyed by Cargo.lock +
+      # rust-toolchain.toml + every Cargo.toml hash.  Saves ~2-3 min
+      # on Cargo.lock-stable PRs (the registry index + dependency
+      # tarballs don't need re-fetching).  on Cargo.lock-changing
+      # PRs the key misses and only the restore-keys prefix hits;
+      # cache is repopulated transparently.
+      - name: cache cargo registry/git
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock', 'rust-toolchain.toml', '**/Cargo.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-
       - name: cargo-audit install
         # v74: bump cargo-audit ^0.21 -> ^0.23.  cargo-audit 0.21's TOML
         # parser rejects the CVSS version 4.0 fields present in newer
