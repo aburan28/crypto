@@ -21,6 +21,18 @@ let them decide the next action; if work already done is missing from the log,
 write that entry before doing anything else. Never start a new measurement,
 experiment or code change without the previous one recorded and reviewed.
 
+Before each substantive step, briefly log the direction of the work under
+"Decisions made". Record the question or hypothesis, the approach you chose,
+and why the available evidence supports that choice. For a test, include
+the result that would support or change the current direction.
+
+After the step, log the actions actually taken under "What was done". Include
+the relevant commands, files or evidence links, observed outcomes, and what
+you verified. Record failed attempts and blockers under "Errors". When the
+evidence changes the direction, summarize the decision and update "Open
+threads" with the next step. Keep these summaries concise enough for another
+agent to resume the work from the log.
+
 Every entry has four headings:
 
 - What was done (commands, files, features)
