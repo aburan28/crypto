@@ -141,6 +141,10 @@ Files:
   — source-only strict CNF/native census, semantic gadget insertion,
   deterministic two-stage scoring and Git artifact contract; the complete
   command has not been invoked.
+- [`binary_factor_role_transfer/joint_full_adder_rank_rewrite/PRECALL.json`](binary_factor_role_transfer/joint_full_adder_rank_rewrite/PRECALL.json)
+  — pre-outcome binding of merged source, exact SAT/proof toolchain, immutable
+  predecessor evidence, two byte-identical clean release builds and exactly
+  two fresh local calls.
 - [`SEEDS.json`](SEEDS.json) — pre-outcome deterministic stream custody.
 - [`toolchain/`](toolchain/) — pre-call source/build receipt, exact solver and
   proof-checker executables, hashes, rebuild script and licenses.
