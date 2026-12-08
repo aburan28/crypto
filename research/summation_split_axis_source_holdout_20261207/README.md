@@ -60,3 +60,27 @@ checked all 40 field/width cells, domains, coefficient ranges, unique
 monomials and the 195,112 maximum grid size, and rejected a mutated fixture.
 The generator checked each planted relation. No solver has evaluated this
 panel. These are producer checks, not independent review. [pcc:unverified]
+
+## Replay harness preparation
+
+The Rust [replay harness](../../examples/split_domain_axis_source_holdout.rs)
+compares complete results from the pre-reorder baseline source, the linked
+`crypto_lib` production function, and a sibling module compiled from the
+current production source. Matching `too many points for interpolation`
+refusals are recorded as censored; mismatched or other errors fail closed.
+This distinguishes the actual linked function from the sibling source copy,
+which can have different code generation. [pcc:unverified]
+
+For development only, the harness was built with the earlier prebuilt helper
+whose complete source revision is not independently pinned. Ten Rust tests,
+including matched-refusal and error controls, passed with overflow checks;
+direct Clippy passed. On the already inspected 28-case panel, all complete
+bases and digests matched the retained references
+([development output](development-verify.csv)). The fresh 40-case panel has
+not been passed to the harness. The development binary is not a frozen
+performance artifact. [pcc:unverified]
+
+A source-built helper, actual replay binary, fixture hashes, call counts,
+profiling and refusal procedure, and independent verification must still be
+frozen before running the fresh panel. Wall-time comparison also requires the
+repository isolation admission check to pass.
