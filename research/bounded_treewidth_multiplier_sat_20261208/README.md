@@ -16,8 +16,13 @@ before width five. The committed 8,192-order histograms prove that no other
 registered order can rescue the stop; a post-hoc, finite single-relocation
 schedule search then exhausts all 27,889 unique moves. None of 22,551
 structurally eligible orders meets the payload ceiling; the closest reaches
-5,823 bits versus 4,680. Larger-width scaling and family behavior remain
-unclaimed.
+5,823 bits versus 4,680. A complete 16,381-order distance-two suffix census
+then finds eight non-rank survivors, but every one has exact best-balanced
+rank 3 against the unchanged ceiling of 2. The next outcome-free protocol
+targets the one local topology omitted by the earlier panel: a SAT+DRAT and
+independent-native census of full-adder DAGs whose sum and carry share
+intermediates. Larger-width scaling and family behavior remain unclaimed.
+`[pcc:unverified]`
 
 This study tests SAT as a one-time **representation synthesizer** for the
 Boolean multiplier inside prime-field tensor index calculus.  It does not use
@@ -126,6 +131,10 @@ Files:
 - [`binary_factor_role_transfer/payload_relocation/suffix_two_relocation/SUMMARY.json`](binary_factor_role_transfer/payload_relocation/suffix_two_relocation/SUMMARY.json)
   — compact machine-readable corpus, resource/rank distributions, closest
   rank miss, controls and artifact hashes.
+- [`binary_factor_role_transfer/joint_full_adder_rank_rewrite/PROTOCOL.md`](binary_factor_role_transfer/joint_full_adder_rank_rewrite/PROTOCOL.md)
+  — outcome-free exhaustive `K<=5` shared two-output full-adder census with
+  SAT+DRAT completeness, an independent native canonical enumeration, and
+  unchanged w3/w4 structural, exact-resource and separator-rank gates.
 - [`SEEDS.json`](SEEDS.json) — pre-outcome deterministic stream custody.
 - [`toolchain/`](toolchain/) — pre-call source/build receipt, exact solver and
   proof-checker executables, hashes, rebuild script and licenses.
