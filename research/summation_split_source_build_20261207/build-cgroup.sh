@@ -14,8 +14,8 @@ test ! -e "$task_verify"
 test ! -e "$task_root/build-cgroup-$task_label.log"
 rustc --edition=2021 -C opt-level=2 "$task_dir/verify_snapshot.rs" -o "$task_root/verify-snapshot-$task_label"
 "$task_root/verify-snapshot-$task_label" "$task_root/source" 788cf523066f6d2f53445d438d8d4f684cd82fe1 "$task_verify" > "$task_root/snapshot-verification-$task_label.txt"
-task_available=$(awk '/^MemAvailable:/ {print $2}' /proc/meminfo)
-case "$task_available" in ''|*[!0-9]*) echo 'cannot read host memory availability' >&2; exit 125;; esac
+task_available=$(awk '/^MemAvailable:/ {print $2}' /proc/meminfo 2>/dev/null) || task_available=
+case "$task_available" in ''|*[!0-9]*) task_available=0;; esac
 if [ "$task_available" -lt 5242880 ]; then
   printf 'host memory guard: MemAvailable=%s KiB; build not started\n' "$task_available" > "$task_root/memory-guard-$task_label.txt"
   printf '125\n' > "$task_root/exit-status-cgroup-$task_label.txt"
@@ -26,7 +26,7 @@ task_runner=$!
 task_stopped=0
 trap 'systemctl --user stop "$task_unit" 2>/dev/null || kill -TERM "$task_runner" 2>/dev/null || true' INT TERM
 while kill -0 "$task_runner" 2>/dev/null; do
-  task_available=$(awk '/^MemAvailable:/ {print $2}' /proc/meminfo)
+  task_available=$(awk '/^MemAvailable:/ {print $2}' /proc/meminfo 2>/dev/null) || task_available=
   case "$task_available" in ''|*[!0-9]*) task_available=0;; esac
   if [ "$task_available" -lt 5242880 ]; then
     printf 'host memory guard: MemAvailable=%s KiB; stopping %s\n' "${task_available:-unknown}" "$task_unit" > "$task_root/memory-guard-$task_label.txt"
