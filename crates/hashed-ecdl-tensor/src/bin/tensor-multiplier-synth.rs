@@ -30,6 +30,8 @@ const FORMULA_SCHEMA: &str = "isogeny-labs/btms1-formula/v1";
 const HIGH_CARRY_AUDIT_SCHEMA: &str = "isogeny-labs/btms1-high-carry-audit/v1";
 const NORMALIZATION_SCHEMA: &str = "isogeny-labs/btms1-semantic-normalization/v1";
 const PAYLOAD_RELOCATION_SCHEMA: &str = "isogeny-labs/btms1-payload-relocation-rescue/v1";
+const PAYLOAD_SUFFIX_TWO_RELOCATION_SCHEMA: &str =
+    "isogeny-labs/btms1-payload-suffix-two-relocation-rescue/v1";
 const PROOF_CONTROL_SCHEMA: &str = "isogeny-labs/btms1-proof-control/v3";
 const RESUME_PREFIX_SCHEMA: &str = "isogeny-labs/btms1-resume-prefix-verification/v1";
 const ROLE_TRANSFER_SCHEMA: &str = "isogeny-labs/btms1-binary-factor-role-transfer/v1";
@@ -47,6 +49,18 @@ const PAYLOAD_RELOCATION_BASELINE_PEAK_ENTRIES: usize = 6_920;
 const PAYLOAD_RELOCATION_BASELINE_PEAK_PAYLOAD_BITS: u128 = 4_680;
 const PAYLOAD_RELOCATION_BASELINE_MAXIMUM_CANONICAL_RANK: usize = 18;
 const PAYLOAD_RELOCATION_BASELINE_MAXIMUM_BALANCED_RANK: usize = 2;
+const PAYLOAD_SUFFIX_START: usize = 153;
+const PAYLOAD_SUFFIX_EDGES: [u32; 15] = [
+    121, 25, 18, 124, 131, 4, 115, 7, 46, 83, 109, 14, 11, 80, 134,
+];
+const PAYLOAD_RELOCATION_EVIDENCE_DIRECTORY: &str =
+    "research/bounded_treewidth_multiplier_sat_20261208/binary_factor_role_transfer/payload_relocation";
+const PAYLOAD_RELOCATION_REPORT_SHA256: &str =
+    "835be5c6c4a62c9431ede2b40ccf5f999b938e3fcc1eef99ccc9298cb786afc6";
+const PAYLOAD_RELOCATION_STDOUT_SHA256: &str =
+    "61488d90fc5b2944a18d9863d90b03e1207040663b187cdaa2cfea6ff05960b6";
+const PAYLOAD_RELOCATION_SUMMARY_SHA256: &str =
+    "9378b3858c10f33781476e33b47b57352f2c58851a42316d51a2aad725ee7303";
 const MAX_OPERAND_BITS: usize = 8;
 
 type AppResult<T> = Result<T, Box<dyn std::error::Error>>;
@@ -781,6 +795,234 @@ struct PayloadRelocationReport {
     rank_records: Vec<RelocationRankRecord>,
     qualified_orders: usize,
     champion: Option<PayloadRelocationChampion>,
+    verdict: &'static str,
+}
+
+struct PayloadRelocationContext {
+    anchors: PayloadRelocationAnchors,
+    tiny_controls: PayloadRelocationTinyControls,
+    candidate: Candidate,
+    candidate_instance: StrictInstance,
+    candidate_orders: DeterministicOrderAudit,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+struct SuffixTwoRelocation {
+    from1: usize,
+    to1: usize,
+    from2: usize,
+    to2: usize,
+    suffix: Vec<u32>,
+    order: Vec<u32>,
+}
+
+#[derive(Clone, Debug)]
+struct SuffixTwoRelocationCorpus {
+    raw_two_move_tuples: usize,
+    unique_one_relocation_suffixes: usize,
+    unique_at_most_two_suffixes: usize,
+    relocations: Vec<SuffixTwoRelocation>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct SuffixTwoRelocationCorpusControl {
+    suffix_start: usize,
+    prefix_length: usize,
+    suffix: Vec<u32>,
+    prefix_sha256: String,
+    suffix_sha256: String,
+    raw_two_move_tuples: usize,
+    unique_one_relocation_suffixes: usize,
+    unique_at_most_two_suffixes: usize,
+    exact_distance_two_suffixes: usize,
+    corpus_stream_sha256: String,
+    immutable_prefix: bool,
+    smallest_witnesses: bool,
+    anchor_and_one_relocation_excluded: bool,
+    all_orders_are_permutations: bool,
+    passed: bool,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+struct PriorPassedControl {
+    passed: bool,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+struct PriorResourceScreen {
+    final_count: String,
+    peak_live_payload_bits: String,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+struct PriorResourceRecord {
+    resource: PriorResourceScreen,
+    regressions: Vec<String>,
+    passes_nonrank_gate: bool,
+}
+
+#[derive(Debug, Deserialize)]
+struct PriorPayloadRelocationReport {
+    verdict: String,
+    anchors: PriorPassedControl,
+    tiny_controls: PriorPassedControl,
+    raw_moves: usize,
+    unique_moves: usize,
+    relocation_stream_sha256: String,
+    structurally_eligible_orders: usize,
+    resource_stream_sha256: String,
+    resource_records: Vec<PriorResourceRecord>,
+    nonrank_survivors: usize,
+    rank_records: Vec<serde_json::Value>,
+    qualified_orders: usize,
+    champion: Option<serde_json::Value>,
+}
+
+#[derive(Debug, Deserialize)]
+struct PriorSummaryNeighborhood {
+    raw_moves: usize,
+    unique_moves: usize,
+    relocation_stream_sha256: String,
+    structurally_eligible_orders: usize,
+    resource_stream_sha256: String,
+    nonrank_survivors: usize,
+    rank_records: usize,
+    qualified_orders: usize,
+}
+
+#[derive(Debug, Deserialize)]
+struct PriorSummaryResourceRange {
+    minimum: usize,
+    maximum: usize,
+}
+
+#[derive(Debug, Deserialize)]
+struct PriorSummaryEligibleRanges {
+    peak_live_payload_bits: PriorSummaryResourceRange,
+}
+
+#[derive(Debug, Deserialize)]
+struct PriorSummaryResourceGate {
+    payload_pass_count: usize,
+    eligible_ranges: PriorSummaryEligibleRanges,
+}
+
+#[derive(Debug, Deserialize)]
+struct PriorSummaryClosestPayload {
+    tied_orders: usize,
+    peak_live_payload_bits: usize,
+}
+
+#[derive(Debug, Deserialize)]
+struct PriorSummaryArtifacts {
+    report_sha256: String,
+    stdout_sha256: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct PriorPayloadRelocationSummary {
+    verdict: String,
+    neighborhood: PriorSummaryNeighborhood,
+    resource_gate: PriorSummaryResourceGate,
+    closest_payload: PriorSummaryClosestPayload,
+    artifacts: PriorSummaryArtifacts,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct PayloadRelocationPredecessorControl {
+    evidence_directory: &'static str,
+    summary_sha256: String,
+    first_stdout_sha256: String,
+    repeat_stdout_sha256: String,
+    report_sha256: String,
+    stdout_byte_identical: bool,
+    verdict: String,
+    raw_moves: usize,
+    unique_moves: usize,
+    relocation_stream_sha256: String,
+    structurally_eligible_orders: usize,
+    resource_stream_sha256: String,
+    resource_records: usize,
+    nonrank_survivors: usize,
+    rank_records: usize,
+    qualified_orders: usize,
+    universal_payload_failure: bool,
+    minimum_payload_bits: usize,
+    maximum_payload_bits: usize,
+    minimum_payload_tied_orders: usize,
+    passed: bool,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct SuffixTwoRelocationResourceRecord {
+    from1: usize,
+    to1: usize,
+    from2: usize,
+    to2: usize,
+    order_sha256: String,
+    width: usize,
+    exact_table_operations: String,
+    resource: ExactResourceScreen,
+    regressions: Vec<&'static str>,
+    passes_nonrank_gate: bool,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct SuffixTwoRelocationRankRecord {
+    from1: usize,
+    to1: usize,
+    from2: usize,
+    to2: usize,
+    order_sha256: String,
+    width: usize,
+    exact_table_operations: String,
+    resource: ExactResourceSummary,
+    full_audit_sha256: String,
+    regressions: Vec<&'static str>,
+    qualifies: bool,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct SuffixResourceHistogramEntry {
+    final_count: String,
+    scalar_additions: String,
+    scalar_multiplications: String,
+    maximum_coefficient_bits: usize,
+    peak_live_table_entries: usize,
+    peak_live_payload_bits: String,
+    orders: usize,
+}
+
+#[derive(Debug, Serialize)]
+struct PayloadSuffixTwoRelocationChampion {
+    from1: usize,
+    to1: usize,
+    from2: usize,
+    to2: usize,
+    order_sha256: String,
+    exact_table_operations: String,
+    strict_report: StrictReport,
+    resource_audit: ExactResourceAudit,
+}
+
+#[derive(Debug, Serialize)]
+struct PayloadSuffixTwoRelocationReport {
+    schema: &'static str,
+    operand_bits: usize,
+    anchors: PayloadRelocationAnchors,
+    tiny_controls: PayloadRelocationTinyControls,
+    predecessor: PayloadRelocationPredecessorControl,
+    corpus: SuffixTwoRelocationCorpusControl,
+    structural_stream_sha256: String,
+    structural_histogram: Vec<RelocationScoreHistogramEntry>,
+    structurally_eligible_orders: usize,
+    resource_stream_sha256: String,
+    resource_histogram: Vec<SuffixResourceHistogramEntry>,
+    resource_records: Vec<SuffixTwoRelocationResourceRecord>,
+    nonrank_survivors: usize,
+    rank_records: Vec<SuffixTwoRelocationRankRecord>,
+    qualified_orders: usize,
+    champion: Option<PayloadSuffixTwoRelocationChampion>,
     verdict: &'static str,
 }
 
@@ -6375,6 +6617,374 @@ fn single_relocations(order: &[u32]) -> Result<(usize, Vec<SingleRelocation>), S
     Ok((raw_moves, relocations))
 }
 
+fn relocated_order(order: &[u32], from: usize, to: usize) -> Result<Vec<u32>, String> {
+    if from >= order.len() || to >= order.len() || from == to {
+        return Err("relocation must use distinct in-range indices".to_owned());
+    }
+    let mut relocated = order.to_vec();
+    let edge = relocated.remove(from);
+    relocated.insert(to, edge);
+    Ok(relocated)
+}
+
+fn two_relocation_witnesses(
+    suffix: &[u32],
+) -> Result<(usize, BTreeMap<Vec<u32>, (usize, usize, usize, usize)>), String> {
+    if suffix.len() < 2 || suffix.iter().copied().collect::<BTreeSet<_>>().len() != suffix.len() {
+        return Err("two-relocation suffix must be a nontrivial permutation".to_owned());
+    }
+    let moves = suffix
+        .len()
+        .checked_mul(suffix.len() - 1)
+        .ok_or_else(|| "two-relocation move count".to_owned())?;
+    let raw_two_move_tuples = moves
+        .checked_mul(moves)
+        .ok_or_else(|| "two-relocation tuple count".to_owned())?;
+    let mut witnesses = BTreeMap::<Vec<u32>, (usize, usize, usize, usize)>::new();
+    for from1 in 0..suffix.len() {
+        for to1 in 0..suffix.len() {
+            if from1 == to1 {
+                continue;
+            }
+            let first = relocated_order(suffix, from1, to1)?;
+            for from2 in 0..suffix.len() {
+                for to2 in 0..suffix.len() {
+                    if from2 == to2 {
+                        continue;
+                    }
+                    let second = relocated_order(&first, from2, to2)?;
+                    let witness = (from1, to1, from2, to2);
+                    witnesses
+                        .entry(second)
+                        .and_modify(|prior| {
+                            if witness < *prior {
+                                *prior = witness;
+                            }
+                        })
+                        .or_insert(witness);
+                }
+            }
+        }
+    }
+    Ok((raw_two_move_tuples, witnesses))
+}
+
+fn suffix_two_relocations(
+    anchor: &[u32],
+    suffix_start: usize,
+) -> Result<SuffixTwoRelocationCorpus, String> {
+    if suffix_start >= anchor.len()
+        || anchor.iter().copied().collect::<BTreeSet<_>>().len() != anchor.len()
+    {
+        return Err("suffix-two anchor must be a permutation with a nonempty suffix".to_owned());
+    }
+    let prefix = &anchor[..suffix_start];
+    let suffix = &anchor[suffix_start..];
+    let (_, one_relocations) = single_relocations(suffix)?;
+    let mut tested = one_relocations
+        .iter()
+        .map(|relocation| relocation.order.clone())
+        .collect::<BTreeSet<_>>();
+    tested.insert(suffix.to_vec());
+
+    let (raw_two_move_tuples, at_most_two) = two_relocation_witnesses(suffix)?;
+    if !tested.iter().all(|order| at_most_two.contains_key(order)) {
+        return Err("two-relocation corpus does not cover its radius-one subset".to_owned());
+    }
+    let unique_at_most_two_suffixes = at_most_two.len();
+    let mut relocations = at_most_two
+        .into_iter()
+        .filter(|(candidate_suffix, _)| !tested.contains(candidate_suffix))
+        .map(|(candidate_suffix, (from1, to1, from2, to2))| {
+            let mut order = Vec::with_capacity(anchor.len());
+            order.extend_from_slice(prefix);
+            order.extend_from_slice(&candidate_suffix);
+            SuffixTwoRelocation {
+                from1,
+                to1,
+                from2,
+                to2,
+                suffix: candidate_suffix,
+                order,
+            }
+        })
+        .collect::<Vec<_>>();
+    relocations.sort_by_key(|relocation| {
+        (
+            relocation.from1,
+            relocation.to1,
+            relocation.from2,
+            relocation.to2,
+        )
+    });
+    Ok(SuffixTwoRelocationCorpus {
+        raw_two_move_tuples,
+        unique_one_relocation_suffixes: one_relocations.len(),
+        unique_at_most_two_suffixes,
+        relocations,
+    })
+}
+
+fn validate_suffix_two_relocations(
+    anchor: &[u32],
+    suffix_start: usize,
+    corpus: &SuffixTwoRelocationCorpus,
+) -> Result<(), String> {
+    if suffix_start >= anchor.len() {
+        return Err("suffix-two validation boundary".to_owned());
+    }
+    let prefix = &anchor[..suffix_start];
+    let suffix = &anchor[suffix_start..];
+    let anchor_set = anchor.iter().copied().collect::<BTreeSet<_>>();
+    let (_, one_relocations) = single_relocations(suffix)?;
+    let mut tested = one_relocations
+        .iter()
+        .map(|relocation| relocation.order.clone())
+        .collect::<BTreeSet<_>>();
+    tested.insert(suffix.to_vec());
+    let (raw_two_move_tuples, at_most_two) = two_relocation_witnesses(suffix)?;
+    if corpus.raw_two_move_tuples != raw_two_move_tuples
+        || corpus.unique_one_relocation_suffixes != one_relocations.len()
+        || corpus.unique_at_most_two_suffixes != at_most_two.len()
+        || corpus.relocations.len() + tested.len() != at_most_two.len()
+    {
+        return Err("suffix-two corpus accounting".to_owned());
+    }
+    if !corpus.relocations.windows(2).all(|pair| {
+        (pair[0].from1, pair[0].to1, pair[0].from2, pair[0].to2)
+            < (pair[1].from1, pair[1].to1, pair[1].from2, pair[1].to2)
+    }) {
+        return Err("suffix-two witness order".to_owned());
+    }
+    let mut seen = BTreeSet::new();
+    for relocation in &corpus.relocations {
+        let witness = (
+            relocation.from1,
+            relocation.to1,
+            relocation.from2,
+            relocation.to2,
+        );
+        if at_most_two.get(&relocation.suffix) != Some(&witness) {
+            return Err("suffix-two witness is not lexicographically minimal".to_owned());
+        }
+        let first = relocated_order(suffix, relocation.from1, relocation.to1)?;
+        let rebuilt = relocated_order(&first, relocation.from2, relocation.to2)?;
+        if rebuilt != relocation.suffix
+            || tested.contains(&relocation.suffix)
+            || relocation.order.get(..suffix_start) != Some(prefix)
+            || relocation.order.get(suffix_start..) != Some(relocation.suffix.as_slice())
+            || relocation.order.iter().copied().collect::<BTreeSet<_>>() != anchor_set
+            || !seen.insert(relocation.suffix.clone())
+        {
+            return Err("suffix-two order identity or overlap".to_owned());
+        }
+    }
+    Ok(())
+}
+
+fn suffix_two_corpus_control(
+    anchor: &[u32],
+    suffix_start: usize,
+    corpus: &SuffixTwoRelocationCorpus,
+) -> Result<SuffixTwoRelocationCorpusControl, String> {
+    validate_suffix_two_relocations(anchor, suffix_start, corpus)?;
+    let prefix = &anchor[..suffix_start];
+    let suffix = &anchor[suffix_start..];
+    let mut stream = Sha256::new();
+    stream.update(b"BTMS1 payload suffix two relocation corpus v1\0");
+    stream.update((suffix_start as u64).to_le_bytes());
+    stream.update((corpus.raw_two_move_tuples as u64).to_le_bytes());
+    stream.update((corpus.unique_one_relocation_suffixes as u64).to_le_bytes());
+    stream.update((corpus.unique_at_most_two_suffixes as u64).to_le_bytes());
+    stream.update((corpus.relocations.len() as u64).to_le_bytes());
+    for relocation in &corpus.relocations {
+        for index in [
+            relocation.from1,
+            relocation.to1,
+            relocation.from2,
+            relocation.to2,
+        ] {
+            stream.update((index as u64).to_le_bytes());
+        }
+        stream.update((relocation.suffix.len() as u64).to_le_bytes());
+        for &edge in &relocation.suffix {
+            stream.update(edge.to_le_bytes());
+        }
+        stream.update((relocation.order.len() as u64).to_le_bytes());
+        for &edge in &relocation.order {
+            stream.update(edge.to_le_bytes());
+        }
+    }
+    let control = SuffixTwoRelocationCorpusControl {
+        suffix_start,
+        prefix_length: prefix.len(),
+        suffix: suffix.to_vec(),
+        prefix_sha256: serialized_sha256(&prefix).map_err(|error| error.to_string())?,
+        suffix_sha256: serialized_sha256(&suffix).map_err(|error| error.to_string())?,
+        raw_two_move_tuples: corpus.raw_two_move_tuples,
+        unique_one_relocation_suffixes: corpus.unique_one_relocation_suffixes,
+        unique_at_most_two_suffixes: corpus.unique_at_most_two_suffixes,
+        exact_distance_two_suffixes: corpus.relocations.len(),
+        corpus_stream_sha256: format!("{:x}", stream.finalize()),
+        immutable_prefix: true,
+        smallest_witnesses: true,
+        anchor_and_one_relocation_excluded: true,
+        all_orders_are_permutations: true,
+        passed: corpus.raw_two_move_tuples == 44_100
+            && corpus.unique_one_relocation_suffixes == 196
+            && corpus.unique_at_most_two_suffixes == 16_578
+            && corpus.relocations.len() == 16_381,
+    };
+    if !control.passed {
+        return Err("suffix-two frozen corpus mismatch".to_owned());
+    }
+    Ok(control)
+}
+
+fn repository_relative_file(relative: &Path) -> AppResult<PathBuf> {
+    let current = env::current_dir()?;
+    for ancestor in current.ancestors() {
+        let candidate = ancestor.join(relative);
+        if candidate.is_file() {
+            return Ok(candidate);
+        }
+    }
+    Err(app_error(format!(
+        "repository evidence file not found: {}",
+        relative.display()
+    )))
+}
+
+fn payload_relocation_predecessor_control() -> AppResult<PayloadRelocationPredecessorControl> {
+    let evidence_directory = Path::new(PAYLOAD_RELOCATION_EVIDENCE_DIRECTORY);
+    let summary_bytes = fs::read(repository_relative_file(
+        &evidence_directory.join("SUMMARY.json"),
+    )?)?;
+    let first_stdout = fs::read(repository_relative_file(
+        &evidence_directory.join("results/first.stdout"),
+    )?)?;
+    let repeat_stdout = fs::read(repository_relative_file(
+        &evidence_directory.join("results/repeat.stdout"),
+    )?)?;
+    let report_bytes = first_stdout
+        .strip_suffix(b"\n")
+        .ok_or_else(|| app_error("predecessor stdout lacks its single trailing newline"))?;
+    let summary: PriorPayloadRelocationSummary = serde_json::from_slice(&summary_bytes)?;
+    let report: PriorPayloadRelocationReport = serde_json::from_slice(report_bytes)?;
+    let summary_sha256 = hex_digest(&summary_bytes);
+    let first_stdout_sha256 = hex_digest(&first_stdout);
+    let repeat_stdout_sha256 = hex_digest(&repeat_stdout);
+    let report_sha256 = hex_digest(report_bytes);
+    let payloads = report
+        .resource_records
+        .iter()
+        .map(|record| record.resource.peak_live_payload_bits.parse::<usize>())
+        .collect::<Result<Vec<_>, _>>()?;
+    let minimum_payload_bits = payloads
+        .iter()
+        .copied()
+        .min()
+        .ok_or_else(|| app_error("predecessor resource records are empty"))?;
+    let maximum_payload_bits = payloads
+        .iter()
+        .copied()
+        .max()
+        .ok_or_else(|| app_error("predecessor resource records are empty"))?;
+    let minimum_payload_tied_orders = payloads
+        .iter()
+        .filter(|&&payload| payload == minimum_payload_bits)
+        .count();
+    let universal_payload_failure = report.resource_records.len()
+        == report.structurally_eligible_orders
+        && report.resource_records.iter().all(|record| {
+            record.resource.final_count == "256"
+                && !record.passes_nonrank_gate
+                && record
+                    .regressions
+                    .iter()
+                    .any(|regression| regression == "PEAK_LIVE_PAYLOAD_BITS")
+        });
+    let stdout_byte_identical = first_stdout == repeat_stdout;
+    let passed = summary_sha256 == PAYLOAD_RELOCATION_SUMMARY_SHA256
+        && first_stdout_sha256 == PAYLOAD_RELOCATION_STDOUT_SHA256
+        && repeat_stdout_sha256 == PAYLOAD_RELOCATION_STDOUT_SHA256
+        && report_sha256 == PAYLOAD_RELOCATION_REPORT_SHA256
+        && stdout_byte_identical
+        && report.verdict == "RESOURCE_NEIGHBORHOOD_EXHAUSTED"
+        && report.anchors.passed
+        && report.tiny_controls.passed
+        && report.raw_moves == 28_056
+        && report.unique_moves == 27_889
+        && report.relocation_stream_sha256
+            == "5585ec5940164af330f71964d9ebbfbe4cec0c66e8689b4c75844229f18ec6e2"
+        && report.structurally_eligible_orders == 22_551
+        && report.resource_stream_sha256
+            == "0a22cda147e78d83819566a02173a79fc2e199dd3788cfeddd08f5bd4c45784d"
+        && report.nonrank_survivors == 0
+        && report.rank_records.is_empty()
+        && report.qualified_orders == 0
+        && report.champion.is_none()
+        && universal_payload_failure
+        && minimum_payload_bits == 5_823
+        && maximum_payload_bits == 7_103
+        && minimum_payload_tied_orders == 13
+        && summary.verdict == report.verdict
+        && summary.neighborhood.raw_moves == report.raw_moves
+        && summary.neighborhood.unique_moves == report.unique_moves
+        && summary.neighborhood.relocation_stream_sha256 == report.relocation_stream_sha256
+        && summary.neighborhood.structurally_eligible_orders == report.structurally_eligible_orders
+        && summary.neighborhood.resource_stream_sha256 == report.resource_stream_sha256
+        && summary.neighborhood.nonrank_survivors == report.nonrank_survivors
+        && summary.neighborhood.rank_records == report.rank_records.len()
+        && summary.neighborhood.qualified_orders == report.qualified_orders
+        && summary.resource_gate.payload_pass_count == 0
+        && summary
+            .resource_gate
+            .eligible_ranges
+            .peak_live_payload_bits
+            .minimum
+            == minimum_payload_bits
+        && summary
+            .resource_gate
+            .eligible_ranges
+            .peak_live_payload_bits
+            .maximum
+            == maximum_payload_bits
+        && summary.closest_payload.tied_orders == minimum_payload_tied_orders
+        && summary.closest_payload.peak_live_payload_bits == minimum_payload_bits
+        && summary.artifacts.report_sha256 == report_sha256
+        && summary.artifacts.stdout_sha256 == first_stdout_sha256;
+    let control = PayloadRelocationPredecessorControl {
+        evidence_directory: PAYLOAD_RELOCATION_EVIDENCE_DIRECTORY,
+        summary_sha256,
+        first_stdout_sha256,
+        repeat_stdout_sha256,
+        report_sha256,
+        stdout_byte_identical,
+        verdict: report.verdict,
+        raw_moves: report.raw_moves,
+        unique_moves: report.unique_moves,
+        relocation_stream_sha256: report.relocation_stream_sha256,
+        structurally_eligible_orders: report.structurally_eligible_orders,
+        resource_stream_sha256: report.resource_stream_sha256,
+        resource_records: report.resource_records.len(),
+        nonrank_survivors: report.nonrank_survivors,
+        rank_records: report.rank_records.len(),
+        qualified_orders: report.qualified_orders,
+        universal_payload_failure,
+        minimum_payload_bits,
+        maximum_payload_bits,
+        minimum_payload_tied_orders,
+        passed,
+    };
+    if !control.passed {
+        return Err(app_error(
+            "predecessor payload-relocation evidence mismatch",
+        ));
+    }
+    Ok(control)
+}
+
 fn compare_qualified_relocations(
     left_width: usize,
     left_operations: u128,
@@ -6749,18 +7359,7 @@ fn command_binary_factor_role_transfer(arguments: &[String]) -> AppResult<()> {
     Ok(())
 }
 
-fn command_payload_relocation_rescue(arguments: &[String]) -> AppResult<()> {
-    let output_directory = PathBuf::from(
-        arguments
-            .get(2)
-            .ok_or_else(|| app_error("missing payload relocation output directory"))?,
-    );
-    if output_directory.exists() && fs::read_dir(&output_directory)?.next().is_some() {
-        return Err(app_error(
-            "payload relocation output directory is not empty",
-        ));
-    }
-
+fn payload_relocation_context(output_directory: &Path) -> AppResult<PayloadRelocationContext> {
     let tiny_controls = payload_relocation_tiny_controls()?;
     let operand_bits = PAYLOAD_RELOCATION_OPERAND_BITS;
     let raw_baseline = registered_control(operand_bits).map_err(app_error)?;
@@ -6793,7 +7392,7 @@ fn command_payload_relocation_rescue(arguments: &[String]) -> AppResult<()> {
         detected: true,
     };
 
-    fs::create_dir_all(&output_directory)?;
+    fs::create_dir_all(output_directory)?;
     let baseline_path = output_directory.join("baseline-candidate.json");
     let candidate_path = output_directory.join("candidate.json");
     let mutation_path = output_directory.join("mutation.json");
@@ -6947,7 +7546,35 @@ fn command_payload_relocation_rescue(arguments: &[String]) -> AppResult<()> {
     if !anchors.passed {
         return Err(app_error("payload relocation frozen anchor mismatch"));
     }
+    Ok(PayloadRelocationContext {
+        anchors,
+        tiny_controls,
+        candidate,
+        candidate_instance,
+        candidate_orders,
+    })
+}
 
+fn command_payload_relocation_rescue(arguments: &[String]) -> AppResult<()> {
+    let output_directory = PathBuf::from(
+        arguments
+            .get(2)
+            .ok_or_else(|| app_error("missing payload relocation output directory"))?,
+    );
+    if output_directory.exists() && fs::read_dir(&output_directory)?.next().is_some() {
+        return Err(app_error(
+            "payload relocation output directory is not empty",
+        ));
+    }
+
+    let PayloadRelocationContext {
+        anchors,
+        tiny_controls,
+        candidate,
+        candidate_instance,
+        candidate_orders,
+    } = payload_relocation_context(&output_directory)?;
+    let operand_bits = PAYLOAD_RELOCATION_OPERAND_BITS;
     let (raw_moves, relocations) =
         single_relocations(&candidate_orders.pooled_champion.order).map_err(app_error)?;
     if raw_moves != 28_056 || relocations.len() != 27_889 {
@@ -7132,6 +7759,260 @@ fn command_payload_relocation_rescue(arguments: &[String]) -> AppResult<()> {
     Ok(())
 }
 
+fn command_payload_suffix_two_relocation_rescue(arguments: &[String]) -> AppResult<()> {
+    let output_directory = PathBuf::from(
+        arguments
+            .get(2)
+            .ok_or_else(|| app_error("missing payload suffix-two output directory"))?,
+    );
+    if output_directory.exists() && fs::read_dir(&output_directory)?.next().is_some() {
+        return Err(app_error(
+            "payload suffix-two output directory is not empty",
+        ));
+    }
+
+    let predecessor = payload_relocation_predecessor_control()?;
+    let PayloadRelocationContext {
+        anchors,
+        tiny_controls,
+        candidate,
+        candidate_instance,
+        candidate_orders,
+    } = payload_relocation_context(&output_directory)?;
+    let anchor = &candidate_orders.pooled_champion.order;
+    if anchor.len() != 168
+        || anchor.get(PAYLOAD_SUFFIX_START..) != Some(PAYLOAD_SUFFIX_EDGES.as_slice())
+    {
+        return Err(app_error("payload suffix-two frozen suffix mismatch"));
+    }
+    let corpus = suffix_two_relocations(anchor, PAYLOAD_SUFFIX_START).map_err(app_error)?;
+    let corpus_control =
+        suffix_two_corpus_control(anchor, PAYLOAD_SUFFIX_START, &corpus).map_err(app_error)?;
+
+    let mut structural_histogram = BTreeMap::<(usize, u128), usize>::new();
+    let mut structural_stream = Sha256::new();
+    structural_stream.update(b"BTMS1 payload suffix two relocation structural stream v1\0");
+    structural_stream.update(corpus_control.corpus_stream_sha256.as_bytes());
+    structural_stream.update((corpus.relocations.len() as u64).to_le_bytes());
+    let mut eligible = Vec::<(SuffixTwoRelocation, usize, u128)>::new();
+    for relocation in corpus.relocations {
+        let width = width_of_order(&candidate_instance.strict, &relocation.order)
+            .ok_or_else(|| app_error("payload suffix-two order permutation"))?;
+        let operations = exact_table_operations(&candidate_instance.strict, &relocation.order)
+            .map_err(app_error)?;
+        *structural_histogram.entry((width, operations)).or_default() += 1;
+        for index in [
+            relocation.from1,
+            relocation.to1,
+            relocation.from2,
+            relocation.to2,
+        ] {
+            structural_stream.update((index as u64).to_le_bytes());
+        }
+        structural_stream.update((width as u64).to_le_bytes());
+        structural_stream.update(operations.to_le_bytes());
+        if payload_structurally_eligible(width, operations) {
+            eligible.push((relocation, width, operations));
+        }
+    }
+    let structural_stream_sha256 = format!("{:x}", structural_stream.finalize());
+    let structural_histogram = structural_histogram
+        .into_iter()
+        .map(
+            |((width, exact_table_operations), orders)| RelocationScoreHistogramEntry {
+                width,
+                exact_table_operations: exact_table_operations.to_string(),
+                orders,
+            },
+        )
+        .collect::<Vec<_>>();
+    let structurally_eligible_orders = eligible.len();
+
+    let mut resource_stream = Sha256::new();
+    resource_stream.update(b"BTMS1 payload suffix two relocation resource stream v1\0");
+    resource_stream.update((structurally_eligible_orders as u64).to_le_bytes());
+    let mut resource_histogram =
+        BTreeMap::<(String, String, String, usize, usize, String), usize>::new();
+    let mut resource_records = Vec::with_capacity(structurally_eligible_orders);
+    let mut survivors = Vec::<(SuffixTwoRelocation, usize, u128, ExactResourceScreen)>::new();
+    for (relocation, width, operations) in eligible {
+        let mut meter = role_audit_meter();
+        let resource = exact_resource_screen(
+            &candidate_instance.canonical,
+            &relocation.order,
+            width,
+            &mut meter,
+        )?;
+        *resource_histogram
+            .entry((
+                resource.final_count.clone(),
+                resource.scalar_additions.clone(),
+                resource.scalar_multiplications.clone(),
+                resource.maximum_coefficient_bits,
+                resource.peak_live_table_entries,
+                resource.peak_live_payload_bits.clone(),
+            ))
+            .or_default() += 1;
+        let regressions = payload_screen_regressions(&resource);
+        let passes_nonrank_gate = regressions.is_empty();
+        let record = SuffixTwoRelocationResourceRecord {
+            from1: relocation.from1,
+            to1: relocation.to1,
+            from2: relocation.from2,
+            to2: relocation.to2,
+            order_sha256: serialized_sha256(&relocation.order).map_err(app_error)?,
+            width,
+            exact_table_operations: operations.to_string(),
+            resource: resource.clone(),
+            regressions,
+            passes_nonrank_gate,
+        };
+        let record_bytes = serde_json::to_vec(&record)?;
+        resource_stream.update((record_bytes.len() as u64).to_le_bytes());
+        resource_stream.update(&record_bytes);
+        if passes_nonrank_gate {
+            survivors.push((relocation, width, operations, resource));
+        }
+        resource_records.push(record);
+    }
+    let resource_stream_sha256 = format!("{:x}", resource_stream.finalize());
+    let resource_histogram = resource_histogram
+        .into_iter()
+        .map(
+            |(
+                (
+                    final_count,
+                    scalar_additions,
+                    scalar_multiplications,
+                    maximum_coefficient_bits,
+                    peak_live_table_entries,
+                    peak_live_payload_bits,
+                ),
+                orders,
+            )| SuffixResourceHistogramEntry {
+                final_count,
+                scalar_additions,
+                scalar_multiplications,
+                maximum_coefficient_bits,
+                peak_live_table_entries,
+                peak_live_payload_bits,
+                orders,
+            },
+        )
+        .collect::<Vec<_>>();
+    let nonrank_survivors = survivors.len();
+
+    let mut rank_records = Vec::with_capacity(nonrank_survivors);
+    let mut best: Option<(SuffixTwoRelocation, usize, u128, ExactResourceAudit)> = None;
+    let mut qualified_orders = 0usize;
+    for (relocation, width, operations, screen) in survivors {
+        let mut meter = role_audit_meter();
+        let audit = exact_resource_audit(
+            &candidate_instance.canonical,
+            &relocation.order,
+            width,
+            &mut meter,
+        )?;
+        if ExactResourceScreen::from(&audit) != screen {
+            return Err(app_error("payload suffix-two screen/full divergence"));
+        }
+        let regressions = payload_full_regressions(&audit);
+        let qualifies = regressions.is_empty();
+        let full_audit_sha256 = serialized_sha256(&audit).map_err(app_error)?;
+        let order_sha256 = serialized_sha256(&relocation.order).map_err(app_error)?;
+        rank_records.push(SuffixTwoRelocationRankRecord {
+            from1: relocation.from1,
+            to1: relocation.to1,
+            from2: relocation.from2,
+            to2: relocation.to2,
+            order_sha256,
+            width,
+            exact_table_operations: operations.to_string(),
+            resource: ExactResourceSummary::from(&audit),
+            full_audit_sha256,
+            regressions,
+            qualifies,
+        });
+        if qualifies {
+            qualified_orders += 1;
+            let replace = best.as_ref().is_none_or(
+                |(best_relocation, best_width, best_operations, best_audit)| {
+                    compare_qualified_relocations(
+                        width,
+                        operations,
+                        &relocation.order,
+                        &audit,
+                        *best_width,
+                        *best_operations,
+                        &best_relocation.order,
+                        best_audit,
+                    )
+                    .is_lt()
+                },
+            );
+            if replace {
+                best = Some((relocation, width, operations, audit));
+            }
+        }
+    }
+
+    let champion = if let Some((relocation, width, operations, resource_audit)) = best {
+        let strict_report = candidate.strict_report_for_order(
+            &candidate_instance,
+            relocation.order.clone(),
+            (operations as f64).log2(),
+        )?;
+        if strict_report.strict_width != width
+            || strict_report.strict_table_operations_exact != operations
+        {
+            return Err(app_error("payload suffix-two champion strict replay"));
+        }
+        Some(PayloadSuffixTwoRelocationChampion {
+            from1: relocation.from1,
+            to1: relocation.to1,
+            from2: relocation.from2,
+            to2: relocation.to2,
+            order_sha256: serialized_sha256(&relocation.order).map_err(app_error)?,
+            exact_table_operations: operations.to_string(),
+            strict_report,
+            resource_audit,
+        })
+    } else {
+        None
+    };
+    let verdict = if qualified_orders > 0 {
+        "ADVANCE_SUFFIX_TWO_RELOCATION"
+    } else if structurally_eligible_orders == 0 {
+        "STRUCTURAL_SUFFIX_EXHAUSTED"
+    } else if nonrank_survivors == 0 {
+        "RESOURCE_SUFFIX_EXHAUSTED"
+    } else {
+        "RANK_SUFFIX_EXHAUSTED"
+    };
+    let report = PayloadSuffixTwoRelocationReport {
+        schema: PAYLOAD_SUFFIX_TWO_RELOCATION_SCHEMA,
+        operand_bits: PAYLOAD_RELOCATION_OPERAND_BITS,
+        anchors,
+        tiny_controls,
+        predecessor,
+        corpus: corpus_control,
+        structural_stream_sha256,
+        structural_histogram,
+        structurally_eligible_orders,
+        resource_stream_sha256,
+        resource_histogram,
+        resource_records,
+        nonrank_survivors,
+        rank_records,
+        qualified_orders,
+        champion,
+        verdict,
+    };
+    write_json(&output_directory.join("report.json"), &report)?;
+    println!("{}", serde_json::to_string_pretty(&report)?);
+    Ok(())
+}
+
 fn command_high_carry_audit(arguments: &[String]) -> AppResult<()> {
     let operand_bits = parse_usize(arguments.get(2), "operand bits")?;
     if operand_bits < 2 {
@@ -7276,7 +8157,7 @@ fn command_high_carry_audit(arguments: &[String]) -> AppResult<()> {
 }
 
 fn usage() -> &'static str {
-    "usage:\n  tensor-multiplier-synth initial <w>\n  tensor-multiplier-synth control <w> <out-dir>\n  tensor-multiplier-synth emit <w> <k> <initial|comma-samples> <out-dir>\n  tensor-multiplier-synth decode <w> <k> <initial|comma-samples> <model> <candidate.json>\n  tensor-multiplier-synth proof-control <formula.cnf> <proof.drat> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth enumerate-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth verify-resume-prefix <w> <k> <prior-dir> <SEEDS.json> <report.json>\n  tensor-multiplier-synth resume-enumeration <w> <k> <prior-dir> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth solve-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth replay <candidate.json> <strict-report.json>\n  tensor-multiplier-synth normalize <candidate.json> <normalized.json> <report.json>\n  tensor-multiplier-synth carry-alias-audit <w> <out-dir>\n  tensor-multiplier-synth high-carry-audit <w> <out-dir>\n  tensor-multiplier-synth binary-factorization-panel <out-dir>\n  tensor-multiplier-synth binary-factor-role-transfer-audit <w> <out-dir>\n  tensor-multiplier-synth payload-relocation-rescue <out-dir>"
+    "usage:\n  tensor-multiplier-synth initial <w>\n  tensor-multiplier-synth control <w> <out-dir>\n  tensor-multiplier-synth emit <w> <k> <initial|comma-samples> <out-dir>\n  tensor-multiplier-synth decode <w> <k> <initial|comma-samples> <model> <candidate.json>\n  tensor-multiplier-synth proof-control <formula.cnf> <proof.drat> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth enumerate-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth verify-resume-prefix <w> <k> <prior-dir> <SEEDS.json> <report.json>\n  tensor-multiplier-synth resume-enumeration <w> <k> <prior-dir> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth solve-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth replay <candidate.json> <strict-report.json>\n  tensor-multiplier-synth normalize <candidate.json> <normalized.json> <report.json>\n  tensor-multiplier-synth carry-alias-audit <w> <out-dir>\n  tensor-multiplier-synth high-carry-audit <w> <out-dir>\n  tensor-multiplier-synth binary-factorization-panel <out-dir>\n  tensor-multiplier-synth binary-factor-role-transfer-audit <w> <out-dir>\n  tensor-multiplier-synth payload-relocation-rescue <out-dir>\n  tensor-multiplier-synth payload-suffix-two-relocation-rescue <out-dir>"
 }
 
 fn run() -> AppResult<()> {
@@ -7307,6 +8188,9 @@ fn run() -> AppResult<()> {
         }
         Some("payload-relocation-rescue") if arguments.len() == 3 => {
             command_payload_relocation_rescue(&arguments)
+        }
+        Some("payload-suffix-two-relocation-rescue") if arguments.len() == 3 => {
+            command_payload_suffix_two_relocation_rescue(&arguments)
         }
         _ => Err(app_error(usage())),
     }
@@ -7665,6 +8549,10 @@ mod tests {
             serialized_sha256(&candidate_orders).unwrap(),
             "2d7e2cf389ecf5ddcf735c1787607f449eb4da3f595a74a72bbd76ce9f1aedbc"
         );
+        assert_eq!(
+            &candidate_orders.pooled_champion.order[PAYLOAD_SUFFIX_START..],
+            PAYLOAD_SUFFIX_EDGES.as_slice()
+        );
 
         let mut baseline_resource_meter = role_audit_meter();
         let baseline_resource = exact_resource_audit(
@@ -7740,6 +8628,83 @@ mod tests {
         assert!(payload_structurally_eligible(12, 72_541));
         assert!(!payload_structurally_eligible(12, 72_542));
         assert!(!payload_structurally_eligible(13, 1));
+    }
+
+    #[test]
+    fn suffix_two_relocation_corpus_is_complete_and_deterministic() {
+        let mut anchor = (1_000u32..1_153u32).collect::<Vec<_>>();
+        anchor.extend_from_slice(&PAYLOAD_SUFFIX_EDGES);
+        let first = suffix_two_relocations(&anchor, PAYLOAD_SUFFIX_START).unwrap();
+        let second = suffix_two_relocations(&anchor, PAYLOAD_SUFFIX_START).unwrap();
+        assert_eq!(first.raw_two_move_tuples, 44_100);
+        assert_eq!(first.unique_one_relocation_suffixes, 196);
+        assert_eq!(first.unique_at_most_two_suffixes, 16_578);
+        assert_eq!(first.relocations.len(), 16_381);
+        assert_eq!(first.relocations, second.relocations);
+        validate_suffix_two_relocations(&anchor, PAYLOAD_SUFFIX_START, &first).unwrap();
+        let first_control =
+            suffix_two_corpus_control(&anchor, PAYLOAD_SUFFIX_START, &first).unwrap();
+        let second_control =
+            suffix_two_corpus_control(&anchor, PAYLOAD_SUFFIX_START, &second).unwrap();
+        assert_eq!(
+            first_control.corpus_stream_sha256,
+            second_control.corpus_stream_sha256
+        );
+        assert_eq!(
+            first_control.corpus_stream_sha256,
+            "2da6f2a95e084f5bb6f9b21f825982a093f84a74b0a458d9a71e6fde353f2ccb"
+        );
+        assert_eq!(first_control.suffix, PAYLOAD_SUFFIX_EDGES);
+        assert!(first_control.immutable_prefix);
+        assert!(first_control.smallest_witnesses);
+        assert!(first_control.anchor_and_one_relocation_excluded);
+        assert!(first_control.all_orders_are_permutations);
+        assert!(first_control.passed);
+    }
+
+    #[test]
+    fn suffix_two_relocation_controls_reject_mutations() {
+        let mut anchor = (1_000u32..1_153u32).collect::<Vec<_>>();
+        anchor.extend_from_slice(&PAYLOAD_SUFFIX_EDGES);
+        let corpus = suffix_two_relocations(&anchor, PAYLOAD_SUFFIX_START).unwrap();
+
+        let mut prefix_mutation = corpus.clone();
+        prefix_mutation.relocations[0].order[0] = prefix_mutation.relocations[0].order[1];
+        assert!(
+            validate_suffix_two_relocations(&anchor, PAYLOAD_SUFFIX_START, &prefix_mutation)
+                .is_err()
+        );
+
+        let mut witness_mutation = corpus.clone();
+        witness_mutation.relocations[0].from1 = witness_mutation.relocations[0].to1;
+        assert!(
+            validate_suffix_two_relocations(&anchor, PAYLOAD_SUFFIX_START, &witness_mutation)
+                .is_err()
+        );
+
+        let mut overlap_mutation = corpus.clone();
+        overlap_mutation.relocations[0].suffix = PAYLOAD_SUFFIX_EDGES.to_vec();
+        overlap_mutation.relocations[0].order[PAYLOAD_SUFFIX_START..]
+            .copy_from_slice(&PAYLOAD_SUFFIX_EDGES);
+        assert!(
+            validate_suffix_two_relocations(&anchor, PAYLOAD_SUFFIX_START, &overlap_mutation)
+                .is_err()
+        );
+        assert!(suffix_two_relocations(&[0, 1, 1, 2], 0).is_err());
+    }
+
+    #[test]
+    fn payload_relocation_predecessor_evidence_replays() {
+        let control = payload_relocation_predecessor_control().unwrap();
+        assert_eq!(control.raw_moves, 28_056);
+        assert_eq!(control.unique_moves, 27_889);
+        assert_eq!(control.structurally_eligible_orders, 22_551);
+        assert_eq!(control.resource_records, 22_551);
+        assert_eq!(control.minimum_payload_bits, 5_823);
+        assert_eq!(control.minimum_payload_tied_orders, 13);
+        assert!(control.stdout_byte_identical);
+        assert!(control.universal_payload_failure);
+        assert!(control.passed);
     }
 
     #[test]
