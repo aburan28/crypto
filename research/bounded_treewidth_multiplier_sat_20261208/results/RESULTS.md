@@ -227,3 +227,16 @@ Verdict: **WIDTH_TWO_ONLY_STOP**. Widths four and five remained unopened under
 the precommitted recurrence gate. The seven-gate circuit is not a recurring
 schoolbook family. Full evidence is in `carry_alias/SUMMARY.json` and
 `carry_alias/RESULTS.md`. `[pcc:unverified]`
+
+## Guarded high-carry factorization stop
+
+The next deterministic successor proved and exhaustively checked the final
+column guard `x AND d => h`, then replaced `MAJ(x,h,d)` by
+`h AND (x OR d)`. Width two normalizes back to the same network. At width
+three, the candidate remains at strict width 8, lower bound 6, 87 edges and
+degree 4, but exact work rises from 6,482 to 6,484 and live gates from 21 to
+22.
+
+Verdict: **REGRESSION_STOP**. The rewrite is exact but not a tensor-cost
+improvement. Widths four and five remained unopened. Full evidence and the
+visual report are in `high_carry_factorization/`. `[pcc:unverified]`
