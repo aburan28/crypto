@@ -121,3 +121,19 @@ hitting the 9 GiB hard limit. The planned adjustment raises only `memory.high`
 to 8,960 MiB (8.75 GiB), keeping the 9 GiB maximum, no-swap setting, CPU
 quota, priority and timeout. The reproduction script starts at the adjusted
 high-water mark; the original run began at 8 GiB. [pcc:unverified]
+
+The seventh attempt stopped with exit 143 after the kernel killed processes in
+its 9 GiB scope. The scope reported `oom-kill` and a 9 GiB memory peak; its
+[status](attempt7-scope-status.txt), [build log](attempt7-build.log),
+[exit status](attempt7-exit-status.txt), and
+[high-water adjustment](attempt7-scope-adjustment.txt) are retained. The
+`time` output was empty because the scoped process was terminated. No
+source-built library was produced. [pcc:unverified]
+
+An eighth attempt is planned with a 10 GiB hard cgroup memory limit and
+9,728 MiB high-water mark, still no swap, one CPU, low priority and the same
+900-second timeout. After attempt seven, the host reported 16 GiB available.
+The maximum limits all processes in this scope and does not alter system-wide
+settings. `build-cgroup.sh` now accepts an existing absolute build directory
+and a unique run label, retaining each attempt's files separately. This is a
+build attempt, not a timing measurement. [pcc:unverified]
