@@ -105,3 +105,23 @@ This is not yet the final representation decision because the protocol allows
 up to 16 fully correct models at the admitted shared width. The current runner
 returns after the first model, so that predeclared enumeration remains an
 implementation gap to close before the lane is exhausted. `[pcc:unverified]`
+
+## `w=2, k=4`: 14-model partial enumeration
+
+Exact remote source `5e5a3ddbfb182294c5503f3074ea2b5f3ae88123`, source tree
+`170788e1...1a8d` and runner SHA-256 `a1262089...7853` were published before
+the call. Every formula contained all 16 multiplication assignments. Fourteen
+distinct complete circuits were blocked and retained before the host
+filesystem filled while creating the model-14 directory; model 14's solver was
+never called.
+
+Model 7 is the partial best. It preserves strict width 5 and 38 edges while
+reducing `log2` table work from the control's 9.9686667932 to 9.9571020416,
+about 0.7984% fewer exact table operations. Its canonical digest is
+`4ae6adc9...96e6`.
+
+Status: **CENSORED_HOST_STORAGE after 14/16 models**. The tiny finite win is
+real within the completed sample, but the bounded search is not yet complete
+and still cannot support scaling or index-calculus claims. Resume may verify
+and import models 0–13, then call only the untouched frozen seeds 14 and 15;
+none of the completed solver calls may be rerun. `[pcc:unverified]`
