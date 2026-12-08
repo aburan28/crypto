@@ -12,7 +12,10 @@ and every registered exact resource is nonregressing. On the untouched
 width-four holdout, exact structural work improves much more strongly
 (72,542→57,640 at width 12), but peak live payload regresses
 (4,680→6,143 bits). The frozen componentwise gate therefore stops the transfer
-before width five. Larger-width scaling and family behavior remain unclaimed.
+before width five. The committed 8,192-order histograms prove that no other
+registered order can rescue the stop; a post-hoc, finite single-relocation
+schedule protocol is frozen next. Larger-width scaling and family behavior
+remain unclaimed.
 
 This study tests SAT as a one-time **representation synthesizer** for the
 Boolean multiplier inside prime-field tensor index calculus.  It does not use
@@ -45,7 +48,7 @@ scores worse at width three, so the tested local carry-rewrite lane is closed.
 The 163-network binary panel finds 19 finite operation improvements; the unique
 best associates partial and incoming carry first and saves 3.30145%. No tested
 binary-MAJ template improves. This is a finite discovery only; width four is
-still unopened.
+now a disclosed failed holdout and width five remains unopened.
 `[pcc:unverified]`
 
 Files:
@@ -89,6 +92,10 @@ Files:
 - [`binary_factor_role_transfer/IMPLEMENTATION.md`](binary_factor_role_transfer/IMPLEMENTATION.md)
   — source-only semantic builder, deterministic deep-order census and exact
   BigUint contraction/rank instrumentation; no transfer command outcome.
+- [`binary_factor_role_transfer/payload_relocation/PROTOCOL.md`](binary_factor_role_transfer/payload_relocation/PROTOCOL.md)
+  — outcome-free post-hoc width-four test of all 27,889 unique single-edge
+  relocations around the failed structural champion, with immutable baseline
+  resource ceilings and full certification of survivors.
 - [`SEEDS.json`](SEEDS.json) — pre-outcome deterministic stream custody.
 - [`toolchain/`](toolchain/) — pre-call source/build receipt, exact solver and
   proof-checker executables, hashes, rebuild script and licenses.
