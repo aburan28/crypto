@@ -1,0 +1,25 @@
+{
+  "schema": "isogeny-labs/btms1-sat-trace-custody/v1",
+  "compression": {
+    "tool": "Zstandard CLI v1.5.7",
+    "arguments": ["-9", "--threads=0", "--no-progress"],
+    "restore_command_shape": "zstd --decompress proof.drat.zst -o proof.drat"
+  },
+  "verification": "each compressed artifact passed zstd -t and was stream-decompressed; its byte count and SHA-256 were required to reproduce the recorded raw artifact before the raw copy was removed",
+  "traces": [
+    {
+      "model": 14,
+      "raw_bytes": 201706209,
+      "raw_sha256": "33a1438c82d7797164f67e8a8ad2b85c03da121d8b51b0cef08d384671167cea",
+      "zstd_bytes": 30983988,
+      "zstd_sha256": "a6c6e5ce040f47be0007facdfb8b46d25b5ce47cec36cce0e43a89e0fd6504c0"
+    },
+    {
+      "model": 15,
+      "raw_bytes": 25026281,
+      "raw_sha256": "cc561cb5bcf41ce331822dd2f0e0dfd6806f631bf04b84ff4a9c9cf51dc6c8e1",
+      "zstd_bytes": 3760136,
+      "zstd_sha256": "bb95315ed7c55eff1f29a97dc95315dd7a27ab031408efeebc4b0d2a40831fbb"
+    }
+  ]
+}

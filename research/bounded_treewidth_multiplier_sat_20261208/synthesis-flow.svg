@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc">
   <title id="title">Bounded-treewidth multiplier synthesis decision flow</title>
-  <desc id="desc">SAT synthesizes a finite multiplier circuit, independent checks validate semantics and the strict tensor-network width, an exact prefix verifier permits only untouched bounded-search calls, held-out scaling gates a family proof, and complete relation accounting is required before advancement.</desc>
+  <desc id="desc">SAT synthesized sixteen finite width-two multiplier circuits. Independent checks found model fourteen at strict width four versus five for the control, while the censored lower endpoint blocks held-out scaling, family proof, and complete relation accounting.</desc>
   <defs>
     <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#334155"/></marker>
     <style>
@@ -9,8 +9,8 @@
   </defs>
   <rect class="bg" width="1200" height="720"/>
   <text class="text head" x="600" y="42" text-anchor="middle">SAT searches the representation once; it does not solve every relation</text>
-  <rect class="status" x="335" y="55" width="530" height="31"/>
-  <text class="text small" x="600" y="76" text-anchor="middle">Current: w=2 models 0–13 replayed; exact resume permits only 14–15</text>
+  <rect class="status" x="285" y="55" width="630" height="31"/>
+  <text class="text small" x="600" y="76" text-anchor="middle">Current: w=2 complete; model 14 width 4 vs control 5; scaling blocked</text>
 
   <rect class="box search" x="55" y="95" width="260" height="130"/>
   <text class="text head" x="185" y="130" text-anchor="middle">BTMS1 synthesis</text>
@@ -49,9 +49,9 @@
 
   <rect class="box gate" x="95" y="500" width="300" height="125"/>
   <text class="text head" x="245" y="536" text-anchor="middle">Held-out w = 4</text>
-  <text class="text small" x="245" y="566" text-anchor="middle">frozen grammar and score</text>
-  <text class="text small" x="245" y="590" text-anchor="middle">requires recurring topology</text>
-  <text class="text small" x="245" y="614" text-anchor="middle">not a family claim</text>
+  <text class="text small" x="245" y="566" text-anchor="middle">blocked by w=2,k=2 timeout</text>
+  <text class="text small" x="245" y="590" text-anchor="middle">normalization control first</text>
+  <text class="text small" x="245" y="614" text-anchor="middle">no family claim</text>
 
   <rect class="box gate" x="455" y="500" width="300" height="125"/>
   <text class="text head" x="605" y="536" text-anchor="middle">Family proof</text>
