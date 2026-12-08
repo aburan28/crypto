@@ -12,14 +12,15 @@ The outcome flow is retained as [editable SVG](b16-outcome-flow.svg) and a
 [run-report PDF](RUN_REPORT.pdf) records the frozen boundary, execution order,
 formula shape, exact truth controls, custody and the pre-solver launch incident.
 
-The successful benchmark record binds the current evidence files and selected
-raw-count metrics. Its one successful `commands` entry is only a post-run
-`gzip -t` custody check, not the scientific launcher. The exact top-level
-scientific invocation, executable and receipt hashes, limits, solver order and
-child command records are retained in the pre-call manifest and evidence tree.
-The earlier invalid record preserves a failed post-run indexing command that
-used inherited G0 paths; no formula generator, solver or grader ran during
-either indexing step.
+The [successful benchmark record](../records/20261208T0244Z-m61-dickson-m5-cnf-b16.json)
+binds 13 raw-count metrics and all 55 current evidence files. Its one
+successful `commands` entry is only a post-run `gzip -t` custody check, not the
+scientific launcher. The exact top-level scientific invocation, executable and
+receipt hashes, limits, solver order and child command records are retained in
+the pre-call manifest and evidence tree. The
+[earlier invalid record](../records/20261208T0243Z-m61-dickson-m5-cnf-b16.json)
+preserves a failed post-run indexing command that used inherited G0 paths; no
+formula generator, solver or grader ran during either indexing step.
 
 The original post-call manifest binds 51 pre-compression artifacts, including
 two large CaDiCaL traces. Git custody replaces those traces with deterministic
