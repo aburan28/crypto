@@ -1,0 +1,43 @@
+{
+  "schema": "isogeny-labs/experiment-seeds/v1",
+  "study": "bounded-treewidth-multiplier-sat-20261208",
+  "frozen_utc": "2026-12-08T06:17:22Z",
+  "master_seed_hex": "50aeee18a1db076a905d23a72acb222a7f33b06dd4c1f9d055f5ef3a39f5da10",
+  "selection": "openssl rand -hex 32, sampled before implementation and before any synthesis outcome",
+  "derivation": {
+    "hash": "sha256",
+    "preimage": "master_seed_bytes || 0x00 || utf8(domain) || le64(field_0) || ... || le64(field_n)",
+    "u64": "first eight digest bytes interpreted little-endian; solver adapters map zero to one",
+    "replay_requirement": "the native runner emits every domain, field tuple, digest and derived value"
+  },
+  "streams": [
+    {
+      "domain": "btms1/cadical/training",
+      "fields": ["operand_bits", "width_bound", "cegis_round", "model_index"],
+      "purpose": "solver seed for w <= 3 cells"
+    },
+    {
+      "domain": "btms1/cadical/heldout",
+      "fields": ["operand_bits", "width_bound", "cegis_round", "model_index"],
+      "purpose": "solver seed for the untouched w = 4 cell"
+    },
+    {
+      "domain": "btms1/elimination-restart/training",
+      "fields": ["operand_bits", "candidate_index", "restart"],
+      "purpose": "strict-BTN elimination-order tie breaking for w <= 3"
+    },
+    {
+      "domain": "btms1/elimination-restart/heldout",
+      "fields": ["operand_bits", "candidate_index", "restart"],
+      "purpose": "strict-BTN elimination-order tie breaking for w = 4"
+    },
+    {
+      "domain": "btms1/mutation",
+      "fields": ["control", "operand_bits", "candidate_index"],
+      "purpose": "deterministic choice of a sensitized gate, model literal or certificate position"
+    }
+  ],
+  "scientific_inputs": "complete multiplication truth tables; no sampled input assignment",
+  "heldout_boundary": "w = 4 is never used to alter the grammar, gate budget, CNF encoding, score or admission rule",
+  "failed_trials": "all SAT, UNSAT, timeout, invalid-model and invalid-proof attempts are retained"
+}
