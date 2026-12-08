@@ -150,3 +150,47 @@ SHA-256 `77b37a60...fc586`. The complete qualification is retained as
 `w2-k4-resume-prefix-qualification.json` (SHA-256
 `a627bce5...ccb07`). Status: **resume prefix admitted; zero new solver calls
 made**. `[pcc:unverified]`
+
+## `w=2, k=4`: terminal 16-model enumeration
+
+Exact pre-call source `c82a5f4174b6e8b423856855d8c79d2c035ca49d`
+and release runner SHA-256 `9ff69997...7c16` were published before the only
+resume invocation. Its native prefix verifier imported models 0 through 13,
+then made exactly the two untouched calls with seed fields `[2,4,0,14]` and
+`[2,4,0,15]`. Both returned SAT. The campaign stopped at the frozen 16-model
+limit with status `MODEL_LIMIT`.
+
+Model 14 is the terminal finite best under the preregistered lexicographic
+score. Exhaustive replay covers all 16 input assignments and independent
+separate-process lowering reproduced the strict report byte for byte. Against
+the registered control it changes:
+
+| quantity | control | model 14 | delta |
+|---|---:|---:|---:|
+| strict width | 5 | 4 | -1 |
+| exact table operations | 1,002 | 826 | -176 (-17.5649%) |
+| strict edges | 38 | 40 | +2 |
+| maximum degree | 4 | 4 | 0 |
+| live nonconstant gates | 8 | 10 | +2 |
+
+Model 14's canonical digest is `828e5418...799a`; its solver wall receipt is
+34,286 ms. Model 15 also replays exactly but scores worse at strict width 6,
+1,318 operations and 40 edges. Both 44-literal complete-circuit blockers are
+all-negative and independently validated.
+
+The two new SAT traces passed `zstd -t`, and streaming decompression reproduced
+their original byte counts and SHA-256 digests before the redundant raw copies
+were removed. `TRACE_CUSTODY.json` records both representations. The complete
+terminal receipt is `w2-k4-enumeration-resume/TERMINAL_RESULT.json`; the frozen
+enumeration summary has SHA-256 `4985bd92...a396`.
+
+A direct circuit read finds a potentially useful carry identity in model 14,
+but also two semantic identity buffers (`MAJ(x,x,x)` and `OR(x,x)`). Therefore
+the observed width drop is not yet evidence of a reusable topology. A
+normalization control must remove those buffers and rescore the exact function
+before any successor family experiment.
+
+Status: **finite structural observation at the model limit**. The original
+`w=2,k=2` timeout remains censored and, under the frozen gates, still blocks
+`w=3` and held-out `w=4`. There is no multiplier-family, scaling,
+index-calculus or complete-cost claim. `[pcc:unverified]`

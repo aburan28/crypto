@@ -1,7 +1,8 @@
 # Bounded-treewidth multiplier synthesis
 
-Status: one-bit controls complete; width-two enumeration retained at 14/16 and
-its exact two-call resume prefix qualified.
+Status: one-bit controls complete; the bounded width-two enumeration reached
+its 16-model limit. Model 14 is the finite best at strict width 4 versus 5 for
+the registered control; larger-width scaling remains blocked.
 
 This study tests SAT as a one-time **representation synthesizer** for the
 Boolean multiplier inside prime-field tensor index calculus.  It does not use
@@ -21,10 +22,13 @@ An UNSAT proof closes only one finite cell of the frozen circuit grammar.  A
 SAT circuit is useful only after exhaustive semantic replay, independent graph
 reconstruction, explicit elimination-order verification, held-out scaling and
 eventual composition into the complete relation network. The admitted one-bit
-controls establish exact shared width 2 only. The partial width-two sample has
-a tiny exact-operation improvement at unchanged strict width, but its bounded
-search and every larger-width scaling gate remain open; no family or
-performance claim exists yet. `[pcc:unverified]`
+controls establish exact shared width 2 only. The completed width-two sample
+contains a strict-width improvement and reduces exact table work from 1,002 to
+826, but the frozen `w=2,k=2` timeout still blocks `w=3` and held-out `w=4`.
+The winning circuit also contains semantic identity buffers that require a
+normalization control before the width drop can be interpreted structurally.
+No family, scaling, index-calculus or performance claim exists yet.
+`[pcc:unverified]`
 
 Files:
 
