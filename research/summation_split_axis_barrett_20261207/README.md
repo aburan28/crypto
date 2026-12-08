@@ -59,3 +59,22 @@ executable, `VALGRIND_LIB` directory and a new run directory. Use the
 repository benchmark recorder and retain all inputs, logs, profiles and
 reports. A clean source build, fresh holdout and isolated wall-time evidence
 are required for a production performance conclusion. [pcc:unverified]
+
+## Observed diagnostic
+
+All 28 full bases matched saved references. Baseline instruction and modeled
+cache repeats matched on every case. The reciprocal loop recorded 12,434,875
+instructions versus 12,795,815 for reordered across the 12 small-field cases
+(2.821% fewer); for the eight larger-field cases it recorded 8,717,618 versus
+6,126,496 (42.294% more). In aggregate over all 20 small cases, it recorded
+21,152,493 versus 18,922,311 instructions. These producer observations do not
+price divisions or establish wall speed, so the candidate was not integrated.
+[pcc:unverified]
+
+The [report](run-20261208T0018Z/report.pdf),
+[results](run-20261208T0018Z/results.csv),
+[raw profiles](run-20261208T0018Z/cases/),
+[verifier](run-20261208T0018Z/verify.rs) and
+[record](../../benchmarks/records/20261208T0018Z-split-domain-axis-barrett.json)
+retain the evidence. The producer-written verifier reconciled 420 case files
+and rejected a mutated result; independent review remains outstanding.
