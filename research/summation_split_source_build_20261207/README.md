@@ -76,3 +76,13 @@ set was 6,896,704 KiB. The host reported 16 GiB available after the compiler
 exited. A fifth attempt permits 10 GiB of virtual address space, retains one
 low-priority job and the 900-second timeout, and will be monitored for impact
 on the shared host. [pcc:unverified]
+
+The fifth release attempt also exceeded its 10 GiB virtual-memory cap; its
+[log](attempt5-build.log), [status](attempt5-exit-status.txt) and
+[resource summary](attempt5-resources.txt) are retained. Peak resident memory
+was 8,884,368 KiB. To seek correctness-only source evidence without raising
+the cap, a sixth attempt reuses the same source and dependencies but invokes
+`cargo rustc --lib --release --no-default-features -- -C opt-level=0`, keeping
+one low-priority job, 10 GiB virtual-memory cap and 900-second timeout. This
+changes optimization of the root library and cannot reproduce or establish
+production performance. [pcc:unverified]
