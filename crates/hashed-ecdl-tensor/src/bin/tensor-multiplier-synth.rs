@@ -541,6 +541,16 @@ fn compare_strict_reports(left: &StrictReport, right: &StrictReport) -> Ordering
         .then_with(|| left.canonical_sha256.cmp(&right.canonical_sha256))
 }
 
+fn best_shared_order(graph: &PrimalGraph) -> Vec<u32> {
+    let min_fill = eliminate_best_of(graph, Heuristic::MinFill, 64);
+    let min_degree = eliminate_best_of(graph, Heuristic::MinDegree, 64);
+    if (min_fill.width, min_fill.log2_cost) <= (min_degree.width, min_degree.log2_cost) {
+        min_fill.order
+    } else {
+        min_degree.order
+    }
+}
+
 fn exact_table_operations(graph: &PrimalGraph, order: &[u32]) -> Result<u128, String> {
     let power = |exponent: usize| {
         1u128
@@ -954,14 +964,7 @@ impl Candidate {
             model_literals: Vec::new(),
         };
         let graph = normalized.shared_graph()?;
-        let min_fill = eliminate_best_of(&graph, Heuristic::MinFill, 64);
-        let min_degree = eliminate_best_of(&graph, Heuristic::MinDegree, 64);
-        normalized.shared_order =
-            if (min_fill.width, min_fill.log2_cost) <= (min_degree.width, min_degree.log2_cost) {
-                min_fill.order
-            } else {
-                min_degree.order
-            };
+        normalized.shared_order = best_shared_order(&graph);
         normalized.validate()?;
         if let Some(difference) = self.first_semantic_difference(&normalized)? {
             return Err(format!(
@@ -1900,7 +1903,7 @@ fn build_panel_candidate(
         model_literals: Vec::new(),
     };
     let graph = candidate.shared_graph()?;
-    candidate.shared_order = eliminate_best_of(&graph, Heuristic::MinFill, 64).order;
+    candidate.shared_order = best_shared_order(&graph);
     candidate.validate()?;
     Ok(BuiltPanelCandidate {
         candidate,
@@ -5651,6 +5654,18 @@ mod tests {
         assert!(majorities.iter().all(|control| {
             control.instances == 3 && control.assignments_per_instance == 8 && control.failures == 0
         }));
+    }
+
+    #[test]
+    fn binary_factor_panel_baseline_rebuild_is_byte_identical() {
+        let baseline = panel_baseline().unwrap();
+        let configurations = panel_configurations();
+        let rebuilt = build_panel_candidate(&baseline, &configurations[0]).unwrap();
+        assert_eq!(rebuilt.candidate, baseline.candidate);
+        assert_eq!(
+            panel_candidate_bytes(&rebuilt.candidate).unwrap(),
+            panel_candidate_bytes(&baseline.candidate).unwrap()
+        );
     }
 
     #[test]
