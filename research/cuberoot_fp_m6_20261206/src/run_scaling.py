@@ -21,7 +21,8 @@ sys.path.insert(0, os.path.dirname(__file__))
 from curve import CurveFp, QRsqrt
 
 
-VERIFIED = '/Volumes/SSD990/llm/tmp/opencode/crypto-d3log/research/cuberoot_fp_m6_20261206/runs/lmfdb_verified_toy_curves.json'
+VERIFIED = os.path.join(os.path.dirname(__file__), '..', 'runs',
+                        'lmfdb_verified_toy_curves.json')
 
 
 def count_qr_in_range(curve, B):
@@ -84,7 +85,8 @@ def main():
         'rows': rows,
         'campaign_scale_note': campaign_note,
     }
-    p = '/Volumes/SSD990/llm/tmp/opencode/crypto-d3log/research/cuberoot_fp_m6_20261206/runs/toy_factor_base_scaling.json'
+    p = os.path.join(os.path.dirname(__file__), '..', 'runs',
+                     'toy_factor_base_scaling.json')
     with open(p, 'w') as fp:
         json.dump(out, fp, indent=2)
     print(f'wrote {p}')

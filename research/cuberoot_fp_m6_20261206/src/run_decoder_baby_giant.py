@@ -36,8 +36,8 @@ from curve import CurveFp, Counter, scalar, point_eq, add
 from solver import build_factor_base
 
 
-VERIFIED = '/Volumes/SSD990/llm/tmp/opencode/crypto-d3log/research/cuberoot_fp_m6_20261206/runs/lmfdb_verified_toy_curves.json'
-RUNS = '/Volumes/SSD990/llm/tmp/opencode/crypto-d3log/research/cuberoot_fp_m6_20261206/runs'
+RUNS = os.path.join(os.path.dirname(__file__), '..', 'runs')
+VERIFIED = os.path.join(RUNS, 'lmfdb_verified_toy_curves.json')
 
 
 def build_pair_table(curve, V, ctr):
