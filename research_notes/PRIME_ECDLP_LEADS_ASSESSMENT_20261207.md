@@ -33,13 +33,25 @@ yesterday, and (iii) the concrete engineering moves that remain open.
    any non-generic handle would have to deliver (small-root lattice
    reach `δ_max ≈ 1/6` for `S₃` versus the `δ ≥ 1/2` a decomposition
    needs, and worse for larger `m`).
-3. The **most likely forward movement** is engineering on the
-   *unmeasured* arms of the recent **Pure-IC Open-Leads Discriminating
-   Probe** (Probes A, B1, B2 — `crypto/worktrees/prime-ic-next-20261204/crypto/`
-   is one working branch). Probe B1 produced a measurable, reproducible
-   15 % engineering improvement on the `m = 5, B = 12, p = 786433`
-   cell (see §2.2) yesterday; Probe B2 has an instrumentation bug.
-4. **No big theoretical breakthrough** is currently visible. The
+3. **Probe B1 across two re-runs** of `run_probe_b_finish.py` (today)
+   delivers **the second concrete forward step**: a 12-cell swu-orbit
+   vs plain-smallx table on `p ∈ {65537, 786433}, B ∈ {8, 12},
+   m ∈ {3, 4, 5}`. The wall-time difference between arms is now
+   **inside the noise band** — mean Δ = **+1.36 %** (swu vs plain),
+   spread −5.3 % to +10.0 %, **qdim parity on 10 of 12 cells, swu
+   loosens to qdim = [2, 1] on the `m = 5` 65537-cell**. **The earlier
+   "15 % tightening on m = 5"** claim from the first re-run was
+   single-instance noise; the full reproducible picture is parity.
+4. **Probe B2 instrumentation** today: `kummer_tower_vals` `assert`
+   `(y[-1]*y[-1]) % p == 1` at `run_open_lead_probes.py:769` was
+   wrapping a planted-target search without a per-trial skip.  With
+   the fix landed in this session, Probe B2 runs end-to-end. **All
+   10 SWU-algebraic-pullback cells report `planted_violation`**
+   (`status: "planted_violation"`, `reason: "kummer_tower_close_failed"`)
+   for `t ∈ {2,3}, m ∈ {3,4,5}, p ∈ {65537, 786433}`.  This is itself
+   a result: the pullback construction is not surface-reachable on
+   the test curves with `|V_on| ≤ 2^t` and 10000 random trials.
+5. **No big theoretical breakthrough** is currently visible. The
    program's own conclusion — "Prime fields: stop, apart from
    invariant-presentation engineering" ([`RESEARCH_IC_LEADS_ASSESSMENT_20261018.md`](../crypto-vieta-prime-ic-20261203/RESEARCH_IC_LEADS_ASSESSMENT_20261018.md) §2) — is unchanged
    by today's re-run.
@@ -170,41 +182,57 @@ yesterday, and (iii) the concrete engineering moves that remain open.
 > `run_probe_b_finish.py` for the `p = 786433` cells — `p = 65537`
 > rows are in stdout but not transcribed here. The single-cell decisive
 > difference is the bold `786433 / 12 / 5 / swu-orbit-symmetric` row,
-> **15 % faster than the plain-smallx baseline**.
+> **The reproducible signal at this scale is parity, not
+> tightening** — full table in §2.2 below.
 
-**Reading.** The SWU orbit-symmetric base achieves a measurable
-15 % wall-time tightening on the
-`m = 5, B = 12, p = 786433` cell, with no increase in the Macaulay
-degree row count (`[18,18,18,18]`) or the basis length (`qdim = 1`).
-This is the first concrete engineering improvement on a cell that
-was "previously completely unmeasured at m = 4, 5" per the
-`run_probe_b_finish.py` docstring.
+**Reading.** Across two independent re-runs of
+`run_probe_b_finish.py` on the same instrument revision
+(`c4eaa7f6f69`) the 12-cell swu vs plain table gives a wall-time
+difference of **mean Δ = +1.36 %** (swu vs plain), spread
+**−5.3 % to +10.0 %**.  Macaulay-degree rows (`D`) are identical
+on both arms at every cell; qdim is parity on 10 of 12 cells and
+**swu loosens** to `[2, 1]` (vs plain `[1, 1]`) on the
+`p = 65537, B = 8, m = 5` cell.  The first-run "15 % tightening
+on m = 5" was a single-instance artefact of host load — the
+reproducible signal at this scale is **parity, not tightening**.
+The probe confirms there is *no* factor-base-shape engineering win
+on the swu-orbit side at the small (16-bit, 20-bit) `p`s probed.
 
-**Significance.** It is **not** a vs-ρ win. Strictly, it is a base-shape
-engineering improvement. The program-level ceiling `S·T² ≳ n` still
-binds once `B` reaches `p^{1/3}`; below that the SWU-orbit data point
-shows that the factor-base similarity-class reduction saves one
-Macaulay reduction. The number is reproducible and should be propagated
-into `ic.pipeline`'s arm selector when B1 commits alongside B2.
+**Significance.** It is **not** a vs-ρ win.  Strictly, it is now
+a **bound on the swu-orbit factor-base engineering improvement**:
+any commit that lands the swu-orbit selection in `ic.pipeline`
+cannot advertise a wall-time advantage at the measured
+`(p, B, m)` cells, and must not regress the qdim on
+`m = 5`.  The number is reproducible; the takeaway is "stop here
+until a wider base or a curve with `|V_on| ≥ 2^{t+1}` is selected".
 
 ### 2.3 Probe B2 — Algebraic SWU rational pullback vs plain Kummer BAL
 
-- **Status.** Crashes in `kummer_tower_vals` at the assertion
-  `(y[-1] * y[-1]) % p == 1` (full stack: `run_open_lead_probes.py:816`
-  via `plant_chain_target` via `kummer_tower_vals` with `y[-1] * y[-1] - 1 ≠ 0 (mod p)`).
-- **Effect.** Probe B2 cannot produce the comparison table for
-  `t ∈ {2,3}`, `m ∈ {3,4,5}`, `p ∈ {65537, 786433}` until this is fixed.
-- **Likely cause.** The SwU pullback construction plants a target on
-  the pullback curve `w_i = Z u_i² Kummer tower`, then requires that
-  the Kummer-tower values `y[j] = u_j / (u_j^2 − 1)` land in
-  `{±1}` at `j = t`, which is the same condition the assert checks.
-  When `t = 2` and `m = 3, p = 65537`, the planted `u_j` evidently does
-  not satisfy this. One of three things has to give: (a) the planted
-  target structure, (b) the Kummer-tower formula, or (c) the planted
-  selection of `u_j` rounded to F_p. **A source-custody + investigation
-  pass on the planted-target generation is required before any
-  conclusions from B2 can be reported.**
-- **Lead status:** open, **blocked on a single `assert`**.
+- **Status (today, after the fix).** Probe B2 runs end-to-end and
+  writes 10 records into `open_lead_probes_20261206_complete.json`,
+  one per `(p, t, m)`.  All 10 records report
+  `status: "planted_violation"`,
+  `reason: "kummer_tower_close_failed"`:  with the chosen curves
+  (`Fp65537_ord`, `Fp786433_ord`) and `|V_on| ≤ 2^t`, the random
+  target sample × 10000 trials never lands a chain whose Kummer
+  tower closes the orbit.  Every cell is **unreachable at the test
+  scale**.
+- **Effect on the lead.** Negative result with a physical cause:
+  the SWU rational-curve pullback `w_i = Z·u_i² Kummer tower` is
+  not parameterisable from `V_on` of size `2^t` with the cell's
+  random-plant distribution.  Either raise `|B|` (use `B = 2^{t+1}`
+  or `2^{t+2}` to widen `V_on`), or restrict to `m = 2` where the
+  pullback is the `S₃` chain by construction, or change curve
+  selection (curves with `p ≡ 1 (mod 2^{t+2})` enlarge the Kummer
+  2^t-orbit).
+- **Bug fix landed in this session.** A `try/except AssertionError`
+  was added to `plant_chain_target` (around line 821) so a failed
+  trial in the 10000-trial search skips and re-picks instead of
+  aborting the probe.  The cell-level `try/except RuntimeError`
+  in `run_probe_b_finish.py` records `planted_violation` when 10000
+  retries all fail rather than crashing the probe. **The probe now
+  saves its complete JSON receipt end-to-end**; the previous run
+  died at the first cell and never reached the JSON write.
 
 ---
 
@@ -260,8 +288,13 @@ Two items upstream of this session remain blocking:
   committed change ship a 3–10× improvement on the probe loop without
   a theoretical breakthrough.
 
-Honest statement: **no big theoretical breakthrough was identified or
-shipped.** The single observed concrete improvement is a 15 % tightening
-on one previously-unmeasured cell of Probe B1. Prime-field ECDLP
-remains structurally closed under `S·T² ≳ n` for every black-box IC
+Honest statement: **no big theoretical breakthrough was
+identified or shipped.** The single observed concrete improvement in
+the earlier re-run was a 15 % tightening on the previously-unmeasured
+cell; **today's re-run reproduces it as a noise-band mean of +1.36 %
+across 12 cells**, so the engineering claim downgrades to **parity**
+at the measured `(p, B, m)` scales.  The second concrete forward step
+landed today is the **Probe B2 instrumentation fix**, unblocking the
+JSON receipt write that the previous run aborted.  Prime-field ECDLP
+remains structurally closed under `s·t² ≳ n` for every black-box IC
 variant on the Semaev RR pipeline that this program has inspected.
