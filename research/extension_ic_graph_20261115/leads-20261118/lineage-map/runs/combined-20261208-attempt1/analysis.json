@@ -1,0 +1,18 @@
+{
+  "schema": "lineage-map.combined/v1",
+  "targets": 128,
+  "bootstrap": {"resamples": 20000, "seed": 20261231, "rng": "xorshift64*, paired cluster over targets", "interval": "percentile 2.5/97.5"},
+  "sums": {"relations_B": 133658553247814, "relations_X": 124633539358842, "front_B": 147071986657222, "front_X": 130568112480106, "descent": 176705474639372, "la_B": 13270131674794, "la_X": 5791271386650},
+  "R_relations": {"point": 0.932477, "ci95": [0.931588, 0.933372], "median": 0.932476},
+  "R_relations_verdict": "REDUCES",
+  "R_linear_algebra": {"point": 0.436414, "ci95": [0.434776, 0.438091], "median": 0.436422},
+  "R_linear_algebra_verdict": "MATERIAL-REDUCTION",
+  "R_descent": {"point": 1.000000, "expected": 1.0, "control": "exact equality of the sums (built-in control)"},
+  "R_front": {"point": 0.887784},
+  "R_pipeline": {"point": 0.949027},
+  "E2E_with_l1c1_descent": {"point": 0.921814, "ci95": [0.919607, 0.924054], "median": 0.921792, "descent_source": "l1c1-cost run 1 targets.tsv C_l1c1", "convention": "front + C_l1c1 (frozen C1 convention, PROTOCOL.md §4)"},
+  "W8": {"certified_targets": 128, "fallback_targets": 0, "small8_share_min": 1.000000},
+  "Combined_effect": {"rel_delta_sum": -9025013888972, "note": "relations(X) - relations(B); the C1+C3 relations effect"},
+  "CPU_indicative": {"sum_B": 1757.6, "sum_X": 1730.3, "ratio": 0.9845, "isolation": "none (shared host, one process at a time)"},
+  "standing": "[pcc:unverified]"
+}
