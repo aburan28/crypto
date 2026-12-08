@@ -205,14 +205,14 @@ fn main() {
     let mut out = String::new();
     out.push_str("{\n");
     out.push_str(&format!("  \"schema\": \"lineage-map.c2-w8/v1\",\n"));
-    out.push_str(&format!("  \"targets\": {n},\n"));
+    out.push_str(&format!("  \"targets\": {},\n", rows.len()));
     out.push_str(&format!("  \"bootstrap\": {{\"resamples\": 20000, \"seed\": {seed}, \"rng\": \"xorshift64*, paired cluster over targets\", \"interval\": \"percentile 2.5/97.5\"}},\n"));
     out.push_str(&format!("  \"sums\": {{\"relations\": {rel_k:.0}, \"front_K\": {front_k:.0}, \"front_W\": {front_w:.0}, \"descent_K\": {desc_k:.0}, \"descent_W\": {desc_w:.0}, \"la_K\": {la_k:.0}, \"la_W\": {la_w:.0}}},\n"));
     out.push_str(&format!("  \"R_linear_algebra\": {{\"point\": {:.6}, \"ci95\": [{la_l:.6}, {la_u:.6}], \"median\": {la_m:.6}}},\n", la_w / la_k));
     out.push_str(&format!("  \"R_linear_algebra_verdict\": \"{verdict}\",\n"));
     out.push_str(&format!("  \"R_relations\": {{\"point\": {:.6}, \"expected\": 1.0, \"control\": \"exact equality of the sums (built-in control, AMENDMENT_2 A7)\"}},\n", rel_w / rel_k));
     out.push_str(&format!("  \"R_front\": {{\"point\": {:.6}}},\n", front_w / front_k));
-    out.push_str(&format!("  \"R_pipeline\": {{\"point\": {:.6}}},\n", (front_w + desc_w) / (front_k + desc_k));
+    out.push_str(&format!("  \"R_pipeline\": {{\"point\": {:.6}}},\n", (front_w + desc_w) / (front_k + desc_k)));
     out.push_str(&format!("  \"E2E_with_l1c1_descent\": {{\"point\": {:.6}, \"ci95\": [{e2e_l:.6}, {e2e_u:.6}], \"median\": {e2e_m:.6}, \"descent_source\": \"l1c1-cost run 1 targets.tsv C_l1c1\"}},\n", e2e_w / e2e_k));
     out.push_str(&format!("  \"W8\": {{\"certified_targets\": {certified}, \"fallback_targets\": {}, \"la_delta_sum\": {la_delta:.0}, \"small8_share_min\": {min_share:.6}, \"small8_share_mean\": {mean_share:.6}}},\n", rows.len() - certified));
     out.push_str(&format!("  \"CPU_indicative\": {{\"sum_K\": {cpu_k:.1}, \"sum_W\": {cpu_w:.1}, \"ratio\": {:.4}, \"isolation\": \"none (shared host, one process at a time)\"}},\n", cpu_w / cpu_k));
