@@ -30,9 +30,11 @@ use crypto_lib::prime_hyperelliptic::rational_cover::{
     PrimeGenus3QuadraticCoverError, PrimeGenus3QuadraticCoverP,
 };
 use crypto_lib::prime_hyperelliptic::{
-    prime_proof_evidence, prime_proof_status, PrimeEdwardsModelP, PrimeEdwardsQuadraticCoverP,
-    PrimeMontgomeryQuadraticCoverP, PrimeProofStatus, PrimeQuadraticCoverP, QuadraticCoverK2,
-    QuadraticField,
+    assess_direct_prime_named_subgroup, prime_proof_evidence, prime_proof_status, BalancedDivisorP,
+    CatalogReplayFailure, DirectPrimeNamedSubgroupAssessment, DirectPrimeNamedSubgroupBinding,
+    PrimeEdwardsModelP, PrimeEdwardsQuadraticCoverP, PrimeEllipticPointP,
+    PrimeMontgomeryQuadraticCoverP, PrimeProofStatus, PrimePullPushCertificate,
+    PrimePushPullCertificate, PrimeQuadraticCoverP, QuadraticCoverK2, QuadraticField,
 };
 use num_bigint::BigUint;
 use num_traits::{One, ToPrimitive, Zero};
@@ -137,10 +139,11 @@ fn capabilities() -> Value {
                 "jacobian_arithmetic": "implemented_on_checked_balanced_genus_2_split_sextic_sources_over_admitted_prime_and_quadratic_fields",
                 "target_coordinate_models": "prime_fields: direct_short_weierstrass_plus_checked_montgomery_and_projective_edwards_adapters; exact_quadratic_extensions: direct_short_weierstrass_only",
                 "induced_maps": "direct_short_weierstrass_pullback_and_arbitrary_class_pushforward_over_admitted_prime_and_quadratic_fields; checked_degree_one_montgomery_and_projective_edwards_target_adapters_over_prime_fields_only; admitted_prime_field_companion_quotient_has_exact_map_metadata_plus_bounded_legacy_backend_replay",
-                "subgroup_evidence": "not_verified_by_sweep",
+                "subgroup_evidence": "opt_in_request_v3_exact_registry_named_generated_subgroup_runtime_replay_for_direct_short_weierstrass_prime_targets; other target models and odd extensions remain separate",
                 "implementation": "src/prime_hyperelliptic/cover_transfer.rs",
                 "implementation_paths": [
                     "src/prime_hyperelliptic/cover_transfer.rs",
+                    "src/prime_hyperelliptic/catalog_replay.rs",
                     "src/prime_hyperelliptic/extension_field.rs",
                     "src/prime_hyperelliptic/balanced_k2.rs",
                     "src/prime_hyperelliptic/cover_transfer_k2.rs",
@@ -152,7 +155,7 @@ fn capabilities() -> Value {
                     "src/cryptanalysis/chained_transfer/field.rs",
                     "src/cryptanalysis/genus2_fp.rs"
                 ],
-                "limits": "the geometry checker retains declared odd extensions, while Jacobian arithmetic and induced-transfer runtime support only prime fields and exact recorded quadratic extensions; every odd candidate retains a companion quotient outcome, exact companion geometry requires an admitted prime field, extension fields retain a structured unsupported block, bounded runtime replay requires p<=4096 inside the legacy p<2^31 and rational-Weierstrass-point boundary, and both natural cross composites are zero rather than subgroup transports; higher extension degrees and characteristics outside the accepted deterministic proof range remain structured unsupported for runtime transfer; live subgroup preservation, a solver, and an advantage claim are separate",
+                "limits": "the geometry checker retains declared odd extensions, while Jacobian arithmetic and induced-transfer runtime support only prime fields and exact recorded quadratic extensions; request/v3 replay is currently bound only to direct short-Weierstrass prime-field representations and exact named generated subgroups, not normalized targets or extensions; every odd candidate retains a companion quotient outcome, exact companion geometry requires an admitted prime field, extension fields retain a structured unsupported block, bounded companion runtime replay requires p<=4096 inside the legacy p<2^31 and rational-Weierstrass-point boundary, and both natural cross composites are zero rather than subgroup transports; higher extension degrees and characteristics outside the accepted deterministic proof range remain structured unsupported for runtime transfer; family-wide subgroup preservation, a solver, and an advantage claim are separate",
             },
             {
                 "id": "prime_bielliptic_genus2_atlas_v1",
@@ -744,6 +747,56 @@ fn binary_point_value(point: &BinaryPoint) -> Value {
     }
 }
 
+fn prime_point_value(point: &PrimeEllipticPointP) -> Value {
+    match point {
+        PrimeEllipticPointP::Infinity => json!({"kind": "infinity"}),
+        PrimeEllipticPointP::Affine { x, y } => json!({
+            "kind": "affine",
+            "x": format!("0x{x:x}"),
+            "y": format!("0x{y:x}"),
+        }),
+    }
+}
+
+fn balanced_divisor_value(divisor: &BalancedDivisorP) -> Value {
+    json!({
+        "u": divisor
+            .u
+            .coeffs
+            .iter()
+            .map(|value| format!("0x{value:x}"))
+            .collect::<Vec<_>>(),
+        "v": divisor
+            .v
+            .coeffs
+            .iter()
+            .map(|value| format!("0x{value:x}"))
+            .collect::<Vec<_>>(),
+        "n_plus": divisor.n_plus,
+    })
+}
+
+fn prime_pull_push_value(certificate: &PrimePullPushCertificate) -> Value {
+    json!({
+        "input": prime_point_value(&certificate.input),
+        "pullback": balanced_divisor_value(&certificate.pullback),
+        "pushforward": prime_point_value(&certificate.pushforward),
+        "degree_times_input": prime_point_value(&certificate.twice_input),
+        "identity_holds": certificate.identity_holds,
+    })
+}
+
+fn prime_push_pull_value(certificate: &PrimePushPullCertificate) -> Value {
+    json!({
+        "input": balanced_divisor_value(&certificate.input),
+        "pushforward": prime_point_value(&certificate.pushforward),
+        "pullback": balanced_divisor_value(&certificate.pullback),
+        "deck_transform": balanced_divisor_value(&certificate.deck_transform),
+        "input_plus_deck": balanced_divisor_value(&certificate.input_plus_deck),
+        "identity_holds": certificate.identity_holds,
+    })
+}
+
 fn mumford_value(divisor: &MumfordDivisor) -> Value {
     json!({
         "u": encoded_f2m_polynomial(&divisor.u),
@@ -891,6 +944,175 @@ fn binary_replay_source_manifest() -> Value {
     })
 }
 
+fn prime_replay_source_manifest() -> Value {
+    let sources = [
+        ("Cargo.lock", include_str!("../../Cargo.lock")),
+        ("Cargo.toml", include_str!("../../Cargo.toml")),
+        (
+            "src/bin/curve_cover_check/checker.rs",
+            include_str!("curve_cover_check/checker.rs"),
+        ),
+        (
+            "src/bin/curve_cover_check/models.rs",
+            include_str!("curve_cover_check/models.rs"),
+        ),
+        (
+            "src/bin/curve_cover_check/transfer.rs",
+            include_str!("curve_cover_check/transfer.rs"),
+        ),
+        (
+            "src/bin/curve_transfer_sweep.rs",
+            include_str!("curve_transfer_sweep.rs"),
+        ),
+        (
+            "src/binary_ecc/cover_transfer.rs",
+            include_str!("../binary_ecc/cover_transfer.rs"),
+        ),
+        (
+            "src/binary_ecc/curve.rs",
+            include_str!("../binary_ecc/curve.rs"),
+        ),
+        (
+            "src/binary_ecc/f2m.rs",
+            include_str!("../binary_ecc/f2m.rs"),
+        ),
+        (
+            "src/binary_ecc/hyperelliptic.rs",
+            include_str!("../binary_ecc/hyperelliptic.rs"),
+        ),
+        (
+            "src/binary_ecc/mod.rs",
+            include_str!("../binary_ecc/mod.rs"),
+        ),
+        (
+            "src/binary_ecc/operation_tally.rs",
+            include_str!("../binary_ecc/operation_tally.rs"),
+        ),
+        (
+            "src/binary_ecc/poly_f2m.rs",
+            include_str!("../binary_ecc/poly_f2m.rs"),
+        ),
+        (
+            "src/cryptanalysis/bitops.rs",
+            include_str!("../cryptanalysis/bitops.rs"),
+        ),
+        (
+            "src/cryptanalysis/chained_transfer/bielliptic.rs",
+            include_str!("../cryptanalysis/chained_transfer/bielliptic.rs"),
+        ),
+        (
+            "src/cryptanalysis/chained_transfer/ec.rs",
+            include_str!("../cryptanalysis/chained_transfer/ec.rs"),
+        ),
+        (
+            "src/cryptanalysis/chained_transfer/field.rs",
+            include_str!("../cryptanalysis/chained_transfer/field.rs"),
+        ),
+        (
+            "src/cryptanalysis/chained_transfer/mod.rs",
+            include_str!("../cryptanalysis/chained_transfer/mod.rs"),
+        ),
+        (
+            "src/cryptanalysis/curve_aliases.json",
+            include_str!("../cryptanalysis/curve_aliases.json"),
+        ),
+        (
+            "src/cryptanalysis/curve_id.rs",
+            include_str!("../cryptanalysis/curve_id.rs"),
+        ),
+        (
+            "src/cryptanalysis/ecc2k130_guard.rs",
+            include_str!("../cryptanalysis/ecc2k130_guard.rs"),
+        ),
+        (
+            "src/cryptanalysis/fx_hash.rs",
+            include_str!("../cryptanalysis/fx_hash.rs"),
+        ),
+        (
+            "src/cryptanalysis/genus2_fp.rs",
+            include_str!("../cryptanalysis/genus2_fp.rs"),
+        ),
+        (
+            "src/cryptanalysis/group_op_count.rs",
+            include_str!("../cryptanalysis/group_op_count.rs"),
+        ),
+        (
+            "src/cryptanalysis/mod.rs",
+            include_str!("../cryptanalysis/mod.rs"),
+        ),
+        (
+            "src/cryptanalysis/residual_walk.rs",
+            include_str!("../cryptanalysis/residual_walk.rs"),
+        ),
+        ("src/ct_bignum.rs", include_str!("../ct_bignum.rs")),
+        ("src/gcd/gf2.rs", include_str!("../gcd/gf2.rs")),
+        ("src/gcd/hgcd.rs", include_str!("../gcd/hgcd.rs")),
+        ("src/gcd/mod.rs", include_str!("../gcd/mod.rs")),
+        ("src/gcd/poly.rs", include_str!("../gcd/poly.rs")),
+        ("src/hash/mod.rs", include_str!("../hash/mod.rs")),
+        ("src/hash/sha256.rs", include_str!("../hash/sha256.rs")),
+        ("src/lib.rs", include_str!("../lib.rs")),
+        (
+            "src/prime_hyperelliptic/balanced.rs",
+            include_str!("../prime_hyperelliptic/balanced.rs"),
+        ),
+        (
+            "src/prime_hyperelliptic/catalog_replay.rs",
+            include_str!("../prime_hyperelliptic/catalog_replay.rs"),
+        ),
+        (
+            "src/prime_hyperelliptic/cover_transfer.rs",
+            include_str!("../prime_hyperelliptic/cover_transfer.rs"),
+        ),
+        (
+            "src/prime_hyperelliptic/fp2.rs",
+            include_str!("../prime_hyperelliptic/fp2.rs"),
+        ),
+        (
+            "src/prime_hyperelliptic/fp_poly.rs",
+            include_str!("../prime_hyperelliptic/fp_poly.rs"),
+        ),
+        (
+            "src/prime_hyperelliptic/mod.rs",
+            include_str!("../prime_hyperelliptic/mod.rs"),
+        ),
+        (
+            "src/prime_hyperelliptic/ops.rs",
+            include_str!("../prime_hyperelliptic/ops.rs"),
+        ),
+        (
+            "src/prime_hyperelliptic/primality.rs",
+            include_str!("../prime_hyperelliptic/primality.rs"),
+        ),
+        ("src/utils/mod.rs", include_str!("../utils/mod.rs")),
+    ];
+    let mut framed = Vec::new();
+    let entries = sources
+        .iter()
+        .map(|(path, source)| {
+            framed.extend_from_slice(&(path.len() as u64).to_be_bytes());
+            framed.extend_from_slice(path.as_bytes());
+            framed.extend_from_slice(&(source.len() as u64).to_be_bytes());
+            framed.extend_from_slice(source.as_bytes());
+            json!({
+                "path": path,
+                "bytes": source.len(),
+                "sha256": checker::digest(source.as_bytes()),
+            })
+        })
+        .collect::<Vec<_>>();
+    json!({
+        "schema_version": "curve-transfer-sweep-source-manifest/v1",
+        "scope": "complete repository source and build-pin closure directly exercised by direct-prime request/v3 replay",
+        "ordering": "lexicographic UTF-8 path order",
+        "framing": "u64be(path_bytes)||path||u64be(source_bytes)||source for each entry",
+        "aggregate_sha256": checker::digest(&framed),
+        "entries": entries,
+        "external_dependencies": "exact package versions and registry checksums are pinned by Cargo.lock",
+        "attestation_boundary": "source custody only; compiler, linker, executable bytes, and execution environment are not attested",
+    })
+}
+
 fn binary_runtime_cover(
     model: &checker::Model,
     certificate: &checker::Certificate,
@@ -917,6 +1139,42 @@ fn binary_runtime_cover(
         || certificate.degree != cover.certificate().map_degree
     {
         return Err("runtime binary transfer differs from the verified family certificate".into());
+    }
+    Ok(cover)
+}
+
+fn prime_runtime_cover(
+    model: &checker::Model,
+    certificate: &checker::Certificate,
+) -> Result<PrimeQuadraticCoverP, String> {
+    if model.normalization.is_some() {
+        return Err("direct-prime transfer replay does not accept a normalized target".into());
+    }
+    let checker::Field::Prime(p) = &model.field else {
+        return Err("direct-prime transfer replay requires a prime target field".into());
+    };
+    let coordinate_map = checker::decoded(&certificate.x, &model.field)
+        .map_err(|reason| format!("decode verified coordinate map: {reason}"))?;
+    if coordinate_map.len() != 3
+        || !coordinate_map[1].is_zero()
+        || coordinate_map[2] != BigUint::one()
+    {
+        return Err("verified prime candidate has an unexpected coordinate map".into());
+    }
+    let cover = PrimeQuadraticCoverP::try_new(
+        p.clone(),
+        model.a.clone(),
+        model.b.clone(),
+        coordinate_map[0].clone(),
+    )
+    .map_err(|error| format!("runtime prime transfer construction: {error}"))?;
+    cover
+        .validate()
+        .map_err(|error| format!("runtime prime transfer validation: {error}"))?;
+    if encoded(cover.source_curve().f.coeffs.clone()) != certificate.f {
+        return Err(
+            "runtime prime transfer source differs from the verified family certificate".into(),
+        );
     }
     Ok(cover)
 }
@@ -970,6 +1228,92 @@ fn valid_binary_ec1_alias(alias: &str, degree: u32, record_hash: &str) -> bool {
             .bytes()
             .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
         && record_hash.starts_with(displayed_hash)
+}
+
+fn valid_prime_ec1_alias(alias: &str, field_bits: u64, record_hash: &str) -> bool {
+    let Some(rest) = alias.strip_prefix(&format!("EC1P{field_bits}C")) else {
+        return false;
+    };
+    let Some((tag, displayed_hash)) = rest.rsplit_once('h') else {
+        return false;
+    };
+    tag.as_bytes().first().is_some_and(u8::is_ascii_lowercase)
+        && tag
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit())
+        && (12..=64).contains(&displayed_hash.len())
+        && displayed_hash
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+        && record_hash.starts_with(displayed_hash)
+}
+
+fn validate_prime_registry_identity(
+    target: &ResolvedTarget,
+    representation: &Value,
+    p: &BigUint,
+    a: &BigUint,
+    b: &BigUint,
+) -> Result<(), String> {
+    let row = target
+        .registry_row
+        .as_ref()
+        .ok_or_else(|| "named subgroup is not backed by a registry row".to_string())?;
+    let row_order = row
+        .get("order")
+        .ok_or_else(|| "registry row is missing order".to_string())
+        .and_then(exact_json_integer)?;
+    let expected = curve_id::prime(p, a, b, &row_order).ok_or_else(|| {
+        "registry row does not define a valid canonical prime-field ICV1 model".to_string()
+    })?;
+    if target.model_json != expected.model_json
+        || target.icv1.as_deref() != Some(expected.icv1.as_str())
+        || target.slug.as_deref() != Some(expected.slug.as_str())
+    {
+        return Err(
+            "registry model_json, ICV1, or slug differs from its canonical prime-field identity"
+                .into(),
+        );
+    }
+
+    let field = representation
+        .get("field")
+        .ok_or_else(|| "representation is missing field".to_string())?;
+    let curve = representation
+        .get("curve")
+        .ok_or_else(|| "representation is missing curve".to_string())?;
+    let field_hash = checker::digest(field.to_string().as_bytes());
+    if representation.get("field_sha256").and_then(Value::as_str) != Some(field_hash.as_str()) {
+        return Err("field_sha256 differs from the exact EC1 field preimage".into());
+    }
+    let preimage = json!({"field": field, "curve": curve});
+    let record_hash = checker::digest(preimage.to_string().as_bytes());
+    let expected_uid = format!("urn:ec-record:1:sha256:{record_hash}");
+    if representation.get("curve_uid").and_then(Value::as_str) != Some(expected_uid.as_str()) {
+        return Err("curve_uid differs from the exact EC1 field/curve preimage".into());
+    }
+    let ec1 = representation
+        .get("ec1")
+        .and_then(Value::as_str)
+        .ok_or_else(|| "representation is missing string ec1".to_string())?;
+    if !valid_prime_ec1_alias(ec1, p.bits(), &record_hash) {
+        return Err("EC1 alias differs from the exact field/curve preimage".into());
+    }
+
+    let subgroup_order = curve
+        .get("subgroup_order")
+        .ok_or_else(|| "curve is missing subgroup_order".to_string())
+        .and_then(exact_json_integer)?;
+    let cofactor = curve
+        .get("cofactor")
+        .ok_or_else(|| "curve is missing cofactor".to_string())
+        .and_then(exact_json_integer)?;
+    if subgroup_order * cofactor != row_order {
+        return Err(
+            "EC1 subgroup order times cofactor differs from the linked ICV1 group order".into(),
+        );
+    }
+    Ok(())
 }
 
 fn validate_binary_registry_identity(
@@ -1508,6 +1852,327 @@ fn binary_subgroup_obligations(
                     "certificate": certificate_record,
                     "failures": [],
                 })
+            })
+            .collect(),
+    )
+}
+
+fn prime_replay_disposition_row(
+    representation: &Value,
+    binding: Option<&DirectPrimeNamedSubgroupBinding>,
+    map_uid: &Value,
+    source_uid: &Value,
+    replay_state: &'static str,
+    status: &'static str,
+    obligation: &'static str,
+    reason: String,
+    p: &BigUint,
+) -> Value {
+    let declared_order = binding
+        .map(|binding| json!(binding.annihilator.to_string()))
+        .unwrap_or_else(|| representation["curve"]["subgroup_order"].clone());
+    let common_factor = binding.map(|binding| {
+        if binding.annihilator.bit(0) {
+            1u32
+        } else {
+            2u32
+        }
+    });
+    let failures = if replay_state == "failed" {
+        json!([{"obligation": obligation, "reason": reason.clone()}])
+    } else {
+        json!([])
+    };
+    json!({
+        "ec1": binding
+            .map(|binding| Value::String(binding.ec1.clone()))
+            .unwrap_or_else(|| representation["ec1"].clone()),
+        "curve_uid": binding
+            .map(|binding| Value::String(binding.curve_uid.clone()))
+            .unwrap_or_else(|| representation["curve_uid"].clone()),
+        "map_uid": map_uid,
+        "source_cover_uid": source_uid,
+        "declared_order": declared_order,
+        "degree_common_factor": common_factor,
+        "replay_state": replay_state,
+        "status": status,
+        "scope": "named_generated_subgroup_only",
+        "field_primality": prime_proof_evidence(p),
+        "annihilator_primality": binding.map(|binding| prime_proof_evidence(&binding.annihilator)),
+        "certificate": Value::Null,
+        "reason": reason,
+        "failures": failures,
+    })
+}
+
+fn prime_replay_failure_row(
+    representation: &Value,
+    binding: Option<&DirectPrimeNamedSubgroupBinding>,
+    map_uid: &Value,
+    source_uid: &Value,
+    failure: &CatalogReplayFailure,
+    p: &BigUint,
+) -> Value {
+    let replay_state = if failure.status.starts_with("unsupported_") {
+        "unsupported"
+    } else {
+        "failed"
+    };
+    prime_replay_disposition_row(
+        representation,
+        binding,
+        map_uid,
+        source_uid,
+        replay_state,
+        failure.status,
+        failure.obligation,
+        failure.reason.clone(),
+        p,
+    )
+}
+
+fn prime_subgroup_obligations(
+    target: &ResolvedTarget,
+    model: &checker::Model,
+    cover: Option<&PrimeQuadraticCoverP>,
+    source_uid: &Value,
+    map_uid: &Value,
+) -> Value {
+    let checker::Field::Prime(p) = &model.field else {
+        return Value::Array(Vec::new());
+    };
+    let Some(representations) = target.representations.as_array() else {
+        return Value::Array(Vec::new());
+    };
+    let mut ec1_counts = BTreeMap::<&str, usize>::new();
+    let mut uid_counts = BTreeMap::<&str, usize>::new();
+    for representation in representations {
+        if let Some(ec1) = representation.get("ec1").and_then(Value::as_str) {
+            *ec1_counts.entry(ec1).or_default() += 1;
+        }
+        if let Some(uid) = representation.get("curve_uid").and_then(Value::as_str) {
+            *uid_counts.entry(uid).or_default() += 1;
+        }
+    }
+
+    Value::Array(
+        representations
+            .iter()
+            .map(|representation| {
+                let duplicate_identity = representation
+                    .get("ec1")
+                    .and_then(Value::as_str)
+                    .is_some_and(|ec1| ec1_counts.get(ec1).copied().unwrap_or_default() > 1)
+                    || representation
+                        .get("curve_uid")
+                        .and_then(Value::as_str)
+                        .is_some_and(|uid| {
+                            uid_counts.get(uid).copied().unwrap_or_default() > 1
+                        });
+                if duplicate_identity {
+                    return prime_replay_disposition_row(
+                        representation,
+                        None,
+                        map_uid,
+                        source_uid,
+                        "failed",
+                        "failed_invalid_named_subgroup_data",
+                        "exact_identity_join",
+                        "duplicate EC1 alias or curve_uid in the resolved registry row".into(),
+                        p,
+                    );
+                }
+                if let Err(reason) = validate_prime_registry_identity(
+                    target,
+                    representation,
+                    p,
+                    &model.a,
+                    &model.b,
+                ) {
+                    return prime_replay_disposition_row(
+                        representation,
+                        None,
+                        map_uid,
+                        source_uid,
+                        "failed",
+                        "failed_invalid_named_subgroup_data",
+                        "exact_identity_join",
+                        reason,
+                        p,
+                    );
+                }
+
+                match assess_direct_prime_named_subgroup(
+                    cover,
+                    representation,
+                    p,
+                    &model.a,
+                    &model.b,
+                ) {
+                    DirectPrimeNamedSubgroupAssessment::Supported(certificate) => {
+                        let push_pull = match cover
+                            .expect("supported assessment requires a checked cover")
+                            .push_pull_composition_certificate(&certificate.pull_push.pullback)
+                        {
+                            Ok(push_pull) => push_pull,
+                            Err(error) => {
+                                let failure = CatalogReplayFailure::transfer_arithmetic(
+                                    "push_pull_composition",
+                                    format!(
+                                        "{}: push-pull certificate: {error}",
+                                        certificate.binding.ec1
+                                    ),
+                                );
+                                return prime_replay_failure_row(
+                                    representation,
+                                    Some(&certificate.binding),
+                                    map_uid,
+                                    source_uid,
+                                    &failure,
+                                    p,
+                                );
+                            }
+                        };
+                        let witnesses_are_consistent =
+                            push_pull.input == certificate.pull_push.pullback
+                                && push_pull.pushforward == certificate.pull_push.pushforward;
+                        if !witnesses_are_consistent {
+                            let failure = CatalogReplayFailure::transfer_arithmetic(
+                                "cross_certificate_witness_consistency",
+                                format!(
+                                    "{}: pull-push and push-pull certificates disagree",
+                                    certificate.binding.ec1
+                                ),
+                            );
+                            return prime_replay_failure_row(
+                                representation,
+                                Some(&certificate.binding),
+                                map_uid,
+                                source_uid,
+                                &failure,
+                                p,
+                            );
+                        }
+                        let binding_record = json!({
+                            "target_model_sha256": target.model_sha256,
+                            "coordinate_model": "short_weierstrass_prime_field",
+                            "element_encoding": "canonical_lowercase_hex_integer_modulo_characteristic",
+                            "field": {
+                                "characteristic": p.to_string(),
+                                "degree": 1,
+                            },
+                        });
+                        let exact_order_evidence = json!({
+                            "generated_subgroup_cardinality": "proved",
+                            "argument": "proved-prime annihilator plus checked affine nonidentity and annihilation",
+                            "annihilator_primality": prime_proof_evidence(&certificate.binding.annihilator),
+                            "ambient_group_order_claimed": false,
+                        });
+                        let pull_push = prime_pull_push_value(&certificate.pull_push);
+                        let push_pull = prime_push_pull_value(&push_pull);
+                        let corpus_projection = json!({
+                            "schema": "odd-subgroup-transfer-certificates/v1-named-subgroup-projection",
+                            "fiber_kind": certificate.fiber_kind.as_str(),
+                            "pullback_witness": balanced_divisor_value(&certificate.pull_push.pullback),
+                            "typed_pushforward": prime_point_value(&certificate.pull_push.pushforward),
+                            "twice_generator": prime_point_value(&certificate.pull_push.twice_input),
+                            "recovered_generator": prime_point_value(&certificate.recovered_generator),
+                            "runtime_comparison": "projection_fields_are_checked_against_the_committed_odd_corpus_by_the_test_suite",
+                        });
+                        let independent_reference_coverage = if p == &BigUint::from(5u32)
+                            && model.a.is_zero()
+                            && model.b == BigUint::one()
+                            && cover.is_some_and(|cover| cover.shift().is_zero())
+                        {
+                            "production pushforward and both compositions are exhaustively checked on all 36 canonical source classes against the F25 root-orbit oracle"
+                        } else {
+                            "no candidate-specific arbitrary-class independent oracle replay is attached to this sweep row"
+                        };
+                        let certificate_record = json!({
+                            "claim_scope": "named_generated_subgroup_of_exact_prime_order",
+                            "annihilator": certificate.binding.annihilator.to_string(),
+                            "map_degree": 2,
+                            "degree_inverse_mod_annihilator": certificate.degree_inverse_mod_annihilator.to_string(),
+                            "generator": prime_point_value(&certificate.binding.generator),
+                            "generator_is_on_target": true,
+                            "generator_is_nonidentity": true,
+                            "annihilator_kills_target_generator": true,
+                            "pullback": balanced_divisor_value(&certificate.pull_push.pullback),
+                            "pullback_is_nonidentity": true,
+                            "annihilator_kills_pullback": true,
+                            "pull_push": pull_push,
+                            "push_pull": push_pull,
+                            "arbitrary_class_pushforward_backend": "implemented; this runtime certificate evaluates the named pullback witness only",
+                            "independent_reference_coverage": independent_reference_coverage,
+                            "recovered_generator": prime_point_value(&certificate.recovered_generator),
+                            "degree_inverse_recovers_generator": true,
+                            "exact_order_or_primality_claimed_by_transfer_backend": false,
+                            "cross_certificate_witness_consistency": witnesses_are_consistent,
+                            "odd_catalog_projection": corpus_projection,
+                        });
+                        json!({
+                            "ec1": certificate.binding.ec1,
+                            "curve_uid": certificate.binding.curve_uid,
+                            "map_uid": map_uid,
+                            "source_cover_uid": source_uid,
+                            "declared_order": certificate.binding.annihilator.to_string(),
+                            "degree_common_factor": 1,
+                            "replay_state": "verified",
+                            "status": "supported_on_named_generated_subgroup",
+                            "scope": "named_generated_subgroup_only",
+                            "binding": binding_record,
+                            "field_primality": prime_proof_evidence(p),
+                            "exact_order_evidence": exact_order_evidence,
+                            "certificate": certificate_record,
+                            "failures": [],
+                        })
+                    }
+                    DirectPrimeNamedSubgroupAssessment::UnsupportedNonprimeOrder(binding) => {
+                        prime_replay_disposition_row(
+                            representation,
+                            Some(&binding),
+                            map_uid,
+                            source_uid,
+                            "unsupported",
+                            "unsupported_nonprime_named_subgroup_order",
+                            "exact_prime_order_certificate_family",
+                            "the declared subgroup order is composite and lies outside the exact-prime-order certificate family; this is not a claim that the declared subgroup or transfer does not exist".into(),
+                            p,
+                        )
+                    }
+                    DirectPrimeNamedSubgroupAssessment::UnsupportedWithoutPrimalityCertificate(binding) => {
+                        prime_replay_disposition_row(
+                            representation,
+                            Some(&binding),
+                            map_uid,
+                            source_uid,
+                            "unsupported",
+                            "unsupported_without_primality_certificate",
+                            "deterministic_primality",
+                            "field modulus or annihilator is outside the accepted deterministic proof range".into(),
+                            p,
+                        )
+                    }
+                    DirectPrimeNamedSubgroupAssessment::UnsupportedKernelIntersection {
+                        binding,
+                        failure,
+                    } => prime_replay_failure_row(
+                        representation,
+                        Some(&binding),
+                        map_uid,
+                        source_uid,
+                        &failure,
+                        p,
+                    ),
+                    DirectPrimeNamedSubgroupAssessment::Failed(failure) => prime_replay_failure_row(
+                        representation,
+                        None,
+                        map_uid,
+                        source_uid,
+                        &failure,
+                        p,
+                    ),
+                }
             })
             .collect(),
     )
@@ -2429,6 +3094,24 @@ fn candidate(
     let edwards_target = normalization_kind == Some("edwards_from_short");
     let implemented_normalized_target = montgomery_target || edwards_target;
     let unsupported_normalized_target = normalized_target && !implemented_normalized_target;
+    let direct_prime_replay_requested = family == SweepFamily::PrimeQuadraticPullbackV1
+        && evidence_profile == EvidenceProfile::ExactRegistryNamedSubgroups
+        && !normalized_target;
+    let prime_runtime = if direct_prime_replay_requested {
+        match &model.field {
+            checker::Field::Prime(p)
+                if matches!(
+                    prime_proof_status(p),
+                    PrimeProofStatus::ProvedU64 | PrimeProofStatus::ProvedPsi13
+                ) =>
+            {
+                Some(prime_runtime_cover(model, certificate)?)
+            }
+            _ => None,
+        }
+    } else {
+        None
+    };
     let (prime_proof, extension_field_evidence, transfer_runtime_constructor) = match &model.field {
         checker::Field::Prime(p) => {
             let evidence = serde_json::to_value(prime_proof_evidence(p))
@@ -2729,10 +3412,20 @@ fn candidate(
             &source_identity["cover_uid"],
             &map_identity["map_uid"],
         )
+    } else if direct_prime_replay_requested && matches!(&model.field, checker::Field::Prime(_)) {
+        prime_subgroup_obligations(
+            target,
+            model,
+            prime_runtime.as_ref(),
+            &source_identity["cover_uid"],
+            &map_identity["map_uid"],
+        )
     } else {
         subgroup_obligations(target, certificate.degree)
     };
-    let subgroup_status = if binary_runtime.is_some() {
+    let replay_runtime_requested = binary_runtime.is_some()
+        || (direct_prime_replay_requested && matches!(&model.field, checker::Field::Prime(_)));
+    let subgroup_status = if replay_runtime_requested {
         replay_aggregate_status(&obligations)
     } else {
         "not_verified_by_sweep"
@@ -2741,13 +3434,21 @@ fn candidate(
         && obligations
             .as_array()
             .is_some_and(|rows| rows.iter().any(|row| row["replay_state"] == "verified"));
+    let has_verified_prime_replay = direct_prime_replay_requested
+        && obligations
+            .as_array()
+            .is_some_and(|rows| rows.iter().any(|row| row["replay_state"] == "verified"));
     let jacobian_arithmetic = if has_verified_binary_replay {
         "runtime_checked_one_infinity_backend_replayed_on_exact_registry_named_pullback_witnesses"
+    } else if has_verified_prime_replay {
+        "runtime_checked_split_two_infinity_backend_replayed_on_exact_registry_named_pullback_witnesses"
     } else {
         jacobian_arithmetic
     };
     let arbitrary_class_pushforward = if has_verified_binary_replay {
         "runtime_general_pushforward_backend_replayed_on_exact_registry_named_pullback_witnesses"
+    } else if has_verified_prime_replay {
+        "runtime_arbitrary_class_pushforward_backend_replayed_on_exact_registry_named_pullback_witnesses"
     } else {
         arbitrary_class_pushforward
     };
@@ -2786,6 +3487,8 @@ fn candidate(
             "arbitrary_class_pushforward": arbitrary_class_pushforward,
             "composition_identities": if has_verified_binary_replay {
                 "runtime_composition_endomorphism_and_projector_replayed_on_exact_registry_named_pullback_witnesses"
+            } else if has_verified_prime_replay {
+                "runtime_pull_push_and_push_pull_replayed_on_exact_registry_named_pullback_witnesses"
             } else if binary {
                 "implemented_in_library_not_replayed_by_this_sweep"
             } else if unsupported_normalized_target {
@@ -2821,6 +3524,20 @@ fn candidate(
             "evidence_kind": "same_implementation_runtime_replay",
             "package_version": env!("CARGO_PKG_VERSION"),
             "source_manifest": binary_replay_source_manifest(),
+        });
+    } else if direct_prime_replay_requested && matches!(&model.field, checker::Field::Prime(_)) {
+        item["transfer_certificate_replay"] = json!({
+            "profile": "exact_registry_named_subgroups",
+            "runtime_projection_only": true,
+            "aggregate_status": subgroup_status,
+            "verified_named_witness_present": has_verified_prime_replay,
+            "claim_scope": "exact_registry_named_generated_subgroups_only; not a complete catalog-corpus record",
+            "supported_target_models": "direct_short_weierstrass_prime_field_only",
+        });
+        item["implementation"] = json!({
+            "evidence_kind": "same_implementation_runtime_replay",
+            "package_version": env!("CARGO_PKG_VERSION"),
+            "source_manifest": prime_replay_source_manifest(),
         });
     }
     Ok(item)
@@ -3647,6 +4364,97 @@ mod tests {
         }
     }
 
+    fn prime_catalog_model() -> Value {
+        json!({
+            "v": "1",
+            "form": "y^2=x^3+a*x+b",
+            "p": "5",
+            "field": "fp-5",
+            "a": "0",
+            "b": "1",
+        })
+    }
+
+    fn prime_catalog_registry() -> Value {
+        json!({
+            "schema_version": 1,
+            "curves": [{
+                "slug": "icv1-fp3-t0-0388b21e",
+                "icv1": "ICV1:fp-5:0:6:0:unk:unk:r:0388b21e05d1",
+                "family": "prime",
+                "params": {"p": "5", "a": "0", "b": "1"},
+                "model_json": serde_json::to_string(&prime_catalog_model()).unwrap(),
+                "trace": 0,
+                "order": "6",
+                "j": "0",
+                "end": "unk",
+                "aliases": [],
+                "standard_names": [],
+                "representations": [{
+                    "ec1": "EC1P3Cfphe20cb33f3186",
+                    "curve_uid": "urn:ec-record:1:sha256:e20cb33f3186b70438ea6cbb73835323433b59250ccc521360aa8328a31c296c",
+                    "field_sha256": "033503938f462b3d1988aa045e8be30b686de52757148500655b4b4a2252e726",
+                    "field": {
+                        "characteristic": 5,
+                        "degree": 1,
+                        "representation": "prime",
+                        "element_encoding": "hex integer modulo the characteristic"
+                    },
+                    "curve": {
+                        "model": "short Weierstrass",
+                        "coefficients": [0, 0, 0, 0, 1],
+                        "subgroup_order": "3",
+                        "cofactor": 2,
+                        "generator": ["0x0", "0x1"],
+                        "target_group": "prime-order subgroup"
+                    }
+                }],
+                "sources": [],
+            }]
+        })
+    }
+
+    fn refresh_prime_representation_identity(registry: &mut Value) {
+        let representation = &mut registry["curves"][0]["representations"][0];
+        let field = representation["field"].clone();
+        let curve = representation["curve"].clone();
+        let characteristic = exact_json_integer(&field["characteristic"]).unwrap();
+        let field_hash = checker::digest(field.to_string().as_bytes());
+        let record_hash = checker::digest(
+            json!({"field": field, "curve": curve})
+                .to_string()
+                .as_bytes(),
+        );
+        representation["field_sha256"] = json!(field_hash);
+        representation["curve_uid"] = json!(format!("urn:ec-record:1:sha256:{record_hash}"));
+        representation["ec1"] = json!(format!(
+            "EC1P{}Cfph{}",
+            characteristic.bits(),
+            &record_hash[..12]
+        ));
+    }
+
+    fn prime_v3_request(selector: TargetSelector) -> SweepRequestV3 {
+        SweepRequestV3 {
+            schema: REQUEST_SCHEMA_V3.into(),
+            selector,
+            families: vec![SweepFamily::PrimeQuadraticPullbackV1],
+            bounds: SweepBoundsV2 {
+                prime_shift_start: 0,
+                prime_shift_end: 0,
+                gamma_start: None,
+                gamma_end: None,
+                max_attempts: 1,
+                max_field_bits: 3,
+                max_genus: 2,
+                max_degree: 2,
+            },
+            evidence: SweepEvidence {
+                certificate_replay: CertificateReplayMode::ExactRegistryNamedSubgroups,
+            },
+        }
+    }
+
     fn prime_model() -> Value {
         json!({"v":"1","form":"y^2=x^3+a*x+b","p":"5","field":"fp-5","a":"1","b":"1"})
     }
@@ -3787,6 +4595,7 @@ mod tests {
             .contains("declared odd-extension"));
         let implementation_paths = prime["implementation_paths"].as_array().unwrap();
         for path in [
+            "src/prime_hyperelliptic/catalog_replay.rs",
             "src/cryptanalysis/chained_transfer/atlas.rs",
             "src/cryptanalysis/chained_transfer/bielliptic.rs",
             "src/cryptanalysis/chained_transfer/ec.rs",
@@ -3799,7 +4608,7 @@ mod tests {
         }
         assert_eq!(
             prime["limits"],
-            "the geometry checker retains declared odd extensions, while Jacobian arithmetic and induced-transfer runtime support only prime fields and exact recorded quadratic extensions; every odd candidate retains a companion quotient outcome, exact companion geometry requires an admitted prime field, extension fields retain a structured unsupported block, bounded runtime replay requires p<=4096 inside the legacy p<2^31 and rational-Weierstrass-point boundary, and both natural cross composites are zero rather than subgroup transports; higher extension degrees and characteristics outside the accepted deterministic proof range remain structured unsupported for runtime transfer; live subgroup preservation, a solver, and an advantage claim are separate"
+            "the geometry checker retains declared odd extensions, while Jacobian arithmetic and induced-transfer runtime support only prime fields and exact recorded quadratic extensions; request/v3 replay is currently bound only to direct short-Weierstrass prime-field representations and exact named generated subgroups, not normalized targets or extensions; every odd candidate retains a companion quotient outcome, exact companion geometry requires an admitted prime field, extension fields retain a structured unsupported block, bounded companion runtime replay requires p<=4096 inside the legacy p<2^31 and rational-Weierstrass-point boundary, and both natural cross composites are zero rather than subgroup transports; higher extension degrees and characteristics outside the accepted deterministic proof range remain structured unsupported for runtime transfer; family-wide subgroup preservation, a solver, and an advantage claim are separate"
         );
         let genus3 = families
             .iter()
@@ -4599,6 +5408,207 @@ mod tests {
     }
 
     #[test]
+    fn request_v3_replays_exact_direct_prime_registry_subgroup_and_odd_projection() {
+        let registry = serde_json::to_vec(&prime_catalog_registry()).unwrap();
+        let result = sweep_v3(
+            prime_v3_request(TargetSelector::Ec1 {
+                value: "EC1P3Cfphe20cb33f3186".into(),
+            }),
+            &registry,
+        )
+        .unwrap();
+        assert_eq!(result["schema_version"], RESULT_SCHEMA_V2);
+        let candidate = &result["candidates"][0];
+        assert_eq!(candidate["source"]["cover_id"], "HC1G2h417bded3de36");
+        assert_eq!(candidate["map"]["map_id"], "CV1D2h0d8d71d2d9ee");
+        let replay = &candidate["subgroup_obligations"][0];
+        assert_eq!(replay["replay_state"], "verified");
+        assert_eq!(replay["status"], "supported_on_named_generated_subgroup");
+        assert_eq!(replay["degree_common_factor"], 1);
+        assert_eq!(
+            replay["exact_order_evidence"]["generated_subgroup_cardinality"],
+            "proved"
+        );
+        let certificate = &replay["certificate"];
+        assert_eq!(certificate["degree_inverse_mod_annihilator"], "2");
+        assert_eq!(
+            certificate["odd_catalog_projection"]["fiber_kind"],
+            "ramified_repeated_support"
+        );
+        assert_eq!(
+            certificate["pullback"],
+            json!({"u": ["0x0", "0x0", "0x1"], "v": ["0x1"], "n_plus": 0})
+        );
+        assert_eq!(
+            certificate["pull_push"]["pushforward"],
+            json!({"kind": "affine", "x": "0x0", "y": "0x4"})
+        );
+        assert_eq!(certificate["push_pull"]["input"], certificate["pullback"]);
+        assert_eq!(
+            certificate["push_pull"]["pushforward"],
+            certificate["pull_push"]["pushforward"]
+        );
+        assert_eq!(
+            certificate["push_pull"]["pullback"],
+            certificate["push_pull"]["input_plus_deck"]
+        );
+        assert_eq!(certificate["push_pull"]["identity_holds"], true);
+        assert_eq!(certificate["cross_certificate_witness_consistency"], true);
+        assert_eq!(
+            certificate["recovered_generator"],
+            json!({"kind": "affine", "x": "0x0", "y": "0x1"})
+        );
+
+        let corpus: Value = serde_json::from_slice(
+            &fs::read(
+                PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                    .join("docs/curves/odd-subgroup-transfer-certificates.json"),
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        let corpus_record = corpus["records"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|record| record["map_uid"] == candidate["map"]["map_uid"])
+            .unwrap();
+        let corpus_named = corpus_record["named_subgroups"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|row| row["ec1"] == replay["ec1"])
+            .unwrap();
+        let projection = &certificate["odd_catalog_projection"];
+        assert_eq!(projection["fiber_kind"], corpus_named["fiber_kind"]);
+        assert_eq!(
+            projection["pullback_witness"],
+            corpus_named["pullback_witness"]
+        );
+        assert_eq!(
+            projection["typed_pushforward"],
+            corpus_named["typed_pushforward"]
+        );
+        assert_eq!(
+            projection["twice_generator"],
+            corpus_named["twice_generator"]
+        );
+        assert_eq!(
+            projection["recovered_generator"],
+            corpus_named["recovered_generator"]
+        );
+        assert_eq!(
+            certificate["degree_inverse_mod_annihilator"],
+            corpus_named["degree_inverse_mod_annihilator"]
+        );
+
+        let source_entries = candidate["implementation"]["source_manifest"]["entries"]
+            .as_array()
+            .unwrap();
+        let source_paths = source_entries
+            .iter()
+            .map(|entry| entry["path"].as_str().unwrap())
+            .collect::<Vec<_>>();
+        assert!(source_paths.windows(2).all(|pair| pair[0] < pair[1]));
+        for required in [
+            "Cargo.lock",
+            "src/bin/curve_transfer_sweep.rs",
+            "src/cryptanalysis/chained_transfer/bielliptic.rs",
+            "src/cryptanalysis/curve_id.rs",
+            "src/cryptanalysis/fx_hash.rs",
+            "src/cryptanalysis/genus2_fp.rs",
+            "src/cryptanalysis/residual_walk.rs",
+            "src/gcd/poly.rs",
+            "src/prime_hyperelliptic/balanced.rs",
+            "src/prime_hyperelliptic/catalog_replay.rs",
+            "src/prime_hyperelliptic/cover_transfer.rs",
+            "src/prime_hyperelliptic/fp2.rs",
+            "src/prime_hyperelliptic/primality.rs",
+        ] {
+            assert!(source_entries.iter().any(|entry| entry["path"] == required));
+        }
+        assert_eq!(
+            result["summary"]["transfer_certificate_replay"]["verified_named_subgroups"],
+            1
+        );
+        assert_eq!(verify(result, &registry).unwrap()["status"], "verified");
+    }
+
+    #[test]
+    fn request_v3_direct_prime_registry_failures_remain_structured() {
+        let run = |registry: Value| {
+            sweep_v3(
+                prime_v3_request(TargetSelector::Icv1 {
+                    value: "icv1-fp3-t0-0388b21e".into(),
+                }),
+                &serde_json::to_vec(&registry).unwrap(),
+            )
+            .unwrap()
+        };
+
+        let mut off_curve = prime_catalog_registry();
+        off_curve["curves"][0]["representations"][0]["curve"]["generator"] = json!(["0x0", "0x0"]);
+        refresh_prime_representation_identity(&mut off_curve);
+        assert_eq!(
+            run(off_curve)["candidates"][0]["subgroup_obligations"][0]["status"],
+            "failed_invalid_target_generator"
+        );
+
+        let mut composite_order = prime_catalog_registry();
+        composite_order["curves"][0]["representations"][0]["curve"]["subgroup_order"] = json!("6");
+        composite_order["curves"][0]["representations"][0]["curve"]["cofactor"] = json!(1);
+        refresh_prime_representation_identity(&mut composite_order);
+        let composite_order = run(composite_order);
+        assert_eq!(
+            composite_order["candidates"][0]["subgroup_obligations"][0]["replay_state"],
+            "unsupported"
+        );
+        assert_eq!(
+            composite_order["candidates"][0]["subgroup_obligations"][0]["status"],
+            "unsupported_nonprime_named_subgroup_order"
+        );
+
+        let mut even_order = prime_catalog_registry();
+        even_order["curves"][0]["representations"][0]["curve"]["subgroup_order"] = json!("2");
+        even_order["curves"][0]["representations"][0]["curve"]["cofactor"] = json!(3);
+        even_order["curves"][0]["representations"][0]["curve"]["generator"] = json!(["0x4", "0x0"]);
+        refresh_prime_representation_identity(&mut even_order);
+        let even_order = run(even_order);
+        assert_eq!(
+            even_order["candidates"][0]["subgroup_obligations"][0]["replay_state"],
+            "unsupported"
+        );
+        assert_eq!(
+            even_order["candidates"][0]["subgroup_obligations"][0]["status"],
+            "unsupported_kernel_intersection"
+        );
+
+        let mut bad_uid = prime_catalog_registry();
+        bad_uid["curves"][0]["representations"][0]["curve_uid"] = json!("urn:test:spoofed");
+        assert_eq!(
+            run(bad_uid)["candidates"][0]["subgroup_obligations"][0]["status"],
+            "failed_invalid_named_subgroup_data"
+        );
+
+        let mut duplicate = prime_catalog_registry();
+        let repeated = duplicate["curves"][0]["representations"][0].clone();
+        duplicate["curves"][0]["representations"]
+            .as_array_mut()
+            .unwrap()
+            .push(repeated);
+        let duplicate = run(duplicate);
+        assert_eq!(
+            duplicate["summary"]["transfer_certificate_replay"]["failed_named_subgroups"],
+            1
+        );
+        assert!(duplicate["candidates"][0]["subgroup_obligations"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|row| row["status"] == "failed_invalid_named_subgroup_data"));
+    }
+
+    #[test]
     fn committed_binary_v3_fixture_replays_complete_result_and_verification() {
         let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
         let fixture_root = root.join("research/curve_transfer_infrastructure_20261118");
@@ -4610,6 +5620,25 @@ mod tests {
         .unwrap();
         let expected_verification: Value = serde_json::from_slice(
             &fs::read(fixture_root.join("binary-sweep-v3-verification.json")).unwrap(),
+        )
+        .unwrap();
+
+        assert_eq!(sweep_request_bytes(&request, &registry).unwrap(), saved);
+        assert_eq!(verify(saved, &registry).unwrap(), expected_verification);
+    }
+
+    #[test]
+    fn committed_direct_prime_v3_fixture_replays_complete_result_and_verification() {
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let fixture_root = root.join("research/curve_transfer_infrastructure_20261118");
+        let request = fs::read(fixture_root.join("direct-prime-sweep-v3-request.json")).unwrap();
+        let registry = fs::read(root.join("docs/curves/registry.json")).unwrap();
+        let saved: Value = serde_json::from_slice(
+            &fs::read(fixture_root.join("direct-prime-sweep-v3-result.json")).unwrap(),
+        )
+        .unwrap();
+        let expected_verification: Value = serde_json::from_slice(
+            &fs::read(fixture_root.join("direct-prime-sweep-v3-verification.json")).unwrap(),
         )
         .unwrap();
 
