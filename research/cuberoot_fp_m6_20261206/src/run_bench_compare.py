@@ -122,22 +122,24 @@ def main():
     #  Negative diffs (faster than baseline) are always GOOD and do
     #   not block the build.
     print(f'\nBenchmark comparison (regression tolerance +{TOLERANCE_PCT}%):')
-    ok = True
+    failing_names = []
     for name, baseline_ns in baseline.items():
         actual_ns = results[name]
         diff_pct = snapshot['diff_pct'][name]
         if diff_pct <= TOLERANCE_PCT:
             flag = ''
-            status = 'OK'
         else:
             flag = '  <-- REGRESSION (slower)'
-            status = 'REGRESSION'
-            ok = False
+            failing_names.append(name)
         print(f'  {name:<30}  baseline={baseline_ns:>9} ns  '
               f'actual={actual_ns:>9.1f} ns  diff={diff_pct:+7.1f}%{flag}')
-    print(f'\nregression check: {status}')
-
-    sys.exit(0 if ok else 1)
+    if failing_names:
+        print(f'\nregression check: REGRESSION ({len(failing_names)} failing)')
+        for name in failing_names:
+            print(f'  FAIL: {name}')
+        sys.exit(1)
+    print('\nregression check: OK')
+    sys.exit(0)
 
 
 if __name__ == '__main__':
