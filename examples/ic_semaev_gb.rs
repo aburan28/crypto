@@ -84,6 +84,41 @@ fn to_poly(b: &B, p: u64) -> Poly {
     normalise(&terms, p, Ordering::Grevlex)
 }
 
+/// Write a polynomial system in msolve's input syntax (F_p, variables, then
+/// comma-separated polynomials).  Used to move the dense degree steps off the
+/// repo's degree-bounded F4 without changing the system itself.
+fn dump_msolve(path: &str, p: u64, polys: &[Poly]) {
+    use std::fmt::Write as _;
+    let mut s = String::new();
+    let _ = writeln!(s, "x1,x2,x3");
+    let _ = writeln!(s, "{p}");
+    for (pi, poly) in polys.iter().enumerate() {
+        for (ti, (e, c)) in poly.iter().enumerate() {
+            if ti > 0 {
+                s.push('+');
+            }
+            let _ = write!(s, "{c}");
+            for (i, k) in e.iter().enumerate() {
+                if *k == 0 {
+                    continue;
+                }
+                let _ = write!(s, "*x{}", i + 1);
+                if *k > 1 {
+                    let _ = write!(s, "^{k}");
+                }
+            }
+        }
+        if poly.is_empty() {
+            s.push('0');
+        }
+        if pi + 1 < polys.len() {
+            s.push(',');
+        }
+        s.push('\n');
+    }
+    std::fs::write(path, s).expect("write msolve system");
+}
+
 /// S3 as a quadratic in its third argument, coefficients (A, B, C) as
 /// polynomials in the two supplied variables (which may be constants).
 fn s3_abc(p1: &B, p2: &B, a: u64, b: u64, p: u64) -> (B, B, B) {
@@ -307,6 +342,14 @@ fn main() {
                 continue;
             }
             let opts = F4Options::new(Ordering::Grevlex, 40).with_budget(Duration::from_secs(120));
+            if let Ok(dir) = std::env::var("IC_GB_DUMP") {
+                let path = format!("{dir}/k{k}-{name}.msolve");
+                dump_msolve(&path, p, &polys);
+                println!("wrote {path}");
+                continue;
+            }
+            let opts = F4Options::new(Ordering::Grevlex, 40)
+                .with_budget(Duration::from_secs(120));
             let rep = f4(&polys, 3, p, &opts);
             println!(
                 "k={k:2} {name:9} |xs|={:3} deg_h={:2} inconsistent={} solving_degree={:2} reached={:2} rows={} cols={} ms={:.1} above_bound={} timed_out={}",

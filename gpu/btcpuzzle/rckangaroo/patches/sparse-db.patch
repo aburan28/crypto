@@ -1,0 +1,155 @@
+--- a/utils.cpp
++++ b/utils.cpp
+@@ -114,29 +114,24 @@
+ 
+ void TFastBase::Clear()
+ {
+-	for (int i = 0; i < 256; i++)
+-	{
+-		for (int j = 0; j < 256; j++)
+-			for (int k = 0; k < 256; k++)
+-			{
+-				if (lists[i][j][k].data)
+-					free(lists[i][j][k].data);
+-				lists[i][j][k].data = NULL;
+-				lists[i][j][k].capacity = 0;
+-				lists[i][j][k].cnt = 0;
+-			}
+-		mps[i].Clear();
+-	}
++    // Only populated buckets own allocations. Preserve Header and the on-disk format.
++    for (u32 index : occupied_buckets)
++    {
++        TListRec& list = lists[index >> 16][(index >> 8) & 255][index & 255];
++        free(list.data);
++        list.data = NULL;
++        list.capacity = 0;
++        list.cnt = 0;
++    }
++    occupied_buckets.clear();
++    record_count = 0;
++    for (int i = 0; i < 256; ++i)
++        mps[i].Clear();
+ }
+ 
+ u64 TFastBase::GetBlockCnt()
+ {
+-	u64 blockCount = 0;
+-	for (int i = 0; i < 256; i++)
+-		for (int j = 0; j < 256; j++)
+-			for (int k = 0; k < 256; k++)
+-			blockCount += lists[i][j][k].cnt;
+-	return blockCount;
++    return record_count;
+ }
+ 
+ // http://en.cppreference.com/w/cpp/algorithm/lower_bound
+@@ -184,7 +179,10 @@
+ 	void* ptr = mps[data[0]].AllocRec(&cmp_ptr);
+ 	list->data[first] = cmp_ptr;
+ 	memcpy(ptr, data + 3, DB_REC_LEN);
+-	list->cnt++;
++	if (list->cnt == 0)
++        occupied_buckets.push_back(((u32)data[0] << 16) | ((u32)data[1] << 8) | data[2]);
++    list->cnt++;
++    ++record_count;
+ 	return (u8*)ptr;
+ }
+ 
+@@ -220,47 +218,44 @@
+ //slow but I hope you are not going to create huge DB with this proof-of-concept software
+ bool TFastBase::LoadFromFile(char* fn)
+ {
+-	Clear();
+-	FILE* fp = fopen(fn, "rb");
+-	if (!fp)
+-		return false;
+-	if (fread(Header, 1, sizeof(Header), fp) != sizeof(Header))
+-	{
+-		fclose(fp);
+-		return false;
+-	}
+-	for (int i = 0; i < 256; i++)
+-		for (int j = 0; j < 256; j++)
+-			for (int k = 0; k < 256; k++)
+-			{
+-				TListRec* list = &lists[i][j][k];
+-				fread(&list->cnt, 1, 2, fp);
+-				if (list->cnt)
+-				{
+-					u32 grow = list->cnt / 2;
+-					if (grow < DB_MIN_GROW_CNT)
+-						grow = DB_MIN_GROW_CNT;
+-					u32 newcap = list->cnt + grow;
+-					if (newcap > 0xFFFF)
+-						newcap = 0xFFFF;
+-					list->data = (u32*)realloc(list->data, newcap * sizeof(u32));
+-					list->capacity = newcap;
+-
+-					for (int m = 0; m < list->cnt; m++)
+-					{
+-						u32 cmp_ptr;
+-						void* ptr = mps[i].AllocRec(&cmp_ptr);
+-						list->data[m] = cmp_ptr;
+-						if (fread(ptr, 1, DB_REC_LEN, fp) != DB_REC_LEN)
+-						{
+-							fclose(fp);
+-							return false;
+-						}
+-					}
+-				}
+-			}
+-	fclose(fp);
+-	return true;
++    Clear();
++    FILE* fp = fopen(fn, "rb");
++    if (!fp)
++        return false;
++    auto fail = [&]() { fclose(fp); Clear(); return false; };
++    if (fread(Header, 1, sizeof(Header), fp) != sizeof(Header))
++        return fail();
++    for (u32 i = 0; i < 256; ++i)
++        for (u32 j = 0; j < 256; ++j)
++            for (u32 k = 0; k < 256; ++k)
++            {
++                u16 count;
++                if (fread(&count, 1, sizeof(count), fp) != sizeof(count))
++                    return fail();
++                if (!count)
++                    continue;
++                TListRec& list = lists[i][j][k];
++                u32 capacity = count + (count / 2 < DB_MIN_GROW_CNT ? DB_MIN_GROW_CNT : count / 2);
++                if (capacity > 0xFFFF)
++                    capacity = 0xFFFF;
++                list.data = (u32*)malloc(capacity * sizeof(u32));
++                if (!list.data)
++                    return fail();
++                list.capacity = (u16)capacity;
++                occupied_buckets.push_back((i << 16) | (j << 8) | k);
++                for (u32 m = 0; m < count; ++m)
++                {
++                    u32 compressed;
++                    void* ptr = mps[i].AllocRec(&compressed);
++                    if (!ptr || fread(ptr, 1, DB_REC_LEN, fp) != DB_REC_LEN)
++                        return fail();
++                    list.data[m] = compressed;
++                    ++list.cnt;
++                    ++record_count;
++                }
++            }
++    fclose(fp);
++    return true;
+ }
+ 
+ bool TFastBase::SaveToFile(char* fn)
+--- a/utils.h
++++ b/utils.h
+@@ -90,6 +90,8 @@
+ private:
+ 	MemPool mps[256];
+ 	TListRec lists[256][256][256];
++	u64 record_count = 0;
++	std::vector<u32> occupied_buckets;
+ 	int lower_bound(TListRec* list, int mps_ind, u8* data);
+ public:
+ 	u8 Header[256];

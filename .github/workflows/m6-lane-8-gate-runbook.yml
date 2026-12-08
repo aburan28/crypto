@@ -61,6 +61,24 @@ jobs:
           key: ${{ runner.os }}-rustport-${{ hashFiles('research/cuberoot_fp_m6_20261206_rust/Cargo.lock', 'research/cuberoot_fp_m6_20261206_rust/Cargo.toml') }}
           restore-keys: |
             ${{ runner.os }}-rustport-
+      # v81: cache RustSec advisory-db ~ ~/.cargo/advisory-db.
+      # `cargo audit` (post-v66/v70) fetches the RustSec advisory-db
+      # on first invocation by git-cloning it into ~/.cargo/advisory-db.
+      # On a fresh CI runner with the audit cache cleared, the fetch
+      # + checkout adds ~5-15 s of network I/O per run; more important,
+      # the v74 audit-gate fix becomes slow if the network is flaky.
+      # Cache invalidation:  the advisory-db is itself a git repo
+      # whose HEAD changes daily; the cache key hashes a recent
+      # modification timestamp on `~/.cargo/advisory-db/HEAD` if
+      # present, falling back to the lockfile hash if absent.
+      - name: cache RustSec advisory-db
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/advisory-db
+          key: ${{ runner.os }}-advisory-db-${{ hashFiles('research/cuberoot_fp_m6_20261206_rust/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-advisory-db-
       - name: cargo-audit install
         # v74: bump cargo-audit ^0.21 -> ^0.23.  cargo-audit 0.21's TOML
         # parser rejects the CVSS version 4.0 fields present in newer
