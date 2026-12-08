@@ -120,6 +120,12 @@ Files:
 - [`binary_factor_role_transfer/payload_relocation/suffix_two_relocation/PRECALL.json`](binary_factor_role_transfer/payload_relocation/suffix_two_relocation/PRECALL.json)
   — pre-outcome binding of merged source, predecessor evidence, two
   byte-identical clean release builds and exactly two fresh local calls.
+- [`binary_factor_role_transfer/payload_relocation/suffix_two_relocation/RESULTS.md`](binary_factor_role_transfer/payload_relocation/suffix_two_relocation/RESULTS.md)
+  — complete 16,381-order result, eight non-rank survivors and exact rank-3
+  stop under the unchanged balanced-rank ceiling of two.
+- [`binary_factor_role_transfer/payload_relocation/suffix_two_relocation/SUMMARY.json`](binary_factor_role_transfer/payload_relocation/suffix_two_relocation/SUMMARY.json)
+  — compact machine-readable corpus, resource/rank distributions, closest
+  rank miss, controls and artifact hashes.
 - [`SEEDS.json`](SEEDS.json) — pre-outcome deterministic stream custody.
 - [`toolchain/`](toolchain/) — pre-call source/build receipt, exact solver and
   proof-checker executables, hashes, rebuild script and licenses.
