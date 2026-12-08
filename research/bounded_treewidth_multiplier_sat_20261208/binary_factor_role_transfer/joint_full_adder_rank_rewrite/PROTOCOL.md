@@ -147,6 +147,16 @@ timeout, solver disagreement, missing proof, or proof-check failure is
 gadgets and 1,000,000 raw topological serializations may be admitted; reaching
 either cap is `CENSORED`.
 
+CaDiCaL is invoked with its quiet model/status output. Before checker stdout is
+retained, the capture layer replaces only a line exactly matching
+`c verification time: <decimal> seconds` with
+`c verification time: <normalized>`; it rejects a second timing line or any
+other unrecognized normalization. Process-call JSON records a zero diagnostic
+wall field. Formula, model, proof, exit status, checker verdict, all other
+stdout/stderr bytes, and their hashes are untouched. This frozen quarantine is
+what makes the two complete artifact trees byte-comparable; no normalized or
+raw timing is scientific evidence. `[pcc:unverified]`
+
 ## Independent native census
 
 A separate Rust path, sharing only the `GateOp` truth-table definitions,
