@@ -699,6 +699,42 @@ impl Encoder {
             )?
             .remove(0))
     }
+    /// Define one Boolean output by an exact truth table on at most three
+    /// one-bit inputs. Assignment bit `i` supplies input `i`; bit `a` of
+    /// `accepted` is the output on assignment `a`.
+    ///
+    /// Unlike composing the built-in Boolean helpers, this emits one typed
+    /// predicate before shared signals are lowered to ordinary edges and
+    /// equality trees. It is intended for finite circuit-synthesis fixtures;
+    /// malformed widths and nonzero unused truth-table bits are rejected.
+    pub fn boolean_function(
+        &mut self,
+        inputs: &[Word],
+        accepted: u16,
+        meter: &Meter,
+    ) -> Result<Word> {
+        if inputs.len() > 3 || inputs.iter().any(|word| word.width() != 1) {
+            return Err(invalid("Boolean truth-table shape"));
+        }
+        let assignments = 1usize << inputs.len();
+        if usize::from(accepted) >> assignments != 0 {
+            return Err(invalid("unused Boolean truth-table bits"));
+        }
+        let function: ValueFunction = Arc::new(move |values, _| {
+            let mut assignment = 0usize;
+            for (index, value) in values.iter().enumerate() {
+                if !value.is_zero() {
+                    assignment |= 1usize << index;
+                }
+            }
+            Ok(vec![BigUint::from(u8::from(
+                accepted & (1u16 << assignment) != 0,
+            ))])
+        });
+        Ok(self
+            .define(inputs, &[1], function, None, true, meter)?
+            .remove(0))
+    }
     /// Exact ripple zero test (Lemma 2), with uniquely determined state bits.
     pub fn zero_test(&mut self, word: &Word, meter: &Meter) -> Result<Word> {
         let mut seen = Self::constant(1, &BigUint::zero())?;
