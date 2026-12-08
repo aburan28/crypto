@@ -36,6 +36,8 @@ Files:
   rules.
 - [`IMPLEMENTATION.md`](IMPLEMENTATION.md) — pre-solver binding of identifiers,
   initial vectors, CNF semantics and strict lowering.
+- [`normalization/PROTOCOL.md`](normalization/PROTOCOL.md) — frozen successor
+  test for semantic identity-buffer artifacts in the terminal finite best.
 - [`SEEDS.json`](SEEDS.json) — pre-outcome deterministic stream custody.
 - [`toolchain/`](toolchain/) — pre-call source/build receipt, exact solver and
   proof-checker executables, hashes, rebuild script and licenses.

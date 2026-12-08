@@ -21,6 +21,7 @@ const CANDIDATE_SCHEMA: &str = "isogeny-labs/btms1-candidate/v1";
 const CIRCUIT_BLOCKER_SCHEMA: &str = "isogeny-labs/btms1-circuit-blocker/v1";
 const ENUMERATION_SCHEMA: &str = "isogeny-labs/btms1-enumeration/v1";
 const FORMULA_SCHEMA: &str = "isogeny-labs/btms1-formula/v1";
+const NORMALIZATION_SCHEMA: &str = "isogeny-labs/btms1-semantic-normalization/v1";
 const PROOF_CONTROL_SCHEMA: &str = "isogeny-labs/btms1-proof-control/v3";
 const RESUME_PREFIX_SCHEMA: &str = "isogeny-labs/btms1-resume-prefix-verification/v1";
 const STRICT_SCHEMA: &str = "isogeny-labs/btms1-strict-report/v1";
@@ -170,6 +171,51 @@ struct Counterexample {
     right: u64,
     expected_product: u64,
     actual_product: u64,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+struct SemanticDifference {
+    packed_assignment: u64,
+    source_output: u64,
+    normalized_output: u64,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct NormalizationStep {
+    original_slot: usize,
+    original_op: GateOp,
+    remapped_inputs: Vec<Source>,
+    replacement: Source,
+    emitted_op: Option<GateOp>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct NormalizationStats {
+    original_slots: usize,
+    original_live_nonconstant_gates: usize,
+    locally_emitted_gates: usize,
+    dead_emitted_gates_removed: usize,
+    normalized_live_nonconstant_gates: usize,
+    padded_constant_slots: usize,
+    direct_replacements: usize,
+    operation_rewrites: usize,
+    steps: Vec<NormalizationStep>,
+}
+
+#[derive(Debug, Serialize)]
+struct SemanticNormalizationReport {
+    schema: &'static str,
+    source_candidate_sha256: String,
+    normalized_candidate_sha256: String,
+    exhaustive_assignments: u64,
+    semantic_equivalent: bool,
+    first_semantic_difference: Option<SemanticDifference>,
+    normalization: NormalizationStats,
+    source_strict_report: StrictReport,
+    source_strict_table_operations_exact: String,
+    normalized_strict_report: StrictReport,
+    normalized_strict_table_operations_exact: String,
+    normalized_score_versus_source: &'static str,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -464,6 +510,165 @@ impl Candidate {
         Ok(None)
     }
 
+    fn first_semantic_difference(
+        &self,
+        normalized: &Self,
+    ) -> Result<Option<SemanticDifference>, String> {
+        self.validate()?;
+        normalized.validate()?;
+        if self.operand_bits != normalized.operand_bits {
+            return Err("semantic comparison operand width".to_owned());
+        }
+        let limit = 1u64 << (2 * self.operand_bits);
+        for packed_assignment in 0..limit {
+            let source_output = self.evaluate(packed_assignment)?;
+            let normalized_output = normalized.evaluate(packed_assignment)?;
+            if source_output != normalized_output {
+                return Ok(Some(SemanticDifference {
+                    packed_assignment,
+                    source_output,
+                    normalized_output,
+                }));
+            }
+        }
+        Ok(None)
+    }
+
+    fn semantic_normalization(&self) -> Result<(Self, NormalizationStats), String> {
+        self.validate()?;
+        let slot_limit = gate_slots(self.operand_bits)?;
+        let mut replacements = Vec::with_capacity(self.slots.len());
+        let mut emitted = Vec::with_capacity(self.slots.len());
+        let mut steps = Vec::with_capacity(self.slots.len());
+
+        for (original_slot, gate) in self.slots.iter().enumerate() {
+            let remapped_inputs = gate
+                .inputs
+                .iter()
+                .map(|source| remap_gate_source(source, &replacements))
+                .collect::<Result<Vec<_>, _>>()?;
+            let before = emitted.len();
+            let replacement = normalize_local_gate(gate.op, remapped_inputs.clone(), &mut emitted);
+            let emitted_op = (emitted.len() > before).then(|| emitted.last().unwrap().op);
+            replacements.push(replacement.clone());
+            steps.push(NormalizationStep {
+                original_slot,
+                original_op: gate.op,
+                remapped_inputs,
+                replacement,
+                emitted_op,
+            });
+        }
+
+        let remapped_outputs = self
+            .outputs
+            .iter()
+            .map(|source| remap_gate_source(source, &replacements))
+            .collect::<Result<Vec<_>, _>>()?;
+        let mut live = vec![false; emitted.len()];
+        for source in &remapped_outputs {
+            if let Source::Gate { slot } = source {
+                live[*slot] = true;
+            }
+        }
+        for slot in (0..emitted.len()).rev() {
+            if live[slot] {
+                for source in &emitted[slot].inputs {
+                    if let Source::Gate { slot } = source {
+                        live[*slot] = true;
+                    }
+                }
+            }
+        }
+
+        let mut compact_replacements = vec![None; emitted.len()];
+        let mut compact_slots = Vec::with_capacity(emitted.len());
+        for (slot, gate) in emitted.iter().enumerate() {
+            if !live[slot] {
+                continue;
+            }
+            let inputs = gate
+                .inputs
+                .iter()
+                .map(|source| remap_compact_source(source, &compact_replacements))
+                .collect::<Result<Vec<_>, _>>()?;
+            let replacement = push_gate(&mut compact_slots, gate.op, inputs);
+            compact_replacements[slot] = Some(replacement);
+        }
+        let outputs = remapped_outputs
+            .iter()
+            .map(|source| remap_compact_source(source, &compact_replacements))
+            .collect::<Result<Vec<_>, _>>()?;
+        if compact_slots.len() > slot_limit {
+            return Err("semantic normalization exceeds BTMS1 slot cap".to_owned());
+        }
+        let normalized_live_nonconstant_gates = compact_slots
+            .iter()
+            .filter(|gate| !gate.op.is_constant())
+            .count();
+        let padded_constant_slots = slot_limit - compact_slots.len();
+        while compact_slots.len() < slot_limit {
+            compact_slots.push(Gate {
+                op: GateOp::Const0,
+                inputs: Vec::new(),
+            });
+        }
+
+        let mut normalized = Self {
+            schema: CANDIDATE_SCHEMA.to_owned(),
+            operand_bits: self.operand_bits,
+            slots: compact_slots,
+            outputs,
+            shared_order: Vec::new(),
+            constrained_assignments: self.constrained_assignments.clone(),
+            cnf_sha256: None,
+            model_literals: Vec::new(),
+        };
+        let graph = normalized.shared_graph()?;
+        let min_fill = eliminate_best_of(&graph, Heuristic::MinFill, 64);
+        let min_degree = eliminate_best_of(&graph, Heuristic::MinDegree, 64);
+        normalized.shared_order =
+            if (min_fill.width, min_fill.log2_cost) <= (min_degree.width, min_degree.log2_cost) {
+                min_fill.order
+            } else {
+                min_degree.order
+            };
+        normalized.validate()?;
+        if let Some(difference) = self.first_semantic_difference(&normalized)? {
+            return Err(format!(
+                "semantic normalization changed assignment {} from {} to {}",
+                difference.packed_assignment,
+                difference.source_output,
+                difference.normalized_output
+            ));
+        }
+
+        let direct_replacements = steps
+            .iter()
+            .filter(|step| step.emitted_op.is_none())
+            .count();
+        let operation_rewrites = steps
+            .iter()
+            .filter(|step| step.emitted_op.is_some_and(|op| op != step.original_op))
+            .count();
+        let stats = NormalizationStats {
+            original_slots: self.slots.len(),
+            original_live_nonconstant_gates: self
+                .slots
+                .iter()
+                .filter(|gate| !gate.op.is_constant())
+                .count(),
+            locally_emitted_gates: emitted.len(),
+            dead_emitted_gates_removed: emitted.len() - normalized_live_nonconstant_gates,
+            normalized_live_nonconstant_gates,
+            padded_constant_slots,
+            direct_replacements,
+            operation_rewrites,
+            steps,
+        };
+        Ok((normalized, stats))
+    }
+
     fn shared_graph(&self) -> Result<PrimalGraph, String> {
         let variables = signal_count(self.operand_bits)?;
         let mut scopes = (0..(2 + 2 * self.operand_bits))
@@ -588,6 +793,117 @@ impl Candidate {
             canonical_roundtrip,
         })
     }
+}
+
+fn remap_gate_source(source: &Source, replacements: &[Source]) -> Result<Source, String> {
+    match source {
+        Source::Gate { slot } => replacements
+            .get(*slot)
+            .cloned()
+            .ok_or_else(|| "semantic normalization source order".to_owned()),
+        _ => Ok(source.clone()),
+    }
+}
+
+fn remap_compact_source(
+    source: &Source,
+    replacements: &[Option<Source>],
+) -> Result<Source, String> {
+    match source {
+        Source::Gate { slot } => replacements
+            .get(*slot)
+            .and_then(Clone::clone)
+            .ok_or_else(|| "semantic normalization dead source".to_owned()),
+        _ => Ok(source.clone()),
+    }
+}
+
+fn source_signature(source: &Source, variables: &[Source]) -> u16 {
+    let assignment_count = 1usize << variables.len();
+    let full = (1u16 << assignment_count) - 1;
+    match source {
+        Source::False => 0,
+        Source::True => full,
+        _ => {
+            let position = variables
+                .iter()
+                .position(|variable| variable == source)
+                .expect("all nonconstant sources are signature variables");
+            let mut signature = 0u16;
+            for assignment in 0..assignment_count {
+                if assignment & (1usize << position) != 0 {
+                    signature |= 1u16 << assignment;
+                }
+            }
+            signature
+        }
+    }
+}
+
+fn operation_signature(op: GateOp, inputs: &[Source], variables: &[Source]) -> u16 {
+    let assignment_count = 1usize << variables.len();
+    let input_signatures = inputs
+        .iter()
+        .map(|source| source_signature(source, variables))
+        .collect::<Vec<_>>();
+    let mut signature = 0u16;
+    for assignment in 0..assignment_count {
+        let values = input_signatures
+            .iter()
+            .map(|input| input & (1u16 << assignment) != 0)
+            .collect::<Vec<_>>();
+        if op.evaluate(&values) {
+            signature |= 1u16 << assignment;
+        }
+    }
+    signature
+}
+
+fn normalize_local_gate(op: GateOp, inputs: Vec<Source>, slots: &mut Vec<Gate>) -> Source {
+    let mut variables = inputs
+        .iter()
+        .filter(|source| !matches!(source, Source::False | Source::True))
+        .cloned()
+        .collect::<Vec<_>>();
+    variables.sort();
+    variables.dedup();
+    let target = operation_signature(op, &inputs, &variables);
+    let assignment_count = 1usize << variables.len();
+    let full = (1u16 << assignment_count) - 1;
+    if target == 0 {
+        return Source::False;
+    }
+    if target == full {
+        return Source::True;
+    }
+    for variable in &variables {
+        if target == source_signature(variable, &variables) {
+            return variable.clone();
+        }
+    }
+    for variable in &variables {
+        if target == full ^ source_signature(variable, &variables) {
+            return push_gate(slots, GateOp::Not1, vec![variable.clone()]);
+        }
+    }
+    for left in 0..variables.len() {
+        for right in left + 1..variables.len() {
+            let pair = vec![variables[left].clone(), variables[right].clone()];
+            for candidate_op in [GateOp::And2, GateOp::Or2, GateOp::Xor2] {
+                if target == operation_signature(candidate_op, &pair, &variables) {
+                    return push_gate(slots, candidate_op, pair);
+                }
+            }
+        }
+    }
+    if variables.len() == 3 {
+        for candidate_op in [GateOp::Xor3, GateOp::Maj3] {
+            if target == operation_signature(candidate_op, &variables, &variables) {
+                return push_gate(slots, candidate_op, variables);
+            }
+        }
+    }
+    push_gate(slots, op, inputs)
 }
 
 fn sorted_inputs(mut inputs: Vec<Source>) -> Vec<Source> {
@@ -3433,8 +3749,73 @@ fn command_replay(arguments: &[String]) -> AppResult<()> {
     Ok(())
 }
 
+fn command_normalize(arguments: &[String]) -> AppResult<()> {
+    let candidate_path = PathBuf::from(
+        arguments
+            .get(2)
+            .ok_or_else(|| app_error("missing candidate path"))?,
+    );
+    let normalized_path = PathBuf::from(
+        arguments
+            .get(3)
+            .ok_or_else(|| app_error("missing normalized candidate path"))?,
+    );
+    let report_path = PathBuf::from(
+        arguments
+            .get(4)
+            .ok_or_else(|| app_error("missing normalization report path"))?,
+    );
+    let source_bytes = fs::read(&candidate_path)?;
+    let candidate = read_candidate(&candidate_path)?;
+    let (normalized, normalization) = candidate.semantic_normalization().map_err(app_error)?;
+    let first_semantic_difference = candidate
+        .first_semantic_difference(&normalized)
+        .map_err(app_error)?;
+    if first_semantic_difference.is_some() {
+        return Err(app_error(
+            "normalized candidate is not semantically equivalent",
+        ));
+    }
+    write_json(&normalized_path, &normalized)?;
+    let normalized_bytes = fs::read(&normalized_path)?;
+
+    let mut source_meter = Meter::new(Limits::default());
+    let source_strict_report = candidate.lower_strict(&mut source_meter)?;
+    let source_strict_table_operations_exact = source_strict_report
+        .strict_table_operations_exact
+        .to_string();
+    let mut normalized_meter = Meter::new(Limits::default());
+    let normalized_strict_report = normalized.lower_strict(&mut normalized_meter)?;
+    let normalized_strict_table_operations_exact = normalized_strict_report
+        .strict_table_operations_exact
+        .to_string();
+    let normalized_score_versus_source =
+        match compare_strict_reports(&normalized_strict_report, &source_strict_report) {
+            Ordering::Less => "BETTER",
+            Ordering::Equal => "EQUAL",
+            Ordering::Greater => "WORSE",
+        };
+    let report = SemanticNormalizationReport {
+        schema: NORMALIZATION_SCHEMA,
+        source_candidate_sha256: hex_digest(&source_bytes),
+        normalized_candidate_sha256: hex_digest(&normalized_bytes),
+        exhaustive_assignments: 1u64 << (2 * candidate.operand_bits),
+        semantic_equivalent: true,
+        first_semantic_difference,
+        normalization,
+        source_strict_report,
+        source_strict_table_operations_exact,
+        normalized_strict_report,
+        normalized_strict_table_operations_exact,
+        normalized_score_versus_source,
+    };
+    write_json(&report_path, &report)?;
+    println!("{}", serde_json::to_string_pretty(&report)?);
+    Ok(())
+}
+
 fn usage() -> &'static str {
-    "usage:\n  tensor-multiplier-synth initial <w>\n  tensor-multiplier-synth control <w> <out-dir>\n  tensor-multiplier-synth emit <w> <k> <initial|comma-samples> <out-dir>\n  tensor-multiplier-synth decode <w> <k> <initial|comma-samples> <model> <candidate.json>\n  tensor-multiplier-synth proof-control <formula.cnf> <proof.drat> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth enumerate-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth verify-resume-prefix <w> <k> <prior-dir> <SEEDS.json> <report.json>\n  tensor-multiplier-synth resume-enumeration <w> <k> <prior-dir> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth solve-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth replay <candidate.json> <strict-report.json>"
+    "usage:\n  tensor-multiplier-synth initial <w>\n  tensor-multiplier-synth control <w> <out-dir>\n  tensor-multiplier-synth emit <w> <k> <initial|comma-samples> <out-dir>\n  tensor-multiplier-synth decode <w> <k> <initial|comma-samples> <model> <candidate.json>\n  tensor-multiplier-synth proof-control <formula.cnf> <proof.drat> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth enumerate-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth verify-resume-prefix <w> <k> <prior-dir> <SEEDS.json> <report.json>\n  tensor-multiplier-synth resume-enumeration <w> <k> <prior-dir> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth solve-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth replay <candidate.json> <strict-report.json>\n  tensor-multiplier-synth normalize <candidate.json> <normalized.json> <report.json>"
 }
 
 fn run() -> AppResult<()> {
@@ -3454,6 +3835,7 @@ fn run() -> AppResult<()> {
         }
         Some("solve-cell") if arguments.len() == 8 => command_solve_cell(&arguments),
         Some("replay") if arguments.len() == 4 => command_replay(&arguments),
+        Some("normalize") if arguments.len() == 5 => command_normalize(&arguments),
         _ => Err(app_error(usage())),
     }
 }
@@ -3498,6 +3880,111 @@ mod tests {
             let candidate = registered_control(operand_bits).unwrap();
             assert_eq!(candidate.first_counterexample().unwrap(), None);
             assert_eq!(candidate.slots.len(), gate_slots(operand_bits).unwrap());
+        }
+    }
+
+    fn evaluate_normalized_expression(source: &Source, slots: &[Gate], assignment: usize) -> bool {
+        let mut values = Vec::with_capacity(slots.len());
+        let source_value = |source: &Source, values: &[bool]| match source {
+            Source::False => false,
+            Source::True => true,
+            Source::Input { index } => assignment & (1usize << index) != 0,
+            Source::Gate { slot } => values[*slot],
+        };
+        for gate in slots {
+            let inputs = gate
+                .inputs
+                .iter()
+                .map(|input| source_value(input, &values))
+                .collect::<Vec<_>>();
+            values.push(gate.op.evaluate(&inputs));
+        }
+        source_value(source, &values)
+    }
+
+    #[test]
+    fn local_semantic_normalization_is_exact_for_constants_and_aliases() {
+        let pool = [
+            Source::False,
+            Source::True,
+            Source::Input { index: 0 },
+            Source::Input { index: 1 },
+            Source::Input { index: 2 },
+        ];
+        for op in GateOp::ALL {
+            let tuple_count = pool.len().pow(op.arity() as u32);
+            for mut tuple in 0..tuple_count {
+                let mut inputs = Vec::with_capacity(op.arity());
+                for _ in 0..op.arity() {
+                    inputs.push(pool[tuple % pool.len()].clone());
+                    tuple /= pool.len();
+                }
+                let mut slots = Vec::new();
+                let normalized = normalize_local_gate(op, inputs.clone(), &mut slots);
+                for assignment in 0..8usize {
+                    let original_inputs = inputs
+                        .iter()
+                        .map(|source| evaluate_normalized_expression(source, &[], assignment))
+                        .collect::<Vec<_>>();
+                    assert_eq!(
+                        op.evaluate(&original_inputs),
+                        evaluate_normalized_expression(&normalized, &slots, assignment),
+                        "{op:?} {inputs:?} assignment {assignment}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn semantic_normalization_removes_identity_buffers_and_detects_mutation() {
+        let mut buffered = registered_control(2).unwrap();
+        let output = buffered.outputs[0].clone();
+        buffered.slots[8] = Gate {
+            op: GateOp::Or2,
+            inputs: vec![output.clone(), output],
+        };
+        buffered.outputs[0] = Source::Gate { slot: 8 };
+        buffered.slots[9] = Gate {
+            op: GateOp::Maj3,
+            inputs: vec![
+                Source::Gate { slot: 8 },
+                Source::Gate { slot: 8 },
+                Source::Gate { slot: 8 },
+            ],
+        };
+        buffered.outputs[0] = Source::Gate { slot: 9 };
+        buffered.validate().unwrap();
+        assert_eq!(buffered.first_counterexample().unwrap(), None);
+
+        let (normalized, stats) = buffered.semantic_normalization().unwrap();
+        assert_eq!(stats.original_live_nonconstant_gates, 10);
+        assert_eq!(stats.normalized_live_nonconstant_gates, 8);
+        assert_eq!(stats.padded_constant_slots, 2);
+        assert_eq!(
+            buffered.first_semantic_difference(&normalized).unwrap(),
+            None
+        );
+        assert_eq!(normalized.first_counterexample().unwrap(), None);
+
+        let mut mutation = normalized.clone();
+        mutation.outputs.swap(0, 1);
+        assert!(normalized
+            .first_semantic_difference(&mutation)
+            .unwrap()
+            .is_some());
+    }
+
+    #[test]
+    fn semantic_normalization_preserves_registered_controls() {
+        for operand_bits in 1..=4 {
+            let control = registered_control(operand_bits).unwrap();
+            let (normalized, _) = control.semantic_normalization().unwrap();
+            assert_eq!(
+                control.first_semantic_difference(&normalized).unwrap(),
+                None
+            );
+            assert_eq!(normalized.first_counterexample().unwrap(), None);
         }
     }
 
