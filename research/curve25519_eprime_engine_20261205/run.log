@@ -1,0 +1,67 @@
+launch 2026-12-05T22:59:53Z freeze-commit dc7ebbfb49 engine-commit 2de7c113d3 binary sha256 a7d8ee6a3c83983f5d25a225447c756a6c538c792f87683aca174a11f66aead4; S3 checkpoint unavailable (upload token expired 2026-11-12; no AWS CLI); phases census, cost, yield as three one-core processes
+2026-12-05T22:59:53Z phase=yield smoke=False binary=/home/user/crypto/target/release/curve25519_family sha256=a7d8ee6a3c83983f5d25a225447c756a6c538c792f87683aca174a11f66aead4
+2026-12-05T22:59:53Z phase=census smoke=False binary=/home/user/crypto/target/release/curve25519_family sha256=a7d8ee6a3c83983f5d25a225447c756a6c538c792f87683aca174a11f66aead4
+2026-12-05T22:59:53Z phase=cost smoke=False binary=/home/user/crypto/target/release/curve25519_family sha256=a7d8ee6a3c83983f5d25a225447c756a6c538c792f87683aca174a11f66aead4
+2026-12-05T22:59:53Z k=16 E' = w=65437,41309,12334 order_equal=True
+2026-12-05T22:59:53Z k=16 E' = w=65437,41309,12334 order_equal=True
+2026-12-05T22:59:53Z k=18 E' = w=262133,260101,34944 order_equal=True
+2026-12-05T22:59:53Z k=18 E' = w=262133,260101,34944 order_equal=True
+2026-12-05T22:59:53Z k=20 E' = w=1048573,63695,521141 order_equal=True
+2026-12-05T22:59:53Z k=20 E' = w=1048573,63695,521141 order_equal=True
+2026-12-05T22:59:54Z census k=16 t=4 arm=E: 200 frames done
+2026-12-05T22:59:55Z census k=16 t=4 arm=Ep: 200 frames done
+2026-12-05T22:59:57Z census k=16 t=4 arm=E_aa: 200 frames done
+2026-12-05T22:59:59Z census k=16 t=5 arm=E: 200 frames done
+2026-12-05T23:00:00Z census k=16 t=5 arm=Ep: 200 frames done
+2026-12-05T23:00:02Z census k=16 t=5 arm=E_aa: 200 frames done
+2026-12-05T23:00:06Z census k=16 t=6 arm=E: 200 frames done
+2026-12-05T23:00:08Z census k=16 t=6 arm=Ep: 200 frames done
+2026-12-05T23:00:12Z census k=16 t=6 arm=E_aa: 200 frames done
+2026-12-05T23:00:13Z census k=18 t=4 arm=E: 200 frames done
+2026-12-05T23:00:14Z census k=18 t=4 arm=Ep: 200 frames done
+2026-12-05T23:00:15Z census k=18 t=4 arm=E_aa: 200 frames done
+2026-12-05T23:00:17Z census k=18 t=5 arm=E: 200 frames done
+2026-12-05T23:00:18Z census k=18 t=5 arm=Ep: 200 frames done
+2026-12-05T23:00:20Z census k=18 t=5 arm=E_aa: 200 frames done
+2026-12-05T23:00:24Z census k=18 t=6 arm=E: 200 frames done
+2026-12-05T23:00:27Z census k=18 t=6 arm=Ep: 200 frames done
+2026-12-05T23:00:31Z census k=18 t=6 arm=E_aa: 200 frames done
+2026-12-05T23:00:34Z census k=20 t=4 arm=E: 200 frames done
+2026-12-05T23:00:36Z census k=20 t=4 arm=Ep: 200 frames done
+2026-12-05T23:00:39Z census k=20 t=4 arm=E_aa: 200 frames done
+2026-12-05T23:00:42Z census k=20 t=5 arm=E: 200 frames done
+2026-12-05T23:00:45Z census k=20 t=5 arm=Ep: 200 frames done
+2026-12-05T23:00:48Z census k=20 t=5 arm=E_aa: 200 frames done
+2026-12-05T23:00:54Z census k=20 t=6 arm=E: 200 frames done
+2026-12-05T23:00:59Z census k=20 t=6 arm=Ep: 200 frames done
+2026-12-05T23:01:05Z census k=20 t=6 arm=E_aa: 200 frames done
+2026-12-05T23:01:05Z census_DONE
+NOTE 2026-12-05T23:01:34Z: the cost-phase process crashed at launch on a tmp-file race with the other two processes writing cells/twoisog_k16.json (FileNotFoundError in os.replace; see run_cost.out); no cost cell was written. Relaunched the cost phase alone (the twoisog files now exist, so the race cannot recur); runner unchanged.
+2026-12-05T23:01:34Z phase=cost smoke=False binary=/home/user/crypto/target/release/curve25519_family sha256=a7d8ee6a3c83983f5d25a225447c756a6c538c792f87683aca174a11f66aead4
+2026-12-05T23:01:34Z k=16 E' = w=65437,41309,12334 order_equal=True
+2026-12-05T23:01:34Z k=18 E' = w=262133,260101,34944 order_equal=True
+2026-12-05T23:01:34Z k=20 E' = w=1048573,63695,521141 order_equal=True
+2026-12-05T23:01:45Z cost k=16 t=4 arm=E: 10 frames x 20 targets done
+2026-12-05T23:01:57Z cost k=16 t=4 arm=Ep: 10 frames x 20 targets done
+2026-12-05T23:03:01Z cost k=16 t=5 arm=E: 10 frames x 20 targets done
+2026-12-05T23:04:05Z cost k=16 t=5 arm=Ep: 10 frames x 20 targets done
+2026-12-05T23:06:44Z cost k=16 t=6 arm=E: 5 frames x 10 targets done
+2026-12-05T23:09:26Z cost k=16 t=6 arm=Ep: 5 frames x 10 targets done
+2026-12-05T23:09:36Z cost k=18 t=4 arm=E: 10 frames x 20 targets done
+2026-12-05T23:09:46Z cost k=18 t=4 arm=Ep: 10 frames x 20 targets done
+2026-12-05T23:10:48Z cost k=18 t=5 arm=E: 10 frames x 20 targets done
+2026-12-05T23:11:53Z cost k=18 t=5 arm=Ep: 10 frames x 20 targets done
+2026-12-05T23:14:34Z cost k=18 t=6 arm=E: 5 frames x 10 targets done
+2026-12-05T23:17:15Z cost k=18 t=6 arm=Ep: 5 frames x 10 targets done
+2026-12-05T23:17:26Z cost k=20 t=4 arm=E: 10 frames x 20 targets done
+2026-12-05T23:17:36Z cost k=20 t=4 arm=Ep: 10 frames x 20 targets done
+2026-12-05T23:18:37Z cost k=20 t=5 arm=E: 10 frames x 20 targets done
+2026-12-05T23:18:42Z yield k=16 t=4 arm=E: 20000 targets done
+2026-12-05T23:19:36Z cost k=20 t=5 arm=Ep: 10 frames x 20 targets done
+2026-12-05T23:22:11Z cost k=20 t=6 arm=E: 5 frames x 10 targets done
+2026-12-05T23:24:56Z cost k=20 t=6 arm=Ep: 5 frames x 10 targets done
+2026-12-05T23:24:56Z cost_DONE
+2026-12-05T23:38:39Z yield k=16 t=4 arm=Ep: 20000 targets done
+2026-12-06T00:32:52Z yield k=16 t=5 arm=E: 10000 targets done
+2026-12-06T01:28:58Z yield k=16 t=5 arm=Ep: 10000 targets done
+2026-12-06T01:28:58Z yield_DONE

@@ -5,6 +5,14 @@ the odd-characteristic rows in the exact EC1/ICV1 cover graph. It retains every
 odd map and every named EC1 binding. It does not rewrite the historical
 `subgroup_transport: not_tested` fields in `cover-links.yaml`.
 
+The typed binding, admission, and direct-prime replay logic is shared with
+`curve-transfer-sweep` in
+`src/prime_hyperelliptic/catalog_replay.rs`. The two binaries retain distinct
+JSON projections: the catalog exports every odd graph row, while request/v3
+records a bounded construction and its exact-registry named witnesses. Sharing
+the arithmetic adapter is same-implementation consistency, not an independent
+oracle.
+
 The supported arithmetic slice is deliberately narrow: a checked genus-two
 quadratic pullback `pi(u,v)=(u^2+c,v)` targeting either a supported prime-field
 model or a direct short-Weierstrass model over an admitted exact polynomial
@@ -33,6 +41,7 @@ availability does not supply missing field or order evidence.
 |---|---|
 | `supported_on_named_generated_subgroup` | The concrete generator, exact prime order, pullback, pushforward, composition, and recovery checks passed. |
 | `unsupported_without_primality_certificate` | The field or declared order is outside the accepted deterministic proof range. |
+| `unsupported_nonprime_named_subgroup_order` | The declared named-subgroup order is deterministically composite and therefore is not admitted as an exact-prime-order certificate. |
 | `unsupported_kernel_intersection` | The declared prime order annihilates the nonidentity generator, but coprimality with degree two does not certify a trivial kernel intersection. |
 | `unsupported_normalized_target_transfer_backend` | The target generator was preflighted, but its normalized target family has no checked projective transfer backend. |
 | `unsupported_odd_extension_field_transfer_backend` | A quadratic catalog basis was identified, but its characteristic or modulus is outside the word-sized exact-basis backend. |
@@ -49,9 +58,9 @@ pullback annihilation, `pi_*pi^*=[2]`, the degree-two coprimality result, and
 degree-inverse recovery. These checks support only that named generated
 subgroup; the existence of the cover alone is insufficient.
 
-The live extension population contains 1,405 maps: 63 exact quadratic maps
-and 1,342 maps of higher degree. It has nine named extension bindings. Two are
-quadratic and reach the supported named-subgroup status; the other seven have
+The live extension population contains 1,424 maps: 73 exact quadratic maps
+and 1,351 maps of higher degree. It has 27 named extension bindings. Eleven are
+quadratic and reach the supported named-subgroup status; the other 16 have
 degree greater than two and remain explicitly unsupported. A failed search is
 never emitted as proof that another cover or transfer does not exist.
 
@@ -102,26 +111,28 @@ The checked-in corpus is
 Its raw artifact pins are:
 
 ```text
-CORPUS_SHA256=5c03df41947a114a93ac5a1ca9b90dd3a2220d5861e3ad4c490885509d333254
-CORPUS_BYTES=25956782
-PRODUCER_COMMIT=9500a033722e819c27e7fa55541225bb7070feb8
-PRODUCER_SOURCE_SHA256=e413040eee307d08744fbefb3ef7a705a12899aa59943abcbafb07bfddd7f4cc
+CORPUS_SHA256=7c066a807ec0555a96c5fca13bd6d1336bbf08f8d141415dcd55864ea1c44ce1
+CORPUS_BYTES=26134882
+PRODUCER_COMMIT=7331422505ee752384d5a396d8535425915119e8
+PRODUCER_SOURCE_SHA256=7c101bb25950af7281f4345e5a3f0a8ab5a5e72213dfc1115f475e761096bd87
 ```
 
-It retains 33,697 odd maps and 1,084 named-subgroup records. The maps split
-into 32,262 direct prime-field, 30 normalized prime-field, 63 exact-basis
-quadratic-extension, and 1,342 higher-extension rows. The exact named-record
-partition is 818 supported, 258 unsupported without an accepted primality
-certificate, seven higher-extension unsupported, one invalid target
+It retains 33,766 odd maps and 1,125 named-subgroup records. The maps split
+into 32,312 direct prime-field, 30 normalized prime-field, 73 exact-basis
+quadratic-extension, and 1,351 higher-extension rows. The exact named-record
+partition is 849 supported, 259 unsupported without an accepted primality
+certificate, 16 higher-extension unsupported, one invalid target
 generator, and zero records in every other unsupported or arithmetic-failure
-category. The supported set contains 816 prime-field bindings and both
-quadratic bindings; it splits into 666 ordinary fibers and 152 ramified
-repeated-support fibers. All 22 normalized bindings remain proof-gated.
+category, including zero records currently classified as nonprime declared
+orders or kernel intersections. The supported set contains 838 prime-field
+bindings and 11 quadratic bindings; it splits into 691 ordinary fibers and
+158 ramified repeated-support fibers. All 22 normalized bindings remain
+proof-gated.
 
 External Draft 2020-12 schema validation passed. Canonical
 same-implementation replay with both raw pins returns exit `1` and
 `status=verified_named_subgroup_incomplete`; repository source replay returns
-exit `0` after checking 32 ordered source blobs plus the recorded Lean artifact
+exit `0` after checking 33 ordered source blobs plus the recorded Lean artifact
 against the producer tree. The saved Rust compiler label remains
 `caller_supplied_unverified`. The Lean record remains
 `local_unsigned_unverified` and proves only its conditional abstract theorem;
@@ -129,31 +140,45 @@ neither replay supplies signed PCC standing or independent Jacobian evidence.
 [pcc:unverified]
 
 The exact local receipts are retained as
+[`odd-transfer-catalog-canonical-replay-73314225.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-73314225.json)
+and
+[`odd-transfer-catalog-source-replay-73314225.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-73314225.json).
+The canonical receipt is 2,644 bytes at SHA-256
+`c0b3be8f7d3fd3d22e721cde347eb20b3bb9b281139412f64202616fe9f3c4f2`;
+the source receipt is 798 bytes at SHA-256
+`3da1c189fef9a35a6394581e84fd674e79d8172a60179851bed16f6b4d7b9718`.
+
+The immediate predecessor remains immutable. Producer
+`9500a033722e819c27e7fa55541225bb7070feb8`, with framed source digest
+`e413040eee307d08744fbefb3ef7a705a12899aa59943abcbafb07bfddd7f4cc`,
+emitted a 25,956,782-byte corpus at raw SHA-256
+`5c03df41947a114a93ac5a1ca9b90dd3a2220d5861e3ad4c490885509d333254`.
+It retained 33,697 maps and 1,084 named records with the 818/258/7/1
+supported/proof-gated/higher-extension/invalid partition. Its retained
+canonical and source receipts are
 [`odd-transfer-catalog-canonical-replay-9500a033.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-9500a033.json)
 and
-[`odd-transfer-catalog-source-replay-9500a033.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-9500a033.json).
-The canonical receipt is 2,641 bytes at SHA-256
-`eb860cf6debd0e21e3d367f86ed7981bc2f3bc8df5b9613d8d9da19244e1f98e`;
-the source receipt is 798 bytes at SHA-256
-`e284830018bcd8b08fa7517c7426b93866db4b61eef70efa504f7702f0fda782`.
+[`odd-transfer-catalog-source-replay-9500a033.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-9500a033.json),
+at SHA-256
+`eb860cf6debd0e21e3d367f86ed7981bc2f3bc8df5b9613d8d9da19244e1f98e`
+and
+`e284830018bcd8b08fa7517c7426b93866db4b61eef70efa504f7702f0fda782`,
+respectively. The current corpus is a material inventory expansion: it adds
+69 maps and 41 named records, including nine additional higher-extension maps
+and ten additional quadratic maps. It is not semantically byte-identical to
+this predecessor after removing producer metadata.
+[pcc:unverified]
 
-The immediate source-custody predecessor remains immutable. Producer
+The older source-custody predecessor producer
 `fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb`, with framed source digest
 `427d025fa7767d41ea2869874cdb5c28288a868c2df9145002625fc17e866a78`,
-emitted the same 25,956,782-byte semantic population at raw SHA-256
+emitted the same historical 25,956,782-byte semantic population at raw
+SHA-256
 `90817ceffb24c9ab1e55f2529196d6864e01c1cf2d468e5c47ad860572d54b2b`.
-Its retained canonical and source receipts are
+Its retained receipts are
 [`odd-transfer-catalog-canonical-replay-fcd3eb16.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-fcd3eb16.json)
 and
-[`odd-transfer-catalog-source-replay-fcd3eb16.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-fcd3eb16.json),
-at SHA-256
-`1aee743a25725b0374909346c2c6246910e15e076dcb4f09248355db969772f9`
-and
-`5889d3a64c7154f2ce0ef6dd6dec0f01ba2cb486b486fcaa7734bc47dcde0607`,
-respectively. Relative to that predecessor, the current corpus changes only
-producer/source-custody metadata; the maps, named records, certificates, and
-818/258/7/1 disposition are byte-identical after removing `producer`.
-[pcc:unverified]
+[`odd-transfer-catalog-source-replay-fcd3eb16.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-fcd3eb16.json).
 
 The older metadata-only predecessor is preserved in repository history at
 package head `801f034025306ef71ae13cb9356dd8584a1659c7`. With registry SHA-256
@@ -171,9 +196,9 @@ That historical metadata successor changed only the registry and cover-graph
 input digests; it did not change the producer revision, framed source digest,
 map population, named records, or disposition. [pcc:unverified]
 
-The locally built Rust 1.98.1 `odd-transfer-catalog` executable is 25,468,240
+The locally built Rust 1.98.0 `odd-transfer-catalog` executable is 26,211,552
 bytes at SHA-256
-`9bba5842f3dc9e2a09d6883f10241adc0be2e4090c274c7866b8a27be4a68a4a`.
+`236a544b998438d05510d5b3fae0ade1248d8185ca1a686c5022dcaed31c1bc8`.
 It was built at the recorded clean producer with `--no-default-features` under
 the local memory ceiling. These are local reproducibility records for the
 checks described above, not a published package, hosted default-feature run,

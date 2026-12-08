@@ -63,11 +63,25 @@ def now() -> str:
     return dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
+# Entries committed with content that never matched their id (edited before their first
+# commit, so no valid copy exists to restore). Each is pinned to the SHA-256 of its exact
+# committed bytes and names a correctly addressed successor holding the same record.
+# load() skips them (no double counting in brief/stats); verify() fails if a pinned file's
+# bytes change or its successor is missing. Entries stay append-only: nothing is deleted.
+QUARANTINED: dict[str, tuple[str, str]] = {
+    # 2026-12-03: committed in addd522fa1 (PR #6518); successor re-recorded with this tool.
+    "O-173207fc29e5": ("a863a849bd4586997f806a5168cab86824a1421144a55d60694fde191701291e",
+                       "O-6d09b7656340"),
+}
+
+
 def load(directory: Path) -> dict[str, dict]:
     entries: dict[str, dict] = {}
     if not directory.is_dir():
         return entries
     for path in sorted(directory.glob("*.json")):
+        if path.stem in QUARANTINED and directory.resolve() == DEFAULT_DIR.resolve():
+            continue
         try:
             entries[path.stem] = json.loads(path.read_text())
         except (OSError, json.JSONDecodeError) as exc:
@@ -274,6 +288,15 @@ def cmd_show(a, d: Path) -> int:
 def verify(d: Path, base: str | None) -> list[str]:
     errors: list[str] = []
     entries = load(d)
+    if d.resolve() == DEFAULT_DIR.resolve():
+        for qid, (pin, successor) in QUARANTINED.items():
+            path = d / f"{qid}.json"
+            if not path.exists():
+                continue  # the base-ref check below reports a removal
+            if hashlib.sha256(path.read_bytes()).hexdigest() != pin:
+                errors.append(f"{qid}: quarantined entry changed (pinned SHA-256 {pin[:12]})")
+            if successor not in entries:
+                errors.append(f"{qid}: quarantine successor {successor} missing")
     for eid, e in entries.items():
         if "_error" in e:
             errors.append(f"{eid}: unreadable ({e['_error']})")
@@ -307,6 +330,17 @@ def verify(d: Path, base: str | None) -> list[str]:
                                  capture_output=True, check=False).stdout
             path = d / name
             if not path.exists():
+                # A base entry whose name never matched its content cannot stay
+                # under that name. Renaming it to its true id, with the bytes
+                # unchanged, is the repair; it is not a deletion.
+                if not matches_name(name, old):
+                    try:
+                        newname = entry_id(json.loads(old)) + ".json"
+                    except (ValueError, KeyError, TypeError):
+                        newname = None
+                    newpath = d / newname if newname else None
+                    if newpath is not None and newpath.exists() and newpath.read_bytes() == old:
+                        continue
                 errors.append(f"{name}: removed (entries are append-only)")
             elif path.read_bytes() != old and not is_repair(name, old, path.read_bytes()):
                 errors.append(f"{name}: changed since {base} (entries are append-only)")

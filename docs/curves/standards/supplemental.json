@@ -806,6 +806,54 @@
           "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-186.pdf"
         }
       ]
+    },
+    {
+      "source_id": "eip-197/alt_bn128",
+      "name": "alt_bn128",
+      "category": "bn",
+      "desc": "Barreto-Naehrig curve with x = 4965661367192848881, y^2 = x^3 + 3, behind the Ethereum precompiles EIP-196/EIP-197 (also libff alt_bn128, py_ecc bn128, Zcash Sprout), widely called BN254 or BN256. Not the bn/bn254 record of parameters.json (Nogami et al., ePrint 2010/429, b = 2). Parameters checked exactly in research/bn254_alt_bn128_20261202/.",
+      "field": {
+        "type": "Prime",
+        "p": "0x30644e72e131a029b85045b68181585d97816a916871ca8d3c208c16d87cfd47",
+        "bits": 254
+      },
+      "form": "Weierstrass",
+      "params": {
+        "a": {
+          "raw": "0x0"
+        },
+        "b": {
+          "raw": "0x3"
+        }
+      },
+      "order": "0x30644e72e131a029b85045b68181585d2833e84879b9709143e1f593f0000001",
+      "cofactor": "0x1",
+      "generator": {
+        "x": {
+          "raw": "0x1"
+        },
+        "y": {
+          "raw": "0x2"
+        }
+      },
+      "sources": [
+        {
+          "name": "EIP-196: Precompiled contracts for addition and scalar multiplication on the elliptic curve alt_bn128",
+          "url": "https://eips.ethereum.org/EIPS/eip-196"
+        },
+        {
+          "name": "EIP-197: Precompiled contracts for optimal ate pairing check on the elliptic curve alt_bn128",
+          "url": "https://eips.ethereum.org/EIPS/eip-197"
+        },
+        {
+          "name": "libff alt_bn128 parameter script (x = 4965661367192848881)",
+          "url": "https://github.com/scipr-lab/libff/blob/develop/libff/algebra/curves/alt_bn128/alt_bn128.sage"
+        },
+        {
+          "name": "BN254 For The Rest Of Us (explainer; every numeric claim rechecked in research/bn254_alt_bn128_20261202/)",
+          "url": "https://hackmd.io/@jpw/bn254"
+        }
+      ]
     }
   ]
 }

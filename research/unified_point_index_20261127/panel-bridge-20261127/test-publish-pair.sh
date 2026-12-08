@@ -5,12 +5,13 @@ here=$(cd "$(dirname "$0")" && pwd)
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 mkdir "$scratch/bin" "$scratch/bundle"
-mkdir -p "$scratch/study/fresh-inputs-20261127"
+study="$scratch/research/unified_point_index_20261127/panel-bridge-20261127"
+mkdir -p "$study/fresh-inputs-20261127"
 for name in publish-pair.sh native-metrics.patch Dockerfile.panel run-pair.sh; do
-  cp "$here/$name" "$scratch/study/$name"
+  cp "$here/$name" "$study/$name"
 done
-cp -R "$here/fresh-inputs-20261127/panel" "$scratch/study/fresh-inputs-20261127/panel"
-publisher="$scratch/study/publish-pair.sh"
+cp -R "$here/fresh-inputs-20261127/panel" "$study/fresh-inputs-20261127/panel"
+publisher="$study/publish-pair.sh"
 export TEST_PUBLISH_CALLS="$scratch/calls" TEST_EXECUTED="$scratch/executed"
 export AWS_REGION=us-east-2 GITHUB_RUN_ID=123 GITHUB_RUN_ATTEMPT=1
 export ISOLAB_IMAGE_REPOSITORY=104186811093.dkr.ecr.us-east-2.amazonaws.com/isolab/tasks
@@ -32,7 +33,7 @@ jq -n --arg baseline "$base_revision" --arg candidate "$candidate_revision" --ar
   --arg candidate_hash "$(sha256sum "$scratch/bundle/candidate" | cut -d' ' -f1)" \
   --arg panel_hash "$(sha256sum "$scratch/bundle/panel" | cut -d' ' -f1)" \
   --arg options_hash "$(sha256sum "$scratch/bundle/optimized-options.json" | cut -d' ' -f1)" \
-  --arg overlay_hash "$(sha256sum "$scratch/study/native-metrics.patch" | cut -d' ' -f1)" \
+  --arg overlay_hash "$(sha256sum "$study/native-metrics.patch" | cut -d' ' -f1)" \
   '{schema:"point-index.build-pair/v2",baseline_revision:$baseline,candidate_revision:$candidate,
     driver_revision:$driver,target:"x86_64-unknown-linux-musl",rustflags:"-C target-cpu=x86-64",
     baseline_sha256:$baseline_hash,candidate_sha256:$candidate_hash,panel_sha256:$panel_hash,
@@ -40,10 +41,21 @@ jq -n --arg baseline "$base_revision" --arg candidate "$candidate_revision" --ar
     calibrated_total_operations:null,experiment_submitted:false}' > "$scratch/bundle/build-info.json"
 jq --arg baseline "$base_revision" --arg candidate "$candidate_revision" \
   '.baseline=$baseline | .paired_baseline=$candidate' \
-  "$scratch/study/fresh-inputs-20261127/panel/manifest.json" > "$scratch/frozen-manifest.json"
-mv "$scratch/frozen-manifest.json" "$scratch/study/fresh-inputs-20261127/panel/manifest.json"
-(cd "$scratch/study/fresh-inputs-20261127/panel" && \
+  "$study/fresh-inputs-20261127/panel/manifest.json" > "$scratch/frozen-manifest.json"
+mv "$scratch/frozen-manifest.json" "$study/fresh-inputs-20261127/panel/manifest.json"
+(cd "$study/fresh-inputs-20261127/panel" && \
   sha256sum manifest.json problems/*.json seed-manifest.json > ../inputs.sha256)
+relative=research/unified_point_index_20261127/panel-bridge-20261127
+jq -n --arg panel "$relative/fresh-inputs-20261127/panel" \
+  --arg hashes "$relative/fresh-inputs-20261127/inputs.sha256" \
+  --arg digest "$(sha256sum "$study/fresh-inputs-20261127/inputs.sha256" | cut -d' ' -f1)" \
+  '{panel_dir:$panel,inputs_path:$hashes,inputs_sha256:$digest}' > "$study/spec.json"
+jq -n --arg baseline "$base_revision" --arg candidate "$candidate_revision" \
+  --arg spec "$relative/spec.json" \
+  --arg digest "$(sha256sum "$study/spec.json" | cut -d' ' -f1)" \
+  '{schema:"point-index.publish-inputs/v1",status:"frozen",baseline_revision:$baseline,
+    candidate_revision:$candidate,experiment_submitted:false,spec_path:$spec,spec_sha256:$digest}' \
+  > "$study/publish-inputs.json"
 cat > "$scratch/bin/aws" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -67,15 +79,15 @@ export PATH="$scratch/bin:$PATH"
 [[ ! -s $TEST_PUBLISH_CALLS && ! -e $TEST_EXECUTED ]]
 mkdir -p "$scratch/payload"
 for name in baseline candidate panel optimized-options.json build-info.json SHA256SUMS; do cp "$scratch/bundle/$name" "$scratch/payload/$name"; done
-cp "$scratch/study/fresh-inputs-20261127/inputs.sha256" "$scratch/payload/inputs.sha256"
-cp -R "$scratch/study/fresh-inputs-20261127/panel" "$scratch/payload/inputs"
-"$scratch/study/run-pair.sh" --check-only "$scratch/payload" > "$scratch/runner-check.out"
+cp "$study/fresh-inputs-20261127/inputs.sha256" "$scratch/payload/inputs.sha256"
+cp -R "$study/fresh-inputs-20261127/panel" "$scratch/payload/inputs"
+"$study/run-pair.sh" --check-only "$scratch/payload" > "$scratch/runner-check.out"
 ISOLAB_JOB_ID=point-index-test POD_UID=pod-123 NODE_NAME=node-1 \
   ISOLAB_RESULTS_URI=s3://isolab-results-104186811093-us-east-2/runs/point-index-test/pod-123/ \
-  "$scratch/study/run-pair.sh" --check-env "$scratch/payload" > "$scratch/runner-env-check.out"
+  "$study/run-pair.sh" --check-env "$scratch/payload" > "$scratch/runner-env-check.out"
 if ISOLAB_JOB_ID=point-index-test POD_UID=pod-123 NODE_NAME=node-1 \
   ISOLAB_RESULTS_URI=s3://setec-astronomy-artifacts/runs/point-index-test/pod-123/ \
-  "$scratch/study/run-pair.sh" --check-env "$scratch/payload" > "$scratch/runner-env-reject.out" 2>&1; then
+  "$study/run-pair.sh" --check-env "$scratch/payload" > "$scratch/runner-env-reject.out" 2>&1; then
   echo 'runner accepted wrong result bucket' >&2; exit 1
 fi
 "$publisher" "$scratch/bundle" "$driver_revision" "$scratch/image.json" > "$scratch/success.out"
@@ -97,6 +109,16 @@ reject_before_cloud() {
   fi
   [[ ! -s $TEST_PUBLISH_CALLS && ! -e $TEST_EXECUTED && ! -e $scratch/rejected.json ]]
 }
+cp "$study/spec.json" "$scratch/spec-original.json"
+jq '.inputs_path="../outside.sha256"' "$study/spec.json" > "$scratch/changed.json"
+mv "$scratch/changed.json" "$study/spec.json"
+reject_before_cloud
+cp "$scratch/spec-original.json" "$study/spec.json"
+cp "$study/publish-inputs.json" "$scratch/publish-original.json"
+jq '.spec_sha256=("0"*64)' "$study/publish-inputs.json" > "$scratch/changed.json"
+mv "$scratch/changed.json" "$study/publish-inputs.json"
+reject_before_cloud
+cp "$scratch/publish-original.json" "$study/publish-inputs.json"
 cp "$scratch/bundle/candidate" "$scratch/candidate-original"
 printf tampered >> "$scratch/bundle/candidate"
 reject_before_cloud
@@ -114,29 +136,29 @@ cp "$scratch/bundle/SHA256SUMS" "$scratch/checksum-original"
 printf 'invalid extra entry\n' >> "$scratch/bundle/SHA256SUMS"
 reject_before_cloud
 cp "$scratch/checksum-original" "$scratch/bundle/SHA256SUMS"
-cp "$scratch/study/fresh-inputs-20261127/inputs.sha256" "$scratch/inputs-original.sha256"
-printf 'tampered\n' >> "$scratch/study/fresh-inputs-20261127/panel/manifest.json"
+cp "$study/fresh-inputs-20261127/inputs.sha256" "$scratch/inputs-original.sha256"
+printf 'tampered\n' >> "$study/fresh-inputs-20261127/panel/manifest.json"
 reject_before_cloud
-cp "$scratch/study/fresh-inputs-20261127/panel/manifest.json" "$scratch/payload/inputs/manifest.json"
-if "$scratch/study/run-pair.sh" --check-only "$scratch/payload" > "$scratch/runner-reject.out" 2>&1; then
+cp "$study/fresh-inputs-20261127/panel/manifest.json" "$scratch/payload/inputs/manifest.json"
+if "$study/run-pair.sh" --check-only "$scratch/payload" > "$scratch/runner-reject.out" 2>&1; then
   echo 'runner accepted changed public input' >&2; exit 1
 fi
 cp "$scratch/payload/inputs/manifest.json" "$scratch/runner-tamper.json"
-sed -i '$d' "$scratch/study/fresh-inputs-20261127/panel/manifest.json"
-cp "$scratch/inputs-original.sha256" "$scratch/study/fresh-inputs-20261127/inputs.sha256"
-cp "$scratch/study/fresh-inputs-20261127/panel/manifest.json" "$scratch/frozen-manifest.original.json"
+sed -i '$d' "$study/fresh-inputs-20261127/panel/manifest.json"
+cp "$scratch/inputs-original.sha256" "$study/fresh-inputs-20261127/inputs.sha256"
+cp "$study/fresh-inputs-20261127/panel/manifest.json" "$scratch/frozen-manifest.original.json"
 jq '.baseline="pending-final-source-freeze"' "$scratch/frozen-manifest.original.json" \
-  > "$scratch/study/fresh-inputs-20261127/panel/manifest.json"
-(cd "$scratch/study/fresh-inputs-20261127/panel" && \
+  > "$study/fresh-inputs-20261127/panel/manifest.json"
+(cd "$study/fresh-inputs-20261127/panel" && \
   sha256sum manifest.json problems/*.json seed-manifest.json > ../inputs.sha256)
 reject_before_cloud
-cp "$scratch/study/fresh-inputs-20261127/panel/manifest.json" "$scratch/payload/inputs/manifest.json"
-cp "$scratch/study/fresh-inputs-20261127/inputs.sha256" "$scratch/payload/inputs.sha256"
-if "$scratch/study/run-pair.sh" --check-only "$scratch/payload" > "$scratch/runner-reject.out" 2>&1; then
+cp "$study/fresh-inputs-20261127/panel/manifest.json" "$scratch/payload/inputs/manifest.json"
+cp "$study/fresh-inputs-20261127/inputs.sha256" "$scratch/payload/inputs.sha256"
+if "$study/run-pair.sh" --check-only "$scratch/payload" > "$scratch/runner-reject.out" 2>&1; then
   echo 'runner accepted pending source marker' >&2; exit 1
 fi
-cp "$scratch/frozen-manifest.original.json" "$scratch/study/fresh-inputs-20261127/panel/manifest.json"
-cp "$scratch/inputs-original.sha256" "$scratch/study/fresh-inputs-20261127/inputs.sha256"
+cp "$scratch/frozen-manifest.original.json" "$study/fresh-inputs-20261127/panel/manifest.json"
+cp "$scratch/inputs-original.sha256" "$study/fresh-inputs-20261127/inputs.sha256"
 jq '.batch_chunk=8' "$scratch/bundle/optimized-options.json" > "$scratch/changed.json"
 mv "$scratch/changed.json" "$scratch/bundle/optimized-options.json"
 options_hash=$(sha256sum "$scratch/bundle/optimized-options.json" | cut -d' ' -f1)

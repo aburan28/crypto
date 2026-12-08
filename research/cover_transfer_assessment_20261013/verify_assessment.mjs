@@ -1214,6 +1214,7 @@ const requiredSourceArtifactPaths = [
   "src/bin/curve_cover_check/checker.rs",
   "src/bin/curve_cover_check/models.rs",
   "src/bin/curve_cover_check/links.rs",
+  "src/bin/curve_cover_check/transfer.rs",
   "src/bin/curve_cover_check.rs",
   "src/bin/curve_transfer_sweep.rs",
   "src/bin/hyperelliptic_cover.rs",
@@ -1346,20 +1347,56 @@ for (const requiredPath of requiredSourceArtifactPaths) {
   check(sourceArtifactPaths.has(requiredPath), "missing required source pin " + requiredPath);
 }
 
-const checkerSourceDigest = sha256(
+const historicalCheckerSourcePaths = [
+  "src/bin/curve_cover_check/checker.rs",
+  "src/bin/curve_cover_check/models.rs",
+  "src/bin/curve_cover_check/links.rs",
+  "src/bin/curve_cover_check.rs",
+];
+let historicalCheckerSourceDigest = null;
+try {
+  historicalCheckerSourceDigest = sha256(
+    Buffer.concat(
+      historicalCheckerSourcePaths.map((relativePath) => execFileSync(
+        "git",
+        ["show", `${expectedCatalogCommit}:${relativePath}`],
+        { cwd: root, encoding: "buffer", maxBuffer: 8 * 1024 * 1024 },
+      )),
+    ),
+  );
+} catch (error) {
+  check(false, `cannot resolve pinned checker source closure: ${error.message}`);
+}
+if (historicalCheckerSourceDigest !== null) {
+  check(
+    /^[0-9a-f]{64}$/u.test(report.checker_source_sha256) &&
+      report.checker_source_sha256 === historicalCheckerSourceDigest,
+    "pinned cover report checker_source_sha256 does not match its catalog-commit source closure",
+  );
+}
+
+let liveReport = null;
+try {
+  liveReport = JSON.parse(fs.readFileSync(reportPath, "utf8"));
+} catch (error) {
+  check(false, `cannot read live cover report: ${error.message}`);
+}
+const currentCheckerSourceDigest = sha256(
   Buffer.concat(
     [
       "src/bin/curve_cover_check/checker.rs",
       "src/bin/curve_cover_check/models.rs",
       "src/bin/curve_cover_check/links.rs",
+      "src/bin/curve_cover_check/transfer.rs",
       "src/bin/curve_cover_check.rs",
     ].map((relativePath) => fs.readFileSync(path.join(root, relativePath))),
   ),
 );
 check(
-  /^[0-9a-f]{64}$/u.test(report.checker_source_sha256) &&
-    report.checker_source_sha256 === checkerSourceDigest,
-  "cover report checker_source_sha256 does not match the complete native checker source",
+  isPlainObject(liveReport) &&
+    /^[0-9a-f]{64}$/u.test(liveReport.checker_source_sha256) &&
+    liveReport.checker_source_sha256 === currentCheckerSourceDigest,
+  "live cover report checker_source_sha256 does not match the complete current native checker source",
 );
 
 const catalogProducerSourceDigest = sha256(

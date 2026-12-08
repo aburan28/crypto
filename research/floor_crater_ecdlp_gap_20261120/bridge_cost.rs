@@ -35,10 +35,14 @@ fn parse_pairs(path: &str) -> Option<PairRow> {
         if toks[i] == "ell" && toks.get(i + 1) == Some(&"=") {
             ell = toks.get(i + 2).and_then(|s| s.parse().ok());
         }
-        if toks[i] == "N" && toks.get(i + 1) == Some(&"=") {
-            if toks.get(i + 2) == Some(&"#E") && toks.get(i + 3) == Some(&"=") {
-                n = toks.get(i + 4).and_then(|s| s.trim_end_matches('(').parse().ok());
-            }
+        if toks[i] == "N"
+            && toks.get(i + 1) == Some(&"=")
+            && toks.get(i + 2) == Some(&"#E")
+            && toks.get(i + 3) == Some(&"=")
+        {
+            n = toks
+                .get(i + 4)
+                .and_then(|s| s.trim_end_matches('(').parse().ok());
         }
         if toks[i] == "q" && toks.get(i + 1) == Some(&"=") {
             q = toks.get(i + 2).and_then(|s| s.parse::<u128>().ok());
@@ -47,7 +51,7 @@ fn parse_pairs(path: &str) -> Option<PairRow> {
     let ell = ell?;
     let n = n?;
     let q = q?;
-    let q_bits = (128 - q.leading_zeros()) as u32;
+    let q_bits = 128 - q.leading_zeros();
     Some(PairRow { ell, n, q_bits })
 }
 
@@ -170,13 +174,19 @@ fn main() {
 
     println!("ell\tpair_N\tsqrt_N\tvelu_M\tvelu_I\tbridge/rho\tcm_p_bits");
     for pair in &pairs {
-        let bits = (pair.q_bits + 8).max(40).min(61);
+        let bits = (pair.q_bits + 8).clamp(40, 61);
         eprintln!("building CM instance ell={} bits={} ...", pair.ell, bits);
         let inst = cm_instance(pair.ell, bits, &mut rng);
         let f = PrimeField::counted(inst.p).unwrap();
         let x = rng.gen_range(2..inst.p);
-        let _ = velu(&f, &inst.curve, pair.ell, inst.kernel_x, &[x, inst.kernel_x])
-            .expect("velu");
+        let _ = velu(
+            &f,
+            &inst.curve,
+            pair.ell,
+            inst.kernel_x,
+            &[x, inst.kernel_x],
+        )
+        .expect("velu");
         let snap = f.tally();
         let sqrt_n = (pair.n as f64).sqrt();
         let bridge_over_rho = snap.mul as f64 / sqrt_n;

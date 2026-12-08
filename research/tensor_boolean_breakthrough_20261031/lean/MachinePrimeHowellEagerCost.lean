@@ -239,4 +239,291 @@ theorem eagerPrimeHowell_linear_cost {N s : ℕ}
   rw [← eagerPrimeHowellCostBound_eq]
   exact eagerPrimeHowell_cost μ
 
+
+/-- Materialize counted input evaluations and retain their supplied charges.
+The ledger prices final coordinate and row writes. Counter bookkeeping,
+allocation, addressing and the implementations of supplied prices are outside
+this ledger. -/
+def pricedMaterialize {K : Type*} {s : ℕ}
+    (μ : RowEvaluator K s) (coordinateWriteCost rowWriteCost : ℕ) :
+    Counted (EagerRows K s) :=
+  let evaluated := Vector.ofFn fun j => Vector.ofFn fun i => μ j i
+  let values := evaluated.map fun row => row.map Prod.fst
+  (values, (∑ j, ∑ i, ((evaluated.get j).get i).2) +
+    s * (4 * coordinateWriteCost + rowWriteCost))
+
+theorem pricedMaterialize_value {K : Type*} {s : ℕ}
+    (μ : RowEvaluator K s) (coordinateWriteCost rowWriteCost : ℕ) :
+    rowsValue (pricedMaterialize μ coordinateWriteCost rowWriteCost).1 =
+      PrimeHowellCost.rowsValue μ := by
+  funext j i
+  simp [pricedMaterialize, rowsValue, PrimeHowellCost.rowsValue]
+
+theorem pricedMaterialize_cost {K : Type*} {s : ℕ}
+    (μ : RowEvaluator K s) (coordinateWriteCost rowWriteCost : ℕ) :
+    (pricedMaterialize μ coordinateWriteCost rowWriteCost).2 =
+      (∑ j, ∑ i, (μ j i).2) + s * (4 * coordinateWriteCost + rowWriteCost) := by
+  simp [pricedMaterialize]
+
+theorem pricedMaterialize_cost_le {K : Type*} {s : ℕ}
+    (μ : RowEvaluator K s) (coordinateWriteCost rowWriteCost inputBound : ℕ)
+    (hInput : RowsCostBound μ inputBound) :
+    (pricedMaterialize μ coordinateWriteCost rowWriteCost).2 ≤
+      s * (4 * (inputBound + coordinateWriteCost) + rowWriteCost) := by
+  rw [pricedMaterialize_cost]
+  have hSum : (∑ j, ∑ i, (μ j i).2) ≤ s * (4 * inputBound) := by
+    calc
+      (∑ j, ∑ i, (μ j i).2) ≤ ∑ _j : Fin s, ∑ _i : Fin 4, inputBound := by
+        apply Finset.sum_le_sum
+        intro j _
+        exact Finset.sum_le_sum fun i _ => hInput j i
+      _ = s * (4 * inputBound) := by simp
+  nlinarith
+
+theorem pricedMaterialize_fourRows_cost_le {K : Type*}
+    (μ : RowEvaluator K 4) (coordinateWriteCost rowWriteCost inputBound : ℕ)
+    (hInput : RowsCostBound μ inputBound) :
+    (pricedMaterialize μ coordinateWriteCost rowWriteCost).2 ≤
+      16 * inputBound + 16 * coordinateWriteCost + 4 * rowWriteCost := by
+  have h := pricedMaterialize_cost_le μ coordinateWriteCost rowWriteCost inputBound hInput
+  omega
+
+
+/-- Two clearing stages with the supplied input-evaluation charges included.
+Subsequent arithmetic and writes retain the existing unit-work convention. -/
+def eagerTwoStageWithInputCost {K : Type*} {s : ℕ} [Field K] [DecidableEq K]
+    (μ : RowEvaluator K s) : Counted (EagerRows K s) :=
+  let initial := pricedMaterialize μ 1 1
+  let first := eagerClearStage initial.1 0
+  let second := eagerClearStage first.1 1
+  (second.1, initial.2 + first.2 + second.2)
+
+theorem eagerTwoStageWithInputCost_value {K : Type*} {s : ℕ}
+    [Field K] [DecidableEq K] (μ : RowEvaluator K s) :
+    rowsValue (eagerTwoStageWithInputCost μ).1 =
+      PrimeHowell.twoStage (PrimeHowellCost.rowsValue μ) := by
+  unfold eagerTwoStageWithInputCost
+  rw [eagerClearStage_value, eagerClearStage_value, pricedMaterialize_value]
+  rfl
+
+theorem eagerTwoStageWithInputCost_cost_le {K : Type*} {s : ℕ}
+    [Field K] [DecidableEq K] (μ : RowEvaluator K s) (inputBound : ℕ)
+    (hInput : RowsCostBound μ inputBound) :
+    (eagerTwoStageWithInputCost μ).2 ≤ 4 * s * inputBound + 35 * s + 2 := by
+  have hInitial := pricedMaterialize_cost_le μ 1 1 inputBound hInput
+  have hFirst := eagerClearStage_cost (pricedMaterialize μ 1 1).1 (0 : Fin 4)
+  have hSecond := eagerClearStage_cost
+    (eagerClearStage (pricedMaterialize μ 1 1).1 0).1 (1 : Fin 4)
+  unfold eagerTwoStageWithInputCost
+  unfold EagerClearStageCostBound at hFirst hSecond
+  nlinarith
+
+
+/-- Supplied prices for a whole coordinate access, a zero test, field
+arithmetic and a coordinate/row write. Implementations, allocation and
+loop/control costs require separate bounds. -/
+structure HowellOperationPrices where
+  read : ℕ
+  zeroTest : ℕ
+  inverse : ℕ
+  multiply : ℕ
+  subtract : ℕ
+  write : ℕ
+
+/-- The existing scan counts one inspected coordinate per zero test. -/
+def pricedEagerPivot {K : Type*} {s : ℕ} [Field K] [DecidableEq K]
+    (rows : EagerRows K s) (c : Fin 4) (prices : HowellOperationPrices) :
+    Counted (Option (Fin s)) :=
+  let result := eagerPivot rows c
+  (result.1, result.2 * (prices.read + prices.zeroTest))
+
+theorem pricedEagerPivot_value {K : Type*} {s : ℕ}
+    [Field K] [DecidableEq K] (rows : EagerRows K s) (c : Fin 4)
+    (prices : HowellOperationPrices) :
+    (pricedEagerPivot rows c prices).1 = PrimeHowell.pivot (rowsValue rows) c := by
+  exact eagerPivot_value rows c
+
+theorem pricedEagerPivot_cost_le {K : Type*} {s : ℕ}
+    [Field K] [DecidableEq K] (rows : EagerRows K s) (c : Fin 4)
+    (prices : HowellOperationPrices) :
+    (pricedEagerPivot rows c prices).2 ≤ s * (prices.read + prices.zeroTest) := by
+  exact Nat.mul_le_mul_right _ (eagerPivot_cost rows c)
+
+/-- Successful clearing reads the pivot coordinate once, then one multiplier
+coordinate and eight output operands per row. The five writes per row include
+four coordinates and the outer row slot. -/
+def pricedEagerClearStage {K : Type*} {s : ℕ} [Field K] [DecidableEq K]
+    (rows : EagerRows K s) (c : Fin 4) (prices : HowellOperationPrices) :
+    Counted (EagerRows K s) :=
+  let p := pricedEagerPivot rows c prices
+  match p.1 with
+  | none => (rows, p.2)
+  | some q =>
+    let pivotInv := (rowsValue rows q c)⁻¹
+    let out := Vector.ofFn fun j =>
+      let multiplier := rowsValue rows j c * pivotInv
+      Vector.ofFn fun i => rowsValue rows j i - multiplier * rowsValue rows q i
+    (out, p.2 + (9 * s + 1) * prices.read + prices.inverse +
+      s * (5 * prices.multiply + 4 * prices.subtract + 5 * prices.write))
+
+def PricedClearStageBound (s : ℕ) (prices : HowellOperationPrices) : ℕ :=
+  s * (prices.read + prices.zeroTest) + (9 * s + 1) * prices.read +
+    prices.inverse + s * (5 * prices.multiply + 4 * prices.subtract + 5 * prices.write)
+
+theorem pricedEagerClearStage_value {K : Type*} {s : ℕ}
+    [Field K] [DecidableEq K] (rows : EagerRows K s) (c : Fin 4)
+    (prices : HowellOperationPrices) :
+    rowsValue (pricedEagerClearStage rows c prices).1 =
+      PrimeHowell.clearStage (rowsValue rows) c := by
+  rcases hp : pricedEagerPivot rows c prices with ⟨p, pivotCost⟩
+  have hpval : p = PrimeHowell.pivot (rowsValue rows) c := by
+    simpa [hp] using pricedEagerPivot_value rows c prices
+  cases p with
+  | none =>
+    have hpOrig : PrimeHowell.pivot (rowsValue rows) c = none := hpval.symm
+    simp [pricedEagerClearStage, hp, PrimeHowell.clearStage, hpOrig]
+  | some q =>
+    have hpOrig : PrimeHowell.pivot (rowsValue rows) c = some q := hpval.symm
+    funext j i
+    simp [pricedEagerClearStage, hp, rowsValue, PrimeHowell.clearStage, hpOrig,
+      PrimeHowell.clearMap_apply]
+
+theorem pricedEagerClearStage_cost_le {K : Type*} {s : ℕ}
+    [Field K] [DecidableEq K] (rows : EagerRows K s) (c : Fin 4)
+    (prices : HowellOperationPrices) :
+    (pricedEagerClearStage rows c prices).2 ≤ PricedClearStageBound s prices := by
+  rcases hp : pricedEagerPivot rows c prices with ⟨p, pivotCost⟩
+  have h := pricedEagerPivot_cost_le rows c prices
+  rw [hp] at h
+  cases p <;> simp only [pricedEagerClearStage, hp, PricedClearStageBound] <;> omega
+
+def pricedEagerTwoStage {K : Type*} {s : ℕ} [Field K] [DecidableEq K]
+    (μ : RowEvaluator K s) (prices : HowellOperationPrices) : Counted (EagerRows K s) :=
+  let initial := pricedMaterialize μ prices.write prices.write
+  let first := pricedEagerClearStage initial.1 0 prices
+  let second := pricedEagerClearStage first.1 1 prices
+  (second.1, initial.2 + first.2 + second.2)
+
+theorem pricedEagerTwoStage_value {K : Type*} {s : ℕ}
+    [Field K] [DecidableEq K] (μ : RowEvaluator K s) (prices : HowellOperationPrices) :
+    rowsValue (pricedEagerTwoStage μ prices).1 =
+      PrimeHowell.twoStage (PrimeHowellCost.rowsValue μ) := by
+  unfold pricedEagerTwoStage
+  rw [pricedEagerClearStage_value, pricedEagerClearStage_value, pricedMaterialize_value]
+  rfl
+
+theorem pricedEagerTwoStage_cost_le {K : Type*} {s : ℕ}
+    [Field K] [DecidableEq K] (μ : RowEvaluator K s) (prices : HowellOperationPrices)
+    (inputBound : ℕ) (hInput : RowsCostBound μ inputBound) :
+    (pricedEagerTwoStage μ prices).2 ≤
+      4 * s * inputBound + (20 * s + 2) * prices.read +
+      2 * s * prices.zeroTest + 2 * prices.inverse +
+      10 * s * prices.multiply + 8 * s * prices.subtract + 15 * s * prices.write := by
+  have hInitial := pricedMaterialize_cost_le μ prices.write prices.write inputBound hInput
+  have hFirst := pricedEagerClearStage_cost_le
+    (pricedMaterialize μ prices.write prices.write).1 (0 : Fin 4) prices
+  have hSecond := pricedEagerClearStage_cost_le
+    (pricedEagerClearStage (pricedMaterialize μ prices.write prices.write).1 0 prices).1
+    (1 : Fin 4) prices
+  unfold pricedEagerTwoStage
+  unfold PricedClearStageBound at hFirst hSecond
+  nlinarith
+
+
+/-- Complete field recovery, charging the final pivot scan, two operand reads,
+one subtraction from zero, one inversion and one multiplication. -/
+def pricedEagerFieldHowell {K : Type*} {s : ℕ} [Field K] [DecidableEq K]
+    (μ : RowEvaluator K s) (prices : HowellOperationPrices) : Counted (Option K) :=
+  let two := pricedEagerTwoStage μ prices
+  let p := pricedEagerPivot two.1 3 prices
+  match p.1 with
+  | none => (none, two.2 + p.2)
+  | some i =>
+    let r2 := rowsValue two.1 i 2
+    let r3 := rowsValue two.1 i 3
+    (some ((0 - r2) * r3⁻¹), two.2 + p.2 + 2 * prices.read +
+      prices.subtract + prices.inverse + prices.multiply)
+
+theorem pricedEagerFieldHowell_value {K : Type*} {s : ℕ}
+    [Field K] [DecidableEq K] (μ : RowEvaluator K s) (prices : HowellOperationPrices) :
+    (pricedEagerFieldHowell μ prices).1 =
+      PrimeHowell.fieldHowell (PrimeHowellCost.rowsValue μ) := by
+  let two := pricedEagerTwoStage μ prices
+  rcases hp : pricedEagerPivot two.1 3 prices with ⟨p, pivotCost⟩
+  have hpval : p = PrimeHowell.pivot (PrimeHowell.twoStage (PrimeHowellCost.rowsValue μ)) 3 := by
+    calc
+      p = PrimeHowell.pivot (rowsValue two.1) 3 := by
+        simpa [hp] using pricedEagerPivot_value two.1 3 prices
+      _ = _ := by rw [pricedEagerTwoStage_value]
+  cases p with
+  | none =>
+    have hpOrig := hpval.symm
+    simp [pricedEagerFieldHowell, two, hp, PrimeHowell.fieldHowell, hpOrig]
+  | some q =>
+    have hpOrig := hpval.symm
+    simp [pricedEagerFieldHowell, two, hp, PrimeHowell.fieldHowell, hpOrig,
+      pricedEagerTwoStage_value, div_eq_mul_inv]
+
+def PricedFieldHowellBound (s inputBound : ℕ) (prices : HowellOperationPrices) : ℕ :=
+  4 * s * inputBound + (21 * s + 4) * prices.read + 3 * s * prices.zeroTest +
+    3 * prices.inverse + (10 * s + 1) * prices.multiply +
+    (8 * s + 1) * prices.subtract + 15 * s * prices.write
+
+theorem pricedEagerFieldHowell_cost_le {K : Type*} {s : ℕ}
+    [Field K] [DecidableEq K] (μ : RowEvaluator K s) (prices : HowellOperationPrices)
+    (inputBound : ℕ) (hInput : RowsCostBound μ inputBound) :
+    (pricedEagerFieldHowell μ prices).2 ≤ PricedFieldHowellBound s inputBound prices := by
+  let two := pricedEagerTwoStage μ prices
+  rcases hp : pricedEagerPivot two.1 3 prices with ⟨p, pivotCost⟩
+  have htwo := pricedEagerTwoStage_cost_le μ prices inputBound hInput
+  have hPivot := pricedEagerPivot_cost_le two.1 3 prices
+  rw [hp] at hPivot
+  cases p <;> simp only [pricedEagerFieldHowell, two, hp, PricedFieldHowellBound] <;> nlinarith
+
+/-- Canonical integer output with an explicit supplied conversion price. -/
+def pricedEagerPrimeHowell {N s : ℕ} [NeZero N] [Fact N.Prime]
+    (μ : RowEvaluator (ZMod N) s) (prices : HowellOperationPrices)
+    (conversionCost : ℕ) : Counted (Option ℤ) :=
+  let result := pricedEagerFieldHowell μ prices
+  match result.1 with
+  | none => (none, result.2)
+  | some z => (some (z.val : ℤ), result.2 + conversionCost)
+
+theorem pricedEagerPrimeHowell_value {N s : ℕ} [NeZero N] [Fact N.Prime]
+    (μ : RowEvaluator (ZMod N) s) (prices : HowellOperationPrices)
+    (conversionCost : ℕ) :
+    (pricedEagerPrimeHowell μ prices conversionCost).1 =
+      PrimeHowell.primeHowell (PrimeHowellCost.rowsValue μ) := by
+  rcases hr : pricedEagerFieldHowell μ prices with ⟨result, cost⟩
+  have hValue := pricedEagerFieldHowell_value μ prices
+  rw [hr] at hValue
+  cases result <;> simp [pricedEagerPrimeHowell, hr, PrimeHowell.primeHowell, ← hValue]
+
+theorem pricedEagerPrimeHowell_spec {N s : ℕ} [NeZero N] [Fact N.Prime]
+    (μ : RowEvaluator (ZMod N) s) (prices : HowellOperationPrices)
+    (conversionCost : ℕ) :
+    ECDLP.L114.HowellSpec (PrimeHowellCost.rowsValue μ)
+      (pricedEagerPrimeHowell μ prices conversionCost).1 := by
+  rw [pricedEagerPrimeHowell_value]
+  exact PrimeHowell.primeHowell_spec _
+
+theorem pricedEagerPrimeHowell_cost_le {N s : ℕ} [NeZero N] [Fact N.Prime]
+    (μ : RowEvaluator (ZMod N) s) (prices : HowellOperationPrices)
+    (conversionCost inputBound : ℕ) (hInput : RowsCostBound μ inputBound) :
+    (pricedEagerPrimeHowell μ prices conversionCost).2 ≤
+      PricedFieldHowellBound s inputBound prices + conversionCost := by
+  rcases hr : pricedEagerFieldHowell μ prices with ⟨result, cost⟩
+  have h := pricedEagerFieldHowell_cost_le μ prices inputBound hInput
+  rw [hr] at h
+  cases result <;> simp only [pricedEagerPrimeHowell, hr] <;> omega
+
+theorem pricedEagerPrimeHowell_fourRows_cost_le {N : ℕ} [NeZero N] [Fact N.Prime]
+    (μ : RowEvaluator (ZMod N) 4) (prices : HowellOperationPrices)
+    (conversionCost inputBound : ℕ) (hInput : RowsCostBound μ inputBound) :
+    (pricedEagerPrimeHowell μ prices conversionCost).2 ≤
+      16 * inputBound + 88 * prices.read + 12 * prices.zeroTest +
+      3 * prices.inverse + 41 * prices.multiply + 33 * prices.subtract +
+      60 * prices.write + conversionCost := by
+  exact pricedEagerPrimeHowell_cost_le μ prices conversionCost inputBound hInput
+
 end TensorBoundaryBounds.PrimeHowellEagerCost

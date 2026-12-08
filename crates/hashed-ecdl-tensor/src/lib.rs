@@ -41,6 +41,7 @@ pub mod partial;
 pub mod prepared;
 pub mod primality;
 pub mod reduction;
+pub mod retained_tensor_certificate;
 mod relation_graph;
 pub mod relations;
 pub mod ring;

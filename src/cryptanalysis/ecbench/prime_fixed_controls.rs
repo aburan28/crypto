@@ -434,6 +434,8 @@ fn solve_rho_prepared(
         ops: r.ops,
     });
     let drop_start = Instant::now();
+    // The record keeps a timed drop phase; for this result type it is a no-op.
+    #[allow(clippy::drop_non_drop)]
     drop(result);
     let drop_ns = elapsed_ns(drop_start);
     let total_ns = elapsed_ns(total_start);

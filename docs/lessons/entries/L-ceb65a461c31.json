@@ -1,0 +1,14 @@
+{
+  "action": "run git check-ignore -v on Cargo.lock first (the repo gitignore has **/Cargo.lock) and git add -f it in the freeze commit, so cargo build --locked works from a clean clone and the frozen hash set is complete",
+  "created": "2026-12-05T20:40:04Z",
+  "evidence": [
+    "validation/quartic-codomain: commits 536f07d73f then 358e9569ca; git check-ignore output .gitignore:3:**/Cargo.lock"
+  ],
+  "kind": "lesson",
+  "schema": "crypto.lesson/v1",
+  "scope": [
+    "validator"
+  ],
+  "trigger": "when committing a new Rust crate (no dependencies) under validation/ and freezing it before a run",
+  "why": "the freeze commit omitted Cargo.lock; it needed a second commit 12 s later, and run_all.sh's --locked build would have failed in a clean clone"
+}

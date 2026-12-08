@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::admission::dimensions::{audit_node_dimensions, NodeDimensions};
+use crate::canonical::PredicateProgram;
 use crate::child_provenance_certificate::{
     family_description_envelope as child_family_description_envelope,
     verify as verify_child_provenance, verify_family as verify_child_family,
@@ -11,13 +12,17 @@ use crate::child_provenance_certificate::{
 use crate::contraction::{Edge, Tensor, TensorKind, TensorVertex};
 use crate::factorization_certificate::{
     description_envelope, group_assignment_projection, incidence_assignment_bundle_projection,
-    packet_assignment_projection, verify as standalone_verify, verify_cauchy_mode_coverage,
-    verify_cauchy_source, verify_ring_multiplication_witness, verify_source_dimensions,
-    verify_with_ring as check, CauchyFactorWitness, CauchySourceWitness, Certificate,
-    CertifiedElement, CertifiedMode, EntryTable, RingMultiplicationWitness, SourceDimensionWitness,
-    SCHEMA,
+    packet_assignment_projection, packet_layout_bundle_projection,
+    packet_polynomial_data_bundle_projection, packet_polynomial_data_projection,
+    packet_slot_projection, packet_table_key_bundle_projection, packet_table_key_projection,
+    packet_table_order_bundle_projection, packet_table_order_projection,
+    packet_table_value_bundle_projection, packet_table_value_projection,
+    verify as standalone_verify, verify_cauchy_mode_coverage, verify_cauchy_source,
+    verify_ring_multiplication_witness, verify_source_dimensions, verify_with_ring as check,
+    CauchyFactorWitness, CauchySourceWitness, Certificate, CertifiedElement, CertifiedMode,
+    EntryTable, RingMultiplicationWitness, SourceDimensionWitness, SCHEMA,
 };
-use crate::network::FnPredicate;
+use crate::network::{FnPredicate, PredicateTag};
 use crate::node_refinement_certificate::{
     history_shrink_bundle_projection, history_shrink_projection, verify as verify_node_refinement,
     verify_history_shrink_projection, verify_strict as verify_strict_node_refinement,
@@ -28,6 +33,12 @@ use crate::packing_provenance_certificate::{
     label_projection as packing_label_projection, verify as verify_packing_provenance,
     Certificate as PackingProvenanceCertificate, EdgeEndpoints,
     SCHEMA as PACKING_PROVENANCE_SCHEMA,
+};
+use crate::retained_tensor_certificate::{
+    projection as retained_tensor_projection, verify as verify_retained_tensor,
+    Certificate as RetainedTensorCertificate, EntryTable as RetainedEntryTable,
+    SCHEMA as RETAINED_TENSOR_SCHEMA, SOURCE_EQUALITY, SOURCE_EQUALITY_FALSE, SOURCE_EQUALITY_TRUE,
+    SOURCE_PREDICATE_PROGRAM,
 };
 use crate::Limits;
 use std::collections::BTreeSet;
@@ -145,6 +156,34 @@ fn true_predicate(arity: usize) -> Arc<Tensor> {
     Arc::new(Tensor {
         creation_precision: 3,
         kind: TensorKind::Boolean(Arc::new(FnPredicate::new(arity, |_, _| Ok(true)))),
+    })
+}
+
+fn programmed_true_bit_predicate(family: usize) -> Arc<Tensor> {
+    let (operation, program) = match family % 3 {
+        0 => (
+            "less-than-bit",
+            PredicateProgram::unary_less_than_relation(true),
+        ),
+        1 => (
+            "integer-add-bit",
+            PredicateProgram::unary_integer_add_relation(true),
+        ),
+        _ => ("constant", PredicateProgram::unary_constant_relation(true)),
+    };
+    Arc::new(Tensor {
+        creation_precision: 3,
+        kind: TensorKind::Boolean(Arc::new(FnPredicate::programmed(
+            1,
+            PredicateTag::new(
+                "control.unary-programmed-relation",
+                vec![
+                    ("operation".into(), operation.into()),
+                    ("value".into(), "1".into()),
+                ],
+            ),
+            program,
+        ))),
     })
 }
 
@@ -342,6 +381,74 @@ fn packing_provenance(
             .iter()
             .map(|packet| packet.pairs.clone())
             .collect(),
+    }
+}
+
+fn retained_tensor_certificate(
+    graph: &Bipartite,
+    current_ring: &Ring,
+    meter: &mut Meter,
+) -> RetainedTensorCertificate {
+    let mut tables = Vec::new();
+    for (side, vertices) in [
+        (ParentSide::Row, &graph.left),
+        (ParentSide::Column, &graph.right),
+    ] {
+        for (vertex, tensor_vertex) in vertices.iter().enumerate() {
+            let arity = tensor_vertex.edges.len();
+            let (source_kind, predicate_program) = match &tensor_vertex.tensor.kind {
+                TensorKind::Boolean(predicate) => (
+                    SOURCE_PREDICATE_PROGRAM,
+                    predicate
+                        .canonical_program()
+                        .expect("retained certificate source lacks canonical program")
+                        .to_bytes()
+                        .unwrap(),
+                ),
+                TensorKind::Equality(pin) => (
+                    match pin {
+                        None => SOURCE_EQUALITY,
+                        Some(false) => SOURCE_EQUALITY_FALSE,
+                        Some(true) => SOURCE_EQUALITY_TRUE,
+                    },
+                    Vec::new(),
+                ),
+                TensorKind::Packet(_) => panic!("retained certificate source is a packet"),
+            };
+            let value_count = 1usize.checked_shl(u32::try_from(arity).unwrap()).unwrap();
+            let source_ring = current_ring
+                .at_precision(tensor_vertex.tensor.creation_precision, meter)
+                .unwrap();
+            let mut source_values = Vec::with_capacity(value_count);
+            let mut lifted_values = Vec::with_capacity(value_count);
+            for mask in 0..value_count {
+                let bits: Vec<_> = (0..arity)
+                    .map(|port| mask & (1usize << port) != 0)
+                    .collect();
+                let source = tensor_vertex
+                    .tensor
+                    .entry(&bits, &source_ring, meter)
+                    .unwrap();
+                let lifted = current_ring.lift(&source).unwrap();
+                source_values.push(source.coordinates().to_vec());
+                lifted_values.push(lifted.coordinates().to_vec());
+            }
+            tables.push(RetainedEntryTable {
+                source: OldTensorSource { side, vertex },
+                arity,
+                creation_precision: tensor_vertex.tensor.creation_precision,
+                source_kind,
+                predicate_program,
+                source_values,
+                lifted_values,
+            });
+        }
+    }
+    RetainedTensorCertificate {
+        schema: RETAINED_TENSOR_SCHEMA,
+        degree: current_ring.degree(),
+        current_precision: current_ring.precision(),
+        tables,
     }
 }
 
@@ -876,21 +983,42 @@ fn independent_certificate_checks_all_six_factorization_obligations() {
         length: 2,
         array: 4,
     };
-    let conditional_vertices: Vec<_> = (0..3)
+    let conditional_left: Vec<_> = (0..3)
         .map(|edge| TensorVertex {
-            tensor: true_predicate(1),
+            tensor: programmed_true_bit_predicate(edge),
             edges: vec![edge],
         })
         .collect();
+    let conditional_right = vec![
+        TensorVertex {
+            tensor: Arc::new(Tensor {
+                creation_precision: 3,
+                kind: TensorKind::Equality(None),
+            }),
+            edges: vec![0, 1],
+        },
+        TensorVertex {
+            tensor: programmed_true_bit_predicate(1),
+            edges: vec![2],
+        },
+    ];
     let conditional_graph = Bipartite {
-        left: conditional_vertices.clone(),
-        right: conditional_vertices,
-        edges: (0..3)
-            .map(|vertex| Edge {
-                left: (vertex, 0),
-                right: (vertex, 0),
-            })
-            .collect(),
+        left: conditional_left,
+        right: conditional_right,
+        edges: vec![
+            Edge {
+                left: (0, 0),
+                right: (0, 0),
+            },
+            Edge {
+                left: (1, 0),
+                right: (0, 1),
+            },
+            Edge {
+                left: (2, 0),
+                right: (1, 0),
+            },
+        ],
     };
     conditional_graph.validate().unwrap();
     let conditional_packing =
@@ -936,6 +1064,162 @@ fn independent_certificate_checks_all_six_factorization_obligations() {
     assert!(conditional_summary.source_capacity_admitted);
     assert!(!conditional_summary.source_length_mass_admitted);
     assert!(!conditional_summary.source_guard_closure_admitted);
+    let retained_certificate = retained_tensor_certificate(&conditional_graph, &ring, &mut meter);
+    let retained_summary = verify_retained_tensor(
+        &conditional_provenance,
+        &conditional_certificate,
+        &retained_certificate,
+        &mut meter,
+    )
+    .unwrap();
+    assert_eq!(retained_summary.edges, 3);
+    assert_eq!(retained_summary.tables, 5);
+    assert_eq!(retained_summary.values, 12);
+    assert_eq!(retained_summary.coordinates, 48);
+    assert_eq!(retained_summary.program_bytes, 252);
+    for &table in &[0usize, 1, 2, 4] {
+        assert_eq!(
+            retained_certificate.tables[table].source_values,
+            vec![
+                vec![BigUint::zero(); 4],
+                vec![
+                    BigUint::one(),
+                    BigUint::zero(),
+                    BigUint::zero(),
+                    BigUint::zero()
+                ]
+            ]
+        );
+    }
+    assert_eq!(
+        retained_certificate.tables[3].source_values,
+        vec![
+            vec![
+                BigUint::one(),
+                BigUint::zero(),
+                BigUint::zero(),
+                BigUint::zero()
+            ],
+            vec![BigUint::zero(); 4],
+            vec![BigUint::zero(); 4],
+            vec![
+                BigUint::one(),
+                BigUint::zero(),
+                BigUint::zero(),
+                BigUint::zero()
+            ]
+        ]
+    );
+    let mut false_pinned_equality = retained_certificate.clone();
+    false_pinned_equality.tables[3].source_kind = SOURCE_EQUALITY_FALSE;
+    false_pinned_equality.tables[3].source_values[3][0] = BigUint::zero();
+    false_pinned_equality.tables[3].lifted_values[3][0] = BigUint::zero();
+    verify_retained_tensor(
+        &conditional_provenance,
+        &conditional_certificate,
+        &false_pinned_equality,
+        &mut meter,
+    )
+    .unwrap();
+    let mut true_pinned_equality = retained_certificate.clone();
+    true_pinned_equality.tables[3].source_kind = SOURCE_EQUALITY_TRUE;
+    true_pinned_equality.tables[3].source_values[0][0] = BigUint::zero();
+    true_pinned_equality.tables[3].lifted_values[0][0] = BigUint::zero();
+    verify_retained_tensor(
+        &conditional_provenance,
+        &conditional_certificate,
+        &true_pinned_equality,
+        &mut meter,
+    )
+    .unwrap();
+    let mut bad_retained_source = retained_certificate.clone();
+    bad_retained_source.tables[0].source_values[0][0] =
+        BigUint::one() << bad_retained_source.tables[0].creation_precision;
+    assert_eq!(
+        verify_retained_tensor(
+            &conditional_provenance,
+            &conditional_certificate,
+            &bad_retained_source,
+            &mut meter,
+        )
+        .unwrap_err(),
+        "retained entry source element"
+    );
+    let mut bad_retained_lift = retained_certificate.clone();
+    bad_retained_lift.tables[0].lifted_values[0][0] += BigUint::one();
+    assert_eq!(
+        verify_retained_tensor(
+            &conditional_provenance,
+            &conditional_certificate,
+            &bad_retained_lift,
+            &mut meter,
+        )
+        .unwrap_err(),
+        "retained entry coordinate lift"
+    );
+    let mut bad_retained_program = retained_certificate.clone();
+    let port_index = bad_retained_program.tables[0].predicate_program.len() - 9;
+    bad_retained_program.tables[0].predicate_program[port_index] = 1;
+    assert_eq!(
+        verify_retained_tensor(
+            &conditional_provenance,
+            &conditional_certificate,
+            &bad_retained_program,
+            &mut meter,
+        )
+        .unwrap_err(),
+        "retained entry predicate program port map"
+    );
+    let mut bad_retained_program_value = retained_certificate.clone();
+    bad_retained_program_value.tables[0].source_values[0][0] = BigUint::one();
+    assert_eq!(
+        verify_retained_tensor(
+            &conditional_provenance,
+            &conditional_certificate,
+            &bad_retained_program_value,
+            &mut meter,
+        )
+        .unwrap_err(),
+        "retained entry source semantics value"
+    );
+    let mut bad_retained_kind = retained_certificate.clone();
+    bad_retained_kind.tables[3].source_kind = 9;
+    assert_eq!(
+        verify_retained_tensor(
+            &conditional_provenance,
+            &conditional_certificate,
+            &bad_retained_kind,
+            &mut meter,
+        )
+        .unwrap_err(),
+        "retained entry source kind"
+    );
+    let mut bad_retained_equality_shape = retained_certificate.clone();
+    bad_retained_equality_shape.tables[3]
+        .predicate_program
+        .push(0);
+    assert_eq!(
+        verify_retained_tensor(
+            &conditional_provenance,
+            &conditional_certificate,
+            &bad_retained_equality_shape,
+            &mut meter,
+        )
+        .unwrap_err(),
+        "retained entry equality source shape"
+    );
+    let mut bad_retained_topology = retained_certificate.clone();
+    bad_retained_topology.tables[0].source.side = ParentSide::Column;
+    assert_eq!(
+        verify_retained_tensor(
+            &conditional_provenance,
+            &conditional_certificate,
+            &bad_retained_topology,
+            &mut meter,
+        )
+        .unwrap_err(),
+        "retained entry table replay"
+    );
     let group_projection = group_assignment_projection(&conditional_certificate).unwrap();
     assert_eq!(group_projection[0], 1);
     assert_eq!(group_projection[1], conditional_certificate.radix);
@@ -987,6 +1271,430 @@ fn independent_certificate_checks_all_six_factorization_obligations() {
         &incidence_projection[2 + group_projection.len()..],
         packet_projection.as_slice()
     );
+    let slot_projection = packet_slot_projection(&conditional_certificate).unwrap();
+    assert_eq!(slot_projection[0], 1);
+    assert_eq!(slot_projection[1], conditional_certificate.packets.len());
+    assert_eq!(slot_projection[2], conditional_certificate.edge_count);
+    assert_eq!(slot_projection[3], conditional_certificate.edge_count);
+    assert_eq!(slot_projection[4], conditional_certificate.packets.len());
+    let mut expected_slots = vec![usize::MAX; conditional_certificate.edge_count];
+    for &(_, slot, edge) in &occupied_slots {
+        expected_slots[edge] = slot;
+    }
+    assert_eq!(
+        &slot_projection[5..5 + conditional_certificate.edge_count],
+        expected_slots.as_slice()
+    );
+    let packet_lengths: Vec<_> = conditional_certificate
+        .packets
+        .iter()
+        .map(Vec::len)
+        .collect();
+    assert_eq!(
+        &slot_projection[5 + conditional_certificate.edge_count..],
+        packet_lengths.as_slice()
+    );
+    let layout_projection = packet_layout_bundle_projection(&conditional_certificate).unwrap();
+    assert_eq!(layout_projection[0], 1);
+    assert_eq!(layout_projection[1], packet_projection.len());
+    assert_eq!(
+        &layout_projection[2..2 + packet_projection.len()],
+        packet_projection.as_slice()
+    );
+    assert_eq!(
+        &layout_projection[2 + packet_projection.len()..],
+        slot_projection.as_slice()
+    );
+    let order_projection = packet_table_order_projection(&conditional_certificate).unwrap();
+    assert_eq!(order_projection[0], 1);
+    assert_eq!(order_projection[1], conditional_certificate.radix);
+    assert_eq!(order_projection[2], conditional_certificate.packets.len());
+    assert_eq!(order_projection[3], conditional_certificate.edge_count);
+    assert_eq!(order_projection[4], 2 * conditional_certificate.edge_count);
+    assert_eq!(order_projection[5], 8 * conditional_certificate.edge_count);
+    let mut expected_order = Vec::new();
+    for group in 0..conditional_certificate.radix {
+        for (packet, slots) in conditional_certificate.packets.iter().enumerate() {
+            let mut position = 0usize;
+            for &edge in slots.iter().flatten() {
+                if conditional_certificate.left_groups[edge] == group {
+                    expected_order.extend([group, packet, position, 2 * edge]);
+                    position += 1;
+                }
+            }
+            for &edge in slots.iter().flatten() {
+                if conditional_certificate.right_groups[edge] == group {
+                    expected_order.extend([group, packet, position, 2 * edge + 1]);
+                    position += 1;
+                }
+            }
+        }
+    }
+    assert_eq!(&order_projection[6..], expected_order.as_slice());
+    let order_bundle = packet_table_order_bundle_projection(&conditional_certificate).unwrap();
+    assert_eq!(order_bundle[0], 1);
+    assert_eq!(order_bundle[1], group_projection.len());
+    assert_eq!(order_bundle[2], layout_projection.len());
+    assert_eq!(
+        &order_bundle[3..3 + group_projection.len()],
+        group_projection.as_slice()
+    );
+    assert_eq!(
+        &order_bundle
+            [3 + group_projection.len()..3 + group_projection.len() + layout_projection.len()],
+        layout_projection.as_slice()
+    );
+    assert_eq!(
+        &order_bundle[3 + group_projection.len() + layout_projection.len()..],
+        order_projection.as_slice()
+    );
+    let key_projection = packet_table_key_projection(&conditional_certificate).unwrap();
+    let mode_count = conditional_certificate.modes.len();
+    let tuple_count = conditional_certificate.tuples.len();
+    let packet_count = conditional_certificate.packets.len();
+    let table_count = tuple_count * conditional_certificate.radix * packet_count;
+    assert_eq!(
+        &key_projection[..9],
+        &[
+            1,
+            mode_count,
+            tuple_count,
+            conditional_certificate.radix,
+            packet_count,
+            table_count,
+            tuple_count * mode_count,
+            5,
+            5 * table_count,
+        ]
+    );
+    let tuple_fields: Vec<_> = conditional_certificate
+        .tuples
+        .iter()
+        .flatten()
+        .copied()
+        .collect();
+    assert_eq!(
+        &key_projection[9..9 + tuple_fields.len()],
+        tuple_fields.as_slice()
+    );
+    let mut expected_keys = Vec::new();
+    for (index, table) in conditional_certificate.entries.iter().enumerate() {
+        let tuple = index / (conditional_certificate.radix * packet_count);
+        let within_tuple = index % (conditional_certificate.radix * packet_count);
+        let group = within_tuple / packet_count;
+        let packet = within_tuple % packet_count;
+        assert_eq!(table.beta, conditional_certificate.tuples[tuple]);
+        assert_eq!(table.group, group);
+        assert_eq!(table.packet, packet);
+        let arity = conditional_certificate.packets[packet]
+            .iter()
+            .flatten()
+            .map(|&edge| {
+                usize::from(conditional_certificate.left_groups[edge] == group)
+                    + usize::from(conditional_certificate.right_groups[edge] == group)
+            })
+            .sum::<usize>();
+        expected_keys.extend([tuple, group, packet, arity, 1usize << arity]);
+    }
+    assert_eq!(
+        &key_projection[9 + tuple_fields.len()..],
+        expected_keys.as_slice()
+    );
+    let key_bundle = packet_table_key_bundle_projection(&conditional_certificate).unwrap();
+    assert_eq!(key_bundle[0], 1);
+    assert_eq!(key_bundle[1], order_bundle.len());
+    assert_eq!(
+        &key_bundle[2..2 + order_bundle.len()],
+        order_bundle.as_slice()
+    );
+    assert_eq!(
+        &key_bundle[2 + order_bundle.len()..],
+        key_projection.as_slice()
+    );
+    let value_projection = packet_table_value_projection(&conditional_certificate).unwrap();
+    let limb_count = (conditional_certificate.precision + 31) / 32;
+    let value_count = conditional_certificate
+        .entries
+        .iter()
+        .map(|table| table.values.len())
+        .sum::<usize>();
+    let coordinate_count = value_count * conditional_certificate.degree;
+    assert_eq!(
+        &value_projection[..8],
+        &[
+            1,
+            conditional_certificate.degree,
+            conditional_certificate.precision,
+            limb_count,
+            table_count,
+            value_count,
+            coordinate_count,
+            coordinate_count * limb_count,
+        ]
+    );
+    let mut expected_limbs = Vec::new();
+    for coordinate in conditional_certificate
+        .entries
+        .iter()
+        .flat_map(|table| &table.values)
+        .flat_map(|value| &value.0)
+    {
+        let limbs = coordinate.to_u32_digits();
+        expected_limbs.extend(limbs.iter().map(|&limb| limb as usize));
+        expected_limbs.resize(expected_limbs.len() + limb_count - limbs.len(), 0);
+    }
+    assert_eq!(&value_projection[8..], expected_limbs.as_slice());
+    let value_bundle = packet_table_value_bundle_projection(&conditional_certificate).unwrap();
+    assert_eq!(value_bundle[0], 1);
+    assert_eq!(value_bundle[1], key_bundle.len());
+    assert_eq!(
+        &value_bundle[2..2 + key_bundle.len()],
+        key_bundle.as_slice()
+    );
+    assert_eq!(
+        &value_bundle[2 + key_bundle.len()..],
+        value_projection.as_slice()
+    );
+    let polynomial_projection =
+        packet_polynomial_data_projection(&conditional_certificate).unwrap();
+    let weight_count = conditional_certificate
+        .packets
+        .iter()
+        .map(|slots| slots.len() * slots.len())
+        .sum::<usize>();
+    let weight_coordinate_count = weight_count * conditional_certificate.degree;
+    let weight_limb_field_count = weight_coordinate_count * limb_count;
+    let row_record_count = conditional_certificate
+        .modes
+        .iter()
+        .map(|mode| mode.rows.len())
+        .sum::<usize>();
+    let row_record_width = 2 + conditional_certificate.degree * limb_count;
+    let column_record_count = conditional_certificate
+        .modes
+        .iter()
+        .map(|mode| mode.columns.len())
+        .sum::<usize>();
+    let column_record_width = 2 + limb_count;
+    assert_eq!(
+        &polynomial_projection[..17],
+        &[
+            1,
+            conditional_certificate.degree,
+            conditional_certificate.precision,
+            limb_count,
+            packet_count,
+            weight_count,
+            weight_coordinate_count,
+            weight_limb_field_count,
+            mode_count,
+            7,
+            7 * mode_count,
+            row_record_count,
+            row_record_width,
+            row_record_count * row_record_width,
+            column_record_count,
+            column_record_width,
+            column_record_count * column_record_width,
+        ]
+    );
+    let mut expected_polynomial_fields = Vec::new();
+    for coordinate in conditional_certificate
+        .weights
+        .iter()
+        .flatten()
+        .flatten()
+        .flat_map(|element| &element.0)
+    {
+        let limbs = coordinate.to_u32_digits();
+        expected_polynomial_fields.extend(limbs.iter().map(|&limb| limb as usize));
+        expected_polynomial_fields.resize(
+            expected_polynomial_fields.len() + limb_count - limbs.len(),
+            0,
+        );
+    }
+    for (index, mode) in conditional_certificate.modes.iter().enumerate() {
+        expected_polynomial_fields.extend([
+            index,
+            mode.packet,
+            mode.source,
+            mode.target,
+            mode.weight,
+            mode.rows.len(),
+            mode.columns.len(),
+        ]);
+    }
+    for (index, mode) in conditional_certificate.modes.iter().enumerate() {
+        for (slot, element) in &mode.rows {
+            expected_polynomial_fields.extend([index, *slot]);
+            for coordinate in &element.0 {
+                let limbs = coordinate.to_u32_digits();
+                expected_polynomial_fields.extend(limbs.iter().map(|&limb| limb as usize));
+                expected_polynomial_fields.resize(
+                    expected_polynomial_fields.len() + limb_count - limbs.len(),
+                    0,
+                );
+            }
+        }
+    }
+    for (index, mode) in conditional_certificate.modes.iter().enumerate() {
+        for (slot, scalar) in &mode.columns {
+            expected_polynomial_fields.extend([index, *slot]);
+            let limbs = scalar.to_u32_digits();
+            expected_polynomial_fields.extend(limbs.iter().map(|&limb| limb as usize));
+            expected_polynomial_fields.resize(
+                expected_polynomial_fields.len() + limb_count - limbs.len(),
+                0,
+            );
+        }
+    }
+    assert_eq!(&polynomial_projection[17..], expected_polynomial_fields);
+    let polynomial_bundle =
+        packet_polynomial_data_bundle_projection(&conditional_certificate).unwrap();
+    assert_eq!(polynomial_bundle[0], 1);
+    assert_eq!(polynomial_bundle[1], value_bundle.len());
+    assert_eq!(
+        &polynomial_bundle[2..2 + value_bundle.len()],
+        value_bundle.as_slice()
+    );
+    assert_eq!(
+        &polynomial_bundle[2 + value_bundle.len()..],
+        polynomial_projection.as_slice()
+    );
+    let polynomial_bundle_fixture = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../research/curve25519_subex_pivot_20261125/",
+        "packet_polynomial_data_bundle_witness.csv"
+    ));
+    let polynomial_bundle_csv = format!(
+        "{}\n",
+        polynomial_bundle
+            .iter()
+            .map(usize::to_string)
+            .collect::<Vec<_>>()
+            .join(",")
+    );
+    assert_eq!(polynomial_bundle_csv, polynomial_bundle_fixture);
+    let polynomial_bundle_lean_fixture = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../research/curve25519_subex_pivot_20261125/lean/",
+        "PacketTableNativeWitness.lean"
+    ));
+    let rows = polynomial_bundle
+        .chunks(16)
+        .map(|chunk| {
+            format!(
+                "  {}",
+                chunk
+                    .iter()
+                    .map(usize::to_string)
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(",\n");
+    let polynomial_bundle_lean = format!(
+        "module\n\npublic import Mathlib.Data.List.Basic\n\n@[expose] public section\n\nnamespace \
+Curve25519PacketTableNativeWitness\n\n/-- Exact joint packet bundle emitted by the \
+native conditional three-edge fixture. -/\ndef conditionalPacketBundleWitnessNumbers : List ℕ := \
+[\n{rows}\n]\n\nend Curve25519PacketTableNativeWitness\n"
+    );
+    assert_eq!(polynomial_bundle_lean, polynomial_bundle_lean_fixture);
+    let retained_projection = retained_tensor_projection(
+        &conditional_provenance,
+        &conditional_certificate,
+        &retained_certificate,
+        &mut meter,
+    )
+    .unwrap();
+    assert_eq!(retained_projection.len(), 422);
+    let mut retained_bundle =
+        Vec::with_capacity(3 + polynomial_bundle.len() + retained_projection.len());
+    retained_bundle.extend([1, polynomial_bundle.len(), retained_projection.len()]);
+    retained_bundle.extend_from_slice(&polynomial_bundle);
+    retained_bundle.extend_from_slice(&retained_projection);
+    assert_eq!(retained_bundle.len(), 888);
+    let retained_bundle_fixture = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../research/curve25519_subex_pivot_20261125/",
+        "retained_tensor_data_bundle_witness.csv"
+    ));
+    let retained_bundle_csv = format!(
+        "{}\n",
+        retained_bundle
+            .iter()
+            .map(usize::to_string)
+            .collect::<Vec<_>>()
+            .join(",")
+    );
+    assert_eq!(retained_bundle_csv, retained_bundle_fixture);
+    let retained_bundle_lean_fixture = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../research/curve25519_subex_pivot_20261125/lean/",
+        "RetainedTensorNativeWitness.lean"
+    ));
+    let retained_rows = retained_bundle
+        .chunks(16)
+        .map(|chunk| {
+            format!(
+                "  {}",
+                chunk
+                    .iter()
+                    .map(usize::to_string)
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(",\n");
+    let retained_bundle_lean = format!(
+        "module\n\npublic import Mathlib.Data.List.Basic\n\n@[expose] public section\n\nnamespace \
+Curve25519RetainedTensorNativeWitness\n\n/-- Exact joint packet and retained-entry bundle \
+emitted by the native conditional three-edge fixture. -/\ndef \
+conditionalRetainedTensorBundleWitnessNumbers : List ℕ := [\n{retained_rows}\n]\n\nend \
+Curve25519RetainedTensorNativeWitness\n"
+    );
+    assert_eq!(retained_bundle_lean, retained_bundle_lean_fixture);
+    let mut reordered_tables = conditional_certificate.clone();
+    reordered_tables.entries.swap(0, 1);
+    assert_eq!(
+        packet_table_key_projection(&reordered_tables).unwrap_err(),
+        "factorization packet table key order"
+    );
+    let mut truncated_coordinate = conditional_certificate.clone();
+    truncated_coordinate.entries[0].values[0].0.pop();
+    assert_eq!(
+        packet_table_value_projection(&truncated_coordinate).unwrap_err(),
+        "factorization packet table value degree"
+    );
+    let mut noncanonical_coordinate = conditional_certificate.clone();
+    noncanonical_coordinate.entries[0].values[0].0[0] =
+        BigUint::one() << conditional_certificate.precision;
+    assert_eq!(
+        packet_table_value_projection(&noncanonical_coordinate).unwrap_err(),
+        "factorization packet table value canonicality"
+    );
+    let mut malformed_weight = conditional_certificate.clone();
+    malformed_weight.weights[0][0][0].0.pop();
+    assert_eq!(
+        packet_polynomial_data_projection(&malformed_weight).unwrap_err(),
+        "factorization packet polynomial weight degree"
+    );
+    let mut duplicate_polynomial_row = conditional_certificate.clone();
+    let repeated_row = duplicate_polynomial_row.modes[0].rows[0].clone();
+    duplicate_polynomial_row.modes[0].rows.push(repeated_row);
+    assert_eq!(
+        packet_polynomial_data_projection(&duplicate_polynomial_row).unwrap_err(),
+        "factorization packet polynomial mode row duplicate"
+    );
+    let mut noncanonical_polynomial_column = conditional_certificate.clone();
+    noncanonical_polynomial_column.modes[0].columns[0].1 =
+        BigUint::one() << conditional_certificate.precision;
+    assert_eq!(
+        packet_polynomial_data_projection(&noncanonical_polynomial_column).unwrap_err(),
+        "factorization packet polynomial mode column canonicality"
+    );
     let mut invalid_packet_projection = conditional_certificate.clone();
     let (_, _, first_edge) = occupied_slots[0];
     let (second_packet, second_slot, _) = occupied_slots[1];
@@ -1010,7 +1718,35 @@ fn independent_certificate_checks_all_six_factorization_obligations() {
     .split(',')
     .map(|value| value.parse().unwrap())
     .collect();
-    let observed_label_values = packing_label_projection(&conditional_provenance).unwrap();
+    // Keep the original all-unary packing-label control independent from the
+    // mixed equality-source retained fixture above.
+    let label_vertices: Vec<_> = (0..3)
+        .map(|edge| TensorVertex {
+            tensor: programmed_true_bit_predicate(edge),
+            edges: vec![edge],
+        })
+        .collect();
+    let label_graph = Bipartite {
+        left: label_vertices.clone(),
+        right: label_vertices,
+        edges: (0..3)
+            .map(|vertex| Edge {
+                left: (vertex, 0),
+                right: (vertex, 0),
+            })
+            .collect(),
+    };
+    label_graph.validate().unwrap();
+    let label_packing =
+        packing::pack(&label_graph, &conditional_parameters, 2, &mut meter).unwrap();
+    let label_provenance = packing_provenance(
+        &label_graph,
+        &label_packing,
+        &conditional_parameters,
+        0,
+        Some(2),
+    );
+    let observed_label_values = packing_label_projection(&label_provenance).unwrap();
     assert_eq!(observed_label_values, label_fixture_values);
     let mut bad_degree_cap = conditional_provenance.clone();
     bad_degree_cap.source_degree_cap = Some(0);
@@ -1098,22 +1834,22 @@ fn independent_certificate_checks_all_six_factorization_obligations() {
     let packing_description = packing_description_envelope(&conditional_provenance).unwrap();
     assert_eq!(
         serde_json::to_vec(&conditional_provenance).unwrap().len(),
-        414
+        410
     );
-    assert_eq!(packing_description.scalar_atoms, 34);
-    assert_eq!(packing_description.json_bytes_bound, 4_672);
-    assert_eq!(packing_description.canonical_binary_bits_bound, 2_564);
+    assert_eq!(packing_description.scalar_atoms, 32);
+    assert_eq!(packing_description.json_bytes_bound, 4_544);
+    assert_eq!(packing_description.canonical_binary_bits_bound, 2_560);
     let child_description = child_family_description_envelope(&conditional_children).unwrap();
     assert_eq!(child_description.certificates, 8);
-    assert_eq!(child_description.scalar_atoms, 256);
-    assert_eq!(child_description.json_bytes_bound, 37_440);
-    assert_eq!(child_description.canonical_binary_bits_bound, 21_824);
+    assert_eq!(child_description.scalar_atoms, 240);
+    assert_eq!(child_description.json_bytes_bound, 35_648);
+    assert_eq!(child_description.canonical_binary_bits_bound, 21_008);
     assert_eq!(
         conditional_children
             .iter()
             .map(|child| serde_json::to_vec(child).unwrap().len())
             .sum::<usize>(),
-        3_764
+        3_632
     );
     let node = NodeRefinementCertificate {
         schema: NODE_REFINEMENT_SCHEMA,

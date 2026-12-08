@@ -1,0 +1,31 @@
+{
+  "item_id": "T4-semaev-s3-root-iff",
+  "family": "prove",
+  "requires": [
+    "repo:crypto-lean",
+    "bin:lake"
+  ],
+  "prompt": {
+    "text": "In Lean 4 with Mathlib, prove the stated goal. Return one fenced Lean block containing the declaration and nothing else. Do not use sorry, and do not add axioms.\n\nThe goal statement and its imports are supplied with this item."
+  },
+  "answer_format": {
+    "lean_decl": "declared by the item"
+  },
+  "grader": "lean_axioms",
+  "ground_truth": {
+    "lean_repo": "~/crypto-lean",
+    "scratch_path": "CryptoResearch/Scratch/ModelBenchT4.lean",
+    "imports": "import Mathlib\nimport CryptoResearch.Semaev",
+    "decl_name": "model_bench_t4",
+    "timeout_seconds": 900,
+    "source": "existing declaration family CryptoResearch.Semaev.S3_root_iff; the item restates one instance and withholds the proof term"
+  },
+  "budget": {
+    "wall_seconds": 1200,
+    "max_output_tokens": 8000
+  },
+  "provenance": {
+    "note": "placeholder wiring; the exact goal is pinned when crypto-lean is cloned"
+  },
+  "notes": "Zero judge: lake env lean builds it, then #print axioms must not show sorryAx."
+}

@@ -71,14 +71,17 @@ pub mod genroot;
 pub mod hashed;
 pub mod indexed_resultant;
 pub mod large_prime;
+pub mod left_kernel_wiedemann;
 pub mod linalg;
 pub mod linalg_mixed;
+pub mod mu4_subtract;
+pub mod mu4_subtract_fast;
 pub mod parity_guard;
 pub mod pkm_mixed;
-pub mod prime_abscissa_known;
 pub mod pkm_semaev;
 pub mod planner;
 pub mod plugins;
+pub mod prime_abscissa_known;
 pub mod prime_tower;
 pub mod prime_tower_wide;
 pub mod recursive_adapter;
@@ -1106,6 +1109,9 @@ fn run_pipeline_inner<G: CountedGroup>(
         } else {
             "hashed-affine setup has uncalibrated hashed_tensor_steps and omitted tensor-curve certification work"
         });
+    }
+    if matches!(oracle.name(), "subtract-mu4" | "subtract-mu4-fast") {
+        unpriced_work.push("μ4 coordinate conversions, validation and backend arithmetic are not calibrated; group additions are only a partial proxy");
     }
     if oracle.name() == "genroot" {
         unpriced_work.push(

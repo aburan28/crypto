@@ -60,6 +60,12 @@ use num_bigint::BigUint;
 use crate::cryptanalysis::koblitz_strong_rho::{NarrowRhoScalar, RhoScalar};
 use crate::cryptanalysis::prime_fast::MulModN;
 
+pub use super::left_kernel_wiedemann::{
+    functional_wiedemann_2n_solve, solve_coordinate_dlp_on_possibly_rank_deficient_base,
+    standard_wiedemann_3n_solve, FunctionalWiedemann2NRelationSolver, FunctionalWiedemannReport,
+    Iterated2CoreLeftKernelSolver, LeftKernel2CoreRelationSolver, OnlineLeftKernelSolver,
+    TargetRelationRow,
+};
 use crate::cryptanalysis::ic_boundary::{
     pivot_inversion_steps, IncrementalGauss, RelationSolver, RowStatus,
 };
@@ -1505,6 +1511,14 @@ pub const MATRIX_NAMES: &[(&str, &str)] = &[
         "mixed-peel+bloom",
         "mixed-peel with a Bloom duplicate screen (10 bits a row, 4 probes) in front of an exact check on arriving rows; hash evaluations and probes charged in row_ops",
     ),
+    (
+        "left-kernel-2core",
+        "iterated hypergraph 2-core singleton peeling (H045 + #94) + online sparse left-kernel first-dependency target pinning (W2); recovers log_G(Q) at the first target-bearing cycle without requiring full factor-base column rank",
+    ),
+    (
+        "functional-wiedemann-2n",
+        "2-core non-target singleton peeling + H066 scalar-functional 2N-SpMV Wiedemann on the active square core, with left-kernel fallback when the active core itself is rank-deficient",
+    ),
 ];
 
 /// The deferred sparse solvers answer only at full column rank, so the
@@ -1605,6 +1619,10 @@ pub fn matrix_by_name(
         ))),
         "mixed-peel+bloom" => Ok(Box::new(super::linalg_mixed::MixedPeel::with_bloom(
             cols, modulus, 10, 4,
+        ))),
+        "left-kernel-2core" => Ok(Box::new(LeftKernel2CoreRelationSolver::new(cols, modulus))),
+        "functional-wiedemann-2n" => Ok(Box::new(FunctionalWiedemann2NRelationSolver::new(
+            cols, modulus,
         ))),
         other => Err(format!(
             "unknown relation matrix `{other}`; known: {}",
