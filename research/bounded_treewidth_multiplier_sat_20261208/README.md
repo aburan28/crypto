@@ -6,7 +6,8 @@ seven-gate carry alias does not recur at width three, and the exact guarded
 high-carry factorization adds two operations at equal width. A global binary
 panel now finds one exact XOR association that reduces width-three table work
 from 6,482 to 6,268 at unchanged width. Larger-width scaling remains blocked
-and unclaimed.
+and unclaimed; a semantic-role transfer with deep order and exact resource
+audits is now frozen before either larger width is opened.
 
 This study tests SAT as a one-time **representation synthesizer** for the
 Boolean multiplier inside prime-field tensor index calculus.  It does not use
@@ -76,6 +77,10 @@ Files:
 - [`binary_factorization_panel/RESULTS.md`](binary_factorization_panel/RESULTS.md)
   — reproducible 163-network panel result, unique XOR-association winner and
   held-out promotion boundary.
+- [`binary_factor_role_transfer/PROTOCOL.md`](binary_factor_role_transfer/PROTOCOL.md)
+  — outcome-free semantic `(row=1,column=1)` transfer to sequential w4/w5
+  holdouts, with 4,096-restart order robustness, exact separator-factor ranks,
+  coefficient growth and logical peak-memory gates.
 - [`SEEDS.json`](SEEDS.json) — pre-outcome deterministic stream custody.
 - [`toolchain/`](toolchain/) — pre-call source/build receipt, exact solver and
   proof-checker executables, hashes, rebuild script and licenses.
