@@ -53,11 +53,20 @@ The seed manifest's first eight digest bytes are decoded little-endian as
 frozen as `1 + (raw_u64 mod 2,000,000,000)`. The native derivation is pinned by
 an independently computed test vector before the first solver call.
 
-The final proof-truncation sabotage cut is immediately before the final
-non-whitespace byte. Cutting only the terminal newline is a semantically empty
-formatting change that a correct parser may accept; removing the final proof
-token tests the intended incomplete-certificate rejection. Quarter and half
-prefix truncations are unchanged.
+The first `w=1,k=1` attempt falsified the suffix assumption above: the final
+empty-clause line was redundant, and `drat-trim` already derived a conflict
+from the preceding line. That attempt remains `INVALID_CONTROL`.
+
+Proof-control v2 was recorded at 2026-12-08T07:11:15Z, before any repaired
+checker call. It parses the textual DRAT artifact at complete-line boundaries,
+requires the full proof to verify and the zero-line proof not to verify, then
+binary-searches the monotone checker transition. The first accepted complete
+prefix and its immediately preceding rejected prefix are both retained. This
+tests an observed essential boundary instead of assuming an arbitrary suffix
+is essential. It applies to the preserved proof without rerunning CaDiCaL and
+to every future UNSAT cell. Every prefix call must exit zero and emit exactly
+one explicit verified/not-verified verdict; process failures are invalid, not
+negative controls.
 
 ## Commands in the first source slice
 
@@ -66,6 +75,7 @@ tensor-multiplier-synth initial <w>
 tensor-multiplier-synth control <w> <out-dir>
 tensor-multiplier-synth emit <w> <k> <initial|comma-samples> <out-dir>
 tensor-multiplier-synth decode <w> <k> <samples> <model> <candidate.json>
+tensor-multiplier-synth proof-control <formula.cnf> <proof.drat> <toolchain-dir> <out-dir> <source-commit>
 tensor-multiplier-synth solve-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>
 tensor-multiplier-synth replay <candidate.json> <strict-report.json>
 ```
@@ -76,4 +86,4 @@ executing runner. Every round retains the formula, variable map, seed preimage
 fields, stdout, stderr, proof, candidate, replay and command receipt. It invokes
 the frozen tools through `prlimit` and `timeout`; a SAT model is exhausted over
 the complete truth table, while UNSAT is admitted only after proof checking and
-all three truncation controls.
+the proof-control-v2 acceptance-boundary check.

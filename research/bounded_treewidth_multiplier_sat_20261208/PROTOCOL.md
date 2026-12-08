@@ -228,6 +228,32 @@ The producer's verifier and the external SAT solver are not allowed to certify
 each other: model semantics, circuit semantics, strict graph construction and
 width recomputation are native checks over decoded data.
 
+### Control amendment 001: essential proof boundary
+
+Recorded 2026-12-08T07:11:15Z, after the first `w=1,k=1` attempt failed frozen
+control 8 and before any repaired checker call. The original attempt remains
+`INVALID_CONTROL`; it is not silently reclassified and CaDiCaL is not rerun.
+
+Control 8 assumed that the last proof token was essential. The retained proof
+disproved that assumption: `drat-trim` accepted the complete proof and the
+complete-line prefix before its redundant final empty-clause line. For the
+preserved proof and all future UNSAT cells, control 8 is replaced by:
+
+1. parse the textual DRAT artifact only at complete, nonempty line boundaries;
+2. require the full proof to verify and the zero-line proof not to verify;
+3. binary-search the monotone accepted-prefix boundary; and
+4. retain and require acceptance of the first accepted complete-line prefix
+   and rejection of its immediate predecessor.
+
+Every checker invocation must exit zero and emit exactly one explicit
+`s VERIFIED` or `s NOT VERIFIED` verdict. A timeout, signal, crash, nonzero
+exit or ambiguous output invalidates the control; it never counts as prefix
+rejection.
+
+No formula, seed, solver output or solver limit changes. Quarter- and
+half-prefix outcomes remain custody diagnostics for the failed attempt, but
+arbitrary fractional or suffix cuts are no longer admission controls.
+
 ## 7. Recorded invariants and score
 
 Every retained candidate records:
