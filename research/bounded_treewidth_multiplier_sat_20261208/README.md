@@ -40,6 +40,9 @@ Files:
   initial vectors, CNF semantics and strict lowering.
 - [`normalization/PROTOCOL.md`](normalization/PROTOCOL.md) — frozen successor
   test for semantic identity-buffer artifacts in the terminal finite best.
+- [`carry_alias/PROTOCOL.md`](carry_alias/PROTOCOL.md) — sequential exact
+  whole-function test of whether the seven-gate carry alias recurs at width
+  three before any held-out larger control is opened.
 - [`SEEDS.json`](SEEDS.json) — pre-outcome deterministic stream custody.
 - [`toolchain/`](toolchain/) — pre-call source/build receipt, exact solver and
   proof-checker executables, hashes, rebuild script and licenses.

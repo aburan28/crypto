@@ -18,6 +18,7 @@ use std::process::Command;
 use std::time::Instant;
 
 const CANDIDATE_SCHEMA: &str = "isogeny-labs/btms1-candidate/v1";
+const CARRY_ALIAS_AUDIT_SCHEMA: &str = "isogeny-labs/btms1-carry-alias-audit/v1";
 const CIRCUIT_BLOCKER_SCHEMA: &str = "isogeny-labs/btms1-circuit-blocker/v1";
 const ENUMERATION_SCHEMA: &str = "isogeny-labs/btms1-enumeration/v1";
 const FORMULA_SCHEMA: &str = "isogeny-labs/btms1-formula/v1";
@@ -216,6 +217,43 @@ struct SemanticNormalizationReport {
     normalized_strict_report: StrictReport,
     normalized_strict_table_operations_exact: String,
     normalized_score_versus_source: &'static str,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct AliasReplacement {
+    original_slot: usize,
+    original_op: GateOp,
+    replacement: Source,
+    truth_signature_sha256: String,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct AliasNormalizationStats {
+    assignments: u64,
+    signature_words: usize,
+    nonconstant_aliases: usize,
+    emitted_nonconstant_gates: usize,
+    dead_emitted_gates_removed: usize,
+    live_nonconstant_gates: usize,
+    padded_constant_slots: usize,
+    aliases: Vec<AliasReplacement>,
+}
+
+#[derive(Debug, Serialize)]
+struct CarryAliasAuditReport {
+    schema: &'static str,
+    operand_bits: usize,
+    exhaustive_assignments: u64,
+    semantic_equivalent: bool,
+    multiplication_replay: bool,
+    normalization: AliasNormalizationStats,
+    baseline_candidate_sha256: String,
+    aliased_candidate_sha256: String,
+    baseline_strict_report: StrictReport,
+    baseline_strict_table_operations_exact: String,
+    aliased_strict_report: StrictReport,
+    aliased_strict_table_operations_exact: String,
+    aliased_score_versus_baseline: &'static str,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -490,6 +528,53 @@ impl Candidate {
         Ok(output)
     }
 
+    fn evaluate_all_signals(&self, assignment: u64) -> Result<Vec<bool>, String> {
+        let limit = 1u64 << (2 * self.operand_bits);
+        if assignment >= limit {
+            return Err("assignment range".to_owned());
+        }
+        let mut signals = vec![false, true];
+        signals.extend((0..2 * self.operand_bits).map(|index| assignment & (1u64 << index) != 0));
+        for gate in &self.slots {
+            let inputs = gate
+                .inputs
+                .iter()
+                .map(|source| {
+                    signals
+                        .get(source.signal_id(self.operand_bits))
+                        .copied()
+                        .ok_or_else(|| "signal evaluation order".to_owned())
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            signals.push(gate.op.evaluate(&inputs));
+        }
+        Ok(signals)
+    }
+
+    fn signal_truth_signatures(&self) -> Result<Vec<Vec<u64>>, String> {
+        self.validate()?;
+        let assignments = 1u64 << (2 * self.operand_bits);
+        let words = usize::try_from((assignments + 63) / 64)
+            .map_err(|_| "truth signature word count".to_owned())?;
+        let mut signatures = vec![vec![0u64; words]; signal_count(self.operand_bits)?];
+        for assignment in 0..assignments {
+            let values = self.evaluate_all_signals(assignment)?;
+            if values.len() != signatures.len() {
+                return Err("truth signature signal count".to_owned());
+            }
+            let word = usize::try_from(assignment / 64)
+                .map_err(|_| "truth signature word index".to_owned())?;
+            let bit = u32::try_from(assignment % 64)
+                .map_err(|_| "truth signature bit index".to_owned())?;
+            for (signal, value) in values.into_iter().enumerate() {
+                if value {
+                    signatures[signal][word] |= 1u64 << bit;
+                }
+            }
+        }
+        Ok(signatures)
+    }
+
     fn first_counterexample(&self) -> Result<Option<Counterexample>, String> {
         self.validate()?;
         let limit = 1u64 << (2 * self.operand_bits);
@@ -665,6 +750,145 @@ impl Candidate {
             direct_replacements,
             operation_rewrites,
             steps,
+        };
+        Ok((normalized, stats))
+    }
+
+    fn global_alias_normalization(&self) -> Result<(Self, AliasNormalizationStats), String> {
+        self.validate()?;
+        let slot_limit = gate_slots(self.operand_bits)?;
+        let assignments = 1u64 << (2 * self.operand_bits);
+        let signatures = self.signal_truth_signatures()?;
+        let first_gate = 2 + 2 * self.operand_bits;
+        let mut available = (0..first_gate)
+            .map(|signal| {
+                (
+                    Source::from_signal_id(signal, self.operand_bits),
+                    signatures[signal].clone(),
+                )
+            })
+            .collect::<Vec<_>>();
+        let mut replacements = Vec::with_capacity(self.slots.len());
+        let mut emitted = Vec::with_capacity(self.slots.len());
+        let mut aliases = Vec::new();
+
+        for (original_slot, gate) in self.slots.iter().enumerate() {
+            if gate.op.is_constant() {
+                replacements.push(if gate.op == GateOp::Const0 {
+                    Source::False
+                } else {
+                    Source::True
+                });
+                continue;
+            }
+            let target = &signatures[first_gate + original_slot];
+            if let Some((replacement, _)) =
+                available.iter().find(|(_, signature)| signature == target)
+            {
+                aliases.push(AliasReplacement {
+                    original_slot,
+                    original_op: gate.op,
+                    replacement: replacement.clone(),
+                    truth_signature_sha256: truth_signature_digest(target),
+                });
+                replacements.push(replacement.clone());
+                continue;
+            }
+            let remapped_inputs = gate
+                .inputs
+                .iter()
+                .map(|source| remap_gate_source(source, &replacements))
+                .collect::<Result<Vec<_>, _>>()?;
+            let replacement = push_gate(&mut emitted, gate.op, remapped_inputs);
+            available.push((replacement.clone(), target.clone()));
+            replacements.push(replacement);
+        }
+
+        let remapped_outputs = self
+            .outputs
+            .iter()
+            .map(|source| remap_gate_source(source, &replacements))
+            .collect::<Result<Vec<_>, _>>()?;
+        let mut live = vec![false; emitted.len()];
+        for source in &remapped_outputs {
+            if let Source::Gate { slot } = source {
+                live[*slot] = true;
+            }
+        }
+        for slot in (0..emitted.len()).rev() {
+            if live[slot] {
+                for source in &emitted[slot].inputs {
+                    if let Source::Gate { slot } = source {
+                        live[*slot] = true;
+                    }
+                }
+            }
+        }
+        let live_nonconstant_gates = live.iter().filter(|value| **value).count();
+        let mut compact_replacements = vec![None; emitted.len()];
+        let mut compact_slots = Vec::with_capacity(live_nonconstant_gates);
+        for (slot, gate) in emitted.iter().enumerate() {
+            if !live[slot] {
+                continue;
+            }
+            let inputs = gate
+                .inputs
+                .iter()
+                .map(|source| remap_compact_source(source, &compact_replacements))
+                .collect::<Result<Vec<_>, _>>()?;
+            compact_replacements[slot] = Some(push_gate(&mut compact_slots, gate.op, inputs));
+        }
+        let outputs = remapped_outputs
+            .iter()
+            .map(|source| remap_compact_source(source, &compact_replacements))
+            .collect::<Result<Vec<_>, _>>()?;
+        if compact_slots.len() > slot_limit {
+            return Err("global alias normalization exceeds BTMS1 slot cap".to_owned());
+        }
+        let padded_constant_slots = slot_limit - compact_slots.len();
+        while compact_slots.len() < slot_limit {
+            compact_slots.push(Gate {
+                op: GateOp::Const0,
+                inputs: Vec::new(),
+            });
+        }
+        let mut normalized = Self {
+            schema: CANDIDATE_SCHEMA.to_owned(),
+            operand_bits: self.operand_bits,
+            slots: compact_slots,
+            outputs,
+            shared_order: Vec::new(),
+            constrained_assignments: self.constrained_assignments.clone(),
+            cnf_sha256: None,
+            model_literals: Vec::new(),
+        };
+        let graph = normalized.shared_graph()?;
+        let min_fill = eliminate_best_of(&graph, Heuristic::MinFill, 64);
+        let min_degree = eliminate_best_of(&graph, Heuristic::MinDegree, 64);
+        normalized.shared_order =
+            if (min_fill.width, min_fill.log2_cost) <= (min_degree.width, min_degree.log2_cost) {
+                min_fill.order
+            } else {
+                min_degree.order
+            };
+        normalized.validate()?;
+        if let Some(difference) = self.first_semantic_difference(&normalized)? {
+            return Err(format!(
+                "global alias normalization changed assignment {} from {} to {}",
+                difference.packed_assignment,
+                difference.source_output,
+                difference.normalized_output
+            ));
+        }
+        let stats = AliasNormalizationStats {
+            assignments,
+            signature_words: signatures.first().map_or(0, Vec::len),
+            nonconstant_aliases: aliases.len(),
+            emitted_nonconstant_gates: emitted.len(),
+            dead_emitted_gates_removed: emitted.len() - live_nonconstant_gates,
+            live_nonconstant_gates,
+            padded_constant_slots,
+            aliases,
         };
         Ok((normalized, stats))
     }
@@ -1005,6 +1229,14 @@ fn hex_bytes(bytes: &[u8]) -> String {
 
 fn hex_digest(bytes: &[u8]) -> String {
     hex_bytes(&Sha256::digest(bytes))
+}
+
+fn truth_signature_digest(signature: &[u64]) -> String {
+    let mut bytes = Vec::with_capacity(signature.len() * 8);
+    for word in signature {
+        bytes.extend_from_slice(&word.to_le_bytes());
+    }
+    hex_digest(&bytes)
 }
 
 type Lit = i32;
@@ -3814,8 +4046,73 @@ fn command_normalize(arguments: &[String]) -> AppResult<()> {
     Ok(())
 }
 
+fn command_carry_alias_audit(arguments: &[String]) -> AppResult<()> {
+    let operand_bits = parse_usize(arguments.get(2), "operand bits")?;
+    let output_directory = PathBuf::from(
+        arguments
+            .get(3)
+            .ok_or_else(|| app_error("missing carry-alias output directory"))?,
+    );
+    if output_directory.exists() && fs::read_dir(&output_directory)?.next().is_some() {
+        return Err(app_error("carry-alias output directory is not empty"));
+    }
+    fs::create_dir_all(&output_directory)?;
+
+    let raw_control = registered_control(operand_bits).map_err(app_error)?;
+    let (baseline, _) = raw_control.semantic_normalization().map_err(app_error)?;
+    let (aliased, normalization) = baseline.global_alias_normalization().map_err(app_error)?;
+    let semantic_difference = baseline
+        .first_semantic_difference(&aliased)
+        .map_err(app_error)?;
+    if semantic_difference.is_some() {
+        return Err(app_error("carry-alias candidate differs from baseline"));
+    }
+    if aliased.first_counterexample().map_err(app_error)?.is_some() {
+        return Err(app_error("carry-alias candidate is not multiplication"));
+    }
+
+    let baseline_path = output_directory.join("baseline-candidate.json");
+    let aliased_path = output_directory.join("aliased-candidate.json");
+    write_json(&baseline_path, &baseline)?;
+    write_json(&aliased_path, &aliased)?;
+    let mut baseline_meter = Meter::new(Limits::default());
+    let baseline_strict_report = baseline.lower_strict(&mut baseline_meter)?;
+    let baseline_strict_table_operations_exact = baseline_strict_report
+        .strict_table_operations_exact
+        .to_string();
+    let mut aliased_meter = Meter::new(Limits::default());
+    let aliased_strict_report = aliased.lower_strict(&mut aliased_meter)?;
+    let aliased_strict_table_operations_exact = aliased_strict_report
+        .strict_table_operations_exact
+        .to_string();
+    let aliased_score_versus_baseline =
+        match compare_strict_reports(&aliased_strict_report, &baseline_strict_report) {
+            Ordering::Less => "BETTER",
+            Ordering::Equal => "EQUAL",
+            Ordering::Greater => "WORSE",
+        };
+    let report = CarryAliasAuditReport {
+        schema: CARRY_ALIAS_AUDIT_SCHEMA,
+        operand_bits,
+        exhaustive_assignments: 1u64 << (2 * operand_bits),
+        semantic_equivalent: true,
+        multiplication_replay: true,
+        normalization,
+        baseline_candidate_sha256: hex_digest(&fs::read(&baseline_path)?),
+        aliased_candidate_sha256: hex_digest(&fs::read(&aliased_path)?),
+        baseline_strict_report,
+        baseline_strict_table_operations_exact,
+        aliased_strict_report,
+        aliased_strict_table_operations_exact,
+        aliased_score_versus_baseline,
+    };
+    write_json(&output_directory.join("report.json"), &report)?;
+    println!("{}", serde_json::to_string_pretty(&report)?);
+    Ok(())
+}
+
 fn usage() -> &'static str {
-    "usage:\n  tensor-multiplier-synth initial <w>\n  tensor-multiplier-synth control <w> <out-dir>\n  tensor-multiplier-synth emit <w> <k> <initial|comma-samples> <out-dir>\n  tensor-multiplier-synth decode <w> <k> <initial|comma-samples> <model> <candidate.json>\n  tensor-multiplier-synth proof-control <formula.cnf> <proof.drat> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth enumerate-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth verify-resume-prefix <w> <k> <prior-dir> <SEEDS.json> <report.json>\n  tensor-multiplier-synth resume-enumeration <w> <k> <prior-dir> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth solve-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth replay <candidate.json> <strict-report.json>\n  tensor-multiplier-synth normalize <candidate.json> <normalized.json> <report.json>"
+    "usage:\n  tensor-multiplier-synth initial <w>\n  tensor-multiplier-synth control <w> <out-dir>\n  tensor-multiplier-synth emit <w> <k> <initial|comma-samples> <out-dir>\n  tensor-multiplier-synth decode <w> <k> <initial|comma-samples> <model> <candidate.json>\n  tensor-multiplier-synth proof-control <formula.cnf> <proof.drat> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth enumerate-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth verify-resume-prefix <w> <k> <prior-dir> <SEEDS.json> <report.json>\n  tensor-multiplier-synth resume-enumeration <w> <k> <prior-dir> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth solve-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth replay <candidate.json> <strict-report.json>\n  tensor-multiplier-synth normalize <candidate.json> <normalized.json> <report.json>\n  tensor-multiplier-synth carry-alias-audit <w> <out-dir>"
 }
 
 fn run() -> AppResult<()> {
@@ -3836,6 +4133,7 @@ fn run() -> AppResult<()> {
         Some("solve-cell") if arguments.len() == 8 => command_solve_cell(&arguments),
         Some("replay") if arguments.len() == 4 => command_replay(&arguments),
         Some("normalize") if arguments.len() == 5 => command_normalize(&arguments),
+        Some("carry-alias-audit") if arguments.len() == 4 => command_carry_alias_audit(&arguments),
         _ => Err(app_error(usage())),
     }
 }
@@ -3986,6 +4284,46 @@ mod tests {
             );
             assert_eq!(normalized.first_counterexample().unwrap(), None);
         }
+    }
+
+    #[test]
+    fn exact_signal_truth_signatures_match_known_input_patterns() {
+        let control = registered_control(2).unwrap();
+        let signatures = control.signal_truth_signatures().unwrap();
+        assert_eq!(signatures.len(), signal_count(2).unwrap());
+        assert_eq!(signatures[0], vec![0]);
+        assert_eq!(signatures[1], vec![0xffff]);
+        assert_eq!(signatures[2], vec![0xaaaa]);
+        assert_eq!(signatures[3], vec![0xcccc]);
+        assert_eq!(signatures[4], vec![0xf0f0]);
+        assert_eq!(signatures[5], vec![0xff00]);
+    }
+
+    #[test]
+    fn width_two_global_alias_control_recovers_seven_gate_core() {
+        let raw = registered_control(2).unwrap();
+        let (baseline, _) = raw.semantic_normalization().unwrap();
+        let (aliased, stats) = baseline.global_alias_normalization().unwrap();
+        assert_eq!(stats.nonconstant_aliases, 1);
+        assert_eq!(stats.live_nonconstant_gates, 7);
+        assert_eq!(stats.padded_constant_slots, 3);
+        assert_eq!(stats.aliases[0].original_slot, 7);
+        assert_eq!(baseline.first_semantic_difference(&aliased).unwrap(), None);
+        assert_eq!(aliased.first_counterexample().unwrap(), None);
+
+        let (repeated, repeated_stats) = baseline.global_alias_normalization().unwrap();
+        assert_eq!(aliased, repeated);
+        assert_eq!(
+            serde_json::to_vec(&stats).unwrap(),
+            serde_json::to_vec(&repeated_stats).unwrap()
+        );
+
+        let mut mutation = aliased.clone();
+        mutation.outputs.swap(0, 1);
+        assert!(aliased
+            .first_semantic_difference(&mutation)
+            .unwrap()
+            .is_some());
     }
 
     #[test]
