@@ -1,0 +1,56 @@
+{
+  "study": "cuberoot-engine-mitm-20261208",
+  "schema": "mitm-engine-protocol/v1",
+  "written_utc": "2026-12-08T05:45:00Z",
+  "status_at_write": "frozen before execution",
+  "purpose": "Measure the balanced 3+3 meet-in-the-middle decomposition candidate for the m=6 prime-field index-calculus lane against the cube-root envelope B^2 = 9 p^{1/3}, and compare it with the lane's O(|V|^4) baby-giant candidate.",
+  "scope": {
+    "targets": "self-generated ordinary curves over prime fields; no production, benchmark or challenge keys",
+    "claim_class": "cpu cost measurement on toy/synthetic instances; no PCC claim, no speed or breakthrough claim"
+  },
+  "seeds": {
+    "policy": "isogeny-labs/experiment-seeds/v1",
+    "master_seed_hex": "954e044e31e789a7e41f56f80481bc0d",
+    "master_seed_derivation": "first 32 hex characters of sha256('cuberoot-engine-mitm-20261208')",
+    "stream_derivation": "seed(study, instance, phase, index) = int.from_bytes(sha256(f'{study}|{instance}|{phase}|{index}'.encode()).digest()[:8], 'big')",
+    "prng": "CPython 3.12.8 random.Random (MT19937), one fresh instance per derived seed",
+    "streams": {
+      "curve": "phase='curve', index=0: a, b and the scan start for the base point",
+      "target": "phase='target', index=r: indices of the six factor-base points summed into residual r"
+    },
+    "reuse": "the curve stream is shared by both engines on an instance; target streams are shared between engines (paired inputs)"
+  },
+  "instances": {
+    "k_bits": [16, 20, 24, 28, 32],
+    "p_policy": "largest prime strictly below 2^k",
+    "curve_policy": "a = 1 + rnd.randrange(p-1), b = 1 + rnd.randrange(p-1), reject 4a^3+27b^2 = 0; base point = first x in the scan order with a quadratic residue rhs and x != the scan start offset",
+    "factor_base": "V = {(x,y) : 0 <= x < B, y^2 = x^3 + a x + b} with B = max(2, 3*round(p^(1/6)) + 3), both signs of y",
+    "residuals_per_instance": 8,
+    "baby_giant_residuals_per_instance": 4,
+    "replay_instance": "k=24 rerun with the same streams, compared bitwise"
+  },
+  "algorithm": {
+    "mitm": "table of all multisets {i,j,k} of size 3 from V keyed by their sum (memory |V|^3/6); per residual, enumerate multisets {i,j,k} in lexicographic order, compute u = (R - V_i) - V_j - V_k, stop at the first u in the table",
+    "baby_giant": "table of all multisets {i,j} (memory |V|^2); per residual, enumerate multisets {i,j,k,l} in lexicographic order, compute u = R - (V_i+V_j) - (V_k+V_l), stop at the first u in the table"
+  },
+  "cost_units": {
+    "primary": "one call to the lane's affine add() (one field inversion inside it)",
+    "secondary": "dictionary probes and stored table entries",
+    "envelope": "B^2 = 9 p^{1/3} curve additions per residual, the lane's cube-root oracle budget (OPEN_TARGET.md)",
+    "both_reported": "transient (table rebuilt per residual) and amortised (table build charged once, divided by 8 residuals) per-residual costs"
+  },
+  "kill_criteria": [
+    "if the p=2^32 instance exceeds 15 minutes wall clock, keep the frozen size set and reduce residuals only, recording the deviation",
+    "a returned decomposition is valid only if summing the six returned points reproduces R exactly",
+    "the negative control must exhaust the table and return None on a non-decomposable residual"
+  ],
+  "deviations": [
+    {
+      "at_utc": "2026-12-08T05:52:00Z",
+      "kind": "exploratory extension",
+      "what": "added k = 18, 22, 26, 30 with four residuals each (fresh streams, new sizes)",
+      "why": "the frozen five-point panel scatters (the k = 24 instance realised |V| = 38 against about 50 expected), so the extension is reported separately as a consistency check",
+      "effect_on_frozen_panel": "none; the frozen panel, its files and its residuals are unchanged"
+    }
+  ]
+}
