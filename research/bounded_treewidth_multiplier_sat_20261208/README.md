@@ -1,9 +1,9 @@
 # Bounded-treewidth multiplier synthesis
 
 Status: one-bit controls and the 16-model width-two enumeration are complete.
-Semantic normalization disproves model 14's apparent width advantage. A
-seven-gate width-two carry-elision circuit remains operation-only; larger-width
-scaling remains blocked and unclaimed.
+Semantic normalization disproves model 14's apparent width advantage. The
+seven-gate carry alias is operation-only at width two and does not recur at
+width three; larger-width scaling remains blocked and unclaimed.
 
 This study tests SAT as a one-time **representation synthesizer** for the
 Boolean multiplier inside prime-field tensor index calculus.  It does not use
@@ -29,8 +29,9 @@ contains a strict-width improvement and reduces exact table work from 1,002 to
 The normalization control removes the registered control's own constant-arity
 artifacts, reducing it to strict width 4; normalized model 14 ties that width
 and costs slightly more. Models 5 and 7 expose a seven-gate core with 10.3943%
-less exact table work at the same width. No family, scaling, index-calculus or
-performance claim exists yet. `[pcc:unverified]`
+less exact table work at the same width, but exact whole-function aliasing finds
+no corresponding width-three gate. No family, scaling, index-calculus or
+performance claim exists. `[pcc:unverified]`
 
 Files:
 

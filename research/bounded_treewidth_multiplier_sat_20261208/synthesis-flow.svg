@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc">
   <title id="title">Bounded-treewidth multiplier synthesis decision flow</title>
-  <desc id="desc">SAT synthesized sixteen finite width-two multiplier circuits. Semantic normalization removed model fourteen's apparent width advantage; a seven-gate operation-only lead remains, while scaling, family proof, and complete relation accounting stay blocked.</desc>
+  <desc id="desc">SAT synthesized sixteen finite width-two multiplier circuits. Semantic normalization removed model fourteen's apparent width advantage, and the seven-gate alias failed to recur at width three; scaling, family proof, and complete relation accounting stay blocked.</desc>
   <defs>
     <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#334155"/></marker>
     <style>
@@ -10,7 +10,7 @@
   <rect class="bg" width="1200" height="720"/>
   <text class="text head" x="600" y="42" text-anchor="middle">SAT searches the representation once; it does not solve every relation</text>
   <rect class="status" x="250" y="55" width="700" height="31"/>
-  <text class="text small" x="600" y="76" text-anchor="middle">Current: model 14 normalization stop; 7-gate lead is operation-only</text>
+  <text class="text small" x="600" y="76" text-anchor="middle">Current: model 14 stopped; 7-gate alias is width-two-only</text>
 
   <rect class="box search" x="55" y="95" width="260" height="130"/>
   <text class="text head" x="185" y="130" text-anchor="middle">BTMS1 synthesis</text>
@@ -49,8 +49,8 @@
 
   <rect class="box gate" x="95" y="500" width="300" height="125"/>
   <text class="text head" x="245" y="536" text-anchor="middle">Held-out w = 4</text>
-  <text class="text small" x="245" y="566" text-anchor="middle">blocked by w=2,k=2 timeout</text>
-  <text class="text small" x="245" y="590" text-anchor="middle">carry implication audit next</text>
+  <text class="text small" x="245" y="566" text-anchor="middle">alias recurrence failed at w=3</text>
+  <text class="text small" x="245" y="590" text-anchor="middle">constrained factorization next</text>
   <text class="text small" x="245" y="614" text-anchor="middle">no scaling claim</text>
 
   <rect class="box gate" x="455" y="500" width="300" height="125"/>
