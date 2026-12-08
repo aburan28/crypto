@@ -32,6 +32,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Productionize bounded Rust split-domain scaling and operation accounting (Codex, started 2026-12-08, branch codex/split-domain-scale-production-20261208)
+
 - [ ] Continue prime End-conductor crossing toward at least80bits: native-small/GP120 cocycle controls PASS; qualify native120 direct arithmetic and measure the frozen local32-point scalar panel, then pursue matched ECDLP/multiple fields and global End review (Codex, resumed2026-12-08, branch research/conductor120-cocycle-recovery-20261208; evidence PR #7329 externally merged; native120 qualification and4032-batch scalar panel complete, result PR #7334; matchedECDLP and certification remain open). [pcc:unverified]
 
 - [ ] Synthesize and falsify exact bounded-treewidth Boolean multiplier networks for prime-field tensor index calculus (Codex, started 2026-12-08, branch codex/btms1-joint-full-adder-result-20261208, result PR #7379; binary-factor result PR #7359, semantic-role protocol/source PRs #7360/#7361, w3 receipt/result PRs #7363/#7365, w4 receipt/result PRs #7366/#7367, payload-relocation protocol/source/receipt/result PRs #7368/#7369/#7370/#7371, suffix-two protocol/source/receipt/result PRs #7372/#7373/#7374/#7375 and joint-full-adder protocol/source/receipt PRs #7376/#7377/#7378 merged; both receipt-bound calls are consumed and byte-identically `INVALID_CONTROL` at the self-certifying K1 CNF because the frozen boundary incorrectly requires empty-proof rejection; no census or candidate score is admitted, attempt-1 runner retired, narrow separate repair next; w5 stays closed, and no family or complete index-calculus claim exists) [pcc:unverified]
