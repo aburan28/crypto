@@ -16,6 +16,38 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
+Diagnostic conditional Rust tensor-loop comparison (outside admitted performance results):
+[28 previously inspected S4 cases, 2026-12-07](20261207-split-domain-axis-adaptive/README.md).
+The candidate reduced simulated L1 misses in five of eight larger cases versus
+the reordered loop, but used more instructions in all 20 small cases. This
+producer-checked simulation does not establish wall-time performance.
+[Report](20261207-split-domain-axis-adaptive/report.pdf) ·
+[study](../research/summation_split_axis_adaptive_20261207/). `[pcc:unverified]`
+
+Diagnostic Rust prefix-local power-table comparison (outside admitted performance results):
+[28 previously inspected S4 cases, 2026-12-07](20261207-split-domain-axis-powertable/README.md).
+The candidate reduced simulated L1 misses on seven of eight larger cases versus
+the reordered loop, but used more instructions on all 20 small cases. This
+producer-checked model does not establish wall-time performance.
+[Report](20261207-split-domain-axis-powertable/report.pdf) ·
+[study](../research/summation_split_axis_powertable_20261207/). `[pcc:unverified]`
+
+Diagnostic Rust tensor reciprocal reduction (outside admitted performance results):
+[28 previously inspected S4 cases, 2026-12-07](20261207-split-domain-axis-barrett/README.md).
+The candidate used fewer instructions on 12 smaller-field cases and more on
+eight larger-field cases. This producer-checked model does not price divisions
+or establish wall-time performance.
+[Report](20261207-split-domain-axis-barrett/report.pdf) ·
+[study](../research/summation_split_axis_barrett_20261207/). `[pcc:unverified]`
+
+Diagnostic guarded Rust tensor reciprocal (outside admitted performance results):
+[28 previously inspected S4 cases, 2026-12-07](20261207-split-domain-axis-barrett-guarded/README.md).
+The candidate used more instructions on 12 smaller-field cases and fewer on
+eight larger-field cases. This producer-checked model does not price divisions
+or establish wall-time performance.
+[Report](20261207-split-domain-axis-barrett-guarded/report.pdf) ·
+[study](../research/summation_split_axis_barrett_guarded_20261207/). `[pcc:unverified]`
+
 Diagnostic Rust bounded tensor-loop comparison (outside admitted performance results):
 [28 previously inspected S4 cases, 2026-12-07](20261207-split-domain-axis-blocked/README.md).
 The blocked loop reduced simulated L1 data misses on all eight larger cases
