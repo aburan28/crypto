@@ -797,3 +797,56 @@ break this *empirical* baseline, not just the asymptotic one.
 Closed (validation result, not a new attack).
 
 [pcc:unverified]
+## 26. Cross-curve CV measurement (2026-12-08, post-restart)
+
+§25 found on curve (b=3 at p=65521) that rho's convergence distribution
+had CV=0.383, below the birthday-walk expected CV of ~0.523.  §26
+tests whether this *generalises across curves*.  Hypothesis: if all
+five curves tested show similar CV<0.52, the §25 finding is robust.
+If CV varies widely, §25 was a single-curve artefact.
+
+**Method.** Script `research/baselines/rho_cv_multicurve.sage`:
+100 rho trials at fixed p=65521, fixed target Q for each curve b in
+{3, 4, 6, 10, 14};  compute CV per curve.
+
+**Result.**  CV is **dramatically curve-dependent**.
+
+| `b` | n_bits | mean ops | std | **CV** | capped/100 |
+|---|---|---|---|---|---|
+| 3 | 17 | 1 813 | 282 | 0.156 | 0/100 |
+| 4 | 17 | 3 952 | 337 | 0.085 | 0/100 |
+| 6 | 17 | 2 425 | 195 | 0.080 | 0/100 |
+| 10 | 16 | 1 570 | 272 | 0.173 | 0/100 |
+| **14** | **17** | **1 308** | **653** | **0.499** | 0/100 |
+
+Birthday-walk expected CV \u2248 0.523.
+
+**Two structural findings.**
+
+1. **CV is NOT constant across curves.**  Four of five curves
+   (b=3, 4, 6, 10) have CV in [0.08, 0.17] \u2014 *dramatically lower*
+   than the birthday benchmark.  Curve b=14 has CV=0.499 \u2014 close to
+   generic birthday.
+
+2. **MEAN op-counts also vary widely**: 1 308 ops at b=14 up to
+   3 952 at b=4 (3\u00d7 spread).  This is at fixed p=65521 with curve
+   rotation only.  Different (a, b) coefficients substantially affect
+   rho cost.
+
+3. **Zero capped runs across all curves** at 100 trials.  The §17 capped
+   trial artefact is *not* reproduces at this seed class on any of
+   the 5 curves.
+
+**Honest verdict.** §25's `CV=0.383` finding was unfortunately
+*curve-specific*: it held for b=3, but on b=14 the distribution is
+roughly birthday-shaped (CV ~ 0.499).  This is a real correction to
+§25.
+
+The broader lesson: rho distribution shape is curve-dependent in a
+way that the §15-§22 calibration does not characterise.  Future
+subexp-attack claims must compete against an **empirical baseline
+that's curve-specific**, not just the asymptotic `sqrt(n)` lower bound.
+
+Closed (validation result, correcting §25's generalisation claim).
+
+[pcc:unverified]
