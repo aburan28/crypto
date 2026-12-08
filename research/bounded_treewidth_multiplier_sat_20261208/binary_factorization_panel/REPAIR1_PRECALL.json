@@ -1,0 +1,122 @@
+{
+  "schema": "isogeny-labs/btms1-binary-factorization-panel-repair1-precall/v1",
+  "created_utc": "2026-12-08T10:41:16Z",
+  "status": "REPAIR_BOUND_BEFORE_CALL",
+  "prior_attempt": {
+    "status": "INVALID_IMPLEMENTATION",
+    "attempt_summary_sha256": "49938bda7c0aad38e409e49843616b6755c5cc1331fc4337abae01cd3a0fe9d8",
+    "precall_sha256": "6819642e7d66994d707e5a613e4c02abceafd08db18aff3a63bf68b5106261c2",
+    "retired_runner_sha256": "3b3d71c348d4164a41fb940c171a78dcb115848b01e4c2566a1bb6aa3ce5722b",
+    "outcome_calls": 1,
+    "candidate_scores_observed": 0,
+    "repeat_executed": false
+  },
+  "repair_source": {
+    "commit": "b057ea0c4f7214eef02cc5d16f24bcd36c722c81",
+    "remote_pr": "https://github.com/isogeny-labs/crypto/pull/7357",
+    "remote_head_verified": true,
+    "path": "crates/hashed-ecdl-tensor/src/bin/tensor-multiplier-synth.rs",
+    "sha256": "53501107b5c99eb230effd3f79a351944431ac2e98ca10d2eae26678aff5327d"
+  },
+  "protocols": {
+    "original": {
+      "path": "research/bounded_treewidth_multiplier_sat_20261208/binary_factorization_panel/PROTOCOL.md",
+      "sha256": "867ad4d683d5df3260406214c3e4c5895cbfbf02fc0dbbd46b25715c4e8d118c"
+    },
+    "repair": {
+      "path": "research/bounded_treewidth_multiplier_sat_20261208/binary_factorization_panel/REPAIR1_PROTOCOL.md",
+      "sha256": "4142eff0b5ddbb9339926b8f51e833d6e22460e1ace10006a4187efb0da4250f",
+      "merged_pr": "https://github.com/isogeny-labs/crypto/pull/7356"
+    }
+  },
+  "toolchain": {
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+    "profile": "release",
+    "build_command": "cargo build --release -p hashed-ecdl-tensor --bin tensor-multiplier-synth"
+  },
+  "runner": {
+    "basename": "tensor-multiplier-synth-9036cc22f8b4626b861322590c8900a53dadf347220f17345167ab89c9497343",
+    "sha256": "9036cc22f8b4626b861322590c8900a53dadf347220f17345167ab89c9497343",
+    "bytes": 2207416,
+    "retired": false
+  },
+  "independent_replay_runner": {
+    "basename": "tensor-multiplier-synth-9ff6999764da87fb50b5e6fff55887a67f7b90eb435fe6c34ea01801d34c7c16",
+    "sha256": "9ff6999764da87fb50b5e6fff55887a67f7b90eb435fe6c34ea01801d34c7c16",
+    "bytes": 1849376,
+    "predates_panel_implementation": true
+  },
+  "frozen_panel": {
+    "operand_bits": 3,
+    "slot_limit": 25,
+    "labeled_configurations": 163,
+    "groups": {
+      "xor_only": 64,
+      "mux_majority_with_optional_xor": 90,
+      "sum_of_products_majority": 9
+    },
+    "exhaustive_assignments_per_configuration": 64,
+    "order_search": {
+      "heuristics": [
+        "MIN_FILL",
+        "MIN_DEGREE"
+      ],
+      "restarts_per_heuristic": 64
+    },
+    "score": [
+      "strict_width",
+      "strict_table_operations_exact",
+      "strict_edges",
+      "strict_maximum_degree",
+      "live_nonconstant_gates"
+    ],
+    "canonical_digest_is_cost_tiebreak": false
+  },
+  "repair_scope": {
+    "shared_order_helper": "best of MinFill and MinDegree by width then log2_cost, MinFill on exact tie",
+    "normalization_uses_helper": true,
+    "panel_rebuild_uses_helper": true,
+    "registered_raw_builder_changed": false,
+    "configuration_zero_byte_regression": true,
+    "scoring_changed": false
+  },
+  "calls": [
+    {
+      "ordinal": 1,
+      "role": "REPAIR_PRIMARY",
+      "command": "/workspace/.btms1-runners/tensor-multiplier-synth-9036cc22f8b4626b861322590c8900a53dadf347220f17345167ab89c9497343 binary-factorization-panel research/bounded_treewidth_multiplier_sat_20261208/binary_factorization_panel/results/repair1-first",
+      "stdout": "research/bounded_treewidth_multiplier_sat_20261208/binary_factorization_panel/results/repair1-first.stdout",
+      "stderr": "research/bounded_treewidth_multiplier_sat_20261208/binary_factorization_panel/results/repair1-first.stderr"
+    },
+    {
+      "ordinal": 2,
+      "role": "REPAIR_DETERMINISM_REPEAT",
+      "command": "/workspace/.btms1-runners/tensor-multiplier-synth-9036cc22f8b4626b861322590c8900a53dadf347220f17345167ab89c9497343 binary-factorization-panel research/bounded_treewidth_multiplier_sat_20261208/binary_factorization_panel/results/repair1-repeat",
+      "stdout": "research/bounded_treewidth_multiplier_sat_20261208/binary_factorization_panel/results/repair1-repeat.stdout",
+      "stderr": "research/bounded_treewidth_multiplier_sat_20261208/binary_factorization_panel/results/repair1-repeat.stderr"
+    }
+  ],
+  "post_call_controls": [
+    "compare repair primary and repeat report, baseline, best, mutation and candidate-corpus bytes",
+    "require every repair stderr file to be empty",
+    "replay repair primary baseline and best with the independent replay runner",
+    "compare independent strict fields, exact orders and canonical digests",
+    "record all artifact SHA-256 values before interpretation"
+  ],
+  "decision": {
+    "better_discovery": "all controls pass and the best frozen strict score is smaller than baseline",
+    "panel_stop": "all controls pass and no candidate has a smaller frozen strict score",
+    "invalid": "any repair, shape, semantics, mutation, determinism, replay or accounting control fails",
+    "width_four_opened_by_this_call": false,
+    "promotion_requires_separate_heldout_protocol": true
+  },
+  "artifact_policy": {
+    "storage": "git",
+    "s3": "disabled by user instruction",
+    "timing_claim": false,
+    "solver_calls": 0,
+    "proof_checker_calls": 0
+  },
+  "pcc_verdict": "unverified"
+}
