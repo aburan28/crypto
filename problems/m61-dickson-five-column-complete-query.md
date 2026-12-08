@@ -2,9 +2,9 @@
 
 - **Status:** `investigating`
 - **Kind:** implementation gap; incomplete cost measurement; empirical bottleneck, not a proved query lower bound
-- **Affected work:** [five-column protocol](../research/m61_dickson_m5_20261204/PROTOCOL.md), draft PR #6742; related [broader low-degree cost problem](ic-low-degree-complete-cost-and-scaling.md)
+- **Affected work:** [five-column protocol](../research/m61_dickson_m5_20261204/PROTOCOL.md), [compact-chain protocol](../research/m61_dickson_m5_residue_chain_20261207/PROTOCOL.md) and [result](../research/m61_dickson_m5_residue_chain_20261207/RESULTS.md); related [broader low-degree cost problem](ic-low-degree-complete-cost-and-scaling.md)
 - **Next action owner:** E40 prime-field index-calculus study
-- **Last updated:** 2026-12-04
+- **Last updated:** 2026-12-08
 
 ## Problem
 
@@ -17,6 +17,7 @@ The frozen test domain is `E40/Fp: y²=x³−3x+40`, dyadic Dickson `B`, and aff
 - **Observed:** The [Rust-orchestrated control panel](../research/m61_dickson_m5_20261204/evidence/native_controls_rust_20261204T0331Z/panel_summary.json) passed eight supplied-section planted/absent truth cells and five substantive one-field mutation refusals. It internally enumerates toy truth; it is not a coordinate-input search.
 - **Observed:** The [frozen paired panel](../research/m61_dickson_m5_20261204/evidence/native_paired_20261204T0347Z/post_call_manifest.json), with [open-before-run benchmark custody](../benchmarks/records/20261204T0346Z-m61-dickson-m5-paired.json), completed the p8191/B8 planted relation and absent miss. All four B16 candidate cells were censored by F4 preflight resource limits; both p131071/B32 cells were censored by the 30-million symbolic-product limit before F4. All eight exact 2+3 comparator cells passed the independent qualifier; no candidate replay was rejected. The 2 GiB child address-space and 120/180 s wall caps were unchanged, and post-call source/binary hashes matched pre-call custody.
 - **Observed cost scope:** B8 candidate preflight plus solve counted 76,861,528 F4 row-reduction multiplication equivalents for the planted case; its absent case counted 36,618,144. These are a **subset** of F4 field work. B16 stopped after 20.50–26.06 million partial row multiplications; B32 stopped after 30,003,200 counted symbolic products. The exact 2+3 comparator fully counted query Fp multiplications and triple-table setup, but those full costs are not an equal-scope ratio to partial F4 counts. See the [native analyzer output](../research/m61_dickson_m5_20261204/evidence/native_analysis_20261204T0348Z/analysis.json).
+- **Observed compact successor:** The [source-frozen residue-chain panel](../research/m61_dickson_m5_residue_chain_20261207/evidence/native_residue_chain_20261208T0030Z/post_call_manifest.json) completed both B8 controls, then censored both p8191/B16 calls at 8,011,756 symbolic-workspace matrix entries against the frozen 8,000,000 cap. G2/G3 were not launched. At B16 the compact input used 9 variables, degree 10 and 1,478--1,480 terms versus the expanded arm's 4 variables, degree 24 and 8,913--8,914 terms. The smaller input therefore did not yield a complete query. All launched receipts passed independent replay and custody; complete F4 work remains unavailable.
 - **Derived, not formally proved:** The written `L(6O)` divisor argument in the [protocol](../research/m61_dickson_m5_20261204/PROTOCOL.md) gives the exact quintic equivalence on its stated affine out-of-base domain. A repeated-root specialization gives an `Ω(B)` term floor for the **expanded** remainder input when dyadic `B<p`. Neither statement gives a lower bound for a compact circuit or its solver. The finite Rust identity certificates, when issued, have `proof:null`; no Lean theorem is claimed.
 - **Suspected explanation:** Explicit coefficient expansion and F4 symbolic preprocessing may dominate at larger `B`. The finite cap results do not determine an asymptotic law or rule out a different encoding.
 - **Missing capability:** A complete coordinate solver with full field/group and memory accounting, including F4 preprocessing and specialization; sufficient relation rank and arbitrary-target descent at M61; a cold matched-rho comparison.
@@ -32,14 +33,16 @@ The first two conditions qualify a candidate relation oracle. They do not by the
 
 ## Next discriminating step
 
-- **Action or proof obligation:** Test a compact quotient-circuit encoding: introduce five coefficient variables for each `z_j=D_(2^j)(x) mod Q`, set `z_0=x`, constrain `z_(j+1)=z_j²−2 mod Q`, and require the last residue to vanish. This writes `O(log B)` fixed-width stages without expanding the high-degree four-parameter remainder. It does **not** imply cheap solving; elimination may recreate high degree. Instrument the full F4 or alternative solver work.
-- **Inputs and controls:** A new source-frozen arm should reuse the four public planted/absent coordinate pairs, independent five-point/quintic replay, exact 2+3 comparator and source/qualifier custody from the [protocol](../research/m61_dickson_m5_20261204/PROTOCOL.md). Keep all prior receipts untouched.
-- **Execution limits and stop condition:** Begin under the existing 2 GiB, 120/180 s and F4 pair/monomial/matrix limits. Any changed cap or source is a new predeclared record. Stop and censor at the first limit; do not silently retry the failed expanded arm.
-- **Outcomes and next actions:** Complete fully charged near-linear cells justify larger `B`, rank and descent tests; superlinear complete work rejects that implementation's cost target; another cap is inconclusive and directs a new solver design; replay disagreement invalidates the arm.
-- **Recheck trigger:** A compact-circuit solver with full cost and exact miss receipts, or a proof bounding its work.
+- **Action or proof obligation:** Test an exact Boolean representation instead of another Gröbner order. Use five strictly ordered public-base index selectors plus five sign bits, public constant-table lookup, and a branch-complete projective E40 addition circuit. Bit-blast field arithmetic modulo the Mersenne toy primes and compare proof-producing CNF with an XOR-aware SAT arm. The solver input must contain only `(p,B,R)` and the public base; no planted indices/signs, discrete logs, pair tables or half tables may enter the formula.
+- **Inputs and controls:** Reuse the frozen B8/B16 planted/absent coordinates and exact 2+3 truth. Exhaustively compare the typed circuit IR with native EC arithmetic on every signed five-distinct-column toy tuple where feasible, require decoded-witness replay, reject malformed selectors and one-bit arithmetic mutations, and check every completed UNSAT result with an independently replayed proof format. Keep formula generation deterministic and hash the IR, CNF/XOR, solver binary, command and proof.
+- **Execution limits and stop condition:** Freeze solver versions, one thread, memory/wall caps and formula variants before B8. Run B8 as the exact control and B16 as the first discriminator; hold out B32. Preserve the first timeout, memory refusal, proof-check failure or replay failure without retry or parameter tuning.
+- **Outcomes and next actions:** A proof-checked B16 planted/absent pair with complete clause/gate/conflict/proof accounting admits the held field-size controls. Growth at or above the exact 2+3 frontier, a resource censor, or proof/replay failure rejects that SAT encoding. A finite completion alone does not establish near-linear query work or an ECDLP exponent.
+- **Recheck trigger:** A committed typed Boolean IR, two equivalent SAT backends, exhaustive tiny controls, and proof-checked positive/miss receipts under frozen limits.
 
 A planned step is not a completed experiment. Apply the repository's execution and archival rules before acting on it.
 
 ## Resolution and history
 
 2026-12-04: Opened after the native supplied-section controls and frozen paired candidate/comparator panel. Unresolved. Recording this blocker does not satisfy its exit conditions.
+
+2026-12-08: The compact quotient-residue-chain successor reduced B16 input degree and term count but both calls crossed the frozen matrix-entry cap. That registered implementation is closed negatively; the complete-query blocker remains open and moves to an exact SAT/Boolean selector experiment.
