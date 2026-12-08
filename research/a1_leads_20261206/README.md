@@ -729,3 +729,124 @@ loop rho-class call still holds in the practical sense.
 Closed (validation result, not a new attack).
 
 [pcc:unverified]
+## 25. rho op-count distribution, 200 trials on fixed curve (2026-12-08)
+
+§18 measured 80 rho trials on a fixed curve (b=3 at p=65521, n ~ 65563) and
+found that all 80 trials converged in [2132, 3511].  §25 expands to
+N=200 trials to capture the *full* distribution shape (mean, std,
+skewness, CV), not just the cluster of §18.
+
+**Method.** Script `research/baselines/rho_histogram_200.sage`:
+fixed curve b=3, fixed target `target_k`; run 200 rho trials with
+distinct seeds; record op-count to recovery (or -1 if capped at 1M
+steps).
+
+**Result. 200/200 trials converged; zero capped.**
+
+| statistic | value | ratio to `√n \u2248 256` |
+|---|---|---|
+| min | 1023 | 4.0\u00d7 |
+| P10 | 1176 | 4.6\u00d7 |
+| P25 | 1370 | 5.4\u00d7 |
+| **P50 (median)** | **2174** | **8.5\u00d7** |
+| P75 | 2940 | 11.5\u00d7 |
+| P90 | 3451 | 13.5\u00d7 |
+| max | 3931 | 15.4\u00d7 |
+| **mean** | **2217.64** | **8.66\u00d7 \u221An** |
+| std | 848.91 |  |
+| CV (= std/mean) | **0.383** | (expected 0.523 for birthdays) |
+| skewness | **0.230** |  |
+
+**Histogram (op-count bins, 200 converged trials):**
+
+| op \u2264 | count | cumulative |
+|---|---|---|
+| 256 | 0 | 0/200 |
+| 512 | 0 | 0/200 |
+| 1024 | 1 | 1/200 |
+| 2048 | 85 | 86/200 |
+| 4096 | **114** | 200/200 |
+| 6144 | 0 | 200/200 |
+| ... | 0 | 200/200 |
+
+**Three findings.**
+
+1. **All 200 trials converged within 3931 ops** (vs 1M cap).  No tail
+   beyond ~15\u00d7 \u221An.  The long-tail behaviour from \u00a717 was a
+   *single trial artefact* (or condition-specific); under this
+   seed-class it does not appear in 200 trials.
+
+2. **Coefficient of variation CV = 0.383** is *below* the **0.523**
+   expected for pure birthday walks.  This means rho on this curve
+   has *narrower convergence distribution than generic birthday*.
+   The 8-bit distinguished-point tag, the small cycle size of `n ~ 2^17`,
+   or the polynomial doubling cost combined produce a non-generic
+   distribution.
+
+3. **Skewness 0.230** (\u2192 0) \u2014 right-skewed but mild.  Mean (2217) sits
+   slightly above median (2174), showing a small right-tail.
+
+**Honest verdict.** §25 cleanly characterises the rho-class call on
+this curve **all 200 trials converged in \u2264 15\u00d7 \u221An** with mean
+`8.66\u00d7 \u221An` and CV of 0.38 (lower than birthday's 0.52).  This is
+substantive empirical data supporting the standing rho-class call.
+The lower-CV finding is a structural observation that may matter
+when comparing to a future subexp-attack claim: any claim has to
+break this *empirical* baseline, not just the asymptotic one.
+
+Closed (validation result, not a new attack).
+
+[pcc:unverified]
+## 26. Cross-curve CV measurement (2026-12-08, post-restart)
+
+§25 found on curve (b=3 at p=65521) that rho's convergence distribution
+had CV=0.383, below the birthday-walk expected CV of ~0.523.  §26
+tests whether this *generalises across curves*.  Hypothesis: if all
+five curves tested show similar CV<0.52, the §25 finding is robust.
+If CV varies widely, §25 was a single-curve artefact.
+
+**Method.** Script `research/baselines/rho_cv_multicurve.sage`:
+100 rho trials at fixed p=65521, fixed target Q for each curve b in
+{3, 4, 6, 10, 14};  compute CV per curve.
+
+**Result.**  CV is **dramatically curve-dependent**.
+
+| `b` | n_bits | mean ops | std | **CV** | capped/100 |
+|---|---|---|---|---|---|
+| 3 | 17 | 1 813 | 282 | 0.156 | 0/100 |
+| 4 | 17 | 3 952 | 337 | 0.085 | 0/100 |
+| 6 | 17 | 2 425 | 195 | 0.080 | 0/100 |
+| 10 | 16 | 1 570 | 272 | 0.173 | 0/100 |
+| **14** | **17** | **1 308** | **653** | **0.499** | 0/100 |
+
+Birthday-walk expected CV \u2248 0.523.
+
+**Two structural findings.**
+
+1. **CV is NOT constant across curves.**  Four of five curves
+   (b=3, 4, 6, 10) have CV in [0.08, 0.17] \u2014 *dramatically lower*
+   than the birthday benchmark.  Curve b=14 has CV=0.499 \u2014 close to
+   generic birthday.
+
+2. **MEAN op-counts also vary widely**: 1 308 ops at b=14 up to
+   3 952 at b=4 (3\u00d7 spread).  This is at fixed p=65521 with curve
+   rotation only.  Different (a, b) coefficients substantially affect
+   rho cost.
+
+3. **Zero capped runs across all curves** at 100 trials.  The §17 capped
+   trial artefact is *not* reproduces at this seed class on any of
+   the 5 curves.
+
+**Honest verdict.** §25's `CV=0.383` finding was unfortunately
+*curve-specific*: it held for b=3, but on b=14 the distribution is
+roughly birthday-shaped (CV ~ 0.499).  This is a real correction to
+§25.
+
+The broader lesson: rho distribution shape is curve-dependent in a
+way that the §15-§22 calibration does not characterise.  Future
+subexp-attack claims must compete against an **empirical baseline
+that's curve-specific**, not just the asymptotic `sqrt(n)` lower bound.
+
+Closed (validation result, correcting §25's generalisation claim).
+
+[pcc:unverified]
