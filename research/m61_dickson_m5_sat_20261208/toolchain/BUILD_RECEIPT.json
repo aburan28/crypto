@@ -1,0 +1,110 @@
+{
+  "schema": "e40.m5-selector-toolchain-build/v1",
+  "frozen_at_utc": "2026-12-08T01:02:42Z",
+  "generator_source_commit": "8b871bb80a0f39d1da85c58c83b8e537e1bed00d",
+  "registered_formulas_generated_before_freeze": 0,
+  "registered_formulas_read_by_solvers_before_freeze": 0,
+  "registered_solver_calls_before_freeze": 0,
+  "host": {
+    "kernel": "Linux 6.18.64 x86_64",
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "visible_cpus": 5
+  },
+  "compilers": {
+    "rustc": "1.99.1 (58cf8f9c3 2026-10-13)",
+    "rustc_commit": "58cf8f9c35b355199727627d07ae34a4e2846d67",
+    "llvm": "23.1.1",
+    "cargo": "1.99.1 (5f94df478 2026-08-27)",
+    "gcc": "14.2.0-19",
+    "gxx": "14.2.0-19",
+    "cmake": "3.31.8"
+  },
+  "source_archives": {
+    "cryptominisat_crate": {
+      "url": "https://crates.io/api/v1/crates/cryptominisat/5.8.0/download",
+      "sha256": "7a49589484de3ec90c080df2c415d816e16712502fdb080920a01b3866bab997"
+    },
+    "cadical_release": {
+      "url": "https://github.com/arminbiere/cadical/archive/refs/tags/rel-3.0.1.tar.gz",
+      "sha256": "0a8ea563b5a25f5aa064634814edab45cc0e45111ea0f5d412a565f806fd7e11",
+      "reported_version": "3.0.1"
+    },
+    "cadical_sys_crate_control": {
+      "url": "https://crates.io/api/v1/crates/cadical-sys/0.8.0/download",
+      "sha256": "cac0ce7123e5be33dc973a3da8db5475db8a86110730286d473943192ef74f45"
+    },
+    "cmake": {
+      "url": "https://cmake.org/files/v3.31/cmake-3.31.8-linux-x86_64.tar.gz",
+      "sha256": "630615d8e98ac33eba7fbe472626dff5c899c85af3c024585ae109166a6909d0",
+      "binary_sha256": "8df68e8be95c6e8f7c329b24f38fd209dc6f57f2f22433d0f81bd43a31a8744d"
+    },
+    "drat_trim": {
+      "upstream_commit": "2e3b2dc0ecf938addbd779d42877b6ed69d9a985",
+      "repository_path": "research/notes/ecc2k130/n13_oaware_unsat_proof_20260925/checker/drat-trim.c",
+      "sha256": "d834b649f437e091597f5347f259b9f681087f89ca0844d0cee250a1a1a0c2ee"
+    }
+  },
+  "repository_inputs": {
+    "cms_patch_sha256": "a37bfcc1380b8cb8ad10e19cf4c78680a9797f6a5291d3b04bf5a56f5c58defd",
+    "cms_no_mpi_patch_sha256": "d44bed6744b0a740eacb8015dac8f7ef215744cdb79e0d40e1804c30417f2d7f",
+    "external_wrapper_cargo_toml_sha256": "3d4e6fd3d5a338a84707dab44356778bd3adbbc0a73e6f2da857343654b12f6f",
+    "external_wrapper_cargo_lock_sha256": "0fba351bf02f17423d7a2f269145c9437219d1e286fd9096415c15c2acb104e8",
+    "external_wrapper_main_sha256": "94bfec4a4d830ddcc6fa03e94a1f6353628390b40bc8f7f5a91617617186b0a1",
+    "protocol_sha256": "650024513367d823885d442d35095c2915d00f0f3c562de14da124e36e723da6",
+    "generator_cargo_toml_sha256": "1da793ec4ba1ecdbd061450faa344dc30291685a73250fe79289735a511f27f4",
+    "generator_cargo_lock_sha256": "4f99d5fbf2e83b2faafd1ddbf3426411cb14d0dd068d4f55fec6934377de1282",
+    "generator_sources_sha256": {
+      "algebra.rs": "b9e791cd16c6e9b175f626da20f2d04e9ad9ffd3e19d320a55af1ff7c1f7b508",
+      "circuit.rs": "e19331bfafd93b96aec12e50e7872d6245fb069a466e99bba82403cfffef8f55",
+      "ir.rs": "a76309445ce8a091432844cb8f841a3dff2152487b9fa07985fecce3303a30cf",
+      "lib.rs": "22706dddb7dc25292021f9a394ff713184c09de150d9221812898d85db973a2b",
+      "main.rs": "c47e0e3f6f23a3d80d1f27a8ba4ea4765d7b9fc2b01158129a8890dd96314506"
+    }
+  },
+  "builds": {
+    "generator": {
+      "command": "cargo build --release --locked --offline --manifest-path research/m61_dickson_m5_sat_20261208/generator/Cargo.toml",
+      "path": "research/m61_dickson_m5_sat_20261208/generator/target/release/e40-m5-selector-sat",
+      "bytes": 753272,
+      "sha256": "4bba9e6e428912c360165b51fdd02e829574e4c38aeaaf1494bf10d99fd7a25c",
+      "elf_build_id_sha1": "5383b64932596273f1809d8cb878b3720c31e06b"
+    },
+    "external_wrapper": {
+      "command": "cargo build --release --locked --manifest-path tools/b0-ext-solvers/Cargo.toml",
+      "path": "tools/b0-ext-solvers/target/release/b0-ext-solvers",
+      "bytes": 2572792,
+      "sha256": "2b0fe8a5cabc0502f389d6dfb74119a18b38b6c21d3e5f29dfb6c4836da7756c",
+      "elf_build_id_sha1": "c75f96a3ac0ee3084df07431a2f6858293320f64",
+      "build_log_sha256": "6ebc75c58925775a73a0bfd62326c5c7dffc866d7c31e0bec4d143b88e13b2cd"
+    },
+    "cadical": {
+      "command": "./configure && make -j2",
+      "path": "/workspace/.e40-sat-tools/bin/cadical-3.0.1",
+      "bytes": 1766784,
+      "sha256": "966c075c6c0ee36d3704186964e095634c5dbaad95d540fb07b53979f47109e8",
+      "elf_build_id_sha1": "cfa3a6d2d7e55baa65be4b3a75b985d51f2002ba"
+    },
+    "drat_trim": {
+      "command": "cc -D_GNU_SOURCE -std=c99 -O2 drat-trim.c -o drat-trim-2e3b2dc",
+      "path": "/workspace/.e40-sat-tools/bin/drat-trim-2e3b2dc",
+      "bytes": 51520,
+      "sha256": "4465025817df60228ee0fab5b38e683a94983d103cb9db43bbafb584ab6ecf27",
+      "elf_build_id_sha1": "5b0e9b3bc64d7b9b69d99b0bc393b0a66c713e6a"
+    }
+  },
+  "controls": {
+    "generator_release_tests_passed": 13,
+    "generator_release_tests_failed": 0,
+    "external_wrapper_controls": "pass",
+    "cadical_synthetic_unsat_exit": 20,
+    "synthetic_drat_sha256": "79104b1dcd273e42f6f37a220ded97abe6a55927abafc99ce5c2558958f51be7",
+    "drat_trim_synthetic_exit": 0,
+    "drat_trim_synthetic_verdict": "VERIFIED"
+  },
+  "interrupted_builds": [
+    "The first external-wrapper compile was externally interrupted before linking; it read no registered formula. The same patched source and lockfile were resumed, and only the completed binary above is admitted."
+  ],
+  "checkpoint_s3_admitted": false,
+  "checkpoint_s3_skip_reason": "user requested Git-only custody",
+  "pcc": "unverified"
+}

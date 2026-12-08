@@ -32,8 +32,16 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: cargo-audit install
         run: cargo install --locked cargo-audit --version "^0.21"
-      - name: refresh RustSec advisory database (nightly cadence parallel)
-        run: cargo audit --fetch
+      # Note (v66): The "refresh RustSec advisory database" step that
+      # previously invoked `cargo audit --fetch` was removed because
+      # the `--fetch` flag is no longer supported in cargo-audit ^0.21
+      # (current `cargo audit --help` does not list it; the user's
+      # installation errors out with "unrecognized argument '--fetch'").
+      # cargo-audit 0.21 fetches the RustSec advisory database on
+      # first invocation implicitly, so the runbook step's
+      # `cargo audit --no-fetch` will populate + audit at the fresh-db
+      # path the first time it's needed and use the on-disk cache
+      # thereafter.
       - name: 8 sequential gates (runbook)
         shell: bash
         working-directory: ${{ github.workspace }}/research/cuberoot_fp_m6_20261206
