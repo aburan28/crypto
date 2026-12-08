@@ -33,7 +33,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 ## Active items
 
 - [ ] Continue prime End-conductor crossing toward at least80bits: native-small/GP120 cocycle controls PASS; qualify native120 direct arithmetic and measure the frozen local32-point scalar panel, then pursue matched ECDLP/multiple fields and global End review (Codex, resumed2026-12-08, branch research/conductor120-cocycle-recovery-20261208; evidence PR #7329 externally merged, source draft PR #7330, clean trial0644registered). [pcc:unverified]
-- [ ] Synthesize and falsify exact bounded-treewidth Boolean multiplier networks for prime-field tensor index calculus (Codex, started 2026-12-08, toolchain branch codex/btms1-solver-toolchain-20261208; emitter/replayer PR #7331, protocol/custody PRs #7323/#7327 and tracking PR #7320 merged; toolchain PR pending)
+- [ ] Synthesize and falsify exact bounded-treewidth Boolean multiplier networks for prime-field tensor index calculus (Codex, started 2026-12-08, control branch codex/btms1-w1-controls-20261208; emitter/toolchain PRs #7331/#7332, protocol/custody PRs #7323/#7327 and tracking PR #7320 merged; w=1 control PR pending)
 - [ ] Record shared-pencil ranks and geometric witness checks (Codex, started 2026-12-08, branch lane/elliptic-surface-tangent-witness-code)
 - [ ] Record marked-pencil scalar recovery and matched control (Codex, started 2026-12-08, branch lane/elliptic-surface-target-recovery, PR #7295)
 - [ ] Record the elliptic-surface tangent-cone batch timing (Codex, started 2026-12-08, branch lane/elliptic-surface-tangent-batch, PR #7291)
