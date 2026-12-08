@@ -108,8 +108,12 @@ For each opened width:
    `d=>b_r` and `x AND d=>h`.
 4. Require candidate generation, normalization, canonical bytes and reports
    to repeat byte-identically.
-5. Find a non-final carry site where `x AND d=>h` is false, apply the same
-   rewrite only there, and require exhaustive replay to detect the mutation.
+5. At width two, require the synthetic forbidden triple `(1,0,1)` to
+   distinguish majority from the guarded factorization. At widths three and
+   above, also find a non-final carry site where `x AND d=>h` is false, apply
+   the same rewrite only there, and require exhaustive replay to detect the
+   mutation. Width two has no such reachable non-final site because its only
+   non-final incoming carry is constant zero.
 6. Replay every admitted normalized candidate with the previously published
    pre-factorization runner.
 7. Require empty stderr and record exact source, runner, protocol and artifact
@@ -144,8 +148,10 @@ Compare normalized candidate to normalized baseline lexicographically by:
 2. exact strict table operations;
 3. strict edges;
 4. strict maximum degree;
-5. live nonconstant gates; and
-6. canonical digest only as a deterministic final tie-break.
+5. live nonconstant gates.
+
+The canonical digest is recorded as a determinism and identity check, not as
+a cost tie-break and never as a reason to open a holdout.
 
 Also record shared width, strict lower bound, vertices, interface edges,
 explicit orders and canonical round-trip status.

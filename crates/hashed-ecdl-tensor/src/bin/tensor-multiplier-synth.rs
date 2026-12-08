@@ -22,6 +22,7 @@ const CARRY_ALIAS_AUDIT_SCHEMA: &str = "isogeny-labs/btms1-carry-alias-audit/v1"
 const CIRCUIT_BLOCKER_SCHEMA: &str = "isogeny-labs/btms1-circuit-blocker/v1";
 const ENUMERATION_SCHEMA: &str = "isogeny-labs/btms1-enumeration/v1";
 const FORMULA_SCHEMA: &str = "isogeny-labs/btms1-formula/v1";
+const HIGH_CARRY_AUDIT_SCHEMA: &str = "isogeny-labs/btms1-high-carry-audit/v1";
 const NORMALIZATION_SCHEMA: &str = "isogeny-labs/btms1-semantic-normalization/v1";
 const PROOF_CONTROL_SCHEMA: &str = "isogeny-labs/btms1-proof-control/v3";
 const RESUME_PREFIX_SCHEMA: &str = "isogeny-labs/btms1-resume-prefix-verification/v1";
@@ -256,6 +257,78 @@ struct CarryAliasAuditReport {
     aliased_score_versus_baseline: &'static str,
 }
 
+#[derive(Clone, Debug, Eq, PartialEq)]
+struct CarryCell {
+    row: usize,
+    column: usize,
+    accumulated: Source,
+    partial: Source,
+    incoming_carry: Source,
+    factorized: bool,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct ImplicationAudit {
+    violations: u64,
+    first_violation_assignment: Option<u64>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct HighCarrySiteAudit {
+    row: usize,
+    column: usize,
+    accumulated: Source,
+    partial: Source,
+    incoming_carry: Source,
+    exhaustive_assignments: u64,
+    accumulated_implies_top_operand: ImplicationAudit,
+    incoming_carry_implies_row_operand: ImplicationAudit,
+    accumulated_and_carry_implies_partial: ImplicationAudit,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct GuardTruthTableControl {
+    assignments: usize,
+    guarded_assignments: usize,
+    guarded_identity_failures: usize,
+    forbidden_assignments: usize,
+    forbidden_difference_detected: bool,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct HighCarryMutationControl {
+    kind: &'static str,
+    row: Option<usize>,
+    column: Option<usize>,
+    invariant_witness_assignment: Option<u64>,
+    first_semantic_difference: Option<SemanticDifference>,
+    detected: bool,
+}
+
+#[derive(Debug, Serialize)]
+struct HighCarryAuditReport {
+    schema: &'static str,
+    operand_bits: usize,
+    exhaustive_assignments: u64,
+    guard_truth_table_control: GuardTruthTableControl,
+    factorized_sites: Vec<HighCarrySiteAudit>,
+    all_invariants_hold: bool,
+    semantic_equivalent: bool,
+    multiplication_replay: bool,
+    mutation_control: HighCarryMutationControl,
+    raw_baseline_candidate_sha256: String,
+    raw_factorized_candidate_sha256: String,
+    baseline_candidate_sha256: String,
+    factorized_candidate_sha256: String,
+    baseline_normalization: NormalizationStats,
+    factorized_normalization: NormalizationStats,
+    baseline_strict_report: StrictReport,
+    baseline_strict_table_operations_exact: String,
+    factorized_strict_report: StrictReport,
+    factorized_strict_table_operations_exact: String,
+    factorized_score_versus_baseline: &'static str,
+}
+
 #[derive(Clone, Debug, Serialize)]
 struct StrictReport {
     schema: &'static str,
@@ -281,7 +354,7 @@ struct StrictReport {
     canonical_roundtrip: bool,
 }
 
-fn compare_strict_reports(left: &StrictReport, right: &StrictReport) -> Ordering {
+fn compare_strict_costs(left: &StrictReport, right: &StrictReport) -> Ordering {
     left.strict_width
         .cmp(&right.strict_width)
         .then_with(|| {
@@ -294,6 +367,10 @@ fn compare_strict_reports(left: &StrictReport, right: &StrictReport) -> Ordering
             left.live_nonconstant_gates
                 .cmp(&right.live_nonconstant_gates)
         })
+}
+
+fn compare_strict_reports(left: &StrictReport, right: &StrictReport) -> Ordering {
+    compare_strict_costs(left, right)
         .then_with(|| left.canonical_sha256.cmp(&right.canonical_sha256))
 }
 
@@ -1148,8 +1225,17 @@ fn push_gate(slots: &mut Vec<Gate>, op: GateOp, inputs: Vec<Source>) -> Source {
     Source::Gate { slot }
 }
 
-fn registered_control(operand_bits: usize) -> Result<Candidate, String> {
+fn registered_control_with_factor_sites(
+    operand_bits: usize,
+    factor_sites: &BTreeSet<(usize, usize)>,
+) -> Result<(Candidate, Vec<CarryCell>), String> {
     let slot_limit = gate_slots(operand_bits)?;
+    if factor_sites
+        .iter()
+        .any(|&(row, column)| row == 0 || row >= operand_bits || column >= operand_bits)
+    {
+        return Err("high-carry factorization site range".to_owned());
+    }
     let left = (0..operand_bits)
         .map(|index| Source::Input { index })
         .collect::<Vec<_>>();
@@ -1171,20 +1257,50 @@ fn registered_control(operand_bits: usize) -> Result<Candidate, String> {
     }
     let mut accumulated = vec![Source::False; 2 * operand_bits];
     accumulated[..operand_bits].clone_from_slice(&partials[0]);
+    let mut carry_cells = Vec::with_capacity(operand_bits.saturating_mul(operand_bits - 1));
+    let mut applied_factor_sites = 0usize;
     for row in 1..operand_bits {
         let mut carry = Source::False;
         for column in 0..operand_bits {
             let position = row + column;
+            let accumulated_input = accumulated[position].clone();
+            let partial = partials[row][column].clone();
+            let incoming_carry = carry.clone();
             let inputs = vec![
-                accumulated[position].clone(),
-                partials[row][column].clone(),
-                carry,
+                accumulated_input.clone(),
+                partial.clone(),
+                incoming_carry.clone(),
             ];
             let sum = push_gate(&mut slots, GateOp::Xor3, inputs.clone());
-            carry = push_gate(&mut slots, GateOp::Maj3, inputs);
+            let factorized = factor_sites.contains(&(row, column));
+            carry = if factorized {
+                applied_factor_sites += 1;
+                let either = push_gate(
+                    &mut slots,
+                    GateOp::Or2,
+                    vec![accumulated_input.clone(), incoming_carry.clone()],
+                );
+                push_gate(&mut slots, GateOp::And2, vec![partial.clone(), either])
+            } else {
+                push_gate(&mut slots, GateOp::Maj3, inputs)
+            };
+            carry_cells.push(CarryCell {
+                row,
+                column,
+                accumulated: accumulated_input,
+                partial,
+                incoming_carry,
+                factorized,
+            });
             accumulated[position] = sum;
         }
         accumulated[row + operand_bits] = carry;
+    }
+    if applied_factor_sites != factor_sites.len() {
+        return Err("high-carry factorization site was not applied".to_owned());
+    }
+    if slots.len() > slot_limit {
+        return Err("registered control exceeds BTMS1 slot cap".to_owned());
     }
     while slots.len() < slot_limit {
         slots.push(Gate {
@@ -1208,7 +1324,185 @@ fn registered_control(operand_bits: usize) -> Result<Candidate, String> {
     let graph = candidate.shared_graph()?;
     candidate.shared_order = eliminate_best_of(&graph, Heuristic::MinFill, 64).order;
     candidate.validate()?;
-    Ok(candidate)
+    Ok((candidate, carry_cells))
+}
+
+fn registered_control(operand_bits: usize) -> Result<Candidate, String> {
+    registered_control_with_factor_sites(operand_bits, &BTreeSet::new())
+        .map(|(candidate, _)| candidate)
+}
+
+fn registered_high_carry_control(
+    operand_bits: usize,
+) -> Result<(Candidate, Vec<CarryCell>), String> {
+    let factor_sites = (1..operand_bits)
+        .map(|row| (row, operand_bits - 1))
+        .collect::<BTreeSet<_>>();
+    registered_control_with_factor_sites(operand_bits, &factor_sites)
+}
+
+fn record_implication_violation(audit: &mut ImplicationAudit, assignment: u64, failed: bool) {
+    if failed {
+        audit.violations += 1;
+        audit.first_violation_assignment.get_or_insert(assignment);
+    }
+}
+
+fn high_carry_site_audit(
+    candidate: &Candidate,
+    site: &CarryCell,
+) -> Result<HighCarrySiteAudit, String> {
+    if !site.factorized || site.column + 1 != candidate.operand_bits {
+        return Err("high-carry audit received a non-final factorization site".to_owned());
+    }
+    let exhaustive_assignments = 1u64 << (2 * candidate.operand_bits);
+    let top_operand = Source::Input {
+        index: candidate.operand_bits - 1,
+    };
+    let row_operand = Source::Input {
+        index: candidate.operand_bits + site.row,
+    };
+    let mut accumulated_implies_top_operand = ImplicationAudit {
+        violations: 0,
+        first_violation_assignment: None,
+    };
+    let mut incoming_carry_implies_row_operand = ImplicationAudit {
+        violations: 0,
+        first_violation_assignment: None,
+    };
+    let mut accumulated_and_carry_implies_partial = ImplicationAudit {
+        violations: 0,
+        first_violation_assignment: None,
+    };
+
+    for assignment in 0..exhaustive_assignments {
+        let signals = candidate.evaluate_all_signals(assignment)?;
+        let value = |source: &Source| {
+            signals
+                .get(source.signal_id(candidate.operand_bits))
+                .copied()
+                .ok_or_else(|| "high-carry audit signal range".to_owned())
+        };
+        let accumulated = value(&site.accumulated)?;
+        let partial = value(&site.partial)?;
+        let incoming_carry = value(&site.incoming_carry)?;
+        record_implication_violation(
+            &mut accumulated_implies_top_operand,
+            assignment,
+            accumulated && !value(&top_operand)?,
+        );
+        record_implication_violation(
+            &mut incoming_carry_implies_row_operand,
+            assignment,
+            incoming_carry && !value(&row_operand)?,
+        );
+        record_implication_violation(
+            &mut accumulated_and_carry_implies_partial,
+            assignment,
+            accumulated && incoming_carry && !partial,
+        );
+    }
+
+    Ok(HighCarrySiteAudit {
+        row: site.row,
+        column: site.column,
+        accumulated: site.accumulated.clone(),
+        partial: site.partial.clone(),
+        incoming_carry: site.incoming_carry.clone(),
+        exhaustive_assignments,
+        accumulated_implies_top_operand,
+        incoming_carry_implies_row_operand,
+        accumulated_and_carry_implies_partial,
+    })
+}
+
+fn guard_truth_table_control() -> GuardTruthTableControl {
+    let mut guarded_assignments = 0usize;
+    let mut guarded_identity_failures = 0usize;
+    let mut forbidden_assignments = 0usize;
+    let mut forbidden_difference_detected = false;
+    for assignment in 0..8usize {
+        let x = assignment & 1 != 0;
+        let h = assignment & 2 != 0;
+        let d = assignment & 4 != 0;
+        let majority = GateOp::Maj3.evaluate(&[x, h, d]);
+        let factorized = h & (x | d);
+        if !x || !d || h {
+            guarded_assignments += 1;
+            guarded_identity_failures += usize::from(majority != factorized);
+        } else {
+            forbidden_assignments += 1;
+            forbidden_difference_detected |= majority != factorized;
+        }
+    }
+    GuardTruthTableControl {
+        assignments: 8,
+        guarded_assignments,
+        guarded_identity_failures,
+        forbidden_assignments,
+        forbidden_difference_detected,
+    }
+}
+
+fn first_nonfinal_invariant_violation(
+    candidate: &Candidate,
+    carry_cells: &[CarryCell],
+) -> Result<Option<(usize, usize, u64)>, String> {
+    let assignments = 1u64 << (2 * candidate.operand_bits);
+    for site in carry_cells
+        .iter()
+        .filter(|site| site.column + 1 < candidate.operand_bits)
+    {
+        for assignment in 0..assignments {
+            let signals = candidate.evaluate_all_signals(assignment)?;
+            let value = |source: &Source| {
+                signals
+                    .get(source.signal_id(candidate.operand_bits))
+                    .copied()
+                    .ok_or_else(|| "high-carry mutation signal range".to_owned())
+            };
+            if value(&site.accumulated)? && value(&site.incoming_carry)? && !value(&site.partial)? {
+                return Ok(Some((site.row, site.column, assignment)));
+            }
+        }
+    }
+    Ok(None)
+}
+
+fn high_carry_mutation_control(
+    operand_bits: usize,
+    raw_baseline: &Candidate,
+    baseline: &Candidate,
+    carry_cells: &[CarryCell],
+) -> Result<HighCarryMutationControl, String> {
+    if operand_bits == 2 {
+        let truth_control = guard_truth_table_control();
+        return Ok(HighCarryMutationControl {
+            kind: "FORBIDDEN_TRIPLE",
+            row: None,
+            column: None,
+            invariant_witness_assignment: None,
+            first_semantic_difference: None,
+            detected: truth_control.forbidden_assignments == 1
+                && truth_control.forbidden_difference_detected,
+        });
+    }
+    let (row, column, invariant_witness_assignment) =
+        first_nonfinal_invariant_violation(raw_baseline, carry_cells)?
+            .ok_or_else(|| "no non-final high-carry invariant violation".to_owned())?;
+    let factor_sites = BTreeSet::from([(row, column)]);
+    let (raw_mutant, _) = registered_control_with_factor_sites(operand_bits, &factor_sites)?;
+    let (mutant, _) = raw_mutant.semantic_normalization()?;
+    let first_semantic_difference = baseline.first_semantic_difference(&mutant)?;
+    let detected = first_semantic_difference.is_some();
+    Ok(HighCarryMutationControl {
+        kind: "NONFINAL_SITE",
+        row: Some(row),
+        column: Some(column),
+        invariant_witness_assignment: Some(invariant_witness_assignment),
+        first_semantic_difference,
+        detected,
+    })
 }
 
 fn app_error(message: impl Into<String>) -> Box<dyn std::error::Error> {
@@ -4111,8 +4405,151 @@ fn command_carry_alias_audit(arguments: &[String]) -> AppResult<()> {
     Ok(())
 }
 
+fn command_high_carry_audit(arguments: &[String]) -> AppResult<()> {
+    let operand_bits = parse_usize(arguments.get(2), "operand bits")?;
+    if operand_bits < 2 {
+        return Err(app_error("high-carry audit requires operand bits >= 2"));
+    }
+    let output_directory = PathBuf::from(
+        arguments
+            .get(3)
+            .ok_or_else(|| app_error("missing high-carry output directory"))?,
+    );
+    if output_directory.exists() && fs::read_dir(&output_directory)?.next().is_some() {
+        return Err(app_error("high-carry output directory is not empty"));
+    }
+
+    let (raw_baseline, baseline_carry_cells) =
+        registered_control_with_factor_sites(operand_bits, &BTreeSet::new()).map_err(app_error)?;
+    let (raw_factorized, factorized_carry_cells) =
+        registered_high_carry_control(operand_bits).map_err(app_error)?;
+    let guard_truth_table_control = guard_truth_table_control();
+    if guard_truth_table_control.assignments != 8
+        || guard_truth_table_control.guarded_assignments != 7
+        || guard_truth_table_control.guarded_identity_failures != 0
+        || guard_truth_table_control.forbidden_assignments != 1
+        || !guard_truth_table_control.forbidden_difference_detected
+    {
+        return Err(app_error("high-carry guard truth-table control failed"));
+    }
+
+    let factorized_sites = factorized_carry_cells
+        .iter()
+        .filter(|site| site.factorized)
+        .map(|site| high_carry_site_audit(&raw_factorized, site))
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(app_error)?;
+    if factorized_sites.len() != operand_bits - 1 {
+        return Err(app_error("high-carry factorized site count"));
+    }
+    let all_invariants_hold = factorized_sites.iter().all(|site| {
+        site.accumulated_implies_top_operand.violations == 0
+            && site.incoming_carry_implies_row_operand.violations == 0
+            && site.accumulated_and_carry_implies_partial.violations == 0
+    });
+    if !all_invariants_hold {
+        return Err(app_error("high-carry structural invariant failed"));
+    }
+    if raw_baseline
+        .first_semantic_difference(&raw_factorized)
+        .map_err(app_error)?
+        .is_some()
+    {
+        return Err(app_error(
+            "raw high-carry candidate differs from registered control",
+        ));
+    }
+
+    let (baseline, baseline_normalization) =
+        raw_baseline.semantic_normalization().map_err(app_error)?;
+    let (factorized, factorized_normalization) =
+        raw_factorized.semantic_normalization().map_err(app_error)?;
+    let semantic_equivalent = baseline
+        .first_semantic_difference(&factorized)
+        .map_err(app_error)?
+        .is_none();
+    if !semantic_equivalent {
+        return Err(app_error(
+            "normalized high-carry candidate differs from baseline",
+        ));
+    }
+    let multiplication_replay = baseline
+        .first_counterexample()
+        .map_err(app_error)?
+        .is_none()
+        && factorized
+            .first_counterexample()
+            .map_err(app_error)?
+            .is_none();
+    if !multiplication_replay {
+        return Err(app_error("high-carry multiplication replay failed"));
+    }
+    let mutation_control = high_carry_mutation_control(
+        operand_bits,
+        &raw_baseline,
+        &baseline,
+        &baseline_carry_cells,
+    )
+    .map_err(app_error)?;
+    if !mutation_control.detected {
+        return Err(app_error("high-carry mutation control failed"));
+    }
+
+    fs::create_dir_all(&output_directory)?;
+    let raw_baseline_path = output_directory.join("raw-baseline-candidate.json");
+    let raw_factorized_path = output_directory.join("raw-factorized-candidate.json");
+    let baseline_path = output_directory.join("baseline-candidate.json");
+    let factorized_path = output_directory.join("factorized-candidate.json");
+    write_json(&raw_baseline_path, &raw_baseline)?;
+    write_json(&raw_factorized_path, &raw_factorized)?;
+    write_json(&baseline_path, &baseline)?;
+    write_json(&factorized_path, &factorized)?;
+
+    let mut baseline_meter = Meter::new(Limits::default());
+    let baseline_strict_report = baseline.lower_strict(&mut baseline_meter)?;
+    let baseline_strict_table_operations_exact = baseline_strict_report
+        .strict_table_operations_exact
+        .to_string();
+    let mut factorized_meter = Meter::new(Limits::default());
+    let factorized_strict_report = factorized.lower_strict(&mut factorized_meter)?;
+    let factorized_strict_table_operations_exact = factorized_strict_report
+        .strict_table_operations_exact
+        .to_string();
+    let factorized_score_versus_baseline =
+        match compare_strict_costs(&factorized_strict_report, &baseline_strict_report) {
+            Ordering::Less => "BETTER",
+            Ordering::Equal => "EQUAL",
+            Ordering::Greater => "WORSE",
+        };
+    let report = HighCarryAuditReport {
+        schema: HIGH_CARRY_AUDIT_SCHEMA,
+        operand_bits,
+        exhaustive_assignments: 1u64 << (2 * operand_bits),
+        guard_truth_table_control,
+        factorized_sites,
+        all_invariants_hold,
+        semantic_equivalent,
+        multiplication_replay,
+        mutation_control,
+        raw_baseline_candidate_sha256: hex_digest(&fs::read(&raw_baseline_path)?),
+        raw_factorized_candidate_sha256: hex_digest(&fs::read(&raw_factorized_path)?),
+        baseline_candidate_sha256: hex_digest(&fs::read(&baseline_path)?),
+        factorized_candidate_sha256: hex_digest(&fs::read(&factorized_path)?),
+        baseline_normalization,
+        factorized_normalization,
+        baseline_strict_report,
+        baseline_strict_table_operations_exact,
+        factorized_strict_report,
+        factorized_strict_table_operations_exact,
+        factorized_score_versus_baseline,
+    };
+    write_json(&output_directory.join("report.json"), &report)?;
+    println!("{}", serde_json::to_string_pretty(&report)?);
+    Ok(())
+}
+
 fn usage() -> &'static str {
-    "usage:\n  tensor-multiplier-synth initial <w>\n  tensor-multiplier-synth control <w> <out-dir>\n  tensor-multiplier-synth emit <w> <k> <initial|comma-samples> <out-dir>\n  tensor-multiplier-synth decode <w> <k> <initial|comma-samples> <model> <candidate.json>\n  tensor-multiplier-synth proof-control <formula.cnf> <proof.drat> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth enumerate-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth verify-resume-prefix <w> <k> <prior-dir> <SEEDS.json> <report.json>\n  tensor-multiplier-synth resume-enumeration <w> <k> <prior-dir> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth solve-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth replay <candidate.json> <strict-report.json>\n  tensor-multiplier-synth normalize <candidate.json> <normalized.json> <report.json>\n  tensor-multiplier-synth carry-alias-audit <w> <out-dir>"
+    "usage:\n  tensor-multiplier-synth initial <w>\n  tensor-multiplier-synth control <w> <out-dir>\n  tensor-multiplier-synth emit <w> <k> <initial|comma-samples> <out-dir>\n  tensor-multiplier-synth decode <w> <k> <initial|comma-samples> <model> <candidate.json>\n  tensor-multiplier-synth proof-control <formula.cnf> <proof.drat> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth enumerate-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth verify-resume-prefix <w> <k> <prior-dir> <SEEDS.json> <report.json>\n  tensor-multiplier-synth resume-enumeration <w> <k> <prior-dir> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth solve-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth replay <candidate.json> <strict-report.json>\n  tensor-multiplier-synth normalize <candidate.json> <normalized.json> <report.json>\n  tensor-multiplier-synth carry-alias-audit <w> <out-dir>\n  tensor-multiplier-synth high-carry-audit <w> <out-dir>"
 }
 
 fn run() -> AppResult<()> {
@@ -4134,6 +4571,7 @@ fn run() -> AppResult<()> {
         Some("replay") if arguments.len() == 4 => command_replay(&arguments),
         Some("normalize") if arguments.len() == 5 => command_normalize(&arguments),
         Some("carry-alias-audit") if arguments.len() == 4 => command_carry_alias_audit(&arguments),
+        Some("high-carry-audit") if arguments.len() == 4 => command_high_carry_audit(&arguments),
         _ => Err(app_error(usage())),
     }
 }
@@ -4179,6 +4617,81 @@ mod tests {
             assert_eq!(candidate.first_counterexample().unwrap(), None);
             assert_eq!(candidate.slots.len(), gate_slots(operand_bits).unwrap());
         }
+    }
+
+    #[test]
+    fn high_carry_boolean_identity_requires_guard() {
+        let control = guard_truth_table_control();
+        assert_eq!(control.assignments, 8);
+        assert_eq!(control.guarded_assignments, 7);
+        assert_eq!(control.guarded_identity_failures, 0);
+        assert_eq!(control.forbidden_assignments, 1);
+        assert!(control.forbidden_difference_detected);
+        assert!(GateOp::Maj3.evaluate(&[true, false, true]));
+        assert!(!(false & (true | true)));
+    }
+
+    #[test]
+    fn final_high_carry_factorization_preserves_multiplication() {
+        for operand_bits in 2..=5 {
+            let baseline = registered_control(operand_bits).unwrap();
+            let (factorized, carry_cells) = registered_high_carry_control(operand_bits).unwrap();
+            assert_eq!(
+                baseline.first_semantic_difference(&factorized).unwrap(),
+                None
+            );
+            assert_eq!(factorized.first_counterexample().unwrap(), None);
+            let sites = carry_cells
+                .iter()
+                .filter(|site| site.factorized)
+                .collect::<Vec<_>>();
+            assert_eq!(sites.len(), operand_bits - 1);
+            for site in sites {
+                assert_eq!(site.column, operand_bits - 1);
+                let audit = high_carry_site_audit(&factorized, site).unwrap();
+                assert_eq!(audit.accumulated_implies_top_operand.violations, 0);
+                assert_eq!(audit.incoming_carry_implies_row_operand.violations, 0);
+                assert_eq!(audit.accumulated_and_carry_implies_partial.violations, 0);
+            }
+
+            let (normalized_baseline, _) = baseline.semantic_normalization().unwrap();
+            let (normalized_factorized, _) = factorized.semantic_normalization().unwrap();
+            assert_eq!(
+                normalized_baseline
+                    .first_semantic_difference(&normalized_factorized)
+                    .unwrap(),
+                None
+            );
+        }
+    }
+
+    #[test]
+    fn nonfinal_high_carry_mutation_is_detected() {
+        let operand_bits = 3;
+        let (raw_baseline, carry_cells) =
+            registered_control_with_factor_sites(operand_bits, &BTreeSet::new()).unwrap();
+        let (baseline, _) = raw_baseline.semantic_normalization().unwrap();
+        let control =
+            high_carry_mutation_control(operand_bits, &raw_baseline, &baseline, &carry_cells)
+                .unwrap();
+        assert_eq!(control.kind, "NONFINAL_SITE");
+        assert_eq!(control.row, Some(2));
+        assert_eq!(control.column, Some(1));
+        assert_eq!(control.invariant_witness_assignment, Some(61));
+        assert!(control.first_semantic_difference.is_some());
+        assert!(control.detected);
+    }
+
+    #[test]
+    fn high_carry_builder_is_byte_deterministic() {
+        let (first, first_cells) = registered_high_carry_control(4).unwrap();
+        let (second, second_cells) = registered_high_carry_control(4).unwrap();
+        assert_eq!(first, second);
+        assert_eq!(first_cells, second_cells);
+        assert_eq!(
+            serde_json::to_vec(&first).unwrap(),
+            serde_json::to_vec(&second).unwrap()
+        );
     }
 
     fn evaluate_normalized_expression(source: &Source, slots: &[Gate], assignment: usize) -> bool {
@@ -4482,6 +4995,9 @@ mod tests {
             compare_strict_reports(&candidate, &control),
             Ordering::Greater
         );
+        candidate = control.clone();
+        candidate.canonical_sha256 = format!("{}0", control.canonical_sha256);
+        assert_eq!(compare_strict_costs(&candidate, &control), Ordering::Equal);
     }
 
     #[test]
