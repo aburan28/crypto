@@ -282,36 +282,137 @@ Row equation(
     return std::move(coefficients.front());
 }
 
+struct ConstrainedBasis {
+    Matrix basis;
+    bool identically_zero;
+};
+
+bool determinant_zero(Matrix rows, const Field& field, Integer& updates) {
+    const int width = static_cast<int>(rows.size());
+    for (int j = 0; j < width; ++j) {
+        int pivot = j;
+        while (pivot < width && rows[pivot][j] == 0) {
+            ++pivot;
+        }
+        if (pivot == width) {
+            return true;
+        }
+        std::swap(rows[j], rows[pivot]);
+        const int inverse = field.inverse(rows[j][j]);
+        for (int i = j + 1; i < width; ++i) {
+            if (rows[i][j] == 0) {
+                continue;
+            }
+            const int factor = field.mod(Integer(rows[i][j]) * inverse);
+            for (int k = j + 1; k < width; ++k) {
+                rows[i][k] = field.mod(rows[i][k] - Integer(factor) * rows[j][k]);
+                ++updates;
+            }
+        }
+    }
+    return false;
+}
+
+bool vanishes_by_determinant(
+    const Fixture& fixture, const std::vector<Point>& terms, const Field& field,
+    std::map<Row, ConstrainedBasis>& cache, Counts& counts
+) {
+    const int width = static_cast<int>(terms.size());
+    const int m = fixture.multiplicity[8];
+    const Point leading{m, fixture.degree - m};
+    const auto head = std::find(terms.begin(), terms.end(), leading);
+    if (head == terms.end()) {
+        throw std::runtime_error("missing tangent coefficient");
+    }
+    const auto column = static_cast<std::size_t>(head - terms.begin());
+    const Row key = fixed_key(fixture);
+    auto cached = cache.find(key);
+    if (cached == cache.end()) {
+        Matrix fixed_basis = nullspace(
+            taylor_rows(fixture, terms, 0, 6, field, counts),
+            width, field, counts.fixed_updates
+        );
+        const auto pivot = std::find_if(fixed_basis.begin(), fixed_basis.end(),
+            [column](const Row& row) { return row[column] != 0; });
+        const bool zero = pivot == fixed_basis.end();
+        if (!zero) {
+            const int inverse = field.inverse((*pivot)[column]);
+            for (auto it = fixed_basis.begin(); it != fixed_basis.end(); ++it) {
+                if (it == pivot || (*it)[column] == 0) {
+                    continue;
+                }
+                const int factor = field.mod(Integer((*it)[column]) * inverse);
+                for (int j = 0; j < width; ++j) {
+                    (*it)[j] = field.mod((*it)[j] - Integer(factor) * (*pivot)[j]);
+                    ++counts.fixed_updates;
+                }
+            }
+            fixed_basis.erase(pivot);
+        }
+        cached = cache.emplace(key, ConstrainedBasis{std::move(fixed_basis), zero}).first;
+    }
+    const auto& constrained = cached->second;
+    if (constrained.identically_zero) {
+        return true;
+    }
+    const int reduced_width = static_cast<int>(constrained.basis.size());
+    counts.min_width = counts.min_width == 0 ? reduced_width :
+        std::min(counts.min_width, reduced_width);
+    counts.max_width = std::max(counts.max_width, reduced_width);
+    Matrix reduced;
+    for (const auto& row : taylor_rows(fixture, terms, 6, 8, field, counts)) {
+        Row values;
+        for (const auto& vector : constrained.basis) {
+            values.push_back(dot(row, vector, field, counts));
+        }
+        reduced.push_back(std::move(values));
+    }
+    if (static_cast<int>(reduced.size()) != reduced_width) {
+        throw std::runtime_error("determinant requires a square moving block");
+    }
+    return determinant_zero(std::move(reduced), field, counts.online_updates);
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
-    if (argc != 2 || (std::string(argv[1]) != "full" && std::string(argv[1]) != "cached")) {
-        std::cerr << "usage: tangent_witness full|cached < fixtures.tsv\n";
+    if (argc != 2 || (std::string(argv[1]) != "full" && std::string(argv[1]) != "cached" &&
+        std::string(argv[1]) != "determinant")) {
+        std::cerr << "usage: tangent_witness full|cached|determinant < fixtures.tsv\n";
         return 2;
     }
 
     try {
         const bool use_cache = std::string(argv[1]) == "cached";
+        const bool determinant = std::string(argv[1]) == "determinant";
         Counts counts;
         std::map<int, Field> fields;
         std::map<Row, Matrix> cache;
+        std::map<Row, ConstrainedBasis> constrained_cache;
         Fixture fixture{};
         while (read_fixture(fixture)) {
             const auto& field = fields.try_emplace(fixture.prime, fixture.prime).first->second;
             const int m = fixture.multiplicity[8];
             const auto terms = monomials(fixture.degree, m);
-            const auto coefficients = equation(fixture, terms, field, use_cache, cache, counts);
-            Row cone(m + 1);
-            for (std::size_t i = 0; i < terms.size(); ++i) {
-                const auto [x, y] = terms[i];
-                if (fixture.degree - y == m) {
-                    cone[x] = coefficients[i];
+            bool vanishes;
+            if (determinant) {
+                vanishes = vanishes_by_determinant(
+                    fixture, terms, field, constrained_cache, counts
+                );
+            } else {
+                const auto coefficients = equation(fixture, terms, field, use_cache, cache, counts);
+                Row cone(m + 1);
+                for (std::size_t i = 0; i < terms.size(); ++i) {
+                    const auto [x, y] = terms[i];
+                    if (fixture.degree - y == m) {
+                        cone[x] = coefficients[i];
+                    }
                 }
+                if (std::none_of(cone.begin(), cone.end(), [](int x) { return x != 0; })) {
+                    throw std::runtime_error("zero tangent cone");
+                }
+                vanishes = cone.back() == 0;
             }
-            if (std::none_of(cone.begin(), cone.end(), [](int x) { return x != 0; })) {
-                throw std::runtime_error("zero tangent cone");
-            }
-            const bool vanishes = cone.back() == 0;
             if (vanishes != static_cast<bool>(fixture.expected_zero)) {
                 throw std::runtime_error("predicate mismatch at case " +
                     std::to_string(counts.cases + 1));
@@ -324,7 +425,7 @@ int main(int argc, char** argv) {
         }
         std::cout << "cases " << counts.cases << "\n"
                   << "vanishing " << counts.zeros << "\n"
-                  << "fixed_systems " << cache.size() << "\n"
+                  << "fixed_systems " << cache.size() + constrained_cache.size() << "\n"
                   << "target_width " << counts.min_width << ' ' << counts.max_width << "\n"
                   << "taylor_cells " << counts.input_cells << "\n"
                   << "fixed_updates " << counts.fixed_updates << "\n"

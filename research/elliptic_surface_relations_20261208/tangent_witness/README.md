@@ -19,7 +19,7 @@ set -e
 build_dir=$(mktemp -d)
 c++ -std=c++17 -O3 -Wall -Wextra -Werror tangent_witness.cpp -o "$build_dir/tangent_witness"
 sha256sum -c SHA256SUMS
-for mode in full cached; do
+for mode in full cached determinant; do
   cat fixtures-20261205.tsv fixtures-20261206.tsv |
     "$build_dir/tangent_witness" "$mode" > "$build_dir/$mode.out"
   cmp "$build_dir/$mode.out" "$mode.expected"
@@ -48,3 +48,21 @@ multiply-subtract updates. They exclude pivot scaling, Taylor entry
 arithmetic, field inverse tables and input overhead. The zero target-width
 fields in full mode mean no reduced system was built. These are operation
 counts for checking supplied classes.
+
+## Reduced determinant
+
+The determinant mode intersects the fixed-row nullspace with the
+hyperplane where the source-direction coefficient is zero. It builds
+that basis once per fixed configuration. Restricting the moving Taylor
+rows to this basis gives a square matrix. For the admitted fixtures the
+full interpolation kernel is one-dimensional, so singularity of this
+matrix is equivalent to vanishing of the coefficient on the section.
+This mode tests the coefficient without reconstructing the section or
+checking the rest of the tangent cone. The full and cached modes retain
+those checks.
+
+All three modes reproduce every predicate on the same panel. The
+determinant mode builds moving systems of widths 1–9. Its counted
+fixed elimination, projection and online elimination updates sum to
+372,756, compared with 478,903 for the cached reconstruction mode.
+These counters do not price total runtime or witness selection.
