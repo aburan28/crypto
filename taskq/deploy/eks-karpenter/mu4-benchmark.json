@@ -1,7 +1,8 @@
 {
-  "schema": "ecbench.spec/v1",
+  "schema": "ecbench.spec/v2",
   "label": "Binary μ4 subtraction against the native subtraction pipeline",
   "description": "Paired one-target correctness and elapsed-time comparison. The μ4 operation-count estimate is partial; no IC-versus-rho speedup claim is implied.",
+  "curve_policy": {"mode": "diagnostic", "off_panel_reason": "Bounded paired comparison on small binary toy curves."},
   "workloads": {
     "curves": [
       {"kind": "koblitz", "a": 0, "n": 11},

@@ -10659,6 +10659,15 @@ mod tests {
     }
 
     #[test]
+    fn mu4_ecbench_benchmark_spec_expands_for_new_runs() {
+        let text = include_str!("../../../taskq/deploy/eks-karpenter/mu4-benchmark.json");
+        let spec = crate::cryptanalysis::ecbench::spec::Spec::from_json(text).unwrap();
+        let plan = crate::cryptanalysis::ecbench::spec::plan_for_new_run(spec).unwrap();
+        assert_eq!(plan.workloads.len(), 2);
+        assert_eq!(plan.arms.len(), 4);
+    }
+
+    #[test]
     fn named_jacobian_image_adapters_recover_without_source_gae_conflation() {
         use crate::cryptanalysis::ecbench::workload::CurveSpec;
 
