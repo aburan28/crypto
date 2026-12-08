@@ -1,0 +1,17 @@
+[package]
+name = "pplus-s5-nonlinear-batched"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "nonlinear-orbit-candidate"
+path = "src/bin/nonlinear_orbit_candidate.rs"
+
+[[bin]]
+name = "nonlinear-orbit-verify"
+path = "src/bin/nonlinear_orbit_verify.rs"
+
+[profile.release]
+overflow-checks = true
+panic = "abort"

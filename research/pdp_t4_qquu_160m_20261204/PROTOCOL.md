@@ -1,0 +1,13 @@
+# Frozen qquu projective PDP t4 160M cap cell
+
+Frozen 2026-12-04 before source edit or run. The p12289 `t=4,m=4` cancellation screen at 64M found step-35 planned dense entries of 154,378,790 for balanced pair-lift free order `qquu`, versus 447,381,316 for `uquq` and 610,264,311 for `uuqq` (`research/pdp_t4_alternate_orders_20261204/RESULTS.md`, `research/pdp_f4_reachable_20261204/RESULTS.md`). All `qquu` reducer rows were reachable. The current 64M `qquu` process timed out after F4 oversize and did not yield a relation or rank row. The t4 exact-support control spans 10/10 columns, independently of any oracle (`research/pdp_t4_support_rank_20261204/RESULTS.md`). [pcc:unverified]
+
+Admit only the exact `p=12289,t=4,m=4,pairlift,qquu,cancel,k=0,max_nnz=160000000` input in the cold example's frozen-screen guard. Leave its 10 s cooperative F4 budget, equations, F4 arithmetic, target, base, trace, and extraction unchanged. The 160M cap is the first round-number value above the observed step-35 requirement. Commit and push this parser-only source, build a release binary, and pin its source/binary hashes before the scientific run. [pcc:unverified]
+
+Run exactly one fresh cell on that binary with `RAYON_NUM_THREADS=1`, one CPU, 4 GiB address space, and a **180 s** process deadline. Preserve raw JSON/stderr, exit, cold wall, Bash real/user/sys times, source/binary hashes. Do not reroll or lift a cap. Independently replay any signed witness; inspect F4 progress and stop flags. [pcc:unverified]
+
+An uncensored-rank qualifier requires exit zero, `status=exact`, true reference truth with a verified signed witness, `solver.budget_exceeded=0`, and no `timed_out`, `oversize`, or above-degree pair. If qualified, a separately frozen rank panel may run. A timeout or solver censor keeps the panel closed; empty JSON is neither a relation nor a negative decomposition proof. A finite result supplies no cold `p^{o(1)}` bound. [pcc:unverified]
+
+Method context: Faugère 1999 (https://wstein.org/129-05/refs/faugere_f4.pdf) and Petit–Kosters–Messeng 2016 §§2–4 (https://people.maths.ox.ac.uk/petit/files/16PKC_primeECDLP.pdf) do not bound the growing projective-chain F4 or extraction cost. This is a finite order/cap diagnostic, without a novelty claim. [pcc:unverified]
+
+Source commit: `3348617f876385b6d168c385c6684403ce97d241`. Its `research/pdp_f4_progress_20261203/native_sweep.rs` SHA-256 is `1233493b84069bfba6ac38c60df979f451163198c7086375c287238c9ed0bba5`. Built release example SHA-256: `9b8d98f1c1bc44a9bb0a82566e2c4642bc0db2a914e13739a4852b66e629440c`. The runner checks this binary hash. [pcc:unverified]

@@ -1,0 +1,59 @@
+--- a/utils.cpp
++++ b/utils.cpp
+@@ -26,25 +26,16 @@
+     uint128_t ab = (uint128_t)m1 * m2; *hi = (u64)(ab >> 64); return (u64)ab; 
+ }
+ 
+-u64 __shiftright128 (u64 LowPart, u64 HighPart, u8 Shift)
+-{
+-   u64 ret;
+-   __asm__ ("shrd {%[Shift],%[HighPart],%[LowPart]|%[LowPart], %[HighPart], %[Shift]}" 
+-      : [ret] "=r" (ret)
+-      : [LowPart] "0" (LowPart), [HighPart] "r" (HighPart), [Shift] "Jc" (Shift)
+-      : "cc");
+-   return ret;
+-}
+-
+-u64 __shiftleft128 (u64 LowPart, u64 HighPart, u8 Shift)
+-{
+-   u64 ret;
+-   __asm__ ("shld {%[Shift],%[LowPart],%[HighPart]|%[HighPart], %[LowPart], %[Shift]}" 
+-      : [ret] "=r" (ret)
+-      : [LowPart] "r" (LowPart), [HighPart] "0" (HighPart), [Shift] "Jc" (Shift)
+-      : "cc");
+-   return ret;
+-}   
++// Portable equivalents of x86 SHRD/SHLD, including masked shift counts.
++u64 __shiftright128(u64 low, u64 high, u8 shift)
++{
++    return (u64)((((uint128_t)high << 64) | low) >> (shift & 63));
++}
++
++u64 __shiftleft128(u64 low, u64 high, u8 shift)
++{
++    return (u64)(((((uint128_t)high << 64) | low) << (shift & 63)) >> 64);
++}
+ 
+ u64 GetTickCount64()
+ {
+--- a/utils.h
++++ b/utils.h
+@@ -7,6 +7,8 @@
+ #pragma once
+ 
+ #include <string.h>
++#include <stdlib.h>
++#include <time.h>
+ #include <stdio.h>
+ #include <vector>
+ #include "defs.h"
+@@ -30,7 +32,9 @@
+ 	#include <math.h>
+ 	#include <pthread.h>
+ 	#include <unistd.h>
++	#if defined(__i386__) || defined(__x86_64__)
+ 	#include <x86intrin.h>
++	#endif
+ 	#define DWORD           u32
+ 	#define CSHANDLER		pthread_mutex_t
+ 	#define INIT_CS(cs)		{pthread_mutexattr_t attr; pthread_mutexattr_init(&attr); pthread_mutexattr_settype(&attr, PTHREAD_MUTEX_RECURSIVE); pthread_mutex_init((cs), &attr);}

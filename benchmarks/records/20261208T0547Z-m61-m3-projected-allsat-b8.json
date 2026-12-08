@@ -1,0 +1,680 @@
+{
+  "branch": "codex/m61-m3-allsat-package-20261208",
+  "closed_utc": "2026-12-08T05:49:29+00:00",
+  "commands": [
+    {
+      "argv": [
+        "/usr/bin/jq",
+        "empty",
+        "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/ANALYSIS.json",
+        "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/controls_summary.json",
+        "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/controls_grades/case-00.json",
+        "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/controls_grades/case-01.json",
+        "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/controls_results/case-00-cms.json",
+        "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/controls_results/case-01-cadical.json"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-12-08T05:48:10+00:00",
+      "wall_s": 0.005
+    }
+  ],
+  "commit": "01ff8ab0ac1a928d55e8c3f757c02c32491ee5b5",
+  "commit_dirty": false,
+  "created_utc": "2026-12-08T05:47:45+00:00",
+  "curve_uid": null,
+  "entries": [
+    "benchmarks/20261208-m61-m3-projected-allsat-b8"
+  ],
+  "host": {
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "cpus_online": 5,
+    "hostname": "b02672192ed3",
+    "isolation": "unstated",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41"
+  },
+  "id": "20261208T0547Z-m61-m3-projected-allsat-b8",
+  "metrics": [
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": 4,
+      "name": "b8_required_solver_rows",
+      "note": "Four frozen backend/target rows were required for G0 admission.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 4.0
+    },
+    {
+      "baseline": null,
+      "better": "higher",
+      "n": 4,
+      "name": "b8_completed_solver_rows",
+      "note": "CaDiCaL absent and CryptoMiniSat planted exhausted their projected model sets.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 2.0
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 4,
+      "name": "b8_timeout_rows",
+      "note": "CaDiCaL planted and CryptoMiniSat absent reached the frozen hard cap without verdicts.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 2.0
+    },
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": 2,
+      "name": "semantic_assignments_per_target",
+      "note": "Canonical signed triples enumerated independently after all candidate exits.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 448.0
+    },
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": 1,
+      "name": "planted_formula_variables",
+      "note": "Boolean variable count for the frozen planted ordinary-CNF formula.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 77390.0
+    },
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": 1,
+      "name": "planted_formula_clauses",
+      "note": "Clause count for the frozen planted ordinary-CNF formula.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 267384.0
+    },
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": 1,
+      "name": "absent_formula_variables",
+      "note": "Boolean variable count for the frozen absent ordinary-CNF formula.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 77420.0
+    },
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": 1,
+      "name": "absent_formula_clauses",
+      "note": "Clause count for the frozen absent ordinary-CNF formula.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 267514.0
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 1,
+      "name": "cadical_absent_conflicts",
+      "note": "Native conflict counter from the complete CaDiCaL absent row; no wall-speed claim.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 331969.0
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 1,
+      "name": "cms_planted_conflicts",
+      "note": "Aggregate native conflict counter from the complete CryptoMiniSat planted AllSAT row.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 109206.0
+    },
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": 1,
+      "name": "cms_planted_projected_models",
+      "note": "Unique projected relations before the terminal UNSAT call.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 1.0
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 1,
+      "name": "native_shared_setup_group_additions",
+      "note": "Exact one-table-per-B setup cost normalized from the isolated native grades.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 112.0
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 2,
+      "name": "native_two_query_group_additions",
+      "note": "Exact query additions for the two frozen targets after shared setup.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 32.0
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 2,
+      "name": "native_two_query_probes",
+      "note": "Exact pair-table probes for the two frozen targets.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 32.0
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 2,
+      "name": "native_normalized_total_group_additions",
+      "note": "One shared native setup plus both queries; measured native wall rebuilt setup per target.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 144.0
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 1,
+      "name": "native_pair_entries",
+      "note": "Exact signed pair entries in the shared B8 native table.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 112.0
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 1,
+      "name": "native_pair_payload_lower_bound",
+      "note": "Native pair-table payload lower bound, excluding allocator and hash-map overhead.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "bytes",
+      "value": 5376.0
+    },
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": 1,
+      "name": "post_call_manifest_entries",
+      "note": "Post-call artifacts whose recorded lengths and SHA-256 values were rehashed.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 56.0
+    }
+  ],
+  "problem": "m61-m3-projected-allsat-complete-query",
+  "raw": [
+    {
+      "bytes": 6701,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/ANALYSIS.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/3c/3c293f7e366a4d6b4c22f1379af614eba312d5337c5ff48e7fc0b35edfdae373",
+      "sha256": "3c293f7e366a4d6b4c22f1379af614eba312d5337c5ff48e7fc0b35edfdae373",
+      "uploaded": false
+    },
+    {
+      "bytes": 973,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/commands/generate-fixtures.record.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/1d/1de7c264145bde3218a7b3cb7151ed0132edcbbf74d13a758511f3e5bfc39802",
+      "sha256": "1de7c264145bde3218a7b3cb7151ed0132edcbbf74d13a758511f3e5bfc39802",
+      "uploaded": false
+    },
+    {
+      "bytes": 0,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/commands/generate-fixtures.stderr",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/e3/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "uploaded": false
+    },
+    {
+      "bytes": 0,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/commands/generate-fixtures.stdout",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/e3/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "uploaded": false
+    },
+    {
+      "bytes": 1126,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/commands/grade-controls-case-00.record.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/55/5515e2ca95364f323c47117a958fd1dc11cde63a8b45d562e4721ec6589cca2c",
+      "sha256": "5515e2ca95364f323c47117a958fd1dc11cde63a8b45d562e4721ec6589cca2c",
+      "uploaded": false
+    },
+    {
+      "bytes": 0,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/commands/grade-controls-case-00.stderr",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/e3/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "uploaded": false
+    },
+    {
+      "bytes": 0,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/commands/grade-controls-case-00.stdout",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/e3/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "uploaded": false
+    },
+    {
+      "bytes": 1126,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/commands/grade-controls-case-01.record.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/85/85780f66df5b5529827c36475115587fecde077a036262b209cc014f1218a829",
+      "sha256": "85780f66df5b5529827c36475115587fecde077a036262b209cc014f1218a829",
+      "uploaded": false
+    },
+    {
+      "bytes": 0,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/commands/grade-controls-case-01.stderr",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/e3/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "uploaded": false
+    },
+    {
+      "bytes": 0,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/commands/grade-controls-case-01.stdout",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/e3/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "uploaded": false
+    },
+    {
+      "bytes": 1277,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/commands/render-controls-case-00.record.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/41/41bdb6fa5215ffa428eed8da0a8ec769dd2074a5eedc9645b9abe110b3f5e4f6",
+      "sha256": "41bdb6fa5215ffa428eed8da0a8ec769dd2074a5eedc9645b9abe110b3f5e4f6",
+      "uploaded": false
+    },
+    {
+      "bytes": 0,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/commands/render-controls-case-00.stderr",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/e3/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "uploaded": false
+    },
+    {
+      "bytes": 0,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/commands/render-controls-case-00.stdout",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/e3/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "uploaded": false
+    },
+    {
+      "bytes": 1277,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/commands/render-controls-case-01.record.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/e9/e9c7fb9b5a29fc1ae4de74a23fa969d2d7436807048b680e07a4aa8a68f660f0",
+      "sha256": "e9c7fb9b5a29fc1ae4de74a23fa969d2d7436807048b680e07a4aa8a68f660f0",
+      "uploaded": false
+    },
+    {
+      "bytes": 0,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/commands/render-controls-case-01.stderr",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/e3/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "uploaded": false
+    },
+    {
+      "bytes": 0,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/commands/render-controls-case-01.stdout",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/e3/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "uploaded": false
+    },
+    {
+      "bytes": 1325,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/commands/solve-controls-case-00-cadical.record.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/f5/f5cec298f9d0faa6e760f94becfcfd6fbef7ecaa64e26ceb7784c6067be337ac",
+      "sha256": "f5cec298f9d0faa6e760f94becfcfd6fbef7ecaa64e26ceb7784c6067be337ac",
+      "uploaded": false
+    },
+    {
+      "bytes": 0,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/commands/solve-controls-case-00-cadical.stderr",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/e3/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "uploaded": false
+    },
+    {
+      "bytes": 0,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/commands/solve-controls-case-00-cadical.stdout",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/e3/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "uploaded": false
+    },
+    {
+      "bytes": 1305,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/commands/solve-controls-case-00-cms.record.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/af/af8a3648512a1be26ffc4634cf917e2ae49db2992e19b91e8fbd528c0066ed7e",
+      "sha256": "af8a3648512a1be26ffc4634cf917e2ae49db2992e19b91e8fbd528c0066ed7e",
+      "uploaded": false
+    },
+    {
+      "bytes": 0,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/commands/solve-controls-case-00-cms.stderr",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/e3/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "uploaded": false
+    },
+    {
+      "bytes": 0,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/commands/solve-controls-case-00-cms.stdout",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/e3/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "uploaded": false
+    },
+    {
+      "bytes": 1326,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/commands/solve-controls-case-01-cadical.record.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/de/debb220fb5ad29ca91cf292ab6df2e8835eaacffe200885919a5b70f1b3df054",
+      "sha256": "debb220fb5ad29ca91cf292ab6df2e8835eaacffe200885919a5b70f1b3df054",
+      "uploaded": false
+    },
+    {
+      "bytes": 0,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/commands/solve-controls-case-01-cadical.stderr",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/e3/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "uploaded": false
+    },
+    {
+      "bytes": 0,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/commands/solve-controls-case-01-cadical.stdout",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/e3/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "uploaded": false
+    },
+    {
+      "bytes": 1305,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/commands/solve-controls-case-01-cms.record.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/e4/e4d3c3e34a1e8a7d35fa5be6746b3073b3aaf36ced49e4a873741dd2bddd95fa",
+      "sha256": "e4d3c3e34a1e8a7d35fa5be6746b3073b3aaf36ced49e4a873741dd2bddd95fa",
+      "uploaded": false
+    },
+    {
+      "bytes": 0,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/commands/solve-controls-case-01-cms.stderr",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/e3/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "uploaded": false
+    },
+    {
+      "bytes": 0,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/commands/solve-controls-case-01-cms.stdout",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/e3/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "uploaded": false
+    },
+    {
+      "bytes": 5106541,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/controls/case-00/formula.cnf",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/fd/fd32ebb5b86d643bd3ce1b24d4859649e75305bda8afc4140b14632c12bf17aa",
+      "sha256": "fd32ebb5b86d643bd3ce1b24d4859649e75305bda8afc4140b14632c12bf17aa",
+      "uploaded": false
+    },
+    {
+      "bytes": 2203,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/controls/case-00/formula.manifest.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/3b/3b675cc0c7fbabcc16fb1347a6ff6e32aec960c2aa8b33fbd58b4aacf77964a9",
+      "sha256": "3b675cc0c7fbabcc16fb1347a6ff6e32aec960c2aa8b33fbd58b4aacf77964a9",
+      "uploaded": false
+    },
+    {
+      "bytes": 5109461,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/controls/case-01/formula.cnf",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/e2/e298ef30b08dfec190b97adf3370f0724bfc88f52901f6027030baaee8eb7a51",
+      "sha256": "e298ef30b08dfec190b97adf3370f0724bfc88f52901f6027030baaee8eb7a51",
+      "uploaded": false
+    },
+    {
+      "bytes": 2203,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/controls/case-01/formula.manifest.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/dc/dc67058f3463a9b1f37512789dfff5fed51fdfb8c043563d5f089edb1199d7c1",
+      "sha256": "dc67058f3463a9b1f37512789dfff5fed51fdfb8c043563d5f089edb1199d7c1",
+      "uploaded": false
+    },
+    {
+      "bytes": 1243,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/controls_grades/case-00.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/e2/e26bb59d6e1d345d7a87dc7cdce61a7a846b8ad4cb0a7536f9a81ae5a02dde1e",
+      "sha256": "e26bb59d6e1d345d7a87dc7cdce61a7a846b8ad4cb0a7536f9a81ae5a02dde1e",
+      "uploaded": false
+    },
+    {
+      "bytes": 955,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/controls_grades/case-01.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/fa/fac7cb743d4c2279c2fa3ddeb471e42799b6dc1e564956f7456094d397360d5f",
+      "sha256": "fac7cb743d4c2279c2fa3ddeb471e42799b6dc1e564956f7456094d397360d5f",
+      "uploaded": false
+    },
+    {
+      "bytes": 9789,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/controls_post_call_manifest.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/2a/2abb0c92ebe72ed7ee35d0a73be5a878d5f7d5e219068540914d23ac672b21be",
+      "sha256": "2abb0c92ebe72ed7ee35d0a73be5a878d5f7d5e219068540914d23ac672b21be",
+      "uploaded": false
+    },
+    {
+      "bytes": 5449,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/controls_pre_call_manifest.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/a1/a183a46657f4e617c1488ab7f9fbe9803e2529030e513e41311bd0fa32b5d7dd",
+      "sha256": "a183a46657f4e617c1488ab7f9fbe9803e2529030e513e41311bd0fa32b5d7dd",
+      "uploaded": false
+    },
+    {
+      "bytes": 3752,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/controls_results/case-00-cms.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/a6/a6a06aa74966590bccc19a45793354a69106b1fafeb754f28d3c5a3172cf63fb",
+      "sha256": "a6a06aa74966590bccc19a45793354a69106b1fafeb754f28d3c5a3172cf63fb",
+      "uploaded": false
+    },
+    {
+      "bytes": 3067,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/controls_results/case-01-cadical.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/08/08b4edcf4cc3049763b10f3b48ab0fbdc5fc5229235a701987a3710fc7ec08dc",
+      "sha256": "08b4edcf4cc3049763b10f3b48ab0fbdc5fc5229235a701987a3710fc7ec08dc",
+      "uploaded": false
+    },
+    {
+      "bytes": 3838,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/controls_summary.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/40/40aa461d6e47c1a9b5fbeb17fcfbb6e3f452cc57f4fba2be0a709cc6490c106f",
+      "sha256": "40aa461d6e47c1a9b5fbeb17fcfbb6e3f452cc57f4fba2be0a709cc6490c106f",
+      "uploaded": false
+    },
+    {
+      "bytes": 676,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/fixtures/case-00.relation.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/94/9475231372fc1c577facf026a3c99dbecd14bd60b7dce444d2821f069c954012",
+      "sha256": "9475231372fc1c577facf026a3c99dbecd14bd60b7dce444d2821f069c954012",
+      "uploaded": false
+    },
+    {
+      "bytes": 676,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/fixtures/case-01.relation.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/c8/c8cca8b1ff680139799238a400f988c659282c3729cef049891c1dbbe8687f90",
+      "sha256": "c8cca8b1ff680139799238a400f988c659282c3729cef049891c1dbbe8687f90",
+      "uploaded": false
+    },
+    {
+      "bytes": 676,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/fixtures/case-02.relation.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/dd/ddc61607335e6b3cdb19f67f75fb907b77ace44e04ed77b916cecee1a203c152",
+      "sha256": "ddc61607335e6b3cdb19f67f75fb907b77ace44e04ed77b916cecee1a203c152",
+      "uploaded": false
+    },
+    {
+      "bytes": 676,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/fixtures/case-03.relation.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/ec/ec8dbd9e166a8b94d9068b9f4ef6e82d645d5e93ca906fadea620b85a3d5cac1",
+      "sha256": "ec8dbd9e166a8b94d9068b9f4ef6e82d645d5e93ca906fadea620b85a3d5cac1",
+      "uploaded": false
+    },
+    {
+      "bytes": 674,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/fixtures/case-04.relation.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/93/936b5947a41c118e33547e9ce1dc1017f9e7101636b9117feefb260898ebb4b5",
+      "sha256": "936b5947a41c118e33547e9ce1dc1017f9e7101636b9117feefb260898ebb4b5",
+      "uploaded": false
+    },
+    {
+      "bytes": 675,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/fixtures/case-05.relation.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/b8/b8688624c92d949ce48ff35b1d7cab0050527bdd43e1d0c17094736c7c0277b1",
+      "sha256": "b8688624c92d949ce48ff35b1d7cab0050527bdd43e1d0c17094736c7c0277b1",
+      "uploaded": false
+    },
+    {
+      "bytes": 676,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/fixtures/case-06.relation.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/8c/8c7700ede016122b63acefe6ecfcd8cb4948549985b8958003635626c030e6ee",
+      "sha256": "8c7700ede016122b63acefe6ecfcd8cb4948549985b8958003635626c030e6ee",
+      "uploaded": false
+    },
+    {
+      "bytes": 676,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/fixtures/case-07.relation.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/c1/c16d4150519f909c4e46d92dfde611c9a00bab2ad57ab2d263217659c2e39970",
+      "sha256": "c16d4150519f909c4e46d92dfde611c9a00bab2ad57ab2d263217659c2e39970",
+      "uploaded": false
+    },
+    {
+      "bytes": 674,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/fixtures/case-08.relation.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/4f/4f8e3a7e609dd61398a72630fb09f60d31f29629957ac759a8cb31b558e91dc1",
+      "sha256": "4f8e3a7e609dd61398a72630fb09f60d31f29629957ac759a8cb31b558e91dc1",
+      "uploaded": false
+    },
+    {
+      "bytes": 676,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/fixtures/case-09.relation.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/bd/bdc2b9a1d37f96c93485e03a47e13ad56c832659c811549e577afed65cdaa184",
+      "sha256": "bdc2b9a1d37f96c93485e03a47e13ad56c832659c811549e577afed65cdaa184",
+      "uploaded": false
+    },
+    {
+      "bytes": 676,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/fixtures/case-10.relation.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/26/26efb96cd393d443b700e0298f67062af845218d5e865b16aa53dd45f0927f36",
+      "sha256": "26efb96cd393d443b700e0298f67062af845218d5e865b16aa53dd45f0927f36",
+      "uploaded": false
+    },
+    {
+      "bytes": 675,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/fixtures/case-11.relation.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/6f/6f0f6a685feaa3434f98f8049ce1968f81dc679b73e5731a5f83d7f18e23457b",
+      "sha256": "6f0f6a685feaa3434f98f8049ce1968f81dc679b73e5731a5f83d7f18e23457b",
+      "uploaded": false
+    },
+    {
+      "bytes": 677,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/fixtures/case-12.relation.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/89/89c01dbf8e85535479061aad922e48b95d924b33176635d9bda369900cc2577e",
+      "sha256": "89c01dbf8e85535479061aad922e48b95d924b33176635d9bda369900cc2577e",
+      "uploaded": false
+    },
+    {
+      "bytes": 676,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/fixtures/case-13.relation.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/b6/b63280e9b443f527133df807bc2b9a9da320e3b1366f9e52760e0ed0e61ec492",
+      "sha256": "b63280e9b443f527133df807bc2b9a9da320e3b1366f9e52760e0ed0e61ec492",
+      "uploaded": false
+    },
+    {
+      "bytes": 676,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/fixtures/case-14.relation.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/a0/a0b28ba09c1051d4038902c9c8b85440a71b68a56ca7fbfe8746070c6f470692",
+      "sha256": "a0b28ba09c1051d4038902c9c8b85440a71b68a56ca7fbfe8746070c6f470692",
+      "uploaded": false
+    },
+    {
+      "bytes": 674,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/fixtures/case-15.relation.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/d8/d8c52298582fa730661ed7defdcb98810e27d67c927dab1fc1ad60f4df2a200a",
+      "sha256": "d8c52298582fa730661ed7defdcb98810e27d67c927dab1fc1ad60f4df2a200a",
+      "uploaded": false
+    },
+    {
+      "bytes": 675,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/fixtures/case-16.relation.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/b4/b4be4b0dabb12a59797503b2826c7cc70d9a8cd72fb757491bc995720da1e7f6",
+      "sha256": "b4be4b0dabb12a59797503b2826c7cc70d9a8cd72fb757491bc995720da1e7f6",
+      "uploaded": false
+    },
+    {
+      "bytes": 676,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/fixtures/case-17.relation.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/f9/f96bad65fe5d67448863cb097fedf7a0f4795b831c178b64432f41e98f01fcc9",
+      "sha256": "f96bad65fe5d67448863cb097fedf7a0f4795b831c178b64432f41e98f01fcc9",
+      "uploaded": false
+    },
+    {
+      "bytes": 7012,
+      "path": "research/m61_m3_projected_allsat_20261208/evidence/b8_20261208T0523Z/fixtures/fixture-manifest.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/8b/8b66f388609128d58e527affc03c783572f3f3ef4cb5a9af409eb60afd5ec7e0",
+      "sha256": "8b66f388609128d58e527affc03c783572f3f3ef4cb5a9af409eb60afd5ec7e0",
+      "uploaded": false
+    }
+  ],
+  "repo": "crypto",
+  "reports": {
+    "pdf": "benchmarks/20261208-m61-m3-projected-allsat-b8/RESULTS.pdf",
+    "png": [
+      "benchmarks/20261208-m61-m3-projected-allsat-b8/m3-b8-outcome-flow.png"
+    ],
+    "svg": [
+      "benchmarks/20261208-m61-m3-projected-allsat-b8/m3-b8-outcome-flow.svg"
+    ]
+  },
+  "schema": "bench.record/v1",
+  "session": null,
+  "slug": "m61-m3-projected-allsat-b8",
+  "status": "censored",
+  "summary": "Two of four required p131071/B8 projected-AllSAT rows exhausted their canonical model sets; CaDiCaL planted and CryptoMiniSat absent timed out at the frozen cap, so rank and larger rungs were not run. Exact native 2+1 sets matched truth; no wall-speed or general SAT claim. [pcc:unverified]",
+  "validation": null
+}

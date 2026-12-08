@@ -91,6 +91,24 @@ pub enum Multiplier {
     /// contraction width is measured by `tensor-treewidth` and is not part of
     /// the manuscript's asymptotic claim.
     Karatsuba,
+    /// Karatsuba with leaf width 4 (more recursion, more operand sharing).
+    Karatsuba4,
+    /// Karatsuba with leaf width 16 (less recursion, closer to schoolbook).
+    Karatsuba16,
+    /// Karatsuba splitting at one third of the word.
+    Karatsuba3,
+    /// Karatsuba splitting at one quarter of the word.
+    KaratsubaSplit4,
+    /// Carry-save (Wallace/Dadda) column reduction: 3:2 compressors reduce
+    /// the partial-product columns, then one ripple adder. Experimental; it
+    /// exists to measure whether column-organised reduction lowers the
+    /// contraction width relative to the row-ripple schoolbook array.
+    CarrySave,
+    /// Booth-recoded multiplication: the multiplier is recoded into digits
+    /// in {-2..2}, so the partial products are 3-bit x w-bit products instead
+    /// of w-bit x w-bit. Experimental; its incidence graph is a subdivided
+    /// bipartite graph rather than an array.
+    Booth,
     /// Per product, whichever of the two gadgets has fewer graph ports for
     /// these operands (their widths and which bits are constants); ties go to
     /// Fourier. Schoolbook wins below roughly 20 bits, Fourier above, so large
@@ -218,7 +236,13 @@ impl Encoder {
         match self.multiplier {
             Multiplier::Fourier => self.integer_multiply(a, b, meter),
             Multiplier::Schoolbook => self.schoolbook_multiply(a, b, meter),
-            Multiplier::Karatsuba => self.karatsuba_multiply(a, b, meter),
+            Multiplier::Karatsuba => self.karatsuba_multiply_split(a, b, 8, (1, 2), meter),
+            Multiplier::Karatsuba4 => self.karatsuba_multiply_split(a, b, 4, (1, 2), meter),
+            Multiplier::Karatsuba16 => self.karatsuba_multiply_split(a, b, 16, (1, 2), meter),
+            Multiplier::Karatsuba3 => self.karatsuba_multiply_split(a, b, 8, (1, 3), meter),
+            Multiplier::KaratsubaSplit4 => self.karatsuba_multiply_split(a, b, 8, (1, 4), meter),
+            Multiplier::CarrySave => self.carry_save_multiply(a, b, meter),
+            Multiplier::Booth => self.booth_multiply(a, b, meter),
             Multiplier::Auto => match self.smaller_multiplier(a, b, meter)? {
                 Multiplier::Schoolbook => self.schoolbook_multiply(a, b, meter),
                 _ => self.integer_multiply(a, b, meter),
@@ -335,7 +359,7 @@ impl Encoder {
         bits.resize(width, Bit::Constant(false));
         Ok(Word(bits))
     }
-    fn slice(word: &Word, start: usize, width: usize) -> Word {
+    pub(crate) fn slice(word: &Word, start: usize, width: usize) -> Word {
         Word(
             (0..width)
                 .map(|i| {
@@ -1134,6 +1158,231 @@ impl Encoder {
         Ok(z)
     }
 
+    /// Booth-recoded integer multiplication. The multiplier `b` is recoded
+    /// into digits `d_j = b[2j-1] + b[2j] - 2 b[2j+1]` in {-2..2}; each digit
+    /// is stored biased, `e_j = d_j + 4` in [2,6] (3 bits), and the partial
+    /// products are `e_j * a` (3-bit x w-bit schoolbook). The identity
+    /// `b = sum_j (e_j - 4) 4^j` gives `a b = sum_j e_j a 4^{2j} - C a` with
+    /// the constant `C = 4 (4^J - 1)/3`, so the only variable-variable
+    /// products are the small 3 x w ones. The shifted products are reduced
+    /// with 3:2 compressors; the correction `C a` is a constant product.
+    /// Experimental.
+    pub fn booth_multiply(&mut self, a: &Word, b: &Word, meter: &Meter) -> Result<Word> {
+        if a.width() != b.width() {
+            return Err(invalid("booth multiplication widths"));
+        }
+        let w = a.width();
+        if w < 4 {
+            return self.schoolbook_multiply(a, b, meter);
+        }
+        let total = 2 * w;
+        // The recoding needs the top carry digit: j goes up to w/2 inclusive.
+        let digits = w / 2 + 1;
+        let columns = total + 12;
+        meter.bits(columns, "booth columns")?;
+        let mut cols: Vec<Vec<Bit>> = vec![Vec::new(); columns];
+        let zero = || Self::constant(1, &BigUint::zero());
+        for j in 0..digits {
+            let bm1 = if 2 * j >= 1 && 2 * j - 1 < w {
+                Self::slice(&b, 2 * j - 1, 1)
+            } else {
+                zero()?
+            };
+            let b0 = if 2 * j < w {
+                Self::slice(&b, 2 * j, 1)
+            } else {
+                zero()?
+            };
+            let bp1 = if 2 * j + 1 < w {
+                Self::slice(&b, 2 * j + 1, 1)
+            } else {
+                zero()?
+            };
+            // (d, c) = (bm1 xor b0, bm1 and b0); e = [d, c xor bp1, c or not bp1]
+            let dc = self.define(
+                &[bm1, b0],
+                &[1, 1],
+                Arc::new(|v, _| {
+                    let x = v[0].to_u8().unwrap();
+                    let y = v[1].to_u8().unwrap();
+                    Ok(vec![BigUint::from(x ^ y), BigUint::from(x & y)])
+                }),
+                None,
+                true,
+                meter,
+            )?;
+            let c_bit = dc[1].0[0];
+            let top = self.define(
+                &[dc[1].clone(), bp1],
+                &[1, 1],
+                Arc::new(|v, _| {
+                    let c = v[0].to_u8().unwrap();
+                    let q = v[1].to_u8().unwrap();
+                    Ok(vec![BigUint::from(c ^ q), BigUint::from(c | (1 - q))])
+                }),
+                None,
+                true,
+                meter,
+            )?;
+            let _ = c_bit;
+            let e = Word(vec![dc[0].0[0], top[0].0[0], top[1].0[0]]);
+            let p = self.schoolbook_multiply(&e, a, meter)?;
+            for (i, bit) in p.0.iter().enumerate() {
+                if 2 * j + i < columns {
+                    cols[2 * j + i].push(*bit);
+                }
+            }
+        }
+        // 3:2 compressors
+        let mut changed = true;
+        while changed {
+            changed = false;
+            for c in 0..columns - 1 {
+                while cols[c].len() >= 3 {
+                    let x = cols[c].pop().ok_or_else(|| integrity("booth column"))?;
+                    let y = cols[c].pop().ok_or_else(|| integrity("booth column"))?;
+                    let z = cols[c].pop().ok_or_else(|| integrity("booth column"))?;
+                    let out = self.define(
+                        &[Word(vec![x]), Word(vec![y]), Word(vec![z])],
+                        &[1, 1],
+                        Arc::new(|v, _| {
+                            let sum = v[0].to_u8().unwrap()
+                                + v[1].to_u8().unwrap()
+                                + v[2].to_u8().unwrap();
+                            Ok(vec![BigUint::from(sum & 1), BigUint::from(sum >> 1)])
+                        }),
+                        Some(ValueOperation::IntegerAddBit),
+                        true,
+                        meter,
+                    )?;
+                    cols[c].push(out[0].0[0]);
+                    cols[c + 1].push(out[1].0[0]);
+                    changed = true;
+                }
+            }
+        }
+        let mut row_a = vec![Bit::Constant(false); columns];
+        let mut row_b = vec![Bit::Constant(false); columns];
+        for c in 0..columns {
+            if let Some(first) = cols[c].first() {
+                row_a[c] = *first;
+            }
+            if let Some(second) = cols[c].get(1) {
+                row_b[c] = *second;
+            }
+        }
+        let shifted_sum = self.integer_add(&Word(row_a), &Word(row_b), meter)?;
+        // correction: subtract C a, C = 4 (4^digits - 1)/3
+        let mut c_const = BigUint::zero();
+        let four = BigUint::from(4u32);
+        for _ in 0..digits {
+            c_const = c_const * &four + &four;
+        }
+        // C has about w+2 bits; the correction is a small constant product,
+        // not a columns-wide one.
+        let c_word = Self::constant(c_const.bits() as usize, &c_const)?;
+        let ca = self.schoolbook_multiply(&c_word, a, meter)?;
+        let ca = Encoder::pad(&ca, columns + 1)?;
+        let ca_neg = self.not_word(&ca, meter)?;
+        let sum = Encoder::pad(&shifted_sum, columns + 1)?;
+        let ca_neg = Encoder::pad(&ca_neg, columns + 1)?;
+        let result = self.integer_add(&sum, &ca_neg, meter)?;
+        // truncate the two's-complement carry before completing with +1
+        let result = Self::slice(&result, 0, columns + 1);
+        let one = Self::constant(result.width(), &BigUint::one())?;
+        let result = self.integer_add(&result, &one, meter)?;
+        let result = Self::slice(&result, 0, columns + 1);
+        for i in total..result.width() {
+            self.assert_equal(
+                &Self::slice(&result, i, 1),
+                &Self::constant(1, &BigUint::zero())?,
+                meter,
+            )?;
+        }
+        Ok(Self::slice(&result, 0, total))
+    }
+
+    /// Carry-save (Wallace/Dadda) integer multiplication: partial products are
+    /// reduced column-wise with 3:2 compressors until every column holds at
+    /// most two bits, then one ripple adder produces the product. All gates
+    /// have arity at most five, like the schoolbook gadget. Experimental: it
+    /// measures whether column-organised reduction changes the contraction
+    /// width.
+    pub fn carry_save_multiply(&mut self, a: &Word, b: &Word, meter: &Meter) -> Result<Word> {
+        if a.width() == 0 || b.width() == 0 {
+            return Err(invalid("carry-save input width"));
+        }
+        let total = a
+            .width()
+            .checked_add(b.width())
+            .ok_or_else(|| overflow("carry-save product"))?;
+        // Extra columns absorb the reduction carries; their high bits are
+        // asserted zero before the result is returned.
+        let columns = total + 8;
+        meter.bits(columns, "carry-save columns")?;
+        let mut cols: Vec<Vec<Bit>> = vec![Vec::new(); columns];
+        for j in 0..b.width() {
+            for i in 0..a.width() {
+                let bit = match (a.0[i], b.0[j]) {
+                    (Bit::Constant(false), _) | (_, Bit::Constant(false)) => Bit::Constant(false),
+                    (Bit::Constant(true), other) | (other, Bit::Constant(true)) => other,
+                    (Bit::Signal(_), Bit::Signal(_)) => {
+                        self.and(&Self::slice(a, i, 1), &Self::slice(b, j, 1), meter)?
+                            .0[0]
+                    }
+                };
+                cols[i + j].push(bit);
+            }
+        }
+        // 3:2 compressors; each pass lowers the total number of column bits.
+        let mut changed = true;
+        while changed {
+            changed = false;
+            for c in 0..columns - 1 {
+                while cols[c].len() >= 3 {
+                    let x = cols[c].pop().ok_or_else(|| integrity("carry-save column"))?;
+                    let y = cols[c].pop().ok_or_else(|| integrity("carry-save column"))?;
+                    let z = cols[c].pop().ok_or_else(|| integrity("carry-save column"))?;
+                    let out = self.define(
+                        &[Word(vec![x]), Word(vec![y]), Word(vec![z])],
+                        &[1, 1],
+                        Arc::new(|v, _| {
+                            let sum = v[0].to_u8().unwrap()
+                                + v[1].to_u8().unwrap()
+                                + v[2].to_u8().unwrap();
+                            Ok(vec![BigUint::from(sum & 1), BigUint::from(sum >> 1)])
+                        }),
+                        Some(ValueOperation::IntegerAddBit),
+                        true,
+                        meter,
+                    )?;
+                    cols[c].push(out[0].0[0]);
+                    cols[c + 1].push(out[1].0[0]);
+                    changed = true;
+                }
+            }
+        }
+        let mut row_a = vec![Bit::Constant(false); columns];
+        let mut row_b = vec![Bit::Constant(false); columns];
+        for c in 0..columns {
+            if let Some(first) = cols[c].first() {
+                row_a[c] = *first;
+            }
+            if let Some(second) = cols[c].get(1) {
+                row_b[c] = *second;
+            }
+        }
+        let added = self.integer_add(&Word(row_a), &Word(row_b), meter)?;
+        for i in total..added.width() {
+            self.assert_equal(
+                &Self::slice(&added, i, 1),
+                &Self::constant(1, &BigUint::zero())?,
+                meter,
+            )?;
+        }
+        Ok(Self::slice(&added, 0, total))
+    }
+
     /// Optional quadratic-edge schoolbook product with local ripple gates.
     /// Useful for comparing finite contraction width; the Fourier default stays
     /// unchanged. The output has the full sum of input widths, without truncation.
@@ -1184,14 +1433,26 @@ impl Encoder {
     /// to measure whether the recursive operand sharing lowers the contraction
     /// width; no asymptotic claim is made for it.
     pub fn karatsuba_multiply(&mut self, a: &Word, b: &Word, meter: &Meter) -> Result<Word> {
+        self.karatsuba_multiply_split(a, b, 8, (1, 2), meter)
+    }
+
+    fn karatsuba_multiply_split(
+        &mut self,
+        a: &Word,
+        b: &Word,
+        base: usize,
+        split: (usize, usize),
+        meter: &Meter,
+    ) -> Result<Word> {
         if a.width() == 0 || b.width() == 0 {
             return Err(invalid("karatsuba input width"));
         }
-        let d = a.width().max(b.width());
-        let w = d.next_power_of_two();
+        // Pad only to a common width, not to a power of two: the recursion
+        // handles arbitrary widths and the extra bits only add graph size.
+        let w = a.width().max(b.width());
         let pa = Self::pad(a, w)?;
         let pb = Self::pad(b, w)?;
-        let product = self.karatsuba_mul(&pa, &pb, meter)?;
+        let product = self.karatsuba_mul(&pa, &pb, base.max(2), split, meter)?;
         let out_width = a
             .width()
             .checked_add(b.width())
@@ -1202,27 +1463,96 @@ impl Encoder {
         Ok(Self::slice(&product, 0, out_width))
     }
 
-    fn karatsuba_mul(&mut self, a: &Word, b: &Word, meter: &Meter) -> Result<Word> {
+    /// Build the **evaluation subgraph** of a Toom-3 multiplication as a
+    /// standalone network, for a width lower-bound measurement only. It is
+    /// not a valid multiplier (no interpolation): the four products below are
+    /// a subgraph of any full Toom-3 circuit, so a width lower bound here is a
+    /// lower bound for the full gadget.
+    pub fn toom3_evaluation_network(
+        bits: usize,
+        multiplier: Multiplier,
+        meter: &Meter,
+    ) -> Result<Network> {
+        let mut encoder = Encoder::new();
+        encoder.set_multiplier(multiplier);
+        let a = encoder.input_word(bits, meter)?;
+        let b = encoder.input_word(bits, meter)?;
+        let h = bits / 3;
+        if h == 0 {
+            return Err(invalid("toom3 proxy width"));
+        }
+        let hw = bits - 2 * h;
+        let a0 = Self::pad(&Self::slice(&a, 0, h), hw)?;
+        let a1 = Self::pad(&Self::slice(&a, h, h), hw)?;
+        let a2 = Self::slice(&a, 2 * h, hw);
+        let b0 = Self::pad(&Self::slice(&b, 0, h), hw)?;
+        let b1 = Self::pad(&Self::slice(&b, h, h), hw)?;
+        let b2 = Self::slice(&b, 2 * h, hw);
+        let sw = hw + 2;
+        let sum3 = |encoder: &mut Encoder, x: &Word, y: &Word, z: &Word| -> Result<Word> {
+            let x = Self::pad(x, sw)?;
+            let y = Self::pad(y, sw)?;
+            let z = Self::pad(z, sw)?;
+            let s = encoder.integer_add(&x, &y, meter)?;
+            let s = Self::slice(&s, 0, sw);
+            let s = encoder.integer_add(&s, &z, meter)?;
+            Ok(Self::slice(&s, 0, sw))
+        };
+        let sa = sum3(&mut encoder, &a0, &a1, &a2)?;
+        let sb = sum3(&mut encoder, &b0, &b1, &b2)?;
+        let a1s = Self::shift_left(&a1, 1, sw)?;
+        let a2s = Self::shift_left(&a2, 2, sw)?;
+        let b1s = Self::shift_left(&b1, 1, sw)?;
+        let b2s = Self::shift_left(&b2, 2, sw)?;
+        let a0p = Self::pad(&a0, sw)?;
+        let b0p = Self::pad(&b0, sw)?;
+        let s2a = encoder.integer_add(&a0p, &a1s, meter)?;
+        let s2a = Self::slice(&s2a, 0, sw);
+        let s2a = encoder.integer_add(&s2a, &a2s, meter)?;
+        let s2a = Self::slice(&s2a, 0, sw);
+        let s2b = encoder.integer_add(&b0p, &b1s, meter)?;
+        let s2b = Self::slice(&s2b, 0, sw);
+        let s2b = encoder.integer_add(&s2b, &b2s, meter)?;
+        let s2b = Self::slice(&s2b, 0, sw);
+        // Four of the five Toom-3 pointwise products (0, 1, 2, infinity).
+        let _p0 = encoder.multiply(&a0, &b0, meter)?;
+        let _p1 = encoder.multiply(&sa, &sb, meter)?;
+        let _p2 = encoder.multiply(&s2a, &s2b, meter)?;
+        let _pinf = encoder.multiply(&a2, &b2, meter)?;
+        encoder.finish(meter)
+    }
+
+    fn karatsuba_mul(
+        &mut self,
+        a: &Word,
+        b: &Word,
+        base: usize,
+        split: (usize, usize),
+        meter: &Meter,
+    ) -> Result<Word> {
         if a.width() == 0 || a.width() != b.width() {
             return Err(invalid("karatsuba recursion width"));
         }
         let w = a.width();
         // Base case: schoolbook keeps the leaf gadgets at arity <= 5.
-        if w <= 8 {
+        if w <= base {
             return self.schoolbook_multiply(a, b, meter);
         }
-        let h = w / 2;
+        let mut h = (w * split.0 / split.1).max(1);
+        if h >= w {
+            h = w / 2;
+        }
         let hw = w - h;
         // a = a0 + 2^h a1, with a0 zero-padded to the high-half width.
         let a0 = Self::pad(&Self::slice(a, 0, h), hw)?;
         let a1 = Self::slice(a, h, hw);
         let b0 = Self::pad(&Self::slice(b, 0, h), hw)?;
         let b1 = Self::slice(b, h, hw);
-        let z0 = self.karatsuba_mul(&a0, &b0, meter)?;
-        let z2 = self.karatsuba_mul(&a1, &b1, meter)?;
+        let z0 = self.karatsuba_mul(&a0, &b0, base, split, meter)?;
+        let z2 = self.karatsuba_mul(&a1, &b1, base, split, meter)?;
         let sa = self.integer_add(&a0, &a1, meter)?;
         let sb = self.integer_add(&b0, &b1, meter)?;
-        let z1p = self.karatsuba_mul(&sa, &sb, meter)?;
+        let z1p = self.karatsuba_mul(&sa, &sb, base, split, meter)?;
         // z1 = (a0+a1)(b0+b1) - z0 - z2, via a two's-complement add in W bits.
         let big_w = 2 * w + 2;
         let z0p = Self::pad(&z0, big_w)?;

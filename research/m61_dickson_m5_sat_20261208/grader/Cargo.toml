@@ -1,0 +1,15 @@
+[package]
+name = "e40-m5-truth-grader"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+e40-m5-selector-sat = { path = "../generator" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+
+[profile.release]
+codegen-units = 1
+lto = "thin"

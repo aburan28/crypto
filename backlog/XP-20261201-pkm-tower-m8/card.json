@@ -1,0 +1,109 @@
+{
+  "schema": "backlog.card/v1",
+  "id": "XP-20261201-pkm-tower-m8",
+  "title": "PKM/Kummer T2 tower at m >= 8: the D(8,3) = 9 versus >= 10 dichotomy",
+  "created": "2026-12-01",
+  "authors": [
+    "verified-tooling survey lane"
+  ],
+  "status": "draft",
+  "status_note": "Draft, feasibility probe 2026-12-01/02: NO-GO on a 48 GiB host. The deciding degree-8 F4 round died at 99.6 GiB in the only recorded attempt (msolve 0.6.5, 398,409 degree-8 pairs); the native projection is 133–146 GB. A deciding run needs >=128 GiB (256 recommended). Measured N=15 control: 332.7 s, 3.79 GiB, D=7, reproducing the committed control; N=21 probes reached three degree-7 rounds at ~7 GiB and were killed before degree 8. Item-03's '5 GB degree-8 rounds' is m=4 N=20, not m=3 N=21. Report: research/pkm_tower_m8_20261201/REPORT.md.",
+  "blocked_on": [
+    "hw:>=128 GiB RAM (256 GiB recommended; >=192 GiB for one native f4_fp_tower process)",
+    "note:The N=21 degree-8 round needs ~100 GiB measured; a 48 GiB host cannot decide the cell."
+  ],
+  "links": {
+    "lead": "research/summation_polynomial_alternatives_20261130/ADDENDUM_lab_thesaurus_20261201.md",
+    "notes": [
+      "research/pkm_tower_m8_20261201/README.md",
+      "research/pkm_tower_m8_20261201/REPORT.md",
+      "research/ic_next10_20261014/03-pkm-degree/README.md",
+      "research/pkm_m3_n21_msolve_20261018/RESULTS.md"
+    ]
+  },
+  "question": "At m = 8, does the Kummer T2 tower's solving degree D(8,3) equal 9 (exponent about 0.43, which would beat rho) or at least 10 (exponent >= 0.65)?",
+  "decision_value": "The thesaurus's prime-field section ranks this first among its open leads and calls it one of the two remaining exponent-level questions for prime fields. A positive sparse relation-finder panel with the whole-call floor charged (log_B p in {7,8,9}) and gamma_LCB < 3.5 would reopen prime-field IC; the kill criterion is gamma_LCB >= 3.5.",
+  "protocol": {
+    "path": null,
+    "blob": null
+  },
+  "code": {
+    "repo": "crypto",
+    "commit": null,
+    "branch": "main",
+    "build": [
+      [
+        "cargo",
+        "build",
+        "--release",
+        "--bin",
+        "pkm_tower_pilot"
+      ]
+    ]
+  },
+  "resources": {
+    "cpus": 8,
+    "ram_gb": 256,
+    "disk_gb": 64,
+    "gpu": null,
+    "est_core_hours": null,
+    "est_wall_hours": null,
+    "notes": "Not estimated: the thesaurus records the m = 3, N = 18 run at 96% of 14 GB and says N = 21 needs a bigger machine. A 256 GB host is the planning assumption."
+  },
+  "run": {
+    "argv": [
+      "target/release/pkm_tower_pilot",
+      "--m",
+      "8",
+      "--out",
+      "{out}"
+    ],
+    "env": {
+      "RAYON_NUM_THREADS": "1"
+    },
+    "timeout_per_shard_s": 86400
+  },
+  "shards": {
+    "count": 1,
+    "scheme": "single",
+    "params": {},
+    "stop": "all"
+  },
+  "checkpoint": {
+    "file": null,
+    "resume_flag": null
+  },
+  "outputs": {
+    "result_schema": "json",
+    "verify": [
+      "sh",
+      "-c",
+      "echo TODO: independent msolve run on the same system and a Hilbert-series check of the degree"
+    ],
+    "land": "research/pkm_tower_m8_20261201"
+  },
+  "cairn": {
+    "mode": "lab-task",
+    "space": "TBD",
+    "tasks": [
+      "XP-20261201-pkm-tower-m8"
+    ],
+    "ttl_s": 86400,
+    "env": {
+      "name": "crypto-verified-tooling",
+      "recipe": "Build from a merged commit of isogeny-labs/crypto with the Rust toolchain of that commit. No environment or task has been published by this card."
+    },
+    "exec": {
+      "cpus": 4,
+      "memory_mb": 32768,
+      "timeout_s": 86400,
+      "sandbox": "auto",
+      "publish": "runs/XP-20261201-pkm-tower-m8"
+    },
+    "notes": "Large-host run; not published to any lab.",
+    "funding": {
+      "units": 262144,
+      "rationale": "Above the seed cards because it needs a large host and decides the first ranked prime-field lead."
+    }
+  }
+}

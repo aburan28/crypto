@@ -1,0 +1,1799 @@
+# callgrind format
+version: 1
+creator: callgrind-3.26.0
+pid: 938972
+cmd:  /home/adamburan/runs/summation-groebner-20261207/rust-loop/axis-barrett-guarded-bench 1 research/summation_split_axis_barrett_guarded_20261207/run-20261208T0025Z/cases/case-22.tsv
+part: 1
+
+
+desc: I1 cache: 32768 B, 64 B, 8-way associative
+desc: D1 cache: 49152 B, 64 B, 12-way associative
+desc: LL cache: 1048576 B, 64 B, 16-way associative
+
+desc: Timerange: Basic block 0 - 66802904
+desc: Trigger: Program termination
+
+positions: line
+events: Ir Dr Dw I1mr D1mr D1mw ILmr DLmr DLmw
+summary: 160734892 26255147 11422022 2181 60183 79762 1993 778 39733
+
+
+ob=(1) /usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2
+fl=(1) ???
+fn=(228) __tunable_get_val
+0 18 4 1 2 1
+
+fn=(0) 0x00000000000232c0
+cob=(6) /home/adamburan/runs/summation-groebner-20261207/rust-loop/axis-barrett-guarded-bench
+cfi=(6) ???
+cfn=(4124) (below main)
+calls=1 0 
+0 160734892 26255147 11422022 2181 60183 79762 1993 778 39733
+
+ob=(2) /usr/lib/x86_64-linux-gnu/libc.so.6
+fl=(2) ???
+fn=(5194) 0x00000000001972e0
+0 27085 6110 0 33 0 0 10
+
+fn=(4440) 0x00000000000b4140
+0 14515 2612 2008 6 41 20 6 9 7
+cfn=(4214) 0x00000000000b23c0
+calls=784 0 
+0 47685 7596 5472 14 203 166 10 65 68
+0 2208 544 128 4 0 17 3 0 12
+cfn=(4482) 0x00000000000b22c0
+calls=106 0 
+0 3648 1144 800 2 8 12 2 5 7
+0 608 0 260 2 0 1 1 0 1
+cfn=(4938) 0x00000000000b0f30
+calls=169 0 
+0 1372 572 212 0 1
+0 2412 464 768 2 0 0 2
+cob=(3) ???
+cfi=(3) ???
+cfn=(4466) 0x0000000004cd46a0
+calls=784 0 
+0 16188 4714 3842 11 139 1077 9 5 458
+0 1536 512 256
+cfn=(4482)
+calls=784 0 
+0 30780 9358 6552 0 66 12 0 9 8
+0 712 256 30 2 0 10 0 0 2
+
+fn=(4864) free
+0 27981 9327 6995 0 18 6 0 1
+cfn=(4488) 0x00000000000b20a0
+calls=10340 0 
+0 273507 77874 54810 7 247 28 4 55
+0 11660 9325 2332 1 0 0 1
+cfn=(5626) 0x00000000000b0950
+calls=1 0 
+0 37 8 3 4 2 0 4
+0 169788 39708 10487 2 190 0 1 13
+
+fn=(4976) calloc
+0 2397 423 846 6 36 12 4
+cfn=(4214)
+calls=345 0 
+0 22820 3970 3060 36 156 119 31 37 19
+0 6266 1260 393 21 0 0 11
+cob=(3)
+cfi=(3)
+cfn=(4960) 0x0000000004cd4730
+calls=28 0 
+0 2075057 35 2074848 13 13 32279 8 2 23586
+0 7632 1005 714 18 117 49 12 19 30
+
+fn=(5632) munmap
+0 6 1 0 1 0 0 1
+
+fn=(4126) (below main)
+cfn=(4160) 0x000000000002a580
+calls=1 0 
+0 160734892 26255147 11422022 2181 60183 79762 1993 778 39733
+
+fn=(4312) 0x00000000000b0890
+0 7470 2988 0 0 3
+
+fn=(4438) realloc
+0 37015 6919 4723 5 19 14 5 0 4
+cfn=(4440)
+calls=1007 0 
+0 121664 27772 20328 43 458 1315 33 93 563
+0 3641 331
+
+fn=(4214)
+0 303951 59365 36377 27 147 160 17 26 33
+cfn=(4938)
+calls=16 0 
+0 217 91 35
+0 134547 12594 9336 26 100 254 25 27 68
+cfn=(5380) 0x00000000000b1000
+calls=1 0 
+0 140 29 23 12 3 3 8 0 1
+0 6 0 1
+cfn=(4312)
+calls=4 0 
+0 5 2
+0 16124 1273 6365 0 99 20 0 25 4
+cfn=(4938)
+calls=4012 0 
+0 25375 10679 4017 0 350 0 0 103
+0 46366 8543 10003 4 0 488 4 0 248
+cfn=(4312)
+calls=945 0 
+0 1360 544
+0 19536 0 4884 0 0 9 0 0 5
+cfn=(4312)
+calls=3868 0 
+0 6105 2442 0 0 3
+0 1493
+
+fn=(4482)
+0 3456 1152 864 0 24 3 0 0 3
+cfn=(4488)
+calls=890 0 
+0 29532 8198 6200 2 50 21 2 14 12
+0 1440 1152 288
+
+fn=(5390) 0x0000000000137f60
+0 26 6 6 3 1 1 3
+cob=(3)
+cfi=(3)
+cfn=(3882) 0x0000000004cd4710
+calls=1 0 
+0 20 5 1 2 2
+0 8 4 1
+
+fn=(5062) mmap
+0 26 4 3 2
+
+fn=(4160)
+cob=(6)
+cfi=(6)
+cfn=(4174) main
+calls=1 0 
+0 160734892 26255147 11422022 2181 60183 79762 1993 778 39733
+
+fn=(4208) malloc
+0 50512 15785 12628 0 0 10 0 0 7
+cfn=(4214)
+calls=9526 0 
+0 484720 83996 62509 19 343 649 13 79 272
+0 166427 31583 7908 0 164 3 0 63 1
+
+fn=(4488)
+0 155740 44513 35332 6 65 16 5 5 6
+cfn=(4938)
+calls=4227 0 
+0 24673 10369 3861 2 5
+0 103540 26181 20934 1 211 33 1 62 6
+cfn=(4938)
+calls=3595 0 
+0 5700 2390 883 0 8 0 0 2
+0 13386 2619 0 0 8
+
+fn=(4468) 0x0000000000197a40
+0 87160 21534 15347 7 256 1210 6 2 552
+
+fn=(4962) 0x0000000000198440
+0 2075039 26 2074848 10 9 32279 6 0 23586
+
+fn=(5380)
+0 18 0 5 1 0 1 1
+cfn=(5062)
+calls=1 0 
+0 26 4 3 2
+0 40 10 7 4 0 1 4 0 1
+cfn=(5390)
+calls=1 0 
+0 54 15 8 5 3 1 3
+0 2
+
+fn=(5626)
+0 31 7 3 3 2 0 3
+cfn=(5632)
+calls=1 0 
+0 6 1 0 1 0 0 1
+
+fn=(4938)
+0 57337 24101 9008 2 364 0 0 105
+
+ob=(3)
+fl=(3)
+fn=(4466)
+0 512 256 0 4 13 0 3 3
+cob=(2)
+cfi=(2)
+cfn=(4468)
+calls=829 0 
+0 15676 4458 3842 7 126 1077 6 2 458
+
+fn=(4960)
+0 18 9 0 3 4 0 2 2
+cob=(2)
+cfi=(2)
+cfn=(4962)
+calls=29 0 
+0 2075039 26 2074848 10 9 32279 6 0 23586
+
+fn=(3882)
+0 2 1 0 0 1
+cob=(1)
+cfi=(1)
+cfn=(228)
+calls=15 0 
+0 18 4 1 2 1
+
+ob=(6)
+fl=(6)
+fn=(4176) std::rt::lang_start_internal
+cfn=(5096) std::rt::lang_start::<()>::{closure#0}
+calls=1 0 
+0 160734892 26255147 11422022 2181 60183 79762 1993 778 39733
+
+fn=(5208) __rustc::__rust_realloc
+0 732
+cfn=(5210) __rustc::__rdl_realloc
+calls=2214 0 
+0 178424 39414 28711 48 486 1333 38 93 567
+
+fn=(5330) core::slice::sort::stable::drift::sort::<u64, <u64 as core::cmp::PartialOrd>::lt>
+0 864 153 216 17 0 12 17 0 8
+cfn=(5332) core::slice::sort::stable::quicksort::quicksort::<u64, <u64 as core::cmp::PartialOrd>::lt>
+calls=54 0 
+0 20736 3771 2547 67 0 30 63 0 15
+0 558 54 45 9 0 0 9
+cob=(2)
+cfi=(2)
+cfn=(4468)
+calls=27 0 
+0 117 9
+0 459 108 18 15 0 0 15
+cob=(2)
+cfi=(2)
+cfn=(4468)
+calls=27 0 
+0 198 54 36
+0 8469 1134 459 24 0 3 23 0 2
+
+fn=(5510) <alloc::collections::btree::map::BTreeMap<alloc::vec::Vec<u32>, alloc::collections::btree::set_val::SetValZST>>::bulk_build_from_sorted_iter::<core::iter::adapters::map::Map<alloc::vec::into_iter::IntoIter<alloc::vec::Vec<u32>>, <alloc::collections::btree::set::BTreeSet<alloc::vec::Vec<u32>>>::from_sorted_iter<alloc::vec::into_iter::IntoIter<alloc::vec::Vec<u32>>>::{closure#0}>>
+0 18 3 9 3 0 0 3
+cfn=(5070) __rustc::__rust_no_alloc_shim_is_unstable_v2
+calls=9 0 
+0 3 3
+0 9 3 3
+cfn=(5072) __rustc::__rust_alloc
+calls=9 0 
+0 442 68 44 0 5 0 0 5
+0 54 9 30 6 0 0 6
+cfn=(5512) <alloc::collections::btree::node::NodeRef<alloc::collections::btree::node::marker::Owned, alloc::vec::Vec<u32>, alloc::collections::btree::set_val::SetValZST, alloc::collections::btree::node::marker::LeafOrInternal>>::bulk_push::<alloc::collections::btree::dedup_sorted_iter::DedupSortedIter<alloc::vec::Vec<u32>, alloc::collections::btree::set_val::SetValZST, core::iter::adapters::map::Map<alloc::vec::into_iter::IntoIter<alloc::vec::Vec<u32>>, <alloc::collections::btree::set::BTreeSet<alloc::vec::Vec<u32>>>::from_sorted_iter<alloc::vec::into_iter::IntoIter<alloc::vec::Vec<u32>>>::{closure#0}>>, alloc::alloc::Global>
+calls=9 0 
+0 17764 4799 2745 70 9 46 62 8 38
+0 27 15 6
+
+fn=(5530) <alloc::collections::btree::map::entry::VacantEntry<alloc::vec::Vec<u32>, alloc::collections::btree::set_val::SetValZST>>::insert_entry
+0 6303 1368 2193 6 0 0 6
+cfn=(5532) <alloc::collections::btree::node::Handle<alloc::collections::btree::node::NodeRef<alloc::collections::btree::node::marker::Mut, alloc::vec::Vec<u32>, alloc::collections::btree::set_val::SetValZST, alloc::collections::btree::node::marker::Leaf>, alloc::collections::btree::node::marker::Edge>>::insert_recursing::<alloc::alloc::Global, <alloc::collections::btree::map::entry::VacantEntry<alloc::vec::Vec<u32>, alloc::collections::btree::set_val::SetValZST>>::insert_entry::{closure#0}>
+calls=819 0 
+0 23420 6474 5731 103 13 91 103 10 71
+0 1098 825 3 3 0 0 3
+cfn=(5070)
+calls=9 0 
+0 3 3
+0 9 3 3
+cfn=(5072)
+calls=9 0 
+0 556 74 46 0 1 0 0 1
+0 3069 1386 1122 3 0 1 3 0 1
+
+fn=(5566) <alloc::vec::Vec<(alloc::vec::Vec<u32>, u64)>>::retain_mut::<crypto_lib::cryptanalysis::f4_fp::normalise_owned::{closure#0}>
+0 13020 1218 1164 12 0 0 12
+
+fn=(5572) core::slice::sort::unstable::quicksort::quicksort::<(alloc::vec::Vec<u32>, u64), <[(alloc::vec::Vec<u32>, u64)]>::sort_unstable_by<crypto_lib::cryptanalysis::f4_fp::normalise_owned::{closure#1}>::{closure#0}>
+0 912 159 267 12 0 0 12
+cfn=(5570) crypto_lib::cryptanalysis::groebner_f4::cmp_monomial
+calls=54 0 
+0 1170 222
+0 252 108 108 3 0 0 3
+cfn=(5570)
+calls=54 0 
+0 1134 210
+0 270 180 18 3 0 0 3
+cfn=(5570)
+calls=54 0 
+0 1098 198
+0 186 18 12
+cfn=(5598) core::slice::sort::shared::pivot::median3_rec::<(alloc::vec::Vec<u32>, u64), <[(alloc::vec::Vec<u32>, u64)]>::sort_unstable_by<crypto_lib::cryptanalysis::f4_fp::normalise_owned::{closure#1}>::{closure#0}>
+calls=36 0 
+0 12408 3156 528 14 0 0 14
+0 312 150 75 3 0 0 3
+cfn=(5570)
+calls=45 0 
+0 915 165
+0 125880 25722 6462 62 0 0 51
+cfn=(5573) core::slice::sort::unstable::quicksort::quicksort::<(alloc::vec::Vec<u32>, u64), <[(alloc::vec::Vec<u32>, u64)]>::sort_unstable_by<crypto_lib::cryptanalysis::f4_fp::normalise_owned::{closure#1}>::{closure#0}>'2
+calls=90 0 
+0 374946 93186 18981 0 0 41 0 0 15
+0 285 105
+cfn=(5574) core::slice::sort::shared::smallsort::small_sort_general::<(alloc::vec::Vec<u32>, u64), <[(alloc::vec::Vec<u32>, u64)]>::sort_unstable_by<crypto_lib::cryptanalysis::f4_fp::normalise_owned::{closure#1}>::{closure#0}>
+calls=45 0 
+0 59865 15297 3180
+0 33 18 0 6 0 0 6
+cfn=(5574)
+calls=9 0 
+0 32760 8361 1542 84 0 45 84 0 3
+
+fn=(5573)
+0 852 96 336
+cfn=(5570)
+calls=36 0 
+0 732 132
+0 168 72 72
+cfn=(5570)
+calls=36 0 
+0 732 132
+0 180 120 12
+cfn=(5570)
+calls=36 0 
+0 750 138
+0 180 48 27
+cfn=(5570)
+calls=9 0 
+0 183 33
+0 34245 7014 1824
+cfn=(5573)
+calls=36 0 
+0 30453 7860 1830 0 0 20 0 0 9
+0 192 84
+cfn=(5574)
+calls=36 0 
+0 140187 35277 6933 0 0 6
+0 330 180
+cfn=(5574)
+calls=90 0 
+0 196215 49860 9777 0 0 35 0 0 15
+
+fn=(5574)
+0 1332 60 528 9 0 17 9 0 9
+cfn=(5576) core::slice::sort::shared::smallsort::sort4_stable::<(alloc::vec::Vec<u32>, u64), <[(alloc::vec::Vec<u32>, u64)]>::sort_unstable_by<crypto_lib::cryptanalysis::f4_fp::normalise_owned::{closure#1}>::{closure#0}>
+calls=144 0 
+0 21450 5598 1152 18 0 23 18 0 9
+0 336 0 48
+cfn=(5576)
+calls=144 0 
+0 21450 5598 1152 0 0 10
+0 7920 3978 1839 12 0 15 12
+cfn=(5570)
+calls=837 0 
+0 17829 3339
+0 7266 2838 1548 3 0 0 3
+cfn=(5570)
+calls=774 0 
+0 16530 3102
+0 9456 7092 1182
+cfn=(5570)
+calls=3546 0 
+0 76710 14538
+0 25227 7722 5019 15 0 21 15
+cfn=(5570)
+calls=927 0 
+0 20019 3789
+0 8169 3918 1674 6 0 0 6
+cfn=(5570)
+calls=819 0 
+0 17733 3363
+0 7488 6552 936
+cfn=(5570)
+calls=2808 0 
+0 61398 11730
+0 29991 7578 4785 12 0 0 12
+cfn=(5570)
+calls=1449 0 
+0 31281 5919
+0 4368 1914 522 3 0 0 3
+cfn=(5570)
+calls=522 0 
+0 11118 2082
+0 4017 3399 927
+cfn=(5570)
+calls=927 0 
+0 20199 3849
+0 7740 837 120 6 0 0 6
+
+fn=(5586) <alloc::vec::Vec<alloc::vec::Vec<(alloc::vec::Vec<u32>, u64)>>>::push_mut
+0 156 42 60 3 0 0 3
+cfn=(5588) <alloc::raw_vec::RawVec<[f64; 3]>>::grow_one
+calls=6 0 
+0 2260 479 388 3 5 11 3
+0 216 126 54 0 0 2
+
+fn=(5072)
+0 5793
+cfn=(5074) __rustc::__rdl_alloc
+calls=17522 0 
+0 753796 137157 83045 19 508 662 13 142 280
+
+fn=(5074)
+0 52137 5793 0 0 1
+cob=(2)
+cfi=(2)
+cfn=(4208)
+calls=17522 0 
+0 701659 131364 83045 19 507 662 13 142 280
+
+fn=(5324) __umodti3
+0 7056 504 0 9 0 0 6
+
+fn=(5334) core::slice::sort::shared::smallsort::small_sort_general_with_scratch::<u64, <u64 as core::cmp::PartialOrd>::lt>
+0 414 0 144 6 0 3 6 0 1
+cfn=(5336) core::slice::sort::shared::smallsort::sort8_stable::<u64, <u64 as core::cmp::PartialOrd>::lt>
+calls=54 0 
+0 3510 810 414 33 0 12 29 0 7
+0 90 0 18
+cfn=(5336)
+calls=54 0 
+0 3510 810 414 0 0 9 0 0 6
+0 12708 1989 1413 22 0 0 22
+
+fn=(5098) std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>
+cfn=(5100) split_domain_axis_barrett_guarded_bench::main
+calls=1 0 
+0 160734892 26255147 11422022 2181 60183 79762 1993 778 39733
+
+fn=(5128) __rustc::__rust_dealloc
+0 4953
+cfn=(5130) __rustc::__rdl_dealloc
+calls=18177 0 
+0 487926 141195 74627 14 463 34 10 69
+
+fn=(5456) <alloc::collections::btree::map::IntoIter<alloc::vec::Vec<u64>, usize>>::dying_next
+0 8535 1809 2478 15 0 0 15
+cfn=(5128)
+calls=18 0 
+0 210 60 24
+0 192 30 24
+cfn=(5128)
+calls=72 0 
+0 840 240 96
+0 777 141 138 12 0 0 12
+cfn=(5128)
+calls=63 0 
+0 735 210 84 0 2 0 0 2
+0 5142 2205 1710 9 0 2 9
+
+fn=(5552) <alloc::vec::Vec<u32> as core::clone::Clone>::clone
+0 20760 3114 6228 6 8 0 6
+cfn=(5070)
+calls=3114 0 
+0 1038 1038
+0 4152 1038 1038
+cfn=(5072)
+calls=3114 0 
+0 164634 30805 19351 6 99 36 0 0 2
+0 13494 1038 4152 9 0 0 3
+cob=(2)
+cfi=(2)
+cfn=(4468)
+calls=3114 0 
+0 13494 3114 2076 0 3
+0 8304 6228 1038
+
+fn=(5612) core::ptr::drop_glue::<alloc::vec::Vec<alloc::vec::Vec<u64>>>
+0 4218 846 444 6 85 0 6
+cfn=(5128)
+calls=414 0 
+0 64875 18877 10346 0 241 19 0 27
+0 492 42
+cfn=(5128)
+calls=6 0 
+0 911 273 167 0 1
+
+fn=(5096)
+cfn=(5098)
+calls=1 0 
+0 160734892 26255147 11422022 2181 60183 79762 1993 778 39733
+
+fn=(5206) <alloc::raw_vec::RawVecInner<_>>::reserve::do_reserve_and_handle::<alloc::alloc::Global>
+0 12636 936 1404 5 0 0 4
+cfn=(5146) <alloc::raw_vec::RawVecInner>::finish_grow
+calls=1422 0 
+0 70715 14613 12779 8 54 190 7 15 78
+0 6399 2502 1179 6 0 0 6
+cfn=(5146)
+calls=243 0 
+0 44478 9150 7164 1 33 512 1 1 234
+0 729 405 162
+
+fn=(5298) <alloc::collections::btree::map::BTreeMap<u64, alloc::collections::btree::set_val::SetValZST>>::bulk_build_from_sorted_iter::<core::iter::adapters::map::Map<alloc::vec::into_iter::IntoIter<u64>, <alloc::collections::btree::set::BTreeSet<u64>>::from_sorted_iter<alloc::vec::into_iter::IntoIter<u64>>::{closure#0}>>
+0 54 9 27 4 0 2 4
+cfn=(5070)
+calls=28 0 
+0 9 9
+0 27 9 9
+cfn=(5072)
+calls=28 0 
+0 517 87 42 0 4 1 0 0 1
+0 198 45 108 4 0 3 4 0 1
+cfn=(5300) <alloc::collections::btree::node::NodeRef<alloc::collections::btree::node::marker::Owned, u64, alloc::collections::btree::set_val::SetValZST, alloc::collections::btree::node::marker::LeafOrInternal>>::bulk_push::<alloc::collections::btree::dedup_sorted_iter::DedupSortedIter<u64, alloc::collections::btree::set_val::SetValZST, core::iter::adapters::map::Map<alloc::vec::into_iter::IntoIter<u64>, <alloc::collections::btree::set::BTreeSet<u64>>::from_sorted_iter<alloc::vec::into_iter::IntoIter<u64>>::{closure#0}>>, alloc::alloc::Global>
+calls=28 0 
+0 13951 2449 2333 51 15 35 51 0 14
+0 81 45 18 0 0 2
+
+fn=(5498) <alloc::collections::btree::set::BTreeSet<alloc::vec::Vec<u32>> as core::iter::traits::collect::FromIterator<alloc::vec::Vec<u32>>>::from_iter::<core::iter::adapters::cloned::Cloned<core::slice::iter::Iter<alloc::vec::Vec<u32>>>>
+0 21 0 12 3 0 0 3
+cfn=(5500) <alloc::vec::Vec<alloc::vec::Vec<u32>> as alloc::vec::spec_from_iter::SpecFromIter<alloc::vec::Vec<u32>, core::iter::adapters::cloned::Cloned<core::slice::iter::Iter<alloc::vec::Vec<u32>>>>>::from_iter
+calls=9 0 
+0 48125 9605 6700 22 6 26 19 5 21
+0 48 9 15 3 0 0 3
+cfn=(5510)
+calls=9 0 
+0 18317 4900 2837 79 14 46 71 13 38
+0 39 15 3 6 0 0 6
+cfn=(5506) core::slice::sort::stable::driftsort_main::<alloc::vec::Vec<u32>, <alloc::vec::Vec<u32> as core::cmp::PartialOrd>::lt, alloc::vec::Vec<alloc::vec::Vec<u32>>>
+calls=9 0 
+0 6720 2088 87 66 0 18 66 0 14
+0 3
+
+fn=(5542) <alloc::vec::Vec<u64> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<u64, core::iter::adapters::map::Map<core::iter::adapters::chain::Chain<core::slice::iter::Iter<alloc::vec::Vec<u32>>, core::slice::iter::Iter<alloc::vec::Vec<u32>>>, split_domain_axis_barrett_guarded_bench::baseline::basis::{closure#7}::{closure#0}>>>::from_iter
+0 6831 1035 1656 9 0 0 9
+cfn=(5070)
+calls=207 0 
+0 207 207
+0 828 207 207
+cfn=(5072)
+calls=207 0 
+0 36096 6081 3814 0 56 202 0 26 108
+0 6417 621 1449 9 0 0 9
+cfn=(5544) <core::iter::adapters::map::Map<core::iter::adapters::chain::Chain<core::slice::iter::Iter<alloc::vec::Vec<u32>>, core::slice::iter::Iter<alloc::vec::Vec<u32>>>, split_domain_axis_barrett_guarded_bench::baseline::basis::{closure#7}::{closure#0}> as core::iter::traits::iterator::Iterator>::fold::<(), core::iter::traits::iterator::Iterator::for_each::call<u64, <alloc::vec::Vec<u64>>::extend_trusted<core::iter::adapters::map::Map<core::iter::adapters::chain::Chain<core::slice::iter::Iter<alloc::vec::Vec<u32>>, core::slice::iter::Iter<alloc::vec::Vec<u32>>>, split_domain_axis_barrett_guarded_bench::baseline::basis::{closure#7}::{closure#0}>>::{closure#0}>::{closure#0}>
+calls=207 0 
+0 2390850 199755 18423 42 136 1605 33 0 828
+0 2691 1863 414
+
+fn=(5546) <core::ops::range::Range<usize> as core::iter::traits::iterator::Iterator>::try_fold::<(), core::iter::traits::iterator::Iterator::find::check<usize, split_domain_axis_barrett_guarded_bench::baseline::basis::{closure#8}>::{closure#0}, core::ops::control_flow::ControlFlow<usize>>
+0 19650 4455 414 6 9 0 6
+
+fn=(5560) <alloc::vec::Vec<(alloc::vec::Vec<u32>, u64)> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<(alloc::vec::Vec<u32>, u64), core::iter::adapters::cloned::Cloned<core::iter::adapters::filter::Filter<core::slice::iter::Iter<(alloc::vec::Vec<u32>, u64)>, crypto_lib::cryptanalysis::f4_fp::normalise::{closure#0}>>>>::from_iter
+0 198 0 126 6 0 0 6
+cfn=(5562) <core::iter::adapters::cloned::Cloned<core::iter::adapters::filter::Filter<core::slice::iter::Iter<(alloc::vec::Vec<u32>, u64)>, crypto_lib::cryptanalysis::f4_fp::normalise::{closure#0}>> as core::iter::traits::iterator::Iterator>::next
+calls=54 0 
+0 5643 1059 731 16 0 3 16
+0 90 54 18
+cfn=(5070)
+calls=54 0 
+0 18 18
+0 54 18 18
+cfn=(5072)
+calls=54 0 
+0 4138 656 417 0 7 5
+0 30906 5190 4170 12 0 2 12
+cfn=(5070)
+calls=3060 0 
+0 1020 1020
+0 3060 1020 1020 3 0 0 3
+cfn=(5072)
+calls=3060 0 
+0 202223 35599 22393 0 109 161 0 0 54
+0 13260 4080 3060
+cob=(2)
+cfi=(2)
+cfn=(4468)
+calls=3060 0 
+0 13260 3060 2040
+0 4485 3060 81 3 0 0 3
+cfn=(5206)
+calls=243 0 
+0 47394 9717 7569 7 33 512 7 1 234
+0 14748 3402 5154 9 0 246 9 0 132
+
+fn=(5564) crypto_lib::cryptanalysis::f4_fp::normalise_owned
+0 270 0 180 3 0 0 2
+cfn=(5566)
+calls=54 0 
+0 13020 1218 1164 12 0 0 12
+0 252 54 72 3 0 0 2
+cfn=(5578) <alloc::vec::Vec<(alloc::vec::Vec<u32>, u64)>>::dedup_by::<crypto_lib::cryptanalysis::f4_fp::normalise_owned::{closure#2}>
+calls=54 0 
+0 39383 10372 1182 49 3 0 15
+0 4626 1236 18 27 6 0 23 5
+cfn=(5580) crypto_lib::cryptanalysis::f4_fp::scale_monic
+calls=54 0 
+0 22584 1506 1344 65 0 0 51
+0 306 180 54 6 3 0 6 3
+cfn=(5568) core::slice::sort::unstable::ipnsort::<(alloc::vec::Vec<u32>, u64), <[(alloc::vec::Vec<u32>, u64)]>::sort_unstable_by<crypto_lib::cryptanalysis::f4_fp::normalise_owned::{closure#1}>::{closure#0}>
+calls=54 0 
+0 615864 148065 31371 215 3 86 204 3 18
+0 18
+
+fn=(5590) core::ptr::drop_glue::<alloc::vec::Vec<(alloc::vec::Vec<u32>, u64)>>
+0 10614 2130 1128 6 0 0 6
+cfn=(5128)
+calls=1038 0 
+0 135734 38666 21176 0 26
+0 1254 126 0 3 0 0 3
+cfn=(5128)
+calls=18 0 
+0 2070 600 387 0 6 0 0 2
+
+fn=(5210)
+0 16104 4392 3660 0 9 4
+cob=(2)
+cfi=(2)
+cfn=(4438)
+calls=2214 0 
+0 162320 35022 25051 48 477 1329 38 93 567
+
+fn=(5320) split_domain_axis_barrett_guarded_bench::baseline::basis
+0 66 3 27 6 3 2 6
+cfn=(5322) crypto_lib::cryptanalysis::challenge_ladder::is_prime_u64
+calls=3 0 
+0 13962 1137 600 55 2 6 52
+0 2313 462 24 6 43 0 6
+cfn=(5326) <alloc::collections::btree::set::BTreeSet<u64> as core::iter::traits::collect::FromIterator<u64>>::from_iter::<core::iter::adapters::copied::Copied<core::slice::iter::Iter<u64>>>
+calls=9 0 
+0 48219 8337 6232 221 28 107 215 0 59
+0 27 9 9
+cfn=(5338) <alloc::collections::btree::map::BTreeMap<u64, alloc::collections::btree::set_val::SetValZST> as core::ops::drop::Drop>::drop
+calls=9 0 
+0 9972 1251 324 33 0 0 33
+0 2778 774 6 9 126 0 9 126
+cfn=(5340) <alloc::raw_vec::RawVecInner>::try_allocate_in
+calls=3 0 
+0 246 48 39 8 4 0 8
+0 33 9 12 3 0 0 3
+cfn=(5342) <alloc::vec::Vec<usize>>::extend_with
+calls=3 0 
+0 111 21 21 15 0 0 13
+0 16287 3807 1137 27 136 0 19 129
+cfn=(5344) <u64 as alloc::vec::spec_from_elem::SpecFromElem>::from_elem::<alloc::alloc::Global>
+calls=3 0 
+0 742 80 342 42 3 48 26 2 43
+0 20928 5040 468 36 4 0 32
+cfn=(5344)
+calls=9 0 
+0 2078323 591 2075248 59 41 32290 48 4 23578
+0 131229969 20780688 8346870 78 8293 42367 78 14 13824
+cfn=(5128)
+calls=9 0 
+0 994 296 168 8 77 15 4 4
+0 21 6 3 3 0 0 1
+cfn=(5128)
+calls=3 0 
+0 515 147 82 0 3
+0 1991550 331998 222 12 41485 12 12 113
+cfn=(5344)
+calls=207 0 
+0 44305 8431 6680 8 328 155 7 52 14
+0 12834 2484 828 6 263 0 6 19
+cfn=(5440) <alloc::vec::Vec<alloc::vec::Vec<u64>>>::push_mut
+calls=207 0 
+0 13715 3990 2899 42 299 273 42 49 113
+0 642 213 3 3 0 0 3
+cfn=(5444) split_domain_axis_barrett_guarded_bench::baseline::staircase
+calls=3 0 
+0 773903 178004 119454 334 426 960 317 152 467
+0 15 6 3 3 0 0 3
+cfn=(5496) split_domain_axis_barrett_guarded_bench::baseline::corners
+calls=3 0 
+0 850427 201059 66627 450 46 200 438 35 151
+0 45 9 18 3 0 3 3
+cfn=(5540) <alloc::vec::Vec<alloc::vec::Vec<u64>> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<alloc::vec::Vec<u64>, core::iter::adapters::map::Map<core::slice::iter::Iter<alloc::vec::Vec<u64>>, split_domain_axis_barrett_guarded_bench::baseline::basis::{closure#7}>>>::from_iter
+calls=3 0 
+0 2450304 211417 27976 78 193 1857 69 27 958
+0 2094 6 624 3 0 0 3
+cfn=(5546)
+calls=207 0 
+0 19650 4455 414 6 9 0 6
+0 6003 2070 1449 9 0 61 9
+cfn=(5548) crypto_lib::gcd::int::inv_mod_u64
+calls=207 0 
+0 33240 207 0 9 0 0 9
+0 19448124 4116000 585630 27 7291 4 27
+cfn=(5550) alloc::boxed::box_new_uninit
+calls=3 0 
+0 153 36 18 0 15 3
+0 30 0 15
+cfn=(5550)
+calls=15 0 
+0 765 180 90
+0 72 18 18
+cfn=(5552)
+calls=18 0 
+0 1782 396 306 15 13 0 9
+0 46248 16326 1182 23 257 4 15
+cfn=(5552)
+calls=1020 0 
+0 224094 45979 33577 6 97 36 0 0 2
+0 10200 3060 4080 3 0 0 3
+cfn=(5554) <alloc::vec::Vec<(alloc::vec::Vec<u32>, u64)>>::push_mut
+calls=1020 0 
+0 73806 20723 14901 42 107 309 34 7 83
+0 1200 90 18 3 0 0 3
+cfn=(5558) crypto_lib::cryptanalysis::f4_fp::normalise
+calls=18 0 
+0 1037324 230674 82344 442 164 1015 377 12 438
+0 54 0 18
+cfn=(5586)
+calls=18 0 
+0 2632 647 502 6 5 13 6
+0 90 18 36 3 0 0 3
+cfn=(5590)
+calls=18 0 
+0 149672 41522 22691 9 32 0 9 2
+0 102 12 33 3 0 3 3 0 3
+cfn=(5612)
+calls=3 0 
+0 31978 9192 4945 6 65 19 6 5
+0 6 0 3
+cfn=(5614) core::ptr::drop_glue::<alloc::vec::Vec<alloc::vec::Vec<u32>>>
+calls=3 0 
+0 3719 1057 576 9 15 0 9
+0 6 0 3
+cfn=(5614)
+calls=3 0 
+0 39623 11175 6150 0 43 0 0 3
+0 6 0 3
+cfn=(5612)
+calls=3 0 
+0 38518 10846 6012 0 262 0 0 22
+0 21 9 3 3 0 0 3
+cfn=(5128)
+calls=3 0 
+0 422 126 59 6 5 0 6 1
+0 12 6
+
+fn=(5326)
+0 153 9 63 6 0 0 6
+cfn=(5070)
+calls=27 0 
+0 9 9
+0 36 9 9
+cfn=(5072)
+calls=27 0 
+0 496 86 41 0 3 1 0 0 1
+0 90 9 9 3 0 0 3
+cob=(2)
+cfi=(2)
+cfn=(4468)
+calls=27 0 
+0 585 144 117 0 4 15 0 0 15
+0 99 0 45
+cfn=(5298)
+calls=27 0 
+0 14837 2653 2537 59 19 43 59 0 16
+0 144 72 9 9 2 0 9
+cfn=(5328) core::slice::sort::stable::driftsort_main::<u64, <u64 as core::cmp::PartialOrd>::lt, alloc::vec::Vec<u64>>
+calls=27 0 
+0 31761 5346 3402 144 0 48 138 0 27
+0 9
+
+fn=(5342)
+0 111 21 21 15 0 0 13
+
+fn=(5344)
+0 1971 219 876 6 12 12 6
+cfn=(5070)
+calls=219 0 
+0 219 219
+0 657 219 219 0 20
+cfn=(5346) __rustc::__rust_alloc_zeroed
+calls=219 0 
+0 2118552 7569 2080518 100 340 32459 72 58 23635
+0 1971 876 657 3 0 22 3
+
+fn=(5440)
+0 1692 432 639 3 24 0 3
+cfn=(5442) <alloc::raw_vec::RawVec<[u64; 3]>>::grow_one
+calls=18 0 
+0 9539 2109 1639 36 275 192 36 49 84
+0 2484 1449 621 3 0 81 3 0 29
+
+fn=(5506)
+0 90 0 24 12 0 3 12 0 3
+cfn=(5508) core::slice::sort::stable::drift::sort::<alloc::vec::Vec<u32>, <alloc::vec::Vec<u32> as core::cmp::PartialOrd>::lt>
+calls=9 0 
+0 6600 2067 63 51 0 15 51 0 11
+0 30 21 0 3 0 0 3
+
+fn=(5536) <alloc::collections::btree::map::IntoIter<alloc::vec::Vec<u32>, alloc::collections::btree::set_val::SetValZST>>::dying_next
+0 14010 2991 3942 15 0 0 14
+cfn=(5128)
+calls=18 0 
+0 674 200 103 0 3 0 0 3
+0 21 0 3
+cfn=(5128)
+calls=9 0 
+0 105 30 12
+0 78 15 6
+cfn=(5128)
+calls=18 0 
+0 210 60 24
+0 987 186 132 12 0 0 12
+cfn=(5128)
+calls=162 0 
+0 2610 738 342 0 2
+0 8550 3549 2898 9 0 0 9
+
+fn=(5538) <&mut split_domain_axis_barrett_guarded_bench::baseline::corners::{closure#0} as core::ops::function::FnMut<(&alloc::vec::Vec<u32>,)>>::call_mut
+0 6360 1383 2487 6 0 0 6
+cfn=(5128)
+calls=279 0 
+0 9765 2790 1116
+0 3813 1887 537 3 0 0 3
+cfn=(5070)
+calls=537 0 
+0 537 537
+0 1611 537 537
+cfn=(5072)
+calls=537 0 
+0 21480 3759 1611
+0 3759 1074 537
+cob=(2)
+cfi=(2)
+cfn=(4468)
+calls=537 0 
+0 6981 1611 1074
+0 164064 36885 795 12 0 0 12
+cfn=(5128)
+calls=258 0 
+0 9030 2580 1032
+0 2742 1932 0 3 0 0 3
+
+fn=(5544)
+0 2390850 199755 18423 42 136 1605 33 0 828
+
+fn=(5562)
+0 936 270 180 12 0 0 12
+cfn=(5070)
+calls=54 0 
+0 18 18
+0 72 18 18 1 0 0 1
+cfn=(5072)
+calls=54 0 
+0 4041 645 407 0 0 3
+0 216 36 18
+cob=(2)
+cfi=(2)
+cfn=(4468)
+calls=54 0 
+0 234 54 36
+0 126 18 72 3 0 0 3
+
+fn=(5568)
+0 414 144 162 6 3 0 6 3
+cfn=(5570)
+calls=54 0 
+0 1098 198 0 13 0 0 13
+0 324 108 36 3 0 0 3
+cfn=(5570)
+calls=54 0 
+0 1206 234
+0 396 126 0 6 0 0 6
+cfn=(5572)
+calls=54 0 
+0 612426 147255 31173 187 0 86 176 0 18
+
+fn=(5578)
+0 14640 5154 1182 22 3 0 9
+cob=(2)
+cfi=(2)
+cfn=(5194)
+calls=3060 0 
+0 22559 5092 0 23 0 0 2
+0 2184 126 0 4 0 0 4
+
+fn=(4124)
+cob=(2)
+cfi=(2)
+cfn=(4126)
+calls=1 0 
+0 160734892 26255147 11422022 2181 60183 79762 1993 778 39733
+
+fn=(5070)
+0 6012 6012
+
+fn=(5146)
+0 12636 468 2808 6 1 0 6
+cfn=(5208)
+calls=1422 0 
+0 51995 11805 8567 2 53 190 1 15 78
+0 11088 2523 2517 6 3 0 6
+cfn=(5208)
+calls=549 0 
+0 88375 19103 13937 19 135 722 11 8 288
+0 375 3 3 3 0 0 3
+cfn=(5070)
+calls=9 0 
+0 3 3
+0 9 3 3
+cfn=(5072)
+calls=9 0 
+0 588 113 95 0 4 11
+0 4806 1011 1179 9 9 0 9 2
+cfn=(5208)
+calls=243 0 
+0 38786 8506 6207 27 298 421 26 70 201
+0 243 27 27 3 0 0 3
+cfn=(5070)
+calls=81 0 
+0 27 27
+0 81 27 27
+cfn=(5072)
+calls=81 0 
+0 2925 507 298 0 9 5 0 4 5
+0 1242 540 324
+
+fn=(5346)
+0 219
+cfn=(5348) __rustc::__rdl_alloc_zeroed
+calls=657 0 
+0 2118333 7569 2080518 100 340 32459 72 58 23635
+
+fn=(5548)
+0 33240 207 0 9 0 0 9
+
+fn=(5554)
+0 8358 2139 3159 3 3 0 3
+cfn=(5556) <alloc::raw_vec::RawVec<[usize; 4]>>::grow_one
+calls=99 0 
+0 52188 11444 8682 36 104 213 28 7 54
+0 13260 7140 3060 3 0 96 3 0 29
+
+fn=(5582) crypto_lib::cryptanalysis::f4_fp::invmod
+0 486 72 144 9 0 0 9
+cfn=(5584) __udivti3
+calls=54 0 
+0 198 18 0 6 0 0 6
+0 4644 126 0 12 0 0 12
+
+fn=(5322)
+0 3924 504 528 36 0 6 36
+cfn=(5324)
+calls=1296 0 
+0 6048 432
+0 2664 72 72 3 2 0 3
+cfn=(5324)
+calls=216 0 
+0 1008 72 0 9 0 0 6
+0 318 57 0 7 0 0 7
+
+fn=(5348)
+0 4161 876 657 6 18 0 6
+cob=(2)
+cfi=(2)
+cfn=(4976)
+calls=657 0 
+0 2114172 6693 2079861 94 322 32459 66 58 23635
+
+fn=(5446) <alloc::collections::btree::map::entry::Entry<alloc::vec::Vec<u64>, usize>>::or_insert
+0 9471 2568 3165 3 0 0 3
+cfn=(5448) <alloc::collections::btree::node::Handle<alloc::collections::btree::node::NodeRef<alloc::collections::btree::node::marker::Mut, alloc::vec::Vec<u64>, usize, alloc::collections::btree::node::marker::Leaf>, alloc::collections::btree::node::marker::Edge>>::insert_recursing::<alloc::alloc::Global, <alloc::collections::btree::map::entry::VacantEntry<alloc::vec::Vec<u64>, usize>>::insert_entry::{closure#0}>
+calls=783 0 
+0 29160 8143 7278 82 21 155 80 16 98
+0 2100 1503 24 6 0 4 6 0 4
+cfn=(5070)
+calls=72 0 
+0 24 24
+0 72 24 24
+cfn=(5072)
+calls=72 0 
+0 1468 254 130 0 10 8 0 3 6
+0 4299 1911 453 3 0 11 3 0 7
+
+fn=(5532)
+0 5130 840 1968 9 0 0 9
+cob=(2)
+cfi=(2)
+cfn=(4468)
+calls=63 0 
+0 582 186 144 0 0 1
+0 2853 1080 846 9 0 34 9 0 27
+cfn=(5070)
+calls=99 0 
+0 33 33
+0 18 12 9
+cfn=(5070)
+calls=9 0 
+0 3 3
+0 108 36 36
+cfn=(5072)
+calls=108 0 
+0 5117 870 547 0 13 6 0 10 4
+0 900 180 180 6 0 6 6 0 6
+cob=(2)
+cfi=(2)
+cfn=(4468)
+calls=108 0 
+0 792 216 144 0 0 35 0 0 25
+0 1533 387 354 15 0 9 15 0 9
+cfn=(5070)
+calls=9 0 
+0 3 3
+0 9 3 3 3 0 0 3
+cfn=(5072)
+calls=9 0 
+0 120 21 9
+0 87 15 24 6 0 0 6
+cob=(2)
+cfi=(2)
+cfn=(4468)
+calls=9 0 
+0 66 18 12
+0 45 9 9 3 0 0 3
+cob=(2)
+cfi=(2)
+cfn=(4468)
+calls=9 0 
+0 36 9 6
+0 342 90 78 24 0 0 24
+cfn=(5070)
+calls=18 0 
+0 6 6
+0 18 6 6 3 0 0 3
+cfn=(5072)
+calls=18 0 
+0 240 42 18
+0 3507 1962 921 12 0 0 12
+cob=(2)
+cfi=(2)
+cfn=(4468)
+calls=27 0 
+0 246 78 60
+0 108 36 36
+cob=(2)
+cfi=(2)
+cfn=(4468)
+calls=27 0 
+0 138 36 24
+0 1380 297 297 13 0 0 13
+
+fn=(5558)
+0 306 0 144 6 0 0 6
+cfn=(5560)
+calls=54 0 
+0 340497 67953 46797 56 149 929 56 1 420
+0 90 18 18
+cfn=(5564)
+calls=54 0 
+0 696323 162631 35385 380 15 86 315 11 18
+0 108 72
+
+fn=(5570)
+0 322707 61173 0 13 0 0 13
+
+fn=(5598)
+0 276 0 108 6 0 0 6
+cfn=(5599) core::slice::sort::shared::pivot::median3_rec::<(alloc::vec::Vec<u32>, u64), <[(alloc::vec::Vec<u32>, u64)]>::sort_unstable_by<crypto_lib::cryptanalysis::f4_fp::normalise_owned::{closure#1}>::{closure#0}>'2
+calls=36 0 
+0 2976 768 120 8 0 0 8
+0 84 12 12
+cfn=(5599)
+calls=36 0 
+0 3156 828 120
+0 108 12 12
+cfn=(5599)
+calls=36 0 
+0 3012 780 120
+0 120 96 12
+cfn=(5570)
+calls=36 0 
+0 732 132
+0 144 84 12
+cfn=(5570)
+calls=36 0 
+0 732 132
+0 168 96 12
+cfn=(5570)
+calls=36 0 
+0 732 132
+0 168 84
+
+fn=(5599)
+0 792 288 288 6 0 0 6
+cfn=(5570)
+calls=108 0 
+0 2250 414
+0 432 252 36 2 0 0 2
+cfn=(5570)
+calls=108 0 
+0 2250 414
+0 504 288 36
+cfn=(5570)
+calls=108 0 
+0 2412 468
+0 504 252
+
+fn=(4174)
+cfn=(4176)
+calls=1 0 
+0 160734892 26255147 11422022 2181 60183 79762 1993 778 39733
+
+fn=(5130)
+0 4953 4953 0 0 6
+cob=(2)
+cfi=(2)
+cfn=(4864)
+calls=18177 0 
+0 482973 136242 74627 14 457 34 10 69
+
+fn=(5332)
+0 342 36 144 3 0 6 3 0 1
+cfn=(5334)
+calls=54 0 
+0 20232 3609 2403 61 0 24 57 0 14
+0 162 126 0 3 0 0 3
+
+fn=(5338)
+0 6030 549 99 15 0 0 15
+cfn=(5128)
+calls=108 0 
+0 1260 360 144
+0 1890 90 9 15 0 0 15
+cfn=(5128)
+calls=27 0 
+0 315 90 36
+0 162 72 0 3 0 0 3
+cfn=(5128)
+calls=27 0 
+0 315 90 36
+
+fn=(5442)
+0 1620 216 324 6 0 2 6
+cfn=(5146)
+calls=324 0 
+0 46058 9715 7504 36 316 426 35 76 206
+0 972 540 216
+
+fn=(5454) <alloc::vec::Vec<alloc::vec::Vec<u64>> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<alloc::vec::Vec<u64>, core::iter::adapters::map::Map<core::iter::adapters::filter::Filter<alloc::collections::btree::map::Iter<alloc::vec::Vec<u64>, usize>, split_domain_axis_barrett_guarded_bench::blocked::staircase::{closure#0}>, split_domain_axis_barrett_guarded_bench::blocked::staircase::{closure#1}>>>::from_iter
+0 2736 0 1596 3 0 0 3
+cfn=(5452) <alloc::collections::btree::map::Iter<alloc::vec::Vec<u64>, usize> as core::iter::traits::iterator::Iterator>::next
+calls=684 0 
+0 9621 1845 1824
+0 144 0 72
+cfn=(5452)
+calls=216 0 
+0 2304 576 360
+0 4827 1377 63 6 0 0 6
+cfn=(5070)
+calls=63 0 
+0 21 21
+0 84 21 21
+cfn=(5072)
+calls=63 0 
+0 1255 228 118 0 2 1
+0 231 63 42 3 0 0 3
+cob=(2)
+cfi=(2)
+cfn=(4468)
+calls=63 0 
+0 267 63 42
+0 228 228 228
+cfn=(5070)
+calls=684 0 
+0 228 228
+0 684 228 228
+cfn=(5072)
+calls=684 0 
+0 10920 1980 906 2 12 0 2 4
+0 20298 3285 3333 27 0 5 21 0 4
+cfn=(5070)
+calls=1179 0 
+0 393 393
+0 1179 393 393
+cfn=(5072)
+calls=1179 0 
+0 59428 10679 6510 0 34 66 0 21 35
+0 5895 1965 1179 3 0 0 3
+cob=(2)
+cfi=(2)
+cfn=(4468)
+calls=1179 0 
+0 4701 1179 786
+0 2271 786 51
+cfn=(5206)
+calls=153 0 
+0 26899 5839 4444 13 53 188 11 15 78
+0 9624 3510 2463 12 0 77 6 0 9
+
+fn=(5512)
+0 8235 2883 2043 21 3 38 17 2 32
+cob=(2)
+cfi=(2)
+cfn=(5194)
+calls=612 0 
+0 4526 1018 0 10 0 0 8
+0 1578 246 210 6 0 0 6
+cfn=(5070)
+calls=9 0 
+0 3 3
+0 9 3 3
+cfn=(5072)
+calls=9 0 
+0 120 21 9
+0 48 6 27 3 0 0 3
+cfn=(5070)
+calls=9 0 
+0 3 3
+0 24 12 24
+cfn=(5070)
+calls=36 0 
+0 12 12
+0 45 15 15 3 0 0 1
+cfn=(5072)
+calls=45 0 
+0 1955 300 185 0 6 0 0 6
+0 651 90 141 21 0 8 21 0 6
+cfn=(5128)
+calls=9 0 
+0 483 148 88
+0 72 39 0 6 0 0 6
+
+fn=(5534) <alloc::vec::Vec<alloc::vec::Vec<u32>> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<alloc::vec::Vec<u32>, core::iter::adapters::filter::Filter<alloc::collections::btree::set::IntoIter<alloc::vec::Vec<u32>>, split_domain_axis_barrett_guarded_bench::baseline::corners::{closure#0}>>>::from_iter
+0 57 3 27 6 0 0 6
+cfn=(5536)
+calls=3 0 
+0 210 45 51 27 0 0 26
+0 51 12 12 3 0 0 3
+cfn=(5538)
+calls=3 0 
+0 1485 384 66 24 0 0 24
+0 15 9 3 3 0 0 3
+cfn=(5070)
+calls=3 0 
+0 3 3
+0 9 3 3
+cfn=(5072)
+calls=3 0 
+0 539 96 61 0 0 1
+0 84 15 42 9 0 0 9
+cfn=(5536)
+calls=3 0 
+0 132 39 42
+0 75 0 30
+cfn=(5536)
+calls=15 0 
+0 660 195 210
+0 774 0 258
+cfn=(5536)
+calls=258 0 
+0 14385 4074 3873 9 0 0 9
+0 4923 1095 1092 3 0 0 3
+cfn=(5538)
+calls=273 0 
+0 228657 54591 9660
+0 2352 258 258
+cfn=(5128)
+calls=258 0 
+0 38006 10840 5988 0 2 0 0 1
+0 378 45 33 3 0 0 3
+cfn=(5206)
+calls=3 0 
+0 1625 354 260 0 1 2
+0 183 48 66 6 0 1 6
+cfn=(5536)
+calls=3 0 
+0 84 36 27
+0 51 33 6 6 0 3 6 0 1
+
+fn=(5576)
+0 1920 672 864 6 0 12 6 0 9
+cfn=(5570)
+calls=288 0 
+0 6342 1218
+0 1248 576 96
+cfn=(5570)
+calls=288 0 
+0 6378 1230
+0 2304 768 288 6 0 0 6
+cfn=(5570)
+calls=288 0 
+0 6270 1194
+0 960 672 192
+cfn=(5570)
+calls=288 0 
+0 6378 1230
+0 1920 864 96 6 0 0 6
+cfn=(5570)
+calls=288 0 
+0 6396 1236
+0 2784 1536 768 0 0 21
+
+fn=(5580)
+0 270 18 144 6 0 0 6
+cfn=(5582)
+calls=54 0 
+0 5328 216 144 27 0 0 27
+0 306 72 18 9 0 0 9
+cfn=(5584)
+calls=54 0 
+0 198 18
+0 16482 1182 1038 23 0 0 9
+
+fn=(5584)
+0 396 36 0 6 0 0 6
+
+fn=(5588)
+0 90 12 18 3 0 0 3
+cfn=(5146)
+calls=18 0 
+0 2116 437 358 0 5 11
+0 54 30 12
+
+fn=(5614)
+0 2328 468 255 9 7 0 9
+cfn=(5128)
+calls=225 0 
+0 40021 11519 6354 0 48 0 0 3
+0 303 42
+cfn=(5128)
+calls=6 0 
+0 690 203 117 0 3
+
+fn=(5100)
+cfn=(5320)
+calls=1 0 
+0 52982056 8749596 3215681 723 17651 17443 667 63 15743
+cfn=(5320)
+calls=1 0 
+0 53878688 8753195 4103503 728 21027 31166 650 357 11768
+cfn=(5320)
+calls=1 0 
+0 53874148 8752356 4102838 730 21505 31153 676 358 12222
+
+fn=(5300)
+0 7245 1170 1350 16 0 12 16 0 2
+cfn=(5070)
+calls=27 0 
+0 9 9
+0 27 9 9 3 0 0 3
+cfn=(5072)
+calls=27 0 
+0 496 86 41 0 1 1 0 0 1
+0 117 9 72 3 0 3 3 0 3
+cfn=(5070)
+calls=27 0 
+0 9 9
+0 27 27 27
+cfn=(5070)
+calls=81 0 
+0 27 27
+0 108 36 36
+cfn=(5072)
+calls=108 0 
+0 3330 572 330 8 14 12 8 0 4
+0 1467 171 315 10 0 6 10 0 4
+cfn=(5128)
+calls=28 0 
+0 315 90 36
+0 297 72 63 9 0 0 9
+cob=(2)
+cfi=(2)
+cfn=(4468)
+calls=27 0 
+0 117 9
+0 90 18 18 2 0 0 2
+cob=(2)
+cfi=(2)
+cfn=(4468)
+calls=27 0 
+0 108 27 18 0 0 1
+0 162 108 18
+
+fn=(5328)
+0 270 0 81 12 0 3 11 0 2
+cfn=(5330)
+calls=27 0 
+0 31401 5283 3321 132 0 45 127 0 25
+0 90 63
+
+fn=(5336)
+0 7020 1620 828 33 0 21 29 0 13
+
+fn=(5340)
+0 66 3 18 5 0 0 5
+cfn=(5070)
+calls=9 0 
+0 3 3
+0 51 21 12 3 0 0 3
+cfn=(5072)
+calls=9 0 
+0 120 21 9 0 4
+0 6
+
+fn=(5444)
+0 3792 627 444 12 14 0 12
+cfn=(5070)
+calls=207 0 
+0 207 207
+0 621 207 207
+cfn=(5072)
+calls=207 0 
+0 42420 7660 4755 2 61 67 2 31 17
+0 2277 207 414 3 0 0 3
+cob=(2)
+cfi=(2)
+cfn=(4468)
+calls=207 0 
+0 2277 621 414 0 123
+0 34104 6960 18 15 0 0 15
+cfn=(5446)
+calls=3 0 
+0 385 91 74 12 6 6 12 1 2
+0 612 0 204
+cfn=(5446)
+calls=204 0 
+0 31490 9489 7948 82 15 117 80 13 72
+0 3168 648 1674 15 0 0 15
+cfn=(5452)
+calls=3 0 
+0 162 27 24 21 0 0 21
+0 57 15 18 3 0 0 3
+cfn=(5452)
+calls=3 0 
+0 96 24 15
+0 408 0 204
+cfn=(5452)
+calls=204 0 
+0 6831 1689 1008
+0 1950 426 39 12 0 0 12
+cfn=(5454)
+calls=3 0 
+0 70017 13959 9406 65 77 263 52 26 94
+0 18 6 6
+cfn=(5445) split_domain_axis_barrett_guarded_bench::baseline::staircase'2
+calls=3 0 
+0 415730 93843 65450 92 96 411 90 61 219
+0 4599 1872 1257 0 0 22 0 0 20
+cfn=(5070)
+calls=207 0 
+0 207 207
+0 621 207 207
+cfn=(5072)
+calls=207 0 
+0 7452 1449 621
+0 3519 414 1242
+cfn=(5128)
+calls=207 0 
+0 8805 2499 1101
+0 864 639 18
+cfn=(5442)
+calls=18 0 
+0 7712 1751 1349 0 3 66 0 1 37
+0 1260 0 207
+cfn=(5206)
+calls=207 0 
+0 28980 5796 5175
+0 1242 828 207
+cob=(2)
+cfi=(2)
+cfn=(4468)
+calls=207 0 
+0 2691 621 414
+0 645 6 210
+cfn=(5128)
+calls=3 0 
+0 427 127 80
+0 2085 417 207
+cfn=(5128)
+calls=207 0 
+0 34685 10000 5482 0 13 0 0 8
+0 231 3 3
+cfn=(5128)
+calls=3 0 
+0 477 145 87
+0 75 18 36 0 0 6 0 0 6
+cfn=(5456)
+calls=3 0 
+0 198 42 51 0 0 2
+0 639 3 207
+cfn=(5456)
+calls=207 0 
+0 10599 3048 3021 0 2 0 0 2
+0 2898 828 207
+cfn=(5128)
+calls=207 0 
+0 36163 10378 5743 0 16 0 0 9
+0 207
+
+fn=(5445)
+0 10191 1284 2073
+cfn=(5070)
+calls=207 0 
+0 207 207
+0 621 207 207
+cfn=(5072)
+calls=207 0 
+0 17244 3258 1848 0 5 18 0 3 10
+0 2277 207 414
+cob=(2)
+cfi=(2)
+cfn=(4468)
+calls=207 0 
+0 2691 621 414
+0 37710 6789 1827
+cfn=(5128)
+calls=147 0 
+0 5145 1470 588
+0 1392 21 333
+cfn=(5446)
+calls=21 0 
+0 2091 523 440 0 4 17 0 2 15
+0 1179 0 393
+cfn=(5446)
+calls=393 0 
+0 12628 4324 2612 0 6 38 0 3 26
+0 3075 1092 1020 3 0 3 3 0 3
+cfn=(5070)
+calls=207 0 
+0 207 207
+0 621 207 207
+cfn=(5072)
+calls=207 0 
+0 9828 1733 804 0 0 9 0 0 9
+0 3942 1659 1515
+cfn=(5452)
+calls=21 0 
+0 900 171 168
+0 399 105 126
+cfn=(5452)
+calls=21 0 
+0 222 78 33
+0 114 0 57
+cfn=(5452)
+calls=57 0 
+0 1812 453 273
+0 7173 1260 2721
+cfn=(5454)
+calls=225 0 
+0 94221 20928 15253 4 24 74 3 14 32
+0 1350 450 450
+cfn=(5445)
+calls=225 0 
+0 187243 42156 34343 80 41 154 79 23 89
+0 12483 4401 3609 9 0 62 9 0 28
+cfn=(5070)
+calls=414 0 
+0 414 414
+0 1242 414 414 3 0 0 3
+cfn=(5072)
+calls=414 0 
+0 46418 8910 5214 1 8 20 1 6 11
+0 6624 621 2484 3 0 0 3
+cfn=(5128)
+calls=207 0 
+0 9885 2796 1290 0 2 0 0 2
+0 1800 1314 72 3 0 0 3
+cfn=(5442)
+calls=72 0 
+0 31399 6611 5056 6 38 170 5 26 85
+0 1314 0 207
+cfn=(5206)
+calls=207 0 
+0 30059 5900 5240
+0 1242 828 207 3 0 0 3
+cob=(2)
+cfi=(2)
+cfn=(4468)
+calls=207 0 
+0 3105 621 414
+0 2421 450 432 3 0 0 3
+cfn=(5128)
+calls=225 0 
+0 9621 2736 1203 0 2 0 0 1
+0 4437 846 207 3 0 0 3
+cfn=(5128)
+calls=207 0 
+0 10941 3114 1464 0 4 0 0 3
+0 2007 225 225 3 0 0 3
+cfn=(5128)
+calls=225 0 
+0 9315 2646 1152 0 1
+0 729 126 252 6 0 0 6
+cfn=(5456)
+calls=21 0 
+0 1152 276 357 27 0 0 27
+0 360 21 78
+cfn=(5456)
+calls=78 0 
+0 4482 1329 1125 9 0 0 9
+0 984 294 60 6 0 0 6
+cfn=(5128)
+calls=60 0 
+0 5996 1696 912 0 2 0 0 1
+0 60
+
+fn=(5448)
+0 8295 1065 2751 12 0 19 12 0 14
+cob=(2)
+cfi=(2)
+cfn=(4468)
+calls=594 0 
+0 4101 1221 894 0 0 30 0 0 19
+0 2178 990 594
+cob=(2)
+cfi=(2)
+cfn=(4468)
+calls=594 0 
+0 2550 648 432
+0 1965 726 531 6 0 2 6 0 1
+cfn=(5070)
+calls=36 0 
+0 12 12
+0 54 36 27 3 0 0 3
+cfn=(5070)
+calls=27 0 
+0 9 9
+0 63 21 21
+cfn=(5072)
+calls=63 0 
+0 1863 313 168 0 14 11 0 13 5
+0 672 126 189 6 0 19 6 0 9
+cob=(2)
+cfi=(2)
+cfn=(4468)
+calls=63 0 
+0 486 138 96 0 0 27 0 0 19
+0 105 0 21 3 0 0 3
+cob=(2)
+cfi=(2)
+cfn=(4468)
+calls=63 0 
+0 252 63 42 0 0 19 0 0 12
+0 516 108 78 4 0 0 4
+cob=(2)
+cfi=(2)
+cfn=(4468)
+calls=45 0 
+0 237 63 42 0 0 2 0 0 2
+0 180 90 45 3 0 0 3
+cob=(2)
+cfi=(2)
+cfn=(4468)
+calls=45 0 
+0 174 45 30
+0 681 234 180 12 0 0 12
+cfn=(5070)
+calls=18 0 
+0 6 6
+0 18 6 6
+cfn=(5072)
+calls=18 0 
+0 519 78 42 0 7 2 0 3
+0 363 48 102 12 0 18 12 0 13
+cob=(2)
+cfi=(2)
+cfn=(4468)
+calls=18 0 
+0 102 27 18 0 0 3 0 0 2
+0 84 30 24 3 0 0 3
+cob=(2)
+cfi=(2)
+cfn=(4468)
+calls=18 0 
+0 66 18 12
+0 60 30 12
+cob=(2)
+cfi=(2)
+cfn=(4468)
+calls=18 0 
+0 66 18 12
+0 3483 1974 909 18 0 3 16 0 2
+
+fn=(5452)
+0 21948 4863 3705 21 0 0 21
+
+fn=(5496)
+0 48 0 24 6 0 0 6
+cfn=(5498)
+calls=3 0 
+0 73273 16617 9654 179 20 90 168 18 73
+0 4296 1380 768 6 0 0 6
+cfn=(5128)
+calls=345 0 
+0 14595 4143 1821 0 1 0 0 1
+0 2484 621 621
+cfn=(5070)
+calls=621 0 
+0 621 621
+0 1863 621 621
+cfn=(5072)
+calls=621 0 
+0 73096 13170 7837 0 0 11 0 0 5
+0 4347 1242 621 3 0 0 3
+cob=(2)
+cfi=(2)
+cfn=(4468)
+calls=621 0 
+0 8073 1863 1242
+0 283866 64002 645 24 0 0 24
+cfn=(5530)
+calls=3 0 
+0 664 110 91 9 1 1 9 1 1
+0 3003 0 2184
+cfn=(5530)
+calls=273 0 
+0 33794 10023 9007 106 13 91 106 10 71
+0 345 12 33 6 0 0 6
+cfn=(5534)
+calls=3 0 
+0 294738 72178 22068 99 3 7 98 1 1
+0 57 9 30 6 0 0 6
+cfn=(5536)
+calls=3 0 
+0 198 42 51
+0 642 6 207
+cfn=(5536)
+calls=207 0 
+0 11576 3338 3208 0 5 0 0 3
+0 2898 828 207 6 0 0 6
+cfn=(5128)
+calls=207 0 
+0 35719 10212 5687 0 3 0 0 1
+0 231 21
+
+fn=(5500)
+0 66 3 27 6 0 0 3
+cfn=(5070)
+calls=9 0 
+0 3 3
+0 12 3 3 1 0 0 1
+cfn=(5072)
+calls=9 0 
+0 1373 221 169 0 4 2 0 3 2
+0 3756 828 1041 6 0 0 6
+cfn=(5070)
+calls=621 0 
+0 207 207
+0 828 207 207
+cfn=(5072)
+calls=621 0 
+0 34581 6447 3999 0 2 0 0 2
+0 2484 621 207 3 0 0 3
+cob=(2)
+cfi=(2)
+cfn=(4468)
+calls=621 0 
+0 2691 621 414
+0 2124 444 633 6 0 24 6 0 19
+
+fn=(5508)
+0 6600 2067 63 51 0 15 51 0 11
+
+fn=(5540)
+0 69 9 24 6 0 0 6
+cfn=(5070)
+calls=3 0 
+0 3 3
+0 12 3 3 3 0 0 3
+cfn=(5072)
+calls=3 0 
+0 831 142 102 0 1 1 0 1
+0 84 21 30 3 0 0 3
+cfn=(5542)
+calls=3 0 
+0 35227 3005 353 60 4 16 51 4 16
+0 3468 816 1428
+cfn=(5542)
+calls=204 0 
+0 2408693 206764 25610 0 188 1791 0 22 920
+0 1917 654 426 6 0 49 6 0 22
+
+fn=(5550)
+0 54 18 36 0 2 2
+cfn=(5070)
+calls=18 0 
+0 18 18
+0 54 18 18
+cfn=(5072)
+calls=18 0 
+0 720 126 54 0 13 1
+0 72 36
+
+fn=(5556)
+0 1485 198 297 3 0 3 3
+cfn=(5146)
+calls=297 0 
+0 49812 10751 8187 30 104 210 22 7 54
+0 891 495 198 3 0 0 3
+
+totals: 160734892 26255147 11422022 2181 60183 79762 1993 778 39733

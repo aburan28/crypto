@@ -1,0 +1,27 @@
+==914476== Callgrind, a call-graph generating cache profiler
+==914476== Copyright (C) 2002-2017, and GNU GPL'd, by Josef Weidendorfer et al.
+==914476== Using Valgrind-3.26.0 and LibVEX; rerun with -h for copyright info
+==914476== Command: /home/adamburan/runs/summation-groebner-20261207/rust-loop/axis-adaptive-bench 1 research/summation_split_axis_adaptive_20261207/run-20261208T0003Z/cases/case-05.tsv
+==914476== 
+--914476-- warning: L3 cache found, using its data for the LL simulation.
+==914476== For interactive control, run 'callgrind_control -h'.
+fixture_sha256=b51272b8a766f11b42330b76dd6dcc70579059926f40749c118ef9529802f949
+==914476== 
+==914476== Events    : Ir Dr Dw I1mr D1mr D1mw ILmr DLmr DLmw
+==914476== Collected : 618424 129528 53133 1381 0 77 216 0 77
+==914476== 
+==914476== I   refs:      618,424
+==914476== I1  misses:      1,381
+==914476== LLi misses:        216
+==914476== I1  miss rate:    0.22%
+==914476== LLi miss rate:    0.03%
+==914476== 
+==914476== D   refs:      182,661  (129,528 rd + 53,133 wr)
+==914476== D1  misses:         77  (      0 rd +     77 wr)
+==914476== LLd misses:         77  (      0 rd +     77 wr)
+==914476== D1  miss rate:     0.0% (    0.0%   +    0.1%  )
+==914476== LLd miss rate:     0.0% (    0.0%   +    0.1%  )
+==914476== 
+==914476== LL refs:         1,458  (  1,381 rd +     77 wr)
+==914476== LL misses:         293  (    216 rd +     77 wr)
+==914476== LL miss rate:      0.0% (    0.0%   +    0.1%  )

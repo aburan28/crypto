@@ -215,84 +215,156 @@ const DEG_SHIFT: u32 = 104;
 /// Free variables a monomial can carry.
 pub const MAX_FREE: usize = 5;
 
-/// Positive integer weights `1..=8` on the tower variables: the grading of
-/// a weighted run ([`TowerF4Options::weights`]).
+/// Positive integer weights `1..=2^20` on the tower variables: the un-truncated
+/// grading of a weighted run ([`TowerF4Options::weights`]).
 ///
-/// The weight of variable `j` is `1 + Σ_b 2^b·bit_j(planes[b])`, so the
-/// default (all planes zero) is the unit grading, under which every key is
-/// the one [`mono`] makes. A weighted degree with positive weights, broken
-/// by the same reverse-lexicographic comparison of the key's low half, is a
-/// monomial order. Its use here: a radix-`2^k` Kummer tower `u^{2^k} = u'`
-/// is the radix-2 tower `y_0 = u, y_{i+1} = y_i²` with weights
-/// `1, 2, …, 2^{k−1}` on each block of `k` levels. The ring, its rules and its
-/// standard monomials are the same; only the grading, and so the order in
-/// which F4 meets the monomials, changes. [`TowerWeights::check`] says when
-/// the rules still have leading monomials `y_j²`.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+/// Removing the 3-bit (`1..=8`, `k <= 4`) plane truncation lets a depth-`t`
+/// Kummer tower on leaf `b` carry exact exponential weights `w_{b,j} = 2^j`
+/// (`j = 0, …, t − 1`, [`TowerWeights::full_kummer`] / [`TowerWeights::wp_full`]),
+/// making every intermediate squaring relation `y_{b,j}^2 − y_{b,j+1} = 0`
+/// strictly weighted-homogeneous (`2 · 2^j == 2^{j+1}`). A weighted degree with
+/// positive weights, broken by the same reverse-lexicographic comparison of the
+/// key's low half, is a monomial order. [`TowerWeights::check`] verifies that
+/// every tower rule keeps `y_j²` as its leading monomial.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct TowerWeights {
-    planes: [u64; 3],
+    weights: [u32; 64],
+    unit: bool,
 }
 
-impl TowerWeights {
-    /// The unit grading.
-    pub const UNIT: TowerWeights = TowerWeights { planes: [0; 3] };
+impl Default for TowerWeights {
+    fn default() -> Self {
+        Self::UNIT
+    }
+}
 
-    /// Weights given per tower variable, each in `1..=8`; variables past the
+/// Maximum keyable weighted degree in the 24-bit degree field (`bits 104..128`).
+pub const MAX_KEY_DEGREE: u32 = (1u32 << 24) - 1;
+
+impl TowerWeights {
+    /// The unit grading (`w_j = 1` for all `j`).
+    pub const UNIT: TowerWeights = TowerWeights {
+        weights: [1; 64],
+        unit: true,
+    };
+
+    /// Weights given per tower variable, each in `1..=2^20`; variables past the
     /// slice's end get weight 1.
     pub fn from_slice(w: &[u32]) -> Self {
         assert!(w.len() <= 64, "f4_fp_tower: at most 64 tower weights");
-        let mut planes = [0u64; 3];
+        let mut weights = [1u32; 64];
+        let mut unit = true;
         for (j, &x) in w.iter().enumerate() {
             assert!(
-                (1..=8).contains(&x),
-                "f4_fp_tower: weight {x} of y_{j} is not in 1..=8"
+                (1..=(1u32 << 20)).contains(&x),
+                "f4_fp_tower: weight {x} of y_{j} is not in 1..=2^20"
             );
-            let e = x - 1;
-            for (b, plane) in planes.iter_mut().enumerate() {
-                if (e >> b) & 1 == 1 {
-                    *plane |= 1u64 << j;
-                }
+            weights[j] = x;
+            if x != 1 {
+                unit = false;
             }
         }
-        TowerWeights { planes }
+        TowerWeights { weights, unit }
     }
 
     /// Radix-`2^k` blocks on `n` tower variables laid out as `blocks` towers
     /// of `t` consecutive levels each (`n = blocks·t`): level `i` of every
-    /// tower gets weight `2^(i mod k)`. `k = 1` is the unit grading.
+    /// tower gets weight `2^(i mod k)`. `k = 1` is the unit grading;
+    /// `k >= t` gives the full un-truncated exponential grading `2^i`.
     pub fn radix_blocks(blocks: usize, t: usize, k: u32) -> Self {
         assert!(
-            (1..=4).contains(&k),
-            "f4_fp_tower: radix exponent k must be 1..=4"
+            (1..=20).contains(&k),
+            "f4_fp_tower: radix exponent k must be 1..=20"
         );
         let w: Vec<u32> = (0..blocks)
-            .flat_map(|_| (0..t).map(move |i| 1u32 << (i as u32 % k)))
+            .flat_map(|_| {
+                (0..t).map(move |i| {
+                    let sh = (i as u32) % k;
+                    assert!(sh <= 20, "f4_fp_tower: tower exponent shift {sh} > 20");
+                    1u32 << sh
+                })
+            })
             .collect();
         Self::from_slice(&w)
     }
 
+    /// Full-tower un-truncated exponential weights `[1, 2, 4, …, 2^{t-1}]`
+    /// repeated across `blocks` leaves (`w_{b,j} = 2^j` for `j = 0..t-1`).
+    pub fn full_kummer(blocks: usize, t: usize) -> Self {
+        assert!(
+            (1..=21).contains(&t),
+            "f4_fp_tower: full Kummer tower height t={t} must be in 1..=21"
+        );
+        Self::radix_blocks(blocks, t, t as u32)
+    }
+
+    /// Alias for [`Self::full_kummer`] (`wp_full` ordering).
+    pub fn wp_full(blocks: usize, t: usize) -> Self {
+        Self::full_kummer(blocks, t)
+    }
+
+    /// Legacy 4-level block-truncated weights `[1, 2, 4, 8, 1, 2, …]` (`wp_trunc`).
+    pub fn wp_trunc(blocks: usize, t: usize) -> Self {
+        Self::radix_blocks(blocks, t, 4)
+    }
+
+    /// Full Radix-4 exponential weights `[1, 4, 16, …, 4^{t_half-1}]`
+    /// repeated across `blocks` leaves (`w_{b,l} = 4^l` for `l = 0..t_half-1`).
+    pub fn full_radix4(blocks: usize, t_half: usize) -> Self {
+        assert!(
+            (1..=11).contains(&t_half),
+            "f4_fp_tower: full Radix-4 depth t_half={t_half} must be in 1..=11; \
+             the top weight is 4^(t_half-1) and 3 * 4^10 = 3145728 must fit the \
+             24-bit XMono degree budget"
+        );
+        let w: Vec<u32> = (0..blocks)
+            .flat_map(|_| (0..t_half).map(|l| 1u32 << (2 * l as u32)))
+            .collect();
+        Self::from_slice(&w)
+    }
+
+    #[inline]
     pub fn is_unit(self) -> bool {
-        self.planes == [0; 3]
+        self.unit
+    }
+
+    /// Whether any variable at index `>= limit` carries a non-unit weight.
+    #[inline]
+    pub fn has_nonunit_above(self, limit: usize) -> bool {
+        self.weights[limit.min(64)..].iter().any(|&x| x != 1)
     }
 
     /// The weight of tower variable `j`.
     #[inline]
     pub fn weight(self, j: u32) -> u32 {
-        1 + self
-            .planes
-            .iter()
-            .enumerate()
-            .map(|(b, p)| (((p >> j) & 1) as u32) << b)
-            .sum::<u32>()
+        self.weights[j as usize]
     }
 
-    /// The weighted degree of a tower mask.
+    /// Exact `u64` weighted degree of a tower mask.
+    #[inline]
+    pub fn mask_degree_u64(self, mask: u64) -> u64 {
+        if self.unit {
+            return u64::from(mask.count_ones());
+        }
+        let mut deg = 0u64;
+        let mut bits = mask;
+        while bits != 0 {
+            let j = bits.trailing_zeros() as usize;
+            bits &= bits - 1;
+            deg += u64::from(self.weights[j]);
+        }
+        deg
+    }
+
+    /// The weighted degree of a tower mask, checked against [`MAX_KEY_DEGREE`].
     #[inline]
     pub fn mask_degree(self, mask: u64) -> u32 {
-        mask.count_ones()
-            + (mask & self.planes[0]).count_ones()
-            + 2 * (mask & self.planes[1]).count_ones()
-            + 4 * (mask & self.planes[2]).count_ones()
+        let deg = self.mask_degree_u64(mask);
+        assert!(
+            deg <= u64::from(MAX_KEY_DEGREE),
+            "f4_fp_tower: mask weighted degree {deg} exceeds 24-bit key cap"
+        );
+        deg as u32
     }
 
     /// Panics unless every rule of `ring` keeps `y_j²` as its leading
@@ -304,15 +376,13 @@ impl TowerWeights {
     /// - `c·y_j` and `d` are always below.
     pub fn check(self, ring: &TowerRing) {
         assert!(
-            self.planes
-                .iter()
-                .all(|p| ring.n_tower() == 64 || p >> ring.n_tower() == 0),
+            !self.has_nonunit_above(ring.n_tower()),
             "f4_fp_tower: weights set on variables past the tower"
         );
         for (j, r) in ring.rules.iter().enumerate() {
-            let wj = self.weight(j as u32);
+            let wj = u64::from(self.weight(j as u32));
             if let Some(nx) = r.next {
-                let wn = self.weight(u32::from(nx));
+                let wn = u64::from(self.weight(u32::from(nx)));
                 if r.b != 0 {
                     assert!(
                         wn <= 2 * wj,
@@ -333,6 +403,10 @@ impl TowerWeights {
 /// The key of degree `deg`, tower mask `mask` and free exponents `free`.
 #[inline]
 fn key_with_degree(deg: u32, mask: u64, free: [u8; MAX_FREE]) -> Mono {
+    assert!(
+        deg <= MAX_KEY_DEGREE,
+        "f4_fp_tower: total weighted degree {deg} exceeds 24-bit key cap"
+    );
     let mut key = (u128::from(deg) << DEG_SHIFT) | u128::from(!mask);
     for (k, &e) in free.iter().enumerate() {
         key |= u128::from(255 - e) << (FREE_SHIFT + 8 * k as u32);
@@ -351,8 +425,12 @@ pub fn mono(mask: u64, free: [u8; MAX_FREE]) -> Mono {
 /// grading `w`.
 #[inline]
 pub fn mono_w(mask: u64, free: [u8; MAX_FREE], w: TowerWeights) -> Mono {
-    let deg = w.mask_degree(mask) + free.iter().map(|&e| u32::from(e)).sum::<u32>();
-    key_with_degree(deg, mask, free)
+    let deg64 = w.mask_degree_u64(mask) + free.iter().map(|&e| u64::from(e)).sum::<u64>();
+    assert!(
+        deg64 <= u64::from(MAX_KEY_DEGREE),
+        "f4_fp_tower: total weighted degree {deg64} exceeds 24-bit key cap"
+    );
+    key_with_degree(deg64 as u32, mask, free)
 }
 
 /// The tower variables of `m`, as a mask.
@@ -1160,6 +1238,9 @@ pub struct TowerF4Options {
     /// Called with each step's number (from 1) and trace as soon as the step
     /// ends, so that a run that dies still leaves its trace.
     pub on_step: Option<fn(usize, &StepTrace)>,
+    /// Optional stage progress for a process that may be stopped externally.
+    /// Observation only: the callback cannot alter rows or the verdict.
+    pub on_progress: Option<fn(&TowerF4Progress)>,
     /// Called once if a stop cuts a step off, at the moment it does, with
     /// the step's number, whether the stop is `oversize` (else the
     /// deadline), and the step as far as it got
@@ -2090,7 +2171,7 @@ impl<'a> Radix4ProofRing<'a> {
         } else {
             (1u64 << ring.rules.len()) - 1
         };
-        if weights.planes.iter().any(|plane| plane & !valid_mask != 0) {
+        if weights.has_nonunit_above(ring.rules.len()) {
             return Err("unit certificate weights extend past the radix blocks".into());
         }
         Ok(Self {
@@ -2840,6 +2921,7 @@ impl TowerF4Options {
             max_nnz: None,
             max_dense: None,
             on_step: None,
+            on_progress: None,
             on_stop: None,
             on_sig_step: None,
             full_rank_exit: true,
@@ -2864,6 +2946,10 @@ impl TowerF4Options {
         self.on_step = Some(f);
         self
     }
+    pub fn on_progress(mut self, f: fn(&TowerF4Progress)) -> Self {
+        self.on_progress = Some(f);
+        self
+    }
     pub fn with_budget(mut self, budget: Duration) -> Self {
         self.deadline = Some(Instant::now() + budget);
         self
@@ -2880,6 +2966,19 @@ impl TowerF4Options {
         self.max_dense = Some(entries);
         self
     }
+}
+
+/// A bounded observation of one F4 stage, emitted only when requested.
+#[derive(Clone, Debug)]
+pub struct TowerF4Progress {
+    pub step: usize,
+    pub phase: &'static str,
+    pub done: usize,
+    pub total: usize,
+    pub cols: usize,
+    pub nnz: u64,
+    pub dense_entries: u64,
+    pub muladds: u64,
 }
 
 /// One F4 step, for traces.
@@ -2990,6 +3089,30 @@ pub struct TowerF4Report {
     pub replay_failure: Option<&'static str>,
     /// For a lead mismatch: (step, new elements found, new elements in the trace).
     pub replay_mismatch: Option<(usize, usize, usize)>,
+}
+
+impl TowerF4Report {
+    /// The quotient dimension `dim_{F_p}(R / in(I))` of this report's basis:
+    /// the number of standard monomials of `R` modulo the basis's leading
+    /// monomials, i.e. the number of solutions of the system over `F̄_p`
+    /// counted with multiplicity. `None` when that count exceeds `bound` or
+    /// the ideal is not zero-dimensional (a free variable with no pure power
+    /// among the leading monomials); `Some(0)` for an inconsistent (unit)
+    /// basis.
+    ///
+    /// Only meaningful when the run ended complete (`!oversize`,
+    /// `!timed_out`, `pairs_above_bound == 0`): otherwise the basis is not a
+    /// Gröbner basis and the count is not the quotient dimension. A thin
+    /// accessor over the engine's [`staircase_at_most`]; it reads the same
+    /// leading monomials as the standard-monomial count used by
+    /// [`TowerF4Options::stop_staircase`].
+    pub fn quotient_dimension(&self, ring: &TowerRing, bound: usize) -> Option<usize> {
+        if self.inconsistent {
+            return Some(0);
+        }
+        let lms: Vec<Mono> = self.basis.iter().filter_map(|g| g.lm()).collect();
+        staircase_at_most(&lms, ring.n_tower(), ring.n_free, bound)
+    }
 }
 
 // ── Sparse rows and the two eliminations ─────────────────────────────
@@ -3413,6 +3536,10 @@ pub(crate) enum Stop {
 /// Counters of one elimination, for the trace.
 #[derive(Default)]
 pub(crate) struct ElimStats {
+    pub(crate) progress: Option<fn(&TowerF4Progress)>,
+    pub(crate) progress_step: usize,
+    pub(crate) progress_cols: usize,
+    pub(crate) progress_nnz: u64,
     /// S-rows that the reducers alone do not reduce to zero, among those
     /// reduced.
     pub(crate) residual_rows: usize,
@@ -3437,6 +3564,23 @@ pub(crate) struct ElimStats {
     pub(crate) useful: Vec<u32>,
     /// Output (when `record_deps`): `(q_lead_l, used_earlier_q_leads)` per entry in `useful`.
     pub(crate) useful_deps: Vec<(u32, Vec<u32>)>,
+}
+
+impl ElimStats {
+    fn emit(&self, phase: &'static str, done: usize, total: usize) {
+        if let Some(f) = self.progress {
+            f(&TowerF4Progress {
+                step: self.progress_step,
+                phase,
+                done,
+                total,
+                cols: self.progress_cols,
+                nnz: self.progress_nnz,
+                dense_entries: self.dense_entries,
+                muladds: self.muladds,
+            });
+        }
+    }
 }
 
 /// Forms row `k` of a set of rows on demand.
@@ -3502,7 +3646,54 @@ pub(crate) fn eliminate(
     st.q_cols = nq;
     let tail_len = |c: u32| nq - q_start[c as usize] as usize;
     st.dense_entries = piv_leads.iter().map(|&c| tail_len(c) as u64).sum();
-    if max_dense.is_some_and(|cap| st.dense_entries > cap) {
+    st.emit("reducer_start", 0, piv_leads.len());
+    let over_cap = max_dense.is_some_and(|cap| st.dense_entries > cap);
+    // On an observed over-cap step, measure the dependency-closed part of B'
+    // before preserving the original full-block size guard. Replay already
+    // uses this closure to omit reducers that no S-row can reach.
+    let reachable: Option<Vec<bool>> = (st.prune_reducers || (over_cap && st.progress.is_some()))
+        .then(|| {
+            let mut need = vec![false; piv_leads.len()];
+            let mut work: Vec<u32> = Vec::new();
+            let mark = |row: &Row, from: usize, need: &mut Vec<bool>, work: &mut Vec<u32>| {
+                for &c in &row.cols[from..] {
+                    if q_of[c as usize] == NONE {
+                        let j = pivot_of[c as usize];
+                        if !need[j as usize] {
+                            need[j as usize] = true;
+                            work.push(j);
+                        }
+                    }
+                }
+            };
+            for k in 0..n_s {
+                mark(&s_row(k), 0, &mut need, &mut work);
+            }
+            while let Some(j) = work.pop() {
+                mark(&piv_row(j as usize), 1, &mut need, &mut work);
+            }
+            need
+        });
+    if over_cap {
+        if let (Some(f), Some(need)) = (st.progress, reachable.as_ref()) {
+            let reached = need.iter().filter(|&&yes| yes).count();
+            let dense_entries = piv_leads
+                .iter()
+                .zip(need)
+                .filter(|(_, yes)| **yes)
+                .map(|(&lead, _)| tail_len(lead) as u64)
+                .sum();
+            f(&TowerF4Progress {
+                step: st.progress_step,
+                phase: "reachable_probe",
+                done: reached,
+                total: piv_leads.len(),
+                cols: st.progress_cols,
+                nnz: st.progress_nnz,
+                dense_entries,
+                muladds: st.muladds,
+            });
+        }
         return Err(Stop::Oversize);
     }
     let expired = AtomicBool::new(false);
@@ -3531,28 +3722,7 @@ pub(crate) fn eliminate(
     }
     let mut bred: Vec<Vec<u32>> = vec![Vec::new(); n_piv];
     // A replay forms `B'` only for the reducers its S-rows reach.
-    let needed: Option<Vec<bool>> = st.prune_reducers.then(|| {
-        let mut need = vec![false; n_piv];
-        let mut work: Vec<u32> = Vec::new();
-        let mark = |row: &Row, from: usize, need: &mut Vec<bool>, work: &mut Vec<u32>| {
-            for &c in &row.cols[from..] {
-                if q_of[c as usize] == NONE {
-                    let j = pivot_of[c as usize];
-                    if !need[j as usize] {
-                        need[j as usize] = true;
-                        work.push(j);
-                    }
-                }
-            }
-        };
-        for k in 0..n_s {
-            mark(&s_row(k), 0, &mut need, &mut work);
-        }
-        while let Some(j) = work.pop() {
-            mark(&piv_row(j as usize), 1, &mut need, &mut work);
-        }
-        need
-    });
+    let needed = if st.prune_reducers { reachable } else { None };
     const BLOCK: usize = 64;
     for (b, block) in order.chunks(BLOCK).enumerate() {
         let first = (b * BLOCK) as u32;
@@ -3605,9 +3775,13 @@ pub(crate) fn eliminate(
             }
             bred[k as usize] = acc.iter().map(|&x| fp.reduce(x) as u32).collect();
         }
+        if b % 16 == 0 || (b + 1) * BLOCK >= n_piv {
+            st.emit("reducer", ((b + 1) * BLOCK).min(n_piv), n_piv);
+        }
     }
     let residues_started = Instant::now();
     st.ms_reducers = (residues_started - started).as_secs_f64() * 1e3;
+    st.emit("residue_start", 0, n_s);
 
     // 2 and 3. The S-rows, in chunks. `ech[l]` is the pivot with lead `l`
     // (a Q index), stored from `l` on, with 1 at `l`; empty when there is
@@ -3628,7 +3802,7 @@ pub(crate) fn eliminate(
     if nq == 0 {
         st.full_rank_after = Some(0);
     }
-    for rows in all.chunks(chunk) {
+    for (chunk_index, rows) in all.chunks(chunk).enumerate() {
         if full_rank_exit && leads.len() == nq {
             // Added to the rows the previous chunk skipped after its echelon
             // filled.
@@ -3763,8 +3937,12 @@ pub(crate) fn eliminate(
         done += rows.len();
         leads.extend(new_leads);
         leads.sort_unstable();
+        if chunk_index % 16 == 0 || done == n_s {
+            st.emit("residue", done, n_s);
+        }
     }
     st.ms_residues = residues_started.elapsed().as_secs_f64() * 1e3;
+    st.emit("eliminate_done", done, n_s);
 
     Ok(Echelon {
         q_col,
@@ -4481,6 +4659,18 @@ fn f4_tower_cached(
         s.pairs = rest;
         rep.steps += 1;
         rep.degree_reached = rep.degree_reached.max(d);
+        if let Some(f) = opts.on_progress {
+            f(&TowerF4Progress {
+                step: rep.steps,
+                phase: "step_start",
+                done: 0,
+                total: selected.len(),
+                cols: 0,
+                nnz: 0,
+                dense_entries: 0,
+                muladds: 0,
+            });
+        }
         let mut tr = StepTrace {
             degree: d,
             ..Default::default()
@@ -4731,8 +4921,13 @@ fn f4_tower_cached(
         let mut st = ElimStats {
             prune_reducers: rstep.is_some(),
             record_deps: opts.record_trace,
+            progress: opts.on_progress,
+            progress_step: rep.steps,
+            progress_cols: n_cols,
+            progress_nnz: nnz,
             ..Default::default()
         };
+        st.emit("rows_ready", 0, piv.len() + s_list.len());
         let result = eliminate(
             fp,
             n_cols,
@@ -4924,7 +5119,31 @@ fn f4_tower_cached(
         }
     }
     record(&mut rep, learned);
+    if let Some(f) = opts.on_progress {
+        f(&TowerF4Progress {
+            step: rep.steps,
+            phase: "basis_start",
+            done: 0,
+            total: s.polys.len(),
+            cols: rep.max_cols,
+            nnz: rep.max_nnz,
+            dense_entries: rep.max_dense_entries,
+            muladds: rep.muladds,
+        });
+    }
     rep.basis = active_basis(&s);
+    if let Some(f) = opts.on_progress {
+        f(&TowerF4Progress {
+            step: rep.steps,
+            phase: "basis_done",
+            done: rep.basis.len(),
+            total: s.polys.len(),
+            cols: rep.max_cols,
+            nnz: rep.max_nnz,
+            dense_entries: rep.max_dense_entries,
+            muladds: rep.muladds,
+        });
+    }
     finish(rep)
 }
 
@@ -6467,10 +6686,7 @@ mod tests {
         let mut frontier = Vec::new();
         let mut seen: Vec<Mono> = Vec::new();
         for _ in 0..3000 {
-            let m = mono(
-                rng.gen_range(0..64u64),
-                [rng.gen_range(0..3), 0, 0, 0, 0],
-            );
+            let m = mono(rng.gen_range(0..64u64), [rng.gen_range(0..3), 0, 0, 0, 0]);
             let n = number_of(&mut examined, &mut frontier, m);
             match seen.iter().position(|&x| x == m) {
                 Some(k) => assert_eq!(n as usize, k, "a repeat keeps its number"),
@@ -7322,5 +7538,103 @@ mod tests {
                 assert_eq!(r_keep.inconsistent, r_drop.inconsistent);
             }
         }
+    }
+
+    #[test]
+    fn wp_full_untruncated_exponential_weights_agree_with_wp_trunc_and_cut_multi_eq_work() {
+        use rand::{Rng, SeedableRng};
+        let mut rng = rand::rngs::StdRng::seed_from_u64(0x2026_1202);
+        // p = 257 has 2^6 = 64 | (p - 1) = 256, so t = 6 exceeds the legacy k <= 4 cap.
+        let p = 257u64;
+        let t = 6usize;
+        let m = 3usize;
+        let (r0, pts) = kummer_block(p, t, 0);
+        let (r1, _) = kummer_block(p, t, t);
+        let (r2, _) = kummer_block(p, t, 2 * t);
+        let ring = TowerRing {
+            p,
+            rules: [r0, r1, r2].concat(),
+            n_free: 0,
+        };
+        let w_full = TowerWeights::wp_full(m, t);
+        let w_trunc = TowerWeights::wp_trunc(m, t);
+        w_full.check(&ring);
+        w_trunc.check(&ring);
+        assert_eq!(w_full.weight(0), 1);
+        assert_eq!(w_full.weight(4), 16);
+        assert_eq!(w_full.weight(5), 32);
+        assert_eq!(w_trunc.weight(4), 1);
+        assert_eq!(w_trunc.weight(5), 2);
+
+        let n = ring.n_vars();
+        let mut full_muladds_sum = 0u64;
+        let mut trunc_muladds_sum = 0u64;
+        for trial in 0..4usize {
+            let planted = trial % 2 == 0;
+            let witness: Vec<u64> = [
+                pts[rng.gen_range(0..pts.len())].clone(),
+                pts[rng.gen_range(0..pts.len())].clone(),
+                pts[rng.gen_range(0..pts.len())].clone(),
+            ]
+            .concat();
+
+            // Multi-equation square-control system on m = 3 Kummer leaves (3 bilinear quadrics).
+            let mut sys = Vec::with_capacity(m);
+            for eq in 0..m {
+                let mut raw = Vec::new();
+                for a in 0..m {
+                    for b in a..m {
+                        let mut e = vec![0u32; n];
+                        e[a * t] += 1;
+                        e[b * t] += 1;
+                        raw.push((e, rng.gen_range(1..p)));
+                    }
+                    let mut e1 = vec![0u32; n];
+                    e1[a * t] = 1;
+                    raw.push((e1, rng.gen_range(1..p)));
+                }
+                let mut poly = ring.from_raw(&raw);
+                let val = ring.eval(&poly, &witness);
+                let shift = if planted {
+                    (p - val) % p
+                } else {
+                    (p + 1 + (eq as u64) - val) % p
+                };
+                if shift != 0 {
+                    raw.push((vec![0; n], shift));
+                    poly = ring.from_raw(&raw);
+                }
+                sys.push(poly);
+            }
+
+            let rep_unit = f4_tower(&sys, &ring, &TowerF4Options::new(256));
+            let rep_trunc = f4_tower(&sys, &ring, &TowerF4Options::new(256).with_weights(w_trunc));
+            let rep_full = f4_tower(&sys, &ring, &TowerF4Options::new(512).with_weights(w_full));
+
+            assert!(!rep_unit.timed_out && rep_unit.pairs_above_bound == 0);
+            assert!(!rep_trunc.timed_out && rep_trunc.pairs_above_bound == 0);
+            assert!(!rep_full.timed_out && rep_full.pairs_above_bound == 0);
+            assert_eq!(rep_full.inconsistent, rep_trunc.inconsistent);
+            assert_eq!(rep_full.inconsistent, rep_unit.inconsistent);
+            if planted {
+                assert!(!rep_full.inconsistent, "planted trial {trial} must be SAT");
+                for b in &rep_full.basis {
+                    assert_eq!(ring.eval(b, &witness), 0);
+                }
+                let lms_full: Vec<Mono> = rep_full.basis.iter().map(|b| b.lm().unwrap()).collect();
+                let lms_trunc: Vec<Mono> =
+                    rep_trunc.basis.iter().map(|b| b.lm().unwrap()).collect();
+                assert_eq!(
+                    staircase_at_most(&lms_full, n, 0, 1 << 10),
+                    staircase_at_most(&lms_trunc, n, 0, 1 << 10),
+                );
+            }
+            full_muladds_sum += rep_full.muladds;
+            trunc_muladds_sum += rep_trunc.muladds;
+        }
+        assert!(
+            full_muladds_sum < trunc_muladds_sum,
+            "wp_full ({full_muladds_sum}) should beat wp_trunc ({trunc_muladds_sum}) on multi-eq t=6"
+        );
     }
 }

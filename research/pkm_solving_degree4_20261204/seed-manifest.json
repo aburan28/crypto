@@ -1,0 +1,30 @@
+{
+  "schema": "isogeny-labs/experiment-seeds/v1",
+  "study_id": "pkm-solving-degree-four-20261204-v1",
+  "master_seed_hex": "f1cae294f34c26714f2cc365dfad692e6a1235eb4f7782f6101fc27f1148da94",
+  "master_seed_definition": "SHA-256 of UTF-8 isogeny-labs/crypto/pkm-solving-degree-four/2026-12-04/v1",
+  "seed_width_bits": 64,
+  "seed_encoding": "unsigned decimal u64 passed to prime_instance_for and PipelineSpec.seed",
+  "selection": "intentional reuse of the three source-pinned equal-18 fixtures; development and confirmation roles frozen before this study runs",
+  "development": [
+    {"replicate_id": "dev-0", "instance_seed": 20261185, "planted_scalar": 2261}
+  ],
+  "confirmation": [
+    {"replicate_id": "confirm-0", "instance_seed": 20261221, "planted_scalar": 2261},
+    {"replicate_id": "confirm-1", "instance_seed": 20261276, "planted_scalar": 2261}
+  ],
+  "development_arms": ["guess-0", "guess-1-independent", "guess-2-independent", "guess-3-independent", "guess-4-independent"],
+  "development_order": [0, 1, 2, 3, 4, 4, 3, 2, 1, 0],
+  "confirmation_selection": "smallest development guess level with exact aggregate productive solving degree 4 and every correctness gate passing",
+  "confirmation_order": ["reference", "candidate", "candidate", "reference"],
+  "confirmation_pairs_per_seed": 2,
+  "thread_count": 4,
+  "random_streams": {
+    "instance_and_target_walk": "source-defined deterministic streams keyed by the shared instance_seed; all arms on one fixture are paired",
+    "factor_base": "deterministic prime-isogeny:t=5,seed=5,aux=ordinary; identical in every arm",
+    "solver": "no additional randomized stream; trace=0 and inherit=0 on candidate branches",
+    "schedule": "fixed palindrome in development and fixed balanced order in confirmation"
+  },
+  "duplicate_policy": "development repeats intentionally reuse the same deterministic stream to test exact replay; confirmation seeds are disjoint from development",
+  "reroll_policy": "none; retain every listed arm, failure, timeout, censor, and exclusion"
+}

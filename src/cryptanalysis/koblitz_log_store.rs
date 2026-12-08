@@ -58,6 +58,10 @@ pub enum Solver {
     Groebner,
     Sat,
     Enumerate,
+    /// Exhaustive decomposition with projective twisted μ4 sums.
+    Mu4Enumerate,
+    /// Native word-sized projective μ4 enumeration.
+    Mu4EnumerateFast,
     /// Meet-in-the-middle over a precomputed pair-sum table.
     PairTable,
     /// Trimoska WDSat on the same Semaev ANF as `sat`.
@@ -72,6 +76,8 @@ impl Solver {
             Self::Groebner => "groebner",
             Self::Sat => "sat",
             Self::Enumerate => "enumerate",
+            Self::Mu4Enumerate => "mu4-enumerate",
+            Self::Mu4EnumerateFast => "mu4-enumerate-fast",
             Self::PairTable => "pair-table",
             Self::Wdsat => "wdsat",
             Self::MqFes => "mq-fes",
@@ -82,6 +88,8 @@ impl Solver {
             Self::Groebner => DecompositionStrategy::Groebner,
             Self::Sat => DecompositionStrategy::Sat,
             Self::Enumerate => DecompositionStrategy::Enumerate,
+            Self::Mu4Enumerate => DecompositionStrategy::Mu4Enumerate,
+            Self::Mu4EnumerateFast => DecompositionStrategy::Mu4EnumerateFast,
             Self::PairTable => DecompositionStrategy::PairTable,
             Self::Wdsat => DecompositionStrategy::Wdsat,
             Self::MqFes => DecompositionStrategy::MqFes,

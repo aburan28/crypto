@@ -43,6 +43,12 @@ pub struct PlanArgs {
     /// operation (0 = counted S; since ic-planner/4 no weight changes the base).
     #[arg(long, default_value_t = 0.0)]
     pub native_weight: f64,
+    /// Plan the 8-lane batch walk (`walk-prime-batch-8`) on prime curves.
+    /// It is about 18% faster in wall time at 802 abscissae and recovers the
+    /// same target, but it changes the counted trial stream, so it is an
+    /// opt-in alternative and never the default.
+    #[arg(long)]
+    pub fast: bool,
     /// Also print the plan as an ecbench spec arm of this name.
     #[arg(long)]
     pub ecbench_arm: Option<String>,
@@ -140,6 +146,7 @@ pub fn run(args: PlanArgs, _json: bool) -> Result<Value, String> {
         goal: args.goal,
         max_table_bytes: args.max_table_gib * (1u64 << 30) as f64,
         native_weight: args.native_weight,
+        fast_targets: args.fast,
     };
     let plan = planner::plan(&profile, &opts);
     let mut report = json!({

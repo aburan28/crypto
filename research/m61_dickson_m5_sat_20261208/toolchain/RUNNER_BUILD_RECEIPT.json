@@ -1,0 +1,62 @@
+{
+  "schema": "e40.m5-selector-runner-build/v1",
+  "frozen_at_utc": "2026-12-08T01:14:03Z",
+  "source_commit": "ade02c6586de2ac0927c800d849fa5f0361ca0ad",
+  "registered_formulas_generated_before_freeze": 0,
+  "registered_formulas_read_by_solvers_before_freeze": 0,
+  "registered_solver_calls_before_freeze": 0,
+  "toolchain_build_receipt_sha256": "e997b8831c850cd157b5673058b6849f8e1aba9440d60f572f9184b5521de3fa",
+  "source_sha256": {
+    "grader_cargo_toml": "617fa47f74bee40af11e241d3f5decaf1cd2a4414a41ed85d2b4ced4b7117ff5",
+    "grader_cargo_lock": "5781a852bb2a67235c84aa71952b7a915cedfe39e4dc9cdb7872c846170bc6b5",
+    "grader_main_rs": "316aa78f56da8be2d6267f3562e2e36b5cb339aa1b99773bc4c748404ad67e22",
+    "runner_cargo_toml": "a2fb81ab888e59b3b00820539d8bd4adadcc823f2a0cb3691ef57d3d3d4af1fd",
+    "runner_cargo_lock": "c1a1c5602d8d719428a7c9ad2772c05e1ddd566ccccb9e2818703ae3a232f003",
+    "runner_main_rs": "19ef25dfd6e831bf29443bd31c4a4b697ac93b07ef07f355c650ed5cf4007164"
+  },
+  "builds": {
+    "grader": {
+      "command": "cargo build --release --locked --offline --manifest-path research/m61_dickson_m5_sat_20261208/grader/Cargo.toml",
+      "path": "research/m61_dickson_m5_sat_20261208/grader/target/release/e40-m5-truth-grader",
+      "bytes": 578768,
+      "sha256": "bfec6d6bc76e03a916e8d087f7881868a774ff4602fe55e8a9a16e5686a35ff6",
+      "elf_build_id_sha1": "8cccc36e7ae4031fbaabf5a3ec1c9f5902021787"
+    },
+    "runner": {
+      "command": "cargo build --release --locked --offline --manifest-path research/m61_dickson_m5_sat_20261208/runner/Cargo.toml",
+      "path": "research/m61_dickson_m5_sat_20261208/runner/target/release/e40-m5-sat-runner",
+      "bytes": 786128,
+      "sha256": "57e0b146975f4f8fcbbb7aa38dd1d3927c2419ded3a4e0159855fa55e054e16b",
+      "elf_build_id_sha1": "77bb0ed711eca5199d3e2fc02925d10fc5f2fcb3"
+    }
+  },
+  "controls": {
+    "grader_release_tests_passed": 1,
+    "grader_release_tests_failed": 0,
+    "runner_release_tests_passed": 3,
+    "runner_release_tests_failed": 0,
+    "grader_strict_clippy": "pass",
+    "runner_strict_clippy": "pass",
+    "frozen_truth_rows_recovered": 8,
+    "scientific_solver_inputs_used": 0
+  },
+  "limits": {
+    "child_wall_seconds": 120,
+    "child_address_space_bytes": 2147483648,
+    "child_file_size_bytes": 2147483648,
+    "threads": 1,
+    "consecutive_timeout_stop": 2,
+    "memory_refusal_stop": 1
+  },
+  "candidate_input_exclusions": [
+    "expected labels",
+    "grader output",
+    "witness indices or signs",
+    "secret scalars or discrete logarithms",
+    "pair tables",
+    "half tables"
+  ],
+  "checkpoint_s3_admitted": false,
+  "checkpoint_s3_skip_reason": "user requested Git-only custody",
+  "pcc": "unverified"
+}

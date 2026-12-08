@@ -145,7 +145,7 @@ fn main() {
         eprintln!("usage: projective_chain_f4_rank ORIGINAL_OUTPUT [EXTENSION_OUTPUT]");
         std::process::exit(2);
     }
-    match run(Path::new(&args[0]), args.get(1).map(|path| Path::new(path))) {
+    match run(Path::new(&args[0]), args.get(1).map(Path::new)) {
         Ok(report) => println!("{report}"),
         Err(error) => {
             eprintln!("{error}");

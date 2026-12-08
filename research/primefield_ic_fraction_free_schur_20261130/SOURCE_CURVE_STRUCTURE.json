@@ -1,0 +1,37 @@
+{
+  "schema": "primefield-ic-fraction-free-schur-curve-source/v1",
+  "protocol_id": "PRIMEFIELD-IC-FRACTION-FREE-SCHUR-018",
+  "refrozen_at_utc": "2026-11-30T20:57:33Z",
+  "scope": "p31-n5-fresh curve-derived structural witness, rank, chart-coverage, and matched-random-pencil custody",
+  "predecessor_source_commit": "da7463f910009e7d6ca39641bc182a0d6ad78ff9",
+  "pre_run_repository_commit": "fe173e05b938e8d6649c998ec538e84124e1a78a",
+  "files": {
+    "PROTOCOL.md": "ecf96839c72839ad55a304b6ec12266b458746f5fbeb5568974a1fe0a26dcf95",
+    "SEEDS.json": "0127d707370512c0d1b59c4a0ab6b6f1d05920350aa1671f2bc5601e9a3d9385",
+    "SOURCE.json": "e84cc9d5dd12f37b924f761fccf11bda7f435f5c4c923465a6ae13fd8316c04a",
+    "schur_candidate.py": "12ec8bc9c22274d719b627daf51e05eb6d9778869c62ddab1ac3997a3b6d767d",
+    "verify_curve_structure.py": "038fd42a3e3c9540e08a1e5189c0f6c512a63cd17eed554d31f5b9f464cd691d",
+    "test_schur_candidate.py": "4f30170b22164c38264a952d6a58a89bae59eff9e17093867a1dda638d1c63e7",
+    "FractionFreeSchur.lean": "0b3e3172eeabb485b36d78e2dc0c8feb69b3b66eb2ecf0c63203745856ba25ec"
+  },
+  "inherited_files": {
+    "research/primefield_ic_elliptic_normal_secant_20261130/verify.py": "8c80285379b03891ed6dbc08aad837b554e8cfc12ce282af83f30561fb101aaf",
+    "development/toy/RESULT.md": "78a75f05ebee47c256e9350a31b4ce1cb5328ef123f25e25384fe4d7560decef"
+  },
+  "commands": {
+    "unit_tests": "python3 -B -m unittest test_schur_candidate.py",
+    "producer": "python3 -B schur_candidate.py --curve-structure --p 31 --n 5 --arm fresh",
+    "verifier": "python3 -B verify_curve_structure.py <curve-structure-receipt.json> --mutations"
+  },
+  "test_receipt": {
+    "python_tests": 5,
+    "status": "PASS",
+    "independence": "verifier imports only the Python standard library; tests compare its independently implemented primitives with the producer"
+  },
+  "admission": {
+    "curve_structure_p31_n5_fresh": "source-frozen and independently reconstructable",
+    "other_curve_cells": "development only until separately admitted",
+    "chart_solver": "development only until its independent verifier and full protocol mutation suite are frozen"
+  },
+  "curve_structure_output_exists_at_refreeze": false
+}
