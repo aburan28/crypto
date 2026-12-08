@@ -425,8 +425,8 @@ fn listing() -> Value {
                 "plugins": [
                     {"name": "subtract", "summands": 2, "regimes": ["prime", "char2", "koblitz"],
                      "parameters": []},
-                    {"name": "subtract-mu4", "summands": 2, "regimes": ["char2", "koblitz"],
-                     "parameters": [{"name": "m", "means": "exactly 2"}],
+                    {"name": "subtract-mu4", "summands": "2..4", "regimes": ["char2", "koblitz"],
+                     "parameters": [{"name": "m", "means": "2 through 4"}],
                      "needs": "variable-time binary μ4 reference arithmetic; conversion and validation costs are unpriced"},
                     {"name": "subtract-binary-batch", "summands": 2, "regimes": ["char2", "koblitz"],
                      "parameters": [{"name": "block", "means": "batch size 1..4096, default 32"},
@@ -976,7 +976,9 @@ fn run_binary(
         }
         let mut subtract = SubtractOracle;
         let mut subtract_mu4 = (or_name == "subtract-mu4").then(|| {
-            crypto_lib::cryptanalysis::ic_framework::mu4_subtract::Mu4SubtractOracle::new(inst)
+            crypto_lib::cryptanalysis::ic_framework::mu4_subtract::Mu4SubtractOracle::with_summands(
+                inst, m,
+            )
         });
         let mut subtract_binary =
             crypto_lib::cryptanalysis::ic_framework::binary_subtract::BinarySubtractOracle::new();
@@ -1845,7 +1847,7 @@ mod tests {
             .iter()
             .find(|entry| entry["name"] == "subtract-mu4")
             .unwrap();
-        assert_eq!(entry["summands"], 2);
+        assert_eq!(entry["summands"], "2..4");
         let regimes = entry["regimes"].as_array().unwrap();
         assert!(regimes.iter().any(|v| v == "char2"));
         assert!(regimes.iter().any(|v| v == "koblitz"));
