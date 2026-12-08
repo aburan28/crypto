@@ -21,4 +21,3 @@ bash research/p192_quartic_quadratic_contact_20261208/build-controls.sh \
 
 This command does not read target evidence, dispatch compute, generate a
 scientific relation, or authorize a relation-yield claim.
-

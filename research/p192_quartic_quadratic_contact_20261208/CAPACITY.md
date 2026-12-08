@@ -30,4 +30,3 @@ retained transfer/base path
 
 No extrapolated cloud cost, censored timeout, or blocked OIDC launch is entered
 as successful scientific work.
-

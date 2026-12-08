@@ -43,4 +43,3 @@ jq -e '.contact_rank_four == true and .pair_field_rows == true and .mutation_rej
 sha256sum "$out/bin/producer" "$out/bin/checker" > "$out/binary-manifest.sha256"
 sha256sum -c "$out/source-manifest.sha256" > "$out/unchanged-source.txt"
 printf '%s\n' 'static controls passed; no scientific input was read and no relation result was generated' > "$out/standing.txt"
-

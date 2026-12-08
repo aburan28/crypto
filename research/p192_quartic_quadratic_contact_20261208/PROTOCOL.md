@@ -169,4 +169,3 @@ recovery, asymptotic improvement, or PCC claim. [pcc:unverified]
   newly closed nonvertical row over the bounded 2x base.
 - `research/p192_quartic_fiber_degree2_20261130`: frozen census, conjugate-map,
   trace, and successor contracts.
-
