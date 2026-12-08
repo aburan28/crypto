@@ -1,4 +1,4 @@
-#include "ulmer_arithmetic.hpp"
+#include "ulmer_projective.hpp"
 
 #include <algorithm>
 #include <iostream>
@@ -7,49 +7,6 @@
 #include <set>
 #include <string>
 #include <vector>
-
-using Projective = std::array<F,3>;
-using Line = std::array<int,3>;
-
-Projective coordinates(const Field& f, const Point& point) {
-    return point.infinity ? Projective{f.of(0), f.of(0), f.of(1)}
-                          : Projective{f.of(1), point.x, point.y};
-}
-
-Projective cross(const Field& f, const Projective& a, const Projective& b) {
-    Projective c;
-    for (int i = 0; i < 3; ++i) {
-        const int j = (i + 1) % 3, k = (i + 2) % 3;
-        c[i] = f.sub(f.mul(a[j], b[k]), f.mul(a[k], b[j]));
-    }
-    return c;
-}
-
-Line rational_projective(const Field& f, Projective form) {
-    for (const auto& entry : form) {
-        if (entry == f.of(0)) continue;
-        const F inverse = f.inv(entry);
-        Line line{};
-        for (int i = 0; i < 3; ++i) {
-            const F value = f.mul(form[i], inverse);
-            assert(value == f.of(value[0]));
-            line[i] = value[0];
-        }
-        return line;
-    }
-    assert(false);
-    return {};
-}
-
-bool incident(const Field& f, const Line& a, const Line& b) {
-    return f.m(std::int64_t(a[0]) * b[0] + std::int64_t(a[1]) * b[1]
-               + std::int64_t(a[2]) * b[2]) == 0;
-}
-
-F section_value(const Field& f, const Line& line, const Point& at) {
-    return f.add(f.of(line[0]), f.add(f.mul(f.of(line[1]), at.x),
-                                     f.mul(f.of(line[2]), at.y)));
-}
 
 Line opposite_line(const Field& f, const Line& line, const Point& x, const Point& x2) {
     const F first = section_value(f,line,x), second = section_value(f,line,x2);
@@ -238,10 +195,7 @@ int main(int argc, char** argv) {
             assert(!(target_sum == O));
             const Point X2 = curve.add(X,T);
             assert(curve.fr(curve.fr(X)) == X2 && !(X == X2));
-            const auto chord = cross(f, coordinates(f,X), coordinates(f,X2));
-            Projective conjugate;
-            for (int i = 0; i < 3; ++i) conjugate[i] = f.pow(chord[i],p);
-            const Line center = rational_projective(f,cross(f,chord,conjugate));
+            const Line center = pencil_center(f,X,X2);
             for (const Point& point : group) {
                 const auto at = coordinates(f,point);
                 assert((center != Line{at[0][0], at[1][0], at[2][0]}));

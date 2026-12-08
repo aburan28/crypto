@@ -297,7 +297,65 @@ product-selected rows. The collision construction gives links across
 classes and sums. The matched census leaves an end-to-end advantage
 over ordinary relation selection unestablished.
 
-No result here compares an ECDLP solver with a generic square-root
-baseline. The remaining obligation is to obtain independent scalar
-constraints or a different correspondence that preserves the subgroup
-relation at lower total cost.
+### Sparse cofactor-projected pencils
+
+Assume #E(F_p)=hr with r prime and gcd(h,r)=1. For a target Q=[k]G,
+apply [h] to every rational point of a split divisor whose sum is Q.
+Each factor lands in H and the projected sum is [k]([h]G). Distinct
+rational points may now share a factor-base column. The target scalar
+stays k when the projected generator is [h]G.
+
+For a known anchor D, list its h lifts D+K for K in ker[h]. Translate
+each lift by −C₀ and join it to the pencil center. Each line already
+contains one known point of the cubic, so dividing the intersection
+cubic by that point's factor leaves a quadratic. A rational split
+produces a row with at least one anchored log after cofactor projection.
+The replay samples the small kernel through [r] applied to random
+rational points. The selector receives the generator and curve order
+as inputs and does not build a complete subgroup table.
+
+Store the remaining log variables up to sign, with their signs in the
+rows. Each row has at most two unknown occurrences. Along a spanning
+tree of the resulting graph, each variable is a signed component
+root plus an affine expression in k. Closing edges and one-variable
+rows then give constraints in that root and k. Eliminating the root
+decides whether a connected component determines k. The replay
+cross-checks these decisions by a separate modular elimination and
+verifies recovered scalars by multiplication on the curve.
+
+For consecutive anchors 0,±1,…,±m, this graph also bounds the scalar
+certificates. If a solving component contains at most L variables,
+tree expressions have integer target coefficients of magnitude at most
+L−1 and constants of magnitude at most m(L−1). A closing or
+one-variable row consequently has a root coefficient of magnitude at
+most 2, target coefficient at most 2L−1, and constant at most
+m(2L+1). Eliminating the root between two such rows gives a certificate
+bk+c=0 modulo r with 0<|b|≤8L−4, |c|≤4m(2L+1), and b nonzero modulo r.
+A fully anchored row also satisfies the bound with L=1. Thus components
+of bounded size L can recover at most O(mL²) scalar values from the
+consecutive-anchor interval, independent of how the geometric pencil
+chooses its edges. This argument does not apply to the same number of
+anchors spread across the scalar group.
+
+The [native replay](ulmer_trace/README.md) uses consecutive anchors on
+fourteen toy fibers and additionally uses spread anchors on the four
+largest. An ordinary random external center gets the same anchor lifts
+and target inputs. The surface and ordinary arms both split the two
+residual factors and solve the same signed log system. The baseline
+builds a reusable baby-step table and checks the same targets.
+
+Across 704 target and anchor-budget instances, the surface pencil
+recovered 217 scalars and the ordinary pencil 225. Each solved 131
+instances using multiple rows without a fully anchored row. On the
+four largest fibers and 96 common targets, the square-root-sized
+anchor collection improved from 3 to 17 recoveries for the surface
+pencil when spread across the scalar group. The ordinary control
+improved from 7 to 22. Both short anchor collections recovered zero
+targets on those fibers. In the larger spread-anchor run the surface
+pencil used 228,590 query group additions. Baby-step giant-step used
+2,291 and solved all 96. The counters exclude separate field-operation
+costs and are independent of the replay's grading work.
+
+An end-to-end advantage over the generic square-root baseline remains
+open. The current sparse construction needs a higher yield of independent
+target constraints at much lower total cost.

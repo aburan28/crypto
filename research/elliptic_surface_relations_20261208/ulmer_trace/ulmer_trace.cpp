@@ -69,34 +69,6 @@ int replay_lift(){
  return 0;
 }
 
-F square_root(const Field& field, const F value, const F nonresidue) {
-    U odd = field.q - 1;
-    int power = 0;
-    while (!(odd & 1)) {
-        odd /= 2;
-        ++power;
-    }
-    F correction = field.pow(nonresidue, odd);
-    F remainder = field.pow(value, odd);
-    F root = field.pow(value, (odd + 1) / 2);
-    while (remainder != field.of(1)) {
-        int exponent = 0;
-        F probe = remainder;
-        while (probe != field.of(1)) {
-            probe = field.mul(probe, probe);
-            ++exponent;
-        }
-        assert(exponent < power);
-        const F step = field.pow(correction, U(1) << (power - exponent - 1));
-        correction = field.mul(step, step);
-        root = field.mul(root, step);
-        remainder = field.mul(remainder, correction);
-        power = exponent;
-    }
-    assert(field.mul(root, root) == value);
-    return root;
-}
-
 Point sample_point(const Curve& curve, const F nonresidue,
                    std::mt19937_64& rng, U& trials) {
     const Field& field = curve.f;
@@ -112,7 +84,7 @@ Point sample_point(const Curve& curve, const F nonresidue,
             return {x, field.of(0), false};
         }
         if (field.pow(rhs, (field.q - 1) / 2) != field.of(1)) continue;
-        const F root = square_root(field, rhs, nonresidue);
+        const F root = square_root(field, rhs, nonresidue, field.q);
         return {x, index % 2 ? field.neg(root) : root, false};
     }
 }

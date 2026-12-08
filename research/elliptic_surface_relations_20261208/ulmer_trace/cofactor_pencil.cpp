@@ -1,0 +1,464 @@
+#include "ulmer_projective.hpp"
+
+#include <algorithm>
+#include <iostream>
+#include <map>
+#include <numeric>
+#include <optional>
+#include <random>
+#include <set>
+#include <vector>
+
+struct Work {
+    U additions = 0, square_roots = 0;
+
+    Point add(const Curve& curve, const Point& left, const Point& right) {
+        ++additions;
+        return curve.add(left,right);
+    }
+
+    Point scale(const Curve& curve, const Point& point, int scalar) {
+        for (int n = scalar; n != 0; n /= 2) additions += (n % 2) + (n > 1);
+        return curve.mul(point,scalar);
+    }
+};
+
+std::optional<int> prime_root(const Field& f, int value, Work& work) {
+    ++work.square_roots;
+    const F a = f.of(value), one = f.of(1);
+    if (a == f.of(0)) return 0;
+    if (f.pow(a,(f.p-1)/2) != one) return std::nullopt;
+    const F root = square_root(f,a,f.of(f.ns),f.p);
+    assert(root == f.of(root[0]));
+    return root[0];
+}
+
+int ordinate_square(const Curve& curve, int x) {
+    const Field& f = curve.f;
+    return f.m(1LL*f.m(1LL*x*(x+1))*(x+curve.a4[0]));
+}
+
+Point sample_prime_point(const Curve& curve, std::mt19937_64& rng, Work& work, U& proposals) {
+    const Field& f = curve.f;
+    std::uniform_int_distribution<int> sample(0,2*f.p);
+    for (;;) {
+        ++proposals;
+        const int slot = sample(rng);
+        if (slot == 2*f.p) return {};
+        const int x = slot / 2;
+        const auto y = prime_root(f,ordinate_square(curve,x),work);
+        if (!y || (*y == 0 && slot % 2 != 0)) continue;
+        return {f.of(x),f.of(slot % 2 == 0 ? *y : -*y),false};
+    }
+}
+
+std::optional<std::array<Point,2>> other_intersections(
+        const Curve& curve, const Line& line, const Point& known, Work& work) {
+    const Field& f = curve.f;
+    const Point O;
+    const auto [a,b,c] = line;
+    if (b == 0 && c == 0) {
+        assert(known.infinity);
+        return std::array<Point,2>{O,O};
+    }
+    if (c == 0) {
+        if (!known.infinity) return std::array<Point,2>{curve.neg(known),O};
+        const int x = f.m(-1LL*a*f.pow(f.of(b),f.p-2)[0]);
+        const auto y = prime_root(f,ordinate_square(curve,x),work);
+        if (!y) return std::nullopt;
+        return std::array<Point,2>{Point{f.of(x),f.of(*y),false},Point{f.of(x),f.of(-*y),false}};
+    }
+    assert(!known.infinity);
+    const int inv = f.pow(f.of(c),f.p-2)[0];
+    const int slope = f.m(-1LL*b*inv), intercept = f.m(-1LL*a*inv);
+    const int linear = f.m(curve.a2[0] - 1LL*slope*slope + known.x[0]);
+    const int constant = f.m(curve.a4[0] - 2LL*slope*intercept + 1LL*known.x[0]*linear);
+    assert(f.m(1LL*known.x[0]*constant - 1LL*intercept*intercept) == 0);
+    const auto root = prime_root(f,f.m(1LL*linear*linear-4LL*constant),work);
+    if (!root) return std::nullopt;
+    std::array<Point,2> factors;
+    for (int i = 0; i < 2; ++i) {
+        const int x = f.m(1LL*(-linear + (i == 0 ? *root : -*root))*((f.p+1)/2));
+        factors[i] = {f.of(x),f.of(f.m(1LL*slope*x+intercept)),false};
+        assert(curve.on(factors[i]));
+    }
+    assert(curve.add(curve.add(known,factors[0]),factors[1]) == O);
+    return factors;
+}
+
+int mod(std::int64_t value, int modulus) {
+    value %= modulus;
+    return static_cast<int>(value < 0 ? value + modulus : value);
+}
+
+int inverse(int value, int modulus) {
+    int result = 1;
+    for (int power = modulus-2; power != 0; power /= 2) {
+        if (power % 2 != 0) result = mod(1LL*result*value,modulus);
+        value = mod(1LL*value*value,modulus);
+    }
+    return result;
+}
+
+struct Term { int variable, sign; };
+struct Row { int known = 0; std::vector<Term> terms; };
+struct Expression { int root, target, constant; };
+
+class SignedRelations {
+public:
+    SignedRelations(const Curve& curve, const std::map<Point,int>& anchors, int order)
+        : curve_(curve), anchors_(anchors), order_(order) {}
+
+    void add(const std::array<Point,3>& points) {
+        Row row;
+        std::map<int,int> unknown;
+        for (auto point : points) {
+            const auto known = anchors_.find(point);
+            if (known != anchors_.end()) {
+                row.known += known->second;
+                continue;
+            }
+            const Point opposite = curve_.neg(point);
+            const int sign = opposite < point ? -1 : 1;
+            if (sign < 0) point = opposite;
+            const int column = labels_.emplace(point,labels_.size()).first->second;
+            unknown[column] += sign;
+        }
+        for (const auto& [column, coefficient] : unknown) {
+            if (coefficient != 0) row.terms.push_back({column,coefficient});
+        }
+        assert(row.terms.size() <= 2);
+        rows_.push_back(std::move(row));
+    }
+
+    std::optional<int> solve(int& largest_component) const {
+        std::vector<std::vector<int>> incident_rows(labels_.size());
+        std::optional<int> answer;
+        auto record = [&](int coefficient, int constant) {
+            const int b = mod(coefficient,order_);
+            const int c = mod(constant,order_);
+            if (b == 0) { assert(c == 0); return; }
+            const int scalar = mod(-1LL*c*inverse(b,order_),order_);
+            assert(!answer || scalar == *answer);
+            answer = scalar;
+        };
+        for (int i = 0; i < int(rows_.size()); ++i) {
+            if (rows_[i].terms.empty()) record(-1,rows_[i].known);
+            for (const auto& term : rows_[i].terms) incident_rows[term.variable].push_back(i);
+        }
+        std::vector<std::optional<Expression>> expressions(labels_.size());
+        for (int root = 0; root < int(labels_.size()); ++root) {
+            if (expressions[root]) continue;
+            expressions[root] = Expression{1,0,0};
+            std::vector<int> queue{root};
+            std::optional<Expression> root_constraint;
+            for (std::size_t i = 0; i < queue.size(); ++i) {
+                const int variable = queue[i];
+                for (const int row_index : incident_rows[variable]) {
+                    const Row& row = rows_[row_index];
+                    if (row.terms.size() == 2) {
+                        const Term here = row.terms[row.terms[0].variable == variable ? 0 : 1];
+                        const Term other = row.terms[row.terms[0].variable == variable ? 1 : 0];
+                        if (!expressions[other.variable]) {
+                            assert(other.sign == 1 || other.sign == -1);
+                            const Expression known = *expressions[variable];
+                            expressions[other.variable] = Expression{
+                                mod(-1LL*other.sign*here.sign*known.root,order_),
+                                mod(1LL*other.sign*(1-here.sign*known.target),order_),
+                                mod(-1LL*other.sign*(row.known+here.sign*known.constant),order_),
+                            };
+                            queue.push_back(other.variable);
+                        }
+                    }
+                    Expression constraint{0,-1,row.known};
+                    for (const Term term : row.terms) {
+                        const Expression found = *expressions[term.variable];
+                        constraint.root += term.sign*found.root;
+                        constraint.target += term.sign*found.target;
+                        constraint.constant += term.sign*found.constant;
+                    }
+                    if (mod(constraint.root,order_) == 0) {
+                        record(constraint.target,constraint.constant);
+                    } else if (!root_constraint) {
+                        root_constraint = constraint;
+                    } else {
+                        record(mod(1LL*constraint.target*root_constraint->root
+                                   - 1LL*root_constraint->target*constraint.root,order_),
+                               mod(1LL*constraint.constant*root_constraint->root
+                                   - 1LL*root_constraint->constant*constraint.root,order_));
+                    }
+                }
+            }
+            largest_component = std::max(largest_component,static_cast<int>(queue.size()));
+        }
+        return answer;
+    }
+
+    std::optional<int> solve_by_elimination() const {
+        using SparseRow = std::pair<std::map<int,int>,int>;
+        const int target = labels_.size();
+        std::vector<SparseRow> basis(target + 1);
+        for (const auto& row : rows_) {
+            std::map<int,int> coefficients{{target,order_-1}};
+            for (const auto& term : row.terms) coefficients.emplace(term.variable,mod(term.sign,order_));
+            int right = mod(-row.known,order_);
+            while (!coefficients.empty()) {
+                const auto [column,lead] = *coefficients.begin();
+                const auto& [pivot,value] = basis[column];
+                if (pivot.empty()) break;
+                for (const auto& [variable,coefficient] : pivot) {
+                    const int updated = mod(coefficients[variable] - 1LL*lead*coefficient,order_);
+                    if (updated != 0) coefficients[variable] = updated;
+                    else coefficients.erase(variable);
+                }
+                right = mod(right - 1LL*lead*value,order_);
+            }
+            if (coefficients.empty()) { assert(right == 0); continue; }
+            const auto [column,lead] = *coefficients.begin();
+            const int scale = inverse(lead,order_);
+            for (auto& entry : coefficients) entry.second = mod(1LL*entry.second*scale,order_);
+            basis[column] = {std::move(coefficients),mod(1LL*right*scale,order_)};
+        }
+        if (basis[target].first.empty()) return std::nullopt;
+        return basis[target].second;
+    }
+
+    bool has_anchored_row() const {
+        return std::any_of(rows_.begin(),rows_.end(),[](const Row& row){return row.terms.empty();});
+    }
+
+private:
+    const Curve& curve_;
+    const std::map<Point,int>& anchors_;
+    int order_;
+    std::map<Point,int> labels_;
+    std::vector<Row> rows_;
+};
+
+struct CandidateStats {
+    U lines = 0, split = 0, rows = 0, recoveries = 0, coupled = 0;
+    int largest_component = 0;
+    Work work;
+};
+
+using Anchors = std::map<Point,int>;
+struct Lift { Point point, anchor; };
+
+std::optional<int> select_relations(const Curve& curve, const Line& center,
+        const Point& translation, const std::vector<Lift>& lifts, const Anchors& anchors,
+        int r, int h, int radius, CandidateStats& stats, const std::optional<Point>& evaluation_point) {
+    const Field& f = curve.f;
+    const Point inverse_translation = curve.neg(translation);
+    const Point projected_translation = stats.work.scale(curve,translation,h);
+    const Point target = curve.mul(projected_translation,3);
+    const Projective center_coordinates{f.of(center[0]),f.of(center[1]),f.of(center[2])};
+    SignedRelations relations(curve,anchors,r);
+    std::set<Line> lines;
+    std::set<std::array<Point,3>> rows;
+    std::optional<F> product;
+    for (const auto& lift : lifts) {
+        const Point known = stats.work.add(curve,lift.point,inverse_translation);
+        const Line line = rational_projective(f,cross(f,center_coordinates,coordinates(f,known)));
+        if (!lines.insert(line).second) continue;
+        ++stats.lines;
+        const auto factors = other_intersections(curve,line,known,stats.work);
+        if (!factors) continue;
+        ++stats.split;
+        if (evaluation_point) {
+            const F label = f.pow(section_value(f,line,*evaluation_point),2*U(f.p*f.p-1));
+            if (!product) product = label;
+            assert(label == *product);
+        }
+        assert(anchors.count(lift.anchor));
+        std::array<Point,3> row{lift.anchor,{},{}};
+        for (int i = 0; i < 2; ++i) {
+            row[i+1] = stats.work.add(curve,stats.work.scale(curve,(*factors)[i],h),projected_translation);
+        }
+        assert(curve.add(curve.add(row[0],row[1]),row[2]) == target);
+        std::sort(row.begin(),row.end());
+        if (!rows.insert(row).second) continue;
+        ++stats.rows;
+        relations.add(row);
+    }
+    int largest_component = 1;
+    const auto recovered = relations.solve(largest_component);
+    assert(recovered == relations.solve_by_elimination());
+    stats.largest_component = std::max(stats.largest_component,largest_component);
+    if (recovered && radius != 0) {
+        bool witnessed = false;
+        for (int b = 1; b <= std::min(r-1,8*largest_component-4); ++b) {
+            const int residue = mod(1LL*b*(*recovered),r);
+            if (std::min(residue,r-residue) <= 4*radius*(2*largest_component+1)) witnessed = true;
+        }
+        assert(witnessed);
+    }
+    stats.recoveries += recovered.has_value();
+    stats.coupled += recovered.has_value() && !relations.has_anchored_row();
+    return recovered;
+}
+
+Line random_center(const Curve& curve, const Line& surface, std::mt19937_64& rng) {
+    const Field& f = curve.f;
+    std::uniform_int_distribution<int> coordinate(0,f.p-1);
+    if (surface[0] == 0) return {0,1,coordinate(rng)};
+    for (;;) {
+        const int x = coordinate(rng), y = coordinate(rng);
+        if (!curve.on({f.of(x),f.of(y),false})) return {1,x,y};
+    }
+}
+
+class BabyGiant {
+public:
+    BabyGiant(const Curve& curve, const Point& generator, int order)
+        : curve_(curve), order_(order) {
+        while (step_*step_ < order) ++step_;
+        Point current;
+        for (int i = 0; i < step_; ++i) {
+            table_.emplace(current,i);
+            current = setup_.add(curve_,current,generator);
+        }
+        giant_ = curve_.neg(current);
+    }
+
+    int solve(const Point& target, Work& work) const {
+        Point current = target;
+        for (int i = 0; i*step_ < order_; ++i) {
+            const auto found = table_.find(current);
+            if (found != table_.end()) return (i*step_ + found->second) % order_;
+            current = work.add(curve_,current,giant_);
+        }
+        assert(false);
+        return 0;
+    }
+
+    U additions() const { return setup_.additions; }
+
+private:
+    const Curve& curve_;
+    int order_, step_ = 1;
+    std::map<Point,int> table_;
+    Point giant_;
+    Work setup_;
+};
+
+void report(const CandidateStats& stats) {
+    std::cout << ' ' << stats.lines << ' ' << stats.split << ' ' << stats.rows
+              << ' ' << stats.recoveries << ' ' << stats.work.additions << ' ' << stats.work.square_roots
+              << ' ' << stats.largest_component << ' ' << stats.coupled;
+}
+
+int main() {
+    std::mt19937_64 setup_rng(20261212), marking_rng(20261208),
+        target_rng(20261213), control_rng(20261214), spread_rng(20261215);
+    int p,u,t,r,n,gx,gy;
+    while (std::cin >> p >> u >> t >> r >> n >> gx >> gy) {
+        const Field f = make_field(p);
+        const Curve curve{f,f.of(1+t),f.of(t)};
+        const Point G{f.of(gx),f.of(gy),false}, T{f.of(0),f.of(0),false}, O;
+        const int h = n/r, d = p*p+1;
+        assert(n % r == 0 && std::gcd(h,r) == 1 && d % r == 0 && t == u*u%p);
+        assert(curve.on(G) && curve.mul(G,r) == O);
+        Work setup;
+        U proposals = 0, kernel_draws = 0, calibration_draws = 0;
+        std::set<Point> kernel{O};
+        while (int(kernel.size()) < h) {
+            ++kernel_draws;
+            const Point point = sample_prime_point(curve,setup_rng,setup,proposals);
+            const Point member = setup.scale(curve,point,r);
+            assert(curve.mul(member,h) == O);
+            kernel.insert(member);
+        }
+        Point calibration;
+        std::uniform_int_distribution<U> marking(1,f.q-1);
+        do {
+            ++calibration_draws;
+            calibration = ulmer(f,u,d,f.pow(f.idx(marking(marking_rng)),p*p-1));
+        } while (!(curve.fr(curve.fr(calibration)) == setup.add(curve,calibration,T)));
+
+        int max_anchor = 1, short_anchor = 1;
+        while ((max_anchor+1)*(max_anchor+1) <= r) ++max_anchor;
+        while (1LL*(short_anchor+1)*(short_anchor+1)*(short_anchor+1)*(short_anchor+1) <= r) ++short_anchor;
+        const int inverse_three = inverse(3,r);
+        std::vector<int> consecutive(max_anchor+1);
+        std::iota(consecutive.begin(),consecutive.end(),0);
+        std::vector<int> spread{0};
+        std::set<int> excluded(consecutive.begin(),consecutive.end());
+        if (r >= 1000) {
+            std::set<int> used_anchors{0};
+            std::uniform_int_distribution<int> anchor_scalar(1,(r-1)/2);
+            while (int(spread.size()) <= max_anchor) {
+                const int k = anchor_scalar(spread_rng);
+                if (!used_anchors.insert(k).second) continue;
+                spread.push_back(k);
+                excluded.insert(k);
+            }
+        }
+        const int target_count = std::min(24,r+1-2*int(excluded.size()));
+        std::uniform_int_distribution<int> scalar(1,r-1);
+        std::set<int> used;
+        std::vector<std::pair<int,Point>> targets;
+        while (int(targets.size()) < target_count) {
+            const int k = scalar(target_rng);
+            if (excluded.count(std::min(k,r-k))) continue;
+            if (used.insert(k).second) targets.emplace_back(k,curve.mul(G,k));
+        }
+        const BabyGiant reference(curve,G,r);
+        Work baseline;
+        for (const auto& [expected,Q] : targets) {
+            const int found = reference.solve(Q,baseline);
+            assert(found == expected);
+        }
+
+        for (int spread_mode = 0; spread_mode <= (r >= 1000); ++spread_mode) {
+            const auto& anchor_sequence = spread_mode != 0 ? spread : consecutive;
+            for (int limit : {short_anchor,max_anchor}) {
+                CandidateStats surface, ordinary;
+                Work anchor_setup;
+                Anchors anchors;
+                std::vector<Lift> lifts;
+                const Point projected_generator = anchor_setup.scale(curve,G,h);
+                Point anchor, projected;
+                std::vector<int> chosen(anchor_sequence.begin(),anchor_sequence.begin() + limit + 1);
+                std::sort(chosen.begin(),chosen.end());
+                int previous = 0;
+                for (int k : chosen) {
+                    const int gap = k - previous;
+                    if (gap == 1) {
+                        anchor = anchor_setup.add(curve,anchor,G);
+                        projected = anchor_setup.add(curve,projected,projected_generator);
+                    } else if (gap > 1) {
+                        const Point increment = anchor_setup.scale(curve,G,gap);
+                        anchor = anchor_setup.add(curve,anchor,increment);
+                        projected = anchor_setup.scale(curve,anchor,h);
+                    }
+                    previous = k;
+                    anchors.emplace(projected,k);
+                    anchors.emplace(curve.neg(projected),mod(-k,r));
+                    for (const Point& member : kernel) {
+                        lifts.push_back({anchor_setup.add(curve,anchor,member),projected});
+                    }
+                }
+                for (const auto& [expected,Q] : targets) {
+                    const Point translation = surface.work.scale(curve,Q,inverse_three);
+                    ordinary.work.scale(curve,Q,inverse_three);
+                    assert(curve.mul(translation,3) == Q);
+                    const Point X = curve.neg(surface.work.add(curve,calibration,translation));
+                    const Point X2 = surface.work.add(curve,X,T);
+                    const Line center = pencil_center(f,X,X2);
+                    const Line control = random_center(curve,center,control_rng);
+                    const int radius = spread_mode ? 0 : limit;
+                    const auto first = select_relations(curve,center,translation,lifts,anchors,r,h,radius,surface,X);
+                    const auto second = select_relations(curve,control,translation,lifts,anchors,r,h,radius,ordinary,std::nullopt);
+                    if (first) assert(*first == expected && curve.mul(G,*first) == Q);
+                    if (second) assert(*second == expected && curve.mul(G,*second) == Q);
+                }
+                std::cout << p << ' ' << t << ' ' << r << ' ' << h << ' ' << spread_mode << ' ' << limit << ' ' << target_count
+                          << ' ' << kernel_draws << ' ' << proposals << ' ' << calibration_draws
+                          << ' ' << setup.additions << ' ' << setup.square_roots << ' ' << anchor_setup.additions;
+                report(surface);
+                report(ordinary);
+                std::cout << ' ' << reference.additions() << ' ' << baseline.additions << '\n';
+            }
+        }
+    }
+}

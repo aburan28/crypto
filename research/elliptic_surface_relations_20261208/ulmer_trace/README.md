@@ -25,6 +25,9 @@ cmp "$build_dir/anchor_pairs.out" anchor_pairs.expected
 c++ -std=c++17 -O3 -Wall -Wextra -Werror cross_class_rank.cpp -o "$build_dir/cross_class_rank"
 "$build_dir/cross_class_rank" < cross_class.tsv > "$build_dir/cross_class.out"
 cmp "$build_dir/cross_class.out" cross_class.expected
+c++ -std=c++17 -O3 -Wall -Wextra -Werror cofactor_pencil.cpp -o "$build_dir/cofactor_pencil"
+"$build_dir/cofactor_pencil" < cofactor_pencil.tsv > "$build_dir/cofactor_pencil.out"
+cmp "$build_dir/cofactor_pencil.out" cofactor_pencil.expected
 ```
 
 The lift mode enumerates toy targets and their group orders for validation.
@@ -90,3 +93,24 @@ relation rows, carried targets, shared auxiliary rank, shared target
 recoveries, recoveries from each sum alone, the two sums of control
 auxiliary ranks and control recoveries, and the minimum and maximum
 control recoveries. Each control sum contains 20 matched trials.
+
+The cofactor replay uses the ten shared-rank fibers and four larger
+square Legendre fibers. The fixture gives the field prime, square
+root of the curve parameter, parameter, subgroup and curve orders,
+and the two coordinates of a subgroup generator. It uses seeds
+20261208 for the marking and 20261212 through 20261215 for the kernel,
+targets, ordinary centers, and spread anchors, respectively.
+
+Each output row begins with prime, parameter, subgroup order, cofactor,
+anchor mode (0 for consecutive and 1 for spread), number of nonzero
+anchors whose kernel lifts are tried, and target count. It then gives the
+kernel draws, underlying point proposals, marking draws, shared setup
+group-addition and square-root counts, and anchor setup additions.
+The two pencil arms each report attempted distinct lines, split lines,
+distinct projected rows, recovered targets, query group additions,
+square-root checks, largest signed component, and recoveries that
+needed multiple rows. The last two columns give baby-step giant-step
+setup additions and total query additions. Shared setup and baseline
+columns repeat across anchor budgets for the same fiber. Point-operation
+counts exclude finite-field operations, fixture grading and independent
+elimination checks.
