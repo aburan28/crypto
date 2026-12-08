@@ -1,0 +1,382 @@
+{
+  "schema": "isogeny-labs/btms1-semantic-normalization/v1",
+  "source_candidate_sha256": "15725f1ca26ccd04c2420be66ce9d3df302ea4ed5b80bd4a20ebd6a81f339d1e",
+  "normalized_candidate_sha256": "eb78f568b37adc235026017e1ad8e76f66549bcbe1ae0fe702b1ff8022e47081",
+  "exhaustive_assignments": 16,
+  "semantic_equivalent": true,
+  "first_semantic_difference": null,
+  "normalization": {
+    "original_slots": 10,
+    "original_live_nonconstant_gates": 10,
+    "locally_emitted_gates": 10,
+    "dead_emitted_gates_removed": 0,
+    "normalized_live_nonconstant_gates": 10,
+    "padded_constant_slots": 0,
+    "direct_replacements": 0,
+    "operation_rewrites": 1,
+    "steps": [
+      {
+        "original_slot": 0,
+        "original_op": "OR2",
+        "remapped_inputs": [
+          {
+            "kind": "input",
+            "index": 1
+          },
+          {
+            "kind": "input",
+            "index": 2
+          }
+        ],
+        "replacement": {
+          "kind": "gate",
+          "slot": 0
+        },
+        "emitted_op": "OR2"
+      },
+      {
+        "original_slot": 1,
+        "original_op": "AND2",
+        "remapped_inputs": [
+          {
+            "kind": "input",
+            "index": 0
+          },
+          {
+            "kind": "input",
+            "index": 3
+          }
+        ],
+        "replacement": {
+          "kind": "gate",
+          "slot": 1
+        },
+        "emitted_op": "AND2"
+      },
+      {
+        "original_slot": 2,
+        "original_op": "XOR3",
+        "remapped_inputs": [
+          {
+            "kind": "input",
+            "index": 1
+          },
+          {
+            "kind": "input",
+            "index": 2
+          },
+          {
+            "kind": "gate",
+            "slot": 1
+          }
+        ],
+        "replacement": {
+          "kind": "gate",
+          "slot": 2
+        },
+        "emitted_op": "XOR3"
+      },
+      {
+        "original_slot": 3,
+        "original_op": "AND2",
+        "remapped_inputs": [
+          {
+            "kind": "input",
+            "index": 2
+          },
+          {
+            "kind": "gate",
+            "slot": 1
+          }
+        ],
+        "replacement": {
+          "kind": "gate",
+          "slot": 3
+        },
+        "emitted_op": "AND2"
+      },
+      {
+        "original_slot": 4,
+        "original_op": "XOR2",
+        "remapped_inputs": [
+          {
+            "kind": "input",
+            "index": 0
+          },
+          {
+            "kind": "gate",
+            "slot": 3
+          }
+        ],
+        "replacement": {
+          "kind": "gate",
+          "slot": 4
+        },
+        "emitted_op": "XOR2"
+      },
+      {
+        "original_slot": 5,
+        "original_op": "AND2",
+        "remapped_inputs": [
+          {
+            "kind": "input",
+            "index": 1
+          },
+          {
+            "kind": "gate",
+            "slot": 3
+          }
+        ],
+        "replacement": {
+          "kind": "gate",
+          "slot": 5
+        },
+        "emitted_op": "AND2"
+      },
+      {
+        "original_slot": 6,
+        "original_op": "XOR3",
+        "remapped_inputs": [
+          {
+            "kind": "false"
+          },
+          {
+            "kind": "input",
+            "index": 3
+          },
+          {
+            "kind": "gate",
+            "slot": 3
+          }
+        ],
+        "replacement": {
+          "kind": "gate",
+          "slot": 6
+        },
+        "emitted_op": "XOR2"
+      },
+      {
+        "original_slot": 7,
+        "original_op": "MAJ3",
+        "remapped_inputs": [
+          {
+            "kind": "input",
+            "index": 2
+          },
+          {
+            "kind": "gate",
+            "slot": 3
+          },
+          {
+            "kind": "gate",
+            "slot": 4
+          }
+        ],
+        "replacement": {
+          "kind": "gate",
+          "slot": 7
+        },
+        "emitted_op": "MAJ3"
+      },
+      {
+        "original_slot": 8,
+        "original_op": "XOR2",
+        "remapped_inputs": [
+          {
+            "kind": "gate",
+            "slot": 0
+          },
+          {
+            "kind": "gate",
+            "slot": 2
+          }
+        ],
+        "replacement": {
+          "kind": "gate",
+          "slot": 8
+        },
+        "emitted_op": "XOR2"
+      },
+      {
+        "original_slot": 9,
+        "original_op": "AND2",
+        "remapped_inputs": [
+          {
+            "kind": "input",
+            "index": 1
+          },
+          {
+            "kind": "gate",
+            "slot": 6
+          }
+        ],
+        "replacement": {
+          "kind": "gate",
+          "slot": 9
+        },
+        "emitted_op": "AND2"
+      }
+    ]
+  },
+  "source_strict_report": {
+    "schema": "isogeny-labs/btms1-strict-report/v1",
+    "operand_bits": 2,
+    "gate_slots": 10,
+    "live_nonconstant_gates": 10,
+    "shared_variables": 16,
+    "shared_edges": 35,
+    "shared_width": 4,
+    "shared_order": [
+      15,
+      11,
+      13,
+      14,
+      10,
+      12,
+      1,
+      2,
+      0,
+      5,
+      9,
+      7,
+      4,
+      6,
+      3,
+      8
+    ],
+    "strict_vertices": 33,
+    "strict_edges": 40,
+    "strict_interface_edges": 8,
+    "strict_maximum_degree": 4,
+    "strict_lower_bound": 4,
+    "strict_width": 6,
+    "strict_log2_table_operations": 10.372865060112588,
+    "strict_order": [
+      1,
+      4,
+      21,
+      11,
+      38,
+      35,
+      39,
+      18,
+      0,
+      37,
+      10,
+      30,
+      3,
+      19,
+      36,
+      22,
+      16,
+      12,
+      13,
+      26,
+      5,
+      6,
+      24,
+      8,
+      32,
+      34,
+      15,
+      14,
+      25,
+      31,
+      9,
+      29,
+      7,
+      27,
+      23,
+      2,
+      28,
+      20,
+      33,
+      17
+    ],
+    "canonical_bytes": 6146,
+    "canonical_sha256": "5a3baf451ea7751b125665e40cacf538b71537ae0702a6dccfdfd3a89de2182a",
+    "canonical_roundtrip": true
+  },
+  "source_strict_table_operations_exact": "1326",
+  "normalized_strict_report": {
+    "schema": "isogeny-labs/btms1-strict-report/v1",
+    "operand_bits": 2,
+    "gate_slots": 10,
+    "live_nonconstant_gates": 10,
+    "shared_variables": 16,
+    "shared_edges": 32,
+    "shared_width": 4,
+    "shared_order": [
+      0,
+      1,
+      11,
+      14,
+      15,
+      6,
+      8,
+      13,
+      10,
+      12,
+      2,
+      4,
+      3,
+      5,
+      7,
+      9
+    ],
+    "strict_vertices": 34,
+    "strict_edges": 40,
+    "strict_interface_edges": 8,
+    "strict_maximum_degree": 4,
+    "strict_lower_bound": 4,
+    "strict_width": 6,
+    "strict_log2_table_operations": 10.35093918154643,
+    "strict_order": [
+      0,
+      1,
+      4,
+      21,
+      11,
+      38,
+      35,
+      39,
+      18,
+      37,
+      10,
+      30,
+      3,
+      19,
+      36,
+      22,
+      16,
+      12,
+      13,
+      26,
+      5,
+      6,
+      24,
+      8,
+      32,
+      34,
+      15,
+      14,
+      25,
+      31,
+      9,
+      29,
+      7,
+      27,
+      23,
+      2,
+      28,
+      20,
+      33,
+      17
+    ],
+    "canonical_bytes": 6253,
+    "canonical_sha256": "9f1aaaa8165f808e2d55b62773cc5b1df8d2822029cf7bba08e2f2f63fa20458",
+    "canonical_roundtrip": true
+  },
+  "normalized_strict_table_operations_exact": "1306",
+  "normalized_score_versus_source": "BETTER"
+}
