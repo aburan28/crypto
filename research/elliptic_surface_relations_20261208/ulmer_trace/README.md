@@ -17,6 +17,9 @@ for mode in active inactive compare; do
 done
 "$build_dir/ulmer_trace" weighted < weighted.tsv > "$build_dir/weighted.out"
 cmp "$build_dir/weighted.out" weighted.expected
+c++ -std=c++17 -O3 -Wall -Wextra -Werror triple_pencils.cpp -o "$build_dir/triple_pencils"
+"$build_dir/triple_pencils" < pencils.tsv > "$build_dir/pencils.out"
+cmp "$build_dir/pencils.out" pencils.expected
 ```
 
 The lift mode enumerates toy targets and their group orders for validation.
@@ -48,3 +51,19 @@ both agree with translating the weighted product by one generator step.
 It also evaluates a tangent-line control against a direct Miller loop.
 The two evaluations agree up to a constant, and every fully reduced
 generator ratio is the identity.
+
+The triple replay uses the lowest eight distinct primes in the
+compatible panel, retaining the first existing fiber at each prime.
+It enumerates all rational lines and compares the function-evaluation
+label with the raw marking product on every split divisor. It also
+selects an ordinary companion line with a coordinate linear solve and
+checks its raw product and split status against the census.
+
+Its output gives the prime, parameter, subgroup order, and zero-based
+calibration index. The remaining columns are the number of distinct
+product classes, split lines, split collision pairs, ordinary split
+collision pairs, split pencil lines, subgroup pencil lines, fully
+anchored pencil lines, subgroup lines overall, fully anchored lines
+overall, subgroup collision pairs, and fully anchored lines belonging
+to a subgroup collision class. Anchors are O and the first floor(√r)
+multiples of G, fixed before the target queries.

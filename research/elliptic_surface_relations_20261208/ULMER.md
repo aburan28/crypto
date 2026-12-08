@@ -173,6 +173,71 @@ weighted construction that pass the divisor criterion lose the generator
 signal on the stated family. Other constructions and other reductions
 are outside this argument.
 
+## Raw product collisions among triples of a fixed sum
+
+Let H=⟨G⟩ have the odd prime order r dividing p²+1, let A be active,
+and fix a target Q in H. Put C₀=[3^-1 mod r]Q, B=A+C₀ and X=−B.
+Translating the plane intersection divisor of a rational line by C₀
+gives a degree-three divisor with group sum Q. Write the line as
+f=a+b x+c y on the affine chart. Its plane intersection divisor is
+div(f)+3[O], including multiplicities at infinity. The corresponding
+normalized marking product is
+
+```text
+∏ᵢ (x(B+Pᵢ)/x(B)) = (f(X+T)/f(X))² = f(X)^(2(p²−1)).
+```
+
+The first equality is Weil reciprocity with the divisor
+2[X+T]−2[X] of x(B+·). The second uses π²X=X+T. The active condition
+makes X a degree-four point, so no rational line vanishes at X.
+
+The evaluation space V=⟨1,x(X),y(X)⟩ over F_p has dimension three in
+F_(p⁴). Every one-dimensional F_(p²)-subspace meets V in at least one
+F_p dimension. There are p²+1 such subspaces and p²+p+1 projective
+F_p points of V, so exactly one F_(p²)-subspace is contained in V.
+The map v↦v^(p²−1) labels these subspaces. Squaring identifies them
+in pairs, giving one product class of size p+2 and all other classes
+of size two. For a line in an ordinary class, its companion g is the
+unique rational projective solution of
+g(X+T) f(X)+g(X) f(X+T)=0. Solving this fixed-size linear system selects
+the companion from coordinates. Factoring its plane cubic intersection
+is a separate step.
+
+Let M be the chord through X and X+T. It is defined over F_(p²).
+It cannot be rational, since it contains a degree-four point of a cubic.
+The center C=M∩πM is rational. Restricting the rational lines through C
+to M puts their values at X on the unique F_(p²)-line in V. These p+1
+lines give the exceptional pencil, and one more line has the opposite
+ratio and the same squared value. The center lies off the elliptic
+curve. Otherwise it would be the third point −2X−T of the chord and
+2X would be rational. Then πX−X would be rational two-torsion, forcing
+π²X=X, contrary to π²X=X+T.
+
+In H, two distinct triples of one equal-sum product class have disjoint
+point support. If they shared a point, canceling it would give distinct
+pairs with equal sums and equal raw products. For pairs centered at a
+mark with x-coordinate c, differential addition gives the squared
+Möbius value ((c w−t)/(c−w))², where w is the x-coordinate of a rational
+offset. The same sign gives the same offset up to sign. Opposite signs
+for finite w,w′ would give (c+t/c)(w+w′)=2(ww′+t). The factor c+t/c is
+outside F_p, so w′=−w and w²=t. Those offsets have order four and do
+not lie in H. An infinite offset under the opposite sign would require
+the other x-coordinate to be (c+t/c)/2, which is outside F_p.
+
+Every row with an unanchored log has one unique to that row within its
+class. Unless a row is fully anchored, linking rows within one class
+leaves the target log free. The result leaves links across classes open.
+
+The [native replay](ulmer_trace/README.md) checked the class sizes and
+the coordinate-selected companions on 32 synthetic calibrations across
+eight fibers. There were 1,596 split pencil divisors, of which 19 lay
+entirely in H, and 13 collision pairs with both triples in H across all
+classes. Neither the pencil nor the colliding classes contained a triple
+entirely in the fixed anchor set {O,G,…,[floor(√r)]G}. The unrestricted
+fixed-sum census had 70 such triples across 21 targets. The census and
+the companion selector leave subgroup splitting and anchor coverage
+as separate costs. No solver timing was measured.
+
 No result here compares an ECDLP solver with a generic square-root
 baseline. The remaining obligation is to obtain independent scalar
 constraints or a different correspondence that preserves the subgroup
