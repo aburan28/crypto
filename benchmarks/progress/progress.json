@@ -157,12 +157,12 @@
       "sha256": "95485dfd5a3c23e120474d55320bb6eaf3c5c7557978a2e9039681f53cae6d78"
     }
   ],
-  "latest_record": "20261207T2336Z-split-domain-axis-cache",
+  "latest_record": "20261207T2351Z-split-domain-axis-blocked-profile",
   "note": "Every value is quoted from the record it names, in that record's unit. Percentages and ratios under 'derived' are computed here from those values and are not measurements. Series in different units are never compared. 31 digest-pinned historical measured records are excluded from all series and derived comparisons; recorded status counts retain them. See integrity_exclusions in progress.json and PROGRESS.md for reasons.",
   "records": {
     "censored": 26,
-    "invalid": 30,
-    "measured": 388,
+    "invalid": 31,
+    "measured": 389,
     "open": 68
   },
   "repo": "crypto",
@@ -51272,6 +51272,75 @@
       ],
       "problem": "kernel:sparse_la_relation_matrix_stage",
       "unit": "fmul"
+    },
+    {
+      "better": "lower",
+      "first": 1.124899,
+      "latest": 1.124899,
+      "latest_derived": {},
+      "metric": "large_blocked_d1_misses_vs_baseline_max",
+      "points": [
+        {
+          "commit": "e0e2683e396b",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 8,
+          "record": "20261207T2351Z-split-domain-axis-blocked-profile",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Post-hoc 28-case producer cache simulation: blocking reduces modeled large-grid D1 misses versus reordered while increasing instructions on 8 of 20 small cases; no wall-time claim.",
+          "value": 1.124899
+        }
+      ],
+      "problem": "kernel:split-domain-s4-axis-blocked",
+      "unit": "ratio"
+    },
+    {
+      "better": "neutral",
+      "first": 8.0,
+      "latest": 8.0,
+      "latest_derived": {},
+      "metric": "large_blocked_lower_d1_cases",
+      "points": [
+        {
+          "commit": "e0e2683e396b",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 8,
+          "record": "20261207T2351Z-split-domain-axis-blocked-profile",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Post-hoc 28-case producer cache simulation: blocking reduces modeled large-grid D1 misses versus reordered while increasing instructions on 8 of 20 small cases; no wall-time claim.",
+          "value": 8.0
+        }
+      ],
+      "problem": "kernel:split-domain-s4-axis-blocked",
+      "unit": "count"
+    },
+    {
+      "better": "lower",
+      "first": 18981858.0,
+      "latest": 18981858.0,
+      "latest_derived": {},
+      "metric": "small_blocked_instructions",
+      "points": [
+        {
+          "commit": "e0e2683e396b",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 20,
+          "record": "20261207T2351Z-split-domain-axis-blocked-profile",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Post-hoc 28-case producer cache simulation: blocking reduces modeled large-grid D1 misses versus reordered while increasing instructions on 8 of 20 small cases; no wall-time claim.",
+          "value": 18981858.0
+        }
+      ],
+      "problem": "kernel:split-domain-s4-axis-blocked",
+      "unit": "ir"
     },
     {
       "better": "neutral",
