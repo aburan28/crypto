@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
-if [ "$#" -ne 2 ]; then echo "usage: $0 EXISTING_ABSOLUTE_BUILD_DIRECTORY RUN_LABEL" >&2; exit 2; fi
+if [ "$#" -lt 2 ] || [ "$#" -gt 3 ]; then echo "usage: $0 EXISTING_ABSOLUTE_BUILD_DIRECTORY RUN_LABEL [release|correctness]" >&2; exit 2; fi
 task_root=$1
 task_label=$2
+task_mode=${3:-release}
 case "$task_root" in /*) ;; *) echo 'build directory must be absolute' >&2; exit 2;; esac
 case "$task_label" in *[!a-zA-Z0-9_-]*|'') echo 'invalid run label' >&2; exit 2;; esac
 [ -f "$task_root/source/Cargo.toml" ] && [ -d "$task_root/target" ]
@@ -10,6 +11,15 @@ case "$task_label" in *[!a-zA-Z0-9_-]*|'') echo 'invalid run label' >&2; exit 2;
 task_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 task_verify="$task_root/snapshot-verification-$task_label"
 task_unit="summation-source-$task_label-$$.scope"
+case "$task_mode" in
+  release)
+    task_memory=10G; task_high=9728M
+    task_cargo=(cargo build --manifest-path "$task_root/source/Cargo.toml" --offline --locked --lib --release --no-default-features) ;;
+  correctness)
+    task_memory=9G; task_high=8704M
+    task_cargo=(cargo rustc --manifest-path "$task_root/source/Cargo.toml" --offline --locked --lib --release --no-default-features -- -C opt-level=0) ;;
+  *) echo 'invalid build mode' >&2; exit 2 ;;
+esac
 test ! -e "$task_verify"
 test ! -e "$task_root/build-cgroup-$task_label.log"
 rustc --edition=2021 -C opt-level=2 "$task_dir/verify_snapshot.rs" -o "$task_root/verify-snapshot-$task_label"
@@ -21,7 +31,7 @@ if [ "$task_available" -lt 5242880 ]; then
   printf '125\n' > "$task_root/exit-status-cgroup-$task_label.txt"
   exit 125
 fi
-CARGO_TARGET_DIR="$task_root/target" CARGO_BUILD_JOBS=1 systemd-run --user --scope --quiet --unit="$task_unit" -p MemoryMax=10G -p MemoryHigh=9728M -p MemorySwapMax=0 -p CPUQuota=100% timeout 900s /usr/bin/time -v -o "$task_root/resources-cgroup-$task_label.txt" nice -n 19 ionice -c 3 cargo build --manifest-path "$task_root/source/Cargo.toml" --offline --locked --lib --release --no-default-features > "$task_root/build-cgroup-$task_label.log" 2>&1 &
+CARGO_TARGET_DIR="$task_root/target" CARGO_BUILD_JOBS=1 systemd-run --user --scope --quiet --unit="$task_unit" -p "MemoryMax=$task_memory" -p "MemoryHigh=$task_high" -p MemorySwapMax=0 -p CPUQuota=100% timeout 900s /usr/bin/time -v -o "$task_root/resources-cgroup-$task_label.txt" nice -n 19 ionice -c 3 "${task_cargo[@]}" > "$task_root/build-cgroup-$task_label.log" 2>&1 &
 task_runner=$!
 task_stopped=0
 trap 'systemctl --user stop "$task_unit" 2>/dev/null || kill -TERM "$task_runner" 2>/dev/null || true' INT TERM
