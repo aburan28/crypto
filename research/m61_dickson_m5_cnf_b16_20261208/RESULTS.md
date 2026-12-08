@@ -11,6 +11,8 @@ the planted row with a checked model. Both CryptoMiniSat rows and the CaDiCaL
 absent row timed out without a verdict. Three required rows therefore lacked
 checked outcomes, and no held-field successor is admitted.
 
+![B16 outcome flow](b16-outcome-flow.png)
+
 | order | target | backend | result | runner wall | recorded work |
 | ---: | --- | --- | --- | ---: | --- |
 | 1 | planted | CaDiCaL CNF | SAT; model replay passed | 102.722 s | 659,907 conflicts; 2,041,512 decisions; 300,900,355 propagations |
