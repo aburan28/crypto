@@ -1,0 +1,100 @@
+{
+  "schema": "isogeny-labs/btms1-binary-factorization-panel-precall/v1",
+  "created_utc": "2026-12-08T10:23:19Z",
+  "status": "BOUND_BEFORE_FIRST_CALL",
+  "outcome_calls_before_receipt": 0,
+  "source": {
+    "commit": "e5bc6914823b8b80b03df39a3de7fc032f37d2f7",
+    "remote_pr": "https://github.com/isogeny-labs/crypto/pull/7354",
+    "remote_head_verified": true,
+    "path": "crates/hashed-ecdl-tensor/src/bin/tensor-multiplier-synth.rs",
+    "sha256": "5e0b19b71f0ffbb0ec6e07e38c6800f5aa7789e3e6326ac61808f2aac2903f04"
+  },
+  "protocol": {
+    "path": "research/bounded_treewidth_multiplier_sat_20261208/binary_factorization_panel/PROTOCOL.md",
+    "sha256": "867ad4d683d5df3260406214c3e4c5895cbfbf02fc0dbbd46b25715c4e8d118c",
+    "merged_pr": "https://github.com/isogeny-labs/crypto/pull/7353"
+  },
+  "toolchain": {
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+    "profile": "release",
+    "build_command": "cargo build --release -p hashed-ecdl-tensor --bin tensor-multiplier-synth"
+  },
+  "runner": {
+    "basename": "tensor-multiplier-synth-3b3d71c348d4164a41fb940c171a78dcb115848b01e4c2566a1bb6aa3ce5722b",
+    "sha256": "3b3d71c348d4164a41fb940c171a78dcb115848b01e4c2566a1bb6aa3ce5722b",
+    "bytes": 2207096
+  },
+  "independent_replay_runner": {
+    "basename": "tensor-multiplier-synth-9ff6999764da87fb50b5e6fff55887a67f7b90eb435fe6c34ea01801d34c7c16",
+    "sha256": "9ff6999764da87fb50b5e6fff55887a67f7b90eb435fe6c34ea01801d34c7c16",
+    "bytes": 1849376,
+    "predates_panel_implementation": true
+  },
+  "frozen_panel": {
+    "operand_bits": 3,
+    "slot_limit": 25,
+    "labeled_configurations": 163,
+    "groups": {
+      "xor_only": 64,
+      "mux_majority_with_optional_xor": 90,
+      "sum_of_products_majority": 9
+    },
+    "exhaustive_assignments_per_configuration": 64,
+    "order_search": {
+      "heuristics": [
+        "MIN_FILL",
+        "MIN_DEGREE"
+      ],
+      "restarts_per_heuristic": 64,
+      "tie_break_seeds": "deterministic restart indices 1..63"
+    },
+    "score": [
+      "strict_width",
+      "strict_table_operations_exact",
+      "strict_edges",
+      "strict_maximum_degree",
+      "live_nonconstant_gates"
+    ],
+    "canonical_digest_is_cost_tiebreak": false
+  },
+  "calls": [
+    {
+      "ordinal": 1,
+      "role": "PRIMARY",
+      "command": "/workspace/.btms1-runners/tensor-multiplier-synth-3b3d71c348d4164a41fb940c171a78dcb115848b01e4c2566a1bb6aa3ce5722b binary-factorization-panel research/bounded_treewidth_multiplier_sat_20261208/binary_factorization_panel/results/first",
+      "stdout": "research/bounded_treewidth_multiplier_sat_20261208/binary_factorization_panel/results/first.stdout",
+      "stderr": "research/bounded_treewidth_multiplier_sat_20261208/binary_factorization_panel/results/first.stderr"
+    },
+    {
+      "ordinal": 2,
+      "role": "DETERMINISM_REPEAT",
+      "command": "/workspace/.btms1-runners/tensor-multiplier-synth-3b3d71c348d4164a41fb940c171a78dcb115848b01e4c2566a1bb6aa3ce5722b binary-factorization-panel research/bounded_treewidth_multiplier_sat_20261208/binary_factorization_panel/results/repeat",
+      "stdout": "research/bounded_treewidth_multiplier_sat_20261208/binary_factorization_panel/results/repeat.stdout",
+      "stderr": "research/bounded_treewidth_multiplier_sat_20261208/binary_factorization_panel/results/repeat.stderr"
+    }
+  ],
+  "post_call_controls": [
+    "compare primary and repeat report, baseline, best, mutation and candidate-corpus bytes",
+    "require every captured stderr file to be empty",
+    "replay primary baseline and best candidates with the independent replay runner",
+    "compare independent strict fields, exact orders and canonical digests",
+    "record all artifact SHA-256 values before interpretation"
+  ],
+  "decision": {
+    "better_discovery": "all controls pass and the best frozen strict score is smaller than baseline",
+    "panel_stop": "all controls pass and no candidate has a smaller frozen strict score",
+    "invalid": "any shape, semantics, mutation, determinism, replay or accounting control fails",
+    "width_four_opened_by_this_call": false,
+    "promotion_requires_separate_heldout_protocol": true
+  },
+  "artifact_policy": {
+    "storage": "git",
+    "s3": "disabled by user instruction",
+    "timing_claim": false,
+    "solver_calls": 0,
+    "proof_checker_calls": 0
+  },
+  "pcc_verdict": "unverified"
+}

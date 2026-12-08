@@ -56,6 +56,9 @@ Files:
 - [`binary_factorization_panel/IMPLEMENTATION.md`](binary_factorization_panel/IMPLEMENTATION.md)
   — source-only deterministic generator, controls and artifact contract; no
   panel outcome is computed before runner binding.
+- [`binary_factorization_panel/PRECALL.json`](binary_factorization_panel/PRECALL.json)
+  — pre-outcome binding of protocol, source commit, release runner, independent
+  replay runner and the two allowed invocations.
 - [`SEEDS.json`](SEEDS.json) — pre-outcome deterministic stream custody.
 - [`toolchain/`](toolchain/) — pre-call source/build receipt, exact solver and
   proof-checker executables, hashes, rebuild script and licenses.
