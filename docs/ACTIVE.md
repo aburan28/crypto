@@ -32,7 +32,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Optimize μ4 factor-base preparation and measure the binary solver (Codex, started 2026-12-08, branch codex/mu4-prepared-base-20261208).
+- [ ] Optimize μ4 factor-base preparation and measure the binary solver (Codex, started 2026-12-08, branch codex/mu4-prepared-base-20261208, PR #7389).
 
 - [ ] Continue prime End-conductor crossing toward at least80bits: native-small/GP120 cocycle controls PASS; qualify native120 direct arithmetic and measure the frozen local32-point scalar panel, then pursue matched ECDLP/multiple fields and global End review (Codex, resumed2026-12-08, branch research/conductor120-cocycle-recovery-20261208; evidence PR #7329 externally merged; native120 qualification and4032-batch scalar panel complete, result PR #7334; matchedECDLP and certification remain open). [pcc:unverified]
 
