@@ -57,4 +57,27 @@ The profiler accepts the fixtures, expected CSV, absolute benchmark binary,
 Valgrind executable, `VALGRIND_LIB` directory and a new run directory. Run it
 under the repository benchmark recorder, retaining raw profiles and logs. The
 candidate is eligible for a reviewable production proposal only if the
-measured tradeoff warrants it; this diagnostic alone cannot prove a speedup.
+measured tradeoff warrants it; this diagnostic does not measure wall time.
+
+## Observed diagnostic
+
+On the 28 previously inspected cases, full basis results matched saved
+references and all baseline repeats matched in instructions and both simulated
+miss counts. On the eight larger cases, blocked had fewer simulated L1 data
+misses than reordered in all eight, but 1.037–1.125 times the original loop's
+count. On the 20 small cases, blocked used 18,981,858 instructions versus
+18,922,311 for reordered in this same-binary comparison: 0.315% more in total.
+Twelve cells had fewer blocked instructions and eight had more, with a maximum
+17.209% per-cell increase. The blocked candidate also had substantial
+instruction regressions on large grids in the larger field. These producer
+observations do not establish wall speed and do not justify replacing the
+merged loop without further work. [pcc:unverified]
+
+The [report](run-20261207T2351Z/report.pdf),
+[raw profiles](run-20261207T2351Z/cases/),
+[results](run-20261207T2351Z/results.csv),
+[producer verifier](run-20261207T2351Z/verify.rs) and
+[benchmark record](../../benchmarks/records/20261207T2351Z-split-domain-axis-blocked-profile.json)
+retain the diagnostic. The verifier reconciled 420 case files and rejected a
+mutated result. The first setup invocation failed before any solver ran because
+the local Valgrind path was wrong; its invalid record and logs are retained.
