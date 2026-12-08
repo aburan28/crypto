@@ -16,6 +16,32 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
+Diagnostic Rust bounded tensor-loop comparison (outside admitted performance results):
+[28 previously inspected S4 cases, 2026-12-07](20261207-split-domain-axis-blocked/README.md).
+The blocked loop reduced simulated L1 data misses on all eight larger cases
+versus the reordered loop, but used more instructions on eight of 20 small
+cases. This producer-checked model does not establish wall-time performance.
+[Report](20261207-split-domain-axis-blocked/report.pdf) ·
+[study](../research/summation_split_axis_blocked_20261207/). `[pcc:unverified]`
+
+Diagnostic Rust tensor loop-order cache model (outside admitted performance results):
+[eight correlated larger S4 grids, 2026-12-07](20261207-split-domain-axis-cache/README.md).
+The contended-host Callgrind two-level model recorded more L1 data misses for
+the reordered loop in all eight cases; candidate/baseline ratios ranged from
+1.068 to 24.998. Baseline repeats matched. This is a producer-checked model,
+not a hardware-counter or wall-time comparison.
+[Report](20261207-split-domain-axis-cache/report.pdf) ·
+[study](../research/summation_split_axis_cache_20261207/). `[pcc:unverified]`
+
+Diagnostic Rust tensor loop-order per-case profile (outside admitted performance results):
+[20 previously inspected S4 systems, 2026-12-07](20261207-split-domain-axis-cells-ir/README.md).
+On the contended AMD Threadripper PRO 9975WX, the candidate recorded fewer
+Callgrind instructions in all 20 separate case profiles, ranging from 0.533%
+to 17.958% fewer; every baseline repeat matched. This post-hoc, producer-checked
+observation is not a wall-time comparison.
+[Report](20261207-split-domain-axis-cells-ir/report.pdf) ·
+[study](../research/summation_split_axis_cells_20261207/). `[pcc:unverified]`
+
 Diagnostic Rust tensor loop-order screen (outside admitted performance results):
 [20 fixed S4 systems, 2026-12-07](20261207-split-domain-axis-ir/README.md).
 On the contended AMD Threadripper PRO 9975WX, Callgrind recorded 76,207,508
