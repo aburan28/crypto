@@ -24,6 +24,14 @@ producer-checked simulation does not establish wall-time performance.
 [Report](20261207-split-domain-axis-adaptive/report.pdf) ·
 [study](../research/summation_split_axis_adaptive_20261207/). `[pcc:unverified]`
 
+Diagnostic Rust prefix-local power-table comparison (outside admitted performance results):
+[28 previously inspected S4 cases, 2026-12-07](20261207-split-domain-axis-powertable/README.md).
+The candidate reduced simulated L1 misses on seven of eight larger cases versus
+the reordered loop, but used more instructions on all 20 small cases. This
+producer-checked model does not establish wall-time performance.
+[Report](20261207-split-domain-axis-powertable/report.pdf) ·
+[study](../research/summation_split_axis_powertable_20261207/). `[pcc:unverified]`
+
 Diagnostic Rust tensor reciprocal reduction (outside admitted performance results):
 [28 previously inspected S4 cases, 2026-12-07](20261207-split-domain-axis-barrett/README.md).
 The candidate used fewer instructions on 12 smaller-field cases and more on
