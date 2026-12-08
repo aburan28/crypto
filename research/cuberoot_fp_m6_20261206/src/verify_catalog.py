@@ -4,12 +4,13 @@ in the LMFDB catalog runs/lmfdb_toy_catalog.json.  Returns the matching
 catalog rows alongside for provenance."""
 from __future__ import annotations
 
-import json, sys
-sys.path.insert(0, '/Volumes/SSD990/llm/tmp/opencode/crypto-d3log/research/cuberoot_fp_m6_20261206/src')
+import json, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from curve import CurveFp, Counter, scalar, count_curve_order_simple, QRsqrt
 
-CATALOG = '/Volumes/SSD990/llm/tmp/opencode/crypto-d3log/research/cuberoot_fp_m6_20261206/runs/lmfdb_toy_catalog.json'
+RUNS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'runs')
+CATALOG = os.path.join(RUNS, 'lmfdb_toy_catalog.json')
 
 
 def _is_prime(n):
@@ -86,7 +87,7 @@ def main():
         'note': 'Verified toy curves matched against the av_fq catalog. Group order r is computed both offline (#E(F_p) brute-force) and via poly_str (LMFDB). Curve-generator is the first affine point whose order equals r.',
         'verified_curves': matches,
     }
-    p = '/Volumes/SSD990/llm/tmp/opencode/crypto-d3log/research/cuberoot_fp_m6_20261206/runs/lmfdb_verified_toy_curves.json'
+    p = os.path.join(RUNS, 'lmfdb_verified_toy_curves.json')
     with open(p, 'w') as fp:
         json.dump(out, fp, indent=2)
     print('wrote', p, 'matches=', len(matches))

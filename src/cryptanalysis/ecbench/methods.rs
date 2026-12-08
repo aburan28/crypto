@@ -313,7 +313,7 @@ const IC_PIPELINE_PARAMS: &[ParamDecl] = &[
         ParamDecl {
             name: "oracle",
             default: None,
-            help: "subtract, mitm, mitm-frobenius, mitm-frobenius-counted, mitm-frobenius-lazy-counted, mitm-frobenius-layout-counted (compact-orbit-scan bases) or descent-algebraic, with :m=2|3; mitm-prime-batch:m=2 (prime folded table with batched inversions); rootfind-mitm-prime-batch:m=2|3 (prime curves: rootfind-mitm with one batched inversion a block of row additions); mitm-prime-blocked:m=2 (the same table inserted in cache-sized pieces); rootfind-subtract:m=2|3 (prime curves: prime_fast's direct-subtraction root finding, one batched inversion a target); rootfind-floor:m=2|3 (scalar target schedule, same search with x-only Montgomery candidates and a Bloom filter); rootfind-floor-batch-v1:m=2|3 (versioned 8-target production kernel; requires walk-prime-serial/batch targets); rootfind-kmitm:m=3..12 (scalar target schedule, meet-in-the-middle half-sum table + complementary probe); rootfind-kmitm-batch-v1:m=3..12 (versioned 8-target production kernel; requires walk-prime-serial/batch targets); ksum:m=3..9 (one probe a target into a negation-folded table of every signed m-sum of the base; m = 6..9 limit the base to 1023, 511, 255, 127 points); wsum:coef=B[,free=1] (prime curves: one probe a target into a negation-folded coefficient-box table of every Σ e_c·P_c, |e_c| ≤ B, over the base's C ≤ 8 abscissae); wwalk:x=X[,jumps=16][,grow=0|1|2][,g=0|1] (prime curves, a base of exactly 2 abscissae, or of 1 with g=1 (F=1: jumps [a]P1+[c]G, a collision is du*s1=-dz, grow=1|2 extends until that one row exists, at most 2T|3T): a random-jump walk table of round(X·√r) steps E_t = E_(t-1) + J_h, X in (0, 4], one probe a target into it as a two-column row, and its own key collisions as target-free rows; grow=1 extends the walk until the first verified free row, at most 2T; g=1 adds [gamma]G to every jump so a collision is an affine row du*s1+dv*s2=-dz; grow=2 (needs g=1) extends until two independent free rows exist, at most 3T; seed=run draws the table from the run seed so every run resamples it; tw=1 (needs g=1, grow=2 and a base of 1 abscissa) puts the target in the walk: jumps [a]P1+[c]G+[b]Q, every collision is a row du*s1+db*log Q=-dz, the walk stops at the first two independent rows (cap 3T) and those pin log Q; cj=1 (needs tw=1) builds the jumps by chained additions from two base combinations); pkm-semaev:m=2|3,mode=chain|full,engine=f4|exhaustive on prime-kummer:t=T (prime curves: Semaev S_(m+1) on the base's Kummer tower, F4 over the tower ring, multiply-adds unpriced); the cofactor-fiber-aware mitm-fiber:fiber=closed|lifts|blind, mitm-frobenius-fiber:fiber=closed|lifts|blind and descent-algebraic-fiber:fiber=combined|lifts|blind (ic_framework::fiber); or pdp3-koblitz:m=3,engine=inherited-f4|f6-ic,degree=D,node_budget=N, pdp3-koblitz:m=2|3,engine=rootfind (PairSumTable), pdp3-koblitz:m=3,engine=rootfind-window (cyclic ⌈|F|/3⌉ window), pdp3-koblitz:m=2|3,engine=rootfind-negfold (PairTable negation fold, ~half set-up), pdp3-koblitz:m=2|3,engine=rootfind-negfold-batch (same table with batched binary additions), and pdp3-koblitz:m=3,engine=rootfind-window-negfold on koblitz-standard-subspace; gaudry-x-bin:macaulay=D[,sparsest=1][,charge_unsolved=1][,frob_roots=1][,replay=1] on bin-x-line (S₅ in e₁², e₂², e₃², e₄ of x/u, weights (2,2,2,1), the gaudry-d4-bin solve and charge)",
+            help: "subtract, subtract-mu4:m=2..4 (binary curves; variable-time and unpriced), mitm, mitm-frobenius, mitm-frobenius-counted, mitm-frobenius-lazy-counted, mitm-frobenius-layout-counted (compact-orbit-scan bases) or descent-algebraic, with :m=2|3; mitm-prime-batch:m=2 (prime folded table with batched inversions); rootfind-mitm-prime-batch:m=2|3 (prime curves: rootfind-mitm with one batched inversion a block of row additions); mitm-prime-blocked:m=2 (the same table inserted in cache-sized pieces); rootfind-subtract:m=2|3 (prime curves: prime_fast's direct-subtraction root finding, one batched inversion a target); rootfind-floor:m=2|3 (scalar target schedule, same search with x-only Montgomery candidates and a Bloom filter); rootfind-floor-batch-v1:m=2|3 (versioned 8-target production kernel; requires walk-prime-serial/batch targets); rootfind-kmitm:m=3..12 (scalar target schedule, meet-in-the-middle half-sum table + complementary probe); rootfind-kmitm-batch-v1:m=3..12 (versioned 8-target production kernel; requires walk-prime-serial/batch targets); ksum:m=3..9 (one probe a target into a negation-folded table of every signed m-sum of the base; m = 6..9 limit the base to 1023, 511, 255, 127 points); wsum:coef=B[,free=1] (prime curves: one probe a target into a negation-folded coefficient-box table of every Σ e_c·P_c, |e_c| ≤ B, over the base's C ≤ 8 abscissae); wwalk:x=X[,jumps=16][,grow=0|1|2][,g=0|1] (prime curves, a base of exactly 2 abscissae, or of 1 with g=1 (F=1: jumps [a]P1+[c]G, a collision is du*s1=-dz, grow=1|2 extends until that one row exists, at most 2T|3T): a random-jump walk table of round(X·√r) steps E_t = E_(t-1) + J_h, X in (0, 4], one probe a target into it as a two-column row, and its own key collisions as target-free rows; grow=1 extends the walk until the first verified free row, at most 2T; g=1 adds [gamma]G to every jump so a collision is an affine row du*s1+dv*s2=-dz; grow=2 (needs g=1) extends until two independent free rows exist, at most 3T; seed=run draws the table from the run seed so every run resamples it; tw=1 (needs g=1, grow=2 and a base of 1 abscissa) puts the target in the walk: jumps [a]P1+[c]G+[b]Q, every collision is a row du*s1+db*log Q=-dz, the walk stops at the first two independent rows (cap 3T) and those pin log Q; cj=1 (needs tw=1) builds the jumps by chained additions from two base combinations); pkm-semaev:m=2|3,mode=chain|full,engine=f4|exhaustive on prime-kummer:t=T (prime curves: Semaev S_(m+1) on the base's Kummer tower, F4 over the tower ring, multiply-adds unpriced); the cofactor-fiber-aware mitm-fiber:fiber=closed|lifts|blind, mitm-frobenius-fiber:fiber=closed|lifts|blind and descent-algebraic-fiber:fiber=combined|lifts|blind (ic_framework::fiber); or pdp3-koblitz:m=3,engine=inherited-f4|f6-ic,degree=D,node_budget=N, pdp3-koblitz:m=2|3,engine=rootfind (PairSumTable), pdp3-koblitz:m=3,engine=rootfind-window (cyclic ⌈|F|/3⌉ window), pdp3-koblitz:m=2|3,engine=rootfind-negfold (PairTable negation fold, ~half set-up), pdp3-koblitz:m=2|3,engine=rootfind-negfold-batch (same table with batched binary additions), and pdp3-koblitz:m=3,engine=rootfind-window-negfold on koblitz-standard-subspace; gaudry-x-bin:macaulay=D[,sparsest=1][,charge_unsolved=1][,frob_roots=1][,replay=1] on bin-x-line (S₅ in e₁², e₂², e₃², e₄ of x/u, weights (2,2,2,1), the gaudry-d4-bin solve and charge)",
         },
         ParamDecl {
             name: "solver",
@@ -7886,6 +7886,11 @@ fn ic_report(
         phase_of("verify", &rep.verify),
     ];
     let mut unpriced = Vec::new();
+    if rep.decomposition.name == "subtract-mu4" {
+        // The generic framework counts projective additions as group adds,
+        // but does not price its checked conversions and μ4 field arithmetic.
+        unpriced.push("mu4_coordinate_arithmetic_uncharged".into());
+    }
     let mut nondeterminism = Vec::new();
     // Solver work: run_pipeline prices it from this host's wall time,
     // which is not a count.  Take it back out and list it unpriced.  The
@@ -9333,6 +9338,11 @@ fn solve_ic_binary(
     // instruction audit charged to set-up.
     let mut oracle_box: Box<dyn DecompositionOracle<BinaryGroup> + '_> = match or_name.as_str() {
         "subtract" => Box::new(SubtractOracle),
+        "subtract-mu4" => Box::new(
+            crate::cryptanalysis::ic_framework::mu4_subtract::Mu4SubtractOracle::with_summands(
+                inst, ms,
+            ),
+        ),
         "mitm" => Box::new(MitmOracle::new(ms)),
         "mitm-coset" => Box::new(FiberMitmOracle::new(ms)),
         // Generic over the group: one probe a target into the negation-folded
@@ -10607,6 +10617,54 @@ mod tests {
             .unwrap()
             .recovered
             .is_none());
+    }
+
+    #[test]
+    fn mu4_ecbench_pipeline_matches_binary_baseline_and_stays_unpriced() {
+        use crate::cryptanalysis::ecbench::workload::CurveSpec;
+        let spec = CurveSpec::Koblitz { a: 1, n: 11 };
+        let inst = spec.build().unwrap();
+        let facts = inst.facts(&spec);
+        let Instance::Binary(binary) = &inst else {
+            unreachable!()
+        };
+        let target = binary.fast.mul_u64(binary.generator, 17);
+        let coords = [format!("0x{:x}", target.x), format!("0x{:x}", target.y)];
+        let run = |oracle: &str| {
+            let method = resolve(&MethodSpec {
+                id: "ic.pipeline".into(),
+                params: [
+                    ("factor_base".into(), "binary-subspace:dimension=5".into()),
+                    ("oracle".into(), oracle.into()),
+                    ("targets".into(), "walk".into()),
+                    ("max_trials".into(), "200000".into()),
+                ]
+                .into_iter()
+                .collect(),
+            })
+            .unwrap();
+            solve(&method, &inst, &facts, &coords, 7).unwrap()
+        };
+        let baseline = run("subtract");
+        let mu4 = run("subtract-mu4:m=2");
+        assert_eq!(baseline.recovered, Some(ExactScalar::from(17u64)));
+        assert_eq!(mu4.recovered, baseline.recovered);
+        for name in ["targets_tried", "relations_found", "matrix_rank"] {
+            assert_eq!(mu4.counters[name], baseline.counters[name]);
+        }
+        assert!(mu4
+            .unpriced
+            .iter()
+            .any(|s| s == "mu4_coordinate_arithmetic_uncharged"));
+    }
+
+    #[test]
+    fn mu4_ecbench_benchmark_spec_expands_for_new_runs() {
+        let text = include_str!("../../../taskq/deploy/eks-karpenter/mu4-benchmark.json");
+        let spec = crate::cryptanalysis::ecbench::spec::Spec::from_json(text).unwrap();
+        let plan = crate::cryptanalysis::ecbench::spec::plan_for_new_run(spec).unwrap();
+        assert_eq!(plan.workloads.len(), 2);
+        assert_eq!(plan.arms.len(), 4);
     }
 
     #[test]
