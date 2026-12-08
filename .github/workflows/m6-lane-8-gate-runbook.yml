@@ -31,7 +31,13 @@ jobs:
           fetch-depth: 1
       - uses: dtolnay/rust-toolchain@stable
       - name: cargo-audit install
-        run: cargo install --locked cargo-audit --version "^0.21"
+        # v74: bump cargo-audit ^0.21 -> ^0.23.  cargo-audit 0.21's TOML
+        # parser rejects the CVSS version 4.0 fields present in newer
+        # RustSec advisory-db entries (e.g. RUSTSEC-2026-0009), so the
+        # audit gate was returning rc=1 with "unsupported CVSS version:
+        # 4.0" parse errors on the freshly-fetched db.
+        # 0.23.0 (current) handles CVSS 4.0 cleanly.
+        run: cargo install --locked cargo-audit --version "^0.23"
       # Note (v66): The "refresh RustSec advisory database" step that
       # previously invoked `cargo audit --fetch` was removed because
       # the `--fetch` flag is no longer supported in cargo-audit ^0.21
