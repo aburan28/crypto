@@ -85,6 +85,7 @@ pub use reuse::{TracePool, TraceStats};
 /// polynomial representation. It has its own typed result; it does not invent
 /// F4 solving-degree or regularity observations or change the default engine.
 pub mod certified;
+pub mod split_domain;
 
 /// Optional, read-only observations of the regular F4/solve path. Degrees
 /// describe this run, never a certified degree of regularity.

@@ -8,6 +8,8 @@ mod models;
 #[cfg(test)]
 #[path = "curve_cover_check/tests.rs"]
 mod tests;
+#[path = "curve_cover_check/transfer.rs"]
+mod transfer;
 
 use clap::Parser;
 use std::{fs, path::PathBuf};

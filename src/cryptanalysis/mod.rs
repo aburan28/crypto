@@ -392,6 +392,7 @@ pub mod plane_curve_geometry;
 pub mod plane_curve_sparse;
 pub mod plane_quartic_pic;
 pub mod plane_quartic_pic64;
+pub mod plane_quartic_transfer;
 pub mod pohlig_hellman;
 pub mod pollard_collab;
 pub mod pollard_rho;

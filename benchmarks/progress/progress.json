@@ -157,12 +157,12 @@
       "sha256": "95485dfd5a3c23e120474d55320bb6eaf3c5c7557978a2e9039681f53cae6d78"
     }
   ],
-  "latest_record": "20261204T0511Z-m61-m8-coordinate-filter-p8191-b32-confirmation",
+  "latest_record": "20261208T0025Z-split-domain-axis-barrett-guarded",
   "note": "Every value is quoted from the record it names, in that record's unit. Percentages and ratios under 'derived' are computed here from those values and are not measurements. Series in different units are never compared. 31 digest-pinned historical measured records are excluded from all series and derived comparisons; recorded status counts retain them. See integrity_exclusions in progress.json and PROGRESS.md for reasons.",
   "records": {
-    "censored": 26,
-    "invalid": 30,
-    "measured": 381,
+    "censored": 27,
+    "invalid": 31,
+    "measured": 393,
     "open": 68
   },
   "repo": "crypto",
@@ -32870,6 +32870,778 @@
     },
     {
       "better": "lower",
+      "first": 0.9938,
+      "latest": 0.9938,
+      "latest_derived": {},
+      "metric": "aa_noise_floor_b1",
+      "points": [
+        {
+          "commit": "7a336d3d5df8",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 5,
+          "record": "20261207T1933Z-bw-generator-ntt",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Component measurement of the block Wiedemann matrix generator as a phase of its own solve, on one frozen sparse matrix over F_(2^61-1) (dim 8000, 47959 nonzeros, seed 1). Four arms, identical matrix and BwParams seeds, 5 interleaved repeats, arm order reversed on alternate repeats; all 80 runs recovered a kernel vector verified against the matrix and the generator sigma-degrees agree across arms in every cell. Replacing the PM-basis Karatsuba inner product with the multi-modular NTT moves whole-solve wall by 1.05x (b=1), 1.11x (b=2), 1.20x (b=4) and 1.16x (b=8); the A/A arm bounds run-to-run spread at 0.6-2.7 percent, so every cell is above the floor, and the smallest effect is at b=1 where the sigma-basis is 2x1 and the hoisting has almost nothing to amortise over. M-basis over PM-basis+NTT is 1.23-1.53x. Whole-solve ratios are far below the generator-stage prototype ratios (up to 4.24x) because the generator is one phase and the dense projection phase O(N^2 b) grows with b. Isolation unstated (shared 4-core cloud VM). Not an ECDLP cost, not a complete solve and not a leaderboard row.",
+          "value": 0.9938
+        }
+      ],
+      "problem": "kernel:block-wiedemann-generator",
+      "unit": "ratio"
+    },
+    {
+      "better": "lower",
+      "first": 1.0273,
+      "latest": 1.0273,
+      "latest_derived": {},
+      "metric": "aa_noise_floor_b2",
+      "points": [
+        {
+          "commit": "7a336d3d5df8",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 5,
+          "record": "20261207T1933Z-bw-generator-ntt",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Component measurement of the block Wiedemann matrix generator as a phase of its own solve, on one frozen sparse matrix over F_(2^61-1) (dim 8000, 47959 nonzeros, seed 1). Four arms, identical matrix and BwParams seeds, 5 interleaved repeats, arm order reversed on alternate repeats; all 80 runs recovered a kernel vector verified against the matrix and the generator sigma-degrees agree across arms in every cell. Replacing the PM-basis Karatsuba inner product with the multi-modular NTT moves whole-solve wall by 1.05x (b=1), 1.11x (b=2), 1.20x (b=4) and 1.16x (b=8); the A/A arm bounds run-to-run spread at 0.6-2.7 percent, so every cell is above the floor, and the smallest effect is at b=1 where the sigma-basis is 2x1 and the hoisting has almost nothing to amortise over. M-basis over PM-basis+NTT is 1.23-1.53x. Whole-solve ratios are far below the generator-stage prototype ratios (up to 4.24x) because the generator is one phase and the dense projection phase O(N^2 b) grows with b. Isolation unstated (shared 4-core cloud VM). Not an ECDLP cost, not a complete solve and not a leaderboard row.",
+          "value": 1.0273
+        }
+      ],
+      "problem": "kernel:block-wiedemann-generator",
+      "unit": "ratio"
+    },
+    {
+      "better": "lower",
+      "first": 1.0048,
+      "latest": 1.0048,
+      "latest_derived": {},
+      "metric": "aa_noise_floor_b4",
+      "points": [
+        {
+          "commit": "7a336d3d5df8",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 5,
+          "record": "20261207T1933Z-bw-generator-ntt",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Component measurement of the block Wiedemann matrix generator as a phase of its own solve, on one frozen sparse matrix over F_(2^61-1) (dim 8000, 47959 nonzeros, seed 1). Four arms, identical matrix and BwParams seeds, 5 interleaved repeats, arm order reversed on alternate repeats; all 80 runs recovered a kernel vector verified against the matrix and the generator sigma-degrees agree across arms in every cell. Replacing the PM-basis Karatsuba inner product with the multi-modular NTT moves whole-solve wall by 1.05x (b=1), 1.11x (b=2), 1.20x (b=4) and 1.16x (b=8); the A/A arm bounds run-to-run spread at 0.6-2.7 percent, so every cell is above the floor, and the smallest effect is at b=1 where the sigma-basis is 2x1 and the hoisting has almost nothing to amortise over. M-basis over PM-basis+NTT is 1.23-1.53x. Whole-solve ratios are far below the generator-stage prototype ratios (up to 4.24x) because the generator is one phase and the dense projection phase O(N^2 b) grows with b. Isolation unstated (shared 4-core cloud VM). Not an ECDLP cost, not a complete solve and not a leaderboard row.",
+          "value": 1.0048
+        }
+      ],
+      "problem": "kernel:block-wiedemann-generator",
+      "unit": "ratio"
+    },
+    {
+      "better": "lower",
+      "first": 1.0008,
+      "latest": 1.0008,
+      "latest_derived": {},
+      "metric": "aa_noise_floor_b8",
+      "points": [
+        {
+          "commit": "7a336d3d5df8",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 5,
+          "record": "20261207T1933Z-bw-generator-ntt",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Component measurement of the block Wiedemann matrix generator as a phase of its own solve, on one frozen sparse matrix over F_(2^61-1) (dim 8000, 47959 nonzeros, seed 1). Four arms, identical matrix and BwParams seeds, 5 interleaved repeats, arm order reversed on alternate repeats; all 80 runs recovered a kernel vector verified against the matrix and the generator sigma-degrees agree across arms in every cell. Replacing the PM-basis Karatsuba inner product with the multi-modular NTT moves whole-solve wall by 1.05x (b=1), 1.11x (b=2), 1.20x (b=4) and 1.16x (b=8); the A/A arm bounds run-to-run spread at 0.6-2.7 percent, so every cell is above the floor, and the smallest effect is at b=1 where the sigma-basis is 2x1 and the hoisting has almost nothing to amortise over. M-basis over PM-basis+NTT is 1.23-1.53x. Whole-solve ratios are far below the generator-stage prototype ratios (up to 4.24x) because the generator is one phase and the dense projection phase O(N^2 b) grows with b. Isolation unstated (shared 4-core cloud VM). Not an ECDLP cost, not a complete solve and not a leaderboard row.",
+          "value": 1.0008
+        }
+      ],
+      "problem": "kernel:block-wiedemann-generator",
+      "unit": "ratio"
+    },
+    {
+      "better": "lower",
+      "first": 126679513.0,
+      "latest": 126679513.0,
+      "latest_derived": {},
+      "metric": "generator_mults_b1_pm_karatsuba",
+      "points": [
+        {
+          "commit": "7a336d3d5df8",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 5,
+          "record": "20261207T1933Z-bw-generator-ntt",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Component measurement of the block Wiedemann matrix generator as a phase of its own solve, on one frozen sparse matrix over F_(2^61-1) (dim 8000, 47959 nonzeros, seed 1). Four arms, identical matrix and BwParams seeds, 5 interleaved repeats, arm order reversed on alternate repeats; all 80 runs recovered a kernel vector verified against the matrix and the generator sigma-degrees agree across arms in every cell. Replacing the PM-basis Karatsuba inner product with the multi-modular NTT moves whole-solve wall by 1.05x (b=1), 1.11x (b=2), 1.20x (b=4) and 1.16x (b=8); the A/A arm bounds run-to-run spread at 0.6-2.7 percent, so every cell is above the floor, and the smallest effect is at b=1 where the sigma-basis is 2x1 and the hoisting has almost nothing to amortise over. M-basis over PM-basis+NTT is 1.23-1.53x. Whole-solve ratios are far below the generator-stage prototype ratios (up to 4.24x) because the generator is one phase and the dense projection phase O(N^2 b) grows with b. Isolation unstated (shared 4-core cloud VM). Not an ECDLP cost, not a complete solve and not a leaderboard row.",
+          "value": 126679513.0
+        }
+      ],
+      "problem": "kernel:block-wiedemann-generator",
+      "unit": "count"
+    },
+    {
+      "better": "lower",
+      "first": 91552577.0,
+      "latest": 91552577.0,
+      "latest_derived": {},
+      "metric": "generator_mults_b1_pm_ntt",
+      "points": [
+        {
+          "commit": "7a336d3d5df8",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 5,
+          "record": "20261207T1933Z-bw-generator-ntt",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Component measurement of the block Wiedemann matrix generator as a phase of its own solve, on one frozen sparse matrix over F_(2^61-1) (dim 8000, 47959 nonzeros, seed 1). Four arms, identical matrix and BwParams seeds, 5 interleaved repeats, arm order reversed on alternate repeats; all 80 runs recovered a kernel vector verified against the matrix and the generator sigma-degrees agree across arms in every cell. Replacing the PM-basis Karatsuba inner product with the multi-modular NTT moves whole-solve wall by 1.05x (b=1), 1.11x (b=2), 1.20x (b=4) and 1.16x (b=8); the A/A arm bounds run-to-run spread at 0.6-2.7 percent, so every cell is above the floor, and the smallest effect is at b=1 where the sigma-basis is 2x1 and the hoisting has almost nothing to amortise over. M-basis over PM-basis+NTT is 1.23-1.53x. Whole-solve ratios are far below the generator-stage prototype ratios (up to 4.24x) because the generator is one phase and the dense projection phase O(N^2 b) grows with b. Isolation unstated (shared 4-core cloud VM). Not an ECDLP cost, not a complete solve and not a leaderboard row.",
+          "value": 91552577.0
+        }
+      ],
+      "problem": "kernel:block-wiedemann-generator",
+      "unit": "count"
+    },
+    {
+      "better": "lower",
+      "first": 333069899.0,
+      "latest": 333069899.0,
+      "latest_derived": {},
+      "metric": "generator_mults_b2_pm_karatsuba",
+      "points": [
+        {
+          "commit": "7a336d3d5df8",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 5,
+          "record": "20261207T1933Z-bw-generator-ntt",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Component measurement of the block Wiedemann matrix generator as a phase of its own solve, on one frozen sparse matrix over F_(2^61-1) (dim 8000, 47959 nonzeros, seed 1). Four arms, identical matrix and BwParams seeds, 5 interleaved repeats, arm order reversed on alternate repeats; all 80 runs recovered a kernel vector verified against the matrix and the generator sigma-degrees agree across arms in every cell. Replacing the PM-basis Karatsuba inner product with the multi-modular NTT moves whole-solve wall by 1.05x (b=1), 1.11x (b=2), 1.20x (b=4) and 1.16x (b=8); the A/A arm bounds run-to-run spread at 0.6-2.7 percent, so every cell is above the floor, and the smallest effect is at b=1 where the sigma-basis is 2x1 and the hoisting has almost nothing to amortise over. M-basis over PM-basis+NTT is 1.23-1.53x. Whole-solve ratios are far below the generator-stage prototype ratios (up to 4.24x) because the generator is one phase and the dense projection phase O(N^2 b) grows with b. Isolation unstated (shared 4-core cloud VM). Not an ECDLP cost, not a complete solve and not a leaderboard row.",
+          "value": 333069899.0
+        }
+      ],
+      "problem": "kernel:block-wiedemann-generator",
+      "unit": "count"
+    },
+    {
+      "better": "lower",
+      "first": 203162479.0,
+      "latest": 203162479.0,
+      "latest_derived": {},
+      "metric": "generator_mults_b2_pm_ntt",
+      "points": [
+        {
+          "commit": "7a336d3d5df8",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 5,
+          "record": "20261207T1933Z-bw-generator-ntt",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Component measurement of the block Wiedemann matrix generator as a phase of its own solve, on one frozen sparse matrix over F_(2^61-1) (dim 8000, 47959 nonzeros, seed 1). Four arms, identical matrix and BwParams seeds, 5 interleaved repeats, arm order reversed on alternate repeats; all 80 runs recovered a kernel vector verified against the matrix and the generator sigma-degrees agree across arms in every cell. Replacing the PM-basis Karatsuba inner product with the multi-modular NTT moves whole-solve wall by 1.05x (b=1), 1.11x (b=2), 1.20x (b=4) and 1.16x (b=8); the A/A arm bounds run-to-run spread at 0.6-2.7 percent, so every cell is above the floor, and the smallest effect is at b=1 where the sigma-basis is 2x1 and the hoisting has almost nothing to amortise over. M-basis over PM-basis+NTT is 1.23-1.53x. Whole-solve ratios are far below the generator-stage prototype ratios (up to 4.24x) because the generator is one phase and the dense projection phase O(N^2 b) grows with b. Isolation unstated (shared 4-core cloud VM). Not an ECDLP cost, not a complete solve and not a leaderboard row.",
+          "value": 203162479.0
+        }
+      ],
+      "problem": "kernel:block-wiedemann-generator",
+      "unit": "count"
+    },
+    {
+      "better": "lower",
+      "first": 869521960.0,
+      "latest": 869521960.0,
+      "latest_derived": {},
+      "metric": "generator_mults_b4_pm_karatsuba",
+      "points": [
+        {
+          "commit": "7a336d3d5df8",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 5,
+          "record": "20261207T1933Z-bw-generator-ntt",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Component measurement of the block Wiedemann matrix generator as a phase of its own solve, on one frozen sparse matrix over F_(2^61-1) (dim 8000, 47959 nonzeros, seed 1). Four arms, identical matrix and BwParams seeds, 5 interleaved repeats, arm order reversed on alternate repeats; all 80 runs recovered a kernel vector verified against the matrix and the generator sigma-degrees agree across arms in every cell. Replacing the PM-basis Karatsuba inner product with the multi-modular NTT moves whole-solve wall by 1.05x (b=1), 1.11x (b=2), 1.20x (b=4) and 1.16x (b=8); the A/A arm bounds run-to-run spread at 0.6-2.7 percent, so every cell is above the floor, and the smallest effect is at b=1 where the sigma-basis is 2x1 and the hoisting has almost nothing to amortise over. M-basis over PM-basis+NTT is 1.23-1.53x. Whole-solve ratios are far below the generator-stage prototype ratios (up to 4.24x) because the generator is one phase and the dense projection phase O(N^2 b) grows with b. Isolation unstated (shared 4-core cloud VM). Not an ECDLP cost, not a complete solve and not a leaderboard row.",
+          "value": 869521960.0
+        }
+      ],
+      "problem": "kernel:block-wiedemann-generator",
+      "unit": "count"
+    },
+    {
+      "better": "lower",
+      "first": 551719178.0,
+      "latest": 551719178.0,
+      "latest_derived": {},
+      "metric": "generator_mults_b4_pm_ntt",
+      "points": [
+        {
+          "commit": "7a336d3d5df8",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 5,
+          "record": "20261207T1933Z-bw-generator-ntt",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Component measurement of the block Wiedemann matrix generator as a phase of its own solve, on one frozen sparse matrix over F_(2^61-1) (dim 8000, 47959 nonzeros, seed 1). Four arms, identical matrix and BwParams seeds, 5 interleaved repeats, arm order reversed on alternate repeats; all 80 runs recovered a kernel vector verified against the matrix and the generator sigma-degrees agree across arms in every cell. Replacing the PM-basis Karatsuba inner product with the multi-modular NTT moves whole-solve wall by 1.05x (b=1), 1.11x (b=2), 1.20x (b=4) and 1.16x (b=8); the A/A arm bounds run-to-run spread at 0.6-2.7 percent, so every cell is above the floor, and the smallest effect is at b=1 where the sigma-basis is 2x1 and the hoisting has almost nothing to amortise over. M-basis over PM-basis+NTT is 1.23-1.53x. Whole-solve ratios are far below the generator-stage prototype ratios (up to 4.24x) because the generator is one phase and the dense projection phase O(N^2 b) grows with b. Isolation unstated (shared 4-core cloud VM). Not an ECDLP cost, not a complete solve and not a leaderboard row.",
+          "value": 551719178.0
+        }
+      ],
+      "problem": "kernel:block-wiedemann-generator",
+      "unit": "count"
+    },
+    {
+      "better": "lower",
+      "first": 2240748218.0,
+      "latest": 2240748218.0,
+      "latest_derived": {},
+      "metric": "generator_mults_b8_pm_karatsuba",
+      "points": [
+        {
+          "commit": "7a336d3d5df8",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 5,
+          "record": "20261207T1933Z-bw-generator-ntt",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Component measurement of the block Wiedemann matrix generator as a phase of its own solve, on one frozen sparse matrix over F_(2^61-1) (dim 8000, 47959 nonzeros, seed 1). Four arms, identical matrix and BwParams seeds, 5 interleaved repeats, arm order reversed on alternate repeats; all 80 runs recovered a kernel vector verified against the matrix and the generator sigma-degrees agree across arms in every cell. Replacing the PM-basis Karatsuba inner product with the multi-modular NTT moves whole-solve wall by 1.05x (b=1), 1.11x (b=2), 1.20x (b=4) and 1.16x (b=8); the A/A arm bounds run-to-run spread at 0.6-2.7 percent, so every cell is above the floor, and the smallest effect is at b=1 where the sigma-basis is 2x1 and the hoisting has almost nothing to amortise over. M-basis over PM-basis+NTT is 1.23-1.53x. Whole-solve ratios are far below the generator-stage prototype ratios (up to 4.24x) because the generator is one phase and the dense projection phase O(N^2 b) grows with b. Isolation unstated (shared 4-core cloud VM). Not an ECDLP cost, not a complete solve and not a leaderboard row.",
+          "value": 2240748218.0
+        }
+      ],
+      "problem": "kernel:block-wiedemann-generator",
+      "unit": "count"
+    },
+    {
+      "better": "lower",
+      "first": 1774662098.0,
+      "latest": 1774662098.0,
+      "latest_derived": {},
+      "metric": "generator_mults_b8_pm_ntt",
+      "points": [
+        {
+          "commit": "7a336d3d5df8",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 5,
+          "record": "20261207T1933Z-bw-generator-ntt",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Component measurement of the block Wiedemann matrix generator as a phase of its own solve, on one frozen sparse matrix over F_(2^61-1) (dim 8000, 47959 nonzeros, seed 1). Four arms, identical matrix and BwParams seeds, 5 interleaved repeats, arm order reversed on alternate repeats; all 80 runs recovered a kernel vector verified against the matrix and the generator sigma-degrees agree across arms in every cell. Replacing the PM-basis Karatsuba inner product with the multi-modular NTT moves whole-solve wall by 1.05x (b=1), 1.11x (b=2), 1.20x (b=4) and 1.16x (b=8); the A/A arm bounds run-to-run spread at 0.6-2.7 percent, so every cell is above the floor, and the smallest effect is at b=1 where the sigma-basis is 2x1 and the hoisting has almost nothing to amortise over. M-basis over PM-basis+NTT is 1.23-1.53x. Whole-solve ratios are far below the generator-stage prototype ratios (up to 4.24x) because the generator is one phase and the dense projection phase O(N^2 b) grows with b. Isolation unstated (shared 4-core cloud VM). Not an ECDLP cost, not a complete solve and not a leaderboard row.",
+          "value": 1774662098.0
+        }
+      ],
+      "problem": "kernel:block-wiedemann-generator",
+      "unit": "count"
+    },
+    {
+      "better": "higher",
+      "first": 1.2316,
+      "latest": 1.2316,
+      "latest_derived": {},
+      "metric": "generator_over_pm_ntt_b1",
+      "points": [
+        {
+          "commit": "7a336d3d5df8",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 5,
+          "record": "20261207T1933Z-bw-generator-ntt",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Component measurement of the block Wiedemann matrix generator as a phase of its own solve, on one frozen sparse matrix over F_(2^61-1) (dim 8000, 47959 nonzeros, seed 1). Four arms, identical matrix and BwParams seeds, 5 interleaved repeats, arm order reversed on alternate repeats; all 80 runs recovered a kernel vector verified against the matrix and the generator sigma-degrees agree across arms in every cell. Replacing the PM-basis Karatsuba inner product with the multi-modular NTT moves whole-solve wall by 1.05x (b=1), 1.11x (b=2), 1.20x (b=4) and 1.16x (b=8); the A/A arm bounds run-to-run spread at 0.6-2.7 percent, so every cell is above the floor, and the smallest effect is at b=1 where the sigma-basis is 2x1 and the hoisting has almost nothing to amortise over. M-basis over PM-basis+NTT is 1.23-1.53x. Whole-solve ratios are far below the generator-stage prototype ratios (up to 4.24x) because the generator is one phase and the dense projection phase O(N^2 b) grows with b. Isolation unstated (shared 4-core cloud VM). Not an ECDLP cost, not a complete solve and not a leaderboard row.",
+          "value": 1.2316
+        }
+      ],
+      "problem": "kernel:block-wiedemann-generator",
+      "unit": "ratio"
+    },
+    {
+      "better": "higher",
+      "first": 1.386,
+      "latest": 1.386,
+      "latest_derived": {},
+      "metric": "generator_over_pm_ntt_b2",
+      "points": [
+        {
+          "commit": "7a336d3d5df8",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 5,
+          "record": "20261207T1933Z-bw-generator-ntt",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Component measurement of the block Wiedemann matrix generator as a phase of its own solve, on one frozen sparse matrix over F_(2^61-1) (dim 8000, 47959 nonzeros, seed 1). Four arms, identical matrix and BwParams seeds, 5 interleaved repeats, arm order reversed on alternate repeats; all 80 runs recovered a kernel vector verified against the matrix and the generator sigma-degrees agree across arms in every cell. Replacing the PM-basis Karatsuba inner product with the multi-modular NTT moves whole-solve wall by 1.05x (b=1), 1.11x (b=2), 1.20x (b=4) and 1.16x (b=8); the A/A arm bounds run-to-run spread at 0.6-2.7 percent, so every cell is above the floor, and the smallest effect is at b=1 where the sigma-basis is 2x1 and the hoisting has almost nothing to amortise over. M-basis over PM-basis+NTT is 1.23-1.53x. Whole-solve ratios are far below the generator-stage prototype ratios (up to 4.24x) because the generator is one phase and the dense projection phase O(N^2 b) grows with b. Isolation unstated (shared 4-core cloud VM). Not an ECDLP cost, not a complete solve and not a leaderboard row.",
+          "value": 1.386
+        }
+      ],
+      "problem": "kernel:block-wiedemann-generator",
+      "unit": "ratio"
+    },
+    {
+      "better": "higher",
+      "first": 1.5291,
+      "latest": 1.5291,
+      "latest_derived": {},
+      "metric": "generator_over_pm_ntt_b4",
+      "points": [
+        {
+          "commit": "7a336d3d5df8",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 5,
+          "record": "20261207T1933Z-bw-generator-ntt",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Component measurement of the block Wiedemann matrix generator as a phase of its own solve, on one frozen sparse matrix over F_(2^61-1) (dim 8000, 47959 nonzeros, seed 1). Four arms, identical matrix and BwParams seeds, 5 interleaved repeats, arm order reversed on alternate repeats; all 80 runs recovered a kernel vector verified against the matrix and the generator sigma-degrees agree across arms in every cell. Replacing the PM-basis Karatsuba inner product with the multi-modular NTT moves whole-solve wall by 1.05x (b=1), 1.11x (b=2), 1.20x (b=4) and 1.16x (b=8); the A/A arm bounds run-to-run spread at 0.6-2.7 percent, so every cell is above the floor, and the smallest effect is at b=1 where the sigma-basis is 2x1 and the hoisting has almost nothing to amortise over. M-basis over PM-basis+NTT is 1.23-1.53x. Whole-solve ratios are far below the generator-stage prototype ratios (up to 4.24x) because the generator is one phase and the dense projection phase O(N^2 b) grows with b. Isolation unstated (shared 4-core cloud VM). Not an ECDLP cost, not a complete solve and not a leaderboard row.",
+          "value": 1.5291
+        }
+      ],
+      "problem": "kernel:block-wiedemann-generator",
+      "unit": "ratio"
+    },
+    {
+      "better": "higher",
+      "first": 1.2885,
+      "latest": 1.2885,
+      "latest_derived": {},
+      "metric": "generator_over_pm_ntt_b8",
+      "points": [
+        {
+          "commit": "7a336d3d5df8",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 5,
+          "record": "20261207T1933Z-bw-generator-ntt",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Component measurement of the block Wiedemann matrix generator as a phase of its own solve, on one frozen sparse matrix over F_(2^61-1) (dim 8000, 47959 nonzeros, seed 1). Four arms, identical matrix and BwParams seeds, 5 interleaved repeats, arm order reversed on alternate repeats; all 80 runs recovered a kernel vector verified against the matrix and the generator sigma-degrees agree across arms in every cell. Replacing the PM-basis Karatsuba inner product with the multi-modular NTT moves whole-solve wall by 1.05x (b=1), 1.11x (b=2), 1.20x (b=4) and 1.16x (b=8); the A/A arm bounds run-to-run spread at 0.6-2.7 percent, so every cell is above the floor, and the smallest effect is at b=1 where the sigma-basis is 2x1 and the hoisting has almost nothing to amortise over. M-basis over PM-basis+NTT is 1.23-1.53x. Whole-solve ratios are far below the generator-stage prototype ratios (up to 4.24x) because the generator is one phase and the dense projection phase O(N^2 b) grows with b. Isolation unstated (shared 4-core cloud VM). Not an ECDLP cost, not a complete solve and not a leaderboard row.",
+          "value": 1.2885
+        }
+      ],
+      "problem": "kernel:block-wiedemann-generator",
+      "unit": "ratio"
+    },
+    {
+      "better": "higher",
+      "first": 1.0483,
+      "latest": 1.0483,
+      "latest_derived": {},
+      "metric": "inner_product_ratio_b1",
+      "points": [
+        {
+          "commit": "7a336d3d5df8",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 5,
+          "record": "20261207T1933Z-bw-generator-ntt",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Component measurement of the block Wiedemann matrix generator as a phase of its own solve, on one frozen sparse matrix over F_(2^61-1) (dim 8000, 47959 nonzeros, seed 1). Four arms, identical matrix and BwParams seeds, 5 interleaved repeats, arm order reversed on alternate repeats; all 80 runs recovered a kernel vector verified against the matrix and the generator sigma-degrees agree across arms in every cell. Replacing the PM-basis Karatsuba inner product with the multi-modular NTT moves whole-solve wall by 1.05x (b=1), 1.11x (b=2), 1.20x (b=4) and 1.16x (b=8); the A/A arm bounds run-to-run spread at 0.6-2.7 percent, so every cell is above the floor, and the smallest effect is at b=1 where the sigma-basis is 2x1 and the hoisting has almost nothing to amortise over. M-basis over PM-basis+NTT is 1.23-1.53x. Whole-solve ratios are far below the generator-stage prototype ratios (up to 4.24x) because the generator is one phase and the dense projection phase O(N^2 b) grows with b. Isolation unstated (shared 4-core cloud VM). Not an ECDLP cost, not a complete solve and not a leaderboard row.",
+          "value": 1.0483
+        }
+      ],
+      "problem": "kernel:block-wiedemann-generator",
+      "unit": "ratio"
+    },
+    {
+      "better": "higher",
+      "first": 1.1129,
+      "latest": 1.1129,
+      "latest_derived": {},
+      "metric": "inner_product_ratio_b2",
+      "points": [
+        {
+          "commit": "7a336d3d5df8",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 5,
+          "record": "20261207T1933Z-bw-generator-ntt",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Component measurement of the block Wiedemann matrix generator as a phase of its own solve, on one frozen sparse matrix over F_(2^61-1) (dim 8000, 47959 nonzeros, seed 1). Four arms, identical matrix and BwParams seeds, 5 interleaved repeats, arm order reversed on alternate repeats; all 80 runs recovered a kernel vector verified against the matrix and the generator sigma-degrees agree across arms in every cell. Replacing the PM-basis Karatsuba inner product with the multi-modular NTT moves whole-solve wall by 1.05x (b=1), 1.11x (b=2), 1.20x (b=4) and 1.16x (b=8); the A/A arm bounds run-to-run spread at 0.6-2.7 percent, so every cell is above the floor, and the smallest effect is at b=1 where the sigma-basis is 2x1 and the hoisting has almost nothing to amortise over. M-basis over PM-basis+NTT is 1.23-1.53x. Whole-solve ratios are far below the generator-stage prototype ratios (up to 4.24x) because the generator is one phase and the dense projection phase O(N^2 b) grows with b. Isolation unstated (shared 4-core cloud VM). Not an ECDLP cost, not a complete solve and not a leaderboard row.",
+          "value": 1.1129
+        }
+      ],
+      "problem": "kernel:block-wiedemann-generator",
+      "unit": "ratio"
+    },
+    {
+      "better": "higher",
+      "first": 1.1954,
+      "latest": 1.1954,
+      "latest_derived": {},
+      "metric": "inner_product_ratio_b4",
+      "points": [
+        {
+          "commit": "7a336d3d5df8",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 5,
+          "record": "20261207T1933Z-bw-generator-ntt",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Component measurement of the block Wiedemann matrix generator as a phase of its own solve, on one frozen sparse matrix over F_(2^61-1) (dim 8000, 47959 nonzeros, seed 1). Four arms, identical matrix and BwParams seeds, 5 interleaved repeats, arm order reversed on alternate repeats; all 80 runs recovered a kernel vector verified against the matrix and the generator sigma-degrees agree across arms in every cell. Replacing the PM-basis Karatsuba inner product with the multi-modular NTT moves whole-solve wall by 1.05x (b=1), 1.11x (b=2), 1.20x (b=4) and 1.16x (b=8); the A/A arm bounds run-to-run spread at 0.6-2.7 percent, so every cell is above the floor, and the smallest effect is at b=1 where the sigma-basis is 2x1 and the hoisting has almost nothing to amortise over. M-basis over PM-basis+NTT is 1.23-1.53x. Whole-solve ratios are far below the generator-stage prototype ratios (up to 4.24x) because the generator is one phase and the dense projection phase O(N^2 b) grows with b. Isolation unstated (shared 4-core cloud VM). Not an ECDLP cost, not a complete solve and not a leaderboard row.",
+          "value": 1.1954
+        }
+      ],
+      "problem": "kernel:block-wiedemann-generator",
+      "unit": "ratio"
+    },
+    {
+      "better": "higher",
+      "first": 1.1566,
+      "latest": 1.1566,
+      "latest_derived": {},
+      "metric": "inner_product_ratio_b8",
+      "points": [
+        {
+          "commit": "7a336d3d5df8",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 5,
+          "record": "20261207T1933Z-bw-generator-ntt",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Component measurement of the block Wiedemann matrix generator as a phase of its own solve, on one frozen sparse matrix over F_(2^61-1) (dim 8000, 47959 nonzeros, seed 1). Four arms, identical matrix and BwParams seeds, 5 interleaved repeats, arm order reversed on alternate repeats; all 80 runs recovered a kernel vector verified against the matrix and the generator sigma-degrees agree across arms in every cell. Replacing the PM-basis Karatsuba inner product with the multi-modular NTT moves whole-solve wall by 1.05x (b=1), 1.11x (b=2), 1.20x (b=4) and 1.16x (b=8); the A/A arm bounds run-to-run spread at 0.6-2.7 percent, so every cell is above the floor, and the smallest effect is at b=1 where the sigma-basis is 2x1 and the hoisting has almost nothing to amortise over. M-basis over PM-basis+NTT is 1.23-1.53x. Whole-solve ratios are far below the generator-stage prototype ratios (up to 4.24x) because the generator is one phase and the dense projection phase O(N^2 b) grows with b. Isolation unstated (shared 4-core cloud VM). Not an ECDLP cost, not a complete solve and not a leaderboard row.",
+          "value": 1.1566
+        }
+      ],
+      "problem": "kernel:block-wiedemann-generator",
+      "unit": "ratio"
+    },
+    {
+      "better": "lower",
+      "first": 8.814,
+      "latest": 8.814,
+      "latest_derived": {},
+      "metric": "wall_b1_iterative",
+      "points": [
+        {
+          "commit": "7a336d3d5df8",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 5,
+          "record": "20261207T1933Z-bw-generator-ntt",
+          "reference": null,
+          "reference_kind": null,
+          "spread": [
+            8.726,
+            9.08
+          ],
+          "summary": "Component measurement of the block Wiedemann matrix generator as a phase of its own solve, on one frozen sparse matrix over F_(2^61-1) (dim 8000, 47959 nonzeros, seed 1). Four arms, identical matrix and BwParams seeds, 5 interleaved repeats, arm order reversed on alternate repeats; all 80 runs recovered a kernel vector verified against the matrix and the generator sigma-degrees agree across arms in every cell. Replacing the PM-basis Karatsuba inner product with the multi-modular NTT moves whole-solve wall by 1.05x (b=1), 1.11x (b=2), 1.20x (b=4) and 1.16x (b=8); the A/A arm bounds run-to-run spread at 0.6-2.7 percent, so every cell is above the floor, and the smallest effect is at b=1 where the sigma-basis is 2x1 and the hoisting has almost nothing to amortise over. M-basis over PM-basis+NTT is 1.23-1.53x. Whole-solve ratios are far below the generator-stage prototype ratios (up to 4.24x) because the generator is one phase and the dense projection phase O(N^2 b) grows with b. Isolation unstated (shared 4-core cloud VM). Not an ECDLP cost, not a complete solve and not a leaderboard row.",
+          "value": 8.814
+        }
+      ],
+      "problem": "kernel:block-wiedemann-generator",
+      "unit": "wall_s"
+    },
+    {
+      "better": "lower",
+      "first": 7.503,
+      "latest": 7.503,
+      "latest_derived": {},
+      "metric": "wall_b1_pm_karatsuba",
+      "points": [
+        {
+          "commit": "7a336d3d5df8",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 5,
+          "record": "20261207T1933Z-bw-generator-ntt",
+          "reference": null,
+          "reference_kind": null,
+          "spread": [
+            7.256,
+            7.56
+          ],
+          "summary": "Component measurement of the block Wiedemann matrix generator as a phase of its own solve, on one frozen sparse matrix over F_(2^61-1) (dim 8000, 47959 nonzeros, seed 1). Four arms, identical matrix and BwParams seeds, 5 interleaved repeats, arm order reversed on alternate repeats; all 80 runs recovered a kernel vector verified against the matrix and the generator sigma-degrees agree across arms in every cell. Replacing the PM-basis Karatsuba inner product with the multi-modular NTT moves whole-solve wall by 1.05x (b=1), 1.11x (b=2), 1.20x (b=4) and 1.16x (b=8); the A/A arm bounds run-to-run spread at 0.6-2.7 percent, so every cell is above the floor, and the smallest effect is at b=1 where the sigma-basis is 2x1 and the hoisting has almost nothing to amortise over. M-basis over PM-basis+NTT is 1.23-1.53x. Whole-solve ratios are far below the generator-stage prototype ratios (up to 4.24x) because the generator is one phase and the dense projection phase O(N^2 b) grows with b. Isolation unstated (shared 4-core cloud VM). Not an ECDLP cost, not a complete solve and not a leaderboard row.",
+          "value": 7.503
+        }
+      ],
+      "problem": "kernel:block-wiedemann-generator",
+      "unit": "wall_s"
+    },
+    {
+      "better": "lower",
+      "first": 7.157,
+      "latest": 7.157,
+      "latest_derived": {},
+      "metric": "wall_b1_pm_ntt",
+      "points": [
+        {
+          "commit": "7a336d3d5df8",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 5,
+          "record": "20261207T1933Z-bw-generator-ntt",
+          "reference": null,
+          "reference_kind": null,
+          "spread": [
+            7.085,
+            7.541
+          ],
+          "summary": "Component measurement of the block Wiedemann matrix generator as a phase of its own solve, on one frozen sparse matrix over F_(2^61-1) (dim 8000, 47959 nonzeros, seed 1). Four arms, identical matrix and BwParams seeds, 5 interleaved repeats, arm order reversed on alternate repeats; all 80 runs recovered a kernel vector verified against the matrix and the generator sigma-degrees agree across arms in every cell. Replacing the PM-basis Karatsuba inner product with the multi-modular NTT moves whole-solve wall by 1.05x (b=1), 1.11x (b=2), 1.20x (b=4) and 1.16x (b=8); the A/A arm bounds run-to-run spread at 0.6-2.7 percent, so every cell is above the floor, and the smallest effect is at b=1 where the sigma-basis is 2x1 and the hoisting has almost nothing to amortise over. M-basis over PM-basis+NTT is 1.23-1.53x. Whole-solve ratios are far below the generator-stage prototype ratios (up to 4.24x) because the generator is one phase and the dense projection phase O(N^2 b) grows with b. Isolation unstated (shared 4-core cloud VM). Not an ECDLP cost, not a complete solve and not a leaderboard row.",
+          "value": 7.157
+        }
+      ],
+      "problem": "kernel:block-wiedemann-generator",
+      "unit": "wall_s"
+    },
+    {
+      "better": "lower",
+      "first": 10.49,
+      "latest": 10.49,
+      "latest_derived": {},
+      "metric": "wall_b2_iterative",
+      "points": [
+        {
+          "commit": "7a336d3d5df8",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 5,
+          "record": "20261207T1933Z-bw-generator-ntt",
+          "reference": null,
+          "reference_kind": null,
+          "spread": [
+            10.342,
+            10.94
+          ],
+          "summary": "Component measurement of the block Wiedemann matrix generator as a phase of its own solve, on one frozen sparse matrix over F_(2^61-1) (dim 8000, 47959 nonzeros, seed 1). Four arms, identical matrix and BwParams seeds, 5 interleaved repeats, arm order reversed on alternate repeats; all 80 runs recovered a kernel vector verified against the matrix and the generator sigma-degrees agree across arms in every cell. Replacing the PM-basis Karatsuba inner product with the multi-modular NTT moves whole-solve wall by 1.05x (b=1), 1.11x (b=2), 1.20x (b=4) and 1.16x (b=8); the A/A arm bounds run-to-run spread at 0.6-2.7 percent, so every cell is above the floor, and the smallest effect is at b=1 where the sigma-basis is 2x1 and the hoisting has almost nothing to amortise over. M-basis over PM-basis+NTT is 1.23-1.53x. Whole-solve ratios are far below the generator-stage prototype ratios (up to 4.24x) because the generator is one phase and the dense projection phase O(N^2 b) grows with b. Isolation unstated (shared 4-core cloud VM). Not an ECDLP cost, not a complete solve and not a leaderboard row.",
+          "value": 10.49
+        }
+      ],
+      "problem": "kernel:block-wiedemann-generator",
+      "unit": "wall_s"
+    },
+    {
+      "better": "lower",
+      "first": 8.423,
+      "latest": 8.423,
+      "latest_derived": {},
+      "metric": "wall_b2_pm_karatsuba",
+      "points": [
+        {
+          "commit": "7a336d3d5df8",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 5,
+          "record": "20261207T1933Z-bw-generator-ntt",
+          "reference": null,
+          "reference_kind": null,
+          "spread": [
+            8.175,
+            8.746
+          ],
+          "summary": "Component measurement of the block Wiedemann matrix generator as a phase of its own solve, on one frozen sparse matrix over F_(2^61-1) (dim 8000, 47959 nonzeros, seed 1). Four arms, identical matrix and BwParams seeds, 5 interleaved repeats, arm order reversed on alternate repeats; all 80 runs recovered a kernel vector verified against the matrix and the generator sigma-degrees agree across arms in every cell. Replacing the PM-basis Karatsuba inner product with the multi-modular NTT moves whole-solve wall by 1.05x (b=1), 1.11x (b=2), 1.20x (b=4) and 1.16x (b=8); the A/A arm bounds run-to-run spread at 0.6-2.7 percent, so every cell is above the floor, and the smallest effect is at b=1 where the sigma-basis is 2x1 and the hoisting has almost nothing to amortise over. M-basis over PM-basis+NTT is 1.23-1.53x. Whole-solve ratios are far below the generator-stage prototype ratios (up to 4.24x) because the generator is one phase and the dense projection phase O(N^2 b) grows with b. Isolation unstated (shared 4-core cloud VM). Not an ECDLP cost, not a complete solve and not a leaderboard row.",
+          "value": 8.423
+        }
+      ],
+      "problem": "kernel:block-wiedemann-generator",
+      "unit": "wall_s"
+    },
+    {
+      "better": "lower",
+      "first": 7.568,
+      "latest": 7.568,
+      "latest_derived": {},
+      "metric": "wall_b2_pm_ntt",
+      "points": [
+        {
+          "commit": "7a336d3d5df8",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 5,
+          "record": "20261207T1933Z-bw-generator-ntt",
+          "reference": null,
+          "reference_kind": null,
+          "spread": [
+            7.543,
+            7.795
+          ],
+          "summary": "Component measurement of the block Wiedemann matrix generator as a phase of its own solve, on one frozen sparse matrix over F_(2^61-1) (dim 8000, 47959 nonzeros, seed 1). Four arms, identical matrix and BwParams seeds, 5 interleaved repeats, arm order reversed on alternate repeats; all 80 runs recovered a kernel vector verified against the matrix and the generator sigma-degrees agree across arms in every cell. Replacing the PM-basis Karatsuba inner product with the multi-modular NTT moves whole-solve wall by 1.05x (b=1), 1.11x (b=2), 1.20x (b=4) and 1.16x (b=8); the A/A arm bounds run-to-run spread at 0.6-2.7 percent, so every cell is above the floor, and the smallest effect is at b=1 where the sigma-basis is 2x1 and the hoisting has almost nothing to amortise over. M-basis over PM-basis+NTT is 1.23-1.53x. Whole-solve ratios are far below the generator-stage prototype ratios (up to 4.24x) because the generator is one phase and the dense projection phase O(N^2 b) grows with b. Isolation unstated (shared 4-core cloud VM). Not an ECDLP cost, not a complete solve and not a leaderboard row.",
+          "value": 7.568
+        }
+      ],
+      "problem": "kernel:block-wiedemann-generator",
+      "unit": "wall_s"
+    },
+    {
+      "better": "lower",
+      "first": 16.094,
+      "latest": 16.094,
+      "latest_derived": {},
+      "metric": "wall_b4_iterative",
+      "points": [
+        {
+          "commit": "7a336d3d5df8",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 5,
+          "record": "20261207T1933Z-bw-generator-ntt",
+          "reference": null,
+          "reference_kind": null,
+          "spread": [
+            15.917,
+            16.179
+          ],
+          "summary": "Component measurement of the block Wiedemann matrix generator as a phase of its own solve, on one frozen sparse matrix over F_(2^61-1) (dim 8000, 47959 nonzeros, seed 1). Four arms, identical matrix and BwParams seeds, 5 interleaved repeats, arm order reversed on alternate repeats; all 80 runs recovered a kernel vector verified against the matrix and the generator sigma-degrees agree across arms in every cell. Replacing the PM-basis Karatsuba inner product with the multi-modular NTT moves whole-solve wall by 1.05x (b=1), 1.11x (b=2), 1.20x (b=4) and 1.16x (b=8); the A/A arm bounds run-to-run spread at 0.6-2.7 percent, so every cell is above the floor, and the smallest effect is at b=1 where the sigma-basis is 2x1 and the hoisting has almost nothing to amortise over. M-basis over PM-basis+NTT is 1.23-1.53x. Whole-solve ratios are far below the generator-stage prototype ratios (up to 4.24x) because the generator is one phase and the dense projection phase O(N^2 b) grows with b. Isolation unstated (shared 4-core cloud VM). Not an ECDLP cost, not a complete solve and not a leaderboard row.",
+          "value": 16.094
+        }
+      ],
+      "problem": "kernel:block-wiedemann-generator",
+      "unit": "wall_s"
+    },
+    {
+      "better": "lower",
+      "first": 12.582,
+      "latest": 12.582,
+      "latest_derived": {},
+      "metric": "wall_b4_pm_karatsuba",
+      "points": [
+        {
+          "commit": "7a336d3d5df8",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 5,
+          "record": "20261207T1933Z-bw-generator-ntt",
+          "reference": null,
+          "reference_kind": null,
+          "spread": [
+            12.296,
+            12.961
+          ],
+          "summary": "Component measurement of the block Wiedemann matrix generator as a phase of its own solve, on one frozen sparse matrix over F_(2^61-1) (dim 8000, 47959 nonzeros, seed 1). Four arms, identical matrix and BwParams seeds, 5 interleaved repeats, arm order reversed on alternate repeats; all 80 runs recovered a kernel vector verified against the matrix and the generator sigma-degrees agree across arms in every cell. Replacing the PM-basis Karatsuba inner product with the multi-modular NTT moves whole-solve wall by 1.05x (b=1), 1.11x (b=2), 1.20x (b=4) and 1.16x (b=8); the A/A arm bounds run-to-run spread at 0.6-2.7 percent, so every cell is above the floor, and the smallest effect is at b=1 where the sigma-basis is 2x1 and the hoisting has almost nothing to amortise over. M-basis over PM-basis+NTT is 1.23-1.53x. Whole-solve ratios are far below the generator-stage prototype ratios (up to 4.24x) because the generator is one phase and the dense projection phase O(N^2 b) grows with b. Isolation unstated (shared 4-core cloud VM). Not an ECDLP cost, not a complete solve and not a leaderboard row.",
+          "value": 12.582
+        }
+      ],
+      "problem": "kernel:block-wiedemann-generator",
+      "unit": "wall_s"
+    },
+    {
+      "better": "lower",
+      "first": 10.525,
+      "latest": 10.525,
+      "latest_derived": {},
+      "metric": "wall_b4_pm_ntt",
+      "points": [
+        {
+          "commit": "7a336d3d5df8",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 5,
+          "record": "20261207T1933Z-bw-generator-ntt",
+          "reference": null,
+          "reference_kind": null,
+          "spread": [
+            10.439,
+            10.887
+          ],
+          "summary": "Component measurement of the block Wiedemann matrix generator as a phase of its own solve, on one frozen sparse matrix over F_(2^61-1) (dim 8000, 47959 nonzeros, seed 1). Four arms, identical matrix and BwParams seeds, 5 interleaved repeats, arm order reversed on alternate repeats; all 80 runs recovered a kernel vector verified against the matrix and the generator sigma-degrees agree across arms in every cell. Replacing the PM-basis Karatsuba inner product with the multi-modular NTT moves whole-solve wall by 1.05x (b=1), 1.11x (b=2), 1.20x (b=4) and 1.16x (b=8); the A/A arm bounds run-to-run spread at 0.6-2.7 percent, so every cell is above the floor, and the smallest effect is at b=1 where the sigma-basis is 2x1 and the hoisting has almost nothing to amortise over. M-basis over PM-basis+NTT is 1.23-1.53x. Whole-solve ratios are far below the generator-stage prototype ratios (up to 4.24x) because the generator is one phase and the dense projection phase O(N^2 b) grows with b. Isolation unstated (shared 4-core cloud VM). Not an ECDLP cost, not a complete solve and not a leaderboard row.",
+          "value": 10.525
+        }
+      ],
+      "problem": "kernel:block-wiedemann-generator",
+      "unit": "wall_s"
+    },
+    {
+      "better": "lower",
+      "first": 26.21,
+      "latest": 26.21,
+      "latest_derived": {},
+      "metric": "wall_b8_iterative",
+      "points": [
+        {
+          "commit": "7a336d3d5df8",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 5,
+          "record": "20261207T1933Z-bw-generator-ntt",
+          "reference": null,
+          "reference_kind": null,
+          "spread": [
+            25.651,
+            26.483
+          ],
+          "summary": "Component measurement of the block Wiedemann matrix generator as a phase of its own solve, on one frozen sparse matrix over F_(2^61-1) (dim 8000, 47959 nonzeros, seed 1). Four arms, identical matrix and BwParams seeds, 5 interleaved repeats, arm order reversed on alternate repeats; all 80 runs recovered a kernel vector verified against the matrix and the generator sigma-degrees agree across arms in every cell. Replacing the PM-basis Karatsuba inner product with the multi-modular NTT moves whole-solve wall by 1.05x (b=1), 1.11x (b=2), 1.20x (b=4) and 1.16x (b=8); the A/A arm bounds run-to-run spread at 0.6-2.7 percent, so every cell is above the floor, and the smallest effect is at b=1 where the sigma-basis is 2x1 and the hoisting has almost nothing to amortise over. M-basis over PM-basis+NTT is 1.23-1.53x. Whole-solve ratios are far below the generator-stage prototype ratios (up to 4.24x) because the generator is one phase and the dense projection phase O(N^2 b) grows with b. Isolation unstated (shared 4-core cloud VM). Not an ECDLP cost, not a complete solve and not a leaderboard row.",
+          "value": 26.21
+        }
+      ],
+      "problem": "kernel:block-wiedemann-generator",
+      "unit": "wall_s"
+    },
+    {
+      "better": "lower",
+      "first": 23.528,
+      "latest": 23.528,
+      "latest_derived": {},
+      "metric": "wall_b8_pm_karatsuba",
+      "points": [
+        {
+          "commit": "7a336d3d5df8",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 5,
+          "record": "20261207T1933Z-bw-generator-ntt",
+          "reference": null,
+          "reference_kind": null,
+          "spread": [
+            22.733,
+            24.058
+          ],
+          "summary": "Component measurement of the block Wiedemann matrix generator as a phase of its own solve, on one frozen sparse matrix over F_(2^61-1) (dim 8000, 47959 nonzeros, seed 1). Four arms, identical matrix and BwParams seeds, 5 interleaved repeats, arm order reversed on alternate repeats; all 80 runs recovered a kernel vector verified against the matrix and the generator sigma-degrees agree across arms in every cell. Replacing the PM-basis Karatsuba inner product with the multi-modular NTT moves whole-solve wall by 1.05x (b=1), 1.11x (b=2), 1.20x (b=4) and 1.16x (b=8); the A/A arm bounds run-to-run spread at 0.6-2.7 percent, so every cell is above the floor, and the smallest effect is at b=1 where the sigma-basis is 2x1 and the hoisting has almost nothing to amortise over. M-basis over PM-basis+NTT is 1.23-1.53x. Whole-solve ratios are far below the generator-stage prototype ratios (up to 4.24x) because the generator is one phase and the dense projection phase O(N^2 b) grows with b. Isolation unstated (shared 4-core cloud VM). Not an ECDLP cost, not a complete solve and not a leaderboard row.",
+          "value": 23.528
+        }
+      ],
+      "problem": "kernel:block-wiedemann-generator",
+      "unit": "wall_s"
+    },
+    {
+      "better": "lower",
+      "first": 20.342,
+      "latest": 20.342,
+      "latest_derived": {},
+      "metric": "wall_b8_pm_ntt",
+      "points": [
+        {
+          "commit": "7a336d3d5df8",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 5,
+          "record": "20261207T1933Z-bw-generator-ntt",
+          "reference": null,
+          "reference_kind": null,
+          "spread": [
+            20.221,
+            20.487
+          ],
+          "summary": "Component measurement of the block Wiedemann matrix generator as a phase of its own solve, on one frozen sparse matrix over F_(2^61-1) (dim 8000, 47959 nonzeros, seed 1). Four arms, identical matrix and BwParams seeds, 5 interleaved repeats, arm order reversed on alternate repeats; all 80 runs recovered a kernel vector verified against the matrix and the generator sigma-degrees agree across arms in every cell. Replacing the PM-basis Karatsuba inner product with the multi-modular NTT moves whole-solve wall by 1.05x (b=1), 1.11x (b=2), 1.20x (b=4) and 1.16x (b=8); the A/A arm bounds run-to-run spread at 0.6-2.7 percent, so every cell is above the floor, and the smallest effect is at b=1 where the sigma-basis is 2x1 and the hoisting has almost nothing to amortise over. M-basis over PM-basis+NTT is 1.23-1.53x. Whole-solve ratios are far below the generator-stage prototype ratios (up to 4.24x) because the generator is one phase and the dense projection phase O(N^2 b) grows with b. Isolation unstated (shared 4-core cloud VM). Not an ECDLP cost, not a complete solve and not a leaderboard row.",
+          "value": 20.342
+        }
+      ],
+      "problem": "kernel:block-wiedemann-generator",
+      "unit": "wall_s"
+    },
+    {
+      "better": "lower",
       "first": 0.981,
       "latest": 0.981,
       "latest_derived": {
@@ -50500,6 +51272,811 @@
       ],
       "problem": "kernel:sparse_la_relation_matrix_stage",
       "unit": "fmul"
+    },
+    {
+      "better": "neutral",
+      "first": 27.0,
+      "latest": 27.0,
+      "latest_derived": {},
+      "metric": "baseline_d1_aa_equal",
+      "points": [
+        {
+          "commit": "0b49f53dc3f7",
+          "date": "2026-12-08",
+          "derived": {},
+          "n": 28,
+          "record": "20261208T0003Z-split-domain-axis-adaptive",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Post-hoc 28-case producer cache model: conditional blocking increased small-panel instructions and retained large modeled D1 misses on large-field grids; no wall-time claim.",
+          "value": 27.0
+        }
+      ],
+      "problem": "kernel:split-domain-s4-axis-adaptive",
+      "unit": "count"
+    },
+    {
+      "better": "neutral",
+      "first": 5.0,
+      "latest": 5.0,
+      "latest_derived": {},
+      "metric": "large_conditional_lower_d1_cases",
+      "points": [
+        {
+          "commit": "0b49f53dc3f7",
+          "date": "2026-12-08",
+          "derived": {},
+          "n": 8,
+          "record": "20261208T0003Z-split-domain-axis-adaptive",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Post-hoc 28-case producer cache model: conditional blocking increased small-panel instructions and retained large modeled D1 misses on large-field grids; no wall-time claim.",
+          "value": 5.0
+        }
+      ],
+      "problem": "kernel:split-domain-s4-axis-adaptive",
+      "unit": "count"
+    },
+    {
+      "better": "lower",
+      "first": 19143351.0,
+      "latest": 19143351.0,
+      "latest_derived": {},
+      "metric": "small_conditional_instructions",
+      "points": [
+        {
+          "commit": "0b49f53dc3f7",
+          "date": "2026-12-08",
+          "derived": {},
+          "n": 20,
+          "record": "20261208T0003Z-split-domain-axis-adaptive",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Post-hoc 28-case producer cache model: conditional blocking increased small-panel instructions and retained large modeled D1 misses on large-field grids; no wall-time claim.",
+          "value": 19143351.0
+        }
+      ],
+      "problem": "kernel:split-domain-s4-axis-adaptive",
+      "unit": "ir"
+    },
+    {
+      "better": "lower",
+      "first": 6051088.0,
+      "latest": 6051088.0,
+      "latest_derived": {},
+      "metric": "large_field_guarded_instructions",
+      "points": [
+        {
+          "commit": "1f3f8247e3f7",
+          "date": "2026-12-08",
+          "derived": {},
+          "n": 8,
+          "record": "20261208T0025Z-split-domain-axis-barrett-guarded",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Post-hoc producer model: guarded reciprocal increased instructions on 12 smaller-field cases and reduced them on 8 larger-field cases; wall speed unmeasured.",
+          "value": 6051088.0
+        }
+      ],
+      "problem": "kernel:split-domain-s4-axis-barrett-guarded",
+      "unit": "ir"
+    },
+    {
+      "better": "lower",
+      "first": 13113105.0,
+      "latest": 13113105.0,
+      "latest_derived": {},
+      "metric": "small_field_guarded_instructions",
+      "points": [
+        {
+          "commit": "1f3f8247e3f7",
+          "date": "2026-12-08",
+          "derived": {},
+          "n": 12,
+          "record": "20261208T0025Z-split-domain-axis-barrett-guarded",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Post-hoc producer model: guarded reciprocal increased instructions on 12 smaller-field cases and reduced them on 8 larger-field cases; wall speed unmeasured.",
+          "value": 13113105.0
+        }
+      ],
+      "problem": "kernel:split-domain-s4-axis-barrett-guarded",
+      "unit": "ir"
+    },
+    {
+      "better": "lower",
+      "first": 8717618.0,
+      "latest": 8717618.0,
+      "latest_derived": {},
+      "metric": "large_field_reciprocal_instructions",
+      "points": [
+        {
+          "commit": "672fb6a93359",
+          "date": "2026-12-08",
+          "derived": {},
+          "n": 8,
+          "record": "20261208T0018Z-split-domain-axis-barrett",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Post-hoc producer model: reciprocal reduction lowered instructions on 12 smaller-field cases but increased them on 8 larger-field cases; division latency and wall speed unmeasured.",
+          "value": 8717618.0
+        }
+      ],
+      "problem": "kernel:split-domain-s4-axis-barrett",
+      "unit": "ir"
+    },
+    {
+      "better": "lower",
+      "first": 12434875.0,
+      "latest": 12434875.0,
+      "latest_derived": {},
+      "metric": "small_field_reciprocal_instructions",
+      "points": [
+        {
+          "commit": "672fb6a93359",
+          "date": "2026-12-08",
+          "derived": {},
+          "n": 12,
+          "record": "20261208T0018Z-split-domain-axis-barrett",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Post-hoc producer model: reciprocal reduction lowered instructions on 12 smaller-field cases but increased them on 8 larger-field cases; division latency and wall speed unmeasured.",
+          "value": 12434875.0
+        }
+      ],
+      "problem": "kernel:split-domain-s4-axis-barrett",
+      "unit": "ir"
+    },
+    {
+      "better": "lower",
+      "first": 1.124899,
+      "latest": 1.124899,
+      "latest_derived": {},
+      "metric": "large_blocked_d1_misses_vs_baseline_max",
+      "points": [
+        {
+          "commit": "e0e2683e396b",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 8,
+          "record": "20261207T2351Z-split-domain-axis-blocked-profile",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Post-hoc 28-case producer cache simulation: blocking reduces modeled large-grid D1 misses versus reordered while increasing instructions on 8 of 20 small cases; no wall-time claim.",
+          "value": 1.124899
+        }
+      ],
+      "problem": "kernel:split-domain-s4-axis-blocked",
+      "unit": "ratio"
+    },
+    {
+      "better": "neutral",
+      "first": 8.0,
+      "latest": 8.0,
+      "latest_derived": {},
+      "metric": "large_blocked_lower_d1_cases",
+      "points": [
+        {
+          "commit": "e0e2683e396b",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 8,
+          "record": "20261207T2351Z-split-domain-axis-blocked-profile",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Post-hoc 28-case producer cache simulation: blocking reduces modeled large-grid D1 misses versus reordered while increasing instructions on 8 of 20 small cases; no wall-time claim.",
+          "value": 8.0
+        }
+      ],
+      "problem": "kernel:split-domain-s4-axis-blocked",
+      "unit": "count"
+    },
+    {
+      "better": "lower",
+      "first": 18981858.0,
+      "latest": 18981858.0,
+      "latest_derived": {},
+      "metric": "small_blocked_instructions",
+      "points": [
+        {
+          "commit": "e0e2683e396b",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 20,
+          "record": "20261207T2351Z-split-domain-axis-blocked-profile",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Post-hoc 28-case producer cache simulation: blocking reduces modeled large-grid D1 misses versus reordered while increasing instructions on 8 of 20 small cases; no wall-time claim.",
+          "value": 18981858.0
+        }
+      ],
+      "problem": "kernel:split-domain-s4-axis-blocked",
+      "unit": "ir"
+    },
+    {
+      "better": "neutral",
+      "first": 8.0,
+      "latest": 8.0,
+      "latest_derived": {},
+      "metric": "candidate_higher_d1_case_count",
+      "points": [
+        {
+          "commit": "9b75d8c3e39e",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 8,
+          "record": "20261207T2336Z-split-domain-axis-cache",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Unreviewed simulated-cache diagnostic of Rust tensor loop order; no hardware or wall-time conclusion.",
+          "value": 8.0
+        }
+      ],
+      "problem": "kernel:split-domain-s4-axis-cache",
+      "unit": "count"
+    },
+    {
+      "better": "neutral",
+      "first": 8.0,
+      "latest": 8.0,
+      "latest_derived": {},
+      "metric": "candidate_lower_ir_case_count",
+      "points": [
+        {
+          "commit": "9b75d8c3e39e",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 8,
+          "record": "20261207T2336Z-split-domain-axis-cache",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Unreviewed simulated-cache diagnostic of Rust tensor loop order; no hardware or wall-time conclusion.",
+          "value": 8.0
+        }
+      ],
+      "problem": "kernel:split-domain-s4-axis-cache",
+      "unit": "count"
+    },
+    {
+      "better": "lower",
+      "first": 24.998438,
+      "latest": 24.998438,
+      "latest_derived": {},
+      "metric": "candidate_over_baseline_d1_max",
+      "points": [
+        {
+          "commit": "9b75d8c3e39e",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 8,
+          "record": "20261207T2336Z-split-domain-axis-cache",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Unreviewed simulated-cache diagnostic of Rust tensor loop order; no hardware or wall-time conclusion.",
+          "value": 24.998438
+        }
+      ],
+      "problem": "kernel:split-domain-s4-axis-cache",
+      "unit": "ratio"
+    },
+    {
+      "better": "lower",
+      "first": 1.068047,
+      "latest": 1.068047,
+      "latest_derived": {},
+      "metric": "candidate_over_baseline_d1_min",
+      "points": [
+        {
+          "commit": "9b75d8c3e39e",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 8,
+          "record": "20261207T2336Z-split-domain-axis-cache",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Unreviewed simulated-cache diagnostic of Rust tensor loop order; no hardware or wall-time conclusion.",
+          "value": 1.068047
+        }
+      ],
+      "problem": "kernel:split-domain-s4-axis-cache",
+      "unit": "ratio"
+    },
+    {
+      "better": "neutral",
+      "first": 20.0,
+      "latest": 20.0,
+      "latest_derived": {},
+      "metric": "candidate_lower_case_count",
+      "points": [
+        {
+          "commit": "12c6cd284bf4",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 20,
+          "record": "20261207T2326Z-split-domain-axis-cells-ir",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Unreviewed post-hoc per-case Rust tensor instruction profiles; no wall-time conclusion.",
+          "value": 20.0
+        }
+      ],
+      "problem": "kernel:split-domain-s4-axis-cells-ir",
+      "unit": "count"
+    },
+    {
+      "better": "lower",
+      "first": 0.994673163,
+      "latest": 0.994673163,
+      "latest_derived": {},
+      "metric": "candidate_over_baseline_max",
+      "points": [
+        {
+          "commit": "12c6cd284bf4",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 20,
+          "record": "20261207T2326Z-split-domain-axis-cells-ir",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Unreviewed post-hoc per-case Rust tensor instruction profiles; no wall-time conclusion.",
+          "value": 0.994673163
+        }
+      ],
+      "problem": "kernel:split-domain-s4-axis-cells-ir",
+      "unit": "ratio"
+    },
+    {
+      "better": "lower",
+      "first": 0.820423104,
+      "latest": 0.820423104,
+      "latest_derived": {},
+      "metric": "candidate_over_baseline_min",
+      "points": [
+        {
+          "commit": "12c6cd284bf4",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 20,
+          "record": "20261207T2326Z-split-domain-axis-cells-ir",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Unreviewed post-hoc per-case Rust tensor instruction profiles; no wall-time conclusion.",
+          "value": 0.820423104
+        }
+      ],
+      "problem": "kernel:split-domain-s4-axis-cells-ir",
+      "unit": "ratio"
+    },
+    {
+      "better": "lower",
+      "first": 76207508.0,
+      "latest": 76207508.0,
+      "latest_derived": {},
+      "metric": "baseline_aa_ir",
+      "points": [
+        {
+          "commit": "9d0a697b899b",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 20,
+          "record": "20261207T2305Z-split-domain-axis-ir",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Unreviewed Rust tensor loop-order instruction screen with matched bases; no wall-time conclusion.",
+          "value": 76207508.0
+        }
+      ],
+      "problem": "kernel:split-domain-s4-axis-ir",
+      "unit": "ir"
+    },
+    {
+      "better": "lower",
+      "first": 76207508.0,
+      "latest": 76207508.0,
+      "latest_derived": {},
+      "metric": "baseline_ir",
+      "points": [
+        {
+          "commit": "9d0a697b899b",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 20,
+          "record": "20261207T2305Z-split-domain-axis-ir",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Unreviewed Rust tensor loop-order instruction screen with matched bases; no wall-time conclusion.",
+          "value": 76207508.0
+        }
+      ],
+      "problem": "kernel:split-domain-s4-axis-ir",
+      "unit": "ir"
+    },
+    {
+      "better": "higher",
+      "first": 1.097825,
+      "latest": 1.097825,
+      "latest_derived": {},
+      "metric": "baseline_over_candidate_ir",
+      "points": [
+        {
+          "commit": "9d0a697b899b",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 20,
+          "record": "20261207T2305Z-split-domain-axis-ir",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Unreviewed Rust tensor loop-order instruction screen with matched bases; no wall-time conclusion.",
+          "value": 1.097825
+        }
+      ],
+      "problem": "kernel:split-domain-s4-axis-ir",
+      "unit": "ratio"
+    },
+    {
+      "better": "lower",
+      "first": 69416834.0,
+      "latest": 69416834.0,
+      "latest_derived": {},
+      "metric": "candidate_ir",
+      "points": [
+        {
+          "commit": "9d0a697b899b",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 20,
+          "record": "20261207T2305Z-split-domain-axis-ir",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Unreviewed Rust tensor loop-order instruction screen with matched bases; no wall-time conclusion.",
+          "value": 69416834.0
+        }
+      ],
+      "problem": "kernel:split-domain-s4-axis-ir",
+      "unit": "ir"
+    },
+    {
+      "better": "neutral",
+      "first": 7.0,
+      "latest": 7.0,
+      "latest_derived": {},
+      "metric": "large_power_table_lower_d1_cases",
+      "points": [
+        {
+          "commit": "16222c85f23e",
+          "date": "2026-12-08",
+          "derived": {},
+          "n": 8,
+          "record": "20261208T0012Z-split-domain-axis-powertable",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Post-hoc 28-case producer model: prefix-local power table reduced modeled D1 misses in 7 of 8 larger cases but increased instructions on all 20 small cases; no wall-time claim.",
+          "value": 7.0
+        }
+      ],
+      "problem": "kernel:split-domain-s4-axis-powertable",
+      "unit": "count"
+    },
+    {
+      "better": "lower",
+      "first": 20695805.0,
+      "latest": 20695805.0,
+      "latest_derived": {},
+      "metric": "small_power_table_instructions",
+      "points": [
+        {
+          "commit": "16222c85f23e",
+          "date": "2026-12-08",
+          "derived": {},
+          "n": 20,
+          "record": "20261208T0012Z-split-domain-axis-powertable",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Post-hoc 28-case producer model: prefix-local power table reduced modeled D1 misses in 7 of 8 larger cases but increased instructions on all 20 small cases; no wall-time claim.",
+          "value": 20695805.0
+        }
+      ],
+      "problem": "kernel:split-domain-s4-axis-powertable",
+      "unit": "ir"
+    },
+    {
+      "better": "lower",
+      "first": 100754454.0,
+      "latest": 100754454.0,
+      "latest_derived": {},
+      "metric": "baseline_aa_ir",
+      "points": [
+        {
+          "commit": "51f7a0b896db",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 20,
+          "record": "20261207T2207Z-split-domain-s4-confirm-ir",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Unreviewed Callgrind instruction-count diagnostic on 20 matched Rust S4 fixtures; no isolated wall-time claim.",
+          "value": 100754454.0
+        }
+      ],
+      "problem": "kernel:split-domain-s4-ir",
+      "unit": "ir"
+    },
+    {
+      "better": "lower",
+      "first": 100754454.0,
+      "latest": 100754454.0,
+      "latest_derived": {},
+      "metric": "baseline_ir",
+      "points": [
+        {
+          "commit": "51f7a0b896db",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 20,
+          "record": "20261207T2207Z-split-domain-s4-confirm-ir",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Unreviewed Callgrind instruction-count diagnostic on 20 matched Rust S4 fixtures; no isolated wall-time claim.",
+          "value": 100754454.0
+        }
+      ],
+      "problem": "kernel:split-domain-s4-ir",
+      "unit": "ir"
+    },
+    {
+      "better": "higher",
+      "first": 1.368359,
+      "latest": 1.368359,
+      "latest_derived": {},
+      "metric": "baseline_over_candidate_ir",
+      "points": [
+        {
+          "commit": "51f7a0b896db",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 20,
+          "record": "20261207T2207Z-split-domain-s4-confirm-ir",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Unreviewed Callgrind instruction-count diagnostic on 20 matched Rust S4 fixtures; no isolated wall-time claim.",
+          "value": 1.368359
+        }
+      ],
+      "problem": "kernel:split-domain-s4-ir",
+      "unit": "ratio"
+    },
+    {
+      "better": "lower",
+      "first": 73631571.0,
+      "latest": 73631571.0,
+      "latest_derived": {},
+      "metric": "candidate_ir",
+      "points": [
+        {
+          "commit": "51f7a0b896db",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 20,
+          "record": "20261207T2207Z-split-domain-s4-confirm-ir",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Unreviewed Callgrind instruction-count diagnostic on 20 matched Rust S4 fixtures; no isolated wall-time claim.",
+          "value": 73631571.0
+        }
+      ],
+      "problem": "kernel:split-domain-s4-ir",
+      "unit": "ir"
+    },
+    {
+      "better": "lower",
+      "first": 74884376.0,
+      "latest": 74884376.0,
+      "latest_derived": {},
+      "metric": "baseline_aa_ir",
+      "points": [
+        {
+          "commit": "4cf4c5cc7ba7",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 20,
+          "record": "20261207T2252Z-split-domain-powercache-ir",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Unreviewed negative instruction-count screen of a Rust interpolation power-cache candidate; no wall-time conclusion.",
+          "value": 74884376.0
+        }
+      ],
+      "problem": "kernel:split-domain-s4-powercache-ir",
+      "unit": "ir"
+    },
+    {
+      "better": "lower",
+      "first": 74884376.0,
+      "latest": 74884376.0,
+      "latest_derived": {},
+      "metric": "baseline_ir",
+      "points": [
+        {
+          "commit": "4cf4c5cc7ba7",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 20,
+          "record": "20261207T2252Z-split-domain-powercache-ir",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Unreviewed negative instruction-count screen of a Rust interpolation power-cache candidate; no wall-time conclusion.",
+          "value": 74884376.0
+        }
+      ],
+      "problem": "kernel:split-domain-s4-powercache-ir",
+      "unit": "ir"
+    },
+    {
+      "better": "lower",
+      "first": 75636314.0,
+      "latest": 75636314.0,
+      "latest_derived": {},
+      "metric": "candidate_ir",
+      "points": [
+        {
+          "commit": "4cf4c5cc7ba7",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 20,
+          "record": "20261207T2252Z-split-domain-powercache-ir",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Unreviewed negative instruction-count screen of a Rust interpolation power-cache candidate; no wall-time conclusion.",
+          "value": 75636314.0
+        }
+      ],
+      "problem": "kernel:split-domain-s4-powercache-ir",
+      "unit": "ir"
+    },
+    {
+      "better": "lower",
+      "first": 1.01004132,
+      "latest": 1.01004132,
+      "latest_derived": {},
+      "metric": "candidate_over_baseline_ir",
+      "points": [
+        {
+          "commit": "4cf4c5cc7ba7",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 20,
+          "record": "20261207T2252Z-split-domain-powercache-ir",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Unreviewed negative instruction-count screen of a Rust interpolation power-cache candidate; no wall-time conclusion.",
+          "value": 1.01004132
+        }
+      ],
+      "problem": "kernel:split-domain-s4-powercache-ir",
+      "unit": "ratio"
+    },
+    {
+      "better": "lower",
+      "first": 74656775.0,
+      "latest": 74656775.0,
+      "latest_derived": {},
+      "metric": "baseline_aa_ir",
+      "points": [
+        {
+          "commit": "71bd92d00170",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 20,
+          "record": "20261207T2258Z-split-domain-powercache-samecrate-ir",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Unreviewed post-hoc same-crate Rust power-cache instruction control; no wall-time conclusion.",
+          "value": 74656775.0
+        }
+      ],
+      "problem": "kernel:split-domain-s4-powercache-samecrate-ir",
+      "unit": "ir"
+    },
+    {
+      "better": "lower",
+      "first": 74656775.0,
+      "latest": 74656775.0,
+      "latest_derived": {},
+      "metric": "baseline_ir",
+      "points": [
+        {
+          "commit": "71bd92d00170",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 20,
+          "record": "20261207T2258Z-split-domain-powercache-samecrate-ir",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Unreviewed post-hoc same-crate Rust power-cache instruction control; no wall-time conclusion.",
+          "value": 74656775.0
+        }
+      ],
+      "problem": "kernel:split-domain-s4-powercache-samecrate-ir",
+      "unit": "ir"
+    },
+    {
+      "better": "lower",
+      "first": 75533673.0,
+      "latest": 75533673.0,
+      "latest_derived": {},
+      "metric": "candidate_ir",
+      "points": [
+        {
+          "commit": "71bd92d00170",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 20,
+          "record": "20261207T2258Z-split-domain-powercache-samecrate-ir",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Unreviewed post-hoc same-crate Rust power-cache instruction control; no wall-time conclusion.",
+          "value": 75533673.0
+        }
+      ],
+      "problem": "kernel:split-domain-s4-powercache-samecrate-ir",
+      "unit": "ir"
+    },
+    {
+      "better": "lower",
+      "first": 1.01174573,
+      "latest": 1.01174573,
+      "latest_derived": {},
+      "metric": "candidate_over_baseline_ir",
+      "points": [
+        {
+          "commit": "71bd92d00170",
+          "date": "2026-12-07",
+          "derived": {},
+          "n": 20,
+          "record": "20261207T2258Z-split-domain-powercache-samecrate-ir",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Unreviewed post-hoc same-crate Rust power-cache instruction control; no wall-time conclusion.",
+          "value": 1.01174573
+        }
+      ],
+      "problem": "kernel:split-domain-s4-powercache-samecrate-ir",
+      "unit": "ratio"
     },
     {
       "better": "neutral",

@@ -97,8 +97,8 @@ struct VerifiedCurveRow {
     a: i64,
     b: i64,
     r: u64,
-    #[serde(default = "default_gen")]
-    gen: Vec<u64>,
+    #[serde(default = "default_gen", rename = "gen")]
+    _gen: Vec<u64>,
     #[serde(rename = "lmfdb_label")]
     lmfdb_label: String,
     #[serde(rename = "lmfdb_trace_t")]
@@ -161,7 +161,7 @@ fn is_b0_smooth(n: u64, b0: u64) -> bool {
         if q > b0 {
             return false;
         }
-        while m % q == 0 {
+        while m.is_multiple_of(q) {
             m /= q;
         }
         q += 1;
@@ -266,8 +266,8 @@ fn run() -> Result<ExitCode, String> {
     let mut stdin = String::new();
     std::io::Read::read_to_string(&mut std::io::stdin(), &mut stdin)
         .map_err(|e| format!("read stdin: {e}"))?;
-    let cat: CatalogFile = serde_json::from_str(&stdin)
-        .map_err(|e| format!("parse catalog: {e}"))?;
+    let cat: CatalogFile =
+        serde_json::from_str(&stdin).map_err(|e| format!("parse catalog: {e}"))?;
     let b0 = DEFAULT_B0;
     let c = DEFAULT_C;
 
@@ -413,6 +413,7 @@ mod tests {
     ///   - x = 1: 1 + 0 + 2 = 3 mod 13; y² = 3 → QR (3 above) → 2
     ///   - x = 2: 8 + 0 + 2 = 10 mod 13; y² = 10; 10^6 mod 13 = ?
     ///     ... in this calibration we trust `sigma_p`'s reported count.
+    ///
     /// The structural check is: counts are deterministic across two
     /// runs and the median helper sees them in sorted order.
     #[test]
@@ -422,7 +423,7 @@ mod tests {
             a: 0i64,
             b: 2i64,
             r: 19u64,
-            gen: vec![1, 9],
+            _gen: vec![1, 9],
             lmfdb_label: "1.13.f".to_string(),
             _lmfdb_trace_t: -5,
             _lmfdb_curve_count: 19,

@@ -34,7 +34,7 @@ const EXPECTED_PDF_PATH: &str =
     "research/notes/ecdlp-general/RESEARCH_COMPREHENSIVE_ECDLP_AUDIT_PLAN.pdf";
 const EXPECTED_DIAGRAM_PATH: &str = "docs/ecdlp-audit/program-dependencies.svg";
 const EXPECTED_VALIDATOR_PATH: &str = "src/bin/ecdlp_audit.rs";
-const EXPECTED_DELIVERABLE_BINDINGS: [(&str, &str, Option<&str>); 26] = [
+const EXPECTED_DELIVERABLE_BINDINGS: [(&str, &str, Option<&str>); 27] = [
     (
         "WS1-D1",
         "artifact_replay",
@@ -101,6 +101,11 @@ const EXPECTED_DELIVERABLE_BINDINGS: [(&str, &str, Option<&str>); 26] = [
         "WS2-D11",
         "implementation",
         Some("src/cryptanalysis/chained_transfer/bielliptic.rs"),
+    ),
+    (
+        "WS2-D12",
+        "implementation",
+        Some("src/cryptanalysis/plane_quartic_transfer.rs"),
     ),
     ("WS3-D1", "schema_and_ledger", None),
     ("WS3-D2", "semantic_verifier", None),

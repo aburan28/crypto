@@ -4,7 +4,7 @@
 the repository implements for one exact elliptic model. It is a construction
 and evidence-inventory tool, not a discrete-log solver.
 
-The original `curve-transfer-sweep-request/v1` schema supports two integrated
+The `curve-transfer-sweep-request/v1` schema supports three integrated
 families:
 
 - `binary_cubic_pullback_v1`, the fixed genus-three degree-three cover in
@@ -15,7 +15,22 @@ families:
   when the catalog supplies one. Prime-field targets use the checked direct,
   Montgomery, or projective-Edwards adapter selected by their exact model;
   recorded-basis quadratic extensions accept direct short-Weierstrass targets
-  only.
+  only;
+- `prime_plane_quartic_picard_v1`, the degree-two quotient from the smooth
+  non-hyperelliptic plane quartic
+
+  \[
+  C:V^4=X^3Z+aXZ^3+bZ^4
+  \longrightarrow E:Y_E^2Z_E=X_E^3+aX_EZ_E^2+bZ_E^3.
+  \]
+
+  Off the unique source point at infinity the displayed projective tuple is
+  `[X*Z:V^2:Z^2]`. That tuple is `[0:0:0]` at `[1:0:0]`; the constructor does
+  not pretend it is an everywhere-defined formula. Instead it records and
+  checks the unique chartwise extension to the elliptic point at infinity,
+  with ramification index two. The family binds the existing canonical plane-
+  quartic Picard backend to typed pullback, deck, norm, rational-source-point
+  pushforward, and exact-provenance composition operations.
 
 The additive `curve-transfer-sweep-request/v2` schema retains those exact v1
 requests and adds:
@@ -41,12 +56,13 @@ requests and adds:
   executed runtime-map verification.
 
 It does not search arbitrary rational functions, unimplemented Xarles
-families, isogenies, correspondences, non-hyperelliptic curves, or all curves
-of a genus. The new family is one fixed rational-function shape, not a search
-over rational functions. “Exhaustive” in an output means only every parameter
-point in the declared finite family and shift/gamma bounds was checked. Zero
-candidates means no candidate passed the family checker in that search space;
-it is not evidence that no cover exists.
+families, isogenies, correspondences, arbitrary non-hyperelliptic curves
+beyond the fixed plane-quartic shape, or all curves of a genus. Each integrated
+family is one fixed construction shape, not a search over rational functions.
+“Exhaustive” in an output means only every parameter point in the declared
+finite family and shift/gamma bounds was checked. Zero candidates means no
+candidate passed the family checker in that search space; it is not evidence
+that no cover exists.
 
 ## Capability inventory
 
@@ -57,11 +73,12 @@ other bounded constructors and searches in the repository:
 curve-transfer-sweep capabilities --output capabilities.json
 ```
 
-The `curve-transfer-sweep-capabilities/v1` result contains seven rows. The
+The `curve-transfer-sweep-capabilities/v1` result contains eight rows. The
 integrated inventory contains `binary_cubic_pullback_v1`,
 `prime_quadratic_pullback_v1`, and
-`prime_rational_quadratic_pullback_genus3_v1`; the third family requires a v2
-request. The other four rows are routing records:
+`prime_rational_quadratic_pullback_genus3_v1`, and
+`prime_plane_quartic_picard_v1`; the rational hyperelliptic genus-three family
+requires a v2 request. The other four rows are routing records:
 
 - the bounded genus-two bielliptic atlas and chained-transfer backend;
 - the legacy selected-instance `nist_genus3_hyperelliptic_cover_v1`
@@ -78,11 +95,12 @@ gate. Its gamma bounds are `u32` values, and the global hard attempt ceiling is
 100,000. These limits are repeated in the capability row's `parameter_box`
 and `admission_gate` objects rather than existing only in prose.
 
-The quartic row explicitly reports an elliptic norm projection without a full
-quartic Jacobian group. The small-`F_2` row is a candidate filter and constructs
-no induced map. Neither is promoted to an implemented transfer or solver. The
-inventory also records that an empty bounded search is not a nonexistence
-proof.
+The older diagnostic quartic row explicitly reports an elliptic norm
+projection without a full quartic Jacobian group. It remains distinct from the
+new integrated plane-quartic Picard row. The small-`F_2` row is a candidate
+filter and constructs no induced map. Neither diagnostic row is promoted to an
+implemented transfer or solver. The inventory also records that an empty
+bounded search is not a nonexistence proof.
 
 ## Sweep
 
@@ -123,8 +141,9 @@ Every candidate retains:
 
 - exact target and source coefficients;
 - field of definition, map formula, degree, the polynomial families' HC1/CV1
-  content identities or the rational family's sweep-internal source/map
-  records, and the replayable construction certificate;
+  content identities or the rational and plane-quartic families'
+  sweep-internal source/map records, and the replayable construction
+  certificate;
 - separate statuses for construction, geometry, Jacobian arithmetic,
   arbitrary-class pushforward, subgroup transfer, solver evidence, and DLP
   advantage;
@@ -216,6 +235,73 @@ sweep-internal records as HC1/CV1 or another catalog schema, does not promote
 the family into `cover-links.yaml`, and does not turn the older plane-quartic
 norm projection into full Picard/Jacobian arithmetic.
 [pcc:unverified]
+
+### Plane-quartic Picard family
+
+The plane-quartic family has no search parameter: one requested family means
+one retained attempt. It accepts only a direct short-Weierstrass target over a
+prime admitted by the deterministic gate, `3 < p < 2^31`, with canonical
+coefficients in that field. Binary
+fields, extension fields, normalized Montgomery or Edwards targets, and primes
+outside the bounded proof backend receive structured unsupported family
+attempts. Composite or noncanonical model inputs fail target validation;
+singular direct targets produce a rejected-invalid-candidate attempt. A request
+must allow genus at least three, degree at least two, and one attempt. For
+example:
+
+```json
+{
+  "schema": "curve-transfer-sweep-request/v1",
+  "selector": {
+    "kind": "model",
+    "value": {
+      "v": "1",
+      "form": "y^2=x^3+a*x+b",
+      "p": "5",
+      "field": "fp-5",
+      "a": "0",
+      "b": "1"
+    }
+  },
+  "families": ["prime_plane_quartic_picard_v1"],
+  "bounds": {
+    "prime_shift_start": 0,
+    "prime_shift_end": 0,
+    "max_attempts": 1,
+    "max_field_bits": 3,
+    "max_genus": 3,
+    "max_degree": 2
+  }
+}
+```
+
+An accepted candidate retains content-addressed sweep-internal source, Picard,
+and map records; exact links to any resolved EC1/ICV1 target; raw SHA-256
+bindings for the adapter and Picard implementation modules; and distinct
+statuses for existence, construction, geometry, map behavior, arithmetic,
+transfer, subgroup replay, solver evidence, and advantage. These records are
+explicitly not HC1/CV1 records: those schemas describe hyperelliptic sources,
+whereas this source is a smooth non-hyperelliptic plane quartic.
+
+The runtime supports canonical Picard-class validity, reduction through the
+backend representation, equality, addition, negation, subtraction, and scalar
+multiplication. Pullback covers split, nonsplit, ramified, and infinity fibres;
+the deck involution and norm/anti-norm combinations are exact class operations.
+Pushforward is intentionally domain-restricted: it is implemented for rational
+source-point classes and for classes that retain exact pullback provenance.
+Decoding an arbitrary canonical Picard class into divisor support is not yet
+implemented, so arbitrary-class pushforward returns the structured
+`divisor_support_decoder_not_implemented` result rather than inferring a map.
+
+For a registry representation exactly bound to the direct target model, with a
+canonical affine generator and an exact odd order inside the Hasse bound, the
+sweep can replay target and image annihilation, nonzero exact-order pullback,
+and `pi_* pi^* = [2]` on that generator. The composition check uses retained
+provenance; it is not an independent divisor-map replay. This is per-record
+evidence only; missing, mismatched, or malformed data stays unsupported. The
+production-independent plane-quartic divisor-map oracle remains an open
+obligation. The family does not establish catalog-wide subgroup preservation,
+a relation solver, index calculus, scaling behavior, or a DLP advantage.
 
 ## Replay
 
