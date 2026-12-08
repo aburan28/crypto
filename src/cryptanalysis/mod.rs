@@ -373,6 +373,7 @@ pub mod p224_hypotheses;
 pub mod p256_attacks;
 pub mod p256_backdoor_map;
 pub mod p256_bitbox_factor_base;
+pub mod p256_cuberoot_pure_ic;
 pub mod p256_dickson_factor_base;
 pub mod p256_isogeny_campaign;
 pub mod p256_isogeny_cover;
