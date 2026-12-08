@@ -50,6 +50,9 @@ Files:
 - [`high_carry_factorization/RESULTS.md`](high_carry_factorization/RESULTS.md)
   — guarded final-column factorization, exhaustive controls and strict-cost
   regression stop.
+- [`binary_factorization_panel/PROTOCOL.md`](binary_factorization_panel/PROTOCOL.md)
+  — frozen 163-configuration global XOR3/MAJ3 binary-topology panel with
+  elimination-order search and held-out promotion gate.
 - [`SEEDS.json`](SEEDS.json) — pre-outcome deterministic stream custody.
 - [`toolchain/`](toolchain/) — pre-call source/build receipt, exact solver and
   proof-checker executables, hashes, rebuild script and licenses.
