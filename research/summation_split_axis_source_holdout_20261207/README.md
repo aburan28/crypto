@@ -1,0 +1,47 @@
+# Fresh Rust S4 source-replay holdout
+
+Before generating seeds or evaluating any solver, fix 40 toy S4 systems: one
+for each combination of prime 4099, 8191, 65519, 2147483647 or 4294967291,
+and domain width 4, 6, 8, 11, 16, 32, 48 or 58. Each case has a separately
+derived seed and polynomial; the three variable domains within a case are the
+same. Width 58 yields 195,112 grid points, within the 200,000-point limit.
+There is only one observation per field/width cell, so this is not a broad
+workload distribution. The family uses the public toy curve `y² = x³ + x + 1`.
+[pcc:unverified]
+
+For decimal `P` and `W`, the seed is the unsigned big-endian integer in the
+first eight bytes of SHA-256 of this exact ASCII string without a newline:
+
+```text
+split-domain-axis-source-holdout-v1|master=a5d91f23c47b086e|prime=P|width=W|replicate=0|stream=fixture
+```
+
+`manifest.rs` enumerates the 40 cells; `sha256.rs` is the repository's native
+Rust SHA-256; `generate.rs` uses SplitMix64, selects three distinct summand
+x-coordinates and a nondegenerate target, and checks the planted polynomial
+relation. It was adapted from the earlier generator solely to add the four
+larger widths. Its seed manifest argument is mandatory for this experiment;
+the generator's old fallback seeds must not be used.
+
+Frozen source SHA-256 values:
+
+| File | SHA-256 |
+| --- | --- |
+| `manifest.rs` | `67c4e3356fc648c8f4567348e1d84aeaef1a6629da0f12e731835f9fc5e7009e` |
+| `generate.rs` | `4144e3fd3ac88076dee27eb3a43deb1a29ad6ae901724f007008047b426d2466` |
+| `sha256.rs` | `2bafe271f1b2f6e6eb1a100f672f81e2b16bbe30b6db29ac579c0740dfe9eddf` |
+
+Build the manifest and generator with Rust, generate the seed manifest, verify
+all SHA-256 rows against the formula, generate the fixtures, and record their
+hashes and exact bytes in a commit before any solver replay. A generation
+error, duplicate seed, missing cell or failed planted relation invalidates
+the panel. No timing or performance observation may be used to replace a case.
+[pcc:unverified]
+
+The intended replay compares the pre-reorder prefix-major and merged Rust
+implementations with equal inputs and helpers built from the source snapshot in
+PR #7249. The source build is still in progress and no replay is authorized by
+this plan alone: freeze the actual binary, fixture hashes, case limits,
+verifiers, repeat control and complete profiling procedure first. The panel is
+new relative to the earlier tuning cases; it does not independently establish
+wall speed on a contended host. [pcc:unverified]
