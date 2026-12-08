@@ -1,33 +1,88 @@
-# Resume: crypto @ claude/curve25519-index-calculus-i674j4 (wave-7 follow-up: the E' engine check, PR #6956)
-
-<!-- Written for a fresh session with none of this conversation. -->
+# Resume: crypto @ codex/ghs-high-top-durable-resume-20261208 (draft PR #7328)
 
 ## Goal
-Decide whether the one positive left by wave 7 of the Curve25519 index-calculus programme survives at
-engine cost: x-frames on the 2-isogenous curve E' = E/<T0> covered 1.21-1.24x the E x-frames at t = 4
-(coverage census only, L3, PR #4900) [pcc:unverified]. Measure F4 cost per target, engine hit rate and
-derived cost per relation on E' against E, with the isogeny transport charged.
+Complete the two missing q=2,097,091 and q=4,194,271 cells of the frozen
+restricted-GHS `E0/F_{q^3}` matched IC/strong-rho grid. Preserve every raw
+outcome and determine whether the family-specific IC exception remains below
+matched optimized rho. This continuation is L0 diagnostic only and cannot
+replace the required EKS L2 result or enter the leaderboard.
 
 ## Lead / hypothesis
-From `research/curve25519_wave7_untried_20261122/L3_translated_involution/README.md` (P2, P7) and its
-DESK.md (Theorem 4: within-fibre relations on 4 of 8 cosets on E' against 2 of 8 on E). Confirmed if P2,
-P3, P4 of the protocol hold; killed if the F4 cost on E' exceeds E by more than the coverage gain, or the
-engine does not find the census relations on E'.
+The frozen strong-rho protocol and retained low/mid results leave the
+restricted GHS-weak family as the only observed IC-led exception. H1 survives
+only if every measured size passes correctness, exact-census, source, rho-step
+and clustered-interval gates. Missing or excluded sizes keep the verdict
+limited; no extrapolation is allowed.
 
 ## Spec
-`research/curve25519_eprime_engine_20261205/PROTOCOL.md` (freeze commit in `FREEZE.md` once written);
-instrument `target/release/curve25519_family` built from this branch (engine addition: `w=<p>,<a>,<b>`
-input and `twoisog`); seeds and frames derived by the rules in PROTOCOL.md; controls: recorded flat-study
-cells (`control_check.py`), L3 baselines (`l3_baselines.json`).
+Parent protocol:
+`research/quartic_ghs_strong_rho_20261114/PROTOCOL.md`.
+Original high/top freeze:
+`research/ghs_frontier_3_7_20261119/ws5_matched_ghs/local_bypass_20261130/PLAN_HIGH_TOP.json`.
+Pre-outcome durability/isolation amendment:
+`research/ghs_frontier_3_7_20261119/ws5_matched_ghs/local_bypass_20261130/PLAN_HIGH_TOP_RESUME_20261208.json`.
+It retains q=2,097,091/4,194,271, seeds 1/2/3, indices 0..2,
+`ic-repeat`, `strong-b8-mul5-walker-table`, deadlines 7,200/10,800 seconds,
+fixed weights 0/0.1/1, the [0.75,1.15] rho-step gate and 10,000 SplitMix64
+seed-cluster bootstraps.
 
 ## State
-2026-12-05 23:05Z: ACTIVE line, draft PR #6956, engine addition committed (2de7c113d3; binary sha256
-a7d8ee6a...aead4), protocol frozen at dc7ebbfb49 (FREEZE.md), instrument control P7 passed (target
-sequences exact; field_ops unit changed upstream, disclosed), smoke done; the run is launched as three
-processes (census, cost, yield), outputs in research/curve25519_eprime_engine_20261205/cells/, log run.log.
-S3 checkpoint push is blocked (upload token expired 2026-11-12; no AWS CLI in this container).
+Branch `codex/ghs-high-top-durable-resume-20261208`, draft PR #7328 (successor
+to auto-merged tracking PR #7321). No resumed scientific cell has run. The
+previous executor disappeared before retaining a
+complete high/top cell; its one chat-visible q=2,097,091 seed-1 walk is not
+evidence because its raw cell was lost. The durable grid therefore still ends
+at q=1,048,507, which is step-gate-excluded; q=2,097,091 and q=4,194,271 are
+missing.
+
+The exact six source files at revision
+`1132a0eb649ad49894eb2390a7cfc063af84004b` were rebuilt with rustc 1.100.1
+and `GHS_SOURCE_REVISION` bound. The retained ignored runner has SHA-256
+`8d22ab667eb76d55bd6e7133ecb969319d61c72a2e2f1acbf64bedf4fd5e4e57`
+and passes `SELFTEST OK`. The superseded ignored binary (`97f18e35...`) was
+lost and did not reproduce byte-for-byte from its retained receipt; the new
+hash was frozen before resumed outcomes without changing science.
+
+Native `ghs-local-cell-check` and the isolated one-cell/campaign launchers are
+implemented. Its two unit tests and strict Clippy pass. The local checker
+binary SHA-256 is
+`578956df21e8738ac3687325eff267851343e400a905d672747518c1a3490e86`.
+
+Launch remains blocked before measurement: this executor has no
+`CHECKPOINT_UPLOAD_TOKEN`, token file, AWS credential binding, outbound
+identity or AWS CLI. `scripts/checkpoint.sh list` reports
+`scripts/checkpoint.sh: line 73: aws: command not found`.
 
 ## Next steps
-1. If the run died: rerun `python3 research/curve25519_eprime_engine_20261205/run_cells.py research/curve25519_eprime_engine_20261205 target/release/curve25519_family <census|cost|yield>` (resumable; skips existing cells); the binary must hash to a7d8ee6a...aead4 (rebuild at 2de7c113d3 if missing).
-2. Commit cells/ and run.log as they land.
-3. `analyse.py`, README, figure, REPORT.pdf, independent validator, errata, session log, mark PR #6956 ready.
+1. Supply an authorized checkpoint upload token plus an artifact-store upload
+   route and AWS CLI, without changing the local-compute route.
+2. If either ignored binary is absent, run
+   `research/ghs_frontier_3_7_20261119/ws5_matched_ghs/local_bypass_20261130/build_high_top_resume.sh`.
+3. From `/workspace/crypto-results`, run
+   `scripts/checkpoint.sh push --force && scripts/checkpoint.sh gate`.
+4. Confirm benchmark record
+   `benchmarks/records/20261208T0633Z-restricted-ghs-high-top-resume-20261208.json`
+   is open, committed and pushed on PR #7328.
+5. Run
+   `research/ghs_frontier_3_7_20261119/ws5_matched_ghs/local_bypass_20261130/resume_high_top.sh "$BENCHREC"`.
+   It runs one isolated cell at a time, uploads every extant raw file and
+   checkpoint-pushes before advancing.
+6. After six cells, run the native repricer/reducer, independent validation,
+   render SVG/PNG/PDF, close the benchmark record and update the bounded
+   frontier report. Never promote local wall time or this L0 route.
+
+## Runs in flight
+None.
+
+## Stop and success conditions
+Zero automatic retries. Stop on correctness/native-validation failure, source
+or binary mismatch, timeout, artifact-upload failure, checkpoint failure or
+resource exhaustion. Success requires exactly one instance row, one
+600-triple calibration row and three verified authoritative rho rows at every
+cell, then the frozen full-grid statistical gates. A missing/excluded cell
+cannot support an IC-over-rho conclusion.
+
+## Open questions
+Whether the two high/top sizes pass the rho-step gate and retain an IC/rho
+95% upper interval below one at all weights is unmeasured. The AWS-independent
+compute request is preserved; only durability/artifact storage is blocked.

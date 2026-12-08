@@ -1,0 +1,69 @@
+{
+  "schema": "ghs.local-bypass.plan-high-top-resume/v1",
+  "frozen_before_resumed_outcomes": true,
+  "parent": "PLAN_HIGH_TOP.json",
+  "reason": "Resume the unchanged six-cell high/top schedule after the prior executor disappeared, while making each cell independently isolated, validated, uploaded, and checkpointed before advancing.",
+  "scientific_contract_changes": "none",
+  "admission": {
+    "evidence_level": "L0-diagnostic-only",
+    "leaderboard_eligible": false,
+    "can_replace_required_L2": false,
+    "wall_time_claim_allowed": false
+  },
+  "source": {
+    "revision": "1132a0eb649ad49894eb2390a7cfc063af84004b",
+    "main_rs_sha256": "26a035b3c4cb6aa7b614bd966fbb9548b1cadc1e6f2cbcaceb12a91225ead134",
+    "strong_rho_rs_sha256": "702fdda18367f733f4a9ddc49a2ca1eb83ba15052c688b7f527048f9432934d9",
+    "compiler": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "resumed_binary_sha256": "8d22ab667eb76d55bd6e7133ecb969319d61c72a2e2f1acbf64bedf4fd5e4e57",
+    "superseded_binary_sha256": "97f18e3588a1f4c2288b94cbf6c5d58735267d2be287032276ea688a1f41688f",
+    "binary_amendment": "The superseded ignored binary disappeared with the prior executor and its retained build receipt does not reproduce its bytes from the pinned revision and compiler. Before any resumed outcome, rebuild the exact pinned source with GHS_SOURCE_REVISION bound, require SELFTEST OK, and bind this round to the new hash. No source, arm, seed, target, repetition, deadline, estimator, or gate changes."
+  },
+  "cell_validator": {
+    "source": "research/ghs_frontier_3_7_20261119/ws5_matched_ghs/src/bin/local_cell_check.rs",
+    "source_sha256": "2fce53322d400de16aeca346f529a4d1315092060bccadd65b78a55b94af48b6",
+    "binary_sha256": "578956df21e8738ac3687325eff267851343e400a905d672747518c1a3490e86"
+  },
+  "primary_extension": {
+    "q": [2097091, 4194271],
+    "seeds": [1, 2, 3],
+    "target_indices": [0, 1, 2],
+    "target_policy": "ic-repeat",
+    "arm": "strong-b8-mul5-walker-table",
+    "repetitions_per_seed": 3,
+    "deadline_seconds_by_q": {
+      "2097091": 7200,
+      "4194271": 10800
+    }
+  },
+  "execution": {
+    "route": "local_non_aws_compute",
+    "rebuild_script": "build_high_top_resume.sh",
+    "max_parallel_seed_processes": 1,
+    "cpu_affinity": [2],
+    "isolation_wrapper": "tools/isolated_bench.py run",
+    "automatic_retries": 0,
+    "cell_order": "q ascending, then seed ascending",
+    "resume_policy": "Reuse only a cell accepted by ghs-local-cell-check. Refuse an existing incomplete or invalid path; never overwrite it.",
+    "advance_gate": "After every success, failure, timeout, or validation refusal, attach every extant raw file to the open benchmark record, upload it, push a fresh checkpoint, and require the checkpoint gate before another cell.",
+    "checkpoint_required_before_first_cell": true,
+    "raw_status_policy": "Retain stdout, stderr, isolation conditions, native validation output when available, exit status, timeout, and upload/checkpoint failures."
+  },
+  "analysis": {
+    "weights": [0, 0.1, 1],
+    "rho_step_interval": [0.75, 1.15],
+    "bootstrap_clusters": "instance_seed",
+    "bootstrap_resamples": 10000,
+    "bootstrap_prng": "splitmix64-v1",
+    "primary_estimator": "ratio_of_seed_cluster_means",
+    "missing_or_excluded_rule": "A missing or step-gate-excluded size cannot support an IC-over-rho conclusion and cannot be extrapolated."
+  },
+  "stop_conditions": [
+    "correctness or native validation failure",
+    "source, binary, or archive hash mismatch",
+    "per-cell timeout",
+    "artifact upload failure",
+    "checkpoint push or gate failure",
+    "host resource exhaustion"
+  ]
+}
