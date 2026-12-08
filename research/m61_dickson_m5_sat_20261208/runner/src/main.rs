@@ -24,6 +24,7 @@ struct Cell {
     prerequisite: Option<&'static str>,
 }
 
+#[cfg(not(feature = "cnf-b16"))]
 const CELLS: [Cell; 4] = [
     Cell {
         gate: "G0",
@@ -57,6 +58,34 @@ const CELLS: [Cell; 4] = [
         target_b: (0, 81538),
         prerequisite: Some("G2"),
     },
+];
+
+#[cfg(feature = "cnf-b16")]
+const CELLS: [Cell; 1] = [Cell {
+    gate: "B16",
+    p: 8191,
+    degree: 16,
+    target_a: (1283, 3333),
+    target_b: (1, 1857),
+    prerequisite: None,
+}];
+
+#[cfg(not(feature = "cnf-b16"))]
+const SOLVER_SEQUENCE: [(&str, &str); 6] = [
+    ("case-a", "cadical-cnf"),
+    ("case-b", "cms-xnf"),
+    ("case-a", "cms-cnf"),
+    ("case-b", "cadical-cnf"),
+    ("case-a", "cms-xnf"),
+    ("case-b", "cms-cnf"),
+];
+
+#[cfg(feature = "cnf-b16")]
+const SOLVER_SEQUENCE: [(&str, &str); 4] = [
+    ("case-a", "cadical-cnf"),
+    ("case-b", "cms-cnf"),
+    ("case-a", "cms-cnf"),
+    ("case-b", "cadical-cnf"),
 ];
 
 #[derive(Clone)]
@@ -112,6 +141,7 @@ struct ArmOutcome {
     model_verified: bool,
     model_verification_record: Option<String>,
     proof_checked: bool,
+    proof_check_timed_out: bool,
     proof_sha256: Option<String>,
     proof_checker_record: Option<String>,
     forbidden_counters_zero: bool,
@@ -130,8 +160,10 @@ struct CaseFiles {
     key: &'static str,
     relation: PathBuf,
     cnf: PathBuf,
+    #[cfg(not(feature = "cnf-b16"))]
     xnf: PathBuf,
     cnf_manifest: PathBuf,
+    #[cfg(not(feature = "cnf-b16"))]
     xnf_manifest: PathBuf,
     semantic_bits: usize,
 }
@@ -356,7 +388,11 @@ fn run_recorded(
         thread::sleep(Duration::from_millis(10));
     };
     let record = CommandRecord {
-        schema: "e40.m5-selector-command/v1",
+        schema: if cfg!(feature = "cnf-b16") {
+            "e40.m5-cnf-b16-command/v1"
+        } else {
+            "e40.m5-selector-command/v1"
+        },
         name: name.to_owned(),
         program: program.display().to_string(),
         arguments: arguments.to_vec(),
@@ -406,8 +442,10 @@ fn generate_case(
         .map_err(|error| format!("create {}: {error}", directory.display()))?;
     let relation = directory.join("relation.json");
     let cnf = directory.join("formula.cnf");
+    #[cfg(not(feature = "cnf-b16"))]
     let xnf = directory.join("formula.xnf");
     let cnf_manifest = directory.join("formula.cnf.manifest.json");
+    #[cfg(not(feature = "cnf-b16"))]
     let xnf_manifest = directory.join("formula.xnf.manifest.json");
 
     let generate = vec![
@@ -425,9 +463,11 @@ fn generate_case(
         &generate,
     )?;
     require_success(&record)?;
-    for (rendering, formula, manifest) in
-        [("cnf", &cnf, &cnf_manifest), ("xnf", &xnf, &xnf_manifest)]
-    {
+    #[cfg(feature = "cnf-b16")]
+    let renderings = vec![("cnf", &cnf, &cnf_manifest)];
+    #[cfg(not(feature = "cnf-b16"))]
+    let renderings = vec![("cnf", &cnf, &cnf_manifest), ("xnf", &xnf, &xnf_manifest)];
+    for (rendering, formula, manifest) in renderings {
         let arguments = vec![
             "encode".into(),
             command_path(&relation),
@@ -466,7 +506,9 @@ fn generate_case(
     let relation_value = read_json(&relation)?;
     refuse_forbidden_relation_keys(&relation_value)?;
     let cnf_value = read_json(&cnf_manifest)?;
+    #[cfg(not(feature = "cnf-b16"))]
     let xnf_value = read_json(&xnf_manifest)?;
+    #[cfg(not(feature = "cnf-b16"))]
     if cnf_value.pointer("/statistics/forbidden") != xnf_value.pointer("/statistics/forbidden") {
         return Err("rendering manifests disagree on forbidden counters".into());
     }
@@ -481,6 +523,7 @@ fn generate_case(
         .pointer("/statistics/semantic_input_bits")
         .and_then(Value::as_u64)
         .ok_or("manifest omits semantic input bit count")? as usize;
+    #[cfg(not(feature = "cnf-b16"))]
     if xnf_value
         .pointer("/statistics/semantic_input_bits")
         .and_then(Value::as_u64)
@@ -492,8 +535,10 @@ fn generate_case(
         key,
         relation,
         cnf,
+        #[cfg(not(feature = "cnf-b16"))]
         xnf,
         cnf_manifest,
+        #[cfg(not(feature = "cnf-b16"))]
         xnf_manifest,
         semantic_bits,
     })
@@ -623,6 +668,7 @@ fn run_arm(
                 Some(proof),
             )
         }
+        #[cfg(not(feature = "cnf-b16"))]
         "cms-xnf" => (
             &tools.wrapper.path,
             vec![
@@ -713,6 +759,7 @@ fn run_arm(
         model_verified: false,
         model_verification_record: None,
         proof_checked: false,
+        proof_check_timed_out: false,
         proof_sha256: None,
         proof_checker_record: None,
         forbidden_counters_zero,
@@ -747,6 +794,15 @@ fn run_arm(
         outcome.model_verified = !verify.timed_out && verify.exit_code == Some(0);
         outcome.model_verification_record = Some(relative(&verify_path, output));
         if !outcome.model_verified {
+            #[cfg(feature = "cnf-b16")]
+            if verify.timed_out || memory_refusal(&verify) {
+                outcome.status = "unknown-model-check-resource-stop".into();
+                outcome.timed_out |= verify.timed_out;
+                outcome.memory_refusal |= memory_refusal(&verify);
+            } else {
+                return Err(format!("SAT model verification failed for {name}"));
+            }
+            #[cfg(not(feature = "cnf-b16"))]
             return Err(format!("SAT model verification failed for {name}"));
         }
     }
@@ -773,8 +829,18 @@ fn run_arm(
         outcome.proof_checked = !checker.timed_out
             && checker.exit_code == Some(0)
             && checker_stdout.contains("s VERIFIED");
+        outcome.proof_check_timed_out = checker.timed_out;
         outcome.proof_checker_record = Some(relative(&checker_path, output));
         if !outcome.proof_checked {
+            #[cfg(feature = "cnf-b16")]
+            if checker.timed_out || memory_refusal(&checker) {
+                outcome.status = "unknown-proof-check-resource-stop".into();
+                outcome.timed_out |= checker.timed_out;
+                outcome.memory_refusal |= memory_refusal(&checker);
+            } else {
+                return Err(format!("DRAT check failed for {name}"));
+            }
+            #[cfg(not(feature = "cnf-b16"))]
             return Err(format!("DRAT check failed for {name}"));
         }
     }
@@ -833,10 +899,21 @@ fn artifact_inventory(root: &Path) -> Result<Vec<FileIdentity>, String> {
 
 fn main() -> Result<(), String> {
     let arguments = env::args().skip(1).collect::<Vec<_>>();
+    #[cfg(feature = "cnf-b16")]
+    let runner_started_unix_ms = unix_ms()?;
+    #[cfg(not(feature = "cnf-b16"))]
     if !(arguments.len() == 5 || arguments.len() == 6) {
         return Err([
             "usage: e40-m5-sat-runner <G0|G1|G2|G3> <repository> <new-output-dir>",
             "       <toolchain-receipt.json> <runner-receipt.json> [prior-summary.json]",
+        ]
+        .join("\n"));
+    }
+    #[cfg(feature = "cnf-b16")]
+    if arguments.len() != 5 {
+        return Err([
+            "usage: e40-m5-cnf-b16-runner B16 <repository> <new-output-dir>",
+            "       <toolchain-receipt.json> <runner-receipt.json>",
         ]
         .join("\n"));
     }
@@ -848,8 +925,10 @@ fn main() -> Result<(), String> {
     let repository = fs::canonicalize(&arguments[1])
         .map_err(|error| format!("canonicalize repository: {error}"))?;
     let output = PathBuf::from(&arguments[2]);
-    let toolchain_receipt = PathBuf::from(&arguments[3]);
-    let runner_receipt = PathBuf::from(&arguments[4]);
+    let toolchain_receipt = fs::canonicalize(&arguments[3])
+        .map_err(|error| format!("canonicalize toolchain receipt: {error}"))?;
+    let runner_receipt = fs::canonicalize(&arguments[4])
+        .map_err(|error| format!("canonicalize runner receipt: {error}"))?;
     validate_prerequisite(cell, arguments.get(5).map(Path::new))?;
     let tools = load_tools(&repository, &toolchain_receipt, &runner_receipt)?;
 
@@ -858,6 +937,7 @@ fn main() -> Result<(), String> {
     fs::create_dir(output.join("commands")).map_err(|error| error.to_string())?;
     let case_a = generate_case(&output, &tools, cell, "case-a", cell.target_a)?;
     let case_b = generate_case(&output, &tools, cell, "case-b", cell.target_b)?;
+    #[cfg(not(feature = "cnf-b16"))]
     let pre_call = json!({
         "schema": "e40.m5-selector-pre-call/v1",
         "gate": cell.gate,
@@ -896,20 +976,80 @@ fn main() -> Result<(), String> {
         "checkpoint_s3_skip_reason": "user requested Git-only custody",
         "pcc": "unverified"
     });
+    #[cfg(feature = "cnf-b16")]
+    let pre_call = json!({
+        "schema": "e40.m5-cnf-b16-pre-call/v1",
+        "gate": cell.gate,
+        "p": cell.p,
+        "dickson_degree": cell.degree,
+        "renderings": ["ordinary-cnf"],
+        "solver_order": SOLVER_SEQUENCE,
+        "runner_invocation": {
+            "program": env::current_exe()
+                .map_err(|error| format!("resolve current executable: {error}"))?
+                .display()
+                .to_string(),
+            "arguments": &arguments,
+            "current_directory": env::current_dir()
+                .map_err(|error| format!("resolve current directory: {error}"))?
+                .display()
+                .to_string(),
+            "started_unix_ms": runner_started_unix_ms
+        },
+        "receipts": {
+            "toolchain": file_identity(&toolchain_receipt, &repository)?,
+            "runner": file_identity(&runner_receipt, &repository)?
+        },
+        "executables": {
+            "runner": file_identity(
+                &env::current_exe().map_err(|error| format!("resolve current executable: {error}"))?,
+                &repository
+            )?,
+            "generator": file_identity(&tools.generator.path, &repository)?,
+            "grader": file_identity(&tools.grader.path, &repository)?,
+            "external_wrapper": file_identity(&tools.wrapper.path, &repository)?,
+            "cadical": file_identity(&tools.cadical.path, &repository)?,
+            "drat_trim": file_identity(&tools.drat_trim.path, &repository)?
+        },
+        "cases": [
+            {
+                "key": case_a.key,
+                "relation": file_identity(&case_a.relation, &output)?,
+                "cnf": file_identity(&case_a.cnf, &output)?,
+                "cnf_manifest": file_identity(&case_a.cnf_manifest, &output)?
+            },
+            {
+                "key": case_b.key,
+                "relation": file_identity(&case_b.relation, &output)?,
+                "cnf": file_identity(&case_b.cnf, &output)?,
+                "cnf_manifest": file_identity(&case_b.cnf_manifest, &output)?
+            }
+        ],
+        "candidate_received_expected_labels": false,
+        "candidate_received_witnesses": false,
+        "candidate_received_secret_scalars": false,
+        "candidate_received_pair_or_half_tables": false,
+        "candidate_enumerated_complete_selector_assignments": false,
+        "solver_calls_before_manifest": 0,
+        "limits": {
+            "wall_seconds": LIMIT_SECONDS,
+            "address_space_bytes": LIMIT_BYTES,
+            "formula_proof_bytes": LIMIT_BYTES,
+            "threads": 1
+        },
+        "checkpoint_s3_admitted": false,
+        "checkpoint_s3_skip_reason": "user requested Git-only custody",
+        "pcc": "unverified"
+    });
     write_json_new(&output.join("pre_call_manifest.json"), &pre_call)?;
 
-    let sequence = [
-        ("case-a", "cadical-cnf"),
-        ("case-b", "cms-xnf"),
-        ("case-a", "cms-cnf"),
-        ("case-b", "cadical-cnf"),
-        ("case-a", "cms-xnf"),
-        ("case-b", "cms-cnf"),
-    ];
     let mut outcomes = Vec::new();
+    #[cfg(not(feature = "cnf-b16"))]
     let mut consecutive_timeouts = 0;
+    #[cfg(not(feature = "cnf-b16"))]
     let mut stopped = false;
-    for (case_key, backend) in sequence {
+    for (case_key, backend) in SOLVER_SEQUENCE {
+        #[cfg(not(feature = "cnf-b16"))]
         if stopped {
             outcomes.push(ArmOutcome {
                 case: case_key.into(),
@@ -919,6 +1059,7 @@ fn main() -> Result<(), String> {
                 model_verified: false,
                 model_verification_record: None,
                 proof_checked: false,
+                proof_check_timed_out: false,
                 proof_sha256: None,
                 proof_checker_record: None,
                 forbidden_counters_zero: true,
@@ -940,11 +1081,13 @@ fn main() -> Result<(), String> {
             &case_b
         };
         let outcome = run_arm(&output, &tools, case, backend)?;
+        #[cfg(not(feature = "cnf-b16"))]
         if outcome.timed_out {
             consecutive_timeouts += 1;
         } else {
             consecutive_timeouts = 0;
         }
+        #[cfg(not(feature = "cnf-b16"))]
         if consecutive_timeouts >= 2 || outcome.memory_refusal {
             stopped = true;
         }
@@ -974,6 +1117,7 @@ fn main() -> Result<(), String> {
         }
         _ => false,
     });
+    #[cfg(not(feature = "cnf-b16"))]
     let summary = json!({
         "schema": "e40.m5-selector-cell-summary/v1",
         "gate": cell.gate,
@@ -990,9 +1134,32 @@ fn main() -> Result<(), String> {
         "checkpoint_s3_skip_reason": "user requested Git-only custody",
         "pcc": "unverified"
     });
+    #[cfg(feature = "cnf-b16")]
+    let summary = json!({
+        "schema": "e40.m5-cnf-b16-summary/v1",
+        "gate": cell.gate,
+        "p": cell.p,
+        "dickson_degree": cell.degree,
+        "semantic_assignment_count": 4032,
+        "semantic_growth_from_g0": 126,
+        "outcomes": outcomes,
+        "post_solver_truth": {
+            "case-a": grade_a,
+            "case-b": grade_b
+        },
+        "finite_b16_completion": admitted,
+        "decision": if admitted { "finite-b16-completion" } else { "ordinary-cnf-selector-rejected-at-b16" },
+        "checkpoint_s3_admitted": false,
+        "checkpoint_s3_skip_reason": "user requested Git-only custody",
+        "pcc": "unverified"
+    });
     write_json_new(&output.join("summary.json"), &summary)?;
     let post = json!({
-        "schema": "e40.m5-selector-post-call-manifest/v1",
+        "schema": if cfg!(feature = "cnf-b16") {
+            "e40.m5-cnf-b16-post-call/v1"
+        } else {
+            "e40.m5-selector-post-call-manifest/v1"
+        },
         "gate": cell.gate,
         "artifacts": artifact_inventory(&output)?,
         "pcc": "unverified"
@@ -1009,12 +1176,39 @@ fn main() -> Result<(), String> {
 mod tests {
     use super::*;
 
+    #[cfg(not(feature = "cnf-b16"))]
     #[test]
     fn frozen_cells_chain_in_order() {
         assert_eq!(CELLS[0].prerequisite, None);
         assert_eq!(CELLS[1].prerequisite, Some("G0"));
         assert_eq!(CELLS[2].prerequisite, Some("G1"));
         assert_eq!(CELLS[3].prerequisite, Some("G2"));
+    }
+
+    #[cfg(feature = "cnf-b16")]
+    #[test]
+    fn frozen_cnf_b16_cell_and_order() {
+        assert_eq!(CELLS.len(), 1);
+        assert_eq!(CELLS[0].gate, "B16");
+        assert_eq!(CELLS[0].p, 8191);
+        assert_eq!(CELLS[0].degree, 16);
+        assert_eq!(CELLS[0].target_a, (1283, 3333));
+        assert_eq!(CELLS[0].target_b, (1, 1857));
+        assert_eq!(CELLS[0].prerequisite, None);
+        assert_eq!(
+            SOLVER_SEQUENCE,
+            [
+                ("case-a", "cadical-cnf"),
+                ("case-b", "cms-cnf"),
+                ("case-a", "cms-cnf"),
+                ("case-b", "cadical-cnf"),
+            ]
+        );
+        assert!(SOLVER_SEQUENCE
+            .iter()
+            .all(|(_, backend)| backend.ends_with("-cnf")));
+        assert!(validate_prerequisite(CELLS[0], None).is_ok());
+        assert!(validate_prerequisite(CELLS[0], Some(Path::new("unexpected"))).is_err());
     }
 
     #[test]
