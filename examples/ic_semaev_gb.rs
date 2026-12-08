@@ -341,15 +341,13 @@ fn main() {
                 }
                 continue;
             }
-            let opts = F4Options::new(Ordering::Grevlex, 40).with_budget(Duration::from_secs(120));
             if let Ok(dir) = std::env::var("IC_GB_DUMP") {
                 let path = format!("{dir}/k{k}-{name}.msolve");
                 dump_msolve(&path, p, &polys);
                 println!("wrote {path}");
                 continue;
             }
-            let opts = F4Options::new(Ordering::Grevlex, 40)
-                .with_budget(Duration::from_secs(120));
+            let opts = F4Options::new(Ordering::Grevlex, 40).with_budget(Duration::from_secs(120));
             let rep = f4(&polys, 3, p, &opts);
             println!(
                 "k={k:2} {name:9} |xs|={:3} deg_h={:2} inconsistent={} solving_degree={:2} reached={:2} rows={} cols={} ms={:.1} above_bound={} timed_out={}",
