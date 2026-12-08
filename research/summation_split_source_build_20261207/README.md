@@ -67,3 +67,12 @@ retained. A fourth attempt raises the per-process virtual-memory cap to 8 GiB,
 retaining the single low-priority job and 900-second timeout. The host reported
 16 GiB available memory immediately before this decision; the limit bounds
 virtual address space, not actual resident memory. [pcc:unverified]
+
+The fourth attempt also aborted on compiler allocation at the 8 GiB
+virtual-memory cap; its [log](attempt4-build.log),
+[exit status](attempt4-exit-status.txt) and
+[resource summary](attempt4-resources.txt) are retained. The peak resident
+set was 6,896,704 KiB. The host reported 16 GiB available after the compiler
+exited. A fifth attempt permits 10 GiB of virtual address space, retains one
+low-priority job and the 900-second timeout, and will be monitored for impact
+on the shared host. [pcc:unverified]
