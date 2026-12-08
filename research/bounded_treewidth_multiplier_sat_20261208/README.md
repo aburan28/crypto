@@ -7,7 +7,9 @@ high-carry factorization adds two operations at equal width. A global binary
 panel now finds one exact XOR association that reduces width-three table work
 from 6,482 to 6,268 at unchanged width. Larger-width scaling remains blocked
 and unclaimed; a semantic-role transfer with deep order and exact resource
-audits is now frozen before either larger width is opened.
+audits is now frozen before either larger width is opened. The merged source
+has a byte-reproducible release runner bound to exactly two width-three calls;
+no role-transfer audit has yet been invoked.
 
 This study tests SAT as a one-time **representation synthesizer** for the
 Boolean multiplier inside prime-field tensor index calculus.  It does not use
