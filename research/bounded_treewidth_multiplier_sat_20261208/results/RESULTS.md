@@ -214,3 +214,16 @@ classified **OPERATION-ONLY** and requires a separate recurring-family test.
 Full receipts and the complete 17-row panel are in
 `normalization/SUMMARY.json` and `normalization/RESULTS.md`.
 `[pcc:unverified]`
+
+## Carry-alias recurrence stop
+
+The deterministic whole-function audit reproduced the width-two positive
+control—one exact alias, seven live gates and 500 operations—then evaluated
+every signal on all 64 width-three assignments. Width three has zero
+nonconstant aliases; its transformed circuit is identical to the normalized
+baseline at width 8 and 6,482 operations.
+
+Verdict: **WIDTH_TWO_ONLY_STOP**. Widths four and five remained unopened under
+the precommitted recurrence gate. The seven-gate circuit is not a recurring
+schoolbook family. Full evidence is in `carry_alias/SUMMARY.json` and
+`carry_alias/RESULTS.md`. `[pcc:unverified]`
