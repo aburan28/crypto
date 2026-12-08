@@ -356,6 +356,97 @@ pencil used 228,590 query group additions. Baby-step giant-step used
 2,291 and solved all 96. The counters exclude separate field-operation
 costs and are independent of the replay's grading work.
 
+### Active pencils have symmetric cubic monodromy
+
+Work over F_p with p>3. For the active point X and rational center C
+above, let λ:E→P¹ be projection from C. The chord through X and X+T
+is a line in the pencil over F_(p²). Frobenius squared swaps its two
+distinct degree-two intersection points and fixes the third. Neither
+of the swapped points can be tangent to this chord, since conjugacy
+would make both tangent and give intersection degree at least four.
+The chord gives an unramified transposition in the cubic incidence
+cover over F_(p²).
+
+The geometric monodromy is a transitive subgroup of S₃, hence either
+cyclic of order three or S₃. In the cyclic case the splitting field
+could enlarge its constants by at most degree two. After extending
+constants to F_(p²), only the cyclic group would act on the roots of
+an unramified fiber. The chord transposition excludes this case.
+The active projection therefore has geometric and arithmetic group S₃.
+
+Let s be the number of geometric simple branch values and v the number
+with a triple point. Riemann–Hurwitz on E gives s+2v=6. Since the
+geometric group is S₃, the quadratic sign quotient is nontrivial and
+must ramify over P¹, so s is 2, 4 or 6. The degree-six Galois closure
+Y is geometrically connected. Riemann–Hurwitz gives
+2g(Y)−2=−12+3s+4v=s, so g(Y)=1+s/2.
+
+If S counts unramified rational lines with three rational points, each
+contributes six rational points to Y. The other unramified lines
+contribute zero. The ramified contribution is bounded by 3s+2v.
+Hasse–Weil gives
+
+```text
+p+1 − (2+s)√p − (3s+2v) ≤ 6S ≤ p+1 + (2+s)√p.
+```
+
+In particular 3S of the rational curve points lie on unramified split
+lines. Their proportion is 1/2+O(p^(-1/2)), uniformly over active
+calibrations. This counts distinct intersections and excludes the
+bounded set of rational points on ramified lines.
+
+### Restricting the incidence to a subgroup coset
+
+Let H have order r and index h in E(F_p). The map π−1 factors as
+E → E/H → E. Its second map ψ has degree h and is étale. On rational
+points ψ has image H with h preimages per point. Indeed, if R maps
+to a rational point of E/H, then πR−R lies in H. Conversely for a
+point of H one can choose a preimage under π−1 and its image in
+E/H is rational.
+
+The projection Y→E is a double cover. It is ramified at the simple
+point above each transposition branch value, for s geometric branch
+points in total. Pull back along ψ translated by a rational coset
+representative D. The result remains geometrically connected because
+étale pullback preserves these branch points. Its genus is 1+sh/2.
+Comparing its rational point count with #E(F_p) bounds the sum over
+D+H of the double cover's rational fiber size minus one by
+(s+4/h)√p in absolute value. Deleting the points over branch values of
+λ removes at most 2s+v inputs. Thus if U(D+H) counts coset points on
+unramified split lines, then
+
+```text
+|U(D+H) − r/2| ≤ (s/2+2/h)√p + 2s+v.
+```
+
+For bounded h this gives asymptotically half split incidence on every
+large-subgroup coset. The small cofactor lift sets used to choose
+individual anchored lines are cosets of ker[h], which this uniform
+estimate does not cover.
+
+The native replay evaluates the sextic discriminant of the plane cubic
+on each line of the pencil. It checks the quadratic-field transposition,
+branch multiplicities, the rational root counts and both incidence
+bounds. Six j=0 controls project along horizontal lines. Their cubic
+in the x-coordinate becomes x'³ plus a constant, so the order-three
+automorphism acts within fibers. On these controls the known cyclic
+projection has no transpositions. Active centers on the same curves
+still satisfy the S₃ test.
+
+Across 80 active calibrations and 80 ordinary matched centers, each
+arm had 77 projections with six simple branch values and three with
+four simple values and one triple point. The six cyclic controls had
+three triple points and zero simple branch values. On the four largest
+toy fibers, active centers put 160,596 of 322,432 rational point
+instances on unramified split lines, or 49.81%. Ordinary centers put
+160,545 on such lines, or 49.79%. The active arm had 140 fully split
+cofactor lift sets out of 40,304, compared with 156 in the ordinary
+arm. The within-lift split-pair counts were 279,440 and 279,950.
+Within-calibration permutations with the same split incidence give
+aggregate expectations of 279,973.8 and 279,789.5, respectively.
+These counts describe the fixed panel. The uniform subgroup bound
+gives no bound on the small lift sets selected by a particular anchor.
+
 An end-to-end advantage over the generic square-root baseline remains
 open. The current sparse construction needs a higher yield of independent
 target constraints at much lower total cost.

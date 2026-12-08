@@ -297,16 +297,6 @@ std::optional<int> select_relations(const Curve& curve, const Line& center,
     return recovered;
 }
 
-Line random_center(const Curve& curve, const Line& surface, std::mt19937_64& rng) {
-    const Field& f = curve.f;
-    std::uniform_int_distribution<int> coordinate(0,f.p-1);
-    if (surface[0] == 0) return {0,1,coordinate(rng)};
-    for (;;) {
-        const int x = coordinate(rng), y = coordinate(rng);
-        if (!curve.on({f.of(x),f.of(y),false})) return {1,x,y};
-    }
-}
-
 class BabyGiant {
 public:
     BabyGiant(const Curve& curve, const Point& generator, int order)
@@ -445,7 +435,7 @@ int main() {
                     const Point X = curve.neg(surface.work.add(curve,calibration,translation));
                     const Point X2 = surface.work.add(curve,X,T);
                     const Line center = pencil_center(f,X,X2);
-                    const Line control = random_center(curve,center,control_rng);
+                    const Line control = random_external_center(curve,center,control_rng);
                     const int radius = spread_mode ? 0 : limit;
                     const auto first = select_relations(curve,center,translation,lifts,anchors,r,h,radius,surface,X);
                     const auto second = select_relations(curve,control,translation,lifts,anchors,r,h,radius,ordinary,std::nullopt);
