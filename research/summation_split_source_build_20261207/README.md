@@ -114,3 +114,10 @@ directory, rechecking every present source file first. It needs a user systemd
 manager with delegated memory and CPU controllers. Its outcome is a build
 result, not a timing benchmark. A successful library still needs a separately
 frozen Rust replay and uncontended timing.
+
+During the seventh attempt, the compiler reached approximately 8.35 GiB of
+scoped memory and recorded over 30,000 `memory.high` throttling events without
+hitting the 9 GiB hard limit. The planned adjustment raises only `memory.high`
+to 8,960 MiB (8.75 GiB), keeping the 9 GiB maximum, no-swap setting, CPU
+quota, priority and timeout. The reproduction script starts at the adjusted
+high-water mark; the original run began at 8 GiB. [pcc:unverified]
