@@ -54,3 +54,23 @@ The profiler takes fixture TSV, expected CSV, absolute benchmark binary,
 Valgrind executable, `VALGRIND_LIB` directory and a new run directory. Use the
 repository benchmark recorder, preserve all raw files and report results as
 conditional producer observations. [pcc:unverified]
+
+## Observed diagnostic
+
+All 28 full basis outputs matched. Repeated baseline instruction counts
+matched in all cases; modeled L1 and unified-cache counts matched in 27 of 28.
+Conditional blocking reduced simulated L1 misses versus reordered on five of
+the eight larger cases. On the larger-field width-58 case it still had about
+22.95 times the original loop's modeled misses. It used 19,143,351 instructions
+across the small panel versus 18,922,311 for reordered, an aggregate 1.168%
+increase; all 20 cases recorded more instructions. This producer-written,
+post-hoc simulation does not establish wall-time performance, and the
+conditional candidate was not integrated. [pcc:unverified]
+
+The [report](run-20261208T0003Z/report.pdf),
+[results](run-20261208T0003Z/results.csv),
+[raw profiles](run-20261208T0003Z/cases/),
+[verifier](run-20261208T0003Z/verify.rs) and
+[record](../../benchmarks/records/20261208T0003Z-split-domain-axis-adaptive.json)
+retain the evidence. The verifier reconciled 420 case files and rejected a
+mutated result; it is producer-written and not an independent signed replay.
