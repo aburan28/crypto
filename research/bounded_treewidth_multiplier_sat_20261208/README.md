@@ -81,6 +81,9 @@ Files:
   — outcome-free semantic `(row=1,column=1)` transfer to sequential w4/w5
   holdouts, with 4,096-restart order robustness, exact separator-factor ranks,
   coefficient growth and logical peak-memory gates.
+- [`binary_factor_role_transfer/IMPLEMENTATION.md`](binary_factor_role_transfer/IMPLEMENTATION.md)
+  — source-only semantic builder, deterministic deep-order census and exact
+  BigUint contraction/rank instrumentation; no transfer command outcome.
 - [`SEEDS.json`](SEEDS.json) — pre-outcome deterministic stream custody.
 - [`toolchain/`](toolchain/) — pre-call source/build receipt, exact solver and
   proof-checker executables, hashes, rebuild script and licenses.
