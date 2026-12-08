@@ -160,6 +160,15 @@ Files:
 - [`binary_factor_role_transfer/joint_full_adder_rank_rewrite/REPAIR1_PROTOCOL.md`](binary_factor_role_transfer/joint_full_adder_rank_rewrite/REPAIR1_PROTOCOL.md)
   — outcome-free proof-control-only repair separating self-certifying inputs
   from proof-dependent inputs under an independent frozen prefix sentinel.
+- [`binary_factor_role_transfer/joint_full_adder_rank_rewrite/REPAIR1_IMPLEMENTATION.md`](binary_factor_role_transfer/joint_full_adder_rank_rewrite/REPAIR1_IMPLEMENTATION.md)
+  — source-only two-mode proof classifier, exact marker parser, immutable
+  182/183 sentinel gate and report-before-admission ordering; not run.
+- [`binary_factor_role_transfer/joint_full_adder_rank_rewrite/REPAIR1_PRECALL.json`](binary_factor_role_transfer/joint_full_adder_rank_rewrite/REPAIR1_PRECALL.json)
+  — repaired proof-control runner, immutable sentinel and exact first/repeat
+  call binding, frozen before either call.
+- [`binary_factor_role_transfer/joint_full_adder_rank_rewrite/repair1_result/README.md`](binary_factor_role_transfer/joint_full_adder_rank_rewrite/repair1_result/README.md)
+  — deterministic `ORDER_GADGET_CORPUS_EXHAUSTED` result, compact summary and
+  lossless two-call Git archive.
 - [`SEEDS.json`](SEEDS.json) — pre-outcome deterministic stream custody.
 - [`toolchain/`](toolchain/) — pre-call source/build receipt, exact solver and
   proof-checker executables, hashes, rebuild script and licenses.

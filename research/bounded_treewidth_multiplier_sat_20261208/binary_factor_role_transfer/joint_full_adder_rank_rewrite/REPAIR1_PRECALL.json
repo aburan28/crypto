@@ -1,0 +1,185 @@
+{
+  "schema": "isogeny-labs/btms1-joint-full-adder-rank-rewrite-repair1-precall/v1",
+  "frozen_at_utc": "2026-12-08T20:29:10Z",
+  "status": "NOT_RUN",
+  "pcc_verdict": "[pcc:unverified]",
+  "custody": {
+    "source_merge_commit": "f4f2b32548df2361ec63512bcabca1c2c26293c3",
+    "source_pr_head_commit": "73172622724ad314358f28896ee0d38b27ebef13",
+    "source_pr": "https://github.com/isogeny-labs/crypto/pull/7384",
+    "receipt_tracking_commit": "bd437291ae61257187a2df1ed6a354329a3125db",
+    "receipt_pr": "https://github.com/isogeny-labs/crypto/pull/7386",
+    "tracking_delta_from_source_merge": [
+      "docs/session-logs/2026-12-08.md"
+    ],
+    "parent_source_path": "crates/hashed-ecdl-tensor/src/bin/tensor-multiplier-synth.rs",
+    "parent_source_sha256": "4e33b62dbb68cd21e267bdcf6bf9adf8059bfb565eb60b0c4385e31d14dadb21",
+    "module_source_path": "crates/hashed-ecdl-tensor/src/bin/tensor_multiplier_synth/joint_full_adder.rs",
+    "module_source_sha256": "f9e69df32dca93b3c9e230dcf714fb2073374fc397e6a2ec23d2f6cf6ea3a6d1",
+    "cargo_lock_path": "Cargo.lock",
+    "cargo_lock_sha256": "192c1d7e8bf2c3bbfb084721d192a6ab08d86d67adbb452cc3f79cff70ccfec0",
+    "original_protocol_path": "research/bounded_treewidth_multiplier_sat_20261208/binary_factor_role_transfer/joint_full_adder_rank_rewrite/PROTOCOL.md",
+    "original_protocol_sha256": "4bf37aeae413a26f7ac96fc14ae6adea14521a147bf0e97b4d642ef793085830",
+    "repair_protocol_path": "research/bounded_treewidth_multiplier_sat_20261208/binary_factor_role_transfer/joint_full_adder_rank_rewrite/REPAIR1_PROTOCOL.md",
+    "repair_protocol_sha256": "d7f613a5506a57463ace4e51efd3a17d8bffc7711952c0f03551bbb2adcff94c",
+    "attempt1_implementation_path": "research/bounded_treewidth_multiplier_sat_20261208/binary_factor_role_transfer/joint_full_adder_rank_rewrite/IMPLEMENTATION.md",
+    "attempt1_implementation_sha256": "1c3e0a74b018e67fb7acd2d086ce87d6604fb3c11d8d94ac2c1ba61f50a0773f",
+    "repair_implementation_path": "research/bounded_treewidth_multiplier_sat_20261208/binary_factor_role_transfer/joint_full_adder_rank_rewrite/REPAIR1_IMPLEMENTATION.md",
+    "repair_implementation_sha256": "3c2fb491b77dad69e3d019926356dcd561f3954d50b553f58ce99d2f636983a5"
+  },
+  "prior_attempt": {
+    "status": "INVALID_CONTROL",
+    "precall_path": "research/bounded_treewidth_multiplier_sat_20261208/binary_factor_role_transfer/joint_full_adder_rank_rewrite/PRECALL.json",
+    "precall_sha256": "6c919427445e0ea0c80a68064748dc55abee23408e23a099be4d1dc53faa549d",
+    "failure_path": "research/bounded_treewidth_multiplier_sat_20261208/binary_factor_role_transfer/joint_full_adder_rank_rewrite/ATTEMPT1_FAILURE.md",
+    "failure_sha256": "246d703ffdacf5495560c3fc8cadbb018a908b7141715abe1b8f8a1f2d07b27b",
+    "summary_path": "research/bounded_treewidth_multiplier_sat_20261208/binary_factor_role_transfer/joint_full_adder_rank_rewrite/ATTEMPT1_SUMMARY.json",
+    "summary_sha256": "eac8c7dcd5d15c6e813c965a774a26c740d56cfc1ad6cc003393586034f48a32",
+    "result_report_sha256": "fb84ffe89fd25d9b517dbbaf354a263eafc9f48df2007e1f70883d926b41222e",
+    "retired_runner_sha256": "6e4084b51ef63524f71cf12ba6169f5fde56b4a2401df3f0fe13c010a85501d0",
+    "authorized_calls": 2,
+    "completed_calls": 2,
+    "additional_calls_authorized": 0,
+    "exhausted": true,
+    "sat_native_cells_admitted": 0,
+    "candidate_scores_observed": 0
+  },
+  "sentinel": {
+    "formula_path": "/workspace/crypto-btw-sat/research/bounded_treewidth_multiplier_sat_20261208/results/w1-k1/round-00/formula.cnf",
+    "formula_sha256": "a26911ef186ed96c096df9b9b414316a0234df420182138cada5470a544ad856",
+    "formula_bytes": 8535,
+    "formula_variables": 106,
+    "formula_clauses": 656,
+    "proof_path": "/workspace/crypto-btw-sat/research/bounded_treewidth_multiplier_sat_20261208/results/w1-k1/round-00/proof.drat",
+    "proof_sha256": "d2bb0c2065d2de232478b9b1e51260958512e62f3b5926ae253f2df8fcb7113c",
+    "proof_bytes": 2903,
+    "proof_nonempty_text_lines": 187,
+    "prior_admission_path": "research/bounded_treewidth_multiplier_sat_20261208/results/w1-k1/ADMITTED_UNSAT.json",
+    "prior_admission_sha256": "ef266ff5ebbb28225544e15423e2a166c855adec52555aa08f27e36282c6d041",
+    "prior_control_report_path": "research/bounded_treewidth_multiplier_sat_20261208/results/w1-k1/proof-control-v3/proof-control.json",
+    "prior_control_report_sha256": "b491700f0da62d4efc40b5e2c8d2b5ed41b7b503575e18425e097801fe31a289",
+    "runtime_expected": {
+      "mode": "proof_dependent",
+      "full_accepted": true,
+      "empty_accepted": false,
+      "empty_rejected": true,
+      "empty_unit_propagation_marker_count": 0,
+      "first_accepted_line": 183,
+      "rejected_immediate_predecessor": 182,
+      "admitted": true
+    },
+    "must_complete_before_first_new_cadical_call": true
+  },
+  "toolchain": {
+    "receipt_path": "research/bounded_treewidth_multiplier_sat_20261208/toolchain/RECEIPT.json",
+    "receipt_sha256": "0a81ee7d05d3b5b768500007a951e11a65315918e384f2bb112ed8d3511b4cef",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "rustc_commit": "20ddd01716a87c0fcf06ae4752d85a4abc15bcdf",
+    "host": "x86_64-unknown-linux-gnu",
+    "llvm": "23.1.5",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+    "profile": "release",
+    "locked": true,
+    "build_command": "cargo build --release --locked -p hashed-ecdl-tensor --bin tensor-multiplier-synth",
+    "solver_directory": "/workspace/crypto-btw-sat/research/bounded_treewidth_multiplier_sat_20261208/toolchain",
+    "cadical_sha256": "dd2eb780dc696539639a80c75e4ce6b7d468e889a62f24232474a307be026dc8",
+    "drat_trim_sha256": "11928317347a53f2699a0278c7b2156320057318c9ac5cbc8eb2174383b501ce"
+  },
+  "runner": {
+    "path": "/workspace/.btms1-runners/tensor-multiplier-synth-c3d69ff294322eaaf75d4e3e54d694029f47e0dd0e43960f2e8f48567333fa37",
+    "sha256": "c3d69ff294322eaaf75d4e3e54d694029f47e0dd0e43960f2e8f48567333fa37",
+    "bytes": 3439264,
+    "mode": "0755",
+    "elf_build_id": "cd4abd5834946d51e0b067fecee07ff2c7128491",
+    "merged_source_commit": "f4f2b32548df2361ec63512bcabca1c2c26293c3",
+    "repository_commit_at_build": "bd437291ae61257187a2df1ed6a354329a3125db",
+    "fresh_target_directories": [
+      "/workspace/.btms1-jfa-repair-build-a-a34roO",
+      "/workspace/.btms1-jfa-repair-build-b-IHKA4l"
+    ],
+    "clean_release_builds": 2,
+    "clean_rebuild_byte_identical": true,
+    "invoked_before_receipt": false
+  },
+  "working_directory": "/workspace/crypto-btw-sat",
+  "authorized_calls": [
+    {
+      "index": 1,
+      "role": "REPAIR_PRIMARY",
+      "argv": [
+        "/workspace/.btms1-runners/tensor-multiplier-synth-c3d69ff294322eaaf75d4e3e54d694029f47e0dd0e43960f2e8f48567333fa37",
+        "joint-full-adder-rank-rewrite-repair1",
+        "/workspace/crypto-btw-sat/research/bounded_treewidth_multiplier_sat_20261208/toolchain",
+        "/workspace/crypto-btw-sat/research/bounded_treewidth_multiplier_sat_20261208/results/w1-k1/round-00/formula.cnf",
+        "/workspace/crypto-btw-sat/research/bounded_treewidth_multiplier_sat_20261208/results/w1-k1/round-00/proof.drat",
+        "/workspace/crypto-btw-sat/research/bounded_treewidth_multiplier_sat_20261208/binary_factor_role_transfer/joint_full_adder_rank_rewrite/repair1-results/first"
+      ],
+      "stdout": "/workspace/crypto-btw-sat/research/bounded_treewidth_multiplier_sat_20261208/binary_factor_role_transfer/joint_full_adder_rank_rewrite/repair1-results/first.stdout",
+      "stderr": "/workspace/crypto-btw-sat/research/bounded_treewidth_multiplier_sat_20261208/binary_factor_role_transfer/joint_full_adder_rank_rewrite/repair1-results/first.stderr",
+      "paths_absent_at_freeze": true
+    },
+    {
+      "index": 2,
+      "role": "REPAIR_DETERMINISM_REPEAT",
+      "argv": [
+        "/workspace/.btms1-runners/tensor-multiplier-synth-c3d69ff294322eaaf75d4e3e54d694029f47e0dd0e43960f2e8f48567333fa37",
+        "joint-full-adder-rank-rewrite-repair1",
+        "/workspace/crypto-btw-sat/research/bounded_treewidth_multiplier_sat_20261208/toolchain",
+        "/workspace/crypto-btw-sat/research/bounded_treewidth_multiplier_sat_20261208/results/w1-k1/round-00/formula.cnf",
+        "/workspace/crypto-btw-sat/research/bounded_treewidth_multiplier_sat_20261208/results/w1-k1/round-00/proof.drat",
+        "/workspace/crypto-btw-sat/research/bounded_treewidth_multiplier_sat_20261208/binary_factor_role_transfer/joint_full_adder_rank_rewrite/repair1-results/repeat"
+      ],
+      "stdout": "/workspace/crypto-btw-sat/research/bounded_treewidth_multiplier_sat_20261208/binary_factor_role_transfer/joint_full_adder_rank_rewrite/repair1-results/repeat.stdout",
+      "stderr": "/workspace/crypto-btw-sat/research/bounded_treewidth_multiplier_sat_20261208/binary_factor_role_transfer/joint_full_adder_rank_rewrite/repair1-results/repeat.stderr",
+      "paths_absent_at_freeze": true
+    }
+  ],
+  "limits": {
+    "authorized_calls": 2,
+    "additional_calls": 0,
+    "output_directories_must_be_fresh": true,
+    "calls_must_be_sequential": true,
+    "deterministic_repeat_required_before_interpretation": true,
+    "enumeration_must_complete": true,
+    "exact_gate_counts": [1, 2, 3, 4, 5],
+    "canonical_gadget_cap": 100000,
+    "raw_topological_serialization_cap": 1000000,
+    "solver_address_space_bytes": 2147483648,
+    "solver_process_wall_seconds": 120,
+    "tested_widths": [3, 4],
+    "compatibility_restarts_per_heuristic": 64,
+    "deep_restarts_per_heuristic": 4096,
+    "width_five_authorized": false,
+    "family_claim_authorized": false,
+    "complete_index_calculus_claim_authorized": false,
+    "secret_relation_data_authorized": false,
+    "s3_used": false,
+    "s3_verified": false
+  },
+  "post_call_controls": [
+    "require both runner exits and both retained reports before interpretation",
+    "compare primary and repeat logical artifact trees byte for byte",
+    "require the independent sentinel to reproduce rejected line 182 and accepted line 183 before any new CaDiCaL call",
+    "require every admitted UNSAT cell to expose one of the two frozen proof-control modes",
+    "require exact SAT/native canonical-corpus equality through final UNSAT for every completed K",
+    "require planted, blocker, mutation, multiplication-replay and anchor controls",
+    "charge witness extraction, replay, resource stops and all scoring work",
+    "record every committed artifact SHA-256 before interpretation"
+  ],
+  "decision": {
+    "advance": "all controls pass, both artifact trees are byte-identical, and a candidate passes every frozen strict structural and held-out width gate",
+    "bounded_stop": "all controls pass and the complete frozen K=1..5 corpus contains no candidate passing every strict gate",
+    "censored": "a frozen resource boundary is reached after all preceding controls pass",
+    "invalid": "any sentinel, checker, SAT/native, mutation, replay, anchor, determinism or accounting control fails",
+    "width_five_opened_by_these_calls": false,
+    "promotion_requires_separate_family_protocol": true,
+    "promotion_requires_complete_index_calculus_cost_model": true
+  },
+  "artifact_policy": {
+    "storage": "git",
+    "object_storage_checked": false,
+    "raw_artifacts_required": true,
+    "result_pr_must_exist_before_first_call": true,
+    "timing_claim": false
+  }
+}
