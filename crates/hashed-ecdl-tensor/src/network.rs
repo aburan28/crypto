@@ -273,6 +273,11 @@ impl Word {
     pub fn width(&self) -> usize {
         self.0.len()
     }
+    /// Clone one bit as a one-bit word, or return `None` when it is outside the
+    /// word. This preserves whether the bit is a signal or a hardcoded value.
+    pub fn bit(&self, index: usize) -> Option<Self> {
+        self.0.get(index).copied().map(|bit| Self(vec![bit]))
+    }
     pub(crate) fn value(&self, values: &[bool]) -> BigUint {
         let mut out = BigUint::zero();
         for (i, &bit) in self.0.iter().enumerate() {

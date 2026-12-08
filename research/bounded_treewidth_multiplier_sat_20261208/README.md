@@ -26,6 +26,8 @@ Files:
 
 - [`PROTOCOL.md`](PROTOCOL.md) — frozen hypotheses, cells, controls and stop
   rules.
+- [`IMPLEMENTATION.md`](IMPLEMENTATION.md) — pre-solver binding of identifiers,
+  initial vectors, CNF semantics and strict lowering.
 - [`SEEDS.json`](SEEDS.json) — pre-outcome deterministic stream custody.
 - [`synthesis-flow.svg`](synthesis-flow.svg) — editable decision flow source.
 - [`synthesis-flow.png`](synthesis-flow.png) — rendered decision flow used by
