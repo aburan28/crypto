@@ -37,3 +37,14 @@ status. It requires the pinned commit to exist in the local repository and
 uses only a newly created build directory. Dependencies are not downloaded;
 the cached registry inputs and Rust toolchain must be independently verified
 for a full supply-chain reproduction. [pcc:unverified]
+
+The first capped attempt reached `crypto_lib` but exited 101 because
+`tools/generalized-rootfinder/src/solver.rs` referenced the missing sibling
+`field.rs`. Its [log](attempt1-build.log) and
+[exit status](attempt1-exit-status.txt) are retained. The export procedure now
+includes the complete tracked `tools/generalized-rootfinder/src` directory
+from the same commit. The literal-reference discovery helper did not descend
+into newly extracted auxiliary Rust files. The failed build's compiled
+dependencies can be reused in the existing scratch directory after restoring
+that directory from the pinned commit; a clean reproduction uses the amended
+script. [pcc:unverified]
