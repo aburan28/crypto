@@ -30,6 +30,7 @@ Previous pinned goal: Develop and independently validate a Rust index-calculus m
 Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrough for the DLP in Jacobians of genus g >= 2 hyperelliptic curves over prime fields: a measured, fully charged improvement in exponent or constant over the lab's best index calculus, and over matched rho where IC already wins. Targets: genus 3 prime-order Jacobians (exponent 1 via a transfer to a plane quartic and Diem's index calculus, against 4/3 for double large prime and 3/2 for rho), genus 2 (no known IC beats rho's exponent, so constants and structure), and the genus-g exponent ladder. (Owner, 2026-11-20. Previous goal, kept for reference: subexponential IC for ordinary elliptic curves over prime fields.)
 
 ## Active items
+- [ ] Record marked-pencil scalar recovery and matched control (Codex, started 2026-12-08, branch lane/elliptic-surface-target-recovery, PR #7295)
 - [ ] Record the elliptic-surface tangent-cone batch timing (Codex, started 2026-12-08, branch lane/elliptic-surface-tangent-batch, PR #7291)
 - [ ] Record elliptic-surface marked-pencil follow-up experiments (Codex, started 2026-12-08, branch lane/elliptic-surface-relations-followup, PR #7289)
 - [ ] Assess elliptic-surface relation generation on synthetic fibers (Codex, started 2026-12-08, branch lane/elliptic-surface-relations, PR #7288)
