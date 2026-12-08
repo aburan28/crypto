@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="850" viewBox="0 0 1400 850" role="img" aria-labelledby="title desc">
+  <title id="title">Prime-field m3 projected-AllSAT B8 gate</title>
+  <desc id="desc">Four registered solver controls. CaDiCaL completed the absent case, CryptoMiniSat completed the planted case, and the complementary two cells timed out. The B8 gate failed, so rank, B16 and B32 were not run.</desc>
+  <rect width="1400" height="850" fill="#f7f9fc"/>
+  <style>
+    .title { font: 700 36px 'DejaVu Sans', sans-serif; fill: #172033; }
+    .sub { font: 400 18px 'DejaVu Sans', sans-serif; fill: #566078; }
+    .head { font: 700 16px 'DejaVu Sans', sans-serif; fill: #4a556d; }
+    .label { font: 700 21px 'DejaVu Sans', sans-serif; fill: #172033; }
+    .small { font: 400 15px 'DejaVu Sans', sans-serif; fill: #566078; }
+    .status { font: 700 20px 'DejaVu Sans', sans-serif; fill: #172033; }
+    .gate { font: 700 24px 'DejaVu Sans', sans-serif; fill: #172033; }
+    .gateSub { font: 400 16px 'DejaVu Sans', sans-serif; fill: #566078; }
+  </style>
+
+  <text x="70" y="64" class="title">Prime-field m3 projected-AllSAT: B8 gate</text>
+  <text x="70" y="98" class="sub">p = 131071 · subgroup r = 3541 · B = 8 · 448 signed triples per target · one thread · 120 s / 2 GiB per child</text>
+
+  <rect x="70" y="128" width="1260" height="48" rx="9" fill="#e7ecf4"/>
+  <text x="94" y="159" class="head">Backend</text>
+  <text x="365" y="159" class="head">Target</text>
+  <text x="540" y="159" class="head">Registered outcome</text>
+  <text x="1115" y="159" class="head">Gate check</text>
+
+  <rect x="70" y="190" width="1260" height="92" rx="12" fill="#ffffff" stroke="#cfd7e6"/>
+  <text x="94" y="224" class="label">CaDiCaL 3.0.1</text>
+  <text x="94" y="251" class="small">incremental ordinary CNF</text>
+  <text x="365" y="239" class="label">planted</text>
+  <rect x="540" y="207" width="520" height="58" rx="10" fill="#fff0cf"/>
+  <text x="562" y="232" class="status">TIMEOUT · 120.021 s command wall</text>
+  <text x="562" y="255" class="small">no candidate result · sampled peak 132.1 MB</text>
+  <text x="1115" y="233" class="status" fill="#9a5a00">INCOMPLETE</text>
+  <text x="1115" y="256" class="small">no planted verdict</text>
+
+  <rect x="70" y="296" width="1260" height="92" rx="12" fill="#ffffff" stroke="#cfd7e6"/>
+  <text x="94" y="330" class="label">CaDiCaL 3.0.1</text>
+  <text x="94" y="357" class="small">incremental ordinary CNF</text>
+  <text x="365" y="345" class="label">absent</text>
+  <rect x="540" y="313" width="520" height="58" rx="10" fill="#dff3e7"/>
+  <text x="562" y="338" class="status">EXHAUSTED · UNSAT · 109.687 s</text>
+  <text x="562" y="361" class="small">0 models · 331,969 conflicts · truth set matched</text>
+  <text x="1115" y="339" class="status" fill="#176b42">COMPLETE</text>
+  <text x="1115" y="362" class="small">empty set checked</text>
+
+  <rect x="70" y="402" width="1260" height="92" rx="12" fill="#ffffff" stroke="#cfd7e6"/>
+  <text x="94" y="436" class="label">CryptoMiniSat 5.8</text>
+  <text x="94" y="463" class="small">incremental ordinary CNF</text>
+  <text x="365" y="451" class="label">planted</text>
+  <rect x="540" y="419" width="520" height="58" rx="10" fill="#dff3e7"/>
+  <text x="562" y="444" class="status">1 MODEL + UNSAT · 46.964 s</text>
+  <text x="562" y="467" class="small">12-literal projected block · affine replay passed</text>
+  <text x="1115" y="445" class="status" fill="#176b42">COMPLETE</text>
+  <text x="1115" y="468" class="small">singleton set checked</text>
+
+  <rect x="70" y="508" width="1260" height="92" rx="12" fill="#ffffff" stroke="#cfd7e6"/>
+  <text x="94" y="542" class="label">CryptoMiniSat 5.8</text>
+  <text x="94" y="569" class="small">incremental ordinary CNF</text>
+  <text x="365" y="557" class="label">absent</text>
+  <rect x="540" y="525" width="520" height="58" rx="10" fill="#fff0cf"/>
+  <text x="562" y="550" class="status">TIMEOUT · 120.023 s command wall</text>
+  <text x="562" y="573" class="small">no candidate result · sampled peak 149.6 MB</text>
+  <text x="1115" y="551" class="status" fill="#9a5a00">INCOMPLETE</text>
+  <text x="1115" y="574" class="small">no absent verdict</text>
+
+  <rect x="70" y="624" width="1260" height="86" rx="12" fill="#e8f0fb" stroke="#9ab5d7"/>
+  <text x="94" y="655" class="status">Native exact 2+1 reference: both canonical sets matched independent truth</text>
+  <text x="94" y="681" class="small">Normalized exact cost: one shared 112-addition / 112-entry table + 32 query additions and 32 probes across two targets</text>
+  <text x="94" y="702" class="small">Measured native wall rebuilt the table per target, so it is not a shared-setup timing comparison</text>
+
+  <rect x="70" y="734" width="1260" height="88" rx="12" fill="#e8edf5" stroke="#9aa8bf"/>
+  <text x="94" y="769" class="gate">2 / 4 required solver rows complete → G0 FAIL → STOP</text>
+  <text x="94" y="797" class="gateSub">Rank stream, B16 and held-out B32 not run · no retry or tuning · scoped representation result</text>
+</svg>
