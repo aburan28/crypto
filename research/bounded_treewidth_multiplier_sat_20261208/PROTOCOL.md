@@ -250,6 +250,25 @@ Every checker invocation must exit zero and emit exactly one explicit
 exit or ambiguous output invalidates the control; it never counts as prefix
 rejection.
 
+### Control amendment 002: frozen checker exit adapter
+
+Recorded 2026-12-08T07:19:18Z, after proof-control v2 stopped on its first
+zero-line check and before any proof-control-v3 call. The v2 attempt remains a
+second `INVALID_CONTROL` artifact. CaDiCaL was not invoked.
+
+The frozen `drat-trim` binary emits `s VERIFIED` with exit 0 and emits
+`s NOT VERIFIED` with exit 1. Amendment 001 incorrectly required exit 0 for
+both semantic verdicts. Proof-control v3 admits exactly these two disjoint
+pairs:
+
+- `(exit 0, exactly VERIFIED)` is acceptance; and
+- `(exit 1, exactly NOT VERIFIED)` is rejection.
+
+Any other exit, timeout, signal, missing marker or mixed marker is invalid.
+Each prefix call receipt is written before its verdict is interpreted. The
+complete-line boundary algorithm, preserved formula/proof, tool hash and all
+resource bounds are unchanged.
+
 No formula, seed, solver output or solver limit changes. Quarter- and
 half-prefix outcomes remain custody diagnostics for the failed attempt, but
 arbitrary fractional or suffix cuts are no longer admission controls.

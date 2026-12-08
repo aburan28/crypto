@@ -68,6 +68,14 @@ to every future UNSAT cell. Every prefix call must exit zero and emit exactly
 one explicit verified/not-verified verdict; process failures are invalid, not
 negative controls.
 
+The first v2 application stopped before its full-proof check because frozen
+`drat-trim` uses exit 1—not exit 0—for its explicit `s NOT VERIFIED` verdict.
+That output is retained as a second invalid attempt. Proof-control v3 was
+recorded at 2026-12-08T07:19:18Z before reuse. It binds `(0, VERIFIED)` and
+`(1, NOT VERIFIED)` as the only accepted adapter outcomes and writes every
+call receipt before interpreting the verdict. All other process/verdict pairs
+remain invalid. The boundary search itself is unchanged.
+
 ## Commands in the first source slice
 
 ```text

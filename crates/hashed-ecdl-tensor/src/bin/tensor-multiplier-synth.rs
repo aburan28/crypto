@@ -18,7 +18,7 @@ use std::time::Instant;
 
 const CANDIDATE_SCHEMA: &str = "isogeny-labs/btms1-candidate/v1";
 const FORMULA_SCHEMA: &str = "isogeny-labs/btms1-formula/v1";
-const PROOF_CONTROL_SCHEMA: &str = "isogeny-labs/btms1-proof-control/v2";
+const PROOF_CONTROL_SCHEMA: &str = "isogeny-labs/btms1-proof-control/v3";
 const STRICT_SCHEMA: &str = "isogeny-labs/btms1-strict-report/v1";
 const MAX_OPERAND_BITS: usize = 8;
 
@@ -1281,19 +1281,29 @@ fn run_limited(
 }
 
 fn checker_accepted(stdout: &[u8], stderr: &[u8], status_code: Option<i32>) -> bool {
+    let output = [stdout, stderr].concat();
     status_code == Some(0)
-        && [stdout, stderr]
-            .concat()
+        && output
             .windows(b"s VERIFIED".len())
-            .any(|window| window == b"s VERIFIED")
+            .filter(|window| *window == b"s VERIFIED")
+            .count()
+            == 1
+        && output
+            .windows(b"s NOT VERIFIED".len())
+            .all(|window| window != b"s NOT VERIFIED")
 }
 
 fn checker_rejected(stdout: &[u8], stderr: &[u8], status_code: Option<i32>) -> bool {
-    status_code == Some(0)
-        && [stdout, stderr]
-            .concat()
+    let output = [stdout, stderr].concat();
+    status_code == Some(1)
+        && output
             .windows(b"s NOT VERIFIED".len())
-            .any(|window| window == b"s NOT VERIFIED")
+            .filter(|window| *window == b"s NOT VERIFIED")
+            .count()
+            == 1
+        && output
+            .windows(b"s VERIFIED".len())
+            .all(|window| window != b"s VERIFIED")
 }
 
 fn proof_line_boundaries(proof: &[u8]) -> Result<Vec<usize>, String> {
@@ -1350,6 +1360,7 @@ fn run_proof_prefix_check(
         &output_directory.join(format!("{stem}.stdout")),
         &output_directory.join(format!("{stem}.stderr")),
     )?;
+    write_json(&output_directory.join(format!("{stem}.call.json")), &call)?;
     let stdout = fs::read(output_directory.join(format!("{stem}.stdout")))?;
     let stderr = fs::read(output_directory.join(format!("{stem}.stderr")))?;
     let accepted = checker_accepted(&stdout, &stderr, call.status_code);
@@ -1657,7 +1668,7 @@ fn command_proof_control(arguments: &[String]) -> AppResult<()> {
     write_json(
         &output_directory.join("precall.json"),
         &serde_json::json!({
-            "schema": "isogeny-labs/btms1-proof-control-precall/v2",
+            "schema": "isogeny-labs/btms1-proof-control-precall/v3",
             "source_commit": source_commit,
             "runner": {
                 "path": runner,
@@ -1869,10 +1880,10 @@ fn command_solve_cell(arguments: &[String]) -> AppResult<()> {
                     &formula_path,
                     &proof_path,
                     &drat_trim,
-                    &round_directory.join("proof-control-v2"),
+                    &round_directory.join("proof-control-v3"),
                 )?;
                 write_json(
-                    &round_directory.join("proof-control-v2.json"),
+                    &round_directory.join("proof-control-v3.json"),
                     &proof_control,
                 )?;
                 if !proof_control.admitted {
@@ -2092,11 +2103,27 @@ mod tests {
     #[test]
     fn proof_checker_verdict_requires_clean_explicit_status() {
         assert!(checker_accepted(b"s VERIFIED\n", b"", Some(0)));
-        assert!(checker_rejected(b"s NOT VERIFIED\n", b"", Some(0)));
+        assert!(checker_rejected(b"s NOT VERIFIED\n", b"", Some(1)));
         assert!(!checker_accepted(b"s VERIFIED\n", b"", Some(1)));
-        assert!(!checker_rejected(b"s NOT VERIFIED\n", b"", Some(1)));
+        assert!(!checker_rejected(b"s NOT VERIFIED\n", b"", Some(0)));
+        assert!(!checker_accepted(
+            b"s VERIFIED\ns NOT VERIFIED\n",
+            b"",
+            Some(0)
+        ));
+        assert!(!checker_rejected(
+            b"s VERIFIED\ns NOT VERIFIED\n",
+            b"",
+            Some(1)
+        ));
+        assert!(!checker_accepted(b"s VERIFIED\ns VERIFIED\n", b"", Some(0)));
+        assert!(!checker_rejected(
+            b"s NOT VERIFIED\ns NOT VERIFIED\n",
+            b"",
+            Some(1)
+        ));
         assert!(!checker_accepted(b"", b"", Some(0)));
-        assert!(!checker_rejected(b"", b"", Some(0)));
+        assert!(!checker_rejected(b"", b"", Some(1)));
     }
 
     #[test]

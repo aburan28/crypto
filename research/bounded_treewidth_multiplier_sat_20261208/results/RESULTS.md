@@ -42,3 +42,13 @@ The repair must be additive and precommitted: replace suffix truncation with an
 essential-prefix or checked-core mutation that cannot target a redundant proof
 suffix, then apply it to this preserved proof without rerunning CaDiCaL. No
 larger cell opens until that verifier control is resolved.
+
+## Proof-control v2: invalid adapter attempt
+
+Exact repair source `7b4627aebbf9436507d5184e01f0b9bedca49681` was
+committed and published before the first repaired checker call. Its zero-line
+prefix produced the explicit verdict `s NOT VERIFIED`, but the adapter
+incorrectly required exit 0 for both positive and negative verdicts; frozen
+`drat-trim` uses exit 1 for the latter. The command stopped before checking the
+full proof. This is retained as **INVALID_CONTROL**, not as evidence against
+the proof or boundary method. CaDiCaL was not rerun. `[pcc:unverified]`
