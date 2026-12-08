@@ -24,6 +24,17 @@ is visible where it lands, not only in the total.
 
 ## 1. Quick start
 
+The binary two-summand reference oracle can be selected with
+`--oracle subtract-mu4:m=2` on a `--char2-degree` or
+`--koblitz-degree` instance. It keeps factor-base negatives in twisted μ4
+coordinates and converts each residual to affine form for lookup. This is
+variable-time checked arithmetic, intended for research and correctness
+comparisons; it is not a constant-time cryptographic implementation.
+The report labels its cost as partial and omits the rho comparison because
+coordinate conversions, checks and backend arithmetic are not calibrated.
+The generic binary framework is limited to its existing one-word fields.
+
+
 For library consumers, see [Rust extension and hardening](../rust-extension-hardening.md)
 and the runnable [`ic_custom_pipeline` example](../../examples/ic_custom_pipeline.rs).
 Application-owned registries and matrix factories allow downstream composition

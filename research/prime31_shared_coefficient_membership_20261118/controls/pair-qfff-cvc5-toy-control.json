@@ -1,0 +1,19 @@
+{
+  "schema": "prime31.kummer-pair-qfff-cvc5-toy-control/v1",
+  "field_modulus": 31,
+  "curve_a": 2,
+  "curve_b": 3,
+  "finite_addk": {
+    "left_x": 3,
+    "right_x": 3,
+    "expected_parent_x": 19,
+    "mutated_parent_x": 20
+  },
+  "expected": {
+    "pair-qfff-cvc5-toy-sat.smt2": "sat",
+    "pair-qfff-cvc5-toy-unsat.smt2": "unsat"
+  },
+  "solver_arms": ["gb", "split"],
+  "purpose": "Check the exact emitted finite-field literals, S3 expression, five-case AddK finite branch, model-value syntax, and one-coordinate rejection before any Prime31 candidate formula is generated.",
+  "pcc": "unverified"
+}

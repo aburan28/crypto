@@ -1,0 +1,314 @@
+{
+  "schema": "prime31.kummer-pair-qfff-execution/v1",
+  "source_commit": "ef327d82edd603ba67da73dc33b76cead7bdb3f3",
+  "execution_commit": "31727681b30c7dc9f3305f0436522460837e9cee",
+  "base_size": 3,
+  "arm": "product-split",
+  "target_kind": "planted",
+  "target_index": 0,
+  "status": "unknown",
+  "disposition": "solver_unknown",
+  "preflight_sha256": "12b70d031ca7bf714f58cc3a460d550f89e5261567a0d171805343f47053a30b",
+  "formula": {
+    "sha256": "b9c36dcb2904920439debf2f8f30231f85cae1f8d8ced0dd939abd0a9bc042fa",
+    "blake3": "2b794b0661b6484c47fb1136dab3f822016ee73ddbf24fcabd2ee43ab510ad67",
+    "bytes": 4598,
+    "deterministic_repeat_equal": true,
+    "receipt_sha256": "b3b4e75b2e3b3016811187e0885def96650f5186359aaa410c8cf93b078f6911"
+  },
+  "setup": {
+    "field_variables": 6,
+    "boolean_variables": 6,
+    "assertions": 9,
+    "local_kummer_relations": 3,
+    "pair_domain_entries": [
+      18,
+      18,
+      18,
+      18
+    ],
+    "pair_finite_roots": [
+      18,
+      18,
+      18,
+      18
+    ],
+    "pair_infinity_entries": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "product_factors": 72,
+    "maximum_domain_degree": 18,
+    "maximum_product_depth": 5,
+    "domain_disjuncts": 0,
+    "smt_list_nodes": 334,
+    "pair_construction_probes": 144,
+    "pair_point_add_calls": 144,
+    "pair_point_neg_calls": 144,
+    "pair_retained_entry_bytes": 12673,
+    "query_bytes": 4598,
+    "query_sha256": "b9c36dcb2904920439debf2f8f30231f85cae1f8d8ced0dd939abd0a9bc042fa",
+    "forbidden": {
+      "secret_scalars_consumed": 0,
+      "witness_indices_or_signs_consumed_by_solver": 0,
+      "four_slot_entries": 0,
+      "half_table_entries": 0,
+      "complete_selector_assignments_enumerated_by_solver": 0,
+      "hidden_generic_fallbacks": 0
+    }
+  },
+  "formula_setup_resources": {
+    "user_seconds": 0.00,
+    "system_seconds": 0.00,
+    "elapsed_seconds": 0.00,
+    "max_rss_kib": 1308,
+    "exit_status": 0
+  },
+  "determinism_repeat_resources": {
+    "user_seconds": 0.00,
+    "system_seconds": 0.00,
+    "elapsed_seconds": 0.00,
+    "max_rss_kib": 1244,
+    "exit_status": 0
+  },
+  "solver": {
+    "exit_status": 0,
+    "command_sha256": "23625f1b1dbc514d336e36a36eab2c425aa5f1cdfd887bab434afcf4fb79af1b",
+    "stdout_sha256": "3a60dbaac41a5274e6edf19f95eea9f195b10642497fde0bf180bdc1ced5083b",
+    "stderr_sha256": "dfb90a637d4d14fa0637d53b4dca41d0801b905173995382ef6e72cac9cb31c2",
+    "statistics_sha256": "bc56a80ad3ffda6e152b8e8b86176e5680686f6096a3b16831e2f61d2315d8cb",
+    "resources": {
+      "user_seconds": 63.71,
+      "system_seconds": 0.22,
+      "elapsed_seconds": 64.12,
+      "max_rss_kib": 63836,
+      "exit_status": 0
+    },
+    "counter_availability": {
+      "resource_steps": {
+        "status": "available",
+        "matches": [
+          {
+            "key": "resource::resourceUnitsUsed",
+            "value": "6208"
+          },
+          {
+            "key": "resource::steps::inference-id",
+            "value": "{ FF_LEMMA: 17 }"
+          },
+          {
+            "key": "resource::steps::resource",
+            "value": "{ BvSatStep: 2, CnfStep: 38, DecisionStep: 39, PreprocessStep: 35, RewriteStep: 6000, TheoryCheckStep: 59, TheoryFullCheckStep: 18 }"
+          }
+        ]
+      },
+      "decisions": {
+        "status": "available",
+        "matches": [
+          {
+            "key": "cadical::propagator::notify_new_decision",
+            "value": "21"
+          }
+        ]
+      },
+      "conflicts": {
+        "status": "available",
+        "matches": [
+          {
+            "key": "theory::ff::conflicts",
+            "value": "17"
+          },
+          {
+            "key": "theory::ff::inferencesConflict",
+            "value": "{ FF_LEMMA: 17 }"
+          }
+        ]
+      },
+      "lemmas": {
+        "status": "unavailable",
+        "value": null,
+        "reason": "no cvc5 1.4.2 statistic key matched /lemma/; raw stderr is retained"
+      },
+      "gb_calls": {
+        "status": "available",
+        "matches": [
+          {
+            "key": "theory::ff::num_gb_runs",
+            "value": "18"
+          },
+          {
+            "key": "theory::ff::time_gb_runs",
+            "value": "64072ms"
+          }
+        ]
+      },
+      "reductions": {
+        "status": "unavailable",
+        "value": null,
+        "reason": "no cvc5 1.4.2 statistic key matched /(finite.?field|theory::ff|ff::|gb).*reduc/; raw stderr is retained"
+      },
+      "splits": {
+        "status": "unavailable",
+        "value": null,
+        "reason": "no cvc5 1.4.2 statistic key matched /(finite.?field|theory::ff|ff::).*split|split/; raw stderr is retained"
+      },
+      "basis_or_monomial_maxima": {
+        "status": "unavailable",
+        "value": null,
+        "reason": "no cvc5 1.4.2 statistic key matched /(basis|monomial).*(max|size)|max.*(basis|monomial)/; raw stderr is retained"
+      },
+      "memory": {
+        "status": "unavailable",
+        "value": null,
+        "reason": "no cvc5 1.4.2 statistic key matched /memory|resident|rss/; raw stderr is retained"
+      }
+    }
+  },
+  "recorder": {
+    "exit_status": 0,
+    "resources": {
+      "user_seconds": 0.00,
+      "system_seconds": 0.00,
+      "elapsed_seconds": 0.00,
+      "max_rss_kib": 1244,
+      "exit_status": 0
+    }
+  },
+  "independent_verifier": {
+    "exit_status": 0,
+    "resources": {
+      "user_seconds": 0.00,
+      "system_seconds": 0.00,
+      "elapsed_seconds": 0.01,
+      "max_rss_kib": 1260,
+      "exit_status": 0
+    },
+    "evidence_consistent": true,
+    "solver_answer_verified": false
+  },
+  "candidate_run": {
+    "schema": "prime31.kummer-pair-qfff-run/v1",
+    "source_commit": "ef327d82edd603ba67da73dc33b76cead7bdb3f3",
+    "arm": "product-split",
+    "encoding": "product",
+    "case_id": "prime31-w8-b3-planted-00",
+    "target_kind": "planted",
+    "target_index": 0,
+    "public_target": {
+      "x": 1324140059,
+      "y": 441440261
+    },
+    "base_size": 3,
+    "formula_sha256": "b9c36dcb2904920439debf2f8f30231f85cae1f8d8ced0dd939abd0a9bc042fa",
+    "solver_stdout_sha256": "3a60dbaac41a5274e6edf19f95eea9f195b10642497fde0bf180bdc1ced5083b",
+    "status": "unknown",
+    "model": null,
+    "recovery": null,
+    "candidate_domain_membership": null,
+    "candidate_kummer_relations": null,
+    "candidate_affine_replay": null,
+    "statistics": {
+      "field_variables": 6,
+      "boolean_variables": 6,
+      "assertions": 9,
+      "local_kummer_relations": 3,
+      "pair_domain_entries": [
+        18,
+        18,
+        18,
+        18
+      ],
+      "pair_finite_roots": [
+        18,
+        18,
+        18,
+        18
+      ],
+      "pair_infinity_entries": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "product_factors": 72,
+      "maximum_domain_degree": 18,
+      "maximum_product_depth": 5,
+      "domain_disjuncts": 0,
+      "smt_list_nodes": 334,
+      "pair_construction_probes": 144,
+      "pair_point_add_calls": 144,
+      "pair_point_neg_calls": 144,
+      "pair_retained_entry_bytes": 12673,
+      "query_bytes": 4598,
+      "query_sha256": "b9c36dcb2904920439debf2f8f30231f85cae1f8d8ced0dd939abd0a9bc042fa",
+      "forbidden": {
+        "secret_scalars_consumed": 0,
+        "witness_indices_or_signs_consumed_by_solver": 0,
+        "four_slot_entries": 0,
+        "half_table_entries": 0,
+        "complete_selector_assignments_enumerated_by_solver": 0,
+        "hidden_generic_fallbacks": 0
+      }
+    },
+    "forbidden": {
+      "secret_scalars_consumed": 0,
+      "witness_indices_or_signs_consumed_by_solver": 0,
+      "four_slot_entries": 0,
+      "half_table_entries": 0,
+      "complete_selector_assignments_enumerated_by_solver": 0,
+      "hidden_generic_fallbacks": 0
+    },
+    "pcc": "unverified"
+  },
+  "verification": {
+    "arm": "product-split",
+    "b2_complete_signed_assignments": null,
+    "b2_direct_output_count": null,
+    "b2_pair_equals_direct": null,
+    "b2_pair_output_count": null,
+    "base_size": 3,
+    "evidence_consistent": true,
+    "forbidden_zero": true,
+    "formula_sha256": "b9c36dcb2904920439debf2f8f30231f85cae1f8d8ced0dd939abd0a9bc042fa",
+    "independent_affine_replay": null,
+    "independent_domain_membership": null,
+    "independent_exact_truth": null,
+    "independent_implementation": "standalone u128 field/affine arithmetic, panel, pair domains, formula reconstruction, and affine-lift AddK; no candidate arithmetic imports",
+    "independent_kummer_relations": null,
+    "independent_recovery": null,
+    "mutations": null,
+    "pcc": "unverified",
+    "query_receipt_sha256": "b3b4e75b2e3b3016811187e0885def96650f5186359aaa410c8cf93b078f6911",
+    "run_sha256": "560e3cd1062f0ec35cd6999808da0e543e2ac39ddc0b5f2b9219f93fb9855608",
+    "schema": "prime31.kummer-pair-qfff-independent-verification/v1",
+    "solver_answer_verified": false,
+    "solver_stdout_sha256": "3a60dbaac41a5274e6edf19f95eea9f195b10642497fde0bf180bdc1ced5083b",
+    "source_commit": "ef327d82edd603ba67da73dc33b76cead7bdb3f3",
+    "target_index": 0,
+    "target_kind": "planted",
+    "toy_addk_matches_affine_lifts": true,
+    "toy_addk_triples_exhausted": 5832
+  },
+  "binaries": {
+    "candidate_sha256": "016d593af3861679a4c634f14fad484d90c4152361a2edca63ff2cf826e58b29",
+    "verifier_sha256": "a7bb08864b4940c6686dc0411f947e38c656538d86969db8f5b592abdf83a601",
+    "cvc5_sha256": "754bc9abb49bcd2ae095bf07a9ba2f68759bf0f232e71f601ac642f802a59fc8",
+    "gnu_time_sha256": "c4e3d28726bb947aad8d85ce321afeea93dba03e4de738f283c434bc1e5b042d"
+  },
+  "limits": {
+    "formula_wall_seconds": 60,
+    "solver_internal_milliseconds": 60000,
+    "solver_outer_wall_seconds": 65,
+    "address_space_bytes": 4294967296,
+    "resource_step_cap": 100000000,
+    "threads": 1,
+    "retries": 0
+  },
+  "expected_label_consumed_by_solver": false,
+  "forbidden_counters_all_zero": true,
+  "custody": "git-only",
+  "checkpoint_s3_admitted": false,
+  "pcc": "unverified"
+}

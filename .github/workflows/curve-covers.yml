@@ -37,6 +37,8 @@ on:
       - 'src/prime_hyperelliptic/**'
       - 'src/cryptanalysis/chained_transfer/**'
       - 'src/cryptanalysis/genus2_fp.rs'
+      - 'src/cryptanalysis/plane_quartic_pic.rs'
+      - 'src/cryptanalysis/plane_quartic_transfer.rs'
       - 'src/cryptanalysis/ecc2k130_guard.rs'
       - 'src/cryptanalysis/bitops.rs'
       - 'src/cryptanalysis/mod.rs'
@@ -158,6 +160,7 @@ jobs:
           node scripts/test_verify_binary_transfer_source.mjs
           cargo test --lib hyperelliptic
           cargo test --lib binary_ecc::cover_transfer::tests
+          cargo test --lib cryptanalysis::plane_quartic_transfer::tests
           cargo test --bin hyperelliptic-cover
           cargo test --bin curve-transfer-sweep
           cargo test --test binary_cover_transfer_f2_source_oracle

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="650" viewBox="0 0 1200 650" role="img" aria-labelledby="title desc">
+  <title id="title">E40 selector-SAT G0 outcome flow</title>
+  <desc id="desc">Six solver rows at p 8191 and B 8. Both ordinary CNF backends completed planted and absent controls. CryptoMiniSat CNF-XOR completed the planted control but timed out on the absent control, so the registered mixed-rendering protocol stopped before B16.</desc>
+  <rect width="1200" height="650" fill="#ffffff"/>
+  <style>
+    text { font-family: "DejaVu Sans", sans-serif; fill: #172033; }
+    .title { font-size: 31px; font-weight: 600; }
+    .subtitle { font-size: 18px; fill: #556176; }
+    .head { font-size: 16px; font-weight: 600; fill: #455166; }
+    .backend { font-size: 18px; font-weight: 600; }
+    .status { font-size: 17px; font-weight: 600; }
+    .detail { font-size: 15px; fill: #455166; }
+    .result { font-size: 17px; }
+    .foot { font-size: 18px; font-weight: 600; }
+  </style>
+
+  <text x="54" y="52" class="title">E40 selector-SAT G0 gate</text>
+  <text x="54" y="84" class="subtitle">p = 8191 · B = 8 · one thread · 120 s and 2 GiB per solver child</text>
+
+  <rect x="48" y="112" width="1104" height="48" rx="8" fill="#eef2f7"/>
+  <text x="68" y="142" class="head">Backend / rendering</text>
+  <text x="350" y="142" class="head">Planted target</text>
+  <text x="626" y="142" class="head">Absent target</text>
+  <text x="918" y="142" class="head">Consequence</text>
+
+  <rect x="48" y="172" width="1104" height="116" rx="10" fill="#f8fafc" stroke="#d8dee9"/>
+  <text x="68" y="211" class="backend">CaDiCaL 3.0.1</text>
+  <text x="68" y="239" class="detail">ordinary CNF</text>
+  <rect x="350" y="190" width="236" height="78" rx="9" fill="#e7f6ed"/>
+  <text x="370" y="222" class="status" fill="#12663a">SAT · 58.28 s</text>
+  <text x="370" y="249" class="detail">403,342 conflicts · model replay</text>
+  <rect x="626" y="190" width="252" height="78" rx="9" fill="#e7f6ed"/>
+  <text x="646" y="222" class="status" fill="#12663a">UNSAT · 24.53 s</text>
+  <text x="646" y="249" class="detail">141,846 conflicts · DRAT proof</text>
+  <text x="918" y="220" class="result">CNF arm</text>
+  <text x="918" y="247" class="status" fill="#12663a">remains live</text>
+
+  <rect x="48" y="302" width="1104" height="116" rx="10" fill="#f8fafc" stroke="#d8dee9"/>
+  <text x="68" y="341" class="backend">CryptoMiniSat 5.8</text>
+  <text x="68" y="369" class="detail">ordinary CNF</text>
+  <rect x="350" y="320" width="236" height="78" rx="9" fill="#e7f6ed"/>
+  <text x="370" y="352" class="status" fill="#12663a">SAT · 8.704 s</text>
+  <text x="370" y="379" class="detail">24,662 conflicts · model replay</text>
+  <rect x="626" y="320" width="252" height="78" rx="9" fill="#e7f6ed"/>
+  <text x="646" y="352" class="status" fill="#12663a">UNSAT · 49.949 s</text>
+  <text x="646" y="379" class="detail">111,929 conflicts · matching proof</text>
+  <text x="918" y="350" class="result">CNF arm</text>
+  <text x="918" y="377" class="status" fill="#12663a">remains live</text>
+
+  <rect x="48" y="432" width="1104" height="116" rx="10" fill="#f8fafc" stroke="#d8dee9"/>
+  <text x="68" y="471" class="backend">CryptoMiniSat 5.8</text>
+  <text x="68" y="499" class="detail">CNF-XOR</text>
+  <rect x="350" y="450" width="236" height="78" rx="9" fill="#e7f6ed"/>
+  <text x="370" y="482" class="status" fill="#12663a">SAT · 61.269 s</text>
+  <text x="370" y="509" class="detail">87,054 conflicts · model replay</text>
+  <rect x="626" y="450" width="252" height="78" rx="9" fill="#fff2d6"/>
+  <text x="646" y="482" class="status" fill="#8a4b08">TIMEOUT · 120.014 s</text>
+  <text x="646" y="509" class="detail">no verdict · no solver counters</text>
+  <text x="918" y="480" class="result">required row failed</text>
+  <text x="918" y="507" class="status" fill="#8a4b08">protocol stops</text>
+
+  <path d="M 48 580 H 1152" stroke="#cad2df" stroke-width="2" fill="none"/>
+  <text x="54" y="615" class="foot">5 / 6 required G0 rows completed · mixed CNF/XOR study rejected · B16 not launched</text>
+</svg>
