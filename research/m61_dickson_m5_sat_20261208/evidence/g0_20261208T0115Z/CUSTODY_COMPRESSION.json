@@ -1,0 +1,31 @@
+{
+  "schema": "e40.m5-selector-custody-compression/v1",
+  "reason": "The case-a SAT-side DRAT trace exceeded GitHub's single-file limit; both traces were losslessly normalized to deterministic gzip custody.",
+  "command": "gzip -9 -n case-a/cadical.proof.drat case-b/cadical.proof.drat",
+  "gzip_version": "1.13",
+  "original_post_call_manifest_sha256": "f4472682d07cf23884a3b7ca1fe7e2a9ab6fe8ba11eeb35712ff7fae264b9063",
+  "members": [
+    {
+      "original_path": "case-a/cadical.proof.drat",
+      "original_bytes": 169831816,
+      "original_sha256": "d01a20b81d800ece8c6a73e0b6721a7ca6447696b8c37b424617c95d6a64e5aa",
+      "gzip_path": "case-a/cadical.proof.drat.gz",
+      "gzip_bytes": 33353759,
+      "gzip_sha256": "2c9ede084a06802394c382dadd8ffc4f83c0e17568f13e94e0a01d9676c3b4db",
+      "gzip_test_passed": true,
+      "decompressed_sha256_matches_original": true
+    },
+    {
+      "original_path": "case-b/cadical.proof.drat",
+      "original_bytes": 77333436,
+      "original_sha256": "418a3d4a92b52dd085df1ffb63d02e1a1cb6fc8a484f5d93f500df037cd67831",
+      "gzip_path": "case-b/cadical.proof.drat.gz",
+      "gzip_bytes": 14705406,
+      "gzip_sha256": "b03c4d6268b6ddd809d6e9f2c1c7a63aefc37894356c2b12cc4e7890e323c24a",
+      "gzip_test_passed": true,
+      "decompressed_sha256_matches_original": true
+    }
+  ],
+  "recoverability": "Run gzip -cd on either committed member to recover the exact original DRAT bytes named by the post-call manifest.",
+  "pcc": "unverified"
+}
