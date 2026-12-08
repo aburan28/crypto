@@ -76,6 +76,7 @@
 
 pub mod balanced;
 pub mod balanced_k2;
+pub mod catalog_replay;
 pub mod cover_transfer;
 pub mod cover_transfer_k2;
 pub mod curve;
@@ -89,12 +90,20 @@ pub mod primality;
 pub mod rational_cover;
 
 pub use balanced::{
-    BalancedDivisorP, BalancedHyperellipticError, SplitHyperellipticCurveP,
+    BalancedDivisorP, BalancedHyperellipticError, FieldAdmission, SplitHyperellipticCurveP,
     MAX_BALANCED_ENUMERATION_PRIME,
 };
 pub use balanced_k2::{
     BalancedDivisorK2, BalancedK2Error, SplitHyperellipticCurveK2,
     MAX_BALANCED_K2_ENUMERATION_ORDER,
+};
+pub use catalog_replay::{
+    assess_direct_prime_named_subgroup, bind_direct_prime_named_subgroup,
+    classify_direct_prime_admission, declared_annihilator, parse_catalog_unsigned,
+    parse_hex_coordinate, replay_direct_prime_named_subgroup, representation_ids,
+    CatalogReplayFailure, DirectPrimeAdmission, DirectPrimeFiberKind,
+    DirectPrimeNamedSubgroupAssessment, DirectPrimeNamedSubgroupBinding,
+    DirectPrimeReplayCertificate,
 };
 pub use cover_transfer::{
     PrimeEllipticPointP, PrimePullPushCertificate, PrimePushPullCertificate,

@@ -1,0 +1,14 @@
+{
+  "action": "drive the repo's canonical implementation with its built-in op counters (block_wiedemann.rs BwStats, generator_mults) via a #[path] standalone harness instead of hand-rolling the solver; the sigma-basis/matrix-BM count is deterministic in (N,m,n), so one representative run at the recorded quotient dimension gives the per-target cost without extracting real sequences",
+  "created": "2026-12-04T09:11:56Z",
+  "evidence": [
+    "bwiedemann F5: matrix BM m=6 N=70 = 2.67e5 macs (CV<0.5% across 8 seeds), 3.6x F5's 7.4e4 break-even; independent red-team CONFIRMED"
+  ],
+  "kind": "lesson",
+  "schema": "crypto.lesson/v1",
+  "scope": [
+    "bwiedemann"
+  ],
+  "trigger": "resolving a red-team cost estimate on a merged result that proposes swapping a solver (scalar -> block Wiedemann)",
+  "why": "a bespoke matrix-BM could wrongly judge a merged result; block_wiedemann.rs is tested and already counts macs"
+}

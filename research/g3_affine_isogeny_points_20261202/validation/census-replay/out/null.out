@@ -1,0 +1,74 @@
+seed 20261205  SplitMix64  B_null 100000  B_shuffle 100000  B_power 20000 per alternative
+observed main: jac 977 of nd 1973  usable 736 of 1000  agree 493 of both 973  (shared primes 53,59: jac 209 of 392)
+observed A/A : jac 92 of nd 199
+frozen rule on the observed data: A/A overlap true  at-least-one overlaps [0.727,0.786] true  agreement interval contains 0.5 true
+
+replicate-stat FNV-1a hash (replay check): 0d44927603bd9015
+
+=== COIN NULL A: S_L = 0 kernels stay degenerate, other kernels are fair coins (B = 100000) ===
+  r: Jacobian kernels among non-degenerate kernels
+    observed            977/1973 = 0.4952  Wilson95 [0.4732, 0.5172]
+    null centre (exact)    986.50/1973 = 0.5000   SD 22.209 counts = 0.0113   z of observed = -0.43
+    null MC             mean 986.49 = 0.5000   SD 22.142 = 0.0112   central 95% [943, 1030] = [0.4780, 0.5220]
+    observed fraction inside null MC central 95%: true   observed Wilson interval contains null centre: true
+    two-sided p: exact 0.6853   MC (B=100000) 0.6865
+  usable: curves with at least one Jacobian kernel
+    observed            736/1000 = 0.7360  Wilson95 [0.7078, 0.7624]
+    null centre (exact)    743.25/1000 = 0.7432   SD 13.755 counts = 0.0138   z of observed = -0.53
+    null MC             mean 743.25 = 0.7433   SD 13.755 = 0.0138   central 95% [716, 770] = [0.7160, 0.7700]
+    observed fraction inside null MC central 95%: true   observed Wilson interval contains null centre: true
+    two-sided p: exact 0.6108   MC (B=100000) 0.6163
+  agreement: curves whose two kernels carry equal labels (both non-degenerate)
+    observed            493/973 = 0.5067  Wilson95 [0.4753, 0.5380]
+    null centre (exact)    486.50/973 = 0.5000   SD 15.596 counts = 0.0160   z of observed = +0.42
+    null MC             mean 486.50 = 0.5000   SD 15.601 = 0.0160   central 95% [456, 517] = [0.4687, 0.5313]
+    observed fraction inside null MC central 95%: true   observed Wilson interval contains null centre: true
+    two-sided p: exact 0.7005   MC (B=100000) 0.7002
+  frozen rule passes under null A: A/A clause 0.9943  at-least-one clause 0.9992  agreement clause 0.9535  ALL THREE 0.9477
+
+=== COIN NULL B (literal): all kernels are fair coins, no degenerate kernel (B = 100000) ===
+  (the observed r is over 1973 non-degenerate kernels; here r is over 2000 coins, so compare fractions)
+  r: Jacobian kernels among 2000 coin kernels (observed r is 977 of 1973)
+    observed            977/1973 = 0.4952  Wilson95 [0.4732, 0.5172]
+    null centre (exact)    1000.00/2000 = 0.5000   SD 22.361 counts = 0.0112   z of observed = -0.43
+    null MC             mean 1000.00 = 0.5000   SD 22.275 = 0.0111   central 95% [957, 1043] = [0.4785, 0.5215]
+    observed fraction inside null MC central 95%: true   observed Wilson interval contains null centre: true
+    two-sided p: MC (B=100000) 0.6707   (no exact value: denominators differ or no closed form)
+  usable: curves with at least one Jacobian kernel
+    observed            736/1000 = 0.7360  Wilson95 [0.7078, 0.7624]
+    null centre (exact)    750.00/1000 = 0.7500   SD 13.693 counts = 0.0137   z of observed = -1.02
+    null MC             mean 750.00 = 0.7500   SD 13.681 = 0.0137   central 95% [723, 777] = [0.7230, 0.7770]
+    observed fraction inside null MC central 95%: true   observed Wilson interval contains null centre: true
+    two-sided p: exact 0.3067   MC (B=100000) 0.3088
+  agreement fraction: equal labels among 1000 curves (observed is 493 of 973 both-non-degenerate)
+    observed            493/973 = 0.5067  Wilson95 [0.4753, 0.5380]
+    null centre (exact)    500.00/1000 = 0.5000   SD 15.811 counts = 0.0158   z of observed = +0.42
+    null MC             mean 500.00 = 0.5000   SD 15.812 = 0.0158   central 95% [469, 531] = [0.4690, 0.5310]
+    observed fraction inside null MC central 95%: true   observed Wilson interval contains null centre: true
+    two-sided p: MC (B=100000) 0.6803   (no exact value: denominators differ or no closed form)
+  frozen rule passes under null B: A/A clause 0.9942  at-least-one clause 0.9999  agreement clause 0.9459  ALL THREE 0.9405
+
+=== LABEL-SHUFFLE (permutation) NULL: the 1973 observed non-degenerate labels (977 jac, 996 twist) permuted over the same kernel positions (B = 100000) ===
+  (r is fixed at 977/1973 by construction; this null tests the pairing of the two kernels of a curve)
+  usable: curves with at least one Jacobian kernel
+    observed            736/1000 = 0.7360  Wilson95 [0.7078, 0.7624]
+    null centre (MC   )    738.53/1000 = 0.7385   SD 7.915 counts = 0.0079   z of observed = -0.32
+    null MC             mean 738.53 = 0.7385   SD 7.915 = 0.0079   central 95% [723, 754] = [0.7230, 0.7540]
+    observed fraction inside null MC central 95%: true   observed Wilson interval contains null centre: true
+    two-sided p: MC (B=100000) 0.7499   (no exact value: denominators differ or no closed form)
+  agreement (both non-degenerate)
+    observed            493/973 = 0.5067  Wilson95 [0.4753, 0.5380]
+    null centre (MC   )    486.32/973 = 0.4998   SD 15.611 counts = 0.0160   z of observed = +0.43
+    null MC             mean 486.32 = 0.4998   SD 15.611 = 0.0160   central 95% [456, 517] = [0.4687, 0.5313]
+    observed fraction inside null MC central 95%: true   observed Wilson interval contains null centre: true
+    two-sided p: MC (B=100000) 0.6776   (no exact value: denominators differ or no closed form)
+
+=== POWER of the coin-null test and of the frozen rule against labels that are NOT fair coins (degenerate kept, independent kernels, P(jac) = q) ===
+  detect-r: Wilson95 of r excludes 0.5 ;  detect-usable: Wilson95 of usable/1000 excludes the null-A expectation 0.7432 ;  rule-fails: not all three frozen clauses hold
+        q   detect-r  detect-usable  rule-fails
+    0.500     0.0483         0.0491      0.0519
+    0.516     0.2878         0.1990      0.0524
+    0.550     0.9929         0.9434      0.1089
+    0.600     1.0000         1.0000      0.9866
+    0.700     1.0000         1.0000      1.0000
+  observed data: detect-r false  detect-usable false  rule-fails false

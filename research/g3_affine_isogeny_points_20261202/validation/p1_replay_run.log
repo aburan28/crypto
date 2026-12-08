@@ -1,0 +1,81 @@
+2026-12-02T17:59:54Z
+$ ./target/release/p1-native-replay --repo /home/user/crypto --commit 84f87b88d1680fcdd802cb4e92a515f1dacd43b8 --out /home/user/crypto/research/g3_affine_isogeny_points_20261202/validation/p1_replay.json
+[pcc:unverified] P1 native replay  validated_commit=84f87b88d1680fcdd802cb4e92a515f1dacd43b8  head_at_run=57a7f09757db9318b66045d7fe0df0c7d4871d4a  threads=4
+inputs: f(RESULTS.md) == dispatch: true; X(RESULTS.md) == dispatch: true; f squarefree over F_47: true
+F_47^1: q=47 modulus(low->high, monic)=[0] gen(digits)=[5] bijective=true selftest=true build=0.001s
+  C: A=41 B=41   X: A=41 (affine 41 + z=0 0 + [1:0:0] 0)  B=41 (affine 41 + [1:y:0] 0 + [0:1:0] 0)
+  singular search: X flagged fibres 1 roots 1 singular 0;  positive control flagged 3 roots 4 singular 1
+  controls: C' A=36 B=36   X' A=51 B=51
+F_47^2: q=2209 modulus(low->high, monic)=[46, 46] gen(digits)=[3, 1] bijective=true selftest=true build=0.001s
+  C: A=2267 B=2267   X: A=2267 (affine 2267 + z=0 0 + [1:0:0] 0)  B=2267 (affine 2267 + [1:y:0] 0 + [0:1:0] 0)
+  singular search: X flagged fibres 3 roots 3 singular 0;  positive control flagged 5 roots 6 singular 1
+  controls: C' A=2222 B=2222   X' A=2237 B=2237
+F_47^3: q=103823 modulus(low->high, monic)=[44, 46, 46] gen(digits)=[2, 1, 0] bijective=true selftest=true build=0.007s
+  C: A=103469 B=103469   X: A=103469 (affine 103469 + z=0 0 + [1:0:0] 0)  B=103469 (affine 103469 + [1:y:0] 0 + [0:1:0] 0)
+  singular search: X flagged fibres 1 roots 1 singular 0;  positive control flagged 3 roots 4 singular 1
+  controls: C' A=103254 B=103254   X' A=102780 B=102780
+F_47^4: q=4879681 modulus(low->high, monic)=[38, 46, 46, 46] gen(digits)=[0, 1, 0, 0] bijective=true selftest=true build=1.152s
+  C: A=4881515 B=4881515   X: A=4881515 (affine 4881511 + z=0 4 + [1:0:0] 0)  B=not run
+  singular search: X flagged fibres 3 roots 3 singular 0
+PASS inputs_f_RESULTS_md_equals_dispatch  [x^7 + 16x^6 + 38x^5 + 29x^4 + 5x^3 + 21x^2 + 20x + 33]
+PASS inputs_X_RESULTS_md_equals_dispatch  [z^4 + 32 y z^3 + 21 y^2 z^2 + 10 y^3 z + 8 y^4 + 42 x z^3 + 24 x y z^2 + 22 x y^2 z + 25 x y^3 + 6 x^2 z^2 + 14 x^2 y z + 5 x^2 y^2 + 31 x^3 z + 41 x^3 y + 42 x^4]
+PASS inputs_producer_lab_f_equals_dispatch  [[33, 20, 21, 5, 29, 38, 16, 1]]
+PASS inputs_producer_p_is_47  [47]
+PASS C_f_squarefree_over_F47  [gcd(f, f') = 1]
+PASS C_k1_methods_agree  [A=41 B=41]
+PASS C_k1_equals_claim  [41 vs 41]
+PASS C_k1_equals_producer_json  [41 vs 41]
+PASS X_k1_methods_agree  [A=41 B=Some(41)]
+PASS X_k1_equals_claim  [41 vs 41]
+PASS X_k1_equals_producer_json_computed  [41 vs 41]
+PASS X_k1_equals_producer_json_lab  [41 vs 41]
+PASS C_k2_methods_agree  [A=2267 B=2267]
+PASS C_k2_equals_claim  [2267 vs 2267]
+PASS C_k2_equals_producer_json  [2267 vs 2267]
+PASS X_k2_methods_agree  [A=2267 B=Some(2267)]
+PASS X_k2_equals_claim  [2267 vs 2267]
+PASS X_k2_equals_producer_json_computed  [2267 vs 2267]
+PASS X_k2_equals_producer_json_lab  [2267 vs 2267]
+PASS C_k3_methods_agree  [A=103469 B=103469]
+PASS C_k3_equals_claim  [103469 vs 103469]
+PASS C_k3_equals_producer_json  [103469 vs 103469]
+PASS X_k3_methods_agree  [A=103469 B=Some(103469)]
+PASS X_k3_equals_claim  [103469 vs 103469]
+PASS X_k3_equals_producer_json_computed  [103469 vs 103469]
+PASS X_k3_equals_producer_json_lab  [103469 vs 103469]
+PASS C_newton_integral  [e2 true e3 true]
+PASS C_L_key_equals_claim  [[-7, 53, -375]]
+PASS C_J_equals_90523  [90523]
+PASS C_J_prime_trial_division  [smallest factor 90523]
+PASS C_weil_s1  [s1^2 = 49 <= 36*47 = 1692]
+PASS X_newton_integral  [e2 true e3 true]
+PASS X_L_key_equals_claim  [[-7, 53, -375]]
+PASS X_J_equals_90523  [90523]
+PASS X_J_prime_trial_division  [smallest factor 90523]
+PASS X_weil_s1  [s1^2 = 49 <= 36*47 = 1692]
+PASS X_smooth_no_singular_point_over_F47^k_k1to4  [singular points per k: [0, 0, 0, 0] (k = 4 required; run without --no-k4)]
+PASS singular_search_positive_control_detects  [singular points found per k: [1, 1, 1]]
+PASS P_X_equals_P_J_replay  [[103823, -15463, 2491, -375, 53, -7, 1]]
+PASS P_J_equals_producer_lab_P_J  [[103823, -15463, 2491, -375, 53, -7, 1]]
+PASS J_equals_producer_lab_J  [90523]
+PASS J_equals_producer_computed_J  [90523 prime=true]
+PASS C_charpoly_equals_producer_computed  [s [7, -57, 355] e [7, 53, 375] order 90523 L [1, -7, 53, -375, 2491, -15463, 103823]]
+PASS X_charpoly_equals_producer_computed  [s [7, -57, 355] e [7, 53, 375] order 90523 L [1, -7, 53, -375, 2491, -15463, 103823]]
+PASS control_C_k1_count_changed  [36 (A) 36 (B) vs 41]
+PASS control_X_k1_count_changed  [51 (A) Some(51) (B) vs 41]
+PASS control_C_k2_count_changed  [2222 (A) 2222 (B) vs 2267]
+PASS control_X_k2_count_changed  [2237 (A) Some(2237) (B) vs 2267]
+PASS control_C_k3_count_changed  [103254 (A) 103254 (B) vs 103469]
+PASS control_X_k3_count_changed  [102780 (A) Some(102780) (B) vs 103469]
+C: s=[7, -57, 355] e=[7, 53, 375] L-key=[-7, 53, -375] #J=90523 prime=true charpoly(T^0..T^6)=[103823, -15463, 2491, -375, 53, -7, 1]
+X: s=[7, -57, 355] e=[7, 53, 375] L-key=[-7, 53, -375] #J=90523 prime=true
+all |alpha| = sqrt(p) exact: C true X true
+N4: C counted 4881515 / 4881515 predicted 4881515;  X counted 4881515 predicted 4881515
+producer JSON checks vs producer log CHECKS line: mismatched keys ["Lpoly_matches_P_J"]
+VERDICT: REPRODUCED   (run wall 49.755s)
+wrote /home/user/crypto/research/g3_affine_isogeny_points_20261202/validation/p1_replay.json
+
+real	0m49.758s
+user	3m3.000s
+sys	0m1.048s
+exit=0

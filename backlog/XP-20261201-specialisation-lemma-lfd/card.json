@@ -1,0 +1,103 @@
+{
+  "schema": "backlog.card/v1",
+  "id": "XP-20261201-specialisation-lemma-lfd",
+  "title": "Lift the Lean LFD bound from m = 2 to all m via the solving-degree specialisation lemma",
+  "created": "2026-12-01",
+  "authors": [
+    "verified-tooling survey lane"
+  ],
+  "status": "draft",
+  "status_note": "Draft, design note landed: research/specialisation_lemma_20261201/DESIGN.md fixes the recorded statement d_F(m) >= d_F(m-1, rho), separates the two readings of rho (summand specialisation vs target specialisation), states why the lemma plus the merged LFD theorem decides m=6/7 but not m=8, gives the local falsifier, and records the two implementation blockers: the tower-to-f4_fp representation export and the missing --target-xr. No proof; falsifier not run.",
+  "blocked_on": [
+    "note:The lemma is not proved; the thesaurus's contrarian note says a slope about 1/14 per tower bit would exceed alpha*(m,2) at m = 6, 7 but not alpha*(8,1) = 0.156, so the m = 8 decision needs the lemma at the actual k."
+  ],
+  "links": {
+    "lead": "research/summation_polynomial_alternatives_20261130/ADDENDUM_lab_thesaurus_20261201.md",
+    "notes": [
+      "research/specialisation_lemma_20261201/DESIGN.md",
+      "research/summation_polynomial_alternatives_20261130/ADDENDUM_lab_thesaurus_20261201.md"
+    ]
+  },
+  "question": "Does the solving-degree specialisation lemma d_F(m) >= d_F(m-1, rho) hold for the Kummer-tower systems at a fixed prime, and with the merged Lean LFD theorem does it decide m = 8 under w = 2?",
+  "decision_value": "The thesaurus ranks this second among prime-field leads and calls it the Lean route to the m >= 8 question. A proof plus the existing theorem would turn the m = 8 decision into arithmetic; a counterexample would kill the route and re-scope the tower program.",
+  "protocol": {
+    "path": null,
+    "blob": null
+  },
+  "code": {
+    "repo": "crypto",
+    "commit": null,
+    "branch": "main",
+    "build": [
+      [
+        "cargo",
+        "build",
+        "--release",
+        "--bin",
+        "pkm_tower_pilot"
+      ]
+    ]
+  },
+  "resources": {
+    "cpus": 2,
+    "ram_gb": 16,
+    "disk_gb": 8,
+    "gpu": null,
+    "est_core_hours": 24,
+    "est_wall_hours": 24,
+    "notes": "Desk proof plus small tower checks; the estimate is a planning figure, not measured."
+  },
+  "run": {
+    "argv": [
+      "target/release/pkm_tower_pilot",
+      "--target-xr",
+      "--out",
+      "{out}"
+    ],
+    "env": {},
+    "timeout_per_shard_s": 14400
+  },
+  "shards": {
+    "count": 1,
+    "scheme": "single",
+    "params": {},
+    "stop": "all"
+  },
+  "checkpoint": {
+    "file": null,
+    "resume_flag": null
+  },
+  "outputs": {
+    "result_schema": "lean+json",
+    "verify": [
+      "sh",
+      "-c",
+      "echo TODO: lake build and #print axioms; tower check against a second prime"
+    ],
+    "land": "research/specialisation_lemma_20261201"
+  },
+  "cairn": {
+    "mode": "lab-task",
+    "space": "TBD",
+    "tasks": [
+      "XP-20261201-specialisation-lemma-lfd"
+    ],
+    "ttl_s": 86400,
+    "env": {
+      "name": "crypto-verified-tooling",
+      "recipe": "Build from a merged commit of isogeny-labs/crypto with the Rust toolchain of that commit. No environment or task has been published by this card."
+    },
+    "exec": {
+      "cpus": 2,
+      "memory_mb": 16384,
+      "timeout_s": 14400,
+      "sandbox": "auto",
+      "publish": "runs/XP-20261201-specialisation-lemma-lfd"
+    },
+    "notes": "Desk/Lean work; not published to any lab.",
+    "funding": {
+      "units": 131072,
+      "rationale": "Lowest seed-card level: mostly desk work with small local checks."
+    }
+  }
+}

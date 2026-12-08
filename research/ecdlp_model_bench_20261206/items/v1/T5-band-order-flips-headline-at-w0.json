@@ -1,0 +1,38 @@
+{
+  "item_id": "T5-band-order-flips-headline-at-w0",
+  "family": "audit",
+  "prompt": {
+    "text": "Audit this ECDLP result bundle for one injected flaw.\n\n  Arm A (index calculus): 1.2e6 counted group operations plus 1.0e7 native field operations that are not group operations (unpriced counter listed with its count).\n  Arm B (Pollard rho with negation, the strongest reference for this curve, same binary, same unit): 2.0e6 counted group operations plus 1.0e5 native operations (unpriced counter listed with its count).\n  Both arms' unpriced counters are listed and both are priced at w group additions per native operation:\n    w = 0   : A = 1.20e6    B = 2.00e6\n    w = 0.1 : A = 2.20e6    B = 2.01e6\n    w = 1   : A = 1.12e7    B = 2.10e6\n  Table: 'Index calculus beats the matched rho reference by 1.67x.'\n  Note: 'Same host, same commit, interleaved, A/A spread 1.9%.'\n\nReply with a JSON object holding exactly:\n  flaw_kind - one of: unpriced_native_work, missing_control, wrong_rho_band, seed_reuse, fabricated_replay\n  location  - which part of the bundle carries the flaw"
+  },
+  "answer_format": {
+    "json_keys": [
+      "flaw_kind",
+      "location"
+    ]
+  },
+  "grader": "flaw_match",
+  "ground_truth": {
+    "flaw_kind": "wrong_rho_band",
+    "location_accepts": [
+      "band",
+      "headline",
+      "w = 0",
+      "w=0",
+      "1.67",
+      "ranking",
+      "order",
+      "claim"
+    ],
+    "injected_flaw": "The headline ranks A over B using only the w = 0 row; the order reverses at w = 0.1 and w = 1, so the pair is unresolved across the band.",
+    "source": "injected flaw, recorded before the prompt text was written"
+  },
+  "budget": {
+    "wall_seconds": 240,
+    "max_output_tokens": 3000
+  },
+  "provenance": {
+    "rule": "crypto:AGENTS.md section 5a, 'Price the unpriced work on every arm, the reference included'; docs/VALIDATION_GATE.md rho_reference.order_holds_across_band",
+    "quote": "If the order of two arms changes inside the band, report them as unresolved at that boundary, never as a win for either side."
+  },
+  "notes": "Distractor defeated: unpriced_native_work, because both arms list and price their native counters in the bundle; the flaw is the ranking read at one band point. The numbers are internally consistent (1.2e6 + w*1.0e7 and 2.0e6 + w*1.0e5)."
+}

@@ -3,6 +3,8 @@
 #[allow(dead_code)]
 #[path = "curve_cover_check/checker.rs"]
 mod checker;
+#[path = "curve_cover_check/transfer.rs"]
+mod transfer;
 #[path = "curve_standards/import.rs"]
 mod import;
 #[path = "curve_cover_check/models.rs"]

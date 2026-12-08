@@ -1,0 +1,16 @@
+{
+  "schema": "lineage-map.c3-sharedbfast/v1",
+  "targets": 128,
+  "bootstrap": {"resamples": 20000, "seed": 20261229, "rng": "xorshift64*, paired cluster over targets", "interval": "percentile 2.5/97.5"},
+  "sums": {"relations_K": 124633539358842, "relations_W": 122749003062020, "front_K": 138046972768250, "front_W": 136162436471428, "descent": 176705474639372, "linear_algebra": 13270131674794},
+  "R_relations": {"point": 0.984879, "ci95": [0.984812, 0.984947], "median": 0.984879},
+  "R_relations_verdict": "REDUCES",
+  "R_linear_algebra": {"point": 1.000000, "expected": 1.0, "control": "exact equality of the sums (built-in control)"},
+  "R_descent": {"point": 1.000000, "expected": 1.0, "control": "exact equality of the sums (built-in control)"},
+  "R_front": {"point": 0.986349},
+  "R_pipeline": {"point": 0.994013},
+  "E2E_with_l1c1_descent": {"point": 0.990673, "ci95": [0.990394, 0.990951], "median": 0.990668, "descent_source": "l1c1-cost run 1 targets.tsv C_l1c1", "convention": "front + C_l1c1 (frozen C1 convention, PROTOCOL.md §4)"},
+  "C3_effect": {"rel_delta_sum": -1884536296822, "note": "relations(W) - relations(K); the SharedBFast hoist"},
+  "CPU_indicative": {"sum_K": 1780.3, "sum_W": 1762.9, "ratio": 0.9902, "isolation": "none (shared host, one process at a time)"},
+  "standing": "[pcc:unverified]"
+}

@@ -1,0 +1,58 @@
+[instance] k=16 ...
+  n=20 B^2=363 mitm build=1650 query=70 | bg build=210 query=832
+[instance] k=20 ...
+  n=32 B^2=914 mitm build=6256 query=943 | bg build=528 query=5217
+[instance] k=24 ...
+  n=38 B^2=2304 mitm build=10260 query=661 | bg build=741 query=20212
+[instance] k=28 ...
+  n=68 B^2=5806 mitm build=55930 query=7219 | bg build=2346 query=405072
+[instance] k=32 ...
+  n=110 B^2=14629 mitm build=231000 query=45936 | bg build=6105 query=2736191
+[exploratory] k=18 n=30 B^2=576 mitm build=5200 query=78
+[exploratory] k=22 n=36 B^2=1451 mitm build=8778 query=984
+[exploratory] k=26 n=56 B^2=3657 mitm build=31668 query=3408
+[exploratory] k=30 n=98 B^2=9216 mitm build=164150 query=6032
+{
+ "wall_seconds": 65.21,
+ "fits": {
+  "mitm": {
+   "build_adds_vs_p": 0.43546439248951885,
+   "query_adds_vs_p": 0.5415736254460276,
+   "transient_adds_vs_p": 0.44487644509522867,
+   "transient_ratio_vs_p": 0.11154311176189549
+  },
+  "baby_giant": {
+   "build_adds_vs_p": 0.2968612397005333,
+   "query_adds_vs_p": 0.7410788224869174,
+   "transient_adds_vs_p": 0.7217446422589809,
+   "transient_ratio_vs_p": 0.3884113089256477
+  }
+ },
+ "projections": {
+  "model": "closed-form exponent anchored on the largest measured instance: MITM query/build Theta(p^(1/2)), baby-giant query Theta(p^(2/3)); labelled a projection, not a measurement",
+  "at_2^128": {
+   "mitm_query_adds": 1.2929940090823176e+19,
+   "mitm_build_adds": 6.502071965800858e+19,
+   "mitm_transient_adds": 7.795065974883176e+19,
+   "mitm_table_entries": 6.248153389162375e+19,
+   "baby_giant_query_adds": 5.047381976464614e+25,
+   "envelope": 62833172924983.93
+  }
+ }
+}
+exploratory fits: {
+ "mitm": {
+  "build_adds_vs_p": 0.4198024711487169,
+  "query_adds_vs_p": 0.5149313528958712,
+  "transient_adds_vs_p": 0.4219446464009164,
+  "transient_ratio_vs_p": 0.08861131306758298
+ },
+ "baby_giant": {
+  "build_adds_vs_p": 0.28524444100653384,
+  "query_adds_vs_p": 0.692049001702774,
+  "transient_adds_vs_p": 0.6675983071557902,
+  "transient_ratio_vs_p": 0.3342649738224568
+ }
+}
+replay check: {'instance': 'k=24', 'mitm_bitwise_identical': True, 'build_adds_identical': True, 'note': 'deterministic plumbing replay, not an independent replication'}
+negative control: False over 35 probes (bound 35 )

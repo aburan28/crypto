@@ -16,16 +16,21 @@ mod checker;
 mod links;
 #[path = "curve_cover_check/models.rs"]
 mod models;
+#[path = "curve_cover_check/transfer.rs"]
+mod transfer;
 
 use clap::{Parser, Subcommand};
 use crypto_lib::build_provenance;
 use crypto_lib::prime_hyperelliptic::{
-    prime_proof_evidence, prime_proof_status, BalancedDivisorK2, BalancedDivisorP,
-    PrimeEdwardsModelP, PrimeEdwardsProjectivePointP, PrimeEdwardsQuadraticCoverP,
-    PrimeEllipticPointP, PrimeMontgomeryPointP, PrimeMontgomeryQuadraticCoverP, PrimeProofStatus,
-    PrimeQuadraticCoverP, PrimeSubgroupTransferStatus, QuadraticCoverK2, QuadraticElement,
-    QuadraticEllipticPointK2, QuadraticField, QuadraticSubgroupTransferStatusK2,
-    SplitHyperellipticCurveP,
+    assess_direct_prime_named_subgroup, declared_annihilator,
+    parse_catalog_unsigned as parse_unsigned, parse_hex_coordinate, prime_proof_evidence,
+    prime_proof_status, representation_ids, BalancedDivisorK2, BalancedDivisorP,
+    CatalogReplayFailure as BindingFailure, DirectPrimeNamedSubgroupAssessment,
+    DirectPrimeReplayCertificate, PrimeEdwardsModelP, PrimeEdwardsProjectivePointP,
+    PrimeEdwardsQuadraticCoverP, PrimeEllipticPointP, PrimeMontgomeryPointP,
+    PrimeMontgomeryQuadraticCoverP, PrimeProofStatus, PrimeQuadraticCoverP,
+    PrimeSubgroupTransferStatus, QuadraticCoverK2, QuadraticElement, QuadraticEllipticPointK2,
+    QuadraticField, QuadraticSubgroupTransferStatusK2, SplitHyperellipticCurveP,
 };
 use num_bigint::BigUint;
 use num_traits::{ToPrimitive, Zero};
@@ -116,24 +121,6 @@ fn read_limited(path: &PathBuf) -> Result<Vec<u8>, String> {
     fs::read(path).map_err(|error| format!("read {}: {error}", path.display()))
 }
 
-fn parse_unsigned(value: &str) -> Result<BigUint, String> {
-    let (digits, radix) = value
-        .strip_prefix("0x")
-        .map_or((value, 10), |digits| (digits, 16));
-    if digits.is_empty()
-        || (digits.len() > 1 && digits.starts_with('0'))
-        || !digits.bytes().all(|byte| match radix {
-            10 => byte.is_ascii_digit(),
-            16 => byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase(),
-            _ => false,
-        })
-    {
-        return Err(format!("noncanonical unsigned integer `{value}`"));
-    }
-    BigUint::parse_bytes(digits.as_bytes(), radix)
-        .ok_or_else(|| format!("invalid unsigned integer `{value}`"))
-}
-
 fn framed_source_digest(sources: &[(&str, &str)]) -> String {
     let mut framed = Vec::new();
     for (path, contents) in sources {
@@ -207,6 +194,10 @@ fn producer_sources() -> Vec<(&'static str, &'static str)> {
         (
             "src/prime_hyperelliptic/balanced_k2.rs",
             include_str!("../prime_hyperelliptic/balanced_k2.rs"),
+        ),
+        (
+            "src/prime_hyperelliptic/catalog_replay.rs",
+            include_str!("../prime_hyperelliptic/catalog_replay.rs"),
         ),
         (
             "src/prime_hyperelliptic/cover_transfer.rs",
@@ -778,116 +769,6 @@ impl NormalizedPrimeCover {
             _ => Err("target point model differs from runtime normalized cover".to_string()),
         }
     }
-}
-
-fn representation_ids(representation: &Value) -> Result<(&str, &str), String> {
-    let ec1 = representation["ec1"]
-        .as_str()
-        .ok_or_else(|| "odd representation lacks EC1".to_string())?;
-    let curve_uid = representation["curve_uid"]
-        .as_str()
-        .ok_or_else(|| format!("{ec1}: odd representation lacks curve_uid"))?;
-    Ok((ec1, curve_uid))
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct BindingFailure {
-    status: &'static str,
-    obligation: &'static str,
-    reason: String,
-}
-
-impl BindingFailure {
-    fn invalid_named_subgroup_data(obligation: &'static str, reason: String) -> Self {
-        Self {
-            status: "failed_invalid_named_subgroup_data",
-            obligation,
-            reason,
-        }
-    }
-
-    fn invalid_target_generator(reason: String) -> Self {
-        Self {
-            status: "failed_invalid_target_generator",
-            obligation: "target_generator_membership",
-            reason,
-        }
-    }
-
-    fn composite_field() -> Self {
-        Self::invalid_named_subgroup_data(
-            "deterministic_primality",
-            "field modulus is composite".to_string(),
-        )
-    }
-
-    fn unsupported_kernel_intersection(reason: String) -> Self {
-        Self {
-            status: "unsupported_kernel_intersection",
-            obligation: "kernel_intersection",
-            reason,
-        }
-    }
-
-    fn transfer_arithmetic(obligation: &'static str, reason: String) -> Self {
-        Self {
-            status: "failed_transfer_arithmetic",
-            obligation,
-            reason,
-        }
-    }
-}
-
-fn declared_annihilator(representation: &Value, ec1: &str) -> Result<BigUint, BindingFailure> {
-    let annihilator_text = representation["curve"]["subgroup_order"]
-        .as_str()
-        .ok_or_else(|| {
-            BindingFailure::invalid_named_subgroup_data(
-                "subgroup_order_encoding",
-                format!("{ec1}: representation lacks a decimal subgroup order"),
-            )
-        })?;
-    if annihilator_text.starts_with("0x") {
-        return Err(BindingFailure::invalid_named_subgroup_data(
-            "subgroup_order_encoding",
-            format!("{ec1}: subgroup order must use canonical decimal encoding"),
-        ));
-    }
-    let annihilator = parse_unsigned(annihilator_text).map_err(|reason| {
-        BindingFailure::invalid_named_subgroup_data(
-            "subgroup_order_encoding",
-            format!("{ec1}: invalid subgroup order: {reason}"),
-        )
-    })?;
-    if annihilator.is_zero() {
-        return Err(BindingFailure::invalid_named_subgroup_data(
-            "subgroup_order_encoding",
-            format!("{ec1}: subgroup order is zero"),
-        ));
-    }
-    Ok(annihilator)
-}
-
-fn parse_hex_coordinate(
-    value: &Value,
-    ec1: &str,
-    coordinate: &str,
-) -> Result<BigUint, BindingFailure> {
-    let text = value.as_str().ok_or_else(|| {
-        BindingFailure::invalid_target_generator(format!(
-            "{ec1}: generator {coordinate} is not a string"
-        ))
-    })?;
-    if !text.starts_with("0x") {
-        return Err(BindingFailure::invalid_target_generator(format!(
-            "{ec1}: generator {coordinate} does not use canonical hexadecimal encoding"
-        )));
-    }
-    parse_unsigned(text).map_err(|reason| {
-        BindingFailure::invalid_target_generator(format!(
-            "{ec1}: invalid generator {coordinate}: {reason}"
-        ))
-    })
 }
 
 fn parse_model_integer(value: &Value, label: &str) -> Result<BigUint, BindingFailure> {
@@ -1676,93 +1557,6 @@ fn backend_independent_checks(
     })
 }
 
-fn direct_generator(
-    representation: &Value,
-    p: &BigUint,
-    a: &BigUint,
-    b: &BigUint,
-) -> Result<(PrimeEllipticPointP, BigUint), BindingFailure> {
-    let (ec1, _) = representation_ids(representation).map_err(|reason| {
-        BindingFailure::invalid_named_subgroup_data("exact_identity_join", reason)
-    })?;
-    if representation["field"]["representation"] != "prime"
-        || representation["field"]["degree"] != 1
-        || representation["field"]["element_encoding"] != "hex integer modulo the characteristic"
-    {
-        return Err(BindingFailure::invalid_named_subgroup_data(
-            "target_field_representation",
-            format!("{ec1}: unsupported direct-prime generator encoding"),
-        ));
-    }
-    let characteristic = parse_unsigned(&representation["field"]["characteristic"].to_string())
-        .map_err(|reason| {
-            BindingFailure::invalid_named_subgroup_data(
-                "target_field_binding",
-                format!("{ec1}: invalid field characteristic: {reason}"),
-            )
-        })?;
-    if &characteristic != p {
-        return Err(BindingFailure::invalid_named_subgroup_data(
-            "target_field_binding",
-            format!("{ec1}: representation characteristic differs from target field"),
-        ));
-    }
-    let coefficients = representation["curve"]["coefficients"]
-        .as_array()
-        .filter(|coefficients| coefficients.len() == 5)
-        .ok_or_else(|| {
-            BindingFailure::invalid_named_subgroup_data(
-                "target_model_binding",
-                format!("{ec1}: representation lacks five Weierstrass coefficients"),
-            )
-        })?;
-    let coefficients = coefficients
-        .iter()
-        .map(|coefficient| parse_unsigned(&coefficient.to_string()))
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(|reason| {
-            BindingFailure::invalid_named_subgroup_data(
-                "target_model_binding",
-                format!("{ec1}: invalid Weierstrass coefficient: {reason}"),
-            )
-        })?;
-    if representation["curve"]["model"] != "short Weierstrass"
-        || coefficients[..3]
-            .iter()
-            .any(|coefficient| !coefficient.is_zero())
-        || &coefficients[3] != a
-        || &coefficients[4] != b
-    {
-        return Err(BindingFailure::invalid_named_subgroup_data(
-            "target_model_binding",
-            format!("{ec1}: representation curve coefficients differ from the linked target model"),
-        ));
-    }
-    let coordinates = representation["curve"]["generator"]
-        .as_array()
-        .filter(|coordinates| coordinates.len() == 2)
-        .ok_or_else(|| {
-            BindingFailure::invalid_target_generator(format!(
-                "{ec1}: representation lacks an affine generator pair"
-            ))
-        })?;
-    let x = parse_hex_coordinate(&coordinates[0], ec1, "x")?;
-    let y = parse_hex_coordinate(&coordinates[1], ec1, "y")?;
-    if &x >= p || &y >= p {
-        return Err(BindingFailure::invalid_target_generator(format!(
-            "{ec1}: generator coordinate is not canonical"
-        )));
-    }
-    let rhs = ((&x * &x % p) * &x + a * &x + b) % p;
-    if &y * &y % p != rhs {
-        return Err(BindingFailure::invalid_target_generator(format!(
-            "{ec1}: generator is not on the recorded target curve"
-        )));
-    }
-    let annihilator = declared_annihilator(representation, ec1)?;
-    Ok((PrimeEllipticPointP::Affine { x, y }, annihilator))
-}
-
 fn failed_record(representation: &Value, failure: &BindingFailure) -> Result<Value, String> {
     let (ec1, curve_uid) = representation_ids(representation)?;
     Ok(json!({
@@ -1996,125 +1790,27 @@ fn supported_quadratic_record(
     }))
 }
 
-fn supported_direct_record(
-    cover: &PrimeQuadraticCoverP,
-    representation: &Value,
-    generator: &PrimeEllipticPointP,
-    annihilator: &BigUint,
-) -> Result<Value, BindingFailure> {
-    let (ec1, curve_uid) = representation_ids(representation).map_err(|reason| {
-        BindingFailure::invalid_named_subgroup_data("exact_identity_join", reason)
-    })?;
-    if cover
-        .checked_target_scalar_mul(generator, annihilator)
-        .map_err(|error| {
-            BindingFailure::transfer_arithmetic(
-                "annihilator_kills_target_generator",
-                format!("{ec1}: target scalar multiplication: {error}"),
-            )
-        })?
-        != PrimeEllipticPointP::Infinity
-    {
-        return Err(BindingFailure::invalid_named_subgroup_data(
-            "annihilator_kills_target_generator",
-            format!("{ec1}: annihilator does not kill the target generator"),
-        ));
-    }
-    if !annihilator.bit(0) {
-        return Err(BindingFailure::unsupported_kernel_intersection(format!(
-            "{ec1}: exact-order subgroup is not coprime to map degree two"
-        )));
-    }
-    let composition = cover
-        .pull_push_composition_certificate(generator)
-        .map_err(|error| {
-            BindingFailure::transfer_arithmetic(
-                "pull_push_composition",
-                format!("{ec1}: pull-push certificate: {error}"),
-            )
-        })?;
-    if !composition.identity_holds {
-        return Err(BindingFailure::transfer_arithmetic(
-            "pull_push_composition",
-            format!("{ec1}: pull-push composition identity failed"),
-        ));
-    }
-    if composition.pullback.is_identity() {
-        return Err(BindingFailure::transfer_arithmetic(
-            "pullback_nonidentity",
-            format!("{ec1}: nonidentity generator has identity pullback"),
-        ));
-    }
-    if !composition
-        .pullback
-        .checked_scalar_mul(annihilator, cover.source_curve())
-        .map_err(|error| {
-            BindingFailure::transfer_arithmetic(
-                "annihilator_kills_pullback",
-                format!("{ec1}: pullback scalar multiplication: {error}"),
-            )
-        })?
-        .is_identity()
-    {
-        return Err(BindingFailure::transfer_arithmetic(
-            "annihilator_kills_pullback",
-            format!("{ec1}: annihilator does not kill the pullback"),
-        ));
-    }
-    let degree_inverse = match cover
-        .subgroup_transfer_status(annihilator)
-        .map_err(|error| {
-            BindingFailure::transfer_arithmetic(
-                "kernel_intersection",
-                format!("{ec1}: subgroup classification: {error}"),
-            )
-        })? {
-        PrimeSubgroupTransferStatus::InjectiveIfExactSubgroupOrder {
-            degree_inverse_mod_order,
-            ..
-        } => degree_inverse_mod_order,
-        PrimeSubgroupTransferStatus::KernelIntersectionUnresolved { common_factor, .. } => {
-            return Err(BindingFailure::unsupported_kernel_intersection(format!(
-                "{ec1}: map-degree kernel intersection remains unresolved (gcd={common_factor})"
-            )));
-        }
-    };
-    let recovered = cover
-        .checked_target_scalar_mul(&composition.pushforward, &degree_inverse)
-        .map_err(|error| {
-            BindingFailure::transfer_arithmetic(
-                "degree_inverse_recovery",
-                format!("{ec1}: inverse-degree recovery: {error}"),
-            )
-        })?;
-    if &recovered != generator {
-        return Err(BindingFailure::transfer_arithmetic(
-            "degree_inverse_recovery",
-            format!("{ec1}: inverse-degree recovery did not recover generator"),
-        ));
-    }
-    let branch = match generator {
-        PrimeEllipticPointP::Affine { x, .. } if x == cover.shift() => "ramified_repeated_support",
-        _ => "ordinary_degree_two_fiber",
-    };
-    Ok(json!({
+fn supported_direct_record_from_certificate(certificate: &DirectPrimeReplayCertificate) -> Value {
+    let binding = &certificate.binding;
+    let composition = &certificate.pull_push;
+    json!({
         "status": "supported_on_named_generated_subgroup",
         "claim_scope": "named_generated_subgroup_of_exact_prime_order",
-        "ec1": ec1,
-        "curve_uid": curve_uid,
-        "generator": point_json(generator),
-        "annihilator": annihilator.to_str_radix(10),
+        "ec1": binding.ec1,
+        "curve_uid": binding.curve_uid,
+        "generator": point_json(&binding.generator),
+        "annihilator": binding.annihilator.to_str_radix(10),
         "map_degree": 2,
         "gcd_degree_annihilator": 1,
-        "degree_inverse_mod_annihilator": degree_inverse.to_str_radix(10),
-        "fiber_kind": branch,
+        "degree_inverse_mod_annihilator": certificate.degree_inverse_mod_annihilator.to_str_radix(10),
+        "fiber_kind": certificate.fiber_kind.as_str(),
         "pullback_witness": divisor_json(&composition.pullback),
         "typed_pushforward": point_json(&composition.pushforward),
         "twice_generator": point_json(&composition.twice_input),
-        "recovered_generator": point_json(&recovered),
-        "field_primality": prime_proof_evidence(cover.modulus()),
+        "recovered_generator": point_json(&certificate.recovered_generator),
+        "field_primality": prime_proof_evidence(&certificate.field_modulus),
         "exact_order_evidence": {
-            "annihilator_primality": prime_proof_evidence(annihilator),
+            "annihilator_primality": prime_proof_evidence(&binding.annihilator),
             "generated_subgroup_cardinality": {
                 "status": "proved",
                 "argument": "prime annihilator plus checked nonidentity and annihilation",
@@ -2136,9 +1832,8 @@ fn supported_direct_record(
         },
         "proof_reference": PROOF_ARTIFACT_ID,
         "failures": [],
-    }))
+    })
 }
-
 fn supported_normalized_record(
     cover: &NormalizedPrimeCover,
     representation: &Value,
@@ -3092,127 +2787,91 @@ fn odd_transfer_catalog(
                     }
                 }
                 for representation in representations {
-                    let parsed = direct_generator(representation, p, &model.a, &model.b);
-                    let (generator, annihilator) = match parsed {
-                        Ok(parsed) => parsed,
-                        Err(failure) => {
-                            unsupported_or_failed_direct_membership
-                                .insert(binding_membership_line(&map_uid, representation)?);
-                            failed_invalid_membership
-                                .insert(binding_membership_line(&map_uid, representation)?);
+                    let membership = binding_membership_line(&map_uid, representation)?;
+                    match assess_direct_prime_named_subgroup(
+                        runtime_cover.as_ref(),
+                        representation,
+                        p,
+                        &model.a,
+                        &model.b,
+                    ) {
+                        DirectPrimeNamedSubgroupAssessment::Supported(certificate) => {
+                            let record = supported_direct_record_from_certificate(&certificate);
+                            supported_membership.insert(membership.clone());
+                            supported_prime_field_membership.insert(membership);
+                            if certificate.fiber_kind.as_str() == "ramified_repeated_support" {
+                                ramified_supported += 1;
+                            } else {
+                                ordinary_supported += 1;
+                            }
+                            supported += 1;
+                            named_subgroups.push(record);
+                        }
+                        DirectPrimeNamedSubgroupAssessment::UnsupportedNonprimeOrder(binding) => {
+                            unsupported_or_failed_direct_membership.insert(membership.clone());
+                            unsupported_nonprime_order_membership.insert(membership);
+                            named_subgroups.push(unsupported_nonprime_order_record(
+                                representation,
+                                p,
+                                &binding.annihilator,
+                            )?);
+                            unsupported_nonprime_order += 1;
+                            unsupported_direct_nonprime_order += 1;
+                        }
+                        DirectPrimeNamedSubgroupAssessment::UnsupportedWithoutPrimalityCertificate(
+                            binding,
+                        ) => {
+                            unsupported_or_failed_direct_membership.insert(membership.clone());
+                            unsupported_primality_membership.insert(membership);
+                            named_subgroups.push(unsupported_record(
+                                representation,
+                                "unsupported_without_primality_certificate",
+                                "field modulus or annihilator is outside the accepted deterministic proof range",
+                                Some(p),
+                                Some(&binding.annihilator),
+                                backend_independent_checks(false, false),
+                            )?);
+                            unsupported_primality += 1;
+                            unsupported_direct_primality += 1;
+                        }
+                        DirectPrimeNamedSubgroupAssessment::UnsupportedKernelIntersection {
+                            binding,
+                            failure,
+                        } => {
+                            unsupported_or_failed_direct_membership.insert(membership.clone());
+                            unsupported_kernel_membership.insert(membership);
+                            named_subgroups.push(unsupported_record(
+                                representation,
+                                failure.status,
+                                &failure.reason,
+                                Some(p),
+                                Some(&binding.annihilator),
+                                backend_independent_checks(true, true),
+                            )?);
+                            unsupported_kernel_intersection += 1;
+                            unsupported_direct_kernel_intersection += 1;
+                        }
+                        DirectPrimeNamedSubgroupAssessment::Failed(failure) => {
+                            unsupported_or_failed_direct_membership.insert(membership.clone());
+                            if failure.status == "failed_transfer_arithmetic" {
+                                failed_transfer_membership.insert(membership);
+                                failed_transfer_arithmetic += 1;
+                                failed_direct_transfer_arithmetic += 1;
+                            } else if failure.status == "failed_invalid_target_generator" {
+                                failed_invalid_membership.insert(membership);
+                                failed_invalid_target_generator += 1;
+                                failed_direct_invalid_data += 1;
+                            } else {
+                                failed_invalid_membership.insert(membership);
+                                failed_invalid_named_subgroup_data += 1;
+                                failed_direct_invalid_data += 1;
+                            }
                             named_subgroups.push(failed_record(representation, &failure)?);
                             failures.push(json!({
                                 "obligation": failure.obligation,
                                 "ec1": representation["ec1"],
                                 "reason": failure.reason,
                             }));
-                            if failure.status == "failed_invalid_target_generator" {
-                                failed_invalid_target_generator += 1;
-                            } else {
-                                failed_invalid_named_subgroup_data += 1;
-                            }
-                            failed_direct_invalid_data += 1;
-                            continue;
-                        }
-                    };
-                    let order_status = prime_proof_status(&annihilator);
-                    if field_status == PrimeProofStatus::Composite {
-                        let failure = BindingFailure::composite_field();
-                        unsupported_or_failed_direct_membership
-                            .insert(binding_membership_line(&map_uid, representation)?);
-                        failed_invalid_membership
-                            .insert(binding_membership_line(&map_uid, representation)?);
-                        named_subgroups.push(failed_record(representation, &failure)?);
-                        failures.push(json!({
-                            "obligation": failure.obligation,
-                            "ec1": representation["ec1"],
-                            "reason": failure.reason,
-                        }));
-                        failed_invalid_named_subgroup_data += 1;
-                        failed_direct_invalid_data += 1;
-                    } else if order_status == PrimeProofStatus::Composite {
-                        let membership = binding_membership_line(&map_uid, representation)?;
-                        unsupported_or_failed_direct_membership.insert(membership.clone());
-                        unsupported_nonprime_order_membership.insert(membership);
-                        named_subgroups.push(unsupported_nonprime_order_record(
-                            representation,
-                            p,
-                            &annihilator,
-                        )?);
-                        unsupported_nonprime_order += 1;
-                        unsupported_direct_nonprime_order += 1;
-                    } else if !proved(field_status) || !proved(order_status) {
-                        unsupported_or_failed_direct_membership
-                            .insert(binding_membership_line(&map_uid, representation)?);
-                        unsupported_primality_membership
-                            .insert(binding_membership_line(&map_uid, representation)?);
-                        named_subgroups.push(unsupported_record(
-                            representation,
-                            "unsupported_without_primality_certificate",
-                            "field modulus or annihilator is outside the accepted deterministic proof range",
-                            Some(p),
-                            Some(&annihilator),
-                            backend_independent_checks(false, false),
-                        )?);
-                        unsupported_primality += 1;
-                        unsupported_direct_primality += 1;
-                    } else {
-                        let membership = binding_membership_line(&map_uid, representation)?;
-                        match supported_direct_record(
-                            runtime_cover
-                                .as_ref()
-                                .expect("proved field has checked cover"),
-                            representation,
-                            &generator,
-                            &annihilator,
-                        ) {
-                            Ok(record) => {
-                                supported_membership.insert(membership.clone());
-                                supported_prime_field_membership.insert(membership);
-                                if record["fiber_kind"] == "ramified_repeated_support" {
-                                    ramified_supported += 1;
-                                } else {
-                                    ordinary_supported += 1;
-                                }
-                                supported += 1;
-                                named_subgroups.push(record);
-                            }
-                            Err(failure) if failure.status == "unsupported_kernel_intersection" => {
-                                unsupported_or_failed_direct_membership.insert(membership.clone());
-                                unsupported_kernel_membership.insert(membership);
-                                named_subgroups.push(unsupported_record(
-                                    representation,
-                                    failure.status,
-                                    &failure.reason,
-                                    Some(p),
-                                    Some(&annihilator),
-                                    backend_independent_checks(true, true),
-                                )?);
-                                unsupported_kernel_intersection += 1;
-                                unsupported_direct_kernel_intersection += 1;
-                            }
-                            Err(failure) => {
-                                unsupported_or_failed_direct_membership.insert(membership.clone());
-                                if failure.status == "failed_transfer_arithmetic" {
-                                    failed_transfer_membership.insert(membership);
-                                    failed_transfer_arithmetic += 1;
-                                    failed_direct_transfer_arithmetic += 1;
-                                } else if failure.status == "failed_invalid_target_generator" {
-                                    failed_invalid_membership.insert(membership);
-                                    failed_invalid_target_generator += 1;
-                                    failed_direct_invalid_data += 1;
-                                } else {
-                                    failed_invalid_membership.insert(membership);
-                                    failed_invalid_named_subgroup_data += 1;
-                                    failed_direct_invalid_data += 1;
-                                }
-                                named_subgroups.push(failed_record(representation, &failure)?);
-                                failures.push(json!({
-                                    "obligation": failure.obligation,
-                                    "ec1": representation["ec1"],
-                                    "reason": failure.reason,
-                                }));
-                            }
                         }
                     }
                 }
@@ -3607,6 +3266,10 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crypto_lib::prime_hyperelliptic::{
+        bind_direct_prime_named_subgroup, replay_direct_prime_named_subgroup,
+        DirectPrimeNamedSubgroupBinding,
+    };
     use num_traits::One;
     use std::collections::BTreeMap;
 
@@ -3641,6 +3304,7 @@ mod tests {
             "src/utils/mod.rs",
             "src/prime_hyperelliptic/balanced.rs",
             "src/prime_hyperelliptic/balanced_k2.rs",
+            "src/prime_hyperelliptic/catalog_replay.rs",
             "src/prime_hyperelliptic/cover_transfer.rs",
             "src/prime_hyperelliptic/cover_transfer_k2.rs",
             "src/prime_hyperelliptic/extension_field.rs",
@@ -4305,6 +3969,35 @@ mod tests {
         })
     }
 
+    fn direct_generator(
+        representation: &Value,
+        p: &BigUint,
+        a: &BigUint,
+        b: &BigUint,
+    ) -> Result<(PrimeEllipticPointP, BigUint), BindingFailure> {
+        let binding = bind_direct_prime_named_subgroup(representation, p, a, b)?;
+        Ok((binding.generator, binding.annihilator))
+    }
+
+    fn supported_direct_record(
+        cover: &PrimeQuadraticCoverP,
+        representation: &Value,
+        generator: &PrimeEllipticPointP,
+        annihilator: &BigUint,
+    ) -> Result<Value, BindingFailure> {
+        let (ec1, curve_uid) = representation_ids(representation).map_err(|reason| {
+            BindingFailure::invalid_named_subgroup_data("exact_identity_join", reason)
+        })?;
+        let binding = DirectPrimeNamedSubgroupBinding {
+            ec1: ec1.to_string(),
+            curve_uid: curve_uid.to_string(),
+            generator: generator.clone(),
+            annihilator: annihilator.clone(),
+        };
+        let certificate = replay_direct_prime_named_subgroup(cover, &binding)?;
+        Ok(supported_direct_record_from_certificate(&certificate))
+    }
+
     #[test]
     fn direct_fixture_and_mutations_fail_closed() {
         let p = BigUint::from(5u32);
@@ -4323,6 +4016,27 @@ mod tests {
             true
         );
         assert_eq!(record["checks"]["pullback_valid"], true);
+
+        let wrong_field_cover = PrimeQuadraticCoverP::try_new(
+            BigUint::from(7u32),
+            a.clone(),
+            b.clone(),
+            BigUint::zero(),
+        )
+        .unwrap();
+        let DirectPrimeNamedSubgroupAssessment::Failed(failure) =
+            assess_direct_prime_named_subgroup(
+                Some(&wrong_field_cover),
+                &representation,
+                &p,
+                &a,
+                &b,
+            )
+        else {
+            panic!("expected a cover for a different field to fail closed");
+        };
+        assert_eq!(failure.status, "failed_transfer_arithmetic");
+        assert_eq!(failure.obligation, "source_target_binding");
 
         let mut changed_generator = representation.clone();
         changed_generator["curve"]["generator"][1] = json!("0x0");
@@ -4469,25 +4183,25 @@ mod tests {
         assert_eq!(
             corpus["summary"],
             json!({
-                "odd_maps": 33_697,
-                "direct_prime_maps": 32_262,
+                "odd_maps": 33_766,
+                "direct_prime_maps": 32_312,
                 "normalized_prime_maps": 30,
-                "odd_extension_maps": 1_405,
-                "quadratic_extension_maps": 63,
-                "unsupported_higher_extension_maps": 1_342,
-                "maps_with_named_subgroups": 1_078,
-                "maps_without_named_subgroups": 32_619,
-                "named_subgroup_records": 1_084,
-                "supported_named_subgroup_records": 818,
-                "supported_quadratic_extension_named_subgroup_records": 2,
-                "supported_ramified_repeated_support_records": 152,
-                "supported_ordinary_fiber_records": 666,
-                "unsupported_without_primality_certificate": 258,
+                "odd_extension_maps": 1_424,
+                "quadratic_extension_maps": 73,
+                "unsupported_higher_extension_maps": 1_351,
+                "maps_with_named_subgroups": 1_119,
+                "maps_without_named_subgroups": 32_647,
+                "named_subgroup_records": 1_125,
+                "supported_named_subgroup_records": 849,
+                "supported_quadratic_extension_named_subgroup_records": 11,
+                "supported_ramified_repeated_support_records": 158,
+                "supported_ordinary_fiber_records": 691,
+                "unsupported_without_primality_certificate": 259,
                 "unsupported_nonprime_named_subgroup_order": 0,
                 "unsupported_kernel_intersection": 0,
                 "unsupported_normalized_target_transfer_backend": 0,
-                "unsupported_odd_extension_field_transfer_backend": 7,
-                "unsupported_odd_higher_extension_degree_transfer_backend": 7,
+                "unsupported_odd_extension_field_transfer_backend": 16,
+                "unsupported_odd_higher_extension_degree_transfer_backend": 16,
                 "unsupported_odd_quadratic_extension_backend_limit": 0,
                 "failed_invalid_target_generator": 1,
                 "failed_invalid_named_subgroup_data": 0,
@@ -4496,19 +4210,19 @@ mod tests {
         );
         assert_eq!(
             corpus["membership"]["odd_maps_sha256"],
-            "96d30325631f38d5a9130bc7ea12c104e42e36112b33081cbc8e70cfd356404a"
+            "4ed4ea578fca4d16ee533215eb38fe8710656ea0ff3735b21df35cebc70d3c2d"
         );
         assert_eq!(
             corpus["membership"]["all_bindings_sha256"],
-            "063dfdd4129029636d8959d340f4de9505985274d62435d498b01e41ca0a8565"
+            "b38a28b435f40b784d8702748d363a674edce6e05917a749f62c866a8a4be90e"
         );
         assert_eq!(
             corpus["membership"]["supported_bindings_sha256"],
-            "576a6d196ee29bdbf438c2cee30a65bf84d2eea3909cfb799fa0df805ecf63ee"
+            "361ded60afb5472169af6a5aac808a3d26cbb9785f58ad32fc7bc40198d89f44"
         );
         assert_eq!(
             corpus["membership"]["supported_direct_bindings_sha256"],
-            "576a6d196ee29bdbf438c2cee30a65bf84d2eea3909cfb799fa0df805ecf63ee"
+            "361ded60afb5472169af6a5aac808a3d26cbb9785f58ad32fc7bc40198d89f44"
         );
         assert_eq!(
             corpus["membership"]["supported_direct_bindings_sha256"],
@@ -4516,7 +4230,7 @@ mod tests {
         );
         assert_eq!(
             corpus["membership"]["supported_prime_field_bindings_sha256"],
-            "d66639bc0e76014e5ff74ad6d479c46dec21313167656e1920d59150d1096328"
+            "1a7d144a2a6919223c699c34ca12648b7b6901799d250810abf213ee373dfbec"
         );
         assert_ne!(
             corpus["membership"]["supported_prime_field_bindings_sha256"],
@@ -4524,15 +4238,15 @@ mod tests {
         );
         assert_eq!(
             corpus["membership"]["supported_quadratic_extension_bindings_sha256"],
-            "ce16e93637e554fd82b9e1f3ad0e541260b3610a3e889d60f5ec5c8714b73a66"
+            "538c448a0c649a232e2f3199669f359c16f55516b621c6cbfc0975cc32d1c6f0"
         );
         assert_eq!(
             corpus["membership"]["unsupported_or_failed_direct_bindings_sha256"],
-            "f0a608dbc408db7e7f28b1fc7ae1b1568da15368801a460f4f47bb32482c9569"
+            "641212e3b73f3b83940382ec80b2a5eb7ddd626197031fd6e9961c36fce69d06"
         );
         assert_eq!(
             corpus["membership"]["unsupported_primality_bindings_sha256"],
-            "1c4a01ed1d79a9896c4bda0a6a603140d8ad3a1c4daafedbe55f1db0dee612aa"
+            "8d0c490014faf0af17494bc8533bdbb7daa8efc7b7c589492ef044aa44b8e9b8"
         );
         assert_eq!(
             corpus["membership"]["unsupported_nonprime_order_bindings_sha256"],
@@ -4548,11 +4262,11 @@ mod tests {
         );
         assert_eq!(
             corpus["membership"]["unsupported_extension_bindings_sha256"],
-            "f96112a65b0f6801f608e8e87e0d4ac1ceb709010734acfe07e44a3e8aacf814"
+            "414d15f57a32bddd147254e380f3feb4000f9710d1503141c55dd922ac6d6097"
         );
         assert_eq!(
             corpus["membership"]["unsupported_higher_extension_bindings_sha256"],
-            "f96112a65b0f6801f608e8e87e0d4ac1ceb709010734acfe07e44a3e8aacf814"
+            "414d15f57a32bddd147254e380f3feb4000f9710d1503141c55dd922ac6d6097"
         );
         assert_eq!(
             corpus["membership"]["unsupported_quadratic_backend_bindings_sha256"],
@@ -4666,7 +4380,9 @@ mod tests {
                 for subgroup in record["named_subgroups"].as_array().unwrap() {
                     assert_eq!(subgroup["status"], "supported_on_named_generated_subgroup");
                     assert_eq!(subgroup["field"]["degree"], 2);
-                    assert_ne!(subgroup["field"]["modulus_low"][1], "0");
+                    let modulus_low = subgroup["field"]["modulus_low"].as_array().unwrap();
+                    assert_eq!(modulus_low.len(), 2);
+                    assert_ne!(modulus_low[0], "0");
                     assert_eq!(
                         subgroup["checks"]["exact_recorded_quadratic_basis_retained"],
                         true
@@ -4705,13 +4421,22 @@ mod tests {
                 }
             }
         }
-        assert_eq!((quadratic_maps, higher_extension_maps), (63, 1_342));
-        assert_eq!(unsupported_higher_bindings, 7);
+        assert_eq!((quadratic_maps, higher_extension_maps), (73, 1_351));
+        assert_eq!(unsupported_higher_bindings, 16);
         assert_eq!(
             supported_quadratic_ec1,
             BTreeSet::from([
+                "EC1Q10331D2Cfpkh77a7294b00e8",
+                "EC1Q12113D2Cfpkh3741a100cc3e",
+                "EC1Q14177D2Cfpkhc054fdcfb384",
+                "EC1Q164729D2Cfpkh3fb142a278a9",
+                "EC1Q166613D2Cfpkhbcfc989fb42d",
                 "EC1Q2147483647D2Cfpkhf7a0a063fa34",
+                "EC1Q257407D2Cfpkh2e802d8b1e83",
                 "EC1Q34359738421D2Cfpkh988322aa091b",
+                "EC1Q41269D2Cfpkh738d69bef972",
+                "EC1Q56473D2Cfpkh1898ca5b81ab",
+                "EC1Q64499D2Cfpkh15b32b71a67b",
             ])
         );
 

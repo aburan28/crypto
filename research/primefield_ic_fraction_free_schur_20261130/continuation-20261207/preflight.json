@@ -1,0 +1,57 @@
+{
+  "schema": "primefield-ic-fraction-free-schur-local-preflight/v1",
+  "created_at_utc": "2026-12-07T21:47:27Z",
+  "protocol_id": "PRIMEFIELD-IC-FRACTION-FREE-SCHUR-018",
+  "scope": "p31-n5-fresh chart-0 candidate and matched random control, A/A",
+  "repository_commit": "d3cca06bf81baed92ba8c0072d6771bbe15cbe8f",
+  "branch": "codex/primefield-schur-chart0-git-20261207",
+  "custody": "git-only",
+  "s3_used": false,
+  "eks_used": false,
+  "source_freeze": {
+    "path": "research/primefield_ic_fraction_free_schur_20261130/SOURCE_CHART0.json",
+    "sha256": "1ad527028dfc99000ca91185be0596cf757fd031272216b0df0a0b4529541857"
+  },
+  "frozen_hashes": {
+    "PROTOCOL.md": "ecf96839c72839ad55a304b6ec12266b458746f5fbeb5568974a1fe0a26dcf95",
+    "SEEDS.json": "0127d707370512c0d1b59c4a0ab6b6f1d05920350aa1671f2bc5601e9a3d9385",
+    "schur_candidate.py": "c15c75ae58db7a580d3ababdb4699ed1c1876e1d2c84b174035bcbbfdffb573a",
+    "verify_chart_solver.py": "177fa061ea548a4aee9e43a897fc654d2afd8acae46d119aff0368fdbc3e2771"
+  },
+  "toolchain": {
+    "python_version": "3.12.14",
+    "python_path": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+    "python_sha256": "fa67443527ed9647f760d807e2a38f26340757123e643c4639cf273ed15d5ea7",
+    "sympy_version": "1.14.0",
+    "timeout_path": "/usr/bin/timeout",
+    "timeout_sha256": "6ca1891dfc0b05d7680770c2884c0391b92467c7bb6500a5c84677e6481739f1",
+    "gnu_time_path": "/workspace/.prime31-tools/gnu-time/install/bin/time",
+    "gnu_time_version": "1.9",
+    "gnu_time_sha256": "c4e3d28726bb947aad8d85ce321afeea93dba03e4de738f283c434bc1e5b042d"
+  },
+  "host": {
+    "kernel": "Linux 6.18.64 x86_64 GNU/Linux",
+    "cpu_model": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "online_cpus": 5,
+    "threads_per_core": 1,
+    "memory_bytes": 18882637824,
+    "swap_bytes": 0,
+    "load_average_1m": 0.22,
+    "load_average_5m": 0.23,
+    "load_average_15m": 0.25
+  },
+  "limits": {
+    "wall_seconds": 900,
+    "kill_after_seconds": 30,
+    "virtual_memory_kib": 4194304,
+    "concurrent_solver_processes": 1
+  },
+  "pre_output_tests": {
+    "command": "python3 -B -m unittest test_schur_candidate.py",
+    "tests": 6,
+    "elapsed_seconds": 12.151,
+    "status": "PASS"
+  },
+  "solver_output_existed_at_freeze": false,
+  "pcc": "unverified"
+}

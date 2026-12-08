@@ -47,7 +47,9 @@ use crypto_lib::cryptanalysis::ic_framework::plugins::{
     PrimeAbscissaBase, PrimeBatchMitmOracle, RootfindSubtractOracle, SubtractOracle,
     SymmetrisedOracle,
 };
-use crypto_lib::cryptanalysis::ic_framework::prime_tower::{PrimeIsogenyBase, PrimeKummerBase};
+use crypto_lib::cryptanalysis::ic_framework::prime_tower::{
+    PrimeDicksonBase, PrimeIsogenyBase, PrimeKummerBase,
+};
 use crypto_lib::cryptanalysis::ic_framework::rootfind_floor::RootfindFloorOracle;
 use crypto_lib::cryptanalysis::ic_framework::rootfind_kmitm::RootfindKMitmOracle;
 use crypto_lib::cryptanalysis::ic_framework::solvers::{
@@ -106,6 +108,13 @@ pub struct BenchArgs {
     /// native operation); 0 plans for counted S.
     #[arg(long, default_value_t = 0.0)]
     pub native_weight: f64,
+    /// With `--auto`: plan the 8-lane batch walk (`walk-prime-batch-8`) on
+    /// prime curves. It is about 18% faster in row wall at 802 abscissae and
+    /// recovers the same target, but it changes the counted trial stream
+    /// (1,302,826 trials / 453 relations against 1,469,901 / 457), so it is
+    /// opt-in and never the default.
+    #[arg(long, requires = "auto")]
+    pub fast: bool,
     /// Prime-field instance of this subgroup bit length.
     #[arg(long)]
     pub bits: Option<u32>,
@@ -181,7 +190,8 @@ pub struct BenchArgs {
     /// The polynomial solver, for oracles that use one.
     #[arg(long)]
     pub solver: Option<String>,
-    /// `random` or `walk`.
+    /// Target source: `random`, `walk`, or a `walk-prime-*` variant
+    /// (`--fast` selects the 8-lane batch walk with `--auto`).
     #[arg(long, default_value = "walk")]
     pub targets: String,
     /// The relation matrix: `incremental-gauss`, `structured-gauss`,
@@ -415,6 +425,12 @@ fn listing() -> Value {
                 "plugins": [
                     {"name": "subtract", "summands": 2, "regimes": ["prime", "char2", "koblitz"],
                      "parameters": []},
+                    {"name": "subtract-mu4-fast", "summands": "2..4", "regimes": ["char2", "koblitz"],
+                     "parameters": [{"name": "m", "means": "2 through 4"}],
+                     "needs": "variable-time word-sized μ4 arithmetic; conversion and field arithmetic are unpriced"},
+                    {"name": "subtract-mu4", "summands": "2..4", "regimes": ["char2", "koblitz"],
+                     "parameters": [{"name": "m", "means": "2 through 4"}],
+                     "needs": "variable-time binary μ4 reference arithmetic; conversion and validation costs are unpriced"},
                     {"name": "subtract-binary-batch", "summands": 2, "regimes": ["char2", "koblitz"],
                      "parameters": [{"name": "block", "means": "batch size 1..4096, default 32"},
                                     {"name": "lazy", "means": "1 (default) to finish only candidate ordinates; 0 for full batch"}]},
@@ -782,6 +798,7 @@ fn run_prime(
     let multiplier = CmMultiplierBase { instance: inst };
     let hashed = HashedAffineBase { instance: inst };
     let kummer = PrimeKummerBase { instance: inst };
+    let dickson = PrimeDicksonBase { instance: inst };
     let isogeny = PrimeIsogenyBase { instance: inst };
     let base: &dyn FactorBaseBuilder<_> = match fb_name {
         "archive" => &archive,
@@ -792,10 +809,11 @@ fn run_prime(
         "cm-multiplier" => &multiplier,
         "hashed-affine" => &hashed,
         "prime-kummer" => &kummer,
+        "prime-dickson" => &dickson,
         "prime-isogeny" => &isogeny,
         other => {
             return Err(format!(
-                "factor base `{other}` is not available on a prime-field curve; try prime-abscissa, prime-interval, glv-orbit, known-log, cm-multiplier, hashed-affine, prime-kummer or prime-isogeny"
+                "factor base `{other}` is not available on a prime-field curve; try prime-abscissa, prime-interval, glv-orbit, known-log, cm-multiplier, hashed-affine, prime-kummer, prime-dickson or prime-isogeny"
             ))
         }
     };
@@ -833,10 +851,15 @@ fn run_prime(
         } else {
             RootfindKMitmOracle::new_prime(m, inst)
         };
-        let mut rootfind_gpu =
+        let mut rootfind_gpu = if or_name == "rootfind-gpu-batch-v1" {
+            crypto_lib::cryptanalysis::ic_framework::rootfind_gpu::RootfindSubtractGpuOracle::new_batch_v1(
+                m, inst,
+            )
+        } else {
             crypto_lib::cryptanalysis::ic_framework::rootfind_gpu::RootfindSubtractGpuOracle::new(
                 m, inst,
-            );
+            )
+        };
         let mut hashed = HashedTensorOracle::new();
         let mut pkm_mixed =
             crypto_lib::cryptanalysis::ic_framework::pkm_mixed::PkmMixedOracle::new(m);
@@ -858,7 +881,7 @@ fn run_prime(
             "rootfind-subtract" => &mut rootfind,
             "rootfind-floor" | "rootfind-floor-batch-v1" => &mut rootfind_floor,
             "rootfind-kmitm" | "rootfind-kmitm-batch-v1" => &mut rootfind_kmitm,
-            "rootfind-subtract-gpu" => &mut rootfind_gpu,
+            "rootfind-subtract-gpu" | "rootfind-gpu-batch-v1" => &mut rootfind_gpu,
             "hashed-tensor" => &mut hashed,
             "genroot" => &mut genroot,
             other => {
@@ -866,7 +889,8 @@ fn run_prime(
                     "oracle `{other}` is not available on a prime-field curve; try subtract, mitm, \
                      mitm-prime-batch, mitm-prime-blocked, rootfind-subtract, rootfind-floor, \
                      rootfind-floor-batch-v1, rootfind-kmitm, rootfind-kmitm-batch-v1, \
-                     rootfind-subtract-gpu, hashed-tensor, genroot, indexed-s3 or pkm-semaev"
+                     rootfind-subtract-gpu, rootfind-gpu-batch-v1, hashed-tensor, genroot, \
+                     indexed-s3 or pkm-semaev"
                 ))
             }
         };
@@ -954,6 +978,16 @@ fn run_binary(
             }
         }
         let mut subtract = SubtractOracle;
+        let mut subtract_mu4_fast = (or_name == "subtract-mu4-fast").then(|| {
+            crypto_lib::cryptanalysis::ic_framework::mu4_subtract_fast::FastMu4SubtractOracle::new(
+                inst, m,
+            )
+        });
+        let mut subtract_mu4 = (or_name == "subtract-mu4").then(|| {
+            crypto_lib::cryptanalysis::ic_framework::mu4_subtract::Mu4SubtractOracle::with_summands(
+                inst, m,
+            )
+        });
         let mut subtract_binary =
             crypto_lib::cryptanalysis::ic_framework::binary_subtract::BinarySubtractOracle::new();
         let mut mitm = MitmOracle::new(m);
@@ -990,6 +1024,8 @@ fn run_binary(
             "genroot" => &mut genroot,
             "subtract" => &mut subtract,
             "subtract-binary-batch" => &mut subtract_binary,
+            "subtract-mu4" => subtract_mu4.as_mut().expect("built above"),
+            "subtract-mu4-fast" => subtract_mu4_fast.as_mut().expect("built above"),
             "mitm" => &mut mitm,
             "mitm-frobenius" => &mut frob,
             "mitm-frobenius-counted" => &mut frob_counted,
@@ -1528,6 +1564,7 @@ pub fn run(mut args: BenchArgs, json_only: bool) -> Result<Value, String> {
             &PlanOptions {
                 max_table_bytes: args.max_table_gib * (1u64 << 30) as f64,
                 native_weight: args.native_weight,
+                fast_targets: args.fast,
                 ..PlanOptions::default()
             },
         );
@@ -1778,6 +1815,82 @@ mod tests {
     }
 
     #[test]
+    fn mu4_oracle_dispatches_through_binary_tooling() {
+        let inst = koblitz_instance(1, 11).unwrap();
+        let mut spec = PipelineSpec {
+            factor_base: "binary-subspace".into(),
+            oracle: "subtract-mu4".into(),
+            targets: Targets::Walk,
+            max_trials: 200_000,
+            seed: 7,
+            ..Default::default()
+        };
+        spec.factor_base_params.set("dimension", "5");
+        let rows = run_binary(
+            &inst,
+            &spec,
+            &bench_args(&[]),
+            &Calibration::default(),
+            Some(1.0),
+            &mut Vec::new(),
+        )
+        .unwrap();
+        assert_eq!(rows.len(), 1);
+        assert!(rows[0].verified);
+        assert!(rows[0].cost_qualification.is_some());
+        assert!(rows[0].s_over_rho.is_none());
+    }
+
+    #[test]
+    fn fast_mu4_oracle_dispatches_through_binary_tooling() {
+        let inst = koblitz_instance(1, 11).unwrap();
+        let mut spec = PipelineSpec {
+            factor_base: "binary-subspace".into(),
+            oracle: "subtract-mu4-fast".into(),
+            targets: Targets::Walk,
+            max_trials: 200_000,
+            seed: 7,
+            ..Default::default()
+        };
+        spec.factor_base_params.set("dimension", "5");
+        let rows = run_binary(
+            &inst,
+            &spec,
+            &bench_args(&[]),
+            &Calibration::default(),
+            Some(1.0),
+            &mut Vec::new(),
+        )
+        .unwrap();
+        assert_eq!(rows.len(), 1);
+        assert!(rows[0].verified);
+        assert!(rows[0].cost_qualification.is_some());
+        assert!(rows[0].s_over_rho.is_none());
+    }
+
+    #[test]
+    fn mu4_oracle_is_listed_for_binary_curves_only() {
+        let listing = listing();
+        let stage = listing["stages"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|stage| stage["stage"] == "point decomposition")
+            .unwrap();
+        let entry = stage["plugins"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|entry| entry["name"] == "subtract-mu4")
+            .unwrap();
+        assert_eq!(entry["summands"], "2..4");
+        let regimes = entry["regimes"].as_array().unwrap();
+        assert!(regimes.iter().any(|v| v == "char2"));
+        assert!(regimes.iter().any(|v| v == "koblitz"));
+        assert!(!regimes.iter().any(|v| v == "prime"));
+    }
+
+    #[test]
     fn frozen_prime_workload_rejects_alternate_curve_and_repeat_flags() {
         for extra in [
             vec!["--bits", "14"],
@@ -1998,6 +2111,27 @@ mod tests {
             label.contains("mitm[") && !label.contains("blocked"),
             "{label}"
         );
+    }
+
+    /// `--auto --fast` plans the 8-lane batch walk and still verifies.
+    #[test]
+    fn auto_fast_plans_the_batch_walk() {
+        let report = run(
+            bench_args(&["--bits", "14", "--auto", "--fast", "--repeats", "1"]),
+            true,
+        )
+        .unwrap();
+        let row = &report["rows"][0];
+        assert_eq!(row["spec"]["targets"], "WalkPrimeBatch8");
+        let label = row["label"].as_str().unwrap_or_default();
+        assert!(label.contains("walk-prime-batch-8"), "{label}");
+        assert_eq!(row["verified"], true);
+    }
+
+    /// `--fast` without `--auto` is refused: the explicit target is `--targets`.
+    #[test]
+    fn fast_requires_auto() {
+        assert!(Cli::try_parse_from(["ic-bench", "--bits", "14", "--fast"]).is_err());
     }
 
     /// `ic bench --list` names `chained-x` among the decomposition oracles,

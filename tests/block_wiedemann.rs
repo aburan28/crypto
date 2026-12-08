@@ -99,6 +99,7 @@ fn kernel_vectors_verify_for_every_block_shape() {
                             n,
                             seed,
                             extra: 8,
+                            generator: Generator::Iterative,
                         },
                     ) {
                         found = Some(r);
@@ -142,6 +143,7 @@ fn solves_nonsingular_and_consistent_singular_systems() {
                     n,
                     seed: 3,
                     extra: 8,
+                    generator: Generator::Iterative,
                 },
                 6,
             )
@@ -159,6 +161,7 @@ fn solves_nonsingular_and_consistent_singular_systems() {
                     n,
                     seed: 5,
                     extra: 8,
+                    generator: Generator::Iterative,
                 },
                 8,
             )
@@ -198,6 +201,7 @@ fn product_counts_follow_the_block_schedule() {
                 n: b,
                 seed: 1,
                 extra: 4,
+                generator: Generator::Iterative,
             },
         )
         .unwrap();
@@ -256,6 +260,7 @@ fn parallel_path_is_identical_to_serial() {
                     n,
                     seed: 7,
                     extra: 8,
+                    generator: Generator::Iterative,
                 };
                 let serial = kernel_vector(&a, p, params);
                 for threads in [1usize, 2, 4] {
@@ -269,4 +274,101 @@ fn parallel_path_is_identical_to_serial() {
             }
         }
     }
+}
+
+#[test]
+fn pm_basis_generator_matches_iterative() {
+    // PM-basis and the iterative generator are two routes to the same σ-basis:
+    // both must return a verified kernel vector, and the σ-degree of the
+    // chosen generator (an invariant of the basis) must agree.
+    let mut rng = Rng(0x5160_a515);
+    for &p in &PRIMES {
+        for &(m, n) in &[(1usize, 1usize), (2, 2), (4, 4), (2, 4)] {
+            for dead in [1usize, 2, 4] {
+                let dim = 40 + rng.below(80) as usize;
+                let a = random_matrix(&mut rng, dim, 5, dead, p);
+                let base = BwParams {
+                    m,
+                    n,
+                    seed: 11,
+                    extra: 8,
+                    generator: Generator::Iterative,
+                };
+                let pm = BwParams {
+                    generator: Generator::PmBasis,
+                    ..base
+                };
+                let (wi, si) = kernel_vector(&a, p, base).expect("iterative kernel");
+                let (wp, sp) = kernel_vector(&a, p, pm).expect("pm kernel");
+                assert!(wi.iter().any(|&t| t != 0) && a.mul_vec(&wi, p).iter().all(|&t| t == 0));
+                assert!(wp.iter().any(|&t| t != 0) && a.mul_vec(&wp, p).iter().all(|&t| t == 0));
+                assert_eq!(
+                    si.generator_degree, sp.generator_degree,
+                    "p={p} m={m} n={n} dim={dim} dead={dead}"
+                );
+                assert_eq!(si.sequence_length, sp.sequence_length);
+            }
+        }
+    }
+}
+
+#[test]
+fn pm_basis_auto_threshold_and_solve() {
+    // Auto picks the generator by sequence length; both thresholds solve.
+    let p = (1u64 << 61) - 1;
+    let mut rng = Rng(7);
+    let dim = 60;
+    let mut a = random_matrix(&mut rng, dim, 3, 0, p);
+    for (i, r) in a.rows.iter_mut().enumerate() {
+        r.push((i, 1 + rng.below(p - 1)));
+    }
+    let a = SparseMatrix::new(dim, a.rows.clone(), p).unwrap();
+    let x0: Vec<u64> = (0..dim).map(|_| rng.below(p)).collect();
+    let b = a.mul_vec(&x0, p);
+    for g in [Generator::Iterative, Generator::PmBasis, Generator::Auto] {
+        let params = BwParams {
+            m: 4,
+            n: 4,
+            seed: 3,
+            extra: 8,
+            generator: g,
+        };
+        let (x, _) = solve(&a, &b, p, params, 6).unwrap_or_else(|e| panic!("{g:?}: {e:?}"));
+        assert_eq!(x, x0, "{g:?}");
+    }
+}
+
+#[test]
+fn ntt_path_agrees_with_the_iterative_generator() {
+    // Large enough that PM-basis's matrix products cross NTT_CUTOFF, so this
+    // exercises the multi-modular NTT path end to end against the independent
+    // iterative generator.
+    let p = (1u64 << 61) - 1;
+    let mut rng = Rng(0x0ff1ce);
+    let a = random_matrix(&mut rng, 1024, 5, 2, p);
+    let base = BwParams {
+        m: 2,
+        n: 2,
+        seed: 5,
+        extra: 8,
+        generator: Generator::Iterative,
+    };
+    let (wi, si) = kernel_vector(&a, p, base).expect("iterative kernel");
+    let (wp, sp) = kernel_vector(
+        &a,
+        p,
+        BwParams {
+            generator: Generator::PmBasis,
+            ..base
+        },
+    )
+    .expect("pm kernel");
+    assert!(
+        si.sequence_length >= 1024,
+        "L={} too small to reach the NTT path",
+        si.sequence_length
+    );
+    assert!(wi.iter().any(|&t| t != 0) && a.mul_vec(&wi, p).iter().all(|&t| t == 0));
+    assert!(wp.iter().any(|&t| t != 0) && a.mul_vec(&wp, p).iter().all(|&t| t == 0));
+    assert_eq!(si.generator_degree, sp.generator_degree);
 }

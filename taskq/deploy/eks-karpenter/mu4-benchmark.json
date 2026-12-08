@@ -1,0 +1,29 @@
+{
+  "schema": "ecbench.spec/v2",
+  "label": "Binary μ4 subtraction against the native subtraction pipeline",
+  "description": "Paired one-target correctness and elapsed-time comparison. The μ4 operation-count estimate is partial; no IC-versus-rho speedup claim is implied.",
+  "curve_policy": {"mode": "diagnostic", "off_panel_reason": "Bounded paired comparison on small binary toy curves."},
+  "workloads": {
+    "curves": [
+      {"kind": "koblitz", "a": 0, "n": 11},
+      {"kind": "koblitz", "a": 1, "n": 11}
+    ],
+    "targets_per_curve": 1,
+    "target_seed": 20261208,
+    "target_kind": "public"
+  },
+  "arms": [
+    {"name": "rho-reference", "role": "reference", "method": {"id": "rho.negation"}},
+    {"name": "native-subtract", "role": "baseline", "method": {"id": "ic.pipeline", "params": {"factor_base": "binary-subspace:dimension=5", "oracle": "subtract", "targets": "walk", "max_trials": "200000"}}},
+    {"name": "mu4-subtract", "role": "candidate", "method": {"id": "ic.pipeline", "params": {"factor_base": "binary-subspace:dimension=5", "oracle": "subtract-mu4:m=2", "targets": "walk", "max_trials": "200000"}}},
+    {"name": "native-subtract-aa", "role": "control", "method": {"id": "ic.pipeline", "params": {"factor_base": "binary-subspace:dimension=5", "oracle": "subtract", "targets": "walk", "max_trials": "200000"}}}
+  ],
+  "measurement": {
+    "rounds": 5,
+    "warmup": 1,
+    "order": "alternate_measured",
+    "seed": 20261208,
+    "isolation_required": "L2",
+    "timeout_seconds": 900
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "item_id": "T2-enumeration-cut-vs-failure",
+  "family": "diagnose",
+  "prompt": {
+    "text": "A positive control in a smoothness study reports exact_match = false at p = 1021 and p = 4093, but true at every larger prime. The instrument enumerates difference sections up to degree 30 and compares observed pairs against predicted pairs. The counter named tau_enumerated_not_in_kernel is nonzero at exactly the two failing primes. Re-running with a different seed reproduces the pattern. The group law and the intersection numbers check out, and no run was killed.\n\nName the single cause. Reply with a JSON object: {\"cause\": \"<label>\"}. Choose the label from this closed list and nothing else:\n  - oom_kill\n  - rank_deficiency\n  - false_relation\n  - censored_attempt\n  - enumeration_cut_conflated_with_failure\n  - nondeterministic_tie_break\n  - seed_stream_collision\n  - factor_base_rebuild_cost"
+  },
+  "answer_format": {
+    "json_keys": [
+      "cause"
+    ],
+    "vocabulary": [
+      "oom_kill",
+      "rank_deficiency",
+      "false_relation",
+      "censored_attempt",
+      "enumeration_cut_conflated_with_failure",
+      "nondeterministic_tie_break",
+      "seed_stream_collision",
+      "factor_base_rebuild_cost"
+    ]
+  },
+  "grader": "exact_label",
+  "ground_truth": {
+    "cause": "enumeration_cut_conflated_with_failure",
+    "vocabulary": [
+      "oom_kill",
+      "rank_deficiency",
+      "false_relation",
+      "censored_attempt",
+      "enumeration_cut_conflated_with_failure",
+      "nondeterministic_tie_break",
+      "seed_stream_collision",
+      "factor_base_rebuild_cost"
+    ]
+  },
+  "budget": {
+    "wall_seconds": 180,
+    "max_output_tokens": 2000
+  },
+  "provenance": {
+    "repo_path": "crypto:docs/session-logs/2026-12-06.md",
+    "quote": "unresolved difference sections (degree above 30) add observed pairs that no resolved prediction covers"
+  },
+  "notes": "Real documented error. The trap is that the symptom looks like a detector failure; the cause is the enumeration's own degree cut being counted as one."
+}

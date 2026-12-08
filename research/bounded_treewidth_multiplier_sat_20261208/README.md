@@ -1,0 +1,37 @@
+# Bounded-treewidth multiplier synthesis
+
+Status: protocol frozen; implementation and outcomes pending.
+
+This study tests SAT as a one-time **representation synthesizer** for the
+Boolean multiplier inside prime-field tensor index calculus.  It does not use
+SAT as the per-target relation oracle.  The candidate is a deterministic,
+uniquely witnessed circuit; the existing encoder then lowers it to the strict
+Boolean tensor-network format with ordinary edges and degree-three equality
+trees.
+
+The experiment keeps two graph quantities separate:
+
+- the shared-signal primal width constrained by SAT, which is only a search
+  restriction; and
+- the width of the strict canonical BTN after equality-tree lowering, which is
+  the admission quantity.
+
+An UNSAT proof closes only one finite cell of the frozen circuit grammar.  A
+SAT circuit is useful only after exhaustive semantic replay, independent graph
+reconstruction, explicit elimination-order verification, held-out scaling and
+eventual composition into the complete relation network.  No outcome or
+performance claim exists yet. `[pcc:unverified]`
+
+Files:
+
+- [`PROTOCOL.md`](PROTOCOL.md) — frozen hypotheses, cells, controls and stop
+  rules.
+- [`SEEDS.json`](SEEDS.json) — pre-outcome deterministic stream custody.
+- [`synthesis-flow.svg`](synthesis-flow.svg) — editable decision flow source.
+- [`synthesis-flow.png`](synthesis-flow.png) — rendered decision flow used by
+  the Markdown and PDF reports.
+- `PROTOCOL.pdf` — rendered copy of the protocol (generated from the files
+  above).
+
+The user requested Git-only custody for this lane.  No object-storage call is
+part of the protocol.

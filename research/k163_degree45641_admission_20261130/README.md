@@ -150,13 +150,16 @@ therefore reported.
 1. Reimplement the construction independently (PARI/Magma/Sage or a disjoint
    Rust field backend) and compare both endpoints, the mapped generator and
    both signed compositions.
-2. Bind the concrete retained-point order, Frobenius scalar action, and all
-   22,820 kernel abscissae to the reported Hasse aggregates in Lean. The
-   endpoint equation, three signed point-evaluation formulas, source-side
-   equality `dual(forward(G)) = [45641]G`, and endpoint-side equality
-   `forward(dual(forward(G))) = [45641]forward(G)` are now checked. The full
-   kernel-to-aggregate and arbitrary-input additive-homomorphism obligations
-   remain open.
+2. Bind the concrete retained-point order and Frobenius scalar action, then
+   bind the resulting 1,141 degree-20 orbit factors and degree-22,820 kernel
+   polynomial to the reported Hasse aggregates in Lean.
+   The generic theorem now proves that the producer's literal three-register
+   fold equals `h^[j](x)/h(x)` for `j = 1, 2, 3`; the endpoint equation, three
+   signed point-evaluation formulas, source-side equality
+   `dual(forward(G)) = [45641]G`, and endpoint-side equality
+   `forward(dual(forward(G))) = [45641]forward(G)` are also checked. The
+   concrete retained-line-to-polynomial identity, its exported evaluations,
+   and arbitrary-input additive-homomorphism obligation remain open.
 3. Run repeated, interleaved native-versus-endpoint scalar arithmetic and
    matched ECDLP controls with setup, map, recovery and verification charged.
 4. Only an endpoint arithmetic or solver reduction surviving that complete
@@ -210,8 +213,27 @@ discriminant and nonzero `a6` are also explicit. The local 2,139-job target
 passed; both final theorems use only
 `[propext, Classical.choice, Quot.sound]`. [pcc:unverified]
 
-This is a concrete source-composition certificate, not yet a full formal
-isogeny: Lean does not yet derive the three aggregate values from every kernel
-abscissa or prove that the evaluator is an additive homomorphism on arbitrary
-inputs.
+CryptoLean revision `d2ff008` adds
+`producerInverseAggregates_eq_hasseDeriv_div`. It proves, over an arbitrary
+field and finite root list, that the producer's literal left fold
+
+`e1 += z; e2 += old_e1*z; e3 += old_e2*z`, with `z = 1/(x+x_i)`,
+
+equals `h^[1](x)/h(x)`, `h^[2](x)/h(x)`, and `h^[3](x)/h(x)` for
+`h(T) = product_i (T+x_i)`, provided the input is not a listed root. Lean also
+proves adjacent updates commute, so traversal order is immaterial. The
+same revision proves that 7,196 has exact signed period 20 modulo 45,641 and
+that `22,820 = 1,141 * 20`. These facts justify a 1,141-factor orbit
+certificate once the concrete retained-line Frobenius action is bound; they
+do not establish that action by themselves. The 2,096-job target passed; the
+source SHA-256 is
+`9d66bb242447bb2da0e3f84673c078502e3483e9d1e4d550fcffb568dcd16f80`,
+and the public theorem uses only
+`[propext, Classical.choice, Quot.sound]`. [pcc:unverified]
+
+This is a concrete composition certificate plus a generic aggregate bridge,
+not yet a full formal isogeny: Lean does not yet certify that the concrete
+degree-22,820 polynomial is exactly the retained kernel product, check its
+three exported evaluations, or prove that the evaluator is an additive
+homomorphism on arbitrary inputs.
 [pcc:unverified]
