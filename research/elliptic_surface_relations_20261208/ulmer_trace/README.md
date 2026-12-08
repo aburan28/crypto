@@ -45,3 +45,6 @@ orbit at A and A+T, where T=(0,0). The last output column indicates
 whether the generator multiplier changes under this shift. The replay
 checks that the new multiplier is the inverse of the original and that
 both agree with translating the weighted product by one generator step.
+It also evaluates a tangent-line control against a direct Miller loop.
+The two evaluations agree up to a constant, and every fully reduced
+generator ratio is the identity.

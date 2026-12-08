@@ -37,16 +37,19 @@ struct Curve {
  Field f; F a2,a4;
  Point neg(Point a)const{if(!a.infinity)a.y=f.neg(a.y);return a;}
  bool on(Point u)const{return u.infinity||f.mul(u.y,u.y)==f.mul(u.x,f.add(f.mul(u.x,f.add(u.x,a2)),a4));}
- Point add(Point a,Point b)const{
-  if(a.infinity)return b;
-  if(b.infinity)return a;
-  if(a.x==b.x&&f.add(a.y,b.y)==f.of(0))return {};
+ F slope(Point a,Point b)const{
   F top,bot;
   if(a.x==b.x){assert(a.y==b.y);
    top=f.add(f.add(f.mul(f.of(3),f.mul(a.x,a.x)),f.mul(f.of(2),f.mul(a2,a.x))),a4);
    bot=f.mul(f.of(2),a.y);
   }else{top=f.sub(b.y,a.y);bot=f.sub(b.x,a.x);}
-  const F s=f.mul(top,f.inv(bot)),x=f.sub(f.sub(f.sub(f.mul(s,s),a2),a.x),b.x);
+  return f.mul(top,f.inv(bot));
+ }
+ Point add(Point a,Point b)const{
+  if(a.infinity)return b;
+  if(b.infinity)return a;
+  if(a.x==b.x&&f.add(a.y,b.y)==f.of(0))return {};
+  const F s=slope(a,b),x=f.sub(f.sub(f.sub(f.mul(s,s),a2),a.x),b.x);
   return {x,f.sub(f.mul(s,f.sub(a.x,x)),a.y),false};
  }
  Point mul(Point a,int n)const{Point r;while(n){if(n&1)r=add(r,a);n>>=1;if(n)a=add(a,a);}return r;}
@@ -209,6 +212,63 @@ F weighted_multiplier(const Curve& curve, const Point& calibration,
     return multiplier;
 }
 
+F line_quotient(const Curve& curve, const Point& left, const Point& right,
+                const Point& sum, const Point& at) {
+    const Field& field = curve.f;
+    if (left.infinity || right.infinity) return field.of(1);
+    const F offset = field.sub(at.x, left.x);
+    if (sum.infinity) return offset;
+    const F line = field.sub(field.sub(at.y, left.y),
+                             field.mul(curve.slope(left, right), offset));
+    return field.mul(line, field.inv(field.sub(at.x, sum.x)));
+}
+
+F miller(const Curve& curve, const Point& generator, int order, const Point& at) {
+    const Field& field = curve.f;
+    F value = field.of(1);
+    Point accumulated;
+    int bit = 1;
+    while (bit <= order / 2) bit *= 2;
+    for (; bit != 0; bit /= 2) {
+        const Point doubled = curve.add(accumulated, accumulated);
+        value = field.mul(field.mul(value, value),
+                          line_quotient(curve, accumulated, accumulated, doubled, at));
+        accumulated = doubled;
+        if (order & bit) {
+            const Point sum = curve.add(accumulated, generator);
+            value = field.mul(value, line_quotient(curve, accumulated, generator, sum, at));
+            accumulated = sum;
+        }
+    }
+    assert(accumulated.infinity);
+    return value;
+}
+
+void check_unramified_control(const Curve& curve, const Point& calibration,
+                               const Point& generator, int order) {
+    const Field& field = curve.f;
+    const Point doubled = curve.add(generator, generator);
+    std::vector<F> values;
+    values.reserve(order);
+    Point marked = calibration;
+    for (int j = 0; j < order; ++j) {
+        values.push_back(line_quotient(curve, generator, generator, doubled, curve.neg(marked)));
+        marked = curve.add(marked, generator);
+    }
+    assert(marked == calibration);
+    F weighted = field.of(1), translated = field.of(1);
+    for (int j = 0; j < order; ++j) {
+        weighted = field.mul(weighted, field.pow(values[j], j));
+        translated = field.mul(translated, field.pow(values[(j + 1) % order], j));
+    }
+    const Point opposite = curve.neg(generator);
+    const F original_miller = miller(curve, opposite, order, calibration);
+    const F shifted_miller = miller(curve, opposite, order, curve.add(calibration, generator));
+    assert(field.mul(weighted, original_miller) == field.mul(translated, shifted_miller));
+    const F ratio = field.mul(translated, field.inv(weighted));
+    assert(field.pow(ratio, (field.q - 1) / order) == field.of(1));
+}
+
 enum class TorsionMode { active, inactive, compare, weighted };
 
 int replay_torsion(TorsionMode mode){
@@ -264,6 +324,7 @@ int replay_torsion(TorsionMode mode){
     if(E.fr(E.fr(A))==E.add(signed_mark,T))break;
    }
    if (weighted) {
+    check_unramified_control(E, A, G, r);
     const Point translated = E.add(A, T);
     assert(E.fr(E.fr(translated)) == E.add(translated, T));
     const F multiplier = weighted_multiplier(E, A, G, r, d / r);
@@ -310,7 +371,8 @@ int replay_torsion(TorsionMode mode){
             << marking_trials << '/' << direct_trials << '/' << nonresidue_trials << '\n';
  } else if (weighted) {
   std::cerr << cases << " fibers, " << runs << " calibrations, "
-            << runs - zero_generator << " multipliers changed by the two-torsion shift\n";
+            << runs - zero_generator << " multipliers changed by the two-torsion shift, "
+            << runs << " trivial reduced multipliers in the Miller control\n";
  } else {
   std::cerr<<cases<<" fibers, "<<runs<<" calibrations, "
            <<zero_generator<<" identity components\n";

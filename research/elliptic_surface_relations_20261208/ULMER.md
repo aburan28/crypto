@@ -135,6 +135,44 @@ representing the same class has pole degree at least
 bound on a rational representation. It leaves the evaluation cost of
 other representations open.
 
+### When a different marking function has a Miller divisor
+
+Let f be any nonzero rational function on E over F_(p⁴), and let
+W_f(X)=∏_(j=0)^(r−1) f(X+jG)^j. On divisor coefficients, write τ for
+pullback by X↦X+G and D=∑_j jτ^j. Over F_r,
+D=−τ(τ−1)^(r−2) in F_r[τ]/(τ^r−1). Each geometric point orbit has length
+r. On one orbit, write its coefficients for div(f) as n_i at P−iG.
+Then D kills these coefficients modulo r exactly when
+∑_i n_i=∑_i i n_i=0 modulo r. These are the value and derivative of
+∑_i n_iτ^i at τ=1. This gives a criterion for div(W_f) to be divisible
+by r on every orbit.
+
+Suppose the criterion holds, and write B=div(W_f)/r. Set S_P=∑_i n_i
+on each orbit with representative P. The coefficient sum of B on
+this orbit is (r−1)S_P/2, so the group sum of B modulo H is the class
+of ((r−1)/2)∑_P [S_P]P. Because div(f) is principal, its group sum is
+zero. The first-moment condition makes the contribution along G on
+every orbit vanish in that sum, hence ∑_P [S_P]P=O. The class of B is
+therefore a point R∈H.
+
+It follows that W_f is a constant times a Miller function f_(r,R) times
+an r-th power. The fully reduced generator ratio
+(W_f(X+G)/W_f(X))^((p⁴−1)/r) is the reduced Tate pairing of R and G.
+Its value is 1. Both inputs are rational over F_p, so a degree-zero
+divisor representing G can be chosen over F_p disjoint from R and O.
+Its Miller evaluation lies in F_p*, which the reduction exponent kills.
+Where the unreduced ratio belongs to the norm-one torus, reduction by
+(p²+1)/r has the same triviality because p²−1 is coprime to r.
+
+The control uses the tangent-line quotient g_(G,G)(−X) with divisor
+−(τ−1)²[O]. Since D(τ−1)=r−∑_j τ^j over the integers, W_f has divisor
+r[O]−r[−G]. On each of the 304 calibrations, the orbit product matched
+the inverse Miller function, up to a constant verified at X and X+G.
+Every fully reduced generator ratio was 1. Thus all functions in this
+weighted construction that pass the divisor criterion lose the generator
+signal on the stated family. Other constructions and other reductions
+are outside this argument.
+
 No result here compares an ECDLP solver with a generic square-root
 baseline. The remaining obligation is to obtain independent scalar
 constraints or a different correspondence that preserves the subgroup
