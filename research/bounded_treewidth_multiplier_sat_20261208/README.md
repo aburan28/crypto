@@ -100,6 +100,9 @@ Files:
   — source-only exhaustive relocation generator, frozen-anchor replay, exact
   rank-off screen/full-rank certification engine and mutation controls; the
   registered rescue command has not been invoked.
+- [`binary_factor_role_transfer/payload_relocation/PRECALL.json`](binary_factor_role_transfer/payload_relocation/PRECALL.json)
+  — pre-outcome binding of the merged source, byte-identical release rebuild,
+  preserved replay runners and exactly two fresh local output paths.
 - [`SEEDS.json`](SEEDS.json) — pre-outcome deterministic stream custody.
 - [`toolchain/`](toolchain/) — pre-call source/build receipt, exact solver and
   proof-checker executables, hashes, rebuild script and licenses.
