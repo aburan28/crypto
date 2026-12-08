@@ -18,6 +18,7 @@ use std::process::Command;
 use std::time::Instant;
 
 const CANDIDATE_SCHEMA: &str = "isogeny-labs/btms1-candidate/v1";
+const BINARY_FACTORIZATION_PANEL_SCHEMA: &str = "isogeny-labs/btms1-binary-factorization-panel/v1";
 const CARRY_ALIAS_AUDIT_SCHEMA: &str = "isogeny-labs/btms1-carry-alias-audit/v1";
 const CIRCUIT_BLOCKER_SCHEMA: &str = "isogeny-labs/btms1-circuit-blocker/v1";
 const ENUMERATION_SCHEMA: &str = "isogeny-labs/btms1-enumeration/v1";
@@ -327,6 +328,172 @@ struct HighCarryAuditReport {
     factorized_strict_report: StrictReport,
     factorized_strict_table_operations_exact: String,
     factorized_score_versus_baseline: &'static str,
+}
+
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+enum PanelPairChoice {
+    AbThenC,
+    AcThenB,
+    BcThenA,
+}
+
+impl PanelPairChoice {
+    const ALL: [Self; 3] = [Self::AbThenC, Self::AcThenB, Self::BcThenA];
+
+    fn indices(self) -> ((usize, usize), usize) {
+        match self {
+            Self::AbThenC => ((0, 1), 2),
+            Self::AcThenB => ((0, 2), 1),
+            Self::BcThenA => ((1, 2), 0),
+        }
+    }
+
+    fn label(self) -> &'static str {
+        match self {
+            Self::AbThenC => "AB_C",
+            Self::AcThenB => "AC_B",
+            Self::BcThenA => "BC_A",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+enum PanelMajorityTemplate {
+    Mux,
+    SumOfProducts,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+struct PanelXorRewrite {
+    site: usize,
+    pair: PanelPairChoice,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+struct PanelMajorityRewrite {
+    site: usize,
+    template: PanelMajorityTemplate,
+    association: PanelPairChoice,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+struct PanelConfiguration {
+    index: usize,
+    label: String,
+    xor_rewrites: Vec<PanelXorRewrite>,
+    majority_rewrite: Option<PanelMajorityRewrite>,
+    added_gates: usize,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct PanelTemplateTruthControl {
+    template: PanelMajorityTemplate,
+    instances: usize,
+    assignments_per_instance: usize,
+    failures: usize,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct PanelXorTruthControl {
+    template: &'static str,
+    instances: usize,
+    assignments_per_instance: usize,
+    failures: usize,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct PanelMutationControl {
+    template: &'static str,
+    configuration_index: usize,
+    output_gate_slot: usize,
+    original_op: GateOp,
+    mutant_op: GateOp,
+    source_candidate_sha256: String,
+    mutant_candidate_sha256: String,
+    first_counterexample: Counterexample,
+    detected: bool,
+    artifact: String,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct PanelConfigurationRecord {
+    configuration: PanelConfiguration,
+    candidate_sha256: String,
+    unique_candidate_index: usize,
+    semantic_equivalent: bool,
+    multiplication_replay: bool,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct PanelCandidateRecord {
+    candidate_sha256: String,
+    configuration_indices: Vec<usize>,
+    strict_report: StrictReport,
+    strict_table_operations_exact: String,
+    score_versus_baseline: &'static str,
+}
+
+#[derive(Debug, Serialize)]
+struct BinaryFactorizationPanelReport {
+    schema: &'static str,
+    operand_bits: usize,
+    slot_limit: usize,
+    labeled_configurations: usize,
+    unique_candidates: usize,
+    exhaustive_assignments: u64,
+    xor_sites: Vec<usize>,
+    majority_sites: Vec<usize>,
+    xor_truth_control: PanelXorTruthControl,
+    majority_truth_controls: Vec<PanelTemplateTruthControl>,
+    mutation_controls: Vec<PanelMutationControl>,
+    semantic_equivalent_configurations: usize,
+    multiplication_replay_configurations: usize,
+    baseline_candidate_sha256: String,
+    baseline_strict_report: StrictReport,
+    baseline_strict_table_operations_exact: String,
+    configurations: Vec<PanelConfigurationRecord>,
+    candidates: Vec<PanelCandidateRecord>,
+    best_candidate_sha256: String,
+    best_configuration_indices: Vec<usize>,
+    best_strict_report: StrictReport,
+    best_strict_table_operations_exact: String,
+    best_score_versus_baseline: &'static str,
+    verdict: &'static str,
+}
+
+#[derive(Clone, Debug)]
+struct AppliedPanelRewrite {
+    template: &'static str,
+    output_gate_slot: usize,
+}
+
+#[derive(Clone, Debug)]
+struct BuiltPanelCandidate {
+    candidate: Candidate,
+    applied_rewrites: Vec<AppliedPanelRewrite>,
+}
+
+#[derive(Clone, Debug)]
+struct PanelBaseline {
+    candidate: Candidate,
+    core_slots: usize,
+    xor_sites: Vec<usize>,
+    majority_sites: Vec<usize>,
+}
+
+#[derive(Clone, Debug)]
+struct PanelMutationEvidence {
+    control: PanelMutationControl,
+    mutant: Candidate,
+}
+
+#[derive(Clone, Debug)]
+struct UniquePanelCandidate {
+    sha256: String,
+    candidate: Candidate,
+    configuration_indices: Vec<usize>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -1339,6 +1506,504 @@ fn registered_high_carry_control(
         .map(|row| (row, operand_bits - 1))
         .collect::<BTreeSet<_>>();
     registered_control_with_factor_sites(operand_bits, &factor_sites)
+}
+
+fn panel_configurations() -> Vec<PanelConfiguration> {
+    let mut configurations = Vec::with_capacity(163);
+
+    for first in 0..4usize {
+        for second in 0..4usize {
+            for third in 0..4usize {
+                let states = [first, second, third];
+                let xor_rewrites = states
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(site, state)| {
+                        (*state > 0).then(|| PanelXorRewrite {
+                            site,
+                            pair: PanelPairChoice::ALL[*state - 1],
+                        })
+                    })
+                    .collect::<Vec<_>>();
+                let label = if xor_rewrites.is_empty() {
+                    "BASELINE".to_owned()
+                } else {
+                    xor_rewrites
+                        .iter()
+                        .map(|rewrite| format!("X{}={}", rewrite.site, rewrite.pair.label()))
+                        .collect::<Vec<_>>()
+                        .join("+")
+                };
+                configurations.push(PanelConfiguration {
+                    index: configurations.len(),
+                    label,
+                    added_gates: xor_rewrites.len(),
+                    xor_rewrites,
+                    majority_rewrite: None,
+                });
+            }
+        }
+    }
+
+    for majority_site in 0..3usize {
+        for majority_pair in PanelPairChoice::ALL {
+            for xor_option in 0..10usize {
+                let xor_rewrites = if xor_option == 0 {
+                    Vec::new()
+                } else {
+                    vec![PanelXorRewrite {
+                        site: (xor_option - 1) / 3,
+                        pair: PanelPairChoice::ALL[(xor_option - 1) % 3],
+                    }]
+                };
+                let majority_rewrite = PanelMajorityRewrite {
+                    site: majority_site,
+                    template: PanelMajorityTemplate::Mux,
+                    association: majority_pair,
+                };
+                let mut label = format!("M{majority_site}={}", majority_pair.label());
+                if let Some(rewrite) = xor_rewrites.first() {
+                    label.push_str(&format!("+X{}={}", rewrite.site, rewrite.pair.label()));
+                }
+                configurations.push(PanelConfiguration {
+                    index: configurations.len(),
+                    label,
+                    added_gates: 3 + xor_rewrites.len(),
+                    xor_rewrites,
+                    majority_rewrite: Some(majority_rewrite),
+                });
+            }
+        }
+    }
+
+    for majority_site in 0..3usize {
+        for association in PanelPairChoice::ALL {
+            configurations.push(PanelConfiguration {
+                index: configurations.len(),
+                label: format!("S{majority_site}={}", association.label()),
+                xor_rewrites: Vec::new(),
+                majority_rewrite: Some(PanelMajorityRewrite {
+                    site: majority_site,
+                    template: PanelMajorityTemplate::SumOfProducts,
+                    association,
+                }),
+                added_gates: 4,
+            });
+        }
+    }
+
+    debug_assert_eq!(configurations.len(), 163);
+    configurations
+}
+
+fn panel_truth_controls() -> (PanelXorTruthControl, Vec<PanelTemplateTruthControl>) {
+    let mut xor_failures = 0usize;
+    let mut mux_failures = 0usize;
+    let mut sum_of_products_failures = 0usize;
+    for pair in PanelPairChoice::ALL {
+        let ((left, right), remaining) = pair.indices();
+        for assignment in 0..8usize {
+            let inputs = [
+                assignment & 1 != 0,
+                assignment & 2 != 0,
+                assignment & 4 != 0,
+            ];
+            let xor_expected = inputs[0] ^ inputs[1] ^ inputs[2];
+            let xor_actual = (inputs[left] ^ inputs[right]) ^ inputs[remaining];
+            xor_failures += usize::from(xor_actual != xor_expected);
+
+            let majority_expected = inputs.iter().filter(|value| **value).count() >= 2;
+            let pair_xor = inputs[left] ^ inputs[right];
+            let pair_and = inputs[left] & inputs[right];
+            let mux_actual = pair_and | (inputs[remaining] & pair_xor);
+            mux_failures += usize::from(mux_actual != majority_expected);
+
+            let products = [
+                inputs[0] & inputs[1],
+                inputs[0] & inputs[2],
+                inputs[1] & inputs[2],
+            ];
+            let sum_of_products_actual = (products[left] | products[right]) | products[remaining];
+            sum_of_products_failures += usize::from(sum_of_products_actual != majority_expected);
+        }
+    }
+    (
+        PanelXorTruthControl {
+            template: "XOR_ASSOCIATION",
+            instances: 3,
+            assignments_per_instance: 8,
+            failures: xor_failures,
+        },
+        vec![
+            PanelTemplateTruthControl {
+                template: PanelMajorityTemplate::Mux,
+                instances: 3,
+                assignments_per_instance: 8,
+                failures: mux_failures,
+            },
+            PanelTemplateTruthControl {
+                template: PanelMajorityTemplate::SumOfProducts,
+                instances: 3,
+                assignments_per_instance: 8,
+                failures: sum_of_products_failures,
+            },
+        ],
+    )
+}
+
+fn panel_baseline() -> Result<PanelBaseline, String> {
+    let raw = registered_control(3)?;
+    let (candidate, _) = raw.semantic_normalization()?;
+    if candidate.slots.len() != 25 {
+        return Err("binary-factor panel slot limit".to_owned());
+    }
+    let core_slots = candidate
+        .slots
+        .iter()
+        .position(|gate| gate.op.is_constant())
+        .unwrap_or(candidate.slots.len());
+    if core_slots != 21
+        || candidate.slots[..core_slots]
+            .iter()
+            .any(|gate| gate.op.is_constant())
+        || candidate.slots[core_slots..]
+            .iter()
+            .any(|gate| gate.op != GateOp::Const0 || !gate.inputs.is_empty())
+    {
+        return Err("binary-factor panel canonical padding".to_owned());
+    }
+    let xor_sites = candidate.slots[..core_slots]
+        .iter()
+        .enumerate()
+        .filter_map(|(slot, gate)| (gate.op == GateOp::Xor3).then_some(slot))
+        .collect::<Vec<_>>();
+    let majority_sites = candidate.slots[..core_slots]
+        .iter()
+        .enumerate()
+        .filter_map(|(slot, gate)| (gate.op == GateOp::Maj3).then_some(slot))
+        .collect::<Vec<_>>();
+    if xor_sites.len() != 3 || majority_sites.len() != 3 {
+        return Err("binary-factor panel ternary site count".to_owned());
+    }
+    if candidate
+        .slots
+        .iter()
+        .filter(|gate| !gate.op.is_constant())
+        .count()
+        != 21
+    {
+        return Err("binary-factor panel live gate count".to_owned());
+    }
+    candidate.validate()?;
+    if candidate.first_counterexample()?.is_some() {
+        return Err("binary-factor panel baseline multiplication".to_owned());
+    }
+    Ok(PanelBaseline {
+        candidate,
+        core_slots,
+        xor_sites,
+        majority_sites,
+    })
+}
+
+fn panel_pair_sources(
+    inputs: &[Source],
+    pair: PanelPairChoice,
+) -> Result<(Source, Source, Source), String> {
+    if inputs.len() != 3 {
+        return Err("binary-factor panel ternary input count".to_owned());
+    }
+    let ((left, right), remaining) = pair.indices();
+    Ok((
+        inputs[left].clone(),
+        inputs[right].clone(),
+        inputs[remaining].clone(),
+    ))
+}
+
+fn emit_panel_xor(
+    slots: &mut Vec<Gate>,
+    inputs: &[Source],
+    pair: PanelPairChoice,
+) -> Result<Source, String> {
+    let (left, right, remaining) = panel_pair_sources(inputs, pair)?;
+    let inner = push_gate(slots, GateOp::Xor2, vec![left, right]);
+    Ok(push_gate(slots, GateOp::Xor2, vec![inner, remaining]))
+}
+
+fn emit_panel_mux_majority(
+    slots: &mut Vec<Gate>,
+    inputs: &[Source],
+    pair: PanelPairChoice,
+) -> Result<Source, String> {
+    let (left, right, remaining) = panel_pair_sources(inputs, pair)?;
+    let pair_xor = push_gate(slots, GateOp::Xor2, vec![left.clone(), right.clone()]);
+    let pair_and = push_gate(slots, GateOp::And2, vec![left, right]);
+    let selected = push_gate(slots, GateOp::And2, vec![remaining, pair_xor]);
+    Ok(push_gate(slots, GateOp::Or2, vec![pair_and, selected]))
+}
+
+fn emit_panel_sum_of_products_majority(
+    slots: &mut Vec<Gate>,
+    inputs: &[Source],
+    association: PanelPairChoice,
+) -> Result<Source, String> {
+    if inputs.len() != 3 {
+        return Err("binary-factor panel ternary input count".to_owned());
+    }
+    let products = [
+        push_gate(
+            slots,
+            GateOp::And2,
+            vec![inputs[0].clone(), inputs[1].clone()],
+        ),
+        push_gate(
+            slots,
+            GateOp::And2,
+            vec![inputs[0].clone(), inputs[2].clone()],
+        ),
+        push_gate(
+            slots,
+            GateOp::And2,
+            vec![inputs[1].clone(), inputs[2].clone()],
+        ),
+    ];
+    let ((left, right), remaining) = association.indices();
+    let inner = push_gate(
+        slots,
+        GateOp::Or2,
+        vec![products[left].clone(), products[right].clone()],
+    );
+    Ok(push_gate(
+        slots,
+        GateOp::Or2,
+        vec![inner, products[remaining].clone()],
+    ))
+}
+
+fn panel_output_slot(source: &Source) -> Result<usize, String> {
+    match source {
+        Source::Gate { slot } => Ok(*slot),
+        _ => Err("binary-factor panel replacement output".to_owned()),
+    }
+}
+
+fn build_panel_candidate(
+    baseline: &PanelBaseline,
+    configuration: &PanelConfiguration,
+) -> Result<BuiltPanelCandidate, String> {
+    let mut xor_by_slot = BTreeMap::new();
+    for rewrite in &configuration.xor_rewrites {
+        let original_slot = *baseline
+            .xor_sites
+            .get(rewrite.site)
+            .ok_or_else(|| "binary-factor panel XOR site range".to_owned())?;
+        if xor_by_slot.insert(original_slot, rewrite.pair).is_some() {
+            return Err("binary-factor panel duplicate XOR site".to_owned());
+        }
+    }
+    let majority_by_slot = configuration
+        .majority_rewrite
+        .as_ref()
+        .map(|rewrite| {
+            baseline
+                .majority_sites
+                .get(rewrite.site)
+                .copied()
+                .ok_or_else(|| "binary-factor panel majority site range".to_owned())
+                .map(|slot| (slot, rewrite))
+        })
+        .transpose()?;
+
+    let slot_limit = gate_slots(3)?;
+    let mut slots = Vec::with_capacity(slot_limit);
+    let mut replacements = Vec::with_capacity(baseline.core_slots);
+    let mut applied_rewrites = Vec::new();
+    for (original_slot, gate) in baseline.candidate.slots[..baseline.core_slots]
+        .iter()
+        .enumerate()
+    {
+        let inputs = gate
+            .inputs
+            .iter()
+            .map(|source| remap_gate_source(source, &replacements))
+            .collect::<Result<Vec<_>, _>>()?;
+        let replacement = if let Some(pair) = xor_by_slot.get(&original_slot) {
+            if gate.op != GateOp::Xor3 {
+                return Err("binary-factor panel XOR rewrite operation".to_owned());
+            }
+            let output = emit_panel_xor(&mut slots, &inputs, *pair)?;
+            applied_rewrites.push(AppliedPanelRewrite {
+                template: "XOR_ASSOCIATION",
+                output_gate_slot: panel_output_slot(&output)?,
+            });
+            output
+        } else if let Some((majority_slot, rewrite)) = majority_by_slot {
+            if majority_slot == original_slot {
+                if gate.op != GateOp::Maj3 {
+                    return Err("binary-factor panel majority rewrite operation".to_owned());
+                }
+                let (template, output) = match rewrite.template {
+                    PanelMajorityTemplate::Mux => (
+                        "MAJORITY_MUX",
+                        emit_panel_mux_majority(&mut slots, &inputs, rewrite.association)?,
+                    ),
+                    PanelMajorityTemplate::SumOfProducts => (
+                        "MAJORITY_SUM_OF_PRODUCTS",
+                        emit_panel_sum_of_products_majority(
+                            &mut slots,
+                            &inputs,
+                            rewrite.association,
+                        )?,
+                    ),
+                };
+                applied_rewrites.push(AppliedPanelRewrite {
+                    template,
+                    output_gate_slot: panel_output_slot(&output)?,
+                });
+                output
+            } else {
+                push_gate(&mut slots, gate.op, inputs)
+            }
+        } else {
+            push_gate(&mut slots, gate.op, inputs)
+        };
+        replacements.push(replacement);
+    }
+    let outputs = baseline
+        .candidate
+        .outputs
+        .iter()
+        .map(|source| remap_gate_source(source, &replacements))
+        .collect::<Result<Vec<_>, _>>()?;
+    let added_gates = slots
+        .len()
+        .checked_sub(baseline.core_slots)
+        .ok_or_else(|| "binary-factor panel gate accounting".to_owned())?;
+    if added_gates != configuration.added_gates || slots.len() > slot_limit {
+        return Err("binary-factor panel added-gate budget".to_owned());
+    }
+    while slots.len() < slot_limit {
+        slots.push(Gate {
+            op: GateOp::Const0,
+            inputs: Vec::new(),
+        });
+    }
+    let mut candidate = Candidate {
+        schema: CANDIDATE_SCHEMA.into(),
+        operand_bits: 3,
+        slots,
+        outputs,
+        shared_order: Vec::new(),
+        constrained_assignments: baseline.candidate.constrained_assignments.clone(),
+        cnf_sha256: None,
+        model_literals: Vec::new(),
+    };
+    let graph = candidate.shared_graph()?;
+    candidate.shared_order = eliminate_best_of(&graph, Heuristic::MinFill, 64).order;
+    candidate.validate()?;
+    Ok(BuiltPanelCandidate {
+        candidate,
+        applied_rewrites,
+    })
+}
+
+fn panel_candidate_bytes(candidate: &Candidate) -> Result<Vec<u8>, String> {
+    serde_json::to_vec_pretty(candidate).map_err(|error| error.to_string())
+}
+
+fn panel_score_label(candidate: &StrictReport, baseline: &StrictReport) -> &'static str {
+    match compare_strict_costs(candidate, baseline) {
+        Ordering::Less => "BETTER",
+        Ordering::Equal => "EQUAL",
+        Ordering::Greater => "WORSE",
+    }
+}
+
+fn panel_mutation_evidence(
+    baseline: &PanelBaseline,
+    configurations: &[PanelConfiguration],
+) -> Result<Vec<PanelMutationEvidence>, String> {
+    let fixed = [
+        (
+            "XOR_ASSOCIATION",
+            configurations.iter().find(|configuration| {
+                configuration.majority_rewrite.is_none() && configuration.xor_rewrites.len() == 1
+            }),
+            "mutations/xor-association-mutant.json",
+        ),
+        (
+            "MAJORITY_MUX",
+            configurations.iter().find(|configuration| {
+                configuration.xor_rewrites.is_empty()
+                    && matches!(
+                        configuration.majority_rewrite,
+                        Some(PanelMajorityRewrite {
+                            template: PanelMajorityTemplate::Mux,
+                            ..
+                        })
+                    )
+            }),
+            "mutations/majority-mux-mutant.json",
+        ),
+        (
+            "MAJORITY_SUM_OF_PRODUCTS",
+            configurations.iter().find(|configuration| {
+                configuration.xor_rewrites.is_empty()
+                    && matches!(
+                        configuration.majority_rewrite,
+                        Some(PanelMajorityRewrite {
+                            template: PanelMajorityTemplate::SumOfProducts,
+                            ..
+                        })
+                    )
+            }),
+            "mutations/majority-sum-of-products-mutant.json",
+        ),
+    ];
+    let mut evidence = Vec::with_capacity(fixed.len());
+    for (template, configuration, artifact) in fixed {
+        let configuration = configuration
+            .ok_or_else(|| "binary-factor panel fixed mutation configuration".to_owned())?;
+        let built = build_panel_candidate(baseline, configuration)?;
+        let applied = built
+            .applied_rewrites
+            .iter()
+            .find(|rewrite| rewrite.template == template)
+            .ok_or_else(|| "binary-factor panel mutation rewrite output".to_owned())?;
+        let mut mutant = built.candidate.clone();
+        let gate = mutant
+            .slots
+            .get_mut(applied.output_gate_slot)
+            .ok_or_else(|| "binary-factor panel mutation gate range".to_owned())?;
+        let original_op = gate.op;
+        if !matches!(original_op, GateOp::Xor2 | GateOp::Or2) || gate.inputs.len() != 2 {
+            return Err("binary-factor panel mutation gate shape".to_owned());
+        }
+        gate.op = GateOp::And2;
+        mutant.validate()?;
+        let first_counterexample = mutant
+            .first_counterexample()?
+            .ok_or_else(|| "binary-factor panel mutation not detected".to_owned())?;
+        let source_candidate_sha256 = hex_digest(&panel_candidate_bytes(&built.candidate)?);
+        let mutant_candidate_sha256 = hex_digest(&panel_candidate_bytes(&mutant)?);
+        evidence.push(PanelMutationEvidence {
+            control: PanelMutationControl {
+                template,
+                configuration_index: configuration.index,
+                output_gate_slot: applied.output_gate_slot,
+                original_op,
+                mutant_op: GateOp::And2,
+                source_candidate_sha256,
+                mutant_candidate_sha256,
+                first_counterexample,
+                detected: true,
+                artifact: artifact.to_owned(),
+            },
+            mutant,
+        });
+    }
+    Ok(evidence)
 }
 
 fn record_implication_violation(audit: &mut ImplicationAudit, assignment: u64, failed: bool) {
@@ -4405,6 +5070,242 @@ fn command_carry_alias_audit(arguments: &[String]) -> AppResult<()> {
     Ok(())
 }
 
+fn command_binary_factorization_panel(arguments: &[String]) -> AppResult<()> {
+    let output_directory = PathBuf::from(
+        arguments
+            .get(2)
+            .ok_or_else(|| app_error("missing binary-factor panel output directory"))?,
+    );
+    if output_directory.exists() && fs::read_dir(&output_directory)?.next().is_some() {
+        return Err(app_error(
+            "binary-factor panel output directory is not empty",
+        ));
+    }
+
+    let configurations = panel_configurations();
+    if configurations.len() != 163
+        || configurations
+            .iter()
+            .enumerate()
+            .any(|(index, configuration)| configuration.index != index)
+    {
+        return Err(app_error("binary-factor panel configuration count"));
+    }
+    let (xor_truth_control, majority_truth_controls) = panel_truth_controls();
+    if xor_truth_control.instances != 3
+        || xor_truth_control.assignments_per_instance != 8
+        || xor_truth_control.failures != 0
+        || majority_truth_controls.len() != 2
+        || majority_truth_controls.iter().any(|control| {
+            control.instances != 3 || control.assignments_per_instance != 8 || control.failures != 0
+        })
+    {
+        return Err(app_error("binary-factor panel truth-table control"));
+    }
+
+    let baseline = panel_baseline().map_err(app_error)?;
+    let baseline_bytes = panel_candidate_bytes(&baseline.candidate).map_err(app_error)?;
+    let baseline_candidate_sha256 = hex_digest(&baseline_bytes);
+    let baseline_rebuilt =
+        build_panel_candidate(&baseline, &configurations[0]).map_err(app_error)?;
+    if panel_candidate_bytes(&baseline_rebuilt.candidate).map_err(app_error)? != baseline_bytes {
+        return Err(app_error("binary-factor panel baseline rebuild"));
+    }
+
+    let mut unique_by_hash = BTreeMap::<String, usize>::new();
+    let mut unique_candidates = Vec::<UniquePanelCandidate>::new();
+    let mut configuration_records = Vec::with_capacity(configurations.len());
+    for configuration in &configurations {
+        let built = build_panel_candidate(&baseline, configuration).map_err(app_error)?;
+        let semantic_equivalent = baseline
+            .candidate
+            .first_semantic_difference(&built.candidate)
+            .map_err(app_error)?
+            .is_none();
+        let multiplication_replay = built
+            .candidate
+            .first_counterexample()
+            .map_err(app_error)?
+            .is_none();
+        if !semantic_equivalent || !multiplication_replay {
+            return Err(app_error(format!(
+                "binary-factor panel semantic failure at configuration {}",
+                configuration.index
+            )));
+        }
+        let bytes = panel_candidate_bytes(&built.candidate).map_err(app_error)?;
+        let candidate_sha256 = hex_digest(&bytes);
+        let unique_candidate_index = if let Some(&index) = unique_by_hash.get(&candidate_sha256) {
+            if unique_candidates[index].candidate != built.candidate {
+                return Err(app_error("binary-factor panel candidate hash collision"));
+            }
+            unique_candidates[index]
+                .configuration_indices
+                .push(configuration.index);
+            index
+        } else {
+            let index = unique_candidates.len();
+            unique_by_hash.insert(candidate_sha256.clone(), index);
+            unique_candidates.push(UniquePanelCandidate {
+                sha256: candidate_sha256.clone(),
+                candidate: built.candidate,
+                configuration_indices: vec![configuration.index],
+            });
+            index
+        };
+        configuration_records.push(PanelConfigurationRecord {
+            configuration: configuration.clone(),
+            candidate_sha256,
+            unique_candidate_index,
+            semantic_equivalent,
+            multiplication_replay,
+        });
+    }
+    if configuration_records[0].candidate_sha256 != baseline_candidate_sha256 {
+        return Err(app_error("binary-factor panel baseline candidate digest"));
+    }
+
+    let mutation_evidence =
+        panel_mutation_evidence(&baseline, &configurations).map_err(app_error)?;
+    if mutation_evidence.len() != 3
+        || mutation_evidence
+            .iter()
+            .any(|evidence| !evidence.control.detected)
+    {
+        return Err(app_error("binary-factor panel mutation control"));
+    }
+
+    let mut baseline_meter = Meter::new(Limits::default());
+    let baseline_strict_report = baseline.candidate.lower_strict(&mut baseline_meter)?;
+    let baseline_strict_table_operations_exact = baseline_strict_report
+        .strict_table_operations_exact
+        .to_string();
+    if baseline_strict_report.strict_width != 8
+        || baseline_strict_report.strict_lower_bound != 6
+        || baseline_strict_report.strict_table_operations_exact != 6_482
+        || baseline_strict_report.strict_edges != 87
+        || baseline_strict_report.strict_maximum_degree != 4
+        || baseline_strict_report.live_nonconstant_gates != 21
+        || baseline_strict_report.canonical_sha256
+            != "ba309879e084aa046693ffa779b8cdbecdb191c80ebcff230c0a703720def370"
+        || !baseline_strict_report.canonical_roundtrip
+    {
+        return Err(app_error("binary-factor panel frozen baseline score"));
+    }
+
+    let mut candidate_records = Vec::with_capacity(unique_candidates.len());
+    for unique in &unique_candidates {
+        let strict_report = if unique.sha256 == baseline_candidate_sha256 {
+            baseline_strict_report.clone()
+        } else {
+            let mut meter = Meter::new(Limits::default());
+            unique.candidate.lower_strict(&mut meter)?
+        };
+        if !strict_report.canonical_roundtrip {
+            return Err(app_error("binary-factor panel canonical roundtrip"));
+        }
+        candidate_records.push(PanelCandidateRecord {
+            candidate_sha256: unique.sha256.clone(),
+            configuration_indices: unique.configuration_indices.clone(),
+            strict_table_operations_exact: strict_report.strict_table_operations_exact.to_string(),
+            score_versus_baseline: panel_score_label(&strict_report, &baseline_strict_report),
+            strict_report,
+        });
+    }
+    let best_index = candidate_records
+        .iter()
+        .enumerate()
+        .min_by(|(_, left), (_, right)| {
+            compare_strict_reports(&left.strict_report, &right.strict_report)
+                .then_with(|| left.candidate_sha256.cmp(&right.candidate_sha256))
+        })
+        .map(|(index, _)| index)
+        .ok_or_else(|| app_error("binary-factor panel empty candidate set"))?;
+    let best_record = &candidate_records[best_index];
+    let best_candidate_sha256 = best_record.candidate_sha256.clone();
+    let best_configuration_indices = best_record.configuration_indices.clone();
+    let best_strict_report = best_record.strict_report.clone();
+    let best_strict_table_operations_exact = best_record
+        .strict_report
+        .strict_table_operations_exact
+        .to_string();
+    let best_candidate = unique_candidates
+        .iter()
+        .find(|candidate| candidate.sha256 == best_candidate_sha256)
+        .ok_or_else(|| app_error("binary-factor panel best candidate lookup"))?;
+    let best_score_versus_baseline =
+        panel_score_label(&best_record.strict_report, &baseline_strict_report);
+    let verdict = if best_score_versus_baseline == "BETTER" {
+        "BETTER_DISCOVERY"
+    } else {
+        "PANEL_STOP"
+    };
+
+    fs::create_dir_all(output_directory.join("candidates"))?;
+    fs::create_dir_all(output_directory.join("mutations"))?;
+    write_json(
+        &output_directory.join("baseline-candidate.json"),
+        &baseline.candidate,
+    )?;
+    write_json(
+        &output_directory.join("best-candidate.json"),
+        &best_candidate.candidate,
+    )?;
+    for unique in &unique_candidates {
+        write_json(
+            &output_directory
+                .join("candidates")
+                .join(format!("{}.json", unique.sha256)),
+            &unique.candidate,
+        )?;
+    }
+    for evidence in &mutation_evidence {
+        write_json(
+            &output_directory.join(&evidence.control.artifact),
+            &evidence.mutant,
+        )?;
+    }
+
+    let report = BinaryFactorizationPanelReport {
+        schema: BINARY_FACTORIZATION_PANEL_SCHEMA,
+        operand_bits: 3,
+        slot_limit: gate_slots(3).map_err(app_error)?,
+        labeled_configurations: configurations.len(),
+        unique_candidates: unique_candidates.len(),
+        exhaustive_assignments: 64,
+        xor_sites: baseline.xor_sites,
+        majority_sites: baseline.majority_sites,
+        xor_truth_control,
+        majority_truth_controls,
+        mutation_controls: mutation_evidence
+            .iter()
+            .map(|evidence| evidence.control.clone())
+            .collect(),
+        semantic_equivalent_configurations: configuration_records
+            .iter()
+            .filter(|record| record.semantic_equivalent)
+            .count(),
+        multiplication_replay_configurations: configuration_records
+            .iter()
+            .filter(|record| record.multiplication_replay)
+            .count(),
+        baseline_candidate_sha256,
+        baseline_strict_report: baseline_strict_report.clone(),
+        baseline_strict_table_operations_exact,
+        configurations: configuration_records,
+        candidates: candidate_records,
+        best_candidate_sha256,
+        best_configuration_indices,
+        best_strict_report,
+        best_strict_table_operations_exact,
+        best_score_versus_baseline,
+        verdict,
+    };
+    write_json(&output_directory.join("report.json"), &report)?;
+    println!("{}", serde_json::to_string_pretty(&report)?);
+    Ok(())
+}
+
 fn command_high_carry_audit(arguments: &[String]) -> AppResult<()> {
     let operand_bits = parse_usize(arguments.get(2), "operand bits")?;
     if operand_bits < 2 {
@@ -4549,7 +5450,7 @@ fn command_high_carry_audit(arguments: &[String]) -> AppResult<()> {
 }
 
 fn usage() -> &'static str {
-    "usage:\n  tensor-multiplier-synth initial <w>\n  tensor-multiplier-synth control <w> <out-dir>\n  tensor-multiplier-synth emit <w> <k> <initial|comma-samples> <out-dir>\n  tensor-multiplier-synth decode <w> <k> <initial|comma-samples> <model> <candidate.json>\n  tensor-multiplier-synth proof-control <formula.cnf> <proof.drat> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth enumerate-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth verify-resume-prefix <w> <k> <prior-dir> <SEEDS.json> <report.json>\n  tensor-multiplier-synth resume-enumeration <w> <k> <prior-dir> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth solve-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth replay <candidate.json> <strict-report.json>\n  tensor-multiplier-synth normalize <candidate.json> <normalized.json> <report.json>\n  tensor-multiplier-synth carry-alias-audit <w> <out-dir>\n  tensor-multiplier-synth high-carry-audit <w> <out-dir>"
+    "usage:\n  tensor-multiplier-synth initial <w>\n  tensor-multiplier-synth control <w> <out-dir>\n  tensor-multiplier-synth emit <w> <k> <initial|comma-samples> <out-dir>\n  tensor-multiplier-synth decode <w> <k> <initial|comma-samples> <model> <candidate.json>\n  tensor-multiplier-synth proof-control <formula.cnf> <proof.drat> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth enumerate-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth verify-resume-prefix <w> <k> <prior-dir> <SEEDS.json> <report.json>\n  tensor-multiplier-synth resume-enumeration <w> <k> <prior-dir> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth solve-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth replay <candidate.json> <strict-report.json>\n  tensor-multiplier-synth normalize <candidate.json> <normalized.json> <report.json>\n  tensor-multiplier-synth carry-alias-audit <w> <out-dir>\n  tensor-multiplier-synth high-carry-audit <w> <out-dir>\n  tensor-multiplier-synth binary-factorization-panel <out-dir>"
 }
 
 fn run() -> AppResult<()> {
@@ -4572,6 +5473,9 @@ fn run() -> AppResult<()> {
         Some("normalize") if arguments.len() == 5 => command_normalize(&arguments),
         Some("carry-alias-audit") if arguments.len() == 4 => command_carry_alias_audit(&arguments),
         Some("high-carry-audit") if arguments.len() == 4 => command_high_carry_audit(&arguments),
+        Some("binary-factorization-panel") if arguments.len() == 3 => {
+            command_binary_factorization_panel(&arguments)
+        }
         _ => Err(app_error(usage())),
     }
 }
@@ -4692,6 +5596,109 @@ mod tests {
             serde_json::to_vec(&first).unwrap(),
             serde_json::to_vec(&second).unwrap()
         );
+    }
+
+    #[test]
+    fn binary_factor_panel_enumeration_and_truth_controls_are_frozen() {
+        let configurations = panel_configurations();
+        assert_eq!(configurations.len(), 163);
+        assert!(configurations
+            .iter()
+            .enumerate()
+            .all(|(index, configuration)| configuration.index == index));
+        assert_eq!(
+            configurations
+                .iter()
+                .filter(|configuration| configuration.majority_rewrite.is_none())
+                .count(),
+            64
+        );
+        assert_eq!(
+            configurations
+                .iter()
+                .filter(|configuration| matches!(
+                    configuration.majority_rewrite.as_ref(),
+                    Some(PanelMajorityRewrite {
+                        template: PanelMajorityTemplate::Mux,
+                        ..
+                    })
+                ))
+                .count(),
+            90
+        );
+        assert_eq!(
+            configurations
+                .iter()
+                .filter(|configuration| matches!(
+                    configuration.majority_rewrite.as_ref(),
+                    Some(PanelMajorityRewrite {
+                        template: PanelMajorityTemplate::SumOfProducts,
+                        ..
+                    })
+                ))
+                .count(),
+            9
+        );
+        assert!(configurations
+            .iter()
+            .all(|configuration| configuration.added_gates <= 4));
+
+        let (xor, majorities) = panel_truth_controls();
+        assert_eq!(xor.instances, 3);
+        assert_eq!(xor.assignments_per_instance, 8);
+        assert_eq!(xor.failures, 0);
+        assert_eq!(majorities.len(), 2);
+        assert!(majorities.iter().all(|control| {
+            control.instances == 3 && control.assignments_per_instance == 8 && control.failures == 0
+        }));
+    }
+
+    #[test]
+    fn binary_factor_panel_candidates_are_exact_and_bounded() {
+        let baseline = panel_baseline().unwrap();
+        assert_eq!(baseline.core_slots, 21);
+        assert_eq!(baseline.xor_sites, vec![11, 17, 19]);
+        assert_eq!(baseline.majority_sites, vec![12, 18, 20]);
+        for configuration in panel_configurations() {
+            let first = build_panel_candidate(&baseline, &configuration).unwrap();
+            let second = build_panel_candidate(&baseline, &configuration).unwrap();
+            assert_eq!(first.candidate, second.candidate);
+            assert_eq!(first.candidate.slots.len(), 25);
+            assert_eq!(
+                baseline
+                    .candidate
+                    .first_semantic_difference(&first.candidate)
+                    .unwrap(),
+                None,
+                "{}",
+                configuration.label
+            );
+            assert_eq!(
+                first.candidate.first_counterexample().unwrap(),
+                None,
+                "{}",
+                configuration.label
+            );
+        }
+    }
+
+    #[test]
+    fn binary_factor_panel_mutations_are_detected() {
+        let baseline = panel_baseline().unwrap();
+        let configurations = panel_configurations();
+        let evidence = panel_mutation_evidence(&baseline, &configurations).unwrap();
+        assert_eq!(evidence.len(), 3);
+        assert_eq!(
+            evidence
+                .iter()
+                .map(|item| item.control.configuration_index)
+                .collect::<Vec<_>>(),
+            vec![1, 64, 154]
+        );
+        assert!(evidence.iter().all(|item| item.control.detected));
+        assert!(evidence
+            .iter()
+            .all(|item| item.mutant.first_counterexample().unwrap().is_some()));
     }
 
     fn evaluate_normalized_expression(source: &Source, slots: &[Gate], assignment: usize) -> bool {
