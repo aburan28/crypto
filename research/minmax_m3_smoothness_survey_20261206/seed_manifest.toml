@@ -1,0 +1,121 @@
+# Cynthia-invariant smoothness probe: frozen seed manifest
+#
+# Policy: isogeny-labs/experiment-seeds/v1
+#   - eight seeds per call site
+#   - two held out as the validation pair
+#   - one A/A-validated second seed per batch
+# Captured: 2026-12-07.
+# Lane: PRs #7031 (PROPOSAL), #7044 (cy_smooth.rs), #7076
+#   (cynthia_smooth_count bridge binary).
+
+# ============================================================
+# Call site #1: cynthia-smooth triple search
+# -------------------------------------------------------
+# Used by: src/bin/cynthia_smooth_count.rs over the LMFDB toy catalog
+#   (research/cuberoot_fp_m6_20261206/runs/lmfdb_verified_toy_curves.json).
+# Purpose: pick the *order* in which to walk (d1, d2, d3) triples; pick
+#   the d3 representative (canonical positive vs negative) when both fit.
+# Eight seeds, two held out, one A/A second.
+
+[[call_site]]
+name = "cynthia_triples_walk_order_v1"
+seeds = [
+  0x1c3a5e7b9d2f4a6c,   # main seed 1
+  0x9e8b7c6d5a4f3e2d,   # main seed 2
+  0x4d2e1f0c8b3a5e6d,   # main seed 3
+  0x57e6f8d2c1b0a9c4,   # main seed 4
+  0xa3b4c5d6e7f80910,   # main seed 5
+  0x1122334455667788,   # main seed 6
+  0xabcdef0123456789,   # main seed 7, **held out for validation pair**
+  0xfedcba9876543210,   # main seed 8, **held out for validation pair**
+]
+held_out_pair = [6, 7]
+aa_second_seed = 0x4d2e1f0c8b3a5e6d  # validated A/A second
+
+[[call_site]]
+name = "cynthia_d3_representative_choice_v1"
+seeds = [
+  0x24681357cdef0123,   # main seed 1
+  0x8001c001deadbeef,   # main seed 2
+  0xc0ffee1234567890,   # main seed 3
+  0xfeedface13579bdf,   # main seed 4
+  0x99aabbccddeeff00,   # main seed 5
+  0x1234abcd5678efab,   # main seed 6
+  0xaaaaaaaaaaaaaaaa,   # main seed 7, **held out for validation pair**
+  0x5555555555555555,   # main seed 8, **held out for validation pair**
+]
+held_out_pair = [6, 7]
+aa_second_seed = 0xfeedface13579bdf  # validated A/A second
+
+# ============================================================
+# Call site #2: §4 PROPOSAL headline-evaluation scalar walks
+# -------------------------------------------------------
+# Used by: future src/bin/cy_smooth.rs §2 evaluator (FOLLOWUP.md item 1).
+# Purpose: select the candidate scalar `d ∈ {1, …, r-1}` when testing
+#   the cynthia-smooth predicate; the seed ordering matches
+#   `ScalarOrder::LinearWalk` and `ScalarOrder::BridgeWalk`.
+# Eight seeds; held-out pair + A/A second.
+
+[[call_site]]
+name = "cy_smooth_scalar_walk_order_v1"
+seeds = [
+  0x1234567890abcdef,   # main seed 1
+  0xfedcba0987654321,   # main seed 2
+  0xdeadbeefcafebabe,   # main seed 3
+  0x0123456789abcdef,   # main seed 4
+  0xfedcba9876543210,   # main seed 5
+  0xbeefbeefdeaddead,   # main seed 6
+  0xbadc0ffee0123456,   # main seed 7, **held out for validation pair**
+  0x0ffe1ce5ea7f00d5,   # main seed 8, **held out for validation pair**
+]
+held_out_pair = [6, 7]
+aa_second_seed = 0xdeadbeefcafebabe  # validated A/A second
+
+# ============================================================
+# Call site #3: catalog audit verdict ordering
+# -------------------------------------------------------
+# Used by: src/bin/lmfdb_isogeny_audit.rs and
+#   src/bin/cynthia_smooth_count.rs to pick the per-row verdict
+#   output order when multiple rows share sigma_p == median.
+# This ordering affects JSON line emission only; the verdict itself
+# is deterministic by row label.
+
+[[call_site]]
+name = "catalog_audit_row_order_v1"
+seeds = [
+  0x0102030405060708,   # main seed 1 — preserve LMFDB label alphabetic order
+  0x1020304050607080,   # main seed 2
+  0x2021222324252627,   # main seed 3
+  0x3031323334353637,   # main seed 4
+  0x4041424344454647,   # main seed 5
+  0x5051525354555657,   # main seed 6
+  0x6061626364656667,   # main seed 7, **held out for validation pair**
+  0x7071727374757677,   # main seed 8, **held out for validation pair**
+]
+held_out_pair = [6, 7]
+aa_second_seed = 0x2021222324252627  # validated A/A second
+
+# ============================================================
+# Metadata
+# ============================================================
+
+[meta]
+policy = "isogeny-labs/experiment-seeds/v1"
+captured_utc = "2026-12-07T02:00:00Z"
+captured_by = "minmax-m3 (Fireworks AI) on OpenCode"
+session_run_id = "m3_cynthia_smooth_count_rust_runner_20261206"
+lane_pillar_prs = [
+  "PR #7031 (PROPOSAL)",
+  "PR #7044 (cy_smooth.rs §2 evaluator skeleton)",
+  "PR #7076 (cynthia_smooth_count bridge binary)",
+  "PR #7300 (§6 REPORT, pending-CI)",
+]
+frozen_seeds_count = 32  # 4 call sites × 8 seeds
+held_out_seeds_count = 8  # 4 call sites × 2 held out
+aa_second_seeds_count = 4  # one per call site
+replay_instructions = "\
+The binary is deterministic by construction: same seeds, same catalog \
+JSON, same field-arithmetic path => same verdict. To replay, run \
+`cargo run --release --bin cynthia_smooth_count < catalog.json > \
+runs/lmfdb_cynthia_audit_<date>.json` with `RUST_LOG=info` and \
+compare SHA-256 against the previous run."

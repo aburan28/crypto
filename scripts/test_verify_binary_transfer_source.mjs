@@ -28,7 +28,7 @@ const corpusPath = join(root, "docs/curves/binary-subgroup-transfer-certificates
 const oddCorpusPath = join(root, "docs/curves/odd-subgroup-transfer-certificates.json");
 const receiptPath = join(
   root,
-  "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-9500a033.json",
+  "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-73314225.json",
 );
 
 function corpus() {
@@ -88,7 +88,7 @@ test("checked-in odd producer digest matches the current worktree closure", () =
   const oddCorpus = JSON.parse(readFileSync(oddCorpusPath, "utf8"));
   const paths = oddCorpus.producer?.source_paths;
   assert.ok(Array.isArray(paths));
-  assert.equal(paths.length, 32);
+  assert.equal(paths.length, 33);
   assert.equal(new Set(paths).size, paths.length);
   for (const path of paths) {
     assert.equal(typeof path, "string");

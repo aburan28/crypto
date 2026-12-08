@@ -156,31 +156,39 @@ pub fn basis(
         // reductions when the sum of `old` maximal products fits in u64.
         let max_product = (p - 1) as u128 * (p - 1) as u128;
         let batch_safe = max_product * old as u128 <= u64::MAX as u128;
-        for prefix in 0..before {
-            for (j, &x) in domains[axis].iter().enumerate() {
-                let mut x_power = 1;
-                let target_start = (prefix * new + j) * after;
-                if batch_safe {
-                    for exponent in 0..old {
+        // Each power depends only on x and the exponent, so reuse it across
+        // prefixes. The accumulation order for every output remains unchanged.
+        for (j, &x) in domains[axis].iter().enumerate() {
+            let mut x_power = 1;
+            if batch_safe {
+                for exponent in 0..old {
+                    for prefix in 0..before {
+                        let target_start = (prefix * new + j) * after;
                         for suffix in 0..after {
                             let source = (prefix * old + exponent) * after + suffix;
                             transformed[target_start + suffix] += tensor[source] * x_power;
                         }
-                        x_power = mul(x_power, x, p);
                     }
+                    x_power = mul(x_power, x, p);
+                }
+                for prefix in 0..before {
+                    let target_start = (prefix * new + j) * after;
                     for value in &mut transformed[target_start..target_start + after] {
                         *value %= p;
                     }
-                } else {
-                    for exponent in 0..old {
+                }
+            } else {
+                for exponent in 0..old {
+                    for prefix in 0..before {
+                        let target_start = (prefix * new + j) * after;
                         for suffix in 0..after {
                             let source = (prefix * old + exponent) * after + suffix;
                             let target = target_start + suffix;
                             transformed[target] =
                                 (transformed[target] + tensor[source] * x_power) % p;
                         }
-                        x_power = mul(x_power, x, p);
                     }
+                    x_power = mul(x_power, x, p);
                 }
             }
         }
@@ -334,6 +342,54 @@ mod tests {
         assert!(basis(&vec![], &[vec![], vec![0]], 101).is_err());
         assert!(basis(&vec![(vec![1, 0], 1)], &[vec![0]], 101).is_err());
         assert!(basis(&vec![], &[(0..257).collect()], 1009).is_err());
+    }
+
+    #[test]
+    fn asymmetric_domains_match_direct_grid_evaluation() {
+        for p in [2u64, 101, 4_294_967_291] {
+            let domains = if p == 2 {
+                vec![vec![0, 1], vec![1], vec![0, 1]]
+            } else {
+                vec![vec![0, 1, p - 1], vec![0, 1], vec![0, p - 1, 1]]
+            };
+            let poly = normalise(
+                &[
+                    (vec![2, 0, 1], p - 1),
+                    (vec![0, 1, 0], 1),
+                    (vec![1, 0, 0], 1),
+                    (vec![0, 0, 0], p - 1),
+                ],
+                p,
+                Ordering::Lex,
+            );
+            let (result, count) = basis(&poly, &domains, p).unwrap();
+            let evaluate = |poly: &Poly, point: &[u64; 3]| -> u64 {
+                let mut sum = 0u128;
+                for (exponents, coefficient) in poly {
+                    let mut term = *coefficient as u128;
+                    for (&x, &exponent) in point.iter().zip(exponents) {
+                        for _ in 0..exponent {
+                            term = term * x as u128 % p as u128;
+                        }
+                    }
+                    sum = (sum + term) % p as u128;
+                }
+                sum as u64
+            };
+            let mut expected = 0;
+            for &x in &domains[0] {
+                for &y in &domains[1] {
+                    for &z in &domains[2] {
+                        let point = [x, y, z];
+                        if evaluate(&poly, &point) == 0 {
+                            expected += 1;
+                            assert!(result.iter().all(|f| evaluate(f, &point) == 0));
+                        }
+                    }
+                }
+            }
+            assert_eq!(count, expected);
+        }
     }
 
     #[test]

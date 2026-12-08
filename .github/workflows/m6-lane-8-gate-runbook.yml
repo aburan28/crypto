@@ -30,10 +30,63 @@ jobs:
         with:
           fetch-depth: 1
       - uses: dtolnay/rust-toolchain@stable
+      # v78: cache cargo registry+git ~ ~/.cargo keyed by Cargo.lock +
+      # rust-toolchain.toml + every Cargo.toml hash.  Saves ~2-3 min
+      # on Cargo.lock-stable PRs (the registry index + dependency
+      # tarballs don't need re-fetching).  on Cargo.lock-changing
+      # PRs the key misses and only the restore-keys prefix hits;
+      # cache is repopulated transparently.
+      - name: cache cargo registry/git
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock', 'rust-toolchain.toml', '**/Cargo.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-
+      # v80: cache rust build target ~ research/cuberoot_fp_m6_20261206_rust/target
+      # keyed on Cargo.lock + Cargo.toml of the rust port subdir.  Saves
+      # the cold-cache ~3 min compile of (cargo build --release,
+      # cargo test --release, cargo clippy, cargo bench --no-run, cargo
+      # doc --no-deps).  Five cargo invocations hitting the same .rlib
+      # / .o / .so cache layer translates into one incremental compile
+      # of optimization-required artefacts (run_toy_catalog binary,
+      # bench harness) instead of five cold builds.
+      - name: cache rust port build target
+        uses: actions/cache@v4
+        with:
+          path: |
+            research/cuberoot_fp_m6_20261206_rust/target
+          key: ${{ runner.os }}-rustport-${{ hashFiles('research/cuberoot_fp_m6_20261206_rust/Cargo.lock', 'research/cuberoot_fp_m6_20261206_rust/Cargo.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-rustport-
       - name: cargo-audit install
-        run: cargo install --locked cargo-audit --version "^0.21"
-      - name: refresh RustSec advisory database (nightly cadence parallel)
-        run: cargo audit --fetch
+        # v74: bump cargo-audit ^0.21 -> ^0.23.  cargo-audit 0.21's TOML
+        # parser rejects the CVSS version 4.0 fields present in newer
+        # RustSec advisory-db entries (e.g. RUSTSEC-2026-0009), so the
+        # audit gate was returning rc=1 with "unsupported CVSS version:
+        # 4.0" parse errors on the freshly-fetched db.
+        # 0.23.0 (current) handles CVSS 4.0 cleanly.
+        run: cargo install --locked cargo-audit --version "^0.23"
+      # Note (v66): The "refresh RustSec advisory database" step that
+      # previously invoked `cargo audit --fetch` was removed because
+      # the `--fetch` flag is no longer supported in cargo-audit ^0.21
+      # (current `cargo audit --help` does not list it; the user's
+      # installation errors out with "unrecognized argument '--fetch'").
+      # cargo-audit 0.21 fetches the RustSec advisory database on
+      # first invocation implicitly, so the runbook step's
+      # `cargo audit --no-fetch` will populate + audit at the fresh-db
+      # path the first time it's needed and use the on-disk cache
+      # thereafter.
+      - name: pytest (required by the runbook's python_unit_tests step)
+        # v69: GH Action runners do not have pytest installed by default;
+        # `python3 -m pytest` returns "No module named pytest" (returncode 1),
+        # which makes the runbook's python_unit_tests step flap and the
+        # whole runbook return failure.  Install pytest here.  Pin to a
+        # recent stable version since the runbook's parsing of pytest's
+        # summary line uses pre-8.x output format.
+        run: python3 -m pip install --quiet "pytest>=7,<9"
       - name: 8 sequential gates (runbook)
         shell: bash
         working-directory: ${{ github.workspace }}/research/cuberoot_fp_m6_20261206

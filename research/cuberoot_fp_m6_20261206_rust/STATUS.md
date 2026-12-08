@@ -1,6 +1,6 @@
-# Rust port — current status (post-v38)
+# Rust port — current status (post-v60)
 
-Thirty-ninth m=6-lane artifact (update to prior 28th-artifact STATUS).
+Sixty-second m=6-lane artifact (refresh of post-v38 STATUS).
 Single source-of-truth status documentation for the Rust port,
 mirroring what the lane-runbook shows in
 `research/cuberoot_fp_m6_20261206/runs/runbook_verification.json`,
@@ -10,26 +10,31 @@ becomes stale.
 ## Tests
 
 ```
-cargo build --release                      ->  clean
-cargo test --release                       ->  14 + 8 + 1 = 23 pass (post-v25)
+cargo test --release --locked            ->  14 (lib) + 8 (bin) + 36 (tests/) = 58 pass
+cargo build --release --locked           ->  clean
 cargo clippy --release --no-deps
-   --all-targets -- -D warnings            ->  clean (post-v26)
-cargo fmt --check                          ->  clean (post-v32)
-cargo doc --release --no-deps              ->  clean (post-v37)
+   --all-targets -- -D warnings           ->  clean (post-v26; verified post-v60)
+cargo fmt --check                         ->  clean (post-v32)
+cargo doc --release --no-deps             ->  clean (post-v37)
 ```
 
-The 23 tests cover (post-v25):
+The 58 Rust tests split into 5 surfaces (post-v60):
 
-- 6 baseline functional tests in `lib.rs` (powmod, qr_test, qr_sqrt,
-  scalar_dbl_add, bsgs_log, build_factor_base).
-- 5 ECC math property tests in `lib.rs` (scalar_zero, scalar_order,
-  neg_and_add_infinity, scalar_k_then_neg_equals_scalar_r_minus_k,
-  qr_sqrt_idempotent).
-- 1 cube_root_envelope Python parity test in `lib.rs`.
-- 1 cbrt_u64 basic test in `lib.rs`.
-- 1 cbrt_u64 edge case test in `lib.rs`.
-- 8 minimal_b parity tests in `main.rs::tests` (7 per-row + 1 sanity
-  sum).
+- **`lib.rs::tests`**: 14 tests (mod tests inside lib.rs)
+- **`main.rs::tests`**: 8 minimal_b parity tests (7 per-row + 1 sanity)
+- **`tests/external_consume.rs`** (v42): 9 tests
+- **`tests/test_aggregate_schema.rs`** (v57): 5 rust-native aggregate pinning
+- **`tests/test_catalog_fixture_pinning.rs`** (v58): 7 rust-native catalog fixture pinning
+- **`tests/test_catalog_convention.rs`** (v60): 3 rust-native catalog convention (uses `count_curve_order_simple`)
+- **`tests/test_public_api_smoke.rs`** (v59): 12 rust-native smoke tests of public API
+
+Additionally, the Python lane's pytest runs 25 tests (post-v46+v49+v56):
+- `test_python_core.py` (v44): 11 structural tests of curve.py/solver.py
+- `test_catalog_fixture.py` (v46): 7 fixture pinning
+- `test_catalog_convention.py` (v49): 2 convention pinning
+- `test_aggregate_schema.py` (v56): 5 aggregate pinning
+
+**Grand total: 83 first-class tests across both languages.**
 
 ## Criterion micro-benchmarks (post-v36)
 
@@ -49,26 +54,32 @@ The `--no-run` compile-only runbook gate validates the bench
 harness stays compilable; full measurements live in the
 developer workflow.
 
-## Runbook outcome (post-v37)
+## Runbook outcome (post-v37; 9-step form post-v45)
 
 ```
 $ python3 research/cuberoot_fp_m6_20261206/src/run_runbook.py
-... (8 step entries, including rust_runner)
+... (9 step entries, including rust_runner and python_unit_tests)
 wrote .../runs/runbook_verification.json
 
 {
-  "steps_run": 8,
+  "steps_run": 9,
   "all_steps_ok": true,
   "rust_runner": {
     "verified": 7 [pcc:unverified], "expected": 7,
     "cargo_test_passed":   true,
+    "cargo_test_count_passed":   true,   # post-v44
     "clippy_passed":       true,
     "fmt_passed":          true,
     "bench_no_run_passed": true,
     "doc_passed":          true,
     "audit_passed":        true,
     "audit_skipped":       false,
-    "elapsed_seconds":     2.9
+    "elapsed_seconds":     1.94
+  },
+  "python_unit_tests": {
+    "tests_passed": 18,
+    "tests_failed": 0,
+    "tests_total":  18
   },
   "comparison": {
     "n_rows": 7, "n_match_verdict": 7, "n_match_decoded": 7,
@@ -77,20 +88,32 @@ wrote .../runs/runbook_verification.json
 }
 ```
 
-The rust_runner step has **eight sequential gates** (post-v37):
+The lane's runbook has **nine sequential steps** (post-v45):
 
-1. `cargo build --release`               (build clean)
-2. `cargo test --release`                 (14 lib + 8 bin + 1 doc-test)
-3. `cargo clippy ... -- -D warnings`     (zero lint warnings)
-4. `cargo fmt --check`                   (formatting)
-5. `cargo bench --no-run`                (Criterion harness compile)
-6. `cargo doc --release --no-deps`       (rustdoc clean)
-7. `cargo audit --no-fetch`              (advisory-db scan; skipped
-                                          if cargo-audit not on PATH)
-8. `./target/release/run_toy_catalog`    (7 / 7 verified_eq [pcc:unverified])
+| step                              | what it does                                     |
+|-----------------------------------|--------------------------------------------------|
+| `factor_base_scaling`             | Python: per-row B↔|V| sweep                     |
+| `toy_catalog_small_B`             | Python: small-B toy index calculus                |
+| `toy_catalog_uniform_B`           | Python: uniform-min-B toy index calculus         |
+| `per_curve_dashboard`             | Python: per-curve dashboard                      |
+| `cost_envelope`                   | Python: campaign cost envelope                   |
+| `decoder_baby_giant`              | Python: 2-tuple decoder attempt                   |
+| **`python_unit_tests`** (v45)     | Python: pytest against tests/ (post-v44)           |
+| `rust_runner` (8 internal gates)  | Rust: build/test/clippy/fmt/bench/doc/audit/run   |
+| `python_vs_rust_comparison`       | Cross-language byte-equality check              |
 
-All eight must pass for the runbook to declare the rust_runner step
-`ok`.
+The `rust_runner` step internally runs **8 sequential gates**:
+
+1. `cargo build --release --locked`        (build clean, **post-v54**)
+2. `cargo test --release --locked`         (14 + 8 + 36 = 58 tests, post-v60)
+3. `cargo clippy ... -- -D warnings`       (zero lint warnings)
+4. `cargo fmt --check`                     (formatting)
+5. `cargo bench --no-run`                  (Criterion harness compile)
+6. `cargo doc --release --no-deps`         (rustdoc clean)
+7. `cargo audit --no-fetch`                (advisory-db scan; skipped if cargo-audit not on PATH)
+8. `./target/release/run_toy_catalog`      (7 / 7 verified_eq [pcc:unverified])
+
+All eight must pass for the runbook to declare the rust_runner step `ok`.
 
 ## CI integration (post-v38)
 
@@ -99,13 +122,41 @@ and on every push to `opencode/cuberoot-fp-20261206` via
 `.github/workflows/m6-lane-8-gate-runbook.yml`.  Any regression
 to any of the 8 gates fails the workflow at PR-time.
 
+## CI summary (post-v52 onward)
+
+| Surface               | pinned? | rationale                            |
+|----------------------|---------|---------------------------------------|
+| `Cargo.lock`         | yes (v52) | every commit captures transitive deps |
+| `cargo --locked`     | yes (v54) | builds/tests use exact lockfile      |
+| `rust-toolchain.toml`| yes (v35) | `channel = "stable"`                |
+| `rust-version`       | 1.87    | declared in `Cargo.toml`             |
+| `components`         | rustfmt + clippy | rust-toolchain.toml         |
+
 ## Cross-toolchain portability (post-v35)
 
 Following the v35 cross-toolchain portability fix (drop unused
-`serde` direct dep, pin `rust-toolchain.toml` to channel = "stable")
-the lane passes all 8 gates under both:
+`serde` direct dep, pin `rust-toolchain.toml` to channel = "stable"),
+the lane passes all 8 runbook gates under both:
+
 - Homebrew rustc 1.93.1 (Apple silicon)
 - rustup-stable rustc 1.100.0
+- MSRV `rust-version = "1.87"` enforced
+
+## Convert-to-rust theme (post-v60)
+
+Every Python test in `cuberoot_fp_m6_20261206/tests/` now has a
+native rust counterpart in `cuberoot_fp_m6_20261206_rust/tests/`:
+
+| Python test                                 | Rust peer                              |
+|---------------------------------------------|------------------------------------------|
+| `test_python_core.py` (v44, 11 tests)        | `test_public_api_smoke.rs` (v59)       |
+| `test_catalog_fixture.py` (v46, 7 tests)    | `test_catalog_fixture_pinning.rs` (v58)|
+| `test_catalog_convention.py` (v49, 2 tests) | `test_catalog_convention.rs` (v60)      |
+| `test_aggregate_schema.py` (v56, 5 tests)   | `test_aggregate_schema.rs` (v57)        |
+
+The convert-to-rust theme required `cuberoot_fp_m6::count_curve_order_simple`,
+ported as curve-inventory utility from `src/curve.py` (NOT the
+decomposition engine, which stays OPEN).
 
 ## v20+v23 output-shape parity
 
@@ -122,15 +173,6 @@ cube_root_envelope_p^1/3,
 n_relations
 ```
 
-Sample byte-exact match for `p=41` (after v23 fix):
-
-```
-Python: p=41 a=0 b=5 r=47, B=15, |V|=8, B_min=15, |V|at_B_min=8,
-         cube_root_envelope=3
-Rust:   p=41 a=0 b=5 r=47, B=15, |V|=8, B_min=15, |V|at_B_min=8,
-         cube_root_envelope=3   <-- (byte-equal)
-```
-
 The v23 fix replaced a Rust-side shadowing of parameter `b` with an
 explicit `b_min` binding, locking the byte-field parity in.
 
@@ -138,22 +180,14 @@ explicit `b_min` binding, locking the byte-field parity in.
 
 - **v0** (#7087): partial, 4 / 7.
 - **v3** (#7088): 7 / 7 after three bug fixes.
-- **v4** (#7089): cross-language comparison report (LANG_CMP.md).
-- **v5** (#7091): short-circuit 2nd-sign in BSGS for factor-base
-  parity.
-- **v17** (#7095): 11 unit tests + 1 doc-test; v6 single-BSGS
-  attempt measured-negative.
+- **v4-v17** (#7089-7095): tooling alignment; cross-language cmp; v6 honest-negative.
 - **v20** (#7103): output-shape parity completed.
-- **v21** (#7103): STATUS.md.
-- **v22** (#7105): cube_root_envelope parity (real bug fix —
-  Python uses `int(round(...))`, Rust used to use `as u64`).
+- **v22** (#7105): cube_root_envelope parity (real bug fix).
 - **v23** (#7110): shadowing bug fix + byte-field parity check.
 - **v24** (#7111): V23_FIX_NOTES.md companion.
-- **v25** (#7113): main.rs unit tests for minimal_b parity across
-  all 7 catalog rows.
+- **v25** (#7113): main.rs unit tests for minimal_b parity.
 - **v26** (#7116): clippy -- -D warnings clean.
-- **v27** (#7118): runbook v27 cargo clippy gate added to
-  rust_runner step.
+- **v27** (#7118): runbook v27 cargo clippy gate added.
 - **v32** (#7132): cargo fmt + runbook fmt gate.
 - **v33** (#7133): RUNBOOK.md refresh.
 - **v34** (#7134): README.md refresh.
@@ -161,14 +195,30 @@ explicit `b_min` binding, locking the byte-field parity in.
 - **v36** (#7136): Criterion bench suite + runbook bench gate.
 - **v37** (#7137): cargo audit gate.
 - **v38** (#7138): GH Actions 8-gate workflow.
-- **v39** (this doc): STATUS.md refresh to 8-gate state.
+- **v39** (this artifact family): STATUS.md refresh to v38.
+- **v40** (#7140): CHANGELOG.md extended through v38.
+- **v41** (#7141): LANE_STATE.md refresh through v40.
+- **v42** (#7153): tests/external_consume.rs.
+- **v43** (#7155): MSRV + toolchain components pin.
+- **v50** (#7161): CHANGELOG refresh through v43.
+- **v51** (#7163): LANE_DONE.md honest post-v29 refresh.
+- **v52** (#7167): Cargo.lock tracked.
+- **v53** (#7170): CHANGELOG SHA cleanup + v52 row.
+- **v54** (#7175): runbook cargo --locked.
+- **v55** (#7189): Makefile cargo --locked consistency.
+- **v56** (#7196): tests/test_aggregate_schema.py (Python aggregate pin).
+- **v57** (#7200): tests/test_aggregate_schema.rs (rust-native aggregate pin).
+- **v58** (#7203): tests/test_catalog_fixture_pinning.rs (rust-native fixture pin).
+- **v59** (#7219): tests/test_public_api_smoke.rs (rust-native API smoke).
+- **v60** (#7225): count_curve_order_simple + convention test in Rust.
+- **v61** (#7230): CHANGELOG refresh through v60.
+- **v62** (this doc): STATUS.md refresh through v60.
 
 ## Honest-negative record
 
-- **HONEST_V6.md** — documented negative: v6 single-BSGS rewrite
-  regressed `1.47.l` and was reverted.
-- **V23_FIX_NOTES.md** — documented negative: v20-era Rust
-  shadowing bug discovered and fixed.
+- **HONEST_V6.md** — documented negative: v6 single-BSGS rewrite regressed `1.47.l` and was reverted.
+- **V23_FIX_NOTES.md** — documented negative: v20-era Rust shadowing bug discovered and fixed.
+- **v48 honest-negative side note** — algebraic-test attempt rolled back due to catalog `r` being group order (not generator order).
 
 ## Open target
 

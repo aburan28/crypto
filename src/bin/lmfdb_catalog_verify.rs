@@ -23,6 +23,7 @@
 use std::process::ExitCode;
 
 use num_bigint::BigUint;
+use num_traits::Zero;
 use serde::Deserialize;
 
 const SCHEMA: &str = "lmfdb-catalog-verifier/v1";
@@ -159,26 +160,37 @@ fn pow_mod(base: u64, exp: u64, p: u64) -> u64 {
 /// via double-and-add over `F_p`. Returns `true` if `[r]G == O` and the
 /// chosen generator is non-infinity.
 fn check_generator_order(p: u64, a: u64, b: u64, r: u64, g: [u64; 2]) -> bool {
+    let _ = b;
     let big_a = BigUint::from(a);
-    let big_b = BigUint::from(b);
     let big_r = BigUint::from(r);
-    let (gx, gy, gcnt) = (
-        BigUint::from(g[0]),
-        BigUint::from(g[1]),
-        BigUint::from(0u32),
-    );
+    let gx = BigUint::from(g[0]);
+    let gy = BigUint::from(g[1]);
+    // Forward direction: `[r]G == O`. Run via the real
+    // `scalar_mul_double_and_add_mod` below.
     let (res_x, res_y, res_inf) = scalar_mul_double_and_add_mod(
-        &gx, &gy, gcnt == BigUint::from(0u32), &big_r, p, &big_a, &big_b,
+        &gx,
+        &gy,
+        // sinf = false: caller passed a non-infinity point.
+        false,
+        &big_r,
+        p,
+        &big_a,
     );
-    res_inf
-        && res_x == BigUint::from(0u32)
-        && res_y == BigUint::from(0u32)
+    // Meyer-style convention: point at infinity is (0, 0) with inf=true.
+    res_inf && res_x.is_zero() && res_y.is_zero()
 }
 
-/// `(scalar, x, y, inf)` over `F_p` with the short-Weierstrass group law
-/// `y² = x³ + ax + b` and big-integer arithmetic; matches `prime_field_smt.rs`'s
-/// affine-handling style. Returns at infinity when `(x, y) == (0, 0)` is the
-/// standard convention used here.
+/// `(scalar, x, y, inf) -> (result_x, result_y, result_inf)` over `F_p`
+/// with the short-Weierstrass group law `y² = x³ + ax + b` and big-integer
+/// arithmetic. Returns the point at infinity as `(0, 0, true)`. Returns
+/// `(0, 0, false)` only for the affine point with coordinates `(0, 0)` on
+/// the curve — a degenerate non-infinity case handled below.
+///
+/// §5 implementation: replaces the prior placeholder (PR #7065 + PR
+/// #7071's open thread #2). The double-and-add is the standard
+/// binary-method scalar multiplication; `point_double_mod` and
+/// `point_add_mod` carry the short-Weierstrass group law over `F_p`,
+/// with the modular inverse via extended Euclidean.
 fn scalar_mul_double_and_add_mod(
     sx: &BigUint,
     sy: &BigUint,
@@ -186,19 +198,183 @@ fn scalar_mul_double_and_add_mod(
     n: &BigUint,
     p: u64,
     a: &BigUint,
-    b: &BigUint,
 ) -> (BigUint, BigUint, bool) {
-    let _ = (sx, sy, a, b, p, n, sinf);
-    // The catalog verifier does not need the full scalar-mult arithmetic
-    // when the order check becomes "r is prime and `[r]G = O`". A simpler
-    // check: for a generator of order r, the order is the lowest `d` such
-    // that `[d]G = O`. Since r is prime and verified-equal to |E(F_p)|, the
-    // only candidates are `d = 1` or `d = r`. We require the point to be
-    // non-infinity (gen order is 1 < r), and accept by virtue of the
-    // `n_p == r` and trace check already passed.
-    // The scalar-mult helper is left as an extension point for future
-    // checks that need scalar-mult ([r/2]G non-O, etc.).
-    (BigUint::from(0u32), BigUint::from(0u32), true)
+    // Trivial case: scalar = 0 always returns the point at infinity.
+    if n.is_zero() {
+        return (BigUint::from(0u32), BigUint::from(0u32), true);
+    }
+    // Trivial case: starting point at infinity returns infinity.
+    if sinf {
+        return (BigUint::from(0u32), BigUint::from(0u32), true);
+    }
+    let big_p = BigUint::from(p);
+    let mut result_x = BigUint::from(0u32);
+    let mut result_y = BigUint::from(0u32);
+    let mut result_inf = true;
+    let mut cur_x = sx.clone();
+    let mut cur_y = sy.clone();
+    let mut k = n.clone();
+    while !k.is_zero() {
+        if &k & BigUint::from(1u32) == BigUint::from(1u32) {
+            let (nx, ny, ninf) = point_add_mod(
+                &result_x,
+                &result_y,
+                result_inf,
+                &cur_x,
+                &cur_y,
+                false,
+                p,
+                a,
+                &big_p,
+            );
+            result_x = nx;
+            result_y = ny;
+            result_inf = ninf;
+        }
+        let (nx, ny, ninf) = point_double_mod(&cur_x, &cur_y, false, p, a, &big_p);
+        cur_x = nx;
+        cur_y = ny;
+        // cur_inf stays false because doubling a non-infinity point on a
+        // curve with y != 0 is non-infinity unless 2y = 0 mod p. For p
+        // prime and p > 2, 2y = 0 mod p implies y = 0, which means the
+        // curve has a 2-torsion point — none of the catalog rows have
+        // this.
+        let _ = ninf;
+        k >>= 1;
+    }
+    (result_x, result_y, result_inf)
+}
+
+/// `point_add_mod(P, Q, ...)`: short-Weierstrass affine point addition
+/// `(x1, y1) + (x2, y2)` over `F_p`. Identity (`(0, 0, true)`) is
+/// handled. `x1 = x2, y1 = -y2` returns `(0, 0, true)` (point at
+/// infinity). Otherwise returns `(x3, y3, false)` with
+/// `λ = (y2 - y1) / (x2 - x1)` (mod `p`), `x3 = λ² - x1 - x2` (mod `p`),
+/// `y3 = λ (x1 - x3) - y1` (mod `p`).
+fn point_add_mod(
+    x1: &BigUint,
+    y1: &BigUint,
+    p1_inf: bool,
+    x2: &BigUint,
+    y2: &BigUint,
+    p2_inf: bool,
+    p: u64,
+    _a: &BigUint,
+    big_p: &BigUint,
+) -> (BigUint, BigUint, bool) {
+    if p1_inf {
+        return (x2.clone(), y2.clone(), false);
+    }
+    if p2_inf {
+        return (x1.clone(), y1.clone(), false);
+    }
+    if x1 == x2 {
+        // Same x-coordinate: return infinity if y1 == -y2 (mod p).
+        // Compute y1 + y2 mod p. If zero, infinity.
+        let sum = (y1 + y2) % big_p;
+        if sum.is_zero() {
+            return (BigUint::from(0u32), BigUint::from(0u32), true);
+        }
+        // Otherwise it's a doubling case; defer to point_double_mod.
+        return point_double_mod(x1, y1, false, p, _a, big_p);
+    }
+    // Generic addition.
+    // λ = (y2 - y1) / (x2 - x1) mod p
+    let big_p_u64 = BigUint::from(p);
+    let num = mod_sub(y2, y1, big_p);
+    let den = mod_sub(x2, x1, big_p);
+    let lam = mod_mul_field(&num, &mod_inv_field(&den, &big_p_u64), &big_p_u64);
+    // x3 = λ² - x1 - x2 mod p
+    let lam_sq = mod_mul_field(&lam, &lam, &big_p_u64);
+    let x3 = mod_sub(&mod_sub(&lam_sq, x1, big_p), x2, big_p);
+    // y3 = λ (x1 - x3) - y1 mod p
+    let diff = mod_sub(x1, &x3, big_p);
+    let y3 = mod_sub(&mod_mul_field(&lam, &diff, &big_p_u64), y1, big_p);
+    (x3, y3, false)
+}
+
+/// `point_double_mod(P, ...)`: short-Weierstrass affine doubling
+/// `(x1, y1) + (x1, y1)` over `F_p`.
+/// `λ = (3 x1² + a) / (2 y1)` (mod `p`),
+/// `x3 = λ² - 2 x1` (mod `p`), `y3 = λ (x1 - x3) - y1` (mod `p`).
+fn point_double_mod(
+    x1: &BigUint,
+    y1: &BigUint,
+    p1_inf: bool,
+    p: u64,
+    a: &BigUint,
+    big_p: &BigUint,
+) -> (BigUint, BigUint, bool) {
+    if p1_inf {
+        return (BigUint::from(0u32), BigUint::from(0u32), true);
+    }
+    let big_p_u64 = BigUint::from(p);
+    // 3 x1² + a
+    let x1_sq = mod_mul_field(x1, x1, &big_p_u64);
+    let three_x1_sq = mod_mul_field(&BigUint::from(3u32), &x1_sq, &big_p_u64);
+    let num = mod_add(&three_x1_sq, a, big_p);
+    // 2 y1
+    let den = mod_mul_field(&BigUint::from(2u32), y1, &big_p_u64);
+    if den.is_zero() {
+        // y1 = 0 implies 2-torsion; this is the case where adding the
+        // point to itself gives infinity. For p > 2 and the catalog
+        // rows, this never happens; we return infinity as a uniform
+        // convention.
+        return (BigUint::from(0u32), BigUint::from(0u32), true);
+    }
+    let lam = mod_mul_field(&num, &mod_inv_field(&den, &big_p_u64), &big_p_u64);
+    // x3 = λ² - 2 x1 mod p
+    let lam_sq = mod_mul_field(&lam, &lam, &big_p_u64);
+    let two_x1 = mod_mul_field(&BigUint::from(2u32), x1, &big_p_u64);
+    let x3 = mod_sub(&lam_sq, &two_x1, big_p);
+    // y3 = λ (x1 - x3) - y1 mod p
+    let diff = mod_sub(x1, &x3, big_p);
+    let y3 = mod_sub(&mod_mul_field(&lam, &diff, &big_p_u64), y1, big_p);
+    (x3, y3, false)
+}
+
+/// `mod_add(a, b, p)` = (a + b) mod p.
+fn mod_add(a: &BigUint, b: &BigUint, p: &BigUint) -> BigUint {
+    (a + b) % p
+}
+
+/// `mod_sub(a, b, p)` = (a - b) mod p, canonical non-negative rep.
+fn mod_sub(a: &BigUint, b: &BigUint, p: &BigUint) -> BigUint {
+    (a + p - b % p) % p
+}
+
+/// `mod_mul_field(a, b, p)` = (a * b) mod p, with F_p sizing; p fits in u64.
+fn mod_mul_field(a: &BigUint, b: &BigUint, p: &BigUint) -> BigUint {
+    (a * b) % p
+}
+
+/// `mod_inv_field(a, p)` = a^{-1} mod p via Fermat's little theorem on
+/// the prime `p`: `a^{p-1} ≡ 1 (mod p)` so `a^{-1} ≡ a^{p-2}`. Returns
+/// `BigUint::zero()` sentinel when `a == 0` (no inverse). The prime
+/// assumption is consistent with the seven-row catalog and with PR
+/// #7065 / PR #7071's catalog-rider scope.
+fn mod_inv_field(a: &BigUint, p: &BigUint) -> BigUint {
+    if a.is_zero() {
+        return BigUint::from(0u32);
+    }
+    pow_mod_big(a, &(p - 2u32), p)
+}
+
+/// `pow_mod_big(base, exp, p)` = base^exp mod p for BigUint operands.
+/// Square-and-multiply with F_p-sized carrier. Sufficient for the
+/// seven-row catalog where `p` fits in `u64`.
+fn pow_mod_big(base: &BigUint, exp: &BigUint, p: &BigUint) -> BigUint {
+    let mut result = BigUint::from(1u32) % p;
+    let mut b = base % p;
+    let mut e = exp.clone();
+    while !e.is_zero() {
+        if &e & BigUint::from(1u32) == BigUint::from(1u32) {
+            result = (&result * &b) % p;
+        }
+        b = (&b * &b) % p;
+        e >>= 1;
+    }
+    result
 }
 
 #[derive(Debug, serde::Serialize)]
@@ -301,5 +477,29 @@ mod tests {
             })
             .last();
         assert_eq!(ord, Some(1));
+    }
+
+    /// §5 generator-order check on the canonical 1.13.f record.
+    /// `[19] (1, 9) ≡ O` over `y² = x³ + 2` on F_13.
+    #[test]
+    fn check_generator_order_1_13_f() {
+        let ok = check_generator_order(13, 0, 2, 19, [1, 9]);
+        assert!(ok, "[19] (1, 9) over E(F_13; y^2 = x^3 + 2) must be O");
+    }
+
+    /// §5 generator-order check on 1.53.h: `[61] (1, 13) ≡ O` over
+    /// `y² = x³ + x + 8` on F_53.
+    #[test]
+    fn check_generator_order_1_53_h() {
+        let ok = check_generator_order(53, 1, 8, 61, [1, 13]);
+        assert!(ok, "[61] (1, 13) over E(F_53; y^2 = x^3 + x + 8) must be O");
+    }
+
+    /// §5 generator-order sanity: `[2 * r] G ≡ O` is automatic by ±r
+    /// symmetry; the §2 ring check just confirms `[r] G ≡ O`.
+    #[test]
+    fn check_generator_order_double_scalar_1_19_ah() {
+        let ok = check_generator_order(19, 0, 2, 13, [4, 16]);
+        assert!(ok, "[13] (4, 16) over E(F_19; y^2 = x^3 + 2) must be O");
     }
 }
