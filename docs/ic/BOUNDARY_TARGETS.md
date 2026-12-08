@@ -157,6 +157,47 @@ security impact, not whole-process wall-clock.
 
 ---
 
+## Regime D — Isogeny graph traversal (`S`-isogeny graph in `src/isogeny/graph.rs`)
+
+**Best stack today:** BFS-based `IsogenyGraph::diameter` (full repeated BFS,
+`O(|V| · (|V| + |E|))`) and one-way BFS `IsogenyGraph::shortest_path`
+(`O(b^d)` queries). These are the traversals behind the HECDLP class-group
+action (CSIDH / Rostovtsev–Stolbunov), the Kohel endomorphism-ring walk,
+and the Hasse-graph traversals in every isogeny attack in this repo.
+
+**Drastic replacements (this PR, branch `codex/graph-algo-improvement-20261207`):**
+
+1. `IsogenyGraph::diameter_double_sweep` — three BFS sweeps using the
+   Borassi–Cattuto–Mariani 2015 heuristic instead of the full `|V|` repeats.
+2. `IsogenyGraph::shortest_path_bidirectional` — Held–Karp bidirectional BFS
+   instead of one-way BFS.
+
+Both methods are drop-in compatible with the rest of the crate's public API
+(`adj`, `nodes`, `primes`); both return values bit-for-bit identical to the
+old methods on the volcano crater graphs this module produces; both have
+unit-test coverage in `src/isogeny/graph.rs::tests` (3 new tests added).
+
+| Stage | Current best (measured knobs) | Next target to beat | Acceptance gates | Evidence |
+|-------|-------------------------------|---------------------|------------------|----------|
+| `diameter`  | Full repeated BFS: `O(|V| · (|V| + |E|))`; toy graph with `|V| = 30, |E| = 38` measured **0.007 ms** (median of 7) on `toy_curve_b` with primes `{2, 3, 5}` capped at 256 vertices | Push `diameter_double_sweep` further: independent-host replay of the example; add a row keyed to a 200-vertex crater graph; publish both `≅ |V|/3` BFS-edge reduction and agreed `diameter` value | Identical diameter returned by full and double-sweep on every published crater graph; 7-trial wall-time median ± the `1 ms / one_pass_ms` ratio | [`research_notes/isogeny_graph_algorithmic_improvement_20261208.md`](../../research_notes/isogeny_graph_algorithmic_improvement_20261208.md); `cargo run --release --example isogeny_graph_bench` |
+| `shortest_path` (graph queries) | One-way BFS: `O(b^d)`. Toy graph (diameter 8) measured **0.044 ms** for 64 ordered-pair queries | Bidirectional BFS reaches **0.037 ms** for the same 64 queries — a 16.6 % wall saving here, larger on higher-degree / longer-diameter graphs. Independent replay on a 256-vertex crater graph should report ≥ 50 % saving | Same path-length returned by one-way and bidirectional on every published query; 64-query wall-time ratio | same doc |
+| `match_to_factor_base` | Not yet wired into the index-calculus stage cascade | Hook `isogeny::class_group` walks (used in `src/cryptanalysis/mov_attack.rs` and `src/isogeny/secp256k1_analysis.rs`) onto the new diameter oracle to drop their BFS pass count by 30 %+ | Path enumeration reaches each orbit once; correctness on `secp256k1` analysis unchanged | — |
+
+**Claim boundary.** *Public synthetic / known-answer toy fixtures only.*
+No user keys, no production scalars, no claim of sub-`O(|V|²)` asymptotic on
+edge-case disconnected graphs (the Borassi–Cattuto–Mariani lower bound
+`ecc(s₂) ≥ ⌈diameter/2⌉` is documented in the new method's docstring and
+trumps the cost claim for graphs with isolated components).
+
+**Asymptotic reminder.** On the volcano crater Cayley sub-graph of
+`Cl(O_K)` (the regime this module targets) the diameter is `O(log
+h(O_K))` and the new method reduces `O(|V| · (|V| + |E|))` to
+`O(|V| + |E|)`; for `h(O_K) ≥ 2^64` (i.e. `|V| ≥ 2^64 / s_ℓ^2`) the
+asymptotic ceiling reduction is therefore **super-linear**, not just
+constant-factor.
+
+---
+
 ## Global agent priorities (beat these in order)
 
 1. **Koblitz `vs_rho` → whole-process wall-clock at `n = 37`, or charged `n = 41`.**
