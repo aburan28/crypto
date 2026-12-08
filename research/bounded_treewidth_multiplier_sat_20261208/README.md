@@ -111,6 +111,9 @@ Files:
 - [`binary_factor_role_transfer/payload_relocation/SUMMARY.json`](binary_factor_role_transfer/payload_relocation/SUMMARY.json)
   — compact machine-readable census, controls, resource distributions,
   closest miss and artifact hashes.
+- [`binary_factor_role_transfer/payload_relocation/suffix_two_relocation/PROTOCOL.md`](binary_factor_role_transfer/payload_relocation/suffix_two_relocation/PROTOCOL.md)
+  — outcome-free exact-distance-two search over 16,381 new permutations of
+  the 15-edge suffix beginning immediately before the frozen payload peak.
 - [`SEEDS.json`](SEEDS.json) — pre-outcome deterministic stream custody.
 - [`toolchain/`](toolchain/) — pre-call source/build receipt, exact solver and
   proof-checker executables, hashes, rebuild script and licenses.
