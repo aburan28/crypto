@@ -53,10 +53,7 @@ fn splitmix64(state: &mut u64) -> u64 {
 /// PROTOCOL.md §3: largest prime p < 2^bits with p = 3 (mod 4).
 fn rung_prime(bits: u32) -> u64 {
     let mut x = (1u64 << bits) - 1;
-    while x % 4 != 3 {
-        x -= 1;
-    }
-    while !is_prime_u64(x) {
+    while x % 4 != 3 || !is_prime_u64(x) {
         x -= 1;
     }
     x
