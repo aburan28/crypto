@@ -40,6 +40,14 @@ or establish wall-time performance.
 [Report](20261207-split-domain-axis-barrett/report.pdf) ·
 [study](../research/summation_split_axis_barrett_20261207/). `[pcc:unverified]`
 
+Diagnostic guarded Rust tensor reciprocal (outside admitted performance results):
+[28 previously inspected S4 cases, 2026-12-07](20261207-split-domain-axis-barrett-guarded/README.md).
+The candidate used more instructions on 12 smaller-field cases and fewer on
+eight larger-field cases. This producer-checked model does not price divisions
+or establish wall-time performance.
+[Report](20261207-split-domain-axis-barrett-guarded/report.pdf) ·
+[study](../research/summation_split_axis_barrett_guarded_20261207/). `[pcc:unverified]`
+
 Diagnostic Rust bounded tensor-loop comparison (outside admitted performance results):
 [28 previously inspected S4 cases, 2026-12-07](20261207-split-domain-axis-blocked/README.md).
 The blocked loop reduced simulated L1 data misses on all eight larger cases
