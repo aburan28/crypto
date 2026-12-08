@@ -486,6 +486,29 @@ def main():
         json.dump(out, fp, indent=2)
     print(f'wrote {p_out}', file=sys.stderr)
     print(json.dumps(summary, indent=2), file=sys.stderr)
+    # v68: print each failing step's name + kind + status before exit.
+    # This surfaces the diagnostic when an inner gate (a python script,
+    # pytest, cargo-audit, etc.) flaps silently under `set -euo pipefail`,
+    # making CI's GH Actions log point straight at the failing step
+    # instead of just "Process completed with exit code 1".
+    def step_ok(r):
+        s = r['run'].get('status', '')
+        if r['kind'] == 'rust_runner':
+            return s in ('ok', 'skipped_no_cargo', 'skipped_missing_source')
+        if r['kind'] == 'python_vs_rust_comparison':
+            return s in ('ok', 'skipped_no_cmp')
+        if r['kind'] == 'python_unit_tests':
+            return s in ('ok', 'skipped_no_tests_dir')
+        return s == 'ok'
+    failing = [r for r in results if not step_ok(r)]
+    if failing:
+        print('[runbook] failing step(s):', file=sys.stderr)
+        for r in failing:
+            print(f"  - step={r['step']} kind={r['kind']} "
+                  f"status={r['run'].get('status')!r} "
+                  f"returncode={r['run'].get('returncode', 'n/a')} "
+                  f"stderr_tail={(r['run'].get('stderr_tail') or '')[:120]!r}",
+                  file=sys.stderr)
     # Exit non-zero if any step reported a status other than 'ok' (or
     # its kind-specific skip sentinel).  The 8 sequential gates workflow
     # step relies on `set -euo pipefail`, so the script must propagate
