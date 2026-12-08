@@ -39,3 +39,28 @@ the prebuilt helper library SHA-256 is
 It was compiled with `rustc 1.100.1`, `-C opt-level=3`, and overflow checks.
 Two pure reference unit tests and direct Clippy passed before this run. The
 check does not measure performance or consume the reserved S4 holdout.
+
+## Observed check
+
+The run passed 100,001 sieve comparisons, 90,054 inverse comparisons and
+24,576 normalization comparisons across the fixed cases. The deliberate
+normalization mutation exited 101 as expected. A separate compilation using
+[reproduce.sh](reproduce.sh) produced the same binary SHA-256, matched the
+success output and rejected the mutation
+([reproduction record](reproduction.txt)). The
+[success output](check.out), [status](check.status), and
+[mutation log](mutation.log) are retained. These are producer-written sampled
+checks, not independent review, source provenance or a speed measurement.
+[pcc:unverified]
+
+From the repository root, with the exact cached helper and dependencies:
+
+```sh
+research/summation_split_helper_validation_20261207/reproduce.sh \
+  /absolute/path/to/libcrypto_lib.rlib /absolute/path/to/dependency/build \
+  /absolute/path/to/native-libraries /absolute/path/to/new/output-directory
+```
+
+The script checks the helper hash, rebuilds the Rust checker with overflow
+checks, asserts the fixed counts, and requires the mutation failure. Its own
+SHA-256 is `f04e9c31e95e574b49758dfac4ee91dd119301b8cf2293cb26715fecbc89f776`.
