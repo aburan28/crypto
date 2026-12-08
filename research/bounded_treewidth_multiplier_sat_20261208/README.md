@@ -59,6 +59,9 @@ Files:
 - [`binary_factorization_panel/PRECALL.json`](binary_factorization_panel/PRECALL.json)
   — pre-outcome binding of protocol, source commit, release runner, independent
   replay runner and the two allowed invocations.
+- [`binary_factorization_panel/ATTEMPT1_FAILURE.md`](binary_factorization_panel/ATTEMPT1_FAILURE.md)
+  — implementation-invalid baseline-order stop before enumeration or scoring,
+  with a frozen one-defect repair protocol.
 - [`SEEDS.json`](SEEDS.json) — pre-outcome deterministic stream custody.
 - [`toolchain/`](toolchain/) — pre-call source/build receipt, exact solver and
   proof-checker executables, hashes, rebuild script and licenses.
