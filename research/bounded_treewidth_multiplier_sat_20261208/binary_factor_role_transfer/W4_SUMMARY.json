@@ -1,0 +1,175 @@
+{
+  "schema": "btms1-binary-factor-role-transfer-summary-v1",
+  "created_utc": "2026-12-08T12:58:36Z",
+  "status": "W4_RESOURCE_REGRESSION_STOP_W5_CLOSED",
+  "pcc_verdict": "[pcc:unverified]",
+  "custody": {
+    "precall_path": "research/bounded_treewidth_multiplier_sat_20261208/binary_factor_role_transfer/W4_PRECALL.json",
+    "precall_sha256": "9600b4f795e97ffd8b97b3b242bc26eae1a0fc348a46bffb37e33ae8b6264178",
+    "precall_pr": "https://github.com/isogeny-labs/crypto/pull/7366",
+    "precall_merge_commit": "fc2020d79a10f1af92a2b851530e46d784151b32",
+    "runner_sha256": "25a7883b9af26b2035003c58e4388d803e40637f371fe73a9319d4fabddc02ca",
+    "independent_replay_runner_sha256": "9ff6999764da87fb50b5e6fff55887a67f7b90eb435fe6c34ea01801d34c7c16"
+  },
+  "invocations": {
+    "authorized": 2,
+    "observed": 2,
+    "operand_bits": 4,
+    "primary_exit": 0,
+    "repeat_exit": 0,
+    "primary_stderr_empty": true,
+    "repeat_stderr_empty": true,
+    "byte_identical": {
+      "baseline_candidate": true,
+      "candidate": true,
+      "mutation": true,
+      "report": true,
+      "stdout": true
+    }
+  },
+  "controls": {
+    "local_truth_assignments": 8,
+    "local_truth_failures": 0,
+    "exhaustive_multiplication_assignments": 256,
+    "semantic_equivalent": true,
+    "multiplication_replay": true,
+    "mutation_detected": true,
+    "mutation_first_counterexample": {
+      "packed_assignment": 20,
+      "left": 4,
+      "right": 1,
+      "expected_product": 4,
+      "actual_product": 0
+    },
+    "sealed_width_three_control_applied": false,
+    "canonical_roundtrip": true,
+    "independent_replay": {
+      "baseline_exact_fields_equal": true,
+      "baseline_order_equal": true,
+      "baseline_canonical_digest_equal": true,
+      "baseline_derived_log2_new": "16.624081469524196",
+      "baseline_derived_log2_old": "16.624081469524192",
+      "baseline_derived_log2_absolute_delta": "3.552713678800501e-15",
+      "candidate_full_report_equal": true,
+      "candidate_order_equal": true,
+      "candidate_canonical_digest_equal": true
+    }
+  },
+  "structural_audit": {
+    "restarts_per_heuristic_per_arm": 4096,
+    "min_fill": {
+      "baseline_width": 12,
+      "candidate_width": 12,
+      "baseline_exact_table_operations": "72542",
+      "candidate_exact_table_operations": "57640",
+      "absolute_saving": "14902",
+      "relative_saving_percent": "20.542582228226",
+      "baseline_distinct_orders": 4096,
+      "candidate_distinct_orders": 4096
+    },
+    "min_degree": {
+      "baseline_width": 13,
+      "candidate_width": 13,
+      "baseline_exact_table_operations": "132542",
+      "candidate_exact_table_operations": "119640",
+      "absolute_saving": "12902",
+      "relative_saving_percent": "9.734272909719",
+      "baseline_distinct_orders": 4096,
+      "candidate_distinct_orders": 4096
+    },
+    "pooled": {
+      "baseline_width": 12,
+      "candidate_width": 12,
+      "baseline_exact_table_operations": "72542",
+      "candidate_exact_table_operations": "57640",
+      "absolute_saving": "14902",
+      "candidate_over_baseline": "57640/72542",
+      "relative_saving_percent": "20.542582228226",
+      "baseline_edges": 168,
+      "candidate_edges": 168,
+      "baseline_maximum_degree": 4,
+      "candidate_maximum_degree": 4,
+      "baseline_live_nonconstant_gates": 40,
+      "candidate_live_nonconstant_gates": 41
+    },
+    "min_fill_order_robust": true,
+    "min_degree_order_robust": true,
+    "pooled_deep_score": "BETTER"
+  },
+  "resource_audit": {
+    "baseline": {
+      "final_count": "256",
+      "scalar_additions": "71582",
+      "scalar_multiplications": "117815",
+      "maximum_coefficient_bits": 9,
+      "peak_live_table_entries": 6920,
+      "peak_live_payload_bits": "4680",
+      "maximum_canonical_separator_rank": 18,
+      "maximum_width_attaining_best_balanced_rank": 2
+    },
+    "candidate": {
+      "final_count": "256",
+      "scalar_additions": "56684",
+      "scalar_multiplications": "91618",
+      "maximum_coefficient_bits": 9,
+      "peak_live_table_entries": 6343,
+      "peak_live_payload_bits": "6143",
+      "maximum_canonical_separator_rank": 13,
+      "maximum_width_attaining_best_balanced_rank": 2
+    },
+    "peak_live_payload_absolute_regression": "1463",
+    "peak_live_payload_relative_regression_percent": "31.260683760684",
+    "resource_regressions": [
+      "PEAK_LIVE_PAYLOAD_BITS"
+    ],
+    "rank_audit_censored": false,
+    "resource_gate_pass": false
+  },
+  "cross_width_structural_observation": {
+    "width_three_absolute_saving": "22",
+    "width_four_absolute_saving": "14902",
+    "width_three_candidate_over_baseline": "5964/5986",
+    "width_four_candidate_over_baseline": "57640/72542",
+    "structural_inequalities_alone_hold": true,
+    "scaling_gate_evaluable": false,
+    "reason": "the frozen scaling gate requires every width to ADVANCE, but width four fails the componentwise resource gate"
+  },
+  "decision": {
+    "verdict": "RESOURCE_REGRESSION_STOP",
+    "width_five_admitted_to_pre_call_receipt": false,
+    "width_five_invoked": false,
+    "heldout_scaling_pass": false,
+    "family_claim": false,
+    "reason": "peak live payload bits increase from 4680 to 6143 despite strict structural and other resource improvements"
+  },
+  "artifact_sha256": {
+    "primary": {
+      "baseline_candidate_json": "94cddcd879b338e8a44b155a0b35e622ed188792fc69fca7a619b44104f96b80",
+      "candidate_json": "337e4976d58ff6eb7853984c7b6a3942c29f1293624f90ef36e6e18897b1b34d",
+      "mutation_json": "c75e8fddd63b6e46e8d08fe7da7c548b45ad8ef341d4e7a108bef32ce630682d",
+      "report_json": "cf6a811e40af6f0284361d9dd45c817dec829f9e36af5f072c6a31c82ba2d647",
+      "stdout": "cf347039c0cb039508cc16548374565b8d53504d24fae6d50e250065ee39dcc9",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "repeat": {
+      "baseline_candidate_json": "94cddcd879b338e8a44b155a0b35e622ed188792fc69fca7a619b44104f96b80",
+      "candidate_json": "337e4976d58ff6eb7853984c7b6a3942c29f1293624f90ef36e6e18897b1b34d",
+      "mutation_json": "c75e8fddd63b6e46e8d08fe7da7c548b45ad8ef341d4e7a108bef32ce630682d",
+      "report_json": "cf6a811e40af6f0284361d9dd45c817dec829f9e36af5f072c6a31c82ba2d647",
+      "stdout": "cf347039c0cb039508cc16548374565b8d53504d24fae6d50e250065ee39dcc9",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "independent_replay": {
+      "baseline_json": "7920e15113774b7a31c3727bd6e50eef2e7f4e7ed04226732a775d9a1e12e5fe",
+      "baseline_stdout": "a361d35245d5582614479b5824b317370bd6066ce8529345fdad6c8bb7cade61",
+      "candidate_json": "9a4b3fc9db23fe17991387a8b989fc8c73e99f4cecbf78b62484ad5456c24134",
+      "candidate_stdout": "ac8d94e62eaa875a3ba4fc5c4c49b0e962ad47dcdcda022de95b65111d736fd4",
+      "empty_stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "artifact_policy": {
+    "storage": "git",
+    "s3": "disabled by user instruction",
+    "timing_claim": false
+  }
+}

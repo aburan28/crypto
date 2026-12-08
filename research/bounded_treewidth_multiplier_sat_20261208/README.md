@@ -8,9 +8,11 @@ panel now finds one exact XOR association that reduces the disclosed
 width-three table work from 6,482 to 6,268 at unchanged width. Under the deeper
 4,096-restart audit, the same semantic-role transfer advances more narrowly:
 the pooled exact champion improves from 5,986 to 5,964 operations at width 8,
-and every registered exact resource is nonregressing. Width four is now bound
-to exactly two fresh paths in a separate pre-call receipt; it remains
-uninvoked, and larger-width scaling and family behavior remain unclaimed.
+and every registered exact resource is nonregressing. On the untouched
+width-four holdout, exact structural work improves much more strongly
+(72,542→57,640 at width 12), but peak live payload regresses
+(4,680→6,143 bits). The frozen componentwise gate therefore stops the transfer
+before width five. Larger-width scaling and family behavior remain unclaimed.
 
 This study tests SAT as a one-time **representation synthesizer** for the
 Boolean multiplier inside prime-field tensor index calculus.  It does not use
