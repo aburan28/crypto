@@ -16,6 +16,18 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
+Diagnostic E40 five-column selector-SAT G0 control (outside admitted performance results):
+[six required p8191/B8 solver rows, 2026-12-08](20261208-m61-dickson-m5-selector-sat-g0/README.md).
+CaDiCaL and CryptoMiniSat ordinary CNF completed the planted and absent
+controls with checked models or proof custody; the CryptoMiniSat CNF-XOR
+absent row timed out at the frozen 120.014-second runner wall without a
+verdict, so the registered mixed-rendering protocol stopped before B16. The
+shared five-vCPU Xeon 8573C host, one-thread/2 GiB child limits, and solver-
+native counters are diagnostic only; no cross-backend speed, asymptotic, or
+end-to-end ECDLP claim is made. [Run report](20261208-m61-dickson-m5-selector-sat-g0/RUN_REPORT.pdf) ·
+[result PDF](20261208-m61-dickson-m5-selector-sat-g0/RESULTS.pdf) ·
+[study](../research/m61_dickson_m5_sat_20261208/). `[pcc:unverified]`
+
 Diagnostic conditional Rust tensor-loop comparison (outside admitted performance results):
 [28 previously inspected S4 cases, 2026-12-07](20261207-split-domain-axis-adaptive/README.md).
 The candidate reduced simulated L1 misses in five of eight larger cases versus
