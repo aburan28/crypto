@@ -486,6 +486,22 @@ def main():
         json.dump(out, fp, indent=2)
     print(f'wrote {p_out}', file=sys.stderr)
     print(json.dumps(summary, indent=2), file=sys.stderr)
+    # Exit non-zero if any step reported a status other than 'ok' (or
+    # its kind-specific skip sentinel).  The 8 sequential gates workflow
+    # step relies on `set -euo pipefail`, so the script must propagate
+    # failure to its exit code; otherwise the workflow's downstream
+    # `assert rust_runner.run.all gates pass` step would have to catch
+    # the discrepancy between script exit 0 (always) and JSON status
+    # 'partial' (sometimes).  After v67, the upstream `8 sequential gates`
+    # step fails first when an inner gate flaps.
+    rr = next((r for r in results if r.get('kind') == 'rust_runner'), None)
+    runner_ok = (
+        rr is not None and rr.get('run', {}).get('status') == 'ok'
+    )
+    if summary['all_steps_ok'] and runner_ok:
+        sys.exit(0)
+    else:
+        sys.exit(1)
 
 
 if __name__ == '__main__':
