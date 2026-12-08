@@ -2,11 +2,15 @@
 //! bounded-treewidth integer-multiplier experiment.
 
 use hashed_ecdl_tensor::canonical::{CanonicalNetwork, ExportPolicy, IrProvenance};
+use hashed_ecdl_tensor::census::{rank_summary, BoundaryTensor};
 use hashed_ecdl_tensor::encoding::Encoder;
+use hashed_ecdl_tensor::network::Network;
 use hashed_ecdl_tensor::treewidth::{
-    eliminate_best_of, mmd_plus_lower_bound, width_of_order, Heuristic, PrimalGraph,
+    eliminate_best_of, eliminate_seeded, mmd_plus_lower_bound, width_of_order, Heuristic,
+    PrimalGraph,
 };
-use hashed_ecdl_tensor::{Limits, Meter};
+use hashed_ecdl_tensor::{BigUint, Limits, Meter};
+use num_traits::{One, Zero};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::cmp::Ordering;
@@ -27,7 +31,11 @@ const HIGH_CARRY_AUDIT_SCHEMA: &str = "isogeny-labs/btms1-high-carry-audit/v1";
 const NORMALIZATION_SCHEMA: &str = "isogeny-labs/btms1-semantic-normalization/v1";
 const PROOF_CONTROL_SCHEMA: &str = "isogeny-labs/btms1-proof-control/v3";
 const RESUME_PREFIX_SCHEMA: &str = "isogeny-labs/btms1-resume-prefix-verification/v1";
+const ROLE_TRANSFER_SCHEMA: &str = "isogeny-labs/btms1-binary-factor-role-transfer/v1";
 const STRICT_SCHEMA: &str = "isogeny-labs/btms1-strict-report/v1";
+const ROLE_COMPATIBILITY_RESTARTS: usize = 64;
+const ROLE_DEEP_RESTARTS: usize = 4_096;
+const ROLE_EXHAUSTIVE_RANK_WIDTH: usize = 12;
 const MAX_OPERAND_BITS: usize = 8;
 
 type AppResult<T> = Result<T, Box<dyn std::error::Error>>;
@@ -521,6 +529,165 @@ struct StrictReport {
     canonical_roundtrip: bool,
 }
 
+struct StrictInstance {
+    network: Network,
+    canonical: CanonicalNetwork,
+    shared: PrimalGraph,
+    strict: PrimalGraph,
+    strict_lower_bound: usize,
+    canonical_bytes: usize,
+    canonical_sha256: String,
+    canonical_roundtrip: bool,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct OrderScoreHistogramEntry {
+    width: usize,
+    exact_table_operations: String,
+    orders: usize,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct OrderChampion {
+    heuristic: &'static str,
+    restart_index: usize,
+    width: usize,
+    exact_table_operations: String,
+    order: Vec<u32>,
+    order_sha256: String,
+    #[serde(skip_serializing)]
+    exact_table_operations_raw: u128,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct HeuristicOrderAudit {
+    heuristic: &'static str,
+    restarts: usize,
+    champion: OrderChampion,
+    histogram: Vec<OrderScoreHistogramEntry>,
+    distinct_orders: usize,
+    distinct_orders_sha256: String,
+    seed_scores_sha256: String,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct DeterministicOrderAudit {
+    restarts_per_heuristic: usize,
+    min_fill: HeuristicOrderAudit,
+    min_degree: HeuristicOrderAudit,
+    pooled_champion: OrderChampion,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct SeparatorRankRecord {
+    scope_width: usize,
+    canonical_rank: usize,
+    exhaustive_balanced: bool,
+    best_balanced_rank: Option<usize>,
+    balanced_splits_examined: usize,
+    best_row_positions: Vec<usize>,
+    canonical_minor_rows: Vec<usize>,
+    canonical_minor_columns: Vec<usize>,
+    canonical_minor_determinant: String,
+    best_minor_rows: Option<Vec<usize>>,
+    best_minor_columns: Option<Vec<usize>>,
+    best_minor_determinant: Option<String>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct ResourceStepRecord {
+    phase: &'static str,
+    sequence: usize,
+    eliminated_edge: Option<usize>,
+    output_scope: Vec<usize>,
+    output_table_entries: usize,
+    output_maximum_coefficient_bits: usize,
+    allocation_live_table_entries: usize,
+    allocation_live_payload_bits: String,
+    separator_rank: Option<SeparatorRankRecord>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct ExactResourceAudit {
+    final_count: String,
+    scalar_additions: String,
+    scalar_multiplications: String,
+    maximum_coefficient_bits: usize,
+    peak_live_table_entries: usize,
+    peak_live_payload_bits: String,
+    maximum_canonical_separator_rank: usize,
+    maximum_width_attaining_best_balanced_rank: usize,
+    width_attaining_rank_audit_censored: bool,
+    exhaustive_rank_width_cap: usize,
+    steps: Vec<ResourceStepRecord>,
+    #[serde(skip_serializing)]
+    scalar_additions_raw: u128,
+    #[serde(skip_serializing)]
+    scalar_multiplications_raw: u128,
+    #[serde(skip_serializing)]
+    peak_live_payload_bits_raw: u128,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct RoleTruthControl {
+    assignments: usize,
+    failures: usize,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct RoleMutationControl {
+    outer_operation: GateOp,
+    first_counterexample: Counterexample,
+    detected: bool,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct SealedWidthThreeControl {
+    applied: bool,
+    baseline_candidate_sha256: String,
+    candidate_sha256: String,
+    baseline_canonical_sha256: String,
+    candidate_canonical_sha256: String,
+    baseline_strict_order_sha256: String,
+    candidate_strict_order_sha256: String,
+    passed: bool,
+}
+
+#[derive(Debug, Serialize)]
+struct RoleTransferReport {
+    schema: &'static str,
+    operand_bits: usize,
+    semantic_row: usize,
+    semantic_column: usize,
+    exhaustive_assignments: u64,
+    local_truth_control: RoleTruthControl,
+    semantic_equivalent: bool,
+    multiplication_replay: bool,
+    mutation_control: RoleMutationControl,
+    baseline_normalization: NormalizationStats,
+    candidate_normalization: NormalizationStats,
+    baseline_candidate_sha256: String,
+    candidate_sha256: String,
+    mutation_sha256: String,
+    compatibility_baseline_order_audit: DeterministicOrderAudit,
+    compatibility_candidate_order_audit: DeterministicOrderAudit,
+    compatibility_baseline_strict_report: StrictReport,
+    compatibility_candidate_strict_report: StrictReport,
+    sealed_width_three_control: SealedWidthThreeControl,
+    deep_baseline_order_audit: DeterministicOrderAudit,
+    deep_candidate_order_audit: DeterministicOrderAudit,
+    deep_baseline_strict_report: StrictReport,
+    deep_candidate_strict_report: StrictReport,
+    baseline_resource_audit: ExactResourceAudit,
+    candidate_resource_audit: ExactResourceAudit,
+    min_fill_order_robust: bool,
+    min_degree_order_robust: bool,
+    pooled_deep_score: &'static str,
+    resource_regressions: Vec<&'static str>,
+    resource_gate_pass: bool,
+    verdict: &'static str,
+}
+
 fn compare_strict_costs(left: &StrictReport, right: &StrictReport) -> Ordering {
     left.strict_width
         .cmp(&right.strict_width)
@@ -590,6 +757,138 @@ fn exact_table_operations(graph: &PrimalGraph, order: &[u32]) -> Result<u128, St
         adjacency[index].clear();
     }
     Ok(total)
+}
+
+fn serialized_sha256<T: Serialize>(value: &T) -> Result<String, String> {
+    serde_json::to_vec(value)
+        .map(|bytes| hex_digest(&bytes))
+        .map_err(|error| error.to_string())
+}
+
+fn heuristic_rank(name: &str) -> usize {
+    match name {
+        "min-fill" => 0,
+        "min-degree" => 1,
+        _ => usize::MAX,
+    }
+}
+
+fn compare_order_champions(left: &OrderChampion, right: &OrderChampion) -> Ordering {
+    left.width
+        .cmp(&right.width)
+        .then_with(|| {
+            left.exact_table_operations_raw
+                .cmp(&right.exact_table_operations_raw)
+        })
+        .then_with(|| left.order.cmp(&right.order))
+        .then_with(|| left.restart_index.cmp(&right.restart_index))
+}
+
+fn compare_pooled_champions(left: &OrderChampion, right: &OrderChampion) -> Ordering {
+    left.width
+        .cmp(&right.width)
+        .then_with(|| {
+            left.exact_table_operations_raw
+                .cmp(&right.exact_table_operations_raw)
+        })
+        .then_with(|| heuristic_rank(left.heuristic).cmp(&heuristic_rank(right.heuristic)))
+        .then_with(|| left.order.cmp(&right.order))
+        .then_with(|| left.restart_index.cmp(&right.restart_index))
+}
+
+fn heuristic_order_audit(
+    graph: &PrimalGraph,
+    heuristic: Heuristic,
+    restarts: usize,
+) -> Result<HeuristicOrderAudit, String> {
+    if restarts == 0 {
+        return Err("order audit requires at least one restart".to_owned());
+    }
+    let mut histogram = BTreeMap::<(usize, u128), usize>::new();
+    let mut distinct_orders = BTreeSet::<Vec<u32>>::new();
+    let mut seed_scores = Sha256::new();
+    seed_scores.update(b"BTMS1 role transfer seed scores v1\0");
+    seed_scores.update(heuristic.name().as_bytes());
+    seed_scores.update((restarts as u64).to_le_bytes());
+    let mut champion: Option<OrderChampion> = None;
+    for restart_index in 0..restarts {
+        let elimination = eliminate_seeded(
+            graph,
+            heuristic,
+            (restart_index != 0).then_some(restart_index as u64),
+        );
+        let exact = exact_table_operations(graph, &elimination.order)?;
+        *histogram.entry((elimination.width, exact)).or_default() += 1;
+        distinct_orders.insert(elimination.order.clone());
+        seed_scores.update((restart_index as u64).to_le_bytes());
+        seed_scores.update((elimination.width as u64).to_le_bytes());
+        seed_scores.update(exact.to_le_bytes());
+        seed_scores.update((elimination.order.len() as u64).to_le_bytes());
+        for &variable in &elimination.order {
+            seed_scores.update(variable.to_le_bytes());
+        }
+        let candidate = OrderChampion {
+            heuristic: heuristic.name(),
+            restart_index,
+            width: elimination.width,
+            exact_table_operations: exact.to_string(),
+            order_sha256: serialized_sha256(&elimination.order)?,
+            order: elimination.order,
+            exact_table_operations_raw: exact,
+        };
+        if champion
+            .as_ref()
+            .is_none_or(|best| compare_order_champions(&candidate, best).is_lt())
+        {
+            champion = Some(candidate);
+        }
+    }
+    let mut distinct_digest = Sha256::new();
+    distinct_digest.update(b"BTMS1 role transfer distinct orders v1\0");
+    distinct_digest.update(heuristic.name().as_bytes());
+    distinct_digest.update((distinct_orders.len() as u64).to_le_bytes());
+    for order in &distinct_orders {
+        distinct_digest.update((order.len() as u64).to_le_bytes());
+        for &variable in order {
+            distinct_digest.update(variable.to_le_bytes());
+        }
+    }
+    Ok(HeuristicOrderAudit {
+        heuristic: heuristic.name(),
+        restarts,
+        champion: champion.ok_or_else(|| "order audit champion".to_owned())?,
+        histogram: histogram
+            .into_iter()
+            .map(|((width, exact), orders)| OrderScoreHistogramEntry {
+                width,
+                exact_table_operations: exact.to_string(),
+                orders,
+            })
+            .collect(),
+        distinct_orders: distinct_orders.len(),
+        distinct_orders_sha256: format!("{:x}", distinct_digest.finalize()),
+        seed_scores_sha256: format!("{:x}", seed_scores.finalize()),
+    })
+}
+
+fn deterministic_order_audit(
+    graph: &PrimalGraph,
+    restarts: usize,
+) -> Result<DeterministicOrderAudit, String> {
+    let min_fill = heuristic_order_audit(graph, Heuristic::MinFill, restarts)?;
+    let min_degree = heuristic_order_audit(graph, Heuristic::MinDegree, restarts)?;
+    let pooled_champion =
+        if compare_pooled_champions(&min_fill.champion, &min_degree.champion).is_le() {
+            min_fill.champion.clone()
+        } else {
+            min_degree.champion.clone()
+        };
+    Ok(DeterministicOrderAudit {
+        restarts_per_heuristic: restarts,
+        min_fill,
+        min_degree,
+        pooled_champion,
+    })
 }
 
 #[derive(Debug, Serialize)]
@@ -1164,7 +1463,7 @@ impl Candidate {
         Ok(PrimalGraph::from_scopes(variables, &scopes))
     }
 
-    fn lower_strict(&self, meter: &mut Meter) -> AppResult<StrictReport> {
+    fn strict_instance(&self, meter: &mut Meter) -> AppResult<StrictInstance> {
         self.validate().map_err(app_error)?;
         if let Some(counterexample) = self.first_counterexample().map_err(app_error)? {
             return Err(app_error(format!(
@@ -1216,27 +1515,35 @@ impl Candidate {
         let parsed = CanonicalNetwork::from_bytes(&canonical_bytes, meter)?;
         let canonical_roundtrip = parsed.to_bytes(meter)? == canonical_bytes;
         let canonical_sha256 = hex_digest(&canonical_bytes);
-
         let shared = self.shared_graph().map_err(app_error)?;
-        let shared_width = width_of_order(&shared, &self.shared_order)
-            .ok_or_else(|| app_error("invalid shared order"))?;
         let strict = PrimalGraph::from_network(&network);
-        let min_fill = eliminate_best_of(&strict, Heuristic::MinFill, 64);
-        let min_degree = eliminate_best_of(&strict, Heuristic::MinDegree, 64);
-        let best =
-            if (min_fill.width, min_fill.log2_cost) <= (min_degree.width, min_degree.log2_cost) {
-                min_fill
-            } else {
-                min_degree
-            };
-        let strict_width = width_of_order(&strict, &best.order)
-            .ok_or_else(|| app_error("invalid strict order"))?;
-        let strict_table_operations_exact =
-            exact_table_operations(&strict, &best.order).map_err(app_error)?;
         let strict_lower_bound = strict
             .clique_lower_bound()
             .max(mmd_plus_lower_bound(&strict));
+        Ok(StrictInstance {
+            network,
+            canonical,
+            shared,
+            strict,
+            strict_lower_bound,
+            canonical_bytes: canonical_bytes.len(),
+            canonical_sha256,
+            canonical_roundtrip,
+        })
+    }
 
+    fn strict_report_for_order(
+        &self,
+        instance: &StrictInstance,
+        order: Vec<u32>,
+        reported_log2_table_operations: f64,
+    ) -> AppResult<StrictReport> {
+        let shared_width = width_of_order(&instance.shared, &self.shared_order)
+            .ok_or_else(|| app_error("invalid shared order"))?;
+        let strict_width = width_of_order(&instance.strict, &order)
+            .ok_or_else(|| app_error("invalid strict order"))?;
+        let strict_table_operations_exact =
+            exact_table_operations(&instance.strict, &order).map_err(app_error)?;
         Ok(StrictReport {
             schema: STRICT_SCHEMA,
             operand_bits: self.operand_bits,
@@ -1246,24 +1553,346 @@ impl Candidate {
                 .iter()
                 .filter(|gate| !gate.op.is_constant())
                 .count(),
-            shared_variables: shared.variable_count(),
-            shared_edges: shared.edge_count(),
+            shared_variables: instance.shared.variable_count(),
+            shared_edges: instance.shared.edge_count(),
             shared_width,
             shared_order: self.shared_order.clone(),
-            strict_vertices: network.vertex_count(),
-            strict_edges: network.edge_count(),
-            strict_interface_edges: network.interface().len(),
-            strict_maximum_degree: network.maximum_degree(),
-            strict_lower_bound,
+            strict_vertices: instance.network.vertex_count(),
+            strict_edges: instance.network.edge_count(),
+            strict_interface_edges: instance.network.interface().len(),
+            strict_maximum_degree: instance.network.maximum_degree(),
+            strict_lower_bound: instance.strict_lower_bound,
             strict_width,
-            strict_log2_table_operations: best.log2_cost,
+            strict_log2_table_operations: reported_log2_table_operations,
             strict_table_operations_exact,
-            strict_order: best.order,
-            canonical_bytes: canonical_bytes.len(),
-            canonical_sha256,
-            canonical_roundtrip,
+            strict_order: order,
+            canonical_bytes: instance.canonical_bytes,
+            canonical_sha256: instance.canonical_sha256.clone(),
+            canonical_roundtrip: instance.canonical_roundtrip,
         })
     }
+
+    fn lower_strict(&self, meter: &mut Meter) -> AppResult<StrictReport> {
+        let instance = self.strict_instance(meter)?;
+        let min_fill = eliminate_best_of(&instance.strict, Heuristic::MinFill, 64);
+        let min_degree = eliminate_best_of(&instance.strict, Heuristic::MinDegree, 64);
+        let best =
+            if (min_fill.width, min_fill.log2_cost) <= (min_degree.width, min_degree.log2_cost) {
+                min_fill
+            } else {
+                min_degree
+            };
+        self.strict_report_for_order(&instance, best.order, best.log2_cost)
+    }
+}
+
+struct ExactFactor {
+    scope: Vec<usize>,
+    values: Vec<BigUint>,
+}
+
+fn exact_factor_cells(width: usize) -> AppResult<usize> {
+    1usize
+        .checked_shl(u32::try_from(width)?)
+        .ok_or_else(|| app_error("exact resource factor width"))
+}
+
+fn exact_factor_index(scope: &[usize], assignment: &[bool]) -> usize {
+    scope.iter().enumerate().fold(0usize, |index, (bit, edge)| {
+        index | (usize::from(assignment[*edge]) << bit)
+    })
+}
+
+fn set_exact_factor_assignment(scope: &[usize], index: usize, assignment: &mut [bool]) {
+    for (bit, &edge) in scope.iter().enumerate() {
+        assignment[edge] = index & (1usize << bit) != 0;
+    }
+}
+
+fn exact_factor_storage(factors: &[ExactFactor]) -> AppResult<usize> {
+    factors.iter().try_fold(0usize, |total, factor| {
+        total
+            .checked_add(factor.values.len())
+            .ok_or_else(|| app_error("exact resource table entries"))
+    })
+}
+
+fn exact_factor_payload_bits(factors: &[ExactFactor]) -> AppResult<u128> {
+    factors.iter().try_fold(0u128, |total, factor| {
+        factor.values.iter().try_fold(total, |subtotal, value| {
+            subtotal
+                .checked_add(u128::from(value.bits()))
+                .ok_or_else(|| app_error("exact resource payload bits"))
+        })
+    })
+}
+
+fn exact_factor_maximum_bits(factor: &ExactFactor) -> AppResult<usize> {
+    Ok(usize::try_from(
+        factor.values.iter().map(BigUint::bits).max().unwrap_or(0),
+    )?)
+}
+
+fn separator_rank_record(
+    factor: &ExactFactor,
+    exhaustive_balanced: bool,
+    meter: &mut Meter,
+) -> AppResult<SeparatorRankRecord> {
+    let support = factor
+        .values
+        .iter()
+        .filter(|value| !value.is_zero())
+        .count();
+    let tensor = BoundaryTensor {
+        cut_edges: factor.scope.clone(),
+        internal_edges: Vec::new(),
+        values: factor.values.clone(),
+        support,
+        assignments_examined: u64::try_from(factor.values.len())?,
+    };
+    let summary = rank_summary(
+        &tensor,
+        if exhaustive_balanced {
+            ROLE_EXHAUSTIVE_RANK_WIDTH
+        } else {
+            0
+        },
+        meter,
+    )?;
+    Ok(SeparatorRankRecord {
+        scope_width: factor.scope.len(),
+        canonical_rank: summary.canonical_rank,
+        exhaustive_balanced,
+        best_balanced_rank: exhaustive_balanced.then_some(summary.best_balanced_rank),
+        balanced_splits_examined: summary.balanced_splits_examined,
+        best_row_positions: if exhaustive_balanced {
+            summary.best_row_positions
+        } else {
+            Vec::new()
+        },
+        canonical_minor_rows: summary.canonical_certificate.minor_rows,
+        canonical_minor_columns: summary.canonical_certificate.minor_columns,
+        canonical_minor_determinant: summary.canonical_certificate.determinant.to_string(),
+        best_minor_rows: exhaustive_balanced
+            .then(|| summary.best_balanced_certificate.minor_rows.clone()),
+        best_minor_columns: exhaustive_balanced
+            .then(|| summary.best_balanced_certificate.minor_columns.clone()),
+        best_minor_determinant: exhaustive_balanced
+            .then(|| summary.best_balanced_certificate.determinant.to_string()),
+    })
+}
+
+fn exact_resource_audit(
+    canonical: &CanonicalNetwork,
+    order: &[u32],
+    strict_width: usize,
+    meter: &mut Meter,
+) -> AppResult<ExactResourceAudit> {
+    if canonical.pins.len() != canonical.edges.len() {
+        return Err(app_error("exact resource pin shape"));
+    }
+    let free_edges = canonical
+        .pins
+        .iter()
+        .enumerate()
+        .filter_map(|(edge, pin)| pin.is_none().then_some(edge))
+        .collect::<BTreeSet<_>>();
+    let ordered_edges = order
+        .iter()
+        .map(|edge| usize::try_from(*edge).map_err(Into::into))
+        .collect::<AppResult<Vec<_>>>()?;
+    if ordered_edges.len() != free_edges.len()
+        || ordered_edges.iter().copied().collect::<BTreeSet<_>>() != free_edges
+    {
+        return Err(app_error("exact resource order permutation"));
+    }
+
+    let mut assignment = canonical
+        .pins
+        .iter()
+        .map(|pin| pin.unwrap_or(false))
+        .collect::<Vec<_>>();
+    let mut factors = Vec::<ExactFactor>::new();
+    let mut steps = Vec::<ResourceStepRecord>::new();
+    let mut maximum_coefficient_bits = 0usize;
+    let mut peak_live_table_entries = 0usize;
+    let mut peak_live_payload_bits = 0u128;
+    let mut scalar_additions = 0u128;
+    let mut scalar_multiplications = 0u128;
+    let mut maximum_canonical_separator_rank = 0usize;
+    let mut maximum_width_attaining_best_balanced_rank = 0usize;
+    let mut width_attaining_rank_audit_censored = false;
+
+    for (sequence, vertex) in canonical.vertices.iter().enumerate() {
+        let scope = vertex
+            .edges
+            .iter()
+            .copied()
+            .filter(|edge| canonical.pins[*edge].is_none())
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect::<Vec<_>>();
+        let table_entries = exact_factor_cells(scope.len())?;
+        let mut values = Vec::with_capacity(table_entries);
+        for index in 0..table_entries {
+            set_exact_factor_assignment(&scope, index, &mut assignment);
+            let ports = vertex
+                .edges
+                .iter()
+                .map(|edge| assignment[*edge])
+                .collect::<Vec<_>>();
+            values.push(BigUint::from(u8::from(
+                vertex.predicate.evaluate(&ports, meter)?,
+            )));
+        }
+        let factor = ExactFactor { scope, values };
+        let old_entries = exact_factor_storage(&factors)?;
+        let old_payload = exact_factor_payload_bits(&factors)?;
+        let output_payload = exact_factor_payload_bits(std::slice::from_ref(&factor))?;
+        let allocation_entries = old_entries
+            .checked_add(factor.values.len())
+            .ok_or_else(|| app_error("exact resource initial allocation"))?;
+        let allocation_payload = old_payload
+            .checked_add(output_payload)
+            .ok_or_else(|| app_error("exact resource initial payload"))?;
+        let output_maximum_bits = exact_factor_maximum_bits(&factor)?;
+        maximum_coefficient_bits = maximum_coefficient_bits.max(output_maximum_bits);
+        peak_live_table_entries = peak_live_table_entries.max(allocation_entries);
+        peak_live_payload_bits = peak_live_payload_bits.max(allocation_payload);
+        steps.push(ResourceStepRecord {
+            phase: "INITIAL_FACTOR",
+            sequence,
+            eliminated_edge: None,
+            output_scope: factor.scope.clone(),
+            output_table_entries: factor.values.len(),
+            output_maximum_coefficient_bits: output_maximum_bits,
+            allocation_live_table_entries: allocation_entries,
+            allocation_live_payload_bits: allocation_payload.to_string(),
+            separator_rank: None,
+        });
+        factors.push(factor);
+    }
+
+    for (sequence, &edge) in ordered_edges.iter().enumerate() {
+        let mut selected = Vec::new();
+        let mut remaining = Vec::new();
+        for factor in factors {
+            if factor.scope.contains(&edge) {
+                selected.push(factor);
+            } else {
+                remaining.push(factor);
+            }
+        }
+        if selected.is_empty() {
+            return Err(app_error("exact resource empty elimination bucket"));
+        }
+        let scope = selected
+            .iter()
+            .flat_map(|factor| factor.scope.iter().copied())
+            .filter(|candidate| *candidate != edge)
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect::<Vec<_>>();
+        let table_entries = exact_factor_cells(scope.len())?;
+        let mut values = Vec::with_capacity(table_entries);
+        for index in 0..table_entries {
+            set_exact_factor_assignment(&scope, index, &mut assignment);
+            let mut sum = BigUint::zero();
+            for edge_value in [false, true] {
+                assignment[edge] = edge_value;
+                let mut product = BigUint::one();
+                for factor in &selected {
+                    product *= &factor.values[exact_factor_index(&factor.scope, &assignment)];
+                    scalar_multiplications = scalar_multiplications
+                        .checked_add(1)
+                        .ok_or_else(|| app_error("exact resource multiplications"))?;
+                }
+                sum += product;
+                scalar_additions = scalar_additions
+                    .checked_add(1)
+                    .ok_or_else(|| app_error("exact resource additions"))?;
+            }
+            values.push(sum);
+        }
+        let factor = ExactFactor { scope, values };
+        let old_entries = exact_factor_storage(&selected)?
+            .checked_add(exact_factor_storage(&remaining)?)
+            .ok_or_else(|| app_error("exact resource elimination entries"))?;
+        let old_payload = exact_factor_payload_bits(&selected)?
+            .checked_add(exact_factor_payload_bits(&remaining)?)
+            .ok_or_else(|| app_error("exact resource elimination payload"))?;
+        let output_payload = exact_factor_payload_bits(std::slice::from_ref(&factor))?;
+        let allocation_entries = old_entries
+            .checked_add(factor.values.len())
+            .ok_or_else(|| app_error("exact resource output allocation"))?;
+        let allocation_payload = old_payload
+            .checked_add(output_payload)
+            .ok_or_else(|| app_error("exact resource output payload"))?;
+        let output_maximum_bits = exact_factor_maximum_bits(&factor)?;
+        maximum_coefficient_bits = maximum_coefficient_bits.max(output_maximum_bits);
+        peak_live_table_entries = peak_live_table_entries.max(allocation_entries);
+        peak_live_payload_bits = peak_live_payload_bits.max(allocation_payload);
+
+        let width_attaining = factor.scope.len() == strict_width;
+        let exhaustive_balanced = width_attaining
+            && factor.scope.len() <= ROLE_EXHAUSTIVE_RANK_WIDTH
+            && factor.scope.len() >= 2;
+        if width_attaining && factor.scope.len() > ROLE_EXHAUSTIVE_RANK_WIDTH {
+            width_attaining_rank_audit_censored = true;
+        }
+        let separator_rank = if factor.scope.len() >= 2 {
+            let rank = separator_rank_record(&factor, exhaustive_balanced, meter)?;
+            maximum_canonical_separator_rank =
+                maximum_canonical_separator_rank.max(rank.canonical_rank);
+            if let Some(best) = rank.best_balanced_rank {
+                maximum_width_attaining_best_balanced_rank =
+                    maximum_width_attaining_best_balanced_rank.max(best);
+            }
+            Some(rank)
+        } else {
+            None
+        };
+        steps.push(ResourceStepRecord {
+            phase: "ELIMINATION",
+            sequence,
+            eliminated_edge: Some(edge),
+            output_scope: factor.scope.clone(),
+            output_table_entries: factor.values.len(),
+            output_maximum_coefficient_bits: output_maximum_bits,
+            allocation_live_table_entries: allocation_entries,
+            allocation_live_payload_bits: allocation_payload.to_string(),
+            separator_rank,
+        });
+        remaining.push(factor);
+        factors = remaining;
+    }
+
+    let mut final_count = BigUint::one();
+    for factor in &factors {
+        if !factor.scope.is_empty() || factor.values.len() != 1 {
+            return Err(app_error("exact resource uneliminated factor"));
+        }
+        final_count *= &factor.values[0];
+        scalar_multiplications = scalar_multiplications
+            .checked_add(1)
+            .ok_or_else(|| app_error("exact resource final multiplications"))?;
+    }
+    Ok(ExactResourceAudit {
+        final_count: final_count.to_string(),
+        scalar_additions: scalar_additions.to_string(),
+        scalar_multiplications: scalar_multiplications.to_string(),
+        maximum_coefficient_bits,
+        peak_live_table_entries,
+        peak_live_payload_bits: peak_live_payload_bits.to_string(),
+        maximum_canonical_separator_rank,
+        maximum_width_attaining_best_balanced_rank,
+        width_attaining_rank_audit_censored,
+        exhaustive_rank_width_cap: ROLE_EXHAUSTIVE_RANK_WIDTH,
+        steps,
+        scalar_additions_raw: scalar_additions,
+        scalar_multiplications_raw: scalar_multiplications,
+        peak_live_payload_bits_raw: peak_live_payload_bits,
+    })
 }
 
 fn remap_gate_source(source: &Source, replacements: &[Source]) -> Result<Source, String> {
@@ -1395,9 +2024,10 @@ fn push_gate(slots: &mut Vec<Gate>, op: GateOp, inputs: Vec<Source>) -> Source {
     Source::Gate { slot }
 }
 
-fn registered_control_with_factor_sites(
+fn registered_control_with_rewrite_sites(
     operand_bits: usize,
     factor_sites: &BTreeSet<(usize, usize)>,
+    sum_outer_operations: &BTreeMap<(usize, usize), GateOp>,
 ) -> Result<(Candidate, Vec<CarryCell>), String> {
     let slot_limit = gate_slots(operand_bits)?;
     if factor_sites
@@ -1405,6 +2035,17 @@ fn registered_control_with_factor_sites(
         .any(|&(row, column)| row == 0 || row >= operand_bits || column >= operand_bits)
     {
         return Err("high-carry factorization site range".to_owned());
+    }
+    if sum_outer_operations
+        .iter()
+        .any(|(&(row, column), operation)| {
+            row == 0
+                || row >= operand_bits
+                || column >= operand_bits
+                || !matches!(operation, GateOp::Xor2 | GateOp::And2)
+        })
+    {
+        return Err("binary-factor role rewrite site or operation".to_owned());
     }
     let left = (0..operand_bits)
         .map(|index| Source::Input { index })
@@ -1429,6 +2070,7 @@ fn registered_control_with_factor_sites(
     accumulated[..operand_bits].clone_from_slice(&partials[0]);
     let mut carry_cells = Vec::with_capacity(operand_bits.saturating_mul(operand_bits - 1));
     let mut applied_factor_sites = 0usize;
+    let mut applied_sum_rewrites = 0usize;
     for row in 1..operand_bits {
         let mut carry = Source::False;
         for column in 0..operand_bits {
@@ -1441,7 +2083,21 @@ fn registered_control_with_factor_sites(
                 partial.clone(),
                 incoming_carry.clone(),
             ];
-            let sum = push_gate(&mut slots, GateOp::Xor3, inputs.clone());
+            let sum = if let Some(&outer_operation) = sum_outer_operations.get(&(row, column)) {
+                applied_sum_rewrites += 1;
+                let inner = push_gate(
+                    &mut slots,
+                    GateOp::Xor2,
+                    vec![partial.clone(), incoming_carry.clone()],
+                );
+                push_gate(
+                    &mut slots,
+                    outer_operation,
+                    vec![accumulated_input.clone(), inner],
+                )
+            } else {
+                push_gate(&mut slots, GateOp::Xor3, inputs.clone())
+            };
             let factorized = factor_sites.contains(&(row, column));
             carry = if factorized {
                 applied_factor_sites += 1;
@@ -1469,6 +2125,9 @@ fn registered_control_with_factor_sites(
     if applied_factor_sites != factor_sites.len() {
         return Err("high-carry factorization site was not applied".to_owned());
     }
+    if applied_sum_rewrites != sum_outer_operations.len() {
+        return Err("binary-factor role rewrite was not applied".to_owned());
+    }
     if slots.len() > slot_limit {
         return Err("registered control exceeds BTMS1 slot cap".to_owned());
     }
@@ -1495,6 +2154,27 @@ fn registered_control_with_factor_sites(
     candidate.shared_order = eliminate_best_of(&graph, Heuristic::MinFill, 64).order;
     candidate.validate()?;
     Ok((candidate, carry_cells))
+}
+
+fn registered_control_with_factor_sites(
+    operand_bits: usize,
+    factor_sites: &BTreeSet<(usize, usize)>,
+) -> Result<(Candidate, Vec<CarryCell>), String> {
+    registered_control_with_rewrite_sites(operand_bits, factor_sites, &BTreeMap::new())
+}
+
+fn registered_role_transfer_control(
+    operand_bits: usize,
+    outer_operation: GateOp,
+) -> Result<Candidate, String> {
+    if operand_bits < 3 {
+        return Err("binary-factor role transfer requires operand bits >= 3".to_owned());
+    }
+    let rewrites = [((1usize, 1usize), outer_operation)]
+        .into_iter()
+        .collect::<BTreeMap<_, _>>();
+    registered_control_with_rewrite_sites(operand_bits, &BTreeSet::new(), &rewrites)
+        .map(|(candidate, _)| candidate)
 }
 
 fn registered_control(operand_bits: usize) -> Result<Candidate, String> {
@@ -5309,6 +5989,354 @@ fn command_binary_factorization_panel(arguments: &[String]) -> AppResult<()> {
     Ok(())
 }
 
+fn role_truth_control() -> RoleTruthControl {
+    let mut failures = 0usize;
+    for assignment in 0..8usize {
+        let accumulated = assignment & 1 != 0;
+        let partial = assignment & 2 != 0;
+        let incoming_carry = assignment & 4 != 0;
+        let direct = accumulated ^ partial ^ incoming_carry;
+        let factorized = accumulated ^ (partial ^ incoming_carry);
+        failures += usize::from(direct != factorized);
+    }
+    RoleTruthControl {
+        assignments: 8,
+        failures,
+    }
+}
+
+fn role_audit_meter() -> Meter {
+    Meter::new(Limits {
+        steps: 100_000_000_000,
+        vector: 100_000_000,
+        bits: 10_000_000,
+    })
+}
+
+fn strict_report_from_champion(
+    candidate: &Candidate,
+    instance: &StrictInstance,
+    champion: &OrderChampion,
+) -> AppResult<StrictReport> {
+    candidate.strict_report_for_order(
+        instance,
+        champion.order.clone(),
+        (champion.exact_table_operations_raw as f64).log2(),
+    )
+}
+
+fn compare_order_scores(left: &OrderChampion, right: &OrderChampion) -> Ordering {
+    left.width.cmp(&right.width).then_with(|| {
+        left.exact_table_operations_raw
+            .cmp(&right.exact_table_operations_raw)
+    })
+}
+
+fn role_resource_regressions(
+    baseline: &ExactResourceAudit,
+    candidate: &ExactResourceAudit,
+) -> Vec<&'static str> {
+    let mut regressions = Vec::new();
+    if candidate.scalar_additions_raw > baseline.scalar_additions_raw {
+        regressions.push("SCALAR_ADDITIONS");
+    }
+    if candidate.scalar_multiplications_raw > baseline.scalar_multiplications_raw {
+        regressions.push("SCALAR_MULTIPLICATIONS");
+    }
+    if candidate.maximum_coefficient_bits > baseline.maximum_coefficient_bits {
+        regressions.push("MAXIMUM_COEFFICIENT_BITS");
+    }
+    if candidate.peak_live_table_entries > baseline.peak_live_table_entries {
+        regressions.push("PEAK_LIVE_TABLE_ENTRIES");
+    }
+    if candidate.peak_live_payload_bits_raw > baseline.peak_live_payload_bits_raw {
+        regressions.push("PEAK_LIVE_PAYLOAD_BITS");
+    }
+    if candidate.maximum_canonical_separator_rank > baseline.maximum_canonical_separator_rank {
+        regressions.push("MAXIMUM_CANONICAL_SEPARATOR_RANK");
+    }
+    if candidate.maximum_width_attaining_best_balanced_rank
+        > baseline.maximum_width_attaining_best_balanced_rank
+    {
+        regressions.push("MAXIMUM_WIDTH_ATTAINING_BEST_BALANCED_RANK");
+    }
+    regressions
+}
+
+fn sealed_width_three_control(
+    operand_bits: usize,
+    baseline_candidate_sha256: &str,
+    candidate_sha256: &str,
+    baseline_report: &StrictReport,
+    candidate_report: &StrictReport,
+) -> AppResult<SealedWidthThreeControl> {
+    let baseline_order_sha256 =
+        serialized_sha256(&baseline_report.strict_order).map_err(app_error)?;
+    let candidate_order_sha256 =
+        serialized_sha256(&candidate_report.strict_order).map_err(app_error)?;
+    let applied = operand_bits == 3;
+    let passed = !applied
+        || (baseline_candidate_sha256
+            == "b167a9eaa630fa7ee9184d9a27aeae16e92528f4e352af10834f140a2815b204"
+            && candidate_sha256
+                == "29e5bcea9b125f3cd0a9c762c4f0a335c29282b28e1ff522cb804f35f8c29d7f"
+            && baseline_report.canonical_sha256
+                == "ba309879e084aa046693ffa779b8cdbecdb191c80ebcff230c0a703720def370"
+            && candidate_report.canonical_sha256
+                == "b9c710be15d2603f4e66ca9e550fdc3e2e77e3fe0ece801b7914e2eb649d8a2f"
+            && baseline_order_sha256
+                == "1d0bdb9ef3d5d508d3e24e06c6d74ba884e2dbb3dbc422be42ffd72eca36c15d"
+            && candidate_order_sha256
+                == "f6589793d1e11cb3e502b619285212c500d97dfb965041aa0ba2dd4af06fc34e"
+            && baseline_report.strict_width == 8
+            && candidate_report.strict_width == 8
+            && baseline_report.strict_lower_bound == 6
+            && candidate_report.strict_lower_bound == 6
+            && baseline_report.strict_table_operations_exact == 6_482
+            && candidate_report.strict_table_operations_exact == 6_268
+            && baseline_report.strict_edges == 87
+            && candidate_report.strict_edges == 87
+            && baseline_report.strict_maximum_degree == 4
+            && candidate_report.strict_maximum_degree == 4
+            && baseline_report.live_nonconstant_gates == 21
+            && candidate_report.live_nonconstant_gates == 22);
+    let control = SealedWidthThreeControl {
+        applied,
+        baseline_candidate_sha256: baseline_candidate_sha256.to_owned(),
+        candidate_sha256: candidate_sha256.to_owned(),
+        baseline_canonical_sha256: baseline_report.canonical_sha256.clone(),
+        candidate_canonical_sha256: candidate_report.canonical_sha256.clone(),
+        baseline_strict_order_sha256: baseline_order_sha256,
+        candidate_strict_order_sha256: candidate_order_sha256,
+        passed,
+    };
+    if !control.passed {
+        return Err(app_error("binary-factor role sealed width-three replay"));
+    }
+    Ok(control)
+}
+
+fn command_binary_factor_role_transfer(arguments: &[String]) -> AppResult<()> {
+    let operand_bits = parse_usize(arguments.get(2), "operand bits")?;
+    if !(3..=5).contains(&operand_bits) {
+        return Err(app_error(
+            "binary-factor role transfer requires operand bits in 3..=5",
+        ));
+    }
+    let output_directory = PathBuf::from(
+        arguments
+            .get(3)
+            .ok_or_else(|| app_error("missing binary-factor role output directory"))?,
+    );
+    if output_directory.exists() && fs::read_dir(&output_directory)?.next().is_some() {
+        return Err(app_error(
+            "binary-factor role output directory is not empty",
+        ));
+    }
+
+    let local_truth_control = role_truth_control();
+    if local_truth_control.assignments != 8 || local_truth_control.failures != 0 {
+        return Err(app_error("binary-factor role local truth control"));
+    }
+    let raw_baseline = registered_control(operand_bits).map_err(app_error)?;
+    let raw_candidate =
+        registered_role_transfer_control(operand_bits, GateOp::Xor2).map_err(app_error)?;
+    let raw_mutation =
+        registered_role_transfer_control(operand_bits, GateOp::And2).map_err(app_error)?;
+    let (baseline, baseline_normalization) =
+        raw_baseline.semantic_normalization().map_err(app_error)?;
+    let (candidate, candidate_normalization) =
+        raw_candidate.semantic_normalization().map_err(app_error)?;
+    let (mutation, _) = raw_mutation.semantic_normalization().map_err(app_error)?;
+    let semantic_equivalent = baseline
+        .first_semantic_difference(&candidate)
+        .map_err(app_error)?
+        .is_none();
+    let multiplication_replay = baseline
+        .first_counterexample()
+        .map_err(app_error)?
+        .is_none()
+        && candidate
+            .first_counterexample()
+            .map_err(app_error)?
+            .is_none();
+    if !semantic_equivalent || !multiplication_replay {
+        return Err(app_error("binary-factor role semantic replay"));
+    }
+    let baseline_live = baseline
+        .slots
+        .iter()
+        .filter(|gate| !gate.op.is_constant())
+        .count();
+    let candidate_live = candidate
+        .slots
+        .iter()
+        .filter(|gate| !gate.op.is_constant())
+        .count();
+    if candidate_live != baseline_live + 1 {
+        return Err(app_error("binary-factor role added-gate accounting"));
+    }
+    let first_counterexample = mutation
+        .first_counterexample()
+        .map_err(app_error)?
+        .ok_or_else(|| app_error("binary-factor role mutation was not detected"))?;
+    let mutation_control = RoleMutationControl {
+        outer_operation: GateOp::And2,
+        first_counterexample,
+        detected: true,
+    };
+
+    fs::create_dir_all(&output_directory)?;
+    let baseline_path = output_directory.join("baseline-candidate.json");
+    let candidate_path = output_directory.join("candidate.json");
+    let mutation_path = output_directory.join("mutation.json");
+    write_json(&baseline_path, &baseline)?;
+    write_json(&candidate_path, &candidate)?;
+    write_json(&mutation_path, &mutation)?;
+    let baseline_candidate_sha256 = hex_digest(&fs::read(&baseline_path)?);
+    let candidate_sha256 = hex_digest(&fs::read(&candidate_path)?);
+    let mutation_sha256 = hex_digest(&fs::read(&mutation_path)?);
+
+    let mut baseline_instance_meter = role_audit_meter();
+    let baseline_instance = baseline.strict_instance(&mut baseline_instance_meter)?;
+    let mut candidate_instance_meter = role_audit_meter();
+    let candidate_instance = candidate.strict_instance(&mut candidate_instance_meter)?;
+
+    let compatibility_baseline_order_audit =
+        deterministic_order_audit(&baseline_instance.strict, ROLE_COMPATIBILITY_RESTARTS)
+            .map_err(app_error)?;
+    let compatibility_candidate_order_audit =
+        deterministic_order_audit(&candidate_instance.strict, ROLE_COMPATIBILITY_RESTARTS)
+            .map_err(app_error)?;
+    let compatibility_baseline_strict_report = strict_report_from_champion(
+        &baseline,
+        &baseline_instance,
+        &compatibility_baseline_order_audit.pooled_champion,
+    )?;
+    let compatibility_candidate_strict_report = strict_report_from_champion(
+        &candidate,
+        &candidate_instance,
+        &compatibility_candidate_order_audit.pooled_champion,
+    )?;
+    let sealed_width_three_control = sealed_width_three_control(
+        operand_bits,
+        &baseline_candidate_sha256,
+        &candidate_sha256,
+        &compatibility_baseline_strict_report,
+        &compatibility_candidate_strict_report,
+    )?;
+
+    let deep_baseline_order_audit =
+        deterministic_order_audit(&baseline_instance.strict, ROLE_DEEP_RESTARTS)
+            .map_err(app_error)?;
+    let deep_candidate_order_audit =
+        deterministic_order_audit(&candidate_instance.strict, ROLE_DEEP_RESTARTS)
+            .map_err(app_error)?;
+    let deep_baseline_strict_report = strict_report_from_champion(
+        &baseline,
+        &baseline_instance,
+        &deep_baseline_order_audit.pooled_champion,
+    )?;
+    let deep_candidate_strict_report = strict_report_from_champion(
+        &candidate,
+        &candidate_instance,
+        &deep_candidate_order_audit.pooled_champion,
+    )?;
+
+    let mut baseline_resource_meter = role_audit_meter();
+    let baseline_resource_audit = exact_resource_audit(
+        &baseline_instance.canonical,
+        &deep_baseline_order_audit.pooled_champion.order,
+        deep_baseline_strict_report.strict_width,
+        &mut baseline_resource_meter,
+    )?;
+    let mut candidate_resource_meter = role_audit_meter();
+    let candidate_resource_audit = exact_resource_audit(
+        &candidate_instance.canonical,
+        &deep_candidate_order_audit.pooled_champion.order,
+        deep_candidate_strict_report.strict_width,
+        &mut candidate_resource_meter,
+    )?;
+    let expected_count = (BigUint::one() << (2 * operand_bits)).to_string();
+    if baseline_resource_audit.final_count != expected_count
+        || candidate_resource_audit.final_count != expected_count
+    {
+        return Err(app_error("binary-factor role exact final count"));
+    }
+
+    let min_fill_order_robust = compare_order_scores(
+        &deep_candidate_order_audit.min_fill.champion,
+        &deep_baseline_order_audit.min_fill.champion,
+    )
+    .is_le();
+    let min_degree_order_robust = compare_order_scores(
+        &deep_candidate_order_audit.min_degree.champion,
+        &deep_baseline_order_audit.min_degree.champion,
+    )
+    .is_le();
+    let pooled_ordering =
+        compare_strict_costs(&deep_candidate_strict_report, &deep_baseline_strict_report);
+    let pooled_deep_score = match pooled_ordering {
+        Ordering::Less => "BETTER",
+        Ordering::Equal => "EQUAL",
+        Ordering::Greater => "WORSE",
+    };
+    let resource_regressions =
+        role_resource_regressions(&baseline_resource_audit, &candidate_resource_audit);
+    let rank_censored = baseline_resource_audit.width_attaining_rank_audit_censored
+        || candidate_resource_audit.width_attaining_rank_audit_censored;
+    let resource_gate_pass = resource_regressions.is_empty() && !rank_censored;
+    let verdict = if rank_censored {
+        "CENSORED"
+    } else if !min_fill_order_robust || !min_degree_order_robust {
+        "ORDER_SENSITIVE_STOP"
+    } else {
+        match pooled_ordering {
+            Ordering::Greater => "REGRESSION_STOP",
+            Ordering::Equal => "EQUAL_STOP",
+            Ordering::Less if !resource_gate_pass => "RESOURCE_REGRESSION_STOP",
+            Ordering::Less => "ADVANCE",
+        }
+    };
+
+    let report = RoleTransferReport {
+        schema: ROLE_TRANSFER_SCHEMA,
+        operand_bits,
+        semantic_row: 1,
+        semantic_column: 1,
+        exhaustive_assignments: 1u64 << (2 * operand_bits),
+        local_truth_control,
+        semantic_equivalent,
+        multiplication_replay,
+        mutation_control,
+        baseline_normalization,
+        candidate_normalization,
+        baseline_candidate_sha256,
+        candidate_sha256,
+        mutation_sha256,
+        compatibility_baseline_order_audit,
+        compatibility_candidate_order_audit,
+        compatibility_baseline_strict_report,
+        compatibility_candidate_strict_report,
+        sealed_width_three_control,
+        deep_baseline_order_audit,
+        deep_candidate_order_audit,
+        deep_baseline_strict_report,
+        deep_candidate_strict_report,
+        baseline_resource_audit,
+        candidate_resource_audit,
+        min_fill_order_robust,
+        min_degree_order_robust,
+        pooled_deep_score,
+        resource_regressions,
+        resource_gate_pass,
+        verdict,
+    };
+    write_json(&output_directory.join("report.json"), &report)?;
+    println!("{}", serde_json::to_string_pretty(&report)?);
+    Ok(())
+}
+
 fn command_high_carry_audit(arguments: &[String]) -> AppResult<()> {
     let operand_bits = parse_usize(arguments.get(2), "operand bits")?;
     if operand_bits < 2 {
@@ -5453,7 +6481,7 @@ fn command_high_carry_audit(arguments: &[String]) -> AppResult<()> {
 }
 
 fn usage() -> &'static str {
-    "usage:\n  tensor-multiplier-synth initial <w>\n  tensor-multiplier-synth control <w> <out-dir>\n  tensor-multiplier-synth emit <w> <k> <initial|comma-samples> <out-dir>\n  tensor-multiplier-synth decode <w> <k> <initial|comma-samples> <model> <candidate.json>\n  tensor-multiplier-synth proof-control <formula.cnf> <proof.drat> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth enumerate-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth verify-resume-prefix <w> <k> <prior-dir> <SEEDS.json> <report.json>\n  tensor-multiplier-synth resume-enumeration <w> <k> <prior-dir> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth solve-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth replay <candidate.json> <strict-report.json>\n  tensor-multiplier-synth normalize <candidate.json> <normalized.json> <report.json>\n  tensor-multiplier-synth carry-alias-audit <w> <out-dir>\n  tensor-multiplier-synth high-carry-audit <w> <out-dir>\n  tensor-multiplier-synth binary-factorization-panel <out-dir>"
+    "usage:\n  tensor-multiplier-synth initial <w>\n  tensor-multiplier-synth control <w> <out-dir>\n  tensor-multiplier-synth emit <w> <k> <initial|comma-samples> <out-dir>\n  tensor-multiplier-synth decode <w> <k> <initial|comma-samples> <model> <candidate.json>\n  tensor-multiplier-synth proof-control <formula.cnf> <proof.drat> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth enumerate-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth verify-resume-prefix <w> <k> <prior-dir> <SEEDS.json> <report.json>\n  tensor-multiplier-synth resume-enumeration <w> <k> <prior-dir> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth solve-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth replay <candidate.json> <strict-report.json>\n  tensor-multiplier-synth normalize <candidate.json> <normalized.json> <report.json>\n  tensor-multiplier-synth carry-alias-audit <w> <out-dir>\n  tensor-multiplier-synth high-carry-audit <w> <out-dir>\n  tensor-multiplier-synth binary-factorization-panel <out-dir>\n  tensor-multiplier-synth binary-factor-role-transfer-audit <w> <out-dir>"
 }
 
 fn run() -> AppResult<()> {
@@ -5478,6 +6506,9 @@ fn run() -> AppResult<()> {
         Some("high-carry-audit") if arguments.len() == 4 => command_high_carry_audit(&arguments),
         Some("binary-factorization-panel") if arguments.len() == 3 => {
             command_binary_factorization_panel(&arguments)
+        }
+        Some("binary-factor-role-transfer-audit") if arguments.len() == 4 => {
+            command_binary_factor_role_transfer(&arguments)
         }
         _ => Err(app_error(usage())),
     }
@@ -5714,6 +6745,148 @@ mod tests {
         assert!(evidence
             .iter()
             .all(|item| item.mutant.first_counterexample().unwrap().is_some()));
+    }
+
+    #[test]
+    fn role_transfer_builder_matches_sealed_width_three_winner() {
+        let panel = panel_baseline().unwrap();
+        let configurations = panel_configurations();
+        let sealed_winner = build_panel_candidate(&panel, &configurations[48]).unwrap();
+        assert_eq!(configurations[48].label, "X0=BC_A");
+
+        let raw_baseline = registered_control(3).unwrap();
+        let raw_candidate = registered_role_transfer_control(3, GateOp::Xor2).unwrap();
+        let (baseline, _) = raw_baseline.semantic_normalization().unwrap();
+        let (candidate, _) = raw_candidate.semantic_normalization().unwrap();
+        assert_eq!(baseline, panel.candidate);
+        assert_eq!(candidate, sealed_winner.candidate);
+        assert_eq!(
+            hex_digest(&panel_candidate_bytes(&baseline).unwrap()),
+            "b167a9eaa630fa7ee9184d9a27aeae16e92528f4e352af10834f140a2815b204"
+        );
+        assert_eq!(
+            hex_digest(&panel_candidate_bytes(&candidate).unwrap()),
+            "29e5bcea9b125f3cd0a9c762c4f0a335c29282b28e1ff522cb804f35f8c29d7f"
+        );
+
+        let mut baseline_meter = role_audit_meter();
+        let baseline_instance = baseline.strict_instance(&mut baseline_meter).unwrap();
+        let mut candidate_meter = role_audit_meter();
+        let candidate_instance = candidate.strict_instance(&mut candidate_meter).unwrap();
+        let baseline_orders =
+            deterministic_order_audit(&baseline_instance.strict, ROLE_COMPATIBILITY_RESTARTS)
+                .unwrap();
+        let candidate_orders =
+            deterministic_order_audit(&candidate_instance.strict, ROLE_COMPATIBILITY_RESTARTS)
+                .unwrap();
+        let baseline_report = strict_report_from_champion(
+            &baseline,
+            &baseline_instance,
+            &baseline_orders.pooled_champion,
+        )
+        .unwrap();
+        let candidate_report = strict_report_from_champion(
+            &candidate,
+            &candidate_instance,
+            &candidate_orders.pooled_champion,
+        )
+        .unwrap();
+        assert!(
+            sealed_width_three_control(
+                3,
+                "b167a9eaa630fa7ee9184d9a27aeae16e92528f4e352af10834f140a2815b204",
+                "29e5bcea9b125f3cd0a9c762c4f0a335c29282b28e1ff522cb804f35f8c29d7f",
+                &baseline_report,
+                &candidate_report,
+            )
+            .unwrap()
+            .passed
+        );
+    }
+
+    #[test]
+    fn role_transfer_is_exact_and_mutation_is_detected_at_admitted_widths() {
+        let truth = role_truth_control();
+        assert_eq!(truth.assignments, 8);
+        assert_eq!(truth.failures, 0);
+        for operand_bits in 3..=5 {
+            let baseline = registered_control(operand_bits).unwrap();
+            let candidate = registered_role_transfer_control(operand_bits, GateOp::Xor2).unwrap();
+            let mutation = registered_role_transfer_control(operand_bits, GateOp::And2).unwrap();
+            assert_eq!(
+                baseline.first_semantic_difference(&candidate).unwrap(),
+                None
+            );
+            assert_eq!(candidate.first_counterexample().unwrap(), None);
+            assert!(mutation.first_counterexample().unwrap().is_some());
+
+            let (baseline, _) = baseline.semantic_normalization().unwrap();
+            let (candidate, _) = candidate.semantic_normalization().unwrap();
+            let baseline_live = baseline
+                .slots
+                .iter()
+                .filter(|gate| !gate.op.is_constant())
+                .count();
+            let candidate_live = candidate
+                .slots
+                .iter()
+                .filter(|gate| !gate.op.is_constant())
+                .count();
+            assert_eq!(candidate_live, baseline_live + 1);
+        }
+    }
+
+    #[test]
+    fn exact_order_audit_is_deterministic_and_recomputes_integer_work() {
+        let graph = PrimalGraph::from_scopes(5, &[vec![0, 1, 2], vec![1, 3], vec![2, 3, 4]]);
+        let first = deterministic_order_audit(&graph, 16).unwrap();
+        let second = deterministic_order_audit(&graph, 16).unwrap();
+        assert_eq!(
+            serde_json::to_vec(&first).unwrap(),
+            serde_json::to_vec(&second).unwrap()
+        );
+        for champion in [
+            &first.min_fill.champion,
+            &first.min_degree.champion,
+            &first.pooled_champion,
+        ] {
+            assert_eq!(
+                champion.exact_table_operations_raw,
+                exact_table_operations(&graph, &champion.order).unwrap()
+            );
+            assert_eq!(
+                champion.order_sha256,
+                serialized_sha256(&champion.order).unwrap()
+            );
+        }
+    }
+
+    #[test]
+    fn exact_resource_audit_counts_a_small_strict_multiplier() {
+        let raw = registered_control(2).unwrap();
+        let (candidate, _) = raw.semantic_normalization().unwrap();
+        let mut instance_meter = role_audit_meter();
+        let instance = candidate.strict_instance(&mut instance_meter).unwrap();
+        let orders = deterministic_order_audit(&instance.strict, 16).unwrap();
+        let mut audit_meter = role_audit_meter();
+        let audit = exact_resource_audit(
+            &instance.canonical,
+            &orders.pooled_champion.order,
+            orders.pooled_champion.width,
+            &mut audit_meter,
+        )
+        .unwrap();
+        assert_eq!(audit.final_count, "16");
+        assert!(audit.scalar_additions_raw > 0);
+        assert!(audit.scalar_multiplications_raw > 0);
+        assert!(audit.maximum_coefficient_bits > 0);
+        assert!(audit.peak_live_table_entries > 0);
+        assert!(audit.peak_live_payload_bits_raw > 0);
+        assert!(!audit.width_attaining_rank_audit_censored);
+        assert_eq!(
+            audit.steps.len(),
+            instance.canonical.vertices.len() + instance.canonical.edges.len()
+        );
     }
 
     fn evaluate_normalized_expression(source: &Source, slots: &[Gate], assignment: usize) -> bool {
