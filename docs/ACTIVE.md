@@ -32,7 +32,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Freeze the complete-RCB weighted-selector SAT discriminator for prime-field index calculus (Codex, started 2026-12-08, branch codex/prime31-rcb-selector-sat-protocol-20261208)
+- [ ] Freeze the complete-RCB weighted-selector SAT discriminator for prime-field index calculus (Codex, started 2026-12-08, branch codex/prime31-rcb-selector-sat-protocol-20261208, draft PR #7388)
 
 - [ ] Continue prime End-conductor crossing toward at least80bits: native-small/GP120 cocycle controls PASS; qualify native120 direct arithmetic and measure the frozen local32-point scalar panel, then pursue matched ECDLP/multiple fields and global End review (Codex, resumed2026-12-08, branch research/conductor120-cocycle-recovery-20261208; evidence PR #7329 externally merged; native120 qualification and4032-batch scalar panel complete, result PR #7334; matchedECDLP and certification remain open). [pcc:unverified]
 
