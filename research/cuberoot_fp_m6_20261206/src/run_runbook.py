@@ -318,16 +318,18 @@ def run_rust_step(_step):
             outs.append({'file': f, 'present': False, 'size': 0,
                           'json_ok': False})
     n_ok = sum(1 for o in outs if o['present'] and o['json_ok'])
-    # cargo audit --no-fetch scans Cargo.lock for advisories from the
-    # RustSec advisory-db.  A fail here means a transitive dep has
-    # been flagged.  --no-fetch avoids re-pulling the advisory-db on
-    # every runbook invocation (the db is updated nightly by the
-    # `audit-runs-daily` workflow independently).  If the `cargo audit`
-    # subcommand is not installed on the developer's machine, the
-    # gate is reported as `audit_skipped: True`, not as a fail.
+    # v70: dropped --no-fetch from `cargo audit` invocation.  A fresh
+    # CI runner has no advisory-db on disk, so `cargo audit --no-fetch`
+    # errors out with `Error: could not read advisory database`
+    # (returncode != 0), causing the rust_runner step to report
+    # status='partial' even when no advisories are present.  cargo-audit
+    # ^0.21 fetches the advisory-db automatically on first use; we
+    # want that behaviour so the runbook succeeds in any CI checkout.
+    # If the `cargo audit` subcommand is not on PATH, the gate is
+    # reported as `audit_skipped: True`, not as a fail.
     try:
-        ad = subprocess.run(['cargo', 'audit', '--no-fetch'],
-                             capture_output=True, text=True, timeout=120,
+        ad = subprocess.run(['cargo', 'audit'],
+                             capture_output=True, text=True, timeout=300,
                              cwd=rust_root)
         log.append(('cargo_audit', ad.returncode,
                      ad.stdout[-300:] or '', ad.stderr[-300:] or ''))
@@ -347,6 +349,23 @@ def run_rust_step(_step):
         status = 'ok'
     else:
         status = 'partial'
+    # v72: when status != 'ok', surface the FIRST inner gate that
+    # returned non-zero (and its stderr) so the v68/v71 failing-step
+    # print points straight at the offending gate.  Previously the
+    # runbook only stored the LAST subprocess's stderr (run_toy_catalog),
+    # which made partial-status diagnostics useless: run_toy_catalog
+    # succeeds in CI but one of the 7 cargo invocations before it does
+    # not, and CI logs couldn't see which one.
+    failing_gate_name = None
+    failing_gate_rc = None
+    failing_gate_stderr = ''
+    if status != 'ok':
+        for name, rc, _stdout_tail, stderr_tail in log:
+            if rc != 0:
+                failing_gate_name = name
+                failing_gate_rc = rc
+                failing_gate_stderr = stderr_tail
+                break
     return {
         'status': status,
         'verified': n_ok,
@@ -359,6 +378,9 @@ def run_rust_step(_step):
         'audit_passed': audit_ok,
         'audit_skipped': audit_skipped,
         'elapsed_seconds': time.time() - t0,
+        'failing_gate': failing_gate_name,
+        'failing_gate_returncode': failing_gate_rc,
+        'failing_gate_stderr_tail': failing_gate_stderr,
         'stderr_tail': r.stderr[-300:] if r.stderr else '',
         'stdout_tail': r.stdout[-300:] if r.stdout else '',
         'outputs': outs,
@@ -486,6 +508,57 @@ def main():
         json.dump(out, fp, indent=2)
     print(f'wrote {p_out}', file=sys.stderr)
     print(json.dumps(summary, indent=2), file=sys.stderr)
+    # v68: print each failing step's name + kind + status before exit.
+    # This surfaces the diagnostic when an inner gate (a python script,
+    # pytest, cargo-audit, etc.) flaps silently under `set -euo pipefail`,
+    # making CI's GH Actions log point straight at the failing step
+    # instead of just "Process completed with exit code 1".
+    def step_ok(r):
+        s = r['run'].get('status', '')
+        if r['kind'] == 'rust_runner':
+            return s in ('ok', 'skipped_no_cargo', 'skipped_missing_source')
+        if r['kind'] == 'python_vs_rust_comparison':
+            return s in ('ok', 'skipped_no_cmp')
+        if r['kind'] == 'python_unit_tests':
+            return s in ('ok', 'skipped_no_tests_dir')
+        return s == 'ok'
+    failing = [r for r in results if not step_ok(r)]
+    if failing:
+        print('[runbook] failing step(s):', file=sys.stderr)
+        for r in failing:
+            run = r.get('run', {})
+            # v72: rust_runner steps set `failing_gate` per-gate in the
+            # inner cargo invocations; surface that too so the next CI
+            # failure points at the exact subprocess inside the rust_runner.
+            extra = ''
+            fg = run.get('failing_gate')
+            if fg:
+                extra += f"  failing_gate={fg!r} rc={run.get('failing_gate_returncode')} "
+                fg_stderr = run.get('failing_gate_stderr_tail') or ''
+                if fg_stderr:
+                    extra += f"failing_gate_stderr={fg_stderr[:600]!r}"
+            print(f"  - step={r['step']} kind={r['kind']} "
+                  f"status={run.get('status')!r} "
+                  f"returncode={run.get('returncode', 'n/a')} "
+                  f"stderr_tail={(run.get('stderr_tail') or '')[:600]!r}"
+                  f"{extra}",
+                  file=sys.stderr)
+    # Exit non-zero if any step reported a status other than 'ok' (or
+    # its kind-specific skip sentinel).  The 8 sequential gates workflow
+    # step relies on `set -euo pipefail`, so the script must propagate
+    # failure to its exit code; otherwise the workflow's downstream
+    # `assert rust_runner.run.all gates pass` step would have to catch
+    # the discrepancy between script exit 0 (always) and JSON status
+    # 'partial' (sometimes).  After v67, the upstream `8 sequential gates`
+    # step fails first when an inner gate flaps.
+    rr = next((r for r in results if r.get('kind') == 'rust_runner'), None)
+    runner_ok = (
+        rr is not None and rr.get('run', {}).get('status') == 'ok'
+    )
+    if summary['all_steps_ok'] and runner_ok:
+        sys.exit(0)
+    else:
+        sys.exit(1)
 
 
 if __name__ == '__main__':

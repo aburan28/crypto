@@ -29,9 +29,9 @@ from solver import (build_factor_base, relation_collection_step, solve,
 import run_toy  # for the run_toy helpers
 
 
-VERIFIED = '/Volumes/SSD990/llm/tmp/opencode/crypto-d3log/research/cuberoot_fp_m6_20261206/runs/lmfdb_verified_toy_curves.json'
-CATALOG = '/Volumes/SSD990/llm/tmp/opencode/crypto-d3log/research/cuberoot_fp_m6_20261206/runs/lmfdb_toy_catalog.json'
-RUNS = '/Volumes/SSD990/llm/tmp/opencode/crypto-d3log/research/cuberoot_fp_m6_20261206/runs'
+RUNS = os.path.join(os.path.dirname(__file__), '..', 'runs')
+VERIFIED = os.path.join(RUNS, 'lmfdb_verified_toy_curves.json')
+CATALOG = os.path.join(RUNS, 'lmfdb_toy_catalog.json')
 
 
 def factor_base_size(p, m_min=6):

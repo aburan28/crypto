@@ -1,6 +1,6 @@
 # CHANGELOG — Rust port m=6
 
-Fifty-third m=6-lane artifact.  Chronological changelog of the
+Sixty-first m=6-lane artifact.  Chronological changelog of the
 Rust port subdirectory's commits since `opencode/cuberoot-fp-20261206`
 was established in December 2026.
 
@@ -38,6 +38,13 @@ was established in December 2026.
 |  v43     | 1879d20429 | MSRV = 1.87; toolchain components pin                        |
 |  v50     | 961cb5e754 | CHANGELOG refresh through v43                                |
 |  v52     | e0454dd078 | Cargo.lock now tracked (run-to-run reproducibility)          |
+|  v53     | 46a794ca70 | CHANGELOG SHA cleanup + v52 row                              |
+|  v54     | f7a42e4e5f | runbook cargo --locked after Cargo.lock tracked              |
+|  v55     | c46a9b578b | Makefile cargo --locked consistency                          |
+|  v57     | ed439c8105 | tests/test_aggregate_schema.rs (rust-native aggregate pin)   |
+|  v58     | d0a06b9def | tests/test_catalog_fixture_pinning.rs (rust-native fix pin)|
+|  v59     | fdbcb09565 | tests/test_public_api_smoke.rs (rust-native lib surface)    |
+|  v60     | ed468bc014 | rust port `count_curve_order_simple` + convention test      |
 
 ## Bug fixes recorded
 
@@ -68,6 +75,7 @@ was established in December 2026.
 |  v17     | 11        | 0         |  0         | 12    |
 |  v25     | 14        | 8         |  0         | 22    |
 |  v42     | 14        | 8         |  9         | 31    |
+|  v60     | 14        | 8         | 36         | 58    |
 
 ## Clippy status
 
