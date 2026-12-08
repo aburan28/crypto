@@ -96,6 +96,10 @@ Files:
   — outcome-free post-hoc width-four test of all 27,889 unique single-edge
   relocations around the failed structural champion, with immutable baseline
   resource ceilings and full certification of survivors.
+- [`binary_factor_role_transfer/payload_relocation/IMPLEMENTATION.md`](binary_factor_role_transfer/payload_relocation/IMPLEMENTATION.md)
+  — source-only exhaustive relocation generator, frozen-anchor replay, exact
+  rank-off screen/full-rank certification engine and mutation controls; the
+  registered rescue command has not been invoked.
 - [`SEEDS.json`](SEEDS.json) — pre-outcome deterministic stream custody.
 - [`toolchain/`](toolchain/) — pre-call source/build receipt, exact solver and
   proof-checker executables, hashes, rebuild script and licenses.
