@@ -29,6 +29,7 @@ const ENUMERATION_SCHEMA: &str = "isogeny-labs/btms1-enumeration/v1";
 const FORMULA_SCHEMA: &str = "isogeny-labs/btms1-formula/v1";
 const HIGH_CARRY_AUDIT_SCHEMA: &str = "isogeny-labs/btms1-high-carry-audit/v1";
 const NORMALIZATION_SCHEMA: &str = "isogeny-labs/btms1-semantic-normalization/v1";
+const PAYLOAD_RELOCATION_SCHEMA: &str = "isogeny-labs/btms1-payload-relocation-rescue/v1";
 const PROOF_CONTROL_SCHEMA: &str = "isogeny-labs/btms1-proof-control/v3";
 const RESUME_PREFIX_SCHEMA: &str = "isogeny-labs/btms1-resume-prefix-verification/v1";
 const ROLE_TRANSFER_SCHEMA: &str = "isogeny-labs/btms1-binary-factor-role-transfer/v1";
@@ -36,6 +37,16 @@ const STRICT_SCHEMA: &str = "isogeny-labs/btms1-strict-report/v1";
 const ROLE_COMPATIBILITY_RESTARTS: usize = 64;
 const ROLE_DEEP_RESTARTS: usize = 4_096;
 const ROLE_EXHAUSTIVE_RANK_WIDTH: usize = 12;
+const PAYLOAD_RELOCATION_OPERAND_BITS: usize = 4;
+const PAYLOAD_RELOCATION_BASELINE_WIDTH: usize = 12;
+const PAYLOAD_RELOCATION_BASELINE_OPERATIONS: u128 = 72_542;
+const PAYLOAD_RELOCATION_BASELINE_ADDITIONS: u128 = 71_582;
+const PAYLOAD_RELOCATION_BASELINE_MULTIPLICATIONS: u128 = 117_815;
+const PAYLOAD_RELOCATION_BASELINE_MAXIMUM_COEFFICIENT_BITS: usize = 9;
+const PAYLOAD_RELOCATION_BASELINE_PEAK_ENTRIES: usize = 6_920;
+const PAYLOAD_RELOCATION_BASELINE_PEAK_PAYLOAD_BITS: u128 = 4_680;
+const PAYLOAD_RELOCATION_BASELINE_MAXIMUM_CANONICAL_RANK: usize = 18;
+const PAYLOAD_RELOCATION_BASELINE_MAXIMUM_BALANCED_RANK: usize = 2;
 const MAX_OPERAND_BITS: usize = 8;
 
 type AppResult<T> = Result<T, Box<dyn std::error::Error>>;
@@ -626,6 +637,151 @@ struct ExactResourceAudit {
     scalar_multiplications_raw: u128,
     #[serde(skip_serializing)]
     peak_live_payload_bits_raw: u128,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+struct ExactResourceScreen {
+    final_count: String,
+    scalar_additions: String,
+    scalar_multiplications: String,
+    maximum_coefficient_bits: usize,
+    peak_live_table_entries: usize,
+    peak_live_payload_bits: String,
+    #[serde(skip_serializing)]
+    scalar_additions_raw: u128,
+    #[serde(skip_serializing)]
+    scalar_multiplications_raw: u128,
+    #[serde(skip_serializing)]
+    peak_live_payload_bits_raw: u128,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+struct ExactResourceSummary {
+    final_count: String,
+    scalar_additions: String,
+    scalar_multiplications: String,
+    maximum_coefficient_bits: usize,
+    peak_live_table_entries: usize,
+    peak_live_payload_bits: String,
+    maximum_canonical_separator_rank: usize,
+    maximum_width_attaining_best_balanced_rank: usize,
+    width_attaining_rank_audit_censored: bool,
+}
+
+#[derive(Clone, Copy, Debug)]
+struct ExactFactorMutation {
+    vertex: usize,
+    assignment: usize,
+}
+
+#[derive(Clone, Debug)]
+struct SingleRelocation {
+    from: usize,
+    to: usize,
+    order: Vec<u32>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct RelocationScoreHistogramEntry {
+    width: usize,
+    exact_table_operations: String,
+    orders: usize,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct RelocationResourceRecord {
+    from: usize,
+    to: usize,
+    order_sha256: String,
+    width: usize,
+    exact_table_operations: String,
+    resource: ExactResourceScreen,
+    regressions: Vec<&'static str>,
+    passes_nonrank_gate: bool,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct RelocationRankRecord {
+    from: usize,
+    to: usize,
+    order_sha256: String,
+    width: usize,
+    exact_table_operations: String,
+    resource: ExactResourceSummary,
+    full_audit_sha256: String,
+    regressions: Vec<&'static str>,
+    qualifies: bool,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct PayloadRelocationTinyControls {
+    operand_bits: usize,
+    expected_final_count: String,
+    full_final_count: String,
+    screen_matches_full: bool,
+    malformed_order_rejected: bool,
+    mutation_vertex: usize,
+    mutation_assignment: usize,
+    mutated_final_count: String,
+    mutation_detected: bool,
+    passed: bool,
+}
+
+#[derive(Debug, Serialize)]
+struct PayloadRelocationAnchors {
+    semantic_equivalent: bool,
+    multiplication_replay: bool,
+    mutation_control: RoleMutationControl,
+    baseline_candidate_sha256: String,
+    candidate_sha256: String,
+    mutation_sha256: String,
+    baseline_canonical_sha256: String,
+    candidate_canonical_sha256: String,
+    baseline_order_audit_sha256: String,
+    candidate_order_audit_sha256: String,
+    baseline_order_sha256: String,
+    candidate_order_sha256: String,
+    baseline_width: usize,
+    candidate_width: usize,
+    baseline_exact_table_operations: String,
+    candidate_exact_table_operations: String,
+    baseline_resource: ExactResourceSummary,
+    candidate_resource: ExactResourceSummary,
+    baseline_resource_audit_sha256: String,
+    candidate_resource_audit_sha256: String,
+    candidate_resource_regressions: Vec<&'static str>,
+    candidate_screen_matches_full: bool,
+    passed: bool,
+}
+
+#[derive(Debug, Serialize)]
+struct PayloadRelocationChampion {
+    from: usize,
+    to: usize,
+    order_sha256: String,
+    exact_table_operations: String,
+    strict_report: StrictReport,
+    resource_audit: ExactResourceAudit,
+}
+
+#[derive(Debug, Serialize)]
+struct PayloadRelocationReport {
+    schema: &'static str,
+    operand_bits: usize,
+    anchors: PayloadRelocationAnchors,
+    tiny_controls: PayloadRelocationTinyControls,
+    raw_moves: usize,
+    unique_moves: usize,
+    relocation_stream_sha256: String,
+    structural_histogram: Vec<RelocationScoreHistogramEntry>,
+    structurally_eligible_orders: usize,
+    resource_stream_sha256: String,
+    resource_records: Vec<RelocationResourceRecord>,
+    nonrank_survivors: usize,
+    rank_records: Vec<RelocationRankRecord>,
+    qualified_orders: usize,
+    champion: Option<PayloadRelocationChampion>,
+    verdict: &'static str,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -1682,11 +1838,13 @@ fn separator_rank_record(
     })
 }
 
-fn exact_resource_audit(
+fn exact_resource_audit_inner(
     canonical: &CanonicalNetwork,
     order: &[u32],
     strict_width: usize,
     meter: &mut Meter,
+    rank_audit: bool,
+    mutation: Option<ExactFactorMutation>,
 ) -> AppResult<ExactResourceAudit> {
     if canonical.pins.len() != canonical.edges.len() {
         return Err(app_error("exact resource pin shape"));
@@ -1722,6 +1880,7 @@ fn exact_resource_audit(
     let mut maximum_canonical_separator_rank = 0usize;
     let mut maximum_width_attaining_best_balanced_rank = 0usize;
     let mut width_attaining_rank_audit_censored = false;
+    let mut mutation_applied = false;
 
     for (sequence, vertex) in canonical.vertices.iter().enumerate() {
         let scope = vertex
@@ -1744,6 +1903,15 @@ fn exact_resource_audit(
             values.push(BigUint::from(u8::from(
                 vertex.predicate.evaluate(&ports, meter)?,
             )));
+        }
+        if let Some(control) = mutation {
+            if control.vertex == sequence {
+                let value = values
+                    .get_mut(control.assignment)
+                    .ok_or_else(|| app_error("exact resource mutation assignment"))?;
+                *value += BigUint::one();
+                mutation_applied = true;
+            }
         }
         let factor = ExactFactor { scope, values };
         let old_entries = exact_factor_storage(&factors)?;
@@ -1837,10 +2005,10 @@ fn exact_resource_audit(
         let exhaustive_balanced = width_attaining
             && factor.scope.len() <= ROLE_EXHAUSTIVE_RANK_WIDTH
             && factor.scope.len() >= 2;
-        if width_attaining && factor.scope.len() > ROLE_EXHAUSTIVE_RANK_WIDTH {
+        if rank_audit && width_attaining && factor.scope.len() > ROLE_EXHAUSTIVE_RANK_WIDTH {
             width_attaining_rank_audit_censored = true;
         }
-        let separator_rank = if factor.scope.len() >= 2 {
+        let separator_rank = if rank_audit && factor.scope.len() >= 2 {
             let rank = separator_rank_record(&factor, exhaustive_balanced, meter)?;
             maximum_canonical_separator_rank =
                 maximum_canonical_separator_rank.max(rank.canonical_rank);
@@ -1877,6 +2045,9 @@ fn exact_resource_audit(
             .checked_add(1)
             .ok_or_else(|| app_error("exact resource final multiplications"))?;
     }
+    if mutation.is_some() && !mutation_applied {
+        return Err(app_error("exact resource mutation was not applied"));
+    }
     Ok(ExactResourceAudit {
         final_count: final_count.to_string(),
         scalar_additions: scalar_additions.to_string(),
@@ -1893,6 +2064,58 @@ fn exact_resource_audit(
         scalar_multiplications_raw: scalar_multiplications,
         peak_live_payload_bits_raw: peak_live_payload_bits,
     })
+}
+
+fn exact_resource_audit(
+    canonical: &CanonicalNetwork,
+    order: &[u32],
+    strict_width: usize,
+    meter: &mut Meter,
+) -> AppResult<ExactResourceAudit> {
+    exact_resource_audit_inner(canonical, order, strict_width, meter, true, None)
+}
+
+fn exact_resource_screen(
+    canonical: &CanonicalNetwork,
+    order: &[u32],
+    strict_width: usize,
+    meter: &mut Meter,
+) -> AppResult<ExactResourceScreen> {
+    let audit = exact_resource_audit_inner(canonical, order, strict_width, meter, false, None)?;
+    Ok(ExactResourceScreen::from(&audit))
+}
+
+impl From<&ExactResourceAudit> for ExactResourceScreen {
+    fn from(audit: &ExactResourceAudit) -> Self {
+        Self {
+            final_count: audit.final_count.clone(),
+            scalar_additions: audit.scalar_additions.clone(),
+            scalar_multiplications: audit.scalar_multiplications.clone(),
+            maximum_coefficient_bits: audit.maximum_coefficient_bits,
+            peak_live_table_entries: audit.peak_live_table_entries,
+            peak_live_payload_bits: audit.peak_live_payload_bits.clone(),
+            scalar_additions_raw: audit.scalar_additions_raw,
+            scalar_multiplications_raw: audit.scalar_multiplications_raw,
+            peak_live_payload_bits_raw: audit.peak_live_payload_bits_raw,
+        }
+    }
+}
+
+impl From<&ExactResourceAudit> for ExactResourceSummary {
+    fn from(audit: &ExactResourceAudit) -> Self {
+        Self {
+            final_count: audit.final_count.clone(),
+            scalar_additions: audit.scalar_additions.clone(),
+            scalar_multiplications: audit.scalar_multiplications.clone(),
+            maximum_coefficient_bits: audit.maximum_coefficient_bits,
+            peak_live_table_entries: audit.peak_live_table_entries,
+            peak_live_payload_bits: audit.peak_live_payload_bits.clone(),
+            maximum_canonical_separator_rank: audit.maximum_canonical_separator_rank,
+            maximum_width_attaining_best_balanced_rank: audit
+                .maximum_width_attaining_best_balanced_rank,
+            width_attaining_rank_audit_censored: audit.width_attaining_rank_audit_censored,
+        }
+    }
 }
 
 fn remap_gate_source(source: &Source, replacements: &[Source]) -> Result<Source, String> {
@@ -6063,6 +6286,195 @@ fn role_resource_regressions(
     regressions
 }
 
+fn payload_screen_regressions(screen: &ExactResourceScreen) -> Vec<&'static str> {
+    let mut regressions = Vec::new();
+    if screen.final_count != "256" {
+        regressions.push("FINAL_COUNT");
+    }
+    if screen.scalar_additions_raw > PAYLOAD_RELOCATION_BASELINE_ADDITIONS {
+        regressions.push("SCALAR_ADDITIONS");
+    }
+    if screen.scalar_multiplications_raw > PAYLOAD_RELOCATION_BASELINE_MULTIPLICATIONS {
+        regressions.push("SCALAR_MULTIPLICATIONS");
+    }
+    if screen.maximum_coefficient_bits > PAYLOAD_RELOCATION_BASELINE_MAXIMUM_COEFFICIENT_BITS {
+        regressions.push("MAXIMUM_COEFFICIENT_BITS");
+    }
+    if screen.peak_live_table_entries > PAYLOAD_RELOCATION_BASELINE_PEAK_ENTRIES {
+        regressions.push("PEAK_LIVE_TABLE_ENTRIES");
+    }
+    if screen.peak_live_payload_bits_raw > PAYLOAD_RELOCATION_BASELINE_PEAK_PAYLOAD_BITS {
+        regressions.push("PEAK_LIVE_PAYLOAD_BITS");
+    }
+    regressions
+}
+
+fn payload_full_regressions(audit: &ExactResourceAudit) -> Vec<&'static str> {
+    let mut regressions = payload_screen_regressions(&ExactResourceScreen::from(audit));
+    if audit.maximum_canonical_separator_rank > PAYLOAD_RELOCATION_BASELINE_MAXIMUM_CANONICAL_RANK {
+        regressions.push("MAXIMUM_CANONICAL_SEPARATOR_RANK");
+    }
+    if audit.maximum_width_attaining_best_balanced_rank
+        > PAYLOAD_RELOCATION_BASELINE_MAXIMUM_BALANCED_RANK
+    {
+        regressions.push("MAXIMUM_WIDTH_ATTAINING_BEST_BALANCED_RANK");
+    }
+    if audit.width_attaining_rank_audit_censored {
+        regressions.push("RANK_AUDIT_CENSORED");
+    }
+    regressions
+}
+
+fn payload_structurally_eligible(width: usize, exact_table_operations: u128) -> bool {
+    width < PAYLOAD_RELOCATION_BASELINE_WIDTH
+        || (width == PAYLOAD_RELOCATION_BASELINE_WIDTH
+            && exact_table_operations < PAYLOAD_RELOCATION_BASELINE_OPERATIONS)
+}
+
+fn single_relocations(order: &[u32]) -> Result<(usize, Vec<SingleRelocation>), String> {
+    if order.len() < 2 || order.iter().copied().collect::<BTreeSet<_>>().len() != order.len() {
+        return Err("single relocation anchor must be a nontrivial permutation".to_owned());
+    }
+    let raw_moves = order
+        .len()
+        .checked_mul(order.len() - 1)
+        .ok_or_else(|| "single relocation raw count".to_owned())?;
+    let mut unique = BTreeMap::<Vec<u32>, (usize, usize)>::new();
+    for from in 0..order.len() {
+        for to in 0..order.len() {
+            if from == to {
+                continue;
+            }
+            let mut relocated = order.to_vec();
+            let edge = relocated.remove(from);
+            relocated.insert(to, edge);
+            if relocated == order {
+                return Err("single relocation reproduced anchor".to_owned());
+            }
+            unique.entry(relocated).or_insert((from, to));
+        }
+    }
+    let expected_unique = (order.len() - 1)
+        .checked_mul(order.len() - 1)
+        .ok_or_else(|| "single relocation unique count".to_owned())?;
+    if unique.len() != expected_unique {
+        return Err(format!(
+            "single relocation unique count {} != {expected_unique}",
+            unique.len()
+        ));
+    }
+    let mut relocations = unique
+        .into_iter()
+        .map(|(relocated, (from, to))| SingleRelocation {
+            from,
+            to,
+            order: relocated,
+        })
+        .collect::<Vec<_>>();
+    relocations.sort_by_key(|relocation| (relocation.from, relocation.to));
+    Ok((raw_moves, relocations))
+}
+
+fn compare_qualified_relocations(
+    left_width: usize,
+    left_operations: u128,
+    left_order: &[u32],
+    left_audit: &ExactResourceAudit,
+    right_width: usize,
+    right_operations: u128,
+    right_order: &[u32],
+    right_audit: &ExactResourceAudit,
+) -> Ordering {
+    left_width
+        .cmp(&right_width)
+        .then_with(|| left_operations.cmp(&right_operations))
+        .then_with(|| {
+            left_audit
+                .peak_live_payload_bits_raw
+                .cmp(&right_audit.peak_live_payload_bits_raw)
+        })
+        .then_with(|| {
+            left_audit
+                .peak_live_table_entries
+                .cmp(&right_audit.peak_live_table_entries)
+        })
+        .then_with(|| {
+            left_audit
+                .maximum_coefficient_bits
+                .cmp(&right_audit.maximum_coefficient_bits)
+        })
+        .then_with(|| {
+            left_audit
+                .scalar_multiplications_raw
+                .cmp(&right_audit.scalar_multiplications_raw)
+        })
+        .then_with(|| {
+            left_audit
+                .scalar_additions_raw
+                .cmp(&right_audit.scalar_additions_raw)
+        })
+        .then_with(|| left_order.cmp(right_order))
+}
+
+fn payload_relocation_tiny_controls() -> AppResult<PayloadRelocationTinyControls> {
+    let operand_bits = 2usize;
+    let raw = registered_control(operand_bits).map_err(app_error)?;
+    let (candidate, _) = raw.semantic_normalization().map_err(app_error)?;
+    let mut instance_meter = role_audit_meter();
+    let instance = candidate.strict_instance(&mut instance_meter)?;
+    let orders = deterministic_order_audit(&instance.strict, 16).map_err(app_error)?;
+    let order = &orders.pooled_champion.order;
+    let width = orders.pooled_champion.width;
+    let mut full_meter = role_audit_meter();
+    let full = exact_resource_audit(&instance.canonical, order, width, &mut full_meter)?;
+    let mut screen_meter = role_audit_meter();
+    let screen = exact_resource_screen(&instance.canonical, order, width, &mut screen_meter)?;
+    let screen_matches_full = screen == ExactResourceScreen::from(&full);
+
+    let mut malformed = order.clone();
+    malformed[0] = malformed[1];
+    let mut malformed_meter = role_audit_meter();
+    let malformed_order_rejected =
+        exact_resource_screen(&instance.canonical, &malformed, width, &mut malformed_meter)
+            .is_err();
+
+    let mutation = ExactFactorMutation {
+        vertex: 0,
+        assignment: 0,
+    };
+    let mut mutation_meter = role_audit_meter();
+    let mutated = exact_resource_audit_inner(
+        &instance.canonical,
+        order,
+        width,
+        &mut mutation_meter,
+        false,
+        Some(mutation),
+    )?;
+    let expected_final_count = (BigUint::one() << (2 * operand_bits)).to_string();
+    let mutation_detected = mutated.final_count != expected_final_count;
+    let passed = full.final_count == expected_final_count
+        && screen_matches_full
+        && malformed_order_rejected
+        && mutation_detected;
+    let controls = PayloadRelocationTinyControls {
+        operand_bits,
+        expected_final_count,
+        full_final_count: full.final_count,
+        screen_matches_full,
+        malformed_order_rejected,
+        mutation_vertex: mutation.vertex,
+        mutation_assignment: mutation.assignment,
+        mutated_final_count: mutated.final_count,
+        mutation_detected,
+        passed,
+    };
+    if !controls.passed {
+        return Err(app_error("payload relocation tiny controls"));
+    }
+    Ok(controls)
+}
+
 fn sealed_width_three_control(
     operand_bits: usize,
     baseline_candidate_sha256: &str,
@@ -6337,6 +6749,389 @@ fn command_binary_factor_role_transfer(arguments: &[String]) -> AppResult<()> {
     Ok(())
 }
 
+fn command_payload_relocation_rescue(arguments: &[String]) -> AppResult<()> {
+    let output_directory = PathBuf::from(
+        arguments
+            .get(2)
+            .ok_or_else(|| app_error("missing payload relocation output directory"))?,
+    );
+    if output_directory.exists() && fs::read_dir(&output_directory)?.next().is_some() {
+        return Err(app_error(
+            "payload relocation output directory is not empty",
+        ));
+    }
+
+    let tiny_controls = payload_relocation_tiny_controls()?;
+    let operand_bits = PAYLOAD_RELOCATION_OPERAND_BITS;
+    let raw_baseline = registered_control(operand_bits).map_err(app_error)?;
+    let raw_candidate =
+        registered_role_transfer_control(operand_bits, GateOp::Xor2).map_err(app_error)?;
+    let raw_mutation =
+        registered_role_transfer_control(operand_bits, GateOp::And2).map_err(app_error)?;
+    let (baseline, _) = raw_baseline.semantic_normalization().map_err(app_error)?;
+    let (candidate, _) = raw_candidate.semantic_normalization().map_err(app_error)?;
+    let (mutation, _) = raw_mutation.semantic_normalization().map_err(app_error)?;
+    let semantic_equivalent = baseline
+        .first_semantic_difference(&candidate)
+        .map_err(app_error)?
+        .is_none();
+    let multiplication_replay = baseline
+        .first_counterexample()
+        .map_err(app_error)?
+        .is_none()
+        && candidate
+            .first_counterexample()
+            .map_err(app_error)?
+            .is_none();
+    let first_counterexample = mutation
+        .first_counterexample()
+        .map_err(app_error)?
+        .ok_or_else(|| app_error("payload relocation mutation was not detected"))?;
+    let mutation_control = RoleMutationControl {
+        outer_operation: GateOp::And2,
+        first_counterexample,
+        detected: true,
+    };
+
+    fs::create_dir_all(&output_directory)?;
+    let baseline_path = output_directory.join("baseline-candidate.json");
+    let candidate_path = output_directory.join("candidate.json");
+    let mutation_path = output_directory.join("mutation.json");
+    write_json(&baseline_path, &baseline)?;
+    write_json(&candidate_path, &candidate)?;
+    write_json(&mutation_path, &mutation)?;
+    let baseline_candidate_sha256 = hex_digest(&fs::read(&baseline_path)?);
+    let candidate_sha256 = hex_digest(&fs::read(&candidate_path)?);
+    let mutation_sha256 = hex_digest(&fs::read(&mutation_path)?);
+
+    let mut baseline_instance_meter = role_audit_meter();
+    let baseline_instance = baseline.strict_instance(&mut baseline_instance_meter)?;
+    let mut candidate_instance_meter = role_audit_meter();
+    let candidate_instance = candidate.strict_instance(&mut candidate_instance_meter)?;
+    let baseline_orders = deterministic_order_audit(&baseline_instance.strict, ROLE_DEEP_RESTARTS)
+        .map_err(app_error)?;
+    let candidate_orders =
+        deterministic_order_audit(&candidate_instance.strict, ROLE_DEEP_RESTARTS)
+            .map_err(app_error)?;
+    let baseline_order_audit_sha256 = serialized_sha256(&baseline_orders).map_err(app_error)?;
+    let candidate_order_audit_sha256 = serialized_sha256(&candidate_orders).map_err(app_error)?;
+    let baseline_order_sha256 = baseline_orders.pooled_champion.order_sha256.clone();
+    let candidate_order_sha256 = candidate_orders.pooled_champion.order_sha256.clone();
+    let baseline_report = strict_report_from_champion(
+        &baseline,
+        &baseline_instance,
+        &baseline_orders.pooled_champion,
+    )?;
+    let candidate_report = strict_report_from_champion(
+        &candidate,
+        &candidate_instance,
+        &candidate_orders.pooled_champion,
+    )?;
+
+    let mut baseline_resource_meter = role_audit_meter();
+    let baseline_resource = exact_resource_audit(
+        &baseline_instance.canonical,
+        &baseline_orders.pooled_champion.order,
+        baseline_orders.pooled_champion.width,
+        &mut baseline_resource_meter,
+    )?;
+    let mut candidate_resource_meter = role_audit_meter();
+    let candidate_resource = exact_resource_audit(
+        &candidate_instance.canonical,
+        &candidate_orders.pooled_champion.order,
+        candidate_orders.pooled_champion.width,
+        &mut candidate_resource_meter,
+    )?;
+    let baseline_resource_audit_sha256 =
+        serialized_sha256(&baseline_resource).map_err(app_error)?;
+    let candidate_resource_audit_sha256 =
+        serialized_sha256(&candidate_resource).map_err(app_error)?;
+    let mut candidate_screen_meter = role_audit_meter();
+    let candidate_screen = exact_resource_screen(
+        &candidate_instance.canonical,
+        &candidate_orders.pooled_champion.order,
+        candidate_orders.pooled_champion.width,
+        &mut candidate_screen_meter,
+    )?;
+    let candidate_screen_matches_full =
+        candidate_screen == ExactResourceScreen::from(&candidate_resource);
+    let candidate_resource_regressions =
+        role_resource_regressions(&baseline_resource, &candidate_resource);
+    let baseline_resource_summary = ExactResourceSummary::from(&baseline_resource);
+    let candidate_resource_summary = ExactResourceSummary::from(&candidate_resource);
+    let expected_baseline_resource = ExactResourceSummary {
+        final_count: "256".to_owned(),
+        scalar_additions: "71582".to_owned(),
+        scalar_multiplications: "117815".to_owned(),
+        maximum_coefficient_bits: 9,
+        peak_live_table_entries: 6_920,
+        peak_live_payload_bits: "4680".to_owned(),
+        maximum_canonical_separator_rank: 18,
+        maximum_width_attaining_best_balanced_rank: 2,
+        width_attaining_rank_audit_censored: false,
+    };
+    let expected_candidate_resource = ExactResourceSummary {
+        final_count: "256".to_owned(),
+        scalar_additions: "56684".to_owned(),
+        scalar_multiplications: "91618".to_owned(),
+        maximum_coefficient_bits: 9,
+        peak_live_table_entries: 6_343,
+        peak_live_payload_bits: "6143".to_owned(),
+        maximum_canonical_separator_rank: 13,
+        maximum_width_attaining_best_balanced_rank: 2,
+        width_attaining_rank_audit_censored: false,
+    };
+    let anchor_passed = semantic_equivalent
+        && multiplication_replay
+        && mutation_control.first_counterexample.packed_assignment == 20
+        && baseline_candidate_sha256
+            == "94cddcd879b338e8a44b155a0b35e622ed188792fc69fca7a619b44104f96b80"
+        && candidate_sha256 == "337e4976d58ff6eb7853984c7b6a3942c29f1293624f90ef36e6e18897b1b34d"
+        && baseline_report.canonical_sha256
+            == "9dc0990e1f4df529ed7be45a879bc80c0145985321365ff65e38f341d5e7f4b0"
+        && candidate_report.canonical_sha256
+            == "a303877348eb80f1501a48462f2c761787c632353157f92cf35b748e6807c2f2"
+        && baseline_order_audit_sha256
+            == "7e96b1a50992432d08058ceb2e2651bbce455b231ab353c4c4d03ed2ed2d6bf8"
+        && candidate_order_audit_sha256
+            == "2d7e2cf389ecf5ddcf735c1787607f449eb4da3f595a74a72bbd76ce9f1aedbc"
+        && baseline_order_sha256
+            == "3e552d505453f86451046446c825e94e8b6ee4db03010a9a52ec3ebd20c3ef51"
+        && candidate_order_sha256
+            == "f25265b93e6597a31f8cf2e65a93d018ed94d13ca9595c953f6a48b8fd3fb4fd"
+        && baseline_report.strict_width == 12
+        && candidate_report.strict_width == 12
+        && baseline_report.strict_table_operations_exact == 72_542
+        && candidate_report.strict_table_operations_exact == 57_640
+        && baseline_report.strict_edges == 168
+        && candidate_report.strict_edges == 168
+        && baseline_report.strict_maximum_degree == 4
+        && candidate_report.strict_maximum_degree == 4
+        && baseline_report.live_nonconstant_gates == 40
+        && candidate_report.live_nonconstant_gates == 41
+        && baseline_resource_summary == expected_baseline_resource
+        && candidate_resource_summary == expected_candidate_resource
+        && baseline_resource_audit_sha256
+            == "98099cbff2f59358bfc45f1efd70d51e8b89df62f445652fa0dbafbaa467e4c9"
+        && candidate_resource_audit_sha256
+            == "4a65dc19cef5be437d2fae3260f24ef9804c9f8f1fece31d33602b9c8470f1a8"
+        && candidate_resource_regressions == vec!["PEAK_LIVE_PAYLOAD_BITS"]
+        && candidate_screen_matches_full;
+    let anchors = PayloadRelocationAnchors {
+        semantic_equivalent,
+        multiplication_replay,
+        mutation_control,
+        baseline_candidate_sha256,
+        candidate_sha256,
+        mutation_sha256,
+        baseline_canonical_sha256: baseline_report.canonical_sha256.clone(),
+        candidate_canonical_sha256: candidate_report.canonical_sha256.clone(),
+        baseline_order_audit_sha256,
+        candidate_order_audit_sha256,
+        baseline_order_sha256,
+        candidate_order_sha256,
+        baseline_width: baseline_report.strict_width,
+        candidate_width: candidate_report.strict_width,
+        baseline_exact_table_operations: baseline_report.strict_table_operations_exact.to_string(),
+        candidate_exact_table_operations: candidate_report
+            .strict_table_operations_exact
+            .to_string(),
+        baseline_resource: baseline_resource_summary,
+        candidate_resource: candidate_resource_summary,
+        baseline_resource_audit_sha256,
+        candidate_resource_audit_sha256,
+        candidate_resource_regressions,
+        candidate_screen_matches_full,
+        passed: anchor_passed,
+    };
+    if !anchors.passed {
+        return Err(app_error("payload relocation frozen anchor mismatch"));
+    }
+
+    let (raw_moves, relocations) =
+        single_relocations(&candidate_orders.pooled_champion.order).map_err(app_error)?;
+    if raw_moves != 28_056 || relocations.len() != 27_889 {
+        return Err(app_error("payload relocation frozen neighborhood size"));
+    }
+    let mut structural_histogram = BTreeMap::<(usize, u128), usize>::new();
+    let mut relocation_stream = Sha256::new();
+    relocation_stream.update(b"BTMS1 payload relocation structural stream v1\0");
+    relocation_stream.update((raw_moves as u64).to_le_bytes());
+    relocation_stream.update((relocations.len() as u64).to_le_bytes());
+    let mut eligible = Vec::<(SingleRelocation, usize, u128)>::new();
+    for relocation in relocations {
+        let width = width_of_order(&candidate_instance.strict, &relocation.order)
+            .ok_or_else(|| app_error("payload relocation order permutation"))?;
+        let operations = exact_table_operations(&candidate_instance.strict, &relocation.order)
+            .map_err(app_error)?;
+        *structural_histogram.entry((width, operations)).or_default() += 1;
+        relocation_stream.update((relocation.from as u64).to_le_bytes());
+        relocation_stream.update((relocation.to as u64).to_le_bytes());
+        relocation_stream.update((relocation.order.len() as u64).to_le_bytes());
+        for &edge in &relocation.order {
+            relocation_stream.update(edge.to_le_bytes());
+        }
+        relocation_stream.update((width as u64).to_le_bytes());
+        relocation_stream.update(operations.to_le_bytes());
+        if payload_structurally_eligible(width, operations) {
+            eligible.push((relocation, width, operations));
+        }
+    }
+    let relocation_stream_sha256 = format!("{:x}", relocation_stream.finalize());
+    let structural_histogram = structural_histogram
+        .into_iter()
+        .map(
+            |((width, exact_table_operations), orders)| RelocationScoreHistogramEntry {
+                width,
+                exact_table_operations: exact_table_operations.to_string(),
+                orders,
+            },
+        )
+        .collect::<Vec<_>>();
+    let structurally_eligible_orders = eligible.len();
+
+    let mut resource_stream = Sha256::new();
+    resource_stream.update(b"BTMS1 payload relocation resource stream v1\0");
+    resource_stream.update((structurally_eligible_orders as u64).to_le_bytes());
+    let mut resource_records = Vec::with_capacity(structurally_eligible_orders);
+    let mut survivors = Vec::<(SingleRelocation, usize, u128, ExactResourceScreen)>::new();
+    for (relocation, width, operations) in eligible {
+        let mut meter = role_audit_meter();
+        let resource = exact_resource_screen(
+            &candidate_instance.canonical,
+            &relocation.order,
+            width,
+            &mut meter,
+        )?;
+        let regressions = payload_screen_regressions(&resource);
+        let passes_nonrank_gate = regressions.is_empty();
+        let record = RelocationResourceRecord {
+            from: relocation.from,
+            to: relocation.to,
+            order_sha256: serialized_sha256(&relocation.order).map_err(app_error)?,
+            width,
+            exact_table_operations: operations.to_string(),
+            resource: resource.clone(),
+            regressions,
+            passes_nonrank_gate,
+        };
+        let record_bytes = serde_json::to_vec(&record)?;
+        resource_stream.update((record_bytes.len() as u64).to_le_bytes());
+        resource_stream.update(&record_bytes);
+        if passes_nonrank_gate {
+            survivors.push((relocation, width, operations, resource));
+        }
+        resource_records.push(record);
+    }
+    let resource_stream_sha256 = format!("{:x}", resource_stream.finalize());
+    let nonrank_survivors = survivors.len();
+
+    let mut rank_records = Vec::with_capacity(nonrank_survivors);
+    let mut best: Option<(SingleRelocation, usize, u128, ExactResourceAudit)> = None;
+    let mut qualified_orders = 0usize;
+    for (relocation, width, operations, screen) in survivors {
+        let mut meter = role_audit_meter();
+        let audit = exact_resource_audit(
+            &candidate_instance.canonical,
+            &relocation.order,
+            width,
+            &mut meter,
+        )?;
+        if ExactResourceScreen::from(&audit) != screen {
+            return Err(app_error("payload relocation screen/full divergence"));
+        }
+        let regressions = payload_full_regressions(&audit);
+        let qualifies = regressions.is_empty();
+        let full_audit_sha256 = serialized_sha256(&audit).map_err(app_error)?;
+        let order_sha256 = serialized_sha256(&relocation.order).map_err(app_error)?;
+        rank_records.push(RelocationRankRecord {
+            from: relocation.from,
+            to: relocation.to,
+            order_sha256,
+            width,
+            exact_table_operations: operations.to_string(),
+            resource: ExactResourceSummary::from(&audit),
+            full_audit_sha256,
+            regressions,
+            qualifies,
+        });
+        if qualifies {
+            qualified_orders += 1;
+            let replace = best.as_ref().is_none_or(
+                |(best_relocation, best_width, best_operations, best_audit)| {
+                    compare_qualified_relocations(
+                        width,
+                        operations,
+                        &relocation.order,
+                        &audit,
+                        *best_width,
+                        *best_operations,
+                        &best_relocation.order,
+                        best_audit,
+                    )
+                    .is_lt()
+                },
+            );
+            if replace {
+                best = Some((relocation, width, operations, audit));
+            }
+        }
+    }
+
+    let champion = if let Some((relocation, width, operations, resource_audit)) = best {
+        let strict_report = candidate.strict_report_for_order(
+            &candidate_instance,
+            relocation.order.clone(),
+            (operations as f64).log2(),
+        )?;
+        if strict_report.strict_width != width
+            || strict_report.strict_table_operations_exact != operations
+        {
+            return Err(app_error("payload relocation champion strict replay"));
+        }
+        Some(PayloadRelocationChampion {
+            from: relocation.from,
+            to: relocation.to,
+            order_sha256: serialized_sha256(&relocation.order).map_err(app_error)?,
+            exact_table_operations: operations.to_string(),
+            strict_report,
+            resource_audit,
+        })
+    } else {
+        None
+    };
+    let verdict = if qualified_orders > 0 {
+        "ADVANCE_ORDER_RESCUE"
+    } else if structurally_eligible_orders == 0 {
+        "STRUCTURAL_NEIGHBORHOOD_EXHAUSTED"
+    } else if nonrank_survivors == 0 {
+        "RESOURCE_NEIGHBORHOOD_EXHAUSTED"
+    } else {
+        "RANK_NEIGHBORHOOD_EXHAUSTED"
+    };
+    let report = PayloadRelocationReport {
+        schema: PAYLOAD_RELOCATION_SCHEMA,
+        operand_bits,
+        anchors,
+        tiny_controls,
+        raw_moves,
+        unique_moves: 27_889,
+        relocation_stream_sha256,
+        structural_histogram,
+        structurally_eligible_orders,
+        resource_stream_sha256,
+        resource_records,
+        nonrank_survivors,
+        rank_records,
+        qualified_orders,
+        champion,
+        verdict,
+    };
+    write_json(&output_directory.join("report.json"), &report)?;
+    println!("{}", serde_json::to_string_pretty(&report)?);
+    Ok(())
+}
+
 fn command_high_carry_audit(arguments: &[String]) -> AppResult<()> {
     let operand_bits = parse_usize(arguments.get(2), "operand bits")?;
     if operand_bits < 2 {
@@ -6481,7 +7276,7 @@ fn command_high_carry_audit(arguments: &[String]) -> AppResult<()> {
 }
 
 fn usage() -> &'static str {
-    "usage:\n  tensor-multiplier-synth initial <w>\n  tensor-multiplier-synth control <w> <out-dir>\n  tensor-multiplier-synth emit <w> <k> <initial|comma-samples> <out-dir>\n  tensor-multiplier-synth decode <w> <k> <initial|comma-samples> <model> <candidate.json>\n  tensor-multiplier-synth proof-control <formula.cnf> <proof.drat> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth enumerate-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth verify-resume-prefix <w> <k> <prior-dir> <SEEDS.json> <report.json>\n  tensor-multiplier-synth resume-enumeration <w> <k> <prior-dir> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth solve-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth replay <candidate.json> <strict-report.json>\n  tensor-multiplier-synth normalize <candidate.json> <normalized.json> <report.json>\n  tensor-multiplier-synth carry-alias-audit <w> <out-dir>\n  tensor-multiplier-synth high-carry-audit <w> <out-dir>\n  tensor-multiplier-synth binary-factorization-panel <out-dir>\n  tensor-multiplier-synth binary-factor-role-transfer-audit <w> <out-dir>"
+    "usage:\n  tensor-multiplier-synth initial <w>\n  tensor-multiplier-synth control <w> <out-dir>\n  tensor-multiplier-synth emit <w> <k> <initial|comma-samples> <out-dir>\n  tensor-multiplier-synth decode <w> <k> <initial|comma-samples> <model> <candidate.json>\n  tensor-multiplier-synth proof-control <formula.cnf> <proof.drat> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth enumerate-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth verify-resume-prefix <w> <k> <prior-dir> <SEEDS.json> <report.json>\n  tensor-multiplier-synth resume-enumeration <w> <k> <prior-dir> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth solve-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth replay <candidate.json> <strict-report.json>\n  tensor-multiplier-synth normalize <candidate.json> <normalized.json> <report.json>\n  tensor-multiplier-synth carry-alias-audit <w> <out-dir>\n  tensor-multiplier-synth high-carry-audit <w> <out-dir>\n  tensor-multiplier-synth binary-factorization-panel <out-dir>\n  tensor-multiplier-synth binary-factor-role-transfer-audit <w> <out-dir>\n  tensor-multiplier-synth payload-relocation-rescue <out-dir>"
 }
 
 fn run() -> AppResult<()> {
@@ -6509,6 +7304,9 @@ fn run() -> AppResult<()> {
         }
         Some("binary-factor-role-transfer-audit") if arguments.len() == 4 => {
             command_binary_factor_role_transfer(&arguments)
+        }
+        Some("payload-relocation-rescue") if arguments.len() == 3 => {
+            command_payload_relocation_rescue(&arguments)
         }
         _ => Err(app_error(usage())),
     }
@@ -6837,6 +7635,64 @@ mod tests {
     }
 
     #[test]
+    fn payload_relocation_replays_frozen_width_four_anchors() {
+        let raw_baseline = registered_control(4).unwrap();
+        let raw_candidate = registered_role_transfer_control(4, GateOp::Xor2).unwrap();
+        let (baseline, _) = raw_baseline.semantic_normalization().unwrap();
+        let (candidate, _) = raw_candidate.semantic_normalization().unwrap();
+        assert_eq!(
+            hex_digest(&serde_json::to_vec_pretty(&baseline).unwrap()),
+            "94cddcd879b338e8a44b155a0b35e622ed188792fc69fca7a619b44104f96b80"
+        );
+        assert_eq!(
+            hex_digest(&serde_json::to_vec_pretty(&candidate).unwrap()),
+            "337e4976d58ff6eb7853984c7b6a3942c29f1293624f90ef36e6e18897b1b34d"
+        );
+
+        let mut baseline_meter = role_audit_meter();
+        let baseline_instance = baseline.strict_instance(&mut baseline_meter).unwrap();
+        let mut candidate_meter = role_audit_meter();
+        let candidate_instance = candidate.strict_instance(&mut candidate_meter).unwrap();
+        let baseline_orders =
+            deterministic_order_audit(&baseline_instance.strict, ROLE_DEEP_RESTARTS).unwrap();
+        let candidate_orders =
+            deterministic_order_audit(&candidate_instance.strict, ROLE_DEEP_RESTARTS).unwrap();
+        assert_eq!(
+            serialized_sha256(&baseline_orders).unwrap(),
+            "7e96b1a50992432d08058ceb2e2651bbce455b231ab353c4c4d03ed2ed2d6bf8"
+        );
+        assert_eq!(
+            serialized_sha256(&candidate_orders).unwrap(),
+            "2d7e2cf389ecf5ddcf735c1787607f449eb4da3f595a74a72bbd76ce9f1aedbc"
+        );
+
+        let mut baseline_resource_meter = role_audit_meter();
+        let baseline_resource = exact_resource_audit(
+            &baseline_instance.canonical,
+            &baseline_orders.pooled_champion.order,
+            baseline_orders.pooled_champion.width,
+            &mut baseline_resource_meter,
+        )
+        .unwrap();
+        let mut candidate_resource_meter = role_audit_meter();
+        let candidate_resource = exact_resource_audit(
+            &candidate_instance.canonical,
+            &candidate_orders.pooled_champion.order,
+            candidate_orders.pooled_champion.width,
+            &mut candidate_resource_meter,
+        )
+        .unwrap();
+        assert_eq!(
+            serialized_sha256(&baseline_resource).unwrap(),
+            "98099cbff2f59358bfc45f1efd70d51e8b89df62f445652fa0dbafbaa467e4c9"
+        );
+        assert_eq!(
+            serialized_sha256(&candidate_resource).unwrap(),
+            "4a65dc19cef5be437d2fae3260f24ef9804c9f8f1fece31d33602b9c8470f1a8"
+        );
+    }
+
+    #[test]
     fn exact_order_audit_is_deterministic_and_recomputes_integer_work() {
         let graph = PrimalGraph::from_scopes(5, &[vec![0, 1, 2], vec![1, 3], vec![2, 3, 4]]);
         let first = deterministic_order_audit(&graph, 16).unwrap();
@@ -6859,6 +7715,31 @@ mod tests {
                 serialized_sha256(&champion.order).unwrap()
             );
         }
+    }
+
+    #[test]
+    fn single_relocation_neighborhood_is_complete_and_deduplicated() {
+        let anchor = vec![0, 1, 2, 3];
+        let (raw_moves, relocations) = single_relocations(&anchor).unwrap();
+        assert_eq!(raw_moves, 12);
+        assert_eq!(relocations.len(), 9);
+        assert!(relocations
+            .windows(2)
+            .all(|pair| { (pair[0].from, pair[0].to) < (pair[1].from, pair[1].to) }));
+        assert!(relocations.iter().all(|relocation| {
+            relocation.order != anchor
+                && relocation.order.iter().copied().collect::<BTreeSet<_>>()
+                    == anchor.iter().copied().collect::<BTreeSet<_>>()
+        }));
+        let adjacent = relocations
+            .iter()
+            .find(|relocation| relocation.order == vec![1, 0, 2, 3])
+            .unwrap();
+        assert_eq!((adjacent.from, adjacent.to), (0, 1));
+        assert!(payload_structurally_eligible(11, u128::MAX));
+        assert!(payload_structurally_eligible(12, 72_541));
+        assert!(!payload_structurally_eligible(12, 72_542));
+        assert!(!payload_structurally_eligible(13, 1));
     }
 
     #[test]
@@ -6887,6 +7768,24 @@ mod tests {
             audit.steps.len(),
             instance.canonical.vertices.len() + instance.canonical.edges.len()
         );
+        let mut screen_meter = role_audit_meter();
+        let screen = exact_resource_screen(
+            &instance.canonical,
+            &orders.pooled_champion.order,
+            orders.pooled_champion.width,
+            &mut screen_meter,
+        )
+        .unwrap();
+        assert_eq!(screen, ExactResourceScreen::from(&audit));
+    }
+
+    #[test]
+    fn payload_relocation_tiny_controls_detect_mutations() {
+        let controls = payload_relocation_tiny_controls().unwrap();
+        assert!(controls.screen_matches_full);
+        assert!(controls.malformed_order_rejected);
+        assert!(controls.mutation_detected);
+        assert!(controls.passed);
     }
 
     fn evaluate_normalized_expression(source: &Source, slots: &[Gate], assignment: usize) -> bool {
