@@ -975,8 +975,9 @@ fn run_binary(
             }
         }
         let mut subtract = SubtractOracle;
-        let mut subtract_mu4 =
-            crypto_lib::cryptanalysis::ic_framework::mu4_subtract::Mu4SubtractOracle::new(inst);
+        let mut subtract_mu4 = (or_name == "subtract-mu4").then(|| {
+            crypto_lib::cryptanalysis::ic_framework::mu4_subtract::Mu4SubtractOracle::new(inst)
+        });
         let mut subtract_binary =
             crypto_lib::cryptanalysis::ic_framework::binary_subtract::BinarySubtractOracle::new();
         let mut mitm = MitmOracle::new(m);
@@ -1013,7 +1014,7 @@ fn run_binary(
             "genroot" => &mut genroot,
             "subtract" => &mut subtract,
             "subtract-binary-batch" => &mut subtract_binary,
-            "subtract-mu4" => &mut subtract_mu4,
+            "subtract-mu4" => subtract_mu4.as_mut().expect("built above"),
             "mitm" => &mut mitm,
             "mitm-frobenius" => &mut frob,
             "mitm-frobenius-counted" => &mut frob_counted,
