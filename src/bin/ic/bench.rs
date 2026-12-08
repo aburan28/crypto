@@ -425,6 +425,9 @@ fn listing() -> Value {
                 "plugins": [
                     {"name": "subtract", "summands": 2, "regimes": ["prime", "char2", "koblitz"],
                      "parameters": []},
+                    {"name": "subtract-mu4", "summands": 2, "regimes": ["char2", "koblitz"],
+                     "parameters": [{"name": "m", "means": "exactly 2"}],
+                     "needs": "variable-time binary μ4 reference arithmetic; conversion and validation costs are unpriced"},
                     {"name": "subtract-binary-batch", "summands": 2, "regimes": ["char2", "koblitz"],
                      "parameters": [{"name": "block", "means": "batch size 1..4096, default 32"},
                                     {"name": "lazy", "means": "1 (default) to finish only candidate ordinates; 0 for full batch"}]},
@@ -972,6 +975,8 @@ fn run_binary(
             }
         }
         let mut subtract = SubtractOracle;
+        let mut subtract_mu4 =
+            crypto_lib::cryptanalysis::ic_framework::mu4_subtract::Mu4SubtractOracle::new(inst);
         let mut subtract_binary =
             crypto_lib::cryptanalysis::ic_framework::binary_subtract::BinarySubtractOracle::new();
         let mut mitm = MitmOracle::new(m);
@@ -1008,6 +1013,7 @@ fn run_binary(
             "genroot" => &mut genroot,
             "subtract" => &mut subtract,
             "subtract-binary-batch" => &mut subtract_binary,
+            "subtract-mu4" => &mut subtract_mu4,
             "mitm" => &mut mitm,
             "mitm-frobenius" => &mut frob,
             "mitm-frobenius-counted" => &mut frob_counted,
@@ -1794,6 +1800,28 @@ mod tests {
 
     fn bench_args(flags: &[&str]) -> BenchArgs {
         Cli::parse_from(std::iter::once("ic-bench").chain(flags.iter().copied())).bench
+    }
+
+    #[test]
+    fn mu4_oracle_is_listed_for_binary_curves_only() {
+        let listing = listing();
+        let stage = listing["stages"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|stage| stage["stage"] == "point decomposition")
+            .unwrap();
+        let entry = stage["plugins"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|entry| entry["name"] == "subtract-mu4")
+            .unwrap();
+        assert_eq!(entry["summands"], 2);
+        let regimes = entry["regimes"].as_array().unwrap();
+        assert!(regimes.iter().any(|v| v == "char2"));
+        assert!(regimes.iter().any(|v| v == "koblitz"));
+        assert!(!regimes.iter().any(|v| v == "prime"));
     }
 
     #[test]
