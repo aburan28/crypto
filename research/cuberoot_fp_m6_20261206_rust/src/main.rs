@@ -328,11 +328,16 @@ fn run_once(
 }
 
 fn main() {
-    let verified_str = std::fs::read_to_string(
-        "../../../research/cuberoot_fp_m6_20261206/runs/lmfdb_verified_toy_curves.json")
-        .or_else(|_| std::fs::read_to_string("/Volumes/SSD990/llm/tmp/opencode/crypto-d3log/research/cuberoot_fp_m6_20261206/runs/lmfdb_verified_toy_curves.json"))
-        .or_else(|_| std::fs::read_to_string("../research/cuberoot_fp_m6_20261206/runs/lmfdb_verified_toy_curves.json"))
-        .expect("failed to load verified catalog");
+    // v69: drop the absolute /Volumes/SSD990/... fallback (CI runner has
+    // no /Volumes). Compute the verified-catalog path relative to
+    // CARGO_MANIFEST_DIR (= .../cuberoot_fp_m6_20261206_rust/) by going up
+    // one and across into the sibling lane's runs directory.
+    let sibling_runs = format!(
+        "{}/../cuberoot_fp_m6_20261206/runs/lmfdb_verified_toy_curves.json",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let verified_str = std::fs::read_to_string(&sibling_runs)
+        .expect("failed to load verified catalog from sibling lane runs/");
     let verified: serde_json::Value =
         serde_json::from_str(&verified_str).expect("parse verified json");
     let arr = verified["verified_curves"]

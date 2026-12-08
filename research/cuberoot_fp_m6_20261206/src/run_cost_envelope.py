@@ -28,9 +28,9 @@ import os
 import sys
 
 
-VERIFIED = '/Volumes/SSD990/llm/tmp/opencode/crypto-d3log/research/cuberoot_fp_m6_20261206/runs/lmfdb_verified_toy_curves.json'
-TOY_AGG = '/Volumes/SSD990/llm/tmp/opencode/crypto-d3log/research/cuberoot_fp_m6_20261206/runs/catalog_toy_uniform_aggregate.json'
-RUNS = '/Volumes/SSD990/llm/tmp/opencode/crypto-d3log/research/cuberoot_fp_m6_20261206/runs'
+RUNS = os.path.join(os.path.dirname(__file__), '..', 'runs')
+VERIFIED = os.path.join(RUNS, 'lmfdb_verified_toy_curves.json')
+TOY_AGG = os.path.join(RUNS, 'catalog_toy_uniform_aggregate.json')
 
 
 def project_at_p(p, B_formula=lambda p: int(3 * round(p ** (1.0 / 6)))):
@@ -121,7 +121,7 @@ def main():
         },
     }
 
-    p = '/Volumes/SSD990/llm/tmp/opencode/crypto-d3log/research/cuberoot_fp_m6_20261206/runs/cost_envelope.json'
+    p = os.path.join(RUNS, 'cost_envelope.json')
     with open(p, 'w') as fp:
         json.dump(out, fp, indent=2)
     print(f'wrote {p}')

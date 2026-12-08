@@ -31,7 +31,13 @@ jobs:
           fetch-depth: 1
       - uses: dtolnay/rust-toolchain@stable
       - name: cargo-audit install
-        run: cargo install --locked cargo-audit --version "^0.21"
+        # v74: bump cargo-audit ^0.21 -> ^0.23.  cargo-audit 0.21's TOML
+        # parser rejects the CVSS version 4.0 fields present in newer
+        # RustSec advisory-db entries (e.g. RUSTSEC-2026-0009), so the
+        # audit gate was returning rc=1 with "unsupported CVSS version:
+        # 4.0" parse errors on the freshly-fetched db.
+        # 0.23.0 (current) handles CVSS 4.0 cleanly.
+        run: cargo install --locked cargo-audit --version "^0.23"
       # Note (v66): The "refresh RustSec advisory database" step that
       # previously invoked `cargo audit --fetch` was removed because
       # the `--fetch` flag is no longer supported in cargo-audit ^0.21
@@ -42,6 +48,14 @@ jobs:
       # `cargo audit --no-fetch` will populate + audit at the fresh-db
       # path the first time it's needed and use the on-disk cache
       # thereafter.
+      - name: pytest (required by the runbook's python_unit_tests step)
+        # v69: GH Action runners do not have pytest installed by default;
+        # `python3 -m pytest` returns "No module named pytest" (returncode 1),
+        # which makes the runbook's python_unit_tests step flap and the
+        # whole runbook return failure.  Install pytest here.  Pin to a
+        # recent stable version since the runbook's parsing of pytest's
+        # summary line uses pre-8.x output format.
+        run: python3 -m pip install --quiet "pytest>=7,<9"
       - name: 8 sequential gates (runbook)
         shell: bash
         working-directory: ${{ github.workspace }}/research/cuberoot_fp_m6_20261206

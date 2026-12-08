@@ -1,0 +1,55 @@
+{
+  "schema": "e40.m5-cnf-b16-custody-compression/v1",
+  "created_after_all_solver_calls": true,
+  "original_post_call_manifest": {
+    "path": "post_call_manifest.json",
+    "bytes": 8669,
+    "sha256": "372d3e72ce7fc737006e277b4ca670cebdc9dae0aba40f7e05bcaa39aed59587",
+    "artifact_count": 51
+  },
+  "compression": {
+    "program": "/usr/bin/gzip",
+    "arguments": [
+      "-n",
+      "-9"
+    ],
+    "member_timestamp_suppressed": true,
+    "integrity_test": "pass"
+  },
+  "replacements": [
+    {
+      "role": "SAT-side CaDiCaL trace; not a negative certificate",
+      "original": {
+        "path": "case-a/cadical.proof.drat",
+        "bytes": 276273063,
+        "sha256": "f43aadf5c6b4a4c0831f47f59da7e1123e30887ea4b79794a77a7024f8ba134c"
+      },
+      "compressed": {
+        "path": "case-a/cadical.proof.drat.gz",
+        "bytes": 50854959,
+        "sha256": "8e42a9791663b5cc2f1a5df8ea9022f6b60a1022c5abba31b37df4e6e5e5045b"
+      },
+      "decompressed_sha256": "f43aadf5c6b4a4c0831f47f59da7e1123e30887ea4b79794a77a7024f8ba134c",
+      "lossless": true
+    },
+    {
+      "role": "partial CaDiCaL trace from the timed-out absent row; not a completed negative certificate",
+      "original": {
+        "path": "case-b/cadical.proof.drat",
+        "bytes": 373411840,
+        "sha256": "c39eb4822483307f1dce26310ba303ddee110b3df086e32f87e5400b0845fe2a"
+      },
+      "compressed": {
+        "path": "case-b/cadical.proof.drat.gz",
+        "bytes": 70394347,
+        "sha256": "722affcee8a7b420a474361f9c967a257e173a0b058b3ee9acb236fe93e81fac"
+      },
+      "decompressed_sha256": "c39eb4822483307f1dce26310ba303ddee110b3df086e32f87e5400b0845fe2a",
+      "lossless": true
+    }
+  ],
+  "checkpoint_s3_admitted": false,
+  "checkpoint_s3_skip_reason": "user requested Git-only custody",
+  "pcc": "unverified"
+}
+

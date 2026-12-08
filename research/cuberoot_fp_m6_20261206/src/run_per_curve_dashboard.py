@@ -24,9 +24,9 @@ import os
 import sys
 
 
-VERIFIED = '/Volumes/SSD990/llm/tmp/opencode/crypto-d3log/research/cuberoot_fp_m6_20261206/runs/lmfdb_verified_toy_curves.json'
-COST_ENV = '/Volumes/SSD990/llm/tmp/opencode/crypto-d3log/research/cuberoot_fp_m6_20261206/runs/cost_envelope.json'
-RUNS = '/Volumes/SSD990/llm/tmp/opencode/crypto-d3log/research/cuberoot_fp_m6_20261206/runs'
+RUNS = os.path.join(os.path.dirname(__file__), '..', 'runs')
+VERIFIED = os.path.join(RUNS, 'lmfdb_verified_toy_curves.json')
+COST_ENV = os.path.join(RUNS, 'cost_envelope.json')
 
 
 def main():
@@ -91,7 +91,7 @@ def main():
     }
 
     out = {'summary': summary, 'rows': rows}
-    p = '/Volumes/SSD990/llm/tmp/opencode/crypto-d3log/research/cuberoot_fp_m6_20261206/runs/per_curve_cost_dashboard.json'
+    p = os.path.join(RUNS, 'per_curve_cost_dashboard.json')
     with open(p, 'w') as fp:
         json.dump(out, fp, indent=2)
     print(f'wrote {p}')

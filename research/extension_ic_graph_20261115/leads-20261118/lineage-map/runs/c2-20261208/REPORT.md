@@ -73,9 +73,17 @@ relations phase; any deviation invalidates the run).
 - Cohort LA sums: K 13,270,131,674,794; W 5,791,271,386,650 bitops;
   delta −7,478,860,288,144.
 - R_front 0.945824; R_pipeline 0.976239;
-  E2E_with_l1c1_descent 0.961846 [0.959055, 0.964425] — the end-to-end
+  E2E_with_l1c1_descent 0.962987 [0.961483, 0.964452] — the end-to-end
   effect bounded by the protocol as ~6% even at parity with A's ratio
-  lands at −3.8% here.
+  lands at −3.7% here. Correction (accounting class, no algorithm
+  change): the first analysis computed this secondary field as
+  front + descent + LA + C_l1c1, double-counting the LA phase (front
+  already contains it) and adding descent on top of the C_l1c1
+  substitution; the frozen C1 convention (PROTOCOL.md §4) is front +
+  C_l1c1. The corrected value is 0.962987 (was 0.961846 [0.959055,
+  0.964425]). The primary R_linear_algebra and every gate are
+  unaffected; the results.tsv data is unchanged and the field is
+  recomputed deterministically from it (same bootstrap seed).
 - W8 certified 128/128 targets, 0 fallbacks. The W8-STRUCTURE gate's ≤8
   share is 1.0 on every target (min = mean = 1.0): the AddChain fast path
   covers every entry of every LA matrix on this lane; the runtime

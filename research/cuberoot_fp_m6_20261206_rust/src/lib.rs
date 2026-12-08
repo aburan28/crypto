@@ -101,7 +101,7 @@ pub fn cbrt_u64(n: u64) -> u64 {
     while lo < hi {
         let mid = (lo + hi).div_ceil(2);
         let c = mid.checked_mul(mid).and_then(|x| x.checked_mul(mid));
-        if c.map_or(u64::MAX, |x| x) <= n {
+        if c.unwrap_or(u64::MAX) <= n {
             lo = mid;
         } else {
             hi = mid - 1;

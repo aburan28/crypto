@@ -22,6 +22,10 @@ reject the common typed circuit or ordinary CNF: CaDiCaL and CryptoMiniSat on
 ordinary CNF both completed the planted and absent G0 controls. It supplies no
 asymptotic index-calculus result or M61 relation claim.
 
+![G0 outcome flow: both ordinary-CNF backends completed both controls; the
+required CNF-XOR absent row timed out and stopped the registered
+protocol.](g0-outcome-flow.png)
+
 ## G0 outcomes
 
 The isolated grader was run only after all candidate solver processes had
@@ -30,11 +34,14 @@ planted relation, and confirmed the absent target. Every SAT model passed full
 gate reevaluation and independent affine EC replay. The CaDiCaL negative proof
 was accepted by the pinned `drat-trim` binary.
 
-| Backend/rendering | Planted target | Absent target |
-| --- | ---: | ---: |
-| CaDiCaL 3.0.1, CNF | SAT, 58.28 s, 403,342 conflicts, model verified | UNSAT, 24.53 s, 141,846 conflicts, DRAT verified |
-| CryptoMiniSat 5.8.0-rust1, CNF | SAT, 8.704 s, 24,662 conflicts, model verified | UNSAT, 49.949 s, 111,929 conflicts; admitted by the matching CaDiCaL proof |
-| CryptoMiniSat 5.8.0-rust1, CNF-XOR | SAT, 61.269 s, 87,054 conflicts, model verified | timeout at 120.014 s; no verdict or counters |
+| Backend/rendering | Case | Outcome | Check |
+| --- | --- | ---: | --- |
+| CaDiCaL 3.0.1, CNF | planted | SAT; 58.28 s; 403,342 conflicts | model replay |
+| CaDiCaL 3.0.1, CNF | absent | UNSAT; 24.53 s; 141,846 conflicts | DRAT proof |
+| CryptoMiniSat 5.8.0-rust1, CNF | planted | SAT; 8.704 s; 24,662 conflicts | model replay |
+| CryptoMiniSat 5.8.0-rust1, CNF | absent | UNSAT; 49.949 s; 111,929 conflicts | matching proof |
+| CryptoMiniSat 5.8.0-rust1, CNF-XOR | planted | SAT; 61.269 s; 87,054 conflicts | model replay |
+| CryptoMiniSat 5.8.0-rust1, CNF-XOR | absent | timeout at 120.014 s | no verdict |
 
 Wall time is diagnostic on the shared host. All calls used one thread, a 2 GiB
 address-space cap, a 2 GiB output-file cap, and the first bounded outcome with
@@ -82,6 +89,9 @@ completion would still not establish subgeneric scaling.
 
 ## Evidence and custody
 
+- [Benchmark record](../../benchmarks/records/20261208T0131Z-m61-dickson-m5-selector-sat-g0.json)
+- [Descriptive run report](reports/g0_20261208T0115Z/RUN_REPORT.md)
+- [Editable G0 outcome diagram](g0-outcome-flow.svg)
 - [Cell summary](evidence/g0_20261208T0115Z/summary.json)
 - [Pre-call manifest](evidence/g0_20261208T0115Z/pre_call_manifest.json)
 - [Original 82-artifact post-call manifest](evidence/g0_20261208T0115Z/post_call_manifest.json)

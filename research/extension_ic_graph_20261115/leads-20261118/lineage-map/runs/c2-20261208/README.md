@@ -16,7 +16,17 @@ full narrative is `REPORT.md` (and `REPORT.pdf` with both figures).
   are equal on every target; the cohort sum 124,633,539,358,842 equals the
   frozen C1 record's C-arm sum exactly).
 - R_front 0.945824; R_pipeline 0.976239;
-  E2E_with_l1c1_descent 0.961846 [0.959055, 0.964425].
+  E2E_with_l1c1_descent 0.962987 [0.961483, 0.964452] (corrected
+  2026-12-08 — see the correction note below).
+- Correction (accounting class, no algorithm change): the first analysis
+  computed this secondary field as front + descent + LA + C_l1c1, which
+  double-counted the LA phase (front already contains it) and added
+  descent on top of the C_l1c1 substitution; the frozen C1 convention
+  (PROTOCOL.md §4) is front + C_l1c1. The corrected field is
+  0.962987 [0.961483, 0.964452] (was 0.961846 [0.959055, 0.964425]).
+  The primary R_linear_algebra and every gate are unaffected; the
+  results.tsv data is unchanged and the field is recomputed
+  deterministically from it (same bootstrap seed).
 - Cohort LA sums: K (control) 13,270,131,674,794; W (candidate)
   5,791,271,386,650 bitops; delta −7,478,860,288,144.
 - W8 certified 128/128 targets, 0 fallbacks; the W8-STRUCTURE gate's

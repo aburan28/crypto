@@ -154,8 +154,16 @@ fn main() {
     let desc_k = sum(|r| r.desc_k);
     let desc_w = sum(|r| r.desc_w);
     let la_delta = sum(|r| r.la_delta);
-    let e2e_k: f64 = rows.iter().map(|r| r.front_k + r.desc_k + r.la_k + d_map[&r.sha]).sum();
-    let e2e_w: f64 = rows.iter().map(|r| r.front_w + r.desc_w + r.la_w + d_map[&r.sha]).sum();
+    // E2E_with_l1c1_descent follows the frozen C1 convention (PROTOCOL.md
+    // §4, exec_analyze.rs): front + run 1's counted C_l1c1. `front` already
+    // contains the LA phase (front = relations + LA + the other front phases)
+    // and C_l1c1 stands in for the descent phase; the earlier formula in this
+    // file (front + descent + LA + D) double-counted LA and added descent on
+    // top of the D substitution — corrected 2026-12-08, an accounting
+    // correction: the primary R_linear_algebra is unaffected (the results.tsv
+    // data is unchanged; the field is recomputed deterministically).
+    let e2e_k: f64 = rows.iter().map(|r| r.front_k + d_map[&r.sha]).sum();
+    let e2e_w: f64 = rows.iter().map(|r| r.front_w + d_map[&r.sha]).sum();
     let cpu_k: f64 = sum(|r| r.cpu_k);
     let cpu_w: f64 = sum(|r| r.cpu_w);
     let certified = rows.iter().filter(|r| r.w8_certified).count();
@@ -187,8 +195,8 @@ fn main() {
     let (la_l, la_m, la_u) = boot(&rows, |r| r.la_w, |r| r.la_k, seed);
     let (e2e_l, e2e_m, e2e_u) = boot(
         &rows,
-        |r| r.front_w + r.desc_w + r.la_w + d_map[&r.sha],
-        |r| r.front_k + r.desc_k + r.la_k + d_map[&r.sha],
+        |r| r.front_w + d_map[&r.sha],
+        |r| r.front_k + d_map[&r.sha],
         seed.wrapping_add(1),
     );
 
