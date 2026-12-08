@@ -14,8 +14,10 @@ width-four holdout, exact structural work improves much more strongly
 (4,680→6,143 bits). The frozen componentwise gate therefore stops the transfer
 before width five. The committed 8,192-order histograms prove that no other
 registered order can rescue the stop; a post-hoc, finite single-relocation
-schedule protocol is frozen next. Larger-width scaling and family behavior
-remain unclaimed.
+schedule search then exhausts all 27,889 unique moves. None of 22,551
+structurally eligible orders meets the payload ceiling; the closest reaches
+5,823 bits versus 4,680. Larger-width scaling and family behavior remain
+unclaimed.
 
 This study tests SAT as a one-time **representation synthesizer** for the
 Boolean multiplier inside prime-field tensor index calculus.  It does not use
@@ -103,6 +105,12 @@ Files:
 - [`binary_factor_role_transfer/payload_relocation/PRECALL.json`](binary_factor_role_transfer/payload_relocation/PRECALL.json)
   — pre-outcome binding of the merged source, byte-identical release rebuild,
   preserved replay runners and exactly two fresh local output paths.
+- [`binary_factor_role_transfer/payload_relocation/RESULTS.md`](binary_factor_role_transfer/payload_relocation/RESULTS.md)
+  — complete 27,889-order result, deterministic repeat, universal payload
+  failure and closest 5,823-bit miss.
+- [`binary_factor_role_transfer/payload_relocation/SUMMARY.json`](binary_factor_role_transfer/payload_relocation/SUMMARY.json)
+  — compact machine-readable census, controls, resource distributions,
+  closest miss and artifact hashes.
 - [`SEEDS.json`](SEEDS.json) — pre-outcome deterministic stream custody.
 - [`toolchain/`](toolchain/) — pre-call source/build receipt, exact solver and
   proof-checker executables, hashes, rebuild script and licenses.
