@@ -21,11 +21,14 @@ case "$TASK_TEST_MODE" in
     if [ -e "$TASK_TEST_DIR/preflight" ]; then exit 1; fi
     touch "$TASK_TEST_DIR/preflight"
     echo 8388608 ;;
+  correctness) echo 8388608 ;;
   *) exit 1 ;;
 esac
 SH
 cat > "$task_test/bin/systemd-run" <<'SH'
 #!/usr/bin/env bash
+printf '%s\n' "$@" > "$TASK_TEST_DIR/scope-args"
+if [ "$TASK_TEST_MODE" = correctness ]; then exit 0; fi
 echo $$ > "$TASK_TEST_DIR/runner-pid"
 trap 'exit 143' TERM
 while :; do /bin/sleep 0.05; done
@@ -55,4 +58,13 @@ for task_mode in low unreadable live-unreadable; do
     [ ! -e "$task_case/runner-pid" ]
   fi
 done
-printf 'memory guard tests: 3 passed (temporary files: %s)\n' "$task_test"
+task_case="$task_test/correctness"
+mkdir -p "$task_case/root/source" "$task_case/root/target"
+: > "$task_case/root/source/Cargo.toml"
+TASK_TEST_MODE=correctness TASK_TEST_DIR="$task_case" PATH="$task_test/bin:$PATH" \
+  "$task_script_dir/build-cgroup.sh" "$task_case/root" correctness correctness
+[ "$(cat "$task_case/root/exit-status-cgroup-correctness.txt")" = 0 ]
+rg -qx 'MemoryMax=9G' "$task_case/scope-args"
+rg -qx 'MemoryHigh=8704M' "$task_case/scope-args"
+rg -qx -- 'opt-level=0' "$task_case/scope-args"
+printf 'memory guard and correctness-mode tests: 4 passed (temporary files: %s)\n' "$task_test"

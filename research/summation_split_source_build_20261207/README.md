@@ -164,3 +164,27 @@ Run `test-build-guard.sh` to exercise the low-memory and unreadable-memory
 preflight cases and an unreadable-memory event during a mocked build. The
 mocked commands start no real build or scope. An unreadable memory reading
 fails closed and records exit 125 rather than leaving a build unmonitored.
+
+A separate `correctness` mode of `build-cgroup.sh` requests root-library
+`-C opt-level=0` under a 9 GiB memory maximum and 8.5 GiB high-water mark,
+with no swap, one CPU and the same host-availability guard and timeout. It
+reuses the pinned source and cached dependencies. A successful artifact can
+support a separately frozen correctness replay, but its changed optimization
+profile cannot establish production performance. Run it with a unique label:
+
+```sh
+research/summation_split_source_build_20261207/build-cgroup.sh /absolute/path/to/existing/build-directory LABEL correctness
+```
+
+The guard's mocked tests also check that this mode selects the intended memory
+limits and compiler argument. [pcc:unverified]
+
+The bounded correctness attempt was stopped automatically when host available
+memory fell below 5 GiB. It returned guard status 125; systemd reported an
+8.7 GiB scope peak and no completed library artifact. Its
+[build log](correctness9-build.log), [status](correctness9-exit-status.txt),
+[guard record](correctness9-memory-guard.txt),
+[scope journal](correctness9-scope-journal.txt) and
+[snapshot check](correctness9-snapshot-check.txt) are retained. This was a
+host-protection stop, not an out-of-memory verdict. The fresh 40-case panel
+remains unused by any solver. [pcc:unverified]
