@@ -26,7 +26,10 @@ deterministically at the first `K=1` proof control: the CNF is UNSAT by unit
 propagation, so `drat-trim` correctly accepts an empty proof while the frozen
 control required rejection. Attempt 1 is therefore `INVALID_CONTROL`; no
 census count or candidate score is admitted, and this is not evidence against
-the SAT lead. Larger-width scaling and family behavior remain unclaimed.
+the SAT lead. A separate outcome-free repair protocol now distinguishes
+self-certifying CNFs from proof-dependent CNFs while requiring the old w1/k1
+rejected/accepted prefix sentinel independently. Larger-width scaling and
+family behavior remain unclaimed.
 `[pcc:unverified]`
 
 This study tests SAT as a one-time **representation synthesizer** for the
@@ -154,6 +157,9 @@ Files:
 - [`binary_factor_role_transfer/joint_full_adder_rank_rewrite/ATTEMPT1_SUMMARY.json`](binary_factor_role_transfer/joint_full_adder_rank_rewrite/ATTEMPT1_SUMMARY.json)
   — machine-readable call custody, hashes, checker outcomes and non-claim
   boundary for the exhausted attempt-1 runner.
+- [`binary_factor_role_transfer/joint_full_adder_rank_rewrite/REPAIR1_PROTOCOL.md`](binary_factor_role_transfer/joint_full_adder_rank_rewrite/REPAIR1_PROTOCOL.md)
+  — outcome-free proof-control-only repair separating self-certifying inputs
+  from proof-dependent inputs under an independent frozen prefix sentinel.
 - [`SEEDS.json`](SEEDS.json) — pre-outcome deterministic stream custody.
 - [`toolchain/`](toolchain/) — pre-call source/build receipt, exact solver and
   proof-checker executables, hashes, rebuild script and licenses.
