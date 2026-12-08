@@ -3,9 +3,13 @@
 Implemented: 2026-12-08T18:03:43Z, after outcome-free protocol PR #7376
 merged at `33c2b0f77c6a2f3e67fd767a6628b0e2eee60da3`
 
-Status: source and hard-coded controls only. The complete command below has
-not been invoked. No `JFA5` cell has been finished, no SAT/native corpus has
-been counted, no candidate has been scored, and no verdict exists.
+Status at implementation freeze: source and hard-coded controls only; the
+complete command had not been invoked. It was subsequently invoked exactly
+twice under merged receipt PR #7378 and stopped `INVALID_CONTROL` at `K=1`
+because the self-certifying input CNF makes an empty DRAT proof valid. No
+`JFA5` cell, SAT/native corpus or candidate score was admitted. See
+[`ATTEMPT1_FAILURE.md`](ATTEMPT1_FAILURE.md); this document remains the
+historical source-only binding.
 
 ## Source binding
 
