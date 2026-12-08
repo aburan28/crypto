@@ -11,6 +11,7 @@ task_out=$4
 [ -f "$task_helper" ] && [ -d "$task_deps" ] && [ -d "$task_native" ]
 case "$task_out" in /*) ;; *) echo 'output directory must be absolute' >&2; exit 2;; esac
 mkdir "$task_out"
+printf '%s  %s\n' 5dc4f8d72d30f69756283e54f41cde2189c83440f919f555b7baf796151bad3b examples/split_domain_helper_validation.rs | sha256sum -c - > "$task_out/source-hash-check.txt"
 printf '%s  %s\n' ad35fa4cc0a5e1bd31bf2a3759ef57cf3261c4bdbcb1a5c049b50d52c634f22a "$task_helper" | sha256sum -c - > "$task_out/helper-hash-check.txt"
 mapfile -t task_dirs < <(rg --files "$task_deps" | rg '\.(rlib|so|a)$' | xargs -r -n1 dirname | sort -u)
 task_search=()

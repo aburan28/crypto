@@ -61,6 +61,6 @@ research/summation_split_helper_validation_20261207/reproduce.sh \
   /absolute/path/to/native-libraries /absolute/path/to/new/output-directory
 ```
 
-The script checks the helper hash, rebuilds the Rust checker with overflow
+The script checks the source and helper hashes, rebuilds the Rust checker with overflow
 checks, asserts the fixed counts, and requires the mutation failure. Its own
-SHA-256 is `f04e9c31e95e574b49758dfac4ee91dd119301b8cf2293cb26715fecbc89f776`.
+SHA-256 is `e0db08f593b6ca673eba0baa0207fee7976a96924c75de8f419eeb38c4de8b77`.
