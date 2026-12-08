@@ -45,6 +45,22 @@ jobs:
           key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock', 'rust-toolchain.toml', '**/Cargo.toml') }}
           restore-keys: |
             ${{ runner.os }}-cargo-
+      # v80: cache rust build target ~ research/cuberoot_fp_m6_20261206_rust/target
+      # keyed on Cargo.lock + Cargo.toml of the rust port subdir.  Saves
+      # the cold-cache ~3 min compile of (cargo build --release,
+      # cargo test --release, cargo clippy, cargo bench --no-run, cargo
+      # doc --no-deps).  Five cargo invocations hitting the same .rlib
+      # / .o / .so cache layer translates into one incremental compile
+      # of optimization-required artefacts (run_toy_catalog binary,
+      # bench harness) instead of five cold builds.
+      - name: cache rust port build target
+        uses: actions/cache@v4
+        with:
+          path: |
+            research/cuberoot_fp_m6_20261206_rust/target
+          key: ${{ runner.os }}-rustport-${{ hashFiles('research/cuberoot_fp_m6_20261206_rust/Cargo.lock', 'research/cuberoot_fp_m6_20261206_rust/Cargo.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-rustport-
       - name: cargo-audit install
         # v74: bump cargo-audit ^0.21 -> ^0.23.  cargo-audit 0.21's TOML
         # parser rejects the CVSS version 4.0 fields present in newer
