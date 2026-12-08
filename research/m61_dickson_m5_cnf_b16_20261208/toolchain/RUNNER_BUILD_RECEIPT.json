@@ -1,0 +1,74 @@
+{
+  "schema": "e40.m5-cnf-b16-runner-build/v1",
+  "frozen_at_utc": "2026-12-08T02:16:02Z",
+  "source_commit": "8fbe40b01de004ca86ff06eee30fb323ea830d35",
+  "registered_formulas_generated_before_freeze": 0,
+  "registered_formulas_read_by_solvers_before_freeze": 0,
+  "registered_solver_calls_before_freeze": 0,
+  "cnf_xor_renderer_invocations_before_freeze": 0,
+  "toolchain_build_receipt_sha256": "e997b8831c850cd157b5673058b6849f8e1aba9440d60f572f9184b5521de3fa",
+  "inherited_runner_build_receipt_sha256": "57f7998daf767c9eabe8fd15040a2a74ef1b874597b74c8db1abde6af12a8ea1",
+  "source_sha256": {
+    "dedicated_cargo_toml": "081b37882c6b8823a30904bfe32f3800171a60470706fdb4ae04638b5807acab",
+    "dedicated_cargo_lock": "cb38946f9edef27dc7b33942998a3126fbeaf4a3f0215c657495f70468dfcdaf",
+    "protocol_md": "4da5e709dbaebc8162bdbbfee7a5ea98d60a29538660958340e76e916a3c519e",
+    "shared_runner_cargo_toml": "0789e32246644119f2124c23b0f60ce3d2a47e01014c45a05eb7f92656d4faad",
+    "shared_runner_main_rs": "92ca95948296ab986fe206829988712058dbd591b801143181b54b1d1db659bd"
+  },
+  "compilers": {
+    "rustc": "1.99.1 (58cf8f9c3 2026-10-13)",
+    "rustc_commit": "58cf8f9c35b355199727627d07ae34a4e2846d67",
+    "cargo": "1.99.1 (5f94df478 2026-08-27)"
+  },
+  "builds": {
+    "grader": {
+      "provenance": "inherited unchanged from research/m61_dickson_m5_sat_20261208/toolchain/RUNNER_BUILD_RECEIPT.json",
+      "path": "research/m61_dickson_m5_sat_20261208/grader/target/release/e40-m5-truth-grader",
+      "bytes": 578768,
+      "sha256": "bfec6d6bc76e03a916e8d087f7881868a774ff4602fe55e8a9a16e5686a35ff6",
+      "elf_build_id_sha1": "8cccc36e7ae4031fbaabf5a3ec1c9f5902021787"
+    },
+    "runner": {
+      "command": "cargo build --release --locked --offline --manifest-path research/m61_dickson_m5_cnf_b16_20261208/Cargo.toml",
+      "cargo_home": "/workspace/.cargo-e40-cnf-b16",
+      "rustup_home": "/workspace/.rustup-e40-cnf-b16",
+      "path": "research/m61_dickson_m5_cnf_b16_20261208/target/release/e40-m5-cnf-b16-runner",
+      "bytes": 790336,
+      "sha256": "9bf5184df94628d60d3f290ba416cdab10ab1feb36e5ce4e9576c4af1435eb42",
+      "elf_build_id_sha1": "b2ccc26984248d892058a6036c8fdb3a610443b9"
+    }
+  },
+  "controls": {
+    "dedicated_runner_release_tests_passed": 3,
+    "dedicated_runner_release_tests_failed": 0,
+    "dedicated_runner_strict_clippy": "pass",
+    "original_runner_release_tests_passed": 3,
+    "original_runner_release_tests_failed": 0,
+    "original_runner_strict_clippy": "pass",
+    "original_runner_binary_sha256_still_matches_receipt": true,
+    "solver_sequence_rows": 4,
+    "solver_sequence_all_ordinary_cnf": true,
+    "scientific_solver_inputs_used": 0
+  },
+  "limits": {
+    "child_wall_seconds": 120,
+    "child_address_space_bytes": 2147483648,
+    "child_file_size_bytes": 2147483648,
+    "threads": 1,
+    "registered_rows_attempted_even_after_unknown": 4,
+    "registered_row_retries": 0
+  },
+  "candidate_input_exclusions": [
+    "expected labels",
+    "grader output",
+    "witness indices or signs",
+    "secret scalars or discrete logarithms",
+    "pair tables",
+    "half tables",
+    "complete selector assignment lists"
+  ],
+  "checkpoint_s3_admitted": false,
+  "checkpoint_s3_skip_reason": "user requested Git-only custody",
+  "pcc": "unverified"
+}
+

@@ -38,7 +38,7 @@ The first two conditions qualify a candidate relation oracle. They do not by the
 - **Inputs and controls:** Treat the completed B8 ordinary-CNF rows as inherited controls and regenerate them only for deterministic hash comparison, not solver reruns. Test p8191/B16 planted and absent with both CNF backends, full model replay, a checked CaDiCaL negative proof, the isolated 4,032-assignment truth grader, and unchanged malformed-input/mutation controls.
 - **Execution limits and stop condition:** Commit the successor protocol and fail-closed runner before any B16 formula or solver call. Retain one thread, 2 GiB address space, 2 GiB formula/proof cap and 120-second wall per child. Preserve the first outcome without retry, branching changes, preprocessing changes, cap increases or parameter tuning.
 - **Outcomes and next actions:** If either ordinary-CNF backend times out, refuses memory, fails proof/model checking or disagrees with exact truth at B16, close this selector-SAT representation at that rung. If both complete, compare conflicts, decisions and propagations with the transparent 4,032-assignment frontier before deciding whether a separately frozen held field-width control is justified. A finite completion alone does not establish near-linear query work or an ECDLP exponent.
-- **Recheck trigger:** A committed CNF-only successor protocol and runner that bind the inherited G0 hashes, unchanged toolchain and limits, followed by proof/model-checked B16 planted and absent receipts.
+- **Recheck trigger:** Draft PR #7272 now contains the CNF-only successor protocol, source-frozen runner and executable receipt binding the inherited G0 hashes, unchanged toolchain and limits. The next trigger is the first proof/model-checked B16 planted and absent receipt set, with no rerun or tuning.
 
 A planned step is not a completed experiment. Apply the repository's execution and archival rules before acting on it.
 
@@ -51,3 +51,5 @@ A planned step is not a completed experiment. Apply the repository's execution a
 2026-12-08: The registered selector-SAT panel stopped at G0 because the required CryptoMiniSat CNF-XOR absent row timed out under the frozen cap. Both ordinary-CNF backends completed both B8 controls, so the mixed-rendering protocol is closed while a separately frozen CNF-only B16 discriminator remains open.
 
 2026-12-08: Draft PR #7272 opened the prospective ordinary-CNF-only B16 protocol and dedicated runner mode. At the source-freeze boundary, zero B16 formulas and zero B16 solver calls had occurred; an executable receipt remained required before launch.
+
+2026-12-08: The dedicated release executable and inherited grader/toolchain identities were bound in the PR #7272 receipt after both runner modes passed focused tests and strict Clippy. The receipt records zero generated B16 formulas, zero solver calls and zero CNF-XOR renderer calls before freeze.
