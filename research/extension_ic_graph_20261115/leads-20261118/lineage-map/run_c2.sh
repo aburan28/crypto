@@ -141,10 +141,10 @@ while read -r i; do
   rankamended "$D/K" "$D/W" || die "RANK-amended: rank/scalar identity fails on t$id"
   w8gates "$D/K" "$D/W"; rc=$?
   [ $rc -eq 0 ] || die "W8 gate failure on t$id (rc=$rc: 1=no w8 block, 2=structure<0.99, 3=orthogonality recount, 4=relations differ)"
-  wc=$(python3 -I -c 'import json;print(json.load(open(sys.argv[1]+"/W/pipeline.summary.json"))["w8"]["certified"])' "$D")
-  sh=$(python3 -I -c 'import json;print(json.load(open(sys.argv[1]+"/W/pipeline.summary.json"))["w8"]["structure"]["small8_share"])' "$D")
+  wc=$(python3 -I -c 'import json,sys;print(json.load(open(sys.argv[1]+"/W/pipeline.summary.json"))["w8"]["certified"])' "$D")
+  sh=$(python3 -I -c 'import json,sys;print(json.load(open(sys.argv[1]+"/W/pipeline.summary.json"))["w8"]["structure"]["small8_share"])' "$D")
   [ "$wc" = "True" ] || fallbacks=$((fallbacks + 1))
-  minshare=$(python3 -I -c "print(min($minshare, float(sys.argv[1])))" "$sh")
+  minshare=$(python3 -I -c "import sys;print(min($minshare, float(sys.argv[1])))" "$sh")
   rowout "$i" "$id" "$D" "$OUT/log" >> "$OUT/out/results.tsv" || die "extraction failed on t$id"
   for arm in K W; do gzip -n -9 "$D/$arm/dexact.jsonl" 2>/dev/null; done; true
   pos=$((pos + 1)); echo "$pos t$id share=$sh certified=$wc" > "$OUT/log/progress.txt"
