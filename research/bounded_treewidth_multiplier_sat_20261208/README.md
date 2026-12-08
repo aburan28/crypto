@@ -65,6 +65,8 @@ Files:
 - [`binary_factorization_panel/REPAIR1_IMPLEMENTATION.md`](binary_factorization_panel/REPAIR1_IMPLEMENTATION.md)
   — source-only shared-order repair and configuration-0 byte regression; the
   attempt-1 runner remains retired.
+- [`binary_factorization_panel/REPAIR1_PRECALL.json`](binary_factorization_panel/REPAIR1_PRECALL.json)
+  — new repair source/runner binding and frozen `repair1-first`/repeat calls.
 - [`SEEDS.json`](SEEDS.json) — pre-outcome deterministic stream custody.
 - [`toolchain/`](toolchain/) — pre-call source/build receipt, exact solver and
   proof-checker executables, hashes, rebuild script and licenses.
