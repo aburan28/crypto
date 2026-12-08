@@ -39,10 +39,12 @@ measures the standard balanced alternative: a 3-sum table and a 3-sum scan
 - **Engines:** `mitm` (3-sum table, 3-sum scan) and `baby_giant` (2-sum
   table, 4-sum scan, the `DECODER_BG.md` candidate) on the *same* curves and
   residuals (paired inputs).
-- **Controls:** all 56 residuals at the frozen sizes were found **and
-  verified** (`sum of the six returned points == R`); a truncated factor base
-  of five points returned `None` after exactly `C(7,3) = 35` probes (full-scan
-  path); a deterministic replay of `k = 24` reproduced every residual record
+- **Controls:** all 60 engine trials at the frozen sizes (40 MITM residuals
+  and 20 baby-giant residuals over 40 distinct planted targets, the engines
+  sharing the first four targets of each curve) were found **and verified**
+  (`sum of the six returned points == R`); a truncated factor base of five
+  points returned `None` after exactly `C(7,3) = 35` probes (full-scan path);
+  a deterministic replay of `k = 24` reproduced every residual record
   bitwise.
 
 ## Results, frozen panel
