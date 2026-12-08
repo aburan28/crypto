@@ -70,3 +70,19 @@ Status: **UNSAT admitted under amendment 002**, with no CaDiCaL rerun.
 Together with the exhaustively replayed `w=1,k=2` SAT witness, this establishes
 that the exact minimum shared width of the frozen one-bit BTMS1 cell is 2.
 This remains only a finite encoder control. `[pcc:unverified]`
+
+## `w=2, k=2`: censored timeout
+
+The frozen lower endpoint emitted a 1,819-variable/31,341-clause formula with
+SHA-256 `a550be3d...6acc2`. CaDiCaL reached the 120-second command wall and the
+runner recorded exit 124 after 2,075,579 conflicts, 6,475,819 decisions and
+113,661,483 propagations; reported peak RSS was 31.62 MB.
+
+Status: **TIMEOUT_OR_RESOURCE**, never UNSAT. The shared-width bracket remains
+open, and the protocol blocks `w=3` and held-out `w=4`. The same-width `k=8`
+upper endpoint remains part of the frozen endpoint pair. `[pcc:unverified]`
+
+The timeout left a 560,312,198-byte partial DRAT stream. It is not a proof and
+was not passed to the checker. For exact Git-only custody it is stored as a
+72,904,103-byte Zstandard artifact plus a hash/restore receipt; streaming
+decompression reproduced raw SHA-256 `cf8a5413...bcee` exactly.
