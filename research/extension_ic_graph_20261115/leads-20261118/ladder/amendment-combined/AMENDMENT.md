@@ -57,9 +57,15 @@ The combined recipe's tree and the frozen ladder instrument:
   anchors are outside patch_w8.py's edited region, so they survive; the
   patched copy is repointed as the package `[[bin]]`.
 - Flags: `STICK=1 W8=1 SHAREDBFAST=1` (the combined recipe) on every arm.
-- Build: `--offline --locked --release`, the lane-pinned toolchain
-  (rustc 1.98.0), `--features counted` (the counted linear stage, as the
-  ladder and the l1c1 lane build).
+- Build: `--offline --locked --release --bins`, the lane-pinned toolchain
+  (rustc 1.98.0), the FROZEN build (no `--features counted`) — matching
+  `lineage-map/build/build_combined.sh` and `ladder/build/build.sh`, and
+  the build the combined verdict (PR #7333) and C2 (PR #7242/#7261) were
+  measured on. The counted linear stage (`--features counted`, the
+  complete-accounting variant M15) is a separate build the l1c1 lane also
+  produces; the exponent ladder uses the frozen build for consistency
+  with the verdicts. The counted phase metrics come from the jv_bitops
+  hooks (enabled by the prepare driver), independent of that feature.
 
 ## 3. Design
 
