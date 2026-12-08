@@ -99,6 +99,42 @@ toy calibrations on the 72-fiber panel preserved all generator steps.
 There were 558 passing steps out of 24,688, with a maximum of six in a
 single calibration. The projected conclusion applies to the tested panel.
 
+### Weighted orbit products
+
+Let G have prime order r, let H=⟨G⟩, and set d=p²+1. For an active
+calibration A, define z_j=(x(A+jG)/x(A))^(d/r) in μ_r, with j read
+modulo r. The weighted product W_A(k)=∏_j z_(k+j)^j satisfies
+W_A(k+1)/W_A(k)=C(A)=(∏_j z_j)^−1 by cycling the indices. Thus W_A(k)/W_A(0)
+is a character of k on H. Its multiplier only uses the norm of x
+to E/H. If φ:E→E/H is the normalized Vélu isogeny, then
+∏_j x(X+jG)=L·(x(φX)−x(φT)), where L=∏_(j≠0)x(jG).
+The two functions have the same divisor, and their leading terms at O
+give L.
+
+For an active A, the point A+T is also active. The identity
+x(X+T)=t/x(X) gives C(A+T)=C(A)^−1. Any character from the calibration
+translations into μ_r kills T, since T has order two and r is odd.
+Consequently C cannot be such a character on a calibration set that
+contains a nontrivial value. This rules out a bilinear pairing in the
+target and calibration translations producing these multipliers, even
+though each fixed-calibration character on H is a power of a pairing.
+The native replay checked the inversion on 304 calibrations over
+76 synthetic fibers. It changed the value in all 294 cases with a
+nonidentity multiplier.
+
+There is also an obstruction before finite-field evaluation. As a
+rational function of X, let W(X)=∏_(j=0)^(r−1) x(X+jG)^j. Its divisor
+has coefficients 2j at T−jG and −2j at −jG. The two orbits are disjoint
+because T has order two and G has odd order. For each j from 1 to r−1,
+both coefficients are nonzero modulo r. The divisor of a fixed-input
+Miller function for r-torsion is divisible by r. This divisibility is
+preserved by pullback and multiplication, so such functions cannot
+represent W modulo r-th powers. More generally any rational function
+representing the same class has pole degree at least
+∑_(j=1)^(r−1) min(2j mod r, r−(2j mod r)) = (r²−1)/4. This is a degree
+bound on a rational representation. It leaves the evaluation cost of
+other representations open.
+
 No result here compares an ECDLP solver with a generic square-root
 baseline. The remaining obligation is to obtain independent scalar
 constraints or a different correspondence that preserves the subgroup

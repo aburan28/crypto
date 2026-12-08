@@ -181,11 +181,40 @@ Point sample_point(const Curve& curve, const F nonresidue,
     }
 }
 
-enum class TorsionMode { active, inactive, compare };
+F weighted_multiplier(const Curve& curve, const Point& calibration,
+                      const Point& generator, int order, U exponent) {
+    const Field& field = curve.f;
+    const F inverse_x = field.inv(calibration.x);
+    std::vector<F> projected;
+    projected.reserve(order);
+    Point marked = calibration;
+    F norm = field.of(1);
+    for (int j = 0; j < order; ++j) {
+        assert(!marked.infinity && marked.x != field.of(0));
+        const F value = field.pow(field.mul(marked.x, inverse_x), exponent);
+        projected.push_back(value);
+        norm = field.mul(norm, value);
+        marked = curve.add(marked, generator);
+    }
+    assert(marked == calibration && projected.front() == field.of(1));
+
+    F weighted = field.of(1), translated = field.of(1);
+    for (int j = 0; j < order; ++j) {
+        weighted = field.mul(weighted, field.pow(projected[j], j));
+        translated = field.mul(translated, field.pow(projected[(j + 1) % order], j));
+    }
+    const F multiplier = field.inv(norm);
+    assert(field.pow(multiplier, order) == field.of(1));
+    assert(translated == field.mul(weighted, multiplier));
+    return multiplier;
+}
+
+enum class TorsionMode { active, inactive, compare, weighted };
 
 int replay_torsion(TorsionMode mode){
- const bool inactive = mode != TorsionMode::active;
  const bool compare = mode == TorsionMode::compare;
+ const bool weighted = mode == TorsionMode::weighted;
+ const bool inactive = mode == TorsionMode::inactive || compare;
  std::mt19937_64 rng(20261208), direct_rng(20261209);
  int cases=0,runs=0,zero_generator=0;
  int zero_direct = 0;
@@ -234,6 +263,19 @@ int replay_torsion(TorsionMode mode){
     const Point signed_mark = inactive ? E.neg(A) : A;
     if(E.fr(E.fr(A))==E.add(signed_mark,T))break;
    }
+   if (weighted) {
+    const Point translated = E.add(A, T);
+    assert(E.fr(E.fr(translated)) == E.add(translated, T));
+    const F multiplier = weighted_multiplier(E, A, G, r, d / r);
+    const F shifted = weighted_multiplier(E, translated, G, r, d / r);
+    assert(f.mul(shifted, multiplier) == f.of(1));
+    const bool nontrivial = multiplier != f.of(1);
+    assert((shifted != multiplier) == nontrivial);
+    std::cout << p << ' ' << t << ' ' << r << ' ' << attempt << ' ' << nontrivial << '\n';
+    ++runs;
+    zero_generator += !nontrivial;
+    continue;
+   }
    const Point B=E.mul(A,2*n2/r);
    assert(E.mul(B,r)==O);
    if(inactive){
@@ -266,6 +308,9 @@ int replay_torsion(TorsionMode mode){
   std::cerr << cases << " fibers; " << runs << " paired samples; identity Ulmer/direct "
             << zero_generator << '/' << zero_direct << "; trials Ulmer/direct/nonresidue "
             << marking_trials << '/' << direct_trials << '/' << nonresidue_trials << '\n';
+ } else if (weighted) {
+  std::cerr << cases << " fibers, " << runs << " calibrations, "
+            << runs - zero_generator << " multipliers changed by the two-torsion shift\n";
  } else {
   std::cerr<<cases<<" fibers, "<<runs<<" calibrations, "
            <<zero_generator<<" identity components\n";
@@ -280,7 +325,8 @@ int main(int argc, char** argv){
         if (mode == "active") return replay_torsion(TorsionMode::active);
         if (mode == "inactive") return replay_torsion(TorsionMode::inactive);
         if (mode == "compare") return replay_torsion(TorsionMode::compare);
+        if (mode == "weighted") return replay_torsion(TorsionMode::weighted);
     }
-    std::cerr << "usage: ulmer_trace lift|active|inactive|compare\n";
+    std::cerr << "usage: ulmer_trace lift|active|inactive|compare|weighted\n";
     return 2;
 }

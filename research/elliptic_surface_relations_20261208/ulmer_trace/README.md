@@ -15,6 +15,8 @@ for mode in active inactive compare; do
   "$build_dir/ulmer_trace" "$mode" < compatible.tsv > "$build_dir/$mode.out"
   cmp "$build_dir/$mode.out" "$mode.expected"
 done
+"$build_dir/ulmer_trace" weighted < weighted.tsv > "$build_dir/weighted.out"
+cmp "$build_dir/weighted.out" weighted.expected
 ```
 
 The lift mode enumerates toy targets and their group orders for validation.
@@ -36,3 +38,10 @@ the direct Frobenius projection gives the identity. The summary also
 reports the separate counts of marking draws, direct point proposals,
 and quartic nonresidue proposals. Each type of proposal has different
 arithmetic costs.
+
+The weighted mode uses the same panel and four additional synthetic
+fibers. For each active calibration A it replays the complete marking
+orbit at A and A+T, where T=(0,0). The last output column indicates
+whether the generator multiplier changes under this shift. The replay
+checks that the new multiplier is the inverse of the original and that
+both agree with translating the weighted product by one generator step.
