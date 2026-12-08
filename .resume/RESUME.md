@@ -1,4 +1,4 @@
-# Resume: crypto @ codex/ghs-high-top-resume-20261208 (draft PR #7321)
+# Resume: crypto @ codex/ghs-high-top-durable-resume-20261208 (draft PR #7328)
 
 ## Goal
 Complete the two missing q=2,097,091 and q=4,194,271 cells of the frozen
@@ -27,8 +27,9 @@ fixed weights 0/0.1/1, the [0.75,1.15] rho-step gate and 10,000 SplitMix64
 seed-cluster bootstraps.
 
 ## State
-Branch `codex/ghs-high-top-resume-20261208`, draft PR #7321. No resumed
-scientific cell has run. The previous executor disappeared before retaining a
+Branch `codex/ghs-high-top-durable-resume-20261208`, draft PR #7328 (successor
+to auto-merged tracking PR #7321). No resumed scientific cell has run. The
+previous executor disappeared before retaining a
 complete high/top cell; its one chat-visible q=2,097,091 seed-1 walk is not
 evidence because its raw cell was lost. The durable grid therefore still ends
 at q=1,048,507, which is step-gate-excluded; q=2,097,091 and q=4,194,271 are
@@ -59,8 +60,9 @@ identity or AWS CLI. `scripts/checkpoint.sh list` reports
    `research/ghs_frontier_3_7_20261119/ws5_matched_ghs/local_bypass_20261130/build_high_top_resume.sh`.
 3. From `/workspace/crypto-results`, run
    `scripts/checkpoint.sh push --force && scripts/checkpoint.sh gate`.
-4. Confirm the open benchmark record named by `python3 tools/benchrec.py open`
-   is committed and pushed on PR #7321.
+4. Confirm benchmark record
+   `benchmarks/records/20261208T0633Z-restricted-ghs-high-top-resume-20261208.json`
+   is open, committed and pushed on PR #7328.
 5. Run
    `research/ghs_frontier_3_7_20261119/ws5_matched_ghs/local_bypass_20261130/resume_high_top.sh "$BENCHREC"`.
    It runs one isolated cell at a time, uploads every extant raw file and
