@@ -18,8 +18,11 @@ use std::process::Command;
 use std::time::Instant;
 
 const CANDIDATE_SCHEMA: &str = "isogeny-labs/btms1-candidate/v1";
+const CIRCUIT_BLOCKER_SCHEMA: &str = "isogeny-labs/btms1-circuit-blocker/v1";
+const ENUMERATION_SCHEMA: &str = "isogeny-labs/btms1-enumeration/v1";
 const FORMULA_SCHEMA: &str = "isogeny-labs/btms1-formula/v1";
 const PROOF_CONTROL_SCHEMA: &str = "isogeny-labs/btms1-proof-control/v3";
+const RESUME_PREFIX_SCHEMA: &str = "isogeny-labs/btms1-resume-prefix-verification/v1";
 const STRICT_SCHEMA: &str = "isogeny-labs/btms1-strict-report/v1";
 const MAX_OPERAND_BITS: usize = 8;
 
@@ -186,6 +189,8 @@ struct StrictReport {
     strict_lower_bound: usize,
     strict_width: usize,
     strict_log2_table_operations: f64,
+    #[serde(skip_serializing)]
+    strict_table_operations_exact: u128,
     strict_order: Vec<u32>,
     canonical_bytes: usize,
     canonical_sha256: String,
@@ -196,8 +201,8 @@ fn compare_strict_reports(left: &StrictReport, right: &StrictReport) -> Ordering
     left.strict_width
         .cmp(&right.strict_width)
         .then_with(|| {
-            left.strict_log2_table_operations
-                .total_cmp(&right.strict_log2_table_operations)
+            left.strict_table_operations_exact
+                .cmp(&right.strict_table_operations_exact)
         })
         .then_with(|| left.strict_edges.cmp(&right.strict_edges))
         .then_with(|| left.strict_maximum_degree.cmp(&right.strict_maximum_degree))
@@ -206,6 +211,47 @@ fn compare_strict_reports(left: &StrictReport, right: &StrictReport) -> Ordering
                 .cmp(&right.live_nonconstant_gates)
         })
         .then_with(|| left.canonical_sha256.cmp(&right.canonical_sha256))
+}
+
+fn exact_table_operations(graph: &PrimalGraph, order: &[u32]) -> Result<u128, String> {
+    let power = |exponent: usize| {
+        1u128
+            .checked_shl(u32::try_from(exponent).map_err(|_| "table exponent range")?)
+            .ok_or_else(|| "exact table-operation count exceeds u128".to_owned())
+    };
+    let mut total = 0u128;
+    for &arity in &graph.arities {
+        total = total
+            .checked_add(power(arity)?)
+            .ok_or_else(|| "exact table-operation sum exceeds u128".to_owned())?;
+    }
+    if order.len() != graph.variable_count() {
+        return Err("exact table-operation order length".to_owned());
+    }
+    let mut adjacency = graph.adjacency.clone();
+    let mut seen = vec![false; graph.variable_count()];
+    for &variable in order {
+        let index = variable as usize;
+        if index >= adjacency.len() || seen[index] {
+            return Err("exact table-operation order permutation".to_owned());
+        }
+        seen[index] = true;
+        let neighbours = adjacency[index].iter().copied().collect::<Vec<_>>();
+        total = total
+            .checked_add(power(neighbours.len() + 1)?)
+            .ok_or_else(|| "exact table-operation sum exceeds u128".to_owned())?;
+        for &neighbour in &neighbours {
+            adjacency[neighbour as usize].remove(&variable);
+        }
+        for (left_index, &left) in neighbours.iter().enumerate() {
+            for &right in &neighbours[left_index + 1..] {
+                adjacency[left as usize].insert(right);
+                adjacency[right as usize].insert(left);
+            }
+        }
+        adjacency[index].clear();
+    }
+    Ok(total)
 }
 
 #[derive(Debug, Serialize)]
@@ -230,6 +276,17 @@ struct ProofControlReport {
     rejected_immediate_predecessor: Option<usize>,
     admitted: bool,
     checks: Vec<ProofPrefixCheck>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct CircuitBlocker {
+    schema: String,
+    model_index: usize,
+    literals: Vec<Lit>,
+    selected_names: Vec<String>,
+    sha256: String,
+    excludes_current_model: bool,
 }
 
 fn gate_slots(operand_bits: usize) -> Result<usize, String> {
@@ -498,6 +555,8 @@ impl Candidate {
             };
         let strict_width = width_of_order(&strict, &best.order)
             .ok_or_else(|| app_error("invalid strict order"))?;
+        let strict_table_operations_exact =
+            exact_table_operations(&strict, &best.order).map_err(app_error)?;
         let strict_lower_bound = strict
             .clique_lower_bound()
             .max(mmd_plus_lower_bound(&strict));
@@ -522,6 +581,7 @@ impl Candidate {
             strict_lower_bound,
             strict_width,
             strict_log2_table_operations: best.log2_cost,
+            strict_table_operations_exact,
             strict_order: best.order,
             canonical_bytes: canonical_bytes.len(),
             canonical_sha256,
@@ -723,6 +783,14 @@ impl Cnf {
             writeln!(&mut text, "0").expect("writing to String cannot fail");
         }
         text.into_bytes()
+    }
+
+    fn satisfied_by(&self, model: &SatModel) -> bool {
+        self.clauses.iter().all(|clause| {
+            clause
+                .iter()
+                .any(|literal| model.literal(*literal) == Some(true))
+        })
     }
 }
 
@@ -1596,6 +1664,642 @@ fn read_candidate(path: &Path) -> AppResult<Candidate> {
     Ok(candidate)
 }
 
+fn read_json_value(path: &Path) -> AppResult<serde_json::Value> {
+    Ok(serde_json::from_slice(&fs::read(path)?)?)
+}
+
+fn json_path<'a>(
+    value: &'a serde_json::Value,
+    path: &[&str],
+) -> Result<&'a serde_json::Value, String> {
+    let mut current = value;
+    for component in path {
+        current = current
+            .get(*component)
+            .ok_or_else(|| format!("missing JSON field {}", path.join(".")))?;
+    }
+    Ok(current)
+}
+
+fn require_json_value(
+    value: &serde_json::Value,
+    path: &[&str],
+    expected: serde_json::Value,
+) -> Result<(), String> {
+    let actual = json_path(value, path)?;
+    if actual != &expected {
+        return Err(format!(
+            "JSON field {} differs: expected {expected}, found {actual}",
+            path.join(".")
+        ));
+    }
+    Ok(())
+}
+
+fn json_u64(value: &serde_json::Value, path: &[&str]) -> Result<u64, String> {
+    json_path(value, path)?
+        .as_u64()
+        .ok_or_else(|| format!("JSON field {} is not an unsigned integer", path.join(".")))
+}
+
+fn json_string<'a>(value: &'a serde_json::Value, path: &[&str]) -> Result<&'a str, String> {
+    json_path(value, path)?
+        .as_str()
+        .ok_or_else(|| format!("JSON field {} is not a string", path.join(".")))
+}
+
+fn require_file_bytes(path: &Path, expected: &[u8], label: &str) -> AppResult<()> {
+    let actual = fs::read(path)?;
+    if actual != expected {
+        return Err(app_error(format!(
+            "{label} differs byte-for-byte at {}",
+            path.display()
+        )));
+    }
+    Ok(())
+}
+
+fn positive_f64_ulp_distance(left: f64, right: f64) -> Option<u64> {
+    if !left.is_finite() || !right.is_finite() || left < 0.0 || right < 0.0 {
+        return None;
+    }
+    Some(left.to_bits().abs_diff(right.to_bits()))
+}
+
+fn validate_strict_report_compatibility(
+    stored: &serde_json::Value,
+    reconstructed: &StrictReport,
+) -> Result<(), String> {
+    let stored_log2 = json_path(stored, &["strict_log2_table_operations"])?
+        .as_f64()
+        .ok_or_else(|| {
+            "stored strict log2 operation count is not finite numeric JSON".to_owned()
+        })?;
+    let reconstructed_log2 = reconstructed.strict_log2_table_operations;
+    let exact_log2 = (reconstructed.strict_table_operations_exact as f64).log2();
+    for (label, value) in [
+        ("stored", stored_log2),
+        ("reconstructed", reconstructed_log2),
+    ] {
+        let distance = positive_f64_ulp_distance(value, exact_log2)
+            .ok_or_else(|| format!("{label} strict log2 operation count is invalid"))?;
+        if distance > 2 {
+            return Err(format!(
+                "{label} strict log2 operation count is {distance} ULP from exact integer count"
+            ));
+        }
+    }
+    let mut normalized_stored = stored.clone();
+    let mut normalized_reconstructed =
+        serde_json::to_value(reconstructed).map_err(|error| error.to_string())?;
+    normalized_stored["strict_log2_table_operations"] = serde_json::Value::Null;
+    normalized_reconstructed["strict_log2_table_operations"] = serde_json::Value::Null;
+    if normalized_stored != normalized_reconstructed {
+        return Err("strict report differs outside the legacy floating log2 field".to_owned());
+    }
+    Ok(())
+}
+
+fn validate_model_literals(
+    candidate: &Candidate,
+    model: &SatModel,
+    variables: usize,
+) -> Result<(), String> {
+    if candidate.model_literals.len() != variables {
+        return Err("candidate model-literal count".to_owned());
+    }
+    for variable in 1..=variables {
+        let positive = i32::try_from(variable).map_err(|_| "model variable range")?;
+        let expected = if model.literal(positive) == Some(true) {
+            positive
+        } else if model.literal(positive) == Some(false) {
+            -positive
+        } else {
+            return Err("candidate model is partial".to_owned());
+        };
+        if candidate.model_literals[variable - 1] != expected {
+            return Err(format!("candidate model literal {variable}"));
+        }
+    }
+    Ok(())
+}
+
+fn validate_circuit_blocker(
+    formula: &EncodedFormula,
+    model: &SatModel,
+    model_index: usize,
+    blocker: &CircuitBlocker,
+) -> Result<(), String> {
+    if blocker.schema != CIRCUIT_BLOCKER_SCHEMA {
+        return Err("circuit-blocker schema".to_owned());
+    }
+    if blocker.model_index != model_index {
+        return Err("circuit-blocker model index".to_owned());
+    }
+    let expected_length = formula.op.len()
+        + formula
+            .selectors
+            .iter()
+            .map(|slot| slot.len())
+            .sum::<usize>()
+        + formula.outputs.len();
+    if blocker.literals.len() != expected_length || blocker.selected_names.len() != expected_length
+    {
+        return Err("circuit-blocker length".to_owned());
+    }
+    if blocker.literals.iter().any(|literal| *literal >= 0) {
+        return Err("circuit-blocker literals must all be negative".to_owned());
+    }
+    for (literal, selected_name) in blocker.literals.iter().zip(&blocker.selected_names) {
+        let variable = literal.unsigned_abs() as usize;
+        let name = formula
+            .cnf
+            .names
+            .get(variable.checked_sub(1).ok_or("zero blocker literal")?)
+            .ok_or("circuit-blocker variable range")?;
+        if name != selected_name || !(name.starts_with("slot/") || name.starts_with("output/")) {
+            return Err("circuit-blocker selected name or scope".to_owned());
+        }
+    }
+    let expected = formula.circuit_blocking_clause(model)?;
+    if blocker.literals != expected {
+        return Err("circuit-blocker does not match selected circuit".to_owned());
+    }
+    if blocker.sha256
+        != hex_digest(&serde_json::to_vec(&blocker.literals).map_err(|error| error.to_string())?)
+    {
+        return Err("circuit-blocker digest".to_owned());
+    }
+    if !blocker.excludes_current_model {
+        return Err("circuit-blocker exclusion flag".to_owned());
+    }
+    Ok(())
+}
+
+fn validate_prior_enumeration_shape(
+    enumeration: &serde_json::Value,
+) -> Result<Vec<serde_json::Value>, String> {
+    require_json_value(
+        enumeration,
+        &["schema"],
+        serde_json::json!(ENUMERATION_SCHEMA),
+    )?;
+    require_json_value(enumeration, &["status"], serde_json::json!("IN_PROGRESS"))?;
+    require_json_value(enumeration, &["operand_bits"], serde_json::json!(2))?;
+    require_json_value(enumeration, &["width_bound"], serde_json::json!(4))?;
+    require_json_value(enumeration, &["model_limit"], serde_json::json!(16))?;
+    require_json_value(enumeration, &["models_retained"], serde_json::json!(14))?;
+    require_json_value(enumeration, &["termination"], serde_json::Value::Null)?;
+    let models = json_path(enumeration, &["models"])?
+        .as_array()
+        .ok_or_else(|| "enumeration models is not an array".to_owned())?;
+    if models.len() != 14 {
+        return Err("prior enumeration must retain exactly 14 models".to_owned());
+    }
+    for (model_index, model) in models.iter().enumerate() {
+        require_json_value(model, &["model_index"], serde_json::json!(model_index))?;
+    }
+    Ok(models.clone())
+}
+
+struct ResumePrefix {
+    formula: EncodedFormula,
+    control_candidate: Candidate,
+    control_report: StrictReport,
+    models: Vec<serde_json::Value>,
+    reports: Vec<StrictReport>,
+    verification: serde_json::Value,
+}
+
+fn prepare_resume_prefix(
+    prior_directory: &Path,
+    seed_manifest_path: &Path,
+) -> AppResult<ResumePrefix> {
+    for model_index in 14..16usize {
+        let path = prior_directory.join(format!("model-{model_index:02}"));
+        if path.exists() {
+            return Err(app_error(format!(
+                "prior enumeration unexpectedly contains {}",
+                path.display()
+            )));
+        }
+    }
+
+    let infrastructure_path = prior_directory.join("INFRASTRUCTURE_STOP.json");
+    let infrastructure = read_json_value(&infrastructure_path)?;
+    require_json_value(
+        &infrastructure,
+        &["schema"],
+        serde_json::json!("isogeny-labs/btms1-enumeration-infrastructure-stop/v1"),
+    )
+    .map_err(app_error)?;
+    require_json_value(
+        &infrastructure,
+        &["classification"],
+        serde_json::json!("CENSORED_HOST_STORAGE"),
+    )
+    .map_err(app_error)?;
+    require_json_value(&infrastructure, &["models_retained"], serde_json::json!(14))
+        .map_err(app_error)?;
+    require_json_value(
+        &infrastructure,
+        &["model_14_solver_called"],
+        serde_json::json!(false),
+    )
+    .map_err(app_error)?;
+    require_json_value(
+        &infrastructure,
+        &["completed_model_indices"],
+        serde_json::json!((0..14usize).collect::<Vec<_>>()),
+    )
+    .map_err(app_error)?;
+
+    let prior_precall_path = prior_directory.join("precall.json");
+    let prior_precall = read_json_value(&prior_precall_path)?;
+    for (path, expected) in [
+        (
+            vec!["schema"],
+            serde_json::json!("isogeny-labs/btms1-enumeration-precall/v1"),
+        ),
+        (vec!["operand_bits"], serde_json::json!(2)),
+        (vec!["width_bound"], serde_json::json!(4)),
+        (
+            vec!["seed_domain"],
+            serde_json::json!("btms1/cadical/training"),
+        ),
+        (
+            vec!["seed_fields"],
+            serde_json::json!(["operand_bits", "width_bound", 0, "model_index"]),
+        ),
+        (
+            vec!["toolchain", "cadical_sha256"],
+            serde_json::json!("dd2eb780dc696539639a80c75e4ce6b7d468e889a62f24232474a307be026dc8"),
+        ),
+        (
+            vec!["toolchain", "drat_trim_sha256"],
+            serde_json::json!("11928317347a53f2699a0278c7b2156320057318c9ac5cbc8eb2174383b501ce"),
+        ),
+        (
+            vec!["limits", "command_wall_seconds"],
+            serde_json::json!(120),
+        ),
+        (vec!["limits", "models"], serde_json::json!(16)),
+    ] {
+        require_json_value(&prior_precall, &path, expected).map_err(app_error)?;
+    }
+    let prior_source_commit = json_string(&prior_precall, &["source_commit"])
+        .map_err(app_error)?
+        .to_owned();
+    if prior_source_commit.len() != 40
+        || !prior_source_commit
+            .bytes()
+            .all(|byte| byte.is_ascii_hexdigit())
+    {
+        return Err(app_error("prior enumeration source commit"));
+    }
+    require_json_value(
+        &infrastructure,
+        &["source_commit"],
+        serde_json::json!(prior_source_commit),
+    )
+    .map_err(app_error)?;
+    require_json_value(
+        &infrastructure,
+        &["runner_sha256"],
+        json_path(&prior_precall, &["runner", "sha256"])
+            .map_err(app_error)?
+            .clone(),
+    )
+    .map_err(app_error)?;
+
+    let custody_path = prior_directory.join("TRACE_CUSTODY.json");
+    let custody = read_json_value(&custody_path)?;
+    require_json_value(
+        &custody,
+        &["schema"],
+        serde_json::json!("isogeny-labs/btms1-sat-trace-custody/v1"),
+    )
+    .map_err(app_error)?;
+    let traces = json_path(&custody, &["traces"])
+        .map_err(app_error)?
+        .as_array()
+        .ok_or_else(|| app_error("trace custody entries are not an array"))?;
+    if traces.len() != 14 {
+        return Err(app_error("trace custody must contain 14 entries"));
+    }
+    let mut trace_receipts = Vec::with_capacity(14);
+    for (model_index, trace) in traces.iter().enumerate() {
+        require_json_value(trace, &["model"], serde_json::json!(model_index)).map_err(app_error)?;
+        let compressed_path = prior_directory
+            .join(format!("model-{model_index:02}"))
+            .join("proof.drat.zst");
+        let raw_path = prior_directory
+            .join(format!("model-{model_index:02}"))
+            .join("proof.drat");
+        if raw_path.exists() {
+            return Err(app_error(format!(
+                "redundant raw trace unexpectedly present at {}",
+                raw_path.display()
+            )));
+        }
+        let compressed = fs::read(&compressed_path)?;
+        let recorded_bytes = json_u64(trace, &["zstd_bytes"]).map_err(app_error)?;
+        let recorded_sha256 = json_string(trace, &["zstd_sha256"]).map_err(app_error)?;
+        if compressed.len() as u64 != recorded_bytes || hex_digest(&compressed) != recorded_sha256 {
+            return Err(app_error(format!(
+                "compressed trace custody mismatch for model {model_index}"
+            )));
+        }
+        trace_receipts.push(serde_json::json!({
+            "model_index": model_index,
+            "path": compressed_path,
+            "bytes": compressed.len(),
+            "sha256": recorded_sha256,
+            "recorded_raw_bytes": json_u64(trace, &["raw_bytes"]).map_err(app_error)?,
+            "recorded_raw_sha256": json_string(trace, &["raw_sha256"]).map_err(app_error)?,
+        }));
+    }
+
+    let enumeration_path = prior_directory.join("enumeration.json");
+    let enumeration = read_json_value(&enumeration_path)?;
+    let models = validate_prior_enumeration_shape(&enumeration).map_err(app_error)?;
+    let seed_manifest: SeedManifest = serde_json::from_slice(&fs::read(seed_manifest_path)?)?;
+    let assignments = (0..16u64).collect::<Vec<_>>();
+    let mut formula = EncodedFormula::build(2, 4, assignments.clone()).map_err(app_error)?;
+    let control_candidate = registered_control(2).map_err(app_error)?;
+    if let Some(counterexample) = control_candidate
+        .first_counterexample()
+        .map_err(app_error)?
+    {
+        return Err(app_error(format!(
+            "registered control failed exhaustive replay: {}",
+            serde_json::to_string(&counterexample)?
+        )));
+    }
+    let mut meter = Meter::new(Limits::default());
+    let control_report = control_candidate.lower_strict(&mut meter)?;
+    if control_report.shared_width != 4 {
+        return Err(app_error("registered control shared width changed"));
+    }
+    let control_candidate_path = prior_directory.join("registered-control-candidate.json");
+    require_file_bytes(
+        &control_candidate_path,
+        &serde_json::to_vec_pretty(&control_candidate)?,
+        "registered control candidate",
+    )?;
+    let control_report_path = prior_directory.join("registered-control-strict-report.json");
+    let stored_control_report = read_json_value(&control_report_path)?;
+    validate_strict_report_compatibility(&stored_control_report, &control_report)
+        .map_err(app_error)?;
+    if json_path(&enumeration, &["registered_control"]).map_err(app_error)?
+        != &stored_control_report
+    {
+        return Err(app_error(
+            "enumeration registered control differs from retained control report",
+        ));
+    }
+
+    let mut reports = Vec::with_capacity(14);
+    let mut model_receipts = Vec::with_capacity(14);
+    for model_index in 0..14usize {
+        let model_directory = prior_directory.join(format!("model-{model_index:02}"));
+        let formula_path = model_directory.join("formula.cnf");
+        let variable_path = model_directory.join("variables.json");
+        let manifest = formula.manifest();
+        require_file_bytes(
+            &formula_path,
+            &formula.cnf_bytes(),
+            &format!("model {model_index} formula"),
+        )?;
+        require_file_bytes(
+            &variable_path,
+            &serde_json::to_vec_pretty(&manifest)?,
+            &format!("model {model_index} variable manifest"),
+        )?;
+
+        let expected_seed = derive_seed(
+            &seed_manifest,
+            "btms1/cadical/training",
+            &[2, 4, 0, model_index as u64],
+        )
+        .map_err(app_error)?;
+        let seed_path = model_directory.join("seed.json");
+        if read_json_value(&seed_path)? != serde_json::to_value(&expected_seed)? {
+            return Err(app_error(format!("model {model_index} seed mismatch")));
+        }
+
+        let solver_call_path = model_directory.join("solver-call.json");
+        let solver_call = read_json_value(&solver_call_path)?;
+        require_json_value(&solver_call, &["status_code"], serde_json::json!(10))
+            .map_err(app_error)?;
+        let solver_stdout = fs::read(model_directory.join("solver.stdout"))?;
+        let solver_stderr = fs::read(model_directory.join("solver.stderr"))?;
+        require_json_value(
+            &solver_call,
+            &["stdout_sha256"],
+            serde_json::json!(hex_digest(&solver_stdout)),
+        )
+        .map_err(app_error)?;
+        require_json_value(
+            &solver_call,
+            &["stderr_sha256"],
+            serde_json::json!(hex_digest(&solver_stderr)),
+        )
+        .map_err(app_error)?;
+        let model_text = std::str::from_utf8(&solver_stdout)
+            .map_err(|_| app_error(format!("model {model_index} solver stdout is not UTF-8")))?;
+        let model = SatModel::parse(model_text, formula.cnf.names.len()).map_err(app_error)?;
+        if !formula.cnf.satisfied_by(&model) {
+            return Err(app_error(format!(
+                "model {model_index} does not satisfy the reconstructed formula"
+            )));
+        }
+
+        let candidate_path = model_directory.join("candidate.json");
+        let candidate = read_candidate(&candidate_path)?;
+        validate_model_literals(&candidate, &model, formula.cnf.names.len()).map_err(app_error)?;
+        let decoded = formula.decode(&model).map_err(app_error)?;
+        if candidate != decoded {
+            return Err(app_error(format!(
+                "model {model_index} candidate differs from reconstructed decode"
+            )));
+        }
+        require_file_bytes(
+            &candidate_path,
+            &serde_json::to_vec_pretty(&decoded)?,
+            &format!("model {model_index} candidate"),
+        )?;
+        if let Some(counterexample) = candidate.first_counterexample().map_err(app_error)? {
+            return Err(app_error(format!(
+                "model {model_index} failed exhaustive replay: {}",
+                serde_json::to_string(&counterexample)?
+            )));
+        }
+        let replay_path = model_directory.join("replay.json");
+        if read_json_value(&replay_path)?
+            != serde_json::json!({"exhaustive_assignments": 16, "counterexample": null})
+        {
+            return Err(app_error(format!("model {model_index} replay receipt")));
+        }
+
+        let mut meter = Meter::new(Limits::default());
+        let report = candidate.lower_strict(&mut meter)?;
+        let strict_report_path = model_directory.join("strict-report.json");
+        let stored_report = read_json_value(&strict_report_path)?;
+        validate_strict_report_compatibility(&stored_report, &report).map_err(|error| {
+            app_error(format!(
+                "model {model_index} strict report reconstruction: {error}"
+            ))
+        })?;
+
+        let blocker_path = model_directory.join("circuit-blocker.json");
+        let blocker: CircuitBlocker = serde_json::from_slice(&fs::read(&blocker_path)?)?;
+        validate_circuit_blocker(&formula, &model, model_index, &blocker).map_err(app_error)?;
+        if blocker.literals.len() != 44 {
+            return Err(app_error(format!(
+                "model {model_index} blocker is not the frozen 44-literal width-two blocker"
+            )));
+        }
+
+        let expected_record = serde_json::json!({
+            "model_index": model_index,
+            "formula_sha256": manifest.cnf_sha256,
+            "solver": solver_call,
+            "canonical_sha256": report.canonical_sha256,
+            "strict_report": stored_report,
+            "blocker_sha256": blocker.sha256,
+        });
+        if models[model_index] != expected_record {
+            return Err(app_error(format!(
+                "model {model_index} enumeration record differs from reconstructed artifacts"
+            )));
+        }
+        model_receipts.push(serde_json::json!({
+            "model_index": model_index,
+            "formula_sha256": manifest.cnf_sha256,
+            "candidate_sha256": hex_digest(&fs::read(&candidate_path)?),
+            "strict_report_sha256": hex_digest(&fs::read(&strict_report_path)?),
+            "blocker_sha256": blocker.sha256,
+            "canonical_sha256": report.canonical_sha256,
+            "strict_table_operations_exact": report.strict_table_operations_exact.to_string(),
+        }));
+        reports.push(report);
+        formula.cnf.clause(blocker.literals);
+    }
+
+    let best_model_index = reports
+        .iter()
+        .enumerate()
+        .min_by(|(_, left), (_, right)| compare_strict_reports(left, right))
+        .map(|(index, _)| index)
+        .ok_or_else(|| app_error("resume prefix has no strict reports"))?;
+    let stored_best_report = json_path(&enumeration, &["best_strict_report"])
+        .map_err(app_error)?
+        .clone();
+    validate_strict_report_compatibility(&stored_best_report, &reports[best_model_index])
+        .map_err(app_error)?;
+    let mut reconstructed_summary = enumeration_summary(
+        "IN_PROGRESS",
+        2,
+        4,
+        &models,
+        &reports,
+        &control_report,
+        serde_json::Value::Null,
+    );
+    reconstructed_summary["best_strict_report"] = stored_best_report;
+    reconstructed_summary["registered_control"] = stored_control_report;
+    if enumeration != reconstructed_summary {
+        return Err(app_error(
+            "prior enumeration summary differs from full reconstruction",
+        ));
+    }
+
+    let verification = serde_json::json!({
+        "schema": RESUME_PREFIX_SCHEMA,
+        "operand_bits": 2,
+        "width_bound": 4,
+        "imported_model_indices": (0..14usize).collect::<Vec<_>>(),
+        "imported_models": 14,
+        "next_model_index": 14,
+        "prior_source_commit": prior_source_commit,
+        "registered_control_exact_score": {
+            "strict_width": control_report.strict_width,
+            "strict_table_operations_exact": control_report.strict_table_operations_exact.to_string(),
+            "strict_edges": control_report.strict_edges,
+            "strict_maximum_degree": control_report.strict_maximum_degree,
+            "live_nonconstant_gates": control_report.live_nonconstant_gates,
+            "canonical_sha256": control_report.canonical_sha256,
+        },
+        "prior_artifacts": {
+            "directory": prior_directory,
+            "enumeration_sha256": hex_digest(&fs::read(&enumeration_path)?),
+            "infrastructure_stop_sha256": hex_digest(&fs::read(&infrastructure_path)?),
+            "trace_custody_sha256": hex_digest(&fs::read(&custody_path)?),
+            "precall_sha256": hex_digest(&fs::read(&prior_precall_path)?),
+            "seed_manifest_sha256": hex_digest(&fs::read(seed_manifest_path)?),
+        },
+        "checks": {
+            "formula_byte_equality": true,
+            "variable_manifest_byte_equality": true,
+            "solver_receipt_hashes": true,
+            "model_satisfies_reconstructed_formula": true,
+            "candidate_decode_byte_equality": true,
+            "exhaustive_multiplication_replay": true,
+            "strict_report_structural_equality": true,
+            "legacy_log2_within_two_ulp_of_exact_integer": true,
+            "strict_table_operations_recomputed_as_integer": true,
+            "complete_circuit_blockers": true,
+            "compressed_trace_hashes": true,
+            "model_14_prior_artifacts_absent": true,
+        },
+        "model_receipts": model_receipts,
+        "trace_receipts": trace_receipts,
+        "model_14_formula": formula.manifest(),
+    });
+
+    Ok(ResumePrefix {
+        formula,
+        control_candidate,
+        control_report,
+        models,
+        reports,
+        verification,
+    })
+}
+
+fn command_verify_resume_prefix(arguments: &[String]) -> AppResult<()> {
+    let operand_bits = parse_usize(arguments.get(2), "operand bits")?;
+    let width_bound = parse_usize(arguments.get(3), "width bound")?;
+    if (operand_bits, width_bound) != (2, 4) {
+        return Err(app_error(
+            "amendment-004 resume verification is frozen to operand bits 2 and width bound 4",
+        ));
+    }
+    let prior_directory = fs::canonicalize(PathBuf::from(
+        arguments
+            .get(4)
+            .ok_or_else(|| app_error("missing prior enumeration directory"))?,
+    ))?;
+    let seed_manifest_path = fs::canonicalize(PathBuf::from(
+        arguments
+            .get(5)
+            .ok_or_else(|| app_error("missing seed manifest"))?,
+    ))?;
+    let report_path = PathBuf::from(
+        arguments
+            .get(6)
+            .ok_or_else(|| app_error("missing verification report path"))?,
+    );
+    if report_path.exists() {
+        return Err(app_error("resume verification report already exists"));
+    }
+    let prefix = prepare_resume_prefix(&prior_directory, &seed_manifest_path)?;
+    write_json(&report_path, &prefix.verification)?;
+    println!("{}", serde_json::to_string_pretty(&prefix.verification)?);
+    Ok(())
+}
+
 fn command_initial(arguments: &[String]) -> AppResult<()> {
     let operand_bits = parse_usize(arguments.get(2), "operand bits")?;
     let assignments = initial_assignments(operand_bits).map_err(app_error)?;
@@ -1867,6 +2571,19 @@ fn command_enumerate_cell(arguments: &[String]) -> AppResult<()> {
         &control_report,
     )?;
     write_json(
+        &output_directory.join("registered-control-exact-score.json"),
+        &serde_json::json!({
+            "schema": "isogeny-labs/btms1-exact-score/v1",
+            "model": "registered-control",
+            "strict_width": control_report.strict_width,
+            "strict_table_operations_exact": control_report.strict_table_operations_exact.to_string(),
+            "strict_edges": control_report.strict_edges,
+            "strict_maximum_degree": control_report.strict_maximum_degree,
+            "live_nonconstant_gates": control_report.live_nonconstant_gates,
+            "canonical_sha256": control_report.canonical_sha256,
+        }),
+    )?;
+    write_json(
         &output_directory.join("precall.json"),
         &serde_json::json!({
             "schema": "isogeny-labs/btms1-enumeration-precall/v1",
@@ -2087,6 +2804,343 @@ fn command_enumerate_cell(arguments: &[String]) -> AppResult<()> {
         }
     }
     Err(app_error("enumeration loop ended without terminal status"))
+}
+
+fn command_resume_enumeration(arguments: &[String]) -> AppResult<()> {
+    let operand_bits = parse_usize(arguments.get(2), "operand bits")?;
+    let width_bound = parse_usize(arguments.get(3), "width bound")?;
+    if (operand_bits, width_bound) != (2, 4) {
+        return Err(app_error(
+            "amendment-004 resume is frozen to operand bits 2 and width bound 4",
+        ));
+    }
+    let prior_directory = fs::canonicalize(PathBuf::from(
+        arguments
+            .get(4)
+            .ok_or_else(|| app_error("missing prior enumeration directory"))?,
+    ))?;
+    let seed_manifest_path = fs::canonicalize(PathBuf::from(
+        arguments
+            .get(5)
+            .ok_or_else(|| app_error("missing seed manifest"))?,
+    ))?;
+    let toolchain_directory = PathBuf::from(
+        arguments
+            .get(6)
+            .ok_or_else(|| app_error("missing toolchain directory"))?,
+    );
+    let output_directory = PathBuf::from(
+        arguments
+            .get(7)
+            .ok_or_else(|| app_error("missing output directory"))?,
+    );
+    let source_commit = arguments
+        .get(8)
+        .ok_or_else(|| app_error("missing source commit"))?
+        .clone();
+    if source_commit.len() != 40 || !source_commit.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return Err(app_error(
+            "source commit must be a full hexadecimal Git hash",
+        ));
+    }
+    if output_directory.exists() && fs::read_dir(&output_directory)?.next().is_some() {
+        return Err(app_error("resume output directory is not empty"));
+    }
+
+    let ResumePrefix {
+        mut formula,
+        control_candidate,
+        control_report,
+        mut models,
+        mut reports,
+        verification,
+    } = prepare_resume_prefix(&prior_directory, &seed_manifest_path)?;
+    if models.len() != 14 || reports.len() != 14 {
+        return Err(app_error("resume prefix did not import exactly 14 models"));
+    }
+
+    let seed_manifest: SeedManifest = serde_json::from_slice(&fs::read(&seed_manifest_path)?)?;
+    let cadical = fs::canonicalize(toolchain_directory.join("bin/cadical"))?;
+    let drat_trim = fs::canonicalize(toolchain_directory.join("bin/drat-trim"))?;
+    let cadical_sha256 = hex_digest(&fs::read(&cadical)?);
+    let drat_trim_sha256 = hex_digest(&fs::read(&drat_trim)?);
+    if cadical_sha256 != "dd2eb780dc696539639a80c75e4ce6b7d468e889a62f24232474a307be026dc8"
+        || drat_trim_sha256 != "11928317347a53f2699a0278c7b2156320057318c9ac5cbc8eb2174383b501ce"
+    {
+        return Err(app_error("toolchain executable hash"));
+    }
+    let runner = fs::canonicalize(env::current_exe()?)?;
+    let runner_bytes = fs::read(&runner)?;
+    let runner_sha256 = hex_digest(&runner_bytes);
+
+    fs::create_dir_all(&output_directory)?;
+    let output_directory = fs::canonicalize(output_directory)?;
+    write_json(
+        &output_directory.join("registered-control-candidate.json"),
+        &control_candidate,
+    )?;
+    write_json(
+        &output_directory.join("registered-control-strict-report.json"),
+        &control_report,
+    )?;
+    write_json(
+        &output_directory.join("registered-control-exact-score.json"),
+        &serde_json::json!({
+            "schema": "isogeny-labs/btms1-exact-score/v1",
+            "model": "registered-control",
+            "strict_width": control_report.strict_width,
+            "strict_table_operations_exact": control_report.strict_table_operations_exact.to_string(),
+            "strict_edges": control_report.strict_edges,
+            "strict_maximum_degree": control_report.strict_maximum_degree,
+            "live_nonconstant_gates": control_report.live_nonconstant_gates,
+            "canonical_sha256": control_report.canonical_sha256,
+        }),
+    )?;
+    let verification_path = output_directory.join("resume-prefix-verification.json");
+    write_json(&verification_path, &verification)?;
+    let verification_sha256 = hex_digest(&fs::read(&verification_path)?);
+    write_json(
+        &output_directory.join("precall.json"),
+        &serde_json::json!({
+            "schema": "isogeny-labs/btms1-enumeration-resume-precall/v1",
+            "operand_bits": operand_bits,
+            "width_bound": width_bound,
+            "source_commit": source_commit,
+            "runner": {
+                "path": runner,
+                "sha256": runner_sha256,
+                "bytes": runner_bytes.len(),
+            },
+            "seed_manifest": seed_manifest_path,
+            "seed_manifest_sha256": hex_digest(&fs::read(&seed_manifest_path)?),
+            "seed_domain": "btms1/cadical/training",
+            "seed_fields": ["operand_bits", "width_bound", 0, "model_index"],
+            "prior_enumeration_directory": prior_directory,
+            "resume_prefix_verification": verification_path,
+            "resume_prefix_verification_sha256": verification_sha256,
+            "imported_model_indices": (0..14usize).collect::<Vec<_>>(),
+            "first_new_model_index": 14,
+            "toolchain": {
+                "cadical": cadical,
+                "cadical_sha256": cadical_sha256,
+                "drat_trim": drat_trim,
+                "drat_trim_sha256": drat_trim_sha256,
+            },
+            "limits": {
+                "threads": 1,
+                "address_space_bytes": 2147483648u64,
+                "command_wall_seconds": 120,
+                "models": 16,
+                "new_solver_calls_maximum": 2,
+            },
+            "model_14_formula": formula.manifest(),
+            "blocking_scope": "selected gate operations, all three selected gate sources, and selected outputs; order/fill/simulation auxiliaries excluded",
+            "registered_control": control_report,
+            "registered_control_exact_table_operations": control_report.strict_table_operations_exact.to_string(),
+        }),
+    )?;
+
+    let assignments = (0..16u64).collect::<Vec<_>>();
+    for model_index in 14..16usize {
+        let model_directory = output_directory.join(format!("model-{model_index:02}"));
+        fs::create_dir(&model_directory)?;
+        let formula_path = model_directory.join("formula.cnf");
+        let variable_path = model_directory.join("variables.json");
+        let proof_path = model_directory.join("proof.drat");
+        fs::write(&formula_path, formula.cnf_bytes())?;
+        let manifest = formula.manifest();
+        write_json(&variable_path, &manifest)?;
+        let seed = derive_seed(
+            &seed_manifest,
+            "btms1/cadical/training",
+            &[2, 4, 0, model_index as u64],
+        )
+        .map_err(app_error)?;
+        write_json(&model_directory.join("seed.json"), &seed)?;
+        let solver_arguments = vec![
+            format!("--seed={}", seed.cadical_seed),
+            "--no-binary".to_owned(),
+            "-t".to_owned(),
+            "120".to_owned(),
+            formula_path.display().to_string(),
+            proof_path.display().to_string(),
+        ];
+        let solver_call = run_limited(
+            &cadical,
+            &solver_arguments,
+            &model_directory.join("solver.stdout"),
+            &model_directory.join("solver.stderr"),
+        )?;
+        write_json(&model_directory.join("solver-call.json"), &solver_call)?;
+        let solver_stdout = fs::read(model_directory.join("solver.stdout"))?;
+        let solver_stderr = fs::read(model_directory.join("solver.stderr"))?;
+
+        match solver_call.status_code {
+            Some(10) => {
+                let model_text = std::str::from_utf8(&solver_stdout)
+                    .map_err(|_| app_error("solver stdout is not UTF-8"))?;
+                let model =
+                    SatModel::parse(model_text, formula.cnf.names.len()).map_err(app_error)?;
+                if !formula.cnf.satisfied_by(&model) {
+                    return Err(app_error("resumed model does not satisfy emitted formula"));
+                }
+                let candidate = formula.decode(&model).map_err(app_error)?;
+                if let Some(counterexample) = candidate.first_counterexample().map_err(app_error)? {
+                    return Err(app_error(format!(
+                        "resumed candidate failed exhaustive replay: {}",
+                        serde_json::to_string(&counterexample)?
+                    )));
+                }
+                write_json(&model_directory.join("candidate.json"), &candidate)?;
+                write_json(
+                    &model_directory.join("replay.json"),
+                    &serde_json::json!({
+                        "exhaustive_assignments": assignments.len(),
+                        "counterexample": null,
+                    }),
+                )?;
+                let mut meter = Meter::new(Limits::default());
+                let report = candidate.lower_strict(&mut meter)?;
+                write_json(&model_directory.join("strict-report.json"), &report)?;
+                write_json(
+                    &model_directory.join("exact-score.json"),
+                    &serde_json::json!({
+                        "schema": "isogeny-labs/btms1-exact-score/v1",
+                        "model_index": model_index,
+                        "strict_width": report.strict_width,
+                        "strict_table_operations_exact": report.strict_table_operations_exact.to_string(),
+                        "strict_edges": report.strict_edges,
+                        "strict_maximum_degree": report.strict_maximum_degree,
+                        "live_nonconstant_gates": report.live_nonconstant_gates,
+                        "canonical_sha256": report.canonical_sha256,
+                    }),
+                )?;
+                let blocker_literals =
+                    formula.circuit_blocking_clause(&model).map_err(app_error)?;
+                let blocked_selection_names = blocker_literals
+                    .iter()
+                    .map(|literal| formula.cnf.names[literal.unsigned_abs() as usize - 1].clone())
+                    .collect::<Vec<_>>();
+                let blocker_sha256 = hex_digest(&serde_json::to_vec(&blocker_literals)?);
+                let blocker = CircuitBlocker {
+                    schema: CIRCUIT_BLOCKER_SCHEMA.to_owned(),
+                    model_index,
+                    literals: blocker_literals,
+                    selected_names: blocked_selection_names,
+                    sha256: blocker_sha256.clone(),
+                    excludes_current_model: true,
+                };
+                validate_circuit_blocker(&formula, &model, model_index, &blocker)
+                    .map_err(app_error)?;
+                if blocker.literals.len() != 44 {
+                    return Err(app_error("resumed blocker is not 44 literals"));
+                }
+                write_json(&model_directory.join("circuit-blocker.json"), &blocker)?;
+                models.push(serde_json::json!({
+                    "model_index": model_index,
+                    "formula_sha256": manifest.cnf_sha256,
+                    "solver": solver_call,
+                    "canonical_sha256": report.canonical_sha256,
+                    "strict_report": report,
+                    "blocker_sha256": blocker_sha256,
+                }));
+                reports.push(report);
+                formula.cnf.clause(blocker.literals);
+                let status = if models.len() == 16 {
+                    "MODEL_LIMIT"
+                } else {
+                    "IN_PROGRESS"
+                };
+                let summary = enumeration_summary(
+                    status,
+                    operand_bits,
+                    width_bound,
+                    &models,
+                    &reports,
+                    &control_report,
+                    serde_json::Value::Null,
+                );
+                write_json(&output_directory.join("enumeration.json"), &summary)?;
+                if models.len() == 16 {
+                    println!("{}", serde_json::to_string_pretty(&summary)?);
+                    return Ok(());
+                }
+            }
+            Some(20) => {
+                if !proof_path.is_file() {
+                    return Err(app_error("resumed UNSAT result lacks proof"));
+                }
+                let proof_control = run_proof_control(
+                    &formula_path,
+                    &proof_path,
+                    &drat_trim,
+                    &model_directory.join("proof-control-v3"),
+                )?;
+                write_json(
+                    &model_directory.join("proof-control-v3.json"),
+                    &proof_control,
+                )?;
+                if !proof_control.admitted {
+                    return Err(app_error("resumed proof boundary control failed"));
+                }
+                let summary = enumeration_summary(
+                    "EXHAUSTED",
+                    operand_bits,
+                    width_bound,
+                    &models,
+                    &reports,
+                    &control_report,
+                    serde_json::json!({
+                        "model_index": model_index,
+                        "formula_sha256": manifest.cnf_sha256,
+                        "solver": solver_call,
+                        "proof_control": proof_control,
+                    }),
+                );
+                write_json(&output_directory.join("enumeration.json"), &summary)?;
+                println!("{}", serde_json::to_string_pretty(&summary)?);
+                return Ok(());
+            }
+            Some(124) | Some(137) | Some(143) => {
+                let summary = enumeration_summary(
+                    "TIMEOUT_OR_RESOURCE",
+                    operand_bits,
+                    width_bound,
+                    &models,
+                    &reports,
+                    &control_report,
+                    serde_json::json!({
+                        "model_index": model_index,
+                        "formula_sha256": manifest.cnf_sha256,
+                        "solver": solver_call,
+                        "stderr_sha256": hex_digest(&solver_stderr),
+                    }),
+                );
+                write_json(&output_directory.join("enumeration.json"), &summary)?;
+                println!("{}", serde_json::to_string_pretty(&summary)?);
+                return Ok(());
+            }
+            _ => {
+                let summary = enumeration_summary(
+                    "INVALID",
+                    operand_bits,
+                    width_bound,
+                    &models,
+                    &reports,
+                    &control_report,
+                    serde_json::json!({
+                        "model_index": model_index,
+                        "formula_sha256": manifest.cnf_sha256,
+                        "solver": solver_call,
+                        "stderr_sha256": hex_digest(&solver_stderr),
+                    }),
+                );
+                write_json(&output_directory.join("enumeration.json"), &summary)?;
+                return Err(app_error("invalid resumed enumeration solver exit"));
+            }
+        }
+    }
+    Err(app_error("resume loop ended without terminal status"))
 }
 
 fn command_solve_cell(arguments: &[String]) -> AppResult<()> {
@@ -2380,7 +3434,7 @@ fn command_replay(arguments: &[String]) -> AppResult<()> {
 }
 
 fn usage() -> &'static str {
-    "usage:\n  tensor-multiplier-synth initial <w>\n  tensor-multiplier-synth control <w> <out-dir>\n  tensor-multiplier-synth emit <w> <k> <initial|comma-samples> <out-dir>\n  tensor-multiplier-synth decode <w> <k> <initial|comma-samples> <model> <candidate.json>\n  tensor-multiplier-synth proof-control <formula.cnf> <proof.drat> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth enumerate-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth solve-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth replay <candidate.json> <strict-report.json>"
+    "usage:\n  tensor-multiplier-synth initial <w>\n  tensor-multiplier-synth control <w> <out-dir>\n  tensor-multiplier-synth emit <w> <k> <initial|comma-samples> <out-dir>\n  tensor-multiplier-synth decode <w> <k> <initial|comma-samples> <model> <candidate.json>\n  tensor-multiplier-synth proof-control <formula.cnf> <proof.drat> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth enumerate-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth verify-resume-prefix <w> <k> <prior-dir> <SEEDS.json> <report.json>\n  tensor-multiplier-synth resume-enumeration <w> <k> <prior-dir> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth solve-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth replay <candidate.json> <strict-report.json>"
 }
 
 fn run() -> AppResult<()> {
@@ -2392,6 +3446,12 @@ fn run() -> AppResult<()> {
         Some("decode") if arguments.len() == 7 => command_decode(&arguments),
         Some("proof-control") if arguments.len() == 7 => command_proof_control(&arguments),
         Some("enumerate-cell") if arguments.len() == 8 => command_enumerate_cell(&arguments),
+        Some("verify-resume-prefix") if arguments.len() == 7 => {
+            command_verify_resume_prefix(&arguments)
+        }
+        Some("resume-enumeration") if arguments.len() == 9 => {
+            command_resume_enumeration(&arguments)
+        }
         Some("solve-cell") if arguments.len() == 8 => command_solve_cell(&arguments),
         Some("replay") if arguments.len() == 4 => command_replay(&arguments),
         _ => Err(app_error(usage())),
@@ -2491,6 +3551,87 @@ mod tests {
     }
 
     #[test]
+    fn resume_blocker_validator_rejects_scope_sign_name_and_index_mutations() {
+        let formula = EncodedFormula::build(1, 2, vec![0, 1, 2, 3]).unwrap();
+        let mut values = vec![Some(false); formula.cnf.names.len() + 1];
+        for choices in formula.op.iter().chain(
+            formula
+                .selectors
+                .iter()
+                .flat_map(|slot| slot.iter())
+                .chain(formula.outputs.iter()),
+        ) {
+            values[choices[0] as usize] = Some(true);
+        }
+        let model = SatModel { values };
+        let literals = formula.circuit_blocking_clause(&model).unwrap();
+        let selected_names = literals
+            .iter()
+            .map(|literal| formula.cnf.names[literal.unsigned_abs() as usize - 1].clone())
+            .collect::<Vec<_>>();
+        let blocker = CircuitBlocker {
+            schema: CIRCUIT_BLOCKER_SCHEMA.to_owned(),
+            model_index: 0,
+            sha256: hex_digest(&serde_json::to_vec(&literals).unwrap()),
+            literals,
+            selected_names,
+            excludes_current_model: true,
+        };
+        assert!(validate_circuit_blocker(&formula, &model, 0, &blocker).is_ok());
+
+        let mut positive = blocker.clone();
+        positive.literals[0] = positive.literals[0].abs();
+        positive.sha256 = hex_digest(&serde_json::to_vec(&positive.literals).unwrap());
+        assert!(validate_circuit_blocker(&formula, &model, 0, &positive).is_err());
+
+        let mut wrong_name = blocker.clone();
+        wrong_name.selected_names[0] = "order/not-a-circuit-selector".to_owned();
+        assert!(validate_circuit_blocker(&formula, &model, 0, &wrong_name).is_err());
+
+        let mut wrong_index = blocker.clone();
+        wrong_index.model_index = 1;
+        assert!(validate_circuit_blocker(&formula, &model, 0, &wrong_index).is_err());
+    }
+
+    #[test]
+    fn resume_prefix_shape_requires_exact_contiguous_fourteen_model_state() {
+        let models = (0..14usize)
+            .map(|model_index| serde_json::json!({"model_index": model_index}))
+            .collect::<Vec<_>>();
+        let mut summary = serde_json::json!({
+            "schema": ENUMERATION_SCHEMA,
+            "status": "IN_PROGRESS",
+            "operand_bits": 2,
+            "width_bound": 4,
+            "model_limit": 16,
+            "models_retained": 14,
+            "models": models,
+            "termination": null,
+        });
+        assert_eq!(
+            validate_prior_enumeration_shape(&summary).unwrap().len(),
+            14
+        );
+        summary["models"][9]["model_index"] = serde_json::json!(10);
+        assert!(validate_prior_enumeration_shape(&summary).is_err());
+        summary["models"][9]["model_index"] = serde_json::json!(9);
+        summary["status"] = serde_json::json!("MODEL_LIMIT");
+        assert!(validate_prior_enumeration_shape(&summary).is_err());
+    }
+
+    #[test]
+    fn resume_model_literal_binding_rejects_one_flipped_literal() {
+        let model = SatModel {
+            values: vec![None, Some(true), Some(false), Some(true)],
+        };
+        let mut candidate = registered_control(1).unwrap();
+        candidate.model_literals = vec![1, -2, 3];
+        assert!(validate_model_literals(&candidate, &model, 3).is_ok());
+        candidate.model_literals[1] = 2;
+        assert!(validate_model_literals(&candidate, &model, 3).is_err());
+    }
+
+    #[test]
     fn strict_score_uses_frozen_lexicographic_order() {
         let mut meter = Meter::new(Limits::default());
         let control = registered_control(2)
@@ -2504,10 +3645,39 @@ mod tests {
         );
         candidate.strict_width += 1;
         candidate.strict_log2_table_operations = 0.0;
+        candidate.strict_table_operations_exact = 0;
         assert_eq!(
             compare_strict_reports(&candidate, &control),
             Ordering::Greater
         );
+        candidate = control.clone();
+        candidate.strict_table_operations_exact += 1;
+        candidate.strict_log2_table_operations = 0.0;
+        assert_eq!(
+            compare_strict_reports(&candidate, &control),
+            Ordering::Greater
+        );
+    }
+
+    #[test]
+    fn exact_table_operation_counter_counts_initial_and_elimination_tables() {
+        let graph = PrimalGraph::from_scopes(3, &[vec![0, 1], vec![1, 2]]);
+        assert_eq!(exact_table_operations(&graph, &[0, 1, 2]).unwrap(), 18);
+        assert!(exact_table_operations(&graph, &[0, 0, 2]).is_err());
+    }
+
+    #[test]
+    fn legacy_strict_report_accepts_only_tiny_log_rounding_drift() {
+        let candidate = registered_control(2).unwrap();
+        let mut meter = Meter::new(Limits::default());
+        let report = candidate.lower_strict(&mut meter).unwrap();
+        let mut legacy = serde_json::to_value(&report).unwrap();
+        let exact_log = (report.strict_table_operations_exact as f64).log2();
+        legacy["strict_log2_table_operations"] =
+            serde_json::json!(f64::from_bits(exact_log.to_bits() + 1));
+        assert!(validate_strict_report_compatibility(&legacy, &report).is_ok());
+        legacy["strict_edges"] = serde_json::json!(report.strict_edges + 1);
+        assert!(validate_strict_report_compatibility(&legacy, &report).is_err());
     }
 
     #[test]

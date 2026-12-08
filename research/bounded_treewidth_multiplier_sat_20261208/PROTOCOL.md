@@ -294,6 +294,48 @@ No width-3 or held-out-width call is reopened: the `w=2,k=2` timeout still
 blocks both. A model advances only under the original strict lexicographic
 score; otherwise this representation lane stops.
 
+### Implementation amendment 004: exact prefix reconstruction and two-call resume
+
+Recorded 2026-12-08T08:16:50Z after the host-storage stop and before any
+model-14 or model-15 solver call. Models 0 through 13, their formulas, solver
+outputs, candidates, reports and blockers remain frozen. This amendment does
+not change the grammar, width bound, model cap, seeds, solver options, resource
+limits or stop rules.
+
+The only admitted resume begins from the retained `IN_PROGRESS` 14-model
+summary and reconstructs the complete formula from source. For every model
+index 0 through 13 it must require, before invoking CaDiCaL:
+
+1. byte equality of the reconstructed DIMACS formula and variable manifest;
+2. the frozen seed and solver-output hashes;
+3. a complete SAT assignment satisfying the reconstructed formula;
+4. byte equality of the independently decoded candidate plus exhaustive
+   16-assignment multiplication replay;
+5. structural equality of the independently lowered strict report;
+6. the unique 44-negative-literal complete-circuit blocker, with exact selected
+   names and blocker digest; and
+7. the recorded hash and size of each compressed SAT trace.
+
+The infrastructure receipt must say that model 14 was never called, and no
+model-14 or model-15 directory may exist in the prior campaign. The resume
+pre-call manifest binds the prior enumeration, infrastructure-stop, trace-
+custody and pre-call hashes, the prefix-verification report, current source and
+runner, tools, seeds and reconstructed model-14 formula. It may then make only
+the untouched calls with seed fields `[2,4,0,14]` and `[2,4,0,15]`.
+
+The dry prefix verifier exposed one legacy serialization defect: the stored
+`strict_log2_table_operations` can vary by one floating-point ULP because the
+same exact sum of powers of two was accumulated in hash-dependent factor
+order. All graph structure, orders and canonical bytes remained identical.
+The frozen score says **exact table operations**, so amendment 004 computes
+that integer in `u128` directly from the factor arities and explicit order and
+uses the integer in the comparator. A legacy report is admitted only when
+every other field is equal and both its stored log and the reconstructed log
+are within two ULP of `log2` of that exact integer. Exact integer scores are
+written in the resume verification and per-new-model sidecars. This repair
+removes a nondeterministic representation of the already frozen metric; it
+does not introduce a new objective or candidate-dependent tolerance.
+
 ## 7. Recorded invariants and score
 
 Every retained candidate records:

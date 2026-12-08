@@ -1,6 +1,7 @@
 # Bounded-treewidth multiplier synthesis
 
-Status: one-bit controls complete; wider training cells pending.
+Status: one-bit controls complete; width-two enumeration retained at 14/16 and
+its exact two-call resume prefix qualified.
 
 This study tests SAT as a one-time **representation synthesizer** for the
 Boolean multiplier inside prime-field tensor index calculus.  It does not use
@@ -20,8 +21,10 @@ An UNSAT proof closes only one finite cell of the frozen circuit grammar.  A
 SAT circuit is useful only after exhaustive semantic replay, independent graph
 reconstruction, explicit elimination-order verification, held-out scaling and
 eventual composition into the complete relation network. The admitted one-bit
-controls establish exact shared width 2 only; no family or performance claim
-exists yet. `[pcc:unverified]`
+controls establish exact shared width 2 only. The partial width-two sample has
+a tiny exact-operation improvement at unchanged strict width, but its bounded
+search and every larger-width scaling gate remain open; no family or
+performance claim exists yet. `[pcc:unverified]`
 
 Files:
 
@@ -33,7 +36,8 @@ Files:
 - [`toolchain/`](toolchain/) — pre-call source/build receipt, exact solver and
   proof-checker executables, hashes, rebuild script and licenses.
 - [`results/RESULTS.md`](results/RESULTS.md) — admitted one-bit SAT/UNSAT
-  controls, both failed verifier attempts and raw Git artifacts.
+  controls, width-two endpoints and bounded enumeration, failed verifier and
+  infrastructure attempts, and raw Git artifacts.
 - [`synthesis-flow.svg`](synthesis-flow.svg) — editable decision flow source.
 - [`synthesis-flow.png`](synthesis-flow.png) — rendered decision flow used by
   the Markdown and PDF reports.
