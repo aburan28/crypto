@@ -16,6 +16,18 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
+Diagnostic prime-field m3 projected-AllSAT B8 control (outside admitted performance results):
+[four required p131071/B8 solver rows, 2026-12-08](20261208-m61-m3-projected-allsat-b8/README.md).
+CaDiCaL exhausted the absent target and CryptoMiniSat exhausted the planted
+target after one checked relation; the complementary two cells timed out at
+the frozen 120-second cap. The registered G0 gate therefore stopped before
+rank, B16 and held-out B32. The exact normalized native 2+1 comparator used a
+112-addition/112-entry shared table plus 32 query additions across both
+targets; its wall readings rebuilt setup per target and are not a shared-table
+timing comparison. [Run report](20261208-m61-m3-projected-allsat-b8/RUN_REPORT.pdf) ·
+[result PDF](20261208-m61-m3-projected-allsat-b8/RESULTS.pdf) ·
+[study](../research/m61_m3_projected_allsat_20261208/). `[pcc:unverified]`
+
 Diagnostic E40 five-column selector-SAT G0 control (outside admitted performance results):
 [six required p8191/B8 solver rows, 2026-12-08](20261208-m61-dickson-m5-selector-sat-g0/README.md).
 CaDiCaL and CryptoMiniSat ordinary CNF completed the planted and absent
