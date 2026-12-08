@@ -16,6 +16,14 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
+Diagnostic Rust prefix-local power-table comparison (outside admitted performance results):
+[28 previously inspected S4 cases, 2026-12-07](20261207-split-domain-axis-powertable/README.md).
+The candidate reduced simulated L1 misses on seven of eight larger cases versus
+the reordered loop, but used more instructions on all 20 small cases. This
+producer-checked model does not establish wall-time performance.
+[Report](20261207-split-domain-axis-powertable/report.pdf) ·
+[study](../research/summation_split_axis_powertable_20261207/). `[pcc:unverified]`
+
 Diagnostic Rust bounded tensor-loop comparison (outside admitted performance results):
 [28 previously inspected S4 cases, 2026-12-07](20261207-split-domain-axis-blocked/README.md).
 The blocked loop reduced simulated L1 data misses on all eight larger cases

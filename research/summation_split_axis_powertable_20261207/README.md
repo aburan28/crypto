@@ -59,3 +59,22 @@ executable, `VALGRIND_LIB` directory and a new run directory. Run it under the
 repository benchmark recorder and retain all inputs, logs, profiles and
 reports. A clean source build, a fresh holdout and isolated wall-time evidence
 are required for a production performance conclusion. [pcc:unverified]
+
+## Observed diagnostic
+
+The full bases matched on all 28 cases, and the repeated original baseline
+matched in instructions and both modeled cache counts. The power-table loop
+had fewer simulated L1 data misses than reordered in seven of eight larger
+cases; its simulated miss counts were 1.070–1.126 times the original loop.
+The power-table loop used 20,695,805 instructions on the 20 small cases,
+versus 18,931,896 for reordered, a 9.317% increase in aggregate and an
+increase on all 20 cases. These post-hoc producer observations do not establish
+wall speed; the candidate was not integrated. [pcc:unverified]
+
+The [report](run-20261208T0012Z/report.pdf),
+[results](run-20261208T0012Z/results.csv),
+[raw profiles](run-20261208T0012Z/cases/),
+[verifier](run-20261208T0012Z/verify.rs) and
+[record](../../benchmarks/records/20261208T0012Z-split-domain-axis-powertable.json)
+retain the evidence. The verifier reconciled 420 case files and rejected a
+mutated result; it is producer-written, not an independent signed replay.
