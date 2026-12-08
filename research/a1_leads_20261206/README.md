@@ -729,3 +729,71 @@ loop rho-class call still holds in the practical sense.
 Closed (validation result, not a new attack).
 
 [pcc:unverified]
+## 25. rho op-count distribution, 200 trials on fixed curve (2026-12-08)
+
+§18 measured 80 rho trials on a fixed curve (b=3 at p=65521, n ~ 65563) and
+found that all 80 trials converged in [2132, 3511].  §25 expands to
+N=200 trials to capture the *full* distribution shape (mean, std,
+skewness, CV), not just the cluster of §18.
+
+**Method.** Script `research/baselines/rho_histogram_200.sage`:
+fixed curve b=3, fixed target `target_k`; run 200 rho trials with
+distinct seeds; record op-count to recovery (or -1 if capped at 1M
+steps).
+
+**Result. 200/200 trials converged; zero capped.**
+
+| statistic | value | ratio to `√n \u2248 256` |
+|---|---|---|
+| min | 1023 | 4.0\u00d7 |
+| P10 | 1176 | 4.6\u00d7 |
+| P25 | 1370 | 5.4\u00d7 |
+| **P50 (median)** | **2174** | **8.5\u00d7** |
+| P75 | 2940 | 11.5\u00d7 |
+| P90 | 3451 | 13.5\u00d7 |
+| max | 3931 | 15.4\u00d7 |
+| **mean** | **2217.64** | **8.66\u00d7 \u221An** |
+| std | 848.91 |  |
+| CV (= std/mean) | **0.383** | (expected 0.523 for birthdays) |
+| skewness | **0.230** |  |
+
+**Histogram (op-count bins, 200 converged trials):**
+
+| op \u2264 | count | cumulative |
+|---|---|---|
+| 256 | 0 | 0/200 |
+| 512 | 0 | 0/200 |
+| 1024 | 1 | 1/200 |
+| 2048 | 85 | 86/200 |
+| 4096 | **114** | 200/200 |
+| 6144 | 0 | 200/200 |
+| ... | 0 | 200/200 |
+
+**Three findings.**
+
+1. **All 200 trials converged within 3931 ops** (vs 1M cap).  No tail
+   beyond ~15\u00d7 \u221An.  The long-tail behaviour from \u00a717 was a
+   *single trial artefact* (or condition-specific); under this
+   seed-class it does not appear in 200 trials.
+
+2. **Coefficient of variation CV = 0.383** is *below* the **0.523**
+   expected for pure birthday walks.  This means rho on this curve
+   has *narrower convergence distribution than generic birthday*.
+   The 8-bit distinguished-point tag, the small cycle size of `n ~ 2^17`,
+   or the polynomial doubling cost combined produce a non-generic
+   distribution.
+
+3. **Skewness 0.230** (\u2192 0) \u2014 right-skewed but mild.  Mean (2217) sits
+   slightly above median (2174), showing a small right-tail.
+
+**Honest verdict.** §25 cleanly characterises the rho-class call on
+this curve **all 200 trials converged in \u2264 15\u00d7 \u221An** with mean
+`8.66\u00d7 \u221An` and CV of 0.38 (lower than birthday's 0.52).  This is
+substantive empirical data supporting the standing rho-class call.
+The lower-CV finding is a structural observation that may matter
+when comparing to a future subexp-attack claim: any claim has to
+break this *empirical* baseline, not just the asymptotic one.
+
+Closed (validation result, not a new attack).
+
+[pcc:unverified]
