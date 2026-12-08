@@ -8,7 +8,7 @@
 //! On a prime field there is no proper additive subspace, so a
 //! "subspace factor base" has nowhere to live and the `S₃` / `S₄`
 //! oracles of `residual_walk` degrade to one square root per
-//! factor-base element (§10.4–10.5 of `RESEARCH_RESIDUAL_WALKS.md`).
+//! factor-base element (§10.4–10.5 of `research/notes/index-calculus/RESEARCH_RESIDUAL_WALKS.md`).
 //! Over `F_{q^k}` the base `F = {P ∈ E(F_{q^k}) : x(P) ∈ F_q}` is an
 //! `F_q`-subspace of abscissae, and a summation-polynomial equation
 //! `S_{m+1}(x_1, …, x_m, x_R) = 0` with the `x_i` unknown in `F_q` Weil-
@@ -20,9 +20,11 @@
 //! # What is implemented
 //!
 //! `k = 3`, `m = 3`: random curves `y² = x³ + ax + b` with
-//! `a, b ∈ F_{p³}` and prime group order `n ≈ p³`, the factor base of
+//! `a, b ∈ F_{p³}` and a prime-order subgroup `n` of `#E(F_{p³})`, the factor base of
 //! the `≈ p/2` points with `x ∈ F_p`, and the decomposition
-//! `R = ±P_i ± P_j ± P_k`.  The oracle is the meet-in-the-middle form:
+//! `R + T = ±P_i ± P_j ± P_k`, with `T` in the cofactor subgroup when
+//! `#E = hn`. Relations are checked in the full group and then multiplied
+//! by `h` before elimination modulo `n`. The oracle is the meet-in-the-middle form:
 //! for every `P_k` in the base, `Y = R ∓ P_k` (one group operation) is
 //! tested for `Y ∈ ±F ± F` by the **Weil-restricted `S₃`**:
 //! `S₃(x_Y, x_1, x_2) = 0` with `x_1, x_2 ∈ F_p` unknown is three
@@ -51,11 +53,32 @@ use std::cell::Cell;
 use std::collections::HashMap;
 use std::time::Instant;
 
+use num_bigint::{BigUint, RandBigInt};
+use num_traits::{One, Zero};
 use rand::rngs::StdRng;
 use rand::{Rng, SeedableRng};
 use serde::Serialize;
 
 use super::residual_walk::{inv_mod, is_prime_u64, mix64, pow_mod, sqrt_mod, RelationSystem};
+
+#[path = "gaudry_cubic_graph.rs"]
+mod graph;
+#[path = "gaudry_cubic_symmetric.rs"]
+mod symmetric;
+pub use symmetric::{weil_s3_pair_test_symmetric, SymmetricPairStats};
+#[path = "gaudry_cubic_prepared.rs"]
+mod prepared;
+#[path = "gaudry_cubic_s4_f4.rs"]
+mod s4_f4;
+pub use s4_f4::{
+    solve_s4_f4, solve_s4_f4_krylov, solve_s4_f4_krylov_delayed, solve_s4_f4_trace_delayed,
+    S4F4Stats, S4TraceState, S4TraceStats,
+};
+#[path = "gaudry_cubic_krylov.rs"]
+mod krylov;
+pub use krylov::KrylovStats;
+#[path = "gaudry_cubic_sampling.rs"]
+mod sampling;
 
 /// `F_p` multiplications per affine addition in `E(F_{p³})`: measured by
 /// [`Fp3::adds_to_muls_ratio`] on construction and folded into the
@@ -65,11 +88,13 @@ pub const FP_MULS_PER_ADD: f64 = 60.0;
 // ── F_p helpers ──────────────────────────────────────────────────────────
 
 #[inline]
-fn mm(a: u64, b: u64, p: u64) -> u64 {
+pub(crate) fn mm(a: u64, b: u64, p: u64) -> u64 {
+    super::jv_bitops::hook_mul(p);
     ((a as u128 * b as u128) % p as u128) as u64
 }
 #[inline]
-fn am(a: u64, b: u64, p: u64) -> u64 {
+pub(crate) fn am(a: u64, b: u64, p: u64) -> u64 {
+    super::jv_bitops::hook_add(p);
     let s = a + b;
     if s >= p {
         s - p
@@ -78,7 +103,8 @@ fn am(a: u64, b: u64, p: u64) -> u64 {
     }
 }
 #[inline]
-fn sm(a: u64, b: u64, p: u64) -> u64 {
+pub(crate) fn sm(a: u64, b: u64, p: u64) -> u64 {
+    super::jv_bitops::hook_add(p);
     if a >= b {
         a - b
     } else {
@@ -92,13 +118,16 @@ fn sm(a: u64, b: u64, p: u64) -> u64 {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize)]
 pub struct E3(pub [u64; 3]);
 
-/// The cubic extension `F_p[t]/(t³ − c)`, `c` a non-cube, with an
-/// `F_p`-multiplication counter.
+/// A cubic extension in the basis `1,t,t²`, with an `F_p`-multiplication
+/// counter. The usual representation is `t³ = c`; `modulus` supports a
+/// general monic irreducible cubic `t³ + m₂t² + m₁t + m₀`.
 #[derive(Clone, Debug, Serialize)]
 pub struct Fp3 {
     pub p: u64,
-    /// `t³ = c`.
+    /// Binomial constant in `t³ = c`; zero when `modulus` is present.
     pub c: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub modulus: Option<[u64; 3]>,
     #[serde(skip)]
     muls: Cell<u64>,
 }
@@ -117,8 +146,54 @@ impl Fp3 {
         Fp3 {
             p,
             c,
+            modulus: None,
             muls: Cell::new(0),
         }
+    }
+
+    /// The field `F_p[t]/(t³ − c)` for a given non-cube `c`, so that an
+    /// element written over another presentation of the same field
+    /// with the same `c` (`ext_curve::Fp3`, whose `s³ = ν`) carries over
+    /// coefficient by coefficient.
+    pub fn with_cube_nonresidue(p: u64, c: u64) -> Result<Fp3, String> {
+        if p % 3 != 1 {
+            return Err(format!("p = {p} is not 1 mod 3"));
+        }
+        if c.is_multiple_of(p) || pow_mod(c % p, (p - 1) / 3, p) == 1 {
+            return Err(format!("c = {c} is a cube modulo {p}"));
+        }
+        Ok(Fp3 {
+            p,
+            c: c % p,
+            modulus: None,
+            muls: Cell::new(0),
+        })
+    }
+
+    /// Construct `F_p[t]/(t³ + m₂t² + m₁t + m₀)` from canonical
+    /// coefficients. A degree-three polynomial is irreducible over a field
+    /// exactly when it has no root in that field.
+    pub fn with_irreducible_cubic(p: u64, modulus: [u64; 3]) -> Result<Fp3, String> {
+        if !(3..=1_000_000).contains(&p) || !is_prime_u64(p) {
+            return Err("cubic field base must be prime and at most 1000000".into());
+        }
+        if modulus.iter().any(|&coefficient| coefficient >= p) {
+            return Err("cubic modulus coefficients must be less than p".into());
+        }
+        if (0..p).any(|x| {
+            let value = am(x, modulus[2], p);
+            let value = am(mm(value, x, p), modulus[1], p);
+            let value = am(mm(value, x, p), modulus[0], p);
+            value == 0
+        }) {
+            return Err("cubic modulus has a root and is reducible".into());
+        }
+        Ok(Fp3 {
+            p,
+            c: 0,
+            modulus: Some(modulus),
+            muls: Cell::new(0),
+        })
     }
 
     pub fn muls(&self) -> u64 {
@@ -171,6 +246,23 @@ impl Fp3 {
         let p = self.p;
         let (a0, a1, a2) = (a.0[0], a.0[1], a.0[2]);
         let (b0, b1, b2) = (b.0[0], b.0[1], b.0[2]);
+        if let Some([m0, m1, m2]) = self.modulus {
+            self.count(15);
+            let mut d = [
+                mm(a0, b0, p),
+                am(mm(a0, b1, p), mm(a1, b0, p), p),
+                am(am(mm(a0, b2, p), mm(a1, b1, p), p), mm(a2, b0, p), p),
+                am(mm(a1, b2, p), mm(a2, b1, p), p),
+                mm(a2, b2, p),
+            ];
+            for degree in (3..=4).rev() {
+                let coefficient = d[degree];
+                d[degree - 3] = sm(d[degree - 3], mm(coefficient, m0, p), p);
+                d[degree - 2] = sm(d[degree - 2], mm(coefficient, m1, p), p);
+                d[degree - 1] = sm(d[degree - 1], mm(coefficient, m2, p), p);
+            }
+            return E3([d[0], d[1], d[2]]);
+        }
         self.count(11);
         let d0 = mm(a0, b0, p);
         let d1 = am(mm(a0, b1, p), mm(a1, b0, p), p);
@@ -186,9 +278,13 @@ impl Fp3 {
     pub fn sq(&self, a: &E3) -> E3 {
         self.mul(a, a)
     }
-    /// Inverse via the norm: `a⁻¹ = (a^{p} a^{p²}) / N(a)` computed as
-    /// the adjugate of the multiplication matrix.
+    /// Invert in the selected cubic presentation. The binomial path uses
+    /// an adjugate; the general path uses `a^(p³-2)` in the verified field.
     pub fn inv(&self, a: &E3) -> E3 {
+        if self.modulus.is_some() {
+            assert_ne!(*a, Fp3::ZERO, "inverse of zero in F_p³");
+            return self.pow(a, (self.p as u128).pow(3) - 2);
+        }
         let p = self.p;
         let c = self.c;
         let (a0, a1, a2) = (a.0[0], a.0[1], a.0[2]);
@@ -215,7 +311,7 @@ impl Fp3 {
         };
         let cof = |r: usize, cidx: usize| {
             let v = minor(r, cidx);
-            if (r + cidx) % 2 == 0 {
+            if (r + cidx).is_multiple_of(2) {
                 v
             } else {
                 (p - v) % p
@@ -259,7 +355,7 @@ impl Fp3 {
         }
         let mut s = 0u32;
         let mut m = q;
-        while m % 2 == 0 {
+        while m.is_multiple_of(2) {
             m /= 2;
             s += 1;
         }
@@ -275,7 +371,7 @@ impl Fp3 {
         };
         let mut c = self.pow(&z, m);
         let mut t = self.pow(a, m);
-        let mut r = self.pow(a, (m + 1) / 2);
+        let mut r = self.pow(a, m.div_ceil(2));
         let mut mm_ = s;
         loop {
             if t == Fp3::ONE {
@@ -341,6 +437,18 @@ pub struct Curve3 {
 }
 
 impl Curve3 {
+    /// A curve `y² = x³ + ax + b` over `field` with generator `g` of
+    /// order `n` (`n = 0` and `g = O` while the order is still unknown).
+    pub fn new(field: Fp3, a: E3, b: E3, n: u64, g: Pt3) -> Curve3 {
+        Curve3 {
+            field,
+            a,
+            b,
+            n,
+            g,
+            ops: Cell::new(0),
+        }
+    }
     pub fn ops(&self) -> u64 {
         self.ops.get()
     }
@@ -459,7 +567,7 @@ fn isqrt(n: u128) -> u128 {
 
 /// Order of `pt` if it is the unique multiple in the Hasse interval
 /// `[p³ + 1 − 2p^{3/2}, p³ + 1 + 2p^{3/2}]` (BSGS, `O(p^{3/4})`).
-fn unique_hasse_multiple3(curve: &Curve3, pt: &Pt3) -> Option<u64> {
+pub fn unique_hasse_multiple3(curve: &Curve3, pt: &Pt3) -> Option<u64> {
     let p = curve.field.p as u128;
     let n0 = p * p * p + 1;
     let two_sqrt = 2 * isqrt(p * p * p) + 2;
@@ -589,7 +697,7 @@ impl SubspaceBase {
 // ── Univariate polynomials over F_p (small degree) ───────────────────────
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-struct UPoly(Vec<u64>); // coefficients, low to high, trimmed
+pub(crate) struct UPoly(pub(crate) Vec<u64>); // coefficients, low to high, trimmed
 
 fn trim(mut v: Vec<u64>) -> Vec<u64> {
     while v.last() == Some(&0) {
@@ -598,13 +706,13 @@ fn trim(mut v: Vec<u64>) -> Vec<u64> {
     v
 }
 
-struct PolyRing {
+pub(crate) struct PolyRing {
     p: u64,
-    muls: Cell<u64>,
+    pub(crate) muls: Cell<u64>,
 }
 
 impl PolyRing {
-    fn new(p: u64) -> Self {
+    pub(crate) fn new(p: u64) -> Self {
         PolyRing {
             p,
             muls: Cell::new(0),
@@ -616,6 +724,7 @@ impl PolyRing {
     fn deg(f: &UPoly) -> isize {
         f.0.len() as isize - 1
     }
+    #[allow(dead_code)]
     fn add(&self, f: &UPoly, g: &UPoly) -> UPoly {
         let n = f.0.len().max(g.0.len());
         let mut out = vec![0u64; n];
@@ -659,7 +768,7 @@ impl PolyRing {
         assert!(dg >= 0);
         let mut r = f.0.clone();
         let lead_inv = inv_mod(*g.0.last().unwrap(), self.p);
-        while r.len() as isize - 1 >= dg {
+        while r.len() as isize > dg {
             let coef = mm(*r.last().unwrap(), lead_inv, self.p);
             let shift = r.len() - g.0.len();
             self.count(g.0.len() as u64 + 1);
@@ -702,7 +811,7 @@ impl PolyRing {
         acc
     }
     /// All roots in `F_p` of `f` (Cantor–Zassenhaus).
-    fn roots(&self, f: &UPoly, rng: &mut StdRng) -> Vec<u64> {
+    pub(crate) fn roots(&self, f: &UPoly, rng: &mut StdRng) -> Vec<u64> {
         let f = {
             let inv = match f.0.last() {
                 Some(&l) => inv_mod(l, self.p),
@@ -754,7 +863,7 @@ impl PolyRing {
         let mut r = f.0.clone();
         let mut q = vec![0u64; f.0.len().saturating_sub(g.0.len()) + 1];
         let lead_inv = inv_mod(*g.0.last().unwrap(), self.p);
-        while r.len() as isize - 1 >= dg && !r.is_empty() {
+        while r.len() as isize > dg && !r.is_empty() {
             let coef = mm(*r.last().unwrap(), lead_inv, self.p);
             let shift = r.len() - g.0.len();
             q[shift] = coef;
@@ -956,6 +1065,18 @@ pub fn subspace_triple_oracle(
     r: &Pt3,
     rng: &mut StdRng,
 ) -> (Vec<Vec<(usize, i64)>>, u64) {
+    triple_with_pair(inst, base, r, rng, |y, rng| {
+        weil_s3_pair_test(inst, base, y, rng)
+    })
+}
+
+fn triple_with_pair(
+    inst: &Instance3,
+    base: &SubspaceBase,
+    r: &Pt3,
+    rng: &mut StdRng,
+    mut pair_test: impl FnMut(&Pt3, &mut StdRng) -> (Vec<Vec<(usize, i64)>>, u64),
+) -> (Vec<Vec<(usize, i64)>>, u64) {
     let curve = &inst.curve;
     let mut found = Vec::new();
     let mut muls = 0u64;
@@ -978,7 +1099,7 @@ pub fn subspace_triple_oracle(
                 terms.sort_unstable();
                 found.push(terms);
             }
-            let (pairs, m) = weil_s3_pair_test(inst, base, &y, rng);
+            let (pairs, m) = pair_test(&y, rng);
             muls += m;
             for pair in pairs {
                 // Only keep k above both pair indices so every triple is
@@ -1002,6 +1123,45 @@ pub fn subspace_triple_oracle(
         *t = v;
     }
     found.retain(|t| !t.is_empty());
+    found.sort();
+    found.dedup();
+    (found, muls)
+}
+
+/// Four-point oracle: `R = s_k P_k + (triple)` for every `P_k` in the base,
+/// with the triple from [`subspace_triple_oracle`] on `R ∓ P_k`.  Keeps the
+/// decompositions with `k` above every other index (each quadruple once)
+/// and the shorter ones met on the way.  Costs about `2|F|` triple-oracle
+/// calls, i.e. `4|F|²` pair tests a residual.
+pub fn subspace_quad_oracle(
+    inst: &Instance3,
+    base: &SubspaceBase,
+    r: &Pt3,
+    rng: &mut StdRng,
+) -> (Vec<Vec<(usize, i64)>>, u64) {
+    let curve = &inst.curve;
+    let (mut found, mut muls) = subspace_triple_oracle(inst, base, r, rng);
+    for (k, pk) in base.points.iter().enumerate() {
+        for s_k in [1i64, -1] {
+            let y = if s_k == 1 {
+                curve.sub(r, pk)
+            } else {
+                curve.add(r, pk)
+            };
+            if y.inf {
+                continue;
+            }
+            let (triples, m) = subspace_triple_oracle(inst, base, &y, rng);
+            muls += m;
+            for t in triples {
+                if t.len() == 3 && t.iter().all(|&(idx, _)| idx < k) {
+                    let mut terms = t;
+                    terms.push((k, s_k));
+                    found.push(terms);
+                }
+            }
+        }
+    }
     found.sort();
     found.dedup();
     (found, muls)
@@ -1074,6 +1234,7 @@ impl KPoly {
         out
     }
     /// Evaluate at a point of `F_{p³}⁴`.
+    #[allow(dead_code)]
     fn eval(&self, f: &Fp3, x: &[E3; 4]) -> E3 {
         let mut acc = Fp3::ZERO;
         for (&e, &c) in &self.terms {
@@ -1147,6 +1308,12 @@ fn s4_symbolic(curve: &Curve3) -> KPoly {
     t1.mul(f, &t1).sub(f, &t2.mul(f, &t3))
 }
 
+/// The unsymmetrised `S₄(x₁, x₂, x₃, x₄)` of the curve as
+/// `[e₁, e₂, e₃, e₄] ↦ coefficient` terms (degree ≤ 4 in each slot).
+pub fn s4_terms(curve: &Curve3) -> HashMap<[u8; 4], E3> {
+    s4_symbolic(curve).terms
+}
+
 /// `S₄` symmetrised in `(x₁, x₂, x₃)`: a polynomial in
 /// `(e₁, e₂, e₃, x₄)` with `e₁ = x₁+x₂+x₃`, `e₂ = x₁x₂+x₁x₃+x₂x₃`,
 /// `e₃ = x₁x₂x₃`, total degree ≤ 4 in the `e`s, degree ≤ 4 in `x₄`.
@@ -1154,9 +1321,27 @@ fn s4_symbolic(curve: &Curve3) -> KPoly {
 pub struct SymmetrisedS4 {
     /// exponent `(a, b, c, d)` = `e₁^a e₂^b e₃^c x₄^d` → coefficient.
     terms: HashMap<[u8; 4], E3>,
+    /// The demand-driven elimination's row plan, learned from this
+    /// curve's first full solve (see [`BorderPlan`]).  Empty unless the
+    /// lazy elimination is switched on.
+    plan: std::sync::OnceLock<BorderPlan>,
 }
 
 impl SymmetrisedS4 {
+    /// The terms `e₁^a e₂^b e₃^c x₄^d ↦ coefficient`.
+    pub fn terms(&self) -> &HashMap<[u8; 4], E3> {
+        &self.terms
+    }
+
+    /// A symmetrised polynomial built elsewhere — the same `S₄` in
+    /// another coordinate, say — handed to the solver as it is.  The
+    /// terms must have total degree ≤ 4 in `(e₁, e₂, e₃)`.
+    pub fn from_terms(terms: HashMap<[u8; 4], E3>) -> SymmetrisedS4 {
+        SymmetrisedS4 {
+            terms,
+            plan: std::sync::OnceLock::new(),
+        }
+    }
     /// Once per curve.  Reduces the lex-leading term of the symmetric
     /// polynomial by the matching product of elementary symmetric
     /// polynomials until nothing is left.
@@ -1171,11 +1356,8 @@ impl SymmetrisedS4 {
         let e3 = KPoly::var(0).mul(f, &KPoly::var(1)).mul(f, &KPoly::var(2));
         let mut cache: HashMap<[u8; 3], KPoly> = HashMap::new();
         let mut terms = HashMap::new();
-        loop {
-            // Lex-largest monomial (x₁ first).
-            let Some((&lead, &coef)) = g.terms.iter().max_by_key(|(e, _)| **e) else {
-                break;
-            };
+        // Lex-largest monomial (x₁ first).
+        while let Some((&lead, &coef)) = g.terms.iter().max_by_key(|(e, _)| **e) {
             let (a, b, c, d) = (lead[0], lead[1], lead[2], lead[3]);
             assert!(
                 a >= b && b >= c,
@@ -1208,12 +1390,43 @@ impl SymmetrisedS4 {
             }
         }
         terms.retain(|_, c| *c != Fp3::ZERO);
-        SymmetrisedS4 { terms }
+        SymmetrisedS4 {
+            terms,
+            plan: std::sync::OnceLock::new(),
+        }
+    }
+
+    /// The same polynomial on the line `x = s·t`, `t ∈ F_p`: with
+    /// `x_i = s t_i` the elementary symmetric functions scale as
+    /// `e_k = s^k σ_k(t)`, so the term `e₁^a e₂^b e₃^c x₄^d` picks up
+    /// `s^{a + 2b + 3c}` and the unknowns become `(σ₁, σ₂, σ₃)`, in
+    /// `F_p` exactly as before.  [`solve_s4_subspace`] on the result
+    /// returns the `t_i`; the monomial structure the Macaulay degrees
+    /// were tuned on is unchanged.
+    pub fn on_line(&self, f: &Fp3, s: &E3) -> SymmetrisedS4 {
+        let mut pow = vec![Fp3::ONE];
+        for _ in 0..(4 + 8 + 12) {
+            let last = *pow.last().unwrap();
+            pow.push(f.mul(&last, s));
+        }
+        let terms = self
+            .terms
+            .iter()
+            .map(|(&e, &c)| {
+                let k = e[0] as usize + 2 * e[1] as usize + 3 * e[2] as usize;
+                (e, f.mul(&c, &pow[k]))
+            })
+            .filter(|(_, c)| *c != Fp3::ZERO)
+            .collect();
+        SymmetrisedS4 {
+            terms,
+            plan: std::sync::OnceLock::new(),
+        }
     }
 
     /// The three `F_p`-components of `H(e₁, e₂, e₃, x_R)` as sparse
     /// coefficient maps over the monomials of total degree ≤ 4.
-    fn weil_restrict(&self, f: &Fp3, x_r: &E3) -> [HashMap<[u8; 3], u64>; 3] {
+    pub fn weil_restrict(&self, f: &Fp3, x_r: &E3) -> [HashMap<[u8; 3], u64>; 3] {
         let mut out = [HashMap::new(), HashMap::new(), HashMap::new()];
         let mut pow = [Fp3::ONE; 5];
         for i in 1..5 {
@@ -1267,7 +1480,7 @@ fn grevlex_cmp(a: &[u8; 3], b: &[u8; 3]) -> std::cmp::Ordering {
 /// Row-reduce `m` (rows × cols) over `F_p` to reduced row echelon form;
 /// returns the pivot column of each non-zero row, in order.  Counts
 /// multiplications.
-fn rref_mod_p(m: &mut [Vec<u64>], p: u64, muls: &mut u64) -> Vec<usize> {
+pub(crate) fn rref_mod_p(m: &mut [Vec<u64>], p: u64, muls: &mut u64) -> Vec<usize> {
     let rows = m.len();
     let cols = if rows > 0 { m[0].len() } else { 0 };
     let mut pivots = Vec::new();
@@ -1306,7 +1519,7 @@ fn rref_mod_p(m: &mut [Vec<u64>], p: u64, muls: &mut u64) -> Vec<usize> {
 /// Characteristic polynomial of a square matrix over `F_p` (Hessenberg
 /// reduction, then the standard recurrence).  Coefficients low to high,
 /// monic.
-fn charpoly_mod_p(a: &[Vec<u64>], p: u64, muls: &mut u64) -> UPoly {
+pub(crate) fn charpoly_mod_p(a: &[Vec<u64>], p: u64, muls: &mut u64) -> UPoly {
     let n = a.len();
     let mut h: Vec<Vec<u64>> = a.to_vec();
     // Reduce to upper Hessenberg form by similarity transforms.
@@ -1361,7 +1574,12 @@ fn charpoly_mod_p(a: &[Vec<u64>], p: u64, muls: &mut u64) -> UPoly {
 }
 
 /// Kernel basis of `(m − λI)` for a square matrix `m` over `F_p`.
-fn eigenvectors_mod_p(m: &[Vec<u64>], lambda: u64, p: u64, muls: &mut u64) -> Vec<Vec<u64>> {
+pub(crate) fn eigenvectors_mod_p(
+    m: &[Vec<u64>],
+    lambda: u64,
+    p: u64,
+    muls: &mut u64,
+) -> Vec<Vec<u64>> {
     let n = m.len();
     let mut a: Vec<Vec<u64>> = m.to_vec();
     for i in 0..n {
@@ -1396,6 +1614,11 @@ pub struct SolveStats {
     pub retried_at_degree_11: u64,
     pub retried_at_degree_12: u64,
     pub retried_at_degree_13: u64,
+    /// Residuals whose multiplication matrix could not be built because
+    /// a border monomial landed on a non-pivot column at the top
+    /// degree.  These go straight to the fallback instead of paying
+    /// degrees 11, 12 and 13 to fail the same way.
+    pub border_unreachable: u64,
     /// Residuals given up on after degree 13 (affine Macaulay matrix
     /// never closed the quotient); these are routed to the MITM oracle.
     pub unsolved: u64,
@@ -1407,6 +1630,98 @@ pub struct SolveStats {
     /// Split of `macaulay_muls`: forward elimination vs the normal
     /// forms read off by back-substitution.
     pub echelon_muls: u64,
+    /// Split of the rest of the solve: characteristic polynomial,
+    /// eigenvectors (including eigenspace splitting), root finding
+    /// (eigenvalues and cubics).
+    pub charpoly_muls: u64,
+    pub eigenvector_muls: u64,
+    pub roots_muls: u64,
+    /// Demand-driven elimination (`GAUDRY_LAZY_ELIM`): solves finished
+    /// on it, and solves that fell back to the full elimination — their
+    /// lazy work stays charged.  `lazy_pivots_reduced` out of
+    /// `lazy_pivots_planned` is how much of the echelon it built.
+    pub lazy_solves: u64,
+    pub lazy_fallbacks: u64,
+    pub lazy_pivots_reduced: u64,
+    pub lazy_pivots_planned: u64,
+    /// `GAUDRY_LAZY_VERIFY`: lazy solves re-done with the full
+    /// elimination (uncharged), and those whose staircase or `M_{e₁}`
+    /// differed from it in any entry.
+    pub lazy_verified: u64,
+    pub lazy_verify_mismatches: u64,
+    /// `GAUDRY_LAZY_VERIFY`: fallbacks whose residual turned out to have
+    /// the plan's staircase after all — a fallback the lazy elimination
+    /// should not have needed.  Every other fallback is a residual whose
+    /// staircase is not the plan's, which no plan could serve.
+    pub lazy_needless_fallbacks: u64,
+}
+
+/// Which elimination the `S₄` solve uses.  `Off` is the forward
+/// elimination of the whole Macaulay matrix every earlier run used;
+/// `On` reduces a row only when a normal form first reads it; `Verify`
+/// is `On` plus an uncharged full elimination per solve, compared entry
+/// by entry.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum LazyElim {
+    #[default]
+    Off,
+    On,
+    Verify,
+}
+
+/// Switches for [`solve_s4_subspace_with`]; [`solve_s4_subspace`] reads
+/// them from the environment.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct SolveMode {
+    /// `GAUDRY_BORDER_RETRY`: retry border-unreachable residuals at
+    /// degrees 11–13 instead of stopping (the pre-check behaviour).
+    pub border_retry: bool,
+    /// `GAUDRY_LAZY_ELIM` / `GAUDRY_LAZY_VERIFY`.
+    pub lazy: LazyElim,
+}
+
+impl SolveMode {
+    pub fn from_env() -> SolveMode {
+        let lazy = if std::env::var_os("GAUDRY_LAZY_VERIFY").is_some() {
+            LazyElim::Verify
+        } else if std::env::var_os("GAUDRY_LAZY_ELIM").is_some() {
+            LazyElim::On
+        } else {
+            LazyElim::Off
+        };
+        SolveMode {
+            border_retry: border_retry_enabled(),
+            lazy,
+        }
+    }
+}
+
+/// The row plan a demand-driven elimination follows: which Macaulay row
+/// becomes the pivot row of which column, and which columns are
+/// standard.  Learned once per curve from the first full solve — the
+/// staircase is the same on every residual measured (§11.13) — and
+/// never trusted blindly: a row that does not reduce to its planned
+/// leading column, or meets a nonzero entry no planned pivot can clear,
+/// sends that solve back to the full elimination.
+#[derive(Clone, Debug)]
+pub struct BorderPlan {
+    degree: u8,
+    leads: Vec<Option<[u8; 3]>>,
+    nrows: usize,
+    /// Pivot column → index of the Macaulay row that becomes its pivot row.
+    pivot_row: HashMap<usize, usize>,
+    /// Pivot column → the other rows nonzero there when the forward
+    /// elimination reached it: the spares when the planned row's entry
+    /// cancels on some residual.
+    live: HashMap<usize, Vec<usize>>,
+    /// Standard columns (the staircase), in column order.
+    standard: Vec<usize>,
+}
+
+impl BorderPlan {
+    fn fits(&self, degree: u8, leads: &[Option<[u8; 3]>], nrows: usize) -> bool {
+        self.degree == degree && self.leads == leads && self.nrows == nrows
+    }
 }
 
 /// Solve `S₄(x₁, x₂, x₃, x_R) = 0` for `x_i ∈ F_p` with cost
@@ -1425,26 +1740,74 @@ pub fn solve_s4_subspace(
     rng: &mut StdRng,
     stats: &mut SolveStats,
 ) -> Option<Vec<[u64; 3]>> {
+    solve_s4_subspace_with(inst, pre, x_r, rng, stats, SolveMode::from_env())
+}
+
+/// [`solve_s4_subspace`] with its switches passed rather than read from
+/// the environment, so two modes can run side by side on one stream.
+pub fn solve_s4_subspace_with(
+    inst: &Instance3,
+    pre: &SymmetrisedS4,
+    x_r: &E3,
+    rng: &mut StdRng,
+    stats: &mut SolveStats,
+    mode: SolveMode,
+) -> Option<Vec<[u64; 3]>> {
     let f = &inst.curve.field;
     let mut muls = 0u64;
     stats.solves += 1;
     let comps = pre.weil_restrict(f, x_r);
     muls += pre.terms.len() as u64 * 15;
 
+    let mut border_retry_seen = false;
     for degree in [10u8, 11, 12, 13] {
-        match solve_at_degree(inst, &comps, degree, rng, stats, &mut muls) {
+        let mut border_unreachable = false;
+        match solve_at_degree(
+            inst,
+            &comps,
+            degree,
+            rng,
+            stats,
+            &mut muls,
+            &mut border_unreachable,
+            &pre.plan,
+            mode.lazy,
+        ) {
             Some(res) => {
                 stats.fp_muls += muls;
                 return Some(res);
             }
-            None => match degree {
-                10 => stats.retried_at_degree_11 += 1,
-                11 => stats.retried_at_degree_12 += 1,
-                12 => stats.retried_at_degree_13 += 1,
-                _ => stats.unsolved += 1,
-            },
+            None => {
+                // The border monomial the multiplication matrix needs
+                // is a non-pivot column at the top degree.  Raising the
+                // degree reproduces the same situation one rung up —
+                // measured: every retry in this module's runs ended in
+                // the fallback, none in a solution — so stop now rather
+                // than paying degrees 11, 12 and 13 at `Θ(d⁶)` each.
+                border_retry_seen |= border_unreachable;
+                if border_unreachable && !mode.border_retry {
+                    stats.border_unreachable += 1;
+                    stats.unsolved += 1;
+                    if std::env::var_os("GAUDRY_DEBUG_SOLVE").is_some() {
+                        eprintln!("  degree {degree}: border unreachable, no retry");
+                    }
+                    stats.fp_muls += muls;
+                    return None;
+                }
+                match degree {
+                    10 => stats.retried_at_degree_11 += 1,
+                    11 => stats.retried_at_degree_12 += 1,
+                    12 => stats.retried_at_degree_13 += 1,
+                    _ => {}
+                }
+            }
         }
     }
+
+    if border_retry_seen {
+        stats.border_unreachable += 1;
+    }
+    stats.unsolved += 1;
     if std::env::var_os("GAUDRY_DEBUG_SOLVE").is_some() {
         eprintln!("  gave up after degree 13");
     }
@@ -1452,9 +1815,24 @@ pub fn solve_s4_subspace(
     None
 }
 
+/// Keep retrying degrees 11-13 after the border check has already shown
+/// they must fail.  Off by default; `GAUDRY_BORDER_RETRY=1` restores the
+/// pre-check behaviour so the saving stays measurable both ways and the
+/// earlier runs in `research/notes/index-calculus/RESEARCH_RESIDUAL_WALKS.md` can be reproduced.
+fn border_retry_enabled() -> bool {
+    std::env::var_os("GAUDRY_BORDER_RETRY").is_some()
+}
+
 /// One attempt at Macaulay degree `degree`; `None` when the quotient
 /// does not close at that degree.  On success returns the sorted
 /// solution triples.
+/// `border_unreachable` is set when the multiplication matrix cannot be
+/// built because a border monomial falls on a non-pivot column at the
+/// top degree — a truncation artefact that recurs identically one
+/// degree up, so the caller uses it to stop retrying.
+/// With `lazy` on and a plan in `plan_slot` that fits, the solve runs on
+/// [`solve_lazy`] first; the first full solve at a degree learns the plan.
+#[allow(clippy::too_many_arguments)]
 fn solve_at_degree(
     inst: &Instance3,
     comps: &[HashMap<[u8; 3], u64>; 3],
@@ -1462,6 +1840,9 @@ fn solve_at_degree(
     rng: &mut StdRng,
     stats: &mut SolveStats,
     muls: &mut u64,
+    border_unreachable: &mut bool,
+    plan_slot: &std::sync::OnceLock<BorderPlan>,
+    lazy: LazyElim,
 ) -> Option<Vec<[u64; 3]>> {
     let p = inst.curve.field.p;
     let debug = std::env::var_os("GAUDRY_DEBUG_SOLVE").is_some();
@@ -1471,9 +1852,23 @@ fn solve_at_degree(
     let col_index: HashMap<[u8; 3], usize> =
         cols.iter().enumerate().map(|(i, m)| (*m, i)).collect();
     let shifts = monomials_grevlex_desc(degree - 4);
+    // Macaulay's row selection: make the three leading monomials
+    // distinct by eliminating among the components, then leave out
+    // the shift `m · f_i` whenever `m` is divisible by the leading
+    // monomial of an earlier component — those rows are Koszul
+    // combinations of the rows kept, so the row space is unchanged.
+    let (comps, leads) = triangularise_leads(comps, p, muls);
+    let divides = |lm: &[u8; 3], m: &[u8; 3]| lm[0] <= m[0] && lm[1] <= m[1] && lm[2] <= m[2];
     let mut mat: Vec<Vec<u64>> = Vec::with_capacity(3 * shifts.len());
-    for comp in comps {
+    for (i, comp) in comps.iter().enumerate() {
         for sh in &shifts {
+            if leads
+                .iter()
+                .take(i)
+                .any(|lm| lm.is_some_and(|lm| divides(&lm, sh)))
+            {
+                continue;
+            }
             let mut row = vec![0u64; cols.len()];
             for (&e, &c) in comp {
                 let m = [e[0] + sh[0], e[1] + sh[1], e[2] + sh[2]];
@@ -1484,10 +1879,32 @@ fn solve_at_degree(
         }
     }
     stats.macaulay_rows += mat.len() as u64;
+    let nrows = mat.len();
+
+    // Demand-driven elimination, once this curve has a plan that fits.
+    // A solve it cannot finish falls through to the full elimination
+    // below, with the lazy work already in `muls`.
+    if lazy != LazyElim::Off {
+        if let Some(plan) = plan_slot.get().filter(|pl| pl.fits(degree, &leads, nrows)) {
+            let verify = lazy == LazyElim::Verify;
+            if let Some(res) = solve_lazy(
+                plan, &mat, &cols, &col_index, &comps, degree, p, rng, stats, muls, verify, debug,
+            ) {
+                stats.lazy_solves += 1;
+                return Some(res);
+            }
+            stats.lazy_fallbacks += 1;
+            if debug {
+                eprintln!("  degree {degree}: lazy elimination fell back to the full one");
+            }
+        }
+    }
+
     let before = *muls;
-    let pivots = echelon_mod_p(&mut mat, p, muls);
+    let (pivots, trace) = echelon_traced(&mut mat, p, muls);
     stats.echelon_muls += *muls - before;
     let pivot_set: std::collections::HashSet<usize> = pivots.iter().copied().collect();
+
     // Standard monomials: non-pivot columns of degree ≤ degree − 1.
     let standard: Vec<usize> = (0..cols.len())
         .filter(|&c| !pivot_set.contains(&c))
@@ -1495,23 +1912,114 @@ fn solve_at_degree(
         .collect();
     let dim = standard.len();
     if debug {
+        // The staircase itself, not just its size: a border basis is cheap
+        // and fixed-shape when every residual shares one order ideal, and
+        // needs Mourrain's iteration with a commutation test when it does
+        // not.  Printed as the per-variable maxima plus the monomial set so
+        // a box `[0,k)^3` is recognisable at a glance.
+        let mut std_mono: Vec<[u8; 3]> = standard.iter().map(|&c| cols[c]).collect();
+        std_mono.sort_unstable();
+        let mx = |k: usize| std_mono.iter().map(|m| m[k]).max().unwrap_or(0);
+        let is_box = {
+            let (a, b, c) = (mx(0) + 1, mx(1) + 1, mx(2) + 1);
+            std_mono.len() == (a as usize) * (b as usize) * (c as usize)
+                && std_mono.iter().all(|m| m[0] < a && m[1] < b && m[2] < c)
+        };
         eprintln!(
-            "  degree {degree}: rows {} cols {} pivots {} standard(dim) {dim}",
+            "  degree {degree}: rows {} cols {} pivots {} standard(dim) {dim}              maxima [{},{},{}] box={is_box} staircase={std_mono:?}",
             mat.len(),
             cols.len(),
-            pivots.len()
+            pivots.len(),
+            mx(0),
+            mx(1),
+            mx(2),
         );
     }
     if dim == 0 || dim > 64 {
         stats.macaulay_muls += *muls - before;
         return None;
     }
+
+    // **Is the border reachable?**  The multiplication matrix needs the
+    // normal form of `e₁ · b` for every standard `b`.  A column is
+    // reducible only if it is a pivot, and `standard` deliberately
+    // stops at degree `degree − 1`, so a product landing on a *non-pivot
+    // column of degree exactly `degree`* has no normal form at all.
+    //
+    // That is the failure this solver actually hits — not solutions at
+    // infinity.  The ideal here is zero-dimensional (every variable has
+    // a pure power among the leading monomials) and the quotient is
+    // finite; it is the border of the staircase that the degree cut
+    // truncates.  Raising the degree re-creates the same situation one
+    // rung up, which is why every retry in the measured runs ended in
+    // the fallback and none in a solution.  Detect it once and let the
+    // caller stop, rather than paying degrees 11, 12 and 13 at `Θ(d⁶)`
+    // each to fail identically.
+    let standard_set: std::collections::HashSet<usize> = standard.iter().copied().collect();
+    let unreachable = standard.iter().find_map(|&bc| {
+        let b = cols[bc];
+        let shifted = [b[0] + 1, b[1], b[2]];
+        match col_index.get(&shifted) {
+            None => Some(shifted),
+            Some(&sc) if !pivot_set.contains(&sc) && !standard_set.contains(&sc) => Some(shifted),
+            Some(_) => None,
+        }
+    });
+    if let Some(m) = unreachable {
+        *border_unreachable = true;
+        if debug {
+            eprintln!(
+                "  degree {degree}: border monomial {m:?} (deg {}) is neither a pivot nor \
+                 standard — no normal form exists at this degree",
+                m[0] + m[1] + m[2]
+            );
+        }
+        stats.macaulay_muls += *muls - before;
+        return None;
+    }
+
     stats.quotient_dim_total += dim as u64;
     let std_index: HashMap<usize, usize> =
         standard.iter().enumerate().map(|(i, &c)| (c, i)).collect();
-    let mut nfs = NormalForms::new(&mat, &pivots, &std_index, dim, p);
+    let mut nfs = NormalForms::new(&mut mat, &pivots, &std_index, dim, p);
     // Multiplication matrix of e₁: column b ↦ NF(e₁ · b).
     let m_e1 = mult_matrix(&cols, &col_index, &standard, [1, 0, 0], &mut nfs, muls);
+    if debug {
+        // How much of the echelon the normal forms actually depend on.  The
+        // forward elimination reduces all 226 rows; if the border reaches
+        // only a fraction of the pivots, a lazier elimination has something
+        // to skip, and if it reaches nearly all of them it has nothing.
+        let reached = nfs.memo.iter().filter(|m| m.is_some()).count();
+        let reached_pivots = pivots.iter().filter(|&&c| nfs.memo[c].is_some()).count();
+        eprintln!(
+            "  degree {degree}: nf resolved {reached} columns of {}, of which              {reached_pivots} of {} pivots ({:.0}%)",
+            cols.len(),
+            pivots.len(),
+            100.0 * reached_pivots as f64 / pivots.len().max(1) as f64,
+        );
+        // Two attributions of the same multiplications.  §11.13 charged
+        // each to the pivot row doing the subtracting; what an elimination
+        // that reduces only the rows it needs can skip is the work done
+        // *on* rows nobody reads — the complement of the closure below.
+        let elim = trace.total();
+        let wasted: u64 = pivots
+            .iter()
+            .filter(|&&c| nfs.memo[c].is_none())
+            .map(|&c| trace.done_by(c))
+            .sum();
+        let (needed, skippable) = trace.closure(&pivots, |c| nfs.memo[c].is_some());
+        eprintln!(
+            "  degree {degree}: elimination {elim} muls, {wasted} on pivots the \
+             normal forms never reach ({:.1}% of elimination)",
+            100.0 * wasted as f64 / elim.max(1) as f64,
+        );
+        eprintln!(
+            "  degree {degree}: closure {needed} of {} pivot rows; {skippable} muls on rows \
+             outside it ({:.1}% of elimination)",
+            pivots.len(),
+            100.0 * skippable as f64 / elim.max(1) as f64,
+        );
+    }
     stats.macaulay_muls += *muls - before;
     let Some(m_e1) = m_e1 else {
         if debug {
@@ -1519,10 +2027,72 @@ fn solve_at_degree(
         }
         return None;
     };
+    let read = read_solutions(
+        &m_e1, &cols, &col_index, &standard, &std_index, &pivots, &mut nfs, &comps, p, rng, stats,
+        muls, debug, degree, false,
+    );
+    let Read::Solved(res) = read else {
+        return None;
+    };
+    if lazy != LazyElim::Off && plan_slot.get().is_none() {
+        let mut live: HashMap<usize, Vec<usize>> = HashMap::new();
+        for &(c, r, _) in &trace.mods {
+            live.entry(c).or_default().push(r);
+        }
+        let _ = plan_slot.set(BorderPlan {
+            degree,
+            leads,
+            nrows,
+            pivot_row: trace.pivot_row,
+            live,
+            standard,
+        });
+    }
+    Some(res)
+}
+
+/// What reading the solutions off the normal forms came to.
+enum Read {
+    Solved(Vec<[u64; 3]>),
+    /// `1`, `e₁`, `e₂` or `e₃` is not standard: no evaluation functionals.
+    Failed,
+    /// A degenerate eigenspace needed `M_{e₂}` or `M_{e₃}` and a normal
+    /// form it reads was unavailable (reported only when `strict`; the
+    /// full elimination has always gone on with the unsplit space).
+    SplitUnavailable,
+}
+
+/// Everything after `M_{e₁}`: its characteristic polynomial and
+/// eigenvalues, the eigenvectors (split by `e₂`, `e₃` when an eigenspace
+/// is degenerate), the check of every candidate against the components,
+/// and the cubic splits.  Shared by the full and the demand-driven
+/// elimination, which differ only in how `nfs` produces a normal form.
+#[allow(clippy::too_many_arguments)]
+fn read_solutions(
+    m_e1: &[Vec<u64>],
+    cols: &[[u8; 3]],
+    col_index: &HashMap<[u8; 3], usize>,
+    standard: &[usize],
+    std_index: &HashMap<usize, usize>,
+    pivots: &[usize],
+    nfs: &mut NormalForms,
+    comps: &[HashMap<[u8; 3], u64>],
+    p: u64,
+    rng: &mut StdRng,
+    stats: &mut SolveStats,
+    muls: &mut u64,
+    debug: bool,
+    degree: u8,
+    strict: bool,
+) -> Read {
+    let dim = standard.len();
     // Eigenvalues in F_p from the characteristic polynomial.
-    let cp = charpoly_mod_p(&m_e1, p, muls);
+    let before_cp = *muls;
+    let cp = charpoly_mod_p(m_e1, p, muls);
+    stats.charpoly_muls += *muls - before_cp;
     let ring = PolyRing::new(p);
     let lambdas = ring.roots(&cp, rng);
+    stats.roots_muls += ring.muls.get();
     // Transpose for left eigenvectors (evaluation functionals).
     let mut mt = vec![vec![0u64; dim]; dim];
     for i in 0..dim {
@@ -1550,7 +2120,7 @@ fn solve_at_degree(
             );
         }
         *muls += ring.muls.get();
-        return None;
+        return Read::Failed;
     };
     let eval_comp = |comp: &HashMap<[u8; 3], u64>, e: [u64; 3]| -> u64 {
         let mut acc = 0u64;
@@ -1571,7 +2141,9 @@ fn solve_at_degree(
     }
     let mut m_other: [Option<Vec<Vec<u64>>>; 2] = [None, None];
     for lam in lambdas {
+        let before_ev = *muls;
         let mut ker = eigenvectors_mod_p(&mt, lam, p, muls);
+        stats.eigenvector_muls += *muls - before_ev;
         if debug {
             eprintln!("  λ = {lam}: kernel dim {}", ker.len());
         }
@@ -1587,10 +2159,14 @@ fn solve_at_degree(
                 }
                 if m_other[k].is_none() {
                     let before = *muls;
-                    m_other[k] = mult_matrix(&cols, &col_index, &standard, var, &mut nfs, muls);
+                    m_other[k] = mult_matrix(cols, col_index, standard, var, nfs, muls);
                     stats.macaulay_muls += *muls - before;
                 }
                 let Some(mv) = &m_other[k] else {
+                    if strict {
+                        *muls += ring.muls.get();
+                        return Read::SplitUnavailable;
+                    }
                     break;
                 };
                 ker = split_eigenspace(&ker, mv, p, rng, muls);
@@ -1647,15 +2223,265 @@ fn solve_at_degree(
     *muls += ring.muls.get();
     result.sort_unstable();
     result.dedup();
-    Some(result)
+    Read::Solved(result)
+}
+
+/// One solve on the demand-driven elimination.  The Macaulay rows stay
+/// as built until a normal form reads one; [`NormalForms`] then reduces
+/// that row — and, first, every planned pivot row it has to be cleared
+/// with — and leaves the rest untouched.  `None` sends the residual back
+/// to the full elimination; the multiplications spent here stay charged.
+#[allow(clippy::too_many_arguments)]
+fn solve_lazy(
+    plan: &BorderPlan,
+    mat: &[Vec<u64>],
+    cols: &[[u8; 3]],
+    col_index: &HashMap<[u8; 3], usize>,
+    comps: &[HashMap<[u8; 3], u64>],
+    degree: u8,
+    p: u64,
+    rng: &mut StdRng,
+    stats: &mut SolveStats,
+    muls: &mut u64,
+    verify: bool,
+    debug: bool,
+) -> Option<Vec<[u64; 3]>> {
+    let before = *muls;
+    let standard = &plan.standard;
+    let dim = standard.len();
+    let std_index: HashMap<usize, usize> =
+        standard.iter().enumerate().map(|(i, &c)| (c, i)).collect();
+    let mut rows = mat.to_vec();
+    let mut nfs = NormalForms::lazy(&mut rows, plan, &std_index, dim, p);
+    let m_e1 =
+        mult_matrix(cols, col_index, standard, [1, 0, 0], &mut nfs, muls).filter(|_| !nfs.broken());
+    stats.macaulay_muls += *muls - before;
+    let Some(m_e1) = m_e1 else {
+        if debug {
+            eprintln!(
+                "  degree {degree}: lazy elimination found no normal form (staircase off the plan: {})",
+                nfs.broken()
+            );
+        }
+        stats.echelon_muls += nfs.elim_muls;
+        stats.lazy_pivots_reduced += nfs.reduced;
+        stats.lazy_pivots_planned += plan.pivot_row.len() as u64;
+        if verify && staircase_of(mat, cols, degree, p) == *standard {
+            stats.lazy_needless_fallbacks += 1;
+        }
+        return None;
+    };
+    if verify {
+        // The full elimination on the same rows, uncharged: its staircase
+        // must be the plan's and its `M_{e₁}` must agree in every entry.
+        let mut scratch = 0u64;
+        let mut full = mat.to_vec();
+        let (pivots_f, _) = echelon_traced(&mut full, p, &mut scratch);
+        let pivot_set: std::collections::HashSet<usize> = pivots_f.iter().copied().collect();
+        let standard_f: Vec<usize> = (0..cols.len())
+            .filter(|&c| !pivot_set.contains(&c))
+            .filter(|&c| (cols[c][0] + cols[c][1] + cols[c][2]) < degree)
+            .collect();
+        let same = standard_f == *standard && {
+            let mut nfs_f = NormalForms::new(&mut full, &pivots_f, &std_index, dim, p);
+            mult_matrix(
+                cols,
+                col_index,
+                standard,
+                [1, 0, 0],
+                &mut nfs_f,
+                &mut scratch,
+            )
+            .as_ref()
+                == Some(&m_e1)
+        };
+        stats.lazy_verified += 1;
+        if !same {
+            stats.lazy_verify_mismatches += 1;
+            if debug {
+                eprintln!(
+                    "  degree {degree}: lazy/full mismatch (staircase equal: {})",
+                    standard_f == *standard
+                );
+            }
+        }
+    }
+    let mut planned: Vec<usize> = plan.pivot_row.keys().copied().collect();
+    planned.sort_unstable();
+    let read = read_solutions(
+        &m_e1, cols, col_index, standard, &std_index, &planned, &mut nfs, comps, p, rng, stats,
+        muls, debug, degree, true,
+    );
+    let read = if nfs.broken() {
+        Read::SplitUnavailable
+    } else {
+        read
+    };
+    stats.echelon_muls += nfs.elim_muls;
+    stats.lazy_pivots_reduced += nfs.reduced;
+    stats.lazy_pivots_planned += plan.pivot_row.len() as u64;
+    if debug {
+        eprintln!(
+            "  degree {degree}: lazy elimination reduced {} of {} planned pivot rows, {} muls",
+            nfs.reduced,
+            plan.pivot_row.len(),
+            nfs.elim_muls
+        );
+    }
+    match read {
+        Read::Solved(res) => {
+            stats.quotient_dim_total += dim as u64;
+            Some(res)
+        }
+        Read::Failed | Read::SplitUnavailable => {
+            if verify && staircase_of(mat, cols, degree, p) == *standard {
+                stats.lazy_needless_fallbacks += 1;
+            }
+            None
+        }
+    }
+}
+
+/// The standard columns of `mat` at `degree` — non-pivot columns below
+/// the top degree — from a full elimination on a copy, uncharged.  Only
+/// the verification mode calls it.
+fn staircase_of(mat: &[Vec<u64>], cols: &[[u8; 3]], degree: u8, p: u64) -> Vec<usize> {
+    let mut scratch = 0u64;
+    let (pivots, _) = echelon_traced(&mut mat.to_vec(), p, &mut scratch);
+    let pivot_set: std::collections::HashSet<usize> = pivots.into_iter().collect();
+    (0..cols.len())
+        .filter(|&c| !pivot_set.contains(&c))
+        .filter(|&c| (cols[c][0] + cols[c][1] + cols[c][2]) < degree)
+        .collect()
+}
+
+/// What a forward elimination did, by original row index: the row each
+/// pivot column took, the multiplications normalising it, and every
+/// reduction of one row by a pivot row with its cost.  The demand-driven
+/// elimination learns its plan from `pivot_row`; the rest prices what
+/// it can skip.
+struct EchelonTrace {
+    pivot_row: HashMap<usize, usize>,
+    norm: HashMap<usize, u64>,
+    /// `(pivot column, original index of the row it reduced, multiplications)`.
+    mods: Vec<(usize, usize, u64)>,
+}
+
+impl EchelonTrace {
+    fn total(&self) -> u64 {
+        self.norm.values().sum::<u64>() + self.mods.iter().map(|m| m.2).sum::<u64>()
+    }
+
+    /// §11.13's attribution: the work pivot column `c` *did* — its
+    /// normalisation and every reduction it performed, on any row.
+    fn done_by(&self, c: usize) -> u64 {
+        self.norm.get(&c).copied().unwrap_or(0)
+            + self
+                .mods
+                .iter()
+                .filter(|m| m.0 == c)
+                .map(|m| m.2)
+                .sum::<u64>()
+    }
+
+    /// The rows a set of normal forms depends on — the pivot rows of the
+    /// columns they reached and, transitively, every pivot row subtracted
+    /// from one of those — and the multiplications spent on rows outside
+    /// that set, which nothing ever reads.  Returns `(rows, muls)`.
+    fn closure(&self, pivots: &[usize], reached: impl Fn(usize) -> bool) -> (usize, u64) {
+        let mut needed: std::collections::HashSet<usize> = pivots
+            .iter()
+            .filter(|&&c| reached(c))
+            .map(|c| self.pivot_row[c])
+            .collect();
+        let mut reduces: HashMap<usize, Vec<usize>> = HashMap::new();
+        for &(c, r, _) in &self.mods {
+            reduces.entry(c).or_default().push(r);
+        }
+        // A pivot row reduces only rows that become pivots further right
+        // (or end as zero rows, which nothing reads), so one right-to-left
+        // pass settles every row before anything that reduced it is asked.
+        for &c in pivots.iter().rev() {
+            let r = self.pivot_row[&c];
+            if !needed.contains(&r)
+                && reduces
+                    .get(&c)
+                    .is_some_and(|rs| rs.iter().any(|x| needed.contains(x)))
+            {
+                needed.insert(r);
+            }
+        }
+        let skippable = pivots
+            .iter()
+            .filter(|c| !needed.contains(&self.pivot_row[c]))
+            .map(|c| self.norm[c])
+            .sum::<u64>()
+            + self
+                .mods
+                .iter()
+                .filter(|m| !needed.contains(&m.1))
+                .map(|m| m.2)
+                .sum::<u64>();
+        (needed.len(), skippable)
+    }
 }
 
 /// Forward elimination to row echelon form over `F_p` (pivot rows
 /// normalised to a leading `1`), sparse-aware: only rows with a nonzero
 /// entry in the pivot column are touched, and only the nonzero entries
 /// of the pivot row are multiplied — `muls` counts exactly those.
-/// Returns the pivot columns in order; row `k` is the pivot row of
-/// `pivots[k]` and rows from `pivots.len()` on are zero.
+/// Returns the pivot columns in order — row `k` is the pivot row of
+/// `pivots[k]` and rows from `pivots.len()` on are zero — and the
+/// [`EchelonTrace`] of which original row went where at what cost.
+fn echelon_traced(m: &mut [Vec<u64>], p: u64, muls: &mut u64) -> (Vec<usize>, EchelonTrace) {
+    let rows = m.len();
+    let cols = if rows > 0 { m[0].len() } else { 0 };
+    let mut orig: Vec<usize> = (0..rows).collect();
+    let mut trace = EchelonTrace {
+        pivot_row: HashMap::new(),
+        norm: HashMap::new(),
+        mods: Vec::new(),
+    };
+    let mut pivots = Vec::new();
+    let mut r = 0;
+    for c in 0..cols {
+        if r >= rows {
+            break;
+        }
+        let Some(pr) = (r..rows).find(|&i| m[i][c] != 0) else {
+            continue;
+        };
+        m.swap(r, pr);
+        orig.swap(r, pr);
+        let inv = inv_mod(m[r][c], p);
+        let mut nz: Vec<usize> = Vec::new();
+        for j in c..cols {
+            if m[r][j] != 0 {
+                m[r][j] = mm(m[r][j], inv, p);
+                nz.push(j);
+            }
+        }
+        *muls += nz.len() as u64;
+        trace.norm.insert(c, nz.len() as u64);
+        let pivot_row = m[r].clone();
+        for i in (r + 1)..rows {
+            if m[i][c] != 0 {
+                let fct = m[i][c];
+                for &j in &nz {
+                    m[i][j] = sm(m[i][j], mm(fct, pivot_row[j], p), p);
+                }
+                *muls += nz.len() as u64;
+                trace.mods.push((c, orig[i], nz.len() as u64));
+            }
+        }
+        trace.pivot_row.insert(c, orig[r]);
+        pivots.push(c);
+        r += 1;
+    }
+    (pivots, trace)
+}
+
+#[allow(dead_code)]
 fn echelon_mod_p(m: &mut [Vec<u64>], p: u64, muls: &mut u64) -> Vec<usize> {
     let rows = m.len();
     let cols = if rows > 0 { m[0].len() } else { 0 };
@@ -1697,36 +2523,278 @@ fn echelon_mod_p(m: &mut [Vec<u64>], p: u64, muls: &mut u64) -> Vec<usize> {
 /// Normal forms over the standard monomials, by memoised
 /// back-substitution in the echelon form — the reduced echelon form is
 /// never built, only the normal forms actually asked for.
+///
+/// In demand-driven mode ([`NormalForms::lazy`]) the echelon form is not
+/// built either: the rows are the Macaulay rows as constructed, and a
+/// pivot row is found and reduced the first time a normal form reads it.
 struct NormalForms<'a> {
-    m: &'a [Vec<u64>],
+    m: &'a mut [Vec<u64>],
+    /// Pivot column → row.  Complete after a full elimination; filled in
+    /// as rows are reduced in demand-driven mode.
     pivot_row: HashMap<usize, usize>,
     std_index: &'a HashMap<usize, usize>,
     dim: usize,
     p: u64,
     memo: Vec<Option<Vec<u64>>>,
+    lazy: Option<LazyRows<'a>>,
+    /// Multiplications the demand-driven mode spent reducing rows (also
+    /// counted in the caller's `muls`), and how many pivot rows it built.
+    elim_muls: u64,
+    reduced: u64,
+}
+
+/// Demand-driven mode's bookkeeping, per Macaulay row.
+struct LazyRows<'a> {
+    plan: &'a BorderPlan,
+    /// Row `r` has no nonzero entry left of column `upto[r]`.
+    upto: Vec<usize>,
+    /// Already some column's pivot row.
+    used: Vec<bool>,
+    /// Being reduced further up the call stack.
+    busy: Vec<bool>,
+    /// Rows tried for a column whose entry there cancelled: they lead
+    /// further right, so they are the first spares for later columns.
+    displaced: Vec<usize>,
+    /// Some row led at a column the plan does not pivot: this residual's
+    /// staircase is not the plan's, and no normal form here is trusted.
+    broken: bool,
+}
+
+/// What clearing a row left of a column came to.
+enum Cleared {
+    /// It leads at the column.
+    Leads,
+    /// Its entry there cancelled too; it leads further right.
+    Cancelled,
+    /// It leads at an earlier pivot column that had no free row, and
+    /// has become that column's pivot row instead.
+    Adopted,
+    /// It leads at a column with no pivot in the plan.
+    Broken,
 }
 
 impl<'a> NormalForms<'a> {
+    /// Over a forward-eliminated matrix: row `k` is the pivot row of
+    /// `pivots[k]`.
     fn new(
-        m: &'a [Vec<u64>],
+        m: &'a mut [Vec<u64>],
         pivots: &[usize],
         std_index: &'a HashMap<usize, usize>,
         dim: usize,
         p: u64,
     ) -> Self {
+        let pivot_row = pivots.iter().enumerate().map(|(r, &c)| (c, r)).collect();
+        Self::build(m, pivot_row, std_index, dim, p, None)
+    }
+
+    /// Over the Macaulay rows as built, following `plan`: nothing is
+    /// eliminated until a normal form reads it.
+    fn lazy(
+        m: &'a mut [Vec<u64>],
+        plan: &'a BorderPlan,
+        std_index: &'a HashMap<usize, usize>,
+        dim: usize,
+        p: u64,
+    ) -> Self {
+        let rows = m.len();
+        let lazy = LazyRows {
+            plan,
+            upto: vec![0; rows],
+            used: vec![false; rows],
+            busy: vec![false; rows],
+            displaced: Vec::new(),
+            broken: false,
+        };
+        Self::build(m, HashMap::new(), std_index, dim, p, Some(lazy))
+    }
+
+    fn build(
+        m: &'a mut [Vec<u64>],
+        pivot_row: HashMap<usize, usize>,
+        std_index: &'a HashMap<usize, usize>,
+        dim: usize,
+        p: u64,
+        lazy: Option<LazyRows<'a>>,
+    ) -> Self {
         let cols = if m.is_empty() { 0 } else { m[0].len() };
         NormalForms {
             m,
-            pivot_row: pivots.iter().enumerate().map(|(r, &c)| (c, r)).collect(),
+            pivot_row,
             std_index,
             dim,
             p,
             memo: vec![None; cols],
+            lazy,
+            elim_muls: 0,
+            reduced: 0,
         }
     }
 
+    /// Demand-driven mode found a row leading off the plan's staircase.
+    fn broken(&self) -> bool {
+        self.lazy.as_ref().is_some_and(|lz| lz.broken)
+    }
+
+    /// The reduced row whose leading entry is column `c`.  `None` when
+    /// `c` is not a pivot column or — demand-driven — when no row can be
+    /// brought to lead there.
+    ///
+    /// Demand-driven, any row of the Macaulay matrix that leads at `c`
+    /// once its entries to the left are cleared will do: it is in the
+    /// row space with leading monomial `c`, and the normal forms read
+    /// off distinct-lead rows do not depend on which rows they are.  The
+    /// plan's row is tried first; if its entry at `c` cancels — an
+    /// accident of the values, probability about `1/p` per entry — the
+    /// rows displaced that way earlier are tried, then the rows that were
+    /// live in column `c` when the plan was learned, then any row left.
+    fn pivot(&mut self, c: usize, muls: &mut u64) -> Option<usize> {
+        if let Some(&r) = self.pivot_row.get(&c) {
+            return Some(r);
+        }
+        let lz = self.lazy.as_ref()?;
+        if lz.broken {
+            return None;
+        }
+        let mut tries = vec![*lz.plan.pivot_row.get(&c)?];
+        tries.extend(lz.displaced.iter().copied());
+        if let Some(live) = lz.plan.live.get(&c) {
+            tries.extend(live.iter().copied());
+        }
+        // Last resort, as the forward elimination itself searches: every
+        // row not yet spent.
+        tries.extend((0..lz.used.len()).filter(|&r| !lz.used[r]));
+        for r in tries {
+            let lz = self.lazy.as_ref()?;
+            if lz.used[r] || lz.busy[r] {
+                continue;
+            }
+            match self.clear(r, c, muls) {
+                Cleared::Leads => {
+                    let p = self.p;
+                    let inv = inv_mod(self.m[r][c], p);
+                    let mut spent = 0u64;
+                    for x in self.m[r].iter_mut().skip(c) {
+                        if *x != 0 {
+                            *x = mm(*x, inv, p);
+                            spent += 1;
+                        }
+                    }
+                    *muls += spent;
+                    self.elim_muls += spent;
+                    self.reduced += 1;
+                    self.pivot_row.insert(c, r);
+                    let lz = self.lazy.as_mut()?;
+                    lz.used[r] = true;
+                    lz.displaced.retain(|&x| x != r);
+                    return Some(r);
+                }
+                Cleared::Cancelled => {
+                    let lz = self.lazy.as_mut()?;
+                    if !lz.displaced.contains(&r) {
+                        lz.displaced.push(r);
+                    }
+                }
+                Cleared::Adopted => {}
+                Cleared::Broken => {
+                    self.lazy.as_mut()?.broken = true;
+                    return None;
+                }
+            }
+        }
+        None
+    }
+
+    /// Clear row `r` left of column `c` with the pivot rows of those
+    /// columns — finding and reducing them first if nothing has read
+    /// them yet — exactly as the forward elimination would, but one row
+    /// at a time, so a row nobody reads is never touched and a row that
+    /// is read costs what it costs there.
+    fn clear(&mut self, r: usize, c: usize, muls: &mut u64) -> Cleared {
+        let p = self.p;
+        let Some(lz) = self.lazy.as_mut() else {
+            return Cleared::Broken;
+        };
+        let start = lz.upto[r];
+        if start > c {
+            return Cleared::Cancelled;
+        }
+        lz.busy[r] = true;
+        let mut row = std::mem::take(&mut self.m[r]);
+        let width = row.len();
+        let mut spent = 0u64;
+        let mut outcome = None;
+        let mut upto = c;
+        for j in start..c {
+            let a = row[j];
+            if a == 0 {
+                continue;
+            }
+            // Every entry left of `j` is zero: the row leads at `j`.
+            let planned = self
+                .lazy
+                .as_ref()
+                .is_some_and(|lz| lz.plan.pivot_row.contains_key(&j));
+            if !planned {
+                outcome = Some(Cleared::Broken);
+                upto = j;
+                break;
+            }
+            let Some(rj) = self.pivot(j, muls) else {
+                upto = j;
+                if self.broken() {
+                    outcome = Some(Cleared::Broken);
+                    break;
+                }
+                // No free row leads at `j` and this one does — the rows
+                // that could are further up the call stack — so, as in
+                // the forward elimination, it becomes `j`'s pivot row.
+                let inv = inv_mod(a, p);
+                for x in row.iter_mut().skip(j) {
+                    if *x != 0 {
+                        *x = mm(*x, inv, p);
+                        spent += 1;
+                    }
+                }
+                outcome = Some(Cleared::Adopted);
+                break;
+            };
+            let piv = &self.m[rj];
+            for k in j..width {
+                if piv[k] != 0 {
+                    row[k] = sm(row[k], mm(a, piv[k], p), p);
+                    spent += 1;
+                }
+            }
+        }
+        let outcome = match outcome {
+            Some(o) => o,
+            None if row[c] != 0 => Cleared::Leads,
+            None => {
+                upto = c + 1;
+                Cleared::Cancelled
+            }
+        };
+        self.m[r] = row;
+        *muls += spent;
+        self.elim_muls += spent;
+        if let Some(lz) = self.lazy.as_mut() {
+            lz.busy[r] = false;
+            lz.upto[r] = upto;
+            if matches!(outcome, Cleared::Adopted) {
+                lz.used[r] = true;
+                lz.displaced.retain(|&x| x != r);
+            }
+        }
+        if matches!(outcome, Cleared::Adopted) {
+            self.pivot_row.insert(upto, r);
+            self.reduced += 1;
+        }
+        outcome
+    }
+
     /// `None` when column `c` is neither standard nor a pivot (a
-    /// monomial the matrix does not reduce at this degree).
+    /// monomial the matrix does not reduce at this degree), or — in
+    /// demand-driven mode — when no row can be brought to lead there.
     fn nf(&mut self, c: usize, muls: &mut u64) -> Option<Vec<u64>> {
         if let Some(v) = &self.memo[c] {
             return Some(v.clone());
@@ -1738,7 +2806,7 @@ impl<'a> NormalForms<'a> {
             self.memo[c] = Some(v.clone());
             return Some(v);
         }
-        let &r = self.pivot_row.get(&c)?;
+        let r = self.pivot(c, muls)?;
         let cols = self.m[r].len();
         for j in (c + 1)..cols {
             let a = self.m[r][j];
@@ -1762,6 +2830,58 @@ impl<'a> NormalForms<'a> {
     }
 }
 
+/// Grevlex-leading monomial of a sparse polynomial, if any.
+fn leading_monomial(f: &HashMap<[u8; 3], u64>) -> Option<[u8; 3]> {
+    f.iter()
+        .filter(|(_, &c)| c != 0)
+        .map(|(m, _)| *m)
+        .max_by(grevlex_cmp)
+}
+
+/// Eliminate among the three components so that their leading
+/// monomials are distinct (and of degree 4, generically); returns the
+/// new components in decreasing order of leading monomial and those
+/// leading monomials (`None` for a component that vanished).
+fn triangularise_leads(
+    comps: &[HashMap<[u8; 3], u64>; 3],
+    p: u64,
+    muls: &mut u64,
+) -> (Vec<HashMap<[u8; 3], u64>>, Vec<Option<[u8; 3]>>) {
+    let mut fs: Vec<HashMap<[u8; 3], u64>> = comps.to_vec();
+    for _round in 0..8 {
+        fs.sort_by(|a, b| match (leading_monomial(a), leading_monomial(b)) {
+            (Some(x), Some(y)) => grevlex_cmp(&y, &x),
+            (Some(_), None) => std::cmp::Ordering::Less,
+            (None, Some(_)) => std::cmp::Ordering::Greater,
+            (None, None) => std::cmp::Ordering::Equal,
+        });
+        let mut changed = false;
+        for i in 1..fs.len() {
+            let (Some(li), Some(lj)) = (leading_monomial(&fs[i]), leading_monomial(&fs[i - 1]))
+            else {
+                continue;
+            };
+            if li == lj {
+                // f_i ← f_i − (lc_i / lc_{i−1}) f_{i−1}.
+                let f = mm(fs[i][&li], inv_mod(fs[i - 1][&lj], p), p);
+                let prev = fs[i - 1].clone();
+                for (&m, &c) in &prev {
+                    let e = fs[i].entry(m).or_insert(0);
+                    *e = sm(*e, mm(f, c, p), p);
+                    *muls += 1;
+                }
+                fs[i].retain(|_, c| *c != 0);
+                changed = true;
+            }
+        }
+        if !changed {
+            break;
+        }
+    }
+    let leads = fs.iter().map(leading_monomial).collect();
+    (fs, leads)
+}
+
 /// Multiplication matrix of the variable `var` on the quotient:
 /// column `b` ↦ `NF(var · b)`, `None` when some product's normal form
 /// is unavailable at this degree.
@@ -1774,12 +2894,31 @@ fn mult_matrix(
     muls: &mut u64,
 ) -> Option<Vec<Vec<u64>>> {
     let dim = standard.len();
+    let debug = std::env::var_os("GAUDRY_DEBUG_SOLVE").is_some();
     let mut m = vec![vec![0u64; dim]; dim];
     for (bi, &bc) in standard.iter().enumerate() {
         let b = cols[bc];
         let shifted = [b[0] + var[0], b[1] + var[1], b[2] + var[2]];
-        let &sc = col_index.get(&shifted)?;
-        let nf = nfs.nf(sc, muls)?;
+        let Some(&sc) = col_index.get(&shifted) else {
+            if debug {
+                eprintln!(
+                    "    mult_matrix: {shifted:?} (deg {}) is not a column",
+                    shifted[0] + shifted[1] + shifted[2]
+                );
+            }
+            return None;
+        };
+        let Some(nf) = nfs.nf(sc, muls) else {
+            if debug {
+                eprintln!(
+                    "    mult_matrix: no normal form for {shifted:?} (deg {}), from standard \
+                     {b:?} (deg {})",
+                    shifted[0] + shifted[1] + shifted[2],
+                    b[0] + b[1] + b[2]
+                );
+            }
+            return None;
+        };
         for (ri, &val) in nf.iter().enumerate() {
             m[ri][bi] = val;
         }
@@ -1795,7 +2934,7 @@ fn mult_matrix(
 /// functionals that are simultaneous eigenvectors.  Vectors of an
 /// eigenvalue whose kernel is still degenerate are returned as they
 /// are (for a further split by the next variable).
-fn split_eigenspace(
+pub(crate) fn split_eigenspace(
     w: &[Vec<u64>],
     mv: &[Vec<u64>],
     p: u64,
@@ -1895,6 +3034,17 @@ pub fn subspace_triple_oracle_groebner(
         stats.fp_muls += muls;
         return decs;
     };
+    settle_triple_signs(inst, base, r, triples, found)
+}
+
+fn settle_triple_signs(
+    inst: &Instance3,
+    base: &SubspaceBase,
+    r: &Pt3,
+    triples: Vec<[u64; 3]>,
+    mut found: Vec<Vec<(usize, i64)>>,
+) -> Vec<Vec<(usize, i64)>> {
+    let curve = &inst.curve;
     for [x1, x2, x3] in triples {
         let idx: Option<Vec<usize>> = [x1, x2, x3]
             .iter()
@@ -1949,11 +3099,15 @@ pub struct GaudryReport {
     pub relations_independent: u64,
     pub rank: usize,
     pub solved: bool,
+    /// Candidate logarithm, accepted only after independent group replay.
+    pub recovered_scalar: Option<u64>,
     pub correct: Option<bool>,
     /// Affine additions in `E(F_{p³})` (sampling, neighbours, verification).
     pub group_ops: u64,
     /// `F_p` multiplications inside the pair tests.
     pub oracle_fp_muls: u64,
+    /// Field multiplications spent lifting points for cofactor shifts.
+    pub torsion_lift_fp_muls: u64,
     /// `F_p` multiplications per affine addition, measured.
     pub fp_muls_per_add: f64,
     /// `group_ops + oracle_fp_muls / fp_muls_per_add`.
@@ -1971,6 +3125,1149 @@ pub struct GaudryReport {
     pub solve_stats: SolveStats,
     pub cross_checked: u64,
     pub cross_check_mismatches: u64,
+    /// Linear algebra: `"dense"` (incremental elimination) or
+    /// `"wiedemann"`; multiplications modulo `n` it performed; the
+    /// number of unknowns and rows it was given; the mean row weight
+    /// of those rows; solve attempts (Wiedemann retries with more rows).
+    pub la_mode: String,
+    pub la_ops: u64,
+    /// Relations the merge-level cap discarded: residuals paid for and
+    /// thrown away, which is what the cap costs.
+    pub lp_abandoned: u64,
+    /// Mean pivot reductions a surviving relation went through.
+    pub lp_mean_merge_depth: f64,
+    /// The cap in force, echoed so a row states its own configuration.
+    pub lp_max_merge_level: u8,
+    /// Multiplications the **eliminator** spent merging pivots, separated
+    /// from the solve.  A merge-level cap trades one against the other --
+    /// it makes the matrix sparser and the eliminator busier -- so lumping
+    /// them in `la_ops` hides which way the trade went.
+    pub lp_merge_ops: u64,
+    pub la_unknowns: usize,
+    pub la_rows: usize,
+    pub la_avg_weight: f64,
+    pub la_attempts: u64,
+    /// Relations dropped by the filtering step (singleton columns and
+    /// the surplus above square).
+    pub la_filtered_out: usize,
+    /// `F_p`-multiplication equivalents charged per multiplication
+    /// modulo `n` (`n ≈ p³`: schoolbook, `9`).
+    pub la_fp_equiv: f64,
+    /// Large primes: the small base `|F'|` (`= |F|` when unused), the
+    /// maximum number of large primes accepted per relation, the
+    /// decompositions by number of large primes (`0, 1, 2, 3, ≥ 4`), and
+    /// the full relations produced by eliminating large primes.
+    pub small_base: usize,
+    pub max_large_primes: u8,
+    pub lp_histogram: [u64; 5],
+    pub lp_full_relations: u64,
+    /// Present only for the explicit protected-target comparison entry point.
+    /// Legacy serialization and counters are left unchanged for replay.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lp_backend: Option<LargePrimeBackend>,
+    /// Graph constructor (including primality) and feed events. These semantic
+    /// counts are not an instruction count or a fully priced native budget.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lp_graph_work: Option<pencil_symbolic_graph::meter::Snapshot>,
+    /// BLAKE3 of the factor base and every admitted projected relation, in
+    /// input order. Protected backends hash the same bytes; legacy runs do
+    /// not perform this additional diagnostic work.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lp_input_digest: Option<String>,
+    /// Hash input bytes (not a count of native hash instructions).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lp_input_hash_bytes: Option<u64>,
+    /// Present only for the symmetric S3 oracle variants. Fallback group
+    /// additions remain included in `group_ops`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub symmetric_pair_stats: Option<SymmetricPairStats>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub residual_sampler: Option<ResidualSampler3>,
+    /// Jump table and start-point construction, also retained in group_ops.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sampler_setup_group_ops: Option<u64>,
+    /// Group operations constructing sampled residuals, excluding setup.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sampling_group_ops: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sampler_restarts: Option<u64>,
+    /// Diagnostic only: repetition of x among decomposable residuals. This
+    /// stores no scalar coefficients and never supplies a recovery equation.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub relation_point_stats: Option<RelationPointStats>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub s4_f4_stats: Option<S4F4Stats>,
+    /// Present only for the cycle harvester: its extra counters.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub harvest: Option<HarvestStats>,
+    /// Present only when a non-default large-prime path ran.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lp_variant: Option<String>,
+    /// Only with [`GaudryOptions::capture_relations`]; never serialized.
+    #[serde(skip)]
+    pub captured_relations: Option<Vec<SparseRel>>,
+}
+
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct RelationPointStats {
+    pub decomposed_residuals: u64,
+    pub distinct_abscissae: u64,
+    pub repeated_abscissae: u64,
+    pub first_repeat_residual: Option<u64>,
+}
+
+/// Auxiliary-column elimination for the protected-target comparison path.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LargePrimeBackend {
+    Pivot,
+    SymbolicGraph,
+}
+
+/// Residual construction for the explicit protected comparison API.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+pub enum ResidualSampler3 {
+    #[serde(rename = "fresh")]
+    FreshScalar,
+    #[serde(rename = "r-adding")]
+    RAdding32,
+    /// Same sampler with epochs up to ceil(sqrt(n)), capped at one million.
+    #[serde(rename = "r-adding-long")]
+    RAddingLong,
+}
+
+/// Options of a Gaudry-style run; see [`run_gaudry_opts`].
+#[derive(Clone, Debug, Serialize)]
+pub struct GaudryOptions {
+    pub max_residuals: u64,
+    /// Cofactor of the prime-order target subgroup. Relations are projected
+    /// through multiplication by this value before linear algebra.
+    pub cofactor: u64,
+    pub solver: Solver,
+    /// Run the other oracle on every residual and count disagreements.
+    pub cross_check: bool,
+    /// Solve the relation system by sequential Wiedemann on a square
+    /// selection of rows instead of incremental dense elimination.
+    pub sparse_la: bool,
+    /// Size of the small factor base `F'` (the first `small_base`
+    /// points of the base); `0` means the whole base and no large
+    /// primes.
+    pub small_base: usize,
+    /// Decompositions with more large primes than this are discarded.
+    pub max_large_primes: u8,
+    /// **Merge-level cap.**  A relation is abandoned once it has been
+    /// reduced against this many stored pivots, instead of being chained
+    /// until every large prime cancels.  `0` means no cap, which is what
+    /// this module did before it was measured and what section 11.7 of
+    /// `research/notes/index-calculus/RESEARCH_RESIDUAL_WALKS.md` records
+    /// as its loose end: chaining merges the pivots' columns in, so row
+    /// weight grows with `n` and the linear algebra measures `n^{0.56}`
+    /// against its own `4/9`.  Capping holds the weight down and pays for
+    /// it in discarded residuals; which side of that trade wins is
+    /// [`GaudryReport::lp_abandoned`] against the fitted exponent.
+    pub max_merge_level: u8,
+    /// Points per decomposition: 3 (Gaudry's `m = n`, the default) or 4
+    /// (one more summand, [`subspace_quad_oracle`]; meet-in-the-middle only).
+    /// With `arity = 4` a relation can carry up to four large primes.
+    pub arity: u8,
+    /// How partial relations become full rows; see [`Harvester`].  Absent
+    /// from the serialised options in the default (eliminator) mode, so
+    /// every record written before the harvester existed is unchanged.
+    #[serde(skip_serializing_if = "Harvester::is_default")]
+    pub harvester: Harvester,
+    /// Keep a copy of every relation offered to the large-prime
+    /// eliminator (before reduction) in [`GaudryReport::captured_relations`],
+    /// so graph tools can be run on the real stream.  Off by default; not
+    /// serialized when off, so existing reports are unchanged.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub capture_relations: bool,
+}
+
+impl Default for GaudryOptions {
+    fn default() -> Self {
+        GaudryOptions {
+            max_residuals: 1_000_000,
+            cofactor: 1,
+            solver: Solver::MeetInTheMiddle,
+            cross_check: false,
+            sparse_la: false,
+            small_base: 0,
+            max_large_primes: 0,
+            max_merge_level: 0,
+            arity: 3,
+            harvester: Harvester::Eliminator,
+            capture_relations: false,
+        }
+    }
+}
+
+/// A relation as a sparse row: `Σ coeff · x_col ≡ rhs (mod n)`.
+#[derive(Clone, Debug, Serialize)]
+pub struct SparseRel {
+    pub cols: Vec<(usize, u64)>,
+    pub rhs: u64,
+}
+
+impl SparseRel {
+    /// `self − f · other`, columns merged; counts the multiplications.
+    fn sub_scaled(&self, f: u64, other: &SparseRel, n: u64, ops: &mut u64) -> SparseRel {
+        let mut acc: HashMap<usize, u64> = self.cols.iter().copied().collect();
+        for &(c, v) in &other.cols {
+            let e = acc.entry(c).or_insert(0);
+            *e = (*e + n - mm(f, v, n)) % n;
+            *ops += 1;
+        }
+        let mut cols: Vec<(usize, u64)> = acc.into_iter().filter(|&(_, v)| v != 0).collect();
+        cols.sort_unstable();
+        *ops += 1;
+        SparseRel {
+            cols,
+            rhs: (self.rhs + n - mm(f, other.rhs, n)) % n,
+        }
+    }
+}
+
+/// Structured elimination of large-prime columns (columns `≥ small`):
+/// each large prime gets at most one pivot relation; a new relation is
+/// reduced by the pivots of its large primes until either none is
+/// left (a full relation over the small base, returned) or one is
+/// left without a pivot (the relation becomes that prime's pivot).
+/// Pivots only ever contain primes that had no pivot when they were
+/// stored, so reduction terminates.  This is the graph method of the
+/// double-large-prime variation with arbitrary coefficients.
+pub struct LargePrimeEliminator {
+    small: usize,
+    n: u64,
+    pivots: HashMap<usize, SparseRel>,
+    /// Abandon a relation after this many pivot reductions; `0` is no cap.
+    max_merge_level: u8,
+    /// Relations discarded by the cap: residuals paid for and thrown away,
+    /// which is exactly what the cap costs.
+    pub abandoned: u64,
+    /// Merge depth summed over relations that survived, and how many did,
+    /// so the realised depth can be reported rather than assumed.
+    pub depth_sum: u64,
+    pub depth_count: u64,
+}
+
+impl LargePrimeEliminator {
+    pub fn new(small: usize, n: u64) -> Self {
+        Self::with_cap(small, n, 0)
+    }
+
+    pub fn with_cap(small: usize, n: u64, max_merge_level: u8) -> Self {
+        LargePrimeEliminator {
+            small,
+            n,
+            pivots: HashMap::new(),
+            max_merge_level,
+            abandoned: 0,
+            depth_sum: 0,
+            depth_count: 0,
+        }
+    }
+
+    pub fn feed(&mut self, mut rel: SparseRel, ops: &mut u64) -> Option<SparseRel> {
+        let mut depth = 0u8;
+        loop {
+            let lp: Vec<(usize, u64)> = rel
+                .cols
+                .iter()
+                .copied()
+                .filter(|&(c, _)| c >= self.small)
+                .collect();
+            if lp.is_empty() {
+                self.depth_sum += u64::from(depth);
+                self.depth_count += 1;
+                return Some(rel);
+            }
+            // The cap.  Uncapped, this loop chains until every large prime
+            // cancels, and each reduction merges a pivot's columns in; that
+            // unbounded chaining is the fill-in section 11.7 measures.  Past
+            // the cap the relation is dropped rather than densified -- it is
+            // not stored as a pivot either, since a capped relation is not a
+            // reduced one and would seed the same growth from a new column.
+            if self.max_merge_level != 0 && depth >= self.max_merge_level {
+                self.abandoned += 1;
+                return None;
+            }
+            let Some(&(c, v)) = lp.iter().find(|(c, _)| self.pivots.contains_key(c)) else {
+                // No pivot for any of its large primes: store under one.
+                let (c, v) = lp[0];
+                let inv = inv_mod(v, self.n);
+                *ops += rel.cols.len() as u64 + 1;
+                let cols = rel
+                    .cols
+                    .iter()
+                    .map(|&(cc, vv)| (cc, mm(vv, inv, self.n)))
+                    .collect();
+                let rhs = mm(rel.rhs, inv, self.n);
+                self.pivots.insert(c, SparseRel { cols, rhs });
+                return None;
+            };
+            let piv = self.pivots[&c].clone();
+            rel = rel.sub_scaled(v, &piv, self.n, ops);
+            depth += 1;
+        }
+    }
+
+    /// Mean number of pivot reductions a surviving relation went through.
+    pub fn mean_merge_depth(&self) -> f64 {
+        if self.depth_count == 0 {
+            0.0
+        } else {
+            self.depth_sum as f64 / self.depth_count as f64
+        }
+    }
+
+    /// Number of unresolved large-prime columns currently represented by
+    /// pivot relations.  Exposed for experiment accounting only.
+    pub fn pivot_count(&self) -> usize {
+        self.pivots.len()
+    }
+}
+
+/// Which structure turns partial relations (decompositions carrying large
+/// primes) into full rows over the small base.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Default)]
+pub enum Harvester {
+    /// [`LargePrimeEliminator`]: one pivot per large prime, chained merges
+    /// (the behaviour of every run before the harvester existed).
+    #[default]
+    Eliminator,
+    /// [`GainForestHarvester`]: cycles of the large-prime graph.
+    Cycles,
+}
+
+impl Harvester {
+    fn is_default(&self) -> bool {
+        *self == Harvester::Eliminator
+    }
+}
+
+/// Counters of a [`GainForestHarvester`] run, reported beside the
+/// eliminator's own counters.
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct HarvestStats {
+    /// Decompositions accepted, by number of large primes (0, 1, 2, 3).
+    pub accepted: [u64; 4],
+    /// Full rows that came straight from decompositions with no large prime.
+    pub mu_direct: u64,
+    /// Rows harvested from cycles / pinned components, as fed to the linear
+    /// algebra before the stop (`mu` of the plan, the cycle-derived part).
+    pub mu_harvested: u64,
+    /// Harvested rows by origin: a balanced cycle in a free component
+    /// (large primes cancelled), or a component attached to the sink.
+    pub rows_balanced: u64,
+    pub rows_pinned: u64,
+    /// Rows the harvester emitted (may exceed the rows fed if the run
+    /// stopped inside a burst).
+    pub rows_emitted: u64,
+    /// Unbalanced cycles / one-large-prime edges that attached a component
+    /// to the sink (no row), and unions of two free components.
+    pub pins: u64,
+    pub unions: u64,
+    /// 3-edges: accepted, reduced on arrival (two of three primes already in
+    /// a common root or the sink), peeled later out of the buffer, and still
+    /// buffered at the end.
+    pub three_edges_accepted: u64,
+    pub three_edges_on_arrival: u64,
+    pub three_edges_peeled: u64,
+    pub three_edges_left: u64,
+    /// Vertices (large primes) touched; components not attached to the sink;
+    /// vertices whose component is attached to the sink.
+    pub vertices: u64,
+    pub components_free: u64,
+    pub vertices_pinned: u64,
+    /// Mean number of distinct relations a harvested row was derived from
+    /// (the cycle length analogue: tree paths to the roots plus the closing
+    /// relation, shared parts counted once).
+    pub mean_cycle_len: f64,
+    /// Rows whose small-base part vanished with a nonzero right-hand side
+    /// (an inconsistency; must stay 0).
+    pub inconsistent: u64,
+    /// Equations that reduced to `0 = 0` (dependent; not rows).
+    pub rows_null: u64,
+    /// Mean weight of the harvested rows.
+    pub mean_row_weight: f64,
+    #[serde(skip)]
+    cycle_len_sum: u64,
+    #[serde(skip)]
+    row_weight_sum: u64,
+}
+
+#[derive(Clone, Debug, Default)]
+struct Aff {
+    /// `Σ coeff · x_col` over small-base columns (including `d`).
+    cols: Vec<(usize, u64)>,
+    k: u64,
+    /// Ids of the relations this expression was derived from.
+    rels: Vec<u32>,
+}
+
+#[derive(Clone, Debug)]
+struct HNode {
+    /// Itself for a free root, [`HSINK`] for a component attached to the
+    /// sink, otherwise the parent vertex.
+    parent: usize,
+    /// `x_v = g · x_parent + e`.
+    g: u64,
+    e: Aff,
+    size: u32,
+    touched: bool,
+}
+
+const HSINK: usize = usize::MAX;
+
+#[derive(Clone, Debug)]
+struct HEq {
+    /// `Σ coef · x_vertex + Σ s_c x_c ≡ rhs`.
+    vars: Vec<(usize, u64)>,
+    s: Vec<(usize, u64)>,
+    rhs: u64,
+    rels: Vec<u32>,
+}
+
+/// Sorted union of two sorted id lists.
+fn union_sorted(a: &[u32], b: &[u32]) -> Vec<u32> {
+    let mut out = Vec::with_capacity(a.len() + b.len());
+    let (mut i, mut j) = (0, 0);
+    while i < a.len() || j < b.len() {
+        if j >= b.len() || (i < a.len() && a[i] < b[j]) {
+            out.push(a[i]);
+            i += 1;
+        } else if i >= a.len() || b[j] < a[i] {
+            out.push(b[j]);
+            j += 1;
+        } else {
+            out.push(a[i]);
+            i += 1;
+            j += 1;
+        }
+    }
+    out
+}
+
+/// `dst + c · src`, both sorted by column; zero entries dropped; one
+/// multiplication charged per entry of `src`.
+fn merge_scaled(
+    dst: &[(usize, u64)],
+    c: u64,
+    src: &[(usize, u64)],
+    n: u64,
+    ops: &mut u64,
+) -> Vec<(usize, u64)> {
+    let mut out = Vec::with_capacity(dst.len() + src.len());
+    let (mut i, mut j) = (0, 0);
+    while i < dst.len() || j < src.len() {
+        let take_dst = j >= src.len() || (i < dst.len() && dst[i].0 < src[j].0);
+        let take_src = i >= dst.len() || (j < src.len() && src[j].0 < dst[i].0);
+        if take_dst {
+            out.push(dst[i]);
+            i += 1;
+        } else if take_src {
+            *ops += 1;
+            let v = mm(c, src[j].1, n);
+            if v != 0 {
+                out.push((src[j].0, v));
+            }
+            j += 1;
+        } else {
+            *ops += 1;
+            let v = am(dst[i].1, mm(c, src[j].1, n), n);
+            if v != 0 {
+                out.push((dst[i].0, v));
+            }
+            i += 1;
+            j += 1;
+        }
+    }
+    out
+}
+
+/// **Gain-forest cycle harvester.**  Vertices are the large primes (base
+/// columns `> small`; the `d` column at index `small` is a small-base
+/// unknown) plus an implicit sink.  Each vertex keeps a parent and an affine
+/// map over `Z/nZ` so that `x_v = g_v · x_root + (combination of small-base
+/// columns) + const`; a root attached to the sink is pinned (`x_root` known).
+/// A relation with `k` large primes is an equation in those vertices:
+/// substituting every vertex by its root leaves an equation in at most `k`
+/// distinct free roots.  With none it is a full row (a balanced cycle, or a
+/// cycle inside a pinned component); with one the root is pinned; with two
+/// the components are joined; with three (a 3-edge of the hypergraph) the
+/// equation stays buffered until peeling reduces it.  Every accepted equation
+/// is used exactly once, so rows emitted `=` equations accepted `−` joins
+/// `−` pins `−` still buffered (the frame-matroid count).
+pub struct GainForestHarvester {
+    small: usize,
+    n: u64,
+    nodes: Vec<HNode>,
+    buffer: Vec<Option<HEq>>,
+    regs: Vec<Vec<usize>>,
+    watch: HashMap<usize, Vec<usize>>,
+    queue: Vec<usize>,
+    next_id: u32,
+    out: Vec<SparseRel>,
+    pub stats: HarvestStats,
+}
+
+impl GainForestHarvester {
+    /// `ncols` is one more than the largest column index that may occur.
+    pub fn new(small: usize, n: u64, ncols: usize) -> Self {
+        let nodes = (0..ncols)
+            .map(|i| HNode {
+                parent: i,
+                g: 1,
+                e: Aff::default(),
+                size: 1,
+                touched: false,
+            })
+            .collect();
+        GainForestHarvester {
+            small,
+            n,
+            nodes,
+            buffer: Vec::new(),
+            regs: Vec::new(),
+            watch: HashMap::new(),
+            queue: Vec::new(),
+            next_id: 0,
+            out: Vec::new(),
+            stats: HarvestStats::default(),
+        }
+    }
+
+    /// Root of `v`; afterwards `v`'s own map is relative to that root
+    /// (`HSINK` for a pinned component, with `g = 0`).
+    fn find(&mut self, v: usize, ops: &mut u64) -> usize {
+        let p = self.nodes[v].parent;
+        if p == v || p == HSINK {
+            return p;
+        }
+        let r = self.find(p, ops);
+        if r == p {
+            return r;
+        }
+        // p is attached to r (a root or the sink): compose.
+        let (gp, ep) = (self.nodes[p].g, self.nodes[p].e.clone());
+        let gv = self.nodes[v].g;
+        let n = self.n;
+        let node = &mut self.nodes[v];
+        node.e.cols = merge_scaled(&node.e.cols, gv, &ep.cols, n, ops);
+        node.e.k = am(node.e.k, mm(gv, ep.k, n), n);
+        node.e.rels = union_sorted(&node.e.rels, &ep.rels);
+        node.g = mm(gv, gp, n);
+        node.parent = r;
+        *ops += 2;
+        r
+    }
+
+    /// Substitute every vertex of `eq` by its root.  Returns the free roots
+    /// with nonzero coefficient, the small-base part, the right-hand side,
+    /// the relations composed, and whether any vertex had a free root.
+    #[allow(clippy::type_complexity)]
+    fn reduce(
+        &mut self,
+        eq: &HEq,
+        ops: &mut u64,
+    ) -> (Vec<(usize, u64)>, Vec<(usize, u64)>, u64, Vec<u32>, bool) {
+        let n = self.n;
+        let mut s = eq.s.clone();
+        let mut rhs = eq.rhs;
+        let mut rels = eq.rels.clone();
+        let mut roots: Vec<(usize, u64)> = Vec::new();
+        let mut saw_free = false;
+        for &(v, c) in &eq.vars {
+            let r = self.find(v, ops);
+            let (g, e) = if r == v {
+                (1, Aff::default())
+            } else {
+                (self.nodes[v].g, self.nodes[v].e.clone())
+            };
+            if r != HSINK {
+                saw_free = true;
+                let a = mm(c, g, n);
+                *ops += 1;
+                if let Some(x) = roots.iter_mut().find(|x| x.0 == r) {
+                    x.1 = am(x.1, a, n);
+                } else {
+                    roots.push((r, a));
+                }
+            }
+            s = merge_scaled(&s, c, &e.cols, n, ops);
+            rhs = sm(rhs, mm(c, e.k, n), n);
+            *ops += 1;
+            rels = union_sorted(&rels, &e.rels);
+        }
+        roots.retain(|x| x.1 != 0);
+        (roots, s, rhs, rels, saw_free)
+    }
+
+    fn wake(&mut self, r: usize) {
+        if let Some(list) = self.watch.remove(&r) {
+            self.queue.extend(list);
+        }
+    }
+
+    /// Apply a reduced equation with at most two free roots.
+    fn apply(
+        &mut self,
+        roots: Vec<(usize, u64)>,
+        s: Vec<(usize, u64)>,
+        rhs: u64,
+        rels: Vec<u32>,
+        saw_free: bool,
+        ops: &mut u64,
+    ) {
+        let n = self.n;
+        match roots.len() {
+            0 => {
+                if s.is_empty() {
+                    if rhs != 0 {
+                        self.stats.inconsistent += 1;
+                    } else {
+                        self.stats.rows_null += 1;
+                    }
+                    return;
+                }
+                self.stats.rows_emitted += 1;
+                if saw_free {
+                    self.stats.rows_balanced += 1;
+                } else {
+                    self.stats.rows_pinned += 1;
+                }
+                self.stats.cycle_len_sum += rels.len() as u64;
+                self.stats.row_weight_sum += s.len() as u64;
+                self.out.push(SparseRel { cols: s, rhs });
+            }
+            1 => {
+                // x_r = A^{-1} (rhs - s·x): pin the component to the sink.
+                let (r, a) = roots[0];
+                let inv = inv_mod(a, n);
+                let neg = n - inv;
+                let cols: Vec<(usize, u64)> = s
+                    .iter()
+                    .map(|&(c, v)| (c, mm(neg, v, n)))
+                    .filter(|x| x.1 != 0)
+                    .collect();
+                *ops += s.len() as u64 + 1;
+                let node = &mut self.nodes[r];
+                node.parent = HSINK;
+                node.g = 0;
+                node.e = Aff {
+                    cols,
+                    k: mm(inv, rhs, n),
+                    rels,
+                };
+                self.stats.pins += 1;
+                self.wake(r);
+            }
+            _ => {
+                // Two free roots: solve for the smaller one.
+                let (mut ra, mut aa) = roots[0];
+                let (mut rb, mut ab) = roots[1];
+                if self.nodes[ra].size > self.nodes[rb].size {
+                    std::mem::swap(&mut ra, &mut rb);
+                    std::mem::swap(&mut aa, &mut ab);
+                }
+                // A_a x_ra + A_b x_rb + s·x = rhs.
+                let inv = inv_mod(aa, n);
+                let neg = n - inv;
+                let cols: Vec<(usize, u64)> = s
+                    .iter()
+                    .map(|&(c, v)| (c, mm(neg, v, n)))
+                    .filter(|x| x.1 != 0)
+                    .collect();
+                *ops += s.len() as u64 + 3;
+                let size_a = self.nodes[ra].size;
+                let node = &mut self.nodes[ra];
+                node.parent = rb;
+                node.g = mm(neg, ab, n);
+                node.e = Aff {
+                    cols,
+                    k: mm(inv, rhs, n),
+                    rels,
+                };
+                self.nodes[rb].size += size_a;
+                self.stats.unions += 1;
+                self.wake(ra);
+            }
+        }
+    }
+
+    /// Handle one equation; a 3-edge that cannot be reduced is buffered.
+    fn process(&mut self, eq: HEq, arrival: bool, ops: &mut u64) {
+        let (roots, s, rhs, rels, saw_free) = self.reduce(&eq, ops);
+        if roots.len() <= 2 {
+            if eq.vars.len() == 3 && arrival {
+                self.stats.three_edges_on_arrival += 1;
+            }
+            self.apply(roots, s, rhs, rels, saw_free, ops);
+        } else {
+            let id = self.buffer.len();
+            let regs: Vec<usize> = roots.iter().map(|x| x.0).collect();
+            for &r in &regs {
+                self.watch.entry(r).or_default().push(id);
+            }
+            self.regs.push(regs);
+            self.buffer.push(Some(HEq {
+                vars: roots,
+                s,
+                rhs,
+                rels,
+            }));
+        }
+    }
+
+    fn drain(&mut self, ops: &mut u64) {
+        while let Some(id) = self.queue.pop() {
+            let Some(eq) = self.buffer[id].take() else {
+                continue;
+            };
+            let (roots, s, rhs, rels, saw_free) = self.reduce(&eq, ops);
+            if roots.len() <= 2 {
+                self.stats.three_edges_peeled += 1;
+                self.apply(roots, s, rhs, rels, saw_free, ops);
+            } else {
+                let new_roots: Vec<usize> = roots.iter().map(|x| x.0).collect();
+                for &r in &new_roots {
+                    if !self.regs[id].contains(&r) {
+                        self.watch.entry(r).or_default().push(id);
+                    }
+                }
+                self.regs[id] = new_roots;
+                self.buffer[id] = Some(HEq {
+                    vars: roots,
+                    s,
+                    rhs,
+                    rels,
+                });
+            }
+        }
+    }
+
+    /// Feed one relation (`Σ coeff · x_col ≡ rhs`, columns sorted); returns
+    /// the full rows it released (zero or more: a closed cycle can free
+    /// buffered 3-edges).
+    pub fn feed(&mut self, rel: SparseRel, ops: &mut u64) -> Vec<SparseRel> {
+        let mut vars = Vec::new();
+        let mut s = Vec::new();
+        for &(c, v) in &rel.cols {
+            if c > self.small {
+                vars.push((c, v));
+            } else {
+                s.push((c, v));
+            }
+        }
+        let k = vars.len().min(3);
+        self.stats.accepted[k] += 1;
+        self.next_id += 1;
+        if vars.is_empty() {
+            return vec![rel];
+        }
+        if vars.len() == 3 {
+            self.stats.three_edges_accepted += 1;
+        }
+        for &(c, _) in &vars {
+            if !self.nodes[c].touched {
+                self.nodes[c].touched = true;
+                self.stats.vertices += 1;
+            }
+        }
+        self.process(
+            HEq {
+                vars,
+                s,
+                rhs: rel.rhs,
+                rels: vec![self.next_id],
+            },
+            true,
+            ops,
+        );
+        self.drain(ops);
+        std::mem::take(&mut self.out)
+    }
+
+    /// Fill the end-of-run counters and return the statistics.
+    pub fn finish(&mut self) -> HarvestStats {
+        let mut dummy = 0u64;
+        let mut free = 0u64;
+        let mut pinned = 0u64;
+        for v in 0..self.nodes.len() {
+            if !self.nodes[v].touched {
+                continue;
+            }
+            let r = self.find(v, &mut dummy);
+            if r == v {
+                free += 1;
+            } else if r == HSINK {
+                pinned += 1;
+            }
+        }
+        self.stats.components_free = free;
+        self.stats.vertices_pinned = pinned;
+        self.stats.three_edges_left = self.buffer.iter().filter(|b| b.is_some()).count() as u64;
+        let m = self.stats.rows_emitted.max(1) as f64;
+        self.stats.mean_cycle_len = self.stats.cycle_len_sum as f64 / m;
+        self.stats.mean_row_weight = self.stats.row_weight_sum as f64 / m;
+        self.stats.clone()
+    }
+}
+
+/// Berlekamp–Massey over `Z/n` (`n` prime): the shortest linear
+/// recurrence `Σ_{j=0}^{L} c_j s_{i−j} = 0` (`c_0 = 1`) satisfied by
+/// the sequence; returns `c`.
+fn berlekamp_massey_u64(seq: &[u64], n: u64, ops: &mut u64) -> Vec<u64> {
+    use super::jv_bitops::words;
+    let mut c = vec![1u64];
+    let mut b = vec![1u64];
+    let mut l = 0usize;
+    let mut m = 1usize;
+    let mut bb = 1u64;
+    for i in 0..seq.len() {
+        words(1); // sequence scan
+        let mut d = seq[i];
+        for j in 1..=l {
+            words(1); // coefficient-bound comparison
+            if j < c.len() {
+                words(2); // recurrence coefficient and sequence entry
+                d = am(d, mm(c[j], seq[i - j], n), n);
+                *ops += 1;
+            }
+        }
+        words(1); // discrepancy zero test
+        if d == 0 {
+            m += 1;
+            continue;
+        }
+        let coef = mm(d, inv_mod(bb, n), n);
+        let t = c.clone();
+        words(1); // polynomial-length comparison
+        if c.len() < b.len() + m {
+            c.resize(b.len() + m, 0);
+        }
+        for j in 0..b.len() {
+            words(2); // old and shifted recurrence coefficients
+            c[j + m] = sm(c[j + m], mm(coef, b[j], n), n);
+            *ops += 1;
+        }
+        words(1); // recurrence-span comparison
+        if 2 * l <= i {
+            l = i + 1 - l;
+            b = t;
+            bb = d;
+            m = 1;
+        } else {
+            m += 1;
+        }
+    }
+    c.truncate(l + 1);
+    c
+}
+
+/// Data comparisons of the solver's final answer check. Allocation, copies
+/// and loop bookkeeping are outside this scan convention.
+fn equal_solver_words(left: &[u64], right: &[u64]) -> bool {
+    super::jv_bitops::words(1);
+    if left.len() != right.len() {
+        return false;
+    }
+    left.iter().zip(right).all(|(a, b)| {
+        super::jv_bitops::words(1);
+        a == b
+    })
+}
+
+/// A square, singleton-free selection of relations: which relations
+/// (`rows`) and which columns (`columns`) it spans.
+pub struct SquareCore {
+    pub rows: Vec<usize>,
+    pub columns: Vec<bool>,
+}
+
+/// Filtering, as every sieve pipeline does it between relation
+/// collection and the logarithm solve (compare
+/// [`super::koblitz_sparse_la::filter_relations`]): a column of weight
+/// one determines nothing, so its relation is dropped, which may
+/// create new singletons; then the surplus above square is trimmed,
+/// dropping the relation that creates the fewest new singletons and
+/// re-filtering.  `keep` (the `d` column) is never treated as a
+/// singleton.  `None` when the relations left do not cover their own
+/// columns — collect more.
+pub fn square_core(rels: &[SparseRel], keep: usize) -> Option<SquareCore> {
+    let ncols = rels
+        .iter()
+        .flat_map(|r| r.cols.iter().map(|&(c, _)| c + 1))
+        .max()
+        .unwrap_or(0)
+        .max(keep + 1);
+    let mut alive: Vec<bool> = vec![true; rels.len()];
+    let weights = |alive: &[bool]| -> Vec<usize> {
+        let mut w = vec![0usize; ncols];
+        for (i, r) in rels.iter().enumerate() {
+            if alive[i] {
+                for &(c, _) in &r.cols {
+                    w[c] += 1;
+                }
+            }
+        }
+        w
+    };
+    loop {
+        // Singleton elimination to a fixed point.
+        loop {
+            let w = weights(&alive);
+            let mut dropped = false;
+            for (i, r) in rels.iter().enumerate() {
+                if alive[i] && r.cols.iter().any(|&(c, _)| c != keep && w[c] == 1) {
+                    alive[i] = false;
+                    dropped = true;
+                }
+            }
+            if !dropped {
+                break;
+            }
+        }
+        let w = weights(&alive);
+        let n_rows = alive.iter().filter(|&&a| a).count();
+        let n_cols = w.iter().filter(|&&x| x > 0).count();
+        if n_rows == 0 || w[keep] == 0 {
+            return None;
+        }
+        if n_rows == n_cols {
+            return Some(SquareCore {
+                rows: (0..rels.len()).filter(|&i| alive[i]).collect(),
+                columns: (0..ncols).map(|c| w[c] > 0).collect(),
+            });
+        }
+        if n_rows < n_cols {
+            return None;
+        }
+        // Surplus: drop the relation touching the fewest weight-2
+        // columns, so the fewest new singletons appear.
+        let victim = (0..rels.len()).filter(|&i| alive[i]).min_by_key(|&i| {
+            rels[i]
+                .cols
+                .iter()
+                .filter(|&&(c, _)| c != keep && w[c] == 2)
+                .count()
+        })?;
+        alive[victim] = false;
+    }
+}
+
+/// Sequential Wiedemann for `A x = b` with `A` the square sparse
+/// matrix whose rows are `rows` (rhs inside each row), `ncols`
+/// unknowns.  Returns `x` verified against every row, or `None` when
+/// the minimal polynomial found has a zero constant term (singular
+/// selection, or an unlucky projection after the retries).
+pub fn wiedemann_u64(
+    rows: &[SparseRel],
+    ncols: usize,
+    n: u64,
+    rng: &mut StdRng,
+    ops: &mut u64,
+) -> Option<Vec<u64>> {
+    use super::jv_bitops::words;
+    assert_eq!(rows.len(), ncols);
+    // Only instrumentation computes this aggregate. Each mat-vec consumes
+    // every sparse entry and indexes its vector once, with no skipped terms.
+    let mat_words = if super::jv_bitops::enabled() {
+        2 * rows.iter().map(|r| r.cols.len() as u64).sum::<u64>()
+    } else {
+        0
+    };
+    let mat_vec = |v: &[u64], ops: &mut u64| -> Vec<u64> {
+        words(mat_words);
+        rows.iter()
+            .map(|r| {
+                let mut acc = 0u64;
+                for &(c, a) in &r.cols {
+                    acc = am(acc, mm(a, v[c], n), n);
+                }
+                *ops += r.cols.len() as u64;
+                acc
+            })
+            .collect()
+    };
+    let b: Vec<u64> = rows.iter().map(|r| r.rhs).collect();
+    words(rows.len() as u64); // RHS scan
+    for _attempt in 0..3 {
+        let u: Vec<u64> = (0..ncols)
+            .map(|_| super::jv_bitops::uniform_mod_u64(rng, 0, n))
+            .collect();
+        let mut seq = Vec::with_capacity(2 * ncols);
+        let mut v = b.clone();
+        for _ in 0..2 * ncols {
+            words(2 * ncols as u64); // both dot-product vectors
+            let mut d = 0u64;
+            for i in 0..ncols {
+                d = am(d, mm(u[i], v[i], n), n);
+            }
+            *ops += ncols as u64;
+            seq.push(d);
+            v = mat_vec(&v, ops);
+        }
+        let c = berlekamp_massey_u64(&seq, n, ops);
+        let l = c.len() - 1;
+        words(1); // recurrence-length test
+        if l == 0 {
+            continue;
+        }
+        words(2); // terminal coefficient access and zero test
+        if c[l] == 0 {
+            continue;
+        }
+        // x = −(1/c_L) Σ_{j<L} c_j A^{L−1−j} b, by Horner.
+        let mut acc = vec![0u64; ncols];
+        for &cj in c.iter().take(l) {
+            words(1 + 2 * ncols as u64); // recurrence, accumulator and RHS
+            acc = mat_vec(&acc, ops);
+            for i in 0..ncols {
+                acc[i] = am(acc[i], mm(cj, b[i], n), n);
+            }
+            *ops += ncols as u64;
+        }
+        words(1); // terminal recurrence coefficient
+        let neg_inv = (n - inv_mod(c[l], n)) % n;
+        super::jv_bitops::hook_adds(n, 1);
+        let x: Vec<u64> = acc.iter().map(|&a| mm(a, neg_inv, n)).collect();
+        words(ncols as u64); // accumulator scan
+        *ops += ncols as u64;
+        if equal_solver_words(&mat_vec(&x, ops), &b) {
+            return Some(x);
+        }
+    }
+    None
+}
+
+/// Sparse linear equation over a prime field whose modulus can exceed `u64`.
+/// Coefficients and the right-hand side are reduced by `wiedemann_big`.
+#[derive(Clone, Debug)]
+pub struct WideSparseRel {
+    pub cols: Vec<(usize, BigUint)>,
+    pub rhs: BigUint,
+}
+
+fn wide_sub(a: &BigUint, b: &BigUint, n: &BigUint) -> BigUint {
+    if a >= b {
+        a - b
+    } else {
+        n - (b - a)
+    }
+}
+
+/// Berlekamp--Massey over a prime modulus. The caller supplies field elements.
+fn berlekamp_massey_big(seq: &[BigUint], n: &BigUint, ops: &mut u64) -> Vec<BigUint> {
+    let mut c = vec![BigUint::one()];
+    let mut b = vec![BigUint::one()];
+    let mut l = 0usize;
+    let mut m = 1usize;
+    let mut bb = BigUint::one();
+    let inverse_exponent = n - 2u8;
+    for i in 0..seq.len() {
+        let mut d = seq[i].clone();
+        for j in 1..=l {
+            if j < c.len() {
+                d = (d + (&c[j] * &seq[i - j]) % n) % n;
+                *ops += 1;
+            }
+        }
+        if d.is_zero() {
+            m += 1;
+            continue;
+        }
+        let coef = (&d * bb.modpow(&inverse_exponent, n)) % n;
+        let t = c.clone();
+        if c.len() < b.len() + m {
+            c.resize(b.len() + m, BigUint::zero());
+        }
+        for j in 0..b.len() {
+            let product = (&coef * &b[j]) % n;
+            c[j + m] = wide_sub(&c[j + m], &product, n);
+            *ops += 1;
+        }
+        if 2 * l <= i {
+            l = i + 1 - l;
+            b = t;
+            bb = d;
+            m = 1;
+        } else {
+            m += 1;
+        }
+    }
+    c.truncate(l + 1);
+    c
+}
+
+/// Sequential Wiedemann over a prime modulus of arbitrary width. Returns a
+/// solution only after checking every supplied row. This is intentionally a
+/// separate path: the existing `u64` solver remains the measured fast path.
+pub fn wiedemann_big(
+    rows: &[WideSparseRel],
+    ncols: usize,
+    n: &BigUint,
+    rng: &mut StdRng,
+    ops: &mut u64,
+) -> Option<Vec<BigUint>> {
+    assert_eq!(rows.len(), ncols);
+    assert!(*n > BigUint::from(2u8), "prime modulus must exceed two");
+    assert!(rows.iter().all(|r| r.cols.iter().all(|(c, _)| *c < ncols)));
+    let rows: Vec<WideSparseRel> = rows
+        .iter()
+        .map(|r| WideSparseRel {
+            cols: r.cols.iter().map(|(c, a)| (*c, a % n)).collect(),
+            rhs: &r.rhs % n,
+        })
+        .collect();
+    let mat_vec = |v: &[BigUint], ops: &mut u64| -> Vec<BigUint> {
+        rows.iter()
+            .map(|r| {
+                let mut acc = BigUint::zero();
+                for (c, a) in &r.cols {
+                    acc = (acc + a * &v[*c]) % n;
+                }
+                *ops += r.cols.len() as u64;
+                acc
+            })
+            .collect()
+    };
+    let b: Vec<BigUint> = rows.iter().map(|r| r.rhs.clone()).collect();
+    for _attempt in 0..3 {
+        let u: Vec<BigUint> = (0..ncols).map(|_| rng.gen_biguint_below(n)).collect();
+        let mut seq = Vec::with_capacity(2 * ncols);
+        let mut v = b.clone();
+        for _ in 0..2 * ncols {
+            let mut d = BigUint::zero();
+            for i in 0..ncols {
+                d = (d + &u[i] * &v[i]) % n;
+            }
+            *ops += ncols as u64;
+            seq.push(d);
+            v = mat_vec(&v, ops);
+        }
+        let c = berlekamp_massey_big(&seq, n, ops);
+        let l = c.len() - 1;
+        if l == 0 || c[l].is_zero() {
+            continue;
+        }
+        let mut acc = vec![BigUint::zero(); ncols];
+        for cj in c.iter().take(l) {
+            acc = mat_vec(&acc, ops);
+            for i in 0..ncols {
+                acc[i] = (&acc[i] + cj * &b[i]) % n;
+            }
+            *ops += ncols as u64;
+        }
+        let inv = c[l].modpow(&(n - 2u8), n);
+        let neg_inv = n - inv;
+        let x: Vec<BigUint> = acc.iter().map(|a| (a * &neg_inv) % n).collect();
+        *ops += ncols as u64;
+        if mat_vec(&x, ops) == b {
+            return Some(x);
+        }
+    }
+    None
 }
 
 /// Which triple oracle a run uses.
@@ -1980,6 +4277,46 @@ pub enum Solver {
     MeetInTheMiddle,
     /// Gaudry's `O(1)` symmetrised-`S₄` solve per residual.
     Groebner,
+    /// Native F4 basis and counted finite-quotient extraction for S4.
+    F4Groebner,
+    /// Native F4 with checked sparse FGLM, charged dense fallback.
+    F4Krylov,
+    /// Same checked graph recurrence with bounded delayed dot products.
+    F4KrylovDelayed,
+    /// Certified bounded trace reuse with the same delayed sparse extraction.
+    F4TraceDelayed,
+    /// Same complete extraction with product/chain pair-dependency certificates.
+    F4TracePairGraph,
+    /// **Joux–Vitse**: look for decompositions into `k − 1 = 2` base
+    /// points instead of `k = 3`, with one Weil-restricted `S₃` pair
+    /// test on the residual itself.
+    ///
+    /// The trade is the one that variant is named for.  The solve
+    /// collapses — no Macaulay matrix, no eigenvalues, just a resultant
+    /// of two conics and Cantor–Zassenhaus, so the per-residual cost
+    /// falls from `≈ 0.9·10⁶` `F_p` multiplications to `≈ 1.8·10³`.
+    /// Against that, a random residual is a *pair* far less often than
+    /// it is a triple: `≈ 2|F|²/p³` against `≈ |F|³/6p³`, a factor
+    /// `≈ p/12` fewer, so the residual count rises from `Θ(|F|)` to
+    /// `Θ(p³/|F|) = Θ(p²)`.
+    ///
+    /// For `k = 3` that is `n^{2/3}` residuals against `n^{1/3}`, and
+    /// the exponent moves the wrong way — the variant's exponential
+    /// saving in the Gröbner step has nothing to bite on at `k = 3`.
+    /// It is here to be measured rather than assumed; see
+    /// `research/notes/index-calculus/RESEARCH_RESIDUAL_WALKS.md` §11.9.
+    PairOnly,
+    /// Pair-only channel using elementary symmetric coordinates and a
+    /// degree-at-most-three eliminant. Degenerate systems use a counted scan.
+    SymmetricPairOnly,
+    /// Same pair equations with charged cached constants and stack workspace.
+    PreparedSymmetricPairOnly,
+    /// Same prepared pair equations with inversion-free pseudo-remainder GCD steps.
+    PseudoRemainderPairOnly,
+    /// Pseudo-remainder pair finder with guarded delayed coefficient products.
+    DelayedPseudoRemainderPairOnly,
+    /// The existing hybrid triple scan, using the symmetric S3 pair oracle.
+    SymmetricMeetInTheMiddle,
 }
 
 /// Collect relations by full decomposition of random `R = aG + bQ` until
@@ -2010,8 +4347,114 @@ pub fn run_gaudry_with(
     solver: Solver,
     cross_check: bool,
 ) -> GaudryReport {
+    run_gaudry_opts(
+        inst,
+        base,
+        seed,
+        &GaudryOptions {
+            max_residuals,
+            solver,
+            cross_check,
+            ..GaudryOptions::default()
+        },
+    )
+}
+
+/// The general run: oracle choice, cross-check, sparse linear algebra
+/// and the large-prime variation, per [`GaudryOptions`].
+pub fn run_gaudry_opts(
+    inst: &Instance3,
+    base: &SubspaceBase,
+    seed: u64,
+    opts: &GaudryOptions,
+) -> GaudryReport {
+    run_gaudry_impl(inst, base, seed, opts, None, ResidualSampler3::FreshScalar)
+}
+
+/// Compare pivot chaining and symbolic forests with the same algebraic oracle.
+/// Both backends protect the target column `small`, unlike the legacy pivot
+/// boundary retained by [`run_gaudry_opts`] for frozen evidence replay.
+/// The graph supports at most two surviving auxiliary variables and no merge
+/// cap. Unsupported configurations fail before sampling any residuals.
+pub fn run_gaudry_with_eliminator(
+    inst: &Instance3,
+    base: &SubspaceBase,
+    seed: u64,
+    opts: &GaudryOptions,
+    backend: LargePrimeBackend,
+) -> GaudryReport {
+    run_gaudry_with_sampler(
+        inst,
+        base,
+        seed,
+        opts,
+        backend,
+        ResidualSampler3::FreshScalar,
+    )
+}
+
+/// Select residual construction without changing the algebraic oracle or
+/// eliminator. The r-adding sampler has no rho collision table; recovery still
+/// comes from admitted IC relations. All setup and walk additions are charged.
+pub fn run_gaudry_with_sampler(
+    inst: &Instance3,
+    base: &SubspaceBase,
+    seed: u64,
+    opts: &GaudryOptions,
+    backend: LargePrimeBackend,
+    sampler: ResidualSampler3,
+) -> GaudryReport {
+    assert!(
+        !(opts.harvester == Harvester::Cycles && backend == LargePrimeBackend::SymbolicGraph),
+        "the cycle harvester replaces the pivot eliminator, not the symbolic graph"
+    );
+    if backend == LargePrimeBackend::SymbolicGraph {
+        assert!(
+            opts.max_large_primes <= 2,
+            "symbolic graph accepts at most two large variables"
+        );
+        assert_eq!(
+            opts.max_merge_level, 0,
+            "symbolic graph has no pivot merge-level cap"
+        );
+    }
+    run_gaudry_impl(inst, base, seed, opts, Some(backend), sampler)
+}
+
+fn run_gaudry_impl(
+    inst: &Instance3,
+    base: &SubspaceBase,
+    seed: u64,
+    opts: &GaudryOptions,
+    backend: Option<LargePrimeBackend>,
+    sampler: ResidualSampler3,
+) -> GaudryReport {
+    let max_residuals = opts.max_residuals;
+    let solver = opts.solver;
+    let cross_check = opts.cross_check;
+    let small = if opts.small_base == 0 || opts.small_base >= base.len() {
+        base.len()
+    } else {
+        opts.small_base
+    };
+    let max_lp = if small == base.len() {
+        0
+    } else {
+        opts.max_large_primes
+    };
+    let unknowns = small + 1;
+    let la_fp_equiv = 9.0;
     let curve = &inst.curve;
     let n = curve.n;
+    let h = opts.cofactor;
+    assert!(
+        h > 0 && !h.is_multiple_of(n),
+        "cofactor must be invertible modulo n"
+    );
+    assert!(
+        opts.arity == 3 || (opts.arity == 4 && solver == Solver::MeetInTheMiddle && !cross_check),
+        "arity must be 3, or 4 with the meet-in-the-middle oracle and no cross-check"
+    );
     let mut rng = StdRng::seed_from_u64(seed ^ 0x9A0D);
     curve.reset();
     let start = Instant::now();
@@ -2027,15 +4470,92 @@ pub fn run_gaudry_with(
         curve.reset();
         m
     };
-    let pre = if solver == Solver::Groebner || cross_check {
+    let pre = if matches!(
+        solver,
+        Solver::Groebner
+            | Solver::F4Groebner
+            | Solver::F4Krylov
+            | Solver::F4KrylovDelayed
+            | Solver::F4TraceDelayed
+            | Solver::F4TracePairGraph
+    ) || cross_check
+    {
         Some(SymmetrisedS4::precompute(curve))
     } else {
         None
     };
+    let prepared_pair = match solver {
+        Solver::PreparedSymmetricPairOnly => Some(prepared::PreparedSymmetricPair::new(inst)),
+        Solver::PseudoRemainderPairOnly => Some(prepared::PreparedSymmetricPair::new_pseudo(inst)),
+        Solver::DelayedPseudoRemainderPairOnly => {
+            Some(prepared::PreparedSymmetricPair::new_delayed_pseudo(inst))
+        }
+        _ => None,
+    };
+    let mut trace_state = match solver {
+        Solver::F4TraceDelayed => Some(S4TraceState::new(inst)),
+        Solver::F4TracePairGraph => Some(S4TraceState::new_pair_graph(inst)),
+        _ => None,
+    };
     let precompute_muls = curve.field.muls();
     curve.reset();
+    let mut walk_sampler = match sampler {
+        ResidualSampler3::FreshScalar => None,
+        ResidualSampler3::RAdding32 => Some(sampling::RAddingSampler::new(inst, seed, 1024)),
+        ResidualSampler3::RAddingLong => Some(sampling::RAddingSampler::new(inst, seed, 1_000_000)),
+    };
+    let sampler_setup_group_ops = curve.ops();
+    let mut decomposed_x = backend.map(|_| std::collections::HashSet::new());
     let mut stats = SolveStats::default();
-    let mut system = RelationSystem::new(n, base.len() + 1);
+    let mut system = RelationSystem::new(n, unknowns);
+    let mut eliminator = LargePrimeEliminator::with_cap(
+        small + usize::from(backend.is_some()),
+        n,
+        opts.max_merge_level,
+    );
+    let cycles = opts.harvester == Harvester::Cycles && max_lp > 0;
+    let mut forest = GainForestHarvester::new(small, n, if cycles { base.len() + 2 } else { 0 });
+    let mut mu_harvested = 0u64;
+    let mut mu_direct = 0u64;
+    let mut graph_eliminator = (backend == Some(LargePrimeBackend::SymbolicGraph)).then(|| {
+        graph::GraphEliminator::new(small, base.len() - small, n)
+            .expect("prime subgroup order required by symbolic graph")
+    });
+    let mut input_hasher = backend.map(|_| blake3::Hasher::new());
+    let mut input_hash_bytes = 0u64;
+    if let Some(hasher) = &mut input_hasher {
+        let domain = b"gaudry-cubic-projected-relations/v1\0";
+        hasher.update(domain);
+        input_hash_bytes += domain.len() as u64;
+        for value in [n, h, small as u64, base.len() as u64] {
+            hasher.update(&value.to_le_bytes());
+            input_hash_bytes += 8;
+        }
+        for point in &base.points {
+            hasher.update(&[u8::from(point.inf)]);
+            input_hash_bytes += 1;
+            for value in point.x.0.into_iter().chain(point.y.0) {
+                hasher.update(&value.to_le_bytes());
+                input_hash_bytes += 8;
+            }
+        }
+    }
+    let mut full_rels: Vec<SparseRel> = Vec::new();
+    let mut la_ops = 0u64;
+    // The eliminator's share of `la_ops`, tracked alongside it so the solve's
+    // share is the difference.
+    let mut merge_ops = 0u64;
+    // The graph's constructor performs a deterministic primality check.
+    // Charge those multiplications rather than resetting its meter away.
+    if let Some(graph) = &graph_eliminator {
+        let constructor_muls = u64::try_from(graph.work.scalar_muls)
+            .expect("graph constructor multiplication count exceeds u64");
+        la_ops += constructor_muls;
+        merge_ops += constructor_muls;
+    }
+    let mut la_attempts = 0u64;
+    let mut next_attempt = unknowns;
+    let mut la_rows_used = 0usize;
     let mut rep = GaudryReport {
         p: curve.field.p,
         n,
@@ -2047,9 +4567,11 @@ pub fn run_gaudry_with(
         relations_independent: 0,
         rank: 0,
         solved: false,
+        recovered_scalar: None,
         correct: None,
         group_ops: 0,
         oracle_fp_muls: 0,
+        torsion_lift_fp_muls: 0,
         fp_muls_per_add: fp_per_add,
         total_ops: 0.0,
         s: 0.0,
@@ -2063,14 +4585,88 @@ pub fn run_gaudry_with(
         solve_stats: SolveStats::default(),
         cross_checked: 0,
         cross_check_mismatches: 0,
+        la_mode: if opts.sparse_la {
+            "wiedemann".to_string()
+        } else {
+            "dense".to_string()
+        },
+        la_ops: 0,
+        lp_abandoned: 0,
+        lp_mean_merge_depth: 0.0,
+        lp_max_merge_level: opts.max_merge_level,
+        lp_merge_ops: 0,
+        la_unknowns: unknowns,
+        la_rows: 0,
+        la_avg_weight: 0.0,
+        la_attempts: 0,
+        la_filtered_out: 0,
+        la_fp_equiv,
+        small_base: small,
+        max_large_primes: max_lp,
+        lp_histogram: [0; 5],
+        lp_full_relations: 0,
+        lp_backend: backend,
+        lp_graph_work: None,
+        lp_input_digest: None,
+        lp_input_hash_bytes: None,
+        symmetric_pair_stats: None,
+        residual_sampler: backend.map(|_| sampler),
+        sampler_setup_group_ops: backend.map(|_| sampler_setup_group_ops),
+        sampling_group_ops: backend.map(|_| 0),
+        sampler_restarts: backend.map(|_| 0),
+        relation_point_stats: backend.map(|_| RelationPointStats::default()),
+        s4_f4_stats: None,
+        harvest: None,
+        lp_variant: None,
+        captured_relations: None,
     };
     let mut la = std::time::Duration::ZERO;
     while rep.residuals < max_residuals {
         rep.residuals += 1;
-        let a = rng.gen_range(0..n);
-        let b = rng.gen_range(1..n);
-        let r = curve.add(&curve.mul(&curve.g, a), &curve.mul(&inst.q, b));
+        let sampling_before = if backend.is_some() { curve.ops() } else { 0 };
+        let (a, b, subgroup_residual) = if let Some(walk) = &mut walk_sampler {
+            walk.next(curve, &inst.q)
+        } else {
+            let a = rng.gen_range(0..n);
+            let b = rng.gen_range(1..n);
+            (
+                a,
+                b,
+                curve.add(&curve.mul(&curve.g, a), &curve.mul(&inst.q, b)),
+            )
+        };
+        if let Some(ops) = &mut rep.sampling_group_ops {
+            *ops += curve.ops() - sampling_before;
+        }
+        // A raw subspace decomposition can have any cofactor component.
+        // Sample one component in ker([h]) using [n] of a curve point;
+        // [h][n]P = O because #E = hn. Every accepted relation is then
+        // checked in the full group below before projection modulo n.
+        let torsion = if h == 1 {
+            Pt3::INFINITY
+        } else {
+            loop {
+                let x = E3([
+                    rng.gen_range(0..curve.field.p),
+                    rng.gen_range(0..curve.field.p),
+                    rng.gen_range(0..curve.field.p),
+                ]);
+                let before_lift = curve.field.muls();
+                let point = curve.lift(&x, &mut rng);
+                rep.torsion_lift_fp_muls += curve.field.muls() - before_lift;
+                if let Some(point) = point {
+                    break curve.mul(&point, n);
+                }
+            }
+        };
+        let r = curve.add(&subgroup_residual, &torsion);
         let decs = match solver {
+            Solver::MeetInTheMiddle if opts.arity == 4 => {
+                let (decs, muls) = subspace_quad_oracle(inst, base, &r, &mut rng);
+                rep.oracle_fp_muls += muls;
+                rep.pair_tests += 4 * (base.len() as u64) * (base.len() as u64);
+                decs
+            }
             Solver::MeetInTheMiddle => {
                 let (decs, muls) = subspace_triple_oracle(inst, base, &r, &mut rng);
                 rep.oracle_fp_muls += muls;
@@ -2090,9 +4686,86 @@ pub fn run_gaudry_with(
                 rep.oracle_fp_muls += stats.fp_muls - before;
                 decs
             }
+            Solver::F4TraceDelayed | Solver::F4TracePairGraph => {
+                let before = stats.fp_muls;
+                let work = rep.s4_f4_stats.get_or_insert_with(S4F4Stats::default);
+                let decs = s4_f4::triple_oracle_trace_delayed(
+                    inst,
+                    base,
+                    pre.as_ref().unwrap(),
+                    &r,
+                    &mut rng,
+                    &mut stats,
+                    work,
+                    trace_state.as_mut().unwrap(),
+                );
+                rep.oracle_fp_muls += stats.fp_muls - before;
+                decs
+            }
+            Solver::F4Groebner | Solver::F4Krylov | Solver::F4KrylovDelayed => {
+                let before = stats.fp_muls;
+                let work = rep.s4_f4_stats.get_or_insert_with(S4F4Stats::default);
+                let oracle = match solver {
+                    Solver::F4Krylov => s4_f4::triple_oracle_krylov,
+                    Solver::F4KrylovDelayed => s4_f4::triple_oracle_krylov_delayed,
+                    _ => s4_f4::triple_oracle,
+                };
+                let decs = oracle(
+                    inst,
+                    base,
+                    pre.as_ref().unwrap(),
+                    &r,
+                    &mut rng,
+                    &mut stats,
+                    work,
+                );
+                rep.oracle_fp_muls += stats.fp_muls - before;
+                decs
+            }
+            Solver::PairOnly => {
+                // One pair test on the residual itself: `R = ±P_i ±P_j`.
+                let (decs, muls) = weil_s3_pair_test(inst, base, &r, &mut rng);
+                rep.oracle_fp_muls += muls;
+                rep.pair_tests += 1;
+                decs
+            }
+            Solver::SymmetricPairOnly | Solver::SymmetricMeetInTheMiddle => {
+                let stats = rep
+                    .symmetric_pair_stats
+                    .get_or_insert_with(SymmetricPairStats::default);
+                let mut pair =
+                    |y: &Pt3, rng: &mut StdRng| symmetric::pair_test(inst, base, y, rng, stats);
+                let (decs, muls) = if solver == Solver::SymmetricPairOnly {
+                    pair(&r, &mut rng)
+                } else {
+                    triple_with_pair(inst, base, &r, &mut rng, pair)
+                };
+                rep.oracle_fp_muls += muls;
+                rep.pair_tests = stats.calls;
+                decs
+            }
+            Solver::PreparedSymmetricPairOnly
+            | Solver::PseudoRemainderPairOnly
+            | Solver::DelayedPseudoRemainderPairOnly => {
+                let stats = rep
+                    .symmetric_pair_stats
+                    .get_or_insert_with(SymmetricPairStats::default);
+                let (decs, muls) = prepared_pair
+                    .as_ref()
+                    .unwrap()
+                    .pair_test(inst, base, &r, &mut rng, stats);
+                rep.oracle_fp_muls += muls;
+                rep.pair_tests = stats.calls;
+                decs
+            }
         };
         if cross_check {
             let other = match solver {
+                // The pair channel has no independent second oracle
+                // here: `weil_s3_pair_test` *is* what the other two use
+                // for pairs, so cross-checking it against them would be
+                // checking it against itself.
+                Solver::PairOnly => decs.clone(),
                 Solver::MeetInTheMiddle => {
                     let mut st = SolveStats::default();
                     subspace_triple_oracle_groebner(
@@ -2104,14 +4777,40 @@ pub fn run_gaudry_with(
                         &mut st,
                     )
                 }
-                Solver::Groebner => subspace_triple_oracle(inst, base, &r, &mut rng).0,
+                Solver::Groebner
+                | Solver::F4Groebner
+                | Solver::F4Krylov
+                | Solver::F4KrylovDelayed => subspace_triple_oracle(inst, base, &r, &mut rng).0,
+                Solver::F4TraceDelayed | Solver::F4TracePairGraph => {
+                    subspace_triple_oracle(inst, base, &r, &mut rng).0
+                }
+                Solver::SymmetricPairOnly
+                | Solver::PreparedSymmetricPairOnly
+                | Solver::PseudoRemainderPairOnly
+                | Solver::DelayedPseudoRemainderPairOnly => {
+                    weil_s3_pair_test(inst, base, &r, &mut rng).0
+                }
+                Solver::SymmetricMeetInTheMiddle => {
+                    subspace_triple_oracle(inst, base, &r, &mut rng).0
+                }
             };
             // Compare distinct-index triples and singles only (the pair
             // channel differs between the two oracles).
             let filt = |v: &Vec<Vec<(usize, i64)>>| -> Vec<Vec<(usize, i64)>> {
                 v.iter().filter(|t| t.len() != 2).cloned().collect()
             };
-            if filt(&decs) != filt(&other) {
+            let mismatch = if matches!(
+                solver,
+                Solver::SymmetricPairOnly
+                    | Solver::PreparedSymmetricPairOnly
+                    | Solver::PseudoRemainderPairOnly
+                    | Solver::DelayedPseudoRemainderPairOnly
+            ) {
+                decs != other
+            } else {
+                filt(&decs) != filt(&other)
+            };
+            if mismatch {
                 rep.cross_check_mismatches += 1;
                 if std::env::var_os("GAUDRY_DEBUG").is_some() {
                     eprintln!(
@@ -2122,9 +4821,20 @@ pub fn run_gaudry_with(
             }
             rep.cross_checked += 1;
         }
+        if !decs.is_empty() {
+            if let (Some(xs), Some(stats)) = (&mut decomposed_x, &mut rep.relation_point_stats) {
+                stats.decomposed_residuals += 1;
+                if xs.insert(r.x) {
+                    stats.distinct_abscissae += 1;
+                } else {
+                    stats.repeated_abscissae += 1;
+                    stats.first_repeat_residual.get_or_insert(rep.residuals);
+                }
+            }
+        }
         for terms in decs {
             rep.decompositions += 1;
-            // Verify aG + bQ = Σ c_i P_i.
+            // Verify aG + bQ + T = Σ c_i P_i in the full curve group.
             let mut acc = r;
             for &(i, c) in &terms {
                 acc = curve.sub(&acc, &curve.mul_signed(&base.points[i], c));
@@ -2133,18 +4843,143 @@ pub fn run_gaudry_with(
                 continue;
             }
             rep.relations_verified += 1;
-            let mut row = vec![0u64; base.len() + 1];
-            for &(i, c) in &terms {
-                let v = c.unsigned_abs() % n;
-                row[i] = if c >= 0 { v } else { (n - v) % n };
+            // Sparse relation: base columns, then the `d` column at
+            // index `small`; large primes keep their base index (≥ small
+            // and < base.len()), shifted by one to make room for `d`.
+            let mut cols: Vec<(usize, u64)> = terms
+                .iter()
+                .map(|&(i, c)| {
+                    let v = c.unsigned_abs() % n;
+                    let v = if c >= 0 { v } else { (n - v) % n };
+                    (if i < small { i } else { i + 1 }, v)
+                })
+                .collect();
+            cols.push((small, (n - mm(h % n, b, n)) % n));
+            cols.sort_unstable();
+            let lp_count = cols.iter().filter(|&&(c, _)| c > small).count();
+            rep.lp_histogram[lp_count.min(4)] += 1;
+            if lp_count > max_lp as usize {
+                continue;
             }
-            row[base.len()] = (n - b) % n;
             let t0 = Instant::now();
-            if system.insert(row, a) {
-                rep.relations_independent += 1;
-                if let Some(dd) = system.solved(base.len()) {
-                    rep.solved = true;
-                    rep.correct = Some(dd == inst.d);
+            let rel = SparseRel {
+                cols,
+                rhs: mm(h % n, a, n),
+            };
+            if let Some(hasher) = &mut input_hasher {
+                for value in [rep.residuals, rel.cols.len() as u64, rel.rhs] {
+                    hasher.update(&value.to_le_bytes());
+                    input_hash_bytes += 8;
+                }
+                for &(column, coefficient) in &rel.cols {
+                    hasher.update(&(column as u64).to_le_bytes());
+                    hasher.update(&coefficient.to_le_bytes());
+                    input_hash_bytes += 16;
+                }
+            }
+            if opts.capture_relations {
+                rep.captured_relations
+                    .get_or_insert_with(Vec::new)
+                    .push(rel.clone());
+            }
+            let fulls: Vec<SparseRel> = if lp_count == 0 {
+                vec![rel]
+            } else if cycles {
+                let before = la_ops;
+                let rows = forest.feed(rel, &mut la_ops);
+                merge_ops += la_ops - before;
+                rep.lp_full_relations += rows.len() as u64;
+                rows
+            } else {
+                let before = la_ops;
+                let f = if let Some(graph) = &mut graph_eliminator {
+                    graph
+                        .feed(rel, &mut la_ops)
+                        .expect("admitted Gaudry relation must fit graph")
+                } else {
+                    eliminator.feed(rel, &mut la_ops)
+                };
+                merge_ops += la_ops - before;
+                if f.is_some() {
+                    rep.lp_full_relations += 1;
+                }
+                f.into_iter().collect()
+            };
+            for full in fulls {
+                if cycles {
+                    if lp_count == 0 {
+                        mu_direct += 1;
+                    } else {
+                        mu_harvested += 1;
+                    }
+                }
+                if opts.sparse_la {
+                    full_rels.push(full);
+                    rep.relations_independent = full_rels.len() as u64;
+                    if full_rels.len() >= next_attempt {
+                        // Filter to a square core before solving: a
+                        // random square selection of a sparse system
+                        // misses ≈ e^{-w} of the columns entirely
+                        // (coupon collector) and is then singular by
+                        // construction.
+                        let core = square_core(&full_rels, small);
+                        if let Some(core) = core {
+                            la_attempts += 1;
+                            let mut map = vec![usize::MAX; unknowns];
+                            let mut k = 0;
+                            for c in 0..unknowns {
+                                if core.columns[c] {
+                                    map[c] = k;
+                                    k += 1;
+                                }
+                            }
+                            let sel: Vec<SparseRel> = core
+                                .rows
+                                .iter()
+                                .map(|&i| SparseRel {
+                                    cols: full_rels[i]
+                                        .cols
+                                        .iter()
+                                        .map(|&(c, v)| (map[c], v))
+                                        .collect(),
+                                    rhs: full_rels[i].rhs,
+                                })
+                                .collect();
+                            la_rows_used = sel.len();
+                            rep.la_unknowns = sel.len();
+                            rep.la_filtered_out = full_rels.len() - sel.len();
+                            let x = wiedemann_u64(&sel, sel.len(), n, &mut rng, &mut la_ops);
+                            // Accept only a logarithm the group confirms.
+                            let dd = x.map(|x| x[map[small]]);
+                            if dd.is_some_and(|dd| curve.mul(&curve.g, dd) == inst.q) {
+                                rep.solved = true;
+                                rep.recovered_scalar = dd;
+                                rep.correct = Some(dd == Some(inst.d));
+                            } else {
+                                next_attempt = full_rels.len() + (sel.len() / 20).max(1);
+                            }
+                        } else {
+                            next_attempt = full_rels.len() + (unknowns / 20).max(1);
+                        }
+                    }
+                } else {
+                    let mut row = vec![0u64; unknowns];
+                    for &(c, v) in &full.cols {
+                        row[c] = v;
+                    }
+                    if system.insert(row, full.rhs) {
+                        rep.relations_independent += 1;
+                        if let Some(dd) = system.solved(small) {
+                            rep.solved = curve.mul(&curve.g, dd) == inst.q;
+                            rep.recovered_scalar = rep.solved.then_some(dd);
+                            rep.correct = Some(dd == inst.d);
+                        }
+                    }
+                    la_rows_used = system.rank();
+                }
+                if cycles && rep.solved {
+                    // A closed cycle can release several rows at once.
+                    break;
                 }
             }
             la += t0.elapsed();
@@ -2153,13 +4988,49 @@ pub fn run_gaudry_with(
             break;
         }
     }
-    rep.rank = system.rank();
+    rep.rank = if opts.sparse_la {
+        if rep.solved {
+            unknowns
+        } else {
+            0
+        }
+    } else {
+        system.rank()
+    };
     rep.group_ops = curve.ops();
+    rep.sampler_restarts = backend.map(|_| walk_sampler.as_ref().map_or(0, |w| w.restarts));
     rep.solver = solver;
     rep.precompute_fp_muls = precompute_muls;
     rep.solve_stats = stats;
-    rep.total_ops =
-        rep.group_ops as f64 + (rep.oracle_fp_muls + precompute_muls) as f64 / fp_per_add;
+    rep.la_ops = la_ops + system.ops();
+    rep.lp_merge_ops = merge_ops;
+    rep.lp_abandoned = eliminator.abandoned;
+    rep.lp_mean_merge_depth = eliminator.mean_merge_depth();
+    if cycles {
+        let mut st = forest.finish();
+        st.mu_harvested = mu_harvested;
+        st.mu_direct = mu_direct;
+        // For the harvester the field is the mean number of relations
+        // composed into a harvested row (the cycle-length analogue).
+        rep.lp_mean_merge_depth = st.mean_cycle_len;
+        rep.harvest = Some(st);
+        rep.lp_variant = Some("cycles".to_string());
+    }
+    rep.lp_graph_work = graph_eliminator.map(|graph| graph.work);
+    rep.lp_input_digest = input_hasher.map(|hasher| hasher.finalize().to_hex().to_string());
+    rep.lp_input_hash_bytes = backend.map(|_| input_hash_bytes);
+    rep.la_rows = la_rows_used;
+    rep.la_attempts = la_attempts;
+    if opts.sparse_la {
+        rep.la_avg_weight = if full_rels.is_empty() {
+            0.0
+        } else {
+            full_rels.iter().map(|r| r.cols.len()).sum::<usize>() as f64 / full_rels.len() as f64
+        };
+    }
+    rep.total_ops = rep.group_ops as f64
+        + (rep.oracle_fp_muls + rep.torsion_lift_fp_muls + precompute_muls) as f64 / fp_per_add
+        + rep.la_ops as f64 * la_fp_equiv / fp_per_add;
     rep.s = rep.total_ops / (n as f64).sqrt();
     rep.fp_muls_per_pair_test = rep.oracle_fp_muls as f64 / rep.pair_tests.max(1) as f64;
     rep.decomposition_rate = rep.decompositions as f64 / rep.residuals as f64;
@@ -2177,6 +5048,8 @@ pub struct RhoReport3 {
     pub steps: u64,
     pub group_ops: u64,
     pub solved: bool,
+    /// Candidate logarithm, independently checked by callers using G and Q.
+    pub recovered_scalar: Option<u64>,
     pub correct: Option<bool>,
     pub s: f64,
     pub wall_ms: f64,
@@ -2236,6 +5109,7 @@ pub fn run_rho3(inst: &Instance3, seed: u64) -> RhoReport3 {
         steps,
         group_ops: curve.ops(),
         solved: solved.is_some(),
+        recovered_scalar: solved,
         correct: solved.map(|d| d == inst.d),
         s: curve.ops() as f64 / (n as f64).sqrt(),
         wall_ms: start.elapsed().as_secs_f64() * 1e3,
@@ -2281,6 +5155,29 @@ mod tests {
         assert_eq!(f.mul(&f.mul(&t, &t), &t), f.from_base(f.c));
         let q = (f.p as u128).pow(3) - 1;
         assert_eq!(f.pow(&t, q), Fp3::ONE);
+    }
+
+    #[test]
+    fn irreducible_non_binomial_cubic_field_axioms() {
+        // t^3 + 4t^2 + 1 has no root over F_11; no irreducible
+        // binomial t^3-c exists there because 11 is 2 modulo 3.
+        let f = Fp3::with_irreducible_cubic(11, [1, 0, 4]).unwrap();
+        assert!(Fp3::with_irreducible_cubic(11, [0, 0, 1]).is_err());
+        assert!(Fp3::with_irreducible_cubic(11, [1, 0, 11]).is_err());
+        let t = E3([0, 1, 0]);
+        let t3 = f.mul(&f.sq(&t), &t);
+        assert_eq!(t3, E3([10, 0, 7]));
+        let mut rng = StdRng::seed_from_u64(11);
+        for _ in 0..64 {
+            let value = E3([
+                rng.gen_range(0..11),
+                rng.gen_range(0..11),
+                rng.gen_range(0..11),
+            ]);
+            if value != Fp3::ZERO {
+                assert_eq!(f.mul(&value, &f.inv(&value)), Fp3::ONE);
+            }
+        }
     }
 
     #[test]
@@ -2458,6 +5355,502 @@ mod tests {
         assert!(stats.quotient_dim_total >= 40 * 60, "{stats:?}");
     }
 
+    /// The border check must be *exactly* the residuals no Macaulay
+    /// degree solves — it may not lose a single solution.
+    ///
+    /// This is the guard on the one thing that could go wrong: the
+    /// check runs before the multiplication matrix is built, so a
+    /// false positive would silently send a solvable residual to the
+    /// fallback and cost a relation.  Running the same residual stream
+    /// with and without the retries (`GAUDRY_BORDER_RETRY`) has to give
+    /// the same answer on every residual, not merely the same counts.
+    #[test]
+    fn the_border_check_sends_only_the_residuals_no_degree_solves_to_the_fallback() {
+        let _env = env_lock();
+        let inst = generate_instance3(271, 1);
+        let pre = SymmetrisedS4::precompute(&inst.curve);
+        let p = inst.curve.field.p;
+
+        let run = |retry: bool| -> (Vec<Option<Vec<[u64; 3]>>>, SolveStats) {
+            // The env var is process-wide, so the two passes are run
+            // back to back rather than in parallel.
+            if retry {
+                std::env::set_var("GAUDRY_BORDER_RETRY", "1");
+            } else {
+                std::env::remove_var("GAUDRY_BORDER_RETRY");
+            }
+            let mut rng = StdRng::seed_from_u64(7);
+            let mut stats = SolveStats::default();
+            let mut out = Vec::new();
+            for k in 0..600u64 {
+                let x_r = E3([
+                    (k * 7919 + 1) % p,
+                    (k * 104_729 + 13) % p,
+                    (k * 15_485_863 + 7) % p,
+                ]);
+                out.push(solve_s4_subspace(&inst, &pre, &x_r, &mut rng, &mut stats));
+            }
+            (out, stats)
+        };
+
+        let (with_retry, stats_retry) = run(true);
+        let (without, stats_skip) = run(false);
+        std::env::remove_var("GAUDRY_BORDER_RETRY");
+
+        assert_eq!(
+            with_retry, without,
+            "skipping the retries changed an answer"
+        );
+        assert!(
+            stats_retry.border_unreachable > 0,
+            "no residual hit the border case, so this test proves nothing"
+        );
+        assert_eq!(
+            stats_retry.border_unreachable, stats_skip.border_unreachable,
+            "the two passes disagree about which residuals are border cases"
+        );
+        // The retries the check removes, and the work they cost.
+        assert!(stats_retry.retried_at_degree_11 > 0);
+        assert_eq!(stats_skip.retried_at_degree_11, 0);
+        assert!(
+            stats_skip.fp_muls < stats_retry.fp_muls,
+            "skipping three Theta(d^6) reductions should cost less: {} vs {}",
+            stats_skip.fp_muls,
+            stats_retry.fp_muls
+        );
+    }
+
+    /// The demand-driven elimination must give the full elimination's
+    /// answer on every residual and build the same `M_{e₁}` entry for
+    /// entry — on one residual stream, in lockstep, with the modes passed
+    /// explicitly so no environment variable is shared with the tests
+    /// that set them.
+    #[test]
+    fn the_lazy_elimination_reads_the_same_normal_forms() {
+        let inst = generate_instance3(271, 1);
+        let p = inst.curve.field.p;
+        let pre_full = SymmetrisedS4::precompute(&inst.curve);
+        let pre_lazy = SymmetrisedS4::precompute(&inst.curve);
+        let full = SolveMode::default();
+        let lazy = SolveMode {
+            lazy: LazyElim::Verify,
+            ..SolveMode::default()
+        };
+        let mut rng_full = StdRng::seed_from_u64(7);
+        let mut rng_lazy = StdRng::seed_from_u64(7);
+        let mut st_full = SolveStats::default();
+        let mut st_lazy = SolveStats::default();
+        for k in 0..200u64 {
+            let x_r = E3([
+                (k * 7919 + 1) % p,
+                (k * 104_729 + 13) % p,
+                (k * 15_485_863 + 7) % p,
+            ]);
+            let a =
+                solve_s4_subspace_with(&inst, &pre_full, &x_r, &mut rng_full, &mut st_full, full);
+            let b =
+                solve_s4_subspace_with(&inst, &pre_lazy, &x_r, &mut rng_lazy, &mut st_lazy, lazy);
+            assert_eq!(a, b, "residual {k}: full {a:?} vs lazy {b:?}");
+        }
+        assert!(pre_lazy.plan.get().is_some(), "no plan was learned");
+        assert!(
+            pre_full.plan.get().is_none(),
+            "the full mode learned a plan"
+        );
+        assert_eq!(st_lazy.lazy_verify_mismatches, 0, "{st_lazy:?}");
+        assert_eq!(st_lazy.lazy_verified, st_lazy.lazy_solves, "{st_lazy:?}");
+        // Every residual after the one that taught the plan is tried
+        // lazily, and every one that falls back has a staircase no plan
+        // could serve — an accidental cancellation (probability ~`1/p`
+        // per entry) is absorbed by trying another row, never a fallback.
+        assert!(
+            st_lazy.lazy_solves + st_lazy.lazy_fallbacks + 1 >= st_lazy.solves,
+            "{st_lazy:?}"
+        );
+        assert_eq!(st_lazy.lazy_needless_fallbacks, 0, "{st_lazy:?}");
+        assert!(st_lazy.lazy_fallbacks * 20 <= st_lazy.solves, "{st_lazy:?}");
+        // It skips rows, though not many: whether that pays is the
+        // measurement's question (§11.14), not this test's.
+        assert!(
+            st_lazy.lazy_pivots_reduced < st_lazy.lazy_pivots_planned,
+            "reduced every planned row: {st_lazy:?}"
+        );
+    }
+
+    #[test]
+    fn berlekamp_massey_native_scan_tally_is_hand_computable() {
+        use super::super::jv_bitops::{self, Kind, Phase};
+        jv_bitops::enable(true);
+        jv_bitops::claim();
+        jv_bitops::set_moduli(103, 101);
+        let before = jv_bitops::snapshot();
+        let other = jv_bitops::snapshot_other();
+        let mut ops = 0;
+        {
+            let _phase = jv_bitops::enter(Phase::LinearAlgebra);
+            assert_eq!(berlekamp_massey_u64(&[1, 2], 101, &mut ops), vec![1, 99]);
+        }
+        let t = jv_bitops::snapshot().since(&before);
+        let la = t.phase(Phase::LinearAlgebra);
+        assert_eq!(la.get(Kind::ModrMul), 5);
+        assert_eq!(la.get(Kind::ModrAdd), 3);
+        assert_eq!(la.get(Kind::ModrInv), 2);
+        // First discrepancy: 6 scans/compares. Second: 9.
+        assert_eq!(la.get(Kind::WordOp), 15);
+        assert_eq!(la.get(Kind::FieldMul), 0);
+        assert_eq!(t.total(), *la);
+        assert_eq!(jv_bitops::snapshot_other(), other);
+        assert_eq!(ops, 3); // inherited arithmetic counter unchanged
+    }
+
+    #[test]
+    fn solver_equality_counts_only_the_comparisons_it_executes() {
+        use super::super::jv_bitops::{self, Kind, Phase};
+        jv_bitops::enable(true);
+        jv_bitops::claim();
+        let before = jv_bitops::snapshot();
+        {
+            let _phase = jv_bitops::enter(Phase::LinearAlgebra);
+            assert!(equal_solver_words(&[], &[]));
+            assert!(!equal_solver_words(&[], &[1, 2]));
+            assert!(!equal_solver_words(&[1, 2], &[1, 3]));
+            assert!(equal_solver_words(&[1, 2], &[1, 2]));
+        }
+        let t = jv_bitops::snapshot().since(&before);
+        assert_eq!(t.total().get(Kind::WordOp), 8);
+    }
+
+    #[test]
+    fn wiedemann_solves_random_sparse_systems() {
+        let n = 1_000_003u64;
+        let mut rng = StdRng::seed_from_u64(5);
+        for trial in 0..5 {
+            let m = 40 + trial * 7;
+            let x: Vec<u64> = (0..m).map(|_| rng.gen_range(0..n)).collect();
+            let rows: Vec<SparseRel> = (0..m)
+                .map(|i| {
+                    let mut cols: Vec<(usize, u64)> = vec![(i, rng.gen_range(1..n))];
+                    for _ in 0..3 {
+                        let c = rng.gen_range(0..m);
+                        if cols.iter().all(|&(cc, _)| cc != c) {
+                            cols.push((c, rng.gen_range(1..n)));
+                        }
+                    }
+                    cols.sort_unstable();
+                    let rhs = cols
+                        .iter()
+                        .fold(0u64, |acc, &(c, v)| am(acc, mm(v, x[c], n), n));
+                    SparseRel { cols, rhs }
+                })
+                .collect();
+            let mut ops = 0u64;
+            let sol = wiedemann_u64(&rows, m, n, &mut rng, &mut ops);
+            assert_eq!(sol.as_deref(), Some(&x[..]), "trial {trial}");
+            assert!(ops > 0);
+        }
+        // Berlekamp–Massey on a known recurrence: Fibonacci mod n has
+        // connection polynomial 1 − x − x².
+        let mut seq = vec![0u64, 1];
+        for i in 2..40 {
+            seq.push(am(seq[i - 1], seq[i - 2], n));
+        }
+        let mut ops = 0u64;
+        let c = berlekamp_massey_u64(&seq, n, &mut ops);
+        assert_eq!(c, vec![1, n - 1, n - 1]);
+    }
+
+    #[test]
+    fn wiedemann_wide_prime_orders() {
+        // The 113-bit prime is fixed independently of the solver. The second
+        // modulus is the specified subgroup order of NIST P-192.
+        for (label, hex) in [
+            ("113", "1000000000000000000000000303f"),
+            ("P-192", "FFFFFFFFFFFFFFFFFFFFFFFF99DEF836146BC9B1B4D22831"),
+        ] {
+            let n = BigUint::parse_bytes(hex.as_bytes(), 16).unwrap();
+            let mut rng = StdRng::seed_from_u64(0x1131_0192);
+            let m = 29;
+            let expected: Vec<BigUint> = (0..m).map(|_| rng.gen_biguint_below(&n)).collect();
+            // Upper triangular, with nonzero diagonal: rank is certified
+            // independently of the Wiedemann recurrence.
+            let rows: Vec<WideSparseRel> = (0..m)
+                .map(|i| {
+                    let mut cols = vec![(i, BigUint::from(1u8 + (i % 7) as u8))];
+                    for j in (i + 1)..(i + 4).min(m) {
+                        cols.push((j, rng.gen_biguint_below(&n)));
+                    }
+                    let rhs = cols.iter().fold(BigUint::zero(), |acc, (j, a)| {
+                        (acc + a * &expected[*j]) % &n
+                    });
+                    WideSparseRel { cols, rhs }
+                })
+                .collect();
+            let mut ops = 0;
+            let got = wiedemann_big(&rows, m, &n, &mut rng, &mut ops)
+                .unwrap_or_else(|| panic!("{label}: nonsingular system did not solve"));
+            assert_eq!(got, expected, "{label}");
+            assert!(ops > 0);
+        }
+    }
+
+    #[test]
+    fn square_core_is_square_and_free_of_singletons() {
+        let n = 1_000_003u64;
+        let mut rng = StdRng::seed_from_u64(17);
+        let ncols = 60usize;
+        let keep = ncols - 1;
+        let x: Vec<u64> = (0..ncols).map(|_| rng.gen_range(0..n)).collect();
+        // Relations of weight 4: three random columns plus `keep`, as
+        // the Gaudry rows are shaped.
+        let make = |rng: &mut StdRng| -> SparseRel {
+            let mut cols: Vec<(usize, u64)> = vec![(keep, rng.gen_range(1..n))];
+            while cols.len() < 4 {
+                let c = rng.gen_range(0..keep);
+                if cols.iter().all(|&(cc, _)| cc != c) {
+                    cols.push((c, rng.gen_range(1..n)));
+                }
+            }
+            cols.sort_unstable();
+            let rhs = cols
+                .iter()
+                .fold(0u64, |acc, &(c, v)| am(acc, mm(v, x[c], n), n));
+            SparseRel { cols, rhs }
+        };
+        // The failure mode a square selection has: a column no
+        // selected relation touches (coupon collector leaves ≈ e^{-w}
+        // of them untouched when the selection is as small as the
+        // number of columns) makes the matrix singular by
+        // construction.
+        let mut ops = 0u64;
+        let mut rels: Vec<SparseRel> = (0..ncols).map(|_| make(&mut rng)).collect();
+        for r in rels.iter_mut() {
+            // Move every use of column 0 elsewhere: nothing touches it.
+            for e in r.cols.iter_mut() {
+                if e.0 == 0 {
+                    e.0 = 1;
+                }
+            }
+            r.cols.sort_unstable();
+            r.cols.dedup_by_key(|e| e.0);
+        }
+        assert!(
+            wiedemann_u64(&rels, ncols, n, &mut rng, &mut ops).is_none(),
+            "a selection that misses a column must be singular"
+        );
+        // With enough relations the filtered core is square, covers
+        // every column it spans at weight ≥ 2, and solves.
+        let rels: Vec<SparseRel> = (0..6 * ncols).map(|_| make(&mut rng)).collect();
+        let core = square_core(&rels, keep).expect("core");
+        let n_cols = core.columns.iter().filter(|&&c| c).count();
+        assert_eq!(core.rows.len(), n_cols, "core must be square");
+        assert!(core.columns[keep]);
+        let mut weight = vec![0usize; core.columns.len()];
+        for &i in &core.rows {
+            for &(c, _) in &rels[i].cols {
+                assert!(core.columns[c], "core row uses a column outside the core");
+                weight[c] += 1;
+            }
+        }
+        assert!(
+            (0..core.columns.len()).all(|c| !core.columns[c] || c == keep || weight[c] >= 2),
+            "no singleton column may remain"
+        );
+        let mut map = vec![usize::MAX; core.columns.len()];
+        let mut k = 0;
+        for c in 0..core.columns.len() {
+            if core.columns[c] {
+                map[c] = k;
+                k += 1;
+            }
+        }
+        let sel: Vec<SparseRel> = core
+            .rows
+            .iter()
+            .map(|&i| SparseRel {
+                cols: rels[i].cols.iter().map(|&(c, v)| (map[c], v)).collect(),
+                rhs: rels[i].rhs,
+            })
+            .collect();
+        let sol = wiedemann_u64(&sel, n_cols, n, &mut rng, &mut ops).expect("core solves");
+        assert_eq!(sol[map[keep]], x[keep]);
+    }
+
+    #[test]
+    fn the_merge_cap_bounds_depth_and_charges_what_it_discards() {
+        // Section 11.10's cap.  Uncapped, `feed` chains pivot reductions until
+        // every large prime cancels, and each one merges a pivot's columns in;
+        // that is the fill-in section 11.7 measures.  Capped, a relation past
+        // the depth bound is dropped instead, and the drop is counted because
+        // it is a residual that was paid for.
+        let n = 1_000_003u64;
+        let small = 5usize;
+        let build = |cap: u8| {
+            let mut rng = StdRng::seed_from_u64(9);
+            let mut el = LargePrimeEliminator::with_cap(small, n, cap);
+            let x: Vec<u64> = (0..small + 6).map(|_| rng.gen_range(0..n)).collect();
+            let mut ops = 0u64;
+            let mut full = 0usize;
+            for _ in 0..400 {
+                let mut cols: Vec<(usize, u64)> = Vec::new();
+                for _ in 0..3 {
+                    let c = if rng.gen_bool(0.6) {
+                        small + rng.gen_range(0..6)
+                    } else {
+                        rng.gen_range(0..small)
+                    };
+                    let v = if rng.gen_bool(0.5) { 1 } else { n - 1 };
+                    if let Some(e) = cols.iter_mut().find(|(cc, _)| *cc == c) {
+                        e.1 = am(e.1, v, n);
+                    } else {
+                        cols.push((c, v));
+                    }
+                }
+                cols.retain(|&(_, v)| v != 0);
+                cols.sort_unstable();
+                let rhs = cols
+                    .iter()
+                    .fold(0u64, |acc, &(c, v)| am(acc, mm(v, x[c], n), n));
+                if let Some(r) = el.feed(SparseRel { cols, rhs }, &mut ops) {
+                    // Whatever survives is still a true relation over the
+                    // small base: a cap must not corrupt what it lets through.
+                    assert!(r.cols.iter().all(|&(c, _)| c < small));
+                    let lhs = r
+                        .cols
+                        .iter()
+                        .fold(0u64, |acc, &(c, v)| am(acc, mm(v, x[c], n), n));
+                    assert_eq!(lhs, r.rhs);
+                    full += 1;
+                }
+            }
+            (el, full)
+        };
+
+        let (uncapped, full_uncapped) = build(0);
+        let (capped, full_capped) = build(1);
+
+        // The cap binds: nothing survives past depth 1, and the uncapped run
+        // went deeper than that.
+        assert!(capped.abandoned > 0, "a depth-1 cap must discard something");
+        assert_eq!(uncapped.abandoned, 0, "no cap means nothing is discarded");
+        assert!(capped.mean_merge_depth() <= 1.0);
+        assert!(
+            uncapped.mean_merge_depth() > capped.mean_merge_depth(),
+            "uncapped {} vs capped {}",
+            uncapped.mean_merge_depth(),
+            capped.mean_merge_depth()
+        );
+        // And it costs relations, which is the trade being measured.
+        assert!(
+            full_capped < full_uncapped,
+            "capped {full_capped} should yield fewer full relations than {full_uncapped}"
+        );
+    }
+
+    #[test]
+    fn large_prime_elimination_cancels_every_large_prime() {
+        let n = 1_000_003u64;
+        let small = 5usize;
+        let mut rng = StdRng::seed_from_u64(9);
+        let mut el = LargePrimeEliminator::new(small, n);
+        // Hidden solution over 5 small columns and 6 large primes.
+        let x: Vec<u64> = (0..small + 6).map(|_| rng.gen_range(0..n)).collect();
+        let mut full = 0;
+        let mut ops = 0u64;
+        for _ in 0..200 {
+            let mut cols: Vec<(usize, u64)> = Vec::new();
+            for _ in 0..3 {
+                let c = if rng.gen_bool(0.6) {
+                    small + rng.gen_range(0..6)
+                } else {
+                    rng.gen_range(0..small)
+                };
+                let v = if rng.gen_bool(0.5) { 1 } else { n - 1 };
+                if let Some(e) = cols.iter_mut().find(|(cc, _)| *cc == c) {
+                    e.1 = am(e.1, v, n);
+                } else {
+                    cols.push((c, v));
+                }
+            }
+            cols.retain(|&(_, v)| v != 0);
+            cols.sort_unstable();
+            let rhs = cols
+                .iter()
+                .fold(0u64, |acc, &(c, v)| am(acc, mm(v, x[c], n), n));
+            if let Some(f) = el.feed(SparseRel { cols, rhs }, &mut ops) {
+                assert!(f.cols.iter().all(|&(c, _)| c < small), "{f:?}");
+                let lhs = f
+                    .cols
+                    .iter()
+                    .fold(0u64, |acc, &(c, v)| am(acc, mm(v, x[c], n), n));
+                assert_eq!(lhs, f.rhs, "combined relation must still hold");
+                full += 1;
+            }
+        }
+        assert!(full > 100, "{full}");
+    }
+
+    #[test]
+    fn sparse_and_large_prime_runs_recover_the_logarithm() {
+        let inst = generate_instance3(67, 11);
+        let mut rng = StdRng::seed_from_u64(3);
+        let base = SubspaceBase::build(&inst, &mut rng);
+        let sparse = run_gaudry_opts(
+            &inst,
+            &base,
+            1,
+            &GaudryOptions {
+                max_residuals: 50_000,
+                solver: Solver::Groebner,
+                sparse_la: true,
+                ..GaudryOptions::default()
+            },
+        );
+        assert_eq!(sparse.correct, Some(true), "{sparse:?}");
+        assert_eq!(sparse.la_mode, "wiedemann");
+        assert!(
+            sparse.la_ops > 0 && sparse.la_avg_weight <= 4.0,
+            "{sparse:?}"
+        );
+        let lp = run_gaudry_opts(
+            &inst,
+            &base,
+            1,
+            &GaudryOptions {
+                max_residuals: 200_000,
+                solver: Solver::Groebner,
+                sparse_la: true,
+                small_base: base.len() / 3,
+                max_large_primes: 2,
+                ..GaudryOptions::default()
+            },
+        );
+        assert_eq!(lp.correct, Some(true), "{lp:?}");
+        assert!(lp.lp_full_relations > 0, "{lp:?}");
+        assert!(lp.lp_histogram[1] + lp.lp_histogram[2] > 0, "{lp:?}");
+        assert_eq!(lp.la_unknowns, base.len() / 3 + 1);
+    }
+
+    #[test]
+    fn arity_four_with_four_large_primes_recovers_the_planted_logarithm() {
+        let inst = generate_instance3(31, 5);
+        let mut rng = StdRng::seed_from_u64(3);
+        let base = SubspaceBase::build(&inst, &mut rng);
+        let rep = run_gaudry_opts(
+            &inst,
+            &base,
+            1,
+            &GaudryOptions {
+                max_residuals: 200_000,
+                small_base: 1,
+                max_large_primes: 4,
+                arity: 4,
+                ..GaudryOptions::default()
+            },
+        );
+        assert_eq!(rep.correct, Some(true), "{rep:?}");
+        assert!(rep.lp_histogram[4] > 0, "{rep:?}");
+    }
+
     #[test]
     fn gaudry_and_rho_recover_the_planted_logarithm() {
         let inst = generate_instance3(67, 11);
@@ -2472,5 +5865,321 @@ mod tests {
         assert!(grob.solve_stats.solves == grob.residuals);
         let rho = run_rho3(&inst, 1);
         assert_eq!(rho.correct, Some(true), "{rho:?}");
+    }
+
+    /// The Joux–Vitse `k − 1` variant recovers the same planted
+    /// logarithm, from decompositions into **two** base points and no
+    /// Macaulay step at all.
+    ///
+    /// The two properties worth pinning are the ones that make it a
+    /// different method rather than a tuning of the other two: it must
+    /// build no symmetrised-`S₄` machinery (`solve_stats.solves == 0`),
+    /// and it must need far more residuals per relation, because that
+    /// is the trade it is making.
+    #[test]
+    fn the_pair_only_variant_recovers_the_logarithm_without_a_macaulay_step() {
+        let inst = generate_instance3(67, 11);
+        let mut rng = StdRng::seed_from_u64(2);
+        let base = SubspaceBase::build(&inst, &mut rng);
+
+        let pair = run_gaudry_with(&inst, &base, 1, 400_000, Solver::PairOnly, false);
+        assert_eq!(pair.correct, Some(true), "{pair:?}");
+        assert_eq!(
+            pair.solve_stats.solves, 0,
+            "PairOnly must not run the S4 solve at all"
+        );
+        assert_eq!(pair.solve_stats.macaulay_muls, 0);
+        assert!(pair.relations_verified > 0);
+
+        // The trade: many more residuals per relation than the
+        // three-point oracle needs on the same instance.
+        let grob = run_gaudry_with(&inst, &base, 1, 20_000, Solver::Groebner, false);
+        assert_eq!(grob.correct, Some(true), "{grob:?}");
+        let pair_per_rel = pair.residuals as f64 / pair.relations_verified.max(1) as f64;
+        let grob_per_rel = grob.residuals as f64 / grob.relations_verified.max(1) as f64;
+        assert!(
+            pair_per_rel > 4.0 * grob_per_rel,
+            "pair {pair_per_rel:.1} vs triple {grob_per_rel:.1} residuals per relation"
+        );
+        // …bought by a per-residual cost orders of magnitude lower.
+        let pair_each = pair.oracle_fp_muls / pair.residuals.max(1);
+        let grob_each = grob.oracle_fp_muls / grob.residuals.max(1);
+        assert!(
+            pair_each * 50 < grob_each,
+            "pair {pair_each} vs triple {grob_each} F_p muls per residual"
+        );
+    }
+
+    // ── the default large-prime path is unchanged ────────────────────────
+
+    /// `GAUDRY_BORDER_RETRY` is process-wide and one test flips it; a test
+    /// that compares exact reports must not run while it is set.
+    fn env_lock() -> std::sync::MutexGuard<'static, ()> {
+        static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        LOCK.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// SHA-256 of the report's JSON with the two wall-clock fields zeroed.
+    fn report_digest(mut rep: GaudryReport) -> String {
+        rep.wall_ms = 0.0;
+        rep.linear_algebra_ms = 0.0;
+        let json = serde_json::to_string(&rep).unwrap();
+        crate::hash::sha256::sha256(json.as_bytes())
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect()
+    }
+
+    /// The reports of the default (eliminator) large-prime path, byte for
+    /// byte (wall clock excluded), as the code stood before the gain-forest
+    /// harvester was ported (crypto `c9601627e`).  `GOLDEN_PRINT=1` prints
+    /// the digests instead of asserting.
+    #[test]
+    fn default_large_prime_reports_are_unchanged() {
+        let _env = env_lock();
+        let mut got: Vec<(String, String)> = Vec::new();
+        let build = |p: u64, iseed: u64, bseed: u64| {
+            let inst = generate_instance3(p, iseed);
+            let mut rng = StdRng::seed_from_u64(bseed);
+            let base = SubspaceBase::build(&inst, &mut rng);
+            (inst, base)
+        };
+        let rule = |base: &SubspaceBase| (base.len() as f64).powf(2.0 / 3.0).ceil() as usize;
+        // 0: Groebner + Wiedemann + double large primes, the bench's arm.
+        let (inst, base) = build(67, 1, 1);
+        let opts = GaudryOptions {
+            solver: Solver::Groebner,
+            sparse_la: true,
+            small_base: rule(&base),
+            max_large_primes: 2,
+            ..GaudryOptions::default()
+        };
+        let rep = run_gaudry_opts(&inst, &base, 1, &opts);
+        assert_eq!(rep.correct, Some(true));
+        got.push(("groebner_lp2_p67".into(), report_digest(rep)));
+        // 1: the plain dense run.
+        let (inst, base) = build(67, 11, 2);
+        got.push((
+            "mitm_dense_p67".into(),
+            report_digest(run_gaudry(&inst, &base, 1, 20_000)),
+        ));
+        // 2: a larger field with a merge-level cap.
+        let (inst, base) = build(151, 3, 3);
+        let opts = GaudryOptions {
+            solver: Solver::Groebner,
+            sparse_la: true,
+            small_base: rule(&base),
+            max_large_primes: 2,
+            max_merge_level: 2,
+            ..GaudryOptions::default()
+        };
+        got.push((
+            "groebner_lp2_cap2_p151".into(),
+            report_digest(run_gaudry_opts(&inst, &base, 2, &opts)),
+        ));
+        // 3, 4: the two protected backends.
+        let (inst, base) = build(67, 1, 1);
+        let opts = GaudryOptions {
+            solver: Solver::Groebner,
+            sparse_la: true,
+            small_base: rule(&base),
+            max_large_primes: 2,
+            ..GaudryOptions::default()
+        };
+        for (name, backend) in [
+            ("pivot_backend_p67", LargePrimeBackend::Pivot),
+            ("graph_backend_p67", LargePrimeBackend::SymbolicGraph),
+        ] {
+            got.push((
+                name.into(),
+                report_digest(run_gaudry_with_eliminator(&inst, &base, 1, &opts, backend)),
+            ));
+        }
+        if std::env::var_os("GOLDEN_PRINT").is_some() {
+            for (k, v) in &got {
+                println!("GOLDEN {k} {v}");
+            }
+            return;
+        }
+        const GOLDEN: &[(&str, &str)] = &[
+            (
+                "groebner_lp2_p67",
+                "3a7b0cea7e1ee1bd4d3a7313fe85b5e9758256ad2eacad3e2efda1bc4e8b900d",
+            ),
+            (
+                "mitm_dense_p67",
+                "0edf9ac1de52650d79426602b3fad1a6989907472da94feab1ad08917e6067d8",
+            ),
+            (
+                "groebner_lp2_cap2_p151",
+                "9d8ce38d7fae38fe8a4a248e9428eb1791be9815c7fb7ebb4f6794c3aeb104f8",
+            ),
+            (
+                "pivot_backend_p67",
+                "b547716bfba01e59fba2eff97226fad464178ade3fda627164c2246fcb5f5eb0",
+            ),
+            (
+                "graph_backend_p67",
+                "780b187825cd4d82ba1b25d568f7d489ca981040bf6044b20ab9874324cb7847",
+            ),
+        ];
+        assert_eq!(got.len(), GOLDEN.len());
+        for ((k, v), (gk, gv)) in got.iter().zip(GOLDEN) {
+            assert_eq!(k, gk);
+            assert_eq!(v, gv, "{k}: the default path's report changed");
+        }
+    }
+
+    // ── gain-forest harvester ────────────────────────────────────────────
+
+    /// Random relations with 0..=3 large primes over a hidden solution, fed
+    /// to the harvester: every released row holds, none is inconsistent, and
+    /// the frame-matroid count balances (every accepted large-prime
+    /// equation is a row, a join, a pin, a null row or still buffered).
+    #[test]
+    fn harvester_rows_hold_on_a_planted_system_and_the_count_balances() {
+        let n = 1_000_003u64;
+        let small = 6usize; // columns 0..5 small, 6 = d, 7.. large primes
+        let nlp = 40usize;
+        let mut rng = StdRng::seed_from_u64(21);
+        let x: Vec<u64> = (0..small + 1 + nlp).map(|_| rng.gen_range(0..n)).collect();
+        let mut h = GainForestHarvester::new(small, n, small + 1 + nlp);
+        let mut ops = 0u64;
+        let mut rows = 0u64;
+        let mut lp_eqs = 0u64;
+        for _ in 0..400 {
+            let k = rng.gen_range(0..4usize);
+            let mut cols: Vec<(usize, u64)> = Vec::new();
+            let mut push = |c: usize, rng: &mut StdRng| {
+                if cols.iter().any(|e| e.0 == c) {
+                    return;
+                }
+                cols.push((c, rng.gen_range(1..n)));
+            };
+            for _ in 0..k {
+                push(small + 1 + rng.gen_range(0..nlp), &mut rng);
+            }
+            for _ in 0..rng.gen_range(0..3usize) {
+                push(rng.gen_range(0..=small), &mut rng);
+            }
+            if cols.is_empty() {
+                continue;
+            }
+            cols.sort_unstable();
+            let lps = cols.iter().filter(|e| e.0 > small).count();
+            if lps > 0 {
+                lp_eqs += 1;
+            }
+            let rhs = cols
+                .iter()
+                .fold(0u64, |a, &(c, v)| am(a, mm(v, x[c], n), n));
+            for r in h.feed(SparseRel { cols, rhs }, &mut ops) {
+                assert!(r.cols.iter().all(|&(c, _)| c <= small), "{r:?}");
+                let lhs = r
+                    .cols
+                    .iter()
+                    .fold(0u64, |a, &(c, v)| am(a, mm(v, x[c], n), n));
+                assert_eq!(
+                    lhs, r.rhs,
+                    "harvested row must hold against the hidden solution"
+                );
+                if lps > 0 {
+                    rows += 1;
+                }
+            }
+        }
+        let st = h.finish();
+        assert_eq!(st.inconsistent, 0);
+        assert!(
+            rows > 20 && st.three_edges_accepted > 20,
+            "{st:?} rows {rows}"
+        );
+        assert_eq!(
+            lp_eqs,
+            st.rows_emitted + st.unions + st.pins + st.rows_null + st.three_edges_left,
+            "{st:?}"
+        );
+        assert_eq!(st.rows_emitted, rows, "{st:?}");
+        assert!(ops > 0);
+    }
+
+    /// On a real instance every harvested row holds against the known
+    /// logarithms of the base points (brute-forced), and the run recovers
+    /// the planted `d`.
+    #[test]
+    fn harvester_rows_hold_against_known_logs_on_a_planted_instance() {
+        let inst = generate_instance3(67, 11);
+        let mut rng = StdRng::seed_from_u64(3);
+        let base = SubspaceBase::build(&inst, &mut rng);
+        let curve = &inst.curve;
+        let n = curve.n;
+        let mut table: HashMap<Pt3, u64> = HashMap::new();
+        let mut acc = curve.g;
+        for j in 1..n {
+            table.insert(acc, j);
+            acc = curve.add(&acc, &curve.g);
+        }
+        let logs: Vec<u64> = base.points.iter().map(|pt| table[pt]).collect();
+        let small = (base.len() as f64).powf(2.0 / 3.0).ceil() as usize;
+        let col_of = |i: usize| if i < small { i } else { i + 1 };
+        let mut xs = vec![0u64; base.len() + 2];
+        for (i, &l) in logs.iter().enumerate() {
+            xs[col_of(i)] = l;
+        }
+        xs[small] = inst.d;
+        let pre = SymmetrisedS4::precompute(curve);
+        let mut stats = SolveStats::default();
+        let mut h = GainForestHarvester::new(small, n, base.len() + 2);
+        let mut ops = 0u64;
+        let mut rows = 0usize;
+        let mut rng = StdRng::seed_from_u64(77);
+        for _ in 0..300 {
+            let a = rng.gen_range(0..n);
+            let b = rng.gen_range(1..n);
+            let r = curve.add(&curve.mul(&curve.g, a), &curve.mul(&inst.q, b));
+            let decs =
+                subspace_triple_oracle_groebner(&inst, &base, &pre, &r, &mut rng, &mut stats);
+            for terms in decs {
+                let mut cols: Vec<(usize, u64)> = terms
+                    .iter()
+                    .map(|&(i, c)| {
+                        let v = c.unsigned_abs() % n;
+                        (col_of(i), if c >= 0 { v } else { (n - v) % n })
+                    })
+                    .collect();
+                cols.push((small, (n - b) % n));
+                cols.sort_unstable();
+                let rel = SparseRel { cols, rhs: a };
+                for r in h.feed(rel, &mut ops) {
+                    let lhs = r
+                        .cols
+                        .iter()
+                        .fold(0u64, |s, &(c, v)| am(s, mm(v, xs[c], n), n));
+                    assert_eq!(lhs, r.rhs, "harvested row fails against the known logs");
+                    rows += 1;
+                }
+            }
+        }
+        let st = h.finish();
+        assert!(rows > 0 && st.inconsistent == 0, "{st:?}");
+        let rep = run_gaudry_opts(
+            &inst,
+            &base,
+            1,
+            &GaudryOptions {
+                max_residuals: 200_000,
+                solver: Solver::Groebner,
+                sparse_la: true,
+                small_base: small,
+                max_large_primes: 3,
+                harvester: Harvester::Cycles,
+                ..GaudryOptions::default()
+            },
+        );
+        assert_eq!(rep.correct, Some(true), "{rep:?}");
+        let hs = rep.harvest.as_ref().expect("cycle stats present");
+        assert_eq!(hs.inconsistent, 0);
+        assert!(hs.mu_harvested + hs.mu_direct > 0 && rep.lp_merge_ops > 0);
+        assert!(hs.mu_harvested as usize >= rep.la_rows.saturating_sub(hs.mu_direct as usize));
     }
 }

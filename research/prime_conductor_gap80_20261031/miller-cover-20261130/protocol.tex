@@ -1,0 +1,37 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.7in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,tikz,hyperref}
+\usetikzlibrary{positioning,arrows.meta}
+\begin{document}
+\title{Miller-cover coordinate control: frozen source, not a result}
+\author{Public synthetic CM--19 geometry control}\date{2026-11-30}\maketitle
+\noindent\textbf{Status.} Source prepared; PARI parsing and execution pending. No large-degree crossing, runtime observation or scaling conclusion. The existing conventional quotient criterion and original 80-bit goal remain open. The current 44-bit Rust probe continues independently; no numerical overlap is permitted.
+\begin{center}
+\begin{tikzpicture}[>=Stealth,node distance=13mm and 30mm,every node/.style={draw,rounded corners,align=center,font=\small}]
+\node (e) {$E=T^{(2)}/\mathbf F_{43}$\\proposed order43};
+\node (c) [right=of e] {Pointed plane cubic $C_K$\\proposed quotient, degree3};
+\draw[->] (e) to[bend left=20] node[above,draw=none] {norm-constrained root} (c);
+\draw[->] (c) to[bend left=20] node[below,draw=none] {projection: composition $[3]$} (e);
+\end{tikzpicture}
+\end{center}
+\noindent\textbf{Proposed model.} For $K=(x_K,y_K)\in T[3]$, $s^2=d=2$, tangent slope $\lambda$ and $\beta=y_K-\lambda x_K$, use monic Miller function $f=\lambda X+\beta-Y$. The descended cubic is
+\[
+ A^3+3dAB^2+\lambda A^2U-\lambda dB^2U-y_KU^3=0,
+ \qquad O_C=[0:1:0].
+\]
+Let $R=[3]P$, $X=x_R/d$, $C=y_R/d^2$, $a=\lambda X+\beta-Cs$, $n=-(X-x_K)$. With $e=3^{-1}\bmod(p+1)$ and $k=(3e-1)/(p+1)$, proposed root $Z=a^e/n^k=A+sB$ must satisfy $Z^3=a$ and $N(Z)=n$. No generating scalar is an evaluator input.
+
+\noindent\textbf{Independent checks to run.} Fresh PARI counts and complete torsion enumeration; all four cyclic lines; all42 nonzero source images per line; explicit linear conversion of the cubic to Weierstrass form; same-kernel PARI V\'elu target and full point-coordinate comparison; 7396 ordered group laws including origins; all $p^2$ affine plane pairs and points at infinity; 168 altered-root norm rejections. The anomalous order43 fixture is a geometry control only.
+
+\medskip\begin{tabular}{@{}p{0.29\linewidth}p{0.65\linewidth}@{}}\toprule
+Obligation & Evidence now / next evidence\\\midrule
+Existence and construction & Equations and executable source; normalization/duality at large degree unknown\\
+Correctness and preservation & Finite comparisons specified, not yet run; no theorem from tests\\
+Advantage and scaling & Unmeasured; degree19 nonanomalous control and Rust port pending\\
+Costs and acceptance & Full setup, Fp$^2$ arithmetic, validation, recovery and memory must be charged; conventional large-degree coefficients still open\\\bottomrule
+\end{tabular}
+
+\medskip\noindent\textbf{Reproduction.} Source: \texttt{miller-cover-20261130/control3.gp}; wrapper \texttt{run-control.sh}; \texttt{control.sha256} binds the code and document sources. Clean exact-published head required;60s timeout/2GiB VM/512MB PARI stack. Retain stderr, exit and every partial coordinate row; no unchanged retry. No benchmark clocks are reported. Full-root release gate unestablished. [pcc:unverified]
+
+\medskip\noindent\textbf{Sources and limits.} \href{https://math.mit.edu/classes/18.783/2022/LectureSlides23.pdf}{MIT18.783 Lecture23, pp19--20}; \href{https://mathe2.uni-bayreuth.de/stoll/papers/p-descent-long.pdf}{Schaefer--Stoll p-descent}; \href{https://arxiv.org/pdf/1010.3334}{Miller--Stoll, \S2}; \href{https://stacks.math.columbia.edu/tag/03PK}{Stacks03PK}. These motivate functions and torsors; the proposed finite-field root evaluator/model is untested inference. KB wrapper unavailable (exit127); no novelty claim. No PCC identifier minted.
+\end{document}

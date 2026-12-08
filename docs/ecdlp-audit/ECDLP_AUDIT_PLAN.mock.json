@@ -1,0 +1,1198 @@
+{
+  "schema_version": "ecdlp-audit-plan/v1",
+  "record_state": "mock_non_authoritative",
+  "plan_uid": "urn:ecdlp-audit-plan:1:sha256:0d2dd00bd9c65cf8a2e40a4454b763e12baf4c04c807791362e6ef1ec19e1431",
+  "title": "Comprehensive elliptic-curve private-key recovery audit",
+  "as_of": "2026-12-08",
+  "authoritative": false,
+  "promotion_allowed": false,
+  "scope": {
+    "objective": "Build a dated, reproducible, publicly documented audit of elliptic-curve private-key recovery across mathematical, protocol, implementation, parameter, and evidence routes.",
+    "claim_boundary": "This is a planning mock, not an authoritative ledger, attack result, completion claim, authorization instrument, or full Jacobian index-calculus solver.",
+    "execution_fixture_classes": [
+      "passive_public",
+      "public_synthetic",
+      "known_answer"
+    ],
+    "default_authorization_tiers": [
+      "T0",
+      "T1"
+    ],
+    "live_target_execution": false,
+    "secret_key_material": false,
+    "production_exploitation": false,
+    "outcome_classes": [
+      "exact_scalar_recovery",
+      "equivalent_capability",
+      "partial_secret_leakage",
+      "property_or_provenance_finding",
+      "no_recovery_within_boundary"
+    ]
+  },
+  "source_artifacts": [
+    {
+      "id": "source.cover-transfer-ledger",
+      "path": "docs/curves/cover-transfer-assessments.json",
+      "role": "Frozen 2026-10-13 pre-execution cover and subgroup classification baseline at the stated revision; it is historical evidence, not the live catalog inventory, blanket support, or a current generated output.",
+      "revision": "da6ae6d1b030f6b7455bfb042634520d2e93b7aa",
+      "sha256": "9bdf27316c0370ef4e7013d8d36186ec1c7d186858b76c6ac885475df1a456e9",
+      "status": "pinned"
+    },
+    {
+      "id": "source.ic-boundary-ledger",
+      "path": "docs/ic/boundary_targets.json",
+      "role": "Existing fail-closed IC accounting and matched-rho evidence contract.",
+      "revision": "2906ecf3f73936eaa14f4b87166d908c710ed2ef",
+      "sha256": "1e062aa4fed838279028871b60a3b23a018d18d4d60d07a0e89700d2ae4aba64",
+      "status": "pinned"
+    },
+    {
+      "id": "source.attack-matrix-seed",
+      "path": "docs/ECDLP_ATTACK_MATRIX.md",
+      "role": "Historical taxonomy seed only; not the canonical denominator or evidence ledger.",
+      "revision": "da6ae6d1b030f6b7455bfb042634520d2e93b7aa",
+      "sha256": "42cd637a56339f96cc12ba9e0c7d0c7c28d08bcb488fe69ced07fe561bef39e4",
+      "status": "pinned"
+    }
+  ],
+  "vocabularies": {
+    "claim_status": [
+      "unknown",
+      "supported",
+      "refuted",
+      "not_applicable"
+    ],
+    "requirement_status": [
+      "verified_complete",
+      "implemented_unverified",
+      "partial",
+      "blocked",
+      "not_attempted"
+    ],
+    "maturity_levels": [
+      "E0",
+      "E1",
+      "E2",
+      "E3",
+      "E4",
+      "E5",
+      "E6",
+      "E7"
+    ],
+    "independence_levels": [
+      "R0",
+      "R1",
+      "R2",
+      "R3",
+      "R4",
+      "R5"
+    ],
+    "authorization_tiers": [
+      "T0",
+      "T1",
+      "T2",
+      "T3",
+      "T4"
+    ],
+    "cost_status": [
+      "measured",
+      "modeled",
+      "extrapolated",
+      "unknown",
+      "not_applicable"
+    ],
+    "execution_outcome": [
+      "complete",
+      "insufficient_relations",
+      "budget",
+      "timeout",
+      "oom",
+      "error"
+    ],
+    "review_decision": [
+      "approved",
+      "changes_requested",
+      "pending",
+      "conflicted"
+    ]
+  },
+  "inventory_freeze": {
+    "status": "not_frozen",
+    "frozen_at": null,
+    "unit_expression": "curve_model × representation × subgroup × protocol_role × implementation_revision × attack_route × adversary_model",
+    "denominator_manifest_sha256": null,
+    "expected_units": null,
+    "note": "WS3, WS5, and WS6 must freeze the authoritative populations before any completeness percentage is reported. Dated cover-specific observation only: the 2026-11-18 generated snapshot at registry SHA-256 b7046bad4a8e0b9e261a851b20e54affc035bd3dda12bc893796c38db5dc6183 has 22,417 registry models, 22,417 map rows, 22,415 unique covers, zero generator-reported missing/invalid/unsupported rows, and 1,090 EC1 representations; this is neither the universal denominator nor a transfer, subgroup, solver, or security claim."
+  },
+  "workstreams": [
+    {
+      "id": "WS1",
+      "slug": "finish-present-evidence-gate",
+      "title": "Finish the present cover evidence gate",
+      "requirement_status": "partial",
+      "depends_on": [],
+      "summary": "Preserve the frozen October assessment and retention-bound historical package replay, plus the successful implementation-equivalent Linux GNU package lane at revision 3f4706b21cbd25d11387de6799c4200fbfad3a1f and exact-head scoped curve workflow at d8df2130a79693f5e6ab617441e80cf9014d8000. Close stable exact-current-head packaging, independent download/replay, complete live-catalog replay, artifact-store custody, broad CI, signed standing, and independent review without adding a solver claim. The post-run package receipt is job-side same-implementation evidence, not stable publication or independent package execution.",
+      "deliverables": [
+        {
+          "id": "WS1-D1",
+          "kind": "artifact_replay",
+          "description": "Release run 44605953074 built and smoke-tested the implementation-equivalent Linux GNU executables and replayed the binary and odd catalog receipts from the installed staging layout before uploading artifact 14572815365. Its post-run receipt is not inside the archive, the aggregate workflow was cancelled, and independent download is proxy-blocked. A stable exact-current-head artifact and independent exact 22,417-model replay receipt remain open, retaining constructed, unsupported, rejected, and failed records.",
+          "path": "research/curve_transfer_infrastructure_20261118/standalone-package-run-44605953074.json",
+          "artifact_sha256": "53495a6193d2e7efc5c61d9644497919309a1dab610987b6909ee62023803d34",
+          "status": "partial",
+          "acceptance_gate_ids": [
+            "WS1-G1",
+            "WS1-G2"
+          ]
+        },
+        {
+          "id": "WS1-D2",
+          "kind": "review_receipt",
+          "description": "Partial CI, Lean, semantic replay, and review evidence; final closure remains open.",
+          "path": "research/cover_transfer_assessment_20261013/README.md",
+          "artifact_sha256": "449fb21c57862dd3a00df7d77df96ff2c8eb663c29b168fc4b3b29eebb580360",
+          "status": "partial",
+          "acceptance_gate_ids": [
+            "WS1-G3"
+          ]
+        }
+      ],
+      "acceptance_gates": [
+        {
+          "id": "WS1-G1",
+          "required": true,
+          "claim_status": "unknown",
+          "scope": "A fresh standalone artifact is content-bound to source, toolchain, configuration, dependencies, registry, and SBOM.",
+          "rationale": "The 6,612-byte post-run receipt binds successful Rust GNU package job 135849755976, artifact 14572815365, outer ZIP SHA-256 5bc9e50d956b80942001107d331e018ee78ea152beadca3e159023f62c5fc290, source/catalog controls, and the cancelled aggregate at revision 3f4706b21cbd25d11387de6799c4200fbfad3a1f. Later curve-CI/evidence commits do not change packaged Rust source, but the receipt was not inside the archive, independent download failed, and inner archive, executable, complete dependency/SBOM, open-build, and stable exact-current-head evidence remain open.",
+          "evidence_refs": [],
+          "obligation_id": "catalog-artifact-identity"
+        },
+        {
+          "id": "WS1-G2",
+          "required": true,
+          "claim_status": "unknown",
+          "scope": "The exact fresh artifact replays all 22,417 models at registry SHA-256 b7046bad4a8e0b9e261a851b20e54affc035bd3dda12bc893796c38db5dc6183 and retains constructed, unsupported, rejected, and failed results; the frozen October assessment remains a separate historical population.",
+          "rationale": "The successful Linux GNU package lane replayed the frozen binary and odd catalog receipts from its installed staging layout. It did not independently download the artifact or replay all 22,417 live registry models as separate commands, and the aggregate release remained cancelled. The historical 74752a1e seven-check receipt remains retention-bound. Complete stable exact-current-head packaged replay of the live population therefore remains unknown.",
+          "evidence_refs": [],
+          "obligation_id": "catalog-wide-packaged-replay"
+        },
+        {
+          "id": "WS1-G3",
+          "required": true,
+          "claim_status": "unknown",
+          "scope": "Required CI, Lean axiom audit, semantic replay, and independent reviews pass on the final revision.",
+          "rationale": "Exact-head scoped curve run 44635831391 at d8df2130a79693f5e6ab617441e80cf9014d8000 passed assessment, Lean, the configured certificate/oracle controls, the registry-only join, final curve check, and sparse-safe browser unit tests. Required human review, signed standing, broad repository CI classification, fully hydrated browser freshness, and exact replay of the terminal documentation/assessment successor remain open.",
+          "evidence_refs": [],
+          "obligation_id": "cover-final-evidence-gates"
+        }
+      ],
+      "metrics": {
+        "required_gates": 3,
+        "classified_gates": 3,
+        "supported_gates": 0,
+        "open_required_gates": 3
+      },
+      "non_claims": [
+        "Catalog classification is not arithmetic support or a solver.",
+        "Passing tests alone is not independent replay."
+      ]
+    },
+    {
+      "id": "WS2",
+      "slug": "close-cover-transfer-gaps",
+      "title": "Close the cover-transfer arithmetic and certificate gaps",
+      "requirement_status": "partial",
+      "depends_on": [
+        "WS1",
+        "WS4"
+      ],
+      "summary": "Retain the existing binary, prime-field, normalized Montgomery and Edwards, fixed-oracle, companion-quotient, plane-quartic, and historical corpus evidence. Exact producer revision 7331422505ee752384d5a396d8535425915119e8 generates the current local source-custody corpora: 178 binary maps with 149 supported named records, and 33,766 odd maps with 1,125 named records partitioned as 849 supported, 259 proof-gated, 16 higher-extension-backend unsupported, and one invalid target generator. The odd inventory includes 73 GF(p²) maps with 11 supported named bindings and 1,351 k>2 maps; the binary conditional certificates still do not prove exact subgroup cardinality. These populations materially differ from the immutable 9500a033 predecessors, so no metadata-only or semantic-equality claim is made. Request/v3 now performs same-implementation runtime replay on one exact registry named subgroup for EC1P3Cfphe20cb33f3186 over F5: it reconstructs HC1G2h417bded3de36 and CV1D2h0d8d71d2d9ee, proves the named generator has exact order three, and checks pull-push, push-pull, degree-inverse recovery, and the ramified repeated-support witness. That fixture is separately covered by the existing independent 36-class F25 root-orbit oracle, but the sweep itself is not an independent implementation and does not establish catalog-wide preservation. The GF(5²) and GF(7²) two-quotient oracle remains source-defined bounded coverage rather than recorded passed execution. The new canonical and Git-tree receipts establish local Rust 1.98.0 --no-default-features same-implementation replay and source custody only. WS2-D11 and WS2-D12 retain their bounded companion-quotient and plane-quartic evidence and their stated limitations. Top-level source_artifacts[0] deliberately remains the frozen historical baseline. Current records do not establish independent catalog-wide arithmetic, exact binary cardinality, stable packaging, hosted default-feature execution, cryptanalysis-mirror parity, a speedup, or a solver. The full Jacobian index-calculus solver remains a separate open deliverable, and no unsupported result or failed search is a nonexistence result.",
+      "deliverables": [
+        {
+          "id": "WS2-D1",
+          "kind": "implementation",
+          "description": "Partial direct-prime degree-two transfer core for C: v²=F(u²+c) to a direct short-Weierstrass target over odd prime fields proved by either the complete deterministic-u64 test or the strict Sorenson--Webster psi13 gate. It provides balanced pullback, arbitrary balanced-class pushforward, deck action, both composition identities, bounded independent Fp² pointwise norm checks, and an exhaustive independent 36-class F5 Picard fixture. Two live 73-bit rows remain a strict pilot. This D1 artifact is prime-field scoped; exact recorded-basis GF(p²) arithmetic and transfer are recorded separately as WS2-D9. Primes outside the proof domain, k>2 extensions, nonsplit infinity, catalog-wide odd subgroup replay, and independent family-wide divisor-map replay remain unsupported or unverified.",
+          "path": "src/prime_hyperelliptic/cover_transfer.rs",
+          "artifact_sha256": "2ed8c6afb9d8321d75018f1502ec83949fafb11bde9edc06175d9b5692ea6385",
+          "status": "partial",
+          "acceptance_gate_ids": [
+            "WS2-G1"
+          ]
+        },
+        {
+          "id": "WS2-D2",
+          "kind": "implementation",
+          "description": "Implemented arbitrary-class binary Jacobian pushforward/norm and elliptic-image projector for checked cubic covers, including nonsplit support, plus a named-generator certificate that proves injectivity and degree-inverse recovery only from a checked declared annihilator coprime to degree three. The implementation makes no exact-order or primality claim. The current exact/adapted source mirror at aburan28/cryptanalysis implementation/custody revision 69b803d2a31f39737674e2a33da623197a304157 retains the 12-record manifest from crypto producer revision 5c6e43a6f0cffe0afc4c962ff54056716cf6437e; local validation passed the composed integration 3/3, focused normalized module 6/6, retained adapter regression 3/3, parity verifier 8/8, all 12 live parity records, targeted Rust 1.98 rustfmt, JSON parsing, exact/adapted comparisons, and diff checks. Exact-head chained-reference run 44570090434 passed all seven jobs at revision 69b803d2a31f39737674e2a33da623197a304157. G3 reached producer and consumer arithmetic and all 27 Lean theorems with zero trusted declarations. Current custody hashes are workflow 084795e244e5854fbc18c0a8023c8ef548a6687d968644e096fb8e4e848a809e, unchanged G3 driver 7ac0e9892f1e08c399ab5431716cd13628c2f74f8330db41ea1766ecb5618d9a, G3 verifier e21b1b79e46717965772e16d854165ae07a50d5e992f35d006918fe386fe064c, G3 transition 2e121138eec70ab8dfca51cc811351a9d987a223d20afc2ab369df91e0c574b0, and FP transition d8bfa5aff2bf039878bec961b90482deadd0e74fc4745ba0f4b3d5398ed8dd7a. G3 job 135722448213 uploaded artifact 14553252727, 68,150 bytes, SHA-256 8baf6047ef49bb8ab130a46cd512fe42d2af8cae91b81bdb2cfc8e1a3cf8f4ce. Docs-only successor 0507db1f155ff5e41ebbab1cd0190f4d97a5da71 does not change the implementation/custody identity. The prior 46e0d4e8/f24ebf0f/153ac585 mirror states remain historical. The non-production fixed-GF(8) source-group oracle is bound to immutable producer commit e0ae0fe5d09c0492a8b50600e88d0b9da68afef1 for its one fixture, while signed PCC standing, required review, catalog-wide independent replay, and packaged replay remain gated.",
+          "path": "src/binary_ecc/cover_transfer.rs",
+          "artifact_sha256": "2e33419979251c1365dd264ca823e2c24ddeeb2045f56e15809a0542c0cd9595",
+          "status": "partial",
+          "acceptance_gate_ids": [
+            "WS2-G2"
+          ]
+        },
+        {
+          "id": "WS2-D3",
+          "kind": "certificate_corpus",
+          "description": "Current 501,724-byte binary certificate corpus at SHA-256 86b6b3b3c80f36f0a53eaf533327ac0b013b07850dc880bb24060662f14f439d, generated from exact producer revision 7331422505ee752384d5a396d8535425915119e8 with framed 21-path source SHA-256 4643f720673a90293fb6877e21d39160431eebde23e0b7169a23876eca7d9743. The 1,681-byte canonical receipt binary-transfer-catalog-canonical-replay-73314225.json has SHA-256 3790efc742fffc99566854af4b49364d3904cf4724877eee0431f3932751bfca; the 4,959-byte Git-tree source receipt binary-transfer-catalog-source-replay-73314225.json has SHA-256 56bcab651eda89745f1ae24f8523d22565398cb0898da8a0102089b85959046c. The current inventory has 178 maps, 146 maps with bindings, 32 without, and 149 of 149 named records supported with zero failures under the checked declared-annihilator-coprime-to-three claim. That conditional claim does not establish exact or prime order or exact subgroup cardinality. The immutable 9500a033 corpus and receipts retain the historical 176-map, 147-named-record inventory; the population changed, so no metadata-only or semantic-equality claim is made. Older 1f731506, f13ba7a, and 174-map/150-binding evidence remains historical. Current receipts are local Rust 1.98.0 --no-default-features same-implementation and Git-tree custody evidence, not independent arithmetic, cryptanalysis-mirror parity, stable publication, a solver, or computational-advantage evidence.",
+          "path": "docs/curves/binary-subgroup-transfer-certificates.json",
+          "artifact_sha256": "86b6b3b3c80f36f0a53eaf533327ac0b013b07850dc880bb24060662f14f439d",
+          "status": "partial",
+          "acceptance_gate_ids": [
+            "WS2-G3"
+          ]
+        },
+        {
+          "id": "WS2-D4",
+          "kind": "independent_oracle",
+          "description": "The refactored F5 wrapper and source-complete shared-core/wrapper evidence set construct a production-independent Picard group law from projective functions before production comparison. The direct F5 fixture y^2=x^6+1 checks all 36 classes, the complete 36-by-36 table, exceptional/shared support, target arithmetic, and both compositions. The same bound core is configured separately for the F7 Montgomery A=3, B=2, c=1 fixture: N1=14, N2=58, #Jac=120, #E=12, 14,400 sums, 1,728,000 associativity triples, both maps and compositions, 2,608 principal zero divisors, 21 irreducible-quadratic classes, 12 repeated-support classes, 1,989 shared-support pairs, and 1,989 conjugate-support pairs. These are two exact tiny-field fixtures, not catalog-wide, subgroup, scaling, solver, or advantage evidence.",
+          "path": "tests/prime_cover_transfer_oracle.rs",
+          "artifact_sha256": "d84093079769adaf909512f46b0f7b565111579680f42ffeecc19691cab6c34f",
+          "status": "partial",
+          "acceptance_gate_ids": [
+            "WS2-G4"
+          ]
+        },
+        {
+          "id": "WS2-D5",
+          "kind": "independent_oracle",
+          "description": "Independent F2 source-law and transfer oracle for E: y^2+xy=x^3+1 and H: v^2+u^2v=u^7+u. It independently derives all 20 divisor classes, the complete 400-entry group table, all 8,000 associativity triples, exceptional/shared/repeated/nonsplit support, target arithmetic, pullback, pushforward, and both composition identities before differential comparison with production. This exact tiny-field pilot remains a separate control; it does not evidence the fixed-GF(8) fixture.",
+          "path": "tests/binary_cover_transfer_f2_source_oracle.rs",
+          "artifact_sha256": "aad36ec8e9126af724b4d508e672e48c8405953262c9b68a4970d1c0058b845f",
+          "status": "partial",
+          "acceptance_gate_ids": [
+            "WS2-G4"
+          ]
+        },
+        {
+          "id": "WS2-D6",
+          "kind": "independent_oracle",
+          "description": "Immutable-producer non-production source-law and transfer oracle for the exact fixed-GF(8) fixture. It constructs all 486 reduced classes from 233 graph places and 33,856 retained principal divisors, checks all 114,791,256 associativity triples, 236,196 ordered pushforward pairs, every pullback, and both composition identities before differential comparison with production. The L(9*infinity) relation-completeness lemma, clean Rust 1.98 replay at producer commit e0ae0fe5d09c0492a8b50600e88d0b9da68afef1, raw-output and resource digests, exact counters, toolchain, executable, source, and Cargo.lock hashes are recorded by research/curve_transfer_infrastructure_20261118/fixed-f8-source-law-assessment.draft.json at SHA-256 c9872c4ba49b2a0cca86bce8f7d56036e202c7056bc648cf8b3f57721e9f4898. The assessment remains a local unsigned draft without signed PCC standing; packaged reproduction, complete hardware isolation, mutation controls, a named subgroup, catalog-wide independence, scaling, computational advantage, and solver applicability remain open.",
+          "path": "tests/binary_cover_transfer_oracle.rs",
+          "artifact_sha256": "159d00e0dd48b5ab923469936919d64eaf5e2b1eeeb49119d8899b1dc9d2fbe1",
+          "status": "partial",
+          "acceptance_gate_ids": [
+            "WS2-G4"
+          ]
+        },
+        {
+          "id": "WS2-D7",
+          "kind": "certificate_corpus",
+          "description": "Current 26,134,882-byte canonical odd named-subgroup corpus at SHA-256 7c066a807ec0555a96c5fca13bd6d1336bbf08f8d141415dcd55864ea1c44ce1, generated from exact clean-build producer revision 7331422505ee752384d5a396d8535425915119e8 with framed 33-path source SHA-256 7c101bb25950af7281f4345e5a3f0a8ab5a5e72213dfc1115f475e761096bd87. Its 2,644-byte canonical receipt odd-transfer-catalog-canonical-replay-73314225.json has SHA-256 c0b3be8f7d3fd3d22e721cde347eb20b3bb9b281139412f64202616fe9f3c4f2 and status verified_named_subgroup_incomplete; its 798-byte Git-tree source receipt odd-transfer-catalog-source-replay-73314225.json has SHA-256 3da1c189fef9a35a6394581e84fd674e79d8172a60179851bed16f6b4d7b9718 and binds 33 source files plus the proof artifact. Across 33,766 maps and 1,125 named records the corpus records 849 supported, 259 proof-gated, 16 higher-extension-backend unsupported, and one invalid target generator. It includes 73 GF(p²) maps with 11 supported named bindings and retains all 1,351 k>2 maps as structured unsupported. Request/v3 adds same-implementation replay on the exact registry-bound F5 named subgroup EC1P3Cfphe20cb33f3186, checking exact order three, pull-push, push-pull, degree-inverse recovery, and ramified repeated support. This is one fixture, not catalog-wide independent evidence. The immutable 9500a033 and fcd3eb16 corpora retain their historical populations; current populations materially differ, so no semantic-equality claim is made. Current receipts are local Rust 1.98.0 --no-default-features evidence, not independent arithmetic, a nonexistence result, family-wide support, a solver, scaling, or computational advantage.",
+          "path": "docs/curves/odd-subgroup-transfer-certificates.json",
+          "artifact_sha256": "7c066a807ec0555a96c5fca13bd6d1336bbf08f8d141415dcd55864ea1c44ce1",
+          "status": "partial",
+          "acceptance_gate_ids": [
+            "WS2-G1",
+            "WS2-G3"
+          ]
+        },
+        {
+          "id": "WS2-D8",
+          "kind": "implementation",
+          "description": "Typed compositions of the degree-two split-sextic cover with the everywhere-defined projective short-Weierstrass/Montgomery isomorphism and with the branch-complete homogeneous projective-Edwards P3 graph adapter over its implemented, validated branches for twisted and scaled Edwards models. Public APIs remain in original target coordinates and supply validation, target arithmetic, pullback, arbitrary balanced-class pushforward, deck action, both composition certificates, and conditional odd-order degree-inverse recovery. The retained Montgomery F7 implementation fixtures and production-independent 120-class oracle check the recorded target, Jacobian, shared-support, exceptional-support, and composition cases. A separate production-independent finite-field Edwards adapter oracle covers 264 nonsingular twisted/scaled models over p in {5,7,11}, 2,792 projective points including both Z=0 boundary charts, 33,120 ordered addition pairs, and 25,088 scalar representatives before production comparison; focused composed-cover, CLI, and sweeper fixtures replay the cover maps in original Edwards coordinates. The matching cryptanalysis implementation was merged at revision f251756ac0e09dd7b99c4e4ce13340c78f1d91e3 from implementation commit bbdba0720991980e4ab75c9eef62b2b9f9da5238 and immutable crypto producer 0ef48efe0ae9593e2420f3b3795e6b5530684606; exact model_transfer.rs and normalized_cover_transfer.rs source parity and adapted module-wiring parity passed, while unrelated pre-existing binary-HCDLP drift remains outside this claim. These are bounded implementation and adapter checks, not a globally total isomorphism claim or an independent family-wide Edwards divisor-class oracle. All 22 live normalized bindings remain outside the accepted primality-proof range, so no live catalog record is promoted and no family-wide, subgroup, solver, scaling, or advantage claim follows.",
+          "path": "src/prime_hyperelliptic/normalized_cover_transfer.rs",
+          "artifact_sha256": "34d01715cdb20c7956a308039fe62f09ed75ff9acc51287bf15c9b97510412b7",
+          "status": "partial",
+          "acceptance_gate_ids": [
+            "WS2-G1",
+            "WS2-G4"
+          ]
+        },
+        {
+          "id": "WS2-D9",
+          "kind": "implementation",
+          "description": "Exact recorded-polynomial-basis GF(p²) implementation for checked word-sized odd primes and irreducible monic quadratic moduli. It provides canonical balanced genus-two split-sextic divisors, validity, reduction, equality, negation, addition, scalar multiplication, target arithmetic, pullback, arbitrary-class pushforward, deck action, and both composition certificates without changing basis. The current catalog runtime admits exactly 73 degree-two extension maps and certifies 11 named prime-order bindings; all 1,351 k>2 maps and 16 k>2 named bindings remain structured unsupported. This is a bounded implementation slice, not a family theorem, nonexistence result, solver, scaling, or advantage claim.",
+          "path": "src/prime_hyperelliptic/cover_transfer_k2.rs",
+          "artifact_sha256": "8571f27d0a5e98bc77aa9596f5b75f2c5f0d3fce0cd89798b5f886e935c86555",
+          "status": "partial",
+          "acceptance_gate_ids": [
+            "WS2-G1",
+            "WS2-G3"
+          ]
+        },
+        {
+          "id": "WS2-D10",
+          "kind": "independent_oracle",
+          "description": "Implementation-separated two-quotient oracle source for fixed GF(5²) and GF(7²) fixtures. The GF(5²) source constructs 441 classes and defines comparison of all 194,481 ordered sums plus transfer identities. Local linked GF(5²) execution was resource-aborted before the test body, while the non-linking oracle compile passed; neither is recorded as a passed oracle test. The default GF(7²) source checks every one of 1,443 classes, every map and composition certificate, and a deterministic 1,443-by-96 production-addition slice. Only the complete 2,082,249-pair production comparison is ignored and separately invoked. This is source-defined two-fixture coverage, not executed, catalog-wide, or family-wide evidence.",
+          "path": "tests/prime_extension_balanced_transfer_oracle.rs",
+          "artifact_sha256": "48513b10d0e829f2fadb4212b7238e80524829cde268aaf77ee55079ba5cbf61",
+          "status": "partial",
+          "acceptance_gate_ids": [
+            "WS2-G1",
+            "WS2-G4"
+          ]
+        },
+        {
+          "id": "WS2-D11",
+          "kind": "implementation",
+          "description": "Bounded companion elliptic quotient for every accepted direct-prime prime_quadratic_pullback_v1 sweep candidate. For G(T)=g0+g1T+g2T²+T³ it constructs E2: w²=z³+g1z²+g2g0z+g0² and pi2(u,v)=(g0/u²,g0v/u³), records separability, field-of-definition, and infinity derivations, and performs bounded same-implementation E1/E2 composition, both cross-zero, exceptional-fibre, and full-J [2] checks. Non-prime and extension inputs receive structured unsupported evidence. The companion is nested without a second family attempt or candidate and is not catalog promotion, independent replay, subgroup preservation, nonexistence, speedup, or a solver.",
+          "path": "src/cryptanalysis/chained_transfer/bielliptic.rs",
+          "artifact_sha256": "29482c2ab5787bff48cbf35727af02e13f033570f5a0cff4f1d5aff6d3f52781",
+          "status": "partial",
+          "acceptance_gate_ids": [
+            "WS2-G1",
+            "WS2-G4"
+          ]
+        },
+        {
+          "id": "WS2-D12",
+          "kind": "implementation",
+          "description": "Bounded direct short-Weierstrass construction over proved primes 3<p<2^31 of the genus-three non-hyperelliptic plane quartic V^4=X^3Z+aXZ^3+bZ^4 and degree-two map [X:V:Z] -> [XZ:V^2:Z^2], whose displayed tuple has a basepoint at [1:0:0] and is separately checked by its local extension. It binds genuine canonical PlaneQuartic Picard arithmetic, elliptic point-class pullback, deck action, provenance-retained pushforward, and exact odd-order subgroup checks. Arbitrary-class pushforward, characteristic two, extension fields, catalog-wide subgroup preservation, production-independent divisor-map replay, cryptanalysis-mirror parity, a solver, and any advantage claim remain unsupported or open.",
+          "path": "src/cryptanalysis/plane_quartic_transfer.rs",
+          "artifact_sha256": "875b88dc6b29b6e21a0cfae04d016d4f1ab3fa0ee56d671db160825a5a0339a7",
+          "status": "partial",
+          "acceptance_gate_ids": [
+            "WS2-G4"
+          ]
+        }
+      ],
+      "acceptance_gates": [
+        {
+          "id": "WS2-G1",
+          "required": true,
+          "claim_status": "unknown",
+          "scope": "Balanced arithmetic and degree-two induced maps cover the exact odd population bound to the recorded registry and cover graph: 33,766 maps comprising 32,312 direct-prime, 30 normalized-prime, 73 GF(p²), and 1,351 structured-unsupported k>2 maps, plus 1,125 named records. The current source-bound corpus records 849 supported, 259 proof-gated, 16 higher-extension-backend unsupported, and one invalid target generator.",
+          "rationale": "The direct prime-field and normalized target paths retain their bounded arithmetic and oracle evidence. WS2-D9 now admits 73 exact-basis GF(p²) maps and 11 exact-prime-order named bindings; every one of 1,351 k>2 maps, including 16 named bindings, remains structured unsupported. WS2-D11 retains its nested companion quotient and bounded same-implementation two-factor checks. Producer 7331422505ee752384d5a396d8535425915119e8 generated the 26,134,882-byte corpus at SHA-256 7c066a807ec0555a96c5fca13bd6d1336bbf08f8d141415dcd55864ea1c44ce1 with source digest 7c101bb25950af7281f4345e5a3f0a8ab5a5e72213dfc1115f475e761096bd87; canonical/source receipts c0b3be8f7d3fd3d22e721cde347eb20b3bb9b281139412f64202616fe9f3c4f2 and 3da1c189fef9a35a6394581e84fd674e79d8172a60179851bed16f6b4d7b9718 bind the 849/259/16/1 partition. The immutable 9500a033 and fcd3eb16 evidence has a different population and remains historical. Request/v3 now replays one exact registry named subgroup, EC1P3Cfphe20cb33f3186, through HC1G2h417bded3de36 and CV1D2h0d8d71d2d9ee, checking exact order three, both compositions, inverse-degree recovery, and ramified repeated support. The request/result/verification SHA-256 values are a7ac67bae237f557abe8387402740f06f262c7910881533042354506ed569f85, e6b2ce9db8ef10e2778901236ffc6debd4637f907bbc371e241dafdfdf35dd60, and 1379327eea573122713cc5887dd2af8dc0c122c2f1554ca17df0f1b55ea62be3. This is same-implementation evidence on one exact binding; it is not independent or catalog-wide. WS2-D10 still contributes source and compile evidence only. Hosted default-feature replay, package publication, cryptanalysis-mirror parity, independent review, nonsplit infinity, k>2 arithmetic, family-wide independent divisor-map evidence, and every solver or advantage claim remain open.",
+          "evidence_refs": [],
+          "obligation_id": "balanced-two-infinity-jacobian"
+        },
+        {
+          "id": "WS2-G2",
+          "required": true,
+          "claim_status": "unknown",
+          "scope": "A catalog-general binary norm handles every valid reduced class for the current source inventory of 178 binary cubic map rows and 149 named records, in which 146 maps have at least one binding and 32 have none, including shared, nonsplit, repeated, and exceptional support; verifies degree-three composition; exports exact EC1/ICV1/HC1/CV1 bindings and certificates; and has a current cryptanalysis mirror/integration receipt.",
+          "rationale": "The native implementation handles arbitrary valid reduced classes for checked binary cubic covers and certifies degree-three composition and projectors, including exhaustive GF(8) and exact n=83 checks. It checks named-generator injectivity and degree-inverse recovery when a declared annihilator is coprime to three, without claiming exact or prime order. Producer 7331422505ee752384d5a396d8535425915119e8 generates the 501,724-byte current corpus at SHA-256 86b6b3b3c80f36f0a53eaf533327ac0b013b07850dc880bb24060662f14f439d: 178 maps, 146 with bindings, 32 without, and 149 of 149 named records supported under that conditional claim. Canonical receipt 3790efc742fffc99566854af4b49364d3904cf4724877eee0431f3932751bfca and 21-file source receipt 56bcab651eda89745f1ae24f8523d22565398cb0898da8a0102089b85959046c bind the corpus and source digest 4643f720673a90293fb6877e21d39160431eebde23e0b7169a23876eca7d9743; they do not establish exact subgroup cardinality or independent arithmetic. The 9500a033, 1f731506, f13ba7a, and 174-map/150-binding corpora remain immutable historical evidence with different populations. Exact F2 and fixed-GF(8) independent fixtures remain bounded evidence. The cryptanalysis mirror remains at its prior 12-record historical state and does not mirror producer 73314225. Successor mirror review, reproducible current-head packaging, hosted default-feature replay, catalog-wide independent replay, signed PCC standing, mutation coverage, and every solver-advantage claim remain open.",
+          "evidence_refs": [],
+          "obligation_id": "arbitrary-binary-jacobian-norm"
+        },
+        {
+          "id": "WS2-G3",
+          "required": true,
+          "claim_status": "unknown",
+          "scope": "All 1,274 current named EC1/curve/map records require exact order, image, kernel-intersection, composition, and recovery evidence: 149 binary degree-three records and 1,125 odd degree-two records. The current local corpora record all 149 binary records supported under a conditional declared-annihilator claim and partition odd records as 849 supported, 259 proof-gated, 16 higher-extension-backend unsupported, and one invalid target generator; independent membership and arithmetic replay remain required.",
+          "rationale": "For binary characteristic, producer 7331422505ee752384d5a396d8535425915119e8 covers 178 maps and 149 named records and reports 149 of 149 supported with zero failures under checked declared annihilation coprime to degree three, without establishing exact subgroup cardinality. For odd characteristic, the same producer covers 33,766 maps and 1,125 named records, including 11 supported GF(p²) bindings and 16 structured-unsupported k>2 bindings, and confirms the 849/259/16/1 partition. Current canonical/source receipts bind both byte streams and the 21-path binary and 33-path odd source closures. The 9500a033, 1f731506, fcd3eb16, and older corpora remain immutable historical evidence, but their populations differ from the current inventories. Request/v3 supplies same-implementation runtime replay for one exact odd binding only. Independent arithmetic and membership replay, exact binary cardinality evidence, reproducible current-head packaging, hosted default-feature custody, successor cryptanalysis-mirror parity, and required review remain open. Generator-level evidence and existence of a cover do not establish subgroup preservation outside the recorded hypotheses, a speedup, or a solver.",
+          "evidence_refs": [],
+          "obligation_id": "catalog-subgroup-certificates"
+        },
+        {
+          "id": "WS2-G4",
+          "required": true,
+          "claim_status": "unknown",
+          "scope": "A mathematically independent implementation or pinned CAS must agree on all 486 fixed-GF(8) classes and their transfer identities, exhaustive direct-prime balanced fixtures, the two bounded exact-basis quadratic-extension fixtures GF(5²) and GF(7²), and the bounded plane-quartic F5 fixture, including infinity, split, nonsplit, ramified, exceptional, repeated, and shared-support cases, deck identities, pullback/pushforward composition, and mutation controls.",
+          "rationale": "The existing independent F5, F7, F2, and fixed-GF(8) evidence remains bounded to its recorded fixtures. WS2-D10 adds source-defined implementation-separated two-quotient checks, not passed-test evidence: local linked GF(5²) execution was resource-aborted before the test body, while the non-linking oracle compile passed. WS2-D11 retains focused same-implementation checks and one exhaustive implementation-separated F5 companion fixture. WS2-D12 retains same-implementation plane-quartic F5 evidence without the required production-independent plane-quartic divisor-map oracle. The direct-prime request/v3 fixture is same-implementation replay on one exact registry subgroup. Its geometry is separately within the existing independent 36-class F5 oracle with F25 root-orbit handling, but that oracle does not independently replay the request/v3 serializer, binding join, exact-order admission, or catalog-wide arithmetic. The current 73314225 binary and odd receipts are reduced-feature same-implementation corpus replay and source custody, not an upgrade of this independent-oracle gate. The gate remains unknown pending hosted final-revision execution, package reproduction, signed or equivalent review, and wider infinity, field, family, and catalog coverage. No speedup or solver follows.",
+          "evidence_refs": [],
+          "obligation_id": "independent-divisor-class-oracle"
+        }
+      ],
+      "metrics": {
+        "required_gates": 4,
+        "classified_gates": 4,
+        "supported_gates": 0,
+        "open_required_gates": 4
+      },
+      "non_claims": [
+        "A cover or transfer does not establish a faster destination solver.",
+        "A bounded candidate sweeper does not enumerate all mathematical transfers, and an empty bounded result is not a nonexistence proof.",
+        "The full Jacobian index-calculus solver is a separate deliverable with actual relations, checked linear algebra and target decomposition, independent output verification, explicit parameters, and total resource accounting."
+      ]
+    },
+    {
+      "id": "WS3",
+      "slug": "build-master-audit-ledger",
+      "title": "Build the master audit ledger",
+      "requirement_status": "partial",
+      "depends_on": [],
+      "summary": "Create the authoritative additive identity, assessment, crosswalk, denominator, semantic-verification, and dashboard layer without flattening specialist ledgers.",
+      "deliverables": [
+        {
+          "id": "WS3-D1",
+          "kind": "schema_and_ledger",
+          "description": "Versioned authoritative schema and generated master ledger.",
+          "path": null,
+          "artifact_sha256": null,
+          "status": "not_attempted",
+          "acceptance_gate_ids": [
+            "WS3-G1",
+            "WS3-G2"
+          ]
+        },
+        {
+          "id": "WS3-D2",
+          "kind": "semantic_verifier",
+          "description": "Independent semantic verifier, coverage dashboard, and migration receipts.",
+          "path": null,
+          "artifact_sha256": null,
+          "status": "not_attempted",
+          "acceptance_gate_ids": [
+            "WS3-G3"
+          ]
+        },
+        {
+          "id": "WS3-D3",
+          "kind": "identity_audit",
+          "description": "Canonicalization compatibility audit and proposed raw-UTF-8 identity contract.",
+          "path": "docs/ecdlp-audit/ledger/IDENTITY_CANONICALIZATION_AUDIT.md",
+          "artifact_sha256": "e6e9e745f204f4d7e57edde86c8627188a9bdcc1532088de52bf687db42be5f0",
+          "status": "partial",
+          "acceptance_gate_ids": [
+            "WS3-G1",
+            "WS3-G3"
+          ]
+        }
+      ],
+      "acceptance_gates": [
+        {
+          "id": "WS3-G1",
+          "required": true,
+          "claim_status": "unknown",
+          "scope": "The authoritative unit and assessment identities are content-addressed, versioned, additive, and crosswalk exact EC1/ICV1 and specialist records.",
+          "rationale": "A canonicalization audit and proposed codec exist, but no authoritative identity schema, reviewed migration, or generated ledger exists.",
+          "evidence_refs": [],
+          "obligation_id": "authoritative-ledger-identity"
+        },
+        {
+          "id": "WS3-G2",
+          "required": true,
+          "claim_status": "unknown",
+          "scope": "A frozen, hashed population manifest covers curves, representations, subgroups, protocols, implementations, routes, and adversary models.",
+          "rationale": "The universal denominator has not been enumerated or frozen.",
+          "evidence_refs": [],
+          "obligation_id": "master-denominator-freeze"
+        },
+        {
+          "id": "WS3-G3",
+          "required": true,
+          "claim_status": "unknown",
+          "scope": "Semantic verification fails closed on missing units, orphan evidence, duplicate latest revisions, identity conflicts, and unjustified status.",
+          "rationale": "An authoritative generator and semantic verifier have not been implemented.",
+          "evidence_refs": [],
+          "obligation_id": "master-ledger-semantic-verifier"
+        }
+      ],
+      "metrics": {
+        "required_gates": 3,
+        "classified_gates": 3,
+        "supported_gates": 0,
+        "open_required_gates": 3
+      },
+      "non_claims": [
+        "The planning mock is not the authoritative ledger.",
+        "A curve catalog is not a protocol or implementation inventory."
+      ]
+    },
+    {
+      "id": "WS4",
+      "slug": "enforce-evidence-ladder",
+      "title": "Establish and enforce the evidence ladder",
+      "requirement_status": "partial",
+      "depends_on": [
+        "WS3"
+      ],
+      "summary": "Turn E0-E7 and weakest-link composition into route-specific, machine-enforced promotion, demotion, staleness, and correction rules.",
+      "deliverables": [
+        {
+          "id": "WS4-D1",
+          "kind": "evidence_profiles",
+          "description": "Route-specific evidence profiles and derived contiguous maturity rules.",
+          "path": "docs/ecdlp-audit/evidence/evidence-profile-registry.draft.json",
+          "artifact_sha256": "ee712759bec617fd28feb73654c5279509d5ec8a88144d3774011279274ecc31",
+          "status": "partial",
+          "acceptance_gate_ids": [
+            "WS4-G1"
+          ]
+        },
+        {
+          "id": "WS4-D2",
+          "kind": "transition_validator",
+          "description": "Promotion, rejection, demotion, correction, and stale-evidence fixtures and validator.",
+          "path": "docs/ecdlp-audit/evidence/README.md",
+          "artifact_sha256": "24db03086428bccb781fe4aa7f251829a5df57e47a8af548a6f83f42982694e1",
+          "status": "partial",
+          "acceptance_gate_ids": [
+            "WS4-G2"
+          ]
+        }
+      ],
+      "acceptance_gates": [
+        {
+          "id": "WS4-G1",
+          "required": true,
+          "claim_status": "unknown",
+          "scope": "Maturity is the highest contiguous supported profile gate and composed routes inherit the weakest required component.",
+          "rationale": "The plan specifies the rule but no authoritative profile registry computes it.",
+          "evidence_refs": [],
+          "obligation_id": "evidence-profile-registry"
+        },
+        {
+          "id": "WS4-G2",
+          "required": true,
+          "claim_status": "unknown",
+          "scope": "Illegal promotion, stale evidence, skipped gates, and destructive correction fail automated and review gates.",
+          "rationale": "Draft transition and correction fixtures exist, but no governed native transition engine or independent review has accepted them.",
+          "evidence_refs": [],
+          "obligation_id": "evidence-transition-validator"
+        }
+      ],
+      "metrics": {
+        "required_gates": 2,
+        "classified_gates": 2,
+        "supported_gates": 0,
+        "open_required_gates": 2
+      },
+      "non_claims": [
+        "Evidence maturity does not alter claim status.",
+        "Classification coverage is not scientific resolution."
+      ]
+    },
+    {
+      "id": "WS5",
+      "slug": "sweep-attack-taxonomy",
+      "title": "Sweep the complete frozen attack taxonomy",
+      "requirement_status": "partial",
+      "depends_on": [
+        "WS3",
+        "WS4",
+        "WS6"
+      ],
+      "summary": "Assess the five non-overlapping lanes route by route against exact assets, versions, threat models, evidence, controls, costs, and authorization.",
+      "deliverables": [
+        {
+          "id": "WS5-D1",
+          "kind": "route_registry",
+          "description": "Versioned five-lane route registry with typed hybrid links and acceptance profiles.",
+          "path": "docs/ecdlp-audit/routes/route-registry.seed.json",
+          "artifact_sha256": "b19664ca7557a3bd943ad472f8ea645b114a058f1a1557b8822c8177e0140b1b",
+          "status": "partial",
+          "acceptance_gate_ids": [
+            "WS5-G1"
+          ]
+        },
+        {
+          "id": "WS5-D2",
+          "kind": "coverage_matrix",
+          "description": "Exact applicability and evidence matrix with no blank cells.",
+          "path": "docs/ecdlp-audit/routes/fixtures/valid/coverage-matrix.seed.json",
+          "artifact_sha256": "bb031ccf8bb0c74520bb1e4e61526790f6d6a7f9df9d680c6869597e9c7d2447",
+          "status": "partial",
+          "acceptance_gate_ids": [
+            "WS5-G2"
+          ]
+        }
+      ],
+      "acceptance_gates": [
+        {
+          "id": "WS5-G1",
+          "required": true,
+          "claim_status": "unknown",
+          "scope": "The route registry covers true ECDLP, transfer, parameter, bypass, and evidence/supply-chain lanes with anti-double-count rules.",
+          "rationale": "A 43-family candidate registry exists, but it is not a frozen, cited, independently reviewed route population.",
+          "evidence_refs": [],
+          "obligation_id": "attack-route-registry-freeze"
+        },
+        {
+          "id": "WS5-G2",
+          "required": true,
+          "claim_status": "unknown",
+          "scope": "Every frozen route-by-asset cell has prerequisites, threat model, authorization, status, evidence, controls, costs, and obligations.",
+          "rationale": "No authoritative universal matrix has been generated.",
+          "evidence_refs": [],
+          "obligation_id": "attack-taxonomy-coverage"
+        }
+      ],
+      "metrics": {
+        "required_gates": 2,
+        "classified_gates": 2,
+        "supported_gates": 0,
+        "open_required_gates": 2
+      },
+      "non_claims": [
+        "A bypass that recovers a key is not automatically an ECDLP solution.",
+        "A bounded negative search is not universal safety."
+      ]
+    },
+    {
+      "id": "WS6",
+      "slug": "build-literature-incident-corpus",
+      "title": "Build the literature and incident corpus",
+      "requirement_status": "partial",
+      "depends_on": [
+        "WS3"
+      ],
+      "summary": "Freeze a systematic search protocol and hash-addressed primary-source, code, standard, advisory, and public-incident corpus with claim-level citations.",
+      "deliverables": [
+        {
+          "id": "WS6-D1",
+          "kind": "search_protocol",
+          "description": "Preregistered databases, queries, dates, languages, inclusion/exclusion, deduplication, and citation-pass protocol.",
+          "path": "docs/ecdlp-audit/corpus/PROTOCOL.md",
+          "artifact_sha256": "a010bc21d6bb9f98e5466e3ef1ff8087be06a45adde5fe73043612e96630ce7d",
+          "status": "partial",
+          "acceptance_gate_ids": [
+            "WS6-G1"
+          ]
+        },
+        {
+          "id": "WS6-D2",
+          "kind": "source_corpus",
+          "description": "Hash-addressed corpus, claim index, gap report, and frozen comparator matrix.",
+          "path": "docs/ecdlp-audit/corpus/seed-manifest.json",
+          "artifact_sha256": "36cd0772cb1919a25f4df7555f577c40a57be2ef0c8dc62a61b086ba3ec26be2",
+          "status": "partial",
+          "acceptance_gate_ids": [
+            "WS6-G2"
+          ]
+        }
+      ],
+      "acceptance_gates": [
+        {
+          "id": "WS6-G1",
+          "required": true,
+          "claim_status": "unknown",
+          "scope": "A reproducible systematic search protocol defines the public comparison set and its limitations.",
+          "rationale": "The search protocol has not been frozen or independently reviewed.",
+          "evidence_refs": [],
+          "obligation_id": "corpus-search-protocol"
+        },
+        {
+          "id": "WS6-G2",
+          "required": true,
+          "claim_status": "unknown",
+          "scope": "Critical claims bind primary sources, exact locations, hashes where lawful, supersession, affected identities, and second-person verification.",
+          "rationale": "A five-record pointer-only draft seed exists, but searches, primary-evidence acquisition, exact route joins, citation passes, and independent review have not run.",
+          "evidence_refs": [],
+          "obligation_id": "primary-source-incident-corpus"
+        }
+      ],
+      "metrics": {
+        "required_gates": 2,
+        "classified_gates": 2,
+        "supported_gates": 0,
+        "open_required_gates": 2
+      },
+      "non_claims": [
+        "Private and unpublished audits cannot be exhaustively enumerated.",
+        "Unavailable evidence is not inferred from secondary summaries."
+      ]
+    },
+    {
+      "id": "WS7",
+      "slug": "standardize-experimental-accounting",
+      "title": "Standardize experimental accounting",
+      "requirement_status": "partial",
+      "depends_on": [
+        "WS3",
+        "WS4"
+      ],
+      "summary": "Generalize fail-closed phase, failure, preprocessing, memory, target, baseline, environment, and replay accounting beyond the IC-specific ledgers.",
+      "deliverables": [
+        {
+          "id": "WS7-D1",
+          "kind": "run_schema",
+          "description": "Cross-route run and cost schema with cold, online, and amortized boundaries.",
+          "path": "docs/ecdlp-audit/accounting/cross-route-cost-receipt.schema.json",
+          "artifact_sha256": "8cce365693a751a18276035fd3cd8ab291f2b35d6c1c21a8ce7f4a4f22280d89",
+          "status": "partial",
+          "acceptance_gate_ids": [
+            "WS7-G1"
+          ]
+        },
+        {
+          "id": "WS7-D2",
+          "kind": "claim_checker",
+          "description": "Claim checker, migration adapters, and golden valid/invalid receipts.",
+          "path": "docs/ecdlp-audit/accounting/README.md",
+          "artifact_sha256": "7ac9197bed5e634b5354d254fd0d8c0210296c452459ab8b5151ef4b31b9d58e",
+          "status": "partial",
+          "acceptance_gate_ids": [
+            "WS7-G2"
+          ]
+        }
+      ],
+      "acceptance_gates": [
+        {
+          "id": "WS7-G1",
+          "required": true,
+          "claim_status": "unknown",
+          "scope": "All route classes record setup, failed work, duplicates, transfer/core/recovery/verification, memory, hardware, uncertainty, and total cost in explicit units.",
+          "rationale": "Existing accounting is mature for selected IC paths but not generalized across the audit.",
+          "evidence_refs": [],
+          "obligation_id": "cross-route-accounting-schema"
+        },
+        {
+          "id": "WS7-G2",
+          "required": true,
+          "claim_status": "unknown",
+          "scope": "The checker rejects mixed runs, mismatched targets, hidden preprocessing, missing failures, and synthetic composite speedups.",
+          "rationale": "Synthetic valid and negative receipt fixtures exist, but no native universal checker, exact cross-registry join, or independently replayed real receipt set exists.",
+          "evidence_refs": [],
+          "obligation_id": "cross-route-claim-checker"
+        }
+      ],
+      "metrics": {
+        "required_gates": 2,
+        "classified_gates": 2,
+        "supported_gates": 0,
+        "open_required_gates": 2
+      },
+      "non_claims": [
+        "Modeled or extrapolated cost is not measured cost.",
+        "Amortized throughput cannot replace the primary one-target result."
+      ]
+    },
+    {
+      "id": "WS8",
+      "slug": "add-independent-governance",
+      "title": "Add independent governance",
+      "requirement_status": "partial",
+      "depends_on": [
+        "WS3",
+        "WS4",
+        "WS7"
+      ],
+      "summary": "Separate authorship, mathematical review, implementation review, evidence replay, and release approval, with auditable correction and external replication paths.",
+      "deliverables": [
+        {
+          "id": "WS8-D1",
+          "kind": "governance_policy",
+          "description": "Role, conflict, promotion, demotion, correction, expiry, and release policy with review templates.",
+          "path": "docs/ecdlp-audit/governance/POLICY.md",
+          "artifact_sha256": "f2839037884ddcfb2af1062f8d6114e5e36112b5a8d7fe6bb8112eae99a8a1de",
+          "status": "partial",
+          "acceptance_gate_ids": [
+            "WS8-G1"
+          ]
+        },
+        {
+          "id": "WS8-D2",
+          "kind": "governance_drill",
+          "description": "Mock promotion, rejection, demotion, additive correction, and external replication registry exercise.",
+          "path": "docs/ecdlp-audit/governance/README.md",
+          "artifact_sha256": "2fe5e0195edc845ae07dd50307144b4ba84fde7948fd36397196e1348bba9907",
+          "status": "partial",
+          "acceptance_gate_ids": [
+            "WS8-G2"
+          ]
+        }
+      ],
+      "acceptance_gates": [
+        {
+          "id": "WS8-G1",
+          "required": true,
+          "claim_status": "unknown",
+          "scope": "Distinct qualified roles approve mathematics, implementation, evidence/replay, and release, with conflicts and reviewed revisions recorded.",
+          "rationale": "Repository CI and ordinary review do not yet implement the proposed role-separated promotion contract.",
+          "evidence_refs": [],
+          "obligation_id": "independent-review-policy"
+        },
+        {
+          "id": "WS8-G2",
+          "required": true,
+          "claim_status": "unknown",
+          "scope": "Promotion, rejection, demotion, correction, evidence expiry, and external replication workflows are exercised and auditable.",
+          "rationale": "Draft workflow fixtures exist with no state effect, but no approved operational registry, authenticated decision path, or external replication decision has been recorded.",
+          "evidence_refs": [],
+          "obligation_id": "governance-workflow-drill"
+        }
+      ],
+      "metrics": {
+        "required_gates": 2,
+        "classified_gates": 2,
+        "supported_gates": 0,
+        "open_required_gates": 2
+      },
+      "non_claims": [
+        "Broad CI coverage is not independent mathematical or evidence review.",
+        "A merged PR is not itself scientific promotion."
+      ]
+    }
+  ],
+  "attack_routes": [
+    {
+      "id": "route.a.true-ecdlp",
+      "lane": "A",
+      "title": "True ECDLP algorithms in the target group",
+      "claim_status": "unknown",
+      "scope": "Skeleton lane covering generic, special, relation, auxiliary-input, hardware, and quantum routes; individual routes are not yet frozen.",
+      "obligation_id": "attack-route-registry-freeze"
+    },
+    {
+      "id": "route.b.mathematical-transfer",
+      "lane": "B",
+      "title": "Mathematical transfers to another algebraic object",
+      "claim_status": "unknown",
+      "scope": "Skeleton lane covering pairings, p-adic lifts, descent, isogenies, fields, covers, Jacobians, embeddings, and recovery.",
+      "obligation_id": "attack-route-registry-freeze"
+    },
+    {
+      "id": "route.c.parameter-asymmetry",
+      "lane": "C",
+      "title": "Parameter asymmetry, generation, and retained witnesses",
+      "claim_status": "unknown",
+      "scope": "Skeleton lane for properties and provenance; exploitation must be a separately linked lane-A or lane-B mechanism.",
+      "obligation_id": "attack-route-registry-freeze"
+    },
+    {
+      "id": "route.d.protocol-implementation-bypass",
+      "lane": "D",
+      "title": "Protocol and implementation bypasses",
+      "claim_status": "unknown",
+      "scope": "Skeleton lane for nonce/RNG, validation, side-channel, fault, oracle, parser, memory, and operational routes that may leave ECDLP unsolved.",
+      "obligation_id": "attack-route-registry-freeze"
+    },
+    {
+      "id": "route.e.evidence-supply-chain",
+      "lane": "E",
+      "title": "Evidence and supply-chain integrity",
+      "claim_status": "unknown",
+      "scope": "Skeleton lane for source, identity, build, benchmark, custody, incident, completeness, and correction integrity.",
+      "obligation_id": "attack-route-registry-freeze"
+    }
+  ],
+  "subjects": [],
+  "assessments": [],
+  "dependencies": [
+    {
+      "from": "WS2",
+      "to": "WS1",
+      "relation": "requires",
+      "status": "active",
+      "rationale": "Current cover evidence and package identity must be stable before broad arithmetic applicability promotion."
+    },
+    {
+      "from": "WS2",
+      "to": "WS4",
+      "relation": "requires",
+      "status": "active",
+      "rationale": "Arithmetic, map, subgroup, and solver claims need separate evidence profiles."
+    },
+    {
+      "from": "WS4",
+      "to": "WS3",
+      "relation": "requires",
+      "status": "active",
+      "rationale": "Evidence profiles require stable unit and assessment identities."
+    },
+    {
+      "from": "WS5",
+      "to": "WS3",
+      "relation": "requires",
+      "status": "active",
+      "rationale": "Taxonomy cells require exact units and frozen denominators."
+    },
+    {
+      "from": "WS5",
+      "to": "WS4",
+      "relation": "requires",
+      "status": "active",
+      "rationale": "Each route needs a route-specific evidence profile."
+    },
+    {
+      "from": "WS5",
+      "to": "WS6",
+      "relation": "requires",
+      "status": "active",
+      "rationale": "The route freeze must be grounded in a cited, searched public corpus."
+    },
+    {
+      "from": "WS6",
+      "to": "WS3",
+      "relation": "requires",
+      "status": "active",
+      "rationale": "Claims and sources need stable content-addressed identities."
+    },
+    {
+      "from": "WS6",
+      "to": "WS5",
+      "relation": "supplies",
+      "status": "planned",
+      "rationale": "The corpus supplies and revises taxonomy candidates without creating a blocking cycle."
+    },
+    {
+      "from": "WS7",
+      "to": "WS3",
+      "relation": "requires",
+      "status": "active",
+      "rationale": "Run receipts bind exact units, implementations, and evidence revisions."
+    },
+    {
+      "from": "WS7",
+      "to": "WS4",
+      "relation": "requires",
+      "status": "active",
+      "rationale": "Cost claims are promoted through explicit evidence gates."
+    },
+    {
+      "from": "WS8",
+      "to": "WS3",
+      "relation": "requires",
+      "status": "active",
+      "rationale": "Governance decisions refer to immutable assessment identities."
+    },
+    {
+      "from": "WS8",
+      "to": "WS4",
+      "relation": "requires",
+      "status": "active",
+      "rationale": "Governance enforces evidence transitions and corrections."
+    },
+    {
+      "from": "WS8",
+      "to": "WS7",
+      "relation": "requires",
+      "status": "active",
+      "rationale": "Performance review requires the shared accounting contract."
+    },
+    {
+      "from": "WS8",
+      "to": "WS1",
+      "relation": "governs",
+      "status": "planned",
+      "rationale": "Current cover evidence promotion uses the independent review roles."
+    },
+    {
+      "from": "WS8",
+      "to": "WS2",
+      "relation": "governs",
+      "status": "planned",
+      "rationale": "Cover arithmetic and subgroup claims require independent role review."
+    },
+    {
+      "from": "WS8",
+      "to": "WS5",
+      "relation": "governs",
+      "status": "planned",
+      "rationale": "Taxonomy completeness and route findings are approved separately."
+    },
+    {
+      "from": "WS8",
+      "to": "WS6",
+      "relation": "governs",
+      "status": "planned",
+      "rationale": "Corpus inclusion, provenance, and comparator decisions are reviewable."
+    }
+  ],
+  "completion_metrics": {
+    "inventory": {
+      "expected": null,
+      "present": 0,
+      "missing": null
+    },
+    "classification": {
+      "required_claim_cells": null,
+      "classified_claim_cells": 0,
+      "unknown": 0,
+      "supported": 0,
+      "refuted": 0,
+      "not_applicable": 0
+    },
+    "evidence": {
+      "independently_replayed": 0,
+      "matched_controlled": 0,
+      "end_to_end_certified": 0
+    },
+    "authorization": {
+      "execution_units": 0,
+      "documented": 0,
+      "blocked_or_unknown": 0
+    },
+    "governance": {
+      "promotion_candidates": 0,
+      "fully_reviewed": 0,
+      "conflicted_reviews": 0
+    },
+    "obligations": {
+      "open_required": 20,
+      "blocked": 0
+    },
+    "derived": {
+      "inventory_complete": false,
+      "classification_complete": false,
+      "authorization_complete": false,
+      "promotion_ready": false
+    }
+  },
+  "governance": {
+    "status": "proposed",
+    "required_roles": [
+      "author",
+      "mathematical_reviewer",
+      "implementation_reviewer",
+      "evidence_replay_reviewer",
+      "release_approver"
+    ],
+    "self_promotion_allowed": false,
+    "immutable_evidence": true,
+    "promotion_rule": "A claim is promoted only when every profile-required evidence gate, authorization gate, exact revision binding, semantic check, and independent role approval passes.",
+    "correction_rule": "Corrections append a superseding assessment and preserve old evidence, decisions, and denominators; they never rewrite the frozen record."
+  },
+  "open_obligations": [
+    {
+      "id": "catalog-artifact-identity",
+      "workstream_id": "WS1",
+      "status": "open",
+      "required": true,
+      "description": "Bind a fresh artifact for a newly pinned live catalog snapshot to exact source, build, configuration, dependency, registry, and SBOM identities. The retained artifact from run 44404967464 is bound to historical crypto source revision 74752a1e and GitHub retention, so it is not the required current-head stable artifact.",
+      "exit_evidence": "Signed or hashed build manifest plus a reproducible, stably published current-head artifact receipt."
+    },
+    {
+      "id": "catalog-wide-packaged-replay",
+      "workstream_id": "WS1",
+      "status": "open",
+      "required": true,
+      "description": "Replay all 22,417 models at registry SHA-256 b7046bad4a8e0b9e261a851b20e54affc035bd3dda12bc893796c38db5dc6183 against the exact fresh current-head package, retaining constructed, unsupported, rejected, and failed records. The seven-check replay of the retention-bound 74752a1e package is preserved only as historical evidence.",
+      "exit_evidence": "Per-input manifest, commands, results, failures, resource accounting, and independent replay receipt."
+    },
+    {
+      "id": "cover-final-evidence-gates",
+      "workstream_id": "WS1",
+      "status": "open",
+      "required": true,
+      "description": "Close final CI, Lean, semantic replay, and independent review gates.",
+      "exit_evidence": "Final-revision CI/replay hashes and distinct reviewer approvals."
+    },
+    {
+      "id": "balanced-two-infinity-jacobian",
+      "workstream_id": "WS2",
+      "status": "open",
+      "required": true,
+      "description": "Preserve the prime-field and normalized-target evidence and the exact-basis GF(p²) slice without overstating it. The current implementation admits 73 quadratic-extension maps and 11 named prime-order bindings; all 1,351 k>2 maps and 16 k>2 named bindings remain structured unsupported. Producer 7331422505ee752384d5a396d8535425915119e8 generates the source-bound 849 supported, 259 proof-gated, 16 higher-extension-backend unsupported, and one invalid-generator corpus at SHA-256 7c066a807ec0555a96c5fca13bd6d1336bbf08f8d141415dcd55864ea1c44ce1. Historical 9500a033, fcd3eb16, and older receipts remain immutable but have different populations. Request/v3 adds exact same-implementation replay for one registry-bound F5 named subgroup and does not promote catalog-wide or independent evidence. Remaining work includes independent membership and arithmetic replay, normalized-row primality evidence, executed independent Edwards and extension oracles, broader companion divisor-class/map agreement, nonsplit infinity, k>2 arithmetic, hosted default-feature packaging, cryptanalysis-mirror integration, and independent review. None of the local receipts or bounded fixtures is a family theorem, nonexistence proof, speedup, or solver.",
+      "exit_evidence": "Independent replay of the exact registry, cover graph, final source, 7c066a807ec0555a96c5fca13bd6d1336bbf08f8d141415dcd55864ea1c44ce1 corpus, and membership hashes while preserving every historical receipt; explicit evidence for the 73 GF(p²) maps and 11 named bindings; explicit structured unsupported results for all 1,351 k>2 maps and 16 bindings; implementation-separated replay of companion formulas, exceptional fibres, cross composites, and full-J decomposition; exhaustive supported small-field and all-live fixtures, exceptional and shared-support cases, map identities, accepted prime-order certificates, infinity coverage, hosted default-feature package replay, successor mirror parity, and independent oracle agreement for every claimed family."
+    },
+    {
+      "id": "arbitrary-binary-jacobian-norm",
+      "workstream_id": "WS2",
+      "status": "open",
+      "required": true,
+      "description": "Preserve the clean Rust 1.98, immutable-producer non-production source group law for the exact fixed-GF(8) 486-class fixture and every historical corpus. Producer 7331422505ee752384d5a396d8535425915119e8 generates the locally replayed current corpus for 178 maps and 149 named records at SHA-256 86b6b3b3c80f36f0a53eaf533327ac0b013b07850dc880bb24060662f14f439d: 146 maps have bindings, 32 have none, and 149 of 149 named records are supported with zero failures under the conditional declared-annihilator-coprime-to-three claim. It does not imply exact subgroup cardinality. Canonical receipt 3790efc742fffc99566854af4b49364d3904cf4724877eee0431f3932751bfca and 21-file source receipt 56bcab651eda89745f1ae24f8523d22565398cb0898da8a0102089b85959046c are local reduced-feature same-implementation evidence. The 9500a033, 1f731506, f13ba7a, and frozen 174-map/150-binding evidence remains immutable historical evidence with different populations. The cryptanalysis mirror remains at its prior 12-record state and does not mirror producer 73314225. Fixed-GF(8) and exact-head release/curve runs remain bounded historical evidence. Stable current-head publication, hosted default-feature replay, independent arithmetic, successor mirror parity and review, signed PCC standing, mutation coverage, and catalog-wide independent replay remain open.",
+      "exit_evidence": "Final-revision binding and independent replay of the full-GF(8) fixture and representative catalog source-law agreement; independent exact 178-map/149-named-record membership replay preserving the 146-maps-with-bindings/32-without partition and 149/149 conditional result; explicit preservation of the 9500a033, 1f731506, f13ba7a, and frozen 174-map/150-binding populations as historical evidence; shared, nonsplit, repeated, and exceptional support, homomorphism, composition, and recovery receipts; exact-cardinality evidence where claimed and explicit separation of declared annihilation from exact order; successor cryptanalysis-mirror parity and required review; and replay of the 86b6b3b3c80f36f0a53eaf533327ac0b013b07850dc880bb24060662f14f439d corpus from a stably published default-feature current-head executable."
+    },
+    {
+      "id": "catalog-subgroup-certificates",
+      "workstream_id": "WS2",
+      "status": "open",
+      "required": true,
+      "description": "Producer 7331422505ee752384d5a396d8535425915119e8 generates the locally replayed source-bound current corpora. The binary corpus covers 178 maps and 149 named records, records 149 of 149 supported with zero failures under its conditional declared-annihilator certificate, and does not imply exact cardinality. The odd corpus covers 33,766 maps and 1,125 named records and records 849 supported, 259 proof-gated, 16 higher-extension-backend unsupported, and one invalid generator; 73 GF(p²) maps and 11 named bindings are admitted, while all 1,351 k>2 maps remain structured unsupported. Preserve the 9500a033, 1f731506, fcd3eb16, f13ba7a, 174-map/150-binding, 816/258/9/1, and older evidence as immutable historical populations; they are not byte-equivalent to the current populations. Independent all-live replay, exact binary cardinality where claimed, package identity, hosted default-feature custody, successor mirror parity, and review remain open. One direct-prime request/v3 fixture does not establish every all-element, exact-image, family-wide, speedup, or solver claim.",
+      "exit_evidence": "Stably published final source-commit-bound corpora and package identity; independent replay of the exact current 178-map/149-named binary inventory and its conditional 149/149 result with exact cardinality evidence wherever claimed; independent replay of the 33,766-map and 1,125-named odd population with the 849/259/16/1 partition, exact order and factor evidence, nonzero image, exact image order, kernel intersection, composition, and recovery certificates; explicit GF(p²) membership for 73 maps and 11 supported bindings; explicit k>2 unsupported membership for 1,351 maps and 16 bindings; successor mirror parity and required review; and preservation and independent replay of all historical binary and odd partitions."
+    },
+    {
+      "id": "independent-divisor-class-oracle",
+      "workstream_id": "WS2",
+      "status": "open",
+      "required": true,
+      "description": "Retain the existing exhaustive independent F5 Picard, F2 source-law, composed-Montgomery F7, and immutable-producer fixed-GF(8) evidence. The implementation-separated GF(5²) and GF(7²) two-quotient oracle source is not executed evidence: local linked GF(5²) execution was resource-aborted before the test body, while the non-linking oracle compile passed. One exhaustive implementation-separated F5 companion fixture remains bounded evidence, and WS2-D12 still lacks a production-independent F5 plane-quartic divisor-map replay. The direct-prime request/v3 F5 fixture is same-implementation replay; its curve is within the existing independent 36-class F5 oracle with F25 root-orbit handling, but that does not independently verify the request serializer, registry join, or catalog-wide subgroup replay. Current 73314225 corpus receipts are source-custody evidence and do not satisfy this oracle obligation. Successful hosted final-revision execution, default-feature package reproduction, signed or equivalent review, named-subgroup assessment, wider infinity and extension coverage, and family-wide or catalog-wide agreement remain open.",
+      "exit_evidence": "Pinned final code revision and immutable replay receipts for every existing fixed fixture, plus a successful recorded GF(5²) 441-class and 194,481-pair comparison, a successful recorded default GF(7²) all-class, all-map, all-certificate, and 1,443-by-96 production-addition comparison, and an explicit focused-release GF(7²) 1,443-class and 2,082,249-pair comparison. Extend the bounded implementation-separated companion quotient replay of coefficient identities, generic and exceptional fibres, both cross composites, infinity behavior, and P1N1+P2N2=[2] on arbitrary divisor classes to every claimed family. Add production-independent plane-quartic F5 Picard-law and divisor-map agreement covering exceptional and shared support, split, nonsplit and ramified fibres, the infinity extension, deck identities, pullback/pushforward compositions, mutation controls, final-revision package replay, and independent review. Evidence must distinguish compile-only and resource-aborted attempts from passed tests and must not extrapolate bounded fixtures to a family-wide claim."
+    },
+    {
+      "id": "authoritative-ledger-identity",
+      "workstream_id": "WS3",
+      "status": "open",
+      "required": true,
+      "description": "Define reviewed canonical unit, assessment, evidence, implementation, and correction identities.",
+      "exit_evidence": "Authoritative schema, canonicalization vectors, collision/alias tests, and review decision."
+    },
+    {
+      "id": "master-denominator-freeze",
+      "workstream_id": "WS3",
+      "status": "open",
+      "required": true,
+      "description": "Enumerate and hash the universal in-scope population.",
+      "exit_evidence": "Versioned denominator manifest, memberships, counts, inclusion/exclusion rules, and independent reproduction."
+    },
+    {
+      "id": "master-ledger-semantic-verifier",
+      "workstream_id": "WS3",
+      "status": "open",
+      "required": true,
+      "description": "Generate and fail-closed validate the authoritative additive ledger.",
+      "exit_evidence": "Generator/verifier source, negative fixtures, crosswalk replay, dashboard reconciliation, and CI receipt."
+    },
+    {
+      "id": "evidence-profile-registry",
+      "workstream_id": "WS4",
+      "status": "open",
+      "required": true,
+      "description": "Define route-specific required gates and derived contiguous maturity.",
+      "exit_evidence": "Versioned profile registry with representative proof, performance, bypass, and evidence-integrity profiles."
+    },
+    {
+      "id": "evidence-transition-validator",
+      "workstream_id": "WS4",
+      "status": "open",
+      "required": true,
+      "description": "Enforce promotion, demotion, staleness, weakest-link composition, and additive correction.",
+      "exit_evidence": "Validator plus golden promote/reject/demote/correct/stale fixtures."
+    },
+    {
+      "id": "attack-route-registry-freeze",
+      "workstream_id": "WS5",
+      "status": "open",
+      "required": true,
+      "description": "Promote the candidate families only after freezing a cited, reviewed route population.",
+      "exit_evidence": "Versioned route manifest, source links, non-overlap decisions, typed hybrid edges, denominator digest, and reviewer approval."
+    },
+    {
+      "id": "attack-taxonomy-coverage",
+      "workstream_id": "WS5",
+      "status": "open",
+      "required": true,
+      "description": "Classify every frozen route-by-asset unit with explicit unknowns and not-applicable reasons.",
+      "exit_evidence": "Generated matrix with zero blank cells, exact denominator hashes, semantic replay, and open obligations."
+    },
+    {
+      "id": "corpus-search-protocol",
+      "workstream_id": "WS6",
+      "status": "open",
+      "required": true,
+      "description": "Preregister and review the public literature/incident search protocol.",
+      "exit_evidence": "Frozen databases, queries, dates, languages, inclusion/exclusion, deduplication, citation passes, and limitations."
+    },
+    {
+      "id": "primary-source-incident-corpus",
+      "workstream_id": "WS6",
+      "status": "open",
+      "required": true,
+      "description": "Build the claim-level hash-addressed paper, code, standard, advisory, and public-incident corpus.",
+      "exit_evidence": "Corpus manifest, source hashes where lawful, claim index, retractions/errata, custody, gap report, and comparator matrix."
+    },
+    {
+      "id": "cross-route-accounting-schema",
+      "workstream_id": "WS7",
+      "status": "open",
+      "required": true,
+      "description": "Generalize phase, failure, preprocessing, memory, target, environment, and uncertainty accounting.",
+      "exit_evidence": "Reviewed schema and representative valid receipts for mathematical, protocol, implementation, and evidence routes."
+    },
+    {
+      "id": "cross-route-claim-checker",
+      "workstream_id": "WS7",
+      "status": "open",
+      "required": true,
+      "description": "Reject mixed-boundary, mixed-target, hidden-work, and synthetic-composite claims.",
+      "exit_evidence": "Claim checker, negative fixtures, migration adapters, matched-baseline and replay tests."
+    },
+    {
+      "id": "independent-review-policy",
+      "workstream_id": "WS8",
+      "status": "open",
+      "required": true,
+      "description": "Adopt distinct reviewer roles, conflict rules, promotion/demotion, expiry, and release policy.",
+      "exit_evidence": "Approved governance document, templates, ownership matrix, protected decisions, and release checklist."
+    },
+    {
+      "id": "governance-workflow-drill",
+      "workstream_id": "WS8",
+      "status": "open",
+      "required": true,
+      "description": "Exercise the proposed governance workflows and external replication registry.",
+      "exit_evidence": "Auditable mock promotion, rejection, demotion, additive correction, staleness, and external-replication decisions."
+    }
+  ],
+  "report": {
+    "record_path": "docs/ecdlp-audit/ECDLP_AUDIT_PLAN.mock.json",
+    "plan_path": "research/notes/ecdlp-general/RESEARCH_COMPREHENSIVE_ECDLP_AUDIT_PLAN.md",
+    "pdf_path": "research/notes/ecdlp-general/RESEARCH_COMPREHENSIVE_ECDLP_AUDIT_PLAN.pdf",
+    "diagram_path": "docs/ecdlp-audit/program-dependencies.svg",
+    "validator_path": "src/bin/ecdlp_audit.rs",
+    "claim_boundary": "The mock verifies the planning contract only. It cannot promote an attack, safety, completeness, arithmetic, transfer, solver, performance, or historical-superlative claim."
+  }
+}

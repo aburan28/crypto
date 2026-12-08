@@ -40,11 +40,22 @@ fn main() {
     if let Some(t) = value("--targets") {
         opts.targets = t;
     }
+    if let Some(seed) = args
+        .iter()
+        .position(|a| a == "--seed")
+        .and_then(|i| args.get(i + 1))
+        .and_then(|v| v.parse::<u64>().ok())
+    {
+        opts.seed = seed;
+    }
     if flag("--no-sat") {
         opts.sat = false;
     }
     if flag("--no-direct") {
         opts.direct_x = false;
+    }
+    if flag("--no-x") {
+        opts.chained_x = false;
     }
     if flag("--whole-group") {
         opts.targets_in_subgroup = false;
@@ -52,6 +63,9 @@ fn main() {
     let direct_all = flag("--direct-all");
     if let Some(b) = value("--node-budget") {
         opts.node_budget = b;
+    }
+    if let Some(d) = value("--f4-degree") {
+        opts.f4_max_degree = d as u32;
     }
     if let Some(c) = value("--conflict-budget") {
         opts.conflict_budget = c as u64;
@@ -67,8 +81,8 @@ fn main() {
 
     println!("=== Paired oracle benchmark: x-system vs symmetrised system ===");
     println!(
-        "targets = {}, node budget = {}, SAT conflict budget = {}, targets in <G> = {}",
-        opts.targets, opts.node_budget, opts.conflict_budget, opts.targets_in_subgroup
+        "targets = {}, seed = {}, node budget = {}, SAT conflict budget = {}, targets in <G> = {}",
+        opts.targets, opts.seed, opts.node_budget, opts.conflict_budget, opts.targets_in_subgroup
     );
     println!();
 

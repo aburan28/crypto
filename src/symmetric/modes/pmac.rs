@@ -96,6 +96,14 @@ fn ntz(n: u64) -> u32 {
     n.trailing_zeros()
 }
 
+fn l_table_max_log(blocks: usize) -> usize {
+    if blocks > 1 {
+        (usize::BITS - (blocks - 1).leading_zeros()) as usize
+    } else {
+        1
+    }
+}
+
 /// **PMAC tag** of `message` under the given block cipher.  Returns 16 bytes.
 pub fn pmac<C: BlockCipher128>(cipher: &C, message: &[u8]) -> [u8; 16] {
     let l = enc(cipher, &[0u8; 16]);
@@ -108,11 +116,7 @@ pub fn pmac<C: BlockCipher128>(cipher: &C, message: &[u8]) -> [u8; 16] {
     } else {
         message.len().div_ceil(BLOCK)
     };
-    let max_log = if m > 1 {
-        (usize::BITS - (m as u32 - 1).leading_zeros()) as usize
-    } else {
-        1
-    };
+    let max_log = l_table_max_log(m);
     let mut l_table = Vec::with_capacity(max_log + 1);
     let mut cur = double(&l); // L_0 = L · x
     l_table.push(cur);
@@ -124,8 +128,8 @@ pub fn pmac<C: BlockCipher128>(cipher: &C, message: &[u8]) -> [u8; 16] {
     let mut sigma = [0u8; 16];
     let mut offset = [0u8; 16];
 
-    let last_complete = !message.is_empty() && message.len() % BLOCK == 0;
-    let full_blocks_to_xor_inline = if last_complete { m - 1 } else { m - 1 };
+    let last_complete = !message.is_empty() && message.len().is_multiple_of(BLOCK);
+    let full_blocks_to_xor_inline = m - 1;
 
     for i in 1..=full_blocks_to_xor_inline {
         xor16(&mut offset, &l_table[ntz(i as u64) as usize]);
@@ -233,16 +237,24 @@ mod tests {
         }
     }
 
+    /// The L-table sizing arithmetic must use the full `usize` width.
+    #[test]
+    fn pmac_l_table_width_uses_usize_bits() {
+        assert_eq!(l_table_max_log(1), 1);
+        assert_eq!(l_table_max_log(2), 1);
+        assert_eq!(l_table_max_log(8), 3);
+        #[cfg(target_pointer_width = "64")]
+        assert_eq!(l_table_max_log((u32::MAX as usize) + 2), 33);
+    }
+
     /// Multi-block message: 4 full AES blocks.  Self-consistency only.
     #[test]
     fn pmac_four_block_message() {
         let key = AesKey::new(&h("2b7e151628aed2a6abf7158809cf4f3c")).unwrap();
-        let msg = h(
-            "6bc1bee22e409f96e93d7e117393172a\
+        let msg = h("6bc1bee22e409f96e93d7e117393172a\
              ae2d8a571e03ac9c9eb76fac45af8e51\
              30c81c46a35ce411e5fbc1191a0a52ef\
-             f69f2445df4f9b17ad2b417be66c3710",
-        );
+             f69f2445df4f9b17ad2b417be66c3710");
         let tag = pmac(&key, &msg);
         // Determinism + sensitivity.
         assert_eq!(tag, pmac(&key, &msg));

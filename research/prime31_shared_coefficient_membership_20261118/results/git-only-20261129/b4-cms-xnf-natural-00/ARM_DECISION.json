@@ -1,0 +1,32 @@
+{
+  "schema": "prime31.selector-git-custody-arm-decision/v1",
+  "decided_at_utc": "2026-11-29T18:37:52Z",
+  "arm": "cms-xnf",
+  "base_size": 4,
+  "rows": [
+    {
+      "case_id": "prime31-w8-b4-planted-00",
+      "status": "timeout",
+      "disposition": "timeout_unknown",
+      "elapsed_seconds": 900.14,
+      "summary_sha256": "ed535fcddfd7d521ef1cabe97043cc583246bbe12414d016a0dde70b4429ac17"
+    },
+    {
+      "case_id": "prime31-w8-b4-natural-00",
+      "status": "timeout",
+      "disposition": "timeout_unknown",
+      "elapsed_seconds": 900.08,
+      "summary_sha256": "12d47765df172851a9d4fafe7ad08b1aa061fdcc0b4733b3c6bde255f379692c"
+    }
+  ],
+  "stop_rule": "stop an arm after two consecutive rung timeouts or one OOM",
+  "stop_rule_triggered": true,
+  "larger_rungs_authorized": false,
+  "same_row_retries_authorized": false,
+  "conclusion": "CryptoMiniSat XNF is exhausted at B4 under the frozen resource limits",
+  "scope_limit": "timeouts do not decide satisfiability and do not refute CryptoMiniSat CNF, CaDiCaL CNF, or other encodings",
+  "next_arm": "cms-cnf",
+  "registered": false,
+  "checkpoint_s3_admitted": false,
+  "pcc": "unverified"
+}

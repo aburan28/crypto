@@ -32,7 +32,7 @@ use super::cipher::BlockCipher128;
 
 /// Apply CTR keystream to `data`, treating the 16-byte block as a
 /// big-endian counter.  Encryption and decryption are the same call.
-pub fn ctr_apply<C: BlockCipher128>(
+pub fn ctr_apply<C: BlockCipher128 + ?Sized>(
     cipher: &C,
     initial_counter: &[u8; 16],
     data: &[u8],
@@ -59,7 +59,7 @@ pub fn ctr_apply<C: BlockCipher128>(
 /// RFC 3686-style CTR: 12-byte nonce || 4-byte big-endian counter.
 /// Counter starts at 1 (per RFC 3686 §4).  This is the layout used by
 /// AES-CTR throughout the project.
-pub fn ctr_rfc3686<C: BlockCipher128>(
+pub fn ctr_rfc3686<C: BlockCipher128 + ?Sized>(
     cipher: &C,
     nonce: &[u8; 12],
     data: &[u8],

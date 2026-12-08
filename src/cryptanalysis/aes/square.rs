@@ -68,7 +68,7 @@
 //! 6 rounds by additionally guessing a column of the *first* round key
 //! at the front. We do not implement those — they are well documented
 //! and the structure is the same; what gets harder is bookkeeping, not
-//! technique. Cross-referenced in `DEFERRED.md`.
+//! technique. Cross-referenced in `docs/DEFERRED.md`.
 
 use super::reduced::{bytes_to_state, state_to_bytes, ReducedAes128, RoundOps, INV_SBOX};
 
@@ -132,6 +132,49 @@ pub struct SquareAttackReport {
     pub last_round_key: [[u8; 4]; 4],
     /// Recovered master key, derived by inverting the key schedule.
     pub master_key: [u8; 16],
+}
+
+/// Recover from complete captured Λ-sets without an encryption oracle.
+/// Callers must validate the plaintext structure and replay the resulting key.
+pub fn key_recovery_four_round_from_captured(
+    sets: &[Vec<[u8; 16]>],
+) -> Result<SquareAttackReport, String> {
+    if !(1..=6).contains(&sets.len()) || sets.iter().any(|set| set.len() != 256) {
+        return Err("Square recovery requires 1..=6 complete 256-ciphertext lambda sets".into());
+    }
+    let mut candidates: [Vec<u8>; 16] = std::array::from_fn(|_| (0..=255u8).collect());
+    let mut sbox_lookups = 0usize;
+    for set in sets {
+        for flat in 0..16 {
+            if candidates[flat].len() == 1 {
+                continue;
+            }
+            let before = candidates[flat].len();
+            candidates[flat].retain(|&key_byte| {
+                set.iter().fold(0u8, |sum, ct| {
+                    sum ^ INV_SBOX[(ct[flat] ^ key_byte) as usize]
+                }) == 0
+            });
+            sbox_lookups += before * set.len();
+            if candidates[flat].is_empty() {
+                return Err(format!(
+                    "Square corpus has no last-round key candidate at byte {flat}"
+                ));
+            }
+        }
+    }
+    if candidates.iter().any(|values| values.len() != 1) {
+        return Err("Square corpus leaves ambiguous last-round key bytes; supply another complete lambda set".into());
+    }
+    let last_round_key =
+        std::array::from_fn(|column| std::array::from_fn(|row| candidates[4 * column + row][0]));
+    let master_key = ReducedAes128::invert_schedule(4, &last_round_key);
+    Ok(SquareAttackReport {
+        lambda_sets_used: sets.len(),
+        sbox_lookups,
+        last_round_key,
+        master_key,
+    })
 }
 
 /// Recover the master key from a 4-round AES-128 with `final_mix_columns

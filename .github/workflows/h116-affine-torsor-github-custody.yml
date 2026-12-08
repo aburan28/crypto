@@ -1,0 +1,300 @@
+name: H116 affine-torsor GitHub custody
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SOURCE_REVISION: 84a34d439f752977d376a0f5bade906f7254b552
+  PRODUCER_SOURCE_SHA256: fbbb481d1cbb6a6686205d4fd194efd6dabb677b68738ecc4c9f6392b5d17fac
+  PARENT_PROTOCOL_SHA256: e5b8e3e08ef1317d4f1f72bea433f3fb056e08bd2f8726d763f0d4d3fcfaee7a
+  PARENT_LAUNCH_SHA256: 173e849ed53d461be492eb129e6d7ac18f5ee2eecf9dfbbfa46609af98cfce39
+  PARENT_SOURCE_GATE_SHA256: d5099c5bd74737a9cbb9dfcbef4b1d90ad76de9f572ec3d5a9ec484d1d2803d9
+  VERIFIER_SHA256: c3a41e66342356a7c7120fbce6f4538afa82ca2adec4f3eb2c02dc166fd39c44
+  GITHUB_LAUNCH_SHA256: f7ab0cfc694477b5e39ecd7e1463c9874c6474ad9e5a81e355a64a6480960625
+  CUSTODY_AMENDMENT_SHA256: b23d948806072ad1c03e950ed01b674c5575414ec6d389b9aba63b23c539341e
+  CUSTODY_ERRATUM_SHA256: 77134a6eb14d70817150888b1632fb0677584ad07e841caf4fba6eeb7059d853
+  REPLAY_ERRATUM_SHA256: aec649c2cbc1c9a33c3b7093f8669e59f7d3546156d8adbff511f8ce0fc13a60
+
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/h116-affine-torsor-github-custody.yml
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_CUSTODY_AMENDMENT.md
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_CUSTODY_ERRATUM.md
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_REPLAY_ERRATUM.md
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_LAUNCH.json
+            /research/h116_truncated_fiber_traces_20261118/h116_affine_torsor_verify.py
+      - name: Verify the merged pre-result custody contract
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF" == refs/heads/main ]]
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          study=research/h116_truncated_fiber_traces_20261118
+          printf '%s  %s\n' \
+            "$CUSTODY_AMENDMENT_SHA256" "$study/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_CUSTODY_AMENDMENT.md" \
+            "$CUSTODY_ERRATUM_SHA256" "$study/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_CUSTODY_ERRATUM.md" \
+            "$REPLAY_ERRATUM_SHA256" "$study/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_REPLAY_ERRATUM.md" \
+            "$GITHUB_LAUNCH_SHA256" "$study/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_LAUNCH.json" \
+            "$VERIFIER_SHA256" "$study/h116_affine_torsor_verify.py" \
+            | sha256sum -c -
+          jq -e --arg revision "$SOURCE_REVISION" --arg verifier "$VERIFIER_SHA256" \
+            '.schema=="h116-chiral-frobenius-affine-torsor-github-launch/v1"
+              and .filed_before_modulus_4_result==true
+              and .source_revision==$revision
+              and .independent_verifier_sha256==$verifier
+              and .run.producer_repetitions==3
+              and .run.independent_implementations==2
+              and .run.timing_scientific==false' \
+            "$study/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_LAUNCH.json" >/dev/null
+          python3 "$study/h116_affine_torsor_verify.py" --selftest
+
+  build:
+    needs: contract
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out the exact frozen producer source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ env.SOURCE_REVISION }}
+          path: source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_RETURN_PHASE_PROTOCOL.md
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_AFFINE_TORSOR_LAUNCH.json
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_AFFINE_TORSOR_SOURCE_GATE.md
+            /research/h116_truncated_fiber_traces_20261118/h116_affine_torsor_conjugacy.rs
+      - name: Check out the merged custody amendment and independent verifier
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          path: control
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_CUSTODY_AMENDMENT.md
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_CUSTODY_ERRATUM.md
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_REPLAY_ERRATUM.md
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_LAUNCH.json
+            /research/h116_truncated_fiber_traces_20261118/h116_affine_torsor_verify.py
+      - name: Install the pinned static Rust toolchain
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends musl-tools
+          rustup toolchain install 1.100.0 --profile minimal --target x86_64-unknown-linux-musl
+      - name: Build and qualify without AWS credentials
+        run: |
+          set -euo pipefail
+          [[ -z "${AWS_ACCESS_KEY_ID:-}" && -z "${AWS_WEB_IDENTITY_TOKEN_FILE:-}" ]]
+          source_study=source/research/h116_truncated_fiber_traces_20261118
+          control_study=control/research/h116_truncated_fiber_traces_20261118
+          printf '%s  %s\n' \
+            "$PRODUCER_SOURCE_SHA256" "$source_study/h116_affine_torsor_conjugacy.rs" \
+            "$PARENT_PROTOCOL_SHA256" "$source_study/CHIRAL_FROBENIUS_RETURN_PHASE_PROTOCOL.md" \
+            "$PARENT_LAUNCH_SHA256" "$source_study/CHIRAL_FROBENIUS_AFFINE_TORSOR_LAUNCH.json" \
+            "$PARENT_SOURCE_GATE_SHA256" "$source_study/CHIRAL_FROBENIUS_AFFINE_TORSOR_SOURCE_GATE.md" \
+            "$CUSTODY_AMENDMENT_SHA256" "$control_study/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_CUSTODY_AMENDMENT.md" \
+            "$CUSTODY_ERRATUM_SHA256" "$control_study/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_CUSTODY_ERRATUM.md" \
+            "$REPLAY_ERRATUM_SHA256" "$control_study/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_REPLAY_ERRATUM.md" \
+            "$GITHUB_LAUNCH_SHA256" "$control_study/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_LAUNCH.json" \
+            "$VERIFIER_SHA256" "$control_study/h116_affine_torsor_verify.py" \
+            | sha256sum -c -
+          output="$RUNNER_TEMP/h116-build"
+          mkdir -p "$output"
+          rustc +1.100.0 --edition=2021 -O -D warnings -C target-cpu=x86-64 \
+            --target x86_64-unknown-linux-musl \
+            "$source_study/h116_affine_torsor_conjugacy.rs" \
+            -o "$output/h116-affine-torsor"
+          readelf -h "$output/h116-affine-torsor" | grep -q 'Advanced Micro Devices X86-64'
+          if readelf -l "$output/h116-affine-torsor" | grep -q INTERP; then
+            echo 'H116 census binary must be statically linked' >&2
+            exit 2
+          fi
+          "$output/h116-affine-torsor" --selftest > "$output/producer-selftest.txt"
+          python3 "$control_study/h116_affine_torsor_verify.py" --selftest \
+            > "$output/verifier-selftest.txt"
+          install -m644 "$source_study/h116_affine_torsor_conjugacy.rs" "$output/producer.rs"
+          install -m644 "$source_study/CHIRAL_FROBENIUS_RETURN_PHASE_PROTOCOL.md" "$output/parent-protocol.md"
+          install -m644 "$source_study/CHIRAL_FROBENIUS_AFFINE_TORSOR_LAUNCH.json" "$output/parent-launch.json"
+          install -m644 "$source_study/CHIRAL_FROBENIUS_AFFINE_TORSOR_SOURCE_GATE.md" "$output/parent-source-gate.md"
+          install -m644 "$control_study/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_CUSTODY_AMENDMENT.md" "$output/custody-amendment.md"
+          install -m644 "$control_study/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_CUSTODY_ERRATUM.md" "$output/custody-erratum.md"
+          install -m644 "$control_study/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_REPLAY_ERRATUM.md" "$output/replay-erratum.md"
+          install -m644 "$control_study/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_LAUNCH.json" "$output/github-launch.json"
+          install -m755 "$control_study/h116_affine_torsor_verify.py" "$output/independent-verifier.py"
+          binary_sha=$(sha256sum "$output/h116-affine-torsor" | cut -d' ' -f1)
+          jq -n --arg source_revision "$SOURCE_REVISION" --arg workflow_revision "$GITHUB_SHA" \
+            --arg binary "$binary_sha" --arg producer "$PRODUCER_SOURCE_SHA256" \
+            --arg verifier "$VERIFIER_SHA256" --arg amendment "$CUSTODY_AMENDMENT_SHA256" \
+            '{schema:"h116.affine-torsor-github-build/v1",
+              source_revision:$source_revision,workflow_revision:$workflow_revision,
+              binary_sha256:$binary,producer_source_sha256:$producer,
+              independent_verifier_sha256:$verifier,custody_amendment_sha256:$amendment,
+              rust_toolchain:"1.100.0",target:"x86_64-unknown-linux-musl",
+              aws_credentials_present:false,modulus_4_executed:false}' \
+            > "$output/build-info.json"
+          build_manifest="$RUNNER_TEMP/h116-build.sha256"
+          (
+            cd "$output"
+            find . -maxdepth 1 -type f ! -name build.sha256 -printf '%P\0' \
+              | sort -z | xargs -0 sha256sum > "$build_manifest"
+          )
+          install -m644 "$build_manifest" "$output/build.sha256"
+      - name: Retain the exact qualified build
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: h116-affine-torsor-github-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h116-build
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+  run:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Download the qualified build
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: h116-affine-torsor-github-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h116-build
+      - name: Execute the frozen producer twice and the independent oracle once
+        run: |
+          set -euo pipefail
+          [[ -z "${AWS_ACCESS_KEY_ID:-}" && -z "${AWS_WEB_IDENTITY_TOKEN_FILE:-}" ]]
+          build="$RUNNER_TEMP/h116-build"
+          evidence="$RUNNER_TEMP/h116-evidence"
+          mkdir -p "$evidence"
+          (cd "$build" && sha256sum -c build.sha256)
+          chmod 0555 "$build/h116-affine-torsor" "$build/independent-verifier.py"
+          jq -e --arg source "$SOURCE_REVISION" --arg workflow "$GITHUB_SHA" \
+            '.schema=="h116.affine-torsor-github-build/v1"
+              and .source_revision==$source and .workflow_revision==$workflow
+              and .aws_credentials_present==false and .modulus_4_executed==false' \
+            "$build/build-info.json" >/dev/null
+          "$build/h116-affine-torsor" --selftest > "$evidence/producer-selftest.txt"
+          started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          "$build/h116-affine-torsor" --run "$evidence/result.json" \
+            > "$evidence/producer.stdout" 2> "$evidence/producer.stderr"
+          "$build/h116-affine-torsor" --run "$evidence/result-replay.json" \
+            > "$evidence/replay.stdout" 2> "$evidence/replay.stderr"
+          cmp "$evidence/result.json" "$evidence/result-replay.json"
+          python3 "$build/independent-verifier.py" \
+            --verify "$evidence/result.json" "$evidence/verification.json" \
+            > "$evidence/verifier.stdout" 2> "$evidence/verifier.stderr"
+          finished=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          verdict=$(jq -r 'if .collided_signatures > 0 then "SUCCESSOR_SURVIVES" else "SUCCESSOR_REDUNDANT" end' "$evidence/result.json")
+          jq -n --arg source "$SOURCE_REVISION" --arg workflow "$GITHUB_SHA" \
+            --arg started "$started" --arg finished "$finished" --arg verdict "$verdict" \
+            '{schema:"h116.affine-torsor-github-run/v1",
+              source_revision:$source,workflow_revision:$workflow,
+              started_at:$started,finished_at:$finished,verdict:$verdict,
+              producer_replays_byte_identical:true,independent_verifier_matched:true,
+              producer_executions:2,independent_verifications:1,
+              timing_scope:"transport diagnostics only; no scientific timing claim"}' \
+            > "$evidence/run.json"
+          install -m644 "$build/build-info.json" "$evidence/build-info.json"
+          install -m644 "$build/build.sha256" "$evidence/build.sha256"
+          evidence_manifest="$RUNNER_TEMP/h116-evidence.sha256"
+          (
+            cd "$evidence"
+            find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%P\0' \
+              | sort -z | xargs -0 sha256sum > "$evidence_manifest"
+          )
+          install -m644 "$evidence_manifest" "$evidence/SHA256SUMS"
+      - name: Retain the first scientific result and independent verification
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: h116-affine-torsor-github-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h116-evidence
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+      - name: Report the finite-screen outcome
+        continue-on-error: true
+        run: |
+          result="$RUNNER_TEMP/h116-evidence/result.json"
+          verdict=$(jq -er 'if .collided_signatures > 0 then "SUCCESSOR_SURVIVES" else "SUCCESSOR_REDUNDANT" end' "$result")
+          affine=$(jq -er .affine_elements "$result")
+          classes=$(jq -er .conjugacy_classes "$result")
+          signatures=$(jq -er .quotient_decorated_signatures "$result")
+          collisions=$(jq -er .collided_signatures "$result")
+          printf 'H116 affine-torsor GitHub-custody census: **%s**. [pcc:unverified]\n\nFrozen source: %s\n\nAffine elements: %s; exact classes: %s; quotient-decorated signatures: %s; collided signatures: %s. [pcc:unverified]\n\nTwo producer executions were byte-identical and the independent Python census matched the complete result object. A separate replay job remains required. No timing or ECDLP speed claim is made.\n' \
+            "$verdict" "$SOURCE_REVISION" "$affine" "$classes" "$signatures" "$collisions" \
+            >> "$GITHUB_STEP_SUMMARY"
+
+  replay:
+    needs: run
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Download the exact build
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: h116-affine-torsor-github-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h116-build
+      - name: Download the recorded evidence
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: h116-affine-torsor-github-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h116-evidence
+      - name: Independently replay the producer and oracle
+        run: |
+          set -euo pipefail
+          [[ -z "${AWS_ACCESS_KEY_ID:-}" && -z "${AWS_WEB_IDENTITY_TOKEN_FILE:-}" ]]
+          build="$RUNNER_TEMP/h116-build"
+          evidence="$RUNNER_TEMP/h116-evidence"
+          replay="$RUNNER_TEMP/h116-verified"
+          mkdir -p "$replay"
+          (cd "$build" && sha256sum -c build.sha256)
+          chmod 0555 "$build/h116-affine-torsor" "$build/independent-verifier.py"
+          (cd "$evidence" && sha256sum -c SHA256SUMS)
+          "$build/h116-affine-torsor" --run "$replay/actions-replay.json" \
+            > "$replay/actions-replay.stdout" 2> "$replay/actions-replay.stderr"
+          cmp "$evidence/result.json" "$replay/actions-replay.json"
+          python3 "$build/independent-verifier.py" \
+            --verify "$evidence/result.json" "$replay/verification-replay.json" \
+            > "$replay/verification-replay.stdout" 2> "$replay/verification-replay.stderr"
+          cmp "$evidence/verification.json" "$replay/verification-replay.json"
+          sha256sum "$evidence/result.json" "$replay/actions-replay.json" \
+            "$evidence/verification.json" "$replay/verification-replay.json" \
+            > "$replay/replay.sha256"
+          install -m644 "$evidence/result.json" "$replay/result.json"
+          install -m644 "$evidence/verification.json" "$replay/verification.json"
+          install -m644 "$evidence/run.json" "$replay/run.json"
+          jq -n --arg source "$SOURCE_REVISION" --arg workflow "$GITHUB_SHA" \
+            '{schema:"h116.affine-torsor-github-replay/v1",
+              source_revision:$source,workflow_revision:$workflow,
+              third_producer_byte_identical:true,
+              second_independent_verification_byte_identical:true,
+              aws_credentials_present:false}' > "$replay/replay.json"
+          replay_manifest="$RUNNER_TEMP/h116-replay.sha256"
+          (
+            cd "$replay"
+            find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%P\0' \
+              | sort -z | xargs -0 sha256sum > "$replay_manifest"
+          )
+          install -m644 "$replay_manifest" "$replay/SHA256SUMS"
+      - name: Retain the replay-qualified evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: h116-affine-torsor-github-verified-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h116-verified
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+      - name: Report replay qualification
+        run: |
+          jq -r '"H116 replay qualification: third producer byte-identical = \(.third_producer_byte_identical); second independent verification byte-identical = \(.second_independent_verification_byte_identical). [pcc:unverified]\n\nNo AWS identity or scientific timing claim was used."' \
+            "$RUNNER_TEMP/h116-verified/replay.json" >> "$GITHUB_STEP_SUMMARY"

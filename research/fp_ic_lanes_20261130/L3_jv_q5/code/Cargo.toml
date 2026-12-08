@@ -1,0 +1,20 @@
+[package]
+name = "l3_jvq5"
+version = "0.1.0"
+edition = "2021"
+
+# Standalone crate (not a member of the repository workspace); uses the lab's
+# Joux-Vitse n=5 machinery (src/cryptanalysis/joux_vitse.rs) as a library.
+[workspace]
+
+[dependencies]
+rand = { version = "0.8", features = ["small_rng"] }
+rayon = "1.10"
+serde_json = "1.0"
+libc = "0.2"
+certified-relations = { path = "../../../../crates/certified-relations" }
+relation-replay-checker = { path = "../../../../crates/relation-replay-checker" }
+serde = { version = "1.0", features = ["derive"] }
+
+[profile.release]
+opt-level = 3

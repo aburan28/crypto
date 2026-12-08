@@ -1,5 +1,410 @@
+# Generated N83 report assets carry binary bytes and should not be line-diffed.
+docs/hashed-ecdl.pdf binary
+benchmarks/20261017-n83-finalist/*.pdf binary
+benchmarks/20261017-n83-finalist/*.svg binary
+research/n83_e2e_finalist_results_20261017/*.pdf binary
+research/n83_e2e_finalist_results_20261017/*.svg binary
+benchmarks/20261017-n83-lower-k-screen/*.pdf binary
+benchmarks/20261017-n83-lower-k-screen/*.svg binary
+research/n83_k992_cold_followup_20261017/local_screen/*.pdf binary
+research/n83_k992_cold_followup_20261017/local_screen/*.svg binary
+benchmarks/20261017-n83-k992-layout-screen/*.pdf binary
+benchmarks/20261017-n83-k992-layout-screen/*.png binary
+benchmarks/20261017-n83-k992-layout-screen/*.svg binary
+research/n83_k992_layout_screen_20261017/*.pdf binary
+research/n83_k992_layout_screen_20261017/*.png binary
+research/n83_k992_layout_screen_20261017/*.svg binary
+research/n83_k992_layout_screen_20261017/*.tar.gz binary
+benchmarks/20261017-n83-k1000-extension/*.pdf binary
+benchmarks/20261017-n83-k1000-extension/*.png binary
+benchmarks/20261017-n83-k1000-extension/*.svg binary
+research/n83_k1000_extension_20261017/*.pdf binary
+research/n83_k1000_extension_20261017/*.png binary
+research/n83_k1000_extension_20261017/*.svg binary
+research/n83_k1000_extension_20261017/*.tar.gz binary
+benchmarks/20261026-n83-d18-solver-gates/*.pdf binary
+research/koblitz_n83_factor_base_sweep_20261008/reports/*/*.pdf binary
+research/koblitz_n83_factor_base_sweep_20261008/verification/d18-full-orbit-20261025/native-cadence-replay-20261026/attempt-*/*.pdf binary
+research/koblitz_n83_factor_base_sweep_20261008/verification/d18-full-orbit-20261025/native-cadence-replay-20261026/attempt-*/evidence/*.log -whitespace
 # Preserve solver output byte-for-byte; upstream tools intentionally pad fields.
+research/weak_curve_leaderboard_20261012/validation/ghs128_*.log -whitespace
+research/weak_curve_leaderboard_20261012/reports/run-*/*.svg -whitespace
+research/weak_curve_leaderboard_20261012/reports/run-*/*.log -whitespace
+# Generated study assets and verbatim native compiler/test diagnostics.
+research/ecbench_known_log_targets_20261021/**/*.pdf binary
+research/ecbench_known_log_targets_20261021/**/*.png binary
+benchmarks/20261021-known-log-arbitrary-targets/**/*.pdf binary
+benchmarks/20261021-known-log-arbitrary-targets/**/*.png binary
+research/ecbench_known_log_targets_20261021/**/*.svg -whitespace
+benchmarks/20261021-known-log-arbitrary-targets/**/*.svg -whitespace
+research/ecbench_known_log_targets_20261021/verification/*.log -whitespace
+# Canonical catalog data is rebuilt by the repository's metadata tools.
+docs/backend-leaderboard/REPLAY_PLAN.json linguist-generated=true
+docs/backend-leaderboard/REPRODUCING.md linguist-generated=true
+docs/backend-leaderboard/reproduction.lock.json linguist-generated=true
+docs/browser/data.json linguist-generated=true
+docs/curves/registry.json linguist-generated=true
+docs/curves/covers.json linguist-generated=true
+docs/curves/cover-links.yaml linguist-generated=true
+docs/curves/odd-subgroup-transfer-certificates.json linguist-generated=true
+docs/ic/leaderboard.json linguist-generated=true
+src/cryptanalysis/curve_aliases.json linguist-generated=true
+benchmarks/20261015-conductor-gap-cm-orbits/**/*.svg linguist-generated=true
 research/sat_factor_base_review_20260908/continuation-05-sota-gates/stage-13-panel-20260909/**/*.stdout -whitespace
 research/sat_factor_base_review_20260908/continuation-05-sota-gates/stage-13-panel-20260909/**/*.stderr -whitespace
 research/sat_factor_base_review_20260908/continuation-05-sota-gates/stage-13-wdsat-correction-20260909/**/*.stdout -whitespace
 research/sat_factor_base_review_20260908/continuation-05-sota-gates/stage-13-wdsat-correction-20260909/**/*.stderr -whitespace
+
+# Preserve frozen patch context and verbatim benchmark source/log bytes.
+research/summation_polynomials_20260914/*.patch -whitespace
+research/gaudry_allocation_20260914/*.patch -whitespace
+research/ic_candidate_tournament_20260915/producer/*.patch -whitespace
+research/summation_polynomials_20260914/gaudry-tests.log whitespace=-blank-at-eof
+research/gaudry_allocation_20260914/gaudry-tests.log whitespace=-blank-at-eof
+gpu/macaulay/benchmarks/pipeline-20260914/sources/kernels.cuh whitespace=-blank-at-eof
+research/radical_pair_image_20260921/results/**/*.stdout -whitespace
+
+# Preserve verbatim F4 benchmark stdout/stderr covered by receipt hashes.
+research/sat_factor_base_review_20260908/autolab_groebner_m4ri_20260921/runs/** -whitespace
+research/sat_factor_base_review_20260908/autolab_groebner_linear_tail_20260921/runs/** -whitespace
+research/sat_factor_base_review_20260908/autolab_groebner_active_layout_20260921/runs/** -whitespace
+research/sat_factor_base_review_20260908/autolab_groebner_flat_matrix_20260921/runs/** -whitespace
+research/sat_factor_base_review_20260908/autolab_groebner_fused_hash_20260922/runs/** -whitespace
+
+# Preserve hash-bound compiler diagnostics in the projected-syndrome experiment.
+research/boolean_byte_sieve_20260923/**/worker-compile.txt whitespace=-blank-at-eof
+
+# Preserve the exact executed runner and its matching replay source.
+research/boolean_implicit_minors_20260923/run.py whitespace=-blank-at-eof
+research/boolean_implicit_minors_20260923/run_01/run.py whitespace=-blank-at-eof
+
+# Keep the raw million-clause toy DIMACS downloadable without rendering its full diff.
+research/notes/ecc2k130/rotated_s3_o_branch_20260925/evidence/producer/n13-m5/base.cnf -diff
+# Keep all three retained copies of the pinned dense reference DIMACS downloadable without rendering a million-line diff.
+research/notes/ecc2k130/rotated_s3_sparse_cnf_20260925/evidence/first_failure/dense/producer/n13-m5/base.cnf -diff
+research/notes/ecc2k130/rotated_s3_sparse_cnf_20260925/evidence/second_attempt/dense/producer/n13-m5/base.cnf -diff
+research/notes/ecc2k130/rotated_s3_sparse_cnf_20260925/evidence/final/dense/producer/n13-m5/base.cnf -diff
+
+# Keep pinned SAT solver stdout/stderr bytes verbatim, including padded comment lines.
+research/notes/ecc2k130/n13_oaware_sat_benchmark_20260925/evidence/**/*.stdout -whitespace
+research/notes/ecc2k130/n13_oaware_sat_benchmark_20260925/evidence/**/*.stderr -whitespace
+# Preserve Stage 193-194 native meter stdout/stderr bytes covered by receipt hashes.
+research/sat_factor_base_review_20260908/continuation-05-sota-gates/stage-193-native-sat-comparators-20261002/development/**/*.txt -whitespace
+research/sat_factor_base_review_20260908/continuation-05-sota-gates/stage-194-adaptive-table-build-20261002/development/**/*.txt -whitespace
+# Preserve the committed Stage 194 protocol, bootstrap note, and candidate patch bytes.
+research/sat_factor_base_review_20260908/continuation-05-sota-gates/stage-194-adaptive-table-build-20261002/*.patch -whitespace
+research/sat_factor_base_review_20260908/continuation-05-sota-gates/stage-194-adaptive-table-build-20261002/PROTOCOL.md whitespace=-blank-at-eof
+research/sat_factor_base_review_20260908/continuation-05-sota-gates/stage-194-adaptive-table-build-20261002/BOOTSTRAP_FAILURE.md whitespace=-blank-at-eof
+research/sat_factor_base_review_20260908/continuation-05-sota-gates/stage-195-table-buffer-reuse-20261002/development/**/*.txt -whitespace
+research/sat_factor_base_review_20260908/continuation-05-sota-gates/stage-195-table-buffer-reuse-20261002/*.patch -whitespace
+research/sat_factor_base_review_20260908/continuation-05-sota-gates/stage-195-table-buffer-reuse-20261002/PROTOCOL.md whitespace=-blank-at-eof
+research/sat_factor_base_review_20260908/continuation-05-sota-gates/stage-196-elimination-shape-profile-20261002/development/**/*.txt -whitespace
+research/sat_factor_base_review_20260908/continuation-05-sota-gates/stage-196-elimination-shape-profile-20261002/PROTOCOL.md whitespace=-blank-at-eof
+research/sat_factor_base_review_20260908/continuation-05-sota-gates/stage-197-hybrid-m4ri-screen-20261002/development/**/*.txt -whitespace
+research/sat_factor_base_review_20260908/continuation-05-sota-gates/stage-197-hybrid-m4ri-screen-20261002/*.patch -whitespace
+research/sat_factor_base_review_20260908/continuation-05-sota-gates/stage-197-hybrid-m4ri-screen-20261002/PROTOCOL.md whitespace=-blank-at-eof
+research/sat_factor_base_review_20260908/continuation-05-sota-gates/stage-198-hybrid-m4ri-confirm-20261002/development/**/*.txt -whitespace
+research/sat_factor_base_review_20260908/continuation-05-sota-gates/stage-198-hybrid-m4ri-confirm-20261002/PROTOCOL.md whitespace=-blank-at-eof
+research/sat_factor_base_review_20260908/continuation-05-sota-gates/stage-199-hybrid-m4ri-default-20261002/development/**/*.txt -whitespace
+research/sat_factor_base_review_20260908/continuation-05-sota-gates/stage-199-hybrid-m4ri-default-20261002/*.patch -whitespace
+research/sat_factor_base_review_20260908/continuation-05-sota-gates/stage-199-hybrid-m4ri-default-20261002/PROTOCOL.md whitespace=-blank-at-eof
+research/sat_factor_base_review_20260908/continuation-05-sota-gates/stage-199-hybrid-m4ri-default-20261002/BOOTSTRAP_FAILURE.md whitespace=-blank-at-eof
+research/sat_factor_base_review_20260908/continuation-05-sota-gates/stage-199-hybrid-m4ri-default-20261002/VERIFIER_CORRECTION.md whitespace=-blank-at-eof
+research/sat_factor_base_review_20260908/continuation-05-sota-gates/stage-200-parallel-m4ri-screen-20261002/development/**/*.txt -whitespace
+research/sat_factor_base_review_20260908/continuation-05-sota-gates/stage-200-parallel-m4ri-screen-20261002/*.patch -whitespace
+research/sat_factor_base_review_20260908/continuation-05-sota-gates/stage-200-parallel-m4ri-screen-20261002/PROTOCOL.md whitespace=-blank-at-eof
+research/sat_factor_base_review_20260908/continuation-05-sota-gates/stage-200-parallel-m4ri-screen-20261002/CANDIDATE_FAILURE.md whitespace=-blank-at-eof
+research/sat_factor_base_review_20260908/continuation-05-sota-gates/stage-201-m4ri-table-end-screen-20261002/development/**/*.txt -whitespace
+research/sat_factor_base_review_20260908/continuation-05-sota-gates/stage-201-m4ri-table-end-screen-20261002/*.patch -whitespace
+research/sat_factor_base_review_20260908/continuation-05-sota-gates/stage-201-m4ri-table-end-screen-20261002/PROTOCOL.md whitespace=-blank-at-eof
+research/sat_factor_base_review_20260908/continuation-05-sota-gates/stage-201-m4ri-table-end-screen-20261002/IMPLEMENTATION_NOTE.md whitespace=-blank-at-eof
+# Preserve sealed Rust test stdout in the Boolean half-word comparison.
+research/boolean_halfword_20260923/*/test.stdout whitespace=-blank-at-eof
+# Preserve hash-bound CUDA compiler and cuobjdump receipts byte for byte.
+ecc2k130/benchmarks/sigma-fused/shared-scratch/results/** -whitespace
+# Preserve manifest-hashed qualified F5 discovery receipts byte for byte.
+research/boolean_f5_graded_batch_20261002/qualified_discovery_01/cpuinfo.txt whitespace=-blank-at-eof
+research/boolean_f5_graded_batch_20261002/qualified_discovery_01/test.stdout whitespace=-blank-at-eof
+
+# Release archives carry these files verbatim, and several records bind raw
+# bytes by SHA-256 or byte-identical regeneration. Keep their checkout form
+# stable on Windows as well as Unix runners.
+/README.md text eol=lf
+/LICENSE text eol=lf
+/LICENSE.md text eol=lf
+tools/isogeny-cli/README.md text eol=lf
+ecc2k130/README.md text eol=lf
+docs/curves/registry.json text eol=lf
+docs/curves/covers.json text eol=lf
+docs/curves/cover-links.yaml text eol=lf
+docs/curves/cover-links.schema.json text eol=lf
+docs/curves/COVERS.md text eol=lf
+docs/curves/ICV1.md text eol=lf
+docs/curves/HYPERELLIPTIC_INFRASTRUCTURE.md text eol=lf
+docs/curves/hyperelliptic-infrastructure.schema.json text eol=lf
+docs/curves/cover-transfer-assessments.json text eol=lf
+docs/curves/cover-transfer-assessment.schema.json text eol=lf
+docs/curves/fixed-f8-genus3-order-certificate.json text eol=lf
+docs/curves/odd-subgroup-transfer-certificates.json text eol=lf
+docs/curves/odd-subgroup-transfer-certificates.schema.json text eol=lf
+research/curve_transfer_infrastructure_20261118/fixed-gf8-rust198-e0ae0fe5.raw.log -diff text eol=lf
+src/bin/ecdlp_audit/fixed_f8_order.rs text eol=lf
+docs/curves/standards/** text eol=lf
+# The native catalog records hash these compile-time source strings. The
+# staged transfer-assessment ledger also binds the remaining paths in this
+# block by raw SHA-256, so every text input needs a platform-stable checkout.
+.github/workflows/curve-covers.yml text eol=lf
+.github/workflows/release.yml text eol=lf
+Cargo.lock text eol=lf
+Cargo.toml text eol=lf
+docs/curves/JACOBIAN_TRANSFERS.md text eol=lf
+docs/curves/jacobian-transfers.json text eol=lf
+research/cover_transfer_assessment_20261013/lean/CoverTransfer.lean text eol=lf
+research/cover_transfer_assessment_20261013/release_replay.txt text eol=lf
+research/cover_transfer_assessment_20261013/typed_correspondence.dot text eol=lf
+research/cover_transfer_assessment_20261013/typed_correspondence.svg text eol=lf
+research/cover_transfer_assessment_20261013/typed_transfer_context.dot text eol=lf
+research/cover_transfer_assessment_20261013/typed_transfer_context.svg text eol=lf
+research/cover_transfer_assessment_20261013/verify_assessment.mjs text eol=lf
+research/hyperelliptic_cover_infrastructure_20261006/evidence.json text eol=lf
+scripts/build_cover_transfer_assessments.mjs text eol=lf
+src/bin/curve_cover_check.rs text eol=lf
+src/bin/curve_cover_check/checker.rs text eol=lf
+src/bin/curve_cover_check/links.rs text eol=lf
+src/bin/curve_cover_check/models.rs text eol=lf
+src/bin/hyperelliptic_cover.rs text eol=lf
+src/binary_ecc/curve.rs text eol=lf
+src/binary_ecc/f2m.rs text eol=lf
+src/binary_ecc/hyperelliptic.rs text eol=lf
+src/binary_ecc/mod.rs text eol=lf
+src/binary_ecc/poly_f2m.rs text eol=lf
+src/cryptanalysis/ecc2k130_guard.rs text eol=lf
+src/cryptanalysis/mod.rs text eol=lf
+src/hash/mod.rs text eol=lf
+src/hash/sha256.rs text eol=lf
+src/lib.rs text eol=lf
+src/prime_hyperelliptic/curve.rs text eol=lf
+src/prime_hyperelliptic/fp2.rs text eol=lf
+src/prime_hyperelliptic/fp_poly.rs text eol=lf
+src/prime_hyperelliptic/mod.rs text eol=lf
+src/utils/mod.rs text eol=lf
+docs/ecdlp-audit/*.json text eol=lf
+docs/ecdlp-audit/**/*.json text eol=lf
+docs/ecdlp-audit/*.md text eol=lf
+docs/ecdlp-audit/**/*.md text eol=lf
+docs/ecdlp-audit/*.dot text eol=lf
+docs/ecdlp-audit/**/*.dot text eol=lf
+docs/ecdlp-audit/*.svg text eol=lf
+docs/ecdlp-audit/**/*.svg text eol=lf
+# The planning mock binds these non-docs-tree deliverables by raw SHA-256.
+docs/ECDLP_ATTACK_MATRIX.md text eol=lf
+docs/ic/boundary_targets.json text eol=lf
+research/cover_transfer_assessment_20261013/README.md text eol=lf
+src/binary_ecc/cover_transfer.rs text eol=lf
+problems/catalog-cover-subgroup-certificates-incomplete.md text eol=lf
+
+# N83 dense-root benchmark media and immutable raw archives.
+benchmarks/20261013-n83-dense-root/*.pdf binary
+benchmarks/20261013-n83-dense-root/*.png binary
+benchmarks/20261013-n83-dense-root/*.svg -diff -whitespace
+research/n83_dense_root_20261013/*.pdf binary
+research/n83_dense_root_20261013/reports/**/*.pdf binary
+research/n83_dense_root_20261013/reports/**/*.png binary
+research/n83_dense_root_20261013/reports/**/*.svg -diff -whitespace
+research/n83_dense_root_20261013/runs/panel/*/base_dump.jsonl -diff -whitespace
+research/n83_dense_root_20261013/final_fmt.log -diff -whitespace
+research/n83_dense_root_20261013/final_*_tests.log whitespace=-blank-at-eof
+
+# ECBench frontier synthesis media.
+benchmarks/20261013-ecbench-frontier/*.pdf binary
+benchmarks/20261013-ecbench-frontier/*.png binary
+benchmarks/20261013-ecbench-frontier/*.svg -diff -whitespace
+research/ecbench_frontier_20261013/*.pdf binary
+research/ecbench_frontier_20261013/reports/**/*.pdf binary
+research/ecbench_frontier_20261013/reports/**/*.png binary
+research/ecbench_frontier_20261013/reports/**/*.svg -diff -whitespace
+
+# Frozen volcano IC capsules and rendered media must retain their exact bytes.
+research/full_volcano_graphwide_ic_20261017/execution/campaigns/** -text -diff
+research/full_volcano_graphwide_ic_20261017/reports/**/*.pdf binary
+research/full_volcano_graphwide_ic_20261017/reports/**/*.png binary
+benchmarks/20261017-volcano-ic-campaign/*.pdf binary
+benchmarks/20261017-volcano-ic-campaign/*.png binary
+# N83 sixteen-point precision report media.
+benchmarks/20261017-n83-e2e-precision/*.pdf binary
+benchmarks/20261017-n83-e2e-precision/*.png binary
+benchmarks/20261017-n83-e2e-precision/*.svg -diff -whitespace
+research/n83_e2e_precision_20261016/*.pdf binary
+research/n83_e2e_precision_20261016/*.png binary
+research/n83_e2e_precision_20261016/*.svg -diff -whitespace
+research/greedy_factor_base_yield_20261014/REPORT.pdf binary
+research/greedy_factor_base_yield_20261014/graphs/*.png binary
+research/greedy_factor_base_yield_20261014/graphs/*.svg -diff -whitespace
+benchmarks/20261014-greedy-factor-base-yield/*.pdf binary
+benchmarks/20261014-greedy-factor-base-yield/*.png binary
+benchmarks/20261014-greedy-factor-base-yield/*.svg -diff -whitespace
+research/prime_small_x_p192_20261014/REPORT.pdf binary
+research/prime_small_x_p192_20261014/graphs/*.png binary
+research/prime_small_x_p192_20261014/graphs/*.svg -diff -whitespace
+research/secg_small_x_20261014/REPORT.pdf binary
+research/secg_small_x_20261014/graphs/*.png binary
+research/secg_small_x_20261014/graphs/*.svg -diff -whitespace
+benchmarks/20261014-secg-small-x-s3-cost/*.pdf binary
+benchmarks/20261014-secg-small-x-s3-cost/*.png binary
+benchmarks/20261014-secg-small-x-s3-cost/*.svg -diff -whitespace
+# Native ten-question ecbench campaign: generated media and raw logs.
+research/ecbench_open_questions_20261014/**/*.pdf binary
+benchmarks/20261014-ecbench-ten-questions/**/*.pdf binary
+research/ecbench_open_questions_20261014/*.log -whitespace
+
+# Follow-up: preserve raw logs and treat rendered reports as binary.
+research/ecbench_leads_20261015/*.log -whitespace
+research/ecbench_leads_20261015/**/*.pdf binary
+benchmarks/20261015-ecbench-leads/**/*.pdf binary
+
+research/ic_acct1_cover_bitop_20261021/*.pdf binary
+research/ic_acct1_cover_bitop_20261021/figures/*.png binary
+research/ic_acct1_cover_bitop_20261021/figures/*.svg -diff -whitespace
+# Exact Certicom challenge workflow report and retained fixed-stage state.
+research/eccp131_bsgs_ic_20261020/*.pdf binary
+research/eccp131_bsgs_ic_20261020/*.sqlite3 binary
+# Certicom 131-bit stage benchmark media.
+benchmarks/20261023-certicom-131-stage-bench/*.pdf binary
+benchmarks/20261023-certicom-131-stage-bench/*.png binary
+benchmarks/20261023-certicom-131-stage-bench/*.svg -diff -whitespace
+research/certicom_131_stage_bench_20261023/*.pdf binary
+research/certicom_131_stage_bench_20261023/*.png binary
+research/certicom_131_stage_bench_20261023/*.svg -diff -whitespace
+
+# Generated GHS research figures and report artifacts.
+research/ghs_generalized_20261024/*.pdf binary
+research/ghs_generalized_20261024/*.svg -diff -whitespace
+benchmarks/20261024-ghs-quadratic-controls/*.pdf binary
+benchmarks/20261024-ghs-quadratic-controls/*.svg -diff -whitespace
+research/notes/index-calculus/reports/run-20261024T2112Z/*.pdf binary
+*.pdf binary
+*.png binary
+research/chained_jacobian_transfers_20261110/evidence/ct38-external-a30c63d1.md -whitespace
+research/chained_jacobian_transfers_20261110/evidence/ct39-external-a30c63d1.md -whitespace
+research/chained_jacobian_transfers_20261110/evidence/ct40-external-a30c63d1.md -whitespace
+research/chained_jacobian_transfers_20261110/reports/reverse-spectral/spectra.svg -whitespace
+research/five_leads_e2e_20261019/reports/**/*.svg -whitespace
+benchmarks/20261020-five-leads-followup-operations/*.svg -whitespace
+benchmarks/20261019-five-leads-choice2-costs/*.svg -whitespace
+
+# Preserve exact Matplotlib renderer bytes in the frozen G3 native report.
+research/chained_jacobian_transfers_20261110/reports/genus3-complete-native-01/counts.svg -whitespace
+
+research/chained_jacobian_transfers_20261110/evidence/genus3-root-fixture-diagnosis-01/native.log -whitespace
+
+research/chained_jacobian_transfers_20261110/evidence/genus3-source-publication-01/push.log -whitespace
+
+# Exact immutable PDF payload and original rejected binary diagnostic.
+research/chained_jacobian_transfers_20261110/evidence/public-n4-norm-halving-handoff-16/whole-report-PDF.bin binary
+research/chained_jacobian_transfers_20261110/evidence/public-n4-norm-halving16-handoff-governance-01/cached-whitespace.txt binary
+research/chained_jacobian_transfers_20261110/evidence/public-n4-census-nondual-publication-17/normal-push.log -whitespace
+research/chained_jacobian_transfers_20261110/evidence/public-n4-handoff17-settlement-governance-01/cached-whitespace.txt -whitespace
+
+# Preserve original whole publication18 push output including its final blank line.
+research/chained_jacobian_transfers_20261110/evidence/public-n4-model-third-publication-18/normal-push.log -whitespace
+research/chained_jacobian_transfers_20261110/evidence/public-n4-handoff18-settlement-governance-01/cached-whitespace.txt -whitespace
+research/chained_jacobian_transfers_20261110/evidence/public-n4-exact-byte-transport20/rejected19-push.log -whitespace
+research/chained_jacobian_transfers_20261110/evidence/public-n4-exact-byte-publication20/normal-push.log -whitespace
+research/chained_jacobian_transfers_20261110/evidence/public-n4-paired-fourth-publication-21/normal-push.log -whitespace
+research/chained_jacobian_transfers_20261110/evidence/public-n4-complete-chain-publication-22/normal-push.log -whitespace
+research/chained_jacobian_transfers_20261110/evidence/public-n4-norm-point-original-prime-publication-23/normal-push.log -whitespace
+research/chained_jacobian_transfers_20261110/evidence/public-n4-original-prime-kernel-geometry-publication-24/normal-push.log -whitespace
+research/chained_jacobian_transfers_20261110/evidence/public-n4-original-full-group-publication-25/normal-push.log -whitespace
+research/chained_jacobian_transfers_20261110/evidence/public-n4-induced-proof-full-CI-01/fresh-consumer-runs-api.json -whitespace
+research/chained_jacobian_transfers_20261110/evidence/public-n4-original-model-IC-result-01/16-report.pdf binary
+research/chained_jacobian_transfers_20261110/evidence/public-n4-original-IC-sampler-publication-26/normal-push.log -whitespace
+research/chained_jacobian_transfers_20261110/evidence/public-n4-original-relation-character-result-01/consumer-exact-export/experiments/chained-transfer-public-target/reports/original-relation-character-result-01/report.pdf binary
+research/chained_jacobian_transfers_20261110/evidence/public-n4-original-relation-character-result-01/consumer-exact-export/experiments/chained-transfer-public-target/reports/original-relation-character-result-01/rank-and-known-log-separator.svg -whitespace
+research/chained_jacobian_transfers_20261110/evidence/public-n4-original-relation-rank-character-handoff-27/original-relation-character-result-01.pdf binary
+
+research/chained_jacobian_transfers_20261110/pcc-source-address-report-02/REPORT.pdf binary
+research/chained_jacobian_transfers_20261110/pcc-source-address-report-02/data-view.svg -whitespace
+research/chained_jacobian_transfers_20261110/evidence/post-norm-merge-queue-checkpoint-10/planned-consumer-body.md -whitespace
+research/chained_jacobian_transfers_20261110/evidence/post-norm-merge-queue-checkpoint-10/planned-queue-body.md -whitespace
+
+research/chained_jacobian_transfers_20261110/evidence/whole-guarded-source-original-object-12/first-actual-whole-Git-object.stderr -whitespace
+
+research/chained_jacobian_transfers_20261110/evidence/whole-source-PR-and-research-queue-21/exact-new-queue-body.md -whitespace
+
+# Preserve exact native test stdout, including its terminal blank line.
+research/prime_conductor_gap80_20261031/endpoint-join-20261118/results/qualification-a/tests.stdout -text -whitespace
+research/prime_conductor_gap80_20261031/endpoint-join-20261118/results/qualification-b/tests.stdout -text -whitespace
+
+# Exact raw HTTP response headers retain their original CRLF bytes.
+research/prime_conductor_gap80_20261031/admission-recheck-20261118T2132Z/s3.headers -text -whitespace
+research/prime31_ic_20261115/rr9/analytic_span_local_20261119/attempt-04/tests.stdout -whitespace
+
+# Keep the failed 100-idea EC run diagnostics byte-for-byte, including GP padding.
+research/prime_field_100_ideas_20261123/EC_GRAPH_RANK_GP.stderr.txt -whitespace
+research/prime_field_100_ideas_20261123/S4_MATCHED_STDERR.txt -whitespace
+research/prime_field_100_ideas_20261123/WS68_FILTER_REPLAY.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_AUTOMORPHISM_006_QUALIFIER.stderr.txt -whitespace
+research/prime_field_100_ideas_20261123/WS68_NATURAL_PARTIAL.attempt1.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_NATURAL_PARTIAL.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_PAIRING_093/stderr.attempt1.txt -whitespace
+research/prime_field_100_ideas_20261123/WS68_LDPC_068/compile.attempt1.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_LDPC_068/compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_PARTIAL_PANEL_075_076/compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_LP_SCALE_075_076_084/compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_JACOBIAN_COSET_013.stderr.txt -whitespace
+research/prime_field_100_ideas_20261123/EC_JACOBIAN_COSET_013_V3.stderr.txt -whitespace
+research/prime_field_100_ideas_20261123/EC_JACOBIAN_COSET_013_V5.stderr.txt -whitespace
+research/prime_field_100_ideas_20261123/EC_JACOBIAN_COSET_013_VERIFY.stderr.txt -whitespace
+research/prime_field_100_ideas_20261123/EC_JACOBIAN_COSET_013_P1619.stderr.txt -whitespace
+research/prime_field_100_ideas_20261123/WS68_LP_INDEPENDENT_075_076_084/compile.producer.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_JACOBIAN_SIGNED_X_013_P1619.stderr.txt -whitespace
+research/prime_field_100_ideas_20261123/EC_TENSOR_SOLVE_047/compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_TENSOR_SOLVE_047/compile_v2.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_BLOCK_LANCZOS_084/compile.block.attempt2.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_BLOCK_LANCZOS_084/compile.block.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_BLOCK_LANCZOS_084/compile.certify.attempt3.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_JACOBIAN_LINEAR_SECTION_013.stderr.txt -whitespace
+research/prime_field_100_ideas_20261123/EC_WALK_PRODUCER_075_076/compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_SEPARATOR_084/compile.certify.attempt2.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_SEPARATOR_084/compile.certify.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_SEPARATOR_084/compile.screen.attempt2.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_SEPARATOR_084/compile.screen.attempt3.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_SEPARATOR_084/compile.screen.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_SEPARATOR_084/compile.solve.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_WALK_COLLISION_AUDIT_075_076/compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_COLLISION_REPLAY_4001_10007/compile10007_v3.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_COLLISION_REPLAY_4001_10007/compile10007_v4.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_COLLISION_REPLAY_4001_10007/compile4001_v3.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_COLLISION_REPLAY_4001_10007/compile4001_v4.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_JACOBIAN_TWO_TORSION_013/CONTROL.stderr.txt -whitespace
+research/prime_field_100_ideas_20261123/EC_JACOBIAN_TWO_TORSION_013/PULLBACK_AUDIT.stderr.txt -whitespace
+research/prime_field_100_ideas_20261123/EC_BELOW_COLLISION_075_076/compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_ISING_KERNEL_052/verify.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_EMBEDDING_BOUNDARY_093/verify.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_REVERSIBLE_040/compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_ENTROPY_BASE_100/verify.compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_PRUNE_098/verify_control.compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_PRUNE_098/verify_prune.compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_INT8_055/compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/ec_cm8_divisibility_20261128/PRODUCER.stderr.txt -whitespace
+research/prime_field_100_ideas_20261123/WS68_LDPC_DEPENDENCY_068/collector.compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_LDPC_DEPENDENCY_068/compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_LDPC_DEPENDENCY_068/compile_v2.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_LDPC_DEPENDENCY_068/verify.compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/WS68_LDPC_DEPENDENCY_068/verify_v2.compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_TENSOR_NULL_047/run_v3_compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_TENSOR_NULL_047/v2_compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_TENSOR_NULL_047/verify_compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_TENSOR_NULL_047/verify_v2_compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_TENSOR_NULL_047/v4_compile_2021.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_TENSOR_NULL_047/v4_verify_compile.stderr -whitespace
+research/prime_field_100_ideas_20261123/EC_JACOBIAN_CYCLE_013_P6421/build_v2.stderr.txt -whitespace
+research/prime_field_100_ideas_20261123/EC_JACOBIAN_CYCLE_013_P6421/build_v4.stderr.txt -whitespace
+research/prime_field_100_ideas_20261123/WS68_RESIDUE_SLICES_094/*.compile*.stderr whitespace=-blank-at-eof
+
+# Preserve terminal captures and rendered media from the S5 invariant-norm
+# certificate byte-for-byte. The raw `script` captures intentionally retain
+# terminal carriage returns and are bound by SHA-256 manifests.
+research/pplus_s5_invariant_norm_20261203/evidence-local/**/*.typescript -whitespace
+research/pplus_s5_invariant_norm_20261203/evidence-local/**/*.pdf binary
+research/pplus_s5_invariant_norm_20261203/evidence-local/**/*.png binary

@@ -1,0 +1,112 @@
+{
+  "schema": "lead-testing.external-builder-amendment/v1",
+  "amendment_id": "A4-radical-divisor-external-builder-20261129",
+  "state": "prospective-ready-for-review",
+  "approved": false,
+  "scope": {
+    "lead": "A4",
+    "exception": "frozen-external-builder-only",
+    "does_not_relax": "lead-testing plug-in rule for any other lead",
+    "measurement_state": "no high-memory cells started"
+  },
+  "bindings": {
+    "spec_sha256": "ca8da1c52a03ae50edfa7dccd02392f3230b0bbdbfd3d4e9a681bc345f2bae1b",
+    "run_ladder_sha256": "55dfd3ca6092439c655a7a995f39d0f4885eff3ce5d54a08af3cc299f9721532",
+    "checker_sha256": "077ff4c2fcf6a5273ba950073d199e4d29049e8998ffb775e7bc5bbf6b70b638",
+    "schema_sha256": "0e410d9b811ff603d7947ed3ff16af7cda8b7f77a21f70dbc1b0412a804b7a06",
+    "builder_revision": "eaf24f9d387f9a5331ce108f395d4799e2e93af6",
+    "builder_subtree": "docs/notes/sumpoly-splitting-20261124",
+    "source_files": {
+      "harness/sph.py": "d64ffdf41d895f2044c362fdeff5e7e17d9e3eceac271788bc305c65f1a9caf0",
+      "symblock/builders_symblock.py": "fed6f2067bc170e1de07abf28a29bfefdad5df612b6813672df3ae0c73403f01",
+      "symblock/symint.py": "9dbf69669fa24f7e86b0087c8a1105da2aaf0de724593722af97b7c7e10e0b97"
+    },
+    "lead_sweep_revision": "824c2f28d2764e3fd65e1d2e5265e0d6f4ed4fa2",
+    "lead_sweep_runner_sha256": "0d660c8e76f27c1ca6f6597711ce1fc630a2212478da7bd7b6421bfffa95559f",
+    "lead_sweep_registry_sha256": "e840213ad5cfcc8c9d676204ee68ff3b9050f34bc91f73940a8327131d38bee2"
+  },
+  "resources": {
+    "minimum_effective_memory_gib": 64,
+    "process_tree_rss_ceiling_gib": 58,
+    "host_available_floor_gib": 2,
+    "cell_wall_seconds": 36000,
+    "concurrency": 1,
+    "automatic_retries": 0,
+    "watchdog_implementation": "tools/lead_sweep.py:watched_run",
+    "watchdog_poll_seconds": 0.25,
+    "cell_order": "parse-control-then-listed-cells"
+  },
+  "fixed_inputs": {
+    "bits": 20,
+    "seed": 1,
+    "target": "random",
+    "encoding_by_builder": {
+      "fulldiv": "direct",
+      "blockdiv4": "chain"
+    }
+  },
+  "parse_control": {
+    "id": "m4-n8-fulldiv-control",
+    "m": 4,
+    "t": 3,
+    "n": 8,
+    "builder": "fulldiv",
+    "encoding": "direct",
+    "expected_status": "ok",
+    "expected_solving_degree": 8
+  },
+  "cells": [
+    {"id": "m4-n16-fulldiv", "m": 4, "t": 4, "n": 16, "builder": "fulldiv", "encoding": "direct"},
+    {"id": "m4-n32-fulldiv", "m": 4, "t": 5, "n": 32, "builder": "fulldiv", "encoding": "direct"},
+    {"id": "m4-n64-fulldiv", "m": 4, "t": 6, "n": 64, "builder": "fulldiv", "encoding": "direct"},
+    {"id": "m5-n8-blockdiv4", "m": 5, "t": 3, "n": 8, "builder": "blockdiv4", "encoding": "chain"},
+    {"id": "m5-n16-blockdiv4", "m": 5, "t": 4, "n": 16, "builder": "blockdiv4", "encoding": "chain"},
+    {"id": "m5-n32-blockdiv4", "m": 5, "t": 5, "n": 32, "builder": "blockdiv4", "encoding": "chain"}
+  ],
+  "custody": {
+    "visibility": "private-encrypted-receipt-root",
+    "required_artifacts": [
+      "manifest.json",
+      "summary.json",
+      "solver.log",
+      "watchdog.json",
+      "result.json",
+      "input.ms",
+      "input_sha256",
+      "tool_binary_sha256",
+      "source_sha256",
+      "job_uid",
+      "pod_uid",
+      "image_digest"
+    ],
+    "duplicate_policy": "refuse-existing-output-and-check-live-jobs",
+    "recovery": "no-retry-fresh-nonresumable-cells"
+  },
+  "invalidation": [
+    "amendment-not-approved",
+    "binding-hash-mismatch",
+    "source-hash-mismatch",
+    "registry-hash-mismatch",
+    "unverified-image-digest",
+    "tool-version-mismatch",
+    "effective-memory-below-64-gib",
+    "resource-envelope-change",
+    "cell-list-or-order-change",
+    "parse-control-failure",
+    "ambiguous-solver-record",
+    "missing-input-custody",
+    "duplicate-job-or-output",
+    "deadline-expired",
+    "cost-balance-unknown-or-exhausted",
+    "automatic-retry",
+    "wrong-logarithm-or-witness"
+  ],
+  "decision_rule": "For each m separately, kill the bounded-degree hypothesis only if all three requested cells finish with status ok and D(t+1) >= D(t)+1 at both successive doublings. Any resource kill, crash, invalid parse, or missing cell is INCOMPLETE. A finished flat prefix keeps the lead open and does not prove boundedness.",
+  "oci_plan": {
+    "path": "oci/image-plan.json",
+    "state": "blocked-missing-real-digests",
+    "launch_allowed": false,
+    "image_plan_sha256": "244fa5a42cea393049482f627c0873dda0238ad08041d1b87ec4dac0116410f9",
+    "dockerfile_template_sha256": "e87747b5eb9156522581757f5ad7cfd0b3afec1d02ec33cc6c587a9539e9ba76"
+  }
+}

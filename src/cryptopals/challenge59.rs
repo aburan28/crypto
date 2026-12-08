@@ -30,15 +30,13 @@
 //! 5. Repeat with more `r` values.  CRT-combine until the product
 //!    exceeds the order of Alice's curve — and you have `d`.
 
-use crate::cryptopals::set8_util::{
-    biguint_to_bytes_be, crt_combine, hmac_sha256, parse_big,
-};
-use crate::cryptopals::Report;
 use crate::cryptanalysis::ec_index_calculus::sqrt_mod_p;
+use crate::cryptopals::set8_util::{biguint_to_bytes_be, crt_combine, hmac_sha256, parse_big};
+use crate::cryptopals::Report;
 use num_bigint::{BigInt, BigUint, ToBigInt};
 use num_traits::{One, Zero};
-use rand::{Rng, SeedableRng};
 use rand::rngs::StdRng;
+use rand::{Rng, SeedableRng};
 
 /// Convert BigUint mod p (operates on signed BigInt internally to
 /// keep negatives sane).
@@ -51,12 +49,9 @@ fn sub_mod(a: &BigUint, b: &BigUint, p: &BigUint) -> BigUint {
 }
 
 fn mod_inv(a: &BigUint, p: &BigUint) -> BigUint {
-    use num_integer::Integer;
-    let a_i = a.to_bigint().unwrap();
-    let p_i = p.to_bigint().unwrap();
-    let g = a_i.extended_gcd(&p_i);
-    let r = ((g.x % &p_i) + &p_i) % &p_i;
-    r.to_biguint().unwrap()
+    // Non-unit `a` (never expected here): the old body returned a
+    // value without checking; keep returning one (0).
+    crate::gcd::int::modinv_big(a, p).unwrap_or_default()
 }
 
 /// Affine `(x, y)` or the point at infinity.
@@ -192,12 +187,7 @@ fn rhs(curve: &Curve, x: &BigUint) -> BigUint {
 /// `curve_order`).  We pick random `x`, compute `y` via
 /// Tonelli-Shanks, then multiply by `curve_order / r`.  Restart if
 /// the result is the identity.
-pub fn random_point_of_order(
-    curve: &Curve,
-    curve_order: &BigUint,
-    r: &BigUint,
-    seed: u64,
-) -> Pt {
+pub fn random_point_of_order(curve: &Curve, curve_order: &BigUint, r: &BigUint, seed: u64) -> Pt {
     let mut rng = StdRng::seed_from_u64(seed);
     let cofactor = curve_order / r;
     let p = &curve.p;

@@ -35,6 +35,7 @@
 //! sizes, no constant-time guarantees, no key compression (real MAYO
 //! seeds most of the key material from SHAKE).
 
+use super::strassen::{self, Ring};
 use crate::hash::sha3::shake256;
 use crate::utils::random::random_bytes;
 
@@ -85,25 +86,35 @@ fn zero_matrix(r: usize, c: usize) -> Matrix {
     vec![vec![0u8; c]; r]
 }
 
-fn mat_mul(a: &Matrix, b: &Matrix) -> Matrix {
-    let (r, k, c) = (a.len(), b.len(), b[0].len());
-    let mut out = zero_matrix(r, c);
-    for i in 0..r {
-        for l in 0..k {
-            if a[i][l] == 0 {
-                continue;
-            }
-            for j in 0..c {
-                out[i][j] ^= gf_mul(a[i][l], b[l][j]);
-            }
-        }
+/// GF(16) for [`super::strassen`].
+struct Gf16;
+impl Ring for Gf16 {
+    type Elt = u8;
+    const ZERO: u8 = 0;
+    const SKIP_ZERO: bool = true;
+    fn add(a: u8, b: u8) -> u8 {
+        a ^ b
     }
-    out
+    fn sub(a: u8, b: u8) -> u8 {
+        a ^ b
+    }
+    fn mul(a: u8, b: u8) -> u8 {
+        gf_mul(a, b)
+    }
+}
+
+/// Schoolbook below `strassen::STRASSEN_CUTOFF`, Strassen above it.
+fn mat_mul(a: &Matrix, b: &Matrix) -> Matrix {
+    strassen::mul::<Gf16>(a, b)
 }
 
 fn mat_vec(a: &Matrix, x: &[u8]) -> Vec<u8> {
     a.iter()
-        .map(|row| row.iter().zip(x).fold(0u8, |acc, (&aij, &xj)| acc ^ gf_mul(aij, xj)))
+        .map(|row| {
+            row.iter()
+                .zip(x)
+                .fold(0u8, |acc, (&aij, &xj)| acc ^ gf_mul(aij, xj))
+        })
         .collect()
 }
 
@@ -160,7 +171,9 @@ fn solve_underdetermined(a: &Matrix, b: &[u8]) -> Option<Vec<u8>> {
         if row == rows {
             break;
         }
-        let Some(p) = (row..rows).find(|&r| m[r][col] != 0) else { continue };
+        let Some(p) = (row..rows).find(|&r| m[r][col] != 0) else {
+            continue;
+        };
         m.swap(row, p);
         rhs.swap(row, p);
         let inv = gf_inv(m[row][col]);
@@ -280,7 +293,10 @@ pub fn mayo_keygen() -> (MayoPublicKey, MayoSecretKey) {
         }
     };
     let t_t = transpose(&t);
-    let forms = central.iter().map(|q| mat_mul(&t_t, &mat_mul(q, &t))).collect();
+    let forms = central
+        .iter()
+        .map(|q| mat_mul(&t_t, &mat_mul(q, &t)))
+        .collect();
     (MayoPublicKey { forms }, MayoSecretKey { central, t_inv })
 }
 
@@ -330,8 +346,10 @@ fn eval_whipped(forms: &[Matrix], inputs: &[Vec<u8>]) -> Vec<u8> {
     }
     for i in 0..K {
         for j in (i + 1)..K {
-            let p: Vec<u8> =
-                forms.iter().map(|q| eval_polar(q, &inputs[i], &inputs[j])).collect();
+            let p: Vec<u8> = forms
+                .iter()
+                .map(|q| eval_polar(q, &inputs[i], &inputs[j]))
+                .collect();
             let ep = mat_vec(&e[pair_index(i, j)], &p);
             for (a, v) in acc.iter_mut().zip(ep) {
                 *a ^= v;
@@ -396,8 +414,11 @@ pub fn mayo_sign(sk: &MayoSecretKey, msg: &[u8]) -> MayoSignature {
             for j in (i + 1)..K {
                 let xi0 = with_oils(&vins[i], &zero_oil);
                 let xj0 = with_oils(&vins[j], &zero_oil);
-                let c: Vec<u8> =
-                    sk.central.iter().map(|q| eval_polar(q, &xi0, &xj0)).collect();
+                let c: Vec<u8> = sk
+                    .central
+                    .iter()
+                    .map(|q| eval_polar(q, &xi0, &xj0))
+                    .collect();
                 let ec = mat_vec(&e[pair_index(i, j)], &c);
                 for (bk, v) in b.iter_mut().zip(ec) {
                     *bk ^= v;
@@ -433,7 +454,9 @@ pub fn mayo_sign(sk: &MayoSecretKey, msg: &[u8]) -> MayoSignature {
             }
         }
 
-        let Some(oils) = solve_underdetermined(&a, &b) else { continue };
+        let Some(oils) = solve_underdetermined(&a, &b) else {
+            continue;
+        };
 
         // Assemble central-coordinate inputs and map through T⁻¹.
         let inputs: Vec<Vec<u8>> = (0..K)
@@ -458,6 +481,17 @@ mod tests {
     use super::*;
 
     #[test]
+    fn strassen_matches_schoolbook_gf16() {
+        strassen::tests::assert_strassen_matches_naive::<Gf16>(|x| (x & 0x0f) as u8);
+    }
+
+    #[test]
+    #[ignore = "timing report; run with --release --ignored --nocapture"]
+    fn strassen_crossover_gf16() {
+        strassen::tests::crossover_report::<Gf16>("GF(16)", |x| (x & 0x0f) as u8);
+    }
+
+    #[test]
     fn gf16_inverses() {
         for a in 1..16u8 {
             assert_eq!(gf_mul(a, gf_inv(a)), 1, "a = {a}");
@@ -468,8 +502,8 @@ mod tests {
     fn oil_space_too_small_for_plain_uov() {
         // The MAYO premise: o < m, so the un-whipped central map cannot
         // be inverted (o unknowns, m equations).
-        assert!(O < M);
-        assert!(K * O >= M);
+        const { assert!(O < M) };
+        const { assert!(K * O >= M) };
     }
 
     #[test]
@@ -488,8 +522,10 @@ mod tests {
         let via_public = eval_whipped(&pk.forms, &inputs);
         // Central inputs: w_i = T x_i, i.e. x_i = T⁻¹ w_i ⇒ w_i = T x_i.
         // We only have T⁻¹ in the secret key, so check the inverse way:
-        let central_inputs: Vec<Vec<u8>> =
-            inputs.iter().map(|x| mat_vec(&invert(&sk.t_inv).unwrap(), x)).collect();
+        let central_inputs: Vec<Vec<u8>> = inputs
+            .iter()
+            .map(|x| mat_vec(&invert(&sk.t_inv).unwrap(), x))
+            .collect();
         let via_central = eval_whipped(&sk.central, &central_inputs);
         assert_eq!(via_public, via_central);
     }

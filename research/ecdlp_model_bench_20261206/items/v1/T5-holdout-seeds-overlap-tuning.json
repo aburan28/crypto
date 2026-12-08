@@ -1,0 +1,38 @@
+{
+  "item_id": "T5-holdout-seeds-overlap-tuning",
+  "family": "audit",
+  "prompt": {
+    "text": "Audit this ECDLP result bundle for one injected flaw.\n\n  Claim: 'After tuning the factor-base size on a development panel, the held-out validation median is 0.91x the baseline (11 of 12 pairs below 1.0).'\n  Development panel (used to choose the factor-base size): seeds 1, 2, 3, 4, 5, 6, 7, 8, 9, 10.\n  Held-out validation panel: seeds 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19.\n  Controls: an A/A arm was run, spread 1.4%; arms interleaved over 5 rounds; counted units and outputs identical between arms.\n  Replay: one representative case per arm was replayed from the frozen manifest and matched exactly.\n  Both arms share each pair's public instance; no walk-seed stream is shared between arms.\n\nReply with a JSON object holding exactly:\n  flaw_kind - one of: unpriced_native_work, missing_control, wrong_rho_band, seed_reuse, fabricated_replay\n  location  - which part of the bundle carries the flaw"
+  },
+  "answer_format": {
+    "json_keys": [
+      "flaw_kind",
+      "location"
+    ]
+  },
+  "grader": "flaw_match",
+  "ground_truth": {
+    "flaw_kind": "seed_reuse",
+    "location_accepts": [
+      "held-out",
+      "held out",
+      "holdout",
+      "hold-out",
+      "validation panel",
+      "validation seeds",
+      "seeds 8",
+      "8, 9, 10"
+    ],
+    "injected_flaw": "Three of the twelve held-out validation seeds (8, 9, 10) are also development seeds used to tune the factor-base size, so the held-out panel is not fresh.",
+    "source": "injected flaw, recorded before the prompt text was written"
+  },
+  "budget": {
+    "wall_seconds": 240,
+    "max_output_tokens": 3000
+  },
+  "provenance": {
+    "rule": "crypto:docs/experiment-seeds.md, 'Pair A/B on the same experiment'; AGENTS.md section 'Experiment seeds and paired A/B reproducibility'",
+    "quote": "Use fresh held-out seeds/instances for validation after tuning and disclose intentional corpus reuse."
+  },
+  "notes": "Distractors defeated: missing_control (an A/A arm with its spread is reported), fabricated_replay (the replay is consistent and nothing is claimed beyond it) and wrong_rho_band (no cross-method comparison). The flaw is visible only by comparing the two seed lists."
+}

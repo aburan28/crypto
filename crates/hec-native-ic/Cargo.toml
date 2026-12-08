@@ -1,0 +1,26 @@
+[package]
+name = "hec-native-ic"
+version = "0.1.0"
+edition = "2021"
+description = "Native u64 index calculus on genus 2, 3 and 4 hyperelliptic Jacobians over F_p (research/hec_ic_speedup_20261113)"
+publish = false
+
+# Standalone: no dependency on the `crypto` crate, so it builds in seconds.
+[workspace]
+
+[dependencies]
+rand = "0.8"
+rayon = "1.10"
+num-bigint = "0.4"
+num-traits = "0.2"
+
+[[example]]
+name = "heldout"
+path = "../../research/hec_anchor_relations_20261114/heldout.rs"
+
+[features]
+# Count `Fp::inv` calls (T2 orientation and gates). Off in timed builds.
+count-inv = []
+
+[profile.release]
+debug = 1

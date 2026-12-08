@@ -1,0 +1,21 @@
+[package]
+name = "e40-m3-projected-allsat"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+cadical-sys = "=0.8.0"
+cryptominisat = "5.8.0-rust1"
+libc = "0.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+
+[patch.crates-io]
+cryptominisat = { path = "../../../third_party/cryptominisat-rs" }
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+

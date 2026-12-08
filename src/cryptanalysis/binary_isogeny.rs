@@ -4,9 +4,14 @@
 //! magic number is too small (typically `m = 1`, useless), we walk the
 //! `l`-isogeny graph until we find an isogenous curve `E'` whose magic
 //! number is `2 ≤ m' ≤ ~6` — small enough that the descended
-//! hyperelliptic curve has tractable genus.  This is the move that
-//! takes c2pnb176w1 from "structurally interesting but uncrackable
-//! direct-GHS" to "crackable via Hess's generalisation."
+//! hyperelliptic curve has tractable genus.  This is the move Hess's
+//! generalisation adds to direct GHS.  Whether a given curve's isogeny
+//! class actually reaches such an `E'` is a separate, hard question, and
+//! no source read for this repository reports it for any X9.62 curve:
+//! Maurer-Menezes-Teske (LMS J. Comput. Math. 5 (2002) 127-174, Section 6,
+//! Remark 26, Table 4) list a *hypothetical* `m' = 5` instance for
+//! c2pnb176w1 (genus 16 over `F_{2^22}`) and judge finding it infeasible.
+//! Neither Menezes-Teske paper discusses c2pnb176w1.
 //!
 //! ## What this module does
 //!
@@ -34,9 +39,9 @@
 //!   for the workarounds we use in the end-to-end demo.
 
 use crate::binary_ecc::{F2mElement, F2mPoly, IrreduciblePoly};
-use crate::cryptanalysis::ec_trapdoor::{magic_number_full, FieldTower};
+use crate::cryptanalysis::ec_trapdoor::{magic_number_full, mmt_condition_8, FieldTower};
 use crate::cryptanalysis::ghs_descent::ECurve;
-use crate::cryptanalysis::modular_polynomial::{phi_2, phi_3, ModularPolynomial};
+use crate::cryptanalysis::modular_polynomial::{phi_2, phi_3, phi_exact, ModularPolynomial};
 use num_bigint::BigInt;
 use num_traits::{Signed, Zero};
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -46,13 +51,11 @@ use std::collections::{HashMap, HashSet, VecDeque};
 /// `j(E)` for an ordinary binary curve `E: y² + xy = x³ + ax² + b`.
 ///
 /// Standard formula in characteristic 2: with `c₄ = 1`, `Δ = b`, we have
-/// `j(E) = c₄³ / Δ = 1 / b`.  `b = 0` would be a supersingular curve,
-/// which we never deal with here (the GHS trapdoor assumes ordinary `b`).
+/// `j(E) = c₄³ / Δ = 1 / b`.  `b = 0` is singular, not supersingular,
+/// and therefore has no elliptic-curve `j`-invariant. The GHS trapdoor path
+/// handles only nonsingular ordinary curves.
 pub fn j_invariant(curve: &ECurve) -> F2mElement {
-    assert!(
-        !curve.b.is_zero(),
-        "supersingular curve (b = 0) — j undefined"
-    );
+    assert!(!curve.b.is_zero(), "singular curve (b = 0) — j undefined");
     curve
         .b
         .flt_inverse(&curve.irr)
@@ -68,6 +71,7 @@ fn modular_polynomial_lookup(l: u32) -> Option<ModularPolynomial> {
     match l {
         2 => Some(phi_2()),
         3 => Some(phi_3()),
+        5 | 7 | 11 | 13 => phi_exact(l),
         _ => None,
     }
 }
@@ -93,12 +97,22 @@ fn phi_l_coeffs_mod2(phi: &ModularPolynomial) -> HashMap<(u32, u32), u8> {
     out
 }
 
+/// Monomials `(X-degree, Y-degree)` of `Φ_l(X, Y) mod 2` (both halves of the
+/// symmetric table), sorted, for callers that evaluate `Φ_l` in their own
+/// field representation.  `None` when `Φ_l` is not tabled.
+pub fn phi_l_mod2_monomials(l: u32) -> Option<Vec<(u32, u32)>> {
+    let phi = modular_polynomial_lookup(l)?;
+    let mut out: Vec<(u32, u32)> = phi_l_coeffs_mod2(&phi).into_keys().collect();
+    out.sort_unstable();
+    Some(out)
+}
+
 /// Build `Φ_l(X, Y = j) ∈ F_{2^m}[X]` from the integer-coefficient
 /// modular polynomial.  Each retained term contributes `Y^j` powers,
 /// evaluated at the field element `j_val`.
 pub fn phi_l_mod2_in_x(l: u32, j_val: &F2mElement, m: u32, irr: &IrreduciblePoly) -> F2mPoly {
     let phi = modular_polynomial_lookup(l)
-        .unwrap_or_else(|| panic!("Φ_{} not in table; only l ∈ {{2, 3}} supported", l));
+        .unwrap_or_else(|| panic!("Φ_{} not in table; l ∈ {{2, 3, 5, 7, 11, 13}} supported", l));
     let coeffs_bits = phi_l_coeffs_mod2(&phi);
 
     // Group by X-degree.  For each degree i, accumulate Σ_j j_val^j over
@@ -114,7 +128,7 @@ pub fn phi_l_mod2_in_x(l: u32, j_val: &F2mElement, m: u32, irr: &IrreduciblePoly
         cur = cur.mul(j_val, irr);
     }
 
-    for ((i, jdeg), _bit) in coeffs_bits.iter() {
+    for (i, jdeg) in coeffs_bits.keys() {
         let term = j_powers[*jdeg as usize].clone();
         let entry = by_x_deg.entry(*i).or_insert_with(|| F2mElement::zero(m));
         *entry = entry.add(&term);
@@ -233,7 +247,7 @@ fn cz_split(poly: &F2mPoly, m: u32, irr: &IrreduciblePoly, roots: &mut Vec<F2mEl
         let mut bits = Vec::new();
         let bound = m.min(20);
         for k in 0..bound {
-            if (attempt.wrapping_mul(0x9E3779B1).rotate_left(k as u32) >> 1) & 1 == 1 {
+            if (attempt.wrapping_mul(0x9E3779B1).rotate_left(k) >> 1) & 1 == 1 {
                 bits.push(k);
             }
         }
@@ -340,13 +354,15 @@ impl Default for WalkOptions {
 
 /// BFS the small-`l` isogeny graph from `start`.  At each visited
 /// curve, compute its magic number with respect to the given field
-/// tower; stop and return as soon as we reach `target_magic` or above.
+/// tower; stop and return as soon as we reach `target_magic` or above on a
+/// curve whose GHS cover descends (MMT Lemma 6 condition (8),
+/// [`mmt_condition_8`]).
 ///
 /// We track visited `j`-invariants to avoid cycles.  This is the
 /// "macroscopic" Hess-attack search loop.
 pub fn walk_to_magic(start: &ECurve, tower: &FieldTower, opts: &WalkOptions) -> Option<WalkResult> {
     let start_magic = magic_number_full(tower, &start.a, &start.b);
-    if start_magic >= opts.target_magic {
+    if start_magic >= opts.target_magic && mmt_condition_8(tower, &start.a, &start.b) {
         return Some(WalkResult {
             curve: start.clone(),
             magic: start_magic,
@@ -374,7 +390,7 @@ pub fn walk_to_magic(start: &ECurve, tower: &FieldTower, opts: &WalkOptions) -> 
                 let nb_magic = magic_number_full(tower, &nb.a, &nb.b);
                 let mut path2 = path.clone();
                 path2.push(nb_j.clone());
-                if nb_magic >= opts.target_magic {
+                if nb_magic >= opts.target_magic && mmt_condition_8(tower, &nb.a, &nb.b) {
                     return Some(WalkResult {
                         curve: nb,
                         magic: nb_magic,

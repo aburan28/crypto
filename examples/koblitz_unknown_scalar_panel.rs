@@ -9,7 +9,7 @@ use crypto_lib::cryptanalysis::koblitz_groebner::SolverEngine;
 use crypto_lib::cryptanalysis::koblitz_index_calculus::{
     build_frobenius_factor_base_from_divisor,
     koblitz_index_calculus_dlp_with_factor_base_and_progress,
-    koblitz_signed_frobenius_rho_with_progress, DecompositionStrategy, KoblitzCurve,
+    koblitz_signed_frobenius_rho_with_progress, ChainS3Limits, DecompositionStrategy, KoblitzCurve,
     KoblitzIcEvent, KoblitzIcOptions, KoblitzRelation, KoblitzRelationAttemptDisposition,
     KoblitzRelationAttemptRecord, KoblitzSignedRhoEvent, KoblitzSignedRhoOptions, LinearAlgebra,
     SatDecompositionOptions,
@@ -294,6 +294,7 @@ fn disposition_name(value: KoblitzRelationAttemptDisposition) -> &'static str {
     match value {
         KoblitzRelationAttemptDisposition::RelationFound => "relation_found",
         KoblitzRelationAttemptDisposition::Refuted => "refuted",
+        KoblitzRelationAttemptDisposition::Unsupported => "unsupported",
         KoblitzRelationAttemptDisposition::Unknown => "unknown",
         KoblitzRelationAttemptDisposition::InvalidModel => "invalid_model",
         KoblitzRelationAttemptDisposition::DirectSkipped => "direct_skipped",
@@ -307,6 +308,7 @@ fn ic_event_json(event: &KoblitzIcEvent) -> Value {
         KoblitzIcEvent::FactorBaseReady { points, orbits } => {
             json!({"event":"factor_base_ready","points":points,"orbits":orbits})
         }
+        KoblitzIcEvent::PairTableStarted => json!({"event":"pair_table_started"}),
         KoblitzIcEvent::PairTableReady { entries } => {
             json!({"event":"pair_table_ready","entries":entries})
         }
@@ -319,6 +321,24 @@ fn ic_event_json(event: &KoblitzIcEvent) -> Value {
             trials,
         } => json!({
             "event":"relation_progress","collected":collected,"wanted":wanted,"trials":trials
+        }),
+        KoblitzIcEvent::RelationBatchStarted {
+            first_trial,
+            trials,
+        } => json!({
+            "event":"relation_batch_started","first_trial":first_trial,"trials":trials
+        }),
+        KoblitzIcEvent::RelationQueryStarted {
+            trial,
+            coefficient_a,
+            coefficient_b,
+            target_x,
+            target_y,
+            target_infinity,
+        } => json!({
+            "event":"relation_query_started","trial":trial,
+            "coefficient_a":coefficient_a,"coefficient_b":coefficient_b,
+            "target_x":target_x,"target_y":target_y,"target_infinity":target_infinity
         }),
         KoblitzIcEvent::RelationAttemptFinished {
             trial,
@@ -512,21 +532,30 @@ fn run_ic(profile: Profile, target_id: &str, x: &str, y: &str, seed: u64) -> Res
     )?;
     let options = KoblitzIcOptions {
         m: 2,
+        descent_m: None,
+        collection_window: None,
         factor_index: 0,
         extra_relations: 2,
         max_trials: profile.max_trials(),
         seed,
         strategy: DecompositionStrategy::Sat,
         engine: SolverEngine::default(),
+        f6_ic: false,
+        f6_pair_index: false,
+        // Caller-owned precomputation that this panel does not use; the field
+        // was added to KoblitzIcOptions without updating this initializer.
+        weil_charts: None,
         node_budget: 0,
         max_models: 64,
         sat_macaulay_degree: None,
         sat_options: SatDecompositionOptions {
             encoding: XorEncoding::Native,
+            factored_s4: false,
             branch_on_summands: true,
             restrict_to_factor_base: true,
             trace_constraint: true,
             conflict_budget: profile.conflict_budget(),
+            wall_budget: None,
             symmetry_breaking: false,
         },
         collapse_negation: true,
@@ -534,6 +563,15 @@ fn run_ic(profile: Profile, target_id: &str, x: &str, y: &str, seed: u64) -> Res
         relation_batch_size: 1,
         allow_direct_relation: false,
         collapse_projected_orbits: true,
+        crossbred: None,
+        wdsat_binary: None,
+        wdsat_timeout_ms: 5_000,
+        chain_s3_limits: ChainS3Limits {
+            max_variables: 0,
+            max_domain_clauses: 0,
+            max_models: 0,
+            conflict_budget: 0,
+        },
         linear_algebra: LinearAlgebra::Dense,
     };
     let solve_started = Instant::now();
@@ -651,6 +689,7 @@ fn run_rho(
         max_restarts: profile.rho_max_restarts(),
         max_iterations_per_restart: profile.rho_max_iterations(),
         progress_interval: 256,
+        ..KoblitzSignedRhoOptions::default()
     };
     let report =
         koblitz_signed_frobenius_rho_with_progress(&curve, &target, &options, &mut |event| {
@@ -675,8 +714,8 @@ fn run_rho(
         "target_scalar_constructed_or_supplied":false,
         "algorithm":"signed-Frobenius/negation quotient rho with a fresh deterministic jump table per restart",
         "options":{"jump_count":options.jump_count,"max_restarts":options.max_restarts,"max_iterations_per_restart":options.max_iterations_per_restart,"parallel_workers":1},
-        "report":{"recovered_scalar":report.recovered_log.as_ref().map(ToString::to_string),"recovered_scalar_point_verified":report.verified,"exhausted":report.exhausted,"iterations":report.iterations,"restarts_attempted":report.restarts_attempted,"jump_table_rebuilds":report.jump_table_rebuilds},
-        "charges":{"coefficient_draws":report.charges.coefficient_draws,"setup_scalar_multiplications":report.charges.setup_scalar_multiplications,"setup_group_additions":report.charges.setup_group_additions,"walk_group_additions":report.charges.walk_group_additions,"candidate_verification_scalar_multiplications":report.charges.candidate_verification_scalar_multiplications,"canonicalizations":report.charges.canonicalizations,"frobenius_maps":report.charges.frobenius_maps,"negations_examined":report.charges.negations_examined,"partition_hashes":report.charges.partition_hashes,"collisions":report.charges.collisions,"failed_collisions":report.charges.failed_collisions},
+        "report":{"recovered_scalar":report.recovered_log.as_ref().map(ToString::to_string),"recovered_scalar_point_verified":report.verified,"exhausted":report.exhausted,"iterations":report.iterations,"restarts_attempted":report.restarts_attempted,"jump_table_rebuilds":report.jump_table_rebuilds,"parallel_walks":report.parallel_walks},
+        "charges":{"coefficient_draws":report.charges.coefficient_draws,"setup_scalar_multiplications":report.charges.setup_scalar_multiplications,"setup_group_additions":report.charges.setup_group_additions,"walk_group_additions":report.charges.walk_group_additions,"candidate_verification_scalar_multiplications":report.charges.candidate_verification_scalar_multiplications,"canonicalizations":report.charges.canonicalizations,"frobenius_maps":report.charges.frobenius_maps,"negations_examined":report.charges.negations_examined,"partition_hashes":report.charges.partition_hashes,"collisions":report.charges.collisions,"failed_collisions":report.charges.failed_collisions,"fruitless_cycles":report.charges.fruitless_cycles,"cycle_escape_doublings":report.charges.cycle_escape_doublings},
         "progress":progress_rows,"progress_blake3":progress_blake3,
         "timing_ns":{"target_and_subgroup_validation":target_validation_ns,"rho_setup":report.setup_ns,"rho_walk":report.walk_ns,"candidate_verification":report.verification_ns,"end_to_end":total_started.elapsed().as_nanos()},
         "resource_accounting_boundary":{"single_core_elapsed_seconds":Value::Null,"total_core_seconds":Value::Null,"peak_rss_bytes":Value::Null,"external_process_receipt_required":true},
@@ -720,6 +759,25 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn query_event_preserves_replay_coordinates() {
+        let event = super::KoblitzIcEvent::RelationQueryStarted {
+            trial: 7,
+            coefficient_a: "11".into(),
+            coefficient_b: "13".into(),
+            target_x: "17".into(),
+            target_y: "19".into(),
+            target_infinity: false,
+        };
+        assert_eq!(
+            super::ic_event_json(&event),
+            serde_json::json!({
+                "event":"relation_query_started", "trial":7,
+                "coefficient_a":"11", "coefficient_b":"13", "target_x":"17",
+                "target_y":"19", "target_infinity":false
+            })
+        );
+    }
     use super::*;
 
     #[test]

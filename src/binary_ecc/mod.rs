@@ -25,6 +25,8 @@
 //!   - [`curve::point_add`] — Point Addition (PA), formula in §3
 //!     of the paper.
 //!   - [`curve::point_double`] — Point Doubling (PD), §3.
+//!   - [`mu4::TwistedMu4`] — checked conversion and projective arithmetic
+//!     in Kohel's twisted μ4 normal form for ordinary binary curves.
 //!
 //! - **Level 3 — ECPM**
 //!   - [`curve::scalar_mul`] — binary scalar multiplication
@@ -54,12 +56,34 @@
 //!   constant-time discipline.  Suitable for prover-side reference
 //!   computation; not for attacker-controlled timing contexts.
 
+pub mod cover_transfer;
 pub mod curve;
+pub mod efd;
 pub mod f2m;
 pub mod hyperelliptic;
+pub mod mu4;
+pub mod operation_tally;
 pub mod poly_f2m;
+pub mod trace_zero;
 
+pub use cover_transfer::{
+    BinaryCoverCertificate, BinaryCoverPoint, ClosedPointPushforwardCertificate,
+    CoverTransferError, GeneratedSubgroupTransferCertificate, ImageEndomorphismCertificate,
+    JacobianPushforwardCertificate, OrdinaryBinaryCover, PullPushCompositionCertificate,
+    PullbackClosedPointCertificate, PullbackFiberKind, SubgroupTransferStatus,
+    TorsionProjectorCertificate, UnsupportedCoverOperation,
+};
 pub use curve::{BinaryCurve, BinaryPoint};
 pub use f2m::{F2mElement, IrreduciblePoly};
-pub use hyperelliptic::{hcdlp_bsgs, hcdlp_pollard_rho, HyperellipticCurve, MumfordDivisor};
+pub use hyperelliptic::{
+    hcdlp_bsgs, hcdlp_bsgs_counted, hcdlp_pollard_rho, hcdlp_pollard_rho_counted, HcdlpGroupOps,
+    HcdlpSolveOutcome, HyperellipticCurve, HyperellipticError, MumfordDivisor,
+    MAX_CHECKED_FIELD_DEGREE,
+};
+pub use mu4::{Mu4Error, Mu4Point, TwistedMu4};
 pub use poly_f2m::F2mPoly;
+pub use trace_zero::{
+    TraceZeroAffineMode, TraceZeroAffineSystem, TraceZeroCoordinates, TraceZeroError,
+    TraceZeroFactorBase, TraceZeroKummerMode, TraceZeroKummerSystem, TraceZeroSubspaceProfile,
+    TraceZeroVariety,
+};

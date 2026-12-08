@@ -1,0 +1,14 @@
+{
+  "action": "Expect the line-only tracking PR to be ready+merged by owner-side tooling within about a minute — this is normal, not a failure; do not race it. Do the work on the same branch, commit it, push, THEN open a separate work PR from that branch (the #7056/#7115/#7127/#7151 pattern), and verify the work PR's commit list before ready/auto-merge. Never let the tracking PR's early merge be treated as an error to prevent; treat it as the tracking record closing.",
+  "created": "2026-12-07T17:48:17Z",
+  "evidence": [
+    "Occurrences: batch-8 #7038→#7056; p256 #7059→#7115; hygiene #7126→#7127; subgroup-transfer #7144→#7151. All four tracking PRs were merged line-only by owner-side tooling (actor aburan28) before the work commits; all four work PRs landed the full work. The first-step rule (ACTIVE line alone, then draft PR, before any other work) is an owner instruction that makes 'push work before creating the PR' impossible for compliant sessions."
+  ],
+  "kind": "lesson",
+  "schema": "crypto.lesson/v1",
+  "scope": [
+    "*"
+  ],
+  "trigger": "Any task whose first commit is the docs/ACTIVE.md line under the first-step rule",
+  "why": "Four sessions in one day lost commits to the tracking-PR merge race; the resolution is structural (two PRs per task: tracking + work), not a timing guard"
+}

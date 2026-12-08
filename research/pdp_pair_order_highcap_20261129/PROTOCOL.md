@@ -1,0 +1,19 @@
+# Higher-cap q-only projective PDP F4 screen
+
+Frozen 2026-11-29 before implementation and measurement. This is an adaptive local finite diagnostic, not an independent holdout or an asymptotic solver theorem. [pcc:unverified]
+
+## Basis and question
+
+The balanced `m=4` q-only projective presentation has two quartic pair links, one quartic terminal link, product definitions, and Kummer membership equations. The prior free-order screen (`research/pdp_pair_order_20261129/RESULTS.md`, result PR #5563) found exact fallback outcomes in all 15 cells but zero uncensored F4 calls at 2M/4M dense caps and a 250 ms cooperative budget. On p769 positive cancellation, the first stopped degree was five or six, with attempted dense reducers up to 11,834,514 entries. The existing rank gate therefore did not trigger. The F4 source (`src/cryptanalysis/f4_fp_tower.rs`) defines `max_nnz` as a bound on sparse nonzeros and reduced dense entries; the latter holds four bytes per entry. The prior report and Faugère's original F4 paper (https://wstein.org/129-05/refs/faugere_f4.pdf) motivate testing a larger finite cap, but give no completion or scaling bound. Petit–Kosters–Messeng PKC 2016 §§2–4 (https://people.maths.ox.ac.uk/petit/files/16PKC_primeECDLP.pdf) does not establish this family's F4 complexity. The repository KB wrapper was unavailable in the preceding task and no KB MCP tool is loaded. No novelty claim is made.
+
+## Frozen cells and resources
+
+- Use the same public toy curves, Kummer `g=1,t=3`, `m=4`, balanced q-only projective equations, selectors, target construction, membership, F4 engine, descent extraction, `grid_crossover=0`, and degree cap 12 as the preceding order screen. The free orders are `uuqq`, `qquu`, `uquq` with the exact prior slot definitions. Change only the dense/sparse cap and cooperative F4 budget to 16,000,000 or 64,000,000 entries and 10 seconds respectively.
+- Run p769 cancellation at both caps under each order (six primary cells). Run the fixed p769 scalar negative target at 16M under each order (three controls). Run p12289 cancellation at 16M under each order (three controls). Total 12 cells. The cancellation target is twice the first signed base point; the scalar target is `[20261129 mod (r−1)+1]G`. Do not reroll targets or retry failed cells. No randomized stream.
+- Every cell is a new process that rebuilds its base and oracle. Pin one allowed CPU, limit virtual address space to 4 GiB, and impose a 60-second process deadline with a two-second kill grace. Preserve raw stdout, stderr, exit, process wall, peak RSS if available, source and binary SHA-256, F4 stop flags and attempted dense size, full phase ledgers, independent reachable-set truth, and signed witness re-addition. A process failure or missing/invalid JSON is a failed cell, not a negative relation result. A censored call's F4 operations are partial work only.
+
+## Predeclared rank trigger
+
+Qualify only a p769 cancellation cell with process exit zero, prepared order/cap match, `status=exact`, true reachable-set truth, correct nonnull signed witness, `budget_exceeded=0`, and no `timed_out`, `oversize`, or above-degree pair. Select the first qualifier by cap 16M then 64M and order `uuqq`, `qquu`, `uquq`. If none qualifies, do not run rank. If one qualifies, run 64 fresh p769 rank targets `[k]G`, `k=1..64`, at that cap/order and limits. Independently replay target coordinates and signed rows and compute total and F4-uncensored rank over `F_751`, with denominator five base columns. Preserve all raw rank exits including failures.
+
+Report exactness, F4 completion, partial cost, and rank separately. A finite completed call or finite full-rank matrix would still require a proof or growing-family evidence for cold `p^{o(1)}` per-attempt cost, including factor-base setup and extraction. This screen does not reuse previous cells as new holdout evidence.

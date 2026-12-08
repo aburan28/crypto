@@ -1,0 +1,73 @@
+name: Root-finding Lean proofs
+# Builds papers/rootfinding-decomposition/lean (S3Roots, Proposition 1 of the
+# paper, and PointDecompositionSAT; Mathlib pinned by lake-manifest.json),
+# replays both modules in a fresh kernel with leanchecker, refuses sorry, admit,
+# native_decide and custom axioms, and audits the main theorems' axioms
+# (AxiomAudit.lean; only propext, Classical.choice and Quot.sound are allowed),
+# keeping the audit log as an artifact. Sheriff case SHF-20261016-3caa6f,
+# finding L6.
+on:
+  # Not a pull-request check. The merge set is gate, size, and artifacts.
+  # This runs when the matching change is on main, or on its schedule.
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/rootfinding-s3roots-lean.yml'
+      - 'papers/rootfinding-decomposition/lean/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lean-proof:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ${{ (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'release' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && contains(vars.CRYPTO_EKS_HIGHMEM_WORKFLOWS, '|rootfinding-s3roots-lean.yml|') && 'crypto-eks-highmem' || (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'release' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && contains(vars.CRYPTO_EKS_WORKFLOWS, '|rootfinding-s3roots-lean.yml|') && 'crypto-eks-linux' || 'ubuntu-latest' }}
+    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && 90 || 40 }}
+    defaults:
+      run:
+        working-directory: papers/rootfinding-decomposition/lean
+    steps:
+      - uses: actions/checkout@v4
+      - name: No sorry, admit, native_decide or custom axioms
+        run: |
+          if grep -nE '\bsorry\b|\badmit\b|native_decide|^axiom ' \
+              S3Roots.lean PointDecompositionSAT.lean AxiomAudit.lean; then
+            echo "forbidden construct found"; exit 1; fi
+      - name: Build proof modules
+        uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: papers/rootfinding-decomposition/lean
+          auto-config: false
+          use-mathlib-cache: true
+          build: true
+          build-args: 'S3Roots PointDecompositionSAT'
+          test: false
+          lint: false
+          leanchecker: false
+      - name: Replay each module in a fresh kernel
+        run: |
+          lake env leanchecker --fresh --verbose S3Roots
+          lake env leanchecker --fresh --verbose PointDecompositionSAT
+      - name: Axiom audit (standard axioms only)
+        run: |
+          set -o pipefail
+          lake env lean AxiomAudit.lean | tee /tmp/axioms.txt
+          awk '
+            /^[[:space:]]/ { sub(/^[[:space:]]+/, ""); line = line " " $0; next }
+            { if (line != "") print line; line = $0 }
+            END { if (line != "") print line }
+          ' /tmp/axioms.txt > /tmp/axioms-normalized.txt
+          test "$(grep -cE "depends on axioms|does not depend on any axioms" /tmp/axioms-normalized.txt)" -eq 13
+          if grep -vE "^AXIOM_AUDIT\||does not depend on any axioms|depends on axioms: \[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\]" /tmp/axioms-normalized.txt; then
+            echo "unexpected axiom"; exit 1; fi
+      - name: Keep the audit log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rootfinding-s3roots-axiom-audit
+          path: /tmp/axioms.txt
+          if-no-files-found: ignore

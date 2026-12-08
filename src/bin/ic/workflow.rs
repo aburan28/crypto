@@ -37,24 +37,27 @@
 //! directory never silently mixes two experiments.  Artifacts are
 //! written atomically (temp file, then rename).
 //!
-//! Every target is a synthetic known-answer instance built from the
-//! parameter file; imported points are never solved.
+//! A target may be a synthetic known-answer instance or a public point
+//! derived by domain-separated hash-to-curve and cofactor projection.
+//! The public form never constructs an expected scalar; successful IC
+//! and rho results are certified only by `[d]G = Q`.
 
 use super::experiment::{
     self, log_table_from_doc, log_table_to_doc, FactorBaseDocument, LinearAlgebraMode,
     LogTableDocument, Solver,
 };
-use crypto_lib::cryptanalysis::koblitz_sparse_la::SparseSolveOptions;
 use clap::{Args, ValueEnum};
+use crypto_lib::binary_ecc::{BinaryPoint, F2mElement};
 use crypto_lib::cryptanalysis::koblitz_factor_base_search::{
-    search, Candidate, FactorBaseSpec, Family, SearchOptions,
+    freeze_spec, search, Candidate, FactorBaseSpec, Family, SearchOptions,
 };
 use crypto_lib::cryptanalysis::koblitz_index_calculus::{
-    individual_log_with_pair_table, koblitz_signed_frobenius_rho_with_progress,
-    solve_factor_base_logs_from_relations, CollectedRelation, DecompositionStrategy,
-    FrobeniusFactorBase, KoblitzCurve, KoblitzIcOptions, KoblitzSignedRhoOptions, PairSumTable,
-    RelationCollector, RelationWorkUnit,
+    koblitz_signed_frobenius_rho_with_progress, point_key, points_with_x, CollectedRelation,
+    ColumnCoverage, DecompositionStrategy, FactorBaseLogTable, FactorBaseSelectionCost,
+    FoldedDuplicates, FrobeniusFactorBase, KoblitzCurve, KoblitzSignedRhoOptions, PairSumTable,
+    ProbeBudget, ProjectedFactorBase, RelationCollector, RelationWorkUnit,
 };
+use crypto_lib::cryptanalysis::koblitz_sparse_la::SparseSolveOptions;
 use num_bigint::BigUint;
 use rand::{rngs::StdRng, Rng, SeedableRng};
 use serde::{Deserialize, Serialize};
@@ -88,16 +91,49 @@ fn one_u32() -> u32 {
 fn one_u64() -> u64 {
     1
 }
+/// `skip_serializing_if` for a flag that is off by default, so adding
+/// one does not change the digest of every parameter file that predates
+/// it.
+fn is_false(b: &bool) -> bool {
+    !*b
+}
+
 fn is_one_u32(v: &u32) -> bool {
     *v == 1
 }
 fn is_one_u64(v: &u64) -> bool {
     *v == 1
 }
+fn is_zero_u64(v: &u64) -> bool {
+    *v == 0
+}
+fn is_zero_usize(v: &usize) -> bool {
+    *v == 0
+}
+fn default_targeted_tail_seed() -> u64 {
+    0x5441_5247_4554_5901
+}
+fn is_default_targeted_tail_seed(v: &u64) -> bool {
+    *v == default_targeted_tail_seed()
+}
 fn baseline_is_default(b: &BaselineParams) -> bool {
     let d = BaselineParams::default();
     !b.rho && b.rho_seed == d.rho_seed && b.rho_max_iterations == d.rho_max_iterations
 }
+
+fn evidence_scope(p: &WorkflowParams) -> &'static str {
+    let public = p
+        .targets
+        .iter()
+        .filter(|target| target.public_hash_seed.is_some())
+        .count();
+    match (public, p.targets.len()) {
+        (0, _) => "synthetic_known_answer",
+        (count, total) if count == total => "public_hash_unknown_scalar",
+        _ => "mixed_synthetic_known_answer_and_public_hash_unknown_scalar",
+    }
+}
+
 /// Whether a document's curve fields name `c`.
 fn same_curve(degree: u32, curve_a: u8, subfield: u32, curve_b: u64, c: &KoblitzCurve) -> bool {
     degree == c.n && curve_a == c.a && subfield == c.k && curve_b == c.b_index
@@ -135,6 +171,22 @@ pub enum FactorBaseSource {
         prune: bool,
         #[serde(default)]
         saturate: bool,
+        /// Measure the Gröbner oracle on this many census targets per
+        /// candidate and rank by expected stage word XORs rather than by
+        /// expected trials.
+        ///
+        /// A trial is paid whether or not it succeeds, and the
+        /// Weil-restricted summation system carries `m·ℓ` unknowns, so
+        /// coverage alone can rank bases backwards — by `22.41×` over
+        /// twelve verified logarithms at `K_1/2^15`
+        /// (`research/notes/index-calculus/RESEARCH_FACTOR_BASE_SOLVE_COST.md`).  Requires
+        /// `solver: "groebner"`, since it prices that oracle, and only
+        /// linear-subspace candidates can be priced, so it also requires
+        /// `prune: false`, `saturate: false` and a `factor` or `divisor`
+        /// family.  It cannot measure at all while `IC_REDUCTION_CACHE`
+        /// is set, where a replayed reduction reports as free.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        solve_cost_targets: Option<usize>,
     },
 }
 fn default_family() -> String {
@@ -171,8 +223,9 @@ fn default_true() -> bool {
     true
 }
 
-/// One synthetic known-answer target: an explicit scalar, or one drawn
-/// reproducibly from a seed.  Exactly one field must be set.
+/// One target: an explicit scalar, a reproducibly drawn known scalar,
+/// or a public hash-to-curve target whose scalar is never constructed.
+/// Exactly one field must be set.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TargetSpec {
@@ -180,6 +233,8 @@ pub struct TargetSpec {
     pub known_log: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub random_seed: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub public_hash_seed: Option<u64>,
 }
 
 /// The linear algebra of the logs stage: `dense` elimination or
@@ -202,6 +257,24 @@ pub struct CollectionParams {
     /// Units the driver may collect in total when the relations do not
     /// yet determine every column.
     pub max_units: usize,
+    /// Direct pair lookups per uncovered projected column and targeted
+    /// round. Zero disables the targeted tail.
+    #[serde(default, skip_serializing_if = "is_zero_u64")]
+    pub targeted_tail_trials: u64,
+    /// Targeted rounds allowed before falling back to ordinary units.
+    #[serde(default, skip_serializing_if = "is_zero_usize")]
+    pub targeted_tail_rounds: usize,
+    /// Least-represented columns forced per round after raw coverage is
+    /// complete but sparse solving remains underdetermined. Zero keeps
+    /// the targeted tail coverage-only.
+    #[serde(default, skip_serializing_if = "is_zero_usize")]
+    pub targeted_tail_rank_columns: usize,
+    /// Independent probe-sequence domain for the targeted tail.
+    #[serde(
+        default = "default_targeted_tail_seed",
+        skip_serializing_if = "is_default_targeted_tail_seed"
+    )]
+    pub targeted_tail_seed: u64,
 }
 impl Default for CollectionParams {
     fn default() -> Self {
@@ -209,6 +282,10 @@ impl Default for CollectionParams {
             unit_trials: 4096,
             units: 4,
             max_units: 64,
+            targeted_tail_trials: 0,
+            targeted_tail_rounds: 0,
+            targeted_tail_rank_columns: 0,
+            targeted_tail_seed: default_targeted_tail_seed(),
         }
     }
 }
@@ -245,6 +322,77 @@ pub struct WorkflowParams {
     pub curve: CurveParams,
     #[serde(default = "default_summands")]
     pub summands: u8,
+    /// Summands the descent asks for, when it should differ from
+    /// `summands`. Collection and descent share the base and its pair
+    /// table, not this: collection wants few probes because each costs
+    /// a scalar multiplication, the descent walks its probes and wants
+    /// cheap ones.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub descent_summands: Option<u8>,
+    /// Factor-base summands collection scans per probe, when it should
+    /// scan fewer than all of them. A full three-summand scan encounters
+    /// each triple with three possible third summands and keeps one
+    /// sorted witness; a window accepts any of those raw witnesses at a
+    /// fraction of the scan cost and walks the extra probes it needs.
+    /// Omitted means the whole base and one scalar multiplication per
+    /// probe. A separate selection run must tune this value.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub collection_window: Option<u32>,
+    /// Aim the collection window at the columns the run still needs
+    /// covered, instead of sweeping the whole base.
+    ///
+    /// A relation cannot be used until every column it mentions has a
+    /// log, and the matrix cannot be solved until every column is
+    /// mentioned, so a run's relation count is set by *coverage*, not
+    /// by rank.  Measured at `n = 41` on a 192-column base: coverage and
+    /// full rank both complete at relation 330, where rank alone needs
+    /// 192, and 62% of the scanning goes on the last 10% of columns —
+    /// the coupon-collector tail of relations arriving at uniformly
+    /// random columns.
+    ///
+    /// The `m = 3` scan's hit always involves the column of the summand
+    /// it scanned, so a window restricted to the columns still missing
+    /// returns only relations that cover one.  The window keeps its
+    /// width, so scans per trial and the reported counter are unchanged;
+    /// what falls is the number of relations the run needs.
+    ///
+    /// Off by default, and deliberately: with it on, every unit after
+    /// the first scans a different set, so a run's counters are not the
+    /// swept run's.  The frozen ledger rungs are the regression
+    /// baseline and sweep.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub collection_aim: bool,
+    /// Bytes the pair table may occupy, when it should differ from
+    /// [`PairSumTable::DEFAULT_BYTE_BUDGET`].
+    ///
+    /// A budget refuses a base too wide to hold.  It no longer chooses
+    /// the representation: `build_within` takes the *cheapest* tier
+    /// rather than the first that fits, so every budget large enough to
+    /// build anything at all builds the fold.  Naming a tier is what
+    /// [`WorkflowParams::pair_table_tier`] is for.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pair_table_bytes: Option<u64>,
+    /// Build the pair table in a named representation rather than the
+    /// cheapest one.
+    ///
+    /// `build_within` used to pick by what fits — summands, then
+    /// compact rests, then the signed-Frobenius fold — and a byte
+    /// budget was therefore also a tier selector: squeeze it and the
+    /// next tier down was chosen.  Measuring the three tiers at one
+    /// width ranked them the other way round on build, on descent and
+    /// on resident memory at once, so the ladder is now climbed from
+    /// the cheap end and a budget selects nothing.
+    ///
+    /// That leaves the older tiers unreachable from a parameter file,
+    /// and they are the "before" of every comparison this thread makes.
+    /// Naming one here keeps the ladder measurable: `auto` (the
+    /// default) is what a real run does, `full`, `compact` and `folded`
+    /// are for the A/B.  A named tier that will not fit the budget is
+    /// an error rather than a quiet fall to another tier, because a run
+    /// that built a different table than its author believed looks
+    /// exactly like a run that did not.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pair_table_tier: Option<PairTableTier>,
     #[serde(default = "default_solver")]
     pub solver: Solver,
     #[serde(default = "default_seed")]
@@ -289,11 +437,34 @@ pub fn load_params(path: &Path) -> Result<WorkflowParams, String> {
     if p.schema_version != 1 {
         return Err("unsupported workflow schema version".into());
     }
+    if let Some(d) = p.descent_summands {
+        if !(2..=4).contains(&d) {
+            return Err("descent_summands must be 2, 3 or 4".into());
+        }
+    }
+    if let Some(w) = p.collection_window {
+        if w == 0 {
+            return Err("collection_window must scan at least one summand".into());
+        }
+        if p.summands != 3 {
+            return Err("collection_window applies to three-summand collection".into());
+        }
+        if p.solver != Solver::PairTable {
+            return Err("collection_window requires the pair-table solver".into());
+        }
+    }
     if p.summands < 2 || p.summands > 4 {
         return Err("summands must be 2, 3 or 4".into());
     }
-    if p.max_trials == 0 || p.max_trials > 1_000_000 {
-        return Err("max_trials must be 1..=1000000".into());
+    // A probe used to cost two scalar multiplications, which made a
+    // million of them an hour's work and this ceiling the real budget.
+    // A walked probe costs about 0.13 microseconds, so a million is a
+    // fraction of a second and the ceiling bites long before any time
+    // budget does: at degree 53 a descent needs 187000 probes on
+    // average, and a target that happens to need five times the mean
+    // was failing against the old limit rather than against the clock.
+    if p.max_trials == 0 || p.max_trials > 100_000_000 {
+        return Err("max_trials must be 1..=100000000".into());
     }
     experiment::field_degree(&p.curve.degree.to_string())?;
     if p.curve.subfield == 1 && p.curve.curve_a > 1 {
@@ -304,12 +475,37 @@ pub fn load_params(path: &Path) -> Result<WorkflowParams, String> {
         return Err("collection.unit_trials must be 1..=100000000".into());
     }
     if col.units == 0 || col.max_units < col.units || col.max_units > 100_000 {
-        return Err("collection.units must be at least 1 and at most collection.max_units (≤ 100000)".into());
+        return Err(
+            "collection.units must be at least 1 and at most collection.max_units (≤ 100000)"
+                .into(),
+        );
+    }
+    if (col.targeted_tail_trials == 0) != (col.targeted_tail_rounds == 0) {
+        return Err(
+            "collection targeted-tail trials and rounds must both be zero or both nonzero".into(),
+        );
+    }
+    if col.targeted_tail_trials > 100_000_000 || col.targeted_tail_rounds > 100_000 {
+        return Err(
+            "collection targeted tail exceeds its 100000000-trial / 100000-round cap".into(),
+        );
+    }
+    if col.targeted_tail_rank_columns > 100_000 {
+        return Err("collection.targeted_tail_rank_columns must be at most 100000".into());
     }
     for (i, t) in p.targets.iter().enumerate() {
-        if t.known_log.is_some() == t.random_seed.is_some() {
+        if [
+            t.known_log.is_some(),
+            t.random_seed.is_some(),
+            t.public_hash_seed.is_some(),
+        ]
+        .into_iter()
+        .filter(|set| *set)
+        .count()
+            != 1
+        {
             return Err(format!(
-                "target {i}: set exactly one of known_log or random_seed"
+                "target {i}: set exactly one of known_log, random_seed, or public_hash_seed"
             ));
         }
     }
@@ -403,6 +599,40 @@ pub struct RelationUnitDocument {
     pub seed: u64,
     pub start: u64,
     pub count: u64,
+    /// Third-summand lookups paid by this unit. Older full-scan unit
+    /// documents predate this counter and deserialize as zero.
+    #[serde(default)]
+    pub summands_scanned: u64,
+    pub relations: Vec<CollectedRelation>,
+    pub elapsed_seconds: f64,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TargetedTailDocument {
+    pub schema_version: u32,
+    pub params_digest: String,
+    pub degree: u32,
+    pub curve_a: u8,
+    pub subfield: u32,
+    pub curve_b: u64,
+    pub spec: FactorBaseSpec,
+    pub base_seed: u64,
+    pub trials_per_column: u64,
+    pub rank_columns_per_round: usize,
+    pub attempts: Vec<TargetedTailAttempt>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TargetedTailAttempt {
+    pub round: usize,
+    pub column: usize,
+    pub fixed_point_index: usize,
+    pub seed: u64,
+    pub start: u64,
+    pub count: u64,
+    pub pair_lookups: u64,
     pub relations: Vec<CollectedRelation>,
     pub elapsed_seconds: f64,
 }
@@ -412,10 +642,25 @@ pub struct RelationUnitDocument {
 pub struct Solution {
     pub index: usize,
     pub expected: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target: Option<TargetRecord>,
     pub recovered: Option<String>,
     pub verified: bool,
     pub descent_trials: usize,
     pub elapsed_seconds: f64,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TargetRecord {
+    pub kind: String,
+    pub x: String,
+    pub y: String,
+    pub target_scalar_constructed: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub public_hash_seed: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub public_hash_counter: Option<u64>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -438,6 +683,7 @@ const LOGS_FILE: &str = "logs.json";
 const SOLUTIONS_FILE: &str = "solutions.json";
 const RELATIONS_DIR: &str = "relations";
 const BASELINE_FILE: &str = "baseline.json";
+const TARGETED_TAIL_FILE: &str = "targeted-tail.json";
 
 fn unit_path(dir: &Path, unit: usize) -> PathBuf {
     dir.join(RELATIONS_DIR).join(format!("unit-{unit:05}.json"))
@@ -455,7 +701,10 @@ pub fn parse_units(text: &str) -> Result<UnitList, String> {
             Some((a, b)) => (a.trim().parse::<usize>(), b.trim().parse::<usize>()),
             None => (part.parse::<usize>(), part.parse::<usize>()),
         };
-        let (lo, hi) = (lo.map_err(|e| format!("{part:?}: {e}"))?, hi.map_err(|e| format!("{part:?}: {e}"))?);
+        let (lo, hi) = (
+            lo.map_err(|e| format!("{part:?}: {e}"))?,
+            hi.map_err(|e| format!("{part:?}: {e}"))?,
+        );
         if lo > hi {
             return Err(format!("{part:?}: empty range"));
         }
@@ -522,7 +771,9 @@ fn known_scalar(c: &KoblitzCurve, t: &TargetSpec) -> Result<BigUint, String> {
     let k = if let Some(s) = &t.known_log {
         super::params::number(s)?
     } else {
-        let seed = t.random_seed.expect("validated: one of known_log/random_seed");
+        let seed = t
+            .random_seed
+            .expect("validated known-scalar target has known_log or random_seed");
         let mut rng = StdRng::seed_from_u64(seed ^ 0x534f_4c56_4552_5447);
         BigUint::from(rng.gen_range(1..c.subgroup_order.to_u64_digits()[0]))
     };
@@ -533,6 +784,88 @@ fn known_scalar(c: &KoblitzCurve, t: &TargetSpec) -> Result<BigUint, String> {
         ));
     }
     Ok(k)
+}
+
+fn point_record(
+    point: &BinaryPoint,
+    kind: &str,
+    target_scalar_constructed: bool,
+    public_hash_seed: Option<u64>,
+    public_hash_counter: Option<u64>,
+) -> Result<TargetRecord, String> {
+    let BinaryPoint::Affine { x, y } = point else {
+        return Err("target is the point at infinity".into());
+    };
+    Ok(TargetRecord {
+        kind: kind.into(),
+        x: x.to_biguint().to_string(),
+        y: y.to_biguint().to_string(),
+        target_scalar_constructed,
+        public_hash_seed,
+        public_hash_counter,
+    })
+}
+
+fn public_hash_target(c: &KoblitzCurve, seed: u64) -> Result<(BinaryPoint, TargetRecord), String> {
+    const DOMAIN: &[u8] = b"ic-workflow-public-target-v1\0";
+    let mask = (1u64 << c.n) - 1;
+    for counter in 0u64..1_000_000 {
+        let mut hasher = blake3::Hasher::new();
+        hasher.update(DOMAIN);
+        hasher.update(&c.n.to_le_bytes());
+        hasher.update(&[c.a]);
+        hasher.update(&c.k.to_le_bytes());
+        hasher.update(&c.b_index.to_le_bytes());
+        hasher.update(&seed.to_le_bytes());
+        hasher.update(&counter.to_le_bytes());
+        let digest = hasher.finalize();
+        let bytes = digest.as_bytes();
+        let mut word = [0u8; 8];
+        word.copy_from_slice(&bytes[..8]);
+        let x = F2mElement::from_biguint(&BigUint::from(u64::from_le_bytes(word) & mask), c.n);
+        let mut lifts = points_with_x(&c.curve, &x);
+        lifts.sort_by_key(point_key);
+        if lifts.is_empty() {
+            continue;
+        }
+        let raw = lifts[usize::from(bytes[8] & 1) % lifts.len()].clone();
+        let target = c.mul(&raw, &c.cofactor);
+        if target == BinaryPoint::Infinity {
+            continue;
+        }
+        if c.mul(&target, &c.subgroup_order) != BinaryPoint::Infinity {
+            return Err("public hash target did not enter the prime-order subgroup".into());
+        }
+        let record = point_record(
+            &target,
+            "public_hash_to_curve_cofactor",
+            false,
+            Some(seed),
+            Some(counter),
+        )?;
+        return Ok((target, record));
+    }
+    Err("public hash-to-curve target attempt cap exhausted".into())
+}
+
+pub(crate) fn resolve_target(
+    c: &KoblitzCurve,
+    target: &TargetSpec,
+) -> Result<(BinaryPoint, Option<BigUint>, TargetRecord), String> {
+    if let Some(seed) = target.public_hash_seed {
+        let (point, record) = public_hash_target(c, seed)?;
+        Ok((point, None, record))
+    } else {
+        let scalar = known_scalar(c, target)?;
+        let point = c.mul(c.generator(), &scalar);
+        let kind = if target.known_log.is_some() {
+            "known_log"
+        } else {
+            "random_known_log"
+        };
+        let record = point_record(&point, kind, true, None, None)?;
+        Ok((point, Some(scalar), record))
+    }
 }
 
 trait IsZeroExt {
@@ -559,6 +892,7 @@ fn search_options(src: &FactorBaseSource, p: &WorkflowParams) -> Result<SearchOp
         extra_relations,
         prune,
         saturate,
+        solve_cost_targets,
     } = src
     else {
         return Err("not a search source".into());
@@ -567,6 +901,7 @@ fn search_options(src: &FactorBaseSource, p: &WorkflowParams) -> Result<SearchOp
         "factor" => vec![Family::Factor],
         "divisor" => vec![Family::Divisor],
         "union" => vec![Family::Union],
+        "greedy" => vec![Family::Greedy],
         "all" => vec![Family::Factor, Family::Divisor, Family::Union],
         other => return Err(format!("unknown factor-base family {other:?}")),
     };
@@ -578,6 +913,39 @@ fn search_options(src: &FactorBaseSource, p: &WorkflowParams) -> Result<SearchOp
             "max_abscissae exceeds the materialization limit {}",
             experiment::MAX_ABSCISSAE
         ));
+    }
+    // The score prices one oracle over one kind of base. Selecting on it
+    // while collecting with another, or while most candidates cannot be
+    // priced at all, is worse than not measuring: refuse both.
+    if let Some(t) = solve_cost_targets {
+        if *t == 0 || *t > 4096 {
+            return Err("solve_cost_targets must be 1..=4096".into());
+        }
+        if p.solver != Solver::Groebner {
+            return Err(format!(
+                "solve_cost_targets prices the Gröbner oracle but collection would use {}; \
+                 set solver to \"groebner\" or drop solve_cost_targets",
+                p.solver.name()
+            ));
+        }
+        // The CLI shows an operator the unpriced candidates and lets them
+        // judge; a workflow selects on its own, so every candidate it may
+        // select must carry the same kind of score.
+        if *prune || *saturate || !matches!(family.as_str(), "factor" | "divisor") {
+            return Err(
+                "solve_cost_targets can only price linear-subspace candidates; \
+                 set prune and saturate to false and family to \"factor\" or \"divisor\""
+                    .into(),
+            );
+        }
+        use crypto_lib::cryptanalysis::algebra_cache::{enabled, Layer};
+        if enabled(Layer::ExactReduction) {
+            return Err(
+                "solve_cost_targets cannot measure while replayed reductions report as free; \
+                 unset IC_REDUCTION_CACHE"
+                    .into(),
+            );
+        }
     }
     Ok(SearchOptions {
         m: p.summands as usize,
@@ -594,6 +962,7 @@ fn search_options(src: &FactorBaseSource, p: &WorkflowParams) -> Result<SearchOp
         saturate: *saturate,
         projected_columns: true,
         seed: p.seed,
+        solve_cost_targets: *solve_cost_targets,
     })
 }
 
@@ -601,10 +970,155 @@ fn candidate_json(c: &Candidate) -> Value {
     let census = c.census.as_ref();
     json!({"spec":c.spec,"family":c.family,"points":c.points,"columns":c.unknowns,
         "coverage":census.map(|x| x.coverage),
-        "expected_trials":census.map(|x| if x.expected_trials.is_finite(){json!(x.expected_trials)}else{Value::Null})})
+        "expected_trials":census.map(|x| if x.expected_trials.is_finite(){json!(x.expected_trials)}else{Value::Null}),
+        "trace_zero":c.trace_zero,
+        "measured_ops_per_target":c.measured_ops_per_target,
+        "expected_stage_ops":c.expected_stage_ops,
+        "solve_cost_skipped":c.solve_cost_skipped})
 }
 
 /// Run (or resume) the workflow described by `args.params` in `args.dir`.
+/// Name the representation a run actually used, in its factor-base
+/// summary.
+///
+/// The byte budget chooses the tier, and the tiers differ by an order of
+/// magnitude in build cost and resident memory.  A report that does not
+/// say which one was chosen cannot be compared against another's, and a
+/// run that selected a different tier than its author believed looks
+/// exactly like a run that did not.
+fn with_tier(mut summary: Value, pair: Option<&PairSumTable>) -> Value {
+    if let (Some(t), Some(obj)) = (pair, summary.as_object_mut()) {
+        obj.insert("pair_table_tier".into(), Value::from(t.tier()));
+        obj.insert("pair_table_stored_pairs".into(), Value::from(t.len()));
+    }
+    summary
+}
+
+/// The pair table for this run, under the params' byte budget.
+///
+/// `PairSumTable::build_within` picks the first representation that fits
+/// the budget, so the budget is also the choice of tier.  Left unset the
+/// default applies and the tiers fall in their usual order.
+/// The probing this run expects to do, which is what decides the tier.
+///
+/// `PairSumTable::build_within` has to fall back on the volume its
+/// constants were calibrated at, because a library cannot know how much
+/// probing it is being built for.  A workflow can: collection's volume
+/// is in the parameter file exactly, and the descent's follows from the
+/// counting bound.  So the tier is chosen for *this* run rather than
+/// for the run the constants came from.
+///
+/// **Collection** scans `unit_trials × units` probes, each walking
+/// `collection_window` base points — or the whole base when no window
+/// is set.  Only the three-summand pair-table scan walks summands at
+/// all, though: `CollectionReport::summands_scanned` is `trials × |F|`
+/// exactly when `m == 3` and the strategy is the pair table, and zero
+/// otherwise, because no other path tries base points as a third
+/// summand.  This mirrors that condition rather than assuming the
+/// scan, since charging a run for hundreds of millions of scans it
+/// never performs would price the fold out of every `m = 2` and
+/// `m = 4` run.
+///
+/// `units` is the pass the driver plans, not `max_units`, which is the
+/// cap it may extend to when the relations do not yet determine every
+/// column.  A run that does extend probes more than this says, and
+/// under-counting probes favours the fold, so this errs the same way
+/// the calibrated constants already do.
+///
+/// **The descent** spends, per target, about the counting bound
+/// `N / C(|F| + m − 1, m)` — the contract's own floor, which measured
+/// 1.26× high on one target set here and 1.07× low on an independent
+/// one, so it is a fair central estimate rather than a bound in either
+/// direction.
+fn probe_budget(c: &KoblitzCurve, fb: &FrobeniusFactorBase, p: &WorkflowParams) -> ProbeBudget {
+    // The same condition `CollectionReport` reports under.
+    let scans_summands = p.summands == 3 && p.solver == Solver::PairTable;
+    ProbeBudget::for_run(
+        c,
+        fb.points.len(),
+        scans_summands,
+        p.collection_window,
+        p.collection.unit_trials,
+        p.collection.units,
+        p.descent_summands.unwrap_or(p.summands),
+        p.targets.len(),
+    )
+}
+
+pub(crate) fn build_pair_table(
+    c: &KoblitzCurve,
+    fb: &FrobeniusFactorBase,
+    p: &WorkflowParams,
+) -> Option<PairSumTable> {
+    super::progress::line(format_args!(
+        "pair table: building for {} factor-base points",
+        fb.points.len()
+    ));
+    let budget = p
+        .pair_table_bytes
+        .map(u128::from)
+        .unwrap_or(PairSumTable::DEFAULT_BYTE_BUDGET);
+    let table = match p.pair_table_tier.unwrap_or(PairTableTier::Auto) {
+        PairTableTier::Auto => {
+            PairSumTable::build_within_for(c, fb, budget, probe_budget(c, fb, p))
+        }
+        PairTableTier::Full => PairSumTable::build_full_within(c, fb, budget),
+        PairTableTier::Compact => PairSumTable::build_compact_within(c, fb, budget),
+        PairTableTier::WitnessedCompact => {
+            PairSumTable::build_witnessed_compact_within(c, fb, budget)
+        }
+        PairTableTier::Folded => PairSumTable::build_folded_within(c, fb, budget),
+    };
+    super::progress::line(format_args!(
+        "pair table: {}",
+        if table.is_some() {
+            "ready"
+        } else {
+            "unavailable within the requested budget"
+        }
+    ));
+    table
+}
+
+/// [`build_pair_table`], and with the fold the pairs of base points whose
+/// sums share a key (`PairSumTable::free_relations`).  The same tier and the
+/// same table; `None` for the harvest where the tier is not the partitioned
+/// fold.  Used by `ic price` under `KIC_FREE_RELATIONS=1`.
+pub(crate) fn build_pair_table_harvest(
+    c: &KoblitzCurve,
+    fb: &FrobeniusFactorBase,
+    p: &WorkflowParams,
+) -> Option<(PairSumTable, Option<FoldedDuplicates>)> {
+    let budget = p
+        .pair_table_bytes
+        .map(u128::from)
+        .unwrap_or(PairSumTable::DEFAULT_BYTE_BUDGET);
+    match p.pair_table_tier.unwrap_or(PairTableTier::Auto) {
+        PairTableTier::Auto => {
+            PairSumTable::build_within_for_harvest(c, fb, budget, probe_budget(c, fb, p))
+        }
+        PairTableTier::Folded => PairSumTable::build_folded_within_harvest(c, fb, budget),
+        _ => build_pair_table(c, fb, p).map(|table| (table, None)),
+    }
+}
+
+/// Which representation of the pair table a run should build.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PairTableTier {
+    /// The cheapest tier that fits the budget: what a real run does.
+    Auto,
+    /// Every pair sum with its two summands, sixteen bytes a pair.
+    Full,
+    /// Every pair sum as a bucket and a rest, no summands.
+    Compact,
+    /// Compact rests plus one packed pair witness, eight bytes per pair.
+    WitnessedCompact,
+    /// One key per orbit of the signed Frobenius group, `2n` times
+    /// fewer.
+    Folded,
+}
+
 pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
     let begin = Instant::now();
     let p = load_params(&args.params)?;
@@ -614,6 +1128,7 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
     let fb_path = args.dir.join(FACTOR_BASE_FILE);
     let logs_path = args.dir.join(LOGS_FILE);
     let sol_path = args.dir.join(SOLUTIONS_FILE);
+    let targeted_tail_path = args.dir.join(TARGETED_TAIL_FILE);
 
     // Load or initialise state; refuse to mix parameter sets.
     let mut state: WorkflowState = if state_path.exists() {
@@ -650,96 +1165,188 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
     let resumed = state.runs > 1;
     let say = |msg: &str| {
         if !quiet {
-            println!("{msg}");
-            let _ = std::io::stdout().flush();
+            if super::progress::enabled() {
+                super::progress::line(format_args!("{msg}"));
+            } else {
+                println!("{msg}");
+                let _ = std::io::stdout().flush();
+            }
         }
     };
     say(&format!(
         "ic — workflow {:?} in {} ({}); {}; {} summands; engine {}",
         p.name,
         args.dir.display(),
-        if resumed { format!("resuming, run {}", state.runs) } else { "fresh".into() },
-        experiment::curve_label(p.curve.degree, p.curve.curve_a, p.curve.subfield, p.curve.curve_b),
+        if resumed {
+            format!("resuming, run {}", state.runs)
+        } else {
+            "fresh".into()
+        },
+        experiment::curve_label(
+            p.curve.degree,
+            p.curve.curve_a,
+            p.curve.subfield,
+            p.curve.curve_b
+        ),
         p.summands,
         p.solver.name()
     ));
 
-    let c = experiment::curve(p.curve.degree, p.curve.curve_a, p.curve.subfield, p.curve.curve_b)?;
+    // Selection includes curve construction: leaving setup before the first
+    // stage made the phase CPU totals smaller than the whole-process charge.
+    let t0 = Instant::now();
+    let select_resource_start = experiment::resource_snapshot();
+    let c = experiment::curve(
+        p.curve.degree,
+        p.curve.curve_a,
+        p.curve.subfield,
+        p.curve.curve_b,
+    )?;
     let mut stage_reports: Vec<Value> = Vec::new();
     let mut overall_failed: Option<String> = None;
 
     // ── Stage 1: select ────────────────────────────────────────────
-    let t0 = Instant::now();
     let mut select_ran = false;
-    let (spec, fb): (FactorBaseSpec, FrobeniusFactorBase) =
-        if state.select.status == StageStatus::Complete && fb_path.exists() {
-            let doc: FactorBaseDocument = read_json(&fb_path)?;
-            if !doc.matches(&c) {
-                return Err("factor_base.json does not belong to this curve".into());
-            }
-            let fb = experiment::materialize(&c, &doc.spec)?;
-            say(&format!("[1/4] select: reused {}", FACTOR_BASE_FILE));
-            (doc.spec, fb)
-        } else {
-            select_ran = true;
-            let (spec, search_report) = match &p.factor_base {
-                FactorBaseSource::Spec { spec } => (spec.clone(), None),
-                src @ FactorBaseSource::Search { .. } => {
-                    let opts = search_options(src, &p)?;
-                    say("[1/4] select: running factor-base search …");
-                    let report = search(&c, &opts);
-                    let best = report.best().ok_or(
-                        "factor-base search found no candidate that decomposes any target",
-                    )?;
-                    let top: Vec<Value> = report.candidates.iter().take(5).map(candidate_json).collect();
-                    (best.spec.clone(), Some(json!({"candidates_scored":report.candidates.len(),
+    let (spec, fb, selection_cost): (
+        FactorBaseSpec,
+        FrobeniusFactorBase,
+        Option<FactorBaseSelectionCost>,
+    ) = if state.select.status == StageStatus::Complete && fb_path.exists() {
+        let doc: FactorBaseDocument = read_json(&fb_path)?;
+        if !doc.matches(&c) {
+            return Err("factor_base.json does not belong to this curve".into());
+        }
+        let (fb, cost) = experiment::materialize_with_selection_cost(&c, &doc.spec)?;
+        say(&format!("[1/4] select: reused {}", FACTOR_BASE_FILE));
+        (doc.spec, fb, cost)
+    } else {
+        select_ran = true;
+        let (spec, search_report) = match &p.factor_base {
+            FactorBaseSource::Spec { spec } => (spec.clone(), None),
+            src @ FactorBaseSource::Search { .. } => {
+                let opts = search_options(src, &p)?;
+                say("[1/4] select: running factor-base search …");
+                let report = search(&c, &opts);
+                let best = report
+                    .best()
+                    .ok_or("factor-base search found no candidate that decomposes any target")?;
+                let top: Vec<Value> = report
+                    .candidates
+                    .iter()
+                    .take(5)
+                    .map(candidate_json)
+                    .collect();
+                // A greedy selection is saved by the orbits it chose, so
+                // every later stage and worker rebuilds it without the scan.
+                (
+                    freeze_spec(&c, &best.spec).unwrap_or_else(|_| best.spec.clone()),
+                    Some(json!({"candidates_scored":report.candidates.len(),
                         "targets":report.targets,"exhaustive_targets":report.exhaustive_targets,
-                        "elapsed_ms":report.elapsed_ms,"top":top})))
-                }
-            };
-            let fb = experiment::materialize(&c, &spec)?;
-            let doc = FactorBaseDocument {
-                schema_version: 1,
-                degree: c.n,
-                curve_a: c.a,
-                subfield: c.k,
-                curve_b: c.b_index,
-                spec: spec.clone(),
-            };
-            write_atomic(&fb_path, &doc)?;
-            state.select = StageState {
-                status: StageStatus::Complete,
-                artifact: Some(FACTOR_BASE_FILE.into()),
-                elapsed_seconds: t0.elapsed().as_secs_f64(),
-                reason: None,
-            };
-            write_atomic(&state_path, &state)?;
-            if let Some(sr) = search_report {
-                stage_reports.push(json!({"stage":"select","status":"complete","ran":true,"search":sr}));
+                        "elapsed_ms":report.elapsed_ms,"top":top})),
+                )
             }
-            say(&format!(
-                "[1/4] select: complete — {} ({} points, {} signed orbits)",
-                serde_json::to_string(&spec).unwrap_or_default(),
-                fb.points.len(),
-                fb.unknowns()
-            ));
-            (spec, fb)
         };
+        let (fb, cost) = experiment::materialize_with_selection_cost(&c, &spec)?;
+        let doc = FactorBaseDocument {
+            schema_version: 1,
+            degree: c.n,
+            curve_a: c.a,
+            subfield: c.k,
+            curve_b: c.b_index,
+            spec: spec.clone(),
+        };
+        write_atomic(&fb_path, &doc)?;
+        state.select = StageState {
+            status: StageStatus::Complete,
+            artifact: Some(FACTOR_BASE_FILE.into()),
+            elapsed_seconds: t0.elapsed().as_secs_f64(),
+            reason: None,
+        };
+        write_atomic(&state_path, &state)?;
+        if let Some(sr) = search_report {
+            stage_reports
+                .push(json!({"stage":"select","status":"complete","ran":true,"search":sr}));
+        }
+        say(&format!(
+            "[1/4] select: complete — {} ({} points, {} signed orbits)",
+            serde_json::to_string(&spec).unwrap_or_default(),
+            fb.points.len(),
+            fb.unknowns()
+        ));
+        (spec, fb, cost)
+    };
     if !select_ran {
         stage_reports.push(json!({"stage":"select","status":"complete","ran":false}));
-    } else if stage_reports.last().map_or(true, |v| v["stage"] != "select") {
+    } else if stage_reports.last().is_none_or(|v| v["stage"] != "select") {
         stage_reports.push(json!({"stage":"select","status":"complete","ran":true}));
     }
-    let columns = crypto_lib::cryptanalysis::koblitz_index_calculus::projected_signed_orbit_count(&c, &fb);
-    let factor_base_summary = experiment::factor_base_json(&spec, &fb, columns);
+    if let (Some(cost), Some(report)) = (selection_cost, stage_reports.last_mut()) {
+        report["selection_cost"] = json!(cost);
+    }
+    let projected = ProjectedFactorBase::new(&c, &fb);
+    let columns = projected.columns();
+    let projected_cost = projected.cost();
+    if let Some(window) = p.collection_window {
+        if window as usize >= fb.points.len() {
+            return Err(format!(
+                "collection_window must be smaller than the {}-point factor base",
+                fb.points.len()
+            ));
+        }
+    }
+    let mut factor_base_summary = experiment::factor_base_json(&spec, &fb, columns);
+    factor_base_summary["projected_predicate_cost"] = json!({
+        "input_points":projected_cost.input_points,
+        "input_signed_orbits":projected_cost.input_signed_orbits,
+        "output_columns":projected_cost.output_columns,
+        "cofactor_multiplications":projected_cost.cofactor_multiplications,
+        "derived_frobenius_coordinate_squarings":projected_cost.derived_frobenius_coordinate_squarings,
+        "derived_negations":projected_cost.derived_negations,
+        "canonical_frobenius_coordinate_squarings":projected_cost.canonical_frobenius_coordinate_squarings,
+    });
+    if let Some(cost) = selection_cost {
+        factor_base_summary["selection_cost"] = json!(cost);
+    }
+    // Projecting the materialized base into signed Frobenius columns is
+    // part of constructing its usable predicate. It used to sit between
+    // the select and collect timers, which omitted one complete orbit-map
+    // build from the amortized cost. Fresh runs charge it to selection.
+    if select_ran {
+        state.select.elapsed_seconds = t0.elapsed().as_secs_f64();
+        write_atomic(&state_path, &state)?;
+    }
+    if let Some(report) = stage_reports.last_mut() {
+        report["projected_predicate_cost"] =
+            factor_base_summary["projected_predicate_cost"].clone();
+        report["elapsed_seconds"] = json!(t0.elapsed().as_secs_f64());
+        report["resources"] = experiment::resource_delta(select_resource_start);
+    }
     if args.stop_after == Some(Stage::Select) {
-        return Ok(finish(&p, &state, &args, stage_reports, factor_base_summary, None, None, begin, "stopped"));
+        return Ok(finish(
+            &p,
+            &state,
+            &args,
+            stage_reports,
+            factor_base_summary,
+            None,
+            None,
+            begin,
+            "stopped",
+        ));
     }
 
     // ── Stage 2: collect (work units) ──────────────────────────────
     let t1 = Instant::now();
+    let collect_resource_start = experiment::resource_snapshot();
     let ic = experiment::with_linear_algebra(
-        experiment::ic_options(p.solver, p.summands, p.max_trials, p.seed),
+        experiment::ic_options_with_descent(
+            p.solver,
+            p.summands,
+            p.descent_summands,
+            p.collection_window,
+            p.max_trials,
+            p.seed,
+        ),
         p.linear_algebra.mode,
         p.linear_algebra.sparse,
     );
@@ -759,10 +1366,15 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
                     p.collection.max_units
                 ));
             }
-            list.iter().copied().filter(|u| !units.contains_key(u)).collect()
+            list.iter()
+                .copied()
+                .filter(|u| !units.contains_key(u))
+                .collect()
         }
         None if logs_done => Vec::new(),
-        None => (0..p.collection.units).filter(|u| !units.contains_key(u)).collect(),
+        None => (0..p.collection.units)
+            .filter(|u| !units.contains_key(u))
+            .collect(),
     };
     if ignored > 0 {
         say(&format!(
@@ -772,6 +1384,25 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
     let mut units_ran = 0usize;
     let mut relations_now = 0usize;
     let mut trials_now = 0u64;
+    let mut summands_scanned_now = 0u64;
+    let mut pair_table_build_seconds = 0.0f64;
+    let mut pair_table_build_resources: Option<Value> = None;
+    let mut relation_unit_seconds = 0.0f64;
+    let mut relation_unit_resources: Option<Value> = None;
+    // Columns already covered by the units on disk, so a resumed run
+    // aims at the same set a straight-through run would, and the report
+    // can state coverage even when every unit was reused.
+    let mut coverage = match p.collection_aim {
+        true => {
+            let mut cov =
+                ColumnCoverage::new(&c, &fb).ok_or("factor base has no projected columns")?;
+            for doc in units.values() {
+                cov.add(&doc.relations);
+            }
+            Some(cov)
+        }
+        false => None,
+    };
     if !wanted.is_empty() {
         say(&format!(
             "[2/4] collect: running {} work unit(s) of {} probes ({} already present) …",
@@ -780,33 +1411,82 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
             units.len()
         ));
     }
-    for &u in &wanted {
-        let doc = collect_unit(&c, &fb, &ic, &mut pair, &p, &digest, &spec, &rel_dir, u)?;
-        say(&format!(
-            "      unit {u:05}: {} relations from {} probes ({:.2}s)",
-            doc.relations.len(),
-            doc.count,
-            doc.elapsed_seconds
-        ));
-        units_ran += 1;
-        relations_now += doc.relations.len();
-        trials_now += doc.count;
-        units.insert(u, doc);
-        state.units_collected = units.len();
-        state.relations_collected = units.values().map(|d| d.relations.len()).sum();
-        write_atomic(&state_path, &state)?;
+    if !wanted.is_empty() {
+        if ic.strategy == DecompositionStrategy::PairTable && pair.is_none() {
+            let pair_begin = Instant::now();
+            let pair_resource_start = experiment::resource_snapshot();
+            pair = Some(build_pair_table(&c, &fb, &p).ok_or("field too wide for the pair table")?);
+            pair_table_build_seconds = pair_begin.elapsed().as_secs_f64();
+            pair_table_build_resources = Some(experiment::resource_delta(pair_resource_start));
+        }
+        let collector = RelationCollector::with_pair_table(&c, &fb, &ic, pair.as_ref())
+            .ok_or("factor base cannot decompose with this summand count")?;
+        let relation_resource_start = experiment::resource_snapshot();
+        for &u in &wanted {
+            // `None` sweeps.  The first unit of a fresh run has every
+            // column at zero mentions, and a window over every column
+            // *is* the sweep, so aiming costs nothing until the counts
+            // start to differ.  It stays on after coverage completes,
+            // aiming then at the once-mentioned columns, because that is
+            // the phase where the run is short of rank rather than of
+            // coverage and where the tail actually is.
+            let aim = coverage
+                .as_ref()
+                .map(|cov| cov.missing_points())
+                .filter(|pts| !pts.is_empty());
+            let doc = collect_unit(
+                &c,
+                &collector,
+                &p,
+                &digest,
+                &spec,
+                &rel_dir,
+                u,
+                aim.as_deref(),
+            )?;
+            if let Some(cov) = coverage.as_mut() {
+                cov.add(&doc.relations);
+            }
+            say(&format!(
+                "      unit {u:05}: {} relations from {} probes ({:.2}s){}",
+                doc.relations.len(),
+                doc.count,
+                doc.elapsed_seconds,
+                match coverage.as_ref() {
+                    Some(cov) => format!(", {}/{} columns covered", cov.covered(), cov.columns()),
+                    None => String::new(),
+                }
+            ));
+            units_ran += 1;
+            relations_now += doc.relations.len();
+            trials_now += doc.count;
+            summands_scanned_now += doc.summands_scanned;
+            relation_unit_seconds += doc.elapsed_seconds;
+            units.insert(u, doc);
+            state.units_collected = units.len();
+            state.relations_collected = units.values().map(|d| d.relations.len()).sum();
+            write_atomic(&state_path, &state)?;
+        }
+        relation_unit_resources = Some(experiment::resource_delta(relation_resource_start));
     }
     state.units_collected = units.len();
     state.relations_collected = units.values().map(|d| d.relations.len()).sum();
     let requested_present = (0..p.collection.units).all(|u| units.contains_key(&u));
     state.collect = StageState {
-        status: if requested_present || logs_done { StageStatus::Complete } else { StageStatus::Pending },
+        status: if requested_present || logs_done {
+            StageStatus::Complete
+        } else {
+            StageStatus::Pending
+        },
         artifact: Some(RELATIONS_DIR.into()),
         elapsed_seconds: state.collect.elapsed_seconds + t1.elapsed().as_secs_f64(),
         reason: None,
     };
     write_atomic(&state_path, &state)?;
     let trials_total: u64 = units.values().map(|d| d.count).sum();
+    let summands_scanned_total: u64 = units.values().map(|d| d.summands_scanned).sum();
+    let collect_elapsed = t1.elapsed().as_secs_f64();
+    let collect_resources = experiment::resource_delta(collect_resource_start);
     stage_reports.push(json!({"stage":"collect",
         "status":if state.collect.status == StageStatus::Complete {"complete"} else {"partial"},
         "ran":units_ran > 0,"worker":worker_mode,
@@ -814,8 +1494,21 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
                  "max":p.collection.max_units,"ignored":ignored,"trials_per_unit":p.collection.unit_trials,
                  "indices":units.keys().copied().collect::<Vec<_>>()},
         "trials_now":trials_now,"relations_now":relations_now,
+        "summands_scanned_now":summands_scanned_now,
         "trials_total":trials_total,"relations_total":state.relations_collected,
-        "elapsed_seconds":t1.elapsed().as_secs_f64()}));
+        "summands_scanned_total":summands_scanned_total,
+        "pair_table_build_seconds":pair_table_build_seconds,
+        "pair_table_build_resources":pair_table_build_resources,
+        "relation_unit_seconds":relation_unit_seconds,
+        "relation_unit_resources":relation_unit_resources,
+        // What the run aimed at, and how far coverage got: the number
+        // aiming exists to move is `relations_total`, and without the
+        // coverage beside it a reader cannot tell a run that finished
+        // from one that ran out of units.
+        "aimed":p.collection_aim,
+        "columns_covered":coverage.as_ref().map(|cov| cov.covered()),
+        "columns":coverage.as_ref().map(|cov| cov.columns()),
+        "elapsed_seconds":collect_elapsed,"resources":collect_resources}));
     if units_ran == 0 {
         say(&format!(
             "[2/4] collect: reused {} unit(s), {} relations from {} probes",
@@ -833,19 +1526,35 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
         ));
     }
     if worker_mode || args.stop_after == Some(Stage::Collect) {
-        return Ok(finish(&p, &state, &args, stage_reports, factor_base_summary, None, None, begin, "stopped"));
+        return Ok(finish(
+            &p,
+            &state,
+            &args,
+            stage_reports,
+            with_tier(factor_base_summary, pair.as_ref()),
+            None,
+            None,
+            begin,
+            "stopped",
+        ));
     }
 
     // ── Stage 3: logs (merge, verify, solve) ───────────────────────
     let t2 = Instant::now();
+    let logs_resource_start = experiment::resource_snapshot();
     let table = if logs_done {
         let doc: LogTableDocument = read_json(&logs_path)?;
         let table = log_table_from_doc(&c, &doc)?;
         if doc.spec != spec {
             return Err("logs.json was built over a different factor base".into());
         }
-        say(&format!("[3/4] logs: reused {} ({} columns, re-verified)", LOGS_FILE, table.len()));
-        stage_reports.push(json!({"stage":"logs","status":"complete","ran":false,"columns":table.len()}));
+        say(&format!(
+            "[3/4] logs: reused {} ({} columns, re-verified)",
+            LOGS_FILE,
+            table.len()
+        ));
+        stage_reports
+            .push(json!({"stage":"logs","status":"complete","ran":false,"columns":table.len()}));
         Some(table)
     } else {
         say(&format!(
@@ -853,40 +1562,274 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
             state.relations_collected,
             units.len()
         ));
-        let mut merged: Vec<CollectedRelation> =
-            units.values().flat_map(|d| d.relations.iter().cloned()).collect();
-        let mut outcome = solve_factor_base_logs_from_relations(&c, &fb, &ic, &merged);
+        let merged: Vec<CollectedRelation> = units
+            .values()
+            .flat_map(|d| d.relations.iter().cloned())
+            .collect();
+        // One solver for the whole stage: the orbit map of the base and
+        // the verification of a relation are each paid once, however many
+        // rounds of collection it takes to determine the columns.
+        let mut solver = projected
+            .log_solver(&ic)
+            .ok_or("factor base has no projected columns")?;
+        solver.push(&merged);
+        let mut targeted_tail: TargetedTailDocument = if targeted_tail_path.exists() {
+            let document: TargetedTailDocument = read_json(&targeted_tail_path)?;
+            if document.schema_version != 1
+                || document.params_digest != digest
+                || !same_curve(
+                    document.degree,
+                    document.curve_a,
+                    document.subfield,
+                    document.curve_b,
+                    &c,
+                )
+                || document.spec != spec
+                || document.base_seed != p.collection.targeted_tail_seed
+                || document.trials_per_column != p.collection.targeted_tail_trials
+                || document.rank_columns_per_round != p.collection.targeted_tail_rank_columns
+            {
+                return Err(format!(
+                    "{} belongs to a different run or targeted-tail policy",
+                    targeted_tail_path.display()
+                ));
+            }
+            document
+        } else {
+            TargetedTailDocument {
+                schema_version: 1,
+                params_digest: digest.clone(),
+                degree: c.n,
+                curve_a: c.a,
+                subfield: c.k,
+                curve_b: c.b_index,
+                spec: spec.clone(),
+                base_seed: p.collection.targeted_tail_seed,
+                trials_per_column: p.collection.targeted_tail_trials,
+                rank_columns_per_round: p.collection.targeted_tail_rank_columns,
+                attempts: Vec::new(),
+            }
+        };
+        let prior_targeted: Vec<CollectedRelation> = targeted_tail
+            .attempts
+            .iter()
+            .flat_map(|attempt| attempt.relations.iter().cloned())
+            .collect();
+        solver.push(&prior_targeted);
+        let mut loaded = merged.len() + prior_targeted.len();
+        let mut outcome = solver.try_solve();
         let mut extended = 0usize;
-        // Undetermined: collect further units up to the budget, solving
-        // again after each.
-        while let Some((_, report)) = &outcome {
-            if report.verified {
-                break;
+        let mut targeted_ran_now = 0usize;
+        let mut targeted_resources = Value::Null;
+        // A uniform stream can leave one or two coupon-collector tail
+        // columns absent after tens of thousands of relations.  Force a
+        // public point from each such column and ask the exact pair table
+        // for the other two summands.  One trial then costs one direct
+        // lookup rather than a whole collection window.
+        if outcome.is_none()
+            && p.collection.targeted_tail_trials > 0
+            && p.collection.targeted_tail_rounds > 0
+            && p.summands == 3
+            && p.solver == Solver::PairTable
+            && (!solver.uncovered_columns().is_empty()
+                || p.collection.targeted_tail_rank_columns > 0)
+        {
+            let resource_start = experiment::resource_snapshot();
+            if pair.is_none() {
+                pair =
+                    Some(build_pair_table(&c, &fb, &p).ok_or("field too wide for the pair table")?);
             }
-            let next = units.keys().max().map_or(0, |m| m + 1);
-            if next >= p.collection.max_units {
-                break;
+            let collector = RelationCollector::with_pair_table(&c, &fb, &ic, pair.as_ref())
+                .ok_or("factor base cannot collect a targeted tail")?;
+            let first_round = targeted_tail
+                .attempts
+                .iter()
+                .map(|attempt| attempt.round)
+                .max()
+                .map_or(0, |round| round + 1);
+            'rounds: for round in first_round..p.collection.targeted_tail_rounds {
+                let uncovered = solver.uncovered_columns();
+                let columns = if uncovered.is_empty() {
+                    solver.least_covered_columns(p.collection.targeted_tail_rank_columns)
+                } else {
+                    uncovered
+                };
+                if columns.is_empty() {
+                    break;
+                }
+                let mut round_relations = Vec::new();
+                for column in columns {
+                    let fixed_point_index = projected
+                        .factor_point_for_column(column)
+                        .ok_or("uncovered projected column has no factor-base point")?;
+                    let seed = p.collection.targeted_tail_seed
+                        ^ (column as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15)
+                        ^ (round as u64).rotate_left(29);
+                    let start = round as u64 * p.collection.targeted_tail_trials;
+                    let (relations, report) = collector
+                        .collect_with_forced_point(
+                            RelationWorkUnit {
+                                seed,
+                                start,
+                                count: p.collection.targeted_tail_trials,
+                            },
+                            fixed_point_index,
+                        )
+                        .ok_or("targeted pair lookup is unsupported")?;
+                    say(&format!(
+                        "      targeted round {round}, column {column}: {} relations from {} direct pair lookups ({:.3}s)",
+                        report.relations, report.pair_lookups, report.elapsed_seconds
+                    ));
+                    round_relations.extend(relations.iter().cloned());
+                    targeted_tail.attempts.push(TargetedTailAttempt {
+                        round,
+                        column,
+                        fixed_point_index,
+                        seed,
+                        start,
+                        count: p.collection.targeted_tail_trials,
+                        pair_lookups: report.pair_lookups,
+                        relations,
+                        elapsed_seconds: report.elapsed_seconds,
+                    });
+                    write_atomic(&targeted_tail_path, &targeted_tail)?;
+                    targeted_ran_now += 1;
+                }
+                solver.push(&round_relations);
+                loaded += round_relations.len();
+                outcome = solver.try_solve();
+                if outcome.is_some() {
+                    break 'rounds;
+                }
             }
-            say(&format!(
-                "      {} accepted relations ({} rejected, {} duplicates) do not determine all {} columns; collecting unit {next:05} …",
-                report.relations, report.rejected_relations, report.duplicate_relations, report.columns
-            ));
-            let doc = collect_unit(&c, &fb, &ic, &mut pair, &p, &digest, &spec, &rel_dir, next)?;
-            say(&format!(
-                "      unit {next:05}: {} relations from {} probes ({:.2}s)",
-                doc.relations.len(),
-                doc.count,
-                doc.elapsed_seconds
-            ));
-            merged.extend(doc.relations.iter().cloned());
-            units.insert(next, doc);
-            extended += 1;
-            state.units_collected = units.len();
-            state.relations_collected = units.values().map(|d| d.relations.len()).sum();
-            write_atomic(&state_path, &state)?;
-            outcome = solve_factor_base_logs_from_relations(&c, &fb, &ic, &merged);
+            targeted_resources = experiment::resource_delta(resource_start);
         }
+        // Undetermined: collect further units up to the budget, solving
+        // again after each.  One collector serves every round, and its
+        // borrow of the pair table ends with this block so the descent
+        // can still build one if collection never ran.
+        let first_extension = units.keys().max().map_or(0, |m| m + 1);
+        if outcome.is_none() && first_extension < p.collection.max_units {
+            let collector = {
+                if ic.strategy == DecompositionStrategy::PairTable && pair.is_none() {
+                    pair = Some(
+                        build_pair_table(&c, &fb, &p).ok_or("field too wide for the pair table")?,
+                    );
+                }
+                RelationCollector::with_pair_table(&c, &fb, &ic, pair.as_ref())
+                    .ok_or("factor base cannot decompose with this summand count")?
+            };
+            // Coverage of every relation the solver already holds, so
+            // the first extension unit aims at what those left out.
+            let mut extend_coverage = match p.collection_aim {
+                true => {
+                    let mut cov = ColumnCoverage::new(&c, &fb)
+                        .ok_or("factor base has no projected columns")?;
+                    cov.add(&merged);
+                    Some(cov)
+                }
+                false => None,
+            };
+            while outcome.is_none() {
+                let report = solver.report();
+                let uncovered = solver.uncovered_columns();
+                let next = units.keys().max().map_or(0, |m| m + 1);
+                if next >= p.collection.max_units {
+                    break;
+                }
+                say(&format!(
+                    "      {} accepted relations ({} rejected, {} duplicates; {} uncovered columns) do not determine all {} columns; collecting unit {next:05} …",
+                    report.relations, report.rejected_relations, report.duplicate_relations,
+                    uncovered.len(), report.columns
+                ));
+                // The extension loop runs precisely when the system is
+                // undetermined, so it is where aiming is worth most —
+                // and measurement says what it should aim at there is
+                // the least-mentioned columns, not the uncovered ones:
+                // at n = 41 a run that has covered every column still
+                // lacks a pivot on two of them, and both are columns
+                // mentioned exactly once.
+                let aim = extend_coverage
+                    .as_ref()
+                    .map(|cov| cov.missing_points())
+                    .filter(|pts| !pts.is_empty());
+                let doc = collect_unit(
+                    &c,
+                    &collector,
+                    &p,
+                    &digest,
+                    &spec,
+                    &rel_dir,
+                    next,
+                    aim.as_deref(),
+                )?;
+                if let Some(cov) = extend_coverage.as_mut() {
+                    cov.add(&doc.relations);
+                }
+                say(&format!(
+                    "      unit {next:05}: {} relations from {} probes ({:.2}s){}",
+                    doc.relations.len(),
+                    doc.count,
+                    doc.elapsed_seconds,
+                    match extend_coverage.as_ref() {
+                        Some(cov) =>
+                            format!(", {}/{} columns covered", cov.covered(), cov.columns()),
+                        None => String::new(),
+                    }
+                ));
+                solver.push(&doc.relations);
+                loaded += doc.relations.len();
+                units.insert(next, doc);
+                extended += 1;
+                state.units_collected = units.len();
+                state.relations_collected = units.values().map(|d| d.relations.len()).sum();
+                write_atomic(&state_path, &state)?;
+                outcome = solver.try_solve();
+            }
+        }
+        let targeted_trials: u64 = targeted_tail
+            .attempts
+            .iter()
+            .map(|attempt| attempt.count)
+            .sum();
+        let targeted_pair_lookups: u64 = targeted_tail
+            .attempts
+            .iter()
+            .map(|attempt| attempt.pair_lookups)
+            .sum();
+        let targeted_relations: usize = targeted_tail
+            .attempts
+            .iter()
+            .map(|attempt| attempt.relations.len())
+            .sum();
+        let targeted_seconds: f64 = targeted_tail
+            .attempts
+            .iter()
+            .map(|attempt| attempt.elapsed_seconds)
+            .sum();
+        let targeted_summary = json!({
+            "enabled":p.collection.targeted_tail_trials > 0,
+            "artifact":if targeted_tail.attempts.is_empty() { Value::Null } else { Value::from(TARGETED_TAIL_FILE) },
+            "attempts":targeted_tail.attempts.len(),
+            "attempts_ran_now":targeted_ran_now,
+            "trials":targeted_trials,
+            "pair_lookups":targeted_pair_lookups,
+            "relations":targeted_relations,
+            "elapsed_seconds":targeted_seconds,
+            "remaining_uncovered_column_indices":solver.uncovered_columns(),
+            "resources":targeted_resources,
+        });
         let trials_total: u64 = units.values().map(|d| d.count).sum();
+        let summands_scanned_total: u64 = units.values().map(|d| d.summands_scanned).sum();
+        let outcome = outcome.or_else(|| {
+            Some((
+                FactorBaseLogTable {
+                    columns: Vec::new(),
+                },
+                solver.report(),
+            ))
+        });
+        let merged = loaded;
         match outcome {
             Some((table, report)) if report.verified => {
                 let doc = log_table_to_doc(&c, &spec, p.summands, p.solver, &table);
@@ -900,8 +1843,10 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
                 write_atomic(&state_path, &state)?;
                 stage_reports.push(json!({"stage":"logs","status":"complete","ran":true,
                     "columns":report.columns,"trials":trials_total,"relations":report.relations,
-                    "relations_loaded":merged.len(),"rejected":report.rejected_relations,
+                    "relations_loaded":merged,"rejected":report.rejected_relations,
                     "duplicates":report.duplicate_relations,"units_used":units.len(),"units_extended":extended,
+                    "summands_scanned":summands_scanned_total,
+                    "targeted_tail":targeted_summary,
                     "verification_seconds":report.collection_seconds,
                     "linear_algebra":experiment::linear_algebra_json(&report),
                     "elapsed_seconds":t2.elapsed().as_secs_f64()}));
@@ -914,10 +1859,11 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
                 Some(table)
             }
             Some((_, report)) => {
+                let uncovered = solver.uncovered_columns();
                 let reason = format!(
-                    "relations from {} units ({} probes; {} accepted, {} rejected, {} duplicates) did not determine every one of {} columns; raise collection.max_units or collection.unit_trials",
+                    "relations from {} units ({} probes; {} accepted, {} rejected, {} duplicates; {} uncovered columns) did not determine every one of {} columns; raise collection.max_units or collection.unit_trials",
                     units.len(), trials_total, report.relations, report.rejected_relations,
-                    report.duplicate_relations, report.columns
+                    report.duplicate_relations, uncovered.len(), report.columns
                 );
                 state.logs = StageState {
                     status: StageStatus::Failed,
@@ -927,14 +1873,18 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
                 };
                 write_atomic(&state_path, &state)?;
                 stage_reports.push(json!({"stage":"logs","status":"failed","ran":true,"reason":reason,
-                    "relations_loaded":merged.len(),"rejected":report.rejected_relations,
+                    "relations_loaded":merged,"rejected":report.rejected_relations,
                     "duplicates":report.duplicate_relations,"units_used":units.len(),"units_extended":extended,
+                    "uncovered_column_indices":uncovered,
+                    "summands_scanned":summands_scanned_total,
+                    "targeted_tail":targeted_summary,
                     "linear_algebra":experiment::linear_algebra_json(&report)}));
                 overall_failed = Some(reason);
                 None
             }
             None => {
-                let reason = "factor base has no usable projected columns for this summand count".to_string();
+                let reason = "factor base has no usable projected columns for this summand count"
+                    .to_string();
                 state.logs = StageState {
                     status: StageStatus::Failed,
                     artifact: None,
@@ -942,24 +1892,51 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
                     reason: Some(reason.clone()),
                 };
                 write_atomic(&state_path, &state)?;
-                stage_reports.push(json!({"stage":"logs","status":"failed","ran":true,"reason":reason}));
+                stage_reports
+                    .push(json!({"stage":"logs","status":"failed","ran":true,"reason":reason}));
                 overall_failed = Some(reason);
                 None
             }
         }
     };
+    if let Some(report) = stage_reports.last_mut() {
+        report["elapsed_seconds"] = json!(t2.elapsed().as_secs_f64());
+        report["resources"] = experiment::resource_delta(logs_resource_start);
+    }
     let Some(table) = table else {
-        return Ok(finish(&p, &state, &args, stage_reports, factor_base_summary, None, overall_failed, begin, "failed"));
+        return Ok(finish(
+            &p,
+            &state,
+            &args,
+            stage_reports,
+            with_tier(factor_base_summary, pair.as_ref()),
+            None,
+            overall_failed,
+            begin,
+            "failed",
+        ));
     };
     if args.stop_after == Some(Stage::Logs) {
-        return Ok(finish(&p, &state, &args, stage_reports, factor_base_summary, None, None, begin, "stopped"));
+        return Ok(finish(
+            &p,
+            &state,
+            &args,
+            stage_reports,
+            with_tier(factor_base_summary, pair.as_ref()),
+            None,
+            None,
+            begin,
+            "stopped",
+        ));
     }
 
     // ── Stage 3: solve (per-target resumable) ──────────────────────
     let t2 = Instant::now();
+    let solve_resource_start = experiment::resource_snapshot();
     let mut solutions: SolutionsDocument = if sol_path.exists() {
         let d: SolutionsDocument = read_json(&sol_path)?;
-        if d.params_digest != digest || !same_curve(d.degree, d.curve_a, d.subfield, d.curve_b, &c) {
+        if d.params_digest != digest || !same_curve(d.degree, d.curve_a, d.subfield, d.curve_b, &c)
+        {
             return Err("solutions.json belongs to a different run".into());
         }
         d
@@ -974,9 +1951,15 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
             solutions: Vec::new(),
         }
     };
-    let already: std::collections::HashSet<usize> =
-        solutions.solutions.iter().filter(|s| s.verified).map(|s| s.index).collect();
-    let pending: Vec<usize> = (0..p.targets.len()).filter(|i| !already.contains(i)).collect();
+    let already: std::collections::HashSet<usize> = solutions
+        .solutions
+        .iter()
+        .filter(|s| s.verified)
+        .map(|s| s.index)
+        .collect();
+    let pending: Vec<usize> = (0..p.targets.len())
+        .filter(|i| !already.contains(i))
+        .collect();
     say(&format!(
         "[4/4] solve: {} targets, {} already solved, {} pending",
         p.targets.len(),
@@ -985,72 +1968,154 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
     ));
     // The pair table is shared with collection; built once per process.
     let mut pair_table_seconds = 0.0f64;
-    if ic.strategy == DecompositionStrategy::PairTable && (!pending.is_empty() || p.baseline.rho) && pair.is_none() {
+    if ic.strategy == DecompositionStrategy::PairTable
+        && (!pending.is_empty() || p.baseline.rho)
+        && pair.is_none()
+    {
         let tp = Instant::now();
-        pair = Some(PairSumTable::build(&c, &fb).ok_or("field too wide for the pair table")?);
+        pair = Some(build_pair_table(&c, &fb, &p).ok_or("field too wide for the pair table")?);
         pair_table_seconds = tp.elapsed().as_secs_f64();
     }
     let mut solved_now = 0usize;
     let mut failed_now = 0usize;
-    for i in pending {
-        let t = Instant::now();
-        let k = known_scalar(&c, &p.targets[i])?;
-        let q = c.mul(c.generator(), &k);
-        let outcome = individual_log_with_pair_table(&c, &fb, &table, &q, &ic, pair.as_ref());
-        let (recovered, trials) = match outcome {
-            Some((d, r)) => (Some(d), r.trials),
-            None => (None, 0),
-        };
-        let verified = recovered.as_ref() == Some(&k)
-            && recovered.as_ref().is_some_and(|d| c.mul(c.generator(), d) == q);
-        // Replace any earlier unverified attempt for this index.
-        solutions.solutions.retain(|s| s.index != i);
-        solutions.solutions.push(Solution {
-            index: i,
-            expected: k.to_string(),
-            recovered: recovered.map(|d| d.to_string()),
-            verified,
-            descent_trials: trials,
-            elapsed_seconds: t.elapsed().as_secs_f64(),
-        });
-        solutions.solutions.sort_by_key(|s| s.index);
-        if verified {
-            solved_now += 1;
-        } else {
-            failed_now += 1;
+    // The orbit map, column logs and oracle tables are target-independent:
+    // set up once for the whole batch.
+    let solver = if pending.is_empty() {
+        None
+    } else {
+        projected.individual_log_solver(&table, &ic, pair.as_ref())
+    };
+    // Targets are independent, so they are solved in parallel.  Each
+    // one's `elapsed_seconds` is still its own descent wall, and
+    // `descent_seconds_total` sums them, so the gated end-to-end figures
+    // price the same work as a serial run; only the stage's own wall
+    // falls.  Every finished target is recorded and the state written at
+    // once, under a lock, so an interrupted batch keeps what it solved.
+    {
+        use rayon::prelude::*;
+        use std::sync::Mutex;
+        let shared = Mutex::new((&mut solutions, &mut state, &mut solved_now, &mut failed_now));
+        let failures: Vec<String> = pending
+            .par_iter()
+            .with_max_len(1)
+            .filter_map(|&i| {
+                let (q, expected, target_record) = match resolve_target(&c, &p.targets[i]) {
+                    Ok(t) => t,
+                    Err(e) => return Some(e),
+                };
+                // Timed like the ρ baseline: the descent on the public point
+                // only, not the construction of the target.
+                let t = Instant::now();
+                super::progress::line(format_args!("[4/4] target {i}: descent started"));
+                super::progress::inputs(format_args!("[4/4] target {i}"), c.generator(), Some(&q));
+                let outcome = solver.as_ref().and_then(|s| {
+                    if super::progress::enabled() {
+                        // Include the target index on every line: independent
+                        // descents may finish concurrently.
+                        let report = s.solve_report_with_trace(&q, &|trace| {
+                            super::progress::query(
+                                format_args!("[4/4] target {i}, trial"),
+                                trace,
+                                ic.max_trials as u64,
+                                &fb,
+                            );
+                        });
+                        report.log.clone().map(|d| (d, report))
+                    } else {
+                        s.solve(&q)
+                    }
+                });
+                let elapsed = t.elapsed().as_secs_f64();
+                let (recovered, trials) = match outcome {
+                    Some((d, r)) => (Some(d), r.trials),
+                    None => (None, 0),
+                };
+                let verified = recovered
+                    .as_ref()
+                    .is_some_and(|d| c.mul(c.generator(), d) == q)
+                    && expected
+                        .as_ref()
+                        .is_none_or(|known| recovered.as_ref() == Some(known));
+                let solution = Solution {
+                    index: i,
+                    expected: expected
+                        .as_ref()
+                        .map(ToString::to_string)
+                        .unwrap_or_else(|| "not_constructed".into()),
+                    target: Some(target_record),
+                    recovered: recovered.map(|d| d.to_string()),
+                    verified,
+                    descent_trials: trials,
+                    elapsed_seconds: elapsed,
+                };
+                let mut guard = shared.lock().unwrap_or_else(|e| e.into_inner());
+                let (solutions, state, solved_now, failed_now) = &mut *guard;
+                // Replace any earlier unverified attempt for this index.
+                solutions.solutions.retain(|s| s.index != i);
+                solutions.solutions.push(solution);
+                solutions.solutions.sort_by_key(|s| s.index);
+                if verified {
+                    **solved_now += 1;
+                } else {
+                    **failed_now += 1;
+                }
+                state.solved_targets = solutions.solutions.iter().filter(|s| s.verified).count();
+                if let Err(e) = write_atomic(&sol_path, &**solutions) {
+                    return Some(e);
+                }
+                if let Err(e) = write_atomic(&state_path, &**state) {
+                    return Some(e);
+                }
+                say(&format!(
+                    "      target {i}: {} ({} descent trials, {:.2}s)",
+                    if verified { "verified" } else { "FAILED" },
+                    trials,
+                    elapsed
+                ));
+                None
+            })
+            .collect();
+        if let Some(e) = failures.into_iter().next() {
+            return Err(e);
         }
-        state.solved_targets = solutions.solutions.iter().filter(|s| s.verified).count();
-        write_atomic(&sol_path, &solutions)?;
-        write_atomic(&state_path, &state)?;
-        say(&format!(
-            "      target {i}: {} ({} descent trials, {:.2}s)",
-            if verified { "verified" } else { "FAILED" },
-            trials,
-            t.elapsed().as_secs_f64()
-        ));
     }
     let all_verified = state.solved_targets == p.targets.len();
     state.solve = StageState {
-        status: if all_verified { StageStatus::Complete } else { StageStatus::Failed },
+        status: if all_verified {
+            StageStatus::Complete
+        } else {
+            StageStatus::Failed
+        },
         artifact: Some(SOLUTIONS_FILE.into()),
         elapsed_seconds: t2.elapsed().as_secs_f64(),
-        reason: (!all_verified).then(|| format!("{} of {} targets unsolved", p.targets.len() - state.solved_targets, p.targets.len())),
+        reason: (!all_verified).then(|| {
+            format!(
+                "{} of {} targets unsolved",
+                p.targets.len() - state.solved_targets,
+                p.targets.len()
+            )
+        }),
     };
     write_atomic(&state_path, &state)?;
+    let solve_elapsed = t2.elapsed().as_secs_f64();
+    let solve_resources = experiment::resource_delta(solve_resource_start);
     stage_reports.push(json!({"stage":"solve","status":if all_verified{"complete"}else{"failed"},"ran":true,
         "targets":p.targets.len(),"already_solved":already.len(),"solved_now":solved_now,"failed_now":failed_now,
         "pair_table_seconds":pair_table_seconds,
-        "elapsed_seconds":t2.elapsed().as_secs_f64()}));
+        "elapsed_seconds":solve_elapsed,"resources":solve_resources}));
 
     // ── Baseline: signed-Frobenius ρ on the same targets, same process ──
     if p.baseline.rho {
         let t3 = Instant::now();
-        say(&format!("[ρ]   baseline: signed-Frobenius rho on {} targets …", p.targets.len()));
+        let baseline_resource_start = experiment::resource_snapshot();
+        say(&format!(
+            "[ρ]   baseline: signed-Frobenius rho on {} targets …",
+            p.targets.len()
+        ));
         let mut rows = Vec::with_capacity(p.targets.len());
         let (mut rho_seconds, mut rho_iterations, mut rho_verified) = (0.0f64, 0u64, 0usize);
         for i in 0..p.targets.len() {
-            let k = known_scalar(&c, &p.targets[i])?;
-            let q = c.mul(c.generator(), &k);
+            let (q, expected, target_record) = resolve_target(&c, &p.targets[i])?;
             let options = KoblitzSignedRhoOptions {
                 seed: p.baseline.rho_seed ^ (i as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15),
                 max_iterations_per_restart: p.baseline.rho_max_iterations,
@@ -1060,13 +2125,24 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
             let t = Instant::now();
             let report = koblitz_signed_frobenius_rho_with_progress(&c, &q, &options, &mut |_| {});
             let secs = t.elapsed().as_secs_f64();
-            let verified = report.verified && report.recovered_log.as_ref() == Some(&k);
+            let verified = report.verified
+                && report
+                    .recovered_log
+                    .as_ref()
+                    .is_some_and(|d| c.mul(c.generator(), d) == q)
+                && expected
+                    .as_ref()
+                    .is_none_or(|known| report.recovered_log.as_ref() == Some(known));
             rho_seconds += secs;
             rho_iterations += report.iterations;
             rho_verified += usize::from(verified);
-            rows.push(json!({"index":i,"verified":verified,"iterations":report.iterations,
+            rows.push(
+                json!({"index":i,"verified":verified,"iterations":report.iterations,
                 "restarts":report.restarts_attempted,"seconds":secs,
-                "walk_group_additions":report.charges.walk_group_additions}));
+                "walk_group_additions":report.charges.walk_group_additions,
+                "recovered":report.recovered_log.as_ref().map(ToString::to_string),
+                "target":target_record}),
+            );
             say(&format!(
                 "      target {i}: rho {} after {} iterations ({:.3}s)",
                 if verified { "verified" } else { "FAILED" },
@@ -1075,16 +2151,39 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
             ));
         }
         let targets = p.targets.len().max(1) as f64;
-        let descent_total: f64 = solutions.solutions.iter().filter(|x| x.verified).map(|x| x.elapsed_seconds).sum();
-        let descent_trials: usize = solutions.solutions.iter().filter(|x| x.verified).map(|x| x.descent_trials).sum();
-        let precompute = state.select.elapsed_seconds + state.collect.elapsed_seconds + state.logs.elapsed_seconds;
+        let descent_total: f64 = solutions
+            .solutions
+            .iter()
+            .filter(|x| x.verified)
+            .map(|x| x.elapsed_seconds)
+            .sum();
+        let descent_trials: usize = solutions
+            .solutions
+            .iter()
+            .filter(|x| x.verified)
+            .map(|x| x.descent_trials)
+            .sum();
+        let precompute = state.select.elapsed_seconds
+            + state.collect.elapsed_seconds
+            + state.logs.elapsed_seconds;
         let ic_charged = descent_total / targets;
         let ic_amortised = (precompute + pair_table_seconds + descent_total) / targets;
         let rho_per_target = rho_seconds / targets;
-        let ratio = |ic: f64| if ic > 0.0 { rho_per_target / ic } else { f64::INFINITY };
+        let ratio = |ic: f64| {
+            if ic > 0.0 {
+                rho_per_target / ic
+            } else {
+                f64::INFINITY
+            }
+        };
+        let baseline_elapsed = t3.elapsed().as_secs_f64();
         let vs_rho = json!({
             "n":c.n,"subgroup_order":c.subgroup_order.to_string(),"targets":p.targets.len(),
-            "claim_boundary":"synthetic_known_answer",
+            "claim_boundary":if p.targets.iter().any(|target| target.public_hash_seed.is_some()) {
+                "public_hash_unknown_scalar"
+            } else {
+                "synthetic_known_answer"
+            },
             "automorphism_discount":{"family":"signed Frobenius classes, A = 2n","n":c.n,"sqrt_2n":(2.0*c.n as f64).sqrt()},
             "timing_class":{"charged":"algorithmic_charged: per-target descent wall (one decomposition and a lookup) against the ρ walk on the same target in the same process",
                             "amortised":"select + collect + logs + pair-table wall divided over the targets, plus descent",
@@ -1101,16 +2200,28 @@ pub fn run(args: WorkflowArgs, quiet: bool) -> Result<Value, String> {
                 "amortised_crossover":all_verified && rho_verified == p.targets.len() && ic_amortised < rho_per_target,
                 "whole_process_crossover":all_verified && rho_verified == p.targets.len() && precompute + pair_table_seconds + descent_total < rho_seconds},
             "targets_detail":rows,
-            "elapsed_seconds":t3.elapsed().as_secs_f64()});
+            "elapsed_seconds":baseline_elapsed});
         write_atomic(&args.dir.join(BASELINE_FILE), &vs_rho)?;
-        stage_reports.push(json!({"stage":"baseline","status":"complete","ran":true,"vs_rho":vs_rho}));
+        stage_reports.push(json!({"stage":"baseline","status":"complete","ran":true,
+            "elapsed_seconds":baseline_elapsed,
+            "resources":experiment::resource_delta(baseline_resource_start),"vs_rho":vs_rho}));
         say(&format!(
             "[ρ]   baseline: rho {:.4}s/target ({} verified) vs descent {:.4}s/target, amortised {:.4}s/target — charged ratio {:.1}×, amortised {:.2}×",
             rho_per_target, rho_verified, ic_charged, ic_amortised, ratio(ic_charged), ratio(ic_amortised)
         ));
     }
     let status = if all_verified { "complete" } else { "failed" };
-    Ok(finish(&p, &state, &args, stage_reports, factor_base_summary, Some(&solutions), overall_failed, begin, status))
+    Ok(finish(
+        &p,
+        &state,
+        &args,
+        stage_reports,
+        with_tier(factor_base_summary, pair.as_ref()),
+        Some(&solutions),
+        overall_failed,
+        begin,
+        status,
+    ))
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1126,8 +2237,10 @@ fn finish(
     status: &str,
 ) -> Value {
     json!({"schema_version":1,"operation":"workflow","status":status,
-        "evidence_scope":"synthetic_known_answer",
-        "name":p.name,"degree":p.curve.degree,"curve_a":p.curve.curve_a,"subfield":p.curve.subfield,"curve_b":p.curve.curve_b,"summands":p.summands,"solver":p.solver,
+        "evidence_scope":evidence_scope(p),
+        "name":p.name,"degree":p.curve.degree,"curve_a":p.curve.curve_a,"subfield":p.curve.subfield,"curve_b":p.curve.curve_b,
+        "summands":p.summands,"descent_summands":p.descent_summands.unwrap_or(p.summands),
+        "collection_window":p.collection_window,"collection_aim":p.collection_aim,"solver":p.solver,
         "params_digest":state.params_digest,"run_directory":args.dir.display().to_string(),"run_number":state.runs,
         "resumed":state.runs>1,"stop_after":args.stop_after,
         "factor_base":factor_base,
@@ -1137,7 +2250,7 @@ fn finish(
             "verified":s.solutions.iter().filter(|x| x.verified).count(),
             "items":s.solutions})),
         "failure":failure,
-        "artifacts":{"state":STATE_FILE,"factor_base":FACTOR_BASE_FILE,"relations":RELATIONS_DIR,"logs":LOGS_FILE,"solutions":SOLUTIONS_FILE,"baseline":BASELINE_FILE},
+        "artifacts":{"state":STATE_FILE,"factor_base":FACTOR_BASE_FILE,"relations":RELATIONS_DIR,"targeted_tail":TARGETED_TAIL_FILE,"logs":LOGS_FILE,"solutions":SOLUTIONS_FILE,"baseline":BASELINE_FILE},
         "elapsed_seconds":begin.elapsed().as_secs_f64(),"resources":experiment::resources(),
         "scope":"resumable staged pipeline: select → collect → logs → solve; completed stages, work units and solved targets are reused on rerun after re-verification against the reconstructed curve",
         "limitations":["No imported target was used.","This run does not establish scaling or challenge readiness."]})
@@ -1185,24 +2298,22 @@ fn load_units(
     Ok((units, ignored))
 }
 
-/// Collect one work unit and write its file atomically.
+/// Collect one work unit and write its relation file.  The collector is
+/// built once for the whole stage and handed in: its point index map is
+/// keyed by big integers and costs about as much to build as a short
+/// unit costs to run, so rebuilding it per unit made a run's cost depend
+/// on how finely the trials were partitioned.
 #[allow(clippy::too_many_arguments)]
 fn collect_unit(
     c: &KoblitzCurve,
-    fb: &FrobeniusFactorBase,
-    ic: &KoblitzIcOptions,
-    pair: &mut Option<PairSumTable>,
+    collector: &RelationCollector<'_>,
     p: &WorkflowParams,
     digest: &str,
     spec: &FactorBaseSpec,
     rel_dir: &Path,
     unit: usize,
+    aim: Option<&[u32]>,
 ) -> Result<RelationUnitDocument, String> {
-    if ic.strategy == DecompositionStrategy::PairTable && pair.is_none() {
-        *pair = Some(PairSumTable::build(c, fb).ok_or("field too wide for the pair table")?);
-    }
-    let collector = RelationCollector::with_pair_table(c, fb, ic, pair.as_ref())
-        .ok_or("factor base cannot decompose with this summand count")?;
     let work = RelationWorkUnit {
         seed: p.seed,
         start: (unit as u64)
@@ -1210,7 +2321,22 @@ fn collect_unit(
             .ok_or("work unit range overflows")?,
         count: p.collection.unit_trials,
     };
-    let (relations, report) = collector.collect(work);
+    let (relations, report) = if super::progress::enabled() {
+        super::progress::line(format_args!(
+            "[2/4] unit {unit:05}: starting {} probes",
+            work.count
+        ));
+        collector.collect_aimed_with_trace(work, aim, &|trace| {
+            super::progress::query(
+                format_args!("[2/4] unit {unit:05}, probe"),
+                trace,
+                work.start.saturating_add(work.count),
+                collector.factor_base(),
+            );
+        })
+    } else {
+        collector.collect_aimed(work, aim)
+    };
     let doc = RelationUnitDocument {
         schema_version: 1,
         params_digest: digest.to_string(),
@@ -1224,9 +2350,180 @@ fn collect_unit(
         seed: work.seed,
         start: work.start,
         count: work.count,
+        summands_scanned: report.summands_scanned,
         relations,
         elapsed_seconds: report.elapsed_seconds,
     };
     write_atomic(&unit_path(rel_dir.parent().unwrap_or(rel_dir), unit), &doc)?;
     Ok(doc)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crypto_lib::cryptanalysis::koblitz_index_calculus::build_subgroup_orbit_factor_base;
+
+    fn params(
+        unit_trials: u64,
+        units: usize,
+        window: Option<u32>,
+        targets: usize,
+    ) -> WorkflowParams {
+        let mut p: WorkflowParams =
+            serde_json::from_value(json!({
+                "schema_version": 1,
+                "curve": {"degree": 19, "curve_a": 0},
+                "factor_base": {"mode": "spec", "spec": {"kind": "subgroup_orbits", "seed": 5, "points": 400}},
+            }))
+            .expect("defaults parse");
+        p.collection.unit_trials = unit_trials;
+        p.collection.units = units;
+        // The cap the driver may extend to, deliberately far above the
+        // planned pass: the budget must not read this one.
+        p.collection.max_units = 512;
+        p.collection_window = window;
+        // The scanning case, so the collection-volume tests exercise a
+        // run that actually walks summands; the condition itself is
+        // pinned in `only_the_three_summand_pair_table_scan_walks_summands`.
+        p.summands = 3;
+        p.solver = Solver::PairTable;
+        p.descent_summands = Some(2);
+        p.targets = (0..targets)
+            .map(|i| serde_json::from_value(json!({"random_seed": i})).unwrap())
+            .collect();
+        p
+    }
+
+    #[test]
+    fn the_probe_budget_is_the_run_s_own_collection_volume() {
+        let kc = KoblitzCurve::new(0, 19).unwrap();
+        let fb = build_subgroup_orbit_factor_base(&kc, 5, 400).unwrap();
+        let points = fb.points.len() as u64;
+
+        // Exactly what the collect stage will report as summands
+        // scanned: probes times the window each probe walks.
+        let b = probe_budget(&kc, &fb, &params(1_000, 3, Some(64), 8));
+        assert_eq!(b.summands_scanned, 1_000 * 3 * 64);
+
+        // `units` is the planned pass; `max_units` is a cap and must not
+        // enter the estimate, or every run would be priced for its worst
+        // case and the fold would never be chosen.
+        let mut wide = params(1_000, 3, Some(64), 8);
+        wide.collection.max_units = 100_000;
+        assert_eq!(
+            probe_budget(&kc, &fb, &wide).summands_scanned,
+            b.summands_scanned
+        );
+
+        // No window is a full scan: the whole base, once per probe.
+        let full = probe_budget(&kc, &fb, &params(1_000, 3, None, 8));
+        assert_eq!(full.summands_scanned, 1_000 * 3 * points);
+        // And a window wider than the base is the base, not the window.
+        let clamped = probe_budget(&kc, &fb, &params(1_000, 3, Some(1 << 20), 8));
+        assert_eq!(clamped.summands_scanned, full.summands_scanned);
+    }
+
+    #[test]
+    fn disabled_targeted_tail_is_serialization_neutral() {
+        let mut p = params(1_000, 3, Some(64), 1);
+        let collection = serde_json::to_value(&p.collection).unwrap();
+        assert!(collection.get("targeted_tail_trials").is_none());
+        assert!(collection.get("targeted_tail_rounds").is_none());
+        assert!(collection.get("targeted_tail_rank_columns").is_none());
+        assert!(collection.get("targeted_tail_seed").is_none());
+
+        p.collection.targeted_tail_trials = 10_000;
+        p.collection.targeted_tail_rounds = 4;
+        p.collection.targeted_tail_rank_columns = 8;
+        p.collection.targeted_tail_seed ^= 1;
+        let enabled = serde_json::to_value(&p.collection).unwrap();
+        assert_eq!(enabled["targeted_tail_trials"], 10_000);
+        assert_eq!(enabled["targeted_tail_rounds"], 4);
+        assert_eq!(enabled["targeted_tail_rank_columns"], 8);
+        assert!(enabled.get("targeted_tail_seed").is_some());
+    }
+
+    #[test]
+    fn only_the_three_summand_pair_table_scan_walks_summands() {
+        // `CollectionReport::summands_scanned` is `trials x |F|` exactly
+        // when `m == 3` and the strategy is the pair table, and zero
+        // otherwise: no other path tries base points as a third summand.
+        // Pricing a scan that never happens would charge the fold for
+        // hundreds of millions of probes it does not pay and push every
+        // `m = 2` and `m = 4` run onto the compact tier.
+        let kc = KoblitzCurve::new(0, 19).unwrap();
+        let fb = build_subgroup_orbit_factor_base(&kc, 5, 400).unwrap();
+
+        let mut three = params(1_000, 3, Some(64), 8);
+        three.summands = 3;
+        assert_eq!(
+            probe_budget(&kc, &fb, &three).summands_scanned,
+            1_000 * 3 * 64
+        );
+
+        for m in [2u8, 4] {
+            let mut other = params(1_000, 3, Some(64), 8);
+            other.summands = m;
+            assert_eq!(
+                probe_budget(&kc, &fb, &other).summands_scanned,
+                0,
+                "m = {m} does not scan summands"
+            );
+        }
+
+        // Nor does another decomposition oracle, whatever the summands.
+        let mut sat = params(1_000, 3, Some(64), 8);
+        sat.summands = 3;
+        sat.solver = Solver::Sat;
+        assert_eq!(probe_budget(&kc, &fb, &sat).summands_scanned, 0);
+
+        // The descent estimate is unaffected either way: it prices
+        // probes the descent makes, not summands collection walks.
+        assert!(probe_budget(&kc, &fb, &three).descent_probes > 0);
+        let mut two = params(1_000, 3, Some(64), 8);
+        two.summands = 2;
+        assert!(probe_budget(&kc, &fb, &two).descent_probes > 0);
+    }
+
+    #[test]
+    fn the_descent_estimate_is_the_counting_bound_per_target() {
+        let kc = KoblitzCurve::new(0, 19).unwrap();
+        let fb = build_subgroup_orbit_factor_base(&kc, 5, 400).unwrap();
+        let points = fb.points.len() as u128;
+        // N / C(|F| + m - 1, m) with m = 2, the contract's own floor.
+        let reachable = points * (points + 1) / 2;
+        let r: u128 = kc.subgroup_order.to_string().parse().unwrap();
+        let expected = (r / reachable).max(1) as u64;
+
+        for targets in [1usize, 8, 32] {
+            let b = probe_budget(&kc, &fb, &params(1_000, 3, Some(64), targets));
+            assert_eq!(
+                b.descent_probes,
+                expected * targets as u64,
+                "{targets} targets"
+            );
+        }
+    }
+
+    #[test]
+    fn a_run_that_probes_more_is_priced_for_a_cheaper_probe() {
+        // The whole point of wiring this through: the tier is a function
+        // of the probing volume, so two runs on the same base can want
+        // different representations.  A base wide enough for the fold,
+        // probed a little, keeps it; probed a great deal, it does not.
+        let kc = KoblitzCurve::new(0, 19).unwrap();
+        let fb = build_subgroup_orbit_factor_base(&kc, 5, 400).unwrap();
+        let (points, orbits) = (fb.points.len(), fb.signed_orbits.len());
+
+        let light = ProbeBudget {
+            summands_scanned: 0,
+            descent_probes: 0,
+        };
+        let heavy = ProbeBudget {
+            summands_scanned: u32::MAX as u64,
+            descent_probes: 0,
+        };
+        assert!(PairSumTable::fold_is_cheaper(points, kc.n, orbits, light));
+        assert!(!PairSumTable::fold_is_cheaper(points, kc.n, orbits, heavy));
+    }
 }

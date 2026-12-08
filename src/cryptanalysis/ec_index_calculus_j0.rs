@@ -90,7 +90,8 @@
 //!   Semaev-polynomial Gröbner basis cost across curve families.
 
 use crate::cryptanalysis::ec_index_calculus::{
-    find_one_relation, gaussian_eliminate_mod_n, semaev_s3, semaev_s3_in_x3, sqrt_mod_p,
+    factor_base_x_index, find_one_relation_with_index, gaussian_eliminate_mod_n_particular,
+    ic_padd, ic_smul, refresh_ic_ct_flag, semaev_s3, semaev_s3_in_x3, sqrt_mod_p,
     FactorBaseEntry,
 };
 use crate::ecc::curve::CurveParams;
@@ -99,6 +100,7 @@ use crate::ecc::point::Point;
 use crate::utils::{mod_inverse, random::random_scalar};
 use num_bigint::BigUint;
 use num_traits::{One, Zero};
+use rayon::prelude::*;
 use std::collections::HashMap;
 
 // ── j=0 curve detection and ζ extraction ─────────────────────────────
@@ -248,7 +250,7 @@ pub fn build_orbit_factor_base(
                 &curve.p - &y
             };
             let cx = canonical_orbit_x(&x, zeta, &curve.p);
-            if !seen.contains_key(&cx) {
+            if let std::collections::hash_map::Entry::Vacant(slot) = seen.entry(cx.clone()) {
                 let zeta_x = (&x * zeta) % &curve.p;
                 let zeta_sq_x = (&zeta_x * zeta) % &curve.p;
                 let entry = OrbitEntry {
@@ -260,7 +262,7 @@ pub fn build_orbit_factor_base(
                     canonical_x: cx.clone(),
                     orbit_x: [x.clone(), zeta_x, zeta_sq_x],
                 };
-                seen.insert(cx, out.len());
+                slot.insert(out.len());
                 out.push(entry);
             }
         }
@@ -280,6 +282,20 @@ pub struct OrbitRelation {
     pub entries: Vec<(usize, i64)>,
 }
 
+/// Shared orbit-index map: every ζ-shifted abscissa of every factor-base
+/// orbit entry mapped to its orbit index.  Built once per factor base by the
+/// staged driver and reused across relations instead of being rebuilt per
+/// relation call.
+pub fn orbit_index_map(fb: &[OrbitEntry]) -> HashMap<BigUint, usize> {
+    let mut x_to_orbit: HashMap<BigUint, usize> = HashMap::new();
+    for (idx, entry) in fb.iter().enumerate() {
+        for shifted in &entry.orbit_x {
+            x_to_orbit.insert(shifted.clone(), idx);
+        }
+    }
+    x_to_orbit
+}
+
 /// Find a single sieve relation, then expand to 3 ψ-related rows.
 pub fn find_relation_with_psi(
     curve: &CurveParams,
@@ -290,20 +306,29 @@ pub fn find_relation_with_psi(
     lambda: &BigUint,
     max_trials: usize,
 ) -> Option<Vec<OrbitRelation>> {
+    let x_to_orbit = orbit_index_map(fb);
+    find_relation_with_psi_with_index(curve, g, q, fb, zeta, lambda, max_trials, &x_to_orbit)
+}
+
+/// [`find_relation_with_psi`] with a prebuilt [`orbit_index_map`], so
+/// drivers collecting many relations build the map once.
+pub fn find_relation_with_psi_with_index(
+    curve: &CurveParams,
+    g: &Point,
+    q: &Point,
+    fb: &[OrbitEntry],
+    zeta: &FieldElement,
+    lambda: &BigUint,
+    max_trials: usize,
+    x_to_orbit: &HashMap<BigUint, usize>,
+) -> Option<Vec<OrbitRelation>> {
+    refresh_ic_ct_flag();
     let a_fe = curve.a_fe();
     let b_fe = curve.fe(curve.b.clone());
-    let mut x_to_orbit: HashMap<BigUint, usize> = HashMap::new();
-    for (idx, entry) in fb.iter().enumerate() {
-        for shifted in &entry.orbit_x {
-            x_to_orbit.insert(shifted.clone(), idx);
-        }
-    }
     for _ in 0..max_trials {
         let alpha = random_scalar(&curve.n);
         let beta = random_scalar(&curve.n);
-        let ag = g.scalar_mul(&alpha, &a_fe);
-        let bq = q.scalar_mul(&beta, &a_fe);
-        let r = ag.add(&bq, &a_fe);
+        let r = ic_padd(&ic_smul(g, &alpha, &a_fe), &ic_smul(q, &beta, &a_fe), &a_fe);
         let xr = match &r {
             Point::Affine { x, .. } => x.clone(),
             Point::Infinity => continue,
@@ -399,7 +424,7 @@ fn resolve_signs(r: &Point, f_i: &Point, f_j: &Point, a_fe: &FieldElement) -> Op
         for s_j in [1i64, -1i64] {
             let p_i = if s_i > 0 { f_i.clone() } else { f_i.neg() };
             let p_j = if s_j > 0 { f_j.clone() } else { f_j.neg() };
-            let lhs = p_i.add(&p_j, a_fe);
+            let lhs = ic_padd(&p_i, &p_j, a_fe);
             if &lhs == r {
                 return Some((s_i, s_j));
             }
@@ -429,6 +454,7 @@ pub fn j0_index_calculus_dlp(
     extra_relations: usize,
     max_trials_per_relation: usize,
 ) -> Option<BigUint> {
+    refresh_ic_ct_flag();
     if !is_j_invariant_zero(curve) {
         return None;
     }
@@ -466,10 +492,13 @@ pub fn j0_index_calculus_dlp(
         matrix.push(row);
         rhs.push(rel.coef_a.clone() % &curve.n);
     }
-    let solution = gaussian_eliminate_mod_n(&mut matrix, &mut rhs, &curve.n)?;
-    let x = solution[m].clone();
+    let solution = gaussian_eliminate_mod_n_particular(&mut matrix, &mut rhs, &curve.n)?;
+    if !solution.determined[m] {
+        return None;
+    }
+    let x = solution.values[m].clone();
     let a_fe = curve.a_fe();
-    let candidate = g.scalar_mul(&x, &a_fe);
+    let candidate = ic_smul(g, &x, &a_fe);
     if &candidate == q {
         Some(x)
     } else {
@@ -483,6 +512,266 @@ fn signed_mod(v: i64, n: &BigUint) -> BigUint {
     } else {
         n - (BigUint::from((-v) as u64) % n)
     }
+}
+
+// ── Staged (split-timer) end-to-end driver ───────────────────────────
+
+/// Counted twin of [`find_relation_with_psi`]: identical search, but
+/// returns the number of random `(α, β)` trials consumed alongside the
+/// relation batch, so callers can publish trials-per-relation yield.
+pub fn find_relation_with_psi_counted(
+    curve: &CurveParams,
+    g: &Point,
+    q: &Point,
+    fb: &[OrbitEntry],
+    zeta: &FieldElement,
+    lambda: &BigUint,
+    max_trials: usize,
+) -> Option<(Vec<OrbitRelation>, usize)> {
+    let x_to_orbit = orbit_index_map(fb);
+    find_relation_with_psi_counted_with_index(
+        curve,
+        g,
+        q,
+        fb,
+        zeta,
+        lambda,
+        max_trials,
+        &x_to_orbit,
+    )
+}
+
+/// Counted twin of [`find_relation_with_psi_with_index`].
+pub fn find_relation_with_psi_counted_with_index(
+    curve: &CurveParams,
+    g: &Point,
+    q: &Point,
+    fb: &[OrbitEntry],
+    zeta: &FieldElement,
+    lambda: &BigUint,
+    max_trials: usize,
+    x_to_orbit: &HashMap<BigUint, usize>,
+) -> Option<(Vec<OrbitRelation>, usize)> {
+    let a_fe = curve.a_fe();
+    let b_fe = curve.fe(curve.b.clone());
+    for trial in 1..=max_trials {
+        let alpha = random_scalar(&curve.n);
+        let beta = random_scalar(&curve.n);
+        let r = ic_padd(&ic_smul(g, &alpha, &a_fe), &ic_smul(q, &beta, &a_fe), &a_fe);
+        let xr = match &r {
+            Point::Affine { x, .. } => x.clone(),
+            Point::Infinity => continue,
+        };
+        for fb_i in fb {
+            let xi = match &fb_i.point {
+                Point::Affine { x, .. } => x.clone(),
+                Point::Infinity => continue,
+            };
+            let (qa, qb, qc) = semaev_s3_in_x3(&xr, &xi, &a_fe, &b_fe);
+            for x_candidate in solve_quadratic(&qa, &qb, &qc, &curve.p) {
+                let cx = canonical_orbit_x(&x_candidate.value, &zeta.value, &curve.p);
+                let j_idx = match x_to_orbit.get(&cx).copied() {
+                    Some(j) => j,
+                    None => continue,
+                };
+                if let Some((s_i, s_j)) = resolve_signs(&r, &fb_i.point, &fb[j_idx].point, &a_fe) {
+                    let mut entries: Vec<(usize, i64)> = Vec::new();
+                    if fb_i.idx == j_idx {
+                        let combined = s_i + s_j;
+                        if combined != 0 {
+                            entries.push((fb_i.idx, combined));
+                        }
+                    } else {
+                        entries.push((fb_i.idx, s_i));
+                        entries.push((j_idx, s_j));
+                    }
+                    if entries.is_empty() {
+                        continue;
+                    }
+                    let base = OrbitRelation {
+                        coef_a: alpha.clone(),
+                        coef_b: beta.clone(),
+                        entries: entries.clone(),
+                    };
+                    let mut batch = vec![base];
+                    let mut a_cur = alpha.clone();
+                    let mut b_cur = beta.clone();
+                    for _ in 0..2 {
+                        a_cur = (&a_cur * lambda) % &curve.n;
+                        b_cur = (&b_cur * lambda) % &curve.n;
+                        batch.push(OrbitRelation {
+                            coef_a: a_cur.clone(),
+                            coef_b: b_cur.clone(),
+                            entries: entries.clone(),
+                        });
+                    }
+                    return Some((batch, trial));
+                }
+            }
+        }
+    }
+    None
+}
+
+/// Split-stage timing report for the j=0 orbit-reduced IC pipeline.
+///
+/// Every field is wall-clock milliseconds measured inside
+/// [`j0_index_calculus_dlp_staged`]; the relation counters let callers
+/// publish a trials-per-relation yield curve (relation yield stage
+/// evidence) from the same run.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct J0IcStageReport {
+    pub factor_base_ms: f64,
+    pub relations_ms: f64,
+    pub linear_algebra_ms: f64,
+    pub verify_ms: f64,
+    pub total_ms: f64,
+    pub orbit_count: usize,
+    pub relations_collected: usize,
+    pub relation_attempts_exhausted: usize,
+    pub trials_total: usize,
+    pub trials_per_relation_min: usize,
+    pub trials_per_relation_median: f64,
+    pub trials_per_relation_max: usize,
+}
+
+/// Staged twin of [`j0_index_calculus_dlp`]: same mathematics and the
+/// same raw-relation counting policy, but each stage is timed
+/// separately (factor base → relations → linear algebra → verify) and
+/// the relation-search trials are counted.
+///
+/// `max_relation_attempts` bounds how many `max_trials_per_relation`
+/// search calls a single raw relation may consume before the whole solve
+/// gives up (`None`); the single-attempt original returns `None`
+/// immediately where this one retries.
+pub fn j0_index_calculus_dlp_staged(
+    curve: &CurveParams,
+    g: &Point,
+    q: &Point,
+    target_orbits: usize,
+    extra_relations: usize,
+    max_trials_per_relation: usize,
+    max_relation_attempts: usize,
+) -> Option<(BigUint, J0IcStageReport)> {
+    refresh_ic_ct_flag();
+    use std::time::Instant;
+    let total_started = Instant::now();
+    if !is_j_invariant_zero(curve) {
+        return None;
+    }
+    let zeta_val = cube_root_of_unity(&curve.p)?;
+    let zeta = curve.fe(zeta_val.clone());
+    let lambda = psi_eigenvalue(curve, &zeta)?;
+
+    let fb_started = Instant::now();
+    let fb = build_orbit_factor_base(curve, &zeta_val, target_orbits);
+    let factor_base_ms = fb_started.elapsed().as_secs_f64() * 1e3;
+    if fb.is_empty() {
+        return None;
+    }
+    let m = fb.len();
+    let target_raw_relations = m + extra_relations;
+    let x_to_orbit = orbit_index_map(&fb);
+
+    let relations_started = Instant::now();
+    let mut raw_relations: Vec<OrbitRelation> = Vec::with_capacity(target_raw_relations);
+    let mut attempts_exhausted = 0usize;
+    let mut trials_per_relation: Vec<usize> = Vec::with_capacity(target_raw_relations);
+    let mut trials_total = 0usize;
+    // Relation searches are independent given the factor base, so they run
+    // in parallel (rayon) with results kept in index order: the relation
+    // sequence, the per-relation trial counts and the `attempts_exhausted`
+    // accounting are exactly those of the sequential loop this replaces.
+    // `RAYON_NUM_THREADS=1` reproduces the sequential behaviour.
+    let found: Vec<Option<(Vec<OrbitRelation>, usize, usize)>> = (0..target_raw_relations)
+        .into_par_iter()
+        .map(|_| {
+            for (exhausted, _) in (0..max_relation_attempts).enumerate() {
+                if let Some((batch, trials)) = find_relation_with_psi_counted_with_index(
+                    curve,
+                    g,
+                    q,
+                    &fb,
+                    &zeta,
+                    &lambda,
+                    max_trials_per_relation,
+                    &x_to_orbit,
+                ) {
+                    return Some((batch, trials, exhausted));
+                }
+            }
+            None
+        })
+        .collect();
+    for result in found {
+        let (batch, trials, exhausted_before) = result?;
+        attempts_exhausted += exhausted_before;
+        trials_total += trials;
+        trials_per_relation.push(trials);
+        if let Some(first) = batch.into_iter().next() {
+            raw_relations.push(first);
+        }
+    }
+    if raw_relations.len() != target_raw_relations {
+        return None;
+    }
+    let relations_ms = relations_started.elapsed().as_secs_f64() * 1e3;
+
+    let rows = raw_relations;
+    let mut matrix: Vec<Vec<BigUint>> = Vec::with_capacity(rows.len());
+    let mut rhs: Vec<BigUint> = Vec::with_capacity(rows.len());
+    for rel in &rows {
+        let mut row = vec![BigUint::zero(); m + 1];
+        for &(j, mult) in &rel.entries {
+            let val = signed_mod(mult, &curve.n);
+            row[j] = (&row[j] + &val) % &curve.n;
+        }
+        let neg_b = (&curve.n - &(&rel.coef_b % &curve.n)) % &curve.n;
+        row[m] = neg_b;
+        matrix.push(row);
+        rhs.push(rel.coef_a.clone() % &curve.n);
+    }
+    let la_started = Instant::now();
+    let solution = gaussian_eliminate_mod_n_particular(&mut matrix, &mut rhs, &curve.n)?;
+    if !solution.determined[m] {
+        return None;
+    }
+    let linear_algebra_ms = la_started.elapsed().as_secs_f64() * 1e3;
+    let x = solution.values[m].clone();
+
+    let verify_started = Instant::now();
+    let a_fe = curve.a_fe();
+    let candidate = ic_smul(g, &x, &a_fe);
+    let verified = &candidate == q;
+    let verify_ms = verify_started.elapsed().as_secs_f64() * 1e3;
+    if !verified {
+        return None;
+    }
+    let mut sorted_trials = trials_per_relation.clone();
+    sorted_trials.sort_unstable();
+    let median = if sorted_trials.is_empty() {
+        0.0
+    } else if sorted_trials.len() % 2 == 1 {
+        sorted_trials[sorted_trials.len() / 2] as f64
+    } else {
+        (sorted_trials[sorted_trials.len() / 2 - 1] + sorted_trials[sorted_trials.len() / 2]) as f64
+            / 2.0
+    };
+    let report = J0IcStageReport {
+        factor_base_ms,
+        relations_ms,
+        linear_algebra_ms,
+        verify_ms,
+        total_ms: total_started.elapsed().as_secs_f64() * 1e3,
+        orbit_count: m,
+        relations_collected: rows.len(),
+        relation_attempts_exhausted: attempts_exhausted,
+        trials_total,
+        trials_per_relation_min: sorted_trials.first().copied().unwrap_or(0),
+        trials_per_relation_median: median,
+        trials_per_relation_max: sorted_trials.last().copied().unwrap_or(0),
+    };
+    Some((x, report))
 }
 
 // ── Eisenstein-smooth factor base for j=0 IC ─────────────────────────
@@ -611,9 +900,11 @@ pub fn eisenstein_smooth_ic_dlp(
     }
     let m = fb.len();
     let target = m + extra_relations;
+    let x_to_idx = factor_base_x_index(&fb);
     let mut relations = Vec::with_capacity(target);
     while relations.len() < target {
-        let rel = find_one_relation(curve, g, q, &fb, max_trials_per_relation)?;
+        let rel =
+            find_one_relation_with_index(curve, g, q, &fb, &x_to_idx, max_trials_per_relation)?;
         relations.push(rel);
     }
     let mut matrix: Vec<Vec<BigUint>> = Vec::with_capacity(relations.len());
@@ -629,10 +920,13 @@ pub fn eisenstein_smooth_ic_dlp(
         matrix.push(row);
         rhs.push(rel.coef_a.clone() % &curve.n);
     }
-    let solution = gaussian_eliminate_mod_n(&mut matrix, &mut rhs, &curve.n)?;
-    let x = solution[m].clone();
+    let solution = gaussian_eliminate_mod_n_particular(&mut matrix, &mut rhs, &curve.n)?;
+    if !solution.determined[m] {
+        return None;
+    }
+    let x = solution.values[m].clone();
     let a_fe = curve.a_fe();
-    let candidate = g.scalar_mul(&x, &a_fe);
+    let candidate = ic_smul(g, &x, &a_fe);
     if &candidate == q {
         Some(x)
     } else {
@@ -645,6 +939,38 @@ pub fn eisenstein_smooth_ic_dlp(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Staged twin recovers the same log as the plain j=0 driver and
+    /// reports split stage timers with counted trials.
+    #[test]
+    fn staged_dlp_recovers_and_splits_stages() {
+        let curve = j0_curve();
+        let a_fe = curve.a_fe();
+        let g = curve.generator();
+        let q = g.scalar_mul(&num_bigint::BigUint::from(123u32), &a_fe);
+        // Two extra random rows need not complete the relation rank. This
+        // checks stage accounting on a public fixture, with enough redundant
+        // rows that ordinary rank variance does not dominate the test.
+        let extra_relations = 32;
+        let plain = j0_index_calculus_dlp(&curve, &g, &q, 6, extra_relations, 5000);
+        let staged = j0_index_calculus_dlp_staged(&curve, &g, &q, 6, extra_relations, 5000, 64);
+        let (staged_x, report) = staged.expect("staged j0 public fixture succeeds");
+        let plain_x = plain.expect("plain j0 public fixture succeeds");
+        assert_eq!(staged_x, plain_x);
+        assert_eq!(g.scalar_mul(&staged_x, &a_fe), q);
+        assert!(report.orbit_count > 0);
+        assert_eq!(
+            report.relations_collected,
+            report.orbit_count + extra_relations
+        );
+        assert!(report.factor_base_ms >= 0.0);
+        assert!(report.relations_ms >= 0.0);
+        assert!(report.linear_algebra_ms >= 0.0);
+        assert!(report.verify_ms >= 0.0);
+        assert!(report.total_ms >= report.relations_ms);
+        assert!(report.trials_total >= report.relations_collected);
+        assert!(report.relation_attempts_exhausted == 0);
+    }
 
     /// Toy j=0 curve `y² = x³ + 2 (mod 211)`, prime order 199.
     fn j0_curve() -> CurveParams {

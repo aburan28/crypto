@@ -1,0 +1,374 @@
+﻿2026-11-30T18:53:04.1891632Z Current runner version: '2.338.2'
+2026-11-30T18:53:04.1914062Z ##[group]Runner Image Provisioner
+2026-11-30T18:53:04.1914874Z Hosted Compute Agent
+2026-11-30T18:53:04.1915412Z Version: 20261111.635
+2026-11-30T18:53:04.1915942Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-11-30T18:53:04.1916606Z Build Date: 2026-11-11T01:49:01Z
+2026-11-30T18:53:04.1917183Z Worker ID: {9a3686da-9aa1-4003-a76a-0f146cff9f4a}
+2026-11-30T18:53:04.1917860Z Region: westus2
+2026-11-30T18:53:04.1918360Z Cloud: Azure
+2026-11-30T18:53:04.1918811Z ##[endgroup]
+2026-11-30T18:53:04.1920091Z ##[group]Operating System
+2026-11-30T18:53:04.1920616Z Ubuntu
+2026-11-30T18:53:04.1921101Z 24.04.5
+2026-11-30T18:53:04.1921593Z LTS
+2026-11-30T18:53:04.1922045Z ##[endgroup]
+2026-11-30T18:53:04.1922568Z ##[group]Runner Image
+2026-11-30T18:53:04.1923295Z Image: ubuntu-24.04
+2026-11-30T18:53:04.1923806Z Version: 20261122.23.1
+2026-11-30T18:53:04.1924886Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261122.23/images/ubuntu/Ubuntu2404-Readme.md
+2026-11-30T18:53:04.1926159Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261122.23
+2026-11-30T18:53:04.1926989Z ##[endgroup]
+2026-11-30T18:53:04.1927984Z ##[group]GITHUB_TOKEN Permissions
+2026-11-30T18:53:04.1929835Z Contents: read
+2026-11-30T18:53:04.1930389Z Metadata: read
+2026-11-30T18:53:04.1930886Z ##[endgroup]
+2026-11-30T18:53:04.1932708Z Secret source: Actions
+2026-11-30T18:53:04.1933789Z Cache mode: write
+2026-11-30T18:53:04.1934668Z Prepare workflow directory
+2026-11-30T18:53:04.2286977Z Prepare all required actions
+2026-11-30T18:53:04.2335917Z Getting action download info
+2026-11-30T18:53:04.5561366Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-11-30T18:53:05.0652886Z Complete job name: artifacts
+2026-11-30T18:53:05.1282363Z ##[group]Run sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc \
+2026-11-30T18:53:05.1283357Z [36;1msudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc \[0m
+2026-11-30T18:53:05.1284063Z [36;1m  /usr/local/.ghcup /opt/hostedtoolcache/CodeQL[0m
+2026-11-30T18:53:05.1325592Z shell: /usr/bin/bash -e {0}
+2026-11-30T18:53:05.1326227Z env:
+2026-11-30T18:53:05.1326574Z   GIT_AUTHOR_NAME: ci
+2026-11-30T18:53:05.1326974Z   GIT_AUTHOR_EMAIL: ci@example.invalid
+2026-11-30T18:53:05.1327416Z   GIT_COMMITTER_NAME: ci
+2026-11-30T18:53:05.1327833Z   GIT_COMMITTER_EMAIL: ci@example.invalid
+2026-11-30T18:53:05.1328280Z ##[endgroup]
+2026-11-30T18:55:15.3130273Z ##[group]Run actions/checkout@v4
+2026-11-30T18:55:15.3130573Z with:
+2026-11-30T18:55:15.3130784Z   fetch-depth: 2
+2026-11-30T18:55:15.3130999Z   filter: blob:none
+2026-11-30T18:55:15.3131226Z   repository: isogeny-labs/crypto
+2026-11-30T18:55:15.3133590Z   token: ***
+2026-11-30T18:55:15.3133808Z   ssh-strict: true
+2026-11-30T18:55:15.3134020Z   ssh-user: git
+2026-11-30T18:55:15.3134235Z   persist-credentials: true
+2026-11-30T18:55:15.3134469Z   clean: true
+2026-11-30T18:55:15.3134681Z   sparse-checkout-cone-mode: true
+2026-11-30T18:55:15.3134947Z   fetch-tags: false
+2026-11-30T18:55:15.3135157Z   show-progress: true
+2026-11-30T18:55:15.3135365Z   lfs: false
+2026-11-30T18:55:15.3135563Z   submodules: false
+2026-11-30T18:55:15.3135800Z   set-safe-directory: true
+2026-11-30T18:55:15.3136044Z   allow-unsafe-pr-checkout: false
+2026-11-30T18:55:15.3136286Z env:
+2026-11-30T18:55:15.3136482Z   GIT_AUTHOR_NAME: ci
+2026-11-30T18:55:15.3136715Z   GIT_AUTHOR_EMAIL: ci@example.invalid
+2026-11-30T18:55:15.3136998Z   GIT_COMMITTER_NAME: ci
+2026-11-30T18:55:15.3137235Z   GIT_COMMITTER_EMAIL: ci@example.invalid
+2026-11-30T18:55:15.3137487Z ##[endgroup]
+2026-11-30T18:55:15.7044420Z Syncing repository: isogeny-labs/crypto
+2026-11-30T18:55:15.7045552Z ##[group]Getting Git version info
+2026-11-30T18:55:15.7045986Z Working directory is '/home/runner/work/crypto/crypto'
+2026-11-30T18:55:15.7046623Z [command]/usr/bin/git version
+2026-11-30T18:55:15.7101613Z git version 2.56.1
+2026-11-30T18:55:15.7118816Z ##[endgroup]
+2026-11-30T18:55:15.7131532Z Temporarily overriding HOME='/home/runner/work/_temp/e0122278-8ccf-4460-8dd8-747e22dc65e8' before making global git config changes
+2026-11-30T18:55:15.7132673Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-30T18:55:15.7136126Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/crypto/crypto
+2026-11-30T18:55:15.7178010Z Deleting the contents of '/home/runner/work/crypto/crypto'
+2026-11-30T18:55:15.7181278Z ##[group]Initializing the repository
+2026-11-30T18:55:15.7185100Z [command]/usr/bin/git init /home/runner/work/crypto/crypto
+2026-11-30T18:55:15.8061824Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-11-30T18:55:15.8062414Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-11-30T18:55:15.8062860Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-11-30T18:55:15.8063364Z hint: call:
+2026-11-30T18:55:15.8063533Z hint:
+2026-11-30T18:55:15.8063824Z hint: 	git config --global init.defaultBranch <name>
+2026-11-30T18:55:15.8064092Z hint:
+2026-11-30T18:55:15.8064341Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-11-30T18:55:15.8064758Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-11-30T18:55:15.8065056Z hint:
+2026-11-30T18:55:15.8065224Z hint: 	git branch -m <name>
+2026-11-30T18:55:15.8065415Z hint:
+2026-11-30T18:55:15.8065681Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-11-30T18:55:15.8070633Z Initialized empty Git repository in /home/runner/work/crypto/crypto/.git/
+2026-11-30T18:55:15.8082396Z [command]/usr/bin/git remote add origin https://github.com/isogeny-labs/crypto
+2026-11-30T18:55:15.8137140Z ##[endgroup]
+2026-11-30T18:55:15.8140687Z ##[group]Disabling automatic garbage collection
+2026-11-30T18:55:15.8141020Z [command]/usr/bin/git config --local gc.auto 0
+2026-11-30T18:55:15.8176848Z ##[endgroup]
+2026-11-30T18:55:15.8177308Z ##[group]Setting up auth
+2026-11-30T18:55:15.8182590Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T18:55:15.8221183Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T18:55:16.0578294Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T18:55:16.0615272Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T18:55:16.0819571Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T18:55:16.0856290Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T18:55:16.1059158Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-11-30T18:55:16.1101170Z ##[endgroup]
+2026-11-30T18:55:16.1101578Z ##[group]Fetching the repository
+2026-11-30T18:55:16.1111855Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --filter=blob:none --depth=2 origin +cc0fb27dd0a03a9e75ba949007511710e9ee1e73:refs/remotes/pull/6109/merge
+2026-11-30T18:55:21.7518437Z From https://github.com/isogeny-labs/crypto
+2026-11-30T18:55:21.7519361Z  * [new ref]           cc0fb27dd0a03a9e75ba949007511710e9ee1e73 -> pull/6109/merge
+2026-11-30T18:55:21.7523964Z ##[endgroup]
+2026-11-30T18:55:21.7524603Z ##[group]Determining the checkout info
+2026-11-30T18:55:21.7526731Z ##[endgroup]
+2026-11-30T18:55:21.7534479Z [command]/usr/bin/git sparse-checkout disable
+2026-11-30T18:55:21.7604042Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-11-30T18:55:21.7633055Z ##[group]Checking out the ref
+2026-11-30T18:55:21.7636511Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/6109/merge
+2026-11-30T18:59:42.0773900Z Updating files:   0% (1/512018)
+2026-11-30T18:59:43.0795354Z Updating files:   0% (320/512018)
+2026-11-30T18:59:43.1857109Z Updating files:   0% (4652/512018)
+2026-11-30T18:59:44.0828480Z Updating files:   1% (5121/512018)
+2026-11-30T18:59:44.0831574Z Updating files:   1% (10237/512018)
+2026-11-30T18:59:45.3183340Z Updating files:   2% (10241/512018)
+2026-11-30T18:59:45.7244860Z Updating files:   2% (14012/512018)
+2026-11-30T18:59:46.0773674Z Updating files:   3% (15361/512018)
+2026-11-30T18:59:46.1457512Z Updating files:   3% (19819/512018)
+2026-11-30T18:59:46.4448666Z Updating files:   4% (20481/512018)
+2026-11-30T18:59:46.8344278Z Updating files:   5% (25601/512018)
+2026-11-30T18:59:47.0772705Z Updating files:   6% (30722/512018)
+2026-11-30T18:59:47.0814873Z Updating files:   6% (35760/512018)
+2026-11-30T18:59:47.3854188Z Updating files:   7% (35842/512018)
+2026-11-30T18:59:47.7165687Z Updating files:   8% (40962/512018)
+2026-11-30T18:59:47.9773437Z Updating files:   9% (46082/512018)
+2026-11-30T18:59:48.0773766Z Updating files:  10% (51202/512018)
+2026-11-30T18:59:48.2047589Z Updating files:  10% (53239/512018)
+2026-11-30T18:59:48.5032512Z Updating files:  11% (56322/512018)
+2026-11-30T18:59:48.7701132Z Updating files:  12% (61443/512018)
+2026-11-30T18:59:49.0775593Z Updating files:  13% (66563/512018)
+2026-11-30T18:59:49.5941164Z Updating files:  13% (71317/512018)
+2026-11-30T18:59:49.9136550Z Updating files:  14% (71683/512018)
+2026-11-30T18:59:50.0976514Z Updating files:  15% (76803/512018)
+2026-11-30T18:59:50.4523269Z Updating files:  15% (77488/512018)
+2026-11-30T18:59:50.8817743Z Updating files:  16% (81923/512018)
+2026-11-30T18:59:51.0773723Z Updating files:  17% (87044/512018)
+2026-11-30T18:59:51.1821005Z Updating files:  17% (90596/512018)
+2026-11-30T18:59:51.5835582Z Updating files:  18% (92164/512018)
+2026-11-30T18:59:52.6607256Z Updating files:  19% (97284/512018)
+2026-11-30T18:59:52.6718215Z Updating files:  19% (102229/512018)
+2026-11-30T18:59:52.9832798Z Updating files:  20% (102404/512018)
+2026-11-30T18:59:53.0773029Z Updating files:  21% (107524/512018)
+2026-11-30T18:59:53.2724537Z Updating files:  21% (109330/512018)
+2026-11-30T18:59:53.5816458Z Updating files:  22% (112644/512018)
+2026-11-30T18:59:53.8275437Z Updating files:  23% (117765/512018)
+2026-11-30T18:59:54.3696670Z Updating files:  24% (122885/512018)
+2026-11-30T18:59:54.4222144Z Updating files:  24% (126762/512018)
+2026-11-30T18:59:54.7612125Z Updating files:  25% (128005/512018)
+2026-11-30T18:59:55.0773201Z Updating files:  26% (133125/512018)
+2026-11-30T18:59:55.1181869Z Updating files:  26% (137565/512018)
+2026-11-30T18:59:55.7708928Z Updating files:  27% (138245/512018)
+2026-11-30T18:59:56.0773698Z Updating files:  28% (143366/512018)
+2026-11-30T18:59:56.4984529Z Updating files:  28% (147435/512018)
+2026-11-30T18:59:56.7519958Z Updating files:  29% (148486/512018)
+2026-11-30T18:59:57.1898636Z Updating files:  30% (153606/512018)
+2026-11-30T18:59:57.4124099Z Updating files:  30% (154249/512018)
+2026-11-30T18:59:57.7688323Z Updating files:  31% (158726/512018)
+2026-11-30T18:59:58.0774377Z Updating files:  32% (163846/512018)
+2026-11-30T18:59:58.1482811Z Updating files:  32% (168009/512018)
+2026-11-30T18:59:58.3973313Z Updating files:  33% (168966/512018)
+2026-11-30T18:59:58.6798743Z Updating files:  34% (174087/512018)
+2026-11-30T18:59:59.0773042Z Updating files:  35% (179207/512018)
+2026-11-30T18:59:59.1299736Z Updating files:  35% (183502/512018)
+2026-11-30T18:59:59.3916128Z Updating files:  36% (184327/512018)
+2026-11-30T18:59:59.8044026Z Updating files:  37% (189447/512018)
+2026-11-30T19:00:00.0830150Z Updating files:  38% (194567/512018)
+2026-11-30T19:00:00.8425489Z Updating files:  38% (198302/512018)
+2026-11-30T19:00:01.0866373Z Updating files:  39% (199688/512018)
+2026-11-30T19:00:01.8052251Z Updating files:  39% (200858/512018)
+2026-11-30T19:00:02.0272949Z Updating files:  40% (204808/512018)
+2026-11-30T19:00:02.0772631Z Updating files:  41% (209928/512018)
+2026-11-30T19:00:02.2498472Z Updating files:  41% (211100/512018)
+2026-11-30T19:00:02.4645358Z Updating files:  42% (215048/512018)
+2026-11-30T19:00:02.8000128Z Updating files:  43% (220168/512018)
+2026-11-30T19:00:03.4905619Z Updating files:  44% (225288/512018)
+2026-11-30T19:00:03.5496524Z Updating files:  44% (229115/512018)
+2026-11-30T19:00:03.8294032Z Updating files:  45% (230409/512018)
+2026-11-30T19:00:04.0298479Z Updating files:  46% (235529/512018)
+2026-11-30T19:00:04.0775669Z Updating files:  47% (240649/512018)
+2026-11-30T19:00:04.9084337Z Updating files:  47% (241263/512018)
+2026-11-30T19:00:05.0772648Z Updating files:  48% (245769/512018)
+2026-11-30T19:00:05.1870592Z Updating files:  48% (248968/512018)
+2026-11-30T19:00:05.5475585Z Updating files:  49% (250889/512018)
+2026-11-30T19:00:06.0772850Z Updating files:  50% (256009/512018)
+2026-11-30T19:00:06.1124919Z Updating files:  50% (260278/512018)
+2026-11-30T19:00:06.3360571Z Updating files:  51% (261130/512018)
+2026-11-30T19:00:06.6050781Z Updating files:  52% (266250/512018)
+2026-11-30T19:00:07.0785108Z Updating files:  53% (271370/512018)
+2026-11-30T19:00:07.0874853Z Updating files:  53% (276305/512018)
+2026-11-30T19:00:07.4581952Z Updating files:  54% (276490/512018)
+2026-11-30T19:00:08.0034113Z Updating files:  55% (281610/512018)
+2026-11-30T19:00:08.0772785Z Updating files:  56% (286731/512018)
+2026-11-30T19:00:08.3883481Z Updating files:  56% (288122/512018)
+2026-11-30T19:00:08.9842265Z Updating files:  57% (291851/512018)
+2026-11-30T19:00:09.0774346Z Updating files:  58% (296971/512018)
+2026-11-30T19:00:10.0907210Z Updating files:  58% (298405/512018)
+2026-11-30T19:00:10.9300924Z Updating files:  58% (300861/512018)
+2026-11-30T19:00:11.0772773Z Updating files:  59% (302091/512018)
+2026-11-30T19:00:11.5687925Z Updating files:  59% (303648/512018)
+2026-11-30T19:00:12.0776781Z Updating files:  60% (307211/512018)
+2026-11-30T19:00:12.2281485Z Updating files:  60% (309135/512018)
+2026-11-30T19:00:12.5224362Z Updating files:  61% (312331/512018)
+2026-11-30T19:00:12.9871724Z Updating files:  62% (317452/512018)
+2026-11-30T19:00:13.0772873Z Updating files:  63% (322572/512018)
+2026-11-30T19:00:13.3475069Z Updating files:  63% (324628/512018)
+2026-11-30T19:00:14.0829996Z Updating files:  64% (327692/512018)
+2026-11-30T19:00:14.0984367Z Updating files:  64% (332655/512018)
+2026-11-30T19:00:14.5464152Z Updating files:  65% (332812/512018)
+2026-11-30T19:00:15.0907476Z Updating files:  66% (337932/512018)
+2026-11-30T19:00:15.3489216Z Updating files:  66% (340585/512018)
+2026-11-30T19:00:16.0807599Z Updating files:  67% (343053/512018)
+2026-11-30T19:00:16.6164387Z Updating files:  67% (346016/512018)
+2026-11-30T19:00:17.0856612Z Updating files:  68% (348173/512018)
+2026-11-30T19:00:17.3605343Z Updating files:  68% (351225/512018)
+2026-11-30T19:00:17.9921074Z Updating files:  69% (353293/512018)
+2026-11-30T19:00:18.0773280Z Updating files:  70% (358413/512018)
+2026-11-30T19:00:18.2229635Z Updating files:  70% (360212/512018)
+2026-11-30T19:00:18.4949843Z Updating files:  71% (363533/512018)
+2026-11-30T19:00:19.0824416Z Updating files:  72% (368653/512018)
+2026-11-30T19:00:19.1728868Z Updating files:  72% (371772/512018)
+2026-11-30T19:00:19.3797522Z Updating files:  73% (373774/512018)
+2026-11-30T19:00:19.6162233Z Updating files:  74% (378894/512018)
+2026-11-30T19:00:20.3219432Z Updating files:  75% (384014/512018)
+2026-11-30T19:00:20.5870956Z Updating files:  75% (385313/512018)
+2026-11-30T19:00:21.0439835Z Updating files:  76% (389134/512018)
+2026-11-30T19:00:21.0772062Z Updating files:  77% (394254/512018)
+2026-11-30T19:00:22.4239286Z Updating files:  77% (394762/512018)
+2026-11-30T19:00:23.4708252Z Updating files:  77% (397609/512018)
+2026-11-30T19:00:24.5267648Z Updating files:  77% (397628/512018)
+2026-11-30T19:00:25.3088564Z Updating files:  77% (397667/512018)
+2026-11-30T19:00:25.6477187Z Updating files:  77% (397695/512018)
+2026-11-30T19:00:26.1336476Z Updating files:  78% (399375/512018)
+2026-11-30T19:00:26.3656332Z Updating files:  78% (400395/512018)
+2026-11-30T19:00:26.6282850Z Updating files:  79% (404495/512018)
+2026-11-30T19:00:27.1078716Z Updating files:  80% (409615/512018)
+2026-11-30T19:00:27.2106060Z Updating files:  80% (412968/512018)
+2026-11-30T19:00:27.6697656Z Updating files:  81% (414735/512018)
+2026-11-30T19:00:27.9399610Z Updating files:  82% (419855/512018)
+2026-11-30T19:00:28.1108347Z Updating files:  83% (424975/512018)
+2026-11-30T19:00:28.4214317Z Updating files:  83% (426708/512018)
+2026-11-30T19:00:29.0773498Z Updating files:  84% (430096/512018)
+2026-11-30T19:00:29.1118851Z Updating files:  84% (434699/512018)
+2026-11-30T19:00:30.0806875Z Updating files:  85% (435216/512018)
+2026-11-30T19:00:30.1384076Z Updating files:  85% (439399/512018)
+2026-11-30T19:00:30.8642407Z Updating files:  86% (440336/512018)
+2026-11-30T19:00:31.1345722Z Updating files:  87% (445456/512018)
+2026-11-30T19:00:32.0898184Z Updating files:  87% (446591/512018)
+2026-11-30T19:00:33.1290799Z Updating files:  87% (447895/512018)
+2026-11-30T19:00:33.7978141Z Updating files:  87% (450151/512018)
+2026-11-30T19:00:34.0796554Z Updating files:  88% (450576/512018)
+2026-11-30T19:00:34.6541990Z Updating files:  88% (452478/512018)
+2026-11-30T19:00:34.8606855Z Updating files:  89% (455697/512018)
+2026-11-30T19:00:35.3836554Z Updating files:  90% (460817/512018)
+2026-11-30T19:00:35.6758473Z Updating files:  90% (462416/512018)
+2026-11-30T19:00:36.0848937Z Updating files:  91% (465937/512018)
+2026-11-30T19:00:36.5634084Z Updating files:  91% (468746/512018)
+2026-11-30T19:00:36.7744043Z Updating files:  92% (471057/512018)
+2026-11-30T19:00:37.0774516Z Updating files:  93% (476177/512018)
+2026-11-30T19:00:37.1177924Z Updating files:  93% (480747/512018)
+2026-11-30T19:00:38.1558820Z Updating files:  94% (481297/512018)
+2026-11-30T19:00:38.5812220Z Updating files:  94% (484606/512018)
+2026-11-30T19:00:39.0857539Z Updating files:  95% (486418/512018)
+2026-11-30T19:00:39.3751932Z Updating files:  95% (489801/512018)
+2026-11-30T19:00:39.8315552Z Updating files:  96% (491538/512018)
+2026-11-30T19:00:40.0818330Z Updating files:  97% (496658/512018)
+2026-11-30T19:00:40.2797074Z Updating files:  97% (498782/512018)
+2026-11-30T19:00:41.0774896Z Updating files:  98% (501778/512018)
+2026-11-30T19:00:41.1108193Z Updating files:  98% (506657/512018)
+2026-11-30T19:00:42.0930368Z Updating files:  99% (506898/512018)
+2026-11-30T19:00:42.1110995Z Updating files:  99% (512009/512018)
+2026-11-30T19:00:42.1112204Z Updating files: 100% (512018/512018)
+2026-11-30T19:00:42.1112541Z Updating files: 100% (512018/512018), done.
+2026-11-30T19:00:43.2657266Z Note: switching to 'refs/remotes/pull/6109/merge'.
+2026-11-30T19:00:43.2657514Z 
+2026-11-30T19:00:43.2657677Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-11-30T19:00:43.2658048Z changes and commit them, and you can discard any commits you make in this
+2026-11-30T19:00:43.2658401Z state without impacting any branches by switching back to a branch.
+2026-11-30T19:00:43.2658633Z 
+2026-11-30T19:00:43.2658784Z If you want to create a new branch to retain commits you create, you may
+2026-11-30T19:00:43.2659127Z do so (now or later) by using -c with the switch command. Example:
+2026-11-30T19:00:43.2659424Z 
+2026-11-30T19:00:43.2659522Z   git switch -c <new-branch-name>
+2026-11-30T19:00:43.2659661Z 
+2026-11-30T19:00:43.2659742Z Or undo this operation with:
+2026-11-30T19:00:43.2659868Z 
+2026-11-30T19:00:43.2659937Z   git switch -
+2026-11-30T19:00:43.2660049Z 
+2026-11-30T19:00:43.2660210Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-11-30T19:00:43.2660442Z 
+2026-11-30T19:00:43.2660719Z HEAD is now at cc0fb27dd0 Merge d4c17ac0a92fd51c3f5eaf9209b575440521b2e7 into c8c1a3cb68e2930bfbd2eb69136fdb829971ee2a
+2026-11-30T19:00:43.3115730Z ##[endgroup]
+2026-11-30T19:00:43.3164348Z [command]/usr/bin/git log -1 --format=%H
+2026-11-30T19:00:43.3199661Z cc0fb27dd0a03a9e75ba949007511710e9ee1e73
+2026-11-30T19:00:43.3357326Z ##[group]Run python3 -m unittest tools/artifacts/test_artifacts.py
+2026-11-30T19:00:43.3357878Z [36;1mpython3 -m unittest tools/artifacts/test_artifacts.py[0m
+2026-11-30T19:00:43.3395724Z shell: /usr/bin/bash -e {0}
+2026-11-30T19:00:43.3395931Z env:
+2026-11-30T19:00:43.3396093Z   GIT_AUTHOR_NAME: ci
+2026-11-30T19:00:43.3396285Z   GIT_AUTHOR_EMAIL: ci@example.invalid
+2026-11-30T19:00:43.3396499Z   GIT_COMMITTER_NAME: ci
+2026-11-30T19:00:43.3396695Z   GIT_COMMITTER_EMAIL: ci@example.invalid
+2026-11-30T19:00:43.3396910Z ##[endgroup]
+2026-11-30T19:00:43.5533815Z .artifacts: sha256/06/0682c5f2076f099c34cfdd15a9e063849ed437a49677e6fcc5b4198c76575be5: source changed before publication; refused
+2026-11-30T19:00:56.0584602Z ...............................................artifacts: not a sha256 digest: '../../etc/passwd'
+2026-11-30T19:01:11.1117844Z .....................
+2026-11-30T19:01:11.1118158Z ----------------------------------------------------------------------
+2026-11-30T19:01:11.1118736Z Ran 69 tests in 27.588s
+2026-11-30T19:01:11.1118913Z 
+2026-11-30T19:01:11.1119027Z OK
+2026-11-30T19:01:11.1303087Z ##[group]Run python3 -B .github/scripts/test_artifact_prefetch.py -v
+2026-11-30T19:01:11.1303686Z [36;1mpython3 -B .github/scripts/test_artifact_prefetch.py -v[0m
+2026-11-30T19:01:11.1340349Z shell: /usr/bin/bash -e {0}
+2026-11-30T19:01:11.1340550Z env:
+2026-11-30T19:01:11.1340704Z   GIT_AUTHOR_NAME: ci
+2026-11-30T19:01:11.1340891Z   GIT_AUTHOR_EMAIL: ci@example.invalid
+2026-11-30T19:01:11.1341100Z   GIT_COMMITTER_NAME: ci
+2026-11-30T19:01:11.1341290Z   GIT_COMMITTER_EMAIL: ci@example.invalid
+2026-11-30T19:01:11.1341504Z ##[endgroup]
+2026-11-30T19:01:11.3294199Z test_cached_objects_need_no_further_fetch (__main__.BloblessPrefetch.test_cached_objects_need_no_further_fetch) ... ok
+2026-11-30T19:01:11.4099924Z test_empty_diff_needs_no_fetch (__main__.BloblessPrefetch.test_empty_diff_needs_no_fetch) ... ok
+2026-11-30T19:01:11.4953601Z test_fetch_failure_is_not_reported_as_a_pass (__main__.BloblessPrefetch.test_fetch_failure_is_not_reported_as_a_pass) ... ok
+2026-11-30T19:01:11.5386319Z test_invalid_revisions_and_batch_limits_fail (__main__.BloblessPrefetch.test_invalid_revisions_and_batch_limits_fail) ... ok
+2026-11-30T19:01:11.6650327Z test_real_missing_blobs_are_fetched_in_batches_without_checkout (__main__.BloblessPrefetch.test_real_missing_blobs_are_fetched_in_batches_without_checkout) ... ok
+2026-11-30T19:01:11.6650848Z 
+2026-11-30T19:01:11.6650982Z ----------------------------------------------------------------------
+2026-11-30T19:01:11.6651257Z Ran 5 tests in 0.488s
+2026-11-30T19:01:11.6651367Z 
+2026-11-30T19:01:11.6651438Z OK
+2026-11-30T19:01:11.6794533Z ##[group]Run if [ "pull_request" != pull_request ]; then exit 0; fi
+2026-11-30T19:01:11.6794902Z [36;1mif [ "pull_request" != pull_request ]; then exit 0; fi[0m
+2026-11-30T19:01:11.6795270Z [36;1mif python3 tools/artifacts/artifacts.py check HEAD^1 HEAD; then exit 0; fi[0m
+2026-11-30T19:01:11.6795605Z [36;1mif [ "$LARGE_FILE_OK" = true ]; then[0m
+2026-11-30T19:01:11.6795908Z [36;1m  echo "::warning::data files committed under the large-file-ok label"[0m
+2026-11-30T19:01:11.6796214Z [36;1m  exit 0[0m
+2026-11-30T19:01:11.6796389Z [36;1mfi[0m
+2026-11-30T19:01:11.6796544Z [36;1mexit 1[0m
+2026-11-30T19:01:11.6832967Z shell: /usr/bin/bash -e {0}
+2026-11-30T19:01:11.6833367Z env:
+2026-11-30T19:01:11.6833529Z   GIT_AUTHOR_NAME: ci
+2026-11-30T19:01:11.6833719Z   GIT_AUTHOR_EMAIL: ci@example.invalid
+2026-11-30T19:01:11.6833934Z   GIT_COMMITTER_NAME: ci
+2026-11-30T19:01:11.6834129Z   GIT_COMMITTER_EMAIL: ci@example.invalid
+2026-11-30T19:01:11.6834339Z   LARGE_FILE_OK: false
+2026-11-30T19:01:11.6852642Z ##[endgroup]
+2026-11-30T19:01:11.7632343Z 
+2026-11-30T19:01:11.7632836Z 1 data file(s) belong in the store, not Git. Move them with
+2026-11-30T19:01:11.7633482Z   python3 tools/artifacts/artifacts.py push <file-or-dir>...
+2026-11-30T19:01:11.7634033Z and commit the .artifacts.json / .gitignore it writes (docs/artifacts.md).
+2026-11-30T19:01:11.7634610Z        355,673  research/p192_degree311_signed_extension_jet_20261130/publication/frozen-executables.tar.gz
+2026-11-30T19:01:11.7731720Z ##[error]Process completed with exit code 1.
+2026-11-30T19:01:11.7846287Z Post job cleanup.
+2026-11-30T19:01:11.8589731Z [command]/usr/bin/git version
+2026-11-30T19:01:11.8626529Z git version 2.56.1
+2026-11-30T19:01:11.8656260Z Temporarily overriding HOME='/home/runner/work/_temp/30b7c948-21b7-4c3e-a075-61df85fc1423' before making global git config changes
+2026-11-30T19:01:11.8656931Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-30T19:01:11.8661067Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/crypto/crypto
+2026-11-30T19:01:11.8698472Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T19:01:11.8730389Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T19:01:11.9745252Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T19:01:11.9781169Z http.https://github.com/.extraheader
+2026-11-30T19:01:11.9791245Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-11-30T19:01:11.9836608Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T19:01:12.0800253Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T19:01:12.0845812Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T19:01:12.1942004Z Cleaning up orphan processes
+2026-11-30T19:01:12.2238622Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+

@@ -55,24 +55,9 @@
 //! - **RFC 7253** — The OCB Authenticated-Encryption Algorithm.
 
 use crate::symmetric::aes::{decrypt_block, encrypt_block, AesKey};
+use crate::symmetric::gf128::double_be as double;
 
 const BLOCK: usize = 16;
-
-/// `double(X)` in GF(2^128) with reduction `x^128 + x^7 + x^2 + x + 1`.
-/// Big-endian byte convention (same as CMAC's `dbl`).
-fn double(x: &[u8; 16]) -> [u8; 16] {
-    let mut out = [0u8; 16];
-    let mut carry = 0u8;
-    for i in (0..16).rev() {
-        let new_carry = x[i] >> 7;
-        out[i] = (x[i] << 1) | carry;
-        carry = new_carry;
-    }
-    if (x[0] >> 7) & 1 == 1 {
-        out[15] ^= 0x87;
-    }
-    out
-}
 
 fn xor16(a: &[u8; 16], b: &[u8; 16]) -> [u8; 16] {
     let mut out = [0u8; 16];
@@ -94,7 +79,7 @@ fn xor16_in_place(a: &mut [u8; 16], b: &[u8; 16]) {
 fn bit_slice(stretch: &[u8; 24], bottom: u32) -> [u8; 16] {
     let mut out = [0u8; 16];
     let byte_off = (bottom / 8) as usize;
-    let bit_off = (bottom % 8) as u32;
+    let bit_off = bottom % 8;
     if bit_off == 0 {
         out.copy_from_slice(&stretch[byte_off..byte_off + 16]);
     } else {

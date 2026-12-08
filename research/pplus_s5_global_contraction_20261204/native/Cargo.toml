@@ -1,0 +1,17 @@
+[package]
+name = "pplus-s5-global-contraction"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "global-orbit-candidate"
+path = "src/bin/global_orbit_candidate.rs"
+
+[[bin]]
+name = "global-orbit-verify"
+path = "src/bin/global_orbit_verify.rs"
+
+[profile.release]
+overflow-checks = true
+panic = "abort"

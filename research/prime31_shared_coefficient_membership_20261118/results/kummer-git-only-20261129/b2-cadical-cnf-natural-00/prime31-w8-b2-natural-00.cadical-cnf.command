@@ -1,0 +1,1 @@
+timeout --signal=TERM --kill-after=10s 180s /workspace/crypto-pr4692/tools/b0-ext-solvers/target/release/b0-ext-solvers --solver cadical --file research/prime31_shared_coefficient_membership_20261118/results/kummer-git-only-20261129/b2-cadical-cnf-natural-00/prime31-w8-b2-natural-00.cadical-cnf.cnf --budget 100000000 --model-vars 200 

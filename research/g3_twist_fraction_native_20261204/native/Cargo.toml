@@ -1,0 +1,19 @@
+[package]
+name = "g3chi18"
+version = "0.1.0"
+edition = "2021"
+description = "Native chi_18 twist label for affine-type (2,2,2) codomains of prime-order genus-3 Jacobians (port of research/g3_affine_twist_20261121)"
+
+[[bin]]
+name = "g3chi18"
+path = "src/main.rs"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+debug = false
+
+[workspace]

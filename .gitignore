@@ -1,7 +1,20 @@
 /target
-Cargo.lock
+research/ecbench_open_questions_20261014/native-publish/target/
+**/Cargo.lock
+/store/index.json.lock
+!/Cargo.lock
+!research/ecbench_open_questions_20261014/native-publish/Cargo.lock
+!research/ecbench_open_questions_20261014/locked/Cargo.lock
+!research/ecbench_leads_20261015/decimal-reference/Cargo.lock
+research/ecbench_leads_20261015/decimal-reference/target/
+!ecc2k130/dp-ingest/Cargo.lock
+!research/ic_candidate_tournament_20260915/goal_20260924/native-f5-control-v1/build-validation-v1/data/Cargo.lock
+
+# Claude Code agent worktrees (local scratch checkouts for background
+# subagent tasks; not repository content).
+/.claude/worktrees/
 # Stage 20 deliberately freezes a separate lockfile for its metered,
-# source-archived Rust build while the library root lock remains ignored.
+# source-archived Rust build; the root lock pins the released binaries.
 !research/sat_factor_base_review_20260908/continuation-05-sota-gates/stage-20-rust-build/Cargo.lock
 
 # macOS resource-fork sidecar files (created on filesystems mounted via
@@ -28,6 +41,13 @@ gpu/ecc/vec_*.h
 gpu/ecc/test_secp_fast
 gpu/ecc/test_secp_mont
 gpu/ecc/test_toy_mont
+gpu/ecc/test_toyj0_mont
+gpu/ecc/test_bsgs_toy
+gpu/ecc/test_bsgs_secp_fast
+gpu/ecc/test_bsgs_secp_mont
+gpu/ecc/test_25519_fast
+gpu/ecc/test_25519_mont
+gpu/ecc/test_bsgs_25519_fast
 gpu/ecc/bench
 
 # GHDL analysis artifacts
@@ -36,6 +56,15 @@ hdl/**/*.cf
 hdl/**/e~*
 gpu/ecc2k/curve_*.h
 gpu/ecc2k/vec_*.h
+gpu/ecc2k/fold_table_*.bin
+gpu/ecc2k/fold_plan_*.bin
+gpu/ecc2k/test_tsan_*
+gpu/ecc2k/test_racy_*
+gpu/ecc2k/tsan_*.log
+gpu/ecc2k/racy_*.log
+gpu/ecc2k/fold2k_k23
+gpu/ecc2k/fold2k_k41
+gpu/ecc2k/nvcc_check_fold2k
 gpu/ecc2k/test_ecc2k95
 gpu/ecc2k/test_k23
 gpu/ecc2k/test_k41
@@ -46,3 +75,103 @@ gpu/btcpuzzle/tune_kangaroo
 
 # Local convenience link to the index-calculus executable.
 /ic
+
+# Fleet id fleet.sh records per region for the running campaign
+ecc2k130/aws/.fleet-id-*
+# gpu/macaulay generated headers, test binary and CUDA bench binary
+gpu/macaulay/params.h
+gpu/macaulay/vectors.h
+gpu/macaulay/test_cpu_main
+gpu/macaulay/bench
+
+# gpu/semaev generated headers, test binary and CUDA bench binary
+gpu/semaev/params.h
+gpu/semaev/vectors.h
+gpu/semaev/test_cpu_main
+gpu/semaev/bench2
+gpu/ecc2k/test_pt_ecc2k95
+gpu/ecc2k/test_pt_k23
+gpu/ecc2k/test_pt_k41
+gpu/ecc2k/test_emu_ecc2k95
+gpu/ecc2k/test_emu_k23
+gpu/ecc2k/test_emu_k41
+
+# Assembled GitHub Pages site (scripts/site/build.py output).
+/_site
+
+# FPGA host program for the ECC2K-130 engine (built from hdl/ecc2k130/host)
+hdl/ecc2k130/host/ecc2k130-fpga
+
+# F2 custom-logic build tree (hdl/ecc2k130/aws/cl_ecc2k130): symlinks that
+# build_afi.sh drops in from the HDK, and Vivado's outputs
+hdl/ecc2k130/aws/cl_ecc2k130/build/scripts/aws_build_dcp_from_cl.py
+hdl/ecc2k130/aws/cl_ecc2k130/build/scripts/build_all.tcl
+hdl/ecc2k130/aws/cl_ecc2k130/build/scripts/build_level_1_cl.tcl
+hdl/ecc2k130/aws/cl_ecc2k130/build/scripts/*.log
+hdl/ecc2k130/aws/cl_ecc2k130/build/scripts/*.jou
+hdl/ecc2k130/aws/cl_ecc2k130/build/scripts/.Xil/
+hdl/ecc2k130/aws/cl_ecc2k130/build/checkpoints/
+hdl/ecc2k130/aws/cl_ecc2k130/build/reports/
+hdl/ecc2k130/aws/cl_ecc2k130/build/src_post_encryption/
+hdl/ecc2k130/aws/cl_ecc2k130/build/constraints/generated_cl_clocks_aws.xdc
+
+# Build artifacts from ecc2k130/aws/ingest_lambda.sh package (vendored wheels
+# plus a 5 MB zip; rebuilt on demand and never a source of truth).
+ecc2k130/aws/build/
+ecc2k130/aws/ingest_lambda.zip
+
+# The compact-orbit frozen-source materializer is a standalone crate with its
+# own locked dependencies; its build output is not repository content.
+!research/notes/ecc2k130/compact_frozen_source_replay_20260929/frozen-materialize/Cargo.lock
+research/notes/ecc2k130/compact_frozen_source_replay_20260929/frozen-materialize/target/
+.lake/
+
+# Resume note and push state for scripts/checkpoint.sh (the copy lives in S3)
+.resume/
+
+# Stored plot; preserve the study's frozen ignore file.
+/research/nist_skip_criterion_20261025/strict_elkies_20261029/strict-counts.png
+
+# delphi-loop state: episodes, registry, push state, eval replays (tools/delphi_loop)
+/.delphi-loop/
+
+# benchmark records opened in this worktree (tools/benchrec.py); the records themselves are committed
+.benchrec/
+
+# Delphi tool wrappers: dispatched-run records (tools/delphi_tools/isolab-dispatch)
+/.delphi-tools/
+
+# Token-usage Stop hook log (.claude/hooks/token-usage-hook.sh)
+/.claude/hooks/token-usage.log
+
+# prepared crates.io copy, see third_party/cryptominisat-rs-patches
+third_party/cryptominisat-rs/
+tools/b0-ext-solvers/target/
+tools/optlevel/target/
+
+# second cargo target dir for solver development while frozen row binaries run
+target-dev/
+
+# B0 exported CNF instances (0.9-5 MB each) are regenerated deterministically by the frozen
+# binary from the seed; the smaller XOR-DIMACS (.xnf) files stay tracked.
+research/sat_pdp_exotic_20261115/b0/inst/**/*.cnf
+target-rootfind-floor/
+
+# Local executable receipts for the bounded EC checks; hashes remain in the PR.
+/research/prime_field_100_ideas_20261123/WS68_FILTER_REPLAY.attempt2.bin
+/research/prime_field_100_ideas_20261123/WS68_EC_GRAPH_V2_VERIFY.bin
+/research/prime_field_100_ideas_20261123/WS68_SUPPORT_RANK.bin
+/research/prime_field_100_ideas_20261123/WS68_STRUCTURAL.bin
+/research/prime_field_100_ideas_20261123/WS68_WINDOW_CG.bin
+/research/prime_field_100_ideas_20261123/WS68_BASE_POLICY.bin
+/research/prime_field_100_ideas_20261123/WS68_BASE_POLICY_V2.bin
+/research/prime_field_100_ideas_20261123/WS68_RS_RECORD.bin
+/research/prime_field_100_ideas_20261123/WS68_KNOWNLOG_SUBSTITUTE.bin
+/research/prime_field_100_ideas_20261123/WS68_INTERVAL_POLICY.bin
+/research/prime_field_100_ideas_20261123/WS68_YIELD_BASE.bin
+/research/prime_field_100_ideas_20261123/WS68_YIELD_BASE.stdout
+/research/prime_field_100_ideas_20261123/WS68_NATURAL_PARTIAL.bin
+/research/prime_field_100_ideas_20261123/WS68_NATURAL_PARTIAL_VERIFY.bin
+
+# special-j solving-degree study build dir
+research/special_j_solving_degree_20261202/tool/target/

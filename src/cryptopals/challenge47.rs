@@ -10,16 +10,13 @@
 //! we leave a smaller-scale verification as the test.
 
 use crate::cryptopals::Report;
-use num_bigint::{BigUint, ToBigInt};
-use num_integer::Integer;
+use num_bigint::BigUint;
 use num_traits::One;
 
 fn mod_inv(a: &BigUint, n: &BigUint) -> BigUint {
-    let a_i = a.to_bigint().unwrap();
-    let n_i = n.to_bigint().unwrap();
-    let g = a_i.extended_gcd(&n_i);
-    let r = ((g.x % &n_i) + &n_i) % &n_i;
-    r.to_biguint().unwrap()
+    // Non-unit `a` (never expected here): the old body returned a
+    // value without checking; keep returning one (0).
+    crate::gcd::int::modinv_big(a, n).unwrap_or_default()
 }
 
 /// Strict PKCS#1-v1.5 conformance check on raw plaintext bytes.
@@ -52,7 +49,9 @@ pub fn run() -> Report {
     // We don't run the full attack here (it takes thousands of queries
     // and several seconds even for small moduli); we sanity-check the
     // PKCS conformance test and the mathematical machinery.
-    let pt = vec![0x00u8, 0x02, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x00, b'h', b'i'];
+    let pt = vec![
+        0x00u8, 0x02, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x00, b'h', b'i',
+    ];
     assert!(is_pkcs_conformant(&pt, pt.len()));
     let mut bad = pt.clone();
     bad[1] = 0x03;

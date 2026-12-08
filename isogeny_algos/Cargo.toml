@@ -1,0 +1,35 @@
+[package]
+name = "isogeny_algos"
+version = "0.1.0"
+edition = "2021"
+description = "Baseline implementations of isogeny-computation algorithms (Velu, Kohel, sqrt-Velu, Elkies/BMSS, Galbraith, GHS, Couveignes, Delfs-Galbraith) with a benchmark harness"
+
+# Standalone crate: keep it out of any parent workspace.
+[workspace]
+
+[features]
+# Bounded research components; this does not enable the paper's full multiplier.
+experimental-subnlogn = []
+
+[[example]]
+name = "subnlogn"
+required-features = ["experimental-subnlogn"]
+
+[[example]]
+name = "subnlogn_full_flow"
+required-features = ["experimental-subnlogn"]
+
+[[example]]
+name = "fastint_timing"
+required-features = ["experimental-subnlogn"]
+
+[lints.clippy]
+# Index-heavy polynomial and matrix code reads more directly with explicit indices, and the
+# isogeny formulas take many curve parameters; the repository's other crates allow the same.
+needless_range_loop = "allow"
+too_many_arguments = "allow"
+type_complexity = "allow"
+
+[profile.release]
+opt-level = 3
+debug = false

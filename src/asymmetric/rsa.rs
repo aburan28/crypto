@@ -47,7 +47,7 @@ use rand::rngs::OsRng;
 // per-bit op count uniform; new code should target one of the
 // supported sizes.
 fn rsa_mod_pow_ct(base: &BigUint, exp: &BigUint, n: &BigUint, bits: usize) -> BigUint {
-    let limbs = (bits + 63) / 64;
+    let limbs = bits.div_ceil(64);
     match limbs {
         16 => rsa_mod_pow_ct_sized::<16>(base, exp, n),
         24 => rsa_mod_pow_ct_sized::<24>(base, exp, n),
@@ -97,14 +97,12 @@ fn rsa_mod_pow_ct_sized<const LIMBS: usize>(base: &BigUint, exp: &BigUint, n: &B
 // - `mont_mul` over `p` performs the recombination's multiplicative
 //   step in CT.  The final `m_q + q · h` is a single `mul_wide` plus
 //   `adc`, both branchless.
-// - `MontgomeryContext::new` itself uses `BigUint` to compute
-//   `R mod p` and `R² mod p`.  This *does* leak limb-level timing
-//   on `p` and `q` — but `MontgomeryContext` setup happens once per
-//   key load, not once per message, and an attacker with that level
-//   of access could simply read `key.p` from memory.  The setup
-//   leakage is structurally unavoidable here without a CT modular
-//   reduction, which would itself need division-free hardware support
-//   we don't have on stable Rust.
+// - `MontgomeryContext::new` computes R mod p and R² mod p with
+//   fixed-width modular doubling, including when contexts are rebuilt
+//   per private operation. It does not divide by the secret primes.
+// These are source-level properties of the fixed-width arithmetic,
+// not a constant-time claim for key import/export: the surrounding
+// BigUint conversions still depend on their inputs' representation.
 fn rsa_mod_pow_ct_crt(c: &BigUint, key: &RsaPrivateKey) -> BigUint {
     let bits = key.bits as usize;
     match bits {
@@ -377,10 +375,11 @@ pub struct RsaPublicKey {
 /// as two half-width exponentiations against `p` and `q`, which is
 /// roughly 4× faster than the single full-width form and — once the
 /// half-width pieces go through `crate::ct_bignum::mont_pow_ct` —
-/// fully constant-time.
+/// fixed-width at the arithmetic layer. BigUint import/export and key
+/// generation do not have an end-to-end constant-time guarantee.
 ///
 /// Convention: `p > q` so that `qinv = q^(-1) mod p` lies in `[1, p)`.
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct RsaPrivateKey {
     pub n: BigUint,
     pub e: BigUint,
@@ -395,6 +394,15 @@ pub struct RsaPrivateKey {
     /// `q^(-1) mod p` — the CRT recombination coefficient.
     pub qinv: BigUint,
     pub bits: u64,
+}
+
+impl std::fmt::Debug for RsaPrivateKey {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("RsaPrivateKey")
+            .field("bits", &self.bits)
+            .field("secret", &"[REDACTED]")
+            .finish_non_exhaustive()
+    }
 }
 
 impl Drop for RsaPrivateKey {
@@ -499,7 +507,8 @@ pub(crate) fn rsa_encrypt_raw(msg: &BigUint, key: &RsaPublicKey) -> BigUint {
 ///
 /// Routed through [`rsa_mod_pow_ct_crt`] because the exponent `d` is
 /// the private key.  For supported modulus sizes (1024/1536/2048/3072/
-/// 4096 bits), this is a limb-level constant-time CRT computation
+/// 4096 bits), this uses fixed-width CRT arithmetic (with variable-time
+/// BigUint import/export boundaries)
 /// built on the `crate::ct_bignum::Uint<LIMBS>` Montgomery stack —
 /// roughly 4× faster than the direct form.  For other sizes the
 /// dispatcher falls through to the non-CRT `rsa_mod_pow_ct`, and from
@@ -529,7 +538,7 @@ fn emsa_pkcs1_v1_5_encode_sha256(
     let mut em = Vec::with_capacity(key_bytes);
     em.push(0x00);
     em.push(0x01);
-    em.extend(std::iter::repeat(0xff).take(ps_len));
+    em.extend(std::iter::repeat_n(0xff, ps_len));
     em.push(0x00);
     em.extend_from_slice(&SHA256_DIGEST_INFO_PREFIX);
     em.extend_from_slice(&hash);
@@ -539,7 +548,7 @@ fn emsa_pkcs1_v1_5_encode_sha256(
 /// Sign a message with RSASSA-PKCS1-v1_5/SHA-256.
 /// Routed through [`rsa_mod_pow_ct_crt`] because the exponent `d` is private.
 pub fn rsa_sign(message: &[u8], key: &RsaPrivateKey) -> BigUint {
-    let key_bytes = ((key.bits + 7) / 8) as usize;
+    let key_bytes = key.bits.div_ceil(8) as usize;
     let encoded = emsa_pkcs1_v1_5_encode_sha256(message, key_bytes)
         .expect("RSA key too small for SHA-256 PKCS#1 v1.5 signature");
     let m = BigUint::from_bytes_be(&encoded);
@@ -548,7 +557,7 @@ pub fn rsa_sign(message: &[u8], key: &RsaPrivateKey) -> BigUint {
 
 /// Verify an RSASSA-PKCS1-v1_5/SHA-256 signature.
 pub fn rsa_verify(message: &[u8], signature: &BigUint, key: &RsaPublicKey) -> bool {
-    let key_bytes = ((key.bits + 7) / 8) as usize;
+    let key_bytes = key.bits.div_ceil(8) as usize;
     let expected = match emsa_pkcs1_v1_5_encode_sha256(message, key_bytes) {
         Ok(v) => v,
         Err(_) => return false,
@@ -661,7 +670,7 @@ pub(crate) fn pkcs1_unpad_encrypt(padded: &[u8]) -> Result<Vec<u8>, &'static str
 
 /// High-level RSA encrypt with PKCS#1 v1.5 padding.
 pub fn rsa_encrypt(msg: &[u8], key: &RsaPublicKey) -> Result<BigUint, &'static str> {
-    let key_bytes = ((key.bits + 7) / 8) as usize;
+    let key_bytes = key.bits.div_ceil(8) as usize;
     let padded = pkcs1_pad_encrypt(msg, key_bytes)?;
     let m = BigUint::from_bytes_be(&padded);
     Ok(rsa_encrypt_raw(&m, key))
@@ -670,7 +679,7 @@ pub fn rsa_encrypt(msg: &[u8], key: &RsaPublicKey) -> Result<BigUint, &'static s
 /// High-level RSA decrypt with PKCS#1 v1.5 unpadding.
 pub fn rsa_decrypt(ciphertext: &BigUint, key: &RsaPrivateKey) -> Result<Vec<u8>, &'static str> {
     let m = rsa_decrypt_raw(ciphertext, key);
-    let key_bytes = ((key.bits + 7) / 8) as usize;
+    let key_bytes = key.bits.div_ceil(8) as usize;
     let padded = crate::utils::encoding::bigint_to_bytes_be(&m, key_bytes);
     pkcs1_unpad_encrypt(&padded)
 }
@@ -748,7 +757,7 @@ mod tests {
         // n must be exactly 1023 or 1024 bits. We force the bit-1 of each
         // prime, so n is at least 2^1022 and at most 2^1024 - 1.
         let bits = kp.public.n.bits();
-        assert!(bits >= 1023 && bits <= 1024, "got {bits} bits");
+        assert!((1023..=1024).contains(&bits), "got {bits} bits");
         // d·e ≡ 1 (mod λ(n))
         let lambda = (&kp.private.p - BigUint::one()).lcm(&(&kp.private.q - BigUint::one()));
         assert_eq!((&kp.private.d * &kp.private.e) % &lambda, BigUint::one());
@@ -776,8 +785,8 @@ mod tests {
     #[test]
     fn pkcs1_pad_rejects_oversized_message() {
         // 128-byte modulus has 128 - 11 = 117 bytes max payload.
-        assert!(pkcs1_pad_encrypt(&vec![0u8; 117], 128).is_ok());
-        assert!(pkcs1_pad_encrypt(&vec![0u8; 118], 128).is_err());
+        assert!(pkcs1_pad_encrypt(&[0u8; 117], 128).is_ok());
+        assert!(pkcs1_pad_encrypt(&[0u8; 118], 128).is_err());
     }
 
     #[test]

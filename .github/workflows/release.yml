@@ -1,0 +1,1288 @@
+name: Release
+
+# Every merge to main publishes a rolling build. The tag uses the crate's
+# major/minor version and patch + run number, giving ReleaseMe a distinct
+# stable version per run so /releases/latest remains the newest main build.
+on:
+  # Not a pull-request check. The merge set is gate, size, and artifacts.
+  # This runs when the matching change is on main, or on its schedule.
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  # Main releases finish their uploads. Superseded PR dry runs cannot
+  # publish and may be cancelled so the latest head gets tested promptly.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  # Portable baseline for the native client. ecc2k130/Makefile defaults to
+  # -march=native, which bakes the runner's CPU into the binary and SIGILLs
+  # elsewhere. x86-64-v3 is AVX2 + BMI2 + FMA (Haswell / Zen 1 onwards).
+  ECC_MARCH: x86-64-v3
+  # 12.8 is the first release that knows compute_120, which the Makefile's
+  # gencode list requires.
+  CUDA_PKG_VERSION: 12-8
+  CUDA_DIR_VERSION: "12.8"
+
+jobs:
+  scope:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      rust_root: ${{ steps.scope.outputs.rust_root }}
+      rust_cd: ${{ steps.scope.outputs.rust_cd }}
+      rust_fmt: ${{ steps.scope.outputs.rust_fmt }}
+      release_rust: ${{ steps.scope.outputs.release_rust }}
+      release_native: ${{ steps.scope.outputs.release_native }}
+      release_cuda: ${{ steps.scope.outputs.release_cuda }}
+      ecbench_replay: ${{ steps.scope.outputs.ecbench_replay }}
+      actions: ${{ steps.scope.outputs.actions }}
+      c_cpp: ${{ steps.scope.outputs.c_cpp }}
+      javascript: ${{ steps.scope.outputs.javascript }}
+      python: ${{ steps.scope.outputs.python }}
+      rust: ${{ steps.scope.outputs.rust }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/factor-base/
+            /.github/scripts/
+            /scripts/verify_binary_transfer_source.mjs
+            /scripts/test_verify_binary_transfer_source.mjs
+            /build.rs
+            /rustfmt.toml
+            /clippy.toml
+            /rust-toolchain*
+            /src/
+            /tests/
+            /examples/
+            /benches/
+            /experiments/koblitz-s3-pair-query-20261007-v4/baseline.rs
+            /experiments/koblitz-s3-pair-query-20261007-v4/candidate.rs
+            /tools/artifacts/
+            /.artifacts/
+      - id: scope
+        env:
+          CI_EVENT: ${{ github.event_name }}
+          CI_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        run: node .github/scripts/ci-scope.mjs
+
+  meta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+      short_sha: ${{ steps.v.outputs.short_sha }}
+      release_version: ${{ steps.v.outputs.release_version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/factor-base/
+            /Cargo.toml
+            /tools/artifacts/
+            /.artifacts/
+      - id: v
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          [ -n "$version" ] || { echo "no version found in Cargo.toml"; exit 1; }
+          IFS=. read -r major minor patch <<< "$version"
+          release_version="$major.$minor.$((patch + ${{ github.run_number }}))"
+          {
+            echo "short_sha=$(git rev-parse --short HEAD)"
+            echo "release_version=$release_version"
+            echo "tag=v$release_version"
+          } >> "$GITHUB_OUTPUT"
+
+  rust:
+    if: always() && !cancelled()
+    needs: [meta, scope]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {target: x86_64-unknown-linux-gnu,  os: ubuntu-latest}
+          # musl omitted: redis → native-tls → openssl-sys needs a musl-built
+          # libssl (vendored openssl in Cargo.toml). That edit is held by
+          # another task; restore x86_64-unknown-linux-musl here when it lands.
+    runs-on: ubuntu-latest
+    # The Windows and macOS legs were removed on 2026-10-26 (ubuntu-latest only).
+    timeout-minutes: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') && 25 || 45 }}
+    steps:
+      - name: Require successful scope classification
+        if: needs.scope.result != 'success' || needs.meta.result != 'success'
+        run: |
+          echo '::error::CI scope or release metadata failed; refusing to skip validation.'
+          exit 1
+      - if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
+        uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/factor-base/
+            /Cargo.toml
+            /tools/volcano-cli/
+            /isogeny_algos/
+            /Cargo.lock
+            /.gitattributes
+            /.cargo/
+            /rust-toolchain*
+            /.github/scripts/
+            /scripts/verify_binary_transfer_source.mjs
+            /scripts/test_verify_binary_transfer_source.mjs
+            /build.rs
+            /rustfmt.toml
+            /clippy.toml
+            /src/
+            /tests/
+            /examples/
+            /benches/
+            /experiments/koblitz-s3-pair-query-20261007-v4/baseline.rs
+            /experiments/koblitz-s3-pair-query-20261007-v4/candidate.rs
+            /research/chained_jacobian_transfers_20261110/lean/ChainTransfer.lean
+            /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-fcd3eb16.json
+            /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-fcd3eb16.json
+            /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-1f731506.json
+            /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-1f731506.json
+            /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-9500a033.json
+            /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-9500a033.json
+            /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-73314225.json
+            /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-73314225.json
+            /research/curve_transfer_infrastructure_20261118/binary-sweep-v3-request.json
+            /research/curve_transfer_infrastructure_20261118/binary-sweep-v3-result.json
+            /research/curve_transfer_infrastructure_20261118/binary-sweep-v3-verification.json
+            /research/curve_transfer_infrastructure_20261118/direct-prime-sweep-v3-request.json
+            /research/curve_transfer_infrastructure_20261118/direct-prime-sweep-v3-result.json
+            /research/curve_transfer_infrastructure_20261118/direct-prime-sweep-v3-verification.json
+            /research/curve_transfer_infrastructure_20261118/standalone-package-run-44585934651.json
+            /research/curve_transfer_infrastructure_20261118/standalone-package-run-44596599220.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-fcd3eb16.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-fcd3eb16.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-9500a033.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-9500a033.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-73314225.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-73314225.json
+            /docs/curves/
+            /docs/ecdlp-audit/
+            /README.md
+            /LICENSE*
+            /tools/artifacts/
+            /.artifacts/
+      - name: Materialize compile-time inputs without research archives
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
+        run: node .github/scripts/ci-scope.mjs --materialize
+      - if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
+        uses: dtolnay/rust-toolchain@1.98.0
+        with:
+          targets: ${{ matrix.target }}
+      - if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: release-${{ matrix.target }}
+      - name: Build release binaries with source provenance
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
+        env:
+          CRYPTO_BUILD_GIT_COMMIT: ${{ github.sha }}
+          CRYPTO_BUILD_GIT_DIRTY: "false"
+          CRYPTO_CLI_VERSION: ${{ needs.meta.outputs.release_version }}
+        # Only the shipped/smoke-tested binaries belong in this packaging lane.
+        # All other bins/examples are still compiled by rust-all-targets.
+        run: >-
+          cargo build --locked --release
+          --bin crypto --bin ic --bin ecbench --bin curve_cover_check
+          --bin curve_standards --bin hyperelliptic-cover --bin ecdlp-audit
+          --bin factor-base-sweep --bin curve-transfer-sweep
+          --bin odd-transfer-catalog
+          --target ${{ matrix.target }}
+      - name: Smoke-test the binaries
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
+        # Every target in the matrix is native to its runner, so the
+        # binaries must start here.
+        shell: bash
+        run: |
+          ext=""
+          [ "${{ runner.os }}" = "Windows" ] && ext=".exe"
+          for bin in crypto curve_cover_check curve_standards hyperelliptic-cover ecdlp-audit factor-base-sweep curve-transfer-sweep odd-transfer-catalog; do
+            "./target/${{ matrix.target }}/release/$bin$ext" --help > /dev/null
+          done
+          "./target/${{ matrix.target }}/release/ic$ext" --help > /dev/null
+          "./target/${{ matrix.target }}/release/ic$ext" --version > /dev/null
+          "./target/${{ matrix.target }}/release/ic$ext" --json > ic-smoke.json
+          grep -Fq '"git_commit": "'"$GITHUB_SHA"'"' ic-smoke.json
+          "./target/${{ matrix.target }}/release/ic$ext" --json large-prime \
+            --manifest tests/fixtures/ecbench_manifest_small.json --validate-only \
+            > ic-large-prime-smoke.json
+          grep -Fq '"status": "checks_passed"' ic-large-prime-smoke.json
+          "./target/${{ matrix.target }}/release/ecbench$ext" --version > /dev/null
+          "./target/${{ matrix.target }}/release/ecbench$ext" methods --json \
+            > ecbench-methods-smoke.json
+          grep -Fq 'ic.large_prime' ecbench-methods-smoke.json
+          "./target/${{ matrix.target }}/release/ecbench$ext" host --json \
+            > ecbench-host-smoke.json
+          grep -Fq '"git_commit": "'"$GITHUB_SHA"'"' ecbench-host-smoke.json
+      - name: Verify binary producer source tree
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
+        shell: bash
+        run: |
+          binary_producer_commit="$(node -e 'const c=require("./docs/curves/binary-subgroup-transfer-certificates.json"); process.stdout.write(c.producer.git_commit)')"
+          git fetch --no-tags --filter=blob:none --recurse-submodules=no origin "$binary_producer_commit"
+          node scripts/test_verify_binary_transfer_source.mjs
+          node scripts/verify_binary_transfer_source.mjs \
+            --input docs/curves/binary-subgroup-transfer-certificates.json \
+            --repo-root . \
+            --output "$RUNNER_TEMP/binary-transfer-source-replay.json"
+          jq -e --arg commit "$binary_producer_commit" '
+            .status == "producer_source_digest_bound_to_recorded_git_tree" and
+            .producer_commit == $commit and
+            .source_files_checked == 21 and
+            ([.checks[]] | all(. == true))
+          ' "$RUNNER_TEMP/binary-transfer-source-replay.json" >/dev/null
+          cmp "$RUNNER_TEMP/binary-transfer-source-replay.json" \
+            research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-73314225.json
+      - name: Stage the archive tree
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
+        shell: bash
+        run: |
+          set -E
+          trap 'code=$?; set +e; printf "::error::archive staging failed (exit %s): %s\n" "$code" "$BASH_COMMAND" >&2; for diagnostic in *-smoke.json *-replay.json; do [ -f "$diagnostic" ] || continue; printf "::group::%s\n" "$diagnostic" >&2; tail -c 8192 "$diagnostic" >&2; printf "\n::endgroup::\n" >&2; done; exit "$code"' ERR
+          name="crypto-${{ needs.meta.outputs.tag }}-${{ matrix.target }}"
+          mkdir -p "dist/$name"
+          ext=""
+          [ "${{ runner.os }}" = "Windows" ] && ext=".exe"
+          cp "target/${{ matrix.target }}/release/crypto$ext" "dist/$name/"
+          cp "target/${{ matrix.target }}/release/ic$ext" "dist/$name/"
+          cp "target/${{ matrix.target }}/release/curve_cover_check$ext" "dist/$name/"
+          cp "target/${{ matrix.target }}/release/curve_standards$ext" "dist/$name/"
+          mkdir -p "dist/$name/docs/curves"
+          cp docs/curves/registry.json docs/curves/covers.json docs/curves/cover-links.yaml \
+             docs/curves/traits.json \
+             docs/curves/cover-links.schema.json docs/curves/COVERS.md docs/curves/ICV1.md \
+             docs/curves/HYPERELLIPTIC_INFRASTRUCTURE.md \
+             docs/curves/BINARY_SUBGROUP_TRANSFER_CERTIFICATES.md \
+             docs/curves/binary-subgroup-transfer-certificates.json \
+             docs/curves/binary-subgroup-transfer-certificates.schema.json \
+             docs/curves/binary-subgroup-transfer-source-verification.schema.json \
+             docs/curves/ODD_SUBGROUP_TRANSFER_CERTIFICATES.md \
+             docs/curves/odd-subgroup-transfer-certificates.json \
+             docs/curves/odd-subgroup-transfer-certificates.schema.json \
+             docs/curves/CURVE_TRANSFER_SWEEP.md \
+             docs/curves/hyperelliptic-infrastructure.schema.json \
+             docs/curves/cover-transfer-assessments.json \
+             docs/curves/cover-transfer-assessment.schema.json \
+             docs/curves/fixed-f8-genus3-order-certificate.json \
+             "dist/$name/docs/curves/"
+          cp -R docs/curves/standards "dist/$name/docs/curves/"
+          # These are non-authoritative examples, not a self-contained
+          # verification checkout. The mock binds repository source/report
+          # paths and pinned Git objects that are intentionally not staged.
+          cp -R docs/ecdlp-audit "dist/$name/docs/"
+          mkdir -p "dist/$name/research/curve_transfer_infrastructure_20261118"
+          cp research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-1f731506.json \
+             research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-1f731506.json \
+             research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-9500a033.json \
+             research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-9500a033.json \
+             research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-73314225.json \
+             research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-73314225.json \
+             research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-fcd3eb16.json \
+             research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-fcd3eb16.json \
+             research/curve_transfer_infrastructure_20261118/binary-sweep-v3-request.json \
+             research/curve_transfer_infrastructure_20261118/binary-sweep-v3-result.json \
+             research/curve_transfer_infrastructure_20261118/binary-sweep-v3-verification.json \
+             research/curve_transfer_infrastructure_20261118/direct-prime-sweep-v3-request.json \
+             research/curve_transfer_infrastructure_20261118/direct-prime-sweep-v3-result.json \
+             research/curve_transfer_infrastructure_20261118/direct-prime-sweep-v3-verification.json \
+             research/curve_transfer_infrastructure_20261118/standalone-package-run-44585934651.json \
+             research/curve_transfer_infrastructure_20261118/standalone-package-run-44596599220.json \
+             research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-fcd3eb16.json \
+             research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-fcd3eb16.json \
+             research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-9500a033.json \
+             research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-9500a033.json \
+             research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-73314225.json \
+             research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-73314225.json \
+             "dist/$name/research/curve_transfer_infrastructure_20261118/"
+          for bin in crypto ic ecbench curve_cover_check hyperelliptic-cover ecdlp-audit factor-base-sweep curve-transfer-sweep odd-transfer-catalog; do
+            cp "target/${{ matrix.target }}/release/$bin$ext" "dist/$name/"
+          done
+          # `[ -f ] && cp` leaves the loop's exit status at 1 when the last
+          # candidate is absent, which trips the step's `bash -e`.
+          for extra in README.md LICENSE LICENSE.md; do
+            [ -f "$extra" ] && cp "$extra" "dist/$name/" || true
+          done
+          odd_producer_commit="$(node -e 'const c=require("./docs/curves/odd-subgroup-transfer-certificates.json"); process.stdout.write(c.producer.git_commit)')"
+          git fetch --no-tags --filter=blob:none --recurse-submodules=no origin "$odd_producer_commit"
+      - name: Verify the installed catalog package
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
+        shell: bash
+        run: |
+          set -E
+          trap 'code=$?; set +e; printf "::error::installed catalog verification failed (exit %s): %s\n" "$code" "$BASH_COMMAND" >&2; for diagnostic in *-smoke.json *-replay.json; do [ -f "$diagnostic" ] || continue; printf "::group::%s\n" "$diagnostic" >&2; tail -c 8192 "$diagnostic" >&2; printf "\n::endgroup::\n" >&2; done; exit "$code"' ERR
+          name="crypto-${{ needs.meta.outputs.tag }}-${{ matrix.target }}"
+          ext=""
+          [ "${{ runner.os }}" = "Windows" ] && ext=".exe"
+          # Exercise the installed layout, not just binaries in target/. The
+          # generated verification request reuses the constructor's exact
+          # certificate, while native catalog checking consumes the staged
+          # registry, report, and link graph without repository fallbacks.
+          (
+            cd "dist/$name"
+            for required in \
+              docs/curves/HYPERELLIPTIC_INFRASTRUCTURE.md \
+              docs/curves/BINARY_SUBGROUP_TRANSFER_CERTIFICATES.md \
+              docs/curves/binary-subgroup-transfer-certificates.json \
+              docs/curves/binary-subgroup-transfer-certificates.schema.json \
+              docs/curves/binary-subgroup-transfer-source-verification.schema.json \
+              docs/curves/ODD_SUBGROUP_TRANSFER_CERTIFICATES.md \
+              docs/curves/odd-subgroup-transfer-certificates.json \
+              docs/curves/odd-subgroup-transfer-certificates.schema.json \
+              docs/curves/traits.json \
+              docs/curves/CURVE_TRANSFER_SWEEP.md \
+              docs/curves/hyperelliptic-infrastructure.schema.json \
+              docs/curves/cover-transfer-assessments.json \
+              docs/curves/cover-transfer-assessment.schema.json \
+              docs/curves/fixed-f8-genus3-order-certificate.json \
+              research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-1f731506.json \
+              research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-1f731506.json \
+              research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-9500a033.json \
+              research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-9500a033.json \
+              research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-73314225.json \
+              research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-73314225.json \
+              research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-fcd3eb16.json \
+              research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-fcd3eb16.json \
+              research/curve_transfer_infrastructure_20261118/binary-sweep-v3-request.json \
+              research/curve_transfer_infrastructure_20261118/binary-sweep-v3-result.json \
+              research/curve_transfer_infrastructure_20261118/binary-sweep-v3-verification.json \
+              research/curve_transfer_infrastructure_20261118/direct-prime-sweep-v3-request.json \
+              research/curve_transfer_infrastructure_20261118/direct-prime-sweep-v3-result.json \
+              research/curve_transfer_infrastructure_20261118/direct-prime-sweep-v3-verification.json \
+              research/curve_transfer_infrastructure_20261118/standalone-package-run-44585934651.json \
+              research/curve_transfer_infrastructure_20261118/standalone-package-run-44596599220.json \
+              research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-fcd3eb16.json \
+              research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-fcd3eb16.json \
+              research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-9500a033.json \
+              research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-9500a033.json \
+              research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-73314225.json \
+              research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-73314225.json; do
+              test -f "$required"
+            done
+            "./hyperelliptic-cover$ext" --help > /dev/null
+            "./curve-transfer-sweep$ext" --help > /dev/null
+            "./odd-transfer-catalog$ext" --help > /dev/null
+            "./ecdlp-audit$ext" --help > /dev/null
+            "./curve_cover_check$ext" \
+              --registry docs/curves/registry.json \
+              --output docs/curves/covers.json \
+              --links docs/curves/cover-links.yaml --check \
+              > curve-cover-check-smoke.json
+            printf '%s\n' \
+              '{"a":"0x0","b":"0x1","field":"f2m-7-e1a6f45a","form":"y^2+xy=x^3+a*x^2+b","modulus":"0x83","v":"1"}' \
+              | "./hyperelliptic-cover$ext" construct --input - > construct-smoke.json
+            node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync("construct-smoke.json")); if(r.status!=="ok") process.exit(1); fs.writeFileSync("verify-smoke.json",JSON.stringify({model:r.result.model,certificate:r.result.certificate}));'
+            "./hyperelliptic-cover$ext" verify --input verify-smoke.json > verified-smoke.json
+            printf '%s\n' \
+              '{"schema":"hyperelliptic-jacobian-operation/v1","model":{"a":"0x0","b":"0x1","field":"f2m-7-e1a6f45a","form":"y^2+xy=x^3+a*x^2+b","modulus":"0x83","v":"1"},"operation":"identity"}' \
+              | "./hyperelliptic-cover$ext" arithmetic --input - > arithmetic-smoke.json
+            "./hyperelliptic-cover$ext" catalog-export \
+              --registry docs/curves/registry.json --output catalog-smoke.json
+            if "./hyperelliptic-cover$ext" transfer-catalog-verify \
+              --input docs/curves/binary-subgroup-transfer-certificates.json \
+              --registry docs/curves/registry.json \
+              --cover-graph docs/curves/cover-links.yaml \
+              --traits docs/curves/traits.json \
+              --expected-sha256 86b6b3b3c80f36f0a53eaf533327ac0b013b07850dc880bb24060662f14f439d \
+              --expected-bytes 501724 \
+              --output transfer-catalog-replay.json; then
+              :
+            else
+              verify_code=$?
+              producer_commit="$(node -e 'const c=require("./docs/curves/binary-subgroup-transfer-certificates.json"); process.stdout.write(c.producer.git_commit)')"
+              rustc_version="$(node -e 'const c=require("./docs/curves/binary-subgroup-transfer-certificates.json"); process.stdout.write(c.producer.rustc_version)')"
+              "./hyperelliptic-cover$ext" transfer-catalog-export \
+                --registry docs/curves/registry.json \
+                --cover-graph docs/curves/cover-links.yaml \
+                --traits docs/curves/traits.json \
+                --producer-commit "$producer_commit" \
+                --rustc-version "$rustc_version" \
+                --output transfer-catalog-regenerated.json || true
+              sha256sum docs/curves/binary-subgroup-transfer-certificates.json \
+                transfer-catalog-regenerated.json >&2 || true
+              diff -u docs/curves/binary-subgroup-transfer-certificates.json \
+                transfer-catalog-regenerated.json | head -n 240 >&2 || true
+              exit "$verify_code"
+            fi
+            node -e 'const fs=require("fs"); for(const file of ["verified-smoke.json","arithmetic-smoke.json"]){const r=JSON.parse(fs.readFileSync(file)); if(r.status!=="ok") process.exit(1)} const c=JSON.parse(fs.readFileSync("catalog-smoke.json")); if(c.schema_version!=="curve-covers/v1") process.exit(1);'
+            node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync("transfer-catalog-replay.json")); if(r.schema_version!=="binary-subgroup-transfer-catalog-verification/v1"||r.status!=="verified_complete"||r.checks.optional_raw_hash_and_size!==true||r.checks.canonical_bytes_equal!==true||r.corpus.sha256!=="86b6b3b3c80f36f0a53eaf533327ac0b013b07850dc880bb24060662f14f439d"||r.corpus.bytes!==501724||r.summary.binary_maps!==178||r.summary.maps_with_named_subgroups!==146||r.summary.maps_without_named_subgroups!==32||r.summary.named_subgroup_records!==149||r.summary.supported_named_subgroup_records!==149||r.summary.failed_named_subgroup_records!==0) process.exit(1);'
+            cmp transfer-catalog-replay.json research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-73314225.json
+            cmp "$RUNNER_TEMP/binary-transfer-source-replay.json" research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-73314225.json
+            odd_corpus_sha256="7c066a807ec0555a96c5fca13bd6d1336bbf08f8d141415dcd55864ea1c44ce1"
+            odd_corpus_bytes="26134882"
+            actual_odd_sha256="$(sha256sum docs/curves/odd-subgroup-transfer-certificates.json | awk '{print $1}')"
+            actual_odd_bytes="$(wc -c < docs/curves/odd-subgroup-transfer-certificates.json)"
+            test "$actual_odd_sha256" = "$odd_corpus_sha256"
+            test "$actual_odd_bytes" = "$odd_corpus_bytes"
+            if "./odd-transfer-catalog$ext" verify \
+              --input docs/curves/odd-subgroup-transfer-certificates.json \
+              --registry docs/curves/registry.json \
+              --cover-graph docs/curves/cover-links.yaml \
+              --expected-sha256 "$odd_corpus_sha256" \
+              --expected-bytes "$odd_corpus_bytes" \
+              --output odd-transfer-catalog-replay.json; then
+              echo 'odd transfer replay unexpectedly reported complete support' >&2
+              exit 1
+            else
+              odd_verify_code=$?
+            fi
+            if [ "$odd_verify_code" -ne 1 ]; then
+              echo "odd transfer replay exited $odd_verify_code; expected incomplete status exit 1" >&2
+              exit 1
+            fi
+            node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync("odd-transfer-catalog-replay.json")); const sha=process.argv[1], bytes=Number(process.argv[2]); if(r.schema_version!=="odd-subgroup-transfer-catalog-verification/v1"||r.status!=="verified_named_subgroup_incomplete"||r.checks.optional_raw_hash_and_size!==true||r.checks.canonical_bytes_equal!==true||r.checks.all_named_subgroup_records_supported!==false||r.corpus.sha256!==sha||r.corpus.bytes!==bytes) process.exit(1);' "$odd_corpus_sha256" "$odd_corpus_bytes"
+            cmp odd-transfer-catalog-replay.json research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-73314225.json
+            "./odd-transfer-catalog$ext" verify-source \
+              --input docs/curves/odd-subgroup-transfer-certificates.json \
+              --repo-root "$GITHUB_WORKSPACE" \
+              --output odd-transfer-source-replay.json
+            node -e 'const fs=require("fs"); const c=JSON.parse(fs.readFileSync("docs/curves/odd-subgroup-transfer-certificates.json")); const r=JSON.parse(fs.readFileSync("odd-transfer-source-replay.json")); if(r.schema_version!=="odd-subgroup-transfer-source-verification/v1"||r.status!=="source_manifest_bound_to_recorded_git_tree"||r.producer_commit!==c.producer.git_commit||r.source_sha256!==c.producer.source_sha256||r.source_files_checked!==33||r.proof_artifacts_checked!==1||Object.values(r.checks).some(v=>v!==true)) process.exit(1);'
+            cmp odd-transfer-source-replay.json research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-73314225.json
+            "./ecdlp-audit$ext" verify-fixed-f8-order \
+              --input docs/curves/fixed-f8-genus3-order-certificate.json \
+              --repo-root . \
+              > fixed-f8-order-smoke.json
+            node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync("fixed-f8-order-smoke.json")); if(r.status!=="verified"||r.jacobian_order_over_f8!==486) process.exit(1);'
+          )
+      - name: Verify installed binary and companion sweep commands
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
+        shell: bash
+        run: |
+          set -E
+          trap 'code=$?; set +e; printf "::error::installed sweep/transfer verification failed (exit %s): %s\n" "$code" "$BASH_COMMAND" >&2; for diagnostic in *-smoke.json *-replay.json; do [ -f "$diagnostic" ] || continue; printf "::group::%s\n" "$diagnostic" >&2; tail -c 8192 "$diagnostic" >&2; printf "\n::endgroup::\n" >&2; done; exit "$code"' ERR
+          name="crypto-${{ needs.meta.outputs.tag }}-${{ matrix.target }}"
+          ext=""
+          [ "${{ runner.os }}" = "Windows" ] && ext=".exe"
+          (
+            cd "dist/$name"
+            "./curve-transfer-sweep$ext" capabilities \
+              --output transfer-capabilities-smoke.json
+            node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync("transfer-capabilities-smoke.json")); const g=r.families.find(f=>f.id==="prime_rational_quadratic_pullback_genus3_v1"), b=g&&g.parameter_box, a=g&&g.admission_gate, q=r.families.find(f=>f.id==="prime_quadratic_pullback_v1"), p4=r.families.find(f=>f.id==="prime_plane_quartic_picard_v1"); if(r.schema_version!=="curve-transfer-sweep-capabilities/v1"||r.integrated_request_families.length!==4||r.families.length!==8||!r.request_schemas.includes("curve-transfer-sweep-request/v1")||!r.request_schemas.includes("curve-transfer-sweep-request/v2")||!r.request_schemas.includes("curve-transfer-sweep-request/v3")||!r.families.some(f=>f.id==="nist_genus3_hyperelliptic_cover_v1"&&f.routing==="separate_bounded_constructor")||!g||g.induced_maps!=="legacy_bounded_nonexceptional_point_class_pullback_not_bound_to_typed_sweep_candidates"||b.gamma_start_type!=="u32"||b.gamma_end_type!=="u32"||b.interval!=="inclusive"||b.canonical_requirement!=="gamma_end_less_than_prime_characteristic"||b.hard_max_attempts!==100000||a.target_model!=="direct_short_weierstrass"||a.characteristic!=="prime_greater_than_3"||a.primality_proof!=="proved_u64_or_proved_psi13"||!q||!q.companion_quotient.includes("admitted-primality-proof")||!q.companion_quotient.includes("declared odd-extension")||!q.companion_quotient.includes("(z,w)=(g0/u^2,g0*v/u^3)")||!q.induced_maps.includes("admitted_prime_field_companion_quotient")||!q.implementation_paths.includes("src/cryptanalysis/chained_transfer/bielliptic.rs")||!q.implementation_paths.includes("src/prime_hyperelliptic/catalog_replay.rs")||!q.limits.includes("extension fields retain a structured unsupported block")||!q.limits.includes("both natural cross composites are zero rather than subgroup transports")||!p4||p4.routing!=="integrated_constructive_sweep"||p4.shape!=="genus_3_non_hyperelliptic_smooth_plane_quartic"||p4.jacobian_arithmetic!=="genuine_canonical_plane_quartic_picard_arithmetic"||!p4.induced_maps.includes("arbitrary_class_pushforward_structured_unsupported")||p4.subgroup_evidence!=="per_exact_registry_odd_order_generator_replay_only") process.exit(1);'
+            "./curve-transfer-sweep$ext" sweep \
+              --request research/curve_transfer_infrastructure_20261118/direct-prime-sweep-v3-request.json \
+              --registry docs/curves/registry.json \
+              --output direct-prime-sweep-v3-installed-result.json
+            "./curve-transfer-sweep$ext" verify \
+              --input direct-prime-sweep-v3-installed-result.json \
+              --registry docs/curves/registry.json \
+              --output direct-prime-sweep-v3-installed-verification.json
+            cmp direct-prime-sweep-v3-installed-result.json \
+              research/curve_transfer_infrastructure_20261118/direct-prime-sweep-v3-result.json
+            cmp direct-prime-sweep-v3-installed-verification.json \
+              research/curve_transfer_infrastructure_20261118/direct-prime-sweep-v3-verification.json
+            printf '%s\n' \
+              '{"schema":"curve-transfer-sweep-request/v1","selector":{"kind":"model","value":{"a":"0x0","b":"0x1","field":"f2m-7-e1a6f45a","form":"y^2+xy=x^3+a*x^2+b","modulus":"0x83","v":"1"}},"families":["binary_cubic_pullback_v1"],"bounds":{"prime_shift_start":0,"prime_shift_end":0,"max_attempts":1,"max_field_bits":7,"max_genus":3,"max_degree":3}}' \
+              > binary-transfer-sweep-request.json
+            "./curve-transfer-sweep$ext" sweep \
+              --request binary-transfer-sweep-request.json \
+              --registry docs/curves/registry.json \
+              --output binary-transfer-sweep-smoke.json
+            "./curve-transfer-sweep$ext" verify \
+              --input binary-transfer-sweep-smoke.json \
+              --registry docs/curves/registry.json \
+              --output binary-transfer-sweep-verify-smoke.json
+            node -e 'const fs=require("fs"); const s=JSON.parse(fs.readFileSync("binary-transfer-sweep-smoke.json")); const v=JSON.parse(fs.readFileSync("binary-transfer-sweep-verify-smoke.json")); if(s.record_state!=="bounded_search_result"||s.summary.parameter_points_attempted!==1||s.summary.verified_candidates!==1||v.status!=="verified"||v.candidate_count!==1) process.exit(1);'
+            printf '%s\n' \
+              '{"schema":"curve-transfer-sweep-request/v1","selector":{"kind":"model","value":{"v":"1","form":"y^2=x^3+a*x+b","p":"5","field":"fp-5","a":"0","b":"1"}},"families":["prime_plane_quartic_picard_v1"],"bounds":{"prime_shift_start":0,"prime_shift_end":0,"max_attempts":1,"max_field_bits":3,"max_genus":3,"max_degree":2}}' \
+              > plane-quartic-transfer-sweep-request.json
+            "./curve-transfer-sweep$ext" sweep \
+              --request plane-quartic-transfer-sweep-request.json \
+              --registry docs/curves/registry.json \
+              --output plane-quartic-transfer-sweep-smoke.json
+            "./curve-transfer-sweep$ext" verify \
+              --input plane-quartic-transfer-sweep-smoke.json \
+              --registry docs/curves/registry.json \
+              --output plane-quartic-transfer-sweep-verify-smoke.json
+            node -e 'const fs=require("fs"); const s=JSON.parse(fs.readFileSync("plane-quartic-transfer-sweep-smoke.json")); const v=JSON.parse(fs.readFileSync("plane-quartic-transfer-sweep-verify-smoke.json")); const c=s.candidates&&s.candidates[0], st=c&&c.statuses, sr=c&&c.source&&c.source.record, pr=c&&c.picard&&c.picard.record, mr=c&&c.map&&c.map.record; if(s.record_state!=="bounded_search_result"||s.summary.parameter_points_attempted!==1||s.summary.verified_candidates!==1||!c||c.family!=="prime_plane_quartic_picard_v1"||sr.form!=="V^4-X^3*Z-a*X*Z^3-b*Z^4=0"||pr.backend!=="plane_quartic_pic"||mr.infinity_behavior.raw_tuple_is_everywhere_defined!==false||mr.infinity_behavior.ramification_index!==2||st.explicit_construction!=="verified"||st.jacobian_arithmetic!=="genuine_canonical_plane_quartic_picard_backend_constructed"||st.point_class_pullback!=="implemented_including_split_nonsplit_ramified_and_infinity_fibres"||st.arbitrary_class_pushforward!=="unsupported_divisor_support_decoder_not_implemented"||st.independent_divisor_map_oracle!=="open_obligation_independent_plane_quartic_divisor_map_oracle"||st.solver_evidence!=="unsupported_not_implemented"||st.dlp_advantage!=="unsupported_not_evaluated"||v.status!=="verified"||v.candidate_count!==1) process.exit(1);'
+            printf '%s\n' \
+              '{"schema":"curve-transfer-sweep-request/v1","selector":{"kind":"model","value":{"v":"1","form":"y^2=x^3+a*x+b","p":"5","field":"fp-5","a":"1","b":"1"}},"families":["prime_quadratic_pullback_v1"],"bounds":{"prime_shift_start":0,"prime_shift_end":3,"max_attempts":4,"max_field_bits":5,"max_genus":2,"max_degree":2}}' \
+              > odd-transfer-sweep-request.json
+            "./curve-transfer-sweep$ext" sweep \
+              --request odd-transfer-sweep-request.json \
+              --registry docs/curves/registry.json \
+              --output odd-transfer-sweep-smoke.json
+            "./curve-transfer-sweep$ext" verify \
+              --input odd-transfer-sweep-smoke.json \
+              --registry docs/curves/registry.json \
+              --output odd-transfer-sweep-verify-smoke.json
+            node -e 'const fs=require("fs"); const s=JSON.parse(fs.readFileSync("odd-transfer-sweep-smoke.json")); const v=JSON.parse(fs.readFileSync("odd-transfer-sweep-verify-smoke.json")); const cs=s.candidates||[], cq=s.summary.companion_quotients, q=cs[0]&&cs[0].companion_quotient, m=q&&q.target&&q.target.record, cm=q&&q.map&&q.map.record&&q.map.record.coordinate_map; if(s.record_state!=="bounded_search_result"||s.summary.parameter_points_attempted!==4||s.summary.verified_candidates!==4||s.summary.verified_candidates_semantics!=="counts_primary_source_candidates_only; nested_companion_quotient_maps_do_not_increment_this_counter"||cq.primary_candidates_with_outcome!==4||cq.exact_constructions!==4||cq.structured_unsupported!==0||cq.nested_map_count!==4||cq.runtime_replayed!==0||cq.runtime_dispositions.quintic_conversion_requires_rational_weierstrass_point!==4||cs.length!==4||!cs.every(c=>c.companion_quotient&&c.companion_quotient.catalog_record_status==="not_promoted_to_ec1_icv1_or_cv1"&&c.companion_quotient.map.record.source_cover_uid===c.source.cover_uid&&c.companion_quotient.cross_map_boundary.value==="zero"&&c.companion_quotient.cross_map_boundary.composites.length===2&&c.companion_quotient.cross_map_boundary.composites.every(x=>x.value==="zero"))||!m||m.a2!=="1"||m.a4!=="0"||m.a6!=="1"||cm.z.numerator_ascending_u.join(",")!=="0x1"||cm.z.denominator_ascending_u.join(",")!=="0x0,0x0,0x1"||cm.w.v_multiplier_denominator_ascending_u.join(",")!=="0x0,0x0,0x0,0x1"||q.statuses.map_separability!=="theorem_derived_separable_in_admitted_odd_characteristic"||q.statuses.field_of_definition!=="verified_same_admitted_prime_field_from_exact_coefficients"||q.statuses.infinity_behavior!=="theorem_derived_from_exact_projective_formulas_not_runtime_replayed_by_sweep"||q.statuses.runtime_replay!=="quintic_conversion_requires_rational_weierstrass_point"||q.statuses.cross_factor_composition!=="theorem_derived_zero_runtime_not_replayed"||q.statuses.jacobian_factor_decomposition!=="implemented_and_focused_same_implementation_tested_not_replayed_by_sweep"||q.statuses.subgroup_transfer_from_primary_target!=="natural_cross_map_zero_so_no_nontrivial_primary_subgroup_is_injected"||q.statuses.solver_evidence!=="not_evaluated"||q.statuses.dlp_advantage!=="not_evaluated"||v.status!=="verified"||v.candidate_count!==4) process.exit(1);'
+            printf '%s\n' \
+              '{"schema":"curve-transfer-sweep-request/v1","selector":{"kind":"model","value":{"v":"1","form":"y^2=x^3+a*x+b","p":"5","k":"2","field":"fpk-5-2-3999857d","modulus":["1","1"],"a":["1","0"],"b":["1","0"]}},"families":["prime_quadratic_pullback_v1"],"bounds":{"prime_shift_start":0,"prime_shift_end":0,"max_attempts":1,"max_field_bits":5,"max_genus":2,"max_degree":2}}' \
+              > odd-extension-transfer-sweep-request.json
+            "./curve-transfer-sweep$ext" sweep \
+              --request odd-extension-transfer-sweep-request.json \
+              --registry docs/curves/registry.json \
+              --output odd-extension-transfer-sweep-smoke.json
+            "./curve-transfer-sweep$ext" verify \
+              --input odd-extension-transfer-sweep-smoke.json \
+              --registry docs/curves/registry.json \
+              --output odd-extension-transfer-sweep-verify-smoke.json
+            node -e 'const fs=require("fs"); const s=JSON.parse(fs.readFileSync("odd-extension-transfer-sweep-smoke.json")); const v=JSON.parse(fs.readFileSync("odd-extension-transfer-sweep-verify-smoke.json")); const q=s.candidates&&s.candidates[0]&&s.candidates[0].companion_quotient, cq=s.summary.companion_quotients; if(s.summary.verified_candidates!==1||cq.primary_candidates_with_outcome!==1||cq.exact_constructions!==0||cq.structured_unsupported!==1||cq.nested_map_count!==0||cq.runtime_replayed!==0||cq.runtime_dispositions.unsupported_non_prime_field_companion_backend!==1||!q||q.disposition!=="unsupported_non_prime_field_companion_backend"||q.declared_field_scope.kind!=="odd_polynomial_basis_extension"||q.declared_field_scope.extension_degree!==2||q.target!==null||q.map!==null||q.statuses.map_separability!=="unsupported_non_prime_field_companion_backend"||q.statuses.field_of_definition!=="unsupported_non_prime_field_companion_backend"||q.statuses.infinity_behavior!=="unsupported_non_prime_field_companion_backend"||q.statuses.solver_evidence!=="not_evaluated"||q.statuses.dlp_advantage!=="not_evaluated"||v.status!=="verified"||v.candidate_count!==1) process.exit(1);'
+          )
+      - name: Verify installed remaining sweep and transfer commands
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
+        shell: bash
+        run: |
+          set -E
+          trap 'code=$?; set +e; printf "::error::installed sweep/transfer verification failed (exit %s): %s\n" "$code" "$BASH_COMMAND" >&2; for diagnostic in *-smoke.json *-replay.json; do [ -f "$diagnostic" ] || continue; printf "::group::%s\n" "$diagnostic" >&2; tail -c 8192 "$diagnostic" >&2; printf "\n::endgroup::\n" >&2; done; exit "$code"' ERR
+          name="crypto-${{ needs.meta.outputs.tag }}-${{ matrix.target }}"
+          ext=""
+          [ "${{ runner.os }}" = "Windows" ] && ext=".exe"
+          (
+            cd "dist/$name"
+            printf '%s\n' \
+              '{"schema":"curve-transfer-sweep-request/v2","selector":{"kind":"model","value":{"v":"1","form":"y^2=x^3+a*x+b","p":"5","field":"fp-5","a":"1","b":"1"}},"families":["prime_rational_quadratic_pullback_genus3_v1"],"bounds":{"prime_shift_start":0,"prime_shift_end":0,"gamma_start":1,"gamma_end":4,"max_attempts":4,"max_field_bits":3,"max_genus":3,"max_degree":2}}' \
+              > genus3-rational-transfer-sweep-request.json
+            "./curve-transfer-sweep$ext" sweep \
+              --request genus3-rational-transfer-sweep-request.json \
+              --registry docs/curves/registry.json \
+              --output genus3-rational-transfer-sweep-smoke.json
+            "./curve-transfer-sweep$ext" verify \
+              --input genus3-rational-transfer-sweep-smoke.json \
+              --registry docs/curves/registry.json \
+              --output genus3-rational-transfer-sweep-verify-smoke.json
+            node -e 'const fs=require("fs"); const s=JSON.parse(fs.readFileSync("genus3-rational-transfer-sweep-smoke.json")); const v=JSON.parse(fs.readFileSync("genus3-rational-transfer-sweep-verify-smoke.json")); const c=s.candidates&&s.candidates[0], st=c&&c.statuses, sr=c&&c.source&&c.source.record, mr=c&&c.map&&c.map.record; if(s.record_state!=="bounded_search_result"||s.summary.parameter_points_attempted!==4||s.summary.verified_candidates!==4||c.family!=="prime_rational_quadratic_pullback_genus3_v1"||c.parameters.gamma!==1||sr.record_kind!=="curve_transfer_sweep_internal_hyperelliptic_model"||sr.catalog_schema_status!=="not_an_hc1_or_hyperelliptic_infrastructure_record"||mr.record_kind!=="curve_transfer_sweep_internal_rational_cover_map"||mr.catalog_schema_status!=="not_a_cv1_or_hyperelliptic_infrastructure_record"||st.explicit_construction!=="verified"||st.smoothness_and_genus!=="verified_by_typed_constructor"||st.defining_equation_identity!=="verified_cleared_denominator_polynomial_identity"||st.map_degree!=="theorem_derived_degree_2_from_checked_family_witness"||st.map_separability!=="theorem_derived_separable_in_admitted_odd_characteristic"||st.infinity_behavior!=="theorem_derived_from_checked_family_witness"||st.transfer_runtime_constructor!=="typed_geometry_constructor_replayed"||st.jacobian_arithmetic!=="checked_one_infinity_genus_3_backend_available_not_replayed_by_sweep"||st.point_class_pullback!=="legacy_bounded_backend_not_bound_to_this_typed_candidate"||st.arbitrary_class_pushforward!=="unsupported_not_implemented"||st.composition_identities!=="unsupported_not_verified"||st.subgroup_transfer!=="unsupported_not_verified"||st.solver_evidence!=="unsupported_not_implemented"||st.dlp_advantage!=="unsupported_not_evaluated"||v.status!=="verified"||v.candidate_count!==4) process.exit(1);'
+            printf '%s\n' \
+              '{"schema":"curve-transfer-sweep-request/v2","selector":{"kind":"model","value":{"a":"0x0","b":"0x1","field":"f2m-7-e1a6f45a","form":"y^2+xy=x^3+a*x^2+b","modulus":"0x83","v":"1"}},"families":["prime_rational_quadratic_pullback_genus3_v1"],"bounds":{"prime_shift_start":0,"prime_shift_end":0,"gamma_start":1,"gamma_end":3,"max_attempts":3,"max_field_bits":7,"max_genus":3,"max_degree":2}}' \
+              > genus3-incompatible-transfer-sweep-request.json
+            "./curve-transfer-sweep$ext" sweep \
+              --request genus3-incompatible-transfer-sweep-request.json \
+              --registry docs/curves/registry.json \
+              --output genus3-incompatible-transfer-sweep-smoke.json
+            "./curve-transfer-sweep$ext" verify \
+              --input genus3-incompatible-transfer-sweep-smoke.json \
+              --registry docs/curves/registry.json \
+              --output genus3-incompatible-transfer-sweep-verify-smoke.json
+            node -e 'const fs=require("fs"); const s=JSON.parse(fs.readFileSync("genus3-incompatible-transfer-sweep-smoke.json")); const v=JSON.parse(fs.readFileSync("genus3-incompatible-transfer-sweep-verify-smoke.json")); const a=s.attempts||[]; if(s.record_state!=="bounded_search_result"||s.summary.parameter_points_attempted!==3||s.summary.verified_candidates!==0||s.summary.incompatible_families!==1||a.length!==3||a.map(x=>x.parameters.gamma).join(",")!=="1,2,3"||a.some(x=>x.disposition!=="unsupported_for_input_model")||v.status!=="verified"||v.candidate_count!==0) process.exit(1);'
+            printf '%s\n' \
+              '{"schema":"curve-transfer-sweep-request/v1","selector":{"kind":"model","value":{"v":"1","form":"B*y^2=x^3+A*x^2+x","p":"11","field":"fp-11","A":"3","B":"1"}},"families":["prime_quadratic_pullback_v1"],"bounds":{"prime_shift_start":0,"prime_shift_end":0,"max_attempts":1,"max_field_bits":4,"max_genus":2,"max_degree":2}}' \
+              > montgomery-transfer-sweep-request.json
+            "./curve-transfer-sweep$ext" sweep \
+              --request montgomery-transfer-sweep-request.json \
+              --registry docs/curves/registry.json \
+              --output montgomery-transfer-sweep-smoke.json
+            "./curve-transfer-sweep$ext" verify \
+              --input montgomery-transfer-sweep-smoke.json \
+              --registry docs/curves/registry.json \
+              --output montgomery-transfer-sweep-verify-smoke.json
+            node -e 'const fs=require("fs"); const s=JSON.parse(fs.readFileSync("montgomery-transfer-sweep-smoke.json")); const v=JSON.parse(fs.readFileSync("montgomery-transfer-sweep-verify-smoke.json")); const c=s.candidates&&s.candidates[0], st=c&&c.statuses; if(s.record_state!=="bounded_search_result"||s.resolved_target.model.form!=="B*y^2=x^3+A*x^2+x"||s.summary.parameter_points_attempted!==1||s.summary.verified_candidates!==1||c.family!=="prime_quadratic_pullback_v1"||st.explicit_construction!=="verified"||st.transfer_runtime_constructor!=="runtime_transfer_constructor_replayed"||st.jacobian_arithmetic!=="strict_proof_split_sextic_backend_available_not_replayed_by_sweep"||st.arbitrary_class_pushforward!=="runtime_constructor_replayed_operations_not_replayed_by_sweep"||st.composition_identities!=="runtime_constructor_replayed_operations_not_replayed_by_sweep"||v.status!=="verified"||v.candidate_count!==1) process.exit(1);'
+            printf '%s\n' \
+              '{"schema":"curve-transfer-sweep-request/v1","selector":{"kind":"model","value":{"v":"1","form":"a*x^2+y^2=1+d*x^2*y^2","p":"11","field":"fp-11","a":"1","d":"2"}},"families":["prime_quadratic_pullback_v1"],"bounds":{"prime_shift_start":0,"prime_shift_end":0,"max_attempts":1,"max_field_bits":4,"max_genus":2,"max_degree":2}}' \
+              > edwards-transfer-sweep-request.json
+            "./curve-transfer-sweep$ext" sweep \
+              --request edwards-transfer-sweep-request.json \
+              --registry docs/curves/registry.json \
+              --output edwards-transfer-sweep-smoke.json
+            "./curve-transfer-sweep$ext" verify \
+              --input edwards-transfer-sweep-smoke.json \
+              --registry docs/curves/registry.json \
+              --output edwards-transfer-sweep-verify-smoke.json
+            node -e 'const fs=require("fs"); const s=JSON.parse(fs.readFileSync("edwards-transfer-sweep-smoke.json")); const v=JSON.parse(fs.readFileSync("edwards-transfer-sweep-verify-smoke.json")); const c=s.candidates&&s.candidates[0], st=c&&c.statuses, m=c&&c.map&&c.map.record&&c.map.record.target_model_map; if(s.record_state!=="bounded_search_result"||s.resolved_target.model.form!=="a*x^2+y^2=1+d*x^2*y^2"||s.summary.parameter_points_attempted!==1||s.summary.verified_candidates!==1||c.family!=="prime_quadratic_pullback_v1"||st.explicit_construction!=="verified"||st.transfer_runtime_constructor!=="runtime_transfer_constructor_replayed"||st.jacobian_arithmetic!=="strict_proof_split_sextic_backend_available_not_replayed_by_sweep"||st.arbitrary_class_pushforward!=="runtime_constructor_replayed_operations_not_replayed_by_sweep"||st.composition_identities!=="runtime_constructor_replayed_operations_not_replayed_by_sweep"||m.kind!=="edwards_from_short"||m.edwards_scale!=="0x1"||v.status!=="verified"||v.candidate_count!==1) process.exit(1);'
+            printf '%s\n' \
+              '{"schema":"hyperelliptic-transfer-operation/v1","model":{"a":"0x0","b":"0x1","field":"f2m-7-e1a6f45a","form":"y^2+xy=x^3+a*x^2+b","modulus":"0x83","v":"1"},"operation":"pull_push_composition_certificate","point":{"kind":"affine","x":"0x0","y":"0x1"}}' \
+              | "./hyperelliptic-cover$ext" transfer --input - > transfer-smoke.json
+            node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync("transfer-smoke.json")); if(r.status!=="ok"||r.result.context.field_degree!==7||r.result.context.map_degree!==3||r.result.result.identity_holds!==true) process.exit(1);'
+            printf '%s\n' \
+              '{"schema":"hyperelliptic-transfer-operation/v1","model":{"a":"0x0","b":"0x1","field":"f2m-7-e1a6f45a","form":"y^2+xy=x^3+a*x^2+b","modulus":"0x83","v":"1"},"operation":"generated_subgroup_certificate","point":{"kind":"affine","x":"0x26","y":"0x5"},"order":"29"}' \
+              | "./hyperelliptic-cover$ext" transfer --input - > binary-generated-subgroup-smoke.json
+            node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync("binary-generated-subgroup-smoke.json")); const q=r.result&&r.result.result; if(r.status!=="ok"||r.result.context.map_degree!==3||q.annihilator!=="29"||q.exact_order_or_primality_claimed!==false||Object.values(q.checks).some(v=>v!==true)) process.exit(1);'
+            printf '%s\n' \
+              '{"schema":"hyperelliptic-transfer-operation/v1","model":{"v":"1","form":"y^2=x^3+a*x+b","p":"5","field":"fp-5","a":"0","b":"1"},"operation":"pull_push_composition_certificate","point":{"kind":"affine","x":"0","y":"1"}}' \
+              | "./hyperelliptic-cover$ext" transfer --input - > odd-transfer-smoke.json
+            node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync("odd-transfer-smoke.json")); if(r.status!=="ok"||r.result.context.map_degree!==2||r.result.result.identity_holds!==true) process.exit(1);'
+            printf '%s\n' \
+              '{"schema":"hyperelliptic-transfer-operation/v1","model":{"v":"1","form":"B*y^2=x^3+A*x^2+x","p":"11","field":"fp-11","A":"3","B":"1"},"operation":"pull_push_composition_certificate","point":{"kind":"affine","x":"10","y":"1"}}' \
+              | "./hyperelliptic-cover$ext" transfer --input - \
+              > montgomery-transfer-smoke.json
+            node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync("montgomery-transfer-smoke.json")); const c=r.result&&r.result.context, q=r.result&&r.result.result; if(r.status!=="ok"||c.family!=="normalized_prime_quadratic_pullback_v1_split_sextic_balanced_montgomery"||c.target_model.form!=="B*y^2=x^3+A*x^2+x"||!c.coordinate_scope.includes("original Montgomery coordinates")||c.map.composed.x!=="0x1*(u^2+0x0)-0x1"||c.map.composed.y!=="0x1*v"||q.identity_holds!==true||q.input.kind!=="affine"||q.input.x!=="0xa"||q.input.y!=="0x1"||q.pullback.u.join(",")!=="0x0,0x0,0x1"||q.pushforward.kind!=="affine"||q.pushforward.x!=="0x0"||q.pushforward.y!=="0x0"||q.twice_input.kind!=="affine"||q.twice_input.x!=="0x0"||q.twice_input.y!=="0x0") process.exit(1);'
+            printf '%s\n' \
+              '{"schema":"hyperelliptic-transfer-operation/v1","model":{"v":"1","form":"a*x^2+y^2=1+d*x^2*y^2","p":"7","field":"fp-7","a":"1","d":"2"},"operation":"pull_push_composition_certificate","point":{"kind":"affine","x":"0","y":"1"}}' \
+              | "./hyperelliptic-cover$ext" transfer --input - \
+              > edwards-transfer-smoke.json
+            node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync("edwards-transfer-smoke.json")); const c=r.result&&r.result.context, q=r.result&&r.result.result, m=c&&c.map; const identity=p=>p&&p.kind==="projective"&&p.x==="0x0"&&p.y==="0x1"&&p.z==="0x1"&&p.t==="0x0"; if(r.status!=="ok"||c.family!=="normalized_prime_quadratic_pullback_v1_split_sextic_balanced_projective_edwards"||c.target_model.form!=="a*x^2+y^2=1+d*x^2*y^2"||!c.coordinate_scope.includes("projective Edwards coordinates")||c.map_degree!==2||c.target_coordinate_edge_degree!==1||!m||m.coordinate_isomorphism.degree!==1||q.identity_holds!==true||!identity(q.input)||!identity(q.pushforward)||!identity(q.twice_input)) process.exit(1);'
+            if printf '%s\n' \
+              '{"schema":"hyperelliptic-transfer-operation/v1","model":{"a":"0x0","b":"0x1","field":"f2m-7-e1a6f45a","form":"y^2+xy=x^3+a*x^2+b","modulus":"0x83","v":"1"},"operation":"pushforward","divisor":{"u":[],"v":[]}}' \
+              | "./hyperelliptic-cover$ext" transfer --input - > malformed-divisor-smoke.json; then
+              echo 'malformed divisor unexpectedly accepted' >&2
+              exit 1
+            fi
+            node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync("malformed-divisor-smoke.json")); if(r.status!=="invalid_input"||r.command!=="transfer") process.exit(1);'
+            rm construct-smoke.json verify-smoke.json verified-smoke.json \
+               arithmetic-smoke.json catalog-smoke.json fixed-f8-order-smoke.json \
+               curve-cover-check-smoke.json binary-transfer-sweep-request.json \
+               binary-transfer-sweep-smoke.json binary-transfer-sweep-verify-smoke.json \
+               plane-quartic-transfer-sweep-request.json \
+               plane-quartic-transfer-sweep-smoke.json \
+               plane-quartic-transfer-sweep-verify-smoke.json \
+               odd-transfer-sweep-request.json odd-transfer-sweep-smoke.json \
+               odd-transfer-sweep-verify-smoke.json \
+               odd-extension-transfer-sweep-request.json \
+               odd-extension-transfer-sweep-smoke.json \
+               odd-extension-transfer-sweep-verify-smoke.json \
+               genus3-rational-transfer-sweep-request.json \
+               genus3-rational-transfer-sweep-smoke.json \
+               genus3-rational-transfer-sweep-verify-smoke.json \
+               genus3-incompatible-transfer-sweep-request.json \
+               genus3-incompatible-transfer-sweep-smoke.json \
+               genus3-incompatible-transfer-sweep-verify-smoke.json \
+               montgomery-transfer-sweep-request.json \
+               montgomery-transfer-sweep-smoke.json \
+               montgomery-transfer-sweep-verify-smoke.json \
+               edwards-transfer-sweep-request.json \
+               edwards-transfer-sweep-smoke.json \
+               edwards-transfer-sweep-verify-smoke.json transfer-smoke.json \
+               binary-generated-subgroup-smoke.json odd-transfer-smoke.json \
+               montgomery-transfer-smoke.json edwards-transfer-smoke.json \
+               malformed-divisor-smoke.json transfer-catalog-replay.json \
+               odd-transfer-catalog-replay.json odd-transfer-source-replay.json \
+               transfer-capabilities-smoke.json \
+               direct-prime-sweep-v3-installed-result.json \
+               direct-prime-sweep-v3-installed-verification.json
+          )
+      - name: Archive the verified tree
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
+        shell: bash
+        run: |
+          set -E
+          trap 'code=$?; printf "::error::archive creation failed (exit %s): %s\n" "$code" "$BASH_COMMAND" >&2; exit "$code"' ERR
+          name="crypto-${{ needs.meta.outputs.tag }}-${{ matrix.target }}"
+          cd dist
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            7z a -tzip "$name.zip" "$name" > /dev/null
+          else
+            tar czf "$name.tar.gz" "$name"
+          fi
+          rm -rf "$name"
+      - if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
+        uses: actions/upload-artifact@v4
+        with:
+          name: rust-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+
+  macos:
+    if: always() && !cancelled()
+    needs: [meta, scope]
+    runs-on: macos-14
+    timeout-minutes: 60
+    steps:
+      - name: Require successful scope classification
+        if: needs.scope.result != 'success' || needs.meta.result != 'success'
+        run: |
+          echo '::error::CI scope or release metadata failed; refusing to skip validation.'
+          exit 1
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/factor-base/
+            /Cargo.toml
+            /tools/volcano-cli/
+            /isogeny_algos/
+            /Cargo.lock
+            /.gitattributes
+            /.cargo/
+            /rust-toolchain*
+            /.github/scripts/
+            /build.rs
+            /rustfmt.toml
+            /clippy.toml
+            /src/
+            /tests/
+            /examples/
+            /benches/
+            /experiments/koblitz-s3-pair-query-20261007-v4/baseline.rs
+            /experiments/koblitz-s3-pair-query-20261007-v4/candidate.rs
+            /docs/curves/
+            /docs/ecdlp-audit/
+            /docs/ic/params/
+            /ecc2k130/codegen/
+            /packaging/macos/
+            /README.md
+            /LICENSE*
+            /tools/artifacts/
+            /.artifacts/
+      - uses: dtolnay/rust-toolchain@1.98.0
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release-macos
+      - name: Build ic
+        env:
+          CRYPTO_BUILD_GIT_COMMIT: ${{ github.sha }}
+          CRYPTO_BUILD_GIT_DIRTY: "false"
+          CRYPTO_CLI_VERSION: ${{ needs.meta.outputs.release_version }}
+        run: cargo build --locked --release --bin ic
+      - name: Smoke-test ic
+        run: |
+          ./target/release/ic --help > /dev/null
+          ./target/release/ic --version
+          ./target/release/ic --json > ic-smoke.json
+          grep -Fq '"git_commit": "'"$GITHUB_SHA"'"' ic-smoke.json
+      - name: Build crax from the public cryptanalysis repository
+        run: |
+          git clone --depth 1 https://github.com/isogeny-labs/cryptanalysis.git "$RUNNER_TEMP/cryptanalysis"
+          cd "$RUNNER_TEMP/cryptanalysis"
+          tools/bootstrap_crypto_analysis_core.sh
+          cd suite
+          cargo build --locked --release --bin crax
+          ./target/release/crax --help > /dev/null
+      - name: Build the DMG and update archive
+        env:
+          CRYPTO_BUILD_GIT_COMMIT: ${{ github.sha }}
+        run: |
+          packaging/macos/build_dmg.sh \
+            --version "${{ needs.meta.outputs.tag }}" \
+            --arch aarch64 \
+            --ic target/release/ic \
+            --crax "$RUNNER_TEMP/cryptanalysis/suite/target/release/crax" \
+            --out dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-aarch64
+          path: |
+            dist/*.dmg
+            dist/*.tar.gz
+            dist/SHA256SUMS
+          if-no-files-found: error
+
+  isogeny:
+    if: always() && !cancelled()
+    needs: [meta, scope]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {target: x86_64-unknown-linux-gnu,  os: ubuntu-latest}
+          - {target: x86_64-unknown-linux-musl, os: ubuntu-latest}
+    runs-on: ubuntu-latest
+    # Measured in run 40259290676 (PR #2588 head 7f5ca198d): Linux gnu took
+    # 36m25s (step 9 23m37s, soft-hash step 10m07s), musl 24m37s. The Windows
+    # and macOS legs were removed on 2026-10-26 (ubuntu-latest only).
+    timeout-minutes: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') && 45 || 50 }}
+    steps:
+      - name: Free disk used by unrelated Ubuntu SDKs
+        if: runner.os == 'Linux'
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/hostedtoolcache/CodeQL
+          df -h .
+      # Keep Cargo output outside the package tree while it is fingerprinted.
+      # `runner.temp` is not available in job-level `env`, so set it per job.
+      - name: Keep Cargo output outside the package tree
+        shell: bash
+        run: echo "CARGO_TARGET_DIR=$RUNNER_TEMP/isogeny-target" >> "$GITHUB_ENV"
+      - name: Require successful scope classification
+        if: needs.scope.result != 'success' || needs.meta.result != 'success'
+        run: |
+          echo '::error::CI scope or release metadata failed; refusing to skip validation.'
+          exit 1
+      - if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
+        uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.93.1
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
+        with:
+          targets: ${{ matrix.target }}
+      - name: Install the musl linker
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false') && matrix.target == 'x86_64-unknown-linux-musl'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq musl-tools
+      - uses: Swatinem/rust-cache@v2
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
+        with:
+          workspaces: tools/isogeny-cli
+          cache-targets: false
+      - name: Build and test the dedicated executable
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
+        # bash (-e) so a failing cargo command fails the step on Windows too; the default
+        # pwsh only reports the last native command, which hid two failing isogeny-cli
+        # commands behind two passing isogeny_algos ones.
+        shell: bash
+        env:
+          CRYPTO_BUILD_GIT_COMMIT: ${{ github.sha }}
+          CRYPTO_BUILD_GIT_DIRTY: "false"
+        run: |
+          cargo build --locked --release --manifest-path tools/isogeny-cli/Cargo.toml --target ${{ matrix.target }}
+          cargo test --locked --release --manifest-path tools/isogeny-cli/Cargo.toml --target ${{ matrix.target }}
+          cargo build --locked --release --manifest-path isogeny_algos/Cargo.toml --target ${{ matrix.target }} --bin isogeny-perf
+          cargo test --locked --release --manifest-path isogeny_algos/Cargo.toml --target ${{ matrix.target }} --bin isogeny-perf
+      - name: Check the portable receipt-hash fallback
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
+        env:
+          RUSTFLAGS: '--cfg sha2_256_backend="soft"'
+          CARGO_TARGET_DIR: ${{ runner.temp }}/isogeny-software-hash
+          CRYPTO_BUILD_GIT_COMMIT: ${{ github.sha }}
+          CRYPTO_BUILD_GIT_DIRTY: "false"
+        run: cargo test --locked --release --manifest-path tools/isogeny-cli/Cargo.toml --target ${{ matrix.target }} --bin isogeny receipt_hashes_match_the_independent_reference_at_padding_boundaries
+      - name: Test the installed executable without a checkout
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
+        shell: bash
+        run: |
+          ext=""
+          [ "${{ runner.os }}" = "Windows" ] && ext=".exe"
+          mkdir -p "$RUNNER_TEMP/isogeny-installed"
+          cp "$CARGO_TARGET_DIR/${{ matrix.target }}/release/isogeny$ext" "$RUNNER_TEMP/isogeny-installed/"
+          cp "$CARGO_TARGET_DIR/${{ matrix.target }}/release/isogeny-perf$ext" "$RUNNER_TEMP/isogeny-installed/"
+          cd "$RUNNER_TEMP/isogeny-installed"
+          "./isogeny$ext" --help > /dev/null
+          "./isogeny-perf$ext" --help > /dev/null
+          "./isogeny$ext" --version > BUILD.json
+          grep -Fq '"git_commit": "'"$GITHUB_SHA"'"' BUILD.json
+          "./isogeny$ext" screen --curve p192 --from 1010 --to 65537 > screen.json
+          grep -Fq '10453' screen.json
+          "./isogeny$ext" curves > catalogue.json
+          grep -Fq 'brainpoolP384r1' catalogue.json
+          "./isogeny$ext" search --curve p224 --ell 1471 --out p224-1471 --timeout 180 > search-result.json
+          grep -Fq '"status": "PASS"' search-result.json
+          grep -Fq '"degree_coverage": "PARTIAL"' search-result.json
+          "./isogeny$ext" verify --input p224-1471 > verification.json
+          grep -Fq '"exact_rational_map_check": "PASS"' verification.json
+          "./isogeny$ext" search --curve p192 --ell 73 --method modpoly --out p192-73 --timeout 180 > full-result.json
+          grep -Fq '"degree_coverage": "COMPLETE"' full-result.json
+          "./isogeny$ext" search --curve P-521 --ell 7 --out p521-7 --timeout 180 > wide-result.json
+          grep -Fq '"degree_coverage": "COMPLETE"' wide-result.json
+      - name: Stage the dedicated tool archive
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
+        shell: bash
+        run: |
+          name="isogeny-${{ needs.meta.outputs.tag }}-${{ matrix.target }}"
+          ext=""
+          [ "${{ runner.os }}" = "Windows" ] && ext=".exe"
+          mkdir -p "dist/$name"
+          cp "$CARGO_TARGET_DIR/${{ matrix.target }}/release/isogeny$ext" "dist/$name/"
+          cp "$CARGO_TARGET_DIR/${{ matrix.target }}/release/isogeny-perf$ext" "dist/$name/"
+          cp tools/isogeny-cli/README.md "dist/$name/README.md"
+          cp "$RUNNER_TEMP/isogeny-installed/BUILD.json" "dist/$name/BUILD.json"
+          for license in LICENSE LICENSE.md; do
+            [ -f "$license" ] && cp "$license" "dist/$name/" || true
+          done
+          cd dist
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            7z a -tzip "$name.zip" "$name" > /dev/null
+          else
+            tar czf "$name.tar.gz" "$name"
+          fi
+          rm -rf "$name"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
+        with:
+          name: isogeny-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+
+  isogeny-algos:
+    if: always() && !cancelled()
+    needs: [meta, scope]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {target: x86_64-unknown-linux-gnu,  os: ubuntu-latest}
+          - {target: x86_64-unknown-linux-musl, os: ubuntu-latest}
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') && 25 || 30 }}
+    steps:
+      - name: Keep Cargo output outside the package tree
+        shell: bash
+        run: echo "CARGO_TARGET_DIR=$RUNNER_TEMP/isogeny-algos-target" >> "$GITHUB_ENV"
+      - name: Require successful scope classification
+        if: needs.scope.result != 'success' || needs.meta.result != 'success'
+        run: |
+          echo '::error::CI scope or release metadata failed; refusing to skip validation.'
+          exit 1
+      - if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /isogeny_algos/
+            /LICENSE
+            /LICENSE.md
+            /tools/artifacts/
+            /.artifacts/
+      # the crate's own CI toolchain (isogeny-algos.yml); it uses slice APIs newer than 1.93
+      - uses: dtolnay/rust-toolchain@1.98
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
+        with:
+          targets: ${{ matrix.target }}
+      - name: Install the musl linker
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false') && matrix.target == 'x86_64-unknown-linux-musl'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq musl-tools
+      - uses: Swatinem/rust-cache@v2
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
+        with:
+          workspaces: isogeny_algos
+          cache-targets: false
+      # x86-64 builds stay portable: the AVX-512 IFMA and ADX paths are chosen at run time
+      - name: Build the command line
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
+        run: cargo build --locked --release --manifest-path isogeny_algos/Cargo.toml --target ${{ matrix.target }} --bin isogeny-algos
+      - name: Test the installed executable without a checkout
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
+        shell: bash
+        run: |
+          set -euo pipefail
+          ext=""
+          [ "${{ runner.os }}" = "Windows" ] && ext=".exe"
+          mkdir -p "$RUNNER_TEMP/isogeny-algos-installed"
+          cp "$CARGO_TARGET_DIR/${{ matrix.target }}/release/isogeny-algos$ext" "$RUNNER_TEMP/isogeny-algos-installed/"
+          cd "$RUNNER_TEMP/isogeny-algos-installed"
+          B="./isogeny-algos$ext"
+          "$B" version > BUILD.json
+          grep -Fq '"name":"isogeny-algos"' BUILD.json
+          "$B" count --curve p256 --order 115792089210356248762697446949407573529996955224135760342422259061068512044369 > p256.json
+          grep -Fq '"status":"PASS"' p256.json
+          set +e; "$B" count --curve p256 --order 1 > /dev/null; code=$?; set -e
+          test "$code" -eq 1
+          P=2305843009213693951
+          for args in \
+            "count --p 170141183460469231731687303715884105727 --a 3 --b 1234567" \
+            "isogenies --p $P --a 7 --b 7 --ell 73" \
+            "chain --p $P --a 4 --b 7 --ell 3 --n 3" \
+            "velu --p $P --a 7 --b 7 --ell 73 --kernel-x 2302858932999476951 --method sqrtvelu" \
+            "dual --p $P --a 7 --b 7 --ell 73" \
+            "csidh --primes 3,5,7,11,13,17,19,23,29,31,37,59 --exps 1,-1,2,0,0,1,-3,0,1,0,0,2" \
+            "path --p 1000003 --j1 499965 --j2 620467 --method ghs" \
+            "klpt --p 1152921504606847067 --norm 1000003" \
+            "richelot --p 211 --roots 1,2,3,4,5,6 --lc 3" \
+            "modpoly --ell 5 --p 10007 --j 1234"; do
+            read -r -a family_args <<< "$args"
+            "$B" "${family_args[@]}" > family.json
+            grep -Fq '"status":"PASS"' family.json || { echo "FAILED: $args"; cat family.json; exit 1; }
+          done
+      - name: Stage the archive
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
+        shell: bash
+        run: |
+          name="isogeny-algos-${{ needs.meta.outputs.tag }}-${{ matrix.target }}"
+          ext=""
+          [ "${{ runner.os }}" = "Windows" ] && ext=".exe"
+          mkdir -p "dist/$name"
+          cp "$CARGO_TARGET_DIR/${{ matrix.target }}/release/isogeny-algos$ext" "dist/$name/"
+          cp isogeny_algos/docs/USAGE.md "dist/$name/USAGE.md"
+          cp "$RUNNER_TEMP/isogeny-algos-installed/BUILD.json" "dist/$name/BUILD.json"
+          for license in LICENSE LICENSE.md; do
+            [ -f "$license" ] && cp "$license" "dist/$name/" || true
+          done
+          cd dist
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            7z a -tzip "$name.zip" "$name" > /dev/null
+          else
+            tar czf "$name.tar.gz" "$name"
+          fi
+          rm -rf "$name"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
+        with:
+          name: isogeny-algos-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+
+  native:
+    if: always() && !cancelled()
+    needs: [meta, scope]
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') && 25 || 45 }}
+    steps:
+      - name: Require successful scope classification
+        if: needs.scope.result != 'success' || needs.meta.result != 'success'
+        run: |
+          echo '::error::CI scope or release metadata failed; refusing to skip validation.'
+          exit 1
+      - name: Free disk for the native release build
+        if: runner.os == 'Linux' && runner.environment == 'github-hosted' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_native != 'false')
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/hostedtoolcache/CodeQL
+          df -h .
+      - if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_native != 'false'
+        uses: actions/checkout@v4
+      - name: Build the ECC2K-130 CPU client
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_native != 'false'
+        run: make -C ecc2k130 cpu MARCH="$ECC_MARCH"
+      - name: Solve a toy curve with it
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_native != 'false'
+        # Curve 23 is a planted instance that finishes in well under a
+        # second. The exit code alone proves nothing: a run that collects
+        # distinguished points without ever finding a collision also exits
+        # 0 (curve 83 at --launches 1 does exactly that), so assert on the
+        # verification line instead.
+        run: |
+          set -o pipefail
+          ./ecc2k130/ecc2k130-cpu --curve 23 --launches 1 | tee /tmp/smoke.log
+          grep -q 'verified \[k\]P == Q' /tmp/smoke.log \
+            || { echo "::error::client ran but did not solve the planted instance"; exit 1; }
+      - name: Compile the CUDA header suites on the host
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_native != 'false'
+        # gpu/*/Makefile `test` builds the .cu/.cuh sources as host C++ and
+        # runs their self-checks. No workflow covered these before.
+        run: |
+          for d in gpu/ecc gpu/ecc2k gpu/semaev gpu/macaulay; do
+            echo "::group::$d"
+            make -C "$d" test
+            echo "::endgroup::"
+          done
+      - name: Stage the archive
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_native != 'false'
+        run: |
+          name="ecc2k130-cpu-${{ needs.meta.outputs.tag }}-x86_64-linux"
+          mkdir -p "dist/$name"
+          cp ecc2k130/ecc2k130-cpu ecc2k130/README.md "dist/$name/"
+          echo "built with -march=$ECC_MARCH (AVX2/BMI2/FMA baseline)" \
+            > "dist/$name/BUILD-FLAGS.txt"
+          tar czf "dist/$name.tar.gz" -C dist "$name"
+          rm -rf "dist/$name"
+      - if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_native != 'false'
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-linux
+          path: dist/*
+          if-no-files-found: error
+
+  cuda:
+    if: always() && !cancelled()
+    needs: [meta, scope]
+    # Pinned, not ubuntu-latest: the NVIDIA apt repo below is addressed by
+    # distro, and the CUDA version is pinned, so letting the runner image
+    # float would eventually 404 the install and block every release. That
+    # happened: the standard-runner rewrite (b94618d7a) turned this pin into
+    # ubuntu-latest, which is now Ubuntu 26.04, and run 40259290676 failed here
+    # with "Unable to locate package cuda-nvcc-12-8". Without this job
+    # the `release` job never runs. docs/RELEASES.md describes the pin.
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') && 25 || 60 }}
+    steps:
+      - name: Require successful scope classification
+        if: needs.scope.result != 'success' || needs.meta.result != 'success'
+        run: |
+          echo '::error::CI scope or release metadata failed; refusing to skip validation.'
+          exit 1
+      - if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_cuda != 'false'
+        uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.gitattributes
+            /ecc2k130/Makefile
+            /ecc2k130/README.md
+            /ecc2k130/src/
+            /ecc2k130/include/
+            /ecc2k130/generated/
+            /gpu/ecc/
+            /gpu/ecc2k/
+            /gpu/semaev/
+            /gpu/macaulay/
+            /tools/artifacts/
+            /.artifacts/
+      - name: Install nvcc
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_cuda != 'false'
+        # Compiler and CUDA headers only, not the full toolkit: ~330 MB
+        # instead of several GB.
+        run: |
+          distro="ubuntu$(lsb_release -rs | tr -d .)"
+          curl -fsSL -o /tmp/cuda-keyring.deb \
+            "https://developer.download.nvidia.com/compute/cuda/repos/$distro/x86_64/cuda-keyring_1.1-1_all.deb"
+          sudo dpkg -i /tmp/cuda-keyring.deb
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq \
+            "cuda-nvcc-$CUDA_PKG_VERSION" "cuda-cudart-dev-$CUDA_PKG_VERSION"
+          echo "/usr/local/cuda-$CUDA_DIR_VERSION/bin" >> "$GITHUB_PATH"
+      - if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_cuda != 'false'
+        run: nvcc --version
+      - name: Compile the CUDA client
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_cuda != 'false'
+        # Compile only: GitHub runners have no GPU. This proves the device
+        # code builds for every architecture in the gencode list; it does
+        # not run it.
+        run: make -C ecc2k130 gpu
+      - name: Stage the archive
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_cuda != 'false'
+        run: |
+          name="ecc2k130-cuda-${{ needs.meta.outputs.tag }}-x86_64-linux"
+          mkdir -p "dist/$name"
+          cp ecc2k130/ecc2k130 "dist/$name/"
+          nvcc --version | tail -2 > "dist/$name/BUILD-FLAGS.txt"
+          echo "fatbinary: sm_80 sm_86 sm_89 sm_90 sm_120; compiled, not GPU-tested in CI" \
+            >> "dist/$name/BUILD-FLAGS.txt"
+          tar czf "dist/$name.tar.gz" -C dist "$name"
+          rm -rf "dist/$name"
+      - if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_cuda != 'false'
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-cuda
+          path: dist/*
+          if-no-files-found: error
+
+  release-assets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/scripts/
+            /docs/curves/
+            /tools/artifacts/
+            /.artifacts/
+      - name: Test binary asset publication
+        run: |
+          bash -n .github/scripts/publish_release_assets.sh .github/scripts/test_publish_release_assets.sh
+          bash .github/scripts/test_publish_release_assets.sh
+
+  release:
+    needs: [meta, rust, native, cuda, isogeny, isogeny-algos, release-assets, macos]
+    # Dry runs build and stage everything, then stop short of publishing.
+    # The ref test is not redundant with the event test: workflow_dispatch
+    # can be started from any branch, and a release tagged `-main.` that
+    # was not built from main would still become /releases/latest.
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/scripts/
+            /docs/curves/
+            /tools/artifacts/
+            /.artifacts/
+      - name: Pull store data this workflow reads (tools/artifacts)
+        continue-on-error: true
+        shell: bash
+        working-directory: ${{ github.workspace }}
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.ARTIFACTS_AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.ARTIFACTS_AWS_SECRET_ACCESS_KEY }}
+          AWS_REGION: ${{ vars.ARTIFACTS_AWS_REGION || 'us-west-2' }}
+        run: |
+          if ! command -v aws >/dev/null; then
+            python3 -m venv "$RUNNER_TEMP/artifacts-awscli"
+            artifacts_cli_python="$RUNNER_TEMP/artifacts-awscli/bin/python"
+            artifacts_cli_aws="$RUNNER_TEMP/artifacts-awscli/bin/aws"
+            if [ -d "$RUNNER_TEMP/artifacts-awscli/Scripts" ]; then
+              artifacts_cli_python="$RUNNER_TEMP/artifacts-awscli/Scripts/python.exe"
+              artifacts_cli_aws="$RUNNER_TEMP/artifacts-awscli/Scripts/aws.exe"
+            fi
+            "$artifacts_cli_python" -m pip install --disable-pip-version-check awscli==1.46.2
+            export ARTIFACTS_AWS="$artifacts_cli_aws"
+          fi
+          python3 tools/artifacts/artifacts.py pull --jobs 16 docs/curves
+      - uses: actions/download-artifact@v4
+        with:
+          path: staging
+      - name: Collect the archives and checksum them
+        id: assets
+        run: |
+          mkdir -p dist
+          find staging -type f \( -name '*.tar.gz' -o -name '*.zip' -o -name '*.dmg' \) \
+            -exec mv -t dist/ {} +
+          # Build the sums outside dist so the glob cannot race the file
+          # being written into the directory it is listing.
+          ( cd dist && sha256sum -- * ) > /tmp/SHA256SUMS
+          mv /tmp/SHA256SUMS dist/
+          cat dist/SHA256SUMS
+          {
+            echo 'files<<RELEASE_ASSETS'
+            for asset in dist/*; do printf '%s\n' "$asset"; done
+            echo 'RELEASE_ASSETS'
+          } >> "$GITHUB_OUTPUT"
+      - name: Write the release notes
+        run: |
+          cat > /tmp/notes.md <<'NOTES'
+          Rolling build of `main`.
+
+          | Artifact | Contents |
+          | --- | --- |
+          | `crypto-*-x86_64-unknown-linux-gnu.tar.gz` | `crypto`, `ic`, `ecbench`, `curve_cover_check`, `curve_standards`, `hyperelliptic-cover`, `curve-transfer-sweep`, `odd-transfer-catalog`, `ecdlp-audit`, `factor-base-sweep` — glibc |
+          | `isogeny-*-x86_64-unknown-linux-gnu.tar.gz` | dedicated `isogeny` executable, README, BUILD.json — glibc |
+          | `isogeny-*-x86_64-unknown-linux-musl.tar.gz` | dedicated tool — static |
+          | `isogeny-algos-*-x86_64-unknown-linux-gnu.tar.gz` | `isogeny-algos` (point counting, isogenies, Vélu/√élu, chains, BMSS, duals, CSIDH, paths, KLPT, Richelot, Φ_ℓ), USAGE.md, BUILD.json — glibc |
+          | `isogeny-algos-*-x86_64-unknown-linux-musl.tar.gz` | `isogeny-algos` — static |
+          | `ecc2k130-cpu-*.tar.gz` | ECC2K-130 client, CPU (`-march=x86-64-v3`) |
+          | `ecc2k130-cuda-*.tar.gz` | ECC2K-130 client, CUDA fatbinary (sm_80–sm_120) |
+          | `crypto-cli-v*-macos-aarch64.dmg` | macOS installer for `ic`, `crax` and the ECC2K-130 Python engine — unsigned/ad-hoc unless signed |
+
+          On macOS, the DMG is for first install:
+
+              sudo installer -pkg "/Volumes/CryptoCLI/CryptoCLI Installer.pkg" -target /
+
+          It installs `/usr/local/bin/ic` and `/usr/local/bin/crax`. After that,
+          `ic update --check` reports a newer macOS archive and `sudo ic update`
+          verifies SHA256SUMS and replaces both binaries plus the Python engine.
+
+          Verify with `sha256sum -c SHA256SUMS`.
+
+          Put the extracted `factor-base-sweep` executable on PATH and launch
+          `factor-base-sweep run --out runs/bases`. No Rust toolchain or source
+          checkout is needed to run the installed native CLI.
+
+          Run `curve-transfer-sweep --help` for finite, replayable enumeration
+          of the explicitly implemented curve-cover families.
+
+          Run `odd-transfer-catalog --help` to export or byte-for-byte replay
+          the retained odd-characteristic named-subgroup evidence corpus.
+
+          Run `isogeny --help` after extracting the dedicated tool archive.
+          `isogeny search --curve p224 --ell 1471 --out p224-1471` constructs
+          and independently verifies the recorded one-eigenline map.
+
+          The Rust archives also include the `docs/curves` catalog snapshot,
+          hyperelliptic command and named-subgroup certificate contracts, and
+          transfer-assessment records, plus non-authoritative `docs/ecdlp-audit`
+          examples. These transfer records do not claim a solver or computational
+          advantage. Run `ecdlp-audit --help` to inspect the audit CLI. Its
+          packaged mock is not self-validating: `verify-plan` requires the
+          matching repository paths and Git objects.
+
+          Run `isogeny-algos help` for the algorithm toolkit; every command prints one
+          JSON record with its checks (USAGE.md in the archive).
+
+          The CUDA binary is compiled, not GPU-tested: GitHub runners have no GPU.
+          NOTES
+          printf '\nBuilt from commit %s.\n' "$GITHUB_SHA" >> /tmp/notes.md
+      - name: Pin the release tag to the built source commit
+        # ReleaseMe otherwise resolves the current branch tip when creating
+        # the tag; main may have advanced while the binaries were building.
+        run: |
+          git tag "${{ needs.meta.outputs.tag }}" "$GITHUB_SHA"
+          git push origin "refs/tags/${{ needs.meta.outputs.tag }}"
+      - name: Publish with ReleaseMe
+        # ReleaseMe v1.1.0, pinned to the verified immutable tag revision.
+        uses: dev-build-deploy/release-me@cede87fd8a4829ef571dff6bde807ebbfcaeb3e9
+        with:
+          token: ${{ github.token }}
+          prefix: v
+          version: ${{ needs.meta.outputs.tag }}
+          draft: true
+          release-notes: /tmp/notes.md
+        # The pinned action decodes files as UTF-8. Keep binary transfer in gh.
+        # Publish the draft only after downloaded assets match our manifest.
+      - name: Upload archives as bytes and verify published checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          bash .github/scripts/publish_release_assets.sh
+          "$GITHUB_REPOSITORY" "${{ needs.meta.outputs.tag }}"
+          dist "$RUNNER_TEMP/published-release-assets"

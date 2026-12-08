@@ -1,0 +1,66 @@
+// cover-transfer-assessments/v2; catalog_maps=15791; unique_cover_models=15789; geometry_verified_maps=15791; ec1_representations=979; assessed_maps=15791; unassessed_maps=0; assessed_subgroups=979; unassessed_subgroups=0
+digraph cover_transfer_assessment {
+  graph [
+    rankdir=TB,
+    bgcolor="white",
+    pad="0.12",
+    nodesep="0.20",
+    ranksep="0.26",
+    fontname="Helvetica",
+    fontsize=15,
+    labelloc="t",
+    label="Catalog-wide profile assessment (2026-11-18; pinned 2026-10-24 cohort)"
+  ];
+  node [shape=box, style="rounded,filled", fillcolor="white", color="#34495e", fontname="Helvetica", fontsize=11];
+  edge [fontname="Helvetica", fontsize=9, color="#34495e", arrowsize=0.7];
+
+  catalog [
+    label="Pinned catalog commit 7283047\n15,791 map rows / 15,789 cover models / 979 EC1 representations\nall rows classified; classification is not blanket support",
+    fillcolor="#eaf2f8",
+    color="#2471a3",
+    penwidth=2
+  ];
+
+  maps [
+    shape=plain,
+    label=<
+      <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#5dade2">
+        <TR><TD COLSPAN="3" BGCOLOR="#eaf2f8"><B>Map assessments: 15,791 / 15,791 exact rows</B></TD></TR>
+        <TR><TD><B>Profile</B></TD><TD BGCOLOR="#eafaf1"><B>SUPPORTED</B></TD><TD BGCOLOR="#f8f9f9"><B>Explicit boundary</B></TD></TR>
+        <TR><TD>165 binary<BR/>g3, degree 3</TD><TD BGCOLOR="#eafaf1">construction + geometry<BR/>one-infinity arithmetic<BR/>arbitrary-class norm + projectors</TD><TD BGCOLOR="#fef9e7">catalog-wide independent oracle: UNKNOWN<BR/>F2 pilot: 20 classes / 400 sums / 8,000 triples<BR/>not the full 486-class GF(8) oracle</TD></TR>
+        <TR><TD>14,012 proved_u64<BR/>odd prime, direct</TD><TD BGCOLOR="#eafaf1">construction + geometry<BR/>balanced arithmetic + both maps<BR/>both composition identities</TD><TD BGCOLOR="#fef9e7">catalog subgroup preservation<BR/>+ computational advantage: UNKNOWN</TD></TR>
+        <TR><TD>2 proved_psi13<BR/>odd prime, direct</TD><TD BGCOLOR="#eafaf1">same direct-prime support<BR/>strict theorem range<BR/>73-bit pilot</TD><TD BGCOLOR="#fef9e7">exclusive bound; no extrapolation<BR/>subgroup preservation: UNKNOWN</TD></TR>
+        <TR><TD>258 unsupported_without_primality_certificate</TD><TD BGCOLOR="#eafaf1">construction + geometry</TD><TD BGCOLOR="#fdedec">arithmetic + transfer runtime:<BR/><FONT COLOR="#c0392b">FAIL-CLOSED</FONT></TD></TR>
+        <TR><TD>30 normalized fail-closed</TD><TD BGCOLOR="#eafaf1">construction + geometry<BR/>degree-one normalization</TD><TD BGCOLOR="#fdedec">all-point coordinate adapter unavailable;<BR/>transfer API claim: REFUTED</TD></TR>
+        <TR><TD>1,324 extension backend unavailable</TD><TD BGCOLOR="#eafaf1">same-declared-field<BR/>construction + geometry</TD><TD BGCOLOR="#fdedec">prime-field balanced/map backend only;<BR/>proper-subfield descent: UNKNOWN</TD></TR>
+      </TABLE>
+    >
+  ];
+
+  subgroups [
+    shape=plain,
+    label=<
+      <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#af7ac5">
+        <TR><TD COLSPAN="3" BGCOLOR="#f4ecf7"><B>Subgroup assessments: 979 / 979 exact EC1 / curve / map triples</B></TD></TR>
+        <TR><TD><B>Profile</B></TD><TD BGCOLOR="#eafaf1"><B>SUPPORTED</B></TD><TD BGCOLOR="#fef9e7"><B>UNKNOWN unless overlaid</B></TD></TR>
+        <TR><TD>142 binary<BR/>(all tested)</TD><TD BGCOLOR="#eafaf1">identity + gcd(3,r); G on E, [r]G=O;<BR/>pullback, image annihilation,<BR/>generator composition + inverse recovery</TD><TD BGCOLOR="#fef9e7">exact ord(G)=r except order-29 overlay;<BR/>independent additivity, all-element composition,<BR/>injectivity, image order, arbitrary-result recovery</TD></TR>
+        <TR><TD>exact binary<BR/>overlay</TD><TD BGCOLOR="#eafaf1">icv1-f2m7-t13-616700dd<BR/>generator + image order 29</TD><TD>only that EC1/map triple</TD></TR>
+        <TR><TD>837 odd</TD><TD BGCOLOR="#eafaf1">identity + gcd(2,r)</TD><TD BGCOLOR="#fef9e7">generator/order evidence; map replay;<BR/>kernel, image order, recovery, advantage</TD></TR>
+        <TR><TD>exact odd<BR/>overlay</TD><TD BGCOLOR="#eafaf1">icv1-fp10-t5-192cb216<BR/>map geometry + order-823 identity</TD><TD BGCOLOR="#fef9e7">no subgroup preservation follows</TD></TR>
+      </TABLE>
+    >
+  ];
+
+  legend [
+    shape=plain,
+    label=<
+      <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#566573">
+        <TR><TD BGCOLOR="#eafaf1">SUPPORTED on labeled domain</TD><TD BGCOLOR="#fef9e7">UNKNOWN / conditional</TD><TD BGCOLOR="#fdedec">REFUTED implementation claim</TD><TD BGCOLOR="#f8f9f9">MIXED: inline labels govern</TD></TR>
+      </TABLE>
+    >
+  ];
+
+  catalog -> maps [color="#2471a3"];
+  maps -> subgroups [color="#7d3c98"];
+  subgroups -> legend [style="invis", weight=80];
+}

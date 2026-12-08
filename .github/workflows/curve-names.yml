@@ -1,0 +1,110 @@
+name: curve-names
+
+# AGENTS.md §11: every curve is named by its ICV1 slug.  This checks the
+# reference implementation against its vectors, that no Markdown or HTML
+# uses a retired curve name, that every slug written is registered, and
+# that a pull request adds no retired name to prose or code.  It runs no
+# experiment.
+
+on:
+  # Runs on pull requests that touch prose, the registry or these scripts,
+  # so a retired name or an unregistered slug is caught before it reaches
+  # main.  It is not in the merge set (gate, size, artifacts) unless branch
+  # protection lists it.  It also runs when the matching change is on main.
+  push:
+    branches: [main]
+    paths:
+      - '**/*.md'
+      - '**/*.html'
+      - '**/*.sha256'
+      - 'docs/curves/**'
+      - 'src/cryptanalysis/curve_aliases.json'
+      - 'src/cryptanalysis/ecbench/registry_index.txt'
+      - 'scripts/curve_id.py'
+      - 'scripts/check_curve_names.py'
+      - 'scripts/build_curve_registry.py'
+      - '.github/workflows/curve-names.yml'
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - '**/*.md'
+      - '**/*.html'
+      - '**/*.sha256'
+      - 'docs/curves/**'
+      - 'src/cryptanalysis/curve_aliases.json'
+      - 'src/cryptanalysis/ecbench/registry_index.txt'
+      - 'scripts/curve_id.py'
+      - 'scripts/check_curve_names.py'
+      - 'scripts/build_curve_registry.py'
+      - '.github/workflows/curve-names.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same pull request cancels this workflow's run for the older commit.
+# Every other event (push, schedule, dispatch) gets a group of its own and is never cancelled.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && github.workflow_ref || format('run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  names:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ${{ (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'release' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && contains(vars.CRYPTO_EKS_HIGHMEM_WORKFLOWS, '|curve-names.yml|') && 'crypto-eks-highmem' || (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'release' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && contains(vars.CRYPTO_EKS_WORKFLOWS, '|curve-names.yml|') && 'crypto-eks-linux' || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The PR check needs both parents of the synthetic merge commit,
+          # not the repository's full history.
+          fetch-depth: 2
+          # Partial clone, so store pulls can read Git recovery blobs
+          # (.artifacts/recovery/index.json) from the promisor remote.
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            **/*.md
+            **/*.html
+            **/*manifest*.json
+            **/*seal*.json
+            **/*audit*.json
+            **/*SHA256SUMS*
+            **/*.sha256
+            /research/ext_endo_rho_20261023/FROZEN_OUTPUTS.sha256
+            /scripts/
+            /docs/curves/registry.json
+            /src/cryptanalysis/curve_id.rs
+            /src/cryptanalysis/curve_aliases.json
+            /src/cryptanalysis/ecbench/registry_index.txt
+            /.github/workflows/curve-names.yml
+            /tools/artifacts/
+            /.artifacts/
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Reference implementation matches its vectors
+        run: python3 scripts/curve_id.py selftest
+      # The whole-tree lint holds the archived corpus to the registry.  On a
+      # pull request that reports the corpus's standing debt, which the change
+      # did not create and cannot fix in scope; the contract a pull request
+      # owns is the added-lines diff check below.  main runs the whole-tree
+      # lint on every push, where the debt is fixed.
+      - name: No retired curve name in Markdown or HTML, every slug registered
+        if: github.event_name != 'pull_request'
+        run: python3 scripts/check_curve_names.py
+      - name: Registry debt in the archived corpus (advisory on pull requests)
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        run: python3 scripts/check_curve_names.py
+      - name: The pull request adds no retired curve name
+        if: github.event_name == 'pull_request'
+        env:
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # Checkout uses the synthetic PR merge commit. Its first parent is
+          # the exact base used to build it, even if main advanced after the event.
+          test "$(git rev-parse HEAD^2)" = "$PR_HEAD"
+          # Only the added lines: the whole-tree lint above is advisory here
+          # because the archived corpus's standing debt is not this change's.
+          python3 scripts/check_curve_names.py --changed-only "$(git rev-parse HEAD^1)"

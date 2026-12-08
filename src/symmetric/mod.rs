@@ -31,6 +31,9 @@
 //! - **TEA** (`tea`) and **XTEA** (`xtea`) — Wheeler/Needham
 //!
 //! ### Wide-block
+//! - **Rijndael-256** (`rijndael::Rijndael256`) — 256-bit block/key, 14 rounds,
+//!   proposed for NIST SP 800-197; `rijndael::Rijndael` covers every
+//!   Rijndael block/key length
 //! - **Threefish** (`threefish`) — 256/512/1024-bit blocks, Skein family
 //!
 //! ## Stream ciphers
@@ -72,6 +75,7 @@ pub mod cmac;
 pub mod des;
 pub mod des3;
 pub mod feal;
+pub mod gf128;
 pub mod gift;
 pub mod gost_magma;
 pub mod grain;
@@ -88,6 +92,7 @@ pub mod present;
 pub mod rc4;
 pub mod rc5;
 pub mod rc6;
+pub mod rijndael;
 pub mod safer;
 pub mod salsa20;
 pub mod seed;
@@ -111,8 +116,8 @@ pub use aes_cbc::{
     pkcs7_unpad as cbc_pkcs7_unpad,
 };
 pub use chacha20::{
-    chacha20_block, chacha20_poly1305_decrypt, chacha20_poly1305_encrypt, chacha20_xor,
-    chacha8_xor, chacha12_xor, hchacha20, poly1305, xchacha20_xor,
+    chacha12_xor, chacha20_block, chacha20_poly1305_decrypt, chacha20_poly1305_encrypt,
+    chacha20_xor, chacha8_xor, hchacha20, poly1305, xchacha20_xor,
 };
 pub use cmac::{aes_cmac, CmacTag};
 pub use des::Des;
@@ -126,9 +131,7 @@ pub use modes::{
 };
 pub use rc4::{rc4, Rc4};
 pub use rc5::Rc5;
-pub use salsa20::{
-    hsalsa20, salsa20_block, salsa20_xor, secretbox, secretbox_open, xsalsa20_xor,
-};
+pub use salsa20::{hsalsa20, salsa20_block, salsa20_xor, secretbox, secretbox_open, xsalsa20_xor};
 pub use simon::{Simon128_128, Simon128_256, Simon64_128};
 pub use sm4::Sm4;
 // pub use speck::{Speck128_128, Speck128_256, Speck64_128};

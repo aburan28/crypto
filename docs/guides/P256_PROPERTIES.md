@@ -4,8 +4,8 @@ A consolidated reference of every empirically- or analytically-
 established structural property of NIST P-256 that this repository
 has documented across `cryptanalysis::p256_structural`,
 `cryptanalysis::p256_attacks`, `cryptanalysis::p256_speculation`,
-`cryptanalysis::p256_isogeny_cover`, `RESEARCH_P256.md`, and
-`RESEARCH_P256_ISOGENY_COVER.md`.
+`cryptanalysis::p256_isogeny_cover`, `research/notes/cm-isogeny/RESEARCH_P256.md`, and
+`research/notes/cm-isogeny/RESEARCH_P256_ISOGENY_COVER.md`.
 
 This file is the **single source of truth** for "what is currently
 known about P-256's structural quirks".  Each section ends with a
@@ -99,31 +99,38 @@ exotic group-order structure.
 bits(|D|) = 258
 ```
 
-Trial-division factorisation:
+Complete factorisation (corrected 2026-12-03; every factor ECPP-certified,
+`research/nist_prime_cm_structure_20261203/`):
 
 ```
-|D| = 3 · 5 · 456597257999 · (216-bit composite)
-        ^^^^^^^^^^^^^^^^
-        39-bit prime
+|D| = 3 · 5 · 456597257999 · 1428624589419343516204097
+        · 46523541035814968339936406074986559003387
 ```
 
-The 216-bit composite cofactor remains unfactored after `10⁶`
-Pollard-ρ iterations.  Squarefree part of `|D|` is overwhelmingly
-likely `≥ 200 bits`.
+The 216-bit cofactor that an earlier version of this section left
+unfactored after `10⁶` Pollard-ρ iterations is
+`1428624589419343516204097 · 46523541035814968339936406074986559003387`
+(p25 · p41).
 
-- The fundamental discriminant `D₀` (squarefree part of `−|D|`) is
-  `~2²⁵⁰`.
-- The CM field `K = Q(√D₀) = Q(√(t² − 4p))` is an imaginary
-  quadratic field with `~250-bit` discriminant.
-- Class number `h(O_K) ≈ √|D| · (log |D|) / π` (Brauer–Siegel) `≈
-  2¹²⁵`.
-- The class-group action on the F_p-isogeny graph of P-256 has
-  orbit size `h(O) ≈ 2¹²⁵`.
+- `|D|` is squarefree and `t² − 4p ≡ 1 (mod 4)`, so the conductor of
+  `Z[π]` is `f_π = 1` and `End(E) = Z[π] = O_K`. The fundamental
+  discriminant is `D_K = t² − 4p` itself (258 bits, `≡ 5 mod 8`).
+- The CM field `K = Q(√D_K)` has five prime discriminants, so `Cl(O_K)`
+  has 2-rank 4; Rédei's matrix gives 4-rank 0, so `16 | h(O_K)`.
+- Class number: `h(O_K) = √|D_K|/π · L(1, χ)`. The Euler product to
+  `10⁷` gives `L(1, χ) ≈ 0.7225`, `log₂ h ≈ 126.87`; under GRH
+  (Lamzouri–Li–Soundararajan 2015) `123.74 ≤ log₂ h ≤ 131.54`. (The
+  earlier formula `√|D|·log|D|/π` is the shape of an upper bound, not
+  an estimate.)
+- Every isogeny orbit under a split prime is long: the smallest split
+  prime is 11, and the class of a prime above 11 has order ≥ 74.
 
-Verdict: P-256 has **near-maximal CM discriminant**.  CSIDH-style
-isogeny-walk attacks are infeasible: the class group is
-exponentially large.  This is the *expected* result for a curve
-without engineered CM, empirically verified for P-256.
+Verdict: P-256 has a maximal-size CM discriminant (`f_π = 1`) and an
+exponentially large class group. CSIDH-style isogeny-walk attacks are
+infeasible. Nothing here is claimed to be unusual for a random curve;
+the full exact assessment of all five NIST prime curves, with
+controls and an independent verifier, is
+[`research/nist_prime_cm_structure_20261203/REPORT.md`](../../research/nist_prime_cm_structure_20261203/REPORT.md).
 
 ---
 
@@ -192,6 +199,18 @@ Module: `cryptanalysis::solinas_correlations`.
 Verdict: no measurable scalar-output bit correlation from the
 Solinas reduction structure at `10⁶` samples.
 
+### Correction 2026-10-22 to 5.1
+
+The z-scores behind the recorded null result used a standard error too large by
+about `sqrt(3)` (maximum |z| 2.46 at `N = 10^6`). Recalibrated on the same seed,
+the maximum is 4.26, still below the 6.11 multiple-comparison threshold, so the
+null verdict stands. The statement above that "all correlations are within the
+`3σ` envelope" cannot hold for 131,072 pairs under any null (about 350 exceed 3σ
+by chance) and is superseded by this correction; the experiment is bit pairs of
+a random 512-bit input and its Solinas reduction, not scalar versus `k·G`
+coordinates. Details: `research/solinas_correlation_recalibration_20261022/`
+and the correction in `research/notes/cm-isogeny/RESEARCH_P256.md`.
+
 ### 5.2  Embedding-degree probe
 
 ```
@@ -219,11 +238,12 @@ non-anomalous curves — was probed in 4 escalating phases:
 
 1. **Step 1**: ECM on the 216-bit composite cofactor of `|D|`.
    Modest progress; full factorisation would take CPU-weeks.
+   (Since factored: p25 · p41, all ECPP-certified; see §2.)
 2. **Step 2**: modular polynomial `Φ_ℓ(X, Y)` scaling.  At the
-   `2¹²⁵`-class-group sizes for P-256, storage of `Φ_ℓ` for `ℓ ≈
+   `≈ 2^126.9` class-group size of P-256 (§2), storage of `Φ_ℓ` for `ℓ ≈
    √|D|` is prohibitive (`> 2⁵⁰` bytes per polynomial).
 3. **Step 3**: Hilbert class polynomial `H_D(X)`.  Same storage
-   barrier; `deg H_D ≈ 2¹²⁵`.
+   barrier; `deg H_D = h(D_K) ≈ 2^126.9`.
 4. **Step 4**: empirical test on small-discriminant analogue
    curves.  The lift-correction never recovered `d` even at toy
    sizes.
@@ -231,7 +251,7 @@ non-anomalous curves — was probed in 4 escalating phases:
 Verdict: **empirically falsified** for P-256.  The canonical-lift
 correction term cannot be computed at cryptographic scale, and
 the toy-scale analogue test gave a clean null.  See
-`RESEARCH_P256.md` § "The four-step canonical-lift Smart-attack
+`research/notes/cm-isogeny/RESEARCH_P256.md` § "The four-step canonical-lift Smart-attack
 pipeline" for the full negative result.
 
 ---
@@ -272,7 +292,7 @@ classical research direction per the project's TOP-3 list.
 ## 8.  Phase-1 (this repo) — (2,2)-Split-Jacobian cover question
 
 Module: `cryptanalysis::p256_isogeny_cover`,
-`RESEARCH_P256_ISOGENY_COVER.md`.
+`research/notes/cm-isogeny/RESEARCH_P256_ISOGENY_COVER.md`.
 
 Question: does there exist a genus-2 curve `C/F_p` such that
 ```
@@ -382,7 +402,7 @@ not just empirically rare.
 The `(0, 1)` parity column is empirically empty across **6.7
 million Jacobians** examined.
 
-See `RESEARCH_P256_ISOGENY_COVER.md` § "Phase 10 — STRUCTURAL
+See `research/notes/cm-isogeny/RESEARCH_P256_ISOGENY_COVER.md` § "Phase 10 — STRUCTURAL
 OBSTRUCTION" for the full proof sketch via `Sp_4(F_2)` orbit
 analysis (Howe 1995; Maisner–Nart 2002).
 
@@ -394,7 +414,7 @@ to every prime-order EC over an odd prime field.
 
 ---
 
-## 9.  Other empirical nulls (from `RESEARCH_P256.md`)
+## 9.  Other empirical nulls (from `research/notes/cm-isogeny/RESEARCH_P256.md`)
 
 | Direction | Module | Verdict |
 |---|---|---|
@@ -428,6 +448,19 @@ Verdict: the "NIST-rigged" hypothesis is **unfalsifiable in
 finite probes**, but every measurable property of P-256 falls
 within the expected distribution for a random curve of its size.
 
+**Update 2026-10-16: the seed is explained.** The P-256 seed is block
+1842 of `(int)(drand48() * 256)` output after `srand48(871696354)`
+(1997-08-16 01:52:34 UTC); all the NIST prime-curve seeds come from
+the same procedure (Anthropic Frontier Red Team and F. Valsorda,
+2026-10-16; reproduced in `research/nist_seed_provenance_20261016/` and
+`src/cryptanalysis/nist_seed_provenance.rs`). The "NIST-rigged"
+hypothesis is therefore no longer unfalsifiable on the seed side. The
+generator's remaining freedom was the start time and which accepted
+candidate to publish, about 30 bits, too little to target any weak
+class rarer than about one curve in 2^30. Still unexplained: how `G`
+was chosen (irrelevant to ECDLP in a prime-order group) and why about
+half the valid candidates in each run were skipped.
+
 ---
 
 ## 11.  Cryptanalytic summary — what's open vs closed
@@ -435,7 +468,7 @@ within the expected distribution for a random curve of its size.
 ### Empirically **closed**
 - MOV / Frey–Rück pairing reduction (embedding degree `> 10⁸`).
 - Smart anomalous-curve attack (`t ≠ 1`).
-- CSIDH-isogeny-walk attack (`h(O) ≈ 2¹²⁵`).
+- CSIDH-isogeny-walk attack (`h(O_K) ≈ 2^126.9`, §2).
 - Canonical-lift Smart extension (precision exhaustion +
   empirical null on toy scale).
 - Solinas micro-bit correlations.
@@ -457,7 +490,7 @@ within the expected distribution for a random curve of its size.
 - (3,3)- and higher-`(N,N)`-isogeny analogues of §8.
 - Genus-3 cover analogues of §8.
 - Igusa-invariant + Humbert-surface-direct probe (Phase 8c of
-  `RESEARCH_P256_ISOGENY_COVER.md`).
+  `research/notes/cm-isogeny/RESEARCH_P256_ISOGENY_COVER.md`).
 - Subexponential attacks based on properties not yet measured
   (an unfalsifiable bucket).
 - Quantum attacks at scale (Shor).
@@ -556,6 +589,6 @@ infeasible on P-256)
 
 Cross-reference research notes:
 
-- `RESEARCH_P256.md` — primary structural-analysis log (822 lines)
-- `RESEARCH_P256_ISOGENY_COVER.md` — this session's Phase 1–7 log
+- `research/notes/cm-isogeny/RESEARCH_P256.md` — primary structural-analysis log (822 lines)
+- `research/notes/cm-isogeny/RESEARCH_P256_ISOGENY_COVER.md` — this session's Phase 1–7 log
 - `RESEARCH.md` — CGA-HNC Phase-1 findings (orthogonal direction)

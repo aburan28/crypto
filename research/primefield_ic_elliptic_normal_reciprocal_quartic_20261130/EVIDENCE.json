@@ -1,0 +1,84 @@
+{
+  "protocol_id": "PRIMEFIELD-IC-ELLIPTIC-NORMAL-RECIPROCAL-008",
+  "source_commit": "97b27a8eb5c9c64335325a7a0b8f9b4b6c51a80d",
+  "source_pr": 6018,
+  "result_pr": 6020,
+  "replay": {
+    "byte_identical": true,
+    "result_bytes": 24570,
+    "result_a_sha256": "ba223d7e3346bbe5c6b8aa9860890912e7ea0f7d31f8b7b60a3efcca9bbc9b42",
+    "result_b_sha256": "ba223d7e3346bbe5c6b8aa9860890912e7ea0f7d31f8b7b60a3efcca9bbc9b42"
+  },
+  "verification": {
+    "status": "VERIFIED",
+    "bytes": 273,
+    "sha256": "a71ee1c5dbb5495e17d81e86b43c898cac7e2e40144af9637b2e48f45f1d5527",
+    "mutations_rejected": [
+      "target",
+      "pair",
+      "quartic",
+      "section",
+      "witness",
+      "control_hash",
+      "decision"
+    ]
+  },
+  "candidate": {
+    "targets_recalled": 5,
+    "targets_total": 12,
+    "witnesses_recalled": 7,
+    "witnesses_total": 255,
+    "false_positives": 0,
+    "quartics_evaluated": 42,
+    "inverse_trials": 2702,
+    "planted_witnesses_recalled": 1,
+    "planted_cells": 6
+  },
+  "shuffled_control": {
+    "targets_recalled": 7,
+    "targets_total": 12,
+    "witnesses_recalled": 12,
+    "witnesses_total": 255,
+    "false_positives": 0,
+    "quartics_evaluated": 42,
+    "inverse_trials": 2702,
+    "planted_witnesses_recalled": 1,
+    "planted_cells": 6,
+    "n10_pairings_distinct": 6,
+    "n10_cells": 6,
+    "n5_control_degenerate": true
+  },
+  "complete_quartic_control": {
+    "quartics": 1290,
+    "inverse_trials": 82990,
+    "quartic_reduction_ratio": 30.714285714285715
+  },
+  "n10_paired_witness_membership": {
+    "both": 1,
+    "candidate_only": 3,
+    "control_only": 8,
+    "neither": 232,
+    "note": "descriptive exact counts; witnesses within cells are dependent, so no calibrated independence-based significance claim is made"
+  },
+  "cells": [
+    {"p": 31, "n": 5, "arm": "fresh", "generic": 3, "candidate": 2, "control": 2},
+    {"p": 31, "n": 5, "arm": "planted", "generic": 4, "candidate": 0, "control": 0},
+    {"p": 31, "n": 10, "arm": "fresh", "generic": 41, "candidate": 0, "control": 3},
+    {"p": 31, "n": 10, "arm": "planted", "generic": 55, "candidate": 2, "control": 2},
+    {"p": 61, "n": 5, "arm": "fresh", "generic": 0, "candidate": 0, "control": 0},
+    {"p": 61, "n": 5, "arm": "planted", "generic": 3, "candidate": 1, "control": 1},
+    {"p": 61, "n": 10, "arm": "fresh", "generic": 45, "candidate": 0, "control": 0},
+    {"p": 61, "n": 10, "arm": "planted", "generic": 45, "candidate": 0, "control": 2},
+    {"p": 101, "n": 5, "arm": "fresh", "generic": 0, "candidate": 0, "control": 0},
+    {"p": 101, "n": 5, "arm": "planted", "generic": 1, "candidate": 0, "control": 0},
+    {"p": 101, "n": 10, "arm": "fresh", "generic": 26, "candidate": 1, "control": 1},
+    {"p": 101, "n": 10, "arm": "planted", "generic": 32, "candidate": 1, "control": 1}
+  ],
+  "decision": "RECIPROCAL_SECTOR_COVERAGE",
+  "limits": [
+    "The sector is incomplete and does not recover all generic witnesses.",
+    "The n=10 candidate recall is lower than this one frozen shuffled control.",
+    "The n=5 shuffled control is degenerate because every pairing gives the same four-root union.",
+    "No scalar-recovery, subexponential-runtime, or generic-prime-field-curve conclusion is established."
+  ]
+}

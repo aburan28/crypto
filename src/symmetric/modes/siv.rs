@@ -33,22 +33,7 @@
 
 use crate::symmetric::aes::AesKey;
 use crate::symmetric::cmac::aes_cmac;
-
-/// Double in GF(2^128) — left-shift by 1, XOR with R = 0x...87 if MSB
-/// was 1.  Same operation CMAC uses for subkey generation.
-fn dbl(input: &[u8; 16]) -> [u8; 16] {
-    let mut out = [0u8; 16];
-    let mut carry = 0u8;
-    for i in (0..16).rev() {
-        let new_carry = (input[i] >> 7) & 1;
-        out[i] = (input[i] << 1) | carry;
-        carry = new_carry;
-    }
-    if (input[0] >> 7) & 1 == 1 {
-        out[15] ^= 0x87;
-    }
-    out
-}
+use crate::symmetric::gf128::double_be as dbl;
 
 fn xor_blocks(a: &[u8; 16], b: &[u8; 16]) -> [u8; 16] {
     let mut out = [0u8; 16];
@@ -63,11 +48,11 @@ fn xor_blocks(a: &[u8; 16], b: &[u8; 16]) -> [u8; 16] {
 fn s2v(k1: &AesKey, aads: &[&[u8]], plaintext: &[u8]) -> [u8; 16] {
     // D_0 = CMAC(K1, 0^128)
     let zero = [0u8; 16];
-    let mut d: [u8; 16] = aes_cmac(k1, &zero).into();
+    let mut d: [u8; 16] = aes_cmac(k1, &zero);
     // Fold in each AAD.
     for aad in aads {
         d = dbl(&d);
-        let mac: [u8; 16] = aes_cmac(k1, aad).into();
+        let mac: [u8; 16] = aes_cmac(k1, aad);
         d = xor_blocks(&d, &mac);
     }
     // Final: combine with plaintext.
@@ -79,7 +64,7 @@ fn s2v(k1: &AesKey, aads: &[&[u8]], plaintext: &[u8]) -> [u8; 16] {
         for i in 0..16 {
             t[n - 16 + i] ^= d2[i];
         }
-        aes_cmac(k1, &t).into()
+        aes_cmac(k1, &t)
     } else {
         // Pad: P || 1 || 0…, full 16 bytes, then XOR with dbl(D).
         let mut padded = [0u8; 16];
@@ -87,7 +72,7 @@ fn s2v(k1: &AesKey, aads: &[&[u8]], plaintext: &[u8]) -> [u8; 16] {
         padded[plaintext.len()] = 0x80;
         let d2 = dbl(&d);
         let mixed = xor_blocks(&d2, &padded);
-        aes_cmac(k1, &mixed).into()
+        aes_cmac(k1, &mixed)
     }
 }
 

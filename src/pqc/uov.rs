@@ -32,6 +32,7 @@
 //! balanced OV — but the parameter sizes are far below any security
 //! level.  Educational implementation: no constant-time guarantees.
 
+use super::strassen::{self, Ring};
 use crate::hash::sha3::shake256;
 use crate::utils::random::random_bytes;
 
@@ -82,20 +83,26 @@ fn zero_matrix(rows: usize, cols: usize) -> Matrix {
     vec![vec![0u8; cols]; rows]
 }
 
-fn mat_mul(a: &Matrix, b: &Matrix) -> Matrix {
-    let (r, k, c) = (a.len(), b.len(), b[0].len());
-    let mut out = zero_matrix(r, c);
-    for i in 0..r {
-        for l in 0..k {
-            if a[i][l] == 0 {
-                continue;
-            }
-            for j in 0..c {
-                out[i][j] ^= gf_mul(a[i][l], b[l][j]);
-            }
-        }
+/// GF(256) for [`super::strassen`].
+struct Gf256;
+impl Ring for Gf256 {
+    type Elt = u8;
+    const ZERO: u8 = 0;
+    const SKIP_ZERO: bool = true;
+    fn add(a: u8, b: u8) -> u8 {
+        a ^ b
     }
-    out
+    fn sub(a: u8, b: u8) -> u8 {
+        a ^ b
+    }
+    fn mul(a: u8, b: u8) -> u8 {
+        gf_mul(a, b)
+    }
+}
+
+/// Schoolbook below `strassen::STRASSEN_CUTOFF`, Strassen above it.
+fn mat_mul(a: &Matrix, b: &Matrix) -> Matrix {
+    strassen::mul::<Gf256>(a, b)
 }
 
 fn transpose(a: &Matrix) -> Matrix {
@@ -112,7 +119,7 @@ fn transpose(a: &Matrix) -> Matrix {
 /// Returns `None` if `A` is singular.
 fn solve(a: &Matrix, b: &[u8]) -> Option<Vec<u8>> {
     let n = a.len();
-    let mut m: Matrix = a.iter().cloned().collect();
+    let mut m: Matrix = a.to_vec();
     let mut rhs = b.to_vec();
     for col in 0..n {
         let pivot = (col..n).find(|&r| m[r][col] != 0)?;
@@ -153,7 +160,7 @@ fn random_invertible(n: usize) -> (Matrix, Matrix) {
 
 fn invert(a: &Matrix) -> Option<Matrix> {
     let n = a.len();
-    let mut m: Matrix = a.iter().cloned().collect();
+    let mut m: Matrix = a.to_vec();
     let mut inv = zero_matrix(n, n);
     for (i, row) in inv.iter_mut().enumerate() {
         row[i] = 1;
@@ -243,7 +250,10 @@ pub fn uov_keygen() -> (UovPublicKey, UovSecretKey) {
     let (t, t_inv) = random_invertible(N);
     // Public forms: P_k(y) = F_k(T·y), i.e. Q'_k = Tᵀ Q_k T.
     let t_t = transpose(&t);
-    let forms = central.iter().map(|q| mat_mul(&t_t, &mat_mul(q, &t))).collect();
+    let forms = central
+        .iter()
+        .map(|q| mat_mul(&t_t, &mat_mul(q, &t)))
+        .collect();
     (UovPublicKey { forms }, UovSecretKey { central, t_inv })
 }
 
@@ -304,12 +314,26 @@ pub fn uov_verify(pk: &UovPublicKey, msg: &[u8], sig: &[u8]) -> bool {
         return false;
     }
     let target = hash_to_target(msg);
-    pk.forms.iter().zip(target.iter()).all(|(q, &t)| eval_form(q, sig) == t)
+    pk.forms
+        .iter()
+        .zip(target.iter())
+        .all(|(q, &t)| eval_form(q, sig) == t)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn strassen_matches_schoolbook_gf256() {
+        strassen::tests::assert_strassen_matches_naive::<Gf256>(|x| x as u8);
+    }
+
+    #[test]
+    #[ignore = "timing report; run with --release --ignored --nocapture"]
+    fn strassen_crossover_gf256() {
+        strassen::tests::crossover_report::<Gf256>("GF(256)", |x| x as u8);
+    }
 
     #[test]
     fn gf256_field_axioms() {
@@ -338,7 +362,10 @@ mod tests {
         // After composing with T, the oil×oil block is (overwhelmingly)
         // nonzero — the public map looks like random MQ.
         let (pk, _) = uov_keygen();
-        let nonzero = pk.forms.iter().any(|q| (V..N).any(|i| (V..N).any(|j| q[i][j] != 0)));
+        let nonzero = pk
+            .forms
+            .iter()
+            .any(|q| (V..N).any(|i| (V..N).any(|j| q[i][j] != 0)));
         assert!(nonzero);
     }
 

@@ -1,0 +1,40 @@
+Result publication checks (2026-11-29)
+
+Native scientific execution: one frozen P-192 call; exit 0; all 34 checks pass.
+Full result: runs/local-20261129-a/result.json
+SHA256: 264293c97014c4a057bd93170e711f6eee3bc36b10c505ead10c8ccfb80db76c
+All 12 paths in output-sha256.txt check; pre/post manifests are byte-identical.
+All raw files stay loose because the committed output manifest names each path.
+
+python3 scripts/test_p192_basefield_panel.py: 4 tests pass.
+A direct JSON comparison confirms all previous timing/setup/A-A rows and all
+unrelated leaderboard fields remain unchanged. Refresh is component-only.
+python3 tools/prepush_research_gate.py --base origin/main: pass at publication.
+PR-body prose lint: zero findings. git diff --check: pass.
+All three replay PDF pages and updated basefield PDF page 3 visually inspected.
+No scientific run or performance series was repeated.
+
+Publication-only errors retained:
+- An initial hash check used repository cwd instead of study cwd; corrected.
+- Initial PDF invocation lacked resource-path; image was absent. Corrected
+  resource path and regenerated. A proposed LaTeX header failed to parse and
+  was removed before successful rendering. No evidence or source changed.
+- unittest module invocation lacked scripts on sys.path; direct script entry
+  runs its intended four tests successfully.
+- Sparse checkout initially makes the global benchrec gate report 5909 issues.
+  Restore tracked dependencies before interpreting that global baseline; the
+  earlier complete baseline has 121 historical issues across 454 records,
+  retained in ../BASEFIELD_REPOSITORY_CHECK.txt. No benchmark waiver is added.
+
+This replay uses separate implementation/arithmetic, on the same host and by
+one author. No independent reviewer signature, formal proof, L2 admission,
+external performance comparison or Round-72 result is claimed.
+
+Final global benchrec check after restoring tracked dependencies: 121 historical
+problems across 454 records; zero findings mention this study or its record.
+The current replay adds no performance benchmark. No historical record changed.
+A concurrent local checkout restore held the Git index lock during staging;
+waited for it to finish, then staged normally without deleting a lock.
+
+Committed-state progress export passes: exactly three neutral coverage counts,
+34 named checks, 28 stored fixtures and 12 additional fixtures. No time exported.

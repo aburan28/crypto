@@ -1,0 +1,508 @@
+name: Curve cover certificates
+on:
+  # Not a pull-request check. The merge set is gate, size, and artifacts.
+  # This runs when the matching change is on main, or on its schedule.
+  push:
+    branches: [main]
+    paths:
+      - '.gitattributes'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'src/lib.rs'
+      - 'src/build_provenance.rs'
+      - 'src/ct_bignum.rs'
+      - 'src/bin/curve_standards.rs'
+      - 'src/bin/curve_standards/**'
+      - 'src/bin/curve_cover_check.rs'
+      - 'src/bin/curve_cover_check/**'
+      - 'src/bin/hyperelliptic_cover.rs'
+      - 'src/bin/curve_transfer_sweep.rs'
+      - 'src/bin/odd_transfer_catalog.rs'
+      - 'src/bin/odd_extension_transfer_pilot.rs'
+      - 'tests/binary_cover_transfer_oracle.rs'
+      - 'tests/common/prime_split_sextic_oracle.rs'
+      - 'tests/prime_cover_transfer_oracle.rs'
+      - 'tests/prime_companion_quotient_oracle.rs'
+      - 'tests/prime_extension_balanced_transfer_oracle.rs'
+      - 'tests/prime_montgomery_transfer_adapter.rs'
+      - 'tests/prime_montgomery_composed_transfer.rs'
+      - 'tests/prime_montgomery_composed_transfer_oracle.rs'
+      - 'tests/prime_edwards_transfer_adapter.rs'
+      - 'tests/prime_edwards_twisted_transfer_oracle.rs'
+      - 'tests/prime_edwards_scaled_transfer_oracle.rs'
+      - 'examples/cover_catalog_transition_audit.rs'
+      - 'src/bin/ecdlp_audit.rs'
+      - 'src/bin/ecdlp_audit/**'
+      - 'src/binary_ecc/**'
+      - 'src/prime_hyperelliptic/**'
+      - 'src/cryptanalysis/chained_transfer/**'
+      - 'src/cryptanalysis/genus2_fp.rs'
+      - 'src/cryptanalysis/plane_quartic_pic.rs'
+      - 'src/cryptanalysis/plane_quartic_transfer.rs'
+      - 'src/cryptanalysis/ecc2k130_guard.rs'
+      - 'src/cryptanalysis/bitops.rs'
+      - 'src/cryptanalysis/mod.rs'
+      - 'src/hash/mod.rs'
+      - 'src/hash/sha256.rs'
+      - 'src/utils/**'
+      - 'docs/curves/**'
+      - 'docs/ecdlp-audit/**'
+      - 'docs/ECDLP_ATTACK_MATRIX.md'
+      - 'docs/ic/boundary_targets.json'
+      - 'docs/browser/**'
+      - 'scripts/build_lab_browser.py'
+      - 'scripts/test_build_lab_browser.py'
+      - 'scripts/update_curve_standards.py'
+      - 'scripts/build_curve_registry.py'
+      - 'scripts/build_cover_transfer_assessments.mjs'
+      - 'scripts/test_cover_transfer_assessment.mjs'
+      - 'scripts/verify_binary_transfer_source.mjs'
+      - 'scripts/test_verify_binary_transfer_source.mjs'
+      - 'scripts/catalog_snapshot.mjs'
+      - 'scripts/test_catalog_snapshot.mjs'
+      - 'research/cover_transfer_assessment_20261013/**'
+      - 'research/notes/ecdlp-general/RESEARCH_COMPREHENSIVE_ECDLP_AUDIT_PLAN.md'
+      - 'research/notes/ecdlp-general/RESEARCH_COMPREHENSIVE_ECDLP_AUDIT_PLAN.pdf'
+      - 'problems/catalog-cover-subgroup-certificates-incomplete.md'
+      - 'research/hyperelliptic_cover_infrastructure_20261006/evidence.json'
+      - 'research/hyperelliptic_cover_infrastructure_20261006/README.md'
+      - 'research/curve_transfer_infrastructure_20261118/**'
+      - 'research/chained_jacobian_transfers_20261110/lean/ChainTransfer.lean'
+      - '.github/workflows/curve-covers.yml'
+      - '.github/workflows/release.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+# A newer push to the same pull request cancels this workflow's run for the older commit.
+# Every other event (push, schedule, dispatch) gets a group of its own and is never cancelled.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && github.workflow_ref || format('run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  certificates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      # Integration-test targets pull in many large binaries. Serializing their
+      # links and omitting unused debug sections avoid concurrent rust-lld
+      # pressure and runner-disk exhaustion without changing test semantics.
+      CARGO_BUILD_JOBS: '1'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+    steps:
+      # The full-history checkout no longer fits a hosted runner's disk
+      # (checkout fails mid-clone); free the unused SDKs first (as in #2385).
+      - name: Free runner disk
+        if: runner.environment == 'github-hosted'
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc \
+            /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
+      - uses: actions/checkout@v4
+        with:
+          # verify-plan replays three immutable historical Git blobs.
+          fetch-depth: 0
+          filter: blob:none
+      - name: Pull store data this workflow reads (tools/artifacts)
+        shell: bash
+        working-directory: ${{ github.workspace }}
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.ARTIFACTS_AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.ARTIFACTS_AWS_SECRET_ACCESS_KEY }}
+          AWS_REGION: ${{ vars.ARTIFACTS_AWS_REGION || 'us-west-2' }}
+        run: |
+          if ! command -v aws >/dev/null; then
+            python3 -m venv "$RUNNER_TEMP/artifacts-awscli"
+            artifacts_cli_python="$RUNNER_TEMP/artifacts-awscli/bin/python"
+            artifacts_cli_aws="$RUNNER_TEMP/artifacts-awscli/bin/aws"
+            if [ -d "$RUNNER_TEMP/artifacts-awscli/Scripts" ]; then
+              artifacts_cli_python="$RUNNER_TEMP/artifacts-awscli/Scripts/python.exe"
+              artifacts_cli_aws="$RUNNER_TEMP/artifacts-awscli/Scripts/aws.exe"
+            fi
+            "$artifacts_cli_python" -m pip install --disable-pip-version-check awscli==1.46.2
+            export ARTIFACTS_AWS="$artifacts_cli_aws"
+          fi
+          python3 tools/artifacts/artifacts.py pull --jobs 16 research/cover_transfer_assessment_20261013/catalog-transition-20261020-v2.json
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: '1.98'
+      - uses: Swatinem/rust-cache@v2
+      - name: Regenerate the native cover report on dispatch (registry changes)
+        # A pull request that changes docs/curves/registry.json cannot build the
+        # cover report on a small host; a dispatch on its branch writes it here,
+        # and the upload below hands it back for review and commit.
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          cargo run --bin curve_cover_check
+          sha256sum docs/curves/registry.json docs/curves/covers.json docs/curves/cover-links.yaml | tee cover-report-sha256.txt
+      - name: Upload the regenerated cover report
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cover-report-${{ github.sha }}
+          path: |
+            docs/curves/covers.json
+            docs/curves/cover-links.yaml
+            cover-report-sha256.txt
+          if-no-files-found: error
+          retention-days: 7
+      - run: cargo test --bin curve_cover_check --bin curve_standards
+      - name: Replay pinned historical catalog transition inventory
+        run: |
+          cargo test --example cover_catalog_transition_audit
+          cargo run --example cover_catalog_transition_audit -- "$RUNNER_TEMP/catalog-transition.json"
+          cmp "$RUNNER_TEMP/catalog-transition.json" research/cover_transfer_assessment_20261013/catalog-transition-20261020-v2.json
+      - name: Cover, Jacobian, transfer, and CLI controls
+        run: |
+          binary_producer_commit="$(jq -r .producer.git_commit docs/curves/binary-subgroup-transfer-certificates.json)"
+          git fetch --no-tags --filter=blob:none --recurse-submodules=no origin "$binary_producer_commit"
+          node scripts/test_verify_binary_transfer_source.mjs
+          cargo test --lib hyperelliptic
+          cargo test --lib binary_ecc::cover_transfer::tests
+          cargo test --lib cryptanalysis::plane_quartic_transfer::tests
+          cargo test --bin hyperelliptic-cover
+          cargo test --bin curve-transfer-sweep
+          cargo test --test binary_cover_transfer_f2_source_oracle
+          cargo test --test prime_cover_transfer_oracle
+          cargo test --test prime_edwards_transfer_adapter
+          cargo run --bin hyperelliptic-cover -- transfer-catalog-verify \
+            --input docs/curves/binary-subgroup-transfer-certificates.json \
+            --registry docs/curves/registry.json \
+            --cover-graph docs/curves/cover-links.yaml \
+            --traits docs/curves/traits.json \
+            --expected-sha256 86b6b3b3c80f36f0a53eaf533327ac0b013b07850dc880bb24060662f14f439d \
+            --expected-bytes 501724 \
+            --output "$RUNNER_TEMP/binary-transfer-catalog-replay.json"
+          cmp "$RUNNER_TEMP/binary-transfer-catalog-replay.json" \
+            research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-73314225.json
+          node scripts/verify_binary_transfer_source.mjs \
+            --input docs/curves/binary-subgroup-transfer-certificates.json \
+            --repo-root . \
+            --output "$RUNNER_TEMP/binary-transfer-source-replay.json"
+          jq -e --arg commit "$binary_producer_commit" '
+            .status == "producer_source_digest_bound_to_recorded_git_tree" and
+            .producer_commit == $commit and
+            .source_files_checked == 21 and
+            ([.checks[]] | all(. == true))
+          ' "$RUNNER_TEMP/binary-transfer-source-replay.json" >/dev/null
+          cmp "$RUNNER_TEMP/binary-transfer-source-replay.json" \
+            research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-73314225.json
+          for fixture in binary-sweep-v3 direct-prime-sweep-v3; do
+            cargo run --bin curve-transfer-sweep -- sweep \
+              --request "research/curve_transfer_infrastructure_20261118/${fixture}-request.json" \
+              --registry docs/curves/registry.json \
+              --output "$RUNNER_TEMP/${fixture}-result.json"
+            cargo run --bin curve-transfer-sweep -- verify \
+              --input "$RUNNER_TEMP/${fixture}-result.json" \
+              --registry docs/curves/registry.json \
+              --output "$RUNNER_TEMP/${fixture}-verification.json"
+            cmp "$RUNNER_TEMP/${fixture}-result.json" \
+              "research/curve_transfer_infrastructure_20261118/${fixture}-result.json"
+            cmp "$RUNNER_TEMP/${fixture}-verification.json" \
+              "research/curve_transfer_infrastructure_20261118/${fixture}-verification.json"
+          done
+      - name: Optimized independent oracles and odd-transfer catalog controls
+        run: |
+          odd_corpus_sha256="7c066a807ec0555a96c5fca13bd6d1336bbf08f8d141415dcd55864ea1c44ce1"
+          odd_corpus_bytes="26134882"
+          actual_odd_sha256="$(sha256sum docs/curves/odd-subgroup-transfer-certificates.json | awk '{print $1}')"
+          actual_odd_bytes="$(wc -c < docs/curves/odd-subgroup-transfer-certificates.json)"
+          test "$actual_odd_sha256" = "$odd_corpus_sha256"
+          test "$actual_odd_bytes" = "$odd_corpus_bytes"
+          cargo test --release --bin odd-transfer-catalog -- --test-threads=1
+          cargo test --release --bin odd_extension_transfer_pilot -- --test-threads=1
+          cargo test --release --locked --test prime_cover_transfer_oracle -- --test-threads=1
+          cargo test --release --locked --test prime_companion_quotient_oracle -- --nocapture --test-threads=1
+          cargo test --release --locked --test prime_extension_balanced_transfer_oracle -- --nocapture --test-threads=1
+          cargo test --release --locked --test prime_montgomery_composed_transfer_oracle -- --test-threads=1
+          cargo test --release --locked --test prime_edwards_twisted_transfer_oracle -- --nocapture --test-threads=1
+          cargo test --release --locked --test prime_edwards_scaled_transfer_oracle -- --nocapture --test-threads=1
+          cargo test --release --test prime_montgomery_transfer_adapter -- --test-threads=1
+          cargo test --release --test prime_montgomery_composed_transfer -- --test-threads=1
+          cargo test --release --test prime_edwards_transfer_adapter -- --test-threads=1
+          cargo test --release --test binary_cover_transfer_oracle -- --nocapture --test-threads=1
+          set +e
+          cargo run --release --bin odd-transfer-catalog -- verify \
+            --input docs/curves/odd-subgroup-transfer-certificates.json \
+            --registry docs/curves/registry.json \
+            --cover-graph docs/curves/cover-links.yaml \
+            --expected-sha256 "$odd_corpus_sha256" \
+            --expected-bytes "$odd_corpus_bytes" \
+            --output "$RUNNER_TEMP/odd-subgroup-transfer-replay.json"
+          odd_verify_code=$?
+          set -e
+          test "$odd_verify_code" -eq 1
+          jq -e --arg sha "$odd_corpus_sha256" --argjson bytes "$odd_corpus_bytes" '
+            .status == "verified_named_subgroup_incomplete" and
+            .checks.canonical_bytes_equal == true and
+            .checks.optional_raw_hash_and_size == true and
+            .checks.all_named_subgroup_records_supported == false and
+            .corpus.sha256 == $sha and
+            .corpus.bytes == $bytes
+          ' "$RUNNER_TEMP/odd-subgroup-transfer-replay.json" >/dev/null
+          cmp "$RUNNER_TEMP/odd-subgroup-transfer-replay.json" \
+            research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-73314225.json
+          cargo run --release --bin odd-transfer-catalog -- verify-source \
+            --input docs/curves/odd-subgroup-transfer-certificates.json \
+            --repo-root . \
+            --output "$RUNNER_TEMP/odd-subgroup-transfer-source-replay.json"
+          producer_commit="$(jq -r .producer.git_commit docs/curves/odd-subgroup-transfer-certificates.json)"
+          producer_source="$(jq -r .producer.source_sha256 docs/curves/odd-subgroup-transfer-certificates.json)"
+          jq -e --arg commit "$producer_commit" --arg source "$producer_source" '
+            .status == "source_manifest_bound_to_recorded_git_tree" and
+            .producer_commit == $commit and
+            .source_sha256 == $source and
+            .source_files_checked == 33 and
+            .proof_artifacts_checked == 1 and
+            ([.checks[]] | all(. == true))
+          ' "$RUNNER_TEMP/odd-subgroup-transfer-source-replay.json" >/dev/null
+          cmp "$RUNNER_TEMP/odd-subgroup-transfer-source-replay.json" \
+            research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-73314225.json
+      - name: Exhaust the larger quadratic-extension oracle on manual dispatch
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          cargo test --release --locked --test prime_extension_balanced_transfer_oracle \
+            gf49_two_quotient_oracle_exhausts_balanced_arithmetic_and_transfer -- \
+            --exact --ignored --nocapture --test-threads=1
+      - name: Replay the native audit plan and fixed-F8 order certificate
+        run: |
+          cargo test --bin ecdlp-audit
+          cargo run --bin ecdlp-audit -- verify-plan \
+            --input docs/ecdlp-audit/ECDLP_AUDIT_PLAN.mock.json \
+            --repo-root .
+          cargo run --bin ecdlp-audit -- verify-fixed-f8-order \
+            --input docs/curves/fixed-f8-genus3-order-certificate.json \
+            --repo-root .
+      - run: cargo run --bin curve_standards -- --check
+      - name: Check the standards-to-curve registry join
+        # The repository-wide IC display renderer is owned by a separate gate;
+        # this curve workflow still verifies the complete registry merge.
+        run: python3 scripts/update_curve_standards.py --check --registry-only
+      - run: cargo run --bin curve_cover_check -- --check
+      - name: Check sparse-safe lab-browser input handling
+        # The browser's retained session rows require artifact-backed
+        # records.jsonl inputs that this certificate job does not hydrate.
+        # A fully hydrated browser-output freshness check remains separate.
+        run: python3 scripts/test_build_lab_browser.py
+
+  edwards-divisor-oracles:
+    name: Edwards divisor-map oracles
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CARGO_BUILD_JOBS: '1'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+    steps:
+      - name: Free runner disk
+        if: runner.environment == 'github-hosted'
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc \
+            /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /Cargo.toml
+            /Cargo.lock
+            /.cargo/
+            /rust-toolchain*
+            /.github/scripts/
+            /tools/artifacts/
+            /.artifacts/config.json
+            /.artifacts/recovery/index.json
+            /.artifacts/recovery/534e58ced979e05ec747eb462aa1d63135d8004813d094c522a4d7160c03c4a4-selected-representatives.csv.gz
+            /.artifacts/recovery/8970667e2f18587eeb08d033123dab029b94042ac5c07c870b08988f1ee5b738-targetwalk-records.jsonl.gz
+            /research/n83_d18_subgroup_orbit_census_20261018/run-20261019T0142Z/.artifacts.json
+            /build.rs
+            /src/
+            /tests/
+      - name: Materialize compile-time inputs without research archives
+        run: |
+          node .github/scripts/ci-scope.mjs --materialize
+          python3 tools/artifacts/artifacts.py pull --source git research/n83_d18_subgroup_orbit_census_20261018/run-20261019T0142Z/selected-representatives.csv
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: '1.98'
+      - uses: Swatinem/rust-cache@v2
+      - name: Exhaust both frozen Edwards divisor-map fixtures
+        run: |
+          cargo test --release --locked --test prime_edwards_twisted_transfer_oracle -- --nocapture --test-threads=1
+          cargo test --release --locked --test prime_edwards_scaled_transfer_oracle -- --nocapture --test-threads=1
+
+  transfer-assessment:
+    name: Cover transfer assessment
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The full-history checkout no longer fits a hosted runner's disk
+      # (checkout fails mid-clone); free the unused SDKs first (as in #2385).
+      - name: Free runner disk
+        if: runner.environment == 'github-hosted'
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc \
+            /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
+      - uses: actions/checkout@v4
+        with:
+          # Retain commit history for the declared catalog snapshot, but
+          # materialize only the assessment's exact source/evidence surface.
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/*/
+            /.github/workflows/
+            /scripts/
+            /src/
+            /tests/binary_cover_transfer_f2_source_oracle.rs
+            /tests/common/prime_split_sextic_oracle.rs
+            /tests/prime_cover_transfer_oracle.rs
+            /tests/prime_companion_quotient_oracle.rs
+            /tests/prime_extension_balanced_transfer_oracle.rs
+            /tests/prime_montgomery_composed_transfer.rs
+            /tests/prime_montgomery_composed_transfer_oracle.rs
+            /tests/prime_montgomery_transfer_adapter.rs
+            /tests/prime_edwards_transfer_adapter.rs
+            /tests/prime_edwards_twisted_transfer_oracle.rs
+            /tests/prime_edwards_scaled_transfer_oracle.rs
+            /docs/curves/
+            /research/cover_transfer_assessment_20261013/
+            /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-5c6e43a6.json
+            /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-5c6e43a6.json
+            /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-fcd3eb16.json
+            /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-fcd3eb16.json
+            /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-1f731506.json
+            /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-1f731506.json
+            /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-9500a033.json
+            /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-9500a033.json
+            /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-73314225.json
+            /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-73314225.json
+            /research/curve_transfer_infrastructure_20261118/binary-sweep-v3-request.json
+            /research/curve_transfer_infrastructure_20261118/binary-sweep-v3-result.json
+            /research/curve_transfer_infrastructure_20261118/binary-sweep-v3-verification.json
+            /research/curve_transfer_infrastructure_20261118/direct-prime-sweep-v3-request.json
+            /research/curve_transfer_infrastructure_20261118/direct-prime-sweep-v3-result.json
+            /research/curve_transfer_infrastructure_20261118/direct-prime-sweep-v3-verification.json
+            /research/curve_transfer_infrastructure_20261118/standalone-package-run-44585934651.json
+            /research/curve_transfer_infrastructure_20261118/standalone-package-run-44596599220.json
+            /research/curve_transfer_infrastructure_20261118/standalone-package-run-44605953074.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-8c948314.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-8c948314.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-fcd3eb16.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-fcd3eb16.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-9500a033.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-9500a033.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-73314225.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-73314225.json
+            /research/hyperelliptic_cover_infrastructure_20261006/
+            /tools/artifacts/
+            /.artifacts/
+      - name: Pull store data this workflow reads (tools/artifacts)
+        shell: bash
+        working-directory: ${{ github.workspace }}
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.ARTIFACTS_AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.ARTIFACTS_AWS_SECRET_ACCESS_KEY }}
+          AWS_REGION: ${{ vars.ARTIFACTS_AWS_REGION || 'us-west-2' }}
+        run: |
+          if ! command -v aws >/dev/null; then
+            python3 -m venv "$RUNNER_TEMP/artifacts-awscli"
+            artifacts_cli_python="$RUNNER_TEMP/artifacts-awscli/bin/python"
+            artifacts_cli_aws="$RUNNER_TEMP/artifacts-awscli/bin/aws"
+            if [ -d "$RUNNER_TEMP/artifacts-awscli/Scripts" ]; then
+              artifacts_cli_python="$RUNNER_TEMP/artifacts-awscli/Scripts/python.exe"
+              artifacts_cli_aws="$RUNNER_TEMP/artifacts-awscli/Scripts/aws.exe"
+            fi
+            "$artifacts_cli_python" -m pip install --disable-pip-version-check awscli==1.46.2
+            export ARTIFACTS_AWS="$artifacts_cli_aws"
+          fi
+          python3 tools/artifacts/artifacts.py pull --jobs 16 research/cover_transfer_assessment_20261013
+      - name: Retain immutable inputs for local assessment replay
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cover-transfer-replay-inputs
+          path: |
+            research/cover_transfer_assessment_20261013/cover_transfer_assessment_20261013.pdf
+            research/cover_transfer_assessment_20261013/typed_correspondence.png
+            research/cover_transfer_assessment_20261013/typed_transfer_context.png
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install the pinned Draft 2020-12 validator
+        run: python -m pip install jsonschema==4.23.0
+      - name: Hydrate cover-transfer assessment figures
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.ARTIFACTS_AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.ARTIFACTS_AWS_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: ${{ vars.ARTIFACTS_AWS_REGION || 'us-west-2' }}
+        run: python3 tools/artifacts/artifacts.py pull research/cover_transfer_assessment_20261013
+      - name: Check deterministic catalog-wide assessment generation
+        run: node scripts/build_cover_transfer_assessments.mjs --check
+      - name: Reject incomplete and incorrect catalog memberships
+        run: |
+          node --test scripts/test_cover_transfer_assessment.mjs
+          node --test scripts/test_catalog_snapshot.mjs
+      - name: Validate the assessment schema
+        run: |
+          python -m jsonschema -i docs/curves/cover-transfer-assessments.json docs/curves/cover-transfer-assessment.schema.json
+          python -m jsonschema -i docs/curves/binary-subgroup-transfer-certificates.json docs/curves/binary-subgroup-transfer-certificates.schema.json
+          python -m jsonschema -i research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-73314225.json docs/curves/binary-subgroup-transfer-source-verification.schema.json
+          python -m jsonschema -i docs/curves/odd-subgroup-transfer-certificates.json docs/curves/odd-subgroup-transfer-certificates.schema.json
+      - name: Install native PDF metadata reader
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils
+      - name: Verify typed map, subgroup, and evidence bindings
+        run: node research/cover_transfer_assessment_20261013/verify_assessment.mjs
+
+  transfer-lemma:
+    name: Cover transfer Lean lemma
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: research/cover_transfer_assessment_20261013/lean
+    steps:
+      # Ported from #2452 (codex/curve-registry-full-tree-20261023), whose run of
+      # this job passes: the sparse checkout alone still runs out of disk once
+      # the Mathlib cache unpacks, so reclaim the unused SDKs first.
+      - name: Reclaim hosted runner disk for the Mathlib proof cache
+        if: runner.environment == 'github-hosted'
+        working-directory: .
+        run: |
+          df -h .
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc \
+            /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/powershell
+          df -h .
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/cover_transfer_assessment_20261013/lean/**
+            /tools/artifacts/
+            /.artifacts/
+      - name: Build the conditional injectivity theorem and replay it in a fresh kernel
+        uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: research/cover_transfer_assessment_20261013/lean
+          auto-config: false
+          use-mathlib-cache: true
+          use-github-cache: false
+          build: true
+          build-args: 'CoverTransfer'
+          test: false
+          lint: false
+          leanchecker: true
+          leanchecker-args: '--fresh --verbose CoverTransfer'
+      - name: Audit transitive axioms
+        run: lake env lean AxiomAudit.lean

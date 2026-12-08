@@ -1,0 +1,21 @@
+[package]
+name = "nist-cm-structure"
+version = "0.1.0"
+edition = "2021"
+description = "Parameter/seed cross-check and independent re-verification for research/nist_prime_cm_structure_20261203"
+
+[workspace]
+
+[dependencies]
+num-bigint = "0.4"
+num-integer = "0.1"
+num-traits = "0.2"
+serde_json = { version = "1", features = ["arbitrary_precision", "preserve_order"] }
+sha1 = "0.10"
+
+[[bin]]
+name = "nistcm"
+path = "main.rs"
+
+[profile.release]
+debug = 1

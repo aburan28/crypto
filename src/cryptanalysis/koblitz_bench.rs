@@ -10,7 +10,7 @@
 //!
 //! This module produces those numbers reproducibly, so the question can
 //! be worked as an optimisation target rather than an opinion.  See
-//! `RESEARCH_KOBLITZ_SCALING_TARGET.md` for the pre-registered
+//! `research/notes/ecc2k130/RESEARCH_KOBLITZ_SCALING_TARGET.md` for the pre-registered
 //! hypotheses these measurements are meant to settle.
 //!
 //! ## Two measurements, two reachable ranges
@@ -21,7 +21,7 @@
 //! [`crate::cryptanalysis::koblitz_index_calculus::MAX_N`], out to
 //! `n = 63`, which is where the interesting scaling lives.  It reports
 //! the unknown/equation counts, the degree, the Macaulay rank profile
-//! and the **first fall degree**, using the same operational definition
+//! and a **rank-deficiency proxy**, using the same operational definition
 //! as [`crate::cryptanalysis::ffd_harness`] so the subspace-restricted
 //! numbers are directly comparable with that harness's full-field ones.
 //!
@@ -63,12 +63,14 @@ use rand::{Rng, SeedableRng};
 
 use crate::binary_ecc::{BinaryPoint, F2mElement};
 use crate::cryptanalysis::koblitz_groebner::{
-    build_decomposition_system, first_fall_degree, FieldStructure, MacaulayProfile, SolverEngine,
+    build_decomposition_system, first_fall_degree, solving_degree, system_degree, FieldStructure,
+    MacaulayProfile, SolverEngine,
 };
 use crate::cryptanalysis::koblitz_index_calculus::{
     build_frobenius_factor_base, enumerate_decompose, groebner_decompose, invariant_subspace_basis,
     order_of_2_mod_n, sat_decompose, KoblitzCurve,
 };
+use crate::cryptanalysis::pq_groebner_f2::{bit, F2BoolMono, F2BoolPoly, Mask, MASK_BITS};
 
 /// Unknowns in the chained `m`-point decomposition system: `m·ℓ`
 /// subspace coordinates plus `(m − 2)·n` for the intermediate points.
@@ -81,9 +83,7 @@ pub fn n_vars_for(n: u32, ell: u32, m: usize) -> usize {
 /// Largest `m` whose system still fits the 64-variable Boolean-monomial
 /// budget, or `None` if even `m = 2` does not.
 pub fn max_m_within_budget(n: u32, ell: u32, budget: usize) -> Option<usize> {
-    (2..=64)
-        .filter(|&m| n_vars_for(n, ell, m) <= budget)
-        .next_back()
+    (2..=64).rfind(|&m| n_vars_for(n, ell, m) <= budget)
 }
 
 // ── System structure ───────────────────────────────────────────────
@@ -104,8 +104,9 @@ pub struct SystemProfile {
     pub n_eqs: usize,
     /// Total degree of the system: 2 for `m = 2`, 3 once chained.
     pub degree: u32,
-    /// First fall degree, by the `ffd_harness` definition: smallest
-    /// `D ≥ 2` with `rank < rows` and `rank < cols`.
+    /// Legacy name for the rank-deficiency proxy: smallest
+    /// `D ≥ 2` with `rank < rows` and `rank < cols`. This does not
+    /// certify mathematical first fall degree.
     pub fall_degree: Option<u32>,
     /// Per-degree Macaulay rank profile.
     pub macaulay: Vec<MacaulayProfile>,
@@ -377,7 +378,7 @@ fn median(mut xs: Vec<f64>) -> f64 {
     }
     xs.sort_by(|a, b| a.partial_cmp(b).unwrap());
     let mid = xs.len() / 2;
-    if xs.len() % 2 == 0 {
+    if xs.len().is_multiple_of(2) {
         (xs[mid - 1] + xs[mid]) / 2.0
     } else {
         xs[mid]
@@ -657,9 +658,2541 @@ pub fn subspace_ladder(n_max: u32, max_ell: u32) -> Vec<(u32, u32)> {
         .collect()
 }
 
+// ── Solving degree vs first fall degree ────────────────────────────
+
+/// One cell of the bounded Macaulay diagnostic (legacy type name).
+///
+/// These are original-generator rank/refutation/pinning measurements, not
+/// a completed Gröbner basis, F4/F5 solving degree, or degree of regularity.
+/// Targets are field abscissas without a rational-point lifting check.
+/// Both random-control arms have the all-zero solution by construction.
+#[derive(Clone, Debug)]
+pub struct DregSummary {
+    /// Extension degree.
+    pub n: u32,
+    /// Subspace dimension.
+    pub ell: u32,
+    /// Summands.
+    pub m: usize,
+    /// Boolean unknowns.
+    pub n_vars: usize,
+    /// Boolean equations.
+    pub n_eqs: usize,
+    /// System total degree.
+    pub degree: u32,
+    /// Target draws taken.
+    pub trials: usize,
+    /// Mean rank-deficiency degree, conditional on detecting the proxy.
+    pub fall_mean: Option<f64>,
+    /// Mean bounded-Macaulay refutation degree, conditional on refutation.
+    /// This is an algebraic event; targets have not been lifted to the curve.
+    pub refute_mean: Option<f64>,
+    /// Largest refutation degree seen.
+    pub refute_max: Option<u32>,
+    /// Draws refuted at or below `d_max`.
+    pub refuted: usize,
+    /// Mean degree at which an algebraic system had every occurring variable
+    /// pinned.  Reported separately because it is a different event: a
+    /// target with two or more decompositions can never be pinned, and
+    /// that is a property of the target, not a failure of the algebra.
+    pub pin_mean: Option<f64>,
+    /// Draws resolved by pinning.
+    pub pinned: usize,
+    /// Draws that neither refuted nor pinned at or below `d_max`, or
+    /// whose Macaulay matrix exceeded the size caps first.
+    pub unresolved: usize,
+    /// Highest Macaulay degree actually built on any draw.
+    ///
+    /// The difference between "measured, and the degree is high" and
+    /// "could not be measured" lives here.  When this is below `d_max`
+    /// on an unresolved cell, the sweep ran out of *matrix*, not out of
+    /// degree: [`crate::cryptanalysis::koblitz_groebner::solving_profile`]
+    /// returned `None` because the Macaulay matrix exceeded the size
+    /// caps, and nothing about the system's solving degree has been
+    /// established.
+    pub max_degree_built: Option<u32>,
+    /// Mean pinning degree of the shape-matched, zero-root control.
+    /// Legacy field name: this is not a completed-basis solving degree.
+    pub control_solve_mean: Option<f64>,
+    /// Shape-matched control draws that did not pin all occurring variables.
+    pub control_unresolved: usize,
+    /// Legacy density heuristic `2^(n_vars - n_eqs)`. This is NOT the
+    /// expected solution count of this generator, which always has zero
+    /// as a root and does not sample uniformly random Boolean functions.
+    pub control_expected_solutions: f64,
+    /// Mean pinning degree of the extra-equation (`n_vars + 4`) control.
+    /// Legacy name: this arm is always SAT, never an UNSAT control.
+    pub control_unsat_mean: Option<f64>,
+    /// Extra-equation control draws that did not pin all occurring variables.
+    pub control_unsat_unresolved: usize,
+    /// Highest Macaulay degree built on a **shape-matched** control draw.
+    ///
+    /// The controls need this for the same reason the real systems do:
+    /// without it, "did not resolve by `d_max`" and "exceeded the size
+    /// caps" are the same output, and only the first of those says
+    /// anything.  Omitting it once forced the `n = 5, m = 3` attribution
+    /// to be settled by hand-computing the matrix size.
+    pub control_shape_max_degree_built: Option<u32>,
+    /// Highest Macaulay degree built on an **extra-equation** control draw.
+    ///
+    /// Kept separate from the shape-matched arm rather than folded into
+    /// one maximum, because the two arms have different row counts: the
+    /// extra-equation arm carries `n_vars + 4` equations against the
+    /// shape-matched arm's `n_eqs`, so it reaches the row cap at a
+    /// *lower* degree.  A shared `max()` would report a degree the
+    /// extra-equation arm never built — and that arm is precisely the one
+    /// whose non-resolution carries the attribution, so the field meant
+    /// to prove "not a cap artifact" would have been the field lying
+    /// about it.
+    pub control_unsat_max_degree_built: Option<u32>,
+}
+
+impl DregSummary {
+    /// Difference of conditional means: refutation minus rank proxy.
+    /// The means can use different subsets of draws; this is not a paired
+    /// degree gap or evidence for the first-fall-degree assumption.
+    pub fn gap(&self) -> Option<f64> {
+        Some(self.refute_mean? - self.fall_mean?)
+    }
+}
+
+/// A random boolean system with a prescribed shape: `n_eqs` equations
+/// over `n_vars` variables, each a sum of `terms_per_eq` monomials of
+/// degree at most `degree`.
+///
+/// Each sampled monomial has positive degree. Consequently the all-zero
+/// assignment satisfies every equation, regardless of equation count.
+/// This generator supplies SAT controls only; matching a pinning degree
+/// cannot establish that Semaev structure has no benefit.
+///
+/// # Panics
+///
+/// Panics before sampling if `n_vars` is outside `1..=64`, or
+/// `degree.max(1) > n_vars`. Squarefree monomials cannot have more
+/// variables than the system; attempting to sample one would never finish.
+/// Degree zero retains its historical interpretation as degree one.
+pub fn random_control_system(
+    n_vars: usize,
+    n_eqs: usize,
+    degree: u32,
+    terms_per_eq: usize,
+    seed: u64,
+) -> Vec<F2BoolPoly> {
+    assert!(
+        (1..=64).contains(&n_vars),
+        "random controls require 1..=64 Boolean variables"
+    );
+    assert!(
+        degree.max(1) <= n_vars as u32,
+        "random control degree cannot exceed the variable count"
+    );
+    let mut rng = StdRng::seed_from_u64(seed);
+    (0..n_eqs)
+        .map(|_| {
+            let monos: Vec<F2BoolMono> = (0..terms_per_eq.max(1))
+                .map(|_| {
+                    let d = 1 + rng.gen::<u32>() % degree.max(1);
+                    let mut mask: Mask = 0;
+                    while mask.count_ones() < d {
+                        mask |= bit(rng.gen::<u32>() % n_vars as u32);
+                    }
+                    F2BoolMono::from_mask(mask)
+                })
+                .collect();
+            F2BoolPoly::from_monos(monos, n_vars)
+        })
+        .collect()
+}
+
+/// Measure rank-deficiency and bounded-Macaulay resolution on the same systems,
+/// over `trials` independent target draws, against the matched random
+/// control.
+/// `with_control` runs the matched random null object as well.  It is
+/// the expensive half of the sweep by a wide margin — a random system
+/// of this shape may remain unpinned at every tested degree, so it pays the
+/// full `binom(n_vars, d_max)` Macaulay cost on every draw, while the
+/// Semaev systems resolve early and stop.  Turn it off to extend the
+/// `n` ladder, on to interpret any single cell.
+pub fn dreg_summary(
+    n: u32,
+    factor_index: usize,
+    m: usize,
+    d_max: u32,
+    trials: usize,
+    seed: u64,
+    with_control: bool,
+) -> Option<DregSummary> {
+    let (irr, basis) = invariant_subspace_basis(n, factor_index)?;
+    let st = FieldStructure::new(n, &irr);
+    let b = F2mElement::one(n);
+    let mut rng = StdRng::seed_from_u64(seed);
+
+    let mut falls: Vec<u32> = Vec::new();
+    let mut refutes: Vec<u32> = Vec::new();
+    let mut pins: Vec<u32> = Vec::new();
+    let mut unresolved = 0usize;
+    let mut max_degree_built: Option<u32> = None;
+    let mut shape: Option<(usize, usize, u32, usize)> = None;
+
+    for _ in 0..trials {
+        let x_r = F2mElement::from_biguint(&BigUint::from(rng.gen::<u64>()), n);
+        let sys = match build_decomposition_system(&basis, &x_r, &b, m, &st) {
+            Some(s) => s,
+            None => continue,
+        };
+        let deg = system_degree(&sys.equations);
+        let terms: usize =
+            sys.equations.iter().map(|e| e.terms.len()).sum::<usize>() / sys.equations.len().max(1);
+        shape = Some((sys.n_vars, sys.equations.len(), deg, terms));
+
+        let (fall, _) = first_fall_degree(&sys.equations, sys.n_vars, d_max);
+        if let Some(f) = fall {
+            falls.push(f);
+        }
+        let (d, profs) = solving_degree(&sys.equations, sys.n_vars, d_max);
+        if let Some(top) = profs.last().map(|p| p.degree) {
+            max_degree_built = Some(max_degree_built.map_or(top, |x: u32| x.max(top)));
+        }
+        match d {
+            Some(d) => {
+                // `solving_degree` stops at the first resolving degree,
+                // so the last profile is the one that resolved.
+                if profs.last().map(|p| p.refuted).unwrap_or(false) {
+                    refutes.push(d);
+                } else {
+                    pins.push(d);
+                }
+            }
+            None => unresolved += 1,
+        }
+    }
+
+    let (n_vars, n_eqs, degree, terms_per_eq) = shape?;
+
+    // Both controls have the all-zero root. A resolving event is pinning,
+    // not refutation; do not compare these means as UNSAT evidence.
+    let mut control: Vec<u32> = Vec::new();
+    let mut control_unresolved = 0usize;
+    let mut control_unsat: Vec<u32> = Vec::new();
+    let mut control_unsat_unresolved = 0usize;
+    let mut control_shape_max_degree_built: Option<u32> = None;
+    let mut control_unsat_max_degree_built: Option<u32> = None;
+    let note_ctrl = |profs: &[crate::cryptanalysis::koblitz_groebner::SolvingProfile],
+                     acc: &mut Option<u32>| {
+        if let Some(top) = profs.last().map(|p| p.degree) {
+            *acc = Some(acc.map_or(top, |x: u32| x.max(top)));
+        }
+    };
+    for t in 0..(if with_control { trials } else { 0 }) {
+        // A fresh control per draw, deterministically derived from the
+        // sweep seed so the whole table replays.
+        let control_seed = seed
+            .wrapping_mul(0x9E37_79B9_7F4A_7C15)
+            .wrapping_add(t as u64);
+        let polys = random_control_system(n_vars, n_eqs, degree, terms_per_eq, control_seed);
+        let (cd, cprofs) = solving_degree(&polys, n_vars, d_max);
+        note_ctrl(&cprofs, &mut control_shape_max_degree_built);
+        match cd {
+            Some(d) => control.push(d),
+            None => control_unresolved += 1,
+        }
+
+        // Extra equations change the shape but preserve the all-zero root.
+        let unsat = random_control_system(
+            n_vars,
+            n_vars + 4,
+            degree,
+            terms_per_eq,
+            control_seed.wrapping_mul(0xA24B_AED4_963E_E407),
+        );
+        let (ud, uprofs) = solving_degree(&unsat, n_vars, d_max);
+        note_ctrl(&uprofs, &mut control_unsat_max_degree_built);
+        match ud {
+            Some(d) => control_unsat.push(d),
+            None => control_unsat_unresolved += 1,
+        }
+    }
+
+    let mean = |v: &[u32]| {
+        if v.is_empty() {
+            None
+        } else {
+            Some(v.iter().map(|&x| x as f64).sum::<f64>() / v.len() as f64)
+        }
+    };
+
+    Some(DregSummary {
+        n,
+        ell: basis.len() as u32,
+        m,
+        n_vars,
+        n_eqs,
+        degree,
+        trials,
+        fall_mean: mean(&falls),
+        refute_mean: mean(&refutes),
+        refute_max: refutes.iter().copied().max(),
+        refuted: refutes.len(),
+        pin_mean: mean(&pins),
+        pinned: pins.len(),
+        unresolved,
+        max_degree_built,
+        control_solve_mean: mean(&control),
+        control_unresolved,
+        control_expected_solutions: 2f64.powi(n_vars as i32 - n_eqs as i32),
+        control_unsat_mean: mean(&control_unsat),
+        control_unsat_unresolved,
+        control_shape_max_degree_built,
+        control_unsat_max_degree_built,
+    })
+}
+
+/// Render [`DregSummary`] rows as a markdown table.
+pub fn format_dreg_table(rows: &[DregSummary]) -> String {
+    let mut out = String::from(
+        "| n | ℓ | m | vars | eqs | deg | D_rank_proxy | D_refute | delta_means | D_pin(shape) | D_pin(extra) | Dc(shape) | Dc(extra) | refuted | pinned | unres | D_built |\n\
+         |--:|--:|--:|-----:|----:|----:|----:|---------:|----:|------------:|------------:|----------:|----------:|--------:|-------:|------:|--------:|\n",
+    );
+    let f = |v: Option<f64>| v.map_or("—".to_string(), |x| format!("{x:.2}"));
+    // Multiple-root SAT systems may have a complete basis without pinning.
+    // No degree is therefore an unresolved diagnostic, not proof of failure.
+    let ctrl = |v: Option<f64>, unresolved: usize| match v {
+        Some(x) => format!("{x:.2}"),
+        None if unresolved > 0 => "unres".to_string(),
+        None => "—".to_string(),
+    };
+    for r in rows {
+        out.push_str(&format!(
+            "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {}/{} | {} |\n",
+            r.n,
+            r.ell,
+            r.m,
+            r.n_vars,
+            r.n_eqs,
+            r.degree,
+            f(r.fall_mean),
+            f(r.refute_mean),
+            f(r.gap()),
+            ctrl(r.control_solve_mean, r.control_unresolved),
+            ctrl(r.control_unsat_mean, r.control_unsat_unresolved),
+            r.control_shape_max_degree_built
+                .map_or("—".to_string(), |d| d.to_string()),
+            r.control_unsat_max_degree_built
+                .map_or("—".to_string(), |d| d.to_string()),
+            r.refuted,
+            r.pinned,
+            r.unresolved,
+            r.trials,
+            r.max_degree_built
+                .map_or("—".to_string(), |d| d.to_string()),
+        ));
+    }
+    out
+}
+
+// ── Dense vs sparse elimination ────────────────────────────────────
+
+/// Head-to-head measurement of the two elimination paths on one
+/// Macaulay matrix.
+///
+/// The sparse path is an optimisation, so the only question about it is
+/// whether it is actually faster — and the honest way to answer that is
+/// to time both on the same matrix rather than to argue from the
+/// representation.  `max_weight` is reported alongside because fill-in
+/// is the failure mode: if elimination densifies the rows, sparse
+/// storage buys the early columns and then degrades toward dense
+/// behaviour, which shows up as the weight climbing toward `cols`.
+#[derive(Clone, Debug)]
+pub struct EliminationComparison {
+    pub n: u32,
+    pub m: usize,
+    pub degree: u32,
+    pub n_vars: usize,
+    pub rows: usize,
+    pub cols: usize,
+    /// Columns carrying degree-≥2 monomials — the part eliminated
+    /// sparsely.
+    pub high_cols: usize,
+    pub dense_ms: f64,
+    pub sparse_ms: f64,
+    /// Heaviest row reached during sparse elimination.  Compare against
+    /// `cols`: equality means fill-in has won and the rows are dense.
+    pub max_weight: usize,
+    /// Nonzeros before elimination, as a baseline for `max_weight`.
+    pub start_max_weight: usize,
+    /// Whether both paths returned the same profile.
+    pub agree: bool,
+}
+
+impl EliminationComparison {
+    /// Sparse time as a fraction of dense; below 1 is a win.
+    pub fn ratio(&self) -> f64 {
+        if self.sparse_ms == 0.0 {
+            f64::INFINITY
+        } else {
+            self.dense_ms / self.sparse_ms
+        }
+    }
+}
+
+/// Time both elimination paths on the decomposition system for
+/// `(n, m)` at one Macaulay degree.
+pub fn elimination_comparison(
+    n: u32,
+    factor_index: usize,
+    m: usize,
+    degree: u32,
+    seed: u64,
+) -> Option<EliminationComparison> {
+    use crate::cryptanalysis::koblitz_groebner::{
+        build_macaulay_sparse, solving_profile, solving_profile_sparse,
+    };
+    use crate::cryptanalysis::sparse_macaulay::{eliminate_high_columns, low_column_start};
+
+    let (irr, basis) = invariant_subspace_basis(n, factor_index)?;
+    let st = FieldStructure::new(n, &irr);
+    let b = F2mElement::one(n);
+    let mut rng = StdRng::seed_from_u64(seed);
+    let x_r = F2mElement::from_biguint(&BigUint::from(rng.gen::<u64>()), n);
+    let sys = build_decomposition_system(&basis, &x_r, &b, m, &st)?;
+
+    let (cols, rows) = build_macaulay_sparse(&sys.equations, sys.n_vars, degree)?;
+    let high_cols = low_column_start(&cols);
+    let start_max_weight = rows.iter().map(|r| r.len()).max().unwrap_or(0);
+    let elim = eliminate_high_columns(rows, cols.len(), high_cols);
+
+    let t0 = Instant::now();
+    let dense = solving_profile(&sys.equations, sys.n_vars, degree);
+    let dense_ms = t0.elapsed().as_secs_f64() * 1e3;
+
+    let t1 = Instant::now();
+    let sparse = solving_profile_sparse(&sys.equations, sys.n_vars, degree);
+    let sparse_ms = t1.elapsed().as_secs_f64() * 1e3;
+
+    let agree = match (&dense, &sparse) {
+        (Some(a), Some(b)) => {
+            a.rank == b.rank
+                && a.refuted == b.refuted
+                && a.vars_determined == b.vars_determined
+                && a.resolves() == b.resolves()
+        }
+        (None, None) => true,
+        _ => false,
+    };
+
+    Some(EliminationComparison {
+        n,
+        m,
+        degree,
+        n_vars: sys.n_vars,
+        rows: dense.as_ref().map(|p| p.rows).unwrap_or(0),
+        cols: cols.len(),
+        high_cols,
+        dense_ms,
+        sparse_ms,
+        max_weight: elim.max_weight,
+        start_max_weight,
+        agree,
+    })
+}
+
+// ── Fixed-surplus ladder ───────────────────────────────────────────
+//
+// `subspace_ladder` takes `ℓ` from the Frobenius-invariant subspaces, so
+// its surplus `S = n − mℓ` jumps with `n` (−7, −2, −19, −23 at n = 5, 7,
+// 11, 13).  `RESEARCH_DESCENT_CROSSOVER.md` §2.1 shows the surplus is what
+// sets a target's decomposition yield, so a ladder that lets it jump
+// confounds field size with yield.  These pieces hold it fixed: a random
+// subspace of any dimension, an exact count of each draw's solutions so a
+// non-resolving degree can be read as a lower bound only where the system
+// has none, and one draw's measurement with the cap-limited case kept
+// apart from the mathematical one.
+
+/// A uniformly random `ell`-dimensional `F₂`-subspace of `F_{2^n}`, as a
+/// basis in the field's polynomial representation (`n < 64`).  Not
+/// required to contain `1` or to be Frobenius-stable.
+pub fn random_subspace_basis(n: u32, ell: usize, rng: &mut StdRng) -> Vec<F2mElement> {
+    assert!(
+        ell >= 1 && (ell as u32) < n && n < 64,
+        "need 1 ≤ ℓ < n < 64"
+    );
+    let mask = (1u64 << n) - 1;
+    // Reduced vectors with distinct leading bits, kept in descending order,
+    // so `r = min(r, r ^ e)` over them reduces `r` against their span.
+    let mut echelon: Vec<u64> = Vec::new();
+    let mut basis = Vec::with_capacity(ell);
+    while basis.len() < ell {
+        let v = rng.gen::<u64>() & mask;
+        let r = echelon.iter().fold(v, |r, &e| r.min(r ^ e));
+        if r == 0 {
+            continue;
+        }
+        echelon.push(r);
+        echelon.sort_unstable_by(|a, b| b.cmp(a));
+        basis.push(F2mElement::from_biguint(&BigUint::from(v), n));
+    }
+    basis
+}
+
+/// **Exact** number of Boolean solutions of the `m = 3` chained system
+/// [`build_decomposition_system`] builds: tuples `(x₁, x₂, x₃, u)` with
+/// `x_i ∈ span(basis)`, `u ∈ F_{2^n}`, `S₃(x₁, x₂, u) = 0` and
+/// `S₃(u, x₃, x_R) = 0`, where `S₃(a, c, d) = (a+c)²d² + acd + (ac)² + b`.
+///
+/// Each tuple is one assignment of the system's `3ℓ + n` unknowns (the
+/// summand coordinates in `basis`, then `u`'s polynomial-basis bits), so
+/// this is the count an exhaustive evaluation of the system would give --
+/// `chained_s3_count_matches_exhaustive_evaluation` holds it to that.  Cost
+/// `2^{2ℓ+n}` quadratic evaluations, then `2^ℓ` per root.
+/// Roots `d ∈ F_{2^n}` of one chain link `S₃(a, c, d) = (a+c)²d² + ac·d + (ac)² + b = 0`,
+/// solved directly instead of by scanning the field.
+///
+/// With `λ = ac/(a+c)²` and `d = λt` the link is `t² + t = c₀`,
+/// `c₀ = ((ac)² + b)(a+c)²/(ac)²`: an Artin–Schreier equation, solved by
+/// linear algebra over `F₂` (the map `t ↦ t² + t` is `F₂`-linear, of rank
+/// `n − 1`; `c₀` is in its image iff `Tr(c₀) = 0`, and then the two roots
+/// are `t₀` and `t₀ + 1`).  The degenerate links: `a = c` makes the link
+/// linear in `d` (`ac·d = (ac)² + b`, one root, or none if also `ac = 0`
+/// since `b ≠ 0`); `ac = 0 ≠ a + c` makes it `d² = b/(a+c)²`, one root.
+/// `s3_link_roots_match_the_field_scan` holds every case to the scan.
+pub struct S3LinkRoots {
+    gf: crate::cryptanalysis::semaev_decomp::Gf2,
+    n: u32,
+    b: u64,
+    /// `(lead bit, image, preimage)` of `t ↦ t² + t`, descending by lead.
+    pivots: Vec<(u64, u64, u64)>,
+}
+
+impl S3LinkRoots {
+    pub fn new(irr: &crate::binary_ecc::IrreduciblePoly, b: u64) -> Self {
+        use crate::cryptanalysis::semaev_decomp::Gf2;
+        assert!(b != 0, "b = 0 makes the ac = 0 link vanish identically");
+        let gf = Gf2::new(irr);
+        let n = irr.degree;
+        let mut pivots: Vec<(u64, u64, u64)> = Vec::new();
+        for i in 0..n {
+            let e = 1u64 << i;
+            let (mut v, mut pre) = (gf.sqr(e) ^ e, e);
+            for &(lead, img, pim) in &pivots {
+                if v & lead != 0 {
+                    v ^= img;
+                    pre ^= pim;
+                }
+            }
+            if v != 0 {
+                let lead = 1u64 << (63 - v.leading_zeros());
+                pivots.push((lead, v, pre));
+                pivots.sort_unstable_by_key(|x| std::cmp::Reverse(x.0));
+            }
+        }
+        debug_assert_eq!(pivots.len() as u32, n - 1);
+        Self { gf, n, b, pivots }
+    }
+
+    /// One `t` with `t² + t = c`, if any.
+    pub fn artin_schreier(&self, c: u64) -> Option<u64> {
+        let (mut v, mut pre) = (c, 0u64);
+        for &(lead, img, pim) in &self.pivots {
+            if v & lead != 0 {
+                v ^= img;
+                pre ^= pim;
+            }
+        }
+        (v == 0).then_some(pre)
+    }
+
+    /// Every `d` with `S₃(a, c, d) = 0`, distinct, at most two.
+    pub fn roots(&self, a: u64, c: u64) -> Vec<u64> {
+        let gf = &self.gf;
+        let (lead, mid) = (gf.sqr(a ^ c), gf.mul(a, c));
+        let tail = gf.sqr(mid) ^ self.b;
+        if lead == 0 {
+            // a = c: `mid·d = tail`.
+            return if mid == 0 {
+                Vec::new()
+            } else {
+                vec![gf.mul(tail, gf.inv(mid))]
+            };
+        }
+        if mid == 0 {
+            // `lead·d² = tail`: squaring is a bijection.
+            return vec![gf.sqr_k(gf.mul(tail, gf.inv(lead)), self.n - 1)];
+        }
+        let inv_mid = gf.inv(mid);
+        let lambda = gf.mul(mid, gf.inv(lead));
+        let c0 = gf.mul(gf.mul(tail, lead), gf.sqr(inv_mid));
+        match self.artin_schreier(c0) {
+            Some(t0) => vec![gf.mul(lambda, t0), gf.mul(lambda, t0 ^ 1)],
+            None => Vec::new(),
+        }
+    }
+}
+
+/// The `2^n` field scan [`S3LinkRoots::roots`] replaces: the reference the
+/// solver is tested against.  `O(2^n)` field operations per link.
+pub fn s3_link_roots_by_scan(
+    a: u64,
+    c: u64,
+    b: u64,
+    gf: &crate::cryptanalysis::semaev_decomp::Gf2,
+    n: u32,
+) -> Vec<u64> {
+    let (lead, mid) = (gf.sqr(a ^ c), gf.mul(a, c));
+    let tail = gf.sqr(mid) ^ b;
+    (0..1u64 << n)
+        .filter(|&d| gf.mul(lead, gf.sqr(d)) ^ gf.mul(mid, d) ^ tail == 0)
+        .collect()
+}
+
+pub fn chained_s3_solution_count(
+    basis: &[F2mElement],
+    x_r: &F2mElement,
+    b: &F2mElement,
+    irr: &crate::binary_ecc::IrreduciblePoly,
+) -> u64 {
+    use crate::cryptanalysis::semaev_decomp::Gf2;
+    let gf = Gf2::new(irr);
+    let n = irr.degree;
+    let word = |e: &F2mElement| e.raw_bits().first().copied().unwrap_or(0);
+    let words: Vec<u64> = basis.iter().map(word).collect();
+    let span: Vec<u64> = (0..1u64 << words.len())
+        .map(|c| {
+            (0..words.len())
+                .filter(|t| (c >> t) & 1 == 1)
+                .fold(0, |acc, t| acc ^ words[t])
+        })
+        .collect();
+    let (xr, bb) = (word(x_r), word(b));
+    let _ = (&gf, n);
+    let solver = S3LinkRoots::new(irr, bb);
+    // `closing[u]` = #{x₃ ∈ span : S₃(u, x₃, x_R) = 0} = #{x₃ : u is a root of the last link}.
+    let mut closing: std::collections::HashMap<u64, u64> = std::collections::HashMap::new();
+    for &x3 in &span {
+        for u in solver.roots(x3, xr) {
+            *closing.entry(u).or_insert(0) += 1;
+        }
+    }
+    let mut count = 0u64;
+    for &x1 in &span {
+        for &x2 in &span {
+            for u in solver.roots(x1, x2) {
+                count += closing.get(&u).copied().unwrap_or(0);
+            }
+        }
+    }
+    count
+}
+
+/// [`chained_s3_solution_count`] in `O(4^ℓ · n)` instead of `O(2^{2ℓ+n})`:
+/// each link `S₃(a, c, d) = (a+d)²c² + (ad)c + (ad)² + b` is a quadratic in
+/// `c`, solved by one Artin–Schreier echelon lookup, and the closing
+/// summand is tested for membership of `span(basis)` by reduction against
+/// an echelon basis.  Exactly the same count
+/// (`fast_chained_s3_count_matches_the_reference`); `b` must be non-zero.
+pub fn chained_s3_solution_count_fast(
+    basis: &[F2mElement],
+    x_r: &F2mElement,
+    b: &F2mElement,
+    irr: &crate::binary_ecc::IrreduciblePoly,
+) -> u64 {
+    use crate::cryptanalysis::ic_boundary::ArtinSchreier;
+    use crate::cryptanalysis::semaev_decomp::Gf2;
+    let gf = Gf2::new(irr);
+    let ash = ArtinSchreier::new(&gf);
+    let n = irr.degree;
+    let word = |e: &F2mElement| e.raw_bits().first().copied().unwrap_or(0);
+    let words: Vec<u64> = basis.iter().map(word).collect();
+    let (xr, bb) = (word(x_r), word(b));
+    assert!(bb != 0, "b = 0 is not an elliptic curve");
+    // Echelon form of the basis: membership is reduction to zero.
+    let mut ech: Vec<u64> = Vec::new();
+    for &w in &words {
+        let mut v = w;
+        for &e in &ech {
+            v = v.min(v ^ e);
+        }
+        if v != 0 {
+            ech.push(v);
+            ech.sort_unstable_by(|a, b| b.cmp(a));
+        }
+    }
+    let in_span = |x: u64| ech.iter().fold(x, |v, &e| v.min(v ^ e)) == 0;
+    let span: Vec<u64> = (0..1u64 << words.len())
+        .map(|c| {
+            (0..words.len())
+                .filter(|t| (c >> t) & 1 == 1)
+                .fold(0, |acc, t| acc ^ words[t])
+        })
+        .collect();
+    // Every c with (a+d)²c² + (ad)c + (ad)² + b = 0, at most two.
+    let roots = |a: u64, d: u64| -> ([u64; 2], usize) {
+        let (lead, mid) = (gf.sqr(a ^ d), gf.mul(a, d));
+        let tail = gf.sqr(mid) ^ bb;
+        if lead == 0 {
+            // a = d, so mid = a² is zero only at a = 0, where tail = b ≠ 0.
+            return if mid == 0 {
+                ([0, 0], 0)
+            } else {
+                ([gf.mul(tail, gf.inv(mid)), 0], 1)
+            };
+        }
+        if mid == 0 {
+            // lead·c² = tail: the unique square root.
+            return ([gf.sqr_k(gf.mul(tail, gf.inv(lead)), n - 1), 0], 1);
+        }
+        // c = (mid/lead)·z with z² + z = tail·lead/mid².
+        let scale = gf.mul(mid, gf.inv(lead));
+        let rhs = gf.mul(gf.mul(tail, lead), gf.inv(gf.sqr(mid)));
+        match ash.solve(rhs) {
+            Some(z) => ([gf.mul(scale, z), gf.mul(scale, z ^ 1)], 2),
+            None => ([0, 0], 0),
+        }
+    };
+    let mut count = 0u64;
+    for &x1 in &span {
+        for &x2 in &span {
+            let (us, k) = roots(x1, x2);
+            for &u in &us[..k] {
+                let (x3s, j) = roots(u, xr);
+                count += x3s[..j].iter().filter(|&&x3| in_span(x3)).count() as u64;
+            }
+        }
+    }
+    count
+}
+
+/// **Exact** number of Boolean solutions of the chained system
+/// [`build_decomposition_system`] builds for any `m ≥ 3`: tuples
+/// `(x₁, …, x_m, e₁, …, e_{m−2})` with `x_i ∈ span(basis)`, `e_i ∈
+/// F_{2^n}`, `S₃(x₁, x₂, e₁) = 0`, `S₃(e_i, x_{i+2}, e_{i+1}) = 0` and
+/// `S₃(e_{m−2}, x_m, x_R) = 0`.
+///
+/// Each link is a quadratic in its new intermediate point, so the count
+/// walks the chain: every root `e₁` of the first link, then every summand
+/// and root of the next, closing on the last summand.  At `m = 3` it equals
+/// [`chained_s3_solution_count`]; `chained_count_matches_exhaustive_evaluation_at_m4`
+/// holds `m = 4` to an exhaustive evaluation of the system.  Cost about
+/// `2^{(m−1)ℓ + m − 2}` direct link solves ([`S3LinkRoots`]).
+pub fn chained_solution_count(
+    m: usize,
+    basis: &[F2mElement],
+    x_r: &F2mElement,
+    b: &F2mElement,
+    irr: &crate::binary_ecc::IrreduciblePoly,
+) -> u64 {
+    use crate::cryptanalysis::semaev_decomp::Gf2;
+    assert!(m >= 3, "a chained system needs m >= 3");
+    let gf = Gf2::new(irr);
+    let n = irr.degree;
+    let word = |e: &F2mElement| e.raw_bits().first().copied().unwrap_or(0);
+    let words: Vec<u64> = basis.iter().map(word).collect();
+    let span: Vec<u64> = (0..1u64 << words.len())
+        .map(|c| {
+            (0..words.len())
+                .filter(|t| (c >> t) & 1 == 1)
+                .fold(0, |acc, t| acc ^ words[t])
+        })
+        .collect();
+    let (xr, bb) = (word(x_r), word(b));
+    let _ = (&gf, n);
+    let solver = S3LinkRoots::new(irr, bb);
+    // Every `d` with S₃(a, c, d) = 0, solved directly ([`S3LinkRoots`]).
+    let roots = |a: u64, c: u64| -> Vec<u64> { solver.roots(a, c) };
+    // `closing[e]` = #{x ∈ span : S₃(e, x, x_R) = 0}.
+    let mut closing: std::collections::HashMap<u64, u64> = std::collections::HashMap::new();
+    for &x in &span {
+        for e in roots(x, xr) {
+            *closing.entry(e).or_insert(0) += 1;
+        }
+    }
+    // Solutions of the links after the intermediate point `e`, with `left`
+    // summands still to place; the last one closes on x(R).
+    type Roots<'a> = &'a dyn Fn(u64, u64) -> Vec<u64>;
+    fn rest(
+        e: u64,
+        left: usize,
+        span: &[u64],
+        closing: &std::collections::HashMap<u64, u64>,
+        roots: Roots,
+    ) -> u64 {
+        if left == 1 {
+            return closing.get(&e).copied().unwrap_or(0);
+        }
+        span.iter()
+            .flat_map(|&x| roots(e, x))
+            .map(|next| rest(next, left - 1, span, closing, roots))
+            .sum()
+    }
+    let mut count = 0u64;
+    for &x1 in &span {
+        for &x2 in &span {
+            for e1 in roots(x1, x2) {
+                count += rest(e1, m - 2, &span, &closing, &roots);
+            }
+        }
+    }
+    count
+}
+
+/// [`chained_solution_count`] with each link solved by one Artin–Schreier
+/// lookup instead of a scan of `F_{2^n}`, as
+/// [`chained_s3_solution_count_fast`] does at `m = 3`: about
+/// `2^{(m−1)ℓ + m − 2}·n` field operations instead of `2^{(m−1)ℓ + n + m − 2}`.
+/// Exactly the same count (`fast_chained_count_matches_the_reference`); `b`
+/// must be non-zero.
+pub fn chained_solution_count_fast(
+    m: usize,
+    basis: &[F2mElement],
+    x_r: &F2mElement,
+    b: &F2mElement,
+    irr: &crate::binary_ecc::IrreduciblePoly,
+) -> u64 {
+    use crate::cryptanalysis::ic_boundary::ArtinSchreier;
+    use crate::cryptanalysis::semaev_decomp::Gf2;
+    assert!(m >= 3, "a chained system needs m >= 3");
+    let gf = Gf2::new(irr);
+    let ash = ArtinSchreier::new(&gf);
+    let n = irr.degree;
+    let word = |e: &F2mElement| e.raw_bits().first().copied().unwrap_or(0);
+    let words: Vec<u64> = basis.iter().map(word).collect();
+    let (xr, bb) = (word(x_r), word(b));
+    assert!(bb != 0, "b = 0 is not an elliptic curve");
+    let mut ech: Vec<u64> = Vec::new();
+    for &w in &words {
+        let mut v = w;
+        for &e in &ech {
+            v = v.min(v ^ e);
+        }
+        if v != 0 {
+            ech.push(v);
+            ech.sort_unstable_by(|a, b| b.cmp(a));
+        }
+    }
+    let in_span = |x: u64| ech.iter().fold(x, |v, &e| v.min(v ^ e)) == 0;
+    let span: Vec<u64> = (0..1u64 << words.len())
+        .map(|c| {
+            (0..words.len())
+                .filter(|t| (c >> t) & 1 == 1)
+                .fold(0, |acc, t| acc ^ words[t])
+        })
+        .collect();
+    // Every c with S₃(a, c, d) = (a+d)²c² + (ad)c + (ad)² + b = 0, at most two.
+    let roots = |a: u64, d: u64| -> ([u64; 2], usize) {
+        let (lead, mid) = (gf.sqr(a ^ d), gf.mul(a, d));
+        let tail = gf.sqr(mid) ^ bb;
+        if lead == 0 {
+            return if mid == 0 {
+                ([0, 0], 0)
+            } else {
+                ([gf.mul(tail, gf.inv(mid)), 0], 1)
+            };
+        }
+        if mid == 0 {
+            return ([gf.sqr_k(gf.mul(tail, gf.inv(lead)), n - 1), 0], 1);
+        }
+        let scale = gf.mul(mid, gf.inv(lead));
+        let rhs = gf.mul(gf.mul(tail, lead), gf.inv(gf.sqr(mid)));
+        match ash.solve(rhs) {
+            Some(z) => ([gf.mul(scale, z), gf.mul(scale, z ^ 1)], 2),
+            None => ([0, 0], 0),
+        }
+    };
+    // Intermediate points after the first link, with multiplicity.
+    let mut frontier: Vec<u64> = Vec::new();
+    for &x1 in &span {
+        for &x2 in &span {
+            let (es, k) = roots(x1, x2);
+            frontier.extend_from_slice(&es[..k]);
+        }
+    }
+    // Middle links S₃(e_i, x_{i+2}, e_{i+1}), each a quadratic in e_{i+1}.
+    for _ in 0..m - 3 {
+        let mut next = Vec::new();
+        for &e in &frontier {
+            for &x in &span {
+                let (es, k) = roots(e, x);
+                next.extend_from_slice(&es[..k]);
+            }
+        }
+        frontier = next;
+    }
+    // Closing link S₃(e_{m−2}, x_m, x_R): x_m is a root that lies in span.
+    frontier
+        .iter()
+        .map(|&e| {
+            let (xs, k) = roots(e, xr);
+            xs[..k].iter().filter(|&&x| in_span(x)).count() as u64
+        })
+        .sum()
+}
+
+/// The semi-regular degree of regularity over F₂ with the field equations:
+/// the index of the first non-positive coefficient of
+/// `(1+z)^N / ∏(1+z^{d_i})` (Bardet, Faugère, Salvy and Yang), for `N =
+/// n_vars` unknowns and equations of the given degrees.  `None` if no
+/// coefficient up to `2·N + 8` is non-positive.  A formula, not a
+/// measurement: the reference the refutation-degree studies compare with.
+/// It replaces `research/dreg_degree7_ell5_20260930/semireg.py` and
+/// reproduces its table exactly (`semi_regular_dreg_reproduces_the_committed_reference`).
+pub fn semi_regular_dreg(n_vars: usize, degrees: &[u32]) -> Option<u32> {
+    use num_bigint::BigInt;
+    use num_traits::{One, Zero};
+    let cap = 2 * n_vars + 8;
+    // (1+z)^N, truncated at `cap`.
+    let mut c: Vec<BigInt> = Vec::with_capacity(cap + 1);
+    let mut binom = BigInt::one();
+    for i in 0..=cap {
+        c.push(if i <= n_vars {
+            binom.clone()
+        } else {
+            BigInt::zero()
+        });
+        if i < n_vars {
+            binom = binom * BigInt::from(n_vars - i) / BigInt::from(i + 1);
+        }
+    }
+    // Divide by each (1 + z^d): out[i] = c[i] - out[i - d].
+    for &d in degrees {
+        let d = d as usize;
+        for i in d..=cap {
+            let prev = c[i - d].clone();
+            c[i] -= prev;
+        }
+    }
+    c.iter()
+        .position(|x| x <= &BigInt::zero())
+        .map(|i| i as u32)
+}
+
+/// How one draw of a ladder cell came out.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LadderOutcome {
+    /// The system has solutions, so it can never be refuted; it was not
+    /// run through the Macaulay matrices.
+    Satisfiable,
+    /// Resolved at this degree -- `refuted` says by the constant `1`, else
+    /// by every occurring variable pinned.
+    Resolved { degree: u32, refuted: bool },
+    /// No solutions, and the matrix at `d_max` was built in full without
+    /// resolving: the resolving degree is **at least `d_max + 1`**.  A
+    /// mathematical lower bound, not a resource limit.
+    AtLeast(u32),
+    /// No solutions, and the size caps stopped the matrices below `d_max`
+    /// (`built` is the last degree built, if any).  Unknown -- a resource
+    /// limit, never evidence about the degree.
+    CapsHit { built: Option<u32> },
+}
+
+/// One draw of a fixed-surplus ladder cell.
+#[derive(Clone, Debug)]
+pub struct LadderDraw {
+    /// Summands per decomposition: 3 for every cell before the `m = 4` study.
+    pub m: usize,
+    pub n: u32,
+    pub ell: u32,
+    pub n_vars: usize,
+    pub n_eqs: usize,
+    pub v_basis: Vec<u64>,
+    pub x_r: u64,
+    pub solutions: u64,
+    pub outcome: LadderOutcome,
+    /// First fall degree, when a fall occurs by `ffd_max`; only measured on
+    /// draws with no solutions.
+    pub ffd: Option<u32>,
+    pub secs: f64,
+}
+
+/// The random part of one ladder draw: a subspace basis, then a target
+/// abscissa, consuming `rng` exactly as [`ladder_draw`] does.  Replaying it
+/// reproduces a cell's draw sequence without measuring anything, so a single
+/// draw can be measured on its own (`dreg_ladder --unsat-index`).
+pub fn ladder_sample(n: u32, ell: usize, rng: &mut StdRng) -> (Vec<F2mElement>, F2mElement) {
+    let basis = random_subspace_basis(n, ell, rng);
+    let x_r = F2mElement::from_biguint(&BigUint::from(rng.gen::<u64>() & ((1u64 << n) - 1)), n);
+    (basis, x_r)
+}
+
+/// Measure one sampled draw of the `m = 3` cell `(n, ℓ = basis.len())`.  The
+/// exact solution count comes first; only a system with none goes through
+/// [`first_fall_degree`] (to `ffd_max`) and [`solving_degree`] (to `d_max`).
+pub fn ladder_measure(
+    n: u32,
+    basis: &[F2mElement],
+    x_r: &F2mElement,
+    d_max: u32,
+    ffd_max: u32,
+) -> Option<LadderDraw> {
+    ladder_measure_from(n, basis, x_r, 1, d_max, ffd_max)
+}
+
+/// [`ladder_measure`] with the degree scan starting at `d_min`, for a draw
+/// whose lower degrees are already measured not to resolve (a committed
+/// run of the same draw).  `Resolved { degree }` is then the exact
+/// resolving degree and `AtLeast(d_max + 1)` the bound, as before.
+pub fn ladder_measure_from(
+    n: u32,
+    basis: &[F2mElement],
+    x_r: &F2mElement,
+    d_min: u32,
+    d_max: u32,
+    ffd_max: u32,
+) -> Option<LadderDraw> {
+    ladder_measure_m(3, n, basis, x_r, d_min, d_max, ffd_max)
+}
+
+/// [`ladder_measure_from`] for the chained system with `m ≥ 3` summands:
+/// `m − 2` intermediate points, so `(m − 2)·n + m·ℓ` unknowns and `(m − 1)·n`
+/// equations.  At `m = 3` it is exactly [`ladder_measure_from`] (the same
+/// solution count, [`chained_s3_solution_count`]); at larger `m` the count
+/// is [`chained_solution_count`].
+pub fn ladder_measure_m(
+    m: usize,
+    n: u32,
+    basis: &[F2mElement],
+    x_r: &F2mElement,
+    d_min: u32,
+    d_max: u32,
+    ffd_max: u32,
+) -> Option<LadderDraw> {
+    ladder_measure_mb(m, n, basis, x_r, &F2mElement::one(n), d_min, d_max, ffd_max)
+}
+
+/// [`ladder_measure_m`] on the curve `y² + xy = x³ + ax² + b` for any
+/// `b ≠ 0`.  Over `F_{2^n}` the summation polynomials depend on `b` alone
+/// (`S₃(a, c, d) = (a+c)²d² + acd + (ac)² + b`), so this is the
+/// decomposition system of every random binary curve with that `b`, both
+/// values of `a` and both quadratic twists; `b = 1` is the Koblitz system
+/// [`ladder_measure_m`] measures.  At `m = 3` the solution count is
+/// [`chained_s3_solution_count_fast`], equal to the exhaustive count by test.
+#[allow(clippy::too_many_arguments)]
+pub fn ladder_measure_mb(
+    m: usize,
+    n: u32,
+    basis: &[F2mElement],
+    x_r: &F2mElement,
+    b: &F2mElement,
+    d_min: u32,
+    d_max: u32,
+    ffd_max: u32,
+) -> Option<LadderDraw> {
+    use crate::cryptanalysis::koblitz_groebner::solving_degree_from;
+    use crate::cryptanalysis::koblitz_index_calculus::find_irreducible_sparse;
+    let started = Instant::now();
+    let irr = find_irreducible_sparse(n)?;
+    let st = FieldStructure::new(n, &irr);
+    let sys = build_decomposition_system(basis, x_r, b, m, &st)?;
+    let solutions = if m == 3 {
+        chained_s3_solution_count_fast(basis, x_r, b, &irr)
+    } else {
+        chained_solution_count(m, basis, x_r, b, &irr)
+    };
+    let word = |e: &F2mElement| e.raw_bits().first().copied().unwrap_or(0);
+    let mut ffd = None;
+    let outcome = if solutions > 0 {
+        LadderOutcome::Satisfiable
+    } else {
+        ffd = first_fall_degree(&sys.equations, sys.n_vars, ffd_max).0;
+        let (d, profs) = solving_degree_from(&sys.equations, sys.n_vars, d_min, d_max);
+        let built = profs.last().map(|p| p.degree);
+        match d {
+            Some(degree) => LadderOutcome::Resolved {
+                degree,
+                refuted: profs.last().map(|p| p.refuted).unwrap_or(false),
+            },
+            None if built == Some(d_max) => LadderOutcome::AtLeast(d_max + 1),
+            None => LadderOutcome::CapsHit { built },
+        }
+    };
+    Some(LadderDraw {
+        m,
+        n,
+        ell: basis.len() as u32,
+        n_vars: sys.n_vars,
+        n_eqs: sys.equations.len(),
+        v_basis: basis.iter().map(word).collect(),
+        x_r: word(x_r),
+        solutions,
+        outcome,
+        ffd,
+        secs: started.elapsed().as_secs_f64(),
+    })
+}
+
+/// Draw one `(V, x_R)` for the `m = 3` cell `(n, ℓ)` and measure it:
+/// [`ladder_sample`] then [`ladder_measure`].
+pub fn ladder_draw(
+    n: u32,
+    ell: usize,
+    d_max: u32,
+    ffd_max: u32,
+    rng: &mut StdRng,
+) -> Option<LadderDraw> {
+    let (basis, x_r) = ladder_sample(n, ell, rng);
+    ladder_measure(n, &basis, &x_r, d_max, ffd_max)
+}
+
+/// [`ladder_draw`] for `m` summands: the same sample, measured by
+/// [`ladder_measure_m`].  At `m = 3` it is [`ladder_draw`].
+pub fn ladder_draw_m(
+    m: usize,
+    n: u32,
+    ell: usize,
+    d_max: u32,
+    ffd_max: u32,
+    rng: &mut StdRng,
+) -> Option<LadderDraw> {
+    let (basis, x_r) = ladder_sample(n, ell, rng);
+    ladder_measure_m(m, n, &basis, &x_r, 1, d_max, ffd_max)
+}
+
+/// One degree of a [`closure_refutation_scan`]: the plain degree-`D`
+/// Macaulay row space (XL) and the same space saturated under MutantXL's
+/// fixed-degree step (every degree fall times every monomial that keeps the
+/// product within degree `D`, repeated until nothing new falls).
+#[derive(Clone, Debug)]
+pub struct ClosureDegree {
+    pub degree: u32,
+    /// The plain row space contains `1`.
+    pub xl_refuted: bool,
+    /// The saturated row space contains `1`.
+    pub closure_refuted: bool,
+    /// The closure stopped with no degree fall left unmultiplied (or on `1`).
+    pub saturated: bool,
+    pub xl_rank: usize,
+    pub closure_rank: usize,
+    pub columns: usize,
+    pub closure_products: u64,
+    /// Word operations the closed build charged ([`InheritCost::word_ops`]).
+    pub closure_word_ops: u64,
+    pub secs: f64,
+}
+
+/// The XL and the closure refutation degrees of `system`, scanned from
+/// `d_min` to `d_max`: the first degree whose plain Macaulay row space
+/// contains `1`, and the first whose closure under degree falls does.  Every
+/// closure product lies in the ideal, so the closure degree is never above
+/// the XL degree; where it is below, the system refutes at a smaller
+/// matrix than XL needs.  The scan stops once both have refuted, or at the
+/// first degree whose matrix exceeds the F4 size caps (the remaining
+/// degrees are then not measured).  The closure is full MutantXL
+/// ([`ReducedBasis::from_system_closed_full`]): linear falls are multiplied
+/// out too.  Degree 1 builds no closure, so it reports XL's outcome for
+/// both.
+///
+/// [`InheritCost::word_ops`]: crate::cryptanalysis::inherited_f4::InheritCost::word_ops
+/// [`ReducedBasis::from_system_closed_full`]: crate::cryptanalysis::inherited_f4::ReducedBasis::from_system_closed_full
+pub fn closure_refutation_scan(
+    system: &[F2BoolPoly],
+    n_vars: usize,
+    d_min: u32,
+    d_max: u32,
+) -> Vec<ClosureDegree> {
+    use crate::cryptanalysis::inherited_f4::ReducedBasis;
+    const ROUNDS: u32 = 1_000_000;
+    let mut out = Vec::new();
+    let (mut xl_done, mut closure_done) = (false, false);
+    for degree in d_min..=d_max {
+        let started = Instant::now();
+        // The plain basis is read and dropped before the closure is built,
+        // so the two dense matrices are never held at once.
+        let Some((xl_refuted, xl_rank)) = ReducedBasis::from_system(system, n_vars, degree)
+            .map(|(xl, _)| (xl.is_refuted(), xl.rank()))
+        else {
+            break;
+        };
+        let Some((closed, cost)) =
+            ReducedBasis::from_system_closed_full(system, n_vars, degree, ROUNDS)
+        else {
+            break;
+        };
+        out.push(ClosureDegree {
+            degree,
+            xl_refuted,
+            closure_refuted: closed.is_refuted(),
+            saturated: closed.is_refuted() || closed.pending_falls() == 0,
+            xl_rank,
+            closure_rank: closed.rank(),
+            columns: closed.columns(),
+            closure_products: cost.closure_products,
+            closure_word_ops: cost.word_ops(),
+            secs: started.elapsed().as_secs_f64(),
+        });
+        xl_done |= xl_refuted;
+        closure_done |= closed.is_refuted();
+        if xl_done && closure_done {
+            break;
+        }
+    }
+    out
+}
+
+/// Outcome of [`sparse_closure_refutes`] at one degree.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SparseClosure {
+    pub degree: u32,
+    /// `1` entered the saturated row space.
+    pub refuted: bool,
+    /// The worklist emptied: every fall was multiplied out (or `1` fell).
+    pub saturated: bool,
+    /// Rows in the echelon basis when the scan stopped.
+    pub rank: usize,
+    /// Falls found (basis rows whose leading monomial has degree < `degree`).
+    pub falls: u64,
+    /// Fall-times-monomial products inserted.
+    pub products: u64,
+    /// Largest number of nonzeros any stored row reached.
+    pub max_weight: usize,
+}
+
+/// MutantXL's fixed-degree closure on a **sparse** echelon basis: the same
+/// question [`closure_refutation_scan`] asks of the dense
+/// [`ReducedBasis::from_system_closed_full`], without the dense matrix.
+///
+/// Rows are sorted monomial masks, leading monomial first, in an order that
+/// ranks higher total degree first (ties by mask).  Every Macaulay row of
+/// degree `≤ degree` is inserted, reduced by leading term against the
+/// stored pivots.  A stored row whose leading monomial has degree below
+/// `degree` is a **fall**.
+///
+/// - Because stored leading monomials are distinct, a combination of
+///   stored rows has the smallest participating leading monomial (no
+///   cancellation of the lead). So the stored falls span the row space's
+///   intersection with degree `< degree` exactly. This is the
+///   fall space the dense closure multiplies out.
+/// - Each fall `f` is multiplied by every monomial `t` with
+///   `1 ≤ deg t ≤ degree − deg f` over the occurring variables, and each
+///   product is inserted in turn, until no fall is left unprocessed.
+/// - The scan stops at `1` (a stored row equal to the constant) or when
+///   `max_entries` total stored nonzeros would be exceeded. On a cap it
+///   returns `None`, which is unmeasured, never a refutation.
+///
+/// Every product lies in the ideal, so a refutation is sound. The
+/// saturated span equals the dense closure's, so the two agree on
+/// refutation, which `sparse_closure_matches_the_dense_closure` checks.
+///
+/// [`ReducedBasis::from_system_closed_full`]: crate::cryptanalysis::inherited_f4::ReducedBasis::from_system_closed_full
+pub fn sparse_closure_refutes(
+    system: &[F2BoolPoly],
+    n_vars: usize,
+    degree: u32,
+    max_entries: usize,
+) -> Option<SparseClosure> {
+    use crate::cryptanalysis::koblitz_groebner::build_macaulay_sparse;
+    use std::cmp::Ordering;
+    use std::collections::HashMap;
+
+    // Higher degree first; ties by mask.  Rows are ascending in this order,
+    // so the leading monomial is row[0].
+    let cmp =
+        |a: &Mask, b: &Mask| -> Ordering { b.count_ones().cmp(&a.count_ones()).then(a.cmp(b)) };
+    let xor = |a: &[Mask], b: &[Mask]| -> Vec<Mask> {
+        let mut out = Vec::with_capacity(a.len() + b.len());
+        let (mut i, mut j) = (0, 0);
+        while i < a.len() && j < b.len() {
+            match cmp(&a[i], &b[j]) {
+                Ordering::Less => {
+                    out.push(a[i]);
+                    i += 1;
+                }
+                Ordering::Greater => {
+                    out.push(b[j]);
+                    j += 1;
+                }
+                Ordering::Equal => {
+                    i += 1;
+                    j += 1;
+                }
+            }
+        }
+        out.extend_from_slice(&a[i..]);
+        out.extend_from_slice(&b[j..]);
+        out
+    };
+    let occurring = system
+        .iter()
+        .flat_map(|p| p.terms.iter())
+        .fold(0 as Mask, |acc, t| acc | t.mask);
+    let vars: Vec<Mask> = (0..MASK_BITS as u32)
+        .filter(|i| occurring >> i & 1 == 1)
+        .map(bit)
+        .collect();
+    // Monomials of degree 1..=k over the occurring variables.
+    let monomials_up_to = |k: u32| -> Vec<Mask> {
+        let mut out = Vec::new();
+        let mut frontier = vec![(0 as Mask, 0usize)];
+        for _ in 0..k {
+            let mut next = Vec::new();
+            for &(m, start) in &frontier {
+                for (i, &v) in vars.iter().enumerate().skip(start) {
+                    next.push((m | v, i + 1));
+                }
+            }
+            out.extend(next.iter().map(|&(m, _)| m));
+            frontier = next;
+        }
+        out
+    };
+
+    let (cols, rows) = build_macaulay_sparse(system, n_vars, degree)?;
+    let mut pivots: HashMap<Mask, Vec<Mask>> = HashMap::new();
+    let mut entries = 0usize;
+    let mut out = SparseClosure {
+        degree,
+        refuted: false,
+        saturated: false,
+        rank: 0,
+        falls: 0,
+        products: 0,
+        max_weight: 0,
+    };
+    let mut queue: Vec<Vec<Mask>> = Vec::new();
+    // `DREG_SPARSE_PROGRESS=1`: one stderr line every 2^20 inserts (rows
+    // offered, stored rank, falls, queue length, stored entries), so a long
+    // run can be projected.  Off by default; it changes nothing else.
+    let progress = std::env::var_os("DREG_SPARSE_PROGRESS").is_some();
+    let started = std::time::Instant::now();
+    let mut offered = 0u64;
+
+    // Insert one row; a new fall goes on the queue.  `false` on the cap.
+    let mut insert = |mut row: Vec<Mask>,
+                      pivots: &mut HashMap<Mask, Vec<Mask>>,
+                      queue: &mut Vec<Vec<Mask>>,
+                      out: &mut SparseClosure|
+     -> bool {
+        offered += 1;
+        if progress && offered.is_multiple_of(1 << 20) {
+            eprintln!(
+                "sparse closure: {:.0}s offered {} rank {} falls {} queue {} entries {} products {}",
+                started.elapsed().as_secs_f64(),
+                offered,
+                out.rank,
+                out.falls,
+                queue.len(),
+                entries,
+                out.products
+            );
+        }
+        row.sort_unstable_by(cmp);
+        // Boolean products can repeat a monomial; equal pairs cancel.
+        let mut dedup: Vec<Mask> = Vec::with_capacity(row.len());
+        for m in row {
+            if dedup.last() == Some(&m) {
+                dedup.pop();
+            } else {
+                dedup.push(m);
+            }
+        }
+        let mut row = dedup;
+        while let Some(&lead) = row.first() {
+            match pivots.get(&lead) {
+                Some(p) => row = xor(&row, p),
+                None => break,
+            }
+        }
+        let Some(&lead) = row.first() else {
+            return true;
+        };
+        entries += row.len();
+        if entries > max_entries {
+            return false;
+        }
+        out.max_weight = out.max_weight.max(row.len());
+        out.rank += 1;
+        if lead == 0 {
+            out.refuted = true;
+        }
+        if lead.count_ones() < degree {
+            out.falls += 1;
+            queue.push(row.clone());
+        }
+        pivots.insert(lead, row);
+        true
+    };
+
+    for r in rows {
+        let row: Vec<Mask> = r.iter().map(|&c| cols[c as usize]).collect();
+        if !insert(row, &mut pivots, &mut queue, &mut out) {
+            return None;
+        }
+        if out.refuted {
+            out.saturated = true;
+            return Some(out);
+        }
+    }
+    let mut multipliers: HashMap<u32, Vec<Mask>> = HashMap::new();
+    while let Some(fall) = queue.pop() {
+        let room = degree - fall[0].count_ones();
+        let ts = multipliers
+            .entry(room)
+            .or_insert_with(|| monomials_up_to(room))
+            .clone();
+        for t in ts {
+            out.products += 1;
+            let product: Vec<Mask> = fall.iter().map(|&m| m | t).collect();
+            if !insert(product, &mut pivots, &mut queue, &mut out) {
+                return None;
+            }
+            if out.refuted {
+                out.saturated = true;
+                return Some(out);
+            }
+        }
+    }
+    out.saturated = true;
+    Some(out)
+}
+
+/// The infeasible null object for a ladder cell: same unknowns, degree and
+/// term density as the cell's systems, `n_vars + 4` equations, run to
+/// `d_max` exactly like a draw.  See [`random_control_system`].
+pub fn ladder_control(
+    n_vars: usize,
+    degree: u32,
+    terms_per_eq: usize,
+    d_max: u32,
+    seed: u64,
+) -> LadderOutcome {
+    let polys = random_control_system(n_vars, n_vars + 4, degree, terms_per_eq, seed);
+    let (d, profs) = solving_degree(&polys, n_vars, d_max);
+    let built = profs.last().map(|p| p.degree);
+    match d {
+        Some(degree) => LadderOutcome::Resolved {
+            degree,
+            refuted: profs.last().map(|p| p.refuted).unwrap_or(false),
+        },
+        None if built == Some(d_max) => LadderOutcome::AtLeast(d_max + 1),
+        None => LadderOutcome::CapsHit { built },
+    }
+}
+
+/// The sparse elimination's cost on one cell at one degree, and nothing
+/// about its outcome: matrix shape, build and elimination time, row weight
+/// before and after.  For cells too large for [`elimination_comparison`]'s
+/// dense pass.
+#[derive(Clone, Debug)]
+pub struct SparseEliminationCost {
+    pub n: u32,
+    pub m: usize,
+    pub degree: u32,
+    pub n_vars: usize,
+    pub rows: usize,
+    pub cols: usize,
+    pub high_cols: usize,
+    pub build_ms: f64,
+    pub sparse_ms: f64,
+    pub start_max_weight: usize,
+    pub max_weight: usize,
+}
+
+/// See [`SparseEliminationCost`].  Same cell construction as
+/// [`elimination_comparison`], so the two are comparable where both run.
+pub fn sparse_elimination_cost(
+    n: u32,
+    factor_index: usize,
+    m: usize,
+    degree: u32,
+    seed: u64,
+) -> Option<SparseEliminationCost> {
+    use crate::cryptanalysis::koblitz_groebner::build_macaulay_sparse;
+    use crate::cryptanalysis::sparse_macaulay::{eliminate_high_columns, low_column_start};
+
+    let (irr, basis) = invariant_subspace_basis(n, factor_index)?;
+    let st = FieldStructure::new(n, &irr);
+    let b = F2mElement::one(n);
+    let mut rng = StdRng::seed_from_u64(seed);
+    let x_r = F2mElement::from_biguint(&BigUint::from(rng.gen::<u64>()), n);
+    let sys = build_decomposition_system(&basis, &x_r, &b, m, &st)?;
+
+    let t0 = Instant::now();
+    let (cols, rows) = build_macaulay_sparse(&sys.equations, sys.n_vars, degree)?;
+    let build_ms = t0.elapsed().as_secs_f64() * 1e3;
+    let high_cols = low_column_start(&cols);
+    let start_max_weight = rows.iter().map(|r| r.len()).max().unwrap_or(0);
+    let n_rows = rows.len();
+    let t1 = Instant::now();
+    let elim = eliminate_high_columns(rows, cols.len(), high_cols);
+    let sparse_ms = t1.elapsed().as_secs_f64() * 1e3;
+    Some(SparseEliminationCost {
+        n,
+        m,
+        degree,
+        n_vars: sys.n_vars,
+        rows: n_rows,
+        cols: cols.len(),
+        high_cols,
+        build_ms,
+        sparse_ms,
+        start_max_weight,
+        max_weight: elim.max_weight,
+    })
+}
+
+/// Where one degree's structured elimination spends its work, by column
+/// degree band, for one ladder draw given by its recorded `(V, x_R)`.
+///
+/// Runs the same algorithm as
+/// [`crate::cryptanalysis::sparse_macaulay::eliminate_high_columns`]
+/// (lowest-weight pivot per leading column, columns in descending monomial
+/// order) with counters added, so a profile describes the measured path
+/// rather than a model of it.  `ladder_refutation_profile_matches_the_eliminator`
+/// holds the two to the same rank, vanished rows and linear rows.
+#[derive(Clone, Debug)]
+pub struct RefutationBand {
+    /// Monomial degree of the columns in this band.
+    pub degree: u32,
+    pub columns: usize,
+    pub pivots: usize,
+    /// Row additions performed while eliminating this band.
+    pub xors: u64,
+    /// Total length of the rows those additions produced: the work, in
+    /// column indices written.
+    pub xor_output: u64,
+    /// Nonzeros left in the non-pivot rows when the band is done.
+    pub active_nnz_after: u64,
+    pub ms: f64,
+}
+
+/// See [`RefutationBand`].
+#[derive(Clone, Debug)]
+pub struct RefutationProfile {
+    pub n_vars: usize,
+    pub rows: usize,
+    pub cols: usize,
+    pub start_nnz: u64,
+    pub build_ms: f64,
+    pub bands: Vec<RefutationBand>,
+    pub high_rank: usize,
+    pub vanished: usize,
+    pub linear_rows: usize,
+    pub max_weight: usize,
+}
+
+/// For one degree of one ladder draw (arguments as in
+/// [`ladder_refutation_profile`]): the Macaulay rows, the rows the F5
+/// criterion keeps, and the milliseconds evaluating the criterion and
+/// counting took.  Nothing is eliminated.
+pub fn ladder_f5_row_counts(
+    n: u32,
+    basis: &[u64],
+    x_r: u64,
+    degree: u32,
+) -> Option<(usize, usize, f64)> {
+    use crate::cryptanalysis::koblitz_groebner::f5_row_counts;
+    use crate::cryptanalysis::koblitz_index_calculus::find_irreducible_sparse;
+
+    let irr = find_irreducible_sparse(n)?;
+    let st = FieldStructure::new(n, &irr);
+    let elem = |w: u64| F2mElement::from_biguint(&BigUint::from(w), n);
+    let basis: Vec<F2mElement> = basis.iter().map(|&w| elem(w)).collect();
+    let sys = build_decomposition_system(&basis, &elem(x_r), &F2mElement::one(n), 3, &st)?;
+    let t0 = Instant::now();
+    let (full, kept) = f5_row_counts(&sys.equations, sys.n_vars, degree)?;
+    Some((full, kept, t0.elapsed().as_secs_f64() * 1e3))
+}
+
+/// Profile one degree of one ladder draw.  `basis` and `x_r` are the
+/// recorded low words of the draw's `V` basis and `x_R`, as the ladder's
+/// JSON lines print them.
+pub fn ladder_refutation_profile(
+    n: u32,
+    basis: &[u64],
+    x_r: u64,
+    degree: u32,
+) -> Option<RefutationProfile> {
+    use crate::cryptanalysis::koblitz_groebner::build_macaulay_sparse;
+    use crate::cryptanalysis::koblitz_index_calculus::find_irreducible_sparse;
+    use crate::cryptanalysis::sparse_macaulay::{low_column_start, xor_sorted};
+    use std::mem::take;
+
+    let irr = find_irreducible_sparse(n)?;
+    let st = FieldStructure::new(n, &irr);
+    let elem = |w: u64| F2mElement::from_biguint(&BigUint::from(w), n);
+    let basis: Vec<F2mElement> = basis.iter().map(|&w| elem(w)).collect();
+    let sys = build_decomposition_system(&basis, &elem(x_r), &F2mElement::one(n), 3, &st)?;
+
+    let t0 = Instant::now();
+    let (cols, mut rows) = build_macaulay_sparse(&sys.equations, sys.n_vars, degree)?;
+    let build_ms = t0.elapsed().as_secs_f64() * 1e3;
+    let n_cols = cols.len();
+    let low_start = low_column_start(&cols);
+    let start_nnz = rows.iter().map(|r| r.len() as u64).sum();
+    let mut max_weight = rows.iter().map(|r| r.len()).max().unwrap_or(0);
+    let n_rows = rows.len();
+
+    let mut buckets: Vec<Vec<usize>> = vec![Vec::new(); n_cols.max(1)];
+    let mut vanished = 0usize;
+    for (i, r) in rows.iter().enumerate() {
+        match r.first() {
+            Some(&lead) => buckets[lead as usize].push(i),
+            None => vanished += 1,
+        }
+    }
+    let mut is_pivot = vec![false; n_rows];
+    let mut bands: Vec<RefutationBand> = Vec::new();
+    let mut c = 0usize;
+    while c < low_start.min(n_cols) {
+        let deg = cols[c].count_ones();
+        let mut band = RefutationBand {
+            degree: deg,
+            columns: 0,
+            pivots: 0,
+            xors: 0,
+            xor_output: 0,
+            active_nnz_after: 0,
+            ms: 0.0,
+        };
+        let tb = Instant::now();
+        while c < low_start.min(n_cols) && cols[c].count_ones() == deg {
+            band.columns += 1;
+            let bucket = take(&mut buckets[c]);
+            if !bucket.is_empty() {
+                let piv = *bucket
+                    .iter()
+                    .min_by_key(|&&i| rows[i].len())
+                    .expect("non-empty");
+                is_pivot[piv] = true;
+                band.pivots += 1;
+                let pivot_row = rows[piv].clone();
+                for i in bucket {
+                    if i == piv {
+                        continue;
+                    }
+                    let reduced = xor_sorted(&rows[i], &pivot_row);
+                    band.xors += 1;
+                    band.xor_output += reduced.len() as u64;
+                    max_weight = max_weight.max(reduced.len());
+                    match reduced.first() {
+                        Some(&lead) => buckets[lead as usize].push(i),
+                        None => vanished += 1,
+                    }
+                    rows[i] = reduced;
+                }
+            }
+            c += 1;
+        }
+        band.ms = tb.elapsed().as_secs_f64() * 1e3;
+        band.active_nnz_after = rows
+            .iter()
+            .zip(&is_pivot)
+            .filter(|(_, &p)| !p)
+            .map(|(r, _)| r.len() as u64)
+            .sum();
+        bands.push(band);
+    }
+    let linear_rows = rows
+        .iter()
+        .zip(&is_pivot)
+        .filter(|(r, &p)| !p && !r.is_empty() && r[0] as usize >= low_start)
+        .count();
+    Some(RefutationProfile {
+        n_vars: sys.n_vars,
+        rows: n_rows,
+        cols: n_cols,
+        start_nnz,
+        build_ms,
+        high_rank: bands.iter().map(|b| b.pivots).sum(),
+        bands,
+        vanished,
+        linear_rows,
+        max_weight,
+    })
+}
+
+/// The dense Macaulay matrix of one frozen decomposition system, for
+/// benchmarking an elimination kernel on the matrices the oracle really
+/// reduces: the system `build_decomposition_system` makes for `m`
+/// summands over factor-base subspace `factor_index` of `K / F_2^n`, with
+/// the target abscissa drawn from `seed`, expanded to `degree`.
+///
+/// Returns `(variables, columns, rows)`; `None` when the cell has no
+/// invariant subspace or exceeds the builder's size caps.
+pub fn decomposition_macaulay(
+    n: u32,
+    factor_index: usize,
+    m: usize,
+    degree: u32,
+    seed: u64,
+) -> Option<(usize, usize, Vec<Vec<u64>>)> {
+    use crate::cryptanalysis::koblitz_groebner::build_macaulay;
+
+    let (irr, basis) = invariant_subspace_basis(n, factor_index)?;
+    let st = FieldStructure::new(n, &irr);
+    let b = F2mElement::one(n);
+    let mut rng = StdRng::seed_from_u64(seed);
+    let x_r = F2mElement::from_biguint(&BigUint::from(rng.gen::<u64>()), n);
+    let sys = build_decomposition_system(&basis, &x_r, &b, m, &st)?;
+    let (cols, matrix) = build_macaulay(&sys.equations, sys.n_vars, degree)?;
+    Some((sys.n_vars, cols.len(), matrix))
+}
+
+/// The elimination kernel the Gröbner oracle used before
+/// [`crate::cryptanalysis::gf2_elim`], exposed as the same-binary control
+/// for it: reduced row echelon form in place, returning the rank and
+/// charging the word XORs to `word_ops`.
+pub fn rref_f2_legacy(matrix: &mut [Vec<u64>], n_cols: usize, word_ops: &mut u64) -> usize {
+    crate::cryptanalysis::koblitz_groebner::rref_f2_legacy_counted(matrix, n_cols, word_ops)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[allow(unused_imports)]
+    use crate::cryptanalysis::pq_groebner_f2::{
+        bit, low_bits, mask_from64, mask_low64, masks_low64, Mask, MASK_BITS,
+    };
+
+    /// The exact counter is the count an exhaustive evaluation of the
+    /// built system gives, on every draw of every small cell -- the check
+    /// that its `S₃`, its `b`, its basis map and its variable layout are the
+    /// system's.  Includes satisfiable and unsatisfiable draws.
+    #[test]
+    fn chained_s3_count_matches_exhaustive_evaluation() {
+        use crate::cryptanalysis::koblitz_index_calculus::find_irreducible_sparse;
+        let mut rng = StdRng::seed_from_u64(0x1ADD_E5);
+        let (mut sat, mut unsat) = (0usize, 0usize);
+        for (n, ell) in [(5u32, 2usize), (5, 3), (7, 2), (7, 3), (9, 3)] {
+            let irr = find_irreducible_sparse(n).unwrap();
+            let st = FieldStructure::new(n, &irr);
+            let b = F2mElement::one(n);
+            for _ in 0..6 {
+                let basis = random_subspace_basis(n, ell, &mut rng);
+                let x_r = F2mElement::from_biguint(
+                    &BigUint::from(rng.gen::<u64>() & ((1u64 << n) - 1)),
+                    n,
+                );
+                let sys = build_decomposition_system(&basis, &x_r, &b, 3, &st).unwrap();
+                let exhaustive = (0u64..1 << sys.n_vars)
+                    .filter(|&a| sys.equations.iter().all(|p| p.eval(mask_from64(a)) == 0))
+                    .count() as u64;
+                let counted = chained_s3_solution_count(&basis, &x_r, &b, &irr);
+                assert_eq!(counted, exhaustive, "n={n} ℓ={ell}");
+                if counted == 0 {
+                    unsat += 1
+                } else {
+                    sat += 1
+                }
+            }
+        }
+        assert!(
+            sat > 0 && unsat > 0,
+            "both kinds of draw exercised: {sat} sat, {unsat} unsat"
+        );
+    }
+
+    /// The fast `m = 3` count equals the reference count, for `b = 1` and
+    /// random `b`, on satisfiable and unsatisfiable draws.
+    #[test]
+    fn fast_chained_s3_count_matches_the_reference() {
+        use crate::cryptanalysis::koblitz_index_calculus::find_irreducible_sparse;
+        let mut rng = StdRng::seed_from_u64(0xFA57_C0);
+        let (mut sat, mut unsat) = (0usize, 0usize);
+        for (n, ell) in [(5u32, 2usize), (7, 2), (7, 3), (9, 3), (11, 4), (13, 4)] {
+            let irr = find_irreducible_sparse(n).unwrap();
+            for t in 0..8 {
+                let bw = if t % 2 == 0 {
+                    1
+                } else {
+                    (rng.gen::<u64>() & ((1u64 << n) - 1)) | 2
+                };
+                let b = F2mElement::from_biguint(&BigUint::from(bw), n);
+                let basis = random_subspace_basis(n, ell, &mut rng);
+                let x_r = F2mElement::from_biguint(
+                    &BigUint::from(rng.gen::<u64>() & ((1u64 << n) - 1)),
+                    n,
+                );
+                let slow = chained_s3_solution_count(&basis, &x_r, &b, &irr);
+                let fast = chained_s3_solution_count_fast(&basis, &x_r, &b, &irr);
+                assert_eq!(fast, slow, "n={n} ℓ={ell} b={bw:#x}");
+                if slow == 0 {
+                    unsat += 1
+                } else {
+                    sat += 1
+                }
+            }
+        }
+        assert!(sat > 0 && unsat > 0, "{sat} sat, {unsat} unsat");
+    }
+
+    /// The `m = 4` chain's exact count is what an exhaustive evaluation of
+    /// the built system gives: two intermediate points, `2n + 4ℓ` unknowns,
+    /// satisfiable and unsatisfiable draws both.
+    #[test]
+    fn chained_count_matches_exhaustive_evaluation_at_m4() {
+        use crate::cryptanalysis::koblitz_index_calculus::find_irreducible_sparse;
+        let mut rng = StdRng::seed_from_u64(0x4_C4A1);
+        let (mut sat, mut unsat) = (0usize, 0usize);
+        for (n, ell) in [(3u32, 1usize), (4, 1), (5, 1), (4, 2), (5, 2)] {
+            let irr = find_irreducible_sparse(n).unwrap();
+            let st = FieldStructure::new(n, &irr);
+            let b = F2mElement::one(n);
+            for _ in 0..6 {
+                let (basis, x_r) = ladder_sample(n, ell, &mut rng);
+                let sys = build_decomposition_system(&basis, &x_r, &b, 4, &st).unwrap();
+                assert_eq!(sys.n_vars, 2 * n as usize + 4 * ell);
+                let exhaustive = (0u64..1 << sys.n_vars)
+                    .filter(|&a| sys.equations.iter().all(|p| p.eval(mask_from64(a)) == 0))
+                    .count() as u64;
+                let counted = chained_solution_count(4, &basis, &x_r, &b, &irr);
+                assert_eq!(counted, exhaustive, "n={n} ℓ={ell}");
+                if counted == 0 {
+                    unsat += 1
+                } else {
+                    sat += 1
+                }
+            }
+        }
+        assert!(
+            sat > 0 && unsat > 0,
+            "both kinds of draw exercised: {sat} sat, {unsat} unsat"
+        );
+    }
+
+    /// The direct link solver returns exactly the roots the `2^n` field scan
+    /// finds: random links at `n = 5..13` (odd and even `n`), and the
+    /// degenerate links `a = c`, `a = 0`, `a = c = 0`.
+    #[test]
+    fn s3_link_roots_match_the_field_scan() {
+        use crate::cryptanalysis::koblitz_index_calculus::find_irreducible_sparse;
+        use crate::cryptanalysis::semaev_decomp::Gf2;
+        let mut rng = StdRng::seed_from_u64(0x5_0_1_7);
+        let (mut two, mut one, mut none) = (0usize, 0usize, 0usize);
+        for n in 5u32..=13 {
+            let irr = find_irreducible_sparse(n).unwrap();
+            let gf = Gf2::new(&irr);
+            let mask = (1u64 << n) - 1;
+            for b in [1u64, rng.gen::<u64>() & mask | 1] {
+                let solver = S3LinkRoots::new(&irr, b);
+                let mut links: Vec<(u64, u64)> = (0..40)
+                    .map(|_| (rng.gen::<u64>() & mask, rng.gen::<u64>() & mask))
+                    .collect();
+                let a = rng.gen::<u64>() & mask | 1;
+                links.extend([(a, a), (0, a), (a, 0), (0, 0), (1, 1), (1, 0)]);
+                for (a, c) in links {
+                    let mut got = solver.roots(a, c);
+                    got.sort_unstable();
+                    let want = s3_link_roots_by_scan(a, c, b, &gf, n);
+                    assert_eq!(got, want, "n={n} b={b} a={a} c={c}");
+                    match got.len() {
+                        2 => two += 1,
+                        1 => one += 1,
+                        _ => none += 1,
+                    }
+                }
+            }
+        }
+        assert!(two > 0 && one > 0 && none > 0, "{two} {one} {none}");
+    }
+    /// The Artin–Schreier chain walk counts exactly what the scan counts.
+    #[test]
+    fn fast_chained_count_matches_the_reference() {
+        use crate::cryptanalysis::koblitz_index_calculus::find_irreducible_sparse;
+        let mut rng = StdRng::seed_from_u64(0xFA57_C4A1);
+        let (mut sat, mut unsat) = (0usize, 0usize);
+        for (m, n, ell) in [
+            (3usize, 5u32, 2usize),
+            (3, 7, 3),
+            (4, 5, 1),
+            (4, 6, 2),
+            (4, 7, 2),
+            (5, 6, 1),
+            (5, 6, 2),
+            (6, 5, 1),
+        ] {
+            let irr = find_irreducible_sparse(n).unwrap();
+            for t in 0..8 {
+                let bw = if t % 2 == 0 {
+                    1
+                } else {
+                    (rng.gen::<u64>() & ((1u64 << n) - 1)) | 2
+                };
+                let b = F2mElement::from_biguint(&BigUint::from(bw), n);
+                let (basis, x_r) = ladder_sample(n, ell, &mut rng);
+                let slow = chained_solution_count(m, &basis, &x_r, &b, &irr);
+                let fast = chained_solution_count_fast(m, &basis, &x_r, &b, &irr);
+                assert_eq!(fast, slow, "m={m} n={n} ℓ={ell} b={bw:#x}");
+                if slow == 0 {
+                    unsat += 1
+                } else {
+                    sat += 1
+                }
+            }
+        }
+        assert!(sat > 0 && unsat > 0, "{sat} sat, {unsat} unsat");
+    }
+
+    /// At `m = 3` the general chained count is the `S₃` count it generalises.
+    #[test]
+    fn chained_count_at_m3_is_the_s3_count() {
+        use crate::cryptanalysis::koblitz_index_calculus::find_irreducible_sparse;
+        let mut rng = StdRng::seed_from_u64(0x3_C4A1);
+        for (n, ell) in [(5u32, 2usize), (7, 2), (7, 3), (9, 3)] {
+            let irr = find_irreducible_sparse(n).unwrap();
+            let b = F2mElement::one(n);
+            for _ in 0..8 {
+                let (basis, x_r) = ladder_sample(n, ell, &mut rng);
+                assert_eq!(
+                    chained_solution_count(3, &basis, &x_r, &b, &irr),
+                    chained_s3_solution_count(&basis, &x_r, &b, &irr),
+                    "n={n} ℓ={ell}"
+                );
+            }
+        }
+    }
+
+    /// The native semi-regular degree reproduces the reference table the
+    /// degree-7 study committed (`research/dreg_degree7_ell5_20260930/semireg.py`
+    /// for the 17 measured `m = 3` cells, and the `n = 131` values its
+    /// ECC2K-130 note quotes).
+    #[test]
+    fn semi_regular_dreg_reproduces_the_committed_reference() {
+        let m3 = |n: usize, ell: usize| {
+            let degrees: Vec<u32> = std::iter::repeat_n(2, n)
+                .chain(std::iter::repeat_n(3, n))
+                .collect();
+            semi_regular_dreg(n + 3 * ell, &degrees).unwrap()
+        };
+        for (n, ell, want) in [
+            (5, 2, 5),
+            (7, 2, 5),
+            (8, 2, 5),
+            (10, 2, 5),
+            (12, 2, 5),
+            (4, 3, 5),
+            (5, 3, 5),
+            (7, 3, 6),
+            (9, 3, 6),
+            (7, 4, 6),
+            (8, 4, 6),
+            (11, 4, 7),
+            (13, 4, 7),
+            (10, 5, 7),
+            (11, 5, 7),
+            (13, 5, 7),
+            (15, 5, 8),
+            (131, 20, 25),
+            (131, 26, 28),
+            (131, 33, 32),
+            (131, 43, 38),
+        ] {
+            assert_eq!(m3(n, ell), want, "({n}, {ell})");
+        }
+        // No equations: the first non-positive coefficient of (1+z)^N is N+1.
+        assert_eq!(semi_regular_dreg(6, &[]), Some(7));
+    }
+
+    /// `ladder_measure_m` at `m = 4` builds the two-link-longer chain and
+    /// sends only draws with no solutions to the Macaulay matrices.
+    #[test]
+    fn ladder_measure_m_builds_the_m4_chain() {
+        let mut rng = StdRng::seed_from_u64(0x4_4EA5);
+        let (mut sat, mut measured) = (0, 0);
+        for _ in 0..24 {
+            let (basis, x_r) = ladder_sample(4, 1, &mut rng);
+            let d = ladder_measure_m(4, 4, &basis, &x_r, 1, 6, 4).unwrap();
+            assert_eq!((d.m, d.n_vars), (4, 2 * 4 + 4));
+            if d.solutions > 0 {
+                assert_eq!(d.outcome, LadderOutcome::Satisfiable);
+                sat += 1;
+            } else {
+                assert_ne!(d.outcome, LadderOutcome::Satisfiable);
+                measured += 1;
+            }
+        }
+        assert!(sat > 0 && measured > 0, "{sat} sat, {measured} measured");
+    }
+
+    /// Positive control for the closure scan: a system whose degree fall
+    /// `x7 + 1` (the sum of two cubics) times `x8 x9` meets a third cubic in
+    /// `1`.  The closure refutes at degree 3; plain XL needs degree 4, where
+    /// `x7 · f3 = x7` is a row and meets the fall.
+    #[test]
+    fn closure_scan_refutes_below_xl_on_the_constructed_control() {
+        let n = 9;
+        let m = |vars: &[u32]| F2BoolMono::from_mask(vars.iter().fold(0, |a, &v| a | 1 << v));
+        let f1 = F2BoolPoly::from_monos(vec![m(&[0, 1, 2]), m(&[3, 4, 5])], n);
+        let f2 = F2BoolPoly::from_monos(
+            vec![m(&[0, 1, 2]), m(&[3, 4, 5]), m(&[6]), F2BoolMono::one()],
+            n,
+        );
+        let f3 = F2BoolPoly::from_monos(vec![m(&[6, 7, 8]), m(&[7, 8]), F2BoolMono::one()], n);
+        let scan = closure_refutation_scan(&[f1.clone(), f2.clone(), f3.clone()], n, 3, 6);
+        let first = |f: fn(&ClosureDegree) -> bool| scan.iter().find(|d| f(d)).map(|d| d.degree);
+        assert_eq!(first(|d| d.closure_refuted), Some(3));
+        assert_eq!(first(|d| d.xl_refuted), Some(4));
+        // The plain basis agrees with the repository's XL engine.
+        let (xl, _) = crate::cryptanalysis::koblitz_groebner::solving_degree(&[f1, f2, f3], n, 6);
+        assert_eq!(xl, Some(4));
+    }
+
+    /// On unsatisfiable chained draws the closure never refutes later than
+    /// XL, saturates, and the plain basis refutes exactly where the
+    /// repository's XL engine does.
+    #[test]
+    fn sparse_closure_matches_the_dense_closure() {
+        use crate::cryptanalysis::koblitz_index_calculus::find_irreducible_sparse;
+        // The constructed control: closure refutes at 3, not at 2.
+        let n = 9;
+        let x = |i: usize| F2BoolMono {
+            mask: mask_from64(1u64 << i),
+        };
+        let mono = |m: u64| F2BoolMono {
+            mask: mask_from64(m),
+        };
+        let poly = |terms: Vec<F2BoolMono>| F2BoolPoly { terms, n_vars: n };
+        let t3 = |a: usize, b: usize, c: usize| mono((1 << a) | (1 << b) | (1 << c));
+        let f1 = poly(vec![t3(0, 1, 2), t3(3, 4, 5)]);
+        let f2 = poly(vec![t3(0, 1, 2), t3(3, 4, 5), x(6), F2BoolMono::one()]);
+        let f3 = poly(vec![
+            t3(6, 7, 8),
+            mono((1 << 7) | (1 << 8)),
+            F2BoolMono::one(),
+        ]);
+        let control = vec![f1, f2, f3];
+        for d in 3..=4u32 {
+            let dense = closure_refutation_scan(&control, n, d, d);
+            let sparse = sparse_closure_refutes(&control, n, d, usize::MAX).unwrap();
+            assert_eq!(sparse.refuted, dense[0].closure_refuted, "control at {d}");
+            assert!(sparse.saturated);
+        }
+        // Chained draws, satisfiable and not: same refutation at every degree.
+        let mut checked = (0, 0);
+        for (m, n, ell, seed) in [(3usize, 5u32, 2usize, 11u64), (3, 7, 2, 12), (4, 4, 1, 13)] {
+            let mut rng = StdRng::seed_from_u64(seed);
+            for _ in 0..6 {
+                let (basis, x_r) = ladder_sample(n, ell, &mut rng);
+                let irr = find_irreducible_sparse(n).unwrap();
+                let st = FieldStructure::new(n, &irr);
+                let b = F2mElement::one(n);
+                let sys = build_decomposition_system(&basis, &x_r, &b, m, &st).unwrap();
+                for d in 3..=4u32 {
+                    let dense = closure_refutation_scan(&sys.equations, sys.n_vars, d, d);
+                    let sparse =
+                        sparse_closure_refutes(&sys.equations, sys.n_vars, d, usize::MAX).unwrap();
+                    assert!(sparse.saturated && dense[0].saturated);
+                    assert_eq!(
+                        sparse.refuted, dense[0].closure_refuted,
+                        "m={m} n={n} ell={ell} seed={seed} degree {d}"
+                    );
+                    if sparse.refuted {
+                        checked.0 += 1;
+                    } else {
+                        checked.1 += 1;
+                    }
+                }
+            }
+        }
+        // Both outcomes occur, so the agreement is not vacuous.
+        assert!(checked.0 > 0 && checked.1 > 0, "{checked:?}");
+    }
+
+    #[test]
+    fn closure_scan_is_never_above_xl_on_chained_draws() {
+        use crate::cryptanalysis::koblitz_groebner::solving_degree;
+        use crate::cryptanalysis::koblitz_index_calculus::find_irreducible_sparse;
+        let mut checked = 0;
+        for (m, n, ell, seed) in [(3usize, 5u32, 2usize, 11u64), (3, 7, 2, 12), (4, 4, 1, 13)] {
+            let irr = find_irreducible_sparse(n).unwrap();
+            let st = FieldStructure::new(n, &irr);
+            let b = F2mElement::one(n);
+            let mut rng = StdRng::seed_from_u64(seed);
+            let mut taken = 0;
+            while taken < 2 {
+                let (basis, x_r) = ladder_sample(n, ell, &mut rng);
+                if chained_solution_count(m, &basis, &x_r, &b, &irr) > 0 {
+                    continue;
+                }
+                let sys = build_decomposition_system(&basis, &x_r, &b, m, &st).unwrap();
+                let scan = closure_refutation_scan(&sys.equations, sys.n_vars, 3, 7);
+                let xl = scan.iter().find(|d| d.xl_refuted).map(|d| d.degree);
+                let cl = scan.iter().find(|d| d.closure_refuted).map(|d| d.degree);
+                assert!(scan.iter().all(|d| d.saturated));
+                assert!(
+                    cl.is_some() && cl <= xl.or(Some(u32::MAX)),
+                    "m={m} n={n}: {cl:?} {xl:?}"
+                );
+                assert_eq!(
+                    xl,
+                    solving_degree(&sys.equations, sys.n_vars, 7).0,
+                    "m={m} n={n}"
+                );
+                taken += 1;
+                checked += 1;
+            }
+        }
+        assert_eq!(checked, 6);
+    }
+
+    /// The production closure engine ([`SolverEngine::Closure`]) agrees
+    /// with `MatrixF4` on the chained draws of the closure scan: the same
+    /// roots on satisfiable and unsatisfiable draws alike, and on the
+    /// unsatisfiable ones it closes the tree in no more splits.
+    #[test]
+    fn closure_engine_agrees_with_matrix_f4_on_chained_draws() {
+        use crate::cryptanalysis::koblitz_groebner::{
+            solve_boolean_system, SolveOptions, SolverEngine, SplitRule,
+        };
+        use crate::cryptanalysis::koblitz_index_calculus::find_irreducible_sparse;
+        let mut seen = (0usize, 0usize);
+        for (m, n, ell, seed) in [(3usize, 5u32, 2usize, 11u64), (3, 7, 2, 12), (4, 4, 1, 13)] {
+            let irr = find_irreducible_sparse(n).unwrap();
+            let st = FieldStructure::new(n, &irr);
+            let b = F2mElement::one(n);
+            let mut rng = StdRng::seed_from_u64(seed);
+            for _ in 0..6 {
+                let (basis, x_r) = ladder_sample(n, ell, &mut rng);
+                let sys = build_decomposition_system(&basis, &x_r, &b, m, &st).unwrap();
+                let run = |engine| {
+                    let opts = SolveOptions {
+                        engine,
+                        max_solutions: 1 << 12,
+                        node_budget: 1_000_000,
+                        split_rule: SplitRule::LowestFree,
+                    };
+                    let (mut roots, stats) =
+                        solve_boolean_system(&sys.equations, sys.n_vars, &opts);
+                    roots.sort_unstable();
+                    assert!(!stats.exhausted);
+                    (roots, stats)
+                };
+                let (want, plain) = run(SolverEngine::MatrixF4 { max_degree: 3 });
+                for max_degree in [3u32, 4] {
+                    let (got, stats) = run(SolverEngine::Closure { max_degree });
+                    assert_eq!(got, want, "m={m} n={n} seed={seed} Closure({max_degree})");
+                    assert!(stats.splits <= plain.splits, "{stats:?} against {plain:?}");
+                }
+                if want.is_empty() {
+                    seen.0 += 1;
+                } else {
+                    seen.1 += 1;
+                }
+            }
+        }
+        // Both outcomes occur, so the agreement is not vacuous.
+        assert!(seen.0 > 0 && seen.1 > 0, "{seen:?}");
+    }
+
+    #[test]
+    fn random_subspace_basis_is_independent_and_of_the_asked_dimension() {
+        let mut rng = StdRng::seed_from_u64(7);
+        for (n, ell) in [(5u32, 1usize), (7, 3), (13, 5), (19, 7), (31, 12)] {
+            let basis = random_subspace_basis(n, ell, &mut rng);
+            let words: Vec<u64> = basis
+                .iter()
+                .map(|e| e.raw_bits().first().copied().unwrap_or(0))
+                .collect();
+            let span: std::collections::HashSet<u64> = (0..1u64 << ell)
+                .map(|c| {
+                    (0..ell)
+                        .filter(|t| (c >> t) & 1 == 1)
+                        .fold(0, |acc, t| acc ^ words[t])
+                })
+                .collect();
+            assert_eq!(span.len(), 1usize << ell, "n={n} ℓ={ell}");
+            assert!(words.iter().all(|&w| w < 1u64 << n));
+        }
+    }
+
+    /// Replaying the samples and measuring one of them is the draw
+    /// `ladder_draw` would have made at that position -- same subspace, same
+    /// target, same outcome -- so a cell measured one draw per process is the
+    /// cell measured in one process.
+    #[test]
+    fn replayed_samples_measure_as_the_sequential_draws() {
+        let seq: Vec<LadderDraw> = {
+            let mut rng = StdRng::seed_from_u64(0x1ADD_E7);
+            (0..10)
+                .map(|_| ladder_draw(5, 2, 7, 4, &mut rng).unwrap())
+                .collect()
+        };
+        let mut rng = StdRng::seed_from_u64(0x1ADD_E7);
+        for want in &seq {
+            let (basis, x_r) = ladder_sample(5, 2, &mut rng);
+            let got = ladder_measure(5, &basis, &x_r, 7, 4).unwrap();
+            assert_eq!(
+                (
+                    got.v_basis.clone(),
+                    got.x_r,
+                    got.solutions,
+                    got.outcome,
+                    got.ffd
+                ),
+                (
+                    want.v_basis.clone(),
+                    want.x_r,
+                    want.solutions,
+                    want.outcome,
+                    want.ffd
+                )
+            );
+        }
+    }
+
+    /// The profiler runs the eliminator's own algorithm: same rank, same
+    /// vanished rows, same number of linear rows, same fill-in.
+    #[test]
+    fn ladder_refutation_profile_matches_the_eliminator() {
+        use crate::cryptanalysis::koblitz_groebner::build_macaulay_sparse;
+        use crate::cryptanalysis::koblitz_index_calculus::find_irreducible_sparse;
+        use crate::cryptanalysis::sparse_macaulay::{eliminate_high_columns, low_column_start};
+
+        let mut rng = StdRng::seed_from_u64(0x9F0F_11E);
+        for (n, ell, degree) in [(5u32, 2usize, 5u32), (7, 2, 5), (7, 3, 5)] {
+            let (basis, x_r) = ladder_sample(n, ell, &mut rng);
+            let word = |e: &F2mElement| e.raw_bits().first().copied().unwrap_or(0);
+            let words: Vec<u64> = basis.iter().map(word).collect();
+            let p = ladder_refutation_profile(n, &words, word(&x_r), degree).unwrap();
+
+            let irr = find_irreducible_sparse(n).unwrap();
+            let st = FieldStructure::new(n, &irr);
+            let sys =
+                build_decomposition_system(&basis, &x_r, &F2mElement::one(n), 3, &st).unwrap();
+            let (cols, rows) = build_macaulay_sparse(&sys.equations, sys.n_vars, degree).unwrap();
+            let e = eliminate_high_columns(rows, cols.len(), low_column_start(&cols));
+            assert_eq!(
+                (p.high_rank, p.vanished, p.linear_rows, p.max_weight),
+                (e.high_rank, e.vanished, e.linear_rows.len(), e.max_weight),
+                "(n, ell, degree) = ({n}, {ell}, {degree})"
+            );
+        }
+    }
+
+    /// The dense finish keeps the row space: on ladder draws of four cells,
+    /// at every degree from the system's own up, and with the switch point
+    /// anywhere from the first column to the linear boundary, it finds the
+    /// same high rank and linear rows spanning the same space as the
+    /// sparse-only eliminator.
+    #[test]
+    fn dense_finish_keeps_the_high_rank_and_the_linear_span() {
+        use crate::cryptanalysis::koblitz_groebner::{
+            build_macaulay_sparse, rref_f2, system_degree,
+        };
+        use crate::cryptanalysis::koblitz_index_calculus::find_irreducible_sparse;
+        use crate::cryptanalysis::sparse_macaulay::{
+            eliminate_high_columns, eliminate_high_columns_dense_finish, leading_band_end,
+            low_column_start,
+        };
+
+        // The reduced echelon form of a set of rows over `cols[low..]`: a
+        // canonical name for the space they span.
+        let span = |rows: &[Vec<u32>], low: usize, n_cols: usize| -> Vec<Vec<u64>> {
+            let width = n_cols - low;
+            let mut m: Vec<Vec<u64>> = rows
+                .iter()
+                .map(|r| {
+                    let mut bits = vec![0u64; width.div_ceil(64).max(1)];
+                    for &c in r {
+                        let k = c as usize - low;
+                        bits[k / 64] |= 1 << (k % 64);
+                    }
+                    bits
+                })
+                .collect();
+            let rank = if m.is_empty() {
+                0
+            } else {
+                rref_f2(&mut m, width)
+            };
+            m.truncate(rank);
+            m
+        };
+
+        let mut rng = StdRng::seed_from_u64(0xDE_45E);
+        let mut compared = 0;
+        for (n, ell, d_top) in [(5u32, 2usize, 6u32), (7, 2, 5), (7, 3, 5), (4, 3, 6)] {
+            for _ in 0..3 {
+                let (basis, x_r) = ladder_sample(n, ell, &mut rng);
+                let irr = find_irreducible_sparse(n).unwrap();
+                let st = FieldStructure::new(n, &irr);
+                let sys =
+                    build_decomposition_system(&basis, &x_r, &F2mElement::one(n), 3, &st).unwrap();
+                for degree in system_degree(&sys.equations)..=d_top {
+                    let Some((cols, rows)) =
+                        build_macaulay_sparse(&sys.equations, sys.n_vars, degree)
+                    else {
+                        continue;
+                    };
+                    let low = low_column_start(&cols);
+                    let want = eliminate_high_columns(rows.clone(), cols.len(), low);
+                    for until in [0, leading_band_end(&cols), low / 2, low] {
+                        let got = eliminate_high_columns_dense_finish(
+                            rows.clone(),
+                            cols.len(),
+                            low,
+                            until,
+                        );
+                        assert_eq!(
+                            got.high_rank, want.high_rank,
+                            "({n}, {ell}) degree {degree}"
+                        );
+                        assert_eq!(
+                            span(&got.linear_rows, low, cols.len()),
+                            span(&want.linear_rows, low, cols.len()),
+                            "({n}, {ell}) degree {degree} switch at {until}"
+                        );
+                        assert_eq!(
+                            got.high_rank + got.vanished + got.linear_rows.len(),
+                            rows.len()
+                        );
+                        compared += 1;
+                    }
+                }
+            }
+        }
+        assert!(compared >= 100, "only {compared} comparisons ran");
+    }
+
+    /// The budgeted dense finish is the sparse path with a different switch
+    /// point: at every budget from nothing to unlimited it finds the same
+    /// high rank and the same linear span, and it switches after the leading
+    /// band when the budget is unlimited, and not before the linear boundary
+    /// when the budget is zero.
+    #[test]
+    fn budgeted_dense_finish_matches_the_sparse_path() {
+        use crate::cryptanalysis::koblitz_groebner::{
+            build_macaulay_sparse, rref_f2, system_degree,
+        };
+        use crate::cryptanalysis::koblitz_index_calculus::find_irreducible_sparse;
+        use crate::cryptanalysis::sparse_macaulay::{
+            band_ends, eliminate_high_columns, eliminate_high_columns_dense_finish_budgeted,
+            leading_band_end, low_column_start,
+        };
+
+        let span = |rows: &[Vec<u32>], low: usize, n_cols: usize| -> Vec<Vec<u64>> {
+            let width = n_cols - low;
+            let mut m: Vec<Vec<u64>> = rows
+                .iter()
+                .map(|r| {
+                    let mut bits = vec![0u64; width.div_ceil(64).max(1)];
+                    for &c in r {
+                        let k = c as usize - low;
+                        bits[k / 64] |= 1 << (k % 64);
+                    }
+                    bits
+                })
+                .collect();
+            let rank = if m.is_empty() {
+                0
+            } else {
+                rref_f2(&mut m, width)
+            };
+            m.truncate(rank);
+            m
+        };
+
+        let mut rng = StdRng::seed_from_u64(0xB0D6_E7);
+        let mut compared = 0;
+        for (n, ell, d_top) in [(5u32, 2usize, 6u32), (7, 3, 5), (4, 3, 6)] {
+            for _ in 0..3 {
+                let (basis, x_r) = ladder_sample(n, ell, &mut rng);
+                let irr = find_irreducible_sparse(n).unwrap();
+                let st = FieldStructure::new(n, &irr);
+                let sys =
+                    build_decomposition_system(&basis, &x_r, &F2mElement::one(n), 3, &st).unwrap();
+                for degree in system_degree(&sys.equations)..=d_top {
+                    let Some((cols, rows)) =
+                        build_macaulay_sparse(&sys.equations, sys.n_vars, degree)
+                    else {
+                        continue;
+                    };
+                    let low = low_column_start(&cols);
+                    let ends = band_ends(&cols);
+                    let want = eliminate_high_columns(rows.clone(), cols.len(), low);
+                    for budget in [0u64, 1 << 10, 1 << 16, u64::MAX] {
+                        let got = eliminate_high_columns_dense_finish_budgeted(
+                            rows.clone(),
+                            cols.len(),
+                            low,
+                            &ends,
+                            budget,
+                        );
+                        assert_eq!(got.high_rank, want.high_rank, "({n}, {ell}) d {degree}");
+                        assert_eq!(
+                            span(&got.linear_rows, low, cols.len()),
+                            span(&want.linear_rows, low, cols.len()),
+                            "({n}, {ell}) degree {degree} budget {budget}"
+                        );
+                        assert_eq!(
+                            got.high_rank + got.vanished + got.linear_rows.len(),
+                            rows.len()
+                        );
+                        let from = got.dense_from.expect("the dense finish records its switch");
+                        assert!(from == low || ends.contains(&from));
+                        if budget == u64::MAX && low > 0 {
+                            assert_eq!(from, leading_band_end(&cols).min(low));
+                        }
+                        if budget == 0 {
+                            assert!(from == low || want.linear_rows.is_empty() || from >= ends[0]);
+                        }
+                        compared += 1;
+                    }
+                }
+            }
+        }
+        assert!(compared >= 60, "only {compared} comparisons ran");
+    }
+
+    /// The F5-pruned sparse Macaulay matrix has the full one's columns,
+    /// high rank and linear span, with fewer rows: dropping rows the
+    /// criterion proves redundant never changes a refutation.
+    #[test]
+    fn f5_rows_keep_the_sparse_refutation() {
+        use crate::cryptanalysis::koblitz_groebner::{
+            build_macaulay_sparse, build_macaulay_sparse_f5, rref_f2, system_degree,
+        };
+        use crate::cryptanalysis::koblitz_index_calculus::find_irreducible_sparse;
+        use crate::cryptanalysis::sparse_macaulay::{eliminate_high_columns, low_column_start};
+
+        let span = |rows: &[Vec<u32>], low: usize, n_cols: usize| -> Vec<Vec<u64>> {
+            let width = n_cols - low;
+            let mut m: Vec<Vec<u64>> = rows
+                .iter()
+                .map(|r| {
+                    let mut bits = vec![0u64; width.div_ceil(64).max(1)];
+                    for &c in r {
+                        let k = c as usize - low;
+                        bits[k / 64] |= 1 << (k % 64);
+                    }
+                    bits
+                })
+                .collect();
+            let rank = if m.is_empty() {
+                0
+            } else {
+                rref_f2(&mut m, width)
+            };
+            m.truncate(rank);
+            m
+        };
+
+        let mut rng = StdRng::seed_from_u64(0xF5_0B0E);
+        let (mut compared, mut pruned) = (0, 0usize);
+        for (n, ell, d_top) in [(5u32, 2usize, 6u32), (7, 3, 6), (4, 3, 6), (8, 4, 5)] {
+            for _ in 0..3 {
+                let (basis, x_r) = ladder_sample(n, ell, &mut rng);
+                let irr = find_irreducible_sparse(n).unwrap();
+                let st = FieldStructure::new(n, &irr);
+                let sys =
+                    build_decomposition_system(&basis, &x_r, &F2mElement::one(n), 3, &st).unwrap();
+                for degree in system_degree(&sys.equations)..=d_top {
+                    let (Some((cols, rows)), Some((f5_cols, f5_rows))) = (
+                        build_macaulay_sparse(&sys.equations, sys.n_vars, degree),
+                        build_macaulay_sparse_f5(&sys.equations, sys.n_vars, degree),
+                    ) else {
+                        continue;
+                    };
+                    assert_eq!(f5_cols, cols, "({n}, {ell}) degree {degree}");
+                    assert!(f5_rows.len() <= rows.len());
+                    pruned += rows.len() - f5_rows.len();
+                    let low = low_column_start(&cols);
+                    let want = eliminate_high_columns(rows, cols.len(), low);
+                    let got = eliminate_high_columns(f5_rows, cols.len(), low);
+                    assert_eq!(
+                        got.high_rank, want.high_rank,
+                        "({n}, {ell}) degree {degree}"
+                    );
+                    assert_eq!(
+                        span(&got.linear_rows, low, cols.len()),
+                        span(&want.linear_rows, low, cols.len()),
+                        "({n}, {ell}) degree {degree}"
+                    );
+                    compared += 1;
+                }
+            }
+        }
+        assert!(compared >= 30, "only {compared} comparisons ran");
+        assert!(pruned > 0, "the criterion pruned nothing");
+    }
+
+    /// `ladder_measure_from` gives the same outcome as `ladder_measure` when
+    /// the degrees it skips do not resolve, and it builds none of them.
+    #[test]
+    fn measuring_from_a_higher_degree_skips_only_non_resolving_degrees() {
+        // (7, 2) has surplus +1, so most draws are refuted, at degree 5.
+        let mut rng = StdRng::seed_from_u64(0xD_A1A);
+        let mut checked = 0;
+        for _ in 0..40 {
+            let (basis, x_r) = ladder_sample(7, 2, &mut rng);
+            let full = ladder_measure(7, &basis, &x_r, 6, 4).unwrap();
+            let LadderOutcome::Resolved { degree, .. } = full.outcome else {
+                continue;
+            };
+            let from = ladder_measure_from(7, &basis, &x_r, degree, 6, 4).unwrap();
+            assert_eq!(from.outcome, full.outcome);
+            assert_eq!(from.ffd, full.ffd);
+            checked += 1;
+        }
+        assert!(checked >= 6, "only {checked} draws resolved");
+    }
+
+    /// A draw with solutions is never sent to the Macaulay path, and a
+    /// small unsatisfiable draw resolves by refutation within a generous
+    /// `d_max` -- the three outcomes the sweep distinguishes are reachable.
+    #[test]
+    fn ladder_draw_separates_satisfiable_from_refuted() {
+        let mut rng = StdRng::seed_from_u64(0x1ADD_E6);
+        let (mut sat, mut refuted) = (0, 0);
+        for _ in 0..24 {
+            let d = ladder_draw(5, 2, 8, 4, &mut rng).unwrap();
+            match d.outcome {
+                LadderOutcome::Satisfiable => {
+                    assert!(d.solutions > 0);
+                    sat += 1
+                }
+                LadderOutcome::Resolved { refuted: true, .. } => {
+                    assert_eq!(d.solutions, 0);
+                    refuted += 1
+                }
+                other => assert_eq!(d.solutions, 0, "{other:?}"),
+            }
+        }
+        assert!(
+            sat > 0 && refuted > 0,
+            "{sat} satisfiable, {refuted} refuted"
+        );
+    }
+
+    #[test]
+    #[should_panic(expected = "random controls require 1..=64 Boolean variables")]
+    fn control_input_rejects_zero_variables() {
+        random_control_system(0, 1, 1, 1, 7);
+    }
+
+    #[test]
+    #[should_panic(expected = "random controls require 1..=64 Boolean variables")]
+    fn control_input_rejects_mask_overflow() {
+        random_control_system(65, 1, 1, 1, 7);
+    }
+
+    #[test]
+    #[should_panic(expected = "random control degree cannot exceed the variable count")]
+    fn control_input_rejects_unreachable_degree() {
+        random_control_system(1, 1, 2, 1, 7);
+    }
+
+    #[test]
+    #[should_panic(expected = "random control degree cannot exceed the variable count")]
+    fn control_input_rejects_extreme_degree_before_sampling() {
+        random_control_system(2, 1, u32::MAX, 1, 7);
+    }
+
+    #[test]
+    fn control_input_preserves_supported_boundaries() {
+        for n_vars in [1, 64] {
+            let zero = random_control_system(n_vars, 3, 0, 1, 7);
+            let one = random_control_system(n_vars, 3, 1, 1, 7);
+            let masks = |polys: &[F2BoolPoly]| {
+                polys
+                    .iter()
+                    .map(|p| p.terms.iter().map(|t| t.mask).collect::<Vec<_>>())
+                    .collect::<Vec<_>>()
+            };
+            assert_eq!(masks(&zero), masks(&one));
+            assert!(one
+                .iter()
+                .all(|p| p.terms.len() == 1 && p.terms[0].mask.count_ones() == 1));
+        }
+        assert!(random_control_system(2, 0, 2, 1, 7).is_empty());
+    }
 
     #[test]
     fn cost_model_matches_the_built_system() {
@@ -709,6 +3242,7 @@ mod tests {
         assert_eq!(n_vars_for(63, 6, 2), 12);
         assert_eq!(n_vars_for(63, 6, 3), 81);
         assert_eq!(max_m_within_budget(63, 6, 64), Some(2));
+        #[cfg(not(feature = "wide-vars"))]
         assert!(profile_system(63, 0, 3, 2, 1).is_none());
         assert!(profile_system(63, 0, 2, 2, 1).is_some());
     }
@@ -808,5 +3342,87 @@ mod tests {
         let parsed: serde_json::Value = serde_json::from_str(&text).unwrap();
         assert_eq!(parsed["systems"][0]["n_vars"], 12);
         assert_eq!(parsed["oracles"][0]["disagreements"], 0);
+    }
+
+    /// The control arms are tracked and reported **separately**.
+    ///
+    /// Two failures this pins, both found by review on #395 and both
+    /// the same class as the ones the module already guards against:
+    /// a `control_max_degree_built` that was computed and stored but
+    /// never printed, so the sweep still could not tell a control that
+    /// exhausted `d_max` from one that hit the size caps; and a single
+    /// shared `max()` across both arms, which can report a degree the
+    /// extra-equation arm never built, because that arm carries
+    /// `n_vars + 4` equations and so reaches the row cap at a lower
+    /// degree.  The extra-equation arm is the one whose non-resolution
+    /// carries the attribution, so a field that averages it away is
+    /// worse than no field at all.
+    #[test]
+    fn control_arms_are_reported_separately() {
+        // n = 7, m = 2 is six unknowns: cheap enough for a unit test.
+        let r = dreg_summary(7, 0, 2, 4, 2, 0x5EED, true).expect("cell builds");
+
+        assert!(
+            r.control_shape_max_degree_built.is_some(),
+            "the shape-matched arm must record the degree it reached"
+        );
+        assert!(
+            r.control_unsat_max_degree_built.is_some(),
+            "so must the extra-equation arm, independently"
+        );
+        assert!(
+            r.control_expected_solutions > 0.0,
+            "the legacy density heuristic is retained for API compatibility"
+        );
+
+        let table = format_dreg_table(std::slice::from_ref(&r));
+        for col in [
+            "D_rank_proxy",
+            "D_pin(shape)",
+            "D_pin(extra)",
+            "Dc(shape)",
+            "Dc(extra)",
+        ] {
+            assert!(
+                table.contains(col),
+                "a field that is stored but never printed cannot do its job; \
+                 missing {col} in:\n{table}"
+            );
+        }
+    }
+
+    #[test]
+    fn degree_reporting_controls_always_have_zero_root() {
+        for n_vars in [2, 4, 6] {
+            for n_eqs in [n_vars / 2, n_vars + 4] {
+                for seed in 0..16 {
+                    let polys = random_control_system(n_vars, n_eqs, 2, 5, seed);
+                    assert!(polys.iter().all(|p| p.terms.iter().all(|t| t.mask != 0)));
+                    let (degree, profiles) = solving_degree(&polys, n_vars, 2);
+                    assert!(profiles.iter().all(|p| !p.refuted));
+                    if degree.is_some() {
+                        let last = profiles.last().unwrap();
+                        assert_eq!(last.vars_determined, last.vars_occurring);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn degree_reporting_does_not_infer_sat_from_density() {
+        let mut row = dreg_summary(7, 0, 2, 2, 1, 7, false).unwrap();
+        row.control_solve_mean = None;
+        row.control_unsat_mean = None;
+        row.control_unresolved = 1;
+        row.control_unsat_unresolved = 1;
+        row.control_expected_solutions = 1024.0;
+        let table = format_dreg_table(&[row]);
+        assert!(table.contains("D_rank_proxy"));
+        assert!(table.contains("D_pin(extra)"));
+        assert!(table.contains("unres"));
+        assert!(!table.contains("n/a(sat)"));
+        assert!(!table.contains("FFD"));
+        assert!(!table.contains("ctrl(unsat)"));
     }
 }

@@ -278,8 +278,8 @@ Not implemented, and how it would slot in:
   history.
 - **Interval ECDLP (kangaroo).** For `x` known to lie in `[a, a+W)`, the
   same protocol works with tame/wild walkers instead of `a·P + b·Q` starts;
-  only `walker_start` and the collision formula change. The GPU kangaroo in
-  `gpu/btcpuzzle/` would plug in as a lane whose check-ins carry the same
+  only `walker_start` and the collision formula change. A GPU kangaroo (the one
+  formerly in `gpu/btcpuzzle/`, now in a private repository) would plug in as a lane whose check-ins carry the same
   record format.
 - **Multi-target.** Galbraith–Lin–Scott amortisation over many `Q_i` fits by
   adding a target index to the record and the collision equation.
@@ -297,6 +297,18 @@ crypto cryptanalysis rho-collab work --job job.json --node carol --threads 2 --p
 crypto cryptanalysis rho-collab status --job job.json --peer alice:7000
 crypto cryptanalysis rho-collab status --mailbox /nfs/collab --json
 ```
+
+`work` and `status` also accept an indexed `store:NAME` or
+`sha256:DIGEST` reference for `--job`. The job JSON is downloaded into the
+checked artifact cache, limited to 64 KiB, parsed, and validated against its
+curve and subgroup parameters as for a local file. Keep mutable mailbox and
+Cairn state in local paths; when `--job` is a store reference, the default
+Cairn state directory is `--mailbox` if supplied, otherwise the current
+directory. The artifact-store setup and S3 prefix layout are in
+[`store/README.md`](store/README.md). A live public job-document round trip,
+including a fresh-cache status read, bounded worker startup, digest reference,
+and exact-object cleanup, is recorded in
+[`RHO_COLLAB_JOB_S3_ACCEPTANCE_20261023.json`](store/RHO_COLLAB_JOB_S3_ACCEPTANCE_20261023.json).
 
 On the 40-bit demo curve (`√n ≈ 2²⁰`) three nodes with two lanes each solve
 the instance in about five seconds in a release build; every node prints the

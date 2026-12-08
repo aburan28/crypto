@@ -1,0 +1,21 @@
+META schema=pplus-s5-packing-obstruction-v1 role=candidate dimension=4 algebra=split_F4 seed_manifest=null cross_target_cache=0 pair_coordinates=0 root_grid=0 s3_oracle=0 zkp=0
+MULT_TABLE e0e0=e0 e1e1=e1 e2e2=e2 e3e3=e3 cross_products=zero unit=e0+e1+e2+e3
+LEFT_UNIT_MATRIX row0=1,0,0,0 row1=0,1,0,0 row2=0,0,1,0 row3=0,0,0,1 rank=4
+ROW depth=0 exact_state_lower=1 exact_work_lower=1
+ROW depth=1 exact_state_lower=4 exact_work_lower=4
+ROW depth=2 exact_state_lower=16 exact_work_lower=16
+ROW depth=3 exact_state_lower=64 exact_work_lower=64
+ROW depth=4 exact_state_lower=256 exact_work_lower=256
+ROW depth=5 exact_state_lower=1024 exact_work_lower=1024
+ROW depth=6 exact_state_lower=4096 exact_work_lower=4096
+ROW depth=7 exact_state_lower=16384 exact_work_lower=16384
+ROW depth=8 exact_state_lower=65536 exact_work_lower=65536
+ROW depth=9 exact_state_lower=262144 exact_work_lower=262144
+ROW depth=10 exact_state_lower=1048576 exact_work_lower=1048576
+ROW depth=11 exact_state_lower=4194304 exact_work_lower=4194304
+ROW depth=12 exact_state_lower=16777216 exact_work_lower=16777216
+ROW depth=13 exact_state_lower=67108864 exact_work_lower=67108864
+ROW depth=14 exact_state_lower=268435456 exact_work_lower=268435456
+ROW depth=15 exact_state_lower=1073741824 exact_work_lower=1073741824
+ROW depth=16 exact_state_lower=4294967296 exact_work_lower=4294967296
+VERDICT label=PACKED_TRANSFER_BASE4_STOP state_recurrence=S(t+1)=4S(t) work_recurrence=M(t+1)=4M(t) exact_miss=covered witness_recovery=does_not_reduce_miss_bound algorithm_pass=0 m7_admitted=0

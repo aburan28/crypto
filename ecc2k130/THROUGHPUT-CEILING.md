@@ -1,4 +1,16 @@
-# Why one RTX PRO 6000 cannot reach 20 B iterations/s
+# Historical software-arithmetic throughput model
+
+**Superseded for the current path by [THROUGHPUT-30B.md](THROUGHPUT-30B.md)**,
+which prices the objective against the native-carryless kernel that runs today.
+The instruction and memory probes below are still the measured hardware
+ceilings and that document uses them; the performance model built on them is
+not, because it describes a multiplier that was replaced.
+
+This document retains the CUDA 13.0 software-arithmetic probes and model.
+The later [native carryless implementation](NATIVE-CARRYLESS.md) changes the
+instruction mix, and [batch tuning](BATCH-TUNING.md) measured 13.206088 B
+complete scalar updates/s. The conclusions below describe the earlier path
+and do not establish a universal limit for the current implementation.
 
 Measured on 2026-09-10 with [benchmarks/hardware-limits/probe.cu](benchmarks/hardware-limits/probe.cu)
 on one RTX PRO 6000 Blackwell Server Edition (driver 580.95.05, CUDA 13.0.48,
@@ -127,13 +139,21 @@ of 5.16. Streaming x/y from DRAM instead costs about 100 bytes per update,
   speed. The helpers are 68 percent of the path; a 10 percent gain needs
   about 430 instructions per update removed.
 * The measured `IADD3`/`IMAD` dual-issue headroom (69–78 lanes per SM-clock
-  against 62 for pure `LOP3`) suggests at most 10–25 percent from rebalancing
-  disjoint-mask combines onto adds, unmeasured.
+  against 62 for pure `LOP3`) suggested rebalancing disjoint-mask combines
+  onto adds. Tried and rejected: moving every eligible combine to `IADD3`
+  left the multiplier's throughput unchanged and cost 0.78 percent of walk
+  speed through extra spills ([ADD-COMBINE.md](ADD-COMBINE.md)).
 * Nsight Compute cannot run in the Modal environment; an EC2 G7e instance
   with the same GPU can profile the exact binary and confirm the
   `pipe_alu`/`pipe_fma` utilisation this document infers.
 * The walk itself is at the known minimum of five multiplications plus one
   batched inversion per step; x-only and other schedules screened here cost
-  more. Twenty billion updates per second on this curve therefore needs
-  about three of these GPUs, as [aws/README.md](aws/README.md) already
-  budgets.
+  more. Twenty billion updates per second on this curve therefore needs more
+  than one of these GPUs — two at the rate the current kernel measures
+  ([THROUGHPUT-30B.md](THROUGHPUT-30B.md)), three at the rate this document
+  was written against — as [aws/README.md](aws/README.md) budgets.
+* Changing platform does not escape this bound either. An FPGA has no shared
+  integer pipe — the walk's bit operations occupy fabric instead of issue
+  slots — but [FPGA-CEILING.md](FPGA-CEILING.md) estimates one VU47P at 5–12 B
+  iterations/s, competitive with one GPU rather than past it, because the same
+  five multiplications per step bind both platforms.

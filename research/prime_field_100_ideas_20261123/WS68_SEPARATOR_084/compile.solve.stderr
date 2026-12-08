@@ -1,0 +1,32 @@
+warning: constant `SEEDS` is never used
+ --> ../WS68_LP_INDEPENDENT_075_076_084/verify.rs:6:7
+  |
+6 | const SEEDS:[u64;3]=[0xb1d677c3837f8c02,0x80d36f9cb189b0de,0xa5a9341a66467bba];
+  |       ^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: multiple fields are never read
+  --> ../WS68_LP_INDEPENDENT_075_076_084/verify.rs:14:34
+   |
+14 | #[derive(Clone,Debug)]struct Src{trial:usize,a:i64,b:i64,r:Pt,kind:usize,i:usize,j:usize,row:Vec<i64>}
+   |                              --- ^^^^^       ^     ^     ^    ^^^^       ^       ^
+   |                              |
+   |                              fields in this struct
+   |
+   = note: `Src` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: function `entries` is never used
+  --> ../WS68_LP_INDEPENDENT_075_076_084/verify.rs:15:4
+   |
+15 | fn entries(base:&[Pt],arm:usize)->HashMap<Pt,(usize,usize,usize)>{let mut h=HashMap::new();for i in 0..F{for j in i..F{h.entry(add(base[i...
+   |    ^^^^^^^
+
+warning: function `rank_answer` is never used
+  --> ../WS68_LP_INDEPENDENT_075_076_084/verify.rs:18:4
+   |
+18 | fn rank_answer(rows:&[Vec<i64>],with_target:bool)->(usize,Option<i64>){let n=if with_target{F+1}else{F};let mut z:Vec<Vec<i64>>=rows.iter...
+   |    ^^^^^^^^^^^
+
+warning: 4 warnings emitted
+

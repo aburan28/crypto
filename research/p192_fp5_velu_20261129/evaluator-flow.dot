@@ -1,0 +1,20 @@
+digraph evaluator {
+  graph [rankdir=TB, bgcolor="white", pad="0.18", nodesep="0.28", ranksep="0.34"];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11, fillcolor="#eef4fa", color="#45647a", margin="0.16,0.11"];
+  edge [color="#45647a", arrowsize=0.7];
+  inputs [label="Public P-192 constants\nFp5 constructor + order-311 kernel search"];
+  kernel [label="Constructed kernel: 310 nonzero points\n155 sign pairs / 31 Frobenius representatives"];
+  direct [label="Original Velu\nfull-point reference"];
+  paired [label="Paired rational map\nfull x and y"];
+  trace [label="Frobenius trace map\nbase-field inputs only"];
+  checks [label="Full-point equality / codomain / descent\norder / orbit coverage / negative controls"];
+  toy [fillcolor="#e7f2e8", color="#3e744a", label="OBSERVED: 4 unit tests pass\nF7 controls + P-192 parameter regression"];
+  pending [fillcolor="#e7f2e8", color="#3e744a", label="OBSERVED: local P-192 controls pass\nCPU timings recorded; wall A/A failed"];
+  inputs -> kernel;
+  kernel -> direct; kernel -> paired; kernel -> trace;
+  { rank=same; direct; paired; trace; }
+  direct -> checks; paired -> checks; trace -> checks;
+  checks -> toy [label="development", fontname="DejaVu Sans", fontsize=9];
+  checks -> pending [label="local qualification", fontname="DejaVu Sans", fontsize=9];
+  { rank=same; toy; pending; }
+}

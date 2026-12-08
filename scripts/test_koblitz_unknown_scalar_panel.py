@@ -188,18 +188,24 @@ def rho_result(item: dict, *, complete: bool = True) -> dict:
             "iterations": 2,
             "jump_table_rebuilds": 1,
             "restarts_attempted": 1,
+            "parallel_walks": 1,
         },
+        # One walk: 16 jumps plus one start is 17 setup points, two
+        # examined states with one advance between them, and a
+        # canonicalization for the start and for that advance.
         "charges": {
             "coefficient_draws": 34,
             "setup_scalar_multiplications": 34,
             "setup_group_additions": 17,
-            "walk_group_additions": 6,
-            "canonicalizations": 7,
-            "frobenius_maps": 49,
-            "negations_examined": 49,
-            "partition_hashes": 6,
+            "walk_group_additions": 1,
+            "canonicalizations": 2,
+            "frobenius_maps": 14,
+            "negations_examined": 14,
+            "partition_hashes": 1,
             "collisions": 1,
             "failed_collisions": 0,
+            "fruitless_cycles": 0,
+            "cycle_escape_doublings": 0,
         },
         "progress": [
             {"event": "rho_restart_started"},
@@ -370,7 +376,7 @@ def make_complete_rank_deficient_run(parent: Path) -> tuple[Path, Path]:
     (run_root / "binaries").mkdir()
     (run_root / "inputs").mkdir()
     frozen = stage23.protocol("smoke")
-    source = stage23.source_binding()
+    source = stage23.source_binding("smoke")
     host = stage23.host_binding()
     shutil.copyfile(stage23.PROTOCOL, run_root / "inputs/protocol.json")
     write_json(run_root / "inputs/source.json", source)
@@ -496,7 +502,7 @@ def make_incomplete_build_run(parent: Path) -> tuple[Path, Path]:
     (run_root / "binaries").mkdir()
     (run_root / "inputs").mkdir()
     frozen = stage23.protocol("smoke")
-    source = stage23.source_binding()
+    source = stage23.source_binding("smoke")
     host = stage23.host_binding()
     shutil.copyfile(stage23.PROTOCOL, run_root / "inputs/protocol.json")
     write_json(run_root / "inputs/source.json", source)
@@ -584,6 +590,15 @@ def reseal(run_root: Path) -> None:
 
 
 class Stage23Tests(unittest.TestCase):
+    def test_smoke_lock_is_explicitly_bound_and_production_keeps_its_pin(self) -> None:
+        self.assertEqual(stage23.dependency_lock("production"), stage23.LOCK)
+        self.assertEqual(stage23.source_relative_paths("production"), stage23.SOURCE_RELATIVE_PATHS)
+        smoke_path = str(stage23.SMOKE_LOCK.relative_to(stage23.REPO))
+        self.assertIn(smoke_path, stage23.source_relative_paths("smoke"))
+        self.assertEqual(stage23.dependency_lock("smoke"), stage23.SMOKE_LOCK)
+        with self.assertRaises(stage23.Stage23Error):
+            stage23.dependency_lock("unknown")
+
     def test_protocol_and_self_test(self) -> None:
         result = stage23.self_test()
         self.assertEqual(result["self_test"], "pass")

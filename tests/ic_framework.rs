@@ -5,6 +5,14 @@ use std::{
     sync::atomic::{AtomicUsize, Ordering},
 };
 static NEXT: AtomicUsize = AtomicUsize::new(0);
+
+fn ic_binary() -> PathBuf {
+    option_env!("CARGO_BIN_EXE_ic")
+        .or(option_env!("IC_TEST_BINARY"))
+        .map(PathBuf::from)
+        .expect("CLI contracts require Cargo's integration-test executable or IC_TEST_BINARY pointing to a freshly built ic; see docs/ic/cli-contract-tests.md")
+}
+
 fn path() -> PathBuf {
     std::env::temp_dir().join(format!(
         "ic-test-{}-{}.json",
@@ -13,7 +21,7 @@ fn path() -> PathBuf {
     ))
 }
 fn command(args: &[&str]) -> (bool, Value) {
-    let output = Command::new(env!("CARGO_BIN_EXE_ic"))
+    let output = Command::new(ic_binary())
         .args(args)
         .arg("--json")
         .output()
@@ -33,6 +41,305 @@ fn generated() -> Value {
     let (ok, v) = command(&["generate", "--degree", "9", "--seed", "41"]);
     assert!(ok);
     v
+}
+
+#[test]
+fn verbose_run_traces_trials_and_preserves_report_and_json_output() {
+    let file = path();
+    let args = [
+        "run",
+        "--degree",
+        "9",
+        "--solver",
+        "enumerate",
+        "--batch",
+        "1",
+    ];
+    let (ok, expected) = command(&args);
+    assert!(ok, "{expected}");
+    let output = Command::new(ic_binary())
+        .arg("-vvv")
+        .args(args)
+        .arg("--out")
+        .arg(&file)
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{:?}", output);
+    let text = String::from_utf8(output.stdout).unwrap();
+    for fragment in [
+        "ic: [1/4] factor base:",
+        "ic: [2/4] batch:",
+        "ic: [2/4] trial 1/",
+        "ic: [3/4] matrix:",
+        "ic: [4/4] verification: passed",
+    ] {
+        assert!(text.contains(fragment), "missing {fragment}: {text}");
+    }
+    let report: Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+    assert_eq!(report["result"], expected["result"]);
+    assert_eq!(report["counts"], expected["counts"]);
+    assert_eq!(report["arguments"], expected["arguments"]);
+    assert!(!report.to_string().contains("verbose"));
+    std::fs::remove_file(file).unwrap();
+    let (ok, report) = command(&["run", "--degree", "9", "--verbose"]);
+    assert!(ok, "{report}");
+    assert_eq!(report["result"]["verified"], true);
+}
+
+#[test]
+fn verbosity_selects_relations_coordinates_and_failed_attempts() {
+    // The default base covers every query on this small curve. A saved,
+    // smaller recipe exercises both found relations and discarded misses.
+    let base = path();
+    std::fs::write(
+        &base,
+        serde_json::to_vec(&json!({
+            "schema_version": 1, "degree": 9, "curve_a": 0,
+            "spec": {"kind": "standard_subspace", "dimension": 4}
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+    let args = [
+        "run",
+        "--degree",
+        "9",
+        "--solver",
+        "enumerate",
+        "--factor-base",
+        base.to_str().unwrap(),
+        "--batch",
+        "1",
+        "--control",
+        "--max-trials",
+        "64",
+    ];
+    let (_, expected) = command(&args);
+    for (flag, details, misses) in [
+        ("-v", false, false),
+        ("-vv", true, false),
+        ("-vvv", true, true),
+    ] {
+        let file = path();
+        let output = Command::new(ic_binary())
+            .args(args)
+            .arg(flag)
+            .arg("--out")
+            .arg(&file)
+            .output()
+            .unwrap();
+        let text = String::from_utf8(output.stdout).unwrap();
+        let trials: Vec<_> = text
+            .lines()
+            .filter(|line| line.contains("ic: [2/4] trial ") && line.contains("/64:"))
+            .collect();
+        assert!(!trials.is_empty(), "{flag}: {text}");
+        assert!(
+            trials.iter().any(|line| line.contains("relation found")
+                && line.contains("]G")
+                && line.contains(" = F[")),
+            "{flag}: {text}"
+        );
+        assert_eq!(
+            trials.iter().any(|line| !line.contains("relation found")),
+            misses,
+            "{flag}: {text}"
+        );
+        assert_eq!(text.contains("G = (0x"), details, "{flag}: {text}");
+        assert_eq!(text.contains("] = (0x"), details, "{flag}: {text}");
+        let report: Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+        for key in ["result", "counts", "arguments", "linear_algebra"] {
+            assert_eq!(report[key], expected[key], "{flag}: {key}");
+        }
+        std::fs::remove_file(file).unwrap();
+        let (_, json) = command(&["run", "--degree", "9", flag]);
+        assert_eq!(json["result"]["verified"], true);
+    }
+    std::fs::remove_file(base).unwrap();
+}
+
+#[test]
+fn pluggable_bench_streams_equations_and_keeps_json_clean() {
+    let args = [
+        "bench",
+        "--bits",
+        "16",
+        "--factor-base",
+        "prime-abscissa:size=24",
+        "--oracle",
+        "mitm",
+        "--max-trials",
+        "10000",
+    ];
+    let output = Command::new(ic_binary())
+        .args(args)
+        .arg("-v")
+        .output()
+        .unwrap();
+    let text = String::from_utf8(output.stdout).unwrap();
+    assert!(output.status.success(), "{text}");
+    for fragment in [
+        "bench: factor base: ready;",
+        "bench: oracle precomputation: ready;",
+        "relation found (pending verification); R = [",
+        " = F[",
+        "rank ",
+        "verified=true",
+    ] {
+        assert!(text.contains(fragment), "missing {fragment}: {text}");
+    }
+    let (ok, json) = command(&[
+        "bench",
+        "--bits",
+        "16",
+        "--factor-base",
+        "prime-abscissa:size=24",
+        "--oracle",
+        "mitm",
+        "-vvv",
+    ]);
+    assert!(ok, "{json}");
+    assert_eq!(json["all_verified"], true);
+}
+
+#[test]
+fn verbose_trial_lines_are_visible_while_collection_is_still_running() {
+    use std::{
+        io::{BufRead, BufReader},
+        process::Stdio,
+        sync::mpsc,
+        time::Duration,
+    };
+    let mut child = Command::new(ic_binary())
+        .args([
+            "run",
+            "--degree",
+            "15",
+            "--curve-a",
+            "1",
+            "--solver",
+            "pair-table",
+            "--control",
+            "--max-trials",
+            "1000000",
+            "--batch",
+            "1",
+            "-vvv",
+        ])
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap();
+    let stdout = child.stdout.take().unwrap();
+    let (tx, rx) = mpsc::channel();
+    let reader = std::thread::spawn(move || {
+        for line in BufReader::new(stdout).lines() {
+            let line = line.unwrap();
+            if line.contains("ic: [2/4] trial 1/1000000:") {
+                let _ = tx.send(line);
+            }
+        }
+    });
+    let line = rx.recv_timeout(Duration::from_secs(30));
+    let still_running = child.try_wait().unwrap().is_none();
+    let _ = child.kill();
+    child.wait().unwrap();
+    reader.join().unwrap();
+    assert!(line.is_ok(), "first trial was not streamed: {line:?}");
+    assert!(still_running, "trace appeared only after collection ended");
+}
+
+#[test]
+fn verbose_workflow_collection_reports_every_probe_and_json_remains_clean() {
+    let params = path();
+    let dir = path().with_extension("run");
+    std::fs::write(
+        &params,
+        serde_json::to_vec(&json!({
+            "schema_version":1,"name":"verbose-test","curve":{"degree":9,"curve_a":0},
+            "summands":2,"solver":"pair_table","seed":1,
+            "collection":{"unit_trials":4,"units":1,"max_units":1},
+            "factor_base":{"mode":"spec","spec":{"kind":"factor","index":0}},
+            "targets":[{"known_log":"53"}]
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+    let args = [
+        "workflow",
+        "--params",
+        params.to_str().unwrap(),
+        "--dir",
+        dir.to_str().unwrap(),
+        "--collect-units",
+        "0",
+        "-vvv",
+    ];
+    let output = Command::new(ic_binary()).args(args).output().unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let text = String::from_utf8(output.stdout).unwrap();
+    assert_eq!(
+        text.lines()
+            .filter(|line| line.contains("unit 00000, probe ") && line.contains("/4:"))
+            .count(),
+        4,
+        "{text}"
+    );
+    let (ok, report) = command(&args);
+    assert!(ok, "{report}");
+    std::fs::remove_file(params).unwrap();
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn verbose_log_precomputation_and_descent_report_actual_work() {
+    let db = path();
+    let output = Command::new(ic_binary())
+        .args([
+            "logs",
+            "--degree",
+            "9",
+            "--solver",
+            "pair-table",
+            "--verbose",
+            "--database",
+        ])
+        .arg(&db)
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let text = String::from_utf8(output.stdout).unwrap();
+    assert!(text.contains("logs: collection;"), "{text}");
+    assert!(
+        text.contains("linear algebra and column verification started"),
+        "{text}"
+    );
+    assert!(text.contains("verified=true"), "{text}");
+    let output = Command::new(ic_binary())
+        .args([
+            "solve",
+            "--degree",
+            "9",
+            "--solver",
+            "pair-table",
+            "--verbose",
+            "--logs",
+        ])
+        .arg(&db)
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let text = String::from_utf8(output.stdout).unwrap();
+    assert!(text.contains("solve: trial "), "{text}");
+    assert!(text.contains("solve: scalar verification passed"), "{text}");
+    std::fs::remove_file(db).unwrap();
+    let output = Command::new(ic_binary())
+        .args(["generate", "--verbose"])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    serde_json::from_slice::<Value>(&output.stdout)
+        .expect("generated parameters remain importable");
 }
 #[test]
 fn named_profiles_report_inspection_only_and_missing_representation() {
@@ -123,6 +430,99 @@ fn schema_unknown_fields_and_ambiguous_abstract_coordinates_are_rejected() {
     assert_eq!(report["status"], "invalid");
 }
 #[test]
+fn boundary_ledger_quick_run_prices_every_regime_and_verifies() {
+    let (ok, v) = command(&["boundary", "--quick", "--oracles"]);
+    assert!(ok, "{}", v["status"]);
+    assert_eq!(v["operation"], "boundary");
+    assert_eq!(v["status"], "complete");
+    assert_eq!(v["all_verified"], true);
+    let instances = v["ledger"]["instances"].as_array().unwrap();
+    let regimes: std::collections::BTreeSet<&str> = instances
+        .iter()
+        .map(|i| i["regime"].as_str().unwrap())
+        .collect();
+    assert_eq!(regimes.len(), 3, "{regimes:?}");
+    for inst in instances {
+        assert_eq!(inst["rho_verified_all"], true, "{}", inst["curve"]["name"]);
+        assert!(inst["floor_s"].as_f64().unwrap() > 0.0);
+        assert!(inst["calibration"]["ns_per_add"].as_f64().unwrap() > 0.0);
+        for var in inst["variants"].as_array().unwrap() {
+            assert_eq!(var["verified"], true, "{}", var["name"]);
+            assert!(var["s"].as_f64().unwrap() > 0.0);
+            assert!(var["ratio_to_floor"].as_f64().unwrap() > 1.0);
+            assert!(var["relations"]["native"]["trials"].as_u64().unwrap() > 0);
+            // The family shape law is reported per row at that row's own
+            // table fold and column fold, and `S` divided by it is the
+            // `vs family` column of the note and the scoreboard.
+            let fam = var["family_optimum_s"].as_f64().unwrap();
+            assert!(fam > 0.0, "{}", var["name"]);
+            let ratio = var["ratio_to_family_optimum"].as_f64().unwrap();
+            assert!(
+                (ratio - var["s"].as_f64().unwrap() / fam).abs() < 1e-6,
+                "{}: ratio_to_family_optimum is not S / family_optimum_s",
+                var["name"]
+            );
+            assert!(var["family_optimum_base"].as_f64().unwrap() > 0.0);
+            // A relation search that is pinned by decomposing one group
+            // element twice is measuring a collision, not relations
+            // (§10.2); it must not happen on any row.
+            assert_eq!(
+                var["linear_algebra"]["native"]["repeated_column_rows"], 0,
+                "{}",
+                var["name"]
+            );
+        }
+    }
+    assert_eq!(v["oracle_pricing"]["all_agree"], true);
+    assert!(v["markdown"].as_str().unwrap().contains("| regime |"));
+}
+#[test]
+fn corpus_writes_certified_instances_in_every_format() {
+    let dir = std::env::temp_dir().join(format!("ic-corpus-{}", std::process::id()));
+    let (ok, v) = command(&[
+        "corpus",
+        "--degree",
+        "13",
+        "--dimension",
+        "4",
+        "--sat",
+        "1",
+        "--unsat",
+        "1",
+        "--dir",
+        dir.to_str().unwrap(),
+    ]);
+    assert!(ok, "{v}");
+    assert_eq!(v["status"], "complete");
+    let instances = v["instances"].as_array().unwrap();
+    assert_eq!(instances.len(), 2);
+    assert!(instances
+        .iter()
+        .all(|i| i["label_checked_by_own_solver"] == true));
+    assert_eq!(v["written"].as_array().unwrap().len(), 10);
+    assert!(dir.join("n13l4-1-S.cnf").exists());
+    let info = std::fs::read_to_string(dir.join("INFOn13l4-1-S")).unwrap();
+    assert!(info.contains("satisfiable true"));
+    let dimacs = std::fs::read_to_string(dir.join("n13l4-1-S.dimacs")).unwrap();
+    assert!(dimacs.starts_with("p cnf ") && dimacs.contains("\nx "));
+    // Never overwrite.
+    let (again, _) = command(&[
+        "corpus",
+        "--degree",
+        "13",
+        "--dimension",
+        "4",
+        "--sat",
+        "1",
+        "--unsat",
+        "0",
+        "--dir",
+        dir.to_str().unwrap(),
+    ]);
+    assert!(!again);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+#[test]
 fn supported_larger_fixture_completes_and_reports_resources() {
     // Control accounting: one column per Frobenius orbit, fixed surplus,
     // serial trials — the historical 91 + 4 relations.
@@ -192,13 +592,13 @@ fn synthetic_targets_are_reproducible_and_imports_are_not_run_arguments() {
     let (ok2, b) = command(&args);
     assert!(ok && ok2);
     assert_eq!(a["parameters"], b["parameters"]);
-    let status = Command::new(env!("CARGO_BIN_EXE_ic"))
+    let status = Command::new(ic_binary())
         .args(["run", "--file", "anything.json"])
         .output()
         .unwrap()
         .status;
     assert!(!status.success());
-    let status = Command::new(env!("CARGO_BIN_EXE_ic"))
+    let status = Command::new(ic_binary())
         .args(["run", "--degree", "131"])
         .output()
         .unwrap()
@@ -257,7 +657,7 @@ fn report_files_are_created_once_and_generated_reports_are_importable() {
     assert!(ok);
     let bytes = std::fs::read(&file).unwrap();
     assert_eq!(serde_json::from_slice::<Value>(&bytes).unwrap(), v);
-    let run = Command::new(env!("CARGO_BIN_EXE_ic"))
+    let run = Command::new(ic_binary())
         .args(["generate", "--out", file.to_str().unwrap()])
         .output()
         .unwrap();
@@ -459,7 +859,10 @@ fn factor_base_logarithm_database_precomputes_then_descends() {
     assert!(dense["linear_algebra"]["sparse"].is_null());
     let a: Value = serde_json::from_slice(&std::fs::read(&db).unwrap()).unwrap();
     let b: Value = serde_json::from_slice(&std::fs::read(&dense_db).unwrap()).unwrap();
-    assert_eq!(a["columns"], b["columns"], "sparse and dense databases differ");
+    assert_eq!(
+        a["columns"], b["columns"],
+        "sparse and dense databases differ"
+    );
     std::fs::remove_file(dense_db).unwrap();
 
     for k in ["1", "53", "126"] {
@@ -512,6 +915,72 @@ fn factor_base_logarithm_database_precomputes_then_descends() {
     std::fs::remove_file(db).unwrap();
 }
 
+/// The solve-cost objective prices one oracle over one kind of base.
+/// A workflow that asks for it while collecting with a different oracle,
+/// or while most of its candidates cannot be priced at all, is selecting
+/// on a number that does not describe the run it will do; refuse it, and
+/// name what to change.
+#[test]
+fn workflow_rejects_a_solve_cost_objective_that_does_not_match_the_run() {
+    let base = json!({
+        "schema_version":1,"name":"k1n15","curve":{"degree":15,"curve_a":1},
+        "summands":2,"solver":"groebner","seed":1,"max_trials":100000,
+        "collection":{"unit_trials":64,"units":1,"max_units":2},
+        "factor_base":{"mode":"search","family":"divisor","min_dimension":3,"max_dimension":6,
+            "prune":false,"saturate":false,"solve_cost_targets":4},
+        "targets":[{"known_log":"53"}]
+    });
+    let cases: [(&str, Value, &str); 5] = [
+        ("wrong oracle", json!({"solver":"pair_table"}), "groebner"),
+        (
+            "pruned candidates",
+            json!({"prune":true}),
+            "prune and saturate",
+        ),
+        (
+            "saturated candidates",
+            json!({"saturate":true}),
+            "prune and saturate",
+        ),
+        ("out of range", json!({"solve_cost_targets":0}), "1..=4096"),
+        ("unpriceable family", json!({"family":"union"}), "factor"),
+    ];
+    for (name, patch, expected) in cases {
+        let mut params = base.clone();
+        for (key, value) in patch.as_object().unwrap() {
+            if key == "solver" {
+                params["solver"] = value.clone();
+            } else {
+                params["factor_base"][key] = value.clone();
+            }
+        }
+        let file = path();
+        std::fs::write(&file, serde_json::to_vec(&params).unwrap()).unwrap();
+        let dir = std::env::temp_dir().join(format!(
+            "ic-solve-cost-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        let (ok, v) = command(&[
+            "workflow",
+            "--params",
+            file.to_str().unwrap(),
+            "--dir",
+            dir.to_str().unwrap(),
+            "--stop-after",
+            "select",
+        ]);
+        assert!(!ok, "{name} was accepted: {v}");
+        let message = v["message"].as_str().unwrap_or_default();
+        assert!(
+            message.contains(expected),
+            "{name}: {message:?} does not say what to change ({expected:?})"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
 #[test]
 fn workflow_runs_in_stages_and_resumes_without_redoing_work() {
     let dir = std::env::temp_dir().join(format!(
@@ -525,12 +994,12 @@ fn workflow_runs_in_stages_and_resumes_without_redoing_work() {
         &params,
         serde_json::to_vec(&json!({
             "schema_version":1,"name":"k0n9","curve":{"degree":9,"curve_a":0},
-            "summands":2,"solver":"pair_table","seed":1,
+            "summands":2,"solver":"pair_table","seed":1,"max_trials":100000000,
             "linear_algebra":{"mode":"sparse","sparse":{"wiedemann":{"block_m":2,"block_n":2}}},
             "collection":{"unit_trials":128,"units":2,"max_units":8},
             "baseline":{"rho":true,"rho_max_iterations":100000},
             "factor_base":{"mode":"spec","spec":{"kind":"factor","index":0}},
-            "targets":[{"known_log":"53"},{"random_seed":7},{"known_log":"126"}]
+            "targets":[{"known_log":"53"},{"random_seed":7},{"known_log":"126"},{"public_hash_seed":29}]
         }))
         .unwrap(),
     )
@@ -539,7 +1008,15 @@ fn workflow_runs_in_stages_and_resumes_without_redoing_work() {
     let d = dir.to_str().unwrap();
 
     // Stage by stage: each rerun reuses what the previous one produced.
-    let (ok, v) = command(&["workflow", "--params", p, "--dir", d, "--stop-after", "select"]);
+    let (ok, v) = command(&[
+        "workflow",
+        "--params",
+        p,
+        "--dir",
+        d,
+        "--stop-after",
+        "select",
+    ]);
     assert!(ok, "{v}");
     assert_eq!(v["status"], "stopped");
     assert_eq!(v["run_number"], 1);
@@ -550,19 +1027,46 @@ fn workflow_runs_in_stages_and_resumes_without_redoing_work() {
     // A collection worker (another process, possibly another machine)
     // runs one work unit and stops; running it again does nothing.
     let unit1 = dir.join("relations").join("unit-00001.json");
-    let (ok, v) = command(&["workflow", "--params", p, "--dir", d, "--collect-units", "1"]);
+    let (ok, v) = command(&[
+        "workflow",
+        "--params",
+        p,
+        "--dir",
+        d,
+        "--collect-units",
+        "1",
+    ]);
     assert!(ok, "{v}");
     assert_eq!(v["status"], "stopped");
     assert_eq!(v["stages"][1]["stage"], "collect");
     assert_eq!(v["stages"][1]["worker"], true);
     assert_eq!(v["stages"][1]["units"]["ran_now"], 1);
     assert_eq!(v["stages"][1]["units"]["present"], 1);
-    assert_eq!(v["stages"][1]["status"], "partial", "unit 0 is still missing");
+    assert_eq!(
+        v["stages"][1]["status"], "partial",
+        "unit 0 is still missing"
+    );
     assert!(unit1.exists() && !dir.join("logs.json").exists());
-    let (ok, v) = command(&["workflow", "--params", p, "--dir", d, "--collect-units", "1"]);
+    let (ok, v) = command(&[
+        "workflow",
+        "--params",
+        p,
+        "--dir",
+        d,
+        "--collect-units",
+        "1",
+    ]);
     assert!(ok, "{v}");
     assert_eq!(v["stages"][1]["units"]["ran_now"], 0);
-    let (ok, v) = command(&["workflow", "--params", p, "--dir", d, "--collect-units", "99"]);
+    let (ok, v) = command(&[
+        "workflow",
+        "--params",
+        p,
+        "--dir",
+        d,
+        "--collect-units",
+        "99",
+    ]);
     assert!(!ok, "a unit beyond max_units is refused: {v}");
 
     // Forge one relation in the worker's file and drop in a file from
@@ -576,9 +1080,21 @@ fn workflow_runs_in_stages_and_resumes_without_redoing_work() {
     let mut foreign = unit.clone();
     foreign["params_digest"] = json!("0".repeat(64));
     foreign["unit"] = json!(7);
-    std::fs::write(dir.join("relations").join("unit-00007.json"), serde_json::to_vec(&foreign).unwrap()).unwrap();
+    std::fs::write(
+        dir.join("relations").join("unit-00007.json"),
+        serde_json::to_vec(&foreign).unwrap(),
+    )
+    .unwrap();
 
-    let (ok, v) = command(&["workflow", "--params", p, "--dir", d, "--stop-after", "logs"]);
+    let (ok, v) = command(&[
+        "workflow",
+        "--params",
+        p,
+        "--dir",
+        d,
+        "--stop-after",
+        "logs",
+    ]);
     assert!(ok, "{v}");
     assert_eq!(v["resumed"], true);
     let stages = v["stages"].as_array().unwrap();
@@ -596,43 +1112,68 @@ fn workflow_runs_in_stages_and_resumes_without_redoing_work() {
     assert_eq!(stages[2]["linear_algebra"]["mode"], "sparse");
     // Three columns; the filtering statistics are reported and whatever
     // the merge leaves (at most the three) goes to block Wiedemann.
-    assert_eq!(stages[2]["linear_algebra"]["sparse"]["filter"]["columns_in"], 3);
-    assert!(stages[2]["linear_algebra"]["sparse"]["core_dimension"].as_u64().unwrap() <= 3);
+    assert_eq!(
+        stages[2]["linear_algebra"]["sparse"]["filter"]["columns_in"],
+        3
+    );
+    assert!(
+        stages[2]["linear_algebra"]["sparse"]["core_dimension"]
+            .as_u64()
+            .unwrap()
+            <= 3
+    );
     assert!(dir.join("logs.json").exists());
     assert!(dir.join("relations").join("unit-00000.json").exists());
 
     let (ok, v) = command(&["workflow", "--params", p, "--dir", d]);
     assert!(ok, "{v}");
     assert_eq!(v["status"], "complete");
-    assert_eq!(v["solutions"]["verified"], 3);
-    assert_eq!(v["solutions"]["count"], 3);
+    assert_eq!(v["summands"], 2);
+    assert_eq!(v["descent_summands"], 2);
+    assert_eq!(
+        v["evidence_scope"],
+        "mixed_synthetic_known_answer_and_public_hash_unknown_scalar"
+    );
+    assert_eq!(v["solutions"]["verified"], 4);
+    assert_eq!(v["solutions"]["count"], 4);
     let stages = v["stages"].as_array().unwrap();
     assert_eq!(stages[1]["ran"], false, "collection must be reused");
     assert_eq!(stages[2]["ran"], false, "logs must be reused");
     assert_eq!(stages[3]["stage"], "solve");
-    assert_eq!(stages[3]["solved_now"], 3);
-    // The rho baseline ran on the same three targets in this process.
+    assert_eq!(stages[3]["solved_now"], 4);
+    // The rho baseline ran on the same four targets in this process.
     assert_eq!(stages[4]["stage"], "baseline");
     let vs = &stages[4]["vs_rho"];
-    assert_eq!(vs["targets"], 3);
-    assert_eq!(vs["rho"]["verified"], 3);
-    assert_eq!(vs["ic"]["verified"], 3);
+    assert_eq!(vs["targets"], 4);
+    assert_eq!(vs["rho"]["verified"], 4);
+    assert_eq!(vs["ic"]["verified"], 4);
+    assert_eq!(vs["claim_boundary"], "public_hash_unknown_scalar");
     assert!(vs["rho"]["seconds_per_target"].as_f64().unwrap() > 0.0);
     assert!(vs["ratio"]["charged"].as_f64().unwrap() > 0.0);
     assert!(vs["verdict"]["charged_crossover"].is_boolean());
     assert!(dir.join("baseline.json").exists());
     for item in v["solutions"]["items"].as_array().unwrap() {
         assert_eq!(item["verified"], true);
-        assert_eq!(item["expected"], item["recovered"]);
+        if item["target"]["kind"] == "public_hash_to_curve_cofactor" {
+            assert_eq!(item["expected"], "not_constructed");
+            assert_eq!(item["target"]["target_scalar_constructed"], false);
+            assert!(item["recovered"].as_str().is_some());
+        } else {
+            assert_eq!(item["expected"], item["recovered"]);
+            assert_eq!(item["target"]["target_scalar_constructed"], true);
+        }
     }
 
     // A full rerun does no new work.
     let (ok, v) = command(&["workflow", "--params", p, "--dir", d]);
     assert!(ok, "{v}");
     assert_eq!(v["status"], "complete");
-    assert_eq!(v["run_number"], 6, "the refused worker run persisted nothing");
+    assert_eq!(
+        v["run_number"], 6,
+        "the refused worker run persisted nothing"
+    );
     assert_eq!(v["stages"][3]["solved_now"], 0);
-    assert_eq!(v["stages"][3]["already_solved"], 3);
+    assert_eq!(v["stages"][3]["already_solved"], 4);
     assert_eq!(v["state"]["units_collected"], 2);
 
     // A different parameter set is refused in the same directory.
@@ -671,8 +1212,19 @@ fn workflow_runs_in_stages_and_resumes_without_redoing_work() {
 fn subfield_curves_run_precompute_and_descend_with_bound_documents() {
     // E_{0,2}/GF(4) over GF(2^14): the 4-power Frobenius family.
     let (ok, run) = command(&[
-        "run", "--degree", "14", "--subfield", "2", "--curve-a", "0", "--curve-b", "2",
-        "--solver", "pair-table", "--known-log", "53",
+        "run",
+        "--degree",
+        "14",
+        "--subfield",
+        "2",
+        "--curve-a",
+        "0",
+        "--curve-b",
+        "2",
+        "--solver",
+        "pair-table",
+        "--known-log",
+        "53",
     ]);
     assert!(ok, "{run}");
     assert_eq!(run["result"]["verified"], true);
@@ -680,8 +1232,19 @@ fn subfield_curves_run_precompute_and_descend_with_bound_documents() {
 
     let db = path();
     let (ok, logs) = command(&[
-        "logs", "--degree", "14", "--subfield", "2", "--curve-a", "0", "--curve-b", "2",
-        "--solver", "pair-table", "--database", db.to_str().unwrap(),
+        "logs",
+        "--degree",
+        "14",
+        "--subfield",
+        "2",
+        "--curve-a",
+        "0",
+        "--curve-b",
+        "2",
+        "--solver",
+        "pair-table",
+        "--database",
+        db.to_str().unwrap(),
     ]);
     assert!(ok, "{logs}");
     assert_eq!(logs["status"], "complete");
@@ -692,8 +1255,21 @@ fn subfield_curves_run_precompute_and_descend_with_bound_documents() {
     assert_eq!(doc["degree"], 14);
 
     let (ok, solve) = command(&[
-        "solve", "--degree", "14", "--subfield", "2", "--curve-a", "0", "--curve-b", "2",
-        "--logs", db.to_str().unwrap(), "--known-log", "4000", "--solver", "pair-table",
+        "solve",
+        "--degree",
+        "14",
+        "--subfield",
+        "2",
+        "--curve-a",
+        "0",
+        "--curve-b",
+        "2",
+        "--logs",
+        db.to_str().unwrap(),
+        "--known-log",
+        "4000",
+        "--solver",
+        "pair-table",
     ]);
     assert!(ok, "{solve}");
     assert_eq!(solve["result"]["verified"], true);
@@ -702,19 +1278,48 @@ fn subfield_curves_run_precompute_and_descend_with_bound_documents() {
     // The database is bound to the subfield curve: a Koblitz reading of
     // the same degree is refused, and so is another b.
     let (ok, v) = command(&[
-        "solve", "--degree", "14", "--curve-a", "0", "--logs", db.to_str().unwrap(), "--known-log", "5",
+        "solve",
+        "--degree",
+        "14",
+        "--curve-a",
+        "0",
+        "--logs",
+        db.to_str().unwrap(),
+        "--known-log",
+        "5",
     ]);
     assert!(!ok, "{v}");
     let (ok, v) = command(&[
-        "solve", "--degree", "14", "--subfield", "2", "--curve-a", "0", "--curve-b", "3",
-        "--logs", db.to_str().unwrap(), "--known-log", "5",
+        "solve",
+        "--degree",
+        "14",
+        "--subfield",
+        "2",
+        "--curve-a",
+        "0",
+        "--curve-b",
+        "3",
+        "--logs",
+        db.to_str().unwrap(),
+        "--known-log",
+        "5",
     ]);
     assert!(!ok, "{v}");
     std::fs::remove_file(db).unwrap();
 
     // Koblitz documents are unchanged: no subfield fields are written.
     let db = path();
-    let (ok, _) = command(&["logs", "--degree", "9", "--curve-a", "0", "--solver", "pair-table", "--database", db.to_str().unwrap()]);
+    let (ok, _) = command(&[
+        "logs",
+        "--degree",
+        "9",
+        "--curve-a",
+        "0",
+        "--solver",
+        "pair-table",
+        "--database",
+        db.to_str().unwrap(),
+    ]);
     assert!(ok);
     let doc: Value = serde_json::from_slice(&std::fs::read(&db).unwrap()).unwrap();
     assert!(doc.get("subfield").is_none() && doc.get("curve_b").is_none());
@@ -723,6 +1328,16 @@ fn subfield_curves_run_precompute_and_descend_with_bound_documents() {
     // Parameter validation: n/k must be odd, coefficients below q.
     let (ok, _) = command(&["run", "--degree", "12", "--subfield", "2", "--curve-b", "2"]);
     assert!(!ok);
-    let (ok, _) = command(&["run", "--degree", "14", "--subfield", "2", "--curve-a", "4", "--curve-b", "2"]);
+    let (ok, _) = command(&[
+        "run",
+        "--degree",
+        "14",
+        "--subfield",
+        "2",
+        "--curve-a",
+        "4",
+        "--curve-b",
+        "2",
+    ]);
     assert!(!ok);
 }

@@ -11,6 +11,73 @@ pre-registered hypotheses)
 *On index calculus algorithms for subfield curves*, SAC 2020
 (ePrint 2020/1315).
 
+**Modular and low-genus carrier follow-up (2026-10-26):**
+[Round22](research/koblitz_modular_ic_20261018/rounds/22/REPORT.md)
+solves the complete integral equivariant norm-zero recovery system:all eight
+Smith factors are1,the least scalar is1,and the full kernel has rank24.
+A small exact certificate uses only M1 and M3=7I,with22 both-sign order11
+fixtures checked. The inherited augmentation metric has Smith diagonal1,1,1,5.
+This concerns augmentation targets;the regular-target denominator5 below
+remains valid. The genus-one Tate base,complete base divisors,generic degree16
+QR model and degree8-by2 trace tower are checked. Proper lifted divisors,
+complete prescribed RR and the integral level77 modular-factor map remain open.
+The four Q40 node187 scalar points are excluded by a coupled valuation/descent
+argument under explicit proper/pole bridges;an explicit polynomial membership
+certificate and whole saturation remain open. Arbitrary modular-divisor reverse
+evaluation and ordinary460/367 fibers/images are still required. No new IC rank
+or efficiency assessment is supplied. See the [proof map](research/koblitz_modular_ic_20261018/rounds/22/PROOF_MAP.md)
+for the separation between Lean statements,native certificates and written geometry.
+
+[Round21](research/koblitz_modular_ic_20261018/rounds/21/REPORT.md)
+proves the characteristic2 five-root obstruction. Combined with actual
+trace-zero descent and a written valuative/formal-group bridge,it excludes
+the old Q34 scalar points.32 coupled norms and1330 pure-source resultants
+retain four new complete scalar models on node187;whole saturation remains
+open. The averaged recovery A*Phi=5I is equivariant,with denominator5 sharp
+in this regular-target CM presentation by a mod5 norm/fixed-vector proof.
+The206-statement proof map separates universal/actual coefficients from
+written geometry and native field/DAG semantics. The final quotient,
+243 sections,full theta actions and integral level77 map remain open.
+
+[Round20](research/koblitz_modular_ic_20261018/rounds/20/REPORT.md)
+constructs an explicit integral CM retraction for the20 weighted orbit
+maps. It gives a proper scalar-cover embedding and20 global source-image
+equations,or100 Galois-stable conjugates,under the written morphism/descent
+bridges. Canonical symmetric Pic2 matching holds. Full degree45,315,63,171
+elliptic bases and the57 companion basis specify a factorized polarized
+source embedding. The2952 ordinary F2 orbit sections have binary evaluation
+rank2688 on16 retained tuples per sign;this is a section-independence lower
+bound,not an IC relation rank. All48 scalar-kernel probes are noninvariant.
+The final105/19 quotient,complete kernel actions and243 sections remain open.
+
+A complementary524288 quadratic numerator/sign search yields ten exact
+constant maps only. Proper normalization,pole divisors and the evaluated
+integral level77 factor/divisor map remain open. Q33's186-term coupled
+relation has top(U+V)^19 and excludes none of Q32. Q34 retains four complete
+uncapped models on123,124,126,127;complete simultaneous source arcs or
+separators and whole quotient saturation remain open. Seventy-six new
+named Lean results distinguish actual matrices and finite bindings from
+native field/search semantics and written geometry.
+
+[Round19](research/koblitz_modular_ic_20261018/rounds/19/REPORT.md)'s
+335544320-case controlled-pole null,G25 weighted polarization and Q28/Q30
+exclusions remain frozen inputs. Its canonical-class and proper-source
+obligations are advanced above;the quotient obligations stay open.
+
+[Round18](research/koblitz_modular_ic_20261018/rounds/18/REPORT.md)'s
+canonical symmetric characters, selected-cover rotation obstruction and
+scalar105 refinement remain frozen inputs. Its actual diamond-2 action
+and shared residual Hecke system remain valid; the new search extends
+its failed affine-linear ansatz. Earlier ranks and divisors stay unchanged.
+
+[Round15](research/koblitz_modular_ic_20261018/rounds/15/REPORT.md)'s
+level7p CM carriers include genus45589 for n=131 after a diamond twist.
+Its new norms of ordinary pushed degrees460/367 still need source fibers
+and images. [Round14](research/koblitz_modular_ic_20261018/rounds/14/REPORT.md)'s
+eight complete signed divisors and principal/deck nonzero ranks15/15 and
+18/17 remain frozen. See the [construction problem](problems/koblitz-modular-carrier-transfer.md).
+No IC efficiency verdict is supplied; the user assesses those implications.
+
 ## The setting
 
 A Koblitz curve `K_a : y² + xy = x³ + a x² + 1`, `a ∈ {0, 1}`, is
@@ -65,7 +132,7 @@ The root space is computed as the kernel of the `F_2`-linear map
 `v ↦ F_j(v)` written in the polynomial basis — self-checking, since the
 kernel dimension must come out equal to `deg f_j`.
 
-## Measured on the toys
+## Measured small-field results
 
 `cargo run --release --example koblitz_index_calculus_demo`:
 
@@ -78,7 +145,7 @@ kernel dimension must come out equal to `deg f_j`.
 13  0   12        8012       2003    4    4005      309
 ```
 
-For `K_0 / F_2^9`: `x^9 − 1` has the single non-trivial factor
+For `icv1-f2m9-t5-81e744be`: `x^9 − 1` has the single non-trivial factor
 `x^6 + x^3 + 1`, giving `F(X) = X + X^8 + X^64`, a 64-element invariant
 subspace, `|F| = 55` points in `7` orbits, and `λ = 22` on the
 order-127 subgroup.  Every random `(a, b)` decomposed on the first try;
@@ -156,7 +223,7 @@ The algebraic path, for `m = 2`:
    back to points — `S₃` fixes the summands only up to sign — and the
    group identity re-checked, so no spurious relation can escape.
 
-For `K_0 / F_2^9`: 12 unknowns, 9 equations, degree 2.
+For `icv1-f2m9-t5-81e744be`: 12 unknowns, 9 equations, degree 2.
 
 ```
   matrix-F4 at degree 2:    8 reduced rows in  33.02µs
@@ -171,7 +238,7 @@ For `K_0 / F_2^9`: 12 unknowns, 9 equations, degree 2.
 the Macaulay linear algebra this module adds.  Same verdicts, measured
 on the same end-to-end DLP:
 
-| engine | time to solve `Q = [53]G` on `K_0 / F_2^9` |
+| engine | time to solve `Q = [53]G` on `icv1-f2m9-t5-81e744be` |
 |--------|--------------------------------------------|
 | matrix-F4 | 21.5 ms |
 | Buchberger | 85.5 s |
@@ -195,10 +262,10 @@ growth blow up on different systems.  Measured over 24 targets:
 
 | instance | search | SAT | verdict |
 |---|---|---|---|
-| `K_0/F_2^9`, m=2 | 0.58 ms | 79 ms | 24/24 agree |
-| `K_1/F_2^9`, m=2 | 0.46 ms | 30 ms | 24/24 agree |
-| `K_0/F_2^7`, m=2 | 0.10 ms | 4.5 ms | 24/24 refuted (UNSAT) |
-| `K_0/F_2^9`, m=3 | 0.58 ms | 3.44 s | 24/24 agree |
+| `icv1-f2m9-t5-81e744be`, m=2 | 0.58 ms | 79 ms | 24/24 agree |
+| `icv1-f2m9-tm5-4a3ea183`, m=2 | 0.46 ms | 30 ms | 24/24 agree |
+| `icv1-f2m7-t13-616700dd`, m=2 | 0.10 ms | 4.5 ms | 24/24 refuted (UNSAT) |
+| `icv1-f2m9-t5-81e744be`, m=3 | 0.58 ms | 3.44 s | 24/24 agree |
 
 Zero spurious models in every run — each model is re-checked against the
 original equations before it is used, and the lifted points are
@@ -217,7 +284,7 @@ new code.
 
 ### Where the algebra wins, and where it does not
 
-It refutes.  On `K_0 / F_2^7` the invariant subspace has 8 elements but
+It refutes.  On `icv1-f2m7-t13-616700dd` the invariant subspace has 8 elements but
 only one is the abscissa of a curve point, so **no** target decomposes.
 All 28 targets are closed by an F4 infeasibility certificate, with zero
 branches searched — an answer exhaustive search cannot give in kind, only
@@ -277,14 +344,14 @@ This matters more than it sounds.  The summand count a decomposition
 needs is `m ≈ n/dim`, and `m ≥ 3` is what forces the chained system and
 its `(m − 2)·n` extra unknowns.  A big enough invariant subspace buys
 `m = 2` — **no chaining, a quadratic system, `≈ 2·dim ≈ n` unknowns**.
-Measured on toy curves:
+Measured on registered small-field curves:
 
 | curve | dim | \|F\| | orbits | m | vars | search | F4 | SAT |
 |:------|----:|------:|-------:|--:|-----:|-------:|---:|----:|
-| K_1/2^7 | 3 | 15 | 3 | 2 | 6 | 11 µs | 198 µs | 144 µs |
-| K_1/2^7 | 6 | 71 | 11 | 2 | 12 | 4.7 µs | 1.4 ms | 448 µs |
-| K_0/2^9 | 8 | 253 | 29 | 2 | 16 | 8.1 µs | 3.9 ms | 5.3 ms |
-| K_1/2^15 | 10 | 1057 | 73 | 2 | 20 | 64 µs | 17 ms | 32 ms |
+| icv1-f2m7-tm13-ac10a42c | 3 | 15 | 3 | 2 | 6 | 11 µs | 198 µs | 144 µs |
+| icv1-f2m7-tm13-ac10a42c | 6 | 71 | 11 | 2 | 12 | 4.7 µs | 1.4 ms | 448 µs |
+| icv1-f2m9-t5-81e744be | 8 | 253 | 29 | 2 | 16 | 8.1 µs | 3.9 ms | 5.3 ms |
+| icv1-f2m15-t275-b7f03703 | 10 | 1057 | 73 | 2 | 20 | 64 µs | 17 ms | 32 ms |
 
 ### The cofactor class decides which `m` can work
 
@@ -292,7 +359,7 @@ A separate constraint, and not a size one.  `x = 0` lies in every
 invariant subspace, so the 2-torsion point is always in `F`; more
 generally the base can sit entirely off `⟨G⟩`.  A target `R ∈ ⟨G⟩` has
 `[r]R = O`, so a decomposition needs the summands' `h`-torsion classes to
-cancel.  On `K_1 / F_2^7` (cofactor 2) **no** factor-base point is in
+cancel.  On `icv1-f2m7-tm13-ac10a42c` (cofactor 2) **no** factor-base point is in
 `⟨G⟩`, so odd `m` decomposes *nothing* — at any `|F|`:
 
 ```
@@ -360,7 +427,7 @@ identical base, so `ic run --factor-base` replays it and `ic search`
 validates the best few by real child runs on fresh known-answer fixtures
 before selecting the fastest one that verified every holdout.
 
-What it finds.  On `K_1 / F_2^15` (r = 211, h = 154) the legacy base —
+What it finds.  On `icv1-f2m15-t275-b7f03703` (r = 211, h = 154) the legacy base —
 factor index 0, 31 points — yields **no relation at all** in 20 000
 trials: `ic run --degree 15 --curve-a 1` was simply unsolvable.  The
 search scores 86 candidates on all 210 targets in 8 s and validates a
@@ -424,10 +491,10 @@ counts them) and changes no verdict.  It also does not pay:
 
 | instance | targets | conflicts off | conflicts on |
 |:---------|--------:|--------------:|-------------:|
-| `K_0/2^9`, m = 3 | 8 | 5 512 | 6 412 |
-| `K_1/2^9`, m = 2 | 16 | 428 | 823 |
-| `K_0/2^7`, m = 2 | 16 | 70 | 79 |
-| `K_1/2^15`, m = 3 | 8 | 0 | 0 |
+| `icv1-f2m9-t5-81e744be`, m = 3 | 8 | 5 512 | 6 412 |
+| `icv1-f2m9-tm5-4a3ea183`, m = 2 | 16 | 428 | 823 |
+| `icv1-f2m7-t13-616700dd`, m = 2 | 16 | 70 | 79 |
+| `icv1-f2m15-t275-b7f03703`, m = 3 | 8 | 0 | 0 |
 
 The degree-2 Macaulay rows and the trace row already leave these
 systems nearly propagation-closed, and the auxiliaries add decisions
@@ -443,22 +510,22 @@ projection.
 
 | curve | solver | columns main → branch | relations main → branch | wall main | wall branch |
 |:------|:-------|:---------------------:|:-----------------------:|----------:|------------:|
-| `K_0/2^9` | enumerate | 7 → 3 | 11 → 4 | 0.010 s | 0.009 s |
-| `K_0/2^9` | groebner | 7 → 3 | 11 → 4 | 0.026 s | 0.012 s |
-| `K_0/2^9` | sat | 7 → 3 | 11 → 4 | 0.014 s | 0.009 s |
-| `K_1/2^11` | enumerate | 91 → 45 | 95 → 16 | 0.035 s | 0.028 s |
-| `K_1/2^11` | groebner | 91 → 45 | 95 → 16 | 0.84 s | 0.071 s |
-| `K_1/2^11` | sat | 91 → 45 | 95 → 32 | 0.216 s | 0.063 s |
-| `K_0/2^13` | enumerate | 309 → 77 | 313 → 12 | 0.140 s | 0.119 s |
-| `K_0/2^13` | groebner | 309 → 77 | 313 → 12 | 6.78 s | 0.223 s |
-| `K_0/2^13` | sat | 309 → 77 | 313 → 20 | 2.17 s | 0.249 s |
-| `K_1/2^17` | enumerate | 13 → 6 | 17 → 7 | 0.063 s | 0.032 s |
-| `K_1/2^17` | groebner | 13 → 6 | 17 → 7 | 1.33 s | 0.222 s |
-| `K_1/2^17` | sat | 13 → 6 | 17 → 7 | 0.555 s | 0.095 s |
-| `K_1/2^23` | enumerate | 91 → 45 | 95 → 23 | 4.31 s | 0.495 s |
-| `K_1/2^23` | groebner | 91 → 45 | 95 → 27 | 206 s | 20.6 s |
-| `K_1/2^23` | sat | 91 → 45 | 95 → 23 | > 900 s (killed) | 137 s |
-| `K_1/2^23` | pair-table (new) | — | 23 | — | 6.2 s |
+| `icv1-f2m9-t5-81e744be` | enumerate | 7 → 3 | 11 → 4 | 0.010 s | 0.009 s |
+| `icv1-f2m9-t5-81e744be` | groebner | 7 → 3 | 11 → 4 | 0.026 s | 0.012 s |
+| `icv1-f2m9-t5-81e744be` | sat | 7 → 3 | 11 → 4 | 0.014 s | 0.009 s |
+| `icv1-f2m11-t67-05f5aa36` | enumerate | 91 → 45 | 95 → 16 | 0.035 s | 0.028 s |
+| `icv1-f2m11-t67-05f5aa36` | groebner | 91 → 45 | 95 → 16 | 0.84 s | 0.071 s |
+| `icv1-f2m11-t67-05f5aa36` | sat | 91 → 45 | 95 → 32 | 0.216 s | 0.063 s |
+| `icv1-f2m13-t181-515ee569` | enumerate | 309 → 77 | 313 → 12 | 0.140 s | 0.119 s |
+| `icv1-f2m13-t181-515ee569` | groebner | 309 → 77 | 313 → 12 | 6.78 s | 0.223 s |
+| `icv1-f2m13-t181-515ee569` | sat | 309 → 77 | 313 → 20 | 2.17 s | 0.249 s |
+| `icv1-f2m17-tm101-00378d4e` | enumerate | 13 → 6 | 17 → 7 | 0.063 s | 0.032 s |
+| `icv1-f2m17-tm101-00378d4e` | groebner | 13 → 6 | 17 → 7 | 1.33 s | 0.222 s |
+| `icv1-f2m17-tm101-00378d4e` | sat | 13 → 6 | 17 → 7 | 0.555 s | 0.095 s |
+| `icv1-f2m23-tm5197-1f85e9e1` | enumerate | 91 → 45 | 95 → 23 | 4.31 s | 0.495 s |
+| `icv1-f2m23-tm5197-1f85e9e1` | groebner | 91 → 45 | 95 → 27 | 206 s | 20.6 s |
+| `icv1-f2m23-tm5197-1f85e9e1` | sat | 91 → 45 | 95 → 23 | > 900 s (killed) | 137 s |
+| `icv1-f2m23-tm5197-1f85e9e1` | pair-table (new) | — | 23 | — | 6.2 s |
 
 Three things the table says.  The relation count is what moved: with
 signed, projected columns and the exact stopping rule the run needs
@@ -472,7 +539,7 @@ what the trial count gives (9× at `n = 23`).  And the pair table does
 `|F|` additions for enumeration.  It pays when trials are many or
 `m ≥ 3`, where enumeration is `|F|²` per trial and the table is `|F|`
 lookups — which is exactly the regime past the old cap below.  On the
-cofactor-2 curves `K_1/2^11`, `K_1/2^17` and `K_1/2^23` three summands
+cofactor-2 curves `icv1-f2m11-t67-05f5aa36`, `icv1-f2m17-tm101-00378d4e` and `icv1-f2m23-tm5197-1f85e9e1` three summands
 are inadmissible (no cofactor-class cancellation), and every solver
 reports that up front instead of searching.
 
@@ -481,11 +548,11 @@ reports that up front instead of searching.
 `MAX_N` is 40 (was 24); `KoblitzCurve::new` uses the sparse irreducible
 search, which a test pins equal to the exhaustive one for every `n ≤ 24`,
 so no existing fixture changes.  Above 23 only four Koblitz curves have a
-prime-order subgroup larger than their cofactor — `K_1/2^29`
-(r = 42 457), `K_0/2^31` (r = 1 439 393, h = 1492), `K_0/2^37` and
-`K_0/2^39` — and the constructor rejects the rest, as it did before.
+prime-order subgroup larger than their cofactor — `icv1-f2m29-tm40309-30c52b96`
+(r = 42 457), `icv1-f2m31-tm90707-c95f16f5` (r = 1 439 393, h = 1492), `icv1-f2m37-tm534059-32aad96b` and
+`icv1-f2m39-t1481485-829ef1d1` — and the constructor rejects the rest, as it did before.
 
-On `K_0/2^31` (h = 1492) the single-factor family cannot be used at all
+On `icv1-f2m31-tm90707-c95f16f5` (h = 1492) the single-factor family cannot be used at all
 in `ic` (`ord_31(2) = 5` gives 63–65-point bases whose three-summand
 coverage is 0 on every one of them), so this is the first instance the
 search is *necessary* for rather than merely better.  `ic search
@@ -519,10 +586,10 @@ negation-invariant because the classes are), which is what took the run
 to 10 s.  The naive walk is kept as a test reference
 (`orbit_generated_admissibility_walk_matches_the_naive_one`).  This is
 a 31-bit prime-order subgroup solved by index calculus over a
-materialised base; it is still a toy, and Pollard rho would take
-milliseconds on it — the point is that the pipeline now reaches the
-sizes the scaling note's step 0 asked for, with the factor base chosen
-by measurement rather than by hand.
+materialised base, with the factor base chosen by measurement. This
+establishes the scaling note's step-0 rung. The pair table dominates the
+10.9 s run; the next comparison needs its cost reduced and a frozen
+single-target rho solve on the same point.
 
 ## The CADO-style split: factor-base logs, then descent — 2026-09-10
 
@@ -552,7 +619,7 @@ individual-logarithm relation.  Both stages are now implemented.
   column logs known, `d = log_G Q` is one modular inverse, re-checked as
   `[d]G == Q`.  No relation matrix — one decomposition and a lookup.
 
-Measured on `K_0/2^31` (r = 1 439 393) over the search-selected
+Measured on `icv1-f2m31-tm90707-c95f16f5` (r = 1 439 393) over the search-selected
 dimension-11 base (35 projected columns, `m = 3`):
 
 | stage | work | wall |
@@ -572,111 +639,338 @@ logarithm / descent stage a full pipeline needs.  Tested by
 against brute-forced logs) and `ic`'s
 `factor_base_logarithm_database_precomputes_then_descends`.
 
-## The resumable workflow driver — 2026-09-11
+## Fast binary-field hot path — 2026-09-23
 
-**Tool:** `ic workflow --params wf.json --dir runs/…` (`src/bin/ic/workflow.rs`).
-**Docs:** `docs/ic/README.md`.
+**Module:** `koblitz_fast_arith.rs` (single-word field + batched affine
+sums); hooks in `PairSumTable::{build, witnesses}` and trial sampling in
+`koblitz_index_calculus_dlp_observed`.
+**Tool:** unchanged (`ic run --solver pair-table`).
 
-The stages above now run as a number-field-sieve-style workflow: a
-parameter file names the curve, the factor-base source (an explicit
-recipe or the census search), the oracle and the targets; the driver
-executes **select → logs → solve** with every output on disk in a run
-directory and a `state.json` manifest carrying the parameter digest and
-each stage's status.  A rerun reloads existing artifacts, re-verifies
-them against the reconstructed curve — a stale or tampered
-`logs.json` is an error, never trusted — and continues from the first
-incomplete stage; the solve stage rewrites `solutions.json` after each
-target, so an interrupted batch resumes at the first unsolved one.  A
-parameter file whose digest differs is refused, so one directory never
-mixes two experiments.  `individual_log_with_pair_table` lets the batch
-build the `|F|²` pair table once instead of once per target.
+Three changes, all bit-exact with the general arithmetic (new tests pin
+`add`, `double`, `scalar_mul`, batch-vs-single, and `pack_words ==
+pack_point`; every decomposition is still re-added on the slow path
+before it becomes a relation, and the final `[d]G == Q` check is
+untouched):
 
-Exercised end to end on `K_0/2^9` (stop after select, resume through
-logs, finish solve, full reuse, tamper rejection, digest refusal) and on
-`K_1/2^15` with `mode: search`, where the census picked the same
-30-point one-column pruned union as the interactive search and all five
-targets descended in one relation each; the interactive `ic` tests cover
-the stage-by-stage resume.
+1. **Single-word field.** `F2mElement` heap-allocates a `Vec<u64>` per
+   operation even though every index-calculus curve has `n ≤ 63`.  The
+   hot path now uses the carry-less (`pclmulqdq`/`pmull`) + table-reduction
+   field from `semaev_decomp::Gf2`, with the identical affine group law.
+2. **One inversion per batch (Montgomery).** Pair-table build was one
+   Itoh-Tsujii inversion per pair sum; it is now one inversion per table
+   row.  The `m = 3` witness step (`R − P_k` for all `k`) is one inversion
+   per target.  Doubling/negation edge cases take the slow path one by one.
+3. **Fast trial sampling.** `R = [a]G + [b]Q` per attempt runs double-and-add
+   on words.  Same RNG stream, same targets, same relations — only faster.
 
-## Relation filtering and block Wiedemann — 2026-09-11
+Same machine, same commands, `ic run --solver pair-table --summands 2`:
 
-**Module:** `koblitz_sparse_la` (`filter_relations`,
-`block_wiedemann_kernel`, `solve_sparse_system`).
-**Wiring:** `KoblitzIcOptions::linear_algebra`, `ic logs
---linear-algebra sparse|dense --block-size`, the workflow's
-`linear_algebra` block.  **Docs:** `docs/ic/README.md`.
+| curve | stage | before | after |
+|:------|:------|-------:|------:|
+| `icv1-f2m13-t181-515ee569` (\|F\| = 4005, 8.0M sums) | pair-table build | 2.93 s | 0.21–0.34 s (~11×) |
+| `icv1-f2m23-tm5197-1f85e9e1` (\|F\| = 2071, 2.1M sums) | whole process (CPU) | 14.1 s | 0.20 s (~70×) |
+| `icv1-f2m23-tm5197-1f85e9e1` | relation sampling (56 trials) | 76 ms | ~2 ms (~30×) |
 
-The precompute solved its relation matrix by dense big-integer
-elimination, re-run on the whole matrix after every new relation.  Each
-relation has at most `m` nonzero entries, so the matrix is as sparse as
-a sieve matrix, and the stages a number-field-sieve driver puts between
-relation collection and the logarithm solve now exist for the ECDLP
-pipeline:
+`m = 3` at `icv1-f2m13-t181-515ee569` verifies in ~0.13 s table + 1 ms collection;
+`ic search --degree 15` scores 142 candidates on the full 210-target
+subgroup in 6 s.  Gates green: 99 `koblitz_*` lib tests, 14
+`ic_framework`, 4 `ic_progress`, 5 new `koblitz_fast_arith` — zero
+disagreements, enumerate/groebner oracles still agree target by target.
 
-- **Filtering** (`filter_relations`), in CADO's order: duplicate rows
-  out; singleton columns eliminated with their row and recovered by
-  back-substitution; excess rows removed down to a target excess by the
-  clique rule (rows are joined by weight-2 columns with union–find, the
-  heaviest row of the largest component goes first, and each removal
-  cascades through the singletons it creates); light columns merged by
-  structured Gaussian elimination under a fill-in bound.  Every
-  elimination is kept as `(pivot row, column)`; reconstruction runs the
-  stack backwards, then propagates through the *original* rows while
-  some row has one unknown, then solves whatever is left densely — so
-  the sparse path determines exactly the columns the original system
-  determines (`filtering_preserves_the_solution_and_reconstructs_every_column`
-  checks determinacy against an independent rank computation on random
-  systems).
-- **Block Wiedemann** (`block_wiedemann_kernel`).  The core is made
-  square by folding its excess rows into random earlier rows with random
-  coefficients, homogenised to `M (x, 1)ᵀ = 0` (never materialised: the
-  operator applies `A` and subtracts `t·b`), and a kernel vector is
-  found from the `m × n` Krylov blocks `X Mⁱ Y`.  The matrix
-  Berlekamp–Massey step is the iterative shifted minimal approximant
-  basis of `[a(λ) | I_m]` with shift `(0ⁿ, 1ᵐ)`: every basis column
-  `[f; g]` has `a·f + g ≡ 0 (mod λ^L)` with `deg g ≤ δ − 1`, which is
-  exactly the block recurrence `Σ_k S_{s−k} f_k = 0` for `δ ≤ s < L`.
-  Two details that the tests forced:  (i) Horner runs from the top
-  power (`f_0` multiplies `M^e`), and (ii) `Y = M·Z` for random `Z`
-  (Coppersmith) — with random `Y` the vector identities
-  `Σ_k M^{δ−k} Y f_k = 0` are exact in the block case and yield
-  nothing, while evaluating the same generator on `Z` gives a vector
-  `M` kills within `δ − e + 1` steps.  Sparse matrix-times-block
-  products run in parallel over rows; `u64` arithmetic throughout
-  (`r < 2^63`).
-- **Safety.**  The solve is skipped until every column occurs in some
-  row (a cheap test the dense path never made — it eliminated the full
-  matrix to discover the deficiency), a failed Wiedemann run is retried
-  with a fresh fold, the solution is checked against every relation,
-  and the table is still certified in the group.  The two paths certify
-  identical databases (`sparse_and_dense_linear_algebra_certify_the_same_log_table`
-  on `K_0/2^9` and `K_1/2^11`; `ic`'s
-  `factor_base_logarithm_database_precomputes_then_descends` compares
-  the written files).
+What is still slow: the Gröbner/SAT oracles (algebra untouched), `m = 4`
+per-target cost (fast singles, not batched), and `F2mElement` everywhere
+outside this hot path.
 
-Measured:
+## Fast S3 scan kernel + degenerate-pair soundness fix — 2026-09-23
 
-| system | filter | core | block Wiedemann | solve |
-|:-------|:-------|:-----|:----------------|------:|
-| `K_0/2^31`, 35 columns, 74 relations (`ic logs`, sparse) | 4 singletons, 7 excess rows, 20 merged | 11 × 11, 158 nonzeros | 4×4, 14 Krylov terms, 17 products | 0.4 ms for all 40 attempts (dense: 22 ms) |
-| synthetic, 3 000 columns, 18 000 rows of weight 3 (unit test) | 1 411 singletons, 14 968 excess rows, 1 273 merged | 316 × 316, 4 644 nonzeros | 4×4, 168 terms, 248 products | 48 ms |
+**Module:** `s3_x_roots` in `koblitz_fast_arith.rs`; call sites in
+`examples/koblitz_s5_sat_instance.rs` (`scan_exceptional_relative_states`,
+`scan_regular_relative_states`, stats/equivariance, lazy-theory callbacks,
+positive-installer twists).
+**Ledger link:** priorities #1/#2 — the edge-free scan that must replace
+explicit pair-table setup.
 
-At 35 columns the linear algebra was never the cost (the run is the
-`|F|²` pair table, 16 s either way), so the point of the measurement is
-that the sparse path is exact and no slower; the second row is the
-regime it is for.  The dense reference is `O(rows · cols²)` big-integer
-operations per attempt and keeps the full `rows × cols` `BigUint`
-matrix in memory, which is what stopped the precompute from being run
-on bases with thousands of columns; the sparse path keeps `≤ m`
-entries per relation and costs one Krylov sequence.  The matrix
-Berlekamp–Massey step is the quadratic iterative one (`O(L² m² (n+m))`),
-fine to `10^4`–`10^5` columns; Thomé's subquadratic variant is the next
-step if the base sizes get there.
+The relative-Frobenius scans decide `S_3(left, right, ·)` solvability on
+`R²·n` states (7.49M at n=53) with general-field arithmetic (~6µs/state:
+Itoh-Tsujii inversion + half-trace + two S3 asserts, every op allocating).
+The single-word port costs one fast inversion per state (~100–200ns).
+Same-machine `relative_pair_stats` backend, identical invocations:
+
+| rung | states | scan before | scan after | exceptional before → after |
+|:-----|-------:|------------:|-----------:|:---------------------------|
+| n=23 (4 reps) | 368 | 135 ms | 4.4 ms (31×) | 4 → 0 |
+| n=41 (73 reps) | 218,489 | 1496 ms | 39.6 ms (38×) | 73 → 0 |
+| n=53 planted edge-free | 7,492,928 | 46,393 ms | 1,247 ms (37×) | 376 → 0 |
+
+The exceptional column is the second finding: **every pre-fix exceptional
+state at these rungs was a false positive.** The old kernel gave up
+whenever its combined inversion hit zero — `left == right` (diagonal) or a
+zero side — but `S_3` degenerates to linear there with a real root
+(diagonal `x_3 = x² + b/x²`; zero side `x_3² = b/(left+right)²`; only
+`(0, 0)` is genuinely rootless). Each false exceptional became a wrong
+nogood forbidding valid doubling/2-torsion pairs — e.g. the "76 nogood
+clauses" at n=19 were exactly the diagonal states. The fast kernel returns
+these single roots doubled (`[r, r]`, which the positive installer's
+`first == second` arm pins correctly).
+
+Gates: lib tests prove full root-set equality on all 16,384 pairs of
+`F_{2^7}`, slow-kernel equality on generic pairs at n ≤ 53, and S3
+vanishing independently; every stats run keeps 0 equivariance
+discrepancies. End to end, the n53 planted edge-free run reproduces
+byte-for-byte (same planted indices, SAT, 1 group-valid relation, 0 bad
+lifts, **identical 3631 conflicts**) with scan 46.4 s → 1.2 s and 39,856
+false nogoods gone. Pair-support certificates bumped to schema 2.0 so
+pre-fix certs fail closed instead of installing stale nogoods. No ledger
+promotion claimed: digests move (fewer exceptionals), unrestricted arms
+stay UNKNOWN.
+
+## Fast factor-base construction + Itoh-Tsujii inversion — 2026-09-23
+
+Two changes in the shared library (`Gf2::inv`, `finish_factor_base_domain`):
+
+1. **Itoh-Tsujii `Gf2::inv`.** The naive Fermat loop spent `n − 2`
+   multiplications per inversion; the addition chain spends
+   `⌊log₂(n−1)⌋ + popcount(n−1) − 1` (7 vs 51 at n = 53) for the same
+   power, so outputs are bit-identical. Pinned by exhaustive inverse-law
+   at n = 7 plus independent square-and-multiply Fermat and `F2mElement`
+   cross-checks at n ≤ 63. Op-count win only: per-op microbenchmarks sit
+   below this host's noise floor (±2× round variance), so no wall-clock
+   number is claimed for it alone — it multiplies through every
+   single-add path (sampling, `m = 4` walk, label checks).
+2. **`finish_factor_base_domain` on words.** Lifts via the lib-tested
+   fast `points_with_x`, orbit walks with word Frobenius/negation over a
+   `(u64, u64)` index (exactly as injective as `point_key` at n ≤ 63, no
+   packing limit), points converted back once. Same sets, same orders,
+   same labels.
+
+A/B on 27 divisor bases at n = 31 (stashed-baseline binary, same machine):
+0.37–0.42 s → 0.03 s (~13×) with identical point counts; `ic search
+--degree 15` replays deterministically (identical validated selection).
+Gates: 105 `koblitz_*` lib tests, 14 `ic_framework`, 4 `ic_progress`,
+S5 stats digests unchanged, n13 planted SAT at identical 13 conflicts.
+
+## Batched enumeration oracle — 2026-09-23
+
+`enumerate_decompose` — the shared reference oracle (surveys, search
+census filter, cross-oracle tests, `ic run --solver enumerate`) — ran the
+textbook recursion with one slow group operation per step. It now
+projects the base to words once, answers the `m == 1` base case from a
+word-keyed index, and batches each recursion level (`target + (−P_i)`
+for all `i`) through one Montgomery inversion. Visit order and first
+witness are unchanged; the slow recursion stays as the cross-check.
+
+Microbench, 56 deterministic targets at `icv1-f2m23-tm5197-1f85e9e1`, `m = 2`
+(stashed-baseline binary, same machine): 480–482 ms → 5.1–5.3 ms
+(**~93×**, identical 23/56 found). End-to-end `ic run --solver
+enumerate` at n = 23: 216 ms → 81–95 ms relation collection (the rest is
+run-loop bookkeeping shared by all solvers, now the dominant share).
+Gates: new `fast_enumeration_matches_slow_recursion_exactly` test pins
+witness-for-witness equality with the slow recursion on subgroup,
+off-subgroup, and Infinity targets at `m = 2, 3`; all cross-oracle
+suites green with zero disagreements.
+
+## Dispatch integration, batched sampling, logs rank gate — 2026-09-23
+
+Three integration gaps closed around the fast arithmetic above (all
+bit-exact, so RNG streams, trial counts, and tables do not move):
+
+1. **Dispatch through fast enumerate.** Both run-loop dispatches
+   (`koblitz_index_calculus_dlp_observed`, `decompose_once`) called the
+   slow textbook recursion directly, bypassing `enumerate_decompose`.
+   Routing them through it: end-to-end `ic run --solver enumerate` at
+   n = 23 goes 216 ms → ~2.5 ms relation collection (~80×; the remainder
+   is shared run-loop scaffolding).
+2. **Batched multi-scalar sampling** (`batch_double` +
+   `batch_scalar_mul` in `koblitz_fast_arith.rs`). MSB-first
+   double-and-add with one batched doubling and one batched addition per
+   bit position — ~2 inversions per bit for the whole batch instead of
+   ~1.5 per pair per bit. Pinned bit-exact against `scalar_mul`
+   (mixed bases incl. infinity, mixed lengths incl. zero) and wired
+   into trial sampling with the RNG draw order preserved; the
+   loop-carried CADO probes/descent draws use fast singles.
+3. **Logs-precompute rank gate** (`U64RankTracker` in
+   `koblitz_relation_solver.rs`). The precompute re-ran a dense BigUint
+   Gaussian elimination after nearly every new row, but a solve can only
+   succeed at full column rank; tracking rank in `O(cols²)` u64 ops per
+   row skips every provably-doomed attempt (skipped systems are
+   underdetermined against random true logs, so could never verify).
+
+`ic logs` at n = 23, pair-table (stashed-baseline binary, same machine):
+1.8–2.8 s → 0.065–0.076 s (**~25×**) with identical trials (271),
+relations (106), and a verifying `ic solve`. Gates: new tracker tests
+(counts, cross-check vs incremental solver on identical streams) plus
+the fixed-monic-pivot bug they caught (elimination by non-monic pivots
+overcounts rank — found by test, fixed by normalising on insert);
+115 lib + 14 + 4 suites green; S5 stats unchanged.
+
+## Parallel search scoring — 2026-09-23
+
+`search_with_progress` scored candidate factor bases serially while the
+pair-table build inside each score already saturated all cores in
+bursts: n31 divisor search (140 candidates × 64 targets) took 40 s wall
+at ~130% cpu. Specs are now scored on the process-wide rayon pool;
+scoring is pure given the fixed spec/target set (RNG lives only in the
+serial spec/target generation), so results are collected in spec order
+with progress replayed serially — rankings, selections, and report
+ordering are identical to serial scoring, only wall time and `*_ms`
+fields move. Nested parallelism is safe (table builds split further on
+the same pool).
+
+Same machine, same commands: n31 divisor census 39.8 s → 5.9 s wall at
+~960% cpu (**6.7×**) with byte-identical top candidates (family, points,
+columns, coverage, expected trials all equal); n15 full search with
+validation 6.0 s → 0.9 s with the identical validated selection.
+Cost: transient peak RSS 1.68 GB at n31 (concurrent big tables, freed
+per spec; disclosed in the report's resource counters) vs ~0.15 GB
+serial. If that ever bites, the fallback is wave-chunked scoring at a
+small throughput cost — not implemented, no evidence it is needed.
+Gates: 115 lib + 14 + 4 suites green (search selection tests pin the
+deterministic rankings).
+
+## Parallel validation and comparison children — 2026-09-23
+
+`ic search` validation and `ic compare` spawned one child `ic run`
+process per (candidate, fixture) pair serially — up to 136 children for
+compare, each a full pipeline run. New `run_children_ordered` helper in
+`src/bin/ic/experiment.rs`: scoped-thread waves with a bounded
+concurrency cap (`cpus/3` clamped to 2..=6 — each child carries its own
+rayon pool and transient 100MB+ tables), per-job recipe files (the old
+shared rank-tagged path would have collided), results collected in job
+order with the first error surfacing as serial `?` would. Rankings,
+winner selection (strict min in rank order), eligibility, and medians
+are computed serially from ordered reports, so JSON is deterministic;
+only wall time, per-child timings, and display interleaving move.
+
+Measured: n31 search + 2×2 validation 9.8 s → 8.0 s (validation slice
+~2.4 s → ~0.7 s); n23 compare (8 children) 0.16 s wall; groebner n17
+search validation overlaps 4 slow children at ~845% cpu with correct
+inconclusive eligibility. Value scales with child cost (groebner/sat at
+larger n). Degenerate inputs (0 samples/holdout) now yield inconclusive
+instead of panicking in `median`. Gates: framework compare/search tests
+unchanged and green; no temp-file leaks (per-job Drop verified).
+
+## Batched cofactor projection and target sets — 2026-09-23
+
+Two remaining slow-scalar-mul loops, both replaced by the tested
+`batch_scalar_mul` with identical outputs:
+
+1. **`projected_signed_orbit_map` cofactor projection.** Every
+   factor-base point was projected by `[h]` one slow inversion-heavy
+   scalar mul at a time — 305 ms for a 2049-point base at n = 31, paid
+   per candidate in every search (the dominant census cost). One batch
+   call now projects the whole base: **305 ms → 4 ms (~77×)**, same
+   projected set. n31 divisor census CPU halves (56.6 s → 28.6 s) with
+   byte-identical top candidates.
+2. **`TargetSet::new` point construction.** All subgroup (or sampled)
+   target points in one batch: n13 exhaustive 2002 targets 72–85 ms →
+   3 ms (~25×); n23 sampled 256 targets 51–56 ms → 0.8 ms (~65×).
+   Searches replay deterministically (identical validated selection).
+
+The point helpers `to_fast_point`/`from_fast_point` are now `pub(crate)`
+for the search module's use. Gates: 115 lib + 14 + 4 suites green.
+
+## Word-based admissibility: classes and layer walk — 2026-09-23
+
+The factor-base stage hid a 0.2 s admissibility check at n = 31 (the
+whole `ic run` was 0.25 s): `distinct_cofactor_classes` spent one slow
+`[r]` scalar mul per signed orbit, and `m_can_decompose` walked
+reps × classes sumset layers with one slow addition per pair (~30K at
+`h = 1492`). Both now run on words — one batched `[r]` over the orbit
+reps, one Montgomery batch per layer grid replayed in identical nested
+order, Frobenius/negation/packing via word ops — with slow fallbacks
+for curves too wide for one word. Sets, keys, traversal, and verdicts
+match exactly (packing is proven equal; class order was already
+HashMap-nondeterministic and only the boolean is consumed).
+
+Isolated probe on the n31 recipe base (stashed-baseline binary, same
+machine): classes 11–15 ms → 0.5–0.8 ms (~20×); `m_can_decompose`
+197–209 ms → 1.3–1.6 ms (**~140×**), same 1054 classes and verdict.
+End-to-end n31 run: 0.25 s → 0.05 s. Gates: the naive-walk agreement
+test and the pointwise class-set test pin the rewrite; 115 + 14 + 4
+suites green.
+
+## Word-level projection-map walks — 2026-09-23
+
+A deliberately small one: with cofactor projection batched, the
+remaining `projected_signed_orbit_map` cost was its orbit-merging walks
+(slow squares, negations, `BigUint` keys per step). They now run on
+words with `(x + 1, y)` pair keys, which order *identically* to
+`point_key` (numerical order on values `< 2^64`, `(0, 0)` still
+reserved), so canonical choices, sort order, and locations match
+provably — plus a slow-path fallback and a new test asserting
+representative-for-representative, location-for-location equality
+against it. Measured ~1.3× on the map stage (4.0 ms → 2.8 ms at
+2049 points); small absolute, but it removes the last slow-field
+arithmetic from the projection path. Column order is unaffected for
+consumers (relation columns are self-consistent per run; log databases
+match columns by point identity). 116 + 14 + 4 suites green.
+
+## Shared factor-scan memo and large-ord cap — 2026-09-24
+
+Two related finds in `x^n − 1` factorisation, the `≈ 0.6 s` cold cost
+behind every divisor-base build at rungs like `n = 41` (`d = 20`):
+
+1. **Shared scan.** `factor_x_n_minus_1` ran its own `2^ell` scan per
+   process alongside `all_factors_of_x_n_minus_1`'s scan.  For
+   `ell ≤ 24` it is now exactly the degree-`ell` slice of the cached
+   full list (same discovery procedure, same scan order, `x + 1`
+   excluded by degree) — one cold scan per process instead of two.
+   Pure function, process-wide `OnceLock` memo, so hits are exact.
+2. **Large-ord cap.** Degrees above 24 return empty instead of scanning:
+   the old `ell < 40` bound admitted a `2^36` scan at `n = 37` that hung
+   for hours (`factor_x_n_minus_1(37)` never returned).  Anything it
+   could define has `≥ 2^25` abscissae — past every materialisation cap
+   (`MAX_ABSCISSAE`) — so empty is the honest answer, and every caller
+   already handles it (`ic compare` at n37 now fails fast with the
+   dimension-limit error instead of hanging).
+
+Gates: existing `x⁷ − 1` / `x⁹ − 1` value tests pin slice equality; new
+`large_ord_factor_list_is_empty_not_a_hang` asserts `factor_x_n_minus_1(37)`
+is empty in milliseconds and cross-checks the slice against the full
+list at every `n ≤ 31`.  Measured: factor probe completes all rungs
+(n37 instant-empty, n41 single 635 ms cold scan); n41 search unchanged
+(inconclusive, 36 candidates); 119 + 14 + 4 suites green.
+
+## Parallel LSD radix sort for pair-table build — 2026-09-24
+
+Profiling showed the pair-table sort at ~40–60% of build time (8M
+entries at n13: ~70–145 ms of ~175–280 ms).  `par_sort_unstable` is now
+a parallel 16-bit LSD radix sort: per-chunk histograms, one serial
+prefix, disjoint-offset scatter (raw-pointer writes justified by the
+counting invariant, joined before reuse), adaptive pass count from a
+key-OR pre-pass (n13's sub-2¹⁵ keys sort in a single pass), few wide
+chunks (count/scatter are bandwidth-bound; the serial prefix costs
+`chunks × 64K`).  Stable, so within-key order is the build's row-major
+order; no gate depends on order beyond key-grouping (validity,
+sortedness, verdict agreement — all green on both paths).
+`KOBLITZ_SORT=comparison` restores the old sort for A/B.
+
+Gates: new `radix_sort_orders_entries_by_key_stably` (edge cases,
+adversarial duplicates, exact equality with stable `sort_by_key`);
+52 lib + 14 + 4 suites green on both sort paths.  Measured under heavy
+load, so wall-clock is reported as ranges with CPU-time confirmation:
+full build min-of-8 187 ms (radix) vs 122 ms (comparison) wall —
+overlapping — but process CPU over identical probe runs is 2.65–2.77 s
+vs 3.64–3.81 s across 4 interleaved rounds (~1.37×), and end-to-end
+`ic run` at n13 is 0.29 s vs 0.56 s CPU (~1.9×, build-dominated).
 
 ## Open problems from the talk (unimplemented)
 
 - Couveignes–Lercier invariant factor bases via isogenies between
   algebraic tori and elliptic curves — a second, denser family.
+  **Closed for this ladder (2026-10-08):** elliptic periods for
+  `F_{2^n}/F_2` need an auxiliary elliptic curve over `F_2` with a rational
+  point of order `n`; Hasse bounds `#E'(F_2) ≤ 5`, so the construction is
+  empty for every `n > 5`, in particular at `n = 131`.  See
+  `docs/ic/RESEARCH_ISOGENY_CONDUCTOR_GAP_20261007.md` §1.
+- ~~Couveignes–Lercier invariant factor bases via isogenies between
+  algebraic tori and elliptic curves — a second, denser family.~~
+  **Closed 2026-10-07 for this curve family.**  Their Galois-invariant
+  bases of `F_{q^n}/F_q` need `n | q − 1` (Kummer), `n = p`
+  (Artin–Schreier), `n | q + 1` (torus), or `n | #E(F_q)` for an
+  auxiliary curve `E/F_q` (elliptic periods).  Koblitz rungs have
+  `q = 2` and prime `n`, and Hasse caps `#E(F_2)` at 5, so every rung
+  with `n ≥ 7` (in particular ECC2K-130, `n = 131`) is excluded.
 - Exploiting the block/homogeneous structure of the resulting
   polynomial systems in the Gröbner step.  The systems are now actually
   built (`koblitz_groebner`), so this is measurable rather than
@@ -753,128 +1047,8 @@ In `koblitz_groebner`:
 - G. Bard, *Algebraic Cryptanalysis*, Springer 2009, ch. 13 — the
   Boolean-ring representation.
 
-## Distributed relation collection — 2026-09-11
-
-**Modules:** `koblitz_index_calculus::{RelationCollector, RelationWorkUnit,
-CollectedRelation, probe_scalar, verify_collected_relation,
-solve_factor_base_logs_from_relations}`.
-**Tool:** `ic workflow --collect-units …` (worker), `ic workflow` (driver).
-**Docs:** `docs/ic/README.md`.
-
-Relation collection is the embarrassingly parallel half of the pipeline,
-and a number-field-sieve run splits it into work units that clients
-sieve independently and a server merges.  The workflow now has the same
-shape.  The probe scalar of trial `t` is a function of the parameter
-seed and `t` alone (a generator keyed by the pair), so the probe
-sequence is one fixed sequence and a **work unit** `k` is the slice
-`[k · unit_trials, (k + 1) · unit_trials)` of it.  `RelationCollector`
-builds the decomposition state once per process (index map, field
-structure, the `|F|²` pair table) and runs the trials of a unit in
-parallel over the cores, returning the relations in trial order; the
-single-process precompute `solve_factor_base_logs` draws its probes from
-the same sequence in parallel batches of 64, so a local run and a
-distributed one see identical relations (pinned by
-`work_units_partition_the_probe_sequence_exactly`: the union of any
-partition of a range, in any order, equals the whole range).
-
-A worker (`ic workflow --params … --dir … --collect-units 4-7`) writes
-`relations/unit-NNNNN.json` per unit and stops.  A relation file carries
-only the probe scalar and the factor-base point indices of each
-relation, bound to the parameter digest, curve, base recipe and summand
-count.  The driver merges every valid unit present, **re-verifies each
-relation in the group** (`[a]G == Σ P_i`, exactly `m` indices in range)
-and drops exact duplicates before the linear algebra, so a corrupt or
-forged file costs a rejected relation and nothing else, and a file from
-another run or base is ignored rather than merged.  If the accepted
-relations do not determine every column, the driver collects further
-units itself up to `collection.max_units`, solving again after each,
-and otherwise fails closed with the counts.  The workflow test runs a
-worker for one unit, forges a relation in its file, drops in a file
-from another digest, lets the driver fill the missing unit, and checks
-that the forgery is the one rejected relation, the foreign file the one
-ignored unit, and the three targets still descend; the library test
-solves the same database from two out-of-order units with a duplicate
-and a forgery mixed in and compares it column for column with the
-single-process table.
-
-Measured on `K_0/2^31` over the search-selected 35-column base
-(`m = 3`, `unit_trials = 64`): two workers run concurrently on the same
-four cores collected units 0 and 1 in 23 s each (each builds its own
-`|F|²` pair table, which is the whole cost; the 64 probes are
-milliseconds), then the driver merged 78 relations from the two units,
-re-verified them, filtered the 78 × 35 system to a 13-column core, ran
-block Wiedemann and certified all 35 logarithms in 0.7 s for the logs
-stage, and descended three targets in two relations each — 13.8 s
-wall for the driver, again dominated by its pair table.
-
-This is the stage that makes the pipeline's collection cost scale with
-machines rather than cores: every unit is independent, the merge is one
-scalar multiplication per relation, and the linear algebra of the
-previous entry is what turns the merged relations into the database.
-
-## Beyond Koblitz: subfield curves `E/GF(2^k)` over `GF(2^{ke})` — 2026-09-11
-
-**Modules:** `koblitz_index_calculus::{KoblitzCurve::subfield, invariant_factors,
-top_factor_indices, subspace_basis_for_factors, q_linearised_kernel_basis,
-subfield_group_order, frobenius_eigenvalue_q}`; `binary_semaev::solve_artin_schreier`.
-**Tool:** `ic run|search|logs|solve --subfield k --curve-a a --curve-b b`,
-workflow `curve.subfield` / `curve.curve_b`.
-**Docs:** `docs/ic/README.md`.
-
-Everything the pipeline does with a Koblitz curve uses one fact: the
-curve is defined over a subfield, so a power of Frobenius is an
-endomorphism acting as a known scalar `λ` on the prime-order subgroup,
-and the invariant factor bases are the `π`-stable subspaces.  The
-pipeline now takes that fact at its generality (GGMP §4 with `q = 2^k`):
-
-- `KoblitzCurve::subfield(k, n, a, b)` builds `y² + xy = x³ + ax² + b`
-  with `a, b ∈ GF(2^k) ⊂ GF(2^n)`, `n = k·e`, `e` odd, the coefficients
-  named by coordinates in the `F_2`-basis of the subfield (the kernel of
-  `X^{2^k} + X`).  `#E(GF(2^k))` is counted by enumeration, the trace
-  `t` of the `q`-power Frobenius follows, and `#E(GF(2^n))` comes from
-  `s_i = t·s_{i−1} − q·s_{i−2}` — the Koblitz recurrence with `2`
-  replaced by `q`; `λ` is the root of `λ² − tλ + q` with `π(G) = [λ]G`.
-  `KoblitzCurve::new(a, n)` is `subfield(1, n, a, 1)` and a test pins
-  every field of the two equal, so the Koblitz path is unchanged.
-- The invariant subspaces are the kernels of `q`-linearised polynomials
-  `Σ c_i X^{q^i}`, `c_i ∈ GF(q)`, classified by the irreducible factors
-  of `x^e − 1` over `GF(q)`.  Those are found by Cantor–Zassenhaus over
-  `GF(q)` run inside `GF(2^n)` (`F2mPoly` arithmetic with coefficients
-  in the subfield: distinct-degree splitting by `gcd(x^{q^d} − x, ·)`,
-  equal-degree splitting with the absolute-trace map of random
-  `GF(q)[x]` elements), sorted canonically; for `k = 1` the list is the
-  `F_2` bit-mask list in the same order, so recipe indices, documents
-  and reports are unchanged.  A factor of degree `d` gives `2^{kd}`
-  abscissae and orbits of length dividing `e`.  Every factor-base
-  constructor, the search families, the pair table, the cofactor
-  admissibility walk, relation rewriting, filtering, block Wiedemann,
-  the log database and the descent then work as they are, with
-  `kc.frobenius` the `q`-power map; the only oracle-side change is the
-  Kosters–Yeo trace row's constant, `Tr(a)` for `a` in the subfield.
-- The Artin–Schreier solver used to brute-force `2^m` candidates for
-  even `m` (and refuse `m > 20`).  Even field degrees are the normal
-  case for even `k`, so `t² + t = c` is now solved as the `F_2`-linear
-  system it is (bit-packed elimination, `m ≤ 63`), which took a
-  `GF(2^18)` point lookup from 29 ms to microseconds.
-
-Two structural observations from the first instances:
-
-- Point counts check out against full enumeration on `E_{0,2}/GF(4)`
-  over `GF(2^6)`, `GF(2^10)` and `GF(2^14)` (76, 964 and 16 636 points);
-  `E_{0,2}/GF(4)` over `GF(2^14)` has `r = 4159`, `h = 4`, and `x^7 − 1`
-  factors over `GF(4)` as degrees `(1, 3, 3)`, giving invariant bases
-  of 3, 43 and 71 points — the 71-point one solves the DLP and
-  precomputes a certified log database with two summands (pinned by
-  `subfield_factor_bases_are_invariant_and_solve_the_dlp`).
-- When `x^e − 1` splits into binomials `x^d − c` over `GF(q)` (`e = 9`,
-  `q = 4`: degrees `1, 1, 1, 3, 3`), each invariant subspace minus `0`
-  is a multiplicative coset `{x : x^d = c}` and its inverses form the
-  reciprocal factor's coset, which has absolute trace `0`.  With
-  `Tr(a) = 1` and `b = 1` the Artin–Schreier condition
-  `Tr(x + a + b/x²) = 0` then fails for every `x ≠ 0` in every such
-  subspace: `E_{2,1}/GF(4)` over `GF(2^18)` has *no* factor-base points
-  at all beyond `(0, √b)`, on any of its five invariant subspaces, while
-  `b ∈ {ω, ω²}` on the same field restores them.  The search scores
-  such bases at zero and a run over one reports a base with no usable
-  columns; the choice of `b` is a genuine parameter of the family, not
-  a cosmetic one.
+Round22 also certifies the original supersingular SS5 affine incidence fiber,
+keeping nu and every registered unit:four degree20 closed points over F2,
+with both ideal-inclusion lifts,nonzero relative Jacobian and exact Frobenius
+matrix. The full proper normalized branch table remains open;see the Round22
+CM and validation records. No relation-rank or IC cost claim follows.

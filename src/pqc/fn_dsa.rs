@@ -71,7 +71,10 @@ struct Frac {
 
 impl Frac {
     fn from_int(v: &BigInt) -> Frac {
-        Frac { n: v.clone(), d: BigInt::one() }
+        Frac {
+            n: v.clone(),
+            d: BigInt::one(),
+        }
     }
     fn reduce(mut self) -> Frac {
         if self.d.is_negative() {
@@ -86,13 +89,25 @@ impl Frac {
         self
     }
     fn sub(&self, o: &Frac) -> Frac {
-        Frac { n: &self.n * &o.d - &o.n * &self.d, d: &self.d * &o.d }.reduce()
+        Frac {
+            n: &self.n * &o.d - &o.n * &self.d,
+            d: &self.d * &o.d,
+        }
+        .reduce()
     }
     fn mul(&self, o: &Frac) -> Frac {
-        Frac { n: &self.n * &o.n, d: &self.d * &o.d }.reduce()
+        Frac {
+            n: &self.n * &o.n,
+            d: &self.d * &o.d,
+        }
+        .reduce()
     }
     fn div(&self, o: &Frac) -> Frac {
-        Frac { n: &self.n * &o.d, d: &self.d * &o.n }.reduce()
+        Frac {
+            n: &self.n * &o.d,
+            d: &self.d * &o.n,
+        }
+        .reduce()
     }
     fn is_zero(&self) -> bool {
         self.n.is_zero()
@@ -209,63 +224,24 @@ fn poly_mul_mod_q(a: &[i64], b: &[i64]) -> Vec<i64> {
     out
 }
 
-/// Inverse of `p` in Z_q[x]/(xⁿ+1) by Gaussian elimination on the
-/// multiplication matrix; `None` if not invertible.
+/// Inverse of `p` in Z_q[x]/(xⁿ+1) (shared extended Euclid,
+/// `crate::gcd::poly::inv_mod`); `None` if not invertible.
 fn poly_inv_mod_q(p: &[i64]) -> Option<Vec<i64>> {
-    let inv_mod = |a: i64| -> Option<i64> {
-        // Fermat: q prime.
-        let mut r = 1i64;
-        let mut b = a.rem_euclid(Q);
-        if b == 0 {
-            return None;
-        }
-        let mut e = Q - 2;
-        while e > 0 {
-            if e & 1 == 1 {
-                r = r * b % Q;
-            }
-            b = b * b % Q;
-            e >>= 1;
-        }
-        Some(r)
-    };
-    // Multiplication matrix over Z_q.
-    let mut m = vec![vec![0i64; N]; N];
-    for j in 0..N {
-        for i in 0..N {
-            let k = i + j;
-            if k < N {
-                m[k][j] = (m[k][j] + p[i]).rem_euclid(Q);
-            } else {
-                m[k - N][j] = (m[k - N][j] - p[i]).rem_euclid(Q);
-            }
-        }
+    // Q is prime, so Z_q[x]/(xⁿ+1) inverses are unique: the shared extended
+    // Euclid gives the value the old Gaussian elimination did, with
+    // coefficients in [0, Q) and length N.
+    use crate::gcd::poly::{inv_mod, Fp64};
+    let field = Fp64::new(Q as u64);
+    let a: Vec<u64> = p[..N].iter().map(|&c| c.rem_euclid(Q) as u64).collect();
+    let mut modulus = vec![0u64; N + 1];
+    modulus[0] = 1;
+    modulus[N] = 1;
+    let inv = inv_mod(&field, &a, &modulus)?;
+    let mut out = vec![0i64; N];
+    for (o, &c) in out.iter_mut().zip(&inv) {
+        *o = c as i64;
     }
-    let mut inv = vec![vec![0i64; N]; N];
-    for (i, row) in inv.iter_mut().enumerate() {
-        row[i] = 1;
-    }
-    for col in 0..N {
-        let pivot = (col..N).find(|&r| m[r][col] != 0)?;
-        m.swap(col, pivot);
-        inv.swap(col, pivot);
-        let piv = inv_mod(m[col][col])?;
-        for j in 0..N {
-            m[col][j] = m[col][j] * piv % Q;
-            inv[col][j] = inv[col][j] * piv % Q;
-        }
-        for r in 0..N {
-            if r != col && m[r][col] != 0 {
-                let f = m[r][col];
-                for j in 0..N {
-                    m[r][j] = (m[r][j] - f * m[col][j]).rem_euclid(Q);
-                    inv[r][j] = (inv[r][j] - f * inv[col][j]).rem_euclid(Q);
-                }
-            }
-        }
-    }
-    // First column of the inverse matrix = p⁻¹ (action on 1).
-    Some((0..N).map(|i| inv[i][0]).collect())
+    Some(out)
 }
 
 // ── NTRU equation: find F, G with f·G − g·F = q ──────────────────────────────
@@ -304,7 +280,10 @@ fn solve_f64(a: &[Vec<f64>], b: &[f64]) -> Option<Vec<f64>> {
         .collect();
     for col in 0..n {
         let pivot = (col..n).max_by(|&x, &y| {
-            m[x][col].abs().partial_cmp(&m[y][col].abs()).unwrap_or(std::cmp::Ordering::Equal)
+            m[x][col]
+                .abs()
+                .partial_cmp(&m[y][col].abs())
+                .unwrap_or(std::cmp::Ordering::Equal)
         })?;
         if m[pivot][col].abs() < 1e-12 {
             return None;
@@ -326,12 +305,7 @@ fn solve_f64(a: &[Vec<f64>], b: &[f64]) -> Option<Vec<f64>> {
 /// One step of Babai reduction: `(F, G) −= round((F·f̄ + G·ḡ)/(f·f̄ + g·ḡ))·(f, g)`.
 /// `k` is estimated in floating point (any rounding slop just costs an
 /// extra iteration); the subtraction is exact.
-fn reduce_fg(
-    f: &[BigInt],
-    g: &[BigInt],
-    big_f: &mut Vec<BigInt>,
-    big_g: &mut Vec<BigInt>,
-) -> bool {
+fn reduce_fg(f: &[BigInt], g: &[BigInt], big_f: &mut [BigInt], big_g: &mut [BigInt]) -> bool {
     use num_traits::ToPrimitive;
     let f_adj = poly_adjoint_big(f);
     let g_adj = poly_adjoint_big(g);
@@ -347,14 +321,20 @@ fn reduce_fg(
     }
     // k ≈ num/den in Q[x]/(xⁿ+1): solve den·k = num, round.
     let m = mul_matrix_big(&den);
-    let mf: Vec<Vec<f64>> =
-        m.iter().map(|row| row.iter().map(|c| c.to_f64().unwrap_or(0.0)).collect()).collect();
+    let mf: Vec<Vec<f64>> = m
+        .iter()
+        .map(|row| row.iter().map(|c| c.to_f64().unwrap_or(0.0)).collect())
+        .collect();
     let numf: Vec<f64> = num.iter().map(|c| c.to_f64().unwrap_or(0.0)).collect();
-    let Some(sol) = solve_f64(&mf, &numf) else { return false };
+    let Some(sol) = solve_f64(&mf, &numf) else {
+        return false;
+    };
     // k can start resultant-sized (≫ 2⁶³), so convert via BigInt.
     use num_traits::FromPrimitive;
-    let k: Vec<BigInt> =
-        sol.iter().map(|&s| BigInt::from_f64(s.round()).unwrap_or_else(BigInt::zero)).collect();
+    let k: Vec<BigInt> = sol
+        .iter()
+        .map(|&s| BigInt::from_f64(s.round()).unwrap_or_else(BigInt::zero))
+        .collect();
     if k.iter().all(|c| c.is_zero()) {
         return false;
     }
@@ -387,9 +367,8 @@ fn ntru_solve(f: &[i64], g: &[i64]) -> Option<(Vec<i64>, Vec<i64>)> {
             break;
         }
     }
-    let to_i64 = |v: &[BigInt]| -> Option<Vec<i64>> {
-        v.iter().map(|c| i64::try_from(c).ok()).collect()
-    };
+    let to_i64 =
+        |v: &[BigInt]| -> Option<Vec<i64>> { v.iter().map(|c| i64::try_from(c).ok()).collect() };
     Some((to_i64(&big_f)?, to_i64(&big_g)?))
 }
 
@@ -428,8 +407,12 @@ pub fn fn_dsa_keygen() -> (FnDsaPublicKey, FnDsaSecretKey) {
     loop {
         let f = random_small_poly();
         let g = random_small_poly();
-        let Some(f_inv) = poly_inv_mod_q(&f) else { continue };
-        let Some((big_f, big_g)) = ntru_solve(&f, &g) else { continue };
+        let Some(f_inv) = poly_inv_mod_q(&f) else {
+            continue;
+        };
+        let Some((big_f, big_g)) = ntru_solve(&f, &g) else {
+            continue;
+        };
         // Reject if the completed basis is still too skewed for Babai
         // to land inside the verification bound.
         let norm2: i64 = big_f.iter().chain(&big_g).map(|c| c * c).sum();
@@ -463,12 +446,22 @@ fn secret_basis(sk: &FnDsaSecretKey) -> Vec<Vec<f64>> {
     for s in 0..N {
         let a = shift(&sk.g, s);
         let b = shift(&sk.f, s);
-        rows.push(a.iter().map(|&x| x as f64).chain(b.iter().map(|&x| -x as f64)).collect());
+        rows.push(
+            a.iter()
+                .map(|&x| x as f64)
+                .chain(b.iter().map(|&x| -x as f64))
+                .collect(),
+        );
     }
     for s in 0..N {
         let a = shift(&sk.big_g, s);
         let b = shift(&sk.big_f, s);
-        rows.push(a.iter().map(|&x| x as f64).chain(b.iter().map(|&x| -x as f64)).collect());
+        rows.push(
+            a.iter()
+                .map(|&x| x as f64)
+                .chain(b.iter().map(|&x| -x as f64))
+                .collect(),
+        );
     }
     rows
 }
@@ -535,11 +528,12 @@ pub fn fn_dsa_sign(sk: &FnDsaSecretKey, msg: &[u8]) -> FnDsaSignature {
         let c = hash_to_point(&salt, msg);
 
         let mut target: Vec<f64> = c.iter().map(|&x| x as f64).collect();
-        target.extend(std::iter::repeat(0f64).take(N));
+        target.extend(std::iter::repeat_n(0f64, N));
         let v = nearest_plane(&basis, &target);
 
-        let s1: Vec<i64> =
-            (0..N).map(|i| (c[i] as f64 - v[i]).round() as i64).collect();
+        let s1: Vec<i64> = (0..N)
+            .map(|i| (c[i] as f64 - v[i]).round() as i64)
+            .collect();
         let s2: Vec<i64> = (0..N).map(|i| (-v[N + i]).round() as i64).collect();
         let norm2: i64 = s1.iter().chain(&s2).map(|x| x * x).sum();
         if norm2 <= BOUND {
@@ -560,14 +554,14 @@ pub fn fn_dsa_verify(pk: &FnDsaPublicKey, msg: &[u8], sig: &FnDsaSignature) -> b
     // (Falcon's decoder likewise bounds coefficient magnitudes).  The
     // bound is written as a two-sided compare rather than `abs()` so
     // that i64::MIN (whose `abs()` itself overflows) is handled.
-    if sig.s2.iter().any(|&x| x < -BOUND || x > BOUND) {
+    if sig.s2.iter().any(|&x| !(-BOUND..=BOUND).contains(&x)) {
         return false;
     }
     let c = hash_to_point(&sig.salt, msg);
     let s2h = poly_mul_mod_q(&sig.s2, &pk.h);
     let s1: Vec<i64> = (0..N).map(|i| centered(c[i] - s2h[i])).collect();
-    let norm2: i64 = s1.iter().map(|x| x * x).sum::<i64>()
-        + sig.s2.iter().map(|x| x * x).sum::<i64>();
+    let norm2: i64 =
+        s1.iter().map(|x| x * x).sum::<i64>() + sig.s2.iter().map(|x| x * x).sum::<i64>();
     norm2 <= BOUND
 }
 
@@ -632,9 +626,15 @@ mod tests {
         // without overflowing the modular multiply or the norm (no debug
         // panic, no release wraparound).
         let (pk, _) = fn_dsa_keygen();
-        let sig = FnDsaSignature { salt: vec![0u8; SALT_BYTES], s2: vec![i64::MAX; N] };
+        let sig = FnDsaSignature {
+            salt: vec![0u8; SALT_BYTES],
+            s2: vec![i64::MAX; N],
+        };
         assert!(!fn_dsa_verify(&pk, b"m", &sig));
-        let sig2 = FnDsaSignature { salt: vec![0u8; SALT_BYTES], s2: vec![i64::MIN; N] };
+        let sig2 = FnDsaSignature {
+            salt: vec![0u8; SALT_BYTES],
+            s2: vec![i64::MIN; N],
+        };
         assert!(!fn_dsa_verify(&pk, b"m", &sig2));
     }
 
@@ -651,7 +651,10 @@ mod tests {
     fn zero_s2_forgery_fails() {
         // s2 = 0 forces s1 = c, essentially uniform mod q: far above β.
         let (pk, _) = fn_dsa_keygen();
-        let sig = FnDsaSignature { salt: vec![0u8; SALT_BYTES], s2: vec![0; N] };
+        let sig = FnDsaSignature {
+            salt: vec![0u8; SALT_BYTES],
+            s2: vec![0; N],
+        };
         assert!(!fn_dsa_verify(&pk, b"forgery", &sig));
     }
 }

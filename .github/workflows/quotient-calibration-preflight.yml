@@ -1,0 +1,56 @@
+name: Quotient calibration native preflight
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'research/quotient_calibration_20261025/**'
+      - '.github/workflows/quotient-calibration-preflight.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quotient-calibration-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source-preflight:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            .artifacts
+            research/quotient_calibration_20261025
+            tools/artifacts
+            src/cryptanalysis
+            docs/identity-certificates
+      - uses: dtolnay/rust-toolchain@1.99.1
+        with:
+          components: rustfmt, clippy
+      - name: Formatting
+        run: cargo fmt --manifest-path research/quotient_calibration_20261025/native/Cargo.toml -- --check
+      - name: Native correctness and negative controls
+        run: cargo test --release --locked --manifest-path research/quotient_calibration_20261025/native/Cargo.toml
+      - name: Strict Clippy
+        run: cargo clippy --release --locked --manifest-path research/quotient_calibration_20261025/native/Cargo.toml --all-targets -- -D warnings
+      - name: Replay frozen source outputs
+        run: |
+          cargo run --release --locked --manifest-path research/quotient_calibration_20261025/native/Cargo.toml -- --output "$RUNNER_TEMP/native-preflight.json"
+          cmp "$RUNNER_TEMP/native-preflight.json" research/quotient_calibration_20261025/reports/run-20261025T1845Z/native-preflight.json
+      - name: Target component formatting
+        run: cargo fmt --manifest-path research/quotient_calibration_20261025/target-native/Cargo.toml -- --check
+      - name: Target fixed-fixture and certificate tests
+        run: cargo test --release --locked --manifest-path research/quotient_calibration_20261025/target-native/Cargo.toml
+      - name: Target strict Clippy
+        run: cargo clippy --release --locked --manifest-path research/quotient_calibration_20261025/target-native/Cargo.toml --all-targets -- -D warnings
+      - name: Replay trace identity certificate
+        run: |
+          cargo run --release --locked --manifest-path research/quotient_calibration_20261025/target-native/Cargo.toml --bin trace-certificate -- "$RUNNER_TEMP/trace-three-slots.json"
+          cmp "$RUNNER_TEMP/trace-three-slots.json" research/quotient_calibration_20261025/target-native/certificates/trace-three-slots.json
+          cmp "$RUNNER_TEMP/trace-three-slots.expansion.json" research/quotient_calibration_20261025/target-native/certificates/trace-three-slots.expansion.json

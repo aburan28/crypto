@@ -1,0 +1,40 @@
+name: ECC2K-130 n13 O-aware sparse-dense SAT freeze
+on:
+  # Not a pull-request check. The merge set is gate, size, and artifacts.
+  # This runs when the matching change is on main, or on its schedule.
+  push:
+    branches: [main]
+    paths:
+      - 'research/notes/ecc2k130/n13_oaware_sparse_dense_sat_20260925/**'
+      - 'research/notes/ecc2k130/n13_oaware_sat_benchmark_20260925/**'
+      - 'research/notes/ecc2k130/rotated_s3_o_branch_20260925/**'
+      - 'research/notes/ecc2k130/rotated_s3_sparse_cnf_20260925/**'
+      - 'research/notes/ecc2k130/rotated_pdp_corpus_20260925/**'
+      - 'research/notes/ecc2k130/rotated_subspace_support_20260925/**'
+      - '.github/workflows/ecc2k130-oaware-sparse-dense-sat.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  frozen-hash-only:
+    runs-on: ${{ (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'release' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && contains(vars.CRYPTO_EKS_HIGHMEM_WORKFLOWS, '|ecc2k130-oaware-sparse-dense-sat.yml|') && 'crypto-eks-highmem' || (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'release' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && contains(vars.CRYPTO_EKS_WORKFLOWS, '|ecc2k130-oaware-sparse-dense-sat.yml|') && 'crypto-eks-linux' || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # merge-ancestry checks include #785, #786 and #787
+          filter: blob:none
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile frozen source
+        run: |
+          python3 -m py_compile research/notes/ecc2k130/n13_oaware_sparse_dense_sat_20260925/{run,verify,ci_replay,analyze,selftest,runtime_controls}.py
+      - name: Check merged ancestry, frozen bytes and identical target semantics
+        env:
+          FROZEN_VIEW_STEP: |
+            python3 research/notes/ecc2k130/n13_oaware_sparse_dense_sat_20260925/ci_replay.py
+        run: node .github/scripts/run-frozen-workflow-replays.mjs --only n13_oaware_sparse_dense_sat_20260925 -- bash -eo pipefail -c "$FROZEN_VIEW_STEP"
+      - name: Check synthetic ABBA and strict decision threshold
+        run: |
+          python3 research/notes/ecc2k130/n13_oaware_sparse_dense_sat_20260925/selftest.py

@@ -1,0 +1,126 @@
+{
+  "schema": "e40.m5-cnf-b16-analysis/v1",
+  "run_id": "b16_20261208T0220Z",
+  "source_commit": "ac9edbca91837e51d58458159903af0145d146c0",
+  "receipt_commit": "631ba8c97f5f63ebc936ae260c30fa353ff13d63",
+  "raw_summary": {
+    "path": "artifacts/summary.json",
+    "bytes": 4275,
+    "sha256": "6c9adfe06254e75a70e8038adb8e886f4f41a7049e73f84212dadfd456a4e0cd"
+  },
+  "decision": "ordinary-cnf-selector-rejected-at-b16",
+  "finite_b16_completion": false,
+  "formulas": [
+    {
+      "class": "planted",
+      "sha256": "7f6b7eaeeffa8b1edc0b4170fd273ee1611f7d25928ffbb156961b6526374c72",
+      "bytes": 6503959,
+      "semantic_input_bits": 25,
+      "semantic_assignments": 4032,
+      "boolean_variables": 98661,
+      "ordinary_cnf_clauses": 339665,
+      "all_formula_forbidden_counters_zero": true
+    },
+    {
+      "class": "absent",
+      "sha256": "15d0f305fd0188331811cf0d4c88fe92ccef71e9c431172d06d5cedc8d86ff86",
+      "bytes": 6475020,
+      "semantic_input_bits": 25,
+      "semantic_assignments": 4032,
+      "boolean_variables": 98251,
+      "ordinary_cnf_clauses": 338211,
+      "all_formula_forbidden_counters_zero": true
+    }
+  ],
+  "outcomes": [
+    {
+      "order": 1,
+      "class": "planted",
+      "backend": "cadical-cnf",
+      "status": "sat",
+      "runner_wall_ms": 102722,
+      "solver_wall_ms": 102690.0,
+      "sampled_peak_rss_bytes": 131497984,
+      "conflicts": 659907,
+      "decisions": 2041512,
+      "propagations": 300900355,
+      "restarts": 35929,
+      "model_replay": "pass"
+    },
+    {
+      "order": 2,
+      "class": "absent",
+      "backend": "cms-cnf",
+      "status": "timeout_unknown",
+      "runner_wall_ms": 120022,
+      "sampled_peak_rss_bytes": 200007680,
+      "solver_counters": null
+    },
+    {
+      "order": 3,
+      "class": "planted",
+      "backend": "cms-cnf",
+      "status": "timeout_unknown",
+      "runner_wall_ms": 120012,
+      "sampled_peak_rss_bytes": 201691136,
+      "solver_counters": null
+    },
+    {
+      "order": 4,
+      "class": "absent",
+      "backend": "cadical-cnf",
+      "status": "timeout_unknown",
+      "runner_wall_ms": 120016,
+      "sampled_peak_rss_bytes": 130674688,
+      "solver_counters": null,
+      "negative_certificate": null
+    }
+  ],
+  "post_solver_truth": {
+    "planted": {
+      "positive": true,
+      "complete_assignments_enumerated": 4032,
+      "affine_additions_charged": 20160,
+      "first_witness_indices": [0, 1, 2, 3, 4],
+      "first_witness_signs": [false, false, false, false, false]
+    },
+    "absent": {
+      "positive": false,
+      "complete_assignments_enumerated": 4032,
+      "affine_additions_charged": 20160,
+      "first_witness_indices": null,
+      "first_witness_signs": null
+    }
+  },
+  "completed_row_growth_from_g0": {
+    "backend": "cadical-cnf",
+    "class": "planted",
+    "semantic_assignment_ratio": 126.0,
+    "conflict_ratio": 1.6360979020285515,
+    "decision_ratio": 1.3612838868677386,
+    "propagation_ratio": 1.6019792827321648,
+    "restart_ratio": 1.3324309289820138,
+    "scaling_gate_applicable": false,
+    "reason": "three required B16 rows did not complete"
+  },
+  "independent_replay": {
+    "post_call_manifest_entries_checked": 51,
+    "all_original_entry_lengths_and_hashes_match_before_compression": true,
+    "all_json_parsed": true,
+    "planted_formula_check": "pass",
+    "absent_formula_check": "pass",
+    "planted_model_replay": "pass",
+    "planted_truth_grade_byte_match": "pass",
+    "absent_truth_grade_byte_match": "pass"
+  },
+  "accounting_note": {
+    "raw_cms_timeout_forbidden_counters_zero_field": false,
+    "interpretation": "unavailable, not observed nonzero",
+    "reason": "the bounded wrapper was killed before emitting its normalized JSON; both stdout files are empty",
+    "formula_and_pre_call_exclusion_counters_zero": true
+  },
+  "checkpoint_s3_admitted": false,
+  "checkpoint_s3_skip_reason": "user requested Git-only custody",
+  "pcc": "unverified"
+}
+

@@ -139,7 +139,7 @@ pub fn random_uniform_cloud(n: usize, p: u64, seed: u64) -> Vec<(u64, u64)> {
 
 /// Compute orbit `{[k]·G}` for `k = 1, …, N` on `E: y² = x³ + a x + b`
 /// over `F_p`.  Returns the list of `(x, y)` coordinates.
-pub fn ec_orbit(a: i64, b: i64, p: u64, g: (u64, u64), n: usize) -> Vec<(u64, u64)> {
+pub fn ec_orbit(a: i64, _b: i64, p: u64, g: (u64, u64), n: usize) -> Vec<(u64, u64)> {
     let mut orbit = Vec::with_capacity(n);
     let p_i = p as i128;
     let a_n = ((a as i128 % p_i) + p_i) % p_i;
@@ -185,20 +185,7 @@ fn mod_inv(a: i128, p: i128) -> Option<i128> {
     if a_pos == 0 {
         return None;
     }
-    let (mut old_r, mut r) = (a_pos, p);
-    let (mut old_s, mut s) = (1i128, 0i128);
-    while r != 0 {
-        let q = old_r / r;
-        let (nr, ns) = (old_r - q * r, old_s - q * s);
-        old_r = r;
-        r = nr;
-        old_s = s;
-        s = ns;
-    }
-    if old_r != 1 {
-        return None;
-    }
-    Some(((old_s % p) + p) % p)
+    crate::gcd::int::inv_mod_i128(a_pos, p)
 }
 
 #[cfg(test)]
@@ -373,7 +360,7 @@ mod tests {
         None
     }
 
-    fn mod_pow(mut base: u64, mut exp: u64, modulus: u64) -> u64 {
+    fn mod_pow(base: u64, mut exp: u64, modulus: u64) -> u64 {
         let mut result: u128 = 1;
         let mut base = base as u128 % modulus as u128;
         let m = modulus as u128;

@@ -101,7 +101,7 @@ use crate::binary_ecc::{BinaryCurve, BinaryPoint, F2mElement};
 use crate::cryptanalysis::binary_semaev::{
     binary_semaev_s3_in_x3, solve_artin_schreier, solve_quadratic_f2m,
 };
-use crate::cryptanalysis::ec_index_calculus::gaussian_eliminate_mod_n;
+use crate::cryptanalysis::ec_index_calculus::gaussian_eliminate_mod_n_particular;
 use num_bigint::BigUint;
 #[allow(unused_imports)]
 use num_traits::{One, Zero};
@@ -129,7 +129,10 @@ impl PqSubspace {
     /// Build `V = span_{F₂}{1, z, …, z^{m'-1}} ⊂ F_{2^m}`.
     pub fn span_low(m: u32, m_prime: u32) -> Self {
         assert!(m_prime <= m, "m' must be ≤ m");
-        assert!(m_prime <= 32, "toy implementation enumerates V; cap m' ≤ 32");
+        assert!(
+            m_prime <= 32,
+            "toy implementation enumerates V; cap m' ≤ 32"
+        );
         let size = 1u64 << m_prime;
         let mut elements = Vec::with_capacity(size as usize);
         for v in 0u64..size {
@@ -223,6 +226,47 @@ fn key(x: &F2mElement) -> BigUint {
     x.to_biguint()
 }
 
+/// The lookups every relation search over a fixed factor base needs,
+/// built once by [`PqLookup::new`] and shared by every attempt: the
+/// factor base's `x → index` table, the subspace membership set (read
+/// only by the `n = 2` shortcut) and the descent's `V`-basis.  The
+/// `find_one_pq_relation*` functions build one per call; the `*_with`
+/// variants take a prebuilt one, and the drivers build it once per run.
+#[derive(Clone, Debug)]
+pub struct PqLookup {
+    x_to_idx: HashMap<BigUint, usize>,
+    v_set: HashMap<BigUint, ()>,
+    v_basis: Vec<F2mElement>,
+}
+
+impl PqLookup {
+    /// Index `fb` and `v` (`fb` built over `v` on `curve`).
+    pub fn new(curve: &BinaryCurve, fb: &[PqFactorBaseEntry], v: &PqSubspace) -> Self {
+        // Hash table: x ∈ V → FB index (only on-curve x are kept).
+        let mut x_to_idx: HashMap<BigUint, usize> = HashMap::with_capacity(fb.len());
+        for entry in fb {
+            x_to_idx.insert(key(&entry.x), entry.idx);
+        }
+        // Subspace membership set (every x ∈ V, even those without a
+        // curve point — used to early-reject quadratic roots that aren't
+        // even in V).
+        let mut v_set: HashMap<BigUint, ()> = HashMap::with_capacity(v.elements.len());
+        for x in &v.elements {
+            v_set.insert(key(x), ());
+        }
+        // The V-basis used by the descent (same convention as
+        // PqSubspace::span_low).
+        let v_basis: Vec<F2mElement> = (0..v.m_prime)
+            .map(|k| F2mElement::from_bit_positions(&[k], curve.m))
+            .collect();
+        Self {
+            x_to_idx,
+            v_set,
+            v_basis,
+        }
+    }
+}
+
 /// **Try to find one relation** by random sampling.  Returns `None` if
 /// `max_trials` random `(a, b)` pairs all fail to decompose.
 pub fn find_one_pq_relation(
@@ -234,18 +278,23 @@ pub fn find_one_pq_relation(
     rng: &mut StdRng,
     max_trials: usize,
 ) -> Option<PqRelation> {
-    // Hash table: x ∈ V → FB index (only on-curve x are kept).
-    let mut x_to_idx: HashMap<BigUint, usize> = HashMap::with_capacity(fb.len());
-    for entry in fb {
-        x_to_idx.insert(key(&entry.x), entry.idx);
-    }
-    // Subspace membership set (every x ∈ V, even those without a curve
-    // point — used to early-reject quadratic roots that aren't even
-    // in V).
-    let mut v_set: HashMap<BigUint, ()> = HashMap::with_capacity(v.elements.len());
-    for x in &v.elements {
-        v_set.insert(key(x), ());
-    }
+    let lookup = PqLookup::new(curve, fb, v);
+    find_one_pq_relation_with(curve, g, q, fb, &lookup, rng, max_trials)
+}
+
+/// [`find_one_pq_relation`] with the factor base's lookups prebuilt
+/// ([`PqLookup::new`] on the same `fb`): the same relation for the same
+/// `rng` state.
+pub fn find_one_pq_relation_with(
+    curve: &BinaryCurve,
+    g: &BinaryPoint,
+    q: &BinaryPoint,
+    fb: &[PqFactorBaseEntry],
+    lookup: &PqLookup,
+    rng: &mut StdRng,
+    max_trials: usize,
+) -> Option<PqRelation> {
+    let (x_to_idx, v_set) = (&lookup.x_to_idx, &lookup.v_set);
 
     for _ in 0..max_trials {
         let a = random_scalar_biguint(rng, &curve.order);
@@ -262,8 +311,7 @@ pub fn find_one_pq_relation(
             // Solve S_3(x_i, x_R, X) = 0 as quadratic in X.  By
             // symmetry of S_3 we can pick any of the three arguments
             // as the unknown.
-            let (aa, bb, cc) =
-                binary_semaev_s3_in_x3(&fb_i.x, &x_r, &curve.b, &curve.irreducible);
+            let (aa, bb, cc) = binary_semaev_s3_in_x3(&fb_i.x, &x_r, &curve.b, &curve.irreducible);
             let roots = solve_quadratic_f2m(&aa, &bb, &cc, curve.m, &curve.irreducible);
             for x2 in roots {
                 // Cheap reject: x_2 must lie in V.  (On-curve filter
@@ -277,9 +325,7 @@ pub fn find_one_pq_relation(
                 };
                 let fb_j = &fb[j];
                 // Verify one of the four sign combos matches R.
-                if let Some(rel) =
-                    try_finalise(curve, &r, fb_i, fb_j, &a, &b)
-                {
+                if let Some(rel) = try_finalise(curve, &r, fb_i, fb_j, &a, &b) {
                     return Some(rel);
                 }
             }
@@ -341,7 +387,7 @@ fn try_finalise(
 /// Random scalar in `[0, n)`.
 fn random_scalar_biguint(rng: &mut StdRng, n: &BigUint) -> BigUint {
     let bits = n.bits().max(1);
-    let n_bytes = ((bits + 7) / 8) as usize;
+    let n_bytes = bits.div_ceil(8) as usize;
     loop {
         let mut buf = vec![0u8; n_bytes];
         rng.fill(&mut buf[..]);
@@ -385,16 +431,18 @@ pub fn petit_quisquater_n2_toy(
         return None;
     }
     let target = fb.len() + target_extra.max(1);
+    // The factor base is fixed for the run: index it once.
+    let lookup = PqLookup::new(curve, &fb, v);
 
     let mut rng = StdRng::seed_from_u64(seed);
     let mut relations: Vec<PqRelation> = Vec::with_capacity(target);
     while relations.len() < target {
-        let rel = find_one_pq_relation(
+        let rel = find_one_pq_relation_with(
             curve,
             g,
             q,
             &fb,
-            v,
+            &lookup,
             &mut rng,
             max_trials_per_relation,
         )?;
@@ -419,8 +467,11 @@ pub fn petit_quisquater_n2_toy(
         rhs.push(rel.coef_a.clone() % n);
     }
 
-    let solution = gaussian_eliminate_mod_n(&mut matrix, &mut rhs, n)?;
-    let k = solution[m].clone();
+    let solution = gaussian_eliminate_mod_n_particular(&mut matrix, &mut rhs, n)?;
+    if !solution.determined[m] {
+        return None;
+    }
+    let k = solution.values[m].clone();
     // Verify.
     let q_check = scalar_mul(curve, g, &k);
     if q_check == *q {
@@ -477,17 +528,25 @@ pub fn find_one_pq_relation_via_descent(
     rng: &mut StdRng,
     max_trials: usize,
 ) -> Option<PqRelation> {
+    let lookup = PqLookup::new(curve, fb, v);
+    find_one_pq_relation_via_descent_with(curve, g, q, fb, &lookup, rng, max_trials)
+}
+
+/// [`find_one_pq_relation_via_descent`] with the factor base's lookups prebuilt
+/// ([`PqLookup::new`] on the same `fb`): the same relation for the same
+/// `rng` state.
+pub fn find_one_pq_relation_via_descent_with(
+    curve: &BinaryCurve,
+    g: &BinaryPoint,
+    q: &BinaryPoint,
+    fb: &[PqFactorBaseEntry],
+    lookup: &PqLookup,
+    rng: &mut StdRng,
+    max_trials: usize,
+) -> Option<PqRelation> {
     use crate::cryptanalysis::pq_descent::solve_decomposition_via_descent;
 
-    // Build the V-basis used by the descent (same convention as PqSubspace::span_low).
-    let v_basis: Vec<F2mElement> = (0..v.m_prime)
-        .map(|k| F2mElement::from_bit_positions(&[k], curve.m))
-        .collect();
-    // FB lookup by x → idx.
-    let mut x_to_idx: HashMap<BigUint, usize> = HashMap::with_capacity(fb.len());
-    for entry in fb {
-        x_to_idx.insert(key(&entry.x), entry.idx);
-    }
+    let (x_to_idx, v_basis) = (&lookup.x_to_idx, &lookup.v_basis);
 
     for _ in 0..max_trials {
         let a = random_scalar_biguint(rng, &curve.order);
@@ -500,7 +559,7 @@ pub fn find_one_pq_relation_via_descent(
             BinaryPoint::Infinity => continue,
         };
         // Run descent + GB to find all (x_1, x_2) ∈ V × V with S_3 = 0.
-        let candidates = solve_decomposition_via_descent(curve, &x_r, &v_basis);
+        let candidates = solve_decomposition_via_descent(curve, &x_r, v_basis);
         for (x_1, x_2) in candidates {
             let i = match x_to_idx.get(&key(&x_1)) {
                 Some(&i) => i,
@@ -542,15 +601,17 @@ pub fn petit_quisquater_n2_full_pipeline(
         return None;
     }
     let target = fb.len() + target_extra.max(1);
+    // The factor base is fixed for the run: index it once.
+    let lookup = PqLookup::new(curve, &fb, v);
     let mut rng = StdRng::seed_from_u64(seed);
     let mut relations: Vec<PqRelation> = Vec::with_capacity(target);
     while relations.len() < target {
-        let rel = find_one_pq_relation_via_descent(
+        let rel = find_one_pq_relation_via_descent_with(
             curve,
             g,
             q,
             &fb,
-            v,
+            &lookup,
             &mut rng,
             max_trials_per_relation,
         )?;
@@ -620,15 +681,17 @@ pub fn petit_quisquater_n2_full_pipeline_via_wiedemann(
         return None;
     }
     let target = fb.len() + target_extra.max(1);
+    // The factor base is fixed for the run: index it once.
+    let lookup = PqLookup::new(curve, &fb, v);
     let mut rng = StdRng::seed_from_u64(seed);
     let mut relations: Vec<PqRelation> = Vec::with_capacity(target);
     while relations.len() < target {
-        let rel = find_one_pq_relation_via_descent(
+        let rel = find_one_pq_relation_via_descent_with(
             curve,
             g,
             q,
             &fb,
-            v,
+            &lookup,
             &mut rng,
             max_trials_per_relation,
         )?;
@@ -714,10 +777,8 @@ fn try_finalise_n3(
                     *acc.entry(fb_i.idx).or_insert(0) += eps_i;
                     *acc.entry(fb_j.idx).or_insert(0) += eps_j;
                     *acc.entry(fb_k.idx).or_insert(0) += eps_k;
-                    let entries: Vec<(usize, i64)> = acc
-                        .into_iter()
-                        .filter(|(_, m)| *m != 0)
-                        .collect();
+                    let entries: Vec<(usize, i64)> =
+                        acc.into_iter().filter(|(_, m)| *m != 0).collect();
                     if entries.is_empty() {
                         // All canceled — degenerate relation `aG + bQ = O`.
                         return None;
@@ -762,15 +823,25 @@ pub fn find_one_pq_relation_n3_via_descent(
     rng: &mut StdRng,
     max_trials: usize,
 ) -> Option<PqRelation> {
+    let lookup = PqLookup::new(curve, fb, v);
+    find_one_pq_relation_n3_via_descent_with(curve, g, q, fb, &lookup, rng, max_trials)
+}
+
+/// [`find_one_pq_relation_n3_via_descent`] with the factor base's lookups prebuilt
+/// ([`PqLookup::new`] on the same `fb`): the same relation for the same
+/// `rng` state.
+pub fn find_one_pq_relation_n3_via_descent_with(
+    curve: &BinaryCurve,
+    g: &BinaryPoint,
+    q: &BinaryPoint,
+    fb: &[PqFactorBaseEntry],
+    lookup: &PqLookup,
+    rng: &mut StdRng,
+    max_trials: usize,
+) -> Option<PqRelation> {
     use crate::cryptanalysis::pq_descent::solve_decomposition_n3_direct;
 
-    let v_basis: Vec<F2mElement> = (0..v.m_prime)
-        .map(|k| F2mElement::from_bit_positions(&[k], curve.m))
-        .collect();
-    let mut x_to_idx: HashMap<BigUint, usize> = HashMap::with_capacity(fb.len());
-    for entry in fb {
-        x_to_idx.insert(key(&entry.x), entry.idx);
-    }
+    let (x_to_idx, v_basis) = (&lookup.x_to_idx, &lookup.v_basis);
 
     for _ in 0..max_trials {
         let a = random_scalar_biguint(rng, &curve.order);
@@ -787,7 +858,7 @@ pub fn find_one_pq_relation_n3_via_descent(
         // real PQ method but doesn't terminate at our parameters
         // because S_4 has total degree 8 and the boolean Buchberger
         // doesn't get the F4/F5-style speedup.
-        let candidates = solve_decomposition_n3_direct(curve, &x_r, &v_basis);
+        let candidates = solve_decomposition_n3_direct(curve, &x_r, v_basis);
         for (x_1, x_2, x_3) in candidates {
             let i = match x_to_idx.get(&key(&x_1)) {
                 Some(&i) => i,
@@ -801,9 +872,7 @@ pub fn find_one_pq_relation_n3_via_descent(
                 Some(&k) => k,
                 None => continue,
             };
-            if let Some(rel) =
-                try_finalise_n3(curve, &r, &fb[i], &fb[j], &fb[k], &a, &b)
-            {
+            if let Some(rel) = try_finalise_n3(curve, &r, &fb[i], &fb[j], &fb[k], &a, &b) {
                 return Some(rel);
             }
         }
@@ -830,15 +899,25 @@ pub fn find_one_pq_relation_n3_via_xl(
     rng: &mut StdRng,
     max_trials: usize,
 ) -> Option<PqRelation> {
+    let lookup = PqLookup::new(curve, fb, v);
+    find_one_pq_relation_n3_via_xl_with(curve, g, q, fb, &lookup, rng, max_trials)
+}
+
+/// [`find_one_pq_relation_n3_via_xl`] with the factor base's lookups prebuilt
+/// ([`PqLookup::new`] on the same `fb`): the same relation for the same
+/// `rng` state.
+pub fn find_one_pq_relation_n3_via_xl_with(
+    curve: &BinaryCurve,
+    g: &BinaryPoint,
+    q: &BinaryPoint,
+    fb: &[PqFactorBaseEntry],
+    lookup: &PqLookup,
+    rng: &mut StdRng,
+    max_trials: usize,
+) -> Option<PqRelation> {
     use crate::cryptanalysis::pq_descent::solve_decomposition_via_descent_n3_xl;
 
-    let v_basis: Vec<F2mElement> = (0..v.m_prime)
-        .map(|k| F2mElement::from_bit_positions(&[k], curve.m))
-        .collect();
-    let mut x_to_idx: HashMap<BigUint, usize> = HashMap::with_capacity(fb.len());
-    for entry in fb {
-        x_to_idx.insert(key(&entry.x), entry.idx);
-    }
+    let (x_to_idx, v_basis) = (&lookup.x_to_idx, &lookup.v_basis);
 
     for _ in 0..max_trials {
         let a = random_scalar_biguint(rng, &curve.order);
@@ -850,7 +929,7 @@ pub fn find_one_pq_relation_n3_via_xl(
             BinaryPoint::Affine { x, .. } => x.clone(),
             BinaryPoint::Infinity => continue,
         };
-        let candidates = solve_decomposition_via_descent_n3_xl(curve, &x_r, &v_basis);
+        let candidates = solve_decomposition_via_descent_n3_xl(curve, &x_r, v_basis);
         for (x_1, x_2, x_3) in candidates {
             let i = match x_to_idx.get(&key(&x_1)) {
                 Some(&i) => i,
@@ -864,9 +943,7 @@ pub fn find_one_pq_relation_n3_via_xl(
                 Some(&k) => k,
                 None => continue,
             };
-            if let Some(rel) =
-                try_finalise_n3(curve, &r, &fb[i], &fb[j], &fb[k], &a, &b)
-            {
+            if let Some(rel) = try_finalise_n3(curve, &r, &fb[i], &fb[j], &fb[k], &a, &b) {
                 return Some(rel);
             }
         }
@@ -899,15 +976,17 @@ pub fn petit_quisquater_n3_full_pipeline_via_xl(
         return None;
     }
     let target = fb.len() + target_extra.max(1);
+    // The factor base is fixed for the run: index it once.
+    let lookup = PqLookup::new(curve, &fb, v);
     let mut rng = StdRng::seed_from_u64(seed);
     let mut relations: Vec<PqRelation> = Vec::with_capacity(target);
     while relations.len() < target {
-        let rel = find_one_pq_relation_n3_via_xl(
+        let rel = find_one_pq_relation_n3_via_xl_with(
             curve,
             g,
             q,
             &fb,
-            v,
+            &lookup,
             &mut rng,
             max_trials_per_relation,
         )?;
@@ -959,15 +1038,17 @@ pub fn petit_quisquater_n3_full_pipeline(
         return None;
     }
     let target = fb.len() + target_extra.max(1);
+    // The factor base is fixed for the run: index it once.
+    let lookup = PqLookup::new(curve, &fb, v);
     let mut rng = StdRng::seed_from_u64(seed);
     let mut relations: Vec<PqRelation> = Vec::with_capacity(target);
     while relations.len() < target {
-        let rel = find_one_pq_relation_n3_via_descent(
+        let rel = find_one_pq_relation_n3_via_descent_with(
             curve,
             g,
             q,
             &fb,
-            v,
+            &lookup,
             &mut rng,
             max_trials_per_relation,
         )?;
@@ -1024,15 +1105,8 @@ pub fn run_pq_attack(
 ) -> PqAttackReport {
     let q = scalar_mul(curve, g, true_k);
     let fb = build_pq_factor_base(curve, v);
-    let recovered = petit_quisquater_n2_toy(
-        curve,
-        g,
-        &q,
-        v,
-        target_extra,
-        max_trials_per_relation,
-        seed,
-    );
+    let recovered =
+        petit_quisquater_n2_toy(curve, g, &q, v, target_extra, max_trials_per_relation, seed);
     PqAttackReport {
         fb_size: fb.len(),
         relations_collected: fb.len() + target_extra.max(1),
@@ -1136,7 +1210,7 @@ mod tests {
         let mut max_p = 1u64;
         let mut d = 2u64;
         while d * d <= n {
-            while n % d == 0 {
+            while n.is_multiple_of(d) {
                 max_p = d;
                 n /= d;
             }
@@ -1174,10 +1248,7 @@ mod tests {
                     let x = F2mElement::from_biguint(&BigUint::from(xi), m);
                     for yi in 0u64..256 {
                         let y = F2mElement::from_biguint(&BigUint::from(yi), m);
-                        let p = BinaryPoint::Affine {
-                            x: x.clone(),
-                            y,
-                        };
+                        let p = BinaryPoint::Affine { x: x.clone(), y };
                         if curve.is_on_curve(&p) {
                             count += 1;
                         }
@@ -1215,10 +1286,7 @@ mod tests {
             let x = F2mElement::from_biguint(&BigUint::from(xi), m);
             for yi in 0u64..256 {
                 let y = F2mElement::from_biguint(&BigUint::from(yi), m);
-                let p = BinaryPoint::Affine {
-                    x: x.clone(),
-                    y,
-                };
+                let p = BinaryPoint::Affine { x: x.clone(), y };
                 if curve.is_on_curve(&p) {
                     points.push(p);
                 }
@@ -1237,7 +1305,7 @@ mod tests {
                 k += 1;
             }
             *order_histogram.entry(k).or_insert(0) += 1;
-            if k % 3 == 0 {
+            if k.is_multiple_of(3) {
                 had_order_div_3 = true;
                 if sample_div_3.is_none() {
                     sample_div_3 = Some(p.clone());
@@ -1253,7 +1321,10 @@ mod tests {
             let q96 = scalar_mul(&curve, &p, &BigUint::from(96u32));
             eprintln!("DBG: 96*P is_O = {}", matches!(q96, BinaryPoint::Infinity));
             let q288 = scalar_mul(&curve, &p, &BigUint::from(288u32));
-            eprintln!("DBG: 288*P is_O = {}", matches!(q288, BinaryPoint::Infinity));
+            eprintln!(
+                "DBG: 288*P is_O = {}",
+                matches!(q288, BinaryPoint::Infinity)
+            );
         }
     }
 
@@ -1297,10 +1368,13 @@ mod tests {
             acc = point_add(&curve, &acc, &sample_p);
             k += 1;
         }
-        eprintln!("toy curve group order = {}, sample point order = {}", count, k);
+        eprintln!(
+            "toy curve group order = {}, sample point order = {}",
+            count, k
+        );
         // sanity: order divides count
         assert!(
-            count % k == 0,
+            count.is_multiple_of(k),
             "point order {} should divide group order {}",
             k,
             count
@@ -1325,11 +1399,7 @@ mod tests {
         let (curve, _g, _n) = build_toy_curve_and_generator();
         let v = PqSubspace::span_low(curve.m, 4);
         let fb = build_pq_factor_base(&curve, &v);
-        assert!(
-            fb.len() >= 4,
-            "expected ≥ 4 FB points, got {}",
-            fb.len()
-        );
+        assert!(fb.len() >= 4, "expected ≥ 4 FB points, got {}", fb.len());
         // Each FB point is on the curve and has x ∈ V.
         for entry in &fb {
             assert!(curve.is_on_curve(&entry.point));
@@ -1411,14 +1481,13 @@ mod tests {
         let true_k = (&n / BigUint::from(5u32)) + BigUint::from(13u32);
         let true_k = &true_k % &n;
         let q = scalar_mul(&curve, &g, &true_k);
-        let recovered = petit_quisquater_n2_full_pipeline(
-            &curve, &g, &q, &v, 4, 200, 0xDECAF,
-        );
+        let recovered = petit_quisquater_n2_full_pipeline(&curve, &g, &q, &v, 4, 200, 0xDECAF);
         assert_eq!(
             recovered.as_ref(),
             Some(&true_k),
             "full pipeline should recover k = {} on toy curve (got {:?})",
-            true_k, recovered,
+            true_k,
+            recovered,
         );
     }
 
@@ -1432,14 +1501,14 @@ mod tests {
         let true_k = (&n / BigUint::from(13u32)) + BigUint::from(29u32);
         let true_k = &true_k % &n;
         let q = scalar_mul(&curve, &g, &true_k);
-        let recovered = petit_quisquater_n2_full_pipeline_via_wiedemann(
-            &curve, &g, &q, &v, 4, 200, 0xFEEDCAFE,
-        );
+        let recovered =
+            petit_quisquater_n2_full_pipeline_via_wiedemann(&curve, &g, &q, &v, 4, 200, 0xFEEDCAFE);
         assert_eq!(
             recovered.as_ref(),
             Some(&true_k),
             "Wiedemann-based pipeline should recover k = {} (got {:?})",
-            true_k, recovered,
+            true_k,
+            recovered,
         );
     }
 
@@ -1452,11 +1521,9 @@ mod tests {
         let v = PqSubspace::span_low(curve.m, 4);
         let true_k = &BigUint::from(31u32) % &n;
         let q = scalar_mul(&curve, &g, &true_k);
-        let k_gaussian =
-            petit_quisquater_n2_full_pipeline(&curve, &g, &q, &v, 4, 200, 999);
-        let k_wiedemann = petit_quisquater_n2_full_pipeline_via_wiedemann(
-            &curve, &g, &q, &v, 4, 200, 999,
-        );
+        let k_gaussian = petit_quisquater_n2_full_pipeline(&curve, &g, &q, &v, 4, 200, 999);
+        let k_wiedemann =
+            petit_quisquater_n2_full_pipeline_via_wiedemann(&curve, &g, &q, &v, 4, 200, 999);
         assert_eq!(k_gaussian.as_ref(), Some(&true_k));
         assert_eq!(k_wiedemann.as_ref(), Some(&true_k));
         assert_eq!(k_gaussian, k_wiedemann);
@@ -1489,7 +1556,8 @@ mod tests {
             recovered.as_ref(),
             Some(&true_k),
             "n=3 XL pipeline should recover k = {} on toy curve (got {:?})",
-            true_k, recovered,
+            true_k,
+            recovered,
         );
     }
 
@@ -1503,13 +1571,13 @@ mod tests {
         let true_k = (&n / BigUint::from(7u32)) + BigUint::from(23u32);
         let true_k = &true_k % &n;
         let q = scalar_mul(&curve, &g, &true_k);
-        let recovered =
-            petit_quisquater_n3_full_pipeline(&curve, &g, &q, &v, 4, 100, 0xC0FFEE);
+        let recovered = petit_quisquater_n3_full_pipeline(&curve, &g, &q, &v, 4, 100, 0xC0FFEE);
         assert_eq!(
             recovered.as_ref(),
             Some(&true_k),
             "n=3 pipeline should recover k = {} on toy curve (got {:?})",
-            true_k, recovered,
+            true_k,
+            recovered,
         );
     }
 
@@ -1526,8 +1594,7 @@ mod tests {
         let true_k = &BigUint::from(17u32) % &n;
         let q = scalar_mul(&curve, &g, &true_k);
         let k_shortcut = petit_quisquater_n2_toy(&curve, &g, &q, &v, 4, 500, 11);
-        let k_full =
-            petit_quisquater_n2_full_pipeline(&curve, &g, &q, &v, 4, 200, 11);
+        let k_full = petit_quisquater_n2_full_pipeline(&curve, &g, &q, &v, 4, 200, 11);
         assert_eq!(k_shortcut.as_ref(), Some(&true_k));
         assert_eq!(k_full.as_ref(), Some(&true_k));
         assert_eq!(k_shortcut, k_full);
@@ -1540,9 +1607,7 @@ mod tests {
     /// both `(x_1, x_2)` and `(x_2, x_1)` since the system is symmetric).
     #[test]
     fn descent_decomposition_matches_shortcut() {
-        use crate::cryptanalysis::binary_semaev::{
-            binary_semaev_s3_in_x3, solve_quadratic_f2m,
-        };
+        use crate::cryptanalysis::binary_semaev::{binary_semaev_s3_in_x3, solve_quadratic_f2m};
         use crate::cryptanalysis::pq_descent::solve_decomposition_via_descent;
         let (curve, g, _n) = build_toy_curve_and_generator();
         let pq_v = PqSubspace::span_low(curve.m, 4);
@@ -1557,9 +1622,7 @@ mod tests {
         let mut shortcut_set: std::collections::HashSet<(BigUint, BigUint)> =
             std::collections::HashSet::new();
         for entry in &fb {
-            let (aa, bb, cc) = binary_semaev_s3_in_x3(
-                &entry.x, &x_r, &curve.b, &curve.irreducible,
-            );
+            let (aa, bb, cc) = binary_semaev_s3_in_x3(&entry.x, &x_r, &curve.b, &curve.irreducible);
             for x2 in solve_quadratic_f2m(&aa, &bb, &cc, curve.m, &curve.irreducible) {
                 // Reject x_2 not in V (i.e. with high bits set).
                 if x2.to_biguint() >= BigUint::from(16u32) {
@@ -1586,8 +1649,96 @@ mod tests {
             assert!(
                 descent_set.contains(hit),
                 "shortcut hit {:?} not found in descent set\n  shortcut: {:?}\n  descent:  {:?}",
-                hit, shortcut_set, descent_set,
+                hit,
+                shortcut_set,
+                descent_set,
             );
+        }
+    }
+
+    /// **Hoisted lookups give identical relations.**  For a fixed seed,
+    /// a run of attempts through the per-call functions (lookups rebuilt
+    /// each call) and through the `*_with` variants (one [`PqLookup`])
+    /// yields the same relations and leaves the RNG in the same state.
+    #[test]
+    fn hoisted_lookup_gives_identical_relations() {
+        type Search = fn(
+            &BinaryCurve,
+            &BinaryPoint,
+            &BinaryPoint,
+            &[PqFactorBaseEntry],
+            &PqSubspace,
+            &mut StdRng,
+            usize,
+        ) -> Option<PqRelation>;
+        type SearchWith = fn(
+            &BinaryCurve,
+            &BinaryPoint,
+            &BinaryPoint,
+            &[PqFactorBaseEntry],
+            &PqLookup,
+            &mut StdRng,
+            usize,
+        ) -> Option<PqRelation>;
+        let flat = |r: &Option<PqRelation>| {
+            r.as_ref()
+                .map(|r| (r.coef_a.clone(), r.coef_b.clone(), r.entries.clone()))
+        };
+        let (curve, g, n) = build_toy_curve_and_generator();
+        let q = scalar_mul(&curve, &g, &(&BigUint::from(41u32) % &n));
+        let cases: [(&str, u32, Search, SearchWith, usize, usize); 4] = [
+            (
+                "n2 shortcut",
+                4,
+                find_one_pq_relation,
+                find_one_pq_relation_with,
+                8,
+                500,
+            ),
+            (
+                "n2 descent",
+                4,
+                find_one_pq_relation_via_descent,
+                find_one_pq_relation_via_descent_with,
+                4,
+                200,
+            ),
+            (
+                "n3 direct",
+                4,
+                find_one_pq_relation_n3_via_descent,
+                find_one_pq_relation_n3_via_descent_with,
+                4,
+                100,
+            ),
+            // XL is slow in debug: one call of two trials (a `None` on
+            // both paths is still a like-for-like check).
+            (
+                "n3 xl",
+                3,
+                find_one_pq_relation_n3_via_xl,
+                find_one_pq_relation_n3_via_xl_with,
+                1,
+                2,
+            ),
+        ];
+        for (what, m_prime, per_call, hoisted, attempts, trials) in cases {
+            let v = PqSubspace::span_low(curve.m, m_prime);
+            let fb = build_pq_factor_base(&curve, &v);
+            let lookup = PqLookup::new(&curve, &fb, &v);
+            let mut rng_a = StdRng::seed_from_u64(0x5EED);
+            let mut rng_b = StdRng::seed_from_u64(0x5EED);
+            let mut found = 0;
+            for i in 0..attempts {
+                let a = per_call(&curve, &g, &q, &fb, &v, &mut rng_a, trials);
+                let b = hoisted(&curve, &g, &q, &fb, &lookup, &mut rng_b, trials);
+                assert_eq!(flat(&a), flat(&b), "{what}: attempt {i}");
+                found += usize::from(a.is_some());
+            }
+            assert_eq!(rng_a.gen::<u64>(), rng_b.gen::<u64>(), "{what}: rng state");
+            if what != "n3 xl" {
+                assert!(found > 0, "{what}: no relation found");
+            }
         }
     }
 
@@ -1604,7 +1755,7 @@ mod tests {
         // Brute-force log_G(Q).
         let mut bf = None;
         let mut acc = BinaryPoint::Infinity;
-        let n_u64 = n.to_u64_digits().get(0).copied().unwrap_or(1);
+        let n_u64 = n.to_u64_digits().first().copied().unwrap_or(1);
         for k in 1u64..=n_u64 {
             acc = point_add(&curve, &acc, &g);
             if acc == q {

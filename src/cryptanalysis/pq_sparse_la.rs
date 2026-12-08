@@ -57,6 +57,7 @@
 use crate::utils::mod_inverse;
 use num_bigint::BigUint;
 use num_traits::Zero;
+use std::collections::btree_map::Entry;
 use std::collections::BTreeMap;
 
 /// A sparse row: `entries[c]` is the (mod-`N`) coefficient of column `c`.
@@ -110,69 +111,133 @@ pub fn sparse_solve_mod_n(
     n: &BigUint,
 ) -> Option<BigUint> {
     let _ = n_cols; // present in API for documentation; the algorithm is row-driven and detects empty columns automatically.
-    // Drop trivial all-zero rows.
+                    // Drop trivial all-zero rows.
     rows.retain(|r| !r.entries.is_empty() || !r.rhs.is_zero());
+
+    // The per-column counts live in a `Vec` indexed by column and are
+    // kept current as entries appear and vanish, instead of a
+    // `BTreeMap` rebuilt over every active row at every pivot.
+    // Fill-in only copies a pivot row's columns into other rows, so no
+    // column outside the initial rows ever appears.  Callers number
+    // columns `0..n_cols`, but nothing enforces that: when the indices
+    // are far sparser than the entries, relabel each column by its rank
+    // among the columns present.  The map is monotone, so every
+    // "lowest column" tie-break and every row's entry order is
+    // unchanged, and back-substitution works on ranks throughout.
+    // The width saturates rather than wrapping for a column numbered
+    // `usize::MAX`: the old solver took any index, and a saturated
+    // width is far past the threshold, so such a system is relabelled.
+    let n_entries: usize = rows.iter().map(|r| r.entries.len()).sum();
+    let width = rows
+        .iter()
+        .filter_map(|r| r.entries.keys().next_back())
+        .max()
+        .map_or(0, |&c| c.saturating_add(1));
+    let (width, target_col) = if width > 2 * n_entries + 64 {
+        let mut present: Vec<usize> = rows
+            .iter()
+            .flat_map(|r| r.entries.keys().copied())
+            .collect();
+        present.sort_unstable();
+        present.dedup();
+        let rank = |c: usize| present.binary_search(&c).expect("column is present");
+        for r in rows.iter_mut() {
+            r.entries = std::mem::take(&mut r.entries)
+                .into_iter()
+                .map(|(c, v)| (rank(c), v))
+                .collect();
+        }
+        // An absent target is never a pivot, so it has no value, as before.
+        let target = present.binary_search(&target_col).unwrap_or(usize::MAX);
+        (present.len(), target)
+    } else {
+        (width, target_col)
+    };
+    let mut counts = vec![0usize; width];
+    for r in &rows {
+        for &c in r.entries.keys() {
+            counts[c] += 1;
+        }
+    }
 
     // Track the sequence of pivots so we can back-substitute.
     let mut pivot_cols: Vec<usize> = Vec::new();
     let mut pivot_rows: Vec<SparseRow> = Vec::new();
+    // `(degree, row index)` of every active row holding the pivot column.
+    let mut candidates: Vec<(usize, usize)> = Vec::new();
 
     while !rows.is_empty() {
-        // Count occurrences per column across active rows.
-        let mut counts: BTreeMap<usize, usize> = BTreeMap::new();
-        for r in &rows {
-            for &c in r.entries.keys() {
-                *counts.entry(c).or_insert(0) += 1;
-            }
-        }
-        if counts.is_empty() {
-            // No more active variables; remaining rows are all-zero
-            // (or RHS-only — inconsistent).
-            if rows.iter().any(|r| !r.rhs.is_zero()) {
-                return None; // inconsistent
-            }
-            break;
-        }
-
-        // Pick the column with the *fewest* active rows (Markowitz proxy).
-        let (pivot_col, _) = counts
-            .iter()
-            .min_by_key(|(_, &cnt)| cnt)
-            .map(|(c, n)| (*c, *n))
-            .expect("non-empty counts");
-
-        // Find a row containing pivot_col with an *invertible* coefficient.
-        let mut chosen_row_idx = None;
-        let mut chosen_inv = BigUint::zero();
-        // Prefer the row with the smallest degree (minimises fill-in).
-        let mut best_degree = usize::MAX;
-        for (i, r) in rows.iter().enumerate() {
-            if let Some(coef) = r.entries.get(&pivot_col) {
-                if let Some(inv) = mod_inverse(coef, n) {
-                    if r.degree() < best_degree {
-                        best_degree = r.degree();
-                        chosen_row_idx = Some(i);
-                        chosen_inv = inv;
-                    }
+        // Pick the column with the *fewest* active rows (Markowitz
+        // proxy), the lowest such column on ties.  A count of one is
+        // the least possible, so the first one found wins outright.
+        let mut pivot = None;
+        let mut best_count = usize::MAX;
+        for (c, &cnt) in counts.iter().enumerate() {
+            if cnt != 0 && cnt < best_count {
+                best_count = cnt;
+                pivot = Some(c);
+                if cnt == 1 {
+                    break;
                 }
             }
         }
-        let chosen_row_idx = match chosen_row_idx {
-            Some(i) => i,
+        let pivot_col = match pivot {
+            Some(c) => c,
+            None => {
+                // No more active variables; remaining rows are all-zero
+                // (or RHS-only — inconsistent).
+                if rows.iter().any(|r| !r.rhs.is_zero()) {
+                    return None; // inconsistent
+                }
+                break;
+            }
+        };
+
+        // Find a row containing pivot_col with an *invertible*
+        // coefficient, preferring the smallest degree (minimises
+        // fill-in) and then the lowest row index.  Visiting the rows in
+        // that order and stopping at the first unit chooses the same
+        // row as testing every row would, and inverts one coefficient
+        // instead of `best_count` of them: for prime `N` every nonzero
+        // is a unit, so the first candidate is always the one.
+        // Exactly `best_count` active rows hold the column, so the scan
+        // stops at the last of them.
+        candidates.clear();
+        for (i, r) in rows.iter().enumerate() {
+            if r.entries.contains_key(&pivot_col) {
+                candidates.push((r.degree(), i));
+                if candidates.len() == best_count {
+                    break;
+                }
+            }
+        }
+        debug_assert_eq!(candidates.len(), best_count);
+        candidates.sort_unstable();
+        let chosen = candidates
+            .iter()
+            .find_map(|&(_, i)| mod_inverse(&rows[i].entries[&pivot_col], n).map(|inv| (i, inv)));
+        let (chosen_row_idx, chosen_inv) = match chosen {
+            Some(found) => found,
             None => {
                 // No invertible pivot in this column — drop it from
                 // every row (gives up on solving it) and continue.
                 // For PQ where N is prime, every nonzero is invertible,
                 // so this branch is dead.
-                for r in rows.iter_mut() {
-                    r.entries.remove(&pivot_col);
+                for &(_, i) in &candidates {
+                    rows[i].entries.remove(&pivot_col);
                 }
+                counts[pivot_col] = 0;
                 continue;
             }
         };
 
         // Normalise the chosen row: multiply through by `chosen_inv`.
+        // `swap_remove` moves the last row into the chosen slot.
+        let last = rows.len() - 1;
         let mut pivot = rows.swap_remove(chosen_row_idx);
+        for &c in pivot.entries.keys() {
+            counts[c] -= 1;
+        }
         for v in pivot.entries.values_mut() {
             *v = (&*v * &chosen_inv) % n;
         }
@@ -181,27 +246,45 @@ pub fn sparse_solve_mod_n(
         // Sanity: pivot coefficient is now 1.
         debug_assert_eq!(pivot.entries.get(&pivot_col), Some(&BigUint::from(1u32)));
 
-        // Eliminate pivot_col from every remaining row.
-        for r in rows.iter_mut() {
+        // Eliminate pivot_col from every remaining row that holds it:
+        // the other candidates, each updated independently.
+        for &(_, i) in &candidates {
+            if i == chosen_row_idx {
+                continue;
+            }
+            let r = &mut rows[if i == last { chosen_row_idx } else { i }];
+            counts[pivot_col] -= 1;
             let coef = match r.entries.remove(&pivot_col) {
                 Some(c) if !c.is_zero() => c,
                 _ => continue,
             };
-            // r ← r − coef · pivot.
+            // r ← r − coef · pivot, updating each entry in place.
             for (&c, v) in &pivot.entries {
                 if c == pivot_col {
                     continue;
                 }
                 let term = (&coef * v) % n;
-                let cur = r.entries.remove(&c).unwrap_or_else(BigUint::zero);
-                let new_val = (&cur + n - &term) % n;
-                if !new_val.is_zero() {
-                    r.entries.insert(c, new_val);
+                match r.entries.entry(c) {
+                    Entry::Occupied(mut e) => {
+                        sub_mod_assign(e.get_mut(), &term, n);
+                        if e.get().is_zero() {
+                            e.remove();
+                            counts[c] -= 1;
+                        }
+                    }
+                    Entry::Vacant(e) => {
+                        // 0 − term: nonzero unless the term is.
+                        if !term.is_zero() {
+                            e.insert(n - &term);
+                            counts[c] += 1;
+                        }
+                    }
                 }
             }
             let rhs_term = (&coef * &pivot.rhs) % n;
-            r.rhs = (&r.rhs + n - &rhs_term) % n;
+            sub_mod_assign(&mut r.rhs, &rhs_term, n);
         }
+        debug_assert_eq!(counts[pivot_col], 0);
 
         pivot_cols.push(pivot_col);
         pivot_rows.push(pivot);
@@ -214,7 +297,10 @@ pub fn sparse_solve_mod_n(
     // were eliminated FROM later rows, so later pivots' rows may still
     // contain columns of earlier pivots — those need to be substituted
     // in.
-    let mut solution: BTreeMap<usize, BigUint> = BTreeMap::new();
+    // Free variables are temporarily set to zero to construct a particular
+    // solution. Returning a target requires the exact free-variable
+    // dependency check below: a particular value is not a unique value.
+    let mut solution: Vec<Option<BigUint>> = vec![None; width];
     for (i, &col) in pivot_cols.iter().enumerate().rev() {
         let row = &pivot_rows[i];
         let mut val = row.rhs.clone();
@@ -222,14 +308,76 @@ pub fn sparse_solve_mod_n(
             if c == col {
                 continue;
             }
-            let s = solution.get(&c).cloned().unwrap_or_else(BigUint::zero);
-            let term = (coef * &s) % n;
-            val = (&val + n - &term) % n;
+            if let Some(s) = &solution[c] {
+                let term = (coef * s) % n;
+                sub_mod_assign(&mut val, &term, n);
+            }
         }
-        solution.insert(col, val);
+        solution[col] = Some(val);
     }
 
-    solution.get(&target_col).cloned()
+    // A pivot target need not be uniquely determined. In the echelon
+    // equations, each pivot variable is rhs minus a linear combination of
+    // *later* pivot variables and free columns. Expand only the requested
+    // target in forward pivot order; earlier pivot columns never reappear
+    // in later pivot rows. The remaining map gives its EXACT coefficients
+    // on free columns modulo n. In particular, distinct dependency paths
+    // can cancel, so a boolean reachability check would reject valid
+    // determined targets. This pass costs up to the affected pivot-row
+    // support (and map updates), not zero: charge it in benchmarks.
+    let target_value = solution.get(target_col).cloned().flatten()?;
+    let mut pending = BTreeMap::new();
+    pending.insert(target_col, BigUint::from(1u32));
+    for (&pivot_col, row) in pivot_cols.iter().zip(pivot_rows.iter()) {
+        let Some(weight) = pending.remove(&pivot_col) else {
+            continue;
+        };
+        for (&col, coef) in &row.entries {
+            if col == pivot_col {
+                continue;
+            }
+            let term = (&weight * coef) % n;
+            if term.is_zero() {
+                continue;
+            }
+            match pending.entry(col) {
+                Entry::Occupied(mut e) => {
+                    sub_mod_assign(e.get_mut(), &term, n);
+                    if e.get().is_zero() {
+                        e.remove();
+                    }
+                }
+                Entry::Vacant(e) => {
+                    e.insert(n - &term);
+                }
+            }
+        }
+    }
+
+    // All later pivot variables were substituted; any surviving key
+    // represents a free variable with nonzero coefficient. The particular
+    // target value above is then not determined by the equations.
+    if pending.is_empty() {
+        Some(target_value)
+    } else {
+        None
+    }
+}
+
+/// `a ← (a + n − term) mod n` for `term < n`, the canonical residue of
+/// `a − term`.  A reduced `a` (the usual case: every value this module
+/// writes is reduced) needs one in-place subtraction and at most one
+/// addition, with no division and no new allocation; an unreduced `a`
+/// (a caller's row built from repeated columns) takes the division.
+fn sub_mod_assign(a: &mut BigUint, term: &BigUint, n: &BigUint) {
+    if *a < *n {
+        if *a < *term {
+            *a += n;
+        }
+        *a -= term;
+    } else {
+        *a = (&*a + n - term) % n;
+    }
 }
 
 // ── Tests ──────────────────────────────────────────────────────────
@@ -244,10 +392,7 @@ mod tests {
     #[test]
     fn solve_trivial_one_var() {
         let n = BigUint::from(11u32);
-        let row = SparseRow::from_entries(
-            vec![(0, BigUint::from(3u32))],
-            BigUint::from(7u32),
-        );
+        let row = SparseRow::from_entries(vec![(0, BigUint::from(3u32))], BigUint::from(7u32));
         let x = sparse_solve_mod_n(vec![row], 1, 0, &n);
         assert_eq!(x, Some(BigUint::from(6u32)));
     }
@@ -283,7 +428,7 @@ mod tests {
         // Build a 4×4 invertible system mod 17 with prescribed solution
         // (1, 2, 3, 4).
         let n = BigUint::from(17u32);
-        let true_sol = vec![
+        let true_sol = [
             BigUint::from(1u32),
             BigUint::from(2u32),
             BigUint::from(3u32),
@@ -343,10 +488,159 @@ mod tests {
         let r2 = SparseRow::from_entries(vec![(0, BigUint::one())], BigUint::from(5u32));
         // x = 3 AND x = 5 mod 7 is inconsistent.
         let sol = sparse_solve_mod_n(vec![r1, r2], 1, 0, &n);
-        assert!(sol.is_none() || sol == Some(BigUint::from(3u32)) || sol == Some(BigUint::from(5u32)));
-        // We accept either None or one of the rows' values; we just
-        // shouldn't get something wildly wrong.  (Our pivot-elim
-        // detects the inconsistency in the no-active-cols branch.)
+        assert_eq!(sol, None, "inconsistent equations must never return a target");
+    }
+
+    /// A single equation does not determine either target separately.
+    /// Previously choosing the unpivoted variable as zero returned Some(1)
+    /// for the pivot, incorrectly certifying a discrete logarithm.
+    #[test]
+    fn underdetermined_pivot_target_must_be_none() {
+        let n = BigUint::from(7u32);
+        let rows = vec![SparseRow::from_entries(
+            vec![(0, BigUint::one()), (1, BigUint::one())],
+            BigUint::one(),
+        )];
+        assert_eq!(sparse_solve_mod_n(rows.clone(), 2, 0, &n), None);
+        assert_eq!(sparse_solve_mod_n(rows, 2, 1, &n), None);
+    }
+
+    /// Reachability alone is insufficient: x+y+z=2 and y+z=1
+    /// uniquely determine x=1 despite leaving y and z free. Their
+    /// coefficients must cancel after exact symbolic back-substitution.
+    #[test]
+    fn exact_free_dependency_cancellation_keeps_unique_target() {
+        let n = BigUint::from(7u32);
+        let rows = vec![
+            SparseRow::from_entries(
+                vec![(0, BigUint::one()), (1, BigUint::one()), (2, BigUint::one())],
+                BigUint::from(2u32),
+            ),
+            SparseRow::from_entries(
+                vec![(1, BigUint::one()), (2, BigUint::one())],
+                BigUint::one(),
+            ),
+        ];
+        assert_eq!(
+            sparse_solve_mod_n(rows.clone(), 3, 0, &n),
+            Some(BigUint::one())
+        );
+        assert_eq!(sparse_solve_mod_n(rows.clone(), 3, 1, &n), None);
+        assert_eq!(sparse_solve_mod_n(rows, 3, 2, &n), None);
+    }
+
+    /// A completely separate singleton target must still be reported
+    /// even when the other component of the relation graph is deficient.
+    #[test]
+    fn singleton_target_determined_amid_free_component() {
+        let n = BigUint::from(7u32);
+        let rows = vec![
+            SparseRow::from_entries(vec![(0, BigUint::one())], BigUint::from(3u32)),
+            SparseRow::from_entries(
+                vec![(1, BigUint::one()), (2, BigUint::one())],
+                BigUint::from(2u32),
+            ),
+        ];
+        assert_eq!(
+            sparse_solve_mod_n(rows.clone(), 3, 0, &n),
+            Some(BigUint::from(3u32))
+        );
+        assert_eq!(sparse_solve_mod_n(rows, 3, 1, &n), None);
+    }
+
+    /// Compression of distant column IDs must retain the same target
+    /// uniqueness decision as a compact equation.
+    #[test]
+    fn distant_free_column_is_not_inadvertently_fixed_to_zero() {
+        let n = BigUint::from(7u32);
+        let distant = 10_000_000usize;
+        let rows = vec![SparseRow::from_entries(
+            vec![(0, BigUint::one()), (distant, BigUint::one())],
+            BigUint::one(),
+        )];
+        assert_eq!(sparse_solve_mod_n(rows.clone(), distant + 1, 0, &n), None);
+        assert_eq!(
+            sparse_solve_mod_n(rows, distant + 1, distant, &n),
+            None
+        );
+    }
+
+    /// Independent exhaustive F7 target oracle. Unlike the historical
+    /// sparse reference, this enumerates *all* solutions and admits a
+    /// target only when every solution assigns it the same value.
+    #[test]
+    fn target_uniqueness_matches_exhaustive_f7_oracle() {
+        use rand::rngs::StdRng;
+        use rand::{Rng, SeedableRng};
+        let mut rng = StdRng::seed_from_u64(0x71a9_3f0e);
+        let n = BigUint::from(7u32);
+        for case in 0..96usize {
+            let cols = 1 + case % 4;
+            let planted: Vec<u32> = (0..cols).map(|_| rng.gen_range(0..7)).collect();
+            let n_rows = rng.gen_range(0..=cols + 2);
+            let raw: Vec<(Vec<(usize, u32)>, u32)> = (0..n_rows)
+                .map(|_| {
+                    let entries = (0..rng.gen_range(0..=cols + 1))
+                        .map(|_| (rng.gen_range(0..cols), rng.gen_range(0..7u32)))
+                        .collect::<Vec<_>>();
+                    let rhs = if case % 2 == 0 {
+                        entries.iter().map(|&(j, a)| a * planted[j]).sum::<u32>() % 7
+                    } else {
+                        rng.gen_range(0..7u32)
+                    };
+                    (entries, rhs)
+                })
+                .collect();
+            let matrix: Vec<SparseRow> = raw
+                .iter()
+                .map(|(row, rhs)| {
+                    SparseRow::from_entries(
+                        row.iter().map(|&(j, a)| (j, BigUint::from(a))).collect(),
+                        BigUint::from(*rhs),
+                    )
+                })
+                .collect();
+            let mut unique = vec![None; cols];
+            let mut ambiguous = vec![false; cols];
+            let mut any = false;
+            let limit = 7usize.pow(cols as u32);
+            for mut packed in 0..limit {
+                let mut x = vec![0u32; cols];
+                for slot in &mut x {
+                    *slot = (packed % 7) as u32;
+                    packed /= 7;
+                }
+                if raw.iter().any(|(row, rhs)| {
+                    row.iter().map(|&(j, a)| a * x[j]).sum::<u32>() % 7 != *rhs
+                }) {
+                    continue;
+                }
+                if !any {
+                    any = true;
+                    for j in 0..cols {
+                        unique[j] = Some(x[j]);
+                    }
+                } else {
+                    for j in 0..cols {
+                        if unique[j] != Some(x[j]) {
+                            ambiguous[j] = true;
+                        }
+                    }
+                }
+            }
+            for col in 0..cols {
+                let expected = if any && !ambiguous[col] {
+                    unique[col].map(BigUint::from)
+                } else {
+                    None
+                };
+                let got = sparse_solve_mod_n(matrix.clone(), cols, col, &n);
+                assert_eq!(
+                    got, expected,
+                    "exhaustive F7 oracle case {case}, target {col}, rows {raw:?}"
+                );
+            }
+        }
     }
 
     /// **Composite modulus** with non-invertible pivot: ensure no panic.
@@ -359,5 +653,389 @@ mod tests {
         // pivot — returning None is acceptable.
         let _ = sparse_solve_mod_n(vec![r1], 1, 0, &n);
         // No panic = pass.
+    }
+
+    /// The solver as it was before the pivot search inverted only the
+    /// chosen row and the column counts moved into a `Vec`: every
+    /// candidate row inverted, counts rebuilt in a `BTreeMap` at every
+    /// pivot, entries updated by remove/insert. Retained as a particular-
+    /// solution oracle: its Some(value) does NOT prove uniqueness.
+    fn reference_sparse_solve(
+        mut rows: Vec<SparseRow>,
+        target_col: usize,
+        n: &BigUint,
+    ) -> Option<BigUint> {
+        rows.retain(|r| !r.entries.is_empty() || !r.rhs.is_zero());
+        let mut pivot_cols: Vec<usize> = Vec::new();
+        let mut pivot_rows: Vec<SparseRow> = Vec::new();
+        while !rows.is_empty() {
+            let mut counts: BTreeMap<usize, usize> = BTreeMap::new();
+            for r in &rows {
+                for &c in r.entries.keys() {
+                    *counts.entry(c).or_insert(0) += 1;
+                }
+            }
+            if counts.is_empty() {
+                if rows.iter().any(|r| !r.rhs.is_zero()) {
+                    return None;
+                }
+                break;
+            }
+            let (pivot_col, _) = counts
+                .iter()
+                .min_by_key(|(_, &cnt)| cnt)
+                .map(|(c, n)| (*c, *n))
+                .expect("non-empty counts");
+            let mut chosen_row_idx = None;
+            let mut chosen_inv = BigUint::zero();
+            let mut best_degree = usize::MAX;
+            for (i, r) in rows.iter().enumerate() {
+                if let Some(coef) = r.entries.get(&pivot_col) {
+                    if let Some(inv) = mod_inverse(coef, n) {
+                        if r.degree() < best_degree {
+                            best_degree = r.degree();
+                            chosen_row_idx = Some(i);
+                            chosen_inv = inv;
+                        }
+                    }
+                }
+            }
+            let chosen_row_idx = match chosen_row_idx {
+                Some(i) => i,
+                None => {
+                    for r in rows.iter_mut() {
+                        r.entries.remove(&pivot_col);
+                    }
+                    continue;
+                }
+            };
+            let mut pivot = rows.swap_remove(chosen_row_idx);
+            for v in pivot.entries.values_mut() {
+                *v = (&*v * &chosen_inv) % n;
+            }
+            pivot.rhs = (&pivot.rhs * &chosen_inv) % n;
+            for r in rows.iter_mut() {
+                let coef = match r.entries.remove(&pivot_col) {
+                    Some(c) if !c.is_zero() => c,
+                    _ => continue,
+                };
+                for (&c, v) in &pivot.entries {
+                    if c == pivot_col {
+                        continue;
+                    }
+                    let term = (&coef * v) % n;
+                    let cur = r.entries.remove(&c).unwrap_or_else(BigUint::zero);
+                    let new_val = (&cur + n - &term) % n;
+                    if !new_val.is_zero() {
+                        r.entries.insert(c, new_val);
+                    }
+                }
+                let rhs_term = (&coef * &pivot.rhs) % n;
+                r.rhs = (&r.rhs + n - &rhs_term) % n;
+            }
+            pivot_cols.push(pivot_col);
+            pivot_rows.push(pivot);
+        }
+        let mut solution: BTreeMap<usize, BigUint> = BTreeMap::new();
+        for (i, &col) in pivot_cols.iter().enumerate().rev() {
+            let row = &pivot_rows[i];
+            let mut val = row.rhs.clone();
+            for (&c, coef) in &row.entries {
+                if c == col {
+                    continue;
+                }
+                let s = solution.get(&c).cloned().unwrap_or_else(BigUint::zero);
+                let term = (coef * &s) % n;
+                val = (&val + n - &term) % n;
+            }
+            solution.insert(col, val);
+        }
+        solution.get(&target_col).cloned()
+    }
+
+    /// The case the pivot order exists for: over `Z/15` the lowest
+    /// min-count column's min-degree row has a non-unit coefficient
+    /// (3), so the pivot must fall to the next candidate by degree (a
+    /// unit, 2), and the second pivot again skips a non-unit (6).
+    /// Planted solution x = 7, y = 4.
+    #[test]
+    fn composite_modulus_skips_non_unit_min_degree_row() {
+        let n = BigUint::from(15u32);
+        let big = |v: u32| BigUint::from(v);
+        let rows = vec![
+            // 3x ≡ 6: degree 1, but 3 is not a unit mod 15.
+            SparseRow::from_entries(vec![(0, big(3))], big(6)),
+            // 2x + y ≡ 18 ≡ 3: degree 2, 2 is a unit.
+            SparseRow::from_entries(vec![(0, big(2)), (1, big(1))], big(3)),
+            // y ≡ 4.
+            SparseRow::from_entries(vec![(1, big(1))], big(4)),
+        ];
+        for (col, want) in [(0usize, 7u32), (1, 4)] {
+            let got = sparse_solve_mod_n(rows.clone(), 2, col, &n);
+            assert_eq!(got, Some(big(want)), "column {col}");
+            assert_eq!(got, reference_sparse_solve(rows.clone(), col, &n));
+        }
+    }
+
+    /// Columns numbered up to `usize::MAX`, which the old solver took
+    /// like any other.  The width (highest column plus one) must
+    /// saturate rather than wrap to zero and index an empty count
+    /// table (or trip the overflow check), so these systems take the
+    /// relabelled path.  `3x ≡ 7 (mod 11)` gives x = 6 at column
+    /// `usize::MAX`; beside it, `x₀ + x ≡ 8` gives x₀ = 2, both at
+    /// that column and one below it (where the width is exact).
+    #[test]
+    fn solves_columns_numbered_up_to_usize_max() {
+        let n = BigUint::from(11u32);
+        let big = |v: u32| BigUint::from(v);
+        let top = usize::MAX;
+        let single = vec![SparseRow::from_entries(vec![(top, big(3))], big(7))];
+        for (col, want) in [(top, Some(big(6))), (0, None)] {
+            let got = sparse_solve_mod_n(single.clone(), 1, col, &n);
+            assert_eq!(got, want, "single row, target {col}");
+            assert_eq!(got, reference_sparse_solve(single.clone(), col, &n));
+        }
+        for high in [top, top - 1] {
+            let rows = vec![
+                SparseRow::from_entries(vec![(high, big(3))], big(7)),
+                SparseRow::from_entries(vec![(0, big(1)), (high, big(1))], big(8)),
+            ];
+            for (col, want) in [(high, Some(big(6))), (0, Some(big(2))), (1, None)] {
+                let got = sparse_solve_mod_n(rows.clone(), 2, col, &n);
+                assert_eq!(got, want, "highest column {high}, target {col}");
+                assert_eq!(got, reference_sparse_solve(rows.clone(), col, &n));
+            }
+        }
+    }
+
+    /// Random systems over prime and composite moduli must return either
+    /// the historical particular value or None for an ambiguous target.
+    /// including columns absent from the system.  The inputs cover
+    /// non-unit coefficients (composite `N`, so the first candidates
+    /// are often skipped and whole columns dropped), unreduced entries
+    /// and right-hand sides, repeated columns merged by
+    /// `from_entries`, under- and over-determined systems, planted
+    /// (consistent) and random right-hand sides, and column numbers far
+    /// sparser than the entries (the relabelled path).
+    #[test]
+    fn agrees_with_reference_solver_on_random_systems() {
+        use rand::rngs::StdRng;
+        use rand::{Rng, SeedableRng};
+        let moduli: Vec<BigUint> = vec![
+            BigUint::from(11u32),
+            BigUint::from(15u32),
+            BigUint::from(36u32),
+            BigUint::from(1u32 << 12),
+            BigUint::from(1_000_003u32),
+            BigUint::from(6u64 * ((1u64 << 61) - 1)),
+            (BigUint::one() << 127u32) - 1u32,
+        ];
+        let mut rng = StdRng::seed_from_u64(0x5eed_5a1a);
+        let mut solved = 0usize;
+        for case in 0..600 {
+            let n = &moduli[case % moduli.len()];
+            let n_cols = rng.gen_range(1..=14usize);
+            let n_rows = rng.gen_range(n_cols.saturating_sub(2).max(1)..=n_cols + 4);
+            // Every other case spreads the columns far apart.
+            let stride = if case % 2 == 0 { 1 } else { 1_000_003usize };
+            // Three cases in four plant a solution, so most columns
+            // have a value to agree on.
+            let planted = case % 4 != 3;
+            let rand_big = |rng: &mut StdRng| {
+                let v = BigUint::from(rng.gen::<u128>());
+                // Mostly reduced, sometimes up to 3n (unreduced), sometimes small.
+                match rng.gen_range(0..8) {
+                    0 => v % (n * 3u32),
+                    1 => BigUint::from(rng.gen_range(0u32..8)),
+                    _ => v % n,
+                }
+            };
+            let x: Vec<BigUint> = (0..n_cols).map(|_| rand_big(&mut rng)).collect();
+            let rows: Vec<SparseRow> = (0..n_rows)
+                .map(|_| {
+                    let weight = if rng.gen_range(0..16) == 0 {
+                        0
+                    } else {
+                        rng.gen_range(1..=4usize)
+                    };
+                    let entries: Vec<(usize, BigUint)> = (0..weight)
+                        .map(|_| (rng.gen_range(0..n_cols), rand_big(&mut rng)))
+                        .collect();
+                    let rhs = if planted {
+                        entries
+                            .iter()
+                            .fold(BigUint::zero(), |acc, (c, a)| acc + a * &x[*c])
+                            % n
+                    } else {
+                        rand_big(&mut rng)
+                    };
+                    let entries = entries.into_iter().map(|(c, a)| (c * stride, a)).collect();
+                    SparseRow::from_entries(entries, rhs)
+                })
+                .collect();
+            for col in 0..=n_cols {
+                let target = col * stride;
+                let got = sparse_solve_mod_n(rows.clone(), n_cols, target, n);
+                let want = reference_sparse_solve(rows.clone(), target, n);
+                assert!(
+                    got.is_none() || got == want,
+                    "case {case}, column {target}, n = {n}: got {got:?}, reference {want:?}"
+                );
+                solved += usize::from(got.is_some());
+            }
+        }
+        // The comparison is only as good as the answers it compares.
+        assert!(solved > 1000, "only {solved} solved columns");
+    }
+
+    /// Rows built directly, not through `from_entries`, can hold
+    /// explicit zeros and nonzero multiples of `N` (both ≡ 0, and a
+    /// zero pivot-column coefficient is removed without eliminating),
+    /// and right-hand sides of the same kind.  Nothing on the PQ path
+    /// builds such rows, but every returned value must match
+    /// the historical reference, while ambiguous values can be rejected,
+    /// over the small moduli where they are common.  `N = 1` is left out: there the pivot is never 1
+    /// and the solver's own debug assertion fires, as it always did.
+    #[test]
+    fn agrees_with_reference_on_explicit_zeros_and_multiples_of_n() {
+        use rand::rngs::StdRng;
+        use rand::{Rng, SeedableRng};
+        let moduli = [2u32, 4, 6, 15, 97].map(BigUint::from);
+        let mut rng = StdRng::seed_from_u64(0x5eed_2e20);
+        let mut solved = 0usize;
+        for case in 0..500 {
+            let n = &moduli[case % moduli.len()];
+            let n_cols = rng.gen_range(1..=10usize);
+            // 0, a nonzero multiple of n, or a small value (often unreduced).
+            let value = |rng: &mut StdRng| match rng.gen_range(0..4) {
+                0 => BigUint::zero(),
+                1 => n * rng.gen_range(1u32..4),
+                _ => BigUint::from(rng.gen_range(1u32..300)),
+            };
+            // Three cases in four plant a solution (the right-hand side
+            // left unreduced), so most columns have a value to agree on.
+            let planted = case % 4 != 3;
+            let x: Vec<BigUint> = (0..n_cols).map(|_| value(&mut rng)).collect();
+            let rows: Vec<SparseRow> = (0..rng.gen_range(1..=n_cols + 3))
+                .map(|_| {
+                    let mut row = SparseRow::zero();
+                    for _ in 0..rng.gen_range(0..=4) {
+                        let c = rng.gen_range(0..n_cols);
+                        row.entries.insert(c, value(&mut rng));
+                    }
+                    row.rhs = if planted {
+                        row.entries.iter().map(|(&c, a)| a * &x[c]).sum()
+                    } else {
+                        value(&mut rng)
+                    };
+                    row
+                })
+                .collect();
+            for col in 0..=n_cols {
+                let got = sparse_solve_mod_n(rows.clone(), n_cols, col, n);
+                let want = reference_sparse_solve(rows.clone(), col, n);
+                assert!(
+                    got.is_none() || got == want,
+                    "case {case}, column {col}, n = {n}: got {got:?}, reference {want:?}"
+                );
+                solved += usize::from(got.is_some());
+            }
+        }
+        assert!(solved > 200, "only {solved} solved columns");
+    }
+
+    /// Systems of the perfbench shape at a few hundred columns (weight-3
+    /// rows, one in eight heavier), where elimination runs long enough
+    /// and fills in enough that a single missed count update would pick
+    /// a different pivot or stop the candidate scan early, must not disagree
+    /// with the reference on a returned value (ambiguous targets may be None).
+    /// Each system is then
+    /// solved again with one more row, `x_top ≡ 5`, whose column sits
+    /// one below and exactly at the relabelling threshold
+    /// (`2 · entries + 64`), so the same rows take the direct and the
+    /// relabelled path.  `N = 1` (every value ≡ 0, every coefficient
+    /// a "unit" with inverse 0) trips the solver's own debug assertion
+    /// that the pivot is 1, so it is compared only where that is
+    /// compiled out.
+    #[test]
+    fn agrees_with_reference_at_scale_and_at_the_relabel_threshold() {
+        use rand::rngs::StdRng;
+        use rand::{Rng, SeedableRng};
+        let mut moduli: Vec<BigUint> = vec![
+            (BigUint::one() << 127u32) - 1u32,
+            BigUint::from(6u64 * ((1u64 << 61) - 1)),
+            BigUint::from(15u32),
+            BigUint::from(1u32 << 12),
+        ];
+        if !cfg!(debug_assertions) {
+            moduli.push(BigUint::one());
+        }
+        let mut rng = StdRng::seed_from_u64(0x5eed_a11e);
+        let mut solved = 0usize;
+        for case in 0..20 {
+            let n = &moduli[case % moduli.len()];
+            // Values are reduced, except mod 1, where they would all vanish.
+            let value = |rng: &mut StdRng| {
+                let v = BigUint::from(rng.gen::<u128>());
+                if n.is_one() {
+                    v % 1000u32
+                } else {
+                    v % n
+                }
+            };
+            let cols = rng.gen_range(48..=160usize);
+            let n_rows = rng.gen_range(cols - 16..=cols + 24);
+            let x: Vec<BigUint> = (0..cols).map(|_| value(&mut rng)).collect();
+            let rows: Vec<SparseRow> = (0..n_rows)
+                .map(|_| {
+                    let weight = if rng.gen_range(0..8) == 0 {
+                        rng.gen_range(5..=12usize)
+                    } else {
+                        3
+                    };
+                    let entries: Vec<(usize, BigUint)> = (0..weight)
+                        .map(|_| (rng.gen_range(0..cols), value(&mut rng)))
+                        .collect();
+                    let rhs = entries
+                        .iter()
+                        .fold(BigUint::zero(), |acc, (c, a)| acc + a * &x[*c])
+                        % n;
+                    SparseRow::from_entries(entries, rhs)
+                })
+                .collect();
+            let mut targets: Vec<usize> = (0..5).map(|_| rng.gen_range(0..cols)).collect();
+            targets.extend([0, cols - 1, cols]);
+            for &t in &targets {
+                let got = sparse_solve_mod_n(rows.clone(), cols, t, n);
+                let want = reference_sparse_solve(rows.clone(), t, n);
+                assert!(
+                    got.is_none() || got == want,
+                    "case {case}, column {t}, n = {n}: got {got:?}, reference {want:?}"
+                );
+                solved += usize::from(got.is_some());
+            }
+            let entries = rows.iter().map(SparseRow::degree).sum::<usize>() + 1;
+            let threshold = 2 * entries + 64;
+            for top in [threshold - 1, threshold] {
+                let mut with_top = rows.clone();
+                with_top.push(SparseRow::from_entries(
+                    vec![(top, BigUint::one())],
+                    BigUint::from(5u32),
+                ));
+                for t in [top, 0, targets[0]] {
+                    let got = sparse_solve_mod_n(with_top.clone(), top + 1, t, n);
+                    let want = reference_sparse_solve(with_top.clone(), t, n);
+                    assert!(
+                    got.is_none() || got == want,
+                    "case {case}, top {top}, column {t}, n = {n}: got {got:?}, reference {want:?}"
+                );
+                    solved += usize::from(got.is_some());
+                }
+            }
+        }
+        // The old reference counted arbitrary free-variable-zero pivot
+        // values as solved. The source-bound run 45119409456 retained
+        // only 53 genuinely determined columns in this frozen cohort.
+        assert!(solved > 40, "only {solved} determined columns");
     }
 }

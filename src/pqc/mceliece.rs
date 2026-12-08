@@ -8,26 +8,26 @@
 //! # Construction
 //!
 //!   - Pick a binary Goppa code C with parameters (n, k, t):
-//!       n: code length
-//!       k = n − m·t: dimension     (m = log₂(field size))
-//!       t: error-correction capability
+//!     n: code length
+//!     k = n − m·t: dimension     (m = log₂(field size))
+//!     t: error-correction capability
 //!     The code is defined by a *support* L ⊂ GF(2^m) of n distinct elements
 //!     and an irreducible *Goppa polynomial* g(x) ∈ GF(2^m)[x] of degree t.
 //!
 //!   - Public key:   G' = S · G · P, where
-//!       G:  k×n generator matrix in systematic form for C
-//!       S:  random invertible k×k binary matrix  (the "scrambler")
-//!       P:  random n×n permutation matrix        (the "permuter")
+//!     G:  k×n generator matrix in systematic form for C
+//!     S:  random invertible k×k binary matrix  (the "scrambler")
+//!     P:  random n×n permutation matrix        (the "permuter")
 //!     The transformation hides the algebraic structure of the Goppa code.
 //!
 //!   - Encrypt(m, G'):
-//!       Pick e ∈ GF(2)^n with Hamming weight exactly t
-//!       c = m·G' + e
+//!     Pick e ∈ GF(2)^n with Hamming weight exactly t
+//!     c = m·G' + e
 //!
 //!   - Decrypt(c, S, L, g, P):
-//!       c' = c · P⁻¹            (still has weight-t error)
-//!       Patterson-decode c' over Goppa(L, g) → m·S
-//!       m   = (m·S) · S⁻¹
+//!     c' = c · P⁻¹            (still has weight-t error)
+//!     Patterson-decode c' over Goppa(L, g) → m·S
+//!     m   = (m·S) · S⁻¹
 //!
 //! # This implementation
 //! Educational toy parameters: m = 6, n = 32, t = 3, k = 14.  These are
@@ -37,6 +37,7 @@
 //! schoolbook O(n²) and the decoder uses a generic Frobenius-based square
 //! root.  For production, use the `classic-mceliece-rust` crate.
 
+use super::strassen::{self, Ring};
 use crate::utils::random::random_bytes_vec;
 use rand::Rng;
 
@@ -64,6 +65,12 @@ const GF_PRIM: u32 = 0b100_0011; // x^6 + x + 1, primitive over GF(2)
 pub struct GfTables {
     exp: Vec<u32>, // length 2*(field_size-1) = 126
     log: Vec<u32>, // length field_size = 64; log[0] is unused (sentinel)
+}
+
+impl Default for GfTables {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl GfTables {
@@ -249,7 +256,7 @@ fn poly_inv_mod(a: &Poly, m: &Poly, gf: &GfTables) -> Poly {
 /// In a field of order 2^{mt}, squaring is a bijection and its inverse is
 /// the (2^{mt-1})-th power.
 fn poly_sqrt_mod_g(v: &Poly, g: &Poly, gf: &GfTables) -> Poly {
-    let t = (g.len() - 1) as usize;
+    let t = g.len() - 1;
     let mut r = poly_mod(v, g, gf);
     for _ in 0..(M * t - 1) {
         r = poly_square(&r, gf);
@@ -394,22 +401,34 @@ fn mat_identity(n: usize) -> BinMat {
     m
 }
 
-fn mat_mul(a: &BinMat, b: &BinMat) -> BinMat {
-    let r = a.len();
-    let inner = b.len();
-    let c = b[0].len();
-    assert_eq!(a[0].len(), inner);
-    let mut out = mat_zeros(r, c);
-    for i in 0..r {
-        for j in 0..c {
-            let mut sum: u8 = 0;
-            for k in 0..inner {
-                sum ^= a[i][k] & b[k][j];
-            }
-            out[i][j] = sum;
-        }
+/// GF(2) with entries stored as 0/1 bytes, for [`super::strassen`].
+/// `SKIP_ZERO` is off: the scrambler `S` is secret, and the previous loop
+/// had no data-dependent branch. `CUTOFF` is `usize::MAX`: the schoolbook
+/// loop vectorises to byte-wise AND/XOR, and Strassen took longer at 7 of
+/// the 9 sizes from 36 to 512 (up to 5.2× at cutoff 32, the other two at
+/// parity within noise; bench.record `20261125T0508Z-pqc-strassen`), so
+/// this field never recurses.
+struct Gf2;
+impl Ring for Gf2 {
+    type Elt = u8;
+    const ZERO: u8 = 0;
+    const SKIP_ZERO: bool = false;
+    const CUTOFF: usize = usize::MAX;
+    fn add(a: u8, b: u8) -> u8 {
+        a ^ b
     }
-    out
+    fn sub(a: u8, b: u8) -> u8 {
+        a ^ b
+    }
+    fn mul(a: u8, b: u8) -> u8 {
+        a & b
+    }
+}
+
+/// Shared schoolbook loop (see `Gf2::CUTOFF` for why no Strassen here).
+fn mat_mul(a: &BinMat, b: &BinMat) -> BinMat {
+    assert_eq!(a[0].len(), b.len());
+    strassen::mul::<Gf2>(a, b)
 }
 
 /// Solve in place: row-reduce `m` (rows × n with rows ≤ n) and track an
@@ -418,7 +437,7 @@ fn mat_mul(a: &BinMat, b: &BinMat) -> BinMat {
 fn invert_binary(m: &BinMat) -> Option<BinMat> {
     let n = m.len();
     assert_eq!(m[0].len(), n);
-    let mut a: BinMat = m.iter().map(|r| r.clone()).collect();
+    let mut a: BinMat = m.to_vec();
     let mut inv = mat_identity(n);
     for i in 0..n {
         if a[i][i] == 0 {
@@ -454,7 +473,7 @@ fn invert_binary(m: &BinMat) -> Option<BinMat> {
 fn systematic_form(h: &BinMat) -> Option<(BinMat, Vec<usize>)> {
     let mt = h.len();
     let n = h[0].len();
-    let mut a: BinMat = h.iter().map(|r| r.clone()).collect();
+    let mut a: BinMat = h.to_vec();
     let mut perm: Vec<usize> = (0..n).collect();
 
     for i in 0..mt {
@@ -511,7 +530,7 @@ fn generator_from_systematic(h_sys: &BinMat) -> BinMat {
 /// Strategy: random monic poly of degree t, reject if it has a root in
 /// GF(2^m).  For t ≤ 3 this is equivalent to irreducibility.
 fn random_irreducible_poly(t: usize, gf: &GfTables) -> Poly {
-    assert!(t >= 1 && t <= 3, "this implementation supports t ≤ 3");
+    assert!((1..=3).contains(&t), "this implementation supports t ≤ 3");
     let mut rng = rand::rngs::OsRng;
     loop {
         let mut g: Poly = vec![0u32; t + 1];
@@ -627,7 +646,7 @@ pub struct McElieceePublicKey {
 /// All four secret components — `s_inv`, `support`, `g_poly`, `perm` —
 /// are zeroized on drop.  Knowing any of them defeats the cryptosystem,
 /// so they are all treated as secret material.
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct McEliecePrivateKey {
     /// k×k inverse of the scrambler S.
     pub s_inv: BinMat,
@@ -641,22 +660,21 @@ pub struct McEliecePrivateKey {
     pub gf: GfTables,
 }
 
+impl std::fmt::Debug for McEliecePrivateKey {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("McEliecePrivateKey")
+            .field("secret", &"[REDACTED]")
+            .finish_non_exhaustive()
+    }
+}
+
 impl Drop for McEliecePrivateKey {
     fn drop(&mut self) {
-        for row in self.s_inv.iter_mut() {
-            for b in row.iter_mut() {
-                *b = 0;
-            }
-        }
-        for s in self.support.iter_mut() {
-            *s = 0;
-        }
-        for c in self.g_poly.iter_mut() {
-            *c = 0;
-        }
-        for p in self.perm.iter_mut() {
-            *p = 0;
-        }
+        use zeroize::Zeroize;
+        self.s_inv.zeroize();
+        self.support.zeroize();
+        self.g_poly.zeroize();
+        self.perm.zeroize();
     }
 }
 
@@ -776,6 +794,17 @@ pub fn mceliece_decrypt(ct: &[u8], sk: &McEliecePrivateKey) -> Option<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn strassen_matches_schoolbook_gf2() {
+        strassen::tests::assert_strassen_matches_naive::<Gf2>(|x| (x & 1) as u8);
+    }
+
+    #[test]
+    #[ignore = "timing report; run with --release --ignored --nocapture"]
+    fn strassen_crossover_gf2() {
+        strassen::tests::crossover_report::<Gf2>("GF(2) bytes", |x| (x & 1) as u8);
+    }
 
     // ── Field arithmetic ─────────────────────────────────────────────────────
 

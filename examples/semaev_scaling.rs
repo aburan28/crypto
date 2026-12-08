@@ -36,10 +36,6 @@ use std::time::Instant;
 // tabulated polynomial really is irreducible — trusting a remembered
 // table would put the whole ladder on an unverified footing.
 
-fn poly_deg(a: u64) -> i32 {
-    63 - a.leading_zeros() as i32
-}
-
 fn poly_mulmod(mut a: u64, mut b: u64, f: u64, n: u32) -> u64 {
     let mut r = 0u64;
     while b != 0 {
@@ -55,24 +51,18 @@ fn poly_mulmod(mut a: u64, mut b: u64, f: u64, n: u32) -> u64 {
     r
 }
 
-fn poly_gcd(mut a: u64, mut b: u64) -> u64 {
-    while b != 0 {
-        let db = poly_deg(b);
-        while a != 0 && poly_deg(a) >= db {
-            a ^= b << (poly_deg(a) - db);
-        }
-        std::mem::swap(&mut a, &mut b);
-    }
-    a
+fn poly_gcd(a: u64, b: u64) -> u64 {
+    // GF(2)[x] gcd of single-word polynomials (shared implementation).
+    crypto_lib::gcd::gf2::gcd_word(a, b)
 }
 
 fn prime_factors(mut n: u32) -> Vec<u32> {
     let mut out = Vec::new();
     let mut p = 2;
     while p * p <= n {
-        if n % p == 0 {
+        if n.is_multiple_of(p) {
             out.push(p);
-            while n % p == 0 {
+            while n.is_multiple_of(p) {
                 n /= p;
             }
         }
@@ -135,8 +125,7 @@ fn decomposes(x_r: &F2mElement, l: u32, n: u32, irr: &IrreduciblePoly) -> bool {
     for a in 0..span as usize {
         for b in a..span as usize {
             for c in b..span as usize {
-                let (e1, e2, e3) =
-                    elementary_symmetric_3(&base[a], &base[b], &base[c], irr);
+                let (e1, e2, e3) = elementary_symmetric_3(&base[a], &base[b], &base[c], irr);
                 if symmetrised_s4_eval(&e1, &e2, &e3, x_r, irr).is_zero() {
                     return true;
                 }
@@ -156,7 +145,15 @@ fn main() {
     for &(n, _, low) in LADDER {
         let f = irr_bits(low, n);
         let ok = is_irreducible(f, n);
-        println!("    n = {n:<3} {:<24} {}", format!("{low:?}"), if ok { "irreducible" } else { "REDUCIBLE — unusable" });
+        println!(
+            "    n = {n:<3} {:<24} {}",
+            format!("{low:?}"),
+            if ok {
+                "irreducible"
+            } else {
+                "REDUCIBLE — unusable"
+            }
+        );
         assert!(ok, "modulus for n = {n} is not irreducible");
     }
 

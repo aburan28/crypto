@@ -9,6 +9,10 @@
 //!   window   : k smallest x-values                    -> generic membership h
 //!   pullback : {x : x^2 in T}, |T| = k/2               -> even h = prod (x^2 - t)
 //!
+//! Set `SEMAEV_SPLIT_DOMAIN=1` to use the native finite-domain lex basis
+//! implementation for the same S4 and membership sets. This path refuses
+//! grids above 200,000 entries or interpolation sets above 256 points.
+//!
 //! Reports F4's `solving_degree` / `degree_reached` / matrix size for each,
 //! plus a correctness check of S4 against the group law.
 //!
@@ -16,7 +20,7 @@
 //! near-empty ideal (see the G30-004 status note). This is an instrument
 //! exercise on the real object, not a degree-of-regularity result.
 
-use crypto_lib::cryptanalysis::f4_fp::{f4, normalise, Ordering, Poly, F4Options};
+use crypto_lib::cryptanalysis::f4_fp::{f4, normalise, F4Options, Ordering, Poly};
 use std::collections::HashMap;
 use std::time::Duration;
 
@@ -159,7 +163,11 @@ fn eadd(p: u64, a: u64, l: (u64, u64), r: (u64, u64)) -> Option<(u64, u64)> {
         if (y1 + y2) % p == 0 {
             return None;
         }
-        mulmod(mulmod(3, mulmod(x1, x1, p), p) + a, modinv(2 * y1 % p, p), p)
+        mulmod(
+            mulmod(3, mulmod(x1, x1, p), p) + a,
+            modinv(2 * y1 % p, p),
+            p,
+        )
     } else {
         mulmod((y2 + p - y1) % p, modinv((x2 + p - x1) % p, p), p)
     };
@@ -169,20 +177,8 @@ fn eadd(p: u64, a: u64, l: (u64, u64), r: (u64, u64)) -> Option<(u64, u64)> {
 }
 
 fn modinv(a: u64, p: u64) -> u64 {
-    let mut t = 0i64;
-    let mut newt = 1i64;
-    let mut r = p as i64;
-    let mut newr = (a % p) as i64;
-    while newr != 0 {
-        let q = r / newr;
-        let tmp = t - q * newt;
-        t = newt;
-        newt = tmp;
-        let tmp2 = r - q * newr;
-        r = newr;
-        newr = tmp2;
-    }
-    ((t % p as i64 + p as i64) % p as i64) as u64
+    // Unchecked as before: 0 when a is not a unit (also for a = 0).
+    crypto_lib::gcd::int::inv_mod_u64(a, p).unwrap_or(0)
 }
 
 fn curve_points(p: u64, a: u64, b: u64) -> Vec<(u64, u64)> {
@@ -236,8 +232,12 @@ fn main() {
                 if ux[i].0 == ux[j].0 || ux[j].0 == ux[k].0 {
                     continue;
                 }
-                let Some(s12) = eadd(p, a, ux[i], ux[j]) else { continue };
-                let Some(s123) = eadd(p, a, s12, ux[k]) else { continue };
+                let Some(s12) = eadd(p, a, ux[i], ux[j]) else {
+                    continue;
+                };
+                let Some(s123) = eadd(p, a, s12, ux[k]) else {
+                    continue;
+                };
                 let p4 = (s123.0, (p - s123.1) % p);
                 if p4.0 == ux[i].0 || p4.0 == ux[j].0 || p4.0 == ux[k].0 {
                     continue;
@@ -266,7 +266,8 @@ fn main() {
         v
     };
 
-    let ks: Vec<usize> = std::env::args().skip(1)
+    let ks: Vec<usize> = std::env::args()
+        .skip(1)
         .filter_map(|a| a.parse().ok())
         .collect();
     let ks = if ks.is_empty() { vec![6usize, 8] } else { ks };
@@ -286,13 +287,13 @@ fn main() {
         let px: Vec<u64> = (0..p).filter(|x| t.contains(&mulmod(*x, *x, p))).collect();
         // decomposable target from the window base (real points only)
         let wpts: Vec<(u64, u64)> = wx.iter().filter_map(|x| by_x.get(x).copied()).collect();
-        let mut target = None;
+        let mut _target = None;
         'outer: for i in 0..wpts.len() {
             for j in 0..wpts.len() {
                 for l in 0..wpts.len() {
                     if let Some(s12) = eadd(p, a, wpts[i], wpts[j]) {
                         if let Some(s123) = eadd(p, a, s12, wpts[l]) {
-                            target = Some(s123.0);
+                            _target = Some(s123.0);
                             break 'outer;
                         }
                     }
@@ -317,10 +318,30 @@ fn main() {
                 }
             }
             let xq = ft.unwrap_or(set[0]);
-            let mut polys = vec![to_poly(&s4(p, a, b, &bvar(0), &bvar(1), &bvar(2), &bconst(xq)), p)];
+            let mut polys = vec![to_poly(
+                &s4(p, a, b, &bvar(0), &bvar(1), &bvar(2), &bconst(xq)),
+                p,
+            )];
             for i in 0..3 {
                 polys.push(to_poly(&membership(set, p, i), p));
             }
+            if std::env::var_os("SEMAEV_SPLIT_DOMAIN").is_some() {
+                let start = std::time::Instant::now();
+                match crypto_lib::cryptanalysis::f4_fp::split_domain::basis(
+                    &polys[0],
+                    &[set.clone(), set.clone(), set.clone()],
+                    p,
+                ) {
+                    Ok((basis, points)) => println!(
+                        "k={k:2} {name:9} split-domain points={points} basis={} ms={:.1}",
+                        basis.len(),
+                        start.elapsed().as_secs_f64() * 1000.0
+                    ),
+                    Err(error) => eprintln!("k={k} {name} split-domain: {error}"),
+                }
+                continue;
+            }
+            let opts = F4Options::new(Ordering::Grevlex, 40).with_budget(Duration::from_secs(120));
             if let Ok(dir) = std::env::var("IC_GB_DUMP") {
                 let path = format!("{dir}/k{k}-{name}.msolve");
                 dump_msolve(&path, p, &polys);
@@ -343,6 +364,34 @@ fn main() {
                 rep.pairs_above_bound,
                 rep.timed_out
             );
+        }
+    }
+}
+
+#[cfg(test)]
+mod split_domain_tests {
+    use super::*;
+    use crypto_lib::cryptanalysis::f4_fp::{reduce, split_domain};
+
+    #[test]
+    fn semaev_s4_split_domain_matches_f4() {
+        let p = 101;
+        let roots = vec![0, 1, 2];
+        let polynomial = to_poly(&s4(p, 1, 1, &bvar(0), &bvar(1), &bvar(2), &bconst(7)), p);
+        let domains = vec![roots.clone(); 3];
+        let (basis, _) = split_domain::basis(&polynomial, &domains, p).unwrap();
+        let mut generators = vec![normalise(&polynomial, p, Ordering::Lex)];
+        for variable in 0..3 {
+            let equation = to_poly(&membership(&roots, p, variable), p);
+            generators.push(normalise(&equation, p, Ordering::Lex));
+        }
+        let report = f4(&generators, 3, p, &F4Options::new(Ordering::Lex, 40));
+        assert!(!report.timed_out && report.pairs_above_bound == 0);
+        for polynomial in &basis {
+            assert!(reduce(polynomial, &report.basis, p, Ordering::Lex).is_empty());
+        }
+        for polynomial in &report.basis {
+            assert!(reduce(polynomial, &basis, p, Ordering::Lex).is_empty());
         }
     }
 }

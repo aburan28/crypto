@@ -1,0 +1,14 @@
+{
+  "action": "check the per-step argument (subset + equal rank => equal span; forward rows depend only on the predecessor span) and separately the global backstop (trace new-LM check + final staircase = Bezout number => G is a GB, unique reduced basis); name the uncovered case (dim F[x]/I < Bezout with LMs following the trace, or rank above r_cert on a non-specialised step) and demand a shadow arm hashing the reduced basis per residual, since a solution-set chain is blind on residuals with no F_p root",
+  "created": "2026-12-04T00:11:47Z",
+  "evidence": [
+    "research/extension_ic_graph_20261115/leads-20261118/nagao-nof4/dev/REDTEAM.md"
+  ],
+  "kind": "lesson",
+  "schema": "crypto.lesson/v1",
+  "scope": [
+    "red-team"
+  ],
+  "trigger": "reviewing an exactness claim for pruning F4 trace-replay rows certified on K replays with a per-step rank check",
+  "why": "nagao-nof4 README argued only 'rank cannot rise under specialisation' + Schwartz-Zippel, which needs generic matrices and independent points; neither holds for consecutive stream residuals at p=1009"
+}

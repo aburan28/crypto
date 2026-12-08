@@ -1,0 +1,3 @@
+# Strict production point-coordinate encoding
+
+[pcc:unverified] qualify-v4-a passes the independent four-model fixture stage but the native decoder rejects the first finite decimal point string; ten successful identity rows remain in the failed raw archive. Production decode intentionally requires canonical lower-case 0x strings. The new administrative copier changes only each finite point's literal radix, preserves null identity, all scalars/model parameters/point values and original decimal fixture, and writes a separate hex fixture. Python does no curve/group/scalar arithmetic. Same readonly Rust1e65 binary, no rebuild or predicate change. New v5 gate checks the full v4 manifest before the added converter/wrapper pins. New qualifier has not run.
