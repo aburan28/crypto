@@ -2,7 +2,7 @@
 
 - **Status:** `investigating`
 - **Kind:** implementation gap; incomplete cost measurement; empirical bottleneck, not a proved query lower bound `[pcc:unverified]`
-- **Affected work:** [five-column protocol](../research/m61_dickson_m5_20261204/PROTOCOL.md), [compact-chain protocol](../research/m61_dickson_m5_residue_chain_20261207/PROTOCOL.md) and [result](../research/m61_dickson_m5_residue_chain_20261207/RESULTS.md), [selector-SAT protocol](../research/m61_dickson_m5_sat_20261208/PROTOCOL.md) and [G0 result](../research/m61_dickson_m5_sat_20261208/RESULTS.md); related [broader low-degree cost problem](ic-low-degree-complete-cost-and-scaling.md)
+- **Affected work:** [five-column protocol](../research/m61_dickson_m5_20261204/PROTOCOL.md), [compact-chain protocol](../research/m61_dickson_m5_residue_chain_20261207/PROTOCOL.md) and [result](../research/m61_dickson_m5_residue_chain_20261207/RESULTS.md), [selector-SAT protocol](../research/m61_dickson_m5_sat_20261208/PROTOCOL.md), [G0 result](../research/m61_dickson_m5_sat_20261208/RESULTS.md), and [CNF-only B16 protocol](../research/m61_dickson_m5_cnf_b16_20261208/PROTOCOL.md); related [broader low-degree cost problem](ic-low-degree-complete-cost-and-scaling.md)
 - **Next action owner:** E40 prime-field index-calculus study
 - **Last updated:** 2026-12-08
 
@@ -34,7 +34,7 @@ The first two conditions qualify a candidate relation oracle. They do not by the
 
 ## Next discriminating step
 
-- **Action or proof obligation:** Freeze a separate CNF-only successor rather than relaxing the failed mixed-rendering protocol. Reuse the exact typed circuit, generator, public B16 targets, CaDiCaL ordinary CNF and CryptoMiniSat ordinary CNF; remove only the rejected native-XOR arm. The solver input remains limited to `(p,B,R)` and the public base, with no planted indices/signs, discrete logs, pair tables, half tables or truth labels.
+- **Action or proof obligation:** The separate [CNF-only successor](../research/m61_dickson_m5_cnf_b16_20261208/PROTOCOL.md) is frozen prospectively in draft PR #7272 rather than relaxing the failed mixed-rendering protocol. Reuse the exact typed circuit, generator, public B16 targets, CaDiCaL ordinary CNF and CryptoMiniSat ordinary CNF; remove only the rejected native-XOR arm. The solver input remains limited to `(p,B,R)` and the public base, with no planted indices/signs, discrete logs, pair tables, half tables or truth labels.
 - **Inputs and controls:** Treat the completed B8 ordinary-CNF rows as inherited controls and regenerate them only for deterministic hash comparison, not solver reruns. Test p8191/B16 planted and absent with both CNF backends, full model replay, a checked CaDiCaL negative proof, the isolated 4,032-assignment truth grader, and unchanged malformed-input/mutation controls.
 - **Execution limits and stop condition:** Commit the successor protocol and fail-closed runner before any B16 formula or solver call. Retain one thread, 2 GiB address space, 2 GiB formula/proof cap and 120-second wall per child. Preserve the first outcome without retry, branching changes, preprocessing changes, cap increases or parameter tuning.
 - **Outcomes and next actions:** If either ordinary-CNF backend times out, refuses memory, fails proof/model checking or disagrees with exact truth at B16, close this selector-SAT representation at that rung. If both complete, compare conflicts, decisions and propagations with the transparent 4,032-assignment frontier before deciding whether a separately frozen held field-width control is justified. A finite completion alone does not establish near-linear query work or an ECDLP exponent.
@@ -49,3 +49,5 @@ A planned step is not a completed experiment. Apply the repository's execution a
 2026-12-08: The compact quotient-residue-chain successor reduced B16 input degree and term count but both calls crossed the frozen matrix-entry cap. That registered implementation is closed negatively; the complete-query blocker remains open and moves to an exact SAT/Boolean selector experiment.
 
 2026-12-08: The registered selector-SAT panel stopped at G0 because the required CryptoMiniSat CNF-XOR absent row timed out under the frozen cap. Both ordinary-CNF backends completed both B8 controls, so the mixed-rendering protocol is closed while a separately frozen CNF-only B16 discriminator remains open.
+
+2026-12-08: Draft PR #7272 opened the prospective ordinary-CNF-only B16 protocol and dedicated runner mode. At the source-freeze boundary, zero B16 formulas and zero B16 solver calls had occurred; an executable receipt remained required before launch.
