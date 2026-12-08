@@ -20,6 +20,11 @@ cmp "$build_dir/weighted.out" weighted.expected
 c++ -std=c++17 -O3 -Wall -Wextra -Werror triple_pencils.cpp -o "$build_dir/triple_pencils"
 "$build_dir/triple_pencils" < pencils.tsv > "$build_dir/pencils.out"
 cmp "$build_dir/pencils.out" pencils.expected
+"$build_dir/triple_pencils" anchors < pencils.tsv > "$build_dir/anchor_pairs.out"
+cmp "$build_dir/anchor_pairs.out" anchor_pairs.expected
+c++ -std=c++17 -O3 -Wall -Wextra -Werror cross_class_rank.cpp -o "$build_dir/cross_class_rank"
+"$build_dir/cross_class_rank" < cross_class.tsv > "$build_dir/cross_class.out"
+cmp "$build_dir/cross_class.out" cross_class.expected
 ```
 
 The lift mode enumerates toy targets and their group orders for validation.
@@ -67,3 +72,21 @@ anchored pencil lines, subgroup lines overall, fully anchored lines
 overall, subgroup collision pairs, and fully anchored lines belonging
 to a subgroup collision class. Anchors are O and the first floor(√r)
 multiples of G, fixed before the target queries.
+
+The anchors mode uses the same seeds and panel. After the initial four
+columns, its output gives the number of ordered point pairs tested,
+coincident pencil images, cases with zero, one or two bounded solutions,
+total ordered geometric solutions, distinct subgroup line pairs, and
+distinct subgroup pairs with an anchor on each line. The last two
+columns deduplicate line pairs within each calibration. The verifier
+uses its existing prime-field root table to solve the quadratic and
+enumerates the two full pencils only for the reference check.
+
+The shared-rank replay adds the first existing fibers for subgroup
+orders 113 and 109. It uses marking seed 20261208 and control seed
+20261211. Its targets exclude the fixed anchor set. After the initial
+four columns it gives eligible triples, nontrivial product classes,
+relation rows, carried targets, shared auxiliary rank, shared target
+recoveries, recoveries from each sum alone, the two sums of control
+auxiliary ranks and control recoveries, and the minimum and maximum
+control recoveries. Each control sum contains 20 matched trials.

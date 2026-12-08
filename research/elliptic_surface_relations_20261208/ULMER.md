@@ -238,6 +238,65 @@ fixed-sum census had 70 such triples across 21 targets. The census and
 the companion selector leave subgroup splitting and anchor coverage
 as separate costs. No solver timing was measured.
 
+### Companion selection through two prescribed points
+
+To reuse particular factor-base points, require the first line through
+P and its opposite-ratio companion through R. Take rational bases
+(f₀,f₁) and (g₀,g₁) for the two pencils. Write f=s f₀+t f₁. The
+equation g(X+T) f(X)+g(X) f(X+T)=0 is a four-by-two system over F_p
+in the coefficients of g. Its entries are linear in s,t. Thus each
+two-by-two minor is a homogeneous quadratic in s,t. If any minor
+is nonzero, solve that quadratic on the projective line and check
+the other rows. This gives at most two candidate line pairs for
+the prescribed P,R. Split and subgroup checks follow selection.
+
+The ratio labeling is injective on each pencil through a rational
+curve point. Two distinct lines in that pencil with equal ratios
+would span the two-dimensional evaluation space of the exceptional
+pencil through C. This would force the curve point to equal C,
+which lies off the curve. If every minor vanishes identically,
+all p+1 source lines have a unique companion in the other pencil.
+This can occur only when P and R are on the one extra line in the
+exceptional class. Each pencil contains the exceptional pencil's ratio
+from its line through C. Coincidence under ratio negation then forces
+both pencils also to contain the extra line with the opposite ratio.
+
+The selector matched direct pencil enumeration for all 38,624
+ordered subgroup-point pairs over the 32 calibrations. The counts
+were 19,036 with no solution, 110 with one, and 19,478 with two.
+No coincident pencils occurred. There were six distinct opposite-ratio
+pairs with both triples in H, counting each pair once per calibration.
+Only one admitted a prescribed anchor on each line. The replay grades
+splits with a complete toy incidence table and supplies no cost advantage.
+
+### Shared rank across sums and product classes
+
+Give each subgroup factor-base point one log column shared across
+all target sums. For each sum Q, subtract a reference row from
+the other rows for Q. The resulting rows constrain the auxiliary logs
+alone. Reduce the reference row against the combined auxiliary row
+space. Its target is uniquely determined exactly when the residual
+auxiliary coefficients are zero.
+
+On ten synthetic fibers with four active calibrations each, the
+census grouped 1,970,928 eligible triples by coordinate sum and raw
+product. It retained 7,069 rows in 3,209 nontrivial collision classes.
+These rows carried 1,118 target instances. Shared rank determined
+1,052 of them. Using only rows at each target's own sum determined
+13. Every recovered scalar was verified by multiplication on the
+curve. The targets and anchors are selected from an enumerated toy
+subgroup. The census does not model the cost of obtaining the factor
+base or the targets.
+
+Twenty controls per calibration sampled unrestricted fixed-sum triples,
+preserving the observed row count per target, the number of anchored
+entries, and the number of distinct unknown entries in each row.
+The controls averaged 1,051.9 identified target instances and total
+auxiliary rank 1,282.8 across the panel, against rank 1,284 for the
+product-selected rows. The collision construction gives links across
+classes and sums. The matched census leaves an end-to-end advantage
+over ordinary relation selection unestablished.
+
 No result here compares an ECDLP solver with a generic square-root
 baseline. The remaining obligation is to obtain independent scalar
 constraints or a different correspondence that preserves the subgroup
