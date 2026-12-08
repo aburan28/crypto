@@ -21,6 +21,9 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Instant;
 
+#[path = "tensor_multiplier_synth/joint_full_adder.rs"]
+mod joint_full_adder;
+
 const CANDIDATE_SCHEMA: &str = "isogeny-labs/btms1-candidate/v1";
 const BINARY_FACTORIZATION_PANEL_SCHEMA: &str = "isogeny-labs/btms1-binary-factorization-panel/v1";
 const CARRY_ALIAS_AUDIT_SCHEMA: &str = "isogeny-labs/btms1-carry-alias-audit/v1";
@@ -2489,10 +2492,11 @@ fn push_gate(slots: &mut Vec<Gate>, op: GateOp, inputs: Vec<Source>) -> Source {
     Source::Gate { slot }
 }
 
-fn registered_control_with_rewrite_sites(
+fn registered_control_with_all_rewrite_sites(
     operand_bits: usize,
     factor_sites: &BTreeSet<(usize, usize)>,
     sum_outer_operations: &BTreeMap<(usize, usize), GateOp>,
+    joint_full_adder: Option<&joint_full_adder::JfaGadget>,
 ) -> Result<(Candidate, Vec<CarryCell>), String> {
     let slot_limit = gate_slots(operand_bits)?;
     if factor_sites
@@ -2511,6 +2515,17 @@ fn registered_control_with_rewrite_sites(
         })
     {
         return Err("binary-factor role rewrite site or operation".to_owned());
+    }
+    if let Some(gadget) = joint_full_adder {
+        if operand_bits < 3
+            || factor_sites.contains(&(1, 1))
+            || sum_outer_operations.contains_key(&(1, 1))
+        {
+            return Err("joint full-adder rewrite site conflict".to_owned());
+        }
+        gadget
+            .validate()
+            .map_err(|error| format!("joint full-adder: {error}"))?;
     }
     let left = (0..operand_bits)
         .map(|index| Source::Input { index })
@@ -2536,6 +2551,7 @@ fn registered_control_with_rewrite_sites(
     let mut carry_cells = Vec::with_capacity(operand_bits.saturating_mul(operand_bits - 1));
     let mut applied_factor_sites = 0usize;
     let mut applied_sum_rewrites = 0usize;
+    let mut applied_joint_full_adders = 0usize;
     for row in 1..operand_bits {
         let mut carry = Source::False;
         for column in 0..operand_bits {
@@ -2548,33 +2564,50 @@ fn registered_control_with_rewrite_sites(
                 partial.clone(),
                 incoming_carry.clone(),
             ];
-            let sum = if let Some(&outer_operation) = sum_outer_operations.get(&(row, column)) {
-                applied_sum_rewrites += 1;
-                let inner = push_gate(
+            let joint = (row == 1 && column == 1)
+                .then_some(joint_full_adder)
+                .flatten();
+            let (sum, next_carry, factorized) = if let Some(gadget) = joint {
+                applied_joint_full_adders += 1;
+                let (sum, carry) = joint_full_adder::emit_gadget(
                     &mut slots,
-                    GateOp::Xor2,
-                    vec![partial.clone(), incoming_carry.clone()],
-                );
-                push_gate(
-                    &mut slots,
-                    outer_operation,
-                    vec![accumulated_input.clone(), inner],
-                )
+                    gadget,
+                    accumulated_input.clone(),
+                    partial.clone(),
+                    incoming_carry.clone(),
+                )?;
+                (sum, carry, false)
             } else {
-                push_gate(&mut slots, GateOp::Xor3, inputs.clone())
+                let sum = if let Some(&outer_operation) = sum_outer_operations.get(&(row, column)) {
+                    applied_sum_rewrites += 1;
+                    let inner = push_gate(
+                        &mut slots,
+                        GateOp::Xor2,
+                        vec![partial.clone(), incoming_carry.clone()],
+                    );
+                    push_gate(
+                        &mut slots,
+                        outer_operation,
+                        vec![accumulated_input.clone(), inner],
+                    )
+                } else {
+                    push_gate(&mut slots, GateOp::Xor3, inputs.clone())
+                };
+                let factorized = factor_sites.contains(&(row, column));
+                let carry = if factorized {
+                    applied_factor_sites += 1;
+                    let either = push_gate(
+                        &mut slots,
+                        GateOp::Or2,
+                        vec![accumulated_input.clone(), incoming_carry.clone()],
+                    );
+                    push_gate(&mut slots, GateOp::And2, vec![partial.clone(), either])
+                } else {
+                    push_gate(&mut slots, GateOp::Maj3, inputs)
+                };
+                (sum, carry, factorized)
             };
-            let factorized = factor_sites.contains(&(row, column));
-            carry = if factorized {
-                applied_factor_sites += 1;
-                let either = push_gate(
-                    &mut slots,
-                    GateOp::Or2,
-                    vec![accumulated_input.clone(), incoming_carry.clone()],
-                );
-                push_gate(&mut slots, GateOp::And2, vec![partial.clone(), either])
-            } else {
-                push_gate(&mut slots, GateOp::Maj3, inputs)
-            };
+            carry = next_carry;
             carry_cells.push(CarryCell {
                 row,
                 column,
@@ -2592,6 +2625,9 @@ fn registered_control_with_rewrite_sites(
     }
     if applied_sum_rewrites != sum_outer_operations.len() {
         return Err("binary-factor role rewrite was not applied".to_owned());
+    }
+    if applied_joint_full_adders != usize::from(joint_full_adder.is_some()) {
+        return Err("joint full-adder rewrite was not applied".to_owned());
     }
     if slots.len() > slot_limit {
         return Err("registered control exceeds BTMS1 slot cap".to_owned());
@@ -2619,6 +2655,32 @@ fn registered_control_with_rewrite_sites(
     candidate.shared_order = eliminate_best_of(&graph, Heuristic::MinFill, 64).order;
     candidate.validate()?;
     Ok((candidate, carry_cells))
+}
+
+fn registered_control_with_rewrite_sites(
+    operand_bits: usize,
+    factor_sites: &BTreeSet<(usize, usize)>,
+    sum_outer_operations: &BTreeMap<(usize, usize), GateOp>,
+) -> Result<(Candidate, Vec<CarryCell>), String> {
+    registered_control_with_all_rewrite_sites(
+        operand_bits,
+        factor_sites,
+        sum_outer_operations,
+        None,
+    )
+}
+
+fn registered_joint_full_adder_control(
+    operand_bits: usize,
+    gadget: &joint_full_adder::JfaGadget,
+) -> Result<Candidate, String> {
+    registered_control_with_all_rewrite_sites(
+        operand_bits,
+        &BTreeSet::new(),
+        &BTreeMap::new(),
+        Some(gadget),
+    )
+    .map(|(candidate, _)| candidate)
 }
 
 fn registered_control_with_factor_sites(
@@ -8157,7 +8219,7 @@ fn command_high_carry_audit(arguments: &[String]) -> AppResult<()> {
 }
 
 fn usage() -> &'static str {
-    "usage:\n  tensor-multiplier-synth initial <w>\n  tensor-multiplier-synth control <w> <out-dir>\n  tensor-multiplier-synth emit <w> <k> <initial|comma-samples> <out-dir>\n  tensor-multiplier-synth decode <w> <k> <initial|comma-samples> <model> <candidate.json>\n  tensor-multiplier-synth proof-control <formula.cnf> <proof.drat> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth enumerate-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth verify-resume-prefix <w> <k> <prior-dir> <SEEDS.json> <report.json>\n  tensor-multiplier-synth resume-enumeration <w> <k> <prior-dir> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth solve-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth replay <candidate.json> <strict-report.json>\n  tensor-multiplier-synth normalize <candidate.json> <normalized.json> <report.json>\n  tensor-multiplier-synth carry-alias-audit <w> <out-dir>\n  tensor-multiplier-synth high-carry-audit <w> <out-dir>\n  tensor-multiplier-synth binary-factorization-panel <out-dir>\n  tensor-multiplier-synth binary-factor-role-transfer-audit <w> <out-dir>\n  tensor-multiplier-synth payload-relocation-rescue <out-dir>\n  tensor-multiplier-synth payload-suffix-two-relocation-rescue <out-dir>"
+    "usage:\n  tensor-multiplier-synth initial <w>\n  tensor-multiplier-synth control <w> <out-dir>\n  tensor-multiplier-synth emit <w> <k> <initial|comma-samples> <out-dir>\n  tensor-multiplier-synth decode <w> <k> <initial|comma-samples> <model> <candidate.json>\n  tensor-multiplier-synth proof-control <formula.cnf> <proof.drat> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth enumerate-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth verify-resume-prefix <w> <k> <prior-dir> <SEEDS.json> <report.json>\n  tensor-multiplier-synth resume-enumeration <w> <k> <prior-dir> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth solve-cell <w> <k> <SEEDS.json> <toolchain-dir> <out-dir> <source-commit>\n  tensor-multiplier-synth replay <candidate.json> <strict-report.json>\n  tensor-multiplier-synth normalize <candidate.json> <normalized.json> <report.json>\n  tensor-multiplier-synth carry-alias-audit <w> <out-dir>\n  tensor-multiplier-synth high-carry-audit <w> <out-dir>\n  tensor-multiplier-synth binary-factorization-panel <out-dir>\n  tensor-multiplier-synth binary-factor-role-transfer-audit <w> <out-dir>\n  tensor-multiplier-synth payload-relocation-rescue <out-dir>\n  tensor-multiplier-synth payload-suffix-two-relocation-rescue <out-dir>\n  tensor-multiplier-synth joint-full-adder-rank-rewrite <toolchain-dir> <out-dir>"
 }
 
 fn run() -> AppResult<()> {
@@ -8191,6 +8253,9 @@ fn run() -> AppResult<()> {
         }
         Some("payload-suffix-two-relocation-rescue") if arguments.len() == 3 => {
             command_payload_suffix_two_relocation_rescue(&arguments)
+        }
+        Some("joint-full-adder-rank-rewrite") if arguments.len() == 4 => {
+            joint_full_adder::command(&arguments)
         }
         _ => Err(app_error(usage())),
     }

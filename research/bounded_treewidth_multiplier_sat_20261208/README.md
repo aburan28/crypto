@@ -18,10 +18,12 @@ schedule search then exhausts all 27,889 unique moves. None of 22,551
 structurally eligible orders meets the payload ceiling; the closest reaches
 5,823 bits versus 4,680. A complete 16,381-order distance-two suffix census
 then finds eight non-rank survivors, but every one has exact best-balanced
-rank 3 against the unchanged ceiling of 2. The next outcome-free protocol
-targets the one local topology omitted by the earlier panel: a SAT+DRAT and
-independent-native census of full-adder DAGs whose sum and carry share
-intermediates. Larger-width scaling and family behavior remain unclaimed.
+rank 3 against the unchanged ceiling of 2. The next frozen protocol and its
+source-only implementation target the one local topology omitted by the
+earlier panel: a SAT+DRAT and independent-native census of full-adder DAGs
+whose sum and carry share intermediates. The registered command has not been
+invoked, so no census count, candidate score or verdict exists. Larger-width
+scaling and family behavior remain unclaimed.
 `[pcc:unverified]`
 
 This study tests SAT as a one-time **representation synthesizer** for the
@@ -135,6 +137,10 @@ Files:
   — outcome-free exhaustive `K<=5` shared two-output full-adder census with
   SAT+DRAT completeness, an independent native canonical enumeration, and
   unchanged w3/w4 structural, exact-resource and separator-rank gates.
+- [`binary_factor_role_transfer/joint_full_adder_rank_rewrite/IMPLEMENTATION.md`](binary_factor_role_transfer/joint_full_adder_rank_rewrite/IMPLEMENTATION.md)
+  — source-only strict CNF/native census, semantic gadget insertion,
+  deterministic two-stage scoring and Git artifact contract; the complete
+  command has not been invoked.
 - [`SEEDS.json`](SEEDS.json) — pre-outcome deterministic stream custody.
 - [`toolchain/`](toolchain/) — pre-call source/build receipt, exact solver and
   proof-checker executables, hashes, rebuild script and licenses.
