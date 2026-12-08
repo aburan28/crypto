@@ -23,6 +23,7 @@
 use std::process::ExitCode;
 
 use num_bigint::BigUint;
+use num_traits::Zero;
 use serde::Deserialize;
 
 const SCHEMA: &str = "lmfdb-catalog-verifier/v1";
