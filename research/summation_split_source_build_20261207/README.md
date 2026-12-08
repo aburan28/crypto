@@ -37,3 +37,52 @@ status. It requires the pinned commit to exist in the local repository and
 uses only a newly created build directory. Dependencies are not downloaded;
 the cached registry inputs and Rust toolchain must be independently verified
 for a full supply-chain reproduction. [pcc:unverified]
+
+The first capped attempt reached `crypto_lib` but exited 101 because
+`tools/generalized-rootfinder/src/solver.rs` referenced the missing sibling
+`field.rs`. Its [log](attempt1-build.log) and
+[exit status](attempt1-exit-status.txt) are retained. The export procedure now
+includes the complete tracked `tools/generalized-rootfinder/src` directory
+from the same commit. The literal-reference discovery helper did not descend
+into newly extracted auxiliary Rust files. The failed build's compiled
+dependencies can be reused in the existing scratch directory after restoring
+that directory from the pinned commit; a clean reproduction uses the amended
+script. [pcc:unverified]
+
+The second attempt restored the nested module and reached a later library
+input, `forward-dual.json`, which is referenced through a multiline
+`concat!(env!("CARGO_MANIFEST_DIR"), ...)` and was not found by the literal
+relative-path scan. The compiler also aborted at the 4 GiB virtual-memory
+limit. Its [log](attempt2-build.log) and
+[exit status](attempt2-exit-status.txt) are retained. The export now includes
+that tracked input from the same commit. A third attempt uses a 6 GiB
+per-process virtual-memory cap, one low-priority job, and the same 900-second
+timeout; the first two attempts used 4 GiB. This is a build attempt, not a
+performance measurement. [pcc:unverified]
+
+The third attempt included the missing tracked input but the compiler again
+aborted on allocation at the 6 GiB virtual-memory cap. Its
+[log](attempt3-build.log) and [exit status](attempt3-exit-status.txt) are
+retained. A fourth attempt raises the per-process virtual-memory cap to 8 GiB,
+retaining the single low-priority job and 900-second timeout. The host reported
+16 GiB available memory immediately before this decision; the limit bounds
+virtual address space, not actual resident memory. [pcc:unverified]
+
+The fourth attempt also aborted on compiler allocation at the 8 GiB
+virtual-memory cap; its [log](attempt4-build.log),
+[exit status](attempt4-exit-status.txt) and
+[resource summary](attempt4-resources.txt) are retained. The peak resident
+set was 6,896,704 KiB. The host reported 16 GiB available after the compiler
+exited. A fifth attempt permits 10 GiB of virtual address space, retains one
+low-priority job and the 900-second timeout, and will be monitored for impact
+on the shared host. [pcc:unverified]
+
+The fifth release attempt also exceeded its 10 GiB virtual-memory cap; its
+[log](attempt5-build.log), [status](attempt5-exit-status.txt) and
+[resource summary](attempt5-resources.txt) are retained. Peak resident memory
+was 8,884,368 KiB. To seek correctness-only source evidence without raising
+the cap, a sixth attempt reuses the same source and dependencies but invokes
+`cargo rustc --lib --release --no-default-features -- -C opt-level=0`, keeping
+one low-priority job, 10 GiB virtual-memory cap and 900-second timeout. This
+changes optimization of the root library and cannot reproduce or establish
+production performance. [pcc:unverified]
