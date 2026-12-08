@@ -240,3 +240,19 @@ degree 4, but exact work rises from 6,482 to 6,484 and live gates from 21 to
 Verdict: **REGRESSION_STOP**. The rewrite is exact but not a tensor-cost
 improvement. Widths four and five remained unopened. Full evidence and the
 visual report are in `high_carry_factorization/`. `[pcc:unverified]`
+
+## Global binary-factorization discovery
+
+The 163-network canonical panel exhausted all declared XOR3 associations and
+two binary-MAJ topology classes under the four-slot budget. Every network is
+exact and remains at strict width 8. Nineteen X-only candidates improve exact
+work; no binary-MAJ candidate does.
+
+The unique best is `X0=BC_A`, which associates partial and incoming carry
+before the accumulated bit at the first live ternary sum. It lowers exact table
+operations from 6,482 to 6,268 (3.30145%) at unchanged lower bound 6, 87 edges
+and degree 4, while adding one live gate.
+
+Verdict: **BETTER_DISCOVERY**. The complete repeat and independent replay pass,
+but widths four and five remain unopened. Full evidence is in
+`binary_factorization_panel/`. `[pcc:unverified]`

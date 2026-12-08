@@ -3,8 +3,10 @@
 Status: one-bit controls and the 16-model width-two enumeration are complete.
 Semantic normalization disproves model 14's apparent width advantage. The
 seven-gate carry alias does not recur at width three, and the exact guarded
-high-carry factorization adds two operations at equal width. Larger-width
-scaling remains blocked and unclaimed.
+high-carry factorization adds two operations at equal width. A global binary
+panel now finds one exact XOR association that reduces width-three table work
+from 6,482 to 6,268 at unchanged width. Larger-width scaling remains blocked
+and unclaimed.
 
 This study tests SAT as a one-time **representation synthesizer** for the
 Boolean multiplier inside prime-field tensor index calculus.  It does not use
@@ -34,6 +36,10 @@ less exact table work at the same width, but exact whole-function aliasing finds
 no corresponding width-three gate. No family, scaling, index-calculus or
 performance claim exists. The separate final-column factorization is exact but
 scores worse at width three, so the tested local carry-rewrite lane is closed.
+The 163-network binary panel finds 19 finite operation improvements; the unique
+best associates partial and incoming carry first and saves 3.30145%. No tested
+binary-MAJ template improves. This is a finite discovery only; width four is
+still unopened.
 `[pcc:unverified]`
 
 Files:
@@ -67,6 +73,9 @@ Files:
   attempt-1 runner remains retired.
 - [`binary_factorization_panel/REPAIR1_PRECALL.json`](binary_factorization_panel/REPAIR1_PRECALL.json)
   — new repair source/runner binding and frozen `repair1-first`/repeat calls.
+- [`binary_factorization_panel/RESULTS.md`](binary_factorization_panel/RESULTS.md)
+  — reproducible 163-network panel result, unique XOR-association winner and
+  held-out promotion boundary.
 - [`SEEDS.json`](SEEDS.json) — pre-outcome deterministic stream custody.
 - [`toolchain/`](toolchain/) — pre-call source/build receipt, exact solver and
   proof-checker executables, hashes, rebuild script and licenses.
