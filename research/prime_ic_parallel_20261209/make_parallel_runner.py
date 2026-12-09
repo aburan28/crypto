@@ -359,6 +359,8 @@ fn main() {
     let build: usize = std::env::args().nth(6).map(|s| s.parse().unwrap()).unwrap_or(1);
     let inc: bool = std::env::args().nth(7).map(|s| s == "inc").unwrap_or(false);
     let need_ovr: Option<usize> = std::env::args().nth(8).map(|s| s.parse().unwrap());
+    let base_seed: u64 = std::env::args().nth(9).map(|s| s.parse().unwrap())
+        .unwrap_or_else(|| seed ^ 0x64);
     let curve = find_prime_order_curve(p, p - 3, 1, 4096).expect("prime-order curve");
     let mut x = 1u64;
     let g = loop { if let Some(pt) = curve.lift_x(x) { break pt; } x += 1; };
@@ -367,7 +369,7 @@ fn main() {
     let q = curve.scalar_mul(truth, g).expect("target");
     let cold = Instant::now();
     let t = Instant::now();
-    let (base, _fixture_logs, _anchor_points) = build_anchor_base(&curve, g, A, B, seed ^ 0x64);
+    let (base, _fixture_logs, _anchor_points) = build_anchor_base(&curve, g, A, B, base_seed);
     let fb_ms = t.elapsed().as_secs_f64() * 1000.0;
     let graphs: Vec<PairGraph> = if build <= 1 {
         vec![build_pair_graph(&curve, &base, Membership::Hash, false, false)]
