@@ -405,13 +405,38 @@ pub fn build_split_system_with_membership(
     x_r: u64,
     fb: &[u64],
 ) -> Result<SplitSystemFp, String> {
+    build_split_system_with_auxiliary_membership(plan, a, b, p, x_r, fb, None)
+}
+
+/// As [`build_split_system_with_membership`], with an optional membership
+/// constraint on the auxiliary abscissae.
+///
+/// `aux_fb` is a **restriction, not an equivalent system**: a decomposition
+/// whose intermediate partial sum has an abscissa outside `aux_fb` is lost.
+/// The gate reports how many verified decompositions each variant returns, so
+/// the loss is measured rather than assumed.
+pub fn build_split_system_with_auxiliary_membership(
+    plan: &[usize],
+    a: u64,
+    b: u64,
+    p: u64,
+    x_r: u64,
+    fb: &[u64],
+    aux_fb: Option<&[u64]>,
+) -> Result<SplitSystemFp, String> {
     let base = build_split_system(plan, a, b, p, x_r, &[])?;
     let m = base.m;
     let n_vars = base.n_vars;
-    let mut slices = Vec::with_capacity(m);
+    let mut slices = Vec::with_capacity(n_vars);
     for i in 0..m {
         let f = membership_polynomial(fb, n_vars, i, p);
         slices.push(to_poly(&f, p, Ordering::Grevlex));
+    }
+    if let Some(aux) = aux_fb {
+        for k in m..n_vars {
+            let f = membership_polynomial(aux, n_vars, k, p);
+            slices.push(to_poly(&f, p, Ordering::Grevlex));
+        }
     }
     Ok(SplitSystemFp {
         plan: base.plan,
@@ -1327,6 +1352,69 @@ mod tests {
                     predicted
                 );
             }
+        }
+    }
+
+    #[test]
+    fn auxiliary_membership_trades_solutions_for_cost() {
+        // The split chain's cost is dominated by the auxiliary abscissa ranging
+        // over all of F_p.  Constraining it to a finite set should cut the
+        // cost, and the price is the decompositions whose intermediate partial
+        // sum falls outside that set.  Both sides are measured here.
+        use crate::cryptanalysis::dreg_forecast::semi_regular_degree_field;
+        use crate::cryptanalysis::ffd_fp::{first_fall_profile, null_control};
+        let p = 1009u64;
+        let c = curve(p);
+        let mut rng = SplitMix64(0xA0B1);
+        let mut fb: Vec<u64> = Vec::new();
+        while fb.len() < 8 {
+            let x = rng.below(p);
+            if !c.lifts(x).is_empty() && !fb.contains(&x) {
+                fb.push(x);
+            }
+        }
+        let mut aux: Vec<u64> = Vec::new();
+        while aux.len() < 16 {
+            let x = rng.below(p);
+            if !c.lifts(x).is_empty() && !aux.contains(&x) {
+                aux.push(x);
+            }
+        }
+        let x_r = fb[0];
+        let cases: Vec<(&str, Vec<usize>, Option<&[u64]>)> = vec![
+            ("unsplit", vec![3], None),
+            ("split, aux free", vec![2, 1], None),
+            ("split, aux in FB(8)", vec![2, 1], Some(&fb[..])),
+            ("split, aux in set(16)", vec![2, 1], Some(&aux[..])),
+        ];
+        for (label, plan, aux_fb) in cases {
+            let sys = build_split_system_with_auxiliary_membership(
+                &plan, c.a, c.b, p, x_r, &fb, aux_fb,
+            )
+            .expect("builds");
+            let degrees = equation_degrees(&sys);
+            let predicted = semi_regular_degree_field(sys.n_vars, &degrees);
+            let bound = macaulay_bound(&degrees);
+            let arm = measure_arm(&sys, &c, x_r, 16);
+            let eqs = sys.equations();
+            let profile = first_fall_profile(&eqs, sys.n_vars, p, 16);
+            let null = null_control(&eqs, p, 0x777);
+            let null_profile = first_fall_profile(&null, sys.n_vars, p, 16);
+            println!(
+                "{label:<22} vars {} degrees {:?} bound {} d_reg {:?} | sd_max {:>2} ops {:>9} cols {:>5} verified {:>3} truncated {} capped {} | first_fall {:?} null {:?}",
+                sys.n_vars,
+                degrees,
+                bound,
+                predicted,
+                arm.solving_degree_max,
+                arm.field_ops,
+                arm.max_cols_to_solution,
+                arm.verified_decompositions,
+                arm.pairs_above_bound > 0,
+                arm.extraction_capped,
+                profile.first_fall,
+                null_profile.first_fall
+            );
         }
     }
 

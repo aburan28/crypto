@@ -148,6 +148,40 @@ the system is semi-regular *through* its predicted degree of regularity, so
 there is no fall to equate with it. The two quantities coincide only in the
 degenerate sense that the fall never happens.
 
+## 3d. Constraining the auxiliaries: the trade that decides the technique
+
+The split chain's cost is dominated by the auxiliary abscissa ranging over all
+of `F_p`. Constraining it to a finite set is a **restriction, not an equivalent
+system** — a decomposition whose intermediate partial sum has an abscissa
+outside the set is lost — so the gate counts verified decompositions and the
+loss is measured.
+
+`p = 1009`, `|FB| = 8`, one instance, `max_degree = 16`:
+
+| variant | vars | equation degrees | bound | predicted `d_reg` | `sd_max` | `field_ops` | verified | ops per verified decomposition |
+|---|---:|---|---:|---:|---:|---:|---:|---:|
+| unsplit `[3]` | 3 | `[12,8,8,8]` | 33 | 17 | 16 | 7 778 899 | 22 | 353 586 |
+| split, auxiliary free | 4 | `[4,4,8,8,8]` | 28 | 14 | 12 | 27 906 814 | 29 | 962 304 |
+| **split, auxiliary in `FB`** | 4 | `[4,4,8,8,8,8]` | 35 | **13** | **10** | **218 167** | 3 | **72 722** |
+| split, auxiliary in a 16-set | 4 | `[4,4,8,8,8,16]` | 43 | 14 | 16 | 27 906 156 | 0 | — |
+
+Reading:
+
+- **Constraining the auxiliary to the factor base is the most efficient
+  variant measured.** Against the unsplit arm it lowers the predicted degree
+  of regularity (17 → 13), the solving degree (16 → 10), the cost per solve
+  (36×) and the cost per *recovered decomposition* (4.9×: 72 722 against
+  353 586 operations).
+- The price is coverage: 3 decompositions instead of 29. Whether that is a
+  good trade depends on how many relations a target needs and on how often a
+  partial-sum abscissa lands in the factor base — which is the question the
+  PKM tower and projective-chain literature exists to answer.
+- The free-auxiliary split recovers the most decompositions (29) at the
+  highest cost per decomposition.
+- The 16-set variant recovered none while costing the same as the free
+  variant; that row is unexplained and is not used for any conclusion.
+- No first fall in any variant, null agreeing.
+
 ## 4. What this does and does not establish
 
 - Establishes, at toy size and with gates: point splitting lowers the F4
