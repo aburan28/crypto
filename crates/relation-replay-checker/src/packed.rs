@@ -102,11 +102,112 @@ fn decode<const P: u64>(terms: &[Term], n: usize) -> Result<Poly> {
     }
     Ok(result)
 }
-struct Arithmetic<const P: u64, const HEAP: bool = false> {
+struct Arithmetic<
+    const P: u64,
+    const HEAP: bool = false,
+    const LAZY: bool = false,
+    const TRACE: bool = false,
+> {
     n: usize,
     stats: Stats,
 }
-impl<const P: u64, const HEAP: bool> Arithmetic<P, HEAP> {
+impl<const P: u64, const HEAP: bool, const LAZY: bool, const TRACE: bool>
+    Arithmetic<P, HEAP, LAZY, TRACE>
+{
+    fn combination_lazy(
+        &mut self,
+        terms: &[Multiplier],
+        generators: &[Poly],
+        bound: Option<M>,
+    ) -> Result<Poly> {
+        if terms.len() > 50_000 {
+            return Err("packed cofactor budget".into());
+        }
+        self.stats.cofactor_terms = self
+            .stats
+            .cofactor_terms
+            .checked_add(terms.len())
+            .ok_or("packed count overflow")?;
+        if self.stats.cofactor_terms > 100_000 {
+            return Err("packed total cofactor budget".into());
+        }
+        let mut seen = BTreeSet::new();
+        let mut local = 0usize;
+        let mut streams = Vec::with_capacity(terms.len());
+        let mut heap = BinaryHeap::with_capacity(terms.len());
+        for (index, t) in terms.iter().enumerate() {
+            let g = generators
+                .get(t.generator)
+                .ok_or("packed future/out-of-range reference")?;
+            let shift = M::read(&t.exponents, self.n, 64)?;
+            if t.coefficient == 0 || t.coefficient >= P || !seen.insert((t.generator, shift)) {
+                return Err("packed noncanonical/duplicate cofactor".into());
+            }
+            let lm = *g.last_key_value().ok_or("packed zero generator")?.0;
+            let shifted_lead = lm.product(shift)?;
+            if bound.is_some_and(|limit| shifted_lead >= limit) {
+                return Err("packed nonstandard S-pair representation".into());
+            }
+            local = local.checked_add(g.len()).ok_or("packed work overflow")?;
+            self.stats.referenced_term_products = self
+                .stats
+                .referenced_term_products
+                .checked_add(g.len())
+                .ok_or("packed work overflow")?;
+            if local > 1_000_000 || self.stats.referenced_term_products > 5_000_000 {
+                return Err("packed product work budget".into());
+            }
+            let mut stream = g.iter();
+            if let Some((m, c)) = stream.next() {
+                let product = u128::from(*c) * u128::from(t.coefficient);
+                heap.push(Reverse((m.product(shift)?, index, product)));
+            }
+            streams.push((stream, shift, t.coefficient));
+        }
+        // Fixed shifts preserve total degree order and reverse packed-bit order:
+        // every lane/product is bounded, so adding the same bits cannot carry or
+        // overflow. Thus each generator iterator remains sorted. One heap head
+        // per cofactor permits exact aggregation before final map insertion.
+        let mut out = Poly::new();
+        let mut pending: Option<(M, u128)> = None;
+        // Validated local products <=1_000_000, P<2^53: every raw sum <2^126.
+        // No product, work charge or standardness check is omitted.
+        while let Some(Reverse((m, index, c))) = heap.pop() {
+            if TRACE {
+                LAZY_WORK.with(|v| {
+                    let mut w = v.get();
+                    w.products += 1;
+                    v.set(w);
+                });
+            }
+            match pending.as_mut() {
+                Some((last, sum)) if *last == m => {
+                    *sum = sum.checked_add(c).ok_or("lazy accumulation overflow")?;
+                }
+                _ => {
+                    if let Some((last, sum)) = pending.take() {
+                        let reduced = lazy_reduce::<P, TRACE>(sum);
+                        if reduced != 0 {
+                            out.insert(last, reduced);
+                        }
+                    }
+                    pending = Some((m, c));
+                }
+            }
+            let (stream, shift, coefficient) = &mut streams[index];
+            if let Some((next, value)) = stream.next() {
+                let product = u128::from(*value) * u128::from(*coefficient);
+                heap.push(Reverse((next.product(*shift)?, index, product)));
+            }
+        }
+        if let Some((m, c)) = pending {
+            let reduced = lazy_reduce::<P, TRACE>(c);
+            if reduced != 0 {
+                out.insert(m, reduced);
+            }
+        }
+        Ok(out)
+    }
     fn combination_heap(
         &mut self,
         terms: &[Multiplier],
@@ -248,7 +349,9 @@ impl<const P: u64, const HEAP: bool> Arithmetic<P, HEAP> {
         generators: &[Poly],
         bound: Option<M>,
     ) -> Result<()> {
-        let actual = if HEAP {
+        let actual = if LAZY {
+            self.combination_lazy(terms, generators, bound)?
+        } else if HEAP {
             self.combination_heap(terms, generators, bound)?
         } else {
             self.combination(terms, generators, bound)?
@@ -669,5 +772,409 @@ mod heap_tests {
         w["definitions"][1] = row(1);
         w["definitions"].as_array_mut().unwrap().push(row(512));
         assert!(verify_dag_json_heap(&ib, &serde_json::to_vec(&w).unwrap()).is_err());
+    }
+}
+
+/// Actual structural counts for this thread's most recent explicitly traced lazy replay only.
+#[derive(Clone, Copy, Default, serde::Serialize)]
+pub struct LazyWork {
+    pub products: usize,
+    pub modular_reductions: usize,
+    pub zero_groups: usize,
+    #[serde(serialize_with = "raw_sum_decimal")]
+    pub maximum_raw_sum: u128,
+}
+thread_local! { static LAZY_WORK: std::cell::Cell<LazyWork> = const { std::cell::Cell::new(LazyWork{products:0,modular_reductions:0,zero_groups:0,maximum_raw_sum:0}) }; }
+pub fn lazy_work() -> LazyWork {
+    LAZY_WORK.with(|v| v.get())
+}
+fn lazy_reduce<const P: u64, const TRACE: bool>(sum: u128) -> u64 {
+    let result = (sum % u128::from(P)) as u64;
+    if TRACE {
+        LAZY_WORK.with(|v| {
+            let mut w = v.get();
+            w.modular_reductions += 1;
+            w.zero_groups += usize::from(result == 0);
+            w.maximum_raw_sum = w.maximum_raw_sum.max(sum);
+            v.set(w);
+        });
+    }
+    result
+}
+pub fn lazy_entry_sizes() -> (usize, usize) {
+    (
+        std::mem::size_of::<Reverse<(M, usize, u64)>>(),
+        std::mem::size_of::<Reverse<(M, usize, u128)>>(),
+    )
+}
+/// Full version1 lazy Heap replay without observation-counter access.
+pub fn verify_json_lazy(input: &[u8], wire: &[u8]) -> Result<Checked> {
+    verify_lazy_wire::<false>(input, wire, false)
+}
+/// Full version2 lazy Heap replay without observation-counter access.
+pub fn verify_dag_json_lazy(input: &[u8], wire: &[u8]) -> Result<Checked> {
+    verify_lazy_wire::<false>(input, wire, true)
+}
+/// Explicit structural observation path; full checks and returned schema unchanged.
+pub fn verify_json_lazy_traced(input: &[u8], wire: &[u8]) -> Result<Checked> {
+    LAZY_WORK.with(|v| v.set(LazyWork::default()));
+    verify_lazy_wire::<true>(input, wire, false)
+}
+/// Explicit DAG structural observation path; not a performance mode.
+pub fn verify_dag_json_lazy_traced(input: &[u8], wire: &[u8]) -> Result<Checked> {
+    LAZY_WORK.with(|v| v.set(LazyWork::default()));
+    verify_lazy_wire::<true>(input, wire, true)
+}
+fn verify_lazy<const P: u64, const TRACE: bool>(
+    input: Input,
+    w: Witness,
+    dag: bool,
+) -> Result<Checked> {
+    let n = input.variables.len();
+    if input.prime != P
+        || !(3..=16).contains(&n)
+        || input.variables.iter().any(String::is_empty)
+        || input.variables.iter().collect::<BTreeSet<_>>().len() != n
+        || input.polynomials.is_empty()
+        || input.polynomials.len() > 32
+    {
+        return Err("packed original field/shape".into());
+    }
+    let mut originals = Vec::new();
+    for f in input.polynomials {
+        if f.len() > 32 {
+            return Err("packed original term budget".into());
+        }
+        let mut out = Poly::new();
+        for t in f {
+            put::<P>(
+                &mut out,
+                M::read(&t.exponents, n, 4)?,
+                t.coefficient.rem_euclid(P as i64) as u64,
+            );
+        }
+        if !out.is_empty() {
+            originals.push(out);
+        }
+    }
+    if originals.is_empty()
+        || w.version != if dag { 2 } else { 1 }
+        || w.definitions.len() > if dag { 512 } else { n }
+        || w.basis.is_empty()
+        || w.basis.len() > 256
+    {
+        return Err("packed wire shape/version".into());
+    }
+    if w.input_reductions.len() != originals.len()
+        || w.pair_reductions.len() != w.basis.len() * (w.basis.len() - 1) / 2
+    {
+        return Err("packed missing input/S-pair coverage".into());
+    }
+    let mut math = Arithmetic::<P, true, true, TRACE> {
+        n,
+        stats: Stats::default(),
+    };
+    let mut generators = originals.clone();
+    for row in w.definitions {
+        let f = math.member(&row, &generators)?;
+        generators.push(f);
+        math.stats.definitions += 1;
+    }
+    let mut basis = Vec::new();
+    let mut leads = Vec::new();
+    for row in w.basis {
+        let f = math.member(&row, &generators)?;
+        let (lm, c) = f.last_key_value().ok_or("packed zero basis")?;
+        if *c != 1 {
+            return Err("packed nonmonic basis".into());
+        }
+        leads.push(*lm);
+        basis.push(f);
+    }
+    for (i, f) in basis.iter().enumerate() {
+        if f.keys().any(|m| {
+            leads
+                .iter()
+                .enumerate()
+                .any(|(j, lm)| i != j && lm.divides(*m, n))
+        }) {
+            return Err("packed nonreduced basis".into());
+        }
+    }
+    for (f, proof) in originals.iter().zip(&w.input_reductions) {
+        math.identity(f, proof, &basis, None)?;
+    }
+    let mut next = 0;
+    for right in 0..basis.len() {
+        for left in 0..right {
+            let pair = &w.pair_reductions[next];
+            next += 1;
+            if pair.left != left || pair.right != right {
+                return Err("packed missing/duplicate/out-of-order pair".into());
+            }
+            math.stats.pairs += 1;
+            let a = leads[left];
+            let b = leads[right];
+            if pair.product_criterion {
+                if !pair.proof.is_empty() || !a.coprime(b, n) {
+                    return Err("packed invalid product criterion".into());
+                }
+                math.stats.product_pairs += 1;
+                continue;
+            }
+            let lcm = a.lcm(b, n)?;
+            let af = lcm.quotient(a);
+            let bf = lcm.quotient(b);
+            let mut s = Poly::new();
+            for (m, c) in &basis[left] {
+                put::<P>(&mut s, m.product(af)?, *c);
+            }
+            for (m, c) in &basis[right] {
+                put::<P>(&mut s, m.product(bf)?, P - c);
+            }
+            math.identity(&s, &pair.proof, &basis, Some(lcm))?;
+        }
+    }
+    math.stats.basis_rows = basis.len();
+    Ok(Checked {
+        basis: basis
+            .into_iter()
+            .map(|f| {
+                let mut terms: Vec<_> = f.into_iter().map(|(m, c)| (m.vector(n), c)).collect();
+                terms.sort();
+                terms
+            })
+            .collect(),
+        stats: math.stats,
+    })
+}
+fn verify_lazy_wire<const TRACE: bool>(input: &[u8], wire: &[u8], dag: bool) -> Result<Checked> {
+    if input.len() > 4 * 1024 * 1024 || wire.len() > 16 * 1024 * 1024 {
+        return Err("packed input/wire byte cap".into());
+    }
+    let input: Input =
+        serde_json::from_slice(input).map_err(|e| format!("packed input JSON:{e}"))?;
+    let witness: Witness =
+        serde_json::from_slice(wire).map_err(|e| format!("packed witness JSON:{e}"))?;
+    match input.prime {
+        2147483647 => verify_lazy::<2147483647, TRACE>(input, witness, dag),
+        9007199254740881 => verify_lazy::<9007199254740881, TRACE>(input, witness, dag),
+        _ => Err("packed unsupported prime".into()),
+    }
+}
+
+fn raw_sum_decimal<S: serde::Serializer>(v: &u128, s: S) -> std::result::Result<S::Ok, S::Error> {
+    s.serialize_str(&v.to_string())
+}
+
+#[cfg(test)]
+mod lazy_tests {
+    use super::*;
+
+    #[test]
+    fn plain_replay_leaves_trace_untouched_and_matches_all_checked_fields() {
+        use serde_json::{json, Value};
+        for p in [2147483647u64, 9007199254740881] {
+            let input=serde_json::to_vec(&json!({"prime":p,"variables":["x","y","z"],"polynomials":[[{"exponents":[1,0,0],"coefficient":p-1}],[{"exponents":[0,1,0],"coefficient":p-1}]]})).unwrap();
+            let member = |m: Vec<usize>, i| json!({"polynomial":[{"exponents":m,"coefficient":1}],"proof":[{"generator":i,"exponents":[0,0,0],"coefficient":p-1}]});
+            let mut wire = json!({"version":1,"definitions":[],"basis":[member(vec![1,0,0],0),member(vec![0,1,0],1)],"input_reductions":[[{"generator":0,"exponents":[0,0,0],"coefficient":p-1}],[{"generator":1,"exponents":[0,0,0],"coefficient":p-1}]],"pair_reductions":[{"left":0,"right":1,"product_criterion":true,"proof":[]}]});
+            for dag in [false, true] {
+                wire["version"] = json!(if dag { 2 } else { 1 });
+                let bytes = serde_json::to_vec(&wire).unwrap();
+                let traced = if dag {
+                    verify_dag_json_lazy_traced(&input, &bytes)
+                } else {
+                    verify_json_lazy_traced(&input, &bytes)
+                }
+                .unwrap();
+                let before: Value = serde_json::to_value(lazy_work()).unwrap();
+                assert!(before["products"].as_u64().unwrap() > 0);
+                let plain = if dag {
+                    verify_dag_json_lazy(&input, &bytes)
+                } else {
+                    verify_json_lazy(&input, &bytes)
+                }
+                .unwrap();
+                assert_eq!(before, serde_json::to_value(lazy_work()).unwrap());
+                let tree = if dag {
+                    verify_dag_json(&input, &bytes)
+                } else {
+                    verify_json(&input, &bytes)
+                }
+                .unwrap();
+                let heap = if dag {
+                    verify_dag_json_heap(&input, &bytes)
+                } else {
+                    verify_json_heap(&input, &bytes)
+                }
+                .unwrap();
+                let expected = serde_json::to_value(tree).unwrap();
+                for checked in [plain, traced, heap] {
+                    assert_eq!(expected, serde_json::to_value(checked).unwrap());
+                }
+            }
+        }
+    }
+    fn exercise<const P: u64>() {
+        let maximum = u128::from(P - 1)
+            .checked_mul(u128::from(P - 1))
+            .unwrap()
+            .checked_mul(1_000_000)
+            .unwrap();
+        assert!(maximum < (1u128 << 126));
+        let m = M::read(&[0, 0, 0], 3, 64).unwrap();
+        let generators = vec![Poly::from([(m, P - 1)]), Poly::from([(m, P - 1)])];
+        let terms = vec![
+            Multiplier {
+                generator: 0,
+                exponents: vec![0; 3],
+                coefficient: P - 1,
+            },
+            Multiplier {
+                generator: 1,
+                exponents: vec![0; 3],
+                coefficient: 1,
+            },
+        ];
+        let mut control = Arithmetic::<P, true> {
+            n: 3,
+            stats: Stats::default(),
+        };
+        let mut lazy = Arithmetic::<P, true, true, true> {
+            n: 3,
+            stats: Stats::default(),
+        };
+        LAZY_WORK.with(|v| v.set(LazyWork::default()));
+        assert_eq!(
+            control.combination_heap(&terms, &generators, None).unwrap(),
+            lazy.combination_lazy(&terms, &generators, None).unwrap()
+        );
+        let work = lazy_work();
+        assert_eq!(work.products, 2);
+        assert_eq!(work.modular_reductions, 1);
+        assert_eq!(work.zero_groups, 1);
+        assert_eq!(work.maximum_raw_sum, u128::from(P - 1) * u128::from(P));
+        if P > u64::from(u32::MAX) {
+            assert!(work.maximum_raw_sum > u128::from(u64::MAX));
+        }
+        assert_eq!(
+            serde_json::to_value(control.stats).unwrap(),
+            serde_json::to_value(lazy.stats).unwrap()
+        );
+    }
+    #[test]
+    fn wide_cancellation_and_actual_zero_group_count_both_fields() {
+        exercise::<2147483647>();
+        exercise::<9007199254740881>();
+    }
+    #[test]
+    fn unchanged_refusal_order_and_all_work_budgets() {
+        const P: u64 = 9007199254740881;
+        let m = M::read(&[0, 0, 0], 3, 64).unwrap();
+        let generators = vec![Poly::from([(m, P - 1)])];
+        let term = || Multiplier {
+            generator: 0,
+            exponents: vec![0; 3],
+            coefficient: 1,
+        };
+        for (terms, bound, products, cofactors) in [
+            (vec![term(), term()], None, 0, 0),
+            (vec![term()], Some(m), 0, 0),
+            (vec![term()], None, 5_000_000, 0),
+            (vec![term()], None, 0, 100_000),
+            ((0..50_001).map(|_| term()).collect(), None, 0, 0),
+        ] {
+            let mut a = Arithmetic::<P, true> {
+                n: 3,
+                stats: Stats {
+                    referenced_term_products: products,
+                    cofactor_terms: cofactors,
+                    ..Stats::default()
+                },
+            };
+            let mut b = Arithmetic::<P, true, true, true> {
+                n: 3,
+                stats: Stats {
+                    referenced_term_products: products,
+                    cofactor_terms: cofactors,
+                    ..Stats::default()
+                },
+            };
+            assert_eq!(
+                a.combination_heap(&terms, &generators, bound).unwrap_err(),
+                b.combination_lazy(&terms, &generators, bound).unwrap_err()
+            );
+            assert_eq!(
+                serde_json::to_value(a.stats).unwrap(),
+                serde_json::to_value(b.stats).unwrap()
+            );
+        }
+    }
+
+    #[test]
+    fn local_product_budget_rejects_before_accumulation() {
+        const P: u64 = 9007199254740881;
+        let g: Poly = (0..5000usize)
+            .map(|i| {
+                let mut e = vec![0; 16];
+                for (j, x) in e.iter_mut().take(5).enumerate() {
+                    *x = (i >> (3 * j)) & 7;
+                }
+                (M::read(&e, 16, 64).unwrap(), P - 1)
+            })
+            .collect();
+        assert_eq!(g.len(), 5000);
+        let terms: Vec<_> = (0..201usize)
+            .map(|i| {
+                let mut e = vec![0; 16];
+                e[0] = i % 16;
+                e[1] = i / 16;
+                Multiplier {
+                    generator: 0,
+                    exponents: e,
+                    coefficient: P - 1,
+                }
+            })
+            .collect();
+        let mut a = Arithmetic::<P, true> {
+            n: 16,
+            stats: Stats::default(),
+        };
+        let mut b = Arithmetic::<P, true, true, true> {
+            n: 16,
+            stats: Stats::default(),
+        };
+        LAZY_WORK.with(|v| v.set(LazyWork::default()));
+        let e = a
+            .combination_heap(&terms, &[g.clone()], None)
+            .err()
+            .expect("local budget must reject before merging");
+        assert_eq!(e, "packed product work budget");
+        assert_eq!(e, b.combination_lazy(&terms, &[g], None).unwrap_err());
+        assert_eq!(lazy_work().products, 0);
+        assert_eq!(
+            serde_json::to_value(a.stats).unwrap(),
+            serde_json::to_value(b.stats).unwrap()
+        );
+    }
+
+    #[test]
+    fn wire_byte_caps_and_unsupported_prime_still_fail_closed() {
+        let input = br#"{"prime":17,"variables":["x","y","z"],"polynomials":[]}"#;
+        let wire=br#"{"version":1,"definitions":[],"basis":[],"input_reductions":[],"pair_reductions":[]}"#;
+        for (i, w) in [
+            (input.to_vec(), wire.to_vec()),
+            (vec![b' '; 4 * 1024 * 1024 + 1], wire.to_vec()),
+            (input.to_vec(), vec![b' '; 16 * 1024 * 1024 + 1]),
+        ] {
+            assert_eq!(
+                verify_json_heap(&i, &w).unwrap_err(),
+                verify_json_lazy(&i, &w).unwrap_err()
+            );
+            assert_eq!(
+                verify_dag_json_heap(&i, &w).unwrap_err(),
+                verify_dag_json_lazy(&i, &w).unwrap_err()
+            );
+        }
     }
 }

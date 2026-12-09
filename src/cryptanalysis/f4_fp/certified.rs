@@ -31,11 +31,13 @@ pub enum NativeCertification {
     PairGraph,
 }
 /// Identity accumulator used for complete independent wire replay.
-/// Tree is the existing default; Heap checks the same proof and budgets.
+/// Tree remains default; Heap and LazyHeap check the same proof and budgets.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ReplayVerification {
     Tree,
     Heap,
+    /// Group raw products in u128, reducing once per monomial; tracing is off.
+    LazyHeap,
 }
 fn certify_native(
     kind: NativeCertification,
@@ -101,6 +103,9 @@ fn packed_check(
                 ReplayVerification::Heap => {
                     relation_replay_checker::packed::verify_json_heap(original, witness)
                 }
+                ReplayVerification::LazyHeap => {
+                    relation_replay_checker::packed::verify_json_lazy(original, witness)
+                }
             }
         }
         ReplayForm::CompactDag | ReplayForm::PackedDag | ReplayForm::FlatDag => {
@@ -110,6 +115,9 @@ fn packed_check(
                 }
                 ReplayVerification::Heap => {
                     relation_replay_checker::packed::verify_dag_json_heap(original, witness)
+                }
+                ReplayVerification::LazyHeap => {
+                    relation_replay_checker::packed::verify_dag_json_lazy(original, witness)
                 }
             }
         }
