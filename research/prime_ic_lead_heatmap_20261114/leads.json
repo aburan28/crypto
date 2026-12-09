@@ -1895,7 +1895,7 @@
   },
   {
    "id": "LEAD-TRF-same-field-genus-g-embedding",
-   "label": "same-field genus-g: Gaudry floor",
+   "label": "same-field genus-g: Gaudry runtime bound",
    "column": "TRANSFER",
    "source_kind": "atlas",
    "pr": null,
@@ -1904,12 +1904,12 @@
    "verdict": "refuted",
    "evidence_strength": "proof",
    "flagship": false,
-   "exponent_delta": "negative: IC O~(q^(2-2/g)) >= q vs rho q^(1/2)",
+   "exponent_delta": "The cited algorithm has an upper bound of O~(q^(2-2/g)) for fixed g. A universal exponent difference does not follow.",
    "distance_to_rho": "not quantified",
    "mechanism": "Embed E/F_p as an isogeny factor of a genus-g Jacobian over F_p and run IC there.",
    "why_this_verdict": "The cited Jacobian-size comparison and the running-time upper bound for a particular genus-g algorithm describe that method. An upper bound alone supplies no lower bound excluding every same-field algorithm. The 2026-11-10 toy verified #Jac = #E1*#E2 on 132/132 bielliptic genus-2 curves (p 23..67), cofactor ratio log(cofactor)/log(N)=1.0059 (research/lead_sweep_20261110/LEAD-TRF-same-field-genus-g-embedding/RESULT.md). Lane J (2026-11-12) also records the same-field route as closed by theorem (crypto:research/leads_20261112/lanes/lane_J_covers.md).",
    "check_run_today": null,
-   "cheapest_next_test": "None; reopening would need a same-field embedding with ambient order O(N) (that is the open condition of LEAD-EXO-split-jacobian-projection).",
+   "cheapest_next_test": "The cited bound and finite group-order checks leave the universal runtime comparison undecided.",
    "sources_checked": [
     "crypto:research/prime_field_lead_assessment_20261107/atlas_survey.md",
     "crypto:research/lead_sweep_20261110/leads.json",
