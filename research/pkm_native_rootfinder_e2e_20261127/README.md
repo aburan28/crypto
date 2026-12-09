@@ -3,12 +3,25 @@
 Status: preparation only. No benchmark execution or performance observation
 is recorded here. Preparation PR #5303 merged as
 `21268755fa5c7b96895023b4db1420ac232766d0`; the native implementation landed
-in PR #5283. The December 9 continuation is [draft PR #7497](https://github.com/isogeny-labs/crypto/pull/7497),
-on `codex/rootfinder-v2-launch-20261209`, held with `do-not-merge`.
+in PR #5283. The December 9 launcher continuation [PR #7497](https://github.com/isogeny-labs/crypto/pull/7497)
+merged as `a78f9464fb28b4a3e2ca8404b1608f4f5ee292d5` at 06:33:23Z,
+despite its earlier draft state and retained `do-not-merge` label. This session
+did not mark it ready or request its merge. The measurement requirement is open.
 Tracking-only PR #7492 was also merged
 by repository automation before its source changes were published.
 
 ## December 9 continuation
+
+The [merge follow-up](followup-20261209/merge-7497.json) records final head
+`f2f0c725e5a78c3adc7ecf834dcd6bc5e9159b3e`, the exact merge and CI timing.
+The Rust launcher and study evidence were unchanged by the main-branch merge.
+All 15 Rust tests also passed in CI. Required `gate`, `size` and `artifacts`
+jobs completed successfully after the merge; they were not green at merge.
+The Iso Lab contracts job failed on a GHS frozen-source mismatch also present
+on the base branch. Its two stale source hashes and the earlier failed run
+are retained in the follow-up; the GHS contract was not rewritten. No build
+or experiment job ran. The completed PR's scheduled monitor is disabled.
+[pcc:unverified]
 
 At `main` revision `075e92e4f620eae29f572eb304c9f9cff5a963c7`, all three
 constructor records and ICV1/EC1 registrations are present. Their extracted

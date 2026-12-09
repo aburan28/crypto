@@ -35,7 +35,9 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [x] Prime-field one-target online IC standing protocol + measurement (OpenCode, started 2026-12-09, branch research/prime-ic-online-20261209, conductor T-90, PRs #7504 + follow-up): pre-registered online (setup-excluded, AGENTS.md one-target rule) paired IC-vs-rho protocol on the 31/34-bit prime ladder, 20 frozen fresh seeds per instance, phase-exclusive timing, coordinate-only verification, A/A + negative controls, independent replay; first prime-field online standing record (the IC tool-program claims table covers only Koblitz curves): 31-bit 48x32 median online ratio 0.804 with 15/20 below 1 (7.75 ms vs rho 10.03 ms), 31-bit 24x24 2.006 (0/20), 34-bit 48x32 1.707 (3/20); cold remains setup-dominated (pair-graph build 51-52 ms); next improvement named in the protocol: lazy/incremental pair-graph build against the frozen config [pcc:unverified]
+- [x] Check the mathematical scope of the 27 proof-grade prime-field heatmap entries against their cited sources (Codex, 2026-12-08, PR [#7518](https://github.com/isogeny-labs/crypto/pull/7518)).
+
+- [x] Trace the 20 in-scope measured heatmap entries to their archived populations and measurement units (Codex, 2026-12-08, PR [#7513](https://github.com/isogeny-labs/crypto/pull/7513)).
 
 - [ ] Continue the authorised P-192 original-225-column rank goal after merged PR #5265: test the common rational-theta target and weighted old-only rows under one CPU/1GiB/300s-build/600s-worker limits; preserve all completed experiments and ignore Conductor per user override (Codex, resumed 2026-12-09, branch codex/p192-theta-checkpoint-20261209, draft PR #7494; source PR #7490 merged; theta source reconstructed and strict syntax check exit0; research workers pending missing checkpoint upload capability; positive rank still open at six). [pcc:unverified]
 - [x] Publish the [degree-two generalized-Jacobian census and S59 whole-fiber controls](../research/generalized_jacobian_degree_two_census_20261208/RESULTS.md) (Codex, completed 2026-12-08, registered in [#7503](https://github.com/isogeny-labs/crypto/pull/7503)).
@@ -45,7 +47,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [ ] Resume original 15× relation-pipeline qualification after merged PR #5251: restore current-root disk-backed Rust build, run unchanged native/proof/failure checks, then integrate qualified improvements against strongest controls; original acceptance remains open and timing-document decision pending (Codex, started 2026-12-09, branch codex/relation-native-filebacked-20261209, PR #7485; Conductor and checkpoint/S3 waived). [pcc:unverified]
 
-- [ ] Finish the original selected 46-curve isogeny graph study locally: ten generators and ten targets per curve, separate IC replay, full accounting, failures and final tables/heatmaps (Codex, in progress 2026-12-09; execution source merged in PR #7502 after tracking #7487; results branch lane/volcano-measurements-local-20261209; frozen local queue running, first 30 original target replays passed). [pcc:unverified]
+- [ ] Finish the original selected 46-curve isogeny graph study locally: ten generators and ten targets per curve, separate IC replay, full accounting, failures and final tables/heatmaps (Codex, in progress 2026-12-09; execution source merged in PR #7502 after tracking #7487; results branch lane/volcano-measurements-local-20261209, checkpoints #7512/#7507 merged; native report aggregation in progress; frozen local queue running, first 80 original target replays passed). [pcc:unverified]
 
 - [ ] Measure the F4 solving degree and the first fall degree of the prime-field point-splitting plans against the unsplit `S_{m+1}`, with matched slices, exactness gates and a polytope-matched null; record the `m = 3` and `m = 4` panels (OpenCode, started 2026-12-09, branch research/split-dreg-measure-20261209)
 
