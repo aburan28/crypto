@@ -33,6 +33,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [x] Test split and tangent moving lines for independent Ulmer rank (Codex, completed 2026-12-09, branch lane/elliptic-surface-split-residual-rank, PR #7461)
+
 - [x] Classify systematic collisions for shared Ulmer residual covers (Codex, completed 2026-12-09, branch lane/elliptic-surface-shared-residual-covers, PR #7457)
 
 - [x] Bound target coverage of fixed-center pencil relation selection (Codex, completed 2026-12-09, branch lane/elliptic-surface-fixed-pencil-bound, PR #7454)

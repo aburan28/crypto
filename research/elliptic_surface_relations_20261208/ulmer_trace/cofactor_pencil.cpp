@@ -465,12 +465,135 @@ void replay_shared_covers(const Curve& curve, const Point& G, const std::set<Poi
     }
 }
 
+using AffineColumn = std::array<int,2>;
+struct ScheduleRow { int anchor; AffineColumn first, second; };
+
+Line sample_external_on_line(const Curve& curve, const Line& line, std::mt19937_64& rng) {
+    const Field& f=curve.f;
+    int pivot=0;
+    if (line[0]==0) pivot=line[1]==0 ? 2 : 1;
+    const int first=(pivot+1)%3, second=(pivot+2)%3;
+    assert(line[pivot]==1);
+    std::uniform_int_distribution<int> parameter(0,f.p);
+    for (;;) {
+        const int k=parameter(rng);
+        Projective point;
+        point[first]=f.of(k==f.p ? 1 : k);
+        point[second]=f.of(k==f.p ? 0 : 1);
+        point[pivot]=f.of(f.m(-1LL*line[first]*point[first][0]-1LL*line[second]*point[second][0]));
+        const Line center=rational_projective(f,point);
+        assert(incident(f,line,center));
+        if (plane_cubic(curve,center)!=0) return center;
+    }
+}
+
+void replay_split_schedule(const Curve& curve, const Point& G, int r, int h) {
+    const Field& f=curve.f;
+    const Point O, neg_G=curve.neg(G), projected_G=curve.mul(G,h);
+    const Anchors anchors{{O,0},{projected_G,1},{curve.neg(projected_G),r-1}};
+    const std::array<ScheduleRow,5> schedule{{
+        {0,{1,0},{2,0}},
+        {1,{1,0},{2,-1}},
+        {-1,{1,1},{2,0}},
+        {0,{1,1},{2,-1}},
+        {0,{0,0},{3,0}},
+    }};
+    auto signature = [&](AffineColumn column) {
+        const auto [m,b]=column;
+        return std::min(AffineColumn{mod(m,r),mod(b,r)},AffineColumn{mod(-m,r),mod(-b,r)});
+    };
+    auto unsigned_point = [&](const Point& point) { return std::min(point,curve.neg(point)); };
+    const std::map<Point,AffineColumn> base_columns{{O,{0,0}},{unsigned_point(projected_G),{0,1}}};
+    std::set<AffineColumn> formal_columns{{0,0},{0,1}};
+    for (const auto& row:schedule) {
+        assert(row.first[0]+row.second[0]==3 && row.anchor+row.first[1]+row.second[1]==0);
+        formal_columns.insert(signature(row.first));
+        formal_columns.insert(signature(row.second));
+    }
+
+    std::mt19937_64 centers(20261221);
+    Work grading;
+    int targets=0, rows=0, active_rows=0, active_tangents=0, active_targets=0;
+    int coincidences=0, active_coincidences=0, recovered=0, active_recovered=0;
+    Point P;
+    for (int k=1;k<r;++k) {
+        P=curve.add(P,G);
+        const int scalar=mod(3LL*k,r);
+        if (scalar==1 || scalar==r-1) continue;
+        ++targets;
+        const Point twice=curve.add(P,P), target=curve.add(P,twice);
+        const Point negatives=curve.neg(P);
+        SignedRelations full(curve,anchors,r), active(curve,anchors,r);
+        auto columns=base_columns, active_columns=base_columns;
+        bool collision=false, active_collision=false, has_active=false;
+        auto insert_column = [&](std::map<Point,AffineColumn>& labels, const Point& point, AffineColumn spec) {
+            spec=signature(spec);
+            const auto [it,unique]=labels.emplace(unsigned_point(point),spec);
+            return !unique && it->second!=spec;
+        };
+        for (int row_index=0;row_index<int(schedule.size());++row_index) {
+            const auto& spec=schedule[row_index];
+            const Point raw_anchor=spec.anchor==0 ? O : (spec.anchor==1 ? G : neg_G);
+            const Point known=curve.add(raw_anchor,negatives);
+            auto raw_factor = [&](AffineColumn column) {
+                const auto [m,b]=column;
+                const Point term=m==0 ? negatives : curve.mul(P,m-1);
+                return curve.add(term,b==0 ? O : (b==1 ? G : neg_G));
+            };
+            const std::array<Point,2> expected{raw_factor(spec.first),raw_factor(spec.second)};
+            const Line line=rational_projective(f,known==expected[0] ? tangent_at(curve,known)
+                : cross(f,coordinates(f,known),coordinates(f,expected[0])));
+            auto factors=other_intersections(curve,line,known,grading);
+            assert(factors);
+            if (!((*factors)[0]==expected[0])) std::swap((*factors)[0],(*factors)[1]);
+            assert(*factors==expected);
+            const std::array<Point,3> row{curve.mul(raw_anchor,h),
+                curve.mul(curve.add((*factors)[0],P),h),curve.mul(curve.add((*factors)[1],P),h)};
+            assert(curve.add(curve.add(row[0],row[1]),row[2])==curve.mul(target,h));
+            collision|=insert_column(columns,row[1],spec.first);
+            collision|=insert_column(columns,row[2],spec.second);
+            full.add(row);
+            ++rows;
+
+            const Line center=sample_external_on_line(curve,line,centers);
+            if (!invert_active_center(curve,center)) continue;
+            has_active=true;
+            ++active_rows;
+            active_tangents+=row_index+1==int(schedule.size());
+            active_collision|=insert_column(active_columns,row[1],spec.first);
+            active_collision|=insert_column(active_columns,row[2],spec.second);
+            active.add(row);
+        }
+        std::set<int> predicted;
+        for (const auto& [m,b]:formal_columns) {
+            const int value=mod(1LL*m*k+b,r);
+            predicted.insert(std::min(value,r-value));
+        }
+        assert(collision==(predicted.size()<formal_columns.size()));
+        coincidences+=collision;
+        active_coincidences+=active_collision;
+        active_targets+=has_active;
+        int full_size=0, active_size=0;
+        const auto answer=full.solve(full_size), admitted=active.solve(active_size);
+        assert(full.solve_by_elimination()==answer && active.solve_by_elimination()==admitted);
+        assert(answer.has_value()==(k==1 || mod(2LL*k+1,r)==0));
+        if (answer) assert(collision && *answer==scalar && curve.mul(G,*answer)==target);
+        if (admitted) assert(active_collision && admitted==answer);
+        recovered+=answer.has_value();
+        active_recovered+=admitted.has_value();
+    }
+    std::cout<<f.p<<' '<<curve.a4[0]<<' '<<r<<' '<<h<<' '<<targets<<' '<<rows<<' '
+             <<active_rows<<' '<<active_targets<<' '<<coincidences<<' '<<recovered<<' '
+             <<active_coincidences<<' '<<active_recovered<<' '<<active_tangents<<'\n';
+}
+
 int main(int argc, char** argv) {
+    const bool split_schedule = argc == 2 && std::string(argv[1]) == "split-schedule";
     const bool shared_covers = argc == 2 && std::string(argv[1]) == "shared-covers";
     const bool collision_profile = argc == 2 && std::string(argv[1]) == "collision-profile";
     const bool select_overlaps = collision_profile || (argc == 2 && std::string(argv[1]) == "overlap-rank");
-    if (argc != 1 && !select_overlaps && !shared_covers) {
-        std::cerr << "usage: cofactor_pencil [overlap-rank|collision-profile|shared-covers]\n";
+    if (argc != 1 && !select_overlaps && !shared_covers && !split_schedule) {
+        std::cerr << "usage: cofactor_pencil [overlap-rank|collision-profile|shared-covers|split-schedule]\n";
         return 2;
     }
     std::mt19937_64 setup_rng(20261212), marking_rng(20261208),
@@ -483,6 +606,10 @@ int main(int argc, char** argv) {
         const int h = n/r, d = p*p+1;
         assert(n % r == 0 && std::gcd(h,r) == 1 && d % r == 0 && t == u*u%p);
         assert(curve.on(G) && curve.mul(G,r) == O);
+        if (split_schedule) {
+            replay_split_schedule(curve,G,r,h);
+            continue;
+        }
         Work setup;
         U proposals = 0, kernel_draws = 0, calibration_draws = 0;
         std::set<Point> kernel{O};
