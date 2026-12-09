@@ -33,6 +33,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Test target-dependent active calibrations for independent relation rank (Codex, started 2026-12-09, branch lane/elliptic-surface-adaptive-calibration)
+
 - [x] Test split and tangent moving lines for independent Ulmer rank (Codex, completed 2026-12-09, branch lane/elliptic-surface-split-residual-rank, PR #7461)
 
 - [x] Classify systematic collisions for shared Ulmer residual covers (Codex, completed 2026-12-09, branch lane/elliptic-surface-shared-residual-covers, PR #7457)
