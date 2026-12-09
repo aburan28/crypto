@@ -35,7 +35,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Continue original 15× relation-pipeline goal: fixed-checker folds parked after matched static codegen falsified division-removal premise; 29 units, 2,097,152 arithmetic comparisons, 4,680 complete positive and 32,760 negative replays pass. Next test runtime-modulus producer/native p53 with existing accounting and all controls. Qualified opt0 library de2965bbe8/baseline496897 and prior evidence retained; canonical timing pending, 15× unproven (Codex, started 2026-12-09, branch codex/relation-common-arithmetic-20261209, PR #7562; CPU0/thread1, zero new cloud, original six seed7 systems; Conductor/checkpoint/S3 waived). [pcc:unverified]
+- [ ] Continue original 15× relation-pipeline goal: test a guarded runtime-modulus p53 producer multiplication in a complete isolated crate; retain existing M31/fallback semantics, counters and every old proof/form/kernel/control. Fixed-checker folds remain parked (PR #7562, evidence782bf5da21/receipta053f72fd8). Qualified libraryde296/baseline496897 unchanged; no comparative clocks while canonical condition pending,15×unproven (Codex, started2026-12-09, branch codex/relation-runtime-mul-20261209; CPU0/thread1, zero new cloud, same six seed7 LAST-star systems; Conductor/checkpoint/S3 waived). [pcc:unverified]
 
 - [ ] Measure the F4 solving degree and the first fall degree of the prime-field point-splitting plans against the unsplit `S_{m+1}`, with matched slices, exactness gates and a polytope-matched null; record the `m = 3` and `m = 4` panels (OpenCode, started 2026-12-09, branch research/split-dreg-measure-20261209)
 
