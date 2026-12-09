@@ -1,6 +1,6 @@
 # Separate F4/F5 performance history
 
-Frozen rendering of **310 recorded main revisions**, plus the native allocation baseline/candidate audit. No new performance run or speedup claim.
+Frozen rendering of **311 recorded main revisions**, plus the native allocation baseline/candidate audit. No new performance run or speedup claim.
 
 Plots retain each algorithm as its own series. CI runtime is diagnostic; incomplete historical profiler coverage is retained as recorded. Connecting lines stop when fingerprints or measurement conditions change. X spacing is revision order, not elapsed time.
 
@@ -328,6 +328,7 @@ One shared K_1 / 2^23 m=2 system, 22 Boolean variables, maximum degree 4. Matrix
 | 2026-12-09 / 0aba8329 | 651,221,127 | 696,154,879 | 94.109 | 104.068 |
 | 2026-12-09 / 7be57115 | 651,221,127 | 696,154,879 | 51.099 | 57.379 |
 | 2026-12-09 / c8963e69 | 651,221,127 | 696,154,879 | 83.236 | 90.865 |
+| 2026-12-09 / dfcc4baa | 651,222,115 | 696,170,213 | 84.746 | 92.186 |
 
 - Historical Python-orchestrated perf.history/v1 snapshots; no new performance run or speedup claim.
 - Runtime: one recorded median per kernel and revision; sample counts retained per point, no stored spread, no isolated timing eligibility. Runtime is diagnostic.
@@ -657,6 +658,7 @@ Shared K_1 / 2^17 m=2 workload, 16 Boolean variables, four planted and four rand
 | 2026-12-09 / 0aba8329 | 1,509,260,303 | 1,530,547,929 | 150.942 | 154.626 |
 | 2026-12-09 / 7be57115 | 1,509,260,303 | 1,530,547,929 | 95.692 | 95.678 |
 | 2026-12-09 / c8963e69 | 1,509,260,303 | 1,530,547,929 | 147.080 | 149.539 |
+| 2026-12-09 / dfcc4baa | 1,509,283,292 | 1,530,603,248 | 146.726 | 149.036 |
 
 - Historical Python-orchestrated perf.history/v1 snapshots; no new performance run or speedup claim.
 - Runtime: one recorded median per kernel and revision; sample counts retained per point, no stored spread, no isolated timing eligibility. Runtime is diagnostic.
@@ -1022,6 +1024,7 @@ Raw snapshots: `docs/perf/history/` on the `perf-history` branch; frozen copies:
 | `20261209T013402Z-0aba8329065a.json` | `2775e4f247740f2520af688c3d6c92312feef5968355cf1f4046a365b3b301c0` | 5 |
 | `20261209T014444Z-7be57115ac6c.json` | `97d9d39e7feec5d1651f54de39aa3e3965bb3d9b8b3ded0bf7a93d7f25795726` | 5 |
 | `20261209T025759Z-c8963e6926cd.json` | `3db07b92f12956b407bf207a54145b5bf9fb43c16698a51167882253ce51bb4c` | 5 |
+| `20261209T060039Z-dfcc4baa219c.json` | `1e2086a79d0af2c4a80daf44afef0ad9de90780944536c47abdd336be5fa669c` | 5 |
 
 Allocation provenance and hashes are in `plot-data.json`. Millisecond labels are the native conversion `wall_ns / 1,000,000`; no ratios, uncertainty estimates or fitted trends are calculated by the renderer.
 
