@@ -41,6 +41,11 @@ cmp "$build_dir/overlap_rank.out" overlap_rank.expected
 cmp "$build_dir/collision_profile.out" collision_profile.expected
 "$build_dir/cofactor_pencil" shared-covers < shared_covers.tsv > "$build_dir/shared_covers.out"
 cmp "$build_dir/shared_covers.out" shared_covers.expected
+"$build_dir/cofactor_pencil" split-schedule < cofactor_pencil.tsv > "$build_dir/split_schedule.out"
+cmp "$build_dir/split_schedule.out" split_schedule.expected
+c++ -std=c++17 -O3 -Wall -Wextra -Werror center_descent.cpp -o "$build_dir/center_descent"
+"$build_dir/center_descent" < cofactor_pencil.tsv > "$build_dir/center_descent.out"
+cmp "$build_dir/center_descent.out" center_descent.expected
 ```
 
 The lift mode enumerates toy targets and their group orders for validation.
@@ -198,3 +203,23 @@ split count, exact three-torsion matches, order-four split count,
 its projected duplicate count and its literal translation matches.
 The verifier checks equality of the signed row system after adding
 the three-torsion duplicate.
+
+The split-schedule mode uses the cofactor panel with four affine
+split lines and a line tangent at the known root. It checks residual
+factors by coordinates and compares the signed-column coincidences
+against their affine prediction. One external point per line is
+sampled with seed 20261221 and tested by the active chord inverse.
+After prime, parameter, subgroup order and cofactor, the receipt gives
+nonanchored target count, split rows, admitted active rows, targets
+with an admitted row, full-schedule coincidence and recovery counts,
+admitted-schedule coincidence and recovery counts, and admitted
+tangent rows. Both rank decisions are checked by modular elimination.
+
+The center-descent replay uses the cofactor panel and marking seed
+20261208. For each calibration it compares the original and descended
+centers on the subgroup and its translate by T. It evaluates each
+anchor-line map for lifts O, T and G. It also checks the maps at
+eight quadratic inputs [2]A+[i]G. Each row gives the prime, parameter,
+subgroup order, zero-based calibration index, rational center checks,
+rational line checks, quadratic inputs, and quadratic inputs where
+literal point Frobenius gives a different center.
