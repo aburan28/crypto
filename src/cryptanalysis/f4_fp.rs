@@ -808,6 +808,12 @@ impl ScalarMeter<'_> {
 #[inline]
 fn mulmod(a: u64, b: u64, p: u64) -> u64 {
     visit_account_charge(VisitAccountingCounter::FieldMultiplications, 1);
+    #[cfg(feature = "relation-native-fixed-mul")]
+    {
+        if let Some(product) = certified_relations::native_field::guarded_product(a, b, p) {
+            return product;
+        }
+    }
     ((a as u128 * b as u128) % p as u128) as u64
 }
 
