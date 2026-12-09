@@ -35,7 +35,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Finish the original selected 46-curve isogeny graph study locally: ten generators and ten targets per curve, IC recovery with separate replay, full accounting and preserved failures, final tables/heatmaps (Codex, started 2026-12-09, branch lane/volcano-complete-local-20261209; owner explicitly requests local execution and no AWS; follows merged protocol PR #5306).
+- [ ] Finish the original selected 46-curve isogeny graph study locally: ten generators and ten targets per curve, IC recovery with separate replay, full accounting and preserved failures, final tables/heatmaps (Codex, started 2026-12-09, branch lane/volcano-complete-local-20261209, draft PR #7487; owner explicitly requests local execution and no AWS; follows merged protocol PR #5306).
 
 - [ ] Measure the F4 solving degree and the first fall degree of the prime-field point-splitting plans against the unsplit `S_{m+1}`, with matched slices, exactness gates and a polytope-matched null; record the `m = 3` and `m = 4` panels (OpenCode, started 2026-12-09, branch research/split-dreg-measure-20261209)
 
