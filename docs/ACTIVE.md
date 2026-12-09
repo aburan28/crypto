@@ -33,7 +33,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Select active overlap centers and test their relation rank (Codex, started 2026-12-09, branch lane/elliptic-surface-overlap-centers)
+- [x] Select active overlap centers and test their relation rank (Codex, completed 2026-12-09, tracking PR #7450, branch lane/elliptic-surface-overlap-centers-results)
 - [ ] Correct the complete-RCB protocol's underdetermined small-field structural fixtures before topology scoring: freeze B4 canonical weighted domains, planted-00 public targets and independent certificates for development/holdout curves; preserve Prime31 rows and invoke no candidate solver (Codex, started 2026-12-09, branch codex/prime31-rcb-structural-fixture-correction-20261209, PR #7432; discovered after the source size sub-gate but before any toy topology score)
 - [ ] Implement the complete-RCB weighted-selector canonical-IR lowering, 429-topology structural search, and frozen toy controls without invoking a solver (Codex, started 2026-12-09; parser/topology/native-control PR #7429 and Boolean size-gate PR #7430 merged, structural search paused on fixture correction PR #7432; zero candidate solver calls)
 - [x] Correct the complete-RCB selector protocol's inadmissible even-order F31/F127 toy fixtures before source execution: freeze deterministic prime-order Mersenne-field controls, point-count certificates, unchanged holdouts and the exact two-torsion counterexample; no candidate source change or solver call (Codex, completed 2026-12-09, branch codex/prime31-rcb-control-curve-correction-20261209, PR #7427, merge f9717af32112; all 16 required hosted checks passed)
