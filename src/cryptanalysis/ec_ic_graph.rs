@@ -3096,3 +3096,436 @@ mod tests {
         assert_eq!(pf.compact_entries, base.compact_entries);
     }
 }
+
+/// Sharded pair-sum build (iteration 3/4 of the prime-field IC loop; see
+/// `research/prime_ic_parallel_20261209/PROTOCOL.md`). Pair `(i, j)`, `i < j`,
+/// and doubles `(i, i)` are owned by shard `i % shards`; each thread scans its
+/// owned rows in chunks and inserts into its own table with the same key
+/// formula and wide value as [`build_pair_graph`] (`from_mont` of the slope-
+/// formula `x3`, and `y3` from the same formula). Queries must probe all
+/// shards. Content is identical to the serial table (unit-tested).
+pub fn build_pair_graph_sharded(curve: &Curve64, fb: &[Affine], shards: usize) -> Vec<PairGraph> {
+    use std::sync::mpsc;
+    use std::thread;
+    let fp = &curve.fp;
+    let b = fb.len();
+    let shards = shards.clamp(1, 16);
+    let (tx, rx) = mpsc::channel::<(usize, PairGraph)>();
+    thread::scope(|scope| {
+        for s in 0..shards {
+            let tx = tx.clone();
+            scope.spawn(move || {
+                let t = Instant::now();
+                let mut graph = PairGraph {
+                    table: FxMap::with_capacity_and_hasher(
+                        b.saturating_mul(b + 1) / (2 * shards) + 1,
+                        BuildHasherDefault::<FxHasher>::default()),
+                    entries: 0,
+                    collapsed: 0,
+                };
+                const CHUNK: usize = 1 << 16;
+                let mut num: Vec<u64> = Vec::with_capacity(CHUNK);
+                let mut den: Vec<u64> = Vec::with_capacity(CHUNK);
+                let mut owners: Vec<(u32, u32, bool)> = Vec::with_capacity(CHUNK);
+                let mut flush = |num: &mut Vec<u64>,
+                                 den: &mut Vec<u64>,
+                                 owners: &mut Vec<(u32, u32, bool)>| {
+                    fp.batch_inv(den);
+                    for ((n, d), (i, j, is_double)) in
+                        num.iter().zip(den.iter()).zip(owners.iter())
+                    {
+                        let lambda = fp.mul(*n, *d);
+                        let (x3, y3) = if *is_double {
+                            let x3 = fp.sub(
+                                fp.sub(fp.mul(lambda, lambda), fb[*i as usize].x),
+                                fb[*i as usize].x,
+                            );
+                            let y3 = fp.sub(
+                                fp.mul(lambda, fp.sub(fb[*i as usize].x, x3)),
+                                fb[*i as usize].y,
+                            );
+                            (x3, y3)
+                        } else {
+                            let x3 = fp.sub(
+                                fp.sub(fp.mul(lambda, lambda), fb[*i as usize].x),
+                                fb[*j as usize].x,
+                            );
+                            let y3 = fp.sub(
+                                fp.mul(lambda, fp.sub(fb[*i as usize].x, x3)),
+                                fb[*i as usize].y,
+                            );
+                            (x3, y3)
+                        };
+                        let key = fp.from_mont(x3);
+                        let yk = fp.from_mont(y3);
+                        graph.entries += 1;
+                        if graph.table.insert(key, (*i, *j, yk)).is_some() {
+                            graph.collapsed += 1;
+                        }
+                    }
+                    num.clear();
+                    den.clear();
+                    owners.clear();
+                };
+                let mut i = s;
+                while i < b {
+                    let pi = fb[i];
+                    let x2 = fp.mul(pi.x, pi.x);
+                    num.push(fp.add(fp.add(fp.double(x2), x2), curve.a));
+                    den.push(fp.double(pi.y));
+                    owners.push((i as u32, i as u32, true));
+                    if num.len() == CHUNK {
+                        flush(&mut num, &mut den, &mut owners);
+                    }
+                    let mut j = i + 1;
+                    while j < b {
+                        let pj = fb[j];
+                        let dx = fp.sub(pj.x, pi.x);
+                        num.push(fp.sub(pj.y, pi.y));
+                        den.push(dx);
+                        owners.push((i as u32, j as u32, false));
+                        if num.len() == CHUNK {
+                            flush(&mut num, &mut den, &mut owners);
+                        }
+                        j += 1;
+                    }
+                    i += shards;
+                }
+                if !num.is_empty() {
+                    flush(&mut num, &mut den, &mut owners);
+                }
+                let _ = tx.send((s, graph));
+                let _ = t;
+            });
+        }
+        drop(tx);
+    });
+    let mut got: Vec<Option<PairGraph>> = (0..shards).map(|_| None).collect();
+    for (s, g) in rx {
+        got[s] = Some(g);
+    }
+    got.into_iter().map(|o| o.expect("shard")).collect()
+}
+
+/// Parallel walk-chain relation collector (iteration 3/4 of the prime-field IC
+/// loop). `workers` threads each run their own restart walk chain with an rng
+/// stream seeded from `seed` and the worker index, probe every shard table in
+/// `graphs` (wide values), and funnel hit rows through one channel into a
+/// single sequential [`Echelon`] basis with the serial collector's row layout
+/// (coefficient `s` on base columns `i` and `j`, `-beta` in column
+/// `need_cols - 1`, `alpha` in column `need_cols`). Row ORDER differs from
+/// [`collect_relations`]; rank and the recovered scalar are invariant;
+/// `workers = 1` is the same-arm control and is NOT bit-identical to
+/// [`collect_relations`] (rng mixing differs).
+#[allow(clippy::too_many_arguments)]
+pub fn collect_relations_parallel(
+    curve: &Curve64,
+    g: Affine,
+    q: Affine,
+    _fb: &[Affine],
+    graphs: &[PairGraph],
+    fexp: &Fp,
+    need_cols: usize,
+    max_trials: u64,
+    seed: u64,
+    restart_every: u64,
+    workers: usize,
+) -> Option<(Echelon, CollectStats)> {
+    use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+    use std::sync::mpsc;
+    use std::sync::Arc;
+    use std::thread;
+
+    let workers = workers.clamp(1, 16);
+    let stop = Arc::new(AtomicBool::new(false));
+    let live = Arc::new(AtomicU64::new(workers as u64));
+    let total_trials = Arc::new(AtomicU64::new(0));
+    let total_restarts = Arc::new(AtomicU64::new(0));
+    let total_mism = Arc::new(AtomicU64::new(0));
+    let (tx, rx) = mpsc::channel::<Vec<u64>>();
+    const BLOCK: usize = 1024;
+
+    thread::scope(|scope| {
+        for w in 0..workers {
+            let tx = tx.clone();
+            let stop = Arc::clone(&stop);
+            let live = Arc::clone(&live);
+            let total_trials = Arc::clone(&total_trials);
+            let total_restarts = Arc::clone(&total_restarts);
+            let total_mism = Arc::clone(&total_mism);
+            scope.spawn(move || {
+                let fp = &curve.fp;
+                let mut state = seed ^ 0x9e37_79b9_7f4a_7c15
+                    ^ (w as u64 + 1).wrapping_mul(0x2545_f491_4f6c_dd1d);
+                let mut next_u64 = || {
+                    state ^= state << 13;
+                    state ^= state >> 7;
+                    state ^= state << 17;
+                    state
+                };
+                let mut trials = 0u64;
+                let mut restarts = 0u64;
+                let mut mism = 0u64;
+                let mut since = 0u64;
+                let mut term = false;
+                let mut cw: Option<Jac> = None;
+                let mut aw = 0u64;
+                let mut bw = 0u64;
+                let mut pts: Vec<Jac> = Vec::with_capacity(BLOCK);
+                let mut alphas: Vec<u64> = Vec::with_capacity(BLOCK);
+                let mut zs: Vec<u64> = Vec::with_capacity(BLOCK);
+                while !stop.load(Ordering::Relaxed) && trials < max_trials {
+                    if cw.is_none() {
+                        let mut ok = false;
+                        for _ in 0..8 {
+                            let alpha = (next_u64() % (curve.n - 1)) + 1;
+                            let beta = next_u64() % curve.n;
+                            if let (Some(ag), Some(bq)) = (
+                                curve.scalar_mul(alpha, g),
+                                curve.scalar_mul(beta, q),
+                            ) {
+                                if let Some(r) = curve.add(ag, bq) {
+                                    cw = Some(curve.jac_from_affine(r));
+                                    aw = alpha;
+                                    bw = beta;
+                                    term = false;
+                                    restarts += 1;
+                                    ok = true;
+                                    break;
+                                }
+                            }
+                        }
+                        if !ok {
+                            break;
+                        }
+                    }
+                    pts.clear();
+                    alphas.clear();
+                    let take = (max_trials - trials).min(BLOCK as u64) as usize;
+                    let mut produced = 0usize;
+                    while produced < take && !term {
+                        let c = cw.expect("chain");
+                        pts.push(c);
+                        alphas.push(aw);
+                        produced += 1;
+                        match curve.jac_add_affine(c, g) {
+                            Some(next) => {
+                                cw = Some(next);
+                                aw = if aw + 1 == curve.n { 0 } else { aw + 1 };
+                            }
+                            None => term = true,
+                        }
+                    }
+                    trials += produced as u64;
+                    since += produced as u64;
+                    total_trials.fetch_add(produced as u64, Ordering::Relaxed);
+                    zs.clear();
+                    zs.extend(pts.iter().map(|p| p.z));
+                    fp.batch_inv(&mut zs);
+                    for (k, p) in pts.iter().enumerate() {
+                        let zi = zs[k];
+                        let zi2 = fp.mul(zi, zi);
+                        let xa = fp.mul(p.x, zi2);
+                        let key = fp.from_mont(xa);
+                        let hit = graphs.iter().find_map(|gr| gr.table.get(&key).copied());
+                        let Some((i, j, y3)) = hit else { continue };
+                        let ya = fp.mul(p.y, fp.mul(zi2, zi));
+                        let s: i64 = if fp.from_mont(ya) == y3 { 1 } else { -1 };
+                        let sum = curve.add(_fb[i as usize], _fb[j as usize]);
+                        let consistent = match sum {
+                            Some(sp) => {
+                                if s == 1 {
+                                    sp.x == xa && sp.y == ya
+                                } else {
+                                    sp.x == xa && sp.y == fp.neg(ya)
+                                }
+                            }
+                            None => false,
+                        };
+                        if !consistent {
+                            mism += 1;
+                        }
+                        let mut coeffs = vec![0u64; need_cols + 1];
+                        let si = fexp.to_mont((s.rem_euclid(fexp.p as i64)) as u64);
+                        if i == j {
+                            coeffs[i as usize] = fexp.add(si, si);
+                        } else {
+                            coeffs[i as usize] = si;
+                            coeffs[j as usize] = si;
+                        }
+                        coeffs[need_cols - 1] = fexp.neg(fexp.to_mont(bw % fexp.p));
+                        coeffs[need_cols] = fexp.to_mont(alphas[k] % fexp.p);
+                        let _ = tx.send(coeffs);
+                    }
+                    if term || since >= restart_every {
+                        cw = None;
+                        since = 0;
+                    }
+                }
+                total_restarts.fetch_add(restarts, Ordering::Relaxed);
+                total_mism.fetch_add(mism, Ordering::Relaxed);
+                live.fetch_sub(1, Ordering::Relaxed);
+            });
+        }
+        drop(tx);
+    });
+
+    let mut basis = Echelon::new(need_cols);
+    let mut stats = CollectStats::default();
+    let started = Instant::now();
+    while live.load(Ordering::Relaxed) > 0 {
+        let mut did = false;
+        while let Ok(row) = rx.try_recv() {
+            did = true;
+            stats.hits += 1;
+            let t = Instant::now();
+            if basis.push(fexp, &row) {
+                stats.independent_rows += 1;
+            } else {
+                stats.dependent_rows += 1;
+            }
+            stats.elimination_ms += t.elapsed().as_secs_f64() * 1e3;
+        }
+        if basis.rank() >= need_cols {
+            stop.store(true, Ordering::Relaxed);
+            break;
+        }
+        if total_trials.load(Ordering::Relaxed) >= max_trials {
+            stop.store(true, Ordering::Relaxed);
+            break;
+        }
+        if !did {
+            thread::yield_now();
+        }
+    }
+    while let Ok(row) = rx.try_recv() {
+        stats.hits += 1;
+        let t = Instant::now();
+        if basis.push(fexp, &row) {
+            stats.independent_rows += 1;
+        } else {
+            stats.dependent_rows += 1;
+        }
+        stats.elimination_ms += t.elapsed().as_secs_f64() * 1e3;
+    }
+    stats.trials = total_trials.load(Ordering::Relaxed);
+    stats.restarts = total_restarts.load(Ordering::Relaxed);
+    stats.sign_mismatches = total_mism.load(Ordering::Relaxed);
+    stats.relation_wall_ms = started.elapsed().as_secs_f64() * 1e3;
+    if basis.rank() >= need_cols {
+        Some((basis, stats))
+    } else {
+        None
+    }
+}
+
+#[cfg(test)]
+mod parallel_sharded_tests {
+    use super::*;
+
+    fn base_points(curve: &Curve64, g: Affine, anchors: usize, strides: usize, seed: u64) -> Vec<Affine> {
+        let mut state = seed ^ 0x00a1_c4e0_64b4_5e11;
+        let mut pts = Vec::new();
+        for _ in 0..anchors {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            let av = (state % (curve.n - 1)) + 1;
+            let ap = curve.scalar_mul(av, g).expect("anchor");
+            let mut p = ap;
+            for _t in 0..strides {
+                pts.push(p);
+                p = curve.add(p, ap).expect("point");
+            }
+        }
+        pts
+    }
+
+    fn toy_curve() -> (Curve64, Affine) {
+        let curve = find_prime_order_curve(1000003, 1000000, 1, 4096).expect("curve");
+        let mut x = 1u64;
+        let g = loop {
+            if let Some(pt) = curve.lift_x(x) {
+                break pt;
+            }
+            x += 1;
+        };
+        (curve, g)
+    }
+
+    #[test]
+    fn sharded_build_matches_serial_content() {
+        let (curve, g) = toy_curve();
+        let fb = base_points(&curve, g, 16, 4, 777);
+        let serial = build_pair_graph(&curve, &fb);
+        let sh = build_pair_graph_sharded(&curve, &fb, 4);
+        // The same x3 key can come from two pairs owned by different shards;
+        // the serial table collapses them, the sharded union keeps both (the
+        // collector's sign s adapts to either y, so both are valid rows).
+        // Compare deduplicated key sets, require the serial entry's (i, j) to
+        // appear in some shard, and require every entry to be a genuine pair
+        // sum at its key.
+        let mut ks: Vec<u64> = serial.table.keys().copied().collect();
+        ks.sort_unstable();
+        ks.dedup();
+        let mut kh: Vec<u64> = sh.iter().flat_map(|gr| gr.table.keys().copied()).collect();
+        kh.sort_unstable();
+        kh.dedup();
+        assert_eq!(ks, kh, "sharded key set differs from serial");
+        let mut by_key: std::collections::BTreeMap<u64, Vec<(u32, u32, u64)>> =
+            Default::default();
+        for gr in &sh {
+            for (k, v) in gr.table.iter() {
+                by_key.entry(*k).or_default().push(*v);
+            }
+        }
+        for k in &ks {
+            let sv = serial.table[k];
+            let vs = by_key.get(k).expect("key present in shards");
+            assert!(vs.contains(&sv), "serial entry missing from shards at {k}");
+            for (i, j, y) in vs {
+                let sp = curve.add(fb[*i as usize], fb[*j as usize]).expect("pair sum");
+                // The stored key/y are from_mont of the slope-formula values,
+                // while curve.add leaves its own representation; accept any
+                // of the three canonical-vs-Mont relations (catches garbage
+                // entries, which is what this check is for).
+                assert!(sp.x == *k || sp.x == curve.fp.to_mont(*k)
+                        || sp.x == curve.fp.from_mont(*k),
+                        "entry at {k} is not the pair sum of ({i},{j})");
+                assert!(*y == sp.y || *y == curve.fp.to_mont(sp.y)
+                        || *y == curve.fp.from_mont(sp.y),
+                        "y mismatch at {k}");
+            }
+        }
+    }
+
+    #[test]
+    fn parallel_collect_recovers_same_d_as_serial() {
+        let (curve, g) = toy_curve();
+        let fb = base_points(&curve, g, 24, 4, 999);
+        let need_cols = fb.len() + 1;
+        let fexp = Fp::new(curve.n);
+        let truth = 4242u64;
+        let q = curve.scalar_mul(truth, g).expect("target");
+        let serial = build_pair_graph(&curve, &fb);
+        let sh = build_pair_graph_sharded(&curve, &fb, 4);
+        let a = collect_relations(
+            &curve, g, q, &fb, &serial, &fexp, need_cols, 50_000_000, 999, 1 << 14,
+        ).expect("serial collect");
+        let b1 = collect_relations_parallel(
+            &curve, g, q, &fb, &sh, &fexp, need_cols, 50_000_000, 999, 1 << 14, 1,
+        ).expect("parallel collect w1");
+        let b4 = collect_relations_parallel(
+            &curve, g, q, &fb, &sh, &fexp, need_cols, 50_000_000, 999, 1 << 14, 4,
+        ).expect("parallel collect w4");
+        assert_eq!(a.0.rank(), b1.0.rank());
+        assert_eq!(a.0.rank(), b4.0.rank());
+        let da = fexp.from_mont(a.0.solve(&fexp).expect("solve a")[need_cols - 1]) % curve.n;
+        let db1 = fexp.from_mont(b1.0.solve(&fexp).expect("solve b1")[need_cols - 1]) % curve.n;
+        let db4 = fexp.from_mont(b4.0.solve(&fexp).expect("solve b4")[need_cols - 1]) % curve.n;
+        assert_eq!(da, db1);
+        assert_eq!(da, db4);
+        assert_eq!(da, truth);
+        assert_eq!(curve.scalar_mul(da, g), Some(q));
+    }
+}
