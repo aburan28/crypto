@@ -3,7 +3,8 @@ use prime31_rcb_selector_source::census::{
 };
 use prime31_rcb_selector_source::controls::{dry_run_native_controls, full_native_controls};
 use prime31_rcb_selector_source::experiment::{
-    run_elimination_smoke, run_factor_graph_smoke, run_static_b4_sequential,
+    run_arithmetic_dag_smoke, run_elimination_smoke, run_factor_graph_smoke,
+    run_static_b4_sequential,
 };
 use prime31_rcb_selector_source::formula::PinnedFormulae;
 use prime31_rcb_selector_source::topology::{topology_manifest, topology_manifest_sha256};
@@ -18,7 +19,7 @@ fn main() {
 fn run() -> Result<(), String> {
     let command = std::env::args()
         .nth(1)
-        .ok_or("usage: prime31-rcb-selector-source <verify-pins|emit-topologies|dry-run-native|full-native-controls|static-b4-sequential|static-topology-census-small|static-topology-census-small-summary|static-topology-census-prime31-summary|factor-graph-smoke|elimination-smoke>")?;
+        .ok_or("usage: prime31-rcb-selector-source <verify-pins|emit-topologies|dry-run-native|full-native-controls|static-b4-sequential|static-topology-census-small|static-topology-census-small-summary|static-topology-census-prime31-summary|factor-graph-smoke|arithmetic-dag-smoke|elimination-smoke>")?;
     match command.as_str() {
         "verify-pins" => {
             let formulae = PinnedFormulae::load()?;
@@ -76,6 +77,13 @@ fn run() -> Result<(), String> {
             println!(
                 "{}",
                 serde_json::to_string_pretty(&run_factor_graph_smoke()?)
+                    .map_err(|error| error.to_string())?
+            );
+        }
+        "arithmetic-dag-smoke" => {
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&run_arithmetic_dag_smoke()?)
                     .map_err(|error| error.to_string())?
             );
         }
