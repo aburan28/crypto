@@ -33,6 +33,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [x] Descend the target-dependent active center and bound its line degree (Codex, completed 2026-12-09, branch lane/elliptic-surface-active-center-descent, PR #7466)
+
 - [x] Test split and tangent moving lines for independent Ulmer rank (Codex, completed 2026-12-09, branch lane/elliptic-surface-split-residual-rank, PR #7461)
 
 - [x] Classify systematic collisions for shared Ulmer residual covers (Codex, completed 2026-12-09, branch lane/elliptic-surface-shared-residual-covers, PR #7457)
