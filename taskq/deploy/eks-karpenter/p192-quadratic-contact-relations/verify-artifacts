@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+set -euo pipefail
+[[ $# == 4 ]] || { echo 'usage: verify-artifacts BUNDLE ARTIFACTS REVISION NEW_OUTPUT_DIR' >&2; exit 2; }
+bundle=$(realpath "$1") artifacts=$(realpath "$2") revision=$3 requested_output=$4
+[[ "$revision" =~ ^[a-f0-9]{40}$ && ! -e "$requested_output" ]]
+mkdir -p "$requested_output"
+output=$(realpath "$requested_output")
+(cd "$bundle" && sha256sum -c bundle.sha256) > "$output/bundle-check.txt"
+(cd "$artifacts" && sha256sum -c SHA256SUMS) > "$output/artifact-check.txt"
+jq -e --arg revision "$revision" '.schema=="p192.quadratic-contact-relations-build/v1" and .source_revision==$revision' "$bundle/build-info.json" >/dev/null
+jq -e --arg revision "$revision" '.schema=="p192.quadratic-contact-relations-run/v1"
+  and .source_revision==$revision and .scientific_run_completed==true
+  and .census_replay_byte_identical==true and .replay_byte_identical==true' \
+  "$artifacts/run.json" >/dev/null
+jq -e --arg revision "$revision" '.schema=="p192.quadratic-contact-relations-job-exit/v1"
+  and .source_revision==$revision and .exit_status==0 and .scientific_run_completed==true' \
+  "$artifacts/job-exit.json" >/dev/null
+cmp "$artifacts/census-result.json" "$artifacts/census-result-replay.json"
+cmp "$artifacts/result.json" "$artifacts/result-replay.json"
+cmp "$artifacts/census-producer-stage-names.json" "$artifacts/census-replay-stage-names.json"
+cmp "$artifacts/producer-stage-names.json" "$artifacts/deterministic-replay-stage-names.json"
+[[ $(sha256sum "$artifacts/result.json" | cut -d' ' -f1) == "$(jq -er .result_sha256 "$artifacts/run.json")" ]]
+[[ $(sha256sum "$artifacts/census-result.json" | cut -d' ' -f1) == "$(jq -er .census_sha256 "$artifacts/run.json")" ]]
+jq -e '.target_columns==225 and .complete_fibers==225 and .rational_places==304
+  and .degree2_places==.distinct_degree2_places and .degree2_places>1
+  and .factor_product_checks==225 and .conjugate_map_checks==(2*.degree2_places)
+  and .trace_2Q_checks==.degree2_places' "$artifacts/census-result.json" >/dev/null
+jq -e '.raw_per_arm==4096 and (.arms|length)==2
+  and .arms[0].name=="quadratic-contact" and .arms[1].name=="two-place-control"
+  and .arms[0].raw==4096 and .arms[1].raw==4096
+  and .arms[0].km_checks==.arms[0].admitted and .arms[1].km_checks==.arms[1].admitted
+  and .arms[0].p192_checks==.arms[0].admitted and .arms[1].p192_checks==.arms[1].admitted
+  and .controls>=2 and .stage_count==5' \
+  "$artifacts/result.json" >/dev/null
+model=$bundle/input/evidence/p192-d7-kernel3-plane-quartic.json
+backmap=$bundle/input/backmap.json
+accepted=$bundle/input/accepted-result.json
+"$bundle/bin/census-checker" "$model" "$backmap" "$accepted" "$artifacts/census-result.json" \
+  > "$output/census-checker-result.json" 2> "$output/census-checker.stderr"
+jq -S 'del(.wall_us,.cpu_us)' "$artifacts/census-checker-result.json" \
+  > "$output/worker-census-checker-stable.json"
+jq -S 'del(.wall_us,.cpu_us)' "$output/census-checker-result.json" \
+  > "$output/off-worker-census-checker-stable.json"
+cmp "$output/worker-census-checker-stable.json" "$output/off-worker-census-checker-stable.json"
+"$bundle/bin/contact-checker" "$model" "$backmap" "$accepted" \
+  "$artifacts/census-result.json" "$artifacts/result.json" \
+  > "$output/checker-result.json" 2> "$output/checker.stderr"
+cmp "$artifacts/checker-result.json" "$output/checker-result.json"
+jq -e '.openssl_relation_checks==.geometry_checks and .public_BF_equals_6_checks==4
+  and .retained_map_checks==9978 and .retained_local_checks==1
+  and .retained_infinity_checks==1 and .corruption_controls>=1
+  and .signed_independent_verdict==false' "$output/checker-result.json" >/dev/null
+
+# Recompute the frozen utility comparison from independently checked payloads
+# instead of trusting the worker's acceptance file.
+contact_dependencies=$(jq -er '.arms[0].target_difference_nullity' "$artifacts/result.json")
+control_dependencies=$(jq -er '.arms[1].target_difference_nullity' "$artifacts/result.json")
+contact_core=$(jq -er '.arms[0].core_edges' "$artifacts/result.json")
+control_core=$(jq -er '.arms[1].core_edges' "$artifacts/result.json")
+contact_wall_us=$(jq -er '.stages[]|select(.name=="contact_arm_geometry_KM_map_and_rows")|.wall_us' \
+  "$artifacts/producer-stages.json")
+control_wall_us=$(jq -er '.stages[]|select(.name=="two_place_control_geometry_KM_map_and_rows")|.wall_us' \
+  "$artifacts/producer-stages.json")
+recomputed_useful=false
+if (( contact_core > control_core && contact_wall_us <= control_wall_us )); then
+  recomputed_useful=true
+elif (( contact_dependencies > 0 )); then
+  if (( control_dependencies == 0 || contact_wall_us * control_dependencies <= control_wall_us * contact_dependencies )); then
+    recomputed_useful=true
+  fi
+fi
+jq -e --argjson useful "$recomputed_useful" \
+  --argjson contact_dependencies "$contact_dependencies" \
+  --argjson control_dependencies "$control_dependencies" \
+  --argjson contact_core "$contact_core" --argjson control_core "$control_core" \
+  --argjson contact_wall_us "$contact_wall_us" --argjson control_wall_us "$control_wall_us" \
+  '.schema=="p192.quadratic-contact-relations-acceptance/v1"
+    and .arithmetic_accepted==true and .contact_useful==$useful
+    and .contact.target_difference_dependencies==$contact_dependencies
+    and .control.target_difference_dependencies==$control_dependencies
+    and .contact.core_edges==$contact_core and .control.core_edges==$control_core
+    and .contact.wall_us==$contact_wall_us and .control.wall_us==$control_wall_us' \
+  "$artifacts/acceptance.json" >/dev/null
+census_checker_sha=$(sha256sum "$output/census-checker-result.json" | cut -d' ' -f1)
+checker_sha=$(sha256sum "$output/checker-result.json" | cut -d' ' -f1)
+result_sha=$(sha256sum "$artifacts/result.json" | cut -d' ' -f1)
+census_sha=$(sha256sum "$artifacts/census-result.json" | cut -d' ' -f1)
+jq -n --arg revision "$revision" --arg census "$census_sha" --arg result "$result_sha" \
+  --arg census_checker "$census_checker_sha" --arg checker "$checker_sha" \
+  --argjson useful "$recomputed_useful" \
+  '{schema:"p192.quadratic-contact-relations-verification/v1",source_revision:$revision,
+    census_sha256:$census,result_sha256:$result,off_worker_census_checker_sha256:$census_checker,
+    off_worker_contact_checker_sha256:$checker,contact_useful:$useful,payload_hashes_verified:true,
+    census_replay_byte_identical:true,replay_byte_identical:true,
+    census_checker_stable_fields_identical:true,contact_checker_byte_identical:true,
+    acceptance_independently_recomputed:true,public_BF_equals_6_checks:4,
+    retained_map_checks:9978,retained_local_checks:1,retained_infinity_checks:1}' \
+  > "$output/verification.json"
+sha256sum "$output/"* > "$output/SHA256SUMS"

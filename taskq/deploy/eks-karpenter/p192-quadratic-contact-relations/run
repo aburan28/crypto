@@ -1,0 +1,162 @@
+#!/usr/bin/env bash
+set -euo pipefail
+[[ $# == 2 ]] || { echo 'usage: run SOURCE_REVISION BUILD_INFO_SHA256' >&2; exit 2; }
+revision=$1 expected_build=$2
+[[ "$revision" =~ ^[a-f0-9]{40}$ && "$expected_build" =~ ^[a-f0-9]{64}$ ]]
+bundle=${P192_CONTACT_BUNDLE_DIR:-/opt/isolab/p192-quadratic-contact-relations}
+output=${P192_CONTACT_OUTPUT_DIR:-${ISOLAB_OUTPUT_DIR:?}}
+results_uri=${ISOLAB_RESULTS_URI:?}
+[[ "$results_uri" == s3://isolab-results-104186811093-us-east-2/runs/* ]]
+[[ -d "$bundle" && ! -e "$output" ]]
+mkdir -p "$output"
+child=''
+finish() {
+  local status=$?
+  trap - EXIT
+  set +e
+  useful=false
+  scientific=false
+  [[ -f "$output/acceptance.json" ]] && useful=$(jq -r '.contact_useful==true' "$output/acceptance.json" 2>/dev/null)
+  [[ -f "$output/run.json" ]] && scientific=$(jq -r '.scientific_run_completed==true' "$output/run.json" 2>/dev/null)
+  jq -n --argjson status "$status" --arg revision "$revision" --argjson useful "$useful" --argjson scientific "$scientific" '{schema:"p192.quadratic-contact-relations-job-exit/v1",exit_status:$status,source_revision:$revision,scientific_run_completed:$scientific,contact_useful:$useful}' > "$output/job-exit.json" || status=92
+  (cd "$output" && : > SHA256SUMS && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS) || status=92
+  aws s3 cp "$output/" "$results_uri" --recursive --only-show-errors || exit 91
+  exit "$status"
+}
+trap finish EXIT
+stop_child() { local status=$1 pid=${child:-}; trap '' TERM INT; [[ -n "$pid" ]] && { kill -KILL -- "-$pid" "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; }; exit "$status"; }
+trap 'stop_child 143' TERM
+trap 'stop_child 130' INT
+
+(cd "$bundle" && sha256sum -c bundle.sha256) > "$output/bundle-check.txt"
+[[ $(sha256sum "$bundle/build-info.json" | cut -d' ' -f1) == "$expected_build" ]]
+jq -e --arg revision "$revision" '.schema=="p192.quadratic-contact-relations-build/v1" and .source_revision==$revision and .scientific_run_executed==false' "$bundle/build-info.json" >/dev/null
+for binary in census-producer census-checker contact-producer contact-checker timed-exec; do
+  [[ $(sha256sum "$bundle/bin/$binary" | cut -d' ' -f1) == "$(jq -er --arg binary "$binary" '.binary_sha256[$binary]' "$bundle/build-info.json")" ]]
+done
+cp "$bundle/build-info.json" "$bundle/PROTOCOL.md" "$bundle/CAPACITY.md" \
+  "$bundle/CENSUS-PROTOCOL.md" "$bundle/CENSUS-CAPACITY.md" "$bundle/source.sha256" "$output/"
+[[ -f "$bundle/runtime-packages.txt" ]] && cp "$bundle/runtime-packages.txt" "$output/"
+timer=$bundle/bin/timed-exec
+model=$bundle/input/evidence/p192-d7-kernel3-plane-quartic.json
+backmap=$bundle/input/backmap.json
+accepted=$bundle/input/accepted-result.json
+run_timed() {
+  local name=$1 limit=$2
+  shift 2
+  set +e
+  setsid "$timer" "$output/$name-cost.json" "$limit" "$@" > "$output/$name.stdout" 2> "$output/$name.stderr" &
+  child=$!
+  wait "$child"
+  local status=$?
+  child=''
+  set -e
+  printf '%s\n' "$status" > "$output/$name-EXIT_CODE.txt"
+  jq -e --argjson status "$status" '.exit_code==$status' "$output/$name-cost.json" >/dev/null
+  [[ "$status" == 0 ]]
+}
+
+started=$(date -u +%FT%TZ)
+start_ns=$(date +%s%N)
+run_timed census-producer 7200 "$bundle/bin/census-producer" "$model" "$backmap" "$accepted" \
+  "$output/census-result.json"
+sed -n 's/^STAGES //p' "$output/census-producer.stderr" > "$output/census-producer-stages.json"
+jq -e '.stages|length==4' "$output/census-producer-stages.json" >/dev/null
+sha256sum "$output/census-result.json" > "$output/census-checker-input.sha256"
+run_timed census-checker 7200 "$bundle/bin/census-checker" "$model" "$backmap" "$accepted" \
+  "$output/census-result.json"
+cp "$output/census-checker.stdout" "$output/census-checker-result.json"
+run_timed census-deterministic-replay 7200 "$bundle/bin/census-producer" "$model" "$backmap" \
+  "$accepted" "$output/census-result-replay.json"
+cmp "$output/census-result.json" "$output/census-result-replay.json"
+sed -n 's/^STAGES //p' "$output/census-deterministic-replay.stderr" \
+  > "$output/census-deterministic-replay-stages.json"
+jq -S '.stages|map(.name)' "$output/census-producer-stages.json" \
+  > "$output/census-producer-stage-names.json"
+jq -S '.stages|map(.name)' "$output/census-deterministic-replay-stages.json" \
+  > "$output/census-replay-stage-names.json"
+cmp "$output/census-producer-stage-names.json" "$output/census-replay-stage-names.json"
+jq -e '.target_columns==225 and .complete_fibers==225 and .fiber_degree==6
+  and .rational_places==304 and .degree2_places==.distinct_degree2_places
+  and .degree2_places>1 and .new_target_columns==0 and .factor_product_checks==225
+  and .conjugate_map_checks==(2*.degree2_places) and .trace_2Q_checks==.degree2_places
+  and .stage_count==4 and .controls>=6' "$output/census-result.json" >/dev/null
+jq -e '.fiber_checks==225 and .factor_product_checks==225 and .rational_places==304
+  and .degree2_place_checks>1 and .degree2_place_checks==.trace_2Q_checks
+  and .conjugate_map_checks==(2*.degree2_place_checks) and .corruption_controls>=6' \
+  "$output/census-checker-result.json" >/dev/null
+
+run_timed contact-producer 7200 "$bundle/bin/contact-producer" "$model" "$backmap" "$accepted" \
+  "$output/census-result.json" "$output/result.json"
+sed -n 's/^STAGES //p' "$output/contact-producer.stderr" > "$output/producer-stages.json"
+jq -e '.stages|length==5' "$output/producer-stages.json" >/dev/null
+sha256sum "$output/result.json" > "$output/checker-input.sha256"
+run_timed contact-checker 7200 "$bundle/bin/contact-checker" "$model" "$backmap" "$accepted" \
+  "$output/census-result.json" "$output/result.json"
+cp "$output/contact-checker.stdout" "$output/checker-result.json"
+run_timed contact-deterministic-replay 7200 "$bundle/bin/contact-producer" "$model" "$backmap" \
+  "$accepted" "$output/census-result.json" "$output/result-replay.json"
+cmp "$output/result.json" "$output/result-replay.json"
+sed -n 's/^STAGES //p' "$output/contact-deterministic-replay.stderr" \
+  > "$output/deterministic-replay-stages.json"
+jq -S '.stages|map(.name)' "$output/producer-stages.json" > "$output/producer-stage-names.json"
+jq -S '.stages|map(.name)' "$output/deterministic-replay-stages.json" \
+  > "$output/deterministic-replay-stage-names.json"
+cmp "$output/producer-stage-names.json" "$output/deterministic-replay-stage-names.json"
+jq -e '.raw_per_arm==4096 and (.arms|length)==2
+  and .arms[0].name=="quadratic-contact" and .arms[1].name=="two-place-control"
+  and .arms[0].raw==4096 and .arms[1].raw==4096
+  and .arms[0].km_checks==.arms[0].admitted and .arms[1].km_checks==.arms[1].admitted
+  and .arms[0].p192_checks==.arms[0].admitted and .arms[1].p192_checks==.arms[1].admitted
+  and .controls>=2 and .stage_count==5' "$output/result.json" >/dev/null
+jq -e '.openssl_relation_checks==.geometry_checks and .public_BF_equals_6_checks==4
+  and .retained_map_checks==9978 and .retained_local_checks==1
+  and .retained_infinity_checks==1 and .corruption_controls>=1
+  and .signed_independent_verdict==false' \
+  "$output/checker-result.json" >/dev/null
+
+contact_dependencies=$(jq -r '.arms[0].target_difference_nullity' "$output/result.json")
+control_dependencies=$(jq -r '.arms[1].target_difference_nullity' "$output/result.json")
+contact_core=$(jq -r '.arms[0].core_edges' "$output/result.json")
+control_core=$(jq -r '.arms[1].core_edges' "$output/result.json")
+contact_wall_us=$(jq -r '.stages[]|select(.name=="contact_arm_geometry_KM_map_and_rows")|.wall_us' "$output/producer-stages.json")
+control_wall_us=$(jq -r '.stages[]|select(.name=="two_place_control_geometry_KM_map_and_rows")|.wall_us' "$output/producer-stages.json")
+contact_useful=false
+if (( contact_core > control_core && contact_wall_us <= control_wall_us )); then
+  contact_useful=true
+elif (( contact_dependencies > 0 )); then
+  if (( control_dependencies == 0 || contact_wall_us * control_dependencies <= control_wall_us * contact_dependencies )); then
+    contact_useful=true
+  fi
+fi
+jq -n --argjson useful "$contact_useful" --argjson contact_dependencies "$contact_dependencies" \
+  --argjson control_dependencies "$control_dependencies" --argjson contact_core "$contact_core" \
+  --argjson control_core "$control_core" --argjson contact_wall_us "$contact_wall_us" \
+  --argjson control_wall_us "$control_wall_us" \
+  '{schema:"p192.quadratic-contact-relations-acceptance/v1",
+    arithmetic_accepted:true,contact_useful:$useful,
+    contact:{target_difference_dependencies:$contact_dependencies,core_edges:$contact_core,wall_us:$contact_wall_us},
+    control:{target_difference_dependencies:$control_dependencies,core_edges:$control_core,wall_us:$control_wall_us}}' \
+  > "$output/acceptance.json"
+end_ns=$(date +%s%N)
+finished=$(date -u +%FT%TZ)
+result_sha=$(sha256sum "$output/result.json" | cut -d' ' -f1)
+census_sha=$(sha256sum "$output/census-result.json" | cut -d' ' -f1)
+jq -n --arg revision "$revision" --arg started "$started" --arg finished "$finished" \
+  --arg result "$result_sha" --arg census "$census_sha" --argjson elapsed_ns "$((end_ns-start_ns))" \
+  --argjson useful "$contact_useful" --slurpfile census_producer "$output/census-producer-cost.json" \
+  --slurpfile census_checker "$output/census-checker-cost.json" \
+  --slurpfile census_replay "$output/census-deterministic-replay-cost.json" \
+  --slurpfile producer "$output/contact-producer-cost.json" \
+  --slurpfile checker "$output/contact-checker-cost.json" \
+  --slurpfile replay "$output/contact-deterministic-replay-cost.json" \
+  '{schema:"p192.quadratic-contact-relations-run/v1",source_revision:$revision,
+    started_at:$started,finished_at:$finished,elapsed_ns:$elapsed_ns,census_sha256:$census,
+    result_sha256:$result,contact_useful:$useful,scientific_run_completed:true,
+    census_replay_byte_identical:true,replay_byte_identical:true,
+    costs:{census_producer:$census_producer[0],census_checker:$census_checker[0],
+      census_deterministic_replay:$census_replay[0],contact_producer:$producer[0],
+      contact_checker:$checker[0],contact_deterministic_replay:$replay[0]},
+    predecessor_one_cpu_wall_seconds:2628.583335713,
+    timing_scope:"functional one-pinned-CPU observations; Kubernetes requests two CPUs because the standard pool rejects one-CPU pods"}' \
+  > "$output/run.json"
