@@ -22,7 +22,7 @@ impl El3 {
 }
 
 pub trait Field: Clone + PartialEq + std::fmt::Debug {
-    type El: Clone + Copy + PartialEq + std::fmt::Debug;
+    type El: Clone + PartialEq + std::fmt::Debug;
     fn zero(&self) -> Self::El;
     fn one(&self) -> Self::El;
     /// Image of an integer (reduced mod p).

@@ -20,6 +20,7 @@ mod ff;
 mod instance;
 mod jacx;
 mod quartic;
+mod tower;
 mod kernel;
 mod lattice;
 mod poly;
