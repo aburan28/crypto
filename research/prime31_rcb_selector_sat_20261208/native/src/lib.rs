@@ -27,7 +27,8 @@ pub use census::{
     TopologyStaticRecord,
 };
 pub use elimination::{
-    EliminationHeuristic, EliminationOrder, EliminationOrderSummary, PrimalGraph,
+    EliminationHeuristic, EliminationOrder, EliminationOrderSummary, FactorTableCostSummary,
+    PrimalGraph, FACTOR_TABLE_OPERATION_PEAK_LOG2_CEILING,
 };
 pub use experiment::{
     run_elimination_smoke, run_factor_graph_smoke, run_static_b4_sequential,
