@@ -668,7 +668,7 @@ fn factor_string(mut value: u64) -> String {
     let mut divisor = 2u64;
     while divisor <= value / divisor {
         let mut exponent = 0;
-        while value % divisor == 0 {
+        while value.is_multiple_of(divisor) {
             value /= divisor;
             exponent += 1;
         }
@@ -688,12 +688,12 @@ fn factor_string(mut value: u64) -> String {
 }
 
 fn is_prime(value: u64) -> bool {
-    if value < 2 || value % 2 == 0 {
+    if value < 2 || value.is_multiple_of(2) {
         return value == 2;
     }
     let mut divisor = 3u64;
     while divisor <= value / divisor {
-        if value % divisor == 0 {
+        if value.is_multiple_of(divisor) {
             return false;
         }
         divisor += 2;

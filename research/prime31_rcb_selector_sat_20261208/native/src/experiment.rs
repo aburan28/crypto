@@ -1,0 +1,314 @@
+//! Solver-free static discriminator for the historical B4 baseline and the
+//! sequential complete-RCB candidate.
+
+use crate::boolean::{RcbBooleanEncoding, RcbEncodingStatistics};
+use crate::formula::sha256_hex;
+use crate::topology::left_sequential_tree;
+use prime31_selector_sat::circuit::EncodingStatistics;
+use prime31_selector_sat::panel::{planted_word, prime31_weighted_relation, PanelTarget};
+use prime31_selector_sat::{BooleanEncoding, RelationSpec, SelectorWitness};
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use std::fs::File;
+use std::io::{BufReader, Read};
+use std::path::{Path, PathBuf};
+
+const BASELINE_RELATION_FILE_SHA256: &str =
+    "f6aeba660661484ed85a676fe9f766afc30e81f523780c902ba54792f8033368";
+const BASELINE_METADATA_FILE_SHA256: &str =
+    "02d3689a4cb174fe05e085733c2c64a751d6de661563175057729a4ff206a8f8";
+const BASELINE_XNF_SHA256: &str =
+    "7b4533e85eec9303986b0cef9124547859ce75a20b3d4430d9031e0459c5c553";
+const BASELINE_CNF_SHA256: &str =
+    "9be297b768f2a7f9d904d23d35774df2053b335ef59fc5038f532bc39b7ea561";
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct FilePinCheck {
+    pub path: String,
+    pub bytes: u64,
+    pub expected_sha256: String,
+    pub actual_sha256: String,
+    pub matched: bool,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct BaselineRegeneration {
+    pub source_files: Vec<FilePinCheck>,
+    pub archived_artifacts: Vec<FilePinCheck>,
+    pub relation_object_equal: bool,
+    pub generated_xnf_bytes: usize,
+    pub generated_xnf_sha256: String,
+    pub generated_cnf_bytes: usize,
+    pub generated_cnf_sha256: String,
+    pub byte_identical: bool,
+    pub statistics: EncodingStatistics,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Ratio {
+    pub candidate: u64,
+    pub baseline: u64,
+    pub parts_per_million: u64,
+    pub at_most_seventy_percent: bool,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StaticB4Report {
+    pub schema: String,
+    pub pcc: String,
+    pub case_id: String,
+    pub baseline: BaselineRegeneration,
+    pub candidate: RcbEncodingStatistics,
+    pub candidate_network_sha256: String,
+    pub same_process_rebuild_sha256: String,
+    pub same_process_rebuild_identical: bool,
+    pub planted_witness_gate_replay: bool,
+    pub planted_witness_independent_ec_replay: bool,
+    pub semantic_input_count_equal: bool,
+    pub all_forbidden_counters_zero: bool,
+    pub variable_ratio: Ratio,
+    pub ordinary_clause_ratio: Ratio,
+    pub size_gate_passed: bool,
+    pub structural_gate_pending: bool,
+    pub classification: String,
+    pub candidate_solver_invocations: u64,
+}
+
+#[derive(Debug, Deserialize)]
+struct HistoricalManifest {
+    schema: String,
+    source_case: String,
+    rendering: String,
+    artifact_bytes: usize,
+    artifact_sha256: String,
+    statistics: EncodingStatistics,
+    pcc: String,
+}
+
+pub fn run_static_b4_sequential() -> Result<StaticB4Report, String> {
+    let historical_root = historical_root();
+    let source_files = [
+        (
+            "native/src/algebra.rs",
+            "fb21c12ad2bc4c46f1d4f184cb0d38c900696397b15da01dea75d5d2b20b7aae",
+        ),
+        (
+            "native/src/ir.rs",
+            "b4c727b57c5a055cdb6c3302f3dac7b66ba7073ba00fa55e232a88b985375915",
+        ),
+        (
+            "native/src/circuit.rs",
+            "9186b228f11cc78876e37ebd457dde99c24b8be1a947257ef781b7ca674caa96",
+        ),
+        (
+            "native/src/panel.rs",
+            "e3330d76b51716372e731377297db29606ee16d0767b411be22f0f7c3f5f76c7",
+        ),
+    ]
+    .into_iter()
+    .map(|(path, digest)| check_file(&historical_root, path, digest))
+    .collect::<Result<Vec<_>, _>>()?;
+
+    let relation_path =
+        "results/git-only-20261129/b4-inputs/prime31-w8-b4-planted-00.relation.json";
+    let metadata_path = "results/git-only-20261129/b4-cms-xnf-planted-00/prime31-w8-b4-planted-00.cms-xnf.encoding.json";
+    let xnf_path =
+        "results/git-only-20261129/b4-cms-xnf-planted-00/prime31-w8-b4-planted-00.cms-xnf.xnf";
+    let cnf_path = "results/git-only-20261129/b4-cadical-cnf-planted-00/prime31-w8-b4-planted-00.cadical-cnf.cnf";
+    let archived_artifacts = [
+        (relation_path, BASELINE_RELATION_FILE_SHA256),
+        (metadata_path, BASELINE_METADATA_FILE_SHA256),
+        (xnf_path, BASELINE_XNF_SHA256),
+        (cnf_path, BASELINE_CNF_SHA256),
+    ]
+    .into_iter()
+    .map(|(path, digest)| check_file(&historical_root, path, digest))
+    .collect::<Result<Vec<_>, _>>()?;
+    if source_files.iter().any(|check| !check.matched)
+        || archived_artifacts.iter().any(|check| !check.matched)
+    {
+        return Err("historical baseline source or artifact pin mismatch".into());
+    }
+
+    let relation = prime31_weighted_relation(4, PanelTarget::Planted(0))?;
+    let archived_relation: RelationSpec = serde_json::from_reader(
+        File::open(historical_root.join(relation_path))
+            .map_err(|error| format!("open archived relation: {error}"))?,
+    )
+    .map_err(|error| format!("parse archived relation: {error}"))?;
+    let relation_object_equal = relation == archived_relation;
+    if !relation_object_equal {
+        return Err("generated B4 relation differs from archived relation object".into());
+    }
+
+    let historical_manifest: HistoricalManifest = serde_json::from_reader(
+        File::open(historical_root.join(metadata_path))
+            .map_err(|error| format!("open archived metadata: {error}"))?,
+    )
+    .map_err(|error| format!("parse archived metadata: {error}"))?;
+    if historical_manifest.schema != "prime31.selector-artifact-manifest/v1"
+        || historical_manifest.source_case != relation.case_id
+        || historical_manifest.rendering != "cnf_xor"
+        || historical_manifest.artifact_sha256 != BASELINE_XNF_SHA256
+        || historical_manifest.pcc != "unverified"
+    {
+        return Err("historical baseline metadata identity mismatch".into());
+    }
+
+    let baseline_encoding = BooleanEncoding::from_relation(&relation)?;
+    let baseline_statistics = baseline_encoding.statistics();
+    if baseline_statistics != historical_manifest.statistics {
+        return Err("regenerated baseline statistics differ from archived metadata".into());
+    }
+    let generated_xnf = baseline_encoding.to_cnf_xor();
+    let generated_xnf_bytes = generated_xnf.len();
+    let generated_xnf_sha256 = sha256_hex(generated_xnf.as_bytes());
+    drop(generated_xnf);
+    let generated_cnf = baseline_encoding.to_dimacs();
+    let generated_cnf_bytes = generated_cnf.len();
+    let generated_cnf_sha256 = sha256_hex(generated_cnf.as_bytes());
+    drop(generated_cnf);
+    drop(baseline_encoding);
+    let byte_identical = generated_xnf_bytes == historical_manifest.artifact_bytes
+        && generated_xnf_sha256 == BASELINE_XNF_SHA256
+        && generated_cnf_sha256 == BASELINE_CNF_SHA256;
+    if !byte_identical {
+        return Err("regenerated historical baseline is not byte-identical".into());
+    }
+    let baseline = BaselineRegeneration {
+        source_files,
+        archived_artifacts,
+        relation_object_equal,
+        generated_xnf_bytes,
+        generated_xnf_sha256,
+        generated_cnf_bytes,
+        generated_cnf_sha256,
+        byte_identical,
+        statistics: baseline_statistics,
+    };
+
+    let tree = left_sequential_tree();
+    let candidate_encoding = RcbBooleanEncoding::from_relation("RCB-SEQ-MADD", &relation, &tree)?;
+    let candidate = candidate_encoding.statistics();
+    let candidate_network_sha256 = candidate_encoding.network_sha256();
+    let (indices, signs) = planted_word(4, 0);
+    let witness = SelectorWitness { indices, signs };
+    let planted_witness_gate_replay = candidate_encoding.evaluate_witness(&witness)?;
+    let planted_witness_independent_ec_replay =
+        candidate_encoding.replay_witness(&relation, &witness)?;
+    drop(candidate_encoding);
+
+    let rebuilt = RcbBooleanEncoding::from_relation("RCB-SEQ-MADD", &relation, &tree)?;
+    let same_process_rebuild_sha256 = rebuilt.network_sha256();
+    let same_process_rebuild_identical = candidate_network_sha256 == same_process_rebuild_sha256
+        && candidate == rebuilt.statistics();
+    let semantic_input_count_equal =
+        candidate.semantic_input_bits == baseline.statistics.semantic_input_bits;
+    let all_forbidden_counters_zero = candidate.forbidden.all_zero();
+    let variable_ratio = ratio(
+        u64::from(candidate.boolean_variables),
+        u64::from(baseline.statistics.boolean_variables),
+    );
+    let ordinary_clause_ratio = ratio(
+        candidate.ordinary_cnf_clauses as u64,
+        baseline.statistics.ordinary_cnf_clauses as u64,
+    );
+    let size_gate_passed = semantic_input_count_equal
+        && all_forbidden_counters_zero
+        && variable_ratio.at_most_seventy_percent
+        && ordinary_clause_ratio.at_most_seventy_percent
+        && planted_witness_gate_replay
+        && planted_witness_independent_ec_replay
+        && same_process_rebuild_identical;
+    let classification = if size_gate_passed {
+        "SIZE_GATE_PASS_STRUCTURAL_PENDING"
+    } else {
+        "STATIC_GATE_REJECTED_SIZE"
+    };
+    Ok(StaticB4Report {
+        schema: "prime31.rcb-selector-static-b4/v1".into(),
+        pcc: "unverified".into(),
+        case_id: relation.case_id,
+        baseline,
+        candidate,
+        candidate_network_sha256,
+        same_process_rebuild_sha256,
+        same_process_rebuild_identical,
+        planted_witness_gate_replay,
+        planted_witness_independent_ec_replay,
+        semantic_input_count_equal,
+        all_forbidden_counters_zero,
+        variable_ratio,
+        ordinary_clause_ratio,
+        size_gate_passed,
+        structural_gate_pending: size_gate_passed,
+        classification: classification.into(),
+        candidate_solver_invocations: 0,
+    })
+}
+
+fn historical_root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../prime31_shared_coefficient_membership_20261118")
+}
+
+fn check_file(root: &Path, relative: &str, expected: &str) -> Result<FilePinCheck, String> {
+    let path = root.join(relative);
+    let metadata = path
+        .metadata()
+        .map_err(|error| format!("stat {}: {error}", path.display()))?;
+    let actual = sha256_file(&path)?;
+    Ok(FilePinCheck {
+        path: relative.into(),
+        bytes: metadata.len(),
+        expected_sha256: expected.into(),
+        matched: actual == expected,
+        actual_sha256: actual,
+    })
+}
+
+fn sha256_file(path: &Path) -> Result<String, String> {
+    let file = File::open(path).map_err(|error| format!("open {}: {error}", path.display()))?;
+    let mut reader = BufReader::new(file);
+    let mut hash = Sha256::new();
+    let mut buffer = [0u8; 64 * 1024];
+    loop {
+        let read = reader
+            .read(&mut buffer)
+            .map_err(|error| format!("read {}: {error}", path.display()))?;
+        if read == 0 {
+            break;
+        }
+        hash.update(&buffer[..read]);
+    }
+    Ok(hash
+        .finalize()
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect())
+}
+
+fn ratio(candidate: u64, baseline: u64) -> Ratio {
+    Ratio {
+        candidate,
+        baseline,
+        parts_per_million: candidate.saturating_mul(1_000_000) / baseline,
+        at_most_seventy_percent: u128::from(candidate) * 10 <= u128::from(baseline) * 7,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ratio_gate_uses_exact_integer_comparison() {
+        assert!(ratio(7, 10).at_most_seventy_percent);
+        assert!(!ratio(701, 1000).at_most_seventy_percent);
+        assert_eq!(ratio(1, 4).parts_per_million, 250_000);
+    }
+}
