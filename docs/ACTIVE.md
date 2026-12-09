@@ -33,6 +33,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Measure natively, with matched slicing and exact solution-set gates, whether point splitting (S3-chain with auxiliary abscissae, guarded identity charts) lowers the F4 solving degree and degree of regularity against the monolithic sectioned S_{m+1} over prime fields; build the Rust harness and controls (OpenCode, started 2026-12-09, branch research/split-dreg-20261209)
+
 - [x] Classify systematic collisions for shared Ulmer residual covers (Codex, completed 2026-12-09, branch lane/elliptic-surface-shared-residual-covers, PR #7457)
 
 - [x] Bound target coverage of fixed-center pencil relation selection (Codex, completed 2026-12-09, branch lane/elliptic-surface-fixed-pencil-bound, PR #7454)
