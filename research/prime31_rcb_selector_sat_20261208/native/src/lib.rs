@@ -8,6 +8,7 @@
 pub mod boolean;
 pub mod census;
 pub mod controls;
+pub mod elimination;
 pub mod experiment;
 pub mod factor_graph;
 pub mod fixtures;
@@ -25,8 +26,13 @@ pub use census::{
     Prime31StaticCensusSummary, SmallStaticCensusReport, SmallStaticCensusSummary,
     TopologyStaticRecord,
 };
+pub use elimination::{
+    EliminationHeuristic, EliminationOrder, EliminationOrderSummary, FactorTableCostSummary,
+    PrimalGraph, FACTOR_TABLE_OPERATION_PEAK_LOG2_CEILING,
+};
 pub use experiment::{
-    run_factor_graph_smoke, run_static_b4_sequential, FactorGraphSmokeReport, StaticB4Report,
+    run_elimination_smoke, run_factor_graph_smoke, run_static_b4_sequential,
+    EliminationSmokeReport, FactorGraphSmokeReport, StaticB4Report,
 };
 pub use factor_graph::{
     BooleanFactor, BooleanFactorGraph, BooleanFactorGraphStatistics, BooleanFactorKind,

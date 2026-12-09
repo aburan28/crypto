@@ -33,6 +33,19 @@ c++ -std=c++17 -O3 -Wall -Wextra -Werror pencil_splitting.cpp -o "$build_dir/pen
 cmp "$build_dir/pencil_splitting.out" pencil_splitting.expected
 "$build_dir/pencil_splitting" lift-certificates < pencil_splitting.tsv > "$build_dir/lift_certificates.out"
 cmp "$build_dir/lift_certificates.out" lift_certificates.expected
+"$build_dir/pencil_splitting" overlap-centers < pencil_splitting.tsv > "$build_dir/overlap_centers.out"
+cmp "$build_dir/overlap_centers.out" overlap_centers.expected
+"$build_dir/cofactor_pencil" overlap-rank < cofactor_pencil.tsv > "$build_dir/overlap_rank.out"
+cmp "$build_dir/overlap_rank.out" overlap_rank.expected
+"$build_dir/cofactor_pencil" collision-profile < cofactor_pencil.tsv > "$build_dir/collision_profile.out"
+cmp "$build_dir/collision_profile.out" collision_profile.expected
+"$build_dir/cofactor_pencil" shared-covers < shared_covers.tsv > "$build_dir/shared_covers.out"
+cmp "$build_dir/shared_covers.out" shared_covers.expected
+"$build_dir/cofactor_pencil" split-schedule < cofactor_pencil.tsv > "$build_dir/split_schedule.out"
+cmp "$build_dir/split_schedule.out" split_schedule.expected
+c++ -std=c++17 -O3 -Wall -Wextra -Werror center_descent.cpp -o "$build_dir/center_descent"
+"$build_dir/center_descent" < cofactor_pencil.tsv > "$build_dir/center_descent.out"
+cmp "$build_dir/center_descent.out" center_descent.expected
 ```
 
 The lift mode enumerates toy targets and their group orders for validation.
@@ -147,3 +160,66 @@ affine coordinates, overlapping shifts, common branch points counted
 with multiplicity across shifts, fully split lift sets, split point
 pairs within lift sets, split lines, and the number of paired branch
 x-coordinates recovered by the quadratic ordinate check.
+
+The overlap-centers mode samples up to 256 existing rational points per
+fiber without replacement using seed 20261220. Its row begins with the
+prime, parameter and subgroup order. It then gives the number of tries,
+valid external tangent intersections, active inversions, distinct
+active centers and split lines at the first active center. Next come
+completed branch certificates, cases with a singleton in a cofactor
+orbit and the maximum ordered overlap count. The final four fields
+count certified parity-case centers, even models, odd models and
+unramified lift sets checked in those cases.
+
+The overlap-rank mode retains the cofactor panel and target seeds. It
+samples one usable center per fiber with seed 20261220 and compares it
+with a fixed external center in the same projective chart. The marking
+draw count becomes the count of overlap-center attempts. The additional
+last column counts the point proposals for those attempts, separate
+from the cofactor-kernel proposals. The center selector's group and
+field work is separate from the reported query additions.
+
+The collision-profile mode selects a fixed active overlap center
+with a complete singleton branch certificate. It tests every toy
+target outside the two known anchor columns. The signed graph and
+independent modular elimination agree on each query. The output
+gives the prime, parameter, subgroup order, cofactor, lift mode
+(0 for two lifts of the identity anchor, 1 for distinct anchors),
+target count, branch-target count, known-anchor coincidence count,
+repeated factor-column count, size of their union, recovered count,
+and the geometric coverage bound. Coincidence counts are by target
+and can overlap. The target enumeration serves as grading and
+is not used by the row selector.
+
+The shared-covers panel uses the seven existing embedding-degree-four
+toy fibers in the wider marking panel whose curve order is divisible
+by three. It selects rational points of order three and four from
+the cofactor kernel and translates the active mark by each. Eight
+calibrations per fiber use seed 20261208. The output gives prime,
+parameter, subgroup order, cofactor and calibration index, then
+whether each of the two translated centers differs from the base
+center. The remaining columns give the nonzero target count, base
+split count, exact three-torsion matches, order-four split count,
+its projected duplicate count and its literal translation matches.
+The verifier checks equality of the signed row system after adding
+the three-torsion duplicate.
+
+The split-schedule mode uses the cofactor panel with four affine
+split lines and a line tangent at the known root. It checks residual
+factors by coordinates and compares the signed-column coincidences
+against their affine prediction. One external point per line is
+sampled with seed 20261221 and tested by the active chord inverse.
+After prime, parameter, subgroup order and cofactor, the receipt gives
+nonanchored target count, split rows, admitted active rows, targets
+with an admitted row, full-schedule coincidence and recovery counts,
+admitted-schedule coincidence and recovery counts, and admitted
+tangent rows. Both rank decisions are checked by modular elimination.
+
+The center-descent replay uses the cofactor panel and marking seed
+20261208. For each calibration it compares the original and descended
+centers on the subgroup and its translate by T. It evaluates each
+anchor-line map for lifts O, T and G. It also checks the maps at
+eight quadratic inputs [2]A+[i]G. Each row gives the prime, parameter,
+subgroup order, zero-based calibration index, rational center checks,
+rational line checks, quadratic inputs, and quadratic inputs where
+literal point Frobenius gives a different center.

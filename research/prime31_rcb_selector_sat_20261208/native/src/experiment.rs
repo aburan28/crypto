@@ -2,7 +2,8 @@
 //! sequential complete-RCB candidate.
 
 use crate::boolean::{RcbBooleanEncoding, RcbEncodingStatistics};
-use crate::factor_graph::BooleanFactorGraphStatistics;
+use crate::elimination::{EliminationOrderSummary, PrimalGraph};
+use crate::factor_graph::{BooleanFactorGraph, BooleanFactorGraphStatistics};
 use crate::fixtures::structural_fixture_relation;
 use crate::formula::sha256_hex;
 use crate::topology::{left_sequential_tree, ordered_eight_leaf_trees, topology_records};
@@ -100,6 +101,33 @@ pub struct FactorGraphSmokeReport {
     pub pcc: String,
     pub rows: Vec<FactorGraphSmokeRow>,
     pub all_counts_match: bool,
+    pub candidate_solver_invocations: u64,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct EliminationSmokeRow {
+    pub field_bits: u32,
+    pub case_id: String,
+    pub candidate_id: String,
+    pub factor_graph_sha256: String,
+    pub primal_variables: usize,
+    pub primal_edges: usize,
+    pub primal_maximum_degree: usize,
+    pub minor_min_width_lower_bound: usize,
+    pub orders: Vec<EliminationOrderSummary>,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct EliminationSmokeReport {
+    pub schema: String,
+    pub pcc: String,
+    pub rows: Vec<EliminationSmokeRow>,
+    pub implemented_orders: Vec<String>,
+    pub protocol_orders_pending: Vec<String>,
+    pub protocol_metrics_pending: Vec<String>,
+    pub classification: String,
     pub candidate_solver_invocations: u64,
 }
 
@@ -330,6 +358,100 @@ pub fn run_factor_graph_smoke() -> Result<FactorGraphSmokeReport, String> {
         rows,
         all_counts_match: true,
         candidate_solver_invocations: 0,
+    })
+}
+
+pub fn run_elimination_smoke() -> Result<EliminationSmokeReport, String> {
+    let relation = structural_fixture_relation(5)?;
+    let trees = ordered_eight_leaf_trees();
+    let metadata = topology_records();
+    let mut rows = Vec::new();
+
+    let baseline_encoding = BooleanEncoding::from_relation(&relation)?;
+    let baseline_statistics = baseline_encoding.statistics();
+    let baseline_xnf = baseline_encoding.to_cnf_xor();
+    let baseline_graph = BooleanFactorGraph::from_cnf_xor_rendering(
+        &baseline_xnf,
+        baseline_statistics.boolean_variables,
+        baseline_statistics.semantic_input_bits,
+        baseline_statistics.and_gates,
+        baseline_statistics.xor_gates,
+        baseline_statistics.assertions,
+    )?;
+    drop(baseline_xnf);
+    drop(baseline_encoding);
+    rows.push(measure_elimination_smoke_graph(
+        5,
+        &relation.case_id,
+        "JAC-SEQ-V1",
+        &baseline_graph,
+    )?);
+
+    for topology_index in [148usize, 428] {
+        let topology = metadata
+            .get(topology_index)
+            .ok_or("elimination smoke topology index is absent")?;
+        let tree = trees
+            .get(topology_index)
+            .ok_or("elimination smoke tree index is absent")?;
+        let encoding = RcbBooleanEncoding::from_relation(topology.id.clone(), &relation, tree)?;
+        let factor_graph = encoding.factor_graph()?;
+        rows.push(measure_elimination_smoke_graph(
+            5,
+            &relation.case_id,
+            &topology.id,
+            &factor_graph,
+        )?);
+    }
+    Ok(EliminationSmokeReport {
+        schema: "prime31.rcb-selector-elimination-smoke/v3".into(),
+        pcc: "unverified".into(),
+        rows,
+        implemented_orders: vec![
+            "reverse_topological".into(),
+            "minimum_degree".into(),
+            "minimum_fill".into(),
+            "mcs_m".into(),
+        ],
+        protocol_orders_pending: Vec::new(),
+        protocol_metrics_pending: vec!["arithmetic_dag_contraction_metrics".into()],
+        classification: "DIAGNOSTIC_ONLY_PROTOCOL_INCOMPLETE".into(),
+        candidate_solver_invocations: 0,
+    })
+}
+
+fn measure_elimination_smoke_graph(
+    field_bits: u32,
+    case_id: &str,
+    candidate_id: &str,
+    factor_graph: &BooleanFactorGraph,
+) -> Result<EliminationSmokeRow, String> {
+    let primal = PrimalGraph::from_factor_graph(factor_graph);
+    let minor_min_width_lower_bound = primal.minor_min_width_lower_bound();
+    let orders = vec![
+        primal.reverse_topological_order()?,
+        primal.minimum_degree_order()?,
+        primal.minimum_fill_order()?,
+        primal.mcs_m_order()?,
+    ];
+    if orders
+        .iter()
+        .any(|order| order.induced_width_upper_bound < minor_min_width_lower_bound)
+    {
+        return Err(format!(
+            "{candidate_id} induced-width upper bound is below its MMW lower bound"
+        ));
+    }
+    Ok(EliminationSmokeRow {
+        field_bits,
+        case_id: case_id.into(),
+        candidate_id: candidate_id.into(),
+        factor_graph_sha256: factor_graph.sha256().into(),
+        primal_variables: primal.variables(),
+        primal_edges: primal.edges(),
+        primal_maximum_degree: primal.maximum_degree(),
+        minor_min_width_lower_bound,
+        orders: orders.into_iter().map(|order| order.summary()).collect(),
     })
 }
 

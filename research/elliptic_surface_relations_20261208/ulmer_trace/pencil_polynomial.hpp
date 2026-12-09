@@ -56,13 +56,17 @@ inline std::pair<Polynomial,Polynomial> divide_polynomial(
     return {std::move(quotient),std::move(a)};
 }
 
-inline int gcd_degree(const Field& f, Polynomial a, Polynomial b) {
+inline Polynomial gcd_polynomial(const Field& f, Polynomial a, Polynomial b) {
     while (!b.empty()) {
         auto remainder = divide_polynomial(f,a,b).second;
         a = std::move(b);
         b = std::move(remainder);
     }
-    return static_cast<int>(a.size())-1;
+    return a;
+}
+
+inline int gcd_degree(const Field& f, const Polynomial& a, const Polynomial& b) {
+    return static_cast<int>(gcd_polynomial(f,a,b).size())-1;
 }
 
 inline Polynomial interpolate(const Field& f, const std::array<int,7>& samples) {
