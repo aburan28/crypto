@@ -422,6 +422,26 @@ pub fn build_split_system_with_membership(
     })
 }
 
+/// The Macaulay bound `Σ(d_i − 1) + 1` on the degree of regularity of a
+/// system of forms of the given degrees.
+///
+/// For the leading forms of a split or unsplit system this is the standard
+/// analytic handle on the degree of regularity: it depends only on the
+/// generator degrees, so it can be compared across encodings without solving
+/// anything.  It is an upper bound for a semi-regular system, not a
+/// measurement.
+pub fn macaulay_bound(degrees: &[u32]) -> u32 {
+    degrees.iter().map(|d| d.saturating_sub(1)).sum::<u32>() + 1
+}
+
+/// The total degree of every equation of a system, in order.
+pub fn equation_degrees(sys: &SplitSystemFp) -> Vec<u32> {
+    sys.equations()
+        .iter()
+        .map(|f| f.iter().map(|(e, _)| total_degree(e)).max().unwrap_or(0))
+        .collect()
+}
+
 /// A split decomposition system over `F_p` for one target abscissa.
 #[derive(Clone, Debug)]
 pub struct SplitSystemFp {
@@ -1213,6 +1233,98 @@ mod tests {
                     row.hilbert,
                     row.predicted,
                     row.below_prediction
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn membership_sweep_over_factor_base_size() {
+        // The corpus bounds the prime-field degree by deg F = |FB|, so the
+        // regime where a first fall could appear at all is the one where |FB|
+        // grows.  This sweeps |FB| and reports, per arm and for the
+        // polytope-matched null, the first fall degree and the staircase
+        // extinction degree (the measured degree of regularity of the
+        // leading forms).  The goal's criterion is first_fall == extinction.
+        use crate::cryptanalysis::ffd_fp::{first_fall_profile, null_control};
+        let p = 1009u64;
+        let c = curve(p);
+        for b in [8usize, 12, 16] {
+            let mut rng = SplitMix64(0xB00 + b as u64);
+            let mut fb: Vec<u64> = Vec::new();
+            while fb.len() < b {
+                let x = rng.below(p);
+                if !c.lifts(x).is_empty() && !fb.contains(&x) {
+                    fb.push(x);
+                }
+            }
+            let x_r = fb[0];
+            for plan in [vec![3usize], vec![2, 1]] {
+                let sys = build_split_system_with_membership(&plan, c.a, c.b, p, x_r, &fb)
+                    .expect("membership system builds");
+                let eqs = sys.equations();
+                let profile = first_fall_profile(&eqs, sys.n_vars, p, 16);
+                let null = null_control(&eqs, p, 0x9E37 + b as u64);
+                let null_profile = first_fall_profile(&null, sys.n_vars, p, 16);
+                println!(
+                    "|FB|={b:<3} plan {:<6} vars {} in-deg {:>2} | first_fall {:?} extinction {:?} censored {} | null first_fall {:?} extinction {:?}",
+                    plan_label(&plan),
+                    sys.n_vars,
+                    sys.input_degree(),
+                    profile.first_fall,
+                    profile.extinction,
+                    profile.censored,
+                    null_profile.first_fall,
+                    null_profile.extinction
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn macaulay_bound_separates_the_encodings() {
+        // The analytic handle on the degree of regularity: with a factor-base
+        // membership ideal of degree |FB| on every summand, the Macaulay bound
+        // of the leading forms is sum(d_i - 1) + 1, and it separates the
+        // encodings without solving anything.  The predicted degree of
+        // regularity comes from the repository's own
+        // `dreg_forecast::semi_regular_degree_field`, not from a local
+        // reimplementation.
+        use crate::cryptanalysis::dreg_forecast::semi_regular_degree_field;
+        let p = 1009u64;
+        let c = curve(p);
+        for b in [8u64, 12, 16] {
+            let mut rng = SplitMix64(0xC0FFEE + b);
+            let mut fb: Vec<u64> = Vec::new();
+            while fb.len() < b as usize {
+                let x = rng.below(p);
+                if !c.lifts(x).is_empty() && !fb.contains(&x) {
+                    fb.push(x);
+                }
+            }
+            let x_r = fb[0];
+            for plan in [
+                vec![3usize],
+                vec![2, 1],
+                vec![4],
+                vec![3, 1],
+                vec![2, 2],
+                vec![2, 1, 1],
+            ] {
+                let Ok(sys) = build_split_system_with_membership(&plan, c.a, c.b, p, x_r, &fb)
+                else {
+                    continue;
+                };
+                let degrees = equation_degrees(&sys);
+                let bound = macaulay_bound(&degrees);
+                let predicted = semi_regular_degree_field(sys.n_vars, &degrees);
+                println!(
+                    "|FB|={b:<3} plan {:<8} vars {} degrees {:?} macaulay_bound {} predicted_dreg {:?}",
+                    plan_label(&plan),
+                    sys.n_vars,
+                    degrees,
+                    bound,
+                    predicted
                 );
             }
         }

@@ -192,6 +192,11 @@ pub struct FallProfile {
     pub rows: Vec<ProfileRow>,
     /// Smallest degree with `hf(D) < hf_pred(D)`, if one was reached.
     pub first_fall: Option<u32>,
+    /// Smallest positive degree at which the computed staircase of the
+    /// leading forms has no standard monomial left: the measured degree of
+    /// regularity of the leading-form system.  `None` when the cap was reached
+    /// first, which is censoring, not absence.
+    pub extinction: Option<u32>,
     /// True when `max_degree` was reached without a fall.
     pub censored: bool,
 }
@@ -218,6 +223,7 @@ pub fn first_fall_profile(
     let predicted = semiregular_prediction(&degrees, n, max_degree);
     let mut rows = Vec::new();
     let mut first_fall = None;
+    let mut extinction = None;
     for d in 0..=max_degree {
         let cols = monomials_of_degree(n, d);
         let hilbert = hilbert_at_degree(&forms, n, d, p);
@@ -226,6 +232,9 @@ pub fn first_fall_profile(
         let below = hilbert < pred;
         if below && first_fall.is_none() {
             first_fall = Some(d);
+        }
+        if d > 0 && hilbert == 0 && extinction.is_none() {
+            extinction = Some(d);
         }
         rows.push(ProfileRow {
             degree: d,
@@ -239,6 +248,7 @@ pub fn first_fall_profile(
     FallProfile {
         censored: first_fall.is_none(),
         first_fall,
+        extinction,
         rows,
     }
 }

@@ -104,6 +104,50 @@ semi-regular prediction. The goal's criterion (`d_reg` equal to the first fall
 degree) is therefore **not satisfied at these sizes**, and the invariant that
 actually moves is the F4 solving degree.
 
+## 3b. Degree of regularity, computed with the repository's own tool
+
+`dreg_forecast::semi_regular_degree_field` (first non-positive coefficient of
+`Π(1 − t^{d_i})/(1 − t)^v`, capped by the Macaulay bound) applied to the
+leading-form degrees of the membership systems. This is a prediction for a
+semi-regular system, not a measurement, and it is the repository's function
+rather than a local reimplementation.
+
+`p = 1009`, membership of degree `|FB|` on every summand:
+
+| `|FB|` | plan | vars | equation degrees | Macaulay bound | predicted `d_reg` |
+|---:|---|---:|---|---:|---:|
+| 8 | `[2,1]` | 4 | `[4,4,8,8,8]` | 28 | **14** |
+| 12 | `[3]` unsplit | 3 | `[12,12,12,12]` | 45 | 23 |
+| 12 | `[2,1]` | 4 | `[4,4,12,12,12]` | 40 | **20** |
+| 12 | `[4]` unsplit | 4 | `[32,12,12,12,12]` | 76 | 38 |
+| 12 | `[3,1]` | 5 | `[12,4,12,12,12,12]` | 59 | 30 |
+| 12 | `[2,2]` | 5 | `[4,12,12,12,12,12]` | 59 | 30 |
+| 12 | `[2,1,1]` | 6 | `[4,4,4,12,12,12,12]` | 54 | **27** |
+| 16 | `[3]` unsplit | 3 | `[12,16,16,16]` | 57 | 29 |
+| 16 | `[2,1]` | 4 | `[4,4,16,16,16]` | 52 | **26** |
+| 16 | `[4]` unsplit | 4 | `[32,16,16,16,16]` | 92 | 46 |
+| 16 | `[3,1]` | 5 | `[12,4,16,16,16,16]` | 75 | 38 |
+| 16 | `[2,2]` | 5 | `[4,12,16,16,16,16]` | 75 | 38 |
+| 16 | `[2,1,1]` | 6 | `[4,4,4,16,16,16,16]` | 70 | **35** |
+
+**Point splitting lowers the predicted degree of regularity, and the finest
+split is the best on both metrics.** At `m = 3` the reduction is a constant 3
+(`23 → 20`, `29 → 26`) with the Macaulay bound down by 5. At `m = 4` the
+reduction is large: `38 → 27` at `|FB| = 12` and `46 → 35` at `|FB| = 16`,
+about a third, and `[2,1,1]` — three `S_3` links, the finest split — is the
+minimum in every column. The same ordering held in the measured F4 solving
+degrees (section 2), where `[2,1,1]` reached 7.
+
+## 3c. Does `d_reg` equal the first fall degree?
+
+**Not observed.** In every configuration the measured Hilbert function stays at
+or above the semi-regular prediction through the profiled degree, with the
+polytope-matched null agreeing, so no fall occurs. At `|FB| = 8` the split
+arm's predicted `d_reg` is 14 and the profile runs to degree 16 without a fall:
+the system is semi-regular *through* its predicted degree of regularity, so
+there is no fall to equate with it. The two quantities coincide only in the
+degenerate sense that the fall never happens.
+
 ## 4. What this does and does not establish
 
 - Establishes, at toy size and with gates: point splitting lowers the F4
