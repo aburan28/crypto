@@ -687,18 +687,117 @@ void replay_adaptive_calibration(const Curve& curve, const Point& G, const Point
     }
 }
 
+void replay_forced_joins(const Curve& curve, const Point& G, const Point& T,
+        int u, int r, int h, std::mt19937_64& marking_rng, std::mt19937_64& target_rng,
+        std::mt19937_64& center_rng) {
+    const Field& f = curve.f;
+    const Point O, projected_G = curve.mul(G,h);
+    const Anchors anchors{{O,0},{projected_G,1},{curve.neg(projected_G),r-1}};
+    const std::vector<Lift> lifts{{O,O},{T,O},{G,projected_G},{curve.add(G,T),projected_G}};
+    Point calibration;
+    U draws = 0;
+    std::uniform_int_distribution<U> marking(1,f.q-1);
+    do {
+        ++draws;
+        calibration = ulmer(f,u,f.p*f.p+1,f.pow(f.idx(marking(marking_rng)),f.p*f.p-1));
+    } while (!(curve.fr(curve.fr(calibration)) == curve.add(calibration,T)));
+
+    std::set<int> targets;
+    std::uniform_int_distribution<int> sample(2,r-2);
+    while (int(targets.size()) < std::min(24,r-3)) targets.insert(sample(target_rng));
+
+    const int inverse_three = inverse(3,r), inverse_h = inverse(h,r);
+    CandidateStats seed_stats;
+    U seed_targets = 0, forced_lines = 0, active_lines = 0;
+    U direct_rows = 0, admitted_rows = 0, seed_solves = 0, direct_solves = 0, admitted_solves = 0;
+    Work geometry;
+    for (int expected : targets) {
+        const Point Q = curve.mul(G,expected);
+        const Point P = curve.mul(Q,inverse_three);
+        const Point X = curve.neg(curve.add(calibration,P));
+        const Line center = pencil_center(f,X,curve.add(X,T));
+        std::set<std::array<Point,3>> seed_rows;
+        TargetEvents events;
+        events.combined_rows = &seed_rows;
+        const auto seed = select_relations(curve,center,P,lifts,anchors,r,h,0,seed_stats,X,&events);
+        assert(!seed || *seed == expected);
+        seed_solves += seed.has_value();
+        const auto first = std::find_if(events.columns.begin(),events.columns.end(),
+            [&](const Point& column) { return !anchors.count(column); });
+        if (first == events.columns.end()) {
+            direct_solves += seed.has_value();
+            admitted_solves += seed.has_value();
+            continue;
+        }
+        ++seed_targets;
+        const Point target = curve.mul(Q,h), negative = curve.neg(P);
+        const Point V = *first, F = curve.mul(V,inverse_h);
+        auto direct = seed_rows, admitted = seed_rows;
+        std::map<Line,std::array<Point,3>> lines;
+        for (const auto& lift : lifts) {
+            const Point S = curve.add(lift.point,negative);
+            for (const Point& factor : {F,curve.neg(F)}) {
+                const Point projected = curve.mul(factor,h);
+                const Point complement = curve.add(target,curve.neg(curve.add(lift.anchor,projected)));
+                std::array<Point,3> row{lift.anchor,projected,complement};
+                std::sort(row.begin(),row.end());
+                direct_rows += direct.insert(row).second;
+                for (const Point& representative : {factor,curve.add(factor,T)}) {
+                    const Point R = curve.add(representative,negative);
+                    const Line line = rational_projective(f,S == R ? tangent_at(curve,S)
+                        : cross(f,coordinates(f,S),coordinates(f,R)));
+                    const auto [existing,unique] = lines.emplace(line,row);
+                    assert(existing->second == row);
+                    if (!unique) continue;
+                    ++forced_lines;
+                    const auto residual = other_intersections(curve,line,S,geometry);
+                    assert(residual && ((*residual)[0] == R || (*residual)[1] == R));
+                    std::array<Point,3> actual{lift.anchor,{},{}};
+                    for (int i = 0; i < 2; ++i) actual[i+1] = curve.mul(curve.add((*residual)[i],P),h);
+                    std::sort(actual.begin(),actual.end());
+                    assert(actual == row);
+                    const auto forced_center = sample_external_on_line(curve,line,center_rng);
+                    if (!invert_active_center(curve,forced_center)) continue;
+                    ++active_lines;
+                    admitted_rows += admitted.insert(actual).second;
+                }
+            }
+        }
+        auto solve = [&](const std::set<std::array<Point,3>>& rows) {
+            SignedRelations relations(curve,anchors,r);
+            for (const auto& row : rows) relations.add(row);
+            int component = 0;
+            const auto result = relations.solve(component);
+            assert(relations.solve_by_elimination() == result);
+            assert(!result || *result == expected);
+            return result.has_value();
+        };
+        const bool direct_solve = solve(direct), admitted_solve = solve(admitted);
+        assert((!seed || admitted_solve) && (!admitted_solve || direct_solve));
+        direct_solves += direct_solve;
+        admitted_solves += admitted_solve;
+    }
+    std::cout << f.p << ' ' << curve.a4[0] << ' ' << r << ' ' << h << ' ' << targets.size()
+              << ' ' << draws << ' ' << seed_targets << ' ' << seed_stats.rows
+              << ' ' << forced_lines << ' ' << active_lines
+              << ' ' << direct_rows << ' ' << admitted_rows << ' ' << seed_solves
+              << ' ' << direct_solves << ' ' << admitted_solves << '\n';
+}
+
 int main(int argc, char** argv) {
     const bool split_schedule = argc == 2 && std::string(argv[1]) == "split-schedule";
     const bool adaptive_calibration = argc == 2 && std::string(argv[1]) == "adaptive-calibration";
+    const bool forced_joins = argc == 2 && std::string(argv[1]) == "forced-joins";
     const bool shared_covers = argc == 2 && std::string(argv[1]) == "shared-covers";
     const bool collision_profile = argc == 2 && std::string(argv[1]) == "collision-profile";
     const bool select_overlaps = collision_profile || (argc == 2 && std::string(argv[1]) == "overlap-rank");
-    if (argc != 1 && !select_overlaps && !shared_covers && !split_schedule && !adaptive_calibration) {
-        std::cerr << "usage: cofactor_pencil [overlap-rank|collision-profile|shared-covers|split-schedule|adaptive-calibration]\n";
+    if (argc != 1 && !select_overlaps && !shared_covers && !split_schedule && !adaptive_calibration && !forced_joins) {
+        std::cerr << "usage: cofactor_pencil [overlap-rank|collision-profile|shared-covers|split-schedule|adaptive-calibration|forced-joins]\n";
         return 2;
     }
     std::mt19937_64 setup_rng(20261212), marking_rng(20261208),
         target_rng(20261213), control_rng(20261214), spread_rng(20261215), overlap_rng(20261220);
+    std::mt19937_64 join_centers(20261222);
     int p,u,t,r,n,gx,gy;
     while (std::cin >> p >> u >> t >> r >> n >> gx >> gy) {
         const Field f = make_field(p);
@@ -707,6 +806,10 @@ int main(int argc, char** argv) {
         const int h = n/r, d = p*p+1;
         assert(n % r == 0 && std::gcd(h,r) == 1 && d % r == 0 && t == u*u%p);
         assert(curve.on(G) && curve.mul(G,r) == O);
+        if (forced_joins) {
+            replay_forced_joins(curve,G,T,u,r,h,marking_rng,target_rng,join_centers);
+            continue;
+        }
         if (adaptive_calibration) {
             replay_adaptive_calibration(curve,G,T,u,r,h,marking_rng);
             continue;

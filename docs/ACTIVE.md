@@ -33,6 +33,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [x] Test whether forced projected-column joins add independent Ulmer target rank (Codex, completed 2026-12-09, branch lane/elliptic-surface-forced-column-joins, PR #7476)
+
 - [x] Test target-dependent active calibrations for independent relation rank (Codex, completed 2026-12-09, tracking PR #7471, branch lane/elliptic-surface-adaptive-calibration-results)
 
 - [x] Descend the target-dependent active center and bound its line degree (Codex, completed 2026-12-09, branch lane/elliptic-surface-active-center-descent, PR #7466)

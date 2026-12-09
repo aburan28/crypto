@@ -1033,3 +1033,46 @@ and grading. This comparison uses the frozen multiplier
 pairs and two calibrations per fiber. It leaves open
 selectors that choose among calibrations based on the
 target coordinates.
+
+### Forced joins with an available projected factor
+
+Write Q=[3]P and use a known anchor lift D. Suppose a projected
+factor V=[h]F is already available and a line is chosen through
+the known point D−P and the forced factor lift F−P. When these
+points coincide, take the tangent there and count multiplicity.
+The third point is 2P−D−F by the plane-cubic sum law. After
+translating each point by P and projecting by h, the row is
+exactly
+
+```text
+[h]D + V + ([h]Q − [h]D − V) = [h]Q.
+```
+
+This row is unchanged when either representative is shifted by
+a cofactor-kernel point. Direct group arithmetic can construct
+the projected row using only Q, the projected anchor, and V.
+Testing whether the chosen line can be admitted through an
+active center selects a subset of these same direct rows.
+The statement applies also when the known anchor and available
+factor are chosen adaptively from earlier projected rows. Generation of a first new factor from an unforced line
+and equations from extra marking labels remain open.
+
+The replay selects up to 24 targets per fiber. An original
+active pencil supplies the first unknown signed factor. For
+each of the two signs, the geometric arm forces both lifts
+differing by T and uses the fixed anchor lifts O,T,G,G+T.
+The direct arm constructs the row by the displayed formula.
+The replay verifies the geometric row for each distinct
+line by solving for its two residual factors. One sampled
+external point per line is tested with the active inverse.
+
+Of 286 target instances, 268 supply a seed factor. Each of
+the 4,202 forced lines gives exactly the direct projected
+row, and 1,026 lines pass the sampled active-center test.
+After deduplication against the seed rows, the full direct
+schedule adds 778 rows and the admitted schedule adds 531.
+The seed rows solve three targets, the full direct system
+24, and the admitted system 14. Every recovery occurs on a
+subgroup of order at most 61. The comparison uses the same
+seed rows in all arms and accounts for center inversion
+only by the number of attempts.

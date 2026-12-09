@@ -48,6 +48,8 @@ c++ -std=c++17 -O3 -Wall -Wextra -Werror center_descent.cpp -o "$build_dir/cente
 cmp "$build_dir/center_descent.out" center_descent.expected
 "$build_dir/cofactor_pencil" adaptive-calibration < cofactor_pencil.tsv > "$build_dir/adaptive_calibration.out"
 cmp "$build_dir/adaptive_calibration.out" adaptive_calibration.expected
+"$build_dir/cofactor_pencil" forced-joins < cofactor_pencil.tsv > "$build_dir/forced_joins.out"
+cmp "$build_dir/forced_joins.out" forced_joins.expected
 c++ -std=c++17 -O3 -Wall -Wextra -Werror sampler_cost.cpp -o "$build_dir/sampler_cost"
 "$build_dir/sampler_cost" < compatible.tsv > "$build_dir/cost.out"
 cmp "$build_dir/cost.out" cost.expected
@@ -265,3 +267,11 @@ additions, and the number of targets for which both degree-increasing
 controls produce the same center. Setup counts cover calibration
 draws. Baseline totals repeat across the three arms, and field
 arithmetic and grading are outside the operation counters.
+
+The forced-joins mode uses up to 24 targets per cofactor fiber without
+replacement, with target seed 20261213, marking seed 20261208 and
+center seed 20261222. Starting after the field prime, parameter,
+subgroup order and cofactor, each row gives the target count, marking
+draws, targets with a seed factor, distinct seed rows, forced lines,
+admitted lines, new rows from direct arithmetic, new admitted rows,
+and recoveries from the seed, direct and admitted systems.
