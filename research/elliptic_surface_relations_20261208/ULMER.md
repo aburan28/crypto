@@ -542,6 +542,94 @@ points, at least (p−1)², so the exceptional fraction is O(h/p)
 on fibers admitting a witness. This result leaves deliberate
 selection of exceptional centers open.
 
+### Selecting an active overlap center from coordinates
+
+Let W be a rational cofactor point of order four and take a rational
+R for which neither R nor R+W is a flex. Intersect the tangents at
+R and R+W and keep the intersection C if it lies off E. The residual
+branch points of these two lines are −2R and −2R−2W. They differ by
+the nonzero cofactor point 2W, so this construction forces an overlap.
+
+To test that C admits an active calibration, use coordinates on
+E/⟨T⟩, with α=1+t,
+
+```text
+u = x+t/x,   v = y(1−t/x²),   v² = (u+α)(u²−4t).
+```
+
+The chord through X and X+T has slope u(u+α)/v and intercept
+−2t(u+α)/v. Thus a center [C_z:C_x:C_y] on that chord gives
+
+```text
+(u+α)(C_x u−2t C_z)² − C_y²(u²−4t) = 0.
+```
+
+An active calibration has u in F_(p²) outside F_p, since its lift
+discriminant u²−4t is nonsquare in F_(p²). This also forces C_y≠0.
+Factor the incidence polynomial of degree at most three and take its
+irreducible quadratic factor, if present. Test u²−4t for a nonsquare
+in F_(p²). For a passing root, compute v from the chord equation and
+lift x as a root of x²−ux+t in F_(p⁴). Set y=v/(1−t/x²).
+The quadratic Frobenius acts by (x,y)↦(t/x,−ty/x²), which is
+translation by T. The chord is nonrational, so it and its Frobenius
+conjugate meet at C. This verifies the inverse selector by coordinates.
+The fixed-degree factor, exponentiation, and square-root operations
+have polylogarithmic bit cost once the field is represented. The
+selector checks a supplied candidate R. No density theorem for
+passing candidates is used.
+
+On the fourteen toy fibers, the native census tried 3,344 rational
+points and produced 3,310 valid external tangent intersections.
+The inverse accepted 802 distinct active centers. This is a census
+on the specified panel. The inverse also accepted all 80 previously
+constructed active calibration centers on the incidence panel.
+The sparse rank mode instead samples R
+directly and reuses the first successful center on each fiber. For
+any target Q with C₀=[3^-1]Q, the mark A=−X−C₀ gives that same
+center and retains the active condition.
+
+### Which overlap shapes change splitting patterns
+
+The disjointness condition can be weakened. If one cofactor orbit of
+geometric points meets the six-point residual branch divisor exactly
+once, each nonempty translate product still has a simple branch in
+that orbit. Its degree-two cover is geometrically connected, with
+genus at most 1+3|J|. The previous splitting-pattern bounds hold using
+the same character-sum argument, since the signs agree outside the
+union of the translated branch-line exceptions.
+
+The certificate counts such singleton points by removing those that
+occur in a branch intersection with any nonidentity translate. Of the
+802 selected centers, 787 had a complete degree-six branch model.
+Every one of those 787 retained a singleton. Even the centers with
+six ordered branch overlaps still passed this condition. The other
+15 models were outside the certificate's coordinate conditions.
+
+If every cofactor orbit instead has even branch support, the norm to
+E/K has even divisor. Its quadratic cover of E/K is unramified and
+gives a constant splitting sign on the odd subgroup image of E(F_p).
+Indeed a geometrically connected unramified double cover has genus
+one and admits a rational point by Hasse. After translating the
+origins it is an isogeny, so its rational image is a coset of a
+subgroup of index at most two. A geometrically disconnected cover
+gives a constant sign as well. Thus this case would force a parity
+of the number of split points on each lift set avoiding branch lines.
+There was no such certified center on this panel.
+
+### Sparse rank at the selected centers
+
+The cofactor replay reused one selected active overlap center per
+fiber and one fixed ordinary external center in the same chart. The
+target, anchor and lift budgets matched. Across 704 target-budget
+instances the selected and ordinary arms recovered 225 and 226.
+On the 96 larger spread-anchor inputs they recovered 23 and 20.
+The selected arm used 232,148 query group additions on those inputs.
+Baby-step giant-step used 2,291 query additions and solved all 96.
+The query comparison excludes the center selector's field operations
+and the separate fixture grading work. Deliberate overlap selection
+therefore gives a coordinate construction, while the measured sparse
+log recovery remains above the square-root baseline.
+
 An end-to-end advantage over the generic square-root baseline remains
 open. The current sparse construction needs a higher yield of independent
 target constraints at much lower total cost.
