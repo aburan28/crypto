@@ -66,6 +66,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [ ] Finish the original selected 46-curve isogeny graph study locally: ten generators and ten targets per curve, separate IC replay, full accounting, failures and final tables/heatmaps (Codex, in progress 2026-12-09; execution source merged in PR #7502 after tracking #7487; results branch lane/volcano-measurements-local-20261209, checkpoints #7512/#7507 merged; native report aggregation in progress; frozen local queue running, first 80 original target replays passed). [pcc:unverified]
 
 - [ ] Measure the F4 solving degree and the first fall degree of the prime-field point-splitting plans against the unsplit `S_{m+1}`, with matched slices, exactness gates and a polytope-matched null; record the `m = 3` and `m = 4` panels (OpenCode, started 2026-12-09, branch research/split-dreg-measure-20261209)
+- [ ] Publish the bounded singular-round detector and pin the preprint's `W′`/`W″` cost interface for the prime-field cube-root threshold study (OpenCode, started 2026-12-09, branch research/prime-cube-singular-20261209)
 
 - [x] Test whether forced projected-column joins add independent Ulmer target rank (Codex, completed 2026-12-09, branch lane/elliptic-surface-forced-column-joins, PR #7476)
 
