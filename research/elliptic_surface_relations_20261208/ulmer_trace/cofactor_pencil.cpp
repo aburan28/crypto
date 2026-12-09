@@ -385,11 +385,92 @@ void replay_fixed_collision(const Curve& curve, const Point& G, const Point& W,
     }
 }
 
+void replay_shared_covers(const Curve& curve, const Point& G, const std::set<Point>& kernel,
+                          int u, int r, int h, std::mt19937_64& rng) {
+    const Field& f=curve.f;
+    const Point O, T{f.of(0),f.of(0),false};
+    Point W3;
+    for (const Point& candidate:kernel) {
+        if (!candidate.infinity && curve.mul(candidate,3)==O) { W3=candidate; break; }
+    }
+    const Point W4=order_four(curve,kernel);
+    assert(!W3.infinity && !W4.infinity);
+    const Anchors anchors{{O,0}};
+    const int d=f.p*f.p+1;
+    std::uniform_int_distribution<U> sample(1,f.q-1);
+    for (int calibration=0;calibration<8;++calibration) {
+        Point X;
+        do {
+            X=ulmer(f,u,d,f.pow(f.idx(sample(rng)),f.p*f.p-1));
+        } while (!(curve.fr(curve.fr(X))==curve.add(X,T)));
+        const Point moved3=curve.add(X,W3), moved4=curve.add(X,W4);
+        assert(curve.fr(curve.fr(moved3))==curve.add(moved3,T));
+        assert(curve.fr(curve.fr(moved4))==curve.add(moved4,T));
+        const Line base=pencil_center(f,X,curve.add(X,T)),
+            translated3=pencil_center(f,moved3,curve.add(moved3,T)),
+            translated4=pencil_center(f,moved4,curve.add(moved4,T));
+        Work grading;
+        auto residual = [&](const Line& center,const Point& S) {
+            const Projective coordinates_center{f.of(center[0]),f.of(center[1]),f.of(center[2])};
+            const auto line=rational_projective(f,cross(f,coordinates_center,coordinates(f,S)));
+            return other_intersections(curve,line,S,grading);
+        };
+        auto projected = [&](std::array<Point,2> pair,const Point& P) {
+            for (Point& point:pair) point=curve.mul(curve.add(point,P),h);
+            std::sort(pair.begin(),pair.end());
+            return pair;
+        };
+        int split=0, matched3=0, split4=0, matched4=0, raw_matched4=0;
+        Point P;
+        for (int i=1;i<r;++i) {
+            P=curve.add(P,G);
+            const Point S=curve.neg(P);
+            const auto first=residual(base,S);
+            const auto third=residual(translated3,curve.add(S,W3));
+            const auto fourth=residual(translated4,curve.add(S,W4));
+            assert(first.has_value()==third.has_value());
+            split4+=fourth.has_value();
+            if (!first) continue;
+            ++split;
+            auto shifted=*first, translated=*third;
+            for (Point& point:shifted) point=curve.add(point,W3);
+            std::sort(shifted.begin(),shifted.end());
+            std::sort(translated.begin(),translated.end());
+            assert(shifted==translated);
+            const auto left=projected(*first,P), right=projected(*third,P);
+            assert(left==right);
+            ++matched3;
+
+            const std::array<Point,3> left_row{O,left[0],left[1]}, right_row{O,right[0],right[1]};
+            SignedRelations single(curve,anchors,r), paired(curve,anchors,r);
+            single.add(left_row);
+            paired.add(left_row);
+            paired.add(right_row);
+            int first_size=0, second_size=0;
+            assert(single.solve(first_size)==paired.solve(second_size));
+            assert(!paired.solve_by_elimination());
+
+            if (!fourth) continue;
+            matched4+=left==projected(*fourth,P);
+            shifted=*first;
+            translated=*fourth;
+            for (Point& point:shifted) point=curve.add(point,W4);
+            std::sort(shifted.begin(),shifted.end());
+            std::sort(translated.begin(),translated.end());
+            raw_matched4+=shifted==translated;
+        }
+        std::cout<<f.p<<' '<<curve.a4[0]<<' '<<r<<' '<<h<<' '<<calibration
+                 <<' '<<!(base==translated3)<<' '<<!(base==translated4)<<' '<<r-1
+                 <<' '<<split<<' '<<matched3<<' '<<split4<<' '<<matched4<<' '<<raw_matched4<<'\n';
+    }
+}
+
 int main(int argc, char** argv) {
+    const bool shared_covers = argc == 2 && std::string(argv[1]) == "shared-covers";
     const bool collision_profile = argc == 2 && std::string(argv[1]) == "collision-profile";
     const bool select_overlaps = collision_profile || (argc == 2 && std::string(argv[1]) == "overlap-rank");
-    if (argc != 1 && !select_overlaps) {
-        std::cerr << "usage: cofactor_pencil [overlap-rank|collision-profile]\n";
+    if (argc != 1 && !select_overlaps && !shared_covers) {
+        std::cerr << "usage: cofactor_pencil [overlap-rank|collision-profile|shared-covers]\n";
         return 2;
     }
     std::mt19937_64 setup_rng(20261212), marking_rng(20261208),
@@ -411,6 +492,10 @@ int main(int argc, char** argv) {
             const Point member = setup.scale(curve,point,r);
             assert(curve.mul(member,h) == O);
             kernel.insert(member);
+        }
+        if (shared_covers) {
+            replay_shared_covers(curve,G,kernel,u,r,h,marking_rng);
+            continue;
         }
         Point calibration;
         std::optional<Line> fixed_center, fixed_control;
