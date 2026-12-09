@@ -3,8 +3,9 @@
 Status: preparation only. No benchmark execution or performance observation
 is recorded here. Preparation PR #5303 merged as
 `21268755fa5c7b96895023b4db1420ac232766d0`; the native implementation landed
-in PR #5283. The December 9 continuation is on
-`codex/rootfinder-v2-launch-20261209`. Tracking-only PR #7492 was also merged
+in PR #5283. The December 9 continuation is [draft PR #7497](https://github.com/isogeny-labs/crypto/pull/7497),
+on `codex/rootfinder-v2-launch-20261209`, held with `do-not-merge`.
+Tracking-only PR #7492 was also merged
 by repository automation before its source changes were published.
 
 ## December 9 continuation
@@ -33,6 +34,16 @@ The failed and passing logs are retained in [preparation-20261209/](preparation-
 No full task image or benchmark was built/launched. The prior ECBench binary
 and cache did not survive into this fresh workspace; the old build/plan
 receipts remain available. [pcc:unverified]
+
+Reproduce the changed launch-tool checks from source commit
+`ab99fd466eca458bdcab8d4c207b0059e45aacc7`:
+
+```sh
+cargo +1.99.1 test --locked --release --manifest-path taskq/deploy/eks-karpenter/mcp/Cargo.toml
+cargo +1.100.1 clippy --locked --release --all-targets --manifest-path taskq/deploy/eks-karpenter/mcp/Cargo.toml -- -D warnings
+cargo +1.99.1 build --locked --release --target x86_64-unknown-linux-musl --manifest-path taskq/deploy/eks-karpenter/mcp/Cargo.toml --bin isolab-ecbench-spec-gate
+taskq/deploy/eks-karpenter/remote/test-contract.sh
+```
 
 Existing trusted-main budget run [48186947051](https://github.com/isogeny-labs/crypto/actions/runs/48186947051),
 at `d16c17f0c91b949ed42e4aa59e1301fb0849500e`, again recorded AWS OIDC denial

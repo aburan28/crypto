@@ -32,7 +32,9 @@ required. See preparation-20261209/receipt.json and retained failed/pass logs.
 
 Repository automation merged tracking-only PR #7492 before the source changes;
 its merge 9ae03625819ca507d76d3b1b7f5057814db1bd0d contains no implementation.
-The tested implementation is published through the successor source PR.
+The tested implementation is published in draft PR #7497 at source/test commit
+ab99fd466eca458bdcab8d4c207b0059e45aacc7. The do-not-merge label retains the
+measurement hold. Metadata-only successors do not alter the tested Rust code.
 
 Existing trusted-main budget run 48186947051 (December 8) again reports AWS
 OIDC denial. No new credential probe was dispatched. This environment has no
