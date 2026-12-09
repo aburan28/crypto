@@ -2,7 +2,7 @@
 
 use crate::formula::sha256_hex;
 use serde::{Deserialize, Serialize};
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 
 pub const BOOLEAN_FACTOR_GRAPH_SCHEMA: &str = "prime31.rcb-selector-factor-graph/v1";
 
@@ -134,6 +134,138 @@ impl BooleanFactorGraph {
         })
     }
 
+    pub fn from_cnf_xor_rendering(
+        rendering: &str,
+        variables: u32,
+        semantic_inputs: usize,
+        and_gates: usize,
+        xor_gates: usize,
+        assertions: usize,
+    ) -> Result<Self, String> {
+        let mut header = None;
+        let mut ordinary = Vec::new();
+        let mut xors = Vec::new();
+        for line in rendering.lines() {
+            let line = line.trim();
+            if line.is_empty() || line.starts_with('c') {
+                continue;
+            }
+            if line.starts_with('p') {
+                if header.is_some() {
+                    return Err("CNF/XOR rendering has more than one header".into());
+                }
+                let fields = line.split_whitespace().collect::<Vec<_>>();
+                if fields.len() != 4 || fields[0] != "p" || fields[1] != "cnf" {
+                    return Err("CNF/XOR rendering has a malformed header".into());
+                }
+                let header_variables = fields[2]
+                    .parse::<u32>()
+                    .map_err(|error| format!("parse CNF variable count: {error}"))?;
+                let header_constraints = fields[3]
+                    .parse::<usize>()
+                    .map_err(|error| format!("parse CNF constraint count: {error}"))?;
+                header = Some((header_variables, header_constraints));
+                continue;
+            }
+            if line.starts_with('x') {
+                xors.push(parse_rendered_literals(line, true, variables)?);
+            } else {
+                ordinary.push(parse_rendered_literals(line, false, variables)?);
+            }
+        }
+        let (header_variables, header_constraints) =
+            header.ok_or("CNF/XOR rendering has no header")?;
+        if header_variables != variables
+            || header_constraints != ordinary.len() + xors.len()
+            || ordinary.len() != and_gates * 3 + assertions
+            || xors.len() != xor_gates
+        {
+            return Err("CNF/XOR rendering counts differ from the pinned circuit shape".into());
+        }
+
+        let mut typed_scopes = Vec::with_capacity(and_gates + xor_gates + assertions);
+        let (and_groups, remainder) = ordinary[..and_gates * 3].as_chunks::<3>();
+        if !remainder.is_empty() {
+            return Err("CNF/XOR AND clause prefix is not grouped by three".into());
+        }
+        for clauses in and_groups {
+            if clauses[0].len() != 3 || clauses[1].len() != 2 || clauses[2].len() != 2 {
+                return Err("CNF/XOR AND group has the wrong clause arities".into());
+            }
+            let binary_left = clauses[1].iter().copied().collect::<BTreeSet<_>>();
+            let binary_right = clauses[2].iter().copied().collect::<BTreeSet<_>>();
+            let shared = binary_left
+                .intersection(&binary_right)
+                .copied()
+                .collect::<Vec<_>>();
+            if shared.len() != 1 || shared[0] >= 0 {
+                return Err("CNF/XOR AND group has no unique negated output".into());
+            }
+            let output = -shared[0];
+            let left = clauses[1]
+                .iter()
+                .copied()
+                .find(|&literal| literal != shared[0])
+                .expect("binary clause and one shared literal");
+            let right = clauses[2]
+                .iter()
+                .copied()
+                .find(|&literal| literal != shared[0])
+                .expect("binary clause and one shared literal");
+            let expected_long = [-left, -right, output].into_iter().collect::<BTreeSet<_>>();
+            if clauses[0].iter().copied().collect::<BTreeSet<_>>() != expected_long {
+                return Err("CNF/XOR AND group does not encode its binary clauses".into());
+            }
+            let scope = clauses
+                .iter()
+                .flat_map(|clause| clause.iter().copied())
+                .map(i64::unsigned_abs)
+                .map(|wire| u32::try_from(wire).expect("parser bounded every wire"))
+                .collect::<BTreeSet<_>>()
+                .into_iter()
+                .collect::<Vec<_>>();
+            if scope.len() != 3 {
+                return Err("CNF/XOR AND group does not bind three wires".into());
+            }
+            typed_scopes.push((BooleanFactorKind::And, scope));
+        }
+        for scope in &ordinary[and_gates * 3..] {
+            if scope.len() != 1 {
+                return Err("CNF/XOR assertion is not a unit clause".into());
+            }
+            typed_scopes.push((
+                BooleanFactorKind::Assertion,
+                vec![u32::try_from(scope[0].unsigned_abs())
+                    .expect("parser bounded every assertion wire")],
+            ));
+        }
+        for literals in xors {
+            if literals.len() != 3
+                || literals.iter().skip(1).any(|&literal| literal < 0)
+                || !literals
+                    .windows(2)
+                    .all(|pair| pair[0].unsigned_abs() < pair[1].unsigned_abs())
+            {
+                return Err("CNF/XOR native XOR row does not bind three wires".into());
+            }
+            let scope = literals
+                .into_iter()
+                .map(i64::unsigned_abs)
+                .map(|wire| u32::try_from(wire).expect("parser bounded every wire"))
+                .collect();
+            typed_scopes.push((BooleanFactorKind::Xor, scope));
+        }
+        let graph = Self::from_typed_scopes(variables, semantic_inputs, typed_scopes)?;
+        let statistics = graph.statistics();
+        if statistics.and_factors != and_gates
+            || statistics.xor_factors != xor_gates
+            || statistics.assertion_factors != assertions
+        {
+            return Err("parsed factor graph differs from the pinned circuit shape".into());
+        }
+        Ok(graph)
+    }
+
     pub fn variables(&self) -> u32 {
         self.variables
     }
@@ -202,6 +334,39 @@ impl BooleanFactorGraph {
     }
 }
 
+fn parse_rendered_literals(
+    line: &str,
+    native_xor: bool,
+    variables: u32,
+) -> Result<Vec<i64>, String> {
+    let fields = line.split_whitespace().collect::<Vec<_>>();
+    let literals = if native_xor {
+        if fields.first() != Some(&"x") {
+            return Err("native XOR row lacks its marker".into());
+        }
+        &fields[1..]
+    } else {
+        &fields[..]
+    };
+    if literals.last() != Some(&"0") {
+        return Err("CNF/XOR constraint lacks a zero terminator".into());
+    }
+    let mut scope = BTreeSet::new();
+    let mut parsed = Vec::with_capacity(literals.len().saturating_sub(1));
+    for token in &literals[..literals.len() - 1] {
+        let literal = token
+            .parse::<i64>()
+            .map_err(|error| format!("parse CNF/XOR literal: {error}"))?;
+        let wire = u32::try_from(literal.unsigned_abs())
+            .map_err(|_| "CNF/XOR literal exceeds the wire range")?;
+        if wire == 0 || wire > variables || !scope.insert(wire) {
+            return Err("CNF/XOR constraint has an invalid or duplicate wire".into());
+        }
+        parsed.push(literal);
+    }
+    Ok(parsed)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -246,5 +411,34 @@ mod tests {
         assert_eq!(statistics.maximum_factor_arity, 3);
         assert_eq!(statistics.isolated_primal_vertices, 0);
         assert_eq!(graph.reverse_topological_order(), vec![4, 3, 2, 1]);
+    }
+
+    #[test]
+    fn strict_cnf_xor_parser_recovers_functional_factors() {
+        let rendering = concat!(
+            "c schema test\n",
+            "p cnf 4 5\n",
+            "-1 -2 3 0\n",
+            "1 -3 0\n",
+            "2 -3 0\n",
+            "4 0\n",
+            "x -1 3 4 0\n",
+        );
+        let graph = BooleanFactorGraph::from_cnf_xor_rendering(rendering, 4, 2, 1, 1, 1).unwrap();
+        let statistics = graph.statistics();
+        assert_eq!(statistics.and_factors, 1);
+        assert_eq!(statistics.xor_factors, 1);
+        assert_eq!(statistics.assertion_factors, 1);
+        assert_eq!(statistics.functional_wires, 2);
+        assert_eq!(statistics.ordinary_primal_edges, 5);
+        assert!(BooleanFactorGraph::from_cnf_xor_rendering(
+            &rendering.replace("1 -3 0", "1 2 -3 0"),
+            4,
+            2,
+            1,
+            1,
+            1
+        )
+        .is_err());
     }
 }

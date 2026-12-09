@@ -39,6 +39,8 @@ cmp "$build_dir/overlap_centers.out" overlap_centers.expected
 cmp "$build_dir/overlap_rank.out" overlap_rank.expected
 "$build_dir/cofactor_pencil" collision-profile < cofactor_pencil.tsv > "$build_dir/collision_profile.out"
 cmp "$build_dir/collision_profile.out" collision_profile.expected
+"$build_dir/cofactor_pencil" shared-covers < shared_covers.tsv > "$build_dir/shared_covers.out"
+cmp "$build_dir/shared_covers.out" shared_covers.expected
 ```
 
 The lift mode enumerates toy targets and their group orders for validation.
@@ -183,3 +185,16 @@ repeated factor-column count, size of their union, recovered count,
 and the geometric coverage bound. Coincidence counts are by target
 and can overlap. The target enumeration serves as grading and
 is not used by the row selector.
+
+The shared-covers panel uses the seven existing embedding-degree-four
+toy fibers in the wider marking panel whose curve order is divisible
+by three. It selects rational points of order three and four from
+the cofactor kernel and translates the active mark by each. Eight
+calibrations per fiber use seed 20261208. The output gives prime,
+parameter, subgroup order, cofactor and calibration index, then
+whether each of the two translated centers differs from the base
+center. The remaining columns give the nonzero target count, base
+split count, exact three-torsion matches, order-four split count,
+its projected duplicate count and its literal translation matches.
+The verifier checks equality of the signed row system after adding
+the three-torsion duplicate.
