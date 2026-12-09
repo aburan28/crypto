@@ -284,7 +284,6 @@ impl Tower {
         let mut c = self.pow_bits(&z, &m);
         let mut t = self.pow_bits(a, &m);
         let mut rp = self.pow_bits(a, &shift_right_1_bits(&self.add_bits(&m, &[1u8]))); // a^{(m+1)/2}
-        let mut b_vec = shift_right_1_bits(&qm1); // (q-1)/2 = 2^8 * m... no:
         // b = 2^{s-1}... standard: b = c^{2^{s-1}}? Let me use the textbook
         // form: b = t... I'll implement the iterative version:
         //   while t != 1: find least i, 0 < i < s, with t^{2^i} = 1;

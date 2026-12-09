@@ -18,6 +18,8 @@
 mod count;
 mod ff;
 mod instance;
+mod json;
+mod tables;
 mod jacx;
 mod quartic;
 mod tower;
