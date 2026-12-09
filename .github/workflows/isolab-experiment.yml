@@ -17,7 +17,7 @@ on:
         type: boolean
         default: false
       spec_path:
-        description: Repository ecbench.spec/v1 JSON file at the tested commit
+        description: Repository ECBench spec JSON file at the tested commit
         type: string
         default: taskq/deploy/eks-karpenter/l2-validation.json
       size_sweep:
@@ -73,6 +73,7 @@ jobs:
             /tools/artifacts/
             /.artifacts/
             /research/rootfind_k13_l2_admission_probe_20261116/
+            /research/pkm_native_rootfinder_e2e_20261127/
             /research/ghs_frontier_3_7_20261119/ws5_matched_ghs/measurement_contract.json
             /research/quartic_ghs_strong_rho_20261114/strong_rho.rs
             /research/quartic_n4_20261019/common.rs
@@ -175,6 +176,7 @@ jobs:
           --path research/quartic_n4_20261019/ghs.rs
           --path .artifacts
           --path taskq/deploy/eks-karpenter/resume/fresh-owner
+          --path taskq/deploy/eks-karpenter/mcp
       - name: Materialize the complete fixed RR5 source closure
         if: inputs.rr5_b677_gate
         working-directory: source
@@ -184,7 +186,7 @@ jobs:
             /research/cheap_ecdlp_cold_gate_20261123/ \
             /research/prime31_f4_admission_20261121/RUN66_Y7_EXTRA168.csv \
             /taskq/deploy/eks-karpenter/rr5-b677/ /.gitignore
-      # build-bundle compiles ecbench + isolab-fresh-owner from Git-tracked Rust
+      # build-bundle compiles ecbench, its owner and the spec gate from Git-tracked Rust
       # only. five_leads / pencil study logs are store-backed, unrecovered while
       # S3 is AllAccessDisabled, and are not compile inputs — do not pull them.
       - name: Skip unrecovered research store hydration for the native build
@@ -249,6 +251,7 @@ jobs:
           path: |
             ${{ runner.temp }}/isolab-build/ecbench
             ${{ runner.temp }}/isolab-build/isolab-fresh-owner
+            ${{ runner.temp }}/isolab-build/isolab-ecbench-spec-gate
             ${{ runner.temp }}/isolab-build/build-info.json
             ${{ runner.temp }}/isolab-build/norm-branch-produce
             ${{ runner.temp }}/isolab-build/norm-branch-check

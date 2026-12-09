@@ -1,0 +1,37 @@
+{
+  "schema": "separate-process-root-archive-plan/v1",
+  "declared_UTC": "2026-12-09T06:11:17.490304+00:00",
+  "hypothesis": "The complete256object set and raw rmeta emitted by failed full production Rust compilation can be assembled by a separate GNU ar process without retaining the compiler address space. Rust1.100 metadata loader explicitly accepts raw lib.rmeta bytes, and rmeta-link cache is optional.",
+  "primary_sources": {
+    "repository": "rust-lang/rust",
+    "commit": "0ef1bc386059596dada8fb65b50425aab2ea637a",
+    "link.rs_blob": "a9c9df94af4062c8ac672372efeaccb9caf8b6da",
+    "metadata.rs_blob": "45dcde58dd524337daa42e4aefc591c6662b6f4d",
+    "rmeta_link.rs_blob": "59139214146c447ea84c2066c4f6b0a045c43dd9",
+    "facts": "link_rlib adds metadata then compiled objects; DefaultMetadataLoader::get_rlib_metadata reads member lib.rmeta; search_for_section returns original bytes if object parse fails; RmetaLink read returns None when cache member absent. Native-bundling requirements must be checked, not assumed."
+  },
+  "stages": [
+    "Tiny standard Rust reference rlib with4codegen units, retained objects and raw metadata; assemble raw-metadata GNU archive and compile same native consumer against each; exact stdout/normal exits required. No elliptic-curve seed or research numerical instance.",
+    "Only after fixture passes: pin every complete root object/rmeta/source byte; all256expected CG indices, full ELF readability, no global-asm/static-bundled source obligation; assemble a separate archive outside original failed target output. Verify every member byte and roster. Retain all original cache/files and original101 failure.",
+    "Compile unchanged existing native test sources directly with Rustc against the completed full production archive and exact already compiled certified-relations/serde_json dependencies; explicit dependency-search roster. Preserve actual commands/profile/source. Do not mark original Cargo root build successful or edit Cargo fingerprints.",
+    "Freeze fresh worker executables before unchanged native36/108and144audits. Complete independent proof/failure and byte-equality gates still required."
+  ],
+  "resources": {
+    "cpu": 0,
+    "threads": 1,
+    "new_cloud_compute": 0,
+    "fixture_seconds": 120,
+    "fixture_address_bytes": 2147483648,
+    "fixture_file_bytes": 134217728,
+    "archive_seconds": 120,
+    "archive_address_bytes": 2147483648,
+    "archive_file_bytes": 1073741824,
+    "native_compile_seconds_each": 120,
+    "native_compile_address_bytes": 2147483648,
+    "native_compile_file_bytes": 268435456,
+    "no_cap_escalation": true,
+    "no_repeated_full_root_codegen": true
+  },
+  "success": "Actual native/proof/failure gates and every frozen output match; archive fixture alone is not root qualification. New route is explicitly separate from failed normal Cargo build, not a performance/15x qualification.",
+  "failure": "Retain exact output and stop route on format, missing object, native-bundle, linker, source, proof or byte mismatch; no weakening or data substitution."
+}
