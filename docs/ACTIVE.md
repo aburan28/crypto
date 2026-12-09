@@ -43,7 +43,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [ ] Resume original 15× relation-pipeline qualification after merged PR #5251: restore current-root disk-backed Rust build, run unchanged native/proof/failure checks, then integrate qualified improvements against strongest controls; original acceptance remains open and timing-document decision pending (Codex, started 2026-12-09, branch codex/relation-native-filebacked-20261209, PR #7485; Conductor and checkpoint/S3 waived). [pcc:unverified]
 
-- [ ] Finish the original selected 46-curve isogeny graph study locally: ten generators and ten targets per curve, IC recovery with separate replay, full accounting and preserved failures, final tables/heatmaps (Codex, started 2026-12-09, branch lane/volcano-complete-local-20261209; owner explicitly requests local execution and no AWS; follows merged protocol PR #5306).
+- [ ] Finish the original selected 46-curve isogeny graph study locally: ten generators and ten targets per curve, separate IC replay, full accounting, failures and final tables/heatmaps (Codex, in progress 2026-12-09; execution source merged in PR #7502 after tracking #7487; results branch lane/volcano-measurements-local-20261209; frozen local queue running, first 30 original target replays passed). [pcc:unverified]
 
 - [ ] Measure the F4 solving degree and the first fall degree of the prime-field point-splitting plans against the unsplit `S_{m+1}`, with matched slices, exactness gates and a polytope-matched null; record the `m = 3` and `m = 4` panels (OpenCode, started 2026-12-09, branch research/split-dreg-measure-20261209)
 
