@@ -1,6 +1,6 @@
 # Results: Round-2 Pure Index Calculus & Next-Gen Point Splitting at Genus 3 (`g = 3`)
 
-All data below are transcribed directly from [receipts/r2_genus3_campaign.json](receipts/r2_genus3_campaign.json) (wall time `4.12s`, `100%` cold-stage op-counted in pure Rust, strictly general ordinary non-special curves, zero non-IC comparators) [pcc:unverified].
+The [campaign receipt](receipts/r2_genus3_campaign.json) records two different checks. The hyperelliptic arms test a divisor equality. The plane-quartic arm checks line sections and solves a linear system with a known answer. The reported campaign wall time was 4.12 seconds. [pcc:unverified]
 
 ## 1. Primary Head-to-Head Pure-IC Ladder (`p in {127, 257, 521, 1031, 2053}`, 4 seeds/rung)
 
@@ -46,19 +46,21 @@ Every primary arm solved `20/20` paired general ordinary instances (`Aut = {+-1}
 
 **Honest Negative Crossover Result** [pcc:unverified]: Although `RemainderTreeOracle` is algebraically exact (`test_05`, `68/68` total E2E solves across ladder + sweep), it does **not** cross below `ZeroCZ` or algebraic sieves for $p \le 2053$ ($|\mathcal{B}| \le 162$). At $\deg u = 3$ and modest $|\mathcal{B}|$, schoolbook/Karatsuba subproduct-tree remainder reduction of $\deg P_{\mathcal{B}} = |\mathcal{B}|$ down a depth-$\log_2 M$ tree incurs $O(|\mathcal{B}| + M \log^2 M)$ polynomial-division overhead per batch (`239..860 FPM/cand`), whereas unrolled degree-3 Pellet + Lucas/AMM Zero-CZ costs only `26.9..35.4 FPM/cand`. Moreover, `FPM/cand` rises with $M$ because $3M$ exceeds $|\mathcal{B}|$ once $M \ge 32$, wasting top-level tree work. Remainder trees at $g=3$ only become competitive once $|\mathcal{B}| \gtrsim 2^{12}$ ($p \gtrsim 2^{18}$) with NTT-accelerated polynomial arithmetic.
 
-## 3. Lead R2-L3b: Non-Hyperelliptic Smooth Plane-Quartic Diem `2LP` Crossover
+## 3. Plane-quartic line sections and planted linear systems (R2-L3b)
 
-Every rung ran 4 general smooth asymmetric plane quartics (`|FB| = ceil(2.6 * sqrt(p))`, $O(|\mathcal{B}|\log p)$ univariate setup, batched secant-line splitting with `100%` collinearity & curve-membership verification, and `SpanningTreeGttd` Wiedemann LA mod $10^9 + 7$) [pcc:unverified].
+At each of five primes the driver used four quartic fixtures. It checked curve membership and collinearity for the harvested line sections, then tested a linear system on the resulting sparsity pattern. The benchmark generated the right-hand sides from a random assignment modulo 1,000,000,007. Its success flag compares the returned value with that planted assignment. All five aggregates, covering 20 runs, report both checks passing. [Benchmark and success condition](src/plane_quartic.rs#L773-L885) · [Driver and modulus](src/bin/r2_g3_campaign.rs#L323-L359) [pcc:unverified]
 
-| Prime `p` | `|FB|` | Lines Tested | Relations | Setup FPM | Rel FPM | LA FPM | Plane-Quartic Total FPM | Hyperelliptic `R2-L3` FPM | Ratio `Hyp / PQ` |
-| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `127` | 30 | 379.8 | 195.5 | 10,855 | 48,492 | 13,855 | 73,202 | **49,706** | 0.679x |
-| `257` | 42 | 592.3 | 291.3 | 13,920 | 75,613 | 19,560 | 109,093 | **81,249** | 0.745x |
-| `521` | 60 | 1,065.8 | 515.0 | 23,214 | 136,001 | 41,795 | 201,010 | **149,170** | 0.742x |
-| `1031` | 84 | 1,907.5 | 916.3 | 39,704 | 243,094 | 70,824 | 353,622 | **294,053** | 0.832x |
-| `2053` | 118 | 3,359.0 | 1,662.3 | 56,841 | 428,787 | 127,005 | **612,633** | 697,174 | **1.138x** |
+| Base prime | Factor-base size | Mean lines tested | Mean relations | Setup FPM | Relations FPM | Linear algebra FPM | Total benchmark FPM |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 127 | 30 | 379.8 | 195.5 | 10,855 | 48,492 | 13,855 | 73,202 |
+| 257 | 42 | 592.3 | 291.3 | 13,920 | 75,613 | 19,560 | 109,093 |
+| 521 | 60 | 1,065.8 | 515.0 | 23,214 | 136,001 | 41,795 | 201,010 |
+| 1031 | 84 | 1,907.5 | 916.3 | 39,704 | 243,094 | 70,824 | 353,622 |
+| 2053 | 118 | 3,359.0 | 1,662.3 | 56,841 | 428,787 | 127,005 | 612,633 |
 
-**Live Genus-3 Crossover Observed** [pcc:unverified]: Smooth plane-quartic Diem `2LP` scales with empirical exponent **$\beta_{\mathrm{tot}} = 0.7798$ ($R^2 = 0.9957$)** and **$\beta_{\mathrm{rel}} = 0.7944$ ($R^2 = 0.9972$)** — matching the theoretical $\tilde O(p^{1.0})$ advantage over hyperelliptic $\tilde O(p^{4/3})$ (`R2-L3-GrayCodeSieve` $\beta_{\mathrm{tot}} = 0.9437$) and **crossing below hyperelliptic `R2-L3-GrayCodeSieve` (`612,633` vs `697,174`, `1.138x`) and `Frozen-R1-OddPencilSieve` (`630,572`) between `p = 1031` and `p = 2053`**. Crucially, achieving $\tilde O(p^{1.0})$ end-to-end requires pairing $O(|\mathcal{B}|\log p)$ univariate FB discovery with `SpanningTreeGttd` LP collapse (so Wiedemann operates on $|\mathcal{B}| = O(p^{1/2})$ columns rather than $O(p)$ LP vertices).
+Across these five sizes the fitted slope against the base prime was 0.7798 for total benchmark FPM ($R^2=0.9957$) and 0.7944 for relation FPM ($R^2=0.9972$). At $p=2053$ the quartic benchmark averaged 612,633 FPM. The hyperelliptic Gray-code arm averaged 697,174 FPM and checked a candidate against the input target divisor. The different completion conditions leave the relative end-to-end costs unresolved. [Hyperelliptic target check](src/solvers.rs#L2099) · [Recorded costs](receipts/r2_genus3_campaign.json) [pcc:unverified]
+
+The 140 primary hyperelliptic executions and 80 linear-algebra variant executions reused fixtures and sum to 220. The receipt lists the 20 quartic runs and the 12 order-free hyperelliptic executions in separate sections. These counts describe executions. [Campaign receipt](receipts/r2_genus3_campaign.json) [pcc:unverified]
 
 ## 4. Lead R2-L4a: Bounded-Degree `D_cap` 2-Core Contraction Pareto Sweep
 
