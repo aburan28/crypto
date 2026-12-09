@@ -1,0 +1,18 @@
+digraph theta_preparation {
+  graph [rankdir=TB,bgcolor="white",pad="0.18",nodesep="0.25",ranksep="0.35",label="P-192 original 225 columns: proposed theta test (not executed)",labelloc=t,fontsize=16];
+  node [shape=box,style="rounded,filled",fillcolor="#edf2f7",fontname="Helvetica",fontsize=11];
+  edge [fontname="Helvetica",fontsize=10];
+  prior [label="Recorded baseline\nclosed rank 6\nPR #5265",fillcolor="#d7ebdf"];
+  source [label="Reconstructed native source\nweighted row: 2W - 3h\nproposal, not a result"];
+  checkpoint [label="S3 checkpoint gate\nBLOCKED: upload identity absent",fillcolor="#ffe3bd"];
+  overlap [label="Pending: compare target signs\nreuse old receipt on overlap"];
+  search [label="Pending: new six-image search\nonly if target is new"];
+  geometry [label="Pending on positive candidate:\nactual theta / RR / KM\nseparate replay"];
+  { rank=same; prior; source; checkpoint; }
+  { rank=same; overlap; search; geometry; }
+  prior -> source [label="immutable inputs"];
+  source -> checkpoint;
+  checkpoint -> overlap [style=dashed,label="gate must pass"];
+  overlap -> search [style=dashed];
+  search -> geometry [style=dashed];
+}
