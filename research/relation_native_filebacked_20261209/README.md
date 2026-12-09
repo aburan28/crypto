@@ -16,4 +16,4 @@ Sources checked: current F4/certified/pruner/checker files against merged5251;
 `research/relation_root_runtime_20261127/`, `relation_root_main99_20261127/`
 and `relation_heap_replay_20261127/`; the repository's verified-tooling SKILL.
 KB tools are not loaded; wrapper availability is recorded in raw logs.
-This study reuses tested tools and makes no novelty claim.
+This study reuses tested tools and makes no novelty claim. [pcc:unverified]
