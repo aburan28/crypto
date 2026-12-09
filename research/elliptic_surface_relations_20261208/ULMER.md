@@ -723,13 +723,77 @@ the analogous coverage bound with the per-line 24h, per-pair 48h
 and per-anchor 12h replaced by 4h(d+6), 8h(d+6), and 2h(d+6),
 respectively, and the branch allowance replaced by 6(d+3).
 Thus bounded-degree motion with separate covers preserves the
-square-root scaling. The proof leaves shared residual covers,
-identically tangent moving lines and unbounded-degree center motion
-outside this count.
+square-root scaling. The argument below handles shared residual
+covers with the same connectedness and nontangency assumptions.
 
-### Embedding degree of the panel subgroups
+### Shared residual covers and systematic duplicates
 
-Every panel subgroup has embedding degree exactly four: `r | p²+1` gives
-`p² ≡ -1 (mod r)`, so `ord_r(p) = 4`, and the replay above checks `πB = [p]B`.
-The lane's reference is therefore the MOV / Frey-Rück transfer into `μ_r ⊂ F_{p⁴}*`,
-not the square-root baseline the entries above compare against. [DERIVED-UNCERTIFIED]
+For two fixed lifts D and D′, possibly with different active
+centers, suppose their quadratic residual extensions agree over
+the geometric target function field. The normalized product then
+has two components, each isomorphic to one double cover over P.
+On either component write F and G for one residual-factor map from
+each pencil before projection, and σ for the simultaneous deck
+involution. Their two row sums are
+
+```text
+F+σF=[3]P−D,   G+σG=[3]P−D′.
+```
+
+A constant factor collision after projection must come from
+F=±G+U, with U in the rational cofactor kernel if it occurs on
+rational split fibers. Apply σ and add. The negative sign would
+make [6]P constant. With the positive sign, D′−D=2U and both
+residual factors differ by U in the same direction. After
+multiplication by h, the anchors and the two residual factors
+agree, so the two signed equations are identical.
+
+If the sum or difference is nonconstant, its preimages of the
+rational kernel are bounded by its degree times h. For fixed
+centers, F and G each have degree six on either shared component.
+The two degrees for their sum and difference total 24, so the
+two components contribute at most 48h exceptional targets per
+pair. A constant map outside the kernel gives no projected
+collision. This gives the same coverage bound after duplicate
+rows are removed. The distinct-cover and shared-cover cases
+together treat any fixed collection of active centers, including
+those with triple branch values and those without a singleton.
+The same reasoning removes the distinct-cover assumption in the
+bounded-degree moving-center estimate, since the two components
+have the corresponding degree bounds there as well.
+
+For fixed centers the persistent aliases have a geometric
+description. Let S₀,S₁,S₂ be the generic intersections of the
+first pencil line. Under the constant difference U above, the
+second pencil line with S₀ as the known root passes through
+S₀+2U,S₁−U,S₂−U. Permute S₀ and S₁ in the S₃ closure. Because
+the second center is fixed, the two resulting lines agree at
+that center and at S₂−U. Their union contains S₀−U,S₁−U,S₂−U
+and S₀+2U. The differences of distinct original root maps are
+nonconstant, so these can fit on one cubic section only if
+[3]U=O. Thus the centers and lifts differ by the same
+three-torsion translation τ_(-U). Conversely a three-torsion
+translation preserves the plane embedding from |3O|, so it
+gives exactly this shared-cover construction. A rational
+translation also preserves the active marking condition.
+
+The native replay tested 56 active calibrations across seven
+synthetic fibers with rational three-torsion in K. For all
+1,216 nonzero target instances the three-torsion control matched
+split status. All 592 split rows matched both the unprojected
+translation and the projected signed equation. Adding the
+second row gave no new target rank. The matched order-four
+control gave 21 projected row coincidences and zero literal
+translations of split residual pairs. These finite coincidences
+are consistent with the nonconstant collision allowance.
+
+Disconnected individual residual covers, identically tangent
+moving lines and unbounded-degree center motion require separate
+arguments. The shared-cover classification concerns systematic
+projected collisions within the connected-cover model.
+
+### What the embedding degree means for this lane's reference
+
+`r | p²+1` gives `p² ≡ -1 (mod r)`, so `ord_r(p) = 4`, matching the record's
+"embedding-degree-four subgroups" and the replay's `πB=[p]B`; the lane's reference is
+the MOV / Frey-Rück transfer into `μ_r ⊂ F_{p⁴}*`, not the square-root baseline. [DERIVED-UNCERTIFIED]

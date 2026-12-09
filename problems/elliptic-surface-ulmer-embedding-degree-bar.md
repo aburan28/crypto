@@ -44,7 +44,11 @@ transfer, not against `√r`.
   `p² ≡ -1 (mod r)`, hence `p ≢ ±1 (mod r)` and `ord_r(p) = 4`. Combined
   with `r | #E(F_p)` this places every panel subgroup in the standard
   pairing-transfer setting. Scope: the panel's own defining conditions.
-  [DERIVED-UNCERTIFIED] — no independent check has been run.
+  [DERIVED-UNCERTIFIED] — no independent check has been run. The merged
+  record already names these "embedding-degree-four subgroups" and
+  already states that there is "no pairing-based scalar recovery
+  benchmark"; what it does not state is the consequence for the lane's
+  reference, which is the gap this record names.
 - **Suspected explanation:** the surface construction was selected for its
   section rank and its Frobenius relations, and the embedding-degree-four
   structure is a by-product of the `d = p²+1` choice rather than an
