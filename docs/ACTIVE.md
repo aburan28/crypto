@@ -35,7 +35,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Continue original 15× relation-pipeline goal: extend source-pinned full application-call instrument with explicit Heap option, preserving every existing arm/key, strongest controls and all proof/degree/PQ/scalar/failure gates. Qualification496897f946/PR #7524andreceipt2dfad058d4/PR #7526published; original15× unachieved. No comparative clocks while canonical timing condition pending (Codex, started2026-12-09, branch codex/relation-heap-call-instrument-20261209, draft PR pending; CPU0/one numerical thread, zero new cloud compute, fixed six seed7systems; Conductor/checkpoint/S3 waived). [pcc:unverified]
+- [ ] Continue original 15× relation-pipeline goal: extend source-pinned full application-call instrument with explicit Heap option, preserving every existing arm/key, strongest controls and all proof/degree/PQ/scalar/failure gates. Qualification496897f946/PR #7524andreceipt2dfad058d4/PR #7526published; original15× unachieved. No comparative clocks while canonical timing condition pending (Codex, started2026-12-09, branch codex/relation-heap-call-results-20261209, results draft pending after external tracking merge #7530; CPU0/one numerical thread, zero new cloud compute, fixed six seed7systems; Conductor/checkpoint/S3 waived). [pcc:unverified]
 
 - [ ] Measure the F4 solving degree and the first fall degree of the prime-field point-splitting plans against the unsplit `S_{m+1}`, with matched slices, exactness gates and a polytope-matched null; record the `m = 3` and `m = 4` panels (OpenCode, started 2026-12-09, branch research/split-dreg-measure-20261209)
 
