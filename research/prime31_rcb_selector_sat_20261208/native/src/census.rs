@@ -5,11 +5,12 @@ use crate::fixtures::{
     structural_fixture_control_witness, structural_fixture_relation,
     verify_structural_fixture_amendment, StructuralFixtureAudit,
 };
+use crate::formula::sha256_hex;
 use crate::topology::{ordered_eight_leaf_trees, topology_manifest_sha256, topology_records};
 use prime31_selector_sat::circuit::EncodingStatistics;
 use prime31_selector_sat::BooleanEncoding;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -60,6 +61,64 @@ pub struct SmallStaticCensusReport {
     pub amendment: StructuralFixtureAudit,
     pub topology_manifest_sha256: String,
     pub widths: Vec<WidthStaticCensus>,
+    pub all_controls_passed: bool,
+    pub candidate_solver_invocations: u64,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StaticProfile {
+    pub profile_id: String,
+    pub candidate_ids: Vec<String>,
+    pub boolean_variables: u32,
+    pub and_gates: usize,
+    pub xor_gates: usize,
+    pub ordinary_cnf_clauses: usize,
+    pub cnf_xor_ordinary_clauses: usize,
+    pub cnf_xor_rows: usize,
+    pub arithmetic: RcbArithmeticCounts,
+}
+
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
+struct StaticProfileKey {
+    boolean_variables: u32,
+    and_gates: usize,
+    xor_gates: usize,
+    ordinary_cnf_clauses: usize,
+    cnf_xor_ordinary_clauses: usize,
+    cnf_xor_rows: usize,
+    field_additions: u64,
+    field_negations: u64,
+    field_multiplications: u64,
+    field_zero_tests: u64,
+    word_muxes: u64,
+    mixed_rcb_additions: u64,
+    full_rcb_additions: u64,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WidthStaticSummary {
+    pub field_bits: u32,
+    pub case_id: String,
+    pub relation_sha256: String,
+    pub baseline: EncodingStatistics,
+    pub topology_count: usize,
+    pub profile_count: usize,
+    pub minimum_variable_candidates: Vec<String>,
+    pub minimum_clause_candidates: Vec<String>,
+    pub network_manifest_sha256: String,
+    pub profiles: Vec<StaticProfile>,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct SmallStaticCensusSummary {
+    pub schema: String,
+    pub pcc: String,
+    pub amendment: StructuralFixtureAudit,
+    pub topology_manifest_sha256: String,
+    pub widths: Vec<WidthStaticSummary>,
     pub all_controls_passed: bool,
     pub candidate_solver_invocations: u64,
 }
@@ -186,6 +245,83 @@ pub fn run_small_static_census() -> Result<SmallStaticCensusReport, String> {
         all_controls_passed: true,
         widths,
         candidate_solver_invocations: 0,
+    })
+}
+
+pub fn run_small_static_census_summary() -> Result<SmallStaticCensusSummary, String> {
+    let report = run_small_static_census()?;
+    let mut widths = Vec::with_capacity(report.widths.len());
+    for width in report.widths {
+        let mut grouped = BTreeMap::<StaticProfileKey, Vec<String>>::new();
+        let mut network_manifest = String::new();
+        for record in &width.records {
+            grouped
+                .entry(StaticProfileKey {
+                    boolean_variables: record.boolean_variables,
+                    and_gates: record.and_gates,
+                    xor_gates: record.xor_gates,
+                    ordinary_cnf_clauses: record.ordinary_cnf_clauses,
+                    cnf_xor_ordinary_clauses: record.cnf_xor_ordinary_clauses,
+                    cnf_xor_rows: record.cnf_xor_rows,
+                    field_additions: record.arithmetic.field_additions,
+                    field_negations: record.arithmetic.field_negations,
+                    field_multiplications: record.arithmetic.field_multiplications,
+                    field_zero_tests: record.arithmetic.field_zero_tests,
+                    word_muxes: record.arithmetic.word_muxes,
+                    mixed_rcb_additions: record.arithmetic.mixed_rcb_additions,
+                    full_rcb_additions: record.arithmetic.full_rcb_additions,
+                })
+                .or_default()
+                .push(record.candidate_id.clone());
+            network_manifest.push_str(&format!(
+                "{}\t{}\t{}\n",
+                width.field_bits, record.candidate_id, record.network_sha256
+            ));
+        }
+        let profiles = grouped
+            .into_iter()
+            .enumerate()
+            .map(|(index, (key, candidate_ids))| StaticProfile {
+                profile_id: format!("P{index:03}"),
+                candidate_ids,
+                boolean_variables: key.boolean_variables,
+                and_gates: key.and_gates,
+                xor_gates: key.xor_gates,
+                ordinary_cnf_clauses: key.ordinary_cnf_clauses,
+                cnf_xor_ordinary_clauses: key.cnf_xor_ordinary_clauses,
+                cnf_xor_rows: key.cnf_xor_rows,
+                arithmetic: RcbArithmeticCounts {
+                    field_additions: key.field_additions,
+                    field_negations: key.field_negations,
+                    field_multiplications: key.field_multiplications,
+                    field_zero_tests: key.field_zero_tests,
+                    word_muxes: key.word_muxes,
+                    mixed_rcb_additions: key.mixed_rcb_additions,
+                    full_rcb_additions: key.full_rcb_additions,
+                },
+            })
+            .collect::<Vec<_>>();
+        widths.push(WidthStaticSummary {
+            field_bits: width.field_bits,
+            case_id: width.case_id,
+            relation_sha256: width.relation_sha256,
+            baseline: width.baseline,
+            topology_count: width.topology_count,
+            profile_count: profiles.len(),
+            minimum_variable_candidates: width.minimum_variable_candidates,
+            minimum_clause_candidates: width.minimum_clause_candidates,
+            network_manifest_sha256: sha256_hex(network_manifest.as_bytes()),
+            profiles,
+        });
+    }
+    Ok(SmallStaticCensusSummary {
+        schema: "prime31.rcb-selector-small-static-census-summary/v1".into(),
+        pcc: report.pcc,
+        amendment: report.amendment,
+        topology_manifest_sha256: report.topology_manifest_sha256,
+        widths,
+        all_controls_passed: report.all_controls_passed,
+        candidate_solver_invocations: report.candidate_solver_invocations,
     })
 }
 

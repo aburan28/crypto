@@ -19,7 +19,10 @@ pub use boolean::{
     RcbArithmeticCounts, RcbBooleanEncoding, RcbEncodingStatistics, RcbForbiddenCounters,
     RCB_ENCODING_SCHEMA,
 };
-pub use census::{run_small_static_census, SmallStaticCensusReport, TopologyStaticRecord};
+pub use census::{
+    run_small_static_census, run_small_static_census_summary, SmallStaticCensusReport,
+    SmallStaticCensusSummary, TopologyStaticRecord,
+};
 pub use experiment::{run_static_b4_sequential, StaticB4Report};
 pub use fixtures::{
     structural_fixture_control_witness, structural_fixture_relation,
