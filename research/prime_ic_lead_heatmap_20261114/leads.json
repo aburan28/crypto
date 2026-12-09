@@ -347,7 +347,7 @@
    "exponent_delta": "measured +0.10 to +0.25 above rho (mitm 0.60-0.75 at m=3..5; toy IC 0.73 [0.66,0.81] vs rho 0.50)",
    "distance_to_rho": "Table B 5.47x -> 13.5x widening (research/prime_ic_leads_20261110/README.md s1; docs/ic/LEADERBOARD.md); toy slope 0.7259 (lead_sweep_20261110/LEAD-ICP-generic-table-decomposition/RESULT.md)",
    "mechanism": "Enumerate, subtract and meet-in-the-middle pair tables to decompose points into factor-base sums (arity 2-7).",
-   "why_this_verdict": "Any enumerate/table oracle obeys S*T^2 >~ N (Corrigan-Gibbs-Kogan) and T >~ sqrt(N) (Shoup) (desk argument in /home/user/crypto/research/prime_field_lead_assessment_20261107/atlas_survey.md, item 1); with linear algebra m=3 only ties rho even at T_dec=O(1). Survey measured 12-32 bits: exhaustive 0.99/1.01, mitm 0.67/0.75/0.60. Toy replay: IC 0.726, rho 0.501, free-table 0.465 (/home/user/crypto/research/lead_sweep_20261110/LEAD-ICP-generic-table-decomposition/RESULT.md). Closure ledger A6 independently re-ran: MITM slopes 0.669/0.768 vs reported 0.689/0.796 (/home/user/crypto/research/prime_field_ic_closure_20261112/closure-ledger.md).",
+   "why_this_verdict": "Shoup bounds generic-query complexity without group-specific preprocessing advice. Corrigan-Gibbs and Kogan bound the tradeoff between advice size and online queries in their preprocessing model. The no-advice square-root lower bound cannot be imposed separately on the online part of every advised computation. Survey measured 12-32 bits: exhaustive 0.99/1.01, mitm 0.67/0.75/0.60. Toy replay: IC 0.726, rho 0.501, free-table 0.465 (/home/user/crypto/research/lead_sweep_20261110/LEAD-ICP-generic-table-decomposition/RESULT.md). Closure ledger A6 independently re-ran: MITM slopes 0.669/0.768 vs reported 0.689/0.796 (/home/user/crypto/research/prime_field_ic_closure_20261112/closure-ledger.md).",
    "check_run_today": {
     "ran": true,
     "what": "Replay of arity-2 pair-table slope (2^12..2^18, 5 reps)",
@@ -364,7 +364,7 @@
     "research-kb MCP and ecdb not available in this container; grep only",
     "/home/user/crypto/research/prime_field_ic_closure_20261112/closure-ledger.md"
    ],
-   "notes": "Rho CI in the toy is wide [0.34,0.67]. Lower-bound citations (CGK, Shoup) are recalled via the survey, not re-read.",
+   "notes": "Rho CI in the toy is wide [0.34,0.67]. THEOREM_SCOPE.md identifies the separate models and primary references.",
    "source_kind": "atlas",
    "pr": null,
    "pr_state": null,
@@ -967,7 +967,7 @@
    "exponent_delta": "0 (theorem: self-pairings 1-dimensional, trivial for embedding degree >1)",
    "distance_to_rho": "not quantified",
    "mechanism": "Use a nondegenerate self-pairing or bilinear map on a prime-order E(F_p) subgroup to move the DLP.",
-   "why_this_verdict": "Theorem in the atlas (atlas_survey.md lines 35, 58, 149): the self-pairing space is one-dimensional, and prime-order curves have embedding degree ~N. The sweep toy (RESULT.md) confirmed S1=S2=0 over 216 prime-order curves (p<=30013) with positive controls nondegenerate exactly when r | p-1.",
+   "why_this_verdict": "The alternating Weil pairing restricts trivially to a cyclic subgroup. A value in F_p^* of prime order r requires r to divide p-1. Cyclicity by itself gives no universal estimate that the embedding degree is near r. The sweep toy (RESULT.md) confirmed S1=S2=0 over 216 prime-order curves (p<=30013) with positive controls nondegenerate exactly when r | p-1.",
    "check_run_today": null,
    "cheapest_next_test": "None; already a theorem.",
    "sources_checked": [
@@ -976,7 +976,7 @@
     "crypto:research/lead_sweep_20261110/leads.json",
     "research-kb MCP and ecdb NOT available in this container; grep used instead"
    ],
-   "notes": "Toy re-proves a known theorem at tiny size.",
+   "notes": "The 216-curve result is a finite check. It does not establish an embedding-degree distribution or a statement about all pairings.",
    "pcc": "unverified",
    "worker": "W2"
   },
@@ -1301,7 +1301,7 @@
    "exponent_delta": "0",
    "distance_to_rho": "not quantified",
    "mechanism": "Use Frobenius cycle types of the Semaev summation cover as a relation-rate gate.",
-   "why_this_verdict": "Generic monodromy (Z/2)^(m-2) (ordered) uniform in the curve for p>3 (KN-FIND-bdcd60, 4f0d84, proof, via survey line 41). Toy check today at m=3: S_3 has a root x3 in F_p iff chi(f(x1)f(x2))=1 in 119,849/119,849 random pairs over 30 curves at p in {1009,...,16381}, split fraction 0.5006 (min 0.486, max 0.519), so the split pattern at m=3 is a Legendre symbol with no curve dependence. The sweep run of this lead was inconclusive because its positive control re-randomises instead of shifting (RESULT.md), so it does not contradict this.",
+   "why_this_verdict": "The cited KN-FIND-bdcd60 presents a derivation for the generic ordered cover and excludes specializations to proper closed subvarieties. Its authors assign it derivation tier. It makes no general degree-of-regularity claim. Toy check today at m=3: S_3 has a root x3 in F_p iff chi(f(x1)f(x2))=1 in 119,849/119,849 random pairs over 30 curves at p in {1009,...,16381}, split fraction 0.5006 (min 0.486, max 0.519), so the split pattern at m=3 is a Legendre symbol with no curve dependence. The sweep run of this lead was inconclusive because its positive control re-randomises instead of shifting (RESULT.md), so it does not contradict this.",
    "check_run_today": {
     "ran": true,
     "what": "S_3 quadratic-in-x3 root existence vs Legendre(f(x1)f(x2)); split fraction over 30 curves, 4000 pairs each",
@@ -1316,7 +1316,7 @@
     "crypto:research/lead_sweep_20261110/LEAD-ICE-semaev-cover-monodromy/RESULT.md",
     "not available: research-kb MCP, ecdb (grep used)"
    ],
-   "notes": "Toy covers m=3 only; m>=4 rests on the cited proof. research-kb MCP and ecdb not available in this container (grep only); atlas YAML vault-encrypted, so atlas text read only through the 2026-11-07 survey. Sweep RESULT.md files are single stdlib toy runs by subagents (research/lead_sweep_20261110/SWEEP_REPORT.md says weak evidence, triage only).",
+   "notes": "Toy covers m=3 only; higher arities rely on the cited generic derivation. research-kb MCP and ecdb not available in this container (grep only); atlas YAML vault-encrypted, so atlas text read only through the 2026-11-07 survey. Sweep RESULT.md files are single stdlib toy runs by subagents (research/lead_sweep_20261110/SWEEP_REPORT.md says weak evidence, triage only).",
    "pcc": "unverified",
    "worker": "W3"
   },
@@ -1534,7 +1534,7 @@
    "exponent_delta": "0",
    "distance_to_rho": "not quantified",
    "mechanism": "Endomorphism-augmented generic and witness-lattice attacks on a prime-order subgroup.",
-   "why_this_verdict": "End(G)=Z/N on prime-order G, so any endomorphism action is a known scalar and the attack is GGM-simulable (theorem, survey line 54). Sweep run flagged 'falsified' only for unit-orbit step scaling (k=2,3,6 more than 25% below 1/sqrt(k)) in an abstract group with an uncalibrated baseline; the no-large-orbit-gain clause held (charged ratio 5.39 at k=60) (RESULT.md), so it does not touch the obstruction.",
+   "why_this_verdict": "A group endomorphism of a cyclic group G of prime order acts by a unique scalar. Generic simulation by that scalar requires it to be available at the charged cost. Its existence alone does not establish that assumption. Sweep run flagged 'falsified' only for unit-orbit step scaling (k=2,3,6 more than 25% below 1/sqrt(k)) in an abstract group with an uncalibrated baseline; the no-large-orbit-gain clause held (charged ratio 5.39 at k=60) (RESULT.md), so it does not touch the obstruction.",
    "check_run_today": null,
    "cheapest_next_test": "None.",
    "sources_checked": [
@@ -1816,7 +1816,7 @@
    "exponent_delta": "0",
    "distance_to_rho": "not quantified",
    "mechanism": "Jao-Miller-Venkatesan isogeny-expander random self-reduction as an attack subroutine.",
-   "why_this_verdict": "Hardness-equivalence within a level only, vacuous at q=2^256 for delta<=0.5 (survey line 54). Sweep toy: the walk is a neutral wrapper hitting at rate delta, overhead L/delta, no gain (RESULT.md).",
+   "why_this_verdict": "The cited Jao-Miller-Venkatesan reduction applies within its specified ordinary isogeny-graph level, under GRH. The theorem does not give an absolute running time on a particular field. Sweep toy: the walk is a neutral wrapper hitting at rate delta, overhead L/delta, no gain (RESULT.md).",
    "check_run_today": null,
    "cheapest_next_test": "None.",
    "sources_checked": [
@@ -1895,7 +1895,7 @@
   },
   {
    "id": "LEAD-TRF-same-field-genus-g-embedding",
-   "label": "same-field genus-g: Gaudry floor",
+   "label": "same-field genus-g: Gaudry runtime bound",
    "column": "TRANSFER",
    "source_kind": "atlas",
    "pr": null,
@@ -1904,12 +1904,12 @@
    "verdict": "refuted",
    "evidence_strength": "proof",
    "flagship": false,
-   "exponent_delta": "negative: IC O~(q^(2-2/g)) >= q vs rho q^(1/2)",
+   "exponent_delta": "The cited algorithm has an upper bound of O~(q^(2-2/g)) for fixed g. A universal exponent difference does not follow.",
    "distance_to_rho": "not quantified",
    "mechanism": "Embed E/F_p as an isogeny factor of a genus-g Jacobian over F_p and run IC there.",
-   "why_this_verdict": "Theorem-kind obstruction recorded in the survey: #Jac = N * #A with #A = Theta(N^(g-1)) (Hasse-Weil inflation) and IC on genus g costs O~(q^(2-2/g)) >= q, 'never for same-field covers' (crypto:research/prime_field_lead_assessment_20261107/atlas_survey.md). The 2026-11-10 toy verified #Jac = #E1*#E2 on 132/132 bielliptic genus-2 curves (p 23..67), cofactor ratio log(cofactor)/log(N)=1.0059 (research/lead_sweep_20261110/LEAD-TRF-same-field-genus-g-embedding/RESULT.md). Lane J (2026-11-12) also records the same-field route as closed by theorem (crypto:research/leads_20261112/lanes/lane_J_covers.md).",
+   "why_this_verdict": "The cited Jacobian-size comparison and the running-time upper bound for a particular genus-g algorithm describe that method. An upper bound alone supplies no lower bound excluding every same-field algorithm. The 2026-11-10 toy verified #Jac = #E1*#E2 on 132/132 bielliptic genus-2 curves (p 23..67), cofactor ratio log(cofactor)/log(N)=1.0059 (research/lead_sweep_20261110/LEAD-TRF-same-field-genus-g-embedding/RESULT.md). Lane J (2026-11-12) also records the same-field route as closed by theorem (crypto:research/leads_20261112/lanes/lane_J_covers.md).",
    "check_run_today": null,
-   "cheapest_next_test": "None; reopening would need a same-field embedding with ambient order O(N) (that is the open condition of LEAD-EXO-split-jacobian-projection).",
+   "cheapest_next_test": "The cited bound and finite group-order checks leave the universal runtime comparison undecided.",
    "sources_checked": [
     "crypto:research/prime_field_lead_assessment_20261107/atlas_survey.md",
     "crypto:research/lead_sweep_20261110/leads.json",
@@ -1917,7 +1917,7 @@
     "research-kb MCP and ecdb not available in this container (grep only)",
     "crypto:research/leads_20261112/lanes/lane_J_covers.md"
    ],
-   "notes": "Recorded disposition is open_next_step but the atlas next-step text is 'never for same-field covers'; verdict follows the theorem. Toy is p<70, bielliptic genus 2 only.",
+   "notes": "The November verdict is historical. The cited estimates do not prove its universal reading. The finite check covers bielliptic genus 2 and p<70.",
    "pcc": "unverified",
    "worker": "W4"
   },
@@ -2206,7 +2206,7 @@
    "exponent_delta": "0",
    "distance_to_rho": "not quantified",
    "mechanism": "Reach a second N-torsion direction (nonequivariant trace-zero transfer, Kani/Robert kernels, Richelot gluing).",
-   "why_this_verdict": "Closed by theorem (Balasubramanian-Koblitz) per crypto:research/prime_field_lead_assessment_20261107/atlas_survey.md: E[N] rational iff embedding degree 1. The 2026-11-10 sweep toy returned 'falsified' (F=0.0511 vs threshold 0.02, research/lead_sweep_20261110/LEAD-TRF-second-torsion-direction/RESULT.md) but its n floor of 100 puts it in the regime where small ord_n(p) occurs by chance. Re-checked today: the fraction falls from 0.096 at n~2^6 to 0.0011 at n~2^13 and 0.000 at n~2^14, and 0/1151 prime-order curves have k<=12.",
+   "why_this_verdict": "Full rational r-torsion implies r divides q-1 for r prime to q. The converse over the base field can fail. Balasubramanian-Koblitz Theorem 1 concerns extensions when the prime r divides #E(F_q) and does not divide q-1. Their Remark 1 gives a counterexample over F_19. The 2026-11-10 sweep toy returned 'falsified' (F=0.0511 vs threshold 0.02, research/lead_sweep_20261110/LEAD-TRF-second-torsion-direction/RESULT.md) but its n floor of 100 puts it in the regime where small ord_n(p) occurs by chance. Re-checked today: the fraction falls from 0.096 at n~2^6 to 0.0011 at n~2^13 and 0.000 at n~2^14, and 0/1151 prime-order curves have k<=12.",
    "check_run_today": {
     "ran": true,
     "what": "Stratify by size of largest prime factor n the fraction of random curves with ord_n(p)<=12 (the sweep toy's falsification statistic), to test the 'small-n artifact' reading",
@@ -2222,7 +2222,7 @@
     "research-kb MCP and ecdb not available in this container (grep only)",
     "crypto:research/prime_field_lead_assessment_20261107/atlas_survey.md"
    ],
-   "notes": "Contradicts the mechanical sweep verdict 'falsified'; that reflects an under-powered preregistered threshold, not a cheap second direction. Kani/Robert/Richelot constructions were not tested by either toy.",
+   "notes": "The historical verdict concerns this route. The sampled frequency of small embedding degrees cannot prove an equivalence between embedding degree one and full rational torsion. See THEOREM_SCOPE.md for the published counterexample.",
    "pcc": "unverified",
    "worker": "W4"
   },
@@ -3117,7 +3117,7 @@
    "exponent_delta": "n/a: the control instance cannot exist as stated",
    "distance_to_rho": "not quantified",
    "mechanism": "From alpha=a+(2a+1)w with alpha = 0 mod (pi-1) and q=Nm(alpha)=3a^2+3a+1, build a prime q near 3N^2 and a trace-one (anomalous) curve over F_q whose N-torsion is O_K/(pi-1) as the positive control of the cross-characteristic transfer lane.",
-   "why_this_verdict": "The construction is empty: alpha = 0 mod n with Nm(n)=N forces N | Nm(alpha)=q, so q is never prime (q=N*Nm(alpha/n)), and an anomalous curve has #E(F_q)=q which cannot contain a point of order N != q. Toy: for 20 j=0 prime-order curves (p<400) all 6000 candidates q_j (j<300) satisfy N | q_j and none is prime. The companion unit-sibling record (IDEA-20261109-8a3bc8) is fine because there q_u=Nm(1+(pi-1)u) is 1 mod n; this record's own minimal test line 'verify N | q' contains the contradiction.",
+   "why_this_verdict": "For prime N and prime q the stated divisibility N | q forces q=N. The proposal requires q>N for j>=1, excluding those larger candidates. The divisibility argument alone leaves the j=0 equality case undecided. In the reported toy, for 20 j=0 prime-order curves (p<400) all 6000 candidates q_j (j<300) satisfy N | q_j and none is prime.",
    "check_run_today": {
     "ran": true,
     "what": "Enumerate a=a_0+jN for j<300, q=3a^2+3a+1, test N|q and primality, 20 j=0 prime-order curves p<400",
@@ -3139,7 +3139,7 @@
     "/tmp/claude-0/-home-user/c2970330-965d-56e2-8425-0faf587c0f40/scratchpad/w5/out/t1_cm.txt",
     "crypto:research/lead_sweep_20261110/LEAD-EXO-weak-class-instrument-calibration/RESULT.md"
    ],
-   "notes": "Contradicts the recorded disposition (MERGED proposal claiming a verified construction on 30 toy curves and secp256k1). The linked lead's own toy (instrument calibration, AUC 0.52/0.37, run.py consistent) is about a different statistic and is unaffected. Possible intended variant (anomalous curve over a different field whose group has an N-quotient) is not what the record states.",
+   "notes": "The earlier verdict applies to the proposed different-size sibling. The original proposal is visible in crypto-autoresearcher PR #3235. The separate linked instrument-calibration toy measures a different statistic.",
    "pcc": "unverified",
    "worker": "W5"
   },
@@ -9384,7 +9384,7 @@
    "exponent_delta": "needs fall-degree slope below 0.017/bit at m=4 (omega'=2) for parity; measured 0.125/bit in t and 0.5/bit in m",
    "distance_to_rho": "slope 0.125 (t) vs 0.017-0.066 thresholds at omega'=2, factor about 7x in t and 10-30x in m (prime_ic_leads README section 3); no priced S ratio at NIST size",
    "mechanism": "Coset of the 2^t-th roots of unity as factor base; membership via t quadratic tower equations with auxiliary unknowns; the P-224 shape (v2(p-1)=96).",
-   "why_this_verdict": "F4 solving degree at the P-224 prime equals the 31-32-bit values in all 82 cells (PR #1942, encyclopedia section 0); no relation phase or priced S at NIST size. Newest d_F ladder, Kummer m=2, P1: t=1..10: 3,4,4,4,4,5,5,5,5,6; t=11: 6; t=12: 6; t=13: draw 1 d_F=6, draw 0 >=6 (undecided, three Spot losses); t=14: >=6 (prime_ic_leads_20261110 README section 1; RESULTS_T13_BRACKET.md). C-step law d_F=4+floor((t-2)/4) holds at t=11,12. Growth in m at fixed t: t=2: 4,5,6,6,>=7 (m=2..6); t=3: 4,6,7,>=8,>=8. Measured slopes 0.125 per unknown bit in t and 0.5 in m against parity thresholds 0.017 (m=4) to 0.066 (m=10) at omega'=2; thresholds recomputed today. The 2026-11-12 derivation (growth_law) proves monotonicity in t and the intercepts but the growth law is only fitted; its falsifiers (W=1 t=12 reads 6; W=3 t=10..12 read 6) have an empty committed run directory, and I could not find the PR #4151 named in the brief. Separate LFD line for mu_{2^k} chains (ml-cryptanalysis PR #101): LFD=floor((k+14)/4) measured to k=15, unbounded with slope >=1/14 by a written proof reviewed 2026-11-12 (quoted in leads_20261112 section 0, not re-read); at m=2 the proved floor 1/14=0.071 exceeds the omega=2.81 line 0.054, so only sub-quadratic linear algebra could keep m=2 alive. Chase L1 (m<=7 not viable, m=8 inconclusive) and the cost-floor audit lean to closure; the surviving test is the sparse relation-finder panel.",
+   "why_this_verdict": "F4 degree, width and step counts matched the 31-32-bit references across 74 base cells and 8 additional cells on several fields, including P-224 (PR #1942, sections 1 and 4); no relation phase or priced S at NIST size. Newest d_F ladder, Kummer m=2, P1: t=1..10: 3,4,4,4,4,5,5,5,5,6; t=11: 6; t=12: 6; t=13: draw 1 d_F=6, draw 0 >=6 (undecided, three Spot losses); t=14: >=6 (prime_ic_leads_20261110 README section 1; RESULTS_T13_BRACKET.md). C-step law d_F=4+floor((t-2)/4) holds at t=11,12. Growth in m at fixed t: t=2: 4,5,6,6,>=7 (m=2..6); t=3: 4,6,7,>=8,>=8. Measured slopes 0.125 per unknown bit in t and 0.5 in m against parity thresholds 0.017 (m=4) to 0.066 (m=10) at omega'=2; thresholds recomputed today. The 2026-11-12 derivation (growth_law) proves monotonicity in t and the intercepts but the growth law is only fitted; its falsifiers (W=1 t=12 reads 6; W=3 t=10..12 read 6) have an empty committed run directory, and I could not find the PR #4151 named in the brief. Separate LFD line for mu_{2^k} chains (ml-cryptanalysis PR #101): LFD=floor((k+14)/4) measured to k=15, unbounded with slope >=1/14 by a written proof reviewed 2026-11-12 (quoted in leads_20261112 section 0, not re-read); at m=2 the proved floor 1/14=0.071 exceeds the omega=2.81 line 0.054, so only sub-quadratic linear algebra could keep m=2 alive. Chase L1 (m<=7 not viable, m=8 inconclusive) and the cost-floor audit lean to closure; the surviving test is the sparse relation-finder panel.",
    "check_run_today": {
     "ran": true,
     "what": "Recomputed the alpha*(m,omega') thresholds H^-1((1-3/m)/omega') of prime_ic_leads_20261110 section 3 (these are the thresholds the D(8,3) reading uses)",

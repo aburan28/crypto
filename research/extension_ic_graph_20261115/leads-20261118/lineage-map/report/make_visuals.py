@@ -68,6 +68,7 @@ FONT = {
     '?': [14,17,1,6,4,0,4],      '#': [10,31,10,10,31,10,0],
     '&': [12,18,20,8,21,18,13],  '_': [0,0,0,0,0,0,31],
     '"': [10,10,0,0,0,0,0],      '|': [4,4,4,4,4,4,4],
+    '%': [25,25,2,4,8,19,19],
 }
 CHAR_W, CHAR_H = 5, 7
 
@@ -292,7 +293,7 @@ class Canvas:
 
     def fill_rect(self, x, y, w, h, rgb):
         for yy in range(max(0, y), min(self.h, y + h)):
-            row = (yy * self.w + max(0, x)) * 3
+            row = yy * self.w * 3
             start = max(0, x)
             end = min(self.w, x + w)
             if end > start:
@@ -430,13 +431,11 @@ class PDFDoc:
         pages_num = self.add(b'')    # placeholder 2
         font1 = self.add(b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>')
         font2 = self.add(b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>')
-        page_nums = []
         kids = []
         for (pw, ph, content) in pages:
-            pn = self.add(f'<< /Type /Page /Parent {pages_num} 0 R /MediaBox [0 0 {pw} {ph}] /Resources << /Font << /F1 {font1} 0 R /F2 {font2} 0 R >> >> /Contents {len(self.objects) + 1} 0 R >>'.encode())
+            stream = self.add(f'<< /Length {len(content)} >>\nstream\n'.encode() + content + b'\nendstream')
+            pn = self.add(f'<< /Type /Page /Parent {pages_num} 0 R /MediaBox [0 0 {pw} {ph}] /Resources << /Font << /F1 {font1} 0 R /F2 {font2} 0 R >> >> /Contents {stream} 0 R >>'.encode())
             kids.append(pn)
-            cn = self.add(b'stream\n' + content + b'\nendstream')
-            page_nums.append(pn)
         self.objects[catalog_num - 1] = f'<< /Type /Catalog /Pages {pages_num} 0 R >>'.encode()
         self.objects[pages_num - 1] = f'<< /Type /Pages /Kids [{' '.join(f'{k} 0 R' for k in kids)}] /Count {len(kids)} >>'.encode()
         out = bytearray(b'%PDF-1.4\n%\xe2\xe3\xcf\xd3\n')
@@ -482,11 +481,16 @@ def text_page_content(lines, page_w=612, page_h=792, margin=46, leading=10.4):
 
 def readme_to_pdf_lines(readme_path, max_chars=104):
     import re
-    src = open(readme_path).read()
+    import textwrap
+    with open(readme_path, encoding='utf-8') as source:
+        src = source.read()
+    # The built-in PDF fonts have no Unicode mapping for these math symbols.
+    src = src.translate(str.maketrans({'−': '-', '–': ' to ', '—': ' - ',
+                                      'α': 'alpha', '→': ' -> ', '§': 'section '}))
     src = re.sub(r'\[([^\]]+)\]\(([^)]+)\)', r'\1', src)  # links -> text
-    src = src.replace('**', '').replace('`', '')
+    src = src.replace('**', '').replace('`', '').replace(r'\*', '*')
     lines = []
-    for raw in src.split('\n'):
+    for raw in src.rstrip().splitlines():
         s = raw.rstrip()
         if not s.strip():
             lines.append(('', False, 8.2))
@@ -497,9 +501,10 @@ def readme_to_pdf_lines(readme_path, max_chars=104):
             lines.append((s[3:].upper(), True, 10))
         elif s.startswith('|'):
             cells = [c.strip() for c in s.strip('|').split('|')]
-            lines.append((' | '.join(cells), False, 7.0))
+            if not all(re.fullmatch(r':?-+:?', cell) for cell in cells):
+                lines.extend((line, False, 7.0) for line in textwrap.wrap(' | '.join(cells), max_chars))
         elif s.startswith('- ') or s.startswith('* '):
-            lines.append(('  - ' + s[2:], False, 8.2))
+            lines.extend((line, False, 8.2) for line in textwrap.wrap(s[2:], max_chars, initial_indent='  - ', subsequent_indent='    '))
         else:
             # greedy wrap
             words = s.split()
