@@ -1494,6 +1494,8 @@ fn main() {
     let p: u64 = std::env::args().nth(2).unwrap().parse().unwrap();
     let A: usize = std::env::args().nth(3).unwrap().parse().unwrap();
     let B: usize = std::env::args().nth(4).unwrap().parse().unwrap();
+    let need: usize = std::env::args().nth(5).map(|s| s.parse().unwrap())
+        .unwrap_or(A + 1);
     let curve = find_prime_order_curve(p, p - 3, 1, 4096).expect("prime-order curve");
     let mut x = 1u64;
     let g = loop { if let Some(pt) = curve.lift_x(x) { break pt; } x += 1; };
@@ -1514,7 +1516,7 @@ fn main() {
     let mut trials = 0u64;
     let mut hits = 0u64;
     if let Some((basis, stats)) = collect_relations(&curve, g, q, &base, &graph, &fexp,
-                                                    A + 1, B, 50_000_000, seed ^ 0x1c1c_1c1c, 1 << 14) {
+                                                    need, B, 50_000_000, seed ^ 0x1c1c_1c1c, 1 << 14) {
         rank = basis.rank();
         trials = stats.trials;
         hits = stats.hits;
@@ -1537,7 +1539,7 @@ fn main() {
     if seed == 730001 || seed == 730002 || seed == 730003 {
         let t2 = Instant::now();
         let (ms2, d2, ok2) = match collect_relations(&curve, g, q, &base, &graph, &fexp,
-                                                     A + 1, B, 50_000_000, seed ^ 0x1c1c_1c1c, 1 << 14) {
+                                                     need, B, 50_000_000, seed ^ 0x1c1c_1c1c, 1 << 14) {
             Some((basis2, _)) => match basis2.solve(&fexp) {
                 Some(s2) => { let dv = fexp.from_mont(s2[A]) % curve.n;
                               (t2.elapsed().as_secs_f64() * 1000.0, Some(dv), curve.scalar_mul(dv, g) == Some(q)) }
