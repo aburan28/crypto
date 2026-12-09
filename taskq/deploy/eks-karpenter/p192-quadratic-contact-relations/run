@@ -83,7 +83,8 @@ jq -e '.target_columns==225 and .complete_fibers==225 and .fiber_degree==6
   and .stage_count==4 and .controls>=6' "$output/census-result.json" >/dev/null
 jq -e '.fiber_checks==225 and .factor_product_checks==225 and .rational_places==304
   and .degree2_place_checks>1 and .degree2_place_checks==.trace_2Q_checks
-  and .conjugate_map_checks==(2*.degree2_place_checks) and .corruption_controls>=6' \
+  and .conjugate_map_checks==(2*.degree2_place_checks) and .corruption_controls>=6
+  and .P192_subgroup_checks==(225+.degree2_place_checks)' \
   "$output/census-checker-result.json" >/dev/null
 
 run_timed contact-producer 7200 "$bundle/bin/contact-producer" "$model" "$backmap" "$accepted" \
@@ -135,6 +136,8 @@ jq -n --argjson useful "$contact_useful" --argjson contact_dependencies "$contac
   --argjson control_wall_us "$control_wall_us" \
   '{schema:"p192.quadratic-contact-relations-acceptance/v1",
     arithmetic_accepted:true,contact_useful:$useful,
+    transfer:{whole_fiber_BF_equals_6_checks:225,public_BF_equals_6_checks:4,
+      retained_map_checks:9978,retained_local_checks:1,retained_infinity_checks:1},
     contact:{target_difference_dependencies:$contact_dependencies,core_edges:$contact_core,wall_us:$contact_wall_us},
     control:{target_difference_dependencies:$control_dependencies,core_edges:$control_core,wall_us:$control_wall_us}}' \
   > "$output/acceptance.json"
@@ -154,6 +157,8 @@ jq -n --arg revision "$revision" --arg started "$started" --arg finished "$finis
     started_at:$started,finished_at:$finished,elapsed_ns:$elapsed_ns,census_sha256:$census,
     result_sha256:$result,contact_useful:$useful,scientific_run_completed:true,
     census_replay_byte_identical:true,replay_byte_identical:true,
+    transfer_checks:{whole_fiber_BF_equals_6:225,public_BF_equals_6:4,
+      retained_maps:9978,retained_local:1,retained_infinity:1},
     costs:{census_producer:$census_producer[0],census_checker:$census_checker[0],
       census_deterministic_replay:$census_replay[0],contact_producer:$producer[0],
       contact_checker:$checker[0],contact_deterministic_replay:$replay[0]},

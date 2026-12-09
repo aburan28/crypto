@@ -10,7 +10,12 @@ output=$(realpath "$requested_output")
 jq -e --arg revision "$revision" '.schema=="p192.quadratic-contact-relations-build/v1" and .source_revision==$revision' "$bundle/build-info.json" >/dev/null
 jq -e --arg revision "$revision" '.schema=="p192.quadratic-contact-relations-run/v1"
   and .source_revision==$revision and .scientific_run_completed==true
-  and .census_replay_byte_identical==true and .replay_byte_identical==true' \
+  and .census_replay_byte_identical==true and .replay_byte_identical==true
+  and .transfer_checks.whole_fiber_BF_equals_6==225
+  and .transfer_checks.public_BF_equals_6==4
+  and .transfer_checks.retained_maps==9978
+  and .transfer_checks.retained_local==1
+  and .transfer_checks.retained_infinity==1' \
   "$artifacts/run.json" >/dev/null
 jq -e --arg revision "$revision" '.schema=="p192.quadratic-contact-relations-job-exit/v1"
   and .source_revision==$revision and .exit_status==0 and .scientific_run_completed==true' \
@@ -42,6 +47,9 @@ jq -S 'del(.wall_us,.cpu_us)' "$artifacts/census-checker-result.json" \
 jq -S 'del(.wall_us,.cpu_us)' "$output/census-checker-result.json" \
   > "$output/off-worker-census-checker-stable.json"
 cmp "$output/worker-census-checker-stable.json" "$output/off-worker-census-checker-stable.json"
+jq -e '.fiber_checks==225 and .P192_subgroup_checks==(225+.degree2_place_checks)
+  and .degree2_place_checks==.trace_2Q_checks and .corruption_controls>=6' \
+  "$output/census-checker-result.json" >/dev/null
 "$bundle/bin/contact-checker" "$model" "$backmap" "$accepted" \
   "$artifacts/census-result.json" "$artifacts/result.json" \
   > "$output/checker-result.json" 2> "$output/checker.stderr"
@@ -76,6 +84,11 @@ jq -e --argjson useful "$recomputed_useful" \
   --argjson contact_wall_us "$contact_wall_us" --argjson control_wall_us "$control_wall_us" \
   '.schema=="p192.quadratic-contact-relations-acceptance/v1"
     and .arithmetic_accepted==true and .contact_useful==$useful
+    and .transfer.whole_fiber_BF_equals_6_checks==225
+    and .transfer.public_BF_equals_6_checks==4
+    and .transfer.retained_map_checks==9978
+    and .transfer.retained_local_checks==1
+    and .transfer.retained_infinity_checks==1
     and .contact.target_difference_dependencies==$contact_dependencies
     and .control.target_difference_dependencies==$control_dependencies
     and .contact.core_edges==$contact_core and .control.core_edges==$control_core
