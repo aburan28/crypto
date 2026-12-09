@@ -1,0 +1,83 @@
+{
+  "schema": "volcano.local-execution-design/v1",
+  "card_id": "CARD-volcano-full-local-20261209-1",
+  "experiment_id": "volcano-full-local-20261209",
+  "card_path": "research/volcano_ic_recovery_20261027/local-20261209/cards/CARD-volcano-full-local-20261209-1.yaml",
+  "receipt": "research/volcano_ic_recovery_20261027/local-20261209/cards/CARD-volcano-full-local-20261209-1.receipt.json",
+  "backend": "local CPU; explicit user instructions Run locally and Ignore AWS",
+  "authorization": "Original public synthetic graph study; no paid service or AWS call",
+  "protocol": "research/volcano_ic_recovery_20261027/local-20261209/PROTOCOL.md",
+  "bind_paths": [
+    "research/volcano_ic_recovery_20261027/local-20261209/PROTOCOL.md",
+    "research/volcano_ic_recovery_20261027/local-20261209/group_config.json",
+    "research/volcano_ic_recovery_20261027/local-20261209/seed-manifest.json",
+    "research/volcano_ic_recovery_20261027/local-20261209/batch.cpp",
+    "research/volcano_ic_recovery_20261027/local-20261209/paired_random.hpp",
+    "research/volcano_ic_recovery_20261027/local-20261209/prepare.cpp",
+    "research/volcano_ic_recovery_20261027/local-20261209/controls.cpp",
+    "research/volcano_ic_recovery_20261027/local-20261209/verify_group.cpp",
+    "research/volcano_ic_recovery_20261027/local-20261209/run_group.sh",
+    "research/volcano_ic_recovery_20261027/local-20261209/run_queue.sh",
+    "research/volcano_ic_recovery_20261027/SOURCES.sha256",
+    "research/volcano_ic_recovery_20261027/bounded.hpp",
+    "research/volcano_ic_recovery_20261027/independent.hpp",
+    "research/volcano_ic_recovery_20261027/runner.cpp",
+    "research/volcano_ic_recovery_20261027/verify.cpp",
+    "research/photo_volcano_restart_20261017/source/json.hpp",
+    "research/volcano_ic_recovery_20261027/local-20261209/private/runtime/BINARIES.sha256",
+    "research/volcano_ic_recovery_20261027/local-20261209/private/runtime/batch",
+    "research/volcano_ic_recovery_20261027/local-20261209/private/runtime/verify_group",
+    "research/volcano_ic_recovery_20261027/local-20261209/private/runtime/run_group.sh",
+    "research/volcano_ic_recovery_20261027/local-20261209/private/runtime/run_queue.sh",
+    "research/volcano_ic_recovery_20261027/local-20261209/private/input-groups/manifest.json",
+    "research/volcano_ic_recovery_20261027/local-20261209/private/input-groups/FILES.sha256",
+    "research/volcano_ic_recovery_20261027/local-20261209/private/master-seed.hex",
+    "research/volcano_ic_recovery_20261027/local-20261209/private/frozen-config.json",
+    "research/volcano_ic_recovery_20261027/local-20261209/pre-call-manifest.json",
+    "research/volcano_ic_recovery_20261027/local-20261209/design.json"
+  ],
+  "must_not_exist": [
+    "research/volcano_ic_recovery_20261027/local-20261209/private/queue-001",
+    "research/volcano_ic_recovery_20261027/local-20261209/private/queue.stdout",
+    "research/volcano_ic_recovery_20261027/local-20261209/private/queue.stderr"
+  ],
+  "commands": [
+    {
+      "id": "complete-original-graph",
+      "argv": [
+        "/usr/bin/bash",
+        "/workspace/crypto-volcano-20261209/research/volcano_ic_recovery_20261027/local-20261209/private/runtime/run_queue.sh",
+        "/workspace/crypto-volcano-20261209/research/volcano_ic_recovery_20261027/local-20261209/private/runtime/batch",
+        "/workspace/crypto-volcano-20261209/research/volcano_ic_recovery_20261027/local-20261209/private/runtime/verify_group",
+        "/workspace/crypto-volcano-20261209/research/volcano_ic_recovery_20261027/local-20261209/private/input-groups",
+        "/workspace/crypto-volcano-20261209/research/volcano_ic_recovery_20261027/local-20261209/private/frozen-config.json",
+        "/workspace/crypto-volcano-20261209/research/volcano_ic_recovery_20261027/local-20261209/private/master-seed.hex",
+        "/workspace/crypto-volcano-20261209/research/volcano_ic_recovery_20261027/local-20261209/private/queue-001",
+        "172800",
+        "/workspace/crypto-volcano-20261209/research/volcano_ic_recovery_20261027/local-20261209/private/runtime/run_group.sh"
+      ],
+      "timeout_seconds": 172860,
+      "success_exit_codes": [
+        0,
+        2
+      ],
+      "stdout": "research/volcano_ic_recovery_20261027/local-20261209/private/queue.stdout",
+      "stderr": "research/volcano_ic_recovery_20261027/local-20261209/private/queue.stderr",
+      "outputs": [
+        "research/volcano_ic_recovery_20261027/local-20261209/private/queue-001/queue-summary.txt",
+        "research/volcano_ic_recovery_20261027/local-20261209/private/queue-001/queue-events.tsv"
+      ]
+    }
+  ],
+  "background": true,
+  "detach_above_seconds": 540,
+  "write_scope": [
+    "research/volcano_ic_recovery_20261027/local-20261209/"
+  ],
+  "bus_address": "executor-mechanical-volcano-full-local-20261209",
+  "stop_when": [
+    "A command exits with a code other than 0 or 2, or reaches the protective timeout. Retain all output and do not retry.",
+    "Exit 2 is a retained partial or censored outcome, never a complete-recovery assertion."
+  ],
+  "executor_wait_policy": "Use canonical task_card.py run and wait; no additional research commands."
+}
