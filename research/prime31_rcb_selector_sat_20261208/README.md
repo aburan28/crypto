@@ -33,10 +33,13 @@ Files:
   panel keeps its older source-defined SplitMix64 schedule unchanged.
 - `REPORT.md` is the source-linked prior-evidence review and lead nomination.
 - `native/src/census.rs` regenerates every one of the 429 ordered full binary
-  tree candidates on the frozen F5, F7 and F13 structural fixtures.
+  tree candidates on the frozen F5, F7, F13 and Prime31 structural fixtures.
 - `native/artifacts/static-topology-census-small-20261209.json` is the compact,
   source-bound census result; its adjacent receipt records the exact commit,
   binary, lockfile, controls and run metadata.
+- `native/artifacts/static-topology-census-prime31-20261209.json` records the
+  planted-00 and natural-00 Prime31 censuses; its receipt binds two clean,
+  byte-identical release builds.
 - `figures/decision-flow.dot` is the editable source for
   `figures/decision-flow.svg` and `figures/decision-flow.png`; the same figure
   appears in `REPORT.pdf`.
@@ -48,8 +51,8 @@ engineering controls; this protocol does not rerun them.
 
 ## Current static evidence
 
-The solver-free census evaluated 1,287 independently replayed candidate
-encodings and found 33 static profiles at every tested width. All gate replay,
+The solver-free census evaluated 2,145 independently replayed candidate
+encodings and found 33 static profiles in every tested case. All gate replay,
 independent elliptic-curve replay, semantic-input, precision-growth and
 forbidden-counter controls passed. No candidate solver was invoked.
 [pcc:unverified]
@@ -59,11 +62,22 @@ forbidden-counter controls passed. No candidate solver was invoked.
 | F5 | 31,222 / 105,575 | 19,303 / 65,348 | 19,343 / 65,489 |
 | F7 | 55,528 / 189,139 | 33,742 / 115,075 | 33,976 / 115,988 |
 | F13 | 166,749 / 573,964 | 96,859 / 333,807 | 98,538 / 339,926 |
+| F31 planted-00 | 860,856 / 2,991,530 | 531,250 / 1,854,818 | 550,674 / 1,928,167 |
+| F31 natural-00 | 860,323 / 2,989,618 | 530,650 / 1,852,671 | 550,074 / 1,926,020 |
 
 At F13, topology search saves 1,679 variables (1.70%) and 6,119 clauses
 (1.80%) relative to the sequential candidate. This is evidence that topology
 is load-bearing for the encoding, but it is not solver-runtime evidence and
 does not pass the protocol's structural or solver promotion gates by itself.
+
+At Prime31, the same five trees (`RCB-TREE-148`, `157`, `214`, `271` and
+`280`) minimize both variables and clauses for planted-00 and natural-00. On
+planted-00 they save 19,424 variables (3.53%) and 73,349 clauses (3.80%) versus
+the sequential tree, and use 61.71% of baseline variables and 62.00% of
+baseline clauses. The semantic/forbidden, size and two-clean-build components
+of the static gate pass. Development induced width and both structural
+holdouts remain pending, so the overall classification remains
+`STRUCTURAL_PENDING`; no solver run is authorized. [pcc:unverified]
 
 Execution boundaries are strict: protocol merge, separate source merge,
 pre-call receipt merge, then a separate result PR. This directory contains no
