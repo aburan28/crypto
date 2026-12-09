@@ -6,8 +6,10 @@
 //! over the same instruction stream.  No SAT solver is linked or invoked.
 
 pub mod boolean;
+pub mod census;
 pub mod controls;
 pub mod experiment;
+pub mod fixtures;
 pub mod formula;
 pub mod native;
 pub mod seed;
@@ -17,7 +19,12 @@ pub use boolean::{
     RcbArithmeticCounts, RcbBooleanEncoding, RcbEncodingStatistics, RcbForbiddenCounters,
     RCB_ENCODING_SCHEMA,
 };
+pub use census::{run_small_static_census, SmallStaticCensusReport, TopologyStaticRecord};
 pub use experiment::{run_static_b4_sequential, StaticB4Report};
+pub use fixtures::{
+    structural_fixture_control_witness, structural_fixture_relation,
+    verify_structural_fixture_amendment, StructuralFixture, StructuralFixtureAudit,
+};
 pub use formula::{PinnedFormulae, Program, ProgramBackend};
 pub use native::{evaluate_tree, ProjectivePoint};
 pub use topology::{ordered_eight_leaf_trees, TopologyRecord, Tree};
