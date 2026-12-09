@@ -1,0 +1,116 @@
+{
+  "schema": "prime31.rcb-selector-structural-fixture-amendment/v1",
+  "status": "prospective_unrun",
+  "pcc": "unverified",
+  "date_utc": "2026-12-09",
+  "amends": "prime31.rcb-selector-sat-protocol/v1",
+  "freeze_boundary": {
+    "after": "Prime31 B4 sequential-RCB size sub-gate on the already pinned planted-00 relation",
+    "before": "any small-field topology score, contraction order, holdout score, or candidate solver call",
+    "size_result_used": false,
+    "topology_or_solver_feedback_used": false
+  },
+  "ambiguity_closed": [
+    "base size for structural widths 5, 7, 13, 17, and 19",
+    "public slot-domain construction at those widths",
+    "public target construction at those widths",
+    "case IDs and canonical relation digests"
+  ],
+  "construction": {
+    "base_size": 4,
+    "base_rule": "scan canonical x from zero; for each square RHS choose min(y,p-y), reject y=0, retain first four points",
+    "weights": [1, 3, 5, 7, 11, 13, 17, 19],
+    "slot_rule": "slot j is weight[j] times every canonical base point in base order",
+    "target_rule": "independent affine sum of planted_word(base_size=4, trial=0)",
+    "target_indices": [0, 0, 2, 2, 0, 0, 2, 2],
+    "target_signs_negated": [false, true, true, false, false, true, true, false],
+    "candidate_visibility": "candidate receives only the resulting public prime31.selector-relation/v1 object",
+    "baseline": "JAC-SEQ-V1 receives the identical public relation object"
+  },
+  "fixtures": [
+    {
+      "field_bits": 5,
+      "p": 31,
+      "a": 1,
+      "b": 3,
+      "order": 41,
+      "split": "development",
+      "case_id": "rcb-structural-f5-b4-planted-00",
+      "base_points": [[1, 6], [3, 8], [4, 3], [5, 3]],
+      "target": [5, 28],
+      "relation_bytes": 860,
+      "relation_sha256": "4962251c2fe7069518c9c2f490ebe926eb5a2d4df6d2553521291691b877877a"
+    },
+    {
+      "field_bits": 7,
+      "p": 127,
+      "a": 1,
+      "b": 7,
+      "order": 109,
+      "split": "development",
+      "case_id": "rcb-structural-f7-b4-planted-00",
+      "base_points": [[1, 3], [2, 12], [3, 52], [7, 22]],
+      "target": [21, 79],
+      "relation_bytes": 890,
+      "relation_sha256": "b972e3ed16a8816f7dc60eb762ad6f13edab28bbacd5e343f2cdc883b66c7624"
+    },
+    {
+      "field_bits": 13,
+      "p": 8191,
+      "a": 1,
+      "b": 5,
+      "order": 8053,
+      "split": "development",
+      "case_id": "rcb-structural-f13-b4-planted-00",
+      "base_points": [[0, 789], [7, 1544], [8, 1609], [11, 529]],
+      "target": [4765, 170],
+      "relation_bytes": 996,
+      "relation_sha256": "5836c08c0746affc17c94633771eab7b9336d26938f12a8bdb4ad41637c6f09e"
+    },
+    {
+      "field_bits": 17,
+      "p": 131071,
+      "a": 1,
+      "b": 25,
+      "order": 131101,
+      "split": "structural_holdout",
+      "case_id": "rcb-structural-f17-b4-planted-00",
+      "base_points": [[0, 5], [2, 44072], [3, 61061], [5, 64935]],
+      "target": [127151, 125392],
+      "relation_bytes": 1083,
+      "relation_sha256": "93a61a2341d1172c5adaa00f0adf5c43b2b0543feac6f5d6d15d3f608dae4a04"
+    },
+    {
+      "field_bits": 19,
+      "p": 524287,
+      "a": 1,
+      "b": 9,
+      "order": 524369,
+      "split": "structural_holdout",
+      "case_id": "rcb-structural-f19-b4-planted-00",
+      "base_points": [[0, 3], [4, 128570], [8, 23], [10, 249925]],
+      "target": [81704, 442562],
+      "relation_bytes": 1117,
+      "relation_sha256": "6e1a7939e741d6cc08b554d3f75c7aecaf271d55feaec2c663fb0e2a1905ce3b"
+    }
+  ],
+  "verification": {
+    "path": "verify_structural_fixtures.rs",
+    "sha256": "f9234f90e1912bd02bf59966d9b7207fc450bd690ab13a4b8691d1f926609296",
+    "checks": [
+      "canonical base derivation",
+      "weighted slot derivation",
+      "finite planted target",
+      "on-curve and prime-order point certificates",
+      "canonical relation byte length and SHA-256"
+    ]
+  },
+  "unchanged": [
+    "Prime31 width-31 planted-00 and natural-00 relations",
+    "development versus holdout widths",
+    "formula, topology, seed, static, solver, mutation, and forbidden-counter gates",
+    "candidate visibility and source/pre-call/result PR boundaries"
+  ],
+  "candidate_solver_invocations": 0,
+  "source_execution_authorized": false
+}
