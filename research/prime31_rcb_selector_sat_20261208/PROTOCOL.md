@@ -1,14 +1,22 @@
 # Complete-RCB weighted-selector SAT discriminator
 
-Status: prospective and outcome-free, frozen before implementation or candidate
-execution on 2026-12-08 and corrected before source execution on 2026-12-09.
-All proposed effects are `[pcc:unverified]`.
+Status: prospective and outcome-free for every selection it governs. The base
+was frozen before implementation on 2026-12-08; the curve correction was frozen
+before source execution, and the structural-relation completion after the
+already pinned Prime31 size sub-gate but before any small-field topology score,
+holdout score or solver call on 2026-12-09. All proposed effects are
+`[pcc:unverified]`.
 
 `CONTROL_CURVE_AMENDMENT.md` has precedence for the small-field structural and
 correctness fixtures. It replaces the inadmissible even-order `a=2,b=3` toy
 curves with deterministically selected prime-order curves; no target, candidate
 or solver output informed that correction. Every other protocol field remains
 frozen.
+
+`STRUCTURAL_FIXTURE_AMENDMENT.md` then has precedence for the previously omitted
+B, domain and target fields at structural widths 5, 7, 13, 17 and 19. It fixes
+canonical B4 weighted relations and relation digests without changing any curve,
+Prime31 row, split or gate.
 
 ## 1. Question and falsifiable hypotheses
 
@@ -205,11 +213,13 @@ The best order for one network minimizes
 censor flag, exact table operations, order digest)`.
 
 Topology selection sees only the development structural suite: bit widths
-5, 7, 13 and 31; the amendment's prime-order curves `(p,a,b,n)` =
-`(31,1,3,41)`, `(127,1,7,109)` and `(8191,1,5,8053)` at the first three widths;
-and Prime31 B4 planted-00 plus natural-00 at width 31. It never sees a solver
-outcome. Widths 17 and 19 remain structural holdouts on amendment curves
-`(131071,1,25,131101)` and `(524287,1,9,524369)`.
+5, 7, 13 and 31. The first three use the structural amendment's complete B4
+planted-00 public relations on prime-order curves `(p,a,b,n)` =
+`(31,1,3,41)`, `(127,1,7,109)` and `(8191,1,5,8053)`; width 31 uses the
+unchanged Prime31 B4 planted-00 and natural-00 relations. It never sees a solver
+outcome. Widths 17 and 19 remain structural holdouts using the amendment's
+complete B4 planted-00 relations on `(131071,1,25,131101)` and
+`(524287,1,9,524369)`.
 
 After removing candidates dominated in every structural component, retain:
 
