@@ -43,6 +43,7 @@ pub struct EliminationOrder {
     pub order: Vec<u32>,
     pub induced_width_upper_bound: usize,
     pub maximum_live_boundary_bits: usize,
+    pub maximum_gf2_prefix_cut_rank: usize,
     pub order_sha256: String,
 }
 
@@ -53,6 +54,7 @@ pub struct EliminationOrderSummary {
     pub variables: usize,
     pub induced_width_upper_bound: usize,
     pub maximum_live_boundary_bits: usize,
+    pub maximum_gf2_prefix_cut_rank: usize,
     pub order_sha256: String,
 }
 
@@ -63,6 +65,7 @@ impl EliminationOrder {
             variables: self.order.len(),
             induced_width_upper_bound: self.induced_width_upper_bound,
             maximum_live_boundary_bits: self.maximum_live_boundary_bits,
+            maximum_gf2_prefix_cut_rank: self.maximum_gf2_prefix_cut_rank,
             order_sha256: self.order_sha256.clone(),
         }
     }
@@ -250,6 +253,7 @@ impl PrimalGraph {
     ) -> Result<EliminationOrder, String> {
         validate_order(self.variables(), &order)?;
         let maximum_live_boundary_bits = self.live_boundary(&order)?;
+        let maximum_gf2_prefix_cut_rank = self.maximum_gf2_prefix_cut_rank(&order)?;
         let mut adjacency = self.adjacency.clone();
         let mut induced_width_upper_bound = 0;
         for &wire in &order {
@@ -263,6 +267,7 @@ impl PrimalGraph {
             order,
             induced_width_upper_bound,
             maximum_live_boundary_bits,
+            maximum_gf2_prefix_cut_rank,
         })
     }
 
@@ -370,13 +375,60 @@ impl PrimalGraph {
             }
         }
         let maximum_live_boundary_bits = self.live_boundary(&order)?;
+        let maximum_gf2_prefix_cut_rank = self.maximum_gf2_prefix_cut_rank(&order)?;
         Ok(EliminationOrder {
             heuristic,
             order_sha256: order_digest(heuristic, &order),
             order,
             induced_width_upper_bound,
             maximum_live_boundary_bits,
+            maximum_gf2_prefix_cut_rank,
         })
+    }
+
+    /// Returns the maximum GF(2) rank of the original primal adjacency block
+    /// from an order prefix to its suffix.
+    ///
+    /// The row space is maintained exactly while each step deletes the next
+    /// suffix column and inserts the corresponding prefix row. Basis pivots are
+    /// the least live column, so only the row pivoting on the deleted column
+    /// needs to be reduced again.
+    pub fn maximum_gf2_prefix_cut_rank(&self, order: &[u32]) -> Result<usize, String> {
+        validate_order(self.variables(), order)?;
+        let variables = self.variables();
+        let mut position = vec![0u32; variables + 1];
+        for (index, &wire) in order.iter().enumerate() {
+            position[wire as usize] =
+                u32::try_from(index + 1).map_err(|_| "cut-rank order position exceeds u32")?;
+        }
+
+        let mut basis: Vec<Option<Vec<u32>>> = vec![None; variables + 1];
+        let mut rank = 0usize;
+        let mut maximum_rank = 0usize;
+        for (zero_based_cut, &wire) in order.iter().enumerate() {
+            let cut = zero_based_cut + 1;
+            if let Some(pivot_row) = basis[cut].take() {
+                debug_assert_eq!(pivot_row.first().copied(), Some(cut as u32));
+                rank -= 1;
+                if insert_sparse_binary_row(&mut basis, pivot_row[1..].to_vec()) {
+                    rank += 1;
+                }
+            }
+
+            let mut new_row = self.adjacency[wire as usize]
+                .iter()
+                .map(|&neighbour| position[neighbour as usize])
+                .filter(|&neighbour_position| neighbour_position > cut as u32)
+                .collect::<Vec<_>>();
+            new_row.sort_unstable();
+            if insert_sparse_binary_row(&mut basis, new_row) {
+                rank += 1;
+            }
+            maximum_rank = maximum_rank.max(rank);
+        }
+        debug_assert_eq!(rank, 0);
+        debug_assert!(basis.iter().all(Option::is_none));
+        Ok(maximum_rank)
     }
 
     fn live_boundary(&self, order: &[u32]) -> Result<usize, String> {
@@ -481,6 +533,44 @@ fn eliminate_wire(
             }
         }
     }
+}
+
+fn insert_sparse_binary_row(basis: &mut [Option<Vec<u32>>], mut row: Vec<u32>) -> bool {
+    while let Some(&pivot) = row.first() {
+        let index = pivot as usize;
+        if let Some(existing) = basis[index].as_ref() {
+            row = sorted_symmetric_difference(&row, existing);
+        } else {
+            basis[index] = Some(row);
+            return true;
+        }
+    }
+    false
+}
+
+fn sorted_symmetric_difference(left: &[u32], right: &[u32]) -> Vec<u32> {
+    let mut output = Vec::with_capacity(left.len() + right.len());
+    let mut left_index = 0usize;
+    let mut right_index = 0usize;
+    while left_index != left.len() && right_index != right.len() {
+        match left[left_index].cmp(&right[right_index]) {
+            std::cmp::Ordering::Less => {
+                output.push(left[left_index]);
+                left_index += 1;
+            }
+            std::cmp::Ordering::Greater => {
+                output.push(right[right_index]);
+                right_index += 1;
+            }
+            std::cmp::Ordering::Equal => {
+                left_index += 1;
+                right_index += 1;
+            }
+        }
+    }
+    output.extend_from_slice(&left[left_index..]);
+    output.extend_from_slice(&right[right_index..]);
+    output
 }
 
 fn validate_order(variables: usize, order: &[u32]) -> Result<(), String> {
@@ -599,6 +689,68 @@ mod tests {
         selection
     }
 
+    fn brute_gf2_rank(mut rows: Vec<u64>, columns: usize) -> usize {
+        let mut rank = 0usize;
+        for column in 0..columns {
+            let Some(pivot) = (rank..rows.len()).find(|&row| rows[row] & (1u64 << column) != 0)
+            else {
+                continue;
+            };
+            rows.swap(rank, pivot);
+            let pivot_row = rows[rank];
+            for row in &mut rows[rank + 1..] {
+                if *row & (1u64 << column) != 0 {
+                    *row ^= pivot_row;
+                }
+            }
+            rank += 1;
+        }
+        rank
+    }
+
+    fn brute_maximum_gf2_prefix_cut_rank(graph: &PrimalGraph, order: &[u32]) -> usize {
+        assert!(graph.variables() <= 64);
+        let mut position = vec![0usize; graph.variables() + 1];
+        for (index, &wire) in order.iter().enumerate() {
+            position[wire as usize] = index;
+        }
+        (1..=graph.variables())
+            .map(|cut| {
+                let rows = order[..cut]
+                    .iter()
+                    .map(|&wire| {
+                        graph.adjacency[wire as usize]
+                            .iter()
+                            .filter_map(|&neighbour| {
+                                let neighbour_position = position[neighbour as usize];
+                                (neighbour_position >= cut).then_some(1u64 << neighbour_position)
+                            })
+                            .fold(0u64, |row, entry| row | entry)
+                    })
+                    .collect::<Vec<_>>();
+                brute_gf2_rank(rows, graph.variables())
+            })
+            .max()
+            .unwrap_or(0)
+    }
+
+    fn next_permutation(values: &mut [u32]) -> bool {
+        let Some(pivot) = (0..values.len().saturating_sub(1))
+            .rev()
+            .find(|&index| values[index] < values[index + 1])
+        else {
+            values.reverse();
+            return false;
+        };
+        let successor = (pivot + 1..values.len())
+            .rev()
+            .find(|&index| values[pivot] < values[index])
+            .expect("permutation pivot has a successor");
+        values.swap(pivot, successor);
+        values[pivot + 1..].reverse();
+        true
+    }
+
     fn path() -> PrimalGraph {
         PrimalGraph::from_edges(6, &[(1, 2), (2, 3), (3, 4), (4, 5), (5, 6)])
     }
@@ -663,6 +815,7 @@ mod tests {
             .unwrap();
         assert_eq!(forward.induced_width_upper_bound, 1);
         assert_eq!(forward.maximum_live_boundary_bits, 1);
+        assert_eq!(forward.maximum_gf2_prefix_cut_rank, 1);
         let center_first = graph
             .execute_order(
                 EliminationHeuristic::ReverseTopological,
@@ -671,6 +824,7 @@ mod tests {
             .unwrap();
         assert_eq!(center_first.induced_width_upper_bound, 2);
         assert_eq!(center_first.maximum_live_boundary_bits, 2);
+        assert_eq!(center_first.maximum_gf2_prefix_cut_rank, 2);
         assert_ne!(forward.order_sha256, center_first.order_sha256);
     }
 
@@ -746,6 +900,34 @@ mod tests {
                 minimax.induced_width_upper_bound,
                 "mask={mask}"
             );
+        }
+    }
+
+    #[test]
+    fn dynamic_prefix_cut_rank_matches_fresh_elimination_exhaustively() {
+        let vertices = 5usize;
+        let possible_edges = (1..=vertices as u32)
+            .flat_map(|left| (left + 1..=vertices as u32).map(move |right| (left, right)))
+            .collect::<Vec<_>>();
+        for mask in 0u32..1u32 << possible_edges.len() {
+            let edges = possible_edges
+                .iter()
+                .enumerate()
+                .filter(|(bit, _)| mask & (1 << bit) != 0)
+                .map(|(_, &edge)| edge)
+                .collect::<Vec<_>>();
+            let graph = PrimalGraph::from_edges(vertices, &edges);
+            let mut order = (1..=vertices as u32).collect::<Vec<_>>();
+            loop {
+                assert_eq!(
+                    graph.maximum_gf2_prefix_cut_rank(&order).unwrap(),
+                    brute_maximum_gf2_prefix_cut_rank(&graph, &order),
+                    "mask={mask} order={order:?}"
+                );
+                if !next_permutation(&mut order) {
+                    break;
+                }
+            }
         }
     }
 }

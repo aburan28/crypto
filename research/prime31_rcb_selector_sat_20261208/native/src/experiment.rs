@@ -404,7 +404,7 @@ pub fn run_elimination_smoke() -> Result<EliminationSmokeReport, String> {
         )?);
     }
     Ok(EliminationSmokeReport {
-        schema: "prime31.rcb-selector-elimination-smoke/v1".into(),
+        schema: "prime31.rcb-selector-elimination-smoke/v2".into(),
         pcc: "unverified".into(),
         rows,
         implemented_orders: vec![
@@ -415,7 +415,6 @@ pub fn run_elimination_smoke() -> Result<EliminationSmokeReport, String> {
         ],
         protocol_orders_pending: Vec::new(),
         protocol_metrics_pending: vec![
-            "maximum_gf2_prefix_cut_rank".into(),
             "peak_table_entries_and_payload".into(),
             "exact_or_censored_table_operations".into(),
         ],
