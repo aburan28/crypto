@@ -40,6 +40,9 @@ Files:
 - `native/artifacts/static-topology-census-prime31-20261209.json` records the
   planted-00 and natural-00 Prime31 censuses; its receipt binds two clean,
   byte-identical release builds.
+- `native/artifacts/factor-graph-smoke-20261209.json` records typed-factor and
+  primal-graph counts for balanced and sequential representatives at F5, F13
+  and Prime31; its adjacent receipt binds the source and deterministic replay.
 - `figures/decision-flow.dot` is the editable source for
   `figures/decision-flow.svg` and `figures/decision-flow.png`; the same figure
   appears in `REPORT.pdf`.
@@ -78,6 +81,13 @@ baseline clauses. The semantic/forbidden, size and two-clean-build components
 of the static gate pass. Development induced width and both structural
 holdouts remain pending, so the overall classification remains
 `STRUCTURAL_PENDING`; no solver run is authorized. [pcc:unverified]
+
+The typed Boolean factor-hypergraph smoke matches every circuit variable,
+functional wire, AND/XOR gate and assertion count on six representative
+networks. At F5 and F13, `RCB-TREE-148` has lower maximum primal degree than
+the sequential tree (34 versus 43, and 80 versus 110); both have degree 314 at
+Prime31. These are emitter checks and raw graph diagnostics, not induced-width
+or contraction-cost results. [pcc:unverified]
 
 Execution boundaries are strict: protocol merge, separate source merge,
 pre-call receipt merge, then a separate result PR. This directory contains no
