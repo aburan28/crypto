@@ -35,7 +35,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Continue original 15× relation-pipeline goal: review common Tree/native arithmetic costs and existing fixed-prime methods, then run a discriminating no-clock Rust test if supported. Qualified opt0 libraryde2965bbe8/baseline496897 and complete evidence3338377eb9/receipt16567da13e(PR #7561)retained; all old controls/source/failures/proof/degree/PQ/scalar gates unchanged,15×unproven/canonicalpending (Codex, started2026-12-09, branch codex/relation-common-arithmetic-20261209; CPU0/thread1/zero newcloud/fixed6seed7; Conductor/checkpoint/S3 waived). [pcc:unverified]
+- [ ] Continue original 15× relation-pipeline goal: fixed-checker folds parked after matched static codegen falsified division-removal premise; 29 units, 2,097,152 arithmetic comparisons, 4,680 complete positive and 32,760 negative replays pass. Next test runtime-modulus producer/native p53 with existing accounting and all controls. Qualified opt0 library de2965bbe8/baseline496897 and prior evidence retained; canonical timing pending, 15× unproven (Codex, started 2026-12-09, branch codex/relation-common-arithmetic-20261209, PR #7562; CPU0/thread1, zero new cloud, original six seed7 systems; Conductor/checkpoint/S3 waived). [pcc:unverified]
 
 - [ ] Measure the F4 solving degree and the first fall degree of the prime-field point-splitting plans against the unsplit `S_{m+1}`, with matched slices, exactness gates and a polytope-matched null; record the `m = 3` and `m = 4` panels (OpenCode, started 2026-12-09, branch research/split-dreg-measure-20261209)
 
