@@ -1816,6 +1816,8 @@ fn main() {
     let B: usize = std::env::args().nth(4).unwrap().parse().unwrap();
     let workers: usize = std::env::args().nth(5).map(|s| s.parse().unwrap()).unwrap_or(1);
     let build: usize = std::env::args().nth(6).map(|s| s.parse().unwrap()).unwrap_or(1);
+    let inc: bool = std::env::args().nth(7).map(|s| s == "inc").unwrap_or(false);
+    let need_ovr: Option<usize> = std::env::args().nth(8).map(|s| s.parse().unwrap());
     let curve = find_prime_order_curve(p, p - 3, 1, 4096).expect("prime-order curve");
     let mut x = 1u64;
     let g = loop { if let Some(pt) = curve.lift_x(x) { break pt; } x += 1; };
@@ -1833,15 +1835,22 @@ fn main() {
     };
     let graph_ms = graphs.iter().map(|g| g.build_ms).fold(0.0, f64::max);
     let fexp = Fp::new(curve.n);
+    let need = need_ovr.unwrap_or(A + 1);
     let t = Instant::now();
     let mut d: Option<u64> = None;
     let mut verified = false;
     let mut rank = 0usize;
     let mut trials = 0u64;
     let mut hits = 0u64;
-    if let Some((basis, stats)) = collect_relations_parallel(&curve, g, q, &base, &graphs, &fexp,
-                                                             A + 1, B, 50_000_000,
-                                                             seed ^ 0x1c1c_1c1c, 1 << 14, workers) {
+    let collected = if inc {
+        collect_relations(&curve, g, q, &base, &graphs[0], &fexp,
+                          need, B, 50_000_000, seed ^ 0x1c1c_1c1c, 1 << 14)
+    } else {
+        collect_relations_parallel(&curve, g, q, &base, &graphs, &fexp,
+                                   need, B, 50_000_000,
+                                   seed ^ 0x1c1c_1c1c, 1 << 14, workers)
+    };
+    if let Some((basis, stats)) = collected {
         rank = basis.rank();
         trials = stats.trials;
         hits = stats.hits;
@@ -1853,10 +1862,10 @@ fn main() {
     }
     let online_ms = t.elapsed().as_secs_f64() * 1000.0;
     let cold_ms = cold.elapsed().as_secs_f64() * 1000.0;
-    println!("{{\"arm\":\"icpar\",\"seed\":{},\"p\":{},\"n\":{},\"a\":{},\"b\":{},\"gx\":{},\"gy\":{},\"qx\":{},\"qy\":{},\"workers\":{},\"build\":{},\"d\":{},\"verified\":{},\"fixture_match\":{},\"rank\":{},\"relation_trials\":{},\"hits\":{},\"entries\":{},\"collapsed\":{},\"fb_ms\":{:.6},\"graph_ms\":{:.6},\"setup_ms\":{:.6},\"online_ms\":{:.6},\"cold_ms\":{:.6}}}",
+    println!("{{\"arm\":\"icpar\",\"seed\":{},\"p\":{},\"n\":{},\"a\":{},\"b\":{},\"gx\":{},\"gy\":{},\"qx\":{},\"qy\":{},\"workers\":{},\"build\":{},\"inc\":{},\"need\":{},\"d\":{},\"verified\":{},\"fixture_match\":{},\"rank\":{},\"relation_trials\":{},\"hits\":{},\"entries\":{},\"collapsed\":{},\"fb_ms\":{:.6},\"graph_ms\":{:.6},\"setup_ms\":{:.6},\"online_ms\":{:.6},\"cold_ms\":{:.6}}}",
              seed, p, curve.n, curve.fp.from_mont(curve.a), curve.fp.from_mont(curve.b),
              curve.fp.from_mont(g.x), curve.fp.from_mont(g.y),
-             curve.fp.from_mont(q.x), curve.fp.from_mont(q.y), workers, build,
+             curve.fp.from_mont(q.x), curve.fp.from_mont(q.y), workers, build, inc, need,
              d.map(|x| x.to_string()).unwrap_or_else(|| "null".to_string()),
              verified, d == Some(truth), rank, trials, hits, graphs.iter().map(|g| g.entries).sum::<usize>(), graphs.iter().map(|g| g.collapsed).sum::<usize>(),
              fb_ms, graph_ms, fb_ms + graph_ms, online_ms, cold_ms);
