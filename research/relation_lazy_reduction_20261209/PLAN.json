@@ -1,0 +1,57 @@
+{
+  "schema": "bounded-lazy-reduction-prototype-plan/v1",
+  "production_source": "496897f9464939dc9e6b5d882a8921044bc8d452",
+  "tracking_PR": 7551,
+  "hypothesis": "Defer modulus until equal-monomial heap group is summed in u128; preserve all products, budgets, validation order, schema/Stats and full proof obligations.",
+  "bound": "For either supported P<2^53, each validated identity has at most1000000products. sum <=1000000*(P-1)^2 <2^126, including groups cancelling moduloP.",
+  "scope": "isolated complete checker prototype only, no production edit or optimized/native/full-call qualification",
+  "prior_work": [
+    "production packed.rs combination_heap reduces each product before grouping",
+    "heap prototype144proofs:292512products/27408nonzero map entries; zero groups uncounted",
+    "full D2/3/4 pruning retained all4/6/10original generators, not a new sparse subset",
+    "KB MCP unavailable, scripts/research-kb status executable missing",
+    "official Rust u128 checked arithmetic documentation captured if accessible"
+  ],
+  "fixed_primes": [
+    2147483647,
+    9007199254740881
+  ],
+  "fixed_n": [
+    3,
+    4,
+    6
+  ],
+  "seed": 7,
+  "graph": "LAST-star",
+  "corpus": "all360original144 plus new216 source-qualified production proof records, all existing encodings/kernel paths; full source-native basis files",
+  "controls": [
+    "unchanged production Tree",
+    "unchanged production Heap",
+    "copied prototype Tree",
+    "copied prototype Heap"
+  ],
+  "candidate": "prototype lazy Heap with full checker body and new optional APIs; controls unchanged",
+  "qualification": [
+    "all inherited20unit tests plus bounds/zero-group/overflow-safety/exact budget/failure differential tests",
+    "all360proofs throughfivecompletecheckerpaths;basisandallStats/nativebasisequal",
+    "sevenoldmutations perproof throughallfivepaths, exactdiagnostics; retain more source-specific refusal sets separately",
+    "source/input guards beforeafter;privateactual-operation trace; no synthetic clocks",
+    "no newdegree/regularity/PQ/scalar claim; producer unchanged"
+  ],
+  "resources": {
+    "cpu": 0,
+    "numerical_threads": 1,
+    "new_cloud_compute": false,
+    "AS_bytes": 2147483648,
+    "file_bytes": 134217728,
+    "command_seconds": 600,
+    "jobs": 1,
+    "opt": 0,
+    "lto": "off"
+  },
+  "comparative_clocks": false,
+  "canonical_timing_condition": "pending unchanged",
+  "no_new_selection_seed": true,
+  "original15x_achieved": false,
+  "no_component_cost_ratio_as_runtime_ratio": true
+}

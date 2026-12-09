@@ -106,6 +106,19 @@ fn mul(a: u64, b: u64, p: u64) -> u64 {
             folded
         }
     } else {
+        #[cfg(feature = "p53-fold")]
+        {
+            const MASK: u64 = (1u64 << 53) - 1;
+            if p == (1u64 << 53) - 111 && (a | b) <= MASK {
+                // Guarded product < 2^106. First fold < 2^60; second < 2*p.
+                // Keep one existing product charge before dispatch and the old
+                // arbitrary-u64 fallback below for every out-of-range operand.
+                let x = u128::from(a) * u128::from(b);
+                let first = ((x as u64) & MASK) + 111 * ((x >> 53) as u64);
+                let second = (first & MASK) + 111 * (first >> 53);
+                return if second >= p { second - p } else { second };
+            }
+        }
         ((a as u128 * b as u128) % p as u128) as u64
     }
 }
@@ -1463,3 +1476,9 @@ mod tests {
     }
 
 }
+
+#[cfg(test)]
+mod p53_fold_tests;
+
+#[cfg(feature = "native-fixed-mul")]
+pub mod native_field;
