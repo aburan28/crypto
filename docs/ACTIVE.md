@@ -35,6 +35,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [x] Prime-field one-target online IC standing protocol + measurement (OpenCode, started 2026-12-09, branch research/prime-ic-online-20261209, conductor T-90, PRs #7504/#7519): pre-registered online (setup-excluded, AGENTS.md one-target rule) paired IC-vs-rho protocol on the 31/34-bit prime ladder, 20 frozen fresh seeds per instance, phase-exclusive timing, coordinate-only verification, A/A + negative controls, independent replay; first prime-field online standing record (the IC tool-program claims table covers only Koblitz curves): 31-bit 48x32 median online ratio 0.804 with 15/20 below 1 (7.75 ms vs rho 10.03 ms), 31-bit 24x24 2.006 (0/20), 34-bit 48x32 1.707 (3/20); cold remains setup-dominated (pair-graph build 51-52 ms); next improvement named in the protocol: lazy/incremental pair-graph build against the frozen config [pcc:unverified]
+
 - [ ] Check the outcome measured by the genus-3 plane-quartic benchmark and correct the published cost comparison (Codex, started 2026-12-09, branch docs/quartic-outcome-20261209).
 
 - [x] Correct the published exponent-ladder phase coordinates, modeled rho comparison and report downloads (Codex, 2026-12-09, PR [#7525](https://github.com/isogeny-labs/crypto/pull/7525)).
