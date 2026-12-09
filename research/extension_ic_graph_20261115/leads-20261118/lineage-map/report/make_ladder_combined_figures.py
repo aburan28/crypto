@@ -125,7 +125,7 @@ def fig2(analysis, W=1240, H=620):
         return y0 + ph - (math.log10(v) - ymin) / (ymax - ymin) * ph
 
     text(40, 14, "MEAN COUNTED PHASE COST (BITOPS) VS MEAN SUBGROUP ORDER L", 2, INK)
-    text(40, 38, "LOG-LOG; 24 TARGETS PER SIZE. LABELS: FOUR-SIZE FITTED SLOPES. [PCC:UNVERIFIED]", 2, GREY)
+    text(40, 38, "LOG-LOG AXES. LEGEND VALUES ARE FITTED SLOPES OVER FOUR SIZES WITH 24 TARGETS EACH. [PCC:UNVERIFIED]", 2, GREY)
 
     # Fixed legend prevents overlapping series labels at the rightmost points.
     legend = [("relations", 80, 72), ("linear_algebra", 450, 72),
@@ -151,7 +151,7 @@ def fig2(analysis, W=1240, H=620):
         for px, py in pts:
             ops.append(("rect", px - 4, py - 4, 8, 8, col, col, 1))
 
-    text(40, H - 30, "SEGMENTS JOIN OBSERVED MEANS; SLOPES FIT ALL FOUR SIZES. SOURCE: ANALYSIS.JSON.", 2, GREY)
+    text(40, H - 30, "SEGMENTS JOIN THE OBSERVED MEANS IN ANALYSIS.JSON.", 2, GREY)
     return ops, texts
 
 # ---------------------------------------------------------------- fig3: LA share + rho distance
@@ -166,7 +166,7 @@ def fig3(analysis, analysis_a1, W=1240, H=560):
     ps1 = [analysis_a1["per_size"][s] for s in sizes]
 
     text(40, 14, "PHASE SHARES AND MODEL-BASED RHO RATIOS ACROSS FOUR SIZES", 2, INK)
-    text(40, 38, "RHO RATIOS ARE LOWER BOUNDS; RANKING IS UNRESOLVED. [PCC:UNVERIFIED]", 2, GREY)
+    text(40, 38, "RHO RATIOS BOUND THE FULL COST RATIO FROM BELOW. THE COST RANKING IS UNRESOLVED. [PCC:UNVERIFIED]", 2, GREY)
 
     # Left panel: observed phase shares. The three bars do not include minor phases.
     x0, pw = 60, 520
@@ -183,7 +183,7 @@ def fig3(analysis, analysis_a1, W=1240, H=560):
         sh = p["shares"]
         gx = x0 + si * group_w + 20
         for k, (key, col) in enumerate([("relations", F_BAR1), ("linear_algebra", F_BAR3), ("descent", F_BAR2)]):
-            v = sh.get(key, 0)
+            v = sh[key]
             bx = gx + k * (bw + 5)
             ops.append(("rect", bx, Yshare(v), bw, Yshare(0) - Yshare(v), col, col, 1))
             label = f"{v*100:.2f}" if key == "linear_algebra" else f"{v*100:.1f}"
@@ -191,10 +191,12 @@ def fig3(analysis, analysis_a1, W=1240, H=560):
         text(gx, Yshare(0) + 8, f"p{sizes[si]}", 2, GREY)
     ops.append(("line", x0, Yshare(0), x0 + pw, Yshare(0), INK, 2, None))
     for k, (lab, col) in enumerate([("RELATIONS", F_BAR1), ("LINEAR ALGEBRA", F_BAR3), ("DESCENT", F_BAR2)]):
-        lx = x0 + k * 170
+        lx = x0 + (0, 160, 355)[k]
         ops.append(("rect", lx, 451, 12, 12, col, col, 1))
-        text(lx + 18, 453, lab, 1, GREY)
-    text(x0, 486, "LA SHARE RISES FROM 0.48 TO 7.44 PERCENT ON THESE FOUR SIZES.", 1, INK)
+        text(lx + 18, 451, lab, 2, GREY)
+    first_share = 100 * ps[0]["shares"]["linear_algebra"]
+    last_share = 100 * ps[-1]["shares"]["linear_algebra"]
+    text(x0, 495, f"LA SHARE   {first_share:.2f}% TO {last_share:.2f}%", 2, INK)
 
     # Right panel: each color identifies both the rho model and its pricing.
     x1 = 685
@@ -222,16 +224,16 @@ def fig3(analysis, analysis_a1, W=1240, H=560):
             ops.append(("rect", vx + 14, Yd(di) - 4, 8, 8, col, col, 1))
         text(vx - 10, y0 + ph + 8, f"p{sizes[si]}", 2, GREY)
     for lx, ly, label, color in [
-        (x1, 449, "FIXED-WIDTH REGISTERED", BLUE),
-        (x1 + 245, 449, "FIXED-WIDTH KARATSUBA", ORANGE),
+        (x1, 449, "10-BIT REGISTERED", BLUE),
+        (x1 + 245, 449, "10-BIT KARATSUBA", ORANGE),
         (x1, 472, "PER-SIZE REGISTERED", GREEN),
         (x1 + 245, 472, "PER-SIZE KARATSUBA", GOLD),
     ]:
         ops.append(("rect", lx, ly, 10, 10, color, color, 1))
-        text(lx + 16, ly + 1, label, 1, GREY)
-    text(x1, 499, "PRICED AT 10 BITS OR AT EACH SIZE'S BIT WIDTH.", 1, GREY)
+        text(lx + 16, ly, label, 2, GREY)
+    text(x1, 499, "PER-SIZE USES EACH FIELD WIDTH.", 2, GREY)
 
-    text(40, H - 20, "ARCHIVED ANALYSES; FOUR SIZES ON A DEGREE-SIX EXTENSION FAMILY. NO S59 RUNTIME.", 1, GREY)
+    text(40, H - 20, "FOUR SIZES IN A DEGREE-SIX EXTENSION FAMILY.", 2, GREY)
     return ops, texts
 
 
