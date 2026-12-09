@@ -35,7 +35,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Continue original 15× relation-pipeline goal: review existing relation cost/degree traces and prior sparse-basis attempts, then build a discriminating Rust no-clock test for a supported lead. CG1024 failure4f1ba1/receiptb0460e(PR #7547)published; immutable production496897 and all old controls/evidence/proof/failure/degree/PQ/scalar gates retained.15× unachieved and canonical timing condition pending, no comparative clocks (Codex, started2026-12-09, branch codex/relation-cost-trace-20261209; CPU0/one numerical thread, zero new cloud compute, fixed six seed7systems; Conductor/checkpoint/S3 waived). [pcc:unverified]
+- [ ] Continue original 15× relation-pipeline goal: isolated lazy Heap reduction passes24units/360proofs through5paths/2520mutations with12600exact refusals;731280products retained, modular reductions731280→156240, heap entries48→64bytes. No runtime/native/full-call speed qualification. Qualified production496897 and all old controls/evidence/proof/failure/degree/PQ/scalar gates retained; canonical timing condition pending, no clocks (Codex, started2026-12-09, branch codex/relation-lazy-reduction-evidence-20261209; tracking PR #7551externally merged; CPU0/one numerical thread, zero new cloud compute, fixed six seed7systems; Conductor/checkpoint/S3 waived). [pcc:unverified]
 
 - [ ] Measure the F4 solving degree and the first fall degree of the prime-field point-splitting plans against the unsplit `S_{m+1}`, with matched slices, exactness gates and a polytope-matched null; record the `m = 3` and `m = 4` panels (OpenCode, started 2026-12-09, branch research/split-dreg-measure-20261209)
 

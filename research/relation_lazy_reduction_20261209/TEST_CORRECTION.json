@@ -1,0 +1,12 @@
+{
+  "schema": "new-boundary-test-construction-correction/v1",
+  "old_candidate_retained": "candidate/",
+  "old_unit_exit": 101,
+  "old_units_passed": 23,
+  "old_units_failed": 1,
+  "diagnosis": "four base8 digits yield at most4096 distinct monomials;201*4096=823296, so old test never crossed local1000000budget",
+  "new_candidate": "candidate-v2/",
+  "only_change": "new local-budget test uses five base8 digits and asserts5000distinct rows before invoking checker; avoids huge polynomial dump on failed error expectation",
+  "actual_lazy_algorithm_and_all_original_control_functions_unchanged": true,
+  "all_old_logs_and_SOURCE_V2_preserved": true
+}
