@@ -46,6 +46,10 @@ cmp "$build_dir/split_schedule.out" split_schedule.expected
 c++ -std=c++17 -O3 -Wall -Wextra -Werror center_descent.cpp -o "$build_dir/center_descent"
 "$build_dir/center_descent" < cofactor_pencil.tsv > "$build_dir/center_descent.out"
 cmp "$build_dir/center_descent.out" center_descent.expected
+"$build_dir/cofactor_pencil" adaptive-calibration < cofactor_pencil.tsv > "$build_dir/adaptive_calibration.out"
+cmp "$build_dir/adaptive_calibration.out" adaptive_calibration.expected
+"$build_dir/cofactor_pencil" forced-joins < cofactor_pencil.tsv > "$build_dir/forced_joins.out"
+cmp "$build_dir/forced_joins.out" forced_joins.expected
 c++ -std=c++17 -O3 -Wall -Wextra -Werror sampler_cost.cpp -o "$build_dir/sampler_cost"
 "$build_dir/sampler_cost" < compatible.tsv > "$build_dir/cost.out"
 cmp "$build_dir/cost.out" cost.expected
@@ -249,3 +253,25 @@ multiplications, group additions and Frobenius applications, then the
 same five fields for the direct arm, then the direct arm's one-time
 nonresidue trials and multiplications. The summary on standard error
 gives the panel totals and the multiplications per nonidentity point.
+
+The adaptive-calibration mode uses the cofactor panel and marking seed
+20261208 with two calibrations per fiber. After the field prime,
+parameter, subgroup order and cofactor, each row gives the arm index,
+both multipliers, target count, marking draws and setup additions.
+Next come the attempted lines and split lines (each deduplicated
+within a pencil), distinct projected rows across both pencils,
+targets with a branch or column coincidence, recovered targets,
+and recoveries that need both pencils. The remaining columns give
+query additions, square-root checks, baseline setup and query
+additions, and the number of targets for which both degree-increasing
+controls produce the same center. Setup counts cover calibration
+draws. Baseline totals repeat across the three arms, and field
+arithmetic and grading are outside the operation counters.
+
+The forced-joins mode uses up to 24 targets per cofactor fiber without
+replacement, with target seed 20261213, marking seed 20261208 and
+center seed 20261222. Starting after the field prime, parameter,
+subgroup order and cofactor, each row gives the target count, marking
+draws, targets with a seed factor, distinct seed rows, forced lines,
+admitted lines, new rows from direct arithmetic, new admitted rows,
+and recoveries from the seed, direct and admitted systems.

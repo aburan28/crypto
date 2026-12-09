@@ -33,6 +33,10 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [x] Test whether forced projected-column joins add independent Ulmer target rank (Codex, completed 2026-12-09, branch lane/elliptic-surface-forced-column-joins, PR #7476)
+
+- [x] Test target-dependent active calibrations for independent relation rank (Codex, completed 2026-12-09, tracking PR #7471, branch lane/elliptic-surface-adaptive-calibration-results)
+
 - [x] Descend the target-dependent active center and bound its line degree (Codex, completed 2026-12-09, branch lane/elliptic-surface-active-center-descent, PR #7466)
 
 - [x] Test split and tangent moving lines for independent Ulmer rank (Codex, completed 2026-12-09, branch lane/elliptic-surface-split-residual-rank, PR #7461)
@@ -870,7 +874,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [ ] Fail closed when retained-chain sweep variants request unsupported projective charts, layouts, or trees (Codex, started 2026-11-28, branch codex/retained-chain-preflight-20261128, PR #5468)
 - [x] Run deterministic P-192 bielliptic quartic line-relation sweep with direct elliptic replay (Codex, completed 2026-11-28, code PR #5475; 3,664 unique rows, rank 3,664, no dependencies; P-192 log recovery remains open). [pcc:unverified]
 - [ ] Complete and run the paired P-192 quadratic-contact/two-place conic collector with full Khuri-Makdisi checks, independent pair-field/OpenSSL replay, exceptional `B F=[6]` cases, 2-core/rank/yield/cost accounting, and no extension of the closed fixed-base schedule (Codex, started 2026-12-09, merged complete-runner PR #7463; source PR #7408 and tracking PRs #7455/#7460 merged; admitted run pending on the recorded OIDC trust repair). [pcc:unverified]
-- [ ] Preregister and algebraically test a P-192 plane-cubic pencil with double contact at two degree-two places against a matched four-place incidence pencil, preserving degree-four residuals, exact transfer checks and full cost accounting (Codex, started 2026-12-09, result branch codex/p192-quartic-cubic-bicontact-result-20261209, complete-head PR #7474; tracking PR #7470 auto-merged). [pcc:unverified]
+- [ ] Preregister and algebraically test a P-192 plane-cubic pencil with double contact at two degree-two places against a matched four-place incidence pencil, preserving degree-four residuals, exact transfer checks and full cost accounting (Codex, started 2026-12-09, branch codex/p192-quartic-cubic-bicontact-20261209, draft PR #7470). [pcc:unverified]
 
 - [x] Screen higher power residues of the compact rational-kernel derivative for the P-192 ray sign (Codex, completed component 2026-11-28, branch codex/p192-higher-residue-result-20261128, tracking PR #5463, result PR #5465; opposite-sign 118-class collision at marks 6 and 11). [pcc:unverified]
 - [x] Replay the shifted rational-kernel trace character and screen its P-192 ray sign (Codex, completed component 2026-11-28, branch codex/p192-shifted-kernel-trace-20261128, result PR #5461; five-bit collision at marks 17 and 20, below-reference scalar-sign goal remains open). [pcc:unverified]
