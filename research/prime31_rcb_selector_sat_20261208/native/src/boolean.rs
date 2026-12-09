@@ -5,6 +5,7 @@
 //! The exact parsed RCB instruction streams are lowered through `ProgramBackend`;
 //! no formula operation is transcribed or reordered here.
 
+use crate::factor_graph::{BooleanFactorGraph, BooleanFactorKind};
 use crate::formula::{sha256_hex, PinnedFormulae, Program, ProgramBackend};
 use crate::topology::Tree;
 use prime31_selector_sat::{RelationSpec, SelectorWitness};
@@ -47,6 +48,13 @@ impl Lit {
         match self {
             Self::Const(_) => None,
             Self::Var { id, negated } => Some(if negated { -(id as i64) } else { id as i64 }),
+        }
+    }
+
+    const fn variable_id(self) -> Option<u32> {
+        match self {
+            Self::Const(_) => None,
+            Self::Var { id, .. } => Some(id),
         }
     }
 }
@@ -783,6 +791,35 @@ impl RcbBooleanEncoding {
             .collect()
     }
 
+    pub fn factor_graph(&self) -> Result<BooleanFactorGraph, String> {
+        let mut typed_scopes = Vec::with_capacity(self.gates.len() + self.assertions.len());
+        for gate in &self.gates {
+            let (kind, left, right) = match gate.kind {
+                GateKind::And(left, right) => (BooleanFactorKind::And, left, right),
+                GateKind::Xor(left, right) => (BooleanFactorKind::Xor, left, right),
+            };
+            let mut scope = vec![gate.output];
+            if let Some(wire) = left.variable_id() {
+                scope.push(wire);
+            }
+            if let Some(wire) = right.variable_id() {
+                scope.push(wire);
+            }
+            typed_scopes.push((kind, scope));
+        }
+        for assertion in &self.assertions {
+            typed_scopes.push((
+                BooleanFactorKind::Assertion,
+                assertion.variable_id().into_iter().collect(),
+            ));
+        }
+        BooleanFactorGraph::from_typed_scopes(
+            self.max_variable,
+            self.semantic_variable_ids().len(),
+            typed_scopes,
+        )
+    }
+
     pub fn evaluate_witness(&self, witness: &SelectorWitness) -> Result<bool, String> {
         let mut assignment = vec![false; self.max_variable as usize + 1];
         for slot in 0..8 {
@@ -1188,6 +1225,30 @@ mod tests {
             encoding.decode_semantic_prefix(&relation, &prefix).unwrap(),
             witness
         );
+    }
+
+    #[test]
+    fn typed_factor_graph_matches_the_functional_circuit() {
+        let (relation, _) = tiny_relation();
+        let encoding =
+            RcbBooleanEncoding::from_relation("RCB-SEQ-MADD", &relation, &left_sequential_tree())
+                .unwrap();
+        let circuit = encoding.statistics();
+        let graph = encoding.factor_graph().unwrap();
+        let statistics = graph.statistics();
+        assert_eq!(statistics.boolean_variables, circuit.boolean_variables);
+        assert_eq!(statistics.semantic_inputs, circuit.semantic_input_bits);
+        assert_eq!(statistics.functional_wires, circuit.functional_variables);
+        assert_eq!(statistics.and_factors, circuit.and_gates);
+        assert_eq!(statistics.xor_factors, circuit.xor_gates);
+        assert_eq!(statistics.assertion_factors, circuit.assertions);
+        assert_eq!(
+            statistics.factor_hyperedges,
+            circuit.and_gates + circuit.xor_gates + circuit.assertions
+        );
+        assert_eq!(statistics.maximum_factor_arity, 3);
+        assert_eq!(statistics.precision_growth_bits, 0);
+        assert_eq!(graph.sha256(), encoding.factor_graph().unwrap().sha256());
     }
 
     #[test]
