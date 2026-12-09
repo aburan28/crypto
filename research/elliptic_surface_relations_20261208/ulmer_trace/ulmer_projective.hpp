@@ -2,6 +2,8 @@
 
 #include "ulmer_arithmetic.hpp"
 
+#include <random>
+
 using Projective = std::array<F,3>;
 using Line = std::array<int,3>;
 
@@ -51,3 +53,14 @@ inline Line pencil_center(const Field& f, const Point& X, const Point& X2) {
     for (int i = 0; i < 3; ++i) conjugate[i] = f.pow(chord[i],f.p);
     return rational_projective(f,cross(f,chord,conjugate));
 }
+
+inline Line random_external_center(const Curve& curve, const Line& surface, std::mt19937_64& rng) {
+    const Field& f = curve.f;
+    std::uniform_int_distribution<int> coordinate(0,f.p-1);
+    if (surface[0] == 0) return {0,1,coordinate(rng)};
+    for (;;) {
+        const int x = coordinate(rng), y = coordinate(rng);
+        if (!curve.on({f.of(x),f.of(y),false})) return {1,x,y};
+    }
+}
+

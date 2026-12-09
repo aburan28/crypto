@@ -28,6 +28,9 @@ cmp "$build_dir/cross_class.out" cross_class.expected
 c++ -std=c++17 -O3 -Wall -Wextra -Werror cofactor_pencil.cpp -o "$build_dir/cofactor_pencil"
 "$build_dir/cofactor_pencil" < cofactor_pencil.tsv > "$build_dir/cofactor_pencil.out"
 cmp "$build_dir/cofactor_pencil.out" cofactor_pencil.expected
+c++ -std=c++17 -O3 -Wall -Wextra -Werror pencil_splitting.cpp -o "$build_dir/pencil_splitting"
+"$build_dir/pencil_splitting" < pencil_splitting.tsv > "$build_dir/pencil_splitting.out"
+cmp "$build_dir/pencil_splitting.out" pencil_splitting.expected
 ```
 
 The lift mode enumerates toy targets and their group orders for validation.
@@ -114,3 +117,20 @@ setup additions and total query additions. Shared setup and baseline
 columns repeat across anchor budgets for the same fiber. Point-operation
 counts exclude finite-field operations, fixture grading and independent
 elimination checks.
+
+The splitting replay adds six square Legendre fibers with j=0 to
+the cofactor panel. Their input subgroup, curve order and generator
+fields are zero, which selects a whole-curve check. Its seeds are
+20261208 for markings and 20261216 through 20261218 for rational
+offsets, kernel grading and ordinary external centers, respectively.
+
+Its rows give the prime, parameter, subgroup order, mode (0 for active,
+1 for the cyclic control, 2 for the ordinary matched center), and
+calibration index. The following fields are geometric simple and
+triple branch counts, unramified rational lines with three, one, or
+zero rational points, and rational branch values. The last six fields
+give the minimum and maximum split-point counts over large-subgroup
+cosets, the minimum and maximum over cofactor lift sets, the number of
+fully split lift sets, and the number of split point pairs within those
+sets counted with multiplicity across sets. These fields are zero for
+the whole-curve fixtures.
