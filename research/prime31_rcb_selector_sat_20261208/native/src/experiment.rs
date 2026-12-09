@@ -3,7 +3,7 @@
 
 use crate::boolean::{RcbBooleanEncoding, RcbEncodingStatistics};
 use crate::elimination::{EliminationOrderSummary, PrimalGraph};
-use crate::factor_graph::BooleanFactorGraphStatistics;
+use crate::factor_graph::{BooleanFactorGraph, BooleanFactorGraphStatistics};
 use crate::fixtures::structural_fixture_relation;
 use crate::formula::sha256_hex;
 use crate::topology::{left_sequential_tree, ordered_eight_leaf_trees, topology_records};
@@ -366,6 +366,27 @@ pub fn run_elimination_smoke() -> Result<EliminationSmokeReport, String> {
     let trees = ordered_eight_leaf_trees();
     let metadata = topology_records();
     let mut rows = Vec::new();
+
+    let baseline_encoding = BooleanEncoding::from_relation(&relation)?;
+    let baseline_statistics = baseline_encoding.statistics();
+    let baseline_xnf = baseline_encoding.to_cnf_xor();
+    let baseline_graph = BooleanFactorGraph::from_cnf_xor_rendering(
+        &baseline_xnf,
+        baseline_statistics.boolean_variables,
+        baseline_statistics.semantic_input_bits,
+        baseline_statistics.and_gates,
+        baseline_statistics.xor_gates,
+        baseline_statistics.assertions,
+    )?;
+    drop(baseline_xnf);
+    drop(baseline_encoding);
+    rows.push(measure_elimination_smoke_graph(
+        5,
+        &relation.case_id,
+        "JAC-SEQ-V1",
+        &baseline_graph,
+    )?);
+
     for topology_index in [148usize, 428] {
         let topology = metadata
             .get(topology_index)
@@ -375,33 +396,12 @@ pub fn run_elimination_smoke() -> Result<EliminationSmokeReport, String> {
             .ok_or("elimination smoke tree index is absent")?;
         let encoding = RcbBooleanEncoding::from_relation(topology.id.clone(), &relation, tree)?;
         let factor_graph = encoding.factor_graph()?;
-        let primal = PrimalGraph::from_factor_graph(&factor_graph);
-        let minor_min_width_lower_bound = primal.minor_min_width_lower_bound();
-        let orders = vec![
-            primal.reverse_topological_order()?,
-            primal.minimum_degree_order()?,
-            primal.minimum_fill_order()?,
-        ];
-        if orders
-            .iter()
-            .any(|order| order.induced_width_upper_bound < minor_min_width_lower_bound)
-        {
-            return Err(format!(
-                "{} induced-width upper bound is below its MMW lower bound",
-                topology.id
-            ));
-        }
-        rows.push(EliminationSmokeRow {
-            field_bits: 5,
-            case_id: relation.case_id.clone(),
-            candidate_id: topology.id.clone(),
-            factor_graph_sha256: factor_graph.sha256().into(),
-            primal_variables: primal.variables(),
-            primal_edges: primal.edges(),
-            primal_maximum_degree: primal.maximum_degree(),
-            minor_min_width_lower_bound,
-            orders: orders.into_iter().map(|order| order.summary()).collect(),
-        });
+        rows.push(measure_elimination_smoke_graph(
+            5,
+            &relation.case_id,
+            &topology.id,
+            &factor_graph,
+        )?);
     }
     Ok(EliminationSmokeReport {
         schema: "prime31.rcb-selector-elimination-smoke/v1".into(),
@@ -420,6 +420,40 @@ pub fn run_elimination_smoke() -> Result<EliminationSmokeReport, String> {
         ],
         classification: "DIAGNOSTIC_ONLY_PROTOCOL_INCOMPLETE".into(),
         candidate_solver_invocations: 0,
+    })
+}
+
+fn measure_elimination_smoke_graph(
+    field_bits: u32,
+    case_id: &str,
+    candidate_id: &str,
+    factor_graph: &BooleanFactorGraph,
+) -> Result<EliminationSmokeRow, String> {
+    let primal = PrimalGraph::from_factor_graph(factor_graph);
+    let minor_min_width_lower_bound = primal.minor_min_width_lower_bound();
+    let orders = vec![
+        primal.reverse_topological_order()?,
+        primal.minimum_degree_order()?,
+        primal.minimum_fill_order()?,
+    ];
+    if orders
+        .iter()
+        .any(|order| order.induced_width_upper_bound < minor_min_width_lower_bound)
+    {
+        return Err(format!(
+            "{candidate_id} induced-width upper bound is below its MMW lower bound"
+        ));
+    }
+    Ok(EliminationSmokeRow {
+        field_bits,
+        case_id: case_id.into(),
+        candidate_id: candidate_id.into(),
+        factor_graph_sha256: factor_graph.sha256().into(),
+        primal_variables: primal.variables(),
+        primal_edges: primal.edges(),
+        primal_maximum_degree: primal.maximum_degree(),
+        minor_min_width_lower_bound,
+        orders: orders.into_iter().map(|order| order.summary()).collect(),
     })
 }
 
