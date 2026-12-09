@@ -208,6 +208,19 @@ reverse topological, minimum degree, minimum fill and MCS-M. Ties use
 - exact factor-table operations when peak entries are at most `2^26`; and
 - a censored marker, never a fabricated operation count, above that ceiling.
 
+The table-accounting implementation is locked before its first result by
+reusing the repository's existing exact bucket-elimination counter. Each
+initial factor of arity `a` contributes `2^a` table operations. Immediately
+before eliminating a variable of current primal degree `d`, its elimination
+table contributes `2^(d+1)` operations; the ordinary fill clique is then
+inserted. Peak entries are the maximum of those initial and elimination-table
+sizes. Payload is the logical dense Boolean payload at one byte per entry, not
+allocator overhead, simultaneous live-table memory or an RSS claim. Peak
+entries and payload remain exact decimal integers at every width. If the peak
+exponent exceeds 26, the exact-operation field is null and the censor flag is
+true even though the structural peak remains exactly reported. This fixes the
+meaning of the previously named metrics; it does not add a new selection key.
+
 The best order for one network minimizes
 `(induced width, live boundary, cut rank, peak log2 entries, exact-table-op
 censor flag, exact table operations, order digest)`.

@@ -797,3 +797,186 @@ projected collisions within the connected-cover model.
 `r | p²+1` gives `p² ≡ -1 (mod r)`, so `ord_r(p) = 4`, matching the record's
 "embedding-degree-four subgroups" and the replay's `πB=[p]B`; the lane's reference is
 the MOV / Frey-Rück transfer into `μ_r ⊂ F_{p⁴}*`, not the square-root baseline. [DERIVED-UNCERTIFIED]
+### Split and tangent moving lines
+
+Fix the anchor lift D and put S=D−P as before. In the geometrically
+split case, the residual roots are two morphisms R₁,R₂ from the
+target curve E to E. If Frobenius interchanges the two maps, they
+cannot both give rational points on a nontangent rational line.
+If both are rational maps, their projected values
+[h](R_i(P)+P) belong to H on all rational inputs.
+
+Form the symbolic columns by identifying factor maps that agree
+globally up to sign after projection. Substitute globally known
+anchor labels. The resulting signed equations have constant
+coefficients and constants. For every P in H they are consistent
+with the scalar of [3]P, by taking the actual logs of the projected
+maps at that P. Thus the permanent row system cannot determine that
+scalar. Keeping a coordinate-selected subset of its rows cannot
+change this conclusion. A solution needs a target-specific
+coincidence between distinct signed columns or with a known anchor.
+
+If every residual map is rational over F_p, a pure split schedule
+has a stronger count that is independent of the algebraic degree.
+A morphism E→E is a translation plus an endomorphism. After
+cofactor projection its restriction to the rational prime-order
+subgroup is affine in the subgroup scalar. Two signed columns
+either agree for all of H or have at most one equality for each
+relative sign. Fold the permanent equalities on H into the same
+symbolic system. With 2m factor occurrences and a known anchors,
+at most 2 binom(2m,2)+4am targets can then give any new equality.
+
+An identically tangent rational line through the moving S must
+be tangent at S. Otherwise its unique repeated residual point R
+would be rational over the target function field and satisfy
+[2]R=−S, which is impossible because the left-hand map has degree
+divisible by four and the right-hand map has degree one. Tangency
+at S gives residual maps S and −2S, another split schedule. This
+argument concerns rational lines on E. Selecting a half-point on
+the finite subgroup alone need not extend to such a rational map.
+
+### Mixed bounded-degree schedules
+
+These cases can be combined with the connected-cover bound. For a
+connected residual cover, write d_R for the common degree of its
+two conjugate residual maps. The difference R₁−R₂ has degree
+4d_R−2, since their sum is −S of degree two. Hence even after
+cofactor projection the two factor maps differ nonconstantly.
+A connected factor cannot therefore agree globally up to sign
+with a map pulled back from the rational target curve. Among
+connected rows, permanent matches give duplicates as above.
+After deduplication each such row outside the finite coincidence
+set has fresh auxiliary columns. It cannot constrain the target
+when combined with the permanent split-row system.
+
+Here is a uniform, deliberately loose count. For each rational
+line schedule L_i(P), let ℓ_i be its projective degree in the
+dual plane and let L=max ℓ_i. Incidence with a generic fixed
+factor point has degree ℓ_i. Removing the known root graph leaves
+residual maps of degree at most ℓ_i−1 on their normalized
+components. The target map on each component has degree at most
+two. Thus F=R+P has degree at most 2(L+1). A pair of residual
+covers has at most four normalized product components. On each,
+the pulled factor maps have degree at most 4(L+1), so the sum
+of the degrees of their sum and difference is at most 16(L+1).
+The rational cofactor kernel contributes at most h preimages
+per degree. The same count applies to pairs within one line.
+Globally constant members of these comparisons are already
+accounted for in the signed row system.
+
+For a non-tangent schedule, at most 6L parameters give tangent
+lines, using the degree-six bound for the tangent image of E.
+Known anchor hits cost at most 8h(L+1) per line and anchor.
+Thus with m fixed line maps and a known signed anchor columns,
+the number of recoverable nonanchored targets is bounded by
+
+```text
+6Lm + 64h(L+1) binom(m+1,2) + 8h(L+1)am.
+```
+
+For bounded h and L, constant target coverage requires square-root
+scaling in the combined input counts. This analysis counts a fixed
+list of bounded-degree rational line maps. It leaves high-degree
+implicit representations and adaptive construction of new line maps
+outside the bound.
+
+### Affine cycle and tangent control
+
+The replay uses four split lines whose unprojected factor sums,
+including the anchor term, have the pattern below. It adds a line
+tangent at S=−P.
+
+```text
+O   + P     + 2P       = 3P
+G   + P     + (2P−G)   = 3P
+−G  + (P+G) + 2P       = 3P
+O   + (P+G) + (2P−G)   = 3P
+O   + O     + 3P       = 3P
+```
+
+The four split line maps are projections through O or G and
+have degree two. The tangent map has degree at most six.
+The permanent cycle leaves the target unknown. In the replay,
+writing P=[s]G, the nonanchored coincidence candidates were the
+nine values −2, −1, −1/2, −1/4, 1/5, 1/4, 1/2, 1, 2 modulo r.
+Only s=−1/2 and s=1 gave enough actual column identifications
+to recover the target using the full schedule. The coordinate
+replay verified this across all 10,496 nonanchored targets on
+fourteen toy fibers. It processed 52,480 split rows, with 126
+targets showing a finite coincidence and 28 recoveries.
+
+Sampling one external center per line and applying the active
+inverse admitted 13,135 rows, including 2,634 tangent rows.
+This subset recovered four targets, all within its 49 accidental
+collision cases. These are affine-coordinate controls on fixed
+schedules. No solver speedup is inferred from their finite recoveries.
+
+### Descent of the active center selected by the target
+
+Fix a smooth square Legendre fiber over F_p with p>3, its
+rational two-torsion point T=(0,0), and a fixed active marking A
+with π²A=A+T. Write Q=[3]P with P in the rational prime-order
+subgroup H of order r>3. The original target-dependent selector
+uses the chord through X=−A−P and X+T and intersects it with its
+Frobenius conjugate. For rational P, the conjugate is the chord
+through Y=−πA−P and Y+T.
+
+For variable P in E, define C_A(P) by intersecting those same
+two chord maps with fixed calibration points A and πA. This is
+the algebraic extension of the selector on rational inputs.
+Coefficient conjugation, with P held as the variable, takes the
+first chord map to the second and the second back to the first,
+since π²A=A+T exchanges the endpoints of the first chord. Thus
+C_A descends to F_p and is invariant under P↦P+T.
+
+The line through Z and Z+T has homogeneous coordinates given by
+the cross product of two degree-three plane embeddings of E.
+Their images are distinct at every geometric point. The cross
+product therefore gives a morphism with hyperplane pullback
+degree six. Its fibers consist precisely of T-orbits. Two
+distinct T-orbits on one chord would give four distinct points
+on a line section of a smooth cubic.
+
+Set δ=A−πA. If 2δ=O, then δ would be in E[2], which is rational
+on this fiber. Applying π would give π²A=A, contrary to the
+active marking condition. In particular the two chord maps
+have distinct values at every geometric P, since Y−X=δ lies
+outside {O,T}. Their cross product has no basepoints, so the
+hyperplane pullback of C_A has degree 6+6=12.
+
+For every fixed rational anchor lift D, let S=D−P. The selected
+line L_D(P) is the line through C_A(P) and S. If C_A(P)=S, then
+S lies on both chords. It cannot be any of the four endpoints,
+since that would make one of A or πA rational. The third point
+of the first chord is 2A+2P−T and that of the second is
+2πA+2P−T, with multiplicities allowed. These points differ
+because 2δ≠O. Thus the center and anchor maps never meet,
+and the line has dual-plane hyperplane pullback degree
+12+3=15 over F_p.
+
+The mixed bounded-degree estimate now applies directly to the
+original selector with fixed calibrations and lifts. For m such
+line maps, a known anchor columns and rational cofactor size h,
+it bounds the recoverable nonanchored target count by
+
+```text
+90m + 1024h binom(m+1,2) + 128ham.
+```
+
+For bounded h, recovering a constant fraction of targets through
+this fixed schedule requires m+a=Ω(√r). This is a coverage
+bound in the number of fixed input maps and columns. It leaves
+adaptive calibration selection and implicit evaluation of
+larger schedules open.
+
+The native replay uses 56 calibrations across the fourteen
+synthetic cofactor fibers. It checks all 84,304 inputs in H and
+H+T against the original rational center formula, including
+externality and torsion periodicity, and checks 252,912 lines
+for the fixed lifts O, T and G. The 448 nonrational quadratic
+inputs check Frobenius equivariance of the descended center and
+each line, and torsion periodicity of the center. At each such
+input, applying point Frobenius directly to the first chord
+gave a different center. This confirms the distinction between
+coefficient descent and pointwise Frobenius off the rational
+target domain.
