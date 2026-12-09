@@ -104,7 +104,10 @@ jobs:
   sign:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # Signing a Lean theorem claim re-verifies it: proof-gate.sh runs
+    # `lake exe cache get` + `lake build` for the claim's project, which is
+    # minutes per claim. Keep headroom over the Python-only gate's 15.
+    timeout-minutes: 60
     permissions:
       contents: write
     concurrency:
@@ -117,6 +120,21 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      # Lean toolchain, so `pcc verify` can kernel-check theorem claims instead
+      # of returning not_covered (lake/lean off PATH). elan reads each project's
+      # lean-toolchain; the retried installer mirrors lean-proof-gate.yml.
+      - name: Install elan (Lean toolchain manager)
+        run: |
+          for i in 1 2 3 4 5; do
+            curl --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 15 --max-time 120 \
+              -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh" && break
+            sleep 3
+          done
+          for i in 1 2 3 4 5; do
+            if sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none; then break; fi
+            sleep 3
+          done
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Sign verdicts for claims that do not stand
         env:
           PCC_SIGNING_KEY: ${{ secrets.PCC_SIGNING_KEY }}
