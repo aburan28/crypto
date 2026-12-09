@@ -41,8 +41,6 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [ ] Finish the original selected 46-curve isogeny graph study locally: ten generators and ten targets per curve, IC recovery with separate replay, full accounting and preserved failures, final tables/heatmaps (Codex, started 2026-12-09, branch lane/volcano-complete-local-20261209; owner explicitly requests local execution and no AWS; follows merged protocol PR #5306).
 
-- [ ] Continue the authorised P-192 original-225-column rank goal after merged PR #5265: test the common rational-theta target and weighted old-only rows under one CPU/1GiB/300s-build/600s-worker limits; preserve all completed experiments and ignore Conductor per user override (Codex, resumed 2026-12-09, branch codex/p192-theta-six-20261209, PR #7490; theta protocol/implementation recovered from interrupted November session; positive rank still open at six). [pcc:unverified]
-
 - [ ] Measure the F4 solving degree and the first fall degree of the prime-field point-splitting plans against the unsplit `S_{m+1}`, with matched slices, exactness gates and a polytope-matched null; record the `m = 3` and `m = 4` panels (OpenCode, started 2026-12-09, branch research/split-dreg-measure-20261209)
 
 - [x] Test whether forced projected-column joins add independent Ulmer target rank (Codex, completed 2026-12-09, branch lane/elliptic-surface-forced-column-joins, PR #7476)
