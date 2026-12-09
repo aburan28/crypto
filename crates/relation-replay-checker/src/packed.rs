@@ -1,8 +1,8 @@
 //! Independent exact whole-certificate replay with bounded packed monomials.
 //! Wire schema and obligations match the legacy consumer; no producer calls.
 use super::{Checked, Input, Member, Multiplier, Result, Stats, Term, Witness};
-use std::cmp::Ordering;
-use std::collections::{BTreeMap, BTreeSet};
+use std::cmp::{Ordering, Reverse};
+use std::collections::{BTreeMap, BTreeSet, BinaryHeap};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 struct M {
@@ -102,11 +102,96 @@ fn decode<const P: u64>(terms: &[Term], n: usize) -> Result<Poly> {
     }
     Ok(result)
 }
-struct Arithmetic<const P: u64> {
+struct Arithmetic<const P: u64, const HEAP: bool = false> {
     n: usize,
     stats: Stats,
 }
-impl<const P: u64> Arithmetic<P> {
+impl<const P: u64, const HEAP: bool> Arithmetic<P, HEAP> {
+    fn combination_heap(
+        &mut self,
+        terms: &[Multiplier],
+        generators: &[Poly],
+        bound: Option<M>,
+    ) -> Result<Poly> {
+        if terms.len() > 50_000 {
+            return Err("packed cofactor budget".into());
+        }
+        self.stats.cofactor_terms = self
+            .stats
+            .cofactor_terms
+            .checked_add(terms.len())
+            .ok_or("packed count overflow")?;
+        if self.stats.cofactor_terms > 100_000 {
+            return Err("packed total cofactor budget".into());
+        }
+        let mut seen = BTreeSet::new();
+        let mut local = 0usize;
+        let mut streams = Vec::with_capacity(terms.len());
+        let mut heap = BinaryHeap::with_capacity(terms.len());
+        for (index, t) in terms.iter().enumerate() {
+            let g = generators
+                .get(t.generator)
+                .ok_or("packed future/out-of-range reference")?;
+            let shift = M::read(&t.exponents, self.n, 64)?;
+            if t.coefficient == 0 || t.coefficient >= P || !seen.insert((t.generator, shift)) {
+                return Err("packed noncanonical/duplicate cofactor".into());
+            }
+            let lm = *g.last_key_value().ok_or("packed zero generator")?.0;
+            let shifted_lead = lm.product(shift)?;
+            if bound.is_some_and(|limit| shifted_lead >= limit) {
+                return Err("packed nonstandard S-pair representation".into());
+            }
+            local = local.checked_add(g.len()).ok_or("packed work overflow")?;
+            self.stats.referenced_term_products = self
+                .stats
+                .referenced_term_products
+                .checked_add(g.len())
+                .ok_or("packed work overflow")?;
+            if local > 1_000_000 || self.stats.referenced_term_products > 5_000_000 {
+                return Err("packed product work budget".into());
+            }
+            let mut stream = g.iter();
+            if let Some((m, c)) = stream.next() {
+                let product = ((u128::from(*c) * u128::from(t.coefficient)) % u128::from(P)) as u64;
+                heap.push(Reverse((m.product(shift)?, index, product)));
+            }
+            streams.push((stream, shift, t.coefficient));
+        }
+        // Fixed shifts preserve total degree order and reverse packed-bit order:
+        // every lane/product is bounded, so adding the same bits cannot carry or
+        // overflow. Thus each generator iterator remains sorted. One heap head
+        // per cofactor permits exact aggregation before final map insertion.
+        let mut out = Poly::new();
+        let mut pending: Option<(M, u64)> = None;
+        while let Some(Reverse((m, index, c))) = heap.pop() {
+            match pending.as_mut() {
+                Some((last, sum)) if *last == m => {
+                    let value = *sum + c;
+                    *sum = if value >= P { value - P } else { value };
+                }
+                _ => {
+                    if let Some((last, sum)) = pending.take() {
+                        if sum != 0 {
+                            out.insert(last, sum);
+                        }
+                    }
+                    pending = Some((m, c));
+                }
+            }
+            let (stream, shift, coefficient) = &mut streams[index];
+            if let Some((next, value)) = stream.next() {
+                let product =
+                    ((u128::from(*value) * u128::from(*coefficient)) % u128::from(P)) as u64;
+                heap.push(Reverse((next.product(*shift)?, index, product)));
+            }
+        }
+        if let Some((m, c)) = pending {
+            if c != 0 {
+                out.insert(m, c);
+            }
+        }
+        Ok(out)
+    }
     fn combination(
         &mut self,
         terms: &[Multiplier],
@@ -163,7 +248,12 @@ impl<const P: u64> Arithmetic<P> {
         generators: &[Poly],
         bound: Option<M>,
     ) -> Result<()> {
-        if self.combination(terms, generators, bound)? != *target {
+        let actual = if HEAP {
+            self.combination_heap(terms, generators, bound)?
+        } else {
+            self.combination(terms, generators, bound)?
+        };
+        if actual != *target {
             return Err("packed polynomial identity mismatch".into());
         }
         self.stats.identities += 1;
@@ -175,7 +265,7 @@ impl<const P: u64> Arithmetic<P> {
         Ok(f)
     }
 }
-fn verify<const P: u64>(input: Input, w: Witness, dag: bool) -> Result<Checked> {
+fn verify<const P: u64, const HEAP: bool>(input: Input, w: Witness, dag: bool) -> Result<Checked> {
     let n = input.variables.len();
     if input.prime != P
         || !(3..=16).contains(&n)
@@ -216,7 +306,7 @@ fn verify<const P: u64>(input: Input, w: Witness, dag: bool) -> Result<Checked> 
     {
         return Err("packed missing input/S-pair coverage".into());
     }
-    let mut math = Arithmetic::<P> {
+    let mut math = Arithmetic::<P, HEAP> {
         n,
         stats: Stats::default(),
     };
@@ -296,14 +386,25 @@ fn verify<const P: u64>(input: Input, w: Witness, dag: bool) -> Result<Checked> 
 }
 /// Full exact replay on either fixed prime. This is a GB receipt, not row-only.
 pub fn verify_json(input: &[u8], wire: &[u8]) -> Result<Checked> {
-    verify_wire(input, wire, false)
+    verify_wire::<false>(input, wire, false)
 }
 /// Explicit version2 API. Every one of at most512 acyclic nodes is checked;
 /// all prior polynomial/byte/cofactor/work budgets and full basis checks remain.
 pub fn verify_dag_json(input: &[u8], wire: &[u8]) -> Result<Checked> {
-    verify_wire(input, wire, true)
+    verify_wire::<false>(input, wire, true)
 }
-fn verify_wire(input: &[u8], wire: &[u8], dag: bool) -> Result<Checked> {
+/// Full exact version1 replay using a heap merge of shifted generator streams.
+/// This changes identity accumulation only. Every original budget, membership,
+/// reduced-basis, input-reduction and standard S-pair obligation remains checked.
+pub fn verify_json_heap(input: &[u8], wire: &[u8]) -> Result<Checked> {
+    verify_wire::<true>(input, wire, false)
+}
+/// Explicit version2 heap replay, including every acyclic definition and the
+/// same complete basis obligations and resource budgets as `verify_dag_json`.
+pub fn verify_dag_json_heap(input: &[u8], wire: &[u8]) -> Result<Checked> {
+    verify_wire::<true>(input, wire, true)
+}
+fn verify_wire<const HEAP: bool>(input: &[u8], wire: &[u8], dag: bool) -> Result<Checked> {
     if input.len() > 4 * 1024 * 1024 || wire.len() > 16 * 1024 * 1024 {
         return Err("packed input/wire byte cap".into());
     }
@@ -312,8 +413,8 @@ fn verify_wire(input: &[u8], wire: &[u8], dag: bool) -> Result<Checked> {
     let witness: Witness =
         serde_json::from_slice(wire).map_err(|e| format!("packed witness JSON:{e}"))?;
     match input.prime {
-        2147483647 => verify::<2147483647>(input, witness, dag),
-        9007199254740881 => verify::<9007199254740881>(input, witness, dag),
+        2147483647 => verify::<2147483647, HEAP>(input, witness, dag),
+        9007199254740881 => verify::<9007199254740881, HEAP>(input, witness, dag),
         _ => Err("packed unsupported prime".into()),
     }
 }
@@ -412,5 +513,161 @@ mod tests {
         wire = original;
         wire["version"] = json!(1);
         assert!(check(&wire).is_err());
+    }
+}
+
+#[cfg(test)]
+mod heap_tests {
+    use super::*;
+    use serde_json::json;
+    fn arithmetic<const P: u64>(n: usize) -> Arithmetic<P, true> {
+        Arithmetic {
+            n,
+            stats: Stats::default(),
+        }
+    }
+    fn term(i: usize, m: Vec<usize>, c: u64) -> Multiplier {
+        Multiplier {
+            generator: i,
+            exponents: m,
+            coefficient: c,
+        }
+    }
+    fn differential<const P: u64>(n: usize, g: &[Poly], terms: &[Multiplier], bound: Option<M>) {
+        let mut a = arithmetic::<P>(n);
+        let mut b = arithmetic::<P>(n);
+        assert_eq!(
+            a.combination(terms, g, bound),
+            b.combination_heap(terms, g, bound)
+        );
+        assert_eq!(
+            serde_json::to_value(&a.stats).unwrap(),
+            serde_json::to_value(&b.stats).unwrap()
+        );
+    }
+    fn cancellation<const P: u64>() {
+        let g = Poly::from([
+            (M::read(&[0, 0, 0], 3, 64).unwrap(), P - 1),
+            (M::read(&[2, 0, 0], 3, 64).unwrap(), 7),
+        ]);
+        let terms = [term(0, vec![0, 1, 0], 1), term(1, vec![0, 1, 0], P - 1)];
+        let mut a = arithmetic::<P>(3);
+        let result = a
+            .combination_heap(&terms, &[g.clone(), g.clone()], None)
+            .unwrap();
+        assert!(result.is_empty());
+        differential::<P>(3, &[g.clone(), g], &terms, None);
+    }
+    #[test]
+    fn cancellation_large_products_and_empty_combination() {
+        cancellation::<2147483647>();
+        cancellation::<9007199254740881>();
+        differential::<2147483647>(3, &[], &[], None);
+    }
+    fn orders<const P: u64>() {
+        for n in [3, 4, 6, 16] {
+            for axis in 0..n {
+                let mut m = vec![0; n];
+                m[axis] = 63;
+                let mut shift = vec![0; n];
+                shift[axis] = 1;
+                let g = Poly::from([
+                    (M::read(&vec![0; n], n, 64).unwrap(), P - 1),
+                    (M::read(&m, n, 64).unwrap(), P - 2),
+                ]);
+                differential::<P>(
+                    n,
+                    &[g.clone(), g],
+                    &[term(0, shift, 2), term(1, vec![0; n], P - 1)],
+                    None,
+                );
+            }
+        }
+    }
+    #[test]
+    fn fixed_shifts_preserve_order_through_degree64_and_dimension16() {
+        orders::<2147483647>();
+        orders::<9007199254740881>();
+    }
+    #[test]
+    fn rejects_exact_same_shape_reference_duplicate_and_standardness_errors() {
+        let g = Poly::from([(M::read(&[1, 0, 0], 3, 64).unwrap(), 1)]);
+        for terms in [
+            vec![term(9, vec![0, 0, 0], 1)],
+            vec![term(0, vec![0, 0, 0], 0)],
+            vec![term(0, vec![0], 1)],
+            vec![term(0, vec![64, 0, 0], 1)],
+            vec![term(0, vec![0, 0, 0], 1), term(0, vec![0, 0, 0], 1)],
+        ] {
+            let mut a = arithmetic::<2147483647>(3);
+            let mut b = arithmetic::<2147483647>(3);
+            assert_eq!(
+                a.combination(&terms, &[g.clone()], None).unwrap_err(),
+                b.combination_heap(&terms, &[g.clone()], None).unwrap_err()
+            );
+        }
+        let terms = [term(0, vec![0, 0, 0], 1)];
+        let bound = Some(M::read(&[1, 0, 0], 3, 64).unwrap());
+        differential::<2147483647>(3, &[g], &terms, bound);
+    }
+    #[test]
+    fn all_work_and_cofactor_budgets_fail_closed() {
+        let g = Poly::from([(M::read(&[1, 0, 0], 3, 64).unwrap(), 1)]);
+        let terms = [term(0, vec![0, 0, 0], 1)];
+        for (cofactors, products) in [(100000, 0), (0, 5000000)] {
+            let mut a = arithmetic::<2147483647>(3);
+            let mut b = arithmetic::<2147483647>(3);
+            a.stats.cofactor_terms = cofactors;
+            b.stats.cofactor_terms = cofactors;
+            a.stats.referenced_term_products = products;
+            b.stats.referenced_term_products = products;
+            assert_eq!(
+                a.combination(&terms, &[g.clone()], None).unwrap_err(),
+                b.combination_heap(&terms, &[g.clone()], None).unwrap_err()
+            );
+        }
+        let many: Vec<_> = (0..50001).map(|_| term(0, vec![0, 0, 0], 1)).collect();
+        let mut a = arithmetic::<2147483647>(3);
+        let mut b = arithmetic::<2147483647>(3);
+        assert_eq!(
+            a.combination(&many, &[g.clone()], None).unwrap_err(),
+            b.combination_heap(&many, &[g], None).unwrap_err()
+        );
+    }
+    #[test]
+    fn full_both_field_replay_and_nonstandard_zero_pair() {
+        for p in [2147483647u64, 9007199254740881] {
+            let input = json!({"prime":p,"variables":["x","y","z"],"polynomials":[[{"exponents":[1,0,0],"coefficient":p-1}],[{"exponents":[0,1,0],"coefficient":p-1}]]});
+            let row = |m: Vec<usize>, i| json!({"polynomial":[{"exponents":m,"coefficient":1}],"proof":[{"generator":i,"exponents":[0,0,0],"coefficient":p-1}]});
+            let mut w = json!({"version":1,"definitions":[],"basis":[row(vec![1,0,0],0),row(vec![0,1,0],1)],"input_reductions":[[{"generator":0,"exponents":[0,0,0],"coefficient":p-1}],[{"generator":1,"exponents":[0,0,0],"coefficient":p-1}]],"pair_reductions":[{"left":0,"right":1,"product_criterion":true,"proof":[]}]});
+            let ib = serde_json::to_vec(&input).unwrap();
+            let wb = serde_json::to_vec(&w).unwrap();
+            assert_eq!(
+                serde_json::to_value(verify_json(&ib, &wb).unwrap()).unwrap(),
+                serde_json::to_value(verify_json_heap(&ib, &wb).unwrap()).unwrap()
+            );
+            w["pair_reductions"][0]["product_criterion"] = json!(false);
+            w["pair_reductions"][0]["proof"] = json!([{"generator":0,"exponents":[0,1,0],"coefficient":1},{"generator":1,"exponents":[1,0,0],"coefficient":p-1}]);
+            let wb = serde_json::to_vec(&w).unwrap();
+            assert!(verify_json_heap(&ib, &wb)
+                .unwrap_err()
+                .contains("nonstandard"));
+        }
+    }
+    #[test]
+    fn dag512_coverage_and_future_reference_boundaries() {
+        let ib=serde_json::to_vec(&json!({"prime":2147483647,"variables":["x","y","z"],"polynomials":[[{"exponents":[1,0,0],"coefficient":1}]]})).unwrap();
+        let row = |i| json!({"polynomial":[{"exponents":[1,0,0],"coefficient":1}],"proof":[{"generator":i,"exponents":[0,0,0],"coefficient":1}]});
+        let mut w = json!({"version":2,"definitions":(0..512).map(row).collect::<Vec<_>>(),"basis":[row(512)],"input_reductions":[[{"generator":0,"exponents":[0,0,0],"coefficient":1}]],"pair_reductions":[]});
+        let wb = serde_json::to_vec(&w).unwrap();
+        assert_eq!(
+            serde_json::to_value(verify_dag_json(&ib, &wb).unwrap()).unwrap(),
+            serde_json::to_value(verify_dag_json_heap(&ib, &wb).unwrap()).unwrap()
+        );
+        w["definitions"][1]["proof"][0]["generator"] = json!(2);
+        assert!(verify_dag_json_heap(&ib, &serde_json::to_vec(&w).unwrap()).is_err());
+        w["definitions"][1] = row(1);
+        w["definitions"].as_array_mut().unwrap().push(row(512));
+        assert!(verify_dag_json_heap(&ib, &serde_json::to_vec(&w).unwrap()).is_err());
     }
 }
