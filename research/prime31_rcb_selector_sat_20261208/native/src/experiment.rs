@@ -411,8 +411,9 @@ pub fn run_elimination_smoke() -> Result<EliminationSmokeReport, String> {
             "reverse_topological".into(),
             "minimum_degree".into(),
             "minimum_fill".into(),
+            "mcs_m".into(),
         ],
-        protocol_orders_pending: vec!["mcs_m".into()],
+        protocol_orders_pending: Vec::new(),
         protocol_metrics_pending: vec![
             "maximum_gf2_prefix_cut_rank".into(),
             "peak_table_entries_and_payload".into(),
@@ -435,6 +436,7 @@ fn measure_elimination_smoke_graph(
         primal.reverse_topological_order()?,
         primal.minimum_degree_order()?,
         primal.minimum_fill_order()?,
+        primal.mcs_m_order()?,
     ];
     if orders
         .iter()
