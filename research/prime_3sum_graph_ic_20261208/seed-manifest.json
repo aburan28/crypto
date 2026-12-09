@@ -1,0 +1,84 @@
+{
+  "fixture_seed_derivation": "unsigned big-endian first eight bytes of SHA-256('prime-3sum/fixture/v1' || 0x00 || master32 || p u64 BE || rung u8 || rep u8); implemented in ec_ic_graph::prime3sum_fixture_seed",
+  "fixtures": [
+    {
+      "fixture_seed": "14443490507473796315",
+      "p": "65519",
+      "replicate": 1,
+      "rung_bits": 16
+    },
+    {
+      "fixture_seed": "1307559510467951179",
+      "p": "65519",
+      "replicate": 2,
+      "rung_bits": 16
+    },
+    {
+      "fixture_seed": "13611378642249839906",
+      "p": "65519",
+      "replicate": 3,
+      "rung_bits": 16
+    },
+    {
+      "fixture_seed": "7238956108760559970",
+      "p": "1048571",
+      "replicate": 1,
+      "rung_bits": 20
+    },
+    {
+      "fixture_seed": "6557817849819905386",
+      "p": "1048571",
+      "replicate": 2,
+      "rung_bits": 20
+    },
+    {
+      "fixture_seed": "12245874768599126743",
+      "p": "1048571",
+      "replicate": 3,
+      "rung_bits": 20
+    },
+    {
+      "fixture_seed": "18109563366415282412",
+      "p": "16777199",
+      "replicate": 1,
+      "rung_bits": 24
+    },
+    {
+      "fixture_seed": "3460712715601364082",
+      "p": "16777199",
+      "replicate": 2,
+      "rung_bits": 24
+    },
+    {
+      "fixture_seed": "539272241673444332",
+      "p": "16777199",
+      "replicate": 3,
+      "rung_bits": 24
+    }
+  ],
+  "frozen": "2026-12-08, before any solve run",
+  "master_seed": "a2b985171b8b0458dba0dfbd4e4ccef5582e55d736911fd096ab8f03aa953152",
+  "master_seed_definition": "SHA-256 of UTF-8 'isogeny-labs/crypto/prime-3sum-graph/2026-12-08/v1'",
+  "prng_streams": {
+    "engine_walk": "GraphIcOptions.seed = fixture_seed ^ 0x1c1c1c1c for both arms; the walk sampler is table-independent, so both arms consume the identical walk sequence (paired streams)",
+    "rho_control": "pollard_rho_brent_seeded walk seeds 0x9e3779b97f4a7c15 ^ (rep * 0x100000001b3), rep in 0..9",
+    "target_sidecar": "source-defined u64 SplitMix64 (examples/prime_graph_ic_ladder.rs): d_true = splitmix64(fixture_seed) mod (n-1) + 1"
+  },
+  "protocol": "research/prime_3sum_graph_ic_20261208/PROTOCOL.md",
+  "protocol_version": "v1",
+  "rung_primes": [
+    {
+      "p": "65519",
+      "rung_bits": 16
+    },
+    {
+      "p": "1048571",
+      "rung_bits": 20
+    },
+    {
+      "p": "16777199",
+      "rung_bits": 24
+    }
+  ],
+  "study_id": "crypto-prime-3sum-graph-20261208"
+}

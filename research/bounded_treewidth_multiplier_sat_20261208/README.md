@@ -21,9 +21,15 @@ then finds eight non-rank survivors, but every one has exact best-balanced
 rank 3 against the unchanged ceiling of 2. The next frozen protocol and its
 source-only implementation target the one local topology omitted by the
 earlier panel: a SAT+DRAT and independent-native census of full-adder DAGs
-whose sum and carry share intermediates. The registered command has not been
-invoked, so no census count, candidate score or verdict exists. Larger-width
-scaling and family behavior remain unclaimed.
+whose sum and carry share intermediates. Its two receipt-bound calls stopped
+deterministically at the first `K=1` proof control: the CNF is UNSAT by unit
+propagation, so `drat-trim` correctly accepts an empty proof while the frozen
+control required rejection. Attempt 1 is therefore `INVALID_CONTROL`; no
+census count or candidate score is admitted, and this is not evidence against
+the SAT lead. A separate outcome-free repair protocol now distinguishes
+self-certifying CNFs from proof-dependent CNFs while requiring the old w1/k1
+rejected/accepted prefix sentinel independently. Larger-width scaling and
+family behavior remain unclaimed.
 `[pcc:unverified]`
 
 This study tests SAT as a one-time **representation synthesizer** for the
@@ -145,6 +151,24 @@ Files:
   — pre-outcome binding of merged source, exact SAT/proof toolchain, immutable
   predecessor evidence, two byte-identical clean release builds and exactly
   two fresh local calls.
+- [`binary_factor_role_transfer/joint_full_adder_rank_rewrite/ATTEMPT1_FAILURE.md`](binary_factor_role_transfer/joint_full_adder_rank_rewrite/ATTEMPT1_FAILURE.md)
+  — deterministic two-call `INVALID_CONTROL` stop at the self-certifying
+  `K=1` CNF, with exact scope and a narrow separate-repair boundary.
+- [`binary_factor_role_transfer/joint_full_adder_rank_rewrite/ATTEMPT1_SUMMARY.json`](binary_factor_role_transfer/joint_full_adder_rank_rewrite/ATTEMPT1_SUMMARY.json)
+  — machine-readable call custody, hashes, checker outcomes and non-claim
+  boundary for the exhausted attempt-1 runner.
+- [`binary_factor_role_transfer/joint_full_adder_rank_rewrite/REPAIR1_PROTOCOL.md`](binary_factor_role_transfer/joint_full_adder_rank_rewrite/REPAIR1_PROTOCOL.md)
+  — outcome-free proof-control-only repair separating self-certifying inputs
+  from proof-dependent inputs under an independent frozen prefix sentinel.
+- [`binary_factor_role_transfer/joint_full_adder_rank_rewrite/REPAIR1_IMPLEMENTATION.md`](binary_factor_role_transfer/joint_full_adder_rank_rewrite/REPAIR1_IMPLEMENTATION.md)
+  — source-only two-mode proof classifier, exact marker parser, immutable
+  182/183 sentinel gate and report-before-admission ordering; not run.
+- [`binary_factor_role_transfer/joint_full_adder_rank_rewrite/REPAIR1_PRECALL.json`](binary_factor_role_transfer/joint_full_adder_rank_rewrite/REPAIR1_PRECALL.json)
+  — repaired proof-control runner, immutable sentinel and exact first/repeat
+  call binding, frozen before either call.
+- [`binary_factor_role_transfer/joint_full_adder_rank_rewrite/repair1_result/README.md`](binary_factor_role_transfer/joint_full_adder_rank_rewrite/repair1_result/README.md)
+  — deterministic `ORDER_GADGET_CORPUS_EXHAUSTED` result, compact summary and
+  lossless two-call Git archive.
 - [`SEEDS.json`](SEEDS.json) — pre-outcome deterministic stream custody.
 - [`toolchain/`](toolchain/) — pre-call source/build receipt, exact solver and
   proof-checker executables, hashes, rebuild script and licenses.

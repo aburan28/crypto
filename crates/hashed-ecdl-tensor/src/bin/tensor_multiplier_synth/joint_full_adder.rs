@@ -5,8 +5,20 @@
 
 use super::*;
 
-const JFA_SCHEMA: &str = "isogeny-labs/btms1-joint-full-adder-rank-rewrite/v1";
+const JFA_SCHEMA: &str = "isogeny-labs/btms1-joint-full-adder-rank-rewrite-repair1/v1";
 const JFA_FORMULA_SCHEMA: &str = "isogeny-labs/btms1-jfa5-formula/v1";
+const JFA_PROOF_CONTROL_SCHEMA: &str = "isogeny-labs/btms1-jfa5-proof-control-repair1/v1";
+const JFA_REPAIR_PROTOCOL: &str = "research/bounded_treewidth_multiplier_sat_20261208/binary_factor_role_transfer/joint_full_adder_rank_rewrite/REPAIR1_PROTOCOL.md";
+const JFA_UNIT_PROPAGATION_MARKER: &[u8] = b"c UNSAT via unit propagation on the input instance";
+const JFA_SENTINEL_FORMULA_SHA256: &str =
+    "a26911ef186ed96c096df9b9b414316a0234df420182138cada5470a544ad856";
+const JFA_SENTINEL_PROOF_SHA256: &str =
+    "d2bb0c2065d2de232478b9b1e51260958512e62f3b5926ae253f2df8fcb7113c";
+const JFA_SENTINEL_FORMULA_BYTES: usize = 8_535;
+const JFA_SENTINEL_PROOF_BYTES: usize = 2_903;
+const JFA_SENTINEL_PROOF_LINES: usize = 187;
+const JFA_SENTINEL_REJECTED_PREDECESSOR: usize = 182;
+const JFA_SENTINEL_FIRST_ACCEPTED: usize = 183;
 const JFA_MAX_GATES: usize = 5;
 const JFA_CANONICAL_MAGIC: &[u8] = b"JFA5\0";
 const JFA_CORPUS_DOMAIN: &[u8] = b"BTMS1 JFA5 corpus v1\0";
@@ -1092,6 +1104,100 @@ fn jfa_run_limited(
     })
 }
 
+fn jfa_unit_propagation_marker_count(stdout: &[u8]) -> usize {
+    stdout
+        .split(|byte| *byte == b'\n')
+        .filter(|raw_line| {
+            let mut line = *raw_line;
+            if line.first() == Some(&b'\r') {
+                line = &line[1..];
+            }
+            if line.last() == Some(&b'\r') {
+                line = &line[..line.len() - 1];
+            }
+            line == JFA_UNIT_PROPAGATION_MARKER
+        })
+        .count()
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum JfaProofMode {
+    SelfCertifyingInput,
+    ProofDependent,
+}
+
+#[derive(Clone, Copy, Debug)]
+struct JfaProofTruthTuple {
+    full_accepted: bool,
+    full_rejected: bool,
+    empty_accepted: bool,
+    empty_rejected: bool,
+    empty_unit_propagation_marker_count: usize,
+    first_accepted_line_boundary: Option<usize>,
+    rejected_immediate_predecessor: Option<usize>,
+}
+
+fn jfa_classify_proof_control(tuple: JfaProofTruthTuple) -> (Option<JfaProofMode>, bool) {
+    let full_explicit = tuple.full_accepted ^ tuple.full_rejected;
+    let empty_explicit = tuple.empty_accepted ^ tuple.empty_rejected;
+    if !empty_explicit {
+        return (None, false);
+    }
+    let mode = if tuple.empty_accepted {
+        JfaProofMode::SelfCertifyingInput
+    } else {
+        JfaProofMode::ProofDependent
+    };
+    let admitted = full_explicit
+        && tuple.full_accepted
+        && match mode {
+            JfaProofMode::SelfCertifyingInput => {
+                tuple.empty_unit_propagation_marker_count == 1
+                    && tuple.first_accepted_line_boundary.is_none()
+                    && tuple.rejected_immediate_predecessor.is_none()
+            }
+            JfaProofMode::ProofDependent => {
+                tuple.empty_unit_propagation_marker_count == 0
+                    && tuple
+                        .first_accepted_line_boundary
+                        .zip(tuple.rejected_immediate_predecessor)
+                        .is_some_and(|(accepted, rejected)| accepted == rejected + 1)
+            }
+        };
+    (Some(mode), admitted)
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct JfaProofPrefixCheck {
+    lines: usize,
+    bytes: usize,
+    accepted: bool,
+    rejected: bool,
+    unit_propagation_marker_count: usize,
+    call: LimitedOutput,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct JfaProofControlReport {
+    schema: &'static str,
+    formula_sha256: String,
+    formula_bytes: usize,
+    proof_sha256: String,
+    proof_bytes: usize,
+    proof_lines: usize,
+    mode: Option<JfaProofMode>,
+    full_accepted: bool,
+    full_rejected: bool,
+    empty_accepted: bool,
+    empty_rejected: bool,
+    empty_unit_propagation_marker_count: usize,
+    first_accepted_line_boundary: Option<usize>,
+    rejected_immediate_predecessor: Option<usize>,
+    admitted: bool,
+    checks: Vec<JfaProofPrefixCheck>,
+}
+
 fn jfa_proof_prefix_check(
     formula_path: &Path,
     proof: &[u8],
@@ -1099,7 +1205,7 @@ fn jfa_proof_prefix_check(
     lines: usize,
     drat_trim: &Path,
     output_directory: &Path,
-) -> AppResult<ProofPrefixCheck> {
+) -> AppResult<JfaProofPrefixCheck> {
     let bytes = if lines == 0 {
         0
     } else {
@@ -1127,14 +1233,12 @@ fn jfa_proof_prefix_check(
     let stderr = fs::read(output_directory.join(format!("{stem}.stderr")))?;
     let accepted = checker_accepted(&stdout, &stderr, call.status_code);
     let rejected = checker_rejected(&stdout, &stderr, call.status_code);
-    if accepted == rejected {
-        return Err(app_error("JFA5 proof-checker explicit verdict"));
-    }
-    Ok(ProofPrefixCheck {
+    Ok(JfaProofPrefixCheck {
         lines,
         bytes,
         accepted,
         rejected,
+        unit_propagation_marker_count: jfa_unit_propagation_marker_count(&stdout),
         call,
     })
 }
@@ -1144,13 +1248,13 @@ fn jfa_proof_control(
     proof_path: &Path,
     drat_trim: &Path,
     output_directory: &Path,
-) -> AppResult<ProofControlReport> {
+) -> AppResult<JfaProofControlReport> {
     fs::create_dir_all(output_directory)?;
     let formula = fs::read(formula_path)?;
     let proof = fs::read(proof_path)?;
     let boundaries = proof_line_boundaries(&proof).map_err(app_error)?;
     let proof_lines = boundaries.len();
-    let mut checks = BTreeMap::<usize, ProofPrefixCheck>::new();
+    let mut checks = BTreeMap::<usize, JfaProofPrefixCheck>::new();
     for lines in [0, proof_lines] {
         checks.insert(
             lines,
@@ -1164,16 +1268,19 @@ fn jfa_proof_control(
             )?,
         );
     }
-    let full_accepted = checks
-        .get(&proof_lines)
-        .expect("JFA5 full proof check")
-        .accepted;
-    let empty_rejected = checks.get(&0).expect("JFA5 empty proof check").rejected;
+    let full = checks.get(&proof_lines).expect("JFA5 full proof check");
+    let empty = checks.get(&0).expect("JFA5 empty proof check");
+    let full_accepted = full.accepted;
+    let full_rejected = full.rejected;
+    let empty_accepted = empty.accepted;
+    let empty_rejected = empty.rejected;
+    let empty_unit_propagation_marker_count = empty.unit_propagation_marker_count;
     let mut first_accepted_line_boundary = None;
     let mut rejected_immediate_predecessor = None;
-    if full_accepted && empty_rejected {
+    if full_accepted && !full_rejected && empty_rejected && !empty_accepted {
         let mut rejected = 0usize;
         let mut accepted = proof_lines;
+        let mut explicit_boundary = true;
         while accepted - rejected > 1 {
             let middle = rejected + (accepted - rejected) / 2;
             checks.insert(
@@ -1187,37 +1294,50 @@ fn jfa_proof_control(
                     output_directory,
                 )?,
             );
-            if checks
-                .get(&middle)
-                .expect("JFA5 middle proof check")
-                .accepted
-            {
+            let middle_check = checks.get(&middle).expect("JFA5 middle proof check");
+            if middle_check.accepted && !middle_check.rejected {
                 accepted = middle;
-            } else {
+            } else if middle_check.rejected && !middle_check.accepted {
                 rejected = middle;
+            } else {
+                explicit_boundary = false;
+                break;
             }
         }
-        first_accepted_line_boundary = Some(accepted);
-        rejected_immediate_predecessor = Some(rejected);
+        if explicit_boundary {
+            first_accepted_line_boundary = Some(accepted);
+            rejected_immediate_predecessor = Some(rejected);
+        }
     }
-    let admitted = full_accepted
-        && empty_rejected
-        && first_accepted_line_boundary
-            .zip(rejected_immediate_predecessor)
-            .is_some_and(|(accepted, rejected)| accepted == rejected + 1);
-    Ok(ProofControlReport {
-        schema: PROOF_CONTROL_SCHEMA,
+    let (mode, admitted) = jfa_classify_proof_control(JfaProofTruthTuple {
+        full_accepted,
+        full_rejected,
+        empty_accepted,
+        empty_rejected,
+        empty_unit_propagation_marker_count,
+        first_accepted_line_boundary,
+        rejected_immediate_predecessor,
+    });
+    let report = JfaProofControlReport {
+        schema: JFA_PROOF_CONTROL_SCHEMA,
         formula_sha256: hex_digest(&formula),
+        formula_bytes: formula.len(),
         proof_sha256: hex_digest(&proof),
         proof_bytes: proof.len(),
         proof_lines,
+        mode,
         full_accepted,
+        full_rejected,
+        empty_accepted,
         empty_rejected,
+        empty_unit_propagation_marker_count,
         first_accepted_line_boundary,
         rejected_immediate_predecessor,
         admitted,
         checks: checks.into_values().collect(),
-    })
+    };
+    write_json(&output_directory.join("proof-control.json"), &report)?;
+    Ok(report)
 }
 
 #[derive(Debug, Serialize)]
@@ -1253,7 +1373,7 @@ struct JfaSatCellReport {
     corpus_sha256: String,
     models: Vec<JfaSatModelRecord>,
     final_formula_sha256: String,
-    proof_control: ProofControlReport,
+    proof_control: JfaProofControlReport,
 }
 
 #[derive(Debug, Serialize)]
@@ -1332,6 +1452,17 @@ fn jfa_blocker_records(
         records.push(record);
     }
     Ok((records, format!("{:x}", stream.finalize())))
+}
+
+fn jfa_admit_after_record<F>(admitted: bool, record: F) -> AppResult<()>
+where
+    F: FnOnce() -> AppResult<()>,
+{
+    record()?;
+    if !admitted {
+        return Err(app_error("JFA5 proof boundary control"));
+    }
+    Ok(())
 }
 
 fn run_sat_census(cadical: &Path, drat_trim: &Path, output: &Path) -> AppResult<JfaSatCensus> {
@@ -1453,12 +1584,11 @@ fn run_sat_census(cadical: &Path, drat_trim: &Path, output: &Path) -> AppResult<
                         drat_trim,
                         &call_directory.join("proof-control"),
                     )?;
-                    if !control.admitted {
-                        return Err(app_error("JFA5 proof boundary control"));
-                    }
+                    jfa_admit_after_record(control.admitted, || {
+                        write_json(&cell_directory.join("proof-control.json"), &control)
+                    })?;
                     fs::write(cell_directory.join("final.cnf"), &formula_bytes)?;
                     fs::write(cell_directory.join("final.drat"), fs::read(&proof_path)?)?;
-                    write_json(&cell_directory.join("proof-control.json"), &control)?;
                     break control;
                 }
                 Some(124) | Some(137) | Some(143) => {
@@ -1746,6 +1876,80 @@ const JFA_WIDTHS: [usize; 2] = [3, 4];
 const JFA_CADICAL_SHA256: &str = "dd2eb780dc696539639a80c75e4ce6b7d468e889a62f24232474a307be026dc8";
 const JFA_DRAT_TRIM_SHA256: &str =
     "11928317347a53f2699a0278c7b2156320057318c9ac5cbc8eb2174383b501ce";
+
+#[derive(Clone, Debug)]
+struct JfaSentinelInputs {
+    formula: Vec<u8>,
+    proof: Vec<u8>,
+}
+
+fn jfa_read_regular_input(path: &Path, label: &str) -> AppResult<Vec<u8>> {
+    let metadata = fs::symlink_metadata(path)?;
+    if !metadata.file_type().is_file() {
+        return Err(app_error(format!("JFA5 {label} is not a regular file")));
+    }
+    Ok(fs::read(path)?)
+}
+
+fn jfa_load_sentinel_inputs(
+    formula_path: &Path,
+    proof_path: &Path,
+) -> AppResult<JfaSentinelInputs> {
+    let formula = jfa_read_regular_input(formula_path, "sentinel formula")?;
+    let proof = jfa_read_regular_input(proof_path, "sentinel proof")?;
+    if formula.len() != JFA_SENTINEL_FORMULA_BYTES
+        || hex_digest(&formula) != JFA_SENTINEL_FORMULA_SHA256
+    {
+        return Err(app_error("JFA5 sentinel formula bytes or hash"));
+    }
+    let formula_text =
+        std::str::from_utf8(&formula).map_err(|_| app_error("JFA5 sentinel formula UTF-8"))?;
+    let mut formula_lines = formula_text.lines();
+    if formula_lines.next() != Some("p cnf 106 656") || formula_lines.count() != 656 {
+        return Err(app_error("JFA5 sentinel formula dimensions"));
+    }
+    if proof.len() != JFA_SENTINEL_PROOF_BYTES || hex_digest(&proof) != JFA_SENTINEL_PROOF_SHA256 {
+        return Err(app_error("JFA5 sentinel proof bytes or hash"));
+    }
+    if proof_line_boundaries(&proof).map_err(app_error)?.len() != JFA_SENTINEL_PROOF_LINES {
+        return Err(app_error("JFA5 sentinel proof line count"));
+    }
+    Ok(JfaSentinelInputs { formula, proof })
+}
+
+fn jfa_sentinel_report_matches(report: &JfaProofControlReport) -> bool {
+    report.formula_sha256 == JFA_SENTINEL_FORMULA_SHA256
+        && report.formula_bytes == JFA_SENTINEL_FORMULA_BYTES
+        && report.proof_sha256 == JFA_SENTINEL_PROOF_SHA256
+        && report.proof_bytes == JFA_SENTINEL_PROOF_BYTES
+        && report.proof_lines == JFA_SENTINEL_PROOF_LINES
+        && report.mode == Some(JfaProofMode::ProofDependent)
+        && report.full_accepted
+        && !report.full_rejected
+        && !report.empty_accepted
+        && report.empty_rejected
+        && report.empty_unit_propagation_marker_count == 0
+        && report.first_accepted_line_boundary == Some(JFA_SENTINEL_FIRST_ACCEPTED)
+        && report.rejected_immediate_predecessor == Some(JFA_SENTINEL_REJECTED_PREDECESSOR)
+        && report.admitted
+}
+
+fn run_jfa_proof_boundary_sentinel(
+    inputs: &JfaSentinelInputs,
+    drat_trim: &Path,
+    output: &Path,
+) -> AppResult<JfaProofControlReport> {
+    fs::create_dir_all(output)?;
+    let formula_path = output.join("formula.cnf");
+    let proof_path = output.join("proof.drat");
+    fs::write(&formula_path, &inputs.formula)?;
+    fs::write(&proof_path, &inputs.proof)?;
+    let report = jfa_proof_control(&formula_path, &proof_path, drat_trim, output)?;
+    if !jfa_sentinel_report_matches(&report) {
+        return Err(app_error("JFA5 proof-boundary sentinel"));
+    }
+    Ok(report)
+}
 
 #[derive(Clone, Copy)]
 struct JfaFrozenCeiling {
@@ -2706,6 +2910,7 @@ struct JfaCompleteReport {
     protocol: &'static str,
     pcc_verdict: &'static str,
     toolchain: JfaToolchainReceipt,
+    proof_boundary_sentinel: JfaProofControlReport,
     sat_census: JfaSatCensus,
     native_census: NativeJfaCorpus,
     census_agreement: JfaCensusAgreement,
@@ -2721,6 +2926,7 @@ struct JfaCompleteReport {
 struct JfaSummary {
     schema: &'static str,
     pcc_verdict: &'static str,
+    proof_boundary_sentinel_passed: bool,
     sat_counts_by_k: BTreeMap<usize, usize>,
     native_counts_by_k: BTreeMap<usize, usize>,
     aggregate_corpus_sha256: String,
@@ -2807,7 +3013,12 @@ fn run_joint_full_adder_complete(
     drat_trim: &Path,
     output: &Path,
     toolchain: JfaToolchainReceipt,
+    proof_boundary_sentinel: JfaProofControlReport,
 ) -> AppResult<JfaSummary> {
+    let proof_boundary_sentinel_passed = jfa_sentinel_report_matches(&proof_boundary_sentinel);
+    if !proof_boundary_sentinel_passed {
+        return Err(app_error("JFA5 proof-boundary sentinel handoff"));
+    }
     let sat_census = run_sat_census(cadical, drat_trim, &output.join("sat"))?;
     let native_census = native_census().map_err(app_error)?;
     write_json(&output.join("sat-census.json"), &sat_census)?;
@@ -2836,8 +3047,9 @@ fn run_joint_full_adder_complete(
     )?;
     let scoring = score_jfa_candidates(&prepared, &baselines, &output.join("candidates"))?;
     let summary = JfaSummary {
-        schema: "isogeny-labs/btms1-joint-full-adder-rank-rewrite-summary/v1",
+        schema: "isogeny-labs/btms1-joint-full-adder-rank-rewrite-repair1-summary/v1",
         pcc_verdict: "[pcc:unverified]",
+        proof_boundary_sentinel_passed,
         sat_counts_by_k: sat_census.counts_by_k.clone(),
         native_counts_by_k: native_census.counts_by_k.clone(),
         aggregate_corpus_sha256: sat_census.aggregate_sha256.clone(),
@@ -2858,9 +3070,10 @@ fn run_joint_full_adder_complete(
     };
     let report = JfaCompleteReport {
         schema: JFA_SCHEMA,
-        protocol: "research/bounded_treewidth_multiplier_sat_20261208/binary_factor_role_transfer/joint_full_adder_rank_rewrite/PROTOCOL.md",
+        protocol: JFA_REPAIR_PROTOCOL,
         pcc_verdict: "[pcc:unverified]",
         toolchain,
+        proof_boundary_sentinel,
         sat_census,
         native_census,
         census_agreement,
@@ -2890,9 +3103,19 @@ pub(super) fn command(arguments: &[String]) -> AppResult<()> {
             .get(2)
             .ok_or_else(|| app_error("missing JFA5 toolchain directory"))?,
     );
-    let output = PathBuf::from(
+    let sentinel_formula_path = PathBuf::from(
         arguments
             .get(3)
+            .ok_or_else(|| app_error("missing JFA5 sentinel formula"))?,
+    );
+    let sentinel_proof_path = PathBuf::from(
+        arguments
+            .get(4)
+            .ok_or_else(|| app_error("missing JFA5 sentinel proof"))?,
+    );
+    let output = PathBuf::from(
+        arguments
+            .get(5)
             .ok_or_else(|| app_error("missing JFA5 output directory"))?,
     );
     if output.exists() && fs::read_dir(&output)?.next().is_some() {
@@ -2905,6 +3128,7 @@ pub(super) fn command(arguments: &[String]) -> AppResult<()> {
     if cadical_sha256 != JFA_CADICAL_SHA256 || drat_trim_sha256 != JFA_DRAT_TRIM_SHA256 {
         return Err(app_error("JFA5 toolchain executable hash"));
     }
+    let sentinel_inputs = jfa_load_sentinel_inputs(&sentinel_formula_path, &sentinel_proof_path)?;
     let runner = fs::canonicalize(env::current_exe()?)?;
     let runner_bytes = fs::read(runner)?;
     let toolchain = JfaToolchainReceipt {
@@ -2919,12 +3143,20 @@ pub(super) fn command(arguments: &[String]) -> AppResult<()> {
     };
     fs::create_dir_all(&output)?;
     let output = fs::canonicalize(output)?;
-    let summary = match run_joint_full_adder_complete(&cadical, &drat_trim, &output, toolchain) {
+    let complete = run_jfa_proof_boundary_sentinel(
+        &sentinel_inputs,
+        &drat_trim,
+        &output.join("proof-boundary-sentinel"),
+    )
+    .and_then(|sentinel| {
+        run_joint_full_adder_complete(&cadical, &drat_trim, &output, toolchain, sentinel)
+    });
+    let summary = match complete {
         Ok(summary) => summary,
         Err(error) => {
             let classification = jfa_termination_classification(error.as_ref());
             let termination = serde_json::json!({
-                "schema": "isogeny-labs/btms1-joint-full-adder-rank-rewrite-termination/v1",
+                "schema": "isogeny-labs/btms1-joint-full-adder-rank-rewrite-repair1-termination/v1",
                 "pcc_verdict": "[pcc:unverified]",
                 "classification": classification,
                 "reason": error.to_string(),
@@ -2945,6 +3177,172 @@ pub(super) fn command(arguments: &[String]) -> AppResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn self_certifying_tuple() -> JfaProofTruthTuple {
+        JfaProofTruthTuple {
+            full_accepted: true,
+            full_rejected: false,
+            empty_accepted: true,
+            empty_rejected: false,
+            empty_unit_propagation_marker_count: 1,
+            first_accepted_line_boundary: None,
+            rejected_immediate_predecessor: None,
+        }
+    }
+
+    fn proof_dependent_tuple() -> JfaProofTruthTuple {
+        JfaProofTruthTuple {
+            full_accepted: true,
+            full_rejected: false,
+            empty_accepted: false,
+            empty_rejected: true,
+            empty_unit_propagation_marker_count: 0,
+            first_accepted_line_boundary: Some(JFA_SENTINEL_FIRST_ACCEPTED),
+            rejected_immediate_predecessor: Some(JFA_SENTINEL_REJECTED_PREDECESSOR),
+        }
+    }
+
+    #[test]
+    fn unit_propagation_marker_is_exact_after_frozen_cr_normalization() {
+        let marker = std::str::from_utf8(JFA_UNIT_PROPAGATION_MARKER).unwrap();
+        assert_eq!(
+            jfa_unit_propagation_marker_count(format!("header\n{marker}\n").as_bytes()),
+            1
+        );
+        assert_eq!(
+            jfa_unit_propagation_marker_count(format!("\r{marker}\r\n").as_bytes()),
+            1
+        );
+        assert_eq!(jfa_unit_propagation_marker_count(b"header\n"), 0);
+        assert_eq!(
+            jfa_unit_propagation_marker_count(format!("{marker}\n{marker}\n").as_bytes()),
+            2
+        );
+        assert_eq!(
+            jfa_unit_propagation_marker_count(format!(" {marker}\n").as_bytes()),
+            0
+        );
+        assert_eq!(
+            jfa_unit_propagation_marker_count(format!("{marker} \n").as_bytes()),
+            0
+        );
+        assert_eq!(
+            jfa_unit_propagation_marker_count(format!("\r\r{marker}\r\r\n").as_bytes()),
+            0
+        );
+        assert_eq!(
+            jfa_unit_propagation_marker_count(
+                b"c unsat via unit propagation on the input instance\n"
+            ),
+            0
+        );
+    }
+
+    #[test]
+    fn proof_control_modes_admit_only_the_frozen_truth_tuples() {
+        assert_eq!(
+            jfa_classify_proof_control(self_certifying_tuple()),
+            (Some(JfaProofMode::SelfCertifyingInput), true)
+        );
+        assert_eq!(
+            jfa_classify_proof_control(proof_dependent_tuple()),
+            (Some(JfaProofMode::ProofDependent), true)
+        );
+
+        for marker_count in [0, 2] {
+            assert!(
+                !jfa_classify_proof_control(JfaProofTruthTuple {
+                    empty_unit_propagation_marker_count: marker_count,
+                    ..self_certifying_tuple()
+                })
+                .1
+            );
+        }
+        assert!(
+            !jfa_classify_proof_control(JfaProofTruthTuple {
+                full_accepted: false,
+                full_rejected: true,
+                ..self_certifying_tuple()
+            })
+            .1
+        );
+        assert!(
+            !jfa_classify_proof_control(JfaProofTruthTuple {
+                full_rejected: true,
+                ..self_certifying_tuple()
+            })
+            .1
+        );
+        assert!(
+            !jfa_classify_proof_control(JfaProofTruthTuple {
+                full_accepted: false,
+                ..self_certifying_tuple()
+            })
+            .1
+        );
+        assert_eq!(
+            jfa_classify_proof_control(JfaProofTruthTuple {
+                empty_rejected: true,
+                ..self_certifying_tuple()
+            }),
+            (None, false)
+        );
+        assert!(
+            !jfa_classify_proof_control(JfaProofTruthTuple {
+                first_accepted_line_boundary: Some(1),
+                rejected_immediate_predecessor: Some(0),
+                ..self_certifying_tuple()
+            })
+            .1
+        );
+        assert!(
+            !jfa_classify_proof_control(JfaProofTruthTuple {
+                rejected_immediate_predecessor: Some(181),
+                ..proof_dependent_tuple()
+            })
+            .1
+        );
+        assert!(
+            !jfa_classify_proof_control(JfaProofTruthTuple {
+                empty_unit_propagation_marker_count: 1,
+                ..proof_dependent_tuple()
+            })
+            .1
+        );
+    }
+
+    #[test]
+    fn sentinel_bytes_hashes_and_boundary_are_frozen() {
+        let formula = include_bytes!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../research/bounded_treewidth_multiplier_sat_20261208/results/w1-k1/round-00/formula.cnf"
+        ));
+        let proof = include_bytes!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../research/bounded_treewidth_multiplier_sat_20261208/results/w1-k1/round-00/proof.drat"
+        ));
+        assert_eq!(formula.len(), JFA_SENTINEL_FORMULA_BYTES);
+        assert_eq!(hex_digest(formula), JFA_SENTINEL_FORMULA_SHA256);
+        assert_eq!(proof.len(), JFA_SENTINEL_PROOF_BYTES);
+        assert_eq!(hex_digest(proof), JFA_SENTINEL_PROOF_SHA256);
+        assert_eq!(
+            proof_line_boundaries(proof).unwrap().len(),
+            JFA_SENTINEL_PROOF_LINES
+        );
+        assert_eq!(JFA_SENTINEL_REJECTED_PREDECESSOR, 182);
+        assert_eq!(JFA_SENTINEL_FIRST_ACCEPTED, 183);
+    }
+
+    #[test]
+    fn failed_admission_is_returned_only_after_recording() {
+        let mut recorded = false;
+        let result = jfa_admit_after_record(false, || {
+            recorded = true;
+            Ok(())
+        });
+        assert!(result.is_err());
+        assert!(recorded);
+    }
 
     #[test]
     fn planted_gadget_has_frozen_bytes_and_mutation_fails() {
