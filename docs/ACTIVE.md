@@ -35,7 +35,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Resume original 15× relation-pipeline qualification after merged PR #5251: restore current-root disk-backed Rust build, run unchanged native/proof/failure checks, then integrate qualified improvements against strongest controls; original acceptance remains open and timing-document decision pending (Codex, started 2026-12-09, branch codex/relation-native-filebacked-20261209, continuation after externally merged PR #7485; Conductor and checkpoint/S3 waived). [pcc:unverified]
+- [ ] Continue original 15× relation-pipeline goal: source9a94938e1 actual-root native36/108,1116mutations/6unsupported,144separateproofs/7canaries pass;614files byte-match frozen cohort. Full original codegen uses metadata/native thin archive and GNU final link within unchanged caps; normal Cargo/archive/link failures retained. Next: explicit production heap verifier integration and strongest-control qualification.15× unachieved; canonical timing-document choice pending (Codex, started2026-12-09, branch codex/relation-native-results-20261209, result continuation after externally merged PR #7498; Conductor/checkpoint/S3 waived). [pcc:unverified]
 
 - [ ] Measure the F4 solving degree and the first fall degree of the prime-field point-splitting plans against the unsplit `S_{m+1}`, with matched slices, exactness gates and a polytope-matched null; record the `m = 3` and `m = 4` panels (OpenCode, started 2026-12-09, branch research/split-dreg-measure-20261209)
 
