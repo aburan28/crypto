@@ -1,0 +1,13 @@
+{
+  "schema": "llvm-partial-link-resource-plan/v1",
+  "declared_UTC": "2026-12-09T06:21:47.719686+00:00",
+  "reason": "GNU ld-r holds enough symbol state to exceed2GiB address cap; LLVM linker from exact installed compiler is a distinct implementation, with explicit threads1.",
+  "linker": "/home/agent/.rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/bin/rust-lld",
+  "linker_sha256": "9fe419ad20d121580a5289b36b4c32a1d4ce13cf6c5d113d71d890a1a43cdeba",
+  "linker_help": "--threads=1 disables multi-threading; --relocatable creates relocatable object output.",
+  "fixture": "Reuse exact existing TLS/unwind/generic fixture source and reference; link new candidate with LLVM and require same stdout/assertions.",
+  "production": "Only on fixture pass, run LLVM-r/threads1 over all pinned original256objects in a new output dir; GNU archive raw metadata+combined object, verify members/original hashes and ELF sections. No source/codegen repeat or Cargo fingerprint edits.",
+  "caps": "same CPU0/thread1; each command120s, AS2GiB/file1GiB. Zero new cloud compute; no cap escalation.",
+  "failure": "Stop this linker context and retain uncomputed native/audit gates on any error.",
+  "standing": "Build-resource recovery only. All old failures, native36/108/144proof gates and15x acceptance retained."
+}
