@@ -1,0 +1,527 @@
+//! Paired A/B experiment: compact open-addressing pair-sum table (16 B/entry,
+//! sign via witness recomputation) against the incumbent `std::HashMap` pair
+//! graph in the `ec_ic_graph` engine, plus a walk-interleaving (latency
+//! hiding) axis.
+//!
+//! Protocol (frozen before any run):
+//! `research/prime_compact_table_20261209/PROTOCOL.md`
+//! (study `crypto-prime-compact-table-20261209`, PR #7425).
+//!
+//! ```bash
+//! # frozen seed manifest — run first, commit before any solve run
+//! cargo run --release --example prime_graph_ic_compact -- --manifest-only
+//!
+//! # primary matrix + B-retune + 44-bit ceiling attempt
+//! cargo run --release --example prime_graph_ic_compact -- \
+//!     --out research/prime_compact_table_20261209/artifacts
+//! ```
+//!
+//! Public synthetic known-answer only.  The scalar `d` is a validation-only
+//! sidecar: it is used to *build* the public target `Q = [d]G`, never as
+//! solver input.  Both arms see only `(curve, G, Q)`.  Development evidence
+//! on a shared, non-isolated host: no vs_rho or crossover claim.
+
+use crypto_lib::cryptanalysis::ec_ic_graph::{
+    find_prime_order_curve, graph_ic_compact_dlp, graph_ic_dlp_walks, is_prime_u64,
+    pollard_rho_brent_seeded, primecompact_fixture_seed, primecompact_master_seed, Affine, Curve64,
+    GraphIcOptions,
+};
+use serde_json::{json, Value};
+use std::time::Instant;
+
+const STUDY: &str = "crypto-prime-compact-table-20261209";
+const PROTOCOL_VERSION: &str = "v1";
+/// (rung bits, frozen B) — the ledger's tuned points (fb_size_by_bits).
+const RUNGS: &[(u32, usize)] = &[(31, 1536), (34, 2048), (36, 3072)];
+const REPS: &[u8] = &[1, 2, 3];
+const RHO_REPS: u64 = 3;
+const MAX_TRIALS: u64 = 6_000_000_000;
+const RESTART_EVERY: u64 = 1 << 14;
+/// Stretch: the ledger's 44-bit anchor rung.
+const CEILING_BITS: u32 = 44;
+const CEILING_B: usize = 24576;
+/// Secondary: 31-bit B-retune grid (the denser build shifts the optimum).
+const RETUNE_BITS: u32 = 31;
+const RETUNE_BS: &[usize] = &[2048, 3072];
+
+/// The source-defined u64 SplitMix64 of examples/prime_graph_ic_ladder.rs.
+fn splitmix64(state: &mut u64) -> u64 {
+    *state = state.wrapping_add(0x9e37_79b9_7f4a_7c15);
+    let mut z = *state;
+    z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+    z ^ (z >> 31)
+}
+
+/// PROTOCOL.md §3: largest prime p < 2^bits with p = 3 (mod 4).
+fn rung_prime(bits: u32) -> u64 {
+    let mut x = (1u64 << bits) - 1;
+    while x % 4 != 3 || !is_prime_u64(x) {
+        x -= 1;
+    }
+    x
+}
+
+struct Rung {
+    bits: u32,
+    p: u64,
+    a_used: u64,
+    preset: String,
+    b_coef: u64,
+    curve: Curve64,
+    g: Affine,
+    g_canon: (u64, u64),
+    n: u64,
+    fb_size: usize,
+}
+
+/// Deterministic rung construction (PROTOCOL.md §3).
+fn build_rung(bits: u32, fb_size: usize) -> Rung {
+    let p = rung_prime(bits);
+    let mut a_try = (p - 3) % p;
+    let mut preset = "a=-3".to_string();
+    let mut found: Option<(Curve64, u64)> = None;
+    for _ in 0..64 {
+        if let Some(c) = find_prime_order_curve(p, a_try, 1, 4096) {
+            found = Some((c, a_try));
+            break;
+        }
+        a_try = (a_try + 1) % p;
+        if a_try == 0 {
+            a_try = 1;
+        }
+        preset = format!("generic a={a_try}");
+    }
+    let (curve, a_used) = found.expect("no prime-order curve found over the rung prime");
+    let mut gx = 1u64;
+    let g = loop {
+        if let Some(pt) = curve.lift_x(gx) {
+            break pt;
+        }
+        gx += 1;
+    };
+    let fp = curve.fp;
+    Rung {
+        bits,
+        p,
+        a_used,
+        preset,
+        b_coef: fp.from_mont(curve.b),
+        curve,
+        g,
+        g_canon: (fp.from_mont(g.x), fp.from_mont(g.y)),
+        n: curve.n,
+        fb_size,
+    }
+}
+
+/// PROTOCOL.md §4: fixture seed -> target sidecar d_true -> public Q.
+fn target_for(rung: &Rung, rep: u8) -> (u64, u64, Affine, (u64, u64)) {
+    let master = primecompact_master_seed();
+    let fixture = primecompact_fixture_seed(&master, rung.p, rung.bits as u8, rep);
+    let mut state = fixture;
+    let d_true = (splitmix64(&mut state) % (rung.n - 1)) + 1;
+    let q = rung.curve.scalar_mul(d_true, rung.g).expect("target");
+    let q_canon = (rung.curve.fp.from_mont(q.x), rung.curve.fp.from_mont(q.y));
+    (fixture, d_true, q, q_canon)
+}
+
+fn loadavg() -> String {
+    std::fs::read_to_string("/proc/loadavg")
+        .unwrap_or_default()
+        .trim()
+        .to_string()
+}
+
+fn vmhwm_kb() -> u64 {
+    let s = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
+    for l in s.lines() {
+        if let Some(v) = l.strip_prefix("VmHWM:") {
+            return v.trim().trim_end_matches("kB").trim().parse().unwrap_or(0);
+        }
+    }
+    0
+}
+
+fn cpu_model() -> String {
+    std::fs::read_to_string("/proc/cpuinfo")
+        .unwrap_or_default()
+        .lines()
+        .find_map(|l| l.strip_prefix("model name"))
+        .map(|s| s.trim().to_string())
+        .unwrap_or_else(|| "unknown".into())
+}
+
+fn engine_seed(fixture: u64) -> u64 {
+    fixture ^ 0x1c1c_1c1c
+}
+
+/// One cold single-target cell of one arm at one walk count.  Returns the
+/// full record and a compact summary row.
+fn run_cell(rung: &Rung, rep: u8, arm: &str, walks: usize, tag: &str) -> (Value, Value) {
+    let (fixture, d_true, q, q_canon) = target_for(rung, rep);
+    let opts = GraphIcOptions {
+        fb_size: rung.fb_size,
+        max_trials: MAX_TRIALS,
+        seed: engine_seed(fixture),
+        restart_every: RESTART_EVERY,
+    };
+    let load_before = loadavg();
+    let rss_before = vmhwm_kb();
+    let t0 = Instant::now();
+    let (report, verified, rank, cold_total_ms, table_desc, stats_desc): (
+        Value,
+        bool,
+        usize,
+        f64,
+        Value,
+        Value,
+    ) = if arm == "hash" {
+        let r = graph_ic_dlp_walks(&rung.curve, rung.g, q, &opts, &rung.preset, walks);
+        let td = json!({
+            "entries": r.pair_graph_entries,
+            "collapsed": r.pair_graph_collapsed,
+            "capacity_note": "std::HashMap pre-sized to entries; pow2 slot rounding internal",
+        });
+        (
+            serde_json::to_value(&r).unwrap(),
+            r.verified_dg_eq_q,
+            r.rank,
+            r.stage_ms.total,
+            td,
+            json!({
+                "trials": r.stats.trials, "hits": r.stats.hits,
+                "independent_rows": r.stats.independent_rows,
+                "dependent_rows": r.stats.dependent_rows,
+                "trials_per_relation": r.stats.trials_per_relation,
+                "sign_mismatches": r.stats.sign_mismatches,
+            }),
+        )
+    } else {
+        let r = graph_ic_compact_dlp(&rung.curve, rung.g, q, &opts, &rung.preset, walks);
+        let td = json!({
+            "capacity": r.compact_capacity,
+            "entries": r.compact_entries,
+            "collapsed": r.compact_collapsed,
+            "degenerate": r.compact_degenerate,
+            "table_bytes": r.compact_table_bytes,
+        });
+        (
+            serde_json::to_value(&r).unwrap(),
+            r.verified_dg_eq_q,
+            r.rank,
+            r.stage_ms.total,
+            td,
+            json!({
+                "trials": r.stats.trials, "hits": r.stats.hits,
+                "independent_rows": r.stats.independent_rows,
+                "dependent_rows": r.stats.dependent_rows,
+                "trials_per_relation": r.stats.trials_per_relation,
+                "sign_mismatches": r.stats.sign_mismatches,
+            }),
+        )
+    };
+    let harness_wall_ms = t0.elapsed().as_secs_f64() * 1e3;
+
+    let record = json!({
+        "study_id": STUDY,
+        "protocol_version": PROTOCOL_VERSION,
+        "arm": arm,
+        "walks": walks,
+        "tag": tag,
+        "rung_bits": rung.bits,
+        "replicate": rep,
+        "p": rung.p.to_string(),
+        "n": rung.n.to_string(),
+        "a_used": rung.a_used.to_string(),
+        "a_preset": rung.preset,
+        "b_coef": rung.b_coef.to_string(),
+        "generator": [rung.g_canon.0.to_string(), rung.g_canon.1.to_string()],
+        "public_target_q": [q_canon.0.to_string(), q_canon.1.to_string()],
+        "fixture_seed": fixture.to_string(),
+        "target_seed": fixture.to_string(),
+        "engine_seed": engine_seed(fixture).to_string(),
+        "d_truth_validation_sidecar": d_true.to_string(),
+        "max_trials_cap": MAX_TRIALS,
+        "restart_every": RESTART_EVERY,
+        "harness_wall_ms": harness_wall_ms,
+        "cold_total_ms_internal": cold_total_ms,
+        "loadavg_before": load_before,
+        "loadavg_after": loadavg(),
+        "vmhwm_kb_before": rss_before,
+        "vmhwm_kb_after": vmhwm_kb(),
+        "cpu_model": cpu_model(),
+        "ic_report": report,
+        "table": table_desc,
+        "verified_dg_eq_q": verified,
+        "claim_boundary": "public synthetic known-answer; development evidence on a shared non-isolated host; no vs_rho or crossover claim; no key recovery; no asymptotic claim",
+    });
+    let summary = json!({
+        "tag": tag,
+        "rung_bits": rung.bits,
+        "replicate": rep,
+        "arm": arm,
+        "walks": walks,
+        "fb_size": rung.fb_size,
+        "cold_total_ms": cold_total_ms,
+        "verified_dg_eq_q": verified,
+        "rank": rank,
+        "table": table_desc,
+        "stats": stats_desc,
+        "recovered_d": report["recovered_d"].clone(),
+    });
+    (record, summary)
+}
+
+/// Rho control on the identical public point (PROTOCOL.md §4).
+fn run_rho(rung: &Rung, rep: u8, reps: u64) -> Value {
+    let (fixture, d_true, q, q_canon) = target_for(rung, rep);
+    let mut samples: Vec<f64> = Vec::new();
+    let mut iters: Vec<u64> = Vec::new();
+    let mut all_ok = true;
+    let mut agrees_truth = true;
+    for r in 0..reps {
+        let rr = pollard_rho_brent_seeded(
+            &rung.curve,
+            rung.g,
+            q,
+            50_000_000,
+            0x9e37_79b9_7f4a_7c15 ^ r.wrapping_mul(0x1_0000_0001_b3),
+        );
+        let ok =
+            rr.d.map(|d| rung.curve.scalar_mul(d, rung.g) == Some(q))
+                .unwrap_or(false);
+        all_ok &= ok;
+        agrees_truth &= rr.d == Some(d_true);
+        if ok {
+            samples.push(rr.wall_ms);
+            iters.push(rr.iterations);
+        }
+    }
+    samples.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    iters.sort_unstable();
+    let n = samples.len().max(1);
+    let qtl = |f: f64| samples[((n as f64 - 1.0) * f).round() as usize];
+    let it = iters.len();
+    json!({
+        "study_id": STUDY,
+        "arm": "rho_control",
+        "rung_bits": rung.bits,
+        "replicate": rep,
+        "p": rung.p.to_string(),
+        "n": rung.n.to_string(),
+        "public_target_q": [q_canon.0.to_string(), q_canon.1.to_string()],
+        "fixture_seed": fixture.to_string(),
+        "d_truth_validation_sidecar": d_true.to_string(),
+        "samples": samples.len(),
+        "all_verified": all_ok,
+        "all_agree_d_truth": agrees_truth,
+        "wall_ms_median": qtl(0.5),
+        "wall_ms_p10": qtl(0.1),
+        "wall_ms_p90": qtl(0.9),
+        "iterations_median": if it == 0 { 0 } else { iters[(it - 1) / 2] },
+        "walk_seed_derivation": "0x9e3779b97f4a7c15 ^ (rep * 0x100000001b3), rep in 0..reps",
+    })
+}
+
+/// Output-pinned invariance (PROTOCOL.md §2): same walks -> identical
+/// counted outputs between the arms.
+fn invariance(a: &Value, b: &Value) -> Value {
+    let sa = &a["ic_report"]["stats"];
+    let sb = &b["ic_report"]["stats"];
+    let same = |k: &str| sa[k] == sb[k];
+    json!({
+        "pair": format!("{} w{} vs {} w{}", a["tag"], a["walks"], b["tag"], b["walks"]),
+        "trials_equal": same("trials"),
+        "hits_equal": same("hits"),
+        "independent_rows_equal": same("independent_rows"),
+        "dependent_rows_equal": same("dependent_rows"),
+        "sign_mismatches_equal": same("sign_mismatches"),
+        "rank_equal": a["ic_report"]["rank"] == b["ic_report"]["rank"],
+        "recovered_d_equal": a["ic_report"]["recovered_d"] == b["ic_report"]["recovered_d"],
+        "all": same("trials") && same("hits") && same("independent_rows")
+            && same("dependent_rows") && same("sign_mismatches")
+            && a["ic_report"]["rank"] == b["ic_report"]["rank"]
+            && a["ic_report"]["recovered_d"] == b["ic_report"]["recovered_d"],
+    })
+}
+
+fn write_json(path: &str, v: &Value) {
+    if let Some(parent) = std::path::Path::new(path).parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    std::fs::write(path, serde_json::to_string_pretty(v).unwrap()).expect("write artifact");
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    let manifest_only = args.iter().any(|a| a == "--manifest-only");
+    let mut out = String::from("research/prime_compact_table_20261209/artifacts");
+    if let Some(pos) = args.iter().position(|a| a == "--out") {
+        out = args.get(pos + 1).cloned().unwrap_or(out);
+    }
+    let master = primecompact_master_seed();
+    let master_hex: String = master.iter().map(|b| format!("{b:02x}")).collect();
+
+    if manifest_only {
+        let rung_primes: Vec<Value> = std::iter::once(CEILING_BITS)
+            .chain(RUNGS.iter().map(|(b, _)| *b))
+            .map(|bits| json!({ "rung_bits": bits, "p": rung_prime(bits).to_string() }))
+            .collect();
+        let mut fixtures: Vec<Value> = Vec::new();
+        for &(bits, _) in RUNGS {
+            let p = rung_prime(bits);
+            for &rep in REPS {
+                fixtures.push(json!({
+                    "rung_bits": bits, "p": p.to_string(), "replicate": rep,
+                    "fixture_seed": primecompact_fixture_seed(&master, p, bits as u8, rep).to_string(),
+                }));
+            }
+        }
+        {
+            let p = rung_prime(CEILING_BITS);
+            fixtures.push(json!({
+                "rung_bits": CEILING_BITS, "p": p.to_string(), "replicate": 1,
+                "fixture_seed": primecompact_fixture_seed(&master, p, CEILING_BITS as u8, 1).to_string(),
+            }));
+        }
+        let manifest = json!({
+            "study_id": STUDY,
+            "protocol": "research/prime_compact_table_20261209/PROTOCOL.md",
+            "protocol_version": PROTOCOL_VERSION,
+            "master_seed": master_hex,
+            "master_seed_definition": "SHA-256 of UTF-8 'isogeny-labs/crypto/prime-compact-table/2026-12-09/v1'",
+            "fixture_seed_derivation": "unsigned big-endian first eight bytes of SHA-256('prime-compact/fixture/v1' || 0x00 || master32 || p u64 BE || rung u8 || rep u8); implemented in ec_ic_graph::primecompact_fixture_seed",
+            "prng_streams": {
+                "target_sidecar": "source-defined u64 SplitMix64 (examples/prime_graph_ic_ladder.rs): d_true = splitmix64(fixture_seed) mod (n-1) + 1",
+                "engine_walk": "GraphIcOptions.seed = fixture_seed ^ 0x1c1c1c1c for all arms; the walk sampler is table-independent, so same-walks arms consume the identical walk sequence (paired streams); different walks values are different valid streams",
+                "rho_control": "pollard_rho_brent_seeded walk seeds 0x9e3779b97f4a7c15 ^ (rep * 0x100000001b3), rep in 0..3",
+            },
+            "rung_primes": rung_primes,
+            "fixtures": fixtures,
+            "frozen": "2026-12-09, before any solve run",
+        });
+        let path = format!("{out}/../seed-manifest.json");
+        write_json(&path, &manifest);
+        println!("{path}");
+        println!("{}", serde_json::to_string_pretty(&manifest).unwrap());
+        return;
+    }
+
+    let mut summaries: Vec<Value> = Vec::new();
+    let mut invariances: Vec<Value> = Vec::new();
+    let mut all_verified = true;
+    let mut all_invariant = true;
+
+    // ── primary matrix ────────────────────────────────────────────────
+    for &(bits, fb) in RUNGS {
+        let rung = build_rung(bits, fb);
+        eprintln!(
+            "rung {bits}: p={} n={} a={} preset={} G=({},{}) B={fb}",
+            rung.p, rung.n, rung.a_used, rung.preset, rung.g_canon.0, rung.g_canon.1
+        );
+        for &rep in REPS {
+            // Interleaved arm order (PROTOCOL.md §5), rotated per replicate.
+            let order: Vec<(&str, usize)> = match rep {
+                1 => vec![("hash", 2), ("compact", 2), ("hash", 4), ("compact", 4)],
+                2 => vec![("compact", 2), ("hash", 2), ("compact", 4), ("hash", 4)],
+                _ => vec![("hash", 4), ("compact", 4), ("hash", 2), ("compact", 2)],
+            };
+            let mut cell_records: Vec<Value> = Vec::new();
+            for (arm, walks) in order {
+                let tag = format!("rung{bits}_rep{rep}");
+                let (record, summary) = run_cell(&rung, rep, arm, walks, &tag);
+                let path = format!("{out}/rung{bits}_rep{rep}_{arm}_w{walks}.json");
+                write_json(&path, &record);
+                all_verified &= summary["verified_dg_eq_q"].as_bool().unwrap_or(false);
+                eprintln!(
+                    "  rep{rep} {arm}_w{walks}: cold {:.1} ms verified {}",
+                    summary["cold_total_ms"].as_f64().unwrap_or(f64::NAN),
+                    summary["verified_dg_eq_q"].as_bool().unwrap_or(false),
+                );
+                cell_records.push(record.clone());
+                summaries.push(summary);
+            }
+            // same-walks invariance pairs
+            for walks in [2usize, 4] {
+                let h = cell_records
+                    .iter()
+                    .find(|c| c["arm"] == "hash" && c["walks"] == walks)
+                    .expect("hash cell");
+                let c = cell_records
+                    .iter()
+                    .find(|c| c["arm"] == "compact" && c["walks"] == walks)
+                    .expect("compact cell");
+                let inv = invariance(h, c);
+                all_invariant &= inv["all"].as_bool().unwrap_or(false);
+                invariances.push(inv);
+            }
+            let rho = run_rho(&rung, rep, RHO_REPS);
+            write_json(&format!("{out}/rung{bits}_rep{rep}_rho.json"), &rho);
+            eprintln!(
+                "  rep{rep} rho control: median {:.3} ms ({} samples, agree truth {})",
+                rho["wall_ms_median"].as_f64().unwrap_or(f64::NAN),
+                rho["samples"].as_u64().unwrap_or(0),
+                rho["all_agree_d_truth"].as_bool().unwrap_or(false),
+            );
+        }
+    }
+
+    // ── secondary: 31-bit B-retune grid (rep 1, walks 2) ─────────────
+    for &b in RETUNE_BS {
+        let rung = build_rung(RETUNE_BITS, b);
+        for arm in ["hash", "compact"] {
+            let tag = format!("rung{RETUNE_BITS}B{b}_rep1");
+            let (record, summary) = run_cell(&rung, 1, arm, 2, &tag);
+            let path = format!("{out}/rung{RETUNE_BITS}B{b}_rep1_{arm}_w2.json");
+            write_json(&path, &record);
+            all_verified &= summary["verified_dg_eq_q"].as_bool().unwrap_or(false);
+            eprintln!(
+                "  [retune] 31bit B={b} {arm}: cold {:.1} ms verified {}",
+                summary["cold_total_ms"].as_f64().unwrap_or(f64::NAN),
+                summary["verified_dg_eq_q"].as_bool().unwrap_or(false),
+            );
+            summaries.push(summary);
+        }
+    }
+
+    // ── stretch: 44-bit ceiling attempt (compact arm; the ledger's
+    // hash-arm numbers at this rung are the cross-study comparison) ───
+    {
+        let rung = build_rung(CEILING_BITS, CEILING_B);
+        eprintln!(
+            "ceiling {CEILING_BITS}: p={} n={} B={CEILING_B} (ledger hash-arm reference: 228-280 s, 13.4 GB table)",
+            rung.p, rung.n
+        );
+        for walks in [2usize, 4] {
+            let tag = format!("rung{CEILING_BITS}_rep1");
+            let (record, summary) = run_cell(&rung, 1, "compact", walks, &tag);
+            let path = format!("{out}/rung{CEILING_BITS}_rep1_compact_w{walks}.json");
+            write_json(&path, &record);
+            all_verified &= summary["verified_dg_eq_q"].as_bool().unwrap_or(false);
+            eprintln!(
+                "  [ceiling] 44bit compact_w{walks}: cold {:.1} ms RSS {} MB verified {}",
+                summary["cold_total_ms"].as_f64().unwrap_or(f64::NAN),
+                record["vmhwm_kb_after"].as_u64().unwrap_or(0) / 1024,
+                summary["verified_dg_eq_q"].as_bool().unwrap_or(false),
+            );
+            summaries.push(summary);
+        }
+        let rho = run_rho(&rung, 1, 1);
+        write_json(&format!("{out}/rung{CEILING_BITS}_rep1_rho.json"), &rho);
+    }
+
+    let summary_doc = json!({
+        "study_id": STUDY,
+        "protocol_version": PROTOCOL_VERSION,
+        "all_cells_verified": all_verified,
+        "all_invariance_holds": all_invariant,
+        "invariances": invariances,
+        "cells": summaries,
+    });
+    write_json(&format!("{out}/summary.json"), &summary_doc);
+    println!("{}", serde_json::to_string_pretty(&summary_doc).unwrap());
+    if !all_verified || !all_invariant {
+        std::process::exit(1);
+    }
+}
