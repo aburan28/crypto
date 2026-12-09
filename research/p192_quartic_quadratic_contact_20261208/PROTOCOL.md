@@ -9,10 +9,11 @@ fixed-base line schedule, and it does not extend the prior five-rational-anchor
 conic schedule.
 
 The scientific run is activated only if the independently replayed 225-fiber
-census contains at least one degree-two place. If it contains none, record the
-family as inapplicable. Do not substitute a rational anchor or select a place
-after observing residuals. If admission, checkpoint, or census replay fails,
-stop without a scientific output.
+census contains at least two degree-two places, as required by the matched
+two-place arm. If it contains fewer than two, record the paired family as
+inapplicable. Do not substitute a rational anchor or select a place after
+observing residuals. If admission, checkpoint, or census replay fails, stop
+without a scientific output.
 
 ## Frozen inputs
 

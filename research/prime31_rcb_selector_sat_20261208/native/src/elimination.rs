@@ -11,10 +11,13 @@ use sha2::{Digest, Sha256};
 use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashSet};
 
+pub const FACTOR_TABLE_OPERATION_PEAK_LOG2_CEILING: usize = 26;
+
 #[derive(Clone, Debug)]
 pub struct PrimalGraph {
     adjacency: Vec<HashSet<u32>>,
     edge_count: usize,
+    initial_factor_arities: Vec<usize>,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -43,7 +46,20 @@ pub struct EliminationOrder {
     pub order: Vec<u32>,
     pub induced_width_upper_bound: usize,
     pub maximum_live_boundary_bits: usize,
+    pub maximum_gf2_prefix_cut_rank: usize,
+    pub factor_table: FactorTableCostSummary,
     pub order_sha256: String,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct FactorTableCostSummary {
+    pub peak_log2_entries: usize,
+    pub peak_entries: String,
+    pub peak_payload_bytes: String,
+    pub operation_peak_log2_ceiling: usize,
+    pub operations_censored: bool,
+    pub exact_operations: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -53,6 +69,8 @@ pub struct EliminationOrderSummary {
     pub variables: usize,
     pub induced_width_upper_bound: usize,
     pub maximum_live_boundary_bits: usize,
+    pub maximum_gf2_prefix_cut_rank: usize,
+    pub factor_table: FactorTableCostSummary,
     pub order_sha256: String,
 }
 
@@ -63,6 +81,8 @@ impl EliminationOrder {
             variables: self.order.len(),
             induced_width_upper_bound: self.induced_width_upper_bound,
             maximum_live_boundary_bits: self.maximum_live_boundary_bits,
+            maximum_gf2_prefix_cut_rank: self.maximum_gf2_prefix_cut_rank,
+            factor_table: self.factor_table.clone(),
             order_sha256: self.order_sha256.clone(),
         }
     }
@@ -88,6 +108,11 @@ impl PrimalGraph {
         Self {
             adjacency,
             edge_count,
+            initial_factor_arities: graph
+                .factors()
+                .iter()
+                .map(|factor| factor.scope().len())
+                .collect(),
         }
     }
 
@@ -106,6 +131,7 @@ impl PrimalGraph {
         Self {
             adjacency,
             edge_count,
+            initial_factor_arities: vec![2; edges.len()],
         }
     }
 
@@ -250,11 +276,14 @@ impl PrimalGraph {
     ) -> Result<EliminationOrder, String> {
         validate_order(self.variables(), &order)?;
         let maximum_live_boundary_bits = self.live_boundary(&order)?;
+        let maximum_gf2_prefix_cut_rank = self.maximum_gf2_prefix_cut_rank(&order)?;
         let mut adjacency = self.adjacency.clone();
         let mut induced_width_upper_bound = 0;
+        let mut factor_table = FactorTableCostAccumulator::new(&self.initial_factor_arities)?;
         for &wire in &order {
             let neighbours = sorted_neighbours(&adjacency, wire);
             induced_width_upper_bound = induced_width_upper_bound.max(neighbours.len());
+            factor_table.record_elimination(neighbours.len())?;
             eliminate_wire(&mut adjacency, wire, &neighbours, None);
         }
         Ok(EliminationOrder {
@@ -263,6 +292,8 @@ impl PrimalGraph {
             order,
             induced_width_upper_bound,
             maximum_live_boundary_bits,
+            maximum_gf2_prefix_cut_rank,
+            factor_table: factor_table.finish(),
         })
     }
 
@@ -340,6 +371,7 @@ impl PrimalGraph {
         }
         let mut order = Vec::with_capacity(variables);
         let mut induced_width_upper_bound = 0;
+        let mut factor_table = FactorTableCostAccumulator::new(&self.initial_factor_arities)?;
         while order.len() != variables {
             let Reverse((_, _, wire, version)) = heap
                 .pop()
@@ -350,6 +382,7 @@ impl PrimalGraph {
             }
             let neighbours = sorted_neighbours(&adjacency, wire);
             induced_width_upper_bound = induced_width_upper_bound.max(neighbours.len());
+            factor_table.record_elimination(neighbours.len())?;
             let mut affected = HashSet::with_capacity(neighbours.len() * 2);
             eliminate_wire(&mut adjacency, wire, &neighbours, Some(&mut affected));
             eliminated[wire_index] = true;
@@ -370,13 +403,61 @@ impl PrimalGraph {
             }
         }
         let maximum_live_boundary_bits = self.live_boundary(&order)?;
+        let maximum_gf2_prefix_cut_rank = self.maximum_gf2_prefix_cut_rank(&order)?;
         Ok(EliminationOrder {
             heuristic,
             order_sha256: order_digest(heuristic, &order),
             order,
             induced_width_upper_bound,
             maximum_live_boundary_bits,
+            maximum_gf2_prefix_cut_rank,
+            factor_table: factor_table.finish(),
         })
+    }
+
+    /// Returns the maximum GF(2) rank of the original primal adjacency block
+    /// from an order prefix to its suffix.
+    ///
+    /// The row space is maintained exactly while each step deletes the next
+    /// suffix column and inserts the corresponding prefix row. Basis pivots are
+    /// the least live column, so only the row pivoting on the deleted column
+    /// needs to be reduced again.
+    pub fn maximum_gf2_prefix_cut_rank(&self, order: &[u32]) -> Result<usize, String> {
+        validate_order(self.variables(), order)?;
+        let variables = self.variables();
+        let mut position = vec![0u32; variables + 1];
+        for (index, &wire) in order.iter().enumerate() {
+            position[wire as usize] =
+                u32::try_from(index + 1).map_err(|_| "cut-rank order position exceeds u32")?;
+        }
+
+        let mut basis: Vec<Option<Vec<u32>>> = vec![None; variables + 1];
+        let mut rank = 0usize;
+        let mut maximum_rank = 0usize;
+        for (zero_based_cut, &wire) in order.iter().enumerate() {
+            let cut = zero_based_cut + 1;
+            if let Some(pivot_row) = basis[cut].take() {
+                debug_assert_eq!(pivot_row.first().copied(), Some(cut as u32));
+                rank -= 1;
+                if insert_sparse_binary_row(&mut basis, pivot_row[1..].to_vec()) {
+                    rank += 1;
+                }
+            }
+
+            let mut new_row = self.adjacency[wire as usize]
+                .iter()
+                .map(|&neighbour| position[neighbour as usize])
+                .filter(|&neighbour_position| neighbour_position > cut as u32)
+                .collect::<Vec<_>>();
+            new_row.sort_unstable();
+            if insert_sparse_binary_row(&mut basis, new_row) {
+                rank += 1;
+            }
+            maximum_rank = maximum_rank.max(rank);
+        }
+        debug_assert_eq!(rank, 0);
+        debug_assert!(basis.iter().all(Option::is_none));
+        Ok(maximum_rank)
     }
 
     fn live_boundary(&self, order: &[u32]) -> Result<usize, String> {
@@ -406,6 +487,90 @@ impl PrimalGraph {
         }
         usize::try_from(maximum).map_err(|_| "negative live boundary".into())
     }
+}
+
+struct FactorTableCostAccumulator {
+    peak_log2_entries: usize,
+    saw_table: bool,
+    exact_operations: Option<u128>,
+}
+
+impl FactorTableCostAccumulator {
+    fn new(initial_factor_arities: &[usize]) -> Result<Self, String> {
+        let mut accumulator = Self {
+            peak_log2_entries: 0,
+            saw_table: false,
+            exact_operations: Some(0),
+        };
+        for &arity in initial_factor_arities {
+            accumulator.record_table(arity)?;
+        }
+        Ok(accumulator)
+    }
+
+    fn record_elimination(&mut self, current_degree: usize) -> Result<(), String> {
+        self.record_table(
+            current_degree
+                .checked_add(1)
+                .ok_or("factor-table exponent overflow")?,
+        )
+    }
+
+    fn record_table(&mut self, log2_entries: usize) -> Result<(), String> {
+        self.saw_table = true;
+        self.peak_log2_entries = self.peak_log2_entries.max(log2_entries);
+        if log2_entries > FACTOR_TABLE_OPERATION_PEAK_LOG2_CEILING {
+            self.exact_operations = None;
+        } else if let Some(total) = self.exact_operations.as_mut() {
+            let entries = 1u128
+                .checked_shl(
+                    u32::try_from(log2_entries).map_err(|_| "factor-table exponent exceeds u32")?,
+                )
+                .ok_or("factor-table entry count exceeds u128")?;
+            *total = total
+                .checked_add(entries)
+                .ok_or("exact factor-table operation count exceeds u128")?;
+        }
+        Ok(())
+    }
+
+    fn finish(self) -> FactorTableCostSummary {
+        let peak_entries = if self.saw_table {
+            decimal_power_of_two(self.peak_log2_entries)
+        } else {
+            "0".into()
+        };
+        FactorTableCostSummary {
+            peak_log2_entries: self.peak_log2_entries,
+            peak_payload_bytes: peak_entries.clone(),
+            peak_entries,
+            operation_peak_log2_ceiling: FACTOR_TABLE_OPERATION_PEAK_LOG2_CEILING,
+            operations_censored: self.exact_operations.is_none(),
+            exact_operations: self
+                .exact_operations
+                .map(|operations| operations.to_string()),
+        }
+    }
+}
+
+fn decimal_power_of_two(exponent: usize) -> String {
+    let mut digits = vec![1u8];
+    for _ in 0..exponent {
+        let mut carry = 0u8;
+        for digit in &mut digits {
+            let doubled = *digit * 2 + carry;
+            *digit = doubled % 10;
+            carry = doubled / 10;
+        }
+        if carry != 0 {
+            digits.push(carry);
+        }
+    }
+    digits
+        .into_iter()
+        .rev()
+        .map(|digit| char::from(b'0' + digit))
+        .collect()
 }
 
 fn elimination_score(
@@ -481,6 +646,44 @@ fn eliminate_wire(
             }
         }
     }
+}
+
+fn insert_sparse_binary_row(basis: &mut [Option<Vec<u32>>], mut row: Vec<u32>) -> bool {
+    while let Some(&pivot) = row.first() {
+        let index = pivot as usize;
+        if let Some(existing) = basis[index].as_ref() {
+            row = sorted_symmetric_difference(&row, existing);
+        } else {
+            basis[index] = Some(row);
+            return true;
+        }
+    }
+    false
+}
+
+fn sorted_symmetric_difference(left: &[u32], right: &[u32]) -> Vec<u32> {
+    let mut output = Vec::with_capacity(left.len() + right.len());
+    let mut left_index = 0usize;
+    let mut right_index = 0usize;
+    while left_index != left.len() && right_index != right.len() {
+        match left[left_index].cmp(&right[right_index]) {
+            std::cmp::Ordering::Less => {
+                output.push(left[left_index]);
+                left_index += 1;
+            }
+            std::cmp::Ordering::Greater => {
+                output.push(right[right_index]);
+                right_index += 1;
+            }
+            std::cmp::Ordering::Equal => {
+                left_index += 1;
+                right_index += 1;
+            }
+        }
+    }
+    output.extend_from_slice(&left[left_index..]);
+    output.extend_from_slice(&right[right_index..]);
+    output
 }
 
 fn validate_order(variables: usize, order: &[u32]) -> Result<(), String> {
@@ -599,6 +802,68 @@ mod tests {
         selection
     }
 
+    fn brute_gf2_rank(mut rows: Vec<u64>, columns: usize) -> usize {
+        let mut rank = 0usize;
+        for column in 0..columns {
+            let Some(pivot) = (rank..rows.len()).find(|&row| rows[row] & (1u64 << column) != 0)
+            else {
+                continue;
+            };
+            rows.swap(rank, pivot);
+            let pivot_row = rows[rank];
+            for row in &mut rows[rank + 1..] {
+                if *row & (1u64 << column) != 0 {
+                    *row ^= pivot_row;
+                }
+            }
+            rank += 1;
+        }
+        rank
+    }
+
+    fn brute_maximum_gf2_prefix_cut_rank(graph: &PrimalGraph, order: &[u32]) -> usize {
+        assert!(graph.variables() <= 64);
+        let mut position = vec![0usize; graph.variables() + 1];
+        for (index, &wire) in order.iter().enumerate() {
+            position[wire as usize] = index;
+        }
+        (1..=graph.variables())
+            .map(|cut| {
+                let rows = order[..cut]
+                    .iter()
+                    .map(|&wire| {
+                        graph.adjacency[wire as usize]
+                            .iter()
+                            .filter_map(|&neighbour| {
+                                let neighbour_position = position[neighbour as usize];
+                                (neighbour_position >= cut).then_some(1u64 << neighbour_position)
+                            })
+                            .fold(0u64, |row, entry| row | entry)
+                    })
+                    .collect::<Vec<_>>();
+                brute_gf2_rank(rows, graph.variables())
+            })
+            .max()
+            .unwrap_or(0)
+    }
+
+    fn next_permutation(values: &mut [u32]) -> bool {
+        let Some(pivot) = (0..values.len().saturating_sub(1))
+            .rev()
+            .find(|&index| values[index] < values[index + 1])
+        else {
+            values.reverse();
+            return false;
+        };
+        let successor = (pivot + 1..values.len())
+            .rev()
+            .find(|&index| values[pivot] < values[index])
+            .expect("permutation pivot has a successor");
+        values.swap(pivot, successor);
+        values[pivot + 1..].reverse();
+        true
+    }
+
     fn path() -> PrimalGraph {
         PrimalGraph::from_edges(6, &[(1, 2), (2, 3), (3, 4), (4, 5), (5, 6)])
     }
@@ -663,6 +928,7 @@ mod tests {
             .unwrap();
         assert_eq!(forward.induced_width_upper_bound, 1);
         assert_eq!(forward.maximum_live_boundary_bits, 1);
+        assert_eq!(forward.maximum_gf2_prefix_cut_rank, 1);
         let center_first = graph
             .execute_order(
                 EliminationHeuristic::ReverseTopological,
@@ -671,7 +937,38 @@ mod tests {
             .unwrap();
         assert_eq!(center_first.induced_width_upper_bound, 2);
         assert_eq!(center_first.maximum_live_boundary_bits, 2);
+        assert_eq!(center_first.maximum_gf2_prefix_cut_rank, 2);
         assert_ne!(forward.order_sha256, center_first.order_sha256);
+    }
+
+    #[test]
+    fn factor_table_cost_matches_the_inherited_exact_counter_and_censor() {
+        let graph = PrimalGraph::from_edges(3, &[(1, 2), (2, 3)]);
+        let exact = graph
+            .execute_order(EliminationHeuristic::ReverseTopological, vec![1, 2, 3])
+            .unwrap();
+        assert_eq!(exact.factor_table.peak_log2_entries, 2);
+        assert_eq!(exact.factor_table.peak_entries, "4");
+        assert_eq!(exact.factor_table.peak_payload_bytes, "4");
+        assert!(!exact.factor_table.operations_censored);
+        assert_eq!(exact.factor_table.exact_operations.as_deref(), Some("18"));
+
+        let variables = 27usize;
+        let edges = (1..=variables as u32)
+            .flat_map(|left| (left + 1..=variables as u32).map(move |right| (left, right)))
+            .collect::<Vec<_>>();
+        let clique = PrimalGraph::from_edges(variables, &edges);
+        let censored = clique.reverse_topological_order().unwrap();
+        assert_eq!(censored.factor_table.peak_log2_entries, 27);
+        assert_eq!(censored.factor_table.peak_entries, "134217728");
+        assert_eq!(censored.factor_table.peak_payload_bytes, "134217728");
+        assert!(censored.factor_table.operations_censored);
+        assert_eq!(censored.factor_table.exact_operations, None);
+
+        assert_eq!(
+            decimal_power_of_two(128),
+            "340282366920938463463374607431768211456"
+        );
     }
 
     #[test]
@@ -746,6 +1043,34 @@ mod tests {
                 minimax.induced_width_upper_bound,
                 "mask={mask}"
             );
+        }
+    }
+
+    #[test]
+    fn dynamic_prefix_cut_rank_matches_fresh_elimination_exhaustively() {
+        let vertices = 5usize;
+        let possible_edges = (1..=vertices as u32)
+            .flat_map(|left| (left + 1..=vertices as u32).map(move |right| (left, right)))
+            .collect::<Vec<_>>();
+        for mask in 0u32..1u32 << possible_edges.len() {
+            let edges = possible_edges
+                .iter()
+                .enumerate()
+                .filter(|(bit, _)| mask & (1 << bit) != 0)
+                .map(|(_, &edge)| edge)
+                .collect::<Vec<_>>();
+            let graph = PrimalGraph::from_edges(vertices, &edges);
+            let mut order = (1..=vertices as u32).collect::<Vec<_>>();
+            loop {
+                assert_eq!(
+                    graph.maximum_gf2_prefix_cut_rank(&order).unwrap(),
+                    brute_maximum_gf2_prefix_cut_rank(&graph, &order),
+                    "mask={mask} order={order:?}"
+                );
+                if !next_permutation(&mut order) {
+                    break;
+                }
+            }
         }
     }
 }
