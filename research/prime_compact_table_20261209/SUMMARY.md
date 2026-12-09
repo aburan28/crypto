@@ -129,6 +129,58 @@ stage (sparse LA) is the named lever for the echelon's share.
 - Inadmissible per protocol: rerolling the negative wall result; quoting the
   cross-host RSS comparison as same-host; any vs_rho claim.
 
+## 5b. v2 amendment results: block-level prefetch probe (protocol §9, run 2026-12-09)
+
+All v2 cells verified (`[d]G = Q`, d == sidecar truth); **all four
+invariance pairs exact** (prefetch vs compact at the same rung/rep/walks:
+trials, hits, independent rows, rank, recovered d identical — the prefetch
+pass adds address prefetching only). Artifacts: `artifacts/rung36_rep{1,2}_
+{compactAA,prefetch}_w2.json`, `artifacts/rung44_rep1_prefetch_w{2,4}.json`,
+`artifacts/v2-summary.json`.
+
+| cell | reference (same host/seed unless noted) | prefetch | change |
+|---|---|---|---|
+| 36 bit rep1 | in-batch compact AA control 12652.9 ms | 11089.2 ms | **−12.4%** |
+| 36 bit rep2 | in-batch compact AA control 10855.4 ms | 8388.2 ms | **−22.7%** |
+| 44 bit w2 | v1 compact 574.6 s (125 ns/trial) | **480.2 s** (102.5 ns/trial) | **−16.4%** |
+| 44 bit w4 | v1 compact 557.2 s (124 ns/trial) | 543.4 s (116.4 ns/trial) | −2.5% |
+
+Mechanism confirmed where the table exceeds cache: the 36-bit 134 MB table
+and the 44-bit 8.59 GB table both DRAM-miss on probes; the per-block
+prefetch pass overlaps the misses (relations-phase ns/trial 107→93 and
+110→84 at 36 bit; 125→102.5 at 44 bit). Build time is unchanged (the
+prefetch pass lives in the collector); the 36-bit build variance
+(323→396 ms) is host-load noise (load rose mid-run, recorded per cell).
+At 44 bit the w4+prefetch combination is *worse* than w2+prefetch (543.4 vs
+480.2 s, under lower load — not noise): the best prefetch configuration at
+the frontier rung is two chains.
+
+**Falsification-target verdict (protocol §9):** the conjunction is NOT met —
+prefetch is below the v1 compact arm at 44 bit (480.2 < 557.2/574.6 s) but
+not below the ledger's recorded hash-arm range (228–280 s, cross-study,
+different host and seeds). The predicted 35–45 ns/trial ceiling was not
+reached: at load ~0.56 linear-probe clusters still cost a second miss
+sometimes, and the core's outstanding-miss depth limits the overlap
+(102.5 ns/trial ≈ walk ~30 ns + residual miss latency).
+
+**Session-cumulative standing vs the objective ("massive speedup"):** the
+incumbent hashbrown pair-sum pipeline remains the prime-field graph-IC
+frontier. The measured levers this session, in order: 3-sum arity negative
+(PR #7385); compact table negative on wall / positive on memory (44-bit RSS
+12.8 vs 17.9 GB, cross-study); walks=4 null; B-retune null (incumbent's
+B=1536 holds at 31 bit); prefetch a real 1.14–1.29× engineering win over
+the compact arm but still 1.7× above the ledger's hash wall at 44 bit. A
+hashbrown-compatible prefetch is not constructible (Swiss-table probe
+addresses are not exposed). The massive/asymptotic lever remains the
+recorded open one: a sub-linear k-SUM decomposition oracle (the ACTIVE.md
+pinned goal) or a structurally different table (exposed addresses + better
+clustering, e.g. robin-hood) — named in §8, not attempted here.
+
+Classification (AGENTS.md §3): prefetch = **engineering** improvement over
+the compact arm (wall fell at 36/44 bit, counted ops flat); the compact
+table and the arity/walks/retune axes = measurements of named next steps,
+recorded as negative where negative. No ledger row moves; no vs_rho claim.
+
 ## 6. Environment
 
 Host `wrx90` (AMD Ryzen Threadripper PRO 9975WX, 64 threads), shared,
@@ -143,6 +195,9 @@ times from this batch only.
 ```bash
 cargo run --release --example prime_graph_ic_compact -- --manifest-only
 cargo run --release --example prime_graph_ic_compact -- \
+    --out research/prime_compact_table_20261209/artifacts
+# protocol v2 §9 cells (prefetch arm + in-batch AA controls)
+cargo run --release --example prime_graph_ic_compact -- --prefetch \
     --out research/prime_compact_table_20261209/artifacts
 ```
 
