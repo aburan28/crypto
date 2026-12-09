@@ -1,0 +1,71 @@
+{
+  "schema": "p192-local-static-review/v1",
+  "review_date": "2026-12-08",
+  "method": "static inspection and retained compiler-log read; reviewer did not execute",
+  "status": "unqualified",
+  "sources": [
+    {
+      "path": "research/p192_round72_packed_product_20261130/packed.cpp",
+      "sha256": "61d8aef57379b19b4038d7efb867adca0c4730b1a50f5ddaac9be84aebd8b3e4",
+      "bytes": 33195,
+      "custody": "local unpublished; not reproducible from this audit PR"
+    },
+    {
+      "path": "research/p192_round72_packed_product_20261130/packed_product.inc",
+      "sha256": "22ed0215db5d5e7c15ceba0df75ee3efab07af1874640997e38ae59cba8e8c46",
+      "bytes": 9630,
+      "custody": "local unpublished; not reproducible from this audit PR"
+    },
+    {
+      "path": "research/p192_round72_packed_product_20261130/build.sh",
+      "sha256": "995925327da6de3a73b837d18d65e58c94797b1528e98c392b2048c77150c022",
+      "bytes": 2757,
+      "custody": "local unpublished; not reproducible from this audit PR"
+    },
+    {
+      "path": "research/p192_round72_packed_product_20261130/qualify.sh",
+      "sha256": "616a2bc73a83140be1807953d02587207e0dc1a0d53f07e461c6211955e24a46",
+      "bytes": 2421,
+      "custody": "local unpublished; not reproducible from this audit PR"
+    },
+    {
+      "path": "research/p192_round72_packed_product_20261130/PROTOCOL.md",
+      "sha256": "c2c791a2bf40580cf0eb72290d7da7e534b4fc4de7eb88036c4e5188d1041566",
+      "bytes": 8804,
+      "custody": "local unpublished; not reproducible from this audit PR"
+    },
+    {
+      "path": "research/p192_round72_packed_product_20261130/development/build-01.stdout",
+      "sha256": "915eb78b3bf0b33cef91d3c86992f9b6d0e1f5e129de60d3d34e4aa4e2eccf34",
+      "bytes": 521,
+      "custody": "local unpublished; not reproducible from this audit PR"
+    },
+    {
+      "path": "research/p192_round72_packed_product_20261130/development/build-01.stderr",
+      "sha256": "f07233afe99d6cca51dd62a0a0db8f20cbae67d2645852bf588a67a4cf5ccad5",
+      "bytes": 814,
+      "custody": "local unpublished; not reproducible from this audit PR"
+    }
+  ],
+  "executable_present": false,
+  "findings": [
+    {
+      "id": "L1",
+      "location": "packed.cpp:164",
+      "kind": "retained compiler failure",
+      "status": "unrepaired"
+    },
+    {
+      "id": "L2",
+      "location": "qualify.sh:49-52",
+      "kind": "exit 1 accepted without required native failure artifact",
+      "status": "static finding; unexecuted"
+    },
+    {
+      "id": "L3",
+      "location": "packed.cpp:114-118,127-152",
+      "kind": "partial failure records can omit completed work",
+      "status": "static finding; unexecuted"
+    }
+  ]
+}
