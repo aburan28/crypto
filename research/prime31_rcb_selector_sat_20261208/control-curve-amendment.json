@@ -1,0 +1,100 @@
+{
+  "schema": "prime31.rcb-selector-control-curve-amendment/v1",
+  "status": "prospective_unrun",
+  "pcc": "unverified",
+  "date_utc": "2026-12-09",
+  "amends": "prime31.rcb-selector-sat-protocol/v1",
+  "scope": [
+    "structural development widths 5, 7, and 13",
+    "structural holdout widths 17 and 19",
+    "F31 and F127 native correctness controls"
+  ],
+  "counterexample": {
+    "curve": {
+      "p": 31,
+      "a": 2,
+      "b": 3,
+      "order": 32
+    },
+    "input_1_projective": [0, 1, 0],
+    "input_2_projective": [10, 0, 1],
+    "expected_affine": [10, 0],
+    "parsed_rcb_output": [0, 0, 0],
+    "classification": "inadmissible_even_order_control_fixture"
+  },
+  "selection": {
+    "family": "y^2 = x^3 + x + b over F_(2^q-1)",
+    "rule": "for each frozen q, scan positive b from 1; skip zero discriminant; select the first exact prime curve order",
+    "point_count": "1 + sum_x (1 + chi(x^3 + x + b)), with chi(0)=0",
+    "primality": "exact trial division through floor(sqrt(order))",
+    "candidate_or_solver_feedback_used": false
+  },
+  "audit": {
+    "path": "control-curve-audit.tsv",
+    "sha256": "84fe3bc61b886c451eb92633c68c06dc5edf5a0e45611cb6ec6a921d61579374",
+    "verifier_path": "verify_control_curve_audit.rs",
+    "verifier_sha256": "91a4cabaa8c19f6bd2f90709aaf3cf4b3b2f15ac70b0d5ee56c97de912a7ad0a",
+    "rows": 49
+  },
+  "curves": [
+    {
+      "field_bits": 5,
+      "p": 31,
+      "a": 1,
+      "b": 3,
+      "order": 41,
+      "discriminant": 30,
+      "split": "development_and_exhaustive_correctness"
+    },
+    {
+      "field_bits": 7,
+      "p": 127,
+      "a": 1,
+      "b": 7,
+      "order": 109,
+      "discriminant": 57,
+      "split": "development_and_exhaustive_correctness"
+    },
+    {
+      "field_bits": 13,
+      "p": 8191,
+      "a": 1,
+      "b": 5,
+      "order": 8053,
+      "discriminant": 679,
+      "split": "development"
+    },
+    {
+      "field_bits": 17,
+      "p": 131071,
+      "a": 1,
+      "b": 25,
+      "order": 131101,
+      "discriminant": 16879,
+      "split": "structural_holdout"
+    },
+    {
+      "field_bits": 19,
+      "p": 524287,
+      "a": 1,
+      "b": 9,
+      "order": 524369,
+      "discriminant": 2191,
+      "split": "structural_holdout"
+    }
+  ],
+  "unchanged": [
+    "Prime31 target curve and historical panel",
+    "canonical typed predicate",
+    "EFD formula pins and instruction order",
+    "429-topology corpus",
+    "development versus holdout visibility",
+    "seed streams",
+    "static and solver gates",
+    "ten negative mutations",
+    "forbidden counters",
+    "PR and execution boundaries"
+  ],
+  "candidate_solver_invocations": 0,
+  "source_execution_authorized": false
+}
