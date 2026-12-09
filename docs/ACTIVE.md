@@ -35,7 +35,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Continue the authorised P-192 original-225-column rank goal after merged PR #5265: test the common rational-theta target and weighted old-only rows under one CPU/1GiB/300s-build/600s-worker limits; preserve all completed experiments and ignore Conductor per user override (Codex, resumed 2026-12-09, branch codex/p192-theta-six-20261209; theta protocol/implementation recovered from interrupted November session; positive rank still open at six). [pcc:unverified]
+- [ ] Continue the authorised P-192 original-225-column rank goal after merged PR #5265: test the common rational-theta target and weighted old-only rows under one CPU/1GiB/300s-build/600s-worker limits; preserve all completed experiments and ignore Conductor per user override (Codex, resumed 2026-12-09, branch codex/p192-theta-six-20261209, PR #7490; theta protocol/implementation recovered from interrupted November session; positive rank still open at six). [pcc:unverified]
 
 - [ ] Measure the F4 solving degree and the first fall degree of the prime-field point-splitting plans against the unsplit `S_{m+1}`, with matched slices, exactness gates and a polytope-matched null; record the `m = 3` and `m = 4` panels (OpenCode, started 2026-12-09, branch research/split-dreg-measure-20261209)
 
