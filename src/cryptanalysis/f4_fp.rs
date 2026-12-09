@@ -25727,7 +25727,13 @@ mod visit_accounting_tests {
         system: &[Poly],
         n: usize,
         force_one_update: bool,
-    ) -> (VisitAccountingWorkV1, VisitDispositionV1, Option<&'static str>, Vec<Vec<u64>>, bool) {
+    ) -> (
+        VisitAccountingWorkV1,
+        VisitDispositionV1,
+        Option<&'static str>,
+        Vec<Vec<u64>>,
+        bool,
+    ) {
         in_owner_pool(move || {
             // The guard and the solve run on the same pool worker, so the
             // worker's effective flags are forced for exactly this call; a
@@ -25775,15 +25781,40 @@ mod visit_accounting_tests {
             // Every counter except the two wall/CPU timing fields, which are
             // not deterministic and are intentionally outside this equality.
             eq!(
-                field_multiplications, field_additions, field_inversions, row_operations,
-                row_reads, row_writes, word_operations, rng_draws, rng_rejections,
-                deadline_polls, root_control_decisions, hash_probes, comparisons,
-                divisibility_tests, sort_comparisons, critical_pair_candidates,
-                critical_pairs_selected, symbolic_rows, symbolic_monomials, matrix_rows,
-                matrix_columns, matrix_entries, pivot_candidates, basis_terms,
-                specialization_terms, root_candidates, candidate_terms_checked,
-                traversal_nodes, branch_deliveries, callback_deliveries, trace_deliveries,
-                allocation_requests, payload_bytes_requested, payload_bytes_acquired,
+                field_multiplications,
+                field_additions,
+                field_inversions,
+                row_operations,
+                row_reads,
+                row_writes,
+                word_operations,
+                rng_draws,
+                rng_rejections,
+                deadline_polls,
+                root_control_decisions,
+                hash_probes,
+                comparisons,
+                divisibility_tests,
+                sort_comparisons,
+                critical_pair_candidates,
+                critical_pairs_selected,
+                symbolic_rows,
+                symbolic_monomials,
+                matrix_rows,
+                matrix_columns,
+                matrix_entries,
+                pivot_candidates,
+                basis_terms,
+                specialization_terms,
+                root_candidates,
+                candidate_terms_checked,
+                traversal_nodes,
+                branch_deliveries,
+                callback_deliveries,
+                trace_deliveries,
+                allocation_requests,
+                payload_bytes_requested,
+                payload_bytes_acquired,
                 payload_bytes_released,
             );
         }
@@ -25795,12 +25826,27 @@ mod visit_accounting_tests {
                     equivalence_ledger(&system, n, false);
                 let (frozen, frozen_disp, frozen_block, frozen_sols, frozen_site) =
                     equivalence_ledger(&system, n, true);
-                assert!(fused_site, "n={n} seed={seed}: fused default must see mem_site(1) on");
-                assert!(!frozen_site, "n={n} seed={seed}: forced path must see mem_site(1) off");
+                assert!(
+                    fused_site,
+                    "n={n} seed={seed}: fused default must see mem_site(1) on"
+                );
+                assert!(
+                    !frozen_site,
+                    "n={n} seed={seed}: forced path must see mem_site(1) off"
+                );
                 assert_counters_eq(&fused, &frozen);
-                assert_eq!(fused_disp, frozen_disp, "n={n} seed={seed}: disposition differs");
-                assert_eq!(fused_block, frozen_block, "n={n} seed={seed}: blocker differs");
-                assert_eq!(fused_sols, frozen_sols, "n={n} seed={seed}: solutions differ");
+                assert_eq!(
+                    fused_disp, frozen_disp,
+                    "n={n} seed={seed}: disposition differs"
+                );
+                assert_eq!(
+                    fused_block, frozen_block,
+                    "n={n} seed={seed}: blocker differs"
+                );
+                assert_eq!(
+                    fused_sols, frozen_sols,
+                    "n={n} seed={seed}: solutions differ"
+                );
                 if fused.row_operations > 0 {
                     substantive = true;
                 }
@@ -28713,8 +28759,8 @@ mod tests {
                 let polys: Vec<Poly> = (0..m)
                     .map(|_| dense_homogeneous_quadric(&mut rng, n, p))
                     .collect();
-                let opts = F4Options::new(Ordering::Grevlex, 30)
-                    .with_budget(Duration::from_secs(60));
+                let opts =
+                    F4Options::new(Ordering::Grevlex, 30).with_budget(Duration::from_secs(60));
                 let rep = f4(&polys, n, p, &opts);
                 assert_eq!(rep.solving_degree as usize, pred, "n={n} m={m}");
             }
@@ -30003,8 +30049,6 @@ mod domain_root_tests {
             DomainRootMode::Scan
         );
     }
-
-
 }
 
 #[cfg(test)]
@@ -30291,4 +30335,5 @@ mod sibling_batch_tests {
                 assert!(delta.get(super::super::jv_bitops::Kind::FieldMul) > ops_on);
                 assert!(delta.get(super::super::jv_bitops::Kind::WordOp) > 0);
             });
-    }}
+    }
+}
