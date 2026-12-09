@@ -32,6 +32,11 @@ Files:
 - `seed-manifest.json` freezes every new random stream. The historical Prime31
   panel keeps its older source-defined SplitMix64 schedule unchanged.
 - `REPORT.md` is the source-linked prior-evidence review and lead nomination.
+- `native/src/census.rs` regenerates every one of the 429 ordered full binary
+  tree candidates on the frozen F5, F7 and F13 structural fixtures.
+- `native/artifacts/static-topology-census-small-20261209.json` is the compact,
+  source-bound census result; its adjacent receipt records the exact commit,
+  binary, lockfile, controls and run metadata.
 - `figures/decision-flow.dot` is the editable source for
   `figures/decision-flow.svg` and `figures/decision-flow.png`; the same figure
   appears in `REPORT.pdf`.
@@ -40,6 +45,25 @@ The RR9 remainder tower remains an archived, type-separated common-support
 control. It is not an alternative lowering of the weighted slot-specific
 predicate. The explicit Kummer tensor and Kummer/S3 SAT records remain negative
 engineering controls; this protocol does not rerun them.
+
+## Current static evidence
+
+The solver-free census evaluated 1,287 independently replayed candidate
+encodings and found 33 static profiles at every tested width. All gate replay,
+independent elliptic-curve replay, semantic-input, precision-growth and
+forbidden-counter controls passed. No candidate solver was invoked.
+[pcc:unverified]
+
+| width | historical variables / clauses | best RCB variables / clauses | sequential RCB variables / clauses |
+|---|---:|---:|---:|
+| F5 | 31,222 / 105,575 | 19,303 / 65,348 | 19,343 / 65,489 |
+| F7 | 55,528 / 189,139 | 33,742 / 115,075 | 33,976 / 115,988 |
+| F13 | 166,749 / 573,964 | 96,859 / 333,807 | 98,538 / 339,926 |
+
+At F13, topology search saves 1,679 variables (1.70%) and 6,119 clauses
+(1.80%) relative to the sequential candidate. This is evidence that topology
+is load-bearing for the encoding, but it is not solver-runtime evidence and
+does not pass the protocol's structural or solver promotion gates by itself.
 
 Execution boundaries are strict: protocol merge, separate source merge,
 pre-call receipt merge, then a separate result PR. This directory contains no
