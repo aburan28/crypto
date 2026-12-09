@@ -35,6 +35,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Explain eligible NIST/ANSI skipped curves and compare genus-2+ with base-point/b traits; continue without Conductor (Codex, continuing 2026-12-09, branch lane/nist-criterion-handoff-20261209, PR #7541). The 200 recorded cover terms and endpoint-conditioned 22/126 audit are published in merged PR #7522, merge 983bbfcdb922869b285bfbeabb8edea9ab294ba3; arithmetic verification is a completed component and the historical criterion remains open. This restores the continuation item dropped by that merge. [pcc:unverified]
+
 - [x] Check inversion symmetry and exact factorial rates for selected divisors on the two S59 prime subgroups (Codex, started 2026-12-09, branch research/cuspidal-section-parity-20261209, [#7539](https://github.com/isogeny-labs/crypto/pull/7539)).
 
 - [x] Count degree-three closed-point partitions in the complete punctured divisor fibers on the two S59 fixtures, with exhaustive geometric controls over F5 (Codex, started 2026-12-09, branch research/cuspidal-degree-three-census-20261209, [#7534](https://github.com/isogeny-labs/crypto/pull/7534)).
