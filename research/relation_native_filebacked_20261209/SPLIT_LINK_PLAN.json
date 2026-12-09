@@ -1,0 +1,12 @@
+{
+  "schema": "metadata-plus-object-native-link-plan/v1",
+  "declared_UTC": "2026-12-09T06:28:13.899929+00:00",
+  "hypothesis": "Keep the exact raw Rust metadata in a small metadata-only rlib; provide all original full-production codegen objects directly to the final native link. This avoids a whole-library archive/index and partial-link image while permitting ordinary final section GC. It preserves every compiler-generated input byte.",
+  "sources": "Exact Rust archive/metadata loader sources and raw-metadata fixture already read; rustc -C linker selects a native linker command; GCC -B private linker path chooses exact bundled rust-lld/threads1. Standard final ELF linking, no mathematical algorithm change.",
+  "fixture": "Existing compiled TLS/unwind/generic reference, new metadata-only rlib and sidecar objects; compile same consumer with linker wrapper; reference stdout and every runtime assertion must match.",
+  "production": "Only on fixture pass, construct metadata-only rlib of original260992348byte root metadata; wrapper supplies all256pinned original objects, no filtering/modification. Direct rustc --test compiles the unchanged original native sources against this full production interface and exact dependency/search roster. Original Cargo/fat-archive/partial-link failures remain failures.",
+  "resources": "CPU0/thread1/no new cloud; metadata archive AS2GiB/file1GiB/120s; native compilation per existing declared AS2GiB/120s/file256MiB; exact bundled final linkerthreads1 inherits caps; runtime existing2GiB/128MiB/1200s; one bounded production context.",
+  "gates": "Freeze new workers and source/input/linked-object hashes before actual native36/108and144fullproof replays/1116mutations/6unsupported checks; every181/433native output byte must match historical baseline. No Cargo fingerprint edits or full-codegen retry.",
+  "failure": "Stop route if interface/fixture/compile/link/proof/custody/output fails; retain uncomputed checks, no cap escalation.",
+  "standing": "This is separate full-source native linking qualification, not a normal Cargo build pass, optimized build, whole-library test pass, benchmark or15x result."
+}
