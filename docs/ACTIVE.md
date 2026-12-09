@@ -35,7 +35,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Continue original 15× relation-pipeline goal: production LazyHeap opt0 correctness source de2965bbe8 qualifies25checkerunits/3240positive/22680negative replays, native36/108/216/216triples and1296actualno-clockcalls/7776refusals. Extra worker/parentTree remain; threepositiveproof moduli2632608→1942560per432calls, no runtime/model ratio. Immutable baseline496897/alloldcontrols/source/failures/proof/degree/PQ/scalargates retained; original15×unproven/canonicalpending (Codex, started2026-12-09, branch codex/relation-lazy-production-evidence-20261209; PR #7561, evidence3338377eb9;92remote study blobs/modes and10literal objects checked; source PR #7558externally merged; CPU0/thread1/zero newcloud/fixed6seed7; Conductor/checkpoint/S3 waived). [pcc:unverified]
+- [ ] Continue original 15× relation-pipeline goal: review common Tree/native arithmetic costs and existing fixed-prime methods, then run a discriminating no-clock Rust test if supported. Qualified opt0 libraryde2965bbe8/baseline496897 and complete evidence3338377eb9/receipt16567da13e(PR #7561)retained; all old controls/source/failures/proof/degree/PQ/scalar gates unchanged,15×unproven/canonicalpending (Codex, started2026-12-09, branch codex/relation-common-arithmetic-20261209; CPU0/thread1/zero newcloud/fixed6seed7; Conductor/checkpoint/S3 waived). [pcc:unverified]
 
 - [ ] Measure the F4 solving degree and the first fall degree of the prime-field point-splitting plans against the unsplit `S_{m+1}`, with matched slices, exactness gates and a polytope-matched null; record the `m = 3` and `m = 4` panels (OpenCode, started 2026-12-09, branch research/split-dreg-measure-20261209)
 
