@@ -116,23 +116,36 @@ impl PrimalGraph {
         }
     }
 
-    #[cfg(test)]
-    fn from_edges(variables: usize, edges: &[(u32, u32)]) -> Self {
+    pub fn from_ordinary_edges(variables: usize, edges: &[(u32, u32)]) -> Result<Self, String> {
+        if variables == 0 || variables > u32::MAX as usize {
+            return Err("ordinary-edge graph has an invalid variable count".into());
+        }
         let mut adjacency = (0..=variables).map(|_| HashSet::new()).collect::<Vec<_>>();
         let mut edge_count = 0;
         for &(left, right) in edges {
-            assert!(left > 0 && right > 0 && left as usize <= variables);
-            assert!(right as usize <= variables && left != right);
+            if left == 0
+                || right == 0
+                || left as usize > variables
+                || right as usize > variables
+                || left == right
+            {
+                return Err("ordinary edge is malformed or outside the vertex range".into());
+            }
             if adjacency[left as usize].insert(right) {
                 adjacency[right as usize].insert(left);
                 edge_count += 1;
             }
         }
-        Self {
+        Ok(Self {
             adjacency,
             edge_count,
-            initial_factor_arities: vec![2; edges.len()],
-        }
+            initial_factor_arities: vec![2; edge_count],
+        })
+    }
+
+    #[cfg(test)]
+    fn from_edges(variables: usize, edges: &[(u32, u32)]) -> Self {
+        Self::from_ordinary_edges(variables, edges).expect("valid test graph")
     }
 
     pub fn variables(&self) -> usize {
