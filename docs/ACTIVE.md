@@ -35,7 +35,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Measure the complete native Rust rootfinder/PKM pipeline on the original three-curve panel; launcher PR #7497 merged, but no study measurement ran. Record merge/CI closure and retain the authenticated-access, canonical-protocol and deadline requirements (Codex, in progress 2026-12-09, branch codex/rootfinder-7497-closure-20261209).
+- [x] Trace the 20 in-scope measured heatmap entries to their archived populations and measurement units (Codex, 2026-12-08, PR [#7513](https://github.com/isogeny-labs/crypto/pull/7513)).
+
 - [ ] Continue the authorised P-192 original-225-column rank goal after merged PR #5265: test the common rational-theta target and weighted old-only rows under one CPU/1GiB/300s-build/600s-worker limits; preserve all completed experiments and ignore Conductor per user override (Codex, resumed 2026-12-09, branch codex/p192-theta-checkpoint-20261209, draft PR #7494; source PR #7490 merged; theta source reconstructed and strict syntax check exit0; research workers pending missing checkpoint upload capability; positive rank still open at six). [pcc:unverified]
 - [x] Publish the [degree-two generalized-Jacobian census and S59 whole-fiber controls](../research/generalized_jacobian_degree_two_census_20261208/RESULTS.md) (Codex, completed 2026-12-08, registered in [#7503](https://github.com/isogeny-labs/crypto/pull/7503)).
 - [ ] Validate the four-size extension-field ladder measurements and correct the interpretation of the paired slopes and rho cost bounds (Codex, started 2026-12-08, branch docs/ladder-measurement-erratum-20261208, PR #7499).
@@ -44,7 +45,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [ ] Resume original 15× relation-pipeline qualification after merged PR #5251: restore current-root disk-backed Rust build, run unchanged native/proof/failure checks, then integrate qualified improvements against strongest controls; original acceptance remains open and timing-document decision pending (Codex, started 2026-12-09, branch codex/relation-native-filebacked-20261209, PR #7485; Conductor and checkpoint/S3 waived). [pcc:unverified]
 
-- [ ] Finish the original selected 46-curve isogeny graph study locally: ten generators and ten targets per curve, separate IC replay, full accounting, failures and final tables/heatmaps (Codex, in progress 2026-12-09; execution source merged in PR #7502 after tracking #7487; results branch lane/volcano-measurements-local-20261209; frozen local queue running, first 30 original target replays passed). [pcc:unverified]
+- [ ] Finish the original selected 46-curve isogeny graph study locally: ten generators and ten targets per curve, separate IC replay, full accounting, failures and final tables/heatmaps (Codex, in progress 2026-12-09; execution source merged in PR #7502 after tracking #7487; results branch lane/volcano-measurements-local-20261209, PR #7507; frozen local queue running, first 50 original target replays passed). [pcc:unverified]
 
 - [ ] Measure the F4 solving degree and the first fall degree of the prime-field point-splitting plans against the unsplit `S_{m+1}`, with matched slices, exactness gates and a polytope-matched null; record the `m = 3` and `m = 4` panels (OpenCode, started 2026-12-09, branch research/split-dreg-measure-20261209)
 
