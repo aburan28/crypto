@@ -85,6 +85,10 @@ pub use reuse::{TracePool, TraceStats};
 /// polynomial representation. It has its own typed result; it does not invent
 /// F4 solving-degree or regularity observations or change the default engine.
 pub mod certified;
+pub mod split_domain;
+/// Bounded opt-in scaling of the split-domain solver. The original module is
+/// retained separately because a sealed benchmark records its exact source.
+pub mod split_domain_scaled;
 
 /// Optional, read-only observations of the regular F4/solve path. Degrees
 /// describe this run, never a certified degree of regularity.
@@ -14136,7 +14140,7 @@ impl<'a> VisitPackedStorage<'a> {
                 assert!(index < self.trace.len(), "packed-storage trace overflow");
                 self.trace[index] = Some((role, capacity));
             }
-            return self.refuse_at == Some(self.allocation_count);
+            self.refuse_at == Some(self.allocation_count)
         }
         #[cfg(not(test))]
         {
@@ -18204,7 +18208,7 @@ mod visit_accounting_tests {
                     .expect("every packed allocation ordinal has a role")
             })
             .collect();
-        drop(storage);
+        let _ = storage;
         (result, trace)
     }
 
@@ -18261,8 +18265,8 @@ mod visit_accounting_tests {
         let trace = (1..=storage.allocation_count())
             .map(|ordinal| storage.request(ordinal).unwrap())
             .collect();
-        drop(storage);
-        drop(scope);
+        let _ = storage;
+        let _ = scope;
         (result, trace)
     }
 
@@ -18319,8 +18323,8 @@ mod visit_accounting_tests {
         let trace = (1..=storage.allocation_count())
             .map(|ordinal| storage.request(ordinal).unwrap())
             .collect();
-        drop(storage);
-        drop(scope);
+        let _ = storage;
+        let _ = scope;
         (result, trace)
     }
 
@@ -21250,7 +21254,7 @@ mod visit_accounting_tests {
             );
             assert!(matches!(interaction, Err(F4Stop::Accounting)));
             drop(interaction);
-            drop(deadline_control);
+            let _ = deadline_control;
             assert_eq!(clock_sites, vec![RootDeadlineSite::RoutedEntry]);
             let interaction = interaction_session.finish(VisitDispositionV1::Incomplete);
             assert_eq!(interaction.total.root_control_decisions, u64::MAX);
@@ -21488,15 +21492,17 @@ mod visit_accounting_tests {
 
             let mut expected_sites =
                 vec![RootDeadlineSite::RoutedEntry, RootDeadlineSite::KernelEntry];
-            expected_sites
-                .extend(std::iter::repeat(RootDeadlineSite::FrobeniusPowIteration).take(7));
+            expected_sites.extend(std::iter::repeat_n(
+                RootDeadlineSite::FrobeniusPowIteration,
+                7,
+            ));
             expected_sites.push(RootDeadlineSite::SplitFactor);
-            expected_sites.extend(std::iter::repeat(RootDeadlineSite::SplitPowIteration).take(6));
+            expected_sites.extend(std::iter::repeat_n(RootDeadlineSite::SplitPowIteration, 6));
             expected_sites.push(RootDeadlineSite::SplitFactor);
-            expected_sites.extend(std::iter::repeat(RootDeadlineSite::SplitPowIteration).take(6));
+            expected_sites.extend(std::iter::repeat_n(RootDeadlineSite::SplitPowIteration, 6));
             expected_sites.push(RootDeadlineSite::SplitFactor);
-            expected_sites.extend(std::iter::repeat(RootDeadlineSite::SplitPowIteration).take(6));
-            expected_sites.extend(std::iter::repeat(RootDeadlineSite::SplitFactor).take(3));
+            expected_sites.extend(std::iter::repeat_n(RootDeadlineSite::SplitPowIteration, 6));
+            expected_sites.extend(std::iter::repeat_n(RootDeadlineSite::SplitFactor, 3));
             expected_sites.push(RootDeadlineSite::KernelExit);
             assert_eq!(expected_sites.len(), 34);
 
@@ -21531,7 +21537,7 @@ mod visit_accounting_tests {
                     assert_eq!(roots.as_slice(), &[2, 5, 9]);
                 }
                 drop(result);
-                drop(deadline_control);
+                let _ = deadline_control;
                 let observed = stop.min(34);
                 assert_eq!(
                     sites,
@@ -21610,7 +21616,7 @@ mod visit_accounting_tests {
                     "refusal ordinal {stop}"
                 );
                 drop(result);
-                drop(deadline_control);
+                let _ = deadline_control;
                 assert_eq!(
                     clock_sites,
                     expected_sites[..stop - 1],
@@ -28080,6 +28086,48 @@ mod tests {
         }
     }
 
+    /// Semi-regular d_reg: first k ≥ 1 where [t^k] (1−t²)^m/(1−t)^n ≤ 0.
+    /// Bardet–Faugère–Salvy prediction; exact integer arithmetic.
+    fn semireg_dreg(n: usize, m: usize, prec: usize) -> Option<usize> {
+        let mut num = vec![0i128; prec + 1];
+        let mut binom = 1i128;
+        for j in 0..=m {
+            if 2 * j <= prec {
+                num[2 * j] = if j % 2 == 0 { binom } else { -binom };
+            }
+            binom = binom * (m - j) as i128 / (j + 1) as i128;
+        }
+        for k in 1..=prec {
+            let mut s = 0i128;
+            let mut mm = 1i128;
+            for j in 0..=k {
+                if j > 0 {
+                    mm = mm * (n + j - 1) as i128 / j as i128;
+                }
+                s += num[k - j] * mm;
+            }
+            if s <= 0 {
+                return Some(k);
+            }
+        }
+        None
+    }
+
+    /// A small deterministic generator.
+    struct Xs(u64);
+
+    impl Xs {
+        fn next(&mut self) -> u64 {
+            self.0 ^= self.0 << 13;
+            self.0 ^= self.0 >> 7;
+            self.0 ^= self.0 << 17;
+            self.0
+        }
+        fn below(&mut self, n: u64) -> u64 {
+            self.next() % n
+        }
+    }
+
     #[test]
     fn barrett_matches_the_hardware_remainder() {
         let mut x = 0x0123_4567_89ab_cdefu64;
@@ -28621,6 +28669,52 @@ mod tests {
                         "g[{i}] not reduced by g[{j}]"
                     );
                 }
+            }
+        }
+    }
+
+    fn dense_homogeneous_quadric(rng: &mut Xs, n: usize, p: u64) -> Poly {
+        let mut terms: Vec<(Vec<u32>, u64)> = Vec::new();
+        for i in 0..n {
+            for j in i..n {
+                if rng.below(4) == 0 {
+                    continue;
+                }
+                let c = 1 + rng.below(p - 1);
+                let mut e = vec![0u32; n];
+                e[i] += 1;
+                e[j] += 1;
+                terms.push((e, c));
+            }
+        }
+        if terms.is_empty() {
+            let mut e = vec![0u32; n];
+            e[0] += 2;
+            terms.push((e, 1));
+        }
+        normalise(&terms, p, Ordering::Grevlex)
+    }
+
+    #[test]
+    fn solving_degree_tracks_the_semiregular_prediction() {
+        // Calibration of the instrument: over F_65521, for m = n+1, n+2
+        // homogeneous quadrics in n variables, the reported solving degree
+        // equals the Bardet–Faugère–Salvy d_reg.  Without this, a small
+        // solving_degree on a sparse ideal cannot be distinguished from a
+        // bug in the degree bookkeeping.
+        let p: u64 = 65521;
+        for n in 3..=6usize {
+            for extra in 1..=2usize {
+                let m = n + extra;
+                let pred = semireg_dreg(n, m, 60).expect("prediction");
+                let mut rng = Xs(0x9E3779B97F4A7C15 ^ ((n as u64) << 8) ^ extra as u64);
+                let polys: Vec<Poly> = (0..m)
+                    .map(|_| dense_homogeneous_quadric(&mut rng, n, p))
+                    .collect();
+                let opts = F4Options::new(Ordering::Grevlex, 30)
+                    .with_budget(Duration::from_secs(60));
+                let rep = f4(&polys, n, p, &opts);
+                assert_eq!(rep.solving_degree as usize, pred, "n={n} m={m}");
             }
         }
     }
@@ -29907,6 +30001,8 @@ mod domain_root_tests {
             DomainRootMode::Scan
         );
     }
+
+
 }
 
 #[cfg(test)]
@@ -30193,5 +30289,4 @@ mod sibling_batch_tests {
                 assert!(delta.get(super::super::jv_bitops::Kind::FieldMul) > ops_on);
                 assert!(delta.get(super::super::jv_bitops::Kind::WordOp) > 0);
             });
-    }
-}
+    }}

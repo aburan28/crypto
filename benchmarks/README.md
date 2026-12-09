@@ -16,6 +16,147 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
+Diagnostic prime-field m3 projected-AllSAT B8 control (outside admitted performance results):
+[four required p131071/B8 solver rows, 2026-12-08](20261208-m61-m3-projected-allsat-b8/README.md).
+CaDiCaL exhausted the absent target and CryptoMiniSat exhausted the planted
+target after one checked relation; the complementary two cells timed out at
+the frozen 120-second cap. The registered G0 gate therefore stopped before
+rank, B16 and held-out B32. The exact normalized native 2+1 comparator used a
+112-addition/112-entry shared table plus 32 query additions across both
+targets; its wall readings rebuilt setup per target and are not a shared-table
+timing comparison. [Run report](20261208-m61-m3-projected-allsat-b8/RUN_REPORT.pdf) ·
+[result PDF](20261208-m61-m3-projected-allsat-b8/RESULTS.pdf) ·
+[study](../research/m61_m3_projected_allsat_20261208/). `[pcc:unverified]`
+
+Diagnostic E40 five-column selector-SAT G0 control (outside admitted performance results):
+[six required p8191/B8 solver rows, 2026-12-08](20261208-m61-dickson-m5-selector-sat-g0/README.md).
+CaDiCaL and CryptoMiniSat ordinary CNF completed the planted and absent
+controls with checked models or proof custody; the CryptoMiniSat CNF-XOR
+absent row timed out at the frozen 120.014-second runner wall without a
+verdict, so the registered mixed-rendering protocol stopped before B16. The
+shared five-vCPU Xeon 8573C host, one-thread/2 GiB child limits, and solver-
+native counters are diagnostic only; no cross-backend speed, asymptotic, or
+end-to-end ECDLP claim is made. [Run report](20261208-m61-dickson-m5-selector-sat-g0/RUN_REPORT.pdf) ·
+[result PDF](20261208-m61-dickson-m5-selector-sat-g0/RESULTS.pdf) ·
+[study](../research/m61_dickson_m5_sat_20261208/). `[pcc:unverified]`
+
+Diagnostic E40 five-column ordinary-CNF B16 control (outside admitted performance results):
+[four required p8191/B16 solver rows, 2026-12-08](20261208-m61-dickson-m5-cnf-b16/README.md).
+CaDiCaL completed the planted row with an independently replayed SAT model;
+both CryptoMiniSat rows and the CaDiCaL absent row timed out at the frozen
+120-second cap without verdicts. The registered protocol therefore rejects
+this exact direct selector representation at B16 and does not admit the held
+field. The shared five-vCPU Xeon 8573C host, one-thread/2 GiB child limits and
+solver-native counters are diagnostic only; no cross-backend speed,
+asymptotic or end-to-end ECDLP claim is made.
+[Run report](20261208-m61-dickson-m5-cnf-b16/RUN_REPORT.pdf) ·
+[result PDF](20261208-m61-dickson-m5-cnf-b16/RESULTS.pdf) ·
+[study](../research/m61_dickson_m5_cnf_b16_20261208/). `[pcc:unverified]`
+
+Diagnostic scaled Rust split-domain operation counts (outside admitted performance results):
+[six planted S4 cases, 2026-12-08](20261208-split-domain-scaling/README.md).
+On the 4,096,000-cell, 528-point case, grid charges fell from 46,513,050 to
+18,213,850 field operations and interpolation charges from 309,157,200 to
+208,548,796. These are partial operation counts, not complete-solver or
+elapsed-time results; cached helpers are not source-pinned.
+[Report](20261208-split-domain-scaling/chart.pdf) ·
+[study](../research/summation_split_scaling_20261208/). `[pcc:unverified]`
+
+Diagnostic conditional Rust tensor-loop comparison (outside admitted performance results):
+[28 previously inspected S4 cases, 2026-12-07](20261207-split-domain-axis-adaptive/README.md).
+The candidate reduced simulated L1 misses in five of eight larger cases versus
+the reordered loop, but used more instructions in all 20 small cases. This
+producer-checked simulation does not establish wall-time performance.
+[Report](20261207-split-domain-axis-adaptive/report.pdf) ·
+[study](../research/summation_split_axis_adaptive_20261207/). `[pcc:unverified]`
+
+Diagnostic Rust prefix-local power-table comparison (outside admitted performance results):
+[28 previously inspected S4 cases, 2026-12-07](20261207-split-domain-axis-powertable/README.md).
+The candidate reduced simulated L1 misses on seven of eight larger cases versus
+the reordered loop, but used more instructions on all 20 small cases. This
+producer-checked model does not establish wall-time performance.
+[Report](20261207-split-domain-axis-powertable/report.pdf) ·
+[study](../research/summation_split_axis_powertable_20261207/). `[pcc:unverified]`
+
+Diagnostic Rust tensor reciprocal reduction (outside admitted performance results):
+[28 previously inspected S4 cases, 2026-12-07](20261207-split-domain-axis-barrett/README.md).
+The candidate used fewer instructions on 12 smaller-field cases and more on
+eight larger-field cases. This producer-checked model does not price divisions
+or establish wall-time performance.
+[Report](20261207-split-domain-axis-barrett/report.pdf) ·
+[study](../research/summation_split_axis_barrett_20261207/). `[pcc:unverified]`
+
+Diagnostic guarded Rust tensor reciprocal (outside admitted performance results):
+[28 previously inspected S4 cases, 2026-12-07](20261207-split-domain-axis-barrett-guarded/README.md).
+The candidate used more instructions on 12 smaller-field cases and fewer on
+eight larger-field cases. This producer-checked model does not price divisions
+or establish wall-time performance.
+[Report](20261207-split-domain-axis-barrett-guarded/report.pdf) ·
+[study](../research/summation_split_axis_barrett_guarded_20261207/). `[pcc:unverified]`
+
+Diagnostic Rust bounded tensor-loop comparison (outside admitted performance results):
+[28 previously inspected S4 cases, 2026-12-07](20261207-split-domain-axis-blocked/README.md).
+The blocked loop reduced simulated L1 data misses on all eight larger cases
+versus the reordered loop, but used more instructions on eight of 20 small
+cases. This producer-checked model does not establish wall-time performance.
+[Report](20261207-split-domain-axis-blocked/report.pdf) ·
+[study](../research/summation_split_axis_blocked_20261207/). `[pcc:unverified]`
+
+Diagnostic Rust tensor loop-order cache model (outside admitted performance results):
+[eight correlated larger S4 grids, 2026-12-07](20261207-split-domain-axis-cache/README.md).
+The contended-host Callgrind two-level model recorded more L1 data misses for
+the reordered loop in all eight cases; candidate/baseline ratios ranged from
+1.068 to 24.998. Baseline repeats matched. This is a producer-checked model,
+not a hardware-counter or wall-time comparison.
+[Report](20261207-split-domain-axis-cache/report.pdf) ·
+[study](../research/summation_split_axis_cache_20261207/). `[pcc:unverified]`
+
+Diagnostic Rust tensor loop-order per-case profile (outside admitted performance results):
+[20 previously inspected S4 systems, 2026-12-07](20261207-split-domain-axis-cells-ir/README.md).
+On the contended AMD Threadripper PRO 9975WX, the candidate recorded fewer
+Callgrind instructions in all 20 separate case profiles, ranging from 0.533%
+to 17.958% fewer; every baseline repeat matched. This post-hoc, producer-checked
+observation is not a wall-time comparison.
+[Report](20261207-split-domain-axis-cells-ir/report.pdf) ·
+[study](../research/summation_split_axis_cells_20261207/). `[pcc:unverified]`
+
+Diagnostic Rust tensor loop-order screen (outside admitted performance results):
+[20 fixed S4 systems, 2026-12-07](20261207-split-domain-axis-ir/README.md).
+On the contended AMD Threadripper PRO 9975WX, Callgrind recorded 76,207,508
+baseline and 69,416,834 candidate instructions over 220 basis calls per
+arm; the baseline repeat matched. The candidate count was 8.911% lower on
+this panel. This producer-checked observation is not a wall-time comparison.
+[Report](20261207-split-domain-axis-ir/report.pdf) ·
+[study](../research/summation_split_axis_20261207/). `[pcc:unverified]`
+
+Diagnostic Rust power-cache same-crate control (outside admitted performance results):
+[20 previously inspected S4 systems, 2026-12-07](20261207-split-domain-powercache-samecrate-ir/README.md).
+The contended-host Callgrind run on AMD Threadripper PRO 9975WX recorded
+74,656,775 baseline and 75,533,673 candidate instructions over 220 calls per
+arm; the baseline repeat matched. The candidate count was 1.175% higher. This
+post-hoc producer-checked control is not a wall-time comparison.
+[Report](20261207-split-domain-powercache-samecrate-ir/report.pdf) ·
+[study](../research/summation_split_powercache_20261207/). `[pcc:unverified]`
+
+Diagnostic Rust interpolation power-cache screen (outside admitted performance results):
+[20 fixed S4 systems, 2026-12-07](20261207-split-domain-powercache-ir/README.md).
+On the local AMD Threadripper PRO 9975WX, the contended-host Callgrind run
+recorded 74,884,376 baseline and 75,636,314 candidate instructions over 220
+basis calls per arm; the baseline repeat matched. The candidate count was
+1.004% higher and was not integrated. This is an unreviewed instruction count,
+not a wall-time comparison. [Report](20261207-split-domain-powercache-ir/report.pdf) ·
+[study](../research/summation_split_powercache_20261207/). `[pcc:unverified]`
+
+Diagnostic native split-domain polynomial kernel (outside admitted performance results):
+[20 fixed S4 systems, 2026-12-07](20261207-split-domain-s4-confirm-ir/README.md).
+The local Callgrind run recorded 100,754,454 baseline and 73,631,571
+candidate instructions across 220 basis calls per arm; a baseline repeat
+recorded the same instruction count. Full basis outputs matched on every
+call. These are unreviewed instruction counts, not isolated wall times or an
+end-to-end solve. [Report](20261207-split-domain-s4-confirm-ir/report.pdf) ·
+[raw data](../research/summation_split_groebner_20261207/reports/run-20261207T2207Z-callgrind-confirmation/).
+`[pcc:unverified]`
+
 Diagnostic E40 m8 coordinate-filter control (outside admitted performance results):
 [18 fixed p8191/B32 partitions, 2026-12-04](20261204-m61-dickson-m8-coordinate-filter/README.md).
 The source-frozen Rust producer explicitly tested 14,976 middle pairs,

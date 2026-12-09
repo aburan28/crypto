@@ -1,0 +1,202 @@
+{
+  "schema": "isogeny-labs/btms1-joint-full-adder-rank-rewrite-repair1-result/v1",
+  "recorded_at_utc": "2026-12-08T21:05:02Z",
+  "verdict": "ORDER_GADGET_CORPUS_EXHAUSTED",
+  "pcc_verdict": "[pcc:unverified]",
+  "custody": {
+    "receipt_merge_commit": "07f50b99d9314b1436ded4cf4a1d277f91dd30e5",
+    "precall_path": "research/bounded_treewidth_multiplier_sat_20261208/binary_factor_role_transfer/joint_full_adder_rank_rewrite/REPAIR1_PRECALL.json",
+    "precall_sha256": "70d320eb93209556fc3f1971f316c4bdfd20a7b8d65013dc581714c8047b8679",
+    "source_merge_commit": "f4f2b32548df2361ec63512bcabca1c2c26293c3",
+    "runner_sha256": "c3d69ff294322eaaf75d4e3e54d694029f47e0dd0e43960f2e8f48567333fa37",
+    "runner_bytes": 3439264,
+    "result_pr": "https://github.com/isogeny-labs/crypto/pull/7387",
+    "s3_used": false,
+    "s3_verified": false
+  },
+  "calls": {
+    "authorized": 2,
+    "completed": 2,
+    "additional_calls": 0,
+    "first": {
+      "started_utc": "2026-12-08T20:57:12.186027342Z",
+      "finished_utc": "2026-12-08T20:57:50.626038639Z",
+      "elapsed_nanoseconds": 38440011297,
+      "runner_exit_code": 0
+    },
+    "repeat": {
+      "started_utc": "2026-12-08T20:58:06.482475569Z",
+      "finished_utc": "2026-12-08T20:58:48.965996284Z",
+      "elapsed_nanoseconds": 42483520715,
+      "runner_exit_code": 0
+    },
+    "artifact_trees_byte_identical": true,
+    "outer_stdout_byte_identical": true,
+    "outer_stderr_byte_identical": true,
+    "outer_stderr_empty": true
+  },
+  "proof_control": {
+    "sentinel_passed": true,
+    "sentinel_mode": "proof_dependent",
+    "sentinel_empty_rejected": true,
+    "sentinel_first_accepted_line": 183,
+    "sentinel_rejected_immediate_predecessor": 182,
+    "cells": [
+      {
+        "gate_count": 1,
+        "mode": "self_certifying_input",
+        "empty_accepted": true,
+        "empty_unit_propagation_marker_count": 1,
+        "admitted": true
+      },
+      {
+        "gate_count": 2,
+        "mode": "proof_dependent",
+        "first_accepted_line": 44,
+        "rejected_immediate_predecessor": 43,
+        "admitted": true
+      },
+      {
+        "gate_count": 3,
+        "mode": "proof_dependent",
+        "first_accepted_line": 145,
+        "rejected_immediate_predecessor": 144,
+        "admitted": true
+      },
+      {
+        "gate_count": 4,
+        "mode": "proof_dependent",
+        "first_accepted_line": 1216,
+        "rejected_immediate_predecessor": 1215,
+        "admitted": true
+      },
+      {
+        "gate_count": 5,
+        "mode": "proof_dependent",
+        "first_accepted_line": 10563,
+        "rejected_immediate_predecessor": 10562,
+        "admitted": true
+      }
+    ]
+  },
+  "census": {
+    "sat_counts_by_gate_count": {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 0,
+      "5": 39
+    },
+    "native_counts_by_gate_count": {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 0,
+      "5": 39
+    },
+    "aggregate_corpus_sha256": "80985fa8131e250c339c86e39421d05e98d5291eca6a05dc0523c7707427432d",
+    "sorted_canonical_sets_equal": true,
+    "sat_raw_topological_serializations": 180,
+    "native_extensions_examined": 3508023,
+    "planted_present_in_sat": true,
+    "planted_present_in_native": true,
+    "final_and_mutation_rejected_by_sat": true,
+    "final_and_mutation_rejected_by_native": true,
+    "blocker_mutation_passed": true
+  },
+  "anchors": [
+    {
+      "operand_bits": 3,
+      "exhaustive_assignments": 64,
+      "baseline_matches_frozen": true,
+      "predecessor_matches_frozen": true,
+      "outer_and_mutation_detected": true,
+      "planted_final_and_mutation_detected": true,
+      "passed": true
+    },
+    {
+      "operand_bits": 4,
+      "exhaustive_assignments": 256,
+      "baseline_matches_frozen": true,
+      "predecessor_matches_frozen": true,
+      "outer_and_mutation_detected": true,
+      "planted_final_and_mutation_detected": true,
+      "passed": true
+    }
+  ],
+  "scoring": {
+    "labeled_gadgets": 39,
+    "unique_normalized_pairs": 39,
+    "width_three": {
+      "baseline_width": 8,
+      "baseline_exact_table_operations": 6482,
+      "candidate_width_histogram": [
+        {
+          "width": 8,
+          "candidates": 39
+        }
+      ],
+      "candidate_exact_table_operations_minimum": 6336,
+      "candidate_exact_table_operations_maximum": 7728,
+      "compatibility_passes": 0
+    },
+    "width_four": {
+      "baseline_width": 13,
+      "baseline_exact_table_operations": 101006,
+      "candidate_width_histogram": [
+        {
+          "width": 12,
+          "candidates": 3
+        },
+        {
+          "width": 13,
+          "candidates": 34
+        },
+        {
+          "width": 14,
+          "candidates": 2
+        }
+      ],
+      "candidate_exact_table_operations_minimum": 93724,
+      "candidate_exact_table_operations_maximum": 199820,
+      "compatibility_passes": 1
+    },
+    "all_width_compatibility_survivors": 0,
+    "deep_survivors": 0,
+    "nonrank_survivors": 0,
+    "qualified_candidates": 0,
+    "champion_pair_sha256": null,
+    "champion_gadget_sha256": null
+  },
+  "artifacts": {
+    "raw_files": 1502,
+    "raw_file_bytes": 68723608,
+    "files_per_run_tree": 749,
+    "bytes_per_run_tree": 34360902,
+    "artifact_manifest_sha256": "13efd40a6b1645a352d9c7e007f2bc2d60e388f922d545c3cc77bd817e660324",
+    "report_sha256": "69281db4d4b47956047dfdcdff96a4209ce4fe7409136675263784f7009d7058",
+    "summary_sha256": "548eaf1ddcbdce8a56da7e910a6ada64a6b9bae52e107ca3684be8f0347a64be",
+    "stdout_sha256": "5196f8fbf95a1883645dacebac484ebcf6118bf64553ca9104c106ca572b9643",
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "archive_path": "research/bounded_treewidth_multiplier_sat_20261208/binary_factor_role_transfer/joint_full_adder_rank_rewrite/repair1_result/runs.tar.xz",
+    "archive_sha256": "f12a2b7461560988237df20b66bca2d390bfbc55763c18cf86e1e07f3f3309e3",
+    "archive_bytes": 1892244,
+    "compression": "xz-5.8.1-level-6-single-thread",
+    "tar": "gnu-tar-1.35",
+    "tar_mtime": "2026-12-08 00:00:00Z",
+    "extract_matches_raw_tree": true,
+    "repack_byte_identical": true,
+    "manifest_entries_rehashed_per_call": 748
+  },
+  "claim_boundary": {
+    "frozen_k1_through_k5_jfa_grammar_exhausted": true,
+    "frozen_width_three_and_four_compatibility_gate_exhausted": true,
+    "all_boolean_tensor_rewrites_exhausted": false,
+    "support_selector_sat_oracle_tested": false,
+    "width_five_opened": false,
+    "secret_relation_data_used": false,
+    "family_claim": false,
+    "complete_index_calculus_claim": false
+  },
+  "next_lead": "typed support-selector EC-sum SAT oracle over p=2^31-1 versus the RR9 coefficient-tower and generic MITM controls"
+}

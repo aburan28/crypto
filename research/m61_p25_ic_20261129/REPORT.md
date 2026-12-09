@@ -38,8 +38,9 @@ outputs in `out/`.
   interval bases with small-root lattices, cofactor projection, large primes, isogeny
   transport, extension to F_{p²}, group-structured bases and pencil searches. The
   comparable family where Q^(2/5) is real, E over a degree-5 extension (Gaudry;
-  Joux–Vitse), needs a subfield. The lab already measures that family; it does not
-  transfer to F_p.
+  Joux–Vitse), needs a subfield. The lab has measured that family end to end
+  (`research/joux_vitse_n1_20261015/`: 1.2×10⁶–1.8×10⁸ times rho at q ≤ 61, crossover
+  extrapolated near q ≈ 2^58); it does not transfer to F_p.
 - **Measured: yield and rank behave exactly as the model assumes** (§5).
   - All 42 yield runs land within 3σ of λ = 16·C(B,4)/N on the a = −3, b = 40 family
     over 2^17−1, 2^19−1 and 2^31−1, for root bases, random bases and A/A pairs.
@@ -94,6 +95,7 @@ prior art has been exhausted.
 | `crypto:docs/leads/2026-11-18/fast-ecdlp-v2-assessment/REPORT.md`, `crypto:research/kaarelson_coverage_20261118/RESULT.md` | External p^(2/m+o(1)) claim and its standing (engine-conditional oracle, enormous constants); its coverage theorem reproduces engine-free at m = 2. |
 | `crypto:research/prime_ksum_k5_20261028/README.md` | Generic k-sum tables are bounded by BSGS and sit 9.7–11× above rho at 40–48 bits. |
 | `crypto:research/jv_sieve_negrho_20261102/VALIDATION.json` (`VAL-20261103-c31c76`), `crypto:src/cryptanalysis/jv_cover.rs`, `crypto:research/leads_20261111/lane_C_prime_ext_cover.md`, `crypto:research/ecgfp5_representation_audit_20261102/README.md` | The comparable-family route (small-degree extensions, Joux–Vitse) exists in the lab with a validated below-rho accounting row on a weak E(F_{p^6}) class; it needs a subfield and does not transfer to F_p. |
+| `crypto:research/joux_vitse_n1_20261015/{README,MODEL}.md`, `crypto:docs/ic/LEADERBOARD.md` (rows 2026-10-15, 2026-10-20), `crypto:problems/k5-joux-vitse-trial-cost-and-fpk-ecbench.md`, `crypto:research/ecgfp5_lead_evaluation_20261031/README.md` | Added 2026-12-05, after the first version of this note missed them: the (n − 1) route on E(F_{q^5}) is measured end to end (complete DLPs at q = 11–61, 1.2×10⁶–1.8×10⁸× rho, C_trial ≈ 7.5×10⁹ flat in q, crossover q ≈ 2^58) and the EcGFp5 evaluation gives it a CLOSE verdict. The follow-up item this note first proposed was a duplicate and has been retargeted (§6, item 2). |
 | `crypto:docs/ACTIVE.md` (2026-11-29); `crypto:research/fp_ic_p25_20261129/sweep/R7-sealed-bounds.md`, `R8-literature.md`, `R9-problems-backlog.md` (PR #5560) | A sibling Claude Code session (branch `claude/optimistic-pascal-ah2680`) works the same owner goal through the Prime31 chained-S3/graph pipeline, F4 and generalized root finding. Its read-only sweep records that no sealed lab bound has an index-calculus exponent below 0.5 (lowest admissible: prime mitm, α = 0.841 [0.646, 0.953], linear algebra charged at zero) and that no surveyed paper states a p^(2/5) exponent for prime fields; 2/5 appears only as the m = 4 balance with a free oracle. This note covers the E40 m = 4 balance, the geometric reformulation and the yield/rank/oracle-cost measurements, and does not duplicate that lane. |
 
 ## 2. What O(p^(2/5)) requires
@@ -157,7 +159,22 @@ family:
   (full rational 2-torsion, genus-3 cover) at p = 1511: 0.00647 [0.00546, 0.00802] of
   matched negation rho in group-addition equivalents (`VAL-20261103-c31c76`,
   `research/jv_sieve_negrho_20261102/VALIDATION.json`).
-- **EcGFp5.** The m = 5 representation audit is in `research/ecgfp5_representation_audit_20261102/`.
+- **E(F_{p^5}) itself, end to end.** The lab has already run exactly this route:
+  Joux–Vitse (n − 1)-decompositions at n = 5 with the base x ∈ F_p
+  (`src/cryptanalysis/joux_vitse.rs`, `research/joux_vitse_n1_20261015/`), with complete,
+  verified DLPs at q = 11, 31, 41 and 61 paired with rho on the same targets. Measured
+  there: one decomposition trial costs about 7.5×10⁹ F_p multiplications and is flat in
+  q; about 25q trials buy one relation and q/2 relations are needed, so the relation
+  search is ≈ 12q²·C_trial against rho's ≈ 0.89q^(5/2) group operations. The ratio falls
+  only as q^(−1/2) from a constant near 4×10⁷, and the complete solves sit at
+  1.2×10⁶–1.8×10⁸ times rho (leaderboard rows of 2026-10-15 and 2026-10-20). The
+  extrapolated crossover is q ≈ 2^58, a group of about 2^291 (Vitse's thesis says 2^60).
+  The named obstruction is the per-trial Gröbner constant
+  (`problems/k5-joux-vitse-trial-cost-and-fpk-ecbench.md`). The q^(2/5)-type exponent is
+  therefore real and measured in the lab, and useless at any size it can run.
+- **EcGFp5.** The m = 5 representation audit is in `research/ecgfp5_representation_audit_20261102/`;
+  the lead evaluation (`research/ecgfp5_lead_evaluation_20261031/`) gives the Joux–Vitse
+  full-DLP route a CLOSE verdict within ±2.5 bits of rho at about 2^71 bytes of memory.
 - **Binary fields.** The composite-binary goal covers them.
 
 The selected E40 lives over a prime field. None of that machinery applies to it,
@@ -471,11 +488,14 @@ counted operations per trial against Table 2's budget.
    on the same frozen targets, with the planted controls as its correctness gate. It is
    then compared per trial against the budget in `out/gate.json`. A candidate that cannot
    state its per-trial cost, misses included, is not ready for this test.
-2. **The comparable family, measured.** Joux–Vitse n − 1 decompositions on E(F_{q^5})
-   for a ladder of small q, built on the lab's `jv_cover` F4 machinery. This would fit the
-   Õ(q²) = Õ(Q^(2/5)) trend against matched rho on the same groups. It is the one route
-   where the goal's exponent exists; the new work would be the degree-5 system and the
-   fitted trend.
+2. **The comparable family: lower the trial constant, not re-measure the trend.** The
+   first version of this note proposed measuring Joux–Vitse (n − 1) on E(F_{q^5}); that
+   measurement already exists (`research/joux_vitse_n1_20261015/`, §2.3), with the trial
+   ladder in its `data/ladder/`. What remains open there is the per-trial Gröbner
+   constant C_trial ≈ 7.5×10⁹ F_p multiplications, which fixes the crossover near
+   q ≈ 2^58 (`problems/k5-joux-vitse-trial-cost-and-fpk-ecbench.md`). A discriminating
+   experiment on that family is a C_trial reduction with the trace-replay and 2-torsion
+   Edwards variants as the baseline, not a new ladder.
 3. **Kaarelson's exact-count network on a root base.** The P-61 Dickson audit's gate
    applies unchanged at m = 4. It needs a network that counts generic decompositions over
    x ∈ μ_n with every prefix exact, including empty answers, using O(L) shared bits.

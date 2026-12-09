@@ -1,0 +1,452 @@
+# Ulmer trace lifts on prime-field Legendre fibers
+
+This follows the marked-pencil study and its
+[tangent-cone checker](https://github.com/isogeny-labs/crypto/pull/7319).
+The different section family is the explicit Legendre construction in
+[Ulmer, Explicit points on the Legendre curve](https://arxiv.org/abs/1002.3313).
+
+## Rank and image
+
+Write the curve as y² = x(x+1)(x+u^d), where d = p²+1 and p is odd.
+For a d-th root of unity ζ, the section has x-coordinate uζ and
+y-coordinate uζ(1+uζ)^(d/2). Ulmer's Theorem 12.1 gives rank d−2 over
+the field containing the markings and rank (p²−1)/4 over the prime
+constant field. This corrects the rank discrepancy flagged in the
+[earlier extension-field experiment](https://github.com/isogeny-labs/crypto/blob/main/research/exotic_ecdlp_20261021/H5_ulmer_f2/RESULTS.md).
+Proposition 8.4 identifies the two parity sums with torsion from d=2.
+The nontrivial length-four marking-orbit sums are independent modulo
+generic torsion.
+
+On a smooth prime-field fiber t=u², Frobenius π satisfies
+π²A = A+T or π²A = −A+T on a marked point A, with T=(0,0).
+The sign follows the quadratic character of 1+uζ over F_(p⁴).
+The second branch has zero fourfold trace.
+
+The signed first branch is the affine set (π²−1)^−1(T).
+It is one coset of E(F_(p²)). On it, fourfold trace equals 2(1+π)A,
+so its image is C+2E(F_p), where C is one calibration trace.
+The norm (1+π) from E(F_(p²)) surjects onto E(F_p). Also C cannot
+belong to 2E(F_p). If C=2R for rational R, then (1+π)A−R would be
+rational two-torsion, whereas π((1+π)A)=(1+π)A+T.
+Thus the traces generate a subgroup of index two, containing the
+full odd-primary group. The coset calculation was checked on 28 toy
+fibers at p=7,11,19,31.
+
+## Coordinate lift
+
+For a target Q of odd order dividing n, choose an active calibration A
+and let C be its trace. The marked point A+[4^-1 mod n]Q has trace
+C+Q, and its x-coordinate divided by u gives the signed section marking.
+If the full order is 2^a n, remove the odd-primary component of C
+by a rational shift of the calibration. The odd-primary projection
+of one marked trace then equals Q directly.
+
+The [native replay](ulmer_trace/README.md) checked all 2,297 odd-primary
+test points on 201 smooth square fibers at p=7,11,19,31,43,101,211.
+This includes 2,096 nonidentity targets. Calibration took 405 trials
+across the 201 fibers, with a maximum of seven trials on any fiber.
+The computation produces a coordinate-driven representation of a
+target point. The generic section identities supply no scalar readout.
+
+## Two Frobenius components
+
+For an odd prime r dividing both p²+1 and the rational curve order,
+π has eigenvalues 1 and p on E[r], and π² has eigenvalues 1 and −1.
+After clearing the two-torsion translation in the first branch,
+the r-component belongs to the rational line. In the second branch,
+it belongs to the complementary line.
+
+On a 72-fiber toy panel with r from 17 to 113, four samples per fiber
+gave 284 nonzero rational components and 281 nonzero complementary
+components out of 288 samples in each branch. The other projections
+were the identity. All component and torsion identities passed.
+This is a torsion decomposition on embedding-degree-four subgroups,
+with no pairing-based scalar recovery benchmark.
+
+### Direct Frobenius control
+
+Let K = ker(1+π²). The direct map (1−π²) from E(F_(p⁴)) has image K.
+Indeed, it lands there and its kernel is E(F_(p²)). The factorization
+π⁴−1 = (π²−1)(π²+1) and separability of these isogenies give
+the image size |K| = (p−1)² + tr(π)². A uniform extension-field
+point therefore gives a uniform point of K.
+
+The signed trace-zero markings form a coset of K. For any point A
+in the coset, π²A = −A+T implies x^(p²) = t/x, and the fiber equation
+gives y = ±x(1+x)^((p²+1)/2). Hence each marking parameter represents
+one sign pair. Multiplying a coset point by two clears the translation
+since (1+π²)[2]A=O. Multiplication by 2 is invertible on the r-primary
+part, which is cyclic because K[r] is the one-dimensional p-eigenspace.
+The common cofactor |K|/r gives an identity probability of 1/r under
+either sampler, since choosing a sign preserves this event.
+
+The matched comparison on the same 72 fibers gave 281 nonidentity
+points out of 288 samples for each sampler. All outputs satisfied
+[r]B=O and πB=[p]B. The replay counted 594 marking draws, 569 direct
+point proposals, and 138 quartic nonresidue proposals. These counts
+have different arithmetic costs. Both samplers supply the same
+complementary line used by the ordinary embedding-degree-four pairing.
+
+## Multiplicative marking test
+
+The normalized raw x-coordinate marking is injective on the rational
+points but does not preserve addition as multiplication. For a nonzero
+rational generator H, the rational function comparing a translated
+normalized x-coordinate with its required multiplicative translate has
+two distinct double poles. It has at most four zeros. Even after
+projection to the multiplicative group of order r, none of the 288
+toy calibrations on the 72-fiber panel preserved all generator steps.
+There were 558 passing steps out of 24,688, with a maximum of six in a
+single calibration. The projected conclusion applies to the tested panel.
+
+### Weighted orbit products
+
+Let G have prime order r, let H=⟨G⟩, and set d=p²+1. For an active
+calibration A, define z_j=(x(A+jG)/x(A))^(d/r) in μ_r, with j read
+modulo r. The weighted product W_A(k)=∏_j z_(k+j)^j satisfies
+W_A(k+1)/W_A(k)=C(A)=(∏_j z_j)^−1 by cycling the indices. Thus W_A(k)/W_A(0)
+is a character of k on H. Its multiplier only uses the norm of x
+to E/H. If φ:E→E/H is the normalized Vélu isogeny, then
+∏_j x(X+jG)=L·(x(φX)−x(φT)), where L=∏_(j≠0)x(jG).
+The two functions have the same divisor, and their leading terms at O
+give L.
+
+For an active A, the point A+T is also active. The identity
+x(X+T)=t/x(X) gives C(A+T)=C(A)^−1. Any character from the calibration
+translations into μ_r kills T, since T has order two and r is odd.
+Consequently C cannot be such a character on a calibration set that
+contains a nontrivial value. This rules out a bilinear pairing in the
+target and calibration translations producing these multipliers, even
+though each fixed-calibration character on H is a power of a pairing.
+The native replay checked the inversion on 304 calibrations over
+76 synthetic fibers. It changed the value in all 294 cases with a
+nonidentity multiplier.
+
+There is also an obstruction before finite-field evaluation. As a
+rational function of X, let W(X)=∏_(j=0)^(r−1) x(X+jG)^j. Its divisor
+has coefficients 2j at T−jG and −2j at −jG. The two orbits are disjoint
+because T has order two and G has odd order. For each j from 1 to r−1,
+both coefficients are nonzero modulo r. The divisor of a fixed-input
+Miller function for r-torsion is divisible by r. This divisibility is
+preserved by pullback and multiplication, so such functions cannot
+represent W modulo r-th powers. More generally any rational function
+representing the same class has pole degree at least
+∑_(j=1)^(r−1) min(2j mod r, r−(2j mod r)) = (r²−1)/4. This is a degree
+bound on a rational representation. It leaves the evaluation cost of
+other representations open.
+
+### When a different marking function has a Miller divisor
+
+Let f be any nonzero rational function on E over F_(p⁴), and let
+W_f(X)=∏_(j=0)^(r−1) f(X+jG)^j. On divisor coefficients, write τ for
+pullback by X↦X+G and D=∑_j jτ^j. Over F_r,
+D=−τ(τ−1)^(r−2) in F_r[τ]/(τ^r−1). Each geometric point orbit has length
+r. On one orbit, write its coefficients for div(f) as n_i at P−iG.
+Then D kills these coefficients modulo r exactly when
+∑_i n_i=∑_i i n_i=0 modulo r. These are the value and derivative of
+∑_i n_iτ^i at τ=1. This gives a criterion for div(W_f) to be divisible
+by r on every orbit.
+
+Suppose the criterion holds, and write B=div(W_f)/r. Set S_P=∑_i n_i
+on each orbit with representative P. The coefficient sum of B on
+this orbit is (r−1)S_P/2, so the group sum of B modulo H is the class
+of ((r−1)/2)∑_P [S_P]P. Because div(f) is principal, its group sum is
+zero. The first-moment condition makes the contribution along G on
+every orbit vanish in that sum, hence ∑_P [S_P]P=O. The class of B is
+therefore a point R∈H.
+
+It follows that W_f is a constant times a Miller function f_(r,R) times
+an r-th power. The fully reduced generator ratio
+(W_f(X+G)/W_f(X))^((p⁴−1)/r) is the reduced Tate pairing of R and G.
+Its value is 1. Both inputs are rational over F_p, so a degree-zero
+divisor representing G can be chosen over F_p disjoint from R and O.
+Its Miller evaluation lies in F_p*, which the reduction exponent kills.
+Where the unreduced ratio belongs to the norm-one torus, reduction by
+(p²+1)/r has the same triviality because p²−1 is coprime to r.
+
+The control uses the tangent-line quotient g_(G,G)(−X) with divisor
+−(τ−1)²[O]. Since D(τ−1)=r−∑_j τ^j over the integers, W_f has divisor
+r[O]−r[−G]. On each of the 304 calibrations, the orbit product matched
+the inverse Miller function, up to a constant verified at X and X+G.
+Every fully reduced generator ratio was 1. Thus all functions in this
+weighted construction that pass the divisor criterion lose the generator
+signal on the stated family. Other constructions and other reductions
+are outside this argument.
+
+## Raw product collisions among triples of a fixed sum
+
+Let H=⟨G⟩ have the odd prime order r dividing p²+1, let A be active,
+and fix a target Q in H. Put C₀=[3^-1 mod r]Q, B=A+C₀ and X=−B.
+Translating the plane intersection divisor of a rational line by C₀
+gives a degree-three divisor with group sum Q. Write the line as
+f=a+b x+c y on the affine chart. Its plane intersection divisor is
+div(f)+3[O], including multiplicities at infinity. The corresponding
+normalized marking product is
+
+```text
+∏ᵢ (x(B+Pᵢ)/x(B)) = (f(X+T)/f(X))² = f(X)^(2(p²−1)).
+```
+
+The first equality is Weil reciprocity with the divisor
+2[X+T]−2[X] of x(B+·). The second uses π²X=X+T. The active condition
+makes X a degree-four point, so no rational line vanishes at X.
+
+The evaluation space V=⟨1,x(X),y(X)⟩ over F_p has dimension three in
+F_(p⁴). Every one-dimensional F_(p²)-subspace meets V in at least one
+F_p dimension. There are p²+1 such subspaces and p²+p+1 projective
+F_p points of V, so exactly one F_(p²)-subspace is contained in V.
+The map v↦v^(p²−1) labels these subspaces. Squaring identifies them
+in pairs, giving one product class of size p+2 and all other classes
+of size two. For a line in an ordinary class, its companion g is the
+unique rational projective solution of
+g(X+T) f(X)+g(X) f(X+T)=0. Solving this fixed-size linear system selects
+the companion from coordinates. Factoring its plane cubic intersection
+is a separate step.
+
+Let M be the chord through X and X+T. It is defined over F_(p²).
+It cannot be rational, since it contains a degree-four point of a cubic.
+The center C=M∩πM is rational. Restricting the rational lines through C
+to M puts their values at X on the unique F_(p²)-line in V. These p+1
+lines give the exceptional pencil, and one more line has the opposite
+ratio and the same squared value. The center lies off the elliptic
+curve. Otherwise it would be the third point −2X−T of the chord and
+2X would be rational. Then πX−X would be rational two-torsion, forcing
+π²X=X, contrary to π²X=X+T.
+
+In H, two distinct triples of one equal-sum product class have disjoint
+point support. If they shared a point, canceling it would give distinct
+pairs with equal sums and equal raw products. For pairs centered at a
+mark with x-coordinate c, differential addition gives the squared
+Möbius value ((c w−t)/(c−w))², where w is the x-coordinate of a rational
+offset. The same sign gives the same offset up to sign. Opposite signs
+for finite w,w′ would give (c+t/c)(w+w′)=2(ww′+t). The factor c+t/c is
+outside F_p, so w′=−w and w²=t. Those offsets have order four and do
+not lie in H. An infinite offset under the opposite sign would require
+the other x-coordinate to be (c+t/c)/2, which is outside F_p.
+
+Every row with an unanchored log has one unique to that row within its
+class. Unless a row is fully anchored, linking rows within one class
+leaves the target log free. The result leaves links across classes open.
+
+The [native replay](ulmer_trace/README.md) checked the class sizes and
+the coordinate-selected companions on 32 synthetic calibrations across
+eight fibers. There were 1,596 split pencil divisors, of which 19 lay
+entirely in H, and 13 collision pairs with both triples in H across all
+classes. Neither the pencil nor the colliding classes contained a triple
+entirely in the fixed anchor set {O,G,…,[floor(√r)]G}. The unrestricted
+fixed-sum census had 70 such triples across 21 targets. The census and
+the companion selector leave subgroup splitting and anchor coverage
+as separate costs. No solver timing was measured.
+
+### Companion selection through two prescribed points
+
+To reuse particular factor-base points, require the first line through
+P and its opposite-ratio companion through R. Take rational bases
+(f₀,f₁) and (g₀,g₁) for the two pencils. Write f=s f₀+t f₁. The
+equation g(X+T) f(X)+g(X) f(X+T)=0 is a four-by-two system over F_p
+in the coefficients of g. Its entries are linear in s,t. Thus each
+two-by-two minor is a homogeneous quadratic in s,t. If any minor
+is nonzero, solve that quadratic on the projective line and check
+the other rows. This gives at most two candidate line pairs for
+the prescribed P,R. Split and subgroup checks follow selection.
+
+The ratio labeling is injective on each pencil through a rational
+curve point. Two distinct lines in that pencil with equal ratios
+would span the two-dimensional evaluation space of the exceptional
+pencil through C. This would force the curve point to equal C,
+which lies off the curve. If every minor vanishes identically,
+all p+1 source lines have a unique companion in the other pencil.
+This can occur only when P and R are on the one extra line in the
+exceptional class. Each pencil contains the exceptional pencil's ratio
+from its line through C. Coincidence under ratio negation then forces
+both pencils also to contain the extra line with the opposite ratio.
+
+The selector matched direct pencil enumeration for all 38,624
+ordered subgroup-point pairs over the 32 calibrations. The counts
+were 19,036 with no solution, 110 with one, and 19,478 with two.
+No coincident pencils occurred. There were six distinct opposite-ratio
+pairs with both triples in H, counting each pair once per calibration.
+Only one admitted a prescribed anchor on each line. The replay grades
+splits with a complete toy incidence table and supplies no cost advantage.
+
+### Shared rank across sums and product classes
+
+Give each subgroup factor-base point one log column shared across
+all target sums. For each sum Q, subtract a reference row from
+the other rows for Q. The resulting rows constrain the auxiliary logs
+alone. Reduce the reference row against the combined auxiliary row
+space. Its target is uniquely determined exactly when the residual
+auxiliary coefficients are zero.
+
+On ten synthetic fibers with four active calibrations each, the
+census grouped 1,970,928 eligible triples by coordinate sum and raw
+product. It retained 7,069 rows in 3,209 nontrivial collision classes.
+These rows carried 1,118 target instances. Shared rank determined
+1,052 of them. Using only rows at each target's own sum determined
+13. Every recovered scalar was verified by multiplication on the
+curve. The targets and anchors are selected from an enumerated toy
+subgroup. The census does not model the cost of obtaining the factor
+base or the targets.
+
+Twenty controls per calibration sampled unrestricted fixed-sum triples,
+preserving the observed row count per target, the number of anchored
+entries, and the number of distinct unknown entries in each row.
+The controls averaged 1,051.9 identified target instances and total
+auxiliary rank 1,282.8 across the panel, against rank 1,284 for the
+product-selected rows. The collision construction gives links across
+classes and sums. The matched census leaves an end-to-end advantage
+over ordinary relation selection unestablished.
+
+### Sparse cofactor-projected pencils
+
+Assume #E(F_p)=hr with r prime and gcd(h,r)=1. For a target Q=[k]G,
+apply [h] to every rational point of a split divisor whose sum is Q.
+Each factor lands in H and the projected sum is [k]([h]G). Distinct
+rational points may now share a factor-base column. The target scalar
+stays k when the projected generator is [h]G.
+
+For a known anchor D, list its h lifts D+K for K in ker[h]. Translate
+each lift by −C₀ and join it to the pencil center. Each line already
+contains one known point of the cubic, so dividing the intersection
+cubic by that point's factor leaves a quadratic. A rational split
+produces a row with at least one anchored log after cofactor projection.
+The replay samples the small kernel through [r] applied to random
+rational points. The selector receives the generator and curve order
+as inputs and does not build a complete subgroup table.
+
+Store the remaining log variables up to sign, with their signs in the
+rows. Each row has at most two unknown occurrences. Along a spanning
+tree of the resulting graph, each variable is a signed component
+root plus an affine expression in k. Closing edges and one-variable
+rows then give constraints in that root and k. Eliminating the root
+decides whether a connected component determines k. The replay
+cross-checks these decisions by a separate modular elimination and
+verifies recovered scalars by multiplication on the curve.
+
+For consecutive anchors 0,±1,…,±m, this graph also bounds the scalar
+certificates. If a solving component contains at most L variables,
+tree expressions have integer target coefficients of magnitude at most
+L−1 and constants of magnitude at most m(L−1). A closing or
+one-variable row consequently has a root coefficient of magnitude at
+most 2, target coefficient at most 2L−1, and constant at most
+m(2L+1). Eliminating the root between two such rows gives a certificate
+bk+c=0 modulo r with 0<|b|≤8L−4, |c|≤4m(2L+1), and b nonzero modulo r.
+A fully anchored row also satisfies the bound with L=1. Thus components
+of bounded size L can recover at most O(mL²) scalar values from the
+consecutive-anchor interval, independent of how the geometric pencil
+chooses its edges. This argument does not apply to the same number of
+anchors spread across the scalar group.
+
+The [native replay](ulmer_trace/README.md) uses consecutive anchors on
+fourteen toy fibers and additionally uses spread anchors on the four
+largest. An ordinary random external center gets the same anchor lifts
+and target inputs. The surface and ordinary arms both split the two
+residual factors and solve the same signed log system. The baseline
+builds a reusable baby-step table and checks the same targets.
+
+Across 704 target and anchor-budget instances, the surface pencil
+recovered 217 scalars and the ordinary pencil 225. Each solved 131
+instances using multiple rows without a fully anchored row. On the
+four largest fibers and 96 common targets, the square-root-sized
+anchor collection improved from 3 to 17 recoveries for the surface
+pencil when spread across the scalar group. The ordinary control
+improved from 7 to 22. Both short anchor collections recovered zero
+targets on those fibers. In the larger spread-anchor run the surface
+pencil used 228,590 query group additions. Baby-step giant-step used
+2,291 and solved all 96. The counters exclude separate field-operation
+costs and are independent of the replay's grading work.
+
+### Active pencils have symmetric cubic monodromy
+
+Work over F_p with p>3. For the active point X and rational center C
+above, let λ:E→P¹ be projection from C. The chord through X and X+T
+is a line in the pencil over F_(p²). Frobenius squared swaps its two
+distinct degree-two intersection points and fixes the third. Neither
+of the swapped points can be tangent to this chord, since conjugacy
+would make both tangent and give intersection degree at least four.
+The chord gives an unramified transposition in the cubic incidence
+cover over F_(p²).
+
+The geometric monodromy is a transitive subgroup of S₃, hence either
+cyclic of order three or S₃. In the cyclic case the splitting field
+could enlarge its constants by at most degree two. After extending
+constants to F_(p²), only the cyclic group would act on the roots of
+an unramified fiber. The chord transposition excludes this case.
+The active projection therefore has geometric and arithmetic group S₃.
+
+Let s be the number of geometric simple branch values and v the number
+with a triple point. Riemann–Hurwitz on E gives s+2v=6. Since the
+geometric group is S₃, the quadratic sign quotient is nontrivial and
+must ramify over P¹, so s is 2, 4 or 6. The degree-six Galois closure
+Y is geometrically connected. Riemann–Hurwitz gives
+2g(Y)−2=−12+3s+4v=s, so g(Y)=1+s/2.
+
+If S counts unramified rational lines with three rational points, each
+contributes six rational points to Y. The other unramified lines
+contribute zero. The ramified contribution is bounded by 3s+2v.
+Hasse–Weil gives
+
+```text
+p+1 − (2+s)√p − (3s+2v) ≤ 6S ≤ p+1 + (2+s)√p.
+```
+
+In particular 3S of the rational curve points lie on unramified split
+lines. Their proportion is 1/2+O(p^(-1/2)), uniformly over active
+calibrations. This counts distinct intersections and excludes the
+bounded set of rational points on ramified lines.
+
+### Restricting the incidence to a subgroup coset
+
+Let H have order r and index h in E(F_p). The map π−1 factors as
+E → E/H → E. Its second map ψ has degree h and is étale. On rational
+points ψ has image H with h preimages per point. Indeed, if R maps
+to a rational point of E/H, then πR−R lies in H. Conversely for a
+point of H one can choose a preimage under π−1 and its image in
+E/H is rational.
+
+The projection Y→E is a double cover. It is ramified at the simple
+point above each transposition branch value, for s geometric branch
+points in total. Pull back along ψ translated by a rational coset
+representative D. The result remains geometrically connected because
+étale pullback preserves these branch points. Its genus is 1+sh/2.
+Comparing its rational point count with #E(F_p) bounds the sum over
+D+H of the double cover's rational fiber size minus one by
+(s+4/h)√p in absolute value. Deleting the points over branch values of
+λ removes at most 2s+v inputs. Thus if U(D+H) counts coset points on
+unramified split lines, then
+
+```text
+|U(D+H) − r/2| ≤ (s/2+2/h)√p + 2s+v.
+```
+
+For bounded h this gives asymptotically half split incidence on every
+large-subgroup coset. The small cofactor lift sets used to choose
+individual anchored lines are cosets of ker[h], which this uniform
+estimate does not cover.
+
+The native replay evaluates the sextic discriminant of the plane cubic
+on each line of the pencil. It checks the quadratic-field transposition,
+branch multiplicities, the rational root counts and both incidence
+bounds. Six j=0 controls project along horizontal lines. Their cubic
+in the x-coordinate becomes x'³ plus a constant, so the order-three
+automorphism acts within fibers. On these controls the known cyclic
+projection has no transpositions. Active centers on the same curves
+still satisfy the S₃ test.
+
+Across 80 active calibrations and 80 ordinary matched centers, each
+arm had 77 projections with six simple branch values and three with
+four simple values and one triple point. The six cyclic controls had
+three triple points and zero simple branch values. On the four largest
+toy fibers, active centers put 160,596 of 322,432 rational point
+instances on unramified split lines, or 49.81%. Ordinary centers put
+160,545 on such lines, or 49.79%. The active arm had 140 fully split
+cofactor lift sets out of 40,304, compared with 156 in the ordinary
+arm. The within-lift split-pair counts were 279,440 and 279,950.
+Within-calibration permutations with the same split incidence give
+aggregate expectations of 279,973.8 and 279,789.5, respectively.
+These counts describe the fixed panel. The uniform subgroup bound
+gives no bound on the small lift sets selected by a particular anchor.
+
+An end-to-end advantage over the generic square-root baseline remains
+open. The current sparse construction needs a higher yield of independent
+target constraints at much lower total cost.

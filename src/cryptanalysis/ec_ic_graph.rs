@@ -247,7 +247,7 @@ impl Fp {
         }
         let z = self.to_mont(z);
         let mut c = self.pow(z, q);
-        let mut x = self.pow(a, (q + 1) / 2);
+        let mut x = self.pow(a, q.div_ceil(2));
         let mut t = self.pow(a, q);
         let mut m = s;
         while t != self.one() {
@@ -397,7 +397,7 @@ impl Curve64 {
                     (Some(_), None) => None,
                 };
             }
-            base = base.and_then(|b| Some(self.double(b)));
+            base = base.map(|b| self.double(b));
             e >>= 1;
         }
         acc
@@ -451,10 +451,7 @@ impl Curve64 {
         let r = fp.double(fp.sub(s2, p.y));
         let v = fp.mul(p.x, i);
         let x3 = fp.sub(fp.sub(fp.mul(r, r), j), fp.double(v));
-        let y3 = fp.sub(
-            fp.mul(r, fp.sub(v, x3)),
-            fp.double(fp.mul(p.y, j)),
-        );
+        let y3 = fp.sub(fp.mul(r, fp.sub(v, x3)), fp.double(fp.mul(p.y, j)));
         let z3 = fp.sub(fp.sub(fp.mul(fp.add(p.z, h), fp.add(p.z, h)), z1z1), hh);
         Some(Jac {
             x: x3,
@@ -519,7 +516,7 @@ pub fn is_prime_u64(n: u64) -> bool {
         if n == small {
             return true;
         }
-        if n % small == 0 {
+        if n.is_multiple_of(small) {
             return false;
         }
     }
@@ -720,31 +717,37 @@ pub fn build_pair_graph(curve: &Curve64, fb: &[Affine]) -> PairGraph {
     // of the build wall.  Entries are exactly b*(b+1)/2.
     let entries = b.saturating_mul(b + 1) / 2;
     let mut graph = PairGraph {
-        table: FxMap::with_capacity_and_hasher(
-            entries,
-            BuildHasherDefault::<FxHasher>::default(),
-        ),
+        table: FxMap::with_capacity_and_hasher(entries, BuildHasherDefault::<FxHasher>::default()),
         entries: 0,
         collapsed: 0,
     };
 
     let flush = |num: &mut Vec<u64>,
-                     den: &mut Vec<u64>,
-                     owners: &mut Vec<(u32, u32, bool)>,
-                     graph: &mut PairGraph| {
+                 den: &mut Vec<u64>,
+                 owners: &mut Vec<(u32, u32, bool)>,
+                 graph: &mut PairGraph| {
         fp.batch_inv(den);
         for ((n, d), (i, j, is_double)) in num.iter().zip(den.iter()).zip(owners.iter()) {
             let lambda = fp.mul(*n, *d);
             let (x3, y3) = if *is_double {
-                let x3 = fp.sub(fp.sub(fp.mul(lambda, lambda), fb[*i as usize].x), fb[*i as usize].x);
-                let y3 = fp.sub(fp.mul(lambda, fp.sub(fb[*i as usize].x, x3)), fb[*i as usize].y);
+                let x3 = fp.sub(
+                    fp.sub(fp.mul(lambda, lambda), fb[*i as usize].x),
+                    fb[*i as usize].x,
+                );
+                let y3 = fp.sub(
+                    fp.mul(lambda, fp.sub(fb[*i as usize].x, x3)),
+                    fb[*i as usize].y,
+                );
                 (x3, y3)
             } else {
                 let x3 = fp.sub(
                     fp.sub(fp.mul(lambda, lambda), fb[*i as usize].x),
                     fb[*j as usize].x,
                 );
-                let y3 = fp.sub(fp.mul(lambda, fp.sub(fb[*i as usize].x, x3)), fb[*i as usize].y);
+                let y3 = fp.sub(
+                    fp.mul(lambda, fp.sub(fb[*i as usize].x, x3)),
+                    fb[*i as usize].y,
+                );
                 (x3, y3)
             };
             let key = fp.from_mont(x3);
@@ -954,9 +957,7 @@ pub fn collect_relations(
     let mut since: Vec<u64> = Vec::with_capacity(WALKS);
     let mut termv: Vec<bool> = Vec::with_capacity(WALKS);
     for _ in 0..WALKS {
-        let Some((r, a, b)) = restart(&mut stats) else {
-            return None;
-        };
+        let (r, a, b) = restart(&mut stats)?;
         cw.push(r);
         aw.push(a);
         bw.push(b);
@@ -1103,7 +1104,11 @@ pub fn pollard_rho_u64_counted(
         match branch {
             0 => Some((curve.add(r, g)?, (alpha + 1) % curve.n, beta)),
             1 => Some((curve.add(r, q)?, alpha, (beta + 1) % curve.n)),
-            _ => Some((curve.add(r, gq)?, (alpha + 1) % curve.n, (beta + 1) % curve.n)),
+            _ => Some((
+                curve.add(r, gq)?,
+                (alpha + 1) % curve.n,
+                (beta + 1) % curve.n,
+            )),
         }
     };
     let mut r1 = g;
@@ -1157,21 +1162,17 @@ pub struct RhoReport {
 pub fn pollard_rho_u64_jac(curve: &Curve64, g: Affine, q: Affine, max_steps: u64) -> RhoReport {
     let started = Instant::now();
     let Some(gq) = curve.add(g, q) else {
-        return RhoReport { d: None, iterations: 0, wall_ms: 0.0 };
+        return RhoReport {
+            d: None,
+            iterations: 0,
+            wall_ms: 0.0,
+        };
     };
     let step = |r: Jac, alpha: u64, beta: u64| -> Option<(Jac, u64, u64)> {
         let branch = curve.fp.from_mont(r.x) % 3;
         match branch {
-            0 => Some((
-                curve.jac_add_affine(r, g)?,
-                (alpha + 1) % curve.n,
-                beta,
-            )),
-            1 => Some((
-                curve.jac_add_affine(r, q)?,
-                alpha,
-                (beta + 1) % curve.n,
-            )),
+            0 => Some((curve.jac_add_affine(r, g)?, (alpha + 1) % curve.n, beta)),
+            1 => Some((curve.jac_add_affine(r, q)?, alpha, (beta + 1) % curve.n)),
             _ => Some((
                 curve.jac_add_affine(r, gq)?,
                 (alpha + 1) % curve.n,
@@ -1187,14 +1188,22 @@ pub fn pollard_rho_u64_jac(curve: &Curve64, g: Affine, q: Affine, max_steps: u64
     while iterations < max_steps {
         iterations += 1;
         let Some((n1, na1, nb1)) = step(r1, a1, b1) else {
-            return RhoReport { d: None, iterations, wall_ms: started.elapsed().as_secs_f64() * 1e3 };
+            return RhoReport {
+                d: None,
+                iterations,
+                wall_ms: started.elapsed().as_secs_f64() * 1e3,
+            };
         };
         r1 = n1;
         a1 = na1;
         b1 = nb1;
         for _ in 0..2 {
             let Some((n2, na2, nb2)) = step(r2, a2, b2) else {
-                return RhoReport { d: None, iterations, wall_ms: started.elapsed().as_secs_f64() * 1e3 };
+                return RhoReport {
+                    d: None,
+                    iterations,
+                    wall_ms: started.elapsed().as_secs_f64() * 1e3,
+                };
             };
             r2 = n2;
             a2 = na2;
@@ -1206,7 +1215,9 @@ pub fn pollard_rho_u64_jac(curve: &Curve64, g: Affine, q: Affine, max_steps: u64
             if den == 0 {
                 continue;
             }
-            let Some(den_inv) = mod_inv_u64(den, curve.n) else { continue };
+            let Some(den_inv) = mod_inv_u64(den, curve.n) else {
+                continue;
+            };
             let d = mulmod_u64(num, den_inv, curve.n);
             return RhoReport {
                 d: Some(d),
@@ -1215,7 +1226,11 @@ pub fn pollard_rho_u64_jac(curve: &Curve64, g: Affine, q: Affine, max_steps: u64
             };
         }
     }
-    RhoReport { d: None, iterations, wall_ms: started.elapsed().as_secs_f64() * 1e3 }
+    RhoReport {
+        d: None,
+        iterations,
+        wall_ms: started.elapsed().as_secs_f64() * 1e3,
+    }
 }
 
 /// Tuned control arm: Brent cycle detection over an 8-point r-adding walk
@@ -1241,19 +1256,31 @@ pub fn pollard_rho_brent_seeded(
     let mut steps: Vec<(u64, u64, Affine)> = Vec::with_capacity(16);
     let mut seed = walk_seed;
     let mut rnd = || {
-        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        seed = seed
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
         seed >> 33
     };
     for _ in 0..16 {
         let da = (rnd() % 64) + 1;
         let db = (rnd() % 64) + 1;
-        let Some(ag) = curve.scalar_mul(da, g) else { continue };
-        let Some(bq) = curve.scalar_mul(db, q) else { continue };
-        let Some(pt) = curve.add(ag, bq) else { continue };
+        let Some(ag) = curve.scalar_mul(da, g) else {
+            continue;
+        };
+        let Some(bq) = curve.scalar_mul(db, q) else {
+            continue;
+        };
+        let Some(pt) = curve.add(ag, bq) else {
+            continue;
+        };
         steps.push((da, db, pt));
     }
     if steps.len() < 4 {
-        return RhoReport { d: None, iterations: 0, wall_ms: 0.0 };
+        return RhoReport {
+            d: None,
+            iterations: 0,
+            wall_ms: 0.0,
+        };
     }
 
     #[inline]
@@ -1272,7 +1299,11 @@ pub fn pollard_rho_brent_seeded(
     let mut lam = 1u64;
     let mut tort = (g, 1u64, 0u64);
     let Some(mut hare) = f(g, 1, 0) else {
-        return RhoReport { d: None, iterations: 0, wall_ms: 0.0 };
+        return RhoReport {
+            d: None,
+            iterations: 0,
+            wall_ms: 0.0,
+        };
     };
     let mut iterations = 0u64;
     while (tort.0.x != hare.0.x || tort.0.y != hare.0.y) && iterations < max_steps {
@@ -1283,7 +1314,11 @@ pub fn pollard_rho_brent_seeded(
             lam = 0;
         }
         let Some(next) = f(hare.0, hare.1, hare.2) else {
-            return RhoReport { d: None, iterations, wall_ms: started.elapsed().as_secs_f64() * 1e3 };
+            return RhoReport {
+                d: None,
+                iterations,
+                wall_ms: started.elapsed().as_secs_f64() * 1e3,
+            };
         };
         hare = next;
         lam += 1;
@@ -1302,7 +1337,11 @@ pub fn pollard_rho_brent_seeded(
             }
         }
     }
-    RhoReport { d: None, iterations, wall_ms: started.elapsed().as_secs_f64() * 1e3 }
+    RhoReport {
+        d: None,
+        iterations,
+        wall_ms: started.elapsed().as_secs_f64() * 1e3,
+    }
 }
 
 fn mod_inv_u64(a: u64, m: u64) -> Option<u64> {
@@ -1478,12 +1517,580 @@ pub fn graph_ic_dlp(
     report.fb_logs_verified = good;
 
     let t3 = Instant::now();
-    let ok = d != 0
-        && d < curve.n
-        && curve
-            .scalar_mul(d, g)
-            .map(|pt| pt == q)
-            .unwrap_or(false);
+    let ok = d != 0 && d < curve.n && curve.scalar_mul(d, g).map(|pt| pt == q).unwrap_or(false);
+    stage.verify = t3.elapsed().as_secs_f64() * 1e3;
+
+    report.stage_ms = stage;
+    report.stage_ms.total = overall.elapsed().as_secs_f64() * 1e3;
+    report.recovered_d = d.to_string();
+    report.verified_dg_eq_q = ok;
+    if !ok {
+        report.failed = Some("recovered scalar does not satisfy [d]G = Q".into());
+    }
+    report
+}
+
+// ── triple-sum lookup (3-decomposition relation regime) ───────────────
+//
+// Study `crypto-prime-3sum-graph-20261208` (PROTOCOL.md in
+// `research/prime_3sum_graph_ic_20261208/`, PR #7385): the boundary
+// ledger's named next decomposition regime for this engine — replace the
+// pair-sum graph (B(B+1)/2 entries, hit density ~B^2/2p) with a dense
+// triple-sum lookup table (C(B+2,3) entries, hit density ~B^3/6p).  Same
+// walk sampler, same seeds, same echelon and verification as the 2-sum
+// arm; the only changed component is the relation table and the arity of
+// the relation row (three factor-base summands instead of two).
+
+/// Study master seed: SHA-256 of UTF-8
+/// `isogeny-labs/crypto/prime-3sum-graph/2026-12-08/v1` (PROTOCOL.md §4).
+pub fn prime3sum_master_seed() -> [u8; 32] {
+    use sha2::{Digest, Sha256};
+    let d = Sha256::digest(b"isogeny-labs/crypto/prime-3sum-graph/2026-12-08/v1");
+    let mut m = [0u8; 32];
+    m.copy_from_slice(&d);
+    m
+}
+
+/// Fixture seed for one (rung, replicate) cell: unsigned big-endian first
+/// eight bytes of SHA-256 of `prime-3sum/fixture/v1`, one 0x00 byte, the 32
+/// raw master bytes, `p` as u64 big-endian, `rung` as u8, `rep` as u8
+/// (PROTOCOL.md §4; the derivation mirrors the point-index fresh-panel
+/// pattern in `docs/experiment-seeds.md`).
+pub fn prime3sum_fixture_seed(master: &[u8; 32], p: u64, rung: u8, rep: u8) -> u64 {
+    use sha2::{Digest, Sha256};
+    let mut h = Sha256::new();
+    h.update(b"prime-3sum/fixture/v1");
+    h.update([0u8]);
+    h.update(master);
+    h.update(p.to_be_bytes());
+    h.update([rung]);
+    h.update([rep]);
+    let d = h.finalize();
+    let mut out = [0u8; 8];
+    out.copy_from_slice(&d[..8]);
+    u64::from_be_bytes(out)
+}
+
+/// Sentinel marking a degenerate (undefined / point-at-infinity) pair sum.
+/// Canonical x values are < p < 2^63, so this can never collide with a key.
+const DEGENERATE: u64 = u64::MAX;
+
+/// Precomputed `P_i + P_j + P_k` table (i <= j <= k): canonical x-coordinate
+/// -> (i, j, k, y).  The 3-decomposition analogue of [`PairGraph`]: a sampled
+/// point R is a relation iff `x(R)` is a key, one lookup, `O(1)` per trial.
+#[derive(Clone, Debug)]
+pub struct TripleGraph {
+    pub table: FxMap<u64, (u32, u32, u32, u64)>,
+    /// Non-degenerate triples computed (insert attempts).
+    pub entries: usize,
+    /// Keys already present when inserted (duplicate sums).
+    pub collapsed: usize,
+    /// Triples skipped: pair-sum degenerate, `S = -P_k`, or 2-torsion doubling.
+    pub degenerate: usize,
+}
+
+#[allow(clippy::type_complexity)]
+pub fn build_triple_graph(curve: &Curve64, fb: &[Affine]) -> TripleGraph {
+    let fp = &curve.fp;
+    let b = fb.len();
+    let entries = (b as u128 * (b as u128 + 1) * (b as u128 + 2) / 6) as usize;
+    let mut graph = TripleGraph {
+        table: FxMap::with_capacity_and_hasher(entries, BuildHasherDefault::<FxHasher>::default()),
+        entries: 0,
+        collapsed: 0,
+        degenerate: 0,
+    };
+
+    // ── stage 1: pair sums S_ij = P_i + P_j (i <= j; i == j doubles) ──
+    let npairs = b * (b + 1) / 2;
+    let mut pair_x = vec![0u64; npairs];
+    let mut pair_y = vec![0u64; npairs];
+    let per_chunk = 1usize << 16;
+    let mut num: Vec<u64> = Vec::with_capacity(per_chunk);
+    let mut den: Vec<u64> = Vec::with_capacity(per_chunk);
+    // (slot, i, j, is_double)
+    let mut owners: Vec<(usize, usize, usize, bool)> = Vec::with_capacity(per_chunk);
+    let slot_of = |i: usize, j: usize| -> usize { i * b - i * (i - 1) / 2 + (j - i) };
+
+    let flush_pairs = |num: &mut Vec<u64>,
+                       den: &mut Vec<u64>,
+                       owners: &mut Vec<(usize, usize, usize, bool)>,
+                       pair_x: &mut Vec<u64>,
+                       pair_y: &mut Vec<u64>| {
+        fp.batch_inv(den);
+        for ((n, d), (slot, i, j, is_double)) in num.iter().zip(den.iter()).zip(owners.iter()) {
+            if *d == 0 {
+                // 2-torsion doubling: undefined; mark the slot degenerate.
+                // (Not counted here: `degenerate` counts skipped triples, and
+                // stage 2 counts each use of a degenerate slot.)
+                pair_x[*slot] = DEGENERATE;
+                continue;
+            }
+            let lambda = fp.mul(*n, *d);
+            let (x3, y3) = if *is_double {
+                let x3 = fp.sub(fp.sub(fp.mul(lambda, lambda), fb[*i].x), fb[*i].x);
+                let y3 = fp.sub(fp.mul(lambda, fp.sub(fb[*i].x, x3)), fb[*i].y);
+                (x3, y3)
+            } else {
+                let x3 = fp.sub(fp.sub(fp.mul(lambda, lambda), fb[*i].x), fb[*j].x);
+                let y3 = fp.sub(fp.mul(lambda, fp.sub(fb[*i].x, x3)), fb[*i].y);
+                (x3, y3)
+            };
+            pair_x[*slot] = x3;
+            pair_y[*slot] = y3;
+        }
+        num.clear();
+        den.clear();
+        owners.clear();
+    };
+
+    for i in 0..b {
+        let pi = fb[i];
+        {
+            // doubling 2P_i: slope numerator 3x^2 + a, denominator 2y
+            let x2 = fp.mul(pi.x, pi.x);
+            num.push(fp.add(fp.add(fp.double(x2), x2), curve.a));
+            den.push(fp.double(pi.y));
+            owners.push((slot_of(i, i), i, i, true));
+            if num.len() == per_chunk {
+                flush_pairs(&mut num, &mut den, &mut owners, &mut pair_x, &mut pair_y);
+            }
+        }
+        for j in (i + 1)..b {
+            let pj = fb[j];
+            num.push(fp.sub(pj.y, pi.y));
+            den.push(fp.sub(pj.x, pi.x));
+            owners.push((slot_of(i, j), i, j, false));
+            if num.len() == per_chunk {
+                flush_pairs(&mut num, &mut den, &mut owners, &mut pair_x, &mut pair_y);
+            }
+        }
+    }
+    if !num.is_empty() {
+        flush_pairs(&mut num, &mut den, &mut owners, &mut pair_x, &mut pair_y);
+    }
+
+    // ── stage 2: triples S_ij + P_k, enumerated i <= j <= k ──────────
+    // (0,1) = add S to P_k; (1,0) = double S; (2,) = degenerate (skipped).
+    let mut num2: Vec<u64> = Vec::with_capacity(per_chunk);
+    let mut den2: Vec<u64> = Vec::with_capacity(per_chunk);
+    let mut owners2: Vec<(usize, usize, usize, u8)> = Vec::with_capacity(per_chunk);
+    let mut xs2: Vec<u64> = Vec::with_capacity(per_chunk);
+    let mut ys2: Vec<u64> = Vec::with_capacity(per_chunk);
+
+    let flush_triples = |num2: &mut Vec<u64>,
+                         den2: &mut Vec<u64>,
+                         owners2: &mut Vec<(usize, usize, usize, u8)>,
+                         xs2: &mut Vec<u64>,
+                         ys2: &mut Vec<u64>,
+                         graph: &mut TripleGraph| {
+        fp.batch_inv(den2);
+        for (((n, d), (i, j, k, kind)), (xs, ys)) in num2
+            .iter()
+            .zip(den2.iter())
+            .zip(owners2.iter())
+            .zip(xs2.iter().zip(ys2.iter()))
+        {
+            if *d == 0 {
+                graph.degenerate += 1;
+                continue;
+            }
+            let lambda = fp.mul(*n, *d);
+            let (x3, y3) = if *kind == 1 {
+                // double S
+                let x3 = fp.sub(fp.mul(lambda, lambda), fp.double(*xs));
+                let y3 = fp.sub(fp.mul(lambda, fp.sub(*xs, x3)), *ys);
+                (x3, y3)
+            } else {
+                // S + P_k
+                let xk = fb[*k].x;
+                let x3 = fp.sub(fp.sub(fp.mul(lambda, lambda), *xs), xk);
+                let y3 = fp.sub(fp.mul(lambda, fp.sub(*xs, x3)), *ys);
+                (x3, y3)
+            };
+            let key = fp.from_mont(x3);
+            let yk = fp.from_mont(y3);
+            graph.entries += 1;
+            if graph
+                .table
+                .insert(key, (*i as u32, *j as u32, *k as u32, yk))
+                .is_some()
+            {
+                graph.collapsed += 1;
+            }
+        }
+        num2.clear();
+        den2.clear();
+        owners2.clear();
+        xs2.clear();
+        ys2.clear();
+    };
+
+    for k in 0..b {
+        let pk = fb[k];
+        for i in 0..=k {
+            for j in i..=k {
+                let slot = slot_of(i, j);
+                let sx = pair_x[slot];
+                if sx == DEGENERATE {
+                    graph.degenerate += 1;
+                    continue;
+                }
+                let sy = pair_y[slot];
+                let dx = fp.sub(pk.x, sx);
+                if dx != 0 {
+                    num2.push(fp.sub(pk.y, sy));
+                    den2.push(dx);
+                    owners2.push((i, j, k, 0));
+                    xs2.push(sx);
+                    ys2.push(sy);
+                } else if sy == pk.y {
+                    // S == P_k: triple is 2S; doubling of S
+                    let x2 = fp.mul(sx, sx);
+                    num2.push(fp.add(fp.add(fp.double(x2), x2), curve.a));
+                    den2.push(fp.double(sy));
+                    owners2.push((i, j, k, 1));
+                    xs2.push(sx);
+                    ys2.push(sy);
+                } else {
+                    // S == -P_k: the triple sums to infinity; no affine key.
+                    graph.degenerate += 1;
+                }
+                if num2.len() == per_chunk {
+                    flush_triples(
+                        &mut num2,
+                        &mut den2,
+                        &mut owners2,
+                        &mut xs2,
+                        &mut ys2,
+                        &mut graph,
+                    );
+                }
+            }
+        }
+        if !num2.is_empty() {
+            flush_triples(
+                &mut num2,
+                &mut den2,
+                &mut owners2,
+                &mut xs2,
+                &mut ys2,
+                &mut graph,
+            );
+        }
+    }
+    graph
+}
+
+/// Stream relations from the triple-sum table into an echelon basis.
+/// Mirrors [`collect_relations`] exactly — same walk sampler, same seeds,
+/// same restarts — so the two arms consume the identical input stream; only
+/// the table and the relation arity (three summands) differ.  A hit
+/// `x(R) = x(P_i + P_j + P_k)` gives the row
+/// `s(u_i + u_j + u_k) - b d = a` with `s` recovered from the y-coordinate.
+#[allow(clippy::too_many_arguments)]
+pub fn collect_relations_3sum(
+    curve: &Curve64,
+    g: Affine,
+    q: Affine,
+    _fb: &[Affine],
+    graph: &TripleGraph,
+    fexp: &Fp,
+    need_cols: usize,
+    max_trials: u64,
+    seed: u64,
+    restart_every: u64,
+) -> Option<(Echelon, CollectStats)> {
+    let fp = &curve.fp;
+    let started = Instant::now();
+    let mut stats = CollectStats::default();
+    let mut basis = Echelon::new(need_cols);
+
+    let mut state = seed ^ 0x9e37_79b9_7f4a_7c15;
+    let mut next_u64 = || {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        state
+    };
+
+    const BLOCK: usize = 1024;
+
+    let mut restart = |stats: &mut CollectStats| -> Option<(Jac, u64, u64)> {
+        for _ in 0..8 {
+            let alpha = (next_u64() % (curve.n - 1)) + 1;
+            let beta = next_u64() % curve.n;
+            let ag = curve.scalar_mul(alpha, g)?;
+            let bq = curve.scalar_mul(beta, q)?;
+            let Some(r) = curve.add(ag, bq) else { continue };
+            stats.restarts += 1;
+            return Some((curve.jac_from_affine(r), alpha, beta));
+        }
+        None
+    };
+
+    const WALKS: usize = 2;
+    let mut cw: Vec<Jac> = Vec::with_capacity(WALKS);
+    let mut aw: Vec<u64> = Vec::with_capacity(WALKS);
+    let mut bw: Vec<u64> = Vec::with_capacity(WALKS);
+    let mut since: Vec<u64> = Vec::with_capacity(WALKS);
+    let mut termv: Vec<bool> = Vec::with_capacity(WALKS);
+    for _ in 0..WALKS {
+        let (r, a, b) = restart(&mut stats)?;
+        cw.push(r);
+        aw.push(a);
+        bw.push(b);
+        since.push(0);
+        termv.push(false);
+    }
+
+    let mut pts: Vec<Jac> = Vec::with_capacity(BLOCK);
+    let mut alphas: Vec<u64> = Vec::with_capacity(BLOCK);
+    let mut zs: Vec<u64> = Vec::with_capacity(BLOCK);
+
+    while basis.rank() < need_cols && stats.trials < max_trials {
+        pts.clear();
+        alphas.clear();
+        let take = (max_trials - stats.trials).min(BLOCK as u64) as usize;
+        let per = take.div_ceil(WALKS).max(1);
+        let mut produced = 0usize;
+        'gen: for _step in 0..per {
+            for w in 0..WALKS {
+                if produced >= take {
+                    break 'gen;
+                }
+                pts.push(cw[w]);
+                alphas.push(aw[w]);
+                produced += 1;
+                match curve.jac_add_affine(cw[w], g) {
+                    Some(next) => {
+                        cw[w] = next;
+                        aw[w] = if aw[w] + 1 == curve.n { 0 } else { aw[w] + 1 };
+                    }
+                    None => termv[w] = true,
+                }
+            }
+        }
+        stats.trials += produced as u64;
+        for w in 0..WALKS {
+            since[w] += produced as u64 / WALKS as u64;
+        }
+
+        zs.clear();
+        zs.extend(pts.iter().map(|p| p.z));
+        fp.batch_inv(&mut zs);
+
+        for (k, p) in pts.iter().enumerate() {
+            let zi = zs[k];
+            let zi2 = fp.mul(zi, zi);
+            let xa = fp.mul(p.x, zi2);
+            let x_canon = fp.from_mont(xa);
+            let Some(&(i, j, kk, y3)) = graph.table.get(&x_canon) else {
+                continue;
+            };
+            stats.hits += 1;
+            let ya = fp.mul(p.y, fp.mul(zi2, zi));
+            let s: i64 = if fp.from_mont(ya) == y3 { 1 } else { -1 };
+            // group-level self-check of the hit: the witness must sum in E
+            let sum = curve
+                .add(_fb[i as usize], _fb[j as usize])
+                .and_then(|s| curve.add(s, _fb[kk as usize]));
+            let consistent = match sum {
+                Some(sp) => {
+                    if s == 1 {
+                        sp.x == xa && sp.y == ya
+                    } else {
+                        sp.x == xa && sp.y == fp.neg(ya)
+                    }
+                }
+                None => false,
+            };
+            if !consistent {
+                stats.sign_mismatches += 1;
+            }
+
+            let mut coeffs = vec![0u64; need_cols + 1];
+            let si = fexp.to_mont((s.rem_euclid(fexp.p as i64)) as u64);
+            coeffs[i as usize] = fexp.add(coeffs[i as usize], si);
+            coeffs[j as usize] = fexp.add(coeffs[j as usize], si);
+            coeffs[kk as usize] = fexp.add(coeffs[kk as usize], si);
+            coeffs[need_cols - 1] = fexp.neg(fexp.to_mont(bw[k % WALKS] % fexp.p));
+            coeffs[need_cols] = fexp.to_mont(alphas[k] % fexp.p);
+
+            let t_push = Instant::now();
+            let grew = basis.push(fexp, &coeffs);
+            stats.elimination_ms += t_push.elapsed().as_secs_f64() * 1e3;
+            if grew {
+                stats.independent_rows += 1;
+            } else {
+                stats.dependent_rows += 1;
+            }
+        }
+
+        for w in 0..WALKS {
+            if termv[w] || since[w] >= restart_every {
+                if let Some((nr, na, nb)) = restart(&mut stats) {
+                    cw[w] = nr;
+                    aw[w] = na;
+                    bw[w] = nb;
+                    since[w] = 0;
+                    termv[w] = false;
+                } else {
+                    termv[w] = true;
+                }
+            }
+        }
+    }
+
+    stats.relation_wall_ms = started.elapsed().as_secs_f64() * 1e3;
+    stats.sampling_ms = stats.relation_wall_ms - stats.elimination_ms;
+    stats.trials_per_relation = if stats.independent_rows > 0 {
+        stats.trials as f64 / stats.independent_rows as f64
+    } else {
+        f64::INFINITY
+    };
+    if basis.rank() == need_cols {
+        Some((basis, stats))
+    } else {
+        None
+    }
+}
+
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct StageMs3 {
+    pub factor_base: f64,
+    pub triple_graph: f64,
+    pub relations: f64,
+    pub linear_algebra: f64,
+    pub verify: f64,
+    pub total: f64,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct GraphIc3Report {
+    pub p_bits: u32,
+    pub p: String,
+    pub n: String,
+    pub a_preset: String,
+    pub b: String,
+    pub generator_x: String,
+    pub fb_size: usize,
+    pub fb_scanned_x: u64,
+    pub triple_entries: usize,
+    pub triple_collapsed: usize,
+    pub triple_degenerate: usize,
+    pub stage_ms: StageMs3,
+    pub stats: CollectStats,
+    pub rank: usize,
+    pub unknowns: usize,
+    pub recovered_d: String,
+    pub verified_dg_eq_q: bool,
+    pub fb_logs_checked: usize,
+    pub fb_logs_verified: usize,
+    pub failed: Option<String>,
+}
+
+/// Full index-calculus DLP in the 3-sum regime: factor base, triple-sum
+/// lookup table, relations, GF(p) elimination, in-process verification.
+/// Mirrors [`graph_ic_dlp`] phase for phase.
+pub fn graph_ic_3sum_dlp(
+    curve: &Curve64,
+    g: Affine,
+    q: Affine,
+    opts: &GraphIcOptions,
+    a_preset: &str,
+) -> GraphIc3Report {
+    let overall = Instant::now();
+    let fp = &curve.fp;
+    let mut stage = StageMs3::default();
+
+    let t0 = Instant::now();
+    let fb = build_factor_base(curve, opts.fb_size);
+    stage.factor_base = t0.elapsed().as_secs_f64() * 1e3;
+
+    let t1 = Instant::now();
+    let graph = build_triple_graph(curve, &fb.points);
+    stage.triple_graph = t1.elapsed().as_secs_f64() * 1e3;
+
+    let unknowns = fb.points.len() + 1; // B logs + the target scalar d
+    let fexp = Fp::new(curve.n);
+    let collected = collect_relations_3sum(
+        curve,
+        g,
+        q,
+        &fb.points,
+        &graph,
+        &fexp,
+        unknowns,
+        opts.max_trials,
+        opts.seed,
+        opts.restart_every,
+    );
+
+    let mut report = GraphIc3Report {
+        p_bits: 64 - fp.p.leading_zeros(),
+        p: fp.p.to_string(),
+        n: curve.n.to_string(),
+        a_preset: a_preset.to_string(),
+        b: fp.from_mont(curve.b).to_string(),
+        generator_x: fp.from_mont(g.x).to_string(),
+        fb_size: fb.points.len(),
+        fb_scanned_x: fb.scanned_x,
+        triple_entries: graph.entries,
+        triple_collapsed: graph.collapsed,
+        triple_degenerate: graph.degenerate,
+        stage_ms: StageMs3::default(),
+        stats: CollectStats::default(),
+        rank: 0,
+        unknowns,
+        recovered_d: String::new(),
+        verified_dg_eq_q: false,
+        fb_logs_checked: 0,
+        fb_logs_verified: 0,
+        failed: None,
+    };
+
+    let (basis, stats) = match collected {
+        Some(v) => v,
+        None => {
+            report.failed = Some("relation collection did not reach full rank".into());
+            report.stage_ms = stage;
+            report.stage_ms.total = overall.elapsed().as_secs_f64() * 1e3;
+            return report;
+        }
+    };
+    report.stats = stats;
+    report.stage_ms.relations = report.stats.relation_wall_ms;
+    report.rank = basis.rank();
+
+    let t2 = Instant::now();
+    let solution = basis.solve(&fexp);
+    stage.linear_algebra = t2.elapsed().as_secs_f64() * 1e3;
+    stage.relations = report.stats.relation_wall_ms;
+
+    let Some(solution) = solution else {
+        report.failed = Some("linear system singular".into());
+        report.stage_ms = stage;
+        report.stage_ms.total = overall.elapsed().as_secs_f64() * 1e3;
+        return report;
+    };
+
+    let d = fexp.from_mont(solution[unknowns - 1]) % curve.n;
+
+    let mut checked = 0usize;
+    let mut good = 0usize;
+    for (i, pt) in fb.points.iter().enumerate().take(64) {
+        let u = fexp.from_mont(solution[i]);
+        checked += 1;
+        if curve.scalar_mul(u, g) == Some(*pt) {
+            good += 1;
+        }
+    }
+    report.fb_logs_checked = checked;
+    report.fb_logs_verified = good;
+
+    let t3 = Instant::now();
+    let ok = d != 0 && d < curve.n && curve.scalar_mul(d, g).map(|pt| pt == q).unwrap_or(false);
     stage.verify = t3.elapsed().as_secs_f64() * 1e3;
 
     report.stage_ms = stage;
@@ -1562,5 +2169,67 @@ mod tests {
         let q = curve.scalar_mul(d_true, g).unwrap();
         let d = pollard_rho_u64(&curve, g, q, 5_000_000).expect("rho");
         assert_eq!(d, d_true);
+    }
+
+    #[test]
+    fn prime3sum_master_seed_matches_protocol() {
+        // Pinned by PROTOCOL.md §4 (study crypto-prime-3sum-graph-20261208).
+        let m = prime3sum_master_seed();
+        let hex: String = m.iter().map(|b| format!("{b:02x}")).collect();
+        assert_eq!(
+            hex,
+            "a2b985171b8b0458dba0dfbd4e4ccef5582e55d736911fd096ab8f03aa953152"
+        );
+        // Fixture seeds are deterministic and distinct per (rung, rep).
+        let s1 = prime3sum_fixture_seed(&m, 65519, 16, 1);
+        let s2 = prime3sum_fixture_seed(&m, 65519, 16, 1);
+        let s3 = prime3sum_fixture_seed(&m, 65519, 16, 2);
+        assert_eq!(s1, s2);
+        assert_ne!(s1, s3);
+    }
+
+    #[test]
+    fn triple_graph_counts_and_witnesses() {
+        // Entry accounting: entries + degenerate over the full C(B+2,3)
+        // enumeration, and every stored key re-sums to its witness.
+        let p = 100_003u64;
+        let curve = find_prime_order_curve(p, p - 3, 1, 400).expect("curve");
+        let fb = build_factor_base(&curve, 12);
+        let b = fb.points.len();
+        let total = b * (b + 1) * (b + 2) / 6;
+        let graph = build_triple_graph(&curve, &fb.points);
+        assert_eq!(graph.entries + graph.degenerate, total);
+        assert_eq!(graph.table.len(), graph.entries - graph.collapsed);
+        // Spot-check the first 256 stored keys: witness must sum in E.
+        let fp = &curve.fp;
+        for (key, (i, j, k, y)) in graph.table.iter().take(256) {
+            let witness = curve
+                .add(fb.points[*i as usize], fb.points[*j as usize])
+                .and_then(|s| curve.add(s, fb.points[*k as usize]))
+                .expect("witness sums");
+            assert_eq!(*key, fp.from_mont(witness.x));
+            let _ = y;
+        }
+    }
+
+    #[test]
+    fn triple_sum_e2e_tiny() {
+        // Small prime, tiny factor base, end-to-end known-answer DLP in the
+        // 3-sum regime: the mirror of pair_graph_and_e2e_tiny.
+        let p = 100_003u64;
+        let curve = find_prime_order_curve(p, p - 3, 1, 400).expect("prime-order curve");
+        let g = curve.lift_x(1).unwrap();
+        let d_true = 12345u64 % curve.n;
+        let q = curve.scalar_mul(d_true, g).unwrap();
+        let opts = GraphIcOptions {
+            fb_size: 12,
+            max_trials: 2_000_000,
+            seed: 7,
+            restart_every: 512,
+        };
+        let report = graph_ic_3sum_dlp(&curve, g, q, &opts, "test");
+        assert!(report.verified_dg_eq_q, "{:?}", report);
+        assert_eq!(report.recovered_d, d_true.to_string());
+        assert_eq!(report.fb_logs_checked, report.fb_logs_verified);
     }
 }

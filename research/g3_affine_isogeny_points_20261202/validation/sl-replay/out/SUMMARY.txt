@@ -1,0 +1,250 @@
+sl-replay run; DESIGN.md frozen design; no timings are written to stdout
+selftest sha256 empty                                                           PASS 
+selftest sha256 abc                                                             PASS 
+selftest sha256 448-bit                                                         PASS 
+selftest sha256 million-a                                                       PASS 
+selftest splitmix64 seed 0                                                      PASS e220a8397b1dcdaf 6e789e6aa1b965f4
+selftest json parse                                                             PASS 
+selftest json missing key panics                                                PASS 
+selftest normset cases                                                          PASS 
+selftest next_permutation 8!                                                    PASS count 40320
+selftest legendre vs brute force (p=5,13,53,97)                                 PASS 
+selftest irreducible septics over F_3 (exact count)                             PASS counted 312 expected 312
+selftest irreducible septics over F_5 (exact count)                             PASS counted 11160 expected 11160
+selftest Kb associativity, distributivity, commutativity, inverse               PASS 
+selftest Kb Frobenius order 7 (a^(p^7)=a, a^p != a)                             PASS 
+selftest K2 associativity, distributivity, inverse                              PASS 
+selftest K4 associativity, distributivity, commutativity                        PASS 
+selftest K4 has degree 28 (a^(p^28)=a, a^(p^k)!=a for k=1,2,4,7,14)             PASS 
+selftest i4^2=-1, z8^4=-1, z8^8=1, z8^2=i4                                      PASS 
+selftest tonelli on known squares (Kb, K2)                                      PASS 
+selftest fourth roots r^4=d on random d in Kb                                   PASS 
+selftest i4 * fourth root is a fourth root                                      PASS 
+C8 selftests: 21 total, 21 passed, 0 failed
+pin OK   3d250f60b7dae88fb957f5152f912cc04fe759cc63c020a8275479b02c4ac3b2 research/g3_affine_twist_20261121/fpeval.py
+pin OK   2de49d8827c85dadff3793a5888efa188449a3347148945dfe7d88ebaf445011 research/g3_affine_twist_20261121/derive.py
+pin OK   d4e855eb988e984b4f572b5cd7941a62072707fd6551765d06095cff36867db5 research/g3_affine_twist_20261121/run.py
+pin OK   548ddebb57813fc4f5ce589e9581a3e4cb3df669b60941f57246c73e0c4e0f62 research/g3_affine_twist_20261121/formulas/f_001000.json
+pin OK   e9d19b0a4489e2ff5fb11fed4c060f340304ebf526a43360963f5b5f81364e1a research/g3_affine_twist_20261121/formulas/f_110111.json
+pin OK   3df1c091266d81721caf3cfb2107408c45c4bc7aa4074a1711775c2183556721 research/g3_affine_twist_20261121/data/main.jsonl
+pin OK   f729649f1e634a7b250b669d32e78f9144b54aacdd8588fd43f9f42ddd537860 research/g3_affine_isogeny_points_20261202/validation/CHI18_REPLAY.md
+pin OK   6724d34b6104fb0abe2ea362cdd6c7d05c4a0f8b5c586213584cf47c7e689584 research/g3_affine_isogeny_points_20261202/data/census_main.jsonl
+pin OK   020fe39f8374b1b657bb124fbaf2641edee59f97de2e5913805165517dffc343 research/g3_affine_isogeny_points_20261202/data/census_aa.jsonl
+pin OK   70934c8a9df4bf4f94a3e18c184ef72303a232e389fb5a42f3c9faa8e92b1ff9 research/g3_affine_isogeny_points_20261202/native/PROTOCOL_CHI18_CENSUS.md
+pin OK   79ea7f94fd9e28185d0362e3d8903c06ade8550c7a433afa9a7e0e40f419bdad research/g3_affine_isogeny_points_20261202/PLAN_NATIVE_CHI18.md
+formula f_001000: 18 factors, 72 terms, exponent histogram (0,1,2) = [704, 896, 416], zeta8 exponent histogram k=0..7 = [42, 0, 6, 0, 14, 0, 10, 0]
+kernel table: 40320 permutations, 30 classes, class sizes [1344], 2 stable classes
+  stable kernel L=0: [[0, 1, 2, 4], [0, 1, 3, 6], [0, 1, 5, 7], [0, 2, 3, 7], [0, 2, 5, 6], [0, 3, 4, 5], [0, 4, 6, 7]]  first sigma [0, 1, 2, 3, 6, 7, 5, 4]  last sigma [7, 6, 5, 4, 0, 2, 1, 3]  class size 1344
+  stable kernel L=1: [[0, 1, 2, 5], [0, 1, 3, 7], [0, 1, 4, 6], [0, 2, 3, 4], [0, 2, 6, 7], [0, 3, 5, 6], [0, 4, 5, 7]]  first sigma [0, 1, 2, 3, 7, 4, 6, 5]  last sigma [7, 6, 5, 4, 3, 0, 2, 1]  class size 1344
+  first non-stable key (NC-S2): [[0, 1, 2, 3], [0, 1, 4, 5], [0, 1, 6, 7], [0, 2, 4, 6], [0, 2, 5, 7], [0, 3, 4, 7], [0, 3, 5, 6]]
+C1 P_MAIN: rows 1000, kernels 2000, f irreducible 1000/1000, recorded c = f(t) on 2000/2000, L outside {0,1}: 0
+C1 P_AA: rows 100, kernels 200, f irreducible 100/100, recorded c = f(t) on 200/200, L outside {0,1}: 0
+C1 P_OLD: rows 1600, kernels 1680, f irreducible 1600/1600, recorded c = f(t) on 1680/1680, L outside {0,1}: 0
+C7a P_OLD: my stable-key ordering equals the recorded L_subsets on 1680/1680 evaluations
+== run R1 seed 20261205 z8pow 1 sigma first n smallest non-residue ==
+  R1 P_MAIN
+  p    kernels  in_Fp  val_equal  c_equal  labels_cmp  label_equal  degenerate
+  53   200      200    200        200      200         200          5
+  59   200      200    200        200      200         200          3
+  61   200      200    200        200      200         200          3
+  67   200      200    200        200      200         200          2
+  71   200      200    200        200      200         200          3
+  73   200      200    200        200      200         200          3
+  79   200      200    200        200      200         200          2
+  83   200      200    200        200      200         200          1
+  89   200      200    200        200      200         200          3
+  97   200      200    200        200      200         200          2
+  all  2000     2000   2000       2000     2000        2000
+  R1 P_MAIN: in_Fp 2000/2000, val equal 2000/2000, label equal 2000/2000 -> ALL MATCH
+  R1 P_AA
+  p    kernels  in_Fp  val_equal  c_equal  labels_cmp  label_equal  degenerate
+  53   100      100    100        100      100         100          1
+  59   100      100    100        100      100         100          0
+  all  200      200    200        200      200         200
+  R1 P_AA: in_Fp 200/200, val equal 200/200, label equal 200/200 -> ALL MATCH
+  R1 P_OLD
+  p    kernels  in_Fp  val_equal  c_equal  labels_cmp  label_equal  degenerate
+  17   210      210    210        210      0           0            9
+  19   210      210    210        210      0           0            13
+  29   210      210    210        210      0           0            5
+  31   210      210    210        210      0           0            2
+  37   210      210    210        210      0           0            8
+  41   210      210    210        210      0           0            2
+  43   210      210    210        210      0           0            2
+  47   210      210    210        210      0           0            7
+  all  1680     1680   1680       1680     0           0
+  R1 P_OLD: in_Fp 1680/1680, val equal 1680/1680, label equal 0/0 -> ALL MATCH
+== run R1b seed 20261205 z8pow 1 sigma first n smallest non-residue ==
+  R1b P_MAIN
+  p    kernels  in_Fp  val_equal  c_equal  labels_cmp  label_equal  degenerate
+  53   200      200    200        200      200         200          5
+  59   200      200    200        200      200         200          3
+  61   200      200    200        200      200         200          3
+  67   200      200    200        200      200         200          2
+  71   200      200    200        200      200         200          3
+  73   200      200    200        200      200         200          3
+  79   200      200    200        200      200         200          2
+  83   200      200    200        200      200         200          1
+  89   200      200    200        200      200         200          3
+  97   200      200    200        200      200         200          2
+  all  2000     2000   2000       2000     2000        2000
+  R1b P_MAIN: in_Fp 2000/2000, val equal 2000/2000, label equal 2000/2000 -> ALL MATCH
+C6 P_MAIN: R1b output byte-identical to R1: true (sha256 7586cd08ff27dbd7f7cd5f9a29c4bece7b58e309440975a43d81d93e71ff357e)
+  R1b P_AA
+  p    kernels  in_Fp  val_equal  c_equal  labels_cmp  label_equal  degenerate
+  53   100      100    100        100      100         100          1
+  59   100      100    100        100      100         100          0
+  all  200      200    200        200      200         200
+  R1b P_AA: in_Fp 200/200, val equal 200/200, label equal 200/200 -> ALL MATCH
+C6 P_AA: R1b output byte-identical to R1: true (sha256 a4db71ce6a1be725c5b933e2c6d4f02664d95371be406419112c608c4f925d92)
+  R1b P_OLD
+  p    kernels  in_Fp  val_equal  c_equal  labels_cmp  label_equal  degenerate
+  17   210      210    210        210      0           0            9
+  19   210      210    210        210      0           0            13
+  29   210      210    210        210      0           0            5
+  31   210      210    210        210      0           0            2
+  37   210      210    210        210      0           0            8
+  41   210      210    210        210      0           0            2
+  43   210      210    210        210      0           0            2
+  47   210      210    210        210      0           0            7
+  all  1680     1680   1680       1680     0           0
+  R1b P_OLD: in_Fp 1680/1680, val equal 1680/1680, label equal 0/0 -> ALL MATCH
+C6 P_OLD: R1b output byte-identical to R1: true (sha256 18010a5a9b18d7d50fe0f388751e7c52a5488d7bb9ff01d32c0cec07f14962f9)
+== run AA1 seed 20261251 z8pow 3 sigma last n random non-residue ==
+  AA1 P_MAIN
+  p    kernels  in_Fp  val_equal  c_equal  labels_cmp  label_equal  degenerate
+  53   200      200    200        200      200         200          5
+  59   200      200    200        200      200         200          3
+  61   200      200    200        200      200         200          3
+  67   200      200    200        200      200         200          2
+  71   200      200    200        200      200         200          3
+  73   200      200    200        200      200         200          3
+  79   200      200    200        200      200         200          2
+  83   200      200    200        200      200         200          1
+  89   200      200    200        200      200         200          3
+  97   200      200    200        200      200         200          2
+  all  2000     2000   2000       2000     2000        2000
+  AA1 P_MAIN: in_Fp 2000/2000, val equal 2000/2000, label equal 2000/2000 -> ALL MATCH
+  AA1 P_AA
+  p    kernels  in_Fp  val_equal  c_equal  labels_cmp  label_equal  degenerate
+  53   100      100    100        100      100         100          1
+  59   100      100    100        100      100         100          0
+  all  200      200    200        200      200         200
+  AA1 P_AA: in_Fp 200/200, val equal 200/200, label equal 200/200 -> ALL MATCH
+  AA1 P_OLD
+  p    kernels  in_Fp  val_equal  c_equal  labels_cmp  label_equal  degenerate
+  17   210      210    210        210      0           0            9
+  19   210      210    210        210      0           0            13
+  29   210      210    210        210      0           0            5
+  31   210      210    210        210      0           0            2
+  37   210      210    210        210      0           0            8
+  41   210      210    210        210      0           0            2
+  43   210      210    210        210      0           0            2
+  47   210      210    210        210      0           0            7
+  all  1680     1680   1680       1680     0           0
+  AA1 P_OLD: in_Fp 1680/1680, val equal 1680/1680, label equal 0/0 -> ALL MATCH
+== run AA2 seed 20261252 z8pow 5 sigma random-in-class n random non-residue ==
+  AA2 P_MAIN
+  p    kernels  in_Fp  val_equal  c_equal  labels_cmp  label_equal  degenerate
+  53   200      200    200        200      200         200          5
+  59   200      200    200        200      200         200          3
+  61   200      200    200        200      200         200          3
+  67   200      200    200        200      200         200          2
+  71   200      200    200        200      200         200          3
+  73   200      200    200        200      200         200          3
+  79   200      200    200        200      200         200          2
+  83   200      200    200        200      200         200          1
+  89   200      200    200        200      200         200          3
+  97   200      200    200        200      200         200          2
+  all  2000     2000   2000       2000     2000        2000
+  AA2 P_MAIN: in_Fp 2000/2000, val equal 2000/2000, label equal 2000/2000 -> ALL MATCH
+  AA2 P_AA
+  p    kernels  in_Fp  val_equal  c_equal  labels_cmp  label_equal  degenerate
+  53   100      100    100        100      100         100          1
+  59   100      100    100        100      100         100          0
+  all  200      200    200        200      200         200
+  AA2 P_AA: in_Fp 200/200, val equal 200/200, label equal 200/200 -> ALL MATCH
+  AA2 P_OLD
+  p    kernels  in_Fp  val_equal  c_equal  labels_cmp  label_equal  degenerate
+  17   210      210    210        210      0           0            9
+  19   210      210    210        210      0           0            13
+  29   210      210    210        210      0           0            5
+  31   210      210    210        210      0           0            2
+  37   210      210    210        210      0           0            8
+  41   210      210    210        210      0           0            2
+  43   210      210    210        210      0           0            2
+  47   210      210    210        210      0           0            7
+  all  1680     1680   1680       1680     0           0
+  AA2 P_OLD: in_Fp 1680/1680, val equal 1680/1680, label equal 0/0 -> ALL MATCH
+== run AA3 seed 20261253 z8pow 7 sigma random-in-class n random non-residue ==
+  AA3 P_MAIN
+  p    kernels  in_Fp  val_equal  c_equal  labels_cmp  label_equal  degenerate
+  53   200      200    200        200      200         200          5
+  59   200      200    200        200      200         200          3
+  61   200      200    200        200      200         200          3
+  67   200      200    200        200      200         200          2
+  71   200      200    200        200      200         200          3
+  73   200      200    200        200      200         200          3
+  79   200      200    200        200      200         200          2
+  83   200      200    200        200      200         200          1
+  89   200      200    200        200      200         200          3
+  97   200      200    200        200      200         200          2
+  all  2000     2000   2000       2000     2000        2000
+  AA3 P_MAIN: in_Fp 2000/2000, val equal 2000/2000, label equal 2000/2000 -> ALL MATCH
+  AA3 P_AA
+  p    kernels  in_Fp  val_equal  c_equal  labels_cmp  label_equal  degenerate
+  53   100      100    100        100      100         100          1
+  59   100      100    100        100      100         100          0
+  all  200      200    200        200      200         200
+  AA3 P_AA: in_Fp 200/200, val equal 200/200, label equal 200/200 -> ALL MATCH
+  AA3 P_OLD
+  p    kernels  in_Fp  val_equal  c_equal  labels_cmp  label_equal  degenerate
+  17   210      210    210        210      0           0            9
+  19   210      210    210        210      0           0            13
+  29   210      210    210        210      0           0            5
+  31   210      210    210        210      0           0            2
+  37   210      210    210        210      0           0            8
+  41   210      210    210        210      0           0            2
+  43   210      210    210        210      0           0            2
+  47   210      210    210        210      0           0            7
+  all  1680     1680   1680       1680     0           0
+  AA3 P_OLD: in_Fp 1680/1680, val equal 1680/1680, label equal 0/0 -> ALL MATCH
+fourth roots verified r^4=d across the five runs: 543200
+== negative controls (seed 20261261, R1 settings otherwise; census panels P_MAIN + P_AA, 2200 kernels) ==
+  NC-F1  kernels 2200 mismatches 2182 (not in F_p 2182) equal 18 -> mismatches appear (control behaves)   per prime mismatches ["53:295/300", "59:298/300", "61:198/200", "67:198/200", "71:197/200", "73:199/200", "79:200/200", "83:199/200", "89:198/200", "97:200/200"]
+  NC-F2  kernels 2200 mismatches 2182 (not in F_p 2182) equal 18 -> mismatches appear (control behaves)   per prime mismatches ["53:295/300", "59:298/300", "61:198/200", "67:198/200", "71:197/200", "73:199/200", "79:200/200", "83:199/200", "89:198/200", "97:200/200"]
+  NC-F3  kernels 2200 mismatches 2182 (not in F_p 2182) equal 18 -> mismatches appear (control behaves)   per prime mismatches ["53:295/300", "59:298/300", "61:198/200", "67:198/200", "71:197/200", "73:199/200", "79:200/200", "83:199/200", "89:198/200", "97:200/200"]
+  NC-F4  kernels 2200 mismatches 2182 (not in F_p 2182) equal 18 -> mismatches appear (control behaves)   per prime mismatches ["53:295/300", "59:298/300", "61:198/200", "67:198/200", "71:197/200", "73:199/200", "79:200/200", "83:199/200", "89:198/200", "97:200/200"]
+  NC-S1  kernels 2200 mismatches 2174 (not in F_p 0) equal 26 -> mismatches appear (control behaves)   per prime mismatches ["53:298/300", "59:296/300", "61:190/200", "67:200/200", "71:200/200", "73:198/200", "79:196/200", "83:198/200", "89:200/200", "97:198/200"]
+  NC-S2  kernels 2200 mismatches 2200 (not in F_p 2200) equal 0 -> mismatches appear (control behaves)   per prime mismatches ["53:300/300", "59:300/300", "61:200/200", "67:200/200", "71:200/200", "73:200/200", "79:200/200", "83:200/200", "89:200/200", "97:200/200"]
+  NC-S3  kernels 2200 mismatches 2128 (not in F_p 2051) equal 72 -> mismatches appear (control behaves)   per prime mismatches ["53:297/300", "59:293/300", "61:194/200", "67:192/200", "71:187/200", "73:190/200", "79:191/200", "83:196/200", "89:195/200", "97:193/200"]
+  NC-U   kernels 2200 mismatches 2097 (not in F_p 0) equal 103 -> mismatches appear (control behaves)   per prime mismatches ["53:287/300", "59:293/300", "61:185/200", "67:190/200", "71:197/200", "73:183/200", "79:180/200", "83:195/200", "89:197/200", "97:190/200"]
+  NC-f   kernels 2200 mismatches 2175 (not in F_p 0) equal 25 -> mismatches appear (control behaves)   per prime mismatches ["53:293/300", "59:298/300", "61:198/200", "67:197/200", "71:197/200", "73:196/200", "79:198/200", "83:200/200", "89:199/200", "97:199/200"]
+  NC-K   label with kappa=+1: non-degenerate kernels p=3 mod 4: 1089 differ, 0 agree; p=1 mod 4: 0 differ, 1083 agree -> differs exactly where predicted
+C9 negative controls: all behave (mismatches appear)
+output hashes (sha256, per-kernel files are not committed):
+  7586cd08ff27dbd7f7cd5f9a29c4bece7b58e309440975a43d81d93e71ff357e  R1_P_MAIN.jsonl
+  a4db71ce6a1be725c5b933e2c6d4f02664d95371be406419112c608c4f925d92  R1_P_AA.jsonl
+  18010a5a9b18d7d50fe0f388751e7c52a5488d7bb9ff01d32c0cec07f14962f9  R1_P_OLD.jsonl
+  7586cd08ff27dbd7f7cd5f9a29c4bece7b58e309440975a43d81d93e71ff357e  R1b_P_MAIN.jsonl
+  a4db71ce6a1be725c5b933e2c6d4f02664d95371be406419112c608c4f925d92  R1b_P_AA.jsonl
+  18010a5a9b18d7d50fe0f388751e7c52a5488d7bb9ff01d32c0cec07f14962f9  R1b_P_OLD.jsonl
+  7586cd08ff27dbd7f7cd5f9a29c4bece7b58e309440975a43d81d93e71ff357e  AA1_P_MAIN.jsonl
+  a4db71ce6a1be725c5b933e2c6d4f02664d95371be406419112c608c4f925d92  AA1_P_AA.jsonl
+  18010a5a9b18d7d50fe0f388751e7c52a5488d7bb9ff01d32c0cec07f14962f9  AA1_P_OLD.jsonl
+  7586cd08ff27dbd7f7cd5f9a29c4bece7b58e309440975a43d81d93e71ff357e  AA2_P_MAIN.jsonl
+  a4db71ce6a1be725c5b933e2c6d4f02664d95371be406419112c608c4f925d92  AA2_P_AA.jsonl
+  18010a5a9b18d7d50fe0f388751e7c52a5488d7bb9ff01d32c0cec07f14962f9  AA2_P_OLD.jsonl
+  7586cd08ff27dbd7f7cd5f9a29c4bece7b58e309440975a43d81d93e71ff357e  AA3_P_MAIN.jsonl
+  a4db71ce6a1be725c5b933e2c6d4f02664d95371be406419112c608c4f925d92  AA3_P_AA.jsonl
+  18010a5a9b18d7d50fe0f388751e7c52a5488d7bb9ff01d32c0cec07f14962f9  AA3_P_OLD.jsonl
+  3d7e1c99c35dbd0130d6c713c2473bdcde915b9799de02e7e8a8fa013844fd2d  NC-F1_CENSUS.jsonl
+  3d7e1c99c35dbd0130d6c713c2473bdcde915b9799de02e7e8a8fa013844fd2d  NC-F2_CENSUS.jsonl
+  3d7e1c99c35dbd0130d6c713c2473bdcde915b9799de02e7e8a8fa013844fd2d  NC-F3_CENSUS.jsonl
+  3d7e1c99c35dbd0130d6c713c2473bdcde915b9799de02e7e8a8fa013844fd2d  NC-F4_CENSUS.jsonl
+  6a7d7d587c5638b7539f71312d125ab2a1a6d36b8650dbb5e77f28bc9ee41e51  NC-S1_CENSUS.jsonl
+  4a499481921859ffc652fcf4f24faf450907b43caae1bac9d17c0683e30a8f0a  NC-S2_CENSUS.jsonl
+  7d9c39d8e111e7581c5ec604d362ba01f12d37c0307ab379075f51a9895a90c9  NC-S3_CENSUS.jsonl
+  c777cd79c21f03f07e1ce4329191c6f474ef7367ed58ee42a2b19f7dceb69fc8  NC-U_CENSUS.jsonl
+  af96af7b0493156f9ef0f647800d0d5b3ea5061b11287acf7abc2ed0d8284cca  NC-f_CENSUS.jsonl
+verdict inputs: runs-all-match true, controls-ok true

@@ -1,0 +1,74 @@
+{
+  "schema": "prime31.rcb-selector-sat-seeds/v1",
+  "policy": "isogeny-labs/experiment-seeds/v1",
+  "study_id": "prime31-rcb-selector-sat-20261208",
+  "status": "prospective_unrun",
+  "master_seed": {
+    "encoding": "32 raw bytes shown as lowercase hexadecimal",
+    "hex": "c30b72ac1cc4f13f597ecc015f08635fa436dda7a66a6f017f22583ffe0a3c1b",
+    "derivation": "SHA-256 of UTF-8 isogeny-labs/crypto/prime31-rcb-selector-sat/2026-12-08/v1"
+  },
+  "child_derivation": {
+    "hash": "SHA-256",
+    "message": "UTF-8 domain || 0x00 || 32 raw master bytes || logical_id as unsigned 64-bit big-endian",
+    "u64_seed": "unsigned big-endian first eight digest bytes",
+    "duplicate_policy": "reject duplicate domain/logical_id pairs and duplicate derived u64 seeds",
+    "implementation": "Rust sha2 crate pinned by the future source Cargo.lock"
+  },
+  "streams": [
+    {
+      "id": "toy-f127-witness-samples",
+      "domain": "prime31-rcb-selector-sat/toy-f127-witness/v1",
+      "logical_ids": "0..4095",
+      "prng": "source-defined SplitMix64 from one derived u64 seed per logical id",
+      "purpose": "sample one B2 index/sign assignment per id after exhaustive curve-pair checks",
+      "split": "development"
+    },
+    {
+      "id": "solver-schedule",
+      "domain": "prime31-rcb-selector-sat/solver-schedule/v1",
+      "logical_ids": "0..4",
+      "prng": "source-defined SplitMix64",
+      "purpose": "five counterbalanced candidate/backend launch orders; never target or witness generation",
+      "split": "development"
+    },
+    {
+      "id": "solver-internal",
+      "domain": "prime31-rcb-selector-sat/solver-internal/v1",
+      "logical_ids": "backend_id encoded in the low 32 bits and replicate_id in the high 32 bits",
+      "prng": "passed only when the pinned backend exposes an explicit seed; otherwise record null and its deterministic/default behavior",
+      "purpose": "backend tie breaking",
+      "split": "paired_by_public_case"
+    },
+    {
+      "id": "mutation-order",
+      "domain": "prime31-rcb-selector-sat/mutation-order/v1",
+      "logical_ids": "0",
+      "prng": "source-defined SplitMix64",
+      "purpose": "permute only the order in which the fixed mutation corpus is checked",
+      "split": "development"
+    }
+  ],
+  "historical_panel": {
+    "source": "research/prime31_shared_coefficient_membership_20261118/native/src/panel.rs",
+    "panel_seed_u64_hex": "7738423442383231",
+    "per_base_state": "panel_seed xor B",
+    "prng": "source-defined SplitMix64",
+    "natural_targets": 64,
+    "planted_rule": "planted_word(base_size, trial) from the pinned source",
+    "policy": "reuse byte-identically; do not derive replacement cases from this manifest"
+  },
+  "holdouts": {
+    "structural_field_bits": [17, 19],
+    "solver_base_sizes": [12, 16],
+    "final_base_size": 31,
+    "rule": "never use holdout outputs to revise formula lowering, topology selection, contraction-order selection or backend choice"
+  },
+  "custody": {
+    "data_class": "public synthetic",
+    "secret_scalar_input_to_candidate": false,
+    "planted_witness_input_to_candidate": false,
+    "grader_records_input_to_candidate": false,
+    "storage": "Git-only result PRs with deterministic runs.tar.xz archives and SHA-256 sidecars"
+  }
+}

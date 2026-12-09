@@ -414,6 +414,49 @@ path = "src/bin/classgroup_structure.rs"
 [[bin]]
 name = "semaev-descent-treewidth"
 path = "src/bin/semaev_descent_treewidth.rs"
+
+# `cy_smooth` — the §2 executable evaluator for the cynthia-invariant smoothness
+# probe (research/minmax_m3_smoothness_survey_20261206/PROPOSAL.md). Skeleton:
+# the predicate is a stub returning `None` matching the predicted null at the
+# calibration step. Adds the binary target; the predicate lands in a follow-up
+# commit. §4 scoped-research.
+[[bin]]
+name = "cy_smooth"
+path = "src/bin/cy_smooth.rs"
+
+# `lmfdb_catalog_verify` — native Rust companion to
+# research/cuberoot_fp_m6_20261206/src/verify_catalog.py. Reads the seven
+# verified toy rows in `.../runs/lmfdb_verified_toy_curves.json`, brute-
+# force-counts `#E(F_p)` over each row, and emits one JSON verdict line
+# per row. Deterministic, no network, no randomness. §4 scoped-research
+# for the catalog-rider (PR #7061 / #7063) and the §4 catalog-drift
+# probe (PR #7064).
+[[bin]]
+name = "lmfdb_catalog_verify"
+path = "src/bin/lmfdb_catalog_verify.rs"
+
+# `lmfdb_isogeny_audit` — runs the §4 unary smoothness-count predicate
+# `sigma_p(C, B_0)` on each row of the LMFDB-provenanced toy catalog
+# (research/m3_lmfdb_isogeny_smoothness_audit_20261206/PROPOSAL.md, PR
+# #7064) and emits a per-row drift verdict against the catalog-wide
+# median. Reads the same catalog JSON on stdin as lmfdb_catalog_verify;
+# emits one row JSON line + one summary line on stdout. Deterministic,
+# no network, no randomness. §4 scoped research without a PCC claim.
+[[bin]]
+name = "lmfdb_isogeny_audit"
+path = "src/bin/lmfdb_isogeny_audit.rs"
+
+# `cynthia_smooth_count` — runs the cynthia-invariant triple search count
+# predicate `tau_p(C, B_0)` on each row of an LMFDB-provenanced toy
+# catalog and emits a per-row drift verdict against the catalog-wide
+# median. Reads the same catalog JSON on stdin as lmfdb_isogeny_audit;
+# emits one row JSON line + one summary line on stdout. The cynthia
+# predicate is non-trivial (`|d1| >= 2` rules out the trivial
+# `(1, 1, x-1)` representation). §4 bridge for PR #7031 (cynthia
+# proposal) and PR #7071 (audit binary's open thread #1).
+[[bin]]
+name = "cynthia_smooth_count"
+path = "src/bin/cynthia_smooth_count.rs"
 # `lab` — an opt-in build profile for long measured runs (assessment
 # 2026-11-10, R8). One codegen unit and thin LTO let the compiler inline
 # across modules (for example the `#[target_feature]` pclmul kernels into

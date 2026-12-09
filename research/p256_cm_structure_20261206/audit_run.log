@@ -1,0 +1,59 @@
+== A. curve invariants ==
+p = ffffffff00000001000000000000000000000000ffffffffffffffffffffffff
+n = ffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551
+t = p + 1 - n = 89188191154553853111372247798585809583  (127 bits, 2*sqrt(p) has 256 bits)
+PASS Frobenius trace is in the Hasse interval
+PASS t matches the audited value
+PASS n = 1 mod 3 (no rational 3-torsion)
+PASS n is odd (no rational 2-torsion)
+PASS 4a^3 + 27b^2 != 0 (smooth curve)
+j = 1198954424ebb0f8479de43131caece8ee0a9b13a558c21e0b2f74e3fcd36aa3
+PASS j != 0 (Aut(E) = {+-1}, no order-3/6 automorphism)
+PASS j != 1728 (no order-4 automorphism)
+PASS j matches the audited value
+D = t^2 - 4p = -455213823400003756884736869668539463648899917731097708475249543966132856781915
+PASS D < 0 (ordinary curve)
+PASS D = 1 mod 4 (t odd, 4p = 0 mod 4)
+
+== B. small CM discriminant scan ==
+endo_census::analyse (|d| <= 100000): supersingular=false d_k=None bound=43
+PASS not supersingular
+PASS no fundamental |d| <= 100000 has D/d a perfect square
+odd small-prime product S = 15
+cofactor after trial division to 1e6: 255 bits, perfect square = false
+PASS squarefree part of 4p - t^2 exceeds 1e6 (exhaustive)
+min_degree(-1e6) = 250000; so every non-scalar endomorphism has degree > 250000
+if Z[pi] is maximal (generic): (|D|+1)/4 = 113803455850000939221184217417134865912224979432774427118812385991533214195479
+PASS (|D|+1)/4 matches the audited value
+
+== C. the one rational 3-isogeny ==
+deg gcd(psi_3, x^p - x) = 1
+PASS exactly one linear factor: one rational 3-isogeny
+kernel x-coordinate x0 = efdde3b32872a9effcf3b94cbf73aa7b39f9683ece9121b9852167f4e3da609b
+PASS x0 matches the audited value
+f(x0) square? false
+PASS f(x0) is a non-residue: kernel over F_p^2, no rational 3-torsion
+codomain E': a' = 9a59294dccd03abdabd2aacd1d0c3213e0b587fa84360aa25cc064f41fcc3683
+             b' = 66b757caa637be52fbbdca629ad0403972cf995d2b8cccb069e56326f3624dcb
+PASS a' matches the audited value
+PASS b' matches the audited value
+PASS phi maps E(F_p) into E'(F_p) (5 points)
+PASS phi is a group homomorphism on all tested pairs
+PASS [n] phi(Q) = O: E'(F_p) has order n, so phi is a bijection
+=> the DLP instance transfers verbatim: kP = Q  =>  k phi(P) = phi(Q)
+
+== D. generic-attack gates ==
+PASS n passes 40-base Miller-Rabin (bases = first 40 primes)
+embedding degree: > 20000
+PASS embedding degree > 20000 -> MOV / Frey-Ruck closed
+
+== E. field-specific structure ==
+p mod 3 = 1, p mod 4 = 3, p mod 8 = 7
+v2(p+1) = 96   (p + 1 = 2^96 * odd)
+v3(p-1) = 1,  v2(p-1) = 1
+PASS 2^96 exactly divides p+1 (Solinas form)
+PASS p = 1 mod 3 (cube root of unity in F_p)
+p = 2^256 - 2^224 + 2^192 + 2^96 - 1 (Solinas); every lead above is
+multiplication-count, so sparsity changes bit-cost constants only.
+
+ALL CHECKS PASSED

@@ -1,0 +1,159 @@
+{
+  "schema": "isogeny-labs/btms1-candidate/v1",
+  "operand_bits": 2,
+  "slots": [
+    {
+      "op": "AND2",
+      "inputs": [
+        {
+          "kind": "input",
+          "index": 0
+        },
+        {
+          "kind": "input",
+          "index": 2
+        }
+      ]
+    },
+    {
+      "op": "AND2",
+      "inputs": [
+        {
+          "kind": "input",
+          "index": 1
+        },
+        {
+          "kind": "input",
+          "index": 2
+        }
+      ]
+    },
+    {
+      "op": "AND2",
+      "inputs": [
+        {
+          "kind": "input",
+          "index": 0
+        },
+        {
+          "kind": "input",
+          "index": 3
+        }
+      ]
+    },
+    {
+      "op": "AND2",
+      "inputs": [
+        {
+          "kind": "input",
+          "index": 1
+        },
+        {
+          "kind": "input",
+          "index": 3
+        }
+      ]
+    },
+    {
+      "op": "XOR2",
+      "inputs": [
+        {
+          "kind": "gate",
+          "slot": 1
+        },
+        {
+          "kind": "gate",
+          "slot": 2
+        }
+      ]
+    },
+    {
+      "op": "AND2",
+      "inputs": [
+        {
+          "kind": "gate",
+          "slot": 1
+        },
+        {
+          "kind": "gate",
+          "slot": 2
+        }
+      ]
+    },
+    {
+      "op": "XOR2",
+      "inputs": [
+        {
+          "kind": "gate",
+          "slot": 3
+        },
+        {
+          "kind": "gate",
+          "slot": 5
+        }
+      ]
+    },
+    {
+      "op": "CONST0",
+      "inputs": []
+    },
+    {
+      "op": "CONST0",
+      "inputs": []
+    },
+    {
+      "op": "CONST0",
+      "inputs": []
+    }
+  ],
+  "outputs": [
+    {
+      "kind": "gate",
+      "slot": 0
+    },
+    {
+      "kind": "gate",
+      "slot": 4
+    },
+    {
+      "kind": "gate",
+      "slot": 6
+    },
+    {
+      "kind": "gate",
+      "slot": 5
+    }
+  ],
+  "shared_order": [
+    0,
+    1,
+    13,
+    14,
+    15,
+    6,
+    10,
+    12,
+    2,
+    9,
+    3,
+    4,
+    5,
+    7,
+    8,
+    11
+  ],
+  "constrained_assignments": [
+    0,
+    1,
+    2,
+    4,
+    5,
+    6,
+    8,
+    9,
+    10,
+    15
+  ],
+  "cnf_sha256": null,
+  "model_literals": []
+}

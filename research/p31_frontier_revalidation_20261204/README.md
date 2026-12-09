@@ -10,7 +10,7 @@ p = 2^31 - 1 (curve y^2 = x^3 - 3x + 21, n = 2147487637).  Two questions:
    not the 2026 Akshima et al. / Liu-Zhang-Ren Boolean-tensor-contraction
    construction?
 
-Answers: (1) yes, within measurement noise, on every lever tested; (2) none
+Answers: (1) yes, within measurement noise, on every lever tested; (2) none [pcc:unverified]
 found - every accessible mechanism is measured or proved closed, and the open
 doors are listed in `STATUS.md`.
 

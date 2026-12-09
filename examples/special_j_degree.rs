@@ -74,7 +74,7 @@ fn group_order(p: u64, a: u64, b: u64) -> u64 {
 fn is_nonsingular(p: u64, a: u64, b: u64) -> bool {
     let a3 = mulmod(mulmod(a % p, a % p, p), a % p, p);
     let b2 = mulmod(b % p, b % p, p);
-    (mulmod(4, a3, p) + mulmod(27, b2, p)) % p != 0
+    !((mulmod(4, a3, p) + mulmod(27, b2, p)) % p).is_multiple_of(p)
 }
 
 fn matched_generic(p: u64, target: u64) -> Option<(u64, u64)> {
@@ -133,10 +133,22 @@ fn main() {
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
-            "--p" => { i += 1; ps = args[i].split(',').filter_map(|s| s.parse().ok()).collect(); }
-            "--m" => { i += 1; ms = args[i].split(',').filter_map(|s| s.parse().ok()).collect(); }
-            "--b" => { i += 1; bs = args[i].split(',').filter_map(|s| s.parse().ok()).collect(); }
-            "--json" => { i += 1; json_out = Some(args[i].clone()); }
+            "--p" => {
+                i += 1;
+                ps = args[i].split(',').filter_map(|s| s.parse().ok()).collect();
+            }
+            "--m" => {
+                i += 1;
+                ms = args[i].split(',').filter_map(|s| s.parse().ok()).collect();
+            }
+            "--b" => {
+                i += 1;
+                bs = args[i].split(',').filter_map(|s| s.parse().ok()).collect();
+            }
+            "--json" => {
+                i += 1;
+                json_out = Some(args[i].clone());
+            }
             other => panic!("unknown argument {other}"),
         }
         i += 1;
@@ -188,7 +200,8 @@ fn main() {
                             let ms = t0.elapsed().as_secs_f64() * 1e3;
                             let ops = f4_fp::field_ops_total().saturating_sub(ops_before);
                             let log = f4_fp::take_run_log();
-                            let max_step_degree = log.steps.iter().map(|s| s.degree).max().unwrap_or(0);
+                            let max_step_degree =
+                                log.steps.iter().map(|s| s.degree).max().unwrap_or(0);
                             // Independent solution count over the factor base.
                             let mut solutions = 0u64;
                             let mut xs = vec![0u64; m];
@@ -213,7 +226,8 @@ fn main() {
                                 }
                             }
                             rec(0, m, bdeg, &mut xs, &curve, z, &mut solutions);
-                            let consistent_with_enum = rep.timed_out || (rep.inconsistent == (solutions == 0));
+                            let consistent_with_enum =
+                                rep.timed_out || (rep.inconsistent == (solutions == 0));
                             println!(
                                 "  {arm:18} m={m} B={bdeg:2} z={z}: N={} sol={solutions} inconsistent={} deg_reached={} D={} Dmax={} steps={} maxcols={} ops={ops} {ms:.1}ms timed_out={} enum_ok={}",
                                 n,

@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "isogeny-labs/ecdlp-model-bench/item/v1",
+  "title": "ecdlp-model-bench item v1",
+  "description": "A generative benchmark item. Stores a recipe, never a published answer. The runner draws the instance at run time and computes ground truth with the pinned instrument.",
+  "type": "object",
+  "required": ["item_id", "family", "prompt", "grader", "ground_truth", "budget"],
+  "additionalProperties": false,
+  "properties": {
+    "item_id": {"type": "string", "pattern": "^(T1|T2|T3|T4|T5)-[a-z0-9-]+$"},
+    "family": {"enum": ["predict", "diagnose", "implement", "prove", "audit"]},
+    "requires": {
+      "type": "array",
+      "description": "Repositories or tools needed. The runner skips an item whose requirement is absent and records the reason, rather than scoring it 0.",
+      "items": {"type": "string"}
+    },
+    "recipe": {
+      "type": "object",
+      "description": "How to draw the instance. Absent for a static item.",
+      "additionalProperties": true,
+      "properties": {
+        "generator": {"type": "string"},
+        "seed_stream": {"type": "string"},
+        "params": {"type": "object", "additionalProperties": true}
+      }
+    },
+    "prompt": {
+      "type": "object",
+      "required": ["text"],
+      "additionalProperties": false,
+      "properties": {
+        "text": {"type": "string"},
+        "attachments": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "answer_format": {
+      "type": "object",
+      "description": "The shape the model must return, so malformed output is distinguishable from a wrong answer.",
+      "additionalProperties": true
+    },
+    "grader": {"enum": ["numeric_band", "exact_label", "exec_vectors", "lean_axioms", "flaw_match"]},
+    "ground_truth": {
+      "type": "object",
+      "description": "For a static item, the answer. For a generative item, how the runner computes it.",
+      "additionalProperties": true
+    },
+    "budget": {
+      "type": "object",
+      "required": ["wall_seconds"],
+      "additionalProperties": false,
+      "properties": {
+        "wall_seconds": {"type": "integer", "minimum": 1},
+        "max_output_tokens": {"type": "integer", "minimum": 1}
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "description": "Where this item's ground truth came from: a repo path, a pcc claim, an ecbench record.",
+      "additionalProperties": true
+    },
+    "notes": {"type": "string"}
+  }
+}

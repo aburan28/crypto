@@ -1,0 +1,16 @@
+digraph evidence {
+  graph [rankdir=TB, bgcolor="white", pad="0.25", nodesep="0.3", ranksep="0.5", label="P-192: component evidence and unresolved claims", labelloc=t, fontname="Liberation Sans", fontsize=17];
+  node [shape=box, style="rounded,filled", fillcolor="#eaf2f8", color="#35546b", fontname="Liberation Sans", fontsize=11, margin="0.18,0.12"];
+  edge [color="#596877", fontname="Liberation Sans", fontsize=10];
+  map [label="Published degree-311 coordinate checks\nFixed scope; API call counts\nSources S1, S7"];
+  carrier [label="Published carrier identities\nTransport into E-prime^4\nSource S1"];
+  cm [label="CM / invariant derivations\nConditional construction premises\nSources S3-S5"];
+  walk [label="Quotient walk and cheap same-curve return\nNOT ESTABLISHED by these checks", fillcolor="#fff2da", color="#a87020"];
+  extraction [label="Full-order localization / extraction\nUNRESOLVED", fillcolor="#fff2da", color="#a87020"];
+  draft [label="Local packed-product draft\nCompile failure; static validation gaps\nNo scientific result", fillcolor="#fae8e8", color="#9c4242"];
+  map -> carrier [label="coordinate scope only"];
+  carrier -> walk [style=dashed, label="missing evidence"];
+  cm -> extraction [style=dashed, label="premises are not a constructor"];
+  draft -> extraction [style=dashed, label="does not close the gap"];
+  walk -> extraction [style=dashed, label="no recovery claim"];
+}

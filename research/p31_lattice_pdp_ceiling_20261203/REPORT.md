@@ -70,7 +70,7 @@ certified by any norm bound; finding one is the open problem, and §2 measures
 that it does not happen at B in 144 runs. It also does not cover other shift
 sets or other lattice encodings — see the evasion analysis in §4.
 
-**Relation to the v1 determinant estimate.** The determinant route gave the
+**Relation to the v1 determinant estimate.** The determinant route gave the [pcc:unverified]
 same threshold asymptotically: per-variable β(t) = t/(n(δ−1)+nδt) → 1/(nδ) =
 1/12, certified volume p^(1/4). The determinant identity was verified exactly
 (`projection_check.sage`: the 128×128 and 192×192 leading-monomial projection
@@ -98,7 +98,7 @@ By t: inside gives 2/10, 6/10, 8/10, 10/10, 10/10, 10/10 for t = 1,2,3,5,8,12;
 at X = 1536, 0/10 at every t. 95% Clopper–Pearson upper bound on the benchmark
 failure rate: 4.9%. The theorem, not the statistic, is the proof.
 
-**Multivariate** (`jm_experiment.sage`, 144 runs, seed 23, 6 trials per cell,
+**Multivariate** (`jm_experiment.sage`, 144 runs, seed 23, 6 trials per cell, [pcc:unverified]
 all revised rows scanned, genuine decompositions verified by f(root) ≡ 0 mod p,
 144/144):
 
@@ -146,8 +146,8 @@ The theorem's hypotheses hold on the real object.
 
 ## 3. Audit: what was accepted and what changed
 
-Two hostile reviews were run (delphi, gpt-6.2-astra and claude-mythos-5-1;
-prompt and answers in ../audit-prompt.md, ../audit-astra.md, ../audit-mythos51.md).
+Two hostile reviews were run (delphi, gpt-6.2-astra and claude-mythos-5-1; [pcc:unverified]
+prompt and answers in audit/audit-prompt.txt, audit/audit-astra.txt, audit/audit-mythos51.txt).
 Verdicts: astra "BROKEN as a no-go ... the narrower no-go for HG certificates in
 C_t is sound"; mythos "SOUND WITH FIXES". Both converged on the same repair: the
 determinant/LLL route is the wrong instrument, the pivot argument is the right

@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "study": "ic_batch8_fast_20261206",
+  "date": "2026-12-06",
+  "class": "engineering",
+  "scope": "opt-in alternative target stream; the default walk rows and leaderboard tables are unchanged",
+  "host": "AMD Ryzen Threadripper PRO 9975WX, taskset -c 8",
+  "instance": "icv1-fp32-tm97885-5fc177db",
+  "curve_bits": 32,
+  "seed": 123212651130,
+  "binary": "main 787dc4e77d (source 96ffb679c7)",
+  "commands": {
+    "walk_802": "ic bench --bits 32 --auto --rho-runs 0 --json",
+    "batch8_802": "ic bench --bits 32 --auto --targets walk-prime-batch-8 --rho-runs 0 --json",
+    "walk_4096": "ic bench --bits 32 --factor-base prime-abscissa:size=4096 --oracle mitm-prime-blocked:m=2 --rho-runs 0 --repeats 1 --json",
+    "batch8_4096": "ic bench --bits 32 --factor-base prime-abscissa:size=4096 --oracle mitm-prime-blocked:m=2 --rho-runs 0 --repeats 1 --targets walk-prime-batch-8 --json"
+  },
+  "abscissae_802": {
+    "factor_base": "prime-abscissa:size=802",
+    "oracle": "mitm-prime-blocked:m=2,filter=1",
+    "warmup_pairs": 1,
+    "pairs": [
+      {"pair": 1, "arm": "walk", "wall_s": 0.188015233, "decomposition_ns": 168064539, "setup_ns": 16373592, "trials": 1469901, "relations": 457, "rank": 457, "s": 32.95609845063345, "verified": true, "recovered": 3484465129},
+      {"pair": 1, "arm": "walk-prime-batch-8", "wall_s": 0.148843451, "decomposition_ns": 129887514, "setup_ns": 15565533, "trials": 1302826, "relations": 453, "rank": 453, "s": 30.365654924254326, "verified": true, "recovered": 3484465129},
+      {"pair": 2, "arm": "walk", "wall_s": 0.170136912, "decomposition_ns": 151137579, "setup_ns": 15535158, "trials": 1469901, "relations": 457, "rank": 457, "s": 32.95609977932922, "verified": true, "recovered": 3484465129},
+      {"pair": 2, "arm": "walk-prime-batch-8", "wall_s": 0.135119295, "decomposition_ns": 117874697, "setup_ns": 14056227, "trials": 1302826, "relations": 453, "rank": 453, "s": 30.365671597789092, "verified": true, "recovered": 3484465129},
+      {"pair": 3, "arm": "walk", "wall_s": 0.166869454, "decomposition_ns": 149641337, "setup_ns": 14023819, "trials": 1469901, "relations": 457, "rank": 457, "s": 32.95606419014537, "verified": true, "recovered": 3484465129},
+      {"pair": 3, "arm": "walk-prime-batch-8", "wall_s": 0.136229329, "decomposition_ns": 118909916, "setup_ns": 14006512, "trials": 1302826, "relations": 453, "rank": 453, "s": 30.365655883452273, "verified": true, "recovered": 3484465129},
+      {"pair": 4, "arm": "walk", "wall_s": 0.16700566, "decomposition_ns": 149759324, "setup_ns": 13989206, "trials": 1469901, "relations": 457, "rank": 457, "s": 32.95608135171561, "verified": true, "recovered": 3484465129},
+      {"pair": 4, "arm": "walk-prime-batch-8", "wall_s": 0.141853119, "decomposition_ns": 123230735, "setup_ns": 15106772, "trials": 1302826, "relations": 453, "rank": 453, "s": 30.365684145124604, "verified": true, "recovered": 3484465129},
+      {"pair": 5, "arm": "walk", "wall_s": 0.167392704, "decomposition_ns": 149721994, "setup_ns": 14232983, "trials": 1469901, "relations": 457, "rank": 457, "s": 32.95608804252693, "verified": true, "recovered": 3484465129},
+      {"pair": 5, "arm": "walk-prime-batch-8", "wall_s": 0.134899533, "decomposition_ns": 117515198, "setup_ns": 14089247, "trials": 1302826, "relations": 453, "rank": 453, "s": 30.36568451261762, "verified": true, "recovered": 3484465129}
+    ],
+    "means_pairs_2_to_5": {
+      "walk": {"wall_s": 0.167851183, "decomposition_ns": 150065058.5, "setup_ns": 14445291.5},
+      "walk-prime-batch-8": {"wall_s": 0.137025319, "decomposition_ns": 119382636.5, "setup_ns": 14314689.5},
+      "wall_ratio": 0.81635,
+      "wall_delta_percent": -18.365
+    },
+    "same_recovered_scalar": 3484465129
+  },
+  "control_4096": {
+    "factor_base": "prime-abscissa:size=4096",
+    "oracle": "mitm-prime-blocked:m=2",
+    "warmup_pairs": 1,
+    "pairs": [
+      {"pair": 1, "arm": "walk", "wall_s": 0.437327235, "decomposition_ns": 51701758, "setup_ns": 350720423, "trials": 216286, "relations": 1759, "rank": 1759, "s": 264.59754200097655, "verified": true, "recovered": 3484465129},
+      {"pair": 1, "arm": "walk-prime-batch-8", "wall_s": 0.421309921, "decomposition_ns": 58357838, "setup_ns": 322576652, "trials": 241756, "relations": 1933, "rank": 1933, "s": 265.0128980882559, "verified": true, "recovered": 3484465129},
+      {"pair": 2, "arm": "walk", "wall_s": 0.419607524, "decomposition_ns": 51593210, "setup_ns": 333222937, "trials": 216286, "relations": 1759, "rank": 1759, "s": 264.5976386865635, "verified": true, "recovered": 3484465129},
+      {"pair": 2, "arm": "walk-prime-batch-8", "wall_s": 0.418640776, "decomposition_ns": 56383569, "setup_ns": 323410520, "trials": 241756, "relations": 1933, "rank": 1933, "s": 265.01294568906155, "verified": true, "recovered": 3484465129},
+      {"pair": 3, "arm": "walk", "wall_s": 0.408410439, "decomposition_ns": 51645939, "setup_ns": 322380536, "trials": 216286, "relations": 1759, "rank": 1759, "s": 264.5976200823716, "verified": true, "recovered": 3484465129},
+      {"pair": 3, "arm": "walk-prime-batch-8", "wall_s": 0.417582961, "decomposition_ns": 56203707, "setup_ns": 322712457, "trials": 241756, "relations": 1933, "rank": 1933, "s": 265.01289165321674, "verified": true, "recovered": 3484465129}
+    ],
+    "means_pairs_2_to_3": {
+      "walk": {"wall_s": 0.414008982, "decomposition_ns": 51619574.5, "setup_ns": 327801736.5},
+      "walk-prime-batch-8": {"wall_s": 0.418111869, "decomposition_ns": 56293638.0, "setup_ns": 323061488.5},
+      "wall_ratio": 1.009909,
+      "wall_delta_percent": 0.991
+    },
+    "verdict": "tied on wall inside local noise; the counted stream moves against the batch arm (241,756 trials / 1,933 relations against 216,286 / 1,759, S 265.013 against 264.598)",
+    "same_recovered_scalar": 3484465129
+  }
+}

@@ -1,88 +1,88 @@
-# Resume: PDP-gate 2 phase 2 — union-of-charts equality and quotient dimension
+# Resume: crypto @ codex/ghs-high-top-durable-resume-20261208 (draft PR #7328)
 
 ## Goal
-
-PDP-gate 2, phase 2, of the workspace goal "PDP admission gate" (`ecdlp-ic`
-subproblem `solver.completeness.charted-complete-bounded`). Phase 1 established,
-per chart of the one-sided signed pair lift (G generic, C collision, I
-identity): C1 every rational relation is a chart solution, C2 a refuted chart
-has no rational relation, C3 planted targets are found. Phase 2 establishes the
-union-of-charts equality by count and the bounded-read-out question: extract
-the quotient dimension `D_quot = dim_{F_p}(R/I)` of each chart's complete
-Gröbner basis (the solution-set size with multiplicity) alongside the
-exhaustive rational relation count `N_ref`, and read how both grow with the
-tower height t. [pcc:unverified]
+Complete the two missing q=2,097,091 and q=4,194,271 cells of the frozen
+restricted-GHS `E0/F_{q^3}` matched IC/strong-rho grid. Preserve every raw
+outcome and determine whether the family-specific IC exception remains below
+matched optimized rho. This continuation is L0 diagnostic only and cannot
+replace the required EKS L2 result or enter the leaderboard.
 
 ## Lead / hypothesis
-
-H-bounded: D_quot(t) bounded on an m = 3 / m = 4 G ladder (a complete read-out
-can then be p^(o(1))-compatible; point-level extraction is the remaining
-acceptance piece). H-grow (the decomposition's kill): N_ref(t) or D_quot(t)
-grows with t, so a complete charted solver recovering the whole union
-enumerates a set growing with t ("complete per attempt" = 2^(Θ(t))).
-Group-law prediction: N_ref ~ (2|V|)^(m-1)/r = 2^((m-1)(t+1))/r, so N_ref grows
-for m = 3, 4.
+The frozen strong-rho protocol and retained low/mid results leave the
+restricted GHS-weak family as the only observed IC-led exception. H1 survives
+only if every measured size passes correctness, exact-census, source, rho-step
+and clustered-interval gates. Missing or excluded sizes keep the verdict
+limited; no extrapolation is allowed.
 
 ## Spec
-
-- Branch: `aburan28/gallant-ptolemy-3yd9uu`
-- Draft PR: crypto#6777
-- Protocol: `research/pdp_charted_union_extract_20261204/PROTOCOL.md`, frozen
-  2026-12-04 at commit `22fcb85034e` before any code or data.
-- Harness: `union_extract.rs` (example `pdp_union_extract`: `case` one complete
-  f4_tower call + D_quot + exported leading monomials; `grow` the exhaustive
-  N_ref(t) table with no f4). Checker: `union_check.rs` (example
-  `pdp_union_check`: P1=C1, P2=C2, C3, P3 D_quot >= N_ref, P4 planted, P5
-  independent standard-monomial recount from the exported leads, verdicts
-  Q-COMPL / Q-GROW / Q-SND). Drivers: `run.sh` (case ladders), `grow.sh`
-  (N_ref table).
-- Library accessor: `TowerF4Report::quotient_dimension(ring, bound)` in
-  `src/cryptanalysis/f4_fp_tower.rs`, a thin wrapper over the tested
-  `staircase_at_most`.
+Parent protocol:
+`research/quartic_ghs_strong_rho_20261114/PROTOCOL.md`.
+Original high/top freeze:
+`research/ghs_frontier_3_7_20261119/ws5_matched_ghs/local_bypass_20261130/PLAN_HIGH_TOP.json`.
+Pre-outcome durability/isolation amendment:
+`research/ghs_frontier_3_7_20261119/ws5_matched_ghs/local_bypass_20261130/PLAN_HIGH_TOP_RESUME_20261208.json`.
+It retains q=2,097,091/4,194,271, seeds 1/2/3, indices 0..2,
+`ic-repeat`, `strong-b8-mul5-walker-table`, deadlines 7,200/10,800 seconds,
+fixed weights 0/0.1/1, the [0.75,1.15] rho-step gate and 10,000 SplitMix64
+seed-cluster bootstraps.
 
 ## State
+Branch `codex/ghs-high-top-durable-resume-20261208`, draft PR #7328 (successor
+to auto-merged tracking PR #7321). No resumed scientific cell has run. The
+previous executor disappeared before retaining a
+complete high/top cell; its one chat-visible q=2,097,091 seed-1 walk is not
+evidence because its raw cell was lost. The durable grid therefore still ends
+at q=1,048,507, which is step-gate-excluded; q=2,097,091 and q=4,194,271 are
+missing.
 
-Harness, accessor, checker and drivers written and compiled (debug green;
-release building at write time). Smoke cases p = 769 m = 3 G plantG at t = 2, 3
-gave D_quot = 26, 58 with N_ref = 9, 17; the checker reproduced both D_quot by
-its own independent standard-monomial recount (P5), 0 exceptions, P3 held. The
-frozen run has not started.
+The exact six source files at revision
+`1132a0eb649ad49894eb2390a7cfc063af84004b` were rebuilt with rustc 1.100.1
+and `GHS_SOURCE_REVISION` bound. The retained ignored runner has SHA-256
+`8d22ab667eb76d55bd6e7133ecb969319d61c72a2e2f1acbf64bedf4fd5e4e57`
+and passes `SELFTEST OK`. The superseded ignored binary (`97f18e35...`) was
+lost and did not reproduce byte-for-byte from its retained receipt; the new
+hash was frozen before resumed outcomes without changing science.
 
-## Checks completed before the run
+Native `ghs-local-cell-check` and the isolated one-cell/campaign launchers are
+implemented. Its two unit tests and strict Clippy pass. The local checker
+binary SHA-256 is
+`578956df21e8738ac3687325eff267851343e400a905d672747518c1a3490e86`.
 
-- `cargo build --example pdp_union_extract --example pdp_union_check`: green.
-- Checker end-to-end on a two-case assembled run dir: P1/P3/P4/P5 clean, P5
-  independent recount == accessor on both cases, Q-SND slack reported.
+Launch remains blocked before measurement: this executor has no
+`CHECKPOINT_UPLOAD_TOKEN`, token file, AWS credential binding, outbound
+identity or AWS CLI. `scripts/checkpoint.sh list` reports
+`scripts/checkpoint.sh: line 73: aws: command not found`.
 
 ## Next steps
-
-1. `cargo build --release --example pdp_union_extract --example pdp_union_check`
-2. `grow.sh target/release/examples/pdp_union_extract <run dir>` (N_ref table)
-3. `run.sh target/release/examples/pdp_union_extract <run dir>` (case ladders,
-   two slots on CPUs 1 and 2, at most 10 h; per process 7 GiB, 3600 s)
-4. `pdp_union_check <case run dir>` (writes summary.json)
-5. RESULTS.md, report with graph and PDF, session log, workspace results record
-   and decomposition outcome, PR updates.
+1. Supply an authorized checkpoint upload token plus an artifact-store upload
+   route and AWS CLI, without changing the local-compute route.
+2. If either ignored binary is absent, run
+   `research/ghs_frontier_3_7_20261119/ws5_matched_ghs/local_bypass_20261130/build_high_top_resume.sh`.
+3. From `/workspace/crypto-results`, run
+   `scripts/checkpoint.sh push --force && scripts/checkpoint.sh gate`.
+4. Confirm benchmark record
+   `benchmarks/records/20261208T0633Z-restricted-ghs-high-top-resume-20261208.json`
+   is open, committed and pushed on PR #7328.
+5. Run
+   `research/ghs_frontier_3_7_20261119/ws5_matched_ghs/local_bypass_20261130/resume_high_top.sh "$BENCHREC"`.
+   It runs one isolated cell at a time, uploads every extant raw file and
+   checkpoint-pushes before advancing.
+6. After six cells, run the native repricer/reducer, independent validation,
+   render SVG/PNG/PDF, close the benchmark record and update the bounded
+   frontier report. Never promote local wall time or this L0 route.
 
 ## Runs in flight
-
-None yet (release build in progress at write time).
+None.
 
 ## Stop and success conditions
+Zero automatic retries. Stop on correctness/native-validation failure, source
+or binary mismatch, timeout, artifact-upload failure, checkpoint failure or
+resource exhaustion. Success requires exactly one instance row, one
+600-triple calibration row and three verified authoritative rho rows at every
+cell, then the frozen full-grid statistical gates. A missing/excluded cell
+cannot support an IC-over-rho conclusion.
 
-Q-GROW kill (H-grow): on an m = 3 or m = 4 G ladder, N_ref(t) or D_quot(t)
-rising over at least four consecutive completed t. H-bounded: D_quot constant
-on the last three completed t. Q-SND: union equality by count on cells where
-D_quot == N_ref; else report the slack and leave point-level soundness to a
-successor extractor. Q-COMPL: P1 holds everywhere. Any P1/P3/P5 exception stops
-the reading of its ladder. Point-level extraction is out of scope and named as
-the remaining acceptance piece.
-
-## Blockers
-
-S3 checkpoint push: this session has no AWS profile, no CHECKPOINT_UPLOAD_TOKEN
-and no token file, so `scripts/checkpoint.sh push` cannot upload (recorded).
-The run is a local deterministic development check on public toy curves, not an
-isolab benchmark, so there is no leaderboard row and no bench.record. m = 4 at
-larger t may exceed this host; the isolab-eks route needs an AWS identity this
-session lacks.
+## Open questions
+Whether the two high/top sizes pass the rho-step gate and retain an IC/rho
+95% upper interval below one at all weights is unmeasured. The AWS-independent
+compute request is preserved; only durability/artifact storage is blocked.

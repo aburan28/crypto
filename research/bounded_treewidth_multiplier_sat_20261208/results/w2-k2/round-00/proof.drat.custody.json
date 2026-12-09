@@ -1,0 +1,30 @@
+{
+  "schema": "isogeny-labs/btms1-timeout-proof-custody/v1",
+  "classification": "PARTIAL_TIMEOUT_STREAM_NOT_A_CERTIFICATE",
+  "solver_status_code": 124,
+  "raw": {
+    "path_when_emitted": "proof.drat",
+    "bytes": 560312198,
+    "sha256": "cf8a5413f6ab4bd8c3ebf5221c8db21148a22950ad671a2a68372318dbeabcee"
+  },
+  "git_artifact": {
+    "path": "proof.drat.zst",
+    "bytes": 72904103,
+    "sha256": "c0068d87e08786236bd48f079a139558b8a181a2e4f0e8dba868d41cf93892fd"
+  },
+  "compression": {
+    "tool": "Zstandard CLI v1.5.7",
+    "arguments": [
+      "-19",
+      "--threads=0",
+      "--no-progress"
+    ],
+    "restore_command": "zstd --decompress proof.drat.zst -o proof.drat"
+  },
+  "verification": {
+    "method": "stream-decompress compressed artifact and hash restored bytes",
+    "restored_sha256": "cf8a5413f6ab4bd8c3ebf5221c8db21148a22950ad671a2a68372318dbeabcee",
+    "matches_raw": true
+  },
+  "reason": "lossless Git custody below GitHub's ordinary per-blob size limit; no LFS or object storage used"
+}

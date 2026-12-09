@@ -1,0 +1,15 @@
+{
+  "schema": "lineage-map.c2-w8/v1",
+  "targets": 128,
+  "bootstrap": {"resamples": 20000, "seed": 20261223, "rng": "xorshift64*, paired cluster over targets", "interval": "percentile 2.5/97.5"},
+  "sums": {"relations": 124633539358842, "front_K": 138046972768250, "front_W": 130568112480106, "descent_K": 176705474639372, "descent_W": 176705474639372, "la_K": 13270131674794, "la_W": 5791271386650},
+  "R_linear_algebra": {"point": 0.436414, "ci95": [0.434786, 0.438092], "median": 0.436412},
+  "R_linear_algebra_verdict": "MATERIAL-REDUCTION",
+  "R_relations": {"point": 1.000000, "expected": 1.0, "control": "exact equality of the sums (built-in control, AMENDMENT_2 A7)"},
+  "R_front": {"point": 0.945824},
+  "R_pipeline": {"point": 0.976239},
+  "E2E_with_l1c1_descent": {"point": 0.962987, "ci95": [0.961483, 0.964452], "median": 0.962972, "descent_source": "l1c1-cost run 1 targets.tsv C_l1c1"},
+  "W8": {"certified_targets": 128, "fallback_targets": 0, "la_delta_sum": -7478860288144, "small8_share_min": 1.000000, "small8_share_mean": 1.000000},
+  "CPU_indicative": {"sum_K": 1626.4, "sum_W": 1649.5, "ratio": 1.0142, "isolation": "none (shared host, one process at a time)"},
+  "standing": "[pcc:unverified]"
+}

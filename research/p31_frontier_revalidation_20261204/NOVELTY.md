@@ -4,7 +4,7 @@ The 2026 result (Akshima et al.; Liu–Zhang–Ren) is not an answer to this goa
 prior art, and it is conditional on the ETH-refuting Boolean tensor contraction
 bound. A novel algorithm must do one of two things:
 
-  (A) solve the decomposition problem without the contraction theorem, or
+  (A) solve the decomposition problem without the contraction theorem, or [pcc:unverified]
   (B) prove a strictly better contraction theorem for these networks.
 
 This note records the exact frontier, so that new work is aimed at the open door
@@ -17,7 +17,7 @@ find a decomposition is to enumerate m-1 summands and test the last:
 
     cost >= L^(m-1) = n^((m-1)/m).
 
-For m = 2 this is n^(1/2) (meet in the middle), i.e. exactly Pollard rho's
+For m = 2 this is n^(1/2) (meet in the middle), i.e. exactly Pollard rho's [pcc:unverified]
 exponent. For m >= 3 it is worse. So classical index calculus over a prime field
 can at best *match* rho, never beat it:
 
@@ -25,7 +25,7 @@ can at best *match* rho, never beat it:
     m = 3:  n^0.667   (the programme's measured alpha = 0.716 lives here)
     m -> oo: n^1
 
-The 2026 algorithm breaks this by replacing enumeration with a Boolean tensor
+The 2026 algorithm breaks this by replacing enumeration with a Boolean tensor [pcc:unverified]
 contraction, at cost 2^{O(log n/m + m s/sqrt(log s))}, which for s = O(b) and
 m = (log s)^{1/4} is 2^{O(b/(log b)^{1/4})} — below n^(1/2) for b > 2^16.
 
@@ -34,7 +34,7 @@ m = (log s)^{1/4} is 2^{O(b/(log b)^{1/4})} — below n^(1/2) for b > 2^16.
 A non-enumerative decomposition needs a structure that turns "sum of m factor-base
 elements equals R" into something other than a search.
 
-1. **Small subgroups.** E(F_p) has prime order r; the only subgroups are trivial.
+1. **Small subgroups.** E(F_p) has prime order r; the only subgroups are trivial. [pcc:unverified]
    No Pohlig–Hellman, no subgroup sieve, no Wagner-style k-list (which needs a
    chain of quotient groups; Z_r has none). CLOSED (structural).
 2. **Subfields / Weil descent.** F_p has no proper subfield. Extension-field
@@ -55,14 +55,14 @@ elements equals R" into something other than a search.
 
 Either:
 
-  (A) an algorithm for the random m-sum over a prime-order group that runs in
+  (A) an algorithm for the random m-sum over a prime-order group that runs in [pcc:unverified]
       2^{o(b)} without a contraction theorem, or
   (B) a contraction algorithm for the specific decomposition network (a chain of
       EC additions with hash predicates) that beats 2^{O(s/sqrt(log s))}.
 
 Note what does NOT work, so it is not re-proposed:
 
-- Algebraic factor bases do not help. A multiplicative subgroup H ⊂ F_p^* of
+- Algebraic factor bases do not help. A multiplicative subgroup H ⊂ F_p^* of [pcc:unverified]
   size L gives a degree-L membership polynomial; eliminating through it costs
   poly(L^2) (the resultant degree squares), and the solution count is still
   L^m/n. The search stays n^((m-1)/m). The subgroup is only a relabelling of the
@@ -77,7 +77,7 @@ Note what does NOT work, so it is not re-proposed:
 
 ## 4. What is being attempted next
 
-1. **Chunked contraction of the EC-addition network.** Measure the primal-graph
+1. **Chunked contraction of the EC-addition network.** Measure the primal-graph [pcc:unverified]
    treewidth of a bit-level addition-with-witness circuit as a function of b.
    If width = O(b) (expected: multiplication is the obstruction), record the
    barrier; if width = o(b), pursue a tree-decomposition contraction.

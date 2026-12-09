@@ -1,0 +1,39 @@
+{
+  "schema": "isogeny-labs/btms1-enumeration-infrastructure-stop/v1",
+  "recorded_utc": "2026-12-08T07:54:27Z",
+  "classification": "CENSORED_HOST_STORAGE",
+  "source_commit": "5e5a3ddbfb182294c5503f3074ea2b5f3ae88123",
+  "source_tree": "170788e199e59321ed867dd097f5609530c91a8d",
+  "runner_sha256": "a12620895e3fd6ce710e2920db48182d95cc091c35ea22d96fb0319b2a727853",
+  "operand_bits": 2,
+  "width_bound": 4,
+  "models_planned": 16,
+  "models_retained": 14,
+  "completed_model_indices": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
+  "model_14_solver_called": false,
+  "failure": {
+    "operation": "create model-14 artifact directory",
+    "error": "No space left on device (os error 28)",
+    "scientific_interpretation": "infrastructure censoring; not SAT, UNSAT, timeout, or representation failure"
+  },
+  "best_partial_model": {
+    "model_index": 7,
+    "canonical_sha256": "4ae6adc9e9bf6008c6d5b4442f58bb12270a086186942c6c98722a2eb48796e6",
+    "shared_width": 4,
+    "strict_width": 5,
+    "strict_log2_table_operations": 9.957102041562287,
+    "strict_edges": 38,
+    "strict_maximum_degree": 4,
+    "live_nonconstant_gates": 10,
+    "beats_registered_control": true,
+    "table_operation_reduction_fraction": 0.007984031936126956
+  },
+  "solver_calls": {
+    "completed": 14,
+    "total_wall_milliseconds": 153786,
+    "minimum_wall_milliseconds": 2522,
+    "maximum_wall_milliseconds": 28304
+  },
+  "solver_rerun": false,
+  "resume_rule": "reconstruct and verify formulas plus blockers 0..13, then invoke only frozen model indices 14 and 15 with their original seeds"
+}

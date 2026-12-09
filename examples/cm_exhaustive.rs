@@ -440,7 +440,7 @@ fn classify_class(
     } else {
         embedding_degree(p, tmpfac, rmin)
     };
-    let (k, kr) = k.map_or((0u8, 0u64), |(a, b)| (a, b));
+    let (k, kr) = k.unwrap_or((0u8, 0u64));
     let k6 = (1..=6).contains(&k);
     let k12 = (1..=12).contains(&k);
 
