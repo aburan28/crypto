@@ -33,7 +33,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Test a blocked evaluator for weighted Ulmer marking products (Codex, started 2026-12-09, branch lane/elliptic-surface-weighted-blocks)
+- [ ] Test a blocked evaluator for weighted Ulmer marking products (Codex, started 2026-12-09, branch lane/elliptic-surface-weighted-blocks, PR #7477)
 
 - [x] Descend the target-dependent active center and bound its line degree (Codex, completed 2026-12-09, branch lane/elliptic-surface-active-center-descent, PR #7466)
 
