@@ -35,7 +35,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Reconcile the December prime-field program inventory and its 15 closure reports with their saved inputs and measurement units (Codex, started 2026-12-09, branch docs/prime-summary-receipt-audit-20261209).
+- [x] Reconcile the December prime-field program inventory and its 15 closure reports with their saved inputs and measurement units (Codex, started 2026-12-09, branch docs/prime-summary-receipt-audit-20261209, [#7532](https://github.com/isogeny-labs/crypto/pull/7532)).
 
 - [x] Correct the genus-3 plane-quartic benchmark comparison and check the 20 regenerated curves for geometric smoothness (Codex, 2026-12-09, [measurement correction #7527](https://github.com/isogeny-labs/crypto/pull/7527) and [fixture geometry #7529](https://github.com/isogeny-labs/crypto/pull/7529)).
 
