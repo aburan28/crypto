@@ -1,7 +1,9 @@
 # Complete-RCB selector SAT discriminator
 
-Status: prospective protocol only. No candidate source has been written and no
-formula, solver or benchmark has been run under this protocol.
+Status: prospective protocol with outcome-independent fixture corrections in
+`CONTROL_CURVE_AMENDMENT.md` and `STRUCTURAL_FIXTURE_AMENDMENT.md`. A
+parser/topology/native-control source checkpoint has merged; no candidate solver
+has been run under this protocol.
 
 This study tests one materially different continuation of the Prime31 weighted
 selector campaign: retain the exact selector/sign predicate and its Mersenne
@@ -17,6 +19,16 @@ Files:
   caps, holdouts and full-cost promotion gate.
 - `protocol.json` carries the machine-readable constants and stop gates that a
   future Rust runner must consume without reinterpretation.
+- `CONTROL_CURVE_AMENDMENT.md`, `control-curve-amendment.json` and
+  `control-curve-audit.tsv` replace the original even-order toy fixtures before
+  source execution and preserve the exact rejecting counterexample.
+- `verify_control_curve_audit.rs` is a dependency-free point-count,
+  factorization and first-prime-selection replay; it is not candidate source.
+- `STRUCTURAL_FIXTURE_AMENDMENT.md` and
+  `structural-fixture-amendment.json` freeze the previously omitted complete B4
+  public relations at small structural widths before topology scoring.
+- `verify_structural_fixtures.rs` independently derives every canonical base,
+  weighted slot, planted public target and compact relation digest.
 - `seed-manifest.json` freezes every new random stream. The historical Prime31
   panel keeps its older source-defined SplitMix64 schedule unchanged.
 - `REPORT.md` is the source-linked prior-evidence review and lead nomination.
@@ -43,6 +55,18 @@ SOURCE_DATE_EPOCH=1796688000 pandoc REPORT.md --resource-path=. \
   --pdf-engine=xelatex -V geometry:margin=0.75in -V fontsize=10pt \
   -o REPORT.pdf
 sha256sum -c SHA256SUMS
+```
+
+Replay the bounded control-curve certificate without the candidate crate:
+
+```sh
+rustc --edition=2021 -D warnings verify_control_curve_audit.rs \
+  -o /tmp/verify-control-curve-audit
+/tmp/verify-control-curve-audit control-curve-audit.tsv
+
+rustc --edition=2021 -D warnings verify_structural_fixtures.rs \
+  -o /tmp/verify-structural-fixtures
+/tmp/verify-structural-fixtures
 ```
 
 The committed PDF has three letter-sized pages. All three rendered pages and
