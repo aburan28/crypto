@@ -5,6 +5,7 @@
 //! than transcribing their formulae, and provides native and Boolean lowerings
 //! over the same instruction stream.  No SAT solver is linked or invoked.
 
+pub mod arithmetic_dag;
 pub mod boolean;
 pub mod census;
 pub mod controls;
@@ -17,6 +18,10 @@ pub mod native;
 pub mod seed;
 pub mod topology;
 
+pub use arithmetic_dag::{
+    ArithmeticDag, ArithmeticDagOperationCounts, ArithmeticDagStatistics, ArithmeticNodeKind,
+    ARITHMETIC_DAG_SCHEMA,
+};
 pub use boolean::{
     RcbArithmeticCounts, RcbBooleanEncoding, RcbEncodingStatistics, RcbForbiddenCounters,
     RCB_ENCODING_SCHEMA,
