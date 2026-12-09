@@ -35,6 +35,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Prime-field one-target online IC standing protocol + measurement (OpenCode, started 2026-12-09, branch research/prime-ic-online-20261209, conductor T-90): pre-registered online (setup-excluded, AGENTS.md one-target rule) paired IC-vs-rho protocol on the 31/34-bit prime ladder, 20 frozen fresh seeds per instance, phase-exclusive timing, coordinate-only verification, A/A + negative controls, independent replay; first prime-field online standing record (the IC tool-program claims table covers only Koblitz curves); next improvement named in the protocol: lazy/incremental pair-graph build against the frozen config
+
 - [ ] Measure the F4 solving degree and the first fall degree of the prime-field point-splitting plans against the unsplit `S_{m+1}`, with matched slices, exactness gates and a polytope-matched null; record the `m = 3` and `m = 4` panels (OpenCode, started 2026-12-09, branch research/split-dreg-measure-20261209)
 
 - [x] Test whether forced projected-column joins add independent Ulmer target rank (Codex, completed 2026-12-09, branch lane/elliptic-surface-forced-column-joins, PR #7476)
