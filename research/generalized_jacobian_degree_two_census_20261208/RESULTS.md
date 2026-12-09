@@ -34,6 +34,24 @@ rustc --edition=2021 -D warnings verify_f5.rs -o /tmp/verify_f5_census
 
 The tracking PR for the earlier canonical-section study names a degree-two through degree-six smoothness claim. Its registration commit supplies no definition of the degree shift or sampling rule. Here the finite fraction for the stated section differs from $1/2!$. This single census leaves the large-field limit open. [Tracking commit](https://github.com/isogeny-labs/workspace/commit/d66858103c660713084fb1fc3679933a09fb8df0)
 
+### Scope of the formal check
+
+The Lean check starts from the six witness triples $(x(P),y(P),u_3)$. It enumerates the five slopes and five possible roots with `List.finRange`, using the existing arithmetic and equality on `Fin 5`. Filtering and counting use core `List` operations. The concrete propositions have decidable equality, so the proofs use kernel reduction with `by decide`. Lean 4.35.0 is pinned locally and this file imports only `Init`. [Finite check](Census.lean) · [Toolchain pin](lean-toolchain)
+
+| Finite statement under these inputs | Lean declaration in `DegreeTwoCensus` | Scope |
+|---|---|---|
+| The residual quadratic times the removed linear factor evaluates to the substituted cubic | `quotient_identity` | All 150 evaluations on the supplied six points, five slopes and five abscissas |
+| The selected row contains two quadratics with one root, zero with two roots and four with zero roots | `zero_jet_census` | Six selected quadratics |
+| The other four rows each have counts $(1,3,2)$ in the same order | `all_jet_census` | All 30 quadratics, including the selected row |
+
+The repository proof gate passed all three declarations with zero trusted native evaluations. Each declaration depends only on `propext`, `Classical.choice`, and `Quot.sound`. Lean 4.35.0's `leanchecker --fresh Census` also replayed the compiled module successfully. To reproduce the axiom audit, run the following from the repository root.
+
+~~~sh
+tools/lean/proof-gate.sh research/generalized_jacobian_degree_two_census_20261208/Census.lean
+~~~
+
+The polynomial norm certificates are checked in Rust. The identification of the zero coefficient with torsion membership is justified in the written argument above. Formalizing this step would require a rigidified Picard group with modulus and a theorem identifying its trivialization on $2[O]$ with the first jet. The S59 counting argument below is also outside these Lean declarations.
+
 ## Whole-fiber controls on the two S59 fixtures
 
 For a fixed nonzero odd-order $T$, put $N=\#E(\mathbb F_p)$ and $k=\#E(\mathbb F_p)[2]$, including $O$. Exactly $N-2$ ordered pairs of rational affine points have sum $T$. Of these, $k$ are diagonal because $T$ has a rational half. Swapping the points therefore gives $(N-2+k)/2$ split divisors with repetition, of which $(N-2-k)/2$ are distinct. The number of degree-two closed points in this fiber is the complement to $p$.
