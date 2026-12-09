@@ -194,6 +194,7 @@ pub mod f4_fp_tower_radix;
 pub mod f4_fp_tower_rootslope;
 pub mod ffd_fp;
 pub mod f4_gf2;
+pub mod f4_refutation_cone_pkm_ic;
 pub mod f4_tower_generic;
 pub mod f6_wide_geometry;
 pub mod fes_gpu;
