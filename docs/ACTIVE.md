@@ -35,6 +35,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Measure the complete native Rust rootfinder/PKM pipeline on the original three-curve panel; launcher PR #7497 and closure PR #7514 merged without study measurements. Existing admission requirements remain; PR monitoring stopped at merge. Closure records are on codex/rootfinder-7514-closure-20261209 for the next substantive PR (Codex, 2026-12-09).
 - [x] Correct the published exponent-ladder phase coordinates, modeled rho comparison and report downloads (Codex, 2026-12-09, PR [#7525](https://github.com/isogeny-labs/crypto/pull/7525)).
 
 - [x] Check the mathematical scope of the 27 proof-grade prime-field heatmap entries against their cited sources (Codex, 2026-12-08, PR [#7518](https://github.com/isogeny-labs/crypto/pull/7518)).

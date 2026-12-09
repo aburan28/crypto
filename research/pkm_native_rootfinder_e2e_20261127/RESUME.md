@@ -44,6 +44,15 @@ all 15 launcher tests passed in that job. See followup-20261209/merge-7497.json.
 The old PR monitor is disabled. The measurement requirement remains open;
 source publication and a PR merge do not satisfy execution admission.
 
+Closure/status PR #7514 also merged, as
+94b2e6e788b02e5ae24b798e7010e47c4467a3dd at 07:34:06Z, with final head
+a59f9c75fff491220c7c4138acd118f42e06433c. The three required checks passed
+after merge. Its monitor is disabled under the explicit stop rule. No new
+PR or monitoring chain is opened merely to close this metadata PR. Final
+closure records are on codex/rootfinder-7514-closure-20261209 for the next
+substantive PR; see followup-20261209/merge-7514.json. The previous records,
+specs and source are unchanged. The full measurement remains unexecuted.
+
 Existing trusted-main budget run 48186947051 (December 8) again reports AWS
 OIDC denial. No new credential probe was dispatched. This environment has no
 bound AWS/checkpoint identity, and the canonical protocol skill remains vault

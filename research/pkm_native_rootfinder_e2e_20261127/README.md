@@ -12,6 +12,15 @@ by repository automation before its source changes were published.
 
 ## December 9 continuation
 
+Closure/status PR #7514 subsequently merged as
+`94b2e6e788b02e5ae24b798e7010e47c4467a3dd` at 07:34:06Z. Its required
+checks passed after merge; there was no actionable CI failure. The study
+receipt and ledger entries survived unchanged, while the unfinished ACTIVE
+line was dropped again. The [final closure receipt](followup-20261209/merge-7514.json)
+records this readback. Its monitor is disabled, with no successor monitoring
+chain. These final closure records are published for the next substantive PR;
+they are not new measurements or an execution admission. [pcc:unverified]
+
 The [merge follow-up](followup-20261209/merge-7497.json) records final head
 `f2f0c725e5a78c3adc7ecf834dcd6bc5e9159b3e`, the exact merge and CI timing.
 The Rust launcher and study evidence were unchanged by the main-branch merge.
