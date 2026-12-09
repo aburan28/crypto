@@ -1368,6 +1368,88 @@ fn descend_many(
 
 
 
+/// Sharded pair-sum build: `T` tables, pair (i, j) owned by shard i % T.
+/// Each thread scans its owned rows and inserts into its own table; queries
+/// must probe all T tables. Returns one PairGraph per shard (bitmap and
+/// wide table unused; build_ms is the thread's own wall).
+pub fn build_pair_graph_sharded(curve: &Curve64, fb: &[Affine], shards: usize) -> Vec<PairGraph> {
+    use std::sync::mpsc;
+    use std::thread;
+    let n = fb.len();
+    let shards = shards.clamp(1, 16);
+    let (tx, rx) = mpsc::channel::<(usize, PairGraph)>();
+    thread::scope(|scope| {
+        for s in 0..shards {
+            let tx = tx.clone();
+            scope.spawn(move || {
+                let t = Instant::now();
+                let mut graph = PairGraph {
+                    table: FxMap::with_capacity_and_hasher(
+                        (n * n / (2 * shards) + 1) as usize,
+                        BuildHasherDefault::<FxHasher>::default()),
+                    entries: 0,
+                    collapsed: 0,
+                    bitmap: None,
+                    table_wide: None,
+                    membership: Membership::Hash,
+                    key_mont: false,
+                    build_ms: 0.0,
+                };
+                let fp = &curve.fp;
+                let mut i = s;
+                while i < n {
+                    // Double (i, i): serial enumeration includes it, owned
+                    // here by shard i % shards. Key formula identical to
+                    // build_pair_graph's flush (curve.add is NOT used: its
+                    // x leaves in a different representation than the
+                    // from_mont(x3) key the probe side matches).
+                    let x2 = fp.mul(fb[i].x, fb[i].x);
+                    let num = fp.add(fp.add(fp.double(x2), x2), curve.a);
+                    let den = fp.double(fb[i].y);
+                    let lambda = fp.mul(num, fp.inv(den));
+                    let x3 = fp.sub(fp.sub(fp.mul(lambda, lambda), fb[i].x), fb[i].x);
+                    let key = fp.from_mont(x3);
+                    if graph.table.insert(key, ((i as u64) << 11) | (i as u64)).is_none() {
+                        graph.entries += 1;
+                    } else {
+                        graph.collapsed += 1;
+                    }
+                    let mut j = i + 1;
+                    while j < n {
+                        let dx = fp.sub(fb[j].x, fb[i].x);
+                        let num = fp.sub(fb[j].y, fb[i].y);
+                        let lambda = fp.mul(num, fp.inv(dx));
+                        let x3 = fp.sub(
+                            fp.sub(fp.mul(lambda, lambda), fb[i].x),
+                            fb[j].x,
+                        );
+                        let key = fp.from_mont(x3);
+                        if graph
+                            .table
+                            .insert(key, ((i as u64) << 11) | (j as u64))
+                            .is_none()
+                        {
+                            graph.entries += 1;
+                        } else {
+                            graph.collapsed += 1;
+                        }
+                        j += 1;
+                    }
+                    i += shards;
+                }
+                graph.build_ms = t.elapsed().as_secs_f64() * 1e3;
+                let _ = tx.send((s, graph));
+            });
+        }
+        drop(tx);
+    });
+    let mut got: Vec<Option<PairGraph>> = (0..shards).map(|_| None).collect();
+    for (s, g) in rx {
+        got[s] = Some(g);
+    }
+    got.into_iter().map(|o| o.expect("shard")).collect()
+}
+
 /// Parallel walk-chain relation collector (iteration 2 of
 /// research/prime_ic_online_20261209).
 ///
@@ -1389,7 +1471,7 @@ pub fn collect_relations_parallel(
     g: Affine,
     q: Affine,
     fb: &[Affine],
-    graph: &PairGraph,
+    graphs: &[PairGraph],
     fexp: &Fp,
     need_cols: usize,
     strides: usize,
@@ -1492,26 +1574,20 @@ pub fn collect_relations_parallel(
                     let zi = zs[k];
                     let zi2 = fp.mul(zi, zi);
                     let xa = fp.mul(p.x, zi2);
-                    let key = if graph.key_mont { xa } else { fp.from_mont(xa) };
-                    if let Some(bm) = graph.bitmap.as_ref() {
-                        if !bm.test(key) {
-                            continue;
+                    // Runner builds every graph with Membership::Hash and
+                    // key_mont=false, so the canonical x is the key and no
+                    // membership bitmap is consulted.
+                    let key = fp.from_mont(xa);
+                    let mut found: Option<(u32, u32, u64)> = None;
+                    for g in graphs {
+                        if let Some(&packed) = g.table.get(&key) {
+                            found = Some(((packed >> 11) as u32,
+                                         (packed & 0x7ff) as u32,
+                                         u64::MAX));
+                            break;
                         }
                     }
-                    let (i, j, y3) = match graph.table_wide.as_ref() {
-                        Some(w) => match w.get(&key) {
-                            Some(&(wi, wj, wy)) => (wi, wj, wy),
-                            None => continue,
-                        },
-                        None => match graph.table.get(&key) {
-                            Some(&packed) => (
-                                (packed >> 11) as u32,
-                                (packed & 0x7ff) as u32,
-                                u64::MAX,
-                            ),
-                            None => continue,
-                        },
-                    };
+                    let Some((i, j, y3)) = found else { continue };
                     let y3 = if y3 == u64::MAX {
                         pair_sum_y(curve, fb, i as usize, j as usize)
                     } else {
@@ -1519,6 +1595,7 @@ pub fn collect_relations_parallel(
                     };
                     let ya = fp.mul(p.y, fp.mul(zi2, zi));
                     let s: i64 = if fp.from_mont(ya) == y3 { 1 } else { -1 };
+
                     let sum = curve.add(fb[i as usize], fb[j as usize]);
                     let consistent = match sum {
                         Some(sp) => {
@@ -1738,6 +1815,7 @@ fn main() {
     let A: usize = std::env::args().nth(3).unwrap().parse().unwrap();
     let B: usize = std::env::args().nth(4).unwrap().parse().unwrap();
     let workers: usize = std::env::args().nth(5).map(|s| s.parse().unwrap()).unwrap_or(1);
+    let build: usize = std::env::args().nth(6).map(|s| s.parse().unwrap()).unwrap_or(1);
     let curve = find_prime_order_curve(p, p - 3, 1, 4096).expect("prime-order curve");
     let mut x = 1u64;
     let g = loop { if let Some(pt) = curve.lift_x(x) { break pt; } x += 1; };
@@ -1748,8 +1826,12 @@ fn main() {
     let t = Instant::now();
     let (base, _fixture_logs, _anchor_points) = build_anchor_base(&curve, g, A, B, seed ^ 0x64);
     let fb_ms = t.elapsed().as_secs_f64() * 1000.0;
-    let graph = build_pair_graph(&curve, &base, Membership::Hash, false, false);
-    let graph_ms = graph.build_ms;
+    let graphs: Vec<PairGraph> = if build <= 1 {
+        vec![build_pair_graph(&curve, &base, Membership::Hash, false, false)]
+    } else {
+        build_pair_graph_sharded(&curve, &base, build)
+    };
+    let graph_ms = graphs.iter().map(|g| g.build_ms).fold(0.0, f64::max);
     let fexp = Fp::new(curve.n);
     let t = Instant::now();
     let mut d: Option<u64> = None;
@@ -1757,7 +1839,7 @@ fn main() {
     let mut rank = 0usize;
     let mut trials = 0u64;
     let mut hits = 0u64;
-    if let Some((basis, stats)) = collect_relations_parallel(&curve, g, q, &base, &graph, &fexp,
+    if let Some((basis, stats)) = collect_relations_parallel(&curve, g, q, &base, &graphs, &fexp,
                                                              A + 1, B, 50_000_000,
                                                              seed ^ 0x1c1c_1c1c, 1 << 14, workers) {
         rank = basis.rank();
@@ -1771,15 +1853,15 @@ fn main() {
     }
     let online_ms = t.elapsed().as_secs_f64() * 1000.0;
     let cold_ms = cold.elapsed().as_secs_f64() * 1000.0;
-    println!("{{\"arm\":\"icpar\",\"seed\":{},\"p\":{},\"n\":{},\"a\":{},\"b\":{},\"gx\":{},\"gy\":{},\"qx\":{},\"qy\":{},\"workers\":{},\"d\":{},\"verified\":{},\"fixture_match\":{},\"rank\":{},\"relation_trials\":{},\"hits\":{},\"fb_ms\":{:.6},\"graph_ms\":{:.6},\"setup_ms\":{:.6},\"online_ms\":{:.6},\"cold_ms\":{:.6}}}",
+    println!("{{\"arm\":\"icpar\",\"seed\":{},\"p\":{},\"n\":{},\"a\":{},\"b\":{},\"gx\":{},\"gy\":{},\"qx\":{},\"qy\":{},\"workers\":{},\"build\":{},\"d\":{},\"verified\":{},\"fixture_match\":{},\"rank\":{},\"relation_trials\":{},\"hits\":{},\"entries\":{},\"collapsed\":{},\"fb_ms\":{:.6},\"graph_ms\":{:.6},\"setup_ms\":{:.6},\"online_ms\":{:.6},\"cold_ms\":{:.6}}}",
              seed, p, curve.n, curve.fp.from_mont(curve.a), curve.fp.from_mont(curve.b),
              curve.fp.from_mont(g.x), curve.fp.from_mont(g.y),
-             curve.fp.from_mont(q.x), curve.fp.from_mont(q.y), workers,
+             curve.fp.from_mont(q.x), curve.fp.from_mont(q.y), workers, build,
              d.map(|x| x.to_string()).unwrap_or_else(|| "null".to_string()),
-             verified, d == Some(truth), rank, trials, hits,
+             verified, d == Some(truth), rank, trials, hits, graphs.iter().map(|g| g.entries).sum::<usize>(), graphs.iter().map(|g| g.collapsed).sum::<usize>(),
              fb_ms, graph_ms, fb_ms + graph_ms, online_ms, cold_ms);
     if !verified || d != Some(truth) { std::process::exit(2); }
-    drop(graph); drop(base);
+    drop(graphs); drop(base);
     for rep in 0..5u64 {
         let all = Instant::now();
         let r = pollard_rho_brent_seeded(&curve, g, q, 200_000_000,

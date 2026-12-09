@@ -67,3 +67,19 @@ Rho arm re-run per seed (5 reps) as the matched reference.
   arg). Sharded build lands in the same generator behind a `build` arg.
 - Drive/verify: iteration-1 `run_online.py`/`verify_online.py` patterns
   (per-instance raw files under the 64 KiB bound; independent replay).
+
+## Pre-A/B finding: table key convention (frozen before the A/B run)
+
+The first sharded builder keyed tables with `curve.add(fb[i], fb[j]).x`;
+that value leaves in a different field representation than the
+`from_mont(x3)` key the probe side matches, so hits were coincidental and
+rows wrong (`verified=false`, d mismatch, hit streams diverging from the
+serial arm's from the first hit). The sharded builder now replicates
+`build_pair_graph`'s flush formula exactly (slope numerator/denominator per
+pair and the double case, `key = from_mont(x3)`, `inv(0)` garbage-key
+behaviour included), which makes the sharded table content bit-identical to
+the serial table: same seed, workers=1, 48x32 @ 2^31-1, both builds recover
+d=1604390425 with trials=92160 and hits=101, verified + fixture_match true.
+Serial build 50.2 ms vs sharded x4 37.3 ms; cold 55.8 vs 45.2 ms; the
+4-table probe costs online ms (5.1 -> 7.2 at workers=1), the trade the
+frozen A/B must price.
