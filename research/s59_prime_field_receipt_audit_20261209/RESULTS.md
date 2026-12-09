@@ -37,3 +37,7 @@ The cutoffs use the bit length of n. The two curves labelled 42 bits by field si
 ## Reproduction
 
 From a SageMath Python environment, run `python verify.py` in this directory. The checker uses the GitHub CLI to read five data files at fixed commits, checks each SHA-256, and recomputes the results above. With those files saved under their original basenames, `python verify.py --inputs DIRECTORY` works offline. It verifies supplied scalar outputs and the arithmetic of reported costs. The underlying solver executions and clocks were not rerun. [Checker](verify.py) [pcc:unverified]
+
+## Measurements of polynomial-system degree
+
+Tracks 16 and 21 record F4 rounds on two roughly 20-bit prime fields. A comparison of degrees across presentations requires the field, target class and completion status of each run.
