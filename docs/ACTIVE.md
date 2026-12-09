@@ -32,7 +32,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [x] Classify and test split-line yield for active Ulmer pencils (Codex, completed 2026-12-08, branch lane/elliptic-surface-pencil-splitting, PR #7400)
+- [ ] Check the characteristic-order readout from first-order surface deformations (Codex, started 2026-12-09, branch lane/elliptic-surface-anomalous-tangent)
 - [x] m=6 decomposition engine: the balanced 3+3 meet-in-the-middle candidate measured against the B² = 9p^{1/3} envelope at p = 2^16..2^32, superseding the lane's O(|V|⁴) baby-giant candidate (opencode, started 2026-12-08 UTC, completed 2026-12-08 UTC, branch opencode/cuberoot-engine-mitm-20261208, PR #7311, research/cuberoot_engine_mitm_20261208/): at p = 2^32 one residual costs 45,936 curve additions on the query (3.14x the envelope) and 276,936 with the table rebuilt (18.93x; 5.11x amortised over eight shared-table residuals), against 2,736,191 for the baby-giant query (187x, 60x the MITM query); fitted query exponent 0.542 (frozen panel) / 0.515 (fresh sizes k = 18, 22, 26, 30), so the p^{1/3} goal stays blocked with a Θ(p^{1/6}) time gap and Θ(p^{1/2}) table memory. All residuals verified, k = 24 replay bitwise, negative control exhaustive. No PCC claim. (Line restored after PR #7390's merge resolution dropped it.)
 - [x] Require session logs to capture work direction and actions (Codex, completed 2026-12-08, branch codex/session-log-directions-20261208, PR #7393)
 
