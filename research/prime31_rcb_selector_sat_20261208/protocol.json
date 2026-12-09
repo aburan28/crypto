@@ -1,9 +1,17 @@
 {
   "schema": "prime31.rcb-selector-sat-protocol/v1",
-  "status": "prospective_unrun",
+  "status": "prospective_unrun_amended",
   "pcc": "unverified",
   "base_commit": "2915336f0a5c2a1fce995c81497534493455ec4f",
   "canonical_ir_schema": "prime31.selector-relation/v1",
+  "amendments": [
+    {
+      "id": "control-curves-prime-order-v1",
+      "path": "CONTROL_CURVE_AMENDMENT.md",
+      "machine_path": "control-curve-amendment.json",
+      "precedence": "small-field structural and correctness curves only"
+    }
+  ],
   "curve": {
     "p": 2147483647,
     "a": 847514846,
@@ -52,7 +60,49 @@
     }
   },
   "correctness": {
-    "toy_curve": {"a": 2, "b": 3},
+    "control_curves": [
+      {
+        "field_bits": 5,
+        "p": 31,
+        "a": 1,
+        "b": 3,
+        "order": 41,
+        "split": "development_and_exhaustive_correctness"
+      },
+      {
+        "field_bits": 7,
+        "p": 127,
+        "a": 1,
+        "b": 7,
+        "order": 109,
+        "split": "development_and_exhaustive_correctness"
+      },
+      {
+        "field_bits": 13,
+        "p": 8191,
+        "a": 1,
+        "b": 5,
+        "order": 8053,
+        "split": "development"
+      },
+      {
+        "field_bits": 17,
+        "p": 131071,
+        "a": 1,
+        "b": 25,
+        "order": 131101,
+        "split": "structural_holdout"
+      },
+      {
+        "field_bits": 19,
+        "p": 524287,
+        "a": 1,
+        "b": 9,
+        "order": 524369,
+        "split": "structural_holdout"
+      }
+    ],
+    "original_fixture_counterexample": "CONTROL_CURVE_AMENDMENT.md#why-the-original-fixture-is-inadmissible",
     "f31_b1": "exhaustive",
     "f31_b2": "exhaustive_all_429_topologies",
     "f127_b2_samples": 4096,
