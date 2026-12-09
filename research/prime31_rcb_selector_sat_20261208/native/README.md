@@ -44,3 +44,10 @@ launches a candidate solver.
 The first successful amended dry-run output and local execution receipt are
 tracked under `artifacts/`; they report zero candidate-solver invocations and
 no external artifact storage.
+
+The solver-free `static-b4-sequential` command first regenerates the historical
+B4 relation, CNF and XNF byte-for-byte from their pinned source, then lowers the
+same relation through the sequential parsed-RCB network. Its first committed
+report clears the frozen 70% size ceiling at 63.9681% of baseline variables and
+64.4542% of baseline ordinary clauses. This is only the size sub-gate;
+structural development/holdout checks remain pending. [pcc:unverified]
