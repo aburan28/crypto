@@ -1,8 +1,9 @@
 //! Deterministic primal-graph elimination instruments.
 //!
 //! Minimum-degree ties use `(degree, fill, wire_id)`. Minimum-fill ties use
-//! `(fill, degree, wire_id)`. These secondary scores are fixed here before any
-//! induced-width result is generated.
+//! `(fill, degree, wire_id)`. MCS-M selection maximizes `(label,
+//! remaining_degree)` and then minimizes `wire_id`. These secondary scores are
+//! fixed here before any MCS-M induced-width result is generated.
 
 use crate::factor_graph::BooleanFactorGraph;
 use serde::{Deserialize, Serialize};
@@ -22,6 +23,7 @@ pub enum EliminationHeuristic {
     ReverseTopological,
     MinimumDegree,
     MinimumFill,
+    McsM,
 }
 
 impl EliminationHeuristic {
@@ -30,6 +32,7 @@ impl EliminationHeuristic {
             Self::ReverseTopological => "reverse_topological",
             Self::MinimumDegree => "minimum_degree",
             Self::MinimumFill => "minimum_fill",
+            Self::McsM => "mcs_m",
         }
     }
 }
@@ -134,6 +137,110 @@ impl PrimalGraph {
 
     pub fn minimum_fill_order(&self) -> Result<EliminationOrder, String> {
         self.greedy_order(EliminationHeuristic::MinimumFill)
+    }
+
+    pub fn mcs_m_order(&self) -> Result<EliminationOrder, String> {
+        let variables = self.variables();
+        let mut unnumbered = vec![true; variables + 1];
+        let mut weights = vec![0u32; variables + 1];
+        let mut remaining_degrees = self.adjacency.iter().map(HashSet::len).collect::<Vec<_>>();
+        let mut versions = vec![0u64; variables + 1];
+        let mut selection_heap = BinaryHeap::with_capacity(variables);
+        for wire in 1..=variables as u32 {
+            selection_heap.push((0u32, remaining_degrees[wire as usize], Reverse(wire), 0u64));
+        }
+        let mut distance = vec![0u32; variables + 1];
+        let mut distance_generation = vec![0u32; variables + 1];
+        let mut generation = 0u32;
+        let mut maximum_weight = 0u32;
+        let mut selection = Vec::with_capacity(variables);
+        while selection.len() != variables {
+            let (weight, _, Reverse(wire), _) = loop {
+                let entry = selection_heap
+                    .pop()
+                    .expect("one current MCS-M heap entry per unnumbered wire");
+                let index = entry.2 .0 as usize;
+                if unnumbered[index]
+                    && entry.0 == weights[index]
+                    && entry.1 == remaining_degrees[index]
+                    && entry.3 == versions[index]
+                {
+                    break entry;
+                }
+            };
+            debug_assert_eq!(weight, weights[wire as usize]);
+            unnumbered[wire as usize] = false;
+            selection.push(wire);
+            for &neighbour in &self.adjacency[wire as usize] {
+                let index = neighbour as usize;
+                if unnumbered[index] {
+                    remaining_degrees[index] -= 1;
+                    versions[index] += 1;
+                    selection_heap.push((
+                        weights[index],
+                        remaining_degrees[index],
+                        Reverse(neighbour),
+                        versions[index],
+                    ));
+                }
+            }
+
+            generation = generation
+                .checked_add(1)
+                .ok_or("MCS-M distance generation overflow")?;
+            let mut reachability = BinaryHeap::new();
+            for &neighbour in &self.adjacency[wire as usize] {
+                let index = neighbour as usize;
+                if unnumbered[index]
+                    && (distance_generation[index] != generation || distance[index] > 0)
+                {
+                    distance_generation[index] = generation;
+                    distance[index] = 0;
+                    reachability.push(Reverse((0u32, neighbour)));
+                }
+            }
+            let mut update_nodes = Vec::new();
+            while let Some(Reverse((bottleneck, candidate))) = reachability.pop() {
+                let index = candidate as usize;
+                if distance_generation[index] != generation || distance[index] != bottleneck {
+                    continue;
+                }
+                if bottleneck <= weights[index] {
+                    update_nodes.push(candidate);
+                }
+                let through_candidate = bottleneck.max(weights[index].saturating_add(1));
+                if through_candidate > maximum_weight {
+                    continue;
+                }
+                for &neighbour in &self.adjacency[index] {
+                    let neighbour_index = neighbour as usize;
+                    if !unnumbered[neighbour_index] {
+                        continue;
+                    }
+                    if distance_generation[neighbour_index] != generation
+                        || through_candidate < distance[neighbour_index]
+                    {
+                        distance_generation[neighbour_index] = generation;
+                        distance[neighbour_index] = through_candidate;
+                        reachability.push(Reverse((through_candidate, neighbour)));
+                    }
+                }
+            }
+            for update in update_nodes {
+                let index = update as usize;
+                weights[index] += 1;
+                maximum_weight = maximum_weight.max(weights[index]);
+                versions[index] += 1;
+                selection_heap.push((
+                    weights[index],
+                    remaining_degrees[index],
+                    Reverse(update),
+                    versions[index],
+                ));
+            }
+        }
+        selection.reverse();
+        self.execute_order(EliminationHeuristic::McsM, selection)
     }
 
     pub fn execute_order(
@@ -311,7 +418,9 @@ fn elimination_score(
     match heuristic {
         EliminationHeuristic::MinimumDegree => (degree, fill),
         EliminationHeuristic::MinimumFill => (fill, degree),
-        EliminationHeuristic::ReverseTopological => unreachable!("not a greedy score"),
+        EliminationHeuristic::ReverseTopological | EliminationHeuristic::McsM => {
+            unreachable!("not a greedy score")
+        }
     }
 }
 
@@ -404,6 +513,7 @@ fn order_digest(heuristic: EliminationHeuristic, order: &[u32]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::VecDeque;
 
     fn brute_greedy_order(graph: &PrimalGraph, heuristic: EliminationHeuristic) -> Vec<u32> {
         let variables = graph.variables();
@@ -424,6 +534,69 @@ mod tests {
             order.push(wire);
         }
         order
+    }
+
+    fn brute_mcs_m_path(
+        graph: &PrimalGraph,
+        start: u32,
+        target: u32,
+        unnumbered: &[bool],
+        weights: &[u32],
+    ) -> bool {
+        let mut seen = vec![false; graph.variables() + 1];
+        let mut queue = VecDeque::from([start]);
+        seen[start as usize] = true;
+        while let Some(wire) = queue.pop_front() {
+            for &neighbour in &graph.adjacency[wire as usize] {
+                let index = neighbour as usize;
+                if neighbour == target {
+                    return true;
+                }
+                if unnumbered[index] && !seen[index] && weights[index] < weights[target as usize] {
+                    seen[index] = true;
+                    queue.push_back(neighbour);
+                }
+            }
+        }
+        false
+    }
+
+    fn brute_mcs_m_order(graph: &PrimalGraph) -> Vec<u32> {
+        let variables = graph.variables();
+        let mut unnumbered = vec![true; variables + 1];
+        let mut weights = vec![0u32; variables + 1];
+        let mut remaining_degrees = graph.adjacency.iter().map(HashSet::len).collect::<Vec<_>>();
+        let mut selection = Vec::with_capacity(variables);
+        while selection.len() != variables {
+            let wire = (1..=variables as u32)
+                .filter(|&candidate| unnumbered[candidate as usize])
+                .max_by_key(|&candidate| {
+                    (
+                        weights[candidate as usize],
+                        remaining_degrees[candidate as usize],
+                        Reverse(candidate),
+                    )
+                })
+                .expect("at least one unnumbered wire");
+            unnumbered[wire as usize] = false;
+            selection.push(wire);
+            for &neighbour in &graph.adjacency[wire as usize] {
+                if unnumbered[neighbour as usize] {
+                    remaining_degrees[neighbour as usize] -= 1;
+                }
+            }
+            let updates = (1..=variables as u32)
+                .filter(|&target| {
+                    unnumbered[target as usize]
+                        && brute_mcs_m_path(graph, wire, target, &unnumbered, &weights)
+                })
+                .collect::<Vec<_>>();
+            for update in updates {
+                weights[update as usize] += 1;
+            }
+        }
+        selection.reverse();
+        selection
     }
 
     fn path() -> PrimalGraph {
@@ -545,6 +718,34 @@ mod tests {
                     "mask={mask} {heuristic:?}"
                 );
             }
+        }
+    }
+
+    #[test]
+    fn minimax_mcs_m_matches_literal_path_search_exhaustively() {
+        let vertices = 5usize;
+        let possible_edges = (1..=vertices as u32)
+            .flat_map(|left| (left + 1..=vertices as u32).map(move |right| (left, right)))
+            .collect::<Vec<_>>();
+        for mask in 0u32..1u32 << possible_edges.len() {
+            let edges = possible_edges
+                .iter()
+                .enumerate()
+                .filter(|(bit, _)| mask & (1 << bit) != 0)
+                .map(|(_, &edge)| edge)
+                .collect::<Vec<_>>();
+            let graph = PrimalGraph::from_edges(vertices, &edges);
+            let minimax = graph.mcs_m_order().unwrap();
+            let literal = brute_mcs_m_order(&graph);
+            assert_eq!(minimax.order, literal, "mask={mask}");
+            assert_eq!(
+                graph
+                    .execute_order(EliminationHeuristic::McsM, literal)
+                    .unwrap()
+                    .induced_width_upper_bound,
+                minimax.induced_width_upper_bound,
+                "mask={mask}"
+            );
         }
     }
 }
