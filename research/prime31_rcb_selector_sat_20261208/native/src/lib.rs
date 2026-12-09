@@ -20,8 +20,9 @@ pub use boolean::{
     RCB_ENCODING_SCHEMA,
 };
 pub use census::{
-    run_small_static_census, run_small_static_census_summary, SmallStaticCensusReport,
-    SmallStaticCensusSummary, TopologyStaticRecord,
+    run_prime31_static_census_summary, run_small_static_census, run_small_static_census_summary,
+    Prime31StaticCensusSummary, SmallStaticCensusReport, SmallStaticCensusSummary,
+    TopologyStaticRecord,
 };
 pub use experiment::{run_static_b4_sequential, StaticB4Report};
 pub use fixtures::{
