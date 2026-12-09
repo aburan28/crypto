@@ -1,0 +1,17 @@
+You are executor-mechanical. This is task card CARD-volcano-full-local-20261209-1 (research/volcano_ic_recovery_20261027/local-20261209/cards/CARD-volcano-full-local-20261209-1.yaml, sha256 fce6385df4c25177fc432fc60f07c2b0b85bf0f4400c5967bbc953cc1bfa36bf); tools/task_card.py lint accepted it.
+Every value you need is below. Use no other value, run nothing else, and compute nothing: every number you report is copied from tool output.
+
+Run exactly this one command from the repository root, and nothing else:
+  python3 tools/task_card.py run research/volcano_ic_recovery_20261027/local-20261209/cards/CARD-volcano-full-local-20261209-1.yaml
+Run it in the background: yes. The tool checks the card, runs every command on it and writes the receipt; you run none of the card's commands yourself.
+Exit 0: completed. Exit 3: stopped at a failing command, which is a result to report. Exit 2: refused to start; return `refused` with the IMPEDIMENT line.
+A command on this card runs detached. Exit 4: it is still running; then run exactly `python3 tools/task_card.py wait research/volcano_ic_recovery_20261027/local-20261209/cards/CARD-volcano-full-local-20261209-1.yaml` and run it again each time it exits 4. Exit 5: a detached command was lost; report the output, including its `record the loss:` line, and run nothing else.
+
+Write only inside:
+  - research/volcano_ic_recovery_20261027/local-20261209/
+
+Stop and return `refused`, naming the condition, when:
+  - A command exits with a code other than 0 or 2, or reaches the protective timeout. Retain all output and do not retry.
+  - Exit 2 is a retained partial or censored outcome, never a complete-recovery assertion.
+
+Return everything the command printed, verbatim, and nothing you composed yourself.
