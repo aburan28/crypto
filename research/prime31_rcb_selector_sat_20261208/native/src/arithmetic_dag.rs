@@ -7,6 +7,7 @@
 //! this avoids manufacturing a high-degree shared-constant hub.
 
 use crate::boolean::RcbArithmeticCounts;
+use crate::elimination::{EliminationHeuristic, PrimalGraph};
 use crate::formula::{PinnedFormulae, Program, ProgramBackend};
 use crate::topology::Tree;
 use prime31_selector_sat::RelationSpec;
@@ -131,6 +132,25 @@ pub struct ArithmeticDagStatistics {
     pub precision_growth_bits: u64,
     pub arithmetic: ArithmeticDagOperationCounts,
     pub graph_sha256: String,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArithmeticDagOrderSummary {
+    pub heuristic: EliminationHeuristic,
+    pub vertices: usize,
+    pub induced_width_upper_bound: usize,
+    pub maximum_live_boundary_vertices: usize,
+    pub maximum_gf2_prefix_cut_rank: usize,
+    pub order_sha256: String,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArithmeticDagStructuralMeasurement {
+    pub graph: ArithmeticDagStatistics,
+    pub minor_min_width_lower_bound: usize,
+    pub orders: Vec<ArithmeticDagOrderSummary>,
 }
 
 #[derive(Clone, Debug)]
@@ -824,6 +844,38 @@ impl ArithmeticDag {
             arithmetic: self.arithmetic.clone(),
             graph_sha256: self.sha256(),
         }
+    }
+
+    pub fn structural_measurement(&self) -> Result<ArithmeticDagStructuralMeasurement, String> {
+        let primal = PrimalGraph::from_ordinary_edges(self.nodes.len(), &self.dependency_edges())?;
+        let minor_min_width_lower_bound = primal.minor_min_width_lower_bound();
+        let orders = vec![
+            primal.reverse_topological_order()?,
+            primal.minimum_degree_order()?,
+            primal.minimum_fill_order()?,
+            primal.mcs_m_order()?,
+        ];
+        if orders
+            .iter()
+            .any(|order| order.induced_width_upper_bound < minor_min_width_lower_bound)
+        {
+            return Err("arithmetic DAG upper width is below its MMW lower bound".into());
+        }
+        Ok(ArithmeticDagStructuralMeasurement {
+            graph: self.statistics(),
+            minor_min_width_lower_bound,
+            orders: orders
+                .into_iter()
+                .map(|order| ArithmeticDagOrderSummary {
+                    heuristic: order.heuristic,
+                    vertices: order.order.len(),
+                    induced_width_upper_bound: order.induced_width_upper_bound,
+                    maximum_live_boundary_vertices: order.maximum_live_boundary_bits,
+                    maximum_gf2_prefix_cut_rank: order.maximum_gf2_prefix_cut_rank,
+                    order_sha256: order.order_sha256,
+                })
+                .collect(),
+        })
     }
 
     pub(crate) fn dependency_edges(&self) -> Vec<(u32, u32)> {

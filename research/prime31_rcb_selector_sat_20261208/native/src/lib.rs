@@ -19,7 +19,8 @@ pub mod seed;
 pub mod topology;
 
 pub use arithmetic_dag::{
-    ArithmeticDag, ArithmeticDagOperationCounts, ArithmeticDagStatistics, ArithmeticNodeKind,
+    ArithmeticDag, ArithmeticDagOperationCounts, ArithmeticDagOrderSummary,
+    ArithmeticDagStatistics, ArithmeticDagStructuralMeasurement, ArithmeticNodeKind,
     ARITHMETIC_DAG_SCHEMA,
 };
 pub use boolean::{
@@ -36,8 +37,9 @@ pub use elimination::{
     PrimalGraph, FACTOR_TABLE_OPERATION_PEAK_LOG2_CEILING,
 };
 pub use experiment::{
-    run_elimination_smoke, run_factor_graph_smoke, run_static_b4_sequential,
-    EliminationSmokeReport, FactorGraphSmokeReport, StaticB4Report,
+    run_arithmetic_dag_smoke, run_elimination_smoke, run_factor_graph_smoke,
+    run_static_b4_sequential, ArithmeticDagSmokeReport, EliminationSmokeReport,
+    FactorGraphSmokeReport, StaticB4Report,
 };
 pub use factor_graph::{
     BooleanFactor, BooleanFactorGraph, BooleanFactorGraphStatistics, BooleanFactorKind,

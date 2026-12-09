@@ -1,6 +1,7 @@
 //! Solver-free static discriminator for the historical B4 baseline and the
 //! sequential complete-RCB candidate.
 
+use crate::arithmetic_dag::{ArithmeticDag, ArithmeticDagStructuralMeasurement};
 use crate::boolean::{RcbBooleanEncoding, RcbEncodingStatistics};
 use crate::elimination::{EliminationOrderSummary, PrimalGraph};
 use crate::factor_graph::{BooleanFactorGraph, BooleanFactorGraphStatistics};
@@ -127,6 +128,28 @@ pub struct EliminationSmokeReport {
     pub implemented_orders: Vec<String>,
     pub protocol_orders_pending: Vec<String>,
     pub protocol_metrics_pending: Vec<String>,
+    pub classification: String,
+    pub candidate_solver_invocations: u64,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArithmeticDagSmokeRow {
+    pub field_bits: u32,
+    pub case_id: String,
+    pub candidate_id: String,
+    pub topology_sha256: Option<String>,
+    pub operation_counts_match_boolean_lowering: bool,
+    pub measurement: ArithmeticDagStructuralMeasurement,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArithmeticDagSmokeReport {
+    pub schema: String,
+    pub pcc: String,
+    pub rows: Vec<ArithmeticDagSmokeRow>,
+    pub all_operation_counts_match: bool,
     pub classification: String,
     pub candidate_solver_invocations: u64,
 }
@@ -361,6 +384,60 @@ pub fn run_factor_graph_smoke() -> Result<FactorGraphSmokeReport, String> {
     })
 }
 
+pub fn run_arithmetic_dag_smoke() -> Result<ArithmeticDagSmokeReport, String> {
+    let relation = structural_fixture_relation(5)?;
+    let trees = ordered_eight_leaf_trees();
+    let metadata = topology_records();
+    let mut rows = Vec::new();
+
+    let baseline_encoding = BooleanEncoding::from_relation(&relation)?;
+    let baseline_dag = ArithmeticDag::historical_jacobian(&relation)?;
+    let baseline_counts_match =
+        baseline_dag.matches_historical_counts(&baseline_encoding.statistics().arithmetic);
+    rows.push(ArithmeticDagSmokeRow {
+        field_bits: 5,
+        case_id: relation.case_id.clone(),
+        candidate_id: "JAC-SEQ-V1".into(),
+        topology_sha256: None,
+        operation_counts_match_boolean_lowering: baseline_counts_match,
+        measurement: baseline_dag.structural_measurement()?,
+    });
+
+    for topology_index in [148usize, 428] {
+        let topology = metadata
+            .get(topology_index)
+            .ok_or("arithmetic DAG smoke topology index is absent")?;
+        let tree = trees
+            .get(topology_index)
+            .ok_or("arithmetic DAG smoke tree index is absent")?;
+        let encoding = RcbBooleanEncoding::from_relation(topology.id.clone(), &relation, tree)?;
+        let dag = ArithmeticDag::complete_rcb(topology.id.clone(), &relation, tree)?;
+        let counts_match = dag.matches_rcb_counts(&encoding.statistics().arithmetic);
+        rows.push(ArithmeticDagSmokeRow {
+            field_bits: 5,
+            case_id: relation.case_id.clone(),
+            candidate_id: topology.id.clone(),
+            topology_sha256: Some(topology.sha256.clone()),
+            operation_counts_match_boolean_lowering: counts_match,
+            measurement: dag.structural_measurement()?,
+        });
+    }
+    let all_operation_counts_match = rows
+        .iter()
+        .all(|row| row.operation_counts_match_boolean_lowering);
+    if !all_operation_counts_match {
+        return Err("arithmetic DAG operation counts differ from a Boolean lowering".into());
+    }
+    Ok(ArithmeticDagSmokeReport {
+        schema: "prime31.rcb-selector-arithmetic-dag-smoke/v1".into(),
+        pcc: "unverified".into(),
+        rows,
+        all_operation_counts_match,
+        classification: "DIAGNOSTIC_ONLY_DEVELOPMENT_F5".into(),
+        candidate_solver_invocations: 0,
+    })
+}
+
 pub fn run_elimination_smoke() -> Result<EliminationSmokeReport, String> {
     let relation = structural_fixture_relation(5)?;
     let trees = ordered_eight_leaf_trees();
@@ -514,5 +591,27 @@ mod tests {
         assert!(ratio(7, 10).at_most_seventy_percent);
         assert!(!ratio(701, 1000).at_most_seventy_percent);
         assert_eq!(ratio(1, 4).parts_per_million, 250_000);
+    }
+
+    #[test]
+    fn arithmetic_dag_smoke_is_complete_and_solver_free() {
+        let report = run_arithmetic_dag_smoke().unwrap();
+        assert_eq!(report.rows.len(), 3);
+        assert!(report.all_operation_counts_match);
+        assert_eq!(report.candidate_solver_invocations, 0);
+        assert!(report.rows.iter().all(|row| {
+            row.measurement.orders.len() == 4
+                && row.measurement.graph.precision_growth_bits == 0
+                && row.operation_counts_match_boolean_lowering
+        }));
+        assert_eq!(
+            report
+                .rows
+                .iter()
+                .map(|row| row.measurement.graph.graph_sha256.as_str())
+                .collect::<std::collections::BTreeSet<_>>()
+                .len(),
+            3
+        );
     }
 }
