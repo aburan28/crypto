@@ -25728,12 +25728,14 @@ mod visit_accounting_tests {
         n: usize,
         force_one_update: bool,
     ) -> (VisitAccountingWorkV1, VisitDispositionV1, Option<&'static str>, Vec<Vec<u64>>, bool) {
-        let opts = F4Options::new(Ordering::Grevlex, 8);
-        let domains = vec![None; n];
         in_owner_pool(move || {
             // The guard and the solve run on the same pool worker, so the
             // worker's effective flags are forced for exactly this call; a
-            // fresh pool per call means no leak between the two runs.
+            // fresh pool per call means no leak between the two runs. `opts`
+            // and `domains` are built here so the closure captures only
+            // `system`, `n` and `force_one_update` (all Send).
+            let opts = F4Options::new(Ordering::Grevlex, 8);
+            let domains = vec![None; n];
             let _guard = force_one_update.then(ForceFrozenOneUpdate::enable);
             let fused_site = mem_site(1);
             let mut solutions = Vec::new();
