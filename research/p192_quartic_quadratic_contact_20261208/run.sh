@@ -29,7 +29,7 @@ mkdir -p "$out/source/p192_quartic_quadratic_contact_20261208" \
     "$out/source/p192_quartic_fixed_base_20261129" \
     "$out/source/nist_cover_three_tests_20261116" "$out/source/include" \
     "$out/input/evidence" "$out/bin"
-cp contact_producer.cpp contact_checker.cpp PROTOCOL.md CAPACITY.md README.md \
+cp contact_producer.cpp contact_checker.cpp PROTOCOL.md CAPACITY.md README.md ACCEPTANCE.md \
     seed-manifest.json build-controls.sh run.sh \
     "$out/source/p192_quartic_quadratic_contact_20261208/"
 cp "$root/research/p192_quartic_fixed_base_20261129/fixed_base_producer.cpp" \

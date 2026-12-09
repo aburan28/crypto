@@ -12,6 +12,11 @@ ranks, nullities, 2-cores, retained exceptional maps, and the four public
 `B F=[6]` companions. The producer's Khuri--Makdisi outcomes are bound into the
 checker rather than recomputed by a second KM implementation.
 
+`ACCEPTANCE.md` binds the retained 512-relation nonlinear-conic run, its
+independent transfer replay and complete costs to this next-stage source
+checkpoint. It also states the exact result boundary: the quadratic-contact
+schedule itself has not run.
+
 Run the non-scientific qualification from the repository root:
 
 ```bash

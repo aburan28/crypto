@@ -13,7 +13,7 @@ mkdir "$out/bin"
 git rev-parse HEAD > "$out/source-commit.txt"
 c++ --version > "$out/compiler-version.txt"
 openssl version > "$out/openssl-version.txt"
-sha256sum contact_producer.cpp contact_checker.cpp PROTOCOL.md CAPACITY.md README.md seed-manifest.json build-controls.sh run.sh > "$out/source-manifest.sha256"
+sha256sum contact_producer.cpp contact_checker.cpp PROTOCOL.md CAPACITY.md README.md ACCEPTANCE.md seed-manifest.json build-controls.sh run.sh > "$out/source-manifest.sha256"
 
 run_timed() {
     local label=$1
