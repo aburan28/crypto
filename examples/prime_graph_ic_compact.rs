@@ -664,6 +664,35 @@ fn main() {
     if args.iter().any(|a| a == "--v3") {
         // ── round v3: probe-pass levers at 36/44 bit (PROTOCOL.md of
         // research/prime_compact_prefetch_v3_20261209/) ──
+        // Resume filters: --v3-rungs "36,44" (default both) and --v3-arms
+        // "name1,name2" (default all); used to re-run cells lost to a wall
+        // timeout without touching completed ones (artifacts are written
+        // per cell after completion).
+        let mut v3_rungs: Vec<u32> = Vec::new();
+        let mut v3_arms: Option<Vec<String>> = None;
+        {
+            let mut i = 0;
+            while i < args.len() {
+                match args[i].as_str() {
+                    "--v3-rungs" => {
+                        if let Some(v) = args.get(i + 1) {
+                            v3_rungs = v.split(',').filter_map(|x| x.trim().parse().ok()).collect();
+                        }
+                        i += 2;
+                    }
+                    "--v3-arms" => {
+                        if let Some(v) = args.get(i + 1) {
+                            v3_arms = Some(v.split(',').map(|x| x.trim().to_string()).collect());
+                        }
+                        i += 2;
+                    }
+                    _ => i += 1,
+                }
+            }
+        }
+        if v3_rungs.is_empty() {
+            v3_rungs = vec![36, 44];
+        }
         let refs = "research/prime_compact_table_20261209/artifacts";
         let arms: Vec<(&str, CompactCfg, usize)> = vec![
             (
@@ -707,43 +736,55 @@ fn main() {
                 280,
             ),
         ];
+        let arms: Vec<(&str, CompactCfg, usize)> = if let Some(sel) = &v3_arms {
+            arms.into_iter()
+                .filter(|(name, _, _)| sel.iter().any(|s| s == *name))
+                .collect()
+        } else {
+            arms
+        };
         // 36-bit: reps 1-2, arm order rotated per replicate (drift control).
-        for &rep in &[1u8, 2] {
-            let rung = build_rung(36, 3072);
-            let order: Vec<usize> = if rep == 1 {
-                (0..arms.len()).collect()
-            } else {
-                (0..arms.len()).rev().collect()
-            };
-            for idx in order {
-                let (name, cfg, lp) = arms[idx];
-                let (record, summary) = run_cell_v3(&rung, rep, name, cfg, lp);
-                let path = format!("{out}/rung36_rep{rep}_{name}.json");
-                write_json(&path, &record);
-                all_verified &= summary["verified_dg_eq_q"].as_bool().unwrap_or(false);
-                let inv = invariance_vs_reference(
-                    &record,
-                    &format!("{refs}/rung36_rep{rep}_compact_w2.json"),
-                    cfg.block == 1024,
-                );
-                let inv_ok = inv["all"].as_bool().unwrap_or(false);
-                all_invariant &= inv_ok;
-                invariances.push(inv);
-                eprintln!(
-                    "  [v3] 36bit rep{rep} {name}: cold {:.1} ms verified {} invariance {}",
-                    summary["cold_total_ms"].as_f64().unwrap_or(f64::NAN),
-                    summary["verified_dg_eq_q"].as_bool().unwrap_or(false),
-                    inv_ok,
-                );
-                summaries.push(summary);
+        if v3_rungs.contains(&36) {
+            for &rep in &[1u8, 2] {
+                let rung = build_rung(36, 3072);
+                let order: Vec<usize> = if rep == 1 {
+                    (0..arms.len()).collect()
+                } else {
+                    (0..arms.len()).rev().collect()
+                };
+                for idx in order {
+                    let (name, cfg, lp) = arms[idx];
+                    let (record, summary) = run_cell_v3(&rung, rep, name, cfg, lp);
+                    let path = format!("{out}/rung36_rep{rep}_{name}.json");
+                    write_json(&path, &record);
+                    all_verified &= summary["verified_dg_eq_q"].as_bool().unwrap_or(false);
+                    let inv = invariance_vs_reference(
+                        &record,
+                        &format!("{refs}/rung36_rep{rep}_compact_w2.json"),
+                        cfg.block == 1024,
+                    );
+                    let inv_ok = inv["all"].as_bool().unwrap_or(false);
+                    all_invariant &= inv_ok;
+                    invariances.push(inv);
+                    eprintln!(
+                        "  [v3] 36bit rep{rep} {name}: cold {:.1} ms verified {} invariance {}",
+                        summary["cold_total_ms"].as_f64().unwrap_or(f64::NAN),
+                        summary["verified_dg_eq_q"].as_bool().unwrap_or(false),
+                        inv_ok,
+                    );
+                    summaries.push(summary);
+                }
             }
-        }
-        // 44-bit: rep 1, cheapest-memory arms first (an OOM then loses only
-        // the lf28 cells, retaining the rest).
-        {
+        } // end v3_rungs.contains(&36)
+          // 44-bit: rep 1, cheapest-memory arms first (an OOM then loses only
+          // the lf28 cells, retaining the rest).
+        if v3_rungs.contains(&44) {
             let rung = build_rung(CEILING_BITS, CEILING_B);
             let order = [0usize, 2, 1, 4, 3]; // burst, roll, burst4096, lf28roll, lf28burst
             for idx in order {
+                if idx >= arms.len() {
+                    continue; // resume filter: skip arms not selected
+                }
                 let (name, cfg, lp) = arms[idx];
                 let (record, summary) = run_cell_v3(&rung, 1, name, cfg, lp);
                 let path = format!("{out}/rung44_rep1_{name}.json");
