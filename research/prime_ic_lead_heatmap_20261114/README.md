@@ -76,6 +76,8 @@ Data: `leads.json` (one record per lead with `sources_checked`, `why_this_verdic
 
 ## 3. Headline
 
+A later audit traced all 20 in-scope entries labeled `measured` to their reported populations and units. It also corrects the attribution of 82 field-comparison cells in ENC-0.1. [Measurement coverage](MEASUREMENT_COVERAGE.md)
+
 | | count |
 |---|--:|
 | records | 304 |

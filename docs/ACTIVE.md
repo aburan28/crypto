@@ -35,7 +35,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Trace the 20 in-scope measured heatmap entries to their archived populations and measurement units (Codex, started 2026-12-08, branch docs/measured-source-coverage-20261208).
+- [x] Trace the 20 in-scope measured heatmap entries to their archived populations and measurement units (Codex, 2026-12-08, PR [#7513](https://github.com/isogeny-labs/crypto/pull/7513)).
 
 - [ ] Continue the authorised P-192 original-225-column rank goal after merged PR #5265: test the common rational-theta target and weighted old-only rows under one CPU/1GiB/300s-build/600s-worker limits; preserve all completed experiments and ignore Conductor per user override (Codex, resumed 2026-12-09, branch codex/p192-theta-checkpoint-20261209, draft PR #7494; source PR #7490 merged; theta source reconstructed and strict syntax check exit0; research workers pending missing checkpoint upload capability; positive rank still open at six). [pcc:unverified]
 - [x] Publish the [degree-two generalized-Jacobian census and S59 whole-fiber controls](../research/generalized_jacobian_degree_two_census_20261208/RESULTS.md) (Codex, completed 2026-12-08, registered in [#7503](https://github.com/isogeny-labs/crypto/pull/7503)).
