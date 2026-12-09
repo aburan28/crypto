@@ -80,9 +80,21 @@ receipt [`../../g3_affine_isogeny_points_20261202/data/verify_p47.json`](../../g
      quotient order must equal 90523 (a posteriori completeness, exact).
    - Addition = multiset union; scalar multiplication = repeated addition;
      `T6` brute-force DL over 90523 steps.
-4. Evaluation map `Ψ = Φ`: Route A (Mumford → level-4 theta → Lubicz–Robert →
-   effective degree-3 `X`-divisor), Route B (correspondence; trigonal/Smith
-   positive control) as the sanctioned fallback (PROTOCOL §6).
+4. Evaluation map `Ψ = Φ` — design checkpoint (2026-12-09): the open part of
+   O5. Available data: the study's model-builder chain that produced X
+   (`research/g3_affine_isogeny_20261123/fpquartic.py`: theta squares from the
+   PRODS/PAIRS tables, individual thetas via RELS, Frobenius label action g,
+   g-stable Aronhold set, Aronhold matrix, Riemann quartic, frame H, Hilbert-90
+   descent) — but it never evaluated Φ on points. Sub-increments: (4a) native
+   port of the tower + theta chain (F_{p^56} tower, Jacobi-form theta-squares,
+   RELS sign patterns) reproducing the study's X for the frozen instance as
+   the acceptance check; (4b) Mumford → level-4 theta for D ∈ J(C)(F_47)
+   (Thomae-type evaluation at g = 3, the heaviest math; Lean obligation for
+   any new formula); (4c) Lubicz–Robert (2,2,2) isogeny step in theta
+   coordinates for K (the sigma/Aronhold data fixes the level structure);
+   (4d) theta → effective degree-3 divisor on X (inverse Riemann/Aronhold
+   model map); Route B (correspondence) remains the sanctioned fallback if
+   Route A's theta step proves too heavy (PROTOCOL §6).
 5. Gate runner T1–T6 with raw failures kept; separation-claim Lean lemma;
    validator + replay.
 
