@@ -1,5 +1,5 @@
 use prime31_rcb_selector_source::census::{
-    run_small_static_census, run_small_static_census_summary,
+    run_prime31_static_census_summary, run_small_static_census, run_small_static_census_summary,
 };
 use prime31_rcb_selector_source::controls::{dry_run_native_controls, full_native_controls};
 use prime31_rcb_selector_source::experiment::run_static_b4_sequential;
@@ -16,7 +16,7 @@ fn main() {
 fn run() -> Result<(), String> {
     let command = std::env::args()
         .nth(1)
-        .ok_or("usage: prime31-rcb-selector-source <verify-pins|emit-topologies|dry-run-native|full-native-controls|static-b4-sequential|static-topology-census-small|static-topology-census-small-summary>")?;
+        .ok_or("usage: prime31-rcb-selector-source <verify-pins|emit-topologies|dry-run-native|full-native-controls|static-b4-sequential|static-topology-census-small|static-topology-census-small-summary|static-topology-census-prime31-summary>")?;
     match command.as_str() {
         "verify-pins" => {
             let formulae = PinnedFormulae::load()?;
@@ -60,6 +60,13 @@ fn run() -> Result<(), String> {
             println!(
                 "{}",
                 serde_json::to_string_pretty(&run_small_static_census_summary()?)
+                    .map_err(|error| error.to_string())?
+            );
+        }
+        "static-topology-census-prime31-summary" => {
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&run_prime31_static_census_summary()?)
                     .map_err(|error| error.to_string())?
             );
         }
