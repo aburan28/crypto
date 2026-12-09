@@ -155,8 +155,7 @@ fn audit(
         require(
             [2147483647, 9007199254740881].contains(&p)
                 && [3, 4, 6].contains(&n)
-                && ["flat-sparse", "flat-dag"]
-                .contains(&form)
+                && ["flat-sparse", "flat-dag"].contains(&form)
                 && ["frontier103", "products231", "batch487"].contains(&kernel)
                 && seen.insert((p, n, form.to_owned(), kernel.to_owned())),
             "case domain/duplicate",
