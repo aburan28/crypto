@@ -77,10 +77,10 @@ factors are checked at both Frobenius conjugates.
 
 ## Matched noncontact arm
 
-For the frozen ordered pair
+For the frozen cyclic ordered pair
 
 ```text
-(Z_i, Z_(i+1+local mod (m-1))),
+(Z_i, Z_((i+1) mod m)),
 ```
 
 impose conic incidence at both degree-two places. These are also four
@@ -98,7 +98,7 @@ cost accounting as the contact arm. No pair may be chosen using residual data.
 ## Deterministic schedule
 
 Each arm has exactly 4,096 raw ordinals. For `m` census places, contact ordinal
-`a` uses place `a mod m`; the noncontact arm uses the frozen pair above. Local
+`a` uses place `a mod m`; the noncontact arm uses the frozen cyclic pair above. Local
 ordinal zero selects the infinity basis member. Every other scalar is SHA-256
 of the protocol domain, complete place/pair key, and local ordinal, interpreted
 big-endian and reduced modulo `p`.
