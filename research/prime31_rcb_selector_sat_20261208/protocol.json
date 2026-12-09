@@ -10,6 +10,12 @@
       "path": "CONTROL_CURVE_AMENDMENT.md",
       "machine_path": "control-curve-amendment.json",
       "precedence": "small-field structural and correctness curves only"
+    },
+    {
+      "id": "structural-relations-b4-planted-v1",
+      "path": "STRUCTURAL_FIXTURE_AMENDMENT.md",
+      "machine_path": "structural-fixture-amendment.json",
+      "precedence": "base size, public domains, targets, case IDs, and relation digests at structural widths 5, 7, 13, 17, and 19 only"
     }
   ],
   "curve": {
@@ -45,6 +51,7 @@
   "structural": {
     "development_field_bits": [5, 7, 13, 31],
     "holdout_field_bits": [17, 19],
+    "small_field_relation_fixture": "structural-fixture-amendment.json",
     "contraction_orders": [
       "reverse_topological",
       "minimum_degree",

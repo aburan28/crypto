@@ -1,8 +1,9 @@
 # Complete-RCB selector SAT discriminator
 
-Status: prospective protocol only, with the outcome-free control-curve
-correction in `CONTROL_CURVE_AMENDMENT.md`. No candidate source has merged and
-no candidate solver or benchmark has been run under this protocol.
+Status: prospective protocol with outcome-independent fixture corrections in
+`CONTROL_CURVE_AMENDMENT.md` and `STRUCTURAL_FIXTURE_AMENDMENT.md`. A
+parser/topology/native-control source checkpoint has merged; no candidate solver
+has been run under this protocol.
 
 This study tests one materially different continuation of the Prime31 weighted
 selector campaign: retain the exact selector/sign predicate and its Mersenne
@@ -23,6 +24,11 @@ Files:
   source execution and preserve the exact rejecting counterexample.
 - `verify_control_curve_audit.rs` is a dependency-free point-count,
   factorization and first-prime-selection replay; it is not candidate source.
+- `STRUCTURAL_FIXTURE_AMENDMENT.md` and
+  `structural-fixture-amendment.json` freeze the previously omitted complete B4
+  public relations at small structural widths before topology scoring.
+- `verify_structural_fixtures.rs` independently derives every canonical base,
+  weighted slot, planted public target and compact relation digest.
 - `seed-manifest.json` freezes every new random stream. The historical Prime31
   panel keeps its older source-defined SplitMix64 schedule unchanged.
 - `REPORT.md` is the source-linked prior-evidence review and lead nomination.
@@ -57,6 +63,10 @@ Replay the bounded control-curve certificate without the candidate crate:
 rustc --edition=2021 -D warnings verify_control_curve_audit.rs \
   -o /tmp/verify-control-curve-audit
 /tmp/verify-control-curve-audit control-curve-audit.tsv
+
+rustc --edition=2021 -D warnings verify_structural_fixtures.rs \
+  -o /tmp/verify-structural-fixtures
+/tmp/verify-structural-fixtures
 ```
 
 The committed PDF has three letter-sized pages. All three rendered pages and
