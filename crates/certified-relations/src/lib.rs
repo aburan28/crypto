@@ -1479,3 +1479,6 @@ mod tests {
 
 #[cfg(test)]
 mod p53_fold_tests;
+
+#[cfg(feature = "native-fixed-mul")]
+pub mod native_field;
