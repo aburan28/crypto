@@ -18,6 +18,7 @@
 mod count;
 mod ff;
 mod instance;
+mod jacx;
 mod quartic;
 mod kernel;
 mod lattice;

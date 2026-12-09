@@ -71,6 +71,11 @@ impl QuarticData {
     }
 
     /// F at a projective point (zero-ness is representative-independent).
+    /// Lattice coordinate of a rational point.
+    pub fn index_of(&self, p: &XPoint) -> usize {
+        *self.idx.get(p).expect("point not in X(F_47)")
+    }
+
     pub fn eval_F(&self, pt: &XPoint) -> u64 {
         let mut acc = 0u64;
         for i in 0..=4 {
@@ -149,7 +154,7 @@ impl QuarticData {
     /// - chart 0 (z = 1): (x, y, z) = (a + u, b + v, 1);
     /// - chart 1 (y = 1): (x, y, z) = (a + u, 1, v)  [points with y != 0];
     /// - chart 2 (x = 1): (x, y, z) = (1, a + v, u)  [points with x != 0 and y = 0].
-    fn chart(&self, pt: &XPoint) -> (u8, u64, u64) {
+    pub fn chart(&self, pt: &XPoint) -> (u8, u64, u64) {
         let pf = &self.pf;
         let [hx, hy, hz] = pt.0;
         if hz != 0 {
@@ -225,14 +230,8 @@ impl QuarticData {
 
     /// Intersection multiplicity I_P(X, G) for the monomial G with exponent
     /// triple `gexp`, at the rational point P. None if G(P) != 0.
-    ///
-    /// Method: chart where X is smooth at P (all points of X are smooth);
-    /// translate P to the origin; solve the branch v = phi(u) (or u = psi(v),
-    /// handled by transposing the local tables) by undetermined coefficients
-    /// mod u^k (k = 20 > Bezout bound 16); then I_P = ord_u G(u, phi(u)).
     pub fn multiplicity(&self, pt: &XPoint, gexp: (u64, u64, u64)) -> Option<u64> {
         let pf = &self.pf;
-        // G(P) = 0 check.
         let mut gv = pf.one();
         gv = pf.mul(&gv, &pf.pow(&pt.0[0], gexp.0));
         gv = pf.mul(&gv, &pf.pow(&pt.0[1], gexp.1));
@@ -241,8 +240,19 @@ impl QuarticData {
             return None;
         }
         let chart = self.chart(pt);
+        let Gt = self.chart_poly_monomial(pt, chart, gexp);
+        self.multiplicity_with_local(pt, &Gt)
+    }
+
+    /// Intersection multiplicity I_P(X, G) for a general form G given by its
+    /// local table in the chart at P (as built by `chart_poly_monomial` or a
+    /// caller's own chart composition). None if G(P) != 0 (the caller's
+    /// responsibility: the power-series core assumes G(P) = 0).
+    pub fn multiplicity_with_local(&self, pt: &XPoint, Gt: &[[u64; 5]; 5]) -> Option<u64> {
+        let pf = &self.pf;
+        let mut Gt = *Gt;
+        let chart = self.chart(pt);
         let mut H = self.chart_poly(pt, chart);
-        let mut Gt = self.chart_poly_monomial(pt, chart, gexp);
         let flip = if !pf.is_zero(&H[0][1]) {
             false // branch v = phi(u)
         } else {
