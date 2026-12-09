@@ -3442,7 +3442,7 @@ thread_local! {
 
 /// `F4_FP_LAZY_POLY=0` builds every new basis element as a full `Poly` again.
 fn lazy_poly_on() -> bool {
-    lazy_poly_resolved() && !visit_accounting_active()
+    lazy_poly_resolved() && !force_frozen_oneupdate()
 }
 
 /// The environment-resolved value behind [`lazy_poly_on`].
@@ -3453,7 +3453,7 @@ fn lazy_poly_resolved() -> bool {
 
 /// `F4_FP_MONO_HINT=0` restores the fixed 256-slot starting table.
 fn mono_hint_on() -> bool {
-    mono_hint_resolved() && !visit_accounting_active()
+    mono_hint_resolved() && !force_frozen_oneupdate()
 }
 
 /// The environment-resolved value behind [`mono_hint_on`].
@@ -5589,7 +5589,7 @@ thread_local! {
 
 /// `F4_FP_ACC_POOL=0` turns the accumulator pool off (every reducer row allocates a zeroed buffer).
 fn acc_pool_on() -> bool {
-    acc_pool_resolved() && !visit_accounting_active()
+    acc_pool_resolved() && !force_frozen_oneupdate()
 }
 
 /// The environment-resolved value behind [`acc_pool_on`]; an accounted call runs
@@ -6736,7 +6736,7 @@ const MEM_K: usize = 16;
 /// the resolved default ([`mem_site_resolved`]) and the call itself turns the
 /// fused sites off on its thread.
 fn mem_site(site: usize) -> bool {
-    mem_site_resolved(site) && !visit_accounting_active()
+    mem_site_resolved(site) && !force_frozen_oneupdate()
 }
 
 /// The process-wide, environment-resolved value behind [`mem_site`].
@@ -12836,6 +12836,64 @@ fn visit_thread_cpu_ns() -> Option<u64> {
 
 fn visit_accounting_active() -> bool {
     VISIT_ACCOUNTING_ACTIVE.with(|slot| slot.borrow().is_some())
+}
+
+// --- Admitting the fused memory path under VisitAccountingV1 --------------
+//
+// The accounted entry point was frozen when the fused multi-pivot reduction
+// (`mem_site`), the reducer accumulator pool (`acc_pool_on`), the symbolic
+// interning-size hint (`mono_hint_on`) and the lazy packed basis
+// (`lazy_poly_on`) were opt-in.  They later became the production default,
+// and the review recorded in the 2026-12-09 session log established that none
+// of them changes any counted quantity: the reduce charges go through the
+// fusion-independent `count_ops` model (same summed row operations whichever
+// grouping the accumulator passes use), the pool and the hint change only
+// untracked scratch allocation, and the lazy basis only runs when accounting
+// is Off (`lazy_now` requires `VisitAccount::Off`).  The preflight already
+// requires the *resolved* defaults, so an accounted call runs exactly the
+// production configuration.  `visit_accounting_equivalence_tests` proves the
+// equality counter-by-counter.
+//
+// `force_frozen_oneupdate` is the only remaining seam: it is a constant
+// `false` in production (the four getters below fold to their resolved value,
+// so accounted calls run the fused default), and settable only under `#[cfg(test)]`
+// so the equivalence test can reproduce the former one-update path in the same
+// process and diff the two ledgers.
+#[cfg(not(test))]
+#[inline(always)]
+fn force_frozen_oneupdate() -> bool {
+    false
+}
+
+#[cfg(test)]
+thread_local! {
+    static FORCE_FROZEN_ONEUPDATE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+#[cfg(test)]
+fn force_frozen_oneupdate() -> bool {
+    FORCE_FROZEN_ONEUPDATE.with(|c| c.get())
+}
+
+/// Test-only guard: forces the frozen one-update reduction path (fused
+/// multi-pivot updates, the accumulator pool and the interning hint off) for
+/// its lifetime, restoring the previous value on drop.
+#[cfg(test)]
+struct ForceFrozenOneUpdate(bool);
+
+#[cfg(test)]
+impl ForceFrozenOneUpdate {
+    fn enable() -> Self {
+        let previous = FORCE_FROZEN_ONEUPDATE.with(|c| c.replace(true));
+        Self(previous)
+    }
+}
+
+#[cfg(test)]
+impl Drop for ForceFrozenOneUpdate {
+    fn drop(&mut self) {
+        FORCE_FROZEN_ONEUPDATE.with(|c| c.set(self.0));
+    }
 }
 
 fn visit_accounting_unsuspended_active() -> bool {
@@ -25621,6 +25679,135 @@ mod visit_accounting_tests {
             super::super::jv_bitops::enabled()
         );
         assert_reconciles(&record);
+    }
+
+    // --- Equivalence: the fused production default is accounted identically
+    // to the frozen one-update path. This is the evidence that lets
+    // `mem_site`/`acc_pool_on`/`mono_hint_on`/`lazy_poly_on` drop their
+    // force-off inside accounted calls (see `force_frozen_oneupdate`).
+    fn equivalence_quadrics(n: usize, seed: u64) -> Vec<Poly> {
+        // A dense quadratic system in `n` variables over ACCOUNTED_TEST_P,
+        // from a seeded LCG. Dense quadrics give multi-reducer matrices, so
+        // the fused B'/pair reduction is genuinely exercised.
+        let mut state = seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1;
+        let mut next = || {
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            (state >> 33) % ACCOUNTED_TEST_P
+        };
+        let mut monomials: Vec<Vec<u32>> = Vec::new();
+        for i in 0..n {
+            for j in i..n {
+                let mut e = vec![0u32; n];
+                e[i] += 1;
+                e[j] += 1;
+                monomials.push(e);
+            }
+        }
+        for i in 0..n {
+            let mut e = vec![0u32; n];
+            e[i] = 1;
+            monomials.push(e);
+        }
+        monomials.push(vec![0u32; n]);
+        (0..n)
+            .map(|_| {
+                let terms: Poly = monomials
+                    .iter()
+                    .map(|m| (m.clone(), next()))
+                    .filter(|(_, c)| *c != 0)
+                    .collect();
+                normalise(&terms, ACCOUNTED_TEST_P, Ordering::Grevlex)
+            })
+            .collect()
+    }
+
+    fn equivalence_ledger(
+        system: &[Poly],
+        n: usize,
+        force_one_update: bool,
+    ) -> (VisitAccountingWorkV1, VisitDispositionV1, Option<&'static str>, Vec<Vec<u64>>, bool) {
+        let opts = F4Options::new(Ordering::Grevlex, 8);
+        let domains = vec![None; n];
+        in_owner_pool(move || {
+            // The guard and the solve run on the same pool worker, so the
+            // worker's effective flags are forced for exactly this call; a
+            // fresh pool per call means no leak between the two runs.
+            let _guard = force_one_update.then(ForceFrozenOneUpdate::enable);
+            let fused_site = mem_site(1);
+            let mut solutions = Vec::new();
+            let report = solve_visit_accounted_v1(
+                system,
+                n,
+                ACCOUNTED_TEST_P,
+                &opts,
+                &domains,
+                request("fused-equivalence"),
+                |solution| {
+                    solutions.push(solution.to_vec());
+                    false
+                },
+            )
+            .expect("seeded quadric system is an admitted accounted configuration");
+            let record = report.accounting_v1.unwrap();
+            (
+                record.total.clone(),
+                record.solver_disposition,
+                record.blocker.as_ref().map(|b| b.code),
+                solutions,
+                fused_site,
+            )
+        })
+    }
+
+    #[test]
+    fn fused_default_matches_frozen_oneupdate_ledger() {
+        fn assert_counters_eq(a: &VisitAccountingWorkV1, b: &VisitAccountingWorkV1) {
+            macro_rules! eq {
+                ($($f:ident),+ $(,)?) => {{
+                    $(assert_eq!(a.$f, b.$f, "counter `{}` differs: fused {} vs one-update {}",
+                        stringify!($f), a.$f, b.$f);)+
+                }};
+            }
+            // Every counter except the two wall/CPU timing fields, which are
+            // not deterministic and are intentionally outside this equality.
+            eq!(
+                field_multiplications, field_additions, field_inversions, row_operations,
+                row_reads, row_writes, word_operations, rng_draws, rng_rejections,
+                deadline_polls, root_control_decisions, hash_probes, comparisons,
+                divisibility_tests, sort_comparisons, critical_pair_candidates,
+                critical_pairs_selected, symbolic_rows, symbolic_monomials, matrix_rows,
+                matrix_columns, matrix_entries, pivot_candidates, basis_terms,
+                specialization_terms, root_candidates, candidate_terms_checked,
+                traversal_nodes, branch_deliveries, callback_deliveries, trace_deliveries,
+                allocation_requests, payload_bytes_requested, payload_bytes_acquired,
+                payload_bytes_released,
+            );
+        }
+        let mut substantive = false;
+        for n in [3usize, 4] {
+            for seed in 0..4u64 {
+                let system = equivalence_quadrics(n, 1000 * n as u64 + seed);
+                let (fused, fused_disp, fused_block, fused_sols, fused_site) =
+                    equivalence_ledger(&system, n, false);
+                let (frozen, frozen_disp, frozen_block, frozen_sols, frozen_site) =
+                    equivalence_ledger(&system, n, true);
+                assert!(fused_site, "n={n} seed={seed}: fused default must see mem_site(1) on");
+                assert!(!frozen_site, "n={n} seed={seed}: forced path must see mem_site(1) off");
+                assert_counters_eq(&fused, &frozen);
+                assert_eq!(fused_disp, frozen_disp, "n={n} seed={seed}: disposition differs");
+                assert_eq!(fused_block, frozen_block, "n={n} seed={seed}: blocker differs");
+                assert_eq!(fused_sols, frozen_sols, "n={n} seed={seed}: solutions differ");
+                if fused.row_operations > 0 {
+                    substantive = true;
+                }
+            }
+        }
+        assert!(
+            substantive,
+            "the seeded systems must exercise real row reduction, or the equality is vacuous"
+        );
     }
 }
 
