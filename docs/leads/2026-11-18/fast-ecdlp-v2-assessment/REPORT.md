@@ -2,6 +2,8 @@
 
 2026-11-18 UTC · Main base `9ec88b7637` · [Assessment PR #4672](https://github.com/isogeny-labs/crypto/pull/4672) · extends the [2026-11-17 subexponential-ecdlp-goal lead](../../2026-11-17/subexponential-ecdlp-goal/REPORT.md) (PR #4627)
 
+2026-12-09 update · Finite-size comparison with the two S59 fixtures and review of the assumptions in Table 5.
+
 **Scope.** This is a literature assessment of one external preprint. Every
 statement below about the paper is attributed to the paper; this note carries
 no independent verification and runs no experiment. `[pcc:unverified]`
