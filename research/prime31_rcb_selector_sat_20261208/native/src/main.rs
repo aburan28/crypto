@@ -1,0 +1,44 @@
+use prime31_rcb_selector_source::controls::{dry_run_native_controls, full_native_controls};
+use prime31_rcb_selector_source::formula::PinnedFormulae;
+use prime31_rcb_selector_source::topology::{topology_manifest, topology_manifest_sha256};
+
+fn main() {
+    if let Err(error) = run() {
+        eprintln!("error: {error}");
+        std::process::exit(1);
+    }
+}
+
+fn run() -> Result<(), String> {
+    let command = std::env::args()
+        .nth(1)
+        .ok_or("usage: prime31-rcb-selector-source <verify-pins|emit-topologies|dry-run-native|full-native-controls>")?;
+    match command.as_str() {
+        "verify-pins" => {
+            let formulae = PinnedFormulae::load()?;
+            println!(
+                "{{\"mixed\":\"{}\",\"full\":\"{}\",\"topology_manifest_sha256\":\"{}\",\"candidate_solver_invocations\":0}}",
+                formulae.mixed.program_sha256,
+                formulae.full.program_sha256,
+                topology_manifest_sha256()
+            );
+        }
+        "emit-topologies" => print!("{}", topology_manifest()),
+        "dry-run-native" => {
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&dry_run_native_controls()?)
+                    .map_err(|error| error.to_string())?
+            );
+        }
+        "full-native-controls" => {
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&full_native_controls()?)
+                    .map_err(|error| error.to_string())?
+            );
+        }
+        _ => return Err(format!("unknown command {command:?}")),
+    }
+    Ok(())
+}
