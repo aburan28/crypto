@@ -25769,71 +25769,137 @@ mod visit_accounting_tests {
         })
     }
 
-    #[test]
-    fn fused_default_matches_frozen_oneupdate_ledger() {
-        fn assert_counters_eq(a: &VisitAccountingWorkV1, b: &VisitAccountingWorkV1) {
-            macro_rules! eq {
-                ($($f:ident),+ $(,)?) => {{
-                    $(assert_eq!(a.$f, b.$f, "counter `{}` differs: fused {} vs one-update {}",
-                        stringify!($f), a.$f, b.$f);)+
-                }};
-            }
-            // Every counter except the two wall/CPU timing fields, which are
-            // not deterministic and are intentionally outside this equality.
-            eq!(
-                field_multiplications,
-                field_additions,
-                field_inversions,
-                row_operations,
-                row_reads,
-                row_writes,
-                word_operations,
-                rng_draws,
-                rng_rejections,
-                deadline_polls,
-                root_control_decisions,
-                hash_probes,
-                comparisons,
-                divisibility_tests,
-                sort_comparisons,
-                critical_pair_candidates,
-                critical_pairs_selected,
-                symbolic_rows,
-                symbolic_monomials,
-                matrix_rows,
-                matrix_columns,
-                matrix_entries,
-                pivot_candidates,
-                basis_terms,
-                specialization_terms,
-                root_candidates,
-                candidate_terms_checked,
-                traversal_nodes,
-                branch_deliveries,
-                callback_deliveries,
-                trace_deliveries,
-                allocation_requests,
-                payload_bytes_requested,
-                payload_bytes_acquired,
-                payload_bytes_released,
-            );
+    fn assert_counters_eq(a: &VisitAccountingWorkV1, b: &VisitAccountingWorkV1) {
+        macro_rules! eq {
+            ($($f:ident),+ $(,)?) => {{
+                $(assert_eq!(a.$f, b.$f, "counter `{}` differs: fused {} vs one-update {}",
+                    stringify!($f), a.$f, b.$f);)+
+            }};
         }
-        let mut substantive = false;
-        for n in [3usize, 4] {
+        // Every counter except the two wall/CPU timing fields, which are
+        // not deterministic and are intentionally outside this equality.
+        eq!(
+            field_multiplications,
+            field_additions,
+            field_inversions,
+            row_operations,
+            row_reads,
+            row_writes,
+            word_operations,
+            rng_draws,
+            rng_rejections,
+            deadline_polls,
+            root_control_decisions,
+            hash_probes,
+            comparisons,
+            divisibility_tests,
+            sort_comparisons,
+            critical_pair_candidates,
+            critical_pairs_selected,
+            symbolic_rows,
+            symbolic_monomials,
+            matrix_rows,
+            matrix_columns,
+            matrix_entries,
+            pivot_candidates,
+            basis_terms,
+            specialization_terms,
+            root_candidates,
+            candidate_terms_checked,
+            traversal_nodes,
+            branch_deliveries,
+            callback_deliveries,
+            trace_deliveries,
+            allocation_requests,
+            payload_bytes_requested,
+            payload_bytes_acquired,
+            payload_bytes_released,
+        );
+    }
+
+    // The substantive proof. The fused reduction (`mem_site`), accumulator
+    // pool and interning hint live in `f4`'s matrix reduction, which the
+    // accounted *visit* entry does not reach for a multivariate system (it
+    // stops at the packed-symbolic `uninstrumented_branch`; see the accounted
+    // test below). So the counter-neutrality of the fused default is proved
+    // here, where the path actually runs: on seeded dense quadrics, `f4` on
+    // the fused default yields the same basis, the same matrix shape, and the
+    // same number of charged row operations (`FIELD_OPS_THREAD`, the exact
+    // quantity VisitAccountingV1 maps 1:1 onto RowOperations/FieldMultiplications/
+    // FieldAdditions/RowReads/RowWrites via `count_ops`) as the forced
+    // one-update path.
+    #[test]
+    fn fused_reduce_matches_one_update_field_ops() {
+        in_owner_pool(|| {
+            let mut any_reduced = false;
+            for n in [2usize, 3] {
+                for seed in 0..4u64 {
+                    let system = equivalence_quadrics(n, 1000 * n as u64 + seed);
+                    let opts = F4Options::new(Ordering::Grevlex, 8);
+                    let run = |force_one_update: bool| {
+                        let _guard = force_one_update.then(ForceFrozenOneUpdate::enable);
+                        let site = mem_site(1);
+                        FIELD_OPS_THREAD.with(|c| {
+                            let before = c.get();
+                            let report = f4(&system, n, ACCOUNTED_TEST_P, &opts);
+                            let lms: Vec<Vec<u32>> =
+                                report.basis.iter().map(|g| g[0].0.clone()).collect();
+                            (
+                                lms,
+                                report.inconsistent,
+                                (report.max_rows, report.max_cols, report.steps),
+                                c.get() - before,
+                                site,
+                            )
+                        })
+                    };
+                    let (lms_f, inc_f, shape_f, ops_f, site_f) = run(false);
+                    let (lms_o, inc_o, shape_o, ops_o, site_o) = run(true);
+                    assert!(
+                        site_f && !site_o,
+                        "n={n} seed={seed}: the two runs must take opposite mem_site branches"
+                    );
+                    assert_eq!(
+                        inc_f, inc_o,
+                        "n={n} seed={seed}: consistency verdict differs"
+                    );
+                    assert_eq!(
+                        lms_f, lms_o,
+                        "n={n} seed={seed}: basis leading monomials differ"
+                    );
+                    assert_eq!(shape_f, shape_o, "n={n} seed={seed}: matrix shape differs");
+                    assert_eq!(
+                        ops_f, ops_o,
+                        "n={n} seed={seed}: charged row operations differ: fused {ops_f} vs one-update {ops_o}"
+                    );
+                    if ops_f > 0 {
+                        any_reduced = true;
+                    }
+                }
+            }
+            assert!(
+                any_reduced,
+                "the seeded systems must exercise real row reduction, or the equality is vacuous"
+            );
+        });
+    }
+
+    // The accounted entry point: admitting the fused default changes no sealed
+    // counter of a `solve_visit_accounted_v1` call. A multivariate system stops
+    // at the packed-symbolic `uninstrumented_branch` (disposition `Incomplete`)
+    // before any reduction, so this pins that the four admitted flags do not
+    // perturb the pre-branch ledger; the fused reduction itself is covered by
+    // `fused_reduce_matches_one_update_field_ops`.
+    #[test]
+    fn fused_default_matches_frozen_oneupdate_accounted_ledger() {
+        let mut saw_work = false;
+        for n in [2usize, 3] {
             for seed in 0..4u64 {
                 let system = equivalence_quadrics(n, 1000 * n as u64 + seed);
-                let (fused, fused_disp, fused_block, fused_sols, fused_site) =
+                let (fused, fused_disp, fused_block, fused_sols, _) =
                     equivalence_ledger(&system, n, false);
-                let (frozen, frozen_disp, frozen_block, frozen_sols, frozen_site) =
+                let (frozen, frozen_disp, frozen_block, frozen_sols, _) =
                     equivalence_ledger(&system, n, true);
-                assert!(
-                    fused_site,
-                    "n={n} seed={seed}: fused default must see mem_site(1) on"
-                );
-                assert!(
-                    !frozen_site,
-                    "n={n} seed={seed}: forced path must see mem_site(1) off"
-                );
                 assert_counters_eq(&fused, &frozen);
                 assert_eq!(
                     fused_disp, frozen_disp,
@@ -25847,14 +25913,19 @@ mod visit_accounting_tests {
                     fused_sols, frozen_sols,
                     "n={n} seed={seed}: solutions differ"
                 );
-                if fused.row_operations > 0 {
-                    substantive = true;
+                // Observed boundary (documented, not asserted to avoid seed
+                // brittleness): a multivariate visit stops at the
+                // packed-symbolic `uninstrumented_branch` with disposition
+                // `Incomplete` before any reduction. The equality above is the
+                // claim: admitting the fused default perturbs no sealed counter.
+                if fused.field_multiplications > 0 {
+                    saw_work = true;
                 }
             }
         }
         assert!(
-            substantive,
-            "the seeded systems must exercise real row reduction, or the equality is vacuous"
+            saw_work,
+            "the accounted pre-branch work must charge some field multiplications"
         );
     }
 }
