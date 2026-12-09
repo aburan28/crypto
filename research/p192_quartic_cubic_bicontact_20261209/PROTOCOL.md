@@ -74,7 +74,8 @@ rank-eight `8 x 10` matrix is a pencil; rank drops are retained rejections.
 For census places in canonical order, raw ordinal `a` uses the cyclic pair
 
 ```text
-(Z_i,Z_j) = (Z_(a mod m), Z_((a+1) mod m)).
+i = a mod m,  local = floor(a/m),
+(Z_i,Z_j) = (Z_i, Z_((i+1) mod m)).
 ```
 
 Impose incidence and contact at both places. A proper member satisfies
@@ -97,7 +98,7 @@ The census identities `Tr(B(Z_k))=[2]Q_k` imply fixed contribution
 The same raw ordinal uses the cyclic quartet
 
 ```text
-Z_i, Z_(i+1), Z_(i+2), Z_(i+3)       (indices mod m).
+Z_i, Z_((i+1) mod m), Z_((i+2) mod m), Z_((i+3) mod m).
 ```
 
 Reject a quartet unless all four keys are distinct. Impose simple incidence at
