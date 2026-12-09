@@ -116,12 +116,18 @@ def main():
 
     n_new_total = sum(r['n_new'] for r in results)
     n_total = len(results)
-    fraction_new = n_new_total / n_total
+    n_curves_with_new = sum(r['n_new'] > 0 for r in results)
+    fraction_new = n_curves_with_new / n_total
+    mean_new_per_curve = n_new_total / n_total
 
     # Output
     output = {
         'n_curves': n_total,
         'n_new_relations': n_new_total,
+        'n_curves_with_new_relations': n_curves_with_new,
+        'fraction_curves_with_new_relations': fraction_new,
+        'mean_new_relations_per_curve': mean_new_per_curve,
+        # Backward-compatible key; now a fraction of curves, not a mean count.
         'fraction_new_relations': fraction_new,
         'results': results,
     }
@@ -132,7 +138,9 @@ def main():
 
     print(f'Curves tested: {n_total}')
     print(f'Total new relations found: {n_new_total}')
+    print(f'Curves with new relations: {n_curves_with_new}')
     print(f'Fraction of curves with new relations: {fraction_new:.4f}')
+    print(f'Mean new relations per curve: {mean_new_per_curve:.4f}')
     print(f'Wrote {out_path}')
 
     # Closure decision

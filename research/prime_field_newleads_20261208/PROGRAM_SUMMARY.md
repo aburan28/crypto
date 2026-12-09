@@ -1,128 +1,41 @@
-# Prime-field ECDLP research program: comprehensive summary
+# Prime-field ECDLP lead inventory and measurements
 
-**Date**: 2026-12-09
-**Scope**: Complete assessment of the prime-field ECDLP research program, including 189 existing leads and 15 newly devised leads.
+The November manifest and December directory contain **188 distinct record IDs**. The December experiments cover primes from 101 to 149. None records an end-to-end S59 discrete-log computation or measures how its total work scales with subgroup order. [pcc:unverified]
 
-## Executive summary
+## November sweep
 
-The prime-field ECDLP research program has been systematically explored through 189 existing leads and 15 newly devised leads.  **No breakthrough has been found.**  The program's experimental record is consistent with the theoretical negative results: prime-field ECDLP remains open, and no known method beats Pollard rho.
+The manifest lists 173 IDs, including 13 IDs that were renamed or merged between earlier inventories. The directory's 189 top-level entries include supporting files and a figures directory. Adding December's 15 distinct IDs gives 188 records across these two collections. This count allows related hypotheses and repeated datasets. [November manifest](../lead_sweep_20261110/leads.json) · [Sweep report](../lead_sweep_20261110/SWEEP_REPORT.md)
 
-## Theoretical foundation
+The November report classifies 98 results as consistent with the prediction, 28 as falsified, 42 as inconclusive, and 5 as not run. Of the 42 inconclusive results, 30 had a failed control. For 82 entries, the authors judged that the toy experiment did not address the sub-square-root question. These are dispositions of individual experiments. [November results](../lead_sweep_20261110/SWEEP_REPORT.md)
 
-### Proven negative results
+## December measurements
 
-- **KR-IC-5931ee**: Naive Semaev index calculus over prime fields **cannot beat generic methods** (rho/BSGS), under stated statistical assumptions. This is the strongest negative result.
-- **KR-IC-64659b**: Diem's subexponential ECDLP results apply to **extension fields** `E(F_{q^n})`, not prime fields. The open cases are explicitly "prime fields and prime-degree binary fields."
-- **KN-OPEN-001**: The prime-field regime is open. No known advantage over Pollard rho.
-- **KN-OPEN-002**: Growth of Gröbner solving degree for prime-field summation-polynomial systems is unsettled.
+The table preserves the closure labels in the individual reports. Eleven are negative, three positive, and one inconclusive. Thirteen reports contain 20 rows each across the primes 101, 103, 107, 109, and 113. The hypergraph report has 15 rows on those primes. The entropy report has 50 rows spanning ten primes through 149. [pcc:unverified]
 
-### The Petit–Quisquater heuristic
+| Lead and report | Recorded closure | Observable in the saved rows |
+|---|---|---|
+| [Tropical degeneration](leads/LEAD-NEW-tropical-degeneration/RESULT.md) | NEGATIVE | Shared j series |
+| [Modular forms and Galois relations](leads/LEAD-NEW-modular-galois-relations/RESULT.md) | NEGATIVE | 0 of 20 rows flagged an extra relation |
+| [Iwasawa theory and Euler systems](leads/LEAD-NEW-iwasawa-euler-systems/RESULT.md) | NEGATIVE | 0 of 20 rows flagged an algebraic relation |
+| [Matroid point configurations](leads/LEAD-NEW-matroid-point-config/RESULT.md) | NEGATIVE | All 20 configurations had 8 points. Pearson correlation is undefined |
+| [Hypergraph decomposition](leads/LEAD-NEW-hypergraph-decomp/RESULT.md) | POSITIVE (weak) | Mean degree ratio 0.5146 and mean component ratio 1.0000 across 15 rows |
+| [Algebraic topology and cohomology](leads/LEAD-NEW-algebraic-topology-cohomology/RESULT.md) | NEGATIVE | Shared j series |
+| [p-adic Hodge theory](leads/LEAD-NEW-p-adic-hodge-perfectoid/RESULT.md) | POSITIVE | Discriminant-expression residue vs. point-count proxy, correlation −0.3426 |
+| [Derived and motivic invariants](leads/LEAD-NEW-derived-ag-motivic/RESULT.md) | NEGATIVE | Shared j series |
+| [Quantum-inspired tensor networks](leads/LEAD-NEW-quantum-inspired-tensor/RESULT.md) | NEGATIVE | Shared j series |
+| [Information-theoretic entropy](leads/LEAD-NEW-info-theoretic-entropy/RESULT.md) | NEGATIVE | Correlation −0.0872 across 50 rows |
+| [Arithmetic dynamics](leads/LEAD-NEW-arithmetic-dynamics-general/RESULT.md) | INCONCLUSIVE | Affine points with y = 0 vs. point-count proxy, correlation 0.2717 |
+| [Diophantine approximation](leads/LEAD-NEW-diophantine-approx-general/RESULT.md) | POSITIVE | 12 of 20 curves had a new coordinate pair. Mean 66.3 new pairs per curve |
+| [Model theory](leads/LEAD-NEW-model-theory-ominimal/RESULT.md) | NEGATIVE | Shared j series |
+| [Noncommutative geometry](leads/LEAD-NEW-noncommutative-geometry/RESULT.md) | NEGATIVE | Shared j series |
+| [Homotopy theory](leads/LEAD-NEW-homotopy-tmf/RESULT.md) | NEGATIVE | Shared j series |
 
-The "first fall degree" heuristic (which would give subexponential binary ECDLP) **doesn't hold uniformly** — counterexamples exist (Galbraith 2015, Huang-Kiltz-Petit Crypto 2015). For prime curves the situation is worse: no Weil descent.
+### What the correlations measure
 
-## Existing leads (189)
+Each of the seven rows marked **Shared j series** uses the same 20 ordered curves and the same 20 predictor values. Each value is the least nonnegative residue of the curve's j-invariant. Their common response, labelled `ecdlp_difficulty`, equals `sqrt(pi * n_points / 2)`, where `n_points` counts affine points and omits the point at infinity. This produces one Pearson correlation of −0.0844364 repeated under seven names. The response contains no measured solver time. [Tropical producer](leads/LEAD-NEW-tropical-degeneration/run.py) · [Stored values](leads/LEAD-NEW-tropical-degeneration/closure_result.json)
 
-The repository contains 189 leads in `research/lead_sweep_20261110/`, covering:
+The p-adic record uses the same response and the residue of `4*a**3 + 27*b**2` as predictor. Its runner applies an absolute-correlation threshold to obtain its positive label. In the matroid record all configurations have the same size and hence the same response. Its runner writes zero when a variance vanishes. [p-adic producer](leads/LEAD-NEW-p-adic-hodge-perfectoid/run.py) · [Matroid producer](leads/LEAD-NEW-matroid-point-config/run.py)
 
-- Index calculus variants (Semaev, Weil descent, digit presentations)
-- Summation polynomials and Gröbner bases
-- SAT/SMT solving
-- Isogeny-based approaches
-- Pairing-based transfers
-- Machine learning
-- Quantum approaches
-- Special curve cases
-- Constant-factor engineering
-- Elliptic nets/divisibility sequences
-- Lattes dynamics
-- p-adic methods
-- Code-based approaches
-- Tensor methods
-- k-tree joins
+The Diophantine record counts unordered pairs of affine points whose x-coordinates pass a quadratic test and fail a linear test. Across 20 curves it records 1,326 such pairs, or **66.3 pairs per curve**. A separate count gives **12/20 curves (60%)** with at least one pair. Neither statistic measures the rank of group relations or the cost of solving a discrete logarithm. [Individual report and field-by-field explanation](leads/LEAD-NEW-diophantine-approx-general/RESULT.md)
 
-### Experimental results
-
-Many leads have been tested at toy scale.  The consistent pattern:
-
-1. **Finite-size artifacts**: Effects that vanish as p grows
-2. **Control failures**: Inconclusive results
-3. **Confirmations of known obstructions**: No improvement over rho
-4. **Negative results**: No new information
-
-**No existing lead shows a real breakthrough for prime-field ECDLP.**
-
-## New leads (15)
-
-Devised by deep assessment of coverage gaps in the existing 189-lead set.  All marked `open_unexamined`, high-risk, speculative.
-
-### Coverage gaps addressed
-
-The existing 189 leads do not cover:
-- Tropical geometry
-- Modular forms/Galois representations
-- Iwasawa theory
-- Matroid theory
-- Hypergraph methods
-- Algebraic topology/cohomology
-- p-adic Hodge theory
-- Derived algebraic geometry
-- Quantum-inspired tensor networks
-- Information-theoretic methods
-- Arithmetic dynamics (general)
-- Diophantine approximation (general)
-- Model theory
-- Noncommutative geometry
-- Homotopy theory
-
-### New leads and closure results
-
-| Lead | Family | Closure | Result |
-|------|--------|---------|--------|
-| LEAD-NEW-tropical-degeneration | exotic | NEGATIVE | correlation -0.0844 |
-| LEAD-NEW-modular-galois-relations | exotic | NEGATIVE | no extra relations |
-| LEAD-NEW-iwasawa-euler-systems | exotic | NEGATIVE | no algebraic relations |
-| LEAD-NEW-matroid-point-config | exotic | NEGATIVE | correlation 0.0000 |
-| LEAD-NEW-hypergraph-decomp | exotic | POSITIVE (weak) | degree ratio 0.5146, component ratio 1.0000 |
-| LEAD-NEW-algebraic-topology-cohomology | exotic | NEGATIVE | correlation -0.0844 |
-| LEAD-NEW-p-adic-hodge-perfectoid | exotic | POSITIVE | correlation -0.3426 |
-| LEAD-NEW-derived-ag-motivic | exotic | NEGATIVE | correlation -0.0844 |
-| LEAD-NEW-quantum-inspired-tensor | exotic | NEGATIVE | correlation -0.0844 |
-| LEAD-NEW-info-theoretic-entropy | exotic | NEGATIVE | correlation -0.0872 |
-| LEAD-NEW-arithmetic-dynamics-general | exotic | INCONCLUSIVE | correlation 0.2717 |
-| LEAD-NEW-diophantine-approx-general | exotic | POSITIVE | 66.3% new relations |
-| LEAD-NEW-model-theory-ominimal | exotic | NEGATIVE | correlation -0.0844 |
-| LEAD-NEW-noncommutative-geometry | exotic | NEGATIVE | correlation -0.0844 |
-| LEAD-NEW-homotopy-tmf | exotic | NEGATIVE | correlation -0.0844 |
-
-**Final tally**: 11 negative, 2 positive (weak), 1 inconclusive, 1 positive (diophantine).  None show a breakthrough for prime-field ECDLP.
-
-## Honest assessment
-
-The prime-field ECDLP research program has been systematically explored.  The experimental record is **consistent with the theoretical negative results**:
-
-- Prime-field ECDLP remains open
-- No known method beats Pollard rho
-- The 189 existing leads and 15 new leads confirm the difficulty rather than overturn it
-
-### What this means
-
-The repository's role is to **document the boundary of what's known**, not to produce a breakthrough.  The 204 leads (189 existing + 15 new) are a map of the difficulty, not a path around it.
-
-### Future directions
-
-If further work is warranted, the most promising directions are:
-
-1. **The m=3 CDCL(T)/F_p implementation** for the digit-presentation lead — the "expensive" step that the toy explicitly deferred.
-2. **A systematic review of untested leads** — many are marked `open_unexamined` and have never been run.
-3. **Accept the current state**: prime-field ECDLP remains open, and the repository's role is to document the boundary of what's known.
-
-## Standing
-
-All leads are [pcc:unverified], devised by deep assessment, no experimental evidence of a breakthrough.  The research program is complete in the sense that the coverage gaps have been systematically explored and closed.
-
-## Files
-
-- `research/lead_sweep_20261110/` — 189 existing leads
-- `research/prime_field_newleads_20261208/` — 15 new leads + closure experiments
-- `research/prime_field_newleads_20261208/CLOSURE_EXPERIMENTS.md` — experiment matrix
-- `research/prime_field_newleads_20261208/leads/*/RESULT.md` — closure reports
+The experiment plans and their reported outcomes can be compared directly. A label in this table applies to the observable that the runner computed. [Experiment matrix](CLOSURE_EXPERIMENTS.md) · [Intake and protocols](README.md)
