@@ -76,21 +76,47 @@ configuration that actually runs.
   the same process and diff the two ledgers. The production preflight (resolved-default guard)
   is unchanged and still rejects any non-default environment override.
 
-## Proof: `fused_default_matches_frozen_oneupdate_ledger`
+## Finding: the accounted *visit* entry does not reach the fused reduction
 
-New test in `mod visit_accounting_tests`. For eight seeded dense multivariate quadratic
-systems (n = 3, 4; four seeds each) it runs the accounted solver twice on its own fresh
-single-thread pool — once on the fused default, once inside `ForceFrozenOneUpdate` (guard and
-solve on the same worker, so the worker's effective flags are forced for exactly that call) —
-and asserts, per system:
+Empirically (`examples/acct_probe.rs`), `solve_visit_accounted_v1` on a
+multivariate system stops at the packed-symbolic branch
+(`block("uninstrumented_branch", ... "packed symbolic preprocessing is not yet
+allocation-complete")`) with disposition `Incomplete`, `row_operations = 0`, a
+small fixed `field_multiplications` (12 at n=2, 30 at n=3) and no visited
+solutions. So for any system that uses packed symbolic preprocessing (the
+production default) the accounted entry aborts *before* `reduce_pairs_fl`; the
+fused reduction (`mem_site`) is not reachable through it today. This does not
+change the admission conclusion — the four flags still perturb no counter on
+what the accounted entry runs — but it means the fused reduction's
+counter-neutrality must be proved where it actually runs, i.e. at the `f4`
+level.
 
-- `mem_site(1)` is observed on in the fused run and off in the forced run (the two runs really
-  take opposite branches, so the equality is not vacuous);
-- all 35 non-timing counters of `record.total` are equal (wall/CPU ns excepted);
-- `solver_disposition`, blocker code and the visited solution sequence are equal.
+## Proof (two tests)
 
-The two timing fields (`wall_ns`, `thread_cpu_ns`) are intentionally outside the equality.
+1. `fused_reduce_matches_one_update_field_ops` (the substantive proof). On
+   seeded dense quadrics (n = 2, 3; four seeds each) it runs `f4` on the fused
+   default and on the forced one-update path (via `ForceFrozenOneUpdate`, both
+   on one pool worker) and asserts identical basis leading monomials,
+   consistency verdict, matrix shape `(max_rows, max_cols, steps)`, and —
+   decisively — identical charged row operations (`FIELD_OPS_THREAD` delta).
+   VisitAccountingV1 maps that delta 1:1 onto RowOperations / FieldMultiplications
+   / FieldAdditions / RowReads / RowWrites through `count_ops`, so identical
+   `count_ops` totals are identical accounted row counters. It asserts the two
+   runs take opposite `mem_site` branches (non-vacuous) and that real reduction
+   occurred (`row operations > 0`).
+
+2. `fused_default_matches_frozen_oneupdate_accounted_ledger` (the entry point).
+   It runs `solve_visit_accounted_v1` fused vs forced-one-update on the same
+   systems and asserts the whole sealed ledger is equal counter-by-counter
+   (35 non-timing counters) with equal disposition, blocker and visited
+   solutions — i.e. admitting the fused default perturbs no sealed counter of
+   an accounted call. (Those multivariate calls stop at the uninstrumented
+   branch, as above; the equality is still the claim being pinned.)
+
+The two timing fields (`wall_ns`, `thread_cpu_ns`) are intentionally outside
+the equality.
 
 ## Reproduce
 
-    cargo test --lib --release cryptanalysis::f4_fp::visit_accounting_tests::fused_default_matches_frozen_oneupdate_ledger
+    cargo test --lib --release -- cryptanalysis::f4_fp::visit_accounting_tests::fused_reduce_matches_one_update_field_ops
+    cargo test --lib --release -- cryptanalysis::f4_fp::visit_accounting_tests::fused_default_matches_frozen_oneupdate_accounted_ledger
