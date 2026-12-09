@@ -726,3 +726,10 @@ Thus bounded-degree motion with separate covers preserves the
 square-root scaling. The proof leaves shared residual covers,
 identically tangent moving lines and unbounded-degree center motion
 outside this count.
+
+### Embedding degree of the panel subgroups
+
+Every panel subgroup has embedding degree exactly four: `r | p²+1` gives
+`p² ≡ -1 (mod r)`, so `ord_r(p) = 4`, and the replay above checks `πB = [p]B`.
+The lane's reference is therefore the MOV / Frey-Rück transfer into `μ_r ⊂ F_{p⁴}*`,
+not the square-root baseline the entries above compare against. [DERIVED-UNCERTIFIED]
