@@ -37,6 +37,8 @@ cmp "$build_dir/lift_certificates.out" lift_certificates.expected
 cmp "$build_dir/overlap_centers.out" overlap_centers.expected
 "$build_dir/cofactor_pencil" overlap-rank < cofactor_pencil.tsv > "$build_dir/overlap_rank.out"
 cmp "$build_dir/overlap_rank.out" overlap_rank.expected
+"$build_dir/cofactor_pencil" collision-profile < cofactor_pencil.tsv > "$build_dir/collision_profile.out"
+cmp "$build_dir/collision_profile.out" collision_profile.expected
 ```
 
 The lift mode enumerates toy targets and their group orders for validation.
@@ -169,3 +171,15 @@ draw count becomes the count of overlap-center attempts. The additional
 last column counts the point proposals for those attempts, separate
 from the cofactor-kernel proposals. The center selector's group and
 field work is separate from the reported query additions.
+
+The collision-profile mode selects a fixed active overlap center
+with a complete singleton branch certificate. It tests every toy
+target outside the two known anchor columns. The signed graph and
+independent modular elimination agree on each query. The output
+gives the prime, parameter, subgroup order, cofactor, lift mode
+(0 for two lifts of the identity anchor, 1 for distinct anchors),
+target count, branch-target count, known-anchor coincidence count,
+repeated factor-column count, size of their union, recovered count,
+and the geometric coverage bound. Coincidence counts are by target
+and can overlap. The target enumeration serves as grading and
+is not used by the row selector.

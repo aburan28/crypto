@@ -1,6 +1,6 @@
 # New leads for prime-field ECDLP (devised 2026-12-08)
 
-This directory contains 10 genuinely new leads devised by deep assessment of the existing 189-lead set in `research/lead_sweep_20261110/`.  Each lead addresses a coverage gap in the existing set.
+This directory contains 15 genuinely new leads devised by deep assessment of the existing 189-lead set in `research/lead_sweep_20261110/`.  Each lead addresses a coverage gap in the existing set.
 
 ## Coverage gaps identified
 
@@ -21,7 +21,7 @@ The existing 189 leads cover:
 - Tensor methods
 - k-tree joins
 
-**Missing entirely**: tropical geometry, modular forms/Galois representations, Iwasawa theory, matroid theory, hypergraph methods, algebraic topology/cohomology, p-adic Hodge theory, derived algebraic geometry, quantum-inspired tensor networks, information-theoretic methods.
+**Missing entirely**: tropical geometry, modular forms/Galois representations, Iwasawa theory, matroid theory, hypergraph methods, algebraic topology/cohomology, p-adic Hodge theory, derived algebraic geometry, quantum-inspired tensor networks, information-theoretic methods, arithmetic dynamics (general), Diophantine approximation (general), model theory, noncommutative geometry, homotopy theory.
 
 ## New leads
 
@@ -37,6 +37,11 @@ The existing 189 leads cover:
 | LEAD-NEW-derived-ag-motivic | exotic | open_unexamined | Very high |
 | LEAD-NEW-quantum-inspired-tensor | exotic | open_unexamined | High |
 | LEAD-NEW-info-theoretic-entropy | exotic | open_unexamined | High |
+| LEAD-NEW-arithmetic-dynamics-general | exotic | open_unexamined | High |
+| LEAD-NEW-diophantine-approx-general | exotic | open_unexamined | High |
+| LEAD-NEW-model-theory-ominimal | exotic | open_unexamined | Very high |
+| LEAD-NEW-noncommutative-geometry | exotic | open_unexamined | Very high |
+| LEAD-NEW-homotopy-tmf | exotic | open_unexamined | Very high |
 
 All are marked `open_unexamined` because they are speculative and have not been tested.  Each has a `PROTOCOL.md` with a preregistered hypothesis, falsification criterion, and method.
 

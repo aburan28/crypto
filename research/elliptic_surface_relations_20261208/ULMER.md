@@ -633,3 +633,96 @@ log recovery remains above the square-root baseline.
 An end-to-end advantage over the generic square-root baseline remains
 open. The current sparse construction needs a higher yield of independent
 target constraints at much lower total cost.
+
+### Target coverage of fixed-center sparse selection
+
+Fix an active center with six simple branch values. Let B be the
+residual branch divisor on E and suppose B has a singleton in a
+cofactor orbit. Fix m distinct rational anchor lifts D and a known
+factor base of a projected points up to sign, including the identity
+if it is used. Each line for target Q=[3]P goes through S=D−P and
+the fixed center. Retain split rows and project by [h], as above.
+The target inputs in this bound exclude scalars already anchored.
+
+Write Y_D for the residual double cover over the variable P. The
+two residual factors R₁,R₂ and S are the three root maps of the
+S₃ closure, so each maps Y_D to E with degree two. In the group law
+R₁+R₂+S=O. Before projection the factor maps are F_i=R_i+P=D+R_i−S.
+The degree parallelogram identity for maps to an elliptic curve is
+
+```text
+deg(f+g)+deg(f−g)=2deg f+2deg g.
+```
+
+It gives deg F_i=6. Consequently deg(F₁+F₂)+deg(F₁−F₂)=24.
+Neither map is constant. The sum is [3]P−D of degree 18 and the
+difference has degree six.
+
+The branch set of Y_D over the variable P is D−B. If two sets
+D−B and D′−B coincide, translation by D′−D preserves B. The sum
+of the six geometric points of the conic divisor B then gives
+[6](D′−D)=O. For
+distinct projected anchor values this is impossible because the
+projected group has prime order r>3. For equal projected anchors,
+D′−D is a nonzero element of K, and preservation of B would
+contradict the singleton orbit. The two quadratic extensions are
+therefore distinct and their normalized product is connected.
+
+On this product, a factor map from either cover has degree 12.
+The sum and difference of one map from each have degrees totaling
+48. Neither is constant, since the deck involution of one cover
+would then fix its factor map while swapping its two distinct
+residual roots. For rational factors, projected equality up to sign
+means that the corresponding sum or difference lies in the rational
+kernel K of size h. The unramified target counts for a collision
+are thus bounded by 24h for a single line and 48h for a pair of lines.
+Hitting a known projected anchor costs at most 12h per line and
+anchor. These counts use the two residual orders on the double
+covers, so they include either choice of an individual factor.
+
+Each line has at most 12 target parameters over branch values.
+Outside those parameters and the counted coincidences, each row
+has two fresh auxiliary log columns. Keeping the equations fixed
+while changing the target log is then possible by changing one
+fresh variable per row. Hence the number of target scalars that the
+selected rows can determine is bounded by
+
+```text
+(24h+12)m + 48h binom(m,2) + 12h a m.
+```
+
+For bounded h, constant success on uniform targets requires
+Ω(√r) fixed lifts and known anchors combined. This is a coverage
+bound on the stated inputs. It does not measure the cost of a
+batched evaluator given an implicit list of that size.
+
+The collision-profile mode tested every nonanchored target on the
+fourteen toy fibers, with one same-anchor lift pair and one
+distinct-anchor pair per fiber. It found 97 and 112 targets in
+the candidate union, out of 10,496 in each arm. One target was
+determined by the rows, and it lay in the union. The analytical
+bound is much looser than these observed small-list counts.
+
+### Conditional extension to moving centers
+
+For a center map C(P) of projective degree d, the line through C(P)
+and S=D−P has degree at most d+3 after removing base points. Its
+incidence with a fixed factor point generically has that degree.
+Subtracting the known root graph leaves the residual point map of
+degree at most d+2. If the residual cover is connected, its
+projected-factor map before [h] therefore has degree at most d+6
+by the same degree identity. The sum of its two conjugate factors
+has degree 18. Their difference has degree four times the common
+factor degree minus 18, which cannot be zero. A generically
+nontangent line map has
+at most 6(d+3) parameters with tangent lines, since the tangent
+image of a plane cubic has degree at most six.
+
+For pairwise distinct quadratic residual extensions, this gives
+the analogous coverage bound with the per-line 24h, per-pair 48h
+and per-anchor 12h replaced by 4h(d+6), 8h(d+6), and 2h(d+6),
+respectively, and the branch allowance replaced by 6(d+3).
+Thus bounded-degree motion with separate covers preserves the
+square-root scaling. The proof leaves shared residual covers,
+identically tangent moving lines and unbounded-degree center motion
+outside this count.

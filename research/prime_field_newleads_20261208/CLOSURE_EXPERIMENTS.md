@@ -23,6 +23,11 @@ A lead can be closed by:
 | LEAD-NEW-derived-ag-motivic | Compute derived invariants for 50 curves, measure correlation | 6-8 hours | Positive if correlation > 0.3; negative if < 0.1 |
 | LEAD-NEW-quantum-inspired-tensor | Construct tensor networks for 20 curves, measure bond dimension | 4-6 hours | Positive if bond dim < poly(log p); negative if exponential |
 | LEAD-NEW-info-theoretic-entropy | Compute mutual information for 100 curves, measure correlation | 2-4 hours | Positive if correlation > 0.3; negative if < 0.1 |
+| LEAD-NEW-arithmetic-dynamics-general | Compute dynamical invariants for 50 curves, measure correlation | 4-6 hours | Positive if correlation > 0.3; negative if < 0.1 |
+| LEAD-NEW-diophantine-approx-general | Apply general Diophantine approximation to 50 curves, compare to Coppersmith | 4-6 hours | Positive if new relations found; negative if same |
+| LEAD-NEW-model-theory-ominimal | Compute model-theoretic rank for 50 curves, measure correlation | 6-8 hours | Positive if correlation > 0.3; negative if < 0.1 |
+| LEAD-NEW-noncommutative-geometry | Compute Dirac spectra for 50 curves, measure correlation | 6-8 hours | Positive if correlation > 0.3; negative if < 0.1 |
+| LEAD-NEW-homotopy-tmf | Compute TMF spectra for 50 curves, measure correlation | 8-10 hours | Positive if correlation > 0.3; negative if < 0.1 |
 
 ## Total cost estimate
 
