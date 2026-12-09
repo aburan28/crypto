@@ -792,6 +792,11 @@ moving lines and unbounded-degree center motion require separate
 arguments. The shared-cover classification concerns systematic
 projected collisions within the connected-cover model.
 
+### What the embedding degree means for this lane's reference
+
+`r | p²+1` gives `p² ≡ -1 (mod r)`, so `ord_r(p) = 4`, matching the record's
+"embedding-degree-four subgroups" and the replay's `πB=[p]B`; the lane's reference is
+the MOV / Frey-Rück transfer into `μ_r ⊂ F_{p⁴}*`, not the square-root baseline. [DERIVED-UNCERTIFIED]
 ### Split and tangent moving lines
 
 Fix the anchor lift D and put S=D−P as before. In the geometrically
