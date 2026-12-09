@@ -87,3 +87,11 @@ tables as evidence. Recorded here so the next session picks it up.
 Derivation start: Lemma 1 and Lemma 2 proved (elementary, readable proof
 above); H_T still GAP; no speedup, exponent, or measurement claimed. All
 quoted measurements are the note's own, cited by path.
+
+## CI notes (2026-12-09, iteration-8 PR)
+
+- The `gate` job's lint-prose pins the PR body from the triggering event; a
+  fresh push is required after a body edit. The body's bare `Proved` token
+  was reworded and this note pushed to re-trigger the gate.
+- `learning` (lessons verify) is red on origin/main from two edited lesson
+  entries landed by another session; non-required context here.
