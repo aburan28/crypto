@@ -13,6 +13,10 @@ mod canonical_row;
 mod pair_certificate;
 pub use pair_certificate::PairCertificateStats;
 
+#[cfg(feature = "relation-native-ordered-frontier")]
+#[path = "reuse/ordered_frontier.rs"]
+mod ordered_frontier;
+
 #[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize)]
 pub struct TraceStats {
     pub learned: u64,
@@ -195,6 +199,10 @@ fn reduces_to_zero(
     opts: &F4Options,
     stats: &mut TraceStats,
 ) -> bool {
+    #[cfg(feature = "relation-native-ordered-frontier")]
+    if ordered_frontier::eligible(f, basis, p, opts) {
+        return ordered_frontier::reduces_to_zero(f, basis, p, opts, stats);
+    }
     stats.certification_reductions += 1;
     let mut work = BTreeMap::<Vec<u32>, u64>::new();
     for (m, c) in f {
