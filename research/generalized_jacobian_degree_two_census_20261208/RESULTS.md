@@ -70,3 +70,54 @@ p=288230445959117953;
 A=[-3,112459185902291534]; B=[11,225627685978838802];
 for(i=1,2, n=ellcard(ellinit([A[i],B[i]],p)); k=1+#polrootsmod(x^3+A[i]*x+B[i],p); split=(n-2+k)/2; print([n,k,split,split-k,p-split]))
 ~~~
+
+### Whole fibers at the published S59 points
+
+Rosetta's protocol names $T=(1,3)$. This point has full even order. The F4 archive supplies two factor-base representatives and two pairs of signed targets. Each of the four representatives, taking the first sign for each target, has full odd order. For every point below, $[N]T=O$ and $[N/q]T\ne O$ for every prime divisor $q$ of $N$. [Rosetta protocol](../ic_coordinate_rosetta_20261127/protocol.json) · [F4 reference records](../s59_f4_storage_20261201/reference.jsonl) [pcc:unverified]
+
+To count the whole fiber over any nonzero $T$, let $m_T$ be the number of rational solutions to $2H=T$. Swapping the two points in the $N-2$ ordered affine pairs fixes exactly $m_T$ pairs. Hence the number of split divisors with repetition is $(N-2+m_T)/2$. Exactly $m_T$ of these are repeated. Replacing $T$ by $-T$ gives the same counts by negation.
+
+| Published point | Rational halves $m_T$ | Distinct split | Repeated | Closed point of degree two |
+|---|---:|---:|---:|---:|
+| Rosetta $(1,3)$ | 0 | 144115222983267655 | 0 | 144115222975850298 |
+| F4, each of the four representatives | 1 | 144115222726848173 | 1 | 144115223232269779 |
+
+The Rosetta point has one fewer split divisor than the odd-order control. Its two repeated divisors disappear, and the counts of distinct split divisors and degree-two closed points each increase by one. The distinct split, repeated and closed-point counts sum to $p$ in each row. They describe all rigidifications above the specified point. The selected torsion section samples one rigidification per underlying class. [pcc:unverified]
+
+For two distinct rational punctures $A,B$, killing their classes in $\operatorname{Pic}(E)$ gives $\operatorname{Cl}(\mathbb F_p[E\setminus\{A,B\}])\cong E(\mathbb F_p)/\langle B-A\rangle$. If $B-A$ equals a full-order point in the table, the class number is one. If $B-A$ has the largest prime order on each curve, the class number is **1,092,175,792** on Rosetta and **919** on F4. The tracking PR gives a quartic equation form but leaves the images of its two points at infinity unspecified. Applying either conclusion to that quartic requires identifying their difference. [Divisor classes on elliptic curves, §§7.8–7.9](https://www.math.auckland.ac.nz/~sgal018/crypto-book/ch7.pdf) · [Quartic study registration](https://github.com/isogeny-labs/workspace/pull/482) [pcc:unverified]
+
+Run the following with SageMath's Python from this directory. The order certificate uses a proven factorization of each group order. The check enumerates the rational halves of each fixed archive point and verifies them by doubling.
+
+~~~python
+import json
+from pathlib import Path
+from sage.all import EllipticCurve, GF
+
+p = 288230445959117953
+archive = Path("../s59_f4_storage_20261201/reference.jsonl")
+planted, random = map(json.loads, archive.read_text().splitlines())
+assert [planted["target"], random["target"]] == ["planted", "random"]
+assert planted["p"] == random["p"] == p
+assert (planted["a"], planted["b"]) == (random["a"], random["b"])
+bases = planted["factor_base_points_up_to_sign"]
+assert bases == random["factor_base_points_up_to_sign"] and len(bases) == 2
+f4_points = bases + [row["signed_targets"][0]["point"] for row in (planted, random)]
+fixtures = [
+    ("Rosetta", -3, 11, [(1, 3)]),
+    ("F4", planted["a"], planted["b"], f4_points),
+]
+for name, a, b, points in fixtures:
+    E = EllipticCurve(GF(p), [a, b])
+    N = E.cardinality(algorithm="pari")
+    factors = N.factor(proof=True)
+    r = max(q for q, _ in factors)
+    print(name, "largest prime order", r, "index", N//r)
+    for xy in points:
+        T = E(xy)
+        assert N*T == E(0) and all((N//q)*T != E(0) for q, _ in factors)
+        halves = T.division_points(2)
+        assert all(2*H == T for H in halves)
+        m = len(halves)
+        split = (N - 2 + m)//2
+        print(name, xy[0], N, m, split, split-m, p-split)
+~~~
