@@ -420,17 +420,6 @@ fn main() {
         let m_r3b_tot = r3b_tot / n;
         let m_r3b_rel = r3b_rel / n;
 
-        let hyp_odd = primary_rows
-            .iter()
-            .find(|r| r.arm == "Frozen-R2-OddGrayCodeSieve-GTTD" && r.p == p)
-            .unwrap()
-            .mean_total_fpm;
-        let hyp_even = primary_rows
-            .iter()
-            .find(|r| r.arm == "R3-L2a-SplitEvenGraySieve-GTTD" && r.p == p)
-            .unwrap()
-            .mean_total_fpm;
-
         pq_xs.push(p as f64);
         r2_pq_ys.push(m_r2_tot);
         r3a_pq_ys.push(m_r3a_tot);
@@ -444,8 +433,7 @@ fn main() {
                 "\"r3a_pencil_setup_fpm\":{:.2},\"r3a_pencil_rel_fpm\":{:.2},\"r3a_pencil_la_fpm\":{:.2},\"r3a_pencil_total_fpm\":{:.2},",
                 "\"r3a_lines_tested\":{:.2},\"r3a_rels\":{:.2},",
                 "\"r3b_fd_deg3_rel_fpm\":{:.2},\"r3b_fd_deg3_total_fpm\":{:.2},",
-                "\"speedup_r3a_rel_over_r2\":{:.3},\"speedup_r3a_total_over_r2\":{:.3},",
-                "\"ratio_hyp_odd_over_r3a_pq\":{:.3},\"ratio_hyp_even_over_r3a_pq\":{:.3}}}"
+                "\"speedup_r3a_rel_over_r2\":{:.3},\"speedup_r3a_total_over_r2\":{:.3}}}"
             ),
             p,
             n_seeds,
@@ -462,8 +450,6 @@ fn main() {
             m_r3b_tot,
             m_r2_rel / m_r3a_rel,
             m_r2_tot / m_r3a_tot,
-            hyp_odd / m_r3a_tot,
-            hyp_even / m_r3a_tot,
         ));
     }
     let (r2_pq_beta, r2_pq_r2) = ols_log2_slope(&pq_xs, &r2_pq_ys);
@@ -606,12 +592,46 @@ fn main() {
     }
     assert_eq!(rejected_curves, 11);
 
+    // Genuine independent-seed paired A/A control across all 4 p=257 instances
+    // (seed group A vs distinct seed group B on randomized walk+Wiedemann solver):
+    let aa_rung = &instances[1].1;
+    let aa_method = SolverMethod::FrozenR1ZeroCzBatchWalk { c_base: 1.0 };
+    let mut aa_sum_a = 0.0f64;
+    let mut aa_sum_b = 0.0f64;
+    for (si, inst) in aa_rung.iter().enumerate() {
+        let seed_a = 4242 + (si as u64) * 101;
+        let seed_b = 9191 + (si as u64) * 101;
+        let ra = solve(
+            &inst.curve,
+            &inst.d1,
+            &inst.d2,
+            Some(inst.r),
+            seed_a,
+            aa_method,
+        );
+        let rb = solve(
+            &inst.curve,
+            &inst.d1,
+            &inst.d2,
+            Some(inst.r),
+            seed_b,
+            aa_method,
+        );
+        assert!(ra.verified && rb.verified);
+        assert_eq!(ra.recovered_d, rb.recovered_d);
+        aa_sum_a += ra.total_fpm() as f64;
+        aa_sum_b += rb.total_fpm() as f64;
+    }
+    let aa_ratio = aa_sum_a / aa_sum_b;
+    let aa_rel_diff = (aa_sum_a - aa_sum_b).abs() / aa_sum_b;
+
+    // Separate identical-seed bitwise deterministic replay control:
     let ctrl_inst = &instances[1].1[0];
     let ctrl_m = SolverMethod::R3L2aSplitEvenGraySieve {
         c_base: 1.0,
         la: LaVariant::Bounded2Core { d_cap: 3 },
     };
-    let aa1 = solve(
+    let rep1 = solve(
         &ctrl_inst.curve,
         &ctrl_inst.d1,
         &ctrl_inst.d2,
@@ -619,7 +639,7 @@ fn main() {
         4242,
         ctrl_m,
     );
-    let aa2 = solve(
+    let rep2 = solve(
         &ctrl_inst.curve,
         &ctrl_inst.d1,
         &ctrl_inst.d2,
@@ -627,12 +647,11 @@ fn main() {
         4242,
         ctrl_m,
     );
-    let aa_ratio = (aa1.total_fpm() as f64) / (aa2.total_fpm() as f64);
-    let replay_exact = aa1.verified
-        && aa2.verified
-        && aa1.recovered_d == aa2.recovered_d
-        && aa1.total_ops == aa2.total_ops
-        && aa1.la_ops == aa2.la_ops;
+    let replay_exact = rep1.verified
+        && rep2.verified
+        && rep1.recovered_d == rep2.recovered_d
+        && rep1.total_ops == rep2.total_ops
+        && rep1.la_ops == rep2.la_ops;
     assert!(replay_exact);
 
     let mut bad_d2 = ctrl_inst.d2;
@@ -688,6 +707,7 @@ fn main() {
             "  \"primary_scaling_slopes\": [\n    {}\n  ],\n",
             "  \"r3_l1_ntt_crossover_sweep\": [\n    {}\n  ],\n",
             "  \"r3_l3_plane_quartic_pencil_ladder\": {{\n",
+            "    \"completion_mode\": \"collinearity_verified_line_sections_planted_la_mod_1000000007_no_jac_q4_target_descent\",\n",
             "    \"r2_diem_beta_total\": {:.4},\n",
             "    \"r2_diem_r2_total\": {:.5},\n",
             "    \"r3a_pencil_beta_total\": {:.4},\n",
@@ -701,7 +721,9 @@ fn main() {
             "  \"r3_l4b_order_free_multi_target_ladder\": [\n    {}\n  ],\n",
             "  \"controls\": {{\n",
             "    \"curve_eligibility_rejections_passed\": {},\n",
-            "    \"aa_paired_seed_ratio\": {:.6},\n",
+            "    \"aa_instances_paired\": {},\n",
+            "    \"aa_independent_seed_mean_ratio\": {:.6},\n",
+            "    \"aa_independent_seed_rel_diff\": {:.6},\n",
             "    \"negative_controls_all_rejected\": {},\n",
             "    \"deterministic_replay_exact\": {}\n",
             "  }}\n",
@@ -722,7 +744,9 @@ fn main() {
         pq_rungs_json.join(",\n      "),
         mt_rows_json.join(",\n    "),
         rejected_curves,
+        aa_rung.len(),
         aa_ratio,
+        aa_rel_diff,
         neg_all_rejected,
         replay_exact,
     );

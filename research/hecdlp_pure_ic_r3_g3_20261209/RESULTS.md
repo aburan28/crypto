@@ -1,6 +1,6 @@
 # Results: Round-3 Pure Index Calculus Frontier at Genus 3 (`g = 3`)
 
-All metrics below are transcribed directly from [receipts/r3_genus3_campaign.json](receipts/r3_genus3_campaign.json) (deterministic timestamp-free JSON, `100%` cold-stage op-counted in pure Rust including honest auxiliary-prime NTT `fmul` accounting, strictly general ordinary non-special curves, zero non-IC comparators) [pcc:unverified].
+All metrics below are transcribed directly from [receipts/r3_genus3_campaign.json](receipts/r3_genus3_campaign.json) (deterministic timestamp-free JSON, `100%` cold-stage op-counted in pure Rust including honest auxiliary-prime NTT `fmul` accounting, strictly general ordinary non-special curves, zero non-IC comparators). **Completion-mode scope**: the receipt records two distinct verification regimes — the hyperelliptic arms (§1, §2, §4) solve coordinate-only HECDLP instances and check $[\hat d] D_1 = D_2$ directly on $\operatorname{Jac}(C_3)(\mathbb{F}_p)$, whereas the plane-quartic arms (§3) check exact curve membership and 4-point collinearity of harvested line sections and solve a sparse linear system on the resulting sparsity pattern against a planted random assignment mod $1{,}000{,}000{,}007$ without $\operatorname{Jac}(Q_4)$ group-law arithmetic or target descent [pcc:unverified].
 
 ## 1. Primary Hyperelliptic Pure-IC Ladder (`p in {127, 257, 521, 1031, 2053}`, 4 seeds/rung)
 
@@ -46,22 +46,24 @@ Every single `(p, |FB|, M)` cell achieved **`100%` bit-for-bit classification pa
 **Exact Crossover Diagnosis** [pcc:unverified]:
 - On standalone polynomial multiplication (`test_11`), our 2-prime NTT with precomputed stage twiddles crosses below single-prime Karatsuba by degree `1024` (and exceeds $10\times$ over naive $O(N^2)$ schoolbook).
 - Inside a balanced binary remainder tree at `g = 3` (`|FB| <= 1024`), `R3-L1-NTT-RemTree` achieves `1.044x` over Round 2's Karatsuba tree at `(|FB|=1024, M=16)` (and `18.87M` vs `19.02M` E2E at `p=2053`), while staying within `0.87x..1.01x` at `M = 64..512` because internal subtrees of degree `<= 384` sit right at the 2-prime NTT vs single-prime Karatsuba boundary.
-- Against `Frozen-R2-ZeroCZ` (`21.9..42.4 FPM/cand` at $\deg u = 3$), remainder trees remain `~170x` more expensive per candidate even at `p = 16381, |FB| = 1024` — confirming that for low-genus ($g = 3$) index calculus, algebraic sieves and unrolled Zero-CZ dominate batch remainder trees until $|\mathcal{B}| \gtrsim 2^{14}$.
+- Against `Frozen-R2-ZeroCZ` (`13.2..42.4 FPM/cand` across all 16 `(p, |FB|, M)` cells at $\deg u = 3$), remainder trees remain `~170x` more expensive per candidate even at `p = 16381, |FB| = 1024` — confirming that for low-genus ($g = 3$) index calculus, algebraic sieves and unrolled Zero-CZ dominate batch remainder trees until $|\mathcal{B}| \gtrsim 2^{14}$.
 
-## 3. Lead R3-L3: Pointed-Line (`deg 4 -> deg 3`) Plane-Quartic Pencil Sieve Crossover
+## 3. Lead R3-L3: Plane-Quartic Pointed-Line (`deg 4 -> deg 3`) Line-Section & Planted-LA Benchmark
 
-Every plane-quartic run (`60/60` across all 3 methods and 5 primes) solved LA mod $10^9+7$ and verified `100%` exact collinearity and curve membership [pcc:unverified].
+Matching merged Round 2 (`PR #7417`), at each of the five primes the benchmark ran four smooth asymmetric plane-quartic fixtures (`60/60` executions across `Frozen-R2-PlaneQuartic-Diem2LP`, `R3-L3a-PointedLine-PencilSieve`, and `R3-L3b-PointedLine-FiniteDiffDeg3`). Every execution verified exact curve membership and 4-point collinearity for all harvested line sections, and then tested `SpanningTreeGttd` Wiedemann linear algebra on the harvested sparsity pattern using right-hand sides generated from a planted random assignment modulo `1,000,000,007` (`finalize_plane_quartic_la`, [src/plane_quartic_pencil.rs](src/plane_quartic_pencil.rs#L132-L261)) — with zero $\operatorname{Jac}(Q_4)$ group-law arithmetic, zero target descent, and no $[\hat d] D_1 = D_2$ divisor equality check. All `60/60` runs passed both collinearity and planted-LA checks [pcc:unverified].
 
-| Prime `p` | `|FB|` | `R2-Diem` Rel / Total FPM | `R3-L3a` Pencil Rel / Total FPM | `R3-L3b` FD-Deg3 Total FPM | `R3-L3a` Rel Speedup vs `R2` | `R3-L3a` Total Speedup vs `R2` | Hyperelliptic `R2-OddGray` / `R3-L3a` | Hyperelliptic `R3-L2a` / `R3-L3a` |
-| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `127` | 30 | 48,492 / 73,202 | **17,206** / **44,108** | 163,005 | **2.818x** | **1.660x** | **1.168x** | **2.173x** |
-| `257` | 42 | 75,613 / 109,093 | **25,316** / **67,448** | 355,085 | **2.987x** | **1.617x** | **1.195x** | **1.944x** |
-| `521` | 60 | 136,001 / 201,010 | **42,200** / **125,782** | 801,865 | **3.223x** | **1.598x** | **1.109x** | **1.854x** |
-| `1031` | 84 | 243,094 / 353,622 | **69,549** / **206,794** | 1,606,061 | **3.495x** | **1.710x** | **1.315x** | **2.067x** |
-| `2053` | 118 | 428,787 / 612,633 | **120,967** / **366,388** | 3,307,278 | **3.545x** | **1.672x** | **1.682x** | **2.477x** |
-| **OLS $\beta$ ($R^2$)** | — | `0.7798` (0.996) | **`0.7058` rel / `0.7698` tot** (0.997) | `1.0828` (0.999) | — | — | — | — |
+| Prime `p` | `|FB|` | `R2-Diem` Rel / Total Benchmark FPM | `R3-L3a` Pencil Rel / Total Benchmark FPM | `R3-L3b` FD-Deg3 Total Benchmark FPM | `R3-L3a` Rel Speedup vs `R2-Diem` | `R3-L3a` Total Speedup vs `R2-Diem` |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `127` | 30 | 48,492 / 73,202 | **17,206** / **44,108** | 163,005 | **2.818x** | **1.660x** |
+| `257` | 42 | 75,613 / 109,093 | **25,316** / **67,448** | 355,085 | **2.987x** | **1.617x** |
+| `521` | 60 | 136,001 / 201,010 | **42,200** / **125,782** | 801,865 | **3.223x** | **1.598x** |
+| `1031` | 84 | 243,094 / 353,622 | **69,549** / **206,794** | 1,606,061 | **3.495x** | **1.710x** |
+| `2053` | 118 | 428,787 / 612,633 | **120,967** / **366,388** | 3,307,278 | **3.545x** | **1.672x** |
+| **OLS $\beta$ ($R^2$)** | — | `0.7798` (0.996) | **`0.7058` rel / `0.7698` tot** (0.997) | `1.0828` (0.999) | — | — |
 
-**Breakthrough Genus-3 Plane-Model Result** [pcc:unverified]: Shifting $Q(x_0 + u, y_0 + v, 1) = F_4 + F_3 + F_2 + F_1$ once per anchor $P_i \in \mathcal{B}$ and bucketing slopes $t_j = (y_j - y_i)/(x_j - x_i)$ via one Montgomery `batch_inv` slashes relation FPM by **`2.82x..3.55x`** and total FPM by **`1.60x..1.71x`** over `Frozen-R2-PlaneQuartic-Diem2LP`, pulling the plane-quartic vs hyperelliptic crossover ALL THE WAY DOWN from `p = 2053` (Round 2) to **`p = 127`**, and beating the fastest hyperelliptic genus-3 Pure-IC solver (`Frozen-R2-OddGrayCodeSieve-GTTD`) by **`1.682x`** at `p = 2053` (`366,388` vs `616,143` FPM)! Meanwhile, `R3-L3b` (`0 fmul` finite-difference sweep over all $p$ slopes per anchor) scales as $\beta = 1.0828$ because testing all $O(p^{3/2})$ pointed lines visits unhit slopes that `R3-L3a` skips via slope bucketing.
+**Apples-to-Apples Plane-Model Speedup & Open Hyperelliptic Comparison** [pcc:unverified]:
+- Strictly apples-to-apples against `Frozen-R2-PlaneQuartic-Diem2LP` under the identical collinearity + planted-LA completion harness, shifting $Q(x_0 + u, y_0 + v, 1) = F_4 + F_3 + F_2 + F_1$ once per anchor $P_i \in \mathcal{B}$ and bucketing slopes $t_j = (y_j - y_i)/(x_j - x_i)$ via one Montgomery `batch_inv` reduces relation-harvest FPM by **`2.82x..3.55x`** (`120,967` vs `428,787` FPM at `p = 2053`) and total benchmark FPM by **`1.60x..1.71x`** (`366,388` vs `612,633` FPM at `p = 2053`), lowering the relation scaling slope to $\beta_{\mathrm{rel}} = 0.7058$ ($R^2 = 0.9957$) and total benchmark slope to $\beta_{\mathrm{tot}} = 0.7698$ ($R^2 = 0.9972$). Meanwhile, `R3-L3b` (`0 fmul` forward finite-difference sweep over all $p$ slopes per anchor) scales as $\beta = 1.0828$ because sweeping all $O(p^{3/2})$ pointed lines visits unhit slopes that `R3-L3a` skips via slope bucketing.
+- **Unresolved Comparison vs Hyperelliptic DLP**: At `p = 2053`, the plane-quartic `R3-L3a` benchmark averaged `366,388` FPM, whereas the fastest hyperelliptic arm (`Frozen-R2-OddGrayCodeSieve-GTTD`) averaged `616,143` FPM while performing full coordinate-only $[\hat d] D_1 = D_2$ target descent on $\operatorname{Jac}(C_3)(\mathbb{F}_p)$. Because the two benchmarks have different completion conditions (planted-LA vs full coordinate-only target descent and Jacobian group verification), relative end-to-end DLP costs between plane-quartic and hyperelliptic models remain unresolved until genuine $\operatorname{Jac}(Q_4)$ arithmetic (e.g., Khuri–Makdisi representation on $K = \mathcal{O}(1)$ / $2K = \mathcal{O}(2)$) and coordinate-only target descent are implemented.
 
 ## 4. Lead R3-L4: `b = 4` Block Wiedemann & Order-Free Multi-Target (`K in {1, 4, 16}`) Descent
 
@@ -86,7 +88,7 @@ All `189/189` multi-target instances (`9/9` order recoveries with `r_or_none = N
 ## 5. Controls & Verification Gates
 
 - **Curve-eligibility rejections**: `11/11` excluded families rejected (`j = 0`, `j = 1728`, singular/anomalous/supersingular/low-$k$ elliptic; isotrivial $x^7+a$, $x^7+ax$, involution-symmetric, singular septic; Fermat plane quartic) [pcc:unverified].
-- **A/A paired-seed control**: ratio = `1.000000` [pcc:unverified].
+- **Independent-seed paired A/A control**: across all `4` paired `p = 257` instances on randomized walk + Wiedemann (`Frozen-R2-ZeroCZ-BatchWalk`, distinct seed groups A vs B), mean ratio = `1.002707` (relative diff `0.27%`) [pcc:unverified].
 - **Negative controls**: `4/4` cleanly rejected [pcc:unverified].
-- **Bitwise deterministic replay**: exact match on both `solve(...)` and `--out` campaign JSON replay [pcc:unverified].
+- **Identical-seed bitwise deterministic replay**: exact match on both `solve(...)` and `--out` campaign JSON replay (`37,102` bytes, `0` bytes diff) [pcc:unverified].
 - **KB & Lab Citations**: `source:2d3669196affd19d5c651097061df1a6`, `source:4b5890d7ce9410cf4c1f9a5b264e617d`, `source:7941c3f458dce0001ddcd14423fa8e84`, `source:4daa0de1a067796c4272d7d48ddb30f4`, `source:0550a958dcd2a68327a2ef3fb26ad575`, Round-1 PR `#6925` (`crypto#7208..#7314`), Round-2 PR `#7417` (`crypto#7436..#7443`, `workspace#481`).

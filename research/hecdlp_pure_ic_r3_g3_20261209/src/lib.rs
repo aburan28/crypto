@@ -463,13 +463,25 @@ mod tests {
         assert!(!solve(&inst.curve, &inst.d1, &inst.d2, None, 5, m).verified);
         assert!(!solve(&inst.curve, &inst.d1, &inst.d2, Some(inst.r + 2), 5, m).verified);
 
-        // Bitwise deterministic replay & A/A paired-seed control:
+        // Bitwise identical-seed deterministic replay:
         let a = solve(&inst.curve, &inst.d1, &inst.d2, Some(inst.r), 999, m);
         let b = solve(&inst.curve, &inst.d1, &inst.d2, Some(inst.r), 999, m);
         assert!(a.verified && b.verified);
         assert_eq!(a.recovered_d, b.recovered_d);
         assert_eq!(a.total_ops, b.total_ops);
         assert_eq!(a.la_ops, b.la_ops);
+
+        // Separate independent-seed A/A control on randomized walk+Wiedemann solver:
+        let walk_m = SolverMethod::FrozenR1ZeroCzBatchWalk { c_base: 1.0 };
+        let aa_a = solve(&inst.curve, &inst.d1, &inst.d2, Some(inst.r), 1001, walk_m);
+        let aa_b = solve(&inst.curve, &inst.d1, &inst.d2, Some(inst.r), 2002, walk_m);
+        assert!(aa_a.verified && aa_b.verified);
+        assert_eq!(aa_a.recovered_d, aa_b.recovered_d);
+        let ratio = (aa_a.total_fpm() as f64) / (aa_b.total_fpm() as f64);
+        assert!(
+            ratio > 0.5 && ratio < 2.0,
+            "independent-seed A/A ratio out of bounds: {ratio:.3}"
+        );
     }
 
     #[test]

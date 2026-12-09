@@ -525,13 +525,7 @@ pub fn run_pointed_line_pencil_sieve(
         }
     };
 
-    // Sweep anchors in shuffled/balanced order (canonical j > i guarantees ZERO duplicate lines!):
-    let mut anchors: Vec<usize> = (0..fb_n).collect();
-    for i in 0..fb_n {
-        let j = i + (rng.gen_range_u64((fb_n - i) as u64) as usize);
-        anchors.swap(i, j);
-    }
-
+    // Sweep anchors in canonical index order (j > i guarantees ZERO duplicate lines!):
     'anchor_loop: for i in 0..fb_n {
         let x0 = aff_x[i];
         let y0 = aff_y[i];
