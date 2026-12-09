@@ -31,6 +31,12 @@ cmp "$build_dir/cofactor_pencil.out" cofactor_pencil.expected
 c++ -std=c++17 -O3 -Wall -Wextra -Werror pencil_splitting.cpp -o "$build_dir/pencil_splitting"
 "$build_dir/pencil_splitting" < pencil_splitting.tsv > "$build_dir/pencil_splitting.out"
 cmp "$build_dir/pencil_splitting.out" pencil_splitting.expected
+"$build_dir/pencil_splitting" lift-certificates < pencil_splitting.tsv > "$build_dir/lift_certificates.out"
+cmp "$build_dir/lift_certificates.out" lift_certificates.expected
+"$build_dir/pencil_splitting" overlap-centers < pencil_splitting.tsv > "$build_dir/overlap_centers.out"
+cmp "$build_dir/overlap_centers.out" overlap_centers.expected
+"$build_dir/cofactor_pencil" overlap-rank < cofactor_pencil.tsv > "$build_dir/overlap_rank.out"
+cmp "$build_dir/overlap_rank.out" overlap_rank.expected
 ```
 
 The lift mode enumerates toy targets and their group orders for validation.
@@ -134,3 +140,32 @@ cosets, the minimum and maximum over cofactor lift sets, the number of
 fully split lift sets, and the number of split point pairs within those
 sets counted with multiplicity across sets. These fields are zero for
 the whole-curve fixtures.
+
+The lift-certificates mode uses the same seeds and subgroup fixtures.
+It checks branch intersections in a quotient algebra and compares
+the residual discriminant sign with the projection sign at sampled
+rational points. Each row gives the prime, parameter, subgroup order,
+cofactor, mode, attempt, simple branch count, and whether the quotient
+certificate completed. It then gives the shifts tested, exceptional
+affine coordinates, overlapping shifts, common branch points counted
+with multiplicity across shifts, fully split lift sets, split point
+pairs within lift sets, split lines, and the number of paired branch
+x-coordinates recovered by the quadratic ordinate check.
+
+The overlap-centers mode samples up to 256 existing rational points per
+fiber without replacement using seed 20261220. Its row begins with the
+prime, parameter and subgroup order. It then gives the number of tries,
+valid external tangent intersections, active inversions, distinct
+active centers and split lines at the first active center. Next come
+completed branch certificates, cases with a singleton in a cofactor
+orbit and the maximum ordered overlap count. The final four fields
+count certified parity-case centers, even models, odd models and
+unramified lift sets checked in those cases.
+
+The overlap-rank mode retains the cofactor panel and target seeds. It
+samples one usable center per fiber with seed 20261220 and compares it
+with a fixed external center in the same projective chart. The marking
+draw count becomes the count of overlap-center attempts. The additional
+last column counts the point proposals for those attempts, separate
+from the cofactor-kernel proposals. The center selector's group and
+field work is separate from the reported query additions.

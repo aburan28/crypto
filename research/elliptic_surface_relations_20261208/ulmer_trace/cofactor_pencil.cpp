@@ -1,4 +1,4 @@
-#include "ulmer_projective.hpp"
+#include "pencil_overlap.hpp"
 
 #include <algorithm>
 #include <iostream>
@@ -7,6 +7,7 @@
 #include <optional>
 #include <random>
 #include <set>
+#include <string>
 #include <vector>
 
 struct Work {
@@ -337,9 +338,14 @@ void report(const CandidateStats& stats) {
               << ' ' << stats.largest_component << ' ' << stats.coupled;
 }
 
-int main() {
+int main(int argc, char** argv) {
+    const bool select_overlaps = argc == 2 && std::string(argv[1]) == "overlap-rank";
+    if (argc != 1 && !select_overlaps) {
+        std::cerr << "usage: cofactor_pencil [overlap-rank]\n";
+        return 2;
+    }
     std::mt19937_64 setup_rng(20261212), marking_rng(20261208),
-        target_rng(20261213), control_rng(20261214), spread_rng(20261215);
+        target_rng(20261213), control_rng(20261214), spread_rng(20261215), overlap_rng(20261220);
     int p,u,t,r,n,gx,gy;
     while (std::cin >> p >> u >> t >> r >> n >> gx >> gy) {
         const Field f = make_field(p);
@@ -359,11 +365,34 @@ int main() {
             kernel.insert(member);
         }
         Point calibration;
-        std::uniform_int_distribution<U> marking(1,f.q-1);
-        do {
-            ++calibration_draws;
-            calibration = ulmer(f,u,d,f.pow(f.idx(marking(marking_rng)),p*p-1));
-        } while (!(curve.fr(curve.fr(calibration)) == setup.add(curve,calibration,T)));
+        std::optional<Line> fixed_center, fixed_control;
+        Point fixed_evaluation;
+        U overlap_proposals=0;
+        if (select_overlaps) {
+            const Point W=order_four(curve,kernel);
+            assert(!W.infinity);
+            while (!fixed_center && calibration_draws<64) {
+                ++calibration_draws;
+                const Point R=sample_prime_point(curve,overlap_rng,setup,overlap_proposals);
+                const auto center=overlap_center(curve,R,W);
+                if (!center) continue;
+                const auto X=invert_active_center(curve,*center);
+                if (!X) continue;
+                fixed_center=*center;
+                fixed_evaluation=*X;
+                fixed_control=random_external_center(curve,*center,control_rng);
+                const auto discriminant=residual_branch_form(curve,*center);
+                assert(discriminant.at(f,curve.neg(curve.mul(R,2)))==0);
+                assert(discriminant.at(f,curve.neg(curve.mul(curve.add(R,W),2)))==0);
+            }
+            assert(fixed_center && fixed_control);
+        } else {
+            std::uniform_int_distribution<U> marking(1,f.q-1);
+            do {
+                ++calibration_draws;
+                calibration = ulmer(f,u,d,f.pow(f.idx(marking(marking_rng)),p*p-1));
+            } while (!(curve.fr(curve.fr(calibration)) == setup.add(curve,calibration,T)));
+        }
 
         int max_anchor = 1, short_anchor = 1;
         while ((max_anchor+1)*(max_anchor+1) <= r) ++max_anchor;
@@ -432,10 +461,10 @@ int main() {
                     const Point translation = surface.work.scale(curve,Q,inverse_three);
                     ordinary.work.scale(curve,Q,inverse_three);
                     assert(curve.mul(translation,3) == Q);
-                    const Point X = curve.neg(surface.work.add(curve,calibration,translation));
-                    const Point X2 = surface.work.add(curve,X,T);
-                    const Line center = pencil_center(f,X,X2);
-                    const Line control = random_external_center(curve,center,control_rng);
+                    const Point X = fixed_center ? fixed_evaluation
+                        : curve.neg(surface.work.add(curve,calibration,translation));
+                    const Line center = fixed_center ? *fixed_center : pencil_center(f,X,surface.work.add(curve,X,T));
+                    const Line control = fixed_control ? *fixed_control : random_external_center(curve,center,control_rng);
                     const int radius = spread_mode ? 0 : limit;
                     const auto first = select_relations(curve,center,translation,lifts,anchors,r,h,radius,surface,X);
                     const auto second = select_relations(curve,control,translation,lifts,anchors,r,h,radius,ordinary,std::nullopt);
@@ -447,7 +476,9 @@ int main() {
                           << ' ' << setup.additions << ' ' << setup.square_roots << ' ' << anchor_setup.additions;
                 report(surface);
                 report(ordinary);
-                std::cout << ' ' << reference.additions() << ' ' << baseline.additions << '\n';
+                std::cout << ' ' << reference.additions() << ' ' << baseline.additions;
+                if (select_overlaps) std::cout << ' ' << overlap_proposals;
+                std::cout << '\n';
             }
         }
     }

@@ -447,6 +447,189 @@ aggregate expectations of 279,973.8 and 279,789.5, respectively.
 These counts describe the fixed panel. The uniform subgroup bound
 gives no bound on the small lift sets selected by a particular anchor.
 
+### Splitting patterns across the small cofactor kernel
+
+Let K=ker[h] on the rational group of order hr, with gcd(h,r)=1.
+Assume the active projection has six simple branch values. Its residual
+double cover over E then has a simple branch divisor B of degree six.
+Let I(P) indicate that the line through the center and P meets E in
+three distinct rational points. Set e(P)=2I(P)−1.
+
+The residual discriminant can be tested directly on the cubic. If
+F is its homogeneous equation, write
+
+```text
+F(sP+tC) = t (a s² + b st + c t²)
+a = ∂_C F(P),  b = ∂_P F(C),  c = F(C).
+```
+
+The section b²−4ac is quadratic in P and quartic in C. On the affine
+chart it is A(x)+B₁(x)y, with deg A≤3 and deg B₁≤1. Its quadratic norm
+A(x)²−(x³+(1+t)x²+tx)B₁(x)² describes its finite roots. When the norm
+has six separate roots, the associated ordinate is −A/B₁ in the
+degree-six quotient algebra. Addition by a nonidentity U∈K and a gcd
+test then count the common points of B and B−U over an algebraic
+closure. The replay handles affine denominators at x=x(U) by direct
+point addition. It also separates the case of a shared x-coordinate
+with two branch points, using their quadratic ordinate algebra.
+
+The replay certified disjointness for all 56 active calibrations
+over the fourteen cofactor fibers. It checked 520 nonidentity
+translations, including one active calibration with a paired
+branch x-coordinate. The matched ordinary arm passed on 54 of 56
+calibrations. Its other two had four overlapping translations and
+four shared branch points in total. Both arms passed on the sixteen
+calibrations from the four largest fibers.
+
+If the translates B−U are pairwise disjoint, the product of residual
+discriminants for any nonempty J⊂K defines a geometrically connected
+double cover of E with 6|J| simple branch points. Its genus is
+1+3|J|. Hasse–Weil bounds the associated rational character sum
+by (4+6|J|)√p. Replacing the normalized cover characters by e adds
+at most 24|J|, since each sign can change only over the at most
+12 rational points on branch lines.
+
+Expand the indicator of a prescribed sign pattern on (P+U)_(U∈K)
+as a product of (1±e(P+U))/2. The empty term counts #E(F_p)/2^h.
+The character-sum bounds on the other terms give, uniformly for
+any pattern, an error at most (3h+4)√p+12h in the count of
+rational representatives P. For an all-split pattern this divides
+by h, so the number M of fully split lift sets satisfies
+
+```text
+|M − r/2^h| ≤ (3+4/h)√p + 12.
+```
+
+If k_j is the split count of the j-th lift set, the two-factor
+terms also give
+
+```text
+|4 Σ_j(k_j−h/2)² − hr| ≤ (h−1)(16√p+48).
+```
+
+For fixed h, good centers therefore have the expected binomial
+incidence and variance to leading order. The estimates concern
+all lift sets or uniform representatives. Finding selected lift
+sets that create independent log relations is a separate cost.
+
+### Exceptional active calibrations
+
+For a fixed Legendre fiber and kernel, one certified center suffices
+to bound the exceptional active calibration set. The zero divisor of
+the discriminant on E×P² has class 6[point]+4H, where H is the
+hyperplane class on the center plane. Every center gives a nonzero
+section. For an external center this follows from separability of
+the degree-three projection, and for a center on E it follows from
+smoothness, since the discriminant there is the square of a nonzero
+polar line.
+
+For each nonzero U, intersect this divisor with the corresponding
+translate and project to the center plane. They have no common
+component if one center has disjoint branch sets, since the
+intersection would otherwise dominate the plane or contain whole
+fibers. The pushforward of the intersection has degree 48. The
+repeated-root condition has the same degree bound, using the
+derivative along E on the zero divisor and the trivial canonical
+bundle of E. The union of bad center loci thus has degree at most 48h.
+
+The chord X,X+T uses sections of degree six on E. Its Frobenius
+conjugate has degree at most 6p, so their intersection map to the
+center plane has degree at most 6(p+1) after removing base points.
+A successful active calibration ensures that the image is outside
+the bad locus generically. At most 288h(p+1) active calibration
+points can then map into it. The active torsor has #E(F_(p²))
+points, at least (p−1)², so the exceptional fraction is O(h/p)
+on fibers admitting a witness. This result leaves deliberate
+selection of exceptional centers open.
+
+### Selecting an active overlap center from coordinates
+
+Let W be a rational cofactor point of order four and take a rational
+R for which neither R nor R+W is a flex. Intersect the tangents at
+R and R+W and keep the intersection C if it lies off E. The residual
+branch points of these two lines are −2R and −2R−2W. They differ by
+the nonzero cofactor point 2W, so this construction forces an overlap.
+
+To test that C admits an active calibration, use coordinates on
+E/⟨T⟩, with α=1+t,
+
+```text
+u = x+t/x,   v = y(1−t/x²),   v² = (u+α)(u²−4t).
+```
+
+The chord through X and X+T has slope u(u+α)/v and intercept
+−2t(u+α)/v. Thus a center [C_z:C_x:C_y] on that chord gives
+
+```text
+(u+α)(C_x u−2t C_z)² − C_y²(u²−4t) = 0.
+```
+
+An active calibration has u in F_(p²) outside F_p, since its lift
+discriminant u²−4t is nonsquare in F_(p²). This also forces C_y≠0.
+Factor the incidence polynomial of degree at most three and take its
+irreducible quadratic factor, if present. Test u²−4t for a nonsquare
+in F_(p²). For a passing root, compute v from the chord equation and
+lift x as a root of x²−ux+t in F_(p⁴). Set y=v/(1−t/x²).
+The quadratic Frobenius acts by (x,y)↦(t/x,−ty/x²), which is
+translation by T. The chord is nonrational, so it and its Frobenius
+conjugate meet at C. This verifies the inverse selector by coordinates.
+The fixed-degree factor, exponentiation, and square-root operations
+have polylogarithmic bit cost once the field is represented. The
+selector checks a supplied candidate R. No density theorem for
+passing candidates is used.
+
+On the fourteen toy fibers, the native census tried 3,344 rational
+points and produced 3,310 valid external tangent intersections.
+The inverse accepted 802 distinct active centers. This is a census
+on the specified panel. The inverse also accepted all 80 previously
+constructed active calibration centers on the incidence panel.
+The sparse rank mode instead samples R
+directly and reuses the first successful center on each fiber. For
+any target Q with C₀=[3^-1]Q, the mark A=−X−C₀ gives that same
+center and retains the active condition.
+
+### Which overlap shapes change splitting patterns
+
+The disjointness condition can be weakened. If one cofactor orbit of
+geometric points meets the six-point residual branch divisor exactly
+once, each nonempty translate product still has a simple branch in
+that orbit. Its degree-two cover is geometrically connected, with
+genus at most 1+3|J|. The previous splitting-pattern bounds hold using
+the same character-sum argument, since the signs agree outside the
+union of the translated branch-line exceptions.
+
+The certificate counts such singleton points by removing those that
+occur in a branch intersection with any nonidentity translate. Of the
+802 selected centers, 787 had a complete degree-six branch model.
+Every one of those 787 retained a singleton. Even the centers with
+six ordered branch overlaps still passed this condition. The other
+15 models were outside the certificate's coordinate conditions.
+
+If every cofactor orbit instead has even branch support, the norm to
+E/K has even divisor. Its quadratic cover of E/K is unramified and
+gives a constant splitting sign on the odd subgroup image of E(F_p).
+Indeed a geometrically connected unramified double cover has genus
+one and admits a rational point by Hasse. After translating the
+origins it is an isogeny, so its rational image is a coset of a
+subgroup of index at most two. A geometrically disconnected cover
+gives a constant sign as well. Thus this case would force a parity
+of the number of split points on each lift set avoiding branch lines.
+There was no such certified center on this panel.
+
+### Sparse rank at the selected centers
+
+The cofactor replay reused one selected active overlap center per
+fiber and one fixed ordinary external center in the same chart. The
+target, anchor and lift budgets matched. Across 704 target-budget
+instances the selected and ordinary arms recovered 225 and 226.
+On the 96 larger spread-anchor inputs they recovered 23 and 20.
+The selected arm used 232,148 query group additions on those inputs.
+Baby-step giant-step used 2,291 query additions and solved all 96.
+The query comparison excludes the center selector's field operations
+and the separate fixture grading work. Deliberate overlap selection
+therefore gives a coordinate construction, while the measured sparse
+log recovery remains above the square-root baseline.
+
 An end-to-end advantage over the generic square-root baseline remains
 open. The current sparse construction needs a higher yield of independent
 target constraints at much lower total cost.

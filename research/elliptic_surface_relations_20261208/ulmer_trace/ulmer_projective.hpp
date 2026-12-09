@@ -64,3 +64,9 @@ inline Line random_external_center(const Curve& curve, const Line& surface, std:
     }
 }
 
+
+inline int plane_cubic(const Curve& curve, const Line& point) {
+    const auto [z,x,y] = point;
+    return curve.f.m(1LL*y*y*z - 1LL*x*x*x
+                     - 1LL*curve.a2[0]*x*x*z - 1LL*curve.a4[0]*x*z*z);
+}
