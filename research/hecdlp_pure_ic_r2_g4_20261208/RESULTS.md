@@ -72,6 +72,8 @@ Every depressed cubic $h(x) = x^3 + a x + b$ passes `validate_nonspecial_depress
 | 251 | `(63, 108)` | 72 | 1,707,647 | 198 | 0.151519 | 5,776,887 | 4,827,342 | **501,416** |
 | 331 | `(162, 40)` | 292 | 26,393,881 | 272 | 0.052944 | 8,274,633 | 7,170,434 | **677,159** |
 
+The campaign chose each model after the plane routine returned a result on all five campaign targets and seeds. The table reuses those cases and adds correctness assertions. Its 20 verified outcomes describe those selected models. A success rate on new targets remains unmeasured.
+
 At $p = 131$, $\Phi_4$ plane-quintic Diem `2LP` line sieving (`20/20` verified across the 4-rung ladder) beats native random-walk `Frozen-R1-Ferrari-Quad1LP-IC` by **`1.14x`** (`1,807,820` vs `2,056,859 FPM`). Unlike $g \ge 5$ (where $d(5) = 6$ gives $\Delta\alpha = -1/10$), at $g = 4$ the plane degree $d(4) = 5$ ties hyperelliptic `2LP` GTTD asymptotically at $\widetilde{O}(p^{3/2})$ (`source:2d3669196affd19d5c651097061df1a6`, `source:4b5890d7ce9410cf4c1f9a5b264e617d`), so native odd-model `R2-L3a-GrayCodeSieve` wins by **`6.31x - 12.22x`** due to smaller factor-base dimension (`26..47` vs `114..272`) and zero `(2^4)`-fiber pushforward cost. [pcc:unverified]
 
 ---
