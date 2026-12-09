@@ -43,6 +43,14 @@ rho. The reading and the cube-root status are in `REPORT.md`.
 | `RAW.sha256.part00..01` + `.sha256` | the raw run tree manifest (log/ + out/); `cat` the parts in order, the result hashes to `.sha256` |
 | `REPORT.md` + `REPORT.pdf` + `fig1..3` | the report, the PDF (report text + figures), and the figures (exponent fit, phase scaling, LA share + rho distance) |
 
+The figures describe 96 preparation runs over a degree-six extension-field family. The phase chart plots mean counted bit operations against mean subgroup order. The rho panel gives lower bounds on the fully charged cost ratio under the specified rho pricing models. The full cost ranking remains unresolved. [Corrected report](REPORT.md)
+
+To rebuild the seven figure and PDF downloads from this directory, run
+
+```sh
+python3 ../../../lineage-map/report/make_ladder_combined_figures.py analysis.json analysis_a1.json .
+```
+
 ## Deviations and gaps
 
 1. **The extraction bug.** The runner's `phases()` (copied from `../../run.sh`)
