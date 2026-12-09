@@ -244,10 +244,17 @@ struct CandidateStats {
 
 using Anchors = std::map<Point,int>;
 struct Lift { Point point, anchor; };
+struct TargetEvents {
+    bool branch = false, anchor = false, repeated = false;
+    std::set<Point> columns;
+
+    bool covered() const { return branch || anchor || repeated; }
+};
 
 std::optional<int> select_relations(const Curve& curve, const Line& center,
         const Point& translation, const std::vector<Lift>& lifts, const Anchors& anchors,
-        int r, int h, int radius, CandidateStats& stats, const std::optional<Point>& evaluation_point) {
+        int r, int h, int radius, CandidateStats& stats, const std::optional<Point>& evaluation_point,
+        TargetEvents* events = nullptr) {
     const Field& f = curve.f;
     const Point inverse_translation = curve.neg(translation);
     const Point projected_translation = stats.work.scale(curve,translation,h);
@@ -271,9 +278,17 @@ std::optional<int> select_relations(const Curve& curve, const Line& center,
             assert(label == *product);
         }
         assert(anchors.count(lift.anchor));
+        if (events) {
+            events->branch |= known==(*factors)[0] || known==(*factors)[1] || (*factors)[0]==(*factors)[1];
+        }
         std::array<Point,3> row{lift.anchor,{},{}};
         for (int i = 0; i < 2; ++i) {
             row[i+1] = stats.work.add(curve,stats.work.scale(curve,(*factors)[i],h),projected_translation);
+            if (events) {
+                const Point opposite=curve.neg(row[i+1]);
+                events->anchor |= anchors.count(row[i+1]) || anchors.count(opposite);
+                events->repeated |= !events->columns.insert(std::min(opposite,row[i+1])).second;
+            }
         }
         assert(curve.add(curve.add(row[0],row[1]),row[2]) == target);
         std::sort(row.begin(),row.end());
@@ -284,6 +299,7 @@ std::optional<int> select_relations(const Curve& curve, const Line& center,
     int largest_component = 1;
     const auto recovered = relations.solve(largest_component);
     assert(recovered == relations.solve_by_elimination());
+    assert(!recovered || !events || events->covered());
     stats.largest_component = std::max(stats.largest_component,largest_component);
     if (recovered && radius != 0) {
         bool witnessed = false;
@@ -338,10 +354,42 @@ void report(const CandidateStats& stats) {
               << ' ' << stats.largest_component << ' ' << stats.coupled;
 }
 
+void replay_fixed_collision(const Curve& curve, const Point& G, const Point& W,
+                            const Line& center, const Point& X, int r, int h) {
+    const Point O, projected=curve.mul(G,h);
+    const Anchors anchors{{O,0},{projected,1},{curve.neg(projected),r-1}};
+    constexpr int m=2, a=2;
+    const int bound=(24*h+12)*m+48*h*m*(m-1)/2+12*h*a*m;
+    for (int mode : {0,1}) {
+        const std::vector<Lift> lifts{{O,O}, mode==0 ? Lift{W,O} : Lift{G,projected}};
+        CandidateStats stats;
+        int targets=0, branches=0, anchors_seen=0, repetitions=0, covered=0;
+        Point P;
+        for (int i=1;i<r;++i) {
+            P=curve.add(P,G);
+            const int scalar=mod(3LL*i,r);
+            if (scalar==1 || scalar==r-1) continue;
+            TargetEvents events;
+            const auto recovered=select_relations(curve,center,P,lifts,anchors,r,h,0,stats,X,&events);
+            if (recovered) assert(*recovered==scalar && curve.mul(G,*recovered)==curve.mul(P,3));
+            ++targets;
+            branches+=events.branch;
+            anchors_seen+=events.anchor;
+            repetitions+=events.repeated;
+            covered+=events.covered();
+        }
+        assert(branches<=12*m && covered<=bound);
+        std::cout<<curve.f.p<<' '<<curve.a4[0]<<' '<<r<<' '<<h<<' '<<mode<<' '<<targets
+                 <<' '<<branches<<' '<<anchors_seen<<' '<<repetitions<<' '<<covered
+                 <<' '<<stats.recoveries<<' '<<bound<<'\n';
+    }
+}
+
 int main(int argc, char** argv) {
-    const bool select_overlaps = argc == 2 && std::string(argv[1]) == "overlap-rank";
+    const bool collision_profile = argc == 2 && std::string(argv[1]) == "collision-profile";
+    const bool select_overlaps = collision_profile || (argc == 2 && std::string(argv[1]) == "overlap-rank");
     if (argc != 1 && !select_overlaps) {
-        std::cerr << "usage: cofactor_pencil [overlap-rank]\n";
+        std::cerr << "usage: cofactor_pencil [overlap-rank|collision-profile]\n";
         return 2;
     }
     std::mt19937_64 setup_rng(20261212), marking_rng(20261208),
@@ -366,10 +414,10 @@ int main(int argc, char** argv) {
         }
         Point calibration;
         std::optional<Line> fixed_center, fixed_control;
-        Point fixed_evaluation;
+        Point fixed_evaluation, W;
         U overlap_proposals=0;
         if (select_overlaps) {
-            const Point W=order_four(curve,kernel);
+            W=order_four(curve,kernel);
             assert(!W.infinity);
             while (!fixed_center && calibration_draws<64) {
                 ++calibration_draws;
@@ -378,10 +426,14 @@ int main(int argc, char** argv) {
                 if (!center) continue;
                 const auto X=invert_active_center(curve,*center);
                 if (!X) continue;
+                const auto discriminant=residual_branch_form(curve,*center);
+                if (collision_profile) {
+                    const auto certificate=certify_lift_branches(curve,discriminant,kernel);
+                    if (!certificate.complete || certificate.singleton_points==0) continue;
+                }
                 fixed_center=*center;
                 fixed_evaluation=*X;
                 fixed_control=random_external_center(curve,*center,control_rng);
-                const auto discriminant=residual_branch_form(curve,*center);
                 assert(discriminant.at(f,curve.neg(curve.mul(R,2)))==0);
                 assert(discriminant.at(f,curve.neg(curve.mul(curve.add(R,W),2)))==0);
             }
@@ -392,6 +444,10 @@ int main(int argc, char** argv) {
                 ++calibration_draws;
                 calibration = ulmer(f,u,d,f.pow(f.idx(marking(marking_rng)),p*p-1));
             } while (!(curve.fr(curve.fr(calibration)) == setup.add(curve,calibration,T)));
+        }
+        if (collision_profile) {
+            replay_fixed_collision(curve,G,W,*fixed_center,fixed_evaluation,r,h);
+            continue;
         }
 
         int max_anchor = 1, short_anchor = 1;
