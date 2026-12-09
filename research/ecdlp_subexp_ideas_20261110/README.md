@@ -330,7 +330,11 @@ character-sum nulls (`LEAD-EXO-dl-character-sum-pseudorandom`) are the
 evidence against (ii) for coordinate boxes at the reachable scale, and
 Lemma A plus the Lange–Winterhof interpolation bounds
 (`LEAD-EXO-lange-winterhof`) are the theoretical evidence; the probe P2 below
-states the exact measurement. The expected outcome is a null.
+states the exact measurement. The expected outcome was a null; the
+**execute ran on 2026-12-08** at `n ≈ 2^{21}` (three fresh prime-order
+curves) and **confirmed the null** at the protocol's first size
+(`results/P2_RESULTS.md`, ratio `1.27-1.35` with no reproducible
+maximum-coefficient frequency across primes).
 
 ---
 
@@ -347,7 +351,9 @@ kind in the program:
    to exploit the *roots-are-points* structure in a way no lattice does.
    Nobody has a candidate.
 2. **An affine-in-the-scalar structure on decomposability** (Question C).
-   Would give a sieve. Expected to be refuted by P2.
+   Would give a sieve. *Refuted at `n ≈ 2^{21}` by P2 on 2026-12-08*
+   (`results/P2_RESULTS.md`); no reproducible maximum-coefficient frequency
+   across fresh prime-order curves in the coordinate-box factor base.
 3. **A map violating Conjecture A′**: a cheap non-algebraic additive map out
    of `E(F_p)[N]`. Would be a new primitive and would also break the
    generic-group-with-encoding model the program uses for its lower bounds.
@@ -371,12 +377,13 @@ because it fixes the constant in `d < p/4`. *Outcome that matters:* a proof
 closes §1.2's family with a theorem; a failure to prove the count would mean
 the constant is wrong, not that the family is open. Cost: desk, no compute.
 
-**P2 — The congruence-sieve null** `[proposed; toy compute]`. On toy
-prime-order curves (`N ≈ 2^{20}..2^{28}`, ≥ 3 primes per size), fix the
-coordinate-box base `F_B = {x ≤ B}` with `B = N^{1/3}`, enumerate the
-indicator `1_{F_B}(Q + aG)` over all `a ∈ [0, N)`, and compute its full
-Fourier transform over `Z/N`. Compare `max_{ξ≠0} |F̂(ξ)|` to the random-set
-null `√(|F_B|)` (and to a planted positive control: the scalar base
+**P2 — The congruence-sieve null** `[proposed; toy compute; executed
+2026-12-08; closed at n ≈ 2^{21}]`. On toy prime-order curves
+(`N ≈ 2^{20}..2^{28}`, ≥ 3 primes per size), fix the coordinate-box base
+`F_B = {x ≤ B}` with `B = N^{1/3}`, enumerate the indicator
+`1_{F_B}(Q + aG)` over all `a ∈ [0, N)`, and compute its full Fourier
+transform over `Z/N`. Compare `max_{ξ≠0} |F̂(ξ)|` to the random-set null
+`√(|F_B|)` (and to a planted positive control: the scalar base
 `{kG : k ≤ B}`, whose indicator is an interval with `|F̂(ξ)| ~ |F_B|/ξ`).
 Pre-register: the test statistic is the ratio to the null's mean over 400
 size-matched random bases; the lane closes as *exhausted at scale* if the
@@ -385,6 +392,18 @@ coefficient's frequency is reproducible across primes. Cost: `O(N log N)`
 per cell, minutes at `2^{28}`. This is the exact form of §4's last row and
 is not in the atlas as a Fourier measurement (the character-sum lead
 measured multiplicative characters of `x`, which is a different transform).
+
+**First execution (2026-12-08).** Three fresh prime-order curves at
+`n ≈ 2^{21}` (`p ≈ 1.05·10⁶`, `n` 21-bit primes), `B ≈ 102`
+(~ `n^{1/3}`), `K_observed` between 100 and 114 (random-subset null median
+36–39 at the same `K`). The full protocol, the Bluestein DFT verification
+and the per-cell numbers are in `results/P2_RESULTS.md` and
+`results/p2_results_20261208.json`.  Ratio to the random-subset null
+median is `1.27-1.35` across the three cells, with **no reproducible
+maximum-coefficient frequency across primes**, matching the protocol's
+pre-registered *closed* outcome. The size sweep to `n ≈ 2^{24}..2^{28}`
+(a Rust port of the indicator pass; Sage point arithmetic is
+`~2 s/cell/Mpt`) is left as a follow-up.
 
 **P3 — Spectral structure of the relation graph** `[proposed; toy compute]`.
 From an existing toy `m = 2` index-calculus run (the autolab's 16–24-bit
@@ -396,8 +415,17 @@ Pre-register: (T3) closes as *cost model* if no statistic separates from the
 random null at `2^{16}, 2^{20}, 2^{24}`; it stays open if a separation grows
 with `N`. Cost: CPU-hours, no new engine code. Expected outcome: closure.
 
-Each probe follows `controlled-experiment` (protocol frozen before data,
-negative control, positive control, A/A arm) if run; none is run here.
+P2 ran as a *first-pass single-size measurement* on 2026-12-08
+(`results/P2_RESULTS.md`, three cells at `n ≈ 2^{21}`): protocol frozen
+before any data (Bluestein DFT verified to `5·10^{-16}` against closed-form
+on `n = 7` and to `5·10^{-12}` RMS against direct O(n²) DFT on `n = 1021`),
+positive control (scalar interval `f[a] = 1[a < 100]` on `n = 1,048,299`)
+returns `max|F̂(ξ)| = 99.9999985` against the expected `B = 100`.  The
+size sweep through `n ≈ 2^{24}..2^{28}` is a Rust-port follow-up; the
+single-size run with three fresh primes is consistent with the
+pre-registered *closed* outcome.  P1 (Lean rigidity lemma) and P3
+(relation-matrix spectral structure) are still `[proposed]`; run them
+as separate controlled experiments.
 
 ---
 
