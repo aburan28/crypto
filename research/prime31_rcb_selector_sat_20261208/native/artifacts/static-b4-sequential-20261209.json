@@ -1,0 +1,167 @@
+{
+  "schema": "prime31.rcb-selector-static-b4/v1",
+  "pcc": "unverified",
+  "case_id": "prime31-w8-b4-planted-00",
+  "baseline": {
+    "source_files": [
+      {
+        "path": "native/src/algebra.rs",
+        "bytes": 5905,
+        "expected_sha256": "fb21c12ad2bc4c46f1d4f184cb0d38c900696397b15da01dea75d5d2b20b7aae",
+        "actual_sha256": "fb21c12ad2bc4c46f1d4f184cb0d38c900696397b15da01dea75d5d2b20b7aae",
+        "matched": true
+      },
+      {
+        "path": "native/src/ir.rs",
+        "bytes": 5730,
+        "expected_sha256": "b4c727b57c5a055cdb6c3302f3dac7b66ba7073ba00fa55e232a88b985375915",
+        "actual_sha256": "b4c727b57c5a055cdb6c3302f3dac7b66ba7073ba00fa55e232a88b985375915",
+        "matched": true
+      },
+      {
+        "path": "native/src/circuit.rs",
+        "bytes": 46101,
+        "expected_sha256": "9186b228f11cc78876e37ebd457dde99c24b8be1a947257ef781b7ca674caa96",
+        "actual_sha256": "9186b228f11cc78876e37ebd457dde99c24b8be1a947257ef781b7ca674caa96",
+        "matched": true
+      },
+      {
+        "path": "native/src/panel.rs",
+        "bytes": 5997,
+        "expected_sha256": "e3330d76b51716372e731377297db29606ee16d0767b411be22f0f7c3f5f76c7",
+        "actual_sha256": "e3330d76b51716372e731377297db29606ee16d0767b411be22f0f7c3f5f76c7",
+        "matched": true
+      }
+    ],
+    "archived_artifacts": [
+      {
+        "path": "results/git-only-20261129/b4-inputs/prime31-w8-b4-planted-00.relation.json",
+        "bytes": 3045,
+        "expected_sha256": "f6aeba660661484ed85a676fe9f766afc30e81f523780c902ba54792f8033368",
+        "actual_sha256": "f6aeba660661484ed85a676fe9f766afc30e81f523780c902ba54792f8033368",
+        "matched": true
+      },
+      {
+        "path": "results/git-only-20261129/b4-cms-xnf-planted-00/prime31-w8-b4-planted-00.cms-xnf.encoding.json",
+        "bytes": 1293,
+        "expected_sha256": "02d3689a4cb174fe05e085733c2c64a751d6de661563175057729a4ff206a8f8",
+        "actual_sha256": "02d3689a4cb174fe05e085733c2c64a751d6de661563175057729a4ff206a8f8",
+        "matched": true
+      },
+      {
+        "path": "results/git-only-20261129/b4-cms-xnf-planted-00/prime31-w8-b4-planted-00.cms-xnf.xnf",
+        "bytes": 36616541,
+        "expected_sha256": "7b4533e85eec9303986b0cef9124547859ce75a20b3d4430d9031e0459c5c553",
+        "actual_sha256": "7b4533e85eec9303986b0cef9124547859ce75a20b3d4430d9031e0459c5c553",
+        "matched": true
+      },
+      {
+        "path": "results/git-only-20261129/b4-cadical-cnf-planted-00/prime31-w8-b4-planted-00.cadical-cnf.cnf",
+        "bytes": 65597931,
+        "expected_sha256": "9be297b768f2a7f9d904d23d35774df2053b335ef59fc5038f532bc39b7ea561",
+        "actual_sha256": "9be297b768f2a7f9d904d23d35774df2053b335ef59fc5038f532bc39b7ea561",
+        "matched": true
+      }
+    ],
+    "relation_object_equal": true,
+    "generated_xnf_bytes": 36616541,
+    "generated_xnf_sha256": "7b4533e85eec9303986b0cef9124547859ce75a20b3d4430d9031e0459c5c553",
+    "generated_cnf_bytes": 65597931,
+    "generated_cnf_sha256": "9be297b768f2a7f9d904d23d35774df2053b335ef59fc5038f532bc39b7ea561",
+    "byte_identical": true,
+    "statistics": {
+      "schema": "prime31.selector-circuit/v1",
+      "case_id": "prime31-w8-b4-planted-00",
+      "relation_sha256": "001b7f97c22046bfe62d5785b4737d19191d7e8c5fcf588978d8dc336b0219f3",
+      "field_bits": 31,
+      "base_size": 4,
+      "semantic_input_bits": 24,
+      "boolean_variables": 860856,
+      "and_gates": 451861,
+      "xor_gates": 408971,
+      "assertions": 63,
+      "ordinary_cnf_clauses": 2991530,
+      "cnf_xor_ordinary_clauses": 1355646,
+      "cnf_xor_rows": 408971,
+      "arithmetic": {
+        "field_additions": 670,
+        "field_negations": 113,
+        "field_multiplications": 151,
+        "field_zero_tests": 29,
+        "word_muxes": 140,
+        "mixed_ec_additions": 7,
+        "jacobian_doublings": 7
+      },
+      "forbidden": {
+        "secret_scalars_consumed": 0,
+        "witness_indices_or_signs_consumed": 0,
+        "pair_table_entries_consumed": 0,
+        "half_table_entries_consumed": 0,
+        "complete_selector_assignments_enumerated": 0,
+        "grader_records_consumed_after_target_extraction": 0
+      }
+    }
+  },
+  "candidate": {
+    "schema": "prime31.rcb-selector-circuit/v1",
+    "candidate_id": "RCB-SEQ-MADD",
+    "case_id": "prime31-w8-b4-planted-00",
+    "relation_sha256": "001b7f97c22046bfe62d5785b4737d19191d7e8c5fcf588978d8dc336b0219f3",
+    "topology_sha256": "294b81ed2470070b6db5c582625e092904b635d2cca93ac542c97c9d7a7f17b0",
+    "field_bits": 31,
+    "base_size": 4,
+    "semantic_input_bits": 24,
+    "functional_variables": 550650,
+    "boolean_variables": 550674,
+    "and_gates": 274496,
+    "xor_gates": 276154,
+    "cse_hits": 22279,
+    "assertions": 63,
+    "ordinary_cnf_clauses": 1928167,
+    "cnf_xor_ordinary_clauses": 823551,
+    "cnf_xor_rows": 276154,
+    "precision_growth_bits": 0,
+    "arithmetic": {
+      "field_additions": 461,
+      "field_negations": 36,
+      "field_multiplications": 114,
+      "field_zero_tests": 1,
+      "word_muxes": 56,
+      "mixed_rcb_additions": 7,
+      "full_rcb_additions": 0
+    },
+    "forbidden": {
+      "secret_scalars_consumed": 0,
+      "witness_indices_or_signs_consumed": 0,
+      "pair_table_entries_consumed": 0,
+      "half_table_entries_consumed": 0,
+      "complete_selector_assignments_enumerated": 0,
+      "grader_records_consumed_after_target_extraction": 0,
+      "target_specific_topology_or_solver_advice_consumed": 0,
+      "precomputed_point_sums_consumed": 0
+    }
+  },
+  "candidate_network_sha256": "7e3cd359ae2c4eec6a2e3174b25c6f1a189e50718a8060c248097b2ac5118000",
+  "same_process_rebuild_sha256": "7e3cd359ae2c4eec6a2e3174b25c6f1a189e50718a8060c248097b2ac5118000",
+  "same_process_rebuild_identical": true,
+  "planted_witness_gate_replay": true,
+  "planted_witness_independent_ec_replay": true,
+  "semantic_input_count_equal": true,
+  "all_forbidden_counters_zero": true,
+  "variable_ratio": {
+    "candidate": 550674,
+    "baseline": 860856,
+    "parts_per_million": 639681,
+    "at_most_seventy_percent": true
+  },
+  "ordinary_clause_ratio": {
+    "candidate": 1928167,
+    "baseline": 2991530,
+    "parts_per_million": 644542,
+    "at_most_seventy_percent": true
+  },
+  "size_gate_passed": true,
+  "structural_gate_pending": true,
+  "classification": "SIZE_GATE_PASS_STRUCTURAL_PENDING",
+  "candidate_solver_invocations": 0
+}
