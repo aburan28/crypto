@@ -13,17 +13,31 @@ using Quad=std::array<int,2>;
 // them. `field_mul` counts multiplications in F_(p^4), which is the
 // primitive every other operation here is built from (pow, inv, the
 // Frobenius map and the group law all reduce to it).
+//
+// `fp_mul` and `fp_reduce` count the same work one level down, in the
+// base field: one F_(p^2) multiplication `qm` performs five F_p
+// multiplications and two reductions, and one F_(p^4) multiplication
+// performs five of those. Counting at `qm` therefore gives an exact
+// F_p-multiplication count for anything built on this field, which is
+// what lets an F_(p^4) arm and an F_p-only arm be compared in one unit.
 struct Counters {
     U field_mul = 0, group_add = 0, frobenius = 0;
+    U fp_mul = 0, fp_reduce = 0;
     bool on = false;
-    void reset() { field_mul = group_add = frobenius = 0; }
+    void reset() {
+        field_mul = group_add = frobenius = 0;
+        fp_mul = fp_reduce = 0;
+    }
 };
 inline Counters counters;
 
 struct Field {
  int p,ns; U q; Quad c;
- int m(std::int64_t x)const {x%=p;return x<0?x+p:x;}
- Quad qm(Quad x,Quad y)const{return {m(x[0]*y[0]+std::int64_t(ns)*x[1]*y[1]),m(x[0]*y[1]+x[1]*y[0])};}
+ int m(std::int64_t x)const {if(counters.on)++counters.fp_reduce;x%=p;return x<0?x+p:x;}
+ Quad qm(Quad x,Quad y)const{
+  if(counters.on)counters.fp_mul+=5;
+  return {m(x[0]*y[0]+std::int64_t(ns)*x[1]*y[1]),m(x[0]*y[1]+x[1]*y[0])};
+ }
  Quad qp(Quad a,Quad b)const{return {m(a[0]+b[0]),m(a[1]+b[1])};}
  F of(int n)const{return {m(n),0,0,0};}
  F add(F a,F b)const{for(int i=0;i<4;i++)a[i]=m(a[i]+b[i]);return a;}
