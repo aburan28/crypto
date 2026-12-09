@@ -1,15 +1,20 @@
 #!/usr/bin/env python3
-"""Run cargo bench; compare against the v36 baseline; emit a snapshot
+"""Run cargo bench; compare against the v83 baseline; emit a snapshot
 and exit 0/1 based on a tolerance check.
 
 Called by CI (post-v82).  The 8 sequential runbook gates run before
 this; the bench_compare runs after them.
 
 The baseline numbers come from `runs/bench_baseline.json` (committed
-alongside this script) and were measured on rustc 1.93.1, Apple
-silicon, opt-level=3, sample size 100 with 3 s warm-up.  Numbers are
-in nanoseconds.  The tolerance is set wide enough (~50 %) to absorb
-host-specific variance while still catching 2x-or-greater regressions.
+alongside this script) and were measured on rustc 1.93.1 in
+BOTH environments -- local Apple-silicon and CI gh-hosted-ubuntu
+runner -- with `max(local, CI)` per bench, rounded up to nearest
+whole nanosecond.  This way the baseline is permissive across
+both host types.
+
+The tolerance is set wide enough (~75 %, post-v86 calibration)
+to absorb shared-tenant gh-hosted-ubuntu CPU/cache state
+variance while still catching 2x-or-greater regressions.
 
 If cargo bench fails to run (e.g., the criterion harness has been
 broken by a refactor), exit 1 explaining the failure.
@@ -95,6 +100,7 @@ def main():
     baseline = load_baseline()
     target = run_bench()
     results = {}
+    ci_bounds = {}
     missing = []
     for name in baseline:
         data = parse_bench(target, name)
@@ -103,6 +109,13 @@ def main():
             continue
         mean_ns = data['mean']['point_estimate']
         results[name] = mean_ns
+        # v88: also capture the 95% confidence interval so historical
+        # snapshots can show how tight tight the per-run measurement is.
+        ci = data['mean'].get('confidence_interval', {})
+        ci_bounds[name] = {
+            'lower': round(ci.get('lower_bound', float('nan')), 3),
+            'upper': round(ci.get('upper_bound', float('nan')), 3),
+        }
     if missing:
         print(f'MISSING bench estimates: {missing}', file=sys.stderr)
         sys.exit(1)
@@ -113,6 +126,7 @@ def main():
         'tolerance_pct': TOLERANCE_PCT,
         'baseline_ns': {k: v for k, v in baseline.items()},
         'results_ns': results,
+        'ci_95': ci_bounds,
         'diff_pct': {
             name: round((results[name] - baseline[name]) / baseline[name] * 100, 2)
             for name in baseline
@@ -145,7 +159,12 @@ def main():
     if failing_names:
         print(f'\nregression check: REGRESSION ({len(failing_names)} failing)')
         for name in failing_names:
-            print(f'  FAIL: {name}')
+            ci = ci_bounds.get(name, {})
+            ci_str = ''
+            if ci.get('lower') is not None and ci.get('upper') is not None:
+                ci_str = f"  ci95=[{ci['lower']:.1f}, {ci['upper']:.1f}]"
+            print(f'  FAIL: {name}  actual={results[name]:.1f} ns'
+                  f"  ci95=[{ci.get('lower', 0):.1f}, {ci.get('upper', 0):.1f}]{ci_str}")
         sys.exit(1)
     print('\nregression check: OK')
     sys.exit(0)
