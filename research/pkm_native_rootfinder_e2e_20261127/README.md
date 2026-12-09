@@ -1,8 +1,47 @@
 # Native Rust PKM end-to-end measurement
 
 Status: preparation only. No benchmark execution or performance observation
-is recorded here. PR #5303 continues the performance work after
-the native implementation landed in PR #5283.
+is recorded here. Preparation PR #5303 merged as
+`21268755fa5c7b96895023b4db1420ac232766d0`; the native implementation landed
+in PR #5283. The December 9 continuation is on
+`codex/rootfinder-v2-launch-20261209`. Tracking-only PR #7492 was also merged
+by repository automation before its source changes were published.
+
+## December 9 continuation
+
+At `main` revision `075e92e4f620eae29f572eb304c9f9cff5a963c7`, all three
+constructor records and ICV1/EC1 registrations are present. Their extracted
+records are in [preparation-20261209/registered-curves.json](preparation-20261209/registered-curves.json).
+The historical plans below remain byte-equal; their `registered: false`
+fields describe the November instrument, not the current registry.
+
+The continuation adds a shared Rust structural spec gate to the MCP adapter
+and new task images. It accepts v2 policies without relabelling them as v1;
+requires L2, integer rounds/warmup, a reference and exact method/parameter A/A
+controls; and binds the installed gate binary to the image's build metadata.
+Historical v1 images retain their prior path. V2 requests require an explicit
+tested build. Native ECBench still decides full spec/panel validity and
+measurement admission. Source, diagnostic-launch, owner, replay and isolation
+checks remain in place.
+
+Local validation: 15 Rust tests, strict all-target Clippy, Rust formatting,
+shell/YAML checks and the existing MCP/remote contracts pass. The static x86-64
+musl gate built with Rust 1.99.1 and accepted all three original study specs.
+The first check exposed the wrapper's 8 KiB argument limit; reusing its output
+directory variable reduced it to 7,917 bytes without increasing that limit.
+The failed and passing logs are retained in [preparation-20261209/](preparation-20261209/).
+No full task image or benchmark was built/launched. The prior ECBench binary
+and cache did not survive into this fresh workspace; the old build/plan
+receipts remain available. [pcc:unverified]
+
+Existing trusted-main budget run [48186947051](https://github.com/isogeny-labs/crypto/actions/runs/48186947051),
+at `d16c17f0c91b949ed42e4aa59e1301fb0849500e`, again recorded AWS OIDC denial
+on December 8. Its budget reads were skipped. This continuation inspected
+that existing run and did not repeat credential probes. The current workspace
+has no bound AWS identity/checkpoint credential, and the canonical protocol
+skill remains vault ciphertext. The original deadline is expired and has
+not been reset. See the [continuation receipt](preparation-20261209/receipt.json).
+[pcc:unverified]
 
 The immediate question is which of the merged native F4, quadratic-scan and
 resultant-GCD backends minimizes the complete cold cost of solving one target
@@ -84,9 +123,9 @@ The build command, toolchain, complete schedules and hashes are retained in
 [local-validation.json](local-validation.json) and [plans/](plans/).
 [pcc:unverified]
 
-The planner reports `registered: false` for all three curves, with no EC1
-representation binding. Add their native constructor records and registry
-entries before freezing or citing new results; retain the historical inputs.
+The November planner reported `registered: false` for all three curves, with
+no EC1 representation binding. Current registrations are recorded above;
+recheck the exact next execution instrument before freezing or citing results.
 These local glibc/Rust 1.98 checks are preparation, not an admitted musl task
 image, solver run, isolation result, or performance observation.
 [pcc:unverified]
@@ -122,11 +161,10 @@ An existing authenticated Iso Lab host/role, or an administrator's repair of
 the configured GitHub OIDC trust, is required. No identity, trust policy,
 resource quota, or branch protection was changed.
 
-The trusted launcher also has a schema compatibility gap: `checkpoint-source`,
-the MCP `benchmark_args`, and `run-ecbench` accept only `ecbench.spec/v1`,
-whereas new native runs require v2 with an explicit curve policy. These specs
-use v2 diagnostic policy. Do not relabel them as historical v1 reproduction;
-review and deploy compatible launch validation before submitting them.
+The source-checkpoint tool now accepts v2. The continuation supplies native
+v2 structural validation for MCP and newly built task images; review/deployment
+and exact source/image qualification remain before submission. These specs
+retain v2 diagnostic policy. Do not relabel them as historical v1 reproduction.
 
 The canonical `experiment-protocol` skill, schema and checker in the connected
 `isogeny-labs/crypto-autoresearcher` repository are vault ciphertext in this
@@ -145,20 +183,22 @@ Proposed total ceiling: USD 10, including builds, queue/idle capacity, failures,
 storage and transfer, subject to the existing USD 200 daily and USD 1,000
 monthly shared allowances. Remaining account and lane budget is currently
 unknown, so no cloud build or benchmark is admitted. The proposed original
-absolute deadline is 2026-11-28T04:00:00Z. A changed deadline requires a recorded
-protocol amendment, not a renamed retry.
+absolute deadline was 2026-11-28T04:00:00Z and is expired. No new launch window
+is authorized by this receipt. A changed deadline requires a recorded protocol
+amendment, retaining the USD 10 ceiling, concurrency one and zero retries.
 
 ## Resume sequence
 
-1. Retain the completed native build and plans. Add the missing native curve
-   constructor records and ICV1/EC1 registry entries, then recheck the changed
-   instrument. Planning is an instrument check; it supplies no performance
-   observation.
+1. Retain the completed November build and plan receipts. Use the existing
+   native constructor/ICV1/EC1 registrations, choose and publish the exact next
+   execution source, and build/plan that instrument before freeze. The earlier
+   binary/cache is absent here. Planning supplies no performance observation.
 2. Resolve the authenticated route and read current budget, reserved/charged
    lane spend, existing jobs, live pool limits and quota. Resolve v2 launch
-   compatibility without weakening L2, A/A, replay or source/image identity.
+   deployment without weakening L2, A/A, replay or source/image identity.
 3. With the canonical protocol tool available, validate and freeze this design
-   before data. Publish the full source/spec/protocol/launch closure, then pass
+   before data, recording a prospective deadline amendment. Publish the full
+   source/spec/protocol/launch closure, then pass
    `scripts/checkpoint.sh gate` and retain a matching S3 readback.
 4. Build from the published source without AWS credentials; use the trusted
    publisher and digest-pinned image. Submit once per spec within the original
@@ -166,7 +206,8 @@ protocol amendment, not a renamed retry.
 5. Download and hash-check complete sessions. Run native `verify --replay-all`,
    `compare`, `table`, `band` and `resources`; retain rejected runs. Produce the
    experiment export, report/figures and benchmark/dashboard evidence before
-   making any performance claim. Keep #5303 draft until this work is complete.
+   making any performance claim. Keep the measurement continuation draft until
+   this work is complete; a preparation merge is not a measurement result.
 
 ## Requirements and evidence
 
@@ -175,7 +216,8 @@ protocol amendment, not a renamed retry.
 | Rust production integration | merged PR #5283; prior affected-module tests retained in the November 27 session log |
 | Complete cold pipeline | prospective native `ic.pipeline` specs in this directory |
 | Matched targets and noise control | common target/algorithm seeds, six rounds, duplicate scan arm |
-| Exact build and native planning | release build and all three plans accepted; [receipt](local-validation.json); registration still needed |
+| Exact build and native planning | November release build and plans accepted; [receipt](local-validation.json); current registry is populated, next exact instrument build/plan remains |
+| Native v2 launch preparation | local Rust gate/MCP/transport checks pass; review, deployment and task-image qualification remain |
 | Checkpoint and admission | blocked; fresh OIDC failure and unknown budget recorded above |
 | Measured e2e result and full replay | not run |
 | Patch-specific speedup | not measured; corrected accounting requires matched controls |

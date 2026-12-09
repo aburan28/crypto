@@ -1,0 +1,80 @@
+{
+  "schema": "pkm.native-rootfinder-preparation/v1",
+  "date": "2026-12-09",
+  "base_revision": "075e92e4f620eae29f572eb304c9f9cff5a963c7",
+  "scope": "Native launcher preparation; no solver execution or performance observation",
+  "prior_preparation": {
+    "pr": 5303,
+    "head": "c3232eac36b8dafb0c88059319df8880327aea1d",
+    "merge": "21268755fa5c7b96895023b4db1420ac232766d0",
+    "merged_at": "2026-11-28T03:34:05Z",
+    "required_checks": "gate, size and artifacts passed on the published head before merge",
+    "episode": "E-51ac55b03131",
+    "outcome": "O-649d72113da9"
+  },
+  "tracking_only": {
+    "pr": 7492,
+    "head": "fbc0db8101efc8aa1bbc1d064d51363ee8cd3cad",
+    "merge": "9ae03625819ca507d76d3b1b7f5057814db1bd0d",
+    "merged_at": "2026-12-09T06:03:40Z",
+    "source_changes_included": false
+  },
+  "registry": {
+    "path": "docs/curves/registry.json",
+    "sha256": "d8a449f88032529bf852b24920ed105398f8eb274c1aca0b0436a45fed89abe9",
+    "extracted_records": "registered-curves.json",
+    "registered_curves": 3,
+    "native_ecbench_plans_refreshed": false
+  },
+  "validation": {
+    "rust_tests_passed": 15,
+    "rust_tests_failed": 0,
+    "test_toolchain": "1.99.1-x86_64-unknown-linux-gnu",
+    "clippy": "all targets, -D warnings, Rust 1.100.1",
+    "format": "cargo fmt --check",
+    "shell_syntax": [
+      "run-ecbench",
+      "build-bundle"
+    ],
+    "workflow_yaml": "parsed",
+    "mcp_tools_contract": "byte-equal",
+    "remote_contract": "defaults, 16 malformed requests, 15 build rejections, pool/resource/readiness and read-only IAM contract checks passed",
+    "static_toolchain": "1.99.1-x86_64-unknown-linux-musl",
+    "static_binary": "isolab-ecbench-spec-gate",
+    "static_binary_sha256": "e0819494eaad7727fa5551078cc42a1d767a4dadf503f8d8b92afb7da2529ab7",
+    "static_binary_original_specs_accepted": 3,
+    "wrapper_bytes": 7917,
+    "wrapper_argument_cap_bytes": 8192,
+    "initial_failure": "Four MCP tests rejected the enlarged wrapper at the unchanged 8192-byte per-argument limit; using a shared output-directory variable restored the transport bound. Initial log retained."
+  },
+  "admission": {
+    "new_credential_probes": 0,
+    "new_checkpoint_attempts": 0,
+    "cloud_builds": 0,
+    "benchmark_executions_attempted": 0,
+    "performance_observations": 0,
+    "latest_existing_budget_run": {
+      "url": "https://github.com/isogeny-labs/crypto/actions/runs/48186947051",
+      "job_id": 147904411340,
+      "source_revision": "d16c17f0c91b949ed42e4aa59e1301fb0849500e",
+      "auth_error_at": "2026-12-08T23:28:12Z",
+      "auth_error": "Could not assume role with OIDC: Not authorized to perform sts:AssumeRoleWithWebIdentity",
+      "budget_read": "skipped"
+    },
+    "managed_identity_bindings": 0,
+    "canonical_protocol_skill": "vault ciphertext, VLT1 prefix",
+    "original_deadline": "2026-11-28T04:00:00Z",
+    "deadline_expired": true,
+    "deadline_reset": false,
+    "proposed_ceiling_usd": 10,
+    "concurrency": 1,
+    "retries": 0
+  },
+  "pending": [
+    "Authenticated Iso Lab and checkpoint route; live budget/capacity readbacks",
+    "Canonical protocol access and pre-data freeze with a recorded deadline amendment",
+    "Reviewed launcher deployment, published exact execution source, fresh native ECBench build/plan and digest-pinned task image",
+    "Complete original measurements, independent scalar checks/replay and qualified reporting"
+  ],
+  "prior_evidence_policy": "Original specs, November plans, local-validation.json and access receipts are unchanged; the old 3.695x factor-base result is not this patch's gain."
+}

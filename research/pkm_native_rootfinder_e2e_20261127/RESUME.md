@@ -5,45 +5,60 @@ Measure the complete cold native Rust PKM pipeline requested by the user,
 retaining failures, matched controls, replay and source identities.
 
 ## Lead / hypothesis
-The merged rootfinder implementation is PR #5283. Compare native F4, scan and
-resultant-GCD on both historical degree-32 and interval bases. The archived
-3.695x factor-base observation is not a performance result from this patch.
+The rootfinder implementation landed in PR #5283. Compare native F4, scan and
+resultant-GCD on the original degree-32 and interval bases. The archived
+3.695x factor-base result is not a performance measurement of this patch.
 
 ## Spec
-The three prospective v2 specs and design are under
-research/pkm_native_rootfinder_e2e_20261127/. The source/spec publication commit
-is 62a79cf21f43657aed7ca5c20d3400ee67bdee6c on
-codex/rootfinder-e2e-20261127, draft PR #5303. There is no frozen canonical
-protocol yet and no experiment may launch from these draft inputs.
+Retain all three original v2 specs, eight targets per curve, one warmup and
+six measured rounds. Source/spec publication was
+62a79cf21f43657aed7ca5c20d3400ee67bdee6c. PR #5303 merged preparation as
+21268755fa5c7b96895023b4db1420ac232766d0. There is no frozen canonical protocol
+and no experiment may launch from these draft inputs.
 
 ## State
-No benchmark launched and no performance data collected. Trusted-main read-only
-AWS budget run 46072715236 failed to assume the existing OIDC role; budget reads
-were skipped. Its non-secret receipts are in the study's access directory.
-The launcher rejects v2 specs, and the canonical protocol tool is vault-locked.
-The local Rust release build and all three native plans completed; see
-local-validation.json. The intended curves match, with paired seeds and 448
-execution slots per curve, but all three lack registry/EC1 bindings.
-An existing authenticated host/role has been requested from the user.
+No benchmark launched and no performance data collected. Current registry
+entries contain all three native constructors and ICV1/EC1 representations;
+preparation-20261209/registered-curves.json retains the readback. Historical
+plans remain unchanged. The November ECBench binary/cache is absent from this
+fresh workspace; the previous build and plan receipts remain in Git.
+
+Branch codex/rootfinder-v2-launch-20261209 adds shared Rust v2 structural
+validation to the MCP adapter and new task images. Fifteen Rust tests, strict
+Clippy, formatting, static musl build, original-spec CLI checks, shell/YAML and
+existing MCP/remote contracts pass. Source/image/diagnostic-launch, owner,
+L2, A/A and replay admission remain separate. Review and deployment are still
+required. See preparation-20261209/receipt.json and retained failed/pass logs.
+
+Repository automation merged tracking-only PR #7492 before the source changes;
+its merge 9ae03625819ca507d76d3b1b7f5057814db1bd0d contains no implementation.
+The tested implementation is published through the successor source PR.
+
+Existing trusted-main budget run 48186947051 (December 8) again reports AWS
+OIDC denial. No new credential probe was dispatched. This environment has no
+bound AWS/checkpoint identity, and the canonical protocol skill remains vault
+ciphertext. An existing authenticated route is still required.
 
 ## Next steps
-Follow README.md's resume sequence for native curve registration, authenticated
-budget/capacity, v2 compatibility, canonical freeze, S3 checkpoint, production
-image, admitted execution and native full replay. Retain the passing local
-build/plans; repeat only when a changed instrument or new concern requires it.
-Do not convert new work to legacy v1 or infer authority from elapsed time or a
-failed workflow.
+Review/deploy the native launch compatibility change. Obtain the existing
+authenticated route and canonical protocol access, then read live budget,
+reserved/charged lane spend and capacity. Select/publish the exact next source,
+build and plan that native instrument with the existing registrations, freeze
+the canonical protocol and record a prospective deadline amendment before data.
+Pass the S3 checkpoint with hash readback, build/publish the admitted image,
+execute the unchanged panel once, and retain full native replay and reports.
+Do not infer execution authority from a metadata merge or expired deadline.
 
 ## Runs in flight
-No experiment or build is running. The local release build completed and the
-three planning commands returned zero. The binary is target/release/ecbench;
-its hash and build flags are recorded in local-validation.json, with the log
-in plans/build.log. Local builds and planning are not performance evidence.
+No experiment or cloud build. Local helper checks completed. The static gate
+is taskq/deploy/eks-karpenter/mcp/target/x86_64-unknown-linux-musl/release/isolab-ecbench-spec-gate;
+its hash is in the continuation receipt. It only checks metadata and cannot
+run a solver or submit a job.
 
 ## Stop and success conditions
-Success needs admitted cold end-to-end measurements, full scalar verification
-and replay, A/A-qualified timing and complete cost/memory evidence. No launch
-with failed checkpoint/admission, unknown budget, unfrozen protocol or expired
-deadline. Proposed total spend ceiling USD 10; three jobs at most 4,800 seconds
-each, concurrency one, no retries, original deadline 2026-11-28T04:00:00Z.
-If access remains unavailable, preserve the draft and explicit open requirement.
+Success needs admitted cold measurements, full scalar verification/replay,
+A/A-qualified timing and complete cost/memory evidence. No launch with failed
+checkpoint/admission, unknown budget, unfrozen protocol or expired deadline.
+Preserve USD 10, at most three 4,800-second jobs, concurrency one, zero retries.
+The original 2026-11-28T04:00:00Z deadline is expired and has not been reset.
+Keep the measurement requirement open while access remains unavailable.
