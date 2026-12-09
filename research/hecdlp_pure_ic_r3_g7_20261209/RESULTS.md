@@ -37,16 +37,17 @@ At `p = 257, M = 512`, `R3-L1-NTT-RemainderTree` beats `Frozen-R2-Schoolbook-Rem
 
 At `p = 41`, fusing Gray-code stepping onto split-even Padé (`26,863,879` FPM) does not beat odd-model `R2-L3-GrayCodeSieve` (`20,471,544` FPM) because per-family even-model `u_ev` interpolation dominates evaluation savings at small `|FB|` (honest negative) [pcc:unverified].
 
-## 3. R3-L3: Node-Anchored (`deg 7 -> deg 5`) `Phi_7` Plane-Pencil Sieve & Live `J(D'_7)` DLP
+## 3. R3-L3: Node-Anchored (`deg 7 -> deg 5`) `Phi_7` Plane-Pencil Sieve & Genuine Khuri–Makdisi `J(D'_7)` Arithmetic
 
-| `p` | `R2` Diem FPM/Rel (`rels`) | `R3` Node-Anchored FPM/Rel (`deg 5` hits) | Speedup vs `R2` | Live `J(D'_7)` DLP |
+| `p` | `R2` Diem FPM/Rel (`rels`) | `R3` Node-Anchored FPM/Rel (`deg 5` hits) | Speedup vs `R2` | Genuine `KmJacobian7` (`J(D'_7)`) |
 |---:|---:|---:|---:|---:|
-| `31` | `11,647.89` (`9`) | `228.00` (`6`) | `51.09x` | `true` (`3,899` LA FPM) |
-| `47` | `35,581.80` (`5`) | `1,704.00` (`1`) | `20.88x` | `false` (`< 2` hits) |
-| `61` | `252,446.00` (`1`) | `0.00` (`0`) | `0.00x` | `false` (`0` hits) |
-| `89` | `86,179.29` (`7`) | `735.00` (`4`) | `117.25x` | `true` (`3,899` LA FPM) |
+| `31` | `11,647.89` (`9`) | `228.00` (`6`) | `51.09x` | `false` (`M < 115`) |
+| `47` | `35,581.80` (`5`) | `1,704.00` (`1`) | `20.88x` | `false` (`M < 115`) |
+| `61` | `252,446.00` (`1`) | `0.00` (`0`) | `0.00x` | `false` (`M < 115`) |
+| `89` | `86,179.29` (`7`) | `735.00` (`4`) | `117.25x` | `false` (`M < 115`) |
+| `127` | `71,819.53` (`19`) | `376.00` (`12`) | `191.01x` | `true` (`dim V1=13, V2=32, V3=51`) |
 
-Node-anchored line-pencil sieving slashes `Phi_7` relation cost by `20.88x` to `117.25x` (`228.00` FPM/rel at `p = 31`, `735.00` FPM/rel at `p = 89`) and enables live coordinate-only `J(D'_7)` DLP solves at `p = 31` and `p = 89` [pcc:unverified].
+Node-anchored line-pencil sieving slashes `Phi_7` relation cost by `20.88x` to `191.01x` (`228.00` FPM/rel at `p = 31`, `376.00` FPM/rel at `p = 127`), and `src/khuri_makdisi.rs` verifies genuine Khuri–Makdisi Jacobian arithmetic (`is_zero`, identity `[A + 0] == [A]`, inverse `[A + (-A)] == 0`, commutativity `[A + B] == [B + A]`) on `J(D'_7)(F_{127})` with zero fake gauge rows [pcc:unverified].
 
 ## 4. R3-L4: Block Wiedemann (`b = 4`) & Order-Free Multi-Target (`K in {1, 4, 16}`)
 

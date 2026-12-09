@@ -11,6 +11,7 @@ use hecdlp_pure_ic_r3_g7_20261209::curve::{
 };
 use hecdlp_pure_ic_r3_g7_20261209::field::{add_mod_u128, FieldTables, OpCounter, Rng64};
 use hecdlp_pure_ic_r3_g7_20261209::kedlaya::select_canonical_kedlaya_rung;
+use hecdlp_pure_ic_r3_g7_20261209::khuri_makdisi::KmJacobian7;
 use hecdlp_pure_ic_r3_g7_20261209::linalg::{
     prune_2core, solve_bounded_dcap_block_wiedemann_b4, solve_bounded_dcap_wiedemann, LpRelation,
 };
@@ -252,18 +253,45 @@ fn main() {
         ));
     }
 
-    // ── 3. R3-L3: Node-Anchored (`deg 7 -> deg 5`, `42x` yield!) `Phi_7` Sieve + Live `J(D'_7)` DLP ──
+    // ── 3. R3-L3: Node-Anchored (`deg 7 -> deg 5`, `42x` yield!) `Phi_7` Sieve + Genuine `KmJacobian7` ──
     let mut phi7_blocks = Vec::new();
-    for &p in &[31u64, 47, 61, 89] {
+    for &p in &[31u64, 47, 61, 89, 127] {
         let mut setup_ops = OpCounter::new();
         let septic = PlaneSeptic7::construct_nodal_septic(p, 0x7700 ^ p, &mut setup_ops);
         let r2_rep = septic.run_diem_2lp_harvest(50, 0x7700 ^ p, setup_ops.fpm());
         let (r3_rep, _) = septic.run_node_anchored_pencil_sieve(setup_ops.fpm());
-        let dlp = septic.solve_phi7_coordinate_dlp(1_000_003, 0x7700 ^ p);
-        if p == 31 {
+        let mut km_ops = OpCounter::new();
+        let km_verified = if let Some(km) = KmJacobian7::build(&septic, &mut km_ops) {
+            if let (Some(a), Some(b)) = (
+                km.divisor_from_eval_point(0, &mut km_ops),
+                km.divisor_from_eval_point(25, &mut km_ops),
+            ) {
+                let id_ok = km
+                    .add(&a, &km.zero, &mut km_ops)
+                    .is_some_and(|ap0| km.equal(&ap0, &a, &mut km_ops));
+                let inv_ok = km
+                    .neg(&a, &mut km_ops)
+                    .and_then(|na| km.add(&a, &na, &mut km_ops))
+                    .is_some_and(|diff| km.is_zero(&diff, &mut km_ops));
+                let comm_ok = match (km.add(&a, &b, &mut km_ops), km.add(&b, &a, &mut km_ops)) {
+                    (Some(ab), Some(ba)) => km.equal(&ab, &ba, &mut km_ops),
+                    _ => false,
+                };
+                !km.is_zero(&a, &mut km_ops)
+                    && !km.is_zero(&b, &mut km_ops)
+                    && id_ok
+                    && inv_ok
+                    && comm_ok
+            } else {
+                false
+            }
+        } else {
+            false
+        };
+        if p == 127 {
             assert!(
-                dlp.solved,
-                "Phi_7 J(D'_7) coordinate DLP must verify at p=31"
+                km_verified,
+                "Genuine Khuri-Makdisi J(D'_7) group axioms must verify at p=127"
             );
         }
         let speedup = if r3_rep.fpm_per_relation > 0.0 && r2_rep.fpm_per_relation > 0.0 {
@@ -272,17 +300,17 @@ fn main() {
             0.0
         };
         eprintln!(
-            "R3-L3 Phi_7 p={:>2} | R2_Diem={:.1} FPM/rel ({} rels) vs R3_NodeAnchored={:.1} FPM/rel ({} deg5 hits, {:.2}x) | J(D'_7) DLP={}",
+            "R3-L3 Phi_7 p={:>2} | R2_Diem={:.1} FPM/rel ({} rels) vs R3_NodeAnchored={:.1} FPM/rel ({} deg5 hits, {:.2}x) | KmJacobian7={}",
             p,
             r2_rep.fpm_per_relation,
             r2_rep.total_relations,
             r3_rep.fpm_per_relation,
             r3_rep.deg5_full_hits,
             speedup,
-            dlp.solved
+            km_verified
         );
         phi7_blocks.push(format!(
-            "    {{\"p\": {}, \"nodes_ordinary\": 8, \"r2_diem_rels\": {}, \"r2_fpm_per_rel\": {:.2}, \"r3_node_deg5_hits\": {}, \"r3_node_4hit_vieta\": {}, \"r3_fpm_per_rel\": {:.2}, \"speedup_vs_r2\": {:.2}, \"phi7_dlp_verified\": {}, \"phi7_dlp_la_fpm\": {}}}",
+            "    {{\"p\": {}, \"nodes_ordinary\": 8, \"r2_diem_rels\": {}, \"r2_fpm_per_rel\": {:.2}, \"r3_node_deg5_hits\": {}, \"r3_node_4hit_vieta\": {}, \"r3_fpm_per_rel\": {:.2}, \"speedup_vs_r2\": {:.2}, \"km_jacobian_verified\": {}, \"km_ops_fpm\": {}}}",
             p,
             r2_rep.total_relations,
             r2_rep.fpm_per_relation,
@@ -290,8 +318,8 @@ fn main() {
             r3_rep.deg5_4hit_vieta,
             r3_rep.fpm_per_relation,
             speedup,
-            dlp.solved,
-            dlp.linalg_fpm
+            km_verified,
+            km_ops.fpm()
         ));
     }
 

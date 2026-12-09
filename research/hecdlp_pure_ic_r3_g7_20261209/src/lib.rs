@@ -7,6 +7,7 @@
 pub mod curve;
 pub mod field;
 pub mod kedlaya;
+pub mod khuri_makdisi;
 pub mod linalg;
 pub mod ntt;
 pub mod plane_septic;
@@ -148,10 +149,12 @@ mod tests {
     }
 
     #[test]
-    fn test_05_r3_l3_node_anchored_phi7_sieve_and_live_coordinate_dlp() {
+    fn test_05_r3_l3_node_anchored_phi7_sieve_and_khuri_makdisi_jacobian() {
+        use crate::khuri_makdisi::KmJacobian7;
+
         let mut setup_ops = OpCounter::new();
-        let septic = PlaneSeptic7::construct_nodal_septic(31, 0x7700 ^ 31, &mut setup_ops);
-        let (rep, rels) = septic.run_node_anchored_pencil_sieve(setup_ops.fpm());
+        let septic31 = PlaneSeptic7::construct_nodal_septic(31, 0x7700 ^ 31, &mut setup_ops);
+        let (rep, rels) = septic31.run_node_anchored_pencil_sieve(setup_ops.fpm());
         assert_eq!(rep.nodes_sieved, 8);
         assert_eq!(rep.lines_sieved, 8 * 31);
         assert!(
@@ -159,10 +162,45 @@ mod tests {
             "Node-anchored deg-5 pencil sieve must harvest relations at p=31"
         );
 
-        let dlp = septic.solve_phi7_coordinate_dlp(1_000_003, 0x7731);
+        // Genuine Khuri-Makdisi Jacobian arithmetic on J(D'_7)(F_127) (dim V1=13, V2=32, V3=51)!
+        let mut km_ops = OpCounter::new();
+        let septic127 = PlaneSeptic7::construct_nodal_septic(127, 0x7700 ^ 127, &mut km_ops);
+        let km = KmJacobian7::build(&septic127, &mut km_ops)
+            .expect("KmJacobian7 must build on 8-nodal Phi_7 at p=127");
+        assert_eq!(km.v1.len(), 13);
+        assert_eq!(km.v2.len(), 32);
+        assert_eq!(km.v3.len(), 51);
+
+        let a = km.divisor_from_eval_point(0, &mut km_ops).unwrap();
+        let b = km.divisor_from_eval_point(25, &mut km_ops).unwrap();
         assert!(
-            dlp.solved && dlp.witness.is_some(),
-            "Live coordinate-only Phi_7 J(D'_7) DLP must verify"
+            km.is_zero(&km.zero, &mut km_ops),
+            "Zero class must pass is_zero"
+        );
+        assert!(
+            !km.is_zero(&a, &mut km_ops),
+            "Generator A must be non-identity in J(D'_7)"
+        );
+        assert!(
+            !km.is_zero(&b, &mut km_ops),
+            "Generator B must be non-identity in J(D'_7)"
+        );
+        let a_plus_0 = km.add(&a, &km.zero, &mut km_ops).unwrap();
+        assert!(
+            km.equal(&a_plus_0, &a, &mut km_ops),
+            "Identity law [A + 0] == [A] in J(D'_7)"
+        );
+        let neg_a = km.neg(&a, &mut km_ops).unwrap();
+        let a_minus_a = km.add(&a, &neg_a, &mut km_ops).unwrap();
+        assert!(
+            km.is_zero(&a_minus_a, &mut km_ops),
+            "Inverse law [A + (-A)] == 0 in J(D'_7)"
+        );
+        let ab = km.add(&a, &b, &mut km_ops).unwrap();
+        let ba = km.add(&b, &a, &mut km_ops).unwrap();
+        assert!(
+            km.equal(&ab, &ba, &mut km_ops),
+            "Commutativity [A + B] == [B + A] in J(D'_7)"
         );
     }
 
