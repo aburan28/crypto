@@ -70,3 +70,7 @@ p=288230445959117953;
 A=[-3,112459185902291534]; B=[11,225627685978838802];
 for(i=1,2, n=ellcard(ellinit([A[i],B[i]],p)); k=1+#polrootsmod(x^3+A[i]*x+B[i],p); split=(n-2+k)/2; print([n,k,split,split-k,p-split]))
 ~~~
+
+### Published S59 points
+
+The odd-order counts above have a separate input condition. The fixed-point comparison checks that condition on the point named in the Rosetta protocol and the four representatives in the F4 archive.
