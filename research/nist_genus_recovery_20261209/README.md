@@ -28,6 +28,12 @@ The new table includes all ten publications and eleven omissions. The old
 score, models, historical sources and proof subjects remain unchanged.
 [pcc:unverified]
 
+For P-256, both elliptic degrees are 6, so the score difference uses the
+genus-2 quotients. It is not pointwise dominance: at `d=0` the published
+genus-2 degree is 10 and the omitted degree is 4, giving cover degrees 30
+and 12, although the published eight-term sum is lower (138 versus 150).
+This compares fixed replayed values, not a new fitted rule. [pcc:unverified]
+
 | Requested requirement | Current status | Evidence or remaining gap |
 |---|---|---|
 |Equation-level arithmetic across all 21 controls / 168 terms|Recreated, unsigned|All cohort packets and zero statuses|
@@ -90,7 +96,7 @@ degrees, altered terms and sums, incorrect lcm and elliptic-factor drift.
 
 The earlier archive search left the end of the archive-labelled November
 17, 1997 draft unread and relied on unpinned summaries. This recovery read
-that tail through H.5 and Appendix I, then checked the relevant algorithm
+H.5 and Appendix I within that tail, then checked the relevant algorithm
 pages against the actual scan. `DOCUMENT.json` pins both public files and
 gives exact section/page boundaries. Only paraphrases and source bindings
 are published; the copyrighted standard is not copied here.
@@ -110,10 +116,24 @@ are published; the copyrighted standard is not copied here.
   fault or an extra rule; the mathematical test alone cannot distinguish
   otherwise eligible curves. [pcc:unverified]
 
-The tail contains the published examples, including P-256's familiar base
+The inspected tail sections contain the published examples, including P-256's familiar base
 point, and an ECDSA example. It supplies no rejected-candidate log or actual
 caller. This closes a specific documentary reading gap; it does not prove
 what the historical software executed or that no relevant records exist.
+[pcc:unverified]
+
+The predecessor tracking PR merged externally before these completed packets
+were pushed. The result successor carries the complete evidence. The original
+`MANIFEST.sha256` is the frozen prepublication snapshot at commit
+`93938237c8324ed9900f307a1f0fa588bc428e37`; its README had an unverified-tag
+lint omission. `CURRENT-MANIFEST.sha256` binds the corrected current delivery.
+The earlier lint failure and the raw Rust-test final blank line are retained;
+no blanket raw-output whitespace pass is claimed.
+
+`DOCUMENT-CORRECTION.json` narrows the original receipt's overbroad whole-tail
+wording: H.5, Appendix I and the named algorithms were read; the binary
+example tables were not exhaustively audited. No absence claim about
+uninspected sections is intended.
 
 The newer December 6 P-256 census was also reviewed. Its actual result says
 the ordinary single-root/prime-order rule would stop at valid candidate 876,
