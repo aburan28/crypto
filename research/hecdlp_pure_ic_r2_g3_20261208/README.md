@@ -2,7 +2,7 @@
 
 Standalone Rust research crate for genus-3 hyperelliptic divisor benchmarks and a plane-quartic line-section and linear-algebra benchmark. The archived measurements come from [PR #7437](https://github.com/isogeny-labs/crypto/pull/7437).
 
-Zero Pollard $\rho$, BSGS, kangaroo, Pohlig–Hellman, or MITM routines exist anywhere in this crate; all benchmarks compare Round-2 Pure-IC leads strictly against Frozen Round-1 Pure-IC baselines (`research/hecdlp_point_splitting_g3_20261204/`, PR `#6925`).
+Zero Pollard $\rho$, BSGS, kangaroo, Pohlig–Hellman, or MITM routines exist anywhere in this crate. The hyperelliptic arms use Frozen Round-1 Pure-IC baselines (`research/hecdlp_point_splitting_g3_20261204/`, PR `#6925`).
 
 ## Crate Layout
 
@@ -42,7 +42,7 @@ CARGO_TARGET_DIR=/Volumes/SSD990/cargo-target-r2-g3 /Users/adamburan/.cargo/bin/
 
 See [RESULTS.md](RESULTS.md) and [receipts/r2_genus3_campaign.json](receipts/r2_genus3_campaign.json) for full tables. Highlights [pcc:unverified]:
 - **R2-L3a (Gray-Code Sliding-Window Sieve)**: Cuts sieve relation-collection FPM by **`2.80x`** at `p = 2053` (`60,058` vs `167,885` FPM) over `Frozen-R1-OddPencilSieve`, achieving **`612,855`** total FPM with `SpanningTreeGttd` (**`10.26x`** lower than `Frozen-R1-Cantor-2LP`, and `1.19x` lower than `Frozen-R1-OddPencilSieve` under addition-weighted FPM).
-- **R2-L3b (plane quartics)** checked collinearity and recovered the planted linear-system value in 20 runs. The fitted total-cost slope of 0.7798 describes that benchmark. An end-to-end cost comparison with hyperelliptic divisor recovery remains undetermined. [Results and success criteria](RESULTS.md#3-plane-quartic-line-sections-and-planted-linear-systems-r2-l3b) [pcc:unverified]
+- **R2-L3b (plane quartics)** checked collinearity and recovered the planted linear-system value in 20 runs. The fitted total-cost slope of 0.7798 describes that benchmark. An end-to-end cost comparison with hyperelliptic divisor recovery remains undetermined. [Results and success criteria](RESULTS.md#3-plane-quartic-line-sections-and-planted-linear-systems-r2-l3b) · [Geometric smoothness of the fixtures](RESULTS.md#geometric-smoothness-of-the-quartic-fixtures) [pcc:unverified]
 - **R2-L4a (Bounded-Degree `D_cap` 2-Core Contraction)**: `Bounded2Core-D4` compresses `Implicit2Core` Krylov dimension by **`58.0%`** (`261.75` vs `623.75` columns at `p = 2053`), cuts LA FPM by **`3.20x`** (`525,077` vs `1,677,581`), and lowers `matrix_nnz` by `18.4%` (`4,012` vs `4,917`) and row weight by `1.83x` (`12.47` vs `22.80`) relative to `SpanningTreeGttd`.
 - **R2-L4b (Order-Free Multi-Prime CRT HECDLP)**: Recovers exact subgroup order $r = \operatorname{ord}(D_1)$ and `[d_hat] D_1 == D_2` with `12/12` (`100%`) success across `p in {127, 257, 521}` using `r_or_none = None` (`6.0..8.0` 60-bit CRT primes, `2.79x..3.87x` overhead vs known-order `R2-L3-GrayCodeSieve`).
 - **R2-L1 (Split-Even Padé Sieve & Norm)** and **R2-L2 (Bernstein Remainder-Tree Batch Oracle)**: Both pass `20/20` E2E solves with exact algebraic invariants; `R2-L1-SplitEvenPadeSieve` achieves the lowest `matrix_nnz` (`3,487`) and lowest total scaling slope (`0.6892`) of all hyperelliptic sieve arms (`994,052` FPM at `p = 2053`), while `R2-L2` documents an honest negative crossover at `p <= 2053` (`698..860 FPM/cand` at `p = 1031` vs `26.9 FPM/cand` for Zero-CZ).
