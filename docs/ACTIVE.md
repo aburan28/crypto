@@ -35,7 +35,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Explain eligible NIST/ANSI skipped curves: publish the completed 32 opposite-sign controls and endpoint-conditioned genus-score audit after merged PR #7500; continue caller/source investigation without Conductor (Codex, continuing 2026-12-09, branch lane/nist-genus-sensitivity-20261209; 200 recorded cover terms replayed unsigned, 22/126 endpoint labelings; historical criterion open). [pcc:unverified]
+- [ ] Explain eligible NIST/ANSI skipped curves: publish the completed 32 opposite-sign controls and endpoint-conditioned genus-score audit after merged PR #7500; continue caller/source investigation without Conductor (Codex, continuing 2026-12-09, branch lane/nist-genus-sensitivity-20261209, PR #7522; 200 recorded cover terms replayed unsigned, 22/126 endpoint labelings; historical criterion open). [pcc:unverified]
 
 - [x] Trace the 20 in-scope measured heatmap entries to their archived populations and measurement units (Codex, 2026-12-08, PR [#7513](https://github.com/isogeny-labs/crypto/pull/7513)).
 
