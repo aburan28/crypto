@@ -72,6 +72,38 @@ does not port to `F_p` (`research/notes/index-calculus/RESEARCH_INDEX_CALCULUS_F
 §3.2–3.3) and that the first-fall heuristic is obstructed on summation systems
 (`docs/ecdlp-hardness-corpus/WEAKNESSES.md`).
 
+## 3a. Membership arm: the actual prime-field PDP system
+
+The sliced systems above are nearly triangular, so they are the wrong object
+for a `d_reg`-versus-first-fall question. This arm replaces the linear slices
+with a factor-base membership polynomial `∏(x − a)` of degree `|FB|` on every
+summand unknown, leaving the split chain's auxiliaries free over `F_p`. That is
+the system whose degree the corpus bounds by `deg F = |FB|`.
+
+`p = 1009`, `|FB| = 8`, target `x_R = fb[0]`, `max_degree = 16`:
+
+| plan | vars | eqs | input degree | `solving_degree_max` | widest matrix | `field_ops` | solutions verified | truncated |
+|---|---:|---:|---:|---:|---:|---:|---:|:--:|
+| `[3]` unsplit | 3 | 4 | 12 | **16** | 504 cols | 7 764 319 | 22 | no |
+| `[2,1]` split | 4 | 5 | 8 | **12** | 1 172 cols | 27 918 922 | 29 | no |
+
+- Splitting again lowers the solving degree (16 → 12) and raises the input
+  degree advantage (12 → 8), and both arms verify every solution they return.
+- The split arm costs **3.6× more `F_p` multiplications** and a 2.3× wider
+  matrix. The reason is structural: the auxiliary abscissa is not in the factor
+  base, so it ranges over all of `F_p` and only the links constrain it. The
+  degree advantage of splitting is paid for in the auxiliary's freedom.
+- First fall degree: **none** for either arm to degree 12, and the
+  polytope-matched null agrees. For the unsplit arm `hf = pred` exactly at
+  every degree; for the split arm `hf ≥ pred` from degree 10 onward
+  (`99/98`, `88/84`, `72/61`), that is, above the semi-regular prediction.
+
+So across every configuration measured — sliced, unsliced and membership — the
+first fall degree is not reached, and the systems sit at or above the
+semi-regular prediction. The goal's criterion (`d_reg` equal to the first fall
+degree) is therefore **not satisfied at these sizes**, and the invariant that
+actually moves is the F4 solving degree.
+
 ## 4. What this does and does not establish
 
 - Establishes, at toy size and with gates: point splitting lowers the F4
@@ -94,10 +126,14 @@ does not port to `F_p` (`research/notes/index-calculus/RESEARCH_INDEX_CALCULUS_F
 1. Guarded (projective) chain arm: intermediates as `(U:Z)` with Boolean
    selectors and the `(1:0)` identity chart, so the identity-join solutions are
    not lost and the extraction cap stops biting.
-2. A membership ideal (PKM tower or interval base) instead of linear slices:
-   the sliced system is nearly triangular, so it is the wrong object for a
-   `d_reg`-versus-first-fall question.
-3. Re-run `m = 4` with an extraction cap large enough to make the gates
+2. Constrain the auxiliaries. The membership arm shows the split chain's cost
+   is dominated by the auxiliary abscissa ranging over all of `F_p`; an
+   auxiliary membership (or a tower description of it) is the lever that could
+   keep the degree advantage without the 3.6x operation penalty.
+3. Grow `|FB|`. The corpus bounds the prime-field degree by `deg F = |FB|`, so
+   the regime where a first fall could appear is the one where `|FB|` grows;
+   at `|FB| = 8` no fall occurs in either arm or in the null.
+4. Re-run `m = 4` with an extraction cap large enough to make the gates
    conclusive, and record the operation counts alongside the degrees.
 
 ## 6. Reproduce

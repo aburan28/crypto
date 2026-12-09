@@ -375,6 +375,53 @@ pub fn s5_last_constant(
     f
 }
 
+/// The membership polynomial `∏_{a ∈ fb} (x_var − a)` in `n` variables.
+///
+/// This is the prime-field factor-base constraint in its set-theoretic form:
+/// its degree is the factor-base size, which is the quantity the repository's
+/// corpus identifies as the one that bounds the degree of the prime-field PDP
+/// system (`research/notes/index-calculus/RESEARCH_INDEX_CALCULUS_FACTOR_BASE.md`
+/// §3.2, Yokoyama regularity).
+pub fn membership_polynomial(fb: &[u64], n: usize, var: usize, p: u64) -> Mp {
+    let mut f = mp_constant(n, 1, p);
+    for a in fb {
+        let linear = mp_sub(&mp_var(n, var), &mp_constant(n, *a % p, p), p);
+        f = mp_mul(&f, &linear, p);
+    }
+    f
+}
+
+/// A split decomposition system whose summand unknowns are constrained by a
+/// factor-base membership polynomial instead of linear slices.
+///
+/// No slices are needed: each summand unknown ranges over the finite set `fb`,
+/// so the system is already zero-dimensional.  The auxiliary abscissae of a
+/// split plan stay free over all of `F_p`, which is the standard formulation.
+pub fn build_split_system_with_membership(
+    plan: &[usize],
+    a: u64,
+    b: u64,
+    p: u64,
+    x_r: u64,
+    fb: &[u64],
+) -> Result<SplitSystemFp, String> {
+    let base = build_split_system(plan, a, b, p, x_r, &[])?;
+    let m = base.m;
+    let n_vars = base.n_vars;
+    let mut slices = Vec::with_capacity(m);
+    for i in 0..m {
+        let f = membership_polynomial(fb, n_vars, i, p);
+        slices.push(to_poly(&f, p, Ordering::Grevlex));
+    }
+    Ok(SplitSystemFp {
+        plan: base.plan,
+        m,
+        n_vars,
+        links: base.links,
+        slices,
+    })
+}
+
 /// A split decomposition system over `F_p` for one target abscissa.
 #[derive(Clone, Debug)]
 pub struct SplitSystemFp {
@@ -384,7 +431,9 @@ pub struct SplitSystemFp {
     pub n_vars: usize,
     /// The block links, in order.
     pub links: Vec<Poly>,
-    /// The `m − 1` declared linear slices over the `x`-unknowns.
+    /// The declared constraints over the summand unknowns: either the
+    /// `m − 1` linear slices of the matched-slicing comparison, or the `m`
+    /// factor-base membership polynomials of the membership arm.
     pub slices: Vec<Poly>,
 }
 
@@ -485,7 +534,7 @@ pub fn build_split_system(
     }
     let blocks = plan.len();
     let n_vars = m + blocks - 1;
-    if slices.len() != m - 1 {
+    if !slices.is_empty() && slices.len() != m - 1 {
         return Err(format!("expected {} slices, got {}", m - 1, slices.len()));
     }
     let slices: Vec<Poly> = slices
@@ -1103,6 +1152,69 @@ mod tests {
                 split.solutions,
                 rep.projections_agree
             );
+        }
+    }
+
+    #[test]
+    fn membership_arm_reports_degree_and_first_fall() {
+        // The actual prime-field PDP object: the links plus a factor-base
+        // membership polynomial of degree |FB| on every summand unknown, with
+        // no linear slices.  This is where a degree of regularity and a first
+        // fall degree are comparable.
+        use crate::cryptanalysis::ffd_fp::{first_fall_profile, null_control};
+        let p = 1009u64;
+        let c = curve(p);
+        let mut rng = SplitMix64(0xFACE);
+        let mut fb: Vec<u64> = Vec::new();
+        while fb.len() < 8 {
+            let x = rng.below(p);
+            if !c.lifts(x).is_empty() && !fb.contains(&x) {
+                fb.push(x);
+            }
+        }
+        let x_r = fb[0];
+        for plan in [vec![3usize], vec![2, 1]] {
+            let sys = build_split_system_with_membership(&plan, c.a, c.b, p, x_r, &fb)
+                .expect("membership system builds");
+            let arm = measure_arm(&sys, &c, x_r, 16);
+            println!(
+                "membership plan {:<6} vars {} eqs {} in-deg {:>2} terms {:>6} sd_max {:>2} sd {:>2} cols {:>6} ops {:>9} sols {:>4} verified {:>4} truncated {} capped {}",
+                arm.plan,
+                arm.n_vars,
+                arm.n_equations,
+                arm.input_degree,
+                arm.input_terms,
+                arm.solving_degree_max,
+                arm.solving_degree,
+                arm.max_cols_to_solution,
+                arm.field_ops,
+                arm.solutions,
+                arm.verified_decompositions,
+                arm.pairs_above_bound > 0,
+                arm.extraction_capped
+            );
+            let eqs = sys.equations();
+            let profile = first_fall_profile(&eqs, sys.n_vars, p, 12);
+            let null = null_control(&eqs, p, 0x2468);
+            let null_profile = first_fall_profile(&null, sys.n_vars, p, 12);
+            println!(
+                "   first_fall {:?} censored {} | null first_fall {:?} censored {}",
+                profile.first_fall,
+                profile.censored,
+                null_profile.first_fall,
+                null_profile.censored
+            );
+            for row in &profile.rows {
+                println!(
+                    "   D {:>2} monos {:>5} rank {:>5} hf {:>5} pred {:>5} below {}",
+                    row.degree,
+                    row.monomials,
+                    row.rank,
+                    row.hilbert,
+                    row.predicted,
+                    row.below_prediction
+                );
+            }
         }
     }
 
