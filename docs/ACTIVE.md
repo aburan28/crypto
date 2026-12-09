@@ -35,7 +35,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [x] Correct the published exponent-ladder phase coordinates, modeled rho comparison and report downloads (Codex, 2026-12-09, tracking [#7521](https://github.com/isogeny-labs/crypto/pull/7521)).
+- [x] Correct the published exponent-ladder phase coordinates, modeled rho comparison and report downloads (Codex, 2026-12-09, PR [#7525](https://github.com/isogeny-labs/crypto/pull/7525)).
 
 - [x] Check the mathematical scope of the 27 proof-grade prime-field heatmap entries against their cited sources (Codex, 2026-12-08, PR [#7518](https://github.com/isogeny-labs/crypto/pull/7518)).
 
