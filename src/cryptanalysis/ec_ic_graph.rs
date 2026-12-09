@@ -3119,7 +3119,8 @@ pub fn build_pair_graph_sharded(curve: &Curve64, fb: &[Affine], shards: usize) -
                 let mut graph = PairGraph {
                     table: FxMap::with_capacity_and_hasher(
                         b.saturating_mul(b + 1) / (2 * shards) + 1,
-                        BuildHasherDefault::<FxHasher>::default()),
+                        BuildHasherDefault::<FxHasher>::default(),
+                    ),
                     entries: 0,
                     collapsed: 0,
                 };
@@ -3127,46 +3128,45 @@ pub fn build_pair_graph_sharded(curve: &Curve64, fb: &[Affine], shards: usize) -
                 let mut num: Vec<u64> = Vec::with_capacity(CHUNK);
                 let mut den: Vec<u64> = Vec::with_capacity(CHUNK);
                 let mut owners: Vec<(u32, u32, bool)> = Vec::with_capacity(CHUNK);
-                let mut flush = |num: &mut Vec<u64>,
-                                 den: &mut Vec<u64>,
-                                 owners: &mut Vec<(u32, u32, bool)>| {
-                    fp.batch_inv(den);
-                    for ((n, d), (i, j, is_double)) in
-                        num.iter().zip(den.iter()).zip(owners.iter())
-                    {
-                        let lambda = fp.mul(*n, *d);
-                        let (x3, y3) = if *is_double {
-                            let x3 = fp.sub(
-                                fp.sub(fp.mul(lambda, lambda), fb[*i as usize].x),
-                                fb[*i as usize].x,
-                            );
-                            let y3 = fp.sub(
-                                fp.mul(lambda, fp.sub(fb[*i as usize].x, x3)),
-                                fb[*i as usize].y,
-                            );
-                            (x3, y3)
-                        } else {
-                            let x3 = fp.sub(
-                                fp.sub(fp.mul(lambda, lambda), fb[*i as usize].x),
-                                fb[*j as usize].x,
-                            );
-                            let y3 = fp.sub(
-                                fp.mul(lambda, fp.sub(fb[*i as usize].x, x3)),
-                                fb[*i as usize].y,
-                            );
-                            (x3, y3)
-                        };
-                        let key = fp.from_mont(x3);
-                        let yk = fp.from_mont(y3);
-                        graph.entries += 1;
-                        if graph.table.insert(key, (*i, *j, yk)).is_some() {
-                            graph.collapsed += 1;
+                let mut flush =
+                    |num: &mut Vec<u64>, den: &mut Vec<u64>, owners: &mut Vec<(u32, u32, bool)>| {
+                        fp.batch_inv(den);
+                        for ((n, d), (i, j, is_double)) in
+                            num.iter().zip(den.iter()).zip(owners.iter())
+                        {
+                            let lambda = fp.mul(*n, *d);
+                            let (x3, y3) = if *is_double {
+                                let x3 = fp.sub(
+                                    fp.sub(fp.mul(lambda, lambda), fb[*i as usize].x),
+                                    fb[*i as usize].x,
+                                );
+                                let y3 = fp.sub(
+                                    fp.mul(lambda, fp.sub(fb[*i as usize].x, x3)),
+                                    fb[*i as usize].y,
+                                );
+                                (x3, y3)
+                            } else {
+                                let x3 = fp.sub(
+                                    fp.sub(fp.mul(lambda, lambda), fb[*i as usize].x),
+                                    fb[*j as usize].x,
+                                );
+                                let y3 = fp.sub(
+                                    fp.mul(lambda, fp.sub(fb[*i as usize].x, x3)),
+                                    fb[*i as usize].y,
+                                );
+                                (x3, y3)
+                            };
+                            let key = fp.from_mont(x3);
+                            let yk = fp.from_mont(y3);
+                            graph.entries += 1;
+                            if graph.table.insert(key, (*i, *j, yk)).is_some() {
+                                graph.collapsed += 1;
+                            }
                         }
-                    }
-                    num.clear();
-                    den.clear();
-                    owners.clear();
-                };
+                        num.clear();
+                        den.clear();
+                        owners.clear();
+                    };
                 let mut i = s;
                 while i < b {
                     let pi = fb[i];
@@ -3255,7 +3255,8 @@ pub fn collect_relations_parallel(
             let total_mism = Arc::clone(&total_mism);
             scope.spawn(move || {
                 let fp = &curve.fp;
-                let mut state = seed ^ 0x9e37_79b9_7f4a_7c15
+                let mut state = seed
+                    ^ 0x9e37_79b9_7f4a_7c15
                     ^ (w as u64 + 1).wrapping_mul(0x2545_f491_4f6c_dd1d);
                 let mut next_u64 = || {
                     state ^= state << 13;
@@ -3280,10 +3281,9 @@ pub fn collect_relations_parallel(
                         for _ in 0..8 {
                             let alpha = (next_u64() % (curve.n - 1)) + 1;
                             let beta = next_u64() % curve.n;
-                            if let (Some(ag), Some(bq)) = (
-                                curve.scalar_mul(alpha, g),
-                                curve.scalar_mul(beta, q),
-                            ) {
+                            if let (Some(ag), Some(bq)) =
+                                (curve.scalar_mul(alpha, g), curve.scalar_mul(beta, q))
+                            {
                                 if let Some(r) = curve.add(ag, bq) {
                                     cw = Some(curve.jac_from_affine(r));
                                     aw = alpha;
@@ -3423,7 +3423,13 @@ pub fn collect_relations_parallel(
 mod parallel_sharded_tests {
     use super::*;
 
-    fn base_points(curve: &Curve64, g: Affine, anchors: usize, strides: usize, seed: u64) -> Vec<Affine> {
+    fn base_points(
+        curve: &Curve64,
+        g: Affine,
+        anchors: usize,
+        strides: usize,
+        seed: u64,
+    ) -> Vec<Affine> {
         let mut state = seed ^ 0x00a1_c4e0_64b4_5e11;
         let mut pts = Vec::new();
         for _ in 0..anchors {
@@ -3472,8 +3478,7 @@ mod parallel_sharded_tests {
         kh.sort_unstable();
         kh.dedup();
         assert_eq!(ks, kh, "sharded key set differs from serial");
-        let mut by_key: std::collections::BTreeMap<u64, Vec<(u32, u32, u64)>> =
-            Default::default();
+        let mut by_key: std::collections::BTreeMap<u64, Vec<(u32, u32, u64)>> = Default::default();
         for gr in &sh {
             for (k, v) in gr.table.iter() {
                 by_key.entry(*k).or_default().push(*v);
@@ -3484,17 +3489,21 @@ mod parallel_sharded_tests {
             let vs = by_key.get(k).expect("key present in shards");
             assert!(vs.contains(&sv), "serial entry missing from shards at {k}");
             for (i, j, y) in vs {
-                let sp = curve.add(fb[*i as usize], fb[*j as usize]).expect("pair sum");
+                let sp = curve
+                    .add(fb[*i as usize], fb[*j as usize])
+                    .expect("pair sum");
                 // The stored key/y are from_mont of the slope-formula values,
                 // while curve.add leaves its own representation; accept any
                 // of the three canonical-vs-Mont relations (catches garbage
                 // entries, which is what this check is for).
-                assert!(sp.x == *k || sp.x == curve.fp.to_mont(*k)
-                        || sp.x == curve.fp.from_mont(*k),
-                        "entry at {k} is not the pair sum of ({i},{j})");
-                assert!(*y == sp.y || *y == curve.fp.to_mont(sp.y)
-                        || *y == curve.fp.from_mont(sp.y),
-                        "y mismatch at {k}");
+                assert!(
+                    sp.x == *k || sp.x == curve.fp.to_mont(*k) || sp.x == curve.fp.from_mont(*k),
+                    "entry at {k} is not the pair sum of ({i},{j})"
+                );
+                assert!(
+                    *y == sp.y || *y == curve.fp.to_mont(sp.y) || *y == curve.fp.from_mont(sp.y),
+                    "y mismatch at {k}"
+                );
             }
         }
     }
@@ -3510,14 +3519,46 @@ mod parallel_sharded_tests {
         let serial = build_pair_graph(&curve, &fb);
         let sh = build_pair_graph_sharded(&curve, &fb, 4);
         let a = collect_relations(
-            &curve, g, q, &fb, &serial, &fexp, need_cols, 50_000_000, 999, 1 << 14,
-        ).expect("serial collect");
+            &curve,
+            g,
+            q,
+            &fb,
+            &serial,
+            &fexp,
+            need_cols,
+            50_000_000,
+            999,
+            1 << 14,
+        )
+        .expect("serial collect");
         let b1 = collect_relations_parallel(
-            &curve, g, q, &fb, &sh, &fexp, need_cols, 50_000_000, 999, 1 << 14, 1,
-        ).expect("parallel collect w1");
+            &curve,
+            g,
+            q,
+            &fb,
+            &sh,
+            &fexp,
+            need_cols,
+            50_000_000,
+            999,
+            1 << 14,
+            1,
+        )
+        .expect("parallel collect w1");
         let b4 = collect_relations_parallel(
-            &curve, g, q, &fb, &sh, &fexp, need_cols, 50_000_000, 999, 1 << 14, 4,
-        ).expect("parallel collect w4");
+            &curve,
+            g,
+            q,
+            &fb,
+            &sh,
+            &fexp,
+            need_cols,
+            50_000_000,
+            999,
+            1 << 14,
+            4,
+        )
+        .expect("parallel collect w4");
         assert_eq!(a.0.rank(), b1.0.rank());
         assert_eq!(a.0.rank(), b4.0.rank());
         let da = fexp.from_mont(a.0.solve(&fexp).expect("solve a")[need_cols - 1]) % curve.n;
