@@ -53,6 +53,15 @@ asymptotic or end-to-end ECDLP claim is made.
 [result PDF](20261208-m61-dickson-m5-cnf-b16/RESULTS.pdf) ·
 [study](../research/m61_dickson_m5_cnf_b16_20261208/). `[pcc:unverified]`
 
+Diagnostic scaled Rust split-domain operation counts (outside admitted performance results):
+[six planted S4 cases, 2026-12-08](20261208-split-domain-scaling/README.md).
+On the 4,096,000-cell, 528-point case, grid charges fell from 46,513,050 to
+18,213,850 field operations and interpolation charges from 309,157,200 to
+208,548,796. These are partial operation counts, not complete-solver or
+elapsed-time results; cached helpers are not source-pinned.
+[Report](20261208-split-domain-scaling/chart.pdf) ·
+[study](../research/summation_split_scaling_20261208/). `[pcc:unverified]`
+
 Diagnostic conditional Rust tensor-loop comparison (outside admitted performance results):
 [28 previously inspected S4 cases, 2026-12-07](20261207-split-domain-axis-adaptive/README.md).
 The candidate reduced simulated L1 misses in five of eight larger cases versus

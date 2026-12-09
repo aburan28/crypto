@@ -86,6 +86,9 @@ pub use reuse::{TracePool, TraceStats};
 /// F4 solving-degree or regularity observations or change the default engine.
 pub mod certified;
 pub mod split_domain;
+/// Bounded opt-in scaling of the split-domain solver. The original module is
+/// retained separately because a sealed benchmark records its exact source.
+pub mod split_domain_scaled;
 
 /// Optional, read-only observations of the regular F4/solve path. Degrees
 /// describe this run, never a certified degree of regularity.

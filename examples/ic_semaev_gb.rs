@@ -12,6 +12,7 @@
 //! Set `SEMAEV_SPLIT_DOMAIN=1` to use the native finite-domain lex basis
 //! implementation for the same S4 and membership sets. This path refuses
 //! grids above 200,000 entries or interpolation sets above 256 points.
+//! Set `SEMAEV_SPLIT_DOMAIN=scaled` to opt in to the larger bounded preset.
 //!
 //! Reports F4's `solving_degree` / `degree_reached` / matrix size for each,
 //! plus a correctness check of S4 against the group law.
@@ -325,13 +326,18 @@ fn main() {
             for i in 0..3 {
                 polys.push(to_poly(&membership(set, p, i), p));
             }
-            if std::env::var_os("SEMAEV_SPLIT_DOMAIN").is_some() {
+            if let Some(mode) = std::env::var_os("SEMAEV_SPLIT_DOMAIN") {
                 let start = std::time::Instant::now();
-                match crypto_lib::cryptanalysis::f4_fp::split_domain::basis(
-                    &polys[0],
-                    &[set.clone(), set.clone(), set.clone()],
-                    p,
-                ) {
+                let domains = [set.clone(), set.clone(), set.clone()];
+                let result = if mode == "scaled" {
+                    use crypto_lib::cryptanalysis::f4_fp::split_domain_scaled::{
+                        basis_with_limits, Limits,
+                    };
+                    basis_with_limits(&polys[0], &domains, p, Limits::scaled())
+                } else {
+                    crypto_lib::cryptanalysis::f4_fp::split_domain::basis(&polys[0], &domains, p)
+                };
+                match result {
                     Ok((basis, points)) => println!(
                         "k={k:2} {name:9} split-domain points={points} basis={} ms={:.1}",
                         basis.len(),
