@@ -16,7 +16,7 @@ def inv(a, m):
     return pow(a, m - 2, m)
 
 
-def add(P, Q, p):
+def add(P, Q, p, a):
     if P is None:
         return Q
     if Q is None:
@@ -24,19 +24,19 @@ def add(P, Q, p):
     if P[0] == Q[0] and (P[1] + Q[1]) % p == 0:
         return None
     if P == Q:
-        l = 3 * P[0] * P[0] % p * inv(2 * P[1], p) % p
+        l = (3 * P[0] * P[0] + a) % p * inv(2 * P[1], p) % p
     else:
         l = (Q[1] - P[1]) * inv(Q[0] - P[0], p) % p
     x = (l * l - P[0] - Q[0]) % p
     return (x, (l * (P[0] - x) - P[1]) % p)
 
 
-def mul(k, P, p):
+def mul(k, P, p, a):
     R = None
     while k:
         if k & 1:
-            R = add(R, P, p)
-        P = add(P, P, p)
+            R = add(R, P, p, a)
+        P = add(P, P, p, a)
         k >>= 1
     return R
 
@@ -57,7 +57,7 @@ def main():
             if d is None:
                 fails.append((inst, x["seed"], "no scalar"))
                 continue
-            ok = mul(d, g, p) == q
+            ok = mul(d, g, p, x["a"]) == q
             checked += 1
             if not ok:
                 fails.append((inst, x["seed"], "coordinate replay mismatch"))

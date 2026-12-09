@@ -32,9 +32,17 @@ required. See preparation-20261209/receipt.json and retained failed/pass logs.
 
 Repository automation merged tracking-only PR #7492 before the source changes;
 its merge 9ae03625819ca507d76d3b1b7f5057814db1bd0d contains no implementation.
-The tested implementation is published in draft PR #7497 at source/test commit
-ab99fd466eca458bdcab8d4c207b0059e45aacc7. The do-not-merge label retains the
-measurement hold. Metadata-only successors do not alter the tested Rust code.
+The tested implementation was published in PR #7497 at source/test commit
+ab99fd466eca458bdcab8d4c207b0059e45aacc7. That PR merged at 06:33:23Z as
+a78f9464fb28b4a3e2ca8404b1608f4f5ee292d5, despite the draft request and retained
+do-not-merge label. Its final head f2f0c725e5a78c3adc7ecf834dcd6bc5e9159b3e
+merged main without changing the tested launcher or original study evidence.
+No review or review thread was recorded. Required gate, size and artifacts
+completed after merge, so CI-green-at-merge is not asserted. The remaining
+contracts failure is the unchanged GHS source-closure mismatch on the base;
+all 15 launcher tests passed in that job. See followup-20261209/merge-7497.json.
+The old PR monitor is disabled. The measurement requirement remains open;
+source publication and a PR merge do not satisfy execution admission.
 
 Existing trusted-main budget run 48186947051 (December 8) again reports AWS
 OIDC denial. No new credential probe was dispatched. This environment has no

@@ -35,7 +35,9 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Explain eligible NIST/ANSI skipped curves: publish the completed 32 opposite-sign controls and endpoint-conditioned genus-score audit after merged PR #7500; continue caller/source investigation without Conductor (Codex, continuing 2026-12-09, branch lane/nist-genus-sensitivity-20261209, PR #7522; 200 recorded cover terms replayed unsigned, 22/126 endpoint labelings; historical criterion open). [pcc:unverified]
+- [x] Correct the published exponent-ladder phase coordinates, modeled rho comparison and report downloads (Codex, 2026-12-09, PR [#7525](https://github.com/isogeny-labs/crypto/pull/7525)).
+
+- [x] Check the mathematical scope of the 27 proof-grade prime-field heatmap entries against their cited sources (Codex, 2026-12-08, PR [#7518](https://github.com/isogeny-labs/crypto/pull/7518)).
 
 - [x] Trace the 20 in-scope measured heatmap entries to their archived populations and measurement units (Codex, 2026-12-08, PR [#7513](https://github.com/isogeny-labs/crypto/pull/7513)).
 
@@ -47,7 +49,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [ ] Resume original 15× relation-pipeline qualification after merged PR #5251: restore current-root disk-backed Rust build, run unchanged native/proof/failure checks, then integrate qualified improvements against strongest controls; original acceptance remains open and timing-document decision pending (Codex, started 2026-12-09, branch codex/relation-native-filebacked-20261209, PR #7485; Conductor and checkpoint/S3 waived). [pcc:unverified]
 
-- [ ] Finish the original selected 46-curve isogeny graph study locally: ten generators and ten targets per curve, separate IC replay, full accounting, failures and final tables/heatmaps (Codex, in progress 2026-12-09; execution source merged in PR #7502 after tracking #7487; results branch lane/volcano-measurements-local-20261209, PR #7507; frozen local queue running, first 50 original target replays passed). [pcc:unverified]
+- [ ] Finish the original selected 46-curve isogeny graph study locally: ten generators and ten targets per curve, separate IC replay, full accounting, failures and final tables/heatmaps (Codex, in progress 2026-12-09; execution source merged in PR #7502 after tracking #7487; results branch lane/volcano-measurements-local-20261209, checkpoints #7512/#7507 merged; native report aggregation in progress; frozen local queue running, first 80 original target replays passed). [pcc:unverified]
 
 - [ ] Measure the F4 solving degree and the first fall degree of the prime-field point-splitting plans against the unsplit `S_{m+1}`, with matched slices, exactness gates and a polytope-matched null; record the `m = 3` and `m = 4` panels (OpenCode, started 2026-12-09, branch research/split-dreg-measure-20261209)
 
