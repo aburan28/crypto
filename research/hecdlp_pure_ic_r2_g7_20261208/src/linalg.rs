@@ -1,7 +1,7 @@
 //! R2-L4: Bounded-Degree `D_cap` (`D_cap in {0, 2, 3, 4}`) 2-Core Graph Contraction,
 //! Sparse Wiedemann over `Z/rZ` (`u128`), and Order-Free Multi-Prime CRT Sparse Wiedemann.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{BTreeMap, HashMap, VecDeque};
 
 use crate::field::{
     add_mod_u128, gcd_u128, inv_mod_u128, mul_mod_u128, neg_mod_u128, sub_mod_u128, OpCounter,
@@ -114,8 +114,8 @@ pub struct LinAlgSolution {
 pub fn prune_2core(relations: &[LpRelation]) -> (Vec<LpRelation>, Vec<u64>) {
     let n = relations.len();
     let mut alive = vec![true; n];
-    let mut lp_inc: HashMap<u64, Vec<usize>> = HashMap::new();
-    let mut lp_deg: HashMap<u64, usize> = HashMap::new();
+    let mut lp_inc: BTreeMap<u64, Vec<usize>> = BTreeMap::new();
+    let mut lp_deg: BTreeMap<u64, usize> = BTreeMap::new();
     for (idx, rel) in relations.iter().enumerate() {
         for &(k, _) in &rel.lp_terms {
             lp_inc.entry(k).or_default().push(idx);
@@ -226,7 +226,7 @@ pub fn solve_bounded_dcap_wiedemann(
     if d_cap > 0 {
         loop {
             // Count current degree of every active LP vertex.
-            let mut deg_map: HashMap<u64, (usize, usize, usize)> = HashMap::new(); // key -> (deg, best_row, best_wt)
+            let mut deg_map: BTreeMap<u64, (usize, usize, usize)> = BTreeMap::new(); // key -> (deg, best_row, best_wt)
             for (r_idx, (fbs, lps, _)) in work_rows.iter().enumerate() {
                 if !active_row[r_idx] {
                     continue;
@@ -301,13 +301,13 @@ pub fn solve_bounded_dcap_wiedemann(
 
     // Collect remaining uncontracted LP keys and build compact sparse operator.
     let mut rem_lps: Vec<u64> = Vec::new();
-    let mut rem_lp_map: HashMap<u64, usize> = HashMap::new();
+    let mut rem_lp_map: BTreeMap<u64, usize> = BTreeMap::new();
     for (r_idx, (_, lps, _)) in work_rows.iter().enumerate() {
         if !active_row[r_idx] {
             continue;
         }
         for &(k, _) in lps {
-            if let std::collections::hash_map::Entry::Vacant(e) = rem_lp_map.entry(k) {
+            if let std::collections::btree_map::Entry::Vacant(e) = rem_lp_map.entry(k) {
                 let col = cols_active_fb + rem_lps.len();
                 e.insert(col);
                 rem_lps.push(k);

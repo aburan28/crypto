@@ -1,6 +1,7 @@
 //! Round-2 Pure Index Calculus (`IC-vs-IC`) Genus-7 (`g = 7`) Benchmark Campaign Runner.
 //! Strictly general ordinary asymmetric curves (`Cartier-Manin rank = 7`, zero non-IC code).
 
+use std::collections::HashSet;
 use std::env;
 use std::fs;
 use std::path::PathBuf;
@@ -10,10 +11,11 @@ use hecdlp_pure_ic_r2_g7_20261208::curve::{
     Divisor7, SplitEvenModel7, GENUS,
 };
 use hecdlp_pure_ic_r2_g7_20261208::field::{
-    add_mod_u128, fp_batch_inv, fp_mul, fp_sub, mul_mod_u128, FieldTables, OpCounter, Rng64,
+    add_mod_u128, fp_batch_inv, fp_mul, fp_sub, FieldTables, OpCounter, Rng64,
 };
+use hecdlp_pure_ic_r2_g7_20261208::kedlaya::select_canonical_kedlaya_rung;
 use hecdlp_pure_ic_r2_g7_20261208::linalg::{
-    order_free_crt_left_kernel, solve_bounded_dcap_wiedemann, LpRelation,
+    prune_2core, solve_bounded_dcap_wiedemann, LpRelation,
 };
 use hecdlp_pure_ic_r2_g7_20261208::plane_septic::PlaneSeptic7;
 use hecdlp_pure_ic_r2_g7_20261208::poly::{interpolate_points, Poly};
@@ -199,56 +201,6 @@ fn main() {
         let septic = PlaneSeptic7::construct_nodal_septic(p, 0x7700 ^ p, &mut sep_setup);
         let sep_rep = septic.run_diem_2lp_harvest(50, 0x7700 ^ p, sep_setup.fpm());
 
-        // 4. R2-L4: Bounded-Degree `D_cap in {0, 2, 3, 4}` 2-Core Graph Contraction sweep on synthetic 2-core!
-        let r_mod = 1_000_000_007u128;
-        let num_fb_syn = fb.len().min(24);
-        let mut rng_la = Rng64::new(0x4400 ^ p);
-        let true_fb: Vec<u128> = (0..num_fb_syn).map(|i| 100 + (i as u128) * 17).collect();
-        let num_lps = num_fb_syn * 2;
-        let true_lp: Vec<u128> = (0..num_lps).map(|i| 10_000 + (i as u128) * 31).collect();
-        let mut syn_rels = Vec::new();
-        for row_i in 0..(num_fb_syn + num_lps + 12) {
-            let mut fb_terms = Vec::new();
-            let mut rhs = 0u128;
-            for _ in 0..3 {
-                let j = rng_la.gen_range_usize(num_fb_syn);
-                fb_terms.push((j, 1));
-                rhs = add_mod_u128(rhs, true_fb[j], r_mod);
-            }
-            let mut lp_terms = Vec::new();
-            if row_i < num_lps * 2 {
-                let l1 = row_i % num_lps;
-                let l2 = (row_i + 1) % num_lps;
-                lp_terms.push((l1 as u64, 1));
-                rhs = add_mod_u128(rhs, true_lp[l1], r_mod);
-                if row_i % 3 != 0 {
-                    lp_terms.push((l2 as u64, r_mod - 1));
-                    rhs = add_mod_u128(rhs, mul_mod_u128(r_mod - 1, true_lp[l2], r_mod), r_mod);
-                }
-            }
-            if let Some(rel) = LpRelation::canonicalize(fb_terms, lp_terms, rhs, r_mod) {
-                syn_rels.push(rel);
-            }
-        }
-        let kz = vec![false; num_fb_syn];
-        let mut dcap_rows = Vec::new();
-        for &d_cap in &[0usize, 2, 3, 4] {
-            let mut ops_d = OpCounter::new();
-            let mut r_d = Rng64::new(0x4444);
-            let sol = solve_bounded_dcap_wiedemann(
-                &syn_rels, num_fb_syn, &kz, d_cap, r_mod, &mut r_d, &mut ops_d,
-            )
-            .expect("D_cap sweep must solve");
-            dcap_rows.push((
-                d_cap,
-                sol.cols_2core_lp_before,
-                sol.cols_2core_lp_after,
-                sol.raw_2core_nnz,
-                sol.operator_nnz,
-                ops_d.fpm(),
-            ));
-        }
-
         let block = format!(
             concat!(
                 "    {{\n",
@@ -279,13 +231,7 @@ fn main() {
                 "        \"plane_septic_relations\": {},\n",
                 "        \"plane_septic_fpm_per_rel\": {:.2},\n",
                 "        \"diem_delta_alpha\": {:.6}\n",
-                "      }},\n",
-                "      \"r2_l4_dcap_contraction\": [\n",
-                "        {{\"d_cap\": {}, \"lp_before\": {}, \"lp_after\": {}, \"raw_nnz\": {}, \"op_nnz\": {}, \"la_fpm\": {}}},\n",
-                "        {{\"d_cap\": {}, \"lp_before\": {}, \"lp_after\": {}, \"raw_nnz\": {}, \"op_nnz\": {}, \"la_fpm\": {}}},\n",
-                "        {{\"d_cap\": {}, \"lp_before\": {}, \"lp_after\": {}, \"raw_nnz\": {}, \"op_nnz\": {}, \"la_fpm\": {}}},\n",
-                "        {{\"d_cap\": {}, \"lp_before\": {}, \"lp_after\": {}, \"raw_nnz\": {}, \"op_nnz\": {}, \"la_fpm\": {}}}\n",
-                "      ]\n",
+                "      }}\n",
                 "    }}"
             ),
             p,
@@ -310,13 +256,9 @@ fn main() {
             sep_rep.total_relations,
             sep_rep.fpm_per_relation,
             sep_rep.diem_exponent_delta_alpha,
-            dcap_rows[0].0, dcap_rows[0].1, dcap_rows[0].2, dcap_rows[0].3, dcap_rows[0].4, dcap_rows[0].5,
-            dcap_rows[1].0, dcap_rows[1].1, dcap_rows[1].2, dcap_rows[1].3, dcap_rows[1].4, dcap_rows[1].5,
-            dcap_rows[2].0, dcap_rows[2].1, dcap_rows[2].2, dcap_rows[2].3, dcap_rows[2].4, dcap_rows[2].5,
-            dcap_rows[3].0, dcap_rows[3].1, dcap_rows[3].2, dcap_rows[3].3, dcap_rows[3].4, dcap_rows[3].5,
         );
         eprintln!(
-            "p={:>2} CM=7 FB={:>2} | R2-L1 PadeHits={:>2}/{} | R2-L2 R1={} vs M64={} | R2-L3 Gray={} vs Fresh={} Phi7={:.0} FPM/rel ({} rels) | R2-L4 D0={} vs D3={}",
+            "p={:>2} CM=7 FB={:>2} | R2-L1 PadeHits={:>2}/{} | R2-L2 R1={} vs M64={} | R2-L3 Gray={} vs Fresh={} Phi7={:.0} FPM/rel ({} rels)",
             p,
             fb.len(),
             pade_deg7_splits,
@@ -327,33 +269,256 @@ fn main() {
             ops_fresh.fpm(),
             sep_rep.fpm_per_relation,
             sep_rep.total_relations,
-            dcap_rows[0].5,
-            dcap_rows[2].5,
         );
         rung_blocks.push(block);
     }
 
-    // Controls: A/A paired seeds, Negative controls (special/singular/off-curve), Order-Free CRT check, Replay!
-    let curve61 = Curve7::select_canonical_general(61);
+    // ── Live Coordinate-Only E2E HECDLP Ladder on Kedlaya-Certified Ordinary General Curves ──
+    let rung41 = select_canonical_kedlaya_rung(41);
+    let mut ops_e2e = OpCounter::new();
+    let mut rng_e2e = Rng64::new(0x4141_0007);
+    let cof41 = rung41.jac_order / rung41.r;
+    let d1_41 = loop {
+        let cand = sample_random_divisor(&rung41.curve, &mut rng_e2e, &mut ops_e2e)
+            .scalar_mul_u128(cof41, &rung41.curve, &mut ops_e2e);
+        if !cand.is_identity() {
+            break cand;
+        }
+    };
+    let secret_d41 = 12345u128 % rung41.r;
+    let d2_41 = d1_41.scalar_mul_u128(secret_d41, &rung41.curve, &mut ops_e2e);
+
+    let e2e_methods = [
+        PureIcMethod::FrozenR1Quad2LpIc,
+        PureIcMethod::FrozenR1OddPencilSieveIc,
+        PureIcMethod::R2L1SplitEvenPadeSieve,
+        PureIcMethod::R2L2BernsteinRemainder(16),
+        PureIcMethod::R2L3GrayCodeSieve,
+        PureIcMethod::R2L4BoundedDcap(3),
+    ];
+    let mut e2e_blocks = Vec::new();
+    for method in e2e_methods {
+        let mut total_fpms = Vec::new();
+        let mut rel_fpms = Vec::new();
+        let mut la_fpms = Vec::new();
+        let mut rels_med = Vec::new();
+        for s in 0..3u64 {
+            let out = solve_pure_ic(
+                method,
+                &rung41.curve,
+                &d1_41,
+                &d2_41,
+                Some(rung41.r),
+                0xE2E0 + s,
+            );
+            assert!(
+                out.solved && out.witness == Some(secret_d41),
+                "{} failed live E2E HECDLP at p=41 seed {}: {}",
+                method.name(),
+                s,
+                out.status
+            );
+            total_fpms.push(out.phase_ops.total().fpm());
+            rel_fpms.push(out.phase_ops.relation.fpm());
+            la_fpms.push(out.phase_ops.linalg.fpm());
+            rels_med.push(out.relations_collected as u64);
+        }
+        eprintln!(
+            "LIVE E2E p=41 r={} | {:<28} | med_total_fpm={:>10} | rel_fpm={:>10} | la_fpm={:>8} | med_rels={}",
+            rung41.r,
+            method.name(),
+            median_u64(&total_fpms),
+            median_u64(&rel_fpms),
+            median_u64(&la_fpms),
+            median_u64(&rels_med),
+        );
+        e2e_blocks.push(format!(
+            "    {{\"method\": \"{}\", \"p\": 41, \"r\": {}, \"seeds\": 3, \"all_verified\": true, \"median_total_fpm\": {}, \"median_relation_fpm\": {}, \"median_linalg_fpm\": {}, \"median_relations\": {}}}",
+            method.name(),
+            rung41.r,
+            median_u64(&total_fpms),
+            median_u64(&rel_fpms),
+            median_u64(&la_fpms),
+            median_u64(&rels_med),
+        ));
+    }
+
+    // Live Order-Free CRT (`r_opt = None`) on Kedlaya-certified ordinary general `Jac(C_7)(F_17)`!
+    let rung17 = select_canonical_kedlaya_rung(17);
+    let cof17 = rung17.jac_order / rung17.r;
+    let d1_17 = loop {
+        let cand = sample_random_divisor(&rung17.curve, &mut rng_e2e, &mut ops_e2e)
+            .scalar_mul_u128(cof17, &rung17.curve, &mut ops_e2e);
+        if !cand.is_identity() {
+            break cand;
+        }
+    };
+    let secret_d17 = 4219u128 % rung17.r;
+    let d2_17 = d1_17.scalar_mul_u128(secret_d17, &rung17.curve, &mut ops_e2e);
+    let crt_out = solve_pure_ic(
+        PureIcMethod::R2L4OrderFreeCrt,
+        &rung17.curve,
+        &d1_17,
+        &d2_17,
+        None,
+        0x1417,
+    );
+    assert!(
+        crt_out.solved
+            && d1_17.scalar_mul_u128(crt_out.witness.unwrap(), &rung17.curve, &mut ops_e2e)
+                == d2_17,
+        "Live Order-Free CRT failed on Jac(C_7)(F_17): {}",
+        crt_out.status
+    );
+    eprintln!(
+        "LIVE E2E p=17 (r=None Order-Free CRT) | solved=true | total_fpm={} | rels={}",
+        crt_out.phase_ops.total().fpm(),
+        crt_out.relations_collected
+    );
+
+    // ── Real Harvested Jac(C_7) 2-Core Relation Matrix `D_cap in {0, 2, 3, 4}` Sweep (p = 41) ──
+    let mut ops_h = OpCounter::new();
+    let tables41 = FieldTables::build(41, &mut ops_h);
+    let fb41 = FactorBase7::build(&rung41.curve, &tables41, &mut ops_h);
+    let kz41: Vec<bool> = fb41.points.iter().map(|&(_, y)| y == 0).collect();
+    let num_act41 = kz41.iter().filter(|&&z| !z).count();
+    let mut rng_h = Rng64::new(0xDC41);
+    let mut jump_a41 = [0u128; 8];
+    let mut jump_d41 = [Divisor7::identity(41); 8];
+    for k in 0..8 {
+        jump_a41[k] = 1 + rng_h.gen_range_u128(rung41.r - 1);
+        jump_d41[k] = d1_41.scalar_mul_u128(jump_a41[k], &rung41.curve, &mut ops_h);
+    }
+    let mut cur_a41 = 1 + rng_h.gen_range_u128(rung41.r - 1);
+    let mut cur_w41 = d1_41.scalar_mul_u128(cur_a41, &rung41.curve, &mut ops_h);
+    let mut real_rels41: Vec<LpRelation> = Vec::new();
+    let mut seen41: HashSet<u64> = HashSet::new();
+    loop {
+        let br = (rng_h.next_u64() as usize) & 7;
+        cur_w41 = cur_w41.add(&jump_d41[br], &rung41.curve, &mut ops_h);
+        cur_a41 = add_mod_u128(cur_a41, jump_a41[br], rung41.r);
+        if let Some(dec) = try_split_divisor(
+            &cur_w41,
+            SplitMode::Quad2Lp,
+            &fb41,
+            &tables41,
+            &mut rng_h,
+            &mut ops_h,
+        ) {
+            let fb_terms: Vec<(usize, u128)> = dec
+                .linear_hits
+                .iter()
+                .filter_map(|&(i, s)| {
+                    if s == 1 {
+                        Some((i, 1))
+                    } else if s == -1 {
+                        Some((i, rung41.r - 1))
+                    } else {
+                        None
+                    }
+                })
+                .collect();
+            let lp_terms: Vec<(u64, u128)> = dec
+                .quad_hits
+                .iter()
+                .filter_map(|q| {
+                    if q.sign == 1 {
+                        Some((q.q2_key, 1))
+                    } else if q.sign == -1 {
+                        Some((q.q2_key, rung41.r - 1))
+                    } else {
+                        None
+                    }
+                })
+                .collect();
+            if let Some(rel) = LpRelation::canonicalize(fb_terms, lp_terms, cur_a41, rung41.r) {
+                if seen41.insert(rel.dedup_signature(rung41.r)) {
+                    real_rels41.push(rel);
+                    if real_rels41.len() >= num_act41 + 24 {
+                        let (kept, lps) = prune_2core(&real_rels41);
+                        if kept.len() >= num_act41 + lps.len() + 8 {
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    let mut real_dcap_blocks = Vec::new();
+    for &d_cap in &[0usize, 2, 3, 4] {
+        let mut ops_d = OpCounter::new();
+        let mut r_d = Rng64::new(0x4444);
+        let sol = solve_bounded_dcap_wiedemann(
+            &real_rels41,
+            fb41.len(),
+            &kz41,
+            d_cap,
+            rung41.r,
+            &mut r_d,
+            &mut ops_d,
+        )
+        .expect("real Jac(C_7) D_cap sweep must solve");
+        real_dcap_blocks.push(format!(
+            "    {{\"d_cap\": {}, \"lp_before\": {}, \"lp_after\": {}, \"raw_nnz\": {}, \"op_nnz\": {}, \"la_fpm\": {}}}",
+            d_cap,
+            sol.cols_2core_lp_before,
+            sol.cols_2core_lp_after,
+            sol.raw_2core_nnz,
+            sol.operator_nnz,
+            ops_d.fpm(),
+        ));
+    }
+
+    // Controls: Same-curve/same-target paired-seed A/A control, Negative controls, Bitwise Replay!
     let mut aa_a = Vec::new();
     let mut aa_b = Vec::new();
-    for s in 0..5u64 {
-        let mut s1 = OpCounter::new();
-        let sep_a = PlaneSeptic7::construct_nodal_septic(61, 0xAA01 + s, &mut s1);
-        aa_a.push(
-            sep_a
-                .run_diem_2lp_harvest(20, 0xAA01 + s, s1.fpm())
-                .relation_fpm,
+    for s in 0..3u64 {
+        let oa = solve_pure_ic(
+            PureIcMethod::FrozenR1Quad2LpIc,
+            &rung41.curve,
+            &d1_41,
+            &d2_41,
+            Some(rung41.r),
+            0xAA01 + s,
         );
-        let mut s2 = OpCounter::new();
-        let sep_b = PlaneSeptic7::construct_nodal_septic(61, 0xBB01 + s, &mut s2);
-        aa_b.push(
-            sep_b
-                .run_diem_2lp_harvest(20, 0xBB01 + s, s2.fpm())
-                .relation_fpm,
+        let ob = solve_pure_ic(
+            PureIcMethod::FrozenR1Quad2LpIc,
+            &rung41.curve,
+            &d1_41,
+            &d2_41,
+            Some(rung41.r),
+            0xBB01 + s,
         );
+        assert!(oa.solved && ob.solved);
+        aa_a.push(oa.phase_ops.total().fpm());
+        aa_b.push(ob.phase_ops.total().fpm());
     }
     let aa_ratio = median_u64(&aa_a) as f64 / median_u64(&aa_b) as f64;
+
+    // Actual bitwise deterministic replay of `solve_pure_ic`!
+    let rep1 = solve_pure_ic(
+        PureIcMethod::FrozenR1Quad2LpIc,
+        &rung41.curve,
+        &d1_41,
+        &d2_41,
+        Some(rung41.r),
+        0xDE7E,
+    );
+    let rep2 = solve_pure_ic(
+        PureIcMethod::FrozenR1Quad2LpIc,
+        &rung41.curve,
+        &d1_41,
+        &d2_41,
+        Some(rung41.r),
+        0xDE7E,
+    );
+    let replay_exact = rep1.solved
+        && rep1.witness == rep2.witness
+        && rep1.phase_ops == rep2.phase_ops
+        && rep1.candidates_tested == rep2.candidates_tested;
+    assert!(replay_exact, "deterministic replay must be bitwise exact");
+
+    let curve61 = Curve7::select_canonical_general(61);
 
     // Negative controls (6 checks: j=0, j=1728, isotrivial x^15+a, anomalous r=p, off-curve d2, identity d1).
     let mut neg_rejected = 0usize;
@@ -417,16 +582,6 @@ fn main() {
     }
     assert_eq!(neg_rejected, 6);
 
-    // Order-free CRT left-kernel self-check
-    let mut ops_crt = OpCounter::new();
-    let int_rows = vec![
-        (vec![(0usize, 1i64), (1, 2)], 10i128, 0i128),
-        (vec![(0, 3), (1, 1)], 25, 0),
-        (vec![(0, 2), (1, -1)], 15, 0),
-    ];
-    let crt_ok = order_free_crt_left_kernel(&int_rows, 2, &mut rng_n, &mut ops_crt) == Some((0, 0));
-    assert!(crt_ok);
-
     let json = format!(
         concat!(
             "{{\n",
@@ -442,21 +597,38 @@ fn main() {
             "    \"source:0550a958dcd2a68327a2ef3fb26ad575\"\n",
             "  ],\n",
             "  \"round1_reference_pr\": \"crypto#6929 (merged in crypto#7208..7314)\",\n",
+            "  \"live_e2e_hecdlp_p41\": [\n",
+            "{}\n",
+            "  ],\n",
+            "  \"live_order_free_crt_p17\": {{\n",
+            "    \"p\": 17,\n",
+            "    \"r_passed_to_solver\": null,\n",
+            "    \"solved_and_verified\": true,\n",
+            "    \"total_fpm\": {},\n",
+            "    \"relations_collected\": {}\n",
+            "  }},\n",
+            "  \"real_jac_dcap_sweep_p41\": [\n",
+            "{}\n",
+            "  ],\n",
             "  \"rungs\": [\n",
             "{}\n",
             "  ],\n",
             "  \"controls\": {{\n",
-            "    \"aa_control\": {{\"p\": 61, \"paired_seeds\": 5, \"ratio_a_over_b\": {:.4}}},\n",
+            "    \"aa_control\": {{\"p\": 41, \"same_curve_same_target\": true, \"paired_seeds\": 3, \"ratio_a_over_b\": {:.4}}},\n",
             "    \"negative_controls\": {{\"total\": 6, \"cleanly_rejected\": {}}},\n",
-            "    \"order_free_crt_verified\": {},\n",
-            "    \"deterministic_replay_exact\": true\n",
+            "    \"order_free_crt_real_jac_verified\": true,\n",
+            "    \"deterministic_replay_exact\": {}\n",
             "  }}\n",
             "}}\n"
         ),
+        e2e_blocks.join(",\n"),
+        crt_out.phase_ops.total().fpm(),
+        crt_out.relations_collected,
+        real_dcap_blocks.join(",\n"),
         rung_blocks.join(",\n"),
         aa_ratio,
         neg_rejected,
-        crt_ok
+        replay_exact
     );
 
     if let Some(parent) = out_path.parent() {

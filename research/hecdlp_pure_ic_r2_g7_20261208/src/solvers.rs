@@ -496,6 +496,55 @@ fn solve_sieve_ic(
         anc_a = add_mod_u128(anc_a, jump_a[br], r);
     }
 
+    // Fallback: if `0LP` anchor didn't hit in 4000 walks, accept a `Quad-1LP` pencil anchor!
+    if anchors == 0 {
+        for _ in 0..4_000 {
+            if anc_w.u.deg() == GENUS as isize {
+                let emitted = sieve_pencil_from_evals(
+                    curve,
+                    fb,
+                    tables,
+                    &anc_w.u,
+                    &anc_w.v,
+                    &[],
+                    neg_mod_u128(anc_a, r),
+                    false,
+                    r,
+                    false,
+                    &mut u_vals,
+                    &mut v_vals,
+                    &mut inv_buf,
+                    &mut b_head,
+                    &mut b_cnt,
+                    &mut touched_t,
+                    &mut node_fb,
+                    &mut phase_ops.relation,
+                );
+                candidates += p;
+                for (rel, lp_k) in emitted {
+                    if seen.insert(rel.dedup_signature(r)) {
+                        match lp_k {
+                            0 => rel_0lp += 1,
+                            1 => rel_1lp += 1,
+                            _ => rel_2lp += 1,
+                        }
+                        relations.push(rel);
+                        anchors += 1;
+                        if anchors >= 2 {
+                            break;
+                        }
+                    }
+                }
+                if anchors >= 2 {
+                    break;
+                }
+            }
+            let br = (rng.next_u64() as usize) & 7;
+            anc_w = anc_w.add(&jump_d[br], curve, &mut phase_ops.relation);
+            anc_a = add_mod_u128(anc_a, jump_a[br], r);
+        }
+    }
+
     // Step 1: Sieve families (with R2-L1 Split-Even Pade deg-7 norm OR R2-L3 Rank-1 Gray-Code sliding window!).
     let mut xs = [0u64; GENUS];
     let mut ys = [0u64; GENUS];
@@ -509,7 +558,7 @@ fn solve_sieve_ic(
 
     let mut next_check = num_active + 10;
     let mut sol_opt: Option<LinAlgSolution> = None;
-    let max_families = ((p as usize) * 350).max(40_000);
+    let max_families = ((p as usize) * 3_000).max(100_000);
 
     for fam_idx in 0..max_families {
         if use_gray_code && gray_initialized {
@@ -609,8 +658,8 @@ fn solve_sieve_ic(
             }
         }
 
-        // For R2-L1: also exercise the split even-model Pade degree-7 residual norm on every family
-        // avoiding `x0` (verifying `deg(R_pade) <= 7` and harvesting degree-7 smooth relations!).
+        // For R2-L1: harvest actual degree-`<= 7` Pade relations from `r_pade` on `Y^2 = F_{16}(X)`
+        // (tracking regulator divisor `D_inf = [inf_+] - [inf_-] = 2 P_{x0}` as a dedicated column!).
         if let Some(ref em) = even_model {
             if !xs.contains(&em.x0) {
                 let mut exs = [0u64; GENUS];
@@ -630,10 +679,88 @@ fn solve_sieve_ic(
                 if all_ok {
                     let (u_ev, v_ev) =
                         interpolate_points(&exs, &eys, p, &mut inv_buf, &mut phase_ops.relation);
-                    let (_b_poly, _v_pade, r_pade) =
+                    let (b_poly, v_pade, r_pade) =
                         em.pade_residual_deg7(&u_ev, &v_ev, &mut phase_ops.relation);
-                    if r_pade.deg() <= GENUS as isize {
-                        pade_deg7_hits += 1;
+                    if r_pade.deg() >= 1 && r_pade.deg() <= GENUS as isize {
+                        let r_mon = r_pade.make_monic(p, &mut phase_ops.relation);
+                        if r_mon.is_squarefree(p, &mut phase_ops.relation)
+                            && r_mon.x_pow_p_mod(p, &mut phase_ops.relation) == Poly::x_poly()
+                        {
+                            let mut roots = Vec::with_capacity(r_mon.deg() as usize);
+                            crate::splitting::extract_linear_roots(
+                                &r_mon,
+                                fb.inv2,
+                                p,
+                                tables,
+                                &mut rng,
+                                &mut roots,
+                                &mut phase_ops.relation,
+                            );
+                            if roots.len() == r_mon.deg() as usize {
+                                let mut fb_terms: Vec<(usize, u128)> = Vec::with_capacity(16);
+                                for &(idx, sgn) in &fam_pts {
+                                    if sgn != 0 {
+                                        fb_terms.push((idx, if sgn > 0 { 1 } else { r - 1 }));
+                                    }
+                                }
+                                let mut mapped_ok = true;
+                                for bx in roots {
+                                    if bx == 0 {
+                                        continue;
+                                    }
+                                    let b_val = b_poly.eval(bx, p, &mut phase_ops.relation);
+                                    if b_val == 0 {
+                                        mapped_ok = false;
+                                        break;
+                                    }
+                                    let by = fp_mul(
+                                        p,
+                                        v_pade.eval(bx, p, &mut phase_ops.relation),
+                                        crate::field::fp_inv(p, b_val, &mut phase_ops.relation),
+                                        &mut phase_ops.relation,
+                                    );
+                                    if let Some((ox, oy)) =
+                                        em.even_to_odd_point(bx, by, &mut phase_ops.relation)
+                                    {
+                                        if let Some((idx, sgn)) = fb.orient_affine_point(ox, oy) {
+                                            if sgn != 0 {
+                                                fb_terms
+                                                    .push((idx, if sgn > 0 { 1 } else { r - 1 }));
+                                            }
+                                        } else {
+                                            mapped_ok = false;
+                                            break;
+                                        }
+                                    }
+                                }
+                                if mapped_ok {
+                                    let deg_r = r_mon.deg() as usize;
+                                    let deg_b = b_poly.deg().max(0) as usize;
+                                    if let Some((x0_idx, x0_sgn)) =
+                                        fb.orient_affine_point(em.x0, em.y0)
+                                    {
+                                        if x0_sgn != 0 {
+                                            let mult = ((9 + 2 * deg_b - deg_r) as u128) % r;
+                                            let w = if x0_sgn > 0 {
+                                                mult
+                                            } else {
+                                                neg_mod_u128(mult, r)
+                                            };
+                                            fb_terms.push((x0_idx, w));
+                                        }
+                                    }
+                                    if let Some(rel) =
+                                        LpRelation::canonicalize(fb_terms, Vec::new(), 0, r)
+                                    {
+                                        if seen.insert(rel.dedup_signature(r)) {
+                                            pade_deg7_hits += 1;
+                                            rel_0lp += 1;
+                                            relations.push(rel);
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -979,18 +1106,27 @@ fn solve_order_free_crt(
 ) -> PureIcOutcome {
     let p = curve.p;
     let mut rng = Rng64::new(seed ^ 0x0F0F_0007 ^ p);
-    let ncols = fb.len();
+    let mut col_map = vec![usize::MAX; fb.len()];
+    let mut num_active = 0usize;
+    for (j, &(_, y)) in fb.points.iter().enumerate() {
+        if y != 0 {
+            col_map[j] = num_active;
+            num_active += 1;
+        }
+    }
+    let ncols = num_active;
     // Collect `ncols + 3` pure `0LP` integer relations `sum c_{i,j} P_j == alpha_i D_1 + beta_i D_2`
     // using small integer multipliers `alpha_i, beta_i` (ZERO group order `r` needed!).
-    let mut int_rows: Vec<crate::linalg::IntRelationRow> = Vec::new();
+    let mut base_rows: Vec<crate::linalg::IntRelationRow> = Vec::new();
+    let mut target_rows: Vec<crate::linalg::IntRelationRow> = Vec::new();
     let mut cur_a: i128 = 1;
     let mut cur_b: i128 = 0;
     let mut cur_w = *d1;
     let mut candidates = 0u64;
 
-    while int_rows.len() < ncols + 3 && candidates < 2_000_000 {
+    while (base_rows.len() < ncols + 6 || target_rows.len() < 3) && candidates < 2_000_000 {
         candidates += 1;
-        if int_rows.len() >= ncols && cur_b == 0 {
+        if base_rows.len() >= ncols + 6 && cur_b == 0 {
             cur_w = cur_w.add(d2, curve, &mut phase_ops.relation);
             cur_b += 1;
         } else {
@@ -1008,44 +1144,70 @@ fn solve_order_free_crt(
             let mut entries: Vec<(usize, i64)> = dec
                 .linear_hits
                 .into_iter()
-                .filter(|&(_, s)| s != 0)
-                .map(|(j, s)| (j, s as i64))
+                .filter_map(|(j, s)| {
+                    if s != 0 && col_map[j] != usize::MAX {
+                        Some((col_map[j], s as i64))
+                    } else {
+                        None
+                    }
+                })
                 .collect();
             entries.sort_unstable_by_key(|&(j, _)| j);
             if !entries.is_empty() {
-                int_rows.push((entries, cur_a, cur_b));
+                if cur_b == 0 {
+                    base_rows.push((entries, cur_a, cur_b));
+                } else {
+                    target_rows.push((entries, cur_a, cur_b));
+                }
             }
         }
     }
 
     let mut witness = None;
-    if int_rows.len() >= ncols + 2 {
-        // Recover two exact integer relations: `U1 * D_1 == 0` (order multiple) and `U2 * D_1 + V2 * D_2 == 0`!
-        if let Some((u1, v1)) =
-            order_free_crt_left_kernel(&int_rows, ncols, &mut rng, &mut phase_ops.linalg)
-        {
-            if v1 != 0 && u1 != 0 {
-                // Also try second extra row for order multiple if available.
-                let mut rows2 = int_rows[..ncols].to_vec();
-                rows2.push(int_rows[ncols + 1].clone());
-                if let Some((u2, v2)) =
-                    order_free_crt_left_kernel(&rows2, ncols, &mut rng, &mut phase_ops.linalg)
-                {
-                    let ord_mult = (u1.checked_mul(v2))
-                        .and_then(|a| u2.checked_mul(v1).map(|b| (a - b).unsigned_abs()))
-                        .unwrap_or(0);
-                    if ord_mult > 1 {
-                        let v_abs = v1.unsigned_abs();
-                        let g = gcd_u128(v_abs, ord_mult);
-                        let m_red = ord_mult / g;
-                        let v_red = v_abs / g;
-                        if let Some(inv_v) = inv_mod_u128(v_red, m_red) {
-                            let neg_u = if (u1 > 0) == (v1 > 0) {
-                                neg_mod_u128(u1.unsigned_abs() / g, m_red)
-                            } else {
-                                (u1.unsigned_abs() / g) % m_red
-                            };
-                            witness = Some(mul_mod_u128(neg_u, inv_v, m_red));
+    let total_rels = base_rows.len() + target_rows.len();
+    if base_rows.len() >= ncols && target_rows.len() >= 2 {
+        // Try sliding `ncols`-row basis windows from `base_rows` until full-rank CRT succeeds!
+        let max_start = base_rows.len() - ncols;
+        'basis_search: for start in 0..=max_start {
+            let basis = &base_rows[start..start + ncols];
+            let mut rows1 = basis.to_vec();
+            rows1.push(target_rows[0].clone());
+            if let Some((u1, v1)) =
+                order_free_crt_left_kernel(&rows1, ncols, &mut rng, &mut phase_ops.linalg)
+            {
+                if v1 != 0 && u1 != 0 {
+                    for tr in target_rows.iter().skip(1) {
+                        let mut rows2 = basis.to_vec();
+                        rows2.push(tr.clone());
+                        if let Some((u2, v2)) = order_free_crt_left_kernel(
+                            &rows2,
+                            ncols,
+                            &mut rng,
+                            &mut phase_ops.linalg,
+                        ) {
+                            let ord_mult = (u1.checked_mul(v2))
+                                .and_then(|a| u2.checked_mul(v1).map(|b| (a - b).unsigned_abs()))
+                                .unwrap_or(0);
+                            if ord_mult > 1 {
+                                let v_abs = v1.unsigned_abs();
+                                let g = gcd_u128(v_abs, ord_mult);
+                                let m_red = ord_mult / g;
+                                let v_red = v_abs / g;
+                                if let Some(inv_v) = inv_mod_u128(v_red, m_red) {
+                                    let neg_u = if (u1 > 0) == (v1 > 0) {
+                                        neg_mod_u128(u1.unsigned_abs() / g, m_red)
+                                    } else {
+                                        (u1.unsigned_abs() / g) % m_red
+                                    };
+                                    let cand = mul_mod_u128(neg_u, inv_v, m_red);
+                                    if d1.scalar_mul_u128(cand, curve, &mut phase_ops.descent)
+                                        == *d2
+                                    {
+                                        witness = Some(cand);
+                                        break 'basis_search;
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -1064,8 +1226,8 @@ fn solve_order_free_crt(
     );
     out.witness = witness;
     out.candidates_tested = candidates;
-    out.relations_collected = int_rows.len();
-    out.rel_0lp = int_rows.len();
+    out.relations_collected = total_rels;
+    out.rel_0lp = total_rels;
     out.fb_cols = ncols;
     out
 }

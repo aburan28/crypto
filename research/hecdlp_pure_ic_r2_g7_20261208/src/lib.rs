@@ -5,6 +5,7 @@
 
 pub mod curve;
 pub mod field;
+pub mod kedlaya;
 pub mod linalg;
 pub mod plane_septic;
 pub mod poly;
@@ -175,6 +176,97 @@ mod tests {
             let rhs = u_ev.mul(&r_pade, p, &mut ops);
             assert_eq!(lhs, rhs);
         }
+
+        // Verify exact `Jac(C_7)` principal-divisor identity on a splitting Pade residual:
+        // `D_odd(u_ev) + D_odd(r_pade) + m * P_{x0} == 0` in `Jac(C_7)(F_p)`!
+        let p_x0 = Divisor7::from_affine_point(x0, y0, p, &mut ops);
+        let id = Divisor7::identity(p);
+        let mut verified_jac_identity = false;
+        for _ in 0..25_000 {
+            let mut exs = [0u64; 7];
+            let mut eys = [0u64; 7];
+            let mut d_u_odd = id;
+            let mut used = Vec::new();
+            while used.len() < 7 {
+                let idx = rng.gen_range_usize(even_pts.len());
+                if !used.contains(&idx) {
+                    exs[used.len()] = even_pts[idx].0;
+                    eys[used.len()] = even_pts[idx].1;
+                    let (ox, oy) = even
+                        .even_to_odd_point(even_pts[idx].0, even_pts[idx].1, &mut ops)
+                        .unwrap();
+                    d_u_odd = d_u_odd.add(
+                        &Divisor7::from_affine_point(ox, oy, p, &mut ops),
+                        &curve,
+                        &mut ops,
+                    );
+                    used.push(idx);
+                }
+            }
+            let (u_ev, v_ev) = interpolate_points(&exs, &eys, p, &mut inv_buf, &mut ops);
+            let (b_poly, v_pade, r_pade) = even.pade_residual_deg7(&u_ev, &v_ev, &mut ops);
+            if r_pade.deg() < 1 {
+                continue;
+            }
+            let r_mon = r_pade.make_monic(p, &mut ops);
+            if r_mon.is_squarefree(p, &mut ops) && r_mon.x_pow_p_mod(p, &mut ops) == Poly::x_poly()
+            {
+                let mut roots = Vec::new();
+                crate::splitting::extract_linear_roots(
+                    &r_mon, fb.inv2, p, &tables, &mut rng, &mut roots, &mut ops,
+                );
+                if roots.len() == r_mon.deg() as usize {
+                    let mut d_r_odd = id;
+                    let mut ok_b = true;
+                    for bx in roots {
+                        if bx == 0 {
+                            continue;
+                        }
+                        let b_val = b_poly.eval(bx, p, &mut ops);
+                        if b_val == 0 {
+                            ok_b = false;
+                            break;
+                        }
+                        let by = fp_mul(
+                            p,
+                            v_pade.eval(bx, p, &mut ops),
+                            crate::field::fp_inv(p, b_val, &mut ops),
+                            &mut ops,
+                        );
+                        let (ox, oy) = even.even_to_odd_point(bx, by, &mut ops).unwrap();
+                        d_r_odd = d_r_odd.add(
+                            &Divisor7::from_affine_point(ox, oy, p, &mut ops),
+                            &curve,
+                            &mut ops,
+                        );
+                    }
+                    if !ok_b {
+                        continue;
+                    }
+                    let sum_div = d_u_odd.add(&d_r_odd, &curve, &mut ops);
+                    // Check `sum_div + m * P_{x0} == 0` for `m in -16..=16` (regulator multiple of `D_inf`)!
+                    for m in -16i64..=16 {
+                        let reg = if m >= 0 {
+                            p_x0.scalar_mul_u128(m as u128, &curve, &mut ops)
+                        } else {
+                            p_x0.scalar_mul_u128((-m) as u128, &curve, &mut ops)
+                                .neg(p, &mut ops)
+                        };
+                        if sum_div.add(&reg, &curve, &mut ops) == id {
+                            verified_jac_identity = true;
+                            break;
+                        }
+                    }
+                    if verified_jac_identity {
+                        break;
+                    }
+                }
+            }
+        }
+        assert!(
+            verified_jac_identity,
+            "R2-L1 Pade residual must satisfy exact principal-divisor identity on Jac(C_7)"
+        );
     }
 
     #[test]
@@ -282,17 +374,27 @@ mod tests {
         let frac = mul_mod_u128(q - 17, crate::field::inv_mod_u128(29, q).unwrap(), q);
         assert_eq!(rational_reconstruct_u128(frac, q), Some((-17, 29)));
 
-        // Synthetic integer relation matrix `A` with planted discrete log `d = 73` mod `ord = 1009`:
+        // Synthetic integer relation matrix `A` with planted non-zero discrete log `d = 73` (`beta != 0`)!
+        // `FB[0] = 8`, `FB[1] = 1`, `D_1 = 1`, `D_2 = 73`:
+        // row0: 1*FB[0] + 2*FB[1] = 10*D_1 + 0*D_2
+        // row1: 3*FB[0] + 1*FB[1] = 25*D_1 + 0*D_2
+        // row2: 2*FB[0] - 1*FB[1] = -58*D_1 + 1*D_2  (since 2*8 - 1 = 15 = -58 + 73!)
         let int_rows = vec![
             (vec![(0usize, 1i64), (1, 2)], 10i128, 0i128),
             (vec![(0, 3), (1, 1)], 25, 0),
-            (vec![(0, 2), (1, -1)], 15, 0),
+            (vec![(0, 2), (1, -1)], -58, 1),
         ];
         let mut ops = OpCounter::new();
         let (u, v) = order_free_crt_left_kernel(&int_rows, 2, &mut rng, &mut ops).unwrap();
-        assert_eq!(v, 0);
-        // Check: row0 = (1,2)->10, row1 = (3,1)->25 => (0)=8, (1)=1 => row2 = 2*8 - 1 = 15 => u == 0!
-        assert_eq!(u, 0);
+        assert_ne!(
+            v, 0,
+            "order-free CRT must return non-zero V coefficient for D_2"
+        );
+        assert_eq!(
+            (-u) / v,
+            73,
+            "order-free CRT must recover exact non-zero discrete log d = 73"
+        );
     }
 
     #[test]
@@ -476,5 +578,104 @@ mod tests {
         assert_eq!(r1.total_relations, r2.total_relations);
         assert_eq!(r1.relation_fpm, r2.relation_fpm);
         assert_eq!(r1.lines_tested, r2.lines_tested);
+    }
+
+    #[test]
+    fn test_13_kedlaya_exact_order_and_live_e2e_hecdlp_all_arms() {
+        use crate::kedlaya::select_canonical_kedlaya_rung;
+
+        let rung = select_canonical_kedlaya_rung(41);
+        let mut rng = Rng64::new(0x1317);
+        let mut ops = OpCounter::new();
+        let id = Divisor7::identity(rung.p);
+        for _ in 0..4 {
+            let d = sample_random_divisor(&rung.curve, &mut rng, &mut ops);
+            assert_eq!(
+                d.scalar_mul_u128(rung.jac_order, &rung.curve, &mut ops),
+                id,
+                "Kedlaya #J(C_7)(F_17) = {} must annihilate random divisors",
+                rung.jac_order
+            );
+        }
+        let cof = rung.jac_order / rung.r;
+        let d1 = loop {
+            let cand = sample_random_divisor(&rung.curve, &mut rng, &mut ops).scalar_mul_u128(
+                cof,
+                &rung.curve,
+                &mut ops,
+            );
+            if !cand.is_identity() {
+                break cand;
+            }
+        };
+        let secret_d = 12345u128 % rung.r;
+        let d2 = d1.scalar_mul_u128(secret_d, &rung.curve, &mut ops);
+
+        for method in [
+            PureIcMethod::FrozenR1Quad2LpIc,
+            PureIcMethod::FrozenR1OddPencilSieveIc,
+            PureIcMethod::R2L1SplitEvenPadeSieve,
+            PureIcMethod::R2L2BernsteinRemainder(16),
+            PureIcMethod::R2L3GrayCodeSieve,
+            PureIcMethod::R2L4BoundedDcap(3),
+        ] {
+            let out = solve_pure_ic(method, &rung.curve, &d1, &d2, Some(rung.r), 0x1317);
+            assert!(
+                out.solved && out.witness == Some(secret_d),
+                "{} failed live E2E HECDLP at p={}: {} (cands={}, rels={}, 0lp={}, 1lp={}, 2lp={})",
+                method.name(),
+                rung.p,
+                out.status,
+                out.candidates_tested,
+                out.relations_collected,
+                out.rel_0lp,
+                out.rel_1lp,
+                out.rel_2lp
+            );
+        }
+    }
+
+    #[test]
+    fn test_14_order_free_crt_real_jac_c7_without_group_order() {
+        use crate::kedlaya::select_canonical_kedlaya_rung;
+
+        // Run `R2-L4-OrderFree-CRT` with `r_opt = None` (ZERO group order passed!) on a real
+        // ordinary general genus-7 curve over F_17 and verify `[d_hat] D_1 == D_2`.
+        let rung = select_canonical_kedlaya_rung(17);
+        let mut rng = Rng64::new(0x1417);
+        let mut ops = OpCounter::new();
+        let cof = rung.jac_order / rung.r;
+        let d1 = loop {
+            let cand = sample_random_divisor(&rung.curve, &mut rng, &mut ops).scalar_mul_u128(
+                cof,
+                &rung.curve,
+                &mut ops,
+            );
+            if !cand.is_identity() {
+                break cand;
+            }
+        };
+        let secret_d = 4219u128 % rung.r;
+        let d2 = d1.scalar_mul_u128(secret_d, &rung.curve, &mut ops);
+
+        let out = solve_pure_ic(
+            PureIcMethod::R2L4OrderFreeCrt,
+            &rung.curve,
+            &d1,
+            &d2,
+            None, // ZERO group order!
+            0x1417,
+        );
+        assert!(
+            out.solved,
+            "Order-Free CRT failed on real Jac(C_7)(F_17): status={}, rels={}, cands={}",
+            out.status, out.relations_collected, out.candidates_tested
+        );
+        let d_hat = out.witness.unwrap();
+        assert_eq!(
+            d1.scalar_mul_u128(d_hat, &rung.curve, &mut ops),
+            d2,
+            "Order-Free CRT witness must satisfy [d_hat] D_1 == D_2 on Jac(C_7)(F_17)"
+        );
     }
 }
