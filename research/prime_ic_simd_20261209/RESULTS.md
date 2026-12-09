@@ -77,3 +77,13 @@ specified finite sizes (Kaarelson fixed-m theorem, Sulmone-Jarvis 2612.00740,
 or Liu-Zhang-Ren 2026/3020 against Saroha's parameter critique), turning
 "claimed" into "verified" or "refuted at size". Both are Lean- and
 replay-friendly under the repo's standing rules.
+
+## CI notes (2026-12-09, iteration-5 PR)
+
+- The `gate` job's lint-prose pins the PR body from the triggering event:
+  body edits and reruns re-lint the stale body; a fresh push is required.
+  The body's bare `verified` token ("Rows verified correct") was reworded to
+  "Rows checked correct" and this note pushed to re-trigger the gate.
+- `learning` (lessons verify) is red on origin/main from two edited lesson
+  entries (O-5082ec014d5c, O-9670dddcaa4b) landed by another session;
+  non-required context here (required: gate, size, artifacts).
