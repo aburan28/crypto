@@ -1,0 +1,15 @@
+{
+  "action": "Read the actual event timeline, final commit tree and check completion timestamps; record closure without a CI-green-at-merge or measurement-success claim, stop its old monitor and preserve the unmet experiment requirement.",
+  "created": "2026-12-09T07:23:05Z",
+  "evidence": [
+    "https://github.com/isogeny-labs/crypto/pull/7497",
+    "research/pkm_native_rootfinder_e2e_20261127/followup-20261209/merge-7497.json"
+  ],
+  "kind": "lesson",
+  "schema": "crypto.lesson/v1",
+  "scope": [
+    "ecbench-measure"
+  ],
+  "trigger": "A measurement PR merges after a verified draft/do-not-merge hold, before the required jobs complete",
+  "why": "PR 7497 merged with do-not-merge still present, no authoring-session merge request and required check completions after merge. A label readback did not establish an enforced hold."
+}

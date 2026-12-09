@@ -36,12 +36,24 @@ if readelf -l "$output/isolab-fresh-owner" | grep -q INTERP; then
   exit 2
 fi
 owner_digest=$(sha256sum "$output/isolab-fresh-owner" | cut -d' ' -f1)
+cargo +1.99.1 build --locked --release \
+  --manifest-path taskq/deploy/eks-karpenter/mcp/Cargo.toml \
+  --target x86_64-unknown-linux-musl --bin isolab-ecbench-spec-gate
+install -m755 target/x86_64-unknown-linux-musl/release/isolab-ecbench-spec-gate "$output/isolab-ecbench-spec-gate"
+readelf -h "$output/isolab-ecbench-spec-gate" | grep -q 'Advanced Micro Devices X86-64'
+if readelf -l "$output/isolab-ecbench-spec-gate" | grep -q INTERP; then
+  echo 'The spec gate must be statically linked' >&2
+  exit 2
+fi
+spec_gate_digest=$(sha256sum "$output/isolab-ecbench-spec-gate" | cut -d' ' -f1)
 digest=$(sha256sum "$output/ecbench" | cut -d' ' -f1)
 jq -n --arg owner_digest "$owner_digest" --arg revision "$revision" --arg digest "$digest" \
+  --arg spec_gate_digest "$spec_gate_digest" \
   --arg ghs_contract "$ghs_contract_digest" \
   --arg built "$(date -u +%FT%TZ)" --arg rustc "$(rustc +1.99.1 -Vv)" \
   '{source_repository:"https://github.com/isogeny-labs/crypto",source_revision:$revision,
-    ecbench_sha256:$digest,fresh_owner_sha256:$owner_digest,ghs_v2_measurement_contract_sha256:$ghs_contract,
+    ecbench_sha256:$digest,fresh_owner_sha256:$owner_digest,spec_gate_sha256:$spec_gate_digest,
+    ghs_v2_measurement_contract_sha256:$ghs_contract,
     built_at:$built,architecture:"linux/amd64",
     target:"x86_64-unknown-linux-musl",default_features:false,rustc:$rustc,
     rustflags:"-C target-cpu=x86-64"}' > "$output/build-info.json"
