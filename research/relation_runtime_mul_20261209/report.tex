@@ -1,0 +1,62 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.65in]{geometry}
+\usepackage{fontspec,graphicx,booktabs,amsmath}
+\setmainfont{Latin Modern Roman}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\pagestyle{empty}
+\begin{document}
+{\Large\bfseries Runtime p53 producer: mechanism supported, speed unmeasured}\par
+\textbf{Complete isolated producer comparison; production unchanged.}
+
+The candidate adds a guarded multiplication path for $p=2^{53}-111$ in a complete
+copy of qualified producer source de2965bbe8. Existing M31 code, arbitrary-u64
+fallback, counter charge, constructor obligations and all prior source remain.
+\par\noindent\includegraphics[width=\linewidth]{dispatch.pdf}
+
+For $a,b\le 2^{53}-1$, the product is below $2^{106}$. First fold
+$\operatorname{low}_{53}(x)+111\operatorname{high}_{53}(x)<2^{60}$ fits u64;
+the second is at most $(2^{53}-1)+111^2<2p$. One subtraction suffices.
+Checked stage bounds and differential/boundary/fallback tests guard this standard reduction.
+
+\begin{tabular}{@{}lr@{}}\toprule
+Recorded scoped qualification & Count\\\midrule
+Producer units (93 inherited + 4 new) & 97\\
+Deterministic actual mul/reference comparisons & 3,145,728\\
+Unique retained form/kernel configurations & 108\\
+Actual paired complete constructor calls & 216\\
+Old wire bindings matched to fresh candidate bytes & 360\\
+Complete positive / exact-diagnostic negative replays & 4,680 / 32,760\\\bottomrule
+\end{tabular}
+
+\textbf{Actual linked code.} Both real producer mul functions are present in the
+executed, hash-pinned opt0 probe. The reference p53 path calls through GOT 8e5dc0;
+the ELF relative relocation resolves to 8bd100, the actual \texttt{\_\_umodti3}
+symbol. The candidate's guarded p53 branch bypasses that fallback. Its original
+counter call still precedes dispatch. Function bytes 251/439 are not throughput,
+and imply no speed or cost-model ratio.
+
+\textbf{Preserved scope.} Proof bytes, all constructor diagnostics and all three
+operation counters agree. Every basis/Stats field and frozen native basis agrees
+through all 13 prior checker paths and seven mutations per record. Same six
+seed7 LAST-star systems: $p=2147483647,9007199254740881$, $n=3,4,6$.
+Repeated encodings are not independent instances; no new selection seed.
+
+\textbf{Retained process issues.} Format precheck item order corrected before
+freeze. Offline lock generation drift caught before numerical stages; original
+generated lock retained and exact prior registry blocks restored. Planned rlib
+inspection was unavailable at its path: post-run V3 explicitly inspects the
+already-executed linked image, with no new codegen or rerun. A brief disconnect
+was followed by checking which patch landed. All previous failures remain.
+
+\textbf{Next.} Qualify an explicit production option and complete native/caller
+path against the strongest matched control. Original 15$\times$ is unachieved.
+No comparative clocks while the canonical condition is pending; no repeated question.
+
+{\footnotesize Sources: PLAN/STATIC\_V2/V3, OUTCOME, CONTROL\_PRESERVATION,
+STATIC\_SYMBOLS/BRANCHES, raw disassembly/GOT records, exact locks and guards;
+official HAC14.3.4/Algorithm14.47. CPU0/thread1, opt0, AS2GiB/file128MiB/600s,
+zero new cloud. No production/root/native/caller/optimized/historical/global
+qualification or degree/scalar claim. Complete generated evidence archive with
+literal-byte/mode index. Conductor/checkpoint/S3 waived, authorized Git storage.
+Unsigned producer evidence. [pcc:unverified]}
+\end{document}
