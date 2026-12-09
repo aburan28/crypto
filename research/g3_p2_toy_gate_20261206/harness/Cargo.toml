@@ -4,11 +4,12 @@ version = "0.0.0"
 edition = "2021"
 publish = false
 
-# NOTE: uncompiled in the authoring session (crypto_lib exceeds the session disk
-# allowance). Build on a disk-capable session: `cargo run -p g3-p2-gate -- 11`.
-# The path below is relative to this harness dir; adjust to the repo root.
+# Build on a disk-capable session: `cargo run -p g3-p2-gate -- 11`.
+# The path below is relative to this harness dir (repo root = ../../../).
+# The library crate is named `crypto`; it is bound to the local alias
+# `crypto_lib` via `package` so the `use crypto_lib::...` imports resolve.
 [dependencies]
-crypto_lib = { path = "../../../" }
+crypto_lib = { path = "../../../", package = "crypto" }
 serde_json = "1.0"
 
 [[bin]]
