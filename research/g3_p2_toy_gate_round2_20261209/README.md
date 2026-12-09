@@ -54,7 +54,14 @@ receipt [`../../g3_affine_isogeny_points_20261202/data/verify_p47.json`](../../g
    `K = {class(sigma(U)) : U in V}` (8 elements, Frobenius-stable, isotropic,
    no nonzero rational element). Planted pair `D_2 = [31337]D_1` with
    brute-force recovery (two-point reduction, group side).
-3. Independent `Jac(X)(F_47)` arithmetic — design (refined 2026-12-09):
+3. **[landed `85a1eb91a8`]** Independent `Jac(X)(F_47)` arithmetic via the
+   fully-split-line lattice: fully-split plane forms need no factorisation
+   (Bezout + the local-branch multiplicity machinery decide splitness); 71 of
+   2257 projective lines are fully split; their degree-0 divisor differences
+   generate the principal lattice with SNF diagonal [1^39, 90523] — quotient
+   order EXACTLY #Jac(X)(F_47), the a posteriori completeness check. Planted
+   pair D_2 = [4242]D_1 recovered by brute force through lattice equality.
+   Original design note (superseded by the landed route):
    - Equality of degree-0 divisors `E` (support: rational points + the
      conjugate classes appearing below) via the linear-system criterion
      `E ~ 0` iff `E in L_m := <div(F) - div(G) : F, G degree-m plane forms>`
