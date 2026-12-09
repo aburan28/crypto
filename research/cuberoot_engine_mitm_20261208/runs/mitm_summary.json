@@ -1,0 +1,62 @@
+{
+ "commit": "16ff52d18f186709672dd2c4850a81a0b99eccb5",
+ "cost_unit": "one affine add() call (one field inversion inside it)",
+ "envelope": "B^2 = 9 p^(1/3) curve additions per residual (OPEN_TARGET.md)",
+ "fits": {
+  "baby_giant": {
+   "build_adds_vs_p": 0.2968612397005333,
+   "query_adds_vs_p": 0.7410788224869174,
+   "transient_adds_vs_p": 0.7217446422589809,
+   "transient_ratio_vs_p": 0.3884113089256477
+  },
+  "mitm": {
+   "build_adds_vs_p": 0.43546439248951885,
+   "query_adds_vs_p": 0.5415736254460276,
+   "transient_adds_vs_p": 0.44487644509522867,
+   "transient_ratio_vs_p": 0.11154311176189549
+  }
+ },
+ "k_bits": [
+  16,
+  20,
+  24,
+  28,
+  32
+ ],
+ "negative_control": {
+  "full_scan_bound": 35,
+  "instance": "k=16, factor base truncated to 5 points",
+  "mitm_found": false,
+  "mitm_probes": 35,
+  "note": "the engine must exhaust the table and return None",
+  "target": "a six-sum of the full factor base (not of the truncation)"
+ },
+ "platform": "macOS-27.2-arm64-arm-64bit",
+ "positive_control": {
+  "instance": "k=16, full factor base",
+  "mitm_trials": 8,
+  "mitm_verified": 8,
+  "note": "every residual above is a planted six-sum and must verify"
+ },
+ "projections": {
+  "at_2^128": {
+   "baby_giant_query_adds": 5.047381976464614e+25,
+   "envelope": 62833172924983.93,
+   "mitm_build_adds": 6.502071965800858e+19,
+   "mitm_query_adds": 1.2929940090823176e+19,
+   "mitm_table_entries": 6.248153389162375e+19,
+   "mitm_transient_adds": 7.795065974883176e+19
+  },
+  "model": "closed-form exponent anchored on the largest measured instance: MITM query/build Theta(p^(1/2)), baby-giant query Theta(p^(2/3)); labelled a projection, not a measurement"
+ },
+ "python": "3.12.8",
+ "replay_check": {
+  "build_adds_identical": true,
+  "instance": "k=24",
+  "mitm_bitwise_identical": true,
+  "note": "deterministic plumbing replay, not an independent replication"
+ },
+ "study": "cuberoot-engine-mitm-20261208",
+ "wall_seconds": 65.21,
+ "worktree_dirty": true
+}

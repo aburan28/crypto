@@ -1,0 +1,27 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.7in]{geometry}
+\usepackage{graphicx,booktabs,hyperref}
+\hypersetup{colorlinks=true,urlcolor=blue}
+\begin{document}
+\section*{Compact addition: native finite control and actual120 formula replay}
+\textbf{Observed result: all declared correctness checks passed.} One registered local execution on 8 December 2026, clean published source \texttt{d54d59fb9a}. No numerical rerun. Rust1.100.0 offline release build; byte-identical pinned GP2.17.2 independent replay. All stages exited0, with empty scientific stderr. Compilation diagnostics retained.
+
+\begin{center}\begin{tabular}{lr}\toprule
+Check & Cases passed\\\midrule
+Native small group additions (four full groups)&7396\\
+Independent GP input images / addition replay&172 / 7396\\
+Native and independent norm-preserving wrong-fiber rejections&168\\
+GP-only actual120 formula sums&1089\\
+GP-only actual120 inverse pairs / wrong-fiber rejections&32 / 32\\\bottomrule
+\end{tabular}\end{center}
+\includegraphics[width=\linewidth]{coverage.pdf}
+
+The native control retains full cubic/root/norm point validation, including origin, inverse, tangent and chord branches. Independent GP compares every small sum to explicit short-Weierstrass/Velu coordinates and built-in group arithmetic. Large GP comparison uses65 canonical isogeny images, binding its first32 finite images to the archived actual Rust construction. Norm-preserving invalid fibers remain rejected. The native summary's earlier replay-pending flag is preserved; the later GP certificate records its completion.
+
+Actual large prime degree: \texttt{1329227995784915872903164452570400763} (120 bits). Subgroup \texttt{q=2489023279} remains a32-bit toy instance. This is finite formula qualification. Large native arithmetic, matched120 endpoint timings, conventional target coefficients and independent global End proof review remain open. It does not certify a120-bit conductor ratio or a performance gain.
+
+\textbf{Custody.} Whole source/input/output/binary snapshot:417456 bytes, SHA256\newline
+\texttt{c20eb06976fae9fedef93767343f6515bba9bbc4e54e1fc47bb624efab1b0c97}. All member hashes pass; deterministic archive repack checked. Whole Git custody authorized; no S3 upload claimed. Build180s, native60s, GP120s caps;4GiB virtual memory, GP512MB stack; sequential stages. UTC and launcher wall time are execution receipts, not admitted benchmark measurements.
+
+\textbf{Sources checked.} Frozen protocol and exact degree3/actual120 fixtures; Galbraith--Smith2006 arXiv\href{https://arxiv.org/abs/math/0610073}{math/0610073}, sections2--3, Proposition2.1/Example3.3; MIT2022 Lecture23. Origin normalization is an explicit proof obligation. Dechene2006/033 inaccessible; KB unavailable fallback retained. No novelty claim. [pcc:unverified]
+\end{document}

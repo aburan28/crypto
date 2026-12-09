@@ -337,3 +337,38 @@ fn pm_basis_auto_threshold_and_solve() {
         assert_eq!(x, x0, "{g:?}");
     }
 }
+
+#[test]
+fn ntt_path_agrees_with_the_iterative_generator() {
+    // Large enough that PM-basis's matrix products cross NTT_CUTOFF, so this
+    // exercises the multi-modular NTT path end to end against the independent
+    // iterative generator.
+    let p = (1u64 << 61) - 1;
+    let mut rng = Rng(0x0ff1ce);
+    let a = random_matrix(&mut rng, 1024, 5, 2, p);
+    let base = BwParams {
+        m: 2,
+        n: 2,
+        seed: 5,
+        extra: 8,
+        generator: Generator::Iterative,
+    };
+    let (wi, si) = kernel_vector(&a, p, base).expect("iterative kernel");
+    let (wp, sp) = kernel_vector(
+        &a,
+        p,
+        BwParams {
+            generator: Generator::PmBasis,
+            ..base
+        },
+    )
+    .expect("pm kernel");
+    assert!(
+        si.sequence_length >= 1024,
+        "L={} too small to reach the NTT path",
+        si.sequence_length
+    );
+    assert!(wi.iter().any(|&t| t != 0) && a.mul_vec(&wi, p).iter().all(|&t| t == 0));
+    assert!(wp.iter().any(|&t| t != 0) && a.mul_vec(&wp, p).iter().all(|&t| t == 0));
+    assert_eq!(si.generator_degree, sp.generator_degree);
+}

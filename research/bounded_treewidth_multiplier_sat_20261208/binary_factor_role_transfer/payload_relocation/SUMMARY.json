@@ -1,0 +1,176 @@
+{
+  "schema": "isogeny-labs/btms1-payload-relocation-summary/v1",
+  "recorded_at_utc": "2026-12-08T14:36:36Z",
+  "verdict": "RESOURCE_NEIGHBORHOOD_EXHAUSTED",
+  "custody": {
+    "precall_sha256": "587ec5c9ed79c946511c9c6efdce48e0b1c9246829e46879f7b47d08bd7d67ec",
+    "precall_merge_commit": "7a1d600c155752701070fba0e3aae3c77a9fce99",
+    "source_merge_commit": "dda2d67fcca512ed1b4324761cf5631248edbfa7",
+    "runner_sha256": "9e10a8837aad88ac2e8e6fffa5b92f98473a9b3f17f3d29a77a219e24b987fd9",
+    "runner_bytes": 2543880,
+    "s3_used": false,
+    "s3_verified": false
+  },
+  "calls": {
+    "authorized": 2,
+    "completed": 2,
+    "first_exit": 0,
+    "repeat_exit": 0,
+    "first_elapsed_ns": 99565730178,
+    "repeat_elapsed_ns": 101191854938,
+    "artifacts_byte_identical": true,
+    "stdout_byte_identical": true,
+    "stderr_empty": true
+  },
+  "controls": {
+    "anchors_passed": true,
+    "candidate_anchor_regressions": [
+      "PEAK_LIVE_PAYLOAD_BITS"
+    ],
+    "candidate_screen_matches_full": true,
+    "tiny_screen_matches_full": true,
+    "malformed_order_rejected": true,
+    "mutated_final_count": "32",
+    "expected_tiny_final_count": "16",
+    "exact_factor_mutation_detected": true
+  },
+  "neighborhood": {
+    "raw_moves": 28056,
+    "unique_moves": 27889,
+    "relocation_stream_sha256": "5585ec5940164af330f71964d9ebbfbe4cec0c66e8689b4c75844229f18ec6e2",
+    "width_histogram": [
+      {
+        "width": 12,
+        "orders": 23558
+      },
+      {
+        "width": 13,
+        "orders": 2375
+      },
+      {
+        "width": 14,
+        "orders": 1377
+      },
+      {
+        "width": 15,
+        "orders": 432
+      },
+      {
+        "width": 16,
+        "orders": 1
+      },
+      {
+        "width": 17,
+        "orders": 1
+      },
+      {
+        "width": 18,
+        "orders": 145
+      }
+    ],
+    "structurally_eligible_orders": 22551,
+    "resource_stream_sha256": "0a22cda147e78d83819566a02173a79fc2e199dd3788cfeddd08f5bd4c45784d",
+    "nonrank_survivors": 0,
+    "rank_records": 0,
+    "qualified_orders": 0
+  },
+  "resource_gate": {
+    "payload_pass_count": 0,
+    "entry_pass_count": 21818,
+    "addition_pass_count": 22551,
+    "multiplication_pass_count": 22549,
+    "coefficient_bits_pass_count": 22551,
+    "regression_sets": [
+      {
+        "regressions": [
+          "PEAK_LIVE_PAYLOAD_BITS"
+        ],
+        "orders": 21816
+      },
+      {
+        "regressions": [
+          "PEAK_LIVE_TABLE_ENTRIES",
+          "PEAK_LIVE_PAYLOAD_BITS"
+        ],
+        "orders": 733
+      },
+      {
+        "regressions": [
+          "SCALAR_MULTIPLICATIONS",
+          "PEAK_LIVE_PAYLOAD_BITS"
+        ],
+        "orders": 2
+      }
+    ],
+    "eligible_ranges": {
+      "exact_table_operations": {
+        "minimum": 56904,
+        "maximum": 72528
+      },
+      "peak_live_payload_bits": {
+        "minimum": 5823,
+        "maximum": 7103
+      },
+      "peak_live_table_entries": {
+        "minimum": 6263,
+        "maximum": 7175
+      },
+      "maximum_coefficient_bits": {
+        "minimum": 9,
+        "maximum": 9
+      }
+    }
+  },
+  "closest_payload": {
+    "tied_orders": 13,
+    "selected_tie_break_from": 153,
+    "selected_tie_break_to": 155,
+    "moved_edge": 121,
+    "order_sha256": "8a65f6410824f51e1f19c361b89b8dcb0ccab3d3d9610f5422c390c30f9ff69f",
+    "width": 12,
+    "exact_table_operations": 57640,
+    "final_count": "256",
+    "scalar_additions": 56684,
+    "scalar_multiplications": 91618,
+    "maximum_coefficient_bits": 9,
+    "peak_live_table_entries": 6343,
+    "peak_live_payload_bits": 5823,
+    "payload_ceiling": 4680,
+    "payload_excess_bits": 1143,
+    "payload_excess_percent": 24.423076923076923,
+    "payload_reduction_from_anchor_bits": 320,
+    "payload_reduction_from_anchor_percent": 5.209181181832981,
+    "regressions": [
+      "PEAK_LIVE_PAYLOAD_BITS"
+    ]
+  },
+  "best_structural": {
+    "from": 48,
+    "to": 136,
+    "order_sha256": "e073d545589554ba2bac553c183727c3f9ed07a4f679ea0f5b70f71b290901e7",
+    "width": 12,
+    "exact_table_operations": 56904,
+    "baseline_exact_table_operations": 72542,
+    "saving": 15638,
+    "saving_percent": 21.557166882633506,
+    "peak_live_payload_bits": 6143,
+    "regressions": [
+      "PEAK_LIVE_PAYLOAD_BITS"
+    ]
+  },
+  "artifacts": {
+    "report_sha256": "835be5c6c4a62c9431ede2b40ccf5f999b938e3fcc1eef99ccc9298cb786afc6",
+    "stdout_sha256": "61488d90fc5b2944a18d9863d90b03e1207040663b187cdaa2cfea6ff05960b6",
+    "baseline_candidate_sha256": "94cddcd879b338e8a44b155a0b35e622ed188792fc69fca7a619b44104f96b80",
+    "candidate_sha256": "337e4976d58ff6eb7853984c7b6a3942c29f1293624f90ef36e6e18897b1b34d",
+    "mutation_sha256": "c75e8fddd63b6e46e8d08fe7da7c548b45ad8ef341d4e7a108bef32ce630682d",
+    "empty_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "claim_boundary": {
+    "single_relocation_neighborhood_exhausted": true,
+    "all_elimination_orders_exhausted": false,
+    "width_five_opened": false,
+    "family_claim": false,
+    "complete_index_calculus_claim": false
+  }
+}

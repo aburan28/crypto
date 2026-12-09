@@ -1,0 +1,50 @@
+== runs/t0000/prof.jsonl: 587 residuals
+  nagao total priced: 425,311,298,882
+  replay priced:      259,299,408,644  (0.610 of nagao)
+  lin priced:         161,751,954,866  (0.380)
+  post priced:        1,249,449,630  (0.003)
+  residuals with a replay: 586/587
+  statuses: {'linear': 587}
+  replay tally primitives (counts):
+    field_mul: 182,404,175
+    field_add: 182,347,981
+    word_op: 154,894,526
+    hash_probe: 27,625,425
+    field_inv: 84,142
+    field_sqr: 0
+    field_sqrt: 0
+    legendre: 0
+    modr_add: 0
+    modr_inv: 0
+    modr_mul: 0
+    rng_words: 0
+  replay kind split (counts): mul+add 364,752,156 | word 154,894,526 | probe 27,625,425
+    mul+add share: 0.666  word share: 0.283
+  replay priced split (b=10): field_mul 224.4e9 (0.865)  field_add 23.7e9 (0.091)  word_op 9.9e9 (0.038)  hash_probe 1.1e9 (0.004)  field_inv 0.2e9 (0.001)
+    reduction (mul+add) share of replay: 0.957  symbolic/build (word) share: 0.038
+  per-residual replay share: min 0.595 (t319)  max 0.819 (t392)  mean 0.610
+== runs/t0101/prof.jsonl: 430 residuals
+  nagao total priced: 310,584,627,574
+  replay priced:      188,661,028,604  (0.607 of nagao)
+  lin priced:         118,525,081,520  (0.382)
+  post priced:        928,118,564  (0.003)
+  residuals with a replay: 429/430
+  statuses: {'linear': 430}
+  replay tally primitives (counts):
+    field_mul: 132,691,618
+    field_add: 132,650,464
+    word_op: 113,113,871
+    hash_probe: 20,167,035
+    field_inv: 61,465
+    field_sqr: 0
+    field_sqrt: 0
+    legendre: 0
+    modr_add: 0
+    modr_inv: 0
+    modr_mul: 0
+    rng_words: 0
+  replay kind split (counts): mul+add 265,342,082 | word 113,113,871 | probe 20,167,035
+    mul+add share: 0.666  word share: 0.284
+  replay priced split (b=10): field_mul 163.2e9 (0.865)  field_add 17.2e9 (0.091)  word_op 7.2e9 (0.038)  hash_probe 0.8e9 (0.004)  field_inv 0.2e9 (0.001)
+    reduction (mul+add) share of replay: 0.957  symbolic/build (word) share: 0.038
+  per-residual replay share: min 0.594 (t349)  max 0.802 (t339)  mean 0.609

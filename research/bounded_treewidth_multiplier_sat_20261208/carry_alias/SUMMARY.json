@@ -1,0 +1,80 @@
+{
+  "schema": "isogeny-labs/btms1-carry-alias-summary/v1",
+  "completed_utc": "2026-12-08T09:02:29Z",
+  "status": "WIDTH_TWO_ONLY_STOP",
+  "producer_evidence": true,
+  "pcc_verdict": "unverified",
+  "source_commit": "233393322704be9a7507978696cda2c711e4c6d2",
+  "precall_sha256": "2ef123bcbabade5cf6f032e61b20d55ea08f38ab312322b8f3ae958588a872e4",
+  "runner_sha256": "5abc12c7a3d81a9c75a8d68b9f4e799a1441026a4fb1b652eb55b2f5f62f9ec9",
+  "legacy_replay_runner_sha256": "9ff6999764da87fb50b5e6fff55887a67f7b90eb435fe6c34ea01801d34c7c16",
+  "width_two": {
+    "role": "positive-control",
+    "report_sha256": "13ed5737954a0917757157b5d8890250a1df137e869c330e457bf50b490d228a",
+    "assignments": 16,
+    "nonconstant_aliases": 1,
+    "alias_original_slot": 7,
+    "alias_replacement_slot": 5,
+    "baseline": {
+      "strict_width": 4,
+      "strict_table_operations_exact": "558",
+      "strict_edges": 32,
+      "live_nonconstant_gates": 8
+    },
+    "aliased": {
+      "candidate_sha256": "e5f7130f1d8c394610294f41a7dacab3549713cb385e2139106bf433ae1e4377",
+      "strict_width": 4,
+      "strict_table_operations_exact": "500",
+      "strict_edges": 30,
+      "live_nonconstant_gates": 7
+    },
+    "positive_control_passed": true
+  },
+  "width_three": {
+    "role": "recurrence-training",
+    "report_sha256": "3e15f88fd88d61bf13f729fa6f33ed79b51f7f30fa3c61f9e6a5c987d1e1be5d",
+    "assignments": 64,
+    "nonconstant_aliases": 0,
+    "baseline": {
+      "strict_width": 8,
+      "strict_lower_bound": 6,
+      "strict_table_operations_exact": "6482",
+      "strict_edges": 87,
+      "strict_maximum_degree": 4,
+      "live_nonconstant_gates": 21,
+      "canonical_sha256": "ba309879e084aa046693ffa779b8cdbecdb191c80ebcff230c0a703720def370"
+    },
+    "aliased": {
+      "candidate_sha256": "b167a9eaa630fa7ee9184d9a27aeae16e92528f4e352af10834f140a2815b204",
+      "strict_width": 8,
+      "strict_lower_bound": 6,
+      "strict_table_operations_exact": "6482",
+      "strict_edges": 87,
+      "strict_maximum_degree": 4,
+      "live_nonconstant_gates": 21,
+      "canonical_sha256": "ba309879e084aa046693ffa779b8cdbecdb191c80ebcff230c0a703720def370"
+    },
+    "score": "EQUAL",
+    "recurrence_gate_passed": false
+  },
+  "controls": {
+    "semantic_equivalence_passed": 2,
+    "multiplication_replay_passed": 2,
+    "byte_identical_repeat_commands": 2,
+    "legacy_runner_replays_passed": 2,
+    "nonempty_stderr_files": 0,
+    "solver_calls": 0,
+    "proof_checker_calls": 0
+  },
+  "holdout": {
+    "width_four_opened": false,
+    "width_five_opened": false,
+    "reason": "width three completed with zero nonconstant aliases"
+  },
+  "decision": {
+    "seven_gate_alias_recurs": false,
+    "width_two_operation_lead_promoted_to_family": false,
+    "verdict": "WIDTH_TWO_ONLY_STOP"
+  },
+  "scope_boundary": "the exact alias lane is exhausted at width three; no family, scaling, index-calculus or complete-cost claim"
+}

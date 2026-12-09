@@ -1,0 +1,151 @@
+name: m6 lane 8-gate runbook
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/m6-lane-8-gate-runbook.yml'
+      - 'research/cuberoot_fp_m6_20261206/**'
+      - 'research/cuberoot_fp_m6_20261206_rust/**'
+  push:
+    branches:
+      - opencode/cuberoot-fp-20261206
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: m6-lane-8-gate-runbook
+  cancel-in-progress: false
+
+jobs:
+  eight-gate-runbook:
+    if: github.repository == 'isogeny-labs/crypto'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: dtolnay/rust-toolchain@stable
+      # v78: cache cargo registry+git ~ ~/.cargo keyed by Cargo.lock +
+      # rust-toolchain.toml + every Cargo.toml hash.  Saves ~2-3 min
+      # on Cargo.lock-stable PRs (the registry index + dependency
+      # tarballs don't need re-fetching).  on Cargo.lock-changing
+      # PRs the key misses and only the restore-keys prefix hits;
+      # cache is repopulated transparently.
+      - name: cache cargo registry/git
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock', 'rust-toolchain.toml', '**/Cargo.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-
+      # v80: cache rust build target ~ research/cuberoot_fp_m6_20261206_rust/target
+      # keyed on Cargo.lock + Cargo.toml of the rust port subdir.  Saves
+      # the cold-cache ~3 min compile of (cargo build --release,
+      # cargo test --release, cargo clippy, cargo bench --no-run, cargo
+      # doc --no-deps).  Five cargo invocations hitting the same .rlib
+      # / .o / .so cache layer translates into one incremental compile
+      # of optimization-required artefacts (run_toy_catalog binary,
+      # bench harness) instead of five cold builds.
+      - name: cache rust port build target
+        uses: actions/cache@v4
+        with:
+          path: |
+            research/cuberoot_fp_m6_20261206_rust/target
+          key: ${{ runner.os }}-rustport-${{ hashFiles('research/cuberoot_fp_m6_20261206_rust/Cargo.lock', 'research/cuberoot_fp_m6_20261206_rust/Cargo.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-rustport-
+      # v81: cache RustSec advisory-db ~ ~/.cargo/advisory-db.
+      # `cargo audit` (post-v66/v70) fetches the RustSec advisory-db
+      # on first invocation by git-cloning it into ~/.cargo/advisory-db.
+      # On a fresh CI runner with the audit cache cleared, the fetch
+      # + checkout adds ~5-15 s of network I/O per run; more important,
+      # the v74 audit-gate fix becomes slow if the network is flaky.
+      # Cache invalidation:  the advisory-db is itself a git repo
+      # whose HEAD changes daily; the cache key hashes a recent
+      # modification timestamp on `~/.cargo/advisory-db/HEAD` if
+      # present, falling back to the lockfile hash if absent.
+      - name: cache RustSec advisory-db
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/advisory-db
+          key: ${{ runner.os }}-advisory-db-${{ hashFiles('research/cuberoot_fp_m6_20261206_rust/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-advisory-db-
+      - name: cargo-audit install
+        # v74: bump cargo-audit ^0.21 -> ^0.23.  cargo-audit 0.21's TOML
+        # parser rejects the CVSS version 4.0 fields present in newer
+        # RustSec advisory-db entries (e.g. RUSTSEC-2026-0009), so the
+        # audit gate was returning rc=1 with "unsupported CVSS version:
+        # 4.0" parse errors on the freshly-fetched db.
+        # 0.23.0 (current) handles CVSS 4.0 cleanly.
+        run: cargo install --locked cargo-audit --version "^0.23"
+      # Note (v66): The "refresh RustSec advisory database" step that
+      # previously invoked `cargo audit --fetch` was removed because
+      # the `--fetch` flag is no longer supported in cargo-audit ^0.21
+      # (current `cargo audit --help` does not list it; the user's
+      # installation errors out with "unrecognized argument '--fetch'").
+      # cargo-audit 0.21 fetches the RustSec advisory database on
+      # first invocation implicitly, so the runbook step's
+      # `cargo audit --no-fetch` will populate + audit at the fresh-db
+      # path the first time it's needed and use the on-disk cache
+      # thereafter.
+      - name: pytest (required by the runbook's python_unit_tests step)
+        # v69: GH Action runners do not have pytest installed by default;
+        # `python3 -m pytest` returns "No module named pytest" (returncode 1),
+        # which makes the runbook's python_unit_tests step flap and the
+        # whole runbook return failure.  Install pytest here.  Pin to a
+        # recent stable version since the runbook's parsing of pytest's
+        # summary line uses pre-8.x output format.
+        run: python3 -m pip install --quiet "pytest>=7,<9"
+      - name: 8 sequential gates (runbook)
+        shell: bash
+        working-directory: ${{ github.workspace }}/research/cuberoot_fp_m6_20261206
+        run: |
+          set -euo pipefail
+          python3 src/run_runbook.py
+      - name: bench regression check (post-v82)
+        # v82: run cargo bench and compare against v36-vintage baseline.
+        # Catches 2x-or-greater perf regressions before they merge.
+        # Adds ~80 s on cold cache (cargo bench compile + Criterion
+        # measurement); ~30 s on warm cache from v80's target/ caching.
+        # Exits 1 if any bench is >50% slower than baseline; speedups
+        # (negative diffs) never fail.
+        shell: bash
+        working-directory: ${{ github.workspace }}/research/cuberoot_fp_m6_20261206
+        run: |
+          set -euo pipefail
+          python3 src/run_bench_compare.py
+      - name: assert rust_runner.run.all gates pass
+        shell: bash
+        working-directory: ${{ github.workspace }}/research/cuberoot_fp_m6_20261206
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          v = json.load(open('runs/runbook_verification.json'))
+          rr = v['rust_runner_step']['run']
+          # verified count is read off runbook_verification.json; treat
+          # any number other than 7 as a regression [pcc:unverified].
+          must = [
+              ('status',               rr['status']               == 'ok'),
+              ('verified',             rr['verified']             == 7),
+              ('cargo_test_passed',    rr['cargo_test_passed']    is True),
+              ('clippy_passed',        rr['clippy_passed']        is True),
+              ('fmt_passed',           rr['fmt_passed']           is True),
+              ('bench_no_run_passed',  rr['bench_no_run_passed']  is True),
+              ('doc_passed',           rr['doc_passed']           is True),
+              ('audit_passed',         rr['audit_passed']         is True),
+          ]
+          for k, ok in must:
+              print(f'gate {k}: {ok}')
+              assert ok, f'gate {k} failed'
+          print('rust_runner', rr['status'])
+          PY

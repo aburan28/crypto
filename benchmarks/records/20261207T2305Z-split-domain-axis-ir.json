@@ -1,0 +1,350 @@
+{
+  "branch": "codex/split-domain-axis-20261207",
+  "closed_utc": "2026-12-07T23:07:43+00:00",
+  "commands": [
+    {
+      "argv": [
+        "env",
+        "RAYON_NUM_THREADS=1",
+        "/home/adamburan/runs/summation-groebner-20261207/rust-loop/axis-bench",
+        "--verify-only",
+        "research/summation_split_axis_20261207/fixtures.tsv"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-12-07T23:05:29+00:00",
+      "wall_s": 0.003
+    },
+    {
+      "argv": [
+        "env",
+        "RAYON_NUM_THREADS=1",
+        "VALGRIND_LIB=/home/adamburan/runs/summation-groebner-20261207/rust-loop/valgrind-local/usr/libexec/valgrind",
+        "/home/adamburan/runs/summation-groebner-20261207/rust-loop/valgrind-local/usr/bin/valgrind",
+        "--tool=callgrind",
+        "--collect-atstart=no",
+        "--toggle-collect=*baseline::basis",
+        "--callgrind-out-file=research/summation_split_axis_20261207/reports/run-20261207T2305Z/baseline.callgrind",
+        "/home/adamburan/runs/summation-groebner-20261207/rust-loop/axis-bench",
+        "9",
+        "research/summation_split_axis_20261207/fixtures.tsv"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-12-07T23:05:29+00:00",
+      "wall_s": 0.458
+    },
+    {
+      "argv": [
+        "env",
+        "RAYON_NUM_THREADS=1",
+        "VALGRIND_LIB=/home/adamburan/runs/summation-groebner-20261207/rust-loop/valgrind-local/usr/libexec/valgrind",
+        "/home/adamburan/runs/summation-groebner-20261207/rust-loop/valgrind-local/usr/bin/valgrind",
+        "--tool=callgrind",
+        "--collect-atstart=no",
+        "--toggle-collect=*axis_reorder::basis",
+        "--callgrind-out-file=research/summation_split_axis_20261207/reports/run-20261207T2305Z/candidate.callgrind",
+        "/home/adamburan/runs/summation-groebner-20261207/rust-loop/axis-bench",
+        "9",
+        "research/summation_split_axis_20261207/fixtures.tsv"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-12-07T23:05:30+00:00",
+      "wall_s": 0.453
+    },
+    {
+      "argv": [
+        "env",
+        "RAYON_NUM_THREADS=1",
+        "VALGRIND_LIB=/home/adamburan/runs/summation-groebner-20261207/rust-loop/valgrind-local/usr/libexec/valgrind",
+        "/home/adamburan/runs/summation-groebner-20261207/rust-loop/valgrind-local/usr/bin/valgrind",
+        "--tool=callgrind",
+        "--collect-atstart=no",
+        "--toggle-collect=*baseline::basis",
+        "--callgrind-out-file=research/summation_split_axis_20261207/reports/run-20261207T2305Z/baseline-aa.callgrind",
+        "/home/adamburan/runs/summation-groebner-20261207/rust-loop/axis-bench",
+        "9",
+        "research/summation_split_axis_20261207/fixtures.tsv"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-12-07T23:05:31+00:00",
+      "wall_s": 0.455
+    },
+    {
+      "argv": [
+        "/tmp/summation-axis-ir-verify",
+        "research/summation_split_axis_20261207/reports/run-20261207T2305Z",
+        "research/summation_split_axis_20261207/fixtures.tsv"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-12-07T23:05:48+00:00",
+      "wall_s": 0.002
+    },
+    {
+      "argv": [
+        "/home/adamburan/runs/summation-groebner-20261207/rust-loop/algebraic-check/check-final-v2",
+        "research/summation_split_axis_20261207/fixtures.tsv",
+        "research/summation_split_axis_20261207/reports/run-20261207T2305Z/verify.csv"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-12-07T23:06:01+00:00",
+      "wall_s": 0.021
+    }
+  ],
+  "commit": "9d0a697b899b6177b6e64d04562809b838e62724",
+  "commit_dirty": false,
+  "created_utc": "2026-12-07T23:05:18+00:00",
+  "curve_uid": null,
+  "entries": [
+    "benchmarks/20261207-split-domain-axis-ir"
+  ],
+  "host": {
+    "cpu": "AMD Ryzen Threadripper PRO 9975WX 32-Cores",
+    "cpus_online": 64,
+    "hostname": "wrx90",
+    "isolation": "instruction-only-contended",
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43"
+  },
+  "id": "20261207T2305Z-split-domain-axis-ir",
+  "metrics": [
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 20,
+      "name": "baseline_ir",
+      "note": "Function-inclusive Callgrind Ir on 20 frozen S4 systems; 11 calls per system, repeated calls not independent.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ir",
+      "value": 76207508.0
+    },
+    {
+      "baseline": 76207508.0,
+      "better": "lower",
+      "n": 20,
+      "name": "candidate_ir",
+      "note": "Same systems and 220 calls; clock fields are invalid due to host contention.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ir",
+      "value": 69416834.0
+    },
+    {
+      "baseline": 76207508.0,
+      "better": "lower",
+      "n": 20,
+      "name": "baseline_aa_ir",
+      "note": "Repeated baseline on the same binary and inputs; not independent inputs.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ir",
+      "value": 76207508.0
+    },
+    {
+      "baseline": null,
+      "better": "higher",
+      "n": 20,
+      "name": "baseline_over_candidate_ir",
+      "note": "Aggregate baseline Ir divided by candidate Ir; not wall time or an end-to-end solve.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ratio",
+      "value": 1.097825
+    }
+  ],
+  "problem": "kernel:split-domain-s4-axis-ir",
+  "raw": [
+    {
+      "bytes": 22720,
+      "path": "research/summation_split_axis_20261207/reports/run-20261207T2305Z/baseline.callgrind",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/2a/2a98a9701bfc371fc08ce1c72dffbd4f0c8a843d97c5076b941acd30316ec7b4",
+      "sha256": "2a98a9701bfc371fc08ce1c72dffbd4f0c8a843d97c5076b941acd30316ec7b4",
+      "uploaded": false
+    },
+    {
+      "bytes": 47341,
+      "path": "research/summation_split_axis_20261207/reports/run-20261207T2305Z/baseline.csv",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/d6/d6038037211e03ef824ce9e9b6a449bd1bd65fc6d81271c5a23e74cc0773931a",
+      "sha256": "d6038037211e03ef824ce9e9b6a449bd1bd65fc6d81271c5a23e74cc0773931a",
+      "uploaded": false
+    },
+    {
+      "bytes": 638,
+      "path": "research/summation_split_axis_20261207/reports/run-20261207T2305Z/baseline.log",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/96/962ec825840e7aa98df8a23f0f94d38993d118de30c354e6c2d03eec981144ba",
+      "sha256": "962ec825840e7aa98df8a23f0f94d38993d118de30c354e6c2d03eec981144ba",
+      "uploaded": false
+    },
+    {
+      "bytes": 22468,
+      "path": "research/summation_split_axis_20261207/reports/run-20261207T2305Z/candidate.callgrind",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/bd/bddb116593c202fe058535193f3ab9286b4ca12b2672a37dce0add449a7ed644",
+      "sha256": "bddb116593c202fe058535193f3ab9286b4ca12b2672a37dce0add449a7ed644",
+      "uploaded": false
+    },
+    {
+      "bytes": 47347,
+      "path": "research/summation_split_axis_20261207/reports/run-20261207T2305Z/candidate.csv",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/99/99187de1b61ef00ee1a877e22ab3e57ff4b8cca3cd86e3c27c064abf52521af5",
+      "sha256": "99187de1b61ef00ee1a877e22ab3e57ff4b8cca3cd86e3c27c064abf52521af5",
+      "uploaded": false
+    },
+    {
+      "bytes": 638,
+      "path": "research/summation_split_axis_20261207/reports/run-20261207T2305Z/candidate.log",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/f7/f7470c49f81629bdf8e66542fb03742275df375ecd86da273f5c6b98dd71e29a",
+      "sha256": "f7470c49f81629bdf8e66542fb03742275df375ecd86da273f5c6b98dd71e29a",
+      "uploaded": false
+    },
+    {
+      "bytes": 22720,
+      "path": "research/summation_split_axis_20261207/reports/run-20261207T2305Z/baseline-aa.callgrind",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/78/78cc4d0f00211ad0a1cceae957f56e7a9c29f0058fcd8f5d15dfe43811f7e651",
+      "sha256": "78cc4d0f00211ad0a1cceae957f56e7a9c29f0058fcd8f5d15dfe43811f7e651",
+      "uploaded": false
+    },
+    {
+      "bytes": 47336,
+      "path": "research/summation_split_axis_20261207/reports/run-20261207T2305Z/baseline-aa.csv",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/7c/7c045492700d9718f7fba6c9366a2c88a9f858ceb60f3034a3e958814bec1369",
+      "sha256": "7c045492700d9718f7fba6c9366a2c88a9f858ceb60f3034a3e958814bec1369",
+      "uploaded": false
+    },
+    {
+      "bytes": 638,
+      "path": "research/summation_split_axis_20261207/reports/run-20261207T2305Z/baseline-aa.log",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/d6/d6e4a01dac20576174568f558f0554d660d0096764c56f74972c11aa479f3f46",
+      "sha256": "d6e4a01dac20576174568f558f0554d660d0096764c56f74972c11aa479f3f46",
+      "uploaded": false
+    },
+    {
+      "bytes": 2156,
+      "path": "research/summation_split_axis_20261207/reports/run-20261207T2305Z/verify.csv",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/db/dbcb7f43adf6252045f0766ce20dc97e4f3f6395ec1061278fbdfbbeb1fa885e",
+      "sha256": "dbcb7f43adf6252045f0766ce20dc97e4f3f6395ec1061278fbdfbbeb1fa885e",
+      "uploaded": false
+    },
+    {
+      "bytes": 80,
+      "path": "research/summation_split_axis_20261207/reports/run-20261207T2305Z/verify.log",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/3d/3dedb063c0172bca296ec9e43c78b7b168a1d7389ea076338305ef6d0997c5db",
+      "sha256": "3dedb063c0172bca296ec9e43c78b7b168a1d7389ea076338305ef6d0997c5db",
+      "uploaded": false
+    },
+    {
+      "bytes": 4605,
+      "path": "research/summation_split_axis_20261207/reports/run-20261207T2305Z/host.txt",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/13/1366172e2da6febb841bf8dd597784e22ebcb3d18704d03fabe6aaf19b7545b8",
+      "sha256": "1366172e2da6febb841bf8dd597784e22ebcb3d18704d03fabe6aaf19b7545b8",
+      "uploaded": false
+    },
+    {
+      "bytes": 4863,
+      "path": "research/summation_split_axis_20261207/reports/run-20261207T2305Z/verify.rs",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/c0/c0bbbb6567a032ebfdd4603c768c73b0a4928515c07d3adc09ecb96f3f461c19",
+      "sha256": "c0bbbb6567a032ebfdd4603c768c73b0a4928515c07d3adc09ecb96f3f461c19",
+      "uploaded": false
+    },
+    {
+      "bytes": 264,
+      "path": "research/summation_split_axis_20261207/reports/run-20261207T2305Z/summary.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/5f/5f423e51094f6923fe6635a3b123bdcc8185e7e1408602b663ad309a79139b68",
+      "sha256": "5f423e51094f6923fe6635a3b123bdcc8185e7e1408602b663ad309a79139b68",
+      "uploaded": false
+    },
+    {
+      "bytes": 962,
+      "path": "research/summation_split_axis_20261207/reports/run-20261207T2305Z/algebraic.csv",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/d9/d917444f8f941453fd18827e4b7c7dca7b62724472f984ecb49cfa038024277d",
+      "sha256": "d917444f8f941453fd18827e4b7c7dca7b62724472f984ecb49cfa038024277d",
+      "uploaded": false
+    },
+    {
+      "bytes": 190,
+      "path": "research/summation_split_axis_20261207/reports/run-20261207T2305Z/mutation.log",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/02/02e6e035e602227fcd05f14cbfc62a90c4a8b97c3ede306207908cbbab8ee21a",
+      "sha256": "02e6e035e602227fcd05f14cbfc62a90c4a8b97c3ede306207908cbbab8ee21a",
+      "uploaded": false
+    },
+    {
+      "bytes": 740,
+      "path": "research/summation_split_axis_20261207/manifest.rs",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/fe/fee044c002ed7d082c77e9275fdb02b8596312f970951d57af11514c49186e37",
+      "sha256": "fee044c002ed7d082c77e9275fdb02b8596312f970951d57af11514c49186e37",
+      "uploaded": false
+    },
+    {
+      "bytes": 1915,
+      "path": "research/summation_split_axis_20261207/seeds.tsv",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/26/261416e99e0aab7dbc1c5e77912607082f3330bd84bf9bb532a7871474f7fbc2",
+      "sha256": "261416e99e0aab7dbc1c5e77912607082f3330bd84bf9bb532a7871474f7fbc2",
+      "uploaded": false
+    },
+    {
+      "bytes": 6879,
+      "path": "research/summation_split_axis_20261207/generate.rs",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/91/915f38dab242d1ad3bd0aad32ec9fb144298051505df271c41f15628e815a884",
+      "sha256": "915f38dab242d1ad3bd0aad32ec9fb144298051505df271c41f15628e815a884",
+      "uploaded": false
+    },
+    {
+      "bytes": 37009,
+      "path": "research/summation_split_axis_20261207/fixtures.tsv",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/f5/f524523846a82d694c4f9b743924353fc869b8fc48f9531eb4a198f4e13c48ff",
+      "sha256": "f524523846a82d694c4f9b743924353fc869b8fc48f9531eb4a198f4e13c48ff",
+      "uploaded": false
+    },
+    {
+      "bytes": 13536,
+      "path": "research/summation_split_axis_20261207/baseline.rs",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/43/4330151c1626eec5170485e559bf5a3e83d9226b98da1f7dda5b2647aced22d1",
+      "sha256": "4330151c1626eec5170485e559bf5a3e83d9226b98da1f7dda5b2647aced22d1",
+      "uploaded": false
+    },
+    {
+      "bytes": 13943,
+      "path": "research/summation_split_axis_20261207/axis_reorder.rs",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/0f/0ff4fe28f7ecb2fcfad1496edcc0ee32ef53a9fb243bc1ee08cd0a851f58959c",
+      "sha256": "0ff4fe28f7ecb2fcfad1496edcc0ee32ef53a9fb243bc1ee08cd0a851f58959c",
+      "uploaded": false
+    },
+    {
+      "bytes": 5472,
+      "path": "examples/split_domain_axis_bench.rs",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/1d/1dedef8f0a9b853c1b19ce511b86b8597a092c193feb1fcfb9ee2aca7ad77869",
+      "sha256": "1dedef8f0a9b853c1b19ce511b86b8597a092c193feb1fcfb9ee2aca7ad77869",
+      "uploaded": false
+    },
+    {
+      "bytes": 10562,
+      "path": "examples/split_domain_algebraic_check.rs",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/55/55c5691f457dc5592b2efa642ea0bb5869215a66f2a7a1befc3db1394730cbb6",
+      "sha256": "55c5691f457dc5592b2efa642ea0bb5869215a66f2a7a1befc3db1394730cbb6",
+      "uploaded": false
+    }
+  ],
+  "repo": "crypto",
+  "reports": {
+    "pdf": "research/summation_split_axis_20261207/reports/run-20261207T2305Z/report.pdf",
+    "png": [
+      "research/summation_split_axis_20261207/reports/run-20261207T2305Z/chart.png"
+    ],
+    "svg": [
+      "research/summation_split_axis_20261207/reports/run-20261207T2305Z/chart.svg"
+    ]
+  },
+  "schema": "bench.record/v1",
+  "session": null,
+  "slug": "split-domain-axis-ir",
+  "status": "measured",
+  "summary": "Unreviewed Rust tensor loop-order instruction screen with matched bases; no wall-time conclusion.",
+  "validation": null
+}

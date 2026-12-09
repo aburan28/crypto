@@ -191,8 +191,8 @@ fn main() {
         t.bits(),
         2 * p.sqrt().bits()
     );
-    check(&t > &BigUint::zero() && &t < &(p.sqrt() * 2u32 + 1u32), "Frobenius trace is in the Hasse interval");
-    check(&(t.to_string()) == ANCHOR_T, "t matches the audited value");
+    check(t > BigUint::zero() && t < p.sqrt() * 2u32 + 1u32, "Frobenius trace is in the Hasse interval");
+    check(t.to_string() == ANCHOR_T, "t matches the audited value");
     check((&n % 3u32) == BigUint::one(), "n = 1 mod 3 (no rational 3-torsion)");
     check((&n % 2u32) == BigUint::one(), "n is odd (no rational 2-torsion)");
 
@@ -271,7 +271,7 @@ fn main() {
         "cofactor after trial division to 1e6: {} bits, perfect square = {cof_is_square}",
         cof.bits()
     );
-    let squarefree_le_1e6 = &s_odd <= &BigUint::from(LIM) && cof_is_square;
+    let squarefree_le_1e6 = s_odd <= BigUint::from(LIM) && cof_is_square;
     check(!squarefree_le_1e6, "squarefree part of 4p - t^2 exceeds 1e6 (exhaustive)");
     let bound_deg = min_degree(-(LIM as i64));
     println!("min_degree(-1e6) = {bound_deg}; so every non-scalar endomorphism has degree > {bound_deg}");

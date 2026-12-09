@@ -1,0 +1,121 @@
+{
+  "schema": "btms1-binary-factor-role-transfer-precall-v1",
+  "created_utc": "2026-12-08T12:41:36Z",
+  "status": "W4_BOUND_BEFORE_CALL",
+  "pcc_verdict": "[pcc:unverified]",
+  "protocol": {
+    "path": "research/bounded_treewidth_multiplier_sat_20261208/binary_factor_role_transfer/PROTOCOL.md",
+    "sha256": "86c87bf6dedab72ee9935008367f644dad57c46bbd1234bc87c01ce0ec4e5a3f",
+    "merged_pr": "https://github.com/isogeny-labs/crypto/pull/7360",
+    "merge_commit": "82b25f9c90afdeaeb939d52af009cd402a08702e"
+  },
+  "implementation": {
+    "merged_pr": "https://github.com/isogeny-labs/crypto/pull/7361",
+    "source_head_commit": "0f98eb6da39fd117f709e48bbbafdb30ebb108ad",
+    "source_merge_commit": "7e47d167178e1b0ae9c91b55f936fb7d1a7c2152",
+    "source": {
+      "path": "crates/hashed-ecdl-tensor/src/bin/tensor-multiplier-synth.rs",
+      "sha256": "4d9ffbf2130401932d613f23796ab102eeb574c35e22f3c56d50816fdf09f9b5"
+    },
+    "note": {
+      "path": "research/bounded_treewidth_multiplier_sat_20261208/binary_factor_role_transfer/IMPLEMENTATION.md",
+      "sha256": "2acc10c09a90bc6f3d8e9567d2d2f1c323875b94f06417667781bbac604b9791"
+    }
+  },
+  "predecessor": {
+    "completed_width": 3,
+    "verdict": "ADVANCE",
+    "summary_path": "research/bounded_treewidth_multiplier_sat_20261208/binary_factor_role_transfer/W3_SUMMARY.json",
+    "summary_sha256": "327788d4122a9e54830ccc1d0ef7008ee35be936a9593fde1325f47fbb45a98b",
+    "primary_report_sha256": "ac98de3b01943dab130e85222c59b14bbd8db0f8ca89fa195ddc50d7b519168a",
+    "result_pr": "https://github.com/isogeny-labs/crypto/pull/7365",
+    "result_head_commit": "3bcb165aa14e393bd4ea2dc67685d001f709d97b",
+    "result_merge_commit": "b87afa387dfdd3fabdcc9ed1643f370f6f2eb305",
+    "remote_summary_bytes_verified": true,
+    "all_registered_controls_passed": true
+  },
+  "runner": {
+    "basename": "tensor-multiplier-synth-25a7883b9af26b2035003c58e4388d803e40637f371fe73a9319d4fabddc02ca",
+    "sha256": "25a7883b9af26b2035003c58e4388d803e40637f371fe73a9319d4fabddc02ca",
+    "bytes": 2403608,
+    "mode": "0755",
+    "format": "ELF 64-bit LSB pie executable, x86-64, dynamically linked",
+    "gnu_build_id_sha1": "c7e640fbc6aac0a31cc8c50a7737910c34ade56e"
+  },
+  "toolchain": {
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "rustc_commit": "20ddd01716a87c0fcf06ae4752d85a4abc15bcdf",
+    "llvm": "23.1.5",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+    "cargo_commit": "3acc79c0c841844675bc53a605922dbfc441e750",
+    "host": "x86_64-unknown-linux-gnu",
+    "cargo_lock_sha256": "192c1d7e8bf2c3bbfb084721d192a6ab08d86d67adbb452cc3f79cff70ccfec0",
+    "profile": "release",
+    "build_command": "cargo build --release -p hashed-ecdl-tensor --bin tensor-multiplier-synth"
+  },
+  "independent_replay_runner": {
+    "basename": "tensor-multiplier-synth-9ff6999764da87fb50b5e6fff55887a67f7b90eb435fe6c34ea01801d34c7c16",
+    "sha256": "9ff6999764da87fb50b5e6fff55887a67f7b90eb435fe6c34ea01801d34c7c16",
+    "bytes": 1849376,
+    "predates_binary_factor_role_transfer": true
+  },
+  "admission": {
+    "completed_widths": [
+      3
+    ],
+    "allowed_widths": [
+      4
+    ],
+    "forbidden_widths": [
+      5
+    ],
+    "additional_width_three_invocations_authorized": false,
+    "exact_invocation_count": 2,
+    "command_shape": "tensor-multiplier-synth binary-factor-role-transfer-audit <w> <output-dir>",
+    "output_paths": [
+      "research/bounded_treewidth_multiplier_sat_20261208/binary_factor_role_transfer/results/w4-first",
+      "research/bounded_treewidth_multiplier_sat_20261208/binary_factor_role_transfer/results/w4-repeat"
+    ],
+    "output_paths_absent_at_receipt_creation": true,
+    "width_four_audit_invocations_before_receipt": 0,
+    "width_five_opened": false
+  },
+  "calls": [
+    {
+      "ordinal": 1,
+      "role": "W4_PRIMARY",
+      "command": "/workspace/.btms1-runners/tensor-multiplier-synth-25a7883b9af26b2035003c58e4388d803e40637f371fe73a9319d4fabddc02ca binary-factor-role-transfer-audit 4 research/bounded_treewidth_multiplier_sat_20261208/binary_factor_role_transfer/results/w4-first",
+      "stdout": "research/bounded_treewidth_multiplier_sat_20261208/binary_factor_role_transfer/results/w4-first.stdout",
+      "stderr": "research/bounded_treewidth_multiplier_sat_20261208/binary_factor_role_transfer/results/w4-first.stderr"
+    },
+    {
+      "ordinal": 2,
+      "role": "W4_DETERMINISM_REPEAT",
+      "command": "/workspace/.btms1-runners/tensor-multiplier-synth-25a7883b9af26b2035003c58e4388d803e40637f371fe73a9319d4fabddc02ca binary-factor-role-transfer-audit 4 research/bounded_treewidth_multiplier_sat_20261208/binary_factor_role_transfer/results/w4-repeat",
+      "stdout": "research/bounded_treewidth_multiplier_sat_20261208/binary_factor_role_transfer/results/w4-repeat.stdout",
+      "stderr": "research/bounded_treewidth_multiplier_sat_20261208/binary_factor_role_transfer/results/w4-repeat.stderr"
+    }
+  ],
+  "post_call_controls": [
+    "require primary and repeat artifacts to be byte-identical",
+    "require both stderr captures to be empty",
+    "verify all construction, semantics, multiplication, mutation, exact-count and rank-certificate controls",
+    "replay primary baseline and candidate with the independent old runner",
+    "compare independent strict fields, exact orders and canonical digests",
+    "record all artifact SHA-256 values before interpreting the decision"
+  ],
+  "decision": {
+    "advance": "all controls pass, every heuristic is nonworse, the pooled structural score is strictly better, and every exact resource component is nonregressing",
+    "stop": "any equal, regression, order-sensitive, resource-regression, invalid or censored verdict keeps width five closed",
+    "width_five_requires_separate_remote_receipt": true,
+    "heldout_scaling_claim_available_from_width_four": false,
+    "family_claim_available_from_width_four": false
+  },
+  "artifact_policy": {
+    "storage": "git",
+    "s3": "disabled by user instruction",
+    "timing_claim": false,
+    "solver_calls": 0,
+    "proof_checker_calls": 0
+  }
+}

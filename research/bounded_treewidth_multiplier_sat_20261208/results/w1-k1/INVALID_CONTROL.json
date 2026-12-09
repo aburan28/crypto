@@ -1,0 +1,53 @@
+{
+  "schema": "isogeny-labs/btms1-invalid-cell/v1",
+  "recorded_utc": "2026-12-08T07:04:27Z",
+  "operand_bits": 1,
+  "width_bound": 1,
+  "classification": "INVALID_CONTROL",
+  "formula": {
+    "variables": 106,
+    "clauses": 656,
+    "sha256": "a26911ef186ed96c096df9b9b414316a0234df420182138cada5470a544ad856"
+  },
+  "solver": {
+    "status_code": 20,
+    "seed": 125584928,
+    "conflicts": 132,
+    "decisions": 176,
+    "propagations": 1771,
+    "reported_peak_rss_mb": 3.02,
+    "command_wall_milliseconds": 9
+  },
+  "full_proof": {
+    "bytes": 2903,
+    "sha256": "d2bb0c2065d2de232478b9b1e51260958512e62f3b5926ae253f2df8fcb7113c",
+    "checker_status_code": 0,
+    "checker_verdict": "VERIFIED",
+    "lemmas": 148,
+    "core_lemmas": 48
+  },
+  "truncations": [
+    {
+      "name": "quarter",
+      "bytes": 725,
+      "checker_verdict": "NOT VERIFIED"
+    },
+    {
+      "name": "half",
+      "bytes": 1451,
+      "checker_verdict": "NOT VERIFIED"
+    },
+    {
+      "name": "final-nonwhitespace",
+      "bytes": 2901,
+      "sha256": "29e0963762ab9475744b3281c0d65d200e64d2c513a859a5fcff7e3fc42f2d20",
+      "checker_verdict": "VERIFIED",
+      "lemmas": 147,
+      "core_lemmas": 48,
+      "interpretation": "removed empty-clause suffix was redundant; sabotage control is not sound for arbitrary proof suffixes"
+    }
+  ],
+  "admitted_unsat": false,
+  "solver_rerun": false,
+  "next": "precommit an essential-prefix or checked-core mutation control; apply it to the preserved proof without rerunning CaDiCaL"
+}

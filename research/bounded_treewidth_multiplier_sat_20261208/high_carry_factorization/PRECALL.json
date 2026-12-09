@@ -1,0 +1,58 @@
+{
+  "schema": "isogeny-labs/btms1-high-carry-precall/v1",
+  "created_utc": "2026-12-08T09:39:57Z",
+  "status": "PRECALL_FROZEN",
+  "source_commit": "9497489cd7c32a68754dedcdca9dec853573a566",
+  "source": {
+    "path": "crates/hashed-ecdl-tensor/src/bin/tensor-multiplier-synth.rs",
+    "sha256": "6f82214c01b2ea17827863d1c0913598f89139045af156f9b16a5b8f23e9a7f7"
+  },
+  "protocol": {
+    "path": "research/bounded_treewidth_multiplier_sat_20261208/high_carry_factorization/PROTOCOL.md",
+    "sha256": "35f377631d844f44ed982eb1c53cc95a5a3211f51fe49531a96f153166e522ad"
+  },
+  "runner": {
+    "build_command": "cargo build --release --manifest-path crates/hashed-ecdl-tensor/Cargo.toml --bin tensor-multiplier-synth",
+    "path": "crates/hashed-ecdl-tensor/target/release/tensor-multiplier-synth",
+    "sha256": "547a38006b2e4eea7d1bd493fa9e27407b051f6dee253eaa16b7fb0264eb3795",
+    "bytes": 1991920,
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)"
+  },
+  "independent_replay_runner": {
+    "role": "pre-factorization replay",
+    "source_commit": "eb97de181e",
+    "sha256": "9ff6999764da87fb50b5e6fff55887a67f7b90eb435fe6c34ea01801d34c7c16",
+    "bytes": 1849376
+  },
+  "cells": [
+    {
+      "sequence": 1,
+      "operand_bits": 2,
+      "role": "equality-control",
+      "command": "tensor-multiplier-synth high-carry-audit 2 results/w2",
+      "opened": true
+    },
+    {
+      "sequence": 2,
+      "operand_bits": 3,
+      "role": "training",
+      "command": "tensor-multiplier-synth high-carry-audit 3 results/w3",
+      "opened": true
+    }
+  ],
+  "holdout": {
+    "width_four_opened": false,
+    "width_five_opened": false,
+    "opening_gate": "the preceding cell must pass all controls and have factorized_score_versus_baseline == BETTER"
+  },
+  "resources": {
+    "execution": "local",
+    "solver_calls": 0,
+    "proof_checker_calls": 0,
+    "randomized_streams": 0,
+    "timing_measurements": 0,
+    "s3_checkpoint": "omitted by explicit user instruction"
+  },
+  "outcomes_present_when_frozen": false
+}

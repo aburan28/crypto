@@ -1,0 +1,76 @@
+{
+  "schema": "isogeny-labs/btms1-payload-relocation-precall/v1",
+  "frozen_at_utc": "2026-12-08T14:15:01Z",
+  "status": "NOT_RUN",
+  "custody": {
+    "source_merge_commit": "dda2d67fcca512ed1b4324761cf5631248edbfa7",
+    "source_path": "crates/hashed-ecdl-tensor/src/bin/tensor-multiplier-synth.rs",
+    "source_sha256": "55fdde4d96aea9abde718beb01d187fc64276d9a4dcf30157d25a4c9e6ba8661",
+    "protocol_path": "research/bounded_treewidth_multiplier_sat_20261208/binary_factor_role_transfer/payload_relocation/PROTOCOL.md",
+    "protocol_sha256": "e243ef4e0b0a49a1767a3f0600a56319298711e1d949ac774b19b4f944bf6d4e",
+    "implementation_path": "research/bounded_treewidth_multiplier_sat_20261208/binary_factor_role_transfer/payload_relocation/IMPLEMENTATION.md",
+    "implementation_sha256": "e254fe71bd48cf5035f71804c7817c63793d3b594856709447b3e1390966c152",
+    "cargo_lock_sha256": "192c1d7e8bf2c3bbfb084721d192a6ab08d86d67adbb452cc3f79cff70ccfec0",
+    "w4_summary_sha256": "39624d36e0ca7c782f793633358cbe90b59d3ba135dbcf7b81114df926d9c909",
+    "w4_primary_report_sha256": "cf6a811e40af6f0284361d9dd45c817dec829f9e36af5f072c6a31c82ba2d647"
+  },
+  "toolchain": {
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "rustc_commit": "20ddd01716a87c0fcf06ae4752d85a4abc15bcdf",
+    "host": "x86_64-unknown-linux-gnu",
+    "llvm": "23.1.5",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)"
+  },
+  "runners": {
+    "payload_relocation": {
+      "path": "/workspace/.btms1-runners/tensor-multiplier-synth-9e10a8837aad88ac2e8e6fffa5b92f98473a9b3f17f3d29a77a219e24b987fd9",
+      "sha256": "9e10a8837aad88ac2e8e6fffa5b92f98473a9b3f17f3d29a77a219e24b987fd9",
+      "bytes": 2543880,
+      "mode": "0755",
+      "clean_rebuild_byte_identical": true
+    },
+    "w4_anchor": {
+      "path": "/workspace/.btms1-runners/tensor-multiplier-synth-25a7883b9af26b2035003c58e4388d803e40637f371fe73a9319d4fabddc02ca",
+      "sha256": "25a7883b9af26b2035003c58e4388d803e40637f371fe73a9319d4fabddc02ca",
+      "bytes": 2403608,
+      "mode": "0755"
+    },
+    "legacy_replay": {
+      "path": "/workspace/.btms1-runners/tensor-multiplier-synth-9ff6999764da87fb50b5e6fff55887a67f7b90eb435fe6c34ea01801d34c7c16",
+      "sha256": "9ff6999764da87fb50b5e6fff55887a67f7b90eb435fe6c34ea01801d34c7c16",
+      "bytes": 1849376,
+      "mode": "0755"
+    }
+  },
+  "authorized_calls": [
+    {
+      "index": 1,
+      "argv": [
+        "/workspace/.btms1-runners/tensor-multiplier-synth-9e10a8837aad88ac2e8e6fffa5b92f98473a9b3f17f3d29a77a219e24b987fd9",
+        "payload-relocation-rescue",
+        "/workspace/crypto-btw-sat/research/bounded_treewidth_multiplier_sat_20261208/binary_factor_role_transfer/payload_relocation/results/first"
+      ],
+      "stdout": "/workspace/crypto-btw-sat/research/bounded_treewidth_multiplier_sat_20261208/binary_factor_role_transfer/payload_relocation/results/first.stdout",
+      "stderr": "/workspace/crypto-btw-sat/research/bounded_treewidth_multiplier_sat_20261208/binary_factor_role_transfer/payload_relocation/results/first.stderr"
+    },
+    {
+      "index": 2,
+      "argv": [
+        "/workspace/.btms1-runners/tensor-multiplier-synth-9e10a8837aad88ac2e8e6fffa5b92f98473a9b3f17f3d29a77a219e24b987fd9",
+        "payload-relocation-rescue",
+        "/workspace/crypto-btw-sat/research/bounded_treewidth_multiplier_sat_20261208/binary_factor_role_transfer/payload_relocation/results/repeat"
+      ],
+      "stdout": "/workspace/crypto-btw-sat/research/bounded_treewidth_multiplier_sat_20261208/binary_factor_role_transfer/payload_relocation/results/repeat.stdout",
+      "stderr": "/workspace/crypto-btw-sat/research/bounded_treewidth_multiplier_sat_20261208/binary_factor_role_transfer/payload_relocation/results/repeat.stderr"
+    }
+  ],
+  "limits": {
+    "authorized_calls": 2,
+    "additional_calls": 0,
+    "output_directories_must_be_fresh": true,
+    "enumeration_must_complete": true,
+    "width_five_authorized": false,
+    "s3_used": false,
+    "s3_verified": false
+  }
+}

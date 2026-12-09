@@ -30,6 +30,15 @@ pub enum NativeCertification {
     Exhaustive,
     PairGraph,
 }
+/// Identity accumulator used for complete independent wire replay.
+/// Tree remains default; Heap and LazyHeap check the same proof and budgets.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ReplayVerification {
+    Tree,
+    Heap,
+    /// Group raw products in u128, reducing once per monomial; tracing is off.
+    LazyHeap,
+}
 fn certify_native(
     kind: NativeCertification,
     input: &[Poly],
@@ -59,6 +68,7 @@ pub struct PackedReplayBasis {
     variables: usize,
     form: ReplayForm,
     native_certification: NativeCertification,
+    replay_verification: ReplayVerification,
 }
 
 fn replay_system(original: &[algebra::Poly], n: usize, p: u64) -> algebra::System {
@@ -82,13 +92,34 @@ fn packed_check(
     original: &[u8],
     witness: &[u8],
     form: ReplayForm,
+    replay_verification: ReplayVerification,
 ) -> Result<ReplayChecked, String> {
     match form {
         ReplayForm::CompactSparse | ReplayForm::PackedSparse | ReplayForm::FlatSparse => {
-            relation_replay_checker::packed::verify_json(original, witness)
+            match replay_verification {
+                ReplayVerification::Tree => {
+                    relation_replay_checker::packed::verify_json(original, witness)
+                }
+                ReplayVerification::Heap => {
+                    relation_replay_checker::packed::verify_json_heap(original, witness)
+                }
+                ReplayVerification::LazyHeap => {
+                    relation_replay_checker::packed::verify_json_lazy(original, witness)
+                }
+            }
         }
         ReplayForm::CompactDag | ReplayForm::PackedDag | ReplayForm::FlatDag => {
-            relation_replay_checker::packed::verify_dag_json(original, witness)
+            match replay_verification {
+                ReplayVerification::Tree => {
+                    relation_replay_checker::packed::verify_dag_json(original, witness)
+                }
+                ReplayVerification::Heap => {
+                    relation_replay_checker::packed::verify_dag_json_heap(original, witness)
+                }
+                ReplayVerification::LazyHeap => {
+                    relation_replay_checker::packed::verify_dag_json_lazy(original, witness)
+                }
+            }
         }
     }
 }
@@ -132,6 +163,28 @@ pub fn try_packed_replay_basis_with_native_check(
     kernels: ReplayKernels,
     native_certification: NativeCertification,
 ) -> Result<PackedReplayBasis, String> {
+    try_packed_replay_basis_with_checks(
+        input,
+        n,
+        p,
+        form,
+        kernels,
+        native_certification,
+        ReplayVerification::Tree,
+    )
+}
+/// Full construction with explicit wire and native checkers. All construction,
+/// serialization, replay, conversion and native certification occur in this call;
+/// the report's public reverification reruns its selected complete checks.
+pub fn try_packed_replay_basis_with_checks(
+    input: &[Poly],
+    n: usize,
+    p: u64,
+    form: ReplayForm,
+    kernels: ReplayKernels,
+    native_certification: NativeCertification,
+    replay_verification: ReplayVerification,
+) -> Result<PackedReplayBasis, String> {
     let original = canonical_input(input, n, p)?;
     let system = replay_system(&original, n, p);
     let original_json = serde_json::to_vec(&system).map_err(|e| e.to_string())?;
@@ -147,7 +200,7 @@ pub fn try_packed_replay_basis_with_native_check(
         ReplayForm::FlatSparse => algebra::flat_constructor::produce_sparse(&system, kernels)?,
         ReplayForm::FlatDag => algebra::flat_constructor::produce_dag(&system, kernels)?,
     };
-    let checked = packed_check(&original_json, &witness_json, form)?;
+    let checked = packed_check(&original_json, &witness_json, form, replay_verification)?;
     let basis = export_replayed(&checked, p)?;
     let native_input = original
         .iter()
@@ -174,6 +227,7 @@ pub fn try_packed_replay_basis_with_native_check(
         variables: n,
         form,
         native_certification,
+        replay_verification,
     })
 }
 
@@ -189,7 +243,12 @@ pub fn verify_packed_replay_basis(report: &PackedReplayBasis, input: &[Poly]) ->
     if bytes != report.original_json || report.observed_solving_degree.is_some() {
         return false;
     }
-    let Ok(checked) = packed_check(&bytes, &report.witness_json, report.form) else {
+    let Ok(checked) = packed_check(
+        &bytes,
+        &report.witness_json,
+        report.form,
+        report.replay_verification,
+    ) else {
         return false;
     };
     let Ok(basis) = export_replayed(&checked, report.prime) else {

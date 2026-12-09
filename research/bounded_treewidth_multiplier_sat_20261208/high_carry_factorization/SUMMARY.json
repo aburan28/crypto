@@ -1,0 +1,104 @@
+{
+  "schema": "isogeny-labs/btms1-high-carry-summary/v1",
+  "completed_utc": "2026-12-08T09:45:21Z",
+  "status": "REGRESSION_STOP",
+  "producer_evidence": true,
+  "pcc_verdict": "unverified",
+  "source_commit": "9497489cd7c32a68754dedcdca9dec853573a566",
+  "precall_sha256": "8c1d63987631c1a28061fee4acb77b91e002644397075ae8f85f392f899d87c7",
+  "protocol_sha256": "35f377631d844f44ed982eb1c53cc95a5a3211f51fe49531a96f153166e522ad",
+  "runner_sha256": "547a38006b2e4eea7d1bd493fa9e27407b051f6dee253eaa16b7fb0264eb3795",
+  "legacy_replay_runner_sha256": "9ff6999764da87fb50b5e6fff55887a67f7b90eb435fe6c34ea01801d34c7c16",
+  "width_two": {
+    "role": "equality-control",
+    "report_sha256": "86d61c5af3b3d2ac67e02853fe067327d5f6a7841270ddb248c656e48cf978f5",
+    "assignments": 16,
+    "factorized_sites": 1,
+    "structural_implication_violations": 0,
+    "guard_mutation_detected": true,
+    "baseline": {
+      "candidate_sha256": "7e71ee2258e573a432826997132e1c7f9f1f467fa46cb9f224159ad84e29f2ee",
+      "strict_width": 4,
+      "strict_table_operations_exact": "558",
+      "strict_edges": 32,
+      "strict_maximum_degree": 3,
+      "live_nonconstant_gates": 8
+    },
+    "factorized": {
+      "candidate_sha256": "7e71ee2258e573a432826997132e1c7f9f1f467fa46cb9f224159ad84e29f2ee",
+      "strict_width": 4,
+      "strict_table_operations_exact": "558",
+      "strict_edges": 32,
+      "strict_maximum_degree": 3,
+      "live_nonconstant_gates": 8
+    },
+    "score": "EQUAL"
+  },
+  "width_three": {
+    "role": "training",
+    "report_sha256": "a380dbfa73fead5ab89e717af6114b9222a3f0687b44015a47c6b6040cf5fed2",
+    "assignments": 64,
+    "factorized_sites": 2,
+    "structural_implication_violations": 0,
+    "mutation_control": {
+      "row": 2,
+      "column": 1,
+      "packed_assignment": 61,
+      "baseline_output": 35,
+      "mutant_output": 19,
+      "detected": true
+    },
+    "baseline": {
+      "candidate_sha256": "b167a9eaa630fa7ee9184d9a27aeae16e92528f4e352af10834f140a2815b204",
+      "shared_width": 7,
+      "shared_edges": 69,
+      "strict_vertices": 72,
+      "strict_width": 8,
+      "strict_lower_bound": 6,
+      "strict_table_operations_exact": "6482",
+      "strict_edges": 87,
+      "strict_maximum_degree": 4,
+      "live_nonconstant_gates": 21,
+      "canonical_sha256": "ba309879e084aa046693ffa779b8cdbecdb191c80ebcff230c0a703720def370"
+    },
+    "factorized": {
+      "candidate_sha256": "c94ce18597d52037b5da3a03665e7b3319759f6a293aced900b45aad4da2818d",
+      "shared_width": 7,
+      "shared_edges": 71,
+      "strict_vertices": 71,
+      "strict_width": 8,
+      "strict_lower_bound": 6,
+      "strict_table_operations_exact": "6484",
+      "strict_edges": 87,
+      "strict_maximum_degree": 4,
+      "live_nonconstant_gates": 22,
+      "canonical_sha256": "92d231608c2996731587fc74f3824e920ca6529096e6ace95c402aa29c765213"
+    },
+    "score": "WORSE"
+  },
+  "controls": {
+    "guarded_truth_assignments": 7,
+    "guarded_identity_failures": 0,
+    "forbidden_truth_assignments": 1,
+    "forbidden_difference_detected": true,
+    "semantic_equivalence_passed": 2,
+    "multiplication_replay_passed": 2,
+    "byte_identical_repeat_commands": 2,
+    "legacy_runner_replays_passed": 4,
+    "nonempty_stderr_files": 0,
+    "solver_calls": 0,
+    "proof_checker_calls": 0
+  },
+  "holdout": {
+    "width_four_opened": false,
+    "width_five_opened": false,
+    "reason": "width three has equal strict width and two more exact table operations"
+  },
+  "decision": {
+    "guarded_family_identity_supported": true,
+    "strict_cost_improved": false,
+    "local_carry_factorization_promoted": false,
+    "verdict": "REGRESSION_STOP"
+  },
+  "scope_boundary": "the guarded final-column rewrite is exact but worsens the width-three strict cost; no scaling, index-calculus or complete-cost claim"
+}

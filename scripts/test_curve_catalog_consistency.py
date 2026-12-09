@@ -16,7 +16,7 @@ class CatalogBindings(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.catalog = self.root / "docs/curves"
         self.catalog.mkdir(parents=True)
-        sources = ["checker.rs", "models.rs", "links.rs"]
+        sources = ["checker.rs", "models.rs", "links.rs", "transfer.rs"]
         for name in sources:
             path = self.root / "src/bin/curve_cover_check" / name
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -25,8 +25,13 @@ class CatalogBindings(unittest.TestCase):
         registry = b'{"curves":[{"slug":"one"},{"slug":"two"}]}\n'
         (self.catalog / "registry.json").write_bytes(registry)
         digest = hashlib.sha256(registry).hexdigest()
+        # The bound digest must mirror the checker's include_str! order:
+        # checker, models, links, transfer, then the bin root.
+        source_digest = hashlib.sha256(
+            b"".join(name.encode() for name in sources) + b"main"
+        ).hexdigest()
         self.report = {"registry_sha256": digest,
-                       "checker_source_sha256": hashlib.sha256(b"checker.rsmodels.rslinks.rsmain").hexdigest(),
+                       "checker_source_sha256": source_digest,
                        "curves": [{}, {}],
                        "summary": {"verified": 1, "unsupported": 1, "invalid_input": 0}}
         self.write("covers.json", self.report)
