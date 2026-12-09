@@ -1061,6 +1061,7 @@ does not establish a mathematical obstruction or a security theorem. [pcc:unveri
 
 
 
+| [Elliptic-surface Ulmer lane: embedding-degree-four panel and no native transfer](elliptic-surface-ulmer-embedding-degree-bar.md) | open | any statement that the surface construction helps prime-field ECDLP: every panel fiber is an embedding-degree-four class, so the lane's reference is the MOV / Frey-Rück transfer into `μ_r ⊂ F_{p⁴}*` and not the square-root baseline | a native `k = 4` pairing-transfer replay with `F_{p⁴}` arithmetic and a Miller loop, a counted ledger for it against rho on the same subgroup over four sizes, and an independent check of the classification |
 | [R13 Table A tournament lacks an isolated host](r13-single-target-isolated-host.md) | investigating | qualified cold single-target A/A and paired R13 timing | quiet same-feature host, source-bound binaries and complete isolation receipts for the frozen schedule |
 | [Koblitz modular carrier transfer and IC relations](koblitz-modular-carrier-transfer.md) | open | round21:five-root descent obstruction;equivariant A*Phi=5I with sharp denominator5;32 coupled norms/1330 pure-source resultants;four Q40 models on187;206-statement proof map | integral level77 normalization/map;full theta actions/243 quotient sections;complete product arcs/separators and whole saturation;460/367 norm fibers/images |
 
