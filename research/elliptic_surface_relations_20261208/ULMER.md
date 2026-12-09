@@ -980,3 +980,56 @@ input, applying point Frobenius directly to the first chord
 gave a different center. This confirms the distinction between
 coefficient descent and pointwise Frobenius off the rational
 target domain.
+
+### Endomorphism-dependent calibrations and degree
+
+On an ordinary fiber, any algebraic calibration map from E
+to E has the form A(P)=A₀+α(P), with α an endomorphism.
+Every geometric endomorphism on an ordinary finite-field
+elliptic curve commutes with Frobenius and is therefore
+defined over the prime field. For a rational target P the
+condition π²A(P)=A(P)+T then reduces to the same condition
+on A₀. With B=1+α, the active chords give center C_(A₀)(B(P))
+and the known root is still S=D−P. The choice B=0 recovers
+the fixed-center pencil and B=1 recovers the original
+moving pencil.
+
+For nonzero B, replace C_(A₀)∘B by C_(A₀)∘π^j∘B with j>0.
+The center and all selected lines
+are unchanged at every rational target. The center now
+has hyperplane pullback degree 12p^j deg B. Before removing
+common zeros with the known root, the line cross product
+has degree 12p^j deg B+3. There are at most 36 geometric
+basepoints. The original center map meets the cubic in a
+divisor of degree 36, since its image contains an external
+rational point. Each center value on the cubic equals
+S(P) for at most one P. The new center map has zero
+differential, while the known-root map is an immersion.
+In an affine chart around a common value, at least one
+coordinate difference thus vanishes to order one. Each
+basepoint costs exactly one degree. Consequently the line
+degree is 12p^j deg B+3−b_j with 0≤b_j≤36, even though its
+rational row system is independent of j. Multipliers
+congruent modulo r also give identical subgroup inputs to
+the center. A large geometric degree alone gives no lower
+bound on the number of distinct rational relations.
+
+The adaptive replay uses two fixed active calibrations and
+four fixed lifts O,T,G,G+T on each cofactor fixture. It
+compares B-multiplier pairs (0,0), (1,1), and (1,⌊√r⌋)
+on the same 10,496 nonanchored targets. The pairs recover
+9, 7, and 10 targets, including 4, 3, and 4 recoveries
+that need both pencils. The branch or signed-column
+coincidence counts are 553, 568, and 574. Replacing the
+larger multiplier by its sum with r or composing it with
+π⁵ preserves every checked center and hence the same
+projected equations.
+
+The three arms take 783,808, 805,770, and 877,618 query
+group additions, respectively. Matched baby-step giant-step
+replays all targets in 247,757 query additions with 272
+setup additions. The counters omit finite-field arithmetic
+and grading. This comparison uses the frozen multiplier
+pairs and two calibrations per fiber. It leaves open
+selectors that choose among calibrations based on the
+target coordinates.

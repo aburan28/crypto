@@ -46,6 +46,8 @@ cmp "$build_dir/split_schedule.out" split_schedule.expected
 c++ -std=c++17 -O3 -Wall -Wextra -Werror center_descent.cpp -o "$build_dir/center_descent"
 "$build_dir/center_descent" < cofactor_pencil.tsv > "$build_dir/center_descent.out"
 cmp "$build_dir/center_descent.out" center_descent.expected
+"$build_dir/cofactor_pencil" adaptive-calibration < cofactor_pencil.tsv > "$build_dir/adaptive_calibration.out"
+cmp "$build_dir/adaptive_calibration.out" adaptive_calibration.expected
 ```
 
 The lift mode enumerates toy targets and their group orders for validation.
@@ -223,3 +225,17 @@ eight quadratic inputs [2]A+[i]G. Each row gives the prime, parameter,
 subgroup order, zero-based calibration index, rational center checks,
 rational line checks, quadratic inputs, and quadratic inputs where
 literal point Frobenius gives a different center.
+
+The adaptive-calibration mode uses the cofactor panel and marking seed
+20261208 with two calibrations per fiber. After the field prime,
+parameter, subgroup order and cofactor, each row gives the arm index,
+both multipliers, target count, marking draws and setup additions.
+Next come the attempted lines and split lines (each deduplicated
+within a pencil), distinct projected rows across both pencils,
+targets with a branch or column coincidence, recovered targets,
+and recoveries that need both pencils. The remaining columns give
+query additions, square-root checks, baseline setup and query
+additions, and the number of targets for which both degree-increasing
+controls produce the same center. Setup counts cover calibration
+draws. Baseline totals repeat across the three arms, and field
+arithmetic and grading are outside the operation counters.
