@@ -34,6 +34,28 @@ For the target-embedded arm, `rel_ms` includes the full once-measured `locus_ms`
 
 The cutoffs use the bit length of n. The two curves labelled 42 bits by field size have 40-bit and 42-bit subgroup orders. The 0.70319 entry is a fresh fit to the archived time column using the same 11-row subset as the published multiplication fit. This sensitivity to the range and the cost unit matters when interpreting a headline exponent. All six point estimates exceed one third. The comparison arms in these archives are other index-calculus configurations. Neither archive supplies matched Pollard-rho timings for these runs. [Track 26 producer summary](https://github.com/isogeny-labs/cryptanalysis/blob/66731ddf50ac9b038b7fa30e7742aba8429f81e5/research/prime_ecdlp_cuberoot_ic_20261209/data/phase6_summary.json)
 
+## What the F4 degree measurements establish
+
+The two F4 campaigns used primes 638977 and 786433. Each row records one invocation. Sixteen pairs of Track 16 rows share an input-file digest under the `raw_chain` and `bal_tree` labels. This leaves 185 distinct input digests across 201 invocations. The hashes identify the inputs reported by the producer. This replay checks the two archived JSON files. [Track 16 records](https://github.com/isogeny-labs/cryptanalysis/blob/66731ddf50ac9b038b7fa30e7742aba8429f81e5/research/prime_ecdlp_cuberoot_ic_20261209/data/track16_pkm_kummer_d83.json) · [Track 21 records](https://github.com/isogeny-labs/cryptanalysis/blob/66731ddf50ac9b038b7fa30e7742aba8429f81e5/research/prime_ecdlp_cuberoot_ic_20261209/data/track21_pkm_t3_uncensored.json) [pcc:unverified]
+
+| Campaign | Invocations | Completed | Timed out | Distinct input digests | Recorded F4 rounds | Rounds on timed-out runs |
+|---|---:|---:|---:|---:|---:|---:|
+| Track 16 | 178 | 153 | 25 | 162 | 3,354 | 657 |
+| Track 21 | 23 | 18 | 5 | 23 | 823 | 196 |
+
+In every row, `solving_degree_max` equals the largest degree in its recorded F4 round sequence. For a timeout this is a maximum *so far*. Track 21 skips a presentation at larger arities after a timeout and filters second-field replication using the first field's status. Its five-presentation generic comparison completes on both primes at arity four. At arity five, one presentation has a completed generic result on both primes. At arity six the archive contains one timed-out attempt. The producer marks incomplete degrees with lower bounds in its results table. [Campaign schedule](https://github.com/isogeny-labs/cryptanalysis/blob/66731ddf50ac9b038b7fa30e7742aba8429f81e5/research/prime_ecdlp_cuberoot_ic_20261209/src/phase5_pkm_t3_uncensored_campaign.py#L613) · [Producer table](https://github.com/isogeny-labs/cryptanalysis/blob/66731ddf50ac9b038b7fa30e7742aba8429f81e5/research/prime_ecdlp_cuberoot_ic_20261209/REPORT.md#L69) [pcc:unverified]
+
+The arity-four generic example in the producer table places 8.43 s beside 0.29 s. The corresponding unrounded observations come from different fields. Keeping each pair on the same field gives the following single-invocation comparisons. Each ratio divides the first time by the second. [Time records](https://github.com/isogeny-labs/cryptanalysis/blob/66731ddf50ac9b038b7fa30e7742aba8429f81e5/research/prime_ecdlp_cuberoot_ic_20261209/data/track21_pkm_t3_uncensored.json) [pcc:unverified]
+
+| Field prime | Raw chain (s) | Eliminated presentation (s) | Ratio |
+|---|---:|---:|---:|
+| 638977 | 8.4258 | 0.2950 | 28.56 |
+| 786433 | 8.7968 | 0.2898 | 30.35 |
+
+For the algebraic **degree of regularity**, a separate check is needed. Under the finite-colength hypothesis, it is the first degree in which the ideal of the highest-degree homogeneous parts fills the whole homogeneous component. The recorded F4 round maxima do not establish that equality or its first occurrence. The two fields also supply no S59 degree measurement. [Definitions 1.1 and 1.4, Caminata and Gorla](https://opencryptology.org/2021/1611/versions/20240114T061328Z.pdf) · [Producer's degree parser](https://github.com/isogeny-labs/cryptanalysis/blob/66731ddf50ac9b038b7fa30e7742aba8429f81e5/research/prime_ecdlp_cuberoot_ic_20261209/src/phase5_pkm_t3_uncensored_campaign.py#L572)
+
 ## Reproduction
 
 From a SageMath Python environment, run `python verify.py` in this directory. The checker uses the GitHub CLI to read five data files at fixed commits, checks each SHA-256, and recomputes the results above. With those files saved under their original basenames, `python verify.py --inputs DIRECTORY` works offline. It verifies supplied scalar outputs and the arithmetic of reported costs. The underlying solver executions and clocks were not rerun. [Checker](verify.py) [pcc:unverified]
+
+The F4 trace check runs separately with standard Python 3. Run `python3 verify.py --f4-traces` or add `--inputs DIRECTORY` to read the two pinned track files locally. [Checker](verify.py)

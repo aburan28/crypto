@@ -4,13 +4,11 @@ import argparse
 import hashlib
 import json
 import math
+import re
 from collections import Counter, defaultdict
 from pathlib import Path
 from statistics import linear_regression
 import subprocess
-
-from sage.all import EllipticCurve, GF, ZZ
-
 
 WORKSPACE = (
     "repos/isogeny-labs/workspace",
@@ -28,6 +26,8 @@ DIGESTS = {
     "composition_panel_17b_20261208.json": "5b1f8b989a8fec15e69e7bb950fe1d0030e675e760d88b09d3fa6b747332d8e7",
     "track26_42bit_2lp_pure_ic.jsonl": "8c74b04aa17c59c4c00f1e1adae11cc994e245960a596c694298ffe1314f5dc0",
     "phase6_summary.json": "429cd68a0bb1157cfb7d9b40f9b2471d994d3736c5de0210dcd6e202da2d45c6",
+    "track16_pkm_kummer_d83.json": "e7649e81517d8b876f36bfd70d1ee496e58e9a0306375dab3a3036df46384590",
+    "track21_pkm_t3_uncensored.json": "54ee3ac789579775740b4bc449c3d0c9a26038f9c673a2974574572680462bf5",
 }
 
 
@@ -50,6 +50,8 @@ def log_slope(orders, costs):
 
 
 def check_scaling(offline):
+    from sage.all import EllipticCurve, GF, ZZ
+
     data = read_receipt("multirung_e2e_scaling_20261208.json", WORKSPACE, offline)
     primary = data["primary_12bit_span_receipts"]
     companion = data["companion_m4_receipts"]
@@ -121,11 +123,65 @@ def check_track(offline):
     print("  Largest field prime:", max(r["p"] for r in rows))
 
 
+def check_f4_traces(offline):
+    track16 = read_receipt("track16_pkm_kummer_d83.json", TRACK, offline)
+    rows16 = (track16["panel1_t2_obligation_O1"] + track16["panel2_t3_d83_climb"]
+              + track16["panel3_t_depth_growth"])
+    track21 = read_receipt("track21_pkm_t3_uncensored.json", TRACK, offline)
+    rows21 = track21["part_21B_uncensored_t3_campaign"]
+    inputs = defaultdict(list)
+    for track, rows in ((16, rows16), (21, rows21)):
+        timeouts = 0
+        rounds = 0
+        partial_rounds = 0
+        for row in rows:
+            digest = row["ms_sha256"]
+            assert re.fullmatch("[0-9a-f]{64}", digest)
+            inputs[digest].append((track, row["presentation"]))
+            sequence = row["f4_degree_sequence"]
+            assert sequence and len(sequence) == row["f4_round_count"]
+            assert max(sequence) == row["solving_degree_max"]
+            rounds += len(sequence)
+            if row["timed_out"]:
+                assert row["return_code"] == -1 and row["is_unit_ideal_unsat"] is None
+                timeouts += 1
+                partial_rounds += len(sequence)
+            else:
+                assert row["return_code"] == 0 and isinstance(row["is_unit_ideal_unsat"], bool)
+        distinct = len({row["ms_sha256"] for row in rows})
+        print(f"Track {track}: {len(rows)} attempts, {len(rows) - timeouts} completed, "
+              f"{timeouts} timed out, {distinct} distinct input digests. "
+              f"{rounds} recorded rounds, {partial_rounds} on timed-out attempts.")
+    repeated = [labels for labels in inputs.values() if len(labels) > 1]
+    assert all(sorted(labels) == [(16, "bal_tree"), (16, "raw_chain")] for labels in repeated)
+    print(f"Combined: {len(inputs)} distinct digests, {len(repeated)} repeated pairs.")
+
+    by_case = defaultdict(list)
+    for row in rows21:
+        if row["mode"] == "generic_unsat":
+            by_case[(row["t"], row["m"], row["p"])].append(row)
+    paired = {}
+    for (depth, arity, p), rows in sorted(by_case.items()):
+        assert len(rows) == len({row["presentation"] for row in rows})
+        completed = {row["presentation"]: row["wall_sec"] for row in rows if not row["timed_out"]}
+        print(f"Track 21 generic t={depth}, m={arity}, p={p}: {len(completed)}/{len(rows)} completed.")
+        if (depth, arity) == (3, 4):
+            paired[p] = completed
+    assert set(paired) == {638977, 786433}
+    for p, times in sorted(paired.items()):
+        raw, eliminated = times["raw_chain"], times["elim_kummer_bal"]
+        print(f"p={p}: raw {raw:.4f} s, eliminated {eliminated:.4f} s, ratio {raw/eliminated:.2f}.")
+
+
 if __name__ == "__main__":
     if not __debug__:
         raise RuntimeError("Verification requires assertions. Run Python without -O.")
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--inputs", type=Path, help="directory containing the five pinned files for offline replay")
-    offline = parser.parse_args().inputs
-    check_scaling(offline)
-    check_track(offline)
+    parser.add_argument("--inputs", type=Path, help="directory containing the pinned files for the selected check")
+    parser.add_argument("--f4-traces", action="store_true", help="check only the two F4 trace archives")
+    args = parser.parse_args()
+    if args.f4_traces:
+        check_f4_traces(args.inputs)
+    else:
+        check_scaling(args.inputs)
+        check_track(args.inputs)
