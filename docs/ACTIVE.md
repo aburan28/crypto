@@ -35,6 +35,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Resume original 15× relation-pipeline qualification after merged PR #5251: restore current-root disk-backed Rust build, run unchanged native/proof/failure checks, then integrate qualified improvements against strongest controls; original acceptance remains open and timing-document decision pending (Codex, started 2026-12-09, branch codex/relation-native-filebacked-20261209; Conductor and checkpoint/S3 waived). [pcc:unverified]
+
 - [ ] Measure the F4 solving degree and the first fall degree of the prime-field point-splitting plans against the unsplit `S_{m+1}`, with matched slices, exactness gates and a polytope-matched null; record the `m = 3` and `m = 4` panels (OpenCode, started 2026-12-09, branch research/split-dreg-measure-20261209)
 
 - [x] Test whether forced projected-column joins add independent Ulmer target rank (Codex, completed 2026-12-09, branch lane/elliptic-surface-forced-column-joins, PR #7476)
