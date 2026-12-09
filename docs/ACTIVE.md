@@ -35,7 +35,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Continue original 15× relation-pipeline goal: bounded new full-root optimized CG1024 context on immutable production496897, algebra crates opt3/other dependencies opt0; preserve prior failures, all controls and proof/failure/degree/PQ/scalar gates. Full-call instrument5c910a/receipt6d8ddf(PR #7543)published;15× unachieved and canonical timing condition pending, no comparative clocks (Codex, started2026-12-09, branch codex/relation-root-opt1024-20261209, draft PR pending; CPU0/one numerical thread, zero new cloud compute, fixed six seed7systems; Conductor/checkpoint/S3 waived). [pcc:unverified]
+- [ ] Continue original 15× relation-pipeline goal: bounded full-root opt3/CG1024 context failed allocation at fixed AS10GiB, zero root objects; preserve all previous source/evidence/controls/gates. Publish exact failure without retry or qualification promotion. Full-call instrument5c910a/receipt6d8ddf(PR #7543)published;15× unachieved and canonical timing condition pending, no comparative clocks (Codex, started2026-12-09, branch codex/relation-root-opt1024-result-20261209; prior tracking PR #7545 externally merged; CPU0/one numerical thread, zero new cloud compute, fixed six seed7systems; Conductor/checkpoint/S3 waived). [pcc:unverified]
 
 - [ ] Measure the F4 solving degree and the first fall degree of the prime-field point-splitting plans against the unsplit `S_{m+1}`, with matched slices, exactness gates and a polytope-matched null; record the `m = 3` and `m = 4` panels (OpenCode, started 2026-12-09, branch research/split-dreg-measure-20261209)
 
