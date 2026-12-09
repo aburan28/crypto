@@ -175,6 +175,43 @@ commands in SUMMARY.md. Development evidence on a shared host: no EKS
 submission, no VALIDATION.json, no leaderboard row; every number labelled
 `[pcc:unverified]` until an independent verifier checks it.
 
+## 9. v2 amendment (2026-12-09, frozen before the prefetch cells run): block-level prefetch probe
+
+The v1 matrix (SUMMARY.md §0-§4, committed before this amendment) left one
+measured fact standing: at the 44-bit rung the relations phase is
+latency-serial — 125 ns/trial ≈ walk (~30 ns) + one unoverlapped DRAM miss
+per probe — and the walks=4 axis does not touch it (it interleaves walk
+*generation*; the block probe loop is serial by construction).
+
+**New arm `prefetch`**: the compact table with a block-level prefetch pass.
+The 1024-point block structure makes probe addresses computable before
+probing (the compact table exposes its slot address:
+`idx = FxHash(x_canon) & mask`); the arm issues the block's prefetches
+(`_mm_prefetch`, T0, x86_64; a compiled no-op fallback on other targets —
+the artifact records which path was built) and then runs the identical
+probe loop. Counted outputs must be identical to the compact arm at the
+same seed and walks (the probe logic is unchanged; only address prefetching
+is added).
+
+Hypothesis: overlapping the block's misses moves the probe cost toward
+bandwidth-bound; expected relations-phase ceiling ~35-45 ns/trial at 44 bit
+(if the overlap materializes), i.e. a 2.5-3x relations-phase lever at the
+frontier rung — the only measured path in this study that could put a
+prime-field graph-IC 44-bit run below the ledger's recorded 228-280 s.
+
+Cells (frozen before running): rung 36 (B=3072, reps 1-2, walks 2, arms
+{compact, prefetch} — the L3-resident control where prefetch should be
+neutral-to-small) and rung 44 (B=24576, rep 1, walks {2, 4}, arm prefetch;
+the v1 compact numbers at these exact cells are the paired references, same
+seed/instance). Rho controls unchanged. Falsification target: the prefetch
+arm is a measured improvement iff its 44-bit cold total is below BOTH the v1
+compact arm (574.6/557.2 s, same host, same seed) and the ledger's recorded
+hash-arm range (228-280 s, cross-study, labelled); at 36 bit it must not
+regress more than the A/A spread (the v1 compact cells serve as the control).
+A null or negative prefetch result is recorded as such. Inadmissible:
+rerolling v1's negative wall result; same-host claims from the cross-study
+ledger numbers.
+
 ## Sources checked (KB)
 
 - research-kb revision `d47bbc4827ae4884b5df841f6110b2f2` (last_refresh

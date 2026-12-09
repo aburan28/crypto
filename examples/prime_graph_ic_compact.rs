@@ -22,9 +22,9 @@
 //! on a shared, non-isolated host: no vs_rho or crossover claim.
 
 use crypto_lib::cryptanalysis::ec_ic_graph::{
-    find_prime_order_curve, graph_ic_compact_dlp, graph_ic_dlp_walks, is_prime_u64,
-    pollard_rho_brent_seeded, primecompact_fixture_seed, primecompact_master_seed, Affine, Curve64,
-    GraphIcOptions,
+    find_prime_order_curve, graph_ic_compact_dlp, graph_ic_compact_pf_dlp, graph_ic_dlp_walks,
+    is_prime_u64, pollard_rho_brent_seeded, primecompact_fixture_seed, primecompact_master_seed,
+    Affine, Curve64, GraphIcOptions,
 };
 use serde_json::{json, Value};
 use std::time::Instant;
@@ -176,7 +176,30 @@ fn run_cell(rung: &Rung, rep: u8, arm: &str, walks: usize, tag: &str) -> (Value,
         f64,
         Value,
         Value,
-    ) = if arm == "hash" {
+    ) = if arm == "prefetch" {
+        let r = graph_ic_compact_pf_dlp(&rung.curve, rung.g, q, &opts, &rung.preset, walks);
+        let td = json!({
+            "capacity": r.compact_capacity,
+            "entries": r.compact_entries,
+            "collapsed": r.compact_collapsed,
+            "degenerate": r.compact_degenerate,
+            "table_bytes": r.compact_table_bytes,
+        });
+        (
+            serde_json::to_value(&r).unwrap(),
+            r.verified_dg_eq_q,
+            r.rank,
+            r.stage_ms.total,
+            td,
+            json!({
+                "trials": r.stats.trials, "hits": r.stats.hits,
+                "independent_rows": r.stats.independent_rows,
+                "dependent_rows": r.stats.dependent_rows,
+                "trials_per_relation": r.stats.trials_per_relation,
+                "sign_mismatches": r.stats.sign_mismatches,
+            }),
+        )
+    } else if arm == "hash" {
         let r = graph_ic_dlp_walks(&rung.curve, rung.g, q, &opts, &rung.preset, walks);
         let td = json!({
             "entries": r.pair_graph_entries,
@@ -356,6 +379,7 @@ fn write_json(path: &str, v: &Value) {
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let manifest_only = args.iter().any(|a| a == "--manifest-only");
+    let prefetch_only = args.iter().any(|a| a == "--prefetch");
     let mut out = String::from("research/prime_compact_table_20261209/artifacts");
     if let Some(pos) = args.iter().position(|a| a == "--out") {
         out = args.get(pos + 1).cloned().unwrap_or(out);
@@ -412,6 +436,101 @@ fn main() {
     let mut invariances: Vec<Value> = Vec::new();
     let mut all_verified = true;
     let mut all_invariant = true;
+
+    if prefetch_only {
+        // ── protocol v2 §9 cells: 36-bit L3-resident control pair and the
+        // 44-bit frontier prefetch attempt (v1 compact cells are the paired
+        // references at the same seeds) ──
+        for &rep in &[1u8, 2] {
+            let rung = build_rung(36, 3072);
+            for arm in ["compact", "prefetch"] {
+                let tag = format!("rung36_rep{rep}");
+                let (record, summary) = run_cell(&rung, rep, arm, 2, &tag);
+                let suffix = if arm == "compact" {
+                    "compactAA"
+                } else {
+                    "prefetch"
+                };
+                let path = format!("{out}/rung36_rep{rep}_{suffix}_w2.json");
+                write_json(&path, &record);
+                all_verified &= summary["verified_dg_eq_q"].as_bool().unwrap_or(false);
+                eprintln!(
+                    "  [v2] 36bit rep{rep} {arm}: cold {:.1} ms verified {}",
+                    summary["cold_total_ms"].as_f64().unwrap_or(f64::NAN),
+                    summary["verified_dg_eq_q"].as_bool().unwrap_or(false),
+                );
+                summaries.push(summary);
+            }
+        }
+        {
+            let rung = build_rung(CEILING_BITS, CEILING_B);
+            for walks in [2usize, 4] {
+                let tag = format!("rung{CEILING_BITS}_rep1");
+                let (record, summary) = run_cell(&rung, 1, "prefetch", walks, &tag);
+                let path = format!("{out}/rung{CEILING_BITS}_rep1_prefetch_w{walks}.json");
+                write_json(&path, &record);
+                all_verified &= summary["verified_dg_eq_q"].as_bool().unwrap_or(false);
+                eprintln!(
+                    "  [v2] 44bit prefetch_w{walks}: cold {:.1} ms RSS {} MB verified {}",
+                    summary["cold_total_ms"].as_f64().unwrap_or(f64::NAN),
+                    record["vmhwm_kb_after"].as_u64().unwrap_or(0) / 1024,
+                    summary["verified_dg_eq_q"].as_bool().unwrap_or(false),
+                );
+                summaries.push(summary);
+            }
+        }
+        // invariance: prefetch vs compact at the same (rung, rep, walks);
+        // 44-bit references are the v1 compact artifacts (same frozen seeds).
+        let cmp_pairs: Vec<(String, String)> = vec![
+            (
+                "rung36_rep1_compactAA_w2".into(),
+                "rung36_rep1_prefetch_w2".into(),
+            ),
+            (
+                "rung36_rep2_compactAA_w2".into(),
+                "rung36_rep2_prefetch_w2".into(),
+            ),
+            (
+                "rung44_rep1_compact_w2".into(),
+                "rung44_rep1_prefetch_w2".into(),
+            ),
+            (
+                "rung44_rep1_compact_w4".into(),
+                "rung44_rep1_prefetch_w4".into(),
+            ),
+        ];
+        for (a_path, b_path) in cmp_pairs {
+            let Ok(a) = std::fs::read_to_string(format!("{out}/{a_path}.json")) else {
+                eprintln!("  [v2] missing reference {a_path}");
+                continue;
+            };
+            let Ok(b) = std::fs::read_to_string(format!("{out}/{b_path}.json")) else {
+                eprintln!("  [v2] missing cell {b_path}");
+                continue;
+            };
+            let (a, b): (Value, Value) = (
+                serde_json::from_str(&a).unwrap(),
+                serde_json::from_str(&b).unwrap(),
+            );
+            let inv = invariance(&a, &b);
+            all_invariant &= inv["all"].as_bool().unwrap_or(false);
+            invariances.push(inv);
+        }
+        let summary_doc = json!({
+            "study_id": STUDY,
+            "protocol_version": "v2-s9",
+            "all_cells_verified": all_verified,
+            "all_invariance_holds": all_invariant,
+            "invariances": invariances,
+            "cells": summaries,
+        });
+        write_json(&format!("{out}/v2-summary.json"), &summary_doc);
+        println!("{}", serde_json::to_string_pretty(&summary_doc).unwrap());
+        if !all_verified || !all_invariant {
+            std::process::exit(1);
+        }
+        return;
+    }
 
     // ── primary matrix ────────────────────────────────────────────────
     for &(bits, fb) in RUNGS {

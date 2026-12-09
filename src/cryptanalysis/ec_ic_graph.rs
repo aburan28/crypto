@@ -1797,6 +1797,7 @@ pub struct StageMsCompact {
 
 #[derive(Clone, Debug, Serialize)]
 pub struct GraphIcCompactReport {
+    pub prefetch: bool,
     pub p_bits: u32,
     pub p: String,
     pub n: String,
@@ -1834,6 +1835,31 @@ pub fn graph_ic_compact_dlp(
     a_preset: &str,
     walks: usize,
 ) -> GraphIcCompactReport {
+    graph_ic_compact_dlp_impl::<false>(curve, g, q, opts, a_preset, walks)
+}
+
+/// [`graph_ic_compact_dlp`] with the block-level prefetch probe (protocol
+/// v2 §9): identical counted outputs to the compact arm at the same seed
+/// and walks; the probe addresses are prefetched per 1024-point block.
+pub fn graph_ic_compact_pf_dlp(
+    curve: &Curve64,
+    g: Affine,
+    q: Affine,
+    opts: &GraphIcOptions,
+    a_preset: &str,
+    walks: usize,
+) -> GraphIcCompactReport {
+    graph_ic_compact_dlp_impl::<true>(curve, g, q, opts, a_preset, walks)
+}
+
+fn graph_ic_compact_dlp_impl<const PF: bool>(
+    curve: &Curve64,
+    g: Affine,
+    q: Affine,
+    opts: &GraphIcOptions,
+    a_preset: &str,
+    walks: usize,
+) -> GraphIcCompactReport {
     let overall = Instant::now();
     let fp = &curve.fp;
     let mut stage = StageMsCompact::default();
@@ -1848,21 +1874,38 @@ pub fn graph_ic_compact_dlp(
 
     let unknowns = fb.points.len() + 1;
     let fexp = Fp::new(curve.n);
-    let collected = collect_relations_compact(
-        curve,
-        g,
-        q,
-        &fb.points,
-        &graph,
-        &fexp,
-        unknowns,
-        opts.max_trials,
-        opts.seed,
-        opts.restart_every,
-        walks,
-    );
+    let collected = if PF {
+        collect_relations_compact_pf(
+            curve,
+            g,
+            q,
+            &fb.points,
+            &graph,
+            &fexp,
+            unknowns,
+            opts.max_trials,
+            opts.seed,
+            opts.restart_every,
+            walks,
+        )
+    } else {
+        collect_relations_compact(
+            curve,
+            g,
+            q,
+            &fb.points,
+            &graph,
+            &fexp,
+            unknowns,
+            opts.max_trials,
+            opts.seed,
+            opts.restart_every,
+            walks,
+        )
+    };
 
     let mut report = GraphIcCompactReport {
+        prefetch: PF,
         p_bits: 64 - fp.p.leading_zeros(),
         p: fp.p.to_string(),
         n: curve.n.to_string(),
@@ -1946,8 +1989,78 @@ pub fn graph_ic_compact_dlp(
 /// same restarts — except the probe returns `(i, j)` and the sign is
 /// recovered by recomputing `fb[i] + fb[j]` on the hit (one group addition
 /// per hit).
+/// [`collect_relations_compact`] with the block-level prefetch pass
+/// (protocol v2 §9): the 1024-point block's probe slot addresses are
+/// computable before probing (the compact table exposes them:
+/// `idx = FxHash(x_canon) & mask`), so the block's prefetches are issued
+/// first and the probe loop's DRAM misses overlap.  On x86_64 this uses
+/// `_mm_prefetch` (T0); on other targets the pass compiles to a no-op and
+/// this arm is identical to the compact arm.
+#[allow(clippy::too_many_arguments)]
+pub fn collect_relations_compact_pf(
+    curve: &Curve64,
+    g: Affine,
+    q: Affine,
+    _fb: &[Affine],
+    graph: &CompactPairGraph,
+    fexp: &Fp,
+    need_cols: usize,
+    max_trials: u64,
+    seed: u64,
+    restart_every: u64,
+    walks: usize,
+) -> Option<(Echelon, CollectStats)> {
+    collect_relations_compact_impl::<true>(
+        curve,
+        g,
+        q,
+        _fb,
+        graph,
+        fexp,
+        need_cols,
+        max_trials,
+        seed,
+        restart_every,
+        walks,
+    )
+}
+
+/// Stream relations from the [`CompactPairGraph`].  Mirrors
+/// [`collect_relations_walks`] exactly — same walk sampler, same seeds,
+/// same restarts — except the probe returns `(i, j)` and the sign is
+/// recovered by recomputing `fb[i] + fb[j]` on the hit (one group addition
+/// per hit).
 #[allow(clippy::too_many_arguments)]
 pub fn collect_relations_compact(
+    curve: &Curve64,
+    g: Affine,
+    q: Affine,
+    _fb: &[Affine],
+    graph: &CompactPairGraph,
+    fexp: &Fp,
+    need_cols: usize,
+    max_trials: u64,
+    seed: u64,
+    restart_every: u64,
+    walks: usize,
+) -> Option<(Echelon, CollectStats)> {
+    collect_relations_compact_impl::<false>(
+        curve,
+        g,
+        q,
+        _fb,
+        graph,
+        fexp,
+        need_cols,
+        max_trials,
+        seed,
+        restart_every,
+        walks,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn collect_relations_compact_impl<const PF: bool>(
     curve: &Curve64,
     g: Affine,
     q: Affine,
@@ -2038,6 +2151,29 @@ pub fn collect_relations_compact(
         zs.clear();
         zs.extend(pts.iter().map(|p| p.z));
         fp.batch_inv(&mut zs);
+
+        // v2 §9: issue the block's probe-address prefetches before probing,
+        // so the block's DRAM misses overlap instead of serialising.
+        if PF {
+            #[cfg(target_arch = "x86_64")]
+            {
+                let mask = graph.capacity - 1;
+                let base = graph.slots.as_ptr();
+                for (k, p) in pts.iter().enumerate() {
+                    let zi = zs[k];
+                    let zi2 = fp.mul(zi, zi);
+                    let xa = fp.mul(p.x, zi2);
+                    let x_canon = fp.from_mont(xa);
+                    let idx = compact_hash(x_canon) & mask;
+                    unsafe {
+                        core::arch::x86_64::_mm_prefetch(
+                            base.add(2 * idx) as *const i8,
+                            core::arch::x86_64::_MM_HINT_T0,
+                        );
+                    }
+                }
+            }
+        }
 
         for (k, p) in pts.iter().enumerate() {
             let zi = zs[k];
@@ -2928,5 +3064,35 @@ mod tests {
         let d4 = fexp4.from_mont(sol4[12]) % curve.n;
         assert_eq!(d4.to_string(), hash.recovered_d);
         assert!(stats4.independent_rows > 0);
+    }
+
+    #[test]
+    fn compact_pf_identical_to_compact() {
+        // Protocol v2 §9: the prefetch arm adds address prefetching only —
+        // counted outputs must be identical to the compact arm at the same
+        // seed and walks.
+        let p = 100_003u64;
+        let curve = find_prime_order_curve(p, p - 3, 1, 400).expect("prime-order curve");
+        let g = curve.lift_x(1).unwrap();
+        let d_true = 12345u64 % curve.n;
+        let q = curve.scalar_mul(d_true, g).unwrap();
+        let opts = GraphIcOptions {
+            fb_size: 12,
+            max_trials: 2_000_000,
+            seed: 7,
+            restart_every: 512,
+        };
+        let base = graph_ic_compact_dlp(&curve, g, q, &opts, "test", 2);
+        assert!(base.verified_dg_eq_q, "{:?}", base);
+        let pf = graph_ic_compact_pf_dlp(&curve, g, q, &opts, "test", 2);
+        assert!(pf.verified_dg_eq_q, "{:?}", pf);
+        assert!(pf.prefetch);
+        assert!(!base.prefetch);
+        assert_eq!(pf.recovered_d, base.recovered_d);
+        assert_eq!(pf.stats.trials, base.stats.trials);
+        assert_eq!(pf.stats.hits, base.stats.hits);
+        assert_eq!(pf.stats.independent_rows, base.stats.independent_rows);
+        assert_eq!(pf.stats.sign_mismatches, 0);
+        assert_eq!(pf.compact_entries, base.compact_entries);
     }
 }
