@@ -13,11 +13,25 @@ moves (the ledger's frontier rows are wall/memory facts).
 
 ## 0. Decision
 
-**Status: lf28 is a measured win at 36 bit; H1 (deeper block / rolling
-window) is refuted at 36 bit and null-to-worse at 44 bit; the two lf28
-44-bit cells are the open pair** (17.2 GB tables, ~22.7 GB RSS, genuinely
-slow under contention — first resume attempt hit the 3-hour shell cap with
-no cell completed; a detached runner is finishing them now).
+**The load-factor lever (H3) is a measured win that crosses over the
+incumbent hashbrown arm between 36 and 38 bit** — the first lever in this
+line of work to put the compact table AHEAD of the champion in-batch:
+
+| rung | table | hash_b1024 (ms) | lf28_burst (ms) | lf28 vs hash | lf28 vs compact-lf700 reference |
+|---|---|---|---|---|---|
+| 36 (rep1/rep2) | 268 MB | 6358.9 / 5149.3 | 7237.2 / 6134.2 | 0.88× / 0.84× (hash leads ~1.14-1.19×) | 1.47× / 1.27× faster |
+| 38 (rep1) | 537 MB | 16472.5 | 15079.5 | **1.09× faster** | 1.39× faster |
+| 40 (rep1) | 2.1 GB | 47778.0 | 36776.6 | **1.30× faster** | 1.70× faster |
+| 44 (rep1) | 17.2 GB | pending (ledger cross-study 228-280 s) | PENDING | — | in-batch reference 469.5 s |
+
+All cells same-batch, same frozen seeds; 36-bit hash cells also reproduce
+the v1 study's hash/compact stream identity (invariance exact vs the v1
+compact references in both replicates). H1 (deeper block / rolling window)
+is refuted at 36 bit and null-to-worse at 44 bit. The two lf28 44-bit cells
+remain open: 17.2 GB tables + 4.8 GB echelon ≈ 23 GB RSS do not fit the
+host's current free memory (other sessions ~25-30 GB) — the first attempts
+thrashed swap (VmSwap 20.4 GB, ~390 MB/s swap-in) and one detached cell is
+still running (RSS 26 GB, progressing).
 
 36 bit (paired vs the in-batch `burst_b1024` reference, same replicate):
 
@@ -52,12 +66,19 @@ order — the effect is robust to order and drift.
   lf28 at 36 bit, where it is still worse than lf28_burst. The per-probe
   address recomputation of the rolling pass costs more than the sustained
   window gains at these sizes.
-- **H3 (cluster lines / load factor): supported at 36 bit** — halving the
-  load factor (2× capacity, 268 MB table) cuts the cold total 21–32% at the
-  L3 boundary. The 44-bit question (fully DRAM-bound, 17.2 GB table) is the
-  open pair.
+- **H3 (cluster lines / load factor): supported and scaling.** Halving the
+  load factor (2× capacity) cuts the cold total 21–32% at 36 bit (268 MB
+  table), 27.9% at 38 bit (537 MB), 41.3% at 40 bit (2.1 GB) — the gain
+  grows with table size, consistent with the cluster-miss mechanism
+  (the larger the table, the more the linear-probe cluster penalty and the
+  DRAM-bound regime dominate). Against the hashbrown champion the lever
+  crosses over between 36 and 38 bit and extends to 1.30× at 40 bit.
 - The 44-bit in-batch reference (469.5 s) reproduces the v2 batch's
   480.2 s within 2.2%, so the wall comparison across batches is sound.
+- Extrapolation (labelled): if the lf28-vs-lf700 gain keeps growing
+  (1.27× → 1.39× → 1.70× over 36→40 bit), the pending 44-bit lf28 cell
+  could land near 469.5/1.7 ≈ 276 s — at the edge of the ledger's recorded
+  hash range (228-280 s, cross-study). NOT claimed until measured.
 
 ## 2. Instances and seeds (inherited from the predecessor study)
 
@@ -71,11 +92,13 @@ references.
 
 ## 3. Output-pinned invariance
 
-13/13 completed cells: counted outputs (trials, hits, independent/dependent
-rows, rank, sign mismatches, recovered d) EXACTLY equal to the predecessor
-study's v1 compact artifacts at the same (rung, replicate) — including the
-rolling and 4096-block arms (the restart-alignment condition of PROTOCOL.md
-§4 holds at restart_every=16384). The block-4096 arm's trial count is
+23/23 completed cells: counted outputs (trials, hits, independent/dependent
+rows, rank, sign mismatches, recovered d) EXACTLY equal to the paired
+references — the predecessor study's v1 compact artifacts for the 36/44-bit
+cells (the hash arms reproduce the v1 hash==compact stream identity in both
+36-bit replicates) and the in-batch burst references for the amendment
+rungs. The rolling and 4096-block arms satisfy the restart-alignment
+condition of PROTOCOL.md §4 at restart_every=16384. The block-4096 arm's trial count is
 block-quantized by design (rank reached mid-block, loop completes the
 block); its invariance check compares rank/d/verification + zero sign
 mismatches. All completed cells verified: `[d]G = Q` in-process, d equals
@@ -94,19 +117,33 @@ to shell caps) is finishing the pair now, one cell per process, artifacts
 landed per completion. Per-cell loadavg and VmHWM recorded in every
 artifact. Numbers quoted from this batch only.
 
-## 5. Verdict and next step (to be completed when the lf28 44-bit cells land)
+## 5. Verdict and next step
 
-- If `lf28_burst` beats the 44-bit in-batch reference (469.5 s) beyond the
-  ~±10% batch drift: the load-factor lever generalizes to the DRAM-bound
-  regime; the named next lever is the memory side of the same trade (lf28
-  doubles the table to 17.2 GB / ~23 GB RSS — a denser entry, e.g. truncated
-  x + fingerprint + packed indices at ≤8–12 B, could keep the low load
-  factor within this host's memory).
-- If it does not: the probe-pass lever class is exhausted for this pipeline
-  shape at 44 bit (best remains ~470 s vs the ledger's 228–280 s hash
-  range, cross-study), and the next round opens on the sub-linear k-SUM
-  decomposition oracle (ACTIVE.md pinned goal) — the only lever that moves
-  the exponent.
+**Landed this round (38/40 bit): the load-factor-corrected compact table
+beats the incumbent hashbrown arm in-batch (1.09× / 1.30×), on identical
+curves/targets/seeds, with exact counted-output invariance.** Classification
+(AGENTS.md §3): engineering — wall fell, counted ops flat. The 36-bit
+crossover boundary is measured (hash leads ~1.14-1.19× there); the lever's
+gain grows monotonically with table size over the measured range.
+
+Open at 44 bit (the ledger's frontier rung):
+- The lf28 44-bit cell is blocked by host memory (~23 GB RSS needed; host
+  free ~2-9 GB while other sessions run). One detached cell is still
+  running; if it completes, the verdict extends to the frontier. Unblock
+  conditions, in order of preference: (a) a quiet window with ~25 GB free;
+  (b) sparse LA to cut the 4.8 GB dense echelon (the ledger's open "rank"
+  stage); (c) a denser entry (≤8-12 B: truncated x + fingerprint + packed
+  indices) to keep the low load factor within ~10 GB.
+- If the trend holds (extrapolation, labelled in §1), the 44-bit lf28 cell
+  could approach the ledger's recorded hash range; a frontier claim then
+  needs the same-host hash arm at 44 bit (~18-19 GB RSS — same memory
+  block) or a quiet-window rerun of both.
+- B-retune under lf28 is unmeasured: the v3 31-bit retune (null) was under
+  lf700; lf28 shifts the build/probe balance and may move the optimal B at
+  38/40 bit. Exploratory follow-up.
+- The sub-linear k-SUM oracle round (ACTIVE.md pinned goal) stays the
+  asymptotic lever; this round did NOT plateau, so it remains deferred
+  behind closing the load-factor line at 44 bit.
 
 Classification (AGENTS.md §3): the 36-bit lf28 win is **engineering** (wall
 fell, counted ops flat); the H1 arms are measurements of a named hypothesis,

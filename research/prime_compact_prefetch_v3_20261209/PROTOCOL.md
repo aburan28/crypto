@@ -50,6 +50,53 @@ estimate from `burst_b1024` rep1 vs rep2); 44 bit (B=24576) rep 1 x all 5
 arms (5 cells, ~8-10 min each). 44-bit `lf28` arms need ~17.2 GB table +
 ~4.8 GB dense echelon ≈ 22-23 GB RSS (host re-checked at launch).
 
+## 2b. Amendment (2026-12-09, frozen before the 38/40-bit cells run): memory-feasible extension of H3 toward 44 bit
+
+The 44-bit lf28 cells need ~23 GB RSS (17.2 GB table + 4.8 GB dense echelon)
+and the host carries other sessions' ~25-30 GB: the first attempt thrashed
+swap (VmSwap 20.4 GB, ~390 MB/s swap-in, 66% idle) and a detached retry is
+still running. THP is `madvise` on this host, so the flat table gets no
+hugepages — every random probe is a TLB miss on top of the cache miss.
+
+To extend the load-factor evidence toward 44 bit WITHOUT the memory wall,
+two intermediate rungs are added (exploratory, labelled as such), at the
+ledger's tuned B for each (fb_size_by_bits, 2026-11-23 record):
+
+| rung | p (frozen rule) | B | lf28 table | lf28 cell RSS ~ |
+|---|---|---|---|---|
+| 38 | largest prime < 2^38, ≡3 mod 4 | 4096 | 2^25 slots × 16 B = 537 MB | ~0.8 GB |
+| 40 | largest prime < 2^40, ≡3 mod 4 | 6144 | 2^27 slots × 16 B = 2.1 GB | ~2.5 GB |
+
+Arms per rung (rep 1): `burst_b1024` (in-batch reference) and
+`lf28_burst_b1024`. No cross-study reference exists for these rungs; the
+invariance check is the in-batch pair (identical counted outputs between the
+two arms at the same seed — exact, same block size). The series 36 (268 MB,
+−21..−32%) → 38 (537 MB) → 40 (2.1 GB) → 44 (17.2 GB, pending) maps the
+load-factor lever against table size / cache regime. The 40-bit cell runs
+only if host free memory allows (~2.5 GB); otherwise it is deferred and
+recorded as blocked by host memory, never silently dropped.
+
+## 2c. Amendment 2 (2026-12-09, frozen before the 38/40-bit hash cells run)
+
+The 38/40-bit lf28 results (recorded in §2b before this amendment) show the
+load-factor gain growing with table size (1.27-1.47× at 36 bit, 1.39× at 38
+bit, 1.70× at 40 bit). The v1 study measured the incumbent hashbrown arm
+ahead of the lf700 compact arm by 1.57-1.73× at 31/34/36 bit; with the
+load factor corrected, the compact arm's 36-bit cold totals (6134-7237 ms)
+are now within ~1.2× of the v1 hashbrown medians (5156-6209 ms). The open
+question this amendment prices: **at what table size does the lf28 compact
+arm overtake hashbrown?** Arms added at the same rungs (38, 40 bit, rep 1):
+`hash_b1024` — the incumbent `graph_ic_dlp_walks` (std::HashMap, walks=2)
+on the identical curve/target/seed. Extended to 36 bit reps 1-2 before
+those cells ran (same pre-outcome discipline): the v1 study's hash medians
+at 36 bit are cross-batch (load differs), and a same-batch 36-bit pair is
+what makes the crossover series 36 -> 38 -> 40 internally comparable. Invariance: the hash arm shares the
+walk sampler and seeds, so its counted outputs must equal the v1-style
+reference at the same (rung, rep) — for these new rungs there is no prior
+reference, so the check is internal consistency (verified d, full rank, 0
+sign mismatches) plus the d-agreement between arms (same instance, unique
+d). Labelled exploratory.
+
 ## 3. Instances and seeds (inherited, unchanged)
 
 Rung 36: p = 68719476731, n = 16782299... (artifact-recorded), a = p-3,

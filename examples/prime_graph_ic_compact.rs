@@ -371,6 +371,9 @@ fn invariance(a: &Value, b: &Value) -> Value {
 }
 
 /// One round-v3 cell: the compact arm under an explicit probe-pass config.
+/// One round-v3 cell.  `arm == "hash_b1024"` runs the incumbent
+/// std::HashMap engine (amendment §2c) on the identical curve/target/seed;
+/// every other arm runs the compact engine under the given cfg.
 fn run_cell_v3(
     rung: &Rung,
     rep: u8,
@@ -388,18 +391,92 @@ fn run_cell_v3(
     let load_before = loadavg();
     let rss_before = vmhwm_kb();
     let t0 = Instant::now();
-    let r = graph_ic_compact_cfg_dlp(
-        &rung.curve,
-        rung.g,
-        q,
-        &opts,
-        &rung.preset,
-        &CompactDlpCfg {
-            walks: 2,
-            collect: cfg,
-            load_permille,
-        },
-    );
+    let (
+        report,
+        cold_total_ms,
+        build_ms,
+        rel_ms,
+        elim_ms,
+        trials,
+        hits,
+        ind_rows,
+        dep_rows,
+        tpr,
+        sign_mm,
+        rank,
+        recovered_d,
+        verified,
+        table_bytes,
+        capacity,
+    ): (
+        Value,
+        f64,
+        f64,
+        f64,
+        f64,
+        u64,
+        u64,
+        u64,
+        u64,
+        f64,
+        u64,
+        usize,
+        String,
+        bool,
+        u64,
+        u64,
+    ) = if arm == "hash_b1024" {
+        let r = graph_ic_dlp_walks(&rung.curve, rung.g, q, &opts, &rung.preset, 2);
+        (
+            serde_json::to_value(&r).unwrap(),
+            r.stage_ms.total,
+            r.stage_ms.pair_graph,
+            r.stage_ms.relations,
+            r.stats.elimination_ms,
+            r.stats.trials,
+            r.stats.hits,
+            r.stats.independent_rows,
+            r.stats.dependent_rows,
+            r.stats.trials_per_relation,
+            r.stats.sign_mismatches,
+            r.rank,
+            r.recovered_d.clone(),
+            r.verified_dg_eq_q,
+            0,
+            0,
+        )
+    } else {
+        let r = graph_ic_compact_cfg_dlp(
+            &rung.curve,
+            rung.g,
+            q,
+            &opts,
+            &rung.preset,
+            &CompactDlpCfg {
+                walks: 2,
+                collect: cfg,
+                load_permille,
+            },
+        );
+        (
+            serde_json::to_value(&r).unwrap(),
+            r.stage_ms.total,
+            r.stage_ms.compact_build,
+            r.stage_ms.relations,
+            r.stats.elimination_ms,
+            r.stats.trials,
+            r.stats.hits,
+            r.stats.independent_rows,
+            r.stats.dependent_rows,
+            r.stats.trials_per_relation,
+            r.stats.sign_mismatches,
+            r.rank,
+            r.recovered_d.clone(),
+            r.verified_dg_eq_q,
+            r.compact_table_bytes as u64,
+            r.compact_capacity as u64,
+        )
+    };
     let harness_wall_ms = t0.elapsed().as_secs_f64() * 1e3;
     let record = json!({
         "study_id": "crypto-prime-compact-prefetch-v3-20261209",
@@ -423,14 +500,14 @@ fn run_cell_v3(
         "d_truth_validation_sidecar": d_true.to_string(),
         "max_trials_cap": MAX_TRIALS,
         "harness_wall_ms": harness_wall_ms,
-        "cold_total_ms_internal": r.stage_ms.total,
+        "cold_total_ms_internal": cold_total_ms,
         "loadavg_before": load_before,
         "loadavg_after": loadavg(),
         "vmhwm_kb_before": rss_before,
         "vmhwm_kb_after": vmhwm_kb(),
         "cpu_model": cpu_model(),
-        "ic_report": serde_json::to_value(&r).unwrap(),
-        "verified_dg_eq_q": r.verified_dg_eq_q,
+        "ic_report": report,
+        "verified_dg_eq_q": verified,
         "claim_boundary": "public synthetic known-answer; development evidence on a shared non-isolated host; no vs_rho or crossover claim",
     });
     let summary = json!({
@@ -441,17 +518,21 @@ fn run_cell_v3(
         "prefetch": format!("{:?}", cfg.prefetch),
         "load_permille": load_permille,
         "fb_size": rung.fb_size,
-        "cold_total_ms": r.stage_ms.total,
-        "compact_build_ms": r.stage_ms.compact_build,
-        "relations_ms": r.stage_ms.relations,
-        "elimination_ms": r.stats.elimination_ms,
-        "trials": r.stats.trials,
-        "hits": r.stats.hits,
-        "verified_dg_eq_q": r.verified_dg_eq_q,
-        "rank": r.rank,
-        "table_bytes": r.compact_table_bytes,
-        "capacity": r.compact_capacity,
-        "recovered_d": r.recovered_d,
+        "cold_total_ms": cold_total_ms,
+        "build_ms": build_ms,
+        "relations_ms": rel_ms,
+        "elimination_ms": elim_ms,
+        "trials": trials,
+        "hits": hits,
+        "independent_rows": ind_rows,
+        "dependent_rows": dep_rows,
+        "trials_per_relation": tpr,
+        "sign_mismatches": sign_mm,
+        "verified_dg_eq_q": verified,
+        "rank": rank,
+        "table_bytes": table_bytes,
+        "capacity": capacity,
+        "recovered_d": recovered_d,
     });
     (record, summary)
 }
@@ -735,6 +816,16 @@ fn main() {
                 },
                 280,
             ),
+            // Amendment §2c: the incumbent hashbrown arm (exploratory; its
+            // cells run only when explicitly selected by --v3-arms).
+            (
+                "hash_b1024",
+                CompactCfg {
+                    block: 1024,
+                    prefetch: CompactPrefetch::Burst,
+                },
+                700,
+            ),
         ];
         let arms: Vec<(&str, CompactCfg, usize)> = if let Some(sel) = &v3_arms {
             arms.into_iter()
@@ -808,6 +899,69 @@ fn main() {
                 summaries.push(summary);
             }
         }
+        // Amendment §2b: memory-feasible 38/40-bit extension of the
+        // load-factor lever (exploratory; in-batch invariance, no
+        // cross-study reference exists for these rungs).
+        if v3_rungs.contains(&38) || v3_rungs.contains(&40) {
+            let amend_arms: Vec<(&str, CompactCfg, usize)> = vec![
+                (
+                    "burst_b1024",
+                    CompactCfg {
+                        block: 1024,
+                        prefetch: CompactPrefetch::Burst,
+                    },
+                    700,
+                ),
+                (
+                    "lf28_burst_b1024",
+                    CompactCfg {
+                        block: 1024,
+                        prefetch: CompactPrefetch::Burst,
+                    },
+                    280,
+                ),
+                // Amendment §2c: the incumbent hashbrown arm on the identical
+                // instance (exploratory; added before its cells ran).
+                (
+                    "hash_b1024",
+                    CompactCfg {
+                        block: 1024,
+                        prefetch: CompactPrefetch::Burst,
+                    },
+                    700,
+                ),
+            ];
+            for &(bits, fb) in &[(38u32, 4096usize), (40, 6144)] {
+                if !v3_rungs.contains(&bits) {
+                    continue;
+                }
+                let rung = build_rung(bits, fb);
+                eprintln!("amendment rung {bits}: p={} n={} B={fb}", rung.p, rung.n);
+                for (name, cfg, lp) in &amend_arms {
+                    let (record, summary) = run_cell_v3(&rung, 1, name, *cfg, *lp);
+                    let path = format!("{out}/rung{bits}_rep1_{name}.json");
+                    write_json(&path, &record);
+                    all_verified &= summary["verified_dg_eq_q"].as_bool().unwrap_or(false);
+                    if *name != "burst_b1024" {
+                        // in-batch invariance vs the reference cell just written
+                        let inv = invariance_vs_reference(
+                            &record,
+                            &path.replace(name, "burst_b1024"),
+                            true,
+                        );
+                        all_invariant &= inv["all"].as_bool().unwrap_or(false);
+                        invariances.push(inv);
+                    }
+                    eprintln!(
+                        "  [amend] {bits}bit {name}: cold {:.1} ms verified {}",
+                        summary["cold_total_ms"].as_f64().unwrap_or(f64::NAN),
+                        summary["verified_dg_eq_q"].as_bool().unwrap_or(false),
+                    );
+                    summaries.push(summary);
+                }
+            }
+        }
+
         let summary_doc = json!({
             "study_id": "crypto-prime-compact-prefetch-v3-20261209",
             "protocol_version": "v1",
