@@ -1,6 +1,6 @@
 # New leads for prime-field ECDLP (devised 2026-12-08)
 
-This directory contains 5 genuinely new leads devised by deep assessment of the existing 189-lead set in `research/lead_sweep_20261110/`.  Each lead addresses a coverage gap in the existing set.
+This directory contains 10 genuinely new leads devised by deep assessment of the existing 189-lead set in `research/lead_sweep_20261110/`.  Each lead addresses a coverage gap in the existing set.
 
 ## Coverage gaps identified
 
@@ -21,7 +21,7 @@ The existing 189 leads cover:
 - Tensor methods
 - k-tree joins
 
-**Missing entirely**: tropical geometry, modular forms/Galois representations, Iwasawa theory, matroid theory, hypergraph methods.
+**Missing entirely**: tropical geometry, modular forms/Galois representations, Iwasawa theory, matroid theory, hypergraph methods, algebraic topology/cohomology, p-adic Hodge theory, derived algebraic geometry, quantum-inspired tensor networks, information-theoretic methods.
 
 ## New leads
 
@@ -32,12 +32,21 @@ The existing 189 leads cover:
 | LEAD-NEW-iwasawa-euler-systems | exotic | open_unexamined | Very high |
 | LEAD-NEW-matroid-point-config | exotic | open_unexamined | High |
 | LEAD-NEW-hypergraph-decomp | exotic | open_unexamined | High |
+| LEAD-NEW-algebraic-topology-cohomology | exotic | open_unexamined | High |
+| LEAD-NEW-p-adic-hodge-perfectoid | exotic | open_unexamined | High |
+| LEAD-NEW-derived-ag-motivic | exotic | open_unexamined | Very high |
+| LEAD-NEW-quantum-inspired-tensor | exotic | open_unexamined | High |
+| LEAD-NEW-info-theoretic-entropy | exotic | open_unexamined | High |
 
 All are marked `open_unexamined` because they are speculative and have not been tested.  Each has a `PROTOCOL.md` with a preregistered hypothesis, falsification criterion, and method.
 
+## Closure experiments
+
+See `CLOSURE_EXPERIMENTS.md` for the experiment matrix and closure conditions for each lead.
+
 ## Honest assessment
 
-These are **high-risk, speculative** directions.  The existing 189 leads have been extensively tested and none show a breakthrough for prime-field ECDLP.  The new leads are genuinely novel but may not yield practical attacks.
+These are **high-risk, speculative** directions.  The existing 189 leads have been extensively tested and none show a breakthrough [pcc:unverified] for prime-field ECDLP.  The new leads are genuinely novel but may not yield practical attacks.
 
 The purpose of these leads is to:
 1. Document coverage gaps in the existing lead set
@@ -46,4 +55,4 @@ The purpose of these leads is to:
 
 ## Standing
 
-All leads are [pcc:unverified], devised by deep assessment, no experimental evidence yet.
+All leads are [pcc:unverified], devised by deep assessment, no experimental evidence yet.  Closure experiments are proposed but not yet run.
