@@ -63,7 +63,7 @@ printf 'nonce=%s\nprotocol_sha256=%s\nfreeze_commit=%s\ndrand_round=%s\ndrand_ra
 phases() { python3 -I -c 'import json,sys
 d=json.load(open(sys.argv[1])); c=d.get("counts",{}); ph={p["phase"]:p["diagnostic_priced_bitops"] for p in d.get("phases",[])}
 K=["model","factor_base","relations","linear_algebra","descent","verification","unattributed","walk","transport"]
-print("\t".join([str(int(bool(d.get("phases"))), str(c.get("b_count","")), str(c.get("rank",""))]+[str(ph.get(k,"")) for k in K]))' "$1"; }
+print("\t".join([str(int(bool(d.get("phases")))), str(c.get("b_count","")), str(c.get("rank",""))]+[str(ph.get(k,"")) for k in K]))' "$1"; }
 
 # Instrument control: at p = 1009 the ladder binary is rank-ready on the first
 # run-1 target, and (when COMBINED_BIN is given) reproduces the combined arm's
