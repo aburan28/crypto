@@ -138,12 +138,23 @@ Open at 44 bit (the ledger's frontier rung):
   could approach the ledger's recorded hash range; a frontier claim then
   needs the same-host hash arm at 44 bit (~18-19 GB RSS — same memory
   block) or a quiet-window rerun of both.
-- B-retune under lf28 is unmeasured: the v3 31-bit retune (null) was under
-  lf700; lf28 shifts the build/probe balance and may move the optimal B at
-  38/40 bit. Exploratory follow-up.
-- The sub-linear k-SUM oracle round (ACTIVE.md pinned goal) stays the
-  asymptotic lever; this round did NOT plateau, so it remains deferred
-  behind closing the load-factor line at 44 bit.
+- **B-retune under lf28: measured, null** (grid mode, rep 1, same frozen
+  seeds, all cells verified d==sidecar): 31 bit — B=1536 **372.4 ms** vs
+  B=3072 658.0 / B=6144 2467.7; 38 bit — tuned B=4096 **15079.5 ms** vs
+  B=2048 25878.1 / B=8192 15212.8 (tie-to-worse); 40 bit — tuned B=6144
+  **36776.6 ms** vs B=4096 55758.8 / B=8192 42931.1. The ledger's tuned B
+  points remain optimal under the load-factor-corrected table: lf28 cuts the
+  probe-miss cost nearly uniformly across B, so the build-vs-trials balance
+  at the optimum does not shift. The ledger's "re-tune B for the larger p"
+  next_target is answered: no retune win at 31/38/40 bit under lf28.
+- **Probe-pass levers now plateau at the frontier rung**: H1 refuted, H3
+  landed below the frontier (38/40 bit crossover) but is blocked at 44 bit
+  by host memory, and the B-retune under lf28 is null. Per the round plan,
+  the next round opens on the sub-linear k-SUM decomposition oracle (the
+  ACTIVE.md pinned goal) — the only lever that moves the exponent. The
+  44-bit lf28 cell stays open as a blocked follow-up (unblock conditions
+  above); if a quiet ~25 GB window appears before the k-SUM round's first
+  probe, the cell should be run first (it is the cheapest open question).
 
 Classification (AGENTS.md §3): the 36-bit lf28 win is **engineering** (wall
 fell, counted ops flat); the H1 arms are measurements of a named hypothesis,

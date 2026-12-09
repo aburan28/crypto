@@ -742,6 +742,59 @@ fn main() {
         return;
     }
 
+    // --v3-grid "bits:B,bits:B,...": lf28_burst cells at the given
+    // (rung, B), rep 1, same frozen fixture seeds (B-retune-under-lf28
+    // follow-up; no cross-reference exists for new B, so the internal
+    // consistency check is verified + rank + d == sidecar).
+    if let Some(pos) = args.iter().position(|a| a == "--v3-grid") {
+        if let Some(grid) = args.get(pos + 1) {
+            let mut summaries: Vec<Value> = Vec::new();
+            let mut all_verified = true;
+            for entry in grid.split(',') {
+                let Some((bits_s, b_s)) = entry.split_once(':') else {
+                    continue;
+                };
+                let Ok(bits) = bits_s.trim().parse::<u32>() else {
+                    continue;
+                };
+                let Ok(b) = b_s.trim().parse::<usize>() else {
+                    continue;
+                };
+                let rung = build_rung(bits, b);
+                let cfg = CompactCfg {
+                    block: 1024,
+                    prefetch: CompactPrefetch::Burst,
+                };
+                let (record, summary) = run_cell_v3(&rung, 1, "lf28_burst_b1024", cfg, 280);
+                let path = format!("{out}/rung{bits}B{b}_rep1_lf28_burst_b1024.json");
+                write_json(&path, &record);
+                let d_ok =
+                    record["ic_report"]["recovered_d"] == record["d_truth_validation_sidecar"];
+                let verified = summary["verified_dg_eq_q"].as_bool().unwrap_or(false) && d_ok;
+                all_verified &= verified;
+                eprintln!(
+                    "  [retune-lf28] {bits}bit B={b}: cold {:.1} ms verified {} (d==sidecar {})",
+                    summary["cold_total_ms"].as_f64().unwrap_or(f64::NAN),
+                    verified,
+                    d_ok,
+                );
+                summaries.push(summary);
+            }
+            let summary_doc = json!({
+                "study_id": "crypto-prime-compact-prefetch-v3-20261209",
+                "mode": "v3-grid (B-retune under lf28)",
+                "all_cells_verified": all_verified,
+                "cells": summaries,
+            });
+            write_json(&format!("{out}/grid-summary.json"), &summary_doc);
+            println!("{}", serde_json::to_string_pretty(&summary_doc).unwrap());
+            if !all_verified {
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
+
     if args.iter().any(|a| a == "--v3") {
         // ── round v3: probe-pass levers at 36/44 bit (PROTOCOL.md of
         // research/prime_compact_prefetch_v3_20261209/) ──
