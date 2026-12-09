@@ -33,6 +33,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Classify systematic collisions for shared Ulmer residual covers (Codex, started 2026-12-09, branch lane/elliptic-surface-shared-residual-covers)
+
 - [x] Bound target coverage of fixed-center pencil relation selection (Codex, completed 2026-12-09, branch lane/elliptic-surface-fixed-pencil-bound, PR #7454)
 
 - [x] Select active overlap centers and test their relation rank (Codex, completed 2026-12-09, tracking PR #7450, branch lane/elliptic-surface-overlap-centers-results)
