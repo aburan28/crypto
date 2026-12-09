@@ -118,7 +118,7 @@ ledgers exactly (asserted), so the comparison is same-harness, same-seed.
 
 Every v2 run re-verified: `kG == Q` and scalar equality true at all sizes.
 
-### Fitted exponents over 2^20..2^32 (4 points each)
+### Fitted exponents over 20–32-bit fields (4 points each)
 
 - Cold pipeline, EC adds: **0.682 → 0.586**. w=1 (EC adds + field ops at
   weight 1): **0.665 → 0.589**.
@@ -142,7 +142,7 @@ is unchanged).
 
 ### Limits of this ratchet (stated, not hidden)
 
-- The policy is a 4-point fit over 2^20..2^32; extrapolation beyond is
+- The policy is a 4-point fit over 20–32-bit fields; extrapolation beyond is
   untested. Memory grows with the table: 1.77M entries (~43 MB) at b32 vs
   216k before; ~p^{0.66} asymptotically. The band prices operations, not
   bytes, but the space half of the cube-root objective (p^{o(1)}) is moved
@@ -246,7 +246,7 @@ gap to the p^{1/6} cube-root budget: 148x-2,780x (v1) → 49x-195x (v2/v3) →
 
 ### Honest exponent note (the fit went UP, and why)
 
-Fitted exponents over 2^20..2^32: w=1 0.584 → 0.591; EC adds 0.586 → 0.613.
+Fitted exponents over 20–32-bit fields: w=1 0.584 → 0.591; EC adds 0.586 → 0.613.
 The v3 fit was pulled down by the p^{0.52}-ish scan term; the shuffle removed
 that term, so the fit is now build-dominated (~B^3/6). At the model-optimal
 B ~ n^{1/5} this family floors at ~n^{3/5} asymptotically; the policy fit
@@ -295,7 +295,7 @@ metric is reported beside it. (3) Rank-full relation counts vary run to run
 order changes the dependent-relation trajectory); +-4-8% noise on the w=1
 surface is why per-size theta fitting was rejected.
 
-Fitted exponents over 2^20..2^32: w=1 0.591 → **0.573**; EC adds 0.613 →
+Fitted exponents over 20–32-bit fields: w=1 0.591 → **0.573**; EC adds 0.613 →
 **0.583**. Cumulative v1 → v5 at b32: **8.3x (w=1), 11.6x (EC adds)**.
 Misses 0, rank full, seed 20261206 throughout; selftest green (theta path
 exercises the b20 e2e).
