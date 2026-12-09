@@ -1076,3 +1076,11 @@ The seed rows solve three targets, the full direct system
 subgroup of order at most 61. The comparison uses the same
 seed rows in all arms and accounts for center inversion
 only by the number of attempts.
+
+### Where the transfer reference crosses the square-root baseline
+
+`transfer_cost/` prices this reference with the repository's own number
+field sieve constant: the transfer overtakes `1.3*sqrt(r)` at `log2 p ≈ 126.4`
+(cofactor 1) and `131.8` at this panel's cofactor 8, and at `p = 2^256` it
+costs about `2^86.8` against `2^126.9`. This family is therefore in the
+standard pairing-transfer easy class from roughly 132-bit `p` upward. [pcc:unverified]
