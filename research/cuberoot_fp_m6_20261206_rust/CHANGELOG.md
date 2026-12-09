@@ -1,8 +1,8 @@
 # CHANGELOG — Rust port m=6
 
-Sixty-first m=6-lane artifact.  Chronological changelog of the
+Eighty-fourth m=6-lane artifact.  Chronological changelog of the
 Rust port subdirectory's commits since `opencode/cuberoot-fp-20261206`
-was established in December 2026.
+was established in December 2026.  Refreshed from v61 to v83.
 
 ## Commit history
 
@@ -45,6 +45,18 @@ was established in December 2026.
 |  v58     | d0a06b9def | tests/test_catalog_fixture_pinning.rs (rust-native fix pin)|
 |  v59     | fdbcb09565 | tests/test_public_api_smoke.rs (rust-native lib surface)    |
 |  v60     | ed468bc014 | rust port `count_curve_order_simple` + convention test      |
+|  v62     | b31a25b2bbd | STATUS.md refresh (single-source-of-truth status)             |
+|  v66     | 09b2de455a | workflow fix: drop `cargo audit --fetch` (cargo-audit ^0.21 ABI) |
+|  v67     | b7e7191158 | runbook.exe propagates failure to script exit code           |
+|  v68     | dd129ca956 | runbook prints per-step diagnostic stderr on failure           |
+|  v69     | 83a4b312ab | hardcoded absolute paths -> relative paths (src/main.rs + 7 .py) |
+|  v70     | fb5b07c4bc | runbook drops `--no-fetch` from cargo audit                  |
+|  v71     | 36d58e8c9f | bump diagnostic truncation 120 -> 600 chars                  |
+|  v72     | bc89ff162c | surface first failing cargo-gate stderr in rust_runner        |
+|  v73     | cce0cd7460 | `cbrt_u64` clippy lint fix (.map_or(_,_) -> .unwrap_or)       |
+|  v74     | 5e67e41acb | cargo-audit pin bump ^0.21 -> ^0.23 (CVSS 4.0 strings)        |
+|  v82     | 1f0cab2bdb | per-PR Criterion bench regression check (CI workflow step)   |
+|  v83     | 00b5dd796c | bench baseline = max(local, CI); status-tracking list fix     |
 
 ## Bug fixes recorded
 
@@ -76,6 +88,7 @@ was established in December 2026.
 |  v25     | 14        | 8         |  0         | 22    |
 |  v42     | 14        | 8         |  9         | 31    |
 |  v60     | 14        | 8         | 36         | 58    |
+|  v83     | 14        | 8         | 36         | 58    | (perf regression check added; tests unchanged) |
 
 ## Clippy status
 
