@@ -35,12 +35,19 @@ const PROTOCOL_VERSION: &str = "v1";
 /// L1's frozen curve family: y^2 = x^3 - 3x + 40; first prime p > 2^k with
 /// p = 3 (mod 4) and prime group order (NOTES.md §3 records these exact
 /// primes and orders; verified at runtime here).
-const L1_CURVES: &[(u32, u64, u64)] = &[
-    (24, 16777291, 16773299),
-    (28, 268436759, 268440979),
-    (32, 4294967687, 4294939709),
-    (36, 68719484831, 68719634611),
-    (40, 1099511628359, 1099510541267),
+const L1_CURVES: &[(u32, u64, u64, u64)] = &[
+    (24, 16777291, 40, 16773299),
+    (28, 268436759, 40, 268440979),
+    (32, 4294967687, 40, 4294939709),
+    (36, 68719484831, 40, 68719634611),
+    (40, 1099511628359, 40, 1099510541267),
+    // Amendment v2 (PROTOCOL.md §8): the ledger's 44-bit frontier anchor.
+    // p = 2^44 - 17 (largest prime < 2^44 with p = 3 mod 4); the L1 family
+    // b=40 has composite order here (17592187030726), so the deterministic
+    // ladder fallback (find_prime_order_curve(p, p-3, 1, 4096)) gives b=95
+    // with prime order n = 17592192476281 — the ledger anchor's order, so
+    // the cross-study baseline comparison holds.
+    (44, 17592186044399, 95, 17592192476281),
 ];
 const REPS: &[u8] = &[1, 2, 3];
 /// Frozen walk constants (ec_ic_graph sampler pattern).
@@ -758,11 +765,19 @@ fn main() {
     }
     let master = master_seed();
     let master_hex: String = master.iter().map(|b| format!("{b:02x}")).collect();
+    // --only-k <bits>: run a single size (amendment v2: the 44-bit cells
+    // without re-running the frozen v1 matrix; artifacts are never
+    // overwritten by a re-run of a completed cell).
+    let only_k: Option<u32> = args
+        .iter()
+        .position(|a| a == "--only-k")
+        .and_then(|pos| args.get(pos + 1))
+        .and_then(|v| v.parse().ok());
 
     if args.iter().any(|a| a == "--manifest-only") {
         let fixtures: Vec<Value> = L1_CURVES
             .iter()
-            .flat_map(|&(k, p, _r)| {
+            .flat_map(|&(k, p, _b, _r)| {
                 REPS.iter().map(move |&rep| {
                     let fixture = fixture_seed(&master, p, k as u8, rep);
                     json!({
@@ -788,10 +803,10 @@ fn main() {
                 "engine": "ec_ic_graph walk pattern: state = walk_seed ^ 0x9e3779b97f4a7c15; xorshift restarts; WALKS=2; BLOCK=1024; restart_every=16384",
             },
             "target_sidecar": "d_true = splitmix64(fixture) mod (r-1) + 1; Q = [d_true]G (validation-only)",
-            "curves": L1_CURVES.iter().map(|&(k, p, r)| json!({"size_bits": k, "p": p.to_string(), "r": r.to_string(), "equation": "y^2 = x^3 - 3x + 40"})).collect::<Vec<_>>(),
+            "curves": L1_CURVES.iter().map(|&(k, p, b, r)| json!({"size_bits": k, "p": p.to_string(), "b": b.to_string(), "r": r.to_string(), "equation": if b == 40 { "y^2 = x^3 - 3x + 40" } else { "y^2 = x^3 - 3x + b (ladder fallback, amendment v2)" }})).collect::<Vec<_>>(),
             "base_sizes": "dtable: round((18r)^(1/7)); fullprobe: round((1.5r)^(1/3)) at beta=1/3 and round(r^(1/5)) at beta=1/5 (PROTOCOL.md §3)",
             "fixtures": fixtures,
-            "frozen": "2026-12-09, before any solve run",
+            "frozen": "2026-12-09, before any solve run (v1); amendment v2 (2026-12-09) appends the 44-bit anchor curve and its three fixtures before their run — the v1 entries are unchanged",
         });
         let path = format!("{out}/../seed-manifest.json");
         write_json(&path, &manifest);
@@ -802,9 +817,14 @@ fn main() {
     let mut cells: Vec<Value> = Vec::new();
     let mut all_verified = true;
 
-    for &(k, p, r_recorded) in L1_CURVES {
+    for &(k, p, b_coef, r_recorded) in L1_CURVES {
+        if let Some(ok) = only_k {
+            if k != ok {
+                continue;
+            }
+        }
         assert!(is_prime_u64(p), "recorded p not prime at {k} bits");
-        let curve = Curve64::new(p, (p - 3) % p, 40, r_recorded);
+        let curve = Curve64::new(p, (p - 3) % p, b_coef, r_recorded);
         let (order, _) = curve_order_bsgs(&curve).expect("curve order");
         assert_eq!(order, r_recorded, "recorded order mismatch at {k} bits");
         // the a=-3, b=40 curve must actually have the recorded order
@@ -814,7 +834,16 @@ fn main() {
             let fixture = fixture_seed(&master, p, k as u8, rep);
             let mut state = fixture;
             let d_true = (splitmix64(&mut state) % (r_recorded - 1)) + 1;
-            let g = curve.lift_x(2).expect("generator lifts");
+            // first x >= 2 that lifts (x=2 is not always a residue); the
+            // factor base starts at x=2 too, so G may be fb[0] — harmless
+            // (u_G is an unknown like any other, solved to 1).
+            let mut gx = 2u64;
+            let g = loop {
+                if let Some(pt) = curve.lift_x(gx) {
+                    break pt;
+                }
+                gx += 1;
+            };
             let q = curve.scalar_mul(d_true, g).expect("target");
             let load0 = loadavg();
             let rss0 = vmhwm_kb();
@@ -1016,7 +1045,13 @@ mod tests {
     fn dtable_and_fullprobe_e2e_recover_planted_d() {
         let p = 100_003u64;
         let curve = find_prime_order_curve(p, p - 3, 1, 400).expect("curve");
-        let g = curve.lift_x(2).expect("generator lifts");
+        let mut gx = 2u64;
+        let g = loop {
+            if let Some(pt) = curve.lift_x(gx) {
+                break pt;
+            }
+            gx += 1;
+        };
         let d_true = 12345u64 % curve.n;
         let q = curve.scalar_mul(d_true, g).expect("target");
         let fb = build_base_x2(&curve, 12);

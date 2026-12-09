@@ -2,34 +2,46 @@
   "base_sizes": "dtable: round((18r)^(1/7)); fullprobe: round((1.5r)^(1/3)) at beta=1/3 and round(r^(1/5)) at beta=1/5 (PROTOCOL.md §3)",
   "curves": [
     {
+      "b": "40",
       "equation": "y^2 = x^3 - 3x + 40",
       "p": "16777291",
       "r": "16773299",
       "size_bits": 24
     },
     {
+      "b": "40",
       "equation": "y^2 = x^3 - 3x + 40",
       "p": "268436759",
       "r": "268440979",
       "size_bits": 28
     },
     {
+      "b": "40",
       "equation": "y^2 = x^3 - 3x + 40",
       "p": "4294967687",
       "r": "4294939709",
       "size_bits": 32
     },
     {
+      "b": "40",
       "equation": "y^2 = x^3 - 3x + 40",
       "p": "68719484831",
       "r": "68719634611",
       "size_bits": 36
     },
     {
+      "b": "40",
       "equation": "y^2 = x^3 - 3x + 40",
       "p": "1099511628359",
       "r": "1099510541267",
       "size_bits": 40
+    },
+    {
+      "b": "95",
+      "equation": "y^2 = x^3 - 3x + b (ladder fallback, amendment v2)",
+      "p": "17592186044399",
+      "r": "17592192476281",
+      "size_bits": 44
     }
   ],
   "fixture_seed_derivation": "big-endian first 8 bytes of SHA-256('ksum-dtable/fixture/v1' || 0x00 || master32 || p u64 BE || k u8 || rep u8)",
@@ -153,9 +165,33 @@
       "p": "1099511628359",
       "replicate": 3,
       "size_bits": 40
+    },
+    {
+      "dtable_walk_seed": "11880034671026004091",
+      "fixture_seed": "12224156378383950714",
+      "fullprobe_walk_seed": "11880034671026004088",
+      "p": "17592186044399",
+      "replicate": 1,
+      "size_bits": 44
+    },
+    {
+      "dtable_walk_seed": "3820901289146820752",
+      "fixture_seed": "4070164004148833169",
+      "fullprobe_walk_seed": "3820901289146820755",
+      "p": "17592186044399",
+      "replicate": 2,
+      "size_bits": 44
+    },
+    {
+      "dtable_walk_seed": "5240969341915658257",
+      "fixture_seed": "5026325303457921808",
+      "fullprobe_walk_seed": "5240969341915658258",
+      "p": "17592186044399",
+      "replicate": 3,
+      "size_bits": 44
     }
   ],
-  "frozen": "2026-12-09, before any solve run",
+  "frozen": "2026-12-09, before any solve run (v1); amendment v2 (2026-12-09) appends the 44-bit anchor curve and its three fixtures before their run — the v1 entries are unchanged",
   "master_seed": "30391c1bf1eb81df4401770415c1012ed072a673742ccd63ca73ccb741edc33c",
   "master_seed_definition": "SHA-256 of UTF-8 'isogeny-labs/crypto/ksum-dtable/2026-12-09/v1'",
   "protocol": "research/ksum_oracle_round_20261209/PROTOCOL.md",

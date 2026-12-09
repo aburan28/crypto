@@ -163,3 +163,31 @@ leaderboard row; every number `[pcc:unverified]`.
 - PR #4924's cost record (dense Theta(B^4) materialization at the target's
   B, p^(4/5) cold, no witness recovery) — cited from the LEDGER's §2.2.2
   setup-budget line and the ACTIVE.md pinned-goal history.
+## 8. Amendment v2 (2026-12-09, frozen before the 44-bit cells run): the ledger's frontier rung
+
+The v1 matrix (SUMMARY.md, committed before this amendment) measured the
+D-table route at 24-40 bit. The ledger's frontier rung (44 bit, the
+boundary ledger's end_to_end_dlp rows) is added as a dtable-only extension:
+
+- Curve: p = 17592186044399 = 2^44 - 17 (largest prime < 2^44 with
+  p = 3 (mod 4) — the ledger anchor prime). The L1 family b=40 has
+  composite order here (17592187030726, checked), so the deterministic
+  ladder fallback `find_prime_order_curve(p, p-3, 1, 4096)` gives **b = 95,
+  prime order n = 17592192476281 — the ledger anchor's order** (the
+  boundary ledger's 44-bit record: "top_p 17592186044399 (n=17592192476281,
+  a=-3)"), so the cross-study comparison against the ledger's recorded
+  44-bit numbers is on the same group.
+- Arm: dtable only, at the frozen rule B = round((18r)^(1/7)) = 118
+  (|D| ~ B^4/4 ~ 4.9e7 entries ~ 780 MB; setup ~B^4/2 ~ 9.7e7 adds).
+- Baseline: CROSS-STUDY, labelled — the ledger's recorded 44-bit graph-IC
+  (2-sum pair-sum graph) numbers: wall 228-280 s, trials 3.26-3.87e9,
+  pair build 3.02e8 → cold adds ≈ 3.6-4.2e9 (different host, different
+  seeds, different pipeline; the in-batch fullprobe at beta=1/3 is
+  memory-infeasible here: the S2 index at B ≈ 29,800 needs ~36 GB).
+- Seeds: the v1 derivation unchanged; three fixtures (rep 1-3) appended to
+  the manifest (amendment v2 records the append; v1 entries unchanged).
+- Falsification: the 44-bit dtable cold adds vs the ledger's ≈3.6-4.2e9
+  (cross-study): an improvement claim at the frontier requires the dtable
+  cell below that range with all v1 verifications passing; a loss or a
+  censored run is recorded as such. The exponent fit gains a sixth size
+  (T2 discipline still owed: held-out beacon + independent replay).
