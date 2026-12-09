@@ -9,6 +9,7 @@ pub mod boolean;
 pub mod census;
 pub mod controls;
 pub mod experiment;
+pub mod factor_graph;
 pub mod fixtures;
 pub mod formula;
 pub mod native;
@@ -24,7 +25,13 @@ pub use census::{
     Prime31StaticCensusSummary, SmallStaticCensusReport, SmallStaticCensusSummary,
     TopologyStaticRecord,
 };
-pub use experiment::{run_static_b4_sequential, StaticB4Report};
+pub use experiment::{
+    run_factor_graph_smoke, run_static_b4_sequential, FactorGraphSmokeReport, StaticB4Report,
+};
+pub use factor_graph::{
+    BooleanFactor, BooleanFactorGraph, BooleanFactorGraphStatistics, BooleanFactorKind,
+    BOOLEAN_FACTOR_GRAPH_SCHEMA,
+};
 pub use fixtures::{
     structural_fixture_control_witness, structural_fixture_relation,
     verify_structural_fixture_amendment, StructuralFixture, StructuralFixtureAudit,

@@ -2,8 +2,10 @@
 //! sequential complete-RCB candidate.
 
 use crate::boolean::{RcbBooleanEncoding, RcbEncodingStatistics};
+use crate::factor_graph::BooleanFactorGraphStatistics;
+use crate::fixtures::structural_fixture_relation;
 use crate::formula::sha256_hex;
-use crate::topology::left_sequential_tree;
+use crate::topology::{left_sequential_tree, ordered_eight_leaf_trees, topology_records};
 use prime31_selector_sat::circuit::EncodingStatistics;
 use prime31_selector_sat::panel::{planted_word, prime31_weighted_relation, PanelTarget};
 use prime31_selector_sat::{BooleanEncoding, RelationSpec, SelectorWitness};
@@ -75,6 +77,29 @@ pub struct StaticB4Report {
     pub size_gate_passed: bool,
     pub structural_gate_pending: bool,
     pub classification: String,
+    pub candidate_solver_invocations: u64,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct FactorGraphSmokeRow {
+    pub field_bits: u32,
+    pub case_id: String,
+    pub candidate_id: String,
+    pub topology_sha256: String,
+    pub network_sha256: String,
+    pub circuit: RcbEncodingStatistics,
+    pub factor_graph: BooleanFactorGraphStatistics,
+    pub circuit_counts_match: bool,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct FactorGraphSmokeReport {
+    pub schema: String,
+    pub pcc: String,
+    pub rows: Vec<FactorGraphSmokeRow>,
+    pub all_counts_match: bool,
     pub candidate_solver_invocations: u64,
 }
 
@@ -247,6 +272,63 @@ pub fn run_static_b4_sequential() -> Result<StaticB4Report, String> {
         size_gate_passed,
         structural_gate_pending: size_gate_passed,
         classification: classification.into(),
+        candidate_solver_invocations: 0,
+    })
+}
+
+pub fn run_factor_graph_smoke() -> Result<FactorGraphSmokeReport, String> {
+    let trees = ordered_eight_leaf_trees();
+    let metadata = topology_records();
+    let mut rows = Vec::new();
+    for field_bits in [5, 13, 31] {
+        let relation = if field_bits == 31 {
+            prime31_weighted_relation(4, PanelTarget::Planted(0))?
+        } else {
+            structural_fixture_relation(field_bits)?
+        };
+        for topology_index in [148usize, 428] {
+            let topology = metadata
+                .get(topology_index)
+                .ok_or("factor-graph smoke topology index is absent")?;
+            let tree = trees
+                .get(topology_index)
+                .ok_or("factor-graph smoke tree index is absent")?;
+            let encoding = RcbBooleanEncoding::from_relation(topology.id.clone(), &relation, tree)?;
+            let circuit = encoding.statistics();
+            let factor_graph = encoding.factor_graph()?.statistics();
+            let circuit_counts_match = factor_graph.boolean_variables == circuit.boolean_variables
+                && factor_graph.semantic_inputs == circuit.semantic_input_bits
+                && factor_graph.functional_wires == circuit.functional_variables
+                && factor_graph.and_factors == circuit.and_gates
+                && factor_graph.xor_factors == circuit.xor_gates
+                && factor_graph.assertion_factors == circuit.assertions
+                && factor_graph.factor_hyperedges
+                    == circuit.and_gates + circuit.xor_gates + circuit.assertions
+                && factor_graph.maximum_factor_arity == 3
+                && factor_graph.precision_growth_bits == 0;
+            if !circuit_counts_match {
+                return Err(format!(
+                    "F_{} {} factor graph differs from its functional circuit",
+                    relation.curve.p, topology.id
+                ));
+            }
+            rows.push(FactorGraphSmokeRow {
+                field_bits,
+                case_id: relation.case_id.clone(),
+                candidate_id: topology.id.clone(),
+                topology_sha256: topology.sha256.clone(),
+                network_sha256: encoding.network_sha256(),
+                circuit,
+                factor_graph,
+                circuit_counts_match,
+            });
+        }
+    }
+    Ok(FactorGraphSmokeReport {
+        schema: "prime31.rcb-selector-factor-graph-smoke/v1".into(),
+        pcc: "unverified".into(),
+        rows,
+        all_counts_match: true,
         candidate_solver_invocations: 0,
     })
 }
