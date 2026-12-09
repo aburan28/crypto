@@ -1,0 +1,37 @@
+{
+  "schema": "bounded-opt1024-build-command/v1",
+  "argv": [
+    "taskset",
+    "-c",
+    "0",
+    "timeout",
+    "--signal=TERM",
+    "--kill-after=10",
+    "900",
+    "prlimit",
+    "--as=10737418240",
+    "--fsize=1073741824",
+    "--",
+    "/home/agent/.cargo/bin/cargo",
+    "--config",
+    "/workspace/crypto/research/relation_root_opt1024_20261209/profile.toml",
+    "test",
+    "--release",
+    "--locked",
+    "--offline",
+    "--manifest-path",
+    "/workspace/crypto/research/relation_root_opt1024_20261209/harness/Cargo.toml",
+    "--tests",
+    "--no-run",
+    "-j1"
+  ],
+  "profile_env": {
+    "CARGO_PROFILE_RELEASE_OPT_LEVEL": "0",
+    "CARGO_PROFILE_RELEASE_LTO": "off",
+    "CARGO_PROFILE_RELEASE_CODEGEN_UNITS": "16",
+    "CARGO_PROFILE_RELEASE_DEBUG": "0",
+    "CARGO_PROFILE_RELEASE_INCREMENTAL": "false"
+  },
+  "source_manifest": "SOURCE.sha256",
+  "cache_copy": "CACHE_COPY.json"
+}
