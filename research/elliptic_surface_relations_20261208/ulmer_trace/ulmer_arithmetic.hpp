@@ -7,16 +7,44 @@
 using U=std::uint64_t;
 using F=std::array<int,4>;
 using Quad=std::array<int,2>;
+
+// Operation counters. They accumulate only while `on` is set, so the
+// existing replays are unchanged: nothing reads them and nothing prints
+// them. `field_mul` counts multiplications in F_(p^4), which is the
+// primitive every other operation here is built from (pow, inv, the
+// Frobenius map and the group law all reduce to it).
+//
+// `fp_mul` and `fp_reduce` count the same work one level down, in the
+// base field: one F_(p^2) multiplication `qm` performs five F_p
+// multiplications and two reductions, and one F_(p^4) multiplication
+// performs five of those. Counting at `qm` therefore gives an exact
+// F_p-multiplication count for anything built on this field, which is
+// what lets an F_(p^4) arm and an F_p-only arm be compared in one unit.
+struct Counters {
+    U field_mul = 0, group_add = 0, frobenius = 0;
+    U fp_mul = 0, fp_reduce = 0;
+    bool on = false;
+    void reset() {
+        field_mul = group_add = frobenius = 0;
+        fp_mul = fp_reduce = 0;
+    }
+};
+inline Counters counters;
+
 struct Field {
  int p,ns; U q; Quad c;
- int m(std::int64_t x)const {x%=p;return x<0?x+p:x;}
- Quad qm(Quad x,Quad y)const{return {m(x[0]*y[0]+std::int64_t(ns)*x[1]*y[1]),m(x[0]*y[1]+x[1]*y[0])};}
+ int m(std::int64_t x)const {if(counters.on)++counters.fp_reduce;x%=p;return x<0?x+p:x;}
+ Quad qm(Quad x,Quad y)const{
+  if(counters.on)counters.fp_mul+=5;
+  return {m(x[0]*y[0]+std::int64_t(ns)*x[1]*y[1]),m(x[0]*y[1]+x[1]*y[0])};
+ }
  Quad qp(Quad a,Quad b)const{return {m(a[0]+b[0]),m(a[1]+b[1])};}
  F of(int n)const{return {m(n),0,0,0};}
  F add(F a,F b)const{for(int i=0;i<4;i++)a[i]=m(a[i]+b[i]);return a;}
  F neg(F a)const{for(int& x:a)x=m(-x);return a;}
  F sub(F a,F b)const{return add(a,neg(b));}
  F mul(F a,F b)const{
+  if(counters.on)++counters.field_mul;
   Quad a0{a[0],a[1]},a1{a[2],a[3]},b0{b[0],b[1]},b1{b[2],b[3]};
   const auto t=qp(qm(a0,b0),qm(c,qm(a1,b1))),u=qp(qm(a0,b1),qm(a1,b0));
   return {t[0],t[1],u[0],u[1]};
@@ -43,6 +71,7 @@ struct Curve {
   return f.mul(top,f.inv(bot));
  }
  Point add(Point a,Point b)const{
+  if(counters.on)++counters.group_add;
   if(a.infinity)return b;
   if(b.infinity)return a;
   if(a.x==b.x&&f.add(a.y,b.y)==f.of(0))return {};
@@ -50,7 +79,10 @@ struct Curve {
   return {x,f.sub(f.mul(s,f.sub(a.x,x)),a.y),false};
  }
  Point mul(Point a,int n)const{Point r;while(n){if(n&1)r=add(r,a);n>>=1;if(n)a=add(a,a);}return r;}
- Point fr(Point a)const{return a.infinity?a:Point{f.pow(a.x,f.p),f.pow(a.y,f.p),false};}
+ Point fr(Point a)const{
+  if(counters.on)++counters.frobenius;
+  return a.infinity?a:Point{f.pow(a.x,f.p),f.pow(a.y,f.p),false};
+ }
 };
 
 inline Point trace(const Curve& E,const Point P){

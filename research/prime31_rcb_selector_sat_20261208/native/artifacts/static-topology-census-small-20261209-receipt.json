@@ -1,0 +1,44 @@
+{
+  "schema": "prime31.rcb-selector-static-topology-census-receipt/v1",
+  "date_utc": "2026-12-09T03:10:18Z",
+  "pcc": "unverified",
+  "source_head_before_run": "76ba17b46d259d18c515549934dd1b37d0d64a31",
+  "command": "research/prime31_rcb_selector_sat_20261208/native/target/release/prime31-rcb-selector-source static-topology-census-small-summary",
+  "working_directory": "/workspace/crypto-btw-sat",
+  "result_path": "research/prime31_rcb_selector_sat_20261208/native/artifacts/static-topology-census-small-20261209.json",
+  "result_sha256": "4aba9fff6e3d048ff4cb8b105ea5a27cf05e8d04bb3e5d8842be66599ee7d683",
+  "binary_sha256": "5ff422bd33b2cfc4b8e7c4676b6749bef5bbdd9add92b46c6fc129dd13cceeb1",
+  "cargo_lock_sha256": "9d59cd7f8c9b5fe81935435b0debe0db53315ed960580a89c056150786ffa136",
+  "release_build": {
+    "command": "cargo build --locked --release --manifest-path research/prime31_rcb_selector_sat_20261208/native/Cargo.toml",
+    "cargo_reported_elapsed_seconds": 29.84,
+    "passed": true
+  },
+  "execution_elapsed_seconds": 21.084548248,
+  "deterministic_replay": {
+    "command": "research/prime31_rcb_selector_sat_20261208/native/target/release/prime31-rcb-selector-source static-topology-census-small-summary | sha256sum",
+    "sha256": "4aba9fff6e3d048ff4cb8b105ea5a27cf05e8d04bb3e5d8842be66599ee7d683",
+    "matches_result": true
+  },
+  "unit_tests": {
+    "command": "cargo test --locked --manifest-path research/prime31_rcb_selector_sat_20261208/native/Cargo.toml",
+    "passed": 22,
+    "failed": 0
+  },
+  "lint": {
+    "command": "cargo clippy --locked --all-targets --manifest-path research/prime31_rcb_selector_sat_20261208/native/Cargo.toml -- -D warnings",
+    "passed": true
+  },
+  "topologies_per_width": 429,
+  "field_widths": [5, 7, 13],
+  "candidate_encodings_checked": 1287,
+  "all_controls_passed": true,
+  "candidate_solver_invocations": 0,
+  "external_storage_used": false,
+  "run_metadata": {
+    "model": "GPT-5 (Codex)",
+    "thinking": "unknown",
+    "run_hash": "rh1-e1eb62729907bd39",
+    "session_id": "01a18fc9-5a9d-76e6-a772-61a856187013"
+  }
+}

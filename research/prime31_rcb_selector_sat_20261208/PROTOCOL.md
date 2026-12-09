@@ -1,7 +1,22 @@
 # Complete-RCB weighted-selector SAT discriminator
 
-Status: prospective and outcome-free, frozen before implementation or candidate
-execution on 2026-12-08. All proposed effects are `[pcc:unverified]`.
+Status: prospective and outcome-free for every selection it governs. The base
+was frozen before implementation on 2026-12-08; the curve correction was frozen
+before source execution, and the structural-relation completion after the
+already pinned Prime31 size sub-gate but before any small-field topology score,
+holdout score or solver call on 2026-12-09. All proposed effects are
+`[pcc:unverified]`.
+
+`CONTROL_CURVE_AMENDMENT.md` has precedence for the small-field structural and
+correctness fixtures. It replaces the inadmissible even-order `a=2,b=3` toy
+curves with deterministically selected prime-order curves; no target, candidate
+or solver output informed that correction. Every other protocol field remains
+frozen.
+
+`STRUCTURAL_FIXTURE_AMENDMENT.md` then has precedence for the previously omitted
+B, domain and target fields at structural widths 5, 7, 13, 17 and 19. It fixes
+canonical B4 weighted relations and relation digests without changing any curve,
+Prime31 row, split or gate.
 
 ## 1. Question and falsifiable hypotheses
 
@@ -193,14 +208,31 @@ reverse topological, minimum degree, minimum fill and MCS-M. Ties use
 - exact factor-table operations when peak entries are at most `2^26`; and
 - a censored marker, never a fabricated operation count, above that ceiling.
 
+The table-accounting implementation is locked before its first result by
+reusing the repository's existing exact bucket-elimination counter. Each
+initial factor of arity `a` contributes `2^a` table operations. Immediately
+before eliminating a variable of current primal degree `d`, its elimination
+table contributes `2^(d+1)` operations; the ordinary fill clique is then
+inserted. Peak entries are the maximum of those initial and elimination-table
+sizes. Payload is the logical dense Boolean payload at one byte per entry, not
+allocator overhead, simultaneous live-table memory or an RSS claim. Peak
+entries and payload remain exact decimal integers at every width. If the peak
+exponent exceeds 26, the exact-operation field is null and the censor flag is
+true even though the structural peak remains exactly reported. This fixes the
+meaning of the previously named metrics; it does not add a new selection key.
+
 The best order for one network minimizes
 `(induced width, live boundary, cut rank, peak log2 entries, exact-table-op
 censor flag, exact table operations, order digest)`.
 
 Topology selection sees only the development structural suite: bit widths
-5, 7, 13 and 31; the fixed toy curve `y^2=x^3+2x+3` at the first three widths;
-and Prime31 B4 planted-00 plus natural-00 at width 31. It never sees a solver
-outcome. Widths 17 and 19 are structural holdouts.
+5, 7, 13 and 31. The first three use the structural amendment's complete B4
+planted-00 public relations on prime-order curves `(p,a,b,n)` =
+`(31,1,3,41)`, `(127,1,7,109)` and `(8191,1,5,8053)`; width 31 uses the
+unchanged Prime31 B4 planted-00 and natural-00 relations. It never sees a solver
+outcome. Widths 17 and 19 remain structural holdouts using the amendment's
+complete B4 planted-00 relations on `(131071,1,25,131101)` and
+`(524287,1,9,524369)`.
 
 After removing candidates dominated in every structural component, retain:
 
@@ -235,10 +267,12 @@ All controls precede solver execution:
 
 1. Re-run exhaustive canonical addition and multiplication for all `31^2`
    field pairs and the pinned 128 historical F127 field samples.
-2. On `y^2=x^3+2x+3` over F31 and F127, evaluate every curve-point pair,
-   including identity, `P=P`, `P=-P`, both identity positions and every
-   cancellation, through the independent affine group law, parsed EFD full
-   formula and parsed EFD mixed formula when `Z2=1`.
+2. Replay the amendment's original-fixture counterexample, verify every bounded
+   point-count/factorization row, then on `y^2=x^3+x+3` over F31 and
+   `y^2=x^3+x+7` over F127 evaluate every curve-point pair, including identity,
+   `P=P`, `P=-P`, both identity positions and every cancellation, through the
+   independent affine group law, parsed EFD full formula and parsed EFD mixed
+   formula when `Z2=1`.
 3. For F31 B1, evaluate every sign assignment. For F31 B2, evaluate every one
    of `2^16` index/sign assignments through every one of the 429 topologies and
    compare with independent affine arithmetic.
