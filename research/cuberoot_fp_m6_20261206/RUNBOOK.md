@@ -130,6 +130,53 @@ rows; the cross-language comparison returns
 v74, the workflow runs clean (auto-merge succeeds without
 admin override on both push and PR triggers).
 
+## Benchmark regression check (post-v82+v86)
+
+CI runs an additional step AFTER the 8 sequential gates:
+
+```
+- name: bench regression check (post-v82)
+  shell: bash
+  working-directory: ${{ github.workspace }}/research/cuberoot_fp_m6_20261206
+  run: |
+    set -euo pipefail
+    python3 src/run_bench_compare.py
+```
+
+The script (`research/cuberoot_fp_m6_20261206/src/run_bench_compare.py`):
+
+- Reads `runs/bench_baseline.json` (post-v86, baseline values are
+  `max(local-Apple-silicon, CI-gh-hosted-ubuntu)` per bench,
+  rounded up to nearest whole nanosecond; documented in the
+  JSON's `_comment` field).
+- Runs `cargo bench --bench cuberoot_fp_m6` (chronometrically
+  measures the 8 Criterion benches).
+- Parses `target/criterion/<bench>/new/estimates.json` for each.
+- Computes `diff_pct = (actual - baseline) / baseline * 100`.
+- Exits 1 if any bench has `diff_pct > +75` (2x slowdown is
+  `+100%`; ±75% absorbs shared-tenant gh-hosted-CI noise while
+  still flagging real per-PR regressions).
+
+Performance gains (negative `diff_pct`) NEVER fail.  The
+check is applied AFTER `cargo bench --no-run`'s compile-validity
+step inside the rust_runner gate, so compilation-failure fast-
+paths still work; the regression check only measures time.
+
+### How to update the baseline
+
+When a bench legitimately changes (LLVM upgrade that constant-
+folds a loop, intentional algorithmic change, host-architecture
+pivot), update `runs/bench_baseline.json` and re-run locally:
+
+```
+$ python3 src/run_bench_compare.py
+... bench comparison ...
+regression check: OK
+```
+
+If the regression check is gating too often on CI noise, bump
+`TOLERANCE_PCT` in `run_bench_compare.py` (current: `75`).
+
 ## Hardware / tools required
 
 - Python 3.x (with pytest >= 7 -- installed in CI by the
