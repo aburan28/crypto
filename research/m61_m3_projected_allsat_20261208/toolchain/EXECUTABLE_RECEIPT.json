@@ -1,0 +1,56 @@
+{
+  "schema": "e40.m3-projected-executable-receipt/v1",
+  "source_commit": "9dbf64a4a364d51ac80f18896a9fbe86a844fabb",
+  "protocol_commit": "83dbf948454064b7e5a087706a07f8f6dc5ffc48",
+  "cargo_lock_sha256": "081c6c7e5a2c4fc364a41f42422c03a6edd26d590e89f74ada5dae101ad07599",
+  "builds": {
+    "candidate": {
+      "path": "research/m61_m3_projected_allsat_20261208/tool/target/release/m3-candidate",
+      "bytes": 2825216,
+      "sha256": "d1988c7a7d1e1cf9730d5becfafe7e565459258e6bcfabcdc0782dfd54c59011"
+    },
+    "grader": {
+      "path": "research/m61_m3_projected_allsat_20261208/tool/target/release/m3-grader",
+      "bytes": 684064,
+      "sha256": "e2780b2ea2fa7f7ea2a1273481625ad343aeadbe85e260ae6a7a371fe56f0396"
+    },
+    "runner": {
+      "path": "research/m61_m3_projected_allsat_20261208/tool/target/release/m3-runner",
+      "bytes": 970016,
+      "sha256": "8d86262936da38dd457842a66290de78c13673532eb500790c5d148f79ba2fc1"
+    }
+  },
+  "build_environment": {
+    "build_command": "cargo build --release --locked --bins",
+    "release_build_wall_seconds_reported": 146,
+    "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)",
+    "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+    "rustc_host": "x86_64-unknown-linux-gnu",
+    "llvm": "23.1.1",
+    "cmake": "3.31.6",
+    "cc": "Debian 14.2.0-19",
+    "cxx": "Debian 14.2.0-19",
+    "kernel": "Linux 6.18.64 x86_64",
+    "tests": "cargo test --all-targets --locked: 12 passed",
+    "clippy": "cargo clippy --all-targets --locked -- -D warnings: passed",
+    "source_sha256": {
+      "Cargo.toml": "2da7215ac3534077fc88a544a9fb3c2a2b96aeaf0588498d8b09bca533d86e08",
+      "README.md": "fb6bb3805f111cc764a6790ebf8d1d1817d638b236ef294b786693981b589802",
+      "SOURCE_PROVENANCE.md": "548f98b8f33774164c48260fcc3dc241e116f5d195eac2bb43b9531615873cd6",
+      "src/lib.rs": "22706dddb7dc25292021f9a394ff713184c09de150d9221812898d85db973a2b",
+      "src/ir.rs": "ee2f42c47070fc87358f3ac90892136f7af861db59bc03ced6097a763fd4ab20",
+      "src/algebra.rs": "02afc4247e308d3ea925929ec8af45f42360ae1fc918b4d5e21ff1ecf5373b2f",
+      "src/circuit.rs": "c328375784e89fe5ac14dcab72613c9adce73bacdc6637acbb708f5c30e9c78b",
+      "src/bin/m3-candidate.rs": "075d76930ce27808f64b1092d3b0566a8abc31e6736f7a01b74ea1dfaf9b206d",
+      "src/bin/m3-grader.rs": "272e50a7172182dae96de8b2a9676ae726e860848f00455fd9c3eaa386d323dd",
+      "src/bin/m3-runner.rs": "a3e34a8f1d764d9242a84d8ee69223e6da0d439c82cf927447ae2c97152a0ef0"
+    },
+    "copied_parent_sha256": {
+      "research/m61_dickson_m5_sat_20261208/generator/src/algebra.rs": "b9e791cd16c6e9b175f626da20f2d04e9ad9ffd3e19d320a55af1ff7c1f7b508",
+      "research/m61_dickson_m5_sat_20261208/generator/src/circuit.rs": "e19331bfafd93b96aec12e50e7872d6245fb069a466e99bba82403cfffef8f55"
+    },
+    "registered_fixtures_generated_before_receipt": 0,
+    "candidate_solver_calls_before_receipt": 0
+  },
+  "pcc": "unverified"
+}

@@ -1,0 +1,14 @@
+{
+  "action": "Do not mark the tracking PR ready or enable auto-merge until the work commits are pushed to the PR head; verify with 'gh pr view <n> --json commits' that the work commit is in the PR commit list BEFORE enabling auto-merge; after any merge, re-check that the ACTIVE line survived in origin/main",
+  "created": "2026-12-07T09:28:49Z",
+  "evidence": [
+    "Occurrence 1 (batch-8): PR #7038 merged at doc-only commit 3a078deddb while the code sat uncommitted; orphaned commit 43d0839f07 had to be re-landed as PR #7056. Occurrence 2 (p256): PR #7059 merged at doc-only commit 1d99d33ece; work commit 9530256afc re-landed as PR #7115 (merged 2026-12-07T08:40:29Z). In both cases the ACTIVE line was later dropped from main by merge conflict resolution (verified: grep 0 hits after each merge)."
+  ],
+  "kind": "lesson",
+  "schema": "crypto.lesson/v1",
+  "scope": [
+    "*"
+  ],
+  "trigger": "Opening a tracking draft PR whose first commit is only the docs/ACTIVE.md line while the substantive work is still uncommitted locally",
+  "why": "Auto-merge on a PR whose code is not yet pushed merges an empty task, orphans the real commit on a recreated branch, and the doc line then vanishes from main via later conflict resolutions, forcing rework twice in one day"
+}

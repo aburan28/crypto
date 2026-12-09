@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400" font-family="sans-serif">
+  <rect width="640" height="400" fill="white"/>
+  <text x="320" y="28" text-anchor="middle" font-size="16" font-weight="bold">P-256 base-change-descent rows: rho-ratio vs extension degree n</text>
+  <text x="320" y="48" text-anchor="middle" font-size="11" fill="#444">ratio_log2 from docs/curves/jacobian-transfers.json (frozen formula model); negative = at or above rho</text>
+  <!-- axes: x from k=2..6 mapped to 80..560; y from -8..0 mapped to 340..90 -->
+  <line x1="80" y1="340" x2="580" y2="340" stroke="#333" stroke-width="1.5"/>
+  <line x1="80" y1="90" x2="80" y2="350" stroke="#333" stroke-width="1.5"/>
+  <!-- y gridlines every 1 unit: -8..0 -> y = 340 + v*31.25 -->
+  <g font-size="11" fill="#555" text-anchor="end">
+    <line x1="80" y1="340" x2="580" y2="340" stroke="#eee"/><text x="72" y="344">0</text>
+    <line x1="80" y1="277.5" x2="580" y2="277.5" stroke="#eee"/><text x="72" y="281">-2</text>
+    <line x1="80" y1="215" x2="580" y2="215" stroke="#eee"/><text x="72" y="219">-4</text>
+    <line x1="80" y1="152.5" x2="580" y2="152.5" stroke="#eee"/><text x="72" y="156">-6</text>
+    <line x1="80" y1="90" x2="580" y2="90" stroke="#eee"/><text x="72" y="94">-8</text>
+  </g>
+  <!-- x labels: k=2..6 at x = 80 + (k-2)*120 -->
+  <g font-size="12" fill="#333" text-anchor="middle">
+    <text x="80" y="362">2</text>
+    <text x="200" y="362">3</text>
+    <text x="320" y="362">4</text>
+    <text x="440" y="362">5</text>
+    <text x="560" y="362">6</text>
+    <text x="320" y="384">extension degree n (base change to GF(p^n), genus-n cover over GF(p))</text>
+  </g>
+  <!-- same_field_cover reference at ratio -4.0 (y=215) -->
+  <line x1="80" y1="215" x2="580" y2="215" stroke="#888" stroke-width="1" stroke-dasharray="6 4"/>
+  <text x="582" y="212" font-size="10" fill="#888" text-anchor="end">same-field genus-2 cover: -4.0</text>
+  <!-- data: (2,-4.0) (3,-5.1) (4,-5.8) (5,-6.5) (6,-7.1) ; y = 340 + v*31.25 -->
+  <polyline points="80,215 200,180.6 320,158.8 440,136.9 560,118.1" fill="none" stroke="#1f77b4" stroke-width="2.5"/>
+  <g fill="#1f77b4">
+    <circle cx="80" cy="215" r="4"/><circle cx="200" cy="180.6" r="4"/><circle cx="320" cy="158.8" r="4"/><circle cx="440" cy="136.9" r="4"/><circle cx="560" cy="118.1" r="4"/>
+  </g>
+  <g font-size="11" fill="#1f77b4" text-anchor="middle">
+    <text x="80" y="235">-4.0</text>
+    <text x="200" y="172">-5.1</text>
+    <text x="320" y="150">-5.8</text>
+    <text x="440" y="128">-6.5</text>
+    <text x="560" y="109">-7.1</text>
+  </g>
+  <text x="90" y="80" font-size="11" fill="#b00">verdict: boundary for every n priced (2..6); no formula_advantage row exists for P-256</text>
+</svg>

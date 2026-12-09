@@ -1,0 +1,153 @@
+{
+  "schema": "btms1-binary-factor-role-transfer-summary-v1",
+  "created_utc": "2026-12-08T12:25:41Z",
+  "status": "W3_ADVANCE_W4_RECEIPT_REQUIRED",
+  "pcc_verdict": "[pcc:unverified]",
+  "custody": {
+    "precall_path": "research/bounded_treewidth_multiplier_sat_20261208/binary_factor_role_transfer/W3_PRECALL.json",
+    "precall_sha256": "47038861149b1d926eaa9d8d28290ca184d0ccef96bc7f310d5a8dc6cd05ade5",
+    "precall_pr": "https://github.com/isogeny-labs/crypto/pull/7363",
+    "precall_merge_commit": "846ebd66c4927b099501069a05f97dbe045445d9",
+    "runner_sha256": "25a7883b9af26b2035003c58e4388d803e40637f371fe73a9319d4fabddc02ca",
+    "independent_replay_runner_sha256": "9ff6999764da87fb50b5e6fff55887a67f7b90eb435fe6c34ea01801d34c7c16"
+  },
+  "invocations": {
+    "authorized": 2,
+    "observed": 2,
+    "operand_bits": 3,
+    "primary_exit": 0,
+    "repeat_exit": 0,
+    "primary_stderr_empty": true,
+    "repeat_stderr_empty": true,
+    "byte_identical": {
+      "baseline_candidate": true,
+      "candidate": true,
+      "mutation": true,
+      "report": true,
+      "stdout": true
+    }
+  },
+  "controls": {
+    "local_truth_assignments": 8,
+    "local_truth_failures": 0,
+    "exhaustive_multiplication_assignments": 64,
+    "semantic_equivalent": true,
+    "multiplication_replay": true,
+    "mutation_detected": true,
+    "mutation_first_counterexample": {
+      "packed_assignment": 12,
+      "left": 4,
+      "right": 1,
+      "expected_product": 4,
+      "actual_product": 0
+    },
+    "sealed_width_three_replay": true,
+    "baseline_old_replay_exact": true,
+    "candidate_old_replay_exact": true,
+    "canonical_roundtrip": true
+  },
+  "structural_audit": {
+    "restarts_per_heuristic_per_arm": 4096,
+    "min_fill": {
+      "baseline_width": 8,
+      "candidate_width": 8,
+      "baseline_exact_table_operations": "5986",
+      "candidate_exact_table_operations": "5964",
+      "absolute_saving": "22",
+      "relative_saving_percent": "0.367524223187",
+      "baseline_distinct_orders": 4096,
+      "candidate_distinct_orders": 4096
+    },
+    "min_degree": {
+      "baseline_width": 8,
+      "candidate_width": 8,
+      "baseline_exact_table_operations": "7234",
+      "candidate_exact_table_operations": "6380",
+      "absolute_saving": "854",
+      "relative_saving_percent": "11.805363560962",
+      "baseline_distinct_orders": 4096,
+      "candidate_distinct_orders": 4096
+    },
+    "pooled": {
+      "baseline_width": 8,
+      "candidate_width": 8,
+      "baseline_exact_table_operations": "5986",
+      "candidate_exact_table_operations": "5964",
+      "absolute_saving": "22",
+      "candidate_over_baseline": "5964/5986",
+      "relative_saving_percent": "0.367524223187",
+      "baseline_edges": 87,
+      "candidate_edges": 87,
+      "baseline_maximum_degree": 4,
+      "candidate_maximum_degree": 4,
+      "baseline_live_nonconstant_gates": 21,
+      "candidate_live_nonconstant_gates": 22
+    },
+    "min_fill_order_robust": true,
+    "min_degree_order_robust": true,
+    "pooled_deep_score": "BETTER"
+  },
+  "resource_audit": {
+    "baseline": {
+      "final_count": "64",
+      "scalar_additions": "5506",
+      "scalar_multiplications": "9533",
+      "maximum_coefficient_bits": 7,
+      "peak_live_table_entries": 481,
+      "peak_live_payload_bits": "474",
+      "maximum_canonical_separator_rank": 8,
+      "maximum_width_attaining_best_balanced_rank": 2
+    },
+    "candidate": {
+      "final_count": "64",
+      "scalar_additions": "5488",
+      "scalar_multiplications": "9512",
+      "maximum_coefficient_bits": 7,
+      "peak_live_table_entries": 477,
+      "peak_live_payload_bits": "389",
+      "maximum_canonical_separator_rank": 8,
+      "maximum_width_attaining_best_balanced_rank": 2
+    },
+    "resource_regressions": [],
+    "rank_audit_censored": false,
+    "resource_gate_pass": true
+  },
+  "decision": {
+    "verdict": "ADVANCE",
+    "width_four_admitted_to_pre_call_receipt": true,
+    "width_four_invoked": false,
+    "width_five_invoked": false,
+    "family_claim": false,
+    "reason": "both heuristic arms are nonworse, pooled exact work is strictly lower, all controls pass, and every registered exact resource is nonregressing"
+  },
+  "artifact_sha256": {
+    "primary": {
+      "baseline_candidate_json": "b167a9eaa630fa7ee9184d9a27aeae16e92528f4e352af10834f140a2815b204",
+      "candidate_json": "29e5bcea9b125f3cd0a9c762c4f0a335c29282b28e1ff522cb804f35f8c29d7f",
+      "mutation_json": "d13af9f37adab686fbfc4db91726c8447fb1727e360d5e90923b803124ca67a9",
+      "report_json": "ac98de3b01943dab130e85222c59b14bbd8db0f8ca89fa195ddc50d7b519168a",
+      "stdout": "cb3f1e87c9953fe658496ad0952c60f219ce59f1f3e2ff6260f968bbe95a9ec3",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "repeat": {
+      "baseline_candidate_json": "b167a9eaa630fa7ee9184d9a27aeae16e92528f4e352af10834f140a2815b204",
+      "candidate_json": "29e5bcea9b125f3cd0a9c762c4f0a335c29282b28e1ff522cb804f35f8c29d7f",
+      "mutation_json": "d13af9f37adab686fbfc4db91726c8447fb1727e360d5e90923b803124ca67a9",
+      "report_json": "ac98de3b01943dab130e85222c59b14bbd8db0f8ca89fa195ddc50d7b519168a",
+      "stdout": "cb3f1e87c9953fe658496ad0952c60f219ce59f1f3e2ff6260f968bbe95a9ec3",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "independent_replay": {
+      "baseline_json": "529bf00a80f38fb3da1f2d3d478bcfa26feb478e80f763e40994276c053b0773",
+      "baseline_stdout": "86a1eafee4eaca49c3e64ba7ccb194934d840a33f6e68ebb04ad0a8aed9ab4a0",
+      "candidate_json": "774c085d53c62dd3bfe8e3089b5acc896688c3f6c95106a53b7b55f4c6a32c5f",
+      "candidate_stdout": "35c8bf81cf51f2e14cb4aa998d8d931aa8e7708d63f18d1e847fcba1e652eb8f",
+      "empty_stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "artifact_policy": {
+    "storage": "git",
+    "s3": "disabled by user instruction",
+    "timing_claim": false
+  }
+}

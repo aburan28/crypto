@@ -4145,6 +4145,189 @@ pub fn enumerate_decompose(
     decompose(kc, fb, index_of, target, m, 0)
 }
 
+/// Exhaustive decomposition with intermediate sums in twisted μ4 coordinates.
+/// The last lookup is performed in the caller's affine index, preserving
+/// restricted index maps and the ordering of the reference search. This is
+/// experimental reference arithmetic, not a measured performance claim.
+pub fn enumerate_decompose_mu4(
+    kc: &KoblitzCurve,
+    fb: &FrobeniusFactorBase,
+    index_of: &HashMap<(BigUint, BigUint), usize>,
+    target: &BinaryPoint,
+    m: usize,
+) -> Result<Option<Vec<usize>>, crate::binary_ecc::mu4::Mu4Error> {
+    use crate::binary_ecc::mu4::{Mu4Error, Mu4Point, TwistedMu4};
+    fn walk(
+        model: &TwistedMu4<'_>,
+        negatives: &[Mu4Point],
+        index_of: &HashMap<(BigUint, BigUint), usize>,
+        target: &Mu4Point,
+        m: usize,
+        start: usize,
+    ) -> Result<Option<Vec<usize>>, Mu4Error> {
+        if m == 0 {
+            let _check = measurement::relation_check_scope();
+            return Ok(model.equivalent(target, &model.identity())?.then(Vec::new));
+        }
+        if m == 1 {
+            let _check = measurement::relation_check_scope();
+            let affine = model.to_weierstrass(target)?;
+            return Ok(index_of
+                .get(&point_key(&affine))
+                .copied()
+                .filter(|&i| i >= start)
+                .map(|i| vec![i]));
+        }
+        for i in start..negatives.len() {
+            if !target.coordinates()[2].is_zero() && !negatives[i].coordinates()[2].is_zero() {
+                group_op_count::count_adds(1);
+            }
+            let rest = model.add(target, &negatives[i])?;
+            if let Some(mut tail) = walk(model, negatives, index_of, &rest, m - 1, i)? {
+                tail.insert(0, i);
+                return Ok(Some(tail));
+            }
+        }
+        Ok(None)
+    }
+    let model = TwistedMu4::new(&kc.curve)?;
+    let target = model.from_weierstrass(target)?;
+    let negatives = fb
+        .points
+        .iter()
+        .map(|p| {
+            let point = model.from_weierstrass(p)?;
+            model.negate(&point)
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    walk(&model, &negatives, index_of, &target, m, 0)
+}
+
+/// Word-sized μ4 enumeration. Wider fields retain the checked reference path.
+pub fn enumerate_decompose_mu4_fast(
+    kc: &KoblitzCurve,
+    fb: &FrobeniusFactorBase,
+    index_of: &HashMap<(BigUint, BigUint), usize>,
+    target: &BinaryPoint,
+    m: usize,
+) -> Result<Option<Vec<usize>>, crate::binary_ecc::mu4::Mu4Error> {
+    match PreparedMu4Enumeration::new(kc, fb, index_of)? {
+        Some(prepared) => prepared.decompose(target, m),
+        None => enumerate_decompose_mu4(kc, fb, index_of, target, m),
+    }
+}
+
+/// Immutable, reusable public factor-base data for the word-sized path.
+struct PreparedMu4Enumeration {
+    curve: FastCurve,
+    negatives: Vec<crate::cryptanalysis::fast_mu4::FastMu4Point>,
+    index: HashMap<(u64, u64), usize>,
+}
+
+impl PreparedMu4Enumeration {
+    fn new(
+        kc: &KoblitzCurve,
+        fb: &FrobeniusFactorBase,
+        index_of: &HashMap<(BigUint, BigUint), usize>,
+    ) -> Result<Option<Self>, crate::binary_ecc::mu4::Mu4Error> {
+        use crate::binary_ecc::mu4::{Mu4Error, TwistedMu4};
+        use crate::cryptanalysis::fast_mu4::FastMu4;
+        let _checked = TwistedMu4::new(&kc.curve)?;
+        let Some(curve) = FastCurve::new(&kc.curve) else {
+            return Ok(None);
+        };
+        let model = FastMu4::new(&curve).ok_or(Mu4Error::InvalidCurve)?;
+        let negatives = fb
+            .points
+            .iter()
+            .map(|p| {
+                if let BinaryPoint::Affine { x, y } = p {
+                    if x.m_value() != curve.n || y.m_value() != curve.n {
+                        return Err(Mu4Error::FieldMismatch);
+                    }
+                }
+                model
+                    .from_affine(curve.lift(p))
+                    .map(|q| model.negate(q))
+                    .ok_or(Mu4Error::InvalidPoint)
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        // Preserve the caller's entire affine key, including restricted maps.
+        let mut index = HashMap::with_capacity(index_of.len());
+        let limit = 1u64 << curve.n;
+        for ((x, y), &i) in index_of {
+            let (Some(x), Some(y)) = (x.to_u64(), y.to_u64()) else {
+                continue;
+            };
+            if x <= limit && y < limit {
+                index.insert((x, y), i);
+            }
+        }
+        Ok(Some(Self {
+            curve,
+            negatives,
+            index,
+        }))
+    }
+
+    fn decompose(
+        &self,
+        target: &BinaryPoint,
+        m: usize,
+    ) -> Result<Option<Vec<usize>>, crate::binary_ecc::mu4::Mu4Error> {
+        use crate::binary_ecc::mu4::Mu4Error;
+        use crate::cryptanalysis::fast_mu4::{FastMu4, FastMu4Point};
+        if let BinaryPoint::Affine { x, y } = target {
+            if x.m_value() != self.curve.n || y.m_value() != self.curve.n {
+                return Err(Mu4Error::FieldMismatch);
+            }
+        }
+        let model = FastMu4::new(&self.curve).ok_or(Mu4Error::InvalidCurve)?;
+        let target = model
+            .from_affine(self.curve.lift(target))
+            .ok_or(Mu4Error::InvalidPoint)?;
+        fn walk(
+            model: &FastMu4<'_>,
+            negatives: &[FastMu4Point],
+            index: &HashMap<(u64, u64), usize>,
+            target: FastMu4Point,
+            m: usize,
+            start: usize,
+        ) -> Option<Vec<usize>> {
+            if m == 0 {
+                let _check = measurement::relation_check_scope();
+                return model.is_identity(target).then(Vec::new);
+            }
+            if m == 1 {
+                let _check = measurement::relation_check_scope();
+                let point = model.to_affine(target);
+                let key = if point.infinity {
+                    (0, 0)
+                } else {
+                    (point.x + 1, point.y)
+                };
+                return index
+                    .get(&key)
+                    .copied()
+                    .filter(|&i| i >= start)
+                    .map(|i| vec![i]);
+            }
+            for i in start..negatives.len() {
+                if !model.is_identity(target) && !model.is_identity(negatives[i]) {
+                    group_op_count::count_adds(1);
+                }
+                let rest = model.add(target, negatives[i]);
+                if let Some(mut tail) = walk(model, negatives, index, rest, m - 1, i) {
+                    tail.insert(0, i);
+                    return Some(tail);
+                }
+            }
+            None
+        }
+        Ok(walk(&model, &self.negatives, &self.index, target, m, 0))
+    }
+}
+
 /// [`enumerate_decompose`]'s search on single-word coordinates: the same
 /// tuples in the same order, each step one [`FastCurve::add`] of a
 /// pre-negated base point instead of a heap-backed general addition (with
@@ -4348,6 +4531,10 @@ pub enum DecompositionStrategy {
     /// not a decomposition exists; kept as the reference oracle the
     /// algebraic one is tested against.
     Enumerate,
+    /// Exhaustive decomposition with intermediate sums in μ4 coordinates.
+    Mu4Enumerate,
+    /// Word-sized projective μ4 enumeration, with checked fallback on wider fields.
+    Mu4EnumerateFast,
     /// The same Semaev system, handed to the CDCL SAT solver instead of
     /// a Gröbner engine
     /// ([`crate::cryptanalysis::semaev_sat::encode_boolean_system_with`]).
@@ -12737,6 +12924,10 @@ pub struct KoblitzIcReport {
     pub sat_conflicts: u64,
     /// Time spent generating candidate targets and decomposing them.
     pub relation_collection_ns: u128,
+    /// Attempts evaluated by the prepared word-sized μ4 backend.
+    pub mu4_fast_attempts: usize,
+    /// Attempts routed to a checked or affine fallback.
+    pub mu4_fallback_attempts: usize,
     /// Time spent solving the final modular relation matrix.
     pub linear_algebra_ns: u128,
     /// Modular relation solves attempted, including rank-deficient ones.
@@ -12868,6 +13059,7 @@ fn solve_relation_system(
 enum RelationAttemptOutcome {
     Direct,
     Enumerated(Option<Vec<usize>>),
+    Mu4Fast(Option<Vec<usize>>, bool),
     Groebner(Option<Vec<usize>>, SolveStats),
     Sat(Option<Vec<usize>>, SatDecompositionStats),
     ChainedS3(Option<Vec<usize>>, ChainS3Stats),
@@ -13109,6 +13301,8 @@ fn koblitz_index_calculus_dlp_observed(
         sat_models: 0,
         sat_conflicts: 0,
         relation_collection_ns: 0,
+        mu4_fast_attempts: 0,
+        mu4_fallback_attempts: 0,
         linear_algebra_ns: 0,
         linear_solve_attempts: 0,
         collapse_negation: opts.collapse_negation,
@@ -13210,6 +13404,14 @@ fn koblitz_index_calculus_dlp_observed(
     let r_u64 = r.to_u64_digits().first().copied().unwrap_or(1).max(2);
     let wide_order = (r.bits() > 64).then_some(r);
     let relation_start = std::time::Instant::now();
+    // This setup is charged to relation collection, not hidden in setup time.
+    let prepared_mu4 = if opts.strategy == DecompositionStrategy::Mu4EnumerateFast {
+        PreparedMu4Enumeration::new(kc, fb, &index_of)
+            .ok()
+            .flatten()
+    } else {
+        None
+    };
 
     // Record the exact incremental rank and, when allowed and pinned,
     // announce and verify the target scalar. `Some(true)` means solved;
@@ -13345,6 +13547,27 @@ fn koblitz_index_calculus_dlp_observed(
                 DecompositionStrategy::Enumerate => RelationAttemptOutcome::Enumerated(
                     enumerate_decompose(kc, fb, &index_of, target, opts.m),
                 ),
+                DecompositionStrategy::Mu4Enumerate => RelationAttemptOutcome::Enumerated(
+                    enumerate_decompose_mu4(kc, fb, &index_of, target, opts.m)
+                        .unwrap_or_else(|_| enumerate_decompose(kc, fb, &index_of, target, opts.m)),
+                ),
+                DecompositionStrategy::Mu4EnumerateFast => {
+                    if let Some(prepared) = &prepared_mu4 {
+                        match prepared.decompose(target, opts.m) {
+                            Ok(result) => RelationAttemptOutcome::Mu4Fast(result, true),
+                            Err(_) => RelationAttemptOutcome::Mu4Fast(
+                                enumerate_decompose(kc, fb, &index_of, target, opts.m),
+                                false,
+                            ),
+                        }
+                    } else {
+                        let result = enumerate_decompose_mu4(kc, fb, &index_of, target, opts.m)
+                            .unwrap_or_else(|_| {
+                                enumerate_decompose(kc, fb, &index_of, target, opts.m)
+                            });
+                        RelationAttemptOutcome::Mu4Fast(result, false)
+                    }
+                }
                 DecompositionStrategy::PairTable => RelationAttemptOutcome::Enumerated(
                     pair_table
                         .as_ref()
@@ -13586,6 +13809,19 @@ fn koblitz_index_calculus_dlp_observed(
                         progress(KoblitzIcEvent::RelationCollectionStarted { wanted });
                         continue;
                     }
+                }
+                RelationAttemptOutcome::Mu4Fast(idxs, fast) => {
+                    if fast {
+                        report.mu4_fast_attempts += 1;
+                    } else {
+                        report.mu4_fallback_attempts += 1;
+                    }
+                    let disposition = if idxs.is_some() {
+                        KoblitzRelationAttemptDisposition::RelationFound
+                    } else {
+                        KoblitzRelationAttemptDisposition::Refuted
+                    };
+                    (idxs, disposition)
                 }
                 RelationAttemptOutcome::Enumerated(idxs) => {
                     let disposition = if idxs.is_some() {
@@ -15270,6 +15506,16 @@ fn decompose_once(
     match opts.strategy {
         DecompositionStrategy::Enumerate => PdpAttempt::bare(
             enumerate_decompose(kc, fb, index_of, target, opts.m),
+            PdpOutcome::ProvedUnsat,
+        ),
+        DecompositionStrategy::Mu4Enumerate => PdpAttempt::bare(
+            enumerate_decompose_mu4(kc, fb, index_of, target, opts.m)
+                .unwrap_or_else(|_| enumerate_decompose(kc, fb, index_of, target, opts.m)),
+            PdpOutcome::ProvedUnsat,
+        ),
+        DecompositionStrategy::Mu4EnumerateFast => PdpAttempt::bare(
+            enumerate_decompose_mu4_fast(kc, fb, index_of, target, opts.m)
+                .unwrap_or_else(|_| enumerate_decompose(kc, fb, index_of, target, opts.m)),
             PdpOutcome::ProvedUnsat,
         ),
         // Keep lookup misses conservative: a caller may have supplied a partial table.
@@ -18313,6 +18559,105 @@ mod tests {
 
     use super::*;
     use crate::cryptanalysis::koblitz_groebner::build_decomposition_system;
+
+    #[test]
+    fn mu4_index_calculus_collects_and_descends() {
+        let kc = KoblitzCurve::new(0, 9).unwrap();
+        let fb = build_frobenius_factor_base(&kc, 0).unwrap();
+        let opts = KoblitzIcOptions {
+            m: 2,
+            strategy: DecompositionStrategy::Mu4Enumerate,
+            allow_direct_relation: false,
+            max_trials: 20_000,
+            ..KoblitzIcOptions::default()
+        };
+        let (table, report) = solve_factor_base_logs(&kc, &fb, &opts).unwrap();
+        assert!(report.verified && table.verify(&kc));
+        let expected = BigUint::from(3u32);
+        let target = kc.mul(kc.generator(), &expected);
+        let (recovered, _) = individual_log(&kc, &fb, &table, &target, &opts).unwrap();
+        assert_eq!(recovered, expected);
+        assert_eq!(kc.mul(kc.generator(), &recovered), target);
+    }
+
+    #[test]
+    fn fast_mu4_index_calculus_collects_and_descends() {
+        let kc = KoblitzCurve::new(0, 9).unwrap();
+        let fb = build_frobenius_factor_base(&kc, 0).unwrap();
+        let opts = KoblitzIcOptions {
+            m: 2,
+            strategy: DecompositionStrategy::Mu4EnumerateFast,
+            allow_direct_relation: false,
+            max_trials: 20_000,
+            ..KoblitzIcOptions::default()
+        };
+        let (table, report) = solve_factor_base_logs(&kc, &fb, &opts).unwrap();
+        assert!(report.verified && table.verify(&kc));
+        let expected = BigUint::from(3u32);
+        let target = kc.mul(kc.generator(), &expected);
+        let index = fb.index_map();
+        let run = koblitz_index_calculus_dlp_with_factor_base(&kc, &target, &fb, &opts).unwrap();
+        assert_eq!(run.log, Some(expected.clone()));
+        assert!(run.mu4_fast_attempts > 0);
+        assert_eq!(run.mu4_fallback_attempts, 0);
+        let fast = enumerate_decompose_mu4_fast(&kc, &fb, &index, &target, 2).unwrap();
+        let checked = enumerate_decompose_mu4(&kc, &fb, &index, &target, 2).unwrap();
+        assert_eq!(fast, checked);
+        assert!(fast.is_some());
+        let (recovered, _) = individual_log(&kc, &fb, &table, &target, &opts).unwrap();
+        assert_eq!(recovered, expected);
+        assert_eq!(kc.mul(kc.generator(), &recovered), target);
+    }
+
+    #[test]
+    fn mu4_enumeration_matches_affine_decomposition() {
+        for a in [0, 1] {
+            let kc = KoblitzCurve::new(a, 7).unwrap();
+            let fb = build_frobenius_factor_base_from_divisor(&kc, &[1]).unwrap();
+            let full = fb.index_map();
+            let mut restricted = full.clone();
+            restricted.retain(|_, i| *i % 2 == 0);
+            let curve = FastCurve::new(&kc.curve).unwrap();
+            let generator = curve.lift(kc.generator());
+            let fake_y = (0..(1u64 << curve.n))
+                .find(|&y| {
+                    let p = FastPoint::affine(generator.x, y);
+                    p.pack() == generator.pack() && !curve.is_on_curve(p)
+                })
+                .unwrap();
+            let fake_index = HashMap::from([(
+                (BigUint::from(generator.x + 1), BigUint::from(fake_y)),
+                0usize,
+            )]);
+            assert_eq!(
+                enumerate_decompose_mu4_fast(&kc, &fb, &fake_index, kc.generator(), 1).unwrap(),
+                None
+            );
+            let mut foreign = full.clone();
+            foreign.insert((BigUint::one() << 100usize, BigUint::one()), usize::MAX);
+            foreign.insert((BigUint::zero(), BigUint::one()), usize::MAX);
+            for index in [&full, &restricted, &foreign] {
+                for k in 0..10u32 {
+                    let target = kc.mul(kc.generator(), &BigUint::from(k));
+                    for m in 0..=3 {
+                        let expected = decompose(&kc, &fb, index, &target, m, 0);
+                        let got = enumerate_decompose_mu4(&kc, &fb, index, &target, m).unwrap();
+                        assert_eq!(got, expected, "a={a} k={k} m={m}");
+                        let fast =
+                            enumerate_decompose_mu4_fast(&kc, &fb, index, &target, m).unwrap();
+                        assert_eq!(fast, expected, "fast a={a} k={k} m={m}");
+                        if let Some(indices) = got {
+                            assert!(indices.windows(2).all(|w| w[0] <= w[1]));
+                            let sum = indices
+                                .iter()
+                                .fold(BinaryPoint::Infinity, |sum, &i| kc.add(&sum, &fb.points[i]));
+                            assert_eq!(sum, target);
+                        }
+                    }
+                }
+            }
+        }
+    }
     #[allow(unused_imports)]
     use crate::cryptanalysis::pq_groebner_f2::{
         bit, low_bits, mask_from64, mask_low64, masks_low64, Mask, MASK_BITS,

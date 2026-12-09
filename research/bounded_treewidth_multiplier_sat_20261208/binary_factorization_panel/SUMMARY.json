@@ -1,0 +1,118 @@
+{
+  "schema": "isogeny-labs/btms1-binary-factorization-panel-summary/v1",
+  "completed_utc": "2026-12-08T10:48:44Z",
+  "status": "BETTER_DISCOVERY",
+  "producer_evidence": true,
+  "pcc_verdict": "unverified",
+  "attempt_one": {
+    "status": "INVALID_IMPLEMENTATION",
+    "attempt_summary_sha256": "49938bda7c0aad38e409e49843616b6755c5cc1331fc4337abae01cd3a0fe9d8",
+    "strict_lowering_calls": 0,
+    "candidate_scores_observed": 0,
+    "retired_runner_sha256": "3b3d71c348d4164a41fb940c171a78dcb115848b01e4c2566a1bb6aa3ce5722b"
+  },
+  "repair": {
+    "source_commit": "b057ea0c4f7214eef02cc5d16f24bcd36c722c81",
+    "source_sha256": "53501107b5c99eb230effd3f79a351944431ac2e98ca10d2eae26678aff5327d",
+    "precall_sha256": "3ddf70033007244c11d8c8bce5f29e42833b0d67faf1ac0c79fdc8f6279c4d08",
+    "runner_sha256": "9036cc22f8b4626b861322590c8900a53dadf347220f17345167ab89c9497343",
+    "runner_bytes": 2207416,
+    "independent_replay_runner_sha256": "9ff6999764da87fb50b5e6fff55887a67f7b90eb435fe6c34ea01801d34c7c16"
+  },
+  "panel": {
+    "labeled_configurations": 163,
+    "unique_candidates": 163,
+    "semantic_equivalent_configurations": 163,
+    "multiplication_replay_configurations": 163,
+    "width_eight_candidates": 163,
+    "score_counts": {
+      "BETTER": 19,
+      "EQUAL": 1,
+      "WORSE": 143
+    },
+    "classes": {
+      "xor_only": {
+        "candidates": 64,
+        "better": 19,
+        "best_exact_operations": "6268"
+      },
+      "mux_majority_with_optional_xor": {
+        "candidates": 90,
+        "better": 0,
+        "best_exact_operations": "6498"
+      },
+      "sum_of_products_majority": {
+        "candidates": 9,
+        "better": 0,
+        "best_exact_operations": "7178"
+      }
+    }
+  },
+  "baseline": {
+    "candidate_sha256": "b167a9eaa630fa7ee9184d9a27aeae16e92528f4e352af10834f140a2815b204",
+    "canonical_sha256": "ba309879e084aa046693ffa779b8cdbecdb191c80ebcff230c0a703720def370",
+    "shared_width": 7,
+    "shared_edges": 69,
+    "strict_vertices": 72,
+    "strict_width": 8,
+    "strict_lower_bound": 6,
+    "strict_table_operations_exact": "6482",
+    "strict_edges": 87,
+    "strict_maximum_degree": 4,
+    "live_nonconstant_gates": 21
+  },
+  "best": {
+    "configuration_index": 48,
+    "configuration_label": "X0=BC_A",
+    "candidate_sha256": "29e5bcea9b125f3cd0a9c762c4f0a335c29282b28e1ff522cb804f35f8c29d7f",
+    "canonical_sha256": "b9c710be15d2603f4e66ca9e550fdc3e2e77e3fe0ece801b7914e2eb649d8a2f",
+    "rewrite": "accumulated XOR (partial XOR incoming_carry) at the first live ternary sum",
+    "added_gates": 1,
+    "shared_width": 7,
+    "shared_edges": 71,
+    "strict_vertices": 71,
+    "strict_width": 8,
+    "strict_lower_bound": 6,
+    "strict_table_operations_exact": "6268",
+    "strict_edges": 87,
+    "strict_maximum_degree": 4,
+    "live_nonconstant_gates": 22
+  },
+  "delta": {
+    "strict_width": 0,
+    "strict_table_operations_exact": "-214",
+    "exact_operation_reduction_percent": "3.301450170",
+    "strict_edges": 0,
+    "strict_maximum_degree": 0,
+    "live_nonconstant_gates": 1
+  },
+  "controls": {
+    "xor_truth_failures": 0,
+    "mux_majority_truth_failures": 0,
+    "sum_of_products_truth_failures": 0,
+    "mutation_controls_passed": 3,
+    "byte_identical_repeat": true,
+    "candidate_corpus_sha256": "f3e4eab2ea640e44063311ef315767ecc27af0390d0b73e61db5b7800cdbd9ff",
+    "independent_replays_passed": 2,
+    "nonempty_repair_stderr_files": 0,
+    "solver_calls": 0,
+    "proof_checker_calls": 0
+  },
+  "artifacts": {
+    "report_sha256": "984c72a30800562eb2572c7f7c106069b88f898d43d140dfb1bfefb0df1a0af4",
+    "stdout_sha256": "4bd92b722b8af75b2263ed9089d1a5c145a302a5677025ef698235a62d1b6a60",
+    "legacy_baseline_replay_sha256": "529bf00a80f38fb3da1f2d3d478bcfa26feb478e80f763e40994276c053b0773",
+    "legacy_best_replay_sha256": "774c085d53c62dd3bfe8e3089b5acc896688c3f6c95106a53b7b55f4c6a32c5f"
+  },
+  "holdout": {
+    "width_four_opened": false,
+    "width_five_opened": false,
+    "next_required_protocol": "freeze a semantic-role family transfer and stronger order/cut-rank/precision/memory controls"
+  },
+  "decision": {
+    "finite_strict_cost_improved": true,
+    "candidate_promoted": false,
+    "verdict": "BETTER_DISCOVERY"
+  },
+  "scope_boundary": "one finite width-three exact-operation improvement; no held-out scaling, family, index-calculus or complete-cost claim"
+}

@@ -1,0 +1,120 @@
+c --- [ banner ] -------------------------------------------------------------
+c 
+c CaDiCaL SAT Solver
+c Copyright (c) 2016-2026
+c A. Biere, M. Fleury, N. Froleyks, K. Fazekas, F. Pollitt, T. Faller
+c JKU Linz, University of Freiburg, TU Wien
+c 
+c Version 3.1.0 6b3d70b9ce00ecbce3f829bab76d185f0e92618c
+c g++ (Debian 14.2.0-19) 14.2.0 -Wall -Wextra -DNDEBUG -O3
+c Tue Dec 8 06:49:04 UTC 2026 Linux b02672192ed3 6.18.64 x86_64
+c 
+c --- [ limit ] --------------------------------------------------------------
+c 
+c setting time limit to 120 seconds real time (due to '-t 120')
+c 
+c --- [ proof tracing ] ------------------------------------------------------
+c 
+c opening file to write '/workspace/crypto-btw-sat/research/bounded_treewidth_multiplier_sat_20261208/results/w1-k1/round-00/proof.drat'
+c writing non-binary proof trace to '/workspace/crypto-btw-sat/research/bounded_treewidth_multiplier_sat_20261208/results/w1-k1/round-00/proof.drat'
+c 
+c --- [ parsing input ] ------------------------------------------------------
+c 
+c reading DIMACS file from '/workspace/crypto-btw-sat/research/bounded_treewidth_multiplier_sat_20261208/results/w1-k1/round-00/formula.cnf'
+c opening file to read '/workspace/crypto-btw-sat/research/bounded_treewidth_multiplier_sat_20261208/results/w1-k1/round-00/formula.cnf'
+c found 'p cnf 106 656' header
+c parsed 656 clauses in 0.00 seconds process time
+c 
+c --- [ options ] ------------------------------------------------------------
+c 
+c   --binary=false                 (different from default 'true')
+c   --seed=125584928               (different from default '0')
+c 
+c --- [ solving ] ------------------------------------------------------------
+c 
+c time measured in process time since initialization
+c 
+c  seconds  reduction conflicts       size tier2     variables
+c         MB    restarts   redundant    glue  trail      remaining
+c          level     rate       size/glu tier1 irredundant
+c 
+c *  0.00  3  0 0   0  0    0    0 0.0 0 0 2 6  0%  642  90 85%
+c l  0.00  3  0 0   0  0    0    0 0.0 1 0 2 6 43%  642  89 84%
+c {  0.00  3  0 0   0  0    0    0 0.0 1 0 2 6 43%  642  89 84%
+c i  0.00  3  0 0   0  0    0    0 0.0 1 0 2 6 43%  642  89 84%
+c i  0.00  3 16 0   1  1  117   86 1.7 5 3 2 6 80%  638  86 81%
+c i  0.00  3 14 0   1  1  129   94 1.7 5 3 2 6 78%  638  81 76%
+c }  0.00  3 14 0   1  1  132   95 1.7 5 3 2 6 77%  638  77 73%
+c 0  0.00  3 14 0   1  1  132   95 1.7 5 3 2 6 77%  638  77 73%
+c 
+c --- [ closing proof ] ------------------------------------------------------
+c 
+c DRAT proof file '/workspace/crypto-btw-sat/research/bounded_treewidth_multiplier_sat_20261208/results/w1-k1/round-00/proof.drat' closed
+c DRAT 147 added clauses 78.61%
+c DRAT 40 deleted clauses 21.39%
+c DRAT 2903 bytes (0.00 MB)
+c 
+c --- [ result ] -------------------------------------------------------------
+c 
+s UNSATISFIABLE
+c 
+c --- [ run-time profiling ] -------------------------------------------------
+c 
+c process time and ticks taken by individual solving procedures
+c (percentage relative to process time for solving)
+c 
+c       ticks  percent     rate         real   solve
+c 
+c     1.7e+04   99.72%  1.7e+07         0.00   84.23% search              
+c     1.3e+04   76.63%  1.5e+07         0.00   72.62% unstable            
+c     0.0e+00    0.00%  0.0e+00         0.00   30.41% parse               
+c     4.0e+03   23.09%  2.8e+07         0.00   11.59% lucky               
+c     0.0e+00    0.00%  0.0e+00         0.00    0.00% simplify            
+c   ====================================================================
+c     1.7e+04  100.00%  1.4e+07         0.00   60.22% solve               
+c 
+c last line shows process time for solving
+c (percentage relative to total process time)
+c 
+c --- [ statistics ] ---------------------------------------------------------
+c 
+c clauses:                           751
+c conflicts:                         132   106728.85 per second               
+c decisions:                         176   142305.13 per second               
+c eager_subsumed:                     14       63.64 %   subsumed             
+c otfs_strengthened:                  15       11.36 %   conflicts            
+c otfs_subsumed:                       4        3.03 %   conflicts            
+c propagations:                     1771        1.43 M   per second           
+c restart:                             1      132.00     interval             
+c searches:                            1
+c shrunken:                           95       14.59 %   learned_literals     
+c shrunken_minimize:                  17        2.61 %   learned_literals     
+c strengthened:                       15        2.00 %   clauses              
+c subsumed:                           22        2.93 %   clauses              
+c ticks:                           17439       14.10 M   per second           
+c variables_original:                106      100.00 %   vars                 
+c vars:                              106
+c 
+c seconds are measured in process time for solving
+c 
+c --- [ glue usage ] ---------------------------------------------------------
+c 
+c focused glue 2 used 65 clauses 37.57% accumulated 56.64% tier1
+c focused glue 3 used 37 clauses 21.38% accumulated 78.03% tier2
+c 
+c stable glue 2 used 0 clauses 0.000% accumulated 0.000% tier1
+c stable glue 3 used 0 clauses 0.000% accumulated 0.000%
+c stable glue 4 used 0 clauses 0.000% accumulated 0.000%
+c stable glue 5 used 0 clauses 0.000% accumulated 0.000%
+c stable glue 6 used 0 clauses 0.000% accumulated 0.000% tier2
+c 
+c 
+c --- [ resources ] ----------------------------------------------------------
+c 
+c total process time since initialization:         0.00    seconds
+c total real time since initialization:            0.00    seconds
+c maximum resident set size of process:            3.02    MB
+c 
+c --- [ shutting down ] ------------------------------------------------------
+c 
+c exit 20

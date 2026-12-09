@@ -1,0 +1,25 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.75in]{geometry}
+\usepackage{booktabs,hyperref}
+\begin{document}
+\section*{Native compact arithmetic at a 120-bit prime degree}
+\textbf{Native arithmetic qualification passed:} 1089 origin-inclusive sums against independently recorded GP canonical images, 32 inverse pairs and 32 norm-preserving invalid-fiber rejections. Full cubic/root/norm validation retained on all 32 input points.
+
+\textbf{Paired panel completed:} 32 matched points, nine unreduced scalars, one warmup plus six observed rounds, eight actual scalar calls per source/compact cell. All 4032 batch outputs agreed with canonical references. Independent GP confirmed 288 source and 288 compact reference coordinates. The separate Rust audit checked unique ordered row IDs, every coordinate, deterministic repeat counters, zero Miller steps inside timed operations and all 18 producer summary bins.
+
+\begin{center}\begin{tabular}{rrr}\toprule
+Scalar & Source affine & Direct compact affine\\
+ & \multicolumn{2}{c}{Median eight-call batch time (ms)}\\\midrule
+\csname @@input\endcsname timing-rows.tex
+\bottomrule\end{tabular}\end{center}
+
+Each scalar/model median pools 192 observed batches (32 related points times six rounds). Ranges and exact nanoseconds are retained in table.csv; these are not confidence intervals or independent fields. The compact implementation uses two field inversions per ordinary addition, source uses one. Both use the same recorded affine BigUint field implementation. No external fastest-tool comparison was performed.
+
+\textbf{Timing scope:} warm validated operation batches only. Context construction, full input validation, reference generation and output verification are excluded. Context time and combined context/input-validation counters are retained; reference outputs are retained, but reference-generation and verification phase costs were not separately instrumented. The full cost ledger remains incomplete. Every eight-call batch executes all eight operations; no operation result is cached. Shared local host on CPU 2, no exclusive isolation or A/A stability calibration. These are local diagnostic timings, not high-fidelity or end-to-end evidence. No ECDLP or index-calculus run is included.
+
+\textbf{Prime/certification scope:} degree \texttt{1329227995784915872903164452570400763} is 120 bits; $q=2489023279$ is a 32-bit toy subgroup. Independent global End proof review and conventional target coefficients remain open. This arithmetic/timing result does not certify the requested 80-bit conductor ratio. Multiple-field and matched ECDLP comparisons remain required.
+
+\textbf{Reproducibility:} clean published source \texttt{7e377b3ff1}, pinned Rust 1.100.0/GP 2.17.2, full source/input/binary hashes, commands, UTC, affinity/host/cgroup, stderr/exits and partial rows in whole-raw.tar.xz. Every stage and wrapper exited 0; scientific stderr empty. Source protocol caps 180/60/300/900/120/30 seconds and 4 GiB/GP 512 MB unchanged; no successful numerical rerun. Prior preflight-only rejection retained separately. Exact archive hash/bytes are recorded beside the archive; all member hashes and deterministic repack pass. Whole Git custody authorized, no S3 upload claimed.
+
+\textbf{Sources checked:} recorded native constructor and current native-small/GP120 cocycle controls; parent primary-source receipts for Galbraith--Smith 2006, sections 2--3, and MIT 2022 Lecture 23. Verified-tooling registry consulted; independent external GP comparison retained. KB unavailable fallback unchanged. [pcc:unverified]
+\end{document}

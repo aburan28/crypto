@@ -1,0 +1,79 @@
+{
+  "schema": "isogeny-labs/btms1-joint-full-adder-rank-rewrite-attempt1/v1",
+  "recorded_utc": "2026-12-08T19:03:44Z",
+  "status": "INVALID_CONTROL",
+  "pcc_verdict": "[pcc:unverified]",
+  "receipt": {
+    "merge_commit": "31f48f1ae73a667cc6be1cdd67ddb5d64ed21d5d",
+    "precall_sha256": "6c919427445e0ea0c80a68064748dc55abee23408e23a099be4d1dc53faa549d",
+    "runner_sha256": "6e4084b51ef63524f71cf12ba6169f5fde56b4a2401df3f0fe13c010a85501d0",
+    "authorized_calls": 2,
+    "completed_calls": 2,
+    "additional_calls_authorized": 0,
+    "exhausted": true
+  },
+  "wrapper_non_call": {
+    "occurred": true,
+    "reason": "stdout redirection parent directory absent",
+    "runner_started": false,
+    "output_created": false
+  },
+  "calls": [
+    {
+      "name": "first",
+      "started_utc": "2026-12-08T18:59:45.369467896Z",
+      "finished_utc": "2026-12-08T18:59:45.734845577Z",
+      "capture_wall_nanoseconds": 364332026,
+      "runner_exit_code": 0,
+      "classification": "INVALID",
+      "reason": "JFA5 proof boundary control"
+    },
+    {
+      "name": "repeat",
+      "started_utc": "2026-12-08T19:00:13.475532432Z",
+      "finished_utc": "2026-12-08T19:00:13.864892568Z",
+      "capture_wall_nanoseconds": 388679969,
+      "runner_exit_code": 0,
+      "classification": "INVALID",
+      "reason": "JFA5 proof boundary control"
+    }
+  ],
+  "determinism": {
+    "artifact_trees_byte_identical": true,
+    "outer_stdout_byte_identical": true,
+    "outer_stderr_byte_identical": true,
+    "artifact_manifest_sha256": "38188529580a40fc6630ccf3e36bee4170539cc1b6e2b1f68f2367d81413c501",
+    "report_sha256": "fb84ffe89fd25d9b517dbbaf354a263eafc9f48df2007e1f70883d926b41222e",
+    "summary_sha256": "fb84ffe89fd25d9b517dbbaf354a263eafc9f48df2007e1f70883d926b41222e",
+    "stdout_sha256": "692241322e84f38581d310a1c4d8b52247db6bd33d82cd8d64f83212013a673e",
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "stop": {
+    "gate_count": 1,
+    "iteration": 0,
+    "formula_variables": 41,
+    "formula_clauses": 213,
+    "formula_sha256": "9cb481437cd5c4b90d0204da5a01ed86f69be049148e9801b2ad99fb41020026",
+    "solver_status_code": 20,
+    "solver_verdict": "UNSAT",
+    "proof_lines": 23,
+    "proof_bytes": 152,
+    "proof_sha256": "6cb5c9be77ea61f17c06493872ae6b6789ae4db10303d1fcb6759ef8f0949cc2",
+    "full_proof_accepted": true,
+    "empty_proof_accepted": true,
+    "input_unsat_via_unit_propagation": true,
+    "failed_assumption": "empty proof must be rejected for every UNSAT cell"
+  },
+  "scope": {
+    "sat_native_census_admitted": false,
+    "candidate_scoring_started": false,
+    "multiplier_evidence": false,
+    "sat_lead_negative_evidence": false,
+    "width_five_opened": false,
+    "secret_relation_data_used": false,
+    "object_storage_used": false,
+    "family_claim": false,
+    "complete_index_calculus_claim": false
+  },
+  "next": "freeze a separate self-certifying-CNF and independent proof-boundary-sentinel repair before changing source or issuing new calls"
+}

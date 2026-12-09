@@ -1,0 +1,49 @@
+{
+  "schema": "isogeny-labs/btms1-carry-alias-precall/v1",
+  "recorded_utc": "2026-12-08T09:00:46Z",
+  "source_commit": "233393322704be9a7507978696cda2c711e4c6d2",
+  "source_path": "crates/hashed-ecdl-tensor/src/bin/tensor-multiplier-synth.rs",
+  "source_sha256": "a0586c4dcf0e5d5c9329ca7a23083c38fee4d4f45bb64db39f9fe60f03c07291",
+  "protocol_path": "research/bounded_treewidth_multiplier_sat_20261208/carry_alias/PROTOCOL.md",
+  "protocol_sha256": "a949fc85d6cbed82a8445c6f8777fae9ea46d44b53d7440f15c4e10a796cb512",
+  "publication_pr": 7345,
+  "runner": {
+    "path": "target/release/tensor-multiplier-synth",
+    "sha256": "5abc12c7a3d81a9c75a8d68b9f4e799a1441026a4fb1b652eb55b2f5f62f9ec9",
+    "bytes": 2049936,
+    "build_command": "cargo build --release -p hashed-ecdl-tensor --bin tensor-multiplier-synth"
+  },
+  "operation": {
+    "command_shape": "tensor-multiplier-synth carry-alias-audit <w> <out-dir>",
+    "solver_calls": 0,
+    "proof_checker_calls": 0,
+    "generated_input": "registered_control(w) followed by committed local semantic normalization"
+  },
+  "sequential_cells": [
+    {
+      "operand_bits": 2,
+      "role": "positive-control",
+      "expected_nonconstant_aliases": 1,
+      "opened": true
+    },
+    {
+      "operand_bits": 3,
+      "role": "recurrence-training",
+      "expected_nonconstant_aliases": null,
+      "opened": true
+    },
+    {
+      "operand_bits": 4,
+      "role": "held-out",
+      "opened": false
+    },
+    {
+      "operand_bits": 5,
+      "role": "held-out",
+      "opened": false
+    }
+  ],
+  "holdout_gate": "width three must have at least one exact nonconstant alias, pass all controls, and have no strict-width or exact-operation regression",
+  "terminal_without_holdout": "WIDTH_TWO_ONLY_STOP if width two reproduces and width three completes with zero nonconstant aliases",
+  "scope_boundary": "canonical schoolbook control alias recurrence only; no SAT, multiplier-family, scaling, index-calculus or complete-cost claim"
+}

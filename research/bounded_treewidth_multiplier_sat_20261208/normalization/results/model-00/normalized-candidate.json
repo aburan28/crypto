@@ -1,0 +1,204 @@
+{
+  "schema": "isogeny-labs/btms1-candidate/v1",
+  "operand_bits": 2,
+  "slots": [
+    {
+      "op": "AND2",
+      "inputs": [
+        {
+          "kind": "input",
+          "index": 1
+        },
+        {
+          "kind": "input",
+          "index": 2
+        }
+      ]
+    },
+    {
+      "op": "AND2",
+      "inputs": [
+        {
+          "kind": "input",
+          "index": 0
+        },
+        {
+          "kind": "input",
+          "index": 3
+        }
+      ]
+    },
+    {
+      "op": "OR2",
+      "inputs": [
+        {
+          "kind": "input",
+          "index": 0
+        },
+        {
+          "kind": "input",
+          "index": 3
+        }
+      ]
+    },
+    {
+      "op": "MAJ3",
+      "inputs": [
+        {
+          "kind": "input",
+          "index": 0
+        },
+        {
+          "kind": "input",
+          "index": 1
+        },
+        {
+          "kind": "gate",
+          "slot": 2
+        }
+      ]
+    },
+    {
+      "op": "AND2",
+      "inputs": [
+        {
+          "kind": "gate",
+          "slot": 0
+        },
+        {
+          "kind": "gate",
+          "slot": 1
+        }
+      ]
+    },
+    {
+      "op": "XOR2",
+      "inputs": [
+        {
+          "kind": "input",
+          "index": 0
+        },
+        {
+          "kind": "gate",
+          "slot": 3
+        }
+      ]
+    },
+    {
+      "op": "AND2",
+      "inputs": [
+        {
+          "kind": "input",
+          "index": 0
+        },
+        {
+          "kind": "input",
+          "index": 2
+        }
+      ]
+    },
+    {
+      "op": "MAJ3",
+      "inputs": [
+        {
+          "kind": "input",
+          "index": 1
+        },
+        {
+          "kind": "gate",
+          "slot": 1
+        },
+        {
+          "kind": "gate",
+          "slot": 4
+        }
+      ]
+    },
+    {
+      "op": "XOR3",
+      "inputs": [
+        {
+          "kind": "gate",
+          "slot": 4
+        },
+        {
+          "kind": "gate",
+          "slot": 5
+        },
+        {
+          "kind": "gate",
+          "slot": 7
+        }
+      ]
+    },
+    {
+      "op": "XOR2",
+      "inputs": [
+        {
+          "kind": "gate",
+          "slot": 0
+        },
+        {
+          "kind": "gate",
+          "slot": 1
+        }
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "kind": "gate",
+      "slot": 6
+    },
+    {
+      "kind": "gate",
+      "slot": 9
+    },
+    {
+      "kind": "gate",
+      "slot": 8
+    },
+    {
+      "kind": "gate",
+      "slot": 4
+    }
+  ],
+  "shared_order": [
+    0,
+    1,
+    12,
+    15,
+    14,
+    4,
+    5,
+    6,
+    8,
+    9,
+    2,
+    3,
+    7,
+    10,
+    11,
+    13
+  ],
+  "constrained_assignments": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+  ],
+  "cnf_sha256": null,
+  "model_literals": []
+}

@@ -1,0 +1,80 @@
+{
+  "schema": "isogeny-labs/btms1-toolchain-receipt/v1",
+  "frozen_utc": "2026-12-08T06:49:36Z",
+  "pre_call": true,
+  "btms1_formula_executed_before_freeze": false,
+  "selection": "latest tagged stable CaDiCaL release visible before outcomes; exact current drat-trim master",
+  "host": {
+    "kernel": "Linux 6.18.64 x86_64 GNU/Linux",
+    "cc": "cc (Debian 14.2.0-19) 14.2.0",
+    "cxx": "c++ (Debian 14.2.0-19) 14.2.0",
+    "make": "GNU Make 4.4.1",
+    "libc": "Debian GLIBC 2.41-12+deb13u4"
+  },
+  "tools": [
+    {
+      "name": "cadical",
+      "upstream": "https://github.com/arminbiere/cadical.git",
+      "tag": "rel-3.1.0",
+      "commit": "6b3d70b9ce00ecbce3f829bab76d185f0e92618c",
+      "build_commands": [
+        "./configure -O3",
+        "make -j4 cadical"
+      ],
+      "version_stdout": "3.1.0",
+      "build_stdout": "Version 3.1.0 6b3d70b9ce00ecbce3f829bab76d185f0e92618c; g++ (Debian 14.2.0-19) 14.2.0 -Wall -Wextra -DNDEBUG -O3",
+      "path": "bin/cadical",
+      "sha256": "dd2eb780dc696539639a80c75e4ce6b7d468e889a62f24232474a307be026dc8",
+      "bytes": 1916296,
+      "mode": "0755",
+      "elf_build_id_sha1": "ddd5f991cd538cc2d8c79237e3327f96498fa7fa",
+      "dynamic_dependencies": [
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6"
+      ]
+    },
+    {
+      "name": "drat-trim",
+      "upstream": "https://github.com/marijnheule/drat-trim.git",
+      "tag": null,
+      "commit": "2e3b2dc0ecf938addbd779d42877b6ed69d9a985",
+      "build_commands": [
+        "gcc -D_GNU_SOURCE drat-trim.c -std=c99 -O2 -o drat-trim"
+      ],
+      "version_stdout": "upstream exposes no version flag; no-argument usage banner captured",
+      "path": "bin/drat-trim",
+      "sha256": "11928317347a53f2699a0278c7b2156320057318c9ac5cbc8eb2174383b501ce",
+      "bytes": 51520,
+      "mode": "0755",
+      "elf_build_id_sha1": "8e1ed4c3a2cb60889de4307eaa16937b62a32ae3",
+      "dynamic_dependencies": [
+        "libc.so.6"
+      ]
+    }
+  ],
+  "planned_solver_invocation": {
+    "threads": 1,
+    "address_space_bytes": 2147483648,
+    "command_wall_seconds": 120,
+    "proof_format": "textual DRAT",
+    "argv_shape": "cadical --seed=<derived nonzero u31> --no-binary <formula.cnf> <proof.drat>",
+    "unsat_checker_argv_shape": "drat-trim <formula.cnf> <proof.drat>",
+    "stdout_and_stderr_retained": true
+  },
+  "discarded_pre_freeze_builds": [
+    {
+      "event": "adjacent tag line was initially transcribed as rel-3.1.0",
+      "actual_commit": "c60730422e758ef1cebe7aeddf2dda31c996bf04",
+      "actual_tag": "rel-3.0.1",
+      "action": "uncommitted executable overwritten by the intended rel-3.1.0 build; no formula executed"
+    },
+    {
+      "event": "upstream drat-trim Makefile failed under GCC 14 because getc_unlocked lacked a feature declaration",
+      "diagnostic": "implicit declaration of function getc_unlocked",
+      "action": "same unmodified source compiled with -D_GNU_SOURCE; no formula executed"
+    }
+  ],
+  "custody": "Git-only; exact binaries, receipt, hashes, rebuild script and licenses are committed together before first formula execution"
+}

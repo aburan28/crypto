@@ -1,0 +1,202 @@
+{
+  "schema": "e40.m3-projected-allsat-analysis/v1",
+  "run_id": "b8_20261208T0523Z",
+  "protocol_commit": "83dbf948454064b7e5a087706a07f8f6dc5ffc48",
+  "source_commit": "a4d81988de917f927dfdf0202cf95855fc51b27d",
+  "receipt_commit": "218b8d99f3721aeafbdbadd21db9ae5e98a4dca1",
+  "launch_git_commit": "48bb2cfc595a3ece4c5d0b640c5bc20a1cce494f",
+  "raw_summary": {
+    "path": "controls_summary.json",
+    "bytes": 3838,
+    "sha256": "40aa461d6e47c1a9b5fbeb17fcfbb6e3f452cc57f4fba2be0a709cc6490c106f"
+  },
+  "pre_call_manifest": {
+    "path": "controls_pre_call_manifest.json",
+    "entries": 23,
+    "bytes": 5449,
+    "sha256": "a183a46657f4e617c1488ab7f9fbe9803e2529030e513e41311bd0fa32b5d7dd"
+  },
+  "post_call_manifest": {
+    "path": "controls_post_call_manifest.json",
+    "entries": 56,
+    "bytes": 9789,
+    "sha256": "2abb0c92ebe72ed7ee35d0a73be5a878d5f7d5e219068540914d23ac672b21be"
+  },
+  "decision": "direct-projected-allsat-rejected-at-b8",
+  "solver_complete": false,
+  "required_solver_rows": 4,
+  "completed_solver_rows": 2,
+  "timeout_rows": 2,
+  "admitted_to_rank": false,
+  "b16_or_b32_admitted": false,
+  "invalidated": false,
+  "formulas": [
+    {
+      "case": "case-00",
+      "truth_class": "planted",
+      "sha256": "fd32ebb5b86d643bd3ce1b24d4859649e75305bda8afc4140b14632c12bf17aa",
+      "bytes": 5106541,
+      "semantic_input_bits": 12,
+      "semantic_assignments": 448,
+      "boolean_variables": 77390,
+      "ordinary_cnf_clauses": 267384,
+      "and_gates": 42165,
+      "xor_gates": 35213,
+      "render_wall_ns": 142320458,
+      "render_sampled_peak_rss_bytes": 29782016,
+      "all_formula_forbidden_counters_zero": true
+    },
+    {
+      "case": "case-01",
+      "truth_class": "absent",
+      "sha256": "e298ef30b08dfec190b97adf3370f0724bfc88f52901f6027030baaee8eb7a51",
+      "bytes": 5109461,
+      "semantic_input_bits": 12,
+      "semantic_assignments": 448,
+      "boolean_variables": 77420,
+      "ordinary_cnf_clauses": 267514,
+      "and_gates": 42155,
+      "xor_gates": 35253,
+      "render_wall_ns": 133128016,
+      "render_sampled_peak_rss_bytes": 29679616,
+      "all_formula_forbidden_counters_zero": true
+    }
+  ],
+  "outcomes": [
+    {
+      "order": 1,
+      "case": "case-00",
+      "truth_class": "planted",
+      "backend": "cadical",
+      "status": "timeout_unknown",
+      "command_wall_ns": 120020766160,
+      "sampled_peak_rss_bytes": 132059136,
+      "signal": 9,
+      "candidate_result": null
+    },
+    {
+      "order": 2,
+      "case": "case-01",
+      "truth_class": "absent",
+      "backend": "cadical",
+      "status": "exhausted_unsat",
+      "command_wall_ns": 109729751795,
+      "candidate_wall_ns": 109687294455,
+      "process_cpu_ns": 109605778497,
+      "candidate_peak_rss_bytes": 131174400,
+      "sampled_peak_rss_bytes": 131313664,
+      "solve_calls": 1,
+      "projected_models": 0,
+      "conflicts": 331969,
+      "decisions": 947711,
+      "propagations": 402368343,
+      "restarts": null,
+      "restarts_raw_sentinel": -1,
+      "terminal_solver_status": "unsat",
+      "complete_set_matches_truth": true,
+      "forbidden_counters_zero": true
+    },
+    {
+      "order": 3,
+      "case": "case-00",
+      "truth_class": "planted",
+      "backend": "cryptominisat",
+      "status": "exhausted_one_model_then_unsat",
+      "command_wall_ns": 46982739585,
+      "candidate_wall_ns": 46964186149,
+      "process_cpu_ns": 46894967408,
+      "candidate_peak_rss_bytes": 142880768,
+      "sampled_peak_rss_bytes": 141598720,
+      "solve_calls": 2,
+      "projected_models": 1,
+      "conflicts": 109206,
+      "decisions": 200139,
+      "propagations": 146759964,
+      "restarts": 0,
+      "terminal_solver_status": "unsat",
+      "complete_set_matches_truth": true,
+      "all_witnesses_replay": true,
+      "projected_duplicates": 0,
+      "blocking_clauses": 1,
+      "blocking_literals": 12,
+      "forbidden_counters_zero": true,
+      "witness": {
+        "indices": [0, 1, 2],
+        "signs": [false, false, true]
+      }
+    },
+    {
+      "order": 4,
+      "case": "case-01",
+      "truth_class": "absent",
+      "backend": "cryptominisat",
+      "status": "timeout_unknown",
+      "command_wall_ns": 120022621931,
+      "sampled_peak_rss_bytes": 149618688,
+      "signal": 9,
+      "candidate_result": null
+    }
+  ],
+  "independent_grades": {
+    "semantic_assignments_per_target": 448,
+    "truth_arithmetic_per_target": {
+      "additions": 896,
+      "inversions": 896,
+      "multiplications": 32256
+    },
+    "planted": {
+      "truth_models": 1,
+      "native_models": 1,
+      "sets_equal": true,
+      "every_row_replayed": true,
+      "truth_wall_ns": 128379,
+      "native_wall_ns_with_fresh_setup": 117400
+    },
+    "absent": {
+      "truth_models": 0,
+      "native_models": 0,
+      "sets_equal": true,
+      "every_row_replayed": true,
+      "truth_wall_ns": 108349,
+      "native_wall_ns_with_fresh_setup": 76757
+    }
+  },
+  "native_2_plus_1_normalized_exact_counts": {
+    "shared_setup_group_additions": 112,
+    "shared_pair_entries": 112,
+    "shared_distinct_pair_keys": 112,
+    "shared_pair_payload_bytes_lower_bound": 5376,
+    "targets": 2,
+    "query_group_additions_per_target": 16,
+    "query_probes_per_target": 16,
+    "total_query_group_additions": 32,
+    "total_query_probes": 32,
+    "total_shared_setup_plus_query_group_additions": 144,
+    "measured_wall_comparable_to_shared_setup": false,
+    "reason": "the grader rebuilt the pair table separately for each target; exact counts are normalized to the protocol's one-table-per-B design"
+  },
+  "independent_replay": {
+    "post_call_manifest_entries_rehashed": 56,
+    "all_entry_lengths_and_hashes_match": true,
+    "complete_candidate_sets_match_truth": true,
+    "all_returned_rows_affine_replay": true,
+    "projected_duplicates_zero_on_complete_rows": true,
+    "all_completed_candidate_forbidden_counters_zero": true,
+    "timeout_candidate_forbidden_counters": null,
+    "timeout_counter_interpretation": "unavailable because the bounded process was killed before writing candidate JSON; pre-call and formula exclusions remain zero"
+  },
+  "static_ceiling": {
+    "expected_relation_yield": "Theta(B^3/r)",
+    "queries_for_Theta_B_rows": "Theta(r/B^2)",
+    "sparse_linear_algebra": "Theta(B^2)",
+    "balanced_base": "Theta(r^(1/4))",
+    "balanced_total_work": "Theta(r^(1/2))",
+    "can_reach_r_to_two_fifths": false
+  },
+  "rank_stream_status": "not_run_by_registered_gate",
+  "b16_status": "not_run_by_registered_gate",
+  "b32_status": "not_run_by_registered_gate",
+  "checkpoint_s3_admitted": false,
+  "checkpoint_s3_skip_reason": "user requested Git-only custody",
+  "pcc": "unverified"
+}

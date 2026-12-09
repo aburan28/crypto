@@ -1,0 +1,185 @@
+{
+  "schema": "isogeny-labs/btms1-candidate/v1",
+  "operand_bits": 2,
+  "slots": [
+    {
+      "op": "AND2",
+      "inputs": [
+        {
+          "kind": "input",
+          "index": 0
+        },
+        {
+          "kind": "input",
+          "index": 2
+        }
+      ]
+    },
+    {
+      "op": "AND2",
+      "inputs": [
+        {
+          "kind": "input",
+          "index": 1
+        },
+        {
+          "kind": "input",
+          "index": 2
+        }
+      ]
+    },
+    {
+      "op": "AND2",
+      "inputs": [
+        {
+          "kind": "input",
+          "index": 0
+        },
+        {
+          "kind": "input",
+          "index": 3
+        }
+      ]
+    },
+    {
+      "op": "AND2",
+      "inputs": [
+        {
+          "kind": "input",
+          "index": 1
+        },
+        {
+          "kind": "input",
+          "index": 3
+        }
+      ]
+    },
+    {
+      "op": "XOR3",
+      "inputs": [
+        {
+          "kind": "false"
+        },
+        {
+          "kind": "gate",
+          "slot": 1
+        },
+        {
+          "kind": "gate",
+          "slot": 2
+        }
+      ]
+    },
+    {
+      "op": "MAJ3",
+      "inputs": [
+        {
+          "kind": "false"
+        },
+        {
+          "kind": "gate",
+          "slot": 1
+        },
+        {
+          "kind": "gate",
+          "slot": 2
+        }
+      ]
+    },
+    {
+      "op": "XOR3",
+      "inputs": [
+        {
+          "kind": "false"
+        },
+        {
+          "kind": "gate",
+          "slot": 3
+        },
+        {
+          "kind": "gate",
+          "slot": 5
+        }
+      ]
+    },
+    {
+      "op": "OR2",
+      "inputs": [
+        {
+          "kind": "false"
+        },
+        {
+          "kind": "gate",
+          "slot": 5
+        }
+      ]
+    },
+    {
+      "op": "AND2",
+      "inputs": [
+        {
+          "kind": "gate",
+          "slot": 3
+        },
+        {
+          "kind": "gate",
+          "slot": 7
+        }
+      ]
+    },
+    {
+      "op": "CONST0",
+      "inputs": []
+    }
+  ],
+  "outputs": [
+    {
+      "kind": "gate",
+      "slot": 0
+    },
+    {
+      "kind": "gate",
+      "slot": 4
+    },
+    {
+      "kind": "gate",
+      "slot": 6
+    },
+    {
+      "kind": "gate",
+      "slot": 8
+    }
+  ],
+  "shared_order": [
+    1,
+    15,
+    6,
+    14,
+    10,
+    12,
+    13,
+    2,
+    0,
+    11,
+    4,
+    3,
+    5,
+    7,
+    8,
+    9
+  ],
+  "constrained_assignments": [
+    0,
+    1,
+    2,
+    4,
+    5,
+    6,
+    8,
+    9,
+    10,
+    15
+  ],
+  "cnf_sha256": null,
+  "model_literals": []
+}
