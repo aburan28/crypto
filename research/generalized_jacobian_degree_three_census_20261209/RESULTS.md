@@ -1,6 +1,6 @@
 # Degree-three smoothness in a complete cuspidal rigidification fiber
 
-For a uniformly chosen degree-three divisor above a fixed nonzero odd-order class, the fully split fraction is **0.166666666675** on the Rosetta S59 curve and **0.166666666082** on the archived F4 S59 curve. The fractions are exact counts divided by the fiber size, rounded here to twelve decimal places. Both use the same prime and differ from exactly 1/6. These results leave the frequency on the selected torsion section open. [pcc:unverified]
+For a uniformly chosen degree-three divisor above a fixed nonzero odd-order class, the fully split fraction is **0.166666666675** on the Rosetta S59 curve and **0.166666666082** on the archived F4 S59 curve. The fractions are exact counts divided by the fiber size, rounded here to twelve decimal places. Both use the same prime and differ from exactly 1/6. The selected torsion section has a separate finite counting constraint when its degree shift is invariant under point negation. Its actual split frequency remains open. [Selected-section parity bound](SECTION_SYMMETRY.md) [pcc:unverified]
 
 ## Criterion and population
 
