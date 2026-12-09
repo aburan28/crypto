@@ -901,7 +901,9 @@ pub struct CollectStats {
 /// loop.  A hit `x(R) = x(P_i + P_j)` gives
 /// `±(P_i + P_j) = a G + b Q`, i.e. the row
 /// `s(u_i + u_j) - b d = a` with `s` recovered from the y-coordinate.
-#[allow(clippy::too_many_arguments)]
+///
+/// Wrapper over [`collect_relations_walks`] with the incumbent's two
+/// interleaved walk chains.
 pub fn collect_relations(
     curve: &Curve64,
     g: Affine,
@@ -913,6 +915,40 @@ pub fn collect_relations(
     max_trials: u64,
     seed: u64,
     restart_every: u64,
+) -> Option<(Echelon, CollectStats)> {
+    collect_relations_walks(
+        curve,
+        g,
+        q,
+        _fb,
+        graph,
+        fexp,
+        need_cols,
+        max_trials,
+        seed,
+        restart_every,
+        2,
+    )
+}
+
+/// [`collect_relations`] with the number of interleaved Jacobian walk
+/// chains as a parameter (the incumbent default is 2; study
+/// `crypto-prime-compact-table-20261209` measures 4 as a latency-hiding
+/// arm — more independent chains keep more memory requests outstanding,
+/// which matters when the table probe misses cache).
+#[allow(clippy::too_many_arguments)]
+pub fn collect_relations_walks(
+    curve: &Curve64,
+    g: Affine,
+    q: Affine,
+    _fb: &[Affine],
+    graph: &PairGraph,
+    fexp: &Fp,
+    need_cols: usize,
+    max_trials: u64,
+    seed: u64,
+    restart_every: u64,
+    walks: usize,
 ) -> Option<(Echelon, CollectStats)> {
     let fp = &curve.fp;
     let started = Instant::now();
@@ -944,19 +980,22 @@ pub fn collect_relations(
         None
     };
 
-    // Lane 3 (measured 2026-11-24): step WALKS independent walks round-robin
-    // in one loop.  The serial Jacobian add chain is latency-bound (~22 ns per
-    // trial at WALKS=1); interleaving two chains fills the idle multiply units
-    // and measured 14.9 ns per trial in the generated harness.  Each walk keeps
-    // its own (alpha, beta), and a relation row carries the beta of the walk
-    // that produced the hit, so the equations are unchanged.
-    const WALKS: usize = 2;
-    let mut cw: Vec<Jac> = Vec::with_capacity(WALKS);
-    let mut aw: Vec<u64> = Vec::with_capacity(WALKS);
-    let mut bw: Vec<u64> = Vec::with_capacity(WALKS);
-    let mut since: Vec<u64> = Vec::with_capacity(WALKS);
-    let mut termv: Vec<bool> = Vec::with_capacity(WALKS);
-    for _ in 0..WALKS {
+    // Lane 3 (measured 2026-11-24): step `walks` independent walks
+    // round-robin in one loop.  The serial Jacobian add chain is latency-bound
+    // (~22 ns per trial at 1 walk); interleaving two chains fills the idle
+    // multiply units and measured 14.9 ns per trial in the generated harness.
+    // Each walk keeps its own (alpha, beta), and a relation row carries the
+    // beta of the walk that produced the hit, so the equations are unchanged.
+    // Study crypto-prime-compact-table-20261209 measures larger `walks` as a
+    // latency-hiding arm (more chains = more outstanding memory requests when
+    // the table probe misses cache).
+    let walks = walks.max(1);
+    let mut cw: Vec<Jac> = Vec::with_capacity(walks);
+    let mut aw: Vec<u64> = Vec::with_capacity(walks);
+    let mut bw: Vec<u64> = Vec::with_capacity(walks);
+    let mut since: Vec<u64> = Vec::with_capacity(walks);
+    let mut termv: Vec<bool> = Vec::with_capacity(walks);
+    for _ in 0..walks {
         let (r, a, b) = restart(&mut stats)?;
         cw.push(r);
         aw.push(a);
@@ -970,14 +1009,14 @@ pub fn collect_relations(
     let mut zs: Vec<u64> = Vec::with_capacity(BLOCK);
 
     while basis.rank() < need_cols && stats.trials < max_trials {
-        // ── generate a Jacobian walk block (WALKS chains interleaved) ─
+        // ── generate a Jacobian walk block (walks chains interleaved) ─
         pts.clear();
         alphas.clear();
         let take = (max_trials - stats.trials).min(BLOCK as u64) as usize;
-        let per = take.div_ceil(WALKS).max(1);
+        let per = take.div_ceil(walks).max(1);
         let mut produced = 0usize;
         'gen: for _step in 0..per {
-            for w in 0..WALKS {
+            for w in 0..walks {
                 if produced >= take {
                     break 'gen;
                 }
@@ -994,8 +1033,8 @@ pub fn collect_relations(
             }
         }
         stats.trials += produced as u64;
-        for w in 0..WALKS {
-            since[w] += produced as u64 / WALKS as u64;
+        for w in 0..walks {
+            since[w] += produced as u64 / walks as u64;
         }
 
         // ── one batched inversion converts the block to affine ─────
@@ -1039,7 +1078,7 @@ pub fn collect_relations(
                 coeffs[i as usize] = si;
                 coeffs[j as usize] = si;
             }
-            coeffs[need_cols - 1] = fexp.neg(fexp.to_mont(bw[k % WALKS] % fexp.p));
+            coeffs[need_cols - 1] = fexp.neg(fexp.to_mont(bw[k % walks] % fexp.p));
             coeffs[need_cols] = fexp.to_mont(alphas[k] % fexp.p);
 
             let t_push = Instant::now();
@@ -1052,7 +1091,7 @@ pub fn collect_relations(
             }
         }
 
-        for w in 0..WALKS {
+        for w in 0..walks {
             if termv[w] || since[w] >= restart_every {
                 if let Some((nr, na, nb)) = restart(&mut stats) {
                     cw[w] = nr;
@@ -1366,6 +1405,7 @@ fn mod_inv_u64(a: u64, m: u64) -> Option<u64> {
 
 #[derive(Clone, Debug, Serialize)]
 pub struct GraphIcReport {
+    pub walks: usize,
     pub p_bits: u32,
     pub p: String,
     pub n: String,
@@ -1417,12 +1457,26 @@ impl Default for GraphIcOptions {
 
 /// Full index-calculus DLP: factor base, pair-sum graph, relations,
 /// GF(p) elimination, and in-process verification `[d]G = Q`.
+/// Wrapper over [`graph_ic_dlp_walks`] with the incumbent's two walk chains.
 pub fn graph_ic_dlp(
     curve: &Curve64,
     g: Affine,
     q: Affine,
     opts: &GraphIcOptions,
     a_preset: &str,
+) -> GraphIcReport {
+    graph_ic_dlp_walks(curve, g, q, opts, a_preset, 2)
+}
+
+/// [`graph_ic_dlp`] with the number of interleaved Jacobian walk chains as
+/// a parameter (incumbent default 2).
+pub fn graph_ic_dlp_walks(
+    curve: &Curve64,
+    g: Affine,
+    q: Affine,
+    opts: &GraphIcOptions,
+    a_preset: &str,
+    walks: usize,
 ) -> GraphIcReport {
     let overall = Instant::now();
     let fp = &curve.fp;
@@ -1439,7 +1493,7 @@ pub fn graph_ic_dlp(
     let unknowns = fb.points.len() + 1; // B logs + the target scalar d
     let fexp = Fp::new(curve.n); // exponent arithmetic lives in Z_n
     let need_trials = opts.max_trials;
-    let collected = collect_relations(
+    let collected = collect_relations_walks(
         curve,
         g,
         q,
@@ -1450,9 +1504,11 @@ pub fn graph_ic_dlp(
         need_trials,
         opts.seed,
         opts.restart_every,
+        walks,
     );
 
     let mut report = GraphIcReport {
+        walks,
         p_bits: 64 - fp.p.leading_zeros(),
         p: fp.p.to_string(),
         n: curve.n.to_string(),
@@ -1528,6 +1584,674 @@ pub fn graph_ic_dlp(
         report.failed = Some("recovered scalar does not satisfy [d]G = Q".into());
     }
     report
+}
+
+// ── compact open-addressing pair-sum table ────────────────────────────
+//
+// Study `crypto-prime-compact-table-20261209` (PROTOCOL.md in
+// `research/prime_compact_table_20261209/`, PR #7425): the boundary
+// ledger's dense-table next target for this engine — the 44-bit ceiling
+// was set by `std::HashMap` (302M entries -> 2^29 slots -> ~13.4 GB,
+// ~25 B/slot incl. control).  A flat 16 B/entry open-addressing table
+// (x_canon, i|j<<32) cuts the slot footprint ~1.55x at equal power-of-two
+// capacity, skips the y3 computation in the build (the key is x3 alone),
+// and recovers the relation sign on hits by recomputing `fb[i]+fb[j]`
+// (one group addition per hit; hits are ~B per solve).  Probe semantics
+// match the incumbent: same FxHash, keep-last collisions, and the walk
+// sampler is untouched, so paired runs must produce identical counted
+// outputs.
+
+/// Empty-slot marker for [`CompactPairGraph`].  Canonical x values are
+/// < p < 2^63, so u64::MAX can never be a key.
+pub const COMPACT_EMPTY: u64 = u64::MAX;
+
+/// Study master seed: SHA-256 of UTF-8
+/// `isogeny-labs/crypto/prime-compact-table/2026-12-09/v1` (PROTOCOL.md §4).
+pub fn primecompact_master_seed() -> [u8; 32] {
+    use sha2::{Digest, Sha256};
+    let d = Sha256::digest(b"isogeny-labs/crypto/prime-compact-table/2026-12-09/v1");
+    let mut m = [0u8; 32];
+    m.copy_from_slice(&d);
+    m
+}
+
+/// Fixture seed for one (rung, replicate) cell: unsigned big-endian first
+/// eight bytes of SHA-256 of `prime-compact/fixture/v1`, one 0x00 byte, the
+/// 32 raw master bytes, `p` as u64 big-endian, `rung` as u8, `rep` as u8
+/// (PROTOCOL.md §4; mirrors the 3-sum study's derivation).
+pub fn primecompact_fixture_seed(master: &[u8; 32], p: u64, rung: u8, rep: u8) -> u64 {
+    use sha2::{Digest, Sha256};
+    let mut h = Sha256::new();
+    h.update(b"prime-compact/fixture/v1");
+    h.update([0u8]);
+    h.update(master);
+    h.update(p.to_be_bytes());
+    h.update([rung]);
+    h.update([rep]);
+    let d = h.finalize();
+    let mut out = [0u8; 8];
+    out.copy_from_slice(&d[..8]);
+    u64::from_be_bytes(out)
+}
+
+#[inline]
+fn compact_hash(x: u64) -> usize {
+    let mut h = FxHasher::default();
+    h.write_u64(x);
+    h.finish() as usize
+}
+
+fn next_pow2(n: usize) -> usize {
+    let mut c = 1usize;
+    while c < n {
+        c <<= 1;
+    }
+    c
+}
+
+/// Compact open-addressing pair-sum table: 16 B/entry, flat `Vec<u64>`
+/// slots of two words `[x_canon, i | (j << 32)]`, linear probing with the
+/// engine's FxHash, power-of-two capacity.  `y` is not stored; the sign is
+/// recovered by recomputing the witness sum on hits.
+#[derive(Clone, Debug)]
+pub struct CompactPairGraph {
+    pub slots: Vec<u64>,
+    pub capacity: usize,
+    /// Distinct keys stored (non-empty slots).
+    pub entries: usize,
+    /// Duplicate keys overwritten (keep-last, matching `.insert()`).
+    pub collapsed: usize,
+    /// Insert attempts with a zero denominator (2-torsion doubling), skipped.
+    pub degenerate: usize,
+}
+
+impl CompactPairGraph {
+    /// Membership probe: canonical x of a sum -> factor-base indices.
+    #[inline]
+    pub fn get(&self, x_canon: u64) -> Option<(u32, u32)> {
+        let mask = self.capacity - 1;
+        let mut idx = compact_hash(x_canon) & mask;
+        loop {
+            let x = self.slots[2 * idx];
+            if x == COMPACT_EMPTY {
+                return None;
+            }
+            if x == x_canon {
+                let ij = self.slots[2 * idx + 1];
+                return Some(((ij & 0xffff_ffff) as u32, (ij >> 32) as u32));
+            }
+            idx = (idx + 1) & mask;
+        }
+    }
+
+    pub fn table_bytes(&self) -> usize {
+        self.slots.len() * std::mem::size_of::<u64>()
+    }
+}
+
+/// Build the compact table from the factor base: the same batched pair-sum
+/// enumeration as [`build_pair_graph`] (chunks of 2^16 with one batched
+/// inversion), but the flush computes only x3 (the key) and inserts into
+/// the flat table.
+pub fn build_compact_pair_graph(curve: &Curve64, fb: &[Affine]) -> CompactPairGraph {
+    let fp = &curve.fp;
+    let b = fb.len();
+    let upper = b.saturating_mul(b + 1) / 2;
+    // Load target ~0.7 before the power-of-two rounding.
+    let capacity = next_pow2(upper.div_ceil(7) * 10);
+    let mut graph = CompactPairGraph {
+        slots: vec![COMPACT_EMPTY; capacity * 2],
+        capacity,
+        entries: 0,
+        collapsed: 0,
+        degenerate: 0,
+    };
+
+    let per_chunk = 1usize << 16;
+    let mut num: Vec<u64> = Vec::with_capacity(per_chunk);
+    let mut den: Vec<u64> = Vec::with_capacity(per_chunk);
+    // (i, j, is_double)
+    let mut owners: Vec<(usize, usize, bool)> = Vec::with_capacity(per_chunk);
+
+    let flush = |num: &mut Vec<u64>,
+                 den: &mut Vec<u64>,
+                 owners: &mut Vec<(usize, usize, bool)>,
+                 graph: &mut CompactPairGraph| {
+        fp.batch_inv(den);
+        for ((n, d), (i, j, is_double)) in num.iter().zip(den.iter()).zip(owners.iter()) {
+            if *d == 0 {
+                // 2-torsion doubling: undefined; skipped (the incumbent
+                // would insert a garbage key here — recorded, never hit in
+                // practice).
+                graph.degenerate += 1;
+                continue;
+            }
+            let lambda = fp.mul(*n, *d);
+            let x3 = if *is_double {
+                fp.sub(fp.mul(lambda, lambda), fp.double(fb[*i].x))
+            } else {
+                fp.sub(fp.sub(fp.mul(lambda, lambda), fb[*i].x), fb[*j].x)
+            };
+            let key = fp.from_mont(x3);
+            let ij = (*i as u64) | ((*j as u64) << 32);
+            // keep-last insert with linear probing
+            let mask = graph.capacity - 1;
+            let mut idx = compact_hash(key) & mask;
+            loop {
+                let x = graph.slots[2 * idx];
+                if x == COMPACT_EMPTY {
+                    graph.slots[2 * idx] = key;
+                    graph.slots[2 * idx + 1] = ij;
+                    graph.entries += 1;
+                    break;
+                }
+                if x == key {
+                    graph.slots[2 * idx + 1] = ij;
+                    graph.collapsed += 1;
+                    break;
+                }
+                idx = (idx + 1) & mask;
+            }
+        }
+        num.clear();
+        den.clear();
+        owners.clear();
+    };
+
+    for i in 0..b {
+        let pi = fb[i];
+        {
+            let x2 = fp.mul(pi.x, pi.x);
+            num.push(fp.add(fp.add(fp.double(x2), x2), curve.a));
+            den.push(fp.double(pi.y));
+            owners.push((i, i, true));
+            if num.len() == per_chunk {
+                flush(&mut num, &mut den, &mut owners, &mut graph);
+            }
+        }
+        for j in (i + 1)..b {
+            let pj = fb[j];
+            num.push(fp.sub(pj.y, pi.y));
+            den.push(fp.sub(pj.x, pi.x));
+            owners.push((i, j, false));
+            if num.len() == per_chunk {
+                flush(&mut num, &mut den, &mut owners, &mut graph);
+            }
+        }
+    }
+    if !num.is_empty() {
+        flush(&mut num, &mut den, &mut owners, &mut graph);
+    }
+    graph
+}
+
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct StageMsCompact {
+    pub factor_base: f64,
+    pub compact_build: f64,
+    pub relations: f64,
+    pub linear_algebra: f64,
+    pub verify: f64,
+    pub total: f64,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct GraphIcCompactReport {
+    pub prefetch: bool,
+    pub p_bits: u32,
+    pub p: String,
+    pub n: String,
+    pub a_preset: String,
+    pub b: String,
+    pub generator_x: String,
+    pub fb_size: usize,
+    pub fb_scanned_x: u64,
+    pub compact_capacity: usize,
+    pub compact_entries: usize,
+    pub compact_collapsed: usize,
+    pub compact_degenerate: usize,
+    pub compact_table_bytes: usize,
+    pub walks: usize,
+    pub stage_ms: StageMsCompact,
+    pub stats: CollectStats,
+    pub rank: usize,
+    pub unknowns: usize,
+    pub recovered_d: String,
+    pub verified_dg_eq_q: bool,
+    pub fb_logs_checked: usize,
+    pub fb_logs_verified: usize,
+    pub failed: Option<String>,
+}
+
+/// Full index-calculus DLP with the compact open-addressing table: factor
+/// base, compact pair-sum build, relations, GF(p) elimination, in-process
+/// verification.  Mirrors [`graph_ic_dlp`] phase for phase; `walks` is the
+/// number of interleaved Jacobian walk chains (the incumbent default is 2).
+pub fn graph_ic_compact_dlp(
+    curve: &Curve64,
+    g: Affine,
+    q: Affine,
+    opts: &GraphIcOptions,
+    a_preset: &str,
+    walks: usize,
+) -> GraphIcCompactReport {
+    graph_ic_compact_dlp_impl::<false>(curve, g, q, opts, a_preset, walks)
+}
+
+/// [`graph_ic_compact_dlp`] with the block-level prefetch probe (protocol
+/// v2 §9): identical counted outputs to the compact arm at the same seed
+/// and walks; the probe addresses are prefetched per 1024-point block.
+pub fn graph_ic_compact_pf_dlp(
+    curve: &Curve64,
+    g: Affine,
+    q: Affine,
+    opts: &GraphIcOptions,
+    a_preset: &str,
+    walks: usize,
+) -> GraphIcCompactReport {
+    graph_ic_compact_dlp_impl::<true>(curve, g, q, opts, a_preset, walks)
+}
+
+fn graph_ic_compact_dlp_impl<const PF: bool>(
+    curve: &Curve64,
+    g: Affine,
+    q: Affine,
+    opts: &GraphIcOptions,
+    a_preset: &str,
+    walks: usize,
+) -> GraphIcCompactReport {
+    let overall = Instant::now();
+    let fp = &curve.fp;
+    let mut stage = StageMsCompact::default();
+
+    let t0 = Instant::now();
+    let fb = build_factor_base(curve, opts.fb_size);
+    stage.factor_base = t0.elapsed().as_secs_f64() * 1e3;
+
+    let t1 = Instant::now();
+    let graph = build_compact_pair_graph(curve, &fb.points);
+    stage.compact_build = t1.elapsed().as_secs_f64() * 1e3;
+
+    let unknowns = fb.points.len() + 1;
+    let fexp = Fp::new(curve.n);
+    let collected = if PF {
+        collect_relations_compact_pf(
+            curve,
+            g,
+            q,
+            &fb.points,
+            &graph,
+            &fexp,
+            unknowns,
+            opts.max_trials,
+            opts.seed,
+            opts.restart_every,
+            walks,
+        )
+    } else {
+        collect_relations_compact(
+            curve,
+            g,
+            q,
+            &fb.points,
+            &graph,
+            &fexp,
+            unknowns,
+            opts.max_trials,
+            opts.seed,
+            opts.restart_every,
+            walks,
+        )
+    };
+
+    let mut report = GraphIcCompactReport {
+        prefetch: PF,
+        p_bits: 64 - fp.p.leading_zeros(),
+        p: fp.p.to_string(),
+        n: curve.n.to_string(),
+        a_preset: a_preset.to_string(),
+        b: fp.from_mont(curve.b).to_string(),
+        generator_x: fp.from_mont(g.x).to_string(),
+        fb_size: fb.points.len(),
+        fb_scanned_x: fb.scanned_x,
+        compact_capacity: graph.capacity,
+        compact_entries: graph.entries,
+        compact_collapsed: graph.collapsed,
+        compact_degenerate: graph.degenerate,
+        compact_table_bytes: graph.table_bytes(),
+        walks,
+        stage_ms: StageMsCompact::default(),
+        stats: CollectStats::default(),
+        rank: 0,
+        unknowns,
+        recovered_d: String::new(),
+        verified_dg_eq_q: false,
+        fb_logs_checked: 0,
+        fb_logs_verified: 0,
+        failed: None,
+    };
+
+    let (basis, stats) = match collected {
+        Some(v) => v,
+        None => {
+            report.failed = Some("relation collection did not reach full rank".into());
+            report.stage_ms = stage;
+            report.stage_ms.total = overall.elapsed().as_secs_f64() * 1e3;
+            return report;
+        }
+    };
+    report.stats = stats;
+    report.stage_ms.relations = report.stats.relation_wall_ms;
+    report.rank = basis.rank();
+
+    let t2 = Instant::now();
+    let solution = basis.solve(&fexp);
+    stage.linear_algebra = t2.elapsed().as_secs_f64() * 1e3;
+    stage.relations = report.stats.relation_wall_ms;
+
+    let Some(solution) = solution else {
+        report.failed = Some("linear system singular".into());
+        report.stage_ms = stage;
+        report.stage_ms.total = overall.elapsed().as_secs_f64() * 1e3;
+        return report;
+    };
+
+    let d = fexp.from_mont(solution[unknowns - 1]) % curve.n;
+
+    let mut checked = 0usize;
+    let mut good = 0usize;
+    for (i, pt) in fb.points.iter().enumerate().take(64) {
+        let u = fexp.from_mont(solution[i]);
+        checked += 1;
+        if curve.scalar_mul(u, g) == Some(*pt) {
+            good += 1;
+        }
+    }
+    report.fb_logs_checked = checked;
+    report.fb_logs_verified = good;
+
+    let t3 = Instant::now();
+    let ok = d != 0 && d < curve.n && curve.scalar_mul(d, g).map(|pt| pt == q).unwrap_or(false);
+    stage.verify = t3.elapsed().as_secs_f64() * 1e3;
+
+    report.stage_ms = stage;
+    report.stage_ms.total = overall.elapsed().as_secs_f64() * 1e3;
+    report.recovered_d = d.to_string();
+    report.verified_dg_eq_q = ok;
+    if !ok {
+        report.failed = Some("recovered scalar does not satisfy [d]G = Q".into());
+    }
+    report
+}
+
+/// Stream relations from the [`CompactPairGraph`].  Mirrors
+/// [`collect_relations_walks`] exactly — same walk sampler, same seeds,
+/// same restarts — except the probe returns `(i, j)` and the sign is
+/// recovered by recomputing `fb[i] + fb[j]` on the hit (one group addition
+/// per hit).
+/// [`collect_relations_compact`] with the block-level prefetch pass
+/// (protocol v2 §9): the 1024-point block's probe slot addresses are
+/// computable before probing (the compact table exposes them:
+/// `idx = FxHash(x_canon) & mask`), so the block's prefetches are issued
+/// first and the probe loop's DRAM misses overlap.  On x86_64 this uses
+/// `_mm_prefetch` (T0); on other targets the pass compiles to a no-op and
+/// this arm is identical to the compact arm.
+#[allow(clippy::too_many_arguments)]
+pub fn collect_relations_compact_pf(
+    curve: &Curve64,
+    g: Affine,
+    q: Affine,
+    _fb: &[Affine],
+    graph: &CompactPairGraph,
+    fexp: &Fp,
+    need_cols: usize,
+    max_trials: u64,
+    seed: u64,
+    restart_every: u64,
+    walks: usize,
+) -> Option<(Echelon, CollectStats)> {
+    collect_relations_compact_impl::<true>(
+        curve,
+        g,
+        q,
+        _fb,
+        graph,
+        fexp,
+        need_cols,
+        max_trials,
+        seed,
+        restart_every,
+        walks,
+    )
+}
+
+/// Stream relations from the [`CompactPairGraph`].  Mirrors
+/// [`collect_relations_walks`] exactly — same walk sampler, same seeds,
+/// same restarts — except the probe returns `(i, j)` and the sign is
+/// recovered by recomputing `fb[i] + fb[j]` on the hit (one group addition
+/// per hit).
+#[allow(clippy::too_many_arguments)]
+pub fn collect_relations_compact(
+    curve: &Curve64,
+    g: Affine,
+    q: Affine,
+    _fb: &[Affine],
+    graph: &CompactPairGraph,
+    fexp: &Fp,
+    need_cols: usize,
+    max_trials: u64,
+    seed: u64,
+    restart_every: u64,
+    walks: usize,
+) -> Option<(Echelon, CollectStats)> {
+    collect_relations_compact_impl::<false>(
+        curve,
+        g,
+        q,
+        _fb,
+        graph,
+        fexp,
+        need_cols,
+        max_trials,
+        seed,
+        restart_every,
+        walks,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn collect_relations_compact_impl<const PF: bool>(
+    curve: &Curve64,
+    g: Affine,
+    q: Affine,
+    _fb: &[Affine],
+    graph: &CompactPairGraph,
+    fexp: &Fp,
+    need_cols: usize,
+    max_trials: u64,
+    seed: u64,
+    restart_every: u64,
+    walks: usize,
+) -> Option<(Echelon, CollectStats)> {
+    let fp = &curve.fp;
+    let started = Instant::now();
+    let mut stats = CollectStats::default();
+    let mut basis = Echelon::new(need_cols);
+    let walks = walks.max(1);
+
+    let mut state = seed ^ 0x9e37_79b9_7f4a_7c15;
+    let mut next_u64 = || {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        state
+    };
+
+    const BLOCK: usize = 1024;
+
+    let mut restart = |stats: &mut CollectStats| -> Option<(Jac, u64, u64)> {
+        for _ in 0..8 {
+            let alpha = (next_u64() % (curve.n - 1)) + 1;
+            let beta = next_u64() % curve.n;
+            let ag = curve.scalar_mul(alpha, g)?;
+            let bq = curve.scalar_mul(beta, q)?;
+            let Some(r) = curve.add(ag, bq) else { continue };
+            stats.restarts += 1;
+            return Some((curve.jac_from_affine(r), alpha, beta));
+        }
+        None
+    };
+
+    let mut cw: Vec<Jac> = Vec::with_capacity(walks);
+    let mut aw: Vec<u64> = Vec::with_capacity(walks);
+    let mut bw: Vec<u64> = Vec::with_capacity(walks);
+    let mut since: Vec<u64> = Vec::with_capacity(walks);
+    let mut termv: Vec<bool> = Vec::with_capacity(walks);
+    for _ in 0..walks {
+        let (r, a, b) = restart(&mut stats)?;
+        cw.push(r);
+        aw.push(a);
+        bw.push(b);
+        since.push(0);
+        termv.push(false);
+    }
+
+    let mut pts: Vec<Jac> = Vec::with_capacity(BLOCK);
+    let mut alphas: Vec<u64> = Vec::with_capacity(BLOCK);
+    let mut zs: Vec<u64> = Vec::with_capacity(BLOCK);
+
+    while basis.rank() < need_cols && stats.trials < max_trials {
+        pts.clear();
+        alphas.clear();
+        let take = (max_trials - stats.trials).min(BLOCK as u64) as usize;
+        let per = take.div_ceil(walks).max(1);
+        let mut produced = 0usize;
+        'gen: for _step in 0..per {
+            for w in 0..walks {
+                if produced >= take {
+                    break 'gen;
+                }
+                pts.push(cw[w]);
+                alphas.push(aw[w]);
+                produced += 1;
+                match curve.jac_add_affine(cw[w], g) {
+                    Some(next) => {
+                        cw[w] = next;
+                        aw[w] = if aw[w] + 1 == curve.n { 0 } else { aw[w] + 1 };
+                    }
+                    None => termv[w] = true,
+                }
+            }
+        }
+        stats.trials += produced as u64;
+        for w in 0..walks {
+            since[w] += produced as u64 / walks as u64;
+        }
+
+        zs.clear();
+        zs.extend(pts.iter().map(|p| p.z));
+        fp.batch_inv(&mut zs);
+
+        // v2 §9: issue the block's probe-address prefetches before probing,
+        // so the block's DRAM misses overlap instead of serialising.
+        if PF {
+            #[cfg(target_arch = "x86_64")]
+            {
+                let mask = graph.capacity - 1;
+                let base = graph.slots.as_ptr();
+                for (k, p) in pts.iter().enumerate() {
+                    let zi = zs[k];
+                    let zi2 = fp.mul(zi, zi);
+                    let xa = fp.mul(p.x, zi2);
+                    let x_canon = fp.from_mont(xa);
+                    let idx = compact_hash(x_canon) & mask;
+                    unsafe {
+                        core::arch::x86_64::_mm_prefetch(
+                            base.add(2 * idx) as *const i8,
+                            core::arch::x86_64::_MM_HINT_T0,
+                        );
+                    }
+                }
+            }
+        }
+
+        for (k, p) in pts.iter().enumerate() {
+            let zi = zs[k];
+            let zi2 = fp.mul(zi, zi);
+            let xa = fp.mul(p.x, zi2);
+            let x_canon = fp.from_mont(xa);
+            let Some((i, j)) = graph.get(x_canon) else {
+                continue;
+            };
+            stats.hits += 1;
+            let ya = fp.mul(p.y, fp.mul(zi2, zi));
+            // sign via witness recomputation (the 16 B/entry table stores no y)
+            let sum = curve.add(_fb[i as usize], _fb[j as usize]);
+            let (s, consistent) = match sum {
+                Some(sp) if sp.x == xa => {
+                    if sp.y == ya {
+                        (1i64, true)
+                    } else if sp.y == fp.neg(ya) {
+                        (-1i64, true)
+                    } else {
+                        (1i64, false)
+                    }
+                }
+                _ => (1i64, false),
+            };
+            if !consistent {
+                stats.sign_mismatches += 1;
+            }
+
+            let mut coeffs = vec![0u64; need_cols + 1];
+            let si = fexp.to_mont((s.rem_euclid(fexp.p as i64)) as u64);
+            if i == j {
+                let c = fexp.add(si, si);
+                coeffs[i as usize] = c;
+            } else {
+                coeffs[i as usize] = si;
+                coeffs[j as usize] = si;
+            }
+            coeffs[need_cols - 1] = fexp.neg(fexp.to_mont(bw[k % walks] % fexp.p));
+            coeffs[need_cols] = fexp.to_mont(alphas[k] % fexp.p);
+
+            let t_push = Instant::now();
+            let grew = basis.push(fexp, &coeffs);
+            stats.elimination_ms += t_push.elapsed().as_secs_f64() * 1e3;
+            if grew {
+                stats.independent_rows += 1;
+            } else {
+                stats.dependent_rows += 1;
+            }
+        }
+
+        for w in 0..walks {
+            if termv[w] || since[w] >= restart_every {
+                if let Some((nr, na, nb)) = restart(&mut stats) {
+                    cw[w] = nr;
+                    aw[w] = na;
+                    bw[w] = nb;
+                    since[w] = 0;
+                    termv[w] = false;
+                } else {
+                    termv[w] = true;
+                }
+            }
+        }
+    }
+
+    stats.relation_wall_ms = started.elapsed().as_secs_f64() * 1e3;
+    stats.sampling_ms = stats.relation_wall_ms - stats.elimination_ms;
+    stats.trials_per_relation = if stats.independent_rows > 0 {
+        stats.trials as f64 / stats.independent_rows as f64
+    } else {
+        f64::INFINITY
+    };
+    if basis.rank() == need_cols {
+        Some((basis, stats))
+    } else {
+        None
+    }
 }
 
 // ── triple-sum lookup (3-decomposition relation regime) ───────────────
@@ -2231,5 +2955,144 @@ mod tests {
         assert!(report.verified_dg_eq_q, "{:?}", report);
         assert_eq!(report.recovered_d, d_true.to_string());
         assert_eq!(report.fb_logs_checked, report.fb_logs_verified);
+    }
+
+    #[test]
+    fn primecompact_master_seed_matches_protocol() {
+        // Pinned by PROTOCOL.md §4 (study crypto-prime-compact-table-20261209).
+        let m = primecompact_master_seed();
+        let hex: String = m.iter().map(|b| format!("{b:02x}")).collect();
+        assert_eq!(
+            hex,
+            "0e761e3d45cd37e06bcd83d9721067eebf465a09cbdea31900f5af1df97c7a39"
+        );
+        let s1 = primecompact_fixture_seed(&m, 2147483647, 31, 1);
+        let s2 = primecompact_fixture_seed(&m, 2147483647, 31, 1);
+        let s3 = primecompact_fixture_seed(&m, 2147483647, 31, 2);
+        assert_eq!(s1, s2);
+        assert_ne!(s1, s3);
+    }
+
+    #[test]
+    fn compact_table_counts_and_witnesses() {
+        // Entry accounting over the full b(b+1)/2 enumeration, and stored
+        // witnesses re-sum in E.
+        let p = 100_003u64;
+        let curve = find_prime_order_curve(p, p - 3, 1, 400).expect("curve");
+        let fb = build_factor_base(&curve, 12);
+        let b = fb.points.len();
+        let total = b * (b + 1) / 2;
+        let graph = build_compact_pair_graph(&curve, &fb.points);
+        assert_eq!(graph.entries + graph.collapsed + graph.degenerate, total);
+        // Spot-check stored keys: the witness must sum in E and the probe
+        // must return it.
+        let fp = &curve.fp;
+        let mut checked = 0;
+        for slot in 0..graph.capacity {
+            let x = graph.slots[2 * slot];
+            if x == COMPACT_EMPTY {
+                continue;
+            }
+            let (i, j) = graph.get(x).expect("probe returns the key");
+            let witness = curve
+                .add(fb.points[i as usize], fb.points[j as usize])
+                .expect("witness sums");
+            assert_eq!(fp.from_mont(witness.x), x);
+            checked += 1;
+            if checked >= 256 {
+                break;
+            }
+        }
+        assert!(checked > 0);
+    }
+
+    #[test]
+    fn compact_e2e_identical_to_hash() {
+        // Output-pinned invariance (PROTOCOL.md §2): on the same instance
+        // and seed, the compact arm recovers the same d as the incumbent,
+        // at 2 and 4 interleaved walks.
+        let p = 100_003u64;
+        let curve = find_prime_order_curve(p, p - 3, 1, 400).expect("prime-order curve");
+        let g = curve.lift_x(1).unwrap();
+        let d_true = 12345u64 % curve.n;
+        let q = curve.scalar_mul(d_true, g).unwrap();
+        let opts = GraphIcOptions {
+            fb_size: 12,
+            max_trials: 2_000_000,
+            seed: 7,
+            restart_every: 512,
+        };
+        let hash = graph_ic_dlp(&curve, g, q, &opts, "test");
+        assert!(hash.verified_dg_eq_q, "{:?}", hash);
+        assert_eq!(hash.recovered_d, d_true.to_string());
+        // walks=2: the walk sampler is table-independent, so the compact arm
+        // must consume the identical stream — counted outputs identical.
+        let compact = graph_ic_compact_dlp(&curve, g, q, &opts, "test", 2);
+        assert!(compact.verified_dg_eq_q, "{:?}", compact);
+        assert_eq!(compact.recovered_d, hash.recovered_d);
+        assert_eq!(compact.stats.trials, hash.stats.trials);
+        assert_eq!(compact.stats.hits, hash.stats.hits);
+        assert_eq!(compact.stats.independent_rows, hash.stats.independent_rows);
+        assert_eq!(compact.stats.sign_mismatches, 0);
+        assert_eq!(compact.fb_logs_checked, compact.fb_logs_verified);
+        // walks=4: a different (valid) walk stream — the recovered d must
+        // still be the instance's unique discrete log.
+        let compact4 = graph_ic_compact_dlp(&curve, g, q, &opts, "test", 4);
+        assert!(compact4.verified_dg_eq_q, "{:?}", compact4);
+        assert_eq!(compact4.recovered_d, hash.recovered_d);
+        assert_eq!(compact4.stats.sign_mismatches, 0);
+        // and the incumbent engine at walks=4 (via the generalized collector)
+        // agrees on d too: build the pair graph and collect with walks=4.
+        let fb4 = build_factor_base(&curve, 12);
+        let graph4 = build_pair_graph(&curve, &fb4.points);
+        let fexp4 = Fp::new(curve.n);
+        let (basis4, stats4) = collect_relations_walks(
+            &curve,
+            g,
+            q,
+            &fb4.points,
+            &graph4,
+            &fexp4,
+            13,
+            2_000_000,
+            opts.seed,
+            512,
+            4,
+        )
+        .expect("walks=4 reaches full rank");
+        let sol4 = basis4.solve(&fexp4).expect("nonsingular");
+        let d4 = fexp4.from_mont(sol4[12]) % curve.n;
+        assert_eq!(d4.to_string(), hash.recovered_d);
+        assert!(stats4.independent_rows > 0);
+    }
+
+    #[test]
+    fn compact_pf_identical_to_compact() {
+        // Protocol v2 §9: the prefetch arm adds address prefetching only —
+        // counted outputs must be identical to the compact arm at the same
+        // seed and walks.
+        let p = 100_003u64;
+        let curve = find_prime_order_curve(p, p - 3, 1, 400).expect("prime-order curve");
+        let g = curve.lift_x(1).unwrap();
+        let d_true = 12345u64 % curve.n;
+        let q = curve.scalar_mul(d_true, g).unwrap();
+        let opts = GraphIcOptions {
+            fb_size: 12,
+            max_trials: 2_000_000,
+            seed: 7,
+            restart_every: 512,
+        };
+        let base = graph_ic_compact_dlp(&curve, g, q, &opts, "test", 2);
+        assert!(base.verified_dg_eq_q, "{:?}", base);
+        let pf = graph_ic_compact_pf_dlp(&curve, g, q, &opts, "test", 2);
+        assert!(pf.verified_dg_eq_q, "{:?}", pf);
+        assert!(pf.prefetch);
+        assert!(!base.prefetch);
+        assert_eq!(pf.recovered_d, base.recovered_d);
+        assert_eq!(pf.stats.trials, base.stats.trials);
+        assert_eq!(pf.stats.hits, base.stats.hits);
+        assert_eq!(pf.stats.independent_rows, base.stats.independent_rows);
+        assert_eq!(pf.stats.sign_mismatches, 0);
+        assert_eq!(pf.compact_entries, base.compact_entries);
     }
 }
