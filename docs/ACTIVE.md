@@ -35,7 +35,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Check the outcome measured by the genus-3 plane-quartic benchmark and correct the published cost comparison (Codex, started 2026-12-09, branch docs/quartic-outcome-20261209).
+- [x] Correct the genus-3 plane-quartic benchmark comparison and check the 20 regenerated curves for geometric smoothness (Codex, 2026-12-09, [measurement correction #7527](https://github.com/isogeny-labs/crypto/pull/7527)).
 
 - [x] Correct the published exponent-ladder phase coordinates, modeled rho comparison and report downloads (Codex, 2026-12-09, PR [#7525](https://github.com/isogeny-labs/crypto/pull/7525)).
 
