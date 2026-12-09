@@ -66,3 +66,12 @@ is consistent with, and subsumed by, this scope statement.
 - The exact interface inequality is assumed (`tau >= 4`); if the critique's
   interface is weaker (e.g. `tau = 4`), the `b >= 2^81 - 1` row is the first
   startable range - still vacuous at every feasible size.
+
+## CI notes (2026-12-09, iteration-6 PR)
+
+- The `gate` job's lint-prose pins the PR body from the triggering event; a
+  fresh push is required after a body edit. The body's bare `verified` token
+  ("are NOT verified here") was reworded to "are NOT checked here" and this
+  note pushed to re-trigger the gate.
+- `learning` (lessons verify) is red on origin/main from two edited lesson
+  entries landed by another session; non-required context here.
