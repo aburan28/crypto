@@ -1,0 +1,30 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.8in]{geometry}
+\usepackage{booktabs}
+\begin{document}
+\section*{Actual120 coordinate-only endpoint qualification passed}
+The rebuilt Rust production backend passed the complete declared qualification on 9 December 2026. Clean published source \texttt{10273250e1}; exact f13 dependency closure and unchanged v6 arithmetic/API. New binary qualification was executed, not inherited from its predecessor.
+
+\begin{center}\begin{tabular}{lr}\toprule
+Check & Observed result\\\midrule
+Point contexts / queries &65 / 1025\\
+Finite roundtrips / origins &960 / 65\\
+Altered-root rejections &1920\\
+Malformed actual120 input rejections &5 / 5\\
+Wide full / low64 / low128 GP checks &3040 / 3040 / 3040\\
+Actual cofactor checks / identity cases &304 / 40\\
+Finite-control targets / recovered instances &40 / 120\\
+Finite scalar outputs / IC calls &160 / 40\\
+Finite independent endpoint checks &505\\\bottomrule
+\end{tabular}\end{center}
+
+All positive stages and wrapper exited 0; positive stderr empty. Each malformed fixture exited 2 with an error and no completion, as specified. Point/root/norm/subgroup, wide-cofactor and finite-solver replays are independent GP checks. Rust administrative tooling copied literal coordinates; it performed no curve arithmetic. No failed scientific stage or numerical retry.
+
+Preparation binds prime degree \texttt{1329227995784915872903164452570400763}, the exact field prime and $q=2489023279$. All 64 old control contexts and the same 32 verifier-only target answers remain; only context 65 changes to the actual120 instance. The old80 encoder/inputs remain unchanged. Full target metadata excludes hidden scalar/source-query input to the solver.
+
+This enables the frozen matched panel: 32 targets, one warmup plus six observed rounds, three arms (source E, compact C via Pi to E, projected-generator E control), rho/BSGS/bounded signed-two-sum IC B32 cap10000, seven scalars and 64 actual calls per batch. Native cap 5400 seconds, 4 GiB, with independent endpoint and compact replays. No endpoint runtime result is claimed by this qualification report.
+
+Context/setup, membership/projection, solve, recovery and verification will be charged in the stated cold interval. Preparation/read, external replay, serialization/teardown remain excluded. Shared local L0 timing cannot establish high-fidelity or causal conductor effects. The degree is 120 bits and subgroup 32 bits; independent global End proof review and conventional target coefficients remain pending. Certified80 conductor crossing and multiple120 fields remain open.
+
+Whole raw/source/input/binary custody includes commands, UTC, exits, positive and negative rows and all parameter/backend pins. Exact archive hash/bytes are beside the archive; member checks and fresh deterministic repack pass. Whole Git custody authorized; no S3 upload claimed. Sources: frozen v6 endpoint/two-field protocols and primary-source receipts listed in PROTOCOL.md; KB unavailable fallback recorded. [pcc:unverified]
+\end{document}

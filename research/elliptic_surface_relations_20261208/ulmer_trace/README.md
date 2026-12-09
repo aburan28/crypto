@@ -48,6 +48,9 @@ c++ -std=c++17 -O3 -Wall -Wextra -Werror center_descent.cpp -o "$build_dir/cente
 cmp "$build_dir/center_descent.out" center_descent.expected
 "$build_dir/cofactor_pencil" adaptive-calibration < cofactor_pencil.tsv > "$build_dir/adaptive_calibration.out"
 cmp "$build_dir/adaptive_calibration.out" adaptive_calibration.expected
+c++ -std=c++17 -O3 -Wall -Wextra -Werror sampler_cost.cpp -o "$build_dir/sampler_cost"
+"$build_dir/sampler_cost" < compatible.tsv > "$build_dir/cost.out"
+cmp "$build_dir/cost.out" cost.expected
 ```
 
 The lift mode enumerates toy targets and their group orders for validation.
@@ -225,6 +228,29 @@ eight quadratic inputs [2]A+[i]G. Each row gives the prime, parameter,
 subgroup order, zero-based calibration index, rational center checks,
 rational line checks, quadratic inputs, and quadratic inputs where
 literal point Frobenius gives a different center.
+The sampler-cost replay prices the two ways the lane produces an
+auxiliary point of the complementary order-r line. It reads the same
+72-row compatible panel and draws in the same order as the compare
+mode (marking seed 20261208, direct seed 20261209, nonresidue search
+before the four samples), so its per-fiber outcomes agree with
+`compare.expected` column for column. Only sampler work is counted:
+the per-fiber setup and every verification of a produced point run
+with the counters switched off.
+
+Its counted unit is multiplications in F_(p^4), which is the primitive
+the whole arithmetic header is built from: `pow`, `inv`, the Frobenius
+map and the group law all reduce to `Field::mul`. Group additions and
+Frobenius applications are reported beside it. The counters live in
+`ulmer_arithmetic.hpp` and accumulate only while switched on, so every
+other replay in this directory is unchanged and still matches its
+expected output byte for byte.
+
+Each row gives the prime, parameter, subgroup order and curve order,
+then for the Ulmer arm its marking draws, nonidentity points, F_(p^4)
+multiplications, group additions and Frobenius applications, then the
+same five fields for the direct arm, then the direct arm's one-time
+nonresidue trials and multiplications. The summary on standard error
+gives the panel totals and the multiplications per nonidentity point.
 
 The adaptive-calibration mode uses the cofactor panel and marking seed
 20261208 with two calibrations per fiber. After the field prime,
