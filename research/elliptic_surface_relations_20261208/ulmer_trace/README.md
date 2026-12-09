@@ -1,0 +1,136 @@
+# Ulmer trace and Frobenius toy replay
+
+The fixture programs use C++17 field and curve arithmetic on small
+Legendre curves. Markings use seed 20261208 and the direct control uses
+seed 20261209. Run from this directory.
+
+```sh
+set -e
+build_dir=$(mktemp -d)
+c++ -std=c++17 -O3 -Wall -Wextra -Werror ulmer_trace.cpp -o "$build_dir/ulmer_trace"
+sha256sum -c SHA256SUMS
+"$build_dir/ulmer_trace" lift > "$build_dir/lift.out"
+cmp "$build_dir/lift.out" lift.expected
+for mode in active inactive compare; do
+  "$build_dir/ulmer_trace" "$mode" < compatible.tsv > "$build_dir/$mode.out"
+  cmp "$build_dir/$mode.out" "$mode.expected"
+done
+"$build_dir/ulmer_trace" weighted < weighted.tsv > "$build_dir/weighted.out"
+cmp "$build_dir/weighted.out" weighted.expected
+c++ -std=c++17 -O3 -Wall -Wextra -Werror triple_pencils.cpp -o "$build_dir/triple_pencils"
+"$build_dir/triple_pencils" < pencils.tsv > "$build_dir/pencils.out"
+cmp "$build_dir/pencils.out" pencils.expected
+"$build_dir/triple_pencils" anchors < pencils.tsv > "$build_dir/anchor_pairs.out"
+cmp "$build_dir/anchor_pairs.out" anchor_pairs.expected
+c++ -std=c++17 -O3 -Wall -Wextra -Werror cross_class_rank.cpp -o "$build_dir/cross_class_rank"
+"$build_dir/cross_class_rank" < cross_class.tsv > "$build_dir/cross_class.out"
+cmp "$build_dir/cross_class.out" cross_class.expected
+c++ -std=c++17 -O3 -Wall -Wextra -Werror cofactor_pencil.cpp -o "$build_dir/cofactor_pencil"
+"$build_dir/cofactor_pencil" < cofactor_pencil.tsv > "$build_dir/cofactor_pencil.out"
+cmp "$build_dir/cofactor_pencil.out" cofactor_pencil.expected
+c++ -std=c++17 -O3 -Wall -Wextra -Werror pencil_splitting.cpp -o "$build_dir/pencil_splitting"
+"$build_dir/pencil_splitting" < pencil_splitting.tsv > "$build_dir/pencil_splitting.out"
+cmp "$build_dir/pencil_splitting.out" pencil_splitting.expected
+```
+
+The lift mode enumerates toy targets and their group orders for validation.
+It uses only point coordinates, the odd group order and a sampled
+calibration to build an Ulmer marking for each query. Its columns are
+prime, smooth fibers, odd-primary points, nonidentity points, calibration
+trials, maximum trials on a fiber, negative signs, and largest odd part.
+
+The torsion modes read prime, square root of the parameter, parameter,
+prime subgroup order, and curve order. Each row gives four seeded marking
+samples for the specified Frobenius branch. Output columns are prime,
+parameter, subgroup order, zero-based sample index, and whether the
+projected torsion was the identity. These are algebraic validations on
+toy inputs.
+
+The compare mode replays the inactive samples and adds one independent
+uniform point of E(F_(p⁴)) per sample. Its last column indicates whether
+the direct Frobenius projection gives the identity. The summary also
+reports the separate counts of marking draws, direct point proposals,
+and quartic nonresidue proposals. Each type of proposal has different
+arithmetic costs.
+
+The weighted mode uses the same panel and four additional synthetic
+fibers. For each active calibration A it replays the complete marking
+orbit at A and A+T, where T=(0,0). The last output column indicates
+whether the generator multiplier changes under this shift. The replay
+checks that the new multiplier is the inverse of the original and that
+both agree with translating the weighted product by one generator step.
+It also evaluates a tangent-line control against a direct Miller loop.
+The two evaluations agree up to a constant, and every fully reduced
+generator ratio is the identity.
+
+The triple replay uses the lowest eight distinct primes in the
+compatible panel, retaining the first existing fiber at each prime.
+It enumerates all rational lines and compares the function-evaluation
+label with the raw marking product on every split divisor. It also
+selects an ordinary companion line with a coordinate linear solve and
+checks its raw product and split status against the census.
+
+Its output gives the prime, parameter, subgroup order, and zero-based
+calibration index. The remaining columns are the number of distinct
+product classes, split lines, split collision pairs, ordinary split
+collision pairs, split pencil lines, subgroup pencil lines, fully
+anchored pencil lines, subgroup lines overall, fully anchored lines
+overall, subgroup collision pairs, and fully anchored lines belonging
+to a subgroup collision class. Anchors are O and the first floor(√r)
+multiples of G, fixed before the target queries.
+
+The anchors mode uses the same seeds and panel. After the initial four
+columns, its output gives the number of ordered point pairs tested,
+coincident pencil images, cases with zero, one or two bounded solutions,
+total ordered geometric solutions, distinct subgroup line pairs, and
+distinct subgroup pairs with an anchor on each line. The last two
+columns deduplicate line pairs within each calibration. The verifier
+uses its existing prime-field root table to solve the quadratic and
+enumerates the two full pencils only for the reference check.
+
+The shared-rank replay adds the first existing fibers for subgroup
+orders 113 and 109. It uses marking seed 20261208 and control seed
+20261211. Its targets exclude the fixed anchor set. After the initial
+four columns it gives eligible triples, nontrivial product classes,
+relation rows, carried targets, shared auxiliary rank, shared target
+recoveries, recoveries from each sum alone, the two sums of control
+auxiliary ranks and control recoveries, and the minimum and maximum
+control recoveries. Each control sum contains 20 matched trials.
+
+The cofactor replay uses the ten shared-rank fibers and four larger
+square Legendre fibers. The fixture gives the field prime, square
+root of the curve parameter, parameter, subgroup and curve orders,
+and the two coordinates of a subgroup generator. It uses seeds
+20261208 for the marking and 20261212 through 20261215 for the kernel,
+targets, ordinary centers, and spread anchors, respectively.
+
+Each output row begins with prime, parameter, subgroup order, cofactor,
+anchor mode (0 for consecutive and 1 for spread), number of nonzero
+anchors whose kernel lifts are tried, and target count. It then gives the
+kernel draws, underlying point proposals, marking draws, shared setup
+group-addition and square-root counts, and anchor setup additions.
+The two pencil arms each report attempted distinct lines, split lines,
+distinct projected rows, recovered targets, query group additions,
+square-root checks, largest signed component, and recoveries that
+needed multiple rows. The last two columns give baby-step giant-step
+setup additions and total query additions. Shared setup and baseline
+columns repeat across anchor budgets for the same fiber. Point-operation
+counts exclude finite-field operations, fixture grading and independent
+elimination checks.
+
+The splitting replay adds six square Legendre fibers with j=0 to
+the cofactor panel. Their input subgroup, curve order and generator
+fields are zero, which selects a whole-curve check. Its seeds are
+20261208 for markings and 20261216 through 20261218 for rational
+offsets, kernel grading and ordinary external centers, respectively.
+
+Its rows give the prime, parameter, subgroup order, mode (0 for active,
+1 for the cyclic control, 2 for the ordinary matched center), and
+calibration index. The following fields are geometric simple and
+triple branch counts, unramified rational lines with three, one, or
+zero rational points, and rational branch values. The last six fields
+give the minimum and maximum split-point counts over large-subgroup
+cosets, the minimum and maximum over cofactor lift sets, the number of
+fully split lift sets, and the number of split point pairs within those
+sets counted with multiplicity across sets. These fields are zero for
+the whole-curve fixtures.
