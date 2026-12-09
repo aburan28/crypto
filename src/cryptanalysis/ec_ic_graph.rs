@@ -1649,6 +1649,34 @@ fn next_pow2(n: usize) -> usize {
     c
 }
 
+/// Prefetch policy for the compact collector's probe pass (round v3).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CompactPrefetch {
+    None,
+    /// Issue the whole block's probe addresses before probing (v2 §9).
+    Burst,
+    /// Rolling window: while probing point k, prefetch point k + distance.
+    Rolling(usize),
+}
+
+/// Probe-pass configuration for [`collect_relations_compact_cfg`]
+/// (study `crypto-prime-compact-prefetch-v3-20261209`).
+#[derive(Clone, Copy, Debug)]
+pub struct CompactCfg {
+    /// Walk block size (incumbent default 1024).
+    pub block: usize,
+    pub prefetch: CompactPrefetch,
+}
+
+impl Default for CompactCfg {
+    fn default() -> Self {
+        Self {
+            block: 1024,
+            prefetch: CompactPrefetch::None,
+        }
+    }
+}
+
 /// Compact open-addressing pair-sum table: 16 B/entry, flat `Vec<u64>`
 /// slots of two words `[x_canon, i | (j << 32)]`, linear probing with the
 /// engine's FxHash, power-of-two capacity.  `y` is not stored; the sign is
@@ -1694,11 +1722,23 @@ impl CompactPairGraph {
 /// inversion), but the flush computes only x3 (the key) and inserts into
 /// the flat table.
 pub fn build_compact_pair_graph(curve: &Curve64, fb: &[Affine]) -> CompactPairGraph {
+    build_compact_pair_graph_lf(curve, fb, 700)
+}
+
+/// [`build_compact_pair_graph`] with an explicit load target in per mille
+/// (round v3 lever: a lower load factor shortens the linear-probe clusters,
+/// at 2x the slot memory for ~0.28 vs ~0.56 actual).
+pub fn build_compact_pair_graph_lf(
+    curve: &Curve64,
+    fb: &[Affine],
+    load_permille: usize,
+) -> CompactPairGraph {
     let fp = &curve.fp;
     let b = fb.len();
     let upper = b.saturating_mul(b + 1) / 2;
-    // Load target ~0.7 before the power-of-two rounding.
-    let capacity = next_pow2(upper.div_ceil(7) * 10);
+    // Load target before the power-of-two rounding.
+    let lp = load_permille.clamp(50, 900);
+    let capacity = next_pow2(upper.saturating_mul(1000).div_ceil(lp));
     let mut graph = CompactPairGraph {
         slots: vec![COMPACT_EMPTY; capacity * 2],
         capacity,
@@ -1798,6 +1838,9 @@ pub struct StageMsCompact {
 #[derive(Clone, Debug, Serialize)]
 pub struct GraphIcCompactReport {
     pub prefetch: bool,
+    pub block: usize,
+    pub prefetch_mode: String,
+    pub load_permille: usize,
     pub p_bits: u32,
     pub p: String,
     pub n: String,
@@ -1827,6 +1870,15 @@ pub struct GraphIcCompactReport {
 /// base, compact pair-sum build, relations, GF(p) elimination, in-process
 /// verification.  Mirrors [`graph_ic_dlp`] phase for phase; `walks` is the
 /// number of interleaved Jacobian walk chains (the incumbent default is 2).
+/// Full compact-arm configuration (study `crypto-prime-compact-prefetch-v3-20261209`).
+#[derive(Clone, Copy, Debug)]
+pub struct CompactDlpCfg {
+    pub walks: usize,
+    pub collect: CompactCfg,
+    /// Build load target in per mille; 700 is the v1/v2 configuration.
+    pub load_permille: usize,
+}
+
 pub fn graph_ic_compact_dlp(
     curve: &Curve64,
     g: Affine,
@@ -1835,7 +1887,18 @@ pub fn graph_ic_compact_dlp(
     a_preset: &str,
     walks: usize,
 ) -> GraphIcCompactReport {
-    graph_ic_compact_dlp_impl::<false>(curve, g, q, opts, a_preset, walks)
+    graph_ic_compact_cfg_dlp(
+        curve,
+        g,
+        q,
+        opts,
+        a_preset,
+        &CompactDlpCfg {
+            walks,
+            collect: CompactCfg::default(),
+            load_permille: 700,
+        },
+    )
 }
 
 /// [`graph_ic_compact_dlp`] with the block-level prefetch probe (protocol
@@ -1849,18 +1912,34 @@ pub fn graph_ic_compact_pf_dlp(
     a_preset: &str,
     walks: usize,
 ) -> GraphIcCompactReport {
-    graph_ic_compact_dlp_impl::<true>(curve, g, q, opts, a_preset, walks)
+    graph_ic_compact_cfg_dlp(
+        curve,
+        g,
+        q,
+        opts,
+        a_preset,
+        &CompactDlpCfg {
+            walks,
+            collect: CompactCfg {
+                block: 1024,
+                prefetch: CompactPrefetch::Burst,
+            },
+            load_permille: 700,
+        },
+    )
 }
 
-fn graph_ic_compact_dlp_impl<const PF: bool>(
+/// [`graph_ic_compact_dlp`] with the full round-v3 configuration.
+pub fn graph_ic_compact_cfg_dlp(
     curve: &Curve64,
     g: Affine,
     q: Affine,
     opts: &GraphIcOptions,
     a_preset: &str,
-    walks: usize,
+    cfg: &CompactDlpCfg,
 ) -> GraphIcCompactReport {
     let overall = Instant::now();
+    let walks = cfg.walks;
     let fp = &curve.fp;
     let mut stage = StageMsCompact::default();
 
@@ -1869,43 +1948,31 @@ fn graph_ic_compact_dlp_impl<const PF: bool>(
     stage.factor_base = t0.elapsed().as_secs_f64() * 1e3;
 
     let t1 = Instant::now();
-    let graph = build_compact_pair_graph(curve, &fb.points);
+    let graph = build_compact_pair_graph_lf(curve, &fb.points, cfg.load_permille);
     stage.compact_build = t1.elapsed().as_secs_f64() * 1e3;
 
     let unknowns = fb.points.len() + 1;
     let fexp = Fp::new(curve.n);
-    let collected = if PF {
-        collect_relations_compact_pf(
-            curve,
-            g,
-            q,
-            &fb.points,
-            &graph,
-            &fexp,
-            unknowns,
-            opts.max_trials,
-            opts.seed,
-            opts.restart_every,
-            walks,
-        )
-    } else {
-        collect_relations_compact(
-            curve,
-            g,
-            q,
-            &fb.points,
-            &graph,
-            &fexp,
-            unknowns,
-            opts.max_trials,
-            opts.seed,
-            opts.restart_every,
-            walks,
-        )
-    };
+    let collected = collect_relations_compact_cfg(
+        curve,
+        g,
+        q,
+        &fb.points,
+        &graph,
+        &fexp,
+        unknowns,
+        opts.max_trials,
+        opts.seed,
+        opts.restart_every,
+        walks,
+        cfg.collect,
+    );
 
     let mut report = GraphIcCompactReport {
-        prefetch: PF,
+        prefetch: cfg.collect.prefetch != CompactPrefetch::None,
+        block: cfg.collect.block,
+        prefetch_mode: format!("{:?}", cfg.collect.prefetch),
+        load_permille: cfg.load_permille,
         p_bits: 64 - fp.p.leading_zeros(),
         p: fp.p.to_string(),
         n: curve.n.to_string(),
@@ -2010,7 +2077,7 @@ pub fn collect_relations_compact_pf(
     restart_every: u64,
     walks: usize,
 ) -> Option<(Echelon, CollectStats)> {
-    collect_relations_compact_impl::<true>(
+    collect_relations_compact_impl(
         curve,
         g,
         q,
@@ -2022,6 +2089,43 @@ pub fn collect_relations_compact_pf(
         seed,
         restart_every,
         walks,
+        CompactCfg {
+            block: 1024,
+            prefetch: CompactPrefetch::Burst,
+        },
+    )
+}
+
+/// [`collect_relations_compact_pf`] with an explicit probe-pass config
+/// (study `crypto-prime-compact-prefetch-v3-20261209`).
+#[allow(clippy::too_many_arguments)]
+pub fn collect_relations_compact_cfg(
+    curve: &Curve64,
+    g: Affine,
+    q: Affine,
+    _fb: &[Affine],
+    graph: &CompactPairGraph,
+    fexp: &Fp,
+    need_cols: usize,
+    max_trials: u64,
+    seed: u64,
+    restart_every: u64,
+    walks: usize,
+    cfg: CompactCfg,
+) -> Option<(Echelon, CollectStats)> {
+    collect_relations_compact_impl(
+        curve,
+        g,
+        q,
+        _fb,
+        graph,
+        fexp,
+        need_cols,
+        max_trials,
+        seed,
+        restart_every,
+        walks,
+        cfg,
     )
 }
 
@@ -2044,7 +2148,7 @@ pub fn collect_relations_compact(
     restart_every: u64,
     walks: usize,
 ) -> Option<(Echelon, CollectStats)> {
-    collect_relations_compact_impl::<false>(
+    collect_relations_compact_impl(
         curve,
         g,
         q,
@@ -2056,11 +2160,12 @@ pub fn collect_relations_compact(
         seed,
         restart_every,
         walks,
+        CompactCfg::default(),
     )
 }
 
 #[allow(clippy::too_many_arguments)]
-fn collect_relations_compact_impl<const PF: bool>(
+fn collect_relations_compact_impl(
     curve: &Curve64,
     g: Affine,
     q: Affine,
@@ -2072,6 +2177,7 @@ fn collect_relations_compact_impl<const PF: bool>(
     seed: u64,
     restart_every: u64,
     walks: usize,
+    cfg: CompactCfg,
 ) -> Option<(Echelon, CollectStats)> {
     let fp = &curve.fp;
     let started = Instant::now();
@@ -2087,7 +2193,7 @@ fn collect_relations_compact_impl<const PF: bool>(
         state
     };
 
-    const BLOCK: usize = 1024;
+    let block = cfg.block.max(64);
 
     let mut restart = |stats: &mut CollectStats| -> Option<(Jac, u64, u64)> {
         for _ in 0..8 {
@@ -2116,14 +2222,14 @@ fn collect_relations_compact_impl<const PF: bool>(
         termv.push(false);
     }
 
-    let mut pts: Vec<Jac> = Vec::with_capacity(BLOCK);
-    let mut alphas: Vec<u64> = Vec::with_capacity(BLOCK);
-    let mut zs: Vec<u64> = Vec::with_capacity(BLOCK);
+    let mut pts: Vec<Jac> = Vec::with_capacity(block);
+    let mut alphas: Vec<u64> = Vec::with_capacity(block);
+    let mut zs: Vec<u64> = Vec::with_capacity(block);
 
     while basis.rank() < need_cols && stats.trials < max_trials {
         pts.clear();
         alphas.clear();
-        let take = (max_trials - stats.trials).min(BLOCK as u64) as usize;
+        let take = (max_trials - stats.trials).min(block as u64) as usize;
         let per = take.div_ceil(walks).max(1);
         let mut produced = 0usize;
         'gen: for _step in 0..per {
@@ -2152,9 +2258,8 @@ fn collect_relations_compact_impl<const PF: bool>(
         zs.extend(pts.iter().map(|p| p.z));
         fp.batch_inv(&mut zs);
 
-        // v2 §9: issue the block's probe-address prefetches before probing,
-        // so the block's DRAM misses overlap instead of serialising.
-        if PF {
+        // v2 §9 / round v3: prefetch policy for this block's probes.
+        if cfg.prefetch == CompactPrefetch::Burst {
             #[cfg(target_arch = "x86_64")]
             {
                 let mask = graph.capacity - 1;
@@ -2176,6 +2281,25 @@ fn collect_relations_compact_impl<const PF: bool>(
         }
 
         for (k, p) in pts.iter().enumerate() {
+            // Round v3 H1: a rolling window keeps ~`d` probe misses in
+            // flight instead of one burst the line-fill buffers may drop.
+            if let CompactPrefetch::Rolling(d) = cfg.prefetch {
+                #[cfg(target_arch = "x86_64")]
+                if k + d < pts.len() {
+                    let qd = &pts[k + d];
+                    let zid = zs[k + d];
+                    let zi2d = fp.mul(zid, zid);
+                    let xad = fp.mul(qd.x, zi2d);
+                    let xcd = fp.from_mont(xad);
+                    let idxd = compact_hash(xcd) & (graph.capacity - 1);
+                    unsafe {
+                        core::arch::x86_64::_mm_prefetch(
+                            graph.slots.as_ptr().add(2 * idxd) as *const i8,
+                            core::arch::x86_64::_MM_HINT_T0,
+                        );
+                    }
+                }
+            }
             let zi = zs[k];
             let zi2 = fp.mul(zi, zi);
             let xa = fp.mul(p.x, zi2);
@@ -3094,5 +3218,138 @@ mod tests {
         assert_eq!(pf.stats.independent_rows, base.stats.independent_rows);
         assert_eq!(pf.stats.sign_mismatches, 0);
         assert_eq!(pf.compact_entries, base.compact_entries);
+    }
+
+    #[test]
+    fn compact_cfg_modes_and_blocks_identical() {
+        // Round v3: the prefetch policy must not change the counted outputs
+        // (it touches only the probe pass's address prefetching, never the
+        // walk or the relation logic).  Block size keeps the walk stream
+        // identical under the production restart alignment but quantizes
+        // the trial count to the block — rank is reached mid-block and the
+        // loop completes the block — so different-block arms are compared
+        // on rank, recovered d and verification only (PROTOCOL.md §4).
+        let p = 100_003u64;
+        let curve = find_prime_order_curve(p, p - 3, 1, 400).expect("prime-order curve");
+        let g = curve.lift_x(1).unwrap();
+        let d_true = 12345u64 % curve.n;
+        let q = curve.scalar_mul(d_true, g).unwrap();
+        // Production restart cadence: restart_every=16384 is a multiple of
+        // block/walks for every block here (16384 = 16*1024 = 4*4096 =
+        // 256*64), so all configs restart each chain at the same walk
+        // position and consume the same seed stream.  (With a restart
+        // interval below block/walks the cadence differs per block size and
+        // the walk streams legitimately diverge — observed: 12288 vs 20480
+        // trials at restart_every=512.)
+        let opts = GraphIcOptions {
+            fb_size: 12,
+            max_trials: 2_000_000,
+            seed: 7,
+            restart_every: 16384,
+        };
+        let base = graph_ic_compact_dlp(&curve, g, q, &opts, "test", 2);
+        assert!(base.verified_dg_eq_q, "{:?}", base);
+        // Same-block arms: exact identity.
+        let same_block = [
+            CompactCfg {
+                block: 1024,
+                prefetch: CompactPrefetch::None,
+            },
+            CompactCfg {
+                block: 1024,
+                prefetch: CompactPrefetch::Burst,
+            },
+            CompactCfg {
+                block: 1024,
+                prefetch: CompactPrefetch::Rolling(64),
+            },
+        ];
+        for cfg in same_block {
+            let r = graph_ic_compact_cfg_dlp(
+                &curve,
+                g,
+                q,
+                &opts,
+                "test",
+                &CompactDlpCfg {
+                    walks: 2,
+                    collect: cfg,
+                    load_permille: 700,
+                },
+            );
+            assert!(r.verified_dg_eq_q, "{cfg:?} {:?}", r);
+            assert_eq!(r.recovered_d, base.recovered_d);
+            assert_eq!(r.stats.trials, base.stats.trials);
+            assert_eq!(r.stats.hits, base.stats.hits);
+            assert_eq!(r.stats.independent_rows, base.stats.independent_rows);
+            assert_eq!(r.stats.sign_mismatches, 0);
+            assert_eq!(r.block, cfg.block);
+        }
+        // Different-block arms: rank/d/verification identity; trials are
+        // block-quantized and may overshoot the base run legitimately.
+        let other_blocks = [
+            CompactCfg {
+                block: 4096,
+                prefetch: CompactPrefetch::Burst,
+            },
+            CompactCfg {
+                block: 4096,
+                prefetch: CompactPrefetch::Rolling(64),
+            },
+            CompactCfg {
+                block: 64,
+                prefetch: CompactPrefetch::Burst,
+            },
+        ];
+        for cfg in other_blocks {
+            let r = graph_ic_compact_cfg_dlp(
+                &curve,
+                g,
+                q,
+                &opts,
+                "test",
+                &CompactDlpCfg {
+                    walks: 2,
+                    collect: cfg,
+                    load_permille: 700,
+                },
+            );
+            assert!(r.verified_dg_eq_q, "{cfg:?} {:?}", r);
+            assert_eq!(r.recovered_d, base.recovered_d);
+            assert_eq!(r.rank, base.rank);
+            assert_eq!(r.stats.sign_mismatches, 0);
+            let blk = cfg.block.max(64) as u64;
+            assert_eq!(r.stats.trials % blk, 0);
+        }
+    }
+
+    #[test]
+    fn compact_lf_build_accounting() {
+        // Round v3 load-factor knob: same witnesses, larger capacity.
+        let p = 100_003u64;
+        let curve = find_prime_order_curve(p, p - 3, 1, 400).expect("curve");
+        let fb = build_factor_base(&curve, 12);
+        let a = build_compact_pair_graph(&curve, &fb.points);
+        let b = build_compact_pair_graph_lf(&curve, &fb.points, 280);
+        assert_eq!(a.entries, b.entries);
+        assert_eq!(a.collapsed, b.collapsed);
+        assert!(b.capacity > a.capacity, "{} vs {}", b.capacity, a.capacity);
+        // Probing agrees: every key of the denser table resolves to the
+        // same witness in both.
+        let mut checked = 0;
+        for slot in 0..b.capacity {
+            let x = b.slots[2 * slot];
+            if x == COMPACT_EMPTY {
+                continue;
+            }
+            let wb = b.get(x).expect("probe");
+            let wa = a.get(x).expect("key of the sparser table resolves too");
+            assert_eq!(wb, wa);
+            checked += 1;
+            if checked >= 256 {
+                break;
+            }
+        }
+        assert!(checked > 0);
     }
 }
