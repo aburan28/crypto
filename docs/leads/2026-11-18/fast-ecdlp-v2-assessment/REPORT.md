@@ -5,8 +5,7 @@
 2026-12-09 update · Finite-size comparison with the two S59 fixtures and review of the assumptions in Table 5.
 
 **Scope.** This is a literature assessment of one external preprint. Every
-statement below about the paper is attributed to the paper; this note carries
-no independent verification and runs no experiment. `[pcc:unverified]`
+claim about the method is attributed to the paper. The December update checks the printed inequalities, Table 5 and S59 arithmetic. No solver was timed. `[pcc:unverified]`
 
 **Source.** Kaarel Kaarelson, *"A Fast Algorithm for Elliptic-Curve Discrete
 Logarithms"*, version 2, 2026-11-01. Repository
@@ -70,20 +69,16 @@ per decomposition: Theorem 2(ii) at `m = 2`, a Lean theorem, is offered as the
 counterexample. In the program's language, this is the claim that interval
 factor bases over `F_p` are not inherently useless.
 
-## The constants: no instantiable curve is affected
+## What Table 5 measures
 
-The paper is explicit (its §10 "The results are galactic", §"No effect on
-deployed curves") that nothing here bears on P-256, secp256k1, Curve25519, or
-any curve at a size anyone can instantiate. Its Table 5 / Figure 1 give the
-crossover at which its stated guarantee would overtake rho, as a threshold on
-`log_2 L ≈ log_2 log_2 p`. A real 256-bit key sits at `log_2 L = 8`.
+The table compares the leading cost exponent of the paper's model with a square-root field-size reference at **m = 5**. Its axis is log₂ L, where L = ⌈log₂ p⌉. A 256-bit prime has log₂ L = 8. The fixed-m asymptotic time expression in Theorem 1 has leading exponent 1/3 at **m = 6**. Table 5 reports no measurement of that exponent. [Paper, pp. 22 and 50–51](https://github.com/kaarelkaarelson/fast-ecdlp/blob/d1deb5abe008e981206ed58cbd83012b6afc3740/v2/paper.pdf#page=50) · [Scope of the formal checks](https://github.com/kaarelkaarelson/fast-ecdlp/blob/d1deb5abe008e981206ed58cbd83012b6afc3740/v2/README.md#L24)
 
-![Crossover thresholds from the paper's Table 5, against a real 256-bit key](crossover-thresholds.svg)
+![Table 5 thresholds and their input assumptions, with a 256-bit field reference](crossover-thresholds.svg)
 
 | Network / schedule (paper Table 5) | threshold `log_2 L ≥` | status the paper gives |
 | --- | --- | --- |
-| V8x, block clustering, accelerated base case, free schedule | `4.372·10^7` | lowest; needs assumption (R1), numeric V8x value |
-| V8x, block clustering, Anthropic schedule | `6.292·10^7` | needs (R1); base case Lean |
+| V8x, block clustering, accelerated base case, free schedule | `4.372·10^7` | adds assumption (R1); schedule arithmetic in Lean, base-case lemma on paper |
+| V8x, block clustering, Anthropic schedule | `6.292·10^7` | without (R1); schedule arithmetic in Lean, base-case lemma on paper |
 | V8x, block clustering of Lemma 8(ii) | `1.693·10^8` | under (R1); clustering paper + 221-network check |
 | same, without (R1) | `2.52·10^8` | schedule reproduced by a red-team agent |
 | V8x, `c1(5) ≤ 91.8` | `2.014·10^9` | value numeric only; sizes extrapolated beyond `L = 2^400` |
@@ -91,12 +86,20 @@ crossover at which its stated guarantee would overtake rho, as a threshold on
 | Compact network (§3.1) | `5.154·10^11` | value and sizes paper + checked |
 | Edge network | `6.756·10^16` | value and size bounds are Lean theorems |
 
-The one row that is a Lean theorem end-to-end (edge network) places the crossover at
-`log_2 log_2 p ≈ 6.8·10^16`; the lowest row buys `~10^7` only with a hand-audited
-assumption (R1), a numerically-checked network value, and a free schedule. The
-paper's Figure 1 labels the best case as still roughly eight million times away
-from real keys measured in `log log p`. So `p` must have far more than `2^{10^8}`
-bits for any guarantee to engage.
+The accelerated paper-schedule row (6.292·10⁷) inherits the numerical V8x checks and other qualifications of the 2.52·10⁸ row. The free-schedule row (4.372·10⁷) adds assumption (R1). In both rows Lean checks schedule arithmetic. For the edge-network row the paper identifies the network value and size bounds as Lean theorems.
+
+There is also a direction-of-inequality issue. Equation (3) on p. 22 gives an **upper bound** on the logarithm of engine work. On p. 50 the paper cites (3) for a **lower bound** when discussing a necessary condition to beat the square-root benchmark. The upper bound alone cannot justify that inference. Table 5 records thresholds for the specified model and inputs. The table supplies neither an observed crossover nor a lower bound on the actual work at smaller fields. [Paper, pp. 22 and 50–51](https://github.com/kaarelkaarelson/fast-ecdlp/blob/d1deb5abe008e981206ed58cbd83012b6afc3740/v2/paper.pdf#page=50) · [Scope of the formal checks](https://github.com/kaarelkaarelson/fast-ecdlp/blob/d1deb5abe008e981206ed58cbd83012b6afc3740/v2/README.md#L24)
+
+### The two S59 fixtures
+
+Both fixtures use p = 288230445959117953, so L = 59 and the exact table coordinate log₂ 59 is approximately **5.882643**. Using log₂(log₂ p) gives the approximation 5.857981. The largest prime subgroup orders r differ. This changes even the ordering of the nominal scales. [S59 fixture orders](../../../../research/generalized_jacobian_degree_two_census_20261208/RESULTS.md)
+
+| S59 fixture | Prime subgroup order r | p^(1/3) | r^(1/3) | √r | p^(1/3) / √r |
+|---|---:|---:|---:|---:|---:|
+| Rosetta | 263904811 | 660,562 | 641 | 16,245 | 40.6621 |
+| Archived F4 | 313634869916971 | 660,562 | 67,942 | 17,709,739 | 0.03730 |
+
+The powers are rounded scale values with unit coefficient. The exact ordering is reproducible without rounding by comparing p² with r³. Rosetta has p² > r³, while archived F4 has p² < r³. A field-size cube-root claim and a subgroup-size cube-root claim have different numerical targets on both curves. Neither column assigns operation costs, constants or timings to a solver. [pcc:unverified]
 
 Against the lab's success criterion (iterative, measured progress over the
 index-calculus baseline, reported as gap to matched rho), this paper is **not a
