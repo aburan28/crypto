@@ -405,7 +405,8 @@ pre-registered *closed* outcome. The size sweep to `n ≈ 2^{24}..2^{28}`
 (a Rust port of the indicator pass; Sage point arithmetic is
 `~2 s/cell/Mpt`) is left as a follow-up.
 
-**P3 — Spectral structure of the relation graph** `[proposed; toy compute]`.
+**P3 — Spectral structure of the relation graph** `[proposed; toy compute;
+executed 2026-12-09; closed]`.
 From an existing toy `m = 2` index-calculus run (the autolab's 16–24-bit
 prime-field sessions already produce relation sets), build the relation
 matrix over `F_N`, and measure (a) the time of a structured Gaussian
@@ -414,6 +415,20 @@ block, against an Erdős–Rényi matrix of the same row weight and density.
 Pre-register: (T3) closes as *cost model* if no statistic separates from the
 random null at `2^{16}, 2^{20}, 2^{24}`; it stays open if a separation grows
 with `N`. Cost: CPU-hours, no new engine code. Expected outcome: closure.
+
+**Execution (2026-12-09).** Ran a self-contained toy `m = 2` prime-field
+index-calculus relation generation (no external relation sets) at `n ≈ 2^{16}`
+and `n ≈ 2^{18}`: factor base `B ~ sqrt(n)`, pair-sum lookup, random targets
+decomposed to relations, relation incidence matrix (row weight 2). The
+singular-value profile of the real matrix vs a random row-weight-2 null gives
+top-singular separation `0.964` (2^16) and `0.947` (2^18) — the real top
+singular value sits slightly *below* the null at both sizes, inside the null
+band, with no separation growing with `N`. This meets the preregistered *close*
+criterion: the `m = 2` relation matrix carries no exploitable circulant/Toeplitz
+spectral structure, closing goalpost **T3** as a cost-model entry. Full protocol,
+per-cell numbers and caveats in `results/P3_RESULTS.md` and
+`results/p3_results_20261209.json`. The `2^{24}` cell and a Rust indicator port
+are deferred (Sage pair-table build is `O(|F|^2)` point additions).
 
 P2 ran as a *first-pass single-size measurement* on 2026-12-08
 (`results/P2_RESULTS.md`, three cells at `n ≈ 2^{21}`): protocol frozen

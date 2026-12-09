@@ -1,4 +1,4 @@
-#include "ulmer_projective.hpp"
+#include "pencil_overlap.hpp"
 
 #include <algorithm>
 #include <iostream>
@@ -6,52 +6,14 @@
 #include <numeric>
 #include <random>
 #include <set>
+#include <string>
 #include <vector>
-
-using Polynomial = std::vector<int>;
-
-void trim(Polynomial& values) {
-    while (!values.empty() && values.back() == 0) values.pop_back();
-}
-
-int evaluate(const Field& f, const Polynomial& values, int x) {
-    int result = 0;
-    for (auto i = values.rbegin(); i != values.rend(); ++i) result = f.m(1LL*result*x+*i);
-    return result;
-}
-
-Polynomial interpolate(const Field& f, const std::array<int,7>& samples) {
-    Polynomial result(7), basis{1};
-    for (int i = 0; i < int(samples.size()); ++i) {
-        const int inverse = f.pow(f.of(evaluate(f,basis,i)),f.p-2)[0];
-        const int factor = f.m(1LL*(samples[i]-evaluate(f,result,i))*inverse);
-        for (int j = 0; j < int(basis.size()); ++j) result[j] = f.m(result[j]+1LL*factor*basis[j]);
-        basis.push_back(0);
-        for (int j = int(basis.size())-1; j > 0; --j) basis[j] = f.m(basis[j-1]-1LL*i*basis[j]);
-        basis[0] = f.m(-1LL*i*basis[0]);
-    }
-    trim(result);
-    return result;
-}
-
-int gcd_degree(const Field& f, Polynomial a, Polynomial b) {
-    trim(b);
-    while (!b.empty()) {
-        const int inv = f.pow(f.of(b.back()),f.p-2)[0];
-        while (a.size() >= b.size()) {
-            const int shift = a.size()-b.size(), scale = f.m(1LL*a.back()*inv);
-            for (int i = 0; i < int(b.size()); ++i) a[i+shift] = f.m(a[i+shift]-1LL*scale*b[i]);
-            trim(a);
-        }
-        a.swap(b);
-    }
-    return static_cast<int>(a.size())-1;
-}
 
 struct SplitProfile {
     int simple = 0, triple = 0, split = 0, singleton = 0, empty = 0, rational_branch = 0;
     int subgroup_min = 0, subgroup_max = 0, lift_min = 0, lift_max = 0;
     int full_lifts = 0, lift_pairs = 0;
+    int even_lifts = 0, odd_lifts = 0;
 };
 
 class Projection {
@@ -60,7 +22,7 @@ public:
         : curve_(curve), f_(curve.f), center_(center) {
         int axis = center_[0] == 0 ? 1 : 0;
         if (center_[axis] == 0) axis = 2;
-        assert(center_[axis] == 1 && cubic(center_) != 0);
+        assert(center_[axis] == 1 && plane_cubic(curve_,center_) != 0);
         fixed_ = axis;
         first_ = (axis+1)%3;
         second_ = (axis+2)%3;
@@ -84,14 +46,24 @@ public:
         assert(f_.pow(value,(U(f_.p)*f_.p-1)/2) == f_.of(-1));
     }
 
+    void check_branch_form(const BranchForm& branch, const std::vector<Point>& points) const {
+        const std::size_t stride=std::max<std::size_t>(1,points.size()/16);
+        for (std::size_t i=0; i<points.size(); i+=stride) {
+            const auto [u,v]=parameter(points[i]);
+            const int line = v == f_.of(0) ? discriminant(1,0)
+                : evaluate(f_,polynomial_,f_.m(1LL*u[0]*f_.pow(v,f_.p-2)[0]));
+            if (line == 0) continue;
+            const int point=branch.at(f_,points[i]);
+            assert(point != 0 && f_.pow(f_.of(point),(f_.p-1)/2) == f_.pow(f_.of(line),(f_.p-1)/2));
+        }
+    }
+
     SplitProfile analyze(const std::vector<Point>& points,
                          const std::vector<int>& cosets, const std::vector<int>& lifts,
                          int r) const {
         SplitProfile result;
         const int degree = polynomial_.size()-1;
-        Polynomial derivative;
-        for (int i = 1; i <= degree; ++i) derivative.push_back(f_.m(1LL*i*polynomial_[i]));
-        const int finite_double = gcd_degree(f_,polynomial_,derivative);
+        const int finite_double = gcd_degree(f_,polynomial_,derivative(f_,polynomial_));
         const int infinity_order = 6-degree;
         assert(infinity_order <= 2);
         result.simple = degree-2*finite_double + (infinity_order == 1);
@@ -106,11 +78,12 @@ public:
             parameters.push_back(index);
             ++counts[index];
         }
-        std::vector<bool> splits(f_.p+1);
+        std::vector<bool> splits(f_.p+1), ramified(f_.p+1);
         for (int i = 0; i <= f_.p; ++i) {
             const int delta = i == f_.p ? discriminant(1,0) : evaluate(f_,polynomial_,i);
             if (delta == 0) {
                 assert(counts[i] == 1 || counts[i] == 2);
+                ramified[i] = true;
                 ++result.rational_branch;
                 continue;
             }
@@ -132,7 +105,9 @@ public:
         if (r != 0) {
             const int h = points.size()/r;
             std::vector<int> restricted(h), lift_counts(r);
+            std::vector<bool> lift_ramified(r);
             for (int i = 0; i < int(points.size()); ++i) {
+                if (ramified[parameters[i]]) lift_ramified[lifts[i]]=true;
                 if (!splits[parameters[i]]) continue;
                 ++restricted[cosets[i]];
                 ++lift_counts[lifts[i]];
@@ -144,7 +119,14 @@ public:
             result.lift_min = *std::min_element(lift_counts.begin(),lift_counts.end());
             result.lift_max = *std::max_element(lift_counts.begin(),lift_counts.end());
             result.full_lifts = std::count(lift_counts.begin(),lift_counts.end(),h);
-            for (int count : lift_counts) result.lift_pairs += count*(count-1)/2;
+            for (int i=0;i<r;++i) {
+                const int count=lift_counts[i];
+                result.lift_pairs+=count*(count-1)/2;
+                if (!lift_ramified[i]) {
+                    result.even_lifts+=count%2==0;
+                    result.odd_lifts+=count%2!=0;
+                }
+            }
             if (result.simple != 0) {
                 const int bad_points = 2*result.simple+result.triple;
                 for (int count : restricted) {
@@ -157,11 +139,6 @@ public:
     }
 
 private:
-    int cubic(const Line& point) const {
-        const auto [z,x,y] = point;
-        return f_.m(1LL*y*y*z - 1LL*x*x*x - 1LL*curve_.a2[0]*x*x*z - 1LL*curve_.a4[0]*x*z*z);
-    }
-
     int discriminant(int u, int v) const {
         Line point{};
         point[first_] = u;
@@ -171,8 +148,8 @@ private:
             plus[i] = f_.m(point[i]+center_[i]);
             minus[i] = f_.m(point[i]-center_[i]);
         }
-        const int a = cubic(center_), d = cubic(point);
-        const int sum = cubic(plus)+cubic(minus), diff = cubic(plus)-cubic(minus);
+        const int a = plane_cubic(curve_,center_), d = plane_cubic(curve_,point);
+        const int sum = plane_cubic(curve_,plus)+plane_cubic(curve_,minus), diff = plane_cubic(curve_,plus)-plane_cubic(curve_,minus);
         const int b = f_.m(1LL*(sum-2*d)*((f_.p+1)/2));
         const int c = f_.m(1LL*(diff-2*a)*((f_.p+1)/2));
         auto mul = [&](int x, int y) { return f_.m(1LL*x*y); };
@@ -203,10 +180,40 @@ void record(int p, int t, int r, int mode, int attempt, const SplitProfile& valu
               << ' ' << value.lift_max << ' ' << value.full_lifts << ' ' << value.lift_pairs << '\n';
 }
 
-int main() {
+void record_lift(int p, int t, int r, int h, int mode, int attempt,
+                 const SplitProfile& profile, const LiftBranchCertificate& certificate) {
+    if (certificate.complete) {
+        assert(profile.simple == 6 && certificate.checked == h-1);
+        if (certificate.overlapping_shifts == 0) {
+            int ceiling = 1;
+            while (ceiling*ceiling < p) ++ceiling;
+            assert(h < 31);
+            const std::int64_t scale = 1LL << h;
+            const std::int64_t difference = 1LL*profile.full_lifts*scale-r;
+            assert(h*std::abs(difference) <= scale*((3LL*h+4)*ceiling+12LL*h));
+            const std::int64_t points = 3LL*profile.split;
+            const std::int64_t spread = 8LL*profile.lift_pairs + 4*points*(1-h) + 1LL*h*h*r;
+            assert(std::abs(spread-1LL*h*r) <= (h-1)*(16LL*ceiling+48));
+        }
+    }
+    std::cout << p << ' ' << t << ' ' << r << ' ' << h << ' ' << mode << ' ' << attempt
+              << ' ' << profile.simple << ' ' << certificate.complete << ' ' << certificate.checked
+              << ' ' << certificate.exceptional_coordinates << ' ' << certificate.overlapping_shifts
+              << ' ' << certificate.overlap_points << ' ' << profile.full_lifts << ' '
+              << profile.lift_pairs << ' ' << profile.split << ' ' << certificate.paired_coordinates << '\n';
+}
+
+int main(int argc, char** argv) {
+    const bool check_lifts = argc == 2 && std::string(argv[1]) == "lift-certificates";
+    const bool select_overlaps = argc == 2 && std::string(argv[1]) == "overlap-centers";
+    if (argc != 1 && !check_lifts && !select_overlaps) {
+        std::cerr << "usage: pencil_splitting [lift-certificates|overlap-centers]\n";
+        return 2;
+    }
     std::mt19937_64 marks(20261208), offsets(20261216), kernel_rng(20261217), controls(20261218);
     int p,u,t,r,n,gx,gy;
     while (std::cin >> p >> u >> t >> r >> n >> gx >> gy) {
+        if ((check_lifts || select_overlaps) && r == 0) continue;
         const Field f = make_field(p);
         const Curve curve{f,f.of(1+t),f.of(t)};
         const Point T{f.of(0),f.of(0),false}, O;
@@ -219,6 +226,7 @@ int main() {
             for (int y : roots[rhs]) points.push_back({f.of(x),f.of(y),false});
         }
         std::vector<int> cosets, lifts;
+        std::set<Point> kernel{O};
         if (r != 0) {
             assert(n == int(points.size()) && n % r == 0 && std::gcd(n/r,r) == 1);
             const int h = n/r;
@@ -244,7 +252,6 @@ int main() {
             std::vector<Point> subgroup{O};
             for (int i = 1; i < r; ++i) subgroup.push_back(curve.add(subgroup.back(),generator));
             cosets = partition(subgroup);
-            std::set<Point> kernel{O};
             std::uniform_int_distribution<int> choose(0,n-1);
             while (int(kernel.size()) < h) kernel.insert(curve.mul(points[choose(kernel_rng)],r));
             lifts = partition(std::vector<Point>(kernel.begin(),kernel.end()));
@@ -254,6 +261,56 @@ int main() {
             const auto control = cyclic.analyze(points,cosets,lifts,r);
             assert(control.simple == 0 && control.triple == 3 && control.singleton == 0);
             record(p,t,r,1,0,control);
+        }
+        if (select_overlaps) {
+            const Point W=order_four(curve,kernel);
+            assert(!W.infinity);
+            int candidates=0, active_centers=0;
+            int certified=0, with_singleton=0, maximum_overlap=0;
+            int even_branch_orbits=0, even_models=0, odd_models=0, checked_lifts=0;
+            std::set<Line> distinct;
+            std::optional<int> active_splits;
+            const int trials=std::min(n,256);
+            std::mt19937_64 selector(20261220);
+            std::vector<int> order(n);
+            std::iota(order.begin(),order.end(),0);
+            std::shuffle(order.begin(),order.end(),selector);
+            for (int i=0; i<trials; ++i) {
+                const Point& R=points[order[i]];
+                const auto center=overlap_center(curve,R,W);
+                if (!center) continue;
+                ++candidates;
+                const auto X=invert_active_center(curve,*center);
+                if (!X) continue;
+                ++active_centers;
+                if (!distinct.insert(*center).second) continue;
+                const auto form=residual_branch_form(curve,*center);
+                const Point first=curve.neg(curve.mul(R,2));
+                const Point second=curve.neg(curve.mul(curve.add(R,W),2));
+                assert(form.at(f,first)==0 && form.at(f,second)==0 && !(first==second));
+                const auto certificate=certify_lift_branches(curve,form,kernel);
+                if (certificate.complete) {
+                    assert(certificate.overlap_points>=2);
+                    ++certified;
+                    assert(certificate.overlap_points>=6 || certificate.singleton_points>0);
+                    with_singleton+=certificate.singleton_points>0;
+                    maximum_overlap=std::max(maximum_overlap,certificate.overlap_points);
+                    if (certificate.singleton_points==0 && certificate.overlap_points==6) {
+                        ++even_branch_orbits;
+                        const auto profile=Projection(curve,*center).analyze(points,cosets,lifts,r);
+                        assert(profile.even_lifts==0 || profile.odd_lifts==0);
+                        even_models+=profile.even_lifts>0;
+                        odd_models+=profile.odd_lifts>0;
+                        checked_lifts+=profile.even_lifts+profile.odd_lifts;
+                    }
+                }
+                if (!active_splits) active_splits=Projection(curve,*center).analyze(points,{},{},0).split;
+            }
+            std::cout<<p<<' '<<t<<' '<<r<<' '<<trials<<' '<<candidates<<' '<<active_centers<<' '
+                     <<distinct.size()<<' '<<active_splits.value_or(-1)<<' '<<certified<<' '
+                     <<with_singleton<<' '<<maximum_overlap<<' '<<even_branch_orbits<<' '
+                     <<even_models<<' '<<odd_models<<' '<<checked_lifts<<'\n';
+            continue;
         }
         const int d = p*p+1;
         std::uniform_int_distribution<U> sample(1,f.q-1);
@@ -267,13 +324,26 @@ int main() {
             const Point X2 = curve.add(X,T);
             assert(curve.fr(curve.fr(X)) == X2);
             const Line center = pencil_center(f,X,X2);
+            assert(invert_active_center(curve,center).has_value());
             const Projection active(curve,center);
             active.check_transposition(X);
             const auto profile = active.analyze(points,cosets,lifts,r);
             assert(profile.simple > 0);
-            record(p,t,r,0,attempt,profile);
-            const Projection ordinary(curve,random_external_center(curve,center,controls));
-            record(p,t,r,2,attempt,ordinary.analyze(points,cosets,lifts,r));
+            const auto ordinary_center = random_external_center(curve,center,controls);
+            const Projection ordinary(curve,ordinary_center);
+            const auto ordinary_profile = ordinary.analyze(points,cosets,lifts,r);
+            if (check_lifts) {
+                const auto active_form=residual_branch_form(curve,center);
+                const auto ordinary_form=residual_branch_form(curve,ordinary_center);
+                active.check_branch_form(active_form,points);
+                ordinary.check_branch_form(ordinary_form,points);
+                record_lift(p,t,r,n/r,0,attempt,profile,certify_lift_branches(curve,active_form,kernel));
+                record_lift(p,t,r,n/r,2,attempt,ordinary_profile,
+                            certify_lift_branches(curve,ordinary_form,kernel));
+            } else {
+                record(p,t,r,0,attempt,profile);
+                record(p,t,r,2,attempt,ordinary_profile);
+            }
         }
     }
 }

@@ -1,0 +1,163 @@
+{
+  "campaign": "hecdlp_pure_ic_r2_g7_20261208",
+  "genus": 7,
+  "pure_index_calculus_only": true,
+  "strictly_ordinary_general_curves_only": true,
+  "fpm_formula": "fmul + fsqr + 10 * finv",
+  "kb_receipts": [
+    "source:4b5890d7ce9410cf4c1f9a5b264e617d",
+    "source:7941c3f458dce0001ddcd14423fa8e84",
+    "source:4daa0de1a067796c4272d7d48ddb30f4",
+    "source:0550a958dcd2a68327a2ef3fb26ad575"
+  ],
+  "round1_reference_pr": "crypto#6929 (merged in crypto#7208..7314)",
+  "live_e2e_hecdlp_p41": [
+    {"method": "Frozen-R1-Quad2LP-IC", "p": 41, "r": 482767, "seeds": 3, "all_verified": true, "median_total_fpm": 13314478, "median_relation_fpm": 12713346, "median_linalg_fpm": 87033, "median_relations": 315},
+    {"method": "Frozen-R1-OddPencilSieve-IC", "p": 41, "r": 482767, "seeds": 3, "all_verified": true, "median_total_fpm": 16763913, "median_relation_fpm": 15015986, "median_linalg_fpm": 95504, "median_relations": 155},
+    {"method": "R2-L1-SplitEvenPadeSieve", "p": 41, "r": 482767, "seeds": 3, "all_verified": true, "median_total_fpm": 27979303, "median_relation_fpm": 25576028, "median_linalg_fpm": 91460, "median_relations": 154},
+    {"method": "R2-L2-BernsteinTree-M16", "p": 41, "r": 482767, "seeds": 3, "all_verified": true, "median_total_fpm": 14328834, "median_relation_fpm": 13583140, "median_linalg_fpm": 96860, "median_relations": 300},
+    {"method": "R2-L3-GrayCodeSieve", "p": 41, "r": 482767, "seeds": 3, "all_verified": true, "median_total_fpm": 21248859, "median_relation_fpm": 16754059, "median_linalg_fpm": 90410, "median_relations": 154},
+    {"method": "R2-L4-BoundedDcap-3", "p": 41, "r": 482767, "seeds": 3, "all_verified": true, "median_total_fpm": 13411178, "median_relation_fpm": 12713346, "median_linalg_fpm": 116976, "median_relations": 315}
+  ],
+  "live_order_free_crt_p17": {
+    "p": 17,
+    "r_passed_to_solver": null,
+    "solved_and_verified": true,
+    "total_fpm": 51673725,
+    "relations_collected": 21
+  },
+  "real_jac_dcap_sweep_p41": [
+    {"d_cap": 0, "lp_before": 87, "lp_after": 87, "raw_nnz": 648, "op_nnz": 648, "la_fpm": 535161},
+    {"d_cap": 2, "lp_before": 87, "lp_after": 17, "raw_nnz": 648, "op_nnz": 428, "la_fpm": 132506},
+    {"d_cap": 3, "lp_before": 87, "lp_after": 4, "raw_nnz": 648, "op_nnz": 399, "la_fpm": 86912},
+    {"d_cap": 4, "lp_before": 87, "lp_after": 1, "raw_nnz": 648, "op_nnz": 401, "la_fpm": 78862}
+  ],
+  "rungs": [
+    {
+      "p": 31,
+      "cartier_manin_rank": 7,
+      "fb1_size": 19,
+      "r2_l1_split_even_pade": {
+        "setup_fpm": 447,
+        "median_40_trials_fpm": 28234,
+        "trials": 200,
+        "deg7_quad1lp_hits": 0
+      },
+      "r2_l2_bernstein_vs_r1_quad2lp": {
+        "cold_tree_setup_fpm": 153,
+        "frozen_r1_quad2lp_256_fpm": 100064,
+        "hits_matched": 8,
+        "m8_fpm": 94253,
+        "m16_fpm": 137927,
+        "m32_fpm": 224166,
+        "m64_fpm": 395322
+      },
+      "r2_l3_gray_and_phi7_plane_septic": {
+        "fresh_horner_32_swaps_fpm": 4256,
+        "gray_code_32_swaps_fpm": 3922,
+        "plane_septic_nodes_ordinary": 8,
+        "plane_septic_smooth_fb": 27,
+        "plane_septic_lines_tested": 287,
+        "plane_septic_relations": 9,
+        "plane_septic_fpm_per_rel": 11647.89,
+        "diem_delta_alpha": -0.114286
+      }
+    },
+    {
+      "p": 47,
+      "cartier_manin_rank": 7,
+      "fb1_size": 27,
+      "r2_l1_split_even_pade": {
+        "setup_fpm": 583,
+        "median_40_trials_fpm": 29559,
+        "trials": 200,
+        "deg7_quad1lp_hits": 0
+      },
+      "r2_l2_bernstein_vs_r1_quad2lp": {
+        "cold_tree_setup_fpm": 327,
+        "frozen_r1_quad2lp_256_fpm": 111419,
+        "hits_matched": 10,
+        "m8_fpm": 112195,
+        "m16_fpm": 158424,
+        "m32_fpm": 249468,
+        "m64_fpm": 433312
+      },
+      "r2_l3_gray_and_phi7_plane_septic": {
+        "fresh_horner_32_swaps_fpm": 6048,
+        "gray_code_32_swaps_fpm": 5264,
+        "plane_septic_nodes_ordinary": 8,
+        "plane_septic_smooth_fb": 33,
+        "plane_septic_lines_tested": 467,
+        "plane_septic_relations": 5,
+        "plane_septic_fpm_per_rel": 35581.80,
+        "diem_delta_alpha": -0.114286
+      }
+    },
+    {
+      "p": 61,
+      "cartier_manin_rank": 7,
+      "fb1_size": 36,
+      "r2_l1_split_even_pade": {
+        "setup_fpm": 613,
+        "median_40_trials_fpm": 32038,
+        "trials": 200,
+        "deg7_quad1lp_hits": 0
+      },
+      "r2_l2_bernstein_vs_r1_quad2lp": {
+        "cold_tree_setup_fpm": 561,
+        "frozen_r1_quad2lp_256_fpm": 120248,
+        "hits_matched": 7,
+        "m8_fpm": 126994,
+        "m16_fpm": 173478,
+        "m32_fpm": 265606,
+        "m64_fpm": 451144
+      },
+      "r2_l3_gray_and_phi7_plane_septic": {
+        "fresh_horner_32_swaps_fpm": 8064,
+        "gray_code_32_swaps_fpm": 6732,
+        "plane_septic_nodes_ordinary": 8,
+        "plane_septic_smooth_fb": 37,
+        "plane_septic_lines_tested": 634,
+        "plane_septic_relations": 1,
+        "plane_septic_fpm_per_rel": 252446.00,
+        "diem_delta_alpha": -0.114286
+      }
+    },
+    {
+      "p": 89,
+      "cartier_manin_rank": 7,
+      "fb1_size": 53,
+      "r2_l1_split_even_pade": {
+        "setup_fpm": 867,
+        "median_40_trials_fpm": 33218,
+        "trials": 200,
+        "deg7_quad1lp_hits": 0
+      },
+      "r2_l2_bernstein_vs_r1_quad2lp": {
+        "cold_tree_setup_fpm": 1262,
+        "frozen_r1_quad2lp_256_fpm": 129637,
+        "hits_matched": 6,
+        "m8_fpm": 158167,
+        "m16_fpm": 206127,
+        "m32_fpm": 300399,
+        "m64_fpm": 492022
+      },
+      "r2_l3_gray_and_phi7_plane_septic": {
+        "fresh_horner_32_swaps_fpm": 11872,
+        "gray_code_32_swaps_fpm": 9599,
+        "plane_septic_nodes_ordinary": 8,
+        "plane_septic_smooth_fb": 59,
+        "plane_septic_lines_tested": 1378,
+        "plane_septic_relations": 7,
+        "plane_septic_fpm_per_rel": 86179.29,
+        "diem_delta_alpha": -0.114286
+      }
+    }
+  ],
+  "controls": {
+    "aa_control": {"p": 41, "same_curve_same_target": true, "paired_seeds": 3, "ratio_a_over_b": 1.1210},
+    "negative_controls": {"total": 6, "cleanly_rejected": 6},
+    "order_free_crt_real_jac_verified": true,
+    "deterministic_replay_exact": true
+  }
+}
