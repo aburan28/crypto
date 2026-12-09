@@ -46,7 +46,7 @@ inline BranchForm residual_branch_form(const Curve& curve, const Line& center) {
 struct LiftBranchCertificate {
     bool complete = false;
     int checked = 0, exceptional_coordinates = 0, overlapping_shifts = 0, overlap_points = 0;
-    int paired_coordinates = 0;
+    int paired_coordinates = 0, singleton_points = 0;
 };
 
 inline Polynomial translated_branch(const Curve& curve, const BranchForm& branch,
@@ -85,6 +85,11 @@ inline LiftBranchCertificate certify_lift_branches(
         norm = std::move(unpaired);
     }
     result.complete = true;
+    Polynomial uncovered=norm;
+    Polynomial uncovered_pair=result.paired_coordinates ? Polynomial{f.m(-pair_square),0,1} : Polynomial{1};
+    auto remove_covered = [&](Polynomial& remaining,const Polynomial& covered) {
+        remaining=divide_polynomial(f,remaining,gcd_polynomial(f,remaining,covered)).first;
+    };
 
     for (const Point& shift : kernel) {
         if (shift.infinity) continue;
@@ -96,14 +101,22 @@ inline LiftBranchCertificate certify_lift_branches(
         if (result.paired_coordinates != 0) {
             if (pair_x == sx) {
                 ++result.exceptional_coordinates;
-                common += branch.at(f,curve.add(shift,shift)) == 0;
-                common += branch.at(f,{}) == 0;
+                if (branch.at(f,curve.add(shift,shift))==0) {
+                    ++common;
+                    remove_covered(uncovered_pair,{f.m(-shift.y[0]),1});
+                }
+                if (branch.at(f,{})==0) {
+                    ++common;
+                    remove_covered(uncovered_pair,{shift.y[0],1});
+                }
             } else {
                 const Polynomial pair_modulus{f.m(-pair_square),0,1};
                 const QuotientRing residue(f,pair_modulus);
                 const int inverse=f.pow(f.of(pair_x-sx),f.p-2)[0];
-                common += gcd_degree(f,pair_modulus,
+                const auto shared=gcd_polynomial(f,pair_modulus,
                     translated_branch(curve,branch,residue,{pair_x},{0,1},{inverse},shift));
+                common+=static_cast<int>(shared.size())-1;
+                remove_covered(uncovered_pair,shared);
             }
         }
         if (evaluate(f,norm,sx) == 0) {
@@ -115,7 +128,10 @@ inline LiftBranchCertificate certify_lift_branches(
             const int y = f.m(-1LL*evaluate(f,branch.a,sx)*f.pow(f.of(b),f.p-2)[0]);
             const Point pole{f.of(sx),f.of(y),false};
             assert(curve.on(pole) && branch.at(f,pole) == 0);
-            common += branch.at(f,curve.add(pole,shift)) == 0;
+            if (branch.at(f,curve.add(pole,shift))==0) {
+                ++common;
+                remove_covered(uncovered,denominator);
+            }
             auto [quotient,remainder] = divide_polynomial(f,norm,denominator);
             assert(remainder.empty());
             modulus = std::move(quotient);
@@ -128,9 +144,12 @@ inline LiftBranchCertificate certify_lift_branches(
         assert(inverse_b && inverse_x);
         const Polynomial y = ring.scale(ring.mul(branch.a,*inverse_b),-1);
         assert(ring.mul(y,y) == ring.eval(cubic,x));
-        common += gcd_degree(f,modulus,translated_branch(curve,branch,ring,x,y,*inverse_x,shift));
+        const auto shared=gcd_polynomial(f,modulus,translated_branch(curve,branch,ring,x,y,*inverse_x,shift));
+        common+=static_cast<int>(shared.size())-1;
+        remove_covered(uncovered,shared);
         result.overlapping_shifts += common != 0;
         result.overlap_points += common;
     }
+    result.singleton_points=static_cast<int>(uncovered.size()+uncovered_pair.size())-2;
     return result;
 }
