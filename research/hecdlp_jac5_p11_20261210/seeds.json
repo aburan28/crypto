@@ -1,0 +1,38 @@
+{
+  "schema": "isogeny-labs/experiment-seeds/v1",
+  "study_id": "hecdlp_jac5_p11_20261210",
+  "protocol": "v1",
+  "frozen_before_outcomes": true,
+  "master_seed_hex": "74eb4d5976334c6d45558912f4a905a6d27173fe482407a74d1c866e31151b13",
+  "master_derivation": "SHA-256(utf8 study_id)",
+  "child_derivation": "SHA-256(master_bytes || 0x00 || utf8 tag); stream_u64 = first 8 bytes big-endian",
+  "prng": "SplitMix64 increment 0x9E3779B97F4A7C15 wrapping add then Stafford mix (unused: cells are exhaustive)",
+  "arms": {
+    "armA": {
+      "tag": "armA",
+      "digest_hex": "248c7061d70dbab48cf969146f275093104671f259f4b21cc38a49e8dcb1802a",
+      "stream_u64": "2633603447627037364",
+      "role": "lex-first rank-2 isotropic odd quintic p=11 (3,4)"
+    },
+    "armB": {
+      "tag": "armB",
+      "digest_hex": "320b8dfa3dbac0a46401599dcb5d0e61d4bd80a39b787d027f86ac1e9b369bd3",
+      "stream_u64": "3606132032557203620",
+      "role": "lex-last rank-2 isotropic odd quintic in the same class (AA control)"
+    },
+    "holdout": {
+      "tag": "holdout",
+      "digest_hex": "c2ddd50856896fc86aec9ae751a0b21d1a66624ef7ba0bab9722f88dee588887",
+      "stream_u64": "14041613444999376840",
+      "role": "symplectic control p=13 (t,s)=(5,26); 5 does not divide #Jac"
+    }
+  },
+  "exhaustive_cells_use_prng": false,
+  "target": {"p": 11, "t": 3, "s": 4},
+  "negative_controls": [
+    {"p": 11, "t": -3, "s": 4},
+    {"p": 13, "t": 1, "s": 6},
+    {"p": 13, "t": -1, "s": 14},
+    {"p": 13, "t": 5, "s": 26}
+  ]
+}
