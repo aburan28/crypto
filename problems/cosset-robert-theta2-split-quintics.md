@@ -13,7 +13,8 @@
   executable Algorithm 4.3 `research/hecdlp_cosset_33_exec_20261210/`;
   Riemann (4) DiffAdd `research/hecdlp_cosset_diffadd_20261210/`;
   level-4 Riemann (4) `research/hecdlp_cosset_level4_20261210/`;
-  Appendix A.4 `Y_{l,m}` `research/hecdlp_cosset_a4_20261210/`
+  Appendix A.4 `Y_{l,m}` `research/hecdlp_cosset_a4_20261210/`;
+  Thomae/Rosenhain `research/hecdlp_cosset_thomae_20261210/`
 - **Next action owner:** unassigned
 - **Last updated:** 2026-12-10
 
@@ -43,16 +44,18 @@ on an isotropic kernel of order 9.
 - **Suspected explanation:** odd quintics in the no-`Δ=0` split panel have
   too few `F_p`-rational Weierstrass points for full 2-torsion (consistent
   with PR #7619: almost no `F_p`-quadratic splitting).
-- **Missing capability:** Thomae fourth-root theta constants of a
-  Rosenhain model of Example 4.4 (so `f_A` is not taken from a pad of
-  the published level-2 null), or an AVIsogenies Magma replay of
-  `2.zP`, then A.4 over `F_{p^6}`. Algorithm 4.3 is implemented.
-  Van Wamelen `Y_{l,m}` identities hold on Example 4.4 (`5` `F_p`
-  roots; Mumford points on the curve). No A.4 16-tuple even-projects
-  to published `P` (`n_p_hits=0`). Level-2 Hadamard-product returns
-  `(52:17:9:69)`. Char-2 Riemann (4) is empty. Level-4 named lifts
-  have `level4_double_hits=[]`. Magma is absent. Receipt
-  `research/hecdlp_cosset_a4_20261210/receipts/cosset_a4.json`.
+- **Missing capability:** AVIsogenies Magma replay of Example 4.4
+  `2.zP`, or Thomae fourth roots in `F_{p⁴}` for the 128 skipped
+  Rosenhain numberings, then A.4 over `F_{p^6}`. Affine Thomae on
+  Example 4.4 is executable: 120 Rosenhain models, `n_qr=232`,
+  H-rosenhain holds (`n_rosenhain=59392`), H-thomae false
+  (`n_null_hits=0`). Algorithm 4.3 is implemented. Van Wamelen
+  `Y_{l,m}` identities hold (`5` `F_p` roots). No A.4 16-tuple
+  even-projects to published `P` (`n_p_hits=0`). Level-2
+  Hadamard-product returns `(52:17:9:69)`. Char-2 Riemann (4) is
+  empty. Level-4 named lifts have `level4_double_hits=[]`. Magma is
+  absent. Receipt
+  `research/hecdlp_cosset_thomae_20261210/receipts/cosset_thomae.json`.
 - **What this evidence does not establish:** absence of a `(3,3)` over an
   extension; absence of Honda–Tate product isogenies; anything at
   cryptographic size.
@@ -81,12 +84,12 @@ splittings (`#Jac[2](F_{p^6})=16`; receipt
 `research/hecdlp_cosset_fp6_20261210/receipts/cosset_fp6.json`): the
 theta2 gate opens, and the order-9 isotropic kernel is `F_p`-rational.
 H-img was **attempted** again (this study) and recorded false.
-Appendix A.4 `Y_{l,m}` identities hold on Example 4.4; the recovered
-16-tuples do not even-project to published `P` (`n_p_hits=0`; Magma
-absent). Next: Thomae fourth-root constants of a Rosenhain model of
-Example 4.4, or an AVIsogenies Magma replay, then A.4 on a named type
-`2+3` model over `F_{p^6}`. Stop if that conversion cannot be
-completed in bound, or if a constructed image fails to descend (same
-Galois pattern as PR #7641).
+Affine Thomae on Example 4.4 is executable (120 Rosenhain models;
+H-rosenhain holds; H-thomae false, `n_null_hits=0`; Magma absent).
+Next: AVIsogenies Magma replay of Example 4.4 `2.zP`, or Thomae
+fourth roots in `F_{p⁴}` for the 128 skipped numberings, then A.4 on
+a named type `2+3` model over `F_{p^6}`. Stop if that conversion
+cannot be completed in bound, or if a constructed image fails to
+descend (same Galois pattern as PR #7641).
 
 [pcc:unverified]
