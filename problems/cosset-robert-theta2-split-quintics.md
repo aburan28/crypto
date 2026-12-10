@@ -9,7 +9,8 @@
   `Jac[5](F_p)` [PR #7654](https://github.com/isogeny-labs/crypto/pull/7654);
   `Jac[5](F_{p^2})` `research/hecdlp_jac5_fp2_20261210/`;
   `#Jac(F_{p^4})` 5-valuation `research/hecdlp_jac5_fp4_20261210/`;
-  Cosset over `F_{p^6}` `research/hecdlp_cosset_fp6_20261210/`
+  Cosset over `F_{p^6}` `research/hecdlp_cosset_fp6_20261210/`;
+  executable Algorithm 4.3 `research/hecdlp_cosset_33_exec_20261210/`
 - **Next action owner:** unassigned
 - **Last updated:** 2026-12-10
 
@@ -39,12 +40,15 @@ on an isotropic kernel of order 9.
 - **Suspected explanation:** odd quintics in the no-`Δ=0` split panel have
   too few `F_p`-rational Weierstrass points for full 2-torsion (consistent
   with PR #7619: almost no `F_p`-quadratic splitting).
-- **Missing capability:** executable Cosset–Robert / BFT `(3,3)`
-  formulae over `F_{p^6}` (the level-2 theta gate **opens** there:
-  15 Richelot splittings, receipt
-  `research/hecdlp_cosset_fp6_20261210/receipts/cosset_fp6.json`).
-  The order-9 isotropic kernel is `F_p`-rational. The remaining gap is
-  the map and whether its image descends.
+- **Missing capability:** Cosset-compatible **Riemann (4) affine
+  differential addition** (so Example 4.4 `2.zP` matches
+  `(100:23:71:98)`) and **Mumford→level-2 theta (Appendix A.4)** over
+  `F_{p^6}`. Algorithm 4.3 itself is implemented
+  (`research/hecdlp_cosset_33_exec_20261210/`). Laboratory
+  `ThetaDoubler` doubling of Example 4.4 `P` returns `(6:43:13:42)`,
+  not projective to the published double or to `P`. H-img was
+  attempted and recorded false (receipt
+  `research/hecdlp_cosset_33_exec_20261210/receipts/cosset_33_exec.json`).
 - **What this evidence does not establish:** absence of a `(3,3)` over an
   extension; absence of Honda–Tate product isogenies; anything at
   cryptographic size.
@@ -72,11 +76,13 @@ over `F_{p^4}` too. Over `F_{p^6}` every named model has 15 Richelot
 splittings (`#Jac[2](F_{p^6})=16`; receipt
 `research/hecdlp_cosset_fp6_20261210/receipts/cosset_fp6.json`): the
 theta2 gate opens, and the order-9 isotropic kernel is `F_p`-rational.
-H-img was not attempted (odd `(ℓ,ℓ)` unimplemented). Next: an
-executable Cosset–Robert / BFT `(3,3)` over `F_{p^6}` on one named
-isotropic model, with the image checked to be `E1 × E2` or `Jac(C′)`,
-and whether that image descends to `F_p`.
-Stop if no executable `(3,3)` can be implemented in this bound, or if
-a constructed image fails to descend (same Galois pattern as PR #7641).
+H-img was **attempted** (PR #7660) and recorded false: Algorithm 4.3
+runs, but laboratory level-2 doubling is not Cosset-compatible on
+Example 4.4, so there is no affine 9-tuple for the ker-F sum, and
+Appendix A.4 conversion over `F_{p^6}` is not implemented. Next: a
+`DiffAdd` that replays Example 4.4 `λ1³=93` and image null
+`(38:46:71:8)`, then A.4 on a named type `2+3` model.
+Stop if that `DiffAdd` cannot be completed in bound, or if a
+constructed image fails to descend (same Galois pattern as PR #7641).
 
 [pcc:unverified]
