@@ -1,0 +1,11 @@
+Build: lake env lean Iteration23LemmaH.lean
+Toolchain: leanprover/lean4:v4.35.0 (lean-toolchain); mathlib rev v4.35.0 (lakefile.toml);
+.lake symlinked to research/prime_cube_threshold_20261207/upstream_fast_ecdlp/lean/.lake
+Date: 2026-12-10 (host: local, iteration 23 of the prime-field IC loop)
+Output:
+'lemma_H_core' depends on axioms: [propext, Classical.choice, Quot.sound]
+No sorryAx, no user axioms, no native_decide.
+Statement: distinct nodes Fin n -> ZMod p make the Vandermonde system
+injective (sum_j nodes i ^ j * x j = 0 for all i forces x = 0), via
+Polynomial.finsetSum_coeff / coeff_monomial_same / card_roots' /
+multiset toFinset card chain / natDegree_sum_le.
