@@ -85,9 +85,25 @@ the crate, so the harness cannot be built or run here. This is an environment
 blocker (like the S3/EKS wall on other lanes), not a defect in the plan.
 
 The harness is written under `harness/` as a reference against the real API,
-**uncompiled in this session** — no `[pcc]` claim attaches to it until a
+**uncompiled in the authoring session** — no `[pcc]` claim attaches to it until a
 disk-capable session builds and runs it (round 3). At that point the three arms
 above produce the JSONL evidence and the gate verdict.
+
+**Round 2.5 (2026-12-09) — harness build-readied.** Every symbol the harness
+references was verified against `src/cryptanalysis/` and four build defects were
+fixed before dispatch: (i) the library crate is named `crypto`, not
+`crypto_lib`, so the path dependency is bound with `package = "crypto"`;
+(ii) `QArm` was unimported; (iii) `QIcParams` derives no `Default`, so the T6
+arm now builds the explicit `QArm::Full` literal the `smith_isogeny` tests use
+(`nb = ceil(3·√p)`, `max_lines = 2^22`, `verify_relations = true`);
+(iv) `HomReport`'s `(pass, total)` tuple fields are emitted as explicit arrays.
+`SmithIso::image`/`random_class` take `smith_prop24::SplitMix64` (confirmed at
+`smith_isogeny.rs:48`); `tf.c.eq(a, b)` resolves to `impl PlaneQuartic`
+(`plane_quartic_pic.rs:1479`); `SmithIso` fields `order`/`pts`/`tf` and
+`Planted` fields `g_h`/`t_h`/`t`/`r` are public. The native build+run is
+dispatched to a fresh disk-capable container; it is a toy correctness check
+(gate PASS/REJECT on synthetic genus-3 curves), kept local, with no benchmark
+or speed claim, and stays `[pcc:unverified]` until the run lands.
 
 ## 4. What round 2 establishes and what stays open
 
