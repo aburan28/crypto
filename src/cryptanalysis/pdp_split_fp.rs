@@ -1958,6 +1958,54 @@ mod tests {
     }
 
     #[test]
+    fn m4_membership_arm_cost_per_relation() {
+        // The question left open by the sliced m = 4 panel: with a real
+        // factor-base membership ideal, what does the finest split cost per
+        // recovered relation, against the unsplit reference?  Auxiliaries stay
+        // free over F_p, which is the standard formulation and the reason the
+        // degree advantage is expensive.
+        use crate::cryptanalysis::dreg_forecast::semi_regular_degree_field;
+        let p = 1009u64;
+        let c = curve(p);
+        let mut rng = SplitMix64(0xF4B1);
+        let mut fb: Vec<u64> = Vec::new();
+        while fb.len() < 8 {
+            let x = rng.below(p);
+            if !c.lifts(x).is_empty() && !fb.contains(&x) {
+                fb.push(x);
+            }
+        }
+        let x_r = fb[0];
+        for plan in [vec![4usize], vec![3, 1], vec![2, 2], vec![2, 1, 1]] {
+            let sys = build_split_system_with_membership(&plan, c.a, c.b, p, x_r, &fb)
+                .expect("membership system builds");
+            let degrees = equation_degrees(&sys);
+            let predicted = semi_regular_degree_field(sys.n_vars, &degrees);
+            let arm = measure_arm(&sys, &c, x_r, 16);
+            let per_relation = if arm.verified_decompositions == 0 {
+                f64::NAN
+            } else {
+                arm.field_ops as f64 / arm.verified_decompositions as f64
+            };
+            println!(
+                "plan {:<8} vars {} degrees {:?} predicted_dreg {:?} | sd_max {:>2} sd {:>2} ops {:>12} cols {:>6} verified {:>3} truncated {} capped {} | ops per relation {}",
+                plan_label(&plan),
+                sys.n_vars,
+                degrees,
+                predicted,
+                arm.solving_degree_max,
+                arm.solving_degree,
+                arm.field_ops,
+                arm.max_cols_to_solution,
+                arm.verified_decompositions,
+                arm.pairs_above_bound > 0,
+                arm.extraction_capped,
+                per_relation
+            );
+        }
+    }
+
+    #[test]
     fn m3_panel_reports_truncation_at_a_higher_bound() {
         // The first panel used max_degree 12, which is exactly the unsplit
         // arm's reported solving degree, so that arm may be censored at the

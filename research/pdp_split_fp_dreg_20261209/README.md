@@ -302,6 +302,31 @@ The Edwards model needs a rational point of order 4, so it does not exist on a
 prime-order curve; this arm is a support and correctness result, not a
 prime-field decomposition improvement.
 
+## 3i. Cost per relation at `m = 4`, membership arm
+
+The finest split is the best encoding on the degree measures, and the same run
+shows what that costs. `p = 1009`, `|FB| = 8`, one instance, `max_degree = 16`:
+
+| plan | predicted `d_reg` | `sd_max` | `field_ops` | verified | ops per relation | truncated / capped |
+|---|---:|---:|---:|---:|---:|---|
+| `[3,1]` | 22 | 16 | 7 380 015 | 108 | **68 333** | truncated |
+| `[2,2]` | 22 | 16 | 1 298 837 039 | 42 | 30 924 691 | capped |
+| **`[2,1,1]`** | **19** | **13** | 3 807 961 188 | 15 | 253 864 079 | capped |
+
+**`[2,1,1]` is the best splitting technique this study found on the degree
+measures:** the lowest predicted degree of regularity (19 against 22) and the
+lowest measured solving degree (13), consistent with the sliced panel where it
+reached 7 and with the analytic table where it gave 27 against 38 at
+`|FB| = 12`.
+
+**It is also the most expensive encoding per relation**, and both of these
+belong on the record. Its per-relation cost is about 2.5 M operations against
+68 333 for `[3,1]` — roughly 37× worse on this instance — because it carries
+two auxiliary abscissae free over `F_p`. Two arms report `extraction_capped`,
+so their verified counts are lower bounds, not totals, and the per-relation
+figures inherit that limitation. The unsplit `[4]` arm did not produce a
+measurable row here either.
+
 ## 4. What this does and does not establish
 
 - Establishes, at toy size and with gates: point splitting lowers the F4
