@@ -123,6 +123,29 @@ v1's arithmetic implies ~1.2 µs/target of walk+guard+matrix overhead.
 Speeding the 256-lane walk is the next relation-phase lever after the
 isolated A/B settles.
 
+## Formal isolated A/B (2026-12-10, uncontended)
+
+`tools/isolated_bench.py run --cpus 2-11,34-43 --max-other-cpu 4
+--settle 5`, host load 3.0 at start, `contended: false`
+(`results/isolated2-conditions.jsonl`), 5 interleaved ABAB rounds × 5
+repeats, seed 20261126, final code (balanced-chunk table builder +
+parallel bloom gather):
+
+| arm | full method | prepare | relations | LA | verified | recovered |
+|---|---|---|---|---|---|---|
+| v1 (batch-8, serial) | 43.03 ms | 12.02 ms | 26.81 ms | 3.30 ms | yes | 20261127 |
+| v2 (batch-256, 8 thr) | 22.98 ms | 10.44 ms | 8.36 ms | 3.45 ms | yes | 20261127 |
+
+**1.87x overall; relations 3.21x; prepare 1.15x.** Per-round ratios
+1.78–1.92 (median 1.89). The earlier quiet-window run of the pre-parallel-
+bloom code (`results/isolated/`) gave 1.75x with prepare 1.14x; the
+parallel bloom gather (part-range iteration via
+`PairTable::for_each_folded_key_in_parts`, private per-worker filters,
+order-free OR) moved prepare to 1.15x in-pipeline and the full method from
+24.59 to 22.98 ms. Both arms recover and verify scalar 20261127 on every
+run. Charged `S` per target unchanged; the trial stream differs (256 vs 8
+walk lanes) as documented.
+
 ## Decisions made
 
 - Keep v1 byte-for-byte; v2 is a new versioned identity (the repo's identity

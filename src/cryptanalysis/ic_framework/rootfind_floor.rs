@@ -591,22 +591,21 @@ impl DecompositionOracle<PrimeCurve> for RootfindFloorOracle<'_> {
             } else {
                 None
             };
-            if self.batch_v2 && self.threads > 1 {
-                // v2: gather the folded abscissae once, fill private
-                // filters on the workers in parallel and OR them — bit
-                // insertion is order-free, so the union is exactly the
-                // serial filter's, key for key.
-                let mut keys: Vec<u64> = Vec::with_capacity(n);
-                table.for_each_folded_key(|folded| keys.push(folded.wrapping_sub(1)));
-                let keys_slice: &[u64] = &keys;
-                let t = self.threads.min(keys_slice.len().max(1));
-                let chunk = keys_slice.len().div_ceil(t);
+            if self.batch_v2 && self.threads > 1 && table.folded_key_part_count() > 0 {
+                // v2: each worker gathers the folded abscissae of its own
+                // part range straight into a private filter and the filters
+                // are ORed — bit insertion is order-free, so the union is
+                // exactly the serial filter's, key for key.
+                let nparts = table.folded_key_part_count();
+                let t = self.threads.min(nparts.max(1));
+                let span = nparts.div_ceil(t);
+                let table_ref = &table;
                 let mut partials: Vec<Option<(WordBloom, Option<WordBloom>)>> =
                     (0..t).map(|_| None).collect();
                 std::thread::scope(|scope| {
                     for (w, slot) in partials.iter_mut().enumerate() {
-                        let from = w * chunk;
-                        let to = (from + chunk).min(keys_slice.len());
+                        let from = (w * span).min(nparts);
+                        let to = ((w + 1) * span).min(nparts);
                         if from >= to {
                             continue;
                         }
@@ -617,12 +616,13 @@ impl DecompositionOracle<PrimeCurve> for RootfindFloorOracle<'_> {
                             } else {
                                 None
                             };
-                            for &k in &keys_slice[from..to] {
-                                b.insert(f.to_mont(k));
+                            table_ref.for_each_folded_key_in_parts(from, to, |folded| {
+                                let x_aff = folded.wrapping_sub(1);
+                                b.insert(f.to_mont(x_aff));
                                 if let Some(c) = cb.as_mut() {
-                                    c.insert(k);
+                                    c.insert(x_aff);
                                 }
-                            }
+                            });
                             *slot = Some((b, cb));
                         });
                     }

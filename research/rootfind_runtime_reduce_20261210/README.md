@@ -65,23 +65,29 @@ walk lanes draw different residuals than 8 — the same class of change the
 opt-in"). Trial counts therefore differ between arms; recovered scalars are
 identical and verified.
 
-## Measurements so far (shared host, L0, [pcc:unverified])
+## Measurements (shared host; formal run uncontended)
 
-Host: AMD Ryzen Threadripper PRO 9975WX (Zen 5, AVX-512 + IFMA), 64
-logical cores, shared with other sessions (load 40–70 during the runs
-below; medians of 3 interleaved ABAB rounds, 5 repeats each,
-`taskset -c 2-11`, seed 20261126):
+Formal isolated A/B (`tools/isolated_bench.py run --cpus 2-11,34-43
+--max-other-cpu 4 --settle 5`; host load 3.0 at start; `contended: false`
+in `results/isolated2-conditions.jsonl`), 5 interleaved ABAB rounds × 5
+repeats, seed 20261126, final code (`results/isolated2/`):
 
-| arm | full method | prepare | relations | trials | verified | recovered |
+| arm | full method | prepare | relations | LA | verified | recovered |
 |---|---|---|---|---|---|---|
-| v1 (batch-8, serial) | 38.4–38.6 ms | 11.4–12.2 ms | 24.3–24.5 ms | 4120 | yes | 20261127 |
-| v2 (batch-256, 8 thr) | 18.5–21.2 ms | 8.4–10.4 ms | 8.1–10.4 ms | 3840 | yes | 20261127 |
+| v1 (batch-8, serial) | 43.03 ms | 12.02 ms | 26.81 ms | 3.30 ms | yes | 20261127 |
+| v2 (batch-256, 8 thr) | 22.98 ms | 10.44 ms | 8.36 ms | 3.45 ms | yes | 20261127 |
 
-≈ 2.0x overall on this host before the balanced-chunk table builder and the
-parallel bloom build landed; both arms recover and independently verify the
-same planted scalar. The earlier `THREADS_LEVER4.md` verdict (bandwidth-
-bound, 1.5–1.9x at 4 threads) was measured on a 4-vCPU Xeon VM; on this
-host the lanes path scales to ~6.3x at 8 threads over 2048 targets
+**1.87x overall; relations 3.21x; prepare 1.15x.** Per-round ratios
+1.78–1.92 (median 1.89). Pinned contended runs of the same code give
+1.14–1.67x depending on host load (the threaded arm degrades more as the
+host fills); the pre-parallel-bloom code measured 1.75x in its own quiet
+window (`results/isolated/`). Every run of both arms recovered and
+independently verified scalar 20261127. All numbers `[pcc:unverified]`
+until an independent replay.
+
+The 2026-11-22 `THREADS_LEVER4.md` verdict (bandwidth-bound, 1.5–1.9x at 4
+threads) was measured on a 4-vCPU Xeon VM; on this host the lanes path
+scales to ~6.3x at 8 threads over 2048 targets
 (`examples/rootfind_runtime_probe.rs`), because the tables stay L3-resident.
 
 ## Correctness gates

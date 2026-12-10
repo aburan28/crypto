@@ -10888,6 +10888,35 @@ impl PairTable {
         Some((i as usize, j as usize))
     }
 
+    /// Number of cache-blocked parts the folded keys are spread over
+    /// (0 for the plain, packed and line layouts): the slice width a
+    /// [`Self::for_each_folded_key_in_parts`] gather can be split into.
+    pub fn folded_key_part_count(&self) -> usize {
+        self.parts.len()
+    }
+
+    /// [`Self::for_each_folded_key`] over the cache-blocked parts in
+    /// `[part_from, part_to)` only — the slice a prepare worker fills its
+    /// private filter from, so the gather itself runs in parallel.  The
+    /// plain (non-parted) layouts visit everything regardless of the range,
+    /// which the caller must not then slice.
+    pub fn for_each_folded_key_in_parts(
+        &self,
+        part_from: usize,
+        part_to: usize,
+        mut f: impl FnMut(u64),
+    ) {
+        if self.parts.is_empty() {
+            self.for_each_folded_key(f);
+            return;
+        }
+        for part in self.parts[part_from..part_to].iter() {
+            for &k in part.keys() {
+                f(k);
+            }
+        }
+    }
+
     /// Visit every folded abscissa key the table stores (for Bloom / fuse
     /// filters in front of [`Self::lookup_folded`]).
     pub fn for_each_folded_key(&self, mut f: impl FnMut(u64)) {

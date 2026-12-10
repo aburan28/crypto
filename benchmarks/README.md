@@ -16,6 +16,19 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
+Prime-field rootfinder v1-vs-v2 isolated paired A/B (diagnostic, outside
+admitted performance results): [frozen p31 control, 2026-12-10](20261210-rootfind-v1-v2-p31-isolated/README.md).
+The formal run of the same two arms as the pinned entry above, under
+`tools/isolated_bench.py` (cpus 2-11,34-43, other-CPU ≤ 4, host load 2.7,
+`contended: false`): full-method wall medians v1 37.92 ms vs v2 21.89 ms →
+**1.73x**; relations 23.06 → 7.79 ms (2.96x); prepare 11.10 → 10.00 ms.
+Both arms recover and verify scalar 20261127; charged `S` per target
+unchanged; the trial stream differs (256 vs 8 walk lanes), as documented
+for the identity. A second quiet window of the same code measured 1.87x
+(`research/rootfind_runtime_reduce_20261210/results/isolated2/`).
+[chart](20261210-rootfind-v1-v2-p31-isolated/chart.svg) ·
+[study](../research/rootfind_runtime_reduce_20261210/). `[pcc:unverified]`
+
 Prime-field rootfinder v1-vs-v2 pinned contended A/B (diagnostic, outside
 admitted performance results): [frozen p31 control, 2026-12-10](20261210-rootfind-v1-v2-p31/README.md).
 The custom prime-field rootfinder's production pipeline (p = 2^31−1,
