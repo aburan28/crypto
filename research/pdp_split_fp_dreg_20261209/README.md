@@ -247,6 +247,33 @@ study was asked to try.
   31.6 M operations) despite the lower degree — the auxiliary's freedom over
   `F_p` again.
 
+## 3g. First fall from the sparse solver's leading monomials
+
+The dense Macaulay profile is censored at degree 5 in the tower cells. Reading
+the degree-`d` Hilbert function off the leading monomials the sparse solver
+produced reaches degree 12 at 12–13 variables (1 352 078 monomials), which is
+the measurement that can actually test the first fall against the predicted
+degree of regularity.
+
+Tower cells, `p = 1009`, `t = 3`, `|V| = 8`, `max_degree = 12`:
+
+| plan | vars | predicted `d_reg` | structured first fall | structured extinction | null first fall | null extinction |
+|---|---:|---:|---:|---:|---:|---:|
+| `[3]` unsplit | 12 | 10 | 1 | 3 | — | — |
+| `[2,1]` split | 13 | 8 | 1 | 3 | 0 | 1 |
+
+- **The tower systems are far from semi-regular.** The measured Hilbert
+  function collapses to zero by degree 3 (structured) and by degree 1 (null),
+  while the semi-regular prediction is still in the hundreds at those degrees.
+  The prediction is the wrong baseline for these supports: the tower equations
+  are sparse and chained, so the generic-system assumption does not hold.
+- **The null collapses earlier than the structured system**, so there is no
+  structural advantage in this measure either.
+- **`first_fall ≠ extinction` in every cell** (1 against 3 structured, 0
+  against 1 for the null), so the criterion "degree of regularity equals first
+  fall degree" is not satisfied here — and it is now measured at the degrees
+  that matter rather than censored.
+
 ## 4. What this does and does not establish
 
 - Establishes, at toy size and with gates: point splitting lowers the F4

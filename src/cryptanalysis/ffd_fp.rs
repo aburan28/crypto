@@ -186,6 +186,72 @@ pub struct ProfileRow {
     pub below_prediction: bool,
 }
 
+/// The leading monomials of a basis, in the order the basis is stored.
+pub fn leading_monomials(basis: &[Poly]) -> Vec<Vec<u32>> {
+    basis
+        .iter()
+        .filter(|f| !f.is_empty())
+        .map(|f| f[0].0.clone())
+        .collect()
+}
+
+/// Monomials of total degree exactly `d` in `n` variables that no monomial of
+/// `lms` divides: the degree-`d` Hilbert function of the leading ideal.
+pub fn uncovered_in_degree(lms: &[Vec<u32>], n: usize, d: u32) -> usize {
+    monomials_of_degree(n, d)
+        .into_iter()
+        .filter(|m| !lms.iter().any(|lm| lm.iter().zip(m).all(|(a, b)| a <= b)))
+        .count()
+}
+
+/// The first fall degree read off the leading monomials a sparse solver
+/// produced, instead of from dense Macaulay ranks.
+///
+/// This is the measurement the dense routine cannot reach: at 12–13 variables
+/// the Macaulay matrix at the predicted degree of regularity has of the order
+/// of 10⁵–10⁶ columns, while counting uncovered monomials from the computed
+/// leading monomials is a monomial enumeration.  The leading monomials are
+/// those of the computed basis, so a run truncated by `max_degree` gives the
+/// staircase of a subideal and the result is reported as censored when no
+/// fall appears.
+pub fn first_fall_from_leading_monomials(
+    lms: &[Vec<u32>],
+    generator_degrees: &[u32],
+    n: usize,
+    max_degree: u32,
+) -> FallProfile {
+    let predicted = semiregular_prediction(generator_degrees, n, max_degree);
+    let mut rows = Vec::new();
+    let mut first_fall = None;
+    let mut extinction = None;
+    for d in 0..=max_degree {
+        let cols = monomials_of_degree(n, d).len();
+        let hilbert = uncovered_in_degree(lms, n, d);
+        let pred = predicted.get(d as usize).copied().unwrap_or(0);
+        let below = hilbert < pred;
+        if below && first_fall.is_none() {
+            first_fall = Some(d);
+        }
+        if d > 0 && hilbert == 0 && extinction.is_none() {
+            extinction = Some(d);
+        }
+        rows.push(ProfileRow {
+            degree: d,
+            monomials: cols,
+            rank: cols.saturating_sub(hilbert),
+            hilbert,
+            predicted: pred,
+            below_prediction: below,
+        });
+    }
+    FallProfile {
+        censored: first_fall.is_none(),
+        first_fall,
+        extinction,
+        rows,
+    }
+}
+
 /// The measured profile and its verdict.
 #[derive(Clone, Debug)]
 pub struct FallProfile {

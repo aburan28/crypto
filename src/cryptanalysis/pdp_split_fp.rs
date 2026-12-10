@@ -1686,6 +1686,89 @@ mod tests {
     }
 
     #[test]
+    fn tower_first_fall_from_the_sparse_solvers_leading_monomials() {
+        // The dense Macaulay profile is censored at degree 5 in the tower
+        // cells.  Reading the Hilbert function off the leading monomials the
+        // sparse solver produced reaches the degrees that matter, so this is
+        // the measurement that can actually test first fall against the
+        // predicted degree of regularity.
+        use crate::cryptanalysis::f4_fp::{f4, F4Options};
+        use crate::cryptanalysis::ffd_fp::{
+            first_fall_from_leading_monomials, leading_monomials, null_control,
+        };
+        use crate::cryptanalysis::groebner_f4::Ordering as Ord;
+        use crate::cryptanalysis::dreg_forecast::semi_regular_degree_field;
+        let p = 1009u64;
+        let c = curve(p);
+        let t = 3usize;
+        let mut zeta = 1u64;
+        for base in 2..p {
+            let cand = pow_mod(base, (p - 1) / (1 << t), p);
+            if pow_mod(cand, 1 << (t - 1), p) != 1 && cand != 1 {
+                zeta = cand;
+                break;
+            }
+        }
+        let g = 7u64;
+        let mut v: Vec<u64> = Vec::new();
+        let mut cur = 1u64;
+        for _ in 0..(1 << t) {
+            v.push((g * cur) % p);
+            cur = (cur * zeta) % p;
+        }
+        v.sort();
+        v.dedup();
+        let mut pts = Vec::new();
+        for x in &v {
+            if let Some(pt) = c.lifts(*x).first().copied() {
+                pts.push(pt);
+            }
+        }
+        let target = c.add(c.add(pts[0], pts[1]), pts[2]);
+        let Point::Affine(x_r, _) = target else {
+            panic!("planted target is the identity");
+        };
+        for plan in [vec![3usize], vec![2, 1]] {
+            let sys = build_split_system_with_tower_membership(&plan, c.a, c.b, p, x_r, g, t)
+                .expect("tower system builds");
+            let degrees = equation_degrees(&sys);
+            let predicted = semi_regular_degree_field(sys.n_vars, &degrees);
+            let eqs = sys.equations();
+            let null = null_control(&eqs, p, 0x5151);
+
+            let mut opts = F4Options::new(Ord::Grevlex, 12);
+            opts.capture_run_log = false;
+            let rep = f4(&eqs, sys.n_vars, p, &opts);
+            let lms = leading_monomials(&rep.basis);
+            let profile = first_fall_from_leading_monomials(&lms, &degrees, sys.n_vars, 12);
+
+            let null_rep = f4(&null, sys.n_vars, p, &opts);
+            let null_lms = leading_monomials(&null_rep.basis);
+            let null_profile =
+                first_fall_from_leading_monomials(&null_lms, &degrees, sys.n_vars, 12);
+
+            println!(
+                "plan {:<6} vars {} basis {} predicted_dreg {:?} | structured first_fall {:?} extinction {:?} censored {} | null first_fall {:?} extinction {:?}",
+                plan_label(&plan),
+                sys.n_vars,
+                rep.basis.len(),
+                predicted,
+                profile.first_fall,
+                profile.extinction,
+                profile.censored,
+                null_profile.first_fall,
+                null_profile.extinction
+            );
+            for row in &profile.rows {
+                println!(
+                    "     D {:>2} monos {:>7} hf {:>7} pred {:>7} below {}",
+                    row.degree, row.monomials, row.hilbert, row.predicted, row.below_prediction
+                );
+            }
+        }
+    }
+
+    #[test]
     fn m3_panel_reports_truncation_at_a_higher_bound() {
         // The first panel used max_degree 12, which is exactly the unsplit
         // arm's reported solving degree, so that arm may be censored at the
