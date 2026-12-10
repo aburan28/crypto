@@ -1084,3 +1084,246 @@ field sieve constant: the transfer overtakes `1.3*sqrt(r)` at `log2 p ≈ 126.4`
 (cofactor 1) and `131.8` at this panel's cofactor 8, and at `p = 2^256` it
 costs about `2^86.8` against `2^126.9`. This family is therefore in the
 standard pairing-transfer easy class from roughly 132-bit `p` upward. [pcc:unverified]
+
+### Block evaluation of the weighted marking
+
+Let V(X)=∏_(j=0)^(r−1) x(X+[j]G)^j. The normalized weighted
+character for target Q is (V(A+Q)/V(A))^((p²+1)/r). The two
+unnormalized evaluations retain the earlier divisor obstruction.
+A blocked computation reduces their evaluation cost.
+
+Choose width b and write j=qb+i with 0≤i<b. Define
+
+```text
+U(Z)   = ∏_(0≤i<b) x(Z+[i]G)
+U_t(Z) = ∏_(0≤i<b and bit t of i is set) x(Z+[i]G).
+```
+
+At Z=X+[qb]G a full block contributes
+U(Z)^(qb) ∏_t U_t(Z)^(2^t). Compute the final partial block
+directly. All products stored in setup are unweighted and have
+degree O(b). This is the baby-step and giant-step polynomial
+product approach used for faster Vélu evaluation, with separate
+products for the binary digits of the marking exponents.
+[Fast Vélu evaluation](https://eprint.iacr.org/2020/341)
+
+For P=(u,v), the addition formula gives the numerator of x(Z+P),
+over denominator (x−u)², as
+
+```text
+(x+u)(xu+a₄) + 2a₂xu − 2yv.
+```
+
+Here x,y are the coordinates of Z on y²=x³+a₂x²+a₄x. The i=0
+factor is x. A product tree builds each numerator as a pair
+of polynomials in x representing N₀(x)+yN₁(x), using the cubic
+equation to reduce y². The denominator stays a square of a
+polynomial in x. Active X is of degree four and translations
+by rational subgroup points preserve this property. The
+denominators are therefore nonzero. So are the marking values,
+because the sole zero of x is rational.
+
+At the g=floor(r/b) giant points, the polynomial remainder tree
+evaluates all numerator and denominator polynomials. Its leaves
+are the degree-four products over Frobenius conjugates of the
+giant x-coordinates. These products lie in F_p[x] even when
+some conjugates repeat; each corresponding x-coordinate is a
+root. Each polynomial evaluation uses fast monic division by
+reversal and power-series inversion. The setup requires
+O(log b) balanced products of degree O(b) and the query requires
+O(log b) multipoint evaluations of degree O(b) at g degree-four
+inputs. With fast polynomial multiplication these are
+soft-O(b) setup and soft-O(b+g) work per evaluation, including
+the direct tail and exponentiations. Taking b=ceil(√r) gives
+soft-O(√r) work for the weighted character evaluation. This
+bound is for the evaluator, before finite-field scalar recovery.
+
+The generator law follows from cycling the weighted product.
+V(X+G)/V(X)=x(X)^r/∏_j x(X+[j]G), and x(X)^(p²+1)=t on the
+active orbit. After raising to (p²+1)/r the ratio is independent
+of the starting point on that orbit and belongs to μ_r.
+
+The replay compares 42 exact values on fourteen toy fibers,
+with shifts 0, 1 and floor(r/2). The generator multiplier is
+nonidentity on all fourteen sampled calibrations and satisfies
+the shift law. The direct baseline uses a suffix product,
+which evaluates all powers with two multiplications per
+nonzero index aside from the group walk. Across the 42 queries
+it used 31,572 group additions and 2,937,780 extension-field
+multiplications. The blocked path used 1,029 group additions
+and 284,676 extension multiplications in queries, with 258
+and 21,880 in reusable setup. It also used 177,708 packed
+integer products in queries and 4,962 in setup. These units
+are reported separately. The derivation bounds the evaluator
+at soft-O(√r), and the replay checks exactness. The existing
+pairing-transfer fixture is the scalar-recovery reference for
+this embedding-degree-four family.
+
+### Support of shifted marking characters
+
+Fix one active A and a prime-order subgroup H=⟨G⟩. Choose a
+generator ζ of μ_r for describing labels. Write a_j in F_r
+for the exponent of the reduced mark
+(x(A+[j]G)/x(A))^((p²+1)/r) in this generator. A product of
+shifted marks with fixed exponents e_j gives, up to a known
+constant, the label b_k=∑_j e_j a_(k+j) at target [k]G.
+
+In the group algebra R=F_r[τ]/(τ−1)^r, put
+A(τ)=∑_j a_j τ^j and B(τ)=∑_k b_k τ^k. Then
+B=A·∑_j e_j τ^(-j). The constant sequence is represented
+by (τ−1)^(r−1), and the index sequence by
+−τ(τ−1)^(r−2). A nonconstant affine output therefore has
+valuation exactly r−2 at τ=1. If v is the valuation of
+A, the exponent polynomial must have valuation r−2−v.
+When v≥r−1, a nonconstant affine output is impossible.
+
+A polynomial with m nonzero coefficients at distinct
+indices modulo r has valuation at most m−1. Otherwise
+its first m Hasse derivatives at 1 would vanish. The
+coefficient matrix is invertible by the Vandermonde
+determinant, since the polynomials binom(j,i) for
+0≤i<m give a basis in j of degrees below m. Hence the
+minimum number of nonzero exponents for a nonconstant
+target character is exactly r−1−v when v≤r−2. The exponent
+polynomial (τ−1)^(r−2−v) attains the bound. In particular,
+a nonidentity generator multiplier in the full weighted
+construction is equivalent to v=0. In that case every
+exponent vector giving a nonconstant character is itself
+affine and uses r−1 marks.
+
+There is also a geometric bound on every correlation,
+including correlation with the trivial character. Set
+d=p²+1 and let u be the normalized rational product in P
+before raising to d/r. Coefficient conjugation by π²
+inverts u, so it defines a map to the norm-one torus
+obtained by restriction of scalars from F_(p²) to F_p.
+Write u₀ and u₁ for its first two split coordinates over
+the algebraic closure. In these coordinates Frobenius
+sends (a,b) to (b^(−p),a^p). The Lang equation with value
+(u₀,u₁) has a^d=u₁^p/u₀ after eliminating b. Its order-r
+quotient is the Kummer cover z^r=u₁^p/u₀. The character
+of order r on the torus gives the trace of the corresponding
+rank-one sheaf, up to the choice of generator.
+
+For a shifted mark with exponent nonzero modulo r, the
+divisor of u₁^p/u₀ has coefficients ±2e_j and ±2pe_j
+in the four translated orbits based at −A, T−A, −πA,
+and T−πA. These orbits are disjoint. In fact
+δ=A−πA satisfies πδ=−δ−T. If δ were in H+⟨T⟩,
+it would be rational and [2]δ=T, which is impossible
+in H+⟨T⟩. Together with T outside H this accounts for
+all possible intersections. There are exactly 4m
+geometric branch points when m exponents are nonzero
+modulo r. The listed points are nonrational.
+
+Twisting by a character of E(F_p) uses an unramified
+rank-one sheaf from the Lang isogeny of E. The twist
+retains its 4m tame branch points and stays geometrically
+nontrivial. On the punctured genus-one curve, the
+Grothendieck–Ogg–Shafarevich formula gives dimension 4m
+for compactly supported first cohomology. Deligne's
+weight bound gives a trace-sum bound of 4m√p.
+Restricting the sum to H averages the same bound over
+the characters of E(F_p)/H after extending the given
+character of H to E(F_p). Thus for every character ψ of H,
+
+```text
+|∑_(P∈H) χ(u(P)) ψ(P)^−1| ≤ 4m√p.
+```
+
+An exact target character up to a constant has correlation
+r with one ψ. Thus it needs m≥r/(4√p), which is Ω(√r) at
+bounded cofactor. This is a support bound for fixed shifted
+products. The block evaluator can still use fewer operations
+than evaluating every term individually.
+[Deligne, La conjecture de Weil II](https://doi.org/10.1007/BF02684780)
+
+The same geometric estimate applies to several fixed active
+calibrations. Absorb every rational shift into its calibration
+point. Since π²A=A+T, each such point has a four-point
+Frobenius orbit. On rational inputs the marks of conjugate
+calibrations are successive p-th powers. Fold the four
+exponents into e₀+pe₁−e₂−pe₃ modulo r. A surviving orbit
+contributes its four branch points, and distinct orbits give
+disjoint point sets. The estimate then uses the number of
+surviving orbits in place of m. A product with every orbit
+canceled is the constant identity.
+
+The native replay checks 112 sparse products across 28
+calibrations on the fourteen cofactor fibers. Exact branch
+support is 4m throughout, and the numerical correlations
+with every subgroup character are below the bound. For
+32 products the bound is strictly below r. None of the
+112 gives an exact character. In 27 calibrations v=0,
+and the minimum requires r−1 marks. The remaining
+calibration at p=157 has v=1. There the usual index
+weights give a constant, while the 15-term minimal
+product gives a nonconstant character. All 28 minimum
+controls match the formula. The replay enumerates the
+finite-field log labels for grading and checks the Frobenius
+label equality at all 21,076 orbit inputs.
+
+### Low-ramification norm-one readouts
+
+Let u be any fixed rational map from the target curve to
+the same norm-one torus. Suppose u is defined throughout
+the rational subgroup H. As above, let v=u₁^p/u₀ and let s
+count the geometric points at which the Kummer cover z^r=v
+ramifies. If s>0, extend the rank-one sheaf across every
+unramified point before applying the character-sum argument.
+Twists by characters of the rational curve group have the
+same ramification. The bound on each correlation on H is
+s√p, so an exact target character requires s≥r/√p in this case.
+
+The same argument bounds partial agreement. For any fixed
+phase in μ_r and any character of H, expand the agreement
+indicator into the r powers of their label ratio. The
+zeroth power contributes one point after division by r.
+Each nonzero power has the same s branch points, since r
+is prime. Hence there are at most 1+(1−1/r)s√p agreements
+with a given affine character. At bounded cofactor,
+agreement on a constant fraction of H therefore needs
+Ω(√r) branch points in the ramified case.
+
+When s=0, write div(v)=rD over K=F_(p⁴). The degree-zero
+divisor D is rational over K. Its class Z in E(K) is killed
+by r. The difference D−[Z]+[O] is a principal K-rational
+divisor, so v is a constant times a Miller function f_(r,Z)
+times an r-th power over K. For any rational offset R for
+which both evaluations are defined and nonzero, reduction
+on the divisor [R+Q]−[R] therefore gives
+
+```text
+(v(R+Q)/v(R))^((p⁴−1)/r) = Tate_K(Z,Q).
+```
+
+Here Q is rational and the second pairing argument is the
+class of that degree-zero divisor. At a rational point,
+u₁=u₀^p and u₀^(p²)=u₀^(-1), so v=u₀^(-2). If
+χ(u)=u₀^((p²+1)/r), then
+
+```text
+(χ(u(R+Q))/χ(u(R)))^4 = Tate_K(Z,Q).
+```
+
+The factor four follows from −2(p²−1)≡4 modulo r, since
+p²≡−1 modulo r. Four is invertible modulo r. The rational
+Frobenius component of Z pairs trivially with rational Q,
+by choosing a rational degree-zero evaluation divisor.
+Only the complementary component can contribute to the
+normalized value. This identifies the value of an unramified
+readout. Computing its class from a description of u may
+require separate work.
+
+For a control, start with the Miller function f_(r,B) and
+form u from its π² coefficient conjugate divided by itself.
+Then the class from the Kummer formula is
+p(π³B−πB)−(π²B−B). It is O when B is rational and [4]B when
+B is on the complementary p-eigenspace. The native companion
+to the existing transfer fixture checks both cases on all 72
+synthetic fibers. It uses offsets T and T+G, and moves each
+by the same nonzero target. All 288 normalized label ratios
+match the Tate comparison. The complementary arm has
+nonidentity values on every fiber, and the rational arm has
+the identity. The replay checks equality of the readouts
+without solving for the target scalar.

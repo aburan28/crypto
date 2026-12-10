@@ -32,6 +32,7 @@
 #include <iostream>
 #include <map>
 #include <random>
+#include <string_view>
 #include <vector>
 
 // ---------------------------------------------------------------- F_p side
@@ -226,7 +227,59 @@ struct Arm {
     }
 };
 
-int main() {
+static void torus_control(const Curve& curve, const Point& G, const Point& B,
+                          const Point& target, int r) {
+    const Field& f = curve.f;
+    const Point O, T{f.of(0),f.of(0),false};
+    const std::array<Point,2> sources{G,B};
+    const std::array<Point,2> offsets{T,curve.add(T,G)};
+    const U d = U(f.p)*f.p+1;
+    const U reduction = (f.q-1)/r;
+    for (std::size_t arm = 0; arm < sources.size(); ++arm) {
+        std::array<Point,4> conjugates{sources[arm]};
+        for (std::size_t i = 1; i < conjugates.size(); ++i)
+            conjugates[i] = curve.fr(conjugates[i-1]);
+        const Point difference = curve.add(conjugates[3],curve.neg(conjugates[1]));
+        const Point negative_norm = curve.add(conjugates[0],curve.neg(conjugates[2]));
+        const Point divisor_class = curve.add(curve.mul(difference,f.p%r),negative_norm);
+        assert(divisor_class == (arm == 0 ? O : curve.mul(B,4)));
+        const F comparison = tate(curve,divisor_class,target,r);
+        assert((comparison == f.of(1)) == (arm == 0));
+
+        auto readout = [&](const Point& at) {
+            std::array<F,4> values;
+            for (std::size_t i = 0; i < values.size(); ++i) {
+                values[i] = miller(curve,conjugates[i],r,at);
+                assert(values[i] != f.of(0));
+                if (i != 0) assert(values[i] == f.pow(values[i-1],f.p));
+            }
+            const F u0 = f.mul(values[2],f.inv(values[0]));
+            const F u1 = f.mul(values[3],f.inv(values[1]));
+            assert(f.pow(u0,d) == f.of(1));
+            const F v = f.mul(f.pow(u1,f.p),f.inv(u0));
+            assert(v == f.inv(f.pow(u0,2)));
+            const F label = f.pow(u0,d/r);
+            assert(label == f.pow(values[0],reduction));
+            const F reduced = f.pow(v,reduction);
+            assert(reduced == f.pow(label,4));
+            assert(reduced == tate(curve,divisor_class,at,r));
+            return label;
+        };
+        for (const Point& offset : offsets) {
+            const F origin = readout(offset);
+            const F shifted = readout(curve.add(offset,target));
+            const F ratio = f.mul(shifted,f.inv(origin));
+            assert(f.pow(ratio,4) == comparison);
+        }
+        std::cout << f.p << ' ' << curve.a4[0] << ' ' << r << ' ' << arm
+                  << ' ' << divisor_class.infinity << ' ' << 2;
+        for (int coordinate : comparison) std::cout << ' ' << coordinate;
+        std::cout << '\n';
+    }
+}
+
+int main(int argc, char** argv) {
+    const bool readout = argc == 2 && std::string_view(argv[1]) == "torus-control";
     std::mt19937_64 direct_rng(20261209), scalar_rng(20261210);
     U panel_transfer_mul = 0, panel_transfer_reduce = 0, panel_transfer_add = 0;
     U panel_base_mul = 0, panel_base_reduce = 0, panel_base_add = 0;
@@ -291,6 +344,11 @@ int main() {
         assert(E.mul(B, r) == O);
         assert(E.fr(B) == E.mul(B, p % r));
         assert(E.fr(E.fr(B)) == E.neg(B));
+
+        if (readout) {
+            torus_control(E,G,B,target,r);
+            continue;
+        }
 
         // 3. Transfer: prefer the one-Miller-loop Tate value, fall back to Weil.
         bool use_tate = false;
@@ -373,6 +431,7 @@ int main() {
         ++fibers;
     }
 
+    if (readout) return 0;
     std::cerr << fibers << " fibers, embedding degree 4 on all " << degrees_seen
               << "; Tate route " << tate_routes << ", Weil route " << weil_routes
               << "; auxiliary attempts " << auxiliary_attempts << '\n'
