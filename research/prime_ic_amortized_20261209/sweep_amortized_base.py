@@ -18,10 +18,10 @@ HERE = Path(__file__).resolve().parent
 RUNNER = HERE.parent / "prime_ic_parallel_20261209" / "runner"
 P = 17179869143
 SEEDS = list(range(742001, 742021))
-# N = A*B must stay <= 2048: the mirror table packs (i << 11) | j
-# (anchor64.rs lines 749/1048/1317); wider bases need a wider packing
-# (named next step, not done here).
-BASES = [(48, 32), (64, 32)]
+# Iteration 11: the generator's sharded builder carries a 32/32-bit
+# packing (shift parameter), lifting the N <= 2048 cap for build > 1; the
+# mirror path (build <= 1) stays 11-bit. Sweep spans both regimes.
+BASES = [(48, 32), (64, 32), (96, 32), (128, 32)]
 
 out = {}
 for A, B in BASES:
