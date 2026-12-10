@@ -15,11 +15,12 @@
 //!   FAKE-F   abstract D |-> D+K: emits no Pic(X) class             -> expect REJECT at T1
 //!   FAKE-F'' brute group-iso table: passes group gates, Theta(#J)  -> REJECT on cost (stub; §2)
 
+// Paths verified against src/cryptanalysis/{smith_isogeny,smith_prop24,
+// quartic_ladder}.rs on 2026-12-09: SmithIso uses smith_prop24::SplitMix64
+// (smith_isogeny.rs:48) and quartic_ladder::{QIcParams, QArm}.
 use crypto_lib::cryptanalysis::smith_isogeny::SmithIso;
-// These paths are as used by examples/smith_isogeny.rs and smith_isogeny.rs;
-// confirm on first compile.
 use crypto_lib::cryptanalysis::smith_prop24::SplitMix64;
-use crypto_lib::cryptanalysis::quartic_ladder::QIcParams;
+use crypto_lib::cryptanalysis::quartic_ladder::{QArm, QIcParams};
 use serde_json::json;
 
 const SEED: u64 = 20261209;
@@ -52,8 +53,12 @@ fn main() {
     // T2/T3/T5: additivity, kernel = rational 2-torsion in S, order annihilation.
     let hom = si.check_homomorphism(64, SEED);
     let t235 = hom.all_pass();
-    println!("{}", json!({"rec":"genuine.T2T3T5","additivity":hom.additivity,
-        "annihilated":hom.annihilated,"two_torsion":hom.two_torsion,
+    // HomReport's additivity/annihilated/two_torsion are (pass, total) tuples;
+    // emit them as explicit [pass, total] arrays.
+    println!("{}", json!({"rec":"genuine.T2T3T5",
+        "additivity":[hom.additivity.0, hom.additivity.1],
+        "annihilated":[hom.annihilated.0, hom.annihilated.1],
+        "two_torsion":[hom.two_torsion.0, hom.two_torsion.1],
         "nonzero_images":hom.nonzero_images,"pass":t235}));
 
     // T1 + T4' well-definedness: image(D) is a Pic(X) class, representation- and
@@ -71,7 +76,16 @@ fn main() {
     // on the quartic, re-certified on J_H.
     match si.planted(64, SEED) {
         Ok(pl) => {
-            let res = si.solve_public(&pl.g_h, &pl.t_h, SEED ^ 0x6, QIcParams::default());
+            // QIcParams has no Default; build the QArm::Full config the
+            // smith_isogeny tests use (q == p for the toy base field).
+            let params = QIcParams {
+                arm: QArm::Full,
+                nb: (3.0 * (p as f64).sqrt()).ceil() as usize,
+                seed: 5,
+                max_lines: 1 << 22,
+                verify_relations: true,
+            };
+            let res = si.solve_public(&pl.g_h, &pl.t_h, SEED ^ 0x6, params);
             let (scalar, ok) = match &res {
                 Ok(r) => (r.scalar, r.scalar == Some(pl.t)),
                 Err(_) => (None, false),
