@@ -405,13 +405,38 @@ pub fn build_split_system_with_membership(
     x_r: u64,
     fb: &[u64],
 ) -> Result<SplitSystemFp, String> {
+    build_split_system_with_auxiliary_membership(plan, a, b, p, x_r, fb, None)
+}
+
+/// As [`build_split_system_with_membership`], with an optional membership
+/// constraint on the auxiliary abscissae.
+///
+/// `aux_fb` is a **restriction, not an equivalent system**: a decomposition
+/// whose intermediate partial sum has an abscissa outside `aux_fb` is lost.
+/// The gate reports how many verified decompositions each variant returns, so
+/// the loss is measured rather than assumed.
+pub fn build_split_system_with_auxiliary_membership(
+    plan: &[usize],
+    a: u64,
+    b: u64,
+    p: u64,
+    x_r: u64,
+    fb: &[u64],
+    aux_fb: Option<&[u64]>,
+) -> Result<SplitSystemFp, String> {
     let base = build_split_system(plan, a, b, p, x_r, &[])?;
     let m = base.m;
     let n_vars = base.n_vars;
-    let mut slices = Vec::with_capacity(m);
+    let mut slices = Vec::with_capacity(n_vars);
     for i in 0..m {
         let f = membership_polynomial(fb, n_vars, i, p);
         slices.push(to_poly(&f, p, Ordering::Grevlex));
+    }
+    if let Some(aux) = aux_fb {
+        for k in m..n_vars {
+            let f = membership_polynomial(aux, n_vars, k, p);
+            slices.push(to_poly(&f, p, Ordering::Grevlex));
+        }
     }
     Ok(SplitSystemFp {
         plan: base.plan,
@@ -420,6 +445,105 @@ pub fn build_split_system_with_membership(
         links: base.links,
         slices,
     })
+}
+
+/// The Macaulay bound `Σ(d_i − 1) + 1` on the degree of regularity of a
+/// system of forms of the given degrees.
+///
+/// For the leading forms of a split or unsplit system this is the standard
+/// analytic handle on the degree of regularity: it depends only on the
+/// generator degrees, so it can be compared across encodings without solving
+/// anything.  It is an upper bound for a semi-regular system, not a
+/// measurement.
+pub fn macaulay_bound(degrees: &[u32]) -> u32 {
+    degrees.iter().map(|d| d.saturating_sub(1)).sum::<u32>() + 1
+}
+
+/// The total degree of every equation of a system, in order.
+pub fn equation_degrees(sys: &SplitSystemFp) -> Vec<u32> {
+    sys.equations()
+        .iter()
+        .map(|f| f.iter().map(|(e, _)| total_degree(e)).max().unwrap_or(0))
+        .collect()
+}
+
+/// A split decomposition system whose summand unknowns carry a **tower**
+/// membership description: `x_i = g·y_{i,0}` with `y_{i,j}² = y_{i,j+1}` and
+/// `y_{i,t−1}² = 1`, so every membership equation has degree at most 2.
+///
+/// This is the PKM / Kummer-tower factor base (`V = g·μ_{2^t}`).  It is the
+/// prime-field analogue of the low-degree field axioms that the fall-degree
+/// machinery needs: the set-theoretic membership polynomial has degree `|FB|`,
+/// while the tower description replaces it by quadratics.  The summand
+/// unknowns stay the first `m` variables, so the projection used by the gates
+/// is unchanged; the tower variables are appended after the auxiliaries.
+pub fn build_split_system_with_tower_membership(
+    plan: &[usize],
+    a: u64,
+    b: u64,
+    p: u64,
+    x_r: u64,
+    g: u64,
+    t: usize,
+) -> Result<SplitSystemFp, String> {
+    if t == 0 {
+        return Err("tower height must be positive".into());
+    }
+    let base = build_split_system(plan, a, b, p, x_r, &[])?;
+    let m = base.m;
+    let link_vars = base.n_vars;
+    let n_vars = link_vars + m * t;
+    let mut links: Vec<Poly> = Vec::with_capacity(base.links.len() + m * (t + 1));
+    // The links were built over `link_vars` variables; widen them.
+    for f in &base.links {
+        let terms: Vec<(Vec<u32>, u64)> = f
+            .iter()
+            .map(|(e, c)| {
+                let mut wide = e.clone();
+                wide.resize(n_vars, 0);
+                (wide, *c)
+            })
+            .collect();
+        links.push(normalise(&terms, p, Ordering::Grevlex));
+    }
+    let mut constraints: Vec<Poly> = Vec::with_capacity(m * (t + 1));
+    for i in 0..m {
+        let y0 = mp_var(n_vars, link_vars + i * t);
+        // x_i - g*y_{i,0} = 0
+        let lin = mp_sub(&mp_var(n_vars, i), &mp_scale(&y0, g, p), p);
+        constraints.push(to_poly(&lin, p, Ordering::Grevlex));
+        for j in 0..t - 1 {
+            let lhs = mp_var(n_vars, link_vars + i * t + j);
+            let rhs = mp_var(n_vars, link_vars + i * t + j + 1);
+            let eq = mp_sub(&mp_square(&lhs, p), &rhs, p);
+            constraints.push(to_poly(&eq, p, Ordering::Grevlex));
+        }
+        let top = mp_var(n_vars, link_vars + i * t + t - 1);
+        let eq = mp_sub(&mp_square(&top, p), &mp_constant(n_vars, 1, p), p);
+        constraints.push(to_poly(&eq, p, Ordering::Grevlex));
+    }
+    links.extend(constraints);
+    Ok(SplitSystemFp {
+        plan: base.plan,
+        m,
+        n_vars,
+        links,
+        slices: Vec::new(),
+    })
+}
+
+/// Modular exponentiation, used to build the roots of unity of a tower base.
+pub fn pow_mod(mut base: u64, mut e: u64, p: u64) -> u64 {
+    let mut r = 1u64;
+    base %= p;
+    while e > 0 {
+        if e & 1 == 1 {
+            r = (r * base) % p;
+        }
+        base = (base * base) % p;
+        e >>= 1;
+    }
+    r
 }
 
 /// A split decomposition system over `F_p` for one target abscissa.
@@ -1213,6 +1337,432 @@ mod tests {
                     row.hilbert,
                     row.predicted,
                     row.below_prediction
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn membership_sweep_over_factor_base_size() {
+        // The corpus bounds the prime-field degree by deg F = |FB|, so the
+        // regime where a first fall could appear at all is the one where |FB|
+        // grows.  This sweeps |FB| and reports, per arm and for the
+        // polytope-matched null, the first fall degree and the staircase
+        // extinction degree (the measured degree of regularity of the
+        // leading forms).  The goal's criterion is first_fall == extinction.
+        use crate::cryptanalysis::ffd_fp::{first_fall_profile, null_control};
+        let p = 1009u64;
+        let c = curve(p);
+        for b in [8usize, 12, 16] {
+            let mut rng = SplitMix64(0xB00 + b as u64);
+            let mut fb: Vec<u64> = Vec::new();
+            while fb.len() < b {
+                let x = rng.below(p);
+                if !c.lifts(x).is_empty() && !fb.contains(&x) {
+                    fb.push(x);
+                }
+            }
+            let x_r = fb[0];
+            for plan in [vec![3usize], vec![2, 1]] {
+                let sys = build_split_system_with_membership(&plan, c.a, c.b, p, x_r, &fb)
+                    .expect("membership system builds");
+                let eqs = sys.equations();
+                let profile = first_fall_profile(&eqs, sys.n_vars, p, 16);
+                let null = null_control(&eqs, p, 0x9E37 + b as u64);
+                let null_profile = first_fall_profile(&null, sys.n_vars, p, 16);
+                println!(
+                    "|FB|={b:<3} plan {:<6} vars {} in-deg {:>2} | first_fall {:?} extinction {:?} censored {} | null first_fall {:?} extinction {:?}",
+                    plan_label(&plan),
+                    sys.n_vars,
+                    sys.input_degree(),
+                    profile.first_fall,
+                    profile.extinction,
+                    profile.censored,
+                    null_profile.first_fall,
+                    null_profile.extinction
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn macaulay_bound_separates_the_encodings() {
+        // The analytic handle on the degree of regularity: with a factor-base
+        // membership ideal of degree |FB| on every summand, the Macaulay bound
+        // of the leading forms is sum(d_i - 1) + 1, and it separates the
+        // encodings without solving anything.  The predicted degree of
+        // regularity comes from the repository's own
+        // `dreg_forecast::semi_regular_degree_field`, not from a local
+        // reimplementation.
+        use crate::cryptanalysis::dreg_forecast::semi_regular_degree_field;
+        let p = 1009u64;
+        let c = curve(p);
+        for b in [8u64, 12, 16] {
+            let mut rng = SplitMix64(0xC0FFEE + b);
+            let mut fb: Vec<u64> = Vec::new();
+            while fb.len() < b as usize {
+                let x = rng.below(p);
+                if !c.lifts(x).is_empty() && !fb.contains(&x) {
+                    fb.push(x);
+                }
+            }
+            let x_r = fb[0];
+            for plan in [
+                vec![3usize],
+                vec![2, 1],
+                vec![4],
+                vec![3, 1],
+                vec![2, 2],
+                vec![2, 1, 1],
+            ] {
+                let Ok(sys) = build_split_system_with_membership(&plan, c.a, c.b, p, x_r, &fb)
+                else {
+                    continue;
+                };
+                let degrees = equation_degrees(&sys);
+                let bound = macaulay_bound(&degrees);
+                let predicted = semi_regular_degree_field(sys.n_vars, &degrees);
+                println!(
+                    "|FB|={b:<3} plan {:<8} vars {} degrees {:?} macaulay_bound {} predicted_dreg {:?}",
+                    plan_label(&plan),
+                    sys.n_vars,
+                    degrees,
+                    bound,
+                    predicted
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn auxiliary_membership_trades_solutions_for_cost() {
+        // The split chain's cost is dominated by the auxiliary abscissa ranging
+        // over all of F_p.  Constraining it to a finite set should cut the
+        // cost, and the price is the decompositions whose intermediate partial
+        // sum falls outside that set.  Both sides are measured here.
+        use crate::cryptanalysis::dreg_forecast::semi_regular_degree_field;
+        use crate::cryptanalysis::ffd_fp::{first_fall_profile, null_control};
+        let p = 1009u64;
+        let c = curve(p);
+        let mut rng = SplitMix64(0xA0B1);
+        let mut fb: Vec<u64> = Vec::new();
+        while fb.len() < 8 {
+            let x = rng.below(p);
+            if !c.lifts(x).is_empty() && !fb.contains(&x) {
+                fb.push(x);
+            }
+        }
+        let mut aux: Vec<u64> = Vec::new();
+        while aux.len() < 16 {
+            let x = rng.below(p);
+            if !c.lifts(x).is_empty() && !aux.contains(&x) {
+                aux.push(x);
+            }
+        }
+        let x_r = fb[0];
+        let cases: Vec<(&str, Vec<usize>, Option<&[u64]>)> = vec![
+            ("unsplit", vec![3], None),
+            ("split, aux free", vec![2, 1], None),
+            ("split, aux in FB(8)", vec![2, 1], Some(&fb[..])),
+            ("split, aux in set(16)", vec![2, 1], Some(&aux[..])),
+        ];
+        for (label, plan, aux_fb) in cases {
+            let sys = build_split_system_with_auxiliary_membership(
+                &plan, c.a, c.b, p, x_r, &fb, aux_fb,
+            )
+            .expect("builds");
+            let degrees = equation_degrees(&sys);
+            let predicted = semi_regular_degree_field(sys.n_vars, &degrees);
+            let bound = macaulay_bound(&degrees);
+            let arm = measure_arm(&sys, &c, x_r, 16);
+            let eqs = sys.equations();
+            let profile = first_fall_profile(&eqs, sys.n_vars, p, 16);
+            let null = null_control(&eqs, p, 0x777);
+            let null_profile = first_fall_profile(&null, sys.n_vars, p, 16);
+            println!(
+                "{label:<22} vars {} degrees {:?} bound {} d_reg {:?} | sd_max {:>2} ops {:>9} cols {:>5} verified {:>3} truncated {} capped {} | first_fall {:?} null {:?}",
+                sys.n_vars,
+                degrees,
+                bound,
+                predicted,
+                arm.solving_degree_max,
+                arm.field_ops,
+                arm.max_cols_to_solution,
+                arm.verified_decompositions,
+                arm.pairs_above_bound > 0,
+                arm.extraction_capped,
+                profile.first_fall,
+                null_profile.first_fall
+            );
+        }
+    }
+
+    #[test]
+    fn auxiliary_coverage_against_the_unsplit_ground_truth() {
+        // The constrained arm's coverage is the number that decides whether
+        // its cost advantage is real or just a smaller sample.  Ground truth
+        // is the unsplit arm's verified decompositions: the unsplit system is
+        // the full summation polynomial, while the affine chain can itself
+        // miss identity-join solutions.
+        let p = 1009u64;
+        let c = curve(p);
+        for b in [4u64, 6, 8, 12] {
+            for seed in [1u64, 2, 3] {
+                let mut rng = SplitMix64(0xC0DE + 97 * b + seed);
+                let mut fb: Vec<u64> = Vec::new();
+                while fb.len() < b as usize {
+                    let x = rng.below(p);
+                    if !c.lifts(x).is_empty() && !fb.contains(&x) {
+                        fb.push(x);
+                    }
+                }
+                let x_r = fb[0];
+                let unsplit =
+                    build_split_system_with_membership(&[3usize], c.a, c.b, p, x_r, &fb)
+                        .expect("builds");
+                let free = build_split_system_with_auxiliary_membership(
+                    &[2usize, 1],
+                    c.a,
+                    c.b,
+                    p,
+                    x_r,
+                    &fb,
+                    None,
+                )
+                .expect("builds");
+                let constrained = build_split_system_with_auxiliary_membership(
+                    &[2usize, 1],
+                    c.a,
+                    c.b,
+                    p,
+                    x_r,
+                    &fb,
+                    Some(&fb[..]),
+                )
+                .expect("builds");
+
+                let u = measure_arm(&unsplit, &c, x_r, 16);
+                let f = measure_arm(&free, &c, x_r, 16);
+                let k = measure_arm(&constrained, &c, x_r, 16);
+
+                let hits = k
+                    .projected_x
+                    .iter()
+                    .filter(|x| u.projected_x.contains(x))
+                    .count();
+                let free_hits = f
+                    .projected_x
+                    .iter()
+                    .filter(|x| u.projected_x.contains(x))
+                    .count();
+                println!(
+                    "|FB|={b:<3} seed {seed} | unsplit verified {:>3} ops {:>9} | free split {:>3} ({free_hits} in ground truth) ops {:>9} | constrained {:>3} ({hits} in ground truth) ops {:>8} | coverage {:>5.1}%",
+                    u.verified_decompositions,
+                    u.field_ops,
+                    f.verified_decompositions,
+                    f.field_ops,
+                    k.verified_decompositions,
+                    k.field_ops,
+                    if u.verified_decompositions == 0 {
+                        0.0
+                    } else {
+                        100.0 * hits as f64 / u.verified_decompositions as f64
+                    }
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn tower_membership_first_fall_against_the_prediction() {
+        // The tower replaces the degree-|FB| membership polynomial by degree-2
+        // equations, which is the low-degree-axiom structure the fall-degree
+        // machinery needs.  This measures whether a first fall appears below
+        // the semi-regular prediction, against a polytope-matched null.
+        use crate::cryptanalysis::dreg_forecast::semi_regular_degree_field;
+        use crate::cryptanalysis::ffd_fp::{first_fall_profile, null_control};
+        let p = 1009u64;
+        let c = curve(p);
+        let t = 3usize;
+        // An element of order 2^t exists because 2^t | p - 1.
+        let mut zeta = 1u64;
+        for base in 2..p {
+            let cand = pow_mod(base, (p - 1) / (1 << t), p);
+            if pow_mod(cand, 1 << (t - 1), p) != 1 && cand != 1 {
+                zeta = cand;
+                break;
+            }
+        }
+        let g = 7u64;
+        let mut v: Vec<u64> = Vec::new();
+        let mut cur = 1u64;
+        for _ in 0..(1 << t) {
+            v.push((g * cur) % p);
+            cur = (cur * zeta) % p;
+        }
+        v.sort();
+        v.dedup();
+        // Points of E with abscissa in V, to plant a decomposition.
+        let mut pts = Vec::new();
+        for x in &v {
+            if let Some(pt) = c.lifts(*x).first().copied() {
+                pts.push(pt);
+            }
+        }
+        assert!(pts.len() >= 3, "need at least three factor-base points");
+        let target = c.add(c.add(pts[0], pts[1]), pts[2]);
+        let Point::Affine(x_r, _) = target else {
+            panic!("planted target is the identity");
+        };
+        println!("tower t={t} |V|={} zeta={zeta} g={g} x_R={x_r}", v.len());
+        for plan in [vec![3usize], vec![2, 1]] {
+            let sys = build_split_system_with_tower_membership(&plan, c.a, c.b, p, x_r, g, t)
+                .expect("tower system builds");
+            let degrees = equation_degrees(&sys);
+            let predicted = semi_regular_degree_field(sys.n_vars, &degrees);
+            let eqs = sys.equations();
+            let profile = first_fall_profile(&eqs, sys.n_vars, p, 5);
+            let null = null_control(&eqs, p, 0x5151);
+            let null_profile = first_fall_profile(&null, sys.n_vars, p, 5);
+            println!(
+                "  plan {:<6} vars {:>2} eqs {:>2} degrees {:?} predicted_dreg {:?} | first_fall {:?} censored {} | null first_fall {:?}",
+                plan_label(&plan),
+                sys.n_vars,
+                eqs.len(),
+                degrees,
+                predicted,
+                profile.first_fall,
+                profile.censored,
+                null_profile.first_fall
+            );
+            for row in &profile.rows {
+                println!(
+                    "     D {:>2} monos {:>6} rank {:>6} hf {:>6} pred {:>6} below {}",
+                    row.degree,
+                    row.monomials,
+                    row.rank,
+                    row.hilbert,
+                    row.predicted,
+                    row.below_prediction
+                );
+            }
+            // The dense rank profile cannot reach the predicted degree of
+            // regularity at 12-13 variables, so the decisive comparison is the
+            // measured F4 solving degree against the prediction: a solving
+            // degree below the predicted d_reg is evidence of a fall earlier
+            // than the semi-regular one.
+            let arm = measure_arm(&sys, &c, x_r, 12);
+            println!(
+                "     F4 sd_max {:>2} sd {:>2} reached {:>2} ops {:>10} cols {:>6} verified {:>3} truncated {} capped {} | predicted_dreg {:?}",
+                arm.solving_degree_max,
+                arm.solving_degree,
+                arm.degree_reached,
+                arm.field_ops,
+                arm.max_cols_to_solution,
+                arm.verified_decompositions,
+                arm.pairs_above_bound > 0,
+                arm.extraction_capped,
+                predicted
+            );
+            // The control that makes the comparison meaningful: the same
+            // monomial support with random coefficients.  If the structured
+            // system solves strictly below the prediction while the null does
+            // not, the fall is structure, not support.
+            use crate::cryptanalysis::f4_fp::{f4, F4Options};
+            use crate::cryptanalysis::groebner_f4::Ordering as Ord;
+            let mut opts = F4Options::new(Ord::Grevlex, 12);
+            opts.record_hilbert_diagnostics = false;
+            let null_rep = f4(&null, sys.n_vars, p, &opts);
+            println!(
+                "     null F4 sd_max {:>2} sd {:>2} reached {:>2} ops {:>10} cols {:>6} truncated {}",
+                null_rep.solving_degree_max,
+                null_rep.solving_degree,
+                null_rep.degree_reached,
+                null_rep.field_ops,
+                null_rep.max_cols_to_solution,
+                null_rep.pairs_above_bound > 0
+            );
+        }
+    }
+
+    #[test]
+    fn tower_first_fall_from_the_sparse_solvers_leading_monomials() {
+        // The dense Macaulay profile is censored at degree 5 in the tower
+        // cells.  Reading the Hilbert function off the leading monomials the
+        // sparse solver produced reaches the degrees that matter, so this is
+        // the measurement that can actually test first fall against the
+        // predicted degree of regularity.
+        use crate::cryptanalysis::f4_fp::{f4, F4Options};
+        use crate::cryptanalysis::ffd_fp::{
+            first_fall_from_leading_monomials, leading_monomials, null_control,
+        };
+        use crate::cryptanalysis::groebner_f4::Ordering as Ord;
+        use crate::cryptanalysis::dreg_forecast::semi_regular_degree_field;
+        let p = 1009u64;
+        let c = curve(p);
+        let t = 3usize;
+        let mut zeta = 1u64;
+        for base in 2..p {
+            let cand = pow_mod(base, (p - 1) / (1 << t), p);
+            if pow_mod(cand, 1 << (t - 1), p) != 1 && cand != 1 {
+                zeta = cand;
+                break;
+            }
+        }
+        let g = 7u64;
+        let mut v: Vec<u64> = Vec::new();
+        let mut cur = 1u64;
+        for _ in 0..(1 << t) {
+            v.push((g * cur) % p);
+            cur = (cur * zeta) % p;
+        }
+        v.sort();
+        v.dedup();
+        let mut pts = Vec::new();
+        for x in &v {
+            if let Some(pt) = c.lifts(*x).first().copied() {
+                pts.push(pt);
+            }
+        }
+        let target = c.add(c.add(pts[0], pts[1]), pts[2]);
+        let Point::Affine(x_r, _) = target else {
+            panic!("planted target is the identity");
+        };
+        for plan in [vec![3usize], vec![2, 1]] {
+            let sys = build_split_system_with_tower_membership(&plan, c.a, c.b, p, x_r, g, t)
+                .expect("tower system builds");
+            let degrees = equation_degrees(&sys);
+            let predicted = semi_regular_degree_field(sys.n_vars, &degrees);
+            let eqs = sys.equations();
+            let null = null_control(&eqs, p, 0x5151);
+
+            let mut opts = F4Options::new(Ord::Grevlex, 12);
+            opts.capture_run_log = false;
+            let rep = f4(&eqs, sys.n_vars, p, &opts);
+            let lms = leading_monomials(&rep.basis);
+            let profile = first_fall_from_leading_monomials(&lms, &degrees, sys.n_vars, 12);
+
+            let null_rep = f4(&null, sys.n_vars, p, &opts);
+            let null_lms = leading_monomials(&null_rep.basis);
+            let null_profile =
+                first_fall_from_leading_monomials(&null_lms, &degrees, sys.n_vars, 12);
+
+            println!(
+                "plan {:<6} vars {} basis {} predicted_dreg {:?} | structured first_fall {:?} extinction {:?} censored {} | null first_fall {:?} extinction {:?}",
+                plan_label(&plan),
+                sys.n_vars,
+                rep.basis.len(),
+                predicted,
+                profile.first_fall,
+                profile.extinction,
+                profile.censored,
+                null_profile.first_fall,
+                null_profile.extinction
+            );
+            for row in &profile.rows {
+                println!(
+                    "     D {:>2} monos {:>7} hf {:>7} pred {:>7} below {}",
+                    row.degree, row.monomials, row.hilbert, row.predicted, row.below_prediction
                 );
             }
         }

@@ -1,0 +1,38 @@
+# Round-3 Pure Index Calculus Protocol (`g = 2`, General Ordinary Non-Special Curves)
+
+## 1. Mandatory Invariants and Scope Gates
+
+1. **Strictly General Ordinary Non-Special Curves**:
+   - Elliptic curve guard (`validate_ordinary_non_special_elliptic` in `src/invariants.rs`) programmatically rejects singular ($\Delta \equiv 0 \pmod p$), $j(E) \equiv 0 \pmod p$, $j(E) \equiv 1728 \pmod p$, supersingular ($t \equiv 0 \pmod p$), and anomalous ($\#E(\mathbb{F}_p) = p$) curves. [pcc:unverified]
+   - Genus-2 Jacobian guard (`certify_general_ordinary_g2_curve` and `validate_subgroup_security_invariants` in `src/invariants.rs`) certifies general asymmetric monic quintics $C_2 : y^2 = f_5(x)$ over $\mathbb{F}_p$, programmatically rejecting singular curves ($\operatorname{disc}(f_5) \equiv 0$), isotrivial cyclic families ($y^2 = x^5 + a$ and depressed affine shifts $(x - x_s)^5 + c_0$), dihedral families ($y^2 = x^5 + a x$), bielliptic involutions ($c_4 = c_2 = c_0 = 0$), non-ordinary Jacobians ($\det(H_{\text{HW}}) \equiv 0 \pmod p$ via the exact $2 \times 2$ Cartier-Manin / Hasse-Witt matrix $H_{i,j} = [x^{p i - j}] f_5(x)^{(p-1)/2}$), anomalous orders ($\#J = p^2$ or $r = p$), and low-embedding-degree MOV subgroups ($p^k \equiv 1 \pmod r$ for $1 \le k \le 12$). [pcc:unverified]
+2. **Pure Index Calculus Only (Zero Non-IC Algorithms)**:
+   - Every frozen baseline, Round-3 candidate lead, order-certification subroutine, and single- or multi-target discrete-logarithm solver strictly follows the algebraic Index Calculus paradigm (`factor base -> polynomial/resultant/Padé/Riemann-Roch decomposition -> sparse linear algebra`). Zero BSGS, Pollard $\rho$, kangaroo, distinguished-point collision walks, MITM, or Pohlig-Hellman subroutines exist anywhere in the crate. [pcc:unverified]
+3. **Sub-Square-Root Factor Base and Honest Cold Cost Accounting**:
+   - Every run asserts $|\mathcal{B}| < \frac{1}{2}\sqrt{r}$ (`FactorBase::assert_sub_sqrt_bound`), including the $+1$ regulator column $D_\infty = [\infty_+] - [\infty_-]$ when split-even Padé models are active.
+   - All setup, relation-collection, linear-algebra, descent, and final `[d_hat] D_1 == D_2` confirmation operations are charged from cold start under `FPM = fmul + fsqr + 10 * finv`, charging every auxiliary-prime NTT butterfly, twiddle setup, pointwise multiplication, and Garner CRT multiplication 1-for-1 at `1 mul = 1 fmul`. [pcc:unverified]
+4. **Coordinate-Only Single-Target and Multi-Target APIs**:
+   - `solve(curve, d1, d2, r_or_none, seed)`, `solve_pure_ic_r3(curve, d1, d2, r_or_none, seed, arm)`, `solve_multi_target(curve, d1, targets, r_or_none, seed)`, and `solve_multi_target_pure_ic(...)` accept only curve and divisor coordinates `(curve, d1, d2_or_targets, r_or_none, seed)` with zero access to planted scalars, returning `Some(d_hat)` only after confirming `[d_hat] D_1 == Q_k` on $\operatorname{Jac}(C_2)(\mathbb{F}_p)$. [pcc:unverified]
+
+## 2. Frozen Round-2 Pure-IC Baselines vs Round-3 Candidate Leads
+
+- **Frozen Round-2 Pure-IC Champions** (`crypto#7416`, `crypto#6923`):
+  1. `Frozen-R2-OddGrayCodeSieve-IC`: Odd-model shared-anchor Gray-window `2 fmul`/point cubic pencil sieve + individual-inversion 3-divisor Exterior-Vieta target decomposition + spanning-tree 2LP reduction + scalar Sparse Wiedemann $\bmod r$.
+  2. `Frozen-R2-SplitEvenPade-IC`: Split-even sextic $C_{\text{even}} : Y^2 = F_6(X)$ pair harvester + Padé degree-2 ($\le g$) norm splitting + dedicated sparse regulator column $D_\infty$ + bounded $D_{\text{cap}} = 3$ 2-core contraction + scalar Sparse Wiedemann $\bmod r$.
+  3. `Frozen-R2-ScalarWiedemann-Dcap-IC`: Odd Gray-window sieve + zero-walk $\mathcal{L}(3 D_\infty)$ generator anchor + bounded $D_{\text{cap}} = 3$ 2-core contraction with full pivot back-substitution + scalar full-vector Sparse Wiedemann $\bmod r$.
+- **Round-3 Pure-IC Candidate Leads**:
+  4. `Lead-R3-L1-NttRemTree-IC` (**2-Prime NTT + Newton-Reciprocal Subproduct & Remainder Tree**): Zero-dependency 2-prime NTT over $P_1 = 998244353 = 119 \cdot 2^{23} + 1$ and $P_2 = 1004535809 = 479 \cdot 2^{21} + 1$ with `u128` Garner CRT $\to \bmod p$, Harvey cyclic middle-product Newton power-series reciprocal $\operatorname{rev}(B)^{-1} \bmod x^k$, and cyclic Bernstein-Harvey remainder $(A - Q B) \bmod (x^{N_{\text{cyc}}} - 1)$ across batch sizes $M \in \{16, 64, 256, 512\}$ and $|\mathcal{B}|$ up to $1024$. [pcc:unverified]
+  5. `Lead-R3-L2-FusedSplitEvenGrayPade-IC` (**Fused Split-Even Degree-$\le 2$ Gray-Code / 1-Anchor Padé Norm Sieve**): Fuses split-even $Y^2 = F_6(X)$ degree-2 Padé branch cancellation ($3\times$ higher complete-splitting density $1/2$ vs $1/6$ for odd cubics, tracking $D_\infty$ as 1 sparse column) with `0 fmul / 1 fadd` Gray-code window stepping, lazy per-anchor `2 fmul`/point slope bucket sieving, and zero-square-root linear Vieta `0LP`/`1LP` extraction $X_4 \equiv -\gamma_2 - \delta_a t^{-1} - X_2 - X_3 \pmod p$. [pcc:unverified]
+  6. `Lead-R3-L3-RiemannRochL3Dinf-QuadSieve-IC` (**Riemann-Roch $\mathcal{L}(3 D_\infty) = H^0(C_2, 6[\infty])$ Batched Zero-Walk Target Elimination + Projective `Quad-1LP` Collision Sieve**): Eliminates arbitrary targets $(D_1, D_2)$ with `0` Cantor/Harley random-walk steps up to $p = 4099$ via batched multi-hit $\mathcal{L}(3 D_\infty)$ sections and 1-dimensional quadratic-cofactor sections $H^0(C_2, 6[\infty] - D_{\text{target}} - P_a - P_b)$, paired with two-hit projective `Quad-1LP` collision filtering. [pcc:unverified]
+  7. `Lead-R3-L4-BlockWiedemann4-Dcap-IC` (**Block Wiedemann `b = 4` + Beckermann-Labahn `[0^4, 1^4]`-Shifted Matrix Berlekamp-Massey**): 4-lane cache-coherent Block `SpMV` normal operator over $\mathbb{F}_r^{4 \times 4}[x]$ with $O(1)$ lag-invariant $P$-top tracking and cached Krylov block reconstruction on `D_cap = 3`-contracted 2-core systems, plus full pivot back-substitution for multi-target (`K in {1, 4, 16}`) descent. [pcc:unverified]
+  8. `Lead-R3-L4-OrderFree-CRT-Block4-IC` (**Order-Free `r = None` Multi-Target Full-Kernel Descent**): Certifies $\hat{r} = \operatorname{ord}(D_1)$ without receiving $r$ or $\#J$ via cascading 2-core integer peeling + Markowitz unimodular $\pm 1$ $\mathbb{Z}$-contraction + 14-prime `U512` CRT + Euclidean rational reconstruction (`DEN_BOUND = 2^204`), then builds one Block-4 discrete-logarithm kernel to solve $K \in \{1, 4, 16\}$ targets with `0` walk steps. [pcc:unverified]
+
+## 3. Experimental Ladder and Controls
+
+- **6-Rung Prime Ladder**: $p \in \{131, 251, 521, 1031, 2081, 4099\}$ with `5` independent deterministic challenge seeds per rung (`30` challenges $\times$ `8` Pure-IC arms = `240` single-target ladder solves). [pcc:unverified]
+- **Parametric Sweeps**:
+  - `R3-L1` crossover sweep across $M \in \{16, 64, 256, 512\}$ and sub-$\sqrt{r}$ factor bases $|\mathcal{B}| \in \{64, 128, 256, 512, 1024\}$ over `512` reduced Jacobian candidates per cell, asserting `100%` 3-way classification parity (`R3-L1-NTT` vs `Frozen-R2-Schoolbook` vs `Frozen-R2-Frobenius-CZ`). [pcc:unverified]
+  - `R3-L4` Known-Order and Order-Free (`r = None`) multi-target amortization sweep across $K \in \{1, 4, 16\}$ across all `6` primes (`252` live multi-target recoveries). [pcc:unverified]
+- **Controls**:
+  - Independent-seed paired A/A control on `Lead-R3-L4-BlockWiedemann4-Dcap-IC` across all 6 rungs (`60` control solves).
+  - Negative controls (`30/30` campaign off-curve rejections across all Round-3 leads, plus non-subgroup coset torsion, perturbed-relation, and curve-exclusion unit-test gates).
+  - Deterministic timestamp-free `--out` JSON replay (`0`-byte diff across full independent campaign runs, plus `48/48` per-rung solver replay checks). [pcc:unverified]
