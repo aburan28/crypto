@@ -20,10 +20,14 @@ powers, extract roots for the level-4 theta-null, and rebuild A.4
 16-tuples from that null (so `f_A` is not a pad).
 
 - Factor Example 4.4 `f` over `F_p`. Five `F_p` roots (replay of PR #7666).
-- For every ordered triple of distinct roots `(a0, a1, a∞)`, the Möbius
-  `φ(x) = α (x−a0)/(x−a∞)` with `φ(a1)=1` sends the remaining three
-  roots to `(λ, μ, ν)` in all 6 orders. Bound: `5·4·3·6 = 360`
-  Rosenhain models `y² = x(x−1)(x−λ)(x−μ)(x−ν)` over `F_{109}`.
+- Example 4.4 is an odd quintic, so `∞` is already a Weierstrass point
+  (six Weierstrass points = five finite roots + `∞`). Rosenhain
+  `y² = x(x−1)(x−λ)(x−μ)(x−ν)` keeps `∞` at `∞`. For every ordered pair
+  of distinct finite roots `(a0, a1)`, the affine map
+  `φ(x) = (x−a0)/(a1−a0)` sends `a0↦0`, `a1↦1`, and the remaining three
+  roots to `(λ, μ, ν)` in all 6 orders. Bound: `5·4·6 = 120` Rosenhain
+  models over `F_{109}`. (A finite root sent to `∞` would be a degree-6
+  model, not this Rosenhain.)
 - Thomae (eprint 2011/143 §5.1), ordering `{0, 1, λ, μ, ν}`:
 
 ```
@@ -42,23 +46,28 @@ powers, extract roots for the level-4 theta-null, and rebuild A.4
 - Fourth roots in `F_{p²}` (degree at most 4 for level-4; `F_{p²}` is
   the first working field). Two nested square roots; 4 roots per
   ratio; 4⁴ = 256 choices of `(Θ1, Θ2, Θ4, Θ8)` with `Θ0 = 1`.
-- Reconstruct remaining even squares (§5.1), odds of the null 0:
+- Reconstruct remaining even squares from the §5.2 inverse (homogeneous
+  of degree one in the squares `s_i = Θ_i²`; the printed §5.1 products
+  `Θ0² Θ2² Θ4² / ν` are degree three and are not used), odds of the
+  null 0:
 
 ```
-Θ6²  = Θ0² Θ2² Θ4² / ν
-Θ12² = Θ0² Θ8² Θ4² / λ
-Θ3²  = (ν−1) Θ4² Θ6² / Θ1²
-Θ9²  = (λ−1) Θ4² Θ12² / Θ1²
-Θ15² = (Θ0² Θ3² − Θ1² Θ2²) / Θ12²
+s6  = s0 s2 / (ν s4)
+s12 = s0 s8 / (λ s4)
+s3  = (ν−1) s4 s6 / s1
+s9  = (λ−1) s4 s12 / s1
+s15 = (s0 s3 − s1 s2) / s12
 ```
 
   Inverse (§5.2): `λ = Θ0² Θ8² / (Θ4² Θ12²)`,
   `μ = Θ8² Θ2² / (Θ12² Θ6²)`, `ν = Θ2² Θ0² / (Θ6² Θ4²)`.
 - Compare those 16-tuple squares, projectively on even Dupont indices,
   to `fundamental_squares` of published `(2:97:44:70)`.
-- Map Mumford `P` through `φ` (`Y = y · Δ / (x−a∞)³`) onto the
-  Rosenhain model. `√(a2−a1)` is 1. A.4 `Y_{l,m}` then even-projects
-  against published `P` and Riemann (4) against `λ1⁴ (100:23:71:98)`.
+- Map Mumford `P` through affine `φ` (`X = φ(x)`, `Y = y`) onto the
+  Rosenhain model, then a constant twist `k` so both points satisfy
+  `Y² = X(X−1)(X−λ)(X−μ)(X−ν)`. Affine `φ` sends `∞↦∞`, so
+  `√(a2−a1)` is 1. A.4 `Y_{l,m}` then even-projects against
+  published `P` and Riemann (4) against `λ1⁴ (100:23:71:98)`.
 - If Magma is on `PATH`, replay AVIsogenies on Example 4.4; otherwise
   record `H-magma` false.
 - If that control holds, A.4 on a named type `2+3` model over
@@ -103,7 +112,7 @@ with the exact missing step. Stop is allowed.
 Isotropic targets: `p=11` `(−3,4)`, `(3,4)`; `p=13` `(1,6)`.
 Symplectic controls: `p=13` `(−1,14)`, `(5,26)`.
 Positive control: Example 4.4, `p=109`.
-Rosenhain numberings: 360. Thomae `(Θ8/Θ0)⁴` variants: A, B, C.
+Rosenhain numberings: 120. Thomae `(Θ8/Θ0)⁴` variants: A, B, C.
 Fourth-root tuples: 256 per numbering whose four ratios are QR in
 `F_{p²}`. Remaining-even signs: both square roots of each reconstructed
 square (up to 2⁵). Riemann (4) only after even-projection filter.
