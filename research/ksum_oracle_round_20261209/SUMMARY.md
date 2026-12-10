@@ -134,3 +134,39 @@ verified at runtime against L1's recorded primes (assert).
   directory is the source of truth.
 - PDF: no pandoc/matplotlib/rsvg in the base env; markdown + JSON
   artifacts committed instead.
+## 7. Amendment v2 results: the ledger's 44-bit frontier rung (run 2026-12-09/10)
+
+Protocol §8 (frozen before the cells run). Curve: p = 2^44−17 (the ledger
+anchor prime), b = 95 by the deterministic ladder fallback (the L1 family
+b=40 has composite order here — 17592187030726, checked), prime order
+n = 17592192476281 — **the ledger anchor's order**, so the cross-study
+comparison is on the same group. Dtable arm only at the frozen rule
+B = round((18r)^(1/7)) = 118; the in-batch fullprobe at beta=1/3 is
+memory-infeasible here (~36 GB S2 index at B ≈ 29,800).
+
+| rep | B | cold adds | split (s2 + D-table + walks) | hits | refusal | verified | d==sidecar | sign mm | RSS |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 118 | 132,126,783 | 7,021 + 98,588,882 + 33,530,880 | 137 | 0.999996 | true | true | 0 | 4.1 GB |
+| 2 | 118 | 135,257,151 | 7,021 + 98,588,882 + 36,661,248 | 150 | 0.999996 | true | true | 0 | 4.1 GB |
+| 3 | 118 | 133,883,967 | 7,021 + 98,588,882 + 35,288,064 | 138 | 0.999996 | true | true | 0 | 4.1 GB |
+
+- Model check: B⁴/2 + A = 9.69e7 + ~3.5e7 = 1.32e8 — matches the measured
+  1.32–1.35e8; refusal 0.999996 matches 1 − |D|/r (|D|/r ≈ 2.8e-6).
+- **Frontier comparison (CROSS-STUDY, labelled: different host, seeds and
+  pipeline):** the ledger's recorded 44-bit graph-IC (2-sum pair-sum graph)
+  ran 3.26–3.87e9 walk trials + 3.02e8 pair builds ≈ 3.6–4.2e9 cold adds
+  (wall 228–280 s). The D-table median 1.339e8 is **26.9×–31.4× fewer
+  adds** at the frontier rung — extending the in-batch 6–22× advance to the
+  ledger's own frontier, with the same frozen verification discipline.
+- **Six-size exponent fit (24–44 bit, medians of 3, OLS on log2): 0.5692**
+  against the predicted 4/7 = 0.5714 (within 0.4%). The fit now spans six
+  sizes; the T2 discipline (held-out beacon + independent replay on a
+  second host) is still owed before any "smaller exponent" promotion —
+  recorded as the open obligation, not claimed.
+- The 44-bit cell ran detached (EXIT 0); the `--only-k` filter guarantees
+  the v1 frozen artifacts were never overwritten.
+
+Classification unchanged: **advance** (the frontier-rung ratio is
+cross-study and labelled; the in-batch ratios of §0 stand as the
+same-instance evidence). Memory currency unchanged: |D| = Θ(r^(4/7)) —
+~780 MB at 44 bit, ~2^50-feasible on this host, not 2^256.
