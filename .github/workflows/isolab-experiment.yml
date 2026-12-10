@@ -32,6 +32,10 @@ on:
         description: Run the frozen H116 AGL(2,Z/4) conjugacy census as one non-timing Spot command Job
         type: boolean
         default: false
+      prime_lead_execution:
+        description: Run the frozen additional prime-field lead discriminator as one non-timing Spot command Job
+        type: boolean
+        default: false
       rr5_b677_gate:
         description: Run the registered RR5 B677 correctness gate with fixed targets and limits
         type: boolean
@@ -170,6 +174,8 @@ jobs:
           --path research/five_leads_e2e_20261019/native
           --path research/prime_leads_chase_20261113/norm-branch-census
           --path research/h116_truncated_fiber_traces_20261118
+          --path research/prime_field_new_leads_execution_20261210
+          --path research/split_graph_secant_cost_20261107/native
           --path research/ghs_frontier_3_7_20261119/ws5_matched_ghs/measurement_contract.json
           --path research/quartic_ghs_strong_rho_20261114/strong_rho.rs
           --path research/quartic_n4_20261019/common.rs
@@ -244,6 +250,9 @@ jobs:
       - name: Build the frozen H116 affine-torsor census without AWS credentials
         if: inputs.h116_affine_torsor_census
         run: control/taskq/deploy/eks-karpenter/h116-affine-torsor/build-bundle source "$SOURCE_REVISION" "$RUNNER_TEMP/isolab-build/h116-affine-torsor"
+      - name: Build the additional prime-lead payload without AWS credentials
+        if: inputs.prime_lead_execution
+        run: source/research/prime_field_new_leads_execution_20261210/launch/build-bundle.sh source "$SOURCE_REVISION" "$RUNNER_TEMP/isolab-build"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: '!inputs.rr5_b677_gate'
         with:
@@ -258,6 +267,13 @@ jobs:
             ${{ runner.temp }}/isolab-build/norm-branch-run
             ${{ runner.temp }}/isolab-build/norm-branch-protocol.json
             ${{ runner.temp }}/isolab-build/h116-affine-torsor
+            ${{ runner.temp }}/isolab-build/sgsecant
+            ${{ runner.temp }}/isolab-build/prime-field-new-leads-execution
+            ${{ runner.temp }}/isolab-build/prime-lead-run
+            ${{ runner.temp }}/isolab-build/config.json
+            ${{ runner.temp }}/isolab-build/PROTOCOL.md
+            ${{ runner.temp }}/isolab-build/seed-manifest.json
+            ${{ runner.temp }}/isolab-build/derived-seeds.jsonl
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
@@ -335,6 +351,17 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             research/h116_truncated_fiber_traces_20261118
+      - name: Check out the exact additional prime-lead inputs
+        if: inputs.prime_lead_execution
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ env.SOURCE_REVISION }}
+          path: prime-lead-checkpoint-source
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            research/prime_field_new_leads_execution_20261210
+            research/split_graph_secant_cost_20261107/native
       - name: Pull store data this workflow reads (tools/artifacts)
         if: '!inputs.rr5_b677_gate'
         shell: bash
@@ -393,11 +420,16 @@ jobs:
           NORM_BRANCH_CENSUS: ${{ inputs.norm_branch_census }}
           RR5_B677_GATE: ${{ inputs.rr5_b677_gate }}
           H116_AFFINE_TORSOR_CENSUS: ${{ inputs.h116_affine_torsor_census }}
+          PRIME_LEAD_EXECUTION: ${{ inputs.prime_lead_execution }}
         run: |
           set -euo pipefail
           if [[ "$RR5_B677_GATE" == true ]]; then
             [[ "$GITHUB_REF" == refs/heads/main ]]
-            [[ "$PUBLISH_ONLY" != true && "$SIZE_SWEEP" != true && "$RESUMABLE" != true && "$NORM_BRANCH_CENSUS" != true && "$H116_AFFINE_TORSOR_CENSUS" != true ]]
+            [[ "$PUBLISH_ONLY" != true && "$SIZE_SWEEP" != true && "$RESUMABLE" != true && "$NORM_BRANCH_CENSUS" != true && "$H116_AFFINE_TORSOR_CENSUS" != true && "$PRIME_LEAD_EXECUTION" != true ]]
+          fi
+          if [[ "$PRIME_LEAD_EXECUTION" == true && ( "$PUBLISH_ONLY" == true || "$SIZE_SWEEP" == true || "$RESUMABLE" == true || "$NORM_BRANCH_CENSUS" == true || "$H116_AFFINE_TORSOR_CENSUS" == true || "$RR5_B677_GATE" == true ) ]]; then
+            echo 'prime_lead_execution cannot be combined with another experiment mode' >&2
+            exit 2
           fi
           if [[ "$NORM_BRANCH_CENSUS" == true && ( "$PUBLISH_ONLY" == true || "$SIZE_SWEEP" == true || "$RESUMABLE" == true || "$H116_AFFINE_TORSOR_CENSUS" == true ) ]]; then
             echo 'norm_branch_census cannot be combined with another experiment mode' >&2
@@ -416,7 +448,7 @@ jobs:
             sudo "$RUNNER_TEMP/awscli-install/aws/install"
           fi
       - name: Read the experiment spec from the tested commit
-        if: '!inputs.publish_only && !inputs.size_sweep && !inputs.norm_branch_census && !inputs.h116_affine_torsor_census && !inputs.rr5_b677_gate'
+        if: '!inputs.publish_only && !inputs.size_sweep && !inputs.norm_branch_census && !inputs.h116_affine_torsor_census && !inputs.prime_lead_execution && !inputs.rr5_b677_gate'
         env:
           GH_TOKEN: ${{ github.token }}
           SPEC_PATH: ${{ inputs.spec_path }}
@@ -589,6 +621,65 @@ jobs:
           path: ${{ runner.temp }}/rr5-receipts
           if-no-files-found: warn
           retention-days: 30
+      - name: Checkpoint the exact additional prime-lead source before launch
+        if: inputs.prime_lead_execution
+        working-directory: prime-lead-checkpoint-source
+        env:
+          CHECKPOINT_UPLOAD_TOKEN: ${{ secrets.CHECKPOINT_UPLOAD_TOKEN }}
+          CHECKPOINT_AWS_PROFILE: github-oidc-ambient
+          CHECKPOINT_AWS_REGION: us-east-2
+          CHECKPOINT_BUCKET: setec-astronomy-artifacts
+          CHECKPOINT_PREFIX: checkpoints
+          CHECKPOINT_SESSION: github-actions-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_REVISION"
+          receipts="$RUNNER_TEMP/prime-lead-receipts"
+          mkdir -p "$receipts"
+          python3 ../taskq/deploy/eks-karpenter/check-experiment-git \
+            --repository "$GITHUB_REPOSITORY" \
+            --path research/prime_field_new_leads_execution_20261210/PROTOCOL.md \
+            --path research/prime_field_new_leads_execution_20261210/seed-manifest.json \
+            --path research/prime_field_new_leads_execution_20261210/derived-seeds.jsonl \
+            --path research/prime_field_new_leads_execution_20261210/launch/config.json \
+            --path research/prime_field_new_leads_execution_20261210/launch/build-bundle.sh \
+            --path research/prime_field_new_leads_execution_20261210/launch/run.sh \
+            --path research/prime_field_new_leads_execution_20261210/native/Cargo.toml \
+            --path research/prime_field_new_leads_execution_20261210/native/Cargo.lock \
+            --path research/prime_field_new_leads_execution_20261210/native/src/bin/sgsecant.rs \
+            --path research/split_graph_secant_cost_20261107/native/sgsecant_sys.rs \
+            --path research/split_graph_secant_cost_20261107/native/sgsecant_panel.rs \
+            --path .github/workflows/isolab-experiment.yml \
+            > "$receipts/publication.json"
+          git update-ref refs/remotes/origin/checkpoint-source "$SOURCE_REVISION"
+          install -d -m755 .resume
+          install -m644 research/prime_field_new_leads_execution_20261210/launch/RESUME.md .resume/RESUME.md
+          printf '\nWorkflow run: `%s/%s`; exact tested source: `%s`.\n' \
+            "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$SOURCE_REVISION" >> .resume/RESUME.md
+          ../scripts/checkpoint.sh gate
+          install -m644 .resume/.last-push "$receipts/checkpoint.txt"
+          grep -F "s3://$CHECKPOINT_BUCKET/$CHECKPOINT_PREFIX/" "$receipts/checkpoint.txt"
+      - name: Require additional prime-lead budget and pool headroom
+        if: inputs.prime_lead_execution
+        run: |
+          set -euo pipefail
+          receipts="$RUNNER_TEMP/prime-lead-receipts"
+          taskq/deploy/eks-karpenter/read-budget-telemetry.sh "$receipts/budget"
+          jq -e '.BudgetLimit.Unit=="USD" and ((.BudgetLimit.Amount|tonumber)-(.CalculatedSpend.ActualSpend.Amount|tonumber) >= 2)' \
+            "$receipts/budget/isolab-daily-cost-100.json" >/dev/null
+          jq -e '.BudgetLimit.Unit=="USD" and ((.BudgetLimit.Amount|tonumber)-(.CalculatedSpend.ActualSpend.Amount|tonumber) >= 2)' \
+            "$receipts/budget/spot-experiments-daily-25.json" >/dev/null
+          jq -e '.BudgetLimit.Unit=="USD" and ((.BudgetLimit.Amount|tonumber)-(.CalculatedSpend.ActualSpend.Amount|tonumber) >= 2)' \
+            "$receipts/budget/isolab-monthly-account-cost.json" >/dev/null
+          aws eks update-kubeconfig --name isolab --region us-east-2 --alias isolab
+          scripts/isolab_pool_check.sh --cpu 2 --memory 4Gi --pool cpu-spot \
+            --save "$receipts/pool.json" --json > "$receipts/pool-verdict.json"
+          jq -e '.fits==true' "$receipts/pool-verdict.json" >/dev/null
+          jq -n --arg checked "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            '{schema:"prime-lead-admission/v1",checked_at:$checked,attempt_cap_usd:2.0,
+              study_cap_usd:10.0,budget_headroom_floor_usd:2.0,cpu:2,memory:"4Gi",
+              seconds:1800,retries:0,budget_receipts_verified:true,pool_receipt_verified:true,
+              admitted:true}' > "$receipts/admission.json"
       - name: Publish the commit image and resolve its immutable digest
         if: '!inputs.rr5_b677_gate'
         run: taskq/deploy/eks-karpenter/publish-image "$RUNNER_TEMP/isolab-build" "$SOURCE_REVISION" "$RUNNER_TEMP/isolab-image.json"
@@ -632,6 +723,27 @@ jobs:
             --user 1000:1000 --workdir /work --env HOME=/work \
             --label "org.opencontainers.image.revision=$SOURCE_REVISION" \
             --out "$RUNNER_TEMP/h116-affine-torsor-image.json"
+      - name: Publish the additional prime-lead payload as a digest-pinned layer
+        if: inputs.prime_lead_execution
+        run: |
+          set -euo pipefail
+          export AWS_CA_BUNDLE="${AWS_CA_BUNDLE:-/etc/ssl/certs/ca-certificates.crt}"
+          [[ -f "$AWS_CA_BUNDLE" ]]
+          layer="$RUNNER_TEMP/prime-lead-layer"
+          install -d -m755 "$layer/usr/local/bin" "$layer/opt/isolab/prime-lead"
+          install -m755 "$RUNNER_TEMP/isolab-build/sgsecant" "$layer/usr/local/bin/sgsecant"
+          install -m755 "$RUNNER_TEMP/isolab-build/prime-field-new-leads-execution" "$layer/usr/local/bin/prime-field-new-leads-execution"
+          install -m755 "$RUNNER_TEMP/isolab-build/prime-lead-run" "$layer/opt/isolab/prime-lead/run"
+          install -m644 "$RUNNER_TEMP/isolab-build/build-info.json" "$RUNNER_TEMP/isolab-build/config.json" \
+            "$RUNNER_TEMP/isolab-build/PROTOCOL.md" "$RUNNER_TEMP/isolab-build/seed-manifest.json" \
+            "$RUNNER_TEMP/isolab-build/derived-seeds.jsonl" "$layer/opt/isolab/prime-lead/"
+          python3 taskq/deploy/eks-karpenter/oci-layer-publish.py \
+            --base "$(jq -er .image_uri "$RUNNER_TEMP/isolab-image.json")" \
+            --layer-dir "$layer" --target "$ISOLAB_IMAGE_REPOSITORY" \
+            --tag "gh-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${SOURCE_REVISION}-prime-lead" \
+            --user 1000:1000 --workdir /work --env HOME=/work \
+            --label "org.opencontainers.image.revision=$SOURCE_REVISION" \
+            --out "$RUNNER_TEMP/prime-lead-image.json"
       - name: Add the trusted recovery runtime
         if: inputs.resumable
         run: taskq/deploy/eks-karpenter/resume/publish-runtime "$RUNNER_TEMP/isolab-image.json" "$RUNNER_TEMP/isolab-recovery-image.json"
@@ -653,7 +765,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
       - name: Prepare the versioned experiment request
-        if: '!inputs.publish_only && !inputs.size_sweep && !inputs.norm_branch_census && !inputs.h116_affine_torsor_census && !inputs.rr5_b677_gate'
+        if: '!inputs.publish_only && !inputs.size_sweep && !inputs.norm_branch_census && !inputs.h116_affine_torsor_census && !inputs.prime_lead_execution && !inputs.rr5_b677_gate'
         env:
           INSTANCE_TYPE: ${{ inputs.instance_type }}
           DEADLINE: ${{ inputs.seconds }}
@@ -794,11 +906,81 @@ jobs:
           cmp "$artifacts/result.json" "$RUNNER_TEMP/h116-affine-torsor-actions-replay.json"
           sha256sum "$artifacts/result.json" "$RUNNER_TEMP/h116-affine-torsor-actions-replay.json" \
             > "$RUNNER_TEMP/h116-affine-torsor-receipts/replay.sha256"
+      - name: Prepare the additional prime-lead command request
+        if: inputs.prime_lead_execution
+        env:
+          INSTANCE_TYPE: ${{ inputs.instance_type }}
+          DEADLINE: ${{ inputs.seconds }}
+        run: |
+          set -euo pipefail
+          [[ "$DEADLINE" =~ ^[1-9][0-9]{0,3}$ && "$DEADLINE" -le 1800 ]]
+          protocol_sha=$(sha256sum "$RUNNER_TEMP/isolab-build/PROTOCOL.md" | cut -d' ' -f1)
+          config_sha=$(sha256sum "$RUNNER_TEMP/isolab-build/config.json" | cut -d' ' -f1)
+          [[ "$protocol_sha" == "$(jq -er .protocol_sha256 "$RUNNER_TEMP/isolab-build/build-info.json")" ]]
+          [[ "$config_sha" == "$(jq -er .config_sha256 "$RUNNER_TEMP/isolab-build/build-info.json")" ]]
+          jq -n --arg name "gh-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-prime-lead" \
+            --arg image "$(jq -er .image_uri "$RUNNER_TEMP/prime-lead-image.json")" \
+            --arg revision "$SOURCE_REVISION" --arg protocol "$protocol_sha" --arg config "$config_sha" \
+            --arg instance "$INSTANCE_TYPE" --argjson seconds "$DEADLINE" \
+            '{schema:"isolab.eks.command-request/v1",
+              job:{job_name:$name,image:$image,
+                command:["/opt/isolab/prime-lead/run",$revision,$protocol,$config],
+                cpu:2,memory:"4Gi",seconds:$seconds,isolation_profile:"standard",
+                instance_type:$instance,retries:0,wait_seconds:$seconds},
+              provenance:{harness:"github-actions",source_revision:$revision,
+                study:"prime_field_new_leads_execution_20261210",
+                protocol_sha256:$protocol,config_sha256:$config,
+                note:"Exact deterministic component experiment; wall time is non-scientific; maximum charged attempt USD 2."}}' \
+            > "$RUNNER_TEMP/prime-lead-request.json"
+      - name: Launch the additional prime-lead Spot command Job once
+        id: prime_lead_launch
+        if: inputs.prime_lead_execution
+        run: taskq/deploy/eks-karpenter/remote/launch-remote-command "$RUNNER_TEMP/prime-lead-request.json"
+      - name: Download and verify the additional prime-lead payload
+        if: inputs.prime_lead_execution
+        run: |
+          set -euo pipefail
+          receipt="$ISOLAB_CLIENT_OUTPUT/result.json"
+          jq -e '.schema=="isolab.eks.command-result/v1" and .state=="succeeded"
+            and ([.pods[] | select(.exit_code==0)] | length)==1' "$receipt" >/dev/null
+          job=$(jq -er .job_name "$receipt")
+          pod_uid=$(jq -er '.pods[] | select(.exit_code==0) | .uid' "$receipt")
+          artifacts="$RUNNER_TEMP/prime-lead-artifacts"
+          mkdir -p "$artifacts"
+          aws s3 cp "s3://$ISOLAB_BUCKET/runs/$job/$pod_uid/" "$artifacts/" --recursive --only-show-errors
+          (cd "$artifacts" && sha256sum -c SHA256SUMS)
+          cmp "$artifacts/build-info.json" "$RUNNER_TEMP/isolab-build/build-info.json"
+          cmp "$artifacts/config.json" "$RUNNER_TEMP/isolab-build/config.json"
+          cmp "$artifacts/PROTOCOL.md" "$RUNNER_TEMP/isolab-build/PROTOCOL.md"
+          jq -e '.integrity_ok == true and .controls_ok == true and .decision.cs3 != null' \
+            "$artifacts/split-panel/summary.json" >/dev/null
+      - name: Retain additional prime-lead publication, admission and payload receipts
+        if: always() && inputs.prime_lead_execution
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: isolab-prime-lead-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/prime-lead-receipts
+            ${{ runner.temp }}/prime-lead-image.json
+            ${{ runner.temp }}/prime-lead-request.json
+            ${{ runner.temp }}/prime-lead-artifacts
+            ${{ github.workspace }}/isolab-launch-output
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Report the additional prime-lead outcome
+        if: always() && inputs.prime_lead_execution
+        run: |
+          if [[ -f "$RUNNER_TEMP/prime-lead-artifacts/split-panel/summary.json" ]]; then
+            jq -r '"Additional prime-lead experiment completed. [pcc:unverified]\n\nE3 outcome: `\(.decision.cs3.outcome)`\n\nExact payload hashes and control flags passed; wall time is excluded. Component costs are not an end-to-end ECDLP claim."' \
+              "$RUNNER_TEMP/prime-lead-artifacts/split-panel/summary.json" >> "$GITHUB_STEP_SUMMARY"
+          else
+            printf 'No verified additional prime-lead payload. Inspect retained checkpoint, admission, publication and launcher receipts.\n' >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Launch, await and verify the EKS experiment
-        if: '!inputs.publish_only && !inputs.resumable && !inputs.size_sweep && !inputs.norm_branch_census && !inputs.h116_affine_torsor_census && !inputs.rr5_b677_gate'
+        if: '!inputs.publish_only && !inputs.resumable && !inputs.size_sweep && !inputs.norm_branch_census && !inputs.h116_affine_torsor_census && !inputs.prime_lead_execution && !inputs.rr5_b677_gate'
         run: taskq/deploy/eks-karpenter/remote/launch-remote "$RUNNER_TEMP/isolab-request.json"
       - name: Submit resumable computation and verify its fresh L2 epoch
-        if: '!inputs.publish_only && inputs.resumable && !inputs.size_sweep && !inputs.norm_branch_census && !inputs.h116_affine_torsor_census && !inputs.rr5_b677_gate'
+        if: '!inputs.publish_only && inputs.resumable && !inputs.size_sweep && !inputs.norm_branch_census && !inputs.h116_affine_torsor_census && !inputs.prime_lead_execution && !inputs.rr5_b677_gate'
         run: |
           set -euo pipefail
           taskq/deploy/eks-karpenter/resume/fetch-client "$RUNNER_TEMP/isolab-recovery-client"
@@ -806,7 +988,7 @@ jobs:
           "$client" submit "$RUNNER_TEMP/isolab-request.json" "$ISOLAB_CLIENT_OUTPUT"
           "$client" wait "$RUNNER_TEMP/isolab-request.json" "$ISOLAB_CLIENT_OUTPUT"
       - name: Report the outcome
-        if: always() && !inputs.publish_only && !inputs.size_sweep && !inputs.norm_branch_census && !inputs.h116_affine_torsor_census && !inputs.rr5_b677_gate
+        if: always() && !inputs.publish_only && !inputs.size_sweep && !inputs.norm_branch_census && !inputs.h116_affine_torsor_census && !inputs.prime_lead_execution && !inputs.rr5_b677_gate
         run: |
           if [[ -f "$ISOLAB_CLIENT_OUTPUT/result.json" ]]; then
             if jq -e '.schema=="isolab.eks.recovery-result/v1"' "$ISOLAB_CLIENT_OUTPUT/result.json" >/dev/null; then

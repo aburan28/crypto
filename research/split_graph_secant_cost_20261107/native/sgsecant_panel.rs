@@ -337,17 +337,21 @@ fn median(v: &mut Vec<f64>) -> f64 {
     }
 }
 
-pub const COMPARISONS: [(&str, &str, &str); 10] = [
-    ("PRIMARY cs2/cd", "cs2", "cd"),
+pub const COMPARISONS: [(&str, &str, &str); 14] = [
+    ("PRIMARY cs3/cd", "cs3", "cd"),
     ("sec cs1/cd", "cs1", "cd"),
+    ("shared-epsilon cs2/cd", "cs2", "cd"),
+    ("ctl cs3/ls3", "cs3", "ls3"),
+    ("ctl cs3/hs3", "cs3", "hs3"),
     ("ctl cs2/ls2", "cs2", "ls2"),
     ("ctl cs2/hs2", "cs2", "hs2"),
     ("ctl cs1/ls1", "cs1", "ls1"),
     ("ctl cs1/hs1", "cs1", "hs1"),
     ("same-base dense ctl ld/hd", "ld", "hd"),
+    ("A/A hs3/hs3b", "hs3", "hs3b"),
     ("A/A hs2/hs2b", "hs2", "hs2b"),
     ("pos-ctl pc2x/cs2", "pc2x", "cs2"),
-    ("self cs2/cs2", "cs2", "cs2"),
+    ("self cs3/cs3", "cs3", "cs3"),
 ];
 
 pub const MARGIN: f64 = 0.05; // materiality margin frozen in PROTOCOL.md
@@ -555,7 +559,7 @@ pub fn summarize(cfg: &Cfg, recs: &[Rec], fails: &[InstFail]) -> (String, String
         }
         js.push(']');
         // controls
-        let selfst = pair_stat(cfg, &rs, "cs2", "cs2", true, Metric::Field, seed);
+        let selfst = pair_stat(cfg, &rs, "cs3", "cs3", true, Metric::Field, seed);
         let mut pcr = Vec::new();
         for r in rs.iter().filter(|r| r.arm == "pc2x") {
             if let Some(b) = rs
@@ -574,7 +578,7 @@ pub fn summarize(cfg: &Cfg, recs: &[Rec], fails: &[InstFail]) -> (String, String
         }
         let _ = writeln!(txt, "  controls: self-ratio==1: {}  positive control (solve-phase ratio exactly 2.0): {} (n={})  A/A hs2/hs2b CI95=[{:.3},{:.3}] contains the +-{:.0}% margin band: {}", self_ok, pc_ok, pcr.len(), aa.lo, aa.hi, MARGIN * 100.0, aa_ok);
         // same-base decision statistics, excl. construct (construction is identical for the pair)
-        for cand in ["cs1", "cs2"] {
+        for cand in ["cs3", "cs1", "cs2"] {
             let mut vs = Vec::new();
             let mut field_v = "unmeasured";
             let mut other_higher = false;
@@ -621,6 +625,11 @@ pub fn summarize(cfg: &Cfg, recs: &[Rec], fails: &[InstFail]) -> (String, String
         if cell_clean {
             cells_ok.push((p, d));
         }
+        let mut gaps3 = Vec::new();
+        for r in rs.iter().filter(|r| r.arm == "cs3" && r.rr.completed) {
+            gaps3.push(cost(r, Metric::Field, true) / r.rho.field() as f64);
+        }
+        let mg3 = median(&mut gaps3);
         let mut gaps = Vec::new();
         for r in rs.iter().filter(|r| r.arm == "cs2" && r.rr.completed) {
             gaps.push(cost(r, Metric::Field, true) / r.rho.field() as f64);
@@ -636,8 +645,8 @@ pub fn summarize(cfg: &Cfg, recs: &[Rec], fails: &[InstFail]) -> (String, String
             gd.push(cost(r, Metric::Field, true) / r.rho.field() as f64);
         }
         let mgd = median(&mut gd);
-        let _ = writeln!(txt, "  distance to internal rho reference (field ops, complete cost / rho cost, median, incl. construction): cs2 = {:.1}x, cs1 = {:.1}x, cd = {:.1}x (distance remaining, not a gate; the matched ecbench rho with the section 5a band is a separate required row)", mg, mg1, mgd);
-        let _ = write!(js, ",\"clean\":{},\"gap_to_internal_rho_median\":{{\"cs2\":{:.3},\"cs1\":{:.3},\"cd\":{:.3}}}}}", cell_clean, mg, mg1, mgd);
+        let _ = writeln!(txt, "  distance to internal rho reference (field ops, complete cost / rho cost, median, incl. construction): cs3 = {:.1}x, cs2 = {:.1}x, cs1 = {:.1}x, cd = {:.1}x (distance remaining, not a gate; the matched ecbench rho with the section 5a band is a separate required row)", mg3, mg, mg1, mgd);
+        let _ = write!(js, ",\"clean\":{},\"gap_to_internal_rho_median\":{{\"cs3\":{:.3},\"cs2\":{:.3},\"cs1\":{:.3},\"cd\":{:.3}}}}}", cell_clean, mg3, mg, mg1, mgd);
     }
     js.push_str("],\"decision\":{");
     let _ = writeln!(txt, "\n## PROTOCOL DECISION (rule frozen in PROTOCOL.md)");
@@ -664,7 +673,7 @@ pub fn summarize(cfg: &Cfg, recs: &[Rec], fails: &[InstFail]) -> (String, String
         dfirst = false;
         let _ = write!(js, "\"{}\":{{\"advancing_cells\":{},\"higher_field_cells\":{},\"not_lower_field_cells\":{},\"convention_dependent_cells\":{},\"clean_cells\":{},\"outcome\":\"{}\"}}", cand, adv, higher, notlower, wdep, cells, outcome);
     }
-    js.push_str("}}");
+    js.push_str(&format!("}},\"integrity_ok\":{},\"controls_ok\":{}}}", integrity_ok, ctl_ok));
     (txt, js)
 }
 
