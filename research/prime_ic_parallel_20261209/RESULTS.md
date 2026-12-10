@@ -90,3 +90,51 @@ no benchrec record.
 
 All numbers [pcc:unverified]; single host; paired same-host runs; no pcc ids;
 no benchrec record.
+
+## Iteration 27 addendum — host blocker, the N^2 wall analysis, and the T3 candidate doc
+
+**Host blocker (recorded, requirement left open).** The A/B-host re-run of
+the frozen panel (confirming the projected ~0.31 single-target win at A) is
+blocked in this session: no ephemeral CLI (`taskq/deploy/ephemeral/cli` not
+built), no AWS identity (`aws sts get-caller-identity` empty), no kubectl.
+Unblock: any reachable host (ephemeral runner build + AWS creds, or EKS, or
+the original A/B host) runs `run_parallel_ab.py` / the frozen seeds
+730001..730020 with the committed runner.
+
+**The N^2 build wall is structural at current yield (analysis).** Two oracle
+families for the relation step:
+
+- Pair-sum table (current): O(N^2/2) pair-sums + hash inserts, O(1) probe
+  per walk point.
+- On-demand oracle: per walk point, N point additions + N bitmap lookups
+  (the PairBitmap exists), hit at index i gives the relation.
+
+Break-even: N^2/2 pair-sums (~40 cycles each, batched inversion included)
+vs W·N point additions (~15 cycles each) gives W* ~ N (about 2000 walk
+points at N=1536). The measured yield is ~0.11% (101 hits / 92160 trials at
+48x32/31-bit), so the walk count to 49 relations is W ~ 45000 >> W* — the
+table wins by ~30-60x at current yield. On-demand becomes competitive only
+at a yield ~2.4% (about 22x the measured yield): a larger/denser factor
+base or better walks. So the N^2 wall is structural for this pipeline family
+at current yield; the levers are yield (22x) or a different oracle family
+(the k-SUM round's D-table route, priced 24-44 bits with in-batch cold-add
+ratios 6.98-21.87x, is the registered alternative; integrating it into the
+single-target pipeline is a bigger project). The amortized track is
+unaffected (setup amortized over k targets; ratchet 0.375 stands).
+
+**T3 candidate doc.** `T3-SUBEXPONENTIAL.md` (this directory): the
+Kaarelson-engine route as a T3 (subexponential) candidate per
+`docs/ic/SUCCESS_CRITERIA.md` §3 — family/parametrisation (partial, flagged),
+the two-tier complexity statement (Tier A: Lean-stated 2^o(L) decomposition
+oracle; Tier B: full-algorithm heuristic analysis, reported as heuristic),
+named heuristics H1-H3 with the tests already run (H3: the mirror's 2^{o(L)}
+network growth at 8 sizes, iterations 14-15; H2: the pair-sum yield anchor),
+preregistered falsification conditions F1-F3, and the five remaining
+obligations (computable engine extraction; >= 8 sizes of full-algorithm cost
+with o(1) treatment + held-out + exponential-competitor fit; the yield
+criterion for the engine route's call structure; the Lean conditional
+theorem; T2-style review). The pair-sum pipeline's own relation collection
+is O(N^2) — polynomial, not N^{o(1)} — so the pipeline alone is not a T3
+candidate; the engine route replaces it.
+
+All numbers [pcc:unverified]; single host; no pcc ids; no benchrec record.
