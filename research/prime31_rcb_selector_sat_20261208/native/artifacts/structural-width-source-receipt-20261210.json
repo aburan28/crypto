@@ -1,0 +1,58 @@
+{
+  "schema": "prime31.rcb-selector-structural-width-source-receipt/v1",
+  "pcc": "unverified",
+  "built_utc": "2026-12-10T16:39:20Z",
+  "source": {
+    "git_commit": "7aabb72a02ce5deb672604e7e3ae8a20f2e4e4e9",
+    "native_tree_manifest_sha256": "4c4925b4c2b04c026a5aa67920bfa382e3a1ad5756e291b16add26afe747dde3",
+    "cargo_lock_sha256": "9d59cd7f8c9b5fe81935435b0debe0db53315ed960580a89c056150786ffa136",
+    "protocol_sha256": "5e6d5acf7977d7d9ffc63cdfdb0886667e7ce55c584eede860c07067a4db7870",
+    "structural_fixture_amendment_sha256": "4be471d3358a4030c012c009713683a231d0b037e65817c35816de7238e48703",
+    "control_curve_amendment_sha256": "a6c25e5988d4c56d3f4d089f454b5b0b6b3e24b61f8cd08632c047ccb7135e2f"
+  },
+  "toolchain": {
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "rustc_commit": "20ddd01716a87c0fcf06ae4752d85a4abc15bcdf",
+    "llvm": "23.1.5",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+    "host": "x86_64-unknown-linux-gnu",
+    "kernel": "Linux 6.18.64 x86_64 GNU/Linux"
+  },
+  "build": {
+    "command": "cargo build --release --locked --manifest-path research/prime31_rcb_selector_sat_20261208/native/Cargo.toml --target-dir <fresh-target>",
+    "fresh_target_directories": 2,
+    "profile": "release",
+    "locked": true,
+    "binary_bytes": 2451768,
+    "binary_sha256_a": "71adf1fc6408ec0ddf5dc32b5f4fab1c82e7707c2678a37be23e73db514c34b7",
+    "binary_sha256_b": "71adf1fc6408ec0ddf5dc32b5f4fab1c82e7707c2678a37be23e73db514c34b7",
+    "binaries_byte_identical": true,
+    "elf_build_id_sha1": "65e4018201210dd27a20e4dfc3cb0fd4062c55f6",
+    "elf_kind": "ELF 64-bit LSB pie executable, x86-64, dynamically linked, not stripped"
+  },
+  "runtime_libraries": [
+    {
+      "path": "/lib/x86_64-linux-gnu/libgcc_s.so.1",
+      "sha256": "30c61ab012a4241bed033725a09b61f5fdd3bb7df95ee852d0b096520524c7af"
+    },
+    {
+      "path": "/lib/x86_64-linux-gnu/libc.so.6",
+      "sha256": "9792e3cbb541c8f44c7acf5f14f4022ea62998ecc787d326bed4d8b6547dfd92"
+    },
+    {
+      "path": "/lib64/ld-linux-x86-64.so.2",
+      "sha256": "c8438e4fde1934e61c88311633f00949ff645d5c04cdb8671fa3d78164d2f307"
+    }
+  ],
+  "formula_and_topology_pins": {
+    "mixed_program_sha256": "4ba5ac202b416fac73e705d194092f8176d9d71c6d9184ec3020b9897694588d",
+    "full_program_sha256": "35346d824e10e7e8be32fdf0f6746c8eb03841c7eddc01fbf3ce149af97e0971",
+    "topology_manifest_sha256": "678228928b6b96d782375d6506b6b2ebc671fbcc4a5de38d8534145f721e45f3"
+  },
+  "command_boundary": {
+    "development_field_bits": [5, 7, 13],
+    "holdout_field_bits": [17, 19],
+    "candidate_solver_invocations": 0,
+    "s3_used": false
+  }
+}
