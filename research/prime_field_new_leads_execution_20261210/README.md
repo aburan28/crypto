@@ -1,7 +1,7 @@
 # Execution of the five additional prime-field ECDLP leads
 
 **Started:** 2026-12-10  
-**Tracking:** PR #7617 and merged source PR #7620, Conductor T-135; continuation result PR to be bound on the next commit.
+**Tracking:** PR #7617, merged source PR #7620 and continuation PR #7653, Conductor T-135.
 
 **Scope:** public benchmark, published challenge, toy and synthetic instances only.
 
