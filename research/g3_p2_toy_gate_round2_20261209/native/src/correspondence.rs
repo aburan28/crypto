@@ -347,6 +347,31 @@ pub fn level2_nulls(t: &Tower, tables: &ThetaTables, es: &[El], shift: [usize; 3
         .collect()
 }
 
+/// Port of isogeny_algos::theta_g::fundamental_squares_g: out[a*m+b] =
+/// theta[a/2, b/2](0)^2 = sum_c (-1)^{b.c} n_c n_{c^a} from the 8 level-2
+/// nulls. For genuine nulls of a ppav the 28 odd entries (a.b odd) vanish
+/// (Riemann) and the 36 even entries do not (non-degenerate instance).
+pub fn fundamental_squares(t: &Tower, n: &[El]) -> Vec<El> {
+    let m = n.len();
+    assert_eq!(m, 8);
+    let mut out = vec![t.zero(); m * m];
+    for a in 0..m {
+        for b in 0..m {
+            let mut s = t.zero();
+            for c in 0..m {
+                let p = t.mul(&n[c], &n[c ^ a]);
+                if (b & c).count_ones() % 2 == 1 {
+                    s = t.sub(&s, &p);
+                } else {
+                    s = t.add(&s, &p);
+                }
+            }
+            out[a * m + b] = s;
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -423,6 +448,30 @@ mod tests {
         }
         println!("distinct null^4 values: {} of 8", distinct.len());
         assert!(distinct.len() >= 7, "unexpected null collision pattern");
+    }
+
+    #[test]
+    fn nulls_satisfy_the_riemann_vanishing_pattern() {
+        let (t, tables, es) = ctx();
+        let n = level2_nulls(t, tables, &es, [0, 0, 0]);
+        let fs = fundamental_squares(t, &n);
+        // Odd characteristics vanish for any ppav (Riemann); even ones do not
+        // vanish for this non-degenerate instance. Shift-invariant (a shift
+        // permutes the nulls up to signs), so this certifies the correspondence
+        // set, not the theta_S/theta_J labelling - the Smith agreement decides
+        // the latter.
+        for a in 0..8 {
+            for b in 0..8 {
+                let v = &fs[a * 8 + b];
+                if (a & b).count_ones() % 2 == 1 {
+                    assert!(t.is_zero(v), "odd entry ({a},{b}) nonzero");
+                } else {
+                    assert!(!t.is_zero(v), "even entry ({a},{b}) vanishes");
+                }
+            }
+        }
+        // The 36-vs-35 collision, pinned: A_van = A_0, so n_0 == n_7.
+        assert!(n[0] == n[7], "collision pair n_0, n_7 not equal");
     }
 
     #[test]
