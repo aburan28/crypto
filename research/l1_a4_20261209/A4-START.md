@@ -184,3 +184,33 @@ reduced system and are not contradicted by this table.
 **Status:** partial evidence toward alpha > 0; the rank-lag conjecture
 (section 3b.1) remains open; next steps named: identify the reduced-S_3
 normalization for b != 0, and measure the reduced system's saturation.
+
+## Iteration 13 — S_3 normalization resolved; iteration-12 caveat corrected
+
+Numeric tests over F_17 (seed 7, 2026-12-10): the quadratic candidate
+`x1x2 + x1x3 + x2x3 - a` does **not** vanish on valid triples even for b = 0
+(217 of 287 triples nonzero at a=2, b=0), and `S = x1x2 + x1x3 + x2x3` takes
+15-17 distinct values across triples of each b != 0 curve, so no constant
+correction exists either. The quadratic form was a red herring (a different
+curve model's normalization, misremembered).
+
+**The degree-6 resultant `f_elim` is the x-only S_3.** Derivation: for
+P1+P2+P3 = O, x3 = lambda^2 - x1 - x2 with lambda = (y2-y1)/(x2-x1), so
+(x3+x1+x2)(x2-x1)^2 = (y2-y1)^2 = u1 + u2 - 2 y1 y2; squaring gives
+[(x3+x1+x2)(x2-x1)^2 - u1 - u2]^2 - 4 u1 u2 = 0 with u_i = x_i^3 + a x_i + b
+- exactly `f_elim`, total degree 6 as S_3 should be. Converse: given an
+x-triple with f_elim = 0, one of the four sign choices of (y1, y2) matches
+the sqrt(u1 u2) sign in f_elim = 0, so (y2-y1)^2 = (x3+x1+x2)(x2-x1)^2 and
+x(P1+P2) = x3 for consistent y's; choosing y3's sign then gives
+P1+P2+P3 = O. Hence f_elim = 0 iff the x-triple is realizable - **no extra
+components beyond the degenerate loci** (x1 = x2 etc.), correcting the
+iteration-12 caveat (ii).
+
+**Consequence for iteration 12.** The measured D_sol (5, 10, >12 for t = 2,
+3, 4) was already the rank saturation of the *reduced* S_3 in z-coordinates;
+the "envelope" caveat is withdrawn. Relation to DERIVED.md: ffd = 4 is
+constant in t (D3) while the measured saturation grows - consistent with the
+DERIVED position that d_F's growth is measured, not proved, and with
+saturation >= ffd. The rank-lag conjecture (section 3b.1) remains open; the
+measurement now stands as clean evidence that a tower-dependent degree grows
+in the reduced Kummer system.
