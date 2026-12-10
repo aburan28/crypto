@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="680" viewBox="0 0 1200 680" role="img" aria-labelledby="title desc">
+  <title id="title">Dickson and norm-one torus p+1 smoothness assessment</title>
+  <desc id="desc">Fully smooth orders permit direct Pohlig-Hellman. A large prime factor remains after torus transfer. Dickson traces are a representation requiring sign and cost checks. Historical reports are untrusted and require independent replay.</desc>
+  <rect width="1200" height="680" fill="#f7f8fc"/>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #172033; }
+    .box { fill: #fff; stroke: #c7cfdf; stroke-width: 1.5; rx: 12; }
+    .math { fill: #eaf0ff; stroke: #6c8fe8; }
+    .warn { fill: #fff1e8; stroke: #e07a3f; }
+    .stop { fill: #fdecec; stroke: #c95c5c; }
+    .gate { fill: #eaf7ef; stroke: #4c9a6b; }
+    .arrow { stroke: #667085; stroke-width: 2; fill: none; marker-end: url(#arrow); }
+    .small { font-size: 15px; fill: #4a5568; }
+    .label { font-size: 18px; font-weight: 600; }
+  </style>
+  <defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#667085"/></marker></defs>
+  <text x="48" y="50" font-size="27" font-weight="700">Dickson / norm-one torus and p+1 smoothness</text>
+  <text x="48" y="78" class="small">Mathematical assessment · protocol designed, not run · pcc:unverified</text>
+
+  <rect class="box math" x="350" y="105" width="500" height="72"/>
+  <text x="600" y="135" text-anchor="middle" class="label">T₂(Fp) is cyclic of order p+1</text>
+  <text x="600" y="158" text-anchor="middle" class="small">kernel of the surjective norm N(z) = z^(p+1)</text>
+
+  <path class="arrow" d="M480 177 V215 H250 V245"/>
+  <path class="arrow" d="M720 177 V215 H950 V245"/>
+
+  <rect class="box gate" x="70" y="245" width="390" height="100"/>
+  <text x="265" y="276" text-anchor="middle" class="label">Order fully smooth</text>
+  <text x="265" y="305" text-anchor="middle" class="small">Direct Pohlig–Hellman on E already applies</text>
+  <text x="265" y="328" text-anchor="middle" class="small">applicability control, not a new advance</text>
+
+  <rect class="box stop" x="740" y="245" width="390" height="100"/>
+  <text x="935" y="276" text-anchor="middle" class="label">Order h·r, r a large prime</text>
+  <text x="935" y="305" text-anchor="middle" class="small">Smooth h removes only the cofactor</text>
+  <text x="935" y="328" text-anchor="middle" class="small">the order-r DLP remains</text>
+
+  <rect class="box math" x="70" y="405" width="490" height="112"/>
+  <text x="315" y="437" text-anchor="middle" class="label">Dickson trace representation</text>
+  <text x="315" y="466" text-anchor="middle" class="small">D_n(z+z⁻¹,1) = zⁿ+z⁻ⁿ</text>
+  <text x="315" y="491" text-anchor="middle" class="small">computes traces of powers; exponent remains hidden</text>
+
+  <rect class="box warn" x="640" y="405" width="490" height="112"/>
+  <text x="885" y="437" text-anchor="middle" class="label">Required transfer obligations</text>
+  <text x="885" y="466" text-anchor="middle" class="small">MOV/Frey–Rück map, subgroup and sign checks</text>
+  <text x="885" y="491" text-anchor="middle" class="small">charge pairing, factorization, recovery and verification</text>
+
+  <path class="arrow" d="M560 461 H640"/>
+
+  <rect class="box warn" x="200" y="565" width="800" height="70"/>
+  <text x="600" y="594" text-anchor="middle" class="label">Historical producer reports are untrusted</text>
+  <text x="600" y="618" text-anchor="middle" class="small">Use them only to design controls; independently rebuild inputs, implementations and outputs.</text>
+</svg>
