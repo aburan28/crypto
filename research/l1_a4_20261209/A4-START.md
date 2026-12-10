@@ -151,3 +151,103 @@ toward the conjecture (toy tier, no claim beyond it).
 
 **Status:** conjecture open; partial lemma above is the only new content this
 iteration; nothing proved about the rank-lag inequality itself.
+
+## Iteration 12 — toy rank-saturation measurement (track A, partial evidence)
+
+`toy_macaulay_tower.py` (pure Python + numpy, run 2026-12-10, 0.2 s) measures
+the evaluation-rank growth of the Kummer m=2 tower system in the z-coordinates
+(D1: the tower relations T are automatic there, so the system reduces to the
+single summation polynomial f on the grid mu_K x mu_K, K = 2^t, p = 17):
+rank over F_p of {z^k f : deg k <= D} in F_p[z]/(z^K-1)^(x2), and D_sol =
+first D with rank = K^2.
+
+| t | K | dim | f form | D_sol | rank curve |
+|---|---:|---:|---|---:|---|
+| 2 | 4 | 16 | f_elim | 5 | 3,6,10,15,**16**,16,... |
+| 3 | 8 | 64 | f_elim | 10 | 3,6,10,15,21,28,36,45,55,**64**,64,... |
+| 4 | 16 | 256 | f_elim | >12 | 3,6,10,15,21,28,36,45,55,66,78,91 |
+
+**Reading.** Rank stays at the monomial count C(D+2,2) until the annihilator
+of f in the function algebra kicks in; the saturation degree grows with t
+(5, 10, >12) - t-dependent degree growth is present in the toy tower, which is
+the qualitative content H_T needs (alpha > 0). Two honest caveats: (i) the
+quantity measured is rank saturation of the **elimination form** f_elim
+([(x3+x1+x2)(x2-x1)^2-(u1+u2)]^2 - 4 u1 u2), which carries extra components
+beyond the reduced S_3 (sign ambiguities of y), so it is an upper/lower
+envelope, not the reduced system's solving degree; (ii) the naive x-only S_3
+candidate x1x2+x1x3+x2x3-a failed the numeric zero test on 200 random valid
+triples over F_17, so the correct b != 0 normalization is still unidentified
+and the reduced-S_3 measurement remains open. The DERIVED.md bounds for
+Kummer m=2 (ffd = 4; d_F <= 2t+2; naive control d_F >= 2^t) concern the
+reduced system and are not contradicted by this table.
+
+**Status:** partial evidence toward alpha > 0; the rank-lag conjecture
+(section 3b.1) remains open; next steps named: identify the reduced-S_3
+normalization for b != 0, and measure the reduced system's saturation.
+
+## Iteration 13 — S_3 normalization resolved; iteration-12 caveat corrected
+
+Numeric tests over F_17 (seed 7, 2026-12-10): the quadratic candidate
+`x1x2 + x1x3 + x2x3 - a` does **not** vanish on valid triples even for b = 0
+(217 of 287 triples nonzero at a=2, b=0), and `S = x1x2 + x1x3 + x2x3` takes
+15-17 distinct values across triples of each b != 0 curve, so no constant
+correction exists either. The quadratic form was a red herring (a different
+curve model's normalization, misremembered).
+
+**The degree-6 resultant `f_elim` is the x-only S_3.** Derivation: for
+P1+P2+P3 = O, x3 = lambda^2 - x1 - x2 with lambda = (y2-y1)/(x2-x1), so
+(x3+x1+x2)(x2-x1)^2 = (y2-y1)^2 = u1 + u2 - 2 y1 y2; squaring gives
+[(x3+x1+x2)(x2-x1)^2 - u1 - u2]^2 - 4 u1 u2 = 0 with u_i = x_i^3 + a x_i + b
+- exactly `f_elim`, total degree 6 as S_3 should be. Converse: given an
+x-triple with f_elim = 0, one of the four sign choices of (y1, y2) matches
+the sqrt(u1 u2) sign in f_elim = 0, so (y2-y1)^2 = (x3+x1+x2)(x2-x1)^2 and
+x(P1+P2) = x3 for consistent y's; choosing y3's sign then gives
+P1+P2+P3 = O. Hence f_elim = 0 iff the x-triple is realizable - **no extra
+components beyond the degenerate loci** (x1 = x2 etc.), correcting the
+iteration-12 caveat (ii).
+
+**Consequence for iteration 12.** The measured D_sol (5, 10, >12 for t = 2,
+3, 4) was already the rank saturation of the *reduced* S_3 in z-coordinates;
+the "envelope" caveat is withdrawn. Relation to DERIVED.md: ffd = 4 is
+constant in t (D3) while the measured saturation grows - consistent with the
+DERIVED position that d_F's growth is measured, not proved, and with
+saturation >= ffd. The rank-lag conjecture (section 3b.1) remains open; the
+measurement now stands as clean evidence that a tower-dependent degree grows
+in the reduced Kummer system.
+
+## Iteration 15 — rank-lag proposition: literal conjecture refuted; reformulation measured
+
+`rank_lag_proposition.py` (p = 17, reduced S_3 per iteration-13, fresh basis
+per D — same methodology as iteration 12, curves reproduced exactly) measures
+the evaluation-rank curve of the Kummer m=2 tower system for D = 1..28:
+
+| t | K | D_sol | rank below D_sol |
+|---|---:|---:|---|
+| 2 | 4 | 5 | 3, 6, 10, 15 = C(D+2,2) exactly |
+| 3 | 8 | 10 | 3, 6, 10, ..., 55 = C(D+2,2) exactly |
+| 4 | 16 | 22 | 3, 6, 10, ..., 253 = C(D+2,2) exactly; 256 = K^2 at D=22 |
+
+**The literal column-side rank-lag conjecture** `rank_D <= cols(t,D)^{1-rho}`
+with a fixed rho > 0 in a window is **refuted by measurement**: the ratio
+rank_D / cols(t,D) is identically 1.0000 for every D < D_sol(t) — the
+multiplier span is full rank up to the annihilator, with no lag anywhere in
+the window. (The t=4 saturation at D=22 is partly forced: C(23,2) = 253 < 256
+at D=21, so rank cannot reach the dimension before D=22 regardless.)
+
+**Reformulation that survives (the alpha > 0 content, honestly stated):** all
+the tower-dependent growth is concentrated in the *position* of the saturation
+degree D_sol(t): 5 -> 10 -> 22 across t = 2, 3, 4 — roughly doubling per tower
+level, i.e. D_sol(t) = 2^{Omega(t)} at these scales. Equivalently: the first
+degree at which a relation among the shifted copies of f appears (the first
+nontrivial annihilator/syzygy degree) grows with t, while every lower degree
+is relation-free. This is what the engine's degree budget actually needs, and
+it is the honest form of H_T's requirement.
+
+**Provable fragments (Lean-able, trivial tier):** (i) rank_D <= cols(t,D) for
+all D (the span is generated by cols(t,D) monomials); (ii) the ratio
+rank_D/cols(t,D) -> 1 trivially below saturation in this presentation (it is
+identically 1). The substantive statement — D_sol(t) grows — is measured, not
+proved; a proof would need a lower bound on the first syzygy degree of f in
+F_p[z]/(z^K-1)^2, which is open.
+
+Raw: `rank_lag_evidence.json`. All numbers [pcc:unverified]; toy tier (p=17).

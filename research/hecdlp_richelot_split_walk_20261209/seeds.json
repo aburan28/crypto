@@ -1,0 +1,37 @@
+{
+  "schema": "isogeny-labs/experiment-seeds/v1",
+  "study_id": "hecdlp_richelot_split_walk_20261209",
+  "protocol": "v1",
+  "frozen_before_outcomes": true,
+  "master_seed_hex": "59bce1ad5ffd360e871853aad6afd878e10b1d4935c5616530f674a90700acf8",
+  "master_derivation": "SHA-256(utf8 study_id)",
+  "child_derivation": "SHA-256(master_bytes || 0x00 || utf8 tag); stream_u64 = first 8 bytes big-endian",
+  "prng": "SplitMix64 increment 0x9E3779B97F4A7C15 wrapping add then Stafford mix; unused by exhaustive cells",
+  "arms": {
+    "armA": {
+      "tag": "armA",
+      "digest_hex": "0fec153819f1a4f7ee4cd7d243b0e175be8f7dbadd103449c6a522de6780bbeb",
+      "stream_u64": "1147315335770252535",
+      "role": "lexicographically first monic quintic of each no-witness split class"
+    },
+    "armB": {
+      "tag": "armB",
+      "digest_hex": "eac1c8d088dcff20da51de511fe60a849d0a8265b3220e1e67ab3c8a0a0d0dc9",
+      "stream_u64": "16916022473355231008",
+      "role": "lexicographically last monic quintic of the same class"
+    },
+    "holdout": {
+      "tag": "holdout",
+      "digest_hex": "5932dc0285588d4a871ecf435c6755e88a332416d3a7e39a0db91dbab402888e",
+      "stream_u64": "6427441521596337482",
+      "role": "largest (t,s) no-witness split class at p=13; bounds were not tuned on it"
+    }
+  },
+  "exhaustive_cells_use_prng": false,
+  "walk": {
+    "primes": [5, 7, 11, 13],
+    "max_depth": 8,
+    "max_nodes": 4000,
+    "pairing": "independent starts in the same class; compared statistic is hit/miss of a Delta=0 kernel"
+  }
+}
