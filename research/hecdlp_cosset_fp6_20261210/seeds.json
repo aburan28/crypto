@@ -1,0 +1,41 @@
+{
+  "schema": "isogeny-labs/experiment-seeds/v1",
+  "study_id": "hecdlp_cosset_fp6_20261210",
+  "protocol": "v1",
+  "frozen_before_outcomes": true,
+  "master_seed_hex": "5a73aa84cd095f882d2989a6204d6c5f7da262eee217ceae6fc806cff19ec465",
+  "master_derivation": "SHA-256(utf8 study_id)",
+  "child_derivation": "SHA-256(master_bytes || 0x00 || utf8 tag); stream_u64 = first 8 bytes big-endian",
+  "prng": "SplitMix64 increment 0x9E3779B97F4A7C15 wrapping add then Stafford mix (unused: cells are exhaustive)",
+  "arms": {
+    "armA": {
+      "tag": "armA",
+      "digest_hex": "816224cadcdc8dc7c958f17f4c192aa8d3006090b8617fc140bb9ec2bb05a150",
+      "stream_u64": "9323054632317783495",
+      "role": "lex-first rank-2 isotropic odd quintic p=11 (3,4); Cosset-Robert over F_{p^6}"
+    },
+    "armB": {
+      "tag": "armB",
+      "digest_hex": "6ebbb6d921d5f312a9062bea4d531f146fe153849e391b81a88ad503c2d10102",
+      "stream_u64": "7979172208508793618",
+      "role": "isotropic control p=11 (-3,4) in the same Honda-Tate panel"
+    },
+    "holdout": {
+      "tag": "holdout",
+      "digest_hex": "75c608e6e46d779f2f03b9996c4e663ec911ee3de929021f1735d132de676acc",
+      "stream_u64": "8486480335594157983",
+      "role": "symplectic control p=13 (t,s)=(5,26)"
+    }
+  },
+  "exhaustive_cells_use_prng": false,
+  "target": {"p": 11, "t": 3, "s": 4},
+  "isotropic_targets": [
+    {"p": 11, "t": -3, "s": 4},
+    {"p": 11, "t": 3, "s": 4},
+    {"p": 13, "t": 1, "s": 6}
+  ],
+  "negative_controls": [
+    {"p": 13, "t": -1, "s": 14},
+    {"p": 13, "t": 5, "s": 26}
+  ]
+}
