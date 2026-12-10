@@ -191,19 +191,21 @@ walk lanes) as documented.
 - Lib-test binary OOM-killed during build (21.4 GiB RSS, shared host);
   second attempt succeeded (8m50s).
 
-## Test results (2026-12-10, loaded host — correctness only)
+## Test results (2026-12-10, final code incl. parallel bloom)
 
 `cargo test --release --lib`:
 
 - `rootfind_floor::tests`: 8/8 pass, including
-  `floor_batch_v2_matches_v1_verdicts_witnesses_and_charge` and
-  `floor_batch_v2_threads_param_is_consistent`, plus the v1 regressions
-  (`floor_matches_subtract_verdicts_*`, `floor_lanes_*`,
-  `floor_threaded_*`).
+  `floor_batch_v2_matches_v1_verdicts_witnesses_and_charge` (which also
+  compares both bloom word arrays) and
+  `floor_batch_v2_threads_param_is_consistent`, plus the v1 regressions.
 - `ic_boundary::tests::threaded_prime_batch_table_matches_the_serial_builder`:
   pass (exhaustive key equality at 20 bits/96 points for threads
   {1,2,3,8,64}; entries/attempts/charge/probe equality at p31/640).
 - `ic_boundary::tests::cache_line*`: 5/5 pass.
 - `rootfind::tests`: 11/11 pass (incl. `prime_rootfind_oracles_agree_with_mitm_on_an_abscissa_base`).
 - `pair_table` filter: 19 pass, 2 ignored.
+
+Clippy (`--release --lib --bin ic --bin ecbench`, target-cpu=native): no
+errors or warnings on the touched modules.
 
