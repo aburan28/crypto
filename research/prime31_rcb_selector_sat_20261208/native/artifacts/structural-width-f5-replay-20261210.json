@@ -1,0 +1,108 @@
+{
+  "schema": "prime31.rcb-selector-structural-width-replay/v1",
+  "pcc": "unverified",
+  "field_bits": 5,
+  "split": "development",
+  "source_receipt": {
+    "path": "structural-width-source-receipt-20261210.json",
+    "sha256": "c46cea54ce801c5ac426d02acda6405c343605957dc41bb39d13246b3f96bead"
+  },
+  "binary_sha256": "71adf1fc6408ec0ddf5dc32b5f4fab1c82e7707c2678a37be23e73db514c34b7",
+  "process_meter": {
+    "path": "scripts/process_meter.py",
+    "sha256": "0f579085a226f0a9efa8ccb02720c57df1bf7d3b47868ef16aee55d38b27cfca"
+  },
+  "command": [
+    "taskset",
+    "-c",
+    "2",
+    "prime31-rcb-selector-source",
+    "structural-width-development",
+    "5"
+  ],
+  "limits": {
+    "watchdog_seconds": 900,
+    "virtual_memory_bytes": 17179869184,
+    "threads": 1,
+    "cpu_affinity": [2]
+  },
+  "environment": {
+    "RAYON_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1"
+  },
+  "runs": [
+    {
+      "id": "a",
+      "report_path": "structural-width-f5-run-a.json",
+      "report_bytes": 18944,
+      "report_sha256": "f4c692fb6c8c36fdfe45715addd81283a24114a13f80323ebb3a61395b50aa8c",
+      "stderr_path": "structural-width-f5-run-a.stderr.txt",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "metrics_path": "structural-width-f5-run-a.metrics.json",
+      "metrics_sha256": "6fe616efe7770b7d8f588144659799f50217302ee451d54c8201cd3088d47f45",
+      "returncode": 0,
+      "timed_out": false,
+      "wall_seconds": 44.394465223,
+      "total_core_seconds": 44.030729,
+      "peak_rss_bytes": 41762816
+    },
+    {
+      "id": "b",
+      "report_path": "structural-width-f5-run-b.json",
+      "report_bytes": 18944,
+      "report_sha256": "f4c692fb6c8c36fdfe45715addd81283a24114a13f80323ebb3a61395b50aa8c",
+      "stderr_path": "structural-width-f5-run-b.stderr.txt",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "metrics_path": "structural-width-f5-run-b.metrics.json",
+      "metrics_sha256": "02bfb9aaf77ec4f531f5b6f590a14c407a50c4661a7058ee885d60454b7ee23b",
+      "returncode": 0,
+      "timed_out": false,
+      "wall_seconds": 40.85713164200001,
+      "total_core_seconds": 40.78826899999999,
+      "peak_rss_bytes": 41709568
+    }
+  ],
+  "reports_byte_identical": true,
+  "all_controls_passed": true,
+  "rows": [
+    {
+      "candidate_id": "JAC-SEQ-V1",
+      "factor_graph_sha256": "66c92f0b898e15ac609870ad095d499e7d2d5bcecdb504aab0f3b53495a5b789",
+      "network_sha256": "ec5b2497762643bcee0d1a07eb32645b8f9580132a9422b0b985db759cd8527c",
+      "best_heuristic": "minimum_fill",
+      "induced_width_upper_bound": 60,
+      "maximum_live_boundary_bits": 17120,
+      "maximum_gf2_prefix_cut_rank": 12693,
+      "peak_log2_entries": 61,
+      "order_sha256": "561d456b0f73da96b209165ca3ba15d191dec77cf6a86c8e6b7a0ce271f82644"
+    },
+    {
+      "candidate_id": "RCB-TREE-148",
+      "factor_graph_sha256": "bde6b6459386f06fa2d7c707b6f13d1f731c807bd402de1e904ea0b495618168",
+      "network_sha256": "829a514bcdc922d39d8781a5afca6b743b54e106eadcb2a4c6f6a70e55151f89",
+      "best_heuristic": "minimum_fill",
+      "induced_width_upper_bound": 44,
+      "maximum_live_boundary_bits": 10552,
+      "maximum_gf2_prefix_cut_rank": 8224,
+      "peak_log2_entries": 45,
+      "order_sha256": "cd726ca6dc56a0162e27f21f27e5c274c934d41a0a2586b07ade5dfe058a43f4"
+    },
+    {
+      "candidate_id": "RCB-TREE-428",
+      "factor_graph_sha256": "73a0ae6702256227e22263c5e4a2d68e1c7844892a5fceb389f04e4ba7b2bd67",
+      "network_sha256": "f81c8fc5170d48e57f23d51ca4dcee69317ae16872bbf0968fae1d765e6de639",
+      "best_heuristic": "minimum_fill",
+      "induced_width_upper_bound": 49,
+      "maximum_live_boundary_bits": 10583,
+      "maximum_gf2_prefix_cut_rank": 8284,
+      "peak_log2_entries": 50,
+      "order_sha256": "13f94e85192066e54982f05456d5770fab40247c22ec43cf681a20ea2891dec1"
+    }
+  ],
+  "candidate_solver_invocations": 0,
+  "s3_used": false
+}
