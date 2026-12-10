@@ -449,3 +449,400 @@ Classical.choice, Quot.sound] for both theorems; no sorryAx).
 All numbers [pcc:unverified][SCRATCH-UNCERTIFIED] except the three Lean
 theorems (SyzygyK.lean ×2, Iteration18LowerHalf.lean ×2, receipts above);
 toy tier; single host.
+
+## Iteration 19 — Theorems C'/D: the row bound is 3, not 6; the law is proved for Zoff ≤ 1
+
+**KEY LEMMA (max Z_row ≤ 3, written proof).** For every ζ ∈ mu_K,
+#{z2 ∈ mu_K : f(ζ,z2) = 0} ≤ 3. Proof: let f(ζ,z2) = 0 with z2 ≠ ζ. By the
+iteration-13 realizability, P2 = −(P1+P3) for some P1 over ζ (≤ 2 points)
+and P3 over xR (≤ 2 points): four sign combinations. x(P2) = x(P1+P3) =
+λ²−ζ−xR with λ = (y3−y1)/(xR−ζ); the combinations (y1,y3)/(−y1,−y3) give
+λ/−λ (same x), and (y1,−y3)/(−y1,y3) give ±(y3+y1)/(xR−ζ) (same x) — so at
+most **two distinct x2 values** from the triple locus, plus the diagonal
+z2 = ζ (f(ζ,ζ) = 0 identically, Lean `fS3_diag`): ≤ 3. (ζ = xR: P1+P3 = O
+or 2P1, ≤ 1 value + diagonal ≤ 2; u(ζ) = 0: P1 = (ζ,0) unique, ≤ 2 + 1.)
+The degree-6 bound (deg_{z2} f ≤ 6) is never tight: measured max Z_row = 3
+at every configuration with K ≥ 8.
+
+**Theorem C' (no syzygy of degree < K−3, unconditional).** A syzygy q of
+degree d ≤ K−4 (K ≥ 4): a nonzero row of q gives a univariate polynomial
+q(z1,·) of degree ≤ d vanishing on the row's supp(f) points (≥ K−3 by the
+KEY LEMMA), so K−3 ≤ d — contradiction. If all rows are zero rows, every
+g_b (degree ≤ d) vanishes on all K points of mu_K, so K ≤ d — contradiction.
+Lean: `no_syzygy_below_K_minus_3` (arithmetic core; receipt above). This
+closes the zero-row regime for d ≤ K−4 unconditionally (iteration 18's
+Theorem B was conditional on Zoff).
+
+**Theorem D (Zoff ≤ 1 ⟹ first syzygy = K−1 exactly).** With Zoff ≤ 1, at
+most one row has Z_row ≥ 2, so ≥ K−1 rows have Z_row = 1 (diagonal only); a
+syzygy of degree d ≤ K−2 cannot have such a row as a nonzero row (it forces
+K−1 ≤ d), so those rows are zero rows: r ≥ K−1. But zero rows are common
+roots of any nonzero g_b (degree ≤ K−2), so r ≤ K−2 (or q = 0):
+contradiction. Lean: `no_syzygy_with_Zoff_le_1`. With the q_K syzygy
+(iteration 17): **the law is proved for every configuration with Zoff ≤ 1** —
+measured Zoff = 0 at t=2 (p=17, 97) and t=4 (p=193).
+
+**Row-zero distributions (measured, all 9 configurations):**
+
+| t | p | K | max Z_row | distribution | Zoff | d ≥ K−max |
+|---|---:|---:|---:|---|---:|---:|
+| 2 | 17 | 4 | 1 | {1:4} | 0 | 3 = K−1 (D proves) |
+| 3 | 17 | 8 | 3 | {1:4, 2:2, 3:2} | 6 | 5 |
+| 4 | 17 | 16 | 3 | {1:5, 2:2, 3:9} | 20 | 13 |
+| 5 | 97 | 32 | 3 | {1:25, 2:6, 3:1} | 8 | 29 |
+| 6 | 193 | 64 | 3 | {1:44, 2:14, 3:6} | 26 | 61 |
+| 4 | 97 | 16 | 2 | {1:14, 2:2} | 2 | 14 |
+| 4 | 193 | 16 | 1 | {1:16} | 0 | 15 = K−1 (D proves) |
+| 2 | 97 | 4 | 1 | {1:4} | 0 | 3 = K−1 (D proves) |
+| 3 | 97 | 8 | 2 | {1:6, 2:2} | 2 | 6 |
+
+**Open regime after C'/D:** Zoff ≥ 2 and d ∈ [K−3, K−2] (exactly two
+degrees) with r ≥ K−Zoff zero rows — six configurations. Counting alone
+cannot close it (r = K−Zoff, d = K−2 is consistent: (K−Zoff)K +
+Zoff(K−2) = K²−2Zoff ≥ K²−K−Zoff). Named next attack: the g_b system — the
+zero rows force g_b(ζ) = 0 ∀b, while the nonzero rows force the vector
+G(z1) = (g_0(z1),…,g_d(z1)) to annihilate the row's supp points; a
+linear-algebra argument on G over the K−r non-zero rows (degree ≤ K−2
+components vanishing at ≥ K−3 points each) should force G ≡ 0 at two
+degrees' range.
+
+All numbers [pcc:unverified][SCRATCH-UNCERTIFIED] except the Lean theorems
+(receipts: iteration18, iteration19 above; SyzygyK); toy tier; single host.
+
+## Iteration 20 — Theorems E/F: the law is fully proved for 5 of 9 configurations
+
+**Theorem E (Zoff < 6 ⟹ no syzygy of degree K−3).** Rows with Z_row ≤ 2 must
+be zero rows of q (a nonzero row's Q_{z1} has ≥ K−2 roots in mu_K but degree
+≤ K−3). Rows with Z_row ≥ 3 number at most Zoff/2 (each contributes ≥ 2 to
+Zoff = Σ(Z_row−1)), so r ≥ K−Zoff/2. Zero rows are common roots of any
+nonzero g_b (degree ≤ K−3), so r ≤ K−3 (or q = 0). K−Zoff/2 ≤ r ≤ K−3 forces
+Zoff ≥ 6. Lean: `no_syzygy_K_minus_3_if_Zoff_lt_6` (arithmetic core).
+
+**Theorem F (Zoff = 2 ⟹ no syzygy of degree K−2, K ≥ 5).** Rows with
+Z_row = 1 must be zero rows (a nonzero row has ≥ K−1 roots, degree ≤ K−2).
+Rows with Z_row ≥ 2 number ≤ Zoff = 2, so r ≥ K−2; zero rows are common
+roots of a nonzero g_b (degree ≤ K−2), so r ≤ K−2; hence **r = K−2 and
+exactly 2 rows lie outside R**. Every g_b with b ≥ 1 has degree ≤ K−3 but
+K−2 roots (all of R), so g_b ≡ 0: **q = g_0(z1) is z2-independent**. g_0 has
+degree K−2 (monomials (a,0), a ≤ K−2) with root set exactly R, so g_0 ≠ 0 on
+the 2 rows outside R; there f(z1*,·) vanishes identically on mu_K. But the
+polynomial layer (verified symbolically over ZZ, receipt above):
+
+- lhs(z2) = (xR+ζ+z2)(z2−ζ)² − (u(ζ)+u(z2)) has z2-degree ≤ 2 — the z2³
+  terms cancel — with z2² coefficient (xR−ζ);
+- f(ζ,·) = lhs² − 4u(ζ)u(z2) has z2-degree ≤ 4 with z2⁴ coefficient
+  (xR−ζ)²;
+- 4 < K, so f(ζ,·) ≡ 0 on mu_K forces f(ζ,·) ≡ 0 as a polynomial, forcing
+  (xR−ζ)² = 0, i.e. ζ = xR;
+- f(xR,·) ≢ 0: if it were, u(xR) = 0 and the degree-≤1 lhs would vanish,
+  giving a = −3xR², b = 2xR³, i.e. 4a³+27b² = 0 — contradicting
+  nonsingularity (for (a,b) = (2,3): 275 ≠ 0 mod 17, 97, 193).
+
+Contradiction. Lean: `no_syzygy_K_minus_2_if_Zoff_eq_2` (arithmetic core;
+the polynomial layer is symbolic-verified here, Lean formalization named as
+the next step).
+
+**Status of the syzygy program:**
+
+| statement | status |
+|---|---|
+| q_K syzygy of degree K−1 exists | proved (Lean, iteration 17) |
+| no syzygy of degree < K−3 | proved (Theorem C′, iteration 19) |
+| Zoff ≤ 1 ⟹ no syzygy ≤ K−2 | proved (Theorem D, iteration 19) |
+| Zoff < 6 ⟹ no syzygy of degree K−3 | proved (Theorem E, iteration 20) |
+| Zoff = 2 ⟹ no syzygy of degree K−2 | proved (Theorem F, iteration 20) |
+
+**The law "first syzygy degree = K−1" is fully established for five
+configurations:** t=2 (p=17, 97), t=3 (p=97), t=4 (p=97, 193) — measured
+Zoff = 0, 0, 2, 2, 0 respectively.
+
+**Open:** the four configurations with Zoff ≥ 6 — t=3 (p=17, Zoff=6),
+t=4 (p=17, Zoff=20), t=5 (p=97, Zoff=8), t=6 (p=193, Zoff=26) — degrees
+K−3 and K−2. For t=3 p=17, t=5, t=6, Theorem A already rules out
+zero-row-free syzygies (Zoff < K); only zero-row syzygies with
+r ≥ K−Zoff/2 (d = K−3) or r ≥ K−Zoff (d = K−2) remain. For t=4 p=17
+(Zoff=20 ≥ K=16) even the zero-row-free regime is open under Theorem A.
+Named next attack: the subresultant structure — for d = K−2 with Z_row=3
+rows, q(z1,·) = P_{z1}(α(z1)+c·z2) with P_{z1} = (z2^K−1)/F_{z1} and
+F_{z1} = gcd(f(z1,·), z2^K−1) (coefficients polynomial in z1 by
+subresultant theory); total-degree tracking of q ≤ K−2 over the rows should
+force the remaining configurations, and the polynomial layer should be
+Lean-formalized alongside.
+
+All numbers [pcc:unverified][SCRATCH-UNCERTIFIED] except the Lean theorems
+(receipts: iteration18/19/20 above; SyzygyK); symbolic layer verified over
+ZZ (sympy, output above); toy tier; single host.
+
+## Iteration 21 — Lemma G + the Theorem F layer simplified (coeff-4/coeff-3 route)
+
+**Lemma G (constant leading coefficient, written proof).** For d = K−2, let q
+be a syzygy and z1 a *nonzero* row with Z_row(z1) = 2. The z2^{K−2}
+coefficient of q(z1,·) is g_{K−2}(z1) = Σ_a c_{a,K−2} z1^a — and the only
+monomial with z2-exponent K−2 is (0, K−2) (a+b ≤ K−2), so g_{K−2} = c_{0,K−2}
+=: c is a **constant across rows**. If c = 0, Q_{z1} has degree ≤ K−3 but
+≥ K−2 roots → Q ≡ 0 (zero row, excluded); so c ≠ 0, deg Q_{z1} = K−2 exactly,
+its ≥ K−2 roots are exactly the row's K−2 supp points, and
+**q(z1,·) = c·Π_{w ∈ supp_row(z1)}(z2−w)**. Consequence: all nonzero Z_row=2
+rows split completely on mu_K with the supp points as roots, sharing one
+leading constant c.
+
+**The Theorem F polynomial layer, simplified (coeff-4/coeff-3 route — replaces
+iteration 20's z2⁴-coefficient route).** Write rowPoly = lhsPoly² −
+C(4u(z1))·u(X) with lhs of z2-degree ≤ 2 (the z2³ terms cancel — Lean:
+`lhsPoly_expanded`), coefficients c0, c1, c2 with c2 = xR−z1 (sympy, ZZ).
+If rowPoly ≡ 0: lhsPoly² = C(4u(z1))·u(X); comparing coefficients:
+
+- **coeff 4:** c2² = 0 → c2 = 0 → **z1 = xR** (ZMod p is a domain);
+- **coeff 3:** 2c1c2 = 4u(z1) → with c2 = 0: 0 = 4u(z1) → **u(z1) = 0**
+  (4 ≠ 0).
+
+No parity case-split and no degree machinery needed. And f(xR,·) is not
+identically zero when the curve is nonsingular: the vanishing case forces
+a = −3xR², b = 2xR³ (sympy: unique solution), giving 4a³+27b² = 0 —
+contradicting nonsingularity ((a,b) = (2,3): 275 ≠ 0 mod 17, 97, 193).
+Verified symbolically over ZZ and numerically over F_17 (receipt above).
+
+**Lean subset landed (clean axioms, `lean/iteration21_axioms_receipt.txt`):**
+`eval_rowPoly` (the evaluation bridge rowPoly → fS3), `lhsPoly_expanded`
+(the z2³ cancellation — the core new identity, coefficients
+xR−z1 / −(z²+2xRz+a) / xRz²−az−2b), `natDegree_uX` (deg u(X) = 3). The
+coeff extraction layer is deferred to iteration 22 — the subresultant attack
+needs the full coeff machinery (coeff_mul_X_pow / coeff_C_mul /
+coeff_C_mul_X_pow identified in Mathlib) and it will be formalized there.
+
+**Status.** The law (first syzygy = K−1) remains fully established for the
+five configurations with Zoff ≤ 2 (iteration 20); the four configurations
+with Zoff ≥ 6 remain open in degrees K−3/K−2. Iteration 22: the
+subresultant attack — for d = K−2 with Z_row=3 rows, q(z1,·) =
+P_{z1}(α(z1)+c·z2) with F_{z1} = gcd(f(z1,·), z2^K−1) (coefficients
+polynomial in z1 by subresultant theory) — plus the Lean coeff layer.
+
+All numbers [pcc:unverified][SCRATCH-UNCERTIFIED] except the Lean theorems
+and the symbolic/numeric checks (receipt above); toy tier; single host.
+
+## Iteration 22 — Theorem J: the toy L1 gap is CLOSED (law established for all configurations)
+
+**Lemma H (Vandermonde row-vanishing).** A polynomial q of degree d in two
+variables vanishing identically (as a function on mu_K) on ≥ d+1 rows is ≡ 0:
+write q = Σ_a h_a(z2)z1^a (h_a = Σ_b c_{ab}z2^b, degree ≤ d < K); q(ζ,·) ≡ 0
+gives Σ_a h_a ζ^a = 0 in F_p[z2] for each row ζ; ≥ d+1 distinct ζ give a
+full-column-rank Vandermonde system → h_a ≡ 0 ∀a → q ≡ 0. (Second proof of
+Theorem D.)
+
+**Theorem J (no syzygy of degree K−3 or K−2 with ≥ 2 zero rows).** Let q be
+a syzygy of degree d ∈ {K−3, K−2}, and write q = Σ_b g_b(z1)z2^b with
+g_b(z1) = Σ_a c_{ab}z1^a. A zero row ζ (Q_ζ = q(ζ,·) ≡ 0) forces
+g_b(ζ) = 0 ∀b (degree in z2 ≤ d < K). The monomial structure (verified):
+
+- b = K−2, a+b ≤ K−2: only the monomial (0,K−2) → **g_{K−2} = c_{0,K−2} is a
+  constant in z1**;
+- b = K−3, a+b ≤ K−2: monomials (0,K−3),(1,K−3) → **g_{K−3} is linear**;
+- b = K−3, a+b ≤ K−3: only (0,K−3) → **g_{K−3} is a constant**.
+
+**Case d = K−2.** One zero row forces g_{K−2} ≡ 0, so every row polynomial
+Q_{z1} = q(z1,·) has degree ≤ K−3. Rows with Z_row ≤ 2: a nonzero row has
+≥ K−2 roots but degree ≤ K−3 → Q ≡ 0. Rows with Z_row = 3: Q has ≥ K−3
+roots, degree ≤ K−3 → Q = g_{K−3}(z1)·P_{z1}(z2) with P_{z1} the monic
+product of the row's K−3 supp points and g_{K−3} the leading coefficient;
+g_{K−3} is linear with ≥ 2 zero rows as roots → g_{K−3} ≡ 0 → Q ≡ 0. All
+rows are zero rows → Lemma H (r = K ≥ d+1 = K−1) → q ≡ 0. Contradiction.
+
+**Case d = K−3.** One zero row forces the constant g_{K−3} = 0; rows with
+Z_row ≤ 2 → Q ≡ 0 (≥ K−2 roots, degree ≤ K−3); rows with Z_row = 3 →
+Q = g_{K−3}·P = 0. All rows zero → q ≡ 0. Contradiction.
+
+**Row counts.** Rows with Z_row = 1 are always zero rows of a degree-(K−2)
+syzygy (a nonzero row forces K−1 ≤ d, false). All nine measured
+configurations have ≥ 4 such rows (t=3 p=17: 4; t=4 p=17: 5; t=5: 25;
+t=6: 44; the Zoff ≤ 2 configurations have ≥ K−2 ≥ 6). **Theorem J applies
+to all of them.**
+
+**Capstone — the law is fully established.** First syzygy degree of the
+reduced S_3 multiplier span on the Kummer grid = K−1 = 2^t−1:
+
+- **upper:** the q_K syzygy exists (Lean `qK_mul_fS3`, iteration 17);
+- **lower:** no syzygy of degree < K−3 (Theorem C′, Lean, iteration 19) and
+  none of degree K−3/K−2 (Theorem J) → none of degree ≤ K−2.
+
+This holds for all nine measured configurations (t = 2..6, p = 17/97/193)
+and, generally, for every configuration with ≥ 2 zero rows. **The toy L1 gap
+is closed**: the tower-dependent degree that grows is the first syzygy
+degree, exactly 2^t−1, with explicit witness q_K and a complete nonexistence
+chain below it.
+
+**Notes.** Lemma G / the c-dichotomy and the |S₂| ≥ 7 argument from this
+iteration's derivation are superseded by Theorem J's direct kill (the constant
+g_{K−2} forced to zero by any zero row makes Lemma G's split analysis
+unnecessary); they are retained here as structural context: for d = K−2 the
+Z_row=2 nonzero-row split q(z1,·) = c·P_{z1} with c constant, and the
+e_j(mu_K∖T) expansions (e_1(supp) = −e_1(T), e_2(supp) = e_1(T)²−e_2(T),
+e_3(supp) = −e_1³+2e_1e_2−e_3(T), numerically checked at K=16, p=17 — an
+earlier draft's claim e_j(supp) = (−1)^j e_j(T) was wrong for j ≥ 3 and is
+corrected).
+
+**Remaining open items.** (1) Cryptographic-size transfer: the engine's
+actual system (PKM tower / PDP Semaev systems at 28-44 bits) is not the toy
+Kummer grid; the ffd = 4 bound of DERIVED.md D3 concerns the Gröbner solving
+degree of the full tower system (a different presentation) and is not
+contradicted. (2) Lean formalization of Theorem J (the MvPolynomial
+coefficient mechanics: g_b extraction, the constant-g_{K−2} identification,
+the row cascade) — named for iteration 23. (3) The Kaarelson engine mirror
+(network-size proxy) remains separate.
+
+All numbers [pcc:unverified][SCRATCH-UNCERTIFIED] except the Lean theorems
+cited (SyzygyK, Iteration18/19); combinatorial base and e_j expansions
+numerically checked (outputs above); toy tier; single host.
+
+## Iteration 23 — cryptographic-size transfer: analysis against the engine-scale data
+
+**The toy law (closed, iteration 22).** On the Kummer grid mu_K × mu_K the
+first syzygy degree of the reduced S_3 multiplier span is exactly K−1 = 2^t−1
+(Lemma q_K existence + Theorem C′ + Theorem J nonexistence chain; Lean where
+marked), and the evaluation-rank plateau is K²−zeros_f. All measured at
+t = 2..6, p = 17/97/193.
+
+**The engine-scale data that exists.**
+
+1. `MEAS-GB-CG-SUMMATION-SD-GT-DREG` (hardness corpus, proved_external):
+   CG 2020 Ex. 12 — index-calculus summation systems have solving degree
+   sd = 5 > d_reg = 4: the degree-of-regularity predictor **under-predicts**
+   the solving degree at small engine-like scale.
+2. `E-GB-035` (WEAKNESSES.md): the d_reg predictor fails on ECDLP relation
+   systems (obstructs `HEUR-FIRST-FALL-DEGREE`); the first-fall heuristic is
+   recorded as obstructed on summation systems overall.
+3. Hardness-corpus obligation graph (REPORT.md items 5-6): "actual Groebner
+   solving degree, not merely first fall" and "Macaulay matrix dimensions,
+   sparsity, peak memory" are **open obligations** — no native engine-scale
+   first-relation / Macaulay-dimension profile exists in the repository.
+4. DERIVED.md (Kummer m=2 tower system, Groebner presentation): ffd = 4
+   constant in t (D3); closure degree d_F ≤ 2t+2 (D4); naive control
+   d_F ≥ 2^t = K (D5).
+
+**Structural connections (observations, not claims).**
+
+- The toy first syzygy degree K−1 = 2^t−1 sits **exactly one below** the
+  naive-control bound 2^t = K (DERIVED D5) for the tower system's Groebner
+  degree. The two objects are different presentations (evaluation rank of the
+  reduced S_3 multiplier span on the grid vs Groebner degree of the full
+  tower ideal), but both scale as ~2^t — the tower level is what drives the
+  degree in both.
+- CG Ex. 12's pattern sd > d_reg (solving degree above the regularity
+  prediction) parallels the toy pattern: the first relation appears exactly
+  at the degree where the span was full rank up to — relations sit at the
+  boundary, not below it. The toy law says the boundary is K−1 = 2^t−1;
+  CG's small example says the boundary exceeds the regularity prediction by
+  1 at their scale.
+- The toy plateau law (rank saturates at K²−zeros_f, the support of f) has
+  **no engine-scale counterpart measured yet** — the Macaulay-dimension
+  obligation (REPORT item 6) is open.
+
+**What is NOT claimed.** The toy law does not directly bound the engine's
+solving degree: the presentations differ (grid evaluation rank of the reduced
+S_3 vs Groebner degree of the full PKM/PDP system), and DERIVED's bounds
+concern the tower system, not contradicted. The transfer is open; the toy
+result locates the degree structure exactly at toy scale and names the
+engine-scale question precisely.
+
+**Named next experiment (smallest informative transfer test).** Build the
+smallest engine-scale PDP Semaev system the tooling supports (pdp_split_fp /
+autolab path) and measure its Macaulay rank profile up to the first relation:
+does the first relation appear at a tower-level-dependent degree (~2^t, per
+the toy law and D5) or at a constant (per ffd = 4, D3)? This discharges
+REPORT obligations 5-6 at the smallest scale and decides whether the toy
+law's ~2^t structure transfers. Backlog card candidate if not run this
+session.
+
+All statements [pcc:unverified]; citations to corpus entries and DERIVED.md
+as marked; toy tier; single host.
+
+## Iteration 23 — Lemma H core formalized (Lean)
+
+`lean/Iteration23LemmaH.lean` proves the Vandermonde step of Lemma H:
+`lemma_H_core` — distinct nodes `Fin n → ZMod p` make the system
+`Σ_j nodes i ^ j · x j = 0` (all i) force `x = 0`. Route: P = Σ_j x_j Z^j
+vanishes at the n distinct nodes but has natDegree ≤ n−1; n distinct roots
+exceed natDegree via `Polynomial.card_roots'` (through
+`Multiset.toFinset_card_le` and the image-card chain), so P = 0, and the
+coefficients extract via `Polynomial.finsetSum_coeff` +
+`coeff_monomial_same` + `Finset.sum_eq_single`. Axioms [propext,
+Classical.choice, Quot.sound]; receipt `lean/iteration23_axioms_receipt.txt`.
+This completes the Lean chain for Theorem D's mechanism and the final step
+of Theorem J (all-rows-zero → q ≡ 0). Build notes: this Mathlib revision
+uses `∑ i ∈ s` binders, `Polynomial.eval_finsetSum` (not `_sum`),
+`Finset.sum_eq_single (a) (h₀) (h₁ : a ∉ s → f a = 0)` (side condition
+first, then the non-membership implication; rw places the main goal first),
+and `Fin.val_injective` for the Fin coercion (norm_cast does not strip
+`Fin.val`).
+
+The transfer analysis against the engine-scale data (CG 2020 Ex. 12
+sd=5 > d_reg=4; E-GB-035; DERIVED D3-D5; the open Macaulay-dimension
+obligation) is in the iteration-23 note above.
+
+All numbers [pcc:unverified]; the Lean theorem is checked (receipt above);
+toy tier; single host.
+
+## Iteration 24 — the transfer experiment is DISCHARGED by committed data: verdict
+
+The named experiment (iteration 23: "measure the Macaulay rank profile of the
+smallest engine-scale PDP Semaev system up to the first relation") is already
+answered by two committed studies in
+`research/prime_fall_degree_20261027/reports/` — no new measurement is
+needed, and none was run:
+
+1. **growth-law-20261115** (Kummer PKM towers over F_p, p = 2013265921,
+   m = 2–6, t = 1–14, reserved RunPod pods, HKY closure + F4 cross-checks):
+   - **ffd = 4 flat** on every cell with t ≥ 2, every m = 2–6 ("does not
+     grow with t or m anywhere it was measured"; theorem D3 at m = 2,
+     measured at m ≥ 3); isogeny tower: ffd = 5.
+   - **d_F (last fall = F4 solving degree D, the cost-setting degree) grows
+     slowly:** m = 2 follows the registered C-step law d_F = 4 + ⌊(t−2)/4⌋
+     (4,4,4,4,5,5,5,5,6,6,6,6 at t = 2..13; ≥ 7 at t = 14) — one degree per
+     four tower levels; m = 3: 5,6,6,7 (t = 2..5).
+   - **H-gap:** d_F = D on every cell where both exist (63 draws) — the
+     growth is intrinsic, not an artifact of how F4 runs.
+2. **dreg-20261202** (Amendments 36–37, same systems, both first-fall
+   definitions measured):
+   - **ffd_syz (syzygy-based first fall, K and K+ trivial-syzygy handling)
+     = ffd (operational) on 54 of 54 draws** — the two definitions agree on
+     every cell: **the first relation degree of the engine systems is the
+     constant 4** (5 on the isogeny tower).
+   - **D_reg (degree of regularity) = N−1** at Kummer m=2 (linear in the
+     number of unknowns N; every draw), = N at isogeny m=2; **does not exist
+     at m ≥ 3** (HF stalls / grows — positive-dimensional at infinity).
+
+**Verdict on the transfer question (constant vs ~2^t):** the engine systems'
+first relation appears at the **constant 4** — the toy law's ~2^t growth does
+**not** transfer to the first relation degree (nor to ffd_syz, the syzygy
+object closest to the toy law). CG 2020 Ex. 12's sd = 5 > d_reg = 4 is the
+same boundary pattern at its scale.
+
+**The four degree notions, reconciled** (m = 2 Kummer):
+
+| degree | value | growth | source |
+|---|---|---|---|
+| ffd (operational first fall) | 4 | constant | growth-law; D3 (proved, m=2) |
+| ffd_syz (syzygy-based first fall) | 4 | constant | dreg (54/54 with ffd) |
+| d_F = D (last fall = solving degree, cost-setting) | 4+⌊(t−2)/4⌋ | slow (1 per 4 levels) | growth-law (H-gap, 63 draws) |
+| D_reg (degree of regularity) | N−1 | linear in N | dreg (m=2); none at m≥3 |
+| toy multiplier-span first syzygy | K−1 = 2^t−1 | ~2^t | iterations 12–22 (this study) |
+
+The toy law is a **fourth, distinct object**: the independence of the
+multiplier span {z^k f} on the Kummer grid — it matches none of the engine
+degrees. It remains valid where span-based budgets are used (the span stays
+independent up to 2^t−2, so span-based relation detection cannot fire before
+~2^t), but the engine's degree budget follows ffd = 4 / d_F = 4+⌊(t−2)/4⌋ /
+D_reg = N−1, none of which is ~2^t. The qualitative "relations sit at the
+boundary" pattern (CG sd > d_reg; the toy first syzygy exactly at the span's
+boundary) is the one structural feature that does carry over.
+
+**Consequence for the loop.** The "cryptographic-size transfer" branch of
+the L1 gap is now analyzed end-to-end: the toy gap is closed (iteration 22);
+the engine-scale behavior is measured (constant ffd, slow d_F, linear D_reg);
+the toy law is scoped precisely as a span-independence statement. The
+strongest-sense breakthrough branches that remain: single-target cold win at
+growing n (0.84x at A, structural parity) and verified subexponential
+end-to-end.
+
+All citations to `research/prime_fall_degree_20261027/reports/` (values
+[pcc:unverified] as recorded there); no new measurements this iteration;
+single host.

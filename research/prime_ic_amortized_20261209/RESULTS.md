@@ -140,3 +140,37 @@ larger-base lane is closed as a measured negative; raw in
 `base_sweep_34bit.json`.
 
 All numbers [pcc:unverified]; single host.
+
+## Iteration 26 addendum — the ratchet drops: 0.375-0.455 (batched inversion); the larger-base lane revives
+
+With the iteration-25 batched-inversion sharded builder (build 3.9-5.3x
+faster, paired same-host), the amortized sweep re-ran unchanged (34-bit,
+k=20, seeds 742001..742020, shared base seed 24301, workers=4, build=4;
+`base_sweep_34bit.json`):
+
+| base | N | setup ms (old -> new) | amortized ratio (old -> new) |
+|---|---:|---:|---:|
+| 48 x 32 | 1536 | 37.0 -> 9.4 | 0.506 -> 0.428 |
+| 64 x 32 | 2048 | 68.2 -> 16.9 | 0.482 -> 0.377 |
+| 96 x 32 | 3072 | 168.9 -> 38.9 | 0.559 -> 0.375 |
+| 128 x 32 | 4096 | 318.4 -> 81.3 | 0.859 -> 0.455 |
+
+- **New ratchet: 0.375 at 96x32/34-bit** (old best 0.482 at 64x32) — a 22%
+  improvement; all four bases land in 0.375-0.455.
+- **The iteration-11 larger-base refutation is overturned**: it was
+  builder-limited, not structural — with the build ~4x cheaper, 96x32 (old
+  0.559) and 128x32 (old refuted at 0.859) are both wins, and the optimum
+  shifted from 64x32 to 96x32.
+- The amortized cold is now online-dominated (setup 9-81 ms vs online
+  7.8-12.3 ms): the setup phase is no longer the bottleneck at k=20.
+
+Single-target cold (this host, frozen A-panel, paired): cold gain 3.90x
+(3.54-4.30), ratio median 7.16 -> 1.84 (this host's rho is ~4x shorter
+relative to the build than the A/B host). A/B-host projection (build-gain
+basis, build = 82.5% of the published A cold): 0.84 -> ~0.31. Growing-n
+single-target (A/B-host projection): 96x32 ~1.1 (parity), 128x32 ~1.8
+(loss) — the N^2 build wall still bounds the single-target win at ~2x the A
+size; a sub-quadratic build is the next lever (iteration 27+).
+
+All numbers [pcc:unverified]; single host; paired same-host runs; no pcc ids;
+no benchrec record.
