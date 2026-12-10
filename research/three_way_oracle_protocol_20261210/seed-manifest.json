@@ -1,0 +1,32 @@
+{
+  "derivations": {
+    "arm1_census_seed_28bit": "unsigned big-endian first eight bytes of SHA-256 of ASCII 'three-way-oracle/census-28/v1', one 0x00 byte, the 32 raw master bytes",
+    "arm2_dev_seeds": "the cover ledger's frozen seeds 1, 2 at each development size (published, disclosed reuse; not derived from this master seed)",
+    "arm2_holdout_seed": "unsigned big-endian first eight bytes of SHA-256 of ASCII 'three-way-oracle/cover-spec/v1', one 0x00 byte, the 32 raw master bytes, 1777 as u64 big-endian, tag 0x01",
+    "engine_seed": "fixture_seed XOR 0x1c1c1c1c (compact-table pattern; paired stream across arm-3 cells at one fixture)",
+    "fixture_seed": "unsigned big-endian first eight bytes of SHA-256 of ASCII 'three-way-oracle/fixture/v1', one 0x00 byte, the 32 raw master bytes, p as u64 big-endian, tag byte (0x00 development target, 0x01 holdout target)",
+    "rho_negation_control": "pollard_rho_brent_seeded walk seeds 0x9e3779b97f4a7c15 ^ (rep * 0x100000001b3), rep in 0..3 (compact-table pattern; arm-independent)",
+    "rho_prime_fast_wall": "prime_fast::rho_parallel with RhoConfig::tuned(r): threads=1, negation=true, seed=1 (tuned default); timing reference only, not counted",
+    "target_sidecar": "d = SplitMix64(fixture_seed) mod (r-1) + 1; Q = [d]G; d held in evaluator custody only (fixtures.json), never solver input"
+  },
+  "duplicate_seed_detection": "fixture seeds differ by p and tag; the six arm-2 development seeds are the ledger's published (p, seed) pairs; no two logical streams in this manifest share a seed",
+  "frozen_before_outcomes": true,
+  "hash": "SHA-256 (sha2 crate, FIPS 180-4)",
+  "holdout": {
+    "independent_of_development": true,
+    "size_holdout": "p = 1777 (inside the arm-2 band; frozen references cited as prior context, fresh cells only)",
+    "target_holdouts": "tag 0x01 fixture seeds at the three development primes (same curves, fresh targets); run after the development matrix, reported separately"
+  },
+  "master_seed": "4f8711c4c47286963b4fac9ff01cddba4f329f7d6aa4f9064e46098ab18f61bf",
+  "master_seed_input": "isogeny-labs/crypto/three-way-oracle-protocol/2026-12-10/v1",
+  "master_seed_width_bits": 256,
+  "prng": {
+    "curve_search": "deterministic scan, no RNG",
+    "engine_walk": "the engine's internal sampler seeded by GraphIcOptions.seed (walk draws, restarts, block order); stream shared by every arm-3 cell at the same fixture (paired, declared)",
+    "no_wall_clock_pid_host_or_entropy_randomness": true,
+    "target_sidecar": "SplitMix64, source-defined u64 wrapping state increment (examples/prime_graph_ic_ladder.rs), seeded with the fixture seed, little-endian output chunk"
+  },
+  "protocol_version": "v1",
+  "schema": "isogeny-labs/experiment-seeds/v1",
+  "study": "crypto-three-way-oracle-protocol-20261210"
+}

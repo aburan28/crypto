@@ -1,0 +1,388 @@
+{
+  "arm1": {
+    "fixtures": [
+      {
+        "G": [
+          1,
+          12
+        ],
+        "a": 1,
+        "b": 29,
+        "census": "all 101 eligible points (exhaustive)",
+        "name": "F113-toy",
+        "p": 113,
+        "r": 103,
+        "reverified_here": "[103]G = O and 103, 113 prime, by this tool",
+        "source": "runs/elliptic_unit_native_norm_20261209/REPORT.md (norm identity verified on 10,201 eligible ordered pairs)"
+      },
+      {
+        "G": [
+          104053844,
+          83595558
+        ],
+        "a": 121897889,
+        "b": 69802990,
+        "census": "1,024 deterministically sampled pairs",
+        "census_seed": "aa646244fd34c35a",
+        "census_seed_derivation": "first eight bytes of SHA-256 of ASCII three-way-oracle/census-28/v1, one 0x00 byte, the 32 raw master bytes",
+        "name": "icv1-fp28-t10131-f8b12347",
+        "p": 141633133,
+        "r": 141623003,
+        "reverified_here": "[r]G = O and p, r prime by trial division, by this tool",
+        "source": "same report (1,024 sampled pairs, norm constant 115177472)"
+      }
+    ],
+    "probe": "Miller-unit valuation Phi_G smoothness census (PROTOCOL.md §arm-1)",
+    "status": "designed-not-run (this round)"
+  },
+  "arm2_cells": {
+    "development": [
+      {
+        "p": 503,
+        "seed": 1,
+        "source": "frozen ledger reference experiments/32_jv_cover_sieve_dlp_503.json (disclosed reuse)"
+      },
+      {
+        "p": 503,
+        "seed": 2,
+        "source": "frozen ledger reference experiments/32_jv_cover_sieve_dlp_503.json (disclosed reuse)"
+      },
+      {
+        "p": 1009,
+        "seed": 1,
+        "source": "frozen ledger reference experiments/32_jv_cover_sieve_dlp_1009.json (disclosed reuse)"
+      },
+      {
+        "p": 1009,
+        "seed": 2,
+        "source": "frozen ledger reference experiments/32_jv_cover_sieve_dlp_1009.json (disclosed reuse)"
+      },
+      {
+        "p": 1511,
+        "seed": 1,
+        "source": "frozen ledger reference experiments/32_jv_cover_sieve_dlp_1511.json (disclosed reuse)"
+      },
+      {
+        "p": 1511,
+        "seed": 2,
+        "source": "frozen ledger reference experiments/32_jv_cover_sieve_dlp_1511.json (disclosed reuse)"
+      }
+    ],
+    "holdout": [
+      {
+        "p": 1777,
+        "seed": 1535483166191403767,
+        "source": "fresh spec seed, this manifest; frozen references for 1777 (seeds 1, 2) are prior context only"
+      }
+    ]
+  },
+  "arm3_config": {
+    "admissibility": "B = 64 < (p-1)/2 for every frozen prime (liftable abscissae ~ (p-1)/2)",
+    "fb_size": 64,
+    "max_trials": 10000000,
+    "restart_every": 16384,
+    "walks": 2
+  },
+  "fixtures": [
+    {
+      "curve": {
+        "a": 500,
+        "b": 56,
+        "form": "y^2 = x^3 + a x + b"
+      },
+      "engine_seed": "f3d58918a955613e",
+      "fixture_seed": "f3d58918b5497d22",
+      "generator": {
+        "x": 1,
+        "y": 121
+      },
+      "hygiene": {
+        "delta_nonzero": true,
+        "j_not_0_or_1728": true,
+        "mov_ord_r_p": 239,
+        "mov_ord_r_p_gt_200": true,
+        "not_isogenous_to_j0_j1728": "prime order => every F_p-isogeny out of E has trivial or full kernel => only the trivial isogeny to itself; recorded argument",
+        "order_not_p": true,
+        "p_prime": true,
+        "prime_order_cofactor_1": true,
+        "t_not_0_mod_p": true
+      },
+      "index": 0,
+      "order_r": 479,
+      "p": 503,
+      "rho_control_seeds": [
+        "9e3779b97f4a7c15",
+        "9e3778b97f4a7da6",
+        "9e377bb97f4a7f73"
+      ],
+      "role": "development",
+      "target": {
+        "Q": {
+          "x": 413,
+          "y": 477
+        },
+        "d": 111,
+        "note": "d is a validation-only sidecar; solvers see (curve, G, Q) only"
+      },
+      "trace_t": 25
+    },
+    {
+      "curve": {
+        "a": 500,
+        "b": 56,
+        "form": "y^2 = x^3 + a x + b"
+      },
+      "engine_seed": "86f89c060ac4b84d",
+      "fixture_seed": "86f89c0616d8a451",
+      "generator": {
+        "x": 1,
+        "y": 121
+      },
+      "hygiene": {
+        "delta_nonzero": true,
+        "j_not_0_or_1728": true,
+        "mov_ord_r_p": 239,
+        "mov_ord_r_p_gt_200": true,
+        "not_isogenous_to_j0_j1728": "prime order => every F_p-isogeny out of E has trivial or full kernel => only the trivial isogeny to itself; recorded argument",
+        "order_not_p": true,
+        "p_prime": true,
+        "prime_order_cofactor_1": true,
+        "t_not_0_mod_p": true
+      },
+      "index": 0,
+      "order_r": 479,
+      "p": 503,
+      "rho_control_seeds": [
+        "9e3779b97f4a7c15",
+        "9e3778b97f4a7da6",
+        "9e377bb97f4a7f73"
+      ],
+      "role": "holdout-target-same-curve",
+      "target": {
+        "Q": {
+          "x": 21,
+          "y": 442
+        },
+        "d": 195,
+        "note": "d is a validation-only sidecar; solvers see (curve, G, Q) only"
+      },
+      "trace_t": 25
+    },
+    {
+      "curve": {
+        "a": 1006,
+        "b": 8,
+        "form": "y^2 = x^3 + a x + b"
+      },
+      "engine_seed": "627694c2aa2e523d",
+      "fixture_seed": "627694c2b6324e21",
+      "generator": {
+        "x": 1,
+        "y": 174
+      },
+      "hygiene": {
+        "delta_nonzero": true,
+        "j_not_0_or_1728": true,
+        "mov_ord_r_p": 534,
+        "mov_ord_r_p_gt_200": true,
+        "not_isogenous_to_j0_j1728": "prime order => every F_p-isogeny out of E has trivial or full kernel => only the trivial isogeny to itself; recorded argument",
+        "order_not_p": true,
+        "p_prime": true,
+        "prime_order_cofactor_1": true,
+        "t_not_0_mod_p": true
+      },
+      "index": 1,
+      "order_r": 1069,
+      "p": 1009,
+      "rho_control_seeds": [
+        "9e3779b97f4a7c15",
+        "9e3778b97f4a7da6",
+        "9e377bb97f4a7f73"
+      ],
+      "role": "development",
+      "target": {
+        "Q": {
+          "x": 444,
+          "y": 929
+        },
+        "d": 510,
+        "note": "d is a validation-only sidecar; solvers see (curve, G, Q) only"
+      },
+      "trace_t": -59
+    },
+    {
+      "curve": {
+        "a": 1006,
+        "b": 8,
+        "form": "y^2 = x^3 + a x + b"
+      },
+      "engine_seed": "f01237b5e3e9a10b",
+      "fixture_seed": "f01237b5fff5bd17",
+      "generator": {
+        "x": 1,
+        "y": 174
+      },
+      "hygiene": {
+        "delta_nonzero": true,
+        "j_not_0_or_1728": true,
+        "mov_ord_r_p": 534,
+        "mov_ord_r_p_gt_200": true,
+        "not_isogenous_to_j0_j1728": "prime order => every F_p-isogeny out of E has trivial or full kernel => only the trivial isogeny to itself; recorded argument",
+        "order_not_p": true,
+        "p_prime": true,
+        "prime_order_cofactor_1": true,
+        "t_not_0_mod_p": true
+      },
+      "index": 1,
+      "order_r": 1069,
+      "p": 1009,
+      "rho_control_seeds": [
+        "9e3779b97f4a7c15",
+        "9e3778b97f4a7da6",
+        "9e377bb97f4a7f73"
+      ],
+      "role": "holdout-target-same-curve",
+      "target": {
+        "Q": {
+          "x": 737,
+          "y": 968
+        },
+        "d": 921,
+        "note": "d is a validation-only sidecar; solvers see (curve, G, Q) only"
+      },
+      "trace_t": -59
+    },
+    {
+      "curve": {
+        "a": 1508,
+        "b": 65,
+        "form": "y^2 = x^3 + a x + b"
+      },
+      "engine_seed": "1e7ba6f2824be4b7",
+      "fixture_seed": "1e7ba6f29e57f8ab",
+      "generator": {
+        "x": 1,
+        "y": 606
+      },
+      "hygiene": {
+        "delta_nonzero": true,
+        "j_not_0_or_1728": true,
+        "mov_ord_r_p": 1522,
+        "mov_ord_r_p_gt_200": true,
+        "not_isogenous_to_j0_j1728": "prime order => every F_p-isogeny out of E has trivial or full kernel => only the trivial isogeny to itself; recorded argument",
+        "order_not_p": true,
+        "p_prime": true,
+        "prime_order_cofactor_1": true,
+        "t_not_0_mod_p": true
+      },
+      "index": 2,
+      "order_r": 1523,
+      "p": 1511,
+      "rho_control_seeds": [
+        "9e3779b97f4a7c15",
+        "9e3778b97f4a7da6",
+        "9e377bb97f4a7f73"
+      ],
+      "role": "development",
+      "target": {
+        "Q": {
+          "x": 1355,
+          "y": 398
+        },
+        "d": 1132,
+        "note": "d is a validation-only sidecar; solvers see (curve, G, Q) only"
+      },
+      "trace_t": -11
+    },
+    {
+      "curve": {
+        "a": 1508,
+        "b": 65,
+        "form": "y^2 = x^3 + a x + b"
+      },
+      "engine_seed": "35b77827adc2d0dc",
+      "fixture_seed": "35b77827b1deccc0",
+      "generator": {
+        "x": 1,
+        "y": 606
+      },
+      "hygiene": {
+        "delta_nonzero": true,
+        "j_not_0_or_1728": true,
+        "mov_ord_r_p": 1522,
+        "mov_ord_r_p_gt_200": true,
+        "not_isogenous_to_j0_j1728": "prime order => every F_p-isogeny out of E has trivial or full kernel => only the trivial isogeny to itself; recorded argument",
+        "order_not_p": true,
+        "p_prime": true,
+        "prime_order_cofactor_1": true,
+        "t_not_0_mod_p": true
+      },
+      "index": 2,
+      "order_r": 1523,
+      "p": 1511,
+      "rho_control_seeds": [
+        "9e3779b97f4a7c15",
+        "9e3778b97f4a7da6",
+        "9e377bb97f4a7f73"
+      ],
+      "role": "holdout-target-same-curve",
+      "target": {
+        "Q": {
+          "x": 739,
+          "y": 644
+        },
+        "d": 1158,
+        "note": "d is a validation-only sidecar; solvers see (curve, G, Q) only"
+      },
+      "trace_t": -11
+    },
+    {
+      "curve": {
+        "a": 1774,
+        "b": 29,
+        "form": "y^2 = x^3 + a x + b"
+      },
+      "engine_seed": "bc69847be8bbde94",
+      "fixture_seed": "bc69847bf4a7c288",
+      "generator": {
+        "x": 1,
+        "y": 456
+      },
+      "hygiene": {
+        "delta_nonzero": true,
+        "j_not_0_or_1728": true,
+        "mov_ord_r_p": 290,
+        "mov_ord_r_p_gt_200": true,
+        "not_isogenous_to_j0_j1728": "prime order => every F_p-isogeny out of E has trivial or full kernel => only the trivial isogeny to itself; recorded argument",
+        "order_not_p": true,
+        "p_prime": true,
+        "prime_order_cofactor_1": true,
+        "t_not_0_mod_p": true
+      },
+      "index": 3,
+      "order_r": 1741,
+      "p": 1777,
+      "rho_control_seeds": [
+        "9e3779b97f4a7c15",
+        "9e3778b97f4a7da6",
+        "9e377bb97f4a7f73"
+      ],
+      "role": "holdout-size",
+      "target": {
+        "Q": {
+          "x": 1563,
+          "y": 1194
+        },
+        "d": 1620,
+        "note": "d is a validation-only sidecar; solvers see (curve, G, Q) only"
+      },
+      "trace_t": 37
+    }
+  ],
+  "frozen_before_outcomes": true,
+  "master_seed": "4f8711c4c47286963b4fac9ff01cddba4f329f7d6aa4f9064e46098ab18f61bf",
+  "master_seed_input": "isogeny-labs/crypto/three-way-oracle-protocol/2026-12-10/v1",
+  "protocol_version": "v1",
+  "schema": "three_way_oracle_fixtures/v1",
+  "study": "crypto-three-way-oracle-protocol-20261210"
+}
