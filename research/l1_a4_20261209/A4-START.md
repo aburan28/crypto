@@ -251,3 +251,75 @@ proved; a proof would need a lower bound on the first syzygy degree of f in
 F_p[z]/(z^K-1)^2, which is open.
 
 Raw: `rank_lag_evidence.json`. All numbers [pcc:unverified]; toy tier (p=17).
+
+## Iteration 16 — native measurement + correction of iteration 15 (explicit)
+
+**Why native.** AGENTS.md ("Implementation language: no Python") requires the
+research computation to be native; `rank_lag.rs` (rustc -O, this directory) is
+the execution path now. It computes the same object as the Python prototype
+(reduced S_3 in z-coordinates, p = 1 mod 2^t, grid mu_K x mu_K, xR = 5 at
+p = 17) but with **correct RREF (explicit pivot array)**: the Python
+prototype's reduction chose each basis pivot by `argmax` of the row, which
+mis-reduces duplicate rows once an exponent reaches K (an off-pivot entry can
+exceed the pivot entry 1, so the wrong coordinate gets zeroed), and it
+over-counted rank. The native curves are authoritative; the prototype's
+iteration-15 numbers are corrected below.
+
+**Measured (rank_lag_native.txt, this commit):**
+
+| t | p | K | dim | zeros_f | plateau | plateau = K^2 - zeros | first D at plateau |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 2 | 17 | 4 | 16 | 4 | 12 | 12 ✓ | 5 |
+| 3 | 17 | 8 | 64 | 14 | 50 | 50 ✓ | 11 |
+| 4 | 17 | 16 | 256 | 36 | 220 | 220 ✓ | 25 |
+| 5 | 97 | 32 | 1024 | 40 | 984 | 984 ✓ | 58 |
+
+(zeros_f = grid points where f vanishes; the plateau is reached exactly at
+K^2 - zeros_f at all four scales - a strong consistency check, since rows
+vanish off supp(f) and the multiplier span fills it. t = 5 uses xR = 0: xR = 5
+is not a curve point mod 97 (41 is a non-residue); noted as a comparability
+caveat. The rank at D = 58..60 for t = 5 is 984; the four-in-a-row plateau
+detector did not fire only because dmax = 60 cut the run.)
+
+**Corrections to iteration 15 (all three claims):**
+
+1. "D_sol = 5, 10, 22" was an overcount. The true first-degrees at plateau
+   are **5, 11, 25, 58** (t = 2..5). The old values mixed overcounted ranks
+   (e.g. 16 at t=2 D=5, 64 at t=3 D=10, 256 at t=4 D=22) with a target
+   (K^2) the rank never reaches.
+2. "rank_D = C(D+2,2) exactly below D_sol" (full-rank window) is **false**:
+   dependencies appear below the plateau (t=2: D=3 gives 9 < 10; t=3: D=7
+   gives 35 < 36; t=4: D=15 gives 135 < 153).
+3. "saturation to K^2" does not exist: f has grid zeros (the valid-triple
+   points), so the rank plateaus at K^2 - zeros_f < K^2. The zero fraction
+   shrinks with t (4/16, 14/64, 36/256, 40/1024 = 0.25, 0.22, 0.14, 0.04),
+   so plateau = K^2 (1 - o(1)) along the chain.
+
+**What survives (the alpha > 0 content, corrected):** the saturation degree -
+the first degree at which the multiplier span {z^k f : deg k <= D} fills
+supp(f) - grows cleanly with the tower level: **5 -> 11 -> 25 -> 58**, ratios
+2.2, 2.3, 2.3 (D_sol(t) ~ 2.2-2.3^t at these scales). This is the degree the
+engine's budget must pay for, and it is tower-dependent: the reformulated
+H_T requirement (window position grows with t) stands, with the corrected
+values and plateau semantics. The literal fixed-rho rank-lag conjecture stays
+refuted (no lag: the rank tracks the monomial count up to near-plateau).
+
+**KB receipt (AGENTS.md "Knowledge base first", queried before this
+negative/novelty claim):** kb_status revision d47bbc48, last_refresh
+2026-11-20 (stale for 2026-11-20+ work; used with lexical exact-term search,
+hybrid_current=false). Queries: "syzygy degree saturation evaluation rank
+Kummer tower summation polynomial"; "rank lag Macaulay matrix solving degree
+index calculus prime field"; "first relation degree annihilator polynomial
+ideal torus grid". Best hits: `crypto:docs/ecdlp-hardness-corpus/REPORT.md`
+(measured degree plateaus are falsifiers/engineering data, not bounded-degree
+proofs - consistent with the labeling here);
+`crypto-autoresearcher:ledger/proposals/IDEA-20260903-e1e38b.yaml` (graded
+annihilator ideal Ann_A(S~_top) and its initial degree - the adjacent object
+to the D_sol measured here); `crypto:docs/ic/BOUNDARY_TARGETS.md` (do not
+report matrix rank as FFD - the quantity here is evaluation rank in the
+function algebra, not relation-matrix rank over F_r). No prior hit states the
+rank-lag chain or its refutation: gap recorded, claim stands as new.
+
+All numbers [pcc:unverified][SCRATCH-UNCERTIFIED] (no native registry tool for
+evaluation rank of a polynomial system on a Kummer grid - registry gap);
+toy tier; single host.
