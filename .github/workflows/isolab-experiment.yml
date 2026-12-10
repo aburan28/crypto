@@ -36,6 +36,16 @@ on:
         description: Run the frozen additional prime-field lead discriminator as one non-timing Spot command Job
         type: boolean
         default: false
+      prime_lead_lane:
+        description: Frozen prime-lead command configuration to build and run
+        type: choice
+        options:
+          - split-graph-e3
+          - gag-prime-field
+          - transport-controls
+          - special-j-pkm
+          - selected-section-s59
+        default: split-graph-e3
       rr5_b677_gate:
         description: Run the registered RR5 B677 correctness gate with fixed targets and limits
         type: boolean
@@ -252,6 +262,8 @@ jobs:
         run: control/taskq/deploy/eks-karpenter/h116-affine-torsor/build-bundle source "$SOURCE_REVISION" "$RUNNER_TEMP/isolab-build/h116-affine-torsor"
       - name: Build the additional prime-lead payload without AWS credentials
         if: inputs.prime_lead_execution
+        env:
+          PRIME_LEAD_LANE: ${{ inputs.prime_lead_lane }}
         run: source/research/prime_field_new_leads_execution_20261210/launch/build-bundle.sh source "$SOURCE_REVISION" "$RUNNER_TEMP/isolab-build"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: '!inputs.rr5_b677_gate'
@@ -642,8 +654,20 @@ jobs:
             --path research/prime_field_new_leads_execution_20261210/seed-manifest.json \
             --path research/prime_field_new_leads_execution_20261210/derived-seeds.jsonl \
             --path research/prime_field_new_leads_execution_20261210/launch/config.json \
+            --path research/prime_field_new_leads_execution_20261210/launch/config-gag.json \
+            --path research/prime_field_new_leads_execution_20261210/launch/config-transport.json \
+            --path research/prime_field_new_leads_execution_20261210/launch/config-pkm.json \
+            --path research/prime_field_new_leads_execution_20261210/launch/config-section.json \
             --path research/prime_field_new_leads_execution_20261210/launch/build-bundle.sh \
+            --path research/prime_field_new_leads_execution_20261210/launch/build-msolve.sh \
             --path research/prime_field_new_leads_execution_20261210/launch/run.sh \
+            --path Cargo.toml \
+            --path Cargo.lock \
+            --path examples/prime_lead_gag.rs \
+            --path examples/prime_lead_section.rs \
+            --path examples/prime_lead_pkm.rs \
+            --path examples/prime_lead_transport.rs \
+            --path src/cryptanalysis/f4_fp_tower.rs \
             --path research/prime_field_new_leads_execution_20261210/native/Cargo.toml \
             --path research/prime_field_new_leads_execution_20261210/native/Cargo.lock \
             --path research/prime_field_new_leads_execution_20261210/native/src/bin/sgsecant.rs \
@@ -733,6 +757,11 @@ jobs:
           install -d -m755 "$layer/usr/local/bin" "$layer/opt/isolab/prime-lead"
           install -m755 "$RUNNER_TEMP/isolab-build/sgsecant" "$layer/usr/local/bin/sgsecant"
           install -m755 "$RUNNER_TEMP/isolab-build/prime-field-new-leads-execution" "$layer/usr/local/bin/prime-field-new-leads-execution"
+          for binary in prime_lead_gag prime_lead_section prime_lead_pkm prime_lead_transport msolve; do
+            install -m755 "$RUNNER_TEMP/isolab-build/$binary" "$layer/usr/local/bin/$binary"
+          done
+          install -d -m755 "$layer/opt/isolab/prime-lead/msolve-runtime"
+          install -m755 "$RUNNER_TEMP/isolab-build/msolve-runtime/"* "$layer/opt/isolab/prime-lead/msolve-runtime/"
           install -m755 "$RUNNER_TEMP/isolab-build/prime-lead-run" "$layer/opt/isolab/prime-lead/run"
           install -m644 "$RUNNER_TEMP/isolab-build/build-info.json" "$RUNNER_TEMP/isolab-build/config.json" \
             "$RUNNER_TEMP/isolab-build/PROTOCOL.md" "$RUNNER_TEMP/isolab-build/seed-manifest.json" \
@@ -952,8 +981,35 @@ jobs:
           cmp "$artifacts/build-info.json" "$RUNNER_TEMP/isolab-build/build-info.json"
           cmp "$artifacts/config.json" "$RUNNER_TEMP/isolab-build/config.json"
           cmp "$artifacts/PROTOCOL.md" "$RUNNER_TEMP/isolab-build/PROTOCOL.md"
-          jq -e '.integrity_ok == true and .controls_ok == true and .decision.cs3 != null' \
-            "$artifacts/split-panel/summary.json" >/dev/null
+          lane=$(jq -er .lane "$artifacts/config.json")
+          case "$lane" in
+            split-graph-e3)
+              jq -e '.integrity_ok == true and .controls_ok == true and .decision.cs3 != null' \
+                "$artifacts/split-panel/summary.json" >/dev/null
+              ;;
+            gag-prime-field)
+              jq -e 'length >= 128 and ([.[] | select(.m == 3)] | length) == 128
+                and all(.[]; .cohort != null)' "$artifacts/gag-panel/run-reports.json" >/dev/null
+              ;;
+            transport-controls)
+              jq -e '.exact_scalar_transport and .exact_relation_rows and .codomain_holds
+                and .kernel_rejected and .noninjective_control_rejected and .wrong_map_rejected' \
+                "$artifacts/transport-report.json" >/dev/null
+              ;;
+            special-j-pkm)
+              jq -e '.status == "guards_passed"' "$artifacts/pkm-report.json" >/dev/null
+              ;;
+            selected-section-s59)
+              jq -e '.fixtures | length == 2 and all(.[]; .guards_passed
+                and (.arms["development/selected"].attempts == 64)
+                and (.arms["holdout/selected"].attempts == 32))' \
+                "$artifacts/section-s59-report.json" >/dev/null
+              ;;
+            *)
+              echo "unexpected frozen lane after download: $lane" >&2
+              exit 2
+              ;;
+          esac
       - name: Retain additional prime-lead publication, admission and payload receipts
         if: always() && inputs.prime_lead_execution
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -970,9 +1026,14 @@ jobs:
       - name: Report the additional prime-lead outcome
         if: always() && inputs.prime_lead_execution
         run: |
-          if [[ -f "$RUNNER_TEMP/prime-lead-artifacts/split-panel/summary.json" ]]; then
-            jq -r '"Additional prime-lead experiment completed. [pcc:unverified]\n\nE3 outcome: `\(.decision.cs3.outcome)`\n\nExact payload hashes and control flags passed; wall time is excluded. Component costs are not an end-to-end ECDLP claim."' \
-              "$RUNNER_TEMP/prime-lead-artifacts/split-panel/summary.json" >> "$GITHUB_STEP_SUMMARY"
+          if [[ -f "$RUNNER_TEMP/prime-lead-artifacts/config.json" ]]; then
+            lane=$(jq -er .lane "$RUNNER_TEMP/prime-lead-artifacts/config.json")
+            printf 'Additional prime-lead experiment completed for `%s`. [pcc:unverified]\n\nExact payload hashes and lane-specific control flags passed; wall time is excluded. Component costs are not an end-to-end ECDLP claim.\n' \
+              "$lane" >> "$GITHUB_STEP_SUMMARY"
+            if [[ "$lane" == split-graph-e3 ]]; then
+              jq -r '"E3 outcome: `\(.decision.cs3.outcome)`"' \
+                "$RUNNER_TEMP/prime-lead-artifacts/split-panel/summary.json" >> "$GITHUB_STEP_SUMMARY"
+            fi
           else
             printf 'No verified additional prime-lead payload. Inspect retained checkpoint, admission, publication and launcher receipts.\n' >> "$GITHUB_STEP_SUMMARY"
           fi

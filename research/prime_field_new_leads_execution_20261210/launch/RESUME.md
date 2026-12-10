@@ -14,14 +14,14 @@ The controlling files are `PROTOCOL.md`, `seed-manifest.json`, `derived-seeds.js
 
 ## State
 
-E3 and its exact development checks are implemented. The E1/E2 November results are controls. Lanes 2–5 have native implementation inventories and their own gates; their runs do not start automatically with the split-graph command. No experiment result exists at checkpoint creation.
+E3 and its exact development checks are implemented. The E1/E2 November results are controls. GAG has 16 frozen development/holdout/replay fixtures, strict sign-complete selftests and gated m=4 cells. Transport and special-j PKM controls pass. The selected-section implementation passes exhaustive F5 controls and a one-case-per-fixture S59 development smoke; the full S59 panel has not run. Lane 5b is blocked at its scalar-compatible construction gate. No experiment result exists at checkpoint creation.
 
 ## Next steps
 
 1. Verify the exact source commit, publication receipt, protocol/config/binary hashes, live budget and `cpu-spot` capacity.
 2. Launch only the selected command request with 2 vCPU, 4 GiB, an 1,800-second deadline and zero scientific retries, with a USD 2 lane ceiling and USD 10 total study ceiling.
 3. Retain the request, Job/Pod UIDs, launcher result, S3 manifest and every raw record. Reconcile any ambiguous submission by its original name before another action.
-4. Check exact root sets, replay, rank and controls before interpreting component costs. Publish the run report, visual and PDF, then continue the remaining lanes with their frozen configs.
+4. Check exact root sets, replay, rank and controls before interpreting component costs. Publish the run report, visual and PDF, then continue with separate `gag-prime-field`, `transport-controls`, `special-j-pkm` and `selected-section-s59` configs, one admitted command per lane. Lane 5b has no run before its construction gate.
 
 ## Runs in flight
 

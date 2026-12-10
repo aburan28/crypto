@@ -4208,7 +4208,7 @@ impl State {
 /// The number of standard monomials of `R / (lms)`, or `None` if it
 /// exceeds `bound` or is infinite (a free variable without a pure power
 /// among the leading monomials).
-pub(crate) fn staircase_at_most(
+pub fn staircase_at_most(
     lms: &[Mono],
     n_tower: usize,
     n_free: usize,
