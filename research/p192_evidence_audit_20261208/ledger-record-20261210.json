@@ -1,0 +1,45 @@
+{
+  "schema": "p192-audit-ledger-receipt/v1",
+  "readback_fields_match": true,
+  "record": {
+    "id": "B-P192-E4-ROUND72-CM-EVIDENCE-20261210",
+    "title": "P-192 carrier, CM and Round72 evidence gaps",
+    "kind": "blocker",
+    "domain": "Isogenies / volcanoes",
+    "status": "blocked",
+    "claimClass": "EMPIRICAL",
+    "repo": "crypto",
+    "description": "PR #7395 merged on 2026-12-08 as f461eeb31d180176d617212da15dc16037e6c852. Its bounded audit cites eight pinned sources. The carrier coordinate checks do not establish cheap same-curve return or a sqrt(10) quotient walk. The CM scalar-field circuit result assumes an invariant construction; marked-response information is separate from the constant norm. The recovered packed-product draft is local, uncompilable and unqualified, with rejection-artifact and partial-failure accounting gaps. No new scientific run or scalar recovery occurred in the audit. The original coordinate qualification and full-order extraction remain open.",
+    "evidence": [
+      {
+        "label": "Merged audit PR",
+        "url": "https://github.com/isogeny-labs/crypto/pull/7395",
+        "type": "pull_request"
+      },
+      {
+        "label": "Pinned audit report",
+        "url": "https://github.com/isogeny-labs/crypto/blob/f461eeb31d180176d617212da15dc16037e6c852/research/p192_evidence_audit_20261208/README.md",
+        "type": "evidence"
+      },
+      {
+        "label": "Eight pinned source bindings",
+        "url": "https://github.com/isogeny-labs/crypto/blob/f461eeb31d180176d617212da15dc16037e6c852/research/p192_evidence_audit_20261208/sources.json",
+        "type": "evidence"
+      },
+      {
+        "label": "Named evidence gap",
+        "url": "https://github.com/isogeny-labs/crypto/blob/f461eeb31d180176d617212da15dc16037e6c852/problems/p192-carrier-claim-evidence.md",
+        "type": "evidence"
+      }
+    ],
+    "nextAction": "Review new mathematical or coordinate-level correctness evidence within its exact field, subgroup and cost boundary. Do not promote coordinate identities, merged documentation or CI into a walk-speedup or scalar-extraction result.",
+    "limitations": [
+      "This is a bounded source audit and publication record, not a new experiment or independently verified mathematical theorem.",
+      "The original six-target F11 and three-target P-192 qualification workload has not been completed by this continuation.",
+      "Development or execution of real-target private-scalar recovery tooling is outside this continuation's assistance boundary; this does not imply mathematical impossibility.",
+      "A kernel Frobenius order is not by itself an ideal-class cycle, and the reported API call counts are not machine-speed ratios."
+    ],
+    "revision": 1,
+    "updatedAt": "2026-12-10T16:30:24.659Z"
+  }
+}

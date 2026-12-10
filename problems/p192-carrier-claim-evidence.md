@@ -59,3 +59,14 @@ leave the gap open. Recheck when such new evidence exists. [pcc:unverified]
 2026-12-08: additive audit corrects the supplied narrative while leaving frozen
 reports unchanged. Unresolved; publication of this record is not resolution.
 [pcc:unverified]
+
+2026-12-10: PR #7395 merged at
+`f461eeb31d180176d617212da15dc16037e6c852`. Its nine audit artifacts and this
+problem record matched their author-head Git blobs at the merge, and all 17
+returned final-head CI runs succeeded. The
+[merge receipt](../research/p192_evidence_audit_20261208/merge-custody-20261210.json)
+and [research-ledger readback](../research/p192_evidence_audit_20261208/ledger-record-20261210.json)
+record that publication state. The external bookkeeping merge dropped the
+unfinished ACTIVE line; follow-up PR #7689 restores it. These are custody and
+tracking observations, with no new coordinate execution or change to the
+unresolved mathematical obligations. [pcc:unverified]
