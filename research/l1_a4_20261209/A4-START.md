@@ -619,3 +619,76 @@ polynomial in z1 by subresultant theory) — plus the Lean coeff layer.
 
 All numbers [pcc:unverified][SCRATCH-UNCERTIFIED] except the Lean theorems
 and the symbolic/numeric checks (receipt above); toy tier; single host.
+
+## Iteration 22 — Theorem J: the toy L1 gap is CLOSED (law established for all configurations)
+
+**Lemma H (Vandermonde row-vanishing).** A polynomial q of degree d in two
+variables vanishing identically (as a function on mu_K) on ≥ d+1 rows is ≡ 0:
+write q = Σ_a h_a(z2)z1^a (h_a = Σ_b c_{ab}z2^b, degree ≤ d < K); q(ζ,·) ≡ 0
+gives Σ_a h_a ζ^a = 0 in F_p[z2] for each row ζ; ≥ d+1 distinct ζ give a
+full-column-rank Vandermonde system → h_a ≡ 0 ∀a → q ≡ 0. (Second proof of
+Theorem D.)
+
+**Theorem J (no syzygy of degree K−3 or K−2 with ≥ 2 zero rows).** Let q be
+a syzygy of degree d ∈ {K−3, K−2}, and write q = Σ_b g_b(z1)z2^b with
+g_b(z1) = Σ_a c_{ab}z1^a. A zero row ζ (Q_ζ = q(ζ,·) ≡ 0) forces
+g_b(ζ) = 0 ∀b (degree in z2 ≤ d < K). The monomial structure (verified):
+
+- b = K−2, a+b ≤ K−2: only the monomial (0,K−2) → **g_{K−2} = c_{0,K−2} is a
+  constant in z1**;
+- b = K−3, a+b ≤ K−2: monomials (0,K−3),(1,K−3) → **g_{K−3} is linear**;
+- b = K−3, a+b ≤ K−3: only (0,K−3) → **g_{K−3} is a constant**.
+
+**Case d = K−2.** One zero row forces g_{K−2} ≡ 0, so every row polynomial
+Q_{z1} = q(z1,·) has degree ≤ K−3. Rows with Z_row ≤ 2: a nonzero row has
+≥ K−2 roots but degree ≤ K−3 → Q ≡ 0. Rows with Z_row = 3: Q has ≥ K−3
+roots, degree ≤ K−3 → Q = g_{K−3}(z1)·P_{z1}(z2) with P_{z1} the monic
+product of the row's K−3 supp points and g_{K−3} the leading coefficient;
+g_{K−3} is linear with ≥ 2 zero rows as roots → g_{K−3} ≡ 0 → Q ≡ 0. All
+rows are zero rows → Lemma H (r = K ≥ d+1 = K−1) → q ≡ 0. Contradiction.
+
+**Case d = K−3.** One zero row forces the constant g_{K−3} = 0; rows with
+Z_row ≤ 2 → Q ≡ 0 (≥ K−2 roots, degree ≤ K−3); rows with Z_row = 3 →
+Q = g_{K−3}·P = 0. All rows zero → q ≡ 0. Contradiction.
+
+**Row counts.** Rows with Z_row = 1 are always zero rows of a degree-(K−2)
+syzygy (a nonzero row forces K−1 ≤ d, false). All nine measured
+configurations have ≥ 4 such rows (t=3 p=17: 4; t=4 p=17: 5; t=5: 25;
+t=6: 44; the Zoff ≤ 2 configurations have ≥ K−2 ≥ 6). **Theorem J applies
+to all of them.**
+
+**Capstone — the law is fully established.** First syzygy degree of the
+reduced S_3 multiplier span on the Kummer grid = K−1 = 2^t−1:
+
+- **upper:** the q_K syzygy exists (Lean `qK_mul_fS3`, iteration 17);
+- **lower:** no syzygy of degree < K−3 (Theorem C′, Lean, iteration 19) and
+  none of degree K−3/K−2 (Theorem J) → none of degree ≤ K−2.
+
+This holds for all nine measured configurations (t = 2..6, p = 17/97/193)
+and, generally, for every configuration with ≥ 2 zero rows. **The toy L1 gap
+is closed**: the tower-dependent degree that grows is the first syzygy
+degree, exactly 2^t−1, with explicit witness q_K and a complete nonexistence
+chain below it.
+
+**Notes.** Lemma G / the c-dichotomy and the |S₂| ≥ 7 argument from this
+iteration's derivation are superseded by Theorem J's direct kill (the constant
+g_{K−2} forced to zero by any zero row makes Lemma G's split analysis
+unnecessary); they are retained here as structural context: for d = K−2 the
+Z_row=2 nonzero-row split q(z1,·) = c·P_{z1} with c constant, and the
+e_j(mu_K∖T) expansions (e_1(supp) = −e_1(T), e_2(supp) = e_1(T)²−e_2(T),
+e_3(supp) = −e_1³+2e_1e_2−e_3(T), numerically checked at K=16, p=17 — an
+earlier draft's claim e_j(supp) = (−1)^j e_j(T) was wrong for j ≥ 3 and is
+corrected).
+
+**Remaining open items.** (1) Cryptographic-size transfer: the engine's
+actual system (PKM tower / PDP Semaev systems at 28-44 bits) is not the toy
+Kummer grid; the ffd = 4 bound of DERIVED.md D3 concerns the Gröbner solving
+degree of the full tower system (a different presentation) and is not
+contradicted. (2) Lean formalization of Theorem J (the MvPolynomial
+coefficient mechanics: g_b extraction, the constant-g_{K−2} identification,
+the row cascade) — named for iteration 23. (3) The Kaarelson engine mirror
+(network-size proxy) remains separate.
+
+All numbers [pcc:unverified][SCRATCH-UNCERTIFIED] except the Lean theorems
+cited (SyzygyK, Iteration18/19); combinatorial base and e_j expansions
+numerically checked (outputs above); toy tier; single host.
