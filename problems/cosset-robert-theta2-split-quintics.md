@@ -15,7 +15,8 @@
   level-4 Riemann (4) `research/hecdlp_cosset_level4_20261210/`;
   Appendix A.4 `Y_{l,m}` `research/hecdlp_cosset_a4_20261210/`;
   Thomae/Rosenhain `research/hecdlp_cosset_thomae_20261210/`;
-  Thomae `F_{p^4}` `research/hecdlp_cosset_fp4_20261210/`
+  Thomae `F_{p^4}` `research/hecdlp_cosset_fp4_20261210/`;
+  reconstructed Thomae A.4 `research/hecdlp_cosset_recon_a4_20261210/`
 - **Next action owner:** unassigned
 - **Last updated:** 2026-12-10
 
@@ -46,18 +47,20 @@ on an isotropic kernel of order 9.
   too few `F_p`-rational Weierstrass points for full 2-torsion (consistent
   with PR #7619: almost no `F_p`-quadratic splitting).
 - **Missing capability:** AVIsogenies Magma replay of Example 4.4
-  `2.zP`, or Appendix A.4 on a reconstructed Thomae 16-tuple that
-  inverse-checks without a Dupont match to published `(2:97:44:70)`,
-  then A.4 over `F_{p^6}`. Affine Thomae on Example 4.4 is executable
-  over `F_{p^4}`: 120 Rosenhain models, `n_qr=232`, `n_fp4=128`,
-  `n_need_fp8=0`, H-fp4 holds, H-rosenhain holds
-  (`n_rosenhain=92160`), H-thomae false (`n_null_hits=0`). Algorithm
-  4.3 is implemented. Van Wamelen `Y_{l,m}` identities hold (`5`
-  `F_p` roots). No A.4 16-tuple even-projects to published `P`
-  (`n_p_hits=0`). Level-2 Hadamard-product returns `(52:17:9:69)`.
-  Char-2 Riemann (4) is empty. Level-4 named lifts have
-  `level4_double_hits=[]`. Magma is absent. Receipt
-  `research/hecdlp_cosset_fp4_20261210/receipts/cosset_fp4.json`.
+  `2.zP`, or Appendix A.4 on a named type `2+3` isotropic model over
+  `F_{p^6}` using a reconstructed Thomae null (no published-`P`
+  match). Affine Thomae on Example 4.4 is executable over `F_{p^4}`:
+  120 Rosenhain models, `n_qr=232`, `n_fp4=128`, `n_need_fp8=0`,
+  H-fp4 holds, H-rosenhain holds (`n_rosenhain=92160`), H-recon holds
+  (`n_recon=32`), H-thomae false (`n_null_hits=0`). Algorithm 4.3 is
+  implemented. Van Wamelen `Y_{l,m}` identities hold (`5` `F_p`
+  roots). The first 32 reconstructed inverse-checked 16-tuples were
+  handed to A.4 fill of Example 4.4 `P`; none even-projects to
+  published `P` (`n_p_hits=0`, `n_double_hits=0`). Level-2
+  Hadamard-product returns `(52:17:9:69)`. Char-2 Riemann (4) is
+  empty. Level-4 named lifts have `level4_double_hits=[]`. Magma is
+  absent. Receipt
+  `research/hecdlp_cosset_recon_a4_20261210/receipts/cosset_recon_a4.json`.
 - **What this evidence does not establish:** absence of a `(3,3)` over an
   extension; absence of Honda–Tate product isogenies; anything at
   cryptographic size.
@@ -88,12 +91,13 @@ theta2 gate opens, and the order-9 isotropic kernel is `F_p`-rational.
 H-img was **attempted** again (this study) and recorded false.
 Affine Thomae on Example 4.4 is executable over `F_{p^4}` (120
 Rosenhain models; H-fp4 holds, `n_need_fp8=0`; H-rosenhain holds;
-H-thomae false, `n_null_hits=0`; Magma absent). Next: AVIsogenies
-Magma replay of Example 4.4 `2.zP`, or A.4 on a reconstructed
-Thomae 16-tuple that inverse-checks without matching Dupont
-`fundamental_squares` of published `(2:97:44:70)`, then on a named
-type `2+3` model over `F_{p^6}`. Stop if that conversion cannot be
-completed in bound, or if a constructed image fails to descend
-(same Galois pattern as PR #7641).
+H-recon holds, `n_recon=32`; H-thomae false, `n_null_hits=0`; A.4
+fill of published `P` has `n_p_hits=0`; Magma absent). Next:
+AVIsogenies Magma replay of Example 4.4 `2.zP`, or A.4 on a named
+type `2+3` isotropic model over `F_{p^6}` using the same
+reconstructed-Thomae null (no published-`P` match required). Stop
+if that conversion cannot be completed in bound, or if a
+constructed image fails to descend (same Galois pattern as PR
+#7641).
 
 [pcc:unverified]
