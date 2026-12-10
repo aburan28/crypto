@@ -89,6 +89,22 @@ receipt [`../../g3_affine_isogeny_points_20261202/data/verify_p47.json`](../../g
      for B; J's own theta nulls come from Thomae: kappa^(1/4) det(A)^(1/2)
      eps_c prod rho_ij, rho_ij = (e_j - e_i)^(1/4) — the e_i are the roots of
      f, in F_{p^7} subset F_{p^28}; the fourth roots exist there).
+     **Structure found (2026-12-09, research/g3_affine_twist_20261121/
+     derive.py)**: the 36 even characteristics correspond to the 35
+     4-subset partitions of the 8 branch points (FOURSETS: 4-subsets
+     containing 0; A and its complement give the same monomial);
+     thomae_mono(A) = the product of rho_ij over the 6 pairs within A and
+     the 6 pairs within the complement; theta[c]^4 / detA^2 = kappa * T[A_c]
+     with T[A] = prod (e_j - e_i) over the monomial's 12 pairs. **Open
+     normalization issue**: detA (period-matrix determinant) and kappa are
+     characteristic-0 quantities — the study's B computation absorbed them
+     via the duplication identities (PRODS table); for J's nulls either (a)
+     compute detA/kappa over F_p via a characteristic-0 lift (Ritzenthaler),
+     or (b) pin J's nulls from B's (known from 4a) through the Lubicz-Robert
+     isogeny relation + the kernel data, avoiding detA entirely. The
+     vanishing pattern of J's 36 even thetas must be computed (the study's
+     seed-1 configuration had exactly one vanishing; the "hyperelliptic
+     codomain" degenerate label was about B).
    - **4b.2 theta evaluation at points** (the "edge of the literature" piece):
      theta coordinates of D in J(F_p). Options: (a) characteristic-0 lift
      (Ritzenthaler: evaluate over finite fields by lifting to char 0 and using
