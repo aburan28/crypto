@@ -151,3 +151,36 @@ toward the conjecture (toy tier, no claim beyond it).
 
 **Status:** conjecture open; partial lemma above is the only new content this
 iteration; nothing proved about the rank-lag inequality itself.
+
+## Iteration 12 — toy rank-saturation measurement (track A, partial evidence)
+
+`toy_macaulay_tower.py` (pure Python + numpy, run 2026-12-10, 0.2 s) measures
+the evaluation-rank growth of the Kummer m=2 tower system in the z-coordinates
+(D1: the tower relations T are automatic there, so the system reduces to the
+single summation polynomial f on the grid mu_K x mu_K, K = 2^t, p = 17):
+rank over F_p of {z^k f : deg k <= D} in F_p[z]/(z^K-1)^(x2), and D_sol =
+first D with rank = K^2.
+
+| t | K | dim | f form | D_sol | rank curve |
+|---|---:|---:|---|---:|---|
+| 2 | 4 | 16 | f_elim | 5 | 3,6,10,15,**16**,16,... |
+| 3 | 8 | 64 | f_elim | 10 | 3,6,10,15,21,28,36,45,55,**64**,64,... |
+| 4 | 16 | 256 | f_elim | >12 | 3,6,10,15,21,28,36,45,55,66,78,91 |
+
+**Reading.** Rank stays at the monomial count C(D+2,2) until the annihilator
+of f in the function algebra kicks in; the saturation degree grows with t
+(5, 10, >12) - t-dependent degree growth is present in the toy tower, which is
+the qualitative content H_T needs (alpha > 0). Two honest caveats: (i) the
+quantity measured is rank saturation of the **elimination form** f_elim
+([(x3+x1+x2)(x2-x1)^2-(u1+u2)]^2 - 4 u1 u2), which carries extra components
+beyond the reduced S_3 (sign ambiguities of y), so it is an upper/lower
+envelope, not the reduced system's solving degree; (ii) the naive x-only S_3
+candidate x1x2+x1x3+x2x3-a failed the numeric zero test on 200 random valid
+triples over F_17, so the correct b != 0 normalization is still unidentified
+and the reduced-S_3 measurement remains open. The DERIVED.md bounds for
+Kummer m=2 (ffd = 4; d_F <= 2t+2; naive control d_F >= 2^t) concern the
+reduced system and are not contradicted by this table.
+
+**Status:** partial evidence toward alpha > 0; the rank-lag conjecture
+(section 3b.1) remains open; next steps named: identify the reduced-S_3
+normalization for b != 0, and measure the reduced system's saturation.
