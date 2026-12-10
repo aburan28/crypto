@@ -1482,3 +1482,6 @@ mod p53_fold_tests;
 
 #[cfg(feature = "native-fixed-mul")]
 pub mod native_field;
+
+#[cfg(feature = "native-ordered-frontier")]
+pub mod native_frontier;
