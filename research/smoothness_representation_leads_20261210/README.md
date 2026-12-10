@@ -32,9 +32,13 @@ tester is a `k`-SUM instance, and `k`-SUM does not bend.
 2. **The factor base has no additive structure to exploit.** The x-interval
    factor base is nearly Sidon: the doubling quotient is `0.97-0.98` at
    `p = 10^5` to `2 x 10^5` (`[pcc:unverified]`), so there is no Freiman
-   homomorphism to a low-rank lattice. This explains why the earlier
-   additive-energy scan saw ratio `1.00` against random: the statistic was
-   right, and the structure is genuinely absent.
+   homomorphism to a low-rank lattice. Measured across five families
+   (interval, AP in `x`, multiplicative subgroup, Dickson image, random), every
+   one has `kappa >= 0.966`; the *exponent*-defined base `{[i]G}` alone has
+   `kappa = 0.084`, and building it requires the discrete logarithm
+   (Corollary 5.1). This also explains why the earlier additive-energy scan saw
+   ratio `1.00` against random: the statistic was right, and the structure is
+   genuinely absent.
 3. **There is no multiplicative coordinate on a curve.** `Hom(E, G_m) = 0`,
    and the only multiplicative exposure is a pairing into `mu_N`, which needs
    `N | p^k - 1`. Prime-field curves publish no such datum. So the
@@ -236,6 +240,35 @@ grows. There is no Freiman structure to linearize, so every "embed the factor
 base in a lattice and read off a short vector" proposal fails at the first
 hypothesis, before any cost model is needed.
 
+### 3.1 What the doubling quotient separates (first reading)
+
+`screen/doubling.py` measures `kappa` across the families the repository
+actually uses, plus two controls, at `p = 100003`, `B = 46`
+(`[pcc:unverified]`; `screen/doubling_results.json`):
+
+| family | `\|V\|` | `\|V+V\|` | `C(\|V\|+1,2)` | `kappa` |
+|:--|--:|--:|--:|--:|
+| `x_interval` (`1 <= x <= B`) | 48 | 1141 | 1176 | 0.970 |
+| `x_ap` (arithmetic progression in `x`) | 48 | 1141 | 1176 | 0.970 |
+| `x_mu` (`x in mu_42`) | 26 | 339 | 351 | 0.966 |
+| `x_dickson` (`x = D_5(t)`) | 48 | 1147 | 1176 | 0.975 |
+| `x_random` (the null) | 46 | 1049 | 1081 | 0.970 |
+| `log_interval` (`V = {[i]G : 1 <= i <= B}`) | 46 | 91 | 1081 | **0.084** |
+
+The table separates the families cleanly, and the last row is the positive
+control: `|V+V| = 91 = 2B - 1` exactly, because `[1,B]G + [1,B]G = [2,2B]G`.
+The instrument works.
+
+Two consequences, and the second is the point of the whole note.
+
+- **Structure in `x` does not become structure in the group.** Even an
+  arithmetic progression in `x`, and even a multiplicative subgroup in `x`,
+  have `kappa >= 0.966`. The group law scrambles the coordinate. This is the
+  measured face of Theorem 3, and it explains why the Lucas/`mu_d` machinery
+  eliminates exactly one variable and then stops.
+- **The only Freiman-structured factor base is the one defined in the
+  exponent**, and building it *is* the discrete logarithm. See Corollary 5.1.
+
 This is consistent with, and sharper than, the earlier additive-energy scan
 (`IDEA-20261109-b8d3b0`, ratio `0.995-1.007` against random in
 `research/prime_ic_lead_heatmap_20261114/`): energy measures the four-sum
@@ -392,6 +425,26 @@ representation that would help must either undercut meet-in-the-middle on a
 near-Sidon set (refuting the conjecture) or make the set genuinely structured
 (contradicting the measurement).
 
+**Corollary 5.1 (the representation you would need is the logarithm).** The
+doubling quotient separates the factor-base families measured in section 3.1
+into exactly two classes: every family defined by a condition on `x` — the
+interval, an arithmetic progression in `x`, a multiplicative subgroup, a
+Dickson image, and the random null — has `kappa ∈ [0.966, 0.975]`, while the
+family defined by a condition on the *exponent*, `V = {[i]G}`, has
+`kappa = 0.084`. The structured family is the only one Theorem 5 does not
+cover, and constructing it requires `log_G`. So a smoothness representation
+that works by giving the factor base additive structure is equivalent to
+knowing the discrete logarithm. `[pcc:unverified]` for the numbers; the
+implication is the definition of `log_interval`.
+
+The honest scope of Corollary 5.1 is one instance and five families. It is
+stated as a corollary because the exponent-defined family is structurally
+special for a trivial reason: its elements are consecutive multiples of `G`, so
+its sumset is another interval of the same kind. Any family with that property
+is, by construction, a family of known-log points. L4 replicates the table at
+three instances and both arities before the corollary is treated as more than
+a reading.
+
 ## 6. The screen: does any cheap label carry smoothness information?
 
 ### 6.1 Instrument
@@ -507,10 +560,11 @@ object and one question:
 
 [`LEADS.md`](LEADS.md) lists thirteen leads aimed at that object or at a
 transport that manufactures a licensing datum. Each carries an experiment
-(instance, tool, seeds) and a numeric close condition. The five with the
+(instance, tool, seeds) and a numeric close condition. The four with the
 highest expected information per unit cost are L1 (decoder benchmark ladder),
-L3 (measured compression budget), L6 (formal-group equidistribution), L10
-(model/isogeny transport of the decoder), and L13 (the powered ML null).
+L6 (formal-group equidistribution), L10 (model/isogeny transport of the
+decoder), and L13 (the powered ML null); L2 and L4 now carry first readings
+(both negative) and only need replication to close.
 
 ### 7.1 Atlas cross-check
 
@@ -557,6 +611,7 @@ cd research/smoothness_representation_leads_20261210/screen
 python3 screen.py            # ~6 minutes, writes results.json
 python3 screen.py --quick    # one instance, ~2 minutes
 python3 conditional.py       # ~20 seconds, writes conditional_results.json
+python3 doubling.py          # ~4 seconds, writes doubling_results.json
 ```
 
 Standard library only; every seed is `SHA256("smoothness-screen-20261210/<instance>/v1")`,
