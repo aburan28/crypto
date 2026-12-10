@@ -6,7 +6,7 @@ Prior art, KB receipts, and lineage: `source:4b5890d7ce9410cf4c1f9a5b264e617d` (
 
 ## Executive Summary (Strictly IC-vs-IC vs Frozen Round-2 Champions)
 
-- **R3-L4 Block Wiedemann (`b = 4` + Beckermann-Labahn Matrix Berlekamp-Massey over `F_r^{4x4}[x]`)**: Cuts sequential `SpMV` passes by **`3.12x..3.82x`** and LA `FPM` by **`7.53x..12.06x`** (honestly charged at `1 mul = 1 fmul`, eliminating normal-equation `M^T` passes and cutting Horner evaluation passes `4x`) vs Frozen-R2 scalar Wiedemann across all five primes `p in {23, 31, 43, 59, 71}` [pcc:unverified]. End-to-end, Round-3 `BW4` arms beat the frozen Round-2 champion `Frozen-R2-OddGray-Dcap3-IC` on `4/5` primes (`p = 23`: **`1.26x`** [`20.75M` vs `26.06M`], `p = 43`: **`1.45x`** [`2.93M` vs `4.25M`], `p = 59`: **`1.03x`** [`31.56M` vs `32.45M`], `p = 71`: **`1.25x`** [`12.44M` vs `15.53M`, 50-bit `#J`, 45-bit `r`]) and tie within `0.3%` at `p = 31` (`136.63M` vs `137.01M`) [pcc:unverified].
+- **R3-L4 Block Wiedemann (`b = 4` + Beckermann-Labahn Matrix Berlekamp-Massey over `F_r^{4x4}[x]`)**: Cuts sequential `SpMV` passes by **`3.12x..3.58x`** and LA `FPM` by **`7.53x..9.87x`** on identical `D_cap = 3` `Jac(C_8)` matrices (Track 5 ablation, honestly charged at `1 mul = 1 fmul`, eliminating normal-equation `M^T` passes and cutting Horner evaluation passes `4x`; `2.88x..3.58x` passes and `6.78x..9.73x` LA `FPM` across Track 1 `OddGray-Dcap3` vs `OddGray-BW4-Dcap3`) vs Frozen-R2 scalar Wiedemann across all five primes `p in {23, 31, 43, 59, 71}` [pcc:unverified]. End-to-end, Round-3 `BW4` arms beat the frozen Round-2 champion `Frozen-R2-OddGray-Dcap3-IC` on `4/5` primes (`p = 23`: **`1.26x`** [`20.75M` vs `26.06M`], `p = 43`: **`1.45x`** [`2.93M` vs `4.25M`], `p = 59`: **`1.03x`** [`31.56M` vs `32.45M`], `p = 71`: **`1.25x`** [`12.44M` vs `15.53M`, 50-bit `#J`, 45-bit `r`]) and tie within `0.3%` at `p = 31` (`136.63M` vs `137.01M`) [pcc:unverified].
 - **R3-L4 Order-Free (`r = None`) Full-Kernel Multi-Target (`K in {1, 4, 16}`)**: Recovers **`63/63`** independent coordinate-only targets `[d_k] D_1 == Q_k` across `p in {23, 31, 43}` with ZERO prior knowledge of `r` (certifying exact unknown prime `r` in `6..8` 31-bit CRT primes + one `BW4` full-kernel build), achieving **`13.356x` (`p = 23`: `1.73M FPM/target`), `15.124x` (`p = 31`: `15.88M FPM/target`), and `4.647x` (`p = 43`: `1.31M FPM/target`, `3.24x` below known-order single-target Round-2 champion `4.25M`)** per-target amortization at `K = 16` [pcc:unverified].
 - **R3-L2 Fused Split-Even (`Y^2 = F_{18}(X)`) Degree-`<= 8` Gray-Code Padé Norm Sieve**: Sweeps all `2^8 = 256` distinct sign patterns per 8-point tuple in `0 fmul`, `0 finv`, `1 fadd` per FB update (`0.2782..0.6617 fmul/FB` amortized including setup, `max_residual_deg = 8`), slashing sieve `FPM` by **`22.5x`** vs unsieved `Frozen-R2-SplitEvenPade-IC` at `p = 43` (`1.56M` vs `35.29M`) and beating `Frozen-R2-OddGray-Dcap3-IC` end-to-end at `p = 23` (`24.24M` vs `26.06M`) and `p = 43` (`4.09M` vs `4.25M`) [pcc:unverified]. Honestly trails `OddGray` on relation `FPM` at `p = 31, 59, 71` (`1.33x..1.67x`) because odd-model `t`-bucket sieving probes all `p` slopes per Gray step whereas degree-`<= 8` split-even `k = 0` Padé tests 1 degree-`<= 8` norm per Gray step [pcc:unverified].
 - **R3-L1 Multi-Prime NTT + Newton-Reciprocal Remainder Tree (`O(M log^2 M)`, honest `1 mul = 1 fmul` charging)**: Achieves **`100%` (`10,240 / 10,240`) 3-way classification parity** across `p in {71, 151, 307, 607, 1009}` (`|FB| = 41..512`) and `M in {16, 64, 256, 512}`, beating pure `O(D^2)` `Frozen-R2-Schoolbook-RemTree` by **`1.664x..6.799x`** at `M in {256, 512}` across all five primes (`6.799x` at `p = 71, M = 512`; `2.610x` at `p = 1009, M = 512`) and beating even single-prime `Frozen-R2-Karatsuba-RemTree` at `M = 512` on `p = 71` (`1.246x`), `p = 151` (`1.178x`), and `p = 307` (`1.026x`), with honest crossover below single-prime Karatsuba (`0.850x..0.882x`) at `p = 607, 1009` and below Frobenius `Quad-2LP` (`0.188x..0.886x`) due to 2-prime NTT overhead [pcc:unverified].
@@ -97,12 +97,12 @@ Sweeping `24` identical 8-point affine tuples per prime (`256` Gray steps/tuple 
 
 | `p` (`|FB|`) | `OddGray` Rels | `OddGray` `fmul/FB` | `OddGray` `FPM/rel` | `EvenGray` Rels (`max deg`) | `EvenGray` `fmul/FB` | `EvenGray` `FPM/rel` | `FPM/rel` Speedup |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 23 (12) | 128 | 1.0036 | 104,486.2 | 64 (`<= 8`) | 0.6612 | 80,225.7 | **1.30x** |
-| 31 (15) | 37 | 0.7134 | 33,182.7 | 12 (`<= 8`) | 0.4582 | 51,488.0 | 0.64x |
-| 43 (31) | 128 | 0.5245 | 3,557.7 | 55 (`<= 8`) | 0.3077 | 5,106.9 | 0.70x |
-| 59 (24) | 50 | 0.5256 | 15,436.2 | 11 (`<= 8`) | 0.3341 | 7,169.9 | **2.15x** |
-| 71 (41) | 128 | 0.4618 | 4,566.8 | 34 (`<= 8`) | 0.2901 | 6,768.8 | 0.67x |
-| 101 (55) | 128 | 0.4462 | 4,878.1 | 51 (`<= 8`) | **0.2782** | 5,856.5 | 0.83x |
+| 23 (12) | 128 | 1.0036 | 104,486.2 | 64 (`<= 8`) | 0.6612 | 80,225.7 | **1.302x** |
+| 31 (15) | 37 | 0.7134 | 33,182.7 | 12 (`<= 8`) | 0.4582 | 51,488.0 | 0.644x |
+| 43 (31) | 128 | 0.5245 | 3,557.7 | 55 (`<= 8`) | 0.3077 | 5,106.9 | 0.697x |
+| 59 (24) | 50 | 0.5256 | 15,436.2 | 11 (`<= 8`) | 0.3341 | 7,169.9 | **2.153x** |
+| 71 (41) | 128 | 0.4618 | 4,566.8 | 34 (`<= 8`) | 0.2901 | 6,768.8 | 0.675x |
+| 101 (55) | 128 | 0.4462 | 4,878.1 | 51 (`<= 8`) | **0.2782** | 5,856.5 | 0.833x |
 
 ---
 
@@ -128,14 +128,14 @@ Explicit Khuri-Makdisi algebraic correspondence homomorphism certificates pass `
 
 | `p` | Seed | Order Given | Prime `r` (`bits`) | `node6` / `canon` Rels | `BW4` Passes | Total FPM | Rel FPM | LA FPM | Desc FPM | Verified |
 |---:|---:|:---:|---:|---:|---:|---:|---:|---:|---:|:---:|
-| 73 | `1343703296` | `true` | `5,389,410,342,431` (43b) | **2** / 119 | 83 | 200,733,592 | 123,040,127 | 787,899 | 21,953,241 | `true` |
-| 73 | `1343703297` | `true` | `5,389,410,342,431` (43b) | **2** / 119 | 83 | 196,557,624 | 112,265,935 | 787,899 | 28,551,465 | `true` |
-| 101 | `1343710464` | **`false`** | `73,630,287,329,293` (47b) | 0 / 116 | CRT | 1,516,845,563 | 518,701,640 | 430,707,769 | 403,447,626 | `true` |
-| 101 | `1343710465` | `true` | `73,630,287,329,293` (47b) | 0 / 116 | 80 | 1,063,319,160 | 583,185,908 | 707,017 | 315,437,707 | `true` |
-| 127 | `1343717120` | `true` | `14,820,803,267` (34b) | 0 / 138 | 95 | 575,434,346 | 414,260,239 | 1,064,462 | 44,764,936 | `true` |
-| 127 | `1343717121` | `true` | `14,820,803,267` (34b) | 0 / 138 | 95 | 1,074,569,913 | 406,365,537 | 1,062,882 | 551,796,785 | `true` |
-| 151 | `1343723264` | `true` | `45,017,437,085,456,177` (56b) | 0 / 158 | 110 | 716,848,286 | 435,969,854 | 1,452,068 | 111,015,244 | `true` |
-| 151 | `1343723265` | `true` | `45,017,437,085,456,177` (56b) | 0 / 158 | 110 | 628,286,797 | 428,954,844 | 1,453,267 | 29,467,566 | `true` |
+| 73 | `1343703552` | `true` | `5,389,410,342,431` (43b) | **2** / 119 | 83 | 200,733,592 | 43,745,210 | 696,930 | 13,005,043 | `true` |
+| 73 | `1343703553` | `true` | `5,389,410,342,431` (43b) | **2** / 119 | 83 | 196,557,624 | 44,367,823 | 695,645 | 32,720,389 | `true` |
+| 101 | `1343710720` | **`false`** | `73,630,287,329,293` (47b) | 0 / 116 | CRT | 1,516,845,563 | 481,328,822 | 494,071,810 | 390,593,362 | `true` |
+| 101 | `1343710721` | `true` | `73,630,287,329,293` (47b) | 0 / 116 | 80 | 1,063,319,160 | 588,211,214 | 648,412 | 330,667,666 | `true` |
+| 127 | `1343716352` | `true` | `14,820,803,267` (34b) | 0 / 138 | 95 | 575,434,346 | 385,904,119 | 917,144 | 70,799,968 | `true` |
+| 127 | `1343716353` | `true` | `14,820,803,267` (34b) | 0 / 138 | 95 | 1,074,569,913 | 432,492,040 | 920,074 | 518,534,629 | `true` |
+| 151 | `1343722496` | `true` | `45,017,437,085,456,177` (56b) | 0 / 158 | 110 | 716,848,286 | 404,698,511 | 1,217,264 | 120,537,179 | `true` |
+| 151 | `1343722497` | `true` | `45,017,437,085,456,177` (56b) | 0 / 158 | 110 | 628,286,797 | 386,484,053 | 1,218,278 | 61,460,815 | `true` |
 
 ---
 
@@ -145,11 +145,11 @@ Explicit Khuri-Makdisi algebraic correspondence homomorphism certificates pass `
 
 | `p` | `n_act` (`D_cap = 3`) | `nnz` | Scalar Passes | `BW4` Passes (`deg`) | Pass Reduction | Scalar FPM | `BW4` FPM | LA FPM Speedup |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 23 | 74 | 1,104 | 222 | **62** (18) | **3.581x** | 3,088,498 | 339,734 | **9.09x** |
-| 31 | 27 | 489 | 81 | **26** (6) | **3.115x** | 471,625 | 62,653 | **7.53x** |
-| 43 | 38 | 1,012 | 114 | **35** (9) | **3.257x** | 1,253,398 | 143,298 | **8.75x** |
-| 59 | 34 | 826 | 102 | **32** (8) | **3.188x** | 943,058 | 112,828 | **8.36x** |
-| 71 | 48 | 1,474 | 144 | **41** (11) | **3.512x** | 2,322,862 | 235,468 | **9.87x** |
+| 23 | 74 | 1,072 | 222 | **62** (18) | **3.581x** | 3,088,498 | 339,734 | **9.09x** |
+| 31 | 27 | 453 | 81 | **26** (6) | **3.115x** | 471,625 | 62,653 | **7.53x** |
+| 43 | 38 | 897 | 114 | **35** (9) | **3.257x** | 1,253,398 | 143,298 | **8.75x** |
+| 59 | 34 | 749 | 102 | **32** (8) | **3.188x** | 943,058 | 112,828 | **8.36x** |
+| 71 | 48 | 1,342 | 144 | **41** (11) | **3.512x** | 2,322,862 | 235,468 | **9.87x** |
 
 ### Order-Free (`r = None`) Full-Kernel Multi-Target HECDLP (`63/63` Verified Targets) [pcc:unverified]
 
