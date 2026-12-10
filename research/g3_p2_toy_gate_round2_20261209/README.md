@@ -80,8 +80,45 @@ receipt [`../../g3_affine_isogeny_points_20261202/data/verify_p47.json`](../../g
      quotient order must equal 90523 (a posteriori completeness, exact).
    - Addition = multiset union; scalar multiplication = repeated addition;
      `T6` brute-force DL over 90523 steps.
-4. Evaluation map `Ψ = Φ` — design checkpoint (2026-12-09): the open part of
-   O5. Available data: the study's model-builder chain that produced X
+4. Evaluation map `Ψ = Φ` — design checkpoint (2026-12-09, updated after 4a
+   acceptance): the open part of O5. **4a is COMPLETE and ACCEPTED** — the
+   model-builder chain runs natively and reproduces the frozen X (counts +
+   Jacobian order). **4b = the evaluation map**, sub-increments:
+   - **4b.1 theta constants of J(C)** over F_47 via Thomae's formula in terms
+     of the branch points (the study's PRODS/PAIRS duplication identities are
+     for B; J's own theta nulls come from Thomae: kappa^(1/4) det(A)^(1/2)
+     eps_c prod rho_ij, rho_ij = (e_j - e_i)^(1/4) — the e_i are the roots of
+     f, in F_{p^7} subset F_{p^28}; the fourth roots exist there).
+   - **4b.2 theta evaluation at points** (the "edge of the literature" piece):
+     theta coordinates of D in J(F_p). Options: (a) characteristic-0 lift
+     (Ritzenthaler: evaluate over finite fields by lifting to char 0 and using
+     theta nulls — p-adic periods, heavy); (b) level-4 structure: theta
+     coordinates of D in J[4] via theta constants with characteristics, then
+     the Lubicz-Robert isogeny matrix M (kernel-adapted, precomputable from
+     the theta nulls of J and B — both known after 4a); (c) formal-group /
+     power-series expansion around 0 (works for points in the formal group;
+     prime-order points need care). Open question to settle on first compile:
+     which option gives a poly(log p) per-divisor map at toy p.
+   - **4b.3 Lubicz-Robert (2,2,2) isogeny step**: theta_B(Phi(D)) = M .
+     theta_J(D), M from the kernel K (standard-form level structure: the
+     sigma_l0 / Aronhold data from 4a fixes it).
+   - **4b.4 theta -> effective degree-3 divisor on X**: the inverse
+     Riemann/Aronhold model map (the study's chain, run backwards on the
+     theta coordinates of Phi(D)).
+   - **Gate runner (increment 5 mechanism)**: the parallel session's Smith
+     reference map (SmithIso::image — genuine geometric (2,2,2) on divisor
+     classes, validated T1-T8 in smith_isogeny_divisor_map_20261018) is the
+     first control instance: the round-2 harness
+     (research/g3_p2_toy_gate_20261206/harness/) is now building on this
+     disk-capable session (their blocker was the session disk allowance; the
+     dependency package-name defect is fixed in dbc9beb41b). Arms: GENUINE
+     Smith Psi -> PASS (T1-T6 + cost); FAKE-F (abstract D|->D+K) -> REJECT at
+     T1 (no Pic(X) class); FAKE-F'' (group-iso table) -> REJECT on cost
+     (Theta(#J) preprocessing vs poly(log p)). The affine-instance Psi (4b)
+     is the second control instance once built.
+   - Route B (correspondence; trigonal/Smith positive control) remains the
+     sanctioned fallback if Route A's theta step proves too heavy (PROTOCOL
+     §6). The open part of O5. Available data: the study's model-builder chain that produced X
    (`research/g3_affine_isogeny_20261123/fpquartic.py`: theta squares from the
    PRODS/PAIRS tables, individual thetas via RELS, Frobenius label action g,
    g-stable Aronhold set, Aronhold matrix, Riemann quartic, frame H, Hilbert-90
