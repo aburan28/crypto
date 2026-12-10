@@ -69,3 +69,28 @@ pw4 win (0.841) on a fresh seed range — an independent replication.
 3. **Port** the parallel collector and sharded builder into
    `src/cryptanalysis/ec_ic_graph.rs` with unit tests + clippy (Rust-first
    rule for the canonical capability) once an arm ratchets twice.
+
+## Iteration 10 addendum — amortized base sweep at 34-bit (track C)
+
+**Sweep** (`sweep_amortized_base.py`, frozen seeds 742001..742020, shared base
+seed 24301, workers=4 + sharded x4, k=20; amortized cold = (median setup +
+sum online)/k with the shared cost named per the warm-amortization rule;
+ratio = amortized / matched same-point rho cold, median of 5 reps):
+
+| base (A x B) | N | setup ms | online ms | amortized cold ms | rho ms | ratio |
+|---|---:|---:|---:|---:|---:|---:|
+| 48 x 32 | 1536 | 39.33 | 12.21 | 14.94 | 28.08 | **0.532** |
+| 64 x 32 | 2048 | 77.93 | 10.64 | 15.27 | 27.99 | **0.546** |
+
+**Verdict: no amortized improvement within the packing cap.** The model's
+predicted larger-base win (amortized ~0.39-0.46 at N=3072-4096) is blocked by
+the mirror table's 11-bit packing `(i << 11) | j`, which requires N <= 2048
+(`anchor64.rs` lines 749/1048/1317); at N=3072/4096 the packed values collide
+and every target fails verification (recorded, not silently dropped). The
+assembler chain for a wider packing is `make_anchor64.py` <- charged-runner
+source; widening is the named next step, not done here. Within the cap,
+48x32 (0.532) remains the ratchet for the amortized metric at 34-bit
+(iteration 3's 0.546 at the same base is reproduced within noise: 0.532 vs
+0.546 across the two runs of this and the iteration-3 protocol).
+
+All numbers [pcc:unverified]; single host; raw in `base_sweep_34bit.json`.
