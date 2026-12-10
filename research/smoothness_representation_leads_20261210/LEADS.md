@@ -1,5 +1,12 @@
 # Thirteen leads that survive the no-go theorems
 
+> **Revision 2 (2026-12-10).** Theorem 5 and Corollary 5.1 are withdrawn
+> (`ERRATA.md`); the leads below are unaffected as *experiments*, but L1 and L7
+> are re-pointed at the Macaulay-rank model of
+> `RESEARCH_ALGEBRAIC_IC_LOWER_BOUND.md`, which is the correct cost model. L2
+> and L4 carry low-power first readings, not closures.
+
+
 Fourth batch in the lane opened by `research/prime_field_smoothness_leads_20261209/`
 (PR #7585, 12 leads). The mechanisms below do not appear in that batch; where an
 entry is adjacent to a third-batch lead, it says so and states what is
@@ -32,14 +39,14 @@ convolution over `Z/N` and the known structured-3SUM algorithms (small
 universe, few distinct differences). Charge every group addition and every
 memory cell; two seeds per size. Record `T_D / T_benchmark` and the fitted
 exponent per decoder.
-**Close condition.** Every decoder is `>= 10x` the benchmark at every size and
-the fitted `T_D` exponent is at least `ceil(m/2)/m - 0.05` across sizes, i.e.
-no decoder undercuts meet-in-the-middle. Then no known decoder reaches the target,
-Theorem 5's hypothesis is consistent with measurement, and the lead retires in
-favour of L7/L8.
-**Advance condition.** Some decoder's exponent is below `ceil(m/2)/m - 0.1` at
-two sizes; that decoder becomes the incumbent for all later leads and F6 is in
-play.
+**Close condition.** Every decoder is `>= 10x` the benchmark at every size, and
+the charged per-attempt cost exponent `c` satisfies `c >= (m-1)/2` (the bar
+from `RESEARCH_ALGEBRAIC_IC_LOWER_BOUND.md` section 5). Then no known decoder
+reaches the target and the lead retires in favour of L7/L8. The MITM exponent
+is the *generic-oracle* floor (`LEAD-ICE-generic-oracle-arity-cost-floor`),
+already closed; it is not the object of this lead.
+**Advance condition.** Some decoder has `c < (m-1)/2` at two sizes; that
+decoder becomes the incumbent for all later leads.
 
 ## L2. Conditional information of a double exposure
 
@@ -94,7 +101,8 @@ Then no factor base in the catalogue has Freiman structure and Theorem 2
 applies universally.
 **Advance condition.** Some family has `kappa <= 0.5`; that family gets the
 full lattice treatment of `LEAD-ICP-coppersmith-smallroot-semaev`.
-**First reading (2026-12-10, `p = 100003`, `B = 46`).** `x_interval` 0.970,
+**First reading (2026-12-10, `p = 100003`, `B = 46`; low power, one
+instance).** `x_interval` 0.970,
 `x_ap` 0.970, `x_mu` 0.966, `x_dickson` 0.975, `x_random` 0.970; the
 exponent-defined control `{[i]G}` gives 0.084 with `|V+V| = 91 = 2B - 1`.
 Every constructible family is Sidon-like; only the log-defined one is
@@ -146,7 +154,9 @@ conversion to matter.
 `d_reg` from the F4 degree sequence, plus the first-fall degree. Two seeds.
 **Close condition.** `d_reg` is non-decreasing in `m` and the charged solve is
 `>= 10x` L1's enumerate decoder at `m = 4`. Then the algebraic decoder cannot
-reach the benchmark at any arity in range.
+reach the benchmark at any arity in range. This is the direct measurement of
+the slope in the Macaulay-rank model, and it is the lead that decides the real
+open question.
 **Advance condition.** `d_reg` is bounded (e.g. `<= 4`) at `m = 4`; that is a
 genuine algebraic decoder and jumps the queue.
 

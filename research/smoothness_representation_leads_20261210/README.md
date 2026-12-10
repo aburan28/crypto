@@ -1,5 +1,13 @@
 # Smoothness representations for `E(F_p)`: what a representation can and cannot do
 
+> **REVISION 2 (2026-12-10). The central claim of revision 1 is withdrawn.**
+> Theorem 5 (the k-SUM barrier) and Corollary 5.1 are wrong as stated; Theorems
+> 1-4 are correct only in narrower scopes than the text gives them; and the
+> screen's power was overstated. Read [`ERRATA.md`](ERRATA.md) first. The
+> *measurements* stand; the inferences drawn from them in revision 1 do not.
+> The text below is revision 1, marked inline, kept so the error is visible.
+
+
 **Status:** position note with four proofs, one conditional barrier, one
 measured screen, and thirteen leads with pre-stated close conditions. Fourth
 batch in the lane opened by `research/prime_field_smoothness_leads_20261209/`
@@ -174,9 +182,13 @@ can, so the useful question is the decoder itself.
 
 ## 2. Theorem 1: a sound homomorphic label is injective
 
-**Theorem 1.** Let `lambda : G -> L` be a group homomorphism to an abelian
-group, and suppose the indicator `1_{S_m}` factors through `lambda` (i.e. the
-test reads only `lambda(Q)`). Then `lambda` is injective.
+**Theorem 1 (scope narrowed in revision 2, ERRATA E3).** Let `lambda : G -> L`
+be a group homomorphism to an abelian group, and suppose the indicator
+`1_{S_m}` factors *exactly* through `lambda` (i.e. the test reads only
+`lambda(Q)` and is never wrong). Then `lambda` is injective. This is a
+statement about **exact deciders**: a lossy homomorphic *filter* that is only
+usually right is not excluded, and filters are what relation collection
+actually uses.
 
 *Proof.* Suppose `ker lambda != 0` and pick `r in ker lambda`, `r != 0`.
 Translation by `r` preserves `lambda`. Since `G` has prime order `N`, the
@@ -236,9 +248,11 @@ which is `1` for a Sidon-like set (every unordered pair sum distinct) and
 | 199999 | 58 | 1683 | 1711 | 0.984 |
 
 The set is nearly Sidon at every size, and `kappa` rises towards 1 as `p`
-grows. There is no Freiman structure to linearize, so every "embed the factor
-base in a lattice and read off a short vector" proposal fails at the first
-hypothesis, before any cost model is needed.
+grows. **Revision 2 (ERRATA E4):** this rules out Freiman-type linearization of
+the *group* sumset and nothing more. It does **not** rule out lattice
+representations in general — PR #6900 already exhibits one (the CM order)
+carrying a Dickman-shaped smoothness statistic. Revision 1 claimed the
+stronger conclusion here; that was wrong.
 
 ### 3.1 What the doubling quotient separates (first reading)
 
@@ -314,7 +328,14 @@ Three consequences, each matching a measured thread:
   division. That is the additive analogue of Theorem 3, and it is why SSSA is
   polynomial only at trace 1.
 
-Theorem 3 is the load-bearing statement for this whole note. The user's
+**Revision 2 (ERRATA E5): Theorem 3 is a remark, not an obstruction.**
+Smoothness testing is not a group homomorphism — in `F_p^*` the test factors
+the representative integer, which is not a homomorphism either — so
+`Hom(E,G_m) = 0` does not explain why sieving works there and not here. The
+distinction that matters is the presentation of the decomposition system.
+
+*Revision 1 text, which overstates the theorem's role:* Theorem 3 is the
+load-bearing statement for this whole note. The user's
 question — a representation "capable of revealing smoothness" — presupposes an
 ambient arithmetic where smoothness is definable. On a prime-field curve there
 is none, and the four known transfers each supply one only under a licensing
@@ -325,8 +346,9 @@ in general.
 
 ## 5. Theorem 4: the label-decode gap
 
-**Theorem 4.** Let `(lambda, D)` be a sound smoothness representation that
-recovers a witness. Then `|L| >= |S_m| / rho`, where `rho` is the largest
+**Theorem 4 (scope narrowed in revision 2, ERRATA E6).** Let `(lambda, D)` be a
+sound smoothness representation that recovers a witness *in full*. A hint that
+shrinks the search without determining the witness is not covered. Then `|L| >= |S_m| / rho`, where `rho` is the largest
 number of witnesses sharing a label, and the label carries at least
 `log2(|S_m|) - log2(rho) >= log2(N) - log2(m!)` bits. In particular a
 constant-size label cannot recover a witness, and the only label that both
@@ -353,7 +375,15 @@ Corollary 1.2, from the recovery side rather than the decision side.
 procedure, is not covered. That is exactly the "tester" of section 1.3, and it
 is the only surviving target.
 
-## 5.5 Theorem 5 (conditional): the tester is a k-SUM, and k-SUM does not bend
+## 5.5 [WITHDRAWN] Theorem 5 (conditional): the tester is a k-SUM
+
+> **Withdrawn in revision 2 (ERRATA E1).** The k-SUM conjecture is worst-case,
+> Sidon-ness does not imply hardness (`{2^i}` is Sidon and 3SUM on it is
+> trivial), and the same argument would rule out Gaudry–Diem, which works. The
+> generic-oracle floor is already `LEAD-ICE-generic-oracle-arity-cost-floor`;
+> the algebraic case belongs to the Macaulay-rank model of
+> `RESEARCH_ALGEBRAIC_IC_LOWER_BOUND.md`. Kept below only as a record of the
+> error.
 
 Section 1.3 prices the tester but does not say what its floor is. The floor is
 a fine-grained conjecture, and stating it turns "no known decoder is fast
@@ -425,7 +455,11 @@ representation that would help must either undercut meet-in-the-middle on a
 near-Sidon set (refuting the conjecture) or make the set genuinely structured
 (contradicting the measurement).
 
-**Corollary 5.1 (the representation you would need is the logarithm).** The
+> **Corollary 5.1 is withdrawn too (ERRATA E2):** subfield subspace bases,
+> Frobenius-orbit bases, and subgroup cosets are all constructible and
+> structured without any logarithm.
+
+**[WITHDRAWN] Corollary 5.1 (the representation you would need is the logarithm).** The
 doubling quotient separates the factor-base families measured in section 3.1
 into exactly two classes: every family defined by a condition on `x` — the
 interval, an arithmetic progression in `x`, a multiplicative subgroup, a
@@ -540,11 +574,19 @@ bias — they scale with `alpha_Y`, not with any signal.
 
 `[pcc:unverified]`; `screen/conditional_results.json`. One exceedance in 20
 tests at a 1% threshold, and it is 11% above the band — that is the false
-positive rate, not a finding. **The double exposure carries nothing on this
-instance**, so the last structural escape from Theorem 1 also closes, and
-section 7's single surviving object is genuinely the only one left.
+positive rate, not a finding. **Revision 2 (ERRATA E7): the correct reading is
+"no conditional signal above about `0.06` bits was detected on one instance".**
+The null `p99` reaches `0.06` bits for the 16-cell homomorphic label, so the
+test has no power below that. Revision 1's "the double exposure carries
+nothing" overstates a low-power null.
 
 ## 7. What survives
+
+**Revision 2: read `ERRATA.md` for what actually survives.** The correct open
+question is the solving-degree slope of the descended system
+(`RESEARCH_ALGEBRAIC_IC_LOWER_BOUND.md` section 5, bar `c < (m-1)/2`), not the
+k-SUM barrier and not the label question. Revision 1 text follows.
+
 
 The four theorems close: compact labels (Cor. 1.2), homomorphic labels
 (Thm 1), lattice/linear representations (Thm 2), multiplicative/sieve
