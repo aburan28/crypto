@@ -108,6 +108,11 @@ pub struct RootfindFloorOracle<'i> {
     instance: &'i PrimeInstance,
     /// Versioned production identity that requires lane target scheduling.
     batch_v1: bool,
+    /// [`Self::new_batch_v2`]: the same search with a threaded pair-table
+    /// prepare and batch probing across `threads` forked workers.
+    batch_v2: bool,
+    /// v2 worker count (1 = serial).
+    threads: usize,
     field: Option<Fp64>,
     reps: Arc<Vec<FloorRep>>,
     /// `m = 2`: Montgomery abscissa → (plus, minus) base indices.
@@ -140,6 +145,8 @@ impl<'i> RootfindFloorOracle<'i> {
             m,
             instance,
             batch_v1: false,
+            batch_v2: false,
+            threads: 1,
             field: None,
             reps: Arc::new(Vec::new()),
             x_map: Arc::new(fast_map(0)),
@@ -170,6 +177,24 @@ impl<'i> RootfindFloorOracle<'i> {
         oracle
     }
 
+    /// The threaded production identity: [`Self::new_batch_v1`]'s search,
+    /// with the m = 3 pair table built by
+    /// [`PairTable::build_negation_folded_prime_batch_threaded`] and batch
+    /// probing split across `threads` forked workers over contiguous
+    /// target chunks. Its `preferred_batch_size` is 256, so the pipeline
+    /// pairs it with a `walk-prime-batch-256`/`1024` target source; on a
+    /// smaller source the batches shrink and the workers idle rather than
+    /// change the search. Charged `S`, witnesses and probe answers are the
+    /// v1 oracle's: every target is probed by the same 8-lane kernel in
+    /// the same order.
+    pub fn new_batch_v2(m: u32, instance: &'i PrimeInstance, threads: usize) -> Self {
+        let mut oracle = Self::new(m, instance);
+        oracle.batch_v1 = true;
+        oracle.batch_v2 = true;
+        oracle.threads = threads.max(1);
+        oracle
+    }
+
     pub fn ifma_prepared(&self) -> bool {
         #[cfg(target_arch = "x86_64")]
         {
@@ -197,6 +222,8 @@ impl<'i> RootfindFloorOracle<'i> {
             m: self.m,
             instance: self.instance,
             batch_v1: self.batch_v1,
+            batch_v2: self.batch_v2,
+            threads: self.threads,
             field: self.field,
             reps: Arc::clone(&self.reps),
             x_map: Arc::clone(&self.x_map),
@@ -217,6 +244,68 @@ impl<'i> RootfindFloorOracle<'i> {
             bloom_passes: 0,
             bloom_false_positives: 0,
         }
+    }
+
+    /// v2 batch probing: contiguous chunks of at least 8 targets each
+    /// (so every worker's `decompose_lanes` runs full 8-lane kernels), one
+    /// forked worker per chunk. Every target is probed by the same kernel
+    /// in the same order as the serial path, so the witnesses, the charged
+    /// additions and the lookups are the serial batch's; only the wall
+    /// moves. Per-worker ledgers merge into the caller's after the join.
+    fn decompose_batch_threaded(
+        &self,
+        ctx: &InstanceCtx<PrimeCurve>,
+        fb: &FactorBase<PrimePoint>,
+        ops: &mut GroupOps,
+        counters: &mut OracleCounters,
+        points: &[PrimePoint],
+        out: &mut [Option<Vec<usize>>],
+    ) {
+        let n = points.len();
+        let max_workers = self.threads.min(n.div_ceil(8));
+        if max_workers <= 1 {
+            let mut worker = self.fork_worker();
+            worker.decompose_lanes(ctx, fb, ops, counters, points, out);
+            return;
+        }
+        // Chunks are multiples of 8 so no kernel straddles a chunk edge.
+        let chunk = n.div_ceil(max_workers * 8) * 8;
+        std::thread::scope(|scope| {
+            let mut handles: Vec<std::thread::ScopedJoinHandle<(GroupOps, OracleCounters)>> =
+                Vec::new();
+            let mut rest_out: &mut [Option<Vec<usize>>] = out;
+            let mut base = 0;
+            while base < n {
+                let end = (base + chunk).min(n);
+                let (out_chunk, out_next) = rest_out.split_at_mut(end - base);
+                let tgt = &points[base..end];
+                rest_out = out_next;
+                base = end;
+                handles.push(scope.spawn(move || {
+                    let mut worker = self.fork_worker();
+                    let mut wops = GroupOps::default();
+                    let mut wc = OracleCounters::default();
+                    worker.decompose_lanes(ctx, fb, &mut wops, &mut wc, tgt, out_chunk);
+                    (wops, wc)
+                }));
+            }
+            for h in handles {
+                let (wops, wc) = h.join().expect("floor batch worker panicked");
+                ops.merge(wops);
+                counters.lookups += wc.lookups;
+                counters.sqrt_solves += wc.sqrt_solves;
+                counters.inversions += wc.inversions;
+                counters.s4_pairs += wc.s4_pairs;
+                counters.s4f_pairs += wc.s4f_pairs;
+                counters.s4_hits += wc.s4_hits;
+                counters.lift_failures += wc.lift_failures;
+                counters.unliftable_systems += wc.unliftable_systems;
+                counters.canonicalisations += wc.canonicalisations;
+                counters.frobenius_maps += wc.frobenius_maps;
+                counters.frobfold_mismatches += wc.frobfold_mismatches;
+                counters.point_negations += wc.point_negations;
+            }
+        });
     }
 
     /// PLAN lever 4: probe every target across `threads` workers that share
@@ -320,7 +409,9 @@ impl<'i> RootfindFloorOracle<'i> {
 
 impl DecompositionOracle<PrimeCurve> for RootfindFloorOracle<'_> {
     fn name(&self) -> &str {
-        if self.batch_v1 {
+        if self.batch_v2 {
+            "rootfind-floor-batch-v2"
+        } else if self.batch_v1 {
             "rootfind-floor-batch-v1"
         } else {
             "rootfind-floor"
@@ -350,7 +441,9 @@ impl DecompositionOracle<PrimeCurve> for RootfindFloorOracle<'_> {
     }
 
     fn preferred_batch_size(&self) -> usize {
-        if self.batch_v1 {
+        if self.batch_v2 {
+            256
+        } else if self.batch_v1 {
             8
         } else {
             1
@@ -371,6 +464,10 @@ impl DecompositionOracle<PrimeCurve> for RootfindFloorOracle<'_> {
             out.len(),
             "decompose_batch requires one output slot per point"
         );
+        if self.batch_v2 && self.threads > 1 && points.len() >= 16 {
+            self.decompose_batch_threaded(ctx, fb, ops, counters, points, out);
+            return;
+        }
         self.decompose_lanes(ctx, fb, ops, counters, points, out);
     }
 
@@ -386,9 +483,31 @@ impl DecompositionOracle<PrimeCurve> for RootfindFloorOracle<'_> {
         }
         for key in params.0.keys() {
             if key != "m" {
+                if self.batch_v2 && key == "threads" {
+                    // The constructor is authoritative; a spec value that
+                    // disagrees would silently re-time the identity.
+                    let want = params.0.get(key).and_then(|v| v.parse::<usize>().ok());
+                    match want {
+                        None => {
+                            return Err(format!(
+                                "rootfind-floor-batch-v2 `threads` must be a number, got `{key}`"
+                            ))
+                        }
+                        Some(w) if w != self.threads => {
+                            return Err(format!(
+                                "rootfind-floor-batch-v2 was built with threads = {}, \
+                                 the spec asks for {w}",
+                                self.threads
+                            ));
+                        }
+                        _ => {}
+                    }
+                    continue;
+                }
                 return Err(format!(
-                    "rootfind-floor reads only `m`; `{key}` would change the method's identity \
-                     without changing the search"
+                    "rootfind-floor reads only `m`{}; `{key}` would change the method's identity \
+                     without changing the search",
+                    if self.batch_v2 { " or `threads`" } else { "" }
                 ));
             }
         }
@@ -446,7 +565,17 @@ impl DecompositionOracle<PrimeCurve> for RootfindFloorOracle<'_> {
             // row) instead of serial `build_negation_folded`. Same keys /
             // witnesses as `rootfind-subtract:m=3` once that arm uses the
             // same builder; prepare wall drops sharply at large |Fₓ|.
-            let table = PairTable::build_negation_folded_prime_batch(ctx.group, fb)?;
+            // v2 builds the same table with the rows computed by its
+            // workers (identical keys, witnesses and charge).
+            let table = if self.batch_v2 {
+                PairTable::build_negation_folded_prime_batch_threaded(
+                    ctx.group,
+                    fb,
+                    self.threads,
+                )?
+            } else {
+                PairTable::build_negation_folded_prime_batch(ctx.group, fb)?
+            };
             ops.merge(table.build_ops);
             // Bloom over Montgomery abscissae of the table's folded keys
             // (x+1 → to_mont(x)). Misses skip from_mont; hits look up the
@@ -462,13 +591,61 @@ impl DecompositionOracle<PrimeCurve> for RootfindFloorOracle<'_> {
             } else {
                 None
             };
-            table.for_each_folded_key(|folded| {
-                let x_aff = folded.wrapping_sub(1);
-                bloom.insert(f.to_mont(x_aff));
-                if let Some(cb) = canon_bloom.as_mut() {
-                    cb.insert(x_aff);
+            if self.batch_v2 && self.threads > 1 {
+                // v2: gather the folded abscissae once, fill private
+                // filters on the workers in parallel and OR them — bit
+                // insertion is order-free, so the union is exactly the
+                // serial filter's, key for key.
+                let mut keys: Vec<u64> = Vec::with_capacity(n);
+                table.for_each_folded_key(|folded| keys.push(folded.wrapping_sub(1)));
+                let keys_slice: &[u64] = &keys;
+                let t = self.threads.min(keys_slice.len().max(1));
+                let chunk = keys_slice.len().div_ceil(t);
+                let mut partials: Vec<Option<(WordBloom, Option<WordBloom>)>> =
+                    (0..t).map(|_| None).collect();
+                std::thread::scope(|scope| {
+                    for (w, slot) in partials.iter_mut().enumerate() {
+                        let from = w * chunk;
+                        let to = (from + chunk).min(keys_slice.len());
+                        if from >= to {
+                            continue;
+                        }
+                        scope.spawn(move || {
+                            let mut b = WordBloom::new(n);
+                            let mut cb = if want_ifma {
+                                Some(WordBloom::new(n))
+                            } else {
+                                None
+                            };
+                            for &k in &keys_slice[from..to] {
+                                b.insert(f.to_mont(k));
+                                if let Some(c) = cb.as_mut() {
+                                    c.insert(k);
+                                }
+                            }
+                            *slot = Some((b, cb));
+                        });
+                    }
+                });
+                for (b, cb) in partials.into_iter().flatten() {
+                    for (i, &word) in b.words.iter().enumerate() {
+                        bloom.words[i] |= word;
+                    }
+                    if let (Some(c), Some(dst)) = (cb, canon_bloom.as_mut()) {
+                        for (i, &word) in c.words.iter().enumerate() {
+                            dst.words[i] |= word;
+                        }
+                    }
                 }
-            });
+            } else {
+                table.for_each_folded_key(|folded| {
+                    let x_aff = folded.wrapping_sub(1);
+                    bloom.insert(f.to_mont(x_aff));
+                    if let Some(cb) = canon_bloom.as_mut() {
+                        cb.insert(x_aff);
+                    }
+                });
+            }
             self.table = Some(Arc::new(table));
             self.canon_bloom = canon_bloom.map(Arc::new);
             #[cfg(target_arch = "x86_64")]
@@ -1079,6 +1256,140 @@ mod tests {
             assert_eq!(hit_f, hit_s);
         }
         assert_eq!(floor.mismatches, 0);
+    }
+
+    /// v2 (threaded prepare + threaded batch probing) recovers the same
+    /// verdicts, the same witnesses and the same charged ledger as v1's
+    /// serial lane path on the same targets, at several worker counts.
+    #[test]
+    fn floor_batch_v2_matches_v1_verdicts_witnesses_and_charge() {
+        for &(bits, seed, size, threads) in &[
+            (20u32, 59297u64, 96usize, 4usize),
+            (20, 59297, 96, 1),
+            (24, 12345, 160, 8),
+        ] {
+            let inst = prime_instance_for(bits, seed);
+            let fb = prime_factor_base(&inst, size);
+            let c = ctx(&inst);
+
+            // v1: serial prepare, 8-target batches through the lane path.
+            let mut v1 = RootfindFloorOracle::new_batch_v1(3, &inst);
+            let (_, params) = Params::parse_spec("rootfind-floor:m=3").unwrap();
+            let mut v1_build = GroupOps::default();
+            v1.prepare(&c, &fb, &params, &mut v1_build).unwrap();
+
+            // v2: threaded prepare, the same batch shape the pipeline gives
+            // it (preferred_batch_size targets in one call).
+            let mut v2 = RootfindFloorOracle::new_batch_v2(3, &inst, threads);
+            let (v2_name, v2_params) =
+                Params::parse_spec("rootfind-floor-batch-v2:m=3,threads=N").unwrap();
+            let _ = v2_name;
+            let mut v2_params = v2_params;
+            v2_params
+                .0
+                .insert("threads".into(), threads.to_string());
+            let mut v2_build = GroupOps::default();
+            v2.prepare(&c, &fb, &v2_params, &mut v2_build).unwrap();
+
+            // The prepared tables carry the same charge and entry count.
+            assert_eq!(
+                v1.table.as_ref().map(|t| t.entries),
+                v2.table.as_ref().map(|t| t.entries),
+                "table entries differ at bits={bits} size={size}"
+            );
+            assert_eq!(
+                v1_build.field_ops.muls + v1_build.field_ops.sqrs + v1_build.field_ops.invs
+                    + v1_build.adds,
+                v2_build.field_ops.muls + v2_build.field_ops.sqrs + v2_build.field_ops.invs
+                    + v2_build.adds,
+                "prepare charge differs at bits={bits} size={size}"
+            );
+
+            // A deterministic target stream with a mix of hits and misses.
+            let mut state = 0xF00D_u64 ^ (bits as u64);
+            let targets: Vec<_> = (0..512)
+                .map(|_| {
+                    state = state
+                        .wrapping_mul(0x9E37_79B9_7F4A_7C15)
+                        .wrapping_add(7);
+                    let mut scratch = GroupOps::default();
+                    inst.curve
+                        .mul(&mut scratch, inst.generator_point(), 1 + state % (inst.r - 1))
+                })
+                .collect();
+
+            // v1 verdicts and charge, 8 targets a call (its batch width).
+            let mut v1_out: Vec<Option<Vec<usize>>> = Vec::new();
+            let (mut v1_ops, mut v1_ctr) = (GroupOps::default(), OracleCounters::default());
+            for chunk in targets.chunks(8) {
+                let n = chunk.len();
+                let mut out = vec![None; n];
+                v1.decompose_batch(&c, &fb, &mut v1_ops, &mut v1_ctr, chunk, &mut out);
+                v1_out.extend(out);
+            }
+
+            // v2 verdicts and charge: the whole stream in one batch (the
+            // pipeline's 256-point shape), then in 8-point tails the same
+            // way the collector's last partial batch arrives.
+            let (mut v2_ops, mut v2_ctr) = (GroupOps::default(), OracleCounters::default());
+            let mut v2_out: Vec<Option<Vec<usize>>> = Vec::new();
+            for chunk in targets.chunks(v2.preferred_batch_size()) {
+                let n = chunk.len();
+                let mut out = vec![None; n];
+                v2.decompose_batch(&c, &fb, &mut v2_ops, &mut v2_ctr, chunk, &mut out);
+                v2_out.extend(out);
+            }
+
+            assert_eq!(v1_out.len(), v2_out.len());
+            let mut hits = 0usize;
+            for (i, (a, b)) in v1_out.iter().zip(&v2_out).enumerate() {
+                assert_eq!(
+                    a.is_some(),
+                    b.is_some(),
+                    "verdict differs at {i} (bits={bits}, threads={threads})"
+                );
+                if let (Some(x), Some(y)) = (a, b) {
+                    assert_eq!(x, y, "witness differs at {i} (bits={bits}, threads={threads})");
+                    hits += 1;
+                }
+            }
+            assert!(hits > 0, "no hits at bits={bits} size={size}");
+            assert_eq!(v1_ops.adds, v2_ops.adds, "charged adds differ");
+            assert_eq!(v1_ops.doubles, v2_ops.doubles);
+            assert_eq!(v1_ctr.lookups, v2_ctr.lookups, "lookups differ");
+            assert_eq!(v1_ctr.inversions, v2_ctr.inversions);
+            assert_eq!(v1_ops.field_ops, v2_ops.field_ops, "field ops differ");
+            // The parallel bloom build must produce the identical filter.
+            let b1 = v1.bloom.as_ref().expect("v1 bloom");
+            let b2 = v2.bloom.as_ref().expect("v2 bloom");
+            assert_eq!(b1.words, b2.words, "bloom words differ");
+            #[cfg(target_arch = "x86_64")]
+            if let (Some(c1), Some(c2)) = (v1.canon_bloom.as_ref(), v2.canon_bloom.as_ref()) {
+                assert_eq!(c1.words, c2.words, "canon bloom words differ");
+            }
+        }
+    }
+
+    /// v2's prepare refuses a `threads` spec that disagrees with the
+    /// constructor, and accepts the matching one.
+    #[test]
+    fn floor_batch_v2_threads_param_is_consistent() {
+        let inst = prime_instance_for(18, 1);
+        let fb = prime_factor_base(&inst, 24);
+        let c = ctx(&inst);
+        let mut v2 = RootfindFloorOracle::new_batch_v2(3, &inst, 4);
+        let (_, params) = Params::parse_spec("rootfind-floor-batch-v2:m=3,threads=8").unwrap();
+        let mut ops = GroupOps::default();
+        let err = v2.prepare(&c, &fb, &params, &mut ops).unwrap_err();
+        assert!(err.contains("threads"), "mismatch must name threads: {err}");
+        let (_, params) = Params::parse_spec("rootfind-floor-batch-v2:m=3,threads=4").unwrap();
+        let mut ops = GroupOps::default();
+        v2.prepare(&c, &fb, &params, &mut ops).unwrap();
+        // v1 still refuses any key but `m`.
+        let mut v1 = RootfindFloorOracle::new_batch_v1(3, &inst);
+        let (_, params) = Params::parse_spec("rootfind-floor-batch-v1:m=3,threads=4").unwrap();
+        let mut ops = GroupOps::default();
+        assert!(v1.prepare(&c, &fb, &params, &mut ops).is_err());
     }
 
     /// IFMA / scalar lanes recover the same m=3 verdicts as single decompose,

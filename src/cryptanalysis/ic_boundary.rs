@@ -10463,6 +10463,248 @@ impl PairTable {
         })
     }
 
+    /// [`Self::build_negation_folded_prime_batch`] with the abscissa rows
+    /// computed by `threads` workers and the sums stored in the
+    /// cache-blocked [`table_part`] layout.  The same keys, the same first
+    /// witnesses and the same charged operations as the serial builder:
+    /// every row's arithmetic (denominators, batch inversion, slopes,
+    /// charges) is independent of every other row's, the parts partition
+    /// the keys by a pure function of the key, and within a part the sums
+    /// arrive in the serial builder's row-major order (worker chunks own
+    /// contiguous rows, concatenated in worker order), so the first pair
+    /// to reach a key keeps it.  Engineering wall only — charged `S`,
+    /// witness recovery and probe answers are unchanged.
+    pub fn build_negation_folded_prime_batch_threaded(
+        g: &PrimeCurve,
+        fb: &FactorBase<PrimePoint>,
+        threads: usize,
+    ) -> Result<Self, String> {
+        let start = Instant::now();
+        if g.p < 5 || g.p & 1 == 0 || g.p >= (1u64 << crate::cryptanalysis::prime_fast::MAX_BITS) {
+            return Err("batched prime table requires odd 3 < p < 2^62".into());
+        }
+        let f = Fp64::new(g.p);
+        let groups: Vec<&Vec<usize>> = fb
+            .abscissa_list
+            .iter()
+            .map(|x| fb.x_index.get(x).expect("every listed abscissa is indexed"))
+            .collect();
+        let a = groups.len();
+        // The serial builder's two per-row refusals, checked up front in
+        // the same row order so an invalid base fails with the same
+        // message before any worker starts.  The distinct-abscissae check
+        // stands in for the serial `d == 0` test: `d == 0` can only fire
+        // when two listed abscissae are equal.
+        for ai in 0..a {
+            let i = groups[ai][0];
+            if f.to_mont(fb.points[i].y) == 0 {
+                return Err("batched prime table does not accept a 2-torsion base point".into());
+            }
+        }
+        {
+            let mut xs: Vec<u64> = fb.abscissa_list.iter().copied().collect();
+            xs.sort_unstable();
+            if xs.windows(2).any(|w| w[0] == w[1]) {
+                return Err("batched prime table requires distinct abscissae".into());
+            }
+        }
+        let expected = a.pow(2) + 1;
+        let bits = (expected / TABLE_PART_ENTRIES)
+            .max(1)
+            .next_power_of_two()
+            .trailing_zeros();
+        let part_shift = 64 - bits;
+        let count = 1usize << bits;
+        let n_workers = threads.clamp(1, a.max(1));
+        let pts: Vec<(u64, u64)> = fb
+            .points
+            .iter()
+            .map(|pt| (f.to_mont(pt.x), f.to_mont(pt.y)))
+            .collect();
+        let mut ops = GroupOps::default();
+        ops.field_ops.muls += 2 * pts.len() as u64;
+        let am = f.to_mont(g.a);
+        ops.field_ops.muls += 1;
+
+        // Work-balanced contiguous chunks: row `ai` costs about `(a - ai)`
+        // (its denominator row), so equal-work boundaries equalise the
+        // workers instead of equal row counts, which would hand the first
+        // worker most of the table.  The ranges stay contiguous and in
+        // order, so each worker's sub-buffers are row-major restricted to
+        // its rows and the parts merge keeps the serial builder's first
+        // witness.
+        let bounds: Vec<usize> = {
+            let total: u64 = (a as u64) * (a as u64 + 1) / 2;
+            let target = (total / n_workers as u64).max(1);
+            let mut bounds = vec![0usize];
+            let mut acc = 0u64;
+            for ai in 0..a.saturating_sub(1) {
+                acc += (a - ai) as u64;
+                if acc >= bounds.len() as u64 * target && bounds.len() < n_workers {
+                    bounds.push(ai + 1);
+                }
+            }
+            bounds.push(a);
+            bounds
+        };
+
+        struct ChunkOut {
+            ops: GroupOps,
+            subs: Vec<Vec<(u64, u32, u32)>>,
+        }
+        struct RowWorker<'w> {
+            f: &'w Fp64,
+            pts: &'w [(u64, u64)],
+            groups: &'w [&'w Vec<usize>],
+            am: u64,
+            part_shift: u32,
+            ops: GroupOps,
+            subs: Vec<Vec<(u64, u32, u32)>>,
+            denominators: Vec<u64>,
+            scratch: Vec<u64>,
+        }
+        impl RowWorker<'_> {
+            /// The serial builder's row loop, rows `[from, to)`: every
+            /// charge, slope and emitted key in the same order.
+            fn run(&mut self, from: usize, to: usize) {
+                for ai in from..to {
+                    let i = self.groups[ai][0];
+                    let (xi, yi) = self.pts[i];
+                    self.denominators.clear();
+                    self.denominators.push(self.f.add(yi, yi));
+                    for group in self.groups.iter().skip(ai + 1) {
+                        let d = self.f.sub(self.pts[group[0]].0, xi);
+                        self.denominators.push(d);
+                    }
+                    let k = self.denominators.len();
+                    self.f.batch_inv(&mut self.denominators, &mut self.scratch);
+                    self.ops.field_ops.invs += 1;
+                    // batch_inv performs k prefix products, 2k backward
+                    // products, and one Montgomery conversion in its inverse.
+                    self.ops.field_ops.muls += 3 * k as u64 + 1;
+                    for (offset, group) in self.groups.iter().skip(ai).enumerate() {
+                        for &j in group.iter() {
+                            // Preserve the generic table's abstract
+                            // group-operation charge, including the
+                            // zero-work P + (-P) case.
+                            self.ops.adds += 1;
+                            if offset == 0 && j != i {
+                                continue;
+                            }
+                            let lambda = if offset == 0 {
+                                let x2 = self.f.sqr(xi);
+                                self.ops.field_ops.sqrs += 1;
+                                self.f.mul(
+                                    self.f.add(self.f.add(x2, x2), self.f.add(x2, self.am)),
+                                    self.denominators[0],
+                                )
+                            } else {
+                                self.f
+                                    .mul(self.f.sub(self.pts[j].1, yi), self.denominators[offset])
+                            };
+                            let x_sum =
+                                self.f.sub(self.f.sub(self.f.sqr(lambda), xi), self.pts[j].0);
+                            let x = self.f.from_mont(x_sum);
+                            self.ops.field_ops.muls += 2;
+                            self.ops.field_ops.sqrs += 1;
+                            let key = x + 1;
+                            let part = table_part(key, self.part_shift);
+                            self.subs[part].push((key, i as u32, j as u32));
+                        }
+                    }
+                }
+            }
+        }
+
+        // One reserve per sub-buffer from the balanced share of the sums,
+        // so the build does not double its buffers row by row.
+        let est_sub =
+            ((expected as u128 * 6 / 5 / n_workers as u128 / count as u128) as usize).max(64);
+        let mut outputs: Vec<Option<ChunkOut>> = (0..n_workers).map(|_| None).collect();
+        {
+            let f = &f;
+            let pts = &pts;
+            let groups = &groups;
+            std::thread::scope(|scope| {
+                for (w, slot) in outputs.iter_mut().enumerate() {
+                    let from = bounds[w];
+                    let to = bounds[w + 1];
+                    if from >= to {
+                        continue;
+                    }
+                    scope.spawn(move || {
+                        let mut worker = RowWorker {
+                            f,
+                            pts,
+                            groups,
+                            am,
+                            part_shift,
+                            ops: GroupOps::default(),
+                            subs: (0..count)
+                                .map(|_| Vec::with_capacity(est_sub))
+                                .collect(),
+                            denominators: Vec::with_capacity(a),
+                            scratch: Vec::with_capacity(a),
+                        };
+                        worker.run(from, to);
+                        *slot = Some(ChunkOut {
+                            ops: worker.ops,
+                            subs: worker.subs,
+                        });
+                    });
+                }
+            });
+        }
+        for out in &outputs {
+            if let Some(out) = out {
+                ops.merge(out.ops);
+            }
+        }
+
+        // Phase 2: one worker per part; within a part the sub-buffers are
+        // concatenated in worker order, which is the serial builder's
+        // row-major order restricted to that part's keys.  The per-part
+        // capacity stays inside one hashbrown size class (7/8 load of the
+        // next power of two) so no part resizes mid-insert.
+        let part_capacity = expected / count + expected / count / 16 + 64;
+        let mut parts: Vec<FastMap<(u32, u32)>> =
+            (0..count).map(|_| fast_map(part_capacity)).collect();
+        let mut attempts_per_part = vec![0u64; count];
+        {
+            let outputs = &outputs;
+            std::thread::scope(|scope| {
+                for (p, (part, attempts)) in
+                    parts.iter_mut().zip(&mut attempts_per_part).enumerate()
+                {
+                    scope.spawn(move || {
+                        for out in outputs.iter().flatten() {
+                            for &(key, i, j) in &out.subs[p] {
+                                *attempts += 1;
+                                part.entry(key).or_insert((i, j));
+                            }
+                        }
+                    });
+                }
+            });
+        }
+        let attempts: u64 = attempts_per_part.iter().sum();
+        Ok(Self {
+            kind: "negation_folded_prime_batch_threaded",
+            entries: parts.iter().map(|m| m.len() as u64).sum(),
+            map: fast_map(0),
+            parts,
+            part_shift,
+            packed: None,
+            lines: None,
+            dense: None,
+            build_ops: ops,
+            build_wall_ns: start.elapsed().as_nanos() as u64,
+            insert_attempts: attempts,
+            index_lookups: a as u64,
+            filter_bit_sets: 0,
+        })
+    }
+
     /// The batched prime-field builder with the same sums and witnesses
     /// as [`Self::build_negation_folded_prime_batch`], stored in the
     /// cache-line representation.
@@ -21912,6 +22154,62 @@ mod tests {
         assert_eq!(lines.build_ops, map.build_ops);
         for key in 0..=inst.curve.p + 1 {
             assert_eq!(lines.get(key), map.get(key), "key {key}");
+        }
+    }
+
+    #[test]
+    fn threaded_prime_batch_table_matches_the_serial_builder() {
+        // Small base: the exhaustive key comparison, at several worker counts.
+        let inst = prime_instance_for(20, 59297);
+        let fb = prime_factor_base(&inst, 96);
+        let serial = PairTable::build_negation_folded_prime_batch(&inst.curve, &fb).unwrap();
+        for threads in [1usize, 2, 3, 8, 64] {
+            let threaded =
+                PairTable::build_negation_folded_prime_batch_threaded(&inst.curve, &fb, threads)
+                    .unwrap();
+            assert_eq!(threaded.entries, serial.entries, "entries, threads={threads}");
+            assert_eq!(
+                threaded.insert_attempts, serial.insert_attempts,
+                "attempts, threads={threads}"
+            );
+            assert_eq!(
+                threaded.index_lookups, serial.index_lookups,
+                "lookups, threads={threads}"
+            );
+            assert_eq!(
+                threaded.build_ops, serial.build_ops,
+                "charge, threads={threads}"
+            );
+            for key in 0..=inst.curve.p + 1 {
+                assert_eq!(
+                    threaded.get(key),
+                    serial.get(key),
+                    "witness at key {key}, threads={threads}"
+                );
+            }
+        }
+        // The frozen p31 control base at production size: the same entries,
+        // attempts and charged operations, and the same answers on a target
+        // stream (the parts layout must not move a single witness).
+        let inst = fp_p31_subexp_mersenne_instance();
+        let mut ops = GroupOps::default();
+        let fb = prime_factor_base(&inst, 640);
+        let serial = PairTable::build_negation_folded_prime_batch(&inst.curve, &fb).unwrap();
+        let threaded =
+            PairTable::build_negation_folded_prime_batch_threaded(&inst.curve, &fb, 8).unwrap();
+        assert_eq!(threaded.entries, serial.entries);
+        assert_eq!(threaded.insert_attempts, serial.insert_attempts);
+        assert_eq!(threaded.build_ops, serial.build_ops);
+        let generator = inst.generator_point();
+        let mut rng = StdRng::seed_from_u64(20261210);
+        for _ in 0..512 {
+            let q = inst.curve.mul(&mut ops, generator, rng.gen_range(1..inst.r));
+            let mut lookups = 0u64;
+            assert_eq!(
+                threaded.probe(&inst.curve, &fb, &mut ops, &mut lookups, q),
+                serial.probe(&inst.curve, &fb, &mut ops, &mut lookups, q),
+                "probe answer differs on a random target"
+            );
         }
     }
 
