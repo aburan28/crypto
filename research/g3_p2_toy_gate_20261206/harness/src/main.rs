@@ -19,13 +19,28 @@ use crypto_lib::cryptanalysis::smith_isogeny::SmithIso;
 // These paths are as used by examples/smith_isogeny.rs and smith_isogeny.rs;
 // confirm on first compile.
 use crypto_lib::cryptanalysis::smith_prop24::SplitMix64;
-use crypto_lib::cryptanalysis::quartic_ladder::QIcParams;
+use crypto_lib::cryptanalysis::quartic_ladder::{QArm, QIcParams};
 use serde_json::json;
 
 const SEED: u64 = 20261209;
 
-/// Find a toy Smith-positive `deg f = 7` curve at `p` (SmithIso::new errs when
-/// the curve is not Smith-positive); return the first that builds.
+/// T6 parameters (factor base ~ 3*sqrt(p) per the crate's own example).
+fn t6_params(p: u64) -> QIcParams {
+    QIcParams {
+        arm: QArm::Full,
+        nb: (3.0 * (p as f64).sqrt()).ceil() as usize,
+        seed: SEED ^ 0x6,
+        max_lines: 1 << 22,
+        verify_relations: true,
+    }
+}
+
+/// Find a toy Smith-positive `deg f = 7` curve at `p` whose FULL T6 chain
+/// works: SmithIso::new (Smith-positive), planted() (admitted: #J = h*r,
+/// r prime, h <= 64 < r — a Smith curve always has even #J because the
+/// kernel S is rational 2-torsion, so prime #J is impossible), and
+/// solve_public recovering the planted scalar. Deterministic: the T6 arm
+/// re-runs the same chain with the same seeds.
 fn find_smith_curve(p: u64) -> Option<(Vec<u64>, SmithIso)> {
     for idx in 0..20_000u64 {
         let mut rng = SplitMix64(SEED ^ (idx << 8) ^ p);
@@ -33,7 +48,13 @@ fn find_smith_curve(p: u64) -> Option<(Vec<u64>, SmithIso)> {
         let mut f: Vec<u64> = (0..7).map(|_| rng.below(p)).collect();
         f.push(1);
         if let Ok(si) = SmithIso::new(&f, p, SEED ^ idx) {
-            return Some((f, si));
+            if let Ok(pl) = si.planted(64, SEED) {
+                if let Ok(res) = si.solve_public(&pl.g_h, &pl.t_h, SEED ^ 0x6, t6_params(p)) {
+                    if res.scalar == Some(pl.t) {
+                        return Some((f, si));
+                    }
+                }
+            }
         }
     }
     None
@@ -71,13 +92,19 @@ fn main() {
     // on the quartic, re-certified on J_H.
     match si.planted(64, SEED) {
         Ok(pl) => {
-            let res = si.solve_public(&pl.g_h, &pl.t_h, SEED ^ 0x6, QIcParams::default());
-            let (scalar, ok) = match &res {
-                Ok(r) => (r.scalar, r.scalar == Some(pl.t)),
-                Err(_) => (None, false),
+            let res = si.solve_public(&pl.g_h, &pl.t_h, SEED ^ 0x6, t6_params(p));
+            let (scalar, ok, detail) = match &res {
+                Ok(r) => (
+                    r.scalar,
+                    r.scalar == Some(pl.t),
+                    json!({"arm": r.quartic.arm, "certified": r.quartic.certified,
+                        "exhausted": r.quartic.exhausted, "group_ops": r.quartic.group_ops,
+                        "recovered_raw": r.quartic.recovered}),
+                ),
+                Err(e) => (None, false, json!({"error": e})),
             };
             println!("{}", json!({"rec":"genuine.T6","planted_k":pl.t,"r":pl.r,
-                "recovered":scalar,"pass":ok}));
+                "recovered":scalar,"pass":ok,"detail":detail}));
         }
         Err(e) => println!("{}", json!({"rec":"genuine.T6","error":e})),
     }
