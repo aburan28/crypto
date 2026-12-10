@@ -281,3 +281,104 @@ mod tests {
     }
 }
 
+
+/// The 7 roots in Frobenius orbit order: r_0, r_0^p, r_0^{p^2}, ...,
+/// r_0^{p^6} (f irreducible: one orbit). Matches the study's `orbit`
+/// (build.py: orbit = [z]; orbit.append(orbit[-1]^p) x6).
+pub fn orbit_roots(t: &Tower) -> Vec<El> {
+    let roots = septic_roots(t);
+    let r0 = &roots[0];
+    let mut orb = vec![r0.clone()];
+    let mut cur = r0.clone();
+    for _ in 0..6 {
+        let next = t.pow(&cur, 47);
+        cur = next;
+        orb.push(cur.clone());
+    }
+    // Sanity: the orbit is exactly the root set.
+    for o in &orb {
+        assert!(roots.iter().any(|r| r == o), "orbit element not a root");
+    }
+    orb
+}
+
+/// The `es` values of the theta chain (build.py / census): the 8 Weierstrass
+/// values u_i = 1/(r_i - t) for the orbit-ordered roots (u_7 = 0 for the
+/// point at infinity), rearranged by the kernel relabelling sigma_l0:
+/// es[i] = us[sigma(i)].
+///
+/// For the frozen instance t = 4 (the census row's `t`) and
+/// sigma_l0 = [0,1,2,3,6,7,5,4] (kernel.rs, recomputed from the frozen frame).
+pub fn es_values(t: &Tower, t_param: u64) -> Vec<El> {
+    let orb = orbit_roots(t);
+    let tp = t.from_u64(t_param);
+    let mut us: Vec<El> = Vec::with_capacity(8);
+    for r in &orb {
+        let d = t.sub(r, &tp);
+        us.push(t.inv(&d));
+    }
+    us.push(t.zero()); // infinity
+    let sigma = crate::kernel::compute_sigma_l0();
+    sigma.iter().map(|&i| us[i].clone()).collect()
+}
+
+#[cfg(test)]
+mod es_tests {
+    use super::*;
+    use crate::instance::C_F;
+    use std::sync::OnceLock;
+
+    fn tower() -> &'static Tower {
+        static T: OnceLock<Tower> = OnceLock::new();
+        T.get_or_init(Tower::new)
+    }
+
+    #[test]
+    fn es_values_match_the_construction() {
+        let t = tower();
+        let es = es_values(t, 4);
+        assert_eq!(es.len(), 8);
+        // sigma_l0 = [0,1,2,3,6,7,5,4]: sigma(5) = 7, so es[5] = us[7] = 0
+        // (the point at infinity).
+        assert!(t.is_zero(&es[5]), "es[5] should be 0 (infinity)");
+        // Every other es[i] is nonzero and inv(es[i]) + 4 is a root of f.
+        let f: Vec<El> = C_F.iter().map(|&c| t.from_u64(c)).collect();
+        let roots = septic_roots(t);
+        for (i, e) in es.iter().enumerate() {
+            if i == 5 {
+                continue;
+            }
+            assert!(!t.is_zero(e), "es[{i}] zero");
+            let inv_e = t.inv(e);
+            let x = t.add(&inv_e, &t.from_u64(4)); // inv(es) + t
+            assert!(
+                roots.iter().any(|r| r == &x),
+                "es[{i}]: inv(es) + 4 is not a root of f"
+            );
+            // And it really is a root: f(x) = 0.
+            let mut acc = t.zero();
+            for c in f.iter().rev() {
+                acc = t.add(&t.mul(&acc, &x), c);
+            }
+            assert!(t.is_zero(&acc), "es[{i}]: f(x) != 0");
+        }
+        // The 7 nonzero es values are distinct.
+        let mut nz: Vec<El> = es.iter().enumerate().filter(|(i, _)| *i != 5).map(|(_, e)| e.clone()).collect();
+        nz.sort();
+        let uniq = nz.windows(2).filter(|w| w[0] != w[1]).count();
+        assert_eq!(uniq, 6, "nonzero es values not distinct");
+    }
+
+    #[test]
+    fn orbit_roots_are_a_frobenius_cycle() {
+        let t = tower();
+        let orb = orbit_roots(t);
+        assert_eq!(orb.len(), 7);
+        // Each successive element is the previous one's Frobenius image.
+        for i in 0..6 {
+            assert_eq!(t.pow(&orb[i], 47), orb[i + 1], "orbit step {i}");
+        }
+        // Frobenius^7 returns to the start.
+        assert_eq!(t.pow(&orb[6], 47), orb[0]);
+    }
+}
