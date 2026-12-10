@@ -1,0 +1,8 @@
+{"schema":"ecbench.spec/v1","label":"resgcd m3 cell t=8 bits=18","description":"durable ecbench oracle-cost size sweep; diagnostic, no vs_rho claim",
+ "workloads":{"curves":[{"kind":"prime_search","bits":18,"seed":101}],"target_seed":20261209,"targets_per_curve":2},
+ "measurement":{"isolation_required":"L0","order":"alternate","rounds":1,"seed":5,"timeout_seconds":400,"warmup":0},
+ "arms":[
+  {"name":"rho","role":"reference","method":{"id":"rho.negation"}},
+  {"name":"resgcd_half_ntt","role":"candidate","method":{"id":"ic.pipeline","params":{"factor_base":"prime-isogeny:t=8,seed=0,aux=ordinary","oracle":"pkm-semaev:m=3,engine=resgcd,gcd=half,mul=ntt","targets":"walk","max_trials":"200000","solver_budget_seconds":"0"}}},
+  {"name":"grid","role":"candidate","method":{"id":"ic.pipeline","params":{"factor_base":"prime-isogeny:t=8,seed=0,aux=ordinary","oracle":"pkm-semaev:m=3,engine=exhaustive","targets":"walk","max_trials":"200000","solver_budget_seconds":"0"}}}
+ ]}

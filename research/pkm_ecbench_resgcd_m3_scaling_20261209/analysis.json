@@ -1,0 +1,102 @@
+{
+  "cells": [
+    {
+      "t": 4,
+      "bits": 14
+    },
+    {
+      "t": 5,
+      "bits": 15
+    },
+    {
+      "t": 6,
+      "bits": 16
+    },
+    {
+      "t": 7,
+      "bits": 17
+    },
+    {
+      "t": 8,
+      "bits": 18
+    }
+  ],
+  "percall": {
+    "grid": {
+      "4": 7440,
+      "5": 51232,
+      "6": 378944,
+      "7": 2912384,
+      "8": 22831360
+    },
+    "resgcd": {
+      "4": 66609,
+      "5": 418384,
+      "6": 2722143
+    },
+    "resgcd_half": {
+      "4": 67905,
+      "5": 422512,
+      "6": 2736542
+    },
+    "resgcd_ntt": {
+      "4": 66609,
+      "5": 418384,
+      "6": 2722143
+    },
+    "resgcd_half_ntt": {
+      "4": 67905,
+      "5": 422512,
+      "6": 2736542,
+      "7": 18384296,
+      "8": 127461441
+    }
+  },
+  "ratio_resgcd_hn_over_grid": {
+    "4": 9.127016129032258,
+    "5": 8.247033104309807,
+    "6": 7.221494468839723,
+    "7": 6.312456049751681,
+    "8": 5.58273536924651
+  },
+  "fits": {
+    "grid": {
+      "log_slope_per_t": 2.0098401851229983,
+      "fold_per_t": 7.46212469347976,
+      "cells": [
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    "resgcd": {
+      "log_slope_per_t": 1.8551675065904003,
+      "fold_per_t": 6.392768991877333,
+      "cells": [
+        4,
+        5,
+        6
+      ]
+    },
+    "resgcd_half_ntt": {
+      "log_slope_per_t": 1.8847953261667407,
+      "fold_per_t": 6.585006525550537,
+      "cells": [
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    }
+  },
+  "merged_icbench_t14_ratio_hn_over_grid": 0.5,
+  "notes": [
+    "verified+replay-audited all cells",
+    "half/ntt are overhead at t<=6 (asymptotic optimizations)",
+    "|V| not monotonic in (t,bits) for prime_search curves -> t-based fit noisier",
+    "crossover (ratio<1) above small-cell reach; large-t per-call is multi-hour"
+  ]
+}

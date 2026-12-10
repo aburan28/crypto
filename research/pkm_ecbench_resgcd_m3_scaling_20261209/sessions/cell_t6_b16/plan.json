@@ -1,0 +1,292 @@
+{
+  "schema": "ecbench.plan/v1",
+  "spec_id": "ECS1hfd3cb480ad40",
+  "arms": [
+    {
+      "name": "rho",
+      "role": "reference",
+      "method": {
+        "id": "rho.negation",
+        "family": "rho",
+        "params": {
+          "cap_multiple": "64"
+        },
+        "method_id": "ECM1hefea4e0ebe79",
+        "method_sha256": "efea4e0ebe79dadfedeb75106dab92e25fc26bfe282155ee0326380d4184e995",
+        "entry": "ic_boundary::rho_walk_with(NegationClasses, RhoWalk::negation())"
+      }
+    },
+    {
+      "name": "resgcd",
+      "role": "candidate",
+      "method": {
+        "id": "ic.pipeline",
+        "family": "ic",
+        "params": {
+          "factor_base": "prime-isogeny:t=6,seed=0,aux=ordinary",
+          "linalg": "incremental-gauss",
+          "max_trials": "200000",
+          "oracle": "pkm-semaev:m=3,engine=resgcd",
+          "solver": "",
+          "solver_budget_seconds": "0",
+          "targets": "walk"
+        },
+        "method_id": "ECM1hb0c3ebb89501",
+        "method_sha256": "b0c3ebb8950105cdc9dc76bb55de88d0c92c0cc42d7f5ccdcb8154b49a55ca83",
+        "entry": "ic_framework::run_pipeline"
+      }
+    },
+    {
+      "name": "resgcd_half",
+      "role": "candidate",
+      "method": {
+        "id": "ic.pipeline",
+        "family": "ic",
+        "params": {
+          "factor_base": "prime-isogeny:t=6,seed=0,aux=ordinary",
+          "linalg": "incremental-gauss",
+          "max_trials": "200000",
+          "oracle": "pkm-semaev:m=3,engine=resgcd,gcd=half",
+          "solver": "",
+          "solver_budget_seconds": "0",
+          "targets": "walk"
+        },
+        "method_id": "ECM1hbbba860c56da",
+        "method_sha256": "bbba860c56dad43037810b3464f6db5bcb6c4662a538157a54e52262f3d56074",
+        "entry": "ic_framework::run_pipeline"
+      }
+    },
+    {
+      "name": "resgcd_ntt",
+      "role": "candidate",
+      "method": {
+        "id": "ic.pipeline",
+        "family": "ic",
+        "params": {
+          "factor_base": "prime-isogeny:t=6,seed=0,aux=ordinary",
+          "linalg": "incremental-gauss",
+          "max_trials": "200000",
+          "oracle": "pkm-semaev:m=3,engine=resgcd,mul=ntt",
+          "solver": "",
+          "solver_budget_seconds": "0",
+          "targets": "walk"
+        },
+        "method_id": "ECM1he6d0cf38537c",
+        "method_sha256": "e6d0cf38537c8e9c5f9ae37dfd3fc77ccecfc675161a51b8486c74432f8e6c4c",
+        "entry": "ic_framework::run_pipeline"
+      }
+    },
+    {
+      "name": "resgcd_half_ntt",
+      "role": "candidate",
+      "method": {
+        "id": "ic.pipeline",
+        "family": "ic",
+        "params": {
+          "factor_base": "prime-isogeny:t=6,seed=0,aux=ordinary",
+          "linalg": "incremental-gauss",
+          "max_trials": "200000",
+          "oracle": "pkm-semaev:m=3,engine=resgcd,gcd=half,mul=ntt",
+          "solver": "",
+          "solver_budget_seconds": "0",
+          "targets": "walk"
+        },
+        "method_id": "ECM1h4553aade50c6",
+        "method_sha256": "4553aade50c6c437a79033b170091872f40f710569709fb070c7a1b69472a49f",
+        "entry": "ic_framework::run_pipeline"
+      }
+    },
+    {
+      "name": "grid",
+      "role": "candidate",
+      "method": {
+        "id": "ic.pipeline",
+        "family": "ic",
+        "params": {
+          "factor_base": "prime-isogeny:t=6,seed=0,aux=ordinary",
+          "linalg": "incremental-gauss",
+          "max_trials": "200000",
+          "oracle": "pkm-semaev:m=3,engine=exhaustive",
+          "solver": "",
+          "solver_budget_seconds": "0",
+          "targets": "walk"
+        },
+        "method_id": "ECM1h1cbdefe04d2f",
+        "method_sha256": "1cbdefe04d2f46ac0237184d0261f7504e4f2b8bfcde8864c2c49d1c87667e60",
+        "entry": "ic_framework::run_pipeline"
+      }
+    }
+  ],
+  "workloads": [
+    {
+      "workload_id": "Wde2752f790d8",
+      "workload_sha256": "de2752f790d8f0bbe96bec9c4a5a1c6626b9ca645d7dac39e6c5b9f312332d76",
+      "curve_spec": {
+        "kind": "prime_search",
+        "bits": 16,
+        "seed": 101
+      },
+      "curve": {
+        "slug": "icv1-fp16-t77-de9dec7f",
+        "icv1": "ICV1:fp-49613:77:49537:22862:unk:unk:r:de9dec7fbce4",
+        "family": "prime",
+        "construction": "find_prime_order_curve(16, 101)",
+        "field_degree": null,
+        "field_bits": 16,
+        "group_order": 49537,
+        "r": 49537,
+        "cofactor": 1,
+        "generator": [
+          "0x51d9",
+          "0xac69"
+        ],
+        "automorphisms_available": 2,
+        "registered": false,
+        "ec1": null,
+        "curve_uid": null
+      },
+      "target_law": "uniform_scalar_sha256_v1",
+      "target_seed": 20261209,
+      "target_index": 0,
+      "target": [
+        "0x367f",
+        "0x210d"
+      ],
+      "planted": 24925
+    },
+    {
+      "workload_id": "W0f3bb0d2ef25",
+      "workload_sha256": "0f3bb0d2ef255858c4b80c41bbd51ca7f9dfac549fb482a7c0a2c26c953ec861",
+      "curve_spec": {
+        "kind": "prime_search",
+        "bits": 16,
+        "seed": 101
+      },
+      "curve": {
+        "slug": "icv1-fp16-t77-de9dec7f",
+        "icv1": "ICV1:fp-49613:77:49537:22862:unk:unk:r:de9dec7fbce4",
+        "family": "prime",
+        "construction": "find_prime_order_curve(16, 101)",
+        "field_degree": null,
+        "field_bits": 16,
+        "group_order": 49537,
+        "r": 49537,
+        "cofactor": 1,
+        "generator": [
+          "0x51d9",
+          "0xac69"
+        ],
+        "automorphisms_available": 2,
+        "registered": false,
+        "ec1": null,
+        "curve_uid": null
+      },
+      "target_law": "uniform_scalar_sha256_v1",
+      "target_seed": 20261209,
+      "target_index": 1,
+      "target": [
+        "0x5023",
+        "0xc00e"
+      ],
+      "planted": 22574
+    }
+  ],
+  "executions": [
+    {
+      "seq": 0,
+      "round": 0,
+      "warmup": false,
+      "arm": 0,
+      "workload": 0,
+      "algorithm_seed": 2923964303390830910
+    },
+    {
+      "seq": 1,
+      "round": 0,
+      "warmup": false,
+      "arm": 1,
+      "workload": 0,
+      "algorithm_seed": 2923964303390830910
+    },
+    {
+      "seq": 2,
+      "round": 0,
+      "warmup": false,
+      "arm": 2,
+      "workload": 0,
+      "algorithm_seed": 2923964303390830910
+    },
+    {
+      "seq": 3,
+      "round": 0,
+      "warmup": false,
+      "arm": 3,
+      "workload": 0,
+      "algorithm_seed": 2923964303390830910
+    },
+    {
+      "seq": 4,
+      "round": 0,
+      "warmup": false,
+      "arm": 4,
+      "workload": 0,
+      "algorithm_seed": 2923964303390830910
+    },
+    {
+      "seq": 5,
+      "round": 0,
+      "warmup": false,
+      "arm": 5,
+      "workload": 0,
+      "algorithm_seed": 2923964303390830910
+    },
+    {
+      "seq": 6,
+      "round": 0,
+      "warmup": false,
+      "arm": 0,
+      "workload": 1,
+      "algorithm_seed": 11106567228157242782
+    },
+    {
+      "seq": 7,
+      "round": 0,
+      "warmup": false,
+      "arm": 1,
+      "workload": 1,
+      "algorithm_seed": 11106567228157242782
+    },
+    {
+      "seq": 8,
+      "round": 0,
+      "warmup": false,
+      "arm": 2,
+      "workload": 1,
+      "algorithm_seed": 11106567228157242782
+    },
+    {
+      "seq": 9,
+      "round": 0,
+      "warmup": false,
+      "arm": 3,
+      "workload": 1,
+      "algorithm_seed": 11106567228157242782
+    },
+    {
+      "seq": 10,
+      "round": 0,
+      "warmup": false,
+      "arm": 4,
+      "workload": 1,
+      "algorithm_seed": 11106567228157242782
+    },
+    {
+      "seq": 11,
+      "round": 0,
+      "warmup": false,
+      "arm": 5,
+      "workload": 1,
+      "algorithm_seed": 11106567228157242782
+    }
+  ]
+}
