@@ -780,3 +780,69 @@ obligation) is in the iteration-23 note above.
 
 All numbers [pcc:unverified]; the Lean theorem is checked (receipt above);
 toy tier; single host.
+
+## Iteration 24 — the transfer experiment is DISCHARGED by committed data: verdict
+
+The named experiment (iteration 23: "measure the Macaulay rank profile of the
+smallest engine-scale PDP Semaev system up to the first relation") is already
+answered by two committed studies in
+`research/prime_fall_degree_20261027/reports/` — no new measurement is
+needed, and none was run:
+
+1. **growth-law-20261115** (Kummer PKM towers over F_p, p = 2013265921,
+   m = 2–6, t = 1–14, reserved RunPod pods, HKY closure + F4 cross-checks):
+   - **ffd = 4 flat** on every cell with t ≥ 2, every m = 2–6 ("does not
+     grow with t or m anywhere it was measured"; theorem D3 at m = 2,
+     measured at m ≥ 3); isogeny tower: ffd = 5.
+   - **d_F (last fall = F4 solving degree D, the cost-setting degree) grows
+     slowly:** m = 2 follows the registered C-step law d_F = 4 + ⌊(t−2)/4⌋
+     (4,4,4,4,5,5,5,5,6,6,6,6 at t = 2..13; ≥ 7 at t = 14) — one degree per
+     four tower levels; m = 3: 5,6,6,7 (t = 2..5).
+   - **H-gap:** d_F = D on every cell where both exist (63 draws) — the
+     growth is intrinsic, not an artifact of how F4 runs.
+2. **dreg-20261202** (Amendments 36–37, same systems, both first-fall
+   definitions measured):
+   - **ffd_syz (syzygy-based first fall, K and K+ trivial-syzygy handling)
+     = ffd (operational) on 54 of 54 draws** — the two definitions agree on
+     every cell: **the first relation degree of the engine systems is the
+     constant 4** (5 on the isogeny tower).
+   - **D_reg (degree of regularity) = N−1** at Kummer m=2 (linear in the
+     number of unknowns N; every draw), = N at isogeny m=2; **does not exist
+     at m ≥ 3** (HF stalls / grows — positive-dimensional at infinity).
+
+**Verdict on the transfer question (constant vs ~2^t):** the engine systems'
+first relation appears at the **constant 4** — the toy law's ~2^t growth does
+**not** transfer to the first relation degree (nor to ffd_syz, the syzygy
+object closest to the toy law). CG 2020 Ex. 12's sd = 5 > d_reg = 4 is the
+same boundary pattern at its scale.
+
+**The four degree notions, reconciled** (m = 2 Kummer):
+
+| degree | value | growth | source |
+|---|---|---|---|
+| ffd (operational first fall) | 4 | constant | growth-law; D3 (proved, m=2) |
+| ffd_syz (syzygy-based first fall) | 4 | constant | dreg (54/54 with ffd) |
+| d_F = D (last fall = solving degree, cost-setting) | 4+⌊(t−2)/4⌋ | slow (1 per 4 levels) | growth-law (H-gap, 63 draws) |
+| D_reg (degree of regularity) | N−1 | linear in N | dreg (m=2); none at m≥3 |
+| toy multiplier-span first syzygy | K−1 = 2^t−1 | ~2^t | iterations 12–22 (this study) |
+
+The toy law is a **fourth, distinct object**: the independence of the
+multiplier span {z^k f} on the Kummer grid — it matches none of the engine
+degrees. It remains valid where span-based budgets are used (the span stays
+independent up to 2^t−2, so span-based relation detection cannot fire before
+~2^t), but the engine's degree budget follows ffd = 4 / d_F = 4+⌊(t−2)/4⌋ /
+D_reg = N−1, none of which is ~2^t. The qualitative "relations sit at the
+boundary" pattern (CG sd > d_reg; the toy first syzygy exactly at the span's
+boundary) is the one structural feature that does carry over.
+
+**Consequence for the loop.** The "cryptographic-size transfer" branch of
+the L1 gap is now analyzed end-to-end: the toy gap is closed (iteration 22);
+the engine-scale behavior is measured (constant ffd, slow d_F, linear D_reg);
+the toy law is scoped precisely as a span-independence statement. The
+strongest-sense breakthrough branches that remain: single-target cold win at
+growing n (0.84x at A, structural parity) and verified subexponential
+end-to-end.
+
+All citations to `research/prime_fall_degree_20261027/reports/` (values
+[pcc:unverified] as recorded there); no new measurements this iteration;
+single host.
