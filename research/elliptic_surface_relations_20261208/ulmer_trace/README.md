@@ -309,3 +309,25 @@ additions, then the baseline's multiplications, reductions and group
 additions. The summary on standard error gives the panel totals and the
 transfer-to-baseline ratio on multiplications alone and with reductions
 priced at 0.1 and at 1 multiplication each.
+
+The weighted-block replay is an optional companion requiring GMP with
+64-bit limbs. From this directory, run
+
+```sh
+build_dir=$(mktemp -d)
+c++ -std=c++17 -O3 -Wall -Wextra -Werror weighted_blocks.cpp -lgmp -o "$build_dir/weighted_blocks"
+"$build_dir/weighted_blocks" < cofactor_pencil.tsv > "$build_dir/weighted_blocks.out"
+cmp "$build_dir/weighted_blocks.out" weighted_blocks.expected
+```
+
+It uses marking seed 20261208 and shifts 0, 1 and floor(r/2) on each
+cofactor fiber. Each row contains prime, parameter, subgroup order,
+block width, shift, and marking draws. Next come four reusable setup
+counts (group additions, extension multiplications, packed products
+and their combined input limbs), two direct query counts (additions
+and extension multiplications), and four corresponding blocked query
+counts. The final four fields give the exact weighted product in the
+quartic field basis. Setup is repeated across the three receipt rows
+for each fiber. The replay checks each unreduced result against a
+direct suffix product. It also verifies the weighted generator law
+and prints the nonidentity multiplier count.
