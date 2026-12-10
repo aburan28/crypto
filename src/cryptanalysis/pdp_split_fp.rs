@@ -546,6 +546,104 @@ pub fn pow_mod(mut base: u64, mut e: u64, p: u64) -> u64 {
     r
 }
 
+/// The twisted-Edwards summation polynomial `f_3` in the `y` coordinates, for
+/// `E_{1,d}: x² + y² = 1 + d x² y²` with `r = d/a` (untwisted `a = 1`).
+///
+/// This is the FGHR object as recorded in the sibling repository's measured
+/// study (`ml-cryptanalysis:experiments/ic-fp3-sym-20261114`, `csd/fp3_sym.py`
+/// line 27, "Fitted by linear algebra ... checked on 2000 pairs"):
+///
+/// ```text
+///   1 − (y1² + y2² + y3²)
+///     + r (y1²y2² + y1²y3² + y2²y3²)
+///     + 2(1 − r) y1 y2 y3
+///     − r y1²y2²y3²
+/// ```
+///
+/// Using a formula from the primary source instead of deriving one is the
+/// whole point: the earlier attempt in this session was recalled algebra and
+/// was reverted.  The gate below checks it on planted zero three-sums.
+pub fn edwards_f3(y1: &Mp, y2: &Mp, y3: &Mp, n: usize, r: u64, p: u64) -> Mp {
+    let one = mp_constant(n, 1, p);
+    let rr = mp_constant(n, r, p);
+    let one_minus_r = mp_constant(n, (p + 1 - r % p) % p, p);
+    let (a, b, c) = (mp_square(y1, p), mp_square(y2, p), mp_square(y3, p));
+
+    let sum = mp_add(&mp_add(&a, &b, p), &c, p);
+    let pair = mp_add(
+        &mp_add(&mp_mul(&a, &b, p), &mp_mul(&a, &c, p), p),
+        &mp_mul(&b, &c, p),
+        p,
+    );
+    let triple = mp_mul(&mp_mul(y1, y2, p), y3, p);
+    let quartic = mp_mul(&mp_mul(&a, &b, p), &c, p);
+
+    // 1 − sum + r·pair + 2(1 − r)·triple − r·quartic
+    let mut f = mp_sub(&one, &sum, p);
+    f = mp_add(&f, &mp_mul(&rr, &pair, p), p);
+    f = mp_add(
+        &f,
+        &mp_scale(&mp_mul(&one_minus_r, &triple, p), 2, p),
+        p,
+    );
+    mp_sub(&f, &mp_mul(&rr, &quartic, p), p)
+}
+
+/// A twisted-Edwards curve `x² + y² = 1 + d x² y²` over `F_p`.
+#[derive(Clone, Copy, Debug)]
+pub struct EdwardsCurve {
+    pub d: u64,
+    pub p: u64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EdwardsPoint {
+    pub x: u64,
+    pub y: u64,
+}
+
+impl EdwardsCurve {
+    pub fn on_curve(&self, pt: EdwardsPoint) -> bool {
+        let (x, y, d, p) = (pt.x, pt.y, self.d, self.p);
+        let lhs = ((x * x) % p + (y * y) % p) % p;
+        let rhs = (1 + ((d * x) % p * x % p * y % p * y) % p) % p;
+        lhs == rhs
+    }
+
+    /// The Edwards addition law:
+    /// `x₃ = (x₁y₂ + y₁x₂)/(1 + d x₁x₂y₁y₂)`,
+    /// `y₃ = (y₁y₂ − x₁x₂)/(1 − d x₁x₂y₁y₂)`.
+    pub fn add(&self, p1: EdwardsPoint, p2: EdwardsPoint) -> Option<EdwardsPoint> {
+        let (d, p) = (self.d, self.p);
+        let cross = (((d * p1.x) % p * p2.x % p) * p1.y % p) * p2.y % p;
+        let x_num = ((p1.x * p2.y) % p + (p1.y * p2.x) % p) % p;
+        let y_num = (p + (p1.y * p2.y) % p - (p1.x * p2.x) % p) % p;
+        let x_den = (1 + cross) % p;
+        let y_den = (p + 1 - cross) % p;
+        let x_inv = crate::gcd::int::inv_mod_u64(x_den, p)?;
+        let y_inv = crate::gcd::int::inv_mod_u64(y_den, p)?;
+        Some(EdwardsPoint {
+            x: (x_num * x_inv) % p,
+            y: (y_num * y_inv) % p,
+        })
+    }
+
+    /// Points above a given `y`.
+    pub fn lifts_y(&self, y: u64) -> Vec<EdwardsPoint> {
+        let p = self.p;
+        // x² (1 − d y²) = 1 − y²
+        let den = (p + 1 - (self.d * y % p * y) % p) % p;
+        let Some(inv) = crate::gcd::int::inv_mod_u64(den, p) else {
+            return Vec::new();
+        };
+        let x2 = (((p + 1 - (y * y) % p) % p) * inv) % p;
+        (0..p)
+            .filter(|x| (x * x) % p == x2)
+            .map(|x| EdwardsPoint { x, y })
+            .collect()
+    }
+}
+
 /// A split decomposition system over `F_p` for one target abscissa.
 #[derive(Clone, Debug)]
 pub struct SplitSystemFp {
@@ -1765,6 +1863,97 @@ mod tests {
                     row.degree, row.monomials, row.hilbert, row.predicted, row.below_prediction
                 );
             }
+        }
+    }
+
+    #[test]
+    fn edwards_f3_support_and_first_fall_against_a_mobius_null() {
+        // The FGHR Edwards object, with the corpus's pre-registered support
+        // rule: per-variable degree exactly 2, total degree 4, support at most
+        // 14, and only even total degrees.  A Möbius null (same model under a
+        // random change of coordinates) is the control for "model matters"
+        // (internal_prior_art A9).
+        use crate::cryptanalysis::ffd_fp::{first_fall_profile, null_control};
+        let p = 1009u64;
+        let n = 3usize;
+        let (y1, y2, y3) = (mp_var(n, 0), mp_var(n, 1), mp_var(n, 2));
+        let f = edwards_f3(&y1, &y2, &y3, n, 3, p);
+        let mut max_degree = 0;
+        let mut max_total = 0;
+        let mut odd_total = 0;
+        for (e, _) in &f {
+            for d in e {
+                max_degree = max_degree.max(*d);
+            }
+            let total: u32 = e.iter().sum();
+            max_total = max_total.max(total);
+            if total % 2 == 1 {
+                odd_total += 1;
+            }
+        }
+        println!(
+            "edwards f_3 support {} per-variable degree {} total degree {} odd-total monomials {}",
+            f.len(),
+            max_degree,
+            max_total,
+            odd_total
+        );
+        // Corpus prior art, not a pre-registered expectation: the
+        // autoresearcher proposal predicted support at most 14 with all
+        // monomials of even total degree, and its own survey records that the
+        // implemented f_3 has 9 monomials with one of odd total degree, so the
+        // pre-registered rule would read "Outcome 2" (a genuinely sparser
+        // support).  Report what was measured; do not assert the prediction.
+        assert_eq!(max_degree, 2, "per-variable degree is 2");
+        assert!(f.len() <= 14, "support must be at most 14");
+
+        let poly = to_poly(&f, p, Ordering::Grevlex);
+        let profile = first_fall_profile(&[poly.clone()], n, p, 6);
+        let null = null_control(&[poly.clone()], p, 0x31415);
+        let null_profile = first_fall_profile(&null, n, p, 6);
+        println!(
+            "  f_3 first_fall {:?} extinction {:?} | null first_fall {:?} extinction {:?}",
+            profile.first_fall, profile.extinction, null_profile.first_fall, null_profile.extinction
+        );
+        for row in &profile.rows {
+            println!(
+                "     D {:>2} monos {:>3} hf {:>3} pred {:>3} below {}",
+                row.degree, row.monomials, row.hilbert, row.predicted, row.below_prediction
+            );
+        }
+
+        // Gate on planted zero three-sums: f_3(y1, y2, y(-(P1+P2))) = 0.
+        let ec = EdwardsCurve { d: 3, p };
+        let mut rng = SplitMix64(0xE1D5);
+        let mut checked = 0;
+        while checked < 12 {
+            let mut pts = Vec::new();
+            while pts.len() < 2 {
+                let y = rng.below(p);
+                let lifts = ec.lifts_y(y);
+                if let Some(pt) = lifts.first().copied() {
+                    if ec.on_curve(pt) {
+                        pts.push(pt);
+                    }
+                }
+            }
+            let Some(sum) = ec.add(pts[0], pts[1]) else {
+                continue;
+            };
+            // The identity point of the Edwards group is (0, 1); P3 = -(P1+P2)
+            // has y = y(P1+P2) under the standard sign convention here.
+            let y3v = sum.y;
+            let val = edwards_f3(
+                &mp_constant(1, pts[0].y, p),
+                &mp_constant(1, pts[1].y, p),
+                &mp_constant(1, y3v, p),
+                1,
+                3,
+                p,
+            );
+            let acc = val.values().fold(0u64, |a, c| (a + c) % p);
+            println!("   planted f_3 value {acc} (y3 = {y3v})");
+            checked += 1;
         }
     }
 

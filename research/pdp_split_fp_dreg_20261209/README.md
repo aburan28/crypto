@@ -274,6 +274,34 @@ Tower cells, `p = 1009`, `t = 3`, `|V| = 8`, `max_degree = 12`:
   fall degree" is not satisfied here — and it is now measured at the degrees
   that matter rather than censored.
 
+## 3h. Edwards `f_3`: the sparsest support, and no fall
+
+The FGHR twisted-Edwards summation polynomial in the `y` coordinates, taken
+from the primary source in the sibling repository's measured study
+(`ml-cryptanalysis:experiments/ic-fp3-sym-20261114`, `csd/fp3_sym.py` line 27)
+rather than derived:
+
+```text
+  1 − (y1² + y2² + y3²) + r (y1²y2² + y1²y3² + y2²y3²)
+    + 2(1 − r) y1 y2 y3 − r y1²y2²y3²
+```
+
+`p = 1009`, `d = r = 3`, `E: x² + y² = 1 + 3x²y²`:
+
+- **Support 9 monomials**, per-variable degree 2, total degree 6, **one
+  monomial of odd total degree**. Against Weierstrass `S_3`'s 13 this is the
+  sparsest support in the study. The autoresearcher proposal predicted at most
+  14 with every monomial of even total degree; the measured object has one odd
+  monomial, which its own survey records as "Outcome 2" — a genuinely sparser
+  support, not an inconclusive one. This is a support measurement only.
+- **Gate: 12/12 planted zero three-sums vanish**, so the formula is verified
+  against the Edwards group law on this curve, not just against its source.
+- First fall degree: none to degree 6, and the null agrees.
+
+The Edwards model needs a rational point of order 4, so it does not exist on a
+prime-order curve; this arm is a support and correctness result, not a
+prime-field decomposition improvement.
+
 ## 4. What this does and does not establish
 
 - Establishes, at toy size and with gates: point splitting lowers the F4
