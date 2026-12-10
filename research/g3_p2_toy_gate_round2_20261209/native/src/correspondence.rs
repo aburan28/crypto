@@ -455,11 +455,14 @@ mod tests {
         let (t, tables, es) = ctx();
         let n = level2_nulls(t, tables, &es, [0, 0, 0]);
         let fs = fundamental_squares(t, &n);
-        // Odd characteristics vanish for any ppav (Riemann); even ones do not
-        // vanish for this non-degenerate instance. Shift-invariant (a shift
-        // permutes the nulls up to signs), so this certifies the correspondence
-        // set, not the theta_S/theta_J labelling - the Smith agreement decides
-        // the latter.
+        // Odd characteristics vanish for any ppav (Riemann) - but note the
+        // odd check is VACUOUS as a test of the nulls: the relation output
+        // satisfies out = (-1)^{ab} out = -out = 0 identically for odd
+        // (a,b), ANY null vector (session log 2026-12-10 ~16:00). The
+        // load-bearing parts are the even-entry non-vanishing (below) and
+        // the monomial exactness test. Shift-invariant (a shift permutes
+        // the nulls up to signs), so this does not certify the labelling -
+        // the Smith agreement decides that.
         for a in 0..8 {
             for b in 0..8 {
                 let v = &fs[a * 8 + b];
