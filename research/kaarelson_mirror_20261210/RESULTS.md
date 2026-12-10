@@ -91,11 +91,15 @@ discharges T3 obligation 1 (computable engine extraction). Landed:
   arithmetic: |G| = 6m-4, |V| = 12m-10, nd_v = cdiv(bits_v, d),
   len(nodes) = sum_v min(A1, nd_v) + |G|*(A2+A1+T) + sum_chained nd_v, with
   ell = ceil(L/m) (validated).
-- `crosscheck_nodes.py` — 76 (L, m, D) cells at the mirror sizes
+- `crosscheck_nodes.py` — source-bound to public upstream commit
+  `d1deb5abe008e981206ed58cbd83012b6afc3740`, with SHA-256 checks on all
+  three imported reference files. It compiles the Rust counter into a
+  temporary directory and compares 76 (L, m, D) cells at the mirror sizes
   (L = 64..16384, m in {2,3}, D in {2..256}): **0 mismatches** against the
-  reference len(nodes); ell = ceil(L/m) holds at every cell. The counter
-  reproduces the iteration-14 gates-held values (184 at the g=16 cell; 3168
-  at g=768/L=16384).
+  reference len(nodes); ell = ceil(L/m) holds at every cell. This replaces
+  the first checker revision's unreproducible machine-local absolute path.
+  The counter reproduces the iteration-14 gates-held values (184 at the g=16
+  cell; 3168 at g=768/L=16384).
 - `node_count_mirror_sizes.txt` — the native measurement: node counts flat
   or mild in L (m=2, D=256: 5568 -> 6194 over a 64x range of L, +11%); all
   C_k*2^{L/k} envelopes hold trivially; the 2^{o(L)} shape is confirmed

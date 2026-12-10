@@ -40,12 +40,22 @@ running the reference arithmetic:
 - |G| = 6m - 4; nd_v = cdiv(bits_v, d);
 - len(nodes) = sum_v min(A1, nd_v) + |G|*(A2 + A1 + T) + sum_chained nd_v.
 
-**Cross-check (`crosscheck_nodes.py`):** 76 (L, m, D) cells at the mirror
+**Cross-check (`crosscheck_nodes.py`):** the checker binds the public upstream
+repository `https://github.com/kaarelkaarelson/fast-ecdlp` at commit
+`d1deb5abe008e981206ed58cbd83012b6afc3740`, verifies SHA-256 for
+`check_network.py`, `netlib.py`, and `brute_force.py`, compiles the native
+counter into a temporary directory, and compares 76 (L, m, D) cells at the mirror
 sizes (L in {64, 256, 1024, 4096, 16384}, m in {2, 3}, D in {2..256}) —
 **0 mismatches** against the reference `len(nodes)`, and ell = ceil(L/m)
 holds at every cell. The native counter also reproduces the mirror's
 iteration-14 gates-held values: 184 (the g=16 cell, m=2 D=4) and 3168
 (g=768 at L=16384, m=2 D=128).
+
+Reproduction after checking out that commit:
+
+```sh
+FAST_ECDLP_ROOT=/path/to/fast-ecdlp python3 crosscheck_nodes.py
+```
 
 ## 3. Measurement at mirror sizes (`node_count_mirror_sizes.txt`)
 
