@@ -13,3 +13,59 @@ For each target and arm, the denominator is the median of the five verified rho 
 Run `python3 verify_parallel_ab.py` in this directory. The verifier checks the frozen seed and arm coverage, the five reference repeats, all candidate outputs by forward multiplication, and the equality of every reference scalar to its coordinate-verified candidate. It recomputes all nine published statistics for each of the eight arm/configuration combinations. The input check hashes the sorted iteration-1 records `[instance,seed,p,n,a,b,gx,gy,qx,qy]` as compact JSON and compares that digest with the iteration-2 records. Raw clocks come from the original host. [Verifier](verify_parallel_ab.py) [pcc:unverified]
 
 The protocol also calls for three additional A/A runs and a negative control. The archived 960-row file contains the paired timing panel. It includes no separately labelled outcomes for those controls. There is no S59 timing or size-scaling estimate in this panel. [Iteration-2 archive](https://github.com/isogeny-labs/crypto/tree/cf029c02b3c7d56b465484a7a4008b87aec14608/research/prime_ic_parallel_20261209)
+
+## Iteration 25 addendum — batched inversion in the sharded builder (paired gain)
+
+**Change.** The sharded builder (`build_pair_graph_sharded`, the `build >= 2`
+path) did a Fermat inversion per pair (61 Montgomery muls; ~99% of the
+build's compute). It now ports the serial builder's flush structure: per row
+i, the double-case denominator (2y_i) and all pair denominators (x_j − x_i,
+j > i) are collected and inverted in one batch (`Fp::batch_inv`, already used
+by the serial builder and the collector's probe blocks — zero-safe: a zero
+denominator keeps inverse 0, the same `inv(0)` garbage-key behaviour the
+frozen protocol records). Inverses are unique, so the keys are bit-identical
+to the per-pair inversion they replace; insertion order is unchanged. The
+frozen mirror chain (`build_pair_graph`, anchor64) is untouched.
+
+**Invariance (all pass).**
+
+- 31-bit frozen check (seed 731001, 48x32, workers=1, build=2): d=1604390425,
+  verified, fixture_match, trials=92160, hits=101 — identical to the old
+  binary and to the PROTOCOL.md frozen values; entries=1160632,
+  collapsed=19784 identical.
+- 20-seed paired panel (seeds 731001..731020, 48x32, workers=4): d matches
+  on 20/20 (`batch_inv_panel_31bit.json`).
+- 34-bit (seed 742001, p=17179869143, 48x32, workers=4): d=5973275337,
+  rank=49, verified, fixture_match — identical old/new.
+- workers=4 trial/hit counts differ between binaries as documented
+  (timing-dependent walk scheduling; the w=1 arm is the deterministic
+  control and matches exactly).
+
+**Paired gain (same host, paired runs).**
+
+| config | build (graph_ms) | cold (cold_ms) |
+|---|---:|---:|
+| 31-bit w=1 | 66.5 -> 16.1 (4.1x) | 73.0 -> 21.3 (3.4x) |
+| 31-bit w=4 | 69.3 -> 15.2 (4.6x) | 71.6 -> 17.3 (4.1x) |
+| 20-seed panel | median cold speedup 3.78x (3.10-4.12) | ratio median 6.78 -> 1.89 |
+| 34-bit w=4 | 70.6 -> 16.6 (4.25x) | 80.4 -> 25.9 (3.1x) |
+
+**Ratio projection.** This host's rho is ~4x faster relative to the build
+than the A/B host (old-binary ratio here 6.78 vs the published 0.84 at A).
+The build is 82% of the published A-configuration cold (37.3 of 45.2 ms);
+scaling by the measured cold gain (3.8x on the build-dominated part) projects
+the A/B-host single-target cold ratio from 0.84 to ~0.22-0.32 — a decisive
+single-target cold win at A, to be confirmed by re-running the frozen A/B
+panel on that host. On this host the new ratio is 1.89 (0/20 below rho, vs
+0/20 before but 3.6x closer).
+
+**Downstream (iteration 26 candidates).** (1) Re-run the frozen A/B panel on
+the A/B host to confirm the projected ~0.22-0.32 ratio. (2) Re-run the
+amortized sweep: setup drops ~4x (37 -> ~10 ms at 48x32/34-bit), projecting
+the amortized cold ratio from ~0.48-0.55 toward ~0.2. (3) Re-test the
+refuted larger-base lane: N=3072/4096 builds drop from 169/318 ms to
+~40-75 ms — the N^2-vs-online tradeoff that refuted the lane may shift its
+optimum.
+
+All numbers [pcc:unverified]; single host; paired same-host runs; no pcc ids;
+no benchrec record.
