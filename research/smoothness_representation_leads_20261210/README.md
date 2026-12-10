@@ -1,5 +1,13 @@
 # Smoothness representations for `E(F_p)`: what a representation can and cannot do
 
+> **REVISION 2 (2026-12-10). The central claim of revision 1 is withdrawn.**
+> Theorem 5 (the k-SUM barrier) and Corollary 5.1 are wrong as stated; Theorems
+> 1-4 are correct only in narrower scopes than the text gives them; and the
+> screen's power was overstated. Read [`ERRATA.md`](ERRATA.md) first. The
+> *measurements* stand; the inferences drawn from them in revision 1 do not.
+> The text below is revision 1, marked inline, kept so the error is visible.
+
+
 **Status:** position note with four proofs, one conditional barrier, one
 measured screen, and thirteen leads with pre-stated close conditions. Fourth
 batch in the lane opened by `research/prime_field_smoothness_leads_20261209/`
@@ -32,9 +40,13 @@ tester is a `k`-SUM instance, and `k`-SUM does not bend.
 2. **The factor base has no additive structure to exploit.** The x-interval
    factor base is nearly Sidon: the doubling quotient is `0.97-0.98` at
    `p = 10^5` to `2 x 10^5` (`[pcc:unverified]`), so there is no Freiman
-   homomorphism to a low-rank lattice. This explains why the earlier
-   additive-energy scan saw ratio `1.00` against random: the statistic was
-   right, and the structure is genuinely absent.
+   homomorphism to a low-rank lattice. Measured across five families
+   (interval, AP in `x`, multiplicative subgroup, Dickson image, random), every
+   one has `kappa >= 0.966`; the *exponent*-defined base `{[i]G}` alone has
+   `kappa = 0.084`, and building it requires the discrete logarithm
+   (Corollary 5.1). This also explains why the earlier additive-energy scan saw
+   ratio `1.00` against random: the statistic was right, and the structure is
+   genuinely absent.
 3. **There is no multiplicative coordinate on a curve.** `Hom(E, G_m) = 0`,
    and the only multiplicative exposure is a pairing into `mu_N`, which needs
    `N | p^k - 1`. Prime-field curves publish no such datum. So the
@@ -170,9 +182,13 @@ can, so the useful question is the decoder itself.
 
 ## 2. Theorem 1: a sound homomorphic label is injective
 
-**Theorem 1.** Let `lambda : G -> L` be a group homomorphism to an abelian
-group, and suppose the indicator `1_{S_m}` factors through `lambda` (i.e. the
-test reads only `lambda(Q)`). Then `lambda` is injective.
+**Theorem 1 (scope narrowed in revision 2, ERRATA E3).** Let `lambda : G -> L`
+be a group homomorphism to an abelian group, and suppose the indicator
+`1_{S_m}` factors *exactly* through `lambda` (i.e. the test reads only
+`lambda(Q)` and is never wrong). Then `lambda` is injective. This is a
+statement about **exact deciders**: a lossy homomorphic *filter* that is only
+usually right is not excluded, and filters are what relation collection
+actually uses.
 
 *Proof.* Suppose `ker lambda != 0` and pick `r in ker lambda`, `r != 0`.
 Translation by `r` preserves `lambda`. Since `G` has prime order `N`, the
@@ -232,9 +248,40 @@ which is `1` for a Sidon-like set (every unordered pair sum distinct) and
 | 199999 | 58 | 1683 | 1711 | 0.984 |
 
 The set is nearly Sidon at every size, and `kappa` rises towards 1 as `p`
-grows. There is no Freiman structure to linearize, so every "embed the factor
-base in a lattice and read off a short vector" proposal fails at the first
-hypothesis, before any cost model is needed.
+grows. **Revision 2 (ERRATA E4):** this rules out Freiman-type linearization of
+the *group* sumset and nothing more. It does **not** rule out lattice
+representations in general — PR #6900 already exhibits one (the CM order)
+carrying a Dickman-shaped smoothness statistic. Revision 1 claimed the
+stronger conclusion here; that was wrong.
+
+### 3.1 What the doubling quotient separates (first reading)
+
+`screen/doubling.py` measures `kappa` across the families the repository
+actually uses, plus two controls, at `p = 100003`, `B = 46`
+(`[pcc:unverified]`; `screen/doubling_results.json`):
+
+| family | `\|V\|` | `\|V+V\|` | `C(\|V\|+1,2)` | `kappa` |
+|:--|--:|--:|--:|--:|
+| `x_interval` (`1 <= x <= B`) | 48 | 1141 | 1176 | 0.970 |
+| `x_ap` (arithmetic progression in `x`) | 48 | 1141 | 1176 | 0.970 |
+| `x_mu` (`x in mu_42`) | 26 | 339 | 351 | 0.966 |
+| `x_dickson` (`x = D_5(t)`) | 48 | 1147 | 1176 | 0.975 |
+| `x_random` (the null) | 46 | 1049 | 1081 | 0.970 |
+| `log_interval` (`V = {[i]G : 1 <= i <= B}`) | 46 | 91 | 1081 | **0.084** |
+
+The table separates the families cleanly, and the last row is the positive
+control: `|V+V| = 91 = 2B - 1` exactly, because `[1,B]G + [1,B]G = [2,2B]G`.
+The instrument works.
+
+Two consequences, and the second is the point of the whole note.
+
+- **Structure in `x` does not become structure in the group.** Even an
+  arithmetic progression in `x`, and even a multiplicative subgroup in `x`,
+  have `kappa >= 0.966`. The group law scrambles the coordinate. This is the
+  measured face of Theorem 3, and it explains why the Lucas/`mu_d` machinery
+  eliminates exactly one variable and then stops.
+- **The only Freiman-structured factor base is the one defined in the
+  exponent**, and building it *is* the discrete logarithm. See Corollary 5.1.
 
 This is consistent with, and sharper than, the earlier additive-energy scan
 (`IDEA-20261109-b8d3b0`, ratio `0.995-1.007` against random in
@@ -281,7 +328,14 @@ Three consequences, each matching a measured thread:
   division. That is the additive analogue of Theorem 3, and it is why SSSA is
   polynomial only at trace 1.
 
-Theorem 3 is the load-bearing statement for this whole note. The user's
+**Revision 2 (ERRATA E5): Theorem 3 is a remark, not an obstruction.**
+Smoothness testing is not a group homomorphism — in `F_p^*` the test factors
+the representative integer, which is not a homomorphism either — so
+`Hom(E,G_m) = 0` does not explain why sieving works there and not here. The
+distinction that matters is the presentation of the decomposition system.
+
+*Revision 1 text, which overstates the theorem's role:* Theorem 3 is the
+load-bearing statement for this whole note. The user's
 question — a representation "capable of revealing smoothness" — presupposes an
 ambient arithmetic where smoothness is definable. On a prime-field curve there
 is none, and the four known transfers each supply one only under a licensing
@@ -292,8 +346,9 @@ in general.
 
 ## 5. Theorem 4: the label-decode gap
 
-**Theorem 4.** Let `(lambda, D)` be a sound smoothness representation that
-recovers a witness. Then `|L| >= |S_m| / rho`, where `rho` is the largest
+**Theorem 4 (scope narrowed in revision 2, ERRATA E6).** Let `(lambda, D)` be a
+sound smoothness representation that recovers a witness *in full*. A hint that
+shrinks the search without determining the witness is not covered. Then `|L| >= |S_m| / rho`, where `rho` is the largest
 number of witnesses sharing a label, and the label carries at least
 `log2(|S_m|) - log2(rho) >= log2(N) - log2(m!)` bits. In particular a
 constant-size label cannot recover a witness, and the only label that both
@@ -320,7 +375,15 @@ Corollary 1.2, from the recovery side rather than the decision side.
 procedure, is not covered. That is exactly the "tester" of section 1.3, and it
 is the only surviving target.
 
-## 5.5 Theorem 5 (conditional): the tester is a k-SUM, and k-SUM does not bend
+## 5.5 [WITHDRAWN] Theorem 5 (conditional): the tester is a k-SUM
+
+> **Withdrawn in revision 2 (ERRATA E1).** The k-SUM conjecture is worst-case,
+> Sidon-ness does not imply hardness (`{2^i}` is Sidon and 3SUM on it is
+> trivial), and the same argument would rule out Gaudry–Diem, which works. The
+> generic-oracle floor is already `LEAD-ICE-generic-oracle-arity-cost-floor`;
+> the algebraic case belongs to the Macaulay-rank model of
+> `RESEARCH_ALGEBRAIC_IC_LOWER_BOUND.md`. Kept below only as a record of the
+> error.
 
 Section 1.3 prices the tester but does not say what its floor is. The floor is
 a fine-grained conjecture, and stating it turns "no known decoder is fast
@@ -391,6 +454,30 @@ establish is the shape of the obstruction: the decoder is a k-SUM, so any
 representation that would help must either undercut meet-in-the-middle on a
 near-Sidon set (refuting the conjecture) or make the set genuinely structured
 (contradicting the measurement).
+
+> **Corollary 5.1 is withdrawn too (ERRATA E2):** subfield subspace bases,
+> Frobenius-orbit bases, and subgroup cosets are all constructible and
+> structured without any logarithm.
+
+**[WITHDRAWN] Corollary 5.1 (the representation you would need is the logarithm).** The
+doubling quotient separates the factor-base families measured in section 3.1
+into exactly two classes: every family defined by a condition on `x` — the
+interval, an arithmetic progression in `x`, a multiplicative subgroup, a
+Dickson image, and the random null — has `kappa ∈ [0.966, 0.975]`, while the
+family defined by a condition on the *exponent*, `V = {[i]G}`, has
+`kappa = 0.084`. The structured family is the only one Theorem 5 does not
+cover, and constructing it requires `log_G`. So a smoothness representation
+that works by giving the factor base additive structure is equivalent to
+knowing the discrete logarithm. `[pcc:unverified]` for the numbers; the
+implication is the definition of `log_interval`.
+
+The honest scope of Corollary 5.1 is one instance and five families. It is
+stated as a corollary because the exponent-defined family is structurally
+special for a trivial reason: its elements are consecutive multiples of `G`, so
+its sumset is another interval of the same kind. Any family with that property
+is, by construction, a family of known-log points. L4 replicates the table at
+three instances and both arities before the corollary is treated as more than
+a reading.
 
 ## 6. The screen: does any cheap label carry smoothness information?
 
@@ -487,11 +574,19 @@ bias — they scale with `alpha_Y`, not with any signal.
 
 `[pcc:unverified]`; `screen/conditional_results.json`. One exceedance in 20
 tests at a 1% threshold, and it is 11% above the band — that is the false
-positive rate, not a finding. **The double exposure carries nothing on this
-instance**, so the last structural escape from Theorem 1 also closes, and
-section 7's single surviving object is genuinely the only one left.
+positive rate, not a finding. **Revision 2 (ERRATA E7): the correct reading is
+"no conditional signal above about `0.06` bits was detected on one instance".**
+The null `p99` reaches `0.06` bits for the 16-cell homomorphic label, so the
+test has no power below that. Revision 1's "the double exposure carries
+nothing" overstates a low-power null.
 
 ## 7. What survives
+
+**Revision 2: read `ERRATA.md` for what actually survives.** The correct open
+question is the solving-degree slope of the descended system
+(`RESEARCH_ALGEBRAIC_IC_LOWER_BOUND.md` section 5, bar `c < (m-1)/2`), not the
+k-SUM barrier and not the label question. Revision 1 text follows.
+
 
 The four theorems close: compact labels (Cor. 1.2), homomorphic labels
 (Thm 1), lattice/linear representations (Thm 2), multiplicative/sieve
@@ -507,10 +602,11 @@ object and one question:
 
 [`LEADS.md`](LEADS.md) lists thirteen leads aimed at that object or at a
 transport that manufactures a licensing datum. Each carries an experiment
-(instance, tool, seeds) and a numeric close condition. The five with the
+(instance, tool, seeds) and a numeric close condition. The four with the
 highest expected information per unit cost are L1 (decoder benchmark ladder),
-L3 (measured compression budget), L6 (formal-group equidistribution), L10
-(model/isogeny transport of the decoder), and L13 (the powered ML null).
+L6 (formal-group equidistribution), L10 (model/isogeny transport of the
+decoder), and L13 (the powered ML null); L2 and L4 now carry first readings
+(both negative) and only need replication to close.
 
 ### 7.1 Atlas cross-check
 
@@ -557,6 +653,7 @@ cd research/smoothness_representation_leads_20261210/screen
 python3 screen.py            # ~6 minutes, writes results.json
 python3 screen.py --quick    # one instance, ~2 minutes
 python3 conditional.py       # ~20 seconds, writes conditional_results.json
+python3 doubling.py          # ~4 seconds, writes doubling_results.json
 ```
 
 Standard library only; every seed is `SHA256("smoothness-screen-20261210/<instance>/v1")`,
