@@ -1,0 +1,40 @@
+{
+  "schema": "isogeny-labs/experiment-seeds/v1",
+  "study_id": "hecdlp_cosset_33_20261210",
+  "protocol": "v1",
+  "frozen_before_outcomes": true,
+  "master_seed_hex": "58d6e8b5b63176ce22a74ab833433907f1af019e7567fa28d6b0417e311849ce",
+  "master_derivation": "SHA-256(utf8 study_id)",
+  "child_derivation": "SHA-256(master_bytes || 0x00 || utf8 tag); stream_u64 = first 8 bytes big-endian",
+  "prng": "SplitMix64 increment 0x9E3779B97F4A7C15 wrapping add then Stafford mix (unused: cells are exhaustive)",
+  "arms": {
+    "armA": {
+      "tag": "armA",
+      "digest_hex": "8f8393845db5a61b584cba837b1a65ce485a6edb6df7b2e6c1ced055e0c0ef8c",
+      "stream_u64": "10341271366089942555",
+      "role": "lex-first rank-2 isotropic odd quintic in each isotropic target class"
+    },
+    "armB": {
+      "tag": "armB",
+      "digest_hex": "d5c8017bbb77cbd760793e4365039ac261ee815f6a17181a2d940a1c519ece9a",
+      "stream_u64": "15404564156358577111",
+      "role": "lex-last rank-2 isotropic odd quintic in the same class (AA control)"
+    },
+    "holdout": {
+      "tag": "holdout",
+      "digest_hex": "1d10f6ce5fe32196e60da957afc0dba33edfc68c3593cd62442af473c0554700",
+      "stream_u64": "2094445192959697302",
+      "role": "symplectic control p=13 (t,s)=(5,26); not a (3,3) kernel"
+    }
+  },
+  "exhaustive_cells_use_prng": false,
+  "isotropic_targets": [
+    {"p": 11, "t": -3, "s": 4},
+    {"p": 11, "t": 3, "s": 4},
+    {"p": 13, "t": 1, "s": 6}
+  ],
+  "symplectic_controls": [
+    {"p": 13, "t": -1, "s": 14},
+    {"p": 13, "t": 5, "s": 26}
+  ]
+}
