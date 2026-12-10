@@ -8525,6 +8525,9 @@ fn solve_ic_prime(
     let mut rootfind = RootfindSubtractOracle::new(ms, inst);
     let mut rootfind_floor = if or_name == "rootfind-floor-batch-v1" {
         RootfindFloorOracle::new_batch_v1(ms, inst)
+    } else if or_name == "rootfind-floor-batch-v2" {
+        let threads = spec.oracle_params.u64_or("threads", 8)? as usize;
+        RootfindFloorOracle::new_batch_v2(ms, inst, threads)
     } else {
         RootfindFloorOracle::new(ms, inst)
     };
@@ -8567,7 +8570,9 @@ fn solve_ic_prime(
         "semaev-projection" => &mut semaev_projection,
         "residual-sweep" => &mut residual_sweep,
         "rootfind-subtract" => &mut rootfind,
-        "rootfind-floor" | "rootfind-floor-batch-v1" => &mut rootfind_floor,
+        "rootfind-floor" | "rootfind-floor-batch-v1" | "rootfind-floor-batch-v2" => {
+            &mut rootfind_floor
+        }
         "rootfind-kmitm" | "rootfind-kmitm-batch-v1" => &mut rootfind_kmitm,
         "rootfind-subtract-gpu" | "rootfind-gpu-batch-v1" => &mut rootfind_gpu,
         other => match plugin_oracle.as_deref_mut() {

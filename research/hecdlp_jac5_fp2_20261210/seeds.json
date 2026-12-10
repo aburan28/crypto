@@ -1,0 +1,38 @@
+{
+  "schema": "isogeny-labs/experiment-seeds/v1",
+  "study_id": "hecdlp_jac5_fp2_20261210",
+  "protocol": "v1",
+  "frozen_before_outcomes": true,
+  "master_seed_hex": "fea436f7f868ba9f3f331c18740735400c3a4c34197f827d4ee7398250e0a27c",
+  "master_derivation": "SHA-256(utf8 study_id)",
+  "child_derivation": "SHA-256(master_bytes || 0x00 || utf8 tag); stream_u64 = first 8 bytes big-endian",
+  "prng": "SplitMix64 increment 0x9E3779B97F4A7C15 wrapping add then Stafford mix (unused: cells are exhaustive)",
+  "arms": {
+    "armA": {
+      "tag": "armA",
+      "digest_hex": "03bee1ec3a4c83f54fa424dfac7cdfc08ef541391606a134353264a15b5c90c0",
+      "stream_u64": "269901432395432949",
+      "role": "lex-first rank-2 isotropic odd quintic p=11 (3,4); Jac[5] over F_{p^2}"
+    },
+    "armB": {
+      "tag": "armB",
+      "digest_hex": "261db4a9c26e4347aa6bb7761a72d77d4ff4bde975c83684f63f2bc8ff6e38bc",
+      "stream_u64": "2746549988970349383",
+      "role": "isotropic control p=11 (-3,4) in the same Honda-Tate panel"
+    },
+    "holdout": {
+      "tag": "holdout",
+      "digest_hex": "3f0bfbdbdf55fe02613ab12e5db76886f061a09f92523f102daef1155ce84093",
+      "stream_u64": "4543001570896641538",
+      "role": "symplectic control p=13 (t,s)=(5,26)"
+    }
+  },
+  "exhaustive_cells_use_prng": false,
+  "target": {"p": 11, "t": 3, "s": 4},
+  "negative_controls": [
+    {"p": 11, "t": -3, "s": 4},
+    {"p": 13, "t": 1, "s": 6},
+    {"p": 13, "t": -1, "s": 14},
+    {"p": 13, "t": 5, "s": 26}
+  ]
+}
