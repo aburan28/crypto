@@ -60,6 +60,27 @@ const MAX_ATTEMPTS: u64 = 50_000_000;
 const DTABLE_STREAM: u64 = 0x0d7ab1e2_a1b2c301;
 const FPROBE_STREAM: u64 = 0x0d7ab1e2_a1b2c302;
 
+// ── Beacon mode (T2 held-out check; frozen in
+// research/ksum_dtable_t2_beacon_20261210/PROTOCOL.md before any run) ──
+// The beacon master seed is derived from the hash of the commit that
+// froze the six-size fit (amendment v2 results), so the held-out
+// instances postdate and depend on the frozen fit, per the T2
+// held-out-size rule (docs/ic/SUCCESS_CRITERIA.md item 6).
+const BEACON_STUDY: &str = "crypto-ksum-dtable-beacon-20261210";
+const BEACON_FIT_COMMIT: &str = "e147c81d7688589e5f5e2cf2636b88fe1b254151";
+const BEACON_DOMAIN: &[u8] = b"ksum-dtable/beacon/v1";
+
+/// Beacon curves. k=36 and k=44 carry the v1/v2 curves with fresh
+/// held-out seeds (seed generalization). k=42 is a held-out size not in
+/// the fit: the frozen v1 curve rule (first prime p > 2^42 with
+/// p = 3 (mod 4) and prime L1-family b=40 order; the rule reproduces
+/// the recorded 24-bit curve exactly, checked by probe before freezing).
+const BEACON_CURVES: &[(u32, u64, u64, u64)] = &[
+    (36, 68719484831, 40, 68719634611),
+    (42, 4398046515427, 40, 4398049623391),
+    (44, 17592186044399, 95, 17592192476281),
+];
+
 fn splitmix64(state: &mut u64) -> u64 {
     *state = state.wrapping_add(0x9e37_79b9_7f4a_7c15);
     let mut z = *state;
@@ -76,10 +97,20 @@ fn master_seed() -> [u8; 32] {
     m
 }
 
-fn fixture_seed(master: &[u8; 32], p: u64, k: u8, rep: u8) -> u64 {
+fn master_seed_beacon() -> [u8; 32] {
+    use sha2::{Digest, Sha256};
+    let d = Sha256::digest(
+        format!("isogeny-labs/crypto/ksum-dtable/beacon/v1/{BEACON_FIT_COMMIT}").as_bytes(),
+    );
+    let mut m = [0u8; 32];
+    m.copy_from_slice(&d);
+    m
+}
+
+fn fixture_seed(master: &[u8; 32], domain: &[u8], p: u64, k: u8, rep: u8) -> u64 {
     use sha2::{Digest, Sha256};
     let mut h = Sha256::new();
-    h.update(b"ksum-dtable/fixture/v1");
+    h.update(domain);
     h.update([0u8]);
     h.update(master);
     h.update(p.to_be_bytes());
@@ -759,11 +790,29 @@ fn write_json(path: &str, v: &Value) {
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
-    let mut out = String::from("research/ksum_oracle_round_20261209/artifacts");
+    // --beacon: the T2 held-out check (PROTOCOL.md of the beacon study,
+    // frozen before the run): fresh held-out seeds derived from the frozen
+    // fit's commit hash, dtable arm only, held-out size k=42 added.
+    let beacon = args.iter().any(|a| a == "--beacon");
+    let mut out = String::from(if beacon {
+        "research/ksum_dtable_t2_beacon_20261210/artifacts"
+    } else {
+        "research/ksum_oracle_round_20261209/artifacts"
+    });
     if let Some(pos) = args.iter().position(|a| a == "--out") {
         out = args.get(pos + 1).cloned().unwrap_or(out);
     }
-    let master = master_seed();
+    let master = if beacon {
+        master_seed_beacon()
+    } else {
+        master_seed()
+    };
+    let domain: &[u8] = if beacon {
+        BEACON_DOMAIN
+    } else {
+        b"ksum-dtable/fixture/v1"
+    };
+    let curves: &[(u32, u64, u64, u64)] = if beacon { BEACON_CURVES } else { L1_CURVES };
     let master_hex: String = master.iter().map(|b| format!("{b:02x}")).collect();
     // --only-k <bits>: run a single size (amendment v2: the 44-bit cells
     // without re-running the frozen v1 matrix; artifacts are never
@@ -775,11 +824,11 @@ fn main() {
         .and_then(|v| v.parse().ok());
 
     if args.iter().any(|a| a == "--manifest-only") {
-        let fixtures: Vec<Value> = L1_CURVES
+        let fixtures: Vec<Value> = curves
             .iter()
             .flat_map(|&(k, p, _b, _r)| {
                 REPS.iter().map(move |&rep| {
-                    let fixture = fixture_seed(&master, p, k as u8, rep);
+                    let fixture = fixture_seed(&master, domain, p, k as u8, rep);
                     json!({
                         "size_bits": k, "p": p.to_string(), "replicate": rep,
                         "fixture_seed": fixture.to_string(),
@@ -790,12 +839,23 @@ fn main() {
             })
             .collect();
         let manifest = json!({
-            "study_id": STUDY,
-            "protocol": "research/ksum_oracle_round_20261209/PROTOCOL.md",
-            "protocol_version": PROTOCOL_VERSION,
+            "study_id": if beacon { BEACON_STUDY } else { STUDY },
+            "protocol": if beacon {
+                "research/ksum_dtable_t2_beacon_20261210/PROTOCOL.md"
+            } else {
+                "research/ksum_oracle_round_20261209/PROTOCOL.md"
+            },
+            "protocol_version": if beacon { "beacon-v1" } else { PROTOCOL_VERSION },
             "master_seed": master_hex,
-            "master_seed_definition": "SHA-256 of UTF-8 'isogeny-labs/crypto/ksum-dtable/2026-12-09/v1'",
-            "fixture_seed_derivation": "big-endian first 8 bytes of SHA-256('ksum-dtable/fixture/v1' || 0x00 || master32 || p u64 BE || k u8 || rep u8)",
+            "master_seed_definition": if beacon {
+                "SHA-256 of UTF-8 'isogeny-labs/crypto/ksum-dtable/beacon/v1/e147c81d7688589e5f5e2cf2636b88fe1b254151' (the commit that froze the six-size fit)"
+            } else {
+                "SHA-256 of UTF-8 'isogeny-labs/crypto/ksum-dtable/2026-12-09/v1'"
+            },
+            "fixture_seed_derivation": format!(
+                "big-endian first 8 bytes of SHA-256('{}' || 0x00 || master32 || p u64 BE || k u8 || rep u8)",
+                String::from_utf8(domain.to_vec()).unwrap()
+            ),
             "residual_streams": {
                 "declaration": "arm-specific independent streams (PROTOCOL.md §4); the target/d-sidecar seed is shared",
                 "dtable_walk_seed": "fixture ^ 0x0d7ab1e2a1b2c301",
@@ -803,10 +863,14 @@ fn main() {
                 "engine": "ec_ic_graph walk pattern: state = walk_seed ^ 0x9e3779b97f4a7c15; xorshift restarts; WALKS=2; BLOCK=1024; restart_every=16384",
             },
             "target_sidecar": "d_true = splitmix64(fixture) mod (r-1) + 1; Q = [d_true]G (validation-only)",
-            "curves": L1_CURVES.iter().map(|&(k, p, b, r)| json!({"size_bits": k, "p": p.to_string(), "b": b.to_string(), "r": r.to_string(), "equation": if b == 40 { "y^2 = x^3 - 3x + 40" } else { "y^2 = x^3 - 3x + b (ladder fallback, amendment v2)" }})).collect::<Vec<_>>(),
+            "curves": curves.iter().map(|&(k, p, b, r)| json!({"size_bits": k, "p": p.to_string(), "b": b.to_string(), "r": r.to_string(), "equation": if b == 40 { "y^2 = x^3 - 3x + 40" } else { "y^2 = x^3 - 3x + b (ladder fallback, amendment v2)" }})).collect::<Vec<_>>(),
             "base_sizes": "dtable: round((18r)^(1/7)); fullprobe: round((1.5r)^(1/3)) at beta=1/3 and round(r^(1/5)) at beta=1/5 (PROTOCOL.md §3)",
             "fixtures": fixtures,
-            "frozen": "2026-12-09, before any solve run (v1); amendment v2 (2026-12-09) appends the 44-bit anchor curve and its three fixtures before their run — the v1 entries are unchanged",
+            "frozen": if beacon {
+                "2026-12-10, before any solve run (beacon-v1)"
+            } else {
+                "2026-12-09, before any solve run (v1); amendment v2 (2026-12-09) appends the 44-bit anchor curve and its three fixtures before their run — the v1 entries are unchanged"
+            },
         });
         let path = format!("{out}/../seed-manifest.json");
         write_json(&path, &manifest);
@@ -817,7 +881,7 @@ fn main() {
     let mut cells: Vec<Value> = Vec::new();
     let mut all_verified = true;
 
-    for &(k, p, b_coef, r_recorded) in L1_CURVES {
+    for &(k, p, b_coef, r_recorded) in curves {
         if let Some(ok) = only_k {
             if k != ok {
                 continue;
@@ -831,7 +895,7 @@ fn main() {
         eprintln!("k={k} p={p} r={r_recorded} (order verified)");
 
         for &rep in REPS {
-            let fixture = fixture_seed(&master, p, k as u8, rep);
+            let fixture = fixture_seed(&master, domain, p, k as u8, rep);
             let mut state = fixture;
             let d_true = (splitmix64(&mut state) % (r_recorded - 1)) + 1;
             // first x >= 2 that lifts (x=2 is not always a residue); the
@@ -896,8 +960,9 @@ fn main() {
                 cell["verified_dg_eq_q"]
             );
 
-            // ── fullprobe baseline (k=40: cited cross-study, PROTOCOL §3) ──
-            if k < 40 {
+            // ── fullprobe baseline (k=40: cited cross-study, PROTOCOL §3;
+            // beacon mode is dtable-only, frozen in the beacon protocol) ──
+            if k < 40 && !beacon {
                 for (beta_name, b) in [
                     ("fp_b3", b_base3(r_recorded)),
                     ("fp_b5", b_base5(r_recorded)),
