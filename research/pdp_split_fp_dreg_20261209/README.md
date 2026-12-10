@@ -182,6 +182,39 @@ Reading:
   variant; that row is unexplained and is not used for any conclusion.
 - No first fall in any variant, null agreeing.
 
+## 3e. Correction: the auxiliary constraint's cost advantage does not survive
+
+Section 3d reported the auxiliary-in-`FB` variant as the most efficient arm,
+on one instance where it recovered 3 decompositions at 72 722 operations each.
+That comparison was against the free-auxiliary arm's count, not against a
+ground truth. Measured against the **unsplit arm's verified decompositions**
+(the full summation polynomial, which the affine chain itself cannot match),
+over `|FB| ∈ {4, 6, 8, 12}` and three seeds each:
+
+| `|FB|` | unsplit verified | free split verified (in ground truth) | constrained verified (in ground truth) | coverage |
+|---:|---:|---|---:|---:|
+| 4 | 10 | 13 (7) | 0 (0) | **0 %** |
+| 6 | 16–22 | 21–27 (11–17) | 0 (0) | **0 %** |
+| 8 | 22–25 | 29–32 (15–18) | 0 (0) | **0 %** |
+| 12 | 40–46 | 51–57 (29–35) | 0–6 (0–6) | **0–14 %** |
+
+**The constrained arm is cheap because it finds almost nothing.** Its coverage
+is zero at `|FB| ≤ 8` and at most 14 % at `|FB| = 12`. The 4.9× "cheaper per
+recovered decomposition" of section 3d does not survive this measurement and is
+withdrawn.
+
+The free-auxiliary split recovers 13–32 decompositions, of which 55–60 % are in
+the unsplit ground truth. The remainder are decompositions the unsplit arm's
+own extraction did not return, so the unsplit arm's solution set is itself
+incomplete at some sizes; the `extraction_capped` flag must be read with any
+count before it is used as a reference.
+
+Standing conclusion after this correction: splitting lowers the predicted
+degree of regularity (section 3b, tool-verified), but the auxiliary constraint
+that would make it cheap destroys coverage, and the free-auxiliary split is the
+only variant that recovers a useful number of decompositions — at about 3.6×
+the unsplit cost per solve.
+
 ## 4. What this does and does not establish
 
 - Establishes, at toy size and with gates: point splitting lowers the F4

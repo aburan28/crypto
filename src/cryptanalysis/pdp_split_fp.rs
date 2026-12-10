@@ -1419,6 +1419,82 @@ mod tests {
     }
 
     #[test]
+    fn auxiliary_coverage_against_the_unsplit_ground_truth() {
+        // The constrained arm's coverage is the number that decides whether
+        // its cost advantage is real or just a smaller sample.  Ground truth
+        // is the unsplit arm's verified decompositions: the unsplit system is
+        // the full summation polynomial, while the affine chain can itself
+        // miss identity-join solutions.
+        let p = 1009u64;
+        let c = curve(p);
+        for b in [4u64, 6, 8, 12] {
+            for seed in [1u64, 2, 3] {
+                let mut rng = SplitMix64(0xC0DE + 97 * b + seed);
+                let mut fb: Vec<u64> = Vec::new();
+                while fb.len() < b as usize {
+                    let x = rng.below(p);
+                    if !c.lifts(x).is_empty() && !fb.contains(&x) {
+                        fb.push(x);
+                    }
+                }
+                let x_r = fb[0];
+                let unsplit =
+                    build_split_system_with_membership(&[3usize], c.a, c.b, p, x_r, &fb)
+                        .expect("builds");
+                let free = build_split_system_with_auxiliary_membership(
+                    &[2usize, 1],
+                    c.a,
+                    c.b,
+                    p,
+                    x_r,
+                    &fb,
+                    None,
+                )
+                .expect("builds");
+                let constrained = build_split_system_with_auxiliary_membership(
+                    &[2usize, 1],
+                    c.a,
+                    c.b,
+                    p,
+                    x_r,
+                    &fb,
+                    Some(&fb[..]),
+                )
+                .expect("builds");
+
+                let u = measure_arm(&unsplit, &c, x_r, 16);
+                let f = measure_arm(&free, &c, x_r, 16);
+                let k = measure_arm(&constrained, &c, x_r, 16);
+
+                let hits = k
+                    .projected_x
+                    .iter()
+                    .filter(|x| u.projected_x.contains(x))
+                    .count();
+                let free_hits = f
+                    .projected_x
+                    .iter()
+                    .filter(|x| u.projected_x.contains(x))
+                    .count();
+                println!(
+                    "|FB|={b:<3} seed {seed} | unsplit verified {:>3} ops {:>9} | free split {:>3} ({free_hits} in ground truth) ops {:>9} | constrained {:>3} ({hits} in ground truth) ops {:>8} | coverage {:>5.1}%",
+                    u.verified_decompositions,
+                    u.field_ops,
+                    f.verified_decompositions,
+                    f.field_ops,
+                    k.verified_decompositions,
+                    k.field_ops,
+                    if u.verified_decompositions == 0 {
+                        0.0
+                    } else {
+                        100.0 * hits as f64 / u.verified_decompositions as f64
+                    }
+                );
+            }
+        }
+    }
+
+    #[test]
     fn m3_panel_reports_truncation_at_a_higher_bound() {
         // The first panel used max_degree 12, which is exactly the unsplit
         // arm's reported solving degree, so that arm may be censored at the
