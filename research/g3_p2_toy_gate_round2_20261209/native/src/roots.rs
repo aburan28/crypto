@@ -481,4 +481,42 @@ mod thomae_tests {
         }
         assert_eq!(distinct, 35, "Thomae monomials not all distinct");
     }
+
+    /// The 8 branch values of J(C) form a genuine Frobenius orbit: the 7
+    /// finite values (the irreducible septic's roots in orbit order, through
+    /// u = 1/(r - t)) are cycled by x -> x^p, and the infinity value (slot 7,
+    /// u = 0) is fixed. This is the structural input the kernel's FROB_PERM
+    /// and any Frobenius-equivariant characteristic<->monomial correspondence
+    /// (4b.1) rely on.
+    #[test]
+    fn branch_values_frobenius_orbit() {
+        let t = tower();
+        let us = raw_u_values(t, 4);
+        assert!(t.is_zero(&us[7]), "slot 7 is not the infinity value");
+        // sigma[i] = the slot whose value is the Frobenius image of us[i].
+        let mut sigma = [0usize; 8];
+        for i in 0..8 {
+            let f = t.pow(&us[i], 47);
+            sigma[i] = (0..8)
+                .find(|&j| t.is_zero(&t.sub(&f, &us[j])))
+                .expect("Frobenius image of a branch value is not a branch value");
+        }
+        // sigma is a permutation.
+        let mut seen = [false; 8];
+        for &s in &sigma {
+            assert!(!seen[s], "Frobenius not injective on branch values");
+            seen[s] = true;
+        }
+        // Infinity is fixed; the finite values form a single 7-cycle agreeing
+        // with the kernel's Weierstrass-index Frobenius.
+        assert_eq!(sigma[7], 7, "Frobenius does not fix the infinity branch value");
+        let mut orbit = vec![0usize];
+        let mut cur = sigma[0];
+        while cur != 0 {
+            orbit.push(cur);
+            cur = sigma[cur];
+        }
+        assert_eq!(orbit.len(), 7, "finite branch values are not a single 7-cycle");
+        assert_eq!(sigma, crate::kernel::FROB_PERM, "Frobenius orbit != kernel FROB_PERM");
+    }
 }
