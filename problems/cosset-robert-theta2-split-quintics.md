@@ -7,7 +7,8 @@
   `research/hecdlp_theta2_ext_20261210/` (PR #7651); isotropy census
   [PR #7648](https://github.com/isogeny-labs/crypto/pull/7648);
   `Jac[5](F_p)` [PR #7654](https://github.com/isogeny-labs/crypto/pull/7654);
-  `Jac[5](F_{p^2})` `research/hecdlp_jac5_fp2_20261210/`
+  `Jac[5](F_{p^2})` `research/hecdlp_jac5_fp2_20261210/`;
+  `#Jac(F_{p^4})` 5-valuation `research/hecdlp_jac5_fp4_20261210/`
 - **Next action owner:** unassigned
 - **Last updated:** 2026-12-10
 
@@ -60,10 +61,12 @@ Every named model is type `2+3` with 2-torsion field `F_{p^6}`
 rank 1 (PR #7654). `Jac[5](F_{p^2})` on that model is also order 5,
 rank 1 (`#Jac(F_{p^2})=14580`, `25 ∤ 14580`; receipt
 `research/hecdlp_jac5_fp2_20261210/receipts/jac5_fp2.json`): no
-`F_{p^2}` `(5,5)` kernel. Next: `#Jac(F_{p^4})` 5-valuation from Weil
-traces (enumeration is out of bound), or an executable Cosset–Robert
-`(3,3)` over `F_{p^6}` with Galois descent of the image.
-Stop if extension 5-torsion rank stays below 2, or if the extension
-theta structure is not Galois-stable (same pattern as PR #7641).
+`F_{p^2}` `(5,5)` kernel. `#Jac(F_{p^4})=216133920`, `v_5=1`,
+`25 ∤ #Jac(F_{p^4})` (receipt
+`research/hecdlp_jac5_fp4_20261210/receipts/jac5_fp4.json`): rank ≤ 1
+over `F_{p^4}` too. Next: an executable Cosset–Robert `(3,3)` over
+`F_{p^6}` with Galois descent of the image.
+Stop if the extension theta structure is not Galois-stable (same
+pattern as PR #7641).
 
 [pcc:unverified]
