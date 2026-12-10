@@ -35,9 +35,9 @@ used instead; this is not a claim that no other prior work exists.
 - `source:8ad98c30941f974367c5d1a3e86f47db`,
   `crypto-autoresearcher:ledger/proposals/IDEA-20260807-8027a2.yaml`: the
   `disc_T S_3` identity, root-set and sign-resolution controls already exist.
-  `LEAD-POST-semaev-repeated-root-inverse` discriminates in a summand variable
-  and is accepted only when its repeated-root inverse supplies nontrivial exact
-  relations at lower charged cost.
+  Independent review applied the symmetric identity to the proposed summand-
+  variable discriminant, giving `16 f(x) f(x(Q))` and no generic affine roots
+  away from two-torsion.  The Semaev repeated-root formulation is withdrawn.
 - `source:a724e6d62e98fca027ad6d9e2a34b69f`,
   `crypto-autoresearcher-notes-goals:ideas/rejected/ECDLP-IDEA-255_chow_lam_incidence_form_source_lift_hypothesis.md`:
   a projection/incidence form without a unique contact-to-row inverse was
@@ -98,8 +98,19 @@ records.  No result is treated as proof of absence.
 
 ## Evidence gap
 
-No reviewed source supplies the five target-conditioned contact/repeated-root
+No reviewed source supplies the four target-conditioned contact/incidence
 inverses at a lower fully charged cost than their matched references.  This is a
 scoped search result, not a novelty proof or nonexistence claim.  The protocols
 are designed to reject constructions that provide only identities, selectors or
 trivial relations.
+
+## Independent mathematical review
+
+The first draft was reviewed without editing or executing it.  The review
+withdrew the Semaev discriminant formulation by the identity above; corrected
+plane cubics from `P^8` to `P^9`; required an independent off-E normalization
+for the third-order cubic; strengthened contact gcd with y/sign, membership,
+±P-collision, nonlinear-gcd and local-multiplicity checks; and added direct
+factor-base enumeration and `-2P` table references.  It also required inline
+qualification of the unmerged PR #7611 diagnostic.  The replacement PR #7618
+contains those corrections.

@@ -2,32 +2,32 @@
 
 **Date**: 2026-12-10
 
-**Proposal PR**: https://github.com/isogeny-labs/crypto/pull/7616
+**Proposal PR**: https://github.com/isogeny-labs/crypto/pull/7618
 
-**Status**: five proposals, all `designed, not run` and `[pcc:unverified]`.
+**Status**: four proposals, all `designed, not run` and `[pcc:unverified]`.
 
 ## Objective and origin
 
-The local pencil-discriminant diagnostic in execution PR #7611 found four
-candidate relations but zero exact curve relations at p=127, and no shared
-factor at p=8191.  This batch therefore changes the question from "can two
-spectra share a factor?" to "which algebraic object returns an exact point,
-multiplicity and curve relation?"
+The unmerged, `[pcc:unverified]` pencil-discriminant diagnostic in execution PR
+#7611 **reported** four candidate relations but zero exact curve relations at
+p=127, and no shared factor at p=8191.  This batch therefore changes the
+question from "can two spectra share a factor?" to "which algebraic object
+returns an exact point, multiplicity and curve relation?"
 
 The common obstruction remains the section criterion: a selector or point label
 is useful only with a cheap inverse into a relation module.  Every lead below
-has an explicit inverse and a direct enumeration, Semaev or group-sum reference.
-Novelty is unverified; `SOURCES.md` records the KB and repository review.
+has a required witness-recovery procedure and direct enumeration, Semaev or
+group-sum references.  Novelty is unverified; `SOURCES.md` records the KB and
+repository review.
 
 ## Inventory
 
-| ID | Mechanism | Exact inverse | Matched reference |
+| ID | Mechanism | Required witness recovery | Matched references |
 |---|---|---|---|
-| `LEAD-POST-contact-restriction-gcd` | Discriminant of a target-selected pencil **restricted to E** | Repeated residual root gives a contact point and multiplicity | Ambient-pencil diagnostic and Semaev solve on the same relation space |
-| `LEAD-POST-semaev-repeated-root-inverse` | Discriminant of a Semaev branch in a summand variable | `gcd(S_3, partial_t S_3)` recovers the repeated coordinate | Full Semaev root solve and sign enumeration |
-| `LEAD-POST-dual-tangent-incidence` | Exact incidence query against the dual tangent set | A hit returns `P` with `2P+Q=O` | Tangent scan and repeated-root Semaev solve |
+| `LEAD-POST-contact-restriction-gcd` | Discriminant of a target-selected pencil **restricted to E** | Repeated-root candidate plus y/sign, point membership, certified local multiplicity and residual divisor | Direct factor-base enumeration, ambient-pencil diagnostic and Semaev solve |
+| `LEAD-POST-dual-tangent-incidence` | Exact incidence query against the dual tangent set | A hit returns `P` with `2P+Q=O` | Direct `-2P` tabulation, tangent scan and repeated-root Semaev solve |
 | `LEAD-POST-osculating-conic-residual` | Target-conditioned conic with second-order contact | Residual intersection returns the missing point | Direct residual group sum and the corresponding Semaev system |
-| `LEAD-POST-third-order-contact-cubic` | Target-conditioned cubic with third-order contact | Residual intersection returns the missing point | Direct residual group sum and the corresponding Semaev system |
+| `LEAD-POST-third-order-contact-cubic` | Target-conditioned cubic with third-order contact and an independent off-E normalization | Residual intersection returns the missing point | Direct residual group sum and the corresponding Semaev system |
 
 ## Common experimental contract
 

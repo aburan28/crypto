@@ -3,24 +3,23 @@
 
 = Post-pencil prime-field ECDLP leads
 
-*Proposal PR:* https://github.com/isogeny-labs/crypto/pull/7616 \
-*Status:* five proposals, designed but not run, novelty-unverified, `[pcc:unverified]`.
+*Replacement proposal PR:* https://github.com/isogeny-labs/crypto/pull/7618 \
+*Status:* four proposals, designed but not run, novelty-unverified, `[pcc:unverified]`.
 
 == Objective
 
-The local pencil-discriminant diagnostic in PR #7611 found candidates without exact curve relations. This batch therefore requires every algebraic signal to return a point, multiplicity and exact relation on the original curve. A selector, discriminant or incidence statistic alone is insufficient.
+The unmerged, `[pcc:unverified]` pencil-discriminant diagnostic in PR #7611 reported candidates without exact curve relations. This batch therefore requires every algebraic signal to recover a certified witness and exact relation on the original curve. A selector, discriminant or incidence statistic alone is insufficient.
 
 == Lead inventory
 
 #table(
   columns: (1.25fr, 1.7fr, 1.55fr),
   inset: 5pt,
-  [*Lead*], [*Mechanism*], [*Required inverse / reference*],
-  [Contact restriction gcd], [Discriminant of a target-selected pencil restricted to E], [Repeated residual root and contact point; ambient-pencil and Semaev arms],
-  [Semaev repeated-root inverse], [Discriminant in a summand variable], [`gcd(S_3, partial_t S_3)`; full S3 root solve],
-  [Dual tangent incidence], [Exact query against the dual tangent set], [Point P with `2P+Q=O`; tangent scan and Semaev],
+  [*Lead*], [*Mechanism*], [*Witness recovery / references*],
+  [Contact restriction gcd], [Discriminant of a target-selected pencil restricted to E], [Factor gcd; recover y/sign, membership, local multiplicity and residual divisor; direct enumeration and Semaev],
+  [Dual tangent incidence], [Exact query against the dual tangent set], [Point P with `2P+Q=O`; direct `-2P` table, tangent scan and Semaev],
   [Osculating conic residual], [Second-order contact with six intersection points], [Residual T; direct group sum and Semaev],
-  [Third-order contact cubic], [Triple contact with nine intersection points], [Residual T; direct group sum and Semaev],
+  [Normalized contact cubic], [Triple contact plus an independent off-E condition], [Residual T; direct group sum and Semaev],
 )
 
 #figure(
@@ -30,9 +29,15 @@ The local pencil-discriminant diagnostic in PR #7611 found candidates without ex
 
 == Mathematical boundary
 
-For a degree-d plane curve not containing the plane cubic E, the intersection divisor has degree 3d and its points sum to O under the chord-tangent law. Contact of order k at P contributes kP. This identity is a control, not an algorithmic advance.
+For a degree-d plane curve not containing the plane cubic E, the intersection divisor has degree 3d and its points sum to O under the chord-tangent law. Certified contact of order k at P contributes kP. This identity is a control, not an algorithmic advance.
 
-The contact-restriction lead discriminates the residual intersection on E rather than the ambient cubic. The Semaev lead uses a summand-variable discriminant and must recover a nontrivial repeated-coordinate relation; it is not the reviewed quadratic-character filter. The dual-tangent lead includes the generic-group-model simulability screen. The conic and cubic leads are compared against direct residual group addition so that a global-curve restatement cannot be mistaken for a gain.
+The contact-restriction lead discriminates the residual intersection on E rather than the ambient cubic. A repeated x-root is only a candidate until y/sign, point membership, ±P collisions, nonlinear gcd factors, local multiplicity and the residual divisor are checked. The dual-tangent lead includes direct `-2P` tabulation and the generic-group-model simulability screen.
+
+Plane cubics form P9. Third-order contact, one target and four base points give eight conditions, so the cubic lead adds a ninth independent off-E condition. Without it, the ambiguous pencil reduces to the excluded Cayley–Bacharach ninth-point mechanism and is not accepted. Conic and cubic constructions are compared against direct residual group addition.
+
+== Review corrections
+
+An initial Semaev summand-discriminant lead was withdrawn: symmetry and the accepted identity reduce it to `16 f(x) f(x(Q))`, with no generic affine roots away from two-torsion. The review also corrected cubic dimensionality, strengthened contact recovery and added direct enumeration controls. PR #7616 was automation-merged at its tracking head; replacement PR #7618 carries the actual corrected proposal without rewriting merged history.
 
 == Closure contract
 
@@ -40,10 +45,8 @@ Positive closure requires exact nontrivial relations, measured independent rank 
 
 All targets enter solely by coordinates. Setup, misses, exceptional charts, recovery and verification are charged. Execution must use native Rust or an existing native backend. No experiment in this batch has been run, and no performance or cryptographic-scale claim is made.
 
-== Prior-art controls
+== Prior-art controls and tracking
 
-The KB receipt and full query list are in `SOURCES.md`. The review excludes a generic subresultant lead (`H-SUBRES-001` and `EV-SDEG-4a1c3d`) and a Cayley–Bacharach interpolation lead already treated as an identity. It distinguishes the repeated-root inverse from the existing `disc_T S_3` identity and requires an explicit point inverse after reviewing the rejected Chow–Lam incidence-form proposal. Conic intersection group-law geometry is treated as prior art.
+The KB receipt and full query list are in `SOURCES.md`. The review excludes generic subresultant PRS (`H-SUBRES-001` and `EV-SDEG-4a1c3d`) and Cayley–Bacharach free-relation interpolation. It distinguishes the withdrawn Semaev formulation from a valid relation inverse and treats conic intersection group-law geometry as prior art.
 
-== Tracking
-
-`CLOSURE_EXPERIMENTS.md` gives a separate experiment and positive, negative, obstructed and inconclusive conditions for every lead. `TRACKING.md` leaves all execution PRs pending. `seed-manifest.json` freezes public smoke, development and holdout streams before outcomes.
+`CLOSURE_EXPERIMENTS.md` gives a separate experiment and positive, negative, obstructed and inconclusive conditions for every retained lead. `TRACKING.md` leaves all execution PRs pending. `seed-manifest.json` freezes public smoke, development and holdout streams before outcomes.
