@@ -123,3 +123,31 @@ quoted measurements are the note's own, cited by path.
   was reworded to `establishes` and this note pushed to re-trigger the gate.
 - `learning` (lessons verify) is red on origin/main from edited lesson
   entries landed by another session; non-required context here.
+
+## Iteration 10 — column-side rank-lag derivation start (track A)
+
+**Conjecture (restated gap, exact).** For the Semaev-plus-tower system at
+level t with variables n(t) >= m log_d v (A1) and column count
+cols(t, D) = C(n(t) + D - s, n(t)): there exist alpha > 0 and rho > 0 such
+that for D < alpha t, rank_D(tower_t) <= cols(t, D)^{1 - rho + o(1)}, and at
+D >= alpha t the rank reaches cols^{1 - o(1)}. (Iteration 9, section 3b.1.)
+
+**Partial lemma (elementary, this iteration).** If rank_D(tower_t) <=
+cols(t,D)^{1-rho} for all D < D0 and the charged target at degree D is
+cols(t,D)^{1-o(1)}, then the rank-threshold solving degree satisfies
+D_sol(tower_t) >= D0 (fragment 2 of iteration 9: the threshold predicate is
+met no earlier than the first degree at which the rank can reach the target).
+So the conjecture's rank-lag inequality is *equivalent* to the solving-degree
+rate D_sol >= alpha t under the model's charging rule; the content of the gap
+is the rank-lag inequality itself, and no element of it follows from fragment
+1 (row-side monotonicity) alone.
+
+**Measurement plan (named, not run).** Toy Macaulay rank measurement: fix
+small (m, t, d, v) so cols stays in the thousands; build the Semaev S_m plus
+level subresultant relations symbolically over F_p; compute Macaulay rank at
+degrees D = 1..8 by linear algebra over F_p; tabulate log rank_D vs log
+cols(D) to estimate rho and the crossover alpha at toy scale, as evidence
+toward the conjecture (toy tier, no claim beyond it).
+
+**Status:** conjecture open; partial lemma above is the only new content this
+iteration; nothing proved about the rank-lag inequality itself.
