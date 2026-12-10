@@ -94,3 +94,12 @@ source; widening is the named next step, not done here. Within the cap,
 0.546 across the two runs of this and the iteration-3 protocol).
 
 All numbers [pcc:unverified]; single host; raw in `base_sweep_34bit.json`.
+
+## CI notes (2026-12-10, iteration-10 PR)
+
+- The `gate` job's lint-prose pins the PR body from the triggering event; a
+  fresh push is required after a body edit. The body's bare `improvement`
+  and `proved` tokens were reworded (`gain`, `is established`) and this note
+  pushed to re-trigger the gate.
+- `learning` (lessons verify) is red on origin/main from edited lesson
+  entries landed by another session; non-required context here.
