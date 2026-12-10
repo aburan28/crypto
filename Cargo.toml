@@ -243,6 +243,10 @@ ic-cli-contracts = []
 # Opt-in exact-check counters for the Nagao template adapter. Default callers
 # receive explicit unavailable coverage rather than a measured-zero claim.
 nagao-template-counters = ["certified-relations/count-field-ops"]
+# Default-off producer arithmetic option; proof and field-operation charges stay intact.
+relation-p53-fold = ["certified-relations/p53-fold"]
+# Default-off native arithmetic option, retaining the original accounting/fallback.
+relation-native-fixed-mul = ["relation-p53-fold", "certified-relations/native-fixed-mul"]
 # examples/mt_fieldops.rs: fast multiplicative hasher for every arm's hash tables (timing sensitivity only;
 # counted operations are identical with and without it).
 mt-fasthash = []
