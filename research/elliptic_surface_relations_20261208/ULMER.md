@@ -1084,3 +1084,77 @@ field sieve constant: the transfer overtakes `1.3*sqrt(r)` at `log2 p ≈ 126.4`
 (cofactor 1) and `131.8` at this panel's cofactor 8, and at `p = 2^256` it
 costs about `2^86.8` against `2^126.9`. This family is therefore in the
 standard pairing-transfer easy class from roughly 132-bit `p` upward. [pcc:unverified]
+
+### Block evaluation of the weighted marking
+
+Let V(X)=∏_(j=0)^(r−1) x(X+[j]G)^j. The normalized weighted
+character for target Q is (V(A+Q)/V(A))^((p²+1)/r). The two
+unnormalized evaluations retain the earlier divisor obstruction.
+A blocked computation reduces their evaluation cost.
+
+Choose width b and write j=qb+i with 0≤i<b. Define
+
+```text
+U(Z)   = ∏_(0≤i<b) x(Z+[i]G)
+U_t(Z) = ∏_(0≤i<b and bit t of i is set) x(Z+[i]G).
+```
+
+At Z=X+[qb]G a full block contributes
+U(Z)^(qb) ∏_t U_t(Z)^(2^t). Compute the final partial block
+directly. All products stored in setup are unweighted and have
+degree O(b). This is the baby-step and giant-step polynomial
+product approach used for faster Vélu evaluation, with separate
+products for the binary digits of the marking exponents.
+[Fast Vélu evaluation](https://eprint.iacr.org/2020/341)
+
+For P=(u,v), the addition formula gives the numerator of x(Z+P),
+over denominator (x−u)², as
+
+```text
+(x+u)(xu+a₄) + 2a₂xu − 2yv.
+```
+
+Here x,y are the coordinates of Z on y²=x³+a₂x²+a₄x. The i=0
+factor is x. A product tree builds each numerator as a pair
+of polynomials in x representing N₀(x)+yN₁(x), using the cubic
+equation to reduce y². The denominator stays a square of a
+polynomial in x. Active X is of degree four and translations
+by rational subgroup points preserve this property. The
+denominators are therefore nonzero. So are the marking values,
+because the sole zero of x is rational.
+
+At the g=floor(r/b) giant points, the polynomial remainder tree
+evaluates all numerator and denominator polynomials. Its leaves
+are the degree-four products over Frobenius conjugates of the
+giant x-coordinates. These products lie in F_p[x] even when
+some conjugates repeat; each corresponding x-coordinate is a
+root. Each polynomial evaluation uses fast monic division by
+reversal and power-series inversion. The setup requires
+O(log b) balanced products of degree O(b) and the query requires
+O(log b) multipoint evaluations of degree O(b) at g degree-four
+inputs. With fast polynomial multiplication these are
+soft-O(b) setup and soft-O(b+g) work per evaluation, including
+the direct tail and exponentiations. Taking b=ceil(√r) gives
+soft-O(√r) work for the weighted character evaluation. This
+bound is for the evaluator, before finite-field scalar recovery.
+
+The generator law follows from cycling the weighted product.
+V(X+G)/V(X)=x(X)^r/∏_j x(X+[j]G), and x(X)^(p²+1)=t on the
+active orbit. After raising to (p²+1)/r the ratio is independent
+of the starting point on that orbit and belongs to μ_r.
+
+The replay compares 42 exact values on fourteen toy fibers,
+with shifts 0, 1 and floor(r/2). The generator multiplier is
+nonidentity on all fourteen sampled calibrations and satisfies
+the shift law. The direct baseline uses a suffix product,
+which evaluates all powers with two multiplications per
+nonzero index aside from the group walk. Across the 42 queries
+it used 31,572 group additions and 2,937,780 extension-field
+multiplications. The blocked path used 1,029 group additions
+and 284,676 extension multiplications in queries, with 258
+and 21,880 in reusable setup. It also used 177,708 packed
+integer products in queries and 4,962 in setup. These units
+are reported separately. The derivation bounds the evaluator
+at soft-O(√r), and the replay checks exactness. The existing
+pairing-transfer fixture is the scalar-recovery reference for
+this embedding-degree-four family.
