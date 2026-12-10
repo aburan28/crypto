@@ -467,6 +467,85 @@ pub fn equation_degrees(sys: &SplitSystemFp) -> Vec<u32> {
         .collect()
 }
 
+/// A split decomposition system whose summand unknowns carry a **tower**
+/// membership description: `x_i = g·y_{i,0}` with `y_{i,j}² = y_{i,j+1}` and
+/// `y_{i,t−1}² = 1`, so every membership equation has degree at most 2.
+///
+/// This is the PKM / Kummer-tower factor base (`V = g·μ_{2^t}`).  It is the
+/// prime-field analogue of the low-degree field axioms that the fall-degree
+/// machinery needs: the set-theoretic membership polynomial has degree `|FB|`,
+/// while the tower description replaces it by quadratics.  The summand
+/// unknowns stay the first `m` variables, so the projection used by the gates
+/// is unchanged; the tower variables are appended after the auxiliaries.
+pub fn build_split_system_with_tower_membership(
+    plan: &[usize],
+    a: u64,
+    b: u64,
+    p: u64,
+    x_r: u64,
+    g: u64,
+    t: usize,
+) -> Result<SplitSystemFp, String> {
+    if t == 0 {
+        return Err("tower height must be positive".into());
+    }
+    let base = build_split_system(plan, a, b, p, x_r, &[])?;
+    let m = base.m;
+    let link_vars = base.n_vars;
+    let n_vars = link_vars + m * t;
+    let mut links: Vec<Poly> = Vec::with_capacity(base.links.len() + m * (t + 1));
+    // The links were built over `link_vars` variables; widen them.
+    for f in &base.links {
+        let terms: Vec<(Vec<u32>, u64)> = f
+            .iter()
+            .map(|(e, c)| {
+                let mut wide = e.clone();
+                wide.resize(n_vars, 0);
+                (wide, *c)
+            })
+            .collect();
+        links.push(normalise(&terms, p, Ordering::Grevlex));
+    }
+    let mut constraints: Vec<Poly> = Vec::with_capacity(m * (t + 1));
+    for i in 0..m {
+        let y0 = mp_var(n_vars, link_vars + i * t);
+        // x_i - g*y_{i,0} = 0
+        let lin = mp_sub(&mp_var(n_vars, i), &mp_scale(&y0, g, p), p);
+        constraints.push(to_poly(&lin, p, Ordering::Grevlex));
+        for j in 0..t - 1 {
+            let lhs = mp_var(n_vars, link_vars + i * t + j);
+            let rhs = mp_var(n_vars, link_vars + i * t + j + 1);
+            let eq = mp_sub(&mp_square(&lhs, p), &rhs, p);
+            constraints.push(to_poly(&eq, p, Ordering::Grevlex));
+        }
+        let top = mp_var(n_vars, link_vars + i * t + t - 1);
+        let eq = mp_sub(&mp_square(&top, p), &mp_constant(n_vars, 1, p), p);
+        constraints.push(to_poly(&eq, p, Ordering::Grevlex));
+    }
+    links.extend(constraints);
+    Ok(SplitSystemFp {
+        plan: base.plan,
+        m,
+        n_vars,
+        links,
+        slices: Vec::new(),
+    })
+}
+
+/// Modular exponentiation, used to build the roots of unity of a tower base.
+pub fn pow_mod(mut base: u64, mut e: u64, p: u64) -> u64 {
+    let mut r = 1u64;
+    base %= p;
+    while e > 0 {
+        if e & 1 == 1 {
+            r = (r * base) % p;
+        }
+        base = (base * base) % p;
+        e >>= 1;
+    }
+    r
+}
+
 /// A split decomposition system over `F_p` for one target abscissa.
 #[derive(Clone, Debug)]
 pub struct SplitSystemFp {
@@ -1491,6 +1570,118 @@ mod tests {
                     }
                 );
             }
+        }
+    }
+
+    #[test]
+    fn tower_membership_first_fall_against_the_prediction() {
+        // The tower replaces the degree-|FB| membership polynomial by degree-2
+        // equations, which is the low-degree-axiom structure the fall-degree
+        // machinery needs.  This measures whether a first fall appears below
+        // the semi-regular prediction, against a polytope-matched null.
+        use crate::cryptanalysis::dreg_forecast::semi_regular_degree_field;
+        use crate::cryptanalysis::ffd_fp::{first_fall_profile, null_control};
+        let p = 1009u64;
+        let c = curve(p);
+        let t = 3usize;
+        // An element of order 2^t exists because 2^t | p - 1.
+        let mut zeta = 1u64;
+        for base in 2..p {
+            let cand = pow_mod(base, (p - 1) / (1 << t), p);
+            if pow_mod(cand, 1 << (t - 1), p) != 1 && cand != 1 {
+                zeta = cand;
+                break;
+            }
+        }
+        let g = 7u64;
+        let mut v: Vec<u64> = Vec::new();
+        let mut cur = 1u64;
+        for _ in 0..(1 << t) {
+            v.push((g * cur) % p);
+            cur = (cur * zeta) % p;
+        }
+        v.sort();
+        v.dedup();
+        // Points of E with abscissa in V, to plant a decomposition.
+        let mut pts = Vec::new();
+        for x in &v {
+            if let Some(pt) = c.lifts(*x).first().copied() {
+                pts.push(pt);
+            }
+        }
+        assert!(pts.len() >= 3, "need at least three factor-base points");
+        let target = c.add(c.add(pts[0], pts[1]), pts[2]);
+        let Point::Affine(x_r, _) = target else {
+            panic!("planted target is the identity");
+        };
+        println!("tower t={t} |V|={} zeta={zeta} g={g} x_R={x_r}", v.len());
+        for plan in [vec![3usize], vec![2, 1]] {
+            let sys = build_split_system_with_tower_membership(&plan, c.a, c.b, p, x_r, g, t)
+                .expect("tower system builds");
+            let degrees = equation_degrees(&sys);
+            let predicted = semi_regular_degree_field(sys.n_vars, &degrees);
+            let eqs = sys.equations();
+            let profile = first_fall_profile(&eqs, sys.n_vars, p, 5);
+            let null = null_control(&eqs, p, 0x5151);
+            let null_profile = first_fall_profile(&null, sys.n_vars, p, 5);
+            println!(
+                "  plan {:<6} vars {:>2} eqs {:>2} degrees {:?} predicted_dreg {:?} | first_fall {:?} censored {} | null first_fall {:?}",
+                plan_label(&plan),
+                sys.n_vars,
+                eqs.len(),
+                degrees,
+                predicted,
+                profile.first_fall,
+                profile.censored,
+                null_profile.first_fall
+            );
+            for row in &profile.rows {
+                println!(
+                    "     D {:>2} monos {:>6} rank {:>6} hf {:>6} pred {:>6} below {}",
+                    row.degree,
+                    row.monomials,
+                    row.rank,
+                    row.hilbert,
+                    row.predicted,
+                    row.below_prediction
+                );
+            }
+            // The dense rank profile cannot reach the predicted degree of
+            // regularity at 12-13 variables, so the decisive comparison is the
+            // measured F4 solving degree against the prediction: a solving
+            // degree below the predicted d_reg is evidence of a fall earlier
+            // than the semi-regular one.
+            let arm = measure_arm(&sys, &c, x_r, 12);
+            println!(
+                "     F4 sd_max {:>2} sd {:>2} reached {:>2} ops {:>10} cols {:>6} verified {:>3} truncated {} capped {} | predicted_dreg {:?}",
+                arm.solving_degree_max,
+                arm.solving_degree,
+                arm.degree_reached,
+                arm.field_ops,
+                arm.max_cols_to_solution,
+                arm.verified_decompositions,
+                arm.pairs_above_bound > 0,
+                arm.extraction_capped,
+                predicted
+            );
+            // The control that makes the comparison meaningful: the same
+            // monomial support with random coefficients.  If the structured
+            // system solves strictly below the prediction while the null does
+            // not, the fall is structure, not support.
+            use crate::cryptanalysis::f4_fp::{f4, F4Options};
+            use crate::cryptanalysis::groebner_f4::Ordering as Ord;
+            let mut opts = F4Options::new(Ord::Grevlex, 12);
+            opts.record_hilbert_diagnostics = false;
+            let null_rep = f4(&null, sys.n_vars, p, &opts);
+            println!(
+                "     null F4 sd_max {:>2} sd {:>2} reached {:>2} ops {:>10} cols {:>6} truncated {}",
+                null_rep.solving_degree_max,
+                null_rep.solving_degree,
+                null_rep.degree_reached,
+                null_rep.field_ops,
+                null_rep.max_cols_to_solution,
+                null_rep.pairs_above_bound > 0
+            );
         }
     }
 

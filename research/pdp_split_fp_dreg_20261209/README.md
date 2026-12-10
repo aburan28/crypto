@@ -215,6 +215,38 @@ that would make it cheap destroys coverage, and the free-auxiliary split is the
 only variant that recovers a useful number of decompositions — at about 3.6×
 the unsplit cost per solve.
 
+## 3f. Tower factor base: the predicted degree drops, and the null explains why
+
+The tower (PKM / Kummer) base `V = g·μ_{2^t}` replaces the degree-`|FB|`
+membership polynomial by **degree-2** equations `y_{i,j}² = y_{i,j+1}`,
+`y_{i,t−1}² = 1` and the linear tie `x_i = g·y_{i,0}`. That is the low-degree
+axiom structure the fall-degree machinery needs, and it is the encoding this
+study was asked to try.
+
+`p = 1009`, `t = 3`, `|V| = 8`, planted target, `max_degree = 12`:
+
+| plan | vars | equation degrees | predicted `d_reg` | F4 `sd_max` | `field_ops` | verified | null `sd_max` |
+|---|---:|---|---:|---:|---:|---:|---:|
+| `[3]` unsplit | 12 | `[12,1,2,2,2,…]` | 10 | 12 | 31 569 067 | 6 | 12 |
+| `[2,1]` split | 13 | `[4,4,1,2,2,2,…]` | 8 | **6** | 478 028 159 | 6 | **6** |
+
+- The tower lowers the predicted degree of regularity sharply against the
+  set-theoretic membership arm: 17 → 10 unsplit, 14 → 8 split.
+- The split arm's measured solving degree (6) is **below** its predicted
+  degree of regularity (8) — the first configuration in this study where that
+  happens.
+- **But the polytope-matched null solves at the same degree (6).** The
+  sub-prediction solving degree is therefore a property of the monomial support
+  and shape, not of the Semaev structure. Without the null this would have read
+  as an early structural fall; with it, it does not.
+- The dense Macaulay rank profile cannot reach the predicted `d_reg` here (12–13
+  variables at degree 8–10 is of the order of 10⁵–10⁶ monomials), so the
+  direct first-fall measurement is censored at degree 5 in every tower cell,
+  structured and null alike.
+- The split arm again costs far more than the unsplit arm (478 M against
+  31.6 M operations) despite the lower degree — the auxiliary's freedom over
+  `F_p` again.
+
 ## 4. What this does and does not establish
 
 - Establishes, at toy size and with gates: point splitting lowers the F4
