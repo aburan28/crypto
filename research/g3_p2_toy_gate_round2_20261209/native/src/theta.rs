@@ -393,3 +393,160 @@ mod individual_tests {
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// frobenius_label_action (fpquartic.py:285): recover the Frobenius label
+// action g on the 36 even characteristics from the theta squares:
+// (Theta^p)(c) = lambda * mu4 * Theta(g c), recovered by matching fourth
+// powers of ratios (the fourth power kills the 8th-root ambiguity). The
+// action is affine: apply(c) = h + sum_{k: v_k = 1} cols[k] over F_2^6.
+
+/// The affine label action: g (index map on even characteristics), plus the
+/// F_2-affine data (h, cols) reproducing g on all 36 even characteristics.
+#[derive(Clone, Debug)]
+pub struct LabelAction {
+    /// g[c] = index of the image characteristic of c (even_chars order).
+    pub g: Vec<usize>,
+    pub h: [usize; 6],
+    pub cols: [[usize; 6]; 6],
+}
+
+impl LabelAction {
+    /// Apply the affine action to a characteristic (F_2^6 affine map).
+    pub fn apply(&self, c: &Char) -> Char {
+        let v = [c.0[0], c.0[1], c.0[2], c.1[0], c.1[1], c.1[2]];
+        let mut out = self.h;
+        for k in 0..6 {
+            if v[k] == 1 {
+                for i in 0..6 {
+                    out[i] = (out[i] + self.cols[k][i]) % 2;
+                }
+            }
+        }
+        (
+            [out[0], out[1], out[2]],
+            [out[3], out[4], out[5]],
+        )
+    }
+}
+
+/// Recover the label action from the theta squares. Returns None unless
+/// exactly one reference `d` yields a bijective g (the study: unique on
+/// every row, `label_matches = 1`).
+pub fn frobenius_label_action(t: &Tower, sq: &[ThetaSquare]) -> Option<LabelAction> {
+    use std::collections::HashMap;
+    let chars = even_chars();
+    let n = chars.len();
+    let mut pmap: HashMap<([usize; 3], [usize; 3], [usize; 3]), El> = HashMap::new();
+    for s in sq {
+        pmap.insert((s.a, s.b1, s.b2), s.value.clone());
+    }
+    // Theta[c] = the diagonal square P[(a, b, b)].
+    let theta_diag: Vec<El> = chars
+        .iter()
+        .map(|c| pmap.get(&(c.0, c.1, c.1)).expect("diagonal square").clone())
+        .collect();
+    let sT: Vec<El> = theta_diag.iter().map(|v| t.pow(v, 47)).collect();
+    let four4: Vec<El> = theta_diag.iter().map(|v| t.pow(v, 4)).collect();
+    let cref = 0usize; // ZC = ((0,0,0),(0,0,0)) is the first even characteristic.
+    let sT_ref4 = t.pow(&sT[cref], 4);
+
+    let mut found: Vec<Vec<usize>> = Vec::new();
+    for d in 0..n {
+        let base = t.mul(&four4[d], &t.inv(&sT_ref4));
+        let mut g = vec![usize::MAX; n];
+        let mut ok = true;
+        for c in 0..n {
+            let s4 = t.pow(&sT[c], 4);
+            let tt = t.mul(&s4, &base);
+            let hits: Vec<usize> = (0..n).filter(|&i| four4[i] == tt).collect();
+            if hits.len() != 1 {
+                ok = false;
+                break;
+            }
+            g[c] = hits[0];
+        }
+        if ok {
+            let uniq: std::collections::HashSet<usize> = g.iter().copied().collect();
+            if uniq.len() == n {
+                found.push(g);
+            }
+        }
+    }
+    if found.len() != 1 {
+        return None;
+    }
+    let g = found[0].clone();
+    let char_pos: HashMap<Char, usize> = chars.iter().copied().enumerate().map(|(i, c)| (c, i)).collect();
+    let vec6 = |c: &Char| [c.0[0], c.0[1], c.0[2], c.1[0], c.1[1], c.1[2]];
+    let h = vec6(&chars[g[cref]]);
+    let mut cols = [[0usize; 6]; 6];
+    for k in 0..6 {
+        let e: Vec<usize> = (0..6).map(|i| if i == k { 1 } else { 0 }).collect();
+        let c = ([e[0], e[1], e[2]], [e[3], e[4], e[5]]);
+        let img = g[*char_pos.get(&c).expect("unit characteristic even")];
+        let ib = vec6(&chars[img]);
+        for i in 0..6 {
+            cols[k][i] = (ib[i] + h[i]) % 2;
+        }
+    }
+    let act = LabelAction { g, h, cols };
+    // Affinity assert: apply reproduces g on all 36 even characteristics.
+    for (i, c) in chars.iter().enumerate() {
+        assert_eq!(act.apply(c), chars[act.g[i]], "label action not affine at {c:?}");
+    }
+    Some(act)
+}
+
+#[cfg(test)]
+mod label_tests {
+    use super::*;
+    use crate::roots::es_values;
+    use crate::tables::load;
+    use std::sync::OnceLock;
+
+    fn ctx() -> (&'static Tower, &'static ThetaTables, Vec<El>) {
+        static T: OnceLock<(Tower, ThetaTables, Vec<El>)> = OnceLock::new();
+        let (t, tables, es) = T.get_or_init(|| {
+            let t = Tower::new();
+            let tables = load(&formulas_dir()).expect("load tables");
+            let es = es_values(&t, 4);
+            (t, tables, es)
+        });
+        (t, tables, es.clone())
+    }
+
+    #[test]
+    fn label_action_recovered_and_affine() {
+        let (t, tables, es) = ctx();
+        let sq = theta_squares(t, tables, &es);
+        let act = frobenius_label_action(t, &sq).expect("label action not unique");
+        // Bijective on the 36 even characteristics.
+        let mut seen = std::collections::BTreeSet::new();
+        for &gi in &act.g {
+            assert!(seen.insert(gi), "g not bijective");
+        }
+        assert_eq!(seen.len(), 36);
+        // The affine apply agrees with g (asserted inside) and is F_2-affine:
+        // apply(c1 + c2) = apply(c1) + apply(c2) + apply(ZC).
+        let chars = even_chars();
+        let zc = chars[0];
+        let azc = act.apply(&zc);
+        for c1 in &chars {
+            for c2 in &chars {
+                let sum = (
+                    [(c1.0[0] + c2.0[0]) % 2, (c1.0[1] + c2.0[1]) % 2, (c1.0[2] + c2.0[2]) % 2],
+                    [(c1.1[0] + c2.1[0]) % 2, (c1.1[1] + c2.1[1]) % 2, (c1.1[2] + c2.1[2]) % 2],
+                );
+                let a1 = act.apply(c1);
+                let a2 = act.apply(c2);
+                let lhs = act.apply(&sum);
+                let rhs = (
+                    [(a1.0[0] + a2.0[0] + azc.0[0]) % 2, (a1.0[1] + a2.0[1] + azc.0[1]) % 2, (a1.0[2] + a2.0[2] + azc.0[2]) % 2],
+                    [(a1.1[0] + a2.1[0] + azc.1[0]) % 2, (a1.1[1] + a2.1[1] + azc.1[1]) % 2, (a1.1[2] + a2.1[2] + azc.1[2]) % 2],
+                );
+                assert_eq!(lhs, rhs, "not F_2-affine");
+            }
+        }
+    }
+}
