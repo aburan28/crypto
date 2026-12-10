@@ -80,3 +80,38 @@ the genuine trade-off being gates vs cluster size P, not gate growth. Caveat:
 network-size proxy, not TM2 steps.
 
 All numbers [pcc:unverified]; development tier; single host.
+
+## Iteration 32 addendum — T3 obligation 1: native engine-extraction prototype
+
+`EXTRACTION-T3-OBLIGATION1.md` (this directory) sketches and partially
+discharges T3 obligation 1 (computable engine extraction). Landed:
+
+- `node_count.rs` — native (Rust) reproduction of `len(topology(sp).nodes)`
+  (the mirror's "gates held") from (L, m, D), without the reference
+  arithmetic: |G| = 6m-4, |V| = 12m-10, nd_v = cdiv(bits_v, d),
+  len(nodes) = sum_v min(A1, nd_v) + |G|*(A2+A1+T) + sum_chained nd_v, with
+  ell = ceil(L/m) (validated).
+- `crosscheck_nodes.py` — 76 (L, m, D) cells at the mirror sizes
+  (L = 64..16384, m in {2,3}, D in {2..256}): **0 mismatches** against the
+  reference len(nodes); ell = ceil(L/m) holds at every cell. The counter
+  reproduces the iteration-14 gates-held values (184 at the g=16 cell; 3168
+  at g=768/L=16384).
+- `node_count_mirror_sizes.txt` — the native measurement: node counts flat
+  or mild in L (m=2, D=256: 5568 -> 6194 over a 64x range of L, +11%); all
+  C_k*2^{L/k} envelopes hold trivially; the 2^{o(L)} shape is confirmed
+  natively.
+
+**Discharged:** the evaluation step count is computable natively and measured
+at mirror sizes; 2^{o(L)} confirmed without the Python reference in the
+measurement path.
+
+**Remaining (named in the sketch):** (1) the TM2-steps-per-node constant
+from the Lean statement; (2) the full decomposition search factor (len(nodes)
+is per accept; the M-bounded lexLeast search adds a factor covered by the
+Lean `subexponentialRate` statement); (3) the Lean conditional theorem
+linking len(nodes) x per-node charge x search factor to 2^o(L) (T3 item 5);
+(4) the full engine pipeline for the end-to-end T3 claim.
+
+All numbers [pcc:unverified][SCRATCH-UNCERTIFIED]; native prototype checked
+against the reference (76 cells, 0 mismatches); toy/development tier; single
+host.
