@@ -56,3 +56,27 @@ TM2 step counts).
   a gates-minimising D choice could trade gates for P differently.
 - All numbers [pcc:unverified]; development tier; no pcc ids; no benchrec
   record.
+
+## Iteration 15 addendum — gates-minimising-D sweep (iteration-14 caveat closed)
+
+`gates_min_sweep.py` evaluates every admissible D in (2, 4, ..., 256) for each
+(L, g) of the iteration-14 sweep and records both the P-minimising D (the
+reference's `best_for` choice) and the gates-minimising D. Raw:
+`gates_min_sweep.json`.
+
+**Result: the gates-minimising D is D = 2 at every (L, g), and the gate count
+at D = 2 is constant 100 across the whole L range** (L = 64..16384, g = 16 and
+768 alike). The P-minimising choice trades gates for P: at g = 768 it pays
+898 -> 3168 gates (growing) for P = 1848 -> 43120, while D = 2 keeps 100
+gates at P = 3309 -> 204909 (linear in L, ~12.5x larger than the P-minimum at
+L = 16384).
+
+**Iteration-14 caveat closed:** the gate *growth* observed there was an
+artifact of the P-minimising D selection. Under gates-minimisation the
+network-size proxy is flat in L (100 gates at every scale), so the envelope
+conclusion (2^{o(L)} growth, all C_k envelopes hold) holds a fortiori — with
+the genuine trade-off being gates vs cluster size P, not gate growth. Caveat:
+"gates" remains the reference's held-gate count at the chosen D, a
+network-size proxy, not TM2 steps.
+
+All numbers [pcc:unverified]; development tier; single host.
