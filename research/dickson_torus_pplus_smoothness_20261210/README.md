@@ -1,128 +1,96 @@
-# Dickson polynomials and the norm-one torus for `p+1` smoothness
+# Dickson/norm-one-torus selectors for prime-field factor-base smoothness
 
 **Date**: 2026-12-10
 
 **PR**: https://github.com/isogeny-labs/crypto/pull/7630
 
 **Status**: scoped mathematical assessment and unrun protocol;
-`[pcc:unverified]`.  Historical repository reports are treated as untrusted
-claims, not as verified evidence.
+`[pcc:unverified]`.  Historical repository reports are untrusted claims, not
+verified evidence.  Group-order smoothness, Pohlig–Hellman and pairing transfers
+are outside this assessment.
 
-## Short answer
+## On-topic formulation
 
-For a large-prime-order ECDLP subgroup, smoothness of `p+1` does not by itself
-supply a useful smoothness representation.  The norm-one torus
-
-```text
-T_2(F_p) = { z in F_(p^2)* : z^(p+1) = 1 }
-```
-
-is cyclic of order `p+1`, and Dickson polynomials give a trace representation
-of its exponentiation.  Neither fact changes the order of the prime subgroup
-under attack.
-
-The useful cases split as follows:
-
-| Situation | Consequence |
-|---|---|
-| The elliptic group order itself is fully smooth | Pohlig–Hellman already applies directly on E; no Dickson/torus mechanism is needed |
-| `p+1` is fully smooth and an explicit MOV/Frey–Rück map lands in `T_2` | Pohlig–Hellman applies in the torus, but this is a special embedding-degree-two transfer, not a generic prime-field method |
-| `p+1 = h*r` with small smooth `h` and a large prime `r` | Smooth `h` removes only the small cofactor; the order-`r` DLP remains |
-| A Dickson factor base is substituted into an existing index-calculus loop | Substitution supplies no new solver or query by itself; any historical performance claim requires independent replay |
-| Dickson traces replace explicit `F_(p^2)` values | This can change constant-factor arithmetic and sign handling, but does not change the group or its generic DLP lower bound |
-
-Thus this is **not a new generic smoothness route**.  It is an applicability
-control for special curves and, at most, a possible engineering representation
-inside an independently useful torus transfer.
-
-## Derivations used instead of historical verdicts
-
-The norm map `N:F_(p^2)* -> F_p*`, `N(z)=z^(p+1)`, is a surjective
-homomorphism: for a generator `g` of `F_(p^2)*`, `N(g)` has order `p-1`.  Its
-kernel therefore has `(p^2-1)/(p-1)=p+1` elements.  It is cyclic because it is a
-subgroup of the cyclic group `F_(p^2)*`.
-
-Pohlig–Hellman decomposes a finite-group DLP according to the prime-power factors
-of the known group order.  Consequently a fully smooth order permits direct
-small-subgroup computations, while a factorization `h*r` with a large prime `r` leaves
-an order-`r` problem.  Replacing the representation of that subgroup does not
-remove its largest prime factor.
-
-These standard derivations, the embedding/Hasse argument below and the Dickson
-functional identity carry the assessment.  No historical producer report is
-needed for them.
-
-## Exact Dickson/torus identity
-
-For nonzero `z`, the Dickson functional identity is
+The norm-one torus is
 
 ```text
-D_n(z + z^(-1), 1) = z^n + z^(-n).
+T_2(F_p) = { z in F_(p^2)* : z^(p+1)=1 }.
 ```
 
-On `T_2(F_p)`, inversion is Frobenius: `z^(-1)=z^p`.  Therefore the trace
-`x=z+z^p` satisfies
+For nonzero `z`, Dickson polynomials satisfy
 
 ```text
-D_n(x,1) = z^n + z^(np).
+D_n(z+z^(-1),1) = z^n+z^(-n).
 ```
 
-This computes the trace of a torus power.  The trace identifies `z^n` only up to
-inversion, so a full DLP implementation must account for the sign/inversion bit.
-The representation does not reveal the exponent `n`.
+Thus a torus element can be represented by the x-only/trace coordinate
+`x=z+z^(-1)`, with `z` and `z^(-1)` sharing that coordinate.  A factor base built
+from such coordinates has an explicit algebraic selector and inversion symmetry.
 
-## Embedding and Hasse restrictions
+The ECDLP index-calculus question is not whether the integer `p+1` is smooth.
+It is whether this selector supplies a cheap partial section
 
-An MOV/Frey–Rück transfer of an order-`r` subgroup into `F_(p^2)*` requires
-`r | p^2-1`; landing in the norm-one torus uses `r | p+1`.  The map, pairing,
-subgroup membership and final `[k]G=Q` check are separate obligations.
+```text
+s(Q) = (P_1,...,P_m),   P_i in V,   P_1+...+P_m=Q,
+```
 
-If `r` also divides `#E(F_p)=p+1-t`, then `r | t`.  For nonzero trace `t`, Hasse
-forces `r <= |t| <= 2 sqrt(p)`.  A cryptographically large `r` therefore needs
-`t=0`, the supersingular `#E(F_p)=p+1` case, within this divisibility pattern.
-If that order is fully smooth, direct Pohlig–Hellman already applies to the
-composite-order toy group.  If it retains a large prime `r`, the torus transfer leaves that
-same hard factor.
+on a useful set of targets, with sufficient independent relation rank and lower
+fully charged cost than the matched solver on an equal-cardinality base.
 
-## Relation to factor-base smoothness
+## What the torus could actually contribute
 
-Index-calculus smoothness is a cheap section from a dense set of targets into a
-free relation module.  Arithmetic smoothness of `p+1` is a different notion.
-Following `research/smoothness_fp_20261205/NOTE.md`, a Dickson selector remains
-branch (C): it still needs a decomposition algorithm, witness recovery, density
-and rank.  A norm-one label alone is not a section.
+1. **Structured factor base.**  Torus traces give a deterministic algebraic set
+   with inversion pairing.  This may change factor-base equations or relation
+   density, but equal cardinality alone implies no advantage.
+2. **Binomial-specialized relation system.**  Substituting
+   `x_i=z_i+z_i^(-1)` into a Semaev polynomial gives a Laurent system.  Adding
+   binomial conditions such as `z_i^(2n)+1=0` may permit a special resultant or
+   subresultant circuit that avoids generic elimination.
+3. **Orbit compression.**  Inversion and pair-swap quotients can reduce a root
+   grid or coefficient table.  The quotient's retained width, recurrence and
+   witness state must all be charged.
+4. **Displacement/low-rank elimination.**  A coefficient matrix with reusable
+   Toeplitz/Hankel/displacement generators could support a cheaper second
+   elimination.  Rank must be computed exactly; it is not inferred from the
+   Dickson name.
 
-## Untrusted repository reports used only to design controls
+None is a relation by itself.  A zero/nonzero resultant needs an exact finite
+miss or a recovered tuple, signs and curve-arithmetic verification.
 
-None of the following reports is assumed correct or used as proof for the
-assessment above.  Each remains `[pcc:unverified]` and requires independent
-source review and replay before its claim could be used:
+## Mathematical boundary
 
-- `research/norm_one_torus_base_compare_20261126/REPORT.md` **claims** identical
-  retained table sizes and full-scan operation vectors for equal-cardinality
-  torus and ordinary bases in its streamed `2+3` solver.
-- `research/pkm_dickson_torus_20261015/README.md` **claims** equal torus and
-  split-Dickson F4 solving degrees in its recorded cells and derives a shared
-  degeneracy at infinity.
-- `research/pplus_torus_binomial_support_20261127/REPORT.md` **claims** full-box
-  S5 Laurent support and a quadratic norm/resultant intermediate after its
-  inversion and swap reductions.
-- `research/pplus_dickson_displacement_20261129/REPORT.md` **claims** full rank
-  for five tested displacement operators.
-- `research/pplus_s5_dickson_transfer_20261203/REPORT.md` **claims** base-four
-  work or state obstructions for its specified implicit-PRS and packing
-  architectures.
+The torus order and Dickson identity define a representation, not a
+decomposition algorithm.  Following
+`research/smoothness_fp_20261205/NOTE.md`, this is branch (C) of the section
+criterion: a selector still needs density, a cheap inverse and relation rank.
+Trace compression also does not supply a general trace-only group law; any sign
+or lift choices needed for witness recovery are explicit costs.
 
-These claims motivate negative controls and replay obligations; they do not
-establish even a scoped negative result here.  The mathematical assessment does
-not depend on them.  A future execution must independently reconstruct every
-input and output rather than importing a historical verdict.
+A positive mechanism would need to show at least one of:
 
-## Remaining discriminating question
+- higher checked independent-relation yield than an equal-cardinality ordinary
+  base under the same solver;
+- a special-resultant circuit that avoids the generic quadratic intermediate
+  and recovers an exact witness or finite miss;
+- an exact orbit/displacement recurrence whose work and retained state lower
+  the complete charged cost against the matched reference.
 
-Can an exact Dickson trace implementation lower the **fully charged cold cost**
-of a valid special-curve transfer below direct Pohlig–Hellman, explicit-torus
-arithmetic and matched rho on the same subgroup, including sign recovery,
-pairing, factorization and verification?  `PROTOCOL.md` freezes that comparison.
-A fully smooth toy success is only a Pohlig–Hellman applicability control, not a
-new ECDLP advance.
+No such gain is asserted here.
+
+## Historical claims are not evidence
+
+The repository contains reports claiming a matched torus-base null, equal torus
+and split-Dickson F4 degrees, full-box Laurent support, full-rank displacement
+operators and base-four circuit obstructions.  **None is assumed correct.**  They
+are listed in `SOURCES.md` only as hypotheses and replay obligations.  They do
+not support a positive or negative conclusion in this assessment.
+
+The proposed protocol independently reconstructs every curve, base, polynomial,
+matrix, relation and reference output.  It does not import a historical verdict.
+
+## Discriminating experiment
+
+`PROTOCOL.md` compares an ordinary equal-cardinality base, a torus base with the
+same solver, a binomial-specialized torus eliminator and an orbit/displacement
+variant on identical public targets.  The primary decision is exact witness/miss
+equivalence plus fully charged cold `C/R`, not the torus label or a support plot.

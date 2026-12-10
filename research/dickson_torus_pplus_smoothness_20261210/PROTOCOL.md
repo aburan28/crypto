@@ -1,92 +1,118 @@
-# Protocol: Dickson/torus `p+1` smoothness controls
+# Protocol: Dickson/norm-one-torus factor-base smoothness
 
 **Status**: designed, not run; `[pcc:unverified]`.  Historical reports and their
 verdicts are untrusted inputs to be independently reproduced, never accepted as
-correct by citation.
+correct by citation.  Group-order smoothness, Pohlig–Hellman and pairing transfers
+are outside scope.
 
 ## Question
 
-Does the Dickson trace representation supply a fully charged advantage for
-prime-field ECDLP when `p+1` is smooth or has a large prime factor, rather than
-merely restating Pohlig–Hellman or torus exponentiation?
+Does a norm-one-torus/Dickson factor base supply a cheaper exact decomposition
+section than an equal-cardinality ordinary base, either through relation density,
+a binomial-specialized eliminator, or exact orbit/displacement compression?
 
 ## Frozen public fixtures
 
-Use only synthetic short-Weierstrass fixtures constructed and checked by native
-Rust.  For `p in {11,23,47,131,491}`, use `E: y^2=x^3+x` as the candidate
-supersingular family, with `p=3 mod 4`.  The evaluator must independently compute
-`#E(F_p)` and factor `p+1`, rather than trusting the expected value `p+1`.
+Use public synthetic nonsingular short-Weierstrass curves over
 
-- p=11, 23 and 47 are intended fully smooth applicability controls, admitted
-  only after independent order and factorization checks.
-- p=131 and p=491 are candidate large-prime-cofactor controls, admitted only if
-  independent factorization confirms the intended structure; otherwise replace
-  them before outcomes under a frozen amendment.
-- Add three deterministically selected development sizes and one fresh holdout
-  before any cost-ranking claim.  Freeze their curve, subgroup, generator,
-  factorization, target and sign streams in the execution PR before outcomes.
+```text
+smoke:       p=127,      seed=20261230
+development: p=8191,     seed=20261231
+development: p=131071,   seed=20261232
+development: p=524287,   seed=20261233
+holdout:     p=2147483647, seed=20261234
+```
 
-Composite-order fixtures test algorithms only; they are not cryptographic
-security models.  The evaluator must determine the finite abelian group
-structure and generators rather than assume cyclicity.  A large-prime subgroup
-fixture must name its exact prime `r` and cofactor `h=(p+1)/r`.
+For these Mersenne primes, `p+1` is a power of two.  This is a deliberately
+special family and not a generic prime-field coverage claim.  Native code must
+compute and verify each curve, group/subgroup, generator and base rather than
+trust fixture names.
+
+For `n in {1,2,4,8,...}` used by a cell, certify `4n | p+1` and
+`gcd(2n,p)=1` before treating `z^(2n)+1=0` as a complete split torus root grid.
+Record root counts and inversion orbits independently.  Select curve points from
+traces `x=z+z^(-1)` by exact on-curve membership and a frozen sign rule; report
+how many traces are rejected.  Compare against an ordinary base with exactly the
+same signed-point cardinality.
+
+Use arity `m=3` for smoke controls and `m=5` for the main comparison.  Freeze
+curve, base, target, root-order, sign, solver and holdout streams before outcomes.
+Targets enter solely by coordinates; known-scalar fixture construction is
+excluded from the online interval.
 
 ## Arms
 
-1. **Direct-E Pohlig–Hellman.**  Solve on E using the recomputed group/subgroup
-   factorization, with exact curve arithmetic.
-2. **Explicit-torus transfer.**  Construct and certify MOV/Frey–Rück into
-   `mu_r subset T_2(F_p)` where applicable; solve using explicit `F_(p^2)`
-   arithmetic and Pohlig–Hellman on the recomputed torus factorization.
-3. **Dickson trace transfer.**  Use the same certified map and subgroup, but
-   represent torus powers by `D_n(x,1)`.  Track and resolve the inversion/sign
-   ambiguity and verify the final exponent on E.
-4. **Matched rho.**  Run on the same order-`r` subgroup and public target for any
-   large-prime comparison.
-5. **A/A and corruption controls.**  Repeat each reference against itself and
-   reject a wrong curve order, wrong factor, off-torus element, flipped sign and
-   incorrect final scalar.
+1. **Ordinary-base reference.**  Direct enumeration and the incumbent exact
+   Semaev solver on the same relation space and target set.
+2. **Torus-base control.**  The identical solver on the equal-cardinality
+   Dickson/trace base.  This isolates relation density and base-equation effects.
+3. **Binomial-specialized eliminator.**  Substitute `x_i=z_i+z_i^(-1)` into the
+   same Semaev system and use the certified conditions `z_i^(2n)+1=0`.  Compute a
+   special resultant/subresultant without enumerating the root grid.  A nonzero
+   output must be a complete finite miss; a zero must descend to an exact tuple.
+4. **Orbit/displacement variant.**  Apply inversion, pair-swap and any proposed
+   Toeplitz/Hankel/displacement generator compression to arm 3.  Measure the
+   exact retained width, work recurrence, witness state and recovery cost.
+5. **A/A and corruption controls.**  Repeat each reference against itself;
+   include planted present and absent relations, an off-torus element, a wrong
+   point sign, a corrupted polynomial coefficient and a corrupted matrix entry.
 
-Known-scalar target construction is fixture setup only and excluded from the
-online interval.  The coordinate-only evaluator receives no scalar.
+Historical implementations may be used only after independent source review and
+output reconstruction.  Their reported verdicts are not imported.
+
+## Correctness gates
+
+1. Curve, subgroup, generator, base cardinality and target membership are exact.
+2. Torus root count, `z^(p+1)=1`, the Dickson identity and every inversion orbit
+   are independently checked.
+3. Ordinary and torus arms define the same arity and admissible relation space.
+4. Every returned tuple has the declared signs and satisfies the exact curve sum.
+5. Every claimed finite miss is refuted by direct enumeration on smoke fixtures.
+6. Special-resultant and displacement outputs agree with the ordinary algebraic
+   reference on every completed cell, including exceptional charts and degree
+   drops.
+7. Every completed DLP follow-up checks `[k]G=Q`; component experiments do not
+   imply such a recovery.
 
 ## Measurements
 
-- Record curve order, trace, factorization, subgroup order and embedding degree.
-- Check `z^(p+1)=1`, `D_n(z+z^(-1),1)=z^n+z^(-n)`, map homomorphism, target
-  membership and final `[k]G=Q`.
-- Charge curve/subgroup setup, integer factorization, pairing/map construction,
-  transfer, every Pohlig–Hellman subgroup solve, Dickson recurrence, sign
-  recovery, misses, verification and memory.
-- Report field operations by type, curve/group operations, native table work and
-  memory in separate counters.  Apply the `w=0,0.1,1` GAE band to unpriced native
-  work.  Cold one-target counted cost is primary; wall time is secondary and
-  requires the repository isolation and paired A/B rules.
-- Compare identical targets and intervals.  Do not combine a fully smooth toy
-  result with a large-prime result.
+- Checked targets, present/absent relations, exact witnesses, independent
+  relation rank and trivial/duplicate exclusions.
+- Polynomial degrees, Laurent support, matrix dimensions/rank, displacement
+  generator count, orbit counts and retained witness state.
+- Setup, elimination, root/gcd recovery, sign/lift resolution, misses,
+  verification and memory.  Report field/group/native-table operations in
+  separate counters and apply the `w=0,0.1,1` GAE band to unpriced native work.
+- Cold one-target counted cost is primary.  Wall time is secondary and requires
+  the repository isolation and paired A/B rules.  Cross-target amortization is a
+  separate row with its target count.
 
 ## Closure conditions
 
-- **Positive for a new Dickson mechanism**: on valid large-prime subgroup
-  fixtures, the Dickson arm recovers every scalar exactly and its fully charged
-  cold candidate/reference ratio is at most `0.90` against the best of direct-E,
-  explicit-torus and matched rho on three development sizes and the fresh
-  holdout.  A fully smooth direct-PH success alone is an applicability control,
-  not positive research closure.
-- **Negative for this protocol**: direct PH already accounts for the entire
-  fully smooth case; the large-prime case leaves the same order-`r` problem; or
-  Dickson and explicit-torus arms have equivalent counted work with no gain
-  beyond A/A.  This closes only the tested representation and transfer.
-- **Obstructed**: factorization, pairing/map construction, torus arithmetic,
-  sign recovery, memory or verification exceeds the named reference before a
-  complete comparison.
-- **Inconclusive**: curve-order/factorization controls fail, the map is not
-  certified, sign recovery is incomplete, inputs are malformed or resource
-  limits prevent the frozen comparison.
+All experimental verdicts are scoped to the frozen fixtures, implementation and
+cost model.
 
-## Interpretation and stop rule
+- **Positive, scoped**: a torus arm supplies exact nontrivial relations or finite
+  misses with sufficient measured rank, and fully charged cold `C/R <= 0.90`
+  against the best ordinary-base reference on all three development sizes and
+  the fresh holdout.  A selector, support plot or valid Dickson identity alone is
+  not positive.
+- **Negative, scoped**: the torus base gives no useful rank/yield change; the
+  special eliminator or compression gives no gain beyond A/A; or its
+  already-charged partial cost exceeds the complete reference.  The latter is a
+  negative comparison, not an obstruction.
+- **Obstructed**: a required exact component—such as witness descent, finite-miss
+  certification, sign/lift recovery or a valid displacement recurrence—is
+  missing, so no admissible candidate can be formed.  Name the missing component
+  and its acceptance criterion.
+- **Inconclusive**: correctness controls fail, encodings are inequivalent,
+  coverage is insufficient or resource limits prevent the frozen comparison.
+  Resource exhaustion is not nonexistence.
+
+## Stop and interpretation rules
 
 Stop after a closure condition is checked; do not tune seeds until a threshold
-is crossed.  Preserve failed runs and timeouts.  A component arithmetic gain is
-reported only at that component's scope.  Any complete ECDLP or matched-rho claim
-requires independent replay and the repository validation/dashboard gates.
+is crossed.  Preserve failed trials and timeouts.  A component arithmetic or
+elimination gain stays at component scope.  Any complete ECDLP or matched-rho
+claim requires a fresh full-pipeline protocol, independent replay and the
+repository validation/dashboard gates.

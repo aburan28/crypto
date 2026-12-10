@@ -1,52 +1,44 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="680" viewBox="0 0 1200 680" role="img" aria-labelledby="title desc">
-  <title id="title">Dickson and norm-one torus p+1 smoothness assessment</title>
-  <desc id="desc">Fully smooth orders permit direct Pohlig-Hellman. A large prime factor remains after torus transfer. Dickson traces are a representation requiring sign and cost checks. Historical reports are untrusted and require independent replay.</desc>
-  <rect width="1200" height="680" fill="#f7f8fc"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="650" viewBox="0 0 1200 650" role="img" aria-labelledby="title desc">
+  <title id="title">Dickson norm-one torus factor-base smoothness</title>
+  <desc id="desc">A torus Dickson selector can motivate a structured base, binomial elimination, orbit compression and displacement compression. Each must recover exact witnesses or misses and pass rank and charged-cost gates. Historical reports are untrusted.</desc>
+  <rect width="1200" height="650" fill="#f7f8fc"/>
   <style>
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #172033; }
     .box { fill: #fff; stroke: #c7cfdf; stroke-width: 1.5; rx: 12; }
     .math { fill: #eaf0ff; stroke: #6c8fe8; }
     .warn { fill: #fff1e8; stroke: #e07a3f; }
-    .stop { fill: #fdecec; stroke: #c95c5c; }
     .gate { fill: #eaf7ef; stroke: #4c9a6b; }
     .arrow { stroke: #667085; stroke-width: 2; fill: none; marker-end: url(#arrow); }
     .small { font-size: 15px; fill: #4a5568; }
-    .label { font-size: 18px; font-weight: 600; }
+    .label { font-size: 17px; font-weight: 600; }
   </style>
   <defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#667085"/></marker></defs>
-  <text x="48" y="50" font-size="27" font-weight="700">Dickson / norm-one torus and p+1 smoothness</text>
-  <text x="48" y="78" class="small">Mathematical assessment · protocol designed, not run · pcc:unverified</text>
+  <text x="48" y="50" font-size="27" font-weight="700">Dickson / norm-one torus for factor-base smoothness</text>
+  <text x="48" y="78" class="small">Index-calculus decomposition only · protocol designed, not run · pcc:unverified</text>
 
-  <rect class="box math" x="350" y="105" width="500" height="72"/>
-  <text x="600" y="135" text-anchor="middle" class="label">T₂(Fp) is cyclic of order p+1</text>
-  <text x="600" y="158" text-anchor="middle" class="small">kernel of the surjective norm N(z) = z^(p+1)</text>
+  <rect class="box math" x="300" y="105" width="600" height="76"/>
+  <text x="600" y="136" text-anchor="middle" class="label">T₂(Fp): z^(p+1)=1 · x=z+z⁻¹</text>
+  <text x="600" y="161" text-anchor="middle" class="small">D_n(x,1)=zⁿ+z⁻ⁿ · selector and inversion symmetry, not a section</text>
 
-  <path class="arrow" d="M480 177 V215 H250 V245"/>
-  <path class="arrow" d="M720 177 V215 H950 V245"/>
+  <g transform="translate(48,235)">
+    <rect class="box math" width="250" height="92"/><text x="125" y="31" text-anchor="middle" class="label">Structured base</text><text x="125" y="59" text-anchor="middle" class="small">density and independent rank</text><text x="125" y="79" text-anchor="middle" class="small">equal-cardinality control</text>
+    <rect class="box math" x="285" width="250" height="92"/><text x="410" y="31" text-anchor="middle" class="label">Binomial elimination</text><text x="410" y="59" text-anchor="middle" class="small">special resultant circuit</text><text x="410" y="79" text-anchor="middle" class="small">exact witness or finite miss</text>
+    <rect class="box math" x="570" width="250" height="92"/><text x="695" y="31" text-anchor="middle" class="label">Orbit compression</text><text x="695" y="59" text-anchor="middle" class="small">inversion and pair swap</text><text x="695" y="79" text-anchor="middle" class="small">work and retained state</text>
+    <rect class="box math" x="855" width="250" height="92"/><text x="980" y="31" text-anchor="middle" class="label">Displacement rank</text><text x="980" y="59" text-anchor="middle" class="small">exact generator census</text><text x="980" y="79" text-anchor="middle" class="small">second-elimination cost</text>
+  </g>
 
-  <rect class="box gate" x="70" y="245" width="390" height="100"/>
-  <text x="265" y="276" text-anchor="middle" class="label">Order fully smooth</text>
-  <text x="265" y="305" text-anchor="middle" class="small">Direct Pohlig–Hellman on E already applies</text>
-  <text x="265" y="328" text-anchor="middle" class="small">applicability control, not a new advance</text>
+  <path class="arrow" d="M600 181 V205 H173 V235"/><path class="arrow" d="M600 181 V205 H458 V235"/>
+  <path class="arrow" d="M600 181 V205 H743 V235"/><path class="arrow" d="M600 181 V205 H1028 V235"/>
 
-  <rect class="box stop" x="740" y="245" width="390" height="100"/>
-  <text x="935" y="276" text-anchor="middle" class="label">Order h·r, r a large prime</text>
-  <text x="935" y="305" text-anchor="middle" class="small">Smooth h removes only the cofactor</text>
-  <text x="935" y="328" text-anchor="middle" class="small">the order-r DLP remains</text>
+  <path class="arrow" d="M173 327 V390 H450 V425"/><path class="arrow" d="M458 327 V390 H525 V425"/>
+  <path class="arrow" d="M743 327 V390 H675 V425"/><path class="arrow" d="M1028 327 V390 H750 V425"/>
 
-  <rect class="box math" x="70" y="405" width="490" height="112"/>
-  <text x="315" y="437" text-anchor="middle" class="label">Dickson trace representation</text>
-  <text x="315" y="466" text-anchor="middle" class="small">D_n(z+z⁻¹,1) = zⁿ+z⁻ⁿ</text>
-  <text x="315" y="491" text-anchor="middle" class="small">computes traces of powers; exponent remains hidden</text>
+  <rect class="box gate" x="350" y="425" width="500" height="108"/>
+  <text x="600" y="456" text-anchor="middle" class="label">Required decomposition section</text>
+  <text x="600" y="483" text-anchor="middle" class="small">exact signed tuple + curve sum, or complete finite miss</text>
+  <text x="600" y="508" text-anchor="middle" class="small">sufficient rank · cold fully charged C/R ≤ 0.90 · fresh holdout</text>
 
-  <rect class="box warn" x="640" y="405" width="490" height="112"/>
-  <text x="885" y="437" text-anchor="middle" class="label">Required transfer obligations</text>
-  <text x="885" y="466" text-anchor="middle" class="small">MOV/Frey–Rück map, subgroup and sign checks</text>
-  <text x="885" y="491" text-anchor="middle" class="small">charge pairing, factorization, recovery and verification</text>
-
-  <path class="arrow" d="M560 461 H640"/>
-
-  <rect class="box warn" x="200" y="565" width="800" height="70"/>
+  <rect class="box warn" x="180" y="570" width="840" height="54"/>
   <text x="600" y="594" text-anchor="middle" class="label">Historical producer reports are untrusted</text>
-  <text x="600" y="618" text-anchor="middle" class="small">Use them only to design controls; independently rebuild inputs, implementations and outputs.</text>
+  <text x="600" y="615" text-anchor="middle" class="small">Independently rebuild every curve, base, polynomial, matrix, relation and reference output.</text>
 </svg>

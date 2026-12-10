@@ -1,44 +1,42 @@
 #set page(paper: "a4", margin: 17mm)
 #set text(size: 10.5pt)
 
-= Dickson polynomials and norm-one-torus `p+1` smoothness
+= Dickson/norm-one-torus selectors for prime-field factor-base smoothness
 
 *PR:* https://github.com/isogeny-labs/crypto/pull/7630 \
-*Status:* mathematical assessment and unrun protocol; `[pcc:unverified]`. Historical producer reports are untrusted and are not used as proof.
+*Status:* mathematical assessment and unrun protocol; `[pcc:unverified]`. Historical producer reports are untrusted and are not used as proof. Group-order smoothness, Pohlig–Hellman and pairing transfers are outside scope.
 
-== Short answer
+== On-topic question
 
-Smoothness of `p+1` does not by itself give a useful smoothness representation for a large-prime-order ECDLP subgroup. The norm-one torus `T_2(F_p)` is cyclic of order `p+1`, and Dickson polynomials represent traces of torus powers. Neither fact changes the prime order of the subgroup being solved.
+The norm-one torus is `T_2(F_p)={z in F_(p^2)*:z^(p+1)=1}`. Dickson polynomials satisfy `D_n(z+z^(-1),1)=z^n+z^(-n)`, so a torus element has an x-only trace coordinate shared by z and its inverse.
 
-#table(
-  columns: (1.3fr, 2.7fr),
-  inset: 6pt,
-  [*Situation*], [*Consequence*],
-  [Fully smooth elliptic group order], [Direct Pohlig–Hellman on E; no torus mechanism is needed],
-  [Fully smooth torus with a certified MOV/Frey–Rück map], [A special embedding-degree-two applicability case, not generic prime-field smoothness],
-  [`p+1=h*r` with large prime r], [The smooth cofactor is removed; the order-r DLP remains],
-  [Dickson trace representation], [Possible arithmetic engineering only; sign recovery and full cold cost must be checked],
-)
+The index-calculus question is whether this selector supplies a cheap partial section `s(Q)=(P_1,...,P_m)` with every P_i in the factor base and `sum P_i=Q`, useful density, sufficient independent relation rank and lower fully charged cost than an equal-cardinality ordinary base. Arithmetic smoothness of the integer p+1 is not this factor-base notion.
 
 #figure(
   image("assessment.svg", width: 100%),
-  caption: [Decision structure for the proposed use of p+1 smoothness.],
+  caption: [Four possible torus contributions and their common acceptance boundary.],
 )
 
-== Derivations, not inherited verdicts
+== Possible mechanisms and obstructions
 
-The norm map `N:F_(p^2)* -> F_p*`, `N(z)=z^(p+1)`, is a surjective homomorphism. For a generator g of `F_(p^2)*`, `N(g)` has order p-1. Its kernel has `(p^2-1)/(p-1)=p+1` elements and is cyclic as a subgroup of a cyclic multiplicative group.
+*Structured base.* Torus traces give an algebraic set with inversion pairing. Equal cardinality alone implies no advantage; checked relation yield and rank must change or the base equations must help the solver.
 
-The Dickson identity `D_n(z+z^(-1),1)=z^n+z^(-n)` computes the trace of a torus power. On the norm-one torus, inversion is Frobenius. The trace identifies the result only up to inversion, so sign recovery is an explicit obligation; the exponent is not revealed.
+*Binomial-specialized elimination.* Substituting `x_i=z_i+z_i^(-1)` into Semaev gives a Laurent system. Certified conditions `z_i^(2n)+1=0` may support a special resultant or subresultant circuit. A nonzero output must certify a finite miss; a zero must descend to an exact signed tuple.
 
-MOV/Frey–Rück transfer into the norm-one torus requires an order-r subgroup with `r | p+1` and a certified pairing/map. If r also divides `#E(F_p)=p+1-t`, then r divides t. For nonzero t, Hasse gives `r <= |t| <= 2 sqrt(p)`. A cryptographically large r in this divisibility pattern therefore requires t=0, the supersingular `#E=p+1` case. If that order is fully smooth, direct Pohlig–Hellman applies; if it retains a large prime r, the same hard factor remains after transfer.
+*Orbit compression.* Inversion and pair swap can reduce a root grid or coefficient table. Work, retained width and witness state are all charged.
 
-== Repository claims are quarantined
+*Displacement structure.* Toeplitz/Hankel/displacement generators could reduce a second elimination only if their exact rank and recovery recurrence support it. The Dickson name alone supplies no low-rank conclusion.
 
-The reports listed in `SOURCES.md` claim a matched factor-base null, equal torus/split F4 degrees, full-box Laurent support, full-rank displacement operators and base-four circuit obstructions. None is assumed correct. None supports this assessment. They are used only to design independent replay and corruption controls.
+Trace compression does not supply a general trace-only group law. Sign and lift choices needed for witness recovery are explicit costs.
+
+== Historical claims are quarantined
+
+The reports listed in `SOURCES.md` claim a matched factor-base null, equal torus/split F4 degrees, full-box Laurent support, full-rank displacement operators and base-four circuit obstructions. None is assumed correct. None supports a positive or negative conclusion here. They are used only to design independent replay and corruption controls.
 
 == Discriminating protocol
 
-`PROTOCOL.md` freezes direct-E Pohlig–Hellman, explicit-torus and Dickson-trace arms, matched rho for large-prime fixtures, and A/A plus corruption controls. Native code must independently compute curve orders, finite abelian group structure, factorizations, subgroup membership, maps and final scalars. Setup, factorization, pairing, transfer, sign recovery, misses, verification and memory are charged.
+`PROTOCOL.md` freezes public Mersenne-prime smoke, development and holdout cases. Native code independently computes curves, subgroups, generators, equal-cardinality bases, torus root grids, polynomials, matrices, relations and reference outputs. The arms are an ordinary-base solver, the same solver on a torus base, a binomial-specialized eliminator and an orbit/displacement variant.
 
-Positive research closure requires exact recovery and fully charged cold `C/R <= 0.90` against the best reference on three development sizes and a fresh holdout. A fully smooth toy success is only an applicability control. Failed order, factorization, map or sign controls are inconclusive; excessive construction or recovery cost is obstructed. No experiment has been run and no performance claim is made.
+Every returned tuple is checked by exact curve arithmetic; every smoke miss is checked by direct enumeration. Setup, elimination, root/gcd recovery, signs/lifts, misses, verification and memory are charged. Cold one-target counted cost is primary.
+
+Positive closure is scoped to the frozen fixtures, implementation and cost model and requires exact nontrivial relations or finite misses, sufficient rank and fully charged `C/R <= 0.90` on three development sizes and the fresh holdout. A selector or support plot alone is not positive. A partial cost already above the complete reference is negative, not obstructed. Missing witness/miss certification is obstructed; failed controls or resource exhaustion are inconclusive. No experiment or performance claim is made.
