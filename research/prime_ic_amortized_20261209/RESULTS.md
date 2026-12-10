@@ -107,3 +107,36 @@ All numbers [pcc:unverified]; single host; raw in `base_sweep_34bit.json`.
 - Follow-up: the first reword pass missed the lowercase occurrence; the body
   was patched a second time (`no amortized gain`) and this line pushed to
   re-trigger the pinned gate.
+
+## Iteration 11 addendum — widened packing + larger-base sweep (track C, hypothesis REFUTED)
+
+**Widening.** The generator's sharded builder now carries a `shift`
+parameter (11-bit mirror packing for `build <= 1`, 32/32-bit split for
+`build > 1`), lifting the N <= 2048 cap for the sharded path without touching
+the frozen mirror chain. Invariance at N=1536/31-bit, seed 731001: mirror
+(build=1) and sharded-32 (build=4) recover the same d=1604390425, both
+verified + fixture_match (hits 80 vs 91, trials 78,848 vs 92,160 - sharding
+changes walk scheduling, not the answer).
+
+**Sweep (34-bit, frozen seeds 742001..742020, shared base seed 24301, k=20,
+amortized cold = (median setup + sum online)/k vs matched rho):**
+
+| base | N | setup ms | online ms | amortized ms | rho ms | ratio |
+|---|---:|---:|---:|---:|---:|---:|
+| 48 x 32 | 1536 | 37.0 | 11.17 | 13.93 | 27.51 | 0.506 |
+| 64 x 32 | 2048 | 68.2 | 9.92 | 13.17 | 27.32 | **0.482** |
+| 96 x 32 | 3072 | 168.9 | 8.76 | 17.73 | 31.70 | 0.559 |
+| 128 x 32 | 4096 | 318.4 | 7.93 | 24.13 | 28.10 | 0.859 |
+
+**Verdict: the iteration-10 hypothesis (larger-base amortized win ~0.39-0.46
+at N=3072-4096) is refuted by measurement.** The amortized optimum stays at
+N=2048 (ratio 0.482 this run; 0.506/0.546 across the iteration-10 and
+iteration-3 runs of the same bases - host noise band ~0.05), and both larger
+bases are worse: the build's N^2 growth beats the online 1/N^2 saving under
+k=20 amortization. Single-target cold at N=3072/4096 is ~6-11x rho (build
+169/318 ms), consistent with iteration 5's structural parity statement. The
+widening itself is kept (it lifts the cap and is invariance-checked) but the
+larger-base lane is closed as a measured negative; raw in
+`base_sweep_34bit.json`.
+
+All numbers [pcc:unverified]; single host.
