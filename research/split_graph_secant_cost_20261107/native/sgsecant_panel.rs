@@ -41,7 +41,18 @@ impl Cfg {
         }
     }
     pub fn smoke() -> Cfg {
-        Cfg { seed: 424242, cells: vec![(151, 3), (227, 4)], instances: 1, runs: 2, tmax: 120, budget: 500_000_000, boot: 200, threads: 2, name: "smoke".into(), ..Cfg::frozen() }
+        Cfg {
+            seed: 424242,
+            cells: vec![(151, 3), (227, 4)],
+            instances: 1,
+            runs: 2,
+            tmax: 120,
+            budget: 500_000_000,
+            boot: 200,
+            threads: 2,
+            name: "smoke".into(),
+            ..Cfg::frozen()
+        }
     }
     pub fn describe(&self) -> String {
         format!(
@@ -51,17 +62,20 @@ impl Cfg {
     }
 }
 
-pub const ARMS: [(&str, &str, Pres); 10] = [
+pub const ARMS: [(&str, &str, Pres); 13] = [
+    ("cs3", "graph", Pres::Secant3),
     ("cs2", "graph", Pres::Secant2),
     ("cs1", "graph", Pres::Secant1),
     ("cd", "graph", Pres::Dense),
+    ("ls3", "low-x", Pres::Secant3),
     ("ls2", "low-x", Pres::Secant2),
     ("ls1", "low-x", Pres::Secant1),
     ("ld", "low-x", Pres::Dense),
+    ("hs3", "hash-x", Pres::Secant3),
     ("hs2", "hash-x", Pres::Secant2),
     ("hs1", "hash-x", Pres::Secant1),
     ("hd", "hash-x", Pres::Dense),
-    ("hs2b", "hash-xB", Pres::Secant2),
+    ("hs3b", "hash-xB", Pres::Secant3),
 ];
 
 #[derive(Clone, Debug)]
@@ -105,19 +119,36 @@ fn rec_json(r: &Rec) -> String {
 }
 
 fn seed_for(master: u64, p: u64, d: usize, inst: usize) -> u64 {
-    let h = hash_words("sgsecant/v1/instance-seed", &[master, p, d as u64, inst as u64]);
+    let h = hash_words(
+        "sgsecant/v1/instance-seed",
+        &[master, p, d as u64, inst as u64],
+    );
     word(&h[..8])
 }
 
 fn run_instance(cfg: &Cfg, p: u64, d: usize, inst: usize) -> (Vec<Rec>, Option<InstFail>) {
     reset();
     phase(PH_CONSTRUCT);
-    let spec = Spec { domain: DOMAIN.into(), seed: seed_for(cfg.seed, p, d, inst), curve_cap: cfg.curve_cap, graph_cap: cfg.graph_cap };
+    let spec = Spec {
+        domain: DOMAIN.into(),
+        seed: seed_for(cfg.seed, p, d, inst),
+        curve_cap: cfg.curve_cap,
+        graph_cap: cfg.graph_cap,
+    };
     let s0 = snapshot();
     let cs = select_curve(&spec, p, "curve");
     let s1 = snapshot();
     let Some(c) = cs.curve else {
-        return (vec![], Some(InstFail { p, d, inst, reason: "curve_cap".into(), construct: total(&diff(&s1, &s0)) }));
+        return (
+            vec![],
+            Some(InstFail {
+                p,
+                d,
+                inst,
+                reason: "curve_cap".into(),
+                construct: total(&diff(&s1, &s0)),
+            }),
+        );
     };
     let gs = graph_search(&spec, &c, d, "forced");
     let s2 = snapshot();
@@ -128,7 +159,16 @@ fn run_instance(cfg: &Cfg, p: u64, d: usize, inst: usize) -> (Vec<Rec>, Option<I
     let hashxb = control_base(&spec, &c, d, "hash-x", "controlB");
     let s5 = snapshot();
     let Some(graph) = gs.base else {
-        return (vec![], Some(InstFail { p, d, inst, reason: "graph_cap".into(), construct: total(&diff(&s2, &s1)) }));
+        return (
+            vec![],
+            Some(InstFail {
+                p,
+                d,
+                inst,
+                reason: "graph_cap".into(),
+                construct: total(&diff(&s2, &s1)),
+            }),
+        );
     };
     let curve_l = total(&diff(&s1, &s0));
     let base_l = |a: &Snap, b: &Snap| total(&diff(b, a));
@@ -144,18 +184,67 @@ fn run_instance(cfg: &Cfg, p: u64, d: usize, inst: usize) -> (Vec<Rec>, Option<I
         let hh = hash_words("sgsecant/v1/lambda", &[spec.seed, run as u64]);
         let lambda = 2 + word(&hh[..8]) % (c.n - 2);
         let h = smul(&c, lambda, g).unwrap();
-        let inst_ = Inst { c: &c, g, h, lambda };
+        let inst_ = Inst {
+            c: &c,
+            g,
+            h,
+            lambda,
+        };
         let (rl, rsteps, rok) = rho(&c, g, h, lambda, &[spec.seed, run as u64]);
         for (arm, bname, pres) in ARMS.iter() {
             let (_, b, cl) = bases.iter().find(|x| x.0 == *bname).unwrap();
             let t0 = std::time::Instant::now();
-            let rr = run_arm(&inst_, b, *pres, &[spec.seed, run as u64], cfg.tmax, false, true, cfg.budget);
-            out.push(Rec { p, d, inst, run, arm: arm.to_string(), rr, construct: *cl, rho: rl, rho_steps: rsteps, rho_ok: rok, n: c.n, secs: t0.elapsed().as_secs_f64() });
+            let rr = run_arm(
+                &inst_,
+                b,
+                *pres,
+                &[spec.seed, run as u64],
+                cfg.tmax,
+                false,
+                true,
+                cfg.budget,
+            );
+            out.push(Rec {
+                p,
+                d,
+                inst,
+                run,
+                arm: arm.to_string(),
+                rr,
+                construct: *cl,
+                rho: rl,
+                rho_steps: rsteps,
+                rho_ok: rok,
+                n: c.n,
+                secs: t0.elapsed().as_secs_f64(),
+            });
             // positive control: the cs2 arm solved twice per target (must cost ~2x in solve phases)
             if *arm == "cs2" && inst == 0 {
                 let t0 = std::time::Instant::now();
-                let rr = run_arm(&inst_, b, *pres, &[spec.seed, run as u64], cfg.tmax, true, false, cfg.budget);
-                out.push(Rec { p, d, inst, run, arm: "pc2x".into(), rr, construct: *cl, rho: rl, rho_steps: rsteps, rho_ok: rok, n: c.n, secs: t0.elapsed().as_secs_f64() });
+                let rr = run_arm(
+                    &inst_,
+                    b,
+                    *pres,
+                    &[spec.seed, run as u64],
+                    cfg.tmax,
+                    true,
+                    false,
+                    cfg.budget,
+                );
+                out.push(Rec {
+                    p,
+                    d,
+                    inst,
+                    run,
+                    arm: "pc2x".into(),
+                    rr,
+                    construct: *cl,
+                    rho: rl,
+                    rho_steps: rsteps,
+                    rho_ok: rok,
+                    n: c.n,
+                    secs: t0.elapsed().as_secs_f64(),
+                });
             }
         }
     }
@@ -199,7 +288,13 @@ impl Metric {
     }
 }
 pub fn metrics() -> Vec<Metric> {
-    vec![Metric::Field, Metric::Mul, Metric::InvX10, Metric::W(0.1), Metric::W(1.0)]
+    vec![
+        Metric::Field,
+        Metric::Mul,
+        Metric::InvX10,
+        Metric::W(0.1),
+        Metric::W(1.0),
+    ]
 }
 fn cost(r: &Rec, m: Metric, incl_construct: bool) -> f64 {
     let t = total(&r.rr.led.clone().try_into().unwrap());
@@ -235,20 +330,28 @@ fn median(v: &mut Vec<f64>) -> f64 {
     }
     v.sort_by(|a, b| a.partial_cmp(b).unwrap());
     let m = v.len() / 2;
-    if v.len() % 2 == 1 { v[m] } else { (v[m - 1] + v[m]) / 2.0 }
+    if v.len() % 2 == 1 {
+        v[m]
+    } else {
+        (v[m - 1] + v[m]) / 2.0
+    }
 }
 
-pub const COMPARISONS: [(&str, &str, &str); 10] = [
-    ("PRIMARY cs2/cd", "cs2", "cd"),
+pub const COMPARISONS: [(&str, &str, &str); 14] = [
+    ("PRIMARY cs3/cd", "cs3", "cd"),
     ("sec cs1/cd", "cs1", "cd"),
+    ("shared-epsilon cs2/cd", "cs2", "cd"),
+    ("ctl cs3/ls3", "cs3", "ls3"),
+    ("ctl cs3/hs3", "cs3", "hs3"),
     ("ctl cs2/ls2", "cs2", "ls2"),
     ("ctl cs2/hs2", "cs2", "hs2"),
     ("ctl cs1/ls1", "cs1", "ls1"),
     ("ctl cs1/hs1", "cs1", "hs1"),
     ("same-base dense ctl ld/hd", "ld", "hd"),
+    ("A/A hs3/hs3b", "hs3", "hs3b"),
     ("A/A hs2/hs2b", "hs2", "hs2b"),
     ("pos-ctl pc2x/cs2", "pc2x", "cs2"),
-    ("self cs2/cs2", "cs2", "cs2"),
+    ("self cs3/cs3", "cs3", "cs3"),
 ];
 
 pub const MARGIN: f64 = 0.05; // materiality margin frozen in PROTOCOL.md
@@ -273,13 +376,22 @@ struct Stat {
     verdict: &'static str,
 }
 fn pair_stat(cfg: &Cfg, rs: &[&Rec], a: &str, b: &str, incl: bool, m: Metric, seed: u64) -> Stat {
-    let get = |arm: &str, inst: usize, run: usize| rs.iter().find(|r| r.arm == arm && r.inst == inst && r.run == run).copied();
+    let get = |arm: &str, inst: usize, run: usize| {
+        rs.iter()
+            .find(|r| r.arm == arm && r.inst == inst && r.run == run)
+            .copied()
+    };
     let mut ratios = Vec::new();
     let mut unmeasured = 0;
     for inst in 0..cfg.instances {
         for run in 0..cfg.runs {
             if let (Some(ra), Some(rb)) = (get(a, inst, run), get(b, inst, run)) {
-                let ok = |r: &Rec| r.rr.completed && r.rr.censored_systems == 0 && r.rr.unresolved == 0 && r.rr.nonzero_dim_systems == 0;
+                let ok = |r: &Rec| {
+                    r.rr.completed
+                        && r.rr.censored_systems == 0
+                        && r.rr.unresolved == 0
+                        && r.rr.nonzero_dim_systems == 0
+                };
                 if ok(ra) && ok(rb) {
                     ratios.push(cost(ra, m, incl) / cost(rb, m, incl));
                 } else {
@@ -289,11 +401,21 @@ fn pair_stat(cfg: &Cfg, rs: &[&Rec], a: &str, b: &str, incl: bool, m: Metric, se
         }
     }
     let (gm, lo, hi) = gm_ci(&ratios, cfg.boot, seed);
-    Stat { n: ratios.len(), unmeasured, gm, lo, hi, verdict: verdict_of(ratios.len(), lo, hi) }
+    Stat {
+        n: ratios.len(),
+        unmeasured,
+        gm,
+        lo,
+        hi,
+        verdict: verdict_of(ratios.len(), lo, hi),
+    }
 }
 /// Solve-phase operations (build, groebner, fglm, roots, replay, verify): doubled exactly by pc2x.
 fn solve_phase_field(r: &Rec) -> f64 {
-    [PH_BUILD, PH_GB, PH_FGLM, PH_ROOTS, PH_REPLAY, PH_VERIFY].iter().map(|&i| r.rr.led[i].field() as f64).sum()
+    [PH_BUILD, PH_GB, PH_FGLM, PH_ROOTS, PH_REPLAY, PH_VERIFY]
+        .iter()
+        .map(|&i| r.rr.led[i].field() as f64)
+        .sum()
 }
 
 pub fn summarize(cfg: &Cfg, recs: &[Rec], fails: &[InstFail]) -> (String, String) {
@@ -303,7 +425,11 @@ pub fn summarize(cfg: &Cfg, recs: &[Rec], fails: &[InstFail]) -> (String, String
     js.push_str("\",\"cells\":[");
     let _ = writeln!(txt, "# sgsecant panel summary ({})", cfg.describe());
     for f in fails {
-        let _ = writeln!(txt, "INSTANCE FAILED (unmeasured): p={} d={} inst={} reason={}", f.p, f.d, f.inst, f.reason);
+        let _ = writeln!(
+            txt,
+            "INSTANCE FAILED (unmeasured): p={} d={} inst={} reason={}",
+            f.p, f.d, f.inst, f.reason
+        );
     }
     // decision bookkeeping
     let mut integrity_ok = true;
@@ -320,7 +446,15 @@ pub fn summarize(cfg: &Cfg, recs: &[Rec], fails: &[InstFail]) -> (String, String
         }
         first = false;
         let _ = write!(js, "{{\"p\":{},\"d\":{},\"arms\":{{", p, d);
-        let _ = writeln!(txt, "\n## cell p={} d={}  (K={} abscissae, rank target {}, nominal paired units {})", p, d, 2 * d, 2 * d + 1, nominal);
+        let _ = writeln!(
+            txt,
+            "\n## cell p={} d={}  (K={} abscissae, rank target {}, nominal paired units {})",
+            p,
+            d,
+            2 * d,
+            2 * d + 1,
+            nominal
+        );
         let mut afirst = true;
         let mut cell_clean = !rs.is_empty() && !fails.iter().any(|f| f.p == p && f.d == d);
         for arm in ARMS.iter().map(|a| a.0).chain(std::iter::once("pc2x")) {
@@ -328,25 +462,62 @@ pub fn summarize(cfg: &Cfg, recs: &[Rec], fails: &[InstFail]) -> (String, String
             if ar.is_empty() {
                 continue;
             }
-            let done = ar.iter().filter(|r| r.rr.completed && r.rr.censored_systems == 0).count();
-            let mut perrel: Vec<f64> = ar.iter().filter(|r| r.rr.completed).map(|r| cost(r, Metric::Field, true) / (2 * d + 1) as f64).collect();
-            let mut perrel_x: Vec<f64> = ar.iter().filter(|r| r.rr.completed).map(|r| cost(r, Metric::Field, false) / (2 * d + 1) as f64).collect();
-            let mut nat: Vec<f64> = ar.iter().filter(|r| r.rr.completed).map(|r| total(&r.rr.led.clone().try_into().unwrap()).native as f64 / (2 * d + 1) as f64).collect();
+            let done = ar
+                .iter()
+                .filter(|r| r.rr.completed && r.rr.censored_systems == 0)
+                .count();
+            let mut perrel: Vec<f64> = ar
+                .iter()
+                .filter(|r| r.rr.completed)
+                .map(|r| cost(r, Metric::Field, true) / (2 * d + 1) as f64)
+                .collect();
+            let mut perrel_x: Vec<f64> = ar
+                .iter()
+                .filter(|r| r.rr.completed)
+                .map(|r| cost(r, Metric::Field, false) / (2 * d + 1) as f64)
+                .collect();
+            let mut nat: Vec<f64> = ar
+                .iter()
+                .filter(|r| r.rr.completed)
+                .map(|r| {
+                    total(&r.rr.led.clone().try_into().unwrap()).native as f64 / (2 * d + 1) as f64
+                })
+                .collect();
             let mut tg: Vec<f64> = ar.iter().map(|r| r.rr.targets as f64).collect();
             let mut hd: Vec<f64> = ar.iter().map(|r| r.rr.handled_degree_max as f64).collect();
-            let mut share: Vec<f64> = ar.iter().filter(|r| r.rr.completed).map(|r| { let c = Metric::Field.of(&r.construct); c / cost(r, Metric::Field, true) }).collect();
+            let mut share: Vec<f64> = ar
+                .iter()
+                .filter(|r| r.rr.completed)
+                .map(|r| {
+                    let c = Metric::Field.of(&r.construct);
+                    c / cost(r, Metric::Field, true)
+                })
+                .collect();
             let mism: u64 = ar.iter().map(|r| r.rr.exact_mismatch).sum();
             let rf: u64 = ar.iter().map(|r| r.rr.replay_fail).sum();
             let cens: u64 = ar.iter().map(|r| r.rr.censored_systems).sum();
-            let unres: u64 = ar.iter().map(|r| r.rr.unresolved + r.rr.nonzero_dim_systems).sum();
-            let wrong = ar.iter().filter(|r| r.rr.wrong_lambda || r.rr.inconsistent).count();
+            let unres: u64 = ar
+                .iter()
+                .map(|r| r.rr.unresolved + r.rr.nonzero_dim_systems)
+                .sum();
+            let wrong = ar
+                .iter()
+                .filter(|r| r.rr.wrong_lambda || r.rr.inconsistent)
+                .count();
             if mism + rf + unres > 0 || wrong > 0 {
                 integrity_ok = false;
             }
             if cens > 0 || done < ar.len() {
                 cell_clean = false;
             }
-            let (mp, mx, mn, mh, mt, ms) = (median(&mut perrel), median(&mut perrel_x), median(&mut nat), median(&mut hd), median(&mut tg), median(&mut share));
+            let (mp, mx, mn, mh, mt, ms) = (
+                median(&mut perrel),
+                median(&mut perrel_x),
+                median(&mut nat),
+                median(&mut hd),
+                median(&mut tg),
+                median(&mut share),
+            );
             let _ = writeln!(
                 txt,
                 "arm {:<5} runs={} completed={} median field/relation incl.construct={:.0} excl={:.0} native/relation={:.0} construct share={:.2} median targets={:.0} handled_degree(median)={:.0} exact_mismatch={} replay_fail={} unresolved/nonzero-dim={} censored={} wrong_lambda={}",
@@ -368,7 +539,10 @@ pub fn summarize(cfg: &Cfg, recs: &[Rec], fails: &[InstFail]) -> (String, String
             for incl in [true, false] {
                 for m in metrics() {
                     let st = pair_stat(cfg, &rs, a, b, incl, m, seed);
-                    if (matches!(m, Metric::Field) && incl) || label.starts_with("PRIMARY") || label.starts_with("sec cs1") {
+                    if (matches!(m, Metric::Field) && incl)
+                        || label.starts_with("PRIMARY")
+                        || label.starts_with("sec cs1")
+                    {
                         let _ = writeln!(txt, "  {:<28} {:<18} incl_construct={:<5} n={} GM={:.4} CI95=[{:.4},{:.4}] unmeasured={} -> {}", label, m.name(), incl, st.n, st.gm, st.lo, st.hi, st.unmeasured, st.verdict);
                     }
                     if !cfirst {
@@ -385,10 +559,13 @@ pub fn summarize(cfg: &Cfg, recs: &[Rec], fails: &[InstFail]) -> (String, String
         }
         js.push(']');
         // controls
-        let selfst = pair_stat(cfg, &rs, "cs2", "cs2", true, Metric::Field, seed);
+        let selfst = pair_stat(cfg, &rs, "cs3", "cs3", true, Metric::Field, seed);
         let mut pcr = Vec::new();
         for r in rs.iter().filter(|r| r.arm == "pc2x") {
-            if let Some(b) = rs.iter().find(|x| x.arm == "cs2" && x.inst == r.inst && x.run == r.run) {
+            if let Some(b) = rs
+                .iter()
+                .find(|x| x.arm == "cs2" && x.inst == r.inst && x.run == r.run)
+            {
                 pcr.push(solve_phase_field(r) / solve_phase_field(b));
             }
         }
@@ -401,7 +578,7 @@ pub fn summarize(cfg: &Cfg, recs: &[Rec], fails: &[InstFail]) -> (String, String
         }
         let _ = writeln!(txt, "  controls: self-ratio==1: {}  positive control (solve-phase ratio exactly 2.0): {} (n={})  A/A hs2/hs2b CI95=[{:.3},{:.3}] contains the +-{:.0}% margin band: {}", self_ok, pc_ok, pcr.len(), aa.lo, aa.hi, MARGIN * 100.0, aa_ok);
         // same-base decision statistics, excl. construct (construction is identical for the pair)
-        for cand in ["cs1", "cs2"] {
+        for cand in ["cs3", "cs1", "cs2"] {
             let mut vs = Vec::new();
             let mut field_v = "unmeasured";
             let mut other_higher = false;
@@ -420,7 +597,14 @@ pub fn summarize(cfg: &Cfg, recs: &[Rec], fails: &[InstFail]) -> (String, String
                     }
                 }
             }
-            let _ = writeln!(txt, "  same-base {cand}/cd (excl. identical construction): {}", vs.iter().map(|(n, v, g)| format!("{n}:{v}({g:.3})")).collect::<Vec<_>>().join("  "));
+            let _ = writeln!(
+                txt,
+                "  same-base {cand}/cd (excl. identical construction): {}",
+                vs.iter()
+                    .map(|(n, v, g)| format!("{n}:{v}({g:.3})"))
+                    .collect::<Vec<_>>()
+                    .join("  ")
+            );
             let e = dec.entry(cand).or_insert((0, 0, 0, 0, 0));
             if cell_clean {
                 e.4 += 1;
@@ -441,6 +625,11 @@ pub fn summarize(cfg: &Cfg, recs: &[Rec], fails: &[InstFail]) -> (String, String
         if cell_clean {
             cells_ok.push((p, d));
         }
+        let mut gaps3 = Vec::new();
+        for r in rs.iter().filter(|r| r.arm == "cs3" && r.rr.completed) {
+            gaps3.push(cost(r, Metric::Field, true) / r.rho.field() as f64);
+        }
+        let mg3 = median(&mut gaps3);
         let mut gaps = Vec::new();
         for r in rs.iter().filter(|r| r.arm == "cs2" && r.rr.completed) {
             gaps.push(cost(r, Metric::Field, true) / r.rho.field() as f64);
@@ -456,8 +645,8 @@ pub fn summarize(cfg: &Cfg, recs: &[Rec], fails: &[InstFail]) -> (String, String
             gd.push(cost(r, Metric::Field, true) / r.rho.field() as f64);
         }
         let mgd = median(&mut gd);
-        let _ = writeln!(txt, "  distance to internal rho reference (field ops, complete cost / rho cost, median, incl. construction): cs2 = {:.1}x, cs1 = {:.1}x, cd = {:.1}x (distance remaining, not a gate; the matched ecbench rho with the section 5a band is a separate required row)", mg, mg1, mgd);
-        let _ = write!(js, ",\"clean\":{},\"gap_to_internal_rho_median\":{{\"cs2\":{:.3},\"cs1\":{:.3},\"cd\":{:.3}}}}}", cell_clean, mg, mg1, mgd);
+        let _ = writeln!(txt, "  distance to internal rho reference (field ops, complete cost / rho cost, median, incl. construction): cs3 = {:.1}x, cs2 = {:.1}x, cs1 = {:.1}x, cd = {:.1}x (distance remaining, not a gate; the matched ecbench rho with the section 5a band is a separate required row)", mg3, mg, mg1, mgd);
+        let _ = write!(js, ",\"clean\":{},\"gap_to_internal_rho_median\":{{\"cs3\":{:.3},\"cs2\":{:.3},\"cs1\":{:.3},\"cd\":{:.3}}}}}", cell_clean, mg3, mg, mg1, mgd);
     }
     js.push_str("],\"decision\":{");
     let _ = writeln!(txt, "\n## PROTOCOL DECISION (rule frozen in PROTOCOL.md)");
@@ -484,7 +673,7 @@ pub fn summarize(cfg: &Cfg, recs: &[Rec], fails: &[InstFail]) -> (String, String
         dfirst = false;
         let _ = write!(js, "\"{}\":{{\"advancing_cells\":{},\"higher_field_cells\":{},\"not_lower_field_cells\":{},\"convention_dependent_cells\":{},\"clean_cells\":{},\"outcome\":\"{}\"}}", cand, adv, higher, notlower, wdep, cells, outcome);
     }
-    js.push_str("}}");
+    js.push_str(&format!("}},\"integrity_ok\":{},\"controls_ok\":{}}}", integrity_ok, ctl_ok));
     (txt, js)
 }
 
@@ -510,7 +699,16 @@ pub fn panel_main(args: &[String]) {
             }
             "--cells" => {
                 i += 1;
-                cfg.cells = args[i].split(',').map(|c| { let mut it = c.split(':'); (it.next().unwrap().parse().unwrap(), it.next().unwrap().parse().unwrap()) }).collect();
+                cfg.cells = args[i]
+                    .split(',')
+                    .map(|c| {
+                        let mut it = c.split(':');
+                        (
+                            it.next().unwrap().parse().unwrap(),
+                            it.next().unwrap().parse().unwrap(),
+                        )
+                    })
+                    .collect();
                 cfg.name = format!("{}-cells", cfg.name);
             }
             "--instances" => {
@@ -531,7 +729,11 @@ pub fn panel_main(args: &[String]) {
     }
     std::fs::create_dir_all(&out).unwrap();
     println!("{}", cfg.describe());
-    let jobs: Vec<(u64, usize, usize)> = cfg.cells.iter().flat_map(|&(p, d)| (0..cfg.instances).map(move |i| (p, d, i))).collect();
+    let jobs: Vec<(u64, usize, usize)> = cfg
+        .cells
+        .iter()
+        .flat_map(|&(p, d)| (0..cfg.instances).map(move |i| (p, d, i)))
+        .collect();
     let next = std::sync::atomic::AtomicUsize::new(0);
     let results = std::sync::Mutex::new(Vec::<(Vec<Rec>, Option<InstFail>, f64)>::new());
     std::thread::scope(|sc| {
@@ -545,7 +747,10 @@ pub fn panel_main(args: &[String]) {
                 let t0 = std::time::Instant::now();
                 let (r, f) = run_instance(&cfg, p, d, inst);
                 let secs = t0.elapsed().as_secs_f64();
-                eprintln!("job p={p} d={d} inst={inst} done in {secs:.1}s ({} records)", r.len());
+                eprintln!(
+                    "job p={p} d={d} inst={inst} done in {secs:.1}s ({} records)",
+                    r.len()
+                );
                 results.lock().unwrap().push((r, f, secs));
             });
         }
@@ -558,7 +763,9 @@ pub fn panel_main(args: &[String]) {
             fails.push(f);
         }
     }
-    all.sort_by(|a, b| (a.p, a.inst, a.run, a.arm.clone()).cmp(&(b.p, b.inst, b.run, b.arm.clone())));
+    all.sort_by(|a, b| {
+        (a.p, a.inst, a.run, a.arm.clone()).cmp(&(b.p, b.inst, b.run, b.arm.clone()))
+    });
     let mut lines = String::new();
     for r in &all {
         lines.push_str(&rec_json(r));

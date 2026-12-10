@@ -1,0 +1,58 @@
+{
+  "dimension": 42,
+  "field_order": 7057,
+  "row_sum_and_shift_m": 7,
+  "max_attempts": 3,
+  "seed": 7,
+  "algebra_certificate": {
+    "all_unshifted_row_sums_m": true,
+    "all_shifted_row_sums_zero": true,
+    "all_ones_in_right_kernel": true,
+    "rhs_sum_mod_q": 7050,
+    "rhs_sum_nonzero": true
+  },
+  "repair_arithmetic": {
+    "condition": "f>=12, C<=8, K=3, ell>4f^2",
+    "paper_chain": "497301/1024000",
+    "claimed_constant": "7/16",
+    "slack": "49301/1024000",
+    "slack_float": 0.0481455078125,
+    "extra_false_failure_bound": "1/216",
+    "extra_below_slack": true
+  },
+  "forced_shift_m": {
+    "status": "failed",
+    "attempts": 3,
+    "matvecs": 252,
+    "elapsed_seconds": 0.003336
+  },
+  "nonsingular_shift_2": {
+    "status": "solved",
+    "attempts": 1,
+    "matvecs": 116,
+    "elapsed_seconds": 0.001493,
+    "solution_verified": true,
+    "dense_reports_nonsingular": true
+  },
+  "nonsingular_sweep": {
+    "seeds": 200,
+    "solved": 200,
+    "failed": 0,
+    "attempt_histogram": {
+      "1": 199,
+      "2": 1
+    }
+  },
+  "cost_model": {
+    "krylov_matvecs_per_attempt": 84,
+    "candidate_matvecs_per_attempt_max": 41,
+    "verification_matvecs": 1,
+    "attempt_cap": 3,
+    "time": "O(K * (n^2 + n*w)) field operations for sparsity w",
+    "memory": "O(n) field elements for the Krylov sequence, BM polynomials and candidate vector"
+  },
+  "source_sha256": {
+    "pl.py": "a514ae23d570cf5420c3983e687adb8e4e144c51efff339350dc7c6c050ca6c3",
+    "wied.py": "2a2bcbe1bdc157cc1b7a03f9895df93da870c9450acf6447ad63106fc824ffcf"
+  }
+}
