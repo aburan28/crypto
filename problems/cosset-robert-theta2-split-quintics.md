@@ -54,11 +54,11 @@ on an isotropic kernel of order 9.
 ## Next discriminating action
 
 Every named model is type `2+3` with 2-torsion field `F_{p^6}`
-(PR #7651, `receipts/theta2_ext.json`). Predicted `#Jac[2](F_{p^2})=4`,
-not 16. Next: `F_p`-rational `Jac[5]` rank/isotropy on `p=11` `(3,4)`
-(`#Jac=90`, `5 | 90`), or an executable Cosset–Robert `(3,3)` over
-`F_{p^6}` with Galois descent of the image. Stop if `(5,5)` rank is
-below 2, or if the extension theta structure is not Galois-stable
-(same pattern as PR #7641 for `(2,2)`).
+(PR #7651). `F_p`-rational `Jac[5]` on `p=11` `(3,4)` has order 5,
+rank 1 (PR #7654, `receipts/jac5.json`): no `F_p` `(5,5)` kernel.
+Next: `Jac[5]` over `F_{p^2}` on that model, or an executable
+Cosset–Robert `(3,3)` over `F_{p^6}` with Galois descent of the image.
+Stop if extension 5-torsion rank stays below 2, or if the extension
+theta structure is not Galois-stable (same pattern as PR #7641).
 
 [pcc:unverified]

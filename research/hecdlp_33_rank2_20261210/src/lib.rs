@@ -296,6 +296,11 @@ fn miller_step(p: u64, fcurve: &[u64], a: &Div, b: &Div, e: &Div) -> Option<u64>
     Some(mul(p, num, inv(p, den)))
 }
 
+/// Line/vertical ratio `ℓ_{A,B}(E)/v_{A+B}(E)` used by Miller.
+pub fn miller_line(p: u64, fcurve: &[u64], a: &Div, b: &Div, e: &Div) -> Option<u64> {
+    miller_step(p, fcurve, a, b, e)
+}
+
 /// Miller function `f_{3,D}(E)` in `F_p`, before the Tate exponent.
 pub fn miller_f3(p: u64, f: &[u64], d: &Div, e: &Div) -> Option<u64> {
     if d.is_id() || e.is_id() {
