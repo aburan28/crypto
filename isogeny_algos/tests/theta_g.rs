@@ -29,6 +29,34 @@ fn theta_g2_matches_dimension_two_kani() {
     }
 }
 
+/// Structural invariant of the chain: each step's data satisfies theta_g's
+/// consistency relation D^2 ~ H(S(null_A)) with D = H(theta_B(0)) =
+/// H(nulls[i+1]) (the header relation at x = 0: x0 = H(theta^B(f 0)) * D = D^2).
+/// The LAST recorded null is only reliable up to the sign choice of its dual
+/// (ChainResultG doc), so the last pair is skipped.
+#[test]
+fn chain_g_step_relation_holds() {
+    let inst = kani_instance(8, 4, 21_008);
+    let f: &Zp2 = &inst.f;
+    let iota = (0u64, 1u64);
+    let k: Vec<Vec<Pt<(u64, u64)>>> = inst.k.iter().map(|(x, y)| vec![*x, *y]).collect();
+    let res = chain_g(f, &[inst.c, inst.e], &k, 8, &[], iota).expect("chain");
+    eprintln!("nulls.len() = {}, gluing_steps = {}", res.nulls.len(), res.gluing_steps);
+    let n = res.nulls.len();
+    assert!(n >= 3, "need at least two reliable pairs");
+    let mut checked = 0;
+    for i in 0..n.saturating_sub(2) {
+        let na = &res.nulls[i];
+        let nb = &res.nulls[i + 1];
+        let d = wht(f, nb);
+        let d2 = sq_all(f, &d);
+        let x0 = wht(f, &sq_all(f, na));
+        assert!(proj_eq_v(f, &d2, &x0), "pair ({i},{}): D^2 !~ H(S(null_A))", i + 1);
+        checked += 1;
+    }
+    assert!(checked >= 1);
+}
+
 /// Dimension-4 Kani embedding: the chain splits (vanishing even theta constants) for the true
 /// kernel and not for the twisted one.
 #[test]

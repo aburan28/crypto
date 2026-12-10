@@ -31,6 +31,7 @@ mod poly;
 mod roots;
 mod zeta;
 mod correspondence;
+mod isogeny;
 
 use count::{count_hyperelliptic, count_quartic_fibre};
 use ff::{El3, Field, PrimeField, SmallExt};
