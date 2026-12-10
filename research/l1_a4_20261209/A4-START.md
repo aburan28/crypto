@@ -508,3 +508,114 @@ degrees' range.
 
 All numbers [pcc:unverified][SCRATCH-UNCERTIFIED] except the Lean theorems
 (receipts: iteration18, iteration19 above; SyzygyK); toy tier; single host.
+
+## Iteration 20 — Theorems E/F: the law is fully proved for 5 of 9 configurations
+
+**Theorem E (Zoff < 6 ⟹ no syzygy of degree K−3).** Rows with Z_row ≤ 2 must
+be zero rows of q (a nonzero row's Q_{z1} has ≥ K−2 roots in mu_K but degree
+≤ K−3). Rows with Z_row ≥ 3 number at most Zoff/2 (each contributes ≥ 2 to
+Zoff = Σ(Z_row−1)), so r ≥ K−Zoff/2. Zero rows are common roots of any
+nonzero g_b (degree ≤ K−3), so r ≤ K−3 (or q = 0). K−Zoff/2 ≤ r ≤ K−3 forces
+Zoff ≥ 6. Lean: `no_syzygy_K_minus_3_if_Zoff_lt_6` (arithmetic core).
+
+**Theorem F (Zoff = 2 ⟹ no syzygy of degree K−2, K ≥ 5).** Rows with
+Z_row = 1 must be zero rows (a nonzero row has ≥ K−1 roots, degree ≤ K−2).
+Rows with Z_row ≥ 2 number ≤ Zoff = 2, so r ≥ K−2; zero rows are common
+roots of a nonzero g_b (degree ≤ K−2), so r ≤ K−2; hence **r = K−2 and
+exactly 2 rows lie outside R**. Every g_b with b ≥ 1 has degree ≤ K−3 but
+K−2 roots (all of R), so g_b ≡ 0: **q = g_0(z1) is z2-independent**. g_0 has
+degree K−2 (monomials (a,0), a ≤ K−2) with root set exactly R, so g_0 ≠ 0 on
+the 2 rows outside R; there f(z1*,·) vanishes identically on mu_K. But the
+polynomial layer (verified symbolically over ZZ, receipt above):
+
+- lhs(z2) = (xR+ζ+z2)(z2−ζ)² − (u(ζ)+u(z2)) has z2-degree ≤ 2 — the z2³
+  terms cancel — with z2² coefficient (xR−ζ);
+- f(ζ,·) = lhs² − 4u(ζ)u(z2) has z2-degree ≤ 4 with z2⁴ coefficient
+  (xR−ζ)²;
+- 4 < K, so f(ζ,·) ≡ 0 on mu_K forces f(ζ,·) ≡ 0 as a polynomial, forcing
+  (xR−ζ)² = 0, i.e. ζ = xR;
+- f(xR,·) ≢ 0: if it were, u(xR) = 0 and the degree-≤1 lhs would vanish,
+  giving a = −3xR², b = 2xR³, i.e. 4a³+27b² = 0 — contradicting
+  nonsingularity (for (a,b) = (2,3): 275 ≠ 0 mod 17, 97, 193).
+
+Contradiction. Lean: `no_syzygy_K_minus_2_if_Zoff_eq_2` (arithmetic core;
+the polynomial layer is symbolic-verified here, Lean formalization named as
+the next step).
+
+**Status of the syzygy program:**
+
+| statement | status |
+|---|---|
+| q_K syzygy of degree K−1 exists | proved (Lean, iteration 17) |
+| no syzygy of degree < K−3 | proved (Theorem C′, iteration 19) |
+| Zoff ≤ 1 ⟹ no syzygy ≤ K−2 | proved (Theorem D, iteration 19) |
+| Zoff < 6 ⟹ no syzygy of degree K−3 | proved (Theorem E, iteration 20) |
+| Zoff = 2 ⟹ no syzygy of degree K−2 | proved (Theorem F, iteration 20) |
+
+**The law "first syzygy degree = K−1" is fully established for five
+configurations:** t=2 (p=17, 97), t=3 (p=97), t=4 (p=97, 193) — measured
+Zoff = 0, 0, 2, 2, 0 respectively.
+
+**Open:** the four configurations with Zoff ≥ 6 — t=3 (p=17, Zoff=6),
+t=4 (p=17, Zoff=20), t=5 (p=97, Zoff=8), t=6 (p=193, Zoff=26) — degrees
+K−3 and K−2. For t=3 p=17, t=5, t=6, Theorem A already rules out
+zero-row-free syzygies (Zoff < K); only zero-row syzygies with
+r ≥ K−Zoff/2 (d = K−3) or r ≥ K−Zoff (d = K−2) remain. For t=4 p=17
+(Zoff=20 ≥ K=16) even the zero-row-free regime is open under Theorem A.
+Named next attack: the subresultant structure — for d = K−2 with Z_row=3
+rows, q(z1,·) = P_{z1}(α(z1)+c·z2) with P_{z1} = (z2^K−1)/F_{z1} and
+F_{z1} = gcd(f(z1,·), z2^K−1) (coefficients polynomial in z1 by
+subresultant theory); total-degree tracking of q ≤ K−2 over the rows should
+force the remaining configurations, and the polynomial layer should be
+Lean-formalized alongside.
+
+All numbers [pcc:unverified][SCRATCH-UNCERTIFIED] except the Lean theorems
+(receipts: iteration18/19/20 above; SyzygyK); symbolic layer verified over
+ZZ (sympy, output above); toy tier; single host.
+
+## Iteration 21 — Lemma G + the Theorem F layer simplified (coeff-4/coeff-3 route)
+
+**Lemma G (constant leading coefficient, written proof).** For d = K−2, let q
+be a syzygy and z1 a *nonzero* row with Z_row(z1) = 2. The z2^{K−2}
+coefficient of q(z1,·) is g_{K−2}(z1) = Σ_a c_{a,K−2} z1^a — and the only
+monomial with z2-exponent K−2 is (0, K−2) (a+b ≤ K−2), so g_{K−2} = c_{0,K−2}
+=: c is a **constant across rows**. If c = 0, Q_{z1} has degree ≤ K−3 but
+≥ K−2 roots → Q ≡ 0 (zero row, excluded); so c ≠ 0, deg Q_{z1} = K−2 exactly,
+its ≥ K−2 roots are exactly the row's K−2 supp points, and
+**q(z1,·) = c·Π_{w ∈ supp_row(z1)}(z2−w)**. Consequence: all nonzero Z_row=2
+rows split completely on mu_K with the supp points as roots, sharing one
+leading constant c.
+
+**The Theorem F polynomial layer, simplified (coeff-4/coeff-3 route — replaces
+iteration 20's z2⁴-coefficient route).** Write rowPoly = lhsPoly² −
+C(4u(z1))·u(X) with lhs of z2-degree ≤ 2 (the z2³ terms cancel — Lean:
+`lhsPoly_expanded`), coefficients c0, c1, c2 with c2 = xR−z1 (sympy, ZZ).
+If rowPoly ≡ 0: lhsPoly² = C(4u(z1))·u(X); comparing coefficients:
+
+- **coeff 4:** c2² = 0 → c2 = 0 → **z1 = xR** (ZMod p is a domain);
+- **coeff 3:** 2c1c2 = 4u(z1) → with c2 = 0: 0 = 4u(z1) → **u(z1) = 0**
+  (4 ≠ 0).
+
+No parity case-split and no degree machinery needed. And f(xR,·) is not
+identically zero when the curve is nonsingular: the vanishing case forces
+a = −3xR², b = 2xR³ (sympy: unique solution), giving 4a³+27b² = 0 —
+contradicting nonsingularity ((a,b) = (2,3): 275 ≠ 0 mod 17, 97, 193).
+Verified symbolically over ZZ and numerically over F_17 (receipt above).
+
+**Lean subset landed (clean axioms, `lean/iteration21_axioms_receipt.txt`):**
+`eval_rowPoly` (the evaluation bridge rowPoly → fS3), `lhsPoly_expanded`
+(the z2³ cancellation — the core new identity, coefficients
+xR−z1 / −(z²+2xRz+a) / xRz²−az−2b), `natDegree_uX` (deg u(X) = 3). The
+coeff extraction layer is deferred to iteration 22 — the subresultant attack
+needs the full coeff machinery (coeff_mul_X_pow / coeff_C_mul /
+coeff_C_mul_X_pow identified in Mathlib) and it will be formalized there.
+
+**Status.** The law (first syzygy = K−1) remains fully established for the
+five configurations with Zoff ≤ 2 (iteration 20); the four configurations
+with Zoff ≥ 6 remain open in degrees K−3/K−2. Iteration 22: the
+subresultant attack — for d = K−2 with Z_row=3 rows, q(z1,·) =
+P_{z1}(α(z1)+c·z2) with F_{z1} = gcd(f(z1,·), z2^K−1) (coefficients
+polynomial in z1 by subresultant theory) — plus the Lean coeff layer.
+
+All numbers [pcc:unverified][SCRATCH-UNCERTIFIED] except the Lean theorems
+and the symbolic/numeric checks (receipt above); toy tier; single host.

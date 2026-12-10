@@ -1,0 +1,13 @@
+Build: lake env lean Iteration20TheoremsEF.lean
+Toolchain: leanprover/lean4:v4.35.0 (lean-toolchain); mathlib rev v4.35.0 (lakefile.toml);
+.lake symlinked to research/prime_cube_threshold_20261207/upstream_fast_ecdlp/lean/.lake
+Date: 2026-12-10 (host: local, iteration 20 of the prime-field IC loop)
+Output:
+'no_syzygy_K_minus_3_if_Zoff_lt_6' depends on axioms: [propext, Quot.sound]
+'no_syzygy_K_minus_2_if_Zoff_eq_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+No sorryAx, no user axioms, no native_decide.
+Symbolic layer (verified over ZZ with sympy, 2026-12-10):
+  lhs = (xR+z+z2)(z2-z)^2 - (u(z)+u(z2)): z2-degree 2, z2^2 coeff xR-z,
+    z2 coeff -(z^2+2*xR*z+a), const xR*z^2-a*z-2b
+  f(z,.) = lhs^2 - 4*u(z)*u(z2): z2-degree 4, z2^4 coeff (xR-z)^2
+  4a^3+27b^2 = 275: nonzero mod 17 (=3), mod 97 (=81), mod 193 (=82)
