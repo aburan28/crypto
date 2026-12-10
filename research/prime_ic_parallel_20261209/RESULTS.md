@@ -217,3 +217,54 @@ order) and p = 1099511627689 (40-bit); `growing_n_37_40bit.json`):
 
 All numbers [pcc:unverified]; single host; 2 seeds per cell; no pcc ids; no
 benchrec record.
+
+## Iteration 30 addendum — the 37->40-bit crossing mechanism: the cap, and a refuted cache hypothesis
+
+**The 48x32/40-bit failure was the trial cap, not a bug.** The JSON's
+`relation_trials: 0, hits: 0, rank: 0` was misleading: main discards the
+stats when the collector returns None (`if let Some((basis, stats))`), so
+rank < need reads as zeros. Instrumented funnel exit:
+`rank=47 total_trials=50000896 hits=96 indep=47 dep=49 need=49` — the
+parallel run hit the 50M total-trial cap two rows short of rank 49 (the
+serial arm barely made it: 48.6M trials -> rank 49). At 40-bit with N=1536
+the yield is ~2e-6, so ~50M+ trials are needed: the cap is binding below
+the cost-model optimum for this size. The committed runner keeps the 50M cap
+(panel comparability); the sweep used a raised-cap debug binary (400M,
+`/tmp/runner_cap.rs`, experiment-only).
+
+**The cache hypothesis is refuted.** With the raised cap, the 40-bit sweep
+(completes at all bases; `cache_aware_sweep_40bit_cap400.json`):
+
+| base | N | cold ms | ratio | trials | per-trial | table MB/shard |
+|---|---:|---:|---:|---:|---:|---:|
+| 48x32 | 1536 | 562.2 | 2.12 | 55.0M | 9.9 ns | 9.4 |
+| 64x32 | 2048 | 630.7 | 2.36 | 55.7M | 10.7 ns | 16.8 |
+| 80x32 | 2560 | 534.4 | 2.01 | 36.1M | 13.5 ns | 26.2 |
+| 96x32 | 3072 | 507.2 | 1.74 | 37.0M | 11.6 ns | 37.7 |
+
+Per-trial cost is ~10-13 ns FLAT across table sizes 9.4-37.7 MB/shard — the
+host's 128 MiB L3 (Threadripper PRO 9975WX, 4 instances) holds the working
+set (<= 75 MB for two shards); there is no DRAM cliff. The earlier
+"per-trial 107 ns at 96x32" was an artifact of the discarded-stats bug
+(the trial estimate was ~12M; the real count was 50M at the cap).
+
+**The crossing is trial-driven, with rho noise.** At 40-bit the ratios are
+> 1 at every tested base (1.74-2.36): cold is trial-dominated
+(trials ~ n/N^2, per-trial ~10 ns), and rho grew only 1.6x (181 -> 291 ms)
+against the sqrt-n prediction 2.83x in this host session — the 37-bit rho
+(181 ms, ~1.5M iterations) ran above its sqrt-n expectation (~985k
+iterations), so the 37->40 ratio jump (0.38 -> 1.74) is inflated by rho
+measurement noise at these sizes. The asymptotic model (ratio ~ n^{1/6} at
+the cost optimum N* ~ n^{1/3}) predicts a slow eventual crossing; at 37-40
+bit the rho variance dominates.
+
+**Honest scope after iteration 30:** the single-target win is solid at
+31-37 bit (ratio 0.38-0.65 at the n^{1/3}-scaled optimum base); at 40 bit
+it is a loss on this host (1.74-2.36) with the cap caveat (small bases need
+the raised cap to complete); the crossing mechanism is trial count
+(proportional to n/N^2) against rho (~sqrt n), with host rho noise
+significant at 37-40 bit. A/B-host confirmation remains blocked on host
+access.
+
+All numbers [pcc:unverified]; single host; 2 seeds per cell; no pcc ids; no
+benchrec record.
