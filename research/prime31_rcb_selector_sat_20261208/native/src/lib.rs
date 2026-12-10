@@ -38,8 +38,10 @@ pub use elimination::{
 };
 pub use experiment::{
     run_arithmetic_dag_smoke, run_elimination_smoke, run_factor_graph_smoke,
-    run_static_b4_sequential, ArithmeticDagSmokeReport, EliminationSmokeReport,
-    FactorGraphSmokeReport, StaticB4Report,
+    run_static_b4_sequential, run_structural_width_development, run_structural_width_holdout,
+    ArithmeticDagSmokeReport, EliminationSmokeReport, FactorGraphSmokeReport, StaticB4Report,
+    StructuralCircuitArithmetic, StructuralCircuitSummary, StructuralWidthCandidateRow,
+    StructuralWidthComparison, StructuralWidthReport, StructuralWidthSplit,
 };
 pub use factor_graph::{
     BooleanFactor, BooleanFactorGraph, BooleanFactorGraphStatistics, BooleanFactorKind,

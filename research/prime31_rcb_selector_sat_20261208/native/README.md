@@ -51,3 +51,21 @@ same relation through the sequential parsed-RCB network. Its first committed
 report clears the frozen 70% size ceiling at 63.9681% of baseline variables and
 64.4542% of baseline ordinary clauses. This is only the size sub-gate;
 structural development/holdout checks remain pending. [pcc:unverified]
+
+The width-scoped structural runner keeps development and holdout visibility
+separate:
+
+```sh
+cargo run --release --manifest-path research/prime31_rcb_selector_sat_20261208/native/Cargo.toml --locked -- structural-width-development 7
+cargo run --release --manifest-path research/prime31_rcb_selector_sat_20261208/native/Cargo.toml --locked -- structural-width-holdout 17
+```
+
+The development command accepts only widths 5, 7 and 13; the holdout command
+accepts only 17 and 19. Each report covers the historical baseline, balanced
+`RCB-TREE-148` and sequential `RCB-TREE-428`, verifies the exact frozen
+relation and planted witness through both the circuit and independent curve
+arithmetic, checks typed factor counts, and scores reverse-topological,
+minimum-degree, minimum-fill and MCS-M orders. The command reports exact width,
+live-boundary, GF(2) prefix-cut-rank and censored dense-table metrics and invokes
+no candidate solver. Representative reports are diagnostic; the protocol's
+all-429 topology selection remains a separate required stage. [pcc:unverified]
