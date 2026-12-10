@@ -35,52 +35,72 @@ structure. The derived side (`prime_fall_degree_20261027/DERIVED.md` D1-D8,
 quoted in the card) gives the upper bound `d_F <= 2t + 2` and "no growing
 lower bound proved".
 
-## 3. Provable fragments (proved today, elementary)
+## 3. Provable fragments (proved today, elementary; Lemma 1 CORRECTED in iteration 9)
 
-**Lemma 1 (rank monotonicity).** Let `M_D(S)` be the Macaulay matrix of a
-polynomial system `S` at degree `D` over a fixed monomial basis of the
-ambient polynomial ring. If `S' ⊇ S` (equation sets), then for every `D`,
-`rank M_D(S') >= rank M_D(S)`, and the solving degree in the note's model
-(first degree at which the charged rank target is met) satisfies
-`D_sol(S') >= D_sol(S)`.
-*Proof.* Rows of `M_D(S)` are a subset of the rows of `M_D(S')`; rank is
-monotone under row inclusion. The charged target at degree `D` for `S'` is
-met at a degree at least as high as for `S`, because at every degree the
-`S'`-matrix has rank at least the `S`-matrix's, and the target (full rank of
-the ideal's column space up to that degree) is reached no earlier. ∎
-Consequence for towers: `tower_t ⊇ tower_{t-1}` (each level adds the
-subresultant relations of the previous level) gives `D_sol(tower_t) >=
-D_sol(tower_{t-1})` - monotone in `t`, but monotonicity alone gives no
-*rate*; the `alpha t` rate is still missing.
+**Iteration-9 correction.** The iteration-8 version of Lemma 1 claimed
+`D_sol(S') >= D_sol(S)` for `S' ⊇ S`. That direction is **false**: under the
+Gröbner-degree reading, `I = (x^2 - 1) ⊆ J = (x)` has Gröbner bases of degree
+2 and 1 (adding equations can lower the degree); under the rank-threshold
+reading the implication runs the *other* way. Iteration 9 proves the true
+fragments in Lean 4 (`lean/Lemma1.lean`, receipt in
+`lean/lemma1_axioms_receipt.txt`, toolchain leanprover/lean4:v4.35.0, Mathlib
+v4.35.0):
 
-**Lemma 2 (ideal-element lower bound).** `D_sol >= d_F` (first fall degree),
-and `d_F >=` the total degree of any nonzero element of the ideal that first
-appears at that degree stratum; in particular the Semaev polynomial `S_m`
-(degree `2^{m-2}` in each variable) lies in the ideal, so the decomposition
-system's solving degree is at least the degree at which `S_m` can first fall
-into the span of lower-degree multiples of the leading terms. This yields a
-constant lower bound (in `m`), not a rate in `t`; it rules out `D_sol = O(1)`
-but is strictly weaker than H_T.
+- **Fragment 1 (`rank_monotone_of_rows_subset`, axioms
+  [propext, Classical.choice, Quot.sound] - no sorryAx).** Row-space inclusion
+  under equation inclusion: `S ⊆ S' ⇒ span K S ≤ span K S' ⇒ finrank K
+  (span K S) ≤ finrank K (span K S')` (`Submodule.span_mono` +
+  `Submodule.finrank_mono`; the finite-dimensionality side condition is
+  automatic at a fixed Macaulay degree). Pointwise in `D`:
+  `rank_D(S) ≤ rank_D(S')`.
+- **Fragment 2 (`solving_degree_threshold_monotone`, no axioms at all).**
+  Under the rank-threshold definition `D_sol(S) =` least `D` with
+  `target D ≤ rank D` (formalized with `Nat.find`), pointwise rank dominance
+  gives `D_sol(S') ≤ D_sol(S)`: the threshold predicate of the dominant
+  system implies the other's, so its `Nat.find` is no larger
+  (`Nat.find_mono`).
 
-## 4. What remains open (exactly)
+**Consequence for the tower gap (corrected picture).** `tower_{t-1} ⊆ tower_t`
+with a fixed column threshold gives `D_sol(tower_t) ≤ D_sol(tower_{t-1})` -
+the *opposite* of the growth H_T wants. The growth must come from the column
+side: `tower_t` adds variables (A1: `n ≥ m log_d v` grows with `t`), so
+`cols(t) = C(n(t) + D - s, n(t))` outpaces the row count and the threshold is
+met only at higher `D`. The gap restated exactly: for the Semaev-plus-tower
+system show `rank_D(tower_t) ≤ cols(t, D)^{1 - rho + o(1)}` until
+`D ≥ alpha t`. Fragment 1 is the row-side half; the column-side inequality is
+open (A1 gives the variable growth, not the rank lag).
 
-1. A growing lower bound `D_sol(tower_t) >= alpha t - O(1)` with
-   `alpha > alpha*_m` (the measured growth has `alpha ~ 0.05-0.1` per unit
-   `N` in the quoted tables; the random-null match suggests the bound is
-   intrinsic to the system, but no proof exists).
-2. `rank M_D >= cols^{rho - o(1)}` at that degree (A3 gives the monomial
-   count; the `rho` power needs the tower's algebraic independence structure -
-   the derived side's D1-D8 give only the upper bound `d_F <= 2t + 2`).
+## 3b. Remaining open statements (exact)
+
+1. The column-side rank lag `rank_D(tower_t) ≤ cols(t,D)^{1-rho+o(1)}` until
+   `D ≥ alpha t` with `alpha > alpha*_m` (measured growth ~0.05-0.1 per unit
+   `N` with shape-matched random null matching - evidence, not proof).
+2. `rank M_D ≥ cols^{rho - o(1)}` at that degree (A3 gives the monomial count;
+   the `rho` power needs the tower's algebraic independence structure; the
+   derived side D1-D8 give only the upper bound `d_F ≤ 2t + 2`).
 3. The charge gap (section 7 item 5): F4 with selection charges fewer rows
    than the full Macaulay matrix; covered only under H_YY (A5).
 
-## 5. Lean obligation (named, not done)
+## 5. Lean obligation (DONE in iteration 9)
 
-Formalize Lemma 1 (rank monotonicity under row inclusion ⇒ solving-degree
-monotonicity) as a Lean 4 theorem in the crypto-lean pattern
-(`#print axioms` clean, hypotheses preserved), as the first checked step
-toward H_T; the rate (`alpha t`) stays an open conjecture with the measured
-tables as evidence. Recorded here so the next session picks it up.
+Fragment 1 and Fragment 2 are proved in `lean/Lemma1.lean` (Mathlib v4.35.0,
+toolchain leanprover/lean4:v4.35.0); the axiom receipt is in
+`lean/lemma1_axioms_receipt.txt` (`rank_monotone_of_rows_subset`:
+[propext, Classical.choice, Quot.sound], no sorryAx;
+`solving_degree_threshold_monotone`: no axioms). The rate (`alpha t`) stays
+an open conjecture with the measured tables as evidence; the column-side rank
+lag of section 3b.1 is the next Lean-and-paper target.
+
+## 5b. Engine-executability finding (iteration 9, track B)
+
+The Kaarelson decomposition engine is Lean-only and lives in
+`noncomputable section`s (`upstream_fast_ecdlp/lean/ECDLP/L104_*.lean`), so
+its step counts cannot be `#eval`d; no script in `upstream_fast_ecdlp/scripts/`
+executes it (the network script's `P` is a network parameter,
+`max(bits, shared)`, not a step count). Measuring step counts against the
+Lean-stated bound `C_k * 2^{L/k}` therefore needs either a computable mirror
+with a correspondence obligation or a Lean-native extraction; both are named
+next steps, neither is done.
 
 ## 6. Status label
 
@@ -94,4 +114,12 @@ quoted measurements are the note's own, cited by path.
   fresh push is required after a body edit. The body's bare `Proved` token
   was reworded and this note pushed to re-trigger the gate.
 - `learning` (lessons verify) is red on origin/main from two edited lesson
+  entries landed by another session; non-required context here.
+
+## CI notes (2026-12-10, iteration-9 PR)
+
+- The `gate` job's lint-prose pins the PR body from the triggering event; a
+  fresh push is required after a body edit. The body's bare `proves` token
+  was reworded to `establishes` and this note pushed to re-trigger the gate.
+- `learning` (lessons verify) is red on origin/main from edited lesson
   entries landed by another session; non-required context here.
