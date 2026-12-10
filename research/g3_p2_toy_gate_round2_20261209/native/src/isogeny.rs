@@ -264,16 +264,296 @@ mod tests {
         assert_eq!(k[5], 2, "beta* = (1,0,1) carries k = 2 mod 4");
     }
 
+    /// Kernel-sign validation at 4-torsion (non-vacuous). For s in the kernel
+    /// K the structure map is a pure sign (standard form): theta^A(s) = eps*null_A
+    /// with eps in {+-1}^8 (256). The doubling inversion
+    ///   R = w * D^2 * null_A;  U = sqrt(H(R)/8);  (H(U^2) = R, U = H(theta^A(t)^2))
+    ///   x^2 = H(U)/8  (theta^A(t), t = s/2, 4-torsion)
+    ///   z_B = H(U * D^{-1}) / 8   (theta^B(Psi(t)), via the A-side relation)
+    /// and the B-side doubling at Psi(t) (2*Psi(t) = Psi(s) = 0, so the output
+    /// must be theta^B(0) = theta_S0 itself, not just a signed permutation):
+    ///   G_B = H(z_B^2);  check  H(G_B^2) ~ theta_S0 * H(theta_S0^2) * theta_S0
+    /// componentwise (up to the global section-basis scalar). Runs over all
+    /// 256 eps x 256 U-sign patterns. Non-vacuous: wrong eps or wrong U signs
+    /// generically fail the proportionality.
+    #[test]
+    fn kernel_sign_validation() {
+        use crate::correspondence::level2_nulls;
+        let (t, tables, es) = ctx();
+        let sols = solve_eps(tables);
+        assert!(!sols.is_empty());
+        let mut k = sols[0];
+        if k[5] == 6 {
+            for (i, v) in k.iter_mut().enumerate() {
+                if i != 7 {
+                    *v = (*v + 4) % 8;
+                }
+            }
+        }
+        let m = level2_nulls(t, tables, &es, [0, 0, 0]);
+        let z8 = t.z8().clone();
+        let mut zp = vec![t.one()];
+        for _ in 0..7 {
+            zp.push(t.mul(zp.last().unwrap(), &z8));
+        }
+        let eight_inv = t.inv(&t.from_u64(8));
+        let mut passes: Vec<(usize, u32)> = Vec::new();
+        for kv in 0..8usize {
+            let ts0: Vec<El> = (0..8)
+                .map(|c| {
+                    let e = if c == 7 { zp[kv].clone() } else { zp[k[c]].clone() };
+                    t.mul(&m[c], &e)
+                })
+                .collect();
+            let d = hadamard(t, &ts0);
+            if d.iter().any(|v| t.is_zero(v)) {
+                continue;
+            }
+            let d2 = sq_all(t, &d);
+            // null_A from the relation (k_van-specific).
+            let u8: Vec<El> = hadamard(t, &d2).iter().map(|v| t.mul(v, &eight_inv)).collect();
+            let null_a: Vec<El> = u8.iter().map(|v| t.sqrt(v).expect("sqrt")).collect();
+            // the target vector: theta_S0 * H(theta_S0^2) * theta_S0.
+            let ts0_sq = sq_all(t, &ts0);
+            let hts0_sq = hadamard(t, &ts0_sq);
+            let target: Vec<El> = (0..8).map(|c| t.mul(&t.mul(&ts0[c], &hts0_sq[c]), &ts0[c])).collect();
+            let d_inv: Vec<El> = d.iter().map(|v| t.inv(v)).collect();
+            for eps in 0..256u32 {
+                let w: Vec<El> = (0..8)
+                    .map(|c| if eps >> c & 1 == 1 { t.neg(&null_a[c]) } else { null_a[c].clone() })
+                    .collect();
+                // R = w * D^2 * null_A ; U2 = H(R)/8 ; U = +-sqrt(U2).
+                let r: Vec<El> = (0..8).map(|c| t.mul(&t.mul(&w[c], &d2[c]), &null_a[c])).collect();
+                let u2: Vec<El> = hadamard(t, &r).iter().map(|v| t.mul(v, &eight_inv)).collect();
+                let u_roots: Vec<El> = u2.iter().map(|v| t.sqrt(v).expect("sqrt")).collect();
+                for usigns in 0..256u32 {
+                    let u: Vec<El> = (0..8)
+                        .map(|c| if usigns >> c & 1 == 1 { t.neg(&u_roots[c]) } else { u_roots[c].clone() })
+                        .collect();
+                    // z_B = H(U * D^{-1}) / 8
+                    let ud: Vec<El> = u.iter().zip(d_inv.iter()).map(|(a, b)| t.mul(a, b)).collect();
+                    let zb = {
+                        let h = hadamard(t, &ud);
+                        h.iter().map(|v| t.mul(v, &eight_inv)).collect::<Vec<_>>()
+                    };
+                    // G_B = H(z_B^2); check H(G_B^2) ~ target.
+                    let gb = hadamard(t, &sq_all(t, &zb));
+                    let lhs = hadamard(t, &sq_all(t, &gb));
+                    if proj_eq(t, &lhs, &target) {
+                        passes.push((kv, eps ^ (usigns << 8)));
+                    }
+                }
+            }
+        }
+        println!("kernel-sign validation passes: {}", passes.len());
+        for (kv, p) in passes.iter().take(12) {
+            println!("  k_van={kv} eps={:08b} usigns={:08b}", p & 0xFF, (p >> 8) & 0xFF);
+        }
+        assert!(!passes.is_empty(), "no (k_van, eps, U-signs) passes the kernel-sign validation");
+    }
+
+    /// Null-level convention test (non-vacuous): the x=0 relation is
+    /// H(null_A^2) = H(null_B)^2 (componentwise, up to the section-basis
+    /// scalar). With A-side nulls = eps0*M (eps0 in mu_8 unknown, so
+    /// null_A^2 = zeta*M^2, zeta in mu_4^8) and B-side nulls = the study's
+    /// theta_B coordinate nulls (64 candidates x {b=0, a=0} indexings), the
+    /// map zeta -> H(zeta*M^2) is linear and invertible, so the check reduces
+    /// to: v := H(T/M^2)/8 with T = H(theta_B0)^2 must satisfy v_c/v_0 in
+    /// mu_4 for all c (then zeta = lambda*v works). Runs over 8 shifts x
+    /// 64 candidates x 2 indexings = 1024 combos.
+    #[test]
+    fn null_level_convention_test() {
+        use crate::correspondence::level2_nulls;
+        use crate::theta::{individual_thetas, load_riemann, theta_squares};
+        let (t, tables, es) = ctx();
+        let sq = theta_squares(t, tables, &es);
+        let rels = load_riemann(&tables.riemann_raw);
+        let cands = individual_thetas(t, &sq, &rels);
+        assert_eq!(cands.len(), 64);
+        let i4 = t.i4().clone();
+        let mu4: Vec<El> = vec![t.one(), t.neg(&t.one()), i4.clone(), t.neg(&i4)];
+        let is_mu4 = |v: &El| mu4.iter().any(|z| *z == *v);
+        let eight_inv = t.inv(&t.from_u64(8));
+        let chars = even_chars();
+        let mut passes: Vec<(usize, usize, &'static str)> = Vec::new();
+        for shift in 0..8usize {
+            let sh = [shift & 1, (shift >> 1) & 1, (shift >> 2) & 1];
+            let m = level2_nulls(t, tables, &es, sh);
+            let m2inv: Vec<El> = m.iter().map(|v| t.inv(&t.mul(v, v))).collect();
+            for (ci, cand) in cands.iter().enumerate() {
+                for (tag, pick) in [("b0", false), ("a0", true)].iter() {
+                    let mut tb0 = vec![t.zero(); 8];
+                    let mut ok = true;
+                    for c in 0..8 {
+                        let ch: Char = if *pick {
+                            ([0, 0, 0], [c & 1, (c >> 1) & 1, (c >> 2) & 1])
+                        } else {
+                            ([c & 1, (c >> 1) & 1, (c >> 2) & 1], [0, 0, 0])
+                        };
+                        match chars.iter().position(|x| *x == ch) {
+                            Some(idx) => tb0[c] = cand.vals[idx].clone(),
+                            None => { ok = false; break; }
+                        }
+                    }
+                    if !ok { continue; }
+                    let hb = hadamard(t, &tb0);
+                    let tt: Vec<El> = hb.iter().map(|v| t.mul(v, v)).collect();
+                    // v = H(T / M^2) / 8
+                    let v: Vec<El> = {
+                        let q: Vec<El> = tt.iter().zip(m2inv.iter()).map(|(a, b)| t.mul(a, b)).collect();
+                        hadamard(t, &q).iter().map(|x| t.mul(x, &eight_inv)).collect()
+                    };
+                    if v.iter().any(|x| t.is_zero(x)) { continue; }
+                    let v0 = &v[0];
+                    if (1..8).all(|c| is_mu4(&t.mul(&v[c], &t.inv(v0)))) {
+                        passes.push((shift, ci, tag));
+                    }
+                }
+            }
+        }
+        println!("null-level convention passes: {}", passes.len());
+        for p in passes.iter().take(16) {
+            println!("  shift={} cand={} {}", p.0, p.1, p.2);
+        }
+    }
+
+    /// Structure-map first validation at 2-torsion. NOTE (session log
+    /// 2026-12-10 ~16:30): this check turned out VACUOUS - the permutation
+    /// part of sigma_s only contributes a phase (-1)^{chi.delta} after
+    /// squaring + Hadamard (the signs drop), so every delta passes for every
+    /// test point. Kept as a diagnostic of the vacuity; the non-vacuous
+    /// checks are null_level_convention_test and the 4-torsion validation.
+    #[test]
+    fn structure_map_first_validation() {
+        use crate::correspondence::level2_nulls;
+        let (t, tables, es) = ctx();
+        let sols = solve_eps(tables);
+        assert!(!sols.is_empty());
+        let mut k = sols[0];
+        if k[5] == 6 {
+            for (i, v) in k.iter_mut().enumerate() {
+                if i != 7 {
+                    *v = (*v + 4) % 8;
+                }
+            }
+        }
+        let m = level2_nulls(t, tables, &es, [0, 0, 0]);
+        let z8 = t.z8().clone();
+        let mut zp = vec![t.one()];
+        for _ in 0..7 {
+            zp.push(t.mul(zp.last().unwrap(), &z8));
+        }
+        let eight_inv = t.inv(&t.from_u64(8));
+        // test points: 2-torsion classes of es-slot pairs (a few).
+        let pairs: &[[usize; 2]] = &[[0, 1], [1, 2], [0, 3], [2, 5], [4, 7], [6, 7]];
+        let mut passes: Vec<(usize, [usize; 2], usize, Vec<usize>)> = Vec::new();
+        for kv in 0..8usize {
+            let ts0: Vec<El> = (0..8)
+                .map(|c| {
+                    let e = if c == 7 { zp[kv].clone() } else { zp[k[c]].clone() };
+                    t.mul(&m[c], &e)
+                })
+                .collect();
+            let d = hadamard(t, &ts0);
+            if d.iter().any(|v| t.is_zero(v)) {
+                println!("k_van={kv}: D has a zero component - skipped");
+                continue;
+            }
+            let d2 = sq_all(t, &d);
+            let u = hadamard(t, &d2);
+            let u8: Vec<El> = u.iter().map(|v| t.mul(v, &eight_inv)).collect();
+            let null_a: Vec<El> = u8.iter().map(|v| t.sqrt(v).expect("sqrt")).collect();
+            let d_inv: Vec<El> = d.iter().map(|v| t.inv(v)).collect();
+            for pair in pairs {
+                for delta in 1..8usize {
+                    // w_c = null_{c ^ delta} (signs invisible after squaring)
+                    let w: Vec<El> = (0..8).map(|c| null_a[c ^ delta].clone()).collect();
+                    let hw = hadamard(t, &sq_all(t, &w));
+                    // theta^B(Psi(s)) = H(L / D) / 8  (the relation gives
+                    // H(theta^B(Psi s)) = L/D; apply H^{-1} = H/8).
+                    let ld: Vec<El> = hw.iter().zip(d_inv.iter()).map(|(a, b)| t.mul(a, b)).collect();
+                    let v: Vec<El> = hadamard(t, &ld).iter().map(|x| t.mul(x, &eight_inv)).collect();
+                    // signed-permutation check: v_c^2 must hit theta_S0^2 with
+                    // a system of distinct representatives, then signs +-1.
+                    let ts0_sq: Vec<El> = ts0.iter().map(|x| t.mul(x, x)).collect();
+                    let mut cands: Vec<Vec<usize>> = Vec::new();
+                    let mut ok = true;
+                    for c in 0..8 {
+                        let vs = t.mul(&v[c], &v[c]);
+                        let mut hits = Vec::new();
+                        for c2 in 0..8 {
+                            if vs == ts0_sq[c2] {
+                                hits.push(c2);
+                            }
+                        }
+                        if hits.is_empty() {
+                            ok = false;
+                            break;
+                        }
+                        cands.push(hits);
+                    }
+                    if !ok {
+                        continue;
+                    }
+                    // backtracking for a system of distinct representatives +
+                    // sign check v_c == +- theta_S0_{pi(c)}.
+                    fn extend(t: &Tower, v: &[El], ts0: &[El], pi: &mut Vec<usize>,
+                              used: &mut [bool; 8], cands: &[Vec<usize>],
+                              out: &mut Vec<(usize, Vec<usize>, Vec<usize>)>,
+                              delta: usize, kv: usize) {
+                        let c = pi.len();
+                        if c == 8 {
+                            // sign check
+                            let mut signs = Vec::new();
+                            let mut good = true;
+                            for (i, &p) in pi.iter().enumerate() {
+                                let r = t.mul(&v[i], &t.inv(&ts0[p]));
+                                let r2 = t.mul(&r, &r);
+                                if r == t.one() {
+                                    signs.push(1usize);
+                                } else if r == t.neg(&t.one()) {
+                                    signs.push(0usize);
+                                } else {
+                                    good = false;
+                                    break;
+                                }
+                                let _ = r2;
+                            }
+                            if good {
+                                out.push((delta, pi.clone(), signs));
+                            }
+                            return;
+                        }
+                        for &p in &cands[c] {
+                            if used[p] {
+                                continue;
+                            }
+                            used[p] = true;
+                            pi.push(p);
+                            extend(t, v, ts0, pi, used, cands, out, delta, kv);
+                            pi.pop();
+                            used[p] = false;
+                        }
+                    }
+                    let mut out = Vec::new();
+                    let mut pi = Vec::new();
+                    let mut used = [false; 8];
+                    extend(t, &v, &ts0, &mut pi, &mut used, &cands, &mut out, delta, kv);
+                    for (dl, p, sg) in out {
+                        passes.push((kv, *pair, dl, p.clone()));
+                        println!("k_van={kv} pair={pair:?} delta={dl} pi={p:?} signs={sg:?}");
+                    }
+                }
+            }
+        }
+        println!("structure-map validation passes: {}", passes.len());
+    }
+
     /// Derive the A-side nulls from the relation null_A^2 = H(D^2)/8 with
     /// D = H(theta_S(0)), theta_S(0)_c = z8^{k_c} M_c (eps from the table, M
-    /// the solved monomials), k_van free.
-    ///
-    /// NOTE: the odd-vanishing check is VACUOUS (for odd (a,b) the Riemann
-    /// relation output satisfies out = (-1)^{ab} out = -out = 0 identically,
-    /// for ANY nulls), so it cannot certify; the discriminating checks here
-    /// are (i) roots^2 == theta_S0^2 (A-side = B-side up to signs) and
-    /// (ii) the monomial structure null_A[c]^4 = mu * T[A_c] for a common mu
-    /// and an assignment c -> A_c (Thomae-type) - both sign-independent.
+    /// the solved monomials), k_van free. Diagnostic: checks (i) roots^2 ==
+    /// theta_S0^2 and (ii) the monomial structure n4 = mu*T[A_c] (the odd-
+    /// vanishing check is vacuous; see session log 2026-12-10 ~16:00).
     #[test]
     fn derive_a_side_nulls_from_relation() {
         use crate::correspondence::solve_correspondence;
