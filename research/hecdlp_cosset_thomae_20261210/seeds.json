@@ -1,0 +1,55 @@
+{
+  "schema": "isogeny-labs/experiment-seeds/v1",
+  "study_id": "hecdlp_cosset_thomae_20261210",
+  "protocol": "v1",
+  "frozen_before_outcomes": true,
+  "master_seed_hex": "a70b5815de3e19636860feaa37767e48174dc67e4c36f7f700d642a3eada9ee1",
+  "master_derivation": "SHA-256(utf8 study_id)",
+  "child_derivation": "SHA-256(master_bytes || 0x00 || utf8 tag); stream_u64 = first 8 bytes big-endian",
+  "prng": "SplitMix64 increment 0x9E3779B97F4A7C15 wrapping add then Stafford mix (unused: cells are exhaustive)",
+  "arms": {
+    "armA": {
+      "tag": "armA",
+      "digest_hex": "0667aea4f9b4d064a21123f89aba060933473e6ae57976b78cd1fea8eccc66c9",
+      "stream_u64": "461529510416011364",
+      "role": "lex-first rank-2 isotropic odd quintic p=11 (3,4); Thomae Rosenhain then A.4 over F_{p^6}"
+    },
+    "armB": {
+      "tag": "armB",
+      "digest_hex": "12d5e0410377e6fbd44c8f409c59618239d827b4d1b1f7d40d7aad804b510304",
+      "stream_u64": "1357237432557758203",
+      "role": "isotropic control p=11 (-3,4) in the same Honda-Tate panel"
+    },
+    "holdout": {
+      "tag": "holdout",
+      "digest_hex": "e43b9f13db4d444fc8db4c37e8503bf13bfe5fa2c6935b17f35a8dc07439b5e1",
+      "stream_u64": "16445913371905967183",
+      "role": "symplectic control p=13 (t,s)=(5,26); not a (3,3) kernel"
+    }
+  },
+  "exhaustive_cells_use_prng": false,
+  "positive_control": {
+    "source": "Cosset-Robert eprint 2011/143 Example 4.4 / Section 5.1 Thomae",
+    "p": 109,
+    "curve": "y^2 = x^5 + 82 x^4 + 24 x^3 + 95 x^2 + 16 x",
+    "mumford_P": {"u": [28, 53, 1], "v": [0, 29]},
+    "level2_null": [2, 97, 44, 70],
+    "double_P": [100, 23, 71, 98],
+    "lambda1_cubed": 93,
+    "image_null": [38, 46, 71, 8],
+    "image_curve": "y^2 = x^6 + 108",
+    "rosenhain_count": 360,
+    "thomae_theta8_variants": ["A", "B", "C"]
+  },
+  "isotropic_targets": [
+    {"p": 11, "t": -3, "s": 4},
+    {"p": 11, "t": 3, "s": 4},
+    {"p": 13, "t": 1, "s": 6}
+  ],
+  "symplectic_controls": [
+    {"p": 13, "t": -1, "s": 14},
+    {"p": 13, "t": 5, "s": 26}
+  ],
+  "magma_required": false,
+  "magma_absent_is_recorded": true
+}
