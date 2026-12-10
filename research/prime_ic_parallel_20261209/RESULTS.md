@@ -178,3 +178,42 @@ batched-inversion builder (workers=4, build=2, this host, 3 seeds per cell,
 
 All numbers [pcc:unverified]; single host; 3 seeds per cell; no pcc ids; no
 benchrec record.
+
+## Iteration 29 addendum — growing-n scaling at 37/40 bit: the win holds through 37 bit, crosses 1 by 40 bit
+
+Measured with the batched-inversion builder (workers=4, build=2, this host,
+2 seeds per cell; primes p = 137438953447 (37-bit, n = 137438525131 prime
+order) and p = 1099511627689 (40-bit); `growing_n_37_40bit.json`):
+
+| size | base | N | cold ms | ratio | yield | build ms | rho ms |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 37-bit | 48x32 | 1536 | 68.3 | **0.38** | 0.0020% | 17.1 | 180.6 |
+| 37-bit | 56x32 | 1792 | 83.5 | 0.47 | 0.0026% | 22.0 | 180.6 |
+| 37-bit | 64x32 | 2048 | 84.7 | 0.47 | 0.0034% | 31.7 | 180.6 |
+| 40-bit | 96x32 | 3072 | 511.8 | 1.77 | 0.0008% | 79.3 | 289.9 |
+| 40-bit | 112x32 | 3584 | 627.0 | 2.17 | 0.0011% | 108.7 | 289.9 |
+
+- **Optimum-base scaling ~n^{1/3} holds** (with need = A+1 ~ N/B the cost
+  model gives N* = (n·c_t/(B·c_b))^{1/3}): N* ~ 1780 at 37-bit (measured
+  best 1536-1792) and ~3570 at 40-bit (measured bracket 3072-3584; the
+  112x32 cell at N* is worse than 96x32 — the curve is flat there).
+- **The single-target win holds at 31-37 bit** (ratios at the optimum base:
+  0.65 / 0.55 / 0.38-0.47) and **crosses 1 by 40 bit** (1.77-2.17). The
+  crossing is real, not a base-choice artifact: both 40-bit cells bracket
+  N*.
+- **Why it crosses:** cold is trial-dominated at 40-bit (~460 of 512 ms;
+  ~12M trials at yield 0.0008%), and the per-trial cost roughly doubles
+  37->40 bit (restart overhead as the yield halves, or host effect), so
+  cold grows ~7.5x while rho grows only 1.6x (rho 180.6 -> 289.9 ms, less
+  than the sqrt-n factor 2.83 — host-dependent rho). The ratio grows with n
+  (cold ~ n^{2/3}-ish vs rho ~ n^{1/2}) and crosses 1 between 37 and 40
+  bit on this host.
+- **Honest scope of the single-target branch:** the win is real and
+  measured at 31, 34, 37 bit (ratio 0.38-0.65, below rho) at the
+  optimum-base scaling ~n^{1/3}; it does NOT extend past ~37-40 bit on this
+  host. A/B-host confirmation of the 48x32 projection (~0.31) remains
+  blocked on host access; the optimum-base ratios here are this-host
+  numbers.
+
+All numbers [pcc:unverified]; single host; 2 seeds per cell; no pcc ids; no
+benchrec record.
