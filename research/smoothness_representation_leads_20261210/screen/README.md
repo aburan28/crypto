@@ -10,12 +10,13 @@ prime-order toy curves.
 python3 screen.py            # three instances, ~5 minutes, writes results.json
 python3 screen.py --quick    # one instance, ~2 minutes
 python3 conditional.py       # ~20 seconds, writes conditional_results.json
+python3 doubling.py          # ~4 seconds, writes doubling_results.json
 ```
 
 Standard library only (`math`, `random`, `hashlib`, `json`). No Sage, no
-network, no database. `conditional.py` imports `screen.py` for the instance,
-factor base, smooth set, log table and label battery, so the two scripts cannot
-drift apart.
+network, no database. `conditional.py` and `doubling.py` import `screen.py` for
+the instance, factor base, smooth set, log table and label battery, so the
+scripts cannot drift apart.
 
 ## Instances
 
@@ -27,7 +28,8 @@ point on the curve. Factor base: every affine point with
 
 `results.json` records `p, a, b, n, B, |V|, |S_3|, delta, count_law, doubling`,
 the planted controls, and per-label `{alpha, mi_bits, null_mean, null_p99,
-exceeds_null}`.
+exceeds_null}`. `doubling_results.json` records, per factor-base family,
+`{family, size, sumset, cap, kappa}`.
 
 ## Estimator
 

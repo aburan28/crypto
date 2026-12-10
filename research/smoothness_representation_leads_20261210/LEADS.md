@@ -94,6 +94,12 @@ Then no factor base in the catalogue has Freiman structure and Theorem 2
 applies universally.
 **Advance condition.** Some family has `kappa <= 0.5`; that family gets the
 full lattice treatment of `LEAD-ICP-coppersmith-smallroot-semaev`.
+**First reading (2026-12-10, `p = 100003`, `B = 46`).** `x_interval` 0.970,
+`x_ap` 0.970, `x_mu` 0.966, `x_dickson` 0.975, `x_random` 0.970; the
+exponent-defined control `{[i]G}` gives 0.084 with `|V+V| = 91 = 2B - 1`.
+Every constructible family is Sidon-like; only the log-defined one is
+structured. Negative for the constructible families, `[pcc:unverified]`;
+`screen/doubling_results.json`. Replication at the second arity still needed.
 
 ## L5. Box transport by translation
 
