@@ -62,11 +62,14 @@ Field root finding is charged explicitly. A full field scan is an admitted refer
 
 ### 3.2 Arms and cohort
 
-- `shared_triangular`: the above eliminant, shared root discovery and exceptional charts.
-- `original_secant`: the saved four-branch stock-F4/coordinate extraction path, insofar as its exact counters can be replayed.
-- `same_base_dense`: the same signed base with dense membership/S3 solving and exact root recovery.
-- `nongraph_secant`: the matched nongraph base and the same secant extractor.
-- `direct_aa`: an identical `same_base_dense` execution under a separate schedule label.
+- `cs3/shared_triangular`: the above eliminant, shared root discovery and exceptional charts. This is the new all-four-sign arm, not the November E1/E2 mechanisms.
+- `cs1/original_secant`: four independent native Buchberger/FGLM solves.
+- `cs2/epsilon_shared`: two ε-shared native Buchberger/FGLM solves, retained as a secondary control.
+- `cd/same_base_dense`: the same signed base with dense membership/S3 solving and exact root recovery.
+- `ls3/hs3/nongraph_secant`: the matched low-x and hash-x bases with the same all-branch eliminant.
+- `hs3b/direct_aa`: an independent hash-x draw through the same all-branch implementation.
+
+The November 2026 attempt-3 panel already rejected E1 and E2 on field operations and left order under native-work pricing unresolved. Those arms are controls here, not untested candidates. The new mechanism is restricted to one eliminant shared by all four signs, with no Gröbner or FGLM call in E3. The saved stock-F4 bases and the existing `sgsecant` engine remain available for a separate saved-basis postprocessing control; no saved basis is used to guide E3 discovery. `[pcc:unverified]`
 
 The fixed F17 fixture is the correctness smoke cohort. Prospective development cells are the saved F83/F101/F127 graph degrees 3,4,5 and their low-x/hash controls; held-out cells use new seeds from the frozen manifest, never selected after seeing results. The 26 historical capped F127/d5 systems are included as inputs to the new run, while the historical report stays unchanged.
 
@@ -87,7 +90,7 @@ For identical prime-field `m=3` systems, compare:
 
 - `monolithic`: contracted `S_4` with all internal wires eliminated;
 - `chain`: chained S3 boxes retaining internal wires;
-- `tree`: the balanced merge-tree presentation;
+- `tree`: at `m=3` this is the same left-chain topology under a variable-layout A/A label; at `m=4` it is the distinct balanced merge-tree presentation;
 - `monolithic_aa`: monolithic with a fresh separating-form/solver nuisance stream.
 
 The cohort uses public synthetic short Weierstrass curves over the known Mersenne primes `2^13-1`, `2^17-1` and `2^19-1`, with three development seeds and two fresh holdout seeds per size. Exact point counts, largest prime subgroups and generators are recorded before the solver run. `m=4` chain/tree cells are attempted only after the `m=3` semantic and resource gates pass.
@@ -174,3 +177,12 @@ Sources checked (KB): revision `d47bbc4827ae4884b5df841f6110b2f2`, refreshed `20
 Primary external literature includes Petit–Kosters–Messeng (PKC 2016), Amadori–Pintore–Sala (FFA 2018), the pinned msolve implementation, and standard elliptic-surface height/specialization references. No novelty or absence claim is based on the stale KB.
 
 The canonical sibling protocol tool was cloned at `1db3dd72f7e91505ea118dcc4483b2552d3a317e`, but its checked-out files are `VLT1`-encrypted and no decryption capability is available in this session. Therefore this protocol follows the committed `experiment.protocol/v1` repository structure and native seed policy; canonical checker execution is recorded as an access blocker, not silently replaced by a claimed validation pass.
+
+## 12. Freeze record
+
+- **Frozen before affected data:** true.
+- **Implementation commit:** `fda12a0d29` (the freeze section itself is appended afterward and changes only this record).
+- **Protocol pre-freeze-record SHA-256:** `f07008415a530cf98c39eb59e00a6eb06e717e6d3a5c8f71db9103424925ce05`.
+- **Seed manifest SHA-256:** `0fc23f222e0c9fe2aa2ebb9b0f711eef9e596cf531b1fd8816d6d496ff98bf01`.
+- **Derived seeds SHA-256:** `f9626d936b73b851cae98121f0f33b04594498dd75324df6a1826b1cdc5020b5`.
+- **Initial command:** `split-graph-e3`, using the committed launch config and E3 implementation from the implementation commit. No experiment outcome exists at this freeze.
