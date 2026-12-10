@@ -105,6 +105,21 @@ receipt [`../../g3_affine_isogeny_points_20261202/data/verify_p47.json`](../../g
      vanishing pattern of J's 36 even thetas must be computed (the study's
      seed-1 configuration had exactly one vanishing; the "hyperelliptic
      codomain" degenerate label was about B).
+
+      **B-side probe (2026-12-10, `theta::thomae_probe::b_side_thomae_count_structure`)**:
+      B's 36 individual theta constants (4a `individual_thetas`) have **0
+      vanishing, 36 distinct theta^4 values, and NO kappa matching** against
+      the 35 Thomae monomials over `es`. So `es` is *not* B's branch data —
+      it is isogeny-input (C's branch points relabelled by sigma_l0) feeding
+      the PRODS *duplication identities*; B = Jac(plane quartic) is not
+      hyperelliptic and its nulls obey no Thomae formula in `es`. The Thomae
+      monomials apply to **J only** (hyperelliptic, via `raw_u_values`).
+      Consequences: (i) the "pin J's nulls from B's via Thomae" shortcut is
+      dead — option (b) needs the full Lubicz-Robert relation (4b.3), not a
+      direct null comparison; (ii) J's own count is open: 36 even
+      characteristics vs 35 monomials (all nonzero) means either two J
+      characteristics share a monomial (theta[c]^4 = theta[c']^4) or the
+      char<->monomial correspondence needs care — fold into 4b.1.
    - **4b.2 theta evaluation at points** (the "edge of the literature" piece):
      theta coordinates of D in J(F_p). Options: (a) characteristic-0 lift
      (Ritzenthaler: evaluate over finite fields by lifting to char 0 and using

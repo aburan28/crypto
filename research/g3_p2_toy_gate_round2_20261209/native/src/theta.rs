@@ -550,3 +550,106 @@ mod label_tests {
         }
     }
 }
+
+#[cfg(test)]
+mod thomae_probe {
+    use super::*;
+    use crate::roots::{es_values, thomae_monos};
+
+    fn eq(t: &Tower, a: &El, b: &El) -> bool {
+        t.is_zero(&t.sub(a, b))
+    }
+
+    /// Structural probe (4b.1, 2026-12-10): does B's individual-theta data
+    /// sit on the Thomae monomials over `es`? The frozen p=47 B has NO
+    /// vanishing even theta (individual_thetas asserts it), yet there are 36
+    /// even characteristics vs 35 monomials (4-subsets containing slot 0;
+    /// A ~ complement give the same monomial). Record the count structure
+    /// (vanishing / distinct) and whether a kappa matching vals[c] =
+    /// kappa * T[A_c] exists on the distinct values.
+    #[test]
+    fn b_side_thomae_count_structure() {
+        let t = Tower::new();
+        let tables = load(&formulas_dir()).expect("tables");
+        let es = es_values(&t, 4);
+        let sq = theta_squares(&t, &tables, &es);
+        let rels = load_riemann(&tables.riemann_raw);
+        let cands = individual_thetas(&t, &sq, &rels);
+        assert!(!cands.is_empty());
+        let th = &cands[0];
+        // theta[c]^4 for each of the 36 even characteristics.
+        let vals: Vec<El> = th
+            .vals
+            .iter()
+            .map(|v| {
+                let v2 = t.mul(v, v);
+                t.mul(&v2, &v2)
+            })
+            .collect();
+        let monos = thomae_monos(&t, &es);
+        assert_eq!(monos.len(), 35);
+        assert_eq!(vals.len(), 36);
+
+        let zeros = vals.iter().filter(|v| t.is_zero(v)).count();
+        // Distinct non-zero values (pairwise; El ordering not assumed).
+        let nz: Vec<usize> = (0..36).filter(|&i| !t.is_zero(&vals[i])).collect();
+        let mut distinct: Vec<usize> = Vec::new();
+        for &i in &nz {
+            if !distinct.iter().any(|&j| eq(&t, &vals[i], &vals[j])) {
+                distinct.push(i);
+            }
+        }
+        println!(
+            "B theta^4: {} vanishing; {} non-vanishing; {} distinct",
+            zeros,
+            nz.len(),
+            distinct.len()
+        );
+
+        // kappa matching on the distinct values vs the 35 monomials.
+        let mut matched = false;
+        if distinct.len() <= 35 {
+            'anchor: for a0 in 0..35 {
+                let kappa = t.mul(&vals[distinct[0]], &t.inv(&monos[a0]));
+                let mut used = [false; 35];
+                let mut ok = true;
+                for &di in &distinct {
+                    let target = t.mul(&vals[di], &t.inv(&kappa));
+                    let mut hit = None;
+                    for a in 0..35 {
+                        if !used[a] && eq(&t, &target, &monos[a]) {
+                            hit = Some(a);
+                            break;
+                        }
+                    }
+                    match hit {
+                        Some(a) => used[a] = true,
+                        None => {
+                            ok = false;
+                            break;
+                        }
+                    }
+                }
+                if ok {
+                    matched = true;
+                    println!("  kappa matching FOUND (anchor mono {a0})");
+                    break 'anchor;
+                }
+            }
+        }
+        if !matched {
+            println!("  kappa matching: NONE on distinct values");
+        }
+        // Structural facts pinned for the frozen p=47 instance:
+        //  - B has no vanishing even theta (individual_thetas relies on this);
+        //  - all 36 theta^4 values are distinct;
+        //  - they do NOT sit on the 35 Thomae monomials over es (no kappa):
+        //    es is isogeny-input data for the PRODS duplication identities,
+        //    not B's own branch points (B = Jac(plane quartic), not
+        //    hyperelliptic). The Thomae monomials apply to J (hyperelliptic),
+        //    via its own branch data (roots.rs raw_u_values), not to B.
+        assert_eq!(zeros, 0, "B unexpectedly has a vanishing even theta");
+        assert_eq!(distinct.len(), 36, "B theta^4 values not all distinct");
+        assert!(!matched, "B theta unexpectedly sits on the es Thomae monomials");
+    }
+}
