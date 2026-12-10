@@ -103,3 +103,7 @@ All numbers [pcc:unverified]; single host; raw in `base_sweep_34bit.json`.
   pushed to re-trigger the gate.
 - `learning` (lessons verify) is red on origin/main from edited lesson
   entries landed by another session; non-required context here.
+
+- Follow-up: the first reword pass missed the lowercase occurrence; the body
+  was patched a second time (`no amortized gain`) and this line pushed to
+  re-trigger the pinned gate.
