@@ -133,3 +133,263 @@ mod tests {
         println!("square-identity checks fired: {checked}");
     }
 }
+
+// ---------------------------------------------------------------------------
+// individual_thetas (fpquartic.py:243): extract the individual theta values
+// from the squares, up to the row sign patterns, filtering by the 315 frozen
+// Riemann relations.
+
+/// A theta characteristic: (a | b) halves, 3-bit vectors over F_2.
+pub type Char = ([usize; 3], [usize; 3]);
+
+/// The 36 even characteristics q(c) = a.b = 0 (mod 2), in the study's order
+/// (a ascending, then b ascending over BITS3 = lex 3-bit vectors).
+pub fn even_chars() -> Vec<Char> {
+    let mut out = Vec::new();
+    for a in 0..8u64 {
+        let av = [(a >> 2) as usize, ((a >> 1) & 1) as usize, (a & 1) as usize];
+        for b in 0..8u64 {
+            let bv = [(b >> 2) as usize, ((b >> 1) & 1) as usize, (b & 1) as usize];
+            let q = (av[0] * bv[0] + av[1] * bv[1] + av[2] * bv[2]) % 2;
+            if q == 0 {
+                out.push((av, bv));
+            }
+        }
+    }
+    out
+}
+
+/// One Riemann relation: m0 + s2*m1 + s3*m2 = 0 with m_i = prod of the
+/// theta values over the 4 characteristics of k_i.
+#[derive(Clone, Debug)]
+pub struct RiemannRel {
+    pub ks: Vec<Vec<Char>>,
+    pub signs: (i64, i64),
+}
+
+/// Typed loader for riemann_rel.json (carried raw by ThetaTables).
+pub fn load_riemann(rels_json: &crate::json::Json) -> Vec<RiemannRel> {
+    let arr = rels_json.as_arr().expect("riemann array");
+    let mut out = Vec::with_capacity(arr.len());
+    for entry in arr {
+        let ev = entry.as_arr().expect("entry");
+        assert_eq!(ev.len(), 2, "entry arity");
+        let ks_json = ev[0].as_arr().expect("ks");
+        let mut ks = Vec::new();
+        for k in ks_json {
+            let mut chars = Vec::new();
+            for c in k.as_arr().expect("k") {
+                let cv = c.as_arr().expect("char");
+                assert_eq!(cv.len(), 2, "char arity");
+                let av = cv[0].nums().expect("a bits");
+                let bv = cv[1].nums().expect("b bits");
+                assert_eq!(av.len(), 3);
+                assert_eq!(bv.len(), 3);
+                chars.push((
+                    [av[0] as usize, av[1] as usize, av[2] as usize],
+                    [bv[0] as usize, bv[1] as usize, bv[2] as usize],
+                ));
+            }
+            ks.push(chars);
+        }
+        let ss = ev[1].nums().expect("signs");
+        assert_eq!(ss.len(), 2, "sign arity");
+        out.push(RiemannRel { ks, signs: (ss[0], ss[1]) });
+    }
+    out
+}
+
+/// One candidate individual-theta vector, indexed by `even_chars()` order.
+#[derive(Clone, Debug)]
+pub struct ThetaVec {
+    pub vals: Vec<El>,
+}
+
+/// Extract candidate theta vectors from the squares: per row `a`, fix the
+/// reference `b0` (first nonzero diagonal square), take its square root, and
+/// divide the row's off-diagonal squares by it; then filter the 128 row sign
+/// patterns (first row fixed +1, mirroring `dict(zip(BITS3, (1,) + bits))`)
+/// by the Riemann relations. Returns all passing candidates in the study's
+/// enumeration order (itertools.product((1,-1), repeat=7) lexicographic).
+pub fn individual_thetas(
+    t: &Tower,
+    sq: &[ThetaSquare],
+    rels: &[RiemannRel],
+) -> Vec<ThetaVec> {
+    use std::collections::HashMap;
+    let chars = even_chars();
+    let n = chars.len();
+    // Key: (a, b1, b2) — three 3-bit vectors, matching the study's P[(a,b1,b2)].
+    let mut pmap: HashMap<([usize; 3], [usize; 3], [usize; 3]), El> = HashMap::new();
+    for s in sq {
+        pmap.insert((s.a, s.b1, s.b2), s.value.clone());
+    }
+    // Rows: a -> sorted list of b with (a,b) even.
+    let mut rows: Vec<Vec<Char>> = (0..8).map(|_| Vec::new()).collect();
+    let mut char_index: HashMap<Char, usize> = HashMap::new();
+    for (i, c) in chars.iter().enumerate() {
+        char_index.insert(*c, i);
+        let a_idx = (c.0[0] * 4 + c.0[1] * 2 + c.0[2]) as usize;
+        rows[a_idx].push(*c);
+    }
+    for r in rows.iter_mut() {
+        r.sort();
+    }
+    // base[(a,b)] per row.
+    let mut base: Vec<El> = vec![t.zero(); n];
+    for r in 0..8 {
+        let bs: Vec<Char> = rows[r].clone();
+        // b0: first b with nonzero diagonal square.
+        let b0 = *bs
+            .iter()
+            .find(|b| {
+                let key = (b.0, b.1, b.1); // (a, b, b)
+                pmap.get(&key).map_or(false, |v| !t.is_zero(v))
+            })
+            .expect("zero_row");
+        let a = b0.0;
+        let d0 = pmap.get(&(a, b0.1, b0.1)).expect("diagonal square");
+        let t0 = t.sqrt(d0).expect("sqrt of diagonal");
+        for b in &bs {
+            let idx = char_index[b];
+            if *b == b0 {
+                base[idx] = t0.clone();
+            } else {
+                let (lo, hi) = if b0.1 <= b.1 { (b0.1, b.1) } else { (b.1, b0.1) };
+                let p = pmap.get(&(a, lo, hi)).expect("off-diagonal square");
+                base[idx] = t.mul(p, &t.inv(&t0));
+            }
+        }
+        // Sanity: row products match the squares.
+        for b1 in &bs {
+            for b2 in &bs {
+                let i1 = char_index[b1];
+                let i2 = char_index[b2];
+                let (lo, hi) = if b1.1 <= b2.1 { (b1.1, b2.1) } else { (b2.1, b1.1) };
+                let p = &pmap[&(b1.0, lo, hi)];
+                assert_eq!(t.mul(&base[i1], &base[i2]), *p, "same-row product mismatch");
+            }
+        }
+    }
+    assert!(base.iter().all(|v| !t.is_zero(v)), "vanishing_even_theta");
+
+    // 128 sign patterns, first row (+1) fixed; enumeration mirrors
+    // itertools.product((1,-1), repeat=7): position i takes value
+    // -1 iff bit (6-i) of the pattern index is 1.
+    let mut cands: Vec<ThetaVec> = Vec::new();
+    for n_pat in 0..127u32 + 1 {
+        let mut signs = [1i64; 8];
+        for i in 0..7 {
+            let bit = (n_pat >> (6 - i)) & 1;
+            signs[i + 1] = if bit == 1 { -1 } else { 1 };
+        }
+        let th: Vec<El> = (0..n)
+            .map(|i| {
+                let c = chars[i];
+                let a_idx = (c.0[0] * 4 + c.0[1] * 2 + c.0[2]) as usize;
+                if signs[a_idx] == 1 {
+                    base[i].clone()
+                } else {
+                    t.neg(&base[i])
+                }
+            })
+            .collect();
+        // Riemann relation filter.
+        let mut ok = true;
+        for rel in rels {
+            let mut m = vec![t.zero(); 3];
+            for (mi, k) in rel.ks.iter().enumerate() {
+                let mut v = t.one();
+                for c in k {
+                    let ci = char_index[c];
+                    v = t.mul(&v, &th[ci]);
+                }
+                m[mi] = v;
+            }
+            let m1 = if rel.signs.0 == 1 { m[1].clone() } else { t.neg(&m[1]) };
+            let m2 = if rel.signs.1 == 1 { m[2].clone() } else { t.neg(&m[2]) };
+            let tot = t.add(&m[0], &t.add(&m1, &m2));
+            if !t.is_zero(&tot) {
+                ok = false;
+                break;
+            }
+        }
+        if ok {
+            cands.push(ThetaVec { vals: th });
+        }
+    }
+    cands
+}
+
+#[cfg(test)]
+mod individual_tests {
+    use super::*;
+    use crate::roots::es_values;
+    use crate::tables::load;
+    use std::sync::OnceLock;
+
+    fn ctx() -> (&'static Tower, &'static ThetaTables, Vec<El>) {
+        static T: OnceLock<(Tower, ThetaTables, Vec<El>)> = OnceLock::new();
+        let (t, tables, es) = T.get_or_init(|| {
+            let t = Tower::new();
+            let tables = load(&formulas_dir()).expect("load tables");
+            let es = es_values(&t, 4);
+            (t, tables, es)
+        });
+        (t, tables, es.clone())
+    }
+
+    #[test]
+    fn even_char_count() {
+        assert_eq!(even_chars().len(), 36);
+    }
+
+    #[test]
+    fn riemann_relations_load() {
+        let (_t, tables, _es) = ctx();
+        let rels = load_riemann(&tables.riemann_raw);
+        assert_eq!(rels.len(), 315);
+        for r in &rels {
+            assert_eq!(r.ks.len(), 3, "relation arity");
+            for k in &r.ks {
+                assert_eq!(k.len(), 4, "product arity");
+            }
+        }
+    }
+
+    #[test]
+    fn individual_thetas_yield_64_candidates() {
+        let (t, tables, es) = ctx();
+        let sq = theta_squares(t, tables, &es);
+        let rels = load_riemann(&tables.riemann_raw);
+        let cands = individual_thetas(t, &sq, &rels);
+        // The study's census diagnostic recorded n_row_sign_patterns_ok = 64
+        // on every row: the relations cut 128 patterns to 64 (global sign
+        // symmetry: each m_i is a product of 4 theta values, so the
+        // relations are invariant under th -> -th).
+        assert_eq!(cands.len(), 64, "got {} candidates", cands.len());
+        // The enumeration fixes the first row's sign at +1, so the 64 passing
+        // patterns are NOT closed under the global flip inside the list; the
+        // flip lives outside it. Verify the underlying invariance instead:
+        // each m_i is a product of 4 theta values, so the global sign flip
+        // leaves every relation unchanged — check it directly on the first
+        // candidate's flip.
+        let chars = even_chars();
+        let neg: Vec<El> = cands[0].vals.iter().map(|v| t.neg(v)).collect();
+        for rel in &rels {
+            let mut m = vec![t.zero(); 3];
+            for (mi, k) in rel.ks.iter().enumerate() {
+                let mut v = t.one();
+                for c in k {
+                    let ci = chars.iter().position(|x| *x == *c).expect("char");
+                    v = t.mul(&v, &neg[ci]);
+                }
+                m[mi] = v;
+            }
+            let m1 = if rel.signs.0 == 1 { m[1].clone() } else { t.neg(&m[1]) };
+            let m2 = if rel.signs.1 == 1 { m[2].clone() } else { t.neg(&m[2]) };
+            let tot = t.add(&m[0], &t.add(&m1, &m2));
+            assert!(t.is_zero(&tot), "global flip broke a relation");
+        }
+    }
+}
