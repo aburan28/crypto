@@ -30,6 +30,7 @@ mod lattice;
 mod poly;
 mod roots;
 mod zeta;
+mod correspondence;
 
 use count::{count_hyperelliptic, count_quartic_fibre};
 use ff::{El3, Field, PrimeField, SmallExt};

@@ -151,7 +151,26 @@ receipt [`../../g3_affine_isogeny_points_20261202/data/verify_p47.json`](../../g
       scratch. Gating question: theta_g works in 2^g = 8 level-2 theta
       coordinates (g=3) while the 4b.1 Thomae route computes the 36 even theta
       constants - reconciling these (derive the 8 level-2 nulls for J, or
-      re-target 4b.1) is the next investigation.
+      re-target 4b.1) is the next investigation. **RESOLVED 2026-12-10**
+      (`native/src/correspondence.rs`, 4 tests, 64/64 suite): isogeny_g is
+      projectively invariant under a common scaling of the nulls (every
+      quantity is a ratio), so detA/kappa cancel and the 8 level-2 nulls are
+      n_c = M_{A_c} = prod of rho over the 12 pairs within A_c and A_c^c - no
+      char-0 lift needed. The characteristic<->4-subset correspondence for the
+      a-axis (theta_g null index c <-> theta[c/2, 0](0), parity always even)
+      is read from the frozen prods table itself: a=0 diagonal identity terms
+      are z8^k M_A^2 (exponents all 2, nnz 12 -> K4 u K4 readback); the
+      term<->beta labels are recovered by a 7! search pruned by
+      base-difference XOR-linearity (D_c = A_c (+) A_0; D_{c1^c2} = D_{c1} ^
+      D_{c2}) + the 28 a!=0 diagonal term multisets (chi(A_(a^beta)) +
+      chi(A_(beta)); overlap 4 <=> |A1 ^ A2| = 2 - the earlier "impossible
+      overlap 4" was a missed cross-term in the pair count). Unique solution;
+      A_((1,1,1),0) = A_((0,0,0),0) = {0,2,4,6} (the 36-vs-35 collision, now
+      pinned); all 8 nulls nonzero over F_{47^28} (the seed-1 vanishing was a
+      numerical-configuration artifact). theta_S vs theta_J: level2_nulls
+      takes an explicit shift knob; series analysis of the S = s_11
+      quasi-periodicity suggests [0,1,0], pending the 4b.3 Smith agreement
+      (T1-T6) as the decider.
    - **Gate runner (increment 5 mechanism)**: the parallel session's Smith
      reference map (SmithIso::image — genuine geometric (2,2,2) on divisor
      classes, validated T1-T8 in smith_isogeny_divisor_map_20261018) is the
