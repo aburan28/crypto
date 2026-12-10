@@ -177,3 +177,12 @@ Sources checked (KB): revision `d47bbc4827ae4884b5df841f6110b2f2`, refreshed `20
 Primary external literature includes Petit–Kosters–Messeng (PKC 2016), Amadori–Pintore–Sala (FFA 2018), the pinned msolve implementation, and standard elliptic-surface height/specialization references. No novelty or absence claim is based on the stale KB.
 
 The canonical sibling protocol tool was cloned at `1db3dd72f7e91505ea118dcc4483b2552d3a317e`, but its checked-out files are `VLT1`-encrypted and no decryption capability is available in this session. Therefore this protocol follows the committed `experiment.protocol/v1` repository structure and native seed policy; canonical checker execution is recorded as an access blocker, not silently replaced by a claimed validation pass.
+
+## 12. Freeze record
+
+- **Frozen before affected data:** true.
+- **Implementation commit:** `fda12a0d29` (the freeze section itself is appended afterward and changes only this record).
+- **Protocol pre-freeze-record SHA-256:** `f07008415a530cf98c39eb59e00a6eb06e717e6d3a5c8f71db9103424925ce05`.
+- **Seed manifest SHA-256:** `0fc23f222e0c9fe2aa2ebb9b0f711eef9e596cf531b1fd8816d6d496ff98bf01`.
+- **Derived seeds SHA-256:** `f9626d936b73b851cae98121f0f33b04594498dd75324df6a1826b1cdc5020b5`.
+- **Initial command:** `split-graph-e3`, using the committed launch config and E3 implementation from the implementation commit. No experiment outcome exists at this freeze.
