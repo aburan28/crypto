@@ -18,6 +18,7 @@
 mod count;
 mod ff;
 mod instance;
+mod model;
 mod json;
 mod tables;
 mod theta;
