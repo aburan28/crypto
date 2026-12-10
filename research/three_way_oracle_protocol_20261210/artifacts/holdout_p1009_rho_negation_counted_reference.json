@@ -1,0 +1,22 @@
+{
+  "arm": "rho_negation_counted_reference",
+  "p": 1009,
+  "phase": "holdout",
+  "r": 1069,
+  "result": {
+    "all_recovered": true,
+    "band_pricing": "charge the table setup at w GAE per entry-step, w in {0, 0.1, 1}, same way on every arm (AGENTS.md §5a)",
+    "iterations": [
+      8,
+      88,
+      103
+    ],
+    "median_iterations": 88,
+    "median_wall_ms": 0.011858,
+    "method": "rho.negation (pollard_rho_brent_seeded, r-adding Brent walk)",
+    "samples": 3,
+    "unpriced_counter": "r-adding table setup: 16 entries, each ~2*ceil(log2 r)+1 group-add equivalents; per-step canonicalisation (x & 15): 1 WordOp per iteration (negligible)"
+  },
+  "schema": "three_way_oracle_cell/v1",
+  "study": "crypto-three-way-oracle-protocol-20261210"
+}

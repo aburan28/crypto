@@ -1,0 +1,93 @@
+{
+  "arm": "arm3_prefetch_secondary",
+  "correctness": {
+    "d_matches_sidecar": false,
+    "failed": "relation collection did not reach full rank",
+    "recovered_d": "",
+    "verified_dg_eq_q": false
+  },
+  "engine": "graph_ic_compact_pf_dlp (compact open-addressing table + block prefetch; best frontier candidate of research/prime_compact_table_20261209)",
+  "engine_seed": "f3d58918a955613e",
+  "fb_size": 64,
+  "fixture_seed": "f3d58918b5497d22",
+  "ledger": {
+    "bitops_per_verified_relation": null,
+    "decomposition": {
+      "compact_sign_recovery": "1 GroupAdd per hit (recomputed witness)",
+      "declined_undercharges": "Montgomery conversions beyond the declared WordOp counts; compact-table linear-probe multiplicity (1.5-2.3 probes/lookup at load ~0.56, compact-table study); owner bookkeeping",
+      "elimination": "sparse-row bound: (indep+dep)*3*(ncols+1) + indep*(ncols+1) + ncols^2/2 FieldMul/FieldAdd + indep FieldInv (Echelon::push/solve)",
+      "lift_x": "3 FieldMul + 2 FieldAdd + 1 FieldSqrt + 2 WordOp (rhs + lift_x, ec_ic_graph.rs)",
+      "pair_entry_doubling": "1 FieldInv + 10 FieldMul + 8 FieldAdd + 1 HashProbe (i==j path)",
+      "pair_entry_nondoubling": "1 FieldInv + 9 FieldMul + 6 FieldAdd + 1 HashProbe (batched flush loop)",
+      "trial": "15 FieldMul (Jacobian mixed addition, source comment) + 1 HashProbe",
+      "verification": "1 GroupAdd per group-checked hit + bounded scalar-mul cost per recovered base log + the final [d]G=Q check"
+    },
+    "independent_rows": 0,
+    "phases_bitops": {
+      "elimination": 2356992,
+      "factor_base": 3286514,
+      "pair_build": 2907477,
+      "relations": 0,
+      "total": 8718815,
+      "verification": 167832
+    },
+    "rank_reached": 0,
+    "total_gae_equivalent": 1501.9491817398794,
+    "unit": "bitop/v1",
+    "verified_relations": 0
+  },
+  "max_trials": 10000000,
+  "p": 503,
+  "phase": "dev",
+  "r": 479,
+  "report": {
+    "a_preset": "a=p-3 (frozen rule); b=56",
+    "b": "56",
+    "block": 1024,
+    "compact_capacity": 4096,
+    "compact_collapsed": 1841,
+    "compact_degenerate": 0,
+    "compact_entries": 239,
+    "compact_table_bytes": 65536,
+    "failed": "relation collection did not reach full rank",
+    "fb_logs_checked": 0,
+    "fb_logs_verified": 0,
+    "fb_scanned_x": 154,
+    "fb_size": 64,
+    "generator_x": "1",
+    "load_permille": 700,
+    "n": "479",
+    "p": "503",
+    "p_bits": 9,
+    "prefetch": true,
+    "prefetch_mode": "Burst",
+    "rank": 0,
+    "recovered_d": "",
+    "stage_ms": {
+      "compact_build": 0.119831,
+      "factor_base": 0.008743,
+      "linear_algebra": 0.0,
+      "relations": 0.0,
+      "total": 1883.76214,
+      "verify": 0.0
+    },
+    "stats": {
+      "dependent_rows": 0,
+      "elimination_ms": 0.0,
+      "hits": 0,
+      "independent_rows": 0,
+      "relation_wall_ms": 0.0,
+      "restarts": 0,
+      "sampling_ms": 0.0,
+      "sign_mismatches": 0,
+      "trials": 0,
+      "trials_per_relation": 0.0
+    },
+    "unknowns": 65,
+    "verified_dg_eq_q": false,
+    "walks": 2
+  },
+  "schema": "three_way_oracle_cell/v1",
+  "study": "crypto-three-way-oracle-protocol-20261210",
+  "walks": 2
+}
