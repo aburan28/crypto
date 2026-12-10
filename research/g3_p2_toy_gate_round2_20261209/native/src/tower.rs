@@ -174,13 +174,24 @@ impl Tower {
         let mut s: Vec<u64> = vec![0u64; DEG]; // s = 0
         while !(r.len() == 1 && self.pf.is_zero(&r[0])) {
             let (q, rem) = self.poly_divrem(&old_r, &r);
-            // old_r = q*r + rem; new triple: (r, rem, s - q*s_old)
-            // Standard Bezout update: s_new = old_s - q * s. Truncating to
-            // DEG coefficients is safe for the final congruence: dropped high
-            // terms only shift s by a multiple of the modulus.
-            let ns: Vec<u64> = (0..DEG)
-                .map(|i| self.pf.sub(&old_s[i], &self.pf.mul(&q.get(i).copied().unwrap_or(0), &s[i])))
-                .collect();
+            // old_r = q*r + rem; new triple: (r, rem, old_s - q*s).
+            // Standard Bezout update at FULL length: deg(q*s) can reach
+            // ~2*DEG mid-loop, so truncating to DEG coefficients breaks the
+            // invariant (this was the bug: inverses of non-constant elements
+            // came back wrong, found via the septic root-finding split).
+            let nlen = old_s.len().max(q.len() + s.len().saturating_sub(1));
+            let mut ns = vec![0u64; nlen];
+            for i in 0..old_s.len() {
+                ns[i] = old_s[i];
+            }
+            for i in 0..q.len() {
+                if q[i] == 0 {
+                    continue;
+                }
+                for j in 0..s.len() {
+                    ns[i + j] = self.pf.sub(&ns[i + j], &self.pf.mul(&q[i], &s[j]));
+                }
+            }
             old_r = r;
             r = rem;
             old_s = s;
@@ -190,7 +201,16 @@ impl Tower {
         let g = old_r[0];
         assert!(!self.pf.is_zero(&g), "gcd not constant");
         let gi = self.pf.inv(&g);
-        (0..DEG).map(|i| self.pf.mul(&old_s[i], &gi)).collect()
+        // old_s * gi reduced mod the (monic, degree-DEG) modulus: old_s can
+        // have degree >= DEG, so the remainder — not the low coefficients —
+        // is the inverse.
+        let prod: Vec<u64> = old_s.iter().map(|c| self.pf.mul(c, &gi)).collect();
+        let (_, rem) = self.poly_divrem(&prod, &self.modulus);
+        let mut out = vec![0u64; DEG];
+        for i in 0..rem.len().min(DEG) {
+            out[i] = rem[i];
+        }
+        out
     }
 
     /// Polynomial division with remainder over F_p (modulus-free).
@@ -635,6 +655,26 @@ mod tests {
         let s1 = t.sqrt(&x4).expect("sqrt1");
         let s2 = t.sqrt(&s1).expect("sqrt2");
         assert_eq!(t.pow(&s2, 4), x4, "fourth root of x^4");
+    }
+
+    #[test]
+    fn inv_roundtrips_nonconstant() {
+        let t = tower();
+        // The variable z = [0,1,0,...]: inv(z)*z must be 1 (the old
+        // truncating Bezout got non-constant inverses wrong).
+        let var: El = {
+            let mut v = vec![0u64; DEG];
+            v[1] = 1;
+            v
+        };
+        let iv = t.inv(&var);
+        assert_eq!(t.mul(&iv, &var), t.one(), "inv(z)*z");
+        let mut a = var.clone();
+        a[0] = 5;
+        a[2] = 9;
+        let ia = t.inv(&a);
+        assert_eq!(t.mul(&ia, &a), t.one(), "inv(a)*a");
+        assert_eq!(t.inv(&t.one()), t.one());
     }
 
     #[test]

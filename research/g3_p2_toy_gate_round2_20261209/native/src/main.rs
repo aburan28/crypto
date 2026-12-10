@@ -26,6 +26,7 @@ mod tower;
 mod kernel;
 mod lattice;
 mod poly;
+mod roots;
 mod zeta;
 
 use count::{count_hyperelliptic, count_quartic_fibre};
