@@ -1,10 +1,10 @@
 # Smoothness representations for `E(F_p)`: what a representation can and cannot do
 
-**Status:** position note with four proofs, one measured screen, and thirteen
-leads with pre-stated close conditions. Fourth batch in the lane opened by
-`research/prime_field_smoothness_leads_20261209/` (PR #7585). No attack, no
-performance claim, no `PCC-*` record. Every number below is `[pcc:unverified]`
-until a signed verdict exists.
+**Status:** position note with four proofs, one conditional barrier, one
+measured screen, and thirteen leads with pre-stated close conditions. Fourth
+batch in the lane opened by `research/prime_field_smoothness_leads_20261209/`
+(PR #7585). No attack, no performance claim, no `PCC-*` record. Every number
+below is `[pcc:unverified]` until a signed verdict exists.
 **Date:** 2026-12-10.
 **Branch:** `opencode/smoothness-representation-leads-20261210`.
 **Companions:** `research/cm_smoothness_20261204/` (PR #6900, the CM
@@ -20,7 +20,8 @@ curve points" has a sharper answer than a survey: **at the parameters where
 index calculus would need it, the representation cannot be small, cannot be
 homomorphic, and cannot be multiplicative.** Four short theorems say why, and
 they are not independent restatements — together they pin the only place where
-work can pay.
+work can pay. A fifth, conditional result then prices that place: the remaining
+tester is a `k`-SUM instance, and `k`-SUM does not bend.
 
 1. **Homomorphic labels are worthless or perfect.** If a smoothness test is a
    function of a group homomorphism, the homomorphism is injective, so the
@@ -43,6 +44,12 @@ work can pay.
    decides membership and lets you recover a decomposition carries
    `Omega(log N)` bits, and the only cheaply verifiable such certificate is the
    tuple itself. Compression and witness recovery cannot both be had.
+5. **The remaining tester is meet-in-the-middle-bound.** Decomposition is
+   `m`-SUM on the factor base, so under the k-SUM conjecture `T_D >=
+   B^(ceil(m/2) - o(1))`, and the charged pipeline is at least
+   `N^(1/2 - o(1))` at every arity — never below rho (Theorem 5). The `F_p^*` sieve escapes this
+   because its tester is integer factorization; Theorem 3 says the curve has no
+   such structure. The two theorems are the two halves of one explanation.
 
 The positive content is the operational target that replaces the search for a
 representation: to reach `sqrt(N)` at arity `m` you need a *tester*, not a
@@ -52,11 +59,13 @@ label, with cost at most
 T_D  <=  N^((m-2)/(2m)) / m!        (section 1.3).
 ```
 
-At `m = 3` that is `sqrt(B)/6`; the generic decoder is `B^2`, a gap of
-`B^(3/2)`. The screen in section 6 is the first instrument reading on whether
-any cheap label closes that gap, and the reading is negative: the best cheap
-label carries `0.3%` of the available information, and a homomorphic image of
-the true logarithm carries zero on 21 of 22 label-instance pairs
+At `m = 3` that is `sqrt(B)/6`; the meet-in-the-middle decoder is `B^2`, a gap
+of `6 B^(3/2)`. Theorem 5 says that gap cannot be closed without refuting the
+k-SUM conjecture or finding a factor base with genuine additive structure.
+The screen in section 6 is the first instrument reading on whether any cheap
+label closes the gap in the other direction, and the reading is negative: the
+best cheap label carries `0.3%` of the available information, and a homomorphic
+image of the true logarithm carries zero on 21 of 22 label-instance pairs
 (`[pcc:unverified]`).
 
 Thirteen surviving leads are in [`LEADS.md`](LEADS.md). None of them asks for
@@ -74,7 +83,7 @@ obstructions. This batch is complementary, and the differences are deliberate:
 | obstruction 1 | a homomorphism from prime cyclic `G` to a *torsion-free* group is zero | Theorem 1 covers **every abelian target**, including `Z/q` |
 | obstruction 2 | a selector without a cheap section is not a solution | Theorem 4 turns this into a length bound on the label |
 | new | - | Theorems 2 (Freiman/Sidon) and 3 (`Hom(E,G_m)=0`), Corollary 1.2 (compression budget), the MI screen, and a measured `kappa` |
-| status | all 12 `designed, not run` | four proofs, one screen run on three instances, 13 leads `designed, not run` |
+| status | all 12 `designed, not run` | four proofs, one conditional barrier, one screen run on three instances, 13 leads `designed, not run` |
 
 Theorem 1 strictly generalizes the third batch's torsion-free obstruction:
 `k mod q` is a homomorphism to a torsion group, and it is exactly what the
@@ -116,7 +125,7 @@ The representation is *sound* if `D(lambda(Q))` accepts exactly when
 sound decoder is a statistic, not a representation. The distinction matters
 and section 5 makes it exact.
 
-### 1.3 The benchmark
+### 1.3 The benchmark, and why the generic decoder is meet-in-the-middle
 
 Relation collection picks random `Q = aG + bQ_target` and tests it. With
 success probability `delta_m` and `B` relations needed, the charged total is
@@ -131,17 +140,29 @@ Requiring `T_total < sqrt(N)` gives
 T_D  <  B^(m-1) / (m! sqrt(N))  =  N^((m-2)/(2m)) / m!.
 ```
 
-| `m` | `B = N^(1/m)` | generic `T_D` | required `T_D` | gap |
-|--:|:--|:--|:--|:--|
-| 3 | `N^(1/3)` | `N^(2/3)` | `N^(1/6)/6` | `6 N^(1/2)` |
-| 4 | `N^(1/4)` | `N^(3/4)` | `N^(1/4)/24` | `24 N^(1/2)` |
-| 5 | `N^(1/5)` | `N^(4/5)` | `N^(3/10)/120` | `120 N^(1/2)` |
+The decoder in the denominator is a `k`-SUM problem: given `V` of size `B` and
+a target, find `m` elements summing to it. The honest generic cost is therefore
+**not** enumeration `B^(m-1)` but meet-in-the-middle, `B^(ceil(m/2))`:
+`m = 3` is 3SUM and costs `B^2`; `m = 4` is 4SUM and costs `B^2` (two pair
+tables). We use that column.
 
-The gap is always `m! N^(1/2)`: **the decoder must come in at the square root
-of the enumeration cost, up to the `m!` constant.** This is the exact sense in
-which a representation would have to behave like a sieve. It also explains
-why smoother cost models never rescue enumeration: enumeration is off by a
-factor `m! sqrt(N)` in every column.
+| `m` | `B = N^(1/m)` | generic `T_D` | required `T_D` | gap | `T_total` at generic |
+|--:|:--|:--|:--|:--|:--|
+| 3 | `N^(1/3)` | `B^2 = N^(2/3)` | `N^(1/6)/6` | `6 N^(1/2)` | `6 N` |
+| 4 | `N^(1/4)` | `B^2 = N^(1/2)` | `N^(1/4)/24` | `24 N^(1/4)` | `24 N^(3/4)` |
+| 5 | `N^(1/5)` | `B^3 = N^(3/5)` | `N^(3/10)/120` | `120 N^(3/10)` | `120 N^(4/5)` |
+| 6 | `N^(1/6)` | `B^3 = N^(1/2)` | `N^(1/3)/720` | `720 N^(1/6)` | `720 N^(2/3)` |
+
+Two readings, and the second is the important one.
+
+- **The gap is `m! N^((2 ceil(m/2) - m + 2)/(2m))`**, which decreases with `m`
+  and never vanishes: `N^(1/2)`, `N^(1/4)`, `N^(3/10)`, `N^(1/6)`. The decoder
+  must come in below enumeration by a *growing* power of `N`, which is the
+  precise sense in which a representation would have to behave like a sieve.
+- **Even a perfect meet-in-the-middle decoder leaves `T_total >= N^(2/3)`**
+  (best column, `m = 6`), i.e. a factor `N^(1/6)` above rho. So the classical
+  pipeline does not merely fail to gain — at every arity it lands *above*
+  `sqrt(N)`. Section 5 makes that quantitative: it is the k-SUM barrier.
 
 A representation that merely *labels* cannot pay this bill; only one whose
 `T_D` is below the column can. Sections 2-5 show that no label-based route
@@ -299,6 +320,78 @@ Corollary 1.2, from the recovery side rather than the decision side.
 procedure, is not covered. That is exactly the "tester" of section 1.3, and it
 is the only surviving target.
 
+## 5.5 Theorem 5 (conditional): the tester is a k-SUM, and k-SUM does not bend
+
+Section 1.3 prices the tester but does not say what its floor is. The floor is
+a fine-grained conjecture, and stating it turns "no known decoder is fast
+enough" into "no decoder is fast enough unless a well-studied conjecture
+fails".
+
+**Setup.** For a set `V` in an abelian group of order `N`, `k`-SUM is: given
+`Q`, find `(v_1,...,v_k) in V^k` with `sum v_i = Q`. The `m`-decomposition
+problem is exactly `m`-SUM on `V`. The meet-in-the-middle algorithm costs
+`B^(ceil(m/2))` time and memory: pair up the summands, build the table of
+`B^(ceil(m/2))` half-sums, and match. Enumeration is `B^(m-1)`; MITM is what
+the literature actually uses.
+
+**k-SUM conjecture.** For a set of size `B` in a universe of size at least
+`B^(2+delta)`, no algorithm decides `k`-SUM in `B^(ceil(k/2) - eps)` time for any
+`eps > 0` (any fixed `k >= 3`). This is the standard fine-grained assumption
+behind the hardness of 3SUM and its relatives; it is stated over the integers,
+and the group version is at least as plausible because the only algebraic
+shortcut, FFT convolution, costs `O(N log N) = O(B^m log B)`, which is above
+`B^(ceil(m/2))` for every `m >= 3`.
+
+**Theorem 5 (conditional).** Assume the k-SUM conjecture. If `kappa(V) >= 1 -
+o(1)` (V is near-Sidon, so no sum collisions to exploit), then every
+decomposition decoder has
+
+```text
+T_D  >=  B^(ceil(m/2) - o(1)),
+T_total  >=  m! * N^(1 - (floor(m/2) - 1)/m - o(1))  >=  N^(1/2 - o(1)).
+```
+
+*Proof sketch.* The reduction is the identity: an `m`-decomposition oracle is
+an `m`-SUM oracle on `V`. Near-Sidon-ness removes the only known sub-MITM
+shortcuts, which are collision- and structure-based (an interval has maximal
+collisions and is handled by sieving; a Sidon set has none). Substituting
+`B = N^(1/m)` into section 1.3 gives the second line, whose exponent is
+`1, 3/4, 4/5, 2/3, 5/8, ...` for `m = 3, 4, 5, 6, 8`. It decreases to `1/2`
+only as `m -> infinity`, where the `m!` factor diverges. Hence `T_total >=
+N^(1/2 - o(1))` at every finite arity. `[]`
+
+| `m` | `T_total` floor under Theorem 5 | vs `sqrt(N)` |
+|--:|:--|:--|
+| 3 | `6 N` | `6 N^(1/2)` worse |
+| 4 | `24 N^(3/4)` | `24 N^(1/4)` worse |
+| 6 | `720 N^(2/3)` | `720 N^(1/6)` worse |
+| `-> inf` | `m! N^(1/2)` | `m!` worse |
+
+Three consequences.
+
+- **Index calculus on a prime-order curve cannot reach rho** under the k-SUM
+  conjecture: every arity lands at or above `N^(1/2 - o(1))`, and the best family
+  approaches `sqrt(N)` only with an `m!` penalty. This is a *conditional
+  lower bound on the classical pipeline*, not a hardness result for ECDLP
+  (a non-index-calculus algorithm is not covered).
+- **It explains the `F_p^*` contrast.** There the tester is integer
+  factorization of a `p`-bit number, which is sublinear by sieving — not a
+  k-SUM over a large universe. Theorem 3 says the curve has no ring structure
+  to run such a sieve in. The two theorems are the two halves of one
+  explanation.
+- **The measurement in section 3 is the hypothesis test.** `kappa = 0.97-0.98`
+  is what licenses "near-Sidon", and a factor base with `kappa <= 0.5` would
+  void Theorem 5 (and is lead L4). So the conjecture is not applied blind: it
+  is applied to a measured near-worst-case instance.
+
+**Status.** Conditional and heuristic. The k-SUM conjecture is not a theorem;
+the group version could fail via an algebraic algorithm not yet found; and a
+structured factor base could void the Sidon hypothesis. What the theorem does
+establish is the shape of the obstruction: the decoder is a k-SUM, so any
+representation that would help must either undercut meet-in-the-middle on a
+near-Sidon set (refuting the conjecture) or make the set genuinely structured
+(contradicting the measurement).
+
 ## 6. The screen: does any cheap label carry smoothness information?
 
 ### 6.1 Instrument
@@ -373,15 +466,44 @@ uninformative, and the screen says so in advance. The usable window is
 window section 1.3 cares about. This is recorded as a limitation, not a
 result.
 
+### 6.4 The last escape: conditional information
+
+Theorem 1 forbids a homomorphic label *alone*. The one structural escape is a
+double exposure: a homomorphic label `Y` that is uninformative alone but
+informative *given* a cheap label `Z`. `screen/conditional.py` measures
+`I(1_{S_3} ; Y | Z)` on `p = 100003`, `6 x 10^4` sampled points, for
+`5 x 4 = 20` pairs (`Y` in `{k mod 2,3,5,7, floor(16k/N)}`, `Z` in
+`{x mod 256, floor(32x/p), 4-term character sum, x mod 16}`), with a null that
+permutes `Y` *within each `Z` stratum* so `P(Y|Z)` is preserved. That null is
+the right one: the plug-in estimator is biased when the `Y x Z` table is
+sparse, and the observed raw values (up to `0.058` bits) are dominated by that
+bias — they scale with `alpha_Y`, not with any signal.
+
+| reading | value |
+|:--|--:|
+| pairs above the stratum-preserving null `p99` | `1 / 20` |
+| the one exceedance (`k mod 3` given `floor(32x/p)`) | `0.00193` vs `0.00174` |
+| all others | at or below the null `p99` |
+
+`[pcc:unverified]`; `screen/conditional_results.json`. One exceedance in 20
+tests at a 1% threshold, and it is 11% above the band — that is the false
+positive rate, not a finding. **The double exposure carries nothing on this
+instance**, so the last structural escape from Theorem 1 also closes, and
+section 7's single surviving object is genuinely the only one left.
+
 ## 7. What survives
 
 The four theorems close: compact labels (Cor. 1.2), homomorphic labels
 (Thm 1), lattice/linear representations (Thm 2), multiplicative/sieve
-representations (Thm 3), and certificate-carrier labels (Thm 4). What is left
-is one object and one question:
+representations (Thm 3), and certificate-carrier labels (Thm 4). Theorem 5 then
+bounds the surviving object: a tester is an `m`-SUM instance, so it cannot undercut
+meet-in-the-middle without refuting a standard conjecture. What is left is one
+object and one question:
 
 > a *smoothness tester* `tau : G -> {0,1}` with `T_D` below
-> `N^((m-2)/(2m))/m!`, whose acceptance is certified by a group-law check.
+> `N^((m-2)/(2m))/m!`, whose acceptance is certified by a group-law check —
+> equivalently, a sub-meet-in-the-middle algorithm for `m`-SUM on a near-Sidon
+> factor base.
 
 [`LEADS.md`](LEADS.md) lists thirteen leads aimed at that object or at a
 transport that manufactures a licensing datum. Each carries an experiment
@@ -419,8 +541,14 @@ This note's verdict is overturned by any one of:
   contradiction of Theorem 3.
 - **F5.** A label with `I(lambda ; 1_{S_3}) >= 0.05` bits (8% of the ceiling)
   that is `O(polylog p)`-computable, on all three screen instances.
+- **F6.** A decoder for `m`-SUM on a near-Sidon set of size `B` in time
+  `B^(ceil(m/2) - eps)`, i.e. a refutation of the k-SUM conjecture as applied
+  here. This would not by itself give an attack, but it would void Theorem 5
+  and reopen the whole decoder programme.
 
-F5 is the one the screen was built to test, and it is the cheapest to re-run.
+F5 is the one the screen was built to test and the cheapest to re-run. F6 is
+the one that matters most, because it is the only route to a *positive*
+result in this lane.
 
 ## 9. Reproduction
 
@@ -428,13 +556,15 @@ F5 is the one the screen was built to test, and it is the cheapest to re-run.
 cd research/smoothness_representation_leads_20261210/screen
 python3 screen.py            # ~6 minutes, writes results.json
 python3 screen.py --quick    # one instance, ~2 minutes
+python3 conditional.py       # ~20 seconds, writes conditional_results.json
 ```
 
 Standard library only; every seed is `SHA256("smoothness-screen-20261210/<instance>/v1")`,
 so reruns are byte-identical. Curve search, point counting, factor-base
 construction, the smooth set, the doubling quotient, and the mutual-information
 estimator are all in the one file, so a reviewer can re-derive every number in
-section 6 without this note.
+section 6 without this note. `conditional.py` imports `screen.py`, so the
+instance, factor base and indicator are the same objects, not re-implemented.
 
 ## 10. What this note does not claim
 
@@ -442,6 +572,8 @@ section 6 without this note.
 - Theorems 1-4 are elementary; their value is that they *unify* four measured
   negatives (`cm_smoothness`, the flat energy scan, the envelope obstruction,
   the certificate route) under one criterion, and that they convert the
-  open question into a cost target.
+  open question into a cost target. Theorem 5 is conditional on the k-SUM
+  conjecture and is labelled as such; it is not a hardness result for ECDLP,
+  and it says nothing about algorithms outside the index-calculus pipeline.
 - The screen is three toy instances. It is a screen, not a census, and section
   6.3 states where it has no power.

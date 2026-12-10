@@ -66,6 +66,17 @@ obstructed. That count was reproduced on 2026-12-10.
 - `research/smoothness_fp_20261205/NOTE.md` (section criterion): the definition
   of smoothness as a smooth set plus a cheap section, which this note keeps.
 
+## Fine-grained assumptions (cited from memory, unverified)
+
+Theorem 5 uses the `k`-SUM conjecture (no `B^(ceil(k/2) - eps)` algorithm for
+`k`-SUM on a set of size `B` in a universe of size `>= B^(2+delta)`). The
+fine-grained hardness programme around 3SUM and `k`-SUM is where this
+assumption lives; no specific paper was re-checked in this session, so the
+citation is left as the named conjecture rather than a reference. The only
+algebraic shortcut that could void it here is FFT convolution over `Z/N`,
+which costs `O(N log N) = O(B^m log B)` — above `B^(ceil(m/2))` for every
+`m >= 3`, so it is not a counterexample.
+
 ## What was not checked
 
 - No exhaustive literature search was run. Theorems 1-4 are elementary and are

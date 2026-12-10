@@ -25,15 +25,21 @@ at `m = 3, 4, 5`, and how far is it from the benchmark?
 **Advances.** `LEAD-ICE-charged-toy-ic-exponent-vs-rho`,
 `LEAD-ICE-decomposition-probability-audit`.
 **Experiment.** For `m = 3` at `B = p^(1/3)` and `m = 4` at `B = p^(1/4)`,
-run four decoders on the same targets: (a) enumerate `B^(m-1)`, (b) pair table
-plus hash lookup, (c) Groebner/F4 on the Semaev system, (d) CDCL+XOR. Charge
-every group addition and every memory cell; two seeds per size. Record
-`T_D / T_benchmark` per decoder.
+run five decoders on the same targets: (a) enumerate `B^(m-1)`, (b) pair table
+plus hash lookup (meet-in-the-middle), (c) Groebner/F4 on the Semaev system,
+(d) CDCL+XOR, (e) the algebraic shortcut that could void Theorem 5 — FFT
+convolution over `Z/N` and the known structured-3SUM algorithms (small
+universe, few distinct differences). Charge every group addition and every
+memory cell; two seeds per size. Record `T_D / T_benchmark` and the fitted
+exponent per decoder.
 **Close condition.** Every decoder is `>= 10x` the benchmark at every size and
-`T_D` grows at least as `B^(m-1)/polylog` across sizes. Then no known decoder
-reaches the target and the lead retires in favour of L7/L8.
-**Advance condition.** Some decoder is within `10x` at two sizes; that decoder
-becomes the incumbent for all later leads.
+the fitted `T_D` exponent is at least `ceil(m/2)/m - 0.05` across sizes, i.e.
+no decoder undercuts meet-in-the-middle. Then no known decoder reaches the target,
+Theorem 5's hypothesis is consistent with measurement, and the lead retires in
+favour of L7/L8.
+**Advance condition.** Some decoder's exponent is below `ceil(m/2)/m - 0.1` at
+two sizes; that decoder becomes the incumbent for all later leads and F6 is in
+play.
 
 ## L2. Conditional information of a double exposure
 
@@ -49,6 +55,12 @@ estimator with the same Miller-Madow correction.
 instance.
 **Advance condition.** Conditional MI `>= 0.01` bits on all three instances;
 then design a joint decoder and price it.
+**First reading (2026-12-10, `p = 100003`).** `1/20` pairs above the
+stratum-preserving null `p99`, and that one pair is 11% above the band at 20
+tests, i.e. the false-positive rate. Raw plug-in values up to `0.058` bits are
+estimator bias (they scale with the hom label's alphabet, not with signal).
+Negative, `[pcc:unverified]`; `screen/conditional_results.json`. The second
+instance is still needed before the close condition is formally met.
 
 ## L3. Measured compression budget
 
