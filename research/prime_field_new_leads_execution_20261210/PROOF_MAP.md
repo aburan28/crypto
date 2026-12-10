@@ -68,3 +68,9 @@ PASS                      2 thm   0 trusted  research/prime_field_new_leads_exec
 
 This is a producer-side build and axiom receipt, not independent verification or
 a PCC standing. `[pcc:unverified]`
+
+The native identity certificate `IDC1h4b91c5b1498252e0` covers the substituted
+second coefficient equation with 32 issued points and 16 independent replay
+points. It points to the Lean source above. The first issuer attempt rejected an
+expression that omitted the original `2*r^3*xR` term; that failed certificate
+was not retained. The corrected certificate is `identity-certificate.json`.

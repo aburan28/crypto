@@ -1543,6 +1543,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Blocked / questions for the owner
 
+- Five-lane prime-field execution (PR #7653, T-135): STATUS: BLOCKED — `scripts/checkpoint.sh gate` exits 1 because this runtime has no AWS profile `ecc-challenges-new`, no `CHECKPOINT_UPLOAD_TOKEN`, and no `~/.config/checkpoint/upload-token`. The commit-bound GitHub workflow has not been dispatched because the failed local gate prohibits launch. Native controls, static musl builds, five lane configs and the scoped Lean gate are complete; restore checkpoint transport before E3/GAG/transport/PKM/S59 submission. Original experiment requirements remain open. `[pcc:unverified]`
+
 - Fixed E40 m8 filter saturation audit (tracking-only PR #6772; analytic result PR #6783 merged): `scripts/checkpoint.sh push` and `gate` exited 1 before any formal producer call because this runtime has no AWS profile `ecc-challenges-new` or checkpoint upload token. Native protocol, producer, independent verifier and local scratch custody are on main; the mathematical M61 model correction is reviewable. Restore checkpoint transport before the frozen 70-subset replay and mutation refusal. `[pcc:unverified]`
 
 - PDP-gate 1 (PR #6719): resume checkpoint and benchmark record not pushed to S3 (`scripts/checkpoint.sh push`: no AWS profile `ecc-challenges-new`, no `CHECKPOINT_UPLOAD_TOKEN` in this session); the resume note is `research/pdp_implicit_base_cold_20261203/RESUME.md`. No benchmark or leaderboard row until a replay certificate, validator report and matched rho exist.
