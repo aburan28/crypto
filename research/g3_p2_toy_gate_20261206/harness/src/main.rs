@@ -19,7 +19,8 @@
 // quartic_ladder}.rs on 2026-12-09: SmithIso uses smith_prop24::SplitMix64
 // (smith_isogeny.rs:48) and quartic_ladder::{QIcParams, QArm}.
 use crypto_lib::cryptanalysis::smith_isogeny::SmithIso;
-use crypto_lib::cryptanalysis::smith_prop24::SplitMix64;
+use crypto_lib::cryptanalysis::smith_prop24::{SplitMix64, EXAMPLE1_F, EXAMPLE1_ND, EXAMPLE1_P};
+use crypto_lib::cryptanalysis::smith_trigonal::Trigonal;
 use crypto_lib::cryptanalysis::quartic_ladder::{QArm, QIcParams};
 use serde_json::json;
 
@@ -41,10 +42,39 @@ fn find_smith_curve(p: u64) -> Option<(Vec<u64>, SmithIso)> {
 }
 
 fn main() {
-    let p: u64 = std::env::args().nth(1).and_then(|s| s.parse().ok()).unwrap_or(11);
-    let Some((f, si)) = find_smith_curve(p) else {
-        println!("{}", json!({"rec":"error","msg":"no Smith-positive deg-7 curve found","p":p}));
-        return;
+    // Two modes: numeric `<p>` (random Smith-positive deg-7 curve, unchanged) and
+    // `example1` (the crate's canonical Smith Example 1 over F_37, built via the
+    // public API). The random search does not reproduce Example 1, and the toy 2LP
+    // quartic solver can exhaust on other small-field curves, so T6 end-to-end
+    // recovery is demonstrated on the curve the library's own test
+    // `smith_isogeny::tests::ex1_planted_dlp_all_solvers` certifies recovers under
+    // `QArm::Full`. Nothing under src/ is edited.
+    let arg1 = std::env::args().nth(1).unwrap_or_else(|| "11".into());
+    let (p, f, si) = if arg1 == "example1" {
+        let (n1, n0, d1, d0) = EXAMPLE1_ND;
+        let tr = match Trigonal::new(&EXAMPLE1_F, EXAMPLE1_P, n1, n0, d1, d0) {
+            Ok(t) => t,
+            Err(e) => {
+                println!("{}", json!({"rec":"error","msg":e,"p":EXAMPLE1_P}));
+                return;
+            }
+        };
+        match SmithIso::from_trigonal_map(tr) {
+            Ok(si) => (EXAMPLE1_P, EXAMPLE1_F.to_vec(), si),
+            Err(e) => {
+                println!("{}", json!({"rec":"error","msg":e,"p":EXAMPLE1_P}));
+                return;
+            }
+        }
+    } else {
+        let p: u64 = arg1.parse().unwrap_or(11);
+        match find_smith_curve(p) {
+            Some((f, si)) => (p, f, si),
+            None => {
+                println!("{}", json!({"rec":"error","msg":"no Smith-positive deg-7 curve found","p":p}));
+                return;
+            }
+        }
     };
     println!("{}", json!({"rec":"curve","p":p,"f":f,"order_JH":si.order.to_string(),
         "usable_points":si.pts.len()}));

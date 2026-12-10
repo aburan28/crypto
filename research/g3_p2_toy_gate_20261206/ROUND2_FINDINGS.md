@@ -114,3 +114,28 @@ or speed claim, and stays `[pcc:unverified]` until the run lands.
 - Open: (a) build+run the battery on a disk-capable session (round 3); (b) the
   affine-type P2 (theta `(2,2,2)` evaluation) — the owning lane's actual Open
   frontier — remains unbuilt. `[pcc:unverified]`
+
+### Round 3 — native run (2026-12-09)
+
+The battery was built and run in a fresh disk-capable container (~50 GB free, so
+the §3 disk blocker does not apply). Full output, commands, toolchain and the
+arm-by-arm reading are in `RESULTS/` (`RESULTS/README.md` plus one JSONL per
+run). In brief:
+
+- The harness **compiled with no errors** against the real `SmithIso` API — the
+  round-2.5 build-readiness held, no further compile fix was needed.
+- The gate's **separation holds at every field tried** (`p ∈ {11, 13, 37}` and
+  the canonical Example 1): FAKE-F is rejected at T1 (no `Pic(X)` class) and
+  FAKE-F'' is rejected on cost, while the genuine Smith `Ψ` passes T1–T5.
+- The **full GENUINE pass including T6** (end-to-end recovery, re-checked on
+  `J_H`) is observed on Smith **Example 1** (`F_37`, `#J_H = 55666 = 2·13·2141`):
+  planted `k = 1940` in the prime subgroup `r = 2141` was recovered. On the
+  random numeric curves T6 did not recover — `p=11` fails the base-field
+  admission condition (`11 | #J_H`) and `p=13/37` hit toy 2LP solver exhaustion;
+  both are instance limitations, not gate behaviour.
+
+This round added an additive `example1` mode to the harness (the numeric `<p>`
+mode is unchanged) so the recovering canonical instance can be exercised
+directly. Still a toy correctness check, kept local, no benchmark/speed claim;
+`[pcc:unverified]`. The affine-type P2 (theta evaluation) in (b) above remains
+unbuilt.
