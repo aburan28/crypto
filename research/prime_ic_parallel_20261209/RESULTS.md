@@ -69,3 +69,24 @@ optimum.
 
 All numbers [pcc:unverified]; single host; paired same-host runs; no pcc ids;
 no benchrec record.
+
+## Iteration 26 addendum — confirmation runs (frozen panel, growing-n, projection)
+
+- **Frozen A-panel (20 targets, seeds 730001..730020, 48x32, w=4, 31-bit,
+  paired old/new, this host):** cold gain median **3.90x** (3.54-4.30);
+  ratio median 7.16 -> 1.84; d matches 20/20; all verified
+  (`frozen_panel_batchinv_31bit.json`).
+- **A/B-host single-target projection (build-gain basis):** the build is
+  82.5% of the published A cold (37.3 of 45.2 ms); applying the measured
+  build gain (4.3x at w=4) gives cold ~16.6 ms vs rho ~53.8 ms — ratio
+  **~0.31** (the earlier ~0.22 figure over-transferred the gain: this host's
+  cold is 96.8% build, the A/B host's 82.5%). Confirmation requires the A/B
+  host.
+- **Growing-n single-target (this host, new builder):** 96x32 ratio 5.6-11.7,
+  128x32 13-26 (build 75-100 / 183-193 ms; `scaling_batchinv_31bit.json`).
+  A/B-host projection: 96x32 ~1.1 (parity), 128x32 ~1.8 (loss) — the win
+  holds at A and near-parity at 2x size; the N^2 build wall bounds the
+  single-target win; a sub-quadratic build is the next lever.
+
+All numbers [pcc:unverified]; single host; paired same-host runs; no pcc ids;
+no benchrec record.
