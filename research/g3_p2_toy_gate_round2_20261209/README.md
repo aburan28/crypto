@@ -140,6 +140,18 @@ receipt [`../../g3_affine_isogeny_points_20261202/data/verify_p47.json`](../../g
    - **4b.4 theta -> effective degree-3 divisor on X**: the inverse
      Riemann/Aronhold model map (the study's chain, run backwards on the
      theta coordinates of Phi(D)).
+    - **theta_g reuse option (2026-12-10)**: isogeny_algos (repo-root crate)
+      already ships (2,...,2)-isogeny machinery in level-2 theta coordinates
+      (`theta_g.rs`: isogeny_g / isogeny_g_masks take the domain's 2^g level-2
+      theta nulls + g+1 order-8 points T''_j, 2T''_j = e_j/4 + K2; chain_g for
+      products E_1 x ... x E_g; even_zero_count for the vanishing pattern),
+      `padic.rs` (PadicField - the char-0 normalization lift the native
+      F_{p^28} crate lacks), `theta.rs`. For g=3 the 4b.3 (2,2,2)-isogeny is a
+      (2,...,2)-isogeny, so 4b could reuse isogeny_g instead of building M from
+      scratch. Gating question: theta_g works in 2^g = 8 level-2 theta
+      coordinates (g=3) while the 4b.1 Thomae route computes the 36 even theta
+      constants - reconciling these (derive the 8 level-2 nulls for J, or
+      re-target 4b.1) is the next investigation.
    - **Gate runner (increment 5 mechanism)**: the parallel session's Smith
      reference map (SmithIso::image — genuine geometric (2,2,2) on divisor
      classes, validated T1-T8 in smith_isogeny_divisor_map_20261018) is the
