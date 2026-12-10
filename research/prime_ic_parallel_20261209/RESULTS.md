@@ -268,3 +268,40 @@ access.
 
 All numbers [pcc:unverified]; single host; 2 seeds per cell; no pcc ids; no
 benchrec record.
+
+## Iteration 31 addendum — the stride lever is dead (negative result)
+
+Hypothesis: the collector stride is coupled to the rank target
+(need_cols = N/stride + 1 anchors + walk + alpha columns), so a larger stride
+shrinks the rank target and the hits/trials needed — predicting stride 64 at
+40-bit gives ~23M trials (ratio ~0.85) and stride 128 ~12M (~0.47), extending
+the single-target win past 40 bit.
+
+Test (stride override added to the generator as arg 10; `need` was already
+overridable as arg 8; d extracted at `solved[need-1]`, == `solved[A]` when
+need == A+1): at 40-bit, N=1536, seed 742001 —
+
+- stride 32 (control, need 49): d=231684994585 verified, trials 46.9M,
+  hits 104, rank 49, ratio 1.34 (rho 363 ms this session).
+- stride 64 (need 25): **d=680164064093 WRONG (verified=false)**, rank 25
+  (full), trials 42.2M, hits 77. The true d does not come out of the solve
+  at the walk-column position.
+- stride 128 (need 13): not reached (stride 64 already wrong).
+
+Two independent failures: (1) **correctness** — the stride-64 relation system
+does not recover d at the walk-column position (either the position rule is
+stride-dependent or the coarser anchor system under-determines d); (2) **gain**
+— trials fell only 46.9M -> 42.2M (1.11x), not the predicted 2x: coarser
+anchors degrade hit independence (rank/hits 49/104 = 0.47 -> 25/77 = 0.32),
+offsetting the smaller rank target. Even with a correct d, stride 64 gives
+cold ~437 ms / rho 363 ms ~ ratio 1.2 > 1 — the win does not extend.
+
+**Conclusion: the stride lever is dead.** The anchor compression at stride B
+is not a free knob: shrinking it breaks d-recovery and the independence loss
+eats the rank-target saving. The win-extension levers that remain: the
+D-table family (the k-SUM round's registered alternative oracle) or build /
+per-trial cost reduction; both are bigger projects (iteration 32+). The
+generator's stride-override patches were reverted (the committed runner is
+unchanged); the negative result is recorded here.
+
+All numbers [pcc:unverified]; single host; no pcc ids; no benchrec record.
