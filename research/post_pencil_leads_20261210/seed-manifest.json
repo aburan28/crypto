@@ -1,0 +1,15 @@
+{
+  "schema": "crypto.post-pencil-leads.seed-manifest/v1",
+  "study": "post-pencil-leads-20261210",
+  "master_seed_hex": "38b7967b0f92608ab7f41019e1d49fe0550dd7c66e48ac781f683f11b5dce87c",
+  "master_seed_derivation": "SHA256(UTF8('pencil-post-contact/20261210/v1'))",
+  "prng": "Native SplitMix64; each case uses its explicit decimal seed directly and names every logical stream before outcomes.",
+  "cases": [
+    {"case_id": "smoke-p127", "p": 127, "seed": 20261220, "split": "smoke", "streams": ["curve", "factor-base", "targets", "pencil", "contact-null"]},
+    {"case_id": "development-p8191", "p": 8191, "seed": 20261221, "split": "development", "streams": ["curve", "factor-base", "targets", "pencil", "contact-null"]},
+    {"case_id": "development-p131071", "p": 131071, "seed": 20261222, "split": "development", "streams": ["curve", "factor-base", "targets", "pencil", "contact-null"]},
+    {"case_id": "development-p524287", "p": 524287, "seed": 20261223, "split": "development", "streams": ["curve", "factor-base", "targets", "pencil", "contact-null"]},
+    {"case_id": "holdout-p2147483647", "p": 2147483647, "seed": 20261224, "split": "holdout", "streams": ["curve", "factor-base", "targets", "pencil", "contact-null"]}
+  ],
+  "notes": "All instances are public synthetic short-Weierstrass fixtures. Smoke results do not count toward positive closure. The three development sizes and fresh holdout are required for that gate. No target scalar or private key is used by a coordinate-only evaluator."
+}
