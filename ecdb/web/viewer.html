@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
 <title>ECDB viewer</title>
 <style>
 /* Layout: one column, a sticky token bar, then catalogue counts, curve search, curve detail and graph. */
@@ -80,6 +81,19 @@ pre { max-height: 360px; overflow: auto; background: var(--bg); border: 1px soli
   </section>
 
   <section class="card">
+    <h2>Datasets and training</h2>
+    <p class="note">Saved model-dataset recipes from <span class="mono">/v1/datasets</span>, with row counts from <span class="mono">POST /v1/sql</span> and the materialized matrix <span class="mono">ec.ml_train</span>. Export downloads the recipe's read-only selection (CSV or JSONL) in this tab.</p>
+    <div id="mlSummary" class="counts"><div class="empty">Connect to load the training summary.</div></div>
+    <div class="tbl" style="margin-top:12px">
+      <table>
+        <thead><tr><th>Recipe</th><th>Scope</th><th>Features</th><th>Rows</th><th>Split</th><th>Status</th><th>Export</th></tr></thead>
+        <tbody id="datasets"><tr><td colspan="7" class="empty">Connect to list the recipes.</td></tr></tbody>
+      </table>
+    </div>
+    <p id="mlStatus" class="status" style="margin-top:8px"></p>
+  </section>
+
+  <section class="card">
     <h2>Curves</h2>
     <p class="note">Search by name, ICV1 slug, EC1 alias or OID. Click a curve to open its document and isogeny graph.</p>
     <div class="row">
@@ -154,6 +168,7 @@ pre { max-height: 360px; overflow: auto; background: var(--bg); border: 1px soli
       setStatus('Connected. Schema version ' + show(meta.schema_version) + '.');
       drawCounts(meta.counts || {});
       loadFamilies();
+      loadDatasets();
       await search(0);
     } catch (e) { setStatus(e.message, true); }
   }
@@ -181,6 +196,132 @@ pre { max-height: 360px; overflow: auto; background: var(--bg); border: 1px soli
       const j = await r.json(); const sel = $('family');
       (j.rows || []).forEach(([f, n]) => { if (![...sel.options].some((o) => o.value === f)) sel.add(new Option(`${f} (${fmt(Number(n))})`, f)); });
     } catch (e) {}
+  }
+
+  // Recipe-level SQL. The curve recipe's live view has correlated subqueries
+  // that exceed the API statement timeout, so its count and export read the
+  // materialized matrix the recipe produces; every other recipe runs its own
+  // selection query. This is the same data the recipe selects, materialized.
+  const DATASET_COUNT_SQL = {
+    'curve-structure-ic-outcomes': 'SELECT count(*) FROM ec.ml_curve_labeled',
+  };
+  const DATASET_EXPORT_SQL = {
+    'curve-structure-ic-outcomes': 'SELECT * FROM ec.ml_train ORDER BY curve_id',
+  };
+  let datasetDefs = [];
+
+  async function sqlRows(sql, limit) {
+    const r = await fetch('/v1/sql', { method: 'POST', headers: { authorization: 'Bearer ' + state.token, 'content-type': 'application/json' },
+      body: JSON.stringify({ sql, limit: limit || 100 }) });
+    if (r.status === 401 || r.status === 403) throw new Error('The token was refused. Check that it is the read token.');
+    if (!r.ok) {
+      let m = r.status + ' ' + r.statusText;
+      try { const j = await r.json(); m = j.error || j.detail || j.message || m; } catch (e) {}
+      throw new Error(m);
+    }
+    return r.json();
+  }
+
+  const stripSemi = (s) => String(s || '').trim().replace(/;+$/, '');
+  function tdNode(text, cls) { const el = document.createElement('td'); if (cls) el.className = cls; el.textContent = show(text); el.title = show(text); return el; }
+  function rowMsgCols(m, n) { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = n; td.className = 'empty'; td.textContent = m; tr.appendChild(td); return tr; }
+  function mkBtn(label, fn) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.style.marginRight = '4px'; b.addEventListener('click', fn); return b; }
+  function splitLabel(p) {
+    if (!p) return '—';
+    if (p.kind === 'group_hash') return 'group hash · ' + ((p.groups || []).join(', ') || '—');
+    return p.kind || '—';
+  }
+
+  async function loadDatasets() {
+    const tbody = $('datasets');
+    try {
+      const list = await api('/v1/datasets?limit=100');
+      const items = list.items || [];
+      datasetDefs = await Promise.all(items.map((it) => api('/v1/datasets/' + encodeURIComponent(it.name)).catch(() => it)));
+      tbody.replaceChildren();
+      if (!datasetDefs.length) { tbody.appendChild(rowMsgCols('No dataset recipes are saved.', 7)); return; }
+      datasetDefs.forEach((d) => {
+        const tr = document.createElement('tr');
+        tr.appendChild(tdNode(d.name, 'mono'));
+        tr.appendChild(tdNode(d.subject_scope));
+        tr.appendChild(tdNode(d.feature_count ?? (d.features ? d.features.length : '—')));
+        const rowsTd = tdNode('…'); tr.appendChild(rowsTd);
+        tr.appendChild(tdNode(splitLabel(d.split_policy)));
+        tr.appendChild(tdNode(d.status || '—'));
+        const exp = document.createElement('td');
+        exp.append(mkBtn('CSV', () => exportDataset(d, 'csv')), mkBtn('JSONL', () => exportDataset(d, 'jsonl')));
+        tr.appendChild(exp);
+        tbody.appendChild(tr);
+        recipeRowCount(d).then((n) => { rowsTd.textContent = n === null ? '—' : fmt(n); })
+          .catch((e) => { rowsTd.textContent = '—'; rowsTd.title = e.message; });
+      });
+    } catch (e) { tbody.replaceChildren(rowMsgCols(e.message, 7)); }
+    loadTrainingSummary();
+  }
+
+  async function recipeRowCount(d) {
+    const sql = DATASET_COUNT_SQL[d.name] || `SELECT count(*) FROM (${stripSemi(d.selection_query)}) AS q`;
+    const res = await sqlRows(sql, 1);
+    const v = res.rows && res.rows[0] ? res.rows[0][0] : null;
+    return v === null ? null : Number(v);
+  }
+
+  async function loadTrainingSummary() {
+    const box = $('mlSummary');
+    try {
+      const [s, c] = await Promise.all([
+        sqlRows('SELECT count(*) AS rows, count(best_s_solved) AS labeled, count(DISTINCT isogeny_class_id) AS classes, count(DISTINCT family) AS families, min(field_bits) AS min_bits, max(field_bits) AS max_bits FROM ec.ml_train', 1),
+        sqlRows("SELECT count(*) FROM information_schema.columns WHERE table_schema = 'ec' AND table_name = 'ml_train'", 1),
+      ]);
+      const r = s.rows[0]; const m = Object.fromEntries(s.columns.map((k, i) => [k, r[i]]));
+      box.replaceChildren();
+      const tile = (k, v) => { const el = document.createElement('div'); el.className = 'count';
+        const a = document.createElement('div'); a.className = 'k'; a.textContent = k;
+        const b = document.createElement('div'); b.className = 'v'; b.textContent = v === null ? '—' : fmt(Number(v));
+        el.append(a, b); box.appendChild(el); };
+      tile('training rows', m.rows);
+      tile('labeled targets', m.labeled);
+      tile('columns', c.rows[0][0]);
+      tile('isogeny classes', m.classes);
+      tile('families', m.families);
+      const bits = document.createElement('div'); bits.className = 'count';
+      const bk = document.createElement('div'); bk.className = 'k'; bk.textContent = 'field bits';
+      const bv = document.createElement('div'); bv.className = 'v'; bv.textContent = `${show(m.min_bits)}–${show(m.max_bits)}`;
+      bits.append(bk, bv); box.appendChild(bits);
+    } catch (e) { box.replaceChildren(rowMsgCols(e.message, 1)); }
+  }
+
+  function csvCell(v) {
+    if (v === null || v === undefined) return '';
+    let s = typeof v === 'object' ? JSON.stringify(v) : String(v);
+    if (/[",\n\r]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+  function toCsv(columns, rows) {
+    const lines = [columns.map(csvCell).join(',')];
+    rows.forEach((r) => lines.push(r.map(csvCell).join(',')));
+    return lines.join('\n') + '\n';
+  }
+  function toJsonl(columns, rows) {
+    return rows.map((r) => JSON.stringify(Object.fromEntries(columns.map((c, i) => [c, r[i]])))).join('\n') + '\n';
+  }
+  function download(filename, text, mime) {
+    const url = URL.createObjectURL(new Blob([text], { type: mime }));
+    const a = document.createElement('a'); a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function exportDataset(d, kind) {
+    const st = $('mlStatus'); st.className = 'status'; st.textContent = `Exporting ${d.name}…`;
+    try {
+      const sql = DATASET_EXPORT_SQL[d.name] || stripSemi(d.selection_query);
+      const res = await sqlRows(sql, 5000);
+      const ext = kind === 'csv' ? 'csv' : 'jsonl';
+      download(`${d.name}-v${d.version}.${ext}`, kind === 'csv' ? toCsv(res.columns, res.rows) : toJsonl(res.columns, res.rows),
+        kind === 'csv' ? 'text/csv' : 'application/x-ndjson');
+      st.textContent = `Exported ${fmt(res.row_count)} rows from ${d.name}${res.truncated ? ' (truncated at the API row cap)' : ''}.`;
+    } catch (e) { st.className = 'status err'; st.textContent = e.message; }
   }
 
   async function search(offset) {
