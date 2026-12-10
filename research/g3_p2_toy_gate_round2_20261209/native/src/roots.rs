@@ -461,5 +461,24 @@ mod thomae_tests {
         // the degenerate one.)
         let zeros = monos.iter().filter(|v| t.is_zero(v)).count();
         assert_eq!(zeros, 0, "{zeros} vanishing Thomae monomials");
+        // Distinctness (feeds the 4b.1 count question: 36 even characteristics
+        // vs 35 monomials). The 35 monomials are products over distinct 12-pair
+        // sets; for the frozen instance they should be pairwise distinct, so the
+        // 36-vs-35 gap means two J characteristics must share a monomial
+        // (theta[c]^4 = theta[c']^4) once the normalization is pinned.
+        let mut distinct = 0;
+        for i in 0..monos.len() {
+            let mut is_new = true;
+            for j in 0..i {
+                if t.is_zero(&t.sub(&monos[i], &monos[j])) {
+                    is_new = false;
+                    break;
+                }
+            }
+            if is_new {
+                distinct += 1;
+            }
+        }
+        assert_eq!(distinct, 35, "Thomae monomials not all distinct");
     }
 }

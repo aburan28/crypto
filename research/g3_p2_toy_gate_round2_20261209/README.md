@@ -119,7 +119,11 @@ receipt [`../../g3_affine_isogeny_points_20261202/data/verify_p47.json`](../../g
       direct null comparison; (ii) J's own count is open: 36 even
       characteristics vs 35 monomials (all nonzero) means either two J
       characteristics share a monomial (theta[c]^4 = theta[c']^4) or the
-      char<->monomial correspondence needs care — fold into 4b.1.
+      char<->monomial correspondence needs care — fold into 4b.1. The
+      distinctness check (`roots::thomae_tests`, extended 2026-12-10) confirms
+      the 35 monomials are pairwise distinct, so the collision reading (two J
+      characteristics sharing one monomial) is the consistent one; pinning it
+      needs J's theta constants (the normalization/correspondence step).
    - **4b.2 theta evaluation at points** (the "edge of the literature" piece):
      theta coordinates of D in J(F_p). Options: (a) characteristic-0 lift
      (Ritzenthaler: evaluate over finite fields by lifting to char 0 and using
