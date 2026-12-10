@@ -1,0 +1,33 @@
+{
+  "ci_green_at_merge": true,
+  "created": "2026-12-10T05:17:04.326816Z",
+  "ended": "2026-12-10T01:49:15Z",
+  "evidence": [
+    "research/ksum_oracle_round_20261209/ (protocol, manifest, 42 artifact cells, SUMMARY); merge commit 1a68d1dc88; incidents: (1) pcc-gate failed on a stale PR body - automation silently reverted the edited body and gh pr edit fails on this repo's Projects-classic deprecation; re-applied via gh api PATCH, fixed without a human. (2) merge conflicts on docs/ACTIVE.md + docs/session-logs/2026-12-09.md - asked @copilot (issuecomment 7571098004), no response, self-resolved as additive union (74c3104db8). (3) merge-set workflows did not fire on the new heads (runner startup_failure window) - dispatched pcc-gate/validation-gate/artifacts via workflow_dispatch, all green."
+  ],
+  "incidents": [
+    {
+      "kind": "stale-pr-body-pcc-gate",
+      "recovery": "SELF"
+    },
+    {
+      "kind": "shared-journal-merge-conflict",
+      "recovery": "SELF"
+    },
+    {
+      "kind": "workflow-startup-failure-manual-dispatch",
+      "recovery": "SELF"
+    }
+  ],
+  "kind": "episode",
+  "merged": true,
+  "pr": 7579,
+  "result": "success",
+  "schema": "crypto.autonomy/v1",
+  "session": "ses_da8d6de4dffeYCbqpWmleOxwho",
+  "started": "2026-12-09T20:46:34Z",
+  "task": "k-SUM D-table oracle round: protocol v1 + amendment v2, 42 cells at 24-44 bit, 44-bit frontier rung, six-size exponent fit 0.5692 vs 4/7",
+  "task_class": "research",
+  "tokens": null,
+  "usd": null
+}
