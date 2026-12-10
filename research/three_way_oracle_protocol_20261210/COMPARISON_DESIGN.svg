@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="880" viewBox="0 0 1240 880" font-family="DejaVu Sans, sans-serif">
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L9,3 L0,6 Z" fill="#334155"/>
+    </marker>
+    <marker id="arrowRed" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L9,3 L0,6 Z" fill="#b91c1c"/>
+    </marker>
+    <marker id="arrowGray" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L9,3 L0,6 Z" fill="#94a3b8"/>
+    </marker>
+  </defs>
+
+  <rect width="1240" height="880" fill="#f8fafc"/>
+  <text x="620" y="34" text-anchor="middle" font-size="21" font-weight="bold" fill="#0f172a">Three-way oracle comparison — design of the first charged head-to-head</text>
+  <text x="620" y="56" text-anchor="middle" font-size="12" fill="#475569">study crypto-three-way-oracle-protocol-20261210 · protocol v1 + v1.1 amendment · all numbers [pcc:unverified]</text>
+
+  <!-- Frozen fixture set -->
+  <rect x="330" y="76" width="580" height="96" rx="8" fill="#e0f2fe" stroke="#0369a1" stroke-width="1.6"/>
+  <text x="620" y="98" text-anchor="middle" font-size="14" font-weight="bold" fill="#0c4a6e">Frozen shared fixture set (before any outcome)</text>
+  <text x="620" y="118" text-anchor="middle" font-size="11.5" fill="#0c4a6e">p ∈ {503, 1009, 1511} development · p = 1777 held-out size · hygiene: Δ≢0, j∉{0,1728}, t≢0 (mod p), #E = r prime, MOV ord_r(p) &gt; 200</text>
+  <text x="620" y="136" text-anchor="middle" font-size="11.5" fill="#0c4a6e">targets Q = [d]G from frozen seed manifest · master seed = SHA-256(study string) · d in evaluator custody only</text>
+  <text x="620" y="154" text-anchor="middle" font-size="11.5" fill="#0c4a6e">one-target cold interval · paired A/B streams declared · holdout targets + size independent</text>
+
+  <!-- group split annotation -->
+  <line x1="620" y1="172" x2="620" y2="196" stroke="#334155" stroke-width="1.4" marker-end="url(#arrow)"/>
+
+  <!-- Arm 1 -->
+  <rect x="40" y="200" width="360" height="188" rx="8" fill="#fef9c3" stroke="#a16207" stroke-width="1.6" stroke-dasharray="7 4"/>
+  <text x="220" y="222" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#713f12">Arm 1 — structural smoothness</text>
+  <text x="220" y="240" text-anchor="middle" font-size="11" fill="#713f12">two-puncture UFD Miller-unit valuation Φ_G : U → Z/rZ</text>
+  <text x="220" y="258" text-anchor="middle" font-size="11" fill="#713f12">input: (curve, factor base, target) → relations, misses, cost</text>
+  <text x="220" y="276" text-anchor="middle" font-size="11" fill="#713f12">first runnable probe: Φ_G smoothness census on the two</text>
+  <text x="220" y="292" text-anchor="middle" font-size="11" fill="#713f12">norm-verified fixtures (F113 exhaustive; 28-bit ECDB sampled)</text>
+  <text x="220" y="312" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#b91c1c">STATUS: designed-not-run</text>
+  <text x="220" y="330" text-anchor="middle" font-size="10.5" fill="#713f12">blocker: valuation + smoothness test unimplemented;</text>
+  <text x="220" y="345" text-anchor="middle" font-size="10.5" fill="#713f12">base Miller machinery verified at runs/elliptic_unit_native_norm_20261209</text>
+  <text x="220" y="366" text-anchor="middle" font-size="10.5" fill="#713f12">kill: structured smooth fraction &lt; 2× random baseline at either fixture</text>
+  <text x="220" y="381" text-anchor="middle" font-size="10.5" fill="#713f12">group: E(F_p) at the pinned-primitive level (no oracle yet)</text>
+
+  <!-- Arm 2 -->
+  <rect x="440" y="200" width="360" height="188" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="1.6"/>
+  <text x="620" y="222" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#14532d">Arm 2 — descent / elliptic quotient</text>
+  <text x="620" y="240" text-anchor="middle" font-size="11" fill="#14532d">weak-class cover relation generator (Joux–Vitse/GHS genus-3 cover)</text>
+  <text x="620" y="258" text-anchor="middle" font-size="11" fill="#14532d">input: (spec(p, seed), factor base F, target) → relations, misses, cost</text>
+  <text x="620" y="276" text-anchor="middle" font-size="11" fill="#14532d">group: E(F_{p⁶}) via Jac_H(F_{p²}), ℓ ≈ p⁶/4 &lt; 2^63 · 6-point decompositions</text>
+  <text x="620" y="294" text-anchor="middle" font-size="11" fill="#14532d">ran: 7 cells (6 dev paired with frozen ledger seeds + 1 holdout)</text>
+  <text x="620" y="312" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#15803d">STATUS: ran · jv_bitops per-phase counters · all relations verified</text>
+  <text x="620" y="332" text-anchor="middle" font-size="10.5" fill="#14532d">S/rho = 0.0033–0.577 (pooled ρ_S = 1.3609) — beats rho on its group</text>
+  <text x="620" y="349" text-anchor="middle" font-size="10.5" fill="#14532d">4/6 dev cells reproduce ledger exactly; 2 differ by code evolution (11-26/27)</text>
+  <text x="620" y="366" text-anchor="middle" font-size="10.5" fill="#14532d">absent instantiations: 2-isogeny square-class filter (not built);</text>
+  <text x="620" y="381" text-anchor="middle" font-size="10.5" fill="#14532d">Richelot walk (toy-scale negative, #7619)</text>
+
+  <!-- Arm 3 -->
+  <rect x="840" y="200" width="360" height="188" rx="8" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.6"/>
+  <text x="1020" y="222" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#7f1d1d">Arm 3 — generic k-SUM / table (incumbent)</text>
+  <text x="1020" y="240" text-anchor="middle" font-size="11" fill="#7f1d1d">ec_ic_graph pair graphs, B = 64 small-x base, walks = 2</text>
+  <text x="1020" y="258" text-anchor="middle" font-size="11" fill="#7f1d1d">input: (E/F_p, V, Q) → relations, misses, cost, recovered d</text>
+  <text x="1020" y="276" text-anchor="middle" font-size="11" fill="#7f1d1d">group: E(F_p), r ≈ p · 3-point (walk + pair) decompositions</text>
+  <text x="1020" y="294" text-anchor="middle" font-size="11" fill="#7f1d1d">ran: p = 1511 dev + holdout, p = 1777 holdout (d recovered, [d]G = Q ✓)</text>
+  <text x="1020" y="312" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#b91c1c">STATUS: ran · blocked at p = 503/1009 (witness span 45/61 vs need 65)</text>
+  <text x="1020" y="332" text-anchor="middle" font-size="10.5" fill="#7f1d1d">S ≈ 1,163–1,256 vs rho.negation S ≈ 1.5 → ~800× rho at toy scale (expected:</text>
+  <text x="1020" y="347" text-anchor="middle" font-size="10.5" fill="#7f1d1d">prime-field IC crossover far above these sizes; 44-bit frontier is the record)</text>
+  <text x="1020" y="364" text-anchor="middle" font-size="10.5" fill="#7f1d1d">prefetch secondary ~4% below incumbent (labelled; hash remains frontier)</text>
+  <text x="1020" y="381" text-anchor="middle" font-size="10.5" fill="#7f1d1d">B = r^(1/5) pinned-goal regime: not runnable with the 2-sum engine (follow-up)</text>
+
+  <!-- arrows to ledger -->
+  <line x1="220" y1="388" x2="480" y2="470" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#arrowGray)"/>
+  <line x1="620" y1="388" x2="620" y2="470" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <line x1="1020" y1="388" x2="760" y2="470" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <!-- Shared cost ledger -->
+  <rect x="330" y="474" width="580" height="120" rx="8" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.6"/>
+  <text x="620" y="496" text-anchor="middle" font-size="14" font-weight="bold" fill="#4c1d95">Shared cost ledger — one unit on every arm</text>
+  <text x="620" y="516" text-anchor="middle" font-size="11.5" fill="#4c1d95">bitop/v1 (docs/units/BITOPS.md, bitops.rs) reported beside GAE equivalents · §5a band w ∈ {0, 0.1, 1} GAE on every unpriced counter</text>
+  <text x="620" y="534" text-anchor="middle" font-size="11.5" fill="#4c1d95">cold: every phase, setup, misses and refusals charged · one-target cold interval · wall = practicality note only (§6)</text>
+  <text x="620" y="552" text-anchor="middle" font-size="11.5" fill="#4c1d95">arm 2: jv_bitops emit sidecars (exact) · arm 3: frozen decomposition ledger (declared bounds/slack) · rho: unpriced r-adding table priced at w</text>
+  <text x="620" y="572" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#4c1d95">primary metric: charged cost per verified relation · A/A: counted outputs replay bitwise (verified both arms)</text>
+  <text x="620" y="588" text-anchor="middle" font-size="10.5" fill="#6d28d9">ledger template fields emitted per cell; a cell that cannot emit its counters is unrankable, never dropped (§5a)</text>
+
+  <!-- rho references -->
+  <line x1="620" y1="594" x2="620" y2="636" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="330" y="640" width="580" height="86" rx="8" fill="#ffedd5" stroke="#c2410c" stroke-width="1.6"/>
+  <text x="620" y="662" text-anchor="middle" font-size="14" font-weight="bold" fill="#7c2d12">Matched rho reference — per curve, per group (§12)</text>
+  <text x="620" y="682" text-anchor="middle" font-size="11.5" fill="#7c2d12">E(F_p): rho.negation counted reference (3 seeded Brent samples, median; [d]G = Q checked) · rho.prime_fast wall reference (RhoConfig::tuned, 1 thread)</text>
+  <text x="620" y="700" text-anchor="middle" font-size="11.5" fill="#7c2d12">cover group: pooled ledger DP-rho reference ρ_S = 1.3609 ± 0.07 (72 walks to ℓ = 2^45.8; DP table does not fit above — quality level stated)</text>
+  <text x="620" y="718" text-anchor="middle" font-size="11.5" fill="#7c2d12">no multi-target batches, no cross-target tables, no batch throughput (one-target rule)</text>
+
+  <!-- group boundary + verdict -->
+  <rect x="40" y="752" width="1160" height="104" rx="8" fill="#f1f5f9" stroke="#334155" stroke-width="1.4"/>
+  <text x="620" y="774" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#0f172a">The group boundary — what the first round can and cannot say</text>
+  <text x="620" y="794" text-anchor="middle" font-size="11.5" fill="#334155">arms attack different groups from the same prime: E(F_p) (r ≈ p) vs E(F_{p⁶}) (ℓ ≈ p⁶/4). The head-to-head is well-defined only per group:</text>
+  <text x="620" y="812" text-anchor="middle" font-size="11.5" fill="#334155">arm 2 is 190–290× below rho on its group; arm 3 is ~800× above rho on its group. Cross-group relation-cost ranking (arm 3 ≈ 25,000× below arm 2</text>
+  <text x="620" y="830" text-anchor="middle" font-size="11.5" fill="#334155">at p = 1511/1777) is dominated by problem difficulty (6-point vs 3-point decomposition, 2^61 vs 2^11 group) — reported with the caveat standing.</text>
+  <text x="620" y="848" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#b91c1c">§7 target (≥ 2 of 3 dev sizes resolvable): NOT met — round records "no resolvable ordering across the full development matrix at toy scale"; next step = scaling follow-up</text>
+</svg>

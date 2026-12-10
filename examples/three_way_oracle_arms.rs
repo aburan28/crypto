@@ -104,7 +104,7 @@ fn arm3_ledger(w: &Widths, report: &Value, compact: bool) -> Value {
     let indep = report["stats"]["independent_rows"].as_u64().unwrap();
     let rank = report["rank"].as_u64().unwrap();
     let unknowns = report["unknowns"].as_u64().unwrap() as u64;
-    let verified = report["fb_logs_verified"].as_u64().unwrap();
+    let fb_logs_verified = report["fb_logs_verified"].as_u64().unwrap();
     let r = report["n"].as_str().unwrap().parse::<u64>().unwrap();
     let log2r = (64 - r.leading_zeros()) as u64;
 
@@ -139,18 +139,15 @@ fn arm3_ledger(w: &Widths, report: &Value, compact: bool) -> Value {
     }
     let rel_bits = price(w, &rel_counts);
 
-    // elimination: structural bound (PROTOCOL.md §5): per independent row,
-    // reduction against every existing row at ~1 nonzero pivot coefficient:
-    // sum_k (ncols + 1 - k) for k < rank, then normalization
-    // (ncols+1 mul + 1 inv) per row, then back-substitution ncols^2/2.
+    // elimination: structural bound from the sparse-row structure of the
+    // engine's Echelon::push (PROTOCOL.md §5): a hit row has nonzero entries
+    // in at most 3 columns ({i, j, d}), so it reduces only against the <= 3
+    // basis rows whose pivot sits in those columns, each at <= (ncols+1)
+    // mul+sub; every pushed row (independent + dependent) pays one
+    // normalization at most; solve is back-substitution ncols^2/2.
     let n = unknowns;
-    let elim_mul = {
-        let mut s = 0u64;
-        for k in 0..rank {
-            s += n.saturating_sub(k).saturating_add(1);
-        }
-        s * indep + indep * (n + 1) + (n * n) / 2
-    };
+    let pushed = indep + report["stats"]["dependent_rows"].as_u64().unwrap();
+    let elim_mul = pushed * 3 * (n + 1) + indep * (n + 1) + (n * n) / 2;
     let elim_counts = [
         (Prim::FieldMul, elim_mul),
         (Prim::FieldAdd, elim_mul),
@@ -158,16 +155,23 @@ fn arm3_ledger(w: &Widths, report: &Value, compact: bool) -> Value {
     ];
     let elim_bits = price(w, &elim_counts);
 
-    // verification: re-add per checked hit + final [d]G = Q (~2 log2 r)
+    // verification: the group self-check re-adds every hit (one addition);
+    // the post-solve pass checks each recovered base log with one scalar
+    // multiplication (~log2(r) doublings + additions, bounded); the final
+    // [d]G = Q check is one more scalar multiplication.
+    let smul = 2 * log2r; // bounded scalar-mul cost, declared approximation
     let verify_counts = [
-        (Prim::GroupAdd, verified * VERIFY_ADD_PER_HIT + 2 * log2r),
-        (Prim::GroupDouble, 2 * log2r),
+        (Prim::GroupAdd, hits * VERIFY_ADD_PER_HIT + fb_logs_verified * smul + smul),
+        (Prim::GroupDouble, fb_logs_verified * smul / 2 + smul / 2),
     ];
     let verify_bits = price(w, &verify_counts);
 
     let total = fb_bits + build_bits + rel_bits + elim_bits + verify_bits;
     let gae = w.gates(Prim::GroupAdd).expect("group_add priced");
     let total_gae = (total as f64) / (gae as f64);
+    // Verified relations = group-checked hits (sign mismatches are not
+    // verified); the independent-row count is reported beside it.
+    let verified = hits.saturating_sub(report["stats"]["sign_mismatches"].as_u64().unwrap());
     let per_rel = if verified > 0 {
         (total as f64) / (verified as f64)
     } else {
@@ -185,14 +189,16 @@ fn arm3_ledger(w: &Widths, report: &Value, compact: bool) -> Value {
         },
         "total_gae_equivalent": total_gae,
         "verified_relations": verified,
+        "independent_rows": indep,
+        "rank_reached": rank,
         "bitops_per_verified_relation": per_rel,
         "decomposition": {
             "lift_x": "3 FieldMul + 2 FieldAdd + 1 FieldSqrt + 2 WordOp (rhs + lift_x, ec_ic_graph.rs)",
             "pair_entry_nondoubling": "1 FieldInv + 9 FieldMul + 6 FieldAdd + 1 HashProbe (batched flush loop)",
             "pair_entry_doubling": "1 FieldInv + 10 FieldMul + 8 FieldAdd + 1 HashProbe (i==j path)",
             "trial": "15 FieldMul (Jacobian mixed addition, source comment) + 1 HashProbe",
-            "elimination": "structural bound: indep * sum_{k<rank}(ncols+1-k) + indep*(ncols+1) + ncols^2/2 FieldMul/FieldAdd + indep FieldInv",
-            "verification": "GroupAdd per checked hit + 2*log2(r) GroupAdd/GroupDouble for [d]G=Q",
+            "elimination": "sparse-row bound: (indep+dep)*3*(ncols+1) + indep*(ncols+1) + ncols^2/2 FieldMul/FieldAdd + indep FieldInv (Echelon::push/solve)",
+            "verification": "1 GroupAdd per group-checked hit + bounded scalar-mul cost per recovered base log + the final [d]G=Q check",
             "compact_sign_recovery": "1 GroupAdd per hit (recomputed witness)",
             "declined_undercharges": "Montgomery conversions beyond the declared WordOp counts; compact-table linear-probe multiplicity (1.5-2.3 probes/lookup at load ~0.56, compact-table study); owner bookkeeping",
         },
@@ -402,12 +408,65 @@ fn run_arm3_cells(
     cells
 }
 
+/// Witness-span diagnostic: the maximum rank arm 3 can reach at this
+/// fixture is 1 + rank of the keep-last witness vectors {e_i + e_j} over
+/// GF(r) (the d column adds at most one dimension).  If that is below
+/// unknowns = B + 1, the engine can never reach full rank at this B —
+/// the cell fails by construction, not by trial budget.  Reconstructs
+/// the pair graph in the engine's insertion order (i ascending, doubling
+/// before pairs, keep-last) with the engine's own arithmetic.
+fn witness_span_diag(fx: &Value, fb_size: usize) -> Value {
+    let p = fx["p"].as_u64().unwrap();
+    let a = fx["curve"]["a"].as_u64().unwrap();
+    let b = fx["curve"]["b"].as_u64().unwrap();
+    let r = fx["order_r"].as_u64().unwrap();
+    let curve = Curve64::new(p, a, b, r);
+    let fp = Fp::new(p);
+    let fb = crypto_lib::cryptanalysis::ec_ic_graph::build_factor_base(&curve, fb_size);
+    // keep-last pair table in the engine's insertion order
+    let mut table: std::collections::HashMap<u64, (usize, usize)> = std::collections::HashMap::new();
+    for i in 0..fb.points.len() {
+        // doubling (i, i)
+        if let Some(s) = curve.add(fb.points[i], fb.points[i]) {
+            table.insert(fp.from_mont(s.x), (i, i));
+        }
+        for j in (i + 1)..fb.points.len() {
+            if let Some(s) = curve.add(fb.points[i], fb.points[j]) {
+                table.insert(fp.from_mont(s.x), (i, j));
+            }
+        }
+    }
+    // rank of {e_i + e_j} over GF(r) via the engine's Echelon arithmetic
+    let fexp = Fp::new(r);
+    let mut basis = crypto_lib::cryptanalysis::ec_ic_graph::Echelon::new(fb_size);
+    for (_x, (i, j)) in table.iter() {
+        let mut row = vec![0u64; fb_size + 1];
+        row[*i] = fexp.to_mont(1);
+        if i != j {
+            row[*j] = fexp.to_mont(1);
+        }
+        basis.push(&fexp, &row);
+    }
+    json!({
+        "p": p,
+        "r": r,
+        "fb_size": fb_size,
+        "factor_base_points": fb.points.len(),
+        "distinct_witness_keys": table.len(),
+        "witness_span_rank": basis.rank(),
+        "max_reachable_rank": basis.rank() + 1,
+        "need_cols": fb_size + 1,
+        "admissible": basis.rank() + 1 >= fb_size + 1,
+    })
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut phase = String::new();
     let mut out = PathBuf::from("research/three_way_oracle_protocol_20261210/artifacts");
     let mut fixtures_path =
         PathBuf::from("research/three_way_oracle_protocol_20261210/fixtures.json");
+    let mut fb_size_override: Option<usize> = None;
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
@@ -423,11 +482,18 @@ fn main() {
                 i += 1;
                 fixtures_path = PathBuf::from(&args[i]);
             }
+            "--fb-size" => {
+                i += 1;
+                fb_size_override = Some(args[i].parse().expect("--fb-size"));
+            }
             other => panic!("unknown argument {other}"),
         }
         i += 1;
     }
-    assert!(phase == "dev" || phase == "holdout", "--phase dev|holdout required");
+    assert!(
+        phase == "dev" || phase == "holdout" || phase == "diag",
+        "--phase dev|holdout|diag required"
+    );
 
     let doc: Value =
         serde_json::from_str(&std::fs::read_to_string(&fixtures_path).expect("read fixtures"))
@@ -435,6 +501,40 @@ fn main() {
     assert_eq!(doc["study"].as_str().unwrap(), STUDY);
     assert_eq!(doc["protocol_version"].as_str().unwrap(), PROTOCOL_VERSION);
     assert_eq!(doc["frozen_before_outcomes"].as_bool().unwrap(), true);
+
+    if phase == "diag" {
+        let fb_size = fb_size_override.unwrap_or(doc["arm3_config"]["fb_size"].as_u64().unwrap() as usize);
+        let diags: Vec<Value> = doc["fixtures"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|f| witness_span_diag(f, fb_size))
+            .collect();
+        let out_doc = json!({
+            "schema": "three_way_oracle_diag/v1",
+            "study": STUDY,
+            "phase": "diag",
+            "fb_size": fb_size,
+            "diagnostics": diags,
+        });
+        let text = serde_json::to_string_pretty(&out_doc).unwrap();
+        let dp = match fb_size_override {
+            Some(b) => out.join(format!("diag_witness_span_B{b}.json")),
+            None => out.join("diag_witness_span.json"),
+        };
+        std::fs::create_dir_all(&out).expect("create artifacts dir");
+        std::fs::write(&dp, text.clone() + "\n").expect("write diag");
+        println!("diag {} sha256 {}", dp.display(), sha256_hex(text.as_bytes()));
+        for d in &diags {
+            println!(
+                "p={} r={} fb={} keys={} span={}/{} max_rank={} need={} admissible={}",
+                d["p"], d["r"], d["factor_base_points"], d["distinct_witness_keys"],
+                d["witness_span_rank"], d["fb_size"], d["max_reachable_rank"], d["need_cols"],
+                d["admissible"],
+            );
+        }
+        return;
+    }
 
     let fixtures = doc["fixtures"].as_array().unwrap();
     let arm3_cfg = &doc["arm3_config"];
@@ -466,15 +566,24 @@ fn main() {
         },
         "cells": cells.iter().map(|c| {
             let arm = c["arm"].as_str().unwrap();
-            json!({
+            let mut row = json!({
                 "arm": arm,
                 "p": c["p"],
                 "file": format!("{phase}_p{}_{arm}.json", c["p"].as_u64().unwrap()),
-                "correctness": c["correctness"],
-                "ledger_total_bitops": c["ledger"]["phases_bitops"]["total"],
-                "ledger_total_gae": c["ledger"]["total_gae_equivalent"],
-                "bitops_per_verified_relation": c["ledger"]["bitops_per_verified_relation"],
-            })
+            });
+            if let Some(corr) = c.get("correctness") {
+                row["correctness"] = corr.clone();
+            }
+            if let Some(l) = c.get("ledger") {
+                row["ledger_total_bitops"] = l["phases_bitops"]["total"].clone();
+                row["ledger_total_gae"] = l["total_gae_equivalent"].clone();
+                row["bitops_per_verified_relation"] = l["bitops_per_verified_relation"].clone();
+                row["verified_relations"] = l["verified_relations"].clone();
+            }
+            if let Some(r) = c.get("result") {
+                row["result"] = r.clone();
+            }
+            row
         }).collect::<Vec<_>>(),
     });
     let sp = out.join(format!("{phase}_summary.json"));

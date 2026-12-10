@@ -199,17 +199,17 @@ every miss/refusal counted.
   group; its cost per relation is comparable to arm 3's only as oracle
   efficiency (§1), never as an end-to-end DLP cost on `E(F_p)`.
 
-### Arm 3 — generic k-SUM / table (incumbent; runs today)
+### Arm 3 — generic k-SUM / table (incumbent; runs today at p = 1511, structurally blocked at p = 503/1009)
 
 - **Instantiation chosen:** the incumbent hash pair graph,
   `graph_ic_dlp_walks` (`src/cryptanalysis/ec_ic_graph.rs`), walks = 2
   (the incumbent default), factor base = the engine's small-canonical-x
-  rule, `B = 64` frozen at every size (admissible: `B < (p−1)/2` for
-  all frozen primes; the pair table is 2,080 entries). The prefetch
-  compact arm (`graph_ic_compact_pf_dlp`, best frontier candidate of
-  `research/prime_compact_table_20261209/`) runs as a **secondary
-  development cell** at the same seeds, labelled; it never replaces the
-  incumbent row.
+  rule, `B = 64` frozen at every size (admissible as a base:
+  `B < (p−1)/2` for all frozen primes; the pair table is 2,080 entries).
+  The prefetch compact arm (`graph_ic_compact_pf_dlp`, best frontier
+  candidate of `research/prime_compact_table_20261209/`) runs as a
+  **secondary development cell** at the same seeds, labelled; it never
+  replaces the incumbent row.
 - **Interface:** input `(E/F_p, V (B = 64 small-x points), Q)`; output
   = relation count (independent/dependent rows), misses (trials without
   a hit; sign mismatches), counted cost (frozen decomposition ledger,
@@ -217,9 +217,10 @@ every miss/refusal counted.
 - **Frozen config:** `B = 64`, `max_trials = 10^7`, `restart_every =
   2^14`, walks = 2, engine seed = fixture seed XOR 0x1c1c1c1c (paired
   stream across cells at one fixture, declared).
-- **Status: runs today.** The pinned-goal regime `B = r^(1/5)` (B ∈
-  {3, 4, 4, 4} at these primes) is **not runnable meaningfully** with
-  the 2-sum engine: the pair table has ≤ 10 entries and the m = 5
+- **Status: runs today at p = 1511; structurally blocked at p = 503 and
+  p = 1009 (v1.1 amendment, §10).** The pinned-goal regime `B = r^(1/5)`
+  (B ∈ {3, 4, 4, 4} at these primes) is **not runnable meaningfully**
+  with the 2-sum engine: the pair table has ≤ 10 entries and the m = 5
   covering structure of the pinned goal needs the 5-sum instrument of
   the k-SUM round (`research/ksum-oracle-round-20261209/` lineage), a
   separate engine. Recorded as the scaling follow-up; the toy cells
@@ -273,15 +274,27 @@ exposed by the engine, so a structural bound is charged and declared):**
 | factor base | `fb_scanned_x` lifts | 3 FieldMul + 2 FieldAdd + 1 FieldSqrt + 2 WordOp per lift (`rhs` + `lift_x`) |
 | pair build | entries (B doubling + rest non-doubling) | doubling: 1 Inv + 10 Mul + 8 Add + 1 HashProbe; non-doubling: 1 Inv + 9 Mul + 6 Add + 1 HashProbe (batched flush loop) |
 | relations | `trials` | 15 FieldMul (Jacobian mixed addition, source comment "~15 modular products") + 1 HashProbe per trial; prefetch arm + 1 GroupAdd per hit (sign recomputation) |
-| elimination | `independent_rows`, `rank`, `unknowns` | bound: indep·Σ_{k<rank}(ncols+1−k) + indep·(ncols+1) + ncols²/2 (Mul+Add) + indep Inv (`Echelon::push`/`solve`) |
-| verification | `fb_logs_verified` | 1 GroupAdd per checked hit + 2·⌈log₂ r⌉ GroupAdd/GroupDouble for `[d]G = Q` |
+| elimination | `independent_rows`, `dependent_rows`, `unknowns` | sparse-row bound: (indep+dep)·3·(ncols+1) + indep·(ncols+1) + ncols²/2 (Mul+Add) + indep Inv — a hit row has ≤ 3 nonzero columns ({i, j, d}), so it reduces only against ≤ 3 basis rows (`Echelon::push`/`solve`) |
+| verification | `hits`, `sign_mismatches`, `fb_logs_verified` | 1 GroupAdd per group-checked hit (the collect loop's re-add) + bounded scalar-mul cost per recovered base log + the final `[d]G = Q` check |
+
+**Verified relations** = group-checked hits (`hits − sign_mismatches`):
+each hit is one decomposition of the residual, re-added in the group
+before it is used, exactly as arm 2 verifies every relation. The
+independent-row count (the linear-algebra subset) and the reached rank
+are reported beside it.
 
 Declared undercharges (listed, counted nowhere): Montgomery conversions
 beyond the declared WordOps; the compact table's linear-probe
 multiplicity (1.5–2.3 probes/lookup at load ≈ 0.56, compact-table
-study); owner bookkeeping. The elimination bound overcharges the
-per-push reduction by at most a factor 2 (pivot-column nonzero
-assumption); it is the same bound on every cell.
+study); owner bookkeeping. The elimination bound charges three
+full-width reductions per push; the wall cross-check at p = 1511
+(201 ns/push measured) implies about half that operation count, so the
+bound carries a declared ~2–4× slack on this phase (78% of the toy
+total at p = 1511); it is the same bound on every cell, and arm 2's
+exact `jv_bitops` counters are not subject to it. The pair-build ledger
+(≈ 11.9 K bitop/v1 model units per entry) is consistent with the
+measured 38 ns/entry (9 mulmods + 1 inversion + 6 additions per entry
+at this host's native rates).
 
 **Primary metric: charged cost per verified relation** = total bitops ÷
 verified relations, cold, all phases included, misses charged. Secondary
@@ -362,6 +375,42 @@ the manifest. The manifest hash is pinned in the freeze commit below.
 | Arm 3 at B = r^(1/5) (pinned-goal regime) | designed-not-run | 2-sum engine degenerate (≤ 10 table entries); needs the 5-sum instrument of the k-SUM round |
 | End-to-end one-group comparison | blocked | arm 2's group is fixed by the cover construction; arm 1 has no oracle |
 | Cloud/EKS scaling of any arm | out of scope this round | task constraint: local toy only |
+
+## 10. v1.1 amendment (2026-12-10, frozen before the holdout run): witness-span admissibility precheck
+
+The development matrix at the frozen `B = 64` config ran before this
+amendment and produced two structural failures (p = 503, p = 1009:
+"relation collection did not reach full rank" after running to
+`max_trials`; the failed cells are retained, never rerolled). Diagnosis
+(`examples/three_way_oracle_arms.rs --phase diag`, receipts in
+`artifacts/diag_witness_span*.json`):
+
+- **The witness-span obstruction.** Arm 3's maximum reachable rank is
+  `1 + rank{e_i + e_j}` over GF(r), where the (i, j) are the keep-last
+  witnesses of the pair table (the d column adds at most one dimension).
+  At `B = 64`: p = 503 → span 45/64 (max rank 46 < 65); p = 1009 → span
+  61/64 (max rank 62 < 65); p = 1511 → span 64/64 (max rank 65 = need);
+  p = 1777 → span 64/64. The obstruction is structural, not a trial
+  budget: the witness-key count is capped by the number of liftable
+  abscissae (239 at p = 503, 526 at p = 1009), and no `B` in the grid
+  {96, 128, 160, 192, 224} raises the span (measured;
+  `artifacts/diag_witness_span_B*.json`). p = 503 and p = 1009 are
+  therefore blocked for arm 3 at every `B` with this factor-base rule.
+- **Frozen precheck.** Before any arm-3 cell at a new size or `B`, run
+  the witness-span diag; a size is arm-3-admissible iff
+  `max_reachable_rank ≥ B + 1`. The diag output is committed with the
+  cell receipts. This precheck is outcome-independent (it reads only the
+  curve, `B`, and the engine's table rule).
+- **Known limitation (recorded, not fixed here).** The collectors drop
+  `CollectStats` on the rank-shortfall path (the code comment promises
+  to keep them); failed cells therefore carry stage totals and wall
+  only, and the diag is the explanation of record. The return-shape
+  refactor (six collectors, their tests and two external example call
+  sites) is a follow-up, out of this protocol's scope.
+- **No pending parameter changes.** The holdout cells run at the frozen
+  `B = 64` (admissible at p = 1777 and at the holdout targets on the
+  development curves, which fail at the same structural block as their
+  development counterparts — recorded, retained).
 
 ## Sources checked (KB)
 
