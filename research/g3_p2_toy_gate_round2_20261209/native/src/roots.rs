@@ -382,3 +382,84 @@ mod es_tests {
         assert_eq!(t.pow(&orb[6], 47), orb[0]);
     }
 }
+
+/// The 8 raw Weierstrass values u_i = 1/(r_i - t) in Frobenius-orbit order,
+/// plus u_7 = 0 for the point at infinity — J(C)'s own branch data in the
+/// even model (NOT the kernel-rearranged `es` of `es_values`).
+pub fn raw_u_values(t: &Tower, t_param: u64) -> Vec<El> {
+    let orb = orbit_roots(t);
+    let tp = t.from_u64(t_param);
+    let mut us: Vec<El> = Vec::with_capacity(8);
+    for r in &orb {
+        let d = t.sub(r, &tp);
+        us.push(t.inv(&d));
+    }
+    us.push(t.zero());
+    us
+}
+
+/// The 35 Thomae monomial values T[A] of J(C) (4b.1): for each 4-subset
+/// A of the 8 branch-point slots containing slot 0 (A and its complement
+/// give the same monomial), T[A] = prod (e_j - e_i) over the 6 pairs within
+/// A and the 6 pairs within the complement (research/g3_affine_twist_20261121/
+/// derive.py: thomae_mono + match). The individual theta constants of J are
+/// theta[c]^4 = detA^2 * kappa * T[A_c] — the detA/kappa normalization is
+/// characteristic 0 and common to all c, so the RATIOS
+/// theta[c]^4 / theta[c']^4 = T[A_c] / T[A_c'] are normalization-free; the
+/// vanishing pattern of T is J's own theta-divisor degeneracy data.
+pub fn thomae_monos(t: &Tower, us: &[El]) -> Vec<El> {
+    assert_eq!(us.len(), 8);
+    let mut out = Vec::new();
+    // 4-subsets containing 0: enumerate the other 3 slots.
+    for a in 1..8 {
+        for b in (a + 1)..8 {
+            for c in (b + 1)..8 {
+                let aset = [0usize, a, b, c];
+                let comp: Vec<usize> = (0..8usize).filter(|x| !aset.contains(x)).collect();
+                let mut prod = t.one();
+                for grp in [aset.to_vec(), comp] {
+                    for i in 0..4 {
+                        for j in i + 1..4 {
+                            let (x, y) = (grp[i], grp[j]);
+                            let d = t.sub(&us[y], &us[x]);
+                            prod = t.mul(&prod, &d);
+                        }
+                    }
+                }
+                out.push(prod);
+            }
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod thomae_tests {
+    use super::*;
+    use std::sync::OnceLock;
+
+    fn tower() -> &'static Tower {
+        static T: OnceLock<Tower> = OnceLock::new();
+        T.get_or_init(Tower::new)
+    }
+
+    #[test]
+    fn thomae_monos_compute_and_are_nondegenerate() {
+        let t = tower();
+        let us = raw_u_values(t, 4);
+        assert_eq!(us.len(), 8);
+        // The 8 branch values are distinct (f irreducible: one orbit + 0).
+        let mut sorted = us.clone();
+        sorted.sort();
+        let uniq = sorted.windows(2).filter(|w| w[0] != w[1]).count();
+        assert_eq!(uniq, 7, "branch values not distinct");
+        let monos = thomae_monos(t, &us);
+        assert_eq!(monos.len(), 35, "35 Thomae partitions");
+        // Non-degeneracy: for the Jacobian label of this instance, no even
+        // theta of J vanishes — every monomial must be nonzero. (If this
+        // ever fails, J has a vanishing even theta and the label would be
+        // the degenerate one.)
+        let zeros = monos.iter().filter(|v| t.is_zero(v)).count();
+        assert_eq!(zeros, 0, "{zeros} vanishing Thomae monomials");
+    }
+}
