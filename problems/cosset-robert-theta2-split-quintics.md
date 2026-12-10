@@ -9,7 +9,10 @@
   `Jac[5](F_p)` [PR #7654](https://github.com/isogeny-labs/crypto/pull/7654);
   `Jac[5](F_{p^2})` `research/hecdlp_jac5_fp2_20261210/`;
   `#Jac(F_{p^4})` 5-valuation `research/hecdlp_jac5_fp4_20261210/`;
-  Cosset over `F_{p^6}` `research/hecdlp_cosset_fp6_20261210/`
+  Cosset over `F_{p^6}` `research/hecdlp_cosset_fp6_20261210/`;
+  executable Algorithm 4.3 `research/hecdlp_cosset_33_exec_20261210/`;
+  Riemann (4) DiffAdd `research/hecdlp_cosset_diffadd_20261210/`;
+  level-4 Riemann (4) `research/hecdlp_cosset_level4_20261210/`
 - **Next action owner:** unassigned
 - **Last updated:** 2026-12-10
 
@@ -39,12 +42,15 @@ on an isotropic kernel of order 9.
 - **Suspected explanation:** odd quintics in the no-`Δ=0` split panel have
   too few `F_p`-rational Weierstrass points for full 2-torsion (consistent
   with PR #7619: almost no `F_p`-quadratic splitting).
-- **Missing capability:** executable Cosset–Robert / BFT `(3,3)`
-  formulae over `F_{p^6}` (the level-2 theta gate **opens** there:
-  15 Richelot splittings, receipt
-  `research/hecdlp_cosset_fp6_20261210/receipts/cosset_fp6.json`).
-  The order-9 isotropic kernel is `F_p`-rational. The remaining gap is
-  the map and whether its image descends.
+- **Missing capability:** a complete Mumford→level-4 conversion
+  (Appendix A.4, Van Wamelen `Y_{l,m}`) whose 16-tuple DiffAdd on
+  Example 4.4 is `λ1^4(100:23:71:98)`, or an AVIsogenies Magma replay
+  of that double, then A.4 over `F_{p^6}`. Algorithm 4.3 is implemented.
+  Level-2 Hadamard-product returns `(52:17:9:69)`. Char-2 Riemann (4)
+  is empty. Level-4 Riemann (4) on Dupont pad, even-lattice pad, and
+  `fundamental_squares` square-root lifts has `level4_double_hits=[]`.
+  Magma is absent. Receipt
+  `research/hecdlp_cosset_level4_20261210/receipts/cosset_level4.json`.
 - **What this evidence does not establish:** absence of a `(3,3)` over an
   extension; absence of Honda–Tate product isogenies; anything at
   cryptographic size.
@@ -72,11 +78,12 @@ over `F_{p^4}` too. Over `F_{p^6}` every named model has 15 Richelot
 splittings (`#Jac[2](F_{p^6})=16`; receipt
 `research/hecdlp_cosset_fp6_20261210/receipts/cosset_fp6.json`): the
 theta2 gate opens, and the order-9 isotropic kernel is `F_p`-rational.
-H-img was not attempted (odd `(ℓ,ℓ)` unimplemented). Next: an
-executable Cosset–Robert / BFT `(3,3)` over `F_{p^6}` on one named
-isotropic model, with the image checked to be `E1 × E2` or `Jac(C′)`,
-and whether that image descends to `F_p`.
-Stop if no executable `(3,3)` can be implemented in this bound, or if
-a constructed image fails to descend (same Galois pattern as PR #7641).
+H-img was **attempted** again (this study) and recorded false. Level-4
+Riemann (4) on the named lifts does not replay Example 4.4 `2.zP`
+(`level4_double_hits=[]`; Magma absent). Next: complete Appendix A.4
+(`Y_{l,m}` from Mumford of Example 4.4 `P`) or an AVIsogenies Magma
+replay, then A.4 on a named type `2+3` model over `F_{p^6}`.
+Stop if that conversion cannot be completed in bound, or if a
+constructed image fails to descend (same Galois pattern as PR #7641).
 
 [pcc:unverified]
