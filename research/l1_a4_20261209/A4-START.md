@@ -323,3 +323,68 @@ rank-lag chain or its refutation: gap recorded, claim stands as new.
 All numbers [pcc:unverified][SCRATCH-UNCERTIFIED] (no native registry tool for
 evaluation rank of a polynomial system on a Kummer grid - registry gap);
 toy tier; single host.
+
+## Iteration 17 — the first syzygy degree is K − 1: upper half proved, law measured at five scales
+
+**Native tool, extended.** `rank_lag2.rs` (rustc -O) adds an incremental
+basis (basis carried across D; only the D+1 monomials of exact degree D are
+reduced per degree), Barrett reduction, and support compression (rows vanish
+off supp(f), so columns are restricted to supp(f)). It **reproduces the
+iteration-16 fresh-basis curves exactly at t = 2..5** — two independent native
+implementations now agree. A constant-monomial off-by-one (the degree-0 monomial
+never entered the incremental basis, undercounting rank by 1 until z1^K ≡ 1
+restored it at D = K) was caught by that cross-check against a standalone
+ground-truth diagnostic and fixed before the t = 6 run.
+
+**The law, measured (rank_lag2_native.txt):**
+
+| t | p | K | zeros_f | plateau = K²−zeros | first syzygy D | plateau D |
+|---|---:|---:|---:|---:|---:|---:|
+| 2 | 17 | 4 | 4 | 12 | 3 = K−1 | 5 |
+| 3 | 17 | 8 | 14 | 50 | 7 = K−1 | 11 |
+| 4 | 17 | 16 | 36 | 220 | 15 = K−1 | 25 |
+| 5 | 97 | 32 | 40 | 984 | 31 = K−1 | 58 |
+| 6 | 193 | 64 | 90 | 4006 | 63 = K−1 | 121 |
+
+- **First syzygy degree = K − 1 = 2^t − 1** at all five scales: the multiplier
+  span {z^k f : deg k ≤ D} is relation-free up to degree K − 2 and has its
+  first relation exactly at K − 1.
+- **The unique syzygy at D = K − 1 is explicit** (all coefficients +1, K
+  terms, identical identity at every t — kernel computed numerically):
+  q_K = Σ_{i=0}^{K−1} z1^i z2^{K−1−i}.
+- Plateau = K² − zeros_f exactly at five scales; zeros at t = 2 are precisely
+  the diagonal {(z,z) : z ∈ mu_K} (verified by hand: (1,1),(4,4),(13,13),(16,16));
+  at t = 3..6 the zero set is larger (14/36/90) but still contains the
+  diagonal.
+
+**Lean (SyzygyK.lean, lake env lean, toolchain v4.35.0, mathlib v4.35.0):**
+
+- `fS3_diag`: f(z, z) = 0 identically — the (z2−z1)² term vanishes and
+  (−2u)² − 4u·u = 0.
+- `qK_mul_fS3`: for z1^K = z2^K = 1, q_K(z1,z2) · f(z1,z2) = 0. Proof:
+  (z1−z2)·q_K = z1^K − z2^K = 0 (Mathlib `Commute.mul_geom_sum₂`); off-
+  diagonal q_K = 0; diagonal f = 0. Axioms: [propext, Classical.choice,
+  Quot.sound]; receipt in `lean/syzygyk_axioms_receipt.txt`. No sorryAx.
+
+**What this settles.** The upper half of the first-syzygy statement is a
+theorem: the tower system carries a syzygy of degree K − 1 = 2^t − 1, so the
+engine's degree budget pays at least... precisely: the multiplier span cannot
+be relation-free beyond degree K − 2, and the first relation is the geometric
+q_K. This is the first **proved** piece of the corrected tower-degree
+structure (iteration 16's measured chain). The lower half — no syzygy of
+degree < K − 1 — is measured at t = 2..6 (rank = monomial count C(D+2,2) for
+D ≤ K−2) but its proof is open: it would need "the only polynomial of degree
+≤ K − 2 vanishing on supp(f) is 0", i.e. control of supp(f) = the non-triple
+pairs, which is the hard half.
+
+**Relation to the L1 gap.** The A4/H_T column-side question now has a sharp
+toy answer: the tower-dependent degree that grows is the first syzygy degree,
+exactly K − 1, with explicit witness. Whether the cryptographic-size system's
+first syzygy/solving degree inherits this (vs. the DERIVED.md ffd = 4 bound
+for the reduced m = 2 system, which counts a different presentation) remains
+open; the DERIVED bounds are not contradicted (different object: ffd concerns
+the Gröbner solving degree of the full tower system, here the evaluation rank
+of the reduced S_3 multiplier span on the grid).
+
+All numbers [pcc:unverified][SCRATCH-UNCERTIFIED] except the two Lean
+theorems (checked, receipt above); toy tier; single host.
