@@ -487,6 +487,7 @@ fn collect_and_solve(
     dtable: Option<&DTable>,
     d_true: u64,
     walk_seed: u64,
+    max_attempts: u64,
 ) -> Value {
     let fp = &curve.fp;
     let n = curve.n;
@@ -543,10 +544,10 @@ fn collect_and_solve(
     let mut dens: Vec<u64> = Vec::with_capacity(s2.len());
 
     let t_collect = Instant::now();
-    while basis.rank() < need_cols && attempts < MAX_ATTEMPTS {
+    while basis.rank() < need_cols && attempts < max_attempts {
         pts.clear();
         alphas.clear();
-        let take = (MAX_ATTEMPTS - attempts).min(BLOCK as u64) as usize;
+        let take = (max_attempts - attempts).min(BLOCK as u64) as usize;
         let per = take.div_ceil(WALKS).max(1);
         let mut produced = 0usize;
         'gen: for _step in 0..per {
@@ -822,6 +823,23 @@ fn main() {
         .position(|a| a == "--only-k")
         .and_then(|pos| args.get(pos + 1))
         .and_then(|v| v.parse().ok());
+    // Beacon amendment v2: --only-rep <r[,r...]> restricts the replicate
+    // set and --max-attempts <n> raises the frozen cap for explicitly
+    // re-run cells. Defaults are the frozen constants; every existing
+    // invocation behaves identically (checked: the v1 manifest regenerates
+    // byte-identically and the test suite passes with these changes).
+    let only_reps: Vec<u8> = args
+        .iter()
+        .position(|a| a == "--only-rep")
+        .and_then(|pos| args.get(pos + 1))
+        .map(|v| v.split(',').filter_map(|x| x.trim().parse().ok()).collect())
+        .unwrap_or_default();
+    let max_attempts: u64 = args
+        .iter()
+        .position(|a| a == "--max-attempts")
+        .and_then(|pos| args.get(pos + 1))
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(MAX_ATTEMPTS);
 
     if args.iter().any(|a| a == "--manifest-only") {
         let fixtures: Vec<Value> = curves
@@ -895,6 +913,9 @@ fn main() {
         eprintln!("k={k} p={p} r={r_recorded} (order verified)");
 
         for &rep in REPS {
+            if !only_reps.is_empty() && !only_reps.contains(&rep) {
+                continue;
+            }
             let fixture = fixture_seed(&master, domain, p, k as u8, rep);
             let mut state = fixture;
             let d_true = (splitmix64(&mut state) % (r_recorded - 1)) + 1;
@@ -931,6 +952,7 @@ fn main() {
                 Some(&dtable),
                 d_true,
                 fixture ^ DTABLE_STREAM,
+                max_attempts,
             );
             all_verified &= cell["verified_dg_eq_q"].as_bool().unwrap_or(false)
                 && cell["d_agrees_sidecar"].as_bool().unwrap_or(false);
@@ -981,6 +1003,7 @@ fn main() {
                         None,
                         d_true,
                         fixture ^ FPROBE_STREAM,
+                        max_attempts,
                     );
                     all_verified &= cell2["verified_dg_eq_q"].as_bool().unwrap_or(false)
                         && cell2["d_agrees_sidecar"].as_bool().unwrap_or(false);
@@ -1134,6 +1157,7 @@ mod tests {
             Some(&dt),
             d_true,
             7 ^ DTABLE_STREAM,
+            MAX_ATTEMPTS,
         );
         assert!(r1["verified_dg_eq_q"].as_bool().unwrap_or(false), "{r1}");
         assert!(r1["d_agrees_sidecar"].as_bool().unwrap_or(false), "{r1}");
@@ -1150,6 +1174,7 @@ mod tests {
             None,
             d_true,
             7 ^ FPROBE_STREAM,
+            MAX_ATTEMPTS,
         );
         assert!(r2["verified_dg_eq_q"].as_bool().unwrap_or(false), "{r2}");
         assert!(r2["d_agrees_sidecar"].as_bool().unwrap_or(false), "{r2}");

@@ -156,3 +156,30 @@ committed artifacts, not on KB recency, so the staleness does not bite.
 - Host: wrx90 (AMD Ryzen Threadripper PRO 9975WX, 64 threads, ~45 GB
   shared RAM); load average recorded per cell. Wall time is a practicality
   note; the counted adds are the metric.
+## 9. Amendment v2 (2026-12-10, frozen before the k=44 re-run): the attempt-cap tail
+
+The original run (§8) censored k=44 rep1 and rep2 at the frozen
+MAX_ATTEMPTS = 5e7 cap: both stalled at rank 118/119 — one column short —
+with 180/185 hits and cold adds 148,595,903 (a lower bound). The v2 seeds
+completed at 33.5–36.7M attempts; the beacon seeds completed at 34.9M
+(rep3) and exceeded 50M (rep1/rep2): the walk-attempt distribution at 44
+bits has a heavy tail that the frozen cap truncates. The question the
+censoring raises: does the tail complete, and at what cost?
+
+- **Amendment.** Re-run k=44 rep1 and rep2 with the same fixture seeds at
+  cap 1e8 (2x the frozen cap). The censored cells stand unchanged; the
+  re-run cells land in `artifacts/amended/` under the same names — nothing
+  is overwritten. Harness: `--only-rep` and `--max-attempts` flags; the
+  defaults are the frozen constants (the v1 manifest regenerates
+  byte-identically and the test suite passes with the change, checked
+  before the re-run).
+- **Acceptance (frozen before the re-run).** The re-run cells must verify
+  completely (`d_agrees_sidecar` true, `verified_dg_eq_q` true,
+  `sign_mismatches` == 0, `hits` > 0); `cold_total_adds` is recorded
+  without a band (the §4 bands were defined for the original cells; the
+  re-run answers the tail question, not the band question). A cell still
+  censored at 1e8 is recorded as censored with the rank reached.
+- **Interpretation limit.** The re-run cells are amendment evidence about
+  the cap tail; the original nine cells remain the beacon record. The
+  exponent fit is unaffected: the setup is seed-independent and the walk
+  attempts are seed noise around the fitted line.
