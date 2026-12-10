@@ -1,0 +1,30 @@
+{
+  "schema": "prospective-own-artifact-prebuild-list-correction/v2",
+  "supersedes_only": "PLAN.json explicit cache_advice_roots list for not-yet-executed advice",
+  "original_plan_retained_frozen": true,
+  "reason": "Original explicit list omitted the fresh dependency-only target even though the condition is post-copy. Include that new own regular-file target before the first advice execution; no prior advice/build attempt exists for this source.",
+  "roots": [
+    "/workspace/relation-heap-root-build-20261209",
+    "/workspace/relation-lazy-root-build-20261209",
+    "/workspace/relation-p53-root-build-20261209",
+    "/workspace/relation-native-fixed-root-build-20261209",
+    "/workspace/relation-native-fixed-cold-root-build-20261209",
+    "/workspace/relation-native-fixed-root512-build-20261209",
+    "/workspace/relation-native-frontier-root-build-20261209"
+  ],
+  "all_other_conditions_and_limits_unchanged": true,
+  "required_reduction_bytes": 1073741824,
+  "maximum_after_copy_memory_bytes": 3221225472,
+  "current_memory_at_compiler_launch_maximum": 3221225472,
+  "no_old_cold_context_retry_or_gate_change": true,
+  "read_only_no_deletion_symlink_or_limit_changes": true,
+  "advice_limits": {
+    "AS": 2147483648,
+    "file": 8388608,
+    "seconds": 120,
+    "CPU": 0
+  },
+  "Root_cannot_spawn_until_both_actual_unit_contexts_pass": true,
+  "no_comparative_clocks": true,
+  "original15x_achieved": false
+}
