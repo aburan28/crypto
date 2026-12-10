@@ -1,0 +1,32 @@
+{
+  "schema": "isogeny-labs/experiment-seeds/v1",
+  "study_id": "hecdlp_glue_split_class_20261209",
+  "protocol": "v1",
+  "frozen_before_outcomes": true,
+  "master_seed_hex": "c350b963d05a8f94063826e8262101efb141b8ffa512c8b6f42c3152e1b72cbc",
+  "master_derivation": "SHA-256(utf8 study_id)",
+  "child_derivation": "SHA-256(master_bytes || 0x00 || utf8 tag); stream_u64 = first 8 bytes big-endian",
+  "prng": "SplitMix64 increment 0x9E3779B97F4A7C15 wrapping add then Stafford mix (unused: cells are exhaustive)",
+  "arms": {
+    "armA": {
+      "tag": "armA",
+      "digest_hex": "213887e3f9bef8b5c50541203f0fafcfa05f2daa6969775b9d55b0fa038dc976",
+      "stream_u64": "2393812615164786869",
+      "role": "unordered 2-torsion triples in increasing lex order"
+    },
+    "armB": {
+      "tag": "armB",
+      "digest_hex": "b87353e4516de68dbf10e2109c8c822cc088ace162c9c648c32a9139aa0960f9",
+      "stream_u64": "13291059165384271501",
+      "role": "same triples in decreasing lex order"
+    },
+    "holdout": {
+      "tag": "holdout",
+      "digest_hex": "157e5b5224077d621b9efd330c885cb3edc560d7b7f7d43b1858427ea7624d69",
+      "stream_u64": "1548775730211945826",
+      "role": "largest (t,s) no-Δ=0 no-even-sextic split class at p=13; not used to restrict the enumeration"
+    }
+  },
+  "exhaustive_cells_use_prng": false,
+  "primes": [5, 7, 11, 13]
+}
