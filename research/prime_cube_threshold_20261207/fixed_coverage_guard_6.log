@@ -1,0 +1,32 @@
+@ECDLP.L49.corollary4_coverage : ∀ {K : Type u_1} [inst : Field K] [inst_1 : Fintype K] [inst_2 : DecidableEq K],
+  ringChar K ≠ 2 →
+    ∀ (A B : K),
+      ECDLP.L43.disc A B ≠ 0 →
+        ∀ (T : Finset K),
+          0 < T.card →
+            ∀ (n D' : ℕ),
+              12 * n ≤ T.card →
+                ∀ (Kc c : ℝ),
+                  0 < Kc →
+                    ECDLP.L49.DilationNondeg A B (n + 1) T D' →
+                      ECDLP.L49.FactorBaseVar A B T c →
+                        ∃ Bad,
+                          ↑Bad.card ≤ ↑(Fintype.card Kˣ) * (1 / Kc + 4 * c / ↑T.card) ∧
+                            ∀ u ∉ Bad,
+                              ↑T.card < 2 * ↑(ECDLP.L43.fb (↑u ^ 4 * A) (↑u ^ 6 * B) T).card ∧
+                                (↑(ECDLP.L43.fb (↑u ^ 4 * A) (↑u ^ 6 * B) T).card ^ (n + 1) / 2) ^ 2 /
+                                      (Kc * ECDLP.L49.Mdil K n T D') ≤
+                                    ↑{R |
+                                          (ECDLP.L46.Dec (ECDLP.L43.shortW A B) (fun x => ↑u ^ 2 * x ∈ T) n
+                                              R).Nonempty}.card ∧
+                                  {R |
+                                        (ECDLP.L46.Dec (ECDLP.L43.shortW A B) (fun x => ↑u ^ 2 * x ∈ T) n
+                                            R).Nonempty}.card ≤
+                                    {R |
+                                          R ≠ 0 ∧
+                                            (ECDLP.L30.GenSet (ECDLP.L43.shortW (↑u ^ 4 * A) (↑u ^ 6 * B))
+                                                (fun x => x ∈ T)
+                                                (ECDLP.L30.coord (ECDLP.L43.shortW (↑u ^ 4 * A) (↑u ^ 6 * B)) R)
+                                                n).Nonempty}.card +
+                                      1
+'ECDLP.L49.corollary4_coverage' depends on axioms: [propext, Classical.choice, Quot.sound]
