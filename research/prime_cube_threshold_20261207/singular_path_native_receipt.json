@@ -1,0 +1,59 @@
+{
+  "dimension": 42,
+  "field_order": 7057,
+  "row_sum_and_shift_m": 7,
+  "max_attempts": 3,
+  "master_seed": 7,
+  "rng": "splitmix64-v1",
+  "algebra_certificate": {
+    "all_unshifted_row_sums_m": true,
+    "all_shifted_row_sums_zero": true,
+    "all_ones_in_right_kernel": true,
+    "rhs_sum_mod_q": 7050,
+    "rhs_sum_nonzero": true
+  },
+  "forced_shift_m": {
+    "status": "failed",
+    "attempts": 3,
+    "matvecs": 252,
+    "bm_degrees": [32,32,32],
+    "solution_verified": false
+  },
+  "nonsingular_shift_2": {
+    "det_nonzero": true,
+    "det_mod_q": 1014,
+    "status": "solved",
+    "attempts": 1,
+    "matvecs": 116,
+    "bm_degrees": [32],
+    "solution_verified": true
+  },
+  "nonsingular_sweep": {
+    "seeds": 200,
+    "solved": 200,
+    "failed": 0,
+    "attempt_histogram": {"1":200}
+  },
+  "repair_arithmetic": {
+    "condition": "f>=12, C<=8, K=3, ell>4f^2",
+    "paper_chain": "497301/1024000",
+    "claimed_constant": "7/16",
+    "slack": "49301/1024000",
+    "slack_float": 0.0481455078125,
+    "extra_false_failure_bound": "1/216",
+    "extra_below_slack": true
+  },
+  "cost_model": {
+    "krylov_matvecs_per_attempt": 84,
+    "candidate_matvecs_per_attempt_max": 41,
+    "verification_matvecs": 1,
+    "attempt_cap": 3,
+    "time": "O(K * (f^2 + f*w)) field operations for block size f and sparsity w",
+    "memory": "O(f) field elements for the Krylov sequence, BM polynomial and candidate vector"
+  },
+  "source": {
+    "crate": "singular_path_native",
+    "entry": "src/main.rs",
+    "build": "cargo run --release --manifest-path research/prime_cube_threshold_20261207/singular_path_native/Cargo.toml"
+  }
+}
