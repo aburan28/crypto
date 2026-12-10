@@ -1,0 +1,63 @@
+{
+  "cwd": "/home/adamburan/work/crypto/research/prime_cube_threshold_20261207/upstream_fast_ecdlp/lean",
+  "timeout_seconds_per_command": 120,
+  "rss_limit_kib_summed": 9437184,
+  "available_floor_kib": 5242880,
+  "lean_stack_size_kb": "131072",
+  "lean_num_threads": "2",
+  "runs": [
+    {
+      "command": [
+        "nice",
+        "-n",
+        "10",
+        "taskset",
+        "-c",
+        "0-1",
+        "lake",
+        "build",
+        "+Challenge:olean"
+      ],
+      "started_unix": 1796782465.8578348,
+      "peak_summed_rss_kib": 3362392,
+      "exit_code": 0,
+      "stop_reason": null,
+      "finished_unix": 1796782472.1454902
+    },
+    {
+      "command": [
+        "nice",
+        "-n",
+        "10",
+        "taskset",
+        "-c",
+        "0-1",
+        "lake",
+        "build",
+        "+Solution:olean"
+      ],
+      "started_unix": 1796782472.145843,
+      "peak_summed_rss_kib": 7636884,
+      "exit_code": 0,
+      "stop_reason": null,
+      "finished_unix": 1796782497.652526
+    },
+    {
+      "command": [
+        "nice",
+        "-n",
+        "10",
+        "taskset",
+        "-c",
+        "0-1",
+        "lake",
+        "comparator"
+      ],
+      "started_unix": 1796782497.6554642,
+      "peak_summed_rss_kib": 7096648,
+      "exit_code": -15,
+      "stop_reason": "timeout",
+      "finished_unix": 1796782617.7153153
+    }
+  ]
+}

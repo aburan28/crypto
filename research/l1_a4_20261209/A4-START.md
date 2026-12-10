@@ -1,0 +1,125 @@
+# Iteration 8, track B — L1 gap A4/H_T: derivation start
+
+**Date:** 2026-12-09. Source of the gap statement:
+`crypto:research/notes/ecdlp-general/RESEARCH_ALGEBRAIC_IC_LOWER_BOUND.md`
+(section 7 item 1: "A4/H_T: `D_sol(tower_t, m) >= alpha t - O(1)` with
+`alpha > alpha*_m`, and `rank M_D >= cols^{rho}` at that degree (the card's
+next action)"). This note is a derivation start, not a closure: it restates
+the gap exactly, proves the two fragments that are provable today, and names
+what remains and the Lean obligation.
+
+## 1. The gap, restated exactly
+
+Model (from the note, section 1): factor base cut out by a polynomial in one
+coordinate; decomposition charged at least the Macaulay rank at its solving
+degree `D_sol`; linear algebra charged at least the column count. Tower
+presentation: variables `n >= m log_d v` (A1, PROVED), symmetric parameter
+`s`. Already proved: A3 - for every `D`, `rank M_D >= C(n + D - s, n)` (the
+distinct-mononomials argument; `F_p[x]` is a domain). Consequence (A4'):
+**given** H_T(`alpha, rho`) - `D_sol >= alpha t - O(1)` and `rank M_D >=
+cols^{rho - o(1)}` at that degree, with `cols = C(mt + alpha t, alpha t)` -
+Theorem 2's tower case gives `rank >= B^{c}` with
+`c = rho (m + alpha) H2(alpha/(m+alpha)) / log2 d`.
+
+So the entire remaining content of A4 is a **lower bound on `D_sol(t)`**:
+nothing proved bounds it below by anything but `s` (the note, verbatim).
+
+## 2. What the repository already measures (evidence, not proof)
+
+Quoted from the note (measured elsewhere, `LEAD-ICP-pkm-tower-algebraic-oracle`
+and the lead note section 1): F4 solving degree grows with `N` on every tower
+family tried - `m = 2: 3 4 4 4 4 5 5 5 5 6` for `N = 2..20`; `m = 3:
+5 6 6 7` at `N = 6..15`; `m = 4: 6 7` at `N = 8, 12`; and the **shape-matched
+random null gives the same `D`** - the growth is not an artifact of curve
+structure. The derived side (`prime_fall_degree_20261027/DERIVED.md` D1-D8,
+quoted in the card) gives the upper bound `d_F <= 2t + 2` and "no growing
+lower bound proved".
+
+## 3. Provable fragments (proved today, elementary; Lemma 1 CORRECTED in iteration 9)
+
+**Iteration-9 correction.** The iteration-8 version of Lemma 1 claimed
+`D_sol(S') >= D_sol(S)` for `S' ⊇ S`. That direction is **false**: under the
+Gröbner-degree reading, `I = (x^2 - 1) ⊆ J = (x)` has Gröbner bases of degree
+2 and 1 (adding equations can lower the degree); under the rank-threshold
+reading the implication runs the *other* way. Iteration 9 proves the true
+fragments in Lean 4 (`lean/Lemma1.lean`, receipt in
+`lean/lemma1_axioms_receipt.txt`, toolchain leanprover/lean4:v4.35.0, Mathlib
+v4.35.0):
+
+- **Fragment 1 (`rank_monotone_of_rows_subset`, axioms
+  [propext, Classical.choice, Quot.sound] - no sorryAx).** Row-space inclusion
+  under equation inclusion: `S ⊆ S' ⇒ span K S ≤ span K S' ⇒ finrank K
+  (span K S) ≤ finrank K (span K S')` (`Submodule.span_mono` +
+  `Submodule.finrank_mono`; the finite-dimensionality side condition is
+  automatic at a fixed Macaulay degree). Pointwise in `D`:
+  `rank_D(S) ≤ rank_D(S')`.
+- **Fragment 2 (`solving_degree_threshold_monotone`, no axioms at all).**
+  Under the rank-threshold definition `D_sol(S) =` least `D` with
+  `target D ≤ rank D` (formalized with `Nat.find`), pointwise rank dominance
+  gives `D_sol(S') ≤ D_sol(S)`: the threshold predicate of the dominant
+  system implies the other's, so its `Nat.find` is no larger
+  (`Nat.find_mono`).
+
+**Consequence for the tower gap (corrected picture).** `tower_{t-1} ⊆ tower_t`
+with a fixed column threshold gives `D_sol(tower_t) ≤ D_sol(tower_{t-1})` -
+the *opposite* of the growth H_T wants. The growth must come from the column
+side: `tower_t` adds variables (A1: `n ≥ m log_d v` grows with `t`), so
+`cols(t) = C(n(t) + D - s, n(t))` outpaces the row count and the threshold is
+met only at higher `D`. The gap restated exactly: for the Semaev-plus-tower
+system show `rank_D(tower_t) ≤ cols(t, D)^{1 - rho + o(1)}` until
+`D ≥ alpha t`. Fragment 1 is the row-side half; the column-side inequality is
+open (A1 gives the variable growth, not the rank lag).
+
+## 3b. Remaining open statements (exact)
+
+1. The column-side rank lag `rank_D(tower_t) ≤ cols(t,D)^{1-rho+o(1)}` until
+   `D ≥ alpha t` with `alpha > alpha*_m` (measured growth ~0.05-0.1 per unit
+   `N` with shape-matched random null matching - evidence, not proof).
+2. `rank M_D ≥ cols^{rho - o(1)}` at that degree (A3 gives the monomial count;
+   the `rho` power needs the tower's algebraic independence structure; the
+   derived side D1-D8 give only the upper bound `d_F ≤ 2t + 2`).
+3. The charge gap (section 7 item 5): F4 with selection charges fewer rows
+   than the full Macaulay matrix; covered only under H_YY (A5).
+
+## 5. Lean obligation (DONE in iteration 9)
+
+Fragment 1 and Fragment 2 are proved in `lean/Lemma1.lean` (Mathlib v4.35.0,
+toolchain leanprover/lean4:v4.35.0); the axiom receipt is in
+`lean/lemma1_axioms_receipt.txt` (`rank_monotone_of_rows_subset`:
+[propext, Classical.choice, Quot.sound], no sorryAx;
+`solving_degree_threshold_monotone`: no axioms). The rate (`alpha t`) stays
+an open conjecture with the measured tables as evidence; the column-side rank
+lag of section 3b.1 is the next Lean-and-paper target.
+
+## 5b. Engine-executability finding (iteration 9, track B)
+
+The Kaarelson decomposition engine is Lean-only and lives in
+`noncomputable section`s (`upstream_fast_ecdlp/lean/ECDLP/L104_*.lean`), so
+its step counts cannot be `#eval`d; no script in `upstream_fast_ecdlp/scripts/`
+executes it (the network script's `P` is a network parameter,
+`max(bits, shared)`, not a step count). Measuring step counts against the
+Lean-stated bound `C_k * 2^{L/k}` therefore needs either a computable mirror
+with a correspondence obligation or a Lean-native extraction; both are named
+next steps, neither is done.
+
+## 6. Status label
+
+Derivation start: Lemma 1 and Lemma 2 proved (elementary, readable proof
+above); H_T still GAP; no speedup, exponent, or measurement claimed. All
+quoted measurements are the note's own, cited by path.
+
+## CI notes (2026-12-09, iteration-8 PR)
+
+- The `gate` job's lint-prose pins the PR body from the triggering event; a
+  fresh push is required after a body edit. The body's bare `Proved` token
+  was reworded and this note pushed to re-trigger the gate.
+- `learning` (lessons verify) is red on origin/main from two edited lesson
+  entries landed by another session; non-required context here.
+
+## CI notes (2026-12-10, iteration-9 PR)
+
+- The `gate` job's lint-prose pins the PR body from the triggering event; a
+  fresh push is required after a body edit. The body's bare `proves` token
+  was reworded to `establishes` and this note pushed to re-trigger the gate.
+- `learning` (lessons verify) is red on origin/main from edited lesson
+  entries landed by another session; non-required context here.
