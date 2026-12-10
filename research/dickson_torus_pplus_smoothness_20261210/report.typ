@@ -3,7 +3,7 @@
 
 = Dickson polynomials and norm-one-torus `p+1` smoothness
 
-*PR:* https://github.com/isogeny-labs/crypto/pull/7627 \
+*PR:* https://github.com/isogeny-labs/crypto/pull/7630 \
 *Status:* mathematical assessment and unrun protocol; `[pcc:unverified]`. Historical producer reports are untrusted and are not used as proof.
 
 == Short answer

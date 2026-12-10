@@ -63,7 +63,9 @@ and check their inputs, implementations and outputs before citing any claim.
   a finite field*, IEEE Transactions on Information Theory 39 (1993), 1639–1646,
   DOI https://doi.org/10.1109/18.259647 — MOV transfer.
 - Frey–Rück, *A remark concerning m-divisibility and the discrete logarithm in
-  the divisor class group of curves* (1994) — divisor/pairing transfer.
+  the divisor class group of curves*, Mathematics of Computation 62(206) (1994),
+  865–874, DOI https://doi.org/10.1090/S0025-5718-1994-1218343-6 —
+  divisor/pairing transfer.
 - Pohlig–Hellman, *An improved algorithm for computing logarithms over GF(p) and
   its cryptographic significance*, IEEE Transactions on Information Theory 24
   (1978), 106–110, DOI https://doi.org/10.1109/TIT.1978.1055817 — smooth-order

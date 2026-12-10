@@ -2,7 +2,7 @@
 
 **Date**: 2026-12-10
 
-**PR**: https://github.com/isogeny-labs/crypto/pull/7627
+**PR**: https://github.com/isogeny-labs/crypto/pull/7630
 
 **Status**: scoped mathematical assessment and unrun protocol;
 `[pcc:unverified]`.  Historical repository reports are treated as untrusted
