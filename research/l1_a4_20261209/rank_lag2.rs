@@ -82,7 +82,10 @@ fn f_elim(z1: u64, z2: u64, xr: u64, a: u64, b: u64, p: u64) -> u64 {
 }
 
 fn run(t: u32, dmax: u32) {
-    let p = field_for(t);
+    run_with(t, field_for(t), dmax)
+}
+
+fn run_with(t: u32, p: u64, dmax: u32) {
     let rd = Red::new(p);
     let k = 1u64 << t;
     let mu: Vec<u64> = (1..p).filter(|z| pow_mod(*z, k, p) == 1).collect();
@@ -100,6 +103,13 @@ fn run(t: u32, dmax: u32) {
         .map(|&(z1, z2)| f_elim(z1, z2, xr, a, b, p))
         .collect();
     let zeros_f = fv.iter().filter(|v| **v == 0).count();
+    // f(z,z) = 0 identically (Lean: fS3_diag), so the diagonal is in
+    // zeros_f; report the off-diagonal count against the K threshold of the
+    // iteration-18 conditional theorem
+    let diag_zeros = (0..p).filter(|z| {
+        pow_mod(*z, k, p) == 1 && f_elim(*z, *z, xr, a, b, p) == 0
+    }).count();
+    let offdiag_zeros = zeros_f - diag_zeros;
     // support-compressed columns: keep only grid points where f != 0
     let supp: Vec<(u64, u64)> = grid.iter().copied()
         .zip(fv.iter().copied())
@@ -182,8 +192,8 @@ fn run(t: u32, dmax: u32) {
         }
         let _ = rank_added;
     }
-    println!("t={} p={} K={} supp={} zeros_f={} xR={} plateau={:?} first_dep={:?}",
-             t, p, k, dim, zeros_f, xr, plateau,
+    println!("t={} p={} K={} supp={} zeros_f={} diag_zeros={} offdiag_zeros={} xR={} plateau={:?} first_dep={:?}",
+             t, p, k, dim, zeros_f, diag_zeros, offdiag_zeros, xr, plateau,
              first_dep.iter().take(6).collect::<Vec<_>>());
     println!("curve={:?}", curve);
 }
@@ -196,4 +206,11 @@ fn main() {
     run(4, 30);
     run(5, 62);
     run(6, 160);
+    // iteration 18: is the t=4 hypothesis failure (offdiag 20 >= K=16) a
+    // p=17=K+1 artifact (grid = full torus)? Run t=4 at larger p.
+    run_with(4, 97, 40);
+    run_with(4, 193, 40);
+    // extra evidence for the conditional theorem at other (t, p)
+    run_with(2, 97, 12);
+    run_with(3, 97, 16);
 }

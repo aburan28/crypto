@@ -388,3 +388,64 @@ of the reduced S_3 multiplier span on the grid).
 
 All numbers [pcc:unverified][SCRATCH-UNCERTIFIED] except the two Lean
 theorems (checked, receipt above); toy tier; single host.
+
+## Iteration 18 — conditional lower half: Theorems A/B proved (Lean), law at 9 (t,p) configurations
+
+**The conditional theorem.** Let Zoff = #{(z1,z2) ∈ mu_K² : z1 ≠ z2, f(z1,z2) = 0}
+(the off-diagonal grid zeros of the reduced S_3). The diagonal is always in
+zeros(f) (Lean: `fS3_diag`), so |supp(f)| = K²−K−Zoff.
+
+- **Theorem A (proved; Lean `syzygy_no_zero_rows_forces`):** a syzygy of
+  degree d ≤ K−2 with no zero row (no ζ with q(ζ,·) ≡ 0 on mu_K) forces
+  Zoff ≥ K. Proof: each of the K rows of q holds ≤ d zeros (a nonzero
+  univariate polynomial of degree ≤ d < K over a field has ≤ d roots), so
+  the zero set of q has ≤ K·d points, while it contains supp(f) (K²−K−Zoff
+  points): K²−K−Zoff ≤ K·d ≤ K(K−2) → Zoff ≥ K.
+- **Theorem B (proved; Lean `syzygy_zero_rows_bound`):** a syzygy of degree
+  d ≤ K−2 with Zoff < K−2 has ≥ (K−Zoff)/2 zero rows (same counting with r
+  zero rows contributing K zeros each).
+- With the q_K syzygy of degree K−1 (iteration 17, Lean), Theorem A gives:
+  **Zoff < K ⟹ first syzygy degree = K−1 exactly** (no-zero-row regime
+  closed; the zero-row regime is bounded below by Theorem B, not ruled out).
+
+**Measurements (rank_lag2.rs, `rank_lag2_it18.txt`; 9 configurations):**
+
+| t | p | K | Zoff | Zoff < K? | first syzygy | plateau | plateau D |
+|---|---:|---:|---:|---|---:|---:|---:|
+| 2 | 17 | 4 | 0 | ✓ | 3 = K−1 | 12 | 5 |
+| 3 | 17 | 8 | 6 | ✓ | 7 = K−1 | 50 | 11 |
+| 4 | 17 | 16 | 20 | ✗ | 15 = K−1 | 220 | 25 |
+| 5 | 97 | 32 | 8 | ✓ | 31 = K−1 | 984 | 58 |
+| 6 | 193 | 64 | 26 | ✓ | 63 = K−1 | 4006 | 121 |
+| 4 | 97 | 16 | 2 | ✓ | 15 = K−1 | 238 | 28 |
+| 4 | 193 | 16 | 0 | ✓ | 15 = K−1 | 240 | 29 |
+| 2 | 97 | 4 | 0 | ✓ | 3 = K−1 | 12 | 5 |
+| 3 | 97 | 8 | 2 | ✓ | 7 = K−1 | 54 | 12 |
+
+- **First syzygy degree = K−1 in 9/9 configurations** — robust across
+  fields; it is the field-independent invariant (the plateau *position* is
+  field-dependent: t=4 gives D=25/28/29 at p=17/97/193, ratios 1.67-1.93 of
+  K−1).
+- **The iteration-17 t=4 hypothesis failure was a p=17=K+1 artifact:** at
+  p=17, t=4 the grid is the *full* torus (mu_16 = F_17^*), Zoff=20 ≥ 16; at
+  p=97/193 the same K=16 gives Zoff=2/0 < 16 with first syzygy still 15.
+  Theorem A's hypothesis holds in 8/9 configurations; the exception
+  (t=4, p=17) is measured consistent with the law but open under Theorem A.
+- **Probe (negative):** no configuration has a full-zero row of f (f(ζ,·) ≡ 0
+  on mu_K for some ζ) — 0 rows at all 9 (t,p).
+
+**The open regime.** Theorem B bounds zero-row syzygies below (r ≥
+(K−Zoff)/2) but does not rule them out: at t=5 counting allows r ∈ [11, 30]
+zero rows for a hypothetical degree-30 syzygy (none measured). The named next
+attack: the row-polynomial structure — q(ζ,·) ≡ 0 forces the row
+coefficients g_b(ζ) = Σ_a c_{a,b} ζ^a to vanish for all b, so every zero row
+is a common root of the nonzero g_b (degree ≤ K−2); a common-root argument
+tying the g_b's to f's row structure should bound r further (possibly
+r = 0), closing the regime.
+
+**Receipt:** `lean/iteration18_axioms_receipt.txt` (axioms [propext,
+Classical.choice, Quot.sound] for both theorems; no sorryAx).
+
+All numbers [pcc:unverified][SCRATCH-UNCERTIFIED] except the three Lean
+theorems (SyzygyK.lean ×2, Iteration18LowerHalf.lean ×2, receipts above);
+toy tier; single host.
