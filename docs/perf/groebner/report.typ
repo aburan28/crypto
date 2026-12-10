@@ -1608,7 +1608,12 @@ text("2026-12-10 / 5a3285ff"),
 text("652,426,377"),
 text("696,794,966"),
 text("84.567"),
-text("94.980"))]
+text("94.980"),
+text("2026-12-10 / 40a46b6d"),
+text("652,386,926"),
+text("696,803,086"),
+text("79.963"),
+text("67.009"))]
 
 #text("Historical Python-orchestrated perf.history/v1 snapshots; no new performance run or speedup claim.")
 
@@ -1620,7 +1625,7 @@ text("94.980"))]
 
 #text("X positions are measured revision order, labelled with UTC commit date and revision; spacing is not elapsed time.")
 
-#text("Evidence: 320 imported perf.history/v1 snapshots; historical_sources in plot-data.json retains raw filenames, SHA-256 hashes, hosts, harnesses and sample counts.")
+#text("Evidence: 321 imported perf.history/v1 snapshots; historical_sources in plot-data.json retains raw filenames, SHA-256 hashes, hosts, harnesses and sample counts.")
 #text("Source data and provenance: plot-data.json and REPORT.md. These plots do not establish an end-to-end ECDLP gain.")
 #pagebreak()
 = Boolean solver calls: F4 and F5
@@ -3228,7 +3233,12 @@ text("2026-12-10 / 5a3285ff"),
 text("1,531,008,344"),
 text("1,552,299,296"),
 text("150.102"),
-text("152.202"))]
+text("152.202"),
+text("2026-12-10 / 40a46b6d"),
+text("1,530,277,640"),
+text("1,550,909,072"),
+text("115.420"),
+text("115.307"))]
 
 #text("Historical Python-orchestrated perf.history/v1 snapshots; no new performance run or speedup claim.")
 
@@ -3240,7 +3250,7 @@ text("152.202"))]
 
 #text("X positions are measured revision order, labelled with UTC commit date and revision; spacing is not elapsed time.")
 
-#text("Evidence: 320 imported perf.history/v1 snapshots; historical_sources in plot-data.json retains raw filenames, SHA-256 hashes, hosts, harnesses and sample counts.")
+#text("Evidence: 321 imported perf.history/v1 snapshots; historical_sources in plot-data.json retains raw filenames, SHA-256 hashes, hosts, harnesses and sample counts.")
 #text("Source data and provenance: plot-data.json and REPORT.md. These plots do not establish an end-to-end ECDLP gain.")
 #pagebreak()
 = Complete Boolean calls: allocation history
