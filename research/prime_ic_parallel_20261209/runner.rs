@@ -1372,7 +1372,7 @@ fn descend_many(
 /// Each thread scans its owned rows and inserts into its own table; queries
 /// must probe all T tables. Returns one PairGraph per shard (bitmap and
 /// wide table unused; build_ms is the thread's own wall).
-pub fn build_pair_graph_sharded(curve: &Curve64, fb: &[Affine], shards: usize) -> Vec<PairGraph> {
+pub fn build_pair_graph_sharded(curve: &Curve64, fb: &[Affine], shards: usize, shift: u32) -> Vec<PairGraph> {
     use std::sync::mpsc;
     use std::thread;
     let n = fb.len();
@@ -1396,29 +1396,45 @@ pub fn build_pair_graph_sharded(curve: &Curve64, fb: &[Affine], shards: usize) -
                     build_ms: 0.0,
                 };
                 let fp = &curve.fp;
+                // Iteration 25: batched inversion per row, porting the
+                // serial builder's flush structure to the sharded builder.
+                // Inverses are unique, so the keys are bit-identical to the
+                // per-pair Fermat inversion they replace; batch_inv is
+                // zero-safe (a zero denominator keeps inverse 0, the same
+                // inv(0) garbage-key behaviour the frozen protocol records).
+                // Insertion order is unchanged (row i, then j ascending).
+                let mut dens: Vec<u64> = Vec::with_capacity(n);
                 let mut i = s;
                 while i < n {
+                    dens.clear();
+                    // Double case first (dens[0]), then the pairs (i, j).
+                    dens.push(fp.double(fb[i].y));
+                    for j in (i + 1)..n {
+                        dens.push(fp.sub(fb[j].x, fb[i].x));
+                    }
+                    fp.batch_inv(&mut dens);
                     // Double (i, i): serial enumeration includes it, owned
                     // here by shard i % shards. Key formula identical to
                     // build_pair_graph's flush (curve.add is NOT used: its
                     // x leaves in a different representation than the
                     // from_mont(x3) key the probe side matches).
-                    let x2 = fp.mul(fb[i].x, fb[i].x);
-                    let num = fp.add(fp.add(fp.double(x2), x2), curve.a);
-                    let den = fp.double(fb[i].y);
-                    let lambda = fp.mul(num, fp.inv(den));
-                    let x3 = fp.sub(fp.sub(fp.mul(lambda, lambda), fb[i].x), fb[i].x);
-                    let key = fp.from_mont(x3);
-                    if graph.table.insert(key, ((i as u64) << 11) | (i as u64)).is_none() {
-                        graph.entries += 1;
-                    } else {
-                        graph.collapsed += 1;
+                    {
+                        let x2 = fp.mul(fb[i].x, fb[i].x);
+                        let num = fp.add(fp.add(fp.double(x2), x2), curve.a);
+                        let lambda = fp.mul(num, dens[0]);
+                        let x3 = fp.sub(fp.sub(fp.mul(lambda, lambda), fb[i].x), fb[i].x);
+                        let key = fp.from_mont(x3);
+                        if graph.table.insert(key, ((i as u64) << shift) | (i as u64)).is_none() {
+                            graph.entries += 1;
+                        } else {
+                            graph.collapsed += 1;
+                        }
                     }
+                    let mut di = 1usize;
                     let mut j = i + 1;
                     while j < n {
-                        let dx = fp.sub(fb[j].x, fb[i].x);
                         let num = fp.sub(fb[j].y, fb[i].y);
-                        let lambda = fp.mul(num, fp.inv(dx));
+                        let lambda = fp.mul(num, dens[di]);
                         let x3 = fp.sub(
                             fp.sub(fp.mul(lambda, lambda), fb[i].x),
                             fb[j].x,
@@ -1426,13 +1442,14 @@ pub fn build_pair_graph_sharded(curve: &Curve64, fb: &[Affine], shards: usize) -
                         let key = fp.from_mont(x3);
                         if graph
                             .table
-                            .insert(key, ((i as u64) << 11) | (j as u64))
+                            .insert(key, ((i as u64) << shift) | (j as u64))
                             .is_none()
                         {
                             graph.entries += 1;
                         } else {
                             graph.collapsed += 1;
                         }
+                        di += 1;
                         j += 1;
                     }
                     i += shards;
@@ -1479,6 +1496,7 @@ pub fn collect_relations_parallel(
     seed: u64,
     restart_every: u64,
     workers: usize,
+    shift: u32,
 ) -> Option<(Echelon, CollectStats)> {
     use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
     use std::sync::mpsc;
@@ -1581,8 +1599,8 @@ pub fn collect_relations_parallel(
                     let mut found: Option<(u32, u32, u64)> = None;
                     for g in graphs {
                         if let Some(&packed) = g.table.get(&key) {
-                            found = Some(((packed >> 11) as u32,
-                                         (packed & 0x7ff) as u32,
+                            found = Some(((packed >> shift) as u32,
+                                         (packed & ((1u64 << shift) - 1)) as u32,
                                          u64::MAX));
                             break;
                         }
@@ -1826,6 +1844,10 @@ fn main() {
     let mut state = seed;
     let truth = (splitmix64(&mut state) % (curve.n - 1)) + 1;
     let q = curve.scalar_mul(truth, g).expect("target");
+    // 11-bit packing in the mirror table caps N at 2048; the sharded
+    // builder's packing is widened to 32/32 bits for N > 2048 (iteration
+    // 11), selected by build > 1. The mirror path (build <= 1) stays 11.
+    let shift: u32 = if build <= 1 { 11 } else { 32 };
     let cold = Instant::now();
     let t = Instant::now();
     let (base, _fixture_logs, _anchor_points) = build_anchor_base(&curve, g, A, B, base_seed);
@@ -1833,7 +1855,7 @@ fn main() {
     let graphs: Vec<PairGraph> = if build <= 1 {
         vec![build_pair_graph(&curve, &base, Membership::Hash, false, false)]
     } else {
-        build_pair_graph_sharded(&curve, &base, build)
+        build_pair_graph_sharded(&curve, &base, build, shift)
     };
     let graph_ms = graphs.iter().map(|g| g.build_ms).fold(0.0, f64::max);
     let fexp = Fp::new(curve.n);
@@ -1850,7 +1872,7 @@ fn main() {
     } else {
         collect_relations_parallel(&curve, g, q, &base, &graphs, &fexp,
                                    need, B, 50_000_000,
-                                   seed ^ 0x1c1c_1c1c, 1 << 14, workers)
+                                   seed ^ 0x1c1c_1c1c, 1 << 14, workers, shift)
     };
     if let Some((basis, stats)) = collected {
         rank = basis.rank();
