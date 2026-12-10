@@ -110,6 +110,19 @@ threaded(8) 5.5–7.5 ms (≈2x); threaded(1) 10.8 ms — the parts layout alone
 beats the single big map on this host; full v1 prepare 18.4 ms vs v2(8)
 13.7 ms.
 
+Linear-algebra lever tested and rejected: `--linalg structured-gauss` vs
+`incremental-gauss` on v2 (3 repeats each, same load): LA wall 5.56 vs
+4.96 ms — the incumbent wins the phase it owns; the full-method spread
+(49.4 vs 56.5 ms) was run-to-run load noise, not the solver. No change;
+`incremental-gauss` stays (it is also what the v1 arm runs).
+
+Derived (not measured): in v2 the walk generation is plausibly about half
+of the relation phase — probe-level lanes-fork cost is ~755 ns/target at 8
+threads (2.9 ms for 3840 targets) against an 8–10 ms relation wall, and
+v1's arithmetic implies ~1.2 µs/target of walk+guard+matrix overhead.
+Speeding the 256-lane walk is the next relation-phase lever after the
+isolated A/B settles.
+
 ## Decisions made
 
 - Keep v1 byte-for-byte; v2 is a new versioned identity (the repo's identity
