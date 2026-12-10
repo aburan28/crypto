@@ -572,3 +572,50 @@ Lean-formalized alongside.
 All numbers [pcc:unverified][SCRATCH-UNCERTIFIED] except the Lean theorems
 (receipts: iteration18/19/20 above; SyzygyK); symbolic layer verified over
 ZZ (sympy, output above); toy tier; single host.
+
+## Iteration 21 — Lemma G + the Theorem F layer simplified (coeff-4/coeff-3 route)
+
+**Lemma G (constant leading coefficient, written proof).** For d = K−2, let q
+be a syzygy and z1 a *nonzero* row with Z_row(z1) = 2. The z2^{K−2}
+coefficient of q(z1,·) is g_{K−2}(z1) = Σ_a c_{a,K−2} z1^a — and the only
+monomial with z2-exponent K−2 is (0, K−2) (a+b ≤ K−2), so g_{K−2} = c_{0,K−2}
+=: c is a **constant across rows**. If c = 0, Q_{z1} has degree ≤ K−3 but
+≥ K−2 roots → Q ≡ 0 (zero row, excluded); so c ≠ 0, deg Q_{z1} = K−2 exactly,
+its ≥ K−2 roots are exactly the row's K−2 supp points, and
+**q(z1,·) = c·Π_{w ∈ supp_row(z1)}(z2−w)**. Consequence: all nonzero Z_row=2
+rows split completely on mu_K with the supp points as roots, sharing one
+leading constant c.
+
+**The Theorem F polynomial layer, simplified (coeff-4/coeff-3 route — replaces
+iteration 20's z2⁴-coefficient route).** Write rowPoly = lhsPoly² −
+C(4u(z1))·u(X) with lhs of z2-degree ≤ 2 (the z2³ terms cancel — Lean:
+`lhsPoly_expanded`), coefficients c0, c1, c2 with c2 = xR−z1 (sympy, ZZ).
+If rowPoly ≡ 0: lhsPoly² = C(4u(z1))·u(X); comparing coefficients:
+
+- **coeff 4:** c2² = 0 → c2 = 0 → **z1 = xR** (ZMod p is a domain);
+- **coeff 3:** 2c1c2 = 4u(z1) → with c2 = 0: 0 = 4u(z1) → **u(z1) = 0**
+  (4 ≠ 0).
+
+No parity case-split and no degree machinery needed. And f(xR,·) is not
+identically zero when the curve is nonsingular: the vanishing case forces
+a = −3xR², b = 2xR³ (sympy: unique solution), giving 4a³+27b² = 0 —
+contradicting nonsingularity ((a,b) = (2,3): 275 ≠ 0 mod 17, 97, 193).
+Verified symbolically over ZZ and numerically over F_17 (receipt above).
+
+**Lean subset landed (clean axioms, `lean/iteration21_axioms_receipt.txt`):**
+`eval_rowPoly` (the evaluation bridge rowPoly → fS3), `lhsPoly_expanded`
+(the z2³ cancellation — the core new identity, coefficients
+xR−z1 / −(z²+2xRz+a) / xRz²−az−2b), `natDegree_uX` (deg u(X) = 3). The
+coeff extraction layer is deferred to iteration 22 — the subresultant attack
+needs the full coeff machinery (coeff_mul_X_pow / coeff_C_mul /
+coeff_C_mul_X_pow identified in Mathlib) and it will be formalized there.
+
+**Status.** The law (first syzygy = K−1) remains fully established for the
+five configurations with Zoff ≤ 2 (iteration 20); the four configurations
+with Zoff ≥ 6 remain open in degrees K−3/K−2. Iteration 22: the
+subresultant attack — for d = K−2 with Z_row=3 rows, q(z1,·) =
+P_{z1}(α(z1)+c·z2) with F_{z1} = gcd(f(z1,·), z2^K−1) (coefficients
+polynomial in z1 by subresultant theory) — plus the Lean coeff layer.
+
+All numbers [pcc:unverified][SCRATCH-UNCERTIFIED] except the Lean theorems
+and the symbolic/numeric checks (receipt above); toy tier; single host.
