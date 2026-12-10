@@ -20,6 +20,7 @@ mod ff;
 mod instance;
 mod json;
 mod tables;
+mod theta;
 mod jacx;
 mod quartic;
 mod tower;
