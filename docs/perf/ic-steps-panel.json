@@ -1,0 +1,22 @@
+{
+  "schema": "ic-steps-panel/v1",
+  "description": "Shared Koblitz curve panel for the weekly index-calculus step timings (docs/perf/IC_STEPS_WEEKLY.md). Every step runs on every cell, same targets. Editing a cell starts a new history segment; prefer adding cells.",
+  "repeats": 5,
+  "f4_f5_max_degree": 3,
+  "node_budget": 20000,
+  "sat_max_models": 64,
+  "sat_macaulay_degree": 2,
+  "cells": [
+    {"name": "K9 m3", "n": 9, "ell": 3, "m": 3, "planted": 16, "random": 16, "seed": 1, "relation_trials": 20000, "skip": ["relation_finding"]},
+    {"name": "K15 m3", "n": 15, "ell": 5, "m": 3, "planted": 8, "random": 8, "seed": 1, "relation_trials": 20000},
+    {"name": "K17 m2", "n": 17, "ell": 8, "m": 2, "planted": 8, "random": 8, "seed": 1, "relation_trials": 20000},
+    {"name": "K23 m2", "n": 23, "ell": 11, "m": 2, "planted": 8, "random": 8, "seed": 1, "relation_trials": 20000}
+  ],
+  "prime_field_f4": {
+    "description": "Prime-field F4 (cryptanalysis::f4_fp) timed by examples/f4_fp_bench at the thread count below, unpinned, so a change that is slower only with several threads shows up. Fixed seeds; the basis fingerprint of each case must not change from one run to the next.",
+    "repeats": 5,
+    "tier": "xl",
+    "threads": 4,
+    "cases": ["quad_n10_p65521", "quad_n11_p65521"]
+  }
+}
