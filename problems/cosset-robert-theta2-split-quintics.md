@@ -3,7 +3,8 @@
 - **Status:** `open`
 - **Kind:** implementation gap; empirical bottleneck on the named models
 - **Affected work:** [PR #7649](https://github.com/isogeny-labs/crypto/pull/7649),
-  `research/hecdlp_cosset_33_20261210/`, follow-up to the isotropy census
+  `research/hecdlp_cosset_33_20261210/`; follow-up census
+  `research/hecdlp_theta2_ext_20261210/` (PR #7651); isotropy census
   [PR #7648](https://github.com/isogeny-labs/crypto/pull/7648)
 - **Next action owner:** unassigned
 - **Last updated:** 2026-12-10
@@ -52,10 +53,12 @@ on an isotropic kernel of order 9.
 
 ## Next discriminating action
 
-Theta structure over the extension where `Jac[2]` splits (`F_{p^k}` for
-the 2-torsion field of the named quintic), then Galois descent of a
-`(3,3)` image; or an `F_p`-rational `(5,5)` kernel on the symplectic
-`p=13` lex-first rank-2 models. Stop if the extension theta structure is
-not Galois-stable (same pattern as PR #7641 for `(2,2)`).
+Every named model is type `2+3` with 2-torsion field `F_{p^6}`
+(PR #7651, `receipts/theta2_ext.json`). Predicted `#Jac[2](F_{p^2})=4`,
+not 16. Next: `F_p`-rational `Jac[5]` rank/isotropy on `p=11` `(3,4)`
+(`#Jac=90`, `5 | 90`), or an executable Cosset–Robert `(3,3)` over
+`F_{p^6}` with Galois descent of the image. Stop if `(5,5)` rank is
+below 2, or if the extension theta structure is not Galois-stable
+(same pattern as PR #7641 for `(2,2)`).
 
 [pcc:unverified]
