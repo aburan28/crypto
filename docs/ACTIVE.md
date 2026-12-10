@@ -811,7 +811,10 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   B's execution session ended without an exit/resource record and was not
   retried, matched random controls remain unopened, and the Git-local chart-0
   continuation is closed incomplete without advancing the full panel; closeout
-  branch `codex/primefield-schur-chart0-closeout-20261207`, draft PR #7228).
+  branch `codex/primefield-schur-chart0-closeout-20261207`, draft PR #7228;
+  control-only attribution resumed 2026-12-10 on branch
+  `research/primefield-ic-fraction-free-schur-chart0-resume-20261210`, before
+  either matched random invocation).
   [pcc:unverified]
 
 - [x] Measure full32target/sixround compact-projection endpoint panel and verify whole-round restart;6762rows/1372recoveries/301056scalar calls/100352lifts/6179endpoint+1601compact GP checks pass; L0 only, no global80End certificate (Codex, completed measurement component 2026-11-30, branch research/conductor-compact-endpoints-20261130). [pcc:unverified]
