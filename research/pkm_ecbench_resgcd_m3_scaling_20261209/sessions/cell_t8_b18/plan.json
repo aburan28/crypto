@@ -1,0 +1,184 @@
+{
+  "schema": "ecbench.plan/v1",
+  "spec_id": "ECS1hc4e505d92916",
+  "arms": [
+    {
+      "name": "rho",
+      "role": "reference",
+      "method": {
+        "id": "rho.negation",
+        "family": "rho",
+        "params": {
+          "cap_multiple": "64"
+        },
+        "method_id": "ECM1hefea4e0ebe79",
+        "method_sha256": "efea4e0ebe79dadfedeb75106dab92e25fc26bfe282155ee0326380d4184e995",
+        "entry": "ic_boundary::rho_walk_with(NegationClasses, RhoWalk::negation())"
+      }
+    },
+    {
+      "name": "resgcd_half_ntt",
+      "role": "candidate",
+      "method": {
+        "id": "ic.pipeline",
+        "family": "ic",
+        "params": {
+          "factor_base": "prime-isogeny:t=8,seed=0,aux=ordinary",
+          "linalg": "incremental-gauss",
+          "max_trials": "200000",
+          "oracle": "pkm-semaev:m=3,engine=resgcd,gcd=half,mul=ntt",
+          "solver": "",
+          "solver_budget_seconds": "0",
+          "targets": "walk"
+        },
+        "method_id": "ECM1hf5916049a40f",
+        "method_sha256": "f5916049a40f8752aea63fb9808a3a4a830fa29d9af998b6e1e7d96322c169d7",
+        "entry": "ic_framework::run_pipeline"
+      }
+    },
+    {
+      "name": "grid",
+      "role": "candidate",
+      "method": {
+        "id": "ic.pipeline",
+        "family": "ic",
+        "params": {
+          "factor_base": "prime-isogeny:t=8,seed=0,aux=ordinary",
+          "linalg": "incremental-gauss",
+          "max_trials": "200000",
+          "oracle": "pkm-semaev:m=3,engine=exhaustive",
+          "solver": "",
+          "solver_budget_seconds": "0",
+          "targets": "walk"
+        },
+        "method_id": "ECM1h1452891dded4",
+        "method_sha256": "1452891dded4c9c0f65c7c7df2113b8ecc432c13fbe691e00045bb2a47d4c6f9",
+        "entry": "ic_framework::run_pipeline"
+      }
+    }
+  ],
+  "workloads": [
+    {
+      "workload_id": "W1cc516417c38",
+      "workload_sha256": "1cc516417c38274c6a68ca2ecd4a15353444ff16c96e911bb9d637c024f9722a",
+      "curve_spec": {
+        "kind": "prime_search",
+        "bits": 18,
+        "seed": 101
+      },
+      "curve": {
+        "slug": "icv1-fp18-tm563-41f43711",
+        "icv1": "ICV1:fp-173087:-563:173651:162574:unk:unk:r:41f437119748",
+        "family": "prime",
+        "construction": "find_prime_order_curve(18, 101)",
+        "field_degree": null,
+        "field_bits": 18,
+        "group_order": 173651,
+        "r": 173651,
+        "cofactor": 1,
+        "generator": [
+          "0x14292",
+          "0xb8ef"
+        ],
+        "automorphisms_available": 2,
+        "registered": false,
+        "ec1": null,
+        "curve_uid": null
+      },
+      "target_law": "uniform_scalar_sha256_v1",
+      "target_seed": 20261209,
+      "target_index": 0,
+      "target": [
+        "0x2121f",
+        "0x1f83e"
+      ],
+      "planted": 138945
+    },
+    {
+      "workload_id": "W740fb79a8bde",
+      "workload_sha256": "740fb79a8bde70603991e7cacc7e4236bcda48f43caca86c1b3526849e59d850",
+      "curve_spec": {
+        "kind": "prime_search",
+        "bits": 18,
+        "seed": 101
+      },
+      "curve": {
+        "slug": "icv1-fp18-tm563-41f43711",
+        "icv1": "ICV1:fp-173087:-563:173651:162574:unk:unk:r:41f437119748",
+        "family": "prime",
+        "construction": "find_prime_order_curve(18, 101)",
+        "field_degree": null,
+        "field_bits": 18,
+        "group_order": 173651,
+        "r": 173651,
+        "cofactor": 1,
+        "generator": [
+          "0x14292",
+          "0xb8ef"
+        ],
+        "automorphisms_available": 2,
+        "registered": false,
+        "ec1": null,
+        "curve_uid": null
+      },
+      "target_law": "uniform_scalar_sha256_v1",
+      "target_seed": 20261209,
+      "target_index": 1,
+      "target": [
+        "0xa99d",
+        "0xe331"
+      ],
+      "planted": 129237
+    }
+  ],
+  "executions": [
+    {
+      "seq": 0,
+      "round": 0,
+      "warmup": false,
+      "arm": 0,
+      "workload": 0,
+      "algorithm_seed": 9700707540071564738
+    },
+    {
+      "seq": 1,
+      "round": 0,
+      "warmup": false,
+      "arm": 1,
+      "workload": 0,
+      "algorithm_seed": 9700707540071564738
+    },
+    {
+      "seq": 2,
+      "round": 0,
+      "warmup": false,
+      "arm": 2,
+      "workload": 0,
+      "algorithm_seed": 9700707540071564738
+    },
+    {
+      "seq": 3,
+      "round": 0,
+      "warmup": false,
+      "arm": 0,
+      "workload": 1,
+      "algorithm_seed": 7847894221010564780
+    },
+    {
+      "seq": 4,
+      "round": 0,
+      "warmup": false,
+      "arm": 1,
+      "workload": 1,
+      "algorithm_seed": 7847894221010564780
+    },
+    {
+      "seq": 5,
+      "round": 0,
+      "warmup": false,
+      "arm": 2,
+      "workload": 1,
+      "algorithm_seed": 7847894221010564780
+    }
+  ]
+}
