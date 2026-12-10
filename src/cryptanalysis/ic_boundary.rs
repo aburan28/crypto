@@ -10502,7 +10502,7 @@ impl PairTable {
             }
         }
         {
-            let mut xs: Vec<u64> = fb.abscissa_list.iter().copied().collect();
+            let mut xs: Vec<u64> = fb.abscissa_list.to_vec();
             xs.sort_unstable();
             if xs.windows(2).any(|w| w[0] == w[1]) {
                 return Err("batched prime table requires distinct abscissae".into());
@@ -10602,8 +10602,9 @@ impl PairTable {
                                 self.f
                                     .mul(self.f.sub(self.pts[j].1, yi), self.denominators[offset])
                             };
-                            let x_sum =
-                                self.f.sub(self.f.sub(self.f.sqr(lambda), xi), self.pts[j].0);
+                            let x_sum = self
+                                .f
+                                .sub(self.f.sub(self.f.sqr(lambda), xi), self.pts[j].0);
                             let x = self.f.from_mont(x_sum);
                             self.ops.field_ops.muls += 2;
                             self.ops.field_ops.sqrs += 1;
@@ -10640,9 +10641,7 @@ impl PairTable {
                             am,
                             part_shift,
                             ops: GroupOps::default(),
-                            subs: (0..count)
-                                .map(|_| Vec::with_capacity(est_sub))
-                                .collect(),
+                            subs: (0..count).map(|_| Vec::with_capacity(est_sub)).collect(),
                             denominators: Vec::with_capacity(a),
                             scratch: Vec::with_capacity(a),
                         };
@@ -10655,10 +10654,8 @@ impl PairTable {
                 }
             });
         }
-        for out in &outputs {
-            if let Some(out) = out {
-                ops.merge(out.ops);
-            }
+        for out in outputs.iter().flatten() {
+            ops.merge(out.ops);
         }
 
         // Phase 2: one worker per part; within a part the sub-buffers are
@@ -22196,7 +22193,10 @@ mod tests {
             let threaded =
                 PairTable::build_negation_folded_prime_batch_threaded(&inst.curve, &fb, threads)
                     .unwrap();
-            assert_eq!(threaded.entries, serial.entries, "entries, threads={threads}");
+            assert_eq!(
+                threaded.entries, serial.entries,
+                "entries, threads={threads}"
+            );
             assert_eq!(
                 threaded.insert_attempts, serial.insert_attempts,
                 "attempts, threads={threads}"
@@ -22232,7 +22232,9 @@ mod tests {
         let generator = inst.generator_point();
         let mut rng = StdRng::seed_from_u64(20261210);
         for _ in 0..512 {
-            let q = inst.curve.mul(&mut ops, generator, rng.gen_range(1..inst.r));
+            let q = inst
+                .curve
+                .mul(&mut ops, generator, rng.gen_range(1..inst.r));
             let mut lookups = 0u64;
             assert_eq!(
                 threaded.probe(&inst.curve, &fb, &mut ops, &mut lookups, q),

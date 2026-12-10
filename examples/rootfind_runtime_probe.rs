@@ -113,8 +113,7 @@ fn main() -> Result<(), String> {
         table_entries = table.entries;
 
         let t0 = Instant::now();
-        let table =
-            PairTable::build_negation_folded_prime_batch_threaded(g, &fb, 8)?;
+        let table = PairTable::build_negation_folded_prime_batch_threaded(g, &fb, 8)?;
         table_threaded_ns.push(t0.elapsed().as_nanos() as u64);
         black_box(&table);
 
@@ -129,8 +128,8 @@ fn main() -> Result<(), String> {
 
         let mut oracle2 = RootfindFloorOracle::new_batch_v2(M, &inst, 8);
         let mut ops2 = GroupOps::default();
-        let (v2_name, mut v2_params) =
-            Params::parse_spec("rootfind-floor-batch-v2:m=3,threads=8").map_err(|e| e.to_string())?;
+        let (v2_name, mut v2_params) = Params::parse_spec("rootfind-floor-batch-v2:m=3,threads=8")
+            .map_err(|e| e.to_string())?;
         let _ = v2_name;
         v2_params.0.insert("threads".into(), "8".into());
         let t2 = Instant::now();
@@ -155,7 +154,10 @@ fn main() -> Result<(), String> {
             v.push(t0.elapsed().as_nanos() as u64);
             black_box(&table);
         }
-        eprintln!("table threaded({t:2}) median {} ms", median(&mut v) as f64 / 1e6);
+        eprintln!(
+            "table threaded({t:2}) median {} ms",
+            median(&mut v) as f64 / 1e6
+        );
     }
     eprintln!(
         "prepare: full oracle v1 median {} ms, v2(threads=8) median {} ms",
@@ -195,11 +197,7 @@ fn main() -> Result<(), String> {
             let t0 = Instant::now();
             let out = oracle.decompose_threaded(&ctx, &fb, &targets, threads);
             threaded_ns.push(t0.elapsed().as_nanos() as u64);
-            assert_eq!(
-                out.len(),
-                reference.len(),
-                "threaded verdict count differs"
-            );
+            assert_eq!(out.len(), reference.len(), "threaded verdict count differs");
             for (i, (a, b)) in out.iter().zip(&reference).enumerate() {
                 assert_eq!(a.is_some(), b.is_some(), "verdict differs at {i}");
             }

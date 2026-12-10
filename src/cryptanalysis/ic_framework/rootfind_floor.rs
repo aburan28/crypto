@@ -568,11 +568,7 @@ impl DecompositionOracle<PrimeCurve> for RootfindFloorOracle<'_> {
             // v2 builds the same table with the rows computed by its
             // workers (identical keys, witnesses and charge).
             let table = if self.batch_v2 {
-                PairTable::build_negation_folded_prime_batch_threaded(
-                    ctx.group,
-                    fb,
-                    self.threads,
-                )?
+                PairTable::build_negation_folded_prime_batch_threaded(ctx.group, fb, self.threads)?
             } else {
                 PairTable::build_negation_folded_prime_batch(ctx.group, fb)?
             };
@@ -1285,9 +1281,7 @@ mod tests {
                 Params::parse_spec("rootfind-floor-batch-v2:m=3,threads=N").unwrap();
             let _ = v2_name;
             let mut v2_params = v2_params;
-            v2_params
-                .0
-                .insert("threads".into(), threads.to_string());
+            v2_params.0.insert("threads".into(), threads.to_string());
             let mut v2_build = GroupOps::default();
             v2.prepare(&c, &fb, &v2_params, &mut v2_build).unwrap();
 
@@ -1298,9 +1292,13 @@ mod tests {
                 "table entries differ at bits={bits} size={size}"
             );
             assert_eq!(
-                v1_build.field_ops.muls + v1_build.field_ops.sqrs + v1_build.field_ops.invs
+                v1_build.field_ops.muls
+                    + v1_build.field_ops.sqrs
+                    + v1_build.field_ops.invs
                     + v1_build.adds,
-                v2_build.field_ops.muls + v2_build.field_ops.sqrs + v2_build.field_ops.invs
+                v2_build.field_ops.muls
+                    + v2_build.field_ops.sqrs
+                    + v2_build.field_ops.invs
                     + v2_build.adds,
                 "prepare charge differs at bits={bits} size={size}"
             );
@@ -1309,12 +1307,13 @@ mod tests {
             let mut state = 0xF00D_u64 ^ (bits as u64);
             let targets: Vec<_> = (0..512)
                 .map(|_| {
-                    state = state
-                        .wrapping_mul(0x9E37_79B9_7F4A_7C15)
-                        .wrapping_add(7);
+                    state = state.wrapping_mul(0x9E37_79B9_7F4A_7C15).wrapping_add(7);
                     let mut scratch = GroupOps::default();
-                    inst.curve
-                        .mul(&mut scratch, inst.generator_point(), 1 + state % (inst.r - 1))
+                    inst.curve.mul(
+                        &mut scratch,
+                        inst.generator_point(),
+                        1 + state % (inst.r - 1),
+                    )
                 })
                 .collect();
 
@@ -1349,7 +1348,10 @@ mod tests {
                     "verdict differs at {i} (bits={bits}, threads={threads})"
                 );
                 if let (Some(x), Some(y)) = (a, b) {
-                    assert_eq!(x, y, "witness differs at {i} (bits={bits}, threads={threads})");
+                    assert_eq!(
+                        x, y,
+                        "witness differs at {i} (bits={bits}, threads={threads})"
+                    );
                     hits += 1;
                 }
             }
