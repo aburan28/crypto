@@ -138,3 +138,43 @@ is O(N^2) — polynomial, not N^{o(1)} — so the pipeline alone is not a T3
 candidate; the engine route replaces it.
 
 All numbers [pcc:unverified]; single host; no pcc ids; no benchrec record.
+
+## Iteration 28 addendum — the single-target base-size cost model: the win is at a SMALLER base
+
+The published A standing (48x32) was not the single-target optimum. The cost
+model (iteration 27): cold ~ N^2/2 · c_build + (need·n/N^2) · c_trial — the
+build shrinks as N^2 while the trial cost grows as 1/N^2 (yield ~ N^2/n), so
+the optimum N* ~ (2·need·n·c_p/c_b)^{1/4} ~ n^{1/4}. Measured with the
+batched-inversion builder (workers=4, build=2, this host, 3 seeds per cell,
+`base_size_cost_model.json` / `base_size_cost_model_34bit.json`):
+
+| size | base | N | cold ms | ratio | yield | build ms |
+|---|---|---:|---:|---:|---:|---:|
+| 31-bit | 24x32 | 768 | 7.1 | **0.65** | 0.025% | 3.8 |
+| 31-bit | 32x32 | 1024 | 8.8 | 0.67 | 0.048% | 7.1 |
+| 31-bit | 40x32 | 1280 | 12.1 | 0.93 | 0.078% | 9.8 |
+| 31-bit | 48x32 | 1536 | 18.5 | 1.51 | 0.110% | 16.4 |
+| 34-bit | 24x32 | 768 | 18.5 | **0.55** | 0.003% | 3.8 |
+| 34-bit | 32x32 | 1024 | 18.4 | **0.55** | 0.006% | 7.5 |
+| 34-bit | 48x32 | 1536 | 25.2 | 0.75 | 0.015% | 17.2 |
+
+- **The model holds:** yield scales as N^2 (0.025% -> 0.110% for 2x N);
+  build is p-independent (3.8 ms at N=768 in both sizes); the optimum is
+  flat near N* (34-bit: 24x32 and 32x32 tie at 0.55, consistent with
+  N* ~ 1024-1290 at 34-bit vs the n^{1/4} prediction ~1.68x the 31-bit N*).
+- **Single-target cold win at growing n (this host):** the ratio is below 1
+  at both measured sizes at the optimum base (0.65 at 31-bit, 0.55 at
+  34-bit); rho grows 2.55x for 8x n while optimum cold grows 2.6x — the
+  ratio is ~constant across the measured range. Beyond 34-bit: model
+  extrapolation (ratio ~constant), labelled as such.
+- **Host dependence:** on this host (rho ~13 ms, fast relative to build)
+  the small base wins decisively (0.65 vs 1.51 at 48x32). On the A/B host
+  (rho ~53.8 ms, build ~2.27x slower) both 24x32 and 48x32 project to
+  ~0.31-0.32 — the optimum base is host-dependent; the cost model predicts
+  it for any host.
+- The published standing (0.84 at 48x32, A/B host, old builder) stands as
+  published; the new statement is base-specific: **at the optimum base the
+  single-target cold ratio is 0.55-0.65 on this host, below rho.**
+
+All numbers [pcc:unverified]; single host; 3 seeds per cell; no pcc ids; no
+benchrec record.
