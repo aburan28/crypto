@@ -324,8 +324,9 @@ fn main() {
             plan.push(("solinas", *p, sh.clone(), *w));
         }
         for (p, sh, k, _) in &solinas.clone() {
-            let mut got = 0;
-            while got < matched {
+            let (mut got, mut tries) = (0, 0u32);
+            while got < matched && tries < 200_000 {
+                tries += 1;
                 let cand = if design == "A" {
                     let r = p % 480; // residue-matched: same p mod 480 = 2^5 * 3 * 5
                     let m = splitmix(&mut seed) % ((hi - lo) / 480);
@@ -345,6 +346,12 @@ fn main() {
                     plan.push(("matched", cand, format!("matched to {}", sh), 0));
                     got += 1;
                 }
+            }
+            if got < matched {
+                eprintln!(
+                    "prime {}: only {} matched primes exist or were found in 200000 draws",
+                    p, got
+                );
             }
             if design == "A" {
                 let mut got = 0;

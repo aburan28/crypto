@@ -1,0 +1,544 @@
+{
+ "schema": "ecbench.spec/v2",
+ "curve_policy": {
+  "mode": "diagnostic",
+  "off_panel_reason": "Primes of Solinas-type, residue-matched and generic roles chosen for a structural comparison; not the canonical curve ladder."
+ },
+ "label": "Solinas IC yield, design B, 24-bit",
+ "description": "Counts only (PROTOCOL.md of research/solinas_ic_yield_20261210). Public synthetic; no security claim.",
+ "arms": [
+  {
+   "name": "rho-neg",
+   "role": "reference",
+   "method": {
+    "id": "rho.negation"
+   }
+  },
+  {
+   "name": "ic-pkm",
+   "role": "candidate",
+   "method": {
+    "id": "ic.pipeline",
+    "params": {
+     "factor_base": "prime-kummer:t=9",
+     "oracle": "rootfind-mitm:m=3",
+     "max_trials": "2000000"
+    }
+   }
+  },
+  {
+   "name": "ic-pkm-lowt",
+   "role": "candidate",
+   "method": {
+    "id": "ic.pipeline",
+    "params": {
+     "factor_base": "prime-kummer:t=6",
+     "oracle": "rootfind-mitm:m=3",
+     "max_trials": "2000000"
+    }
+   }
+  },
+  {
+   "name": "rho-neg-aa",
+   "role": "control",
+   "method": {
+    "id": "rho.negation"
+   }
+  }
+ ],
+ "measurement": {
+  "rounds": 2,
+  "warmup": 1,
+  "order": "alternate",
+  "seed": 20261210201,
+  "isolation_required": "L0",
+  "timeout_seconds": 3600
+ },
+ "workloads": {
+  "targets_per_curve": 8,
+  "target_seed": 20261210100,
+  "target_kind": "public",
+  "curves": [
+   {
+    "kind": "prime_explicit",
+    "p": 8519681,
+    "a": 8519678,
+    "b": 27,
+    "group_order": 8524213,
+    "r": 8524213,
+    "gx": 7859198,
+    "gy": 5057157
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 8519681,
+    "a": 8519678,
+    "b": 48,
+    "group_order": 8519207,
+    "r": 8519207,
+    "gx": 405714,
+    "gy": 7622882
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 8404993,
+    "a": 8404990,
+    "b": 106,
+    "group_order": 8402477,
+    "r": 8402477,
+    "gx": 7927352,
+    "gy": 7809898
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 8404993,
+    "a": 8404990,
+    "b": 109,
+    "group_order": 8407657,
+    "r": 8407657,
+    "gx": 8100774,
+    "gy": 2710915
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 8716289,
+    "a": 8716286,
+    "b": 25,
+    "group_order": 8712751,
+    "r": 8712751,
+    "gx": 854776,
+    "gy": 1163548
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 8716289,
+    "a": 8716286,
+    "b": 40,
+    "group_order": 8720471,
+    "r": 8720471,
+    "gx": 1683540,
+    "gy": 2788532
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 16269313,
+    "a": 16269310,
+    "b": 20,
+    "group_order": 16271663,
+    "r": 16271663,
+    "gx": 9473932,
+    "gy": 5950262
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 16269313,
+    "a": 16269310,
+    "b": 56,
+    "group_order": 16271611,
+    "r": 16271611,
+    "gx": 13512422,
+    "gy": 8851796
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 10488833,
+    "a": 10488830,
+    "b": 53,
+    "group_order": 10485427,
+    "r": 10485427,
+    "gx": 1565500,
+    "gy": 3357432
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 10488833,
+    "a": 10488830,
+    "b": 97,
+    "group_order": 10492169,
+    "r": 10492169,
+    "gx": 10195449,
+    "gy": 8466547
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 16714241,
+    "a": 16714238,
+    "b": 59,
+    "group_order": 16713017,
+    "r": 16713017,
+    "gx": 978117,
+    "gy": 6058983
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 16714241,
+    "a": 16714238,
+    "b": 143,
+    "group_order": 16714079,
+    "r": 16714079,
+    "gx": 14816765,
+    "gy": 13713459
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 16121857,
+    "a": 16121854,
+    "b": 68,
+    "group_order": 16124573,
+    "r": 16124573,
+    "gx": 7543452,
+    "gy": 5014548
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 16121857,
+    "a": 16121854,
+    "b": 70,
+    "group_order": 16124159,
+    "r": 16124159,
+    "gx": 15951065,
+    "gy": 258710
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 12451841,
+    "a": 12451838,
+    "b": 42,
+    "group_order": 12445297,
+    "r": 12445297,
+    "gx": 12337588,
+    "gy": 7900317
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 12451841,
+    "a": 12451838,
+    "b": 117,
+    "group_order": 12453631,
+    "r": 12453631,
+    "gx": 11478181,
+    "gy": 8343897
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 16384001,
+    "a": 16383998,
+    "b": 22,
+    "group_order": 16386443,
+    "r": 16386443,
+    "gx": 5905610,
+    "gy": 4487331
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 16384001,
+    "a": 16383998,
+    "b": 26,
+    "group_order": 16387187,
+    "r": 16387187,
+    "gx": 15309442,
+    "gy": 15901621
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 12206081,
+    "a": 12206078,
+    "b": 121,
+    "group_order": 12211103,
+    "r": 12211103,
+    "gx": 11472135,
+    "gy": 11310983
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 12206081,
+    "a": 12206078,
+    "b": 165,
+    "group_order": 12206567,
+    "r": 12206567,
+    "gx": 19782,
+    "gy": 10108656
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 14172161,
+    "a": 14172158,
+    "b": 30,
+    "group_order": 14173079,
+    "r": 14173079,
+    "gx": 11932855,
+    "gy": 9147810
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 14172161,
+    "a": 14172158,
+    "b": 129,
+    "group_order": 14170609,
+    "r": 14170609,
+    "gx": 7022353,
+    "gy": 4150057
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 8667137,
+    "a": 8667134,
+    "b": 30,
+    "group_order": 8665873,
+    "r": 8665873,
+    "gx": 1842474,
+    "gy": 6316663
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 8667137,
+    "a": 8667134,
+    "b": 72,
+    "group_order": 8665967,
+    "r": 8665967,
+    "gx": 2384737,
+    "gy": 2742029
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 11599873,
+    "a": 11599870,
+    "b": 10,
+    "group_order": 11602837,
+    "r": 11602837,
+    "gx": 8023529,
+    "gy": 2521171
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 11599873,
+    "a": 11599870,
+    "b": 11,
+    "group_order": 11597447,
+    "r": 11597447,
+    "gx": 6843162,
+    "gy": 11236570
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 9502721,
+    "a": 9502718,
+    "b": 59,
+    "group_order": 9503987,
+    "r": 9503987,
+    "gx": 8386959,
+    "gy": 25644
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 9502721,
+    "a": 9502718,
+    "b": 96,
+    "group_order": 9499519,
+    "r": 9499519,
+    "gx": 3357851,
+    "gy": 6196581
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 11468801,
+    "a": 11468798,
+    "b": 26,
+    "group_order": 11470909,
+    "r": 11470909,
+    "gx": 10063259,
+    "gy": 8273358
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 11468801,
+    "a": 11468798,
+    "b": 60,
+    "group_order": 11470741,
+    "r": 11470741,
+    "gx": 3190556,
+    "gy": 1288072
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 16760833,
+    "a": 16760830,
+    "b": 57,
+    "group_order": 16755623,
+    "r": 16755623,
+    "gx": 467250,
+    "gy": 6797268
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 16760833,
+    "a": 16760830,
+    "b": 68,
+    "group_order": 16766557,
+    "r": 16766557,
+    "gx": 2708337,
+    "gy": 10610231
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 12599297,
+    "a": 12599294,
+    "b": 128,
+    "group_order": 12596491,
+    "r": 12596491,
+    "gx": 294986,
+    "gy": 4129120
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 12599297,
+    "a": 12599294,
+    "b": 168,
+    "group_order": 12593591,
+    "r": 12593591,
+    "gx": 2114343,
+    "gy": 8889714
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 12042241,
+    "a": 12042238,
+    "b": 25,
+    "group_order": 12044069,
+    "r": 12044069,
+    "gx": 4418903,
+    "gy": 2829463
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 12042241,
+    "a": 12042238,
+    "b": 32,
+    "group_order": 12036229,
+    "r": 12036229,
+    "gx": 10617404,
+    "gy": 1195476
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 9180161,
+    "a": 9180158,
+    "b": 43,
+    "group_order": 9178643,
+    "r": 9178643,
+    "gx": 1046740,
+    "gy": 490670
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 9180161,
+    "a": 9180158,
+    "b": 53,
+    "group_order": 9183101,
+    "r": 9183101,
+    "gx": 8193623,
+    "gy": 1446348
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 9161729,
+    "a": 9161726,
+    "b": 117,
+    "group_order": 9157807,
+    "r": 9157807,
+    "gx": 2882304,
+    "gy": 3523812
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 9161729,
+    "a": 9161726,
+    "b": 184,
+    "group_order": 9162001,
+    "r": 9162001,
+    "gx": 9080999,
+    "gy": 4555218
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 16571393,
+    "a": 16571390,
+    "b": 27,
+    "group_order": 16572377,
+    "r": 16572377,
+    "gx": 11860377,
+    "gy": 9255020
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 16571393,
+    "a": 16571390,
+    "b": 94,
+    "group_order": 16563709,
+    "r": 16563709,
+    "gx": 11691854,
+    "gy": 696288
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 14599681,
+    "a": 14599678,
+    "b": 14,
+    "group_order": 14604091,
+    "r": 14604091,
+    "gx": 139907,
+    "gy": 13184640
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 14599681,
+    "a": 14599678,
+    "b": 22,
+    "group_order": 14597549,
+    "r": 14597549,
+    "gx": 4353360,
+    "gy": 9995600
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 11372033,
+    "a": 11372030,
+    "b": 7,
+    "group_order": 11375027,
+    "r": 11375027,
+    "gx": 3106682,
+    "gy": 792432
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 11372033,
+    "a": 11372030,
+    "b": 19,
+    "group_order": 11368999,
+    "r": 11368999,
+    "gx": 9147423,
+    "gy": 6629467
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 8954369,
+    "a": 8954366,
+    "b": 85,
+    "group_order": 8957489,
+    "r": 8957489,
+    "gx": 19461,
+    "gy": 3665017
+   },
+   {
+    "kind": "prime_explicit",
+    "p": 8954369,
+    "a": 8954366,
+    "b": 91,
+    "group_order": 8952973,
+    "r": 8952973,
+    "gx": 3756994,
+    "gy": 4220461
+   }
+  ]
+ }
+}
