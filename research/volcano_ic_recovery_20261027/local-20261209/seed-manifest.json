@@ -1,0 +1,41 @@
+{
+  "schema": "volcano.local-seed-manifest/v1",
+  "study_id": "volcano-full-local-20261209",
+  "replicate_id": 0,
+  "master_seed_bits": 256,
+  "master_seed_encoding": "32 OS-entropy bytes encoded as 64 lowercase hex characters then one newline",
+  "master_seed_file_sha256": "c99c7aad58c91baec26824bb6b5d4e66773fdf7a8238469b0f1b0aae52f0b677",
+  "private_master_location": "owner-only Library archive; not published",
+  "prng": "HMAC-SHA256 counter streams, OpenSSL 3.5.7",
+  "group_key_derivation": "HMAC-SHA256(master_bytes, UTF8(volcano.local.20261209/group/v1) || 0x00 || u64be(generator_index))",
+  "word_derivation": "first 8 bytes of HMAC-SHA256(group_key, UTF8(scope) || 0x00 || u64be(counter)), interpreted u64le",
+  "scope_counters": "each logical scope starts at zero; increment for every word including rejected draws",
+  "scopes": [
+    "setup_scalar:T",
+    "setup_choice:T",
+    "target_offset:K:D",
+    "target_choice:K:D"
+  ],
+  "indices": {
+    "generator": [
+      0,
+      9
+    ],
+    "setup_trial": [
+      1,
+      48
+    ],
+    "target_key": [
+      0,
+      9
+    ],
+    "descent_probe": [
+      1,
+      8
+    ]
+  },
+  "rejection": "threshold = (2^64 - bound) mod bound; accept word >= threshold; output word mod bound",
+  "pairing": "Curve ID is excluded intentionally; corresponding generators and targets share logical streams across all 46 transported curves.",
+  "original_fixture_and_rho_randomness": "unchanged; original archive/provenance retained",
+  "continuation": "completed records reused only with exact pins; in-memory table never claimed resumable; no automatic infrastructure retries"
+}

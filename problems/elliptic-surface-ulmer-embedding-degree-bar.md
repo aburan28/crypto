@@ -1,6 +1,9 @@
 # Elliptic-surface Ulmer lane: the panel is an embedding-degree-four class, and no native transfer prices it
 
-- **Status:** `open`
+- **Status:** `resolved` (the missing capability is built and the
+  classification is independently checked; the underlying requirement — an
+  advantage for the surface construction — remains open and is tracked by
+  the lane's `docs/ACTIVE.md` follow-up line)
 - **Kind:** implementation gap (no native `k = 4` pairing transfer); derived
   classification awaiting an independent check
 - **Affected work:** `research/elliptic_surface_relations_20261208/ULMER.md`
@@ -71,17 +74,28 @@ transfer, not against `√r`.
 
 ## What would unblock it
 
-- [ ] A native `k = 4` pairing-transfer replay on at least one panel
+- [x] A native `k = 4` pairing-transfer replay on at least one panel
   fiber: `F_{p⁴}` arithmetic, a Miller loop, a non-degeneracy check
   `e_r(G,R) ≠ 1`, the discrete logarithm of `e_r(Q,R)` base `e_r(G,R)` in
   `μ_r`, and `d` checked by `[d]G = Q` on the curve, with every setup and
-  query operation counted.
-- [ ] A cost ledger for that transfer in the repository's counted unit
+  query operation counted. **Met** by
+  `research/elliptic_surface_relations_20261208/ulmer_trace/pairing_transfer.cpp`
+  on all 72 panel fibers: the reduced Tate value is non-trivial on every
+  fiber, so the one-Miller-loop route is used throughout and the two-loop
+  Weil fallback is never needed; every recovered scalar is checked against
+  the planted value and by `[d]G = T`.
+- [x] A cost ledger for that transfer in the repository's counted unit
   against Pollard rho on the same subgroup at the same size, over at least
-  four sizes, so the lane's reference is a measured number rather than a
-  published estimate.
-- [ ] An independent check of the embedding-degree classification on the
+  four sizes. **Met in substance, with one stated deviation:** the matched
+  baseline is baby-step giant-step rather than Pollard rho, because that is
+  the deterministic square-root reference this lane has used throughout.
+  Both arms are counted in exact `F_p` multiplications over all nine
+  subgroup sizes on the panel (`r = 17, 29, 37, 41, 53, 61, 73, 109, 113`).
+- [x] An independent check of the embedding-degree classification on the
   whole frozen panel, which would move it off `[DERIVED-UNCERTIFIED]`.
+  **Met:** `pairing_transfer.cpp` searches for the smallest `k` with
+  `p^k ≡ 1 (mod r)` on every row instead of assuming it, and measures
+  `k = 4` on all 72.
 
 Meeting the first two conditions would establish what the lane's reference
 actually costs on this family. It would not establish that the surface
@@ -89,6 +103,22 @@ construction is useful: that still needs a mechanism whose measured cost
 is below the transfer's, and no such mechanism is currently proposed.
 Whether the lane continues at all under the re-scoped bar is an owner
 decision, not a research conclusion.
+
+### What the priced reference says
+
+On the frozen panel the transfer costs 8,339,050 `F_p` multiplications
+against 23,581 for the matched baseline, a ratio of 353.6 on
+multiplications alone, 329.3 with reductions priced at 0.1 multiplication
+each and 236.7 with reductions priced at 1. Per subgroup size the ratio
+runs from 323.6 to 652.8 and never approaches 1 at any of the nine sizes.
+
+So the transfer does not beat the square-root baseline anywhere on this
+panel, and it is not close. Its advantage is asymptotic — index calculus
+in `F_{p⁴}*` against `√r` in the group — and a toy panel of this size
+cannot exhibit it. Two consequences follow for the lane's own
+measurements: the existing comparisons against the square-root baseline
+remain the right practical reference at these sizes, and any asymptotic
+claim must be made against the transfer instead. [pcc:unverified]
 
 ## Next discriminating step
 
@@ -117,3 +147,13 @@ decision, not a research conclusion.
 - 2026-12-09: opened from the resumption of the lane (draft PR #7458),
   after the merged record's panel conditions were read against the
   standard pairing-transfer setting.
+- 2026-12-09: resolved by `ulmer_trace/pairing_transfer.cpp` (branch
+  `lane/elliptic-surface-pairing-transfer-20261209`): the `k = 4` transfer
+  runs end to end on all 72 panel fibers with every scalar checked, the
+  embedding-degree classification is measured rather than assumed, and the
+  reference is priced against the matched square-root baseline in exact
+  `F_p` multiplications over nine subgroup sizes. The obstruction — no
+  native transfer with which to price the lane's reference — is removed.
+  The requirement it was blocking, an advantage for the surface
+  construction, is not met and stays on the lane's `docs/ACTIVE.md`
+  follow-up line.

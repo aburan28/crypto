@@ -1,0 +1,28 @@
+{
+  "schema": "partial-link-production-archive-plan/v1",
+  "declared_UTC": "2026-12-09T06:18:08.573150+00:00",
+  "prior": "GNU regular archive reached1GiB file cap after raw metadata+objects+index; prior map/size failures unchanged.",
+  "hypothesis": "GNU ld -r merges relocatable codegen objects and duplicate COMDAT/symbol tables before the same GNU archive step. This may fit the existing file/address caps while preserving all compiler-generated code. It changes build representation, not source mathematics.",
+  "primary_sources": [
+    "GNU ld2.44 --help: --relocatable (-r) generates relocatable output; https://sourceware.org/binutils/docs-2.44/ld/Options.html",
+    "Rust1.100exact source and raw-metadata fixture cited in ARCHIVE_PLAN.json"
+  ],
+  "stages": [
+    "New native fixture exercises cross-module calls, generic metadata, TLS and unwinding through partially linked library; normal and candidate stdout/expected runtime assertions must agree.",
+    "Pin untouched256rootobjects and raw metadata, ld -r into a fresh combined relocatable object outside original cache. No original file edited/deleted.",
+    "Build a fresh raw-metadata GNU archive with combined object; exact metadata and combined member byte verification plus ELF validation. Original codegen input hashes remain exact.",
+    "Direct Rustc unchanged native tests against complete production archive/exact dependencies; immutable worker and all existing proof/failure/byte equality checks required."
+  ],
+  "resources": {
+    "cpu": 0,
+    "threads": 1,
+    "new_cloud_compute": 0,
+    "fixture_seconds_each": 120,
+    "link_and_archive_seconds_each": 120,
+    "address_bytes": 2147483648,
+    "file_bytes": 1073741824,
+    "no_original_codegen_retry": true,
+    "no_cap_escalation": true
+  },
+  "stopping": "Any fixture/link/archive/source/native/proof/byte failure stops this route; no success from smaller file alone. No comparative application timing/15x result."
+}

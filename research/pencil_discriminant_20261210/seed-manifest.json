@@ -1,0 +1,33 @@
+{
+  "schema": "crypto.pencil-discriminant.seed-manifest/v1",
+  "study": "pencil-discriminant-20261210",
+  "master_seed_hex": "95490d1fecbce8705ace018cbd378b104b4e98fec273f28f608e66aaa47a5943",
+  "master_seed_derivation": "SHA256(UTF8('pencil-discriminant/20261210/v1'))",
+  "prng": {
+    "algorithm": "SplitMix64",
+    "implementation": "native/pencil-discriminant/src/field.rs",
+    "state_width_bits": 64,
+    "increment_hex": "9e3779b97f4a7c15",
+    "output_encoding": "u64 host value; no endian-dependent byte stream is used"
+  },
+  "stream_derivation": "Each case uses its explicit decimal seed directly; no worker-dependent arithmetic or scheduling seed is used.",
+  "cases": [
+    {
+      "case_id": "development-p127",
+      "p": 127,
+      "seed": 20261210,
+      "max_points": 32,
+      "split": "development",
+      "streams": ["curve coefficients", "base-point shuffle"]
+    },
+    {
+      "case_id": "holdout-p8191",
+      "p": 8191,
+      "seed": 20261211,
+      "max_points": 32,
+      "split": "holdout",
+      "streams": ["curve coefficients", "base-point shuffle"]
+    }
+  ],
+  "notes": "All instances are public synthetic fixtures. No target scalar or private key is used. The two cases share no PRNG stream. Unit tests use the development case only."
+}

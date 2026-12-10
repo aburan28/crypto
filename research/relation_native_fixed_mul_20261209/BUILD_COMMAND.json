@@ -1,0 +1,38 @@
+{
+  "schema": "bounded-production-p53-build-command/v1",
+  "argv": [
+    "taskset",
+    "-c",
+    "0",
+    "timeout",
+    "--signal=TERM",
+    "--kill-after=10",
+    "900",
+    "prlimit",
+    "--as=12884901888",
+    "--fsize=1073741824",
+    "--",
+    "/home/agent/.cargo/bin/cargo",
+    "--config",
+    "/workspace/crypto/research/relation_native_fixed_mul_20261209/root256.toml",
+    "test",
+    "--release",
+    "--locked",
+    "--offline",
+    "--manifest-path",
+    "/workspace/crypto/research/relation_native_fixed_mul_20261209/harness/Cargo.toml",
+    "--tests",
+    "--no-run",
+    "-j1"
+  ],
+  "source_manifest": "BUILD_SOURCE.sha256",
+  "initial_target_du_bytes": 994652950,
+  "profile_env": {
+    "CARGO_PROFILE_RELEASE_OPT_LEVEL": "0",
+    "CARGO_PROFILE_RELEASE_LTO": "off",
+    "CARGO_PROFILE_RELEASE_CODEGEN_UNITS": "16",
+    "CARGO_PROFILE_RELEASE_DEBUG": "0",
+    "CARGO_PROFILE_RELEASE_INCREMENTAL": "false"
+  },
+  "cache": "CACHE_COPY.json"
+}

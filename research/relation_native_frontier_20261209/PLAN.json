@@ -1,0 +1,89 @@
+{
+  "schema": "native-ordered-frontier-prospective-plan/v1",
+  "tracking_commit": "352ac0b96f8df14b0862e3a1db72fbb0c624838c",
+  "tracking_PR": 7569,
+  "isolated_source_parent": "98a21f21a8a2198c4d5c5db5d56cb8617b7b7829",
+  "strongest_qualified_control": "f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd",
+  "immutable_production_baseline": "496897f9464939dc9e6b5d882a8921044bc8d452",
+  "question": "Can an explicitly selected native ordered frontier replace repeated work.keys().max_by scans without changing any reduction order, result, logical Stats or proof/refusal obligation?",
+  "implementation": "Default-off producer native-ordered-frontier exports a counter-free BTreeMap container whose keys call a supplied comparator. Root supplies its actual original pure Grevlex comparator; no mirrored or extracted Root compilation. Root explicit relation-native-ordered-frontier forwards this feature plus relation-p53-fold, excluding native-fixed arithmetic. Preserve old native Tree reducer byte-exact after removing the new gated dispatch.",
+  "eligibility": "Only the two original fixed fields, Grevlex, inactive visit accounting/JV bitops, equal positive arity and checked-u32 degrees, nonempty basis rows with each lower-term degree <= leading degree. All other states fall back to original Tree. Under these guards each checked shifted lower term has degree <= current leading degree, so every comparator remains in the checked domain. No packing or rank shortcut.",
+  "semantics": "Keep zero entries until they are popped; exact insertion/update/pop coefficient arithmetic, one multiplication charge per old operation, first-divisor choice, step/size checks, checked exponent shifts, deadline polling and all TraceStats. Ordered map changes only leading-key lookup and ownership of popped key; no proof check removed.",
+  "unit_contexts": {
+    "off": "count-field-ops,p53-fold;97 inherited tests",
+    "on": "count-field-ops,p53-fold,native-ordered-frontier;97 inherited plus7 container tests expected",
+    "new_tests": [
+      "empty/duplicate/cancellation zero-entry semantics",
+      "nonlex leading-order examples",
+      "interleaved updates/pops vs independent lex-map+max-scan control across fixed fields/n and3 supplied orders",
+      "popped key ownership/zero entries do not clone or drop logical terms",
+      "independent frontiers keep supplied comparators separate",
+      "pure container leaves producer counters zero",
+      "count-only comparator diagnostic on deterministic unit corpus: ordered insertion+pop callbacks vs old leading scans; not whole reducer costs/runtime/15x"
+    ]
+  },
+  "unit_limits": {
+    "AS": 2147483648,
+    "file": 134217728,
+    "seconds_per_context": 600,
+    "CPU": 0,
+    "jobs": 1,
+    "test_threads": 1
+  },
+  "systems": {
+    "primes": [
+      2147483647,
+      9007199254740881
+    ],
+    "n": [
+      3,
+      4,
+      6
+    ],
+    "seed": 7,
+    "graph": "LAST-star",
+    "new_selection_seeds": 0,
+    "new_cloud_compute": false
+  },
+  "full_qualification_still_required": "All genuine fresh complete Root codegen/metadata/profile/source/resource gates, old4native matrices and4frozen Tree auditors, all2344 old literal files/modes,13parent+9caller units,1296actual full calls/7776semantic refusals, then6separate actual entry attempts; all old controls/keys/source/failures and proof/failure/closed-degree/PQ/scalar gates remain. No execution of historical0..4 images/profiles or union promotion.",
+  "fresh_Root_context": {
+    "profile": "opt0/RootCG256/depsCG16/LTOoff/defaultfeaturesfalse/nonlibtest",
+    "Root_features": [
+      "relation-native-ordered-frontier",
+      "relation-p53-fold"
+    ],
+    "producer_features": [
+      "native-ordered-frontier",
+      "p53-fold"
+    ],
+    "checker_features": [],
+    "AS": 12884901888,
+    "physical": 15032385536,
+    "file": 1073741824,
+    "growth": 6442450944,
+    "free_floor": 1073741824,
+    "seconds": 900,
+    "CPU": 0,
+    "jobs": 1,
+    "one_new_algorithm_source_context_only": true,
+    "no_partial_link_fingerprint_spoof_source_extraction_cap_raise": true
+  },
+  "conditional_Root_prebuild": "Before any new full compiler: unit checks pass; fresh literal dependency-only cache, distinct inodes, exclude all Root/checker/producer outputs/fingerprints. A separately recorded read-only own-file cache-advice diagnostic may include new own CG256/CG512 partial-artifact targets unavailable to the old cold gate. Require reduction>=1GiB and post-copy memory<=3GiB, current memory<=3GiB at launch. Failure means no new Root spawn. The old cold context remains permanently closed; this is a different algorithm source with a predeclared initial resource gate, not a retry of the failed source/profiles.",
+  "cache_advice_roots": [
+    "/workspace/relation-heap-root-build-20261209",
+    "/workspace/relation-lazy-root-build-20261209",
+    "/workspace/relation-p53-root-build-20261209",
+    "/workspace/relation-native-fixed-root-build-20261209",
+    "/workspace/relation-native-fixed-cold-root-build-20261209",
+    "/workspace/relation-native-fixed-root512-build-20261209"
+  ],
+  "cache_advice": "Reuse actual frozen Rust readonly tool after literal source/executable guard; no content writes/deletes, no symlink following, no global dropcache/sysctl/cgroup limits/reclaim edits. Bounded records, no broad mincore rerun. New evidence belongs only to this source context.",
+  "prior_scope": "PR7567 merged547c8d3b59dc7aeb5d8b71274f7159c92aa07d44 at2026-12-09T14:55:17Z, partial/negative packet only; both Root refusals, cold-closed gate and truncated residency bytes remain. No full application qualification or speed inferred.",
+  "literature": "Bounded maintained-source review plus standard ordered-map interface; KB executable/catalog and dedicated tools unavailable in prior verified state; no repository-wide novelty claim. Root existing Packed::grevlex_key noted but deliberately not reused without packing-domain proof.",
+  "no_comparative_clocks": "Canonical condition remains pending; no repeated question, no microbenchmark/count/static ratio as application15x.",
+  "waivers": [
+    "Conductor",
+    "checkpoint/S3"
+  ],
+  "original15x_achieved": false
+}

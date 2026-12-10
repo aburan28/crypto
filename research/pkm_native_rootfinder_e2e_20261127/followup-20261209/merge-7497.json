@@ -1,0 +1,111 @@
+{
+  "schema": "pkm.native-rootfinder-merge-followup/v1",
+  "observed_at": "2026-12-09T07:21:39Z",
+  "pr": "https://github.com/isogeny-labs/crypto/pull/7497",
+  "source_test_commit": "ab99fd466eca458bdcab8d4c207b0059e45aacc7",
+  "prior_published_head": "1c50556a2c35146683cdc6ce6a309b810483d033",
+  "final_head": "f2f0c725e5a78c3adc7ecf834dcd6bc5e9159b3e",
+  "main_merge_parent": "200bd2bd8b5e123c01d70364223cbf8cbee632bd",
+  "merge_sha": "a78f9464fb28b4a3e2ca8404b1608f4f5ee292d5",
+  "merged_at": "2026-12-09T06:33:23Z",
+  "merge_actor_login": "aburan28",
+  "merge_actor_runtime": "not established by the API timeline",
+  "ready_at": "2026-12-09T06:31:03Z",
+  "head_deleted_at": "2026-12-09T06:33:26Z",
+  "do_not_merge_label_still_present": true,
+  "authoring_session_requested_ready_or_merge": false,
+  "reviews": 0,
+  "review_threads": 0,
+  "conflict_request": "https://github.com/isogeny-labs/crypto/pull/7497#issuecomment-7542470949",
+  "conflict_resolution": {
+    "head_is_merge_of_prior_head_and_main": true,
+    "launcher_code_diff_from_tested_source": "empty",
+    "study_tree_diff_from_prior_head": "empty",
+    "merge_tree_launcher_and_study_diff_from_final_head": "empty",
+    "journal_diff_against_main_parent": "64 additions, no deletions",
+    "active_task_line": "dropped by the merge; restored as unfinished in this follow-up",
+    "copilot_response": "no response comment recorded; resolver runtime not established"
+  },
+  "required_checks": [
+    {
+      "name": "gate",
+      "workflow": "validation-gate",
+      "run_id": 48244520079,
+      "job_id": 148099563799,
+      "conclusion": "success",
+      "completed_at": "2026-12-09T06:41:15Z"
+    },
+    {
+      "name": "size",
+      "workflow": "large-files",
+      "run_id": 48244519423,
+      "job_id": 148099561743,
+      "conclusion": "success",
+      "completed_at": "2026-12-09T06:40:23Z"
+    },
+    {
+      "name": "artifacts",
+      "workflow": "artifacts",
+      "run_id": 48244519526,
+      "job_id": 148099561338,
+      "conclusion": "success",
+      "completed_at": "2026-12-09T06:45:21Z"
+    }
+  ],
+  "ci_green_at_merge": false,
+  "autonomy_episode": "E-c88c656dc5af",
+  "learning_outcome": "O-eff8e92ec859",
+  "hold_observation_lesson": "L-a95ba3572d07",
+  "iso_lab_contracts": {
+    "run_id": 48244519219,
+    "job_id": 148099560579,
+    "ci_checkout_sha": "8a572d041288a04641afacf0c0743e9fcdcae61a",
+    "conclusion": "failure",
+    "completed_at": "2026-12-09T06:32:45Z",
+    "rust_tests_passed": 15,
+    "mcp_tools_contract": "passed",
+    "request_resource_permissions_contracts": "passed",
+    "build_identity_contract": "passed",
+    "publisher_contract": "passed",
+    "first_failing_script": "taskq/deploy/eks-karpenter/test-ghs-v2-source-closure.sh",
+    "subsequent_contract_tests": "not reached",
+    "build_experiment_replay_jobs": "skipped",
+    "preexisting_failure": {
+      "run_id": 48229940655,
+      "job_id": 148050943750,
+      "head_sha": "9d04d177a9b392e9978ed3076b5cbb5d53a02661",
+      "failed_at": "2026-12-09T04:38:29Z",
+      "same_first_failing_script": true
+    },
+    "frozen_contract": "research/ghs_frontier_3_7_20261119/ws5_matched_ghs/measurement_contract.json",
+    "base_and_final_head_contract_validator_and_all_11_inputs_byte_equal": true,
+    "hash_mismatches_on_both_base_and_final_head": [
+      {
+        "path": "src/bin/ecbench.rs",
+        "expected": "a6a64c7567ef2ad7257fe01b52ecc3139e9f71242639933508fb33d6351d44e0",
+        "actual": "f5dad1bc804f76101cc756c3b54ea6fd3db629e87109c37211cab630ae4335f3"
+      },
+      {
+        "path": "src/cryptanalysis/ecbench/methods.rs",
+        "expected": "3d7f7576d33529425e71f5ca0715fa0effea1febb23d04643a145cfb3ee40df0",
+        "actual": "f6e77446cc9401d8a440cc19ef7be33dd78f1801515decbf430fe45d7055ab9d"
+      }
+    ],
+    "baseline_contract_modified": false
+  },
+  "study_execution": {
+    "new_credential_probes": 0,
+    "checkpoint_attempts": 0,
+    "cloud_builds": 0,
+    "benchmark_executions": 0,
+    "performance_observations": 0,
+    "original_deadline": "2026-11-28T04:00:00Z",
+    "deadline_reset": false,
+    "ceiling_usd": 10,
+    "concurrency": 1,
+    "retries": 0
+  },
+  "monitor": "Disabled the PR 7497 monitor after confirming merge; no unchanged-check rearm",
+  "episode_start_note": "Use PR creation at 2026-12-09T06:22:59Z as the hosted episode boundary; the earlier implementation and local validation are retained in preparation-20261209.",
+  "incident_attribution_note": "The external merge and unresolved baseline contract failure are recorded here, not classified as SELF/HUMAN recoveries without evidence. No human message followed the continuation prompt before this PR merged."
+}

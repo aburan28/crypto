@@ -1,0 +1,140 @@
+# Genus-3 P2 toy gate ROUND 2 — native Rust toy implementation
+
+Status: **increment 1 of 5 landed** (counting/zeta infrastructure, natively
+re-verified). Every number `[pcc:unverified]` pending validator + replay.
+Toy/synthetic scope only (public toy instance, no operational target, no
+challenge instance). Protocol:
+[`../g3_p2_toy_gate_20261206/PROTOCOL.md`](../g3_p2_toy_gate_20261206/PROTOCOL.md)
+(round-1 gate design, landed as PR #7060); round-2 plan is its §6.
+
+## Objective
+
+Kill obstruction **O5 / P2** of
+[`../../g3_affine_isogeny_points_20261202/OBSTRUCTION.md`](../../g3_affine_isogeny_points_20261202/OBSTRUCTION.md):
+evaluate the degree-8 affine `(2,2,2)` isogeny `Φ : J(C) → B = J/K` on the two
+target classes as **concrete divisors on the plane quartic `X`** (where
+`B = Jac(X)`), so Diem's line sieve can consume the image DL — and prove the
+evaluation is not a fake (round-1 gate T1–T6, fake-resistant).
+
+## Frozen toy instance (P1-verified)
+
+The lab's p = 47 affine-(2,2,2) example
+([`../../g3_affine_isogeny_20261123/RESULTS.md`](../../g3_affine_isogeny_20261123/RESULTS.md),
+kernel 0, label "Jacobian"; re-listed and independently recomputed in
+[`../../g3_affine_isogeny_points_20261202/src/verify_p47.py`](../../g3_affine_isogeny_points_20261202/src/verify_p47.py),
+receipt [`../../g3_affine_isogeny_points_20261202/data/verify_p47.json`](../../g3_affine_isogeny_points_20261202/data/verify_p47.json)):
+
+- `C: y² = f(x)`, `f = x⁷ + 16x⁶ + 38x⁵ + 29x⁴ + 5x³ + 21x² + 20x + 33` over `F_47`
+  (monic irreducible septic; Frobenius a 7-cycle on the Weierstrass points).
+- Kernel: the affine `(2,2,2)` kernel "0", label **Jacobian** (codomain `B` is a
+  plane-quartic Jacobian over `F_47`, not a twist).
+- `X`: the descended plane quartic (model-builder chain: theta nulls →
+  Aronhold set → Frobenius label action → Hilbert-90 descent), equation in
+  `native/src/instance.rs`.
+- `#C(F_47^k) = #X(F_47^k) = 41, 2267, 103469` (k = 1, 2, 3);
+  `#J(F_47) = #Jac(X)(F_47) = 90523`, **prime**; `P_X = P_J`.
+
+## Increments
+
+1. **[landed]** `native/` crate: `F_p`/`F_{p^k}` (k ≤ 3), polynomial layer,
+   point counts for both models (odd hyperelliptic; plane-quartic x-fibre
+   method), genus-3 Frobenius charpoly + `#Jac(F_p)` via two independent routes
+   (Newton + reciprocal relation; eigenvalue-pairing expansion), asserted to
+   agree coefficient-by-coefficient, with integrality/Weil gates.
+   `g3p2round2 verify-p47` recomputes the whole P1 chain natively and compares
+   against the frozen receipt. **Result: PASS** (18/18 unit tests; CLI receipt
+   below). No new math: zeta/Newton/reciprocal machinery is standard (Weil);
+   the Lean obligation for this round is the PROTOCOL §4 separation lemma,
+   owed when the gate runs (increment 5).
+2. **[landed 2a/2b, `3eb73aeb19`/`14f0dfa7a4`]** `J(C)(F_47)` via the
+   divisor-class lattice quotient `Div^0(C(F_47))/Lambda` (SNF coset solver;
+   index 30 derived from the verified orders; J-congruence
+   `n = n' iff 30*(n-n') in Lambda_gen`); explicit kernel K: slot frame
+   `L_subsets` -> Fano Lagrangian V -> sigma_l0 = `[0,1,2,3,6,7,5,4]` ->
+   `K = {class(sigma(U)) : U in V}` (8 elements, Frobenius-stable, isotropic,
+   no nonzero rational element). Planted pair `D_2 = [31337]D_1` with
+   brute-force recovery (two-point reduction, group side).
+3. **[landed `85a1eb91a8`]** Independent `Jac(X)(F_47)` arithmetic via the
+   fully-split-line lattice: fully-split plane forms need no factorisation
+   (Bezout + the local-branch multiplicity machinery decide splitness); 71 of
+   2257 projective lines are fully split; their degree-0 divisor differences
+   generate the principal lattice with SNF diagonal [1^39, 90523] — quotient
+   order EXACTLY #Jac(X)(F_47), the a posteriori completeness check. Planted
+   pair D_2 = [4242]D_1 recovered by brute force through lattice equality.
+   Original design note (superseded by the landed route):
+   - Equality of degree-0 divisors `E` (support: rational points + the
+     conjugate classes appearing below) via the linear-system criterion
+     `E ~ 0` iff `E in L_m := <div(F) - div(G) : F, G degree-m plane forms>`
+     (m >= 4; the multiplication trick makes any such m sufficient once
+     `m >= max(deg A_0, deg C_0)` for `E = div(A_0/C_0)`).
+   - Basis of degree-m forms on X: reduce mod the quartic (leading coeff 42
+     is a unit, so `x^4` reduces): the reduced monomials `x^i y^j z^l`,
+     `i <= 3`, `i+j+l = m`, span; dimension check `h^0(O(mH)) = 4m - 2`
+     (RR, m >= 2): m = 4 -> 14 forms, m = 8 -> 30 forms.
+   - `div(F_b)` over the closed-point set S (rational points + non-rational
+     zeros of the basis forms): zeros of `F_b` on X via resultants
+     (`Res(F, F_b, y)` in `F_47[x,z]`, then complete factorisation over
+     `F_47` and the needed extensions, then y per root) — fibre enumeration
+     over `F_47^3` is the fallback for the missing degrees.
+   - `L_m` = group generated by `{div(F_b) - div(F_0)}` over S; SNF; the
+     quotient order must equal 90523 (a posteriori completeness, exact).
+   - Addition = multiset union; scalar multiplication = repeated addition;
+     `T6` brute-force DL over 90523 steps.
+4. Evaluation map `Ψ = Φ` — design checkpoint (2026-12-09): the open part of
+   O5. Available data: the study's model-builder chain that produced X
+   (`research/g3_affine_isogeny_20261123/fpquartic.py`: theta squares from the
+   PRODS/PAIRS tables, individual thetas via RELS, Frobenius label action g,
+   g-stable Aronhold set, Aronhold matrix, Riemann quartic, frame H, Hilbert-90
+   descent) — but it never evaluated Φ on points. Sub-increments: (4a) native
+   port of the tower + theta chain (F_{p^56} tower, Jacobi-form theta-squares,
+   RELS sign patterns) reproducing the study's X for the frozen instance as
+   the acceptance check; (4b) Mumford → level-4 theta for D ∈ J(C)(F_47)
+   (Thomae-type evaluation at g = 3, the heaviest math; Lean obligation for
+   any new formula); (4c) Lubicz–Robert (2,2,2) isogeny step in theta
+   coordinates for K (the sigma/Aronhold data fixes the level structure);
+   (4d) theta → effective degree-3 divisor on X (inverse Riemann/Aronhold
+   model map); Route B (correspondence) remains the sanctioned fallback if
+   Route A's theta step proves too heavy (PROTOCOL §6).
+5. Gate runner T1–T6 with raw failures kept; separation-claim Lean lemma;
+   validator + replay.
+
+## Verification receipt (increment 1)
+
+```
+$ cargo test --release        # in native/
+test result: ok. 18 passed; 0 failed; ... finished in 3.65s
+
+$ ./target/release/g3p2round2 verify-p47
+k = 1: #C(F_47^1) = 41   #X(F_47^1) = 41   (frozen: 41)
+k = 2: #C(F_47^2) = 2267   #X(F_47^2) = 2267   (frozen: 2267)
+k = 3: #C(F_47^3) = 103469   #X(F_47^3) = 103469   (frozen: 103469)
+counts match frozen P1: true
+s = [7, -57, 355]
+e = [7, 53, 375]
+L = [1, -7, 53, -375, 2491, -15463, 103823]
+#J(F_47) = #Jac(X)(F_47) = 90523 (frozen: 90523)
+zeta matches frozen P1: true
+#J prime: true
+VERIFY-P47: PASS (native chain reproduces the frozen P1 receipt)
+```
+
+Cross-checks inside the code: brute-force point enumeration vs the fibre/Euler
+methods at small p (tests); two independent zeta routes asserted equal;
+integrality and Weil coefficient gates; `#J` primality by trial division.
+Rust only (AGENTS.md "no Python"); the Python `verify_p47.py` remains as
+frozen P1 evidence and is not part of the round-2 execution path.
+
+## Sources checked (KB)
+
+KB unavailable in this runtime (no MCP tools loaded); used repository paths:
+round-1 design `../g3_p2_toy_gate_20261206/{README,PROTOCOL}.md`, route design
+`../../g3_affine_isogeny_points_20261202/THEORY.md` §2–3, frozen instance
+`../../g3_affine_isogeny_20261123/RESULTS.md` +
+`../../g3_affine_isogeny_points_20261202/{src/verify_p47.py,data/verify_p47.json}`,
+census protocol `../../g3_affine_isogeny_points_20261202/native/PROTOCOL_CHI18_CENSUS.md`.
+
+## Limits
+
+Toy only; no speed, exponent or breakthrough claim; no leaderboard row. The
+separation claim (PROTOCOL §4) is argued in round 1, not yet machine-checked.
+`[pcc:unverified]`.

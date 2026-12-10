@@ -8,7 +8,13 @@ use std::collections::BTreeSet;
 
 fn small_curve(p: u64, a: u64, b: u64) -> Curve {
     let pts = enumerate_points(a, b, p);
-    Curve { p, a, b, n: pts.len() as u64 + 1, points: pts }
+    Curve {
+        p,
+        a,
+        b,
+        n: pts.len() as u64 + 1,
+        points: pts,
+    }
 }
 
 pub fn check_unit() {
@@ -21,7 +27,9 @@ pub fn check_unit() {
             let deg = 2 + t % 9;
             let mut f: Vec<u64> = (0..=deg)
                 .map(|_| {
-                    seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+                    seed = seed
+                        .wrapping_mul(6364136223846793005)
+                        .wrapping_add(1442695040888963407);
                     (seed >> 33) % p
                 })
                 .collect();
@@ -29,7 +37,9 @@ pub fn check_unit() {
                 f[deg] = 1;
             }
             // include planted roots sometimes
-            let mut want: Vec<u64> = (0..p).filter(|x| f.iter().rev().fold(0u64, |a, c| (a * x + c) % p) == 0).collect();
+            let mut want: Vec<u64> = (0..p)
+                .filter(|x| f.iter().rev().fold(0u64, |a, c| (a * x + c) % p) == 0)
+                .collect();
             let mut got = roots_fp(&f, p);
             want.sort();
             got.sort();
@@ -45,7 +55,10 @@ pub fn check_unit() {
     let f1 = normalize(vec![(2, 1), (2 << 8, 1), (0, p - 1)], p, nv);
     let f2 = normalize(vec![(1, 1), (1 << 8, 1), (0, p - 1)], p, nv);
     let ex = extract(&[f1, f2], p, nv);
-    println!("circle/line over F101: points {:?} dim {} (expect (0,1),(1,0))", ex.points, ex.dim);
+    println!(
+        "circle/line over F101: points {:?} dim {} (expect (0,1),(1,0))",
+        ex.points, ex.dim
+    );
     let mut tot = 0;
     for (name, l) in snapshot().iter().enumerate() {
         let _ = name;
@@ -55,7 +68,7 @@ pub fn check_unit() {
 }
 
 fn exact_all(c: &Curve, bases: &[Base], label: &str, limit_targets: usize) {
-    let presses = [Pres::Secant1, Pres::Secant2, Pres::Dense];
+    let presses = [Pres::Secant1, Pres::Secant2, Pres::Secant3, Pres::Dense];
     for b in bases {
         for pres in presses {
             if b.graph == false && pres == Pres::Secant1 && false {
@@ -123,7 +136,12 @@ pub fn check_f17() {
 }
 
 fn legacy_spec() -> Spec {
-    Spec { domain: "secant-graph-ladder/v1".into(), seed: 315, curve_cap: 256, graph_cap: 512 }
+    Spec {
+        domain: "secant-graph-ladder/v1".into(),
+        seed: 315,
+        curve_cap: 256,
+        graph_cap: 512,
+    }
 }
 
 pub fn check_legacy(p: &str, d: &str) {
@@ -135,7 +153,10 @@ pub fn check_legacy(p: &str, d: &str) {
     let s0 = snapshot();
     let cs = select_curve(&s, p, "curve");
     let c = cs.curve.expect("curve");
-    println!("legacy ladder reproduction: p={p} curve a={} b={} order {} attempts {}", c.a, c.b, c.n, cs.attempts);
+    println!(
+        "legacy ladder reproduction: p={p} curve a={} b={} order {} attempts {}",
+        c.a, c.b, c.n, cs.attempts
+    );
     let s1 = snapshot();
     let gs = graph_search(&s, &c, d, "forced");
     let s2 = snapshot();
@@ -143,11 +164,17 @@ pub fn check_legacy(p: &str, d: &str) {
     let gl = total(&diff(&s2, &s1));
     println!("graph attempts {} (historical record in results-summary.json); field adds {} muls {} inv {}", gs.attempts, gl.add, gl.mul, gl.inv);
     let cl = total(&diff(&s1, &s0));
-    println!("curve selection ledger: add {} mul {} inv {}", cl.add, cl.mul, cl.inv);
+    println!(
+        "curve selection ledger: add {} mul {} inv {}",
+        cl.add, cl.mul, cl.inv
+    );
     let lowx = control_base(&s, &c, d, "low-x", "control");
     let hashx = control_base(&s, &c, d, "hash-x", "control");
     println!("graph xs {:?}", g.xs);
-    let lim: usize = std::env::var("SG_LIMIT").ok().and_then(|x| x.parse().ok()).unwrap_or(usize::MAX);
+    let lim: usize = std::env::var("SG_LIMIT")
+        .ok()
+        .and_then(|x| x.parse().ok())
+        .unwrap_or(usize::MAX);
     exact_all(&c, &[g, lowx, hashx], &format!("legacy-F{p}-d{d}"), lim);
 }
 
@@ -191,9 +218,18 @@ fn s_eval(f: &SPoly, z: &[u64], p: u64) -> u64 {
     }
     acc
 }
-fn hist_visit(g: &[Poly], vals: &mut Vec<Option<u64>>, p: u64, nv: usize, tries: &mut u64) -> Result<(), ()> {
+fn hist_visit(
+    g: &[Poly],
+    vals: &mut Vec<Option<u64>>,
+    p: u64,
+    nv: usize,
+    tries: &mut u64,
+) -> Result<(), ()> {
     fn go(gs: &[SPoly], v: &mut Vec<Option<u64>>, p: u64, tries: &mut u64) -> Result<(), ()> {
-        if gs.iter().any(|f| f.len() == 1 && f.keys().next().unwrap().iter().all(|e| *e == 0)) {
+        if gs
+            .iter()
+            .any(|f| f.len() == 1 && f.keys().next().unwrap().iter().all(|e| *e == 0))
+        {
             return Ok(());
         }
         if v.iter().all(Option::is_some) {
@@ -202,11 +238,20 @@ fn hist_visit(g: &[Poly], vals: &mut Vec<Option<u64>>, p: u64, nv: usize, tries:
         let univariate = gs
             .iter()
             .filter_map(|f| {
-                let used: BTreeSet<usize> = f.keys().flat_map(|m| m.iter().enumerate().filter_map(|(i, e)| (*e != 0).then_some(i))).collect();
+                let used: BTreeSet<usize> = f
+                    .keys()
+                    .flat_map(|m| {
+                        m.iter()
+                            .enumerate()
+                            .filter_map(|(i, e)| (*e != 0).then_some(i))
+                    })
+                    .collect();
                 (used.len() == 1).then(|| (*used.iter().next().unwrap(), f))
             })
             .min_by_key(|(_, f)| f.keys().map(|m| m.iter().sum::<u32>()).max().unwrap_or(0));
-        let index = univariate.map(|(i, _)| i).unwrap_or_else(|| v.iter().position(Option::is_none).unwrap());
+        let index = univariate
+            .map(|(i, _)| i)
+            .unwrap_or_else(|| v.iter().position(Option::is_none).unwrap());
         for x in 0..p {
             *tries += 1;
             if *tries > 2_000_000 {
@@ -245,7 +290,11 @@ fn hist_visit(g: &[Poly], vals: &mut Vec<Option<u64>>, p: u64, nv: usize, tries:
         v[index] = None;
         Ok(())
     }
-    let gs: Vec<SPoly> = g.iter().map(|f| spec_poly(f, vals, p, nv)).filter(|f| !f.is_empty()).collect();
+    let gs: Vec<SPoly> = g
+        .iter()
+        .map(|f| spec_poly(f, vals, p, nv))
+        .filter(|f| !f.is_empty())
+        .collect();
     go(&gs, vals, p, tries)
 }
 

@@ -1,0 +1,52 @@
+{
+  "schema": "isogeny-labs/experiment-seeds/v1",
+  "study_id": "hecdlp_cosset_a4_20261210",
+  "protocol": "v1",
+  "frozen_before_outcomes": true,
+  "master_seed_hex": "3329894d874e726c6f68a2dd8fae22404225a9feda9745ddf99b706fd52dde68",
+  "master_derivation": "SHA-256(utf8 study_id)",
+  "child_derivation": "SHA-256(master_bytes || 0x00 || utf8 tag); stream_u64 = first 8 bytes big-endian",
+  "prng": "SplitMix64 increment 0x9E3779B97F4A7C15 wrapping add then Stafford mix (unused: cells are exhaustive)",
+  "arms": {
+    "armA": {
+      "tag": "armA",
+      "digest_hex": "52a7a775fe59e18f37f3681ded70ff35c63e3258326a8ec5fbf7d66e4ee9f017",
+      "stream_u64": "5955913157441085839",
+      "role": "lex-first rank-2 isotropic odd quintic p=11 (3,4); A.4 Y_l,m then Algorithm 4.3 over F_{p^6}"
+    },
+    "armB": {
+      "tag": "armB",
+      "digest_hex": "9cffaa28047e4eb2fe3ec55217ab197fd9723cc48c223cb386e9fd3f1c908239",
+      "stream_u64": "11312947877828775602",
+      "role": "isotropic control p=11 (-3,4) in the same Honda-Tate panel"
+    },
+    "holdout": {
+      "tag": "holdout",
+      "digest_hex": "6f8b51e2d42f2b03165fad6f988a7dbede0ea3dcddda3de5769e39e3366d8012",
+      "stream_u64": "8037607994637101827",
+      "role": "symplectic control p=13 (t,s)=(5,26); not a (3,3) kernel"
+    }
+  },
+  "exhaustive_cells_use_prng": false,
+  "positive_control": {
+    "source": "Cosset-Robert eprint 2011/143 Example 4.4 / Theorem A.1",
+    "p": 109,
+    "curve": "y^2 = x^5 + 82 x^4 + 24 x^3 + 95 x^2 + 16 x",
+    "mumford_P": {"u": [28, 53, 1], "v": [0, 29]},
+    "double_P": [100, 23, 71, 98],
+    "lambda1_cubed": 93,
+    "image_null": [38, 46, 71, 8],
+    "image_curve": "y^2 = x^6 + 108"
+  },
+  "isotropic_targets": [
+    {"p": 11, "t": -3, "s": 4},
+    {"p": 11, "t": 3, "s": 4},
+    {"p": 13, "t": 1, "s": 6}
+  ],
+  "symplectic_controls": [
+    {"p": 13, "t": -1, "s": 14},
+    {"p": 13, "t": 5, "s": 26}
+  ],
+  "magma_required": false,
+  "magma_absent_is_recorded": true
+}

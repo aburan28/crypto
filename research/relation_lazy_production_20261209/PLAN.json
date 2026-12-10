@@ -1,0 +1,89 @@
+{
+  "schema": "optional-production-lazy-replay-qualification/v1",
+  "baseline_qualified_source": "496897f9464939dc9e6b5d882a8921044bc8d452",
+  "prototype_source": "0140f633d431e97833e4890214d3b7e9bb95d2d8",
+  "tracking_commit": "6da53f420f",
+  "tracking_PR": 7556,
+  "change": "Explicit LazyHeap replay option; old Tree/Heap and Tree defaults retained. Const TRACE false for normal lazy replay, separate explicit traced APIs; same complete proofs/work/standardness/budgets.",
+  "instances": {
+    "primes": [
+      2147483647,
+      9007199254740881
+    ],
+    "n": [
+      3,
+      4,
+      6
+    ],
+    "seed": 7,
+    "graph": "LAST-star",
+    "new_selection_seeds": 0
+  },
+  "source_policy": "No blind merge of automated main unions; baseline/prototype bytes preserved. New source/profile qualification only, no source extraction or fingerprint spoofing.",
+  "checker": {
+    "frozen_records": 360,
+    "old_paths": [
+      "frozen-production-Tree",
+      "frozen-production-Heap",
+      "prototype-Tree",
+      "prototype-Heap",
+      "prototype-lazy-traced"
+    ],
+    "new_paths": [
+      "production-Tree",
+      "production-Heap",
+      "production-lazy-plain",
+      "production-lazy-traced"
+    ],
+    "positive_replays": 3240,
+    "old_mutations_per_record": 7,
+    "negative_replays": 22680,
+    "require": "basis/allStats/nativebasis/diagnostics identical; plain call leaves trace cell untouched; traced actual work matches frozen prototype; old24units plus new plain/traced observation test"
+  },
+  "native": {
+    "legacy_original_cases": 36,
+    "legacy_pairgraph_pairs": 108,
+    "legacy_Tree_Heap_pairs": 216,
+    "new_Tree_Heap_Lazy_triples": 216,
+    "old_mutations": 2952,
+    "new_Lazy_mutations": 1836,
+    "old_unsupported": 14,
+    "new_unsupported": 12,
+    "all_prior_614_and_new_648_literal_records_unchanged": true,
+    "separate_full_Tree_auditors": "retain old36/108/216 audits and semantic canaries; new216lazy audit/roster/binding/canaries separately",
+    "require": "every public reverification, original/proof/basis/all replay/native Stats equality; no solving-degree observation"
+  },
+  "callers": {
+    "if_built": "source-matched Tree/Heap/Lazy shared caller/parent, full API/native/worker extraTree/parentTree proofs; old arms/keys/hash identities retained",
+    "prospective_calls": 1296,
+    "prospective_semantic_refusals": 7776,
+    "clocks": "hard-refuse bare callers/collector as before; no comparisons"
+  },
+  "execution": {
+    "CPU": 0,
+    "numerical_threads": 1,
+    "new_cloud_compute": false,
+    "comparative_clocks": false
+  },
+  "root_build": {
+    "profile": "opt0/LTOoff/rootCG256/dependenciesCG16/non-libtest/default-featuresfalse/jobs1",
+    "address_bytes": 12884901888,
+    "physical_stop_above_bytes": 15032385536,
+    "file_bytes": 1073741824,
+    "target_growth_max_bytes": 6442450944,
+    "persistent_free_floor_bytes": 1073741824,
+    "command_seconds": 900,
+    "attempts": 1,
+    "cache": "new separate dependency-only copy excluding all root/checker artifacts and fingerprints; no old cache mutation/hardlinks",
+    "target": "/workspace/relation-lazy-root-build-20261209",
+    "alternate_link": "only ordinary Cargo success or archive-only failure with all256fresh genuine objects and complete metadata, no resource refusal; retain ordinary failure, exact current externs/metadata/source; original AS2GiB/file256MiB/120s link caps"
+  },
+  "canonical_timing_condition": "pending unchanged; no repeated question",
+  "waivers": [
+    "Conductor",
+    "checkpoint/S3"
+  ],
+  "all_old_controls_keys_failures_and_proof_failure_closeddegree_augmentedPQ_scalar_gates_retained": true,
+  "original15x_achieved": false,
+  "performance_profile_or_fullcall_qualification": false
+}

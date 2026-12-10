@@ -1,0 +1,15 @@
+{
+  "action": "charge only what the branch actually lacks: ops auto-charge via count_ops on the shared reduction's thread-local ledger, so model just the STORAGE with one balanced per-call payload lease (request_payload -> activate -> drop) derived from matrix shape, then fall through to the shared kernel; verify phase re-entry reconciles since transition() has no monotonicity guard",
+  "created": "2026-12-10T01:40:48Z",
+  "evidence": [
+    "PR #7584 isogeny-labs/crypto, merge commit f7c0e585fa; new test accounted_packed_entry_runs_fused_reduction_and_balances passed on CI rust (library) (success), payload acquired==released and assert_reconciles held"
+  ],
+  "kind": "lesson",
+  "schema": "crypto.lesson/v1",
+  "scope": [
+    "f4_fp",
+    "accounted-ledger"
+  ],
+  "trigger": "an accounted-entry branch aborts at an uninstrumented_branch boundary and you must admit the real (fused) kernel path through it",
+  "why": "the block only ever lacked a storage model; adding an op bundle would have double-charged against count_ops. Matrix-shape-derived model keeps fused==frozen-oneupdate ledger identity across reduction variants."
+}

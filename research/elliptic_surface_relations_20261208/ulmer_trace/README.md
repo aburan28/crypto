@@ -53,6 +53,9 @@ cmp "$build_dir/forced_joins.out" forced_joins.expected
 c++ -std=c++17 -O3 -Wall -Wextra -Werror sampler_cost.cpp -o "$build_dir/sampler_cost"
 "$build_dir/sampler_cost" < compatible.tsv > "$build_dir/cost.out"
 cmp "$build_dir/cost.out" cost.expected
+c++ -std=c++17 -O3 -Wall -Wextra -Werror pairing_transfer.cpp -o "$build_dir/pairing_transfer"
+"$build_dir/pairing_transfer" < compatible.tsv > "$build_dir/transfer.out"
+cmp "$build_dir/transfer.out" transfer.expected
 ```
 
 The lift mode enumerates toy targets and their group orders for validation.
@@ -275,3 +278,34 @@ subgroup order and cofactor, each row gives the target count, marking
 draws, targets with a seed factor, distinct seed rows, forced lines,
 admitted lines, new rows from direct arithmetic, new admitted rows,
 and recoveries from the seed, direct and admitted systems.
+
+The pairing-transfer replay prices the lane's own reference: the MOV /
+Frey-Rück transfer of the order-r discrete logarithm into
+`μ_r ⊂ F_(p^4)*`. For every row of the same 72-fiber panel it checks the
+embedding degree independently by searching for the smallest `k` with
+`p^k ≡ 1 (mod r)`, produces an auxiliary point of the complementary
+order-r line with the direct `(1-π²)` sampler, and runs the transfer end
+to end on a planted scalar: the pairing value of the generator, the
+pairing value of the target, the discrete logarithm in `μ_r`, and the
+check `[d]G = T` on the curve. It prefers the one-Miller-loop reduced
+Tate value and falls back to the two-loop Weil value when the Tate value
+is trivial, recording which route each fiber used.
+
+The matched baseline is baby-step giant-step on the same subgroup and the
+same target, run on an `F_p`-only group law defined in that program and
+checked against the shared `F_(p^4)` law on rational points, so the
+baseline is not charged for extension-field arithmetic it does not need.
+Both arms are counted in exact `F_p` multiplications: the `F_(p^4)` side
+at the `F_(p^2)` multiplication inside the shared header, which performs
+five `F_p` multiplications. Reductions are counted separately and
+reported beside the multiplications rather than folded into them.
+
+Each row gives the prime, parameter, subgroup order, curve order, the
+measured embedding degree, the route flag (1 for Tate, 0 for Weil) and
+the auxiliary attempts, then the `F_p` multiplications of the auxiliary
+point, the generator pairing, the target pairing and the discrete
+logarithm, then the transfer total with its reductions and group
+additions, then the baseline's multiplications, reductions and group
+additions. The summary on standard error gives the panel totals and the
+transfer-to-baseline ratio on multiplications alone and with reductions
+priced at 0.1 and at 1 multiplication each.

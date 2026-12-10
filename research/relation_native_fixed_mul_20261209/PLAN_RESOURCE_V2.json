@@ -1,0 +1,21 @@
+{
+  "schema": "measured-resource-initial-state-refinement/v1",
+  "old_refusal": "BUILD_OUTCOME: cgroup15190167552 >fixed15032385536 atRootcodegen;48objects+metadata only, no helper definitions in inspectedpartialobjects; noGNUqualification",
+  "diagnosis": "After compilerexit, memory.stat shows anon64MB, file3.28GB, reclaimable slab1.85GB; retained nonnumerical filesystem residency consumes physical budget. No evidence for inlining clone hypothesis.",
+  "new_question": "Can read-only POSIX_FADV_DONTNEED on known own experiment artifact files measurably lower initial resident memory without changing/deleting any files or raising any caps?",
+  "first_stage_only": "Build/use Rust metadata tool, snapshot memory.current/stat before/after, only readable regular files under declared workspace experiment roots; retain metadata and recordadvice errors. No Rootcompile from this plan alone.",
+  "conditional_new_Root_step": "Only if measured reduction >=1GiB and initial memory.current <=3GiB may a separately frozen cold-context Root build be considered, using exact same crypto source/profile/caps and fresh complete outputs, after cache-copy completion then advice. If condition fails, no repeat or blind Root retry.",
+  "unchanged": [
+    "crypto sourcebde7c1d149",
+    "allprogram flags/source/input/seed/policy/math tests",
+    "all old artifacts remain on disk with same byte/mode identities",
+    "CPU0/thread1/zero newcloud",
+    "AS12GiB/physical14GiB/file1GiB/growth6GiB/free1GiB/900s",
+    "allnative/caller/source/profile/full256object gates"
+  ],
+  "no_global_drop_caches_sysctl_no_memory_limit_edits": true,
+  "no_timing_or_speed_credit_from_cache_advice": true,
+  "oldfailedcontext_immutable": true,
+  "new_Root_attempt_not_yet_authorized_by_evidence": true,
+  "original15x_achieved": false
+}

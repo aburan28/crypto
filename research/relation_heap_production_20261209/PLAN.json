@@ -1,0 +1,70 @@
+{
+  "schema": "production-heap-replay-qualification-plan/v1",
+  "created_utc": "2026-12-09T07:50:19.160972+00:00",
+  "parent_commit": "7771189e5b90d8bea45483f5cf42df304b2fe90d",
+  "qualified_source": "9a94938e1eb34593477c3ec1e8bf606a6c164299",
+  "frozen_original_checker": {
+    "crates/relation-replay-checker/src/lib.rs": {
+      "sha256": "9dea7862502ec34b49d82ff577df9164a176058f6258fa5e6b0697a9925ef130",
+      "bytes": 17271
+    },
+    "crates/relation-replay-checker/src/packed.rs": {
+      "sha256": "844eaac082af3deec1b61dadb000eb0acc8d5f43ee450b3625f648e4f9585f25",
+      "bytes": 16078
+    },
+    "crates/relation-replay-checker/src/identities.rs": {
+      "sha256": "d8b1c4fba21a87b310f1657ba9c94b7efe9d8e48de6139f5eeea614a25b09dd9",
+      "bytes": 7288
+    }
+  },
+  "change": "Explicit monomorphized heap replay APIs and native selector; Tree remains default; full wire/ideal/basis/S-pair checks and all budgets remain",
+  "fixed_systems": {
+    "primes": [
+      2147483647,
+      9007199254740881
+    ],
+    "dimensions": [
+      3,
+      4,
+      6
+    ],
+    "seed": 7,
+    "graph": "LAST-star"
+  },
+  "isolated_qualification": {
+    "fixed_records": 144,
+    "paths": [
+      "frozen-tree",
+      "production-tree",
+      "production-heap"
+    ],
+    "positive_replays": 432,
+    "mutations_per_record": 7,
+    "negative_replays": 3024,
+    "require": "all bases, all Stats, native bases and exact rejection diagnostics match"
+  },
+  "native_qualification": {
+    "retain_original_cases": 36,
+    "retain_pairgraph_pairs": 108,
+    "new_tree_heap_pairs": 216,
+    "forms": 6,
+    "constructor_kernels": 3,
+    "native_checkers": [
+      "Exhaustive",
+      "PairGraph"
+    ],
+    "require": "full public reverification and original/proof/basis/Stats equality plus every mutation/refusal and independent full proof auditors; all614 old artifacts byte-identical"
+  },
+  "execution": {
+    "cpu": 0,
+    "numerical_threads": 1,
+    "new_cloud_compute": false,
+    "comparative_timing_observations": 0
+  },
+  "build": "New target/cache context, never overwrite prior pinned objects/workers; opt0 and fixed prior caps; normal Cargo failure retained; complete production object/metadata thin-archive GNU route only if necessary",
+  "acceptance": "correctness qualification only; original15x not established; no full-call performance admission until authorized canonical boundary resolved",
+  "waivers": [
+    "Conductor",
+    "checkpoint/S3"
+  ]
+}

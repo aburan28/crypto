@@ -1,0 +1,98 @@
+{
+  "schema": "native-fixed-prime-mul-complete-qualification/v1",
+  "qualified_control_source": "f7d4e5ae90c2afc8ff74fa1f482d6466c7bac9fd",
+  "prior_evidence": "8ea59704281b5a8fb4657797a8ec86311062ec4b",
+  "prior_receipt": "2c36d3f4182fbef4296327181c233d3dc0ac7a4d",
+  "immutable_baseline": "496897f9464939dc9e6b5d882a8921044bc8d452",
+  "tracking_commit": "15c5b763fa",
+  "tracking_PR": 7567,
+  "actual_static_premise": "Real qualified original native image Rootmulmod140bytes: visit_account_charge call3e484e then generic __umodti3 call3e48a8 targeting3d0ed0, no fixed-prime native guard. BASELINE_STATIC/rawactualdisassembly retained.",
+  "literature": "Existing official HAC14.3.4/Algorithm14.47 reference snapshots and prior guard bounds; exact bounded maintained-source review, KB unavailable, no novelty/repository-wide not-tried claim.",
+  "change": "Default-off producer native-fixed-mul feature exports pure guarded_product(a,b,p)->Option<u64> only for bounded M31/p53 operands. Root relation-native-fixed-mul forwards that feature plus existing relation-p53-fold. Rootmulmod retains original one visit charge and generic fallback byte-exact; gated Some branch returns pure helper value, None falls through old expression. Existing producer arithmetic/p53 feature behavior unchanged.",
+  "helper": "M31 a|b<=2^31-1 => old one fold/subtract. p53 p=2^53-111 and a|b<=2^53-1 => prior bounded two-fold/subtract. Unsupported/out-of-range/zero modulus returnNone so original Root fallback/p0 panic remain. No counters/TLS/allocations in helper.",
+  "unit_contexts": {
+    "old_producer_context": "count-field-ops,p53-fold =>97 inheritedexistingtests",
+    "native_module_context": "count-field-ops,p53-fold,native-fixed-mul =>101 tests expected",
+    "new_tests": [
+      "checked bounds for both field guards",
+      "3145728 deterministic actual helper eligibility/value comparisons over canonical/arbitrary fixed limb corpus; no PRNG/new selection seed",
+      "boundary guards and None fallback contract inclp0/arbitraryu64",
+      "pure helper leaves existing producer counters untouched"
+    ],
+    "old_constructor_code_and_six_systems_retained_byte_exact": true
+  },
+  "root_context": {
+    "Root_features": [
+      "relation-native-fixed-mul",
+      "relation-p53-fold"
+    ],
+    "producer_features": [
+      "native-fixed-mul",
+      "p53-fold"
+    ],
+    "checker_features": [],
+    "defaultRootfeatures": false,
+    "opt_level": 0,
+    "Root_CGU": 256,
+    "dependency_CGU": 16,
+    "LTO": "off",
+    "AS_bytes": 12884901888,
+    "cgroup_physical_bytes": 15032385536,
+    "file_bytes": 1073741824,
+    "growth_bytes": 6442450944,
+    "free_floor_bytes": 1073741824,
+    "seconds": 900,
+    "one_new_full_source_context": true,
+    "ordinary_Cargo_failures_retained": true,
+    "GNU_route_only_after_all_genuine_fresh256objects_metadata_source_profile_resource_gates": true,
+    "no_Root_retry_cap_raise_extracted_source_or_fingerprint_spoof": true,
+    "dependency_cache": "literal distinct-inode copy, no old targetwrites; exclude Root/checker/producer artifacts/fingerprints"
+  },
+  "native_matrix": {
+    "original": 36,
+    "pairgraph": 108,
+    "TreeHeap": 216,
+    "TreeHeapLazy": 216,
+    "all_old_mutations_refusals_4independent_frozenTree_auditors_and2344literal_files_modes_retained": true
+  },
+  "caller_gates_in_order": [
+    "actual1296API/native/transport/fullproof calls and1296fullparentreplays;7776semantic canaries only",
+    "ninecallerunitexecutions and13parent/sharedrostertests",
+    "separate actual6entryattempts Rust harness after parent qualifier; prospective pins and source guard beforeexecution",
+    "only after actualENTRY_REFUSALS result generate final allgates summary; never infer6entrychecks from parent canaries"
+  ],
+  "controls": "All old source/arm/key/failure/defaults/strongestf7producer-onlycontrol/rootold496897de296/historical7imagehashes/catalogues remain untouched; no old0..4profile/image execution promotion.",
+  "instances": {
+    "primes": [
+      2147483647,
+      9007199254740881
+    ],
+    "n": [
+      3,
+      4,
+      6
+    ],
+    "seed": 7,
+    "graph": "LAST-star",
+    "new_selection_seeds": 0
+  },
+  "execution": {
+    "cpu": 0,
+    "numerical_threads": 1,
+    "jobs": 1,
+    "new_cloud_compute": false,
+    "unit_AS_bytes": 2147483648,
+    "unit_file_bytes": 134217728,
+    "unit_seconds": 600,
+    "native_compile_AS_bytes": 2147483648,
+    "native_compile_file_bytes": 268435456,
+    "native_compile_seconds": 120
+  },
+  "all_old_proof_failure_closed_degree_augmentedPQ_scalar_gates_retained": true,
+  "no_comparative_clocks": "canonical condition pending unchanged; no repeated question, no component/static/count ratio as15x",
+  "waivers": [
+    "Conductor",
+    "checkpoint/S3"
+  ],
+  "original15x_achieved": false
+}

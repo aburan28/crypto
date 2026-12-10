@@ -1,0 +1,34 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.65in]{geometry}
+\usepackage{graphicx,xcolor,parskip}
+\pagestyle{empty}
+\begin{document}
+{\LARGE\bfseries Production heap replay: native qualification}\par
+\textbf{Correctness passes. Original 15$\times$ speedup remains unproven.}\par
+An explicit heap accumulator merges shifted generator streams before final map
+insertion. Existing Tree APIs and defaults remain. Every membership, reduced-basis,
+input-reduction, standard S-pair and work-budget check is retained.\par
+\includegraphics[width=\linewidth]{proof-replay-counts.pdf}\par
+\textbf{Recorded checks.} Production 20 and frozen 14 unit tests pass.
+All 432 complete three-path replays and 3024 exact-diagnostic negative replays pass.
+The new native 216 pairs reject 1836 public mutations and 8 unsupported inputs;
+legacy 36 cases/108 pairs retain 1116 mutations and 6 unsupported refusals.
+Separate auditors replay 36/108/216 full proofs and reject 2/5/5 sabotage views.\par
+\textbf{Exact output.} All 614 legacy files and 648 new original/proof/basis files
+match the frozen archive literally. Worker, input and source postchecks pass.
+All figures describe repeated encodings of six seed 7 LAST-star systems, over
+$p\in\{2147483647,9007199254740881\}$ with $n\in\{3,4,6\}$.\par
+\textbf{Build scope and failures.} All 256 fresh production objects/metadata are
+pinned. Ordinary Cargo archive assembly fails ENOMEM 101. Complete-object thin
+archive/GNU BFD linking produces all three native workers within unchanged
+limits. The initial independent-auditor E0618 name collision and setup refusals
+are retained. No ordinary Cargo, optimized build or whole-root-suite pass.\par
+\textbf{Limits.} CPU 0, one numerical thread, zero new cloud compute. Unsigned
+producer evidence; no independent-host attestation. Native operation counters
+are not independently reexecuted. No comparative application-call clocks, degree
+reduction or curve-labelled P/Q logarithm claim. Canonical timing condition and
+all strongest controls/degree/scalar/proof gates remain unchanged.\par
+{\small Source lineage: 9a94938e1 plus the two-file production patch;
+exact source in PRODUCTION\_SOURCE.json and BUILD\_SOURCE.sha256.
+Recorded result: OUTCOME.json; every full proof: the native archive. [pcc:unverified]}
+\end{document}

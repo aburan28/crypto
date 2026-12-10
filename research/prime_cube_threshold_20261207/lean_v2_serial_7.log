@@ -1,0 +1,17 @@
+ECDLP.L116.cap_bound.{u_1, u_2, u_3} {A : Type u_1} {G : Type u_2} {O : Type u_3} [AddCommGroup A] [Fintype A]
+  [AddCommGroup G] [Fintype G] {f s Nd m : ℕ} [NeZero Nd] (ev : A →+ G) (hsurj : Function.Surjective ⇑ev)
+  (Orc : List O → G → O) (cc : List O → G) (dec : O → Option (Fin m → Fin f)) (c : ℝ) (hc0 : 0 ≤ c) (hc1 : c ≤ 1)
+  (hcG : ∀ (h : List O), c * ↑(Fintype.card G) ≤ ↑{R | (dec (Orc h R)).isSome = true}.card)
+  (hn : 2 * ↑(f + s) ≤ c * ↑Nd) :
+  ↑{a | ¬ECDLP.L116.AccAlg dec (ECDLP.L114.trans ev Orc cc [] Nd a)}.card * Real.exp (↑(f + s) / 4) ≤
+    ↑(Fintype.card A) ^ Nd
+'ECDLP.L116.cap_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+ECDLP.L114.runFinal_sound.{u_1, u_2} {G : Type u_1} [AddCommGroup G] {ι : Type u_2} [Fintype ι] [DecidableEq ι]
+  (q : ι → ℕ) (P Q : G) (res : ι → Option ℤ) (o : ℤ) (h : ECDLP.L114.runFinal q P Q res = some o) : o • P = Q
+'ECDLP.L114.runFinal_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+ECDLP.L114.runFinal_complete.{u_1, u_2} {G : Type u_1} [AddCommGroup G] {ι : Type u_2} [Fintype ι] [DecidableEq ι]
+  {q : ι → ℕ} (hq0 : ∀ (i : ι), q i ≠ 0) (hq : Pairwise (Function.onFun Nat.Coprime q))
+  (hN : ∀ (g : G), (∏ j, q j) • g = 0) (P Q : G) (res : ι → Option ℤ)
+  (hres : ∀ (i : ι), ∃ z, res i = some z ∧ ECDLP.L114.LocalSol P Q i z) :
+  ∃ o, ECDLP.L114.runFinal q P Q res = some o ∧ o • P = Q
+'ECDLP.L114.runFinal_complete' depends on axioms: [propext, Classical.choice, Quot.sound]

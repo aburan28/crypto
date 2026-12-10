@@ -1,7 +1,6 @@
-//! Lead R2-L3b: Non-hyperelliptic smooth plane-quartic (`d = 4`, genus 3) Diem `2LP`
-//! line-section index calculus over general asymmetric quartics `Q(X, Y, Z) = 0` in `P^2(F_p)`.
-//! Provides a direct IC-vs-IC genus-3 crossover comparison (`O~(p^{1.0})` plane-quartic Diem `2LP`
-//! vs `O~(p^{4/3})` hyperelliptic split-even Pade / Gray-code sieve) with zero special automorphisms.
+//! R2-L3b measures line sections on plane quartics over a finite field.
+//! The linear-algebra benchmark tests a planted assignment on the collected
+//! sparsity pattern. Its counters cover setup, relation collection and linear algebra.
 
 use std::collections::HashMap;
 
@@ -32,7 +31,7 @@ pub const QUARTIC_MONS: [(u8, u8, u8); 15] = [
     (0, 0, 4),
 ];
 
-/// General smooth asymmetric non-hyperelliptic genus-3 plane quartic `Q(X, Y, Z) = 0`.
+/// A homogeneous plane quartic `Q(X, Y, Z) = 0`.
 #[derive(Clone, Debug)]
 pub struct PlaneQuartic {
     pub p: u64,
@@ -40,8 +39,8 @@ pub struct PlaneQuartic {
 }
 
 impl PlaneQuartic {
-    /// Validate smoothness on `P^2(F_p)` and non-special asymmetry (rejecting Fermat, Klein,
-    /// bielliptic `Y^2`-only symmetry, and sparse/degenerate quartics).
+    /// Screen coefficient patterns, check rational points for singularities,
+    /// and compare the rational point count with the constructor's genus-three bound.
     pub fn new_general_smooth(p: u64, coeffs: [u64; 15]) -> Result<Self, String> {
         if !(11..(1u64 << 31)).contains(&p) || !is_prime_u128(p as u128) {
             return Err(format!("invalid prime p={p}"));
@@ -468,10 +467,9 @@ impl DiemQuarticReceipt {
     }
 }
 
-/// Run full op-counted Diem `2LP` line-section index calculus on a general smooth plane quartic
-/// `Q(X, Y, Z) = 0` over `F_p` (`|FB| = ceil(c_diem * sqrt(p))`), verifying exact collinearity and
-/// curve membership of every harvested 4-point line section `[P_a] + [P_b] + [R_1] + [R_2] = K_Q`
-/// and solving a consistent sparse linear system mod prime `r_la` via `la_variant` Wiedemann.
+/// Check collinearity and curve membership of the harvested quartic line sections.
+/// Measure the selected linear-algebra variant on their sparsity pattern with
+/// right-hand sides generated from a planted assignment modulo `r_la`.
 pub fn run_diem_plane_quartic_2lp(
     quartic: &PlaneQuartic,
     c_diem: f64,

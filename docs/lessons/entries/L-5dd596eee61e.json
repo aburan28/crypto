@@ -1,0 +1,14 @@
+{
+  "action": "Hydrate the tracked index from the intended exact HEAD and verify no staged deletions before applying result commits; otherwise an empty index can create false modify/delete conflicts.",
+  "created": "2026-12-09T08:01:01Z",
+  "evidence": [
+    "research/nist_genus_sensitivity_20261209/review-evidence/git-index-repair/OBSERVATION.txt"
+  ],
+  "kind": "lesson",
+  "schema": "crypto.lesson/v1",
+  "scope": [
+    "nist-genus-sensitivity"
+  ],
+  "trigger": "Constructing an isolated Git worktree with --no-checkout before cherry-pick --no-commit",
+  "why": "The first index-only application failed; after safe index hydration the same two commits applied without conflicts, preserving scientific packet bytes."
+}

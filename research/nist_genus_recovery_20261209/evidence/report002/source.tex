@@ -1,0 +1,79 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=22mm]{geometry}
+\usepackage{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{hyperref}
+\urlstyle{same}
+\hypersetup{colorlinks=true,urlcolor=blue}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{7pt}
+\begin{document}
+\begin{center}
+{\Large NIST higher-genus ranking: complete native replay}\\[4pt]
+9 December 2026\\
+\textbf{Unsigned producer evidence; historical selection remains unresolved.}
+\end{center}
+
+\textbf{Result.} All 168 fixed-input reconstruction/check pairs completed
+with normal zero exits: no failed, timed-out or omitted case. A new std-only
+Rust reducer matches all 168 original cover terms, all 21 score sums and all
+152 available detailed genus-2 metrics. The old detailed CSV has no
+P-384/P-521 rows; their 16 cover terms are nevertheless checked against
+curve equations and the original score rows.
+
+\begin{center}
+\begin{tabular}{lrr}
+Stream & Largest published sum & Smallest omitted sum\\\hline
+192 & 160 & 208\\
+224 & 82 & 120\\
+239 & 128 & 144\\
+256 & 138 & 150\\
+384 & 192 & No omitted control\\
+521 & 136 & No omitted control
+\end{tabular}
+\end{center}
+
+\textbf{Arithmetic scope.} The unchanged C++17/GMP source reconstructs a
+squarefree degree-40 Kummer certificate from each original genus-2 equation,
+checks its complete principal-cubic identity, and retains Frobenius signs on
+all 80 nonzero 3-torsion classes. The elliptic factor is recomputed from its
+signed division algebra; each cover term is their least common multiple.
+The score remains the sum for d=0 through 7, with no new threshold or search.
+Both P-256 elliptic degrees are 6, so their 138/150 difference uses the
+genus-2 factors. It is not pointwise dominance: at d=0 the published cover
+degree is 30 and the omitted degree is 12.
+
+\textbf{Checks and custody.} Rebuilt P-192 candidate139/d7 qualification
+gives degrees 8/8/8; all seven corrupted inputs reject. Four Rust tests check
+malformed/duplicate fields, term/sum mismatches, lcm and elliptic consistency.
+Native workers retain one allowed CPU, 1 GiB address-space, 180-second limits
+and a 3600-second wrapper deadline, with no automatic retry. Source snapshots,
+models, hashes, argv, raw outputs and resource receipts are retained. No
+random curve, new point count, paid job, scientific upload or credential
+change was performed. Original sources, claims and proof subjects stay intact.
+
+\textbf{Historical source check.} The archive-labelled November17,1997
+X9.62 draft was read through its formerly unread tail and its algorithm
+pages checked against the scan. Printed55/PDF63 gives the familiar
+order/MOV/anomalous/point-order procedure. Printed57/PDF65 permits coefficient
+choices under the seed relation; it does not mandate the empirical root
+convention. For a correctly counted prime-order group with cofactor one,
+ordinary point-order checking cannot distinguish nonidentity base points.
+No extra higher-genus score or omitted-candidate log is specified there.
+This is not evidence of what an undocumented caller actually executed.
+
+\textbf{Interpretation.} The score was selected after 28,560 rules; the
+retained calibration is 684 of 4,480 within-stream count-preserving labelings
+(15.27\%), excluding earlier searches. This replay creates no holdout and
+does not identify historical intent. Caller code, decision records or an
+independently labelled prediction remain needed for an explanation.
+
+\begin{sloppypar}
+\textbf{Reproduction.} See README, RECOVERY.json, DOCUMENT.json,
+evidence/cohort001 and evidence/reduction001. Source/qualification predecessor:
+\href{https://github.com/isogeny-labs/crypto/pull/5305}{PR5305}.
+Recovery tracking: \href{https://github.com/isogeny-labs/crypto/pull/7488}{PR7488}
+(externally merged before the complete results). Current delivery is the
+result successor. No signed independent verdict or new PCC ID is asserted.
+\end{sloppypar}
+\end{document}

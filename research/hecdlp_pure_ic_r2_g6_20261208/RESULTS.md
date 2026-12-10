@@ -26,11 +26,11 @@ Suite 2 benchmarks `P_FB(x) mod T_U` over `N = 512` random degree-6 divisors acr
 
 | `p` | `|FB|` | `P_FB` Setup FPM | Best `R2-L2` (`M = 8`) Total FPM | `R2-L2` (`M = 8`) `FPM/cand` | `R2-L2` (`M = 32`) Total FPM | `R2-L2` (`M = 256`) Total FPM | `R2-L2` Total Rels | `Frozen-R1-Quad2LP` Total FPM (`Rels`) | `M = 8` Ratio (`R1 / R2-L2`) |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `53` | `26` | `380` | `212,601` | `415.2` | `318,827` | `759,200` | `67` (`12` 0LP, `25` 1LP, `19` 2LP, `2` Q1, `9` Q2) | `253,379` (`77`) | `1.19x` (positive) |
-| `101` | `46` | `1,095` | `271,021` | `529.3` | `379,216` | `826,266` | `43` (`4` 0LP, `8` 1LP, `5` 2LP, `2` Q1, `24` Q2) | `283,252` (`63`) | `1.05x` (positive) |
-| `197` | `97` | `3,757` | `560,996` | `1,095.7` | `669,888` | `1,119,485` | `31` (`2` 0LP, `4` 1LP, `0` 2LP, `4` Q1, `21` Q2) | `303,207` (`45`) | `0.54x` (negative) |
+| `53` | `22` | `380` | `212,601` | `415.2` | `318,827` | `759,200` | `67` (`12` 0LP, `25` 1LP, `19` 2LP, `2` Q1, `9` Q2) | `253,379` (`77`) | `1.19x` (positive) |
+| `101` | `41` | `1,095` | `271,021` | `529.3` | `379,216` | `826,266` | `43` (`4` 0LP, `8` 1LP, `5` 2LP, `2` Q1, `24` Q2) | `283,252` (`63`) | `1.05x` (positive) |
+| `197` | `83` | `3,757` | `560,996` | `1,095.7` | `669,888` | `1,119,485` | `31` (`2` 0LP, `4` 1LP, `0` 2LP, `4` Q1, `21` Q2) | `303,207` (`45`) | `0.54x` (negative) |
 
-Honest crossover diagnosis: `R2-L2` beats `Frozen-R1-Quad2LP` in total FPM at `M = 8` for `p = 53` (`1.19x`) and `p = 101` (`1.05x`), where `deg(P_FB) <= 46` stays below the `M = 8` product-tree root `deg(T_U) = 48`. At `p = 197` (`|FB| = 97`) and for all larger batch sizes `M >= 16`, Karatsuba/Newton tree-reduction overhead grows superlinearly with `M` while Berlekamp `6 x 6` kernel splitting stays `O(log p)` per candidate, producing an honest negative crossover (`0.54x` at `p = 197, M = 8`). [pcc:unverified]
+These factor-base sizes reproduce the saved `fb_size` values. At `M = 8`, the reported total FPM ratios compare batch costs over 512 candidates. The arms accepted different numbers of outputs at all three sizes. Interpreting the ratios as costs for equivalent output would require reconciling those differences. [pcc:unverified]
 
 ## 3. Suite 3: `R2-L3` Above-Threshold (`p in {733, 853, 997} > 720`) `Phi_6` Plane-Sextic (`d(6) = 6`) Diem `2LP` + Sparse Wiedemann E2E
 

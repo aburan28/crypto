@@ -334,23 +334,9 @@ fn benchmark_args(args: &Value) -> Result<Vec<String>> {
     let default_spec: Value =
         serde_json::from_str(include_str!("../../l2-validation.json")).unwrap();
     let spec = args.get("spec").unwrap_or(&default_spec);
-    let arms = spec["arms"]
-        .as_array()
-        .ok_or("spec.arms must be an array")?;
-    let has_aa = arms.iter().any(|c| {
-        c["role"] == "control"
-            && arms.iter().any(|a| {
-                a["role"] != "control" && a["name"] != c["name"] && a["method"] == c["method"]
-            })
-    });
-    if spec["schema"] != "ecbench.spec/v1"
-        || spec["measurement"]["isolation_required"] != "L2"
-        || spec["measurement"]["rounds"].as_u64().unwrap_or(0) < 5
-        || spec["measurement"]["warmup"].as_u64().unwrap_or(0) < 1
-        || !arms.iter().any(|a| a["role"] == "reference")
-        || !has_aa
-    {
-        return Err("benchmark requires an L2 spec, >=5 rounds, >=1 warmup, reference and matching A/A control".into());
+    isolab_eks_mcp::validate_benchmark_spec(spec)?;
+    if spec["schema"] == "ecbench.spec/v2" && args.get("build").is_none() {
+        return Err("v2 requires an explicit tested build containing the native spec gate".into());
     }
     let mut run = args.clone();
     run.as_object_mut().unwrap().remove("spec");
@@ -775,6 +761,33 @@ mod tests {
         )
         .is_err());
     }
+    #[test]
+    fn v2_spec_requires_a_build_and_preserves_the_original_policy() {
+        let spec: Value = serde_json::from_str(include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../../../research/pkm_native_rootfinder_e2e_20261127/spec-20261185.json"
+        )))
+        .unwrap();
+        let mut input = json!({"job_name":"v2-argument-check","spec":spec});
+        assert!(benchmark_args(&input)
+            .unwrap_err()
+            .contains("explicit tested build"));
+        let build: Value = serde_json::from_str(include_str!("../../image.json")).unwrap();
+        input["build"] = json!({
+            "image_uri":build["image_uri"],
+            "source_revision":build["source_revision"],
+            "ecbench_sha256":build["ecbench_sha256"]
+        });
+        let argv = benchmark_args(&input).unwrap();
+        let at = argv.iter().position(|a| a == "isolab-ecbench").unwrap() + 1;
+        let transmitted: Value = serde_json::from_str(&argv[at]).unwrap();
+        assert_eq!(transmitted, input["spec"]);
+        let retry_at = argv.iter().position(|a| a == "--retries").unwrap() + 1;
+        assert_eq!(argv[retry_at], "0");
+        input["spec"]["curve_policy"] = Value::Null;
+        assert!(benchmark_args(&input).is_err());
+    }
+
     #[test]
     fn frozen_k13_admission_spec_passes_argument_gate_without_submission() {
         let spec: Value = serde_json::from_str(include_str!(concat!(

@@ -1,0 +1,33 @@
+{
+  "ci_green_at_merge": true,
+  "created": "2026-12-10T05:40:30.861235Z",
+  "ended": "2026-12-10T05:20:00Z",
+  "evidence": [
+    "research/ksum_dtable_t2_beacon_20261210/ (protocol, manifest, SUMMARY, 9+2 cells); merge commit a191648a50; fix PR #7629 (76c57da765) for the ACTIVE tick the #7624 automation resolution dropped; incidents: (1) k=44 rep1/rep2 censored at the frozen 5e7 cap — amendment re-runs at 1e8 verified both, censored cells stand. (2) first amend launch failed silently (verification diff mixed raw and normalized JSON; &-backgrounding hid it) — re-ran with both sides normalized. (3) the #7624 automation conflict resolution dropped the ACTIVE tick — caught by verifying main against the PR contents, re-applied in #7629."
+  ],
+  "incidents": [
+    {
+      "kind": "censored-cells-at-frozen-cap",
+      "recovery": "SELF"
+    },
+    {
+      "kind": "amend-launch-silent-fail-diff-format",
+      "recovery": "SELF"
+    },
+    {
+      "kind": "automation-merge-dropped-active-tick",
+      "recovery": "SELF"
+    }
+  ],
+  "kind": "episode",
+  "merged": true,
+  "pr": 7624,
+  "result": "success",
+  "schema": "crypto.autonomy/v1",
+  "session": "ses_da8d6de4dffeYCbqpWmleOxwho",
+  "started": "2026-12-10T04:34:00Z",
+  "task": "T2 held-out beacon for the k-SUM D-table round: frozen protocol + amendment, 9 held-out cells + 2 amendment re-runs at k=36/42/44",
+  "task_class": "research",
+  "tokens": null,
+  "usd": null
+}

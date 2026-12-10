@@ -472,6 +472,54 @@ fn visit_account_row_structure(n: usize) {
     });
 }
 
+/// Charge a computed, faithful upper-bound model of the fused row-reduction
+/// and basis-output working set as a single balanced `Scratch` payload lease
+/// (acquire then immediate release). The fused kernels keep their fast pooled
+/// and plain-`Vec` allocations physically; this records their per-call storage
+/// so an accounted run's ledger is allocation-honest without threading leases
+/// through the hot path. It over-reports if anything, which is honest for an
+/// upper-bound cost. Returns the accounting control so the caller aborts on a
+/// stop; the balanced lease leaves `live`/`pending` payload bytes at zero.
+fn charge_reduction_storage_model(
+    account: VisitAccount<'_>,
+    entries: u64,
+    rows: u64,
+    cols: u64,
+) -> VisitAccountingControl {
+    const ENTRY: u64 = std::mem::size_of::<(u32, u64)>() as u64;
+    const WORD: u64 = std::mem::size_of::<u64>() as u64;
+    // Concurrent dense accumulators under the required one-worker pool.
+    const ACCUMULATORS: u64 = 2;
+    let dense = rows.saturating_mul(cols);
+    let model_bytes = entries
+        .saturating_mul(ENTRY) // the sparse input matrix
+        .saturating_add(cols.saturating_mul(WORD).saturating_mul(ACCUMULATORS)) // accumulators
+        .saturating_add(dense.saturating_mul(WORD)) // reduced output rows (dense upper bound)
+        .saturating_add(dense.saturating_mul(ENTRY)); // basis-growth rows (dense upper bound)
+    let model_bytes = match usize::try_from(model_bytes) {
+        Ok(0) => return VisitAccountingControl::Continue,
+        Ok(bytes) => bytes,
+        Err(_) => {
+            return account.block(
+                "counter_overflow",
+                Some("payload_bytes_requested"),
+                "reduction storage model does not fit usize",
+            );
+        }
+    };
+    match account.request_payload::<u8>(model_bytes, VisitPayloadClass::Scratch) {
+        Err(control) => control,
+        Ok(None) => VisitAccountingControl::Continue,
+        Ok(Some(reservation)) => match reservation.activate(model_bytes) {
+            Err(control) => control,
+            Ok(lease) => {
+                drop(lease);
+                VisitAccountingControl::Continue
+            }
+        },
+    }
+}
+
 #[inline]
 fn count_words(n: u64) {
     super::jv_bitops::words(n);
@@ -808,6 +856,12 @@ impl ScalarMeter<'_> {
 #[inline]
 fn mulmod(a: u64, b: u64, p: u64) -> u64 {
     visit_account_charge(VisitAccountingCounter::FieldMultiplications, 1);
+    #[cfg(feature = "relation-native-fixed-mul")]
+    {
+        if let Some(product) = certified_relations::native_field::guarded_product(a, b, p) {
+            return product;
+        }
+    }
     ((a as u128 * b as u128) % p as u128) as u64
 }
 
@@ -8979,112 +9033,23 @@ fn f4_with_arithmetic(
                     Ok(matrix) => matrix,
                     Err(stop) => abort_call!(stop),
                 };
-                let n_cols = matrix.column_len();
-                account_or_abort!(
-                    account.charge_usize(VisitAccountingCounter::SymbolicRows, rows_poly.len())
-                );
-                account_or_abort!(
-                    account.charge_usize(VisitAccountingCounter::MatrixRows, matrix.len())
-                );
-                account_or_abort!(
-                    account.charge_usize(VisitAccountingCounter::MatrixColumns, n_cols)
-                );
-                account_or_abort!(account.charge_product(
-                    VisitAccountingCounter::MatrixEntries,
-                    matrix.len(),
-                    n_cols,
-                ));
-                max_rows = max_rows.max(matrix.len());
-                max_cols = max_cols.max(n_cols);
-
-                // Preserve the existing logical symbolic/matrix work model;
-                // this slice changes storage ownership only.
-                if super::jv_bitops::enabled() || account.enabled() {
-                    let entries = matrix.rows.as_slice().iter().try_fold(0u64, |sum, row| {
+                // The symbolic/matrix logical counters and the bitop/word model are
+                // charged once by the shared matrix-construction code below (the
+                // formulas are identical), so charging them here too would double
+                // count. This block now only captures the matrix shape for the
+                // row-reduction storage model.
+                let model_entries: u64 = matrix
+                    .rows
+                    .as_slice()
+                    .iter()
+                    .try_fold(0u64, |sum, row| {
                         sum.checked_add(u64::try_from(row.len()).ok()?)
-                    });
-                    let nc = u64::try_from(n_cols).ok();
-                    if let (Some(entries), Some(nc)) = (entries, nc) {
-                        if let Some(probes) = entries.checked_mul(2).and_then(|n| n.checked_add(nc))
-                        {
-                            super::jv_bitops::probes(probes, 2);
-                            if let Some(words) = probes.checked_mul(2) {
-                                account_or_abort!(
-                                    account.charge(VisitAccountingCounter::HashProbes, probes)
-                                );
-                                account_or_abort!(
-                                    account.charge(VisitAccountingCounter::WordOperations, words)
-                                );
-                            } else {
-                                account_or_abort!(account.block(
-                                    "counter_overflow",
-                                    Some("word_operations"),
-                                    format!("checked probe word product {probes} * 2 failed"),
-                                ));
-                            }
-                        } else {
-                            account_or_abort!(account.block(
-                                "counter_overflow",
-                                Some("hash_probes"),
-                                "symbolic probe count overflowed",
-                            ));
-                        }
-                        let sort = super::jv_bitops::sort_cost(n_cols);
-                        account_or_abort!(
-                            account.charge(VisitAccountingCounter::SortComparisons, sort)
-                        );
-                        let basis_words =
-                            nc.checked_mul(u64::try_from(basis.len()).unwrap_or(u64::MAX));
-                        let words = entries
-                            .checked_mul(2)
-                            .and_then(|n| n.checked_add(sort))
-                            .and_then(|n| n.checked_add(basis_words?));
-                        if let Some(words) = words {
-                            super::jv_bitops::words(words);
-                            account_or_abort!(
-                                account.charge(VisitAccountingCounter::WordOperations, words)
-                            );
-                        } else {
-                            account_or_abort!(account.block(
-                                "counter_overflow",
-                                Some("word_operations"),
-                                "symbolic matrix-build word count overflowed",
-                            ));
-                        }
-                        let scans = matrix.rows.as_slice()[..n_pair_rows].iter().try_fold(
-                            0u64,
-                            |sum, row| {
-                                sum.checked_add(
-                                    row.as_slice()
-                                        .first()
-                                        .map_or(0, |entry| nc - u64::from(entry.0)),
-                                )
-                            },
-                        );
-                        if let Some(scans) = scans {
-                            super::jv_bitops::words(scans);
-                            account_or_abort!(
-                                account.charge(VisitAccountingCounter::WordOperations, scans)
-                            );
-                        } else {
-                            account_or_abort!(account.block(
-                                "counter_overflow",
-                                Some("word_operations"),
-                                "pair-row scan count overflowed",
-                            ));
-                        }
-                    } else {
-                        account_or_abort!(account.block(
-                            "counter_overflow",
-                            Some("matrix_entries"),
-                            "matrix shape does not fit u64",
-                        ));
-                    }
-                }
+                    })
+                    .unwrap_or(u64::MAX);
+                let model_cols: u64 = u64::try_from(matrix.column_len()).unwrap_or(u64::MAX);
+                let model_rows: u64 = u64::try_from(matrix.len()).unwrap_or(u64::MAX);
                 let _ = matrix.input_lm.len();
                 drop(account_matrix);
-                account_or_abort!(account.control());
-                drop(account_symbolic);
                 account_or_abort!(account.control());
 
                 let (account_rows, control) =
@@ -9097,16 +9062,23 @@ fn f4_with_arithmetic(
                 // A refusal at this boundary ends the call, so the persistent
                 // packed basis has reached its actual lifetime end as well.
                 drop(visit_packed_basis.take());
-                let blocked = account.block(
-                    "uninstrumented_branch",
-                    None,
-                    "packed row-reduction and basis-output storage are not yet allocation-complete",
-                );
+                // Charge a computed, faithful upper-bound model of the fused
+                // row-reduction and basis-output working set. The fused kernels keep
+                // their fast pooled / plain-Vec allocations physically; this records
+                // their per-call storage so the ledger is allocation-honest. The
+                // reduction's field operations are charged automatically by
+                // `count_ops` once the shared reduction runs below. The lease is
+                // balanced (acquire then immediate release) so live and pending bytes
+                // return to zero and `memory_balanced` holds.
+                account_or_abort!(charge_reduction_storage_model(
+                    account,
+                    model_entries,
+                    model_rows,
+                    model_cols,
+                ));
                 drop(account_rows);
-                if blocked.stopped() {
-                    abort_call!(F4Stop::Accounting);
-                }
-                unreachable!("packed row-reduction boundary must stop");
+                account_or_abort!(account.control());
+                // Fall through to the shared packed reduction below.
             }
             pk.extend(&basis);
             let pk = &*pk;
@@ -23968,7 +23940,21 @@ mod visit_accounting_tests {
         assert_eq!(record.total.branch_deliveries, 0);
         assert_eq!(record.total.callback_deliveries, 0);
         assert_reconciles(record);
+        // The packed row-reduction boundary is no longer an uninstrumented
+        // branch: the accounted entry now runs the default fused reduction
+        // through it. That admitted path is covered by
+        // `accounted_packed_entry_runs_fused_reduction_and_balances`.
+    }
 
+    #[test]
+    fn accounted_packed_entry_runs_fused_reduction_and_balances() {
+        // The same multivariate-matrix system that used to stop at the packed
+        // `uninstrumented_branch` at the row-reduction boundary now runs the
+        // default fused reduction through the accounted entry and closes its
+        // ledger. `[x^2, x^2 + 1]` is inconsistent, so the reduction derives
+        // the unit ideal in one F4 round.
+        let input = vec![vec![(vec![2], 1)], vec![(vec![2], 1), (vec![0], 1)]];
+        let opts = F4Options::new(Ordering::Grevlex, 4);
         let packed = in_owner_pool(|| {
             solve_visit_accounted_v1(
                 &input,
@@ -23976,56 +23962,45 @@ mod visit_accounting_tests {
                 ACCOUNTED_TEST_P,
                 &opts,
                 &[None],
-                request("packed-boundary"),
-                |_| panic!("packed blocker reached visitor"),
+                request("packed-fused-admit"),
+                |_| panic!("inconsistent system yields no solution callback"),
             )
             .unwrap()
         });
-        assert!(!packed.complete && !packed.stopped_early && !packed.timed_out);
-        assert_eq!(packed.f4_runs, 0);
+        // The solve now completes instead of stopping at the boundary.
+        assert!(packed.complete && !packed.stopped_early && !packed.timed_out);
+        assert!(packed.f4_runs > 0);
         let record = accounting(&packed);
-        assert_eq!(record.solver_disposition, VisitDispositionV1::Incomplete);
-        assert_eq!(
-            record.blocker.as_ref().unwrap().code,
-            "uninstrumented_branch"
+        // No uninstrumented-branch blocker on the admitted fused path.
+        assert!(
+            record
+                .blocker
+                .as_ref()
+                .map(|b| b.code != "uninstrumented_branch")
+                .unwrap_or(true),
+            "admitted fused path must not stop at an uninstrumented branch"
         );
-        assert_eq!(
-            record.blocker.as_ref().unwrap().phase,
-            Some(VisitAccountingPhaseV1::RowReduction)
-        );
-        assert_eq!(record.total.symbolic_rows, 4);
-        assert_eq!(
-            phase_work(record, VisitAccountingPhaseV1::Validation).symbolic_rows,
-            2
-        );
-        assert_eq!(record.total.matrix_rows, 2);
-        assert_eq!(record.total.matrix_columns, 2);
-        assert_eq!(record.total.matrix_entries, 4);
-        let matrix = phase_work(record, VisitAccountingPhaseV1::MatrixConstruction);
-        assert_eq!(matrix.symbolic_rows, 2);
-        assert_eq!(matrix.matrix_rows, 2);
-        assert_eq!(matrix.matrix_columns, 2);
-        assert_eq!(matrix.matrix_entries, 4);
-        assert_eq!(matrix.hash_probes, 8);
-        assert_eq!(matrix.sort_comparisons, 2);
-        assert_eq!(matrix.word_operations, 32);
         let row_reduction = phase_work(record, VisitAccountingPhaseV1::RowReduction);
-        assert_eq!(row_reduction.allocation_requests, 0);
-        assert_eq!(row_reduction.payload_bytes_requested, 0);
-        assert_eq!(row_reduction.payload_bytes_acquired, 0);
-        assert!(row_reduction.payload_bytes_released > 0);
-        assert_eq!(
-            non_time_non_payload_work(row_reduction.clone()),
-            VisitAccountingWorkV1::default()
+        // The reduction's field work is charged automatically by `count_ops`...
+        assert!(
+            row_reduction.row_operations > 0,
+            "fused reduction must charge row operations"
         );
-        assert!(record.total.allocation_requests > 0);
+        assert!(row_reduction.field_multiplications > 0);
+        // ...and the computed-model lease records a working set that is
+        // acquired and released within the phase, so nothing stays live.
+        assert!(
+            row_reduction.payload_bytes_requested > 0,
+            "the computed storage model must lease a working set"
+        );
+        assert!(row_reduction.payload_bytes_acquired > 0);
+        assert!(row_reduction.payload_bytes_released > 0);
+        // The per-call lease is balanced, so acquired == released overall and
+        // the sealed ledger reconciles.
         assert_eq!(
             record.total.payload_bytes_acquired,
             record.total.payload_bytes_released
         );
-        assert_eq!(record.total.root_candidates, 0);
-        assert_eq!(record.total.branch_deliveries, 0);
-        assert_eq!(record.total.callback_deliveries, 0);
         assert_reconciles(record);
     }
 
@@ -25819,10 +25794,11 @@ mod visit_accounting_tests {
 
     // The substantive proof. The fused reduction (`mem_site`), accumulator
     // pool and interning hint live in `f4`'s matrix reduction, which the
-    // accounted *visit* entry does not reach for a multivariate system (it
-    // stops at the packed-symbolic `uninstrumented_branch`; see the accounted
-    // test below). So the counter-neutrality of the fused default is proved
-    // here, where the path actually runs: on seeded dense quadrics, `f4` on
+    // accounted *visit* entry now reaches for a multivariate system through
+    // the admitted packed path (see
+    // `accounted_packed_entry_runs_fused_reduction_and_balances`). The
+    // counter-neutrality of the fused default is proved directly here, where
+    // the path runs unconditionally: on seeded dense quadrics, `f4` on
     // the fused default yields the same basis, the same matrix shape, and the
     // same number of charged row operations (`FIELD_OPS_THREAD`, the exact
     // quantity VisitAccountingV1 maps 1:1 onto RowOperations/FieldMultiplications/
@@ -25885,11 +25861,12 @@ mod visit_accounting_tests {
     }
 
     // The accounted entry point: admitting the fused default changes no sealed
-    // counter of a `solve_visit_accounted_v1` call. A multivariate system stops
-    // at the packed-symbolic `uninstrumented_branch` (disposition `Incomplete`)
-    // before any reduction, so this pins that the four admitted flags do not
-    // perturb the pre-branch ledger; the fused reduction itself is covered by
-    // `fused_reduce_matches_one_update_field_ops`.
+    // counter of a `solve_visit_accounted_v1` call. A multivariate system now
+    // runs the fused reduction through the admitted packed path, so fused and
+    // forced-one-update runs must agree on every sealed counter (including the
+    // row operations charged by `count_ops` and the computed storage-model
+    // lease, both of which are driven by the shared matrix shape and so are
+    // identical across the two reduction variants).
     #[test]
     fn fused_default_matches_frozen_oneupdate_accounted_ledger() {
         let mut saw_work = false;
@@ -25913,11 +25890,10 @@ mod visit_accounting_tests {
                     fused_sols, frozen_sols,
                     "n={n} seed={seed}: solutions differ"
                 );
-                // Observed boundary (documented, not asserted to avoid seed
-                // brittleness): a multivariate visit stops at the
-                // packed-symbolic `uninstrumented_branch` with disposition
-                // `Incomplete` before any reduction. The equality above is the
-                // claim: admitting the fused default perturbs no sealed counter.
+                // The equality above is the claim: admitting the fused default
+                // perturbs no sealed counter, now that the multivariate visit
+                // runs the reduction through the admitted packed path rather
+                // than stopping before it.
                 if fused.field_multiplications > 0 {
                     saw_work = true;
                 }

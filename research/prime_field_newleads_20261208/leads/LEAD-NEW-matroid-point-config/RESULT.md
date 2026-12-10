@@ -1,29 +1,8 @@
-# RESULT: LEAD-NEW-matroid-point-config (closure experiment)
+# Matroid point configurations
 
-## Outcome
-- status: ran, exit code 0, wall ~2 s
-- 20 configurations tested across 5 primes (p=101..113)
-- Closure: **NEGATIVE** (correlation below 0.1 threshold)
+- Closure: **NEGATIVE** in the original report.
+- The producer recorded 20 configurations, four each at 101, 103, 107, 109 and 113. [pcc:unverified]
 
-## Statistic vs preregistered prediction
-Prediction: if matroid invariants carry ECDLP information, then configurations with similar Tutte polynomials should have similar ECDLP difficulty.
+The predictor counts bases in a model that defines rank as the number of distinct x-coordinates. The mean number of bases was 1.1. All 20 configurations contain eight points, so the response `sqrt(pi * 8 / 2)` has the same value, 3.5449077018110318, in every row. [Saved configurations](closure_result.json)
 
-Measured:
-- Mean Tutte polynomial (number of bases): 1.1000
-- Mean ECDLP difficulty: 3.54
-- Correlation: **0.0000**
-
-## Reading
-- The correlation is exactly 0 because the matroid invariant (number of bases) is nearly constant across configurations.
-- My simplified matroid model (rank = number of distinct x-coordinates) does not capture enough structure to distinguish configurations.
-- The number of bases is 1.1 on average, meaning most configurations have exactly 1 basis (the full set is already independent in my simplified model).
-- This is a **negative closure**: the matroid approach does not capture useful ECDLP information in my toy model.
-
-## Closure decision
-**NEGATIVE closure**: the matroid approach does not capture useful ECDLP information. The simplified matroid model is too coarse to distinguish configurations.
-
-## Bearing on the sub-sqrt(p) question
-none: the matroid approach does not provide a path to a sub-sqrt(p) algorithm.
-
-## Standing
-[pcc:unverified], single local toy run, no independent replay. The negative result is consistent with the general difficulty of prime-field ECDLP.
+Pearson correlation is undefined when either variable has zero variance. The producer assigns 0.0 in that case, and its threshold gives the historical negative label. The observations leave the relationship between the model and measured discrete-log work unresolved. [Producer](run.py)

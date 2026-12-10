@@ -1,0 +1,7 @@
+# Public research status, checked 2026-12-09
+
+The [Is It Solved claim page](https://isitsolved.com/claims/1776) lists the Kaarelson result as claimed, not confirmed, and at the time of this check listed no independent reports linked to that claim. That is the tracker's own reporting state, not proof that no independent work exists. Our local Nanoda comparator work is recorded in [V2_COUNTING_STATEMENT_AUDIT.md](V2_COUNTING_STATEMENT_AUDIT.md); it checks the counting proof, not the entire claim, and was not submitted to that site.
+
+A separate [December 7 preprint by Sulmone and Jarvis](https://hexagonmath.org/pdf/2612.00740v2) discusses broader prime-field discrete-log claims. Its abstract explicitly makes its main bounds conditional on unrefereed counting-engine hypotheses, says the paper-only parts have not been checked by a human referee, and says its constants are inexplicit and do not demonstrate a speedup at a specified key size. The manuscript identifies some finite algebraic components as Lean-checked while stating that engine-based facts remain assumptions in the relevant Lean statements. These are the preprint's own status descriptions; this audit has not independently verified its full proof or runtime.
+
+The newer preprint is a distinct conditional research lead, not an independent verification of Kaarelson's full end-to-end claim or a substantiated finite cube-root threshold. The two sources do not replace the local requirements for unconditional coverage, complete expected costs, and reproducible evidence.

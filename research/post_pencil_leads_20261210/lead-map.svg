@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="650" viewBox="0 0 1200 650" role="img" aria-labelledby="title desc">
+  <title id="title">Post-pencil ECDLP lead map</title>
+  <desc id="desc">Four proposed contact and incidence mechanisms must recover certified witnesses, pass curve arithmetic, and meet rank and charged-cost gates. All are designed but unrun.</desc>
+  <rect width="1200" height="650" fill="#f7f8fc"/>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #172033; }
+    .box { fill: #ffffff; stroke: #c7cfdf; stroke-width: 1.5; rx: 12; }
+    .lead { fill: #eaf0ff; stroke: #6c8fe8; }
+    .inverse { fill: #fff1e8; stroke: #e07a3f; }
+    .gate { fill: #eaf7ef; stroke: #4c9a6b; }
+    .arrow { stroke: #667085; stroke-width: 2; fill: none; marker-end: url(#arrow); }
+    .small { font-size: 15px; fill: #4a5568; }
+    .label { font-size: 17px; font-weight: 600; }
+  </style>
+  <defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#667085"/></marker></defs>
+  <text x="48" y="50" font-size="28" font-weight="700">Post-pencil leads: from algebraic signal to exact relation</text>
+  <text x="48" y="78" class="small">Four proposals · designed, not run · novelty-unverified · pcc:unverified</text>
+  <rect x="330" y="100" width="540" height="52" rx="12" fill="#fdecec" stroke="#c95c5c"/>
+  <text x="600" y="123" text-anchor="middle" class="label">Observed obstruction</text>
+  <text x="600" y="143" text-anchor="middle" class="small">ambient shared factor or candidate ≠ exact curve relation</text>
+
+  <g transform="translate(48,190)">
+    <rect class="box lead" width="310" height="78"/><text x="18" y="30" class="label">Contact restriction gcd</text><text x="18" y="54" class="small">Discriminant of pencil restricted to E</text>
+    <rect class="box lead" y="100" width="310" height="78"/><text x="18" y="130" class="label">Dual tangent incidence</text><text x="18" y="154" class="small">Exact dual point-line query</text>
+    <rect class="box lead" y="200" width="310" height="78"/><text x="18" y="230" class="label">Osculating conic residual</text><text x="18" y="254" class="small">Second-order contact, six intersections</text>
+    <rect class="box lead" y="300" width="310" height="78"/><text x="18" y="330" class="label">Normalized contact cubic</text><text x="18" y="354" class="small">Triple contact plus off-E condition</text>
+  </g>
+
+  <g transform="translate(450,190)">
+    <rect class="box inverse" width="300" height="78"/><text x="18" y="27" class="label">Certified contact witness</text><text x="18" y="50" class="small">factor gcd; recover y and sign</text><text x="18" y="69" class="small">certify multiplicity and residual divisor</text>
+    <rect class="box inverse" y="100" width="300" height="78"/><text x="18" y="130" class="label">Tangent hit returns P</text><text x="18" y="154" class="small">candidate relation 2P + Q = O</text>
+    <rect class="box inverse" y="200" width="300" height="78"/><text x="18" y="230" class="label">Residual point T</text><text x="18" y="254" class="small">2P + Q + R₁ + R₂ + T = O</text>
+    <rect class="box inverse" y="300" width="300" height="78"/><text x="18" y="330" class="label">Residual point T</text><text x="18" y="354" class="small">3P + Q + ΣRᵢ + T = O</text>
+  </g>
+
+  <g class="arrow">
+    <path d="M358 229 H450"/><path d="M358 329 H450"/><path d="M358 429 H450"/><path d="M358 529 H450"/>
+    <path d="M750 229 H825 V365"/><path d="M750 329 H825 V365"/><path d="M750 429 H825 V390"/><path d="M750 529 H825 V390"/>
+  </g>
+
+  <g transform="translate(850,275)">
+    <rect class="box gate" width="300" height="210"/>
+    <text x="150" y="38" text-anchor="middle" class="label">Required acceptance gate</text>
+    <text x="24" y="76" class="small">1. Exact curve arithmetic</text>
+    <text x="24" y="108" class="small">2. Nontrivial independent rank</text>
+    <text x="24" y="140" class="small">3. Fully charged C/R ≤ 0.90</text>
+    <text x="24" y="172" class="small">4. Development + fresh holdout</text>
+  </g>
+
+  <rect x="48" y="590" width="1102" height="40" rx="10" fill="#e9edf7"/>
+  <text x="600" y="615" text-anchor="middle" class="small">Positive · negative for this protocol · obstructed · inconclusive. No toy result implies cryptographic-scale performance.</text>
+</svg>

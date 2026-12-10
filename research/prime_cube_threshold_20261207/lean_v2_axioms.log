@@ -1,0 +1,11 @@
+ECDLP.L114.planted_kernel.{u_1} {S : Type u_1} [CommRing S] {f s : ℕ} (B : Matrix (Fin f) (Fin f) S) (hB : IsUnit B.det)
+  (Rr : Matrix (Fin s) (Fin f) S) :
+  (-(Rr * B⁻¹)).fromCols 1 * B.fromRows Rr = 0 ∧ (-(Rr * B⁻¹)).fromCols 1 * Matrix.fromRows 0 1 = 1
+ECDLP.L114.block_isUnit {f : ℕ} (T : Matrix (Fin f) (Fin f) ℤ) (ν : ℤ) (ℓ : ℕ) (hℓ : Nat.Prime ℓ) (v : ℕ)
+  (h : ¬↑ℓ ∣ (T - (Matrix.scalar (Fin f)) ν).det) :
+  IsUnit ((T - (Matrix.scalar (Fin f)) ν).map ⇑(Int.castRingHom (ZMod (ℓ ^ v)))).det
+ECDLP.L119.gen_log_explicit.{u_1} {A : Type u_1} [AddCommGroup A] [Fintype A] {s : ℕ}
+  (hs : Nat.log 2 (Fintype.card A) + 1 ≤ s) : 5 / 16 ≤ ↑(ECDLP.L116.genCount A s) / ↑(Fintype.card A) ^ s
+'ECDLP.L114.planted_kernel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ECDLP.L114.block_isUnit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ECDLP.L119.gen_log_explicit' depends on axioms: [propext, Classical.choice, Quot.sound]

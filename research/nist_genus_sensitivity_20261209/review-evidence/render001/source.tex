@@ -1,0 +1,84 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.65in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,booktabs,amsmath}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\pagestyle{empty}
+\begin{document}
+{\Large\bfseries NIST higher-genus score: sensitivity and selection audit}\par
+\textit{9 December 2026. Unsigned producer replay; the historical omission rule remains open.}
+
+\textbf{Existing arithmetic controls.} The unchanged native reconstruction and
+checker match all 32 previously recorded opposite-sign P-224 terms, with normal
+zero exits. Together with the 168 original-model terms delivered in
+\href{https://github.com/isogeny-labs/crypto/pull/7500}{PR \#7500}, this covers
+all 200 recorded cover terms. The original 168 packets were not rerun.
+These are source-model/certificate checks, not a signed independent verdict.
+
+\begin{center}
+\begin{minipage}[t]{0.47\textwidth}
+\centering
+\textbf{Coefficient-sign sensitivity}\smallskip\par
+\begin{tabular}{lrr}\toprule
+P-224 candidate & $S(b)$ & $S(-b)$\\\midrule
+777, omitted & 144 & 162\\
+1485, omitted & 120 & 156\\
+5736, omitted & 162 & 108\\
+7026, published & 82 & 104\\\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.51\textwidth}
+\centering
+\textbf{Fixed search-family relabelings}\smallskip\par
+\begin{tabular}{lrr}\toprule
+Null constraint & Separates & Total\\\midrule
+Stream counts & 684 & 4480\\
+Counts + endpoints & 22 & 126\\\bottomrule
+\end{tabular}\smallskip\par
+The second fraction is $11/63\approx17.46\%$.
+\end{minipage}
+\end{center}
+
+\textbf{Interpretation.} Since $p\equiv1\pmod4$, the two elliptic models are
+isomorphic under $(x,y)\mapsto(-x,iy)$ with $i^2=-1$. Their fixed auxiliary
+cover scores nevertheless differ: this numerical descriptor depends on the
+chosen representation/branch construction. The ranking survives every choice
+of these signs, because the largest published score, 104, is smaller than
+the smallest omitted score, 108. This rechecks an existing sensitivity claim;
+it supplies no new historical prediction or rejection mechanism.
+
+\textbf{Observation-window comparison.} A new std-only Rust audit reproduces
+the original 35 metrics, 136 contiguous windows in $d=0,\ldots,15$, three
+aggregations and two directions: 28,560 rules and one actual-label separator.
+Keeping the final candidate of each observed stream published leaves
+$\binom42\binom30\binom72\binom10=126$ labelings. Exactly 22 admit a
+separator in that same family. A rule-first rank-mask union and a label-first
+extrema check agree on the complete set of 22 masks. Tied boundaries never
+separate. This is a different null from 684/4480, not its replacement.
+
+The endpoint condition follows the observed window termination and was fixed
+before this audit. Neither fraction is a probability of historical intent;
+earlier exploratory families and root/representation choices remain outside
+this calibration. The integer-table check does not independently validate
+the other metrics or the $d=8,\ldots,15$ curve arithmetic.
+
+\textbf{Reproduction and limits.} Fixed inputs, source snapshots, command
+arguments, model-bound witnesses, stdout/stderr/status and resource receipts
+are retained beside this report. Each native process had one CPU, 1 GiB and
+180 seconds, with a one-hour wrapper deadline and no automatic retry.
+Launcher syntax/import build failures are preserved; no native case ran under
+those builds. No new point count, RNG, scalar search, scientific sampling,
+paid job or scientific upload occurred. No PCC claim or historical proof
+subject was rewritten.
+
+\textbf{Source context.} The endpoint comparison is motivated by
+\href{https://github.com/shumow/ECDSA-Origins-Revealed-Followup/blob/cede36edf99b41b0a252352f8ee82760936e03af/notes/cm-hypothesis.md}{Shumow's exploratory follow-up},
+whose own set-cover statistic uses a different predicate library and is not
+imported here. Newly inspected public 1997 minutes and a June 1999 discussion
+supply no candidate-level decision record in the portions read. Source
+bindings, read scopes and archive-digest discrepancies are stated separately.
+The remaining obligation is a historically supported caller/criterion or a
+genuinely independent labeled prediction, not another in-sample fit.
+\end{document}

@@ -1,0 +1,28 @@
+{
+  "schema": "native-frontier-harness-metadata-preflight/v1",
+  "argv": [
+    "taskset",
+    "-c",
+    "0",
+    "timeout",
+    "--signal=TERM",
+    "--kill-after=10",
+    "60",
+    "prlimit",
+    "--as=2147483648",
+    "--fsize=8388608",
+    "--",
+    "/home/agent/.cargo/bin/cargo",
+    "metadata",
+    "--format-version",
+    "1",
+    "--no-deps",
+    "--locked",
+    "--offline",
+    "--manifest-path",
+    "research/relation_native_frontier_20261209/harness/Cargo.toml"
+  ],
+  "exit": 0,
+  "compiler_code_generation": false,
+  "declared_features_and_defaults_match": true
+}

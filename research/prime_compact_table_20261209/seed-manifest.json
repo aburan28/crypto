@@ -1,0 +1,94 @@
+{
+  "fixture_seed_derivation": "unsigned big-endian first eight bytes of SHA-256('prime-compact/fixture/v1' || 0x00 || master32 || p u64 BE || rung u8 || rep u8); implemented in ec_ic_graph::primecompact_fixture_seed",
+  "fixtures": [
+    {
+      "fixture_seed": "10472046014649887704",
+      "p": "2147483647",
+      "replicate": 1,
+      "rung_bits": 31
+    },
+    {
+      "fixture_seed": "10232645237900842759",
+      "p": "2147483647",
+      "replicate": 2,
+      "rung_bits": 31
+    },
+    {
+      "fixture_seed": "4252650661507992337",
+      "p": "2147483647",
+      "replicate": 3,
+      "rung_bits": 31
+    },
+    {
+      "fixture_seed": "8407655461552664935",
+      "p": "17179869143",
+      "replicate": 1,
+      "rung_bits": 34
+    },
+    {
+      "fixture_seed": "12531566354744724517",
+      "p": "17179869143",
+      "replicate": 2,
+      "rung_bits": 34
+    },
+    {
+      "fixture_seed": "3135467122332283442",
+      "p": "17179869143",
+      "replicate": 3,
+      "rung_bits": 34
+    },
+    {
+      "fixture_seed": "14666846259451292251",
+      "p": "68719476731",
+      "replicate": 1,
+      "rung_bits": 36
+    },
+    {
+      "fixture_seed": "3440354727763267869",
+      "p": "68719476731",
+      "replicate": 2,
+      "rung_bits": 36
+    },
+    {
+      "fixture_seed": "2094153479233707433",
+      "p": "68719476731",
+      "replicate": 3,
+      "rung_bits": 36
+    },
+    {
+      "fixture_seed": "7331356288333616672",
+      "p": "17592186044399",
+      "replicate": 1,
+      "rung_bits": 44
+    }
+  ],
+  "frozen": "2026-12-09, before any solve run",
+  "master_seed": "0e761e3d45cd37e06bcd83d9721067eebf465a09cbdea31900f5af1df97c7a39",
+  "master_seed_definition": "SHA-256 of UTF-8 'isogeny-labs/crypto/prime-compact-table/2026-12-09/v1'",
+  "prng_streams": {
+    "engine_walk": "GraphIcOptions.seed = fixture_seed ^ 0x1c1c1c1c for all arms; the walk sampler is table-independent, so same-walks arms consume the identical walk sequence (paired streams); different walks values are different valid streams",
+    "rho_control": "pollard_rho_brent_seeded walk seeds 0x9e3779b97f4a7c15 ^ (rep * 0x100000001b3), rep in 0..3",
+    "target_sidecar": "source-defined u64 SplitMix64 (examples/prime_graph_ic_ladder.rs): d_true = splitmix64(fixture_seed) mod (n-1) + 1"
+  },
+  "protocol": "research/prime_compact_table_20261209/PROTOCOL.md",
+  "protocol_version": "v1",
+  "rung_primes": [
+    {
+      "p": "17592186044399",
+      "rung_bits": 44
+    },
+    {
+      "p": "2147483647",
+      "rung_bits": 31
+    },
+    {
+      "p": "17179869143",
+      "rung_bits": 34
+    },
+    {
+      "p": "68719476731",
+      "rung_bits": 36
+    }
+  ],
+  "study_id": "crypto-prime-compact-table-20261209"
+}

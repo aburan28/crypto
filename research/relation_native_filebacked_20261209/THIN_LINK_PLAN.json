@@ -1,0 +1,12 @@
+{
+  "schema": "thin-native-archive-production-plan/v1",
+  "declared_UTC": "2026-12-09T06:36:48.105878+00:00",
+  "diagnosis": "Direct all-object final link parses all256rootobjects simultaneously, unlike ordinary rlib lazy member extraction. Fat archive is too large; partial-link images exceed2GiB; metadata-only interface itself works.",
+  "hypothesis": "Keep unchanged raw metadata rlib, supply a separate GNU thin native archive containing all256original objects. The exact LLVM final linker performs ordinary lazy archive extraction, reducing the live symbol/object set without deleting or changing any source/artifact. Thin archive carries symbol index+paths, avoiding the1GiB fat-file cap.",
+  "primary_sources": "GNU ar2.44 --help T/thin archive flag; Rust metadata/rlib loader source and existing format/consumer fixtures; exact LLVM final linker --threads1.",
+  "fixture": "Existing TLS/unwind/generic reference; metadata-only rlib plus thin-native archive through same GCC/privateLLVM wrapper. All reference stdout and runtime assertions required.",
+  "production": "Only after fixture pass: create thin archive with every256pinned object, verify exact member roster and referenced bytes; new wrapper passes thin archive rather than forced object list; same unchanged native tests/current-root code/exact dependency closure.",
+  "resources": "CPU0/thread1/no new cloud. AS2GiB/file1GiB/120s archive; AS2GiB/file256MiB/120s native compiler/final linker. Runtime2GiB/128MiB/1200s unchanged. No full root codegen retry or cap escalation.",
+  "acceptance": "Actual native36/108andall144proof/1116mutation/6unsupported/7canary/181+433byte gates; fixture or smaller archive alone never a pass. Original Cargo/archive/partial/direct failures remain.",
+  "stop": "One bounded thin production context; retain failure/uncomputed gates if unsuccessful. No comparative timing or15x claim."
+}
