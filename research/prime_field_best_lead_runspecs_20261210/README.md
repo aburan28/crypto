@@ -56,10 +56,10 @@ Macaulay matrix is intrinsically huge) or low **machine attainment**
 
 1. Build the native solver: `cargo build --release --bin ca-icx` (cryptanalysis
    `suite/`), per the repo's Rust-first rule. Do not prototype in Sage/Python.
-2. Construct one PKM `m = 3` decomposition system on the `P20a` panel curve
-   (`docs/ic/STANDARD_PANEL.md`; resolve the ICV1 via the registry — do not
-   hand-pick a prime). Fix the protocol hash and freeze seeds before outcomes
-   (`docs/experiment-seeds.md`).
+2. Construct one PKM `m = 3` decomposition system on a frozen 20-bit toy rung
+   (`fp20`); pin its exact ICV1 from the registry / exhaustive-ground-truth set
+   (`docs/ic/STANDARD_PANEL.md`), not by hand. Fix the protocol hash and freeze
+   seeds before outcomes (`docs/experiment-seeds.md`).
 3. Solve with the in-house F4 and record **(a)** the exact integer terminating
    solving degree `D` at which F4 stops, and **(b)** the Macaulay matrix
    dimensions (rows × cols) and nonzero count.
