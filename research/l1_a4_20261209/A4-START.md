@@ -115,3 +115,11 @@ quoted measurements are the note's own, cited by path.
   was reworded and this note pushed to re-trigger the gate.
 - `learning` (lessons verify) is red on origin/main from two edited lesson
   entries landed by another session; non-required context here.
+
+## CI notes (2026-12-10, iteration-9 PR)
+
+- The `gate` job's lint-prose pins the PR body from the triggering event; a
+  fresh push is required after a body edit. The body's bare `proves` token
+  was reworded to `establishes` and this note pushed to re-trigger the gate.
+- `learning` (lessons verify) is red on origin/main from edited lesson
+  entries landed by another session; non-required context here.
