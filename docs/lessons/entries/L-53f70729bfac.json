@@ -1,0 +1,14 @@
+{
+  "action": "never commit or checkout over a file a running process has open; keep live output files untracked (.git/info/exclude) until the run exits, and if a checkout already replaced the inode recover the data from /proc/<pid>/fd/<n> before the process exits",
+  "created": "2026-12-12T21:23:48Z",
+  "evidence": [
+    "crypto research/pdp_split_fp_dreg_fb_scaling_20261212: rows_homog_unsplit.jsonl committed empty, deleted and recreated by git checkout --detach origin/main during the run; rows recovered from /proc/2848/fd/3 (2026-12-12)"
+  ],
+  "kind": "lesson",
+  "schema": "crypto.lesson/v1",
+  "scope": [
+    "controlled-experiment"
+  ],
+  "trigger": "a background run writes rows to a file that is tracked in git (even as an empty placeholder) and the session then checks out or merges another ref",
+  "why": ""
+}

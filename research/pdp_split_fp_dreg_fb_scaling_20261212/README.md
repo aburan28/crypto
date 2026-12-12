@@ -96,7 +96,33 @@ prediction recomputed in `n + 1` variables, so the "predicted `d_reg` (affine
 ring)" column of `results.tsv` is not the same-ring reference; the
 "predicted zero degree (profiled ring)" column is).
 
-HOMOG_PLACEHOLDER
+| `|FB|` | plan | profiled ring | generator degrees | series zero degree (profiled ring) | rank deviation below | first degree above the series | extinction | last degree |
+|---:|---|---|---|---:|---|---|---|---:|
+| 8 | `[3]` | 4 vars (`x_1..x_3, h`) | `12,8,8,8` | 33 | none | none | **33** | 33 |
+| 8 | `[2,1]` | 5 vars (`x_1..x_3, u, h`) | `4,4,8,8,8` | 28 | none | none through 19 | none | 19 (censored, 1 216 s) |
+| 12 | `[3]` | 4 vars | `12,12,12,12` | 45 | none | none through 34 | none | 34 (censored; still running at write-up) |
+
+System and null agree exactly in every cell.
+
+- Unsplit `[3]`: four homogeneous generators in four variables form a complete
+  intersection with no projective zero, so the Hilbert function is the
+  product `Π(1 + t + … + t^{d_i − 1})` exactly and vanishes from degree
+  `Σ(d_i − 1) + 1 = 33`: the measured homogenised `d_reg` equals the Macaulay
+  bound, not the affine-ring prediction 17 (which is the series of a
+  different ring).  The affine system has no solution (the target is outside
+  the factor base and `8³` triples against `p = 1009` make a solution
+  unlikely), so this degree is the degree of a certificate of infeasibility,
+  not of a decomposition.
+- Split `[2,1]`: the homogenised generators stay *on* the five-variable
+  series through degree 19, whereas their leading forms leave the
+  four-variable series at degree 10.  The series reaches zero at 28; the
+  homogenised ideal cannot (the component at infinity, coordinate ring
+  `k[u]`, keeps `hf ≥ 1`), so a deviation above the series must appear between
+  degrees 20 and 28.  Where it appears is the degree at which the infinity
+  component separates from the generic behaviour, and it was not reached by
+  the dense routine within the budget.  Measuring it, and the affine length
+  by `h`-saturation, is the next step; nothing about the affine solving
+  degree is claimed from this cell.
 
 ## 4. `[2,1,1]` at |FB| = 12 and 16 (6 variables, censored)
 
