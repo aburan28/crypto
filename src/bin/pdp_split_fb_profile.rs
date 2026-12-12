@@ -63,7 +63,12 @@ fn profile(eqs: &[Poly], n: usize, p: u64, max_degree: u32, budget_secs: f64) ->
     let forms = leading_forms(eqs, p);
     let degrees: Vec<u32> = forms
         .iter()
-        .map(|f| f.iter().map(|(e, _)| e.iter().sum::<u32>()).max().unwrap_or(0))
+        .map(|f| {
+            f.iter()
+                .map(|(e, _)| e.iter().sum::<u32>())
+                .max()
+                .unwrap_or(0)
+        })
         .collect();
     let predicted = semiregular_prediction(&degrees, n, max_degree);
     let mut rows = Vec::new();
@@ -119,7 +124,11 @@ fn main() {
     };
     let num = |k: &str, d: u64| flag(k).map(|v| v.parse::<u64>().expect(k)).unwrap_or(d);
     let p = num("--p", 1009);
-    let curve = Curve { a: num("--a", 3), b: num("--b", 5), p };
+    let curve = Curve {
+        a: num("--a", 3),
+        b: num("--b", 5),
+        p,
+    };
     let fb_sizes: Vec<usize> = flag("--fb-sizes")
         .unwrap_or_else(|| "12,16".into())
         .split(',')
@@ -176,7 +185,11 @@ fn main() {
                 );
                 let mut arms = vec![("system".to_string(), eqs.clone())];
                 for k in 0..nulls {
-                    let null_seed = seed ^ 0x9E37 ^ ((b as u64) << 8) ^ ((inst as u64) << 20) ^ ((k as u64 + 1) << 40);
+                    let null_seed = seed
+                        ^ 0x9E37
+                        ^ ((b as u64) << 8)
+                        ^ ((inst as u64) << 20)
+                        ^ ((k as u64 + 1) << 40);
                     arms.push((format!("null{k}"), null_control(&eqs, p, null_seed)));
                 }
                 for (arm, polys) in arms {
