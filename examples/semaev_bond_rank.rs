@@ -55,7 +55,7 @@ impl SplitMix64 {
 }
 
 /// Row-echelon rank over `F_p` (dense `rows × cols`, `mod p` entries).
-fn rank_mod(f: Fp, mat: &mut Vec<Vec<u64>>) -> usize {
+fn rank_mod(f: Fp, mat: &mut [Vec<u64>]) -> usize {
     let rows = mat.len();
     if rows == 0 {
         return 0;
@@ -165,7 +165,7 @@ fn main() {
     let rnd_rank = rank_mod(fp, &mut rnd);
     // proper planted rank-3: three rank-1 terms with independent row and
     // column vectors
-    let mut vecs: Vec<Vec<u64>> = (0..6).map(|_| (0..9).map(|_| rng.below(1009)).collect()).collect();
+    let vecs: Vec<Vec<u64>> = (0..6).map(|_| (0..9).map(|_| rng.below(1009)).collect()).collect();
     let mut planted = vec![vec![0u64; 9]; 9];
     for i in 0..9 {
         for j in 0..9 {
