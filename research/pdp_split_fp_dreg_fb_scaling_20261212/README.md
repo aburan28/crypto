@@ -100,7 +100,7 @@ ring)" column of `results.tsv` is not the same-ring reference; the
 |---:|---|---|---|---:|---|---|---|---:|
 | 8 | `[3]` | 4 vars (`x_1..x_3, h`) | `12,8,8,8` | 33 | none | none | **33** | 33 |
 | 8 | `[2,1]` | 5 vars (`x_1..x_3, u, h`) | `4,4,8,8,8` | 28 | none | none through 19 | none | 19 (censored, 1 216 s) |
-| 12 | `[3]` | 4 vars | `12,12,12,12` | 45 | none | none through 34 | none | 34 (censored; still running at write-up) |
+| 12 | `[3]` | 4 vars | `12,12,12,12` | 45 | none | none through 35 | none | 35 (censored, 1 454 s) |
 
 System and null agree exactly in every cell.
 
