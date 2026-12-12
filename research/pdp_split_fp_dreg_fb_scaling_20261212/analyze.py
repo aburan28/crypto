@@ -6,29 +6,45 @@ Every number printed here is a development check: [pcc:unverified].
 import json, sys, pathlib
 
 d = pathlib.Path(__file__).parent
-rows = [json.loads(l) for f in sorted(d.glob("rows*.jsonl")) for l in open(f) if l.strip()]
-hdr = ["fb_size","instance","plan","arm","n_vars","equation_degrees","macaulay_bound",
-       "predicted_dreg","max_degree","last_degree","first_fall","extinction","censored",
+rows = []
+for f in sorted(d.glob("rows*.jsonl")):
+    for l in open(f):
+        if l.strip():
+            r = json.loads(l); r["source"] = f.name; rows.append(r)
+# A plateau is provisional (three equal values certify nothing); a profile
+# without extinction stays censored whatever the producer wrote.
+for r in rows:
+    pr = r["profile"]
+    pr["censored"] = pr["extinction"] is None
+    pr.setdefault("homogenised", False)
+    pr.setdefault("plateau", None); pr.setdefault("plateau_from", None)
+    pr["predicted_zero_degree"] = next((x["degree"] for x in pr["rows"] if x["predicted"] == 0 and x["degree"] > 0), None)
+    pr["first_dev_above"] = next((x["degree"] for x in pr["rows"] if x["hilbert"] > x["predicted"]), None)
+hdr = ["source","mode","fb_size","instance","plan","arm","n_vars_profiled","equation_degrees","macaulay_bound",
+       "predicted_dreg_affine_ring","predicted_zero_degree_profiled_ring","max_degree","last_degree",
+       "rank_deviation_below_first","first_dev_above","extinction","plateau_provisional","plateau_from","censored",
        "max_hf_minus_pred","wall_s_total"]
 out = ["\t".join(hdr)]
 for r in rows:
     pr = r["profile"]; prow = pr["rows"]
     dev = max((x["hilbert"] - x["predicted"]) for x in prow)
     out.append("\t".join(str(v) for v in [
-        r["fb_size"], r["instance"], "+".join(map(str, r["plan"])), r["arm"], r["n_vars"],
-        ",".join(map(str, r["equation_degrees"])), r["macaulay_bound"], r["predicted_dreg"],
-        r["max_degree"], prow[-1]["degree"], pr["first_fall"], pr["extinction"], pr["censored"],
-        dev, f'{pr["wall_s_total"]:.1f}']))
+        r["source"], "homogenised" if pr["homogenised"] else "leading-forms",
+        r["fb_size"], r["instance"], "+".join(map(str, r["plan"])), r["arm"], pr.get("n_vars_profiled", r["n_vars"]),
+        ",".join(map(str, r["equation_degrees"])), r["macaulay_bound"], r["predicted_dreg"], pr["predicted_zero_degree"],
+        r["max_degree"], prow[-1]["degree"], pr["first_fall"], pr["first_dev_above"], pr["extinction"],
+        pr["plateau"], pr["plateau_from"], pr["censored"], dev, f'{pr["wall_s_total"]:.1f}']))
 (d / "results.tsv").write_text("\n".join(out) + "\n")
 print("\n".join(out))
 
 # Figure: measured hf vs prediction per (fb, plan), system arm, instance 0.
 W, H = 760, 420
+rows = [r for r in rows if not r["profile"]["homogenised"]]  # one graded ring per figure
 cells = sorted({(r["fb_size"], tuple(r["plan"])) for r in rows})
 cols = ["#1f77b4", "#d62728", "#2ca02c", "#9467bd", "#ff7f0e", "#8c564b", "#17becf", "#7f7f7f"]
 svg = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" font-family="sans-serif" font-size="11">',
        f'<rect width="{W}" height="{H}" fill="white"/>',
-       '<text x="20" y="20" font-size="13">Hilbert function of the leading forms (solid: measured, dashed: semi-regular prediction), system arm, instance 0 [pcc:unverified]</text>']
+       '<text x="20" y="20" font-size="13">Leading-form Macaulay rank profile, system arm, instance 0: solid hf(D), dashed semi-regular series; plateaus provisional [pcc:unverified]</text>']
 import math
 L, R, T, B = 50, W - 200, 40, H - 40
 maxd = max(x["degree"] for r in rows for x in r["profile"]["rows"]) or 1
@@ -52,6 +68,6 @@ for i, (fb, plan) in enumerate(cells):
             if r["profile"]["extinction"] is not None:
                 svg.append(f'<circle cx="{X(r["profile"]["extinction"]):.1f}" cy="{Y(0):.1f}" r="4" fill="{c}"/>')
     ex = [r["profile"]["extinction"] for r in rows if r["fb_size"] == fb and tuple(r["plan"]) == plan and r["arm"] == "system"]
-    svg.append(f'<rect x="{R+12}" y="{T + 18*i}" width="12" height="3" fill="{c}"/><text x="{R+30}" y="{T+6+18*i}">|FB|={fb} [{",".join(map(str,plan))}] ext {ex}</text>')
+    svg.append(f'<rect x="{R+12}" y="{T + 18*i}" width="12" height="3" fill="{c}"/><text x="{R+30}" y="{T+6+18*i}">|FB|={fb} [{",".join(map(str,plan))}] ext {ex} plateau {[r["profile"]["plateau"] for r in rows if r["fb_size"] == fb and tuple(r["plan"]) == plan and r["arm"] == "system"]}</text>')
 svg.append('</svg>')
 (d / "hilbert_profiles.svg").write_text("\n".join(svg))

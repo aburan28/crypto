@@ -164,7 +164,11 @@ fn profile(
         "rows": rows,
         "first_fall": first_fall,
         "extinction": extinction,
-        "censored": extinction.is_none() && plateau.is_none(),
+        // A constant run of three values is not a certified stabilisation
+        // (the ideal (x, y^4) has Hilbert function 1,1,1,1,0,…), so a
+        // plateau stop leaves the profile censored and the plateau provisional.
+        "censored": extinction.is_none(),
+        "predicted_zero_degree": pred_dreg,
         "censored_at": censored_at,
         "plateau": plateau,
         "plateau_from": plateau_from,
