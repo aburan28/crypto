@@ -311,6 +311,18 @@ pub struct Stats {
     pub oracle_calls: u64,
     pub cache_hits: u64,
     pub table_lookups: u64,
+    /// Every group-law call (add or neg) on the measured path — complete,
+    /// unlike `group_adds`, which historically missed the mid-chain adds
+    /// inside `rule_chain_ok` and `SplitTable::query` (owner review
+    /// 2026-12-12T09:19:45Z).  Construction adds are charged here too
+    /// (build_dp_levels / DP builder), so per-arm totals are
+    /// construction counters + this counter's query contributions.
+    pub group_law_calls: u64,
+    /// Point comparisons that drive control flow: x-coordinate equality
+    /// checks in pair generation, rule chains, and the r_seen linear scan
+    /// of `lazy_both_query` (owner review: "the cost of such scans is not
+    /// bounded by the group-addition counter").
+    pub point_comparisons: u64,
 }
 
 impl Stats {
@@ -323,7 +335,66 @@ impl Stats {
         self.oracle_calls += o.oracle_calls;
         self.cache_hits += o.cache_hits;
         self.table_lookups += o.table_lookups;
+        self.group_law_calls += o.group_law_calls;
+        self.point_comparisons += o.point_comparisons;
     }
+}
+
+/// Charged group addition: the only way the measured path adds points.
+#[inline]
+fn gad(curve: &Curve, a: Option<Pt>, b: Option<Pt>, st: &mut Stats) -> Option<Pt> {
+    st.group_adds += 1;
+    st.group_law_calls += 1;
+    curve.add(a, b)
+}
+
+/// Charged group negation (O(1) coordinate flip; counted as a group-law
+/// call so `group_law_calls` is complete on the measured path).
+#[inline]
+fn gneg(curve: &Curve, a: Option<Pt>, st: &mut Stats) -> Option<Pt> {
+    st.group_law_calls += 1;
+    curve.neg(a)
+}
+
+/// Charged point comparison (x-coordinate equality driving control flow).
+#[inline]
+fn cmp_point(st: &mut Stats) {
+    st.point_comparisons += 1;
+}
+
+/// Strict witness verification (owner review 2026-12-12): arity == m, every
+/// point in the factor base (box), full prefix rule chain (x-distinct at each
+/// prefix), exact sum to the target.  The verifier's own group-law calls are
+/// acceptance work and are charged to no arm.
+pub fn verify_witness(
+    c: &Curve,
+    in_box: &std::collections::BTreeSet<Pt>,
+    wit: &[Pt],
+    r: Pt,
+    m: usize,
+) -> bool {
+    if wit.len() != m {
+        return false;
+    }
+    for w in wit {
+        if !in_box.contains(w) {
+            return false;
+        }
+    }
+    let mut s = wit[0];
+    for j in 1..m - 1 {
+        if s.x == wit[j].x {
+            return false;
+        }
+        s = match c.add(Some(s), Some(wit[j])) {
+            Some(t) => t,
+            None => return false,
+        };
+    }
+    if s.x == wit[m - 1].x {
+        return false;
+    }
+    c.add(Some(s), Some(wit[m - 1])) == Some(r)
 }
 
 /// The Semaev S3 equation for `y^2 = x^3 + a x + b`, viewed as a quadratic in
@@ -1502,8 +1573,7 @@ pub fn build_decomposition_table_dp(engine: &Engine, m: usize) -> DecompositionT
                 if s.x == p.x {
                     continue;
                 }
-                stats.group_adds += 1;
-                if let Some(t) = engine.curve.add(Some(*s), Some(p)) {
+                if let Some(t) = gad(&engine.curve, Some(*s), Some(p), &mut stats) {
                     next.entry(t).or_insert_with(|| {
                         let mut w = wit.clone();
                         w.push(p);
@@ -1550,13 +1620,12 @@ impl SplitTable {
         let mut st = Stats::default();
         for (rs, rw) in &self.right {
             // comp = r - rs, one group addition per scanned state.
-            let Some(neg) = self.curve.neg(Some(*rs)) else {
+            let Some(neg) = gneg(&self.curve, Some(*rs), &mut st) else {
                 continue;
             };
-            let Some(comp) = self.curve.add(Some(r), Some(neg)) else {
+            let Some(comp) = gad(&self.curve, Some(r), Some(neg), &mut st) else {
                 continue;
             };
-            st.group_adds += 1;
             let Some(lw) = self.left.get(&comp) else {
                 st.table_lookups += 1;
                 continue;
@@ -1566,14 +1635,17 @@ impl SplitTable {
             // Full DP prefix-sum rule chain: for every prefix sum s_j,
             // s_j.x must differ from the next box point's x. Then exact
             // verification that the concatenated witness sums to r.
+            // Every group-law call in this chain is charged (owner review
+            // 2026-12-12: the mid-chain adds were previously uncharged).
             let mut s = wit[0];
             let mut ok = true;
             for j in 1..wit.len() - 1 {
+                cmp_point(&mut st);
                 if s.x == wit[j].x {
                     ok = false;
                     break;
                 }
-                match self.curve.add(Some(s), Some(wit[j])) {
+                match gad(&self.curve, Some(s), Some(wit[j]), &mut st) {
                     Some(t) => s = t,
                     None => {
                         ok = false;
@@ -1583,13 +1655,11 @@ impl SplitTable {
             }
             if ok {
                 let last = wit[wit.len() - 1];
+                cmp_point(&mut st);
                 if s.x == last.x {
                     ok = false;
-                } else {
-                    st.group_adds += 1;
-                    if self.curve.add(Some(s), Some(last)) != Some(r) {
-                        ok = false;
-                    }
+                } else if gad(&self.curve, Some(s), Some(last), &mut st) != Some(r) {
+                    ok = false;
                 }
             }
             if ok {
@@ -1616,8 +1686,7 @@ fn build_dp_levels(all: &[Pt], curve: &Curve, levels: usize) -> (BTreeMap<Pt, Ve
                 if s.x == p.x {
                     continue;
                 }
-                stats.group_adds += 1;
-                if let Some(t) = curve.add(Some(*s), Some(p)) {
+                if let Some(t) = gad(curve, Some(*s), Some(p), &mut stats) {
                     next.entry(t).or_insert_with(|| {
                         let mut w = wit.clone();
                         w.push(p);
@@ -2284,12 +2353,11 @@ pub fn lazy_right_query(
                 continue;
             }
         };
-        let neg = curve.neg(Some(sum));
+        let neg = gneg(curve, Some(sum), &mut st);
         let comp = match neg {
-            Some(nn) => curve.add(Some(r), Some(nn)),
+            Some(nn) => gad(curve, Some(r), Some(nn), &mut st),
             None => None,
         };
-        st.group_adds += 1;
         let Some(lw) = comp.and_then(|c| left.get(&c)) else {
             if !next_idx(&mut idx, n) {
                 return (None, st);
@@ -2317,11 +2385,11 @@ fn gen_right_sum(curve: &Curve, box_points: &[Pt], idx: &[usize], st: &mut Stats
         s = match s {
             None => Some(p),
             Some(acc) => {
+                cmp_point(st);
                 if acc.x == p.x {
                     return None;
                 }
-                st.group_adds += 1;
-                curve.add(Some(acc), Some(p))
+                gad(curve, Some(acc), Some(p), st)
             }
         };
     }
@@ -2346,20 +2414,21 @@ fn next_idx(idx: &mut Vec<usize>, n: usize) -> bool {
 fn rule_chain_ok(curve: &Curve, wit: &[Pt], r: Pt, st: &mut Stats) -> bool {
     let mut s = wit[0];
     for j in 1..wit.len() - 1 {
+        cmp_point(st);
         if s.x == wit[j].x {
             return false;
         }
-        match curve.add(Some(s), Some(wit[j])) {
+        match gad(curve, Some(s), Some(wit[j]), st) {
             Some(t) => s = t,
             None => return false,
         }
     }
     let last = wit[wit.len() - 1];
+    cmp_point(st);
     if s.x == last.x {
         return false;
     }
-    st.group_adds += 1;
-    curve.add(Some(s), Some(last)) == Some(r)
+    gad(curve, Some(s), Some(last), st) == Some(r)
 }
 
 /// Direct first-hit k-SUM baseline: enumerate m-combinations with repetition
@@ -2482,7 +2551,7 @@ mod cold_tests {
 pub fn ondemand_211_query(
     curve: &Curve,
     box_points: &[Pt],
-    in_box: &std::collections::HashSet<Pt>,
+    in_box: &std::collections::BTreeSet<Pt>,
     r: Pt,
 ) -> (Option<Vec<Pt>>, Stats) {
     assert!(box_points.len() >= 2);
@@ -2496,28 +2565,27 @@ pub fn ondemand_211_query(
         let b = box_points[i4];
         let mut ok = true;
         let mut s: Option<Pt> = None;
+        cmp_point(&mut st);
         if a.x != b.x {
-            st.group_adds += 1;
-            s = curve.add(Some(a), Some(b));
+            s = gad(curve, Some(a), Some(b), &mut st);
         } else {
             ok = false;
         }
         if ok {
             if let Some(sum) = s {
-                let neg = curve.neg(Some(sum));
+                let neg = gneg(curve, Some(sum), &mut st);
                 let c = match neg {
-                    Some(nn) => curve.add(Some(r), Some(nn)),
+                    Some(nn) => gad(curve, Some(r), Some(nn), &mut st),
                     None => None,
                 };
-                st.group_adds += 1;
                 if let Some(c) = c {
                     for &p1 in box_points {
-                        st.group_adds += 1;
-                        let d = match curve.neg(Some(p1)) {
-                            Some(nn) => curve.add(Some(c), Some(nn)),
+                        let d = match gneg(curve, Some(p1), &mut st) {
+                            Some(nn) => gad(curve, Some(c), Some(nn), &mut st),
                             None => continue,
                         };
                         if let Some(d) = d {
+                            st.table_lookups += 1;
                             if in_box.contains(&d) {
                                 let wit = vec![p1, d, a, b];
                                 if rule_chain_ok(curve, &wit, r, &mut st) {
@@ -2572,12 +2640,12 @@ pub fn lazy_both_query(
                 s = match s {
                     None => Some(p),
                     Some(acc) => {
+                        cmp_point(&mut st);
                         if acc.x == p.x {
                             ok = false;
                             break;
                         }
-                        st.group_adds += 1;
-                        curve.add(Some(acc), Some(p))
+                        gad(curve, Some(acc), Some(p), &mut st)
                     }
                 };
             }
@@ -2606,12 +2674,12 @@ pub fn lazy_both_query(
             ls = match ls {
                 None => Some(p),
                 Some(acc) => {
+                    cmp_point(&mut st);
                     if acc.x == p.x {
                         ok = false;
                         break;
                     }
-                    st.group_adds += 1;
-                    curve.add(Some(acc), Some(p))
+                    gad(curve, Some(acc), Some(p), &mut st)
                 }
             };
         }
@@ -2624,14 +2692,24 @@ pub fn lazy_both_query(
         }
         let Some(ls) = ls else { continue };
         // complement lookup: r - ls against scanned right sums
-        let neg = curve.neg(Some(ls));
+        let neg = gneg(curve, Some(ls), &mut st);
         let comp = match neg {
-            Some(nn) => curve.add(Some(r), Some(nn)),
+            Some(nn) => gad(curve, Some(r), Some(nn), &mut st),
             None => None,
         };
-        st.group_adds += 1;
         if let Some(comp) = comp {
-            if let Some(pos) = r_seen.iter().position(|(s, _)| *s == comp) {
+            // owner review 2026-12-12: this was a linear `position` over a
+            // growing vector whose comparisons were uncharged; every element
+            // comparison is now counted.
+            let mut pos = None;
+            for (i, (s, _)) in r_seen.iter().enumerate() {
+                cmp_point(&mut st);
+                if *s == comp {
+                    pos = Some(i);
+                    break;
+                }
+            }
+            if let Some(pos) = pos {
                 let rw: Vec<Pt> = r_seen[pos].1.iter().map(|&i| box_points[i]).collect();
                 let mut wit: Vec<Pt> = l_wit.clone();
                 wit.extend(rw);
@@ -2660,12 +2738,12 @@ pub fn lazy_both_query(
             s = match s {
                 None => Some(p),
                 Some(acc) => {
+                    cmp_point(&mut st);
                     if acc.x == p.x {
                         ok = false;
                         break;
                     }
-                    st.group_adds += 1;
-                    curve.add(Some(acc), Some(p))
+                    gad(curve, Some(acc), Some(p), &mut st)
                 }
             };
         }
@@ -2687,23 +2765,22 @@ pub fn lazy_both_query(
             s = match s {
                 None => Some(p),
                 Some(acc) => {
+                    cmp_point(&mut st);
                     if acc.x == p.x {
                         ok = false;
                         break;
                     }
-                    st.group_adds += 1;
-                    curve.add(Some(acc), Some(p))
+                    gad(curve, Some(acc), Some(p), &mut st)
                 }
             };
         }
         if ok {
             if let Some(sum) = s {
-                let neg = curve.neg(Some(sum));
+                let neg = gneg(curve, Some(sum), &mut st);
                 let comp = match neg {
-                    Some(nn) => curve.add(Some(r), Some(nn)),
+                    Some(nn) => gad(curve, Some(r), Some(nn), &mut st),
                     None => None,
                 };
-                st.group_adds += 1;
                 if let Some(comp) = comp {
                     if let Some(lw) = l_set.get(&comp) {
                         let rw: Vec<Pt> = r_idx2.iter().map(|&i| box_points[i]).collect();
@@ -2725,7 +2802,7 @@ pub fn lazy_both_query(
 #[cfg(test)]
 mod cold_tests2 {
     use super::*;
-    use std::collections::HashSet;
+    use std::collections::BTreeSet;
 
     /// On-demand 2+1+1 and both-lazy must agree with the split query on the
     /// found rate, and every witness must sum exactly to the target.
@@ -2737,7 +2814,7 @@ mod cold_tests2 {
         let split = build_split_table(&e, m);
         let (left, _) = build_left_half(&e, m);
         let box_points: Vec<Pt> = (0..e.b).flat_map(|x| e.by_x[x as usize].clone()).collect();
-        let in_box: HashSet<Pt> = box_points.iter().copied().collect();
+        let in_box: BTreeSet<Pt> = box_points.iter().copied().collect();
         let mut pts = Vec::new();
         for x in 0..c.p {
             pts.extend(c.points_with_x(x));
@@ -2780,5 +2857,122 @@ mod cold_tests2 {
         assert_eq!(s_found, o_found, "ondemand found rate must agree");
         assert_eq!(s_found, b_found, "both-lazy found rate must agree");
         assert!(s_found > 0);
+    }
+
+    /// Owner review 2026-12-12: rule_chain_ok must charge EVERY group-law
+    /// call in the chain — for a 4-point witness that is 3 adds (2 prefix +
+    /// 1 final) and 3 x-comparisons, not just the last add.
+    #[test]
+    fn rule_chain_charges_every_add() {
+        let c = Curve::new(1019, 5, 11);
+        let e = Engine::with_b(c, 20);
+        let m = 4;
+        let split = build_split_table(&e, m);
+        let pts: Vec<Pt> = (0..c.p).flat_map(|x| c.points_with_x(x)).collect();
+        let mut tested = 0;
+        for &r in &pts {
+            if let Some(wit) = split.query(r).0 {
+                let mut st = Stats::default();
+                assert!(rule_chain_ok(&c, &wit, r, &mut st));
+                assert_eq!(st.group_adds, 3, "rule chain must charge all 3 adds");
+                assert_eq!(st.group_law_calls, 3);
+                assert_eq!(st.point_comparisons, 3);
+                tested += 1;
+                break;
+            }
+        }
+        assert!(tested > 0, "fixture must produce a witness");
+    }
+
+    /// Owner review 2026-12-12: the charged helpers keep both counters in
+    /// sync — gad charges an add and a group-law call; gneg charges only the
+    /// group-law call.
+    #[test]
+    fn gad_gneg_charge_helpers() {
+        let c = Curve::new(1019, 5, 11);
+        let p1 = c.points_with_x(1).into_iter().next().unwrap();
+        let mut st = Stats::default();
+        let _ = gad(&c, Some(p1), Some(p1), &mut st);
+        let _ = gad(&c, Some(p1), None, &mut st);
+        assert_eq!(st.group_adds, 2);
+        assert_eq!(st.group_law_calls, 2);
+        let _ = gneg(&c, Some(p1), &mut st);
+        assert_eq!(st.group_adds, 2);
+        assert_eq!(st.group_law_calls, 3);
+    }
+
+    /// Strict verifier rejects wrong arity, out-of-box points, and tampered
+    /// witnesses; accepts the genuine one.
+    #[test]
+    fn verify_witness_strict_rejects_bad() {
+        let c = Curve::new(1019, 5, 11);
+        let e = Engine::with_b(c, 20);
+        let m = 4;
+        let split = build_split_table(&e, m);
+        let box_points: Vec<Pt> = (0..e.b).flat_map(|x| e.by_x[x as usize].clone()).collect();
+        let in_box: BTreeSet<Pt> = box_points.iter().copied().collect();
+        let pts: Vec<Pt> = (0..c.p).flat_map(|x| c.points_with_x(x)).collect();
+        let mut tested = 0;
+        for &r in &pts {
+            if let Some(wit) = split.query(r).0 {
+                assert!(verify_witness(&c, &in_box, &wit, r, m));
+                // wrong arity
+                assert!(!verify_witness(&c, &in_box, &wit[..3], r, m));
+                // tampered last point (y negated): sum must change, so the
+                // verifier must reject unless the tampered witness genuinely
+                // still sums to r
+                let mut bad = wit.clone();
+                bad[3] = Pt { x: bad[3].x, y: (c.p - bad[3].y) % c.p };
+                if verify_witness(&c, &in_box, &bad, r, m) {
+                    let mut tot = bad[0];
+                    for &q in &bad[1..] {
+                        tot = c.add(Some(tot), Some(q)).unwrap();
+                    }
+                    assert_eq!(tot, r, "tampered witness accepted but does not sum to r");
+                }
+                // out-of-box point (x = p-1 >= b = 20): membership rejects
+                let mut oob = wit.clone();
+                oob[0] = Pt { x: c.p - 1, y: 1 };
+                assert!(!verify_witness(&c, &in_box, &oob, r, m));
+                tested += 1;
+                break;
+            }
+        }
+        assert!(tested > 0, "fixture must produce a witness");
+    }
+
+    /// Owner review 2026-12-12: arm agreement is per-target, not aggregate —
+    /// all four mechanisms must return the same found/miss for every target,
+    /// and every found split witness must pass strict verification.
+    #[test]
+    fn cold_arms_per_target_parity() {
+        let c = Curve::new(1019, 5, 11);
+        let e = Engine::with_b(c, 20);
+        let m = 4;
+        let split = build_split_table(&e, m);
+        let (left, _) = build_left_half(&e, m);
+        let box_points: Vec<Pt> = (0..e.b).flat_map(|x| e.by_x[x as usize].clone()).collect();
+        let in_box: BTreeSet<Pt> = box_points.iter().copied().collect();
+        let pts: Vec<Pt> = (0..c.p).flat_map(|x| c.points_with_x(x)).collect();
+        let mut n_found = 0;
+        for &r in &pts {
+            let (sw, _) = split.query(r);
+            let sf = sw.is_some();
+            let (bq, _) = lazy_right_query(&left, &c, &box_points, m, r);
+            let lf = bq.is_some();
+            let (oq, _) = ondemand_211_query(&c, &box_points, &in_box, r);
+            let of = oq.is_some();
+            let (blq, _) = lazy_both_query(&c, &box_points, m, r);
+            let bf = blq.is_some();
+            assert_eq!(sf, lf, "full vs right-lazy parity at target {:?}", r);
+            assert_eq!(sf, of, "full vs on-demand parity at target {:?}", r);
+            assert_eq!(sf, bf, "full vs both-lazy parity at target {:?}", r);
+            if sf {
+                assert!(verify_witness(&c, &in_box, &sw.unwrap(), r, m),
+                        "split witness fails strict verification at {:?}", r);
+                n_found += 1;
+            }
+        }
+        assert!(n_found > 0, "fixture must decompose some targets");
     }
 }
