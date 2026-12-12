@@ -1,0 +1,138 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=.86in,footskip=25pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,xcolor}
+\definecolor{sea}{HTML}{006B68}
+\definecolor{ink}{HTML}{16334B}
+\definecolor{sand}{HTML}{E8F3F1}
+\usepackage[colorlinks,urlcolor=sea]{hyperref}
+\hypersetup{pdftitle={K3 fixture 4 and four candidate counts}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\newcommand{\source}[2]{\href{https://github.com/isogeny-labs/crypto/blob/3e41dd5a53c501ca120cc8d53fdb1ec77cdcd333/research/#1}{#2}}
+\newcommand{\file}[2]{\source{smoothness_k3_folded_20261212/#1}{#2}}
+\newcommand{\rust}[2]{\source{smoothness_fp_20261205/native/surface-sections/src/k3/panel/profile/cover/fibres/uncapped/#1}{#2}}
+\newcommand{\head}[1]{\par\medskip{\large\sffamily\bfseries\color{sea}#1}\par}
+\newcommand{\titleline}[2]{{\small\sffamily\bfseries\color{sea}K3 FIXTURE 4 \quad / \quad #1 \hfill 12 DEC 2026}\par{\LARGE\sffamily\bfseries\color{ink}#2}\par\smallskip\hrule\medskip}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Z}{\mathbb Z}
+\definecolor{amber}{HTML}{B14F12}
+\newcommand{\cell}[1]{\colorbox{sand}{\makebox[38pt]{\strut\textcolor{sea}{\textbf{#1}}}}}
+\usepackage{tikz}
+
+\newcommand{\old}[2]{\source{smoothness_k3_four_20261212/#1}{#2}}
+\newcommand{\tagged}{\textcolor{sea}{\scriptsize\texttt{[pcc:unverified]}}}
+\newcommand{\prior}[2]{\source{smoothness_k3_overlap_20261212/#1}{#2}}
+\newcommand{\front}[2]{\source{smoothness_k3_frontier_20261212/#1}{#2}}
+\begin{document}
+\titleline{01 \quad / \quad COUNT RESTRICTION}{Four counts remain for a size-28 dictionary}
+
+If a size-28 cover exists, exactly \textbf{18, 19, 20 or 21} classes
+have zero ninth coordinate. We can now exclude 17 even when at least
+five classes come from the mixed rows. Existence at any of the four
+remaining counts is open. \tagged
+
+\head{Where the new exclusion applies}
+{\small Each mark denotes a count still possible under the indicated tests.
+The horizontal axis counts zero ninth coordinates.}\par
+\begin{center}
+\begin{tikzpicture}[x=1.20cm,y=.85cm,font=\small\sffamily]
+\foreach \z in {16,...,22}{
+\node[above,text=ink] at (\z,3.35) {\z};
+\draw[ink!14] (\z,3.25)--(\z,-.33);}
+\foreach \y/\name in {3/Earlier with four,2/Earlier with five or more,1/Now with four,0/Now with five or more}{
+\node[anchor=east,text=ink] at (15.6,\y) {\name};
+\draw[ink!16] (15.8,\y)--(22.2,\y);}
+\foreach \y in {2,3}{\foreach \z in {18,...,21}{\fill[ink] (\z,\y) circle (4pt);}}
+\fill[ink] (17,2) circle (4pt);
+\foreach \y in {0,1}{\foreach \z in {18,...,21}{\fill[sea] (\z,\y) circle (4pt);}}
+\draw[amber,very thick] (16.92,-.11)--(17.08,.11) (16.92,.11)--(17.08,-.11);
+\node[below,text=amber] at (17,-.22) {excluded};
+\end{tikzpicture}
+
+{\small \front{README.md}{Earlier counts}\quad
+\file{records/11-cases.tsv}{New lower cutoff}\quad
+\front{records/22-cases.tsv}{Unchanged upper cutoff}\quad \tagged}
+\end{center}
+
+\head{Why both mixed counts matter}
+The \source{smoothness_k3_joint_20261212/subsets.rs}{twelve mixed rows}
+need at least four classes among 796. Exactly four restricts the
+selection to 124 active classes from 38,416 admissible quartets.
+Rows 277 and 934 require the same 176 disjoint pairs. Choose any
+realized pair $F$. The equality case rules out 46 pairs immediately.
+The other case checks every pair. \tagged
+
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+Mixed classes & Eligible pairs & Split pairs & Checked leaves\\
+\midrule
+Exactly four & 130 & 0 & 130\\
+Five or more & 176 & 40 & 252\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Both cases exclude 11 or more nonzeros. The previous certificate
+excludes 22 or more zeros. Together these implications leave the four
+counts shown above. \tagged
+
+The minimum on fixture 4 stays \textbf{28--34}. With 13 on fixture 8 and
+zero on 5 and 7 the sum with separate dictionaries stays 41--47.
+Fixtures 1, 2, 3 and 6 remain unresolved. \tagged
+
+\newpage
+\titleline{02 \quad / \quad VERIFICATION}{How the integer check works}
+\head{The finite model}
+Use 272 signed factors and 5,504 free genuine triple classes through
+height 14, with no genuine pair additions. Pay once per height-16
+class up to sign across all fibres. Keep all signs, original minimum
+lift heights and words of at most two letters with repetition. The
+\source{smoothness_k3_top_20261212/check.rs}{trace reader} retains all 2,728
+minimizing labels on 2,137 residual orbits of 4,274 targets, with 386,926
+singleton and 356,240 joint supports. Fixed points, infinity, singular
+fibres and nonimages stay separate. \tagged
+
+\head{A reflection reduces the search}
+For a label $v$ with ninth coordinate $n$, subtract
+$n(2,-1,-1,-1,-1,-1,-1,-1,2,0)$ and normalize up to sign.
+The \front{reflection.rs}{permutation test} checks every support row
+and gives 136 orbits of forced pairs. The \file{reflected.patch}{search}
+sums a projected demand and its reflection. Their combined coefficient
+is constant on each class orbit, so only the sum of the variables is
+needed. Splits use fixed classes. This imposes no symmetry on a cover. \tagged
+
+Store one term per pair. The \file{fold.rs}{expander} maps each chosen
+endpoint, reversing its bit when order changes. The
+\front{select.rs}{selector} then requires both sides at every split.
+The \source{smoothness_k3_counts_20261212/verify.rs}{integer reader} checks
+all expanded terms on the original classes. \tagged
+
+\head{The smallest surplus is 446}
+Each list takes every singleton and one endpoint of every joint option.
+A cover hits every list. In three lists, a block hitting $h$ gets
+charge $\lceil h/2\rceil$. Total charge is at least two by integrality.
+Count $F$ once for list hits and both members for class counts. Add the
+weighted list and count demands. Only the equality can have negative
+weight. \tagged
+
+Subtract charges of $F$ and all classes fixed present to obtain $R$.
+With $b$ remaining slots and greatest available charge $M$, feasibility
+requires $R\le bM$. For pair indices 4 and 94,
+\file{records/11-packing.tsv}{proof 66} gives \tagged
+\[
+260\,000\,758-26(10\,000\,012)=446>0.
+\]
+The \file{records/verify.txt}{new check} uses 127 proofs, 148,055 terms,
+58,499 rounded triples and 75,447,629 support inspections. No surplus
+stays positive with rounding removed at the same weights. \tagged
+
+The three discovery runs used 1,430 optimizer calls. The integer
+reader took 30.9 seconds for both cutoffs on this worker. See the
+\file{regenerate.sh}{construction}, \file{replay.sh}{replay} and
+\file{records/selection.txt}{selection record}. No general speed or
+smoothness claim. \tagged
+\end{document}
