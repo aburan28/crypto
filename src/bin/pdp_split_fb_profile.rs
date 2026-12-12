@@ -147,12 +147,12 @@ fn profile(
             break;
         }
         let k = hfs.len();
-        if k >= 3 && hfs[k - 1] == hfs[k - 2] && hfs[k - 2] == hfs[k - 3] && hf > 0 {
-            if homogenised || pred_dreg.map(|q| d > q).unwrap_or(false) {
-                plateau = Some(hf);
-                plateau_from = Some(d - 2);
-                break;
-            }
+        let constant_run = k >= 3 && hfs[k - 1] == hfs[k - 2] && hfs[k - 2] == hfs[k - 3] && hf > 0;
+        let past_prediction = homogenised || pred_dreg.map(|q| d > q).unwrap_or(false);
+        if constant_run && past_prediction {
+            plateau = Some(hf);
+            plateau_from = Some(d - 2);
+            break;
         }
         if spent > budget_secs || secs * 4.0 > budget_secs {
             censored_at = Some(d);
