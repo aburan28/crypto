@@ -100,7 +100,24 @@ HOMOG_PLACEHOLDER
 
 ## 4. `[2,1,1]` at |FB| = 12 and 16 (6 variables, censored)
 
-M4_PLACEHOLDER
+One instance and one null per size (`rows_m4_split.jsonl`); the dense routine
+was censored by the degree budget at degree 18 in both cells (386 s and
+about 500 s for the degree-18 matrix of 33 649 columns), far below the
+predicted `d_reg` of 27 and 35.
+
+| `|FB|` | leading degrees | predicted `d_reg` | last degree | rank deviation below | first degree above the series | `hf − pred` at 17, 18 |
+|---:|---|---:|---:|---|---:|---|
+| 12 | `4,4,4,12,12,12,12` | 27 | 18 (censored) | none | 14 | 56, 122 |
+| 16 | `4,4,4,16,16,16,16` | 35 | 18 (censored) | none | 18 | 0, 1 |
+
+System and null agree exactly, as at `m = 3`.  The Hilbert function leaves the
+series at `|FB| + 2`, the same degree as for `[2,1]`, and the same cone
+argument applies with two free auxiliaries (`u`, `v`; the middle link's top
+form `u²v²` is the only constraint left on `h = x_1 = … = x_4 = 0`), so no
+leading-form `d_reg` exists for this plan either.  Beyond degree 18 the dense
+instrument does not reach; a homogeneous Gröbner basis of the leading forms
+(seven forms in six variables) would give the staircase directly and is the
+instrument this cell needs.
 
 ## 5. Scope
 
