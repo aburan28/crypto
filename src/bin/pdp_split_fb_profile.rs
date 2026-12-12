@@ -10,6 +10,12 @@
 //!   --extra 2 --degree-budget-secs 1800 --out rows.jsonl
 //! ```
 //!
+//! `--homogenise` profiles the homogenised equations (one extra variable)
+//! instead of the leading forms, so lower-degree terms count and a
+//! zero-dimensional affine system gives a Hilbert function that stabilises
+//! at its number of projective solutions with multiplicity; the profile then
+//! reports the plateau value and the degree from which it holds.
+//!
 //! One JSON line per (factor-base size, instance, plan, arm): the system arm
 //! and `--nulls` null arms with the same monomial support and random
 //! coefficients.  Each row carries the per-degree Hilbert function, the
@@ -57,10 +63,47 @@ fn leading_forms(eqs: &[Poly], p: u64) -> Vec<Poly> {
         .collect()
 }
 
-/// Profile degree by degree until `max_degree` or until one degree exceeds the
-/// budget (then the profile is censored at the last completed degree).
-fn profile(eqs: &[Poly], n: usize, p: u64, max_degree: u32, budget_secs: f64) -> serde_json::Value {
-    let forms = leading_forms(eqs, p);
+/// Homogenise every equation with a new last variable `h`, so the whole affine
+/// polynomial (not only its top form) enters the Macaulay matrix.
+fn homogenise(eqs: &[Poly], p: u64) -> Vec<Poly> {
+    eqs.iter()
+        .map(|f| {
+            let top = f
+                .iter()
+                .map(|(e, _)| e.iter().sum::<u32>())
+                .max()
+                .unwrap_or(0);
+            let terms: Vec<(Vec<u32>, u64)> = f
+                .iter()
+                .map(|(e, c)| {
+                    let mut e2 = e.clone();
+                    e2.push(top - e.iter().sum::<u32>());
+                    (e2, *c)
+                })
+                .collect();
+            normalise(&terms, p, Ordering::Grevlex)
+        })
+        .filter(|f| !f.is_empty())
+        .collect()
+}
+
+/// Profile degree by degree until `max_degree`, until extinction, until the
+/// Hilbert function has been constant for three degrees past the predicted
+/// degree of regularity (a positive-dimensional leading ideal: `plateau`), or
+/// until one degree exceeds the budget (censored at the last completed degree).
+fn profile(
+    eqs: &[Poly],
+    n: usize,
+    p: u64,
+    max_degree: u32,
+    budget_secs: f64,
+    homogenised: bool,
+) -> serde_json::Value {
+    let (forms, n) = if homogenised {
+        (homogenise(eqs, p), n + 1)
+    } else {
+        (leading_forms(eqs, p), n)
+    };
     let degrees: Vec<u32> = forms
         .iter()
         .map(|f| {
@@ -75,6 +118,10 @@ fn profile(eqs: &[Poly], n: usize, p: u64, max_degree: u32, budget_secs: f64) ->
     let mut first_fall: Option<u32> = None;
     let mut extinction: Option<u32> = None;
     let mut censored_at: Option<u32> = None;
+    let mut plateau: Option<usize> = None;
+    let mut plateau_from: Option<u32> = None;
+    let pred_dreg = predicted.iter().position(|&c| c == 0).map(|d| d as u32);
+    let mut hfs: Vec<usize> = Vec::new();
     let mut spent = 0.0f64;
     for d in 0..=max_degree {
         let t = Instant::now();
@@ -95,8 +142,17 @@ fn profile(eqs: &[Poly], n: usize, p: u64, max_degree: u32, budget_secs: f64) ->
             "wall_s": secs,
         }));
         eprintln!("    d={d:>2} cols={cols:>7} hf={hf:>7} pred={pred:>7} {secs:.2}s");
+        hfs.push(hf);
         if extinction.is_some() {
             break;
+        }
+        let k = hfs.len();
+        if k >= 3 && hfs[k - 1] == hfs[k - 2] && hfs[k - 2] == hfs[k - 3] && hf > 0 {
+            if homogenised || pred_dreg.map(|q| d > q).unwrap_or(false) {
+                plateau = Some(hf);
+                plateau_from = Some(d - 2);
+                break;
+            }
         }
         if spent > budget_secs || secs * 4.0 > budget_secs {
             censored_at = Some(d);
@@ -108,8 +164,12 @@ fn profile(eqs: &[Poly], n: usize, p: u64, max_degree: u32, budget_secs: f64) ->
         "rows": rows,
         "first_fall": first_fall,
         "extinction": extinction,
-        "censored": extinction.is_none(),
+        "censored": extinction.is_none() && plateau.is_none(),
         "censored_at": censored_at,
+        "plateau": plateau,
+        "plateau_from": plateau_from,
+        "homogenised": homogenised,
+        "n_vars_profiled": n,
         "wall_s_total": spent,
     })
 }
@@ -145,6 +205,7 @@ fn main() {
     let extra = num("--extra", 2) as u32;
     let cap = num("--max-degree", 64) as u32;
     let budget = num("--degree-budget-secs", 1800) as f64;
+    let homogenised = args.iter().any(|a| a == "--homogenise");
     let out_path = flag("--out").expect("--out FILE");
     let mut out = OpenOptions::new()
         .create_new(true)
@@ -194,7 +255,7 @@ fn main() {
                 }
                 for (arm, polys) in arms {
                     eprintln!("  arm {arm}");
-                    let prof = profile(&polys, sys.n_vars, p, max_degree, budget);
+                    let prof = profile(&polys, sys.n_vars, p, max_degree, budget, homogenised);
                     let row = serde_json::json!({
                         "p": p, "a": curve.a, "b": curve.b, "fb_size": b, "instance": inst,
                         "fb": fb, "x_r": x_r, "plan": plan, "n_vars": sys.n_vars,

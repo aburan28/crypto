@@ -86,3 +86,41 @@ Macaulay matrix at the predicted `d_reg` (columns × rows): `[3]` at 12:
 16: 3 654 × 5 458 (about 5 × 10¹⁰ elimination steps, minutes); `[2,1,1]`
 at 12: 201 376 × 356 856, infeasible dense, reachable to about degree 12–13
 (6 188 × 3 865 at degree 12).
+
+## 7. Amendment A1 (2026-12-12, after the |FB| = 8 control, before the |FB| = 12 and 16 data)
+
+The |FB| = 8 control (`rows_fb8_control.jsonl`) showed that for the split
+plan `[2,1]` the Hilbert function of the leading forms exceeds the
+semi-regular prediction from degree 10 and never reaches zero: it plateaus
+(30 at `|FB| = 8`, degrees 30–32, `log_fb8_split_extended.txt`).  The reason
+is structural: the grevlex leading forms of every split system vanish on the
+line `x_1 = … = x_m = 0`, auxiliaries free (the top form of
+`S_3(x_1, x_2, u)` is `(x_1 − x_2)²u² − 2x_1x_2(x_1 + x_2)u + x_1²x_2²`, and the
+top form of `S_3(u, x_m, x_R)` in `(u, x_m)` is `u²x_m²`), so the leading
+ideal is positive-dimensional and has no extinction degree.  The §2
+"extinction" reading is therefore undefined for split plans, and the §4
+"measured `d_reg` equals prediction" rule cannot be evaluated on leading
+forms.  Two changes, both to the driver, none to the decision rules already
+evaluable:
+
+- A plateau stop: a profile ends when the Hilbert function has been constant
+  for three degrees past the predicted `d_reg`; the row records the plateau
+  value and the degree from which it holds (`plateau`, `plateau_from`).  The
+  earlier runs, which would have run to the degree cap on the plateau, were
+  stopped and restarted with the same seeds; their partial logs are kept
+  (`log_*` files) and their partial row files were deleted before any
+  reading.
+- A homogenised mode (`--homogenise`): the Macaulay matrix of the homogenised
+  equations in `n + 1` variables, so lower-degree terms count.  For a
+  zero-dimensional affine system this Hilbert function stabilises at the
+  number of projective solutions with multiplicity; the degree from which it
+  is constant is the measured index of regularity and replaces "extinction"
+  as the measured `d_reg`.  First fall keeps its definition (`hf < pred`,
+  prediction now in `n + 1` variables); the null is the same monomial support
+  before homogenisation.  Run first at `|FB| = 8` for `[3]` and `[2,1]`.
+
+Decision rule added: "measured `d_reg` (homogenised) equals prediction" is
+`plateau_from` (homogenised) equal to the predicted `d_reg` of §2; a
+difference is reported as the difference.  The scaling question Q2 is read
+on the homogenised `plateau_from` where it is reached, else reported as
+censored.
