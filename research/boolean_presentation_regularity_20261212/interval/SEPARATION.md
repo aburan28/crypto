@@ -154,9 +154,86 @@ persists. Since n − N ≤ 17 and the bound at N is attained, we have
 Dividing by n gives the stated limit. This argument leaves the exact finite value
 at other orders open.
 
+## The first gap of two occurs at order 22
+
+The finite upper bound permits a gap of two first at n = 21. We can
+exclude this order using the equality constraints in the exchange proof.
+
+Suppose n = 21 and g = 2. Then d = 1, b ≥ 4 and n ≥ 4b + 3, so b = 4.
+If e were positive the exchange would force b ≥ 5. Thus e = 0.
+The inequality e ≥ 9b + 3y + 5 − 2n forces y = 0. The budget is
+exactly ℓ + 8, since at ℓ + 9 dropping one selected degree-three
+vertex would suffice.
+
+Write w = 20 − ℓ − 12 for the number of edges wholly outside S.
+The incidence count allows at most
+
+    (21 − ℓ − 4) + 2(ℓ − 2 − 4) = 13 − w
+
+edges from the four selected degree-three vertices. We need twelve,
+so w ≤ 1.
+
+If w = 1 every outside vertex must use its entire allowance. Neither
+endpoint of the outside edge can have degree three, since it would
+lose one of its three allowed incidences. Both have degree two and
+each has one neighbor among the selected degree-three vertices.
+Replace one such neighbor by that outside endpoint and drop one
+further selected degree-three vertex. This saves four units of cost
+while losing only one vertex, a contradiction.
+
+If w = 0 the set S and its complement give the two color classes.
+All leaves and exactly four degree-three vertices lie on one side,
+with every degree-two vertex on the other. A must have that same
+profile. Reaching ℓ + 4 at cost ℓ + 8 in A requires all leaves and
+four degree-two vertices. Both neighbors of each of those four must
+be among the four degree-three vertices opposite them. This gives
+eight edges on eight vertices in a tree, which is impossible.
+
+For order 22 use two copies of each of the following halves.
+
+- In A subdivide both edges of a three-vertex path twice. Attach
+  one leaf at the left end, one at the original middle vertex and
+  two at the right end. Join the two left ends.
+- In B connect a hub to two centers. Give each center two
+  new paths of length two ending at leaves. Join the two hubs.
+
+Each color class has four leaves, four degree-two vertices and three
+degree-three vertices. After taking all eight leaves, A has four
+independent choices of one vertex from a pair. In B only the four
+centers and two hubs remain, and each hub is adjacent to both its
+centers. At most four of those six vertices can be taken, and all
+cost three each. Thus both independence numbers are twelve, and
+the two scores at budget 16 are twelve and ten.
+
+## Exact values through order 33
+
+| n | 1–8 | 9–21 | 22–33 |
+| --- | ---: | ---: | ---: |
+| Δ(n) | 0 | 1 | 2 |
+
+The first range follows from the small-tree enumeration below.
+For the middle range start with [the nine-vertex examples](TREES.md).
+In both examples the independent set 3,5,6,7,8 avoids vertex 1,
+which has degree two on the same side in both. Attach a path there
+and increase budget 6 by the cost of the alternating path set as
+above. A still attains its full independence number. To attain the
+same size in B requires all five old vertices of a maximum set and
+a maximum set on the path. The old set costs at least seven and the
+path costs at least the added budget, which is impossible. For B,
+the four old leaves together with the alternating path set suffice
+to stay one below A. The exclusion at 21 and the finite upper bound
+give the matching upper estimate.
+
+For the last range use the 22-vertex pair. In A choose a spare
+degree-two vertex on a subdivided edge. In B choose a degree-two
+vertex on a pendant path. The two copies permit either color. The
+same path argument as for the doubled construction preserves the gap
+because each extra old vertex beyond the leaves costs at least three
+in B. The upper bound is two throughout the range.
+
 ## Independent checks
 
-The [Rust tests](trees.rs) compute minimum cost at every size by a tree
+The [Rust tests](trees.rs) check the 22-vertex pair and compute minimum cost at every size by a tree
 recurrence. They group small trees by degree profiles and matching
 size. Rooting at a leaf leaves a rooted tree with at most two children
 per vertex. Enumerating unordered pairs of child trees includes every

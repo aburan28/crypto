@@ -378,3 +378,38 @@ fn compare_all_shapes_through_fourteen() {
     }
     assert_eq!(counts, [0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1]);
 }
+
+#[test]
+fn two_units_at_order_twenty_two() {
+    fn pair(mut edges: Vec<Edge>) -> Vec<Edge> {
+        let copy: Vec<_> = edges.iter().map(|&(u, v)| (u + 11, v + 11)).collect();
+        edges.extend(copy);
+        edges.push((0, 11));
+        edges
+    }
+    let a = pair(
+        (0..6)
+            .map(|i| (i, i + 1))
+            .chain([(0, 7), (3, 8), (6, 9), (6, 10)])
+            .collect(),
+    );
+    let b = pair(vec![
+        (0, 1),
+        (0, 2),
+        (1, 3),
+        (3, 4),
+        (1, 5),
+        (5, 6),
+        (2, 7),
+        (7, 8),
+        (2, 9),
+        (9, 10),
+    ]);
+    let side = vec![1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3];
+    for (tree, expected) in [(&a, 12), (&b, 10)] {
+        assert_eq!(profile(22, tree), [side.clone(), side.clone()]);
+        let cost = tree_cost(22, tree);
+        assert_eq!(cost.len(), 13);
+        assert_eq!(cost.partition_point(|&x| x <= 16) - 1, expected);
+    }
+}
