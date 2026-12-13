@@ -35,7 +35,7 @@ tool is missing, build it").
 
 **Coordination.** Independent of A1/G3 (radix-vs-levels, owned by another
 session), B1 (crypto#8052, merged), G2.3 (crypto#8067, open) and B4
-(crypto#8098, open). PR crypto#XXXX on `opencode/b3-cdcl-scaling-20261213`,
+(crypto#8098, open). PR crypto#8111 on `opencode/b3-cdcl-scaling-20261213`,
 conductor T-678.
 
 ---
