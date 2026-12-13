@@ -1,88 +1,67 @@
-# Resume: crypto @ codex/ghs-high-top-durable-resume-20261208 (draft PR #7328)
+# Resume: crypto @ claude/p-plus-1-ecdlp-smoothness-od82cf (p+1 as a source of smoothness, PR #6978)
+
+<!-- Written for a fresh session with none of this conversation. The inherited
+     note of another lane (wave-7 E' engine check, PR #6956) was moved to the
+     session scratchpad; it is not this effort. -->
 
 ## Goal
-Complete the two missing q=2,097,091 and q=4,194,271 cells of the frozen
-restricted-GHS `E0/F_{q^3}` matched IC/strong-rho grid. Preserve every raw
-outcome and determine whether the family-specific IC exception remains below
-matched optimized rho. This continuation is L0 diagnostic only and cannot
-replace the required EKS L2 result or enter the leaderboard.
+Owner request (2026-12-06): investigate p+1 as a source of smoothness for ECDLP over prime
+fields in index calculus. Deliverable: a research note that maps every place p+1 enters
+(norm-one torus mu_{p+1} and its Dickson fibres, supersingular auxiliary curves of order p+1,
+the quadratic twist, Cheon's d | n+1, Williams-style p+1 smoothness), audits the lab's record
+against each, states the obstruction lemmas, and runs one exact native controlled census
+(research/pplus1_smoothness_fp_ic_20261206/). No speed or breakthrough claim.
 
 ## Lead / hypothesis
-The frozen strong-rho protocol and retained low/mid results leave the
-restricted GHS-weak family as the only observed IC-led exception. H1 survives
-only if every measured size passes correctness, exact-census, source, rho-step
-and clustered-interval gates. Missing or excluded sizes keep the verdict
-limited; no extrapolation is allowed.
+Reading 1 (density): a base cut out by the p+1 structure has no more distinct m-fold sums on
+an ordinary prime-order E than a random base of the same size (upper bound C(n, m)); measured
+prediction: random-like within |z| <= 3 of 20 matched random arms. Reading 2 (cheap test):
+the PKM Dickson tower; its F4 record is saturated (torus = split Dickson, odd/mixed radix
+measured); standing recorded from the repository, nothing re-run. Reading 3 (homomorphic
+transfer): Lemma 1, gcd(N, p+1) = 1 kills every homomorphism to a p+1-structured group.
+Positive control: the same Dickson abscissa sets lifted to the nodal cubic y^2 = x^3 + nu x^2,
+whose group IS the torus, must show |F+F| <= d.
 
 ## Spec
-Parent protocol:
-`research/quartic_ghs_strong_rho_20261114/PROTOCOL.md`.
-Original high/top freeze:
-`research/ghs_frontier_3_7_20261119/ws5_matched_ghs/local_bypass_20261130/PLAN_HIGH_TOP.json`.
-Pre-outcome durability/isolation amendment:
-`research/ghs_frontier_3_7_20261119/ws5_matched_ghs/local_bypass_20261130/PLAN_HIGH_TOP_RESUME_20261208.json`.
-It retains q=2,097,091/4,194,271, seeds 1/2/3, indices 0..2,
-`ic-repeat`, `strong-b8-mul5-walker-table`, deadlines 7,200/10,800 seconds,
-fixed weights 0/0.1/1, the [0.75,1.15] rho-step gate and 10,000 SplitMix64
-seed-cluster bootstraps.
+research/pplus1_smoothness_fp_ic_20261206/PROTOCOL.md (frozen before the census run;
+records/seed-manifest.json). Instrument native/pplus1-census (Rust, no dependencies);
+primes 69119, 1866239 (smooth p+1) and 65557, 1048681 (p+1 = 2q controls); master seeds
+0x0000000020261206 and 0x0000000020261207 (A/A).
 
-## State
-Branch `codex/ghs-high-top-durable-resume-20261208`, draft PR #7328 (successor
-to auto-merged tracking PR #7321). No resumed scientific cell has run. The
-previous executor disappeared before retaining a
-complete high/top cell; its one chat-visible q=2,097,091 seed-1 walk is not
-evidence because its raw cell was lost. The durable grid therefore still ends
-at q=1,048,507, which is step-gate-excluded; q=2,097,091 and q=4,194,271 are
-missing.
+## State (updated 2026-12-13)
+PR #6978 and workspace #424 were merged by the owner on 2026-12-06 with only the ACTIVE lines.
+Branch restarted from origin/main (lesson L-dbdd5a9d8530); ACTIVE line re-added alone and pushed;
+PROTOCOL.md + seed manifest frozen (81cb47e72d); 8 records run and committed with SHA256SUMS;
+run hash now rh1-f97d10594605d64f (effort medium). Per lesson L-c8247bd5ac36 the PR is opened
+only after ALL work is pushed (repo automation auto-merges draft PRs within a minute).
+Findings so far: all Dickson/union/interval arms |z| < 3 vs random at every m (P1 holds, first look);
+AP arms z = -190/-655 (P2 holds); nodal coset arms give exactly (m+1)d-1 distinct sums
+(P3 as WORDED said <= d: wording erratum, signed base spans m+1 cosets; intent holds; residue ok).
+Remaining: figures/analyze.py -> SUMMARY, make_figures.py, NOTE.md, README.md, REPORT.typ/pdf,
+PROTOCOL_ERRATA.md, session log docs/session-logs/2026-12-13.md, push, open PR, ready+auto-merge,
+workspace results record + ws check + PR.
 
-The exact six source files at revision
-`1132a0eb649ad49894eb2390a7cfc063af84004b` were rebuilt with rustc 1.100.1
-and `GHS_SOURCE_REVISION` bound. The retained ignored runner has SHA-256
-`8d22ab667eb76d55bd6e7133ecb969319d61c72a2e2f1acbf64bedf4fd5e4e57`
-and passes `SELFTEST OK`. The superseded ignored binary (`97f18e35...`) was
-lost and did not reproduce byte-for-byte from its retained receipt; the new
-hash was frozen before resumed outcomes without changing science.
-
-Native `ghs-local-cell-check` and the isolated one-cell/campaign launchers are
-implemented. Its two unit tests and strict Clippy pass. The local checker
-binary SHA-256 is
-`578956df21e8738ac3687325eff267851343e400a905d672747518c1a3490e86`.
-
-Launch remains blocked before measurement: this executor has no
-`CHECKPOINT_UPLOAD_TOKEN`, token file, AWS credential binding, outbound
-identity or AWS CLI. `scripts/checkpoint.sh list` reports
-`scripts/checkpoint.sh: line 73: aws: command not found`.
-
-## Next steps
-1. Supply an authorized checkpoint upload token plus an artifact-store upload
-   route and AWS CLI, without changing the local-compute route.
-2. If either ignored binary is absent, run
-   `research/ghs_frontier_3_7_20261119/ws5_matched_ghs/local_bypass_20261130/build_high_top_resume.sh`.
-3. From `/workspace/crypto-results`, run
-   `scripts/checkpoint.sh push --force && scripts/checkpoint.sh gate`.
-4. Confirm benchmark record
-   `benchmarks/records/20261208T0633Z-restricted-ghs-high-top-resume-20261208.json`
-   is open, committed and pushed on PR #7328.
-5. Run
-   `research/ghs_frontier_3_7_20261119/ws5_matched_ghs/local_bypass_20261130/resume_high_top.sh "$BENCHREC"`.
-   It runs one isolated cell at a time, uploads every extant raw file and
-   checkpoint-pushes before advancing.
-6. After six cells, run the native repricer/reducer, independent validation,
-   render SVG/PNG/PDF, close the benchmark record and update the bounded
-   frontier report. Never promote local wall time or this L0 route.
+## State (as of 2026-12-06)
+Draft PR #6978 open (ACTIVE line committed alone first). Instrument built and unit-tested;
+smoke run at p = 9791 (development check, not data). Next: freeze PROTOCOL.md, run the census
+(foreground, direct binary, ~minutes), write NOTE.md, figures, REPORT.pdf, session log,
+workspace results record (workspace PR #424).
 
 ## Runs in flight
-None.
+None. The census is run in the foreground from the built binary
+(`native/pplus1-census/target/release/pplus1-census census ...`), output to records/.
 
 ## Stop and success conditions
-Zero automatic retries. Stop on correctness/native-validation failure, source
-or binary mismatch, timeout, artifact-upload failure, checkpoint failure or
-resource exhaustion. Success requires exactly one instance row, one
-600-triple calibration row and three verified authoritative rho rows at every
-cell, then the frozen full-grid statistical gates. A missing/excluded cell
-cannot support an IC-over-rho conclusion.
+Done when: records for both seeds committed with SHA256SUMS, every exact check passes (or a
+failure is recorded), NOTE.md + figures + REPORT.pdf committed, PR #6978 ready for review with
+the run report, session log entry, workspace results record. Blocker to record: S3 checkpoint
+push impossible here (no AWS identity or upload token in the container).
 
-## Open questions
-Whether the two high/top sizes pass the rho-step gate and retain an IC/rho
-95% upper interval below one at all weights is unmeasured. The AWS-independent
-compute request is preserved; only durability/artifact storage is blocked.
+## Next steps
+1. Freeze PROTOCOL.md and seed manifest; commit.
+2. Run census for the four primes at both seeds; sha256 the records.
+3. NOTE.md, figures (make_figures.py), REPORT.typ/pdf (make_report.py), README.md.
+4. Session log, ACTIVE.md tick, PR ready + auto-merge, workspace record + bin/ws check.
+
+## State (updated 2026-12-13T01:40Z)
+All work landed: crypto PR #8030 (ready, auto-merge on, head a2d13f0e07), workspace PR #742 (ready, auto-merge not allowed, head 6cf74a2be9). Session subscribed to both; remaining: watch CI, merge #742 by hand when green if permitted, reply to reviews.

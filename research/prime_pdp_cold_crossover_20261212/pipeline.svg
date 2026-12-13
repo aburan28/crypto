@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="560" viewBox="0 0 1180 560" font-family="Helvetica,Arial,sans-serif">
+  <rect width="1180" height="560" fill="#fbfaf7"/>
+  <text x="590" y="34" text-anchor="middle" font-size="19" font-weight="bold" fill="#1a1a1a">
+    Cold-mechanism crossover map: which PDP table wins, and when
+  </text>
+  <text x="590" y="56" text-anchor="middle" font-size="12" fill="#555">
+    T-269 / PR #7899 · toy tier · exact group law · [pcc:unverified] · cold lane: PR #7898 → this
+  </text>
+
+  <rect x="30" y="85" width="1120" height="230" rx="10" fill="#eaf2f8" stroke="#2471a3" stroke-width="1.5"/>
+  <text x="590" y="109" text-anchor="middle" font-size="14" font-weight="bold" fill="#1a5276">GRID (p=4093 prime order, m=4, 200 LCG targets per cell; cold totals in group additions)</text>
+  <text x="60" y="135" font-size="12" fill="#333" font-family="monospace">b= 8  d=0.025   full  120*  lazy  144   on-demand  480   both-lazy  264   winner: full</text>
+  <text x="60" y="155" font-size="12" fill="#333" font-family="monospace">b=12  d=0.075   full  200*  lazy  240   on-demand  960   both-lazy  448   winner: full</text>
+  <text x="60" y="175" font-size="12" fill="#333" font-family="monospace">b=16  d=0.175   full  300*  lazy  360   on-demand 1680   both-lazy  680   winner: full</text>
+  <text x="60" y="195" font-size="12" fill="#333" font-family="monospace">b=20  d=0.295   full  420*  lazy  504   on-demand 2688   both-lazy  960   winner: full</text>
+  <text x="60" y="215" font-size="12" fill="#333" font-family="monospace">b=25  d=0.960   full 1069   lazy  581   on-demand  665   both-lazy  391*  winner: both-lazy</text>
+  <text x="60" y="235" font-size="12" fill="#333" font-family="monospace">b=30  d=1.000   full 1689   lazy  865   on-demand  378   both-lazy  303*  winner: both-lazy</text>
+  <text x="60" y="262" font-size="11.5" fill="#666">b=20 m=2 boundary (d=0.015): full 14 = lazy 14 &lt; both-lazy 28; on-demand N/A at m=2</text>
+  <text x="60" y="282" font-size="11.5" fill="#666">(* = winner of the cell)  all arms agree on the found set; every witness re-checked by exact group law</text>
+  <text x="60" y="300" font-size="11.5" fill="#666">prediction from the two-point cold study (lazy wins for d &gt; ~0.39): confirmed 6/6 cells, 0 refuted</text>
+
+  <rect x="180" y="350" width="820" height="120" rx="10" fill="#eafaf1" stroke="#1e8449" stroke-width="1.5"/>
+  <text x="590" y="374" text-anchor="middle" font-size="14" font-weight="bold" fill="#196f3d">DECISION</text>
+  <text x="196" y="398" font-size="11.5" fill="#333">cold-mechanism choice is a measured map: full split table below the crossover, both-lazy bounded above it,</text>
+  <text x="196" y="415" font-size="11.5" fill="#333">on-demand dominated throughout at this fixture; the winner is a function of coverage density, not correctness</text>
+  <text x="196" y="435" font-size="11.5" fill="#333">crossover resolved to b in (20, 25] at this fixture — six cells cannot resolve the density threshold inside it</text>
+  <text x="196" y="455" font-size="11.5" fill="#333">class: engineering — the map prices the cold choice; no new mechanism claimed; 20/20 tests, deterministic</text>
+
+  <text x="590" y="510" text-anchor="middle" font-size="11" fill="#555">
+    Evidence: native/runs/raw-result.json (sha256 c9711da8…) · REPORT.md · KB receipt: envelope-closure session log names KN-OPEN-007 as the successor lead
+  </text>
+</svg>
