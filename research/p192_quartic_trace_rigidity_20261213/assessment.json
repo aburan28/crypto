@@ -1,0 +1,159 @@
+{
+  "format": "correspondence-assessment-draft-v1",
+  "assessment_state": "draft",
+  "authority": "companion artifact; not a ledger record or certificate",
+  "source": {
+    "object_uid": null,
+    "representation_uid": null,
+    "equations": "NIST P-192, y^2=x^3-3x+b with standard b",
+    "field": "F_6277101735386680763835789423207666416083908700390324961279",
+    "dimension": 1,
+    "subgroup_order": "6277101735386680763835789423176059013767194773182842284081"
+  },
+  "destination": {
+    "object_uid": null,
+    "representation_uid": null,
+    "equations": "Jacobian of the smooth projective model in ../nist_cover_three_tests_20261116/evidence/p192-d7-kernel3-plane-quartic.json",
+    "field": "F_6277101735386680763835789423207666416083908700390324961279",
+    "dimension": 3,
+    "ambient_group_order": null
+  },
+  "transformation": {
+    "kind": "Jacobian correspondence",
+    "family": "d=7 double cover and polarized kernel-3 quotient",
+    "degree": "pi 2, phi 27, f 6. F has image dimension one",
+    "field_of_definition": "F_6277101735386680763835789423207666416083908700390324961279",
+    "formulas": "F=phi o pi*, B=pi_* o phi^dagger=f_*",
+    "exceptional_cases": [
+      "identity",
+      "local chart",
+      "source and target infinity",
+      "old shift at -2G"
+    ],
+    "normalization": "Subtract E(infinity) once for each source degree. Use canonical principal polarizations."
+  },
+  "obligations": {
+    "existence": {
+      "state": "supported",
+      "evidence": [
+        "REPORT.md",
+        "inputs.sha256",
+        "evidence/reference.json"
+      ],
+      "scope": "Published smooth models and standard subgroup. Written argument with local arithmetic support."
+    },
+    "explicit_construction": {
+      "state": "supported",
+      "evidence": [
+        "REPORT.md",
+        "inputs.sha256",
+        "evidence/transfer.json"
+      ],
+      "scope": "Published smooth models and standard subgroup. Written argument with local arithmetic support."
+    },
+    "map_correctness": {
+      "state": "supported",
+      "evidence": [
+        "REPORT.md",
+        "inputs.sha256",
+        "evidence/composition.json"
+      ],
+      "scope": "Published smooth models and standard subgroup. Written argument with local arithmetic support."
+    },
+    "subgroup_preservation": {
+      "state": "supported",
+      "evidence": [
+        "REPORT.md",
+        "inputs.sha256",
+        "evidence/transfer-check.json"
+      ],
+      "scope": "Published smooth models and standard subgroup. Written argument with local arithmetic support."
+    },
+    "computational_advantage": {
+      "state": "unknown",
+      "evidence": [],
+      "scope": null
+    },
+    "scaling_support": {
+      "state": "unknown",
+      "evidence": [],
+      "scope": null
+    }
+  },
+  "preservation_certificate": {
+    "identity": "B F = [6]",
+    "kernel_intersection": "trivial by gcd(r,6)=1",
+    "recovery_map": null,
+    "scalar_multiplier": 6,
+    "proof_artifact": "REPORT.md"
+  },
+  "mechanism": {
+    "proposed_benefit": "Distinguish formal cancellation from equality in the group",
+    "prediction": "A private unit at every elimination step forces every component weight to vanish",
+    "falsification_condition": "An exact nonzero weight with all signed residual coordinates zero under these hypotheses",
+    "assumptions": [
+      "fixed additive normalization",
+      "successive private unit witnesses",
+      "integer weights"
+    ]
+  },
+  "cost_comparison": {
+    "workload": "Frozen checks only",
+    "baseline": "Immutable #7702 and #8056 inputs",
+    "units": "s, KiB",
+    "construction": "evidence/attempts.txt",
+    "transfer": "evidence/transfer.json",
+    "destination": "evidence/km-stages.json",
+    "recovery": null,
+    "verification": "evidence/core-cost.txt and evidence/cycles-cost.txt",
+    "failed_attempts_and_duplicates": "README.md",
+    "memory_and_data": "GNU time maximum RSS per stage",
+    "setup_reuse": "Clean cycle run reused five hash-verified files",
+    "uncertainty": "One local observation, no speed comparison",
+    "evidence_label": "same-operator replay"
+  },
+  "controls": [
+    "odd-cycle products",
+    "sign and coefficient changes",
+    "changed graph",
+    "wrong multiplicity",
+    "altered norm",
+    "differential and reference mutations"
+  ],
+  "protocol": {
+    "parameter_scope": "P-192 archived public classes, p=13,37,61 synthetic quartics",
+    "sample_selection": "PROTOCOL.md",
+    "stopping_rules": "finite identities and archived checks",
+    "invalidation_rules": "abort on hash, rank, identity or control mismatch",
+    "hardware_manifest": "evidence/environment.txt",
+    "execution_route": "README.md"
+  },
+  "exploration_boundary": {
+    "families": [
+      "shared factors",
+      "graph cubics",
+      "Weierstrass cubics",
+      "smooth cubic pair"
+    ],
+    "parameters": "PROTOCOL.md",
+    "completed_scope": "enumerated identities and two frozen datasets",
+    "completeness_claim": "none"
+  },
+  "composition": {
+    "edge_ids": [],
+    "junction_compatibility": "pullback, polarized correspondence, adjoint and norm on the retained Jacobians",
+    "weakest_open_obligation": "independent external verification"
+  },
+  "sources": [
+    "REPORT.md",
+    "README.md",
+    "inputs.sha256"
+  ],
+  "open_obligations": [
+    "external replication",
+    "full geometric formalization",
+    "software coverage beyond tested charts"
+  ],
+  "recommended_next_action": "Independently check the component basis and smooth-pair divisor on the same published equations.",
+  "official_status_change": "none"
+}
