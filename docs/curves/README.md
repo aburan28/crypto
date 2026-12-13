@@ -59,14 +59,14 @@ proved direct-prime bindings, proof-range gaps, normalized targets,
 extension-field backends, and invalid catalog data in distinct buckets; it is
 not a catalog-wide Jacobian or solver claim.
 
-The tracked odd corpus covers 33,766 maps and 1,125 named bindings in
-26,134,882 bytes (SHA-256
-`10d594c6eaa7f04a0657a27464974afd95deb9c92de298415e3e928d0c91219f`).
-Clean producer commit `0eba829f08dc2d1406f92de5e2d88cda33fc69c3`
+The tracked odd corpus covers 33,767 maps and 1,126 named bindings in
+26,139,014 bytes (SHA-256
+`6ae9423ff92679c450bc4b27784a23934a346b546fe330112c1d612a4c3b9d1f`).
+Clean producer commit `f9f2d5662202b06314294602537b56c0908784f9`
 binds source digest
-`4465277e1e45e1c14cbdfc9cfbe73dab17cd0c8c5cd5a460b8c967e1bfdf6f17`
+`60ae505e2da53b6d68301aaf4aa26721b241f8390864a65d200b4d3a8cba64c4`
 across 33 ordered source blobs; source replay also checks the recorded Lean
-artifact. Its exact named-record partition is 849 supported, 259 proof-gated,
+artifact. Its exact named-record partition is 850 supported, 259 proof-gated,
 16 higher-extension-backend unsupported, one invalid generator, and zero
 transfer-arithmetic failures. The inventory includes 73 exact-basis quadratic
 maps with 11 supported named bindings. All 1,351 higher-extension maps remain
@@ -76,11 +76,19 @@ and failed rows are retained; source-tree replay exits `0`. Neither receipt is
 catalog-wide independent evidence, a solver, or an advantage claim.
 [pcc:unverified]
 
-Producer `216248adc2f097ec045323a65a0e5afa5157e19b` is the immutable immediate
-source-custody predecessor: deleting only the top-level `producer` value makes
-its corpus canonically identical to the current one. Producer
-`7331422505ee752384d5a396d8535425915119e8` is the earlier source-custody
-predecessor. The 17,879,292-byte
+Immediate source-custody predecessor `16fc9335` has the same S56 inventory and
+records. Its focused suite passed 13 of 14 tests and exposed only a stale
+pre-S56 live-partition expectation, not an arithmetic failure. Producer
+`f9f2d566` changes only that fixture and source custody; producer `0eba829f`
+remains the immediate inventory predecessor.
+
+Producer `0eba829f08dc2d1406f92de5e2d88cda33fc69c3` is the immutable immediate
+inventory predecessor. The current corpus adds only the restored S56 map and
+its supported named binding; every predecessor record is unchanged. Producers
+`bd05bbb38754412533065c87a0f0401b8bc24999`,
+`216248adc2f097ec045323a65a0e5afa5157e19b`, and
+`7331422505ee752384d5a396d8535425915119e8` are older equal-inventory custody
+layers for that 33,766-map predecessor population. The 17,879,292-byte
 `1ecfabc…` corpus from producer `8c948314…`, and the earlier 17,879,352-byte
 `7c60fc…` corpus from producer `e0ae0fe5…`, remain older immutable historical
 inventories rather than current replay targets. [pcc:unverified]

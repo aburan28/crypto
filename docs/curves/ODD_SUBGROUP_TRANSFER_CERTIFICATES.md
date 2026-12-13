@@ -111,21 +111,21 @@ The checked-in corpus is
 Its raw artifact pins are:
 
 ```text
-CORPUS_SHA256=10d594c6eaa7f04a0657a27464974afd95deb9c92de298415e3e928d0c91219f
-CORPUS_BYTES=26134882
-PRODUCER_COMMIT=0eba829f08dc2d1406f92de5e2d88cda33fc69c3
-PRODUCER_SOURCE_SHA256=4465277e1e45e1c14cbdfc9cfbe73dab17cd0c8c5cd5a460b8c967e1bfdf6f17
+CORPUS_SHA256=6ae9423ff92679c450bc4b27784a23934a346b546fe330112c1d612a4c3b9d1f
+CORPUS_BYTES=26139014
+PRODUCER_COMMIT=f9f2d5662202b06314294602537b56c0908784f9
+PRODUCER_SOURCE_SHA256=60ae505e2da53b6d68301aaf4aa26721b241f8390864a65d200b4d3a8cba64c4
 ```
 
-It retains 33,766 odd maps and 1,125 named-subgroup records. The maps split
-into 32,312 direct prime-field, 30 normalized prime-field, 73 exact-basis
+It retains 33,767 odd maps and 1,126 named-subgroup records. The maps split
+into 32,313 direct prime-field, 30 normalized prime-field, 73 exact-basis
 quadratic-extension, and 1,351 higher-extension rows. The exact named-record
-partition is 849 supported, 259 unsupported without an accepted primality
+partition is 850 supported, 259 unsupported without an accepted primality
 certificate, 16 higher-extension unsupported, one invalid target
 generator, and zero records in every other unsupported or arithmetic-failure
 category, including zero records currently classified as nonprime declared
-orders or kernel intersections. The supported set contains 838 prime-field
-bindings and 11 quadratic bindings; it splits into 691 ordinary fibers and
+orders or kernel intersections. The supported set contains 839 prime-field
+bindings and 11 quadratic bindings; it splits into 692 ordinary fibers and
 158 ramified repeated-support fibers. All 22 normalized bindings remain
 proof-gated.
 
@@ -140,15 +140,49 @@ neither replay supplies signed PCC standing or independent Jacobian evidence.
 [pcc:unverified]
 
 The exact local receipts are retained as
+[`odd-transfer-catalog-canonical-replay-f9f2d566.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-f9f2d566.json)
+and
+[`odd-transfer-catalog-source-replay-f9f2d566.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-f9f2d566.json).
+The canonical receipt is 2,644 bytes at SHA-256
+`ccd9a0b597451c6d7bf7358df812b8c07b16ef8fe82b157324ab174f9a355162`;
+the source receipt is 798 bytes at SHA-256
+`47c3d6b4cff683b3984ad589205970831717eeed6f60e9a9296fbf4b82eaae3f`.
+
+The immutable immediate same-inventory source-custody predecessor is producer
+`16fc9335d83af76d0d3611bba772fd4e26f8fc81`. Its 26,139,014-byte corpus has
+SHA-256
+`912e79c5747acd7534a10c6977d9a2cba56613d0c2416fc3b432cf18aab1ef19`
+and framed source digest
+`4093d06303d78dc3395d33d65675a3eb409158cd05e12f8e512e6e17ca6cb756`.
+Its retained canonical and source receipts are
+[`odd-transfer-catalog-canonical-replay-16fc9335.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-16fc9335.json)
+and
+[`odd-transfer-catalog-source-replay-16fc9335.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-16fc9335.json),
+at SHA-256
+`4141e210fa562e46f353af52ff2c0c0adb104064670411c3df5042d9dcdd63db`
+and
+`83e22b75fdc0714952d1708a80f458da1b49140777f07016d545c9fb56d8f474`.
+That producer's focused suite passed 13 of 14 tests. The sole failure compared
+the correct 33,767/850 live partition with a stale 33,766/849 expectation; it
+was not a transfer-arithmetic failure. Producer `f9f2d566` updates that
+fail-closed fixture and source custody only. Removing the top-level `producer`
+object makes the two corpora identical, including every record and membership
+digest.
+
+The immutable immediate inventory predecessor is producer
+`0eba829f08dc2d1406f92de5e2d88cda33fc69c3`. Its 26,134,882-byte corpus has
+SHA-256
+`10d594c6eaa7f04a0657a27464974afd95deb9c92de298415e3e928d0c91219f`
+and framed source digest
+`4465277e1e45e1c14cbdfc9cfbe73dab17cd0c8c5cd5a460b8c967e1bfdf6f17`.
+Its retained canonical and source receipts are
 [`odd-transfer-catalog-canonical-replay-0eba829f.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-0eba829f.json)
 and
 [`odd-transfer-catalog-source-replay-0eba829f.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-0eba829f.json).
-The canonical receipt is 2,644 bytes at SHA-256
-`65eb4cb7b7bee0fc4d5e768320fb438a29426b7b9fe95d8eecf7752d0adf270d`;
-the source receipt is 798 bytes at SHA-256
-`e7c24f029b3b4d2b32c8b26b79d429030b9ead9ca563961f19e4af1146dc1e18`.
+The current corpus adds exactly the restored S56 map and its supported named
+binding; all 33,766 common map records are unchanged.
 
-The immutable immediate source-custody predecessor is producer
+An older equal-inventory source-custody predecessor is producer
 `bd05bbb38754412533065c87a0f0401b8bc24999`, whose 26,134,882-byte corpus has
 SHA-256
 `99c9b6230fe6cb7334d49a49558bbfb5a73c748166278c2ad7278530bfd2bb3c`
@@ -159,7 +193,7 @@ Its retained canonical and source receipts are
 and
 [`odd-transfer-catalog-source-replay-bd05bbb3.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-bd05bbb3.json).
 Deleting only the top-level `producer` object makes that corpus byte-for-byte
-equal to the current semantic population.
+equal to the `0eba829f` predecessor population.
 
 The older source-custody predecessor is producer
 `216248adc2f097ec045323a65a0e5afa5157e19b`, whose 26,134,882-byte corpus has
@@ -187,8 +221,9 @@ and
 `3da1c189fef9a35a6394581e84fd674e79d8172a60179851bed16f6b4d7b9718`.
 Canonical comparison after deleting only the top-level `producer` value
 verified that its maps, bindings, witnesses, and dispositions are identical
-to the current corpus. The current record is therefore a source-custody
-refresh, not an inventory or status expansion. [pcc:unverified]
+across the `0eba829f`, `bd05bbb3`, `216248ad`, and `73314225` predecessor
+custody layers. The current record is a one-map, one-supported-binding S56
+inventory expansion and changes no common predecessor row. [pcc:unverified]
 
 The older material-inventory predecessor remains immutable. Producer
 `9500a033722e819c27e7fa55541225bb7070feb8`, with framed source digest
@@ -206,9 +241,10 @@ at SHA-256
 and
 `e284830018bcd8b08fa7517c7426b93866db4b61eef70efa504f7702f0fda782`,
 respectively. The current corpus is a material inventory expansion: it adds
-69 maps and 41 named records, including nine additional higher-extension maps
-and ten additional quadratic maps. It is not semantically byte-identical to
-this predecessor after removing producer metadata.
+70 maps and 42 named records, including nine additional higher-extension maps,
+ten additional quadratic maps, and the restored S56 direct-prime row. It is
+not semantically byte-identical to this predecessor after removing producer
+metadata.
 [pcc:unverified]
 
 The older source-custody predecessor producer
