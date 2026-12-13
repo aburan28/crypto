@@ -61,7 +61,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   dispatch from merged `main`; inspect every job and artifact, report the
   frozen candidate and controls without replacement fitting, update the
   private research ledger, and land the result evidence (Codex, started
-  2026-12-13, branch `research/h123-github-custody-result-20261213`).
+  2026-12-13, branch `research/h123-github-custody-result-20261213`, draft PR
+  #8084).
   [pcc:unverified]
 - [x] Preregister and source-qualify a credential-free GitHub-hosted custody
   amendment for the unchanged frozen H123 payload after retained OIDC block
