@@ -187,6 +187,7 @@ pub mod eds_tate;
 pub mod efd_representations;
 pub mod endo_rho;
 pub mod exact_modular_matrix;
+pub mod exotic_fp_smoothness_pure_ic;
 pub mod ext_curve;
 pub mod f4_fp;
 pub mod f4_fp_tower;

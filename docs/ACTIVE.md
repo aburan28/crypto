@@ -35,7 +35,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Package and verify exotic prime-field smoothness sources (`j != 0, 1728`), dual bridge obstructions, and pure-Rust `O~(r^{3/4})` `Lambda^2(B)` SLP 2-core Index Calculus in `src/cryptanalysis/exotic_fp_smoothness_pure_ic.rs` and `research/exotic_fp_smoothness_pure_ic_20261208/` (Antigravity, started 2026-12-09, branch agy/exotic-fp-smoothness-pure-ic-20261208, paired with workspace PR #482) [pcc:unverified]
+- [x] Package and verify exotic prime-field smoothness sources (`j != 0, 1728`), dual bridge obstructions, and pure-Rust `O~(r^{3/4})` `Lambda^2(B)` SLP 2-core Index Calculus in `src/cryptanalysis/exotic_fp_smoothness_pure_ic.rs` and `research/exotic_fp_smoothness_pure_ic_20261208/` (Antigravity, started 2026-12-09, completed 2026-12-10, branch agy/exotic-fp-smoothness-pure-ic-20261208, paired with workspace PR #482: pure-Rust module with admissibility gate, punctured real-elliptic UFD `O_{E,G}` Pell-Abel & cuspidal PID certificate, closed-form GJ-zeta quadratic divisor, all-integer Bareiss 4D LLL `1.942e12x` 44-bit Deuring norm collapse, and schedule-independent 8-shard `Lambda^2(B)`+SLP 2-core + Sparse Wiedemann Pure IC; `4/4` unit tests, `0` warnings; no sub-`sqrt(r)` generic ECDLP claim) [pcc:unverified]
 
 - [x] Trace the 20 in-scope measured heatmap entries to their archived populations and measurement units (Codex, 2026-12-08, PR [#7513](https://github.com/isogeny-labs/crypto/pull/7513)).
 
