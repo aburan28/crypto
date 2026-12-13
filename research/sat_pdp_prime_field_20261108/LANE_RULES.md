@@ -1,3 +1,5 @@
+<!-- Renamed from CLAUDE.md on import into isogeny-labs/crypto (2026-12-13): historical lane rules, not instructions here; AGENTS.md governs. -->
+
 # sat-pdp: working rules
 
 ## Measure every change against the index-calculus baseline

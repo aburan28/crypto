@@ -1,3 +1,14 @@
+> **Provenance.** Imported on 2026-12-13 from `isogeny-labs/isogeny-labs`, directory `experiments/sat-pdp`
+> at commit `e103ef9` (PR #29, merged 2026-11-22, and PR #121), with its full history (`git subtree`).
+> The study is written in Python. Under this repository's AGENTS.md ("Implementation language: no Python")
+> it is kept here as a **source snapshot and historical measurements, labelled as Python-provenance
+> evidence**: it is not a working harness of this repository, no Python run is added here, and no new
+> performance claim is made from it. Every timing below is a historical Python timing. Continuing the line
+> requires a native (Rust) replacement of the decomposer and harness before any further comparison.
+> The former lane instructions are in `LANE_RULES.md` (renamed from `CLAUDE.md` so that they do not act
+> as instructions in this repository); AGENTS.md governs. Rho comparisons in this file are recorded as
+> distance remaining, not as a gate (AGENTS.md "Success criterion"). All results `[pcc:unverified]`.
+
 # A SAT solver for the prime-field point decomposition problem
 
 Status: working solver with measured results on toy fields (12 to 20 bits). The measurements
@@ -774,7 +785,7 @@ and no speedup over the index-calculus baseline to report from this round.
 - `pdpsat/multim.py`, `lookup.py`, `cpsat_multi.py`, `msweep.py`: the $m \ge 4$ encodings, grids and exact solution counts.
 - `pdpsat/propagator.py`, `twolevel.py`, `edwards.py`, `algfb.py`: the four attempts at the obstacle.
 - `pdpsat/attack.py`: the full attack with shared-table decomposers, counted against Pollard rho.
-- `pdpsat/rhogap.py`: the gap to rho for every registered decomposer; `CLAUDE.md`: the rule that every experiment reports it.
+- `pdpsat/rhogap.py`: the gap to rho for every registered decomposer; `LANE_RULES.md` (formerly `CLAUDE.md`): the rule that every experiment reports it.
 - `pdpsat/tune.py`: cost-model parameter choice on separate tuning curves.
 - `pdpsat/icgap.py`: speedup over the index-calculus baseline, the current yardstick.
 - `pdpsat/pkm.py`, `pkm2.py`: Groebner (msolve) degree and cost of Petit-Kosters-Messeng tower systems.
