@@ -9,6 +9,7 @@ pub mod emitter;
 pub mod fixture;
 pub mod ir;
 pub mod linear;
+pub mod mutations;
 pub mod runner;
 pub mod scorer;
 pub mod system;

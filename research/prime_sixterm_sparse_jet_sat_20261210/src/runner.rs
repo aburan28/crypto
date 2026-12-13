@@ -8,6 +8,7 @@ use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::File;
 use std::io::{BufRead, BufReader, Read, Write};
+use std::os::unix::process::CommandExt;
 use std::path::Path;
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicI32, Ordering};
@@ -26,6 +27,42 @@ pub struct ResourceUsage {
     pub charged_rss_upper_bound_kib: u64,
 }
 
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct RunLimits {
+    pub wall_milliseconds: u64,
+    pub virtual_memory_bytes: u64,
+    pub solver_threads: usize,
+}
+
+impl RunLimits {
+    pub const fn development() -> Self {
+        Self {
+            wall_milliseconds: 120_000,
+            virtual_memory_bytes: 4 * 1024 * 1024 * 1024,
+            solver_threads: 1,
+        }
+    }
+
+    pub const fn heldout() -> Self {
+        Self {
+            wall_milliseconds: 300_000,
+            ..Self::development()
+        }
+    }
+}
+
+#[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct SolverCounters {
+    pub conflicts: u64,
+    pub decisions: u64,
+    pub propagations: u64,
+    pub finite_field_conflicts: u64,
+    pub finite_field_gb_calls: u64,
+    pub raw_numeric: BTreeMap<String, u64>,
+}
+
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct EnumerationResult {
@@ -36,14 +73,20 @@ pub struct EnumerationResult {
     pub formula_sha256: String,
     pub query_statistics: QueryStatistics,
     pub solver_binary_sha256: String,
+    pub limits: RunLimits,
+    pub block_policy: String,
     pub models: Vec<[usize; ARITY]>,
+    pub duplicate_support: Option<[usize; ARITY]>,
     pub truth_supports: usize,
     pub blocking_clauses: usize,
     pub verifier_replays: usize,
     pub final_status: String,
+    pub censored: bool,
+    pub censor_reason: Option<String>,
     pub complete_exact_output: bool,
     pub solver_stderr: String,
     pub solver_stderr_sha256: String,
+    pub solver_counters: SolverCounters,
     pub formula_construction_ns: u64,
     pub model_replay_ns: u64,
     pub truth_scan_ns: u64,
@@ -55,10 +98,28 @@ pub struct EnumerationResult {
 
 static ACTIVE_SOLVER_PID: AtomicI32 = AtomicI32::new(0);
 
+#[derive(Clone, Copy, Eq, PartialEq)]
+enum BlockPolicy {
+    Correct,
+    RepeatFirstAfterSecond,
+}
+
+type InteractionOutcome = (String, Option<[usize; ARITY]>);
+
+impl BlockPolicy {
+    fn label(self) -> &'static str {
+        match self {
+            Self::Correct => "semantic-support",
+            Self::RepeatFirstAfterSecond => "mutation-repeat-first-after-second",
+        }
+    }
+}
+
 pub fn enumerate_query(
     query: &SparseJetQuery,
     rewrite: Rewrite,
     cvc5: &Path,
+    limits: RunLimits,
 ) -> Result<EnumerationResult, String> {
     query.validate()?;
     let system = system_from_query(query)?;
@@ -66,6 +127,8 @@ pub fn enumerate_query(
         &system,
         rewrite,
         cvc5,
+        limits,
+        BlockPolicy::Correct,
         |support| direct_support_matches(query, support),
         || truth_supports(query),
     )
@@ -75,6 +138,7 @@ pub fn enumerate_random_system(
     system: &SparseSystem,
     rewrite: Rewrite,
     cvc5: &Path,
+    limits: RunLimits,
 ) -> Result<EnumerationResult, String> {
     system.validate()?;
     let curve = Curve {
@@ -87,6 +151,8 @@ pub fn enumerate_random_system(
         system,
         rewrite,
         cvc5,
+        limits,
+        BlockPolicy::Correct,
         |support| {
             crate::ir::validate_support(system.rows.len(), support)?;
             let rows = std::array::from_fn(|position| system.rows[support[position]]);
@@ -97,13 +163,45 @@ pub fn enumerate_random_system(
     )
 }
 
+pub fn duplicate_block_control(
+    query: &SparseJetQuery,
+    rewrite: Rewrite,
+    cvc5: &Path,
+    limits: RunLimits,
+) -> Result<EnumerationResult, String> {
+    query.validate()?;
+    let truth = truth_supports(query)?;
+    if truth.len() != 2 {
+        return Err("duplicate-block control requires exactly two true supports".into());
+    }
+    let system = system_from_query(query)?;
+    let result = enumerate(
+        &system,
+        rewrite,
+        cvc5,
+        limits,
+        BlockPolicy::RepeatFirstAfterSecond,
+        |support| direct_support_matches(query, support),
+        || Ok(truth),
+    )?;
+    if result.final_status != "duplicate-model" || result.duplicate_support.is_none() {
+        return Err("mutated block policy did not expose a duplicate model".into());
+    }
+    Ok(result)
+}
+
 fn enumerate(
     system: &SparseSystem,
     rewrite: Rewrite,
     cvc5: &Path,
+    limits: RunLimits,
+    block_policy: BlockPolicy,
     replay: impl Fn(&[usize; ARITY]) -> Result<bool, String>,
     truth: impl FnOnce() -> Result<Vec<[usize; ARITY]>, String>,
 ) -> Result<EnumerationResult, String> {
+    if limits.solver_threads != 1 {
+        return Err("only the frozen one-thread solver configuration is supported".into());
+    }
     let complete_start = Instant::now();
     install_sigterm_forwarder()?;
     let initial_self_usage = rusage(libc::RUSAGE_SELF)?;
@@ -118,6 +216,8 @@ fn enumerate(
         .arg("--lang=smt2")
         .arg("--incremental")
         .arg("--stats")
+        .arg("--stats-internal")
+        .arg(format!("--tlimit={}", limits.wall_milliseconds))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
@@ -131,6 +231,21 @@ fn enumerate(
         Backend::QfbvMersenneCadical => {
             command.arg("--bv-solver=bitblast");
         }
+    }
+    let virtual_memory_bytes = limits.virtual_memory_bytes;
+    // SAFETY: this closure runs in the child after fork and before exec. It
+    // only invokes setrlimit with a fully initialized value.
+    unsafe {
+        command.pre_exec(move || {
+            let limit = libc::rlimit {
+                rlim_cur: virtual_memory_bytes,
+                rlim_max: virtual_memory_bytes,
+            };
+            if libc::setrlimit(libc::RLIMIT_AS, &limit) != 0 {
+                return Err(std::io::Error::last_os_error());
+            }
+            Ok(())
+        });
     }
     let mut child = command
         .spawn()
@@ -153,10 +268,13 @@ fn enumerate(
         .checked_add(1)
         .ok_or("model limit overflow")?;
     let mut model_replay_ns = 0_u64;
-    let interaction = (|| -> Result<(BTreeSet<[usize; ARITY]>, String), String> {
+    let mut verifier_replays = 0_usize;
+    let mut blocking_clauses = 0_usize;
+    let mut models = BTreeSet::new();
+    let mut first_support = None;
+    let interaction = (|| -> Result<InteractionOutcome, String> {
         writeln!(stdin, "{}", emitted.text).map_err(|error| error.to_string())?;
         stdin.flush().map_err(|error| error.to_string())?;
-        let mut models = BTreeSet::new();
         loop {
             writeln!(stdin, "(check-sat)").map_err(|error| error.to_string())?;
             stdin.flush().map_err(|error| error.to_string())?;
@@ -175,26 +293,40 @@ fn enumerate(
                     )?;
                     let replay_start = Instant::now();
                     let valid = replay(&support)?;
+                    verifier_replays += 1;
                     model_replay_ns =
                         model_replay_ns.saturating_add(elapsed_ns(replay_start.elapsed()));
                     if !valid {
                         return Err(format!("solver returned false support {support:?}"));
                     }
-                    if !models.insert(support) {
+                    if models.contains(&support) {
+                        if block_policy == BlockPolicy::RepeatFirstAfterSecond {
+                            return Ok(("duplicate-model".into(), Some(support)));
+                        }
                         return Err(format!("solver repeated blocked support {support:?}"));
                     }
+                    models.insert(support);
+                    first_support.get_or_insert(support);
                     if models.len() >= maximum_models {
                         return Err("solver exceeded complete support bound".into());
                     }
+                    let support_to_block = if block_policy == BlockPolicy::RepeatFirstAfterSecond
+                        && models.len() == 2
+                    {
+                        first_support.expect("first support is set after first model")
+                    } else {
+                        support
+                    };
                     writeln!(
                         stdin,
                         "{}",
-                        blocking_assertion(system.rows.len(), rewrite.encoding, &support)?
+                        blocking_assertion(system.rows.len(), rewrite.encoding, &support_to_block,)?
                     )
                     .map_err(|error| error.to_string())?;
+                    blocking_clauses += 1;
                     stdin.flush().map_err(|error| error.to_string())?;
                 }
-                "unsat" | "unknown" => return Ok((models, status)),
+                "unsat" | "unknown" => return Ok((status, None)),
                 other => return Err(format!("unexpected cvc5 status line {other:?}")),
             }
         }
@@ -215,26 +347,32 @@ fn enumerate(
         .join()
         .map_err(|_| "cvc5 stderr reader panicked")?
         .map_err(|error| format!("read cvc5 stderr: {error}"))?;
-    let (models, final_status) = interaction.map_err(|error| {
-        format!(
-            "{error}; cvc5 stderr: {}",
-            String::from_utf8_lossy(&stderr_bytes)
-        )
-    })?;
-    if !exit.success() {
-        return Err(format!(
-            "cvc5 exited {exit}; stderr: {}",
-            String::from_utf8_lossy(&stderr_bytes)
-        ));
+    let stderr_lossy = String::from_utf8_lossy(&stderr_bytes);
+    let timeout_interrupted = stderr_lossy.contains("interrupted by timeout")
+        || stderr_lossy.contains("interrupted by SIGTERM");
+    let (final_status, duplicate_support) = match interaction {
+        Ok(outcome) => outcome,
+        Err(_) if timeout_interrupted => ("timeout".into(), None),
+        Err(error) => return Err(format!("{error}; cvc5 stderr: {stderr_lossy}")),
+    };
+    if !exit.success() && !timeout_interrupted {
+        return Err(format!("cvc5 exited {exit}; stderr: {}", stderr_lossy));
     }
     let truth_start = Instant::now();
     let truth = truth()?;
     let truth_scan_ns = elapsed_ns(truth_start.elapsed());
     let model_vector = models.into_iter().collect::<Vec<_>>();
-    let complete_exact_output = final_status == "unsat" && model_vector == truth;
+    let complete_exact_output =
+        final_status == "unsat" && duplicate_support.is_none() && model_vector == truth;
     let solver_stderr = String::from_utf8(stderr_bytes)
         .map_err(|error| format!("cvc5 stderr is not UTF-8: {error}"))?;
     let solver_stderr_sha256 = format!("{:x}", Sha256::digest(solver_stderr.as_bytes()));
+    let solver_counters = parse_solver_counters(&solver_stderr);
+    let censored = matches!(final_status.as_str(), "unknown" | "timeout");
+    let censor_reason = censored.then(|| match final_status.as_str() {
+        "timeout" => "solver-wall-limit".to_string(),
+        _ => "solver-unknown".to_string(),
+    });
     let final_self_usage = rusage(libc::RUSAGE_SELF)?;
     let final_children_usage = rusage(libc::RUSAGE_CHILDREN)?;
     let resources = ResourceUsage {
@@ -264,14 +402,20 @@ fn enumerate(
         formula_sha256: emitted.statistics.formula_sha256.clone(),
         query_statistics: emitted.statistics,
         solver_binary_sha256,
-        blocking_clauses: model_vector.len(),
-        verifier_replays: model_vector.len(),
+        limits,
+        block_policy: block_policy.label().into(),
+        duplicate_support,
+        blocking_clauses,
+        verifier_replays,
         models: model_vector,
         truth_supports: truth.len(),
         final_status,
+        censored,
+        censor_reason,
         complete_exact_output,
         solver_stderr,
         solver_stderr_sha256,
+        solver_counters,
         formula_construction_ns,
         model_replay_ns,
         truth_scan_ns,
@@ -280,6 +424,49 @@ fn enumerate(
         resources,
         pcc: "unverified".into(),
     })
+}
+
+fn parse_solver_counters(stderr: &str) -> SolverCounters {
+    let mut counters = SolverCounters::default();
+    for line in stderr.lines() {
+        let Some((name, value)) = line.split_once(" = ") else {
+            continue;
+        };
+        let numeric = if let Some(contents) = value
+            .strip_prefix("{ ")
+            .and_then(|value| value.strip_suffix(" }"))
+        {
+            contents
+                .split(',')
+                .filter_map(|entry| entry.rsplit_once(':'))
+                .filter_map(|(_, count)| count.trim().parse::<u64>().ok())
+                .sum()
+        } else {
+            value.parse::<u64>().unwrap_or(0)
+        };
+        if numeric == 0 {
+            continue;
+        }
+        counters.raw_numeric.insert(name.to_string(), numeric);
+        let lower = name.to_ascii_lowercase();
+        if lower.contains("decision") {
+            counters.decisions = counters.decisions.saturating_add(numeric);
+        }
+        if lower.contains("propagat") {
+            counters.propagations = counters.propagations.saturating_add(numeric);
+        }
+        if lower.contains("conflict") {
+            counters.conflicts = counters.conflicts.saturating_add(numeric);
+        }
+        if lower.contains("theory::ff") && lower.contains("conflict") {
+            counters.finite_field_conflicts =
+                counters.finite_field_conflicts.saturating_add(numeric);
+        }
+        if lower.contains("theory::ff") && lower.contains("gb") {
+            counters.finite_field_gb_calls = counters.finite_field_gb_calls.saturating_add(numeric);
+        }
+    }
+    counters
 }
 
 pub fn native_system_supports(system: &SparseSystem) -> Result<Vec<[usize; ARITY]>, String> {
@@ -525,5 +712,17 @@ mod tests {
             decode_support(&text, &names, Encoding::OrderedSelectors, 8).unwrap(),
             values
         );
+    }
+
+    #[test]
+    fn parses_solver_counter_maps() {
+        let stderr = "theory::ff::inferencesConflict = { FF_LEMMA: 27 }\n\
+sat::decisions = 19\n\
+sat::propagations = 31\n";
+        let counters = parse_solver_counters(stderr);
+        assert_eq!(counters.conflicts, 27);
+        assert_eq!(counters.finite_field_conflicts, 27);
+        assert_eq!(counters.decisions, 19);
+        assert_eq!(counters.propagations, 31);
     }
 }
