@@ -56,15 +56,15 @@ apply its local probable-prime test above that cutoff. This conclusion is
 only about the named generated subgroup, not the ambient curve order.
 [pcc:unverified]
 
-## Tracked 2026-12-10 exact-source successor
+## Tracked 2026-12-11 exact-source successor
 
 The repository-tracked corpus is
 `docs/curves/binary-subgroup-transfer-certificates.json`: 501,724 bytes,
 SHA-256
-`6b5fa817327b254acd0844672f9c4ee7192669e23ffa6fd5dabcb38a02308de6`.
+`0aaea4299d875443611c0542603563e71f4b640c568585d11cea6020d1aa2d59`.
 It records producer revision
-`216248adc2f097ec045323a65a0e5afa5157e19b`, length-framed source digest
-`95de16676f9a887f7cb9df3afdb86c335ad11912cf1c40cc113e36275a6deed7`,
+`5829623030e4b1a71b870b4cff25f99e846e2a37`, length-framed source digest
+`a4a171e550b1d8a38e2bf26ae8dcb5cfdb979b9198377bbacde6961f29e34821`,
 and 178 maps. Of those, 146 maps carry 149 named-subgroup records and 32
 have no named subgroup; all 149 named records pass the recorded conditional
 transfer checks and none fail. Generated-subgroup cardinality is `proved` for
@@ -76,19 +76,34 @@ recorded annihilation and recovery claims, but does not by itself prove that
 each declared annihilator is the exact subgroup order. [pcc:unverified]
 
 The Rust 1.98 canonical replay is retained in the 1,681-byte
-[`binary-transfer-catalog-canonical-replay-216248ad.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-216248ad.json)
+[`binary-transfer-catalog-canonical-replay-58296230.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-58296230.json)
 at SHA-256
-`3c238ee590da3457453ad3a4d5c6a62af0b7d91926e00bfb08c9d49e0ad3a507`.
+`ad51e78b22066075b431c3b9b5ccb87e76042e1bce653f6e3de7df4a180cd3f4`.
 It reports `verified_complete`, exact canonical bytes, all 178 maps and 149
 named generators replayed, and zero failed records. The deterministic
 repository-mode source receipt is the 4,959-byte
-[`binary-transfer-catalog-source-replay-216248ad.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-216248ad.json)
+[`binary-transfer-catalog-source-replay-58296230.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-58296230.json)
 at SHA-256
-`62633fbc9e3ff06fdb044ea283b82595090ae07f718f51f95c71623a40926038`.
+`67c2b164751f9c1ec275fe8b1cdc3393ff358b99d634ce8b8050de64428309ac`.
 It binds all 21 reviewed paths to the producer Git tree and recomputes the
 recorded source digest with every check true.
 
 The immutable immediate source-custody predecessor is producer
+`216248adc2f097ec045323a65a0e5afa5157e19b`: its 501,724-byte corpus has
+SHA-256
+`6b5fa817327b254acd0844672f9c4ee7192669e23ffa6fd5dabcb38a02308de6`
+and source digest
+`95de16676f9a887f7cb9df3afdb86c335ad11912cf1c40cc113e36275a6deed7`.
+Its retained canonical and source receipts are
+[`binary-transfer-catalog-canonical-replay-216248ad.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-216248ad.json)
+and
+[`binary-transfer-catalog-source-replay-216248ad.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-216248ad.json),
+at SHA-256
+`3c238ee590da3457453ad3a4d5c6a62af0b7d91926e00bfb08c9d49e0ad3a507`
+and
+`62633fbc9e3ff06fdb044ea283b82595090ae07f718f51f95c71623a40926038`.
+
+The next immutable source-custody predecessor is producer
 `7331422505ee752384d5a396d8535425915119e8`: its 501,724-byte corpus has
 SHA-256
 `86b6b3b3c80f36f0a53eaf533327ac0b013b07850dc880bb24060662f14f439d`
@@ -103,8 +118,10 @@ at SHA-256
 and
 `56bcab651eda89745f1ae24f8523d22565398cb0898da8a0102089b85959046c`.
 Canonical comparison after deleting only the top-level `producer` value
-verified identical maps, bindings, witnesses, and dispositions. The current
-corpus is therefore a source-custody refresh, not an inventory or status
+verified that the current corpus is identical to `216248ad`; the retained
+comparison from `216248ad` to `73314225` has the same result. Thus
+`58296230 -> 216248ad -> 73314225` is a source-custody chain with identical
+maps, bindings, witnesses, and dispositions, not an inventory or status
 expansion. [pcc:unverified]
 
 The older material-inventory predecessor is producer
@@ -159,9 +176,9 @@ these metadata inputs distinguish that package-head predecessor from the
 later source-custody successors. [pcc:unverified]
 
 The local corpus-producing Rust 1.98 `hyperelliptic-cover` executable is
-27,532,112 bytes at SHA-256
-`a87a9ba6079a4b9ff7c5e569a78e8d2464bd40425ac1adf08eee5e1b4d152447`.
-It was built from the exact `216248ad` source with Rust 1.98.0 and
+27,498,760 bytes at SHA-256
+`8b5519a5ec60890c683d5863edcbbb2324992ac8274fba763a98b2a91922b208`.
+It was built from the exact `58296230` source with Rust 1.98.0 and
 `--no-default-features` under the local memory ceiling. These are local
 same-implementation and source-custody receipts; hosted default-feature
 replay, independent arithmetic, signed standing, and required review remain

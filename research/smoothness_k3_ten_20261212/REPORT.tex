@@ -1,0 +1,135 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=.86in,footskip=25pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,xcolor}
+\definecolor{sea}{HTML}{006B68}
+\definecolor{ink}{HTML}{16334B}
+\definecolor{sand}{HTML}{E8F3F1}
+\usepackage[colorlinks,urlcolor=sea]{hyperref}
+\hypersetup{pdftitle={K3 fixture 4 and the ten-nonzero boundary}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\newcommand{\source}[2]{\href{https://github.com/isogeny-labs/crypto/blob/ffdb7f35cffabefa4c9e04c2b1a081815c4a4878/research/#1}{#2}}
+\newcommand{\file}[2]{\source{smoothness_k3_ten_20261212/#1}{#2}}
+\newcommand{\rust}[2]{\source{smoothness_fp_20261205/native/surface-sections/src/k3/panel/profile/cover/fibres/uncapped/#1}{#2}}
+\newcommand{\head}[1]{\par\medskip{\large\sffamily\bfseries\color{sea}#1}\par}
+\newcommand{\titleline}[2]{{\small\sffamily\bfseries\color{sea}K3 FIXTURE 4 \quad / \quad #1 \hfill 12 DEC 2026}\par{\LARGE\sffamily\bfseries\color{ink}#2}\par\smallskip\hrule\medskip}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Z}{\mathbb Z}
+\definecolor{amber}{HTML}{B14F12}
+\newcommand{\cell}[1]{\colorbox{sand}{\makebox[38pt]{\strut\textcolor{sea}{\textbf{#1}}}}}
+\usepackage{tikz}
+
+\newcommand{\old}[2]{\source{smoothness_k3_four_20261212/#1}{#2}}
+\newcommand{\tagged}{\textcolor{sea}{\scriptsize\texttt{[pcc:unverified]}}}
+\newcommand{\prior}[2]{\source{smoothness_k3_overlap_20261212/#1}{#2}}
+\newcommand{\front}[2]{\source{smoothness_k3_frontier_20261212/#1}{#2}}
+\begin{document}
+\titleline{01 \quad / \quad COUNT BOUNDS}{What ten nonzeros would force}
+
+Suppose 28 paid classes suffice on fixture 4. If exactly 18 have
+ninth coordinate zero, at least \textbf{five} must belong to the
+mixed rows. Five forced pairs are also excluded. This restricts
+the smallest remaining zero count. \tagged
+
+\head{Counts still open at size 28}
+\begin{center}
+\begin{tikzpicture}[x=1.03in,y=.34in,font=\sffamily\small]
+\foreach \j/\z in {0/18,1/19,2/20,3/21}{
+  \node[above, text=ink] at (\j,2.08) {\z\ zeros};
+  \foreach \k in {0,1}{
+   \fill[sand] (\j-.47,\k+.05) rectangle (\j+.47,\k+.95);
+   \node[text=sea] at (\j,\k+.5) {Open};}}
+\fill[sea] (-.47,1.05) rectangle (.47,1.95);
+\node[white] at (0,1.5) {Excluded};
+\fill[ink] (-.47,.05) rectangle (.47,.95);
+\node[white,font=\sffamily\footnotesize] at (0,.5) {171 pairs};
+\node[left] at (-.54,1.5) {4 mixed};
+\node[left] at (-.54,.5) {5 or more};
+\end{tikzpicture}
+\end{center}
+The \source{smoothness_k3_folded_20261212/README.md}{earlier interval}
+was 18--21 zeros in either case. Open cells mean that these count
+tests do not decide feasibility. All dictionaries must choose a
+pair on rows 277 and 934. They can choose more than one. \tagged
+
+\head{Exactly four mixed classes}
+The \source{smoothness_k3_joint_20261212/subsets.rs}{twelve mixed rows}
+split into halves with 196 admissible pairs each. The 38,416
+quartets use 124 of 796 mixed classes. Of 176 forced pairs, 46
+contain an inactive mixed class. The other 130 have complete
+\file{records/10-cases.tsv}{integer certificates} excluding ten
+nonzeros. A single weighted sum suffices for 96 choices. The other 34 use splits.
+The deepest path uses nine decisions. \tagged
+
+\head{At least five mixed classes}
+In the \source{smoothness_k3_folded_20261212/records/11-cases.tsv}{previous
+ledger} reducing the nonzero threshold from 11 to 10 costs one weight
+$\gamma$ in demand. The \file{compare.rs}{adjusted margin} stays
+positive for these five forced pairs. \tagged
+\begin{center}
+\begin{tabular}{lrrrrr}
+\toprule
+Pair index & 0 & 9 & 63 & 136 & 153\\
+Earlier proof & 11 & 36 & 42 & 61 & 46\\
+Surplus & 1,312,560 & 2,208,594 & 396,102 & 400,020 & 519,526\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Fixture 4 stays \textbf{28--34}. With 13 on fixture 8 and zero on
+5 and 7, the separate sum stays 41--47. Fixtures 1, 2, 3 and 6
+remain unresolved. No general speed or smoothness claim. \tagged
+
+\newpage
+\titleline{02 \quad / \quad INTEGER REPLAY}{Why every branch needs a certificate}
+
+\head{Charges on a projected row}
+Include all singleton classes and at least one endpoint of every
+joint support. Each dictionary hits this list. For three lists a
+block hitting $h$ lists gets charge $\lceil h/2\rceil$. The total
+charge is integral and at least $3/2$, hence at least two. The chosen
+forced pair counts as one block for list hits and as two classes
+for the count constraints. \tagged
+
+Sum the demands with positive integer weights. Include the nonzero
+threshold with nonnegative weight and the mixed equality with either
+sign. In the larger mixed case the mixed weight must be nonnegative.
+On a branch subtract the forced pair and required classes from the
+weighted demand. For $b$ remaining slots, residual $R$ and maximum
+eligible charge $M$, the reader requires $R>bM$. Each split needs
+both continuations. \tagged
+
+\head{Replay at four mixed classes}
+\begin{center}
+\begin{tabular}{lr@{\qquad}lr}
+\toprule
+Proofs & 149 & Terms & 165,874\\
+Leaves & 314 & Rounded triples & 61,780\\
+Support checks & 85,564,680 & Load additions & 75,868,584\\
+\bottomrule
+\end{tabular}
+\end{center}
+The minimum margin is 1,528. Removing rounding at the same weights
+leaves no positive margins. Applying the old assigned weights
+directly at ten gives a best margin of $-353{,}146$. These controls
+do not optimize the alternative weights. \tagged
+
+The \file{regenerate.sh}{discovery runs} use reflected inequalities.
+The \file{codec.patch}{expander} reconstructs both endpoint selections
+before the independent \file{reader.patch}{integer test}. The \file{records/cost.tsv}{six search prefixes} produced 168 records in 2,267 optimizations. Their elapsed times sum to 6,458 seconds across concurrent runs. The larger mixed case keeps all 252 prior leaves at eleven. \tagged The
+\file{replay.sh}{incremental replay} took 68.5 seconds including
+compilation and rejection of a missing leaf and a changed threshold.
+The earlier count regression took 62.4 seconds and the trace replay
+from the checked parent took 174.0 seconds. \tagged
+
+\head{Scope}
+The \source{smoothness_k3_top_20261212/check.rs}{trace reader} keeps
+272 signed factors and 5,504 genuine triples through height 14, with
+no genuine pair additions. Pay once up to sign across fibres at height
+16. Keep minimum lift heights, up to two letters with repetition and
+all signs and ties on 2,137 orbits of 4,274 targets. Fixed points,
+infinity, singular fibres and nonimages remain separate. \tagged
+\end{document}

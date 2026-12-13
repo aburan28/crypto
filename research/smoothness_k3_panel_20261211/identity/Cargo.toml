@@ -1,0 +1,17 @@
+[workspace]
+
+[package]
+name = "k3-quartic-certificate"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "k3-quartic-certificate"
+path = "identity.rs"
+test = false
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+hex = "0.4"

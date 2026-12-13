@@ -95,7 +95,7 @@ unsafe fn panel(c: *mut c_void, y: f64, title: &str, a: u64, b: u64, max: f64) {
             top + 98.0,
             11.0,
             false,
-            &format!("{:.0}", max * i as f64 / 4.0),
+            &(max * i as f64 / 4.0).to_string(),
         );
     }
     color(c, 0.28, 0.35, 0.42);
@@ -178,7 +178,7 @@ unsafe fn draw(c: *mut c_void, rows: &[Row]) {
         630.0,
         13.0,
         false,
-        "Axis: millions of field operations. Grid counts include coefficient loading and powers.",
+        "Axes show millions of operations. Grid counts include coefficient loading and powers.",
     );
     text(
         c,
@@ -186,7 +186,7 @@ unsafe fn draw(c: *mut c_void, rows: &[Row]) {
         653.0,
         13.0,
         false,
-        "Interpolation counts cover normalization and elimination only; other stages are excluded.",
+        "Interpolation counts cover pivot normalization and elimination. Inversions are excluded.",
     );
     text(
         c,
@@ -194,10 +194,17 @@ unsafe fn draw(c: *mut c_void, rows: &[Row]) {
         676.0,
         13.0,
         false,
-        "Producer-written source-copy replay; cached helpers are not source-pinned. Not wall time.",
+        "S4 replay 20261212T0208Z  |  One fixed input per field  |  Partial operation counts",
     );
 }
 fn main() {
+    // Draw once in logical 1200 x 710 units. At 150 dpi the 7.2 x 4.26
+    // inch figure fits the repository's 64 KiB PNG threshold.
+    const WIDTH: i32 = 1080;
+    const HEIGHT: i32 = 639;
+    const PT_PER_PIXEL: f64 = 72.0 / 150.0;
+    let w = f64::from(WIDTH) * PT_PER_PIXEL;
+    let h = f64::from(HEIGHT) * PT_PER_PIXEL;
     let a: Vec<_> = env::args().collect();
     assert_eq!(a.len(), 3);
     let rows = read_rows(&a[1]);
@@ -207,15 +214,14 @@ fn main() {
         for (kind, name) in [(0, "chart.svg"), (1, "chart.pdf"), (2, "chart.png")] {
             let path = cs(out.join(name).to_str().unwrap());
             let surface = match kind {
-                0 => cairo_svg_surface_create(path.as_ptr(), 1200.0, 710.0),
-                1 => cairo_pdf_surface_create(path.as_ptr(), 1200.0, 710.0),
-                _ => cairo_image_surface_create(0, 2400, 1420),
+                0 => cairo_svg_surface_create(path.as_ptr(), w, h),
+                1 => cairo_pdf_surface_create(path.as_ptr(), w, h),
+                _ => cairo_image_surface_create(0, WIDTH, HEIGHT),
             };
             assert!(!surface.is_null() && cairo_surface_status(surface) == 0);
             let ctx = cairo_create(surface);
-            if kind == 2 {
-                cairo_scale(ctx, 2.0, 2.0);
-            }
+            let scale = if kind == 2 { f64::from(WIDTH) } else { w } / 1200.0;
+            cairo_scale(ctx, scale, scale);
             draw(ctx, &rows);
             cairo_destroy(ctx);
             if kind == 2 {
@@ -226,4 +232,8 @@ fn main() {
             cairo_surface_destroy(surface);
         }
     }
+    assert!(
+        fs::metadata(out.join("chart.png")).unwrap().len() < 64 * 1024,
+        "chart.png exceeds the Git data-file threshold"
+    );
 }

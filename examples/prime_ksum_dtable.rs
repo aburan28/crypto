@@ -22,8 +22,7 @@
 //! shared, non-isolated host: no vs_rho claim.
 
 use crypto_lib::cryptanalysis::ec_ic_graph::{
-    curve_order_bsgs, find_prime_order_curve, is_prime_u64, Affine, Curve64, Echelon, Fp, FxHasher,
-    Jac,
+    curve_order_bsgs, is_prime_u64, Affine, Curve64, Echelon, Fp, FxHasher, Jac,
 };
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -931,8 +930,6 @@ fn main() {
             };
             let q = curve.scalar_mul(d_true, g).expect("target");
             let load0 = loadavg();
-            let rss0 = vmhwm_kb();
-
             // ── dtable arm at its own optimum ──
             let b_dt = b_dtable(r_recorded);
             let fb = build_base_x2(&curve, b_dt);
@@ -1050,6 +1047,7 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crypto_lib::cryptanalysis::ec_ic_graph::find_prime_order_curve;
     use std::collections::HashSet;
 
     #[test]

@@ -925,30 +925,31 @@ pub fn build_affine_s3_balanced_m4_system(
     }
     let n_vars = 6usize;
     let var = |i: usize| mp_var(n_vars, i);
-    let mut links = Vec::with_capacity(3);
-    links.push(to_poly(
-        &s3(&var(0), &var(1), &var(4), n_vars, a, b, p),
-        p,
-        Ordering::Grevlex,
-    ));
-    links.push(to_poly(
-        &s3(&var(2), &var(3), &var(5), n_vars, a, b, p),
-        p,
-        Ordering::Grevlex,
-    ));
-    links.push(to_poly(
-        &s3(
-            &var(4),
-            &var(5),
-            &mp_constant(n_vars, x_r, p),
-            n_vars,
-            a,
-            b,
+    let links = vec![
+        to_poly(
+            &s3(&var(0), &var(1), &var(4), n_vars, a, b, p),
             p,
+            Ordering::Grevlex,
         ),
-        p,
-        Ordering::Grevlex,
-    ));
+        to_poly(
+            &s3(&var(2), &var(3), &var(5), n_vars, a, b, p),
+            p,
+            Ordering::Grevlex,
+        ),
+        to_poly(
+            &s3(
+                &var(4),
+                &var(5),
+                &mp_constant(n_vars, x_r, p),
+                n_vars,
+                a,
+                b,
+                p,
+            ),
+            p,
+            Ordering::Grevlex,
+        ),
+    ];
     let slices: Vec<Poly> = slices
         .iter()
         .map(|f| {

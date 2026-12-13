@@ -1,0 +1,15 @@
+--- disjunction.rs
++++ conditional.rs
+@@ -79,2 +79,3 @@
+         };
++        let threshold = if threshold == 11 && k == 5 { 12 } else { threshold };
+         let coefficient = i64::from(head.next().unwrap().parse::<i32>().unwrap());
+@@ -272,2 +273,3 @@
+     let [files, terms, checks, loads, triples] = totals;
++    let five = if threshold == 11 { 12 } else { threshold };
+     println!("CONTROL same_weights_unrounded_positive={raw_pass} leaves={leaves}");
+@@ -284,3 +286,3 @@
+     println!(
+-        "SPLIT pairs=176 cases=352 inactive={impossible} leaves={leaves} min_margin={gap} excluded={threshold} budget=28"
++        "SPLIT pairs=176 cases=352 inactive={impossible} leaves={leaves} min_margin={gap} excluded_four={threshold} excluded_five_plus={five} budget=28"
+     );

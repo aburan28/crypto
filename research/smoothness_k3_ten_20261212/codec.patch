@@ -1,0 +1,39 @@
+--- smoothness_k3_folded_20261212/fold.rs
++++ smoothness_k3_folded_20261212/fold.rs
+@@ -107,5 +107,5 @@
+         let head = lines.next().unwrap();
+         let h = head.split_whitespace().collect::<Vec<_>>();
+-        assert_eq!((h[0], h[2]), ("4", "11"));
++        assert_eq!((h[0], h[2]), ("2", "10"));
+         writeln!(text, "{head}").unwrap();
+         for l in lines {
+@@ -162,5 +162,5 @@
+         assert_eq!(m.apply("21"), "81");
+         assert_eq!(m.apply("81"), "21");
+-        let rec = "4 0 11 1\n5 1:21\n\n";
++        let rec = "2 0 10 1\n5 1:21\n\n";
+         assert_eq!(halve(&expand(rec, &[m])), rec);
+     }
+@@ -168,5 +168,5 @@
+     #[should_panic]
+     fn odd() {
+-        halve("4 0 11 0\n1 1:e\n\n");
++        halve("2 0 10 0\n1 1:e\n\n");
+     }
+     #[test]
+--- smoothness_k3_frontier_20261212/select.rs
++++ smoothness_k3_frontier_20261212/select.rs
+@@ -54,5 +54,5 @@
+     let args = std::env::args().collect::<Vec<_>>();
+     let t = num(&args[1]);
+-    assert!(matches!(t, 11 | 12 | 22 | 23));
++    assert_eq!(t, 10);
+     let mut plans = vec![vec![Plans::new(); PAIRS]; 2];
+     let mut g = vec![0; END];
+@@ -214,5 +214,5 @@
+     let mut leaves = 0;
+     let mut inactive = 0;
+-    for k in [4, 5] {
++    for k in [4] {
+         for (q, &[a, b]) in pairs.iter().enumerate() {
+             if k == 4 && (limited[a] || limited[b]) {
