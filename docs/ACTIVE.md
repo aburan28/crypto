@@ -81,10 +81,11 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   verify every artifact, report the candidate and all frozen controls without
   replacement fitting, and import the decision into the research ledger
   (Codex, started 2026-12-13, branch
-  `research/h123-result-custody-20261213`, custody-preflight PR #8078; Actions
+  `research/h123-scientific-result-20261213`, custody-preflight PR #8078; Actions
   run `49104926865` stopped before build or scientific execution). A new
-  result PR and one scientific dispatch remain pending after the preflight
-  repair merges. [pcc:unverified]
+  result PR is being opened after the preflight repair merged as
+  `145d751999a9b58316c80c3eecd9ce36b660f311`; one scientific dispatch remains
+  pending. [pcc:unverified]
 - [ ] Preregister and test H122 cubic trace-torsor Frobenius-simplex
   orientation on a fresh odd-prime-field panel. Select a point in each
   degree-three trace fiber using only target coordinates, form its three-point
