@@ -1,0 +1,322 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/aburan28/crypto/blob/main/docs/curves/curve-transfer-atomic-parameter.schema.json",
+  "title": "Atomic integrated curve-transfer search parameter",
+  "description": "Strict structural contract for one provider-v2 plan ordinal after parameter-box expansion. Validation checks the family/coordinate shape, common selector, limits, and evidence profile. The executable additionally requires integer JSON number lexemes for typed integer fields; standards-compliant JSON Schema validators can classify values such as 1.0 as integers even though the Rust decoder rejects floating-point and exponent lexemes. This schema does not authenticate the selector, target, provider source, or mathematical disposition produced by evaluating the atom.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/binaryCubic"
+    },
+    {
+      "$ref": "#/$defs/primeQuadratic"
+    },
+    {
+      "$ref": "#/$defs/rationalGenus3"
+    },
+    {
+      "$ref": "#/$defs/planeQuartic"
+    }
+  ],
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "pattern": "^(?!.*\\s)\\S+(?![\\s\\S])"
+    },
+    "canonicalValue": {
+      "description": "Identity integers must also use canonical JSON integer lexemes: no decimal point, exponent, or negative zero. This lexical rule is enforced by the executable because JSON Schema validators operate on parsed numeric values.",
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "integer",
+          "minimum": -9223372036854775808,
+          "maximum": 18446744073709551615
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/canonicalValue"
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/canonicalValue"
+          }
+        }
+      ]
+    },
+    "selector": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "const": "icv1"
+            },
+            "value": {
+              "$ref": "#/$defs/identifier"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "const": "ec1"
+            },
+            "value": {
+              "$ref": "#/$defs/identifier"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "const": "model"
+            },
+            "value": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/canonicalValue"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_field_bits",
+        "max_genus",
+        "max_degree"
+      ],
+      "properties": {
+        "max_field_bits": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096
+        },
+        "max_genus": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "max_degree": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        }
+      }
+    },
+    "evidenceProfile": {
+      "enum": [
+        "construction_only",
+        "exact_registry_named_subgroups"
+      ]
+    },
+    "unitCoordinate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "const": "unit"
+        }
+      }
+    },
+    "primeShiftCoordinate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "value"
+      ],
+      "properties": {
+        "kind": {
+          "const": "prime_subfield_shift"
+        },
+        "value": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      }
+    },
+    "gammaCoordinate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "value"
+      ],
+      "properties": {
+        "kind": {
+          "const": "gamma"
+        },
+        "value": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      }
+    },
+    "binaryCubic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "selector",
+        "family",
+        "coordinate",
+        "limits",
+        "evidence_profile"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "curve-transfer-atomic-parameter/v1"
+        },
+        "selector": {
+          "$ref": "#/$defs/selector"
+        },
+        "family": {
+          "const": "binary_cubic_pullback_v1"
+        },
+        "coordinate": {
+          "$ref": "#/$defs/unitCoordinate"
+        },
+        "limits": {
+          "$ref": "#/$defs/limits"
+        },
+        "evidence_profile": {
+          "$ref": "#/$defs/evidenceProfile"
+        }
+      }
+    },
+    "primeQuadratic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "selector",
+        "family",
+        "coordinate",
+        "limits",
+        "evidence_profile"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "curve-transfer-atomic-parameter/v1"
+        },
+        "selector": {
+          "$ref": "#/$defs/selector"
+        },
+        "family": {
+          "const": "prime_quadratic_pullback_v1"
+        },
+        "coordinate": {
+          "$ref": "#/$defs/primeShiftCoordinate"
+        },
+        "limits": {
+          "$ref": "#/$defs/limits"
+        },
+        "evidence_profile": {
+          "$ref": "#/$defs/evidenceProfile"
+        }
+      }
+    },
+    "rationalGenus3": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "selector",
+        "family",
+        "coordinate",
+        "limits",
+        "evidence_profile"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "curve-transfer-atomic-parameter/v1"
+        },
+        "selector": {
+          "$ref": "#/$defs/selector"
+        },
+        "family": {
+          "const": "prime_rational_quadratic_pullback_genus3_v1"
+        },
+        "coordinate": {
+          "$ref": "#/$defs/gammaCoordinate"
+        },
+        "limits": {
+          "$ref": "#/$defs/limits"
+        },
+        "evidence_profile": {
+          "$ref": "#/$defs/evidenceProfile"
+        }
+      }
+    },
+    "planeQuartic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "selector",
+        "family",
+        "coordinate",
+        "limits",
+        "evidence_profile"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "curve-transfer-atomic-parameter/v1"
+        },
+        "selector": {
+          "$ref": "#/$defs/selector"
+        },
+        "family": {
+          "const": "prime_plane_quartic_picard_v1"
+        },
+        "coordinate": {
+          "$ref": "#/$defs/unitCoordinate"
+        },
+        "limits": {
+          "$ref": "#/$defs/limits"
+        },
+        "evidence_profile": {
+          "$ref": "#/$defs/evidenceProfile"
+        }
+      }
+    }
+  }
+}

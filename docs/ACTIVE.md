@@ -10,7 +10,10 @@ Keep it short: one goal, a few ordered items. Sessions check items off and add
 follow-ups here; history belongs in the session log, not in this file.
 
 ## Current goal
-## Current goal
+
+**Prime-field PDP certification-and-accounting closure program** (pinned 2026-12-12 via OpenCode under the owner's delegation — "recursively keep setting goals, be ambitious, periodically make PRs"): a standing program in which each landed item sets the next goal from the updated brief; every item lands as a PR. Items: (1) T-611 Item A — unit-robust mechanism accounting: **closed 2026-12-13, superseded by PR #8038** (D1+D2 ChargedSet resolution; the published inversion was ~99.999998% artifact, ~2x residual, winner unresolved across units); (2) Item B — reflect the F1b/F1c matched-comparison and certification findings into the repo's charged-cost tables; (3) Item C — push PDP UNSAT certification above the bit-blast wall; (4) Item D — the Lead 2B native CDCL(F_p) exponent gate. Standing: #7923 merged (rev1 receipt: winner unresolved across units — adds/glc both-lazy, comparisons full by 7.8Mx-142Mx); F1c certificates in hand (p=61 seconds, p=1021 B=20 ~46 min wall; carry-save tranche 3 certifies the B=20 cell within a 900 s cap, B=40 boundary HOLDS).
+
+Previous pinned goal:
 
 **Extend the PDP cold-mechanism scaling to bigger prime fields** (pinned 2026-12-12 by the owner via OpenCode): push the ladder beyond p=2^22 (where the DP builder's memory and construction stop being toy-feasible) into p ~ 2^24..2^28, measuring the split table and the cold mechanisms (construction, cold query cost, density, winner) with the DP comparison retained only where it stays feasible; every infeasibility is recorded as a named gap with the exact resource that broke. A rung without a measurement is a gap; the feasibility boundary is part of the result.
 
@@ -54,8 +57,175 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [x] Investigate genus-7 point-splitting and hyperelliptic curve index calculus leads in native Rust (Antigravity, completed 2026-12-05, branch codex/hecdlp-point-splitting-g7-20261204, PR #6929): standalone pure-Rust crate `research/hecdlp_point_splitting_g7_20261204/` (`14/14` tests, `0` clippy warnings, `295/295` coordinate-only `[d_hat]D_1==D_2` recoveries across `p in {31, 61, 151, 181, 211}` + general dense shifted curves; `G7-L2-PencilSieve` reaches `42,164,263 FPM` at `p=181` [`40.58x` below `Baseline-IC-Deg1`] and `20,847,114 FPM` at `p=211` [`25.46x` below `Baseline-IC-Deg1`, `8,106.2x` below full-`#J` `O(p^{3.5})` Rho]; `G7-L3-Tuple8-Zeta15` folds `FB_1` `15x` to `2..8` cols reaching `27,107,099 FPM` at `p=151` [`22.07x` below `Deg1`, `1.61x` below live `Rho-Neg`]; `G7-L1-Quad2LP` cuts `Deg1` `2.00x..4.27x` while avoiding `Dense-B2`'s `945..11,197`-col explosion; `G7-L4` slope-collision degree-drop cuts descent `14.76x..23.85x` with zero-fill Implicit 2-Core; A/A `0.9647`, `12/12` negatives rejected, `10/10` bitwise replays) [pcc:unverified].
 
 ## Active items
-- [x] Design Anassociative Killing Geometry (2D Chiral Defect Algebras) for ordinary non-special elliptic curves (`j != 0, 1728`): Lean 4 core formalization, Clifford spin-sphere and `Gr(4, W_7)` gauge cohomology, dual horizon curve `E^{hor}`, and multi-seed cube-root Pure-IC verification in `research/anassociative_killing_geometry_20261212/`; no speed or breakthrough claim [pcc:unverified] (Antigravity, started 2026-12-12, **completed 2026-12-13**, branch agy/anassociative-killing-geometry-20261212): 17 Lean 4.35.0 theorems (`0 sorry`, `0 native_decide`, `proof-gate.sh` PASS); `1,022/1,022` `Der_K(A_P) = {0}` & Kodaira–Spencer splitting on `E(F_1009)\{O}`; `8,466`-point 4-curve Stickelberger census (`12/12` Kummer-orbit `|z| <= 2.39 <= 3`); `90/90` cold 3-Phase Pure-IC `[x]G = Q` solves across `p in {523, 2003, 5003}` (`|B|/sqrt(n) in [0.240, 0.357] < 0.50`, `0` non-IC methods, `0`-byte replay diff; `1.75x..2.49x` walk cut for Cyclic-Horizon `B U L` + Paterson–Stockmeyer + 2-Core and `7.43x..10.53x` walk cut for Arity-3 Chiral Cascade at `p=5003`, with cold `F_p` polynomial multiplication ledger reported) [pcc:unverified]
+- [x] Design Anassociative Killing Geometry (2D Chiral Defect Algebras) for ordinary non-special elliptic curves (`j != 0, 1728`): Lean 4 core formalization, Clifford spin-sphere and `Gr(4, W_7)` gauge cohomology, dual horizon curve `E^{hor}`, and multi-seed cube-root Pure-IC verification in `research/anassociative_killing_geometry_20261212/`; no speed or breakthrough claim [pcc:unverified] (Antigravity, started 2026-12-12, **completed 2026-12-13**, branch agy/anassociative-killing-geometry-20261212, PR #8097): 17 Lean 4.35.0 theorems (`0 sorry`, `0 native_decide`, `proof-gate.sh` PASS); `1,022/1,022` `Der_K(A_P) = {0}` & Kodaira–Spencer splitting on `E(F_1009)\{O}`; `8,466`-point 4-curve Stickelberger census (`12/12` Kummer-orbit `|z| <= 2.39 <= 3`); `90/90` cold 3-Phase Pure-IC `[x]G = Q` solves across `p in {523, 2003, 5003}` (`|B|/sqrt(n) in [0.240, 0.357] < 0.50`, `0` non-IC methods, `0`-byte replay diff; `1.75x..2.49x` walk cut for Cyclic-Horizon `B U L` + Paterson–Stockmeyer + 2-Core and `7.43x..10.53x` walk cut for Arity-3 Chiral Cascade at `p=5003`, with cold `F_p` polynomial multiplication ledger reported) [pcc:unverified]
+- [x] Preregister and test target-varying integral cyclic-cubic Prym/Frobenius
+  observables on a fresh structural panel, requiring an unlabeled within-curve
+  non-collapse gate before any scalar-label statistic; include frozen controls,
+  complete phase costs, independent verification, and a Lean proof of the
+  arithmetic non-collapse criterion (Codex, started 2026-12-13, branch
+  `research/h125-integral-prym-frobenius-20261213`, PR #8092).
+  Frozen gate refused before labels at `0/75` negation-distinguished pairs;
+  exact streams, cost ledger, replay, mutations and scoped Lean proof retained.
+  [pcc:unverified]
+- [x] Preregister and structurally validate target-tethered cyclic cubic
+  Miller covers `C_Q: z^3=f_{3,Q}` on prime-order toy curves, including
+  explicit normalization/ramification, abelian-surface Prym trace extraction,
+  cubic-twist and coordinate-isomorphism controls, complete phase costs,
+  inversion obligations, and a Lean trace-factor proof; freeze the panel and
+  rule family before scalar-labelled measurement (Codex, started 2026-12-13,
+  branch `research/h124-cyclic-cubic-miller-prym-20261213`, PR #8086).
+  [pcc:unverified]
+- [x] Execute and retain the sole admitted H123 credential-free GitHub custody
+  dispatch from merged `main`; inspect every job and artifact, report the
+  frozen candidate and controls without replacement fitting, update the
+  private research ledger, and land the result evidence (Codex, started
+  2026-12-13, branch `research/h123-github-custody-result-20261213`, PR
+  #8084).
+  [pcc:unverified]
+- [x] Add and source-qualify a one-shot GitHub-token dispatch bridge for the already merged H123 credential-free custody workflow; allow only the first `main` bridge invocation and preserve the downstream workflow's independent first-dispatch admission (Codex, started 2026-12-13, branch `research/h123-dispatch-bridge-20261213`, PR #8085). [pcc:unverified]
+- [x] Preregister and source-qualify a credential-free GitHub-hosted custody
+  amendment for the unchanged frozen H123 payload after retained OIDC block
+  `49108544891`; preserve all scientific bytes and zero-retry semantics, run
+  no panel outcome before the amendment workflow merges, and retain two
+  producer/two verifier replays plus all frozen mutation refusals (Codex,
+  started 2026-12-13, branch
+  `research/h123-github-custody-20261213`, PR #8081). [pcc:unverified]
+- [x] Preregister H123 target-tethered Hasse/Gauss--Manin jet observables on
+  fresh public toy prime-field curves, with a coordinate-only evaluator,
+  frozen null and planted/deformation/isomorphism controls, exact phase costs,
+  independent replay and a conditional Lean obstruction theorem; do not tune
+  H122's failed cubic section or claim a decoder from association (Codex,
+  completed 2026-12-13, branch
+  `research/h123-hasse-gauss-manin-20261213`, PR #8073). [pcc:unverified]
+- [x] After H123 protocol PR #8073 merges, implement and source-qualify its
+  native structural selector as a separate step before any candidate-jet code
+  or scalar-labelled execution (Codex, completed 2026-12-13, branch
+  `research/h123-structural-panel-20261213`, PR #8074).
+  [pcc:unverified]
+- [x] Implement and source-qualify the frozen H123 producer, independent
+  verifier, mutation refusals and conditional Lean negation law against panel
+  SHA-256 `51dbd0f9...`, without scientific execution until its source PR
+  merges (Codex, started 2026-12-13, branch
+  `research/h123-source-qualification-20261213`, completed 2026-12-13, PR
+  #8077). The one-shot scientific custody run remains post-merge.
+  [pcc:unverified]
+- [ ] Execute exactly one frozen H123 Hasse-jet panel from merged source
+  `5df9f72e0e68a9ba2154d585c4ef7fa09b1e7d15`, retain and independently
+  verify every artifact, report the candidate and all frozen controls without
+  replacement fitting, and import the decision into the research ledger
+  (Codex, started 2026-12-13, branch
+  `research/h123-result-evidence-20261213`, custody-preflight PR #8078; Actions
+  run `49104926865` stopped before build or scientific execution). A new
+  result PR is being opened after the preflight repair merged as
+  `145d751999a9b58316c80c3eecd9ce36b660f311`; one scientific dispatch remains
+  fixed as Actions run `49106343013` under draft result PR #8079; that run
+  stopped before scientific execution in the unrelated generic GHS base-image
+  build; second preflight repair #8079 merged as `0f4b2b3199...`. A fresh
+  evidence PR #8080 is open and scientific run `49108544891` is fixed. That
+  run passed contracts, built the exact H123 payload and retained build
+  artifact `16674585778`, then AWS denied
+  `sts:AssumeRoleWithWebIdentity` before checkpoint, admission, publication,
+  EKS launch or producer execution. Artifact SHA-256 `1f404a50...` and all
+  16 internal hashes pass; producer/verifier/mutator self-tests pass, but
+  candidate/control observations and scientific verdict remain absent
+  (`0/0/0` producer/verifier/mutation executions). STATUS: BLOCKED pending an
+  owner-controlled readback and repair of the exact GitHub OIDC role trust;
+  run `49108544891` must not be retried automatically.
+  [pcc:unverified]
+- [ ] Preregister and test H122 cubic trace-torsor Frobenius-simplex
+  orientation on a fresh odd-prime-field panel. Select a point in each
+  degree-three trace fiber using only target coordinates, form its three-point
+  Frobenius orbit, and test a frozen base-field orientation invariant against
+  scalar classes with complete-fiber, rational-section, basis-change and
+  planted controls. Require explicit query/setup costs, independent replay,
+  semantic corruptions and a Lean trace-torsor/translation theorem; do not
+  reuse H117--H120 quadratic holonomy predictors or infer a decoder from
+  association (Codex, started 2026-12-13, branch
+  `research/h122-cubic-frobenius-simplex-20261213`, PR #8048 merged;
+  qualified custody run #49087268497 failed before scientific execution
+  because its sparse checkout omitted the shared SHA-256 source; failure
+  custody/repair PR #8069 merged; repaired qualified run #49090073943
+  completed and retained verdict `CALIBRATED_NONEXACT` with 124/248 primary
+  matches and primary pair-flip `p=4097/4097`; the protocol-completeness audit
+  found missing separate control-null calibration and incomplete verifier
+  binding, so the item remains open pending result custody and a frozen-audit
+  closure on branch
+  `research/h122-cubic-simplex-result-49090073943-20261213`, result PR pending).
+  [pcc:unverified]
+- [ ] Preregister and test H120 multi-target holonomy cocycle complexity on a
+  fresh prime-field panel.  Reduce H119's complete anti-fixed index sequence
+  modulo every prime anti-order factor; measure frozen periodic linear
+  complexity, held-out recurrence prediction and additive-cocycle Hankel rank
+  against negation-pair-preserving permutation/sign nulls.  Require an
+  explicit query/setup/recovery cost bridge, independent replay, semantic
+  corruptions and a Lean obstruction for any exact low-difference claim; do
+  not refit H119 pointwise bits or infer scalar recovery from association
+  (Codex, started 2026-12-11, branch
+  `research/h120-holonomy-cocycle-complexity-20261211`, stacked on ready PR
+  #7812, draft PR #7817). [pcc:unverified]
+- [x] Freeze and test H119 smooth anti-fixed holonomy index transfer on a
+  fresh prime-field panel. Replace H118's single coefficient character by the
+  complete discrete-log index of holonomy in a canonically generated smooth
+  anti-fixed subgroup; test the preregistered index-parity decoder and exact
+  affine transfer model against pair-preserving nulls and closed H118/H117
+  controls, charging subgroup-index recovery and retaining independent replay,
+  corruptions and an explicit formal conditional bridge (Codex, started
+  2026-12-11, branch
+  `research/h119-smooth-holonomy-index-transfer-20261211`, ready PR #7812).
+  Result: two frozen complete-index bits score `1294/2508`
+  (`p=1082/4097`) and `1250/2508` (`p=3849/4097`), the Holm family rule is
+  false, and exact affine recovery is `2/2508`; all pair/basis/spectrum,
+  replay, planted and four mutation controls pass, with three audited Lean
+  theorems (Codex, completed 2026-12-11). [pcc:unverified]
+- [x] Freeze and test H118 oriented signed relative Frobenius holonomy on a
+  fresh `p = 3 mod 4` OOS panel. Replace H117's negation-invariant
+  x-character by a coordinate-only orientation of the anti-fixed holonomy
+  coefficient, require the bit to flip under `Q -> -Q`, compare against a
+  pair-preserving sign null and x-only control, charge complete field/point
+  costs, use separate replay and corruption refusals, and formalize the
+  conditional odd-orbit sign-decoder bridge without claiming scalar recovery
+  or complexity from association (Codex, started 2026-12-11, branch
+  `research/h118-oriented-signed-holonomy-oos-20261211`, draft PR #7806
+  stacked on PR #7799).
+  Result: `CALIBRATED_NONEXACT`; 622/1,242 candidate matches, all 4,096
+  pair-preserving null statistics at least observed (`p=1`), zero pair-law or
+  alternate-basis mismatches, two byte-identical producers, two independent
+  verifier passes and three semantic mutation refusals. Result commit
+  `81e82d8a9b`.
+  [pcc:unverified]
+- [x] Freeze and test H117 non-rational relative Frobenius holonomy on explicit
+  extension-field orbits, with a pre-data coordinate-only candidate, rational
+  and non-rational controls, complete field/point operation costs, independent
+  replay, rejection mutations and a Lean obstruction or bridge theorem; keep
+  scalar decoding and complexity claims outside scope unless the frozen
+  evaluator actually establishes them (Codex, started 2026-12-11, branch
+  `research/h117-relative-holonomy-oos-20261211`, stacked PR #7799 on PR
+  #7787; completed 2026-12-11: 1,384/1,394 non-rational selections, frozen
+  x-holonomy character 697/1,394, `p=1`, two verifier passes, three mutation
+  rejections and six audited Lean theorems; signed successor remains separate).
+  [pcc:unverified]
+- [x] Freeze and test the H116 point-level kernel-valued Frobenius return-phase
+  signature on an unchanged out-of-sample cohort, with a pre-data candidate,
+  matched label-blind controls, exact point/field semantics, independent replay,
+  and an explicit coordinate-only decoder and whole-cost boundary; do not reuse
+  H115's defective distinct-line control or claim scalar recovery from a bounded
+  association (Codex, started 2026-12-11, branch
+  `research/h116-return-phase-oos-20261211`, PR #7787; completed as the
+  all-level rational-subgroup return-cohomology obstruction: 11,152/11,152
+  zero classes with unique rational preimages, 9,326/6,514 zero/nonzero
+  even-order controls, two independent verifier passes, three mutation
+  rejections and a 1,290-job Lean build). [pcc:unverified]
+- [x] Correct the PDP cross-unit report's decision paragraph (follow-up to PR #8038; **completed 2026-12-13**, PR #8053): the 2^28 rung made the residual read 1.79x, 2.50x, 2.43x, so the Decision section's 'growing slowly with the rung' is contradicted by its own Results section; one edit that landed in REPORT.typ and the PDF but silently failed to match in REPORT.md (Claude Code, started 2026-12-13, branch claude/p-plus-1-ecdlp-smoothness-od82cf)
+- [x] Prove the algebraic-transfer vanishing-morphism bound (B1 / `SUBEXP-1`, probe P1 of `research/ecdlp_subexp_ideas_20261110/README.md` §1 and §6): make Lemma A rigorous — explicit degree bound for the anomaly morphism h(X,Y) = f(X+Y) − f(X) − f(Y) on E×E, the F_p-point count for curves on E×E (projection/Bézout plus Hasse), and the exact constant c for "d < c·p" — then formalize the feasible core in crypto-lean. Closes every "transfer to a structured group" construction (theta/Heisenberg groups, Hecke spectra, Chow groups, class-group actions) at once. Desk proof work; no compute, no PCC claim (OpenCode, started 2026-12-13, branch opencode/subexp-vanishing-morphism-20261213, PR #8052 merged 2026-12-13; DONE 2026-12-13: Lemma A rigorous (sharp degree bound for the anomaly morphism, exact constant via Corollary 1.1), 6D counting engine kernel-checked in crypto-lean (11 theorems, standard axioms only, PR aburan28/crypto-lean#56), note research/subexp_vanishing_morphism_20261213/)
+- [x] Map the eight archived comparison pairs to pinned records (PR #8042, Codex, started 2026-12-13, branch lane/prime-evidence-record-map)
+- [x] Document how to replay the eight archived record pairings (PR #8050, Codex, started 2026-12-13, branch lane/prime-record-replay)
+- [x] Record the sat-pdp lane import episode and lesson (Claude Code, started 2026-12-13, completed 2026-12-13, branch claude/sat-pdp-import-episode-20261213, PR #8040; episode E-c70a7c60782c, lesson outcome O-0afd41265b75 for merged PR #8029)
+- [x] Import the prime-field SAT point-decomposition study (experiments/sat-pdp of isogeny-labs/isogeny-labs, PR #29 merged and PR #121) into research/ with its full history as Python-provenance evidence, its lane rules demoted to a note, and the native rewrite named as the next step (Claude Code, started 2026-12-13, completed 2026-12-13, branch claude/sat-pdp-prime-field-import-20261213, PR #8029; lane research/sat_pdp_prime_field_20261108, 98 history commits, tree identical to the source at e103ef9; six result files over 64 KiB left in history with a manifest because the store key here is invalid and artifact-autofix fails at startup; isogeny-labs #121 closed)
+- [x] Pinned goal, resolve the PDP cold-mechanism winner across units (**completed 2026-12-13**, PR #8038; the published 7.8e6x-142e6x cross-unit inversion falls to about 2x once every arm's membership is priced, and the winner stays reported as unresolved because the units still disagree; `research/pdp_cold_unit_resolution_20261213/`): the ladder study (PR #7923) reports the density-1 winner unresolved because the both-lazy arm's `r_seen` membership test is an O(|r_seen|) linear scan (23M-427M point comparisons per median query against full split's 3), inverting the ranking in the comparison unit while adds and group-law calls favour both-lazy; replace it with a sound membership structure, charge its construction and probes, re-measure all three units at the same cells with witness-identity, parity and A/A controls, and report whether the inversion was an implementation artifact or is intrinsic; no new mechanism and no speed claim (Claude Code, started 2026-12-13, branch claude/p-plus-1-ecdlp-smoothness-od82cf)
+- [x] T-611 Item A: BTreeMap r_seen in lazy_both_query (eliminate the 23M-427M-comparison linear-scan inversion), rev2 ladder re-run with unit-robust winner report under adds / group-law calls / point comparisons / table lookups (OpenCode, started 2026-12-12, branch research/pdp-bothlazy-rseen-btree-20261212): **closed 2026-12-13 as superseded by PR #8038** — the merged research/pdp_cold_unit_resolution_20261213/ fixes both defects (D1 the linear scan, D2 the rival arms' unpriced BTreeSet lookups) via a deterministic ChargedSet; the published inversion was ~99.999998% artifact with a ~2x residual, winner stays unresolved because the units disagree. This lane's rev2 receipt (raw-result-rev2.json, D1-only fix) measured the same mechanisms on the same seeds and is kept as history on the closed branch; no leaderboard row needed [pcc:unverified]
+- [ ] T-617 Item B: reflect the prime-field PDP SAT/SMT matched-comparison and certification findings into a research note (OpenCode, started 2026-12-12, branch research/prime-pdp-sat-smt-certification-note-20261212): research/notes/index-calculus/RESEARCH_PRIME_FIELD_PDP_SAT_SMT_CERTIFICATION.md — accounting note over the frozen workspace receipts: F1b matched enumeration-vs-SMT comparison (enum dominates wall ~10^3-10^5x at 168-4224 group ops/target; timing not a stable statistic, 37s->>300s across z3 version/process) and F1c certification chain (first externally checked certificates of prime-field PDP UNSAT: p=61 in seconds, p=1021 B=20 in ~46 min wall via CNF+cadical DRAT+drat-trim; A6 wall in the certification direction; new open boundary: certification above the wall), [pcc:unverified]
 - [x] Investigate p+1 as a source of smoothness for ECDLP over prime fields in index calculus (owner request, 2026-12-06; resumed 2026-12-13 after PR #6978 merged with only this line; **completed 2026-12-13**, PR #8030; verdict: p+1 is a representation, not a smoothness; Lemma 1 closes transfer, Lemma 2 caps density, census 352/353 cells random-like, nodal control exact): map every place p+1 enters (norm-one torus mu_{p+1} and its Dickson fibres, supersingular auxiliary curves, the quadratic twist, Cheon's d | n+1, Williams p+1 smoothness), audit the lab's record per reading of 'smoothness' (density, cheap test, transfer), state the obstruction lemmas, and run one exact native controlled census with a nodal-cubic positive control; `research/pplus1_smoothness_fp_ic_20261206/`; no speed or breakthrough claim (Claude Code, started 2026-12-06, branch claude/p-plus-1-ecdlp-smoothness-od82cf)
+- [x] Fix the two leads-assessment follow-ups the Dec-12 stack-rank recorded as open threads: (a) the stale `1/80` reach in `RESEARCH_IC_LEADS_ASSESSMENT_20261018.md` section 2 item 5 — the feasible-dimension bound at m = 4 is delta ~ 1/313 (dimension 4845), a ~63x shortfall to 1/5, not 16x, per `research/prime_s5_small_root_leads_20261028/README.md` section 0 item 1, so the correction *strengthens* the kill; (b) ledger fix T16, relabelling the five artefact-based rejections (H-TTN-001, H-EQJ-001, H-STR-002, H-GFPN-9a29be, H-ICPERF Macaulay2 column) from refuted to not measured. T16's authoritative target is the crypto-autoresearcher ledger, which is VLT1 ciphertext in this session (verified) and whose row reads "needs /coordinate; not delegated here": the ledger write is blocked, so this task fixes the labels where they propagated into this repository's own records and leaves a relabel request for the Coordinator (Claude Code, started 2026-12-13, completed 2026-12-13, branch claude/practical-shannon-4hsegr, PR #8058). Part (a) corrected in both documents that used the figure normatively; part (b) specified at `research/ledger_t16_relabel_request_20261213/README.md` with the local audit finding nothing mislabelled here, so the upstream application of T16 stays open under "Blocked / questions".
 - [x] Clippy (crypto) red on main under the 1.98 toolchain: collapsible if in src/bin/pdp_split_fb_profile.rs, manual_is_multiple_of and manual_div_ceil in examples/decomposition_envelope_closure.rs, needless mut and &mut Vec parameter in examples/semaev_bond_rank.rs; behaviour-preserving fixes (Claude Code, started 2026-12-12, successor of PR #8026), PR #8027, done 2026-12-12
 - [x] Pinned goal, measured rank profiles at larger factor bases: Macaulay rank profiles of the prime-field membership systems (unsplit [3], split [2,1] at m = 3; [2,1,1] at m = 4) at |FB| = 12 and 16 through their predicted degree of regularity with the polytope-matched null (instrument: src/cryptanalysis/ffd_fp.rs and pdp_split_fp.rs, as in research/pdp_split_fp_dreg_20261209 section 3c, which measured |FB| = 8 only): is the predicted d_reg the measured one, how does the measured d_reg scale with |FB|, and do the plans keep their order; development checks, every number [pcc:unverified] (Claude Code, started 2026-12-12, branch claude/optimistic-pascal-ah2680, research/pdp_split_fp_dreg_fb_scaling_20261212/) — done 2026-12-12, PR #8026: unsplit [3] extinction 18/26/34 = 2|FB|+2 against predicted 17/23/29; split plans have no leading-form d_reg (leading ideal positive-dimensional, Hilbert function plateaus 30/46/62 = 4|FB|−2, provisional); the one-sided rank indicator never fires; homogenised unsplit extinction 33 = Macaulay bound at |FB| = 8; [2,1,1] censored at degree 18; all numbers [pcc:unverified]
 - [x] PR #7923 owner-review fixes: per-arm success masks + cross-arm parity, strict witness checks (arity, base membership, rule chain, exact sum) on all four arms, complete accounting (group_law_calls + point_comparisons; rule_chain_ok/SplitTable::query mid-adds, r_seen scans), corrected analytic bounds (4B(B-1) not 2B^2; skipped DP comparisons unknown; group sizes ~4x per rung), replicate panel + A/A + per-target hashes + allocator snapshots (OpenCode, completed 2026-12-12, branch research/prime-pdp-cold-scaling-bigger-20261212, conductor T-551, PR #7923): research/prime_pdp_cold_scaling_bigger_20261212/ — v1 receipt preserved untouched (sha256 20116d54...) and marked unqualified for reproducible A/B claims; rev1 receipt native/runs/raw-result-rev1.json (schema v2), hard checks PASS: the +2-adds-per-witness rule-chain undercount quantified on every arm/rung; v1 ratios survive adds (5.99x/4.85x/5.20x) and glc (4.51x/3.65x/3.91x); ranking NOT robust across units — under point comparisons full wins by 7.8Mx/44Mx/142Mx (r_seen scan 23M-427M comparisons/query vs full's 3); winner reported unresolved across units; below-DP measured once (511.615x states / 1448.094x construction), unknown at skipped rungs; parity 4/4 arms on all 500 targets; determinism cross-checked against the preserved malformed first attempt (500/500 input, 2000/2000 witness hashes identical); 25/25 tests, [pcc:unverified]
@@ -124,6 +294,10 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   PR #7734's ready-head run without changing either example's experiment
   semantics (Codex, started 2026-12-11, branch
   `codex/maintained-clippy-repair-20261211`, PR #7819).
+- [x] Add atomic transfer-search provider v2 so each declared family coefficient
+  is a canonical resumable parameter with exact per-attempt accounting and
+  bounded-miss honesty (Codex, started 2026-12-11 and completed 2026-12-13, branch
+  `codex/atomic-transfer-provider-v2-20261211`, PR #7820).
 - [x] Compose finite loaded accepted-index queries into a complete checked-infinity relation collection and connect the retained coefficient/tag rows to certified prime-order recovery under explicit collection-length, `relMat` layout, inverse, kernel, projection, and Howell-success premises; prove exact collection semantics/cost and a growing-prefix source-cost envelope without claiming unconditional subexponential ECDLP (Codex, started and completed 2026-12-11, branch `codex/accepted-collection-recovery-20261211`, PR #7777; focused build 9,788 jobs, full proof gate `PASS 3111 thm 0 trusted`) [pcc:unverified]
 - [x] Preregister and source-qualify a distinct H115 GitHub-custody successor,
   preserving the frozen Frobenius--Kummer producer, 648 predicates, 15 rows,
@@ -241,6 +415,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [x] Check the mathematical scope of the 27 proof-grade prime-field heatmap entries against their cited sources (Codex, 2026-12-08, PR [#7518](https://github.com/isogeny-labs/crypto/pull/7518)).
 
+- [x] Package and verify exotic prime-field smoothness sources (`j != 0, 1728`), dual bridge obstructions, and pure-Rust `O~(r^{3/4})` `Lambda^2(B)` SLP 2-core Index Calculus in `src/cryptanalysis/exotic_fp_smoothness_pure_ic.rs` and `research/exotic_fp_smoothness_pure_ic_20261208/` (Antigravity, started 2026-12-09, completed 2026-12-10, branch agy/exotic-fp-smoothness-pure-ic-20261208, paired with workspace PR #482: pure-Rust module with admissibility gate, punctured real-elliptic UFD `O_{E,G}` Pell-Abel & cuspidal PID certificate, closed-form GJ-zeta quadratic divisor, all-integer Bareiss 4D LLL `1.942e12x` 44-bit Deuring norm collapse, and schedule-independent 8-shard `Lambda^2(B)`+SLP 2-core + Sparse Wiedemann Pure IC; `4/4` unit tests, `0` warnings; no sub-`sqrt(r)` generic ECDLP claim) [pcc:unverified]
+
 - [x] Trace the 20 in-scope measured heatmap entries to their archived populations and measurement units (Codex, 2026-12-08, PR [#7513](https://github.com/isogeny-labs/crypto/pull/7513)).
 
 - [ ] Continue the authorised P-192 original-225-column rank goal after merged PR #5265: test the common rational-theta target and weighted old-only rows under one CPU/1GiB/300s-build/600s-worker limits; preserve all completed experiments and ignore Conductor per user override (Codex, resumed 2026-12-09, branch codex/p192-theta-checkpoint-20261209, draft PR #7494; source PR #7490 merged; theta source reconstructed and strict syntax check exit0; research workers pending missing checkpoint upload capability; positive rank still open at six). [pcc:unverified]
@@ -324,7 +500,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [x] A system on the terminals alone does not split the operands; with gate variables it can: MpSplit.lean corrects section 18's reading (`inputs_not_split` for systems on the terminals; `network_splits`: a copy-gate network whose separated split has x in A and y in B) (opencode, started 2026-12-06 UTC, completed 2026-12-06 UTC, branch research/mp-split-20261206, PR #6982): audit clean (18 theorems, no sorryAx); README section 19 and a correction in section 18.
 - [ ] R15: Smith route end to end at p = 8209 … 262147 against the campaign's genus-3 H-arm, in wall time and counts (R13-B; upstream gate R14 held): Smith test before the exact order in the instance search, C arm = quartic `2lp-sfb-sge-nofb`, frozen out-of-sample prediction for the 262147 cell (claude, started 2026-12-06 UTC, branch claude/ecstatic-edison-cgo57l): research/smith_route_exponent_20261206/, src/bin/smith_transfer_cost.rs
 - [x] Networks with gate variables: MpNets.lean, the model the chain needs for networks (terminals and gates, `Projects`, `Determined`), and the identity that per separator assignment the rectangle of a split has as many points as there are input pairs with that restriction (opencode, started 2026-12-06 UTC, completed 2026-12-06 UTC, branch research/mp-nets-20261206, PR #6973): audit clean (29 theorems, no sorryAx), a one-gate toy; README section 18. Left open: the terminal rectangle bound, and a formal statement that a separated system never splits the operands across its sides.
-- [ ] Wave-7 follow-up, the E' engine check: F4 decomposition cost and relation yield of x-frames on the 2-isogenous curve E' = E/<T0> against E on the Curve25519-family miniatures (k = 16, 18, 20; t = 4 to 6, m = 2), isogeny transport of targets charged, with the frozen `curve25519_family f4sub` instrument; decides whether the L3 coverage gain (1.21-1.24x at t = 4, 1-2 % at t = 8 [pcc:unverified]) survives at engine cost (Claude Code, started 2026-12-05; PRs #6956 and #6968 were merged by the owner on 2026-12-06 before the run and write-up finished, and each merge's conflict resolution dropped this line; completion PR follows, `research/curve25519_eprime_engine_20261205`)
+- [x] Wave-7 follow-up, the E' engine check: F4 decomposition cost and relation yield of x-frames on the 2-isogenous curve E' = E/<T0> against E on the Curve25519-family miniatures (k = 16, 18, 20; t = 4 to 6, m = 2), isogeny transport of targets charged, with the frozen `curve25519_family f4sub` instrument; decides whether the L3 coverage gain (1.21-1.24x at t = 4, 1-2 % at t = 8 [pcc:unverified]) survives at engine cost (Claude Code, started 2026-12-05; PRs #6956 and #6968 were merged by the owner on 2026-12-06 before the run and write-up finished, and each merge's conflict resolution dropped this line; validation and completion on branch claude/curve25519-eprime-validation-179714675225862, `research/curve25519_eprime_engine_20261205`; DONE 2026-12-13: instrument valid, lead not confirmed at engine level (P2 and P4 failed as frozen); F4 cost per target neutral to within 5e-5, E'/E coverage above 1 in 9 of 9 cells, derived cost per relation 0.78-0.86 at t = 4; validated pass_with_errata, five low errata applied or noted; `research/curve25519_eprime_engine_20261205/` [pcc:unverified])
 - [x] R14: exponent of the best plane-quartic Diem arm `2lp-sfb-sge-nofb` on q = 4099 … 262147 with a frozen out-of-sample prediction for the 262147 cell from the four smaller primes, both arms paired, C0 against `quartic_diem_nofb_20261126`, rho as the ideal negation model (claude, started 2026-12-05 UTC, branch claude/ecstatic-edison-cgo57l; the line of PR #6963 was dropped in a conflict resolution before that PR merged, restored here): research/quartic_diem_exponent_nofb_20261205/; follow-on of R13-A (PR #6961) (completed 2026-12-06 UTC, PR #6976: amended C0 160/160, frozen prediction for 262147 held, exponent 1.080 [1.045, 1.113] against analytic rho 1.50)
 - [x] Identify a novel approach and method to finding smoothness on elliptic curve structures over prime fields (user request, 2026-12-05): literature and lab-record review (KB unavailable in this runtime, recorded), the section criterion (three branches with Lemmas A, A', B, C), closure of the global-lift desk residue R2 by rigidity (section-finding is the bounded decomposition over the base points, for every decider), a native Rust toy on rational elliptic surfaces over F_p at p = 1021, 2039, 4093, 8191 (26,641 section classes to height 8 = E_8 theta series; rigidity, Cayley-Bacharach and tangent-cone collision locus checked exactly; random and progression controls; A/A second seed), NOTE.md + figures + REPORT.pdf; no speed or breakthrough claim (Claude Code, started 2026-12-05, completed 2026-12-06, branch claude/zen-edison-9pfapm, PR #6960; done: all exact checks pass at every prime and both seeds, positive-control fibres exact on resolved pairs, per-fibre joint-collision median 0 with mean at chance; the preregistered coverage prediction held at p = 1021, 2039 and not at p = 4093, 8191, recorded as a deviation read as collision-block statistics; results record RES-smoothness-fp-section-criterion-20261205 in workspace PR #420) [pcc:unverified]
 - [x] The door-4 chain with a factor on the rectangle bound: Door4Except.lean, which carries section 16's factor 2b + 2 through the chain to M_p, so that hdisp is required only for the rectangles that are neither Good nor Exc (opencode, started 2026-12-05 UTC, completed 2026-12-05 UTC, branch research/door4-except-20261205, PR #6962): audit clean (26 theorems, no sorryAx), hypotheses instantiated on toys at the arithmetic and abstract levels; README section 17. Left open: the numbers R, R', F, F' in the model of MpModel.lean, and D2 and D4.
@@ -1733,6 +1909,21 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Blocked / questions for the owner
 
+- **Ledger fix T16 cannot be applied by an agent session** (2026-12-13, PR #8058). T16
+  ("autoresearcher ledger corrections: artefact rejections, `s4_expr` propagation, corpus
+  contradictions") has been pending since 2026-10-18 behind two gates, both checked today.
+  **Authority:** its own row in `RESEARCH_IC_LEADS_ASSESSMENT_20261018.md` reads "needs
+  `/coordinate`; not delegated here", and the crypto-autoresearcher Coordinator is the only
+  approver of a ledger change. **Readability:** `ledger.json` in
+  `isogeny-labs/crypto-autoresearcher` returns VLT1 vault ciphertext through the GitHub contents
+  API (4,855 bytes, magic `VLT1`), and no decryption key is present in an agent session, so the
+  five rows cannot even be read here. The change is fully specified as a Coordinator-ready request
+  at `research/ledger_t16_relabel_request_20261213/README.md`; applying it needs the owner or the
+  Coordinator. Two parts of T16 remain unspecified for the same reason: the `s4_expr` audit over
+  the 21 archived runs named in `KN-OPEN-5b3a08` ("no audit found"), which wants a per-run
+  outcome rather than a blanket relabel, and the corpus contradictions, which are not enumerated
+  anywhere in this repository.
+
 - pcc signed verdicts cannot land on protected `main` (2026-12-12). The `sign`
   job in `.github/workflows/pcc-gate.yml` now (PR #7870) scopes its claim set,
   installs elan, and on a `workflow_dispatch` for `claim_id=PCC-20261203-45cf81`
@@ -1912,3 +2103,4 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [ ] P3 spectral structure of the m=2 relation matrix (claude, started 2026-12-09 UTC, branch claude/p3-spectral-relation-20261209): executed the ecdlp_subexp_ideas §6 P3 probe on a self-contained toy m=2 prime-field index-calculus relation set at n~2^16 and 2^18 (factor base B~sqrt(n), pair-sum lookup, relation incidence matrix row-weight 2); singular-value profile vs a random row-weight-2 null gives top-singular separation 0.964 (2^16) and 0.947 (2^18) - real top singular value slightly below the null at both sizes, inside the null band, no separation growing with N; meets the preregistered CLOSE criterion, closing goalpost T3 as a cost-model entry (no exploitable circulant/Toeplitz structure at m=2). Results research/ecdlp_subexp_ideas_20261110/results/P3_RESULTS.md. 2^24 cell + Rust indicator port deferred. [pcc:unverified]
 - [x] Run the frozen decomposition-envelope closure protocol (arms A/B/R on exhaustive p=13,31,127 controls and growing Mersenne primes) and publish the native receipt, report, SVG and PDF (opencode, started 2026-12-11, completed 2026-12-12, branch research/decomposition-envelope-closure-20261211, PR [#7882](https://github.com/isogeny-labs/crypto/pull/7882)): 22 cells, restriction identity 22/22, deg E_B = 2|V|^{m-1} (m=2) / 4|V|^{m-1} (m=3) exactly, arm-B cost 2.1-2.4 (m=2) and 8.0 (m=3) times |V|^{2(m-1)} vs the oracle's Theta(|V| log p); negative closure for this protocol, with the 2-torsion base degeneracy found and excluded; only a low-rank contraction (KN-OPEN-007) can beat the degree law. [pcc:unverified]
 - [x] Test KB KN-OPEN-007 natively: measure the exact bond ranks (all bipartite unfoldings) of the dense recursive Semaev tensors S_3..S_5 over small prime fields at frozen targets, with random/planted-rank rank-routine controls, and decide low-rank vs full (opencode, started 2026-12-12, completed 2026-12-12, branch research/semaev-bond-rank-20261212, PR [#7895](https://github.com/isogeny-labs/crypto/pull/7895)): 528 rows, every bond full except the S_5 2|2 middle split, exact rank 15 of 81 (= 2d-1 at d=8, and 3 at d=2), stable across p=31,127,1009 and 23/24 targets; m=5 (2|3, max 289, 2d-1 predicts 31) needs a structured unfolding because the dense builder does not finish S_6 in 900 s. [pcc:unverified]
+- [x] Compute the S6 2|3 bond rank through the Sylvester determinant path (validated against the dense S4/S5 builders first), deciding KN-OPEN-007's growth law at d=16 (2d-1 predicts 31, max 289) (opencode, started 2026-12-12, completed 2026-12-12, branch research/semaev-s6-bond-rank-20261212, PR [#8024](https://github.com/isogeny-labs/crypto/pull/8024)): determinant path reproduces the dense S4/S5 with 0 mismatches and satisfies the symmetry identity 8/8 at every target; S6 2|3 rank = 45 of 289 at p=31,127,1009 (6 targets), 1|4 = 17/17; middle-bond ranks 3, 15, 45 at d=2, 8, 16 follow (d+2)(d+4)/8 exactly, i.e. rank = d^2/8 + O(d): constant-factor (~8x) compression, growth exponent 2, so the subexponential recall criterion fails. [pcc:unverified]

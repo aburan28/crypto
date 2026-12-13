@@ -1,0 +1,22 @@
+[package]
+name = "pdp-cold-unit-resolution"
+version = "0.1.0"
+edition = "2021"
+publish = false
+autobins = false
+
+[workspace]
+
+[lib]
+name = "pdp_cold_unit_resolution"
+path = "src/lib.rs"
+
+[[bin]]
+name = "pdp-cold-unit-resolution"
+path = "src/main.rs"
+
+[dependencies]
+prime-pdp-cold-scaling-bigger = { path = "../../prime_pdp_cold_scaling_bigger_20261212/native" }
+
+[profile.release]
+opt-level = 3
