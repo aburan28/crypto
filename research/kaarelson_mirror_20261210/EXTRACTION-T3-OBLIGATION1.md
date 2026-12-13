@@ -88,11 +88,15 @@ confirmed without the Python reference in the measurement path.
    of TM2 steps per gate unit; the exact constant per node type (FA/MID/IB/
    CAR/CH) is not yet pinned from the Lean statement. The extraction gives
    len(nodes); the bound comparison needs the per-node TM2 charge.
-2. **The full decomposition search.** len(nodes) is per accept; the engine
-   searches over inputs/witnesses (the M-bounded lexLeast search), adding a
-   search factor on top of the per-accept work. The 2^o(L) claim covers the
-   search too (Lean `subexponentialRate`); the extraction measures the
-   per-accept work, not the search.
+2. **The full decomposition search — DISCHARGED (accounting).** The
+   lexLeast search is the prefix walk: `lexLeast_eq_iter` runs the walk
+   `m*(L+1)+1` steps, one oracle call each; `drvBound m L T` charges the
+   whole driver (the `(m*(L+1)+2)*(2*T+31)` term is the walk length times
+   the per-call cost), so the search factor is polynomial in L and already
+   inside the iteration-33 TM2 bound. The IC-level call count (relation
+   collection, `Nd = 2*(f+s)/c` per round) is the iteration-34 call
+   structure: `tm2_call_structure.rs` measures `log2(Nd(m*)) ~ 2*sqrt(L*log
+   L) = o(L)` at the optimal growing m — also charged, also subexponential.
 3. **Lean conditional theorem.** A Lean statement linking len(nodes) x
    (TM2 charge per node) x (search factor) to the 2^o(L) bound, with the
    heuristics as explicit hypotheses — the T3 item 5 formalization.

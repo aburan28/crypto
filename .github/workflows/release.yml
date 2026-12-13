@@ -161,6 +161,8 @@ jobs:
             /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-9500a033.json
             /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-73314225.json
             /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-73314225.json
+            /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-216248ad.json
+            /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-216248ad.json
             /research/curve_transfer_infrastructure_20261118/binary-sweep-v3-request.json
             /research/curve_transfer_infrastructure_20261118/binary-sweep-v3-result.json
             /research/curve_transfer_infrastructure_20261118/binary-sweep-v3-verification.json
@@ -175,6 +177,8 @@ jobs:
             /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-9500a033.json
             /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-73314225.json
             /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-73314225.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-216248ad.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-216248ad.json
             /docs/curves/
             /docs/ecdlp-audit/
             /README.md
@@ -251,7 +255,7 @@ jobs:
             ([.checks[]] | all(. == true))
           ' "$RUNNER_TEMP/binary-transfer-source-replay.json" >/dev/null
           cmp "$RUNNER_TEMP/binary-transfer-source-replay.json" \
-            research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-73314225.json
+            research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-216248ad.json
       - name: Stage the archive tree
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
         shell: bash
@@ -296,6 +300,8 @@ jobs:
              research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-9500a033.json \
              research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-73314225.json \
              research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-73314225.json \
+             research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-216248ad.json \
+             research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-216248ad.json \
              research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-fcd3eb16.json \
              research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-fcd3eb16.json \
              research/curve_transfer_infrastructure_20261118/binary-sweep-v3-request.json \
@@ -312,6 +318,8 @@ jobs:
              research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-9500a033.json \
              research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-73314225.json \
              research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-73314225.json \
+             research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-216248ad.json \
+             research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-216248ad.json \
              "dist/$name/research/curve_transfer_infrastructure_20261118/"
           for bin in crypto ic ecbench curve_cover_check hyperelliptic-cover ecdlp-audit factor-base-sweep curve-transfer-sweep odd-transfer-catalog; do
             cp "target/${{ matrix.target }}/release/$bin$ext" "dist/$name/"
@@ -359,6 +367,8 @@ jobs:
               research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-9500a033.json \
               research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-73314225.json \
               research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-73314225.json \
+              research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-216248ad.json \
+              research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-216248ad.json \
               research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-fcd3eb16.json \
               research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-fcd3eb16.json \
               research/curve_transfer_infrastructure_20261118/binary-sweep-v3-request.json \
@@ -374,7 +384,9 @@ jobs:
               research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-9500a033.json \
               research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-9500a033.json \
               research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-73314225.json \
-              research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-73314225.json; do
+              research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-73314225.json \
+              research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-216248ad.json \
+              research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-216248ad.json; do
               test -f "$required"
             done
             "./hyperelliptic-cover$ext" --help > /dev/null
@@ -401,7 +413,7 @@ jobs:
               --registry docs/curves/registry.json \
               --cover-graph docs/curves/cover-links.yaml \
               --traits docs/curves/traits.json \
-              --expected-sha256 86b6b3b3c80f36f0a53eaf533327ac0b013b07850dc880bb24060662f14f439d \
+              --expected-sha256 6b5fa817327b254acd0844672f9c4ee7192669e23ffa6fd5dabcb38a02308de6 \
               --expected-bytes 501724 \
               --output transfer-catalog-replay.json; then
               :
@@ -423,10 +435,10 @@ jobs:
               exit "$verify_code"
             fi
             node -e 'const fs=require("fs"); for(const file of ["verified-smoke.json","arithmetic-smoke.json"]){const r=JSON.parse(fs.readFileSync(file)); if(r.status!=="ok") process.exit(1)} const c=JSON.parse(fs.readFileSync("catalog-smoke.json")); if(c.schema_version!=="curve-covers/v1") process.exit(1);'
-            node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync("transfer-catalog-replay.json")); if(r.schema_version!=="binary-subgroup-transfer-catalog-verification/v1"||r.status!=="verified_complete"||r.checks.optional_raw_hash_and_size!==true||r.checks.canonical_bytes_equal!==true||r.corpus.sha256!=="86b6b3b3c80f36f0a53eaf533327ac0b013b07850dc880bb24060662f14f439d"||r.corpus.bytes!==501724||r.summary.binary_maps!==178||r.summary.maps_with_named_subgroups!==146||r.summary.maps_without_named_subgroups!==32||r.summary.named_subgroup_records!==149||r.summary.supported_named_subgroup_records!==149||r.summary.failed_named_subgroup_records!==0) process.exit(1);'
-            cmp transfer-catalog-replay.json research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-73314225.json
-            cmp "$RUNNER_TEMP/binary-transfer-source-replay.json" research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-73314225.json
-            odd_corpus_sha256="7c066a807ec0555a96c5fca13bd6d1336bbf08f8d141415dcd55864ea1c44ce1"
+            node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync("transfer-catalog-replay.json")); if(r.schema_version!=="binary-subgroup-transfer-catalog-verification/v1"||r.status!=="verified_complete"||r.checks.optional_raw_hash_and_size!==true||r.checks.canonical_bytes_equal!==true||r.corpus.sha256!=="6b5fa817327b254acd0844672f9c4ee7192669e23ffa6fd5dabcb38a02308de6"||r.corpus.bytes!==501724||r.summary.binary_maps!==178||r.summary.maps_with_named_subgroups!==146||r.summary.maps_without_named_subgroups!==32||r.summary.named_subgroup_records!==149||r.summary.supported_named_subgroup_records!==149||r.summary.failed_named_subgroup_records!==0) process.exit(1);'
+            cmp transfer-catalog-replay.json research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-216248ad.json
+            cmp "$RUNNER_TEMP/binary-transfer-source-replay.json" research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-216248ad.json
+            odd_corpus_sha256="5f5a0fa59a9d16bb846bba41c81cc0f5a38aa2d6af3162a98944b1b60f8901f6"
             odd_corpus_bytes="26134882"
             actual_odd_sha256="$(sha256sum docs/curves/odd-subgroup-transfer-certificates.json | awk '{print $1}')"
             actual_odd_bytes="$(wc -c < docs/curves/odd-subgroup-transfer-certificates.json)"
@@ -449,13 +461,13 @@ jobs:
               exit 1
             fi
             node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync("odd-transfer-catalog-replay.json")); const sha=process.argv[1], bytes=Number(process.argv[2]); if(r.schema_version!=="odd-subgroup-transfer-catalog-verification/v1"||r.status!=="verified_named_subgroup_incomplete"||r.checks.optional_raw_hash_and_size!==true||r.checks.canonical_bytes_equal!==true||r.checks.all_named_subgroup_records_supported!==false||r.corpus.sha256!==sha||r.corpus.bytes!==bytes) process.exit(1);' "$odd_corpus_sha256" "$odd_corpus_bytes"
-            cmp odd-transfer-catalog-replay.json research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-73314225.json
+            cmp odd-transfer-catalog-replay.json research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-216248ad.json
             "./odd-transfer-catalog$ext" verify-source \
               --input docs/curves/odd-subgroup-transfer-certificates.json \
               --repo-root "$GITHUB_WORKSPACE" \
               --output odd-transfer-source-replay.json
             node -e 'const fs=require("fs"); const c=JSON.parse(fs.readFileSync("docs/curves/odd-subgroup-transfer-certificates.json")); const r=JSON.parse(fs.readFileSync("odd-transfer-source-replay.json")); if(r.schema_version!=="odd-subgroup-transfer-source-verification/v1"||r.status!=="source_manifest_bound_to_recorded_git_tree"||r.producer_commit!==c.producer.git_commit||r.source_sha256!==c.producer.source_sha256||r.source_files_checked!==33||r.proof_artifacts_checked!==1||Object.values(r.checks).some(v=>v!==true)) process.exit(1);'
-            cmp odd-transfer-source-replay.json research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-73314225.json
+            cmp odd-transfer-source-replay.json research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-216248ad.json
             "./ecdlp-audit$ext" verify-fixed-f8-order \
               --input docs/curves/fixed-f8-genus3-order-certificate.json \
               --repo-root . \

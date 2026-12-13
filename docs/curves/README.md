@@ -59,25 +59,29 @@ proved direct-prime bindings, proof-range gaps, normalized targets,
 extension-field backends, and invalid catalog data in distinct buckets; it is
 not a catalog-wide Jacobian or solver claim.
 
-The tracked odd corpus covers 22,243 maps and 940 named bindings in 17,879,292
-bytes (SHA-256
-`1ecfabcdaecc3e00d78ab2ce7eebeb94607e1c2c224f261fb5718a4f53b65268`).
-Clean producer commit `8c94831426fa35040fa7b38b1379299bf6e6d957`
+The tracked odd corpus covers 33,766 maps and 1,125 named bindings in
+26,134,882 bytes (SHA-256
+`5f5a0fa59a9d16bb846bba41c81cc0f5a38aa2d6af3162a98944b1b60f8901f6`).
+Clean producer commit `216248adc2f097ec045323a65a0e5afa5157e19b`
 binds source digest
-`a5412b92e5e027b281d79c541cc34df130e16d9c71a7034f2065c6e181d8b3ef`
-across 29 source files. Its exact partition is 675 supported, 240 proof-range
-unsupported, 0 kernel-intersection unsupported, 15 Edwards
-normalized-backend unsupported, 9 extension-backend unsupported, 1 invalid
-generator, 0 other invalid, and 0 transfer-arithmetic failures. Seven
-Montgomery bindings now use the composed
-backend but remain proof-gated because their fields or declared orders lack an
-accepted certificate; they are not live-supported. Canonical
-same-implementation replay exits `1` because the unsupported and failed rows
-are retained; source-tree replay exits `0`. Neither receipt is catalog-wide
-independent evidence, a solver, or an advantage claim. [pcc:unverified]
+`78e5dde7af39d195508a399d032e383df6cfc45b5e5349b29850f460b59dc17a`
+across 33 ordered source blobs; source replay also checks the recorded Lean
+artifact. Its exact named-record partition is 849 supported, 259 proof-gated,
+16 higher-extension-backend unsupported, one invalid generator, and zero
+transfer-arithmetic failures. The inventory includes 73 exact-basis quadratic
+maps with 11 supported named bindings. All 1,351 higher-extension maps remain
+structured unsupported rows rather than failed searches or nonexistence
+results. Canonical same-implementation replay exits `1` because unsupported
+and failed rows are retained; source-tree replay exits `0`. Neither receipt is
+catalog-wide independent evidence, a solver, or an advantage claim.
+[pcc:unverified]
 
-The earlier 17,879,352-byte `7c60fc…` corpus from producer `e0ae0fe5…`, with
-partition 675/233/22/9/1, remains immutable historical evidence.
+Producer `7331422505ee752384d5a396d8535425915119e8` is the immutable immediate
+source-custody predecessor: deleting only the top-level `producer` value makes
+its corpus canonically identical to the current one. The 17,879,292-byte
+`1ecfabc…` corpus from producer `8c948314…`, and the earlier 17,879,352-byte
+`7c60fc…` corpus from producer `e0ae0fe5…`, remain older immutable historical
+inventories rather than current replay targets. [pcc:unverified]
 
 For the exact polynomial-basis F8 genus-three fixture with `a=1`, `b=3`, the
 [machine-readable order certificate](fixed-f8-genus3-order-certificate.json)

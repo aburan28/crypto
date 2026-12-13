@@ -1,0 +1,132 @@
+{
+  "schema": "p192.cubic-bicontact-relations-result/v1",
+  "standing": "independently-replayed-local-scientific-result",
+  "signed_pcc": false,
+  "source_revision": "03029e40e27eb3deda70e441fb6f55ff2ce62ae0",
+  "census_source_revision": "5d9d2035931597f19f6c45a86a589f2c1383871e",
+  "inputs": {
+    "accepted_sha256": "2d774d5d1e6bfe68122e550daaf23f24d2630d007faaaf52cf520bbf46c74500",
+    "quartic_model_sha256": "38df7f8a2635de0d241fce94e3a9ba3060d04373cee48c8d4fd73e96229ea540",
+    "backmap_sha256": "72f2b79819fdb80adbf6bdd2536bec3f2906a84e629116009a24623fe8bef129",
+    "seed_domain": "p192-quartic-cubic-bicontact-v1"
+  },
+  "census": {
+    "complete_fibers": 225,
+    "rational_places": 304,
+    "degree2_places": 115,
+    "distinct_degree2_places": 115,
+    "factor_product_checks": 225,
+    "conjugate_map_checks": 230,
+    "trace_2Q_checks": 115,
+    "P192_subgroup_checks": 340,
+    "corruption_controls": 6,
+    "result_sha256": "b0b987c6bbb95cf349ec5a8cbee399975499b7793cf09bf7ebb1209627589808",
+    "replay_byte_identical": true,
+    "checker_sha256": "34f8a4f2bec8d0c80709bec76c885b01e63d935655e6c188b4bc67c701790aab"
+  },
+  "relations": {
+    "raw_per_arm": 4096,
+    "census_places": 115,
+    "total_columns": 19730,
+    "pooled_rows": 3904,
+    "pooled_rank": 3904,
+    "pooled_nullity": 0,
+    "result_sha256": "43f403d8f850a77cc1a95d2cf84b712efaa7a789999c1b9bf4338c6d3cf8f9bf",
+    "replay_byte_identical": true,
+    "checker_sha256": "2d9158b9547e0c7aa67e868c8f448a3ee6321cdd216d1f2fdd239c0d49070c6a",
+    "arms": [
+      {
+        "name": "cubic-bicontact",
+        "raw": 4096,
+        "admitted": 1757,
+        "yield": 0.428955078125,
+        "rejected_patterns": 2339,
+        "target_rank": 1757,
+        "target_nullity": 0,
+        "target_difference_rank": 1642,
+        "target_difference_nullity": 0,
+        "combined_rank": 2185,
+        "combined_nullity": 0,
+        "distinct_places": 4935,
+        "private_places": 4935,
+        "repeated_places": 0,
+        "core_vertices": 0,
+        "core_edges": 0,
+        "patterns": {
+          "1+1+1+1": 182,
+          "1+1+2": 1057,
+          "1+3": 1321,
+          "2+2": 518,
+          "4": 1018
+        }
+      },
+      {
+        "name": "four-place-control",
+        "raw": 4096,
+        "admitted": 1719,
+        "yield": 0.419677734375,
+        "rejected_patterns": 2377,
+        "target_rank": 1719,
+        "target_nullity": 0,
+        "target_difference_rank": 1604,
+        "target_difference_nullity": 0,
+        "combined_rank": 2147,
+        "combined_nullity": 0,
+        "distinct_places": 4818,
+        "private_places": 4818,
+        "repeated_places": 0,
+        "core_vertices": 0,
+        "core_edges": 0,
+        "patterns": {
+          "1+1+1+1": 155,
+          "1+1+2": 1070,
+          "1+3": 1341,
+          "2+2": 494,
+          "4": 1036
+        }
+      }
+    ],
+    "bicontact_admitted_gain": 38,
+    "bicontact_yield_percentage_point_gain": 0.927734375,
+    "bicontact_relative_yield_gain": 0.02210587550901688,
+    "bicontact_useful_under_frozen_rule": false
+  },
+  "transfer": {
+    "KM_zero_checks": 3476,
+    "producer_P192_relation_checks": 3476,
+    "independent_geometry_checks": 3476,
+    "independent_OpenSSL_relation_checks": 3476,
+    "rational_map_checks": 5602,
+    "quadratic_map_checks": 4151,
+    "retained_map_checks": 9978,
+    "retained_local_checks": 1,
+    "retained_infinity_checks": 1,
+    "public_BF_equals_6_checks": 4,
+    "corruption_controls": 1,
+    "off_worker_cubic_checker_byte_identical": true
+  },
+  "costs": {
+    "census_wrapper_wall_seconds": 56.01,
+    "census_scientific_wall_seconds": 31.14,
+    "relation_wrapper_wall_seconds": 3362.82,
+    "relation_scientific_wall_seconds": 3321.68,
+    "off_worker_checker_wall_seconds": 61.14,
+    "static_bundle_build_and_controls_wall_seconds": 81.38,
+    "source_qualification_wall_seconds": 125.616858624,
+    "current_scientific_wall_seconds": 3352.82,
+    "current_full_evidence_wall_seconds": 3686.966858624,
+    "retained_predecessor_wall_seconds": 2628.583335713,
+    "scientific_with_predecessor_wall_seconds": 5981.403335713,
+    "full_evidence_with_predecessor_wall_seconds": 6315.550194337,
+    "peak_relation_scientific_rss_kib": 141916,
+    "peak_current_build_rss_kib": 516916
+  },
+  "environment": {
+    "kernel": "Linux 6.18.64 x86_64",
+    "compiler": "c++ (Debian 14.2.0-19) 14.2.0",
+    "openssl": "OpenSSL 3.5.7 9 Jun 2026",
+    "scientific_threads": 1,
+    "address_space_limit_kib": 1048576
+  },
+  "conclusion": "The bicontact arm produced 38 more admitted relations than the matched control, but every new place was private and all measured nullities and 2-cores were zero; it is not useful under the frozen rule."
+}

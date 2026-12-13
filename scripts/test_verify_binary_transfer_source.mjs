@@ -28,7 +28,7 @@ const corpusPath = join(root, "docs/curves/binary-subgroup-transfer-certificates
 const oddCorpusPath = join(root, "docs/curves/odd-subgroup-transfer-certificates.json");
 const receiptPath = join(
   root,
-  "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-73314225.json",
+  "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-216248ad.json",
 );
 
 function corpus() {

@@ -171,11 +171,11 @@ jobs:
             --registry docs/curves/registry.json \
             --cover-graph docs/curves/cover-links.yaml \
             --traits docs/curves/traits.json \
-            --expected-sha256 86b6b3b3c80f36f0a53eaf533327ac0b013b07850dc880bb24060662f14f439d \
+            --expected-sha256 6b5fa817327b254acd0844672f9c4ee7192669e23ffa6fd5dabcb38a02308de6 \
             --expected-bytes 501724 \
             --output "$RUNNER_TEMP/binary-transfer-catalog-replay.json"
           cmp "$RUNNER_TEMP/binary-transfer-catalog-replay.json" \
-            research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-73314225.json
+            research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-216248ad.json
           node scripts/verify_binary_transfer_source.mjs \
             --input docs/curves/binary-subgroup-transfer-certificates.json \
             --repo-root . \
@@ -187,7 +187,7 @@ jobs:
             ([.checks[]] | all(. == true))
           ' "$RUNNER_TEMP/binary-transfer-source-replay.json" >/dev/null
           cmp "$RUNNER_TEMP/binary-transfer-source-replay.json" \
-            research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-73314225.json
+            research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-216248ad.json
           for fixture in binary-sweep-v3 direct-prime-sweep-v3; do
             cargo run --bin curve-transfer-sweep -- sweep \
               --request "research/curve_transfer_infrastructure_20261118/${fixture}-request.json" \
@@ -204,7 +204,7 @@ jobs:
           done
       - name: Optimized independent oracles and odd-transfer catalog controls
         run: |
-          odd_corpus_sha256="7c066a807ec0555a96c5fca13bd6d1336bbf08f8d141415dcd55864ea1c44ce1"
+          odd_corpus_sha256="5f5a0fa59a9d16bb846bba41c81cc0f5a38aa2d6af3162a98944b1b60f8901f6"
           odd_corpus_bytes="26134882"
           actual_odd_sha256="$(sha256sum docs/curves/odd-subgroup-transfer-certificates.json | awk '{print $1}')"
           actual_odd_bytes="$(wc -c < docs/curves/odd-subgroup-transfer-certificates.json)"
@@ -242,7 +242,7 @@ jobs:
             .corpus.bytes == $bytes
           ' "$RUNNER_TEMP/odd-subgroup-transfer-replay.json" >/dev/null
           cmp "$RUNNER_TEMP/odd-subgroup-transfer-replay.json" \
-            research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-73314225.json
+            research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-216248ad.json
           cargo run --release --bin odd-transfer-catalog -- verify-source \
             --input docs/curves/odd-subgroup-transfer-certificates.json \
             --repo-root . \
@@ -258,7 +258,7 @@ jobs:
             ([.checks[]] | all(. == true))
           ' "$RUNNER_TEMP/odd-subgroup-transfer-source-replay.json" >/dev/null
           cmp "$RUNNER_TEMP/odd-subgroup-transfer-source-replay.json" \
-            research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-73314225.json
+            research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-216248ad.json
       - name: Exhaust the larger quadratic-extension oracle on manual dispatch
         if: github.event_name == 'workflow_dispatch'
         run: |
@@ -381,6 +381,8 @@ jobs:
             /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-9500a033.json
             /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-73314225.json
             /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-73314225.json
+            /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-216248ad.json
+            /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-216248ad.json
             /research/curve_transfer_infrastructure_20261118/binary-sweep-v3-request.json
             /research/curve_transfer_infrastructure_20261118/binary-sweep-v3-result.json
             /research/curve_transfer_infrastructure_20261118/binary-sweep-v3-verification.json
@@ -398,6 +400,8 @@ jobs:
             /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-9500a033.json
             /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-73314225.json
             /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-73314225.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-216248ad.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-216248ad.json
             /research/hyperelliptic_cover_infrastructure_20261006/
             /tools/artifacts/
             /.artifacts/
@@ -456,7 +460,7 @@ jobs:
         run: |
           python -m jsonschema -i docs/curves/cover-transfer-assessments.json docs/curves/cover-transfer-assessment.schema.json
           python -m jsonschema -i docs/curves/binary-subgroup-transfer-certificates.json docs/curves/binary-subgroup-transfer-certificates.schema.json
-          python -m jsonschema -i research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-73314225.json docs/curves/binary-subgroup-transfer-source-verification.schema.json
+          python -m jsonschema -i research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-216248ad.json docs/curves/binary-subgroup-transfer-source-verification.schema.json
           python -m jsonschema -i docs/curves/odd-subgroup-transfer-certificates.json docs/curves/odd-subgroup-transfer-certificates.schema.json
       - name: Install native PDF metadata reader
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils

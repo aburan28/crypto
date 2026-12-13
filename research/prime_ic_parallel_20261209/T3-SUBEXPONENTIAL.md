@@ -42,10 +42,29 @@ exists; every number below is [pcc:unverified].
   at statement level; NOT tested at cryptographic sizes (no computable
   engine). Gap.
 - **H2 (relation yield within a factor 2 of the predicted density):**
-  TESTED at the loop's sizes: pair-sum yield measured 101 hits / 92160
-  trials ~ 0.11% at 48x32/31-bit (frozen panel) — the yield criterion must
-  be restated for the engine route's call structure; the pair-sum yield data
-  is the closest numeric anchor. Partially tested; restatement needed.
+  RESTATED for the engine route's call structure (iteration 34,
+  `research/kaarelson_mirror_20261210/tm2_call_structure.rs`): the call
+  structure is `Nd = 2*(f+s)/c` draws per round (cap_bound,
+  L116_Chernoff.lean:201; L119_WAlg.lean:7 plants while fewer than f rows
+  are collected), with f ~ X = floor(p^{1/m}) the relation-lattice target
+  (coverage side conditions: f >= X/2 >= 6m w.p. >= 1-4/X, sufficient
+  L >= m*log2(12m+1)) and 1/c_m(1) = 8*16^m*c_E the Theorem-3 coverage
+  constant (log2(1/c_m(1)) <= m*log2(m)+6m+log2(m)+6, check_cm.py). The
+  restated yield criterion: the acceptance rate at the chosen m matches c_m
+  within a factor 2 — testable only once a computable engine exists (H1
+  gap). The call count itself is measured natively: minimising
+  log2(Nd) ~ L/m + log2(1/c_m) over admissible m gives m* ~ sqrt(L/log L)
+  and log2(Nd(m*)) ~ 2*sqrt(L*log L) = o(L) (measured ratio log2(Nd)/L
+  decreasing 0.76 -> 0.013 over L = 64..262144) — the engine route's call
+  structure is subexponential, so with the per-call engine cost C_k*2^{L/k}
+  (Theorem 2(ii), LEAN, no hypotheses) the Tier-B total is 2^{o(L)}. The
+  pair-sum yield data (101 hits / 92160 trials ~ 0.11% at 48x32/31-bit)
+  stays as the closest numeric anchor for the acceptance-rate test. Fixed-m
+  reading (paper-derived, loop anchor f = X/2, s = f): log2(Nd(m=5)) - L/2
+  < 0 for L >= 256 (consistent with the paper's m >= 5 rho-beating claim;
+  the exact f instantiation and the paper's p^{2/m+o(1)} constant are
+  paper-derived, flagged). Partially tested; the acceptance-rate test needs
+  the computable engine.
 - **H3 (network growth 2^{o(L)}):** TESTED by the computable mirror
   (`research/kaarelson_mirror_20261210/`): gates held flat in L for g=16
   (184 for L >= 256) and slow growth for g=768 (100 -> 3168 over L = 64..
@@ -60,8 +79,9 @@ exists; every number below is [pcc:unverified].
 - F1: the mirror's network growth becomes exponential in L at a reachable
   scale (measured: not at L <= 16384).
 - F2: the engine-route relation yield is more than a factor 2 off the
-  predicted density at a measured size (criterion to be fixed when the
-  engine route's call structure is implemented).
+  predicted density at a measured size (criterion restated at iteration 34:
+  the acceptance rate at the chosen m vs the Theorem-3 coverage constant
+  c_m; testing needs the computable engine — H1 gap).
 - F3: the engine's M bound fails at a cryptographic size (untestable until
   a computable engine extraction exists — gap).
 
@@ -73,7 +93,12 @@ exists; every number below is [pcc:unverified].
    o(1) treatment, plus a held-out size >= 8 bits above the largest fitted,
    plus the exponential-competitor fit K·r^alpha·(ln r)^k (T3 item 4).
 3. The yield criterion for the engine route's call structure, tested at
-   every measured size (T3 item 3, H2).
+   every measured size (T3 item 3, H2). RESTATED at iteration 34: the
+   criterion is the acceptance rate at the chosen m vs the Theorem-3
+   coverage constant c_m (factor-2 band); the call count itself is measured
+   natively (tm2_call_structure.rs: log2(Nd(m*)) ~ 2*sqrt(L*log L) = o(L),
+   ratio log2(Nd)/L decreasing 0.76 -> 0.013 over L = 64..262144). The
+   acceptance-rate TEST needs the computable engine (H1 gap).
 4. Lean: the conditional complexity theorem with H1-H3 as explicit
    hypotheses (`lean-instance-gate`); partial formalization reported as
    partial (T3 item 5). Current Lean: the decomposition bound is stated

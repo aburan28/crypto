@@ -56,7 +56,7 @@ fn mp_zero() -> Mp {
 
 fn mp_constant(n: usize, c: u64, p: u64) -> Mp {
     let mut f = mp_zero();
-    if c % p != 0 {
+    if !c.is_multiple_of(p) {
         f.insert(vec![0; n], c % p);
     }
     f
@@ -649,7 +649,7 @@ pub fn build_split_system(
     x_r: u64,
     slices: &[Poly],
 ) -> Result<SplitSystemFp, String> {
-    if plan.is_empty() || plan.iter().any(|&s| s == 0) {
+    if plan.is_empty() || plan.contains(&0) {
         return Err("empty plan or zero block".into());
     }
     let m: usize = plan.iter().sum();
@@ -1157,7 +1157,7 @@ mod tests {
         let f = s4(&xs[0], &xs[1], &xs[2], &xs[3], n, c.a, c.b, p);
         let g = s4(&xs[1], &xs[0], &xs[3], &xs[2], n, c.a, c.b, p);
         assert_eq!(f, g, "S_4 must be symmetric under a block swap");
-        for (e, _) in &f {
+        for e in f.keys() {
             assert!(e.iter().all(|&d| d <= 4), "per-variable degree must be 4");
         }
     }
@@ -1176,7 +1176,7 @@ mod tests {
         let xs: Vec<Mp> = (0..n).map(|i| mp_var(n, i)).collect();
         let f = s5_last_constant(&xs[0], &xs[1], &xs[2], &xs[3], n, 7, c.a, c.b, p);
         let mut max_degree = 0;
-        for (e, _) in &f {
+        for e in f.keys() {
             for d in e {
                 max_degree = max_degree.max(*d);
             }
