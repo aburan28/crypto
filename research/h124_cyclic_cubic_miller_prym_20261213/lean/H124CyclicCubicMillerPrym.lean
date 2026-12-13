@@ -3,9 +3,11 @@ import Mathlib.Tactic
 /-!
 # H124 conditional arithmetic layer
 
-These theorems formalize coefficient extraction, twist-symmetric invariance
-and base-three recursive recovery. They do not formalize the Kummer cover,
-normalization, Prym existence, point counting or a scalar-digit identity.
+These theorems formalize coefficient extraction, twist-symmetric invariance,
+the conditional mod-three collapse forced by two rational branch fibers, and
+base-three recursive recovery. They do not formalize the Kummer cover,
+normalization, Prym existence, the geometric fiber decomposition or a
+scalar-digit identity.
 -/
 
 namespace H124CyclicCubicMillerPrym
@@ -56,6 +58,28 @@ theorem twistTrace_sum_zero
     (curveCount - c0) + (curveCount - c1) + (curveCount - c2) = 0 := by
   linear_combination -h
 
+/-- If a normalized cubic cover has two rational one-point branch fibers and
+all remaining rational fibers contribute in packets of three, its point count
+is two modulo three. The geometric fiber decomposition is an explicit premise
+of this arithmetic theorem. -/
+theorem coverCount_mod_three (unramifiedPackets : ℕ) :
+    (2 + 3 * unramifiedPackets) % 3 = 2 := by
+  omega
+
+/-- Under the same two-branch fiber decomposition, the Prym trace
+`#E-#C` has residue `#E-2` modulo three. -/
+theorem prymTrace_mod_three (curveCount unramifiedPackets : ℤ) :
+    (curveCount - (2 + 3 * unramifiedPackets)) % 3 =
+      (curveCount - 2) % 3 := by
+  omega
+
+/-- If all three twist traces have their forced common residue `a` in
+characteristic three, the frozen symmetric feature is exactly `(0,a)`.
+Consequently it carries no target information once the base curve is fixed. -/
+theorem symmetricResidues_collapse (a : ZMod 3) :
+    (a * a + a * a + a * a, a * a * a) = (0, a) := by
+  fin_cases a <;> decide
+
 end TwistSymmetry
 
 section RecursiveRecovery
@@ -92,6 +116,9 @@ end H124CyclicCubicMillerPrym
 #print axioms H124CyclicCubicMillerPrym.e2_rotate
 #print axioms H124CyclicCubicMillerPrym.e3_rotate
 #print axioms H124CyclicCubicMillerPrym.twistTrace_sum_zero
+#print axioms H124CyclicCubicMillerPrym.coverCount_mod_three
+#print axioms H124CyclicCubicMillerPrym.prymTrace_mod_three
+#print axioms H124CyclicCubicMillerPrym.symmetricResidues_collapse
 #print axioms H124CyclicCubicMillerPrym.radixThree_reconstruct
 #print axioms H124CyclicCubicMillerPrym.radixThree_digit_lt
 #print axioms H124CyclicCubicMillerPrym.radixThree_strict_descent
