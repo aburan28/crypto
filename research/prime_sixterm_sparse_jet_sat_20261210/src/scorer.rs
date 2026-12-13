@@ -59,10 +59,12 @@ fn dominates(left: &QueryStatistics, right: &QueryStatistics) -> bool {
             .any(|(left, right)| left < right)
 }
 
-fn score_values(statistics: &QueryStatistics) -> [usize; 10] {
+fn score_values(statistics: &QueryStatistics) -> [usize; 13] {
     [
         statistics.boolean_variables,
         statistics.field_variables,
+        statistics.functional_variables,
+        statistics.assertions,
         statistics.cardinality_gates,
         statistics.additions,
         statistics.constant_multiplications,
@@ -70,6 +72,7 @@ fn score_values(statistics: &QueryStatistics) -> [usize; 10] {
         statistics.zero_tests,
         statistics.mux_depth,
         statistics.arithmetic_depth,
+        statistics.estimated_peak_live_field_words,
         statistics.formula_bytes,
     ]
 }

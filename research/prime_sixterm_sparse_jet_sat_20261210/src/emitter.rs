@@ -75,6 +75,10 @@ pub struct QueryStatistics {
     pub semantic_boolean_variables: usize,
     pub boolean_variables: usize,
     pub field_variables: usize,
+    /// Selector-dependent public-coordinate expressions (mux outputs).
+    pub functional_variables: usize,
+    /// Top-level SMT assertions in the initial formula.
+    pub assertions: usize,
     pub cardinality_gates: usize,
     pub additions: usize,
     pub constant_multiplications: usize,
@@ -82,6 +86,8 @@ pub struct QueryStatistics {
     pub zero_tests: usize,
     pub mux_depth: usize,
     pub arithmetic_depth: usize,
+    /// Conservative source-IR evaluation bound, in field-sized words.
+    pub estimated_peak_live_field_words: usize,
     pub blocked_supports: usize,
     pub formula_bytes: usize,
     pub formula_sha256: String,
@@ -278,6 +284,13 @@ pub fn emit_query(
         .unwrap();
     }
     context.statistics.blocked_supports = blocked_supports.len();
+    context.statistics.assertions = context
+        .output
+        .lines()
+        .filter(|line| line.starts_with("(assert "))
+        .count();
+    context.statistics.estimated_peak_live_field_words =
+        estimated_peak_live_field_words(system, rewrite, &context.statistics);
     context.statistics.formula_bytes = context.output.len();
     context.statistics.formula_sha256 = format!("{:x}", Sha256::digest(context.output.as_bytes()));
     Ok(EmittedQuery {
@@ -430,6 +443,7 @@ fn emit_ordered(
                     rewrite.mux,
                     context.dialect,
                 );
+                context.statistics.functional_variables += 1;
                 terms.push(context.product(coefficient, &mux, false));
             }
         }
@@ -450,6 +464,32 @@ fn emit_ordered(
         SumStyle::LeftFold => ARITY,
     };
     Ok(model_names)
+}
+
+fn estimated_peak_live_field_words(
+    system: &SparseSystem,
+    rewrite: Rewrite,
+    statistics: &QueryStatistics,
+) -> usize {
+    if rewrite.arithmetic == ArithmeticStyle::Ssa {
+        return statistics.field_variables;
+    }
+    let persistent_witnesses = match rewrite.encoding {
+        Encoding::SupportMask => system.rows.len(),
+        Encoding::OrderedSelectors => ARITY,
+    };
+    let summed_terms = match rewrite.encoding {
+        Encoding::SupportMask => system.rows.len(),
+        Encoding::OrderedSelectors => ARITY,
+    };
+    let contraction_words = match rewrite.sum {
+        SumStyle::Balanced => {
+            usize::BITS as usize - summed_terms.saturating_sub(1).leading_zeros() as usize + 1
+        }
+        SumStyle::LeftFold => 2,
+    };
+    let selected_coordinate_words = usize::from(rewrite.encoding == Encoding::OrderedSelectors);
+    persistent_witnesses + contraction_words + selected_coordinate_words
 }
 
 fn emit_canonical_bv(context: &mut EmitContext, name: &str) {
