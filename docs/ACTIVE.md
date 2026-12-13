@@ -67,7 +67,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [ ] After H123 protocol PR #8073 merges, implement and source-qualify its
   native structural selector as a separate step before any candidate-jet code
   or scalar-labelled execution (Codex, started 2026-12-13, branch
-  `research/h123-structural-panel-20261213`). [pcc:unverified]
+  `research/h123-structural-panel-20261213`, draft PR #8074).
+  [pcc:unverified]
 - [ ] Preregister and test H122 cubic trace-torsor Frobenius-simplex
   orientation on a fresh odd-prime-field panel. Select a point in each
   degree-three trace fiber using only target coordinates, form its three-point
