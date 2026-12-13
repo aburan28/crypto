@@ -1542,6 +1542,139 @@ public:
                   << ' ' << blind_numerator << '\n';
     }
 
+    static void prescribed(Curve curve, const Point& G, const Point& T, int u, int r, int h,
+            std::mt19937_64& rng) {
+        const Curve reference = curve;
+        curve.f.use_tower_arithmetic();
+        const Markings markings = calibrate(reference,curve,T,u,rng);
+        const auto [radius,spread] = anchor_bounds(r);
+        const auto known = support_anchors(r,radius,spread);
+        const Point generator = curve.mul(G,h);
+        std::vector<Point> points(r);
+        Anchors anchors;
+        for (int i = 0; i < r; ++i) {
+            if (i) points[i] = curve.add(points[i-1],generator);
+            if (known.count(i)) anchors.emplace(points[i],i);
+        }
+        const PointBankClosure bank(curve,anchors,generator,points[spread],r,false);
+        int digits = 0;
+        for (int capacity = 1; capacity < r; capacity *= 3) ++digits;
+        Realization realization;
+        DigitControl control;
+        std::mt19937_64 alternatives(20261215+65536ULL*curve.f.p+curve.a4[0]);
+        std::mt19937_64 centers(20261214+65536ULL*curve.f.p+curve.a4[0]);
+        const int inverse_h = inverse(h,r);
+        U targets = 0, solved = 0, required = 0, maximum = 0, matches = 0;
+        U any = 0, one_unit = 0, both_units = 0, complete = 0, split_targets = 0;
+        Point P;
+        for (int scalar = 1; scalar < r; ++scalar) {
+            P = curve.add(P,G);
+            const int k = mod(3LL*scalar,r);
+            if (known.count(k)) continue;
+            ++targets;
+            const auto seed_for = [&](int x) {
+                Seed seed{Point{},points[mod(x,r)],points[mod(k-x,r)]};
+                std::sort(seed.begin(),seed.end());
+                return seed;
+            };
+
+            // This witness construction takes the graded scalar as input.
+            // Its final prefix equals the partner of the positive unit.
+            int value = k-1;
+            if (value > r/2) value -= r;
+            std::vector<int> reversed;
+            while (value != 0) {
+                const int digit = mod(value+1,3)-1;
+                reversed.push_back(digit);
+                value = (value-digit)/3;
+            }
+            assert(!reversed.empty() && int(reversed.size()) <= digits);
+            PointBankClosure::Rows seeds{{seed_for(1),Point{}},{seed_for(-1),Point{}}};
+            PointBankClosure::Rows steps;
+            int prefix = 0;
+            for (auto it = reversed.rbegin(); it != reversed.rend(); ++it) {
+                const int c = *it < 0 ? -1 : 1;
+                const int primary = c-*it;
+                assert(primary == 0 || primary == 1);
+                const int next = mod(3LL*prefix+*it,r);
+                if (std::next(it) != reversed.rend()) seeds.emplace(seed_for(next),Point{});
+                Seed row{points[primary],points[next],points[mod(k-c,r)]};
+                std::sort(row.begin(),row.end());
+                const auto [found,inserted] = steps.emplace(row,points[prefix]);
+                assert(inserted || found->second == points[prefix]);
+                prefix = next;
+            }
+            assert(prefix == k-1 && int(seeds.size()) <= digits+1);
+            required += seeds.size();
+            maximum = std::max(maximum,U(seeds.size()));
+
+            SignedRelations system(curve,anchors,r);
+            std::set<Point> offsets;
+            for (const auto& [seed,zero] : seeds) {
+                assert(zero.infinity);
+                offsets.insert(seed.begin(),seed.end());
+                system.add(seed);
+            }
+            const auto labels = bank.points_in(seeds,offsets);
+            for (const auto& [row,offset] : steps) {
+                assert(offsets.count(offset));
+                for (const Point& point : row) assert(labels.count(point));
+                const auto sum = curve.add(curve.add(row[0],row[1]),row[2]);
+                assert(sum == curve.add(points[k],curve.mul(offset,3)));
+                system.add_recentered(row,offset);
+            }
+            const auto answer = system.solve_by_elimination();
+            assert(answer && *answer == k && curve.mul(generator,*answer) == points[k]);
+            ++solved;
+
+            // Recover both actual pencils at this input without feeding the
+            // prescribed prefixes into either pencil or its splitting rule.
+            std::set<Seed> actual;
+            for (int sign : {2,3}) {
+                const Point X = curve.neg(curve.add(markings.points[sign],P));
+                auto split = split_seed(curve,subfield_center(curve.f,X),P,curve.neg(P),h);
+                if (!split) continue;
+                assert(curve.add((*split)[1],(*split)[2]) == points[k]);
+                std::sort(split->begin(),split->end());
+                actual.insert(*split);
+            }
+            split_targets += !actual.empty();
+            const U units = actual.count(seed_for(1))+actual.count(seed_for(-1));
+            one_unit += units != 0;
+            both_units += units == 2;
+            U overlap = 0;
+            for (const auto& seed : actual) overlap += seeds.count(seed);
+            matches += overlap;
+            any += overlap != 0;
+            complete += overlap == seeds.size();
+            if (bank.selected(scalar)) {
+                ++realization.targets;
+                bool all = true;
+                for (const auto& entry : seeds)
+                    all &= realize_seed(curve,P,T,u,h,inverse_h,entry.first,centers,realization);
+                realization.complete += all;
+                const Point target = curve.mul(P,3*h);
+                Point previous;
+                for (auto it = reversed.rbegin(); std::next(it) != reversed.rend(); ++it) {
+                    check_digit(curve,P,T,generator,target,previous,*it,u,h,inverse_h,alternatives,control);
+                    const Point unit = *it == 0 ? Point{} : (*it > 0 ? generator : curve.neg(generator));
+                    previous = curve.add(curve.mul(previous,3),unit);
+                }
+            }
+        }
+        assert(targets == r-known.size() && solved == targets);
+        std::cout << curve.f.p << ' ' << curve.a4[0] << ' ' << r << ' ' << digits
+                  << ' ' << targets << ' ' << solved << ' ' << required << ' ' << maximum
+                  << ' ' << split_targets << ' ' << matches << ' ' << any << ' ' << one_unit
+                  << ' ' << both_units << ' ' << complete
+                  << ' ' << realization.targets << ' ' << realization.required
+                  << ' ' << realization.attempts << ' ' << realization.longest
+                  << ' ' << realization.admitted << ' ' << realization.complete
+                  << ' ' << control.positions << ' ' << control.correct << ' ' << control.other
+                  << ' ' << control.all << ' ' << control.unique << ' ' << control.credit_sixths
+                  << ' ' << control.probes.attempts << '\n';
+    }
+
     static void support_orders(int r) {
         assert(r > 5);
         for (int d = 2; 1LL*d*d <= r; ++d) assert(r%d != 0);
@@ -1714,6 +1847,77 @@ public:
 
 private:
     using Seed = PointBankClosure::Triple;
+
+    struct Realization {
+        U targets = 0, required = 0, attempts = 0, admitted = 0, complete = 0;
+        int longest = 0;
+    };
+
+    static bool realize_seed(const Curve& curve, const Point& P, const Point& T,
+            int u, int h, int inverse_h, const Seed& seed, std::mt19937_64& rng,
+            Realization& result) {
+        ++result.required;
+        const Field& f = curve.f;
+        const Point S = curve.neg(P);
+        const Point R = curve.add(curve.mul(seed.front(),inverse_h),S);
+        const Line line = rational_projective(f,S == R ? tangent_at(curve,S)
+            : cross(f,coordinates(f,S),coordinates(f,R)));
+        for (int attempt = 1; attempt <= 64; ++attempt) {
+            ++result.attempts;
+            result.longest = std::max(result.longest,attempt);
+            const Line center = sample_external_on_line(curve,line,rng);
+            const auto X = invert_active_center(curve,center);
+            if (!X) continue;
+            const Point A = curve.neg(curve.add(*X,P));
+            assert(curve.fr(curve.fr(A)) == curve.add(A,T));
+            const F z = f.mul(A.x,f.inv(f.of(u)));
+            const int d = f.p*f.p+1;
+            assert(f.pow(z,d) == f.of(1));
+            const Point mark = ulmer(f,u,d,z);
+            assert(mark == A || curve.neg(mark) == A);
+            const Point forward = curve.neg(curve.add(A,P));
+            assert(subfield_center(f,forward) == center);
+            auto split = split_seed(curve,center,P,S,h);
+            assert(split);
+            std::sort(split->begin(),split->end());
+            assert(*split == seed);
+            ++result.admitted;
+            return true;
+        }
+        return false;
+    }
+
+    struct DigitControl {
+        U positions = 0, correct = 0, other = 0, all = 0, unique = 0, credit_sixths = 0;
+        Realization probes;
+    };
+
+    static void check_digit(const Curve& curve, const Point& P, const Point& T,
+            const Point& generator, const Point& target, const Point& prefix, int correct,
+            int u, int h, int inverse_h, std::mt19937_64& rng, DigitControl& control) {
+        const Point triple = curve.mul(prefix,3);
+        const std::array<Point,3> unit{curve.neg(generator),Point{},generator};
+        std::array<U,3> attempts{};
+        int admitted = 0;
+        for (int i = 0; i < 3; ++i) {
+            const Point next = curve.add(triple,unit[i]);
+            Seed seed{Point{},next,curve.add(target,curve.neg(next))};
+            std::sort(seed.begin(),seed.end());
+            const U before = control.probes.attempts;
+            const bool active = realize_seed(curve,P,T,u,h,inverse_h,seed,rng,control.probes);
+            admitted += active;
+            attempts[i] = active ? control.probes.attempts-before : 65;
+        }
+        const bool hit = attempts[correct+1] <= 64;
+        ++control.positions;
+        control.correct += hit;
+        control.other += admitted-int(hit);
+        control.all += admitted == 3;
+        control.unique += hit && admitted == 1;
+        const U best = *std::min_element(attempts.begin(),attempts.end());
+        if (hit && attempts[correct+1] == best)
+            control.credit_sixths += 6/std::count(attempts.begin(),attempts.end(),best);
+    }
 
     struct PairCounts {
         U single_union = 0, pooled = 0;
@@ -2959,6 +3163,7 @@ int main(int argc, char** argv) {
         return 0;
     }
     const bool support = argc == 2 && std::string(argv[1]) == "seed-support";
+    const bool prescribed = argc == 2 && std::string(argv[1]) == "embedding-prescribed-splits";
     const bool embedding_support = argc == 2 && std::string(argv[1]) == "embedding-seed-support";
     const bool active_center = argc == 2 && std::string(argv[1]) == "embedding-active-center";
     const bool quotient_center = argc == 2 && std::string(argv[1]) == "embedding-quotient-center";
@@ -2967,7 +3172,7 @@ int main(int argc, char** argv) {
     const bool paired = argc == 2 && std::string(argv[1]) == "embedding-paired-rank";
     const bool seed_cost = paired || active_center || quotient_center || fixed_center || fixed_quotient
         || (argc == 2 && std::string(argv[1]) == "embedding-seed-cost");
-    const bool embedding_recursive = embedding_support || rank_null || rank_witnesses || embedding_audit || embedding_closure || embedding_growth || seed_cost
+    const bool embedding_recursive = prescribed || embedding_support || rank_null || rank_witnesses || embedding_audit || embedding_closure || embedding_growth || seed_cost
         || (argc == 2 && std::string(argv[1]) == "embedding-recursive");
     const bool recursive = embedding_recursive || recentered_audit || bank_closure || bank_growth
         || (argc == 2 && std::string(argv[1]) == "recursive");
@@ -2976,7 +3181,7 @@ int main(int argc, char** argv) {
     const bool collision_profile = argc == 2 && std::string(argv[1]) == "collision-profile";
     const bool select_overlaps = collision_profile || (argc == 2 && std::string(argv[1]) == "overlap-rank");
     if (argc != 1 && !support && !select_overlaps && !shared_covers && !split_schedule && !adaptive_calibration && !forced_joins && !branch_conditioned && !recursive && !kummer_lifts) {
-        std::cerr << "usage: cofactor_pencil [overlap-rank|collision-profile|shared-covers|split-schedule|adaptive-calibration|forced-joins|branch-conditioned|recursive|embedding-recursive|embedding-rank-null|embedding-rank-witnesses|recentered-audit|embedding-recentered-audit|bank-closure|embedding-bank-closure|bank-growth|embedding-bank-growth|embedding-seed-cost|embedding-active-center|embedding-quotient-center|embedding-fixed-center|embedding-fixed-quotient|seed-support|embedding-seed-support|seed-support-orders|embedding-paired-rank|kummer-lifts]\n";
+        std::cerr << "usage: cofactor_pencil [overlap-rank|collision-profile|shared-covers|split-schedule|adaptive-calibration|forced-joins|branch-conditioned|recursive|embedding-recursive|embedding-rank-null|embedding-rank-witnesses|recentered-audit|embedding-recentered-audit|bank-closure|embedding-bank-closure|bank-growth|embedding-bank-growth|embedding-seed-cost|embedding-active-center|embedding-quotient-center|embedding-fixed-center|embedding-fixed-quotient|seed-support|embedding-seed-support|seed-support-orders|embedding-paired-rank|embedding-prescribed-splits|kummer-lifts]\n";
         return 2;
     }
     std::mt19937_64 setup_rng(20261212), marking_rng(20261208),
@@ -3005,6 +3210,10 @@ int main(int argc, char** argv) {
             assert(power == 1 && actual_degree == degree && h == 8);
             assert((arm == 0 && degree == 4) || (arm == 1 && degree >= 64));
             std::mt19937_64 paired_marking(20261208+pair);
+            if (prescribed) {
+                SeedCostReplay::prescribed(curve,G,T,u,r,h,paired_marking);
+                continue;
+            }
             if (embedding_support) {
                 SeedCostReplay::support(curve,G,T,u,r,h,&paired_marking);
                 continue;

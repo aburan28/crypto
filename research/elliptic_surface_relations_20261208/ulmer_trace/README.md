@@ -95,6 +95,8 @@ cmp "$build_dir/embedding_seed_support.out" embedding_seed_support.expected
 cmp "$build_dir/seed_support_orders.out" seed_support_orders.expected
 "$build_dir/cofactor_pencil" embedding-paired-rank < embedding_panel.tsv > "$build_dir/embedding_paired_rank.out"
 cmp "$build_dir/embedding_paired_rank.out" embedding_paired_rank.expected
+"$build_dir/cofactor_pencil" embedding-prescribed-splits < embedding_panel.tsv > "$build_dir/embedding_prescribed_splits.out"
+cmp "$build_dir/embedding_prescribed_splits.out" embedding_prescribed_splits.expected
 c++ -std=c++17 -O3 -Wall -Wextra -Werror sparse_markings.cpp -o "$build_dir/sparse_markings"
 "$build_dir/sparse_markings" < cofactor_pencil.tsv > "$build_dir/sparse_markings.out"
 cmp "$build_dir/sparse_markings.out" sparse_markings.expected
@@ -618,3 +620,29 @@ residuals per replicate and set their partners by the same target
 sum. The reference runs the same closure on these point pairs.
 The scalar support test grades individual recoveries. Neither
 the reference nor the grading is charged to the operational path.
+
+The embedding-prescribed-splits mode constructs scalar-informed
+balanced ternary certificates for every non-anchor projected log.
+It uses the original matched marks and also tests the active inverse
+on the frozen 128 inputs per fiber. Reported fields are as follows.
+
+- Fields 1–8 give prime, curve parameter, order, ceiling of log base
+  three of the order, eligible targets, recoveries, distinct required
+  seed pairs summed over targets and maximum pairs on one target.
+- Fields 9–14 give targets with a split at either original sign,
+  matching pairs, targets with any match, targets with at least one
+  unit split, both unit splits and every required split.
+- Fields 15–20 give sampled targets, required pairs, inverse attempts,
+  longest search, realized pairs and complete realized certificates.
+- Fields 21–27 give nonterminal digits, correct choices admitted,
+  alternatives admitted, positions admitting all choices, positions
+  admitting only the correct choice, six times the fewest-attempts
+  score with equal tie credit, and total control attempts.
+
+The inverse draws at most 64 external points per line. Its
+mt19937_64 seed is 20261214 + 65536*p + t in target order then
+sorted seed order. The digit control uses 20261215 + 65536*p + t,
+in target order, digit order from the most significant, then
+candidate order minus one, zero and one. It receives the correct
+previous prefix. The prescribed labels and digits are grading
+inputs. No time or scalar-discovery claim follows from these rows.

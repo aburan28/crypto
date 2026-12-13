@@ -2738,3 +2738,129 @@ multiplication cap and both already have
 single-seed rank. The controls also gain rank
 by pooling, so the extra recoveries give no
 evidence of a surface-specific improvement.
+
+### How many prescribed splits can force target rank?
+
+In the pooled bank model, the number of arbitrarily
+prescribed splits needed for constant target coverage
+has order $\log r$ for the fixed interval and one
+spread anchor. This counts seed pairs. A single
+pair may participate in many completion rows.
+
+#### Necessary number of splits
+
+Take $m$ seeds $(0,x_i,k-x_i)$ for one target.
+Keep the same primary anchors, signed bank and
+correction policy as above. Include all correct
+signed identifications of labels and known anchors.
+After substitution there are at most $m$ unknown
+residuals besides $k$. In every row the residual
+coefficient vector has Euclidean norm at most five,
+since only two bank entries and a correction with
+weight three occur. As above the target coefficient
+has magnitude at most six and the constant is
+$u+vb$ with $|u|\le2a+1$ and $|v|\le3$.
+Signed identifications satisfy the same bounds.
+
+If the residual matrix has rank $s$ and appending
+the target column raises it, choose $s$ independent
+residual columns and an invertible augmented minor
+of order $s+1$. The cofactors of the target column
+cancel every residual column modulo $r$, since
+the chosen residual columns span all of them.
+Hadamard bounds their absolute sum by
+$W=(m+1)5^m$. The resulting equation
+$Hk=U+Vb$ has $H$ nonzero modulo $r$ and
+$$
+|H|\le6W,\qquad |U|\le(2a+1)W,\qquad |V|\le3W.
+$$
+At most $O(aW^3)$ target logs can therefore be
+determined by any choice of up to $m$ seeds and
+any number of their completion rows. With
+$a=\lceil\log_2 r\rceil$, constant coverage
+requires $m=\Omega(\log r)$.
+
+#### Sufficient number with scalar-informed choices
+
+Take the centered integer representative of $k-1$
+and write its balanced ternary digits most significant
+first. There are at most $L=\lceil\log_3 r\rceil$
+digits, since $L$ digits represent every integer
+of absolute value at most $(3^L-1)/2$. The prefixes
+satisfy $p_0=0$, $p_{i+1}=3p_i+d_i$ and
+$p_n=k-1$ modulo $r$.
+
+Include the splits at $1$ and $-1$ and at every
+intermediate prefix $p_1,\ldots,p_{n-1}$. The last
+prefix is already the partner of the positive unit.
+This uses at most $L+1$ distinct splits. For each
+step take $c_i=-1$ for digit $-1$ and $c_i=1$
+otherwise. The primary anchor $a_i=c_i-d_i$ is
+zero or one. The permitted completion
+$$
+k+3p_i=a_i+p_{i+1}+(k-c_i)
+$$
+uses correction $p_i$ and the partner of a unit.
+The unit seed rows eliminate the partners, giving
+$p_{i+1}=3p_i+d_i$. Starting at zero fixes every
+prefix, and $p_n=k-1$ fixes the target. Repeated
+labels and folded signs preserve this certificate.
+
+The construction takes the scalar as input.
+The digits alone specify $k$. The sequence of
+chosen unit and primary pairs also exposes these
+digits through $d_i=c_i-a_i$. Constructing the
+certificate from graded inputs therefore measures
+the capacity of the row system. A selector given
+only point coordinates still needs to find the
+appropriate sequence.
+
+#### Surface realization and false choices
+
+On all eight matched fibers, signed elimination
+recovers all 19,954 non-anchor targets from
+134,544 prescribed splits, at most eight distinct
+splits on any one target. The two original marking
+signs supply only 124 of the requested splits.
+Neither sign pair supplies both unit splits on
+any of these inputs.
+
+On the frozen 128 inputs per fiber, take a
+projected factor $V$ from each requested pair,
+lift it to $F=[h^{-1}\bmod r]V$, and force the
+line through $-P$ and $F-P$. Use the tangent
+for coincident points. The third point is
+$2P-F$, so the projected pair after translation
+is $V,[3h]P-V$. Try up to 64 external points on
+the line with the existing active-center inverse.
+For each success recover $A=-X-P$, check the
+active Frobenius equation and verify that
+$z=x(A)/u$ has norm one and gives $A$ up to
+sign by the Ulmer formula. Finally run the
+forward pencil and compare the entire seed.
+
+This took 27,258 inverse attempts for 6,901
+requested splits. All 1,024 sampled certificates
+were realized, with at most 38 attempts per split.
+Forcing a split supplies the same projected pair
+as direct subtraction from the target.
+
+To test whether this inverse selects a digit, give
+the procedure the correct earlier prefixes and
+try all three choices at each nonterminal step.
+Form the next point by tripling the preceding point
+and adding the candidate signed unit. Its partner
+is obtained by subtraction from the public projected
+target. The final step is excluded because its
+endpoint is already specified by the positive unit.
+All 5,877 correct choices and all 11,754 alternatives
+admit active centers within the cap. Picking the
+fewest attempts with uniform tie credit scores
+$11812/(6\cdot5877)=33.50\%$. The control uses
+69,945 inverse attempts. Availability gives no
+pruning here, even with the earlier digits supplied.
+
+These are synthetic rank and incidence checks.
+They omit the cost of discovering a correct path
+and provide no end-to-end advantage over the
+generic square-root baseline.
