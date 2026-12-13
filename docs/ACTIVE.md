@@ -57,6 +57,58 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [x] Investigate genus-7 point-splitting and hyperelliptic curve index calculus leads in native Rust (Antigravity, completed 2026-12-05, branch codex/hecdlp-point-splitting-g7-20261204, PR #6929): standalone pure-Rust crate `research/hecdlp_point_splitting_g7_20261204/` (`14/14` tests, `0` clippy warnings, `295/295` coordinate-only `[d_hat]D_1==D_2` recoveries across `p in {31, 61, 151, 181, 211}` + general dense shifted curves; `G7-L2-PencilSieve` reaches `42,164,263 FPM` at `p=181` [`40.58x` below `Baseline-IC-Deg1`] and `20,847,114 FPM` at `p=211` [`25.46x` below `Baseline-IC-Deg1`, `8,106.2x` below full-`#J` `O(p^{3.5})` Rho]; `G7-L3-Tuple8-Zeta15` folds `FB_1` `15x` to `2..8` cols reaching `27,107,099 FPM` at `p=151` [`22.07x` below `Deg1`, `1.61x` below live `Rho-Neg`]; `G7-L1-Quad2LP` cuts `Deg1` `2.00x..4.27x` while avoiding `Dense-B2`'s `945..11,197`-col explosion; `G7-L4` slope-collision degree-drop cuts descent `14.76x..23.85x` with zero-fill Implicit 2-Core; A/A `0.9647`, `12/12` negatives rejected, `10/10` bitwise replays) [pcc:unverified].
 
 ## Active items
+- [x] Freeze and test H119 smooth anti-fixed holonomy index transfer on a
+  fresh prime-field panel. Replace H118's single coefficient character by the
+  complete discrete-log index of holonomy in a canonically generated smooth
+  anti-fixed subgroup; test the preregistered index-parity decoder and exact
+  affine transfer model against pair-preserving nulls and closed H118/H117
+  controls, charging subgroup-index recovery and retaining independent replay,
+  corruptions and an explicit formal conditional bridge (Codex, started
+  2026-12-11, branch
+  `research/h119-smooth-holonomy-index-transfer-20261211`, draft PR #7812).
+  Result: two frozen complete-index bits score `1294/2508`
+  (`p=1082/4097`) and `1250/2508` (`p=3849/4097`), the Holm family rule is
+  false, and exact affine recovery is `2/2508`; all pair/basis/spectrum,
+  replay, planted and four mutation controls pass, with three audited Lean
+  theorems (Codex, completed 2026-12-11). [pcc:unverified]
+- [x] Freeze and test H118 oriented signed relative Frobenius holonomy on a
+  fresh `p = 3 mod 4` OOS panel. Replace H117's negation-invariant
+  x-character by a coordinate-only orientation of the anti-fixed holonomy
+  coefficient, require the bit to flip under `Q -> -Q`, compare against a
+  pair-preserving sign null and x-only control, charge complete field/point
+  costs, use separate replay and corruption refusals, and formalize the
+  conditional odd-orbit sign-decoder bridge without claiming scalar recovery
+  or complexity from association (Codex, started 2026-12-11, branch
+  `research/h118-oriented-signed-holonomy-oos-20261211`, draft PR #7806
+  stacked on PR #7799).
+  Result: `CALIBRATED_NONEXACT`; 622/1,242 candidate matches, all 4,096
+  pair-preserving null statistics at least observed (`p=1`), zero pair-law or
+  alternate-basis mismatches, two byte-identical producers, two independent
+  verifier passes and three semantic mutation refusals. Result commit
+  `81e82d8a9b`.
+  [pcc:unverified]
+- [x] Freeze and test H117 non-rational relative Frobenius holonomy on explicit
+  extension-field orbits, with a pre-data coordinate-only candidate, rational
+  and non-rational controls, complete field/point operation costs, independent
+  replay, rejection mutations and a Lean obstruction or bridge theorem; keep
+  scalar decoding and complexity claims outside scope unless the frozen
+  evaluator actually establishes them (Codex, started 2026-12-11, branch
+  `research/h117-relative-holonomy-oos-20261211`, stacked PR #7799 on PR
+  #7787; completed 2026-12-11: 1,384/1,394 non-rational selections, frozen
+  x-holonomy character 697/1,394, `p=1`, two verifier passes, three mutation
+  rejections and six audited Lean theorems; signed successor remains separate).
+  [pcc:unverified]
+- [x] Freeze and test the H116 point-level kernel-valued Frobenius return-phase
+  signature on an unchanged out-of-sample cohort, with a pre-data candidate,
+  matched label-blind controls, exact point/field semantics, independent replay,
+  and an explicit coordinate-only decoder and whole-cost boundary; do not reuse
+  H115's defective distinct-line control or claim scalar recovery from a bounded
+  association (Codex, started 2026-12-11, branch
+  `research/h116-return-phase-oos-20261211`, PR #7787; completed as the
+  all-level rational-subgroup return-cohomology obstruction: 11,152/11,152
+  zero classes with unique rational preimages, 9,326/6,514 zero/nonzero
+  even-order controls, two independent verifier passes, three mutation
+  rejections and a 1,290-job Lean build). [pcc:unverified]
 - [x] Correct the PDP cross-unit report's decision paragraph (follow-up to PR #8038; **completed 2026-12-13**, PR #8053): the 2^28 rung made the residual read 1.79x, 2.50x, 2.43x, so the Decision section's 'growing slowly with the rung' is contradicted by its own Results section; one edit that landed in REPORT.typ and the PDF but silently failed to match in REPORT.md (Claude Code, started 2026-12-13, branch claude/p-plus-1-ecdlp-smoothness-od82cf)
 - [x] Map the eight archived comparison pairs to pinned records (PR #8042, Codex, started 2026-12-13, branch lane/prime-evidence-record-map)
 - [x] Document how to replay the eight archived record pairings (PR #8050, Codex, started 2026-12-13, branch lane/prime-record-replay)
