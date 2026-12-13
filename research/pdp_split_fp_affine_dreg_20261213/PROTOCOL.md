@@ -96,3 +96,27 @@ therefore run at the small factor-base sizes first, and a cell whose next
 degree would exceed a quarter of the budget is censored rather than started.
 Enumeration cost is `|FB|^m · p` link evaluations in the worst case
 (`|FB| = 6`, m = 4, p = 1009: about 4 · 10⁶ with pruning).
+
+## 6. Amendment A1 (2026-12-13, after the |FB| = 4 probe, before the measured cells)
+
+The `|FB| = 4` probe (`probe_fb4.jsonl`, retained) refutes two statements of
+§2–§3 as written:
+
+- **The degree-bounded affine profile is not monotone.** It rises with the
+  column count while `D` is below the largest generator degree — the span then
+  holds no multiple of that generator at all — and only falls to the limit
+  afterwards. For the unsplit `[3]` plan at `|FB| = 4` the profile is
+  `1, 4, 10, 20, 32, 44, 54, 60, 63, 64, 64, 64`, sitting at `64 = |FB|^3`,
+  the quotient of the membership-only ideal, for three degrees before the
+  degree-12 link enters at `D = 12`. The instrument's documentation is
+  corrected in the same commit.
+- **The stop rule of §3 is unsafe.** A run of `--runs` equal values fires on
+  exactly that pre-entry plateau. The measured cells are therefore run with
+  the early stop disabled (`--runs 99`), to the Macaulay bound or the budget,
+  and a cell is **certified** only where the profile's value equals the
+  independently enumerated solution count. Everything else is reported as
+  censored, with its last completed degree and the value there.
+
+No decision rule is weakened: certification by the enumerated count was
+already §3's requirement, and this amendment removes a stop that could end a
+profile before the ideal's own generators had entered.

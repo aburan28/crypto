@@ -345,13 +345,19 @@ pub fn monomials_up_to_degree(n: usize, d: u32) -> Vec<Vec<u32>> {
 /// leading forms vanish on the line where every summand unknown is zero with
 /// the auxiliaries free (`research/pdp_split_fp_dreg_fb_scaling_20261212`).
 ///
-/// For a zero-dimensional system the sequence is non-decreasing in `d` and
-/// bounded by `dim_k k[x]/I`, the number of solutions over the algebraic
-/// closure with multiplicity; the degree from which it is constant is the
-/// affine index of regularity of the degree-bounded (Macaulay / XL) solver.
-/// A run of equal values is not a proof of stabilisation on its own — the
-/// value must be checked against an independently counted solution set, as
-/// `(x, y^4)` shows the dense routine reading its limit one degree early.
+/// The limit is `dim_k k[x]/I`, the number of solutions over the algebraic
+/// closure with multiplicity, but the approach is **not monotone**: while `d`
+/// is below the largest generator degree the span holds no multiple of the
+/// high-degree generators at all, so the value first rises with the column
+/// count and only then falls to the limit as enough multiples accumulate.
+/// The degree from which it is constant *at the limit* is the affine index of
+/// regularity of the degree-bounded (Macaulay / XL) solver.
+///
+/// A run of equal values therefore certifies nothing by itself: measured at
+/// `|FB| = 4` the unsplit `[3]` membership system sits at `64 = |FB|^3` for
+/// three degrees before its degree-12 link enters the span at all, and
+/// `(x, y^4)` reads 4 one degree before the quotient is spanned. Check the
+/// value against an independently counted solution set instead.
 ///
 /// Toy sizes only: `C(d + n, n)` columns are eliminated densely over `F_p`.
 pub fn affine_hilbert_at_degree(gens: &[Poly], n: usize, d: u32, p: u64) -> usize {
