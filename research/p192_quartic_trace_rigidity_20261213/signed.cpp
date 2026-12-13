@@ -157,12 +157,22 @@ int main() try {
     certify("old",old,used);
     std::map<int,int> signs{target_label};
     Rows one;
+    int identity_anchors=0;
     for (const auto& arm:first.at("arms").arr) for (const auto& v:arm.at("candidates").arr) {
         Row row;
         axpy(row,ref,-2);
         add(row,target,target_label.second);
         for (const auto& j:v.at("anchors").arr) {
+            const auto& im=accepted.at("images").arr.at(j.integer());
+            if (im.at("point").at("infinity").scalar=="true") {
+                require(j.integer()==0 && im.at("projected_index").integer()==-1 &&
+                        im.at("sign").integer()==0,"invalid identity anchor");
+                ++identity_anchors;
+                continue;
+            }
             auto [i,s]=image(j.integer());
+            require(im.at("projected_index").integer()==i && im.at("sign").integer()==s,
+                    "anchor label");
             add(row,i,s);
         }
         for (const auto& q:v.at("residuals").arr) {
@@ -174,7 +184,8 @@ int main() try {
         require(row==decode(v.at("row")) && points.zero(row),"first signed lift");
         one.push_back(row);
     }
-    require(one.size()==1024,"first count");
+    require(one.size()==1024 && identity_anchors==1,"first count or identity anchor");
+    std::cout<<"identity anchors "<<identity_anchors<<'\n';
     certify("first",one,used);
 
     // Allocate the line trace labels in the archived enumeration before
