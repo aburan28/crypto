@@ -181,7 +181,13 @@ F1b prices as the oracle are the ones the repo's cold lane measures in
 group-addition units (#7899 crossover map, #7910 scaling, #7923 rev1 —
 merged, with the winner reported unresolved across accounting units:
 adds/group-law calls say both-lazy, point comparisons say full by 7.8Mx–142Mx;
-rev2 in flight, PR #8034).  The two lanes agree on the structure: the
+resolved 2026-12-13 by PR #8038 — the inversion was ~99.999998% artifact of
+two defects, D1 (the both-lazy arm's linear-scan membership) and D2 (the
+rival arms' unpriced BTreeSet lookups); with membership charged identically
+for every arm the residual is ~2x and the winner stays reported unresolved
+because the units still disagree.  This lane's rev2 receipt — the D1-only
+fix, PR #8034, closed as superseded — measured the same mechanisms on the
+same seeds and is kept as history).  The two lanes agree on the structure: the
 charged oracle is enumeration; the solver family's edge is certification and
 constraint handling, not asymptotics.
 
