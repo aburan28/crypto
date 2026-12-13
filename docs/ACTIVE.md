@@ -58,7 +58,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Determine exact target support for arbitrary one-seed Ulmer completion (Cloud, started 2026-12-13, branch lane/elliptic-surface-seed-support) — PR #8061
+- [x] Determine exact target support for arbitrary one-seed Ulmer completion (Cloud, started 2026-12-13, branch lane/elliptic-surface-seed-support) — PR #8061
 
 - [x] Test the 2-isogeny pencil center and fixed tower on matched synthetic fibers (Cloud, started 2026-12-10, branch lane/elliptic-surface-quotient-center) — PR #7740
 

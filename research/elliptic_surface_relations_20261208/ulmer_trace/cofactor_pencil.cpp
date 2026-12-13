@@ -1356,6 +1356,110 @@ private:
     Counters previous_;
 };
 
+// Formal seed (0, x, k-x). Each equation is recorded as an affine
+// function of k and x that vanishes exactly when the row is available.
+class SeedSupport {
+    struct Form {
+        int target, residual;
+        std::int64_t constant;
+
+        Form operator+(Form other) const {
+            return {target+other.target,residual+other.residual,constant+other.constant};
+        }
+        Form operator-(Form other) const {
+            return {target-other.target,residual-other.residual,constant-other.constant};
+        }
+    };
+
+public:
+    SeedSupport(int r, const std::set<int>& known, int spread) : r_(r) {
+        const Form zero{}, x{0,1,0}, y{1,-1,0}, k{1,0,0};
+        std::vector<Form> bank{x,zero-x,y,zero-y};
+        for (int scalar : known) {
+            const Form anchor{0,0,scalar};
+            bank.push_back(anchor);
+            add(x - anchor);
+            add(y - anchor);
+        }
+        add(x - y);
+        add(x + y);
+        for (const Form offset : {zero,x,y}) {
+            const Form corrected = k + offset + offset + offset;
+            for (int a : {0,1,spread})
+                for (const auto& first : bank)
+                    for (const auto& last : bank)
+                        add(corrected - Form{0,0,a} - first - last);
+        }
+
+        for (auto left = slopes_.begin(); left != slopes_.end(); ++left) {
+            const auto& [m, intercepts] = *left;
+            for (auto right = std::next(left); right != slopes_.end(); ++right) {
+                const int scale = inverse(mod(m-right->first,r_),r_);
+                for (int c : intercepts)
+                    for (int d : right->second) {
+                        const int target = mod(1LL*(d-c)*scale,r_);
+                        if (independent_.count(target) || known.count(target)) continue;
+                        intersections_[target].insert(mod(1LL*m*target+c,r_));
+                    }
+            }
+        }
+        for (int scalar : known) independent_.erase(scalar);
+
+        // A row independent of the split uses three anchors or a
+        // negated seed pair with a primary anchor.
+        std::set<int> direct;
+        for (int a : {0,1,spread}) {
+            direct.insert(mod(1LL*a*inverse(2,r_),r_));
+            for (int b : known)
+                for (int c : known) direct.insert(mod(1LL*a+b+c,r_));
+        }
+        for (int scalar : known) direct.erase(scalar);
+        assert(independent_ == direct);
+    }
+
+    bool accepts(int k, int x) const {
+        if (independent_.count(k)) return true;
+        const auto it = intersections_.find(k);
+        return it != intersections_.end() && it->second.count(x);
+    }
+
+    bool independent(int k) const { return independent_.count(k); }
+
+    std::size_t splits(int k) const {
+        if (independent(k)) return r_;
+        const auto it = intersections_.find(k);
+        return it == intersections_.end() ? 0 : it->second.size();
+    }
+
+    void report() const {
+        U pairs = 0, largest = 0;
+        for (const auto& [target,values] : intersections_) {
+            pairs += values.size();
+            largest = std::max(largest,U(values.size()));
+            for (int x : values) assert(values.count(mod(target-x,r_)));
+        }
+        std::cout << ' ' << independent_.size() << ' ' << intersections_.size()
+                  << ' ' << pairs << ' ' << largest;
+    }
+
+private:
+    void add(Form condition) {
+        const int constant = mod(condition.constant,r_);
+        if (condition.residual == 0) {
+            if (condition.target != 0)
+                independent_.insert(mod(-1LL*constant*inverse(mod(condition.target,r_),r_),r_));
+            return;
+        }
+        const int scale = inverse(mod(-condition.residual,r_),r_);
+        const int slope = mod(1LL*scale*condition.target,r_);
+        slopes_[slope].insert(mod(1LL*scale*constant,r_));
+    }
+
+    int r_;
+    std::map<int,std::set<int>> slopes_, intersections_;
+    std::set<int> independent_;
+};
+
 enum class SeedCenter { quartic, subfield, quotient, fixed_subfield, fixed_quotient };
 
 class SeedCostReplay {
@@ -1377,6 +1481,77 @@ class SeedCostReplay {
     };
 
 public:
+    static void support(Curve curve, const Point& G, const Point& T, int u, int r, int h,
+            std::mt19937_64* rng) {
+        const Curve reference = curve;
+        curve.f.use_tower_arithmetic();
+        const auto [radius,spread] = anchor_bounds(r);
+        const std::set<int> known = support_anchors(r,radius,spread);
+        const SeedSupport prediction(r,known,spread);
+        const Point generator = curve.mul(G,h);
+        std::vector<Point> points(r);
+        std::map<Point,int> index;
+        Anchors anchors;
+        for (int k = 0; k < r; ++k) {
+            if (k) points[k] = curve.add(points[k-1],generator);
+            assert(index.emplace(points[k],k).second);
+            if (known.count(k)) anchors.emplace(points[k],k);
+        }
+        const PointBankClosure bank(curve,anchors,generator,points[spread],r,false);
+        std::cout << curve.f.p << ' ' << curve.a4[0] << ' ' << r << ' ' << r-known.size();
+        prediction.report();
+
+        U checked = 0, solved = 0, independent = 0, blind_numerator = 0;
+        const auto check = [&](int k, PointBankClosure::Triple seed) {
+            const int x = index.at(seed[1]);
+            assert(seed[0].infinity && curve.add(seed[1],seed[2]) == points[k]);
+            std::sort(seed.begin(),seed.end());
+            const PointBankClosure::Rows row{{seed,Point{}}};
+            const std::set<Point> offsets(seed.begin(),seed.end());
+            SignedRelations first(curve,anchors,r);
+            first.add(seed);
+            const auto closed = bank.close(row,bank.points_in(row,offsets),offsets,
+                points[k],k,first.solve_by_elimination().has_value(),nullptr,true);
+            assert(closed.answer.has_value() == prediction.accepts(k,x));
+            assert(!closed.answer || *closed.answer == k);
+            ++checked;
+            solved += closed.answer.has_value();
+            independent += prediction.independent(k);
+            blind_numerator += prediction.splits(k);
+        };
+        if (rng) {
+            const Markings markings = calibrate(reference,curve,T,u,*rng);
+            for (int scalar = 1; scalar < r; ++scalar) {
+                if (!bank.selected(scalar)) continue;
+                const int k = mod(3LL*scalar,r);
+                const Point P = curve.mul(G,scalar);
+                const Point X = curve.neg(curve.add(markings.points[1],P));
+                const Line center = subfield_center(curve.f,X);
+                const auto seed = split_seed(curve,center,P,curve.neg(P),h);
+                if (seed) check(k,*seed);
+            }
+        } else {
+            for (int k = 1; k < r; ++k) {
+                if (known.count(k)) continue;
+                for (int x = 0; x < r; ++x)
+                    check(k,{Point{},points[x],points[mod(k-x,r)]});
+            }
+            assert(checked == (r-known.size())*r && solved*r == blind_numerator);
+        }
+        std::cout << ' ' << checked << ' ' << solved << ' ' << independent
+                  << ' ' << blind_numerator << '\n';
+    }
+
+    static void support_orders(int r) {
+        assert(r > 5);
+        for (int d = 2; 1LL*d*d <= r; ++d) assert(r%d != 0);
+        const auto [radius,spread] = anchor_bounds(r);
+        const auto known = support_anchors(r,radius,spread);
+        std::cout << r << ' ' << radius << ' ' << spread << ' ' << r-known.size();
+        SeedSupport(r,known,spread).report();
+        std::cout << '\n';
+    }
+
     static void replay(const Curve& reference, const Point& G, const Point& T,
             int u, int r, int h, std::mt19937_64& rng, SeedCenter center_method) {
         Curve curve = reference;
@@ -1404,9 +1579,7 @@ public:
         Field generic = curve.f;
         generic.fast = false;
         verify_field(generic,curve.f);
-        int radius = 0, spread = 1;
-        while ((1LL << radius) < r) ++radius;
-        while (1LL*spread*spread < r) ++spread;
+        const auto [radius,spread] = anchor_bounds(r);
         Anchors anchors{{Point{},0}};
         Point projected_G, projected_spread;
         {
@@ -1534,6 +1707,19 @@ public:
     }
 
 private:
+    static std::pair<int,int> anchor_bounds(int r) {
+        int radius = 0, spread = 1;
+        while ((1LL << radius) < r) ++radius;
+        while (1LL*spread*spread < r) ++spread;
+        return {radius,spread};
+    }
+
+    static std::set<int> support_anchors(int r, int radius, int spread) {
+        std::set<int> known{spread,r-spread};
+        for (int i = -radius; i <= radius; ++i) known.insert(mod(i,r));
+        return known;
+    }
+
     static void observe(Totals& sum, const Trial& trial, const FieldCost& cost,
             const FieldCost& baseline, const FieldCost& field_setup) {
         sum.seeded += trial.seeded;
@@ -1696,6 +1882,17 @@ private:
             {intercept[1],slope[1],ordinate[1]});
     }
 
+    static std::optional<PointBankClosure::Triple> split_seed(const Curve& curve,
+            const Line& center, const Point& P, const Point& S, int h) {
+        const Projective coords{curve.f.of(center[0]),curve.f.of(center[1]),curve.f.of(center[2])};
+        const auto line = rational_projective(curve.f,cross(curve.f,coords,coordinates(curve.f,S)));
+        Work work;
+        const auto residual = other_intersections(curve,line,S,work);
+        if (!residual) return std::nullopt;
+        return PointBankClosure::Triple{Point{},curve.mul(curve.add(P,(*residual)[0]),h),
+            curve.mul(curve.add(P,(*residual)[1]),h)};
+    }
+
     static Trial search(const Curve& curve, const Point& T, const Point& A, const Point& P,
             int expected, int h, const PointBankClosure& bank, SeedCenter center_method,
             const std::optional<Curve>& quotient, const Point& negative_image) {
@@ -1717,13 +1914,9 @@ private:
                 center = pencil_center(curve.f,X,curve.add(X,T));
             }
         }
-        const Projective coords{curve.f.of(center[0]),curve.f.of(center[1]),curve.f.of(center[2])};
-        const auto line = rational_projective(curve.f,cross(curve.f,coords,coordinates(curve.f,S)));
-        Work work;
-        const auto residual = other_intersections(curve,line,S,work);
-        if (!residual) return {false,std::nullopt,count.cost()};
-        PointBankClosure::Triple seed{Point{},curve.mul(curve.add(P,(*residual)[0]),h),
-            curve.mul(curve.add(P,(*residual)[1]),h)};
+        const auto split = split_seed(curve,center,P,S,h);
+        if (!split) return {false,std::nullopt,count.cost()};
+        auto seed = *split;
         const Point projected = curve.add(seed[1],seed[2]);
         {
             const PauseFieldCount check;
@@ -2635,13 +2828,20 @@ int main(int argc, char** argv) {
     const bool bank_closure = embedding_closure || (argc == 2 && std::string(argv[1]) == "bank-closure");
     const bool embedding_growth = argc == 2 && std::string(argv[1]) == "embedding-bank-growth";
     const bool bank_growth = embedding_growth || (argc == 2 && std::string(argv[1]) == "bank-growth");
+    if (argc == 2 && std::string(argv[1]) == "seed-support-orders") {
+        int order;
+        while (std::cin >> order) SeedCostReplay::support_orders(order);
+        return 0;
+    }
+    const bool support = argc == 2 && std::string(argv[1]) == "seed-support";
+    const bool embedding_support = argc == 2 && std::string(argv[1]) == "embedding-seed-support";
     const bool active_center = argc == 2 && std::string(argv[1]) == "embedding-active-center";
     const bool quotient_center = argc == 2 && std::string(argv[1]) == "embedding-quotient-center";
     const bool fixed_center = argc == 2 && std::string(argv[1]) == "embedding-fixed-center";
     const bool fixed_quotient = argc == 2 && std::string(argv[1]) == "embedding-fixed-quotient";
     const bool seed_cost = active_center || quotient_center || fixed_center || fixed_quotient
         || (argc == 2 && std::string(argv[1]) == "embedding-seed-cost");
-    const bool embedding_recursive = rank_null || rank_witnesses || embedding_audit || embedding_closure || embedding_growth || seed_cost
+    const bool embedding_recursive = embedding_support || rank_null || rank_witnesses || embedding_audit || embedding_closure || embedding_growth || seed_cost
         || (argc == 2 && std::string(argv[1]) == "embedding-recursive");
     const bool recursive = embedding_recursive || recentered_audit || bank_closure || bank_growth
         || (argc == 2 && std::string(argv[1]) == "recursive");
@@ -2649,8 +2849,8 @@ int main(int argc, char** argv) {
     const bool shared_covers = argc == 2 && std::string(argv[1]) == "shared-covers";
     const bool collision_profile = argc == 2 && std::string(argv[1]) == "collision-profile";
     const bool select_overlaps = collision_profile || (argc == 2 && std::string(argv[1]) == "overlap-rank");
-    if (argc != 1 && !select_overlaps && !shared_covers && !split_schedule && !adaptive_calibration && !forced_joins && !branch_conditioned && !recursive && !kummer_lifts) {
-        std::cerr << "usage: cofactor_pencil [overlap-rank|collision-profile|shared-covers|split-schedule|adaptive-calibration|forced-joins|branch-conditioned|recursive|embedding-recursive|embedding-rank-null|embedding-rank-witnesses|recentered-audit|embedding-recentered-audit|bank-closure|embedding-bank-closure|bank-growth|embedding-bank-growth|embedding-seed-cost|embedding-active-center|embedding-quotient-center|embedding-fixed-center|embedding-fixed-quotient|kummer-lifts]\n";
+    if (argc != 1 && !support && !select_overlaps && !shared_covers && !split_schedule && !adaptive_calibration && !forced_joins && !branch_conditioned && !recursive && !kummer_lifts) {
+        std::cerr << "usage: cofactor_pencil [overlap-rank|collision-profile|shared-covers|split-schedule|adaptive-calibration|forced-joins|branch-conditioned|recursive|embedding-recursive|embedding-rank-null|embedding-rank-witnesses|recentered-audit|embedding-recentered-audit|bank-closure|embedding-bank-closure|bank-growth|embedding-bank-growth|embedding-seed-cost|embedding-active-center|embedding-quotient-center|embedding-fixed-center|embedding-fixed-quotient|seed-support|embedding-seed-support|seed-support-orders|kummer-lifts]\n";
         return 2;
     }
     std::mt19937_64 setup_rng(20261212), marking_rng(20261208),
@@ -2664,6 +2864,10 @@ int main(int argc, char** argv) {
         const int h = n/r, d = p*p+1;
         assert(n % r == 0 && std::gcd(h,r) == 1 && (embedding_recursive || d % r == 0) && t == u*u%p);
         assert(curve.on(G) && curve.mul(G,r) == O);
+        if (support) {
+            if (r <= 113) SeedCostReplay::support(curve,G,T,u,r,h,nullptr);
+            continue;
+        }
         if (embedding_recursive) {
             int degree, pair, arm;
             if (!(std::cin >> degree >> pair >> arm)) return 2;
@@ -2675,6 +2879,10 @@ int main(int argc, char** argv) {
             assert(power == 1 && actual_degree == degree && h == 8);
             assert((arm == 0 && degree == 4) || (arm == 1 && degree >= 64));
             std::mt19937_64 paired_marking(20261208+pair);
+            if (embedding_support) {
+                SeedCostReplay::support(curve,G,T,u,r,h,&paired_marking);
+                continue;
+            }
             if (seed_cost) {
                 SeedCenter center_method = SeedCenter::quartic;
                 if (active_center) center_method = SeedCenter::subfield;

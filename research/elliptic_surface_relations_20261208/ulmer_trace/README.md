@@ -87,6 +87,12 @@ cmp "$build_dir/embedding_quotient_center.out" embedding_quotient_center.expecte
 cmp "$build_dir/embedding_fixed_center.out" embedding_fixed_center.expected
 "$build_dir/cofactor_pencil" embedding-fixed-quotient < embedding_panel.tsv > "$build_dir/embedding_fixed_quotient.out"
 cmp "$build_dir/embedding_fixed_quotient.out" embedding_fixed_quotient.expected
+"$build_dir/cofactor_pencil" seed-support < cofactor_pencil.tsv > "$build_dir/seed_support.out"
+cmp "$build_dir/seed_support.out" seed_support.expected
+"$build_dir/cofactor_pencil" embedding-seed-support < embedding_panel.tsv > "$build_dir/embedding_seed_support.out"
+cmp "$build_dir/embedding_seed_support.out" embedding_seed_support.expected
+"$build_dir/cofactor_pencil" seed-support-orders < seed_support_orders.tsv > "$build_dir/seed_support_orders.out"
+cmp "$build_dir/seed_support_orders.out" seed_support_orders.expected
 c++ -std=c++17 -O3 -Wall -Wextra -Werror sparse_markings.cpp -o "$build_dir/sparse_markings"
 "$build_dir/sparse_markings" < cofactor_pencil.tsv > "$build_dir/sparse_markings.out"
 cmp "$build_dir/sparse_markings.out" sparse_markings.expected
@@ -563,3 +569,30 @@ arms two and three by the sign agreement in field six, since
 the square root routine can exchange orientations. Basis constants
 need no nonresidue search in the fixed modes. Field 16 includes
 the Frobenius power, and field 18 is zero.
+
+The seed-support mode exhausts the fixtures with subgroup order
+at most 113 in cofactor_pencil.tsv. For every non-anchor target k
+and every possible x, it compares the predicted rank for the seed
+(0,x,k-x) with point-bank completion and signed elimination.
+The embedding-seed-support mode checks the actual split seeds of
+the frozen exact-sign matched panel. A subgroup table supplies the
+residual logs for grading only. Both use the internal projected
+target k, which is three times the pencil input scalar.
+
+The first four fields are prime, curve parameter, order and number
+of non-anchor targets. The next four give targets with a row
+independent of x, additional targets admitted by intersections,
+the number of successful ordered splits on those additional targets,
+and the largest such count on one target. The last four give cases
+checked, recoveries, cases with a split-independent row, and the
+sum of successful ordered split counts over the checked targets.
+Divide the last field by the subgroup order to get the expected
+recovery count for independent uniform first residuals conditional
+on these targets. An intersection may cover all splits at small
+orders even if no single row is split-independent.
+
+The seed-support-orders mode evaluates the same symbolic conditions
+on the primes in seed_support_orders.tsv. It reports order, interval
+radius, spread and non-anchor target count, followed by the same
+four support fields. These are scalar controls for the bank rule.
+Only the two curve modes run point arithmetic.

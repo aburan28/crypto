@@ -2570,3 +2570,120 @@ known-anchor pair $\pm9/2$ above. These bounded
 operation counts exclude scalar elimination,
 membership lookups and runtime. They give no
 new target-bearing rank or family-wide advantage.
+
+### Exact target support of one split seed
+
+A single seed gives two signed residual logs $x,y$
+with $x+y=k$ in the prime-order projected group.
+Here $k$ is the internal log, three times the input
+scalar under the direct convention. Write
+$a=\lceil\log_2 r\rceil$, $b=\lceil\sqrt r\rceil$,
+$K=[-a,a]\cup\{\pm b\}$ and $A=\{0,1,b\}$.
+We exclude $k\in K$ and assume $r>5$ prime.
+
+Allow any choice of $x$ and set $y=k-x$. For the
+one-seed rule, the entire signed bank is
+$K\cup\{\pm x,\pm y\}$, the allowed corrections are
+$0,x,y$, and an available completion has the form
+$$
+k+3o=d+s+t,\qquad d\in A,
+$$
+with $s,t$ in the bank. Substitution converts each
+choice into a line in the $(k,x)$ plane, a tautology
+or an impossibility. Include also the lines $x=c$,
+$y=c$ for $c\in K$, and $x=\pm y$. These are precisely
+the signed column identifications, including the
+zero residual through the known anchor zero.
+
+At a particular seed, keep every line through its
+point. Substituting the identifications is equivalent
+to folding signs and merging labels in the point
+solver. The seed equation has already eliminated $y$.
+A valid row is found by choosing its correction,
+primary and first residual, then looking up the
+complement. Sorting or dropping repeated rows leaves
+its linear constraint in the span. Conversely every
+completion used by the solver is among the choices
+above. Thus this two-variable system describes
+exactly the target rank of full one-seed completion.
+
+A line fixing $k$ alone succeeds for every split.
+The set of such non-anchor targets is
+$$
+D=((A+K+K)\cup(A/2))\setminus K.
+$$
+Indeed a nonzero formal correction has residual
+coefficient of magnitude three, too large for two
+bank terms to cancel. At correction zero, two known
+terms give the first set, and the negated pair
+$-x,-y$ gives the second. Opposite copies of one
+label give a primary anchor, and $x+y$ cancels the
+target. The remaining identifications give no extra
+target outside $K$. This characterizes a single
+split-independent constraint. Several lines can
+cover all splits at small orders as well.
+
+Outside $D$, write each remaining line as
+$x=mk+c$. Coincident lines leave $k$ free. Two lines
+through the seed with distinct slopes fix both
+coordinates. The replay enumerates the distinct
+intersections, retaining the ordered first residual.
+This also gives the exact number $N_k$ of working
+splits for a fixed target, with $N_k=r$ on $D$.
+
+#### Coverage with an arbitrary marking selector
+
+Each condition before division has integer form
+$B k+C x=u+vb$ with
+$$
+|B|\le6,\quad |C|\le5,\quad |u|\le2a+1,\quad |v|\le3.
+$$
+There are $O(a)$ distinct lines and $O(a^2)$
+intersection pairs outside $D$. Eliminating $x$
+between any two gives
+$$
+Hk=U+Vb,\qquad 0<|H|\le60,\quad
+|U|\le20a+10,\quad |V|\le30,
+$$
+where $H$ is nonzero modulo $r$. The same bounds
+cover $D$. Thus only $O(\log r)$ distinct targets
+can ever succeed, even if a selector can prescribe
+any split for free. Multiplication by three is
+bijective, so the same count applies to direct input.
+The possible target values can also be enumerated
+from the anchors before any pencil is evaluated.
+
+This bound permits arbitrarily many retries with
+one seed at a time. Pooling different seeds in a
+common linear system changes the bank and falls
+outside the calculation.
+
+#### Bounded checks and scale controls
+
+The prediction agrees with point-bank elimination
+on all 27,272 ordered pairs across ten small fibers,
+including coincident and anchored residuals. The
+matched exact-sign sample has 521 split seeds.
+All 44 recoveries are predicted. Of these, 23 lie
+in $D$ and 21 use a particular split. Giving each
+of those 521 targets a uniform first residual gives
+expected count $\sum N_k/r=42.3985$ across the
+fibers, with 19.3985 outside $D$. This conditional
+reference fixes the observed target list and makes
+no assumption about the surface splitting rate.
+
+| Prime order | Eligible targets | In $D$ | Additional reachable targets | Ordered pairs outside $D$ |
+| ---: | ---: | ---: | ---: | ---: |
+| 2,393 | 2,366 | 127 | 2,239 | 233,439 |
+| 8,191 | 8,162 | 138 | 7,893 | 302,202 |
+| 65,537 | 65,500 | 178 | 25,565 | 528,517 |
+| 1,000,003 | 999,960 | 208 | 35,297 | 730,594 |
+| 16,777,213 | 16,777,162 | 248 | 43,857 | 1,024,520 |
+| 1,000,000,007 | 999,999,944 | 308 | 54,727 | 1,559,056 |
+
+All five distinct matched orders admit some
+abstract split for every eligible target. The
+last row admits 55,035 targets, about 0.0055%
+of those eligible. The larger orders test the
+scalar rule alone. Realizing a given split by an
+active pencil imposes additional constraints.
