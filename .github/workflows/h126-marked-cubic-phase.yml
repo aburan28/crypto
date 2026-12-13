@@ -1,0 +1,233 @@
+name: H126 marked cubic phase
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - .github/workflows/h126-marked-cubic-phase.yml
+      - taskq/deploy/eks-karpenter/h126-marked-cubic-phase/**
+      - research/h126_chiral_cubic_twist_20261213/**
+      - research/h125_integral_prym_frobenius_20261213/evidence/features.tsv
+  workflow_dispatch:
+    inputs:
+      source_revision:
+        description: Exact published 40-hex source revision; blank uses the workflow revision
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      SOURCE_REVISION: ${{ github.event.pull_request.head.sha || inputs.source_revision || github.sha }}
+    steps:
+      - name: Validate exact source identity
+        run: '[[ "$SOURCE_REVISION" =~ ^[a-f0-9]{40}$ ]]'
+      - name: Check out trusted build tooling
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ env.SOURCE_REVISION }}
+          path: control
+          persist-credentials: false
+          sparse-checkout: taskq/deploy/eks-karpenter/h126-marked-cubic-phase
+      - name: Check out exact scientific source closure
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ env.SOURCE_REVISION }}
+          path: source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/h126-marked-cubic-phase.yml
+            /taskq/deploy/eks-karpenter/h126-marked-cubic-phase/
+            /research/h126_chiral_cubic_twist_20261213/
+            /research/h125_integral_prym_frobenius_20261213/evidence/features.tsv
+      - name: Install pinned static Rust toolchain
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends musl-tools jq file
+          rustup toolchain install 1.100.0 --profile minimal --target x86_64-unknown-linux-musl
+      - name: Check shell contracts
+        run: |
+          set -euo pipefail
+          mode=control/taskq/deploy/eks-karpenter/h126-marked-cubic-phase
+          bash -n "$mode/build-bundle" "$mode/run" "$mode/verify-artifacts" "$mode/publish-image"
+      - name: Build exact static producer, verifier and mutator
+        run: control/taskq/deploy/eks-karpenter/h126-marked-cubic-phase/build-bundle source "$SOURCE_REVISION" "$RUNNER_TEMP/h126-phase-build"
+      - name: Retain exact build closure
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: h126-phase-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h126-phase-build
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+  experiment:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ${{ vars.ISOLAB_ACTIONS_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      SOURCE_REVISION: ${{ inputs.source_revision || github.sha }}
+      AWS_REGION: ${{ vars.ISOLAB_AWS_REGION }}
+      ISOLAB_BUCKET: ${{ vars.ISOLAB_RESULTS_BUCKET }}
+      ISOLAB_IMAGE_REPOSITORY: ${{ vars.ISOLAB_IMAGE_REPOSITORY }}
+      ISOLAB_CLIENT_OUTPUT: ${{ github.workspace }}/h126-phase-launch-output
+    steps:
+      - name: Check out trusted launch tooling
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: control
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            taskq/deploy/eks-karpenter
+      - name: Check out exact checkpoint source closure
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ env.SOURCE_REVISION }}
+          path: checkpoint-source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/h126-marked-cubic-phase.yml
+            /taskq/deploy/eks-karpenter/h126-marked-cubic-phase/
+            /research/h126_chiral_cubic_twist_20261213/
+            /research/h125_integral_prym_frobenius_20261213/evidence/features.tsv
+      - name: Download exact tested build
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: h126-phase-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h126-phase-build
+      - name: Require source tooling to match reviewed main tooling
+        run: |
+          set -euo pipefail
+          mode=taskq/deploy/eks-karpenter/h126-marked-cubic-phase
+          for name in build-bundle run verify-artifacts Dockerfile publish-image RESUME.md; do
+            cmp "control/$mode/$name" "checkpoint-source/$mode/$name"
+          done
+      - name: Record exact GitHub OIDC subject
+        env:
+          EXPECTED_OIDC_SUB: repo:isogeny-labs@347052081/crypto@1221029056:ref:refs/heads/main
+        run: |
+          set -euo pipefail
+          receipts="$RUNNER_TEMP/h126-phase-receipts"
+          mkdir -p "$receipts"
+          response=$(curl --fail --silent --show-error -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com")
+          token=$(jq -er .value <<<"$response")
+          payload=${token#*.}; payload=${payload%%.*}; payload=${payload//-/+}; payload=${payload//_/\/}
+          case $((${#payload} % 4)) in 0) ;; 2) payload="${payload}==" ;; 3) payload="${payload}=" ;; *) exit 1 ;; esac
+          printf '%s' "$payload" | base64 --decode | jq -e '{iss,aud,sub,repository,repository_id,repository_owner,repository_owner_id,ref,sha,event_name,workflow_ref,job_workflow_ref,runner_environment}' > "$receipts/oidc-claims.json"
+          jq -e --arg subject "$EXPECTED_OIDC_SUB" '.iss=="https://token.actions.githubusercontent.com" and .aud=="sts.amazonaws.com" and .sub==$subject and .repository=="isogeny-labs/crypto" and .ref=="refs/heads/main"' "$receipts/oidc-claims.json" >/dev/null
+      - name: Obtain temporary AWS credentials
+        uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5
+        with:
+          role-to-assume: ${{ vars.ISOLAB_TRIGGER_ROLE_ARN }}
+          role-session-name: h126-phase-${{ github.run_id }}
+          role-duration-seconds: 5400
+          aws-region: ${{ env.AWS_REGION }}
+          mask-aws-account-id: true
+      - name: Checkpoint exact published source
+        working-directory: checkpoint-source
+        env:
+          CHECKPOINT_AWS_PROFILE: github-oidc-ambient
+          CHECKPOINT_AWS_REGION: ${{ env.AWS_REGION }}
+          CHECKPOINT_BUCKET: ${{ env.ISOLAB_BUCKET }}
+          CHECKPOINT_PREFIX: checkpoints
+          CHECKPOINT_SESSION: github-actions-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_REVISION"
+          receipts="$RUNNER_TEMP/h126-phase-receipts"
+          build="$RUNNER_TEMP/h126-phase-build"
+          sha256sum -c "$build/source.sha256" > "$receipts/source-readback.txt"
+          paths=(); while IFS= read -r line; do paths+=(--path "${line:66}"); done < "$build/source.sha256"
+          python3 ../control/taskq/deploy/eks-karpenter/check-experiment-git --repository "$GITHUB_REPOSITORY" "${paths[@]}" > "$receipts/publication.json"
+          git update-ref refs/remotes/origin/checkpoint-source "$SOURCE_REVISION"
+          install -d -m755 .resume
+          install -m644 ../control/taskq/deploy/eks-karpenter/h126-marked-cubic-phase/RESUME.md .resume/RESUME.md
+          ../control/scripts/checkpoint.sh gate
+          install -m644 .resume/.last-push "$receipts/checkpoint.txt"
+      - name: Require live budget and pool headroom
+        run: |
+          set -euo pipefail
+          receipts="$RUNNER_TEMP/h126-phase-receipts"
+          control/taskq/deploy/eks-karpenter/read-budget-telemetry.sh "$receipts/budget"
+          for budget in isolab-daily-cost-100 spot-experiments-daily-25 isolab-monthly-account-cost; do
+            jq -e '.BudgetLimit.Unit=="USD" and ((.BudgetLimit.Amount|tonumber)-(.CalculatedSpend.ActualSpend.Amount|tonumber)>=1)' "$receipts/budget/$budget.json" >/dev/null
+          done
+          aws eks update-kubeconfig --name isolab --region us-east-2 --alias isolab
+          control/scripts/isolab_pool_check.sh --cpu 2 --memory 4Gi --pool cpu-spot --save "$receipts/pool.json" --json > "$receipts/pool-verdict.json"
+          jq -e '.fits==true' "$receipts/pool-verdict.json" >/dev/null
+          jq -n --arg checked "$(date -u +%FT%TZ)" '{schema:"h126.marked-cubic-phase-admission/v1",checked_at:$checked,attempt_cap_usd:0.25,budget_headroom_floor_usd:1,requested_cpu:2,memory:"4Gi",seconds:900,retries:0,admitted:true}' > "$receipts/admission.json"
+      - name: Publish exact digest-pinned image
+        run: control/taskq/deploy/eks-karpenter/h126-marked-cubic-phase/publish-image "$RUNNER_TEMP/h126-phase-build" "$SOURCE_REVISION" "$RUNNER_TEMP/h126-phase-receipts/image.json"
+      - name: Launch one fixed zero-retry command
+        run: |
+          set -euo pipefail
+          receipts="$RUNNER_TEMP/h126-phase-receipts"
+          image=$(jq -er .image_uri "$receipts/image.json")
+          build=$(jq -er .build_info_sha256 "$receipts/image.json")
+          protocol=$(jq -er .protocol_sha256 "$receipts/image.json")
+          jq -n --arg name "gh-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-h126-phase" --arg image "$image" --arg revision "$SOURCE_REVISION" --arg build "$build" --arg protocol "$protocol" '{schema:"isolab.eks.command-request/v1",job:{job_name:$name,image:$image,command:["/opt/isolab/h126-marked-cubic-phase/run",$revision,$build],cpu:2,memory:"4Gi",seconds:900,isolation_profile:"standard",instance_type:"c8a.2xlarge",retries:0,wait_seconds:1200},provenance:{harness:"github-actions",source_revision:$revision,study:"h126_normalized_marked_cubic_phase_20261213",protocol_sha256:$protocol,note:"Complete 150-target derivation audit with two scale controls, independent verifier, replay, five mutations and USD 0.25 cap."}}' > "$receipts/request.json"
+          control/taskq/deploy/eks-karpenter/remote/launch-remote-command "$receipts/request.json" || true
+          mkdir -p "$receipts/launch"
+          [[ ! -d "$ISOLAB_CLIENT_OUTPUT" ]] || cp -R "$ISOLAB_CLIENT_OUTPUT/." "$receipts/launch/"
+      - name: Poll active Job without resubmission
+        if: always()
+        run: |
+          set -euo pipefail
+          receipts="$RUNNER_TEMP/h126-phase-receipts"
+          initial="$receipts/launch/result.json"
+          [[ -f "$initial" ]] || exit 0
+          cp "$initial" "$receipts/final-result.json"
+          state=$(jq -r .state "$initial")
+          [[ "$state" == active || "$state" == submitted ]] || exit 0
+          job=$(jq -er .job_name "$initial")
+          for attempt in $(seq 1 20); do
+            request="$receipts/status-request-$attempt.json"
+            output="$receipts/status-$attempt"
+            jq -n --arg job "$job" '{schema:"isolab.eks.command-status/v1",job_name:$job,log_tail_lines:400}' > "$request"
+            ISOLAB_CLIENT_OUTPUT="$output" control/taskq/deploy/eks-karpenter/remote/launch-remote-command "$request"
+            cp "$output/result.json" "$receipts/final-result.json"
+            state=$(jq -r .state "$output/result.json")
+            [[ "$state" == succeeded || "$state" == failed ]] && exit 0
+            sleep 120
+          done
+          exit 1
+      - name: Collect and independently verify payload
+        if: always()
+        run: |
+          set -euo pipefail
+          receipts="$RUNNER_TEMP/h126-phase-receipts"
+          final="$receipts/final-result.json"
+          [[ -f "$final" ]] || final="$receipts/launch/result.json"
+          [[ -f "$final" ]] || exit 0
+          job=$(jq -er .job_name "$final")
+          pod=$(jq -er '.pods[0].uid' "$final")
+          artifacts="$RUNNER_TEMP/h126-phase-artifacts"
+          verification="$RUNNER_TEMP/h126-phase-verification"
+          mkdir -p "$artifacts"
+          aws s3 cp "s3://$ISOLAB_BUCKET/runs/$job/$pod/" "$artifacts/" --recursive --only-show-errors
+          jq -e '.state=="succeeded" and ([.pods[]|select(.exit_code==0)]|length)==1' "$final" >/dev/null
+          control/taskq/deploy/eks-karpenter/h126-marked-cubic-phase/verify-artifacts "$RUNNER_TEMP/h126-phase-build" "$artifacts" "$SOURCE_REVISION" "$verification"
+      - name: Retain checkpoint, admission, payload and verification
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: h126-phase-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/h126-phase-receipts
+            ${{ runner.temp }}/h126-phase-artifacts
+            ${{ runner.temp }}/h126-phase-verification
+          if-no-files-found: warn
+          retention-days: 30
+          compression-level: 0

@@ -1,0 +1,122 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.8in]{geometry}
+\usepackage{amsmath,booktabs,graphicx,hyperref,xcolor}
+\hypersetup{colorlinks=true,urlcolor=blue!55!black}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\newcommand{\pcctag}{\texttt{[pcc:unverified]}}
+\begin{document}
+\begin{center}
+{\LARGE H126 normalized marked-fiber cubic phase}\par
+\vspace{3pt}
+{\small Derivation protocol and EKS source qualification · 13 December 2026}
+\end{center}
+
+\section*{Derived boundary}
+H125 measured target variation in the exact symmetric functions of three cubic
+twist traces but no negation chirality.  H126 first considered the alternating
+Vandermonde
+\[
+ \Delta_Q=(\tau_0-\tau_1)(\tau_1-\tau_2)(\tau_2-\tau_0).
+\]
+Multiplication by a cubic residue class translates the cyclic group of three
+twists, so coordinate scaling induces only an even cycle.  On the complete
+H125 derivation curve the ordered trace triples of all 75 $Q,-Q$ pairs are
+identical.  H126 retains that route as an obstruction rather than fitting a
+replacement to labelled rows. \pcctag
+
+\section*{Frozen marked observable}
+For the H124 Miller function
+\[
+ f_{3,Q}=\frac{\ell_{Q,Q}\ell_{2Q,Q}}{v_{2Q}v_{3Q}},\qquad
+ \operatorname{div}(f_{3,Q})=3[Q]-[3Q]-2[O],
+\]
+let $a_Q$ be its leading coefficient relative to the local parameter
+$t=x-x(Q)$.  At the eight fixed public markers $R_j=[j]G$, freeze
+\[
+ \phi_j(Q)=\operatorname{ind}_3\!\left(f_{3,Q}(R_j)/a_Q\right).
+\]
+Branch and pole fibers are explicit symbols; cancelled finite values use exact
+derivative limits.  The evaluator receives curve data and coordinates of $Q$,
+never a scalar label.
+
+Under $(x,y)\mapsto(u^2x,u^3y)$, the frozen convention gives $f'=u^2f$.
+Because $t'=u^2t$, one has $a'_Q=u^{-4}a_Q$, hence
+\[
+ \frac{f'}{a'_Q}=u^6\frac{f}{a_Q}.
+\]
+The multiplier is a cube, so the normalized cubic phase is unchanged.  The
+native source checks both raw scaling laws before accepting phase equality.
+\pcctag
+
+\begin{center}
+\includegraphics[width=0.96\textwidth]{figure.png}
+\end{center}
+
+\section*{Preregistered derivation screen}
+The corpus is every nonidentity point of
+$E/\mathbf F_{157}:y^2=x^3+x+4$, of prime order 151.  It is an already
+committed derivation set, not fresh validation.  Before any outcome evaluation,
+the protocol freezes the following:
+
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+Component & Frozen value \\
+\midrule
+targets & all 150, coordinate order \\
+markers & $[j]G$, $1\leq j\leq8$ \\
+isomorphism controls & $u=2,3$ \\
+ablation & unnormalized cubic classes \\
+admission & two vectors and one regular negation distinction \\
+reliability & independent recomputation, replay, five mutations \\
+randomness & none; bitwise replay \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The collision-stripped negation statistic compares a marker only when it is
+regular for both points.  Complete evenness, constant vectors, a scaling
+failure or a verifier failure closes this exact eight-marker candidate without
+changing its marker set or threshold.  No label stream, digit rule, recursion,
+matched-rho comparison or PCC claim is in scope. \pcctag
+
+\section*{Source and execution custody}
+Two separately coded Rust programs independently implement the curve group,
+Miller evaluation, local coefficient, cubic classes, trace audit, scale laws
+and semantic operation counts.  A third native program creates controlled
+phase, special-symbol, coordinate, cost and trace corruptions.  All compile
+with Rust 1.100.0, optimization and warnings denied; their pre-panel self-tests
+pass.
+
+The reviewed GitHub workflow builds static musl binaries from an exact
+published revision.  Its main-only path checks the publication receipt, S3
+resume checkpoint, live budgets and Spot-pool headroom before publishing a
+digest-pinned image.  The single allowed job requests two vCPUs and 4 GiB,
+has a 900-second deadline, zero retries and a USD 0.25 attempt ceiling.  It
+runs the producer, independent verifier, byte-identical replay and mutations,
+then reruns the verifier off-worker.  This document records source
+qualification, not a panel outcome; the scientific job has not run here.
+
+\section*{Prior-work boundary}
+H116 tested quadratic characters of fixed-anchor doubling Miller functions at
+a moving target.  H124/H125 introduced a moving target-tethered cubic Miller
+cover and symmetric twist traces.  Pairing and elliptic-net evaluations are
+adjacent prior art.  Exact arXiv searches for ``Miller function'' with
+``cubic'' or ``normalization'' returned no records; this bounded search gap is
+not an absence or publication-novelty claim. \pcctag
+
+\section*{Sources}
+\small
+\begin{enumerate}
+\item V. Miller, \emph{Short Programs for Functions on Curves} (1986),
+\url{https://crypto.stanford.edu/miller/miller.pdf}.
+\item K. Stange, \emph{Elliptic nets and elliptic curves}, Algebra \& Number
+Theory 5 (2011), \url{https://doi.org/10.2140/ant.2011.5.197}.
+\item K. Eisentr\"ager, K. Lauter and P. Montgomery, \emph{The Weil Pairing,
+and Its Efficient Calculation}, Journal of Cryptology 21 (2008),
+\url{https://doi.org/10.1007/s00145-004-0315-8}.
+\item Repository protocols H116 Miller-doubling Kummer parity, H124 cyclic
+cubic Miller Prym and H125 integral Prym Frobenius.
+\end{enumerate}
+\end{document}
