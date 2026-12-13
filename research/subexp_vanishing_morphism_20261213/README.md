@@ -12,8 +12,9 @@ for its zero locus, and the constant in the hypothesis), and records the
 feasible Lean formalization with its gap to the sharp statement.
 
 **Classification.** Desk proof work. No algorithm, no measurement, no compute.
-Every step is tagged `[proved]` (proved here), `[derived]` (checkable from
-this text), `[literature]` (a named source) or `[proposed]`. Numbers quoted
+Every step is tagged `[derived]` (checkable from this text; the desk
+proofs of this note are part of it), `[literature]` (a named source) or
+`[proposed]`. Numbers quoted
 from the repository carry `[pcc:unverified]`.
 
 **Sources checked (KB).** research-kb revision
@@ -40,7 +41,7 @@ conductor T-663.
 
 ## 1. Setup and conventions
 
-`[proved]` throughout, unless tagged otherwise.
+`[derived]` throughout, unless tagged otherwise.
 
 Let `p > 3` be prime and `E/F_p` an elliptic curve in Weierstrass form
 `y² = x³ + ax + b` with the point at infinity `O`. (The short Weierstrass
@@ -87,7 +88,7 @@ bound, and §7 relates the two.
 
 ## 2. Two structural observations
 
-**Observation 1 (affine targets are vacuous).** `[proved]`
+**Observation 1 (affine targets are vacuous).** `[derived]`
 `E` is complete (proper over `F_p`), so every regular function on `E` is a
 constant: `H⁰(E, O_E) = F_p` `[literature: standard for proper varieties;
 also Mathlib-style argument via the maximum principle on a complete curve]`.
@@ -113,7 +114,7 @@ general case through the anomaly constant.
 
 ## 3. The anomaly and its degree
 
-**Lemma 1 (the anomaly vanishes on `E(F_p) × E(F_p)`).** `[proved]`
+**Lemma 1 (the anomaly vanishes on `E(F_p) × E(F_p)`).** `[derived]`
 Let `f: E → G` be a morphism with `f(O) = 0`, and suppose
 `f(X+Y) = f(X) + f(Y)` for all `X, Y ∈ E(F_p)`. Fix `Y₀ ∈ E(F_p)\{O}`
 (nonempty since `N > 1`) and define the **anomaly morphism**
@@ -133,7 +134,7 @@ arguments and covers every pair in `E(F_p)`.]`
 `(a,b,c) ↦ a − b − c` of `G³ → G`), and `H(O) = f(Y₀) − f(O) − f(Y₀) = 0_G`
 `[derived]`.
 
-**Lemma 2 (the degree of the anomaly).** `[proved]`
+**Lemma 2 (the degree of the anomaly).** `[derived]`
 With `H`, `L`, `deg(f) = d` as in §1: `deg(H*L) = 2d`.
 
 *Proof.* Write `H = μ ∘ Φ` with `μ(a,b,c) = a − b − c` and
@@ -170,7 +171,7 @@ the pullback of a line bundle under a constant map is trivial. ∎
 
 ## 4. The counting lemma and Theorem 1
 
-**Lemma 3 (zero count, sharp constant).** `[proved]`
+**Lemma 3 (zero count, sharp constant).** `[derived]`
 Let `G` be an abelian variety with principal polarization `L` (normalized
 symmetric, per §1), and `H: E → G` a morphism with `H ≢ 0`. Then
 
@@ -217,7 +218,7 @@ For `g = 1` (G an elliptic curve) case (b) is vacuous: `Θ' = {0_G}`, so
 equality would require the fibre `H⁻¹(0_G)` to hold exactly the rational
 points as simple zeros of a section of degree exactly `deg(H*L)`.
 
-**Theorem 1 (sharp rigidity).** `[proved]`
+**Theorem 1 (sharp rigidity).** `[derived]`
 Let `p > 3`, `E/F_p` an elliptic curve with `N = #E(F_p)` prime, `G/F_p` an
 abelian variety with principal polarization `L`, and `f: E → G` a morphism of
 `F_p`-varieties with `f(O) = 0`. Suppose
@@ -267,12 +268,12 @@ over `F_p`, and they agree at every `F̄_p`-point; morphisms of varieties over
 `F_p` that agree on all `F̄_p`-points are equal `[derived: the locus where
 two morphisms agree is closed and contains a dense set]`. ∎
 
-**Corollary 1.1 (the 2026-11-10 constant, recovered).** `[proved]`
+**Corollary 1.1 (the 2026-11-10 constant, recovered).** `[derived]`
 For `p ≥ 12`, `deg(f*L) < p/4` implies the hypothesis of Theorem 1. Indeed
 Hasse's bound `N ≥ p + 1 − 2√p` `[literature]` gives `N > p/2` for `p ≥ 12`
 (`p/2 + 1 > 2√p ⟺ (√p)² − 4√p + 2 > 0 ⟺ √p > 2 + √2`, true for `p ≥ 12`),
 so `p/4 < N/2`. This is exactly the hypothesis "d < p/4" of Lemma A in
-`research/ecdlp_subexp_ideas_20261110/README.md` §1.1, now with a proved
+`research/ecdlp_subexp_ideas_20261110/README.md` §1.1, now with an explicit
 constant. `[pcc:unverified]` for the Hasse citation as a recalled source;
 the arithmetic is elementary and checkable.
 
@@ -293,7 +294,8 @@ This note does not address Conjecture A′.
 
 ## 5. General connected commutative targets
 
-`[proved for the two canonical families; derived for the general statement]`
+`[derived: full rigor for the two canonical families; the general statement
+defines the constant with a finiteness sketch]`
 
 **Theorem 1′ (general `G`, via the anomaly constant).** Let `G/F_p` be a
 connected commutative algebraic group. Define the **anomaly constant**
@@ -342,7 +344,7 @@ for function fields of curves, so the sharp statement is not formalizable
 without building that theory. The counting engine behind it, however, has a
 fully elementary polynomial form, which is what §6 formalizes.
 
-**Lemma 4 (polynomial zero count).** `[proved]`
+**Lemma 4 (polynomial zero count).** `[derived]`
 Let `P ∈ F_p[x,y]` be a nonzero polynomial of total degree `≤ D` with
 `P ∉ I := (y² − x³ − ax − b)`. Then the number of affine `F_p`-points of
 `E` at which `P` vanishes is at most `6D`.
@@ -375,7 +377,7 @@ pole `2i+3j ≤ 3D` — and zeros are at most pole degree. The resultant
 argument above is the elementary, Lean-formalizable version of that count,
 at the cost of a factor 2.)
 
-**Theorem 2 (elementary rigidity, degraded constant).** `[proved]`
+**Theorem 2 (elementary rigidity, degraded constant).** `[derived]`
 Under the setup of Theorem 1, suppose in addition that `G` is embedded in
 affine space, that the coordinates of `f` in that chart are rational
 functions `φ_i = A_i/B_i` with `A_i, B_i ∈ F_p[x,y]` polynomials of total
@@ -417,7 +419,10 @@ checking because it fixes the constant"): it fixes the constant of the
 elementary version, and via the resultant argument it is exactly the
 "Lang–Weil / Bézout count" of probe P1 in its polynomial incarnation. The
 sharp function-field count (zeros ≤ pole degree) is the same statement one
-level up, requiring valuations on `K = F_p(E)`.
+level up, requiring valuations on `K = F_p(E)`. **Formalized:** see §9 —
+`CryptoLean.Polynomial.VanishingMorphism` establishes the same `6D` bound for the
+normal form of `P`, via the degree-parity argument below in place of the
+resultant.
 
 ---
 
@@ -427,7 +432,7 @@ level up, requiring valuations on `K = F_p(E)`.
 
 - The 2026-11-10 note hypothesizes "rational functions of degree `d`" and
   concludes "d < p/4 (any constant below 1/2 works for large p)". Theorem 1
-  proves the sharp form `deg(f*L) < N/2`; since `N/p → 1` (Hasse), any
+  establishes the sharp form `deg(f*L) < N/2`; since `N/p → 1` (Hasse), any
   constant below `1/2` indeed works for large `p`, and `p/4` works for every
   `p ≥ 12` (Corollary 1.1). The note's parenthetical is correct as stated.
 - For `G = E` and `f = [k]`, the geometric degree is `k²`, matching the
@@ -485,26 +490,71 @@ once") is now a theorem, not a sketch.
 
 ## 9. Lean formalization (crypto-lean) and the recorded gap
 
-Plan (paired PR in `aburan28/crypto-lean`, pinned to this note's theorem
-numbers):
+**Done.** `CryptoLean.Polynomial.VanishingMorphism` (crypto-lean branch
+`research/subexp-vanishing-morphism-lean-20261213`, PR
+aburan28/crypto-lean#56, commit `299e5d2df0`, pinned to toolchain v4.35.0 /
+Mathlib `cfc55fc58714`) establishes the `6D` count for the **normal form** of `P`
+modulo the curve ideal — the same constant as Lemma 4's resultant version:
 
-1. **Lemma 4** (polynomial zero count, `≤ 6D`) — fully formalizable with
-   Mathlib's multivariate polynomials over `F_p` and a Sylvester-determinant
-   resultant; the cleanest target for "the counting part".
-2. **The rigidity skeleton** at the polynomial level: anomaly vanishing on
-   `E(F_p)²`, the `N ≤ deg` contradiction, the homomorphism conclusion —
-   elementary finite-set arithmetic once Lemma 4 is in.
-3. **Recorded gap** (per the standing Lean rule — "if the full formalization
-   cannot be completed, preserve the original result and its written proof,
-   finish the feasible Lean lemmas, and record the concrete missing
-   definition, dependency, proof obligation or failed build"): Theorem 1's
-   sharp statement needs (a) line bundles and their degrees on `E` and `G`,
-   (b) the theorem of the cube for symmetric principal polarizations,
-   (c) zero schemes of sections of line bundles on curves, and (d) Hasse's
-   bound. None of (a)–(d) exists in the pinned Mathlib
-   (`cfc55fc58714`) or in crypto-lean's current declarations; building
-   (a)+(c) for elliptic curves is the smallest feasible step and is recorded
-   as the next obligation, not attempted here.
+```
+theorem normalFormZeroSet_card_le
+    (a b : ZMod p) (u v : Polynomial (ZMod p)) (D : ℕ)
+    (hdu : 2 * u.natDegree ≤ 3 * D)
+    (hdv : 2 * v.natDegree ≤ 3 * (D - 1))
+    (hne : u ≠ 0 ∨ v ≠ 0) (hD : 1 ≤ D) :
+    (normalFormZeroSet p a b u v).card ≤ 6 * D
+```
+
+where `normalFormZeroSet` is the set of affine `F_p`-points of `E` at which
+`u(x) + v(x)·y` vanishes. The degree bounds on `(u, v)` are exactly what
+`totalDegree ≤ D` yields after reducing `y² = c(x)` (even monomials land in
+`u` with degree `≤ 3D/2`, odd monomials in `v` with degree `≤ 3(D−1)/2`),
+so this is Lemma 4 minus the division step, which is standard
+(`Polynomial.modByMonic` division by the monic `y² − c(x)`).
+
+The proof replaces the resultant by the degree-parity argument of §6:
+`W = u² − c·v²` is nonzero because `u² = c·v²` with `u, v ≠ 0` forces
+`2·natDegree(u) = 3 + 2·natDegree(v)` (even = odd); where `v(x) ≠ 0` a zero
+forces `y = −u(x)/v(x)` (one point per root of `W`, `≤ 3D`); where
+`v(x) = 0` it forces `u(x) = 0` (`≤ max(du, dv) ≤ 3D/2` abscissae, two
+points each).
+
+**Proof map** (note theorem ↔ Lean declaration, all kernel-checked):
+
+| note | Lean declaration | status |
+|:--|:--|:--|
+| Lemma 4 (normal-form instance) | `normalFormZeroSet_card_le` | formalized |
+| Lemma 4, `W ≠ 0` parity step | `sq_eq_mul_sq_imp`, `W_ne_zero_of_normalForm` | formalized |
+| `deg W ≤ 3D` | `W_natDegree_le` | formalized |
+| case `v(x) ≠ 0` | `case_v_ne_zero_card_le`, `roots_W_card_le` | formalized |
+| case `v(x) = 0` | `case_v_zero_card_le` | formalized |
+| fiber count `≤ 2` | (inline in `case_v_zero_card_le`, `hfiber`) | formalized |
+
+**Audit receipt.** `lake env lean --run tools/AuditAxioms.lean
+CryptoLean.Polynomial.VanishingMorphism` — 11 theorems audited, 0 failing,
+0 trusted (`native_decide`); standard axioms only
+`[propext, Classical.choice, Quot.sound]`. `lake build CryptoLean` clean.
+No `sorry`, no custom axioms, no kernel bypasses.
+
+**Recorded gap** (per the standing Lean rule — "if the full formalization
+cannot be completed, preserve the original result and its written proof,
+finish the feasible Lean lemmas, and record the concrete missing definition,
+dependency, proof obligation or failed build"):
+
+1. **Division step.** `P ↦` its normal form `(u, v)` via `modByMonic`, with
+   the degree bookkeeping `2·natDegree(u) ≤ 3·D`,
+   `2·natDegree(v) ≤ 3·(D−1)`, bridges the Lean theorem to Lemma 4 as
+   stated for an arbitrary `P`. Standard, not yet formalized.
+2. **Theorem 2 assembly.** The anomaly formalism (addition formulas,
+   `φ_i ∘ t_{Y₀} − φ_i`, the numerator-degree bounds) is not formalized;
+   the counting engine it needs is the theorem above.
+3. **The sharp statement (Theorem 1).** Needs (a) line bundles and their
+   degrees on `E` and `G`, (b) the theorem of the cube for symmetric
+   principal polarizations, (c) zero schemes of sections of line bundles on
+   curves, and (d) Hasse's bound. None of (a)–(d) exists in the pinned
+   Mathlib (`cfc55fc58714`) or in crypto-lean's current declarations;
+   building (a)+(c) for elliptic curves is the smallest feasible step and
+   is the next Lean obligation.
 
 ---
 
@@ -513,23 +563,23 @@ numbers):
 Every step of Theorem 1, with its justification:
 
 1. `f(−Y) = −f(Y)` is *not* needed: Lemma 1 uses the hypothesis directly on
-   the pair `(X, Y₀)` for `X, Y₀ ∈ E(F_p)` — `[proved]` §3, Lemma 1.
-2. `H` is a morphism with `H(O) = 0_G` — `[proved]` §3, Lemma 1.
+   the pair `(X, Y₀)` for `X, Y₀ ∈ E(F_p)` — `[derived]` §3, Lemma 1.
+2. `H` is a morphism with `H(O) = 0_G` — `[derived]` §3, Lemma 1.
 3. `deg(H*L) = 2·deg(f*L)` — theorem of the cube + constant-map degree 0 —
-   `[proved]` §3, Lemma 2.
+   `[derived]` §3, Lemma 2.
 4. `H ≢ 0 ⟹ #H⁻¹(0_G)(F_p) ≤ deg(H*L)` — translated polarization + two-case
    zero count (section argument / curve degree of `H: E → Θ'`) —
-   `[proved]` §4, Lemma 3.
-5. `H_{Y₀} ≡ 0` for all `Y₀ ∈ E(F_p)` — Move 1 — `[proved]` §4.
-6. Translation identity `(*)` over `E(F̄_p)` — Move 2 — `[proved]` §4.
-7. `D_X ≡ 0` for all `X ∈ E(F̄_p)`, same degree bound — Move 3 — `[proved]` §4.
-8. Morphism equality over `F_p` from `F̄_p`-pointwise equality — `[proved]` §4.
+   `[derived]` §4, Lemma 3.
+5. `H_{Y₀} ≡ 0` for all `Y₀ ∈ E(F_p)` — Move 1 — `[derived]` §4.
+6. Translation identity `(*)` over `E(F̄_p)` — Move 2 — `[derived]` §4.
+7. `D_X ≡ 0` for all `X ∈ E(F̄_p)`, same degree bound — Move 3 — `[derived]` §4.
+8. Morphism equality over `F_p` from `F̄_p`-pointwise equality — `[derived]` §4.
 9. `N > p/2` for `p ≥ 12` (Hasse + elementary inequality) — Corollary 1.1 —
-   `[proved]`.
-10. Affine targets vacuous (`H⁰(E, O_E) = F_p`) — Observation 1 — `[proved]`.
+   `[derived]`.
+10. Affine targets vacuous (`H⁰(E, O_E) = F_p`) — Observation 1 — `[derived]`.
 11. Polynomial zero count `≤ 6D` (resultant projection, degree `3D`) —
-    Lemma 4 — `[proved]`.
-12. Elementary rigidity with constant 60 — Theorem 2 — `[proved]` (sketch
+    Lemma 4 — `[derived]`.
+12. Elementary rigidity with constant 60 — Theorem 2 — `[derived]` (sketch
     complete; every degree bound explicit).
 
 Numbers quoted from the repository in this note: the D-tables and cost
