@@ -1,27 +1,28 @@
-# Resume: crypto @ agy/anassociative-killing-geometry-20261212 (Anassociative Killing Geometry / 2D Chiral Defect Algebras)
+# Resume: crypto @ agy/akg-barycentric-isogeny-etale-ic-20261213 (Stage-IV Anassociative Killing Geometry: Barycentric Magma Isogenies & Cone-Batched Étale-CRT Pure-IC)
 
 <!-- Written for a fresh session with none of this conversation. -->
 
 ## Goal
-Design and formally verify **Anassociative Killing Geometry** (2-dimensional Chiral Defect Algebras $\mathfrak{A}_P$ over $K$, $\operatorname{char}(K) \neq 2, 3$) as a genuinely novel algebraic representation of points on strictly ordinary non-special elliptic curves $E_{a,b} : y^2 = x^3 + a x + b$ ($j \neq 0, 1728$), including a zero-axiom Lean 4 formalization, Clifford spin-sphere and $\operatorname{Gr}(4, W_7)$ gauge cohomology, dual horizon curve $E_{a,b}^{\mathrm{hor}}$, 4-curve Stickelberger census, and controlled multi-seed 3-Phase Pure Index Calculus verification (`research/anassociative_killing_geometry_20261212/`). No speed or sub-$\sqrt{n}$ claim; all empirical counts `[pcc:unverified]`.
+Extend **Anassociative Killing Geometry** (merged PR #8097, `research/anassociative_killing_geometry_20261212/`) with:
+1. **Functorial Barycentric Magma Isogenies** $\star_P^{(G_\ell)} = \star_P + \sum_{T \in G_\ell\setminus\{\mathcal{O}\}}(\star_{P\oplus T} - \star_T)$ and $\operatorname{Gr}(4, W_7)$ coboundary transport on strictly ordinary non-special elliptic curves ($j \neq 0, 1728$).
+2. **Étale-CRT Idempotent Basis & Cone-Batched Pure Index Calculus** in Lean 4 and standalone pure Rust (`research/akg_barycentric_isogeny_etale_ic_20261213/`), resolving PR #8097's arity-3 polynomial-cost inversion across a 6-rung ladder up to 18-bit prime order ($p = 262147, n = 262111, |\mathcal{B}| = 63$, $|\mathcal{B}|/\sqrt{n} \in [0.123, 0.357] < 0.50$, zero non-IC methods). No speed or sub-$\sqrt{n}$ claim; all empirical counts `[pcc:unverified]`.
 
 ## Spec
-- Frozen protocol: `research/anassociative_killing_geometry_20261212/PROTOCOL.md` (with clerical $j$-invariant prose erratum in `PROTOCOL_ERRATA.md`) and `records/seed-manifest.json` (`experiment-seeds/v1`, primary master `0x0000000020261212`, A/A master `0x0000000020261213`).
-- Lean 4 formalization: `research/anassociative_killing_geometry_20261212/lean/AnassociativeKillingGeometry.lean` (`leanprover/lean4:v4.35.0`, 17 theorems, `0 sorry`, `0 native_decide`, verified by `tools/lean/proof-gate.sh`).
-- Deterministic suite: `research/anassociative_killing_geometry_20261212/scripts/verify_all.py` (`--replay-check` asserts 0-byte JSON diff on `records/SUMMARY.json`).
+- Frozen protocol: `research/akg_barycentric_isogeny_etale_ic_20261213/PROTOCOL.md` (with `PROTOCOL_ERRATA.md`) and `records/seed-manifest.json` (`experiment-seeds/v1`, primary `0x0000000020261213`, A/A `0x0000000020261214`).
+- Lean 4 formalization: `research/akg_barycentric_isogeny_etale_ic_20261213/lean/BarycentricIsogenyEtaleCRT.lean` (`leanprover/lean4:v4.35.0`, 12 theorems, `0 sorry`, `0 native_decide`, `tools/lean/proof-gate.sh` PASS).
+- Native Rust instrument: `research/akg_barycentric_isogeny_etale_ic_20261213/native/akg-etale-ic/` (`0` external dependencies, `6/6` unit tests, `0` clippy warnings under `-D warnings`, `--replay-check` 0-byte JSON diff).
 
-## State (updated 2026-12-13T01:58Z)
+## State (updated 2026-12-13T19:03Z)
+- Previous PR #8097 (`agy/anassociative-killing-geometry-20261212`) passed all GitHub CI checks and auto-merged into `main` at `2026-12-13T18:57:11Z` (`f16d49717ba`).
 - Run hash ID: `rh1-a55e1f5e02a8051a` (Gemini 4 Carbon, thinking high).
-- Commit 1 (`9064223f6c6`): `docs/ACTIVE.md` line added alone per lesson `L-c8247bd5ac36`.
-- Commit 2 (`3cac35135aa`): `PROTOCOL.md`, `records/seed-manifest.json`, and `lean/` frozen before data (`PASS: 17 thm, 0 trusted`).
-- Verification & figures complete: `90/90` cold 3-Phase Pure-IC `[x]G = Q` solves across 3 prime-order rungs ($p \in \{523, 2003, 5003\}$, $|\mathcal{B}|/\sqrt{n} \in [0.240, 0.357] < 0.50$, `0` non-IC methods) + `0`-byte replay diff; `8,466`-point Stickelberger census across 4 curves (`12/12` Kummer-orbit $|z| \le 2.39 \le 3$); SVG/PNG figures (`< 25 KiB`) and `REPORT.pdf` compiled; `NOTE.md`, `README.md`, and session log written `[pcc:unverified]`.
+- Stage-IV data, figures, PDF, monograph, and Lean/Rust suites complete: `5,922/5,922` Barycentric Magma Isogeny algebras and `23,688/23,688` $W_7$ coboundaries across $\ell \in \{3, 11, 23, 43\}$; `3,000/3,000` 3-way algebraic parity (`0` failures, `15.93x..46.66x` per-candidate polynomial `FPM` reduction); and `240/240` cold 6-rung Pure-IC instances (`4.25x..37.02x` walk cut and `11.70x..43.59x` cold `FPM` cut for `S4_Arm4` vs `S3_Arm1`) `[pcc:unverified]`.
 
 ## Runs in flight
-None. All runs finished deterministically in foreground (`run1=27.91s, replay=30.60s`).
+None (`run1=58.70s, replay=58.57s, replay_diff_bytes=0`).
 
 ## Stop and success conditions
-Done when: all local CI gates (`pcc.py lint-prose`, `artifacts.py check`, `lessons.py verify`, `autonomy_report.py verify`, `proof-gate.sh`) pass, `docs/ACTIVE.md` item is ticked `[x]`, all commits are pushed together to `isogeny` (`agy/anassociative-killing-geometry-20261212`), and the PR on `isogeny-labs/crypto` is opened ready for review with its run report.
+Done when: all local merge gates pass, `docs/ACTIVE.md` Stage-IV item is ticked `[x]`, branch `agy/akg-barycentric-isogeny-etale-ic-20261213` is pushed, and the Stage-IV PR is opened ready for review with auto-merge enabled.
 
 ## Next steps
-1. Run local CI gates on all changed files and commit the study + session log + `.resume/RESUME.md`.
-2. Tick `[x]` in `docs/ACTIVE.md`, push all commits together, open the PR on `isogeny-labs/crypto`, and check GitHub CI status.
+1. Run local CI gates, commit Stage-IV artifacts + session log + `.resume/RESUME.md`, and tick `docs/ACTIVE.md`.
+2. Push `agy/akg-barycentric-isogeny-etale-ic-20261213`, open Stage-IV PR on `isogeny-labs/crypto`, enable auto-merge, and report status.
