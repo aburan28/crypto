@@ -8,6 +8,8 @@
 > The former lane instructions are in `LANE_RULES.md` (renamed from `CLAUDE.md` so that they do not act
 > as instructions in this repository); AGENTS.md governs. Rho comparisons in this file are recorded as
 > distance remaining, not as a gate (AGENTS.md "Success criterion"). All results `[pcc:unverified]`.
+> Six raw result files over 64 KiB are not in the tree: see `results/LARGE_RESULTS_MANIFEST.md` for their
+> hashes and the one-line extraction from this repository's history.
 
 # A SAT solver for the prime-field point decomposition problem
 
