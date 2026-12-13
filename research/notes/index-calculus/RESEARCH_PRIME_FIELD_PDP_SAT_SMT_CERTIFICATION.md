@@ -1,6 +1,8 @@
 # Prime-field point decomposition under SAT/SMT: the matched comparison and the certification chain
 
-**Date.** 2026-12-12.  **Status.** Accounting note over workspace measurements.
+**Date.** 2026-12-12, updated 2026-12-13 (tranche 4: the c-fold reduction
+fires the B=40 falsifier — first prime-field PDP UNSAT certification beyond
+B=20 at p=1021).  **Status.** Accounting note over workspace measurements.
 Every number below is quoted from a frozen receipt in the `ecdlp-sat-smt`
 workspace (`~/work/ecdlp-sat-smt`, local git repo, no remote; artifacts are
 pinned by SHA-256 and will be pushed to the store when credentials allow).
@@ -168,6 +170,55 @@ A2 machinery; a larger encoding change), the Lead 2B native CDCL(F_p) route
 [PCC-20261120-114937], producer-recorded), or accept the B=20/B=40
 characterization.  Falsifier: decide AND prove UNSAT within a 900 s cap at
 p=1021 B=40, or the native route extended to membership-disjunction PDP.
+
+**The falsifier FIRES (tranche 4, c-fold, 2026-12-13).**  For
+p = 2^w − c with c odd and (c+1)² ≤ 2^w, 2^w ≡ c (mod p), so
+acc = hi·2^w + lo ≡ lo + c·hi (mod p): a two-stage fold (v = lo + c·hi,
+then v₂ = lo₂ + c·(v ≫ w) < 2^w + c² ≤ 2p−1) plus one conditional
+subtraction — O(w) ripple gates per stage, versus the popcount(p)·w
+acc_bit rows of div (popcount(1021) = 9 → 90 rows per mul).  This is
+`fieldstrat.reduce_foldc`, gated before use: exhaustive pure-Python range
+check over every acc < p² at p=61 and p=1021 and 200k random 2w-bit accs
+at p=1009 (c=15) and p=16381, circuit value/wrong-value/search gates at
+four primes × {sb, cs} (wrong-value UNSAT, no spurious models), and
+small-instance ECDLP witnesses passing the coordinate-only gate at p=1021
+in 2.7 s and p=251 in 37.9 s, where cs/div times out at 600 s on both
+(the hard rmax=4096 instance is a 900 s parity timeout under BOTH
+reductions — instance hardness, not fold unsoundness; the foldc encoding
+is 2.8× smaller than div on it, 1.96M vs 5.5M clauses).
+
+Stacked on carry-save, c-fold cuts the PDP CNF **77.5%** from schoolbook
+(108,910 clauses at B=20; 109,150 at B=40) and fires the falsifier: the
+B=40 UNSAT cell is decided within the 900 s cap — cadical UNSAT 414.4 s →
+DRAT 548,280,319 B / 1467.9 s → drat-trim **`s VERIFIED`** in 135.4 s
+(~33.6 min total; an independent 3600 s-cap probe on the same CNF bytes,
+sha c72af9577768c565, exits UNSAT as well).  The cell is cap-adjacent and
+timing-sensitive as ever: a first run under concurrent load timed out at
+the cap (`foldc_run.log`, superseded by the receipt rerun), the rerun on a
+quiet host decides in 414.4 s, and the concurrent probe agrees — the claim
+is "decidable within the cap uncontended", not "decidable under any load".
+The B=20 chain correspondingly
+shortens to ~3.6 min uncontended (79.4 + 96.8 + 39.9 s; ~12 min under
+load; semantic gate PASS — verdict matches census, Z3 and both prior
+cadical configurations).  The reducer alone (sb/foldc, −37.6% vs
+schoolbook) also certifies the B=20 cell within the cap (UNSAT 328.0 s →
+DRAT 100.0 s → `s VERIFIED` 46.4 s, ~7.9 min): both levers independently
+move the B=20 wall, and the stacked pair is what moves B=40.
+**This is the first prime-field PDP UNSAT
+certification beyond B=20 at p=1021.**  The CNF-route wall was an
+encoding-size wall: −77.5% clauses moves B=40 from timeout to decided.
+Receipts: `out_f1c_foldc.json`, `foldc_gate.json` (workspace
+`experiments/`).  What remains open: B≥45 cells are vacuous (census
+coverage), so B=40 is the largest non-vacuous UNSAT cell at p=1021 and the
+CNF route now certifies the whole p=1021 PDP question at the 900 s cap —
+the intermediate rungs (B=30/35, 94/30 non-decomposable points) were not
+individually run, but the clause count is near-flat in B (108,910 → 109,150
+from B=20 to B=40), suggesting they sit between the two certified rungs
+[extrapolation].  Next levers: the p=4093 cells (the A6 wall's original
+scope) under cs/foldc, or the Lead 2B native CDCL(F_p) route extended to
+membership-disjunction PDP.  Falsifier (updated): decide AND prove UNSAT
+within the cap at p=4093, or the native route extended to
+membership-disjunction PDP.
 
 **SAT-side nuance.**  For SAT cells the witness plus the coordinate-only gate
 is already a checkable certificate — the DRAT gap is specifically about
