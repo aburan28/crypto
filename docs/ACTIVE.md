@@ -71,6 +71,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   33,767-map corpus and 14/14 focused release tests; final evidence rotation,
   pre-push and hosted gates remain open. No solver, advantage, nonexistence, or
   general subgroup-preservation claim.
+- [x] Add and source-qualify a one-shot GitHub-token dispatch bridge for the already merged H123 credential-free custody workflow; allow only the first `main` bridge invocation and preserve the downstream workflow's independent first-dispatch admission (Codex, started 2026-12-13, branch `research/h123-dispatch-bridge-20261213`, PR #8085). [pcc:unverified]
 - [x] Preregister and source-qualify a credential-free GitHub-hosted custody
   amendment for the unchanged frozen H123 payload after retained OIDC block
   `49108544891`; preserve all scientific bytes and zero-retry semantics, run
