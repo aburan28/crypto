@@ -21,6 +21,41 @@ def s3_in_u(A, B, a, b, p):
             (-2 * ((A + B) * (A * B + a) + 2 * b)) % p,
             ((A * B - a) ** 2 - 4 * b * (A + B)) % p)
 
+def _trim(c, p):
+    c = [x % p for x in c]
+    while c and c[0] == 0:
+        c.pop(0)
+    return c
+
+
+def _rem(a, b, p):
+    """Remainder of a by b, both descending and trimmed, b nonzero."""
+    a = a[:]
+    inv = pow(b[0], p - 2, p)
+    while len(a) >= len(b) and a:
+        f = a[0] * inv % p
+        for i in range(len(b)):
+            a[i] = (a[i] - f * b[i]) % p
+        a = _trim(a, p)
+    return a
+
+
+def deg_gcd(q, r, p):
+    """deg gcd(q, r) over F_p-bar.
+
+    `dim_k k[U]/(q, r) = deg gcd(q, r)`, so summing this over the membership
+    points gives the exact quotient dimension the Macaulay profile converges
+    to: the membership ideal is radical with `|FB|^m` distinct points, so the
+    quotient splits as a direct sum over them by the Chinese remainder theorem.
+    """
+    a, b = _trim(q, p), _trim(r, p)
+    if not a and not b:
+        return -1  # both identically zero: the auxiliary is free
+    while b:
+        a, b = b, _rem(a, b, p)
+    return max(len(a) - 1, 0)
+
+
 def resultant_quadratics(q, r, p):
     (a2, a1, a0), (b2, b1, b0) = q, r
     return ((a2 * b0 - b2 * a0) ** 2 - (a2 * b1 - b2 * a1) * (a1 * b0 - b1 * a0)) % p
@@ -34,14 +69,22 @@ def main():
     ap.add_argument("--target", type=int, required=True)
     g = ap.parse_args()
     fb = [int(x) for x in g.fb.split(",")]
-    hits = [(x1, x2, x3) for x1 in fb for x2 in fb for x3 in fb
-            if resultant_quadratics(s3_in_u(x1, x2, g.a, g.b, g.p),
-                                    s3_in_u(x3, g.target, g.a, g.b, g.p), g.p) == 0]
+    hits, dim = [], 0
+    for x1 in fb:
+        for x2 in fb:
+            for x3 in fb:
+                q = s3_in_u(x1, x2, g.a, g.b, g.p)
+                r = s3_in_u(x3, g.target, g.a, g.b, g.p)
+                d = deg_gcd(q, r, g.p)
+                if resultant_quadratics(q, r, g.p) == 0:
+                    hits.append((x1, x2, x3, d))
+                dim += d
     print(f"p={g.p} a={g.a} b={g.b} fb={fb} target={g.target}")
     print(f"summand triples with a common auxiliary over the closure: {len(hits)} of {len(fb) ** 3}")
-    print("a solution point count over the closure is at least this and at most twice it")
+    print(f"exact quotient dimension (sum of deg gcd over the membership points): {dim}")
+    print("this is the limit the degree-bounded affine Hilbert function converges to")
     for t in hits:
-        print("   ", t)
+        print("   triple+multiplicity", t)
 
 if __name__ == "__main__":
     main()

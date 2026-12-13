@@ -65,7 +65,45 @@ Readings:
 
 ## 2. The split plan needs a strictly higher degree, on the same instance
 
-SPLIT_PLACEHOLDER
+`[2,1]`, the split at m = 3: the `S_4` link of degree 12 is replaced by two
+`S_3` links of degree 4 through one auxiliary abscissa, four unknowns in place
+of three. At `|FB| = 3` this runs on **the same planted target** (`x_R = 732`)
+as the unsplit cell of §1, so the two are directly comparable.
+`[pcc:unverified]`
+
+| plan | vars | generator degrees | Macaulay bound | limit (exact) | profile from degree 10 | affine index of regularity |
+|---|---:|---|---:|---:|---|---|
+| `[3]` unsplit | 3 | `12,3,3,3` | 18 | 7 | falls 10 → 7 | **16** (certified) |
+| `[2,1]` split | 4 | `4,4,3,3,3` | 13 | **9** | flat at 38 through degree 17 | **> 17** (censored) |
+| `[2,1]` split, null | 4 | same support | 13 | — | flat at 26 through degree 17 | — |
+| `[2,1]` split, random target | 4 | `4,4,3,3,3` | 13 | 0 | flat at 27 through degree 17 | **> 17** (censored) |
+
+- **The split system is stuck 29 above its limit for eight consecutive
+  degrees.** Its profile is `1, 5, 15, 32, 53, 71, 78, 71, 55, 39, 38, 38, 38,
+  38, 38, 38, 38, 38`: it turns over at degree 6 and then stops moving from
+  degree 10 to the censoring degree 17, four degrees past its own Macaulay
+  bound of 13.
+- **The limit is 9, computed exactly and independently.** The membership ideal
+  is radical with `|FB|^3 = 27` distinct points, so the quotient splits by the
+  Chinese remainder theorem and its dimension is `Σ deg gcd(g_0, g_1)` over
+  those points, where `g_0, g_1` are the two links written as quadratics in the
+  auxiliary. `closure_count.py` reimplements `S_3` from its closed form and
+  computes 9, which the driver's `F_p` enumeration meets exactly, so all nine
+  solutions are rational and nothing is hidden in an extension.
+  The same script finds 7 of 27 summand triples admitting a common auxiliary —
+  exactly the solution count of the unsplit plan on that target, which is the
+  consistency check between the two encodings: eliminating the auxiliary by
+  resultant turns the split chain into the unsplit link.
+- **The null is stuck too**, at 26, and the random target at 27. In the unsplit
+  plan every null fell to zero at the Macaulay bound; here no arm reaches its
+  limit at all. This is the affine shadow of the obstruction PR #8026 found at
+  infinity: splitting buys lower generator degrees and pays for them in the
+  degree at which a degree-bounded solver can use them.
+- **Matched comparison, same target, same factor base: 16 against more than
+  17.** The split encoding is the worse of the two on the measured quantity,
+  by at least two degrees, and its advantage in predicted `d_reg` (13 against
+  18 by the Macaulay bound, and 20 against 23 in the §3b semi-regular table of
+  `research/pdp_split_fp_dreg_20261209`) does not survive measurement.
 
 ## 3. The finest m = 4 plan is out of the dense instrument's reach
 
@@ -94,7 +132,38 @@ Two readings, both negative for this encoding:
 
 ## 4. What this says about the pinned goal
 
-GOAL_PLACEHOLDER
+The goal asks for the encoding whose degree of regularity equals its first
+fall degree and which minimises it. On the measured object this study can
+reach, the answer so far runs against the hypothesis the split programme was
+built on:
+
+1. **The quantity exists and is measurable for the unsplit encoding, and it is
+   the Macaulay bound.** For `[3]` the affine index of regularity is exactly
+   `Σ(d_i − 1) + 1` for a target with no decomposition and one or two degrees
+   below it when decompositions exist, over `|FB| = 3, 4, 5, 6`. There is
+   nothing to minimise by re-encoding here: the bound is attained, so no
+   encoding of the same generator degrees can do better than its own bound, and
+   lowering the bound is the only lever.
+2. **Splitting lowers the bound and loses more than it gains.** `[2,1]` cuts
+   the bound from 18 to 13 at `|FB| = 3`, and then fails to converge by degree
+   17 — at least four degrees past that bound, against 16 measured for the
+   unsplit plan on the same instance. `[2,1,1]` is worse still: by degree 10 it
+   cannot even separate a target with 36 decompositions from one with none.
+3. **No first fall degree appears, in any arm.** As in PR #8026 and as the
+   corpus records for summation systems, there is no fall to equate with a
+   degree of regularity. The goal's equality condition is not met by any
+   encoding measured here, and this study gives no reason to expect it from a
+   finer split.
+
+The lever this leaves is not the split structure but the generator degrees
+themselves: the unsplit bound is `3(|FB| − 1) + 12`, whose `|FB|`-dependence
+comes from the membership polynomials and whose constant 12 comes from the
+`S_4` link. An encoding that lowers either without adding unknowns whose
+auxiliaries stall the solver is the thing to look for. Constraining the
+auxiliary to the factor base (`research/pdp_split_fp_dreg_20261209` §3d) is one
+such move, and it is the one whose coverage was measured at 0–14 %, so it
+trades the degree against the yield; measuring its affine index of regularity
+against its coverage on the same instance is the natural next step.
 
 ## 5. Scope
 
