@@ -202,3 +202,179 @@ fn chains_through_forty_blocks() {
         }
     }
 }
+
+// The two kinds of half in SEPARATION.md. Return two vertices avoided by
+// the displayed independent set, for the join and the optional path.
+fn half(h: usize, spine: bool) -> (Vec<Edge>, [usize; 2]) {
+    let mut g = Vec::new();
+    let mut ports = Vec::new();
+    if spine {
+        let mut next = 3 * h + 1;
+        for i in 0..3 * h {
+            if i >= 2 * h + 1 {
+                g.push((i, i + 1));
+                continue;
+            }
+            g.push((i, next));
+            if i < h + 2 {
+                g.push((next, next + 1));
+                ports.push(next + 1);
+                next += 1;
+            }
+            g.push((next, i + 1));
+            next += 1;
+        }
+        for v in (0..=3 * h).chain([0, 3 * h]) {
+            g.push((v, next));
+            next += 1;
+        }
+    } else {
+        let centers = 2 * h + 1;
+        for i in 0..h {
+            for v in 2 * i..=2 * i + 2 {
+                g.push((centers + i, v));
+            }
+        }
+        let deg = degrees(centers + h, &g);
+        let mut next = centers + h;
+        for (v, &d) in deg.iter().enumerate().take(centers) {
+            for _ in d..3 {
+                g.push((v, next));
+                g.push((next, next + 1));
+                ports.push(next);
+                next += 2;
+            }
+        }
+    }
+    assert_eq!(g.len(), 9 * h + 6);
+    (g, [ports[0], ports[1]])
+}
+
+fn doubled(h: usize, spine: bool, t: usize) -> Vec<Edge> {
+    let (mut g, [join, mut last]) = half(h, spine);
+    let half_n = g.len() + 1;
+    let copy: Vec<_> = g.iter().map(|&(u, v)| (u + half_n, v + half_n)).collect();
+    g.extend(copy);
+    g.push((join, join + half_n));
+    for v in 2 * half_n..2 * half_n + t {
+        g.push((last, v));
+        last = v;
+    }
+    g
+}
+
+fn profile(n: usize, g: &[Edge]) -> [Vec<usize>; 2] {
+    let mut adj = vec![vec![]; n];
+    for &(u, v) in g {
+        adj[u].push(v);
+        adj[v].push(u);
+    }
+    let mut colors = vec![None; n];
+    let mut pending = vec![(0, false)];
+    while let Some((v, side)) = pending.pop() {
+        if let Some(old) = colors[v] {
+            assert_eq!(old, side);
+            continue;
+        }
+        colors[v] = Some(side);
+        pending.extend(adj[v].iter().map(|&w| (w, !side)));
+    }
+    let deg = degrees(n, g);
+    assert!(deg.iter().all(|&d| (1..=3).contains(&d)));
+    sides(&deg, |v| colors[v].unwrap())
+}
+
+#[test]
+fn doubled_trees_with_every_padding_length() {
+    for h in 1usize..=12 {
+        let b = 2 * h + 1;
+        let leaves = 2 * (3 * h + 3);
+        for t in 0usize..18 {
+            let n = 18 * h + 14 + t;
+            let p = t.div_ceil(2);
+            let k = leaves + 4 * b + (2 * p).saturating_sub(1);
+            let a = doubled(h, true, t);
+            let z = doubled(h, false, t);
+            assert_eq!(profile(n, &a), profile(n, &z));
+            let ca = tree_cost(n, &a);
+            let cz = tree_cost(n, &z);
+            assert_eq!(ca.len(), leaves + 2 * b + p + 1);
+            assert_eq!(ca.len(), cz.len());
+            let high = |c: &[usize]| c.iter().rposition(|&x| x <= k).unwrap();
+            assert_eq!(high(&ca), leaves + 2 * b + p);
+            assert_eq!(high(&cz), leaves + 4 * b / 3 + p);
+            let gap = high(&ca) - high(&cz);
+            assert_eq!(gap, (2 * b).div_ceil(3));
+            if t == 0 {
+                assert_eq!(gap, (2 * n + 13) / 27);
+            }
+            for budget in 0..n {
+                let get = |c: &[usize]| c.partition_point(|&x| x <= budget) - 1;
+                assert!(get(&ca).abs_diff(get(&cz)) <= (2 * n + 13) / 27);
+            }
+        }
+    }
+}
+
+// Root at a leaf. Every other vertex of a subcubic tree then has at most
+// two children. Store one representative per unordered pair of children.
+#[test]
+fn compare_all_shapes_through_fourteen() {
+    let mut rooted: Vec<Vec<Vec<Edge>>> = vec![vec![], vec![vec![]]];
+    for order in 2usize..=13 {
+        let mut list = Vec::new();
+        for l in 0..=(order - 1) / 2 {
+            let r = order - 1 - l;
+            for (j, right) in rooted[r].iter().enumerate() {
+                let mut base = right.clone();
+                base.push((order - 1, r - 1));
+                if l == 0 {
+                    list.push(base);
+                    continue;
+                }
+                for (i, left) in rooted[l].iter().enumerate() {
+                    if l == r && i > j {
+                        break;
+                    }
+                    let mut tree = base.clone();
+                    tree.extend(left.iter().map(|&(u, v)| (u + r, v + r)));
+                    tree.push((order - 1, r + l - 1));
+                    list.push(tree);
+                }
+            }
+        }
+        rooted.push(list);
+    }
+    let mut counts = Vec::new();
+    for n in 2usize..=14 {
+        let mut ranges = BTreeMap::new();
+        for tree in &rooted[n - 1] {
+            let mut g = tree.clone();
+            g.push((n - 1, n - 2));
+            let cost = tree_cost(n, &g);
+            if n <= 9 {
+                assert_eq!(cost, direct(n, &g));
+            }
+            let key = (profile(n, &g), n + 1 - cost.len());
+            let entry = ranges.entry(key).or_insert_with(|| vec![(n, 0); n]);
+            for (k, (lo, hi)) in entry.iter_mut().enumerate() {
+                let high = cost.partition_point(|&x| x <= k) - 1;
+                *lo = (*lo).min(high);
+                *hi = (*hi).max(high);
+            }
+        }
+        let gap = ranges
+            .values()
+            .flatten()
+            .map(|(lo, hi)| hi - lo)
+            .max()
+            .unwrap();
+        assert!(gap <= (2 * n + 13) / 27);
+        counts.push(gap);
+        println!(
+            "n={n}, leaf-rooted representatives={}, maximum gap={gap}",
+            rooted[n - 1].len()
+        );
+    }
+    assert_eq!(counts, [0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1]);
+}
