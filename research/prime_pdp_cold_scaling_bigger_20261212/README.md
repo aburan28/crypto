@@ -15,7 +15,10 @@ were mis-stated as growing 16x per rung (they grow ~4x). The v1 receipts are
 cells, no per-target hashes, no replicate panel, no A/A control, hash
 randomization not frozen).
 
-The review-fixed receipt is `native/runs/raw-result-rev1.json` (schema v2):
+The review-fixed receipt is `native/runs/raw-result-rev1.json` (schema v2),
+superseded measurement-wise by `native/runs/raw-result-rev2.json` (T-611
+Item A: BTreeMap r_seen; witnesses byte-identical to rev1, comparison
+inversion eliminated):
 explicit planned-cell identities, per-arm success masks and cross-arm witness
 parity, strict witness checks (arity, base membership, rule chain, exact sum)
 on all four arms, complete per-arm accounting (group-law calls and point
@@ -24,16 +27,15 @@ vectors, an independent replicate panel, an A/A control, deterministic
 containers on the measured path, and counting-allocator phase snapshots.
 Tests: `cargo test --release` 24/24 (20 original + 4 review-fix).
 
-Ladder headline (v1 measurements, under v1's incomplete accounting; rev1
-re-derives under complete accounting): the density-1 winner is both-lazy
-bounded under group additions and group-law calls (5.99x / 4.85x / 5.20x in
-adds; 4.51x / 3.65x / 3.91x in group-law calls), **but the ranking is not
-robust across units**: under point comparisons — the unit that prices the
-`r_seen` linear scan the review flagged — full split wins by 7.8Mx / 44Mx /
-142Mx (23M–427M comparisons per median query vs full's 3), so the winner is
-reported unresolved across the three units. v1's undercount is quantified:
-exactly +2 group additions per verified-witness median query (the rule-chain
-prefix adds). Below-DP is **confirmed only at the one measured DP cell**
+Ladder headline (rev2, complete accounting — T-611 Item A): under the declared
+cold-cost unit the density-1 winner is both-lazy bounded (5.99x / 4.85x /
+5.20x in adds; 4.51x / 3.65x / 3.91x in group-law calls), **but the winner is
+convention-dependent, not unit-dependent**: under point comparisons full wins
+(3 vs 13,769-58,719 per median query — the rev1 `r_seen` scan inversion was
+eliminated by the BTreeMap fix, 1,694x-7,278x fewer comparisons with
+byte-identical witnesses), and per-query/panel-total adds readings favor full
+too; the cold-cost adds crossover sits at ~6 queries per construction
+(derived). Below-DP is **confirmed only at the one measured DP cell**
 (p=2^24 multiplier 2: split 16,640 states vs DP 8,513,280 — 511.615x fewer
 states; construction 33,280 vs 48,192,560 — 1448.094x cheaper) and **unknown**
 at the skipped rungs, where the corrected derived bound 4B(B-1) < 64·sqrt(n) <
@@ -41,14 +43,15 @@ n (n >= 4096) compares to group cardinality, not to the unmeasured DP table.
 At the 2^24 multiplier-2 cell (density 0.54) right-lazy wins — the map's
 density cutoff moves with the box, as the crossover study predicted. All
 witnesses re-checked by strict verification (arity, base membership, rule
-chain, exact sum) on all four arms (v1: sum-only for three arms, none for the
-split arm); cross-arm parity holds per target on all 500 primary targets.
+chain, exact sum) on all four arms; cross-arm parity holds per target on all
+500 primary targets; rev1→rev2 witness hashes identical on every arm.
 
 - `REPORT.md` — design, declared falsification target, corrections C1–C8,
-  historical (unqualified) v1 cells, rev1 cells, decision.
-- `native/` — Rust crate; `cargo test --release` 24/24,
-  `cargo run --release` writes `runs/raw-result-rev1.json`, all hard checks pass.
-- `native/runs/` — raw JSON; v1 preserved as-run, rev1 beside it.
+  historical (unqualified) v1 cells, rev1 cells, rev2 measurements
+  (T-611 Item A), decision.
+- `native/` — Rust crate; `cargo test --release` 25/25,
+  `cargo run --release` writes `runs/raw-result-rev2.json`, all hard checks pass.
+- `native/runs/` — raw JSON; v1 and rev1 preserved as-run, rev2 beside them.
 - `pipeline.svg` — visual summary.
 
 All values group-addition units (winner rule), `[pcc:unverified]`.
