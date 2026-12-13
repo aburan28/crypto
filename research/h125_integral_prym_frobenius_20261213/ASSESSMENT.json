@@ -1,0 +1,132 @@
+{
+  "format": "correspondence-assessment-draft-v1",
+  "assessment_state": "bounded-structural-result",
+  "authority": "companion artifact; not a ledger record or certificate",
+  "source": {
+    "object_uid": "h125-fp157-a1-b4-r151",
+    "representation_uid": "short-weierstrass-prime-field",
+    "equations": "y^2=x^3+x+4",
+    "field": "F_157",
+    "dimension": 1,
+    "subgroup_order": 151
+  },
+  "destination": {
+    "object_uid": "h125-cyclic-cubic-miller-cover-family",
+    "representation_uid": "normalized-z3-equals-c-f3Q",
+    "equations": "z^3=c*f_(3,Q), div(f_(3,Q))=3[Q]-[3Q]-2[O]",
+    "field": "F_157",
+    "dimension": 3,
+    "ambient_group_order": null
+  },
+  "transformation": {
+    "kind": "curve cover with induced pullback/norm/Prym correspondence",
+    "family": "target-tethered cyclic cubic Miller covers",
+    "degree": 3,
+    "field_of_definition": "F_p",
+    "formulas": "PROTOCOL.md exact normalization section inherited and reimplemented from H124 conventions",
+    "exceptional_cases": ["Q=O", "low-order support collisions", "raw 0/0 cancellation points"],
+    "normalization": "leading unit at Q; derivative limits at cancelled finite points; one-point ramified fibers at 3Q and O"
+  },
+  "obligations": {
+    "existence": {
+      "state": "supported",
+      "evidence": ["exact native normalized count on 150 fresh targets"],
+      "scope": "toy F_157 curve only"
+    },
+    "explicit_construction": {
+      "state": "supported",
+      "evidence": ["h125_structural_producer.rs", "independent row reconstruction"],
+      "scope": "coordinate-only toy oracle"
+    },
+    "map_correctness": {
+      "state": "unknown",
+      "evidence": ["count and twist-permutation identities only"],
+      "scope": "pullback/norm maps on divisor classes are not implemented"
+    },
+    "subgroup_preservation": {
+      "state": "unknown",
+      "evidence": [],
+      "scope": "no target-side subgroup map or recovery map was constructed"
+    },
+    "computational_advantage": {
+      "state": "refuted",
+      "evidence": ["frozen pre-label gate refused at 0/75 negation pairs"],
+      "scope": "only the H125 symmetric integral feature as a total scalar-residue decoder"
+    },
+    "scaling_support": {
+      "state": "unknown",
+      "evidence": ["toy exhaustive point count is Theta(p)"],
+      "scope": "uniform moving-family polylog point counting not implemented"
+    }
+  },
+  "preservation_certificate": {
+    "identity": null,
+    "kernel_intersection": null,
+    "recovery_map": null,
+    "scalar_multiplier": null,
+    "proof_artifact": "lean/H125IntegralPrymFrobenius.lean proves only conditional arithmetic"
+  },
+  "mechanism": {
+    "proposed_benefit": "coordinate-computable integral twist-symmetric fingerprint for a base-five scalar digit",
+    "prediction": "every fresh curve passes exact/reduced variation and at least one negation-distinguished pair before labels",
+    "falsification_condition": "any curve has fewer than two exact pairs, fewer than two reduced pairs, or zero distinguished negation pairs",
+    "assumptions": ["standard Prym trace factorization", "uniform point counting for scaling relevance"]
+  },
+  "cost_comparison": {
+    "workload": "150 coordinate-sorted nonidentity targets on F_157 plus two isomorphic-model controls per target",
+    "baseline": "frozen structural threshold; no ECDLP baseline reached",
+    "units": "native semantic operation counts",
+    "construction": "included per row",
+    "transfer": null,
+    "destination": "three exhaustive cover counts per target",
+    "recovery": null,
+    "verification": "independent 150-row reconstruction",
+    "failed_attempts_and_duplicates": "initial nonzero structural refusal retained; no retry or replacement",
+        "memory_and_data": "23542 retained evidence bytes",
+    "setup_reuse": "none claimed",
+    "uncertainty": "shared executor timing omitted from scientific comparison",
+    "evidence_label": "measured toy operation counts; no speed comparison"
+  },
+  "controls": [
+    "complete affine census",
+    "three-twist count sum and residues",
+    "scale-2 and scale-3 twist permutations",
+    "exact integer identities",
+    "negation pairs",
+    "independent stream reconstruction",
+    "Lean conditional obstruction"
+  ],
+  "protocol": {
+    "parameter_scope": "fresh prime-order toy curves p>151, first curve reached before refusal",
+    "sample_selection": "feature-blind deterministic selector; coordinate-sorted full affine target set",
+    "stopping_rules": "stop before labels on first failed curve",
+    "invalidation_rules": "no curve/feature/radix/threshold replacement",
+    "hardware_manifest": "shared cloud executor; no performance claim",
+    "execution_route": "native Rust 1.100.0 local structural gate"
+  },
+  "exploration_boundary": {
+    "families": ["integral symmetric invariants of three cyclic-cubic twists", "mod-five affine rules not executed"],
+    "parameters": "F_157 first fresh curve, 150 targets",
+    "completed_scope": "pre-label structural admission and independent reconstruction",
+    "completeness_claim": "only this frozen symmetric feature is closed as a total digit route under the measured negation gate"
+  },
+  "composition": {
+    "edge_ids": ["Q-to-cover-family", "cover-count-to-integral-feature", "feature-to-digit-not-executed"],
+    "junction_compatibility": "feature construction checked; divisor-class transfer and recovery absent",
+    "weakest_open_obligation": "no explicit subgroup-preserving map or scalar identity"
+  },
+  "sources": [
+    "Miller 1986",
+    "Nakano arXiv:2612.10122v2 and 2612.10128v2",
+    "Pila Math. Comp. 55 (1990)",
+    "H116 chiral Prym closure sequence",
+    "H124 protocol and result"
+  ],
+  "open_obligations": [
+    "prove the geometric Q-to-minus-Q cover-family twist permutation",
+    "construct a chiral isomorphism-compatible observable",
+    "implement pullback/norm and recovery maps before any transfer claim"
+  ],
+  "recommended_next_action": "register a chiral successor whose observable transforms equivariantly rather than symmetrically under cubic-twist relabeling; prove its negation action before label exposure",
+  "official_status_change": "none"
+}

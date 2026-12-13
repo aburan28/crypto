@@ -57,6 +57,82 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [x] Investigate genus-7 point-splitting and hyperelliptic curve index calculus leads in native Rust (Antigravity, completed 2026-12-05, branch codex/hecdlp-point-splitting-g7-20261204, PR #6929): standalone pure-Rust crate `research/hecdlp_point_splitting_g7_20261204/` (`14/14` tests, `0` clippy warnings, `295/295` coordinate-only `[d_hat]D_1==D_2` recoveries across `p in {31, 61, 151, 181, 211}` + general dense shifted curves; `G7-L2-PencilSieve` reaches `42,164,263 FPM` at `p=181` [`40.58x` below `Baseline-IC-Deg1`] and `20,847,114 FPM` at `p=211` [`25.46x` below `Baseline-IC-Deg1`, `8,106.2x` below full-`#J` `O(p^{3.5})` Rho]; `G7-L3-Tuple8-Zeta15` folds `FB_1` `15x` to `2..8` cols reaching `27,107,099 FPM` at `p=151` [`22.07x` below `Deg1`, `1.61x` below live `Rho-Neg`]; `G7-L1-Quad2LP` cuts `Deg1` `2.00x..4.27x` while avoiding `Dense-B2`'s `945..11,197`-col explosion; `G7-L4` slope-collision degree-drop cuts descent `14.76x..23.85x` with zero-fill Implicit 2-Core; A/A `0.9647`, `12/12` negatives rejected, `10/10` bitwise replays) [pcc:unverified].
 
 ## Active items
+- [x] Stage-IV Anassociative Killing Geometry: functorial Barycentric Magma Isogenies (`u *^{(G_ell)}_P w = u *_P w + sum (u *_{P+T} w - u *_T w)`) and Cone-Batched Étale-CRT Pure Index Calculus in Lean 4 and native Rust (`research/akg_barycentric_isogeny_etale_ic_20261213/`, follow-up to PR #8097 on ordinary non-special curves `j != 0, 1728`, 6-rung ladder `p in {523..262147}`, `|B|/sqrt(n) in [0.123, 0.357] < 0.50`, zero non-IC methods; no speed or sub-`sqrt(n)` claim) [pcc:unverified] (Antigravity, started 2026-12-13, **completed 2026-12-13**, branch agy/akg-barycentric-isogeny-etale-ic-20261213): 12 Lean 4.35.0 theorems (`0 sorry`, `0 native_decide`, `proof-gate.sh` PASS); pure-Rust crate `native/akg-etale-ic` (`6/6` tests, `0` clippy warnings); `5,922/5,922` Barycentric Magma Isogeny algebras and `23,688/23,688` `W_7` coboundaries across `ell in {3, 11, 23, 43}`; `3,000/3,000` 3-way algebraic parity (`0` failures, `15.93x..46.66x` per-candidate polynomial `FPM` reduction); `240/240` cold 3-Phase Pure-IC `[x]G = Q` recoveries up to `p=262147, n=262111` [18b], `|B|=63`, `0`-byte replay diff (`S4_Arm4` cuts candidate walks `4.25x..37.02x` and cold `FPM` `11.70x..43.59x` below `S3_Arm1` across all 6 rungs, resolving PR #8097's arity-3 polynomial-cost inversion) [pcc:unverified]
+- [x] Design Anassociative Killing Geometry (2D Chiral Defect Algebras) for ordinary non-special elliptic curves (`j != 0, 1728`): Lean 4 core formalization, Clifford spin-sphere and `Gr(4, W_7)` gauge cohomology, dual horizon curve `E^{hor}`, and multi-seed cube-root Pure-IC verification in `research/anassociative_killing_geometry_20261212/`; no speed or breakthrough claim [pcc:unverified] (Antigravity, started 2026-12-12, **completed 2026-12-13**, branch agy/anassociative-killing-geometry-20261212, PR #8097): 17 Lean 4.35.0 theorems (`0 sorry`, `0 native_decide`, `proof-gate.sh` PASS); `1,022/1,022` `Der_K(A_P) = {0}` & Kodaira–Spencer splitting on `E(F_1009)\{O}`; `8,466`-point 4-curve Stickelberger census (`12/12` Kummer-orbit `|z| <= 2.39 <= 3`); `90/90` cold 3-Phase Pure-IC `[x]G = Q` solves across `p in {523, 2003, 5003}` (`|B|/sqrt(n) in [0.240, 0.357] < 0.50`, `0` non-IC methods, `0`-byte replay diff; `1.75x..2.49x` walk cut for Cyclic-Horizon `B U L` + Paterson–Stockmeyer + 2-Core and `7.43x..10.53x` walk cut for Arity-3 Chiral Cascade at `p=5003`, with cold `F_p` polynomial multiplication ledger reported) [pcc:unverified]
+- [x] Preregister and test target-varying integral cyclic-cubic Prym/Frobenius
+  observables on a fresh structural panel, requiring an unlabeled within-curve
+  non-collapse gate before any scalar-label statistic; include frozen controls,
+  complete phase costs, independent verification, and a Lean proof of the
+  arithmetic non-collapse criterion (Codex, started 2026-12-13, branch
+  `research/h125-integral-prym-frobenius-20261213`, PR #8092).
+  Frozen gate refused before labels at `0/75` negation-distinguished pairs;
+  exact streams, cost ledger, replay, mutations and scoped Lean proof retained.
+  [pcc:unverified]
+- [x] Preregister and structurally validate target-tethered cyclic cubic
+  Miller covers `C_Q: z^3=f_{3,Q}` on prime-order toy curves, including
+  explicit normalization/ramification, abelian-surface Prym trace extraction,
+  cubic-twist and coordinate-isomorphism controls, complete phase costs,
+  inversion obligations, and a Lean trace-factor proof; freeze the panel and
+  rule family before scalar-labelled measurement (Codex, started 2026-12-13,
+  branch `research/h124-cyclic-cubic-miller-prym-20261213`, PR #8086).
+  [pcc:unverified]
+- [x] Execute and retain the sole admitted H123 credential-free GitHub custody
+  dispatch from merged `main`; inspect every job and artifact, report the
+  frozen candidate and controls without replacement fitting, update the
+  private research ledger, and land the result evidence (Codex, started
+  2026-12-13, branch `research/h123-github-custody-result-20261213`, PR
+  #8084).
+  [pcc:unverified]
+- [x] Add and source-qualify a one-shot GitHub-token dispatch bridge for the already merged H123 credential-free custody workflow; allow only the first `main` bridge invocation and preserve the downstream workflow's independent first-dispatch admission (Codex, started 2026-12-13, branch `research/h123-dispatch-bridge-20261213`, PR #8085). [pcc:unverified]
+- [x] Preregister and source-qualify a credential-free GitHub-hosted custody
+  amendment for the unchanged frozen H123 payload after retained OIDC block
+  `49108544891`; preserve all scientific bytes and zero-retry semantics, run
+  no panel outcome before the amendment workflow merges, and retain two
+  producer/two verifier replays plus all frozen mutation refusals (Codex,
+  started 2026-12-13, branch
+  `research/h123-github-custody-20261213`, PR #8081). [pcc:unverified]
+- [x] Preregister H123 target-tethered Hasse/Gauss--Manin jet observables on
+  fresh public toy prime-field curves, with a coordinate-only evaluator,
+  frozen null and planted/deformation/isomorphism controls, exact phase costs,
+  independent replay and a conditional Lean obstruction theorem; do not tune
+  H122's failed cubic section or claim a decoder from association (Codex,
+  completed 2026-12-13, branch
+  `research/h123-hasse-gauss-manin-20261213`, PR #8073). [pcc:unverified]
+- [x] After H123 protocol PR #8073 merges, implement and source-qualify its
+  native structural selector as a separate step before any candidate-jet code
+  or scalar-labelled execution (Codex, completed 2026-12-13, branch
+  `research/h123-structural-panel-20261213`, PR #8074).
+  [pcc:unverified]
+- [x] Implement and source-qualify the frozen H123 producer, independent
+  verifier, mutation refusals and conditional Lean negation law against panel
+  SHA-256 `51dbd0f9...`, without scientific execution until its source PR
+  merges (Codex, started 2026-12-13, branch
+  `research/h123-source-qualification-20261213`, completed 2026-12-13, PR
+  #8077). The one-shot scientific custody run remains post-merge.
+  [pcc:unverified]
+- [ ] Execute exactly one frozen H123 Hasse-jet panel from merged source
+  `5df9f72e0e68a9ba2154d585c4ef7fa09b1e7d15`, retain and independently
+  verify every artifact, report the candidate and all frozen controls without
+  replacement fitting, and import the decision into the research ledger
+  (Codex, started 2026-12-13, branch
+  `research/h123-result-evidence-20261213`, custody-preflight PR #8078; Actions
+  run `49104926865` stopped before build or scientific execution). A new
+  result PR is being opened after the preflight repair merged as
+  `145d751999a9b58316c80c3eecd9ce36b660f311`; one scientific dispatch remains
+  fixed as Actions run `49106343013` under draft result PR #8079; that run
+  stopped before scientific execution in the unrelated generic GHS base-image
+  build; second preflight repair #8079 merged as `0f4b2b3199...`. A fresh
+  evidence PR #8080 is open and scientific run `49108544891` is fixed. That
+  run passed contracts, built the exact H123 payload and retained build
+  artifact `16674585778`, then AWS denied
+  `sts:AssumeRoleWithWebIdentity` before checkpoint, admission, publication,
+  EKS launch or producer execution. Artifact SHA-256 `1f404a50...` and all
+  16 internal hashes pass; producer/verifier/mutator self-tests pass, but
+  candidate/control observations and scientific verdict remain absent
+  (`0/0/0` producer/verifier/mutation executions). STATUS: BLOCKED pending an
+  owner-controlled readback and repair of the exact GitHub OIDC role trust;
+  run `49108544891` must not be retried automatically.
+  [pcc:unverified]
 - [ ] Preregister and test H122 cubic trace-torsor Frobenius-simplex
   orientation on a fresh odd-prime-field panel. Select a point in each
   degree-three trace fiber using only target coordinates, form its three-point
@@ -66,7 +142,16 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   semantic corruptions and a Lean trace-torsor/translation theorem; do not
   reuse H117--H120 quadratic holonomy predictors or infer a decoder from
   association (Codex, started 2026-12-13, branch
-  `research/h122-cubic-frobenius-simplex-20261213`, draft PR #8048).
+  `research/h122-cubic-frobenius-simplex-20261213`, PR #8048 merged;
+  qualified custody run #49087268497 failed before scientific execution
+  because its sparse checkout omitted the shared SHA-256 source; failure
+  custody/repair PR #8069 merged; repaired qualified run #49090073943
+  completed and retained verdict `CALIBRATED_NONEXACT` with 124/248 primary
+  matches and primary pair-flip `p=4097/4097`; the protocol-completeness audit
+  found missing separate control-null calibration and incomplete verifier
+  binding, so the item remains open pending result custody and a frozen-audit
+  closure on branch
+  `research/h122-cubic-simplex-result-49090073943-20261213`, result PR pending).
   [pcc:unverified]
 - [ ] Price the μ_B splitter build cost and close A2 negative as a cost lead (G2.3 of the 2026-12-12 prime-field lead ledger; `mythos-run-rho/GOALS.md` G2.3): write the build cost of the μ_B tower (`IDEA-20261109-61a2cf`, cyclic B-isogeny splitter removing the p−1 obstruction) into the program's k-SUM cost model at 256 bits, and close A2 negative iff build ≥ tower saving. Desk cost-pricing over recorded numbers; no compute, no PCC claim (OpenCode, started 2026-12-13, branch opencode/a2-build-cost-pricing-20261213, PR #8067)
 - [ ] Preregister and test H120 multi-target holonomy cocycle complexity on a
@@ -133,7 +218,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   even-order controls, two independent verifier passes, three mutation
   rejections and a 1,290-job Lean build). [pcc:unverified]
 - [x] Correct the PDP cross-unit report's decision paragraph (follow-up to PR #8038; **completed 2026-12-13**, PR #8053): the 2^28 rung made the residual read 1.79x, 2.50x, 2.43x, so the Decision section's 'growing slowly with the rung' is contradicted by its own Results section; one edit that landed in REPORT.typ and the PDF but silently failed to match in REPORT.md (Claude Code, started 2026-12-13, branch claude/p-plus-1-ecdlp-smoothness-od82cf)
-- [ ] Prove the algebraic-transfer vanishing-morphism bound (B1 / `SUBEXP-1`, probe P1 of `research/ecdlp_subexp_ideas_20261110/README.md` §1 and §6): make Lemma A rigorous — explicit degree bound for the anomaly morphism h(X,Y) = f(X+Y) − f(X) − f(Y) on E×E, the F_p-point count for curves on E×E (projection/Bézout plus Hasse), and the exact constant c for "d < c·p" — then formalize the feasible core in crypto-lean. Closes every "transfer to a structured group" construction (theta/Heisenberg groups, Hecke spectra, Chow groups, class-group actions) at once. Desk proof work; no compute, no PCC claim (OpenCode, started 2026-12-13, branch opencode/subexp-vanishing-morphism-20261213, PR #8052)
+- [x] Prove the algebraic-transfer vanishing-morphism bound (B1 / `SUBEXP-1`, probe P1 of `research/ecdlp_subexp_ideas_20261110/README.md` §1 and §6): make Lemma A rigorous — explicit degree bound for the anomaly morphism h(X,Y) = f(X+Y) − f(X) − f(Y) on E×E, the F_p-point count for curves on E×E (projection/Bézout plus Hasse), and the exact constant c for "d < c·p" — then formalize the feasible core in crypto-lean. Closes every "transfer to a structured group" construction (theta/Heisenberg groups, Hecke spectra, Chow groups, class-group actions) at once. Desk proof work; no compute, no PCC claim (OpenCode, started 2026-12-13, branch opencode/subexp-vanishing-morphism-20261213, PR #8052 merged 2026-12-13; DONE 2026-12-13: Lemma A rigorous (sharp degree bound for the anomaly morphism, exact constant via Corollary 1.1), 6D counting engine kernel-checked in crypto-lean (11 theorems, standard axioms only, PR aburan28/crypto-lean#56), note research/subexp_vanishing_morphism_20261213/)
 - [x] Map the eight archived comparison pairs to pinned records (PR #8042, Codex, started 2026-12-13, branch lane/prime-evidence-record-map)
 - [x] Document how to replay the eight archived record pairings (PR #8050, Codex, started 2026-12-13, branch lane/prime-record-replay)
 - [x] Record the sat-pdp lane import episode and lesson (Claude Code, started 2026-12-13, completed 2026-12-13, branch claude/sat-pdp-import-episode-20261213, PR #8040; episode E-c70a7c60782c, lesson outcome O-0afd41265b75 for merged PR #8029)
