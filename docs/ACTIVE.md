@@ -58,7 +58,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Measure rank gained by pooling opposite Ulmer markings (Cloud, started 2026-12-13, branch lane/elliptic-surface-paired-seed-rank)
+- [ ] Measure rank gained by pooling opposite Ulmer markings (Cloud, started 2026-12-13, branch lane/elliptic-surface-paired-seed-rank) — PR #8062
 
 - [x] Determine exact target support for arbitrary one-seed Ulmer completion (Cloud, started 2026-12-13, branch lane/elliptic-surface-seed-support) — PR #8061
 
