@@ -107,6 +107,7 @@ fn measure(c: &Curve, n: U, p: u64, mult: u64, seed: u64, n_targets: usize, labe
 
     let targets = lcg_targets(c, n_targets, seed);
     let mut per_target = String::new();
+    let mut found_counts: Vec<u64> = vec![0; NA];
     let mut adds: Vec<Vec<u64>> = vec![Vec::new(); NA];
     let mut glcs: Vec<Vec<u64>> = vec![Vec::new(); NA];
     let mut pcs: Vec<Vec<u64>> = vec![Vec::new(); NA];
@@ -194,11 +195,17 @@ fn measure(c: &Curve, n: U, p: u64, mult: u64, seed: u64, n_targets: usize, labe
                 invariance_ok = false;
             }
         }
-        if q.iter().any(|a| !a.found) {
+        // Parity is agreement between the arms on the same target, not
+        // universal success: below density 1 a target may be indecomposable
+        // over the box, and then every arm must agree that it is.
+        if q.iter().any(|a| a.found != q[0].found) {
             parity_ok = false;
         }
 
         for k in 0..NA {
+            if q[k].found {
+                found_counts[k] += 1;
+            }
             adds[k].push(q[k].adds);
             glcs[k].push(q[k].glc);
             pcs[k].push(q[k].pc);
@@ -272,7 +279,7 @@ fn measure(c: &Curve, n: U, p: u64, mult: u64, seed: u64, n_targets: usize, labe
 \"target_seed\":{seed},\"targets\":{},\"split_states\":{split_states},\
 \"split_construction_adds\":{split_constr_adds},\"left_half_construction_adds\":{left_constr_adds},\
 \"membership_build_pc\":{{\"split_left\":{left_build_pc},\"left_half\":{half_build_pc},\"box_set\":{box_build_pc}}},\
-\"arms\":{:?},\"median_query_adds\":{:?},\"median_query_glc\":{:?},\"median_query_pc\":{:?},\
+\"arms\":{:?},\"densities\":{:?},\"median_query_adds\":{:?},\"median_query_glc\":{:?},\"median_query_pc\":{:?},\
 \"total_arm_adds\":{:?},\"total_arm_glc\":{:?},\"total_arm_pc\":{:?},\
 \"winner_by_adds\":\"{}\",\"winner_by_glc\":\"{}\",\"winner_by_pc\":\"{}\",\
 \"identity_ok\":{identity_ok},\"invariance_ok\":{invariance_ok},\"parity_ok\":{parity_ok},\
@@ -280,6 +287,10 @@ fn measure(c: &Curve, n: U, p: u64, mult: u64, seed: u64, n_targets: usize, labe
 \"per_target\":[{per_target}]}}",
         targets.len(),
         ARMS,
+        found_counts
+            .iter()
+            .map(|c| (*c as f64) / (targets.len().max(1) as f64))
+            .collect::<Vec<f64>>(),
         med_adds,
         med_glc,
         med_pc,
