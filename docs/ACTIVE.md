@@ -69,10 +69,13 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   or scalar-labelled execution (Codex, completed 2026-12-13, branch
   `research/h123-structural-panel-20261213`, PR #8074).
   [pcc:unverified]
-- [ ] Implement and source-qualify the frozen H123 producer, independent
+- [x] Implement and source-qualify the frozen H123 producer, independent
   verifier, mutation refusals and conditional Lean negation law against panel
   SHA-256 `51dbd0f9...`, without scientific execution until its source PR
-  merges (Codex, queued 2026-12-13). [pcc:unverified]
+  merges (Codex, started 2026-12-13, branch
+  `research/h123-source-qualification-20261213`, completed 2026-12-13, PR
+  #8077). The one-shot scientific custody run remains post-merge.
+  [pcc:unverified]
 - [ ] Preregister and test H122 cubic trace-torsor Frobenius-simplex
   orientation on a fresh odd-prime-field panel. Select a point in each
   degree-three trace fiber using only target coordinates, form its three-point
