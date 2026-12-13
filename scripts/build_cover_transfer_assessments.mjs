@@ -1336,7 +1336,7 @@ async function buildSourceArtifacts() {
       freshness(
         "supported",
         "the immutable 501,724-byte replay at producer 216248adc2f097ec045323a65a0e5afa5157e19b, with the same 178-map/149-named-record population as the current corpus",
-        "Removing only the top-level producer metadata makes this predecessor corpus semantically identical to the 58296230 successor. The receipt is retained as source-custody history; it is not current producer, independent-arithmetic, exact-order, solver, or advantage evidence.",
+        "Removing each corpus's top-level producer metadata and registry/cover-graph input custody digests makes this predecessor corpus semantically identical to the 58296230 successor. The receipt is retained as source-custody history; it is not current producer, independent-arithmetic, exact-order, solver, or advantage evidence.",
         [
           "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-216248ad.json",
         ],
@@ -1360,7 +1360,7 @@ async function buildSourceArtifacts() {
       freshness(
         "supported",
         "the immutable 501,724-byte replay at producer 7331422505ee752384d5a396d8535425915119e8, with the same 178-map/149-named-record population as the current corpus",
-        "Removing only the top-level producer metadata makes this predecessor corpus semantically identical to the 216248ad and 58296230 successors. The receipt is retained as source-custody history; it is not current producer, independent-arithmetic, exact-order, solver, or advantage evidence.",
+        "Removing only each corpus's top-level producer metadata makes this predecessor corpus semantically identical to the 216248ad successor; additionally removing registry/cover-graph input custody digests from each compared corpus establishes the same normalized inventory through the current 58296230 corpus. The receipt is retained as source-custody history; it is not current producer, independent-arithmetic, exact-order, solver, or advantage evidence.",
         [
           "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-73314225.json",
         ],

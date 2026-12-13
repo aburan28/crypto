@@ -63,7 +63,7 @@
     },
     {
       "path": "scripts/build_cover_transfer_assessments.mjs",
-      "sha256": "880b5e82ec2d78c1f79da2c847a54e30c445ad518fcd552e1bac90d1c0d14c2a",
+      "sha256": "77bba79709e4944358b99aa9a2c4e73c335c391ed557936745cd70288c3502f3",
       "role": "deterministic catalog-wide ledger generator",
       "freshness": {
         "status": "supported",
@@ -267,7 +267,7 @@
       "freshness": {
         "status": "supported",
         "scope": "the immutable 501,724-byte replay at producer 216248adc2f097ec045323a65a0e5afa5157e19b, with the same 178-map/149-named-record population as the current corpus",
-        "rationale": "Removing only the top-level producer metadata makes this predecessor corpus semantically identical to the 58296230 successor. The receipt is retained as source-custody history; it is not current producer, independent-arithmetic, exact-order, solver, or advantage evidence.",
+        "rationale": "Removing each corpus's top-level producer metadata and registry/cover-graph input custody digests makes this predecessor corpus semantically identical to the 58296230 successor. The receipt is retained as source-custody history; it is not current producer, independent-arithmetic, exact-order, solver, or advantage evidence.",
         "evidence_refs": [
           "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-216248ad.json"
         ]
@@ -293,7 +293,7 @@
       "freshness": {
         "status": "supported",
         "scope": "the immutable 501,724-byte replay at producer 7331422505ee752384d5a396d8535425915119e8, with the same 178-map/149-named-record population as the current corpus",
-        "rationale": "Removing only the top-level producer metadata makes this predecessor corpus semantically identical to the 216248ad and 58296230 successors. The receipt is retained as source-custody history; it is not current producer, independent-arithmetic, exact-order, solver, or advantage evidence.",
+        "rationale": "Removing only each corpus's top-level producer metadata makes this predecessor corpus semantically identical to the 216248ad successor; additionally removing registry/cover-graph input custody digests from each compared corpus establishes the same normalized inventory through the current 58296230 corpus. The receipt is retained as source-custody history; it is not current producer, independent-arithmetic, exact-order, solver, or advantage evidence.",
         "evidence_refs": [
           "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-73314225.json"
         ]
@@ -1347,7 +1347,7 @@
     },
     {
       "path": "docs/curves/COVERS.md",
-      "sha256": "db37cd37370536b209c61e63fb2f9cca4853b0ede29f4299ebb7bb49c37a8597",
+      "sha256": "cec89e7a6740ab25b7c48634691743f794ed0c1ce86c0038a0f3b0cf4ee0d2b6",
       "role": "catalog geometry contract and proof boundary",
       "freshness": {
         "status": "supported",
@@ -1360,7 +1360,7 @@
     },
     {
       "path": "docs/curves/HYPERELLIPTIC_INFRASTRUCTURE.md",
-      "sha256": "723dbfd83df62ca5004ba8d0043b6db8b0cf3a263a1b4f22921ac992a8693285",
+      "sha256": "404e43de1794b849a21f672760e93c93ff6bc499fb769fe7c27501f8e0cbfc26",
       "role": "standalone CLI and supported-model documentation",
       "freshness": {
         "status": "supported",

@@ -1101,9 +1101,11 @@ at SHA-256
 `3790efc742fffc99566854af4b49364d3904cf4724877eee0431f3932751bfca`
 and
 `56bcab651eda89745f1ae24f8523d22565398cb0898da8a0102089b85959046c`.
-Canonical comparison after deleting only the top-level `producer` value
-verified that the current corpus is identical to `216248ad`; the retained
-comparison from `216248ad` to `73314225` has the same result. Thus
+Canonical comparison after deleting each top-level `producer` value and each
+corpus's `inputs.registry.sha256` and `inputs.cover_graph.sha256` custody
+digests verified that the current corpus is identical to `216248ad`. The
+retained comparison from `216248ad` to `73314225` needs only the top-level
+`producer` deletion and has the same result. Thus
 `58296230 -> 216248ad -> 73314225` is a source-custody chain with identical
 maps, bindings, witnesses, and dispositions, not an inventory or status
 expansion. [pcc:unverified]

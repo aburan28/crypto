@@ -473,14 +473,18 @@ The retained `73314225` historical files remain
 [`odd canonical`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-73314225.json),
 and
 [`odd source`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-73314225.json).
-Canonical comparison after deleting only each top-level `producer` value
-verified that the current binary corpus preserves the `216248ad` population,
-which in turn preserves the `73314225` population,
-and that the `0eba829f`, `bd05bbb3`, `216248ad`, and `73314225` odd predecessor
-layers have identical inventories. The current odd corpus is different: it
-adds exactly the restored S56 map and supported named binding while leaving
-all common predecessor rows unchanged. The binary change is source custody
-only; the odd change is a one-row inventory and status expansion.
+For the current binary corpus, canonical comparison after deleting each
+top-level `producer` value plus each corpus's `inputs.registry.sha256` and
+`inputs.cover_graph.sha256` custody digests verifies preservation of the
+`216248ad` population; deleting only `producer` from the retained predecessor
+corpora then verifies that `216248ad` preserves the `73314225` population.
+Separately, deleting only each top-level `producer` value verifies that the
+`0eba829f`, `bd05bbb3`,
+`216248ad`, and `73314225` odd predecessor layers have identical inventories.
+The current odd corpus is different: it adds exactly the restored S56 map and
+supported named binding while leaving all common predecessor rows unchanged.
+The binary change is source custody only; the odd change is a one-row
+inventory and status expansion.
 [pcc:unverified]
 
 The older material-inventory predecessor for both current corpora is producer
