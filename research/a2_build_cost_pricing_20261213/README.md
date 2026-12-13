@@ -26,8 +26,7 @@ in full: `research/notes/ecdlp-general/RESEARCH_PRIME_FIELD_BARRIER_MAP_20261104
 
 **Coordination.** This note is independent of the radix-vs-levels discriminator (A1/G3),
 which another session owns, and of the B1 note (crypto#8052), which this session landed.
-It is a new draft PR on `opencode/a2-build-cost-pricing-20261213`, conductor task to be
-claimed before editing.
+It is PR crypto#8067 on `opencode/a2-build-cost-pricing-20261213`, conductor T-666.
 
 ---
 
