@@ -677,9 +677,9 @@ coverage. The result records both outer ordinals under the repeated
 candidate's `duplicate_candidate_occurrences` entry; this is duplicate
 provenance, not evidence for two distinct transfers. The committed plan and
 byte-identical monolithic/merged result have SHA-256
-`59ab9906067b7d4521aa03b450823e79f30e7832e669c53a774939a8b24c3f9e`
+`9a421be88c71622a86a6f978dca806ddd2a3c26f33a7975d4897d9a1f26713e7`
 and
-`e501d17b9ce178111194f38713dbbbd2ca41b660482b0aa123ee2bc14fb6ef24`,
+`617ad2f3f3ae01333d108fc040a7e376fdfd87026999c477f63f5d027de1f249`,
 respectively.
 
 The committed provider-v2
@@ -696,16 +696,16 @@ Those bounded invalid coordinates are retained evidence, not a search failure
 or a nonexistence claim.
 
 The committed plan has UID
-`urn:curve-transfer-search-plan:1:sha256:888f4df3a6698d04c90959e4e76cd2e709a69e07b7390aa3ad472fafcffe44f4`
+`urn:curve-transfer-search-plan:1:sha256:aa66788cb1a02765dde0d03fa0d2e85965591f57ab208d21cf2a8a17209c8db8`
 and SHA-256
-`86fb003a321b6c8748f2fa12c0140a42f7af38b25a4da28ca08b3ba7e358359b`.
+`03525d2dfa7428e00565964e872f5739e3628c63df2895f2112d81095969da9c`.
 Its one-shard and two-shard merged results are byte-identical at SHA-256
-`9e1ae11a0b4fb7ff7a53da91a8ee77a57719ee112f3c230abac0f6e8951720d9`;
+`e7bbce64a8510d15837a394bc5f0f62ca3ffcead4e0cab7ab96ac0e1af17037e`;
 the two-shard assignment is exactly four then five ordinals. The partial and
 complete frontiers have SHA-256
-`21b10547e8d5467641022896271d97a2ec469b9a541f5de733a119bc578239cf`
+`9ff413de4ec86a0a445354b843ba4b3d0f87305167a8db67e76aacfbf2f61f1f`
 and
-`f6892ffaef94f9c5c5a55a357945a8a90e96c95a66ec72bb89996aaad2696e22`,
+`72eff6ae22b65f32eef3158d0a50eb7e5373f21f220c72fbaf183b665972b9f6`,
 respectively. These fixtures prove deterministic provider replay, atomic
 accounting, sharding, merge equivalence, and exact-profile dispatch for this
 finite boundary. They still retain identifiers rather than full authenticated

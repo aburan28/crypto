@@ -68,9 +68,11 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   (Codex, started 2026-12-13, branch
   `codex/odd-custody-refresh-20261213`, draft PR #8071). Current exact odd
   producer `13a26504db9a45f1e8763ceddbdbd619d70e0d01` has a locally verified
-  33,767-map corpus and 14/14 focused release tests; final evidence rotation,
-  pre-push and hosted gates remain open. No solver, advantage, nonexistence, or
-  general subgroup-preservation claim.
+  33,767-map corpus and 14/14 focused release tests. The hosted certificate job
+  found four stale custody-derived fixtures after the source-digest rotation;
+  their guarded refresh is semantically unchanged, while replacement full,
+  pre-push, hosted, merge and installed-package release gates remain open. No
+  solver, advantage, nonexistence, or general subgroup-preservation claim.
 - [x] Add and source-qualify a one-shot GitHub-token dispatch bridge for the already merged H123 credential-free custody workflow; allow only the first `main` bridge invocation and preserve the downstream workflow's independent first-dispatch admission (Codex, started 2026-12-13, branch `research/h123-dispatch-bridge-20261213`, PR #8085). [pcc:unverified]
 - [x] Preregister and source-qualify a credential-free GitHub-hosted custody
   amendment for the unchanged frozen H123 payload after retained OIDC block
