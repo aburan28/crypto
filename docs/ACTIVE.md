@@ -63,7 +63,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   phase costs, independent replay and a conditional Lean obstruction theorem;
   do not tune H122's failed cubic section or claim a decoder from association
   (Codex, started 2026-12-13, branch
-  `research/h123-hasse-gauss-manin-20261213`). [pcc:unverified]
+  `research/h123-hasse-gauss-manin-20261213`, draft PR #8073).
+  [pcc:unverified]
 - [ ] Preregister and test H122 cubic trace-torsor Frobenius-simplex
   orientation on a fresh odd-prime-field panel. Select a point in each
   degree-three trace fiber using only target coordinates, form its three-point
