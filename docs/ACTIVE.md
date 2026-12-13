@@ -85,7 +85,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   run `49104926865` stopped before build or scientific execution). A new
   result PR is being opened after the preflight repair merged as
   `145d751999a9b58316c80c3eecd9ce36b660f311`; one scientific dispatch remains
-  pending. [pcc:unverified]
+  fixed as Actions run `49106343013` under draft result PR #8079.
+  [pcc:unverified]
 - [ ] Preregister and test H122 cubic trace-torsor Frobenius-simplex
   orientation on a fresh odd-prime-field panel. Select a point in each
   degree-three trace fiber using only target coordinates, form its three-point
