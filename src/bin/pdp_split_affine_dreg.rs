@@ -32,7 +32,7 @@ use crypto_lib::cryptanalysis::ffd_fp::{
     affine_hilbert_at_degree, monomials_of_degree, monomials_up_to_degree, null_control,
 };
 use crypto_lib::cryptanalysis::pdp_split_fp::{
-    build_split_system_with_membership, equation_degrees, eval_poly, macaulay_bound, Curve,
+    build_split_system_with_membership, equation_degrees, eval_poly, macaulay_bound, Curve, Point,
     SplitSystemFp,
 };
 
@@ -47,6 +47,31 @@ impl SplitMix64 {
     }
     fn below(&mut self, p: u64) -> u64 {
         self.next() % p
+    }
+}
+
+/// A target abscissa with a decomposition over `fb` by construction: `m`
+/// factor-base abscissae are lifted to rational points and summed on the
+/// curve.  Returns the summands used and the abscissa of the sum, or `None`
+/// when the sum is the point at infinity.
+fn plant_target(
+    curve: &Curve,
+    fb: &[u64],
+    m: usize,
+    rng: &mut SplitMix64,
+) -> Option<(Vec<u64>, u64)> {
+    let mut xs = Vec::with_capacity(m);
+    let mut acc = Point::Infinity;
+    for _ in 0..m {
+        let x = fb[(rng.next() % fb.len() as u64) as usize];
+        let lifts = curve.lifts(x);
+        let pt = lifts[(rng.next() % lifts.len() as u64) as usize];
+        xs.push(x);
+        acc = curve.add(acc, pt);
+    }
+    match acc {
+        Point::Affine(x, _) => Some((xs, x)),
+        Point::Infinity => None,
     }
 }
 
@@ -241,56 +266,69 @@ fn main() {
                     fb.push(x);
                 }
             }
-            let x_r = loop {
+            let random_target = loop {
                 let x = rng.below(p);
                 if !curve.lifts(x).is_empty() && !fb.contains(&x) {
                     break x;
                 }
             };
             for plan in &plans {
-                let sys = build_split_system_with_membership(plan, curve.a, curve.b, p, x_r, &fb)
-                    .expect("membership system builds");
-                let eqs = sys.equations();
-                let degs = equation_degrees(&sys);
-                let label: Vec<String> = plan.iter().map(|s| s.to_string()).collect();
-                let solutions = if count {
-                    let t = Instant::now();
-                    let c = count_solutions(&sys, &fb, p);
-                    eprintln!(
-                        "  enumerated solutions: {c} ({:.1}s)",
-                        t.elapsed().as_secs_f64()
-                    );
-                    Some(c)
-                } else {
-                    None
+                let m_plan: usize = plan.iter().sum();
+                let planted = loop {
+                    if let Some(t) = plant_target(&curve, &fb, m_plan, &mut rng) {
+                        break t;
+                    }
                 };
-                eprintln!(
-                    "|FB|={b} inst={inst} plan=[{}] vars={} degrees={degs:?} bound={}",
+                for (target_class, x_r, planted_summands) in [
+                    ("planted", planted.1, Some(planted.0.clone())),
+                    ("random", random_target, None),
+                ] {
+                    let sys =
+                        build_split_system_with_membership(plan, curve.a, curve.b, p, x_r, &fb)
+                            .expect("membership system builds");
+                    let eqs = sys.equations();
+                    let degs = equation_degrees(&sys);
+                    let label: Vec<String> = plan.iter().map(|s| s.to_string()).collect();
+                    let solutions = if count {
+                        let t = Instant::now();
+                        let c = count_solutions(&sys, &fb, p);
+                        eprintln!(
+                            "  enumerated solutions: {c} ({:.1}s)",
+                            t.elapsed().as_secs_f64()
+                        );
+                        Some(c)
+                    } else {
+                        None
+                    };
+                    eprintln!(
+                    "|FB|={b} inst={inst} plan=[{}] target={target_class} x_r={x_r} vars={} degrees={degs:?} bound={}",
                     label.join(","),
                     sys.n_vars,
                     macaulay_bound(&degs)
                 );
-                let mut arms = vec![("system".to_string(), eqs.clone())];
-                for k in 0..nulls {
-                    let null_seed = seed
-                        ^ 0xA11E
-                        ^ ((b as u64) << 8)
-                        ^ ((inst as u64) << 20)
-                        ^ ((k as u64 + 1) << 40);
-                    arms.push((format!("null{k}"), null_control(&eqs, p, null_seed)));
-                }
-                for (arm, polys) in arms {
-                    eprintln!("  arm {arm}");
-                    let prof = profile(&polys, sys.n_vars, p, cap, runs, budget);
-                    let row = serde_json::json!({
-                        "p": p, "a": curve.a, "b": curve.b, "fb_size": b, "instance": inst,
-                        "fb": fb, "x_r": x_r, "plan": plan, "n_vars": sys.n_vars,
-                        "equation_degrees": degs, "macaulay_bound": macaulay_bound(&degs),
-                        "arm": arm, "enumerated_solutions": if arm == "system" { solutions } else { None },
-                        "runs_required": runs, "profile": prof,
-                    });
-                    writeln!(out, "{row}").expect("write");
-                    out.flush().ok();
+                    let mut arms = vec![("system".to_string(), eqs.clone())];
+                    for k in 0..nulls {
+                        let null_seed = seed
+                            ^ 0xA11E
+                            ^ ((b as u64) << 8)
+                            ^ ((inst as u64) << 20)
+                            ^ ((k as u64 + 1) << 40);
+                        arms.push((format!("null{k}"), null_control(&eqs, p, null_seed)));
+                    }
+                    for (arm, polys) in arms {
+                        eprintln!("  arm {arm}");
+                        let prof = profile(&polys, sys.n_vars, p, cap, runs, budget);
+                        let row = serde_json::json!({
+                            "p": p, "a": curve.a, "b": curve.b, "fb_size": b, "instance": inst,
+                            "fb": fb, "x_r": x_r, "plan": plan, "n_vars": sys.n_vars,
+                            "target_class": target_class, "planted_summands": planted_summands,
+                            "equation_degrees": degs, "macaulay_bound": macaulay_bound(&degs),
+                            "arm": arm, "enumerated_solutions": if arm == "system" { solutions } else { None },
+                            "runs_required": runs, "profile": prof,
+                        });
+                        writeln!(out, "{row}").expect("write");
+                        out.flush().ok();
+                    }
                 }
             }
         }
