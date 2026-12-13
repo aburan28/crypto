@@ -30,8 +30,11 @@ for program in producer verifier mutator; do
   rustc +1.100.0 --edition=2021 -O -D warnings -C target-cpu=x86-64 \
     --target x86_64-unknown-linux-musl "$study/h126_derivation_${program}.rs" \
     -o "$output/bin/$program"
-  file "$output/bin/$program" | grep -q 'statically linked'
-  ! readelf -l "$output/bin/$program" | grep -q INTERP
+  file "$output/bin/$program" | grep -Eq 'statically linked|static-pie linked'
+  if readelf -l "$output/bin/$program" | grep -q INTERP; then
+    echo "H126 $program binary must not contain an ELF interpreter" >&2
+    exit 1
+  fi
   "$output/bin/$program" --self-test > "$output/$program-selftest.txt"
 done
 chmod 0555 "$output/bin/"*
