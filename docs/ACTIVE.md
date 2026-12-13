@@ -81,13 +81,23 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   verify every artifact, report the candidate and all frozen controls without
   replacement fitting, and import the decision into the research ledger
   (Codex, started 2026-12-13, branch
-  `research/h123-scientific-result-20261213`, custody-preflight PR #8078; Actions
+  `research/h123-result-evidence-20261213`, custody-preflight PR #8078; Actions
   run `49104926865` stopped before build or scientific execution). A new
   result PR is being opened after the preflight repair merged as
   `145d751999a9b58316c80c3eecd9ce36b660f311`; one scientific dispatch remains
   fixed as Actions run `49106343013` under draft result PR #8079; that run
   stopped before scientific execution in the unrelated generic GHS base-image
-  build, so #8079 now carries the second preflight repair.
+  build; second preflight repair #8079 merged as `0f4b2b3199...`. A fresh
+  evidence PR #8080 is open and scientific run `49108544891` is fixed. That
+  run passed contracts, built the exact H123 payload and retained build
+  artifact `16674585778`, then AWS denied
+  `sts:AssumeRoleWithWebIdentity` before checkpoint, admission, publication,
+  EKS launch or producer execution. Artifact SHA-256 `1f404a50...` and all
+  16 internal hashes pass; producer/verifier/mutator self-tests pass, but
+  candidate/control observations and scientific verdict remain absent
+  (`0/0/0` producer/verifier/mutation executions). STATUS: BLOCKED pending an
+  owner-controlled readback and repair of the exact GitHub OIDC role trust;
+  run `49108544891` must not be retried automatically.
   [pcc:unverified]
 - [ ] Preregister and test H122 cubic trace-torsor Frobenius-simplex
   orientation on a fresh odd-prime-field panel. Select a point in each
