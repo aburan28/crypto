@@ -51,6 +51,28 @@ published behaviour can drift under this study's hands.
 arm returns its twin's witness and arithmetic on a toy cell. `cargo clippy
 --release`: 0 warnings.
 
+## What the charged arms do and do not change
+
+The charged arms differ from their merged twins in exactly two ways, both
+recorded here so a reviewer need not diff the sources to find them.
+
+1. The membership structure: a `Vec` scanned linearly, or a `BTreeMap` /
+   `BTreeSet` lookup, becomes a `ChargedSet` probe. First-wins insertion
+   reproduces the scan's choice of match, because the scan returned the
+   earliest-inserted one.
+2. `r_seen` stores resolved witness points rather than box indices, which
+   changes memory but neither arithmetic nor comparisons.
+
+Everything else, including traversal order, every group operation, every rule
+chain and every early exit, is the merged function's, transcribed statement for
+statement. That the transcription is faithful is not asserted: it is measured.
+Witness identity and arithmetic invariance are checked per target at every cell,
+and a divergence in either would void the comparison under the frozen rule.
+
+The structure behaves as an open-addressing table at load factor at most one
+half should: building the 30,468-state left table at 2^24 costs 13,509
+comparisons, about 0.44 per insertion.
+
 ## Provenance
 
 Every merged arm reproduces PR #7923's published cells exactly: the median
