@@ -214,7 +214,8 @@ For every `k=1,...,r-1`, the evaluator receives only the coordinates of
 5. exact cyclic permutation under coordinate scalings `u=2,3` when nonzero;
 6. target-negation pair statistics without changing the rule family;
 7. a rational-zero arm whose feature is replaced by `(0,0)`;
-8. an ordered-first-twist arm, expected to rotate under model scaling;
+8. an ordered-first-twist arm using all nine affine maps of `tau_0 mod 3`,
+   expected to rotate under model scaling;
 9. a planted label arm scoring every target exactly;
 10. byte-identical producer replay and independent result reconstruction.
 
