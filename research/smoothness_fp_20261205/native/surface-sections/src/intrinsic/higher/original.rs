@@ -27,7 +27,7 @@ fn triple(f: Fp, a: &[u64], b: &[u64], c: &[u64]) -> Poly {
     product(f, &product(f, a, b), c)
 }
 
-struct Pencil {
+pub(crate) struct Pencil {
     f: Fp,
     origin: Proj,
     mons: Vec<(usize, usize, usize)>,
@@ -39,7 +39,7 @@ struct Pencil {
 }
 
 impl Pencil {
-    fn new(fixture: &Fixture, cover: &Cover) -> Self {
+    pub(crate) fn new(fixture: &Fixture, cover: &Cover) -> Self {
         let f = fixture.curve.f;
         let origin = pt_to_proj(fixture.base[8]);
         let p1 = pt_to_proj(fixture.base[0]);
@@ -100,7 +100,7 @@ impl Pencil {
         }
     }
 
-    fn short(&self) -> Short {
+    pub(crate) fn short(&self) -> Short {
         let f = self.f;
         let [e, d, c, b, a] = &self.quartic;
         let i = add_terms(
@@ -145,7 +145,7 @@ impl Pencil {
         }
     }
 
-    fn map(&self, s: u64, pt: Proj) -> Option<Pt> {
+    pub(crate) fn map(&self, s: u64, pt: Proj) -> Option<Pt> {
         let f = self.f;
         let [ell_z, ell_x] = self.l.each_ref().map(|c| eval(f, c, s));
         let ell = f.add(f.mul(ell_x, pt.x), f.mul(ell_z, pt.z));
@@ -434,4 +434,21 @@ pub(super) fn check_fixture(line: &str, out: &mut String) {
         compare(&short, h, &samples, expected, out);
     }
     out.push_str("]}");
+}
+
+#[cfg(test)]
+mod full;
+
+/// Reconstruct from smooth affine samples, then verify the homogeneous identity.
+pub(crate) fn certificate(short: &Short, height: usize, samples: &[(u64, Pt)]) -> [Poly; 3] {
+    assert!(matches!(height, 4 | 6 | 8));
+    assert_eq!(samples[0].0, 0);
+    let h = Height((height - 4) / 2);
+    let result = reconstruct(short.f, h, samples);
+    assert!(Search::new(short, h, samples[0].1).replay(&result));
+    [
+        result.x[..=h.x()].to_vec(),
+        result.y[..=h.y()].to_vec(),
+        result.z[..=h.0].to_vec(),
+    ]
 }

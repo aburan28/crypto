@@ -1285345,6 +1285345,88 @@
         "construction": "prime_quadratic_pullback_v1",
         "degree": 2,
         "f": [
+          "0x27f5075e7c5b02",
+          "0x0",
+          "0xff00010000fffc",
+          "0x0",
+          "0x0",
+          "0x0",
+          "0x1"
+        ],
+        "genus": 2,
+        "h": [],
+        "x": [
+          "0x0",
+          "0x0",
+          "0x1"
+        ],
+        "y_0": [],
+        "y_v": [
+          "0x1"
+        ]
+      },
+      "dlp_advantage": null,
+      "exists": true,
+      "field_check": "20_fixed_base_probable_prime_screen; primality remains an input assumption",
+      "field_relation": "same_field",
+      "map_direction": "H -> E",
+      "minimal_degree": null,
+      "minimal_genus": null,
+      "model_sha256": "e876a6ea11f2a373e78da2ae2abe47e3ec269ea132cdfe05d6b9ccf7a151e2e0",
+      "reason": "polynomial substitution and genus/degree conditions checked; smooth projective models understood",
+      "slug": "icv1-fp56-tm132906245-e876a6ea",
+      "status": "verified_over_declared_field",
+      "subfield_descent": "not_applicable_no_proper_subfield",
+      "subgroup_transfer": "tested_injective_odd_order",
+      "subgroup_transfer_evidence": {
+        "conclusion": "pi^* is injective on the declared odd-order subgroup: ord(pi^*(G)) = ord(G); a discrete log d mod ord(G) in E(F_p) is preserved by the pullback map",
+        "declared_subgroup": {
+          "exactness": "external premise: the declared (generator, order) pair is exact (registry/EC1 input)",
+          "generator": [
+            "0x3",
+            "0x1daf3b905eafec"
+          ],
+          "order": "71776123489156357",
+          "order_parity": "odd"
+        },
+        "family": "prime_quadratic_pullback_v1",
+        "field_admission": "strict",
+        "field_prime_evidence": {
+          "configured_bases": [
+            2,
+            325,
+            9375,
+            28178,
+            450775,
+            9780504,
+            1795265022
+          ],
+          "exclusive_upper_bound_decimal": "18446744073709551616",
+          "method": "deterministic_u64",
+          "status": "proved_u64",
+          "theorem_reference": "deterministic-Miller-Rabin-complete-u64-seven-witness-set",
+          "value_decimal": "71776123356250111"
+        },
+        "field_prime_premise": null,
+        "open_part": "solving the transported DLP in Jac(C)(F_p) remains the open cost question; this record certifies only the transfer map",
+        "subgroup_transfer_status": {
+          "degree_inverse_mod_order": "35888061744578179",
+          "kind": "injective_if_exact_subgroup_order",
+          "order": "71776123489156357"
+        },
+        "witnesses": {
+          "pull_push_identity": true,
+          "pullback_nontrivial": true,
+          "push_pull_identity": true,
+          "scalar_mul_order": "[order]G == infinity verified on the target curve"
+        }
+      }
+    },
+    {
+      "certificate": {
+        "construction": "prime_quadratic_pullback_v1",
+        "degree": 2,
+        "f": [
           "0xb66a065b1a16cf",
           "0x0",
           "0xfffffffffffff8",
@@ -1374720,12 +1374802,12 @@
   ],
   "generated_by": "cargo run --bin curve_cover_check --",
   "proof": "docs/curves/COVERS.md",
-  "registry_sha256": "d8a449f88032529bf852b24920ed105398f8eb274c1aca0b0436a45fed89abe9",
+  "registry_sha256": "4d05f2a381fac7f4e9a79ab2f42257410af0e4c62414498c973f9a381ab5c2f9",
   "schema_version": "curve-covers/v1",
   "scope": "same-field existence for the supplied elliptic model; executable subgroup-transfer injectivity testing for the prime-field quadratic-pullback family with a declared generator (strict or probable-field admission, recorded in subgroup_transfer_evidence); the subfield-descent axis is settled as not_applicable for prime fields (GF(p) has no proper subfield); no optimality or DLP-cost claim",
   "summary": {
     "invalid_input": 0,
     "unsupported": 0,
-    "verified": 33944
+    "verified": 33945
   }
 }

@@ -1,0 +1,61 @@
+{
+  "schema": "auxiliary-rr5-recovery-software-validation/v1",
+  "recorded_at": "2026-12-11T22:07:53+00:00",
+  "scope": "Software input, supplied-row replay and build custody only. No collected relations, solver experiment or performance comparison.",
+  "dependency_revision": "bcd25017ba85f8926d9b9e2b6ce585bd9bcf2c91",
+  "cli_revision": "6d93975e09bf7cfffdd404df6735bf8f88171ab4",
+  "integration_revision": "a932c1437253912080d069dc74cbc649e2fe9aa2",
+  "toolchain": "Rust 1.99.1; x86_64-unknown-linux-gnu; -C target-cpu=x86-64",
+  "software_tests": {
+    "collector_cli": 8,
+    "recovery": 6,
+    "failed": 0
+  },
+  "source_files_sha256": {
+    "Cargo.toml": "5ea12cc2513fc0da89bcf44547dd19c49206d354a9732e1f42973037fa3dde15",
+    "Cargo.lock": "73059d12e205fee9c312accd15ce4b3c9bc7536e20f2a43f26c6b7dc42175fae",
+    "build.rs": "96b9baa128aaa86f89a7163fc194462f916e0bf1ded8e89adccdb6bd016c5d3f",
+    "src/main.rs": "0fb10350c2e271aa1441431efe8d4f6d47c6fe3ea6239774528b57d2493caf9f",
+    "fixture-f127.json": "afced9a295ad5f8b211921a31df03cf5b9c66d4cd0178143d8cf7d59478ccd53"
+  },
+  "binary_sha256": {
+    "auxiliary-rr5-cli": "c35fe24443f6e50b7be14c0dc4df7f271eacdff3e46f15dd510ce7197c57c2a2",
+    "auxiliary-rr5-recovery": "deb15dc9fbaf9ab1bd53147dc308245e831b20af598303066471b96347a0a992"
+  },
+  "controls": {
+    "f127_check_exit": 0,
+    "f127_empty_rows_exit": 3,
+    "known_generator_supplied_identity_relation_exit": 0,
+    "invalid_relation_exit": 3,
+    "unknown_scalar_field_exit": 2,
+    "output_replacement_refusal_exit": 2,
+    "wrong_dependency_snapshot_refusal_exit": 101
+  },
+  "positive_control_scope": "Q=G and supplied O=[n-1]G+Q. This is an explicit known-answer interface control, not a relation collected by index calculus.",
+  "recovery_backend": "pinned RelationAdapter",
+  "independent_replay_backend": "auxiliary-two-isogeny group law",
+  "full_root_library_gate": false,
+  "solver_calls": 0,
+  "experiment_admitted": false,
+  "costs_complete": false,
+  "new_pcc_claims": 0,
+  "retained_attempts": [
+    "test-01 and test-02: six tests passed before final fixture binding",
+    "bundle-01: dirty-tree refusal while merge was unfinished; no output directory created",
+    "bundle-02: exact-commit software qualification passed"
+  ],
+  "evidence": {
+    "archive": "evidence/software-qualification.tar.xz",
+    "archive_sha256": "2af70c1e02c4dceebca8550c4039b7d122c18d1adcf82f74540dc54e9180ccd3",
+    "archive_member_hashes": "SHA256SUMS inside archive",
+    "build_info": "evidence/build-info.json",
+    "build_info_sha256": "bd8f7d2d5a5f1ea2e3f8db2301472747c24bd2a19cc613ab1e7685f8defa9141"
+  },
+  "limitations": [
+    "Input check is not collection.",
+    "Supplied rows and known-answer software controls do not measure yield.",
+    "Diagnostic counters omit setup, IO, inherited operations and independent replay pricing.",
+    "Binaries are dynamically linked; no container or musl compatibility qualification.",
+    "Actual solver experiments require a separate source-bound protocol and current checkpoint/budget/runtime admission."
+  ]
+}

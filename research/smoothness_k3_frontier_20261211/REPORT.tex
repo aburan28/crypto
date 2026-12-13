@@ -1,0 +1,149 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=.86in,footskip=25pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,xcolor}
+\definecolor{sea}{HTML}{006B68}
+\definecolor{ink}{HTML}{16334B}
+\definecolor{sand}{HTML}{E8F3F1}
+\usepackage[colorlinks,urlcolor=sea]{hyperref}
+\hypersetup{pdftitle={The height and size tradeoff on four K3 surfaces}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\newcommand{\source}[2]{\href{https://github.com/isogeny-labs/crypto/blob/76822134d9a905c5fa958f44e0a6ab8332a0ab66/research/#1}{#2}}
+\newcommand{\file}[2]{\source{smoothness_k3_frontier_20261211/#1}{#2}}
+\newcommand{\rust}[2]{\source{smoothness_fp_20261205/native/surface-sections/src/k3/panel/profile/cover/fibres/uncapped/#1}{#2}}
+\newcommand{\head}[1]{\par\medskip{\large\sffamily\bfseries\color{sea}#1}\par}
+\newcommand{\titleline}[2]{{\small\sffamily\bfseries\color{sea}K3 DICTIONARY FRONTIER \quad / \quad #1 \hfill 11 DEC 2026}\par{\LARGE\sffamily\bfseries\color{ink}#2}\par\smallskip\hrule\medskip}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\barcount}[1]{\textcolor{sea}{\rule{#1em}{7pt}}\,#1}
+\begin{document}
+\titleline{01 \quad RESULT}{Five additions suffice at height eight}
+On fixture 4, lowering the cap from ten to eight costs one additional generator. Lowering it again to six costs four more. At height six, exactly two minimum dictionaries work up to signs and order. They share six of their nine generators.
+
+\head{Fewest fixed additions at each height cap}
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Cap on each addition & Fixture 4 & Fixture 5 & Fixture 7 & Fixture 8\\
+\midrule
+Below 6 & --- & 0 & --- & ---\\
+6 to below 8 & \file{records/h6/gens-4.tsv}{9} & 0 & 1 & \file{records/h6/gens-8.tsv}{2}\\
+8 to below 10 & \file{records/h8/gens-4.tsv}{5} & 0 & 1 & 2\\
+10 to below 12 & 4 & 0 & 1 & 2\\
+12 and above & 4 & 0 & 1 & 1\\
+\bottomrule
+\end{tabular}
+\end{center}
+A dash means that even the entire allowed alphabet fails. The cap applies only to the added generators. It leaves the original extra section $\pm S$ on fixture 7 available at all caps. All minima refer to each surface separately.
+
+\head{What changes when a word can use several additions?}
+\begin{center}\small\sffamily
+\begin{tabular}{@{}rll@{}}
+\toprule
+Fixture 4 cap & \textcolor{ink}{At most one new letter} & \textcolor{sea}{Any four letters}\\
+\midrule
+6 & Infeasible & \barcount{9}\\
+8 & \textcolor{ink}{\rule{6em}{7pt}}\,6 & \barcount{5}\\
+10 & \textcolor{ink}{\rule{5em}{7pt}}\,5 & \barcount{4}\\
+12 & \textcolor{ink}{\rule{4em}{7pt}}\,4 & \barcount{4}\\
+\bottomrule
+\end{tabular}
+\end{center}
+Bars count additions from zero, one unit per sign class. Compare the \source{smoothness_k3_dictionary_20261211/REPORT.pdf}{one-letter study} with the \file{frontier.tsv}{new table}. At cap six, each winning dictionary forces two distinct additions at 56 signed targets. The displayed height-eight dictionary forces them at 48. This last count depends on the chosen construction.
+
+The \source{smoothness_k3_uncapped_20261211/REPORT.pdf}{prior census} handles the other reachable points. The 102,466 nonimages stay outside the images because the added generators already lie in the section lattice. Fixtures 1, 2, 3 and 6 remain unresolved here.
+
+{\small Finite census on frozen K3 models. Producer evidence \texttt{[pcc:unverified]}.}
+\newpage
+\titleline{02 \quad PROOF}{Nine points require nine additions}
+Let $A$ contain the original signed height-four sections, with $\pm S$ also included on fixture 7. A dictionary chooses nonzero $a+b$ with $a,b\in A$, allowing repetition. Charge once up to sign on a surface, with the same choices for every smooth rational fibre. An exceptional orbit admits no word of at most four old letters at the minimum Shioda height. The goal is to reach \emph{any} minimizing lift using at most four letters, allowing repeats and both signs.
+
+\head{Deletion lemma}
+For fixture 4 at cap six, the only new choices are 128 sign classes of height six. Index them from zero in lexicographic order of the positive labels. Delete both signs of a group $G$ from the full alphabet. Add zero for padding and form the set $P$ of all pair sums. For the specified orbit, let $L$ be every minimizing label. If
+\[
+ \text{for every }v\in L,\qquad P\cap(v-P)=\varnothing,
+\]
+every successful dictionary must meet $G$. Indeed, otherwise splitting a successful word into two padded pairs would give a point of this intersection. The argument includes repetitions and arbitrary mixtures of paid letters.
+
+\begin{center}\small
+\begin{tabular}{@{}rrrrl@{}}
+\toprule
+Orbit & Parameter & $x$ & $y$ & Indices removed\\
+\midrule
+26&710&386&3969&70\\
+180&710&3576&1993&19\\
+350&710&7001&1143&85\\
+635&2659&4802&4035&12\\
+670&2659&5310&2559&60\\
+763&2659&7386&2006&2\\
+402&1415&1186&123&79, 113, 114, 115, 124, 125, 127\\
+806&7376&2515&3604&0, 6, 16, 17, 42, 43, 97, 100, 106, 111\\
+4&163&3534&3670&74, 78, 81, 82, 86, 89, 90, 93, 94, 126\\
+\bottomrule
+\end{tabular}
+\end{center}
+All nine \file{records/groups.tsv}{groups} are disjoint. The \file{checks.txt}{independent replay} finds empty intersections on each designated row, including both minimizing labels of orbit 806. Thus nine choices are necessary. Six are forced individually. A dictionary of size nine must take exactly one from each group, leaving $7\cdot10\cdot10=700$ possibilities.
+
+The two \file{records/optima.tsv}{winners} complete the six forced indices with $\{74,97,114\}$ or $\{81,111,125\}$. The \file{check.rs}{verifier} tests every possibility directly in the lattice.
+\newpage
+\titleline{03 \quad COMPLETENESS}{How the remaining caps follow}
+\head{Height six}
+The \file{six.rs}{constructor} tags a pair sum by the set of new sign classes used. If the same sum has two tags and one contains the other, keeping the smaller suffices. For any other pair, taking the union preserves that inclusion. Joining complementary pairs across all tied labels and removing supersets again gives exactly the inclusion-minimal sets of new generators that repair the orbit. A dictionary works precisely when it contains at least one such set for each orbit.
+
+The independent verifier bypasses tag reduction. For each of the 700 dictionaries, a repair either uses a new letter plus three old ones, or two new letters plus any pair. All sets include padding where necessary. The two tests exhaust the words because using no new letter is already impossible on these orbits.
+
+\head{Height eight}
+The \file{eight.rs}{construction} ranks candidates by how many necessary pairing inequalities from the \source{smoothness_k3_unrestricted_20261211/REPORT.pdf}{unrestricted study} they meet. It branches on a missing inequality and intersects remaining choices for the last slot. It stops at the first exact solution. The \file{words.rs}{word test} tries all signed coefficient vectors of nonzero absolute sum at most four and accepts exactly when some tied lift has an old suffix fitting the remaining slots.
+
+The \file{records/h8/gens-4.tsv}{five generators} have heights $6,6,8,8,8$. The earlier study independently excludes all sets of at most three additions on fixture 4. It proves that the unique size-four set under cap ten uses height ten. Therefore five is sharp at cap eight, irrespective of the search order. Four remain optimal at any higher cap starting at ten.
+
+\head{All other entries}
+At cap four, every allowed pair sum is either zero or an old atom. Applying the pair test to the first exceptional orbit on each relevant fixture gives explicit failures.
+\begin{center}\small
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+Fixture & Parameter & $x$ & $y$ & Minimum height & Minimizing labels\\
+\midrule
+4&163&556&2640&38&1\\
+7&1419&2826&1355&22&1\\
+8&655&146&2704&36&2\\
+\bottomrule
+\end{tabular}
+\end{center}
+Fixture 5 has no exceptions. Fixture 7 needs one addition from cap six. Fixture 8 has a \file{records/h6/gens-8.tsv}{height-six pair of additions}, and the prior singleton scan excludes one addition below twelve. Larger caps retain each construction. Enumeration of all pair heights rules out any intermediate changes.
+\newpage
+\titleline{04 \quad EVIDENCE}{What the word tables certify}
+\head{Two uses of a new letter}
+On fixture 4 at $s=710$, take $(2363,2019)$. In the \file{records/h6/lookup-4.tsv}{first height-six table} its height-42 lift is
+\[
+ -D_5-D_5+A_{203}+A_{138},\qquad D_5=A_{67}+A_{258}.
+\]
+This uses one distinct added generator twice. In contrast, the \file{records/h8/lookup-4.tsv}{height-eight table} gives a height-40 lift for $(1103,920)$ at the same parameter,
+\[
+ D_2+D_4+A_{236}+A_{202}.
+\]
+Here no single selected generator suffices, even repeated. Slots $D_j$ use local number $1000+j$. Opposite points negate every term. The verifier checks every claimed mixed case against each singleton subdictionary and every minimizing label.
+
+\head{Search and storage costs}
+The height-six alphabet has 529 letters with zero and 34,611 distinct pair sums. Across 808 orbits, 11,062 minimal sets survive. The independent product check visits 94,087 dictionary-orbit combinations, stopping at the first failure. The nine deletion groups and \file{records/optima.tsv}{two winning index sets} occupy 235 bytes together.
+
+At cap eight, 1,657 candidate additions meet the height condition after removing old letters. The constructor uses 22,997 inequalities. It tries 1,180 dictionaries and makes 44,894 orbit checks. A dictionary of five allows 680 nonzero coefficient vectors. A dictionary of nine allows 5,640. See the \file{run.txt}{search counts}.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Table & Bytes & Samples & Signed targets & Word additions\\
+\midrule
+\file{records/h6/sections-4.tsv}{Six, first}&32,582&180&1,732&5,196\\
+\file{records/h6b/sections-4.tsv}{Six, second}&32,579&180&1,732&5,196\\
+\file{records/h8/sections-4.tsv}{Eight}&32,192&132&1,732&5,196\\
+\bottomrule
+\end{tabular}
+\end{center}
+Each row includes all four fixtures. The \file{arithmetic.txt}{native checks} reconstruct primitive sections and evaluate signed words at the original points and heights. These counts exclude the earlier census and initial rank work. The \file{read.rs}{reader} parses one table and then searches it by binary search. No timing or general smoothness claim follows.
+
+The \file{replay.sh}{combined replay} checks the inherited results from pinned rank traces. Finite checks alone assume the original signed atoms and the complete exceptional minimum labels. The number of optimal height-eight dictionaries remains open.
+\end{document}

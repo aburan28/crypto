@@ -1,0 +1,152 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=.86in,footskip=25pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,xcolor}
+\definecolor{sea}{HTML}{006B68}
+\definecolor{ink}{HTML}{16334B}
+\definecolor{sand}{HTML}{E8F3F1}
+\usepackage[colorlinks,urlcolor=sea]{hyperref}
+\hypersetup{pdftitle={Removing the pair letters on four elliptic K3 surfaces}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\newcommand{\source}[2]{\href{https://github.com/isogeny-labs/crypto/blob/d5e2854aa8d97f9ef7f699d21543f86409f652dc/research/#1}{#2}}
+\newcommand{\file}[2]{\source{smoothness_k3_pairfree_20261212/#1}{#2}}
+\newcommand{\rust}[2]{\source{smoothness_fp_20261205/native/surface-sections/src/k3/panel/profile/cover/fibres/uncapped/#1}{#2}}
+\newcommand{\head}[1]{\par\medskip{\large\sffamily\bfseries\color{sea}#1}\par}
+\newcommand{\titleline}[2]{{\small\sffamily\bfseries\color{sea}K3 TWO-LETTER COVERAGE \quad / \quad #1 \hfill 12 DEC 2026}\par{\LARGE\sffamily\bfseries\color{ink}#2}\par\smallskip\hrule\medskip}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Z}{\mathbb Z}
+\definecolor{amber}{HTML}{B14F12}
+\newcommand{\cell}[1]{\colorbox{sand}{\makebox[38pt]{\strut\textcolor{sea}{\textbf{#1}}}}}
+\usepackage{tikz}
+\begin{document}
+\titleline{01 \quad RESULT}{All four surfaces can dispense with pair letters}
+Every reachable point on the four full-lattice fixtures admits a word of at most two letters at its original minimum height. Keep the old signed letters free and admit genuine triple sums through height \textbf{16}. This is the smallest common triple cap when pair additions are forbidden.
+
+A letter is a section. A pair or triple is charged only if its shortest expression takes exactly two or three original letters, respectively. The cap applies to each new section. It places no limit on the height of the target lift.
+
+\head{How many points still fail at each budget?}
+\begin{center}
+\begin{tikzpicture}[x=2.42cm,y=.80cm,font=\small\sffamily]
+\node[font=\small\sffamily\bfseries,text=ink] at (2,5.32) {Triple height cap $T$};
+\foreach \x/\v in {0/0,1/10,2/12,3/14,4/16}
+  \node[text=ink] at (\x,4.65) {\v};
+\node[rotate=90,text=ink,font=\small\sffamily\bfseries] at (-1.18,1) {Pair height cap $P$};
+\foreach \y/\v in {4/0,3/6,2/8,1/10,0/12,-1/14,-2/16}
+  \node[text=ink] at (-.77,\y) {\v};
+\foreach \row [count=\i from 0] in {
+ {28218297,27896694,458074,5050,0},
+ {4311723,4190921,101256,5014,0},
+ {16824,16288,4902,484,0},
+ {6558,6556,2890,456,0},
+ {1732,1730,122,0,0},
+ {1732,1730,122,0,0},
+ {1732,1730,100,0,0}}{
+ \foreach \n [count=\j from 0] in \row{
+  \ifnum\n=0 \def\bg{sand}\def\fg{sea}\else
+  \ifnum\n>100000 \def\bg{amber!21}\else \def\bg{amber!7}\fi
+  \def\fg{ink}\fi
+  \node[fill=\bg,text=\fg,minimum width=2.35cm,minimum height=.74cm]
+   at (\j,4-\i) {\pgfmathprintnumber[fixed,1000 sep={,}]{\n}};
+ }}
+\foreach \x/\y in {4/4,3/0}
+ \draw[sea,very thick,rounded corners=2pt] (\x-.48,\y-.46) rectangle (\x+.48,\y+.46);
+\end{tikzpicture}
+\end{center}
+Shaded green cells cover all 152,076,755 reachable points. Outlines mark the two minimal budgets \textbf{$(0,16)$ and $(12,14)$}. The last pair step, 32, repeats the row for 16. Every higher triple cap gives zero misses. The \file{records/grid.tsv}{complete grid} separates original lengths, surfaces and mandatory doubles.
+
+\head{The cost of removing pairs}
+The first corner admits 91,143 added triple sections across the four surfaces, counted up to sign on each. The second admits 25,709 pairs and 23,634 triples. These are the sizes of entire height-bounded pools. Neither calculation optimizes the number of selected generators.
+
+{\small\texttt{[pcc:unverified]} throughout. \file{records/frontier.tsv}{Budget table} \quad
+\source{smoothness_k3_20261206/fixtures.tsv}{Original models} \quad
+\source{smoothness_k3_panel_20261211/README.md}{Rank certificates}}
+\newpage
+\titleline{02 \quad OBSTRUCTIONS}{Shorter words can dictate the budget}
+The \source{smoothness_k3_triples_20261211/REPORT.pdf}{previous frontier} covers all 1,732 five-letter targets without pairs at $T=16$. It leaves a question about shorter words. For example, a four-factor word can split into two pairs even when no low-height triple split exists.
+
+\head{Minimal budgets on each fixture}
+\begin{center}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+ & All minimal $(P,T)$ & \multicolumn{3}{c}{Misses at $(0,14)$ by old length}\\
+Fixture & & Three & Four & Five\\
+\midrule
+\file{records/joint-4.tsv}{4}&$(0,16), (12,14)$ &262&3,552&460\\
+\file{records/joint-5.tsv}{5}&$(0,12), (8,0)$ &0&0&0\\
+\file{records/joint-7.tsv}{7}&$(0,14), (8,12), (10,10)$ &0&0&0\\
+\file{records/joint-8.tsv}{8}&$(0,16), (12,12)$ &284&492&0\\
+\midrule
+All&$(0,16), (12,14)$ &546&4,044&460\\
+\bottomrule
+\end{tabular}
+\end{center}
+Of 5,050 misses, 4,590 have old length three or four. On fixture 8 every five-letter point already works at $(0,14)$, yet 776 shorter points fail. On fixture 7, $T=12$ covers the two five-letter points without pairs and misses 1,838 three-letter and two four-letter points.
+
+\head{A four-letter obstruction with three different solutions}
+On fixture 7 over $s=2428$, the point $(727,760)$ has minimum height 22. Its \file{records/examples-7.tsv}{sole minimizing label} is $(1,-2,1,4,1,4,-2,-2,-1,1)$, with the first eight coordinates divided by three. The full search gives three minimal budgets.
+\begin{center}
+\begin{tabular}{@{}rrrl@{}}
+\toprule
+$P$&$T$& Signed slots & Split\\
+\midrule
+0&14&$64,\ 15086$&old letter and triple\\
+8&10&$1220,\ 10015$&pair and triple\\
+10&0&$2666,\ 1642$&two pairs\\
+\bottomrule
+\end{tabular}
+\end{center}
+The last row solves this point. Other points on fixture 7 need triples even with all pair letters available.
+
+\head{When two triples are essential}
+At $(0,16)$ exactly \textbf{6,622} signed points require two triples. The counts by original length are 216, 4,674 and 1,732. At each fixture's own least pair-free cap the respective totals by surface are 5,478, 0, 666 and 1,142. At $(0,24)$ only the five-letter class still needs doubles.
+\newpage
+\titleline{03 \quad PROOF}{Why the search is exhaustive}
+\head{Fix the height before choosing a word}
+Use the certified rational section lattice on each fixture, with the height pairing of \href{https://arxiv.org/abs/0907.0298}{Schütt and Shioda, Theorem 11.5}. Write $M_s(Q)$ for the full set of minimum-height labels specializing to $Q$. The original length of $Q$ minimizes old word length over this entire set. A new word must sum to a label in $M_s(Q)$.
+
+Let $D$ contain the 272 signed old height-four letters and, on fixture 7, the original $\pm S$ of height eight. Put $A=D\cup\{0\}$ for free padding. The signed pair and triple pools are
+\[
+ B=(D+D)\setminus A,\qquad C=(D+B)\setminus(A\cup B).
+\]
+These are precisely the new labels of original lengths two and three. A shortest triple has a two-letter subsum in $B$, since reducing that subsum would shorten the word. The converse follows by construction and exclusion. Repetitions are allowed. The \rust{three/triples.rs}{builder} identifies equal labels and assigns one slot up to sign.
+
+\head{The pointwise minimum in both directions}
+Old lengths zero through two use only $A$, covering 123,858,458 points for free. For the rest, the \source{smoothness_k3_two_20261211/REPORT.pdf}{pair-only census} gives the least $P$ with both letters in $A\cup B$, or infinity. Below that $P$ at least one letter lies in $C$. For every $v\in M_s(Q)$ test $x+y=v$ using the three rows below.
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+$x$ & $y$ & Required $(P,T)$\\
+\midrule
+$A$ & $C$ & $(0,h(y))$\\
+$B$ & $C$ & $(h(x),h(y))$\\
+$C$ & $C$ & $(0,\max(h(x),h(y)))$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Each hit gives an admissible word at the stated budgets. Commutativity places every word containing a triple in a row. At fixed $P$ the least $T$ over the rows and the prior endpoint is therefore exact. In the first row alone call the least triple cost $U$, with infinity for no hit. At $P=0$ a covered point of old length at least three requires two triples exactly when $U>T$.
+
+Take the maximum of the pointwise minima at each $P$. This is necessary by a worst point and sufficient by the separate witnesses. The whole alphabet is fixed across fibres. Keep the first feasible step and every strict decrease. No omitted budget can change the answer between consecutive letter heights.
+
+\head{Two sharp lower bounds for the panel}
+With $T\le12$ even the largest pair cap leaves 100 misses. With $T=14$ and $P\le10$ at least 456 points fail. The next triple height is 16. Together these failures exclude every budget outside the two upper regions generated by $(0,16)$ and $(12,14)$.
+\newpage
+\titleline{04 \quad VERIFICATION}{Testing every lift and both signs}
+\head{Coverage of the inputs}
+The \rust{three/two/free.rs}{native sweep} starts from 14,113,207 negation orbits of old length at least three. Through height 18 it specializes the complete lower lattice shells and keeps every hit at the required height. For higher points it reads the earlier signed lists. Exact height, distinctness, specialization and agreement with the original multiplicity exhaust the ties. The \file{full.rs}{second implementation} reconstructs the lower shells from the original words and uses a separate group law.
+
+There are 28,880,377 tied labels over orbit representatives. Negating a label preserves charges and gives the opposite point. A fixed point with $y=0$ keeps both signs in one list and counts once. The identity uses the empty word. The prime as parameter denotes the fibre at infinity. All 21,492 smooth rational fibres are included. The 102,466 nonimages have no lift. Singular fibres and fixtures 1, 2, 3 and 6 are excluded.
+
+\head{Two independent searches}
+The \rust{three/two/free/price.rs}{first calculation} caches prices for 241,488 labels up to sign, counted separately per surface. It looks up complements with a linear radix-64 key. The checked coordinate bound 30 on each target and the bound 18 on a two-letter sum preclude carries in a zero difference. A double can lower the current $T$ only if both heights are strictly smaller. The search stops once it reaches the first available triple height.
+
+The \file{check.rs}{verifier} enumerates unordered original triples with repetition. For each label and pair budget it takes the greatest claimed minimum $T$ over points using that label as a tied lift. A cheaper split would violate one such claim. It checks $U$ directly by all old letters. For the other rows only triples cheaper than the label's bound at $P=0$ can violate a claim, by monotonicity. In sorted lists, a sum of the smallest left and largest right below the target rules out that entire left entry. A larger sum rules out the right entry. Equality fixes both partners. Test the diagonal too. This took \file{checks.txt}{282,131,882 comparisons}.
+
+\head{Work and storage}
+The \file{run.txt}{native run} made 689,290,506 lower-shell additions and 48,118,885 old, 1,662,353,472 pair and 351,569,369 triple complement probes. It reconstructed 21,406 primitive slots from 554,478 samples on the \source{smoothness_fp_20261205/native/surface-sections/src/k3/panel/profile/cover/witness.rs}{original equations}. The \rust{three/two/free/witness.rs}{signed replay} made 16,250,369 evaluations and 56,802,259 word checks. The 18 \file{EXPORTS.sha256}{expanded files} add 316,849,366 bytes. The \file{read.rs}{reader} searches the old key index and scans the frontier prefix and surface catalog.
+
+{\small\texttt{[pcc:unverified]} \quad \file{replay.sh}{Reproduce from d5e2854aa8}. No speed or general smoothness claim.}
+\end{document}

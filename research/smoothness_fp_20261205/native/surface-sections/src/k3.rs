@@ -8,6 +8,8 @@ use super::{
 use std::collections::HashMap;
 use std::fmt::Write;
 
+pub(crate) mod panel;
+
 const CAPS: [i64; 3] = [4, 6, 8];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

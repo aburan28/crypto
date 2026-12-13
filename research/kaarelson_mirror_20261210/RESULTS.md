@@ -1505,3 +1505,220 @@ native tools (lookcnt_exec.rs, cccmd_exec.rs) verified the short path's bound
 (38·T0+1) but did not measure the long path or the path split at m*(L).
 
 All statements [pcc:unverified][SCRATCH-UNCERTIFIED]; analysis; no pcc ids.
+
+## Iteration 69 addendum — the ccCmd path split at m*(L): the SHORT lookCnt path runs
+
+**Question (iteration 68).** At m*(L), does ccCmd run the short `lookCnt` path
+(query length < T1 r) or the long `cntBr`/`cntLong` path (≥ T1 r)? This sets
+the per-call cost.
+
+**Findings (citable).**
+
+1. **Query length ~ 6·L.** `len_red_le` (L70_Red.lean:30) and its "key" step
+   (line 43): `(redInp x τ).len ≤ 5·Nat.size p + τ.length + 1`. `Nat.size p ~ L`
+   (the prime's bit-length); `τ.length ≤ nlen m x ~ L` (the decomposition string
+   length ~ m·(L/m + 1) = L + m). So the query length is ≤ 5·L + L + 1 ~ 6·L —
+   O(L), dominated by the five field elements (p, a%p, b%p, xR%p, yR%p).
+
+2. **T1 r ~ L^2 (quartic in r).** `T1 r = max(T0of r, 4·Uc r^4)`
+   (L92_Hr3.lean:68); `Uc r = 1544832·(r+1)` (L65_Fam.lean:19, linear);
+   `T0of r = 18·(r+1)² + ...` (L92_Count.lean:198, quadratic). So
+   `4·Uc r^4 ~ 2.3×10^25·r^4` dominates: T1 r ~ r^4. At the family arity
+   r = m*(L) - 1 ~ sqrt(L/log L), T1 r ~ L^2/(log L)^2.
+
+3. **The SHORT path runs at m*(L).** Query length (~6·L) < T1 r (~L^2) for every
+   large L. So ccCmd runs `lookCnt` (cost ≤ 38·T0 + 1, `lookCnt_spec`,
+   natively checked), NOT the long `cntLong` edge-network path. The long path
+   (cntLong, cost 200·YB(200,V)^4 + 64000·(V+1)^5, the tower-bearing path) is
+   for FIXED m with large L (where T1 r is a constant and L eventually exceeds
+   it) — the Tier A regime.
+
+**The reframing.** The iteration-67/68 tower bound describes the LONG path
+(engCmd/cntLong, the edge network). But at m*(L) (growing m) the SHORT path
+(lookCnt) runs, with per-call cost ≤ 38·T1 r + 1 ~ L^2 — POLYNOMIAL = 2^{o(L)},
+subexponential. So the growing-m family may NOT hit the tower at all: the tower
+is a long-path (fixed-m, large-L) phenomenon, while the m*(L) queries are short.
+
+**The cost-structure caveat (the open piece).** `lookCnt`'s leaf `tabCnt m ℓ bs`
+= `Zc m (decode ℓ bs)` (L115_Look.lean:19-21) COMPUTES Zc, and `lookCnt_spec`
+bounds the whole command at ≤ 38·T0 + 1. So either (a) the decision-tree
+traversal (depth ~ T0) is the cost and the Zc leaf is cheap because the tree has
+already pinned the frame pattern, or (b) the bound is the worst-case traversal
+and the Zc leaf computation is accounted separately. Clarifying which settles
+whether the m*(L) per-call cost is genuinely ~L^2 (short path) — the Tier B
+question. The native tools (lookcnt_exec.rs) verified cost ≤ 38·T0+1 but did
+not isolate the Zc leaf cost.
+
+All statements [pcc:unverified][SCRATCH-UNCERTIFIED]; analysis; no pcc ids.
+
+## Iteration 70 addendum — the lookCnt cost structure RESOLVED: the bound is the tree traversal; the Zc leaf is the DP
+
+**Question (iteration 69).** Does lookCnt_spec's ≤38·T0+1 bound cover the tabCnt
+leaf's Zc computation, or is the Zc leaf accounted separately?
+
+**Resolution (from the Lean proof + native executor).**
+
+1. **The bound is the decision-tree traversal (source steps).** `lookCnt_spec`'s
+   proof (L115_Look.lean:31-36) bounds the cost via `dispatch_run ... (35*T0+1)`
+   and `dtree_run` — the dispatch descent (3/level) + the dtree traversal (5 per
+   probe level + 1 at the leaf). `tabCnt` is unfolded SEPARATELY (line 60) only to
+   show the RESULT `sc 3 = Zc`, not to bound its computation. The native executor
+   mirrors this: `st.sc[3 = f(&pattern); cost + 1` (lookcnt_exec.rs:184-185) — the
+   leaf evaluation `f(&pattern)` is performed, but the cost charged is the traversal.
+
+2. **The Zc leaf IS the iteration-48 DP.** lookcnt_exec.rs:23-24: "The tabCnt leaf
+   is the iteration-48 DP Zc (engine_count, validated 360/360)." So the leaf value
+   Zc is computed by the DP (the counting oracle), whose cost is the H1/ETH factor.
+
+**The refined per-call cost.** The lookCnt per-call cost has TWO components:
+- **Source steps (traversal):** ≤ 38·T1 r + 1 ~ L^2 — polynomial, what the engine
+  route charges (the Cmd.run cost).
+- **The Zc leaf (the DP):** the counting oracle's cost — the H1/ETH factor. For
+  FIXED m this is 2^{o(L)} (countingRate_all / the challenge theorem); for the
+  growing-m family the leaf's constant is the open question.
+
+**The Tier B status.** The m*(L) path split is settled (SHORT lookCnt runs), but
+the per-call cost is NOT simply ~L^2: the source-step cost is ~L^2, but the Zc
+leaf (the DP) is the real per-call factor, and its m-growth is the Tier B
+question. The engine-route total = Nd · (traversal + DP leaf). The traversal is
+~L^2 (subexponential); the DP leaf is 2^{o(L)} for fixed m but its growing-m
+constant is open. So Tier B reduces to: is the DP leaf's cost 2^{o(L)} at m*(L),
+i.e. does the counting oracle (the DP) have a subexponential constant at the
+growing arity? This is the ETH engine question (the "big piece"), now precisely
+located at the lookCnt Zc leaf.
+
+All statements [pcc:unverified][SCRATCH-UNCERTIFIED]; analysis; no pcc ids.
+
+## Iteration 71 addendum — the ETH engine question: the native DP is EXPONENTIAL at mirror size; the ETH engine is the required reduction
+
+**Question (iteration 70).** Is the DP leaf's (counting oracle's) cost 2^{o(L)}
+at the growing arity m*(L), or does the tower re-emerge?
+
+**Finding (engine_count.rs header, the native DP).** The general-m decomposition
+count Zc(R) is computed by the DP over partial sums (count_zc), with cost
+**O(m·|G|·|F|)**, where |G| ~ p (the group order ~ 2^L) and |F| is the factor-base
+size. The header is explicit: "The DP is O(m*|G|*|F|) -- efficient for large m at
+moderate p. The mirror-size (p ~ 2^L) count still needs the ETH engine (the edge
+network value, p^{o(1)}, per edge_value / forced_value) -- the DP state space is
+|G| ~ p."
+
+**The cost at m*(L).** At m*(L) ~ sqrt(L/log L): the factor base is on E_u with
+|F| = p^{1/m} = 2^{L/m} = 2^{sqrt(L)}, and |G| ~ 2^L, so the native DP cost is
+O(m·|G|·|F|) = O(sqrt(L)·2^L·2^{sqrt(L)}) = O(2^{L + sqrt(L)}) — **EXPONENTIAL in
+L**, not subexponential. So the native DP alone does NOT give a subexponential
+per-call cost at m*(L).
+
+**The ETH engine is the required reduction.** The mirror-size count needs the ETH
+engine: the edge-network value (Zc = the network value, via EdgeNetValueF /
+edge_value / forced_value) computed at p^{o(1)} PER EDGE, instead of the DP's
+O(|G|) state space. L104 verifies the FORMAL value aggregation (EdgeNetValueF:
+the edge network's value = Zc mod every j>1) + cost (EngCostF). The NATIVE
+evaluation of the ETH engine (the edge-network value aggregation replacing the
+DP's |G|-state-space enumeration) is the "big piece", NOT YET STARTED.
+
+**The refined Tier B picture.** The per-call cost at m*(L) = traversal (~L²) +
+the counting. The native counting (DP) is O(2^{L+sqrt(L)}) — exponential. The
+ETH engine reduces it to p^{o(1)} per edge. So Tier B reduces to: does the ETH
+engine (the edge-network value aggregation) compute Zc at m*(L) in 2^{o(L)}
+total, i.e. is the edge count polynomial (so p^{o(1)} per edge × poly edges =
+p^{o(1)})? This is the decisive question, and it requires building the ETH engine
+natively (the edge-network value aggregation), which is not yet started.
+
+**Status.** Tier B is now precisely located: the native DP is exponential at
+mirror size, and the ETH engine (edge-network value aggregation at p^{o(1)} per
+edge) is the required reduction. The next step is to build/evaluate the ETH engine
+natively and check the edge count is polynomial. All statements
+[pcc:unverified][SCRATCH-UNCERTIFIED]; analysis; no pcc ids.
+
+## Iteration 72 addendum — the ETH engine structure: forced-network value aggregation; the edge count is the decisive open question
+
+**The ETH engine (ENGINE-SEARCH-SCOPE.md §7-§8, edge_value/forced_value).** The
+efficient p^{o(1)} count is the Lean network value, NOT the brute-force
+contraction. Two equivalent statements:
+- `forced_value` (L35_Forced.lean:150): for a forced network with 0/1 local
+  checks, `Net.value` = the number of assignments `x` of the free variables such
+  that every local check holds on the forced settings `run x`.
+- `edge_value` (L56_EdgeCount.lean:67): the edge network's value = the cardinality
+  of `{d : ι → Fin N0.A → Dg N0 | (∀ i s, ok i s (d i s)) ∧ ∀ c, N0.Holds (F c)
+  (N0.dgOf (fun j => d (φ c j)))}` — the count of free-variable assignments
+  passing the local checks AND the gate checks.
+
+**The building blocks are native** (ENGINE-SEARCH-SCOPE.md §7): the iteration-38
+bignum field, the iteration-36-40 gate machinery, the iteration-41-44 witness
+computation. The NEW piece is the value aggregation: evaluating the forced network
+so its value = the count of free-variable assignments passing the local checks, in
+p^{o(1)}. The brute-force contraction does NOT scale (~(2B)^m ~ p tuples for
+B ~ p^{1/m}); the ETH engine's p^{o(1)} per edge is what makes the engine
+subexponential (Theorem 2(ii)).
+
+**The decisive open question: the edge count.** The per-call cost = (edge count) ×
+p^{o(1)}. So Tier B closes iff the edge count is 2^{o(L)} (poly or subexponential
+edges). The edge network `edgeNet (w := w) φ F ok` has gates of type
+`CG ι ιc N0.A` (L56_EdgeCount.lean:67); the gate/edge count depends on ι (the
+free-variable index type) and the network structure. This is NOT yet pinned — it
+requires analyzing `edgeNet`'s gate count at the growing arity m*(L).
+
+**Status.** The ETH engine is now structurally scoped (forced-network value
+aggregation, native building blocks, the new piece = value aggregation). The
+decisive question is the edge count at m*(L): if it is 2^{o(L)}, the per-call cost
+is p^{o(1)} × 2^{o(L)} = 2^{o(L)} and Tier B closes (pending native binding); if
+it is exponential, the tower re-emerges. Next: analyze edgeNet's gate count, or
+build the value aggregation natively and measure. All statements
+[pcc:unverified][SCRATCH-UNCERTIFIED]; analysis; no pcc ids.
+
+## Iteration 73 addendum — the edge count is polynomial: iteration 72's decisive question answered
+
+**Question (iteration 72).** Is the edge count of the edge network polynomial at
+the growing arity m*(L) (so p^{o(1)} per edge × poly edges = p^{o(1)})?
+
+**Finding (L65_Bridge2.lean `edge_bridge_gates`, L65_Fam.lean `nodesE`).** The
+edge network (any prefix, any numbering) has at most `nodesE r n` gates, where
+`nodesE r n = 828·(r+1)·Xs n²`, r+1 = m, and `Xs n = 2^(sOf n)` is the Rudich
+scale with `X^4 ≤ 4n+4` and `n ≤ 4X^4`, so `X ~ n^{1/4}`. n is the input length
+(`Nat.size p + 4 ≤ 4n`), so X ~ L^{1/4} and X² ~ √L. Hence:
+
+**gates ≤ 828·m·X² = O(m·√L).**
+
+At the family arity m*(L) ~ sqrt(L/log L) (r = m*(L) − 1): gates =
+O(m*(L)·√L) = O(L/√log L). **Polynomial in L.**
+
+**Answer to iteration 72.** Yes — the edge count is polynomial. Under the
+framing "per-call cost = (edge count) × p^{o(1)}", the per-call cost is
+p^{o(1)} × poly(L) = p^{o(1)} = 2^{o(L)}. The edge-count obstruction to Tier B
+is removed.
+
+**The formal cost bound (related).** The counting mechanism has a Lean-proved
+per-call cost bound: `countMF_cost'` (L104_Count.lean:20),
+`(Cmd.run (countM ...) st).2 ≤ 60·YB DB V ^ 3`, where
+`YB D V = (Wv V + 1)·PB D V`, `Wv V = 4·V²`,
+`PB D V = (64·(Wv V+1)³)^D` (L85_Base.lean:80-86). This bound is 2^{o(L)} iff
+the value bound V = p^{o(1)} (for the depth parameter DB). Pinning V at mirror
+size (whether V ~ the factor-base size B = p^{1/m} = p^{o(1)}, or V ~ p) is the
+remaining step.
+
+**Status.** The edge count is polynomial — iteration 72's decisive question is
+answered. Remaining: (1) pin the value bound V (p^{o(1)} vs p), (2) build the
+ETH engine natively (the value aggregation), (3) bind count-positivity to the
+decision oracle at mirror size. All statements [pcc:unverified]
+[SCRATCH-UNCERTIFIED]; analysis; no pcc ids.
+## Iteration 74 addendum — the value bound V: the ETH engine's per-edge cost
+
+**Question (iteration 73).** The counting cost bound `countMF_cost'` is
+60·YB(DB,V)³, which is 2^{o(L)} iff the value bound V = p^{o(1)}. Is V =
+p^{o(1)} at mirror size?
+
+**Findings (L60_Fam.lean:40, L104_Iface.lean, L85_Base.lean).** V is the
+requirement field `F.FamOK V m K0u ℓ n` of the NetFamily. The TopIfaceF
+interface constrains V: `ok_hn` gives 16·n + 4 ≤ V (so V ≥ 16L = p^{o(1)}),
+`ok_LK` gives 2^(Ltop·Kb) ≤ V. The cost YB(DB,V) = (Wv V+1)·PB DB V, Wv V =
+4V², PB D V = (64·(Wv V+1)³)^D, so log(cost) ~ (18·DB+6)·log V; the cost is
+2^{o(L)} iff log V = o(L), i.e. V = p^{o(1)}.
+
+**The hypothesis.** V ~ the factor-base size B = p^{1/m}; at m*(L), B =
+p^{1/m*(L)} = 2^{sqrt(L·log L)} = p^{o(1)}. If V ~ B, the per-call cost is
+2^{o(L)} and Tier B closes.
+
+**Status.** V ≥ 16L = p^{o(1)} (lower bound). Remaining: verify V ~ B (the edge
+network's values are bounded by the factor-base size, not the group order p),
+which would give V = p^{o(1)} and close Tier B. All statements
+[pcc:unverified][SCRATCH-UNCERTIFIED]; analysis; no pcc ids.
