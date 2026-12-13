@@ -554,7 +554,7 @@ pub fn certify_punctured_real_elliptic_ufd(
     let d1 = inv_yg2;
     let f4 = vec![0, d1, d2, d3, 1];
 
-    let inv2 = (p + 1) / 2;
+    let inv2 = p.div_ceil(2);
     let s1 = mul_mod(d3, inv2, p);
     let s0 = mul_mod(sub_mod(d2, mul_mod(s1, s1, p), p), inv2, p);
     let y_floor = vec![s0, s1, 1];
@@ -942,8 +942,8 @@ fn compute_exact_gs_4d(b: &[[i128; 4]; 4]) -> ([[LllBigInt; 4]; 4], [LllBigInt; 
     for i in 0..4 {
         for j in 0..=i {
             let mut u = LllBigInt::zero();
-            for c in 0..4 {
-                u = u.add(&LllBigInt::from_i128(b[i][c]).mul(&LllBigInt::from_i128(b[j][c])));
+            for (&bi_c, &bj_c) in b[i].iter().zip(b[j].iter()) {
+                u = u.add(&LllBigInt::from_i128(bi_c).mul(&LllBigInt::from_i128(bj_c)));
             }
             for m in 0..j {
                 let num = d[m + 1].mul(&u).sub(&lam[i][m].mul(&lam[j][m]));
@@ -975,8 +975,9 @@ pub fn lll_reduce_4d(mut b: [[i128; 4]; 4]) -> [[i128; 4]; 4] {
                 .div_floor_pos(&d[k].mul(&two))
                 .to_i128();
             if q != 0 {
-                for c in 0..4 {
-                    b[k][c] -= q * b[k - 1][c];
+                let prev = b[k - 1];
+                for (bk, &bp) in b[k].iter_mut().zip(prev.iter()) {
+                    *bk -= q * bp;
                 }
                 let gs = compute_exact_gs_4d(&b);
                 lam = gs.0;
@@ -1006,8 +1007,9 @@ pub fn lll_reduce_4d(mut b: [[i128; 4]; 4]) -> [[i128; 4]; 4] {
                         .div_floor_pos(&d[l + 1].mul(&two))
                         .to_i128();
                     if q != 0 {
-                        for c in 0..4 {
-                            b[k][c] -= q * b[l][c];
+                        let prev = b[l];
+                        for (bk, &bp) in b[k].iter_mut().zip(prev.iter()) {
+                            *bk -= q * bp;
                         }
                         let gs = compute_exact_gs_4d(&b);
                         lam = gs.0;
@@ -1725,7 +1727,7 @@ mod tests {
         });
         let mut dm = 0u64;
         let mut di = 0u64;
-        let inv2 = (curve.p + 1) / 2;
+        let inv2 = curve.p.div_ceil(2);
         let mut split_checked = 0usize;
         for k in 1..=60u64 {
             let r_pt = curve.mul(k * 7 + 3, curve.g, &mut dm, &mut di);
