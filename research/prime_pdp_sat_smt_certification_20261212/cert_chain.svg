@@ -68,6 +68,6 @@
   <text x="40" y="368" font-size="12" fill="#333">• Bit-blasted CNF sits ~8–13× above word-level Z3 wherever both decide (SAT cell: 763.82 s vs 57.9 s; UNSAT verdict: ~35 min uncapped vs 61.5 s).</text>
   <text x="40" y="388" font-size="12" fill="#333">• The wall deepens with factor-base size: both p=1021 B=50 cells time out at a 900 s cap while Z3 decides in ~50–170 s. Membership encoding is not the</text>
   <text x="52" y="406" font-size="12" fill="#333">bottleneck (B=20 with 7 disjunctions costs as much as B=50 with 21) — the arithmetic chain is.</text>
-  <text x="40" y="428" font-size="12" fill="#333">• Open boundary: certification above the wall (p=1021 B=50, p=4093). Falsifier: decide AND prove UNSAT within a 900 s cap at p=1021 B=50, or extend the</text>
-  <text x="52" y="446" font-size="12" fill="#333">Lead 2B native CDCL(F_p) DRAT(T) route (its s=5..12 screen ran verified, but UNSAT rows cost ~2^(2s) decisions and the e&lt;0.5 gate was not met).</text>
+  <text x="40" y="428" font-size="12" fill="#333">• Open boundary (refined): UNSAT certification at the largest sparse base where UNSAT cells exist — B*=45 coverage threshold (the census covers the</text>
+  <text x="52" y="446" font-size="12" fill="#333">whole group at B≥45); B=40 cell: Z3 unsat 243.65 s (no proof), cadical 900 s timeout — boundary HOLDS; portfolio 8/8 timeouts (encoding-side wall).</text>
 </svg>

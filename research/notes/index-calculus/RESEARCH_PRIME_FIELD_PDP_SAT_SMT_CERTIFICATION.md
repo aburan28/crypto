@@ -123,15 +123,46 @@ remain open.
 every size and density measured (F1b), and the SMT arm's value is
 certification and constraints, not speed.  No operation count changed.
 
-**New boundary (open).**  *PDP UNSAT certification above the bit-blast wall*
-— p=1021 B=50 and any p=4093 cell.  Falsifier: a certification route that
-decides AND proves UNSAT within a 900 s cap at p=1021 B=50, or the Lead 2B
-native CDCL(F_p) route (cryptanalysis
-`experiments/prime-field-m3-cdclt-20261031` + the `prime-field-m3-cdclt`
-crate, whose s=5..12 screen ran with DRAT(T) UNSAT checking but whose UNSAT
-rows cost ~2^{2s} decisions — full window-pair enumeration before theory
-conflict, and whose online-exponent gate e<0.5 was not met, e≈1.33
-[PCC-20261120-114937], producer-recorded).
+**New boundary (open), refined 2026-12-12 evening.**  The original
+formulation — "certification above the wall at p=1021 B=50" — turned out to
+ask for a cell that does not exist.  The 3-sum census over the R1 fixture by
+factor-base width B:
+
+| B | \|FB\| | census sums | non-decomposable of 993 group points |
+|---|---|---|---|
+| 20 | 14 | 248 | 745 |
+| 30 | 26 | 899 | 94 |
+| 35 | 28 | 963 | 30 |
+| 40 | 30 | 977 | 16 |
+| **45** | 36 | **993** | **0** |
+| 50 | 42 | 993 | 0 |
+
+**At B ≥ 45 the census covers the entire group** — UNSAT PDP cells are
+vacuous at dense factor bases (the IC-design reading: relation yield is
+~100% once 3-sum coverage passes the group order, so the certification
+question lives only at sparse bases).  The meaningful boundary is the largest
+base where UNSAT cells exist — **B=40** here (16 of 993 remain).  The
+boundary cell (Q=(779,452), census-non-decomposable): **Z3 word-level decides
+UNSAT in 243.65 s without a proof object; the CNF (137,573 vars / 483,184
+clauses) times out in cadical at the 900 s cap.  The boundary HOLDS.**  A
+solver-portfolio probe (kissat + CryptoMiniSat defaults, 900 s caps, all
+eight runs concurrent) decided 0/4 p=1021 cells — including both B=20 cells
+cadical decides — so the wall is encoding-side at B=40/50 and
+solver-dependent at B=20; certification above the wall needs an encoding or
+engine change (carry-save multiplier sizing per A1 — multiplications
+dominate clause count — or the Lead 2B native CDCL(F_p) route, whose s=5..12
+screen ran with DRAT(T) checking but whose UNSAT rows cost ~2^{2s} decisions
+and whose e<0.5 gate was not met, e≈1.33
+[PCC-20261120-114937], producer-recorded).  Falsifier: decide AND prove
+UNSAT within a 900 s cap at p=1021 B=40, or the native route extended to
+membership-disjunction PDP.
+
+**SAT-side nuance.**  For SAT cells the witness plus the coordinate-only gate
+is already a checkable certificate — the DRAT gap is specifically about
+UNSAT.  At B=50 every target is decomposable (witness certificates via Z3 in
+~50–170 s); the open certification question is UNSAT at sparse bases beyond
+B=20.  Receipts: `out_f1c_boundary.json`, `out_f1c_portfolio.json`
+(workspace `experiments/f_exp/`).
 
 **Relation to the cold lane.**  The enumeration mechanisms this workspace's
 F1b prices as the oracle are the ones the repo's cold lane measures in
