@@ -1,0 +1,15 @@
+{
+  "schema": "isogeny-labs/experiment-seeds/v1",
+  "study_id": "H122-CUBIC-TRACE-TORSOR-FROBENIUS-SIMPLEX-001",
+  "master_seed_hex": "8f928b33e7a277fef2da1ca76ba3f7d98854f2872431377a010d281a332f1df2",
+  "derivation": "SHA-256(domain_utf8 || 0x00 || master_seed_32 || fixed_width_identifiers_be)",
+  "streams": [
+    {"domain":"h122/random-section/v1","identifiers":["curve_index:u32","canonical_target_x:u64","canonical_target_y:u64"],"purpose":"label-blind exact-orbit selector control"},
+    {"domain":"h122/pair-sign-null/v1","identifiers":["replicate:u32","block:u32"],"purpose":"4096 deterministic within-curve negation-pair orientation flips"},
+    {"domain":"h122/placebo-rotation/v1","identifiers":["curve_index:u32"],"purpose":"nonzero pair-vector cyclic offset"},
+    {"domain":"h122/producer-replay/v1","identifiers":["execution:u32"],"purpose":"two byte-identical deterministic producer executions"}
+  ],
+  "replicates": 4096,
+  "pairing": "Q and -Q always share one null flip and one control selection before sign restoration",
+  "forbidden_entropy": ["wall_clock","pid","host_rng","iteration_order"]
+}
