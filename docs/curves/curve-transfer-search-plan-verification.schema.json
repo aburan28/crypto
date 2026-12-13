@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/aburan28/crypto/blob/main/docs/curves/curve-transfer-search-plan-verification.schema.json",
+  "title": "Curve-transfer search-plan verification receipt",
+  "description": "Strict receipt for replaying a deterministic search plan against the exact integrated provider source and registry bytes. Verification authenticates those bound inputs and plan semantics only; it is not a search result or mathematical coverage claim.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "status",
+    "plan_uid",
+    "parameter_count",
+    "provider_id",
+    "provider_source_sha256",
+    "registry_sha256",
+    "claim_boundary"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "curve-transfer-search-plan-verification/v1"
+    },
+    "status": {
+      "const": "verified"
+    },
+    "plan_uid": {
+      "type": "string",
+      "pattern": "^urn:curve-transfer-search-plan:1:sha256:[0-9a-f]{64}(?![\\s\\S])"
+    },
+    "parameter_count": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 18446744073709551615
+    },
+    "provider_id": {
+      "const": "integrated_curve_transfer_sweep_v1"
+    },
+    "provider_source_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}(?![\\s\\S])"
+    },
+    "registry_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}(?![\\s\\S])"
+    },
+    "claim_boundary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    }
+  }
+}

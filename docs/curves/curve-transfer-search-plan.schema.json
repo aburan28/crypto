@@ -1,0 +1,190 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/aburan28/crypto/blob/main/docs/curves/curve-transfer-search-plan.schema.json",
+  "title": "Deterministic curve-transfer search plan",
+  "description": "Structural contract for the exact finite parameter set, target, provider, input snapshots, and stop policy used by one reproducible curve-transfer sweep. Schema validity does not authenticate digests, prove that the provider implements its stated family, or establish that the declared parameter set is mathematically exhaustive.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "plan_uid",
+    "target",
+    "provider",
+    "snapshot_sha256",
+    "parameter_set_sha256",
+    "parameters",
+    "stop_policy"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "curve-transfer-search-plan/v1"
+    },
+    "plan_uid": {
+      "$ref": "#/$defs/planUid"
+    },
+    "target": {
+      "$ref": "#/$defs/target"
+    },
+    "provider": {
+      "$ref": "#/$defs/provider"
+    },
+    "snapshot_sha256": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "$ref": "#/$defs/identifier"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/sha256"
+      }
+    },
+    "parameter_set_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "parameters": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/canonicalValue"
+      }
+    },
+    "stop_policy": {
+      "$ref": "#/$defs/stopPolicy"
+    }
+  },
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "pattern": "^(?!.*\\s)\\S+(?![\\s\\S])"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}(?![\\s\\S])"
+    },
+    "uint": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 18446744073709551615
+    },
+    "nullableUint": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/uint"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "planUid": {
+      "type": "string",
+      "pattern": "^urn:curve-transfer-search-plan:1:sha256:[0-9a-f]{64}(?![\\s\\S])"
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "object_uid",
+        "representation_uid",
+        "declared_field_uid"
+      ],
+      "properties": {
+        "object_uid": {
+          "$ref": "#/$defs/identifier"
+        },
+        "representation_uid": {
+          "$ref": "#/$defs/identifier"
+        },
+        "declared_field_uid": {
+          "$ref": "#/$defs/identifier"
+        }
+      }
+    },
+    "provider": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider_id",
+        "provider_version",
+        "semantic_source_sha256"
+      ],
+      "properties": {
+        "provider_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "provider_version": {
+          "$ref": "#/$defs/identifier"
+        },
+        "semantic_source_sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "canonicalValue": {
+      "description": "Identity integers must also use canonical JSON integer lexemes: no decimal point, exponent, or negative zero. This lexical rule is enforced by the executable because JSON Schema validators operate on parsed numeric values.",
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "integer",
+          "minimum": -9223372036854775808,
+          "maximum": 18446744073709551615
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/canonicalValue"
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/canonicalValue"
+          }
+        }
+      ]
+    },
+    "stopPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "exhaustive",
+        "max_attempts",
+        "max_wall_ms",
+        "max_cpu_ms",
+        "max_memory_bytes",
+        "max_output_bytes"
+      ],
+      "properties": {
+        "exhaustive": {
+          "const": true
+        },
+        "max_attempts": {
+          "$ref": "#/$defs/nullableUint"
+        },
+        "max_wall_ms": {
+          "$ref": "#/$defs/nullableUint"
+        },
+        "max_cpu_ms": {
+          "$ref": "#/$defs/nullableUint"
+        },
+        "max_memory_bytes": {
+          "$ref": "#/$defs/nullableUint"
+        },
+        "max_output_bytes": {
+          "$ref": "#/$defs/nullableUint"
+        }
+      }
+    }
+  }
+}

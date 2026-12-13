@@ -1,0 +1,121 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=.86in,footskip=25pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,xcolor}
+\definecolor{sea}{HTML}{006B68}
+\definecolor{ink}{HTML}{16334B}
+\definecolor{sand}{HTML}{E8F3F1}
+\usepackage[colorlinks,urlcolor=sea]{hyperref}
+\hypersetup{pdftitle={All 413 optimal height-eight dictionaries on K3 fixture 4}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\newcommand{\source}[2]{\href{https://github.com/isogeny-labs/crypto/blob/d5009df82c7eb96fc2e324617d55d5a67aa07f0d/research/#1}{#2}}
+\newcommand{\file}[2]{\source{smoothness_k3_five_20261211/#1}{#2}}
+\newcommand{\rust}[2]{\source{smoothness_fp_20261205/native/surface-sections/src/k3/panel/profile/cover/fibres/uncapped/#1}{#2}}
+\newcommand{\head}[1]{\par\medskip{\large\sffamily\bfseries\color{sea}#1}\par}
+\newcommand{\titleline}[2]{{\small\sffamily\bfseries\color{sea}K3 FIXTURE 4 \quad / \quad #1 \hfill 11 DEC 2026}\par{\LARGE\sffamily\bfseries\color{ink}#2}\par\smallskip\hrule\medskip}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Z}{\mathbb Z}
+\begin{document}
+\titleline{01 \quad CLASSIFICATION}{413 optimal dictionaries at height eight}
+Of the 413 five-generator dictionaries, \textbf{251 attain the minimum of 16 signed targets} requiring distinct new generators in one word. Exactly one reaches the maximum of 56. No added generator is in every solution. No orbit requires mixing in every solution, even though every solution has such orbits.
+
+\head{How often are distinct additions necessary?}
+\begin{center}\small
+\begin{tabular}{@{}rrlr@{}}
+\toprule
+Forced targets & Dictionaries & Frequency & Repetition cases\\
+\midrule
+16 & 251 & \textcolor{sea}{\rule{150.6pt}{8pt}} & 0\\
+20 & 106 & \textcolor{sea}{\rule{63.6pt}{8pt}} & 0\\
+24 & 50 & \textcolor{sea}{\rule{30pt}{8pt}} & 0\\
+28 & 3 & \textcolor{sea}{\rule{1.8pt}{8pt}} & 0\\
+48 & 1 & \textcolor{ink}{\rule{.6pt}{8pt}} & 4\\
+52 & 1 & \textcolor{ink}{\rule{.6pt}{8pt}} & 4\\
+56 & 1 & \textcolor{ink}{\rule{.6pt}{8pt}} & 4\\
+\bottomrule
+\end{tabular}
+\end{center}
+Bars count dictionaries on a common linear scale. The last column counts signed targets per dictionary that can use one generator only by repeating it. Those targets do not contribute to the first column. See the \file{records/winners.tsv}{complete list} and \file{checks.txt}{independent check}.
+
+\head{Which solution to use}
+Using zero-based indices in the height-ordered pool, a \file{records/min/gens-4.tsv}{minimum example} and the \file{records/max/gens-4.tsv}{unique maximum} are
+\[
+ \begin{array}{rl}
+ 16 & \{97,125,277,552,1099\},\\
+ 56 & \{12,70,229,278,1655\}.
+ \end{array}
+\]
+The first example leaves 1,598 of the 1,614 signed exceptions solvable with one occurrence of one addition. The second leaves 1,554 such points, four requiring repetition to stay with one generator, and 56 requiring distinct additions.
+
+The \source{smoothness_k3_frontier_20261211/REPORT.pdf}{earlier frontier} proved five is minimal and gave one example with 48 forced targets. The new minimum improves that count by 32 without changing the size or the height cap.
+
+{\small Frozen finite models and producer checks \texttt{[pcc:unverified]}. These figures concern dictionary use on one surface. They imply no general smoothness or speed claim.}
+\newpage
+\titleline{02 \quad ENUMERATION}{Why the search includes every solution}
+Use all 272 signed original height-four sections. Each added generator is an original pair sum of height at most eight. Count a sign class once per surface. A word may use up to four letters in any mixture, with repetitions. We test every minimizing lift of a point. The \source{smoothness_k3_uncapped_20261211/REPORT.pdf}{prior census} supplies the other reachable points and proves that each exceptional target needs five old letters.
+
+Zero adds nothing. A pair sum already in the old alphabet would leave a dictionary with at most four genuine additions, excluded by the \source{smoothness_k3_unrestricted_20261211/REPORT.pdf}{sharp size bound}. Exhausting all signed pairs leaves 128 new classes of height six and 1,529 of height eight. We keep classes that fail every target when used alone. Candidate indices order the lexicographically positive representatives by height, then by label.
+
+\head{Necessary conditions}
+For a unique minimizing lift $v$, take $w=v+a$ with $a$ an old letter or zero. Write $e=\langle w,v\rangle$ for the Shioda pairing. Whenever $4\langle w,b\rangle\le e$ for every old letter $b$, a successful dictionary $D$ satisfies
+\[
+ \max_{d\in D} 4|\langle w,d\rangle|\ge e.
+\]
+Pad with zero to four positions. At least one is a paid letter. If every paid contribution were strictly below $e/4$, the total would fall short. Each inequality therefore specifies a set of candidates the dictionary must meet. The \file{search.rs}{producer} uses 22,997 inequalities. The \file{check.rs}{verifier} derives the linear forms directly from the Gram matrix and keeps 16,304 distinct sets.
+
+\head{Early covers matter}
+Among 103,468,452,023,826 five-element subsets, the \file{tree.rs}{first traversal} branches on the first permitted member of a missing set. It excludes earlier siblings in each branch. Every completion has exactly one first member, so the branches partition the possibilities. If all constraints hold with slots left, take every increasing subset of the remaining permitted indices of the required size.
+
+There are 249,939 completions from such four-element prefixes and 114,566 from a final intersection. The second traversal permits overlaps and removes duplicates at the end. Its 944,174 paths yield exactly the same 364,505 sorted dictionaries. A digest pins the candidate stream. Full replay also compares the streams byte for byte.
+\newpage
+\titleline{03 \quad EXACT TEST}{Separating repetition from interaction}
+For an orbit representative let $L$ be the complete set of minimizing section labels. Write $B_m$ for all sums of at most $m$ original letters. The \file{exact.rs}{first implementation} checks whether
+\[
+ \exists\,v\in L,\quad c\in\Z^5,\quad 1\le\|c\|_1\le4,\qquad
+ v-\sum_{j=1}^5 c_jd_j\in B_{4-\|c\|_1}.
+\]
+Opposite copies cancel. Conversely, expand the coefficients with their signs and append the original suffix. The coefficient test therefore captures every allowable representation. A successful row forces mixing exactly when every solution uses at least two distinct indices.
+
+\head{Two ways to compute the same test}
+The first program caches the 40 signed single-index coefficients across a dictionary. The remaining vectors have weights two, three and four, with 40, 160 and 440 possibilities. The old balls through length three contain 1, 273, 13,299 and 235,395 labels. The \file{run.txt}{search} stops at the first failed orbit per dictionary and visits 16,915,866 dictionary-orbit pairs.
+
+For fast comparisons, the nine active coordinates are signed base-128 digits. Each original coordinate has magnitude at most three, each added one at most six, and each target at most eighteen. A residual has magnitude at most $18+4\cdot6=42$ per digit. Digits in $[-42,42]$ give distinct integers by successive reduction modulo 128. The geometric sum of their absolute place values fits in a signed 64-bit integer. The tenth coordinate vanishes here.
+
+The \file{check.rs}{second implementation} uses unpacked vectors. It tests one paid occurrence with an old triple, then repeated copies of the same generator with shorter suffixes. Once these fail, it splits off a paid pair and tries an old, mixed or paid remaining pair. It checks the full winner list, every repeated and mixed orbit and the first-failure histogram.
+
+\head{An example of repetition}
+At parameter 710 in the \file{records/max/lookup-4.tsv}{maximum table}, the point $(2363,2019)$ has a height-42 word $-D_2-D_2+A_{203}+A_{138}$. Here $D_2$ is local slot 1002 and $A_i$ is the original signed atom of index $i$. Repetition keeps this point out of the forced-mixing count. Negation gives the other ordinate. A point equal to its own negative counts once.
+\newpage
+\titleline{04 \quad STRUCTURE}{What is shared across solutions?}
+Only 71 of the 1,657 available additions appear in winners. Across all winners, 44 orbits require mixed letters at least once. No individual generator and no mixed orbit is common to the entire list. The \file{records/generators.tsv}{generator frequencies} and \file{records/orbits.tsv}{orbit frequencies} show a pronounced split.
+
+\head{Exchanging generators}
+Connect two dictionaries when one can be obtained by replacing at most $r$ entries. A step has to end at another winner. The \file{families.rs}{graph traversal} finds the following connected component sizes.
+\begin{center}\small
+\begin{tabular}{@{}rl@{}}
+\toprule
+Replacements per step & Sizes\\
+\midrule
+1&407,\;3,\;3\\
+2&410,\;3\\
+3&413\\
+\bottomrule
+\end{tabular}
+\end{center}
+At two replacements, the large component shares generators 277 and 1099 and forces mixing at orbits $15,26,28,400,439,510,635,705$. These eight orbits already account for sixteen signed targets. The remaining three winners share generators 12, 70, 229 and 278, omit both large-component generators, and have scores 48, 52 and 56. They can reach the other component in one three-entry exchange, for example
+\[
+ \{12,70,229,278,1637\}\longrightarrow
+ \{229,250,277,1099,1637\}.
+\]
+The \file{families.txt}{component record} gives conditional intersections. Component membership is descriptive. It is not used to prune the classification.
+
+\head{Certificates and arithmetic}
+The three summary tables occupy 34,562 bytes. Including the two endpoint lookups, generator definitions and primitive sections brings this to 93,620 bytes. The untracked projected stream uses ten bytes per dictionary, 3,645,050 bytes in total.
+
+For each endpoint, the \rust{unrestricted.rs}{native replay} reconstructs five primitive sections using 87 samples and assembles all 1,614 signed words with 4,842 point additions. It checks both the minimum height and the original specialization. The counts exclude rank work, interpolation and individual field operations.
+
+The \file{replay.sh}{full replay} includes the earlier censuses and uses pinned rank traces. Finite verification assumes the complete original atoms, tied labels and previous size bound. Other fixtures and points outside the images are unchanged.
+\end{document}

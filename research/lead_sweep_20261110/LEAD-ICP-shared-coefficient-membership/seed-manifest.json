@@ -1,0 +1,61 @@
+{
+  "schema": "shared-coefficient-membership.seed-manifest/v1",
+  "frozen_at": "2026-12-11T06:43:34Z",
+  "protocol": "NATIVE_PROTOCOL.md",
+  "pr": 7797,
+  "scientific_retries": 0,
+  "rng": {
+    "algorithm": "CPython-random.Random-compatible-MT19937",
+    "integer_seed": "init_by_array little-endian absolute u32 words",
+    "randbelow": "rejection sample getrandbits(bit_length(n)); getrandbits(k<=32) returns high k bits of next u32",
+    "draw_order_per_trial": ["A0", "A1", "A2", "A3_nonzero", "B0", "B1"],
+    "curve_draw_order": ["a", "b", "repeat_until_nonsingular"]
+  },
+  "arms": [
+    {
+      "name": "p521-s11",
+      "p": 521,
+      "seed": 11,
+      "trials": 60000,
+      "historical": { "a": 463, "b": 476, "affine_points": 514, "split": 71, "chart_violations": 0, "abel_violations": 0, "negative_control_hits": 0 }
+    },
+    {
+      "name": "p521-s12",
+      "p": 521,
+      "seed": 12,
+      "trials": 60000,
+      "historical": { "a": 485, "b": 275, "affine_points": 535, "split": 88, "chart_violations": 0, "abel_violations": 0, "negative_control_hits": 0 }
+    },
+    {
+      "name": "p1031-s13",
+      "p": 1031,
+      "seed": 13,
+      "trials": 20000,
+      "historical": { "a": 530, "b": 595, "affine_points": 1004, "split": 28, "chart_violations": 0, "abel_violations": 0, "negative_control_hits": 0 }
+    }
+  ],
+  "generic_degree_6_split_rate": "1/720",
+  "acceptance": {
+    "total_trials": 140000,
+    "minimum_total_split": 30,
+    "max_abs_pooled_z_exclusive": 4.0,
+    "max_abs_aa_z_exclusive": 4.0,
+    "negative_control": "100*hits <= 2*total_split",
+    "chart_violations": 0,
+    "abel_violations": 0,
+    "deterministic_replay": "byte-equal JSONL and summary",
+    "historical_primary_counts": "exact"
+  },
+  "historical_sha256": {
+    "PROTOCOL.md": "1fdaa6fb270d74231576e529a258acbc8a09f2a8071bf657700e5e9e5b24c957",
+    "run.py": "7d757848f322d4f24105ba96d9b9e526466be807ca63fa655b176a5b31ea4132",
+    "RESULT.json": "abc4a27f1ceddf13ac76aed07570b1fb2330d8a857c588efbc6545f269d75988",
+    "RESULT.md": "358e392ec8cb16b5f1844ce505c6f7a36c991532b64bebaee4b933fde4d465ac"
+  },
+  "outputs": {
+    "raw_trials": "evidence/native-census-trials.jsonl",
+    "summary": "evidence/native-census-summary.json",
+    "replay_raw_trials": "evidence/native-census-replay-trials.jsonl",
+    "replay_summary": "evidence/native-census-replay-summary.json"
+  }
+}

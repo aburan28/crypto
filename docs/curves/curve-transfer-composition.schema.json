@@ -1,0 +1,948 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/aburan28/crypto/blob/main/docs/curves/curve-transfer-composition.schema.json",
+  "title": "Typed curve-transfer composition record",
+  "description": "Strict command envelope for one exact ordered certificate-backed transfer path on one exact carried subgroup. Supported and candidate records embed a replayable PathCertificate; refuted records are limited to certificate-backed zero or refuted transport on that exact path. Validation is structural: the verifier must normalize and replay the embedded request, rederive all content identities, joins, obligations, scalar effects, recovery values, and status. No status proves universal coverage, nonexistence of another path, solver existence, or computational advantage.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "composition_uid",
+    "status",
+    "request_uid",
+    "request",
+    "certificate",
+    "refutation",
+    "claim_boundary"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "curve-transfer-composition/v1"
+    },
+    "composition_uid": {
+      "type": "string",
+      "pattern": "^urn:curve-transfer-composition:1:sha256:[0-9a-f]{64}(?![\\s\\S])"
+    },
+    "status": {
+      "enum": [
+        "supported",
+        "candidate_with_open_obligations",
+        "refuted"
+      ]
+    },
+    "request_uid": {
+      "$ref": "#/$defs/requestUid"
+    },
+    "request": {
+      "$ref": "#/$defs/composeRequest"
+    },
+    "certificate": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/pathCertificate"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "refutation": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/refutation"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "claim_boundary": {
+      "$ref": "#/$defs/nonemptyString"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "supported",
+              "candidate_with_open_obligations"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "certificate": {
+            "$ref": "#/$defs/pathCertificate"
+          },
+          "refutation": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "refuted"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "certificate": {
+            "type": "null"
+          },
+          "refutation": {
+            "$ref": "#/$defs/refutation"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "nonemptyString": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "identifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "pattern": "^(?!.*\\s)\\S+(?![\\s\\S])"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}(?![\\s\\S])"
+    },
+    "positiveIntegerString": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*(?![\\s\\S])"
+    },
+    "nonnegativeIntegerString": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)(?![\\s\\S])"
+    },
+    "nullableNonnegativeIntegerString": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/nonnegativeIntegerString"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "claimStatus": {
+      "enum": [
+        "unknown",
+        "supported",
+        "refuted",
+        "not_applicable"
+      ]
+    },
+    "edgeUid": {
+      "type": "string",
+      "pattern": "^urn:curve-transfer-edge:1:sha256:[0-9a-f]{64}(?![\\s\\S])"
+    },
+    "stateUid": {
+      "type": "string",
+      "pattern": "^urn:curve-transfer-subgroup-state:1:sha256:[0-9a-f]{64}(?![\\s\\S])"
+    },
+    "requestUid": {
+      "type": "string",
+      "pattern": "^urn:curve-transfer-compose-request:1:sha256:[0-9a-f]{64}(?![\\s\\S])"
+    },
+    "certificateUid": {
+      "type": "string",
+      "pattern": "^urn:curve-transfer-path-certificate:1:sha256:[0-9a-f]{64}(?![\\s\\S])"
+    },
+    "executionPathUid": {
+      "type": "string",
+      "pattern": "^urn:curve-transfer-execution-path:1:sha256:[0-9a-f]{64}(?![\\s\\S])"
+    },
+    "semanticRouteUid": {
+      "type": "string",
+      "pattern": "^urn:curve-transfer-semantic-route:1:sha256:[0-9a-f]{64}(?![\\s\\S])"
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "scope",
+        "rationale",
+        "evidence_refs"
+      ],
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/claimStatus"
+        },
+        "scope": {
+          "$ref": "#/$defs/nonemptyString"
+        },
+        "rationale": {
+          "$ref": "#/$defs/nonemptyString"
+        },
+        "evidence_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/nonemptyString"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "subgroupOrigin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ec1",
+        "curve_uid",
+        "annihilator_decimal",
+        "generator_witness_sha256",
+        "exact_order"
+      ],
+      "properties": {
+        "ec1": {
+          "$ref": "#/$defs/identifier"
+        },
+        "curve_uid": {
+          "$ref": "#/$defs/identifier"
+        },
+        "annihilator_decimal": {
+          "$ref": "#/$defs/positiveIntegerString"
+        },
+        "generator_witness_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "exact_order": {
+          "$ref": "#/$defs/claim"
+        }
+      }
+    },
+    "witness": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "sha256"
+          ],
+          "properties": {
+            "kind": {
+              "const": "exact_coordinates"
+            },
+            "sha256": {
+              "$ref": "#/$defs/sha256"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "sha256",
+            "evidence_refs"
+          ],
+          "properties": {
+            "kind": {
+              "const": "certified_symbolic_image"
+            },
+            "sha256": {
+              "$ref": "#/$defs/sha256"
+            },
+            "evidence_refs": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/nonemptyString"
+              },
+              "uniqueItems": true
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "unknown"
+            }
+          }
+        }
+      ]
+    },
+    "lineageStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "edge_uid",
+        "src_object_uid",
+        "dst_object_uid",
+        "input_carrier_uid",
+        "output_carrier_uid",
+        "scalar_factor_decimal"
+      ],
+      "properties": {
+        "edge_uid": {
+          "$ref": "#/$defs/identifier"
+        },
+        "src_object_uid": {
+          "$ref": "#/$defs/identifier"
+        },
+        "dst_object_uid": {
+          "$ref": "#/$defs/identifier"
+        },
+        "input_carrier_uid": {
+          "$ref": "#/$defs/identifier"
+        },
+        "output_carrier_uid": {
+          "$ref": "#/$defs/identifier"
+        },
+        "scalar_factor_decimal": {
+          "$ref": "#/$defs/nonnegativeIntegerString"
+        }
+      }
+    },
+    "subgroupState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state_uid",
+        "origin",
+        "current_object_uid",
+        "current_field_uid",
+        "carrier_uid",
+        "scalar_mod_annihilator",
+        "witness",
+        "lineage"
+      ],
+      "properties": {
+        "state_uid": {
+          "$ref": "#/$defs/stateUid"
+        },
+        "origin": {
+          "$ref": "#/$defs/subgroupOrigin"
+        },
+        "current_object_uid": {
+          "$ref": "#/$defs/identifier"
+        },
+        "current_field_uid": {
+          "$ref": "#/$defs/identifier"
+        },
+        "carrier_uid": {
+          "$ref": "#/$defs/identifier"
+        },
+        "scalar_mod_annihilator": {
+          "$ref": "#/$defs/nonnegativeIntegerString"
+        },
+        "witness": {
+          "$ref": "#/$defs/witness"
+        },
+        "lineage": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/lineageStep"
+          }
+        }
+      }
+    },
+    "domainPredicate": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "ec1",
+            "curve_uid",
+            "annihilator_decimal"
+          ],
+          "properties": {
+            "kind": {
+              "const": "exact_named_subgroup"
+            },
+            "ec1": {
+              "$ref": "#/$defs/identifier"
+            },
+            "curve_uid": {
+              "$ref": "#/$defs/identifier"
+            },
+            "annihilator_decimal": {
+              "$ref": "#/$defs/positiveIntegerString"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "carrier_uid"
+          ],
+          "properties": {
+            "kind": {
+              "const": "exact_carrier"
+            },
+            "carrier_uid": {
+              "$ref": "#/$defs/identifier"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "edge_uid"
+          ],
+          "properties": {
+            "kind": {
+              "const": "image_of_edge"
+            },
+            "edge_uid": {
+              "$ref": "#/$defs/identifier"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "state_uid"
+          ],
+          "properties": {
+            "kind": {
+              "const": "exact_state"
+            },
+            "state_uid": {
+              "$ref": "#/$defs/stateUid"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "any_valid_class"
+            }
+          }
+        }
+      ]
+    },
+    "transportEffect": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "destination_carrier_uid"
+          ],
+          "properties": {
+            "kind": {
+              "const": "preserve_scalar"
+            },
+            "destination_carrier_uid": {
+              "$ref": "#/$defs/identifier"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "factor_decimal",
+            "destination_carrier_uid"
+          ],
+          "properties": {
+            "kind": {
+              "const": "multiply_scalar"
+            },
+            "factor_decimal": {
+              "$ref": "#/$defs/positiveIntegerString"
+            },
+            "destination_carrier_uid": {
+              "$ref": "#/$defs/identifier"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "zero"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "unknown"
+            }
+          }
+        }
+      ]
+    },
+    "subgroupTransport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "input",
+        "effect",
+        "image_nonzero",
+        "image_annihilation",
+        "exact_order",
+        "witness_sha256"
+      ],
+      "properties": {
+        "input": {
+          "$ref": "#/$defs/domainPredicate"
+        },
+        "effect": {
+          "$ref": "#/$defs/transportEffect"
+        },
+        "image_nonzero": {
+          "$ref": "#/$defs/claim"
+        },
+        "image_annihilation": {
+          "$ref": "#/$defs/claim"
+        },
+        "exact_order": {
+          "$ref": "#/$defs/claim"
+        },
+        "witness_sha256": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/sha256"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "recoveryLaw": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "recovery_edge_uid",
+        "multiplier_decimal",
+        "scope",
+        "identity"
+      ],
+      "properties": {
+        "recovery_edge_uid": {
+          "$ref": "#/$defs/identifier"
+        },
+        "multiplier_decimal": {
+          "$ref": "#/$defs/nonnegativeIntegerString"
+        },
+        "scope": {
+          "$ref": "#/$defs/domainPredicate"
+        },
+        "identity": {
+          "$ref": "#/$defs/claim"
+        }
+      }
+    },
+    "costClaim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "phase",
+        "workload",
+        "unit",
+        "value_decimal",
+        "status",
+        "evidence_refs"
+      ],
+      "properties": {
+        "phase": {
+          "$ref": "#/$defs/identifier"
+        },
+        "workload": {
+          "$ref": "#/$defs/nonemptyString"
+        },
+        "unit": {
+          "$ref": "#/$defs/nonemptyString"
+        },
+        "value_decimal": {
+          "$ref": "#/$defs/nonnegativeIntegerString"
+        },
+        "status": {
+          "$ref": "#/$defs/claimStatus"
+        },
+        "evidence_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/nonemptyString"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "typedEdge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "edge_uid",
+        "construction_uid",
+        "map_artifact_uid",
+        "kind",
+        "src_object_uid",
+        "dst_object_uid",
+        "src_field_uid",
+        "dst_field_uid",
+        "map_degree_decimal",
+        "execution_domain",
+        "subgroup_transport",
+        "recovery",
+        "obligations",
+        "costs"
+      ],
+      "properties": {
+        "edge_uid": {
+          "$ref": "#/$defs/edgeUid"
+        },
+        "construction_uid": {
+          "$ref": "#/$defs/identifier"
+        },
+        "map_artifact_uid": {
+          "$ref": "#/$defs/identifier"
+        },
+        "kind": {
+          "enum": [
+            "cover_pullback",
+            "cover_pushforward",
+            "same_field_isomorphism",
+            "field_isomorphism",
+            "isogeny",
+            "correspondence",
+            "adjoint_correspondence"
+          ]
+        },
+        "src_object_uid": {
+          "$ref": "#/$defs/identifier"
+        },
+        "dst_object_uid": {
+          "$ref": "#/$defs/identifier"
+        },
+        "src_field_uid": {
+          "$ref": "#/$defs/identifier"
+        },
+        "dst_field_uid": {
+          "$ref": "#/$defs/identifier"
+        },
+        "map_degree_decimal": {
+          "$ref": "#/$defs/positiveIntegerString"
+        },
+        "execution_domain": {
+          "$ref": "#/$defs/domainPredicate"
+        },
+        "subgroup_transport": {
+          "$ref": "#/$defs/subgroupTransport"
+        },
+        "recovery": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/recoveryLaw"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "obligations": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/identifier"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/claim"
+          }
+        },
+        "costs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/costClaim"
+          }
+        }
+      }
+    },
+    "composeRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "start_state",
+        "edges",
+        "mode",
+        "required_obligations",
+        "semantic_wrappers"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "curve-transfer-compose-request/v1"
+        },
+        "start_state": {
+          "$ref": "#/$defs/subgroupState"
+        },
+        "edges": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/typedEdge"
+          }
+        },
+        "mode": {
+          "enum": [
+            "supported_only",
+            "candidate"
+          ]
+        },
+        "required_obligations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/identifier"
+          },
+          "uniqueItems": true
+        },
+        "semantic_wrappers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/typedEdge"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "junctionCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "edge_uid",
+        "object_matches",
+        "field_matches",
+        "execution_domain_accepts",
+        "subgroup_domain_accepts"
+      ],
+      "properties": {
+        "edge_uid": {
+          "$ref": "#/$defs/edgeUid"
+        },
+        "object_matches": {
+          "type": "boolean"
+        },
+        "field_matches": {
+          "type": "boolean"
+        },
+        "execution_domain_accepts": {
+          "type": "boolean"
+        },
+        "subgroup_domain_accepts": {
+          "type": "boolean"
+        }
+      }
+    },
+    "pathCertificate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "certificate_uid",
+        "request_uid",
+        "request",
+        "execution_path_uid",
+        "semantic_route_uid",
+        "start_state",
+        "end_state",
+        "forward_edge_uids",
+        "recovery_edge_uids",
+        "direct_scalar_mod_annihilator",
+        "recovery_multiplier_mod_annihilator",
+        "recovery_inverse_mod_annihilator",
+        "recovery_status",
+        "junction_checks",
+        "obligations",
+        "open_obligations",
+        "costs",
+        "claim_boundary"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "curve-transfer-path-certificate/v1"
+        },
+        "certificate_uid": {
+          "$ref": "#/$defs/certificateUid"
+        },
+        "request_uid": {
+          "$ref": "#/$defs/requestUid"
+        },
+        "request": {
+          "$ref": "#/$defs/composeRequest"
+        },
+        "execution_path_uid": {
+          "$ref": "#/$defs/executionPathUid"
+        },
+        "semantic_route_uid": {
+          "$ref": "#/$defs/semanticRouteUid"
+        },
+        "start_state": {
+          "$ref": "#/$defs/subgroupState"
+        },
+        "end_state": {
+          "$ref": "#/$defs/subgroupState"
+        },
+        "forward_edge_uids": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/edgeUid"
+          }
+        },
+        "recovery_edge_uids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/identifier"
+          }
+        },
+        "direct_scalar_mod_annihilator": {
+          "$ref": "#/$defs/nonnegativeIntegerString"
+        },
+        "recovery_multiplier_mod_annihilator": {
+          "$ref": "#/$defs/nullableNonnegativeIntegerString"
+        },
+        "recovery_inverse_mod_annihilator": {
+          "$ref": "#/$defs/nullableNonnegativeIntegerString"
+        },
+        "recovery_status": {
+          "$ref": "#/$defs/claimStatus"
+        },
+        "junction_checks": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/junctionCheck"
+          }
+        },
+        "obligations": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/identifier"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/claimStatus"
+          }
+        },
+        "open_obligations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/identifier"
+          },
+          "uniqueItems": true
+        },
+        "costs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/costClaim"
+          }
+        },
+        "claim_boundary": {
+          "$ref": "#/$defs/nonemptyString"
+        }
+      }
+    },
+    "refutationDetail": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "edge_uid"
+          ],
+          "properties": {
+            "kind": {
+              "const": "zero_transport"
+            },
+            "edge_uid": {
+              "$ref": "#/$defs/edgeUid"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "edge_uid",
+            "obligation"
+          ],
+          "properties": {
+            "kind": {
+              "const": "refuted_transport"
+            },
+            "edge_uid": {
+              "$ref": "#/$defs/edgeUid"
+            },
+            "obligation": {
+              "$ref": "#/$defs/identifier"
+            }
+          }
+        }
+      ]
+    },
+    "refutation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope",
+        "reason",
+        "detail"
+      ],
+      "properties": {
+        "scope": {
+          "const": "exact_ordered_path_and_carried_subgroup_only"
+        },
+        "reason": {
+          "$ref": "#/$defs/nonemptyString"
+        },
+        "detail": {
+          "$ref": "#/$defs/refutationDetail"
+        }
+      }
+    }
+  }
+}

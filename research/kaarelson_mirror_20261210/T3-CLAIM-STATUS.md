@@ -68,3 +68,74 @@ validation step.
   730001..730020): NoCredentials.
 - Conductor host: 401/no-route (192.168.1.175:8443) all session; iterations
   ran without leases on the ACTIVE line + PR lane.
+
+## Update (iteration 65, 2026-12-11): the audit statement is Lean-verified
+
+**This section supersedes the "remaining work" / "distance remaining" sections
+above where they conflict; the sections above are the historical record
+(iterations 1-59).**
+
+**Discovery.** The paper's audit statement — the challenge theorem
+`ECDLP.subexponentialRate` (`Challenge.lean`, a verbatim copy of `L35_Challenge`,
+Mathlib-only import; proved in `Solution.lean`) — is **Lean-verified
+unconditionally**. `Solution.lean` proves it in one line via
+`ECDLP.L104R.subexponentialRate_all : ∀ m, ECDLP.SubexponentialRateStmt m`
+(`L104_Final.lean:76`, "THE AUDIT STATEMENT, no hypotheses"); the original
+`Solution.lean` proof was a `sorry` (`L35_Challenge.lean:8`).
+
+**Statement.** For every fixed `m`, one finite-alphabet `TM2ComputableInTime`
+machine outputs `lexLeast m` — the lexicographically least generic decomposition
+`R = P₁ + … + P_m` with `x(P_i) < ⌈p^{1/m}⌉` beginning with prefix `π` — within
+`C_k·2^{L/k}` steps (time `p^{o(1)}`).
+
+**Axiom check (replayed, iteration 65).** `T3_Axiom_Check.lean` (this
+directory), `lake env lean`, toolchain v4.35.0: `subexponentialRate_all`,
+`subexp_ge2`, `subexponentialRate_engF`, `engFullHF_val`, `engFullHF_cost`,
+`oracleF_spec`, `mergeF_data` all depend only on `[propext, Classical.choice,
+Quot.sound]` — **no `sorryAx`, no user axioms**. The whole engine→audit chain
+is kernel-checked.
+
+**Chain.** `EdgeCoreF` (L96 frame-restricted edge core) + `RealRep` →
+`EdgeNetValueF` (L104_Engine.lean:13: edge-network value = `Zc`, the value
+aggregation) → `engFullHF_val`/`engFullHF_cost` (engine `engFullH` =
+`engBr r (T1 r) (engCmd r E gE btE)`) → `oracleF_spec` (`ESpec` for
+`oraC1 (r+1) S engFullH`, subexponential `Tc`) → `mergeF_data` (`GateSpec ∧
+ZSpecAt`, both subexponential) → `subexponentialRate_engF` →
+`subexponentialRate_all`.
+
+**What this subsumes.**
+- **H1 consequence (hT):** `driver_subexp` (L61_Main) makes the machine time
+  subexponential from the per-call cost `T`; `oracleF_spec` verifies `T`
+  subexponential. The per-call cost bound is verified, not assumed.
+- **H1 bridge (iterations 62-64):** the ZSpec oracle is the v1 decision engine
+  `engFullH`, wrapped by `oraC1` (L92_Orc: `checkC` + `frameW'` + `shift` +
+  copyback — the Conf→FrameIn state convention) + guard. The "state convention"
+  and "decision-command construction" left open in iterations 63-64 are
+  resolved by this existing chain.
+- **v1/v2 clarified:** the ZSpec contract is a DECISION oracle (`0 < Zc`), so
+  the ZSpec oracle is the v1 decision engine (`engFullH`), verified by L104.
+  The v2 counting oracle (`ccCmd`/`lookCnt`, counts `Zc`) is the object of
+  `countingRate_all` (Tier A) and the mirror's native tools — separate. The
+  preregistration's H1 (about `ccCmd`) and remaining-work items 1-2 concern the
+  v2 counting oracle; L104 verifies the v1 decision oracle.
+
+**Updated remaining distance to "verified subexponential end-to-end".**
+1. **Tier B (growing m):** the challenge theorem is for each FIXED m; the
+   full family (`m = m*(L)`) needs the Lean machine's constants `C_k(m)`
+   uniform. Obligation-3 option (a) (#7785) bounded the NATIVE driver
+   (`boundCmd m = 2m+3`, `C′_k(m)=O(m⁷)`), not the Lean machine constants. The
+   engine-route composition (`engine_route_subexp`) uses the native driver's
+   uniform-in-m bound. Open for the Lean machine.
+2. **Native execution binding:** the review's "no phase was executed on the
+   engine at any size". Mirror native tools (counting network) + binding the
+   native count's positivity to the v1 decision oracle + a run at a mirror
+   size. Open.
+3. **ETH engine native evaluation:** L104 verifies the FORMAL value
+   aggregation + cost for the v1 engine; the native evaluation (edge network at
+   mirror sizes, the "big piece") is separate. Open natively.
+4. **The review** (obligation 7): formal breakthrough-sibling review
+   (agent-dependent). Open.
+
+The formal core is now solid: the paper's audit statement is kernel-checked
+with no sorryAx. The substantive remaining work is the native-execution binding
++ the growing-m Lean-machine uniformity + the review.
