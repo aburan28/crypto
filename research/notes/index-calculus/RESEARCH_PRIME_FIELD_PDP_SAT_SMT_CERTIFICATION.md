@@ -200,7 +200,11 @@ is "decidable within the cap uncontended", not "decidable under any load".
 The B=20 chain correspondingly
 shortens to ~3.6 min uncontended (79.4 + 96.8 + 39.9 s; ~12 min under
 load; semantic gate PASS — verdict matches census, Z3 and both prior
-cadical configurations).  **This is the first prime-field PDP UNSAT
+cadical configurations).  The reducer alone (sb/foldc, −37.6% vs
+schoolbook) also certifies the B=20 cell within the cap (UNSAT 328.0 s →
+DRAT 100.0 s → `s VERIFIED` 46.4 s, ~7.9 min): both levers independently
+move the B=20 wall, and the stacked pair is what moves B=40.
+**This is the first prime-field PDP UNSAT
 certification beyond B=20 at p=1021.**  The CNF-route wall was an
 encoding-size wall: −77.5% clauses moves B=40 from timeout to decided.
 Receipts: `out_f1c_foldc.json`, `foldc_gate.json` (workspace
