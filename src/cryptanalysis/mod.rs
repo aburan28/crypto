@@ -343,6 +343,7 @@ pub mod legacy_curve_attacks;
 pub mod line_oracle;
 pub mod line_s4_oracle;
 pub mod lopsided_thin_product;
+pub mod m31_p256_resultant_multiradix_ic;
 pub mod m4gb_oracle;
 pub mod macaulay_profile;
 pub mod macaulay_tails;

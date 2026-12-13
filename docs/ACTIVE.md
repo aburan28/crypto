@@ -66,6 +66,34 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   verification (Codex, started 2026-12-13, branch
   `codex/odd-custody-refresh-20261213`, draft PR #8071). No solver, advantage, nonexistence, or
   general subgroup-preservation claim.
+- [x] Preregister H123 target-tethered Hasse/Gauss--Manin jet observables on
+  fresh public toy prime-field curves, with a coordinate-only evaluator,
+  frozen null and planted/deformation/isomorphism controls, exact phase costs,
+  independent replay and a conditional Lean obstruction theorem; do not tune
+  H122's failed cubic section or claim a decoder from association (Codex,
+  completed 2026-12-13, branch
+  `research/h123-hasse-gauss-manin-20261213`, PR #8073). [pcc:unverified]
+- [x] After H123 protocol PR #8073 merges, implement and source-qualify its
+  native structural selector as a separate step before any candidate-jet code
+  or scalar-labelled execution (Codex, completed 2026-12-13, branch
+  `research/h123-structural-panel-20261213`, PR #8074).
+  [pcc:unverified]
+- [x] Implement and source-qualify the frozen H123 producer, independent
+  verifier, mutation refusals and conditional Lean negation law against panel
+  SHA-256 `51dbd0f9...`, without scientific execution until its source PR
+  merges (Codex, started 2026-12-13, branch
+  `research/h123-source-qualification-20261213`, completed 2026-12-13, PR
+  #8077). The one-shot scientific custody run remains post-merge.
+  [pcc:unverified]
+- [ ] Execute exactly one frozen H123 Hasse-jet panel from merged source
+  `5df9f72e0e68a9ba2154d585c4ef7fa09b1e7d15`, retain and independently
+  verify every artifact, report the candidate and all frozen controls without
+  replacement fitting, and import the decision into the research ledger
+  (Codex, started 2026-12-13, branch
+  `research/h123-result-custody-20261213`, custody-preflight PR #8078; Actions
+  run `49104926865` stopped before build or scientific execution). A new
+  result PR and one scientific dispatch remain pending after the preflight
+  repair merges. [pcc:unverified]
 - [ ] Preregister and test H122 cubic trace-torsor Frobenius-simplex
   orientation on a fresh odd-prime-field panel. Select a point in each
   degree-three trace fiber using only target coordinates, form its three-point
@@ -75,7 +103,16 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   semantic corruptions and a Lean trace-torsor/translation theorem; do not
   reuse H117--H120 quadratic holonomy predictors or infer a decoder from
   association (Codex, started 2026-12-13, branch
-  `research/h122-cubic-frobenius-simplex-20261213`, draft PR #8048).
+  `research/h122-cubic-frobenius-simplex-20261213`, PR #8048 merged;
+  qualified custody run #49087268497 failed before scientific execution
+  because its sparse checkout omitted the shared SHA-256 source; failure
+  custody/repair PR #8069 merged; repaired qualified run #49090073943
+  completed and retained verdict `CALIBRATED_NONEXACT` with 124/248 primary
+  matches and primary pair-flip `p=4097/4097`; the protocol-completeness audit
+  found missing separate control-null calibration and incomplete verifier
+  binding, so the item remains open pending result custody and a frozen-audit
+  closure on branch
+  `research/h122-cubic-simplex-result-49090073943-20261213`, result PR pending).
   [pcc:unverified]
 - [ ] Preregister and test H120 multi-target holonomy cocycle complexity on a
   fresh prime-field panel.  Reduce H119's complete anti-fixed index sequence
