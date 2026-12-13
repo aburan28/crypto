@@ -344,6 +344,27 @@ fn projective_s3_balanced_m4(
     equations
 }
 
+/// Four summands with an **affine** balanced split: two independent pair
+/// sums followed by their join.  This drops the projective selectors and is
+/// cheaper on finite joins, but an identity pair sum has no affine abscissa.
+fn affine_s3_balanced_m4(
+    leaves: &[Pol],
+    target: &Pol,
+    aux_start: usize,
+    a: u64,
+    b: u64,
+    p: u64,
+) -> Vec<Pol> {
+    assert_eq!(leaves.len(), 4);
+    let u0 = Pol::var(leaves[0].n, aux_start);
+    let u1 = Pol::var(leaves[0].n, aux_start + 1);
+    vec![
+        s3(&leaves[0], &leaves[1], &u0, a, b, p),
+        s3(&leaves[2], &leaves[3], &u1, a, b, p),
+        s3(&u0, &u1, target, a, b, p),
+    ]
+}
+
 /// Balanced four-leaf split with one product variable per finite leaf pair.
 /// `s=x1+x2` remains a linear expression; `q=x1*x2` is an extra free
 /// variable, lowering each pair-link input degree from six to four.
@@ -1378,7 +1399,8 @@ pub struct PkmSemaevOracle {
     g: u64,
     membership: Membership,
     mode: PkmMode,
-    /// Explicit balanced projective m=4 auxiliary topology (`tree=balanced`).
+    /// Explicit balanced m=4 auxiliary topology (`tree=balanced`, affine or
+    /// projective according to `mode`).
     balanced_tree: bool,
     pair_lift: bool,
     pair_order: PairOrder,
@@ -1981,6 +2003,9 @@ impl PkmSemaevOracle {
             "equations_by_target_x_power":prep.eqs.iter().map(|parts|parts.iter().map(Self::polynomial_artifact).collect::<Vec<_>>()).collect::<Vec<_>>(),
             "grid_x":prep.v.iter().map(ToString::to_string).collect::<Vec<_>>(),"original_equation_degrees":prep.degrees,
             "original_equation_recipe":match self.mode {
+                PkmMode::Chain if self.balanced_tree => {
+                    "balanced m=4 S3 pair sums with affine intermediate x coordinates; identity joins are not represented"
+                }
                 PkmMode::Chain => "chained S3 with affine intermediate x coordinates",
                 PkmMode::Projective if self.pair_lift => "balanced m=4 S3 pair links with symmetric product auxiliaries and normalized projective identity charts",
                 PkmMode::Projective if self.balanced_tree => "bihomogeneous balanced m=4 S3 with two normalized projective pair sums and explicit identity charts",
@@ -2020,15 +2045,23 @@ impl PkmSemaevOracle {
         };
         self.balanced_tree = match params.get("tree") {
             None => false,
-            Some("balanced") if self.m == 4 && self.mode == PkmMode::Projective => true,
+            Some("balanced")
+                if self.m == 4 && matches!(self.mode, PkmMode::Projective | PkmMode::Chain) =>
+            {
+                true
+            }
             Some("balanced") => {
-                return Err("pkm-semaev: tree=balanced needs m=4,mode=projective".into())
+                return Err("pkm-semaev: tree=balanced needs m=4,mode=chain or projective".into())
             }
             Some(other) => return Err(format!("pkm-semaev: unsupported tree {other}")),
         };
         self.pair_lift = match params.get("pair_lift") {
             None | Some("0") => false,
-            Some("1") if self.balanced_tree && matches!(self.membership, Membership::Kummer) => {
+            Some("1")
+                if self.balanced_tree
+                    && self.mode == PkmMode::Projective
+                    && matches!(self.membership, Membership::Kummer) =>
+            {
                 true
             }
             Some(_) => {
@@ -3464,6 +3497,14 @@ impl PkmSemaevOracle {
                         projective_s3_chain(&fr, (&xr_f.0, &xr_f.1), n_membership, n_t, a, b, p)
                     }
                 }
+                (PkmMode::Chain, _) if self.balanced_tree => {
+                    let u = |k: usize| Pol::var(n, n_t + k);
+                    vec![
+                        quad(tri(&fr[0], &fr[1]), &u(0)),
+                        quad(tri(&fr[2], &fr[3]), &u(1)),
+                        quad(tri(&plain(u(0)), &plain(u(1))), &xr),
+                    ]
+                }
                 (PkmMode::Chain, _) => {
                     let u = |k: usize| Pol::var(n, n_t + k);
                     let mut eqs = vec![quad(tri(&fr[0], &fr[1]), &u(0))];
@@ -3502,6 +3543,10 @@ impl PkmSemaevOracle {
                     } else {
                         projective_s3_chain(&leaves, (&xr, &one), n_membership, n_t, a, b, p)
                     }
+                }
+                (PkmMode::Chain, _) if self.balanced_tree => {
+                    let leaves: Vec<_> = (0..m).map(&x).collect();
+                    affine_s3_balanced_m4(&leaves, &xr, n_t, a, b, p)
                 }
                 (PkmMode::Chain, _) => {
                     let u = |k: usize| Pol::var(n, n_t + k);
@@ -5813,6 +5858,12 @@ impl PkmSemaevOracle {
                 extra.insert("max_rows_max".to_string(), rep.max_rows as u64);
                 extra.insert("max_nnz_max".to_string(), rep.max_nnz);
                 extra.insert("steps".to_string(), rep.steps as u64);
+                extra.insert("timed_out".to_string(), u64::from(rep.timed_out));
+                extra.insert("oversize".to_string(), u64::from(rep.oversize));
+                extra.insert(
+                    "pairs_above_bound".to_string(),
+                    rep.pairs_above_bound as u64,
+                );
                 extra.insert("refutations".to_string(), u64::from(rep.inconsistent));
                 extra.insert(
                     "staircase_stops".to_string(),
@@ -6118,7 +6169,10 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
                 "mode",
                 "chain (default for m ≥ 3: affine S₃ links), projective (3≤m≤7: homogeneous links with identity charts), full (S_(m+1)), or sym (m≤4: elementary-symmetric form)",
             ),
-            ("tree", "balanced only for m=4,mode=projective; omitted selects the left chain"),
+            (
+                "tree",
+                "balanced for m=4,mode=chain or projective; omitted selects the left chain",
+            ),
             ("pair_lift", "1: use two q=x1*x2 auxiliaries with the balanced projective m=4 Kummer pair links"),
             ("pair_order", "uuqq (default), qquu or uquq: F4 free-variable order for the q-only pair lift"),
             ("progress", "1: emit opt-in F4 stage progress to stderr; diagnostic only"),
@@ -6652,6 +6706,12 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
                 extra.insert("max_rows_max".to_string(), rep.max_rows as u64);
                 extra.insert("max_nnz_max".to_string(), rep.max_nnz);
                 extra.insert("steps".to_string(), rep.steps as u64);
+                extra.insert("timed_out".to_string(), u64::from(rep.timed_out));
+                extra.insert("oversize".to_string(), u64::from(rep.oversize));
+                extra.insert(
+                    "pairs_above_bound".to_string(),
+                    rep.pairs_above_bound as u64,
+                );
                 extra.insert("refutations".to_string(), u64::from(rep.inconsistent));
                 extra.insert(
                     "staircase_stops".to_string(),
@@ -7069,6 +7129,12 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
                         extra.insert("max_rows_max".to_string(), rep.max_rows as u64);
                         extra.insert("max_nnz_max".to_string(), rep.max_nnz);
                         extra.insert("steps".to_string(), rep.steps as u64);
+                        extra.insert("timed_out".to_string(), u64::from(rep.timed_out));
+                        extra.insert("oversize".to_string(), u64::from(rep.oversize));
+                        extra.insert(
+                            "pairs_above_bound".to_string(),
+                            rep.pairs_above_bound as u64,
+                        );
                         extra.insert("refutations".to_string(), u64::from(rep.inconsistent));
                         extra.insert(
                             "staircase_stops".to_string(),
@@ -7631,7 +7697,6 @@ mod tests {
         let mut oracle = PkmSemaevOracle::new(3, 2, 1);
         assert!(oracle.read_params(&params).is_ok());
         for spec in [
-            "m=4,mode=chain,tree=balanced",
             "m=3,mode=projective,tree=balanced",
             "m=5,mode=projective,tree=balanced",
             "m=4,mode=projective,tree=left",
@@ -7663,6 +7728,58 @@ mod tests {
                 PkmSemaevOracle::new(if spec.starts_with("m=3") { 3 } else { 2 }, 2, 1);
             assert!(oracle.read_params(&params).is_err(), "{spec}");
         }
+    }
+
+    #[test]
+    fn affine_balanced_m4_finite_witness_and_pairlift_rejected() {
+        let inst = instance();
+        let curve = &inst.curve;
+        let fb = base(&inst, 3);
+        let g = fb.points[0];
+        let q = fb
+            .points
+            .iter()
+            .copied()
+            .find(|pt| pt.x != g.x)
+            .expect("two distinct base abscissae");
+        let sum = curve.add(&mut GroupOps::default(), g, q);
+        let target = curve.add(&mut GroupOps::default(), sum, sum);
+        assert!(!sum.infinity && !target.infinity);
+
+        let (_, params) = Params::parse_spec("pkm-semaev:m=4,mode=chain,tree=balanced").unwrap();
+        let mut oracle = PkmSemaevOracle::new(4, 3, 1);
+        oracle.read_params(&params).unwrap();
+        let prepared = oracle.build_system_fixed(curve, None, None);
+        assert_eq!(prepared.ring.n_free, 2);
+        assert_eq!(prepared.eqs.len(), 3);
+
+        let n = 6;
+        let leaves = [g.x, q.x, g.x, q.x].map(|x| Pol::constant(n, x, curve.p));
+        let target_x = Pol::constant(n, target.x, curve.p);
+        let equations = affine_s3_balanced_m4(&leaves, &target_x, 4, curve.a, curve.b, curve.p);
+        let evaluate = |f: &Pol, values: &[u64; 6]| {
+            f.terms.iter().fold(0, |acc, (exponents, coefficient)| {
+                let term = exponents
+                    .iter()
+                    .zip(values)
+                    .fold(*coefficient, |v, (e, x)| {
+                        mulm(
+                            v,
+                            crate::cryptanalysis::residual_walk::pow_mod(*x, *e as u64, curve.p),
+                            curve.p,
+                        )
+                    });
+                addm(acc, term, curve.p)
+            })
+        };
+        assert!(equations
+            .iter()
+            .all(|f| evaluate(f, &[g.x, q.x, g.x, q.x, sum.x, sum.x]) == 0));
+
+        let (_, invalid) =
+            Params::parse_spec("pkm-semaev:m=4,mode=chain,tree=balanced,pair_lift=1").unwrap();
+        let mut oracle = PkmSemaevOracle::new(4, 3, 1);
+        assert!(oracle.read_params(&invalid).is_err());
     }
 
     #[test]
@@ -7922,6 +8039,36 @@ mod tests {
     /// Planted sums of three base points decompose, under F4 in both
     /// presentations and under the grid, and every returned relation sums
     /// to the target.
+    #[test]
+    fn affine_balanced_m4_kummer_planted_decompositions() {
+        let inst = instance();
+        let fb = base(&inst, 3);
+        assert!(fb.columns >= 3, "the t = 3 tower carries points");
+        let mut rng = StdRng::seed_from_u64(9);
+        for spec in [
+            "m=4,mode=chain,tree=balanced",
+            "m=4,mode=chain",
+            "m=4,mode=projective,tree=balanced",
+        ] {
+            let mut o = oracle(&inst, &fb, 4, 3, spec);
+            for _ in 0..3 {
+                let idx: Vec<usize> = (0..4).map(|_| rng.gen_range(0..fb.points.len())).collect();
+                let target = sum(&inst.curve, &fb, &idx);
+                if target.infinity {
+                    continue;
+                }
+                let mut ops = GroupOps::default();
+                let mut ctr = OracleCounters::default();
+                let got = o
+                    .decompose(&ctx(&inst), &fb, &mut ops, &mut ctr, target)
+                    .unwrap_or_else(|| panic!("{spec}: planted target not decomposed"));
+                assert_eq!(got.len(), 4);
+                assert_eq!(sum(&inst.curve, &fb, &got), target, "{spec}");
+                assert!(ops.adds > 0, "{spec}: the lift re-adds on the ledger");
+            }
+        }
+    }
+
     #[test]
     fn planted_m3_decompositions_are_found() {
         let inst = instance();

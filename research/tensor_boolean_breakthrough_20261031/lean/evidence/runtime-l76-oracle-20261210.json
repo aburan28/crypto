@@ -1,0 +1,59 @@
+{
+  "status": 0,
+  "command": "ELAN_HOME=/home/agent/.elan PATH=/home/agent/.elan/bin:$PATH lake env lean MachineRuntimeL76Evidence.lean",
+  "build_command": "ELAN_HOME=/home/agent/.elan PATH=/home/agent/.elan/bin:$PATH lake build MachineRuntimeL76Final MachineRuntimeL76Capstone",
+  "build_result": "Build completed successfully (9712 jobs).",
+  "proof_gate_command": "ELAN_HOME=/home/agent/.elan PATH=/home/agent/.elan/bin:$PATH tools/lean/proof-gate.sh --out /tmp/runtime-l76-proof-gate-2 research/tensor_boolean_breakthrough_20261031/lean",
+  "proof_gate_result": "PASS 3064 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean",
+  "proof_gate_head_revision": "45a81bd027aaaa0586bac1bf111d4913d76e4632",
+  "proof_gate_base_revision": "7c073e2d8bb46039fdede7da9c00d435a377d58d",
+  "cwd": "/workspace/isogeny-labs-crypto/research/tensor_boolean_breakthrough_20261031/lean",
+  "toolchain": "leanprover/lean4:v4.35.0",
+  "lean_commit": "eb6cafb7290e8bd5f2937522d8d804f58f02bafc",
+  "base_revision": "d9a580813f4bec71803ad9ccd5b51a1a67c65925",
+  "dependency_revisions": {
+    "ECDLP": "d1deb5abe008e981206ed58cbd83012b6afc3740",
+    "mathlib": "cfc55fc58714a59dc06e6e79edc6d1d95140d3c2",
+    "CryptoLean": "148f5dc389b341401e06d76abe7783c4ccf42f2e"
+  },
+  "module_sha256": {
+    "MachineRuntimeL76Root.lean": "38ca28fb891f870e5f7de039ffad8e2396aa7119393432249cfb9c77dd20612f",
+    "MachineRuntimeL76Compute.lean": "3bbe9b637f98aa093f3335ba01c103fafbd4b562708de8d1d3182cce46a425dd",
+    "MachineRuntimeL76CheckPrimitives.lean": "25dea5670b2073a69c0f9b98b7b6dd9e3f4eb50281136bdc3763aa0b7cab1f4f",
+    "MachineRuntimeL76Check.lean": "b0b632639cd82645c0fd5d1e58f70b9f25b0839e9e579de2fe47f3e7911f26a4",
+    "MachineRuntimeL76Oracle.lean": "e092e345dd0a164fecdc6f03d6c7df466e7c9f55e6780217d3e2c9a50567f813",
+    "MachineRuntimeL76Frame.lean": "5a42a95db4da08772111720c0ba9218c2bc81e65b49c134b410597e08c198d0c",
+    "MachineRuntimeL76OracleSpec.lean": "1b811dcd26aed748a0933892c6d6fb3c05a2bc72419d4fd939d8726443860ba7",
+    "MachineRuntimeL76Merge.lean": "f7af2bf92e662f04c3ea6dad9e795d38bc4a72a98688265a0ccd414824a1b33d",
+    "MachineRuntimeL76Capstone.lean": "34ad3d8b7c2b38a8d058b68734bd252bfcb763a023f2a14fea571b59044252c0",
+    "MachineRuntimeL76Eng.lean": "4c8809b9b4ddb3628acafb23f8edf887343de1a88313f0c3709de19574a72cba",
+    "MachineRuntimeL76Final.lean": "6311d5a76b493e59865a54b7a3f8034b49c481c0777f4d0b887c5093600a24b2",
+    "MachineRuntimeL76Evidence.lean": "127127c6da0b75ecee4d6fbd13f978b6fdb8d9308d060a96e1a012ac25855810"
+  },
+  "axiom_log": "evidence/runtime-l76-oracle-20261210.axioms.txt",
+  "axiom_set": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "theorem_scope": "forall m, ECDLP.SubexponentialRateStmt m; one finite machine witness per fixed m, with runtimeCheckAt m initializing scalar 330",
+  "exclusions": [
+    "No single machine quantified before all arities",
+    "No complete relation-collection or discrete-logarithm recovery theorem",
+    "No end-to-end prime-field ECDLP runtime theorem",
+    "No PCC claim or independent verifier standing"
+  ],
+  "sources_checked": [
+    "fast-ecdlp:d1deb5abe008e981206ed58cbd83012b6afc3740/lean/ECDLP/L76_Root.lean",
+    "fast-ecdlp:d1deb5abe008e981206ed58cbd83012b6afc3740/lean/ECDLP/L76_Compute.lean",
+    "fast-ecdlp:d1deb5abe008e981206ed58cbd83012b6afc3740/lean/ECDLP/L92_Orc.lean",
+    "fast-ecdlp:d1deb5abe008e981206ed58cbd83012b6afc3740/lean/ECDLP/L104_Eng.lean",
+    "fast-ecdlp:d1deb5abe008e981206ed58cbd83012b6afc3740/lean/ECDLP/L104_Final.lean",
+    "research/tensor_boolean_breakthrough_20261031/FIXED_ARITY_DIAGONAL.md"
+  ],
+  "coordination": {
+    "conductor": "unavailable: executable not found",
+    "lean_instance_gate": "unavailable: skill not exposed; manual inheritance table recorded in MACHINE_RUNTIME_PROOF_MAP_20261203.md",
+    "research_kb": "unavailable: MCP tools absent and scripts/research-kb reported no executable found"
+  }
+}

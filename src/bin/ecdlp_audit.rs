@@ -34,7 +34,7 @@ const EXPECTED_PDF_PATH: &str =
     "research/notes/ecdlp-general/RESEARCH_COMPREHENSIVE_ECDLP_AUDIT_PLAN.pdf";
 const EXPECTED_DIAGRAM_PATH: &str = "docs/ecdlp-audit/program-dependencies.svg";
 const EXPECTED_VALIDATOR_PATH: &str = "src/bin/ecdlp_audit.rs";
-const EXPECTED_DELIVERABLE_BINDINGS: [(&str, &str, Option<&str>); 27] = [
+const EXPECTED_DELIVERABLE_BINDINGS: [(&str, &str, Option<&str>); 37] = [
     (
         "WS1-D1",
         "artifact_replay",
@@ -106,6 +106,40 @@ const EXPECTED_DELIVERABLE_BINDINGS: [(&str, &str, Option<&str>); 27] = [
         "WS2-D12",
         "implementation",
         Some("src/cryptanalysis/plane_quartic_transfer.rs"),
+    ),
+    (
+        "WS2-D13",
+        "implementation",
+        Some("src/cryptanalysis/transfer_closure.rs"),
+    ),
+    (
+        "WS2-D14",
+        "implementation",
+        Some("src/cryptanalysis/transfer_frontier.rs"),
+    ),
+    ("WS2-D15", "planned_family", None),
+    ("WS2-D16", "planned_family", None),
+    ("WS2-D17", "planned_family", None),
+    ("WS2-D18", "planned_family", None),
+    (
+        "WS2-D19",
+        "implementation",
+        Some("src/bin/curve_transfer_sweep/typed_closure_cli.rs"),
+    ),
+    (
+        "WS2-D20",
+        "implementation",
+        Some("src/bin/curve_transfer_sweep/frontier_provider.rs"),
+    ),
+    (
+        "WS2-D21",
+        "implementation",
+        Some("src/bin/curve_transfer_sweep/typed_frontier_cli.rs"),
+    ),
+    (
+        "WS2-D22",
+        "implementation",
+        Some("src/bin/curve_transfer_sweep.rs"),
     ),
     ("WS3-D1", "schema_and_ledger", None),
     ("WS3-D2", "semantic_verifier", None),
@@ -2376,8 +2410,8 @@ fn validate_plan(
         &mut errors,
     );
     require(
-        required_gate_total == 20,
-        &format!("expected 20 required planning gates, got {required_gate_total}"),
+        required_gate_total == 22,
+        &format!("expected 22 required planning gates, got {required_gate_total}"),
         &mut errors,
     );
     let required_open_obligation_ids: BTreeSet<String> = plan

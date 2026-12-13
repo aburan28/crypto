@@ -1,0 +1,139 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=.86in,footskip=25pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,xcolor}
+\definecolor{sea}{HTML}{006B68}
+\definecolor{ink}{HTML}{16334B}
+\definecolor{sand}{HTML}{E8F3F1}
+\usepackage[colorlinks,urlcolor=sea]{hyperref}
+\hypersetup{pdftitle={Minimum signed pair dictionaries on four K3 surfaces}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\newcommand{\source}[2]{\href{https://github.com/isogeny-labs/crypto/blob/382f71c93ffa4403701888bf311befc3a237259d/research/#1}{#2}}
+\newcommand{\file}[2]{\source{smoothness_k3_dictionary_20261211/#1}{#2}}
+\newcommand{\rust}[2]{\source{smoothness_fp_20261205/native/surface-sections/src/k3/panel/profile/cover/fibres/uncapped/#1}{#2}}
+\newcommand{\head}[1]{\par\medskip{\large\sffamily\bfseries\color{sea}#1}\par}
+\newcommand{\titleline}[2]{{\small\sffamily\bfseries\color{sea}K3 DICTIONARIES \quad / \quad #1 \hfill 11 DEC 2026}\par{\LARGE\sffamily\bfseries\color{ink}#2}\par\smallskip\hrule\medskip}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Z}{\mathbb Z}
+\begin{document}
+\titleline{01 \quad RESULTS}{Six additions restore four factors}
+With one added summand allowed per word, the minimum numbers of new signed generators are \textbf{4, 0, 1 and 1} on fixtures 4, 5, 7 and 8. Each is fixed across the entire rational base of its own surface. The six additions preserve the least Shioda height at every reachable point in the \source{smoothness_k3_uncapped_20261211/REPORT.pdf}{uncapped census}.
+
+\head{How much height must an added generator have?}
+The budget below limits the height of each added section. It does not limit the height of the resulting sum. Each entry is the fewest signed additions. A dash means that even the whole candidate pool fails.
+\begin{center}\small
+\begin{tabular}{@{}rrrrrrrr@{}}
+\toprule
+ID & Five-factor points & Orbits & $\le4$ & $\le6$ & $\le8$ & $\le10$ & $\ge12$ budget\\
+\midrule
+\file{records/proof-4.tsv}{4}&1,614&808&---&---&6&5&4\\
+\file{records/proof-5.tsv}{5}&0&0&0&0&0&0&0\\
+\file{records/proof-7.tsv}{7}&2&1&---&1&1&1&1\\
+\file{records/proof-8.tsv}{8}&116&58&---&2&2&2&1\\
+\bottomrule
+\end{tabular}\end{center}
+No benefit occurs above 12 in this model. ID 4 needs height 8 for any solution and 12 for a four-generator solution. ID 8 can trade two height-six additions for one at height 12. ID 5 needs no extension.
+
+\head{Why retaining every tie matters}
+\begin{center}\small\sffamily
+\begin{tabular}{@{}llr@{}}
+ & \textcolor{sea}{Exceptions covered} & Points\\
+\midrule
+Published word & \textcolor{ink}{\rule{35.10pt}{8pt}}&270\\
+Published label & \textcolor{sea}{\rule{220.22pt}{8pt}}&1,694\\
+All tied labels & \textcolor{sea}{\rule{225.16pt}{8pt}}&1,732\\
+\bottomrule
+\end{tabular}\end{center}
+Use the same six additions in all three rows. First permit merging any two letters in the published five-letter word. Then permit any expression of that label. Finally allow any label at the same minimum. The last 38 points require changing labels with these additions. The horizontal scale is linear and singleton orbits count once.
+
+The other reachable points retain their original words of length at most four. The 102,466 points outside the images remain outside. Fixtures 1, 2, 3 and 6 are outside this theorem.
+
+{\small K3-dictionary-v1. Frozen finite census, producer checks only \texttt{[pcc:unverified]}. See the \file{run.txt}{transcript} and \file{checks.txt}{independent cover checks}.}
+\newpage
+\titleline{02 \quad PROOF}{An exact set cover on minimum labels}
+Let $M$ be the full section lattice, $\pi_s$ specialization at a smooth fibre, and $A$ all signed height-four atoms. On ID 7 include $\pm S$, the original extra section of height eight. Each new generator is a nonzero pair sum $a+b$ for $a,b\in A$, allowing repetition. Identify $d$ and $-d$ for cost. This is a per-surface charge.
+
+For a reachable target $Q$, write $C_s(Q)$ for every label in $\pi_s^{-1}(Q)$ attaining the least height. The previous result leaves 1,732 targets with shortest minimum word of length five. Negating both the label and word gives a bijection for the opposite point, so keep one representative per orbit. Two singleton orbits occur. The \rust{dictionary.rs}{producer} recovers 1,569 tied labels on these 867 orbits by exact nearest-vector search and checks the counts, labels and specializations against the earlier records.
+
+\head{Incidence theorem}
+Write $T=A+A+A$. For an exceptional orbit $i$, a signed candidate $[d]$ covers $i$ exactly when
+\[
+  \exists v\in C_{s_i}(Q_i),\quad \exists\epsilon\in\{-1,1\},
+  \qquad v-\epsilon d\in T .
+\]
+Indeed an admissible repair must use one new letter. Expanding it gives an original word of at most five letters. Fewer than five contradict minimality, so exactly three original letters accompany it. Conversely the displayed equality gives the required four letters at the same height and point. Taking the union of the incident rows proves the set cover reduction in both directions. Every exceptional target is incident to some pair by grouping any two letters of a shortest word.
+
+\head{Cardinality certificate}
+At each height budget the \rust{dictionary/cover.rs}{search} removes columns contained in another permitted column. Replacing a dominated choice by its superset preserves coverage. Branch on a still uncovered orbit, trying every column containing it. A branch leaving a superset of a previously refuted residual set can be skipped. Increasing the number of allowed choices until success yields a construction.
+
+The converse certificate uses only a small restriction of the rows. For each proposed lower bound $k>0$, retain a subset on which $k-1$ generators still fail. The \file{verify.rs}{standalone checker} rebuilds the entire signed pair universe, including discarded columns, projects incidences onto this subset and computes the exact minimum there. Restricting to fewer rows cannot increase the minimum.
+\newpage
+\titleline{03 \quad CERTIFICATES}{Checking a lower bound with eleven points}
+For ID 4 with all heights allowed, take zero-based orbit indices
+\[
+ 7,\ 26,\ 65,\ 114,\ 123,\ 149,\ 233,\ 248,\ 687,\ 705,\ 804
+\]
+from the \file{records/ties-4.tsv}{minimum labels}. These are representatives of point pairs or singletons. The full pool induces just 79 distinct nonempty coverage patterns on this restriction. For each pattern $P$ and covered mask $B$, relax
+\[
+  d(B\cup P)\gets \min\bigl(d(B\cup P),d(B)+1\bigr).
+\]
+Start at zero on the empty set and infinity elsewhere. Every strict transition increases the unsigned bit mask, so a single increasing pass computes the optimum. All 2,048 states fit in a small table. The final distance is four. At height eight, a six-row restriction admits only six nonempty patterns and requires six columns. Infeasibility at height six follows from the isolated orbit 57.
+
+\head{One minimum dictionary per surface}
+\begin{center}\small
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+ID & Generator & Original factors & Height & Points assigned\\
+\midrule
+\file{records/generators-4.tsv}{4} &1409 &212, 163&10&721\\
+4 &1745&251, 212&10&218\\
+4 &2245&176, 148&12&571\\
+4 &2912&209, 179&12&104\\
+\file{records/generators-7.tsv}{7} &1&176, 135&6&2\\
+\file{records/generators-8.tsv}{8} &1769&202, 84&12&116\\
+\bottomrule
+\end{tabular}\end{center}
+Generator IDs are local to a surface. Factor IDs use the common \file{records/atoms.tsv}{signed atom table}. Assignments choose one working generator and one tied label per orbit. In particular, the two ID 7 points require the original extra direction in addition to the new height-six generator. At $s=1419$ the word for $(2826,1355)$ is
+\[
+ D_1-S+A_{228}+A_{78},\qquad D_1=A_{176}+A_{135}.
+\]
+The sum has height 22. Negate the entire word for $(2826,2738)$.
+
+The \rust{dictionary/emit.rs}{replay} reconstructs the new sections on the original models. It checks their primitive polynomial triples, evaluates each at the required parameter, adds the three old factors and compares the result with the target. Separately it checks equality of the section label and height. The other height budgets have their own checked generators in the same files.
+\newpage
+\titleline{04 \quad COSTS}{What is built and what a lookup returns}
+The \rust{dictionary.rs}{producer} constructs the triple table from sorted multisets with repetition. It probes this table with both signs of each canonical pair until it finds a hit or exhausts the tied labels. Useful pairs hit at least one orbit. The search column count removes duplicates and subsets at the full budget.
+\begin{center}\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+ID & Atoms & Triple keys & Probes & Useful pairs & Columns & Search calls\\
+\midrule
+4&272&235395&19081775&3915&510&1705\\
+5&272&235395&0&0&0&1\\
+7&274&262539&13668&284&1&2\\
+8&272&235395&1278141&3043&1&2\\
+\bottomrule
+\end{tabular}
+\end{center}
+Search calls include all attempted depths at budget 32. The \file{run.txt}{transcript} separates certificate extraction and the other budgets. The next table counts trials while building the final lookup table, bytes including headers, nonpole samples used for all generator variants and additions used for replay of one word per representative.
+\begin{center}\small
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+ID & Trials & Generator bytes & Lookup bytes & Samples & Replay adds\\
+\midrule
+4&2068&2208&26293&263&2424\\
+5&0&32&21&0&0\\
+7&1&159&53&15&3\\
+8&58&819&1913&95&174\\
+\bottomrule
+\end{tabular}\end{center}
+After parsing, the \file{read.rs}{reader} searches a sorted vector by parameter, abscissa and smaller ordinate. It returns one signed generator ID and three signed original factors. A negative target negates all four letters. The largest table has 808 records. The standalone command loads and checks the table on each invocation. These counts exclude file parsing, rank certification, kernel construction, field arithmetic and the earlier census. No wall-clock comparison is inferred.
+
+\head{What changes if more new factors are allowed?}
+All constructions remain upper bounds. The lower-bound proof requires at most one added summand. Allowing two or more can create words whose expansion has six or more letters. In that setting the contributions of several generators can interact, and single-column incidence need not detect them. No optimality is claimed for this larger word model.
+
+The \file{replay.sh}{full replay} checks the earlier arithmetic inputs. The finite checker alone takes the recorded minimum labels and atoms as given. All results are specific to these four fixtures and the stated dictionary model.
+\end{document}

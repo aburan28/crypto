@@ -1,0 +1,543 @@
+name: H115 Frobenius-Kummer GitHub custody
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: h115-frobenius-kummer-github-custody
+  cancel-in-progress: false
+
+env:
+  SOURCE_REVISION: 6d8def547359e858e00377dddf6c688c1f1e254a
+  PRODUCER_SHA256: f0644129c8d7c0161cbddac3283f94453983d25b6f6cdeaf327b170c1fc579bd
+  FIELD_SHA256: 577015b44fae9828b9bddf1b2afc0403e4f44d732b3a01325f42253f0982cc82
+  HASH_SHA256: 4d508fe8fed91c71e0150446c53f024ff97fa8a9519d812a672ea59ef2329786
+  PROTOCOL_JSON_SHA256: c8412d94f3e6cc928c13c93572a8796cea3a983b5fcd4e6b043a75bc5b1a2363
+  CURVES_SHA256: babd2556951ecfcaee66a5c6966364ca136bf1f62fb0a51511f391768255d295
+  CUSTODY_PROTOCOL_SHA256: b89ff21f2b4ddf88249b48c5455b51d91a25f099576f46b9575b31c727002268
+  CUSTODY_ERRATUM_SHA256: 2ee2273d2ff575716271828aae316e9bc44e8d68ebf48e6b502beb242acae5fa
+  LAUNCH_SHA256: 0cdfbc0bbc8a7e36b1296048cc3eff7f11822714fde03320510ca70bfa30003e
+  MUTATOR_MANIFEST_SHA256: 27b4492f218e84b0d66630f8d036ea07f0a2e5daf7d3a00b9b4bb104ada21f72
+  MUTATOR_LOCK_SHA256: 27003289b1724dc8cab0ca1a6c482f143ab913e8ba3285c8c49415ac50d2a48c
+  MUTATOR_SOURCE_SHA256: 2b22e7d3a1dc5d64595bf301c37f6b14499dce2a26e54ce5025b4195be2a3656
+  VERIFIER_REVISION: ed206d8d
+  VERIFIER_PATH: experiments/h115-frobenius-kummer-resolvent-20261118/h115_verify.py
+  VERIFIER_SHA256: e625542931d0b8b6b6b753ce19b495a03b9640c7f1cdb6ba06b3d7d9196e1a37
+
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/h115-frobenius-kummer-github-custody.yml
+            /research/h115_frobenius_kummer_resolvent_20261117/H115_GITHUB_CUSTODY_PROTOCOL.md
+            /research/h115_frobenius_kummer_resolvent_20261117/H115_GITHUB_CUSTODY_ERRATUM.md
+            /research/h115_frobenius_kummer_resolvent_20261117/H115_GITHUB_CUSTODY_LAUNCH.json
+            /research/h115_frobenius_kummer_resolvent_20261117/h115_custody_tools/Cargo.toml
+            /research/h115_frobenius_kummer_resolvent_20261117/h115_custody_tools/Cargo.lock
+            /research/h115_frobenius_kummer_resolvent_20261117/h115_custody_tools/src/main.rs
+      - name: Verify the merged pre-result contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF" == refs/heads/main ]]
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          study=research/h115_frobenius_kummer_resolvent_20261117
+          printf '%s  %s\n' \
+            "$CUSTODY_PROTOCOL_SHA256" "$study/H115_GITHUB_CUSTODY_PROTOCOL.md" \
+            "$CUSTODY_ERRATUM_SHA256" "$study/H115_GITHUB_CUSTODY_ERRATUM.md" \
+            "$LAUNCH_SHA256" "$study/H115_GITHUB_CUSTODY_LAUNCH.json" \
+            "$MUTATOR_MANIFEST_SHA256" "$study/h115_custody_tools/Cargo.toml" \
+            "$MUTATOR_LOCK_SHA256" "$study/h115_custody_tools/Cargo.lock" \
+            "$MUTATOR_SOURCE_SHA256" "$study/h115_custody_tools/src/main.rs" \
+            | sha256sum -c -
+          jq -e \
+            --arg source "$SOURCE_REVISION" \
+            --arg producer "$PRODUCER_SHA256" \
+            --arg verifier "$VERIFIER_SHA256" \
+            --arg protocol "$CUSTODY_PROTOCOL_SHA256" \
+            --arg erratum "$CUSTODY_ERRATUM_SHA256" \
+            --arg mutator "$MUTATOR_SOURCE_SHA256" \
+            '.schema=="h115.github-custody-launch/v2"
+              and .protocol_id=="H115-FROBENIUS-KUMMER-GITHUB-CUSTODY-001"
+              and .filed_before_candidate_observation==true
+              and .source_revision==$source
+              and .producer_source_sha256==$producer
+              and .verifier.sha256==$verifier
+              and .custody_protocol_sha256==$protocol
+              and .custody_erratum_sha256==$erratum
+              and .mutation_tool_source_sha256==$mutator
+              and .cohort=={curves:5,rows:15,targets:366,channels:54,predicates:648,radix:6}
+              and .execution.producer_executions==1
+              and .execution.independent_verifier_executions==2
+              and .execution.scientific_retries==0
+              and .execution.github_run_attempt==1
+              and .execution.first_dispatch_only==true
+              and .execution.concurrency_cancel_in_progress==false
+              and .execution.terminal_receipt_on_process_exit==true
+              and .execution.producer_timeout_seconds==1800
+              and .execution.aws_credentials_required==false
+              and .execution.timing_scientific==false
+              and .required_mutations==["extension-coefficient","frobenius-image","fiber-member","moment","scalar-label","predicate-id","raw-digest","summary-count"]
+              and .scientific_run_executed==false
+              and .candidate_scores_observed==false' \
+            "$study/H115_GITHUB_CUSTODY_LAUNCH.json" >/dev/null
+      - name: Exercise terminal-receipt shell controls without scientific input
+        shell: bash
+        run: |
+          set -euo pipefail
+          scratch=$(mktemp -d)
+          trap 'rm -rf "$scratch"' EXIT
+          for mode in success nonzero timeout; do
+            output="$scratch/$mode.output"
+            set +e
+            case "$mode" in
+              success) bash -c 'printf complete > "$1"' _ "$output" ;;
+              nonzero) bash -c 'printf partial > "$1"; exit 23' _ "$output" ;;
+              timeout) timeout --signal=TERM --kill-after=1s 1 \
+                bash -c 'printf partial > "$1"; sleep 3' _ "$output" ;;
+            esac
+            status=$?
+            set -e
+            outcome=producer-nonzero
+            [[ "$status" -eq 0 ]] && outcome=success
+            [[ "$status" -eq 124 ]] && outcome=producer-timeout
+            sha=$(sha256sum "$output" | cut -d' ' -f1)
+            bytes=$(stat -c %s "$output")
+            jq -n --arg mode "$mode" --arg outcome "$outcome" --arg sha "$sha" \
+              --argjson status "$status" --argjson bytes "$bytes" \
+              '{mode:$mode,producer_exit:$status,launch_outcome:$outcome,
+                evidence_exists:true,evidence_sha256:$sha,evidence_bytes:$bytes,
+                terminal_receipt_finalized:true}' > "$scratch/$mode.json"
+          done
+          jq -e '.producer_exit==0 and .launch_outcome=="success"
+            and .evidence_bytes==8 and .terminal_receipt_finalized' \
+            "$scratch/success.json" >/dev/null
+          jq -e '.producer_exit==23 and .launch_outcome=="producer-nonzero"
+            and .evidence_bytes==7 and .terminal_receipt_finalized' \
+            "$scratch/nonzero.json" >/dev/null
+          jq -e '.producer_exit==124 and .launch_outcome=="producer-timeout"
+            and .evidence_bytes==7 and .terminal_receipt_finalized' \
+            "$scratch/timeout.json" >/dev/null
+      - name: Admit only the first non-rerun dispatch
+        timeout-minutes: 2
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/h115-admission"
+          jq -n --arg workflow '.github/workflows/h115-frobenius-kummer-github-custody.yml' \
+            --arg revision "$GITHUB_SHA" --argjson run "$GITHUB_RUN_ID" \
+            --argjson attempt "$GITHUB_RUN_ATTEMPT" \
+            '{schema:"h115.github-custody-admission/v1",workflow:$workflow,
+              workflow_revision:$revision,current_run_id:$run,current_run_attempt:$attempt,
+              indexed_dispatch_count:0,earliest_dispatch_id:0,current_run_indexed:false,
+              first_dispatch_admitted:false,admission_outcome:"not-completed",
+              concurrency_cancel_in_progress:false}' \
+            > "$RUNNER_TEMP/h115-admission/admission.json"
+          [[ "$GITHUB_RUN_ATTEMPT" == 1 ]]
+          api="https://api.github.com/repos/$GITHUB_REPOSITORY"
+          endpoint="$api/actions/workflows/h115-frobenius-kummer-github-custody.yml/runs?event=workflow_dispatch&per_page=100"
+          response="$RUNNER_TEMP/h115-dispatches.json"
+          for _ in $(seq 1 12); do
+            curl --fail --silent --show-error --location \
+              --proto '=https' --tlsv1.2 \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H 'Accept: application/vnd.github+json' \
+              -H 'X-GitHub-Api-Version: 2022-11-28' \
+              "$endpoint" --output "$response"
+            jq -e --argjson run "$GITHUB_RUN_ID" \
+              'any(.workflow_runs[]; .id==$run)' "$response" >/dev/null && break
+            sleep 5
+          done
+          dispatch_count=$(jq -r '.total_count' "$response")
+          earliest_dispatch=$(jq -r '[.workflow_runs[].id] | min // 0' "$response")
+          current_indexed=$(jq -r --argjson run "$GITHUB_RUN_ID" \
+            'any(.workflow_runs[]; .id==$run)' "$response")
+          admitted=false
+          if [[ "$current_indexed" == true && "$earliest_dispatch" == "$GITHUB_RUN_ID" \
+                && "$dispatch_count" -le 100 ]]; then
+            admitted=true
+          fi
+          jq -n --arg workflow '.github/workflows/h115-frobenius-kummer-github-custody.yml' \
+            --arg revision "$GITHUB_SHA" --argjson run "$GITHUB_RUN_ID" \
+            --argjson count "$dispatch_count" --argjson earliest "$earliest_dispatch" \
+            --argjson indexed "$current_indexed" --argjson admitted "$admitted" \
+            '{schema:"h115.github-custody-admission/v1",workflow:$workflow,
+              workflow_revision:$revision,current_run_id:$run,current_run_attempt:1,
+              indexed_dispatch_count:$count,earliest_dispatch_id:$earliest,
+              current_run_indexed:$indexed,first_dispatch_admitted:$admitted,
+              admission_outcome:(if $admitted then "admitted" else "not-first-dispatch" end),
+              concurrency_cancel_in_progress:false}' \
+            > "$RUNNER_TEMP/h115-admission/admission.json"
+          jq -e --argjson run "$GITHUB_RUN_ID" --arg sha "$GITHUB_SHA" \
+            '.total_count<=100
+              and ([.workflow_runs[].id]|min)==$run
+              and any(.workflow_runs[];
+                .id==$run and .run_attempt==1 and .event=="workflow_dispatch"
+                and .head_branch=="main" and .head_sha==$sha)' "$response" >/dev/null
+      - name: Retain pre-producer admission evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: h115-github-custody-admission-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h115-admission
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+  admission:
+    needs: contract
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: h115-github-custody-admission-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h115-admission
+      - name: Require the first-dispatch admission receipt
+        shell: bash
+        run: |
+          set -euo pipefail
+          jq -e --arg revision "$GITHUB_SHA" --argjson run "$GITHUB_RUN_ID" \
+            '.schema=="h115.github-custody-admission/v1"
+              and .workflow_revision==$revision and .current_run_id==$run
+              and .current_run_attempt==1 and .current_run_indexed==true
+              and .earliest_dispatch_id==$run and .first_dispatch_admitted==true
+              and .admission_outcome=="admitted"
+              and .concurrency_cancel_in_progress==false' \
+            "$RUNNER_TEMP/h115-admission/admission.json" >/dev/null
+
+  build:
+    needs: admission
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out the exact frozen producer source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ env.SOURCE_REVISION }}
+          path: source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/h115_frobenius_kummer_resolvent_20261117/CURVES.json
+            /research/h115_frobenius_kummer_resolvent_20261117/PROTOCOL.json
+            /research/h115_frobenius_kummer_resolvent_20261117/h115_producer.rs
+            /research/h115_frobenius_kummer_resolvent_20261117/h115_field.rs
+            /research/h115_frobenius_kummer_resolvent_20261117/h115_sha256.rs
+      - name: Check out the merged custody contract and native controls
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          path: control
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/h115_frobenius_kummer_resolvent_20261117/H115_GITHUB_CUSTODY_PROTOCOL.md
+            /research/h115_frobenius_kummer_resolvent_20261117/H115_GITHUB_CUSTODY_ERRATUM.md
+            /research/h115_frobenius_kummer_resolvent_20261117/H115_GITHUB_CUSTODY_LAUNCH.json
+            /research/h115_frobenius_kummer_resolvent_20261117/h115_custody_tools/Cargo.toml
+            /research/h115_frobenius_kummer_resolvent_20261117/h115_custody_tools/Cargo.lock
+            /research/h115_frobenius_kummer_resolvent_20261117/h115_custody_tools/src/main.rs
+            /research/h115_frobenius_kummer_resolvent_20261117/h115_sha256.rs
+      - name: Fetch the bound independent verifier source
+        shell: bash
+        run: |
+          set -euo pipefail
+          verifier="$RUNNER_TEMP/h115_verify.py"
+          curl --fail --silent --show-error --location \
+            --proto '=https' --tlsv1.2 \
+            "https://raw.githubusercontent.com/isogeny-labs/cryptanalysis/$VERIFIER_REVISION/$VERIFIER_PATH" \
+            --output "$verifier"
+          printf '%s  %s\n' "$VERIFIER_SHA256" "$verifier" | sha256sum -c -
+      - name: Install pinned Rust
+        shell: bash
+        run: rustup toolchain install 1.100.0 --profile minimal
+      - name: Build and self-test without credentials or scoring
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ -z "${AWS_ACCESS_KEY_ID:-}" && -z "${AWS_WEB_IDENTITY_TOKEN_FILE:-}" ]]
+          source_study=source/research/h115_frobenius_kummer_resolvent_20261117
+          control_study=control/research/h115_frobenius_kummer_resolvent_20261117
+          printf '%s  %s\n' \
+            "$PRODUCER_SHA256" "$source_study/h115_producer.rs" \
+            "$FIELD_SHA256" "$source_study/h115_field.rs" \
+            "$HASH_SHA256" "$source_study/h115_sha256.rs" \
+            "$PROTOCOL_JSON_SHA256" "$source_study/PROTOCOL.json" \
+            "$CURVES_SHA256" "$source_study/CURVES.json" \
+            "$CUSTODY_PROTOCOL_SHA256" "$control_study/H115_GITHUB_CUSTODY_PROTOCOL.md" \
+            "$CUSTODY_ERRATUM_SHA256" "$control_study/H115_GITHUB_CUSTODY_ERRATUM.md" \
+            "$LAUNCH_SHA256" "$control_study/H115_GITHUB_CUSTODY_LAUNCH.json" \
+            "$MUTATOR_MANIFEST_SHA256" "$control_study/h115_custody_tools/Cargo.toml" \
+            "$MUTATOR_LOCK_SHA256" "$control_study/h115_custody_tools/Cargo.lock" \
+            "$MUTATOR_SOURCE_SHA256" "$control_study/h115_custody_tools/src/main.rs" \
+            "$HASH_SHA256" "$control_study/h115_sha256.rs" \
+            "$VERIFIER_SHA256" "$RUNNER_TEMP/h115_verify.py" \
+            | sha256sum -c -
+          out="$RUNNER_TEMP/h115-build"
+          mkdir -p "$out"
+          rustc +1.100.0 --edition=2021 -O -D warnings \
+            "$source_study/h115_producer.rs" -o "$out/h115-producer"
+          cargo +1.100.0 build --release --locked \
+            --manifest-path "$control_study/h115_custody_tools/Cargo.toml"
+          install -m0555 \
+            "$control_study/h115_custody_tools/target/release/h115-custody-mutate" \
+            "$out/h115-custody-mutate"
+          install -m0555 "$RUNNER_TEMP/h115_verify.py" "$out/h115-verify.py"
+          "$out/h115-producer" --selftest > "$out/producer-selftest.txt"
+          "$out/h115-custody-mutate" --selftest > "$out/mutator-selftest.txt"
+          python3 -B "$out/h115-verify.py" --selftest > "$out/verifier-selftest.json"
+          install -m0644 "$source_study/CURVES.json" "$out/CURVES.json"
+          install -m0644 "$source_study/PROTOCOL.json" "$out/PROTOCOL.json"
+          install -m0644 "$control_study/H115_GITHUB_CUSTODY_PROTOCOL.md" "$out/custody-protocol.md"
+          install -m0644 "$control_study/H115_GITHUB_CUSTODY_ERRATUM.md" "$out/custody-erratum.md"
+          install -m0644 "$control_study/H115_GITHUB_CUSTODY_LAUNCH.json" "$out/launch.json"
+          binary_sha=$(sha256sum "$out/h115-producer" | cut -d' ' -f1)
+          mutator_sha=$(sha256sum "$out/h115-custody-mutate" | cut -d' ' -f1)
+          jq -n \
+            --arg source "$SOURCE_REVISION" \
+            --arg workflow "$GITHUB_SHA" \
+            --arg producer "$binary_sha" \
+            --arg mutator "$mutator_sha" \
+            --arg verifier "$VERIFIER_SHA256" \
+            '{schema:"h115.github-custody-build/v1",source_revision:$source,
+              workflow_revision:$workflow,producer_binary_sha256:$producer,
+              mutator_binary_sha256:$mutator,verifier_source_sha256:$verifier,
+              rust_toolchain:"1.100.0",aws_credentials_present:false,
+              scientific_run_executed:false}' > "$out/build-info.json"
+          (cd "$out" && find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%P\0' \
+            | sort -z | xargs -0 sha256sum > SHA256SUMS)
+      - name: Retain the exact qualified build
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: h115-github-custody-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h115-build
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+  run:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: h115-github-custody-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h115-build
+      - name: Initialize the always-retained evidence directory
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/h115-evidence"
+          mkdir -p "$evidence"
+          printf '%s\n' 'not-started' > "$evidence/producer.exit"
+          jq -n --arg source "$SOURCE_REVISION" --arg workflow "$GITHUB_SHA" \
+            '{schema:"h115.github-custody-run/v1",source_revision:$source,
+              workflow_revision:$workflow,producer_executions:0,
+              launch_outcome:"not-started",aws_credentials_present:false,
+              scientific_retries:0,timing_scope:"transport diagnostics only"}' \
+            > "$evidence/run.json"
+          (cd "$evidence" && sha256sum producer.exit run.json > SHA256SUMS)
+      - name: Execute the frozen producer exactly once
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ -z "${AWS_ACCESS_KEY_ID:-}" && -z "${AWS_WEB_IDENTITY_TOKEN_FILE:-}" ]]
+          build="$RUNNER_TEMP/h115-build"
+          evidence="$RUNNER_TEMP/h115-evidence"
+          mkdir -p "$evidence"
+          (cd "$build" && sha256sum -c SHA256SUMS)
+          chmod 0555 "$build/h115-producer"
+          started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          set +e
+          timeout --signal=TERM --kill-after=30s 1800 \
+            "$build/h115-producer" --run "$evidence/h115.jsonl" --inputs "$build" \
+            > "$evidence/producer.stdout" 2> "$evidence/producer.stderr"
+          producer_exit=$?
+          set -e
+          finished=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          printf '%s\n' "$producer_exit" > "$evidence/producer.exit"
+          output_exists=false
+          output_sha=''
+          output_bytes=0
+          if [[ -f "$evidence/h115.jsonl" ]]; then
+            output_exists=true
+            output_sha=$(sha256sum "$evidence/h115.jsonl" | cut -d' ' -f1)
+            output_bytes=$(stat -c %s "$evidence/h115.jsonl")
+          fi
+          launch_outcome=producer-nonzero
+          if [[ "$producer_exit" -eq 0 ]]; then
+            launch_outcome=success
+          elif [[ "$producer_exit" -eq 124 ]]; then
+            launch_outcome=producer-timeout
+          fi
+          jq -n \
+            --arg source "$SOURCE_REVISION" \
+            --arg workflow "$GITHUB_SHA" \
+            --arg started "$started" \
+            --arg finished "$finished" \
+            --arg sha "$output_sha" \
+            --arg outcome "$launch_outcome" \
+            --argjson exit "$producer_exit" \
+            --argjson exists "$output_exists" \
+            --argjson bytes "$output_bytes" \
+            '{schema:"h115.github-custody-run/v1",source_revision:$source,
+              workflow_revision:$workflow,started_at:$started,finished_at:$finished,
+              producer_executions:1,producer_exit:$exit,evidence_exists:$exists,
+              evidence_sha256:$sha,evidence_bytes:$bytes,aws_credentials_present:false,
+              launch_outcome:$outcome,terminal_receipt_finalized:true,
+              scientific_retries:0,timing_scope:"transport diagnostics only"}' \
+            > "$evidence/run.json"
+          install -m0644 "$build/build-info.json" "$evidence/build-info.json"
+          rm -f "$evidence/SHA256SUMS"
+          (cd "$evidence" && find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%P\0' \
+            | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          [[ "$producer_exit" -eq 0 && "$output_exists" == true ]]
+      - name: Retain the sole producer output
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: h115-github-custody-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h115-evidence
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+  verify:
+    needs: [build, run]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: h115-github-custody-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h115-build
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: h115-github-custody-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h115-evidence
+      - name: Independently verify the evidence and eight copied mutations
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ -z "${AWS_ACCESS_KEY_ID:-}" && -z "${AWS_WEB_IDENTITY_TOKEN_FILE:-}" ]]
+          build="$RUNNER_TEMP/h115-build"
+          evidence="$RUNNER_TEMP/h115-evidence"
+          verified="$RUNNER_TEMP/h115-verified"
+          mkdir -p "$verified/mutations"
+          (cd "$build" && sha256sum -c SHA256SUMS)
+          (cd "$evidence" && sha256sum -c SHA256SUMS)
+          [[ "$(cat "$evidence/producer.exit")" == 0 ]]
+          chmod 0555 "$build/h115-custody-mutate" "$build/h115-verify.py"
+          python3 -B "$build/h115-verify.py" --verify "$evidence/h115.jsonl" \
+            > "$verified/verifier.json" 2> "$verified/verifier.stderr"
+          kinds=(extension-coefficient frobenius-image fiber-member moment scalar-label predicate-id raw-digest summary-count)
+          for kind in "${kinds[@]}"; do
+            copy="$RUNNER_TEMP/h115-mutated-$kind.jsonl"
+            receipt="$verified/mutations/$kind.mutation.json"
+            "$build/h115-custody-mutate" --mutate "$kind" "$evidence/h115.jsonl" "$copy" \
+              > "$receipt"
+            set +e
+            python3 -B "$build/h115-verify.py" --verify "$copy" \
+              > "$verified/mutations/$kind.stdout" \
+              2> "$verified/mutations/$kind.stderr"
+            status=$?
+            set -e
+            printf '%s\n' "$status" > "$verified/mutations/$kind.exit"
+            [[ "$status" -ne 0 ]]
+            rm -f "$copy"
+          done
+          evidence_sha=$(sha256sum "$evidence/h115.jsonl" | cut -d' ' -f1)
+          verifier_sha=$(sha256sum "$verified/verifier.json" | cut -d' ' -f1)
+          jq -n \
+            --arg workflow "$GITHUB_SHA" \
+            --arg evidence "$evidence_sha" \
+            --arg verifier "$verifier_sha" \
+            '{schema:"h115.github-custody-verification/v1",workflow_revision:$workflow,
+              evidence_sha256:$evidence,verifier_output_sha256:$verifier,
+              independent_verification_matched:true,mutation_rejections:8,
+              semantic_mutations_with_refreshed_integrity:6,
+              integrity_mutations:2,aws_credentials_present:false}' \
+            > "$verified/verification.json"
+          install -m0644 "$evidence/run.json" "$verified/run.json"
+          (cd "$verified" && find . -type f ! -name SHA256SUMS -printf '%P\0' \
+            | sort -z | xargs -0 sha256sum > SHA256SUMS)
+      - name: Retain independent verification and mutation receipts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: h115-github-custody-verified-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h115-verified
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+  replay:
+    needs: [build, run, verify]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: h115-github-custody-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h115-build
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: h115-github-custody-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h115-evidence
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: h115-github-custody-verified-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h115-verified
+      - name: Replay the independent verifier on unchanged bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ -z "${AWS_ACCESS_KEY_ID:-}" && -z "${AWS_WEB_IDENTITY_TOKEN_FILE:-}" ]]
+          build="$RUNNER_TEMP/h115-build"
+          evidence="$RUNNER_TEMP/h115-evidence"
+          verified="$RUNNER_TEMP/h115-verified"
+          replay="$RUNNER_TEMP/h115-replay"
+          mkdir -p "$replay"
+          (cd "$build" && sha256sum -c SHA256SUMS)
+          (cd "$evidence" && sha256sum -c SHA256SUMS)
+          (cd "$verified" && sha256sum -c SHA256SUMS)
+          chmod 0555 "$build/h115-verify.py"
+          python3 -B "$build/h115-verify.py" --verify "$evidence/h115.jsonl" \
+            > "$replay/verifier.json" 2> "$replay/verifier.stderr"
+          cmp "$verified/verifier.json" "$replay/verifier.json"
+          evidence_sha=$(sha256sum "$evidence/h115.jsonl" | cut -d' ' -f1)
+          verifier_sha=$(sha256sum "$replay/verifier.json" | cut -d' ' -f1)
+          jq -n \
+            --arg workflow "$GITHUB_SHA" \
+            --arg evidence "$evidence_sha" \
+            --arg verifier "$verifier_sha" \
+            '{schema:"h115.github-custody-replay/v1",workflow_revision:$workflow,
+              evidence_sha256:$evidence,verifier_output_sha256:$verifier,
+              second_independent_verification_byte_identical:true,
+              producer_executions_in_replay:0,aws_credentials_present:false}' \
+            > "$replay/replay.json"
+          install -m0644 "$evidence/h115.jsonl" "$replay/h115.jsonl"
+          install -m0644 "$verified/verification.json" "$replay/verification.json"
+          install -m0644 "$evidence/run.json" "$replay/run.json"
+          (cd "$replay" && find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%P\0' \
+            | sort -z | xargs -0 sha256sum > SHA256SUMS)
+      - name: Retain replay-qualified evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: h115-github-custody-replay-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h115-replay
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0

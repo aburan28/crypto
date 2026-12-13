@@ -86,7 +86,8 @@ Diagnostic scaled Rust split-domain operation counts (outside admitted performan
 On the 4,096,000-cell, 528-point case, grid charges fell from 46,513,050 to
 18,213,850 field operations and interpolation charges from 309,157,200 to
 208,548,796. These are partial operation counts, not complete-solver or
-elapsed-time results; cached helpers are not source-pinned.
+elapsed-time results. The [Rust source replay](../research/summation_split_scaling_20261208/reports/run-20261212T0208Z/receipt.txt)
+matched the original cached-helper counts.
 [Report](20261208-split-domain-scaling/chart.pdf) ·
 [study](../research/summation_split_scaling_20261208/). `[pcc:unverified]`
 

@@ -1,0 +1,512 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/aburan28/crypto/blob/main/docs/curves/curve-transfer-run-receipt.schema.json",
+  "title": "Curve-transfer sweep run receipt",
+  "description": "Operational receipt for one curve-transfer shard run. Runtime and machine measurements are separate from deterministic mathematical attempt, shard, frontier, and sweep-result identities. All resource measurements are integral; schema validation does not authenticate artifact bytes or prove accounting completeness.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "receipt_uid",
+    "plan_uid",
+    "shard",
+    "shard_result",
+    "attempt_log",
+    "executable",
+    "started_at_utc",
+    "finished_at_utc",
+    "timings_ms",
+    "resources",
+    "accounting",
+    "stop",
+    "status",
+    "claim_boundary"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "curve-transfer-run-receipt/v1"
+    },
+    "receipt_uid": {
+      "type": "string",
+      "pattern": "^urn:curve-transfer-run-receipt:1:sha256:[0-9a-f]{64}(?![\\s\\S])"
+    },
+    "plan_uid": {
+      "$ref": "#/$defs/planUid"
+    },
+    "shard": {
+      "$ref": "#/$defs/shard"
+    },
+    "shard_result": {
+      "$ref": "#/$defs/artifactPin"
+    },
+    "attempt_log": {
+      "$ref": "#/$defs/attemptLog"
+    },
+    "executable": {
+      "$ref": "#/$defs/executable"
+    },
+    "argv": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/dependency"
+      }
+    },
+    "environment": {
+      "$ref": "#/$defs/environment"
+    },
+    "toolchain": {
+      "$ref": "#/$defs/toolchain"
+    },
+    "started_at_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "finished_at_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "timings_ms": {
+      "$ref": "#/$defs/timings"
+    },
+    "resources": {
+      "$ref": "#/$defs/resources"
+    },
+    "accounting": {
+      "$ref": "#/$defs/accounting"
+    },
+    "phase_counters": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/identifier"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/uint"
+      }
+    },
+    "inputs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/artifactPin"
+      },
+      "uniqueItems": true
+    },
+    "outputs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/artifactPin"
+      },
+      "uniqueItems": true
+    },
+    "stop": {
+      "$ref": "#/$defs/runStop"
+    },
+    "status": {
+      "enum": [
+        "completed",
+        "partial_budget_exhausted",
+        "completed_with_unresolved_attempts"
+      ]
+    },
+    "claim_boundary": {
+      "$ref": "#/$defs/nonemptyString"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "partial_budget_exhausted"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "stop": {
+            "properties": {
+              "kind": {
+                "const": "budget_exhausted"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "stop": {
+            "properties": {
+              "kind": {
+                "const": "complete"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "nonemptyString": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "identifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024,
+      "pattern": "^(?!.*\\s)\\S+(?![\\s\\S])"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}(?![\\s\\S])"
+    },
+    "gitCommit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}(?![\\s\\S])"
+    },
+    "path": {
+      "type": "string",
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*//)[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*(?![\\s\\S])"
+    },
+    "uint": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 18446744073709551615
+    },
+    "planUid": {
+      "type": "string",
+      "pattern": "^urn:curve-transfer-search-plan:1:sha256:[0-9a-f]{64}(?![\\s\\S])"
+    },
+    "interval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "end"
+      ],
+      "properties": {
+        "start": {
+          "$ref": "#/$defs/uint"
+        },
+        "end": {
+          "$ref": "#/$defs/uint"
+        }
+      }
+    },
+    "shard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "index",
+        "count",
+        "assigned"
+      ],
+      "properties": {
+        "index": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 4294967294,
+        "description": "Zero-based u32 shard index; the receipt producer must additionally enforce index < count."
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+        "maximum": 4294967295
+        },
+        "assigned": {
+          "$ref": "#/$defs/interval"
+        }
+      }
+    },
+    "artifactPin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/path"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "attemptLog": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256",
+        "record_count"
+      ],
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/path"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "record_count": {
+          "$ref": "#/$defs/uint"
+        }
+      }
+    },
+    "executable": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "sha256",
+        "source_manifest_sha256"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/identifier"
+        },
+        "version": {
+          "$ref": "#/$defs/identifier"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "source_commit": {
+          "$ref": "#/$defs/gitCommit"
+        },
+        "source_manifest_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "cargo_lock_sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "dependency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version",
+        "sha256"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/identifier"
+        },
+        "version": {
+          "$ref": "#/$defs/identifier"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "os",
+        "arch",
+        "cpu_model",
+        "logical_cpu_count",
+        "memory_bytes"
+      ],
+      "properties": {
+        "os": {
+          "$ref": "#/$defs/nonemptyString"
+        },
+        "arch": {
+          "$ref": "#/$defs/nonemptyString"
+        },
+        "cpu_model": {
+          "$ref": "#/$defs/nonemptyString"
+        },
+        "logical_cpu_count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 18446744073709551615
+        },
+        "memory_bytes": {
+          "$ref": "#/$defs/uint"
+        }
+      }
+    },
+    "toolchain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rustc_version",
+        "cargo_version",
+        "target"
+      ],
+      "properties": {
+        "rustc_version": {
+          "$ref": "#/$defs/nonemptyString"
+        },
+        "cargo_version": {
+          "$ref": "#/$defs/nonemptyString"
+        },
+        "target": {
+          "$ref": "#/$defs/identifier"
+        }
+      }
+    },
+    "timings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "preprocessing",
+        "provider",
+        "verification",
+        "serialization",
+        "total"
+      ],
+      "properties": {
+        "preprocessing": {
+          "$ref": "#/$defs/uint"
+        },
+        "provider": {
+          "$ref": "#/$defs/uint"
+        },
+        "verification": {
+          "$ref": "#/$defs/uint"
+        },
+        "serialization": {
+          "$ref": "#/$defs/uint"
+        },
+        "total": {
+          "$ref": "#/$defs/uint"
+        }
+      }
+    },
+    "resources": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cpu_ms",
+        "peak_rss_bytes",
+        "output_bytes"
+      ],
+      "properties": {
+        "cpu_ms": {
+          "$ref": "#/$defs/uint"
+        },
+        "peak_rss_bytes": {
+          "$ref": "#/$defs/uint"
+        },
+        "output_bytes": {
+          "$ref": "#/$defs/uint"
+        }
+      }
+    },
+    "accounting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "attempts_started",
+        "scientific_resolved",
+        "resource_exhausted",
+        "implementation_errors",
+        "duplicate_semantic_candidates",
+        "failed_searches"
+      ],
+      "properties": {
+        "attempts_started": {
+          "$ref": "#/$defs/uint"
+        },
+        "scientific_resolved": {
+          "$ref": "#/$defs/uint"
+        },
+        "resource_exhausted": {
+          "$ref": "#/$defs/uint"
+        },
+        "implementation_errors": {
+          "$ref": "#/$defs/uint"
+        },
+        "duplicate_semantic_candidates": {
+          "$ref": "#/$defs/uint"
+        },
+        "failed_searches": {
+          "$ref": "#/$defs/uint"
+        },
+        "retries": {
+          "$ref": "#/$defs/uint"
+        },
+        "timeouts": {
+          "$ref": "#/$defs/uint"
+        },
+        "oom_events": {
+          "$ref": "#/$defs/uint"
+        }
+      }
+    },
+    "resourceKind": {
+      "enum": [
+        "attempt_count",
+        "wall_time_ms",
+        "cpu_time_ms",
+        "memory_bytes",
+        "output_bytes",
+        "provider_work_units"
+      ]
+    },
+    "runStop": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "complete"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "resource",
+            "limit",
+            "observed"
+          ],
+          "properties": {
+            "kind": {
+              "const": "budget_exhausted"
+            },
+            "resource": {
+              "$ref": "#/$defs/resourceKind"
+            },
+            "limit": {
+              "$ref": "#/$defs/uint"
+            },
+            "observed": {
+              "$ref": "#/$defs/uint"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

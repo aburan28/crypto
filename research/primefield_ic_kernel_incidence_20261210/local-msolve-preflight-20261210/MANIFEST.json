@@ -1,0 +1,146 @@
+{
+  "schema": "primefield-ic-kernel-incidence-local-msolve-preflight/v1",
+  "protocol_id": "PRIMEFIELD-IC-KERNEL-INCIDENCE-019",
+  "created_utc": "2026-12-10T19:36:30Z",
+  "qualification": "untimed-local-development-control",
+  "source_refreeze_commit": "f69fdf8420e5094251f79383c8ba8bdaa56f8236",
+  "extractor_implementation_commit": "d56d718a16cb80eb82c9728b2d681378dfd18bf6",
+  "toolchain": {
+    "msolve": {
+      "version": "0.11.0",
+      "tag": "v0.11.0",
+      "tag_commit": "cc044551f8e202d00691990fd3fd0b1226a88ea2",
+      "frozen_commit": "cc044551f8e202d00691990fd3fd0b1226a88ea2",
+      "release_tarball_sha256": "e33928d8d0b064496ec750c7ee5ff4782fda362a0857a729d9761f93dbf259b5",
+      "binary_sha256": "4054b3951e427bef351a1b0134f200c291e5f63eee9ad8a86fbc4706124eeddd",
+      "openmp": false,
+      "upstream_tests": {
+        "total": 71,
+        "passed": 71,
+        "failed": 0,
+        "skipped": 0,
+        "transcript_sha256": "f35a6578b293fd0650dedce9f48920e5ebabf8d3f7c26bff1c63b0e02b660271"
+      },
+      "release_and_checkout_common_files_identical": true,
+      "release_only_files": [
+        "ar-lib",
+        "config.h.in",
+        "src/msolve/msolve-version.h",
+        "test-driver"
+      ],
+      "checkout_only_content_classes": [
+        "repository metadata and agent instructions",
+        "documentation and interfaces omitted from the release archive",
+        "additional repository test fixtures"
+      ]
+    },
+    "flint": {
+      "version": "3.6.0",
+      "release_tarball_sha256": "134d39731a6dd926254625d646d85bf5990c68a3f2326cd54d2a6983e3e11dd8",
+      "shared_library_sha256": "657f4c66c2fe61d7539ae03d28304462b82750be3d99106d28a519ee76b93b60",
+      "assembly_disabled": true
+    },
+    "mpfr": {
+      "version": "4.2.2",
+      "release_tarball_sha256": "b67ba0383ef7e8a8563734e2e889ef5ec3c3b898a01d00fa0a6869ad81c6ce01",
+      "shared_library_sha256": "865d083d829a23fb8279be0a8753ca270f0db8d904bf5d3b0fff4e0fc15fa07c"
+    },
+    "verifier_sha256": "9fc92028abc9c51f872f59ef2decd831029b907227998e273229178e82ea69d3",
+    "compiler": "gcc (Debian 14.2.0-19) 14.2.0",
+    "platform": "Linux x86_64 6.18.64"
+  },
+  "solver_contract": {
+    "arguments": [
+      "-t",
+      "1",
+      "-v",
+      "2",
+      "-f",
+      "<frozen-system.ms>",
+      "-o",
+      "<retained-msolve.out>"
+    ],
+    "wall_timeout_seconds": 900,
+    "address_space_limit_bytes": 4294967296,
+    "timed_benchmark": false
+  },
+  "runs": {
+    "toy_A": {
+      "exit_status": 0,
+      "input_sha256": "efa22d93ea8923760309955a8f2a9d8265cce1347783e5b8beee0448c9f654ae",
+      "solver_output_sha256": "e6587341546a7a0a26c2b1422abe991d216a40deb384c006db3a0a8817440712",
+      "solver_stderr_sha256": "e1c4e6752730ad0de3dbad6fb311bcb66a1d13900200f3f970029d13a843bd18",
+      "extraction_sha256": "a49b763783d2cac360ce3f0d4cf531ae52d71a16638718f808639fb544dafc5b",
+      "decision": "COMPLETE"
+    },
+    "toy_B": {
+      "exit_status": 0,
+      "input_sha256": "efa22d93ea8923760309955a8f2a9d8265cce1347783e5b8beee0448c9f654ae",
+      "solver_output_sha256": "e6587341546a7a0a26c2b1422abe991d216a40deb384c006db3a0a8817440712",
+      "solver_stderr_sha256": "a792f10b3df7f752b2ccf534b2cafa9102dd0b21b58efc26152e2f61f80961a7",
+      "extraction_sha256": "a49b763783d2cac360ce3f0d4cf531ae52d71a16638718f808639fb544dafc5b",
+      "decision": "COMPLETE"
+    }
+  },
+  "replay": {
+    "solver_outputs_byte_identical": true,
+    "extractions_byte_identical": true,
+    "extraction_schema_valid": true,
+    "base_field_parameter_roots": 1,
+    "projected_triples": [
+      [
+        6,
+        0,
+        3
+      ]
+    ],
+    "kernel_equations_checked_per_assignment": 24,
+    "field_equations_checked_per_assignment": 3,
+    "original_rank": 2,
+    "transformed_rank": 2,
+    "graph_member": true,
+    "validation_errors": []
+  },
+  "mutations": {
+    "wrong_modulus": {
+      "token_differences": 1,
+      "input_sha256": "7d19825278e55ae1757d73b4b95a5f4d44a2c08e473bc32a92da73261fdd2497",
+      "report_sha256": "79a06c6d45bcbc4332bc4984ae1dbf4af9398cc5db7797da5f79694372ec5a3e",
+      "exit_status": 1,
+      "decision": "INCOMPLETE",
+      "rejection": "msolve characteristic 11 does not match expected modulus 7"
+    },
+    "renamed_variable": {
+      "token_differences": 1,
+      "input_sha256": "78ec4bc9b54553dccd380e748847206e11c9664502a1661450979083e07f73ff",
+      "report_sha256": "7a20f5efa4bd2ecc90f240fb47e2264ae7716a83d0ec2c966a25bbd30c24427e",
+      "exit_status": 1,
+      "decision": "INCOMPLETE",
+      "rejection": "msolve output omits canonical variable b0"
+    },
+    "coordinate_flip": {
+      "token_differences": 1,
+      "input_sha256": "43b2683d4a0c7181eabb270ce67284388c544d62bdb25d98f41a5050e00a6bd1",
+      "report_sha256": "e9a028de1bd2886a81c4af4306147b0389428cf48c77b253af80948bb2ac8b39",
+      "exit_status": 1,
+      "decision": "SEMANTIC_MISMATCH",
+      "rejection": "assignment fails 6 kernel-incidence equations"
+    },
+    "zero_denominator": {
+      "token_differences": 2,
+      "input_sha256": "b948d5374d19ca6fe3e41e15b4f4da3bad76b32214235541478898bc6e51c954",
+      "report_sha256": "8ff43a2556b85aa44d35dca0822fd0f35bfc27ed038efa2b2b68943f0afc93eb",
+      "exit_status": 1,
+      "decision": "INCOMPLETE",
+      "rejection": "msolve denominator polynomial must be nonzero"
+    },
+    "all_rejected": true
+  },
+  "observation_boundary": {
+    "toy_msolve_invocations": 2,
+    "candidate_msolve_invocations": 0,
+    "random_msolve_invocations": 0
+  },
+  "timing_claim": false,
+  "decision": "LOCAL_MSOLVE_PARSER_GATE_PASS"
+}

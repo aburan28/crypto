@@ -1,0 +1,129 @@
+{
+  "branch": "research/split-projective-20261210",
+  "closed_utc": "2026-12-10T19:56:29+00:00",
+  "commands": [
+    {
+      "argv": [
+        "./target/release/ecbench",
+        "run",
+        "--spec",
+        "research/pdp_split_fp_dreg_20261209/specs/m4-affine-balanced-replicate.json",
+        "--out",
+        "research/pdp_split_fp_dreg_20261209/sessions/m4-affine-balanced-replicate-l0",
+        "--cpus",
+        "none",
+        "--allow-busy",
+        "--quiet"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-12-10T19:56:00+00:00",
+      "wall_s": 12.082
+    }
+  ],
+  "commit": "7200b60d67c35a56da8e09515f87f2e5bcbb23bd",
+  "commit_dirty": true,
+  "created_utc": "2026-12-10T19:55:55+00:00",
+  "curve_uid": null,
+  "entries": [
+    "research/pdp_split_fp_dreg_20261209"
+  ],
+  "host": {
+    "cpu": "AMD Ryzen Threadripper PRO 9975WX 32-Cores",
+    "cpus_online": 64,
+    "hostname": "wrx90",
+    "isolation": "unstated",
+    "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43"
+  },
+  "id": "20261210T1955Z-split-pdp-m4-affine-balanced-replicate-l0",
+  "metrics": [
+    {
+      "baseline": 1.0,
+      "better": "higher",
+      "n": null,
+      "name": "replicate_affine_over_projective",
+      "note": "S(w=0.1): 908420.353 / 1147348.503 over 4 fresh targets; 20/20 verified",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ratio",
+      "value": 0.7917
+    },
+    {
+      "baseline": 1.0,
+      "better": "higher",
+      "n": null,
+      "name": "replicate_affine_over_left",
+      "note": "S(w=0.1): 908420.353 / 6816506.912 over 4 fresh targets",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ratio",
+      "value": 0.1333
+    },
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": null,
+      "name": "replicate_affine_budget_exceeded",
+      "note": "4/4 targets; pairlift qquu had 1,0,2,1",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 0.0
+    }
+  ],
+  "problem": "prime-field-split-pdp",
+  "raw": [
+    {
+      "bytes": 2190,
+      "path": "research/pdp_split_fp_dreg_20261209/sessions/m4-affine-balanced-replicate-l0/session.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/ad/ada60bd0cd4f71e4ca2327de86d4f9d13c62a1174c5fcbd03b9fcd4032e5cb39",
+      "sha256": "ada60bd0cd4f71e4ca2327de86d4f9d13c62a1174c5fcbd03b9fcd4032e5cb39",
+      "uploaded": false
+    },
+    {
+      "bytes": 222160,
+      "path": "research/pdp_split_fp_dreg_20261209/sessions/m4-affine-balanced-replicate-l0/records.jsonl",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/16/16b245981ffa204ae7e9e20e675fa2b6b3017c56833194002aa1d08f8f1ab95c",
+      "sha256": "16b245981ffa204ae7e9e20e675fa2b6b3017c56833194002aa1d08f8f1ab95c",
+      "uploaded": false
+    },
+    {
+      "bytes": 3680,
+      "path": "research/pdp_split_fp_dreg_20261209/sessions/m4-affine-balanced-replicate-l0/band.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/7e/7e6af3995a340857272016d03d82c3ffd8edb03f8d04c6cc90109f82beccd06a",
+      "sha256": "7e6af3995a340857272016d03d82c3ffd8edb03f8d04c6cc90109f82beccd06a",
+      "uploaded": false
+    },
+    {
+      "bytes": 2997,
+      "path": "research/pdp_split_fp_dreg_20261209/sessions/m4-affine-balanced-replicate-l0/spec.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/fb/fbbe940356a5113895007d9378d9a89bf15d31c0ad184d325e77f9497bd75d2a",
+      "sha256": "fbbe940356a5113895007d9378d9a89bf15d31c0ad184d325e77f9497bd75d2a",
+      "uploaded": false
+    },
+    {
+      "bytes": 27575,
+      "path": "research/pdp_split_fp_dreg_20261209/sessions/m4-affine-balanced-replicate-l0/host.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/c6/c6df0f7df2585bcf2979b593018b14beb5103253037f29fc8bcf743c5d8b8138",
+      "sha256": "c6df0f7df2585bcf2979b593018b14beb5103253037f29fc8bcf743c5d8b8138",
+      "uploaded": false
+    }
+  ],
+  "repo": "crypto",
+  "reports": {
+    "pdf": null,
+    "png": [],
+    "svg": [
+      "research/pdp_split_fp_dreg_20261209/solving_degree.svg"
+    ]
+  },
+  "schema": "bench.record/v1",
+  "session": null,
+  "slug": "split-pdp-m4-affine-balanced-replicate-l0",
+  "status": "censored",
+  "summary": "Affine-balanced replicated on 4 held-out targets: 20/20 verified. S(w=0.1) 908,420.353 vs 1,147,348.503 projective-balanced (0.7917x) and 6,816,506.912 affine-left (0.1333x). Zero budget_exceeded on affine-balanced. Band unresolved at w=0 and lower_bound=true; no total-cost speedup.",
+  "validation": null
+}

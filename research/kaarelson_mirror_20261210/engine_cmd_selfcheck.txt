@@ -1,0 +1,12 @@
+# engine_cmd: native Cmd interpreter (H1 foundation) — self-checks
+seq(setK 0 5, incr 0): sc0=6 cost=3 (want 6, 3)
+ifZero 1 (setK 0 10) (setK 0 20) on zero: sc0=10 cost=2 (want 10, 2)
+loop 3 20 (incr 21) with sc3=3: sc20=2 sc21=3 cost=7 (want 2, 3, 7)
+decr 5 on zero: sc5=0 cost=1 (want 0, 1)
+wr/rd roundtrip: ar2[0]=7 sc4=7 cost=5 (want 7, 7, 1+1+1+1+1=... )
+dtree-shaped probe (ar0[0]=1): sc21=1 sc3=200 cost=6 (want 1, 200, 6)
+dispatch-shaped (sc0=0 < 2): sc3=7 cost=4 (want 7, 4)
+
+All self-checks passed.
+# next: the Lean binding (binding_cmd.lean) — Lean Cmd.run #eval vs this
+# interpreter on the same synthetic Cmds; then lookCnt execution (iter 56).

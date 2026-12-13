@@ -1,0 +1,52 @@
+{
+  "schema": "prime.report-t-rewrite-score-summary/v1",
+  "pcc": "unverified",
+  "source_commit": "a89dee57bcc82324ce9a9aea54604ecd36ac86b4",
+  "spec_id": "f8191-e40-seed0-a02-b13-k512",
+  "input_shape": [24, 24],
+  "full_report": {
+    "rows": 24,
+    "bytes": 45153,
+    "sha256": "8d06c8e08866db65c3c51e4ac52defc61c715d315e4c6bf5f306fba0c298c001"
+  },
+  "retained_arm_ids": [
+    "balanced-inline-shared-qfff-gb",
+    "balanced-inline-shared-qfff-split",
+    "balanced-inline-shared-qfbv-mersenne-cadical",
+    "balanced-ssa-shared-qfff-gb",
+    "balanced-ssa-shared-qfff-split",
+    "balanced-ssa-shared-qfbv-mersenne-cadical"
+  ],
+  "retained_common_invariants": {
+    "semantic_index_bits": 10,
+    "mux_depth": 5,
+    "maximum_multiplication_depth": 12,
+    "maximum_algebraic_degree": 2048,
+    "exact_field_operations": 48,
+    "semantic_zero_tests": 3,
+    "balanced_mux": true,
+    "shared_dickson_denominator_square": true
+  },
+  "inline_tradeoff": {
+    "functional_variables": 14,
+    "qfff_smt_nodes": 85482,
+    "qfff_formula_bytes_without_comments": 884411,
+    "qfbv_smt_nodes": 73295,
+    "qfbv_formula_bytes_without_comments": 774786
+  },
+  "ssa_tradeoff": {
+    "functional_variables": 64,
+    "qfff_smt_nodes": 706,
+    "qfff_formula_bytes_without_comments": 8708,
+    "qfbv_smt_nodes": 846,
+    "qfbv_formula_bytes_without_comments": 10176
+  },
+  "eliminated_rows": 18,
+  "elimination_facts": {
+    "all_linear_mux_rows_dominated": true,
+    "all_duplicated_denominator_square_rows_dominated": true
+  },
+  "qfbv_ssa_retention_basis": "backend-local-pareto",
+  "solver_feedback_inputs": 0,
+  "forbidden_counters_all_zero": true
+}

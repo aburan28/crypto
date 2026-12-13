@@ -1,0 +1,67 @@
+{
+  "schema": "shared-coefficient-membership.pre-run-manifest/v1",
+  "frozen_at": "2026-12-11T07:04:43Z",
+  "source_commit": "9bc5f9e512c90b71bffb4093911d2d101246971c",
+  "pr": 7797,
+  "scientific_outcomes_observed": false,
+  "census_started": false,
+  "protocol_sha256": "4dc471099f1564b25ed1c305bada17e13f95740fcfbc6f9213a939697b272049",
+  "seed_manifest_sha256": "8ceb292085149c2b17eeddf68f16624e92ecdab141ddd28e88ca89fcf1216618",
+  "runbook_sha256": "c566905a58496afc19ef5f036f4e468236f77bca0c988ab7ae3b430acb62c2ef",
+  "source_sha256": {
+    "native/Cargo.toml": "479403da5ea4bde3294d2a802710dcf2a2adc149317faf717b6dcd0523d6e5c3",
+    "native/Cargo.lock": "d6b7c02d53a94054dfbf786ae85ea226f936b0a7656a9c585e6a735416f5c6fa",
+    "native/src/lib.rs": "99e53993745e42aeb9b7176d1e2a09fd2736ea4d2266604e12619a099cdde3bc",
+    "native/src/main.rs": "254bc73d9a400f01bfce470d832074c16cf6a478b415dff1b6612b868decd718"
+  },
+  "binary": {
+    "path": "native/target/release/shared-coefficient-membership",
+    "sha256": "4431bfc1cc74ff9f048e7f5de464792d9d678b4c66ac17156718090a7639b778"
+  },
+  "cli_selftest": {
+    "path": "evidence/native-cli-selftest.json",
+    "sha256": "27e5a8a35ddb752eca7f635ab351837556c29f38aae5555720bed5029fa4a3dc",
+    "verdict": "cli_selftest_ok"
+  },
+  "validation": {
+    "native_release_tests": "8 passed; 0 failed",
+    "native_clippy": "cargo clippy --release --locked --all-targets -- -D warnings: passed",
+    "root_library_test": "BLOCKED: parallel and CARGO_BUILD_JOBS=1 attempts both SIGKILLed before tests under host memory pressure",
+    "artifact_tests": "69 passed in 115.486 seconds"
+  },
+  "host": {
+    "architecture": "x86_64",
+    "kernel": "Linux 7.0.0-48-generic",
+    "cpu_model": "AMD Ryzen Threadripper PRO 9975WX 32-Cores",
+    "logical_cpus": 64,
+    "cores_per_socket": 32,
+    "threads_per_core": 2,
+    "sockets": 1,
+    "memory_bytes_total": 98121269248,
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "execution": "explicitly requested local, single-threaded correctness/yield evidence; not a performance benchmark"
+  },
+  "commands": {
+    "selftest": "native/target/release/shared-coefficient-membership selftest > evidence/native-cli-selftest.json",
+    "census": "native/target/release/shared-coefficient-membership census --manifest seed-manifest.json --trials-out evidence/native-census-trials.jsonl --summary-out evidence/native-census-summary.json > evidence/native-census-stdout.json 2> evidence/native-census.stderr",
+    "replay": "native/target/release/shared-coefficient-membership census --manifest seed-manifest.json --trials-out evidence/native-census-replay-trials.jsonl --summary-out evidence/native-census-replay-summary.json > evidence/native-census-replay-stdout.json 2> evidence/native-census-replay.stderr",
+    "compare": "native/target/release/shared-coefficient-membership compare --left-trials evidence/native-census-trials.jsonl --right-trials evidence/native-census-replay-trials.jsonl --left-summary evidence/native-census-summary.json --right-summary evidence/native-census-replay-summary.json --out evidence/native-census-replay-comparison.json"
+  },
+  "checkpoint": {
+    "aws_profile": "isogeny",
+    "region": "us-west-2",
+    "bucket": "clyde-frog",
+    "prefix": "checkpoints",
+    "pre_implementation_checkpoint": "s3://clyde-frog/checkpoints/crypto/research__shared-coefficient-membership-20261211/20261211T065450Z-fda7f0ac409f/"
+  },
+  "artifacts": {
+    "aws_profile": "isogeny",
+    "remote": "s3://clyde-frog/store"
+  },
+  "rng_primary_sources": [
+    "https://raw.githubusercontent.com/python/cpython/v3.12.0/Modules/_randommodule.c",
+    "https://raw.githubusercontent.com/python/cpython/v3.12.0/Lib/random.py"
+  ],
+  "report_renderer": "rsvg-convert -f pdf",
+  "pcc_claim": false
+}
