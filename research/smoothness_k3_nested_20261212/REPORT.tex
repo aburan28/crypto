@@ -1,0 +1,69 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=.86in,footskip=25pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,xcolor}
+\definecolor{sea}{HTML}{006B68}
+\definecolor{ink}{HTML}{16334B}
+\definecolor{sand}{HTML}{E8F3F1}
+\usepackage[colorlinks,urlcolor=sea]{hyperref}
+\hypersetup{pdftitle={K3 fixture 4 conditional minima}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\newcommand{\source}[2]{\href{https://github.com/isogeny-labs/crypto/blob/2aa1521d3fb76fb92e2ec0355e1271fae2d43c91/research/#1}{#2}}
+\newcommand{\file}[2]{\source{smoothness_k3_nested_20261212/#1}{#2}}
+\newcommand{\rust}[2]{\source{smoothness_fp_20261205/native/surface-sections/src/k3/panel/profile/cover/fibres/uncapped/#1}{#2}}
+\newcommand{\head}[1]{\par\medskip{\large\sffamily\bfseries\color{sea}#1}\par}
+\newcommand{\titleline}[2]{{\small\sffamily\bfseries\color{sea}K3 FIXTURE 4 \quad / \quad #1 \hfill 12 DEC 2026}\par{\LARGE\sffamily\bfseries\color{ink}#2}\par\smallskip\hrule\medskip}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Z}{\mathbb Z}
+\definecolor{amber}{HTML}{B14F12}
+\newcommand{\cell}[1]{\colorbox{sand}{\makebox[38pt]{\strut\textcolor{sea}{\textbf{#1}}}}}
+\usepackage{tikz}
+
+\newcommand{\old}[2]{\source{smoothness_k3_four_20261212/#1}{#2}}
+\newcommand{\tagged}{\textcolor{sea}{\scriptsize\texttt{[pcc:unverified]}}}
+\newcommand{\prior}[2]{\source{smoothness_k3_overlap_20261212/#1}{#2}}
+\begin{document}
+\titleline{CONDITIONAL MINIMA}{Which classes must change?}
+\textbf{Any dictionary of 33 or fewer classes must omit at least two of a particular set of 17.} Retaining any 16 gives an exact minimum of 34, even if the compulsory pair changes. The global interval remains 28 to 34. \tagged
+
+\head{The shared set}
+The six \prior{records/cores}{previous near-covers} each contain a fixed subset of 25 classes. The intersection contains 19. Remove the two members of pair index 15. This leaves the \file{records/shared}{shared set} $S$. The six \prior{records/signed.txt}{signed 34-class completions} contain all of $S$. \tagged
+
+\begin{center}
+\begin{tikzpicture}[x=.298in,y=.44in,font=\small\sffamily]
+\foreach \i in {0,...,16}{
+\fill[sea] (\i,1) rectangle +(0.87,.51);
+\fill[sea] (\i,0) rectangle +(0.87,.51);
+}
+\foreach \i in {15,16}{\fill[amber] (\i,0) rectangle +(0.87,.51);}
+\fill[white] (16,1) rectangle +(.87,.51);
+\draw[amber,dashed] (16,1) rectangle +(.87,.51);
+\node[anchor=west,text=ink] at (0,1.83) {Retain any 16 \quad\textbf{Minimum 34}};
+\node[anchor=west,text=ink] at (0,.79) {Retain at most 15 \quad\textbf{Necessary for 33 or fewer}};
+\end{tikzpicture}
+
+{\small Green squares represent retained classes. Positions are illustrative. \tagged}
+\end{center}
+
+\head{How the exclusion works}
+For each possible optional class in $S$, the other 16 are mandatory. The \file{verify.rs}{checker} tries all 176 choices for the compulsory pair $F$, removing either endpoint from the mandatory list if already included in $F$. It then splits by the \prior{README.md}{mixed count} and checks the \file{records/packing.tsv}{weighted inequalities} on the original signed-word supports. \tagged
+
+\begin{center}
+\small\sffamily
+\begin{tabular}{lrrr}
+\toprule
+Mixed count & Eligible pairs & Optional classes & Leaves \\
+\midrule
+Exactly four & 130 & 17 & 2,210 \\
+At least five & 176 & 17 & 2,992 \\
+\bottomrule
+\end{tabular}\qquad\tagged
+\end{center}
+
+For $s$ fixed classes beyond $F$, the remaining demand exceeds the maximum single-class load times $31-s$. This excludes 33. The smallest integer excess is 525. Using the same weights without rounding retains positive excess on just one leaf. \tagged
+
+The \file{generate.rs}{generator} used 1,028 numerical LP runs. The independent \file{records/verify.txt}{replay} checked 16,564,348 support incidences across 153 certificates. The \file{README.md}{model and replay instructions} preserve all ties, signs, repetitions and the original two-letter limit. The result leaves the unrestricted minimum open. \tagged
+\end{document}

@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "primefield-ic-kernel-incidence-system/v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "protocol_id",
+    "arm",
+    "p",
+    "dimension",
+    "rank",
+    "chart",
+    "variables",
+    "equations",
+    "source_pencil_sha256",
+    "transformed_pencil_sha256",
+    "system_sha256",
+    "ground_truth_embedded"
+  ],
+  "properties": {
+    "schema": { "const": "primefield-ic-kernel-incidence-system/v1" },
+    "protocol_id": { "const": "PRIMEFIELD-IC-KERNEL-INCIDENCE-019" },
+    "arm": { "enum": ["candidate", "random", "toy"] },
+    "p": { "enum": [7, 31] },
+    "dimension": { "enum": [6, 10] },
+    "rank": { "enum": [2, 6] },
+    "chart": { "const": 0 },
+    "variables": { "type": "integer", "minimum": 1 },
+    "equations": { "type": "integer", "minimum": 1 },
+    "source_pencil_sha256": { "$ref": "#/$defs/sha256" },
+    "transformed_pencil_sha256": { "$ref": "#/$defs/sha256" },
+    "system_sha256": { "$ref": "#/$defs/sha256" },
+    "ground_truth_embedded": { "const": false }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+  }
+}

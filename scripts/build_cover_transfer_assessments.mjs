@@ -1270,7 +1270,7 @@ async function buildSourceArtifacts() {
       ),
     ),
     sourceArtifact(
-      "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-216248ad.json",
+      "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-58296230.json",
       "current binary catalog canonical same-implementation replay receipt",
       freshness(
         "supported",
@@ -1278,7 +1278,7 @@ async function buildSourceArtifacts() {
         "The receipt records local same-implementation canonical replay. Hosted staged-package replay of this successor remains pending; the receipt is not evidence of exact subgroup order/cardinality, an independent arithmetic oracle, open build attestation, signed standing, solver, or advantage result.",
         [
           "docs/curves/binary-subgroup-transfer-certificates.json",
-          "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-216248ad.json",
+          "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-58296230.json",
         ],
       ),
     ),
@@ -1291,7 +1291,7 @@ async function buildSourceArtifacts() {
         "The verifier disables Git replacement objects, checks each displayed source path against its normalized include_str target, reads the exact commit blobs, and recomputes the framed source digest. This binds source provenance only; it does not attest an executable build or independently replay arithmetic.",
         [
           "scripts/verify_binary_transfer_source.mjs",
-          "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-216248ad.json",
+          "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-58296230.json",
         ],
       ),
     ),
@@ -1316,25 +1316,49 @@ async function buildSourceArtifacts() {
       ),
     ),
     sourceArtifact(
-      "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-216248ad.json",
+      "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-58296230.json",
       "current deterministic binary transfer producer Git-tree receipt",
       freshness(
         "supported",
-        "the binary corpus source digest 95de16676f9a887f7cb9df3afdb86c335ad11912cf1c40cc113e36275a6deed7 and reviewed 21-path closure at producer commit 216248adc2f097ec045323a65a0e5afa5157e19b",
+        "the binary corpus source digest a4a171e550b1d8a38e2bf26ae8dcb5cfdb979b9198377bbacde6961f29e34821 and reviewed 21-path closure at producer commit 5829623030e4b1a71b870b4cff25f99e846e2a37",
         "The receipt binds the saved source digest to exact Git blobs and the verifier version. It does not prove that the packaged executable was built from that commit, supply independent arithmetic, signed standing, a solver, or computational advantage.",
         [
           "docs/curves/binary-subgroup-transfer-certificates.json",
+          "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-58296230.json",
+        ],
+      ),
+    ),
+    sourceArtifact(
+      "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-216248ad.json",
+      "historical immediate source-custody predecessor binary canonical replay receipt",
+      freshness(
+        "supported",
+        "the immutable 501,724-byte replay at producer 216248adc2f097ec045323a65a0e5afa5157e19b, with the same 178-map/149-named-record population as the current corpus",
+        "Removing only the top-level producer metadata makes this predecessor corpus semantically identical to the 58296230 successor. The receipt is retained as source-custody history; it is not current producer, independent-arithmetic, exact-order, solver, or advantage evidence.",
+        [
+          "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-216248ad.json",
+        ],
+      ),
+    ),
+    sourceArtifact(
+      "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-216248ad.json",
+      "historical immediate source-custody predecessor binary producer Git-tree receipt",
+      freshness(
+        "supported",
+        "the immutable binary source digest 95de16676f9a887f7cb9df3afdb86c335ad11912cf1c40cc113e36275a6deed7 and 21-path closure at producer 216248adc2f097ec045323a65a0e5afa5157e19b",
+        "The 58296230 successor changes source custody and producer metadata without changing the normalized transfer inventory. This receipt is not current producer, build-attestation, independent-arithmetic, solver, or advantage evidence.",
+        [
           "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-216248ad.json",
         ],
       ),
     ),
     sourceArtifact(
       "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-73314225.json",
-      "historical immediate source-custody predecessor binary canonical replay receipt",
+      "historical earlier source-custody predecessor binary canonical replay receipt",
       freshness(
         "supported",
         "the immutable 501,724-byte replay at producer 7331422505ee752384d5a396d8535425915119e8, with the same 178-map/149-named-record population as the current corpus",
-        "Removing only the top-level producer metadata makes this predecessor corpus semantically identical to the 216248ad successor. The receipt is retained as source-custody history; it is not current producer, independent-arithmetic, exact-order, solver, or advantage evidence.",
+        "Removing only the top-level producer metadata makes this predecessor corpus semantically identical to the 216248ad and 58296230 successors. The receipt is retained as source-custody history; it is not current producer, independent-arithmetic, exact-order, solver, or advantage evidence.",
         [
           "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-73314225.json",
         ],
@@ -1342,11 +1366,11 @@ async function buildSourceArtifacts() {
     ),
     sourceArtifact(
       "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-73314225.json",
-      "historical immediate source-custody predecessor binary producer Git-tree receipt",
+      "historical earlier source-custody predecessor binary producer Git-tree receipt",
       freshness(
         "supported",
         "the immutable binary source digest 4643f720673a90293fb6877e21d39160431eebde23e0b7169a23876eca7d9743 and 21-path closure at producer 7331422505ee752384d5a396d8535425915119e8",
-        "The 216248ad successor changes source custody and producer metadata without changing the normalized transfer inventory. This receipt is not current producer, build-attestation, independent-arithmetic, solver, or advantage evidence.",
+        "The 216248ad and 58296230 successors change source custody and producer metadata without changing the normalized transfer inventory. This receipt is not current producer, build-attestation, independent-arithmetic, solver, or advantage evidence.",
         [
           "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-73314225.json",
         ],
@@ -1358,7 +1382,7 @@ async function buildSourceArtifacts() {
       freshness(
         "supported",
         "the immutable 495,590-byte predecessor replay at producer 9500a033722e819c27e7fa55541225bb7070feb8, with its 176-map/147-named-record population",
-        "The 73314225 successor added two map records and two named-subgroup records, and the current 216248ad corpus preserves that larger population. This receipt is retained as inventory-expansion history rather than semantic-equality evidence. It is not current producer, independent-arithmetic, exact-order, solver, or advantage evidence.",
+        "The 73314225 successor added two map records and two named-subgroup records, and the current 58296230 corpus preserves that larger population. This receipt is retained as inventory-expansion history rather than semantic-equality evidence. It is not current producer, independent-arithmetic, exact-order, solver, or advantage evidence.",
         [
           "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-9500a033.json",
         ],
@@ -1370,7 +1394,7 @@ async function buildSourceArtifacts() {
       freshness(
         "supported",
         "the immutable binary source digest 50892e9496842d9c55e6b86ead4f4779a3bd6735c35376ccc0d93f0002dd0509 and 21-path closure at producer 9500a033722e819c27e7fa55541225bb7070feb8",
-        "The 73314225 successor changed both inventory and source custody, and 216248ad later refreshed custody without changing that expanded inventory. This receipt is not current producer, build-attestation, independent-arithmetic, solver, or advantage evidence.",
+        "The 73314225 successor changed both inventory and source custody, and 216248ad and 58296230 later refreshed custody without changing that expanded inventory. This receipt is not current producer, build-attestation, independent-arithmetic, solver, or advantage evidence.",
         [
           "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-9500a033.json",
         ],
@@ -1382,7 +1406,7 @@ async function buildSourceArtifacts() {
       freshness(
         "supported",
         "the immutable 495,590-byte older predecessor corpus replay at producer 1f731506ba168593c0d51ec1d42faa51ee836ab7, with the same 176-map/147-named-record population",
-        "The later 9500a033 successor changed producer and source custody only; the current 216248ad population is larger. This retained same-implementation receipt is not current producer, independent-arithmetic, exact-order, solver, or advantage evidence.",
+        "The later 9500a033 successor changed producer and source custody only; the current 58296230 population is larger. This retained same-implementation receipt is not current producer, independent-arithmetic, exact-order, solver, or advantage evidence.",
         [
           "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-1f731506.json",
         ],
@@ -1394,7 +1418,7 @@ async function buildSourceArtifacts() {
       freshness(
         "supported",
         "the immutable binary source digest 3d4ee6e7cad7361d674c433da1b2b6c901c770c00d2e85e52e5b7ac111ac708b and 21-path closure at producer 1f731506ba168593c0d51ec1d42faa51ee836ab7",
-        "The later 9500a033 successor changed producer and source custody only; the current 216248ad population is larger. This receipt is not current producer, build-attestation, independent-arithmetic, solver, or advantage evidence.",
+        "The later 9500a033 successor changed producer and source custody only; the current 58296230 population is larger. This receipt is not current producer, build-attestation, independent-arithmetic, solver, or advantage evidence.",
         [
           "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-1f731506.json",
         ],
@@ -1488,7 +1512,7 @@ async function buildSourceArtifacts() {
       ),
     ),
     sourceArtifact(
-      "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-216248ad.json",
+      "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-0eba829f.json",
       "current odd transfer catalog canonical same-implementation replay receipt",
       freshness(
         "supported",
@@ -1496,30 +1520,54 @@ async function buildSourceArtifacts() {
         "The receipt records local same-implementation canonical replay with an intentionally incomplete named-subgroup status. Hosted staged-package replay of this successor remains pending; the receipt is not an independent catalog-wide Jacobian arithmetic oracle, build attestation, relation solver, or advantage result.",
         [
           "docs/curves/odd-subgroup-transfer-certificates.json",
+          "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-0eba829f.json",
+        ],
+      ),
+    ),
+    sourceArtifact(
+      "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-0eba829f.json",
+      "current odd transfer producer Git-tree receipt",
+      freshness(
+        "supported",
+        "the odd corpus framed source digest 4465277e1e45e1c14cbdfc9cfbe73dab17cd0c8c5cd5a460b8c967e1bfdf6f17, reviewed 33-path closure, and one conditional Lean proof artifact at producer commit 0eba829f08dc2d1406f92de5e2d88cda33fc69c3",
+        "The receipt binds the saved source manifest and conditional proof-artifact bytes to the recorded Git tree. It does not attest a packaged executable, provide signed PCC standing, independently prove the concrete geometry or arithmetic, implement a relation solver, or establish computational advantage.",
+        [
+          "docs/curves/odd-subgroup-transfer-certificates.json",
+          "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-0eba829f.json",
+        ],
+      ),
+    ),
+    sourceArtifact(
+      "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-216248ad.json",
+      "historical immediate source-custody predecessor odd canonical replay receipt",
+      freshness(
+        "supported",
+        "the immutable 26,134,882-byte replay at producer 216248adc2f097ec045323a65a0e5afa5157e19b, with the same 33,766-map/1,125-named-record partition as the current corpus",
+        "Removing only the top-level producer metadata makes this predecessor corpus semantically identical to the bd05bbb3 successor. The receipt is retained as source-custody history; it is not current producer, independent-arithmetic, solver, or advantage evidence.",
+        [
           "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-216248ad.json",
         ],
       ),
     ),
     sourceArtifact(
       "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-216248ad.json",
-      "current odd transfer producer Git-tree receipt",
+      "historical immediate source-custody predecessor odd producer Git-tree receipt",
       freshness(
         "supported",
-        "the odd corpus framed source digest 78e5dde7af39d195508a399d032e383df6cfc45b5e5349b29850f460b59dc17a, reviewed 33-path closure, and one conditional Lean proof artifact at producer commit 216248adc2f097ec045323a65a0e5afa5157e19b",
-        "The receipt binds the saved source manifest and conditional proof-artifact bytes to the recorded Git tree. It does not attest a packaged executable, provide signed PCC standing, independently prove the concrete geometry or arithmetic, implement a relation solver, or establish computational advantage.",
+        "the immutable odd source digest 78e5dde7af39d195508a399d032e383df6cfc45b5e5349b29850f460b59dc17a, reviewed 33-path closure, and one conditional Lean proof artifact at producer commit 216248adc2f097ec045323a65a0e5afa5157e19b",
+        "The bd05bbb3 successor changes source custody and producer metadata without changing the normalized transfer inventory. This receipt is not current producer, build-attestation, independent-arithmetic, solver, or advantage evidence.",
         [
-          "docs/curves/odd-subgroup-transfer-certificates.json",
           "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-216248ad.json",
         ],
       ),
     ),
     sourceArtifact(
       "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-73314225.json",
-      "historical immediate source-custody predecessor odd canonical replay receipt",
+      "historical earlier source-custody predecessor odd canonical replay receipt",
       freshness(
         "supported",
         "the immutable 26,134,882-byte replay at producer 7331422505ee752384d5a396d8535425915119e8, with the same 33,766-map/1,125-named-record partition as the current corpus",
-        "Removing only the top-level producer metadata makes this predecessor corpus semantically identical to the 216248ad successor. The receipt is retained as source-custody history; it is not current producer, independent-arithmetic, solver, or advantage evidence.",
+        "Removing only the top-level producer metadata makes this predecessor corpus semantically identical to the 216248ad and bd05bbb3 successors. The receipt is retained as source-custody history; it is not current producer, independent-arithmetic, solver, or advantage evidence.",
         [
           "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-73314225.json",
         ],
@@ -1527,11 +1575,11 @@ async function buildSourceArtifacts() {
     ),
     sourceArtifact(
       "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-73314225.json",
-      "historical immediate source-custody predecessor odd producer Git-tree receipt",
+      "historical earlier source-custody predecessor odd producer Git-tree receipt",
       freshness(
         "supported",
         "the immutable odd source digest 7c101bb25950af7281f4345e5a3f0a8ab5a5e72213dfc1115f475e761096bd87, 33-path closure, and one conditional proof artifact at producer 7331422505ee752384d5a396d8535425915119e8",
-        "The 216248ad successor changes source custody and producer metadata without changing the normalized transfer inventory. This receipt is not current producer, build-attestation, independent-arithmetic, solver, or advantage evidence.",
+        "The 216248ad and bd05bbb3 successors change source custody and producer metadata without changing the normalized transfer inventory. This receipt is not current producer, build-attestation, independent-arithmetic, solver, or advantage evidence.",
         [
           "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-73314225.json",
         ],
@@ -1543,7 +1591,7 @@ async function buildSourceArtifacts() {
       freshness(
         "supported",
         "the immutable 25,956,782-byte predecessor replay at producer 9500a033722e819c27e7fa55541225bb7070feb8, with its 33,697-map/1,084-named-record partition",
-        "The 73314225 successor expanded the map and named-record populations, and the current 216248ad corpus preserves that larger population. This receipt is retained as inventory-expansion history rather than semantic-equality evidence. It is not current producer, independent-arithmetic, solver, or advantage evidence.",
+        "The 73314225 successor expanded the map and named-record populations, and the current bd05bbb3 corpus preserves that larger population. This receipt is retained as inventory-expansion history rather than semantic-equality evidence. It is not current producer, independent-arithmetic, solver, or advantage evidence.",
         [
           "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-9500a033.json",
         ],
@@ -1555,7 +1603,7 @@ async function buildSourceArtifacts() {
       freshness(
         "supported",
         "the immutable odd source digest e413040eee307d08744fbefb3ef7a705a12899aa59943abcbafb07bfddd7f4cc, 32-path closure, and proof artifact at producer 9500a033722e819c27e7fa55541225bb7070feb8",
-        "The 73314225 successor changed both inventory and source custody, and 216248ad later refreshed custody without changing that expanded inventory. This receipt is not current producer, build-attestation, independent-arithmetic, solver, or advantage evidence.",
+        "The 73314225 successor changed both inventory and source custody; 216248ad and bd05bbb3 later refreshed custody without changing that expanded inventory. This receipt is not current producer, build-attestation, independent-arithmetic, solver, or advantage evidence.",
         [
           "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-9500a033.json",
         ],
@@ -1567,7 +1615,7 @@ async function buildSourceArtifacts() {
       freshness(
         "supported",
         "the immutable 25,956,782-byte older predecessor replay at producer fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb, with the same 33,697-map/1,084-named-record partition",
-        "The later 9500a033 successor changed producer and source custody only; the current 216248ad population is larger. This retained same-implementation receipt is not current producer, independent-arithmetic, solver, or advantage evidence.",
+        "The later 9500a033 successor changed producer and source custody only; the current bd05bbb3 population is larger. This retained same-implementation receipt is not current producer, independent-arithmetic, solver, or advantage evidence.",
         [
           "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-fcd3eb16.json",
         ],
@@ -1579,7 +1627,7 @@ async function buildSourceArtifacts() {
       freshness(
         "supported",
         "the immutable odd source digest 427d025fa7767d41ea2869874cdb5c28288a868c2df9145002625fc17e866a78, 32-path closure, and proof artifact at producer fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb",
-        "The later 9500a033 successor changed producer and source custody only; the current 216248ad population is larger. This receipt is not current producer, build-attestation, independent-arithmetic, solver, or advantage evidence.",
+        "The later 9500a033 successor changed producer and source custody only; the current bd05bbb3 population is larger. This receipt is not current producer, build-attestation, independent-arithmetic, solver, or advantage evidence.",
         [
           "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-fcd3eb16.json",
         ],

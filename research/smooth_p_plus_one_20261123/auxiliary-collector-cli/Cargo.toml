@@ -1,0 +1,19 @@
+[package]
+name = "auxiliary-rr5-cli"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+auxiliary-rr5-collector = { path = "../auxiliary-collector" }
+auxiliary-rr5-adapter = { path = "../auxiliary-rr5" }
+auxiliary-two-isogeny = { path = "../auxiliary-isogeny" }
+prime31-algebraic-ic = { path = "../../prime31_four_summand_20261122/native/original-native" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release.package.rr5-original-f4-closure]
+opt-level = 0
+codegen-units = 256

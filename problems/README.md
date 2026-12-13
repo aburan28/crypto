@@ -11,6 +11,7 @@ Keep resolved and superseded records in the index.
 
 | Problem | Status | What it blocks | What would unblock it |
 | --- | --- | --- | --- |
+| [H115 r=5 random-line control cardinality](h115-r5-random-line-control-cardinality.md) | open; frozen run censored | complete H115 candidate/control panel, decoder, mutations and any scientific conclusion | separately frozen feasible control law with per-row preflight; complete independent verification and replay |
 | [P-192 carrier-to-walk evidence gap](p192-carrier-claim-evidence.md) | open | cheap canonicalization, quotient-walk and CM interpretation | independent evidence for the missing implications and applicable complete cost boundary; local prototype remains unqualified |
 | [Historical IC leaderboard tolerances](ic-leaderboard-historical-tolerances.md) | open | full unmodified leaderboard regeneration observed during PR5070 | reconciled exact historical headlines under the current tolerance contract, independent evidence and unchanged generator |
 | [Vitse Prime31 full-library validation](vitse-prime31-full-library-validation.md) | blocked: duplicate production test module | completed unfiltered root-library validation for the compatibility study | root-finding test-module repair, source-bound full suite, exact-head CI/review |

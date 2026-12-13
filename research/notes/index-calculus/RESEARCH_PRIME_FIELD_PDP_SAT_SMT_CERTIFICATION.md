@@ -1,0 +1,228 @@
+# Prime-field point decomposition under SAT/SMT: the matched comparison and the certification chain
+
+**Date.** 2026-12-12.  **Status.** Accounting note over workspace measurements.
+Every number below is quoted from a frozen receipt in the `ecdlp-sat-smt`
+workspace (`~/work/ecdlp-sat-smt`, local git repo, no remote; artifacts are
+pinned by SHA-256 and will be pushed to the store when credentials allow).
+**Toolchain.** Python + Z3 5.5.0 + CaDiCaL 2.1.3 + drat-trim (workspace
+convention; labelled per AGENTS.md "Implementation language" — a native
+replacement is future work, and no Python timing here is quoted as a
+performance claim).  **Class.** Accounting — no operation count moves; the
+certification status of prime-field PDP changes.  **Conductor task.** T-617.
+**Visuals.** [`research/prime_pdp_sat_smt_certification_20261212/`](../../prime_pdp_sat_smt_certification_20261212/)
+(`cert_chain.svg`; the PDF needs a Chromium-bearing host — none on this one).
+
+**The question.**  The binary-field survey
+([`RESEARCH_PDP_SAT_SMT_NAGAO_SURVEY.md`](RESEARCH_PDP_SAT_SMT_NAGAO_SURVEY.md))
+classed SAT as exhausted as an exponent lead for the point decomposition
+problem (PDP) and enumerated why; the enumeration PDP over prime fields
+already runs ~700x faster than root-finding
+([`RESEARCH_PDP_SPEEDUP_AND_ISOGENY.md`](RESEARCH_PDP_SPEEDUP_AND_ISOGENY.md),
+PR #1560).  What, then, does the SAT/SMT angle add for prime fields — and is
+anything there *certifiable* that enumeration is not?  Two measurements
+answer it: a matched comparison (F1b) and a certification chain (F1c).
+
+---
+
+## 1. The matched comparison (F1b, 2026-12-11)
+
+**Design.**  Same curve, same factor base, same 14 targets, same m=3, across
+three rungs.  Arms: **enum** = pairs-and-solve (subtract + factor-base lookup,
+counted in group additions, full exhaustion); **smt** = the Z3 QF_BV encoding
+of the F1 lead (membership disjunctions over the distinct factor-base
+x-values, on-curve y constraints, strict x-ordering, Jacobian addition chain,
+cross-multiplied equality with Q, no inversions).  Ground truth: an
+independent full 3-sum census under the identical non-degeneracy rules.
+Receipt: `experiments/f_exp/out_f1b_matched.json`; audit gate
+`tools/audit_verify.py::audit_f1b` re-derives everything with its own group
+law: **192 PASS / 0 FAIL / 11 SKIP**.
+
+| rung | targets | enum (group ops / wall) | smt (verdict / wall) |
+|---|---|---|---|
+| p=1021, B=50 (\|FB\|=42, density ≈0.97) | 5 | 1680 ops, 0.002–0.025 s | 4 sat (49.57–171.39 s), 1 timeout (240.22 s) |
+| p=1021, B=20 (\|FB\|=14, density ≈0.24) | 5 | 168 ops, <0.001 s | 2 sat (57.9, 98.01 s), 2 unsat (50.3, 61.48 s), 1 timeout (120.7 s) |
+| p=4093, B=60 (\|FB\|=66, density ≈1.0) | 4 | 4224 ops, 0.005–0.018 s | 0/4 decided within 300 s |
+
+Census/oracle agreement 14/14; every SMT witness re-checked by exact group
+law.  **Enumeration dominates wall by ~10^3–10^5x wherever both arms
+resolve**, at 168–4224 group operations per target.  At B=20 (7 distinct x)
+the SMT arm still takes 58–98 s: the Jacobian chain and field width dominate,
+not factor-base size — the workspace's A1/A6 finding, reproduced for PDP.
+
+**Timing is not a stable statistic.**  The published F1 query (p=1021,
+B=50, Q=(484,351)) spans 37.37 s (published, 2026-12-06) → 89.03 s (fresh
+process, Z3 5.5.0, witness verified) → >240 s (in-process, third query) →
+>300 s (Z3 4.12.6).  The side-probe query ran 228.73 s then 47.88 s on the
+same build.  Verdicts were stable wherever resolved; **do not quote a single
+solve time as the cost of the encoding.**
+
+**Where SMT adds value (both demonstrated, neither is speed):**
+
+- **UNSAT verdicts** for non-decomposable targets, correct 2/2 at B=20 —
+  but no proof object (section 2).
+- **Native side constraints**: forbidding a witness's x-values, both arms
+  agreed natively (SMT 47.88 s verified witness; enum 139 pairs; corrected
+  rerun after the audit caught a distinct-x gap in the enum mirror — the
+  first run is preserved frozen with a `superseded_by` note).
+
+---
+
+## 2. The certification chain (F1c, 2026-12-12)
+
+**Why.**  Z3 gives correct UNSAT verdicts but no proof object on three routes
+(default pipeline, `Tactic('qfbv')` at 6.97 s — 9x faster than the default
+pipeline — and the qfbv-tactic solver), while tiny QF_BV instances and the
+J3 ECDLP UNSAT *do* prove in the same environment (181–10933-char proofs).
+The gap is PDP-specific.  The viable route is the J3 pipeline: own CNF
+emitter → CaDiCaL `--checkproof` → drat-trim.
+
+**Emitter.**  `experiments/f_exp/exp_f1c_cnf.py`: a gate-level mirror of the
+F1 Z3 encoding on `toy/bv_cnf.py`'s Blaster/Field — channelled membership
+selectors, on-curve constraints, strict ordering via negated ge probes, the
+F1 Jacobian chain verbatim (Field ops ≡ URem semantics), `Hb ≠ 0` as the
+single clause over Hb's bits, projective equalities asserted.  Bring-up
+caught a real bug: `eq_lists` is *derived* (returns a conjunction literal;
+the caller must assert it) — the first CNF dropped all five assertions and
+CaDiCaL answered SAT for the UNSAT cell; after the fix, verdicts matched the
+Z3 arm and the census on every cell.
+
+| cell | verdict | certificate | wall |
+|---|---|---|---|
+| p=61, B=12, UNSAT | Z3 unsat 1.95 s | cadical UNSAT 2.32 s → **16,686,847-byte DRAT** → drat-trim **`s VERIFIED`** (57,172/103,058 clauses; 95,153/256,648 lemmas); re-verified from pins in 4.06 s | ~10 s total |
+| p=61, B=12, SAT | Z3 sat 1.56 s | cadical SAT 14.75 s; witness [(0,29),(1,14),(2,17)] on-curve, in-FB, ordered, sum==Q | ~15 s |
+| p=1021, B=20, UNSAT (484,351) | Z3 unsat 61.48 s, no proof | uncapped cadical UNSAT 1264.53 s process / 1488.52 s real → **777,728,304-byte DRAT** (7,286,998 added / 7,290,500 deleted clauses) → drat-trim **`s VERIFIED`** in 1160.367 s (307,136/482,944 clauses; 1,225,218/7,286,999 lemmas; 152,450,173 resolution steps) | **~46 min total** |
+| p=1021, B=20, SAT (335,691) | Z3 sat 57.9 s | cadical SAT **763.82 s**; witness [(3,473),(4,902),(17,951)] verified; an independent uncapped run reproduced the same witness byte-for-byte | ~13 min |
+| p=1021, B=50 (both cells) | Z3 sat 49.57 s / unstable | 900 s cap: no verdict | — |
+
+SHA-256 pins (ephemeral /tmp artifacts): toy CNF `30f19e55…`, toy DRAT
+`5e4f34d0…`, p=1021 CNF `752bb23e…`, p=1021 DRAT `d9ba6a22…`
+(`out_f1c_toy_supplement.json`, `out_f1c_p1021_supplement.json`).  Audit gate
+`tools/audit_verify.py::audit_f1c` (independent witness re-verification, CNF
+re-emission byte-identity, drat re-verify + pins): **201 PASS / 0 FAIL**.
+
+**The A6 wall, in the certification direction.**  The bit-blasted CNF (483k
+clauses at w=10) sits ~8–13x above word-level Z3 wherever both decide
+(763.82 s vs 57.9 s on the SAT cell; ~35 min uncapped vs 61.5 s on the UNSAT
+verdict), and the wall deepens with factor-base size (both B=50 cells time
+out at the 900 s cap while Z3 decides in ~50–170 s).  Membership encoding is
+not the bottleneck (B=20 with 7 disjunctions costs as much as B=50 with 21):
+the arithmetic chain is.
+
+---
+
+## 3. What moved, what did not, and the new boundary
+
+**Moved.**  The certification status of prime-field PDP: **the first
+externally checked certificates of prime-field PDP non-decomposability** —
+toy scale in seconds, p=1021 B=20 in ~46 min wall (25 min solve + 19 min
+verification).  NR-19 ("Z3 produces no proof object for PDP UNSAT") is
+partially closed: the route is demonstrated and pinned; cells above the wall
+remain open.
+
+**Did not move.**  The charged-cost ordering: enumeration is the oracle at
+every size and density measured (F1b), and the SMT arm's value is
+certification and constraints, not speed.  No operation count changed.
+
+**New boundary (open), refined 2026-12-12 evening.**  The original
+formulation — "certification above the wall at p=1021 B=50" — turned out to
+ask for a cell that does not exist.  The 3-sum census over the R1 fixture by
+factor-base width B:
+
+| B | \|FB\| | census sums | non-decomposable of 993 group points |
+|---|---|---|---|
+| 20 | 14 | 248 | 745 |
+| 30 | 26 | 899 | 94 |
+| 35 | 28 | 963 | 30 |
+| 40 | 30 | 977 | 16 |
+| **45** | 36 | **993** | **0** |
+| 50 | 42 | 993 | 0 |
+
+**At B ≥ 45 the census covers the entire group** — UNSAT PDP cells are
+vacuous at dense factor bases (the IC-design reading: relation yield is
+~100% once 3-sum coverage passes the group order, so the certification
+question lives only at sparse bases).  The meaningful boundary is the largest
+base where UNSAT cells exist — **B=40** here (16 of 993 remain).  The
+boundary cell (Q=(779,452), census-non-decomposable): **Z3 word-level decides
+UNSAT in 243.65 s without a proof object; the CNF (137,573 vars / 483,184
+clauses) times out in cadical at the 900 s cap.  The boundary HOLDS.**  A
+solver-portfolio probe (kissat + CryptoMiniSat defaults, 900 s caps, all
+eight runs concurrent) decided 0/4 p=1021 cells — including both B=20 cells
+cadical decides — so the wall is encoding-side at B=40/50 and
+solver-dependent at B=20; certification above the wall needs an encoding or
+engine change, not a solver swap.
+
+**The encoding lever moves the wall once (tranche 3, carry-save).**  A1's
+carry-save partial-product core (`fieldstrat.StratField(mulp="cs",
+red="div")`, gated on 60+ solves) cuts the PDP CNF by **39.8%** (290,664
+clauses at B=20; 290,904 at B=40), and at B=20 the UNSAT cell is now
+**certified within the 900 s cap**: cadical UNSAT 733.23 s → DRAT 512.51 s →
+drat-trim **`s VERIFIED`** in 103.3 s — ~22.5 min total, versus the
+schoolbook encoding's cap timeout and ~46 min uncapped chain (semantic gate:
+the verdict matches census, Z3 and the schoolbook cadical run).  At B=40 the
+carry-save encoding **still times out at the cap** — the boundary HOLDS.
+The wall now sits concretely between B=20 and B=40 at p=1021 for the CNF
+route.  Remaining levers: Montgomery/fold reduction for the 2^10−3 form (the
+A2 machinery; a larger encoding change), the Lead 2B native CDCL(F_p) route
+(whose s=5..12 screen ran with DRAT(T) checking but whose UNSAT rows cost
+~2^{2s} decisions and whose e<0.5 gate was not met, e≈1.33
+[PCC-20261120-114937], producer-recorded), or accept the B=20/B=40
+characterization.  Falsifier: decide AND prove UNSAT within a 900 s cap at
+p=1021 B=40, or the native route extended to membership-disjunction PDP.
+
+**SAT-side nuance.**  For SAT cells the witness plus the coordinate-only gate
+is already a checkable certificate — the DRAT gap is specifically about
+UNSAT.  At B=50 every target is decomposable (witness certificates via Z3 in
+~50–170 s); the open certification question is UNSAT at sparse bases beyond
+B=20.  Receipts: `out_f1c_boundary.json`, `out_f1c_portfolio.json`
+(workspace `experiments/f_exp/`).
+
+**Relation to the cold lane.**  The enumeration mechanisms this workspace's
+F1b prices as the oracle are the ones the repo's cold lane measures in
+group-addition units (#7899 crossover map, #7910 scaling, #7923 rev1 —
+merged, with the winner reported unresolved across accounting units:
+adds/group-law calls say both-lazy, point comparisons say full by 7.8Mx–142Mx;
+resolved 2026-12-13 by PR #8038 — the inversion was ~99.999998% artifact of
+two defects, D1 (the both-lazy arm's linear-scan membership) and D2 (the
+rival arms' unpriced BTreeSet lookups); with membership charged identically
+for every arm the residual is ~2x and the winner stays reported unresolved
+because the units still disagree.  This lane's rev2 receipt — the D1-only
+fix, PR #8034, closed as superseded — measured the same mechanisms on the
+same seeds and is kept as history).  The two lanes agree on the structure: the
+charged oracle is enumeration; the solver family's edge is certification and
+constraint handling, not asymptotics.
+
+---
+
+## 4. Sources checked (KB)
+
+`kb_status` rev `d47bbc4827ae4884b5df841f6110b2f2` (last refresh 2026-11-20;
+stale relative to this note — stated).  Queries run at session start:
+"prime decomposition point problem ECDLP SAT SMT solver", "SATIC point
+decomposition binary field SAT solver Groebner replacement".  Accepted hits:
+`source:a6d2354c…` (RESEARCH_PDP_SAT_SMT_NAGAO_SURVEY, crypto — the binary
+verdict this note's prime arm complements); `source:bd4cd2e7…`
+(RQ-ECDLP-f0a7b0, crypto-autoresearcher vault — the research question this
+note partially answers); `source:2c9dc2ce…` (KN-LIT-92b022, the WDSat binary
+PDP line); `source:aa29d3ff…` (EXP-GLVSAT-71d2e8 spec — GLV-aware SAT for
+prime-field PDP, draft, execution unauthorized);
+`paper:39305258…` (the survey REPORT.pdf).  Repository prior art: the
+enumeration PDP result (PR #1560), the cold lane (above), Lead 2B (above).
+Gap: no peer-reviewed paper evaluates any SMT solver on prime-field PDP
+(the binary survey's finding holds on the prime side too).
+
+## 5. Reproduction
+
+```
+# workspace (local, ~/work/ecdlp-sat-smt, branch f1b-pdp-matched-comparison)
+cd experiments/f_exp
+../.venv/bin/python exp_f1b_matched.py     # matched comparison (F1b)
+../.venv/bin/python exp_f1c_toy.py         # toy certification cell (F1c)
+../.venv/bin/python exp_f1c_cnf.py         # p=1021 ladder (F1c)
+../.venv/bin/python exp_f1c_toy_supplement.py
+../.venv/bin/python exp_f1c_p1021_supplement.py
+cd ../.. && .venv/bin/python tools/audit_verify.py   # 201 PASS / 0 FAIL
+```
+
+The p=1021 certificate additionally requires the uncapped proof run
+(`cadical --binary=false --checkproof=1` on the emitted CNF; ~25 min) and
+drat-trim (~19 min on the 777 MB proof).

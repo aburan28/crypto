@@ -1,0 +1,11 @@
+# cccmd_exec: H1 — the ccCmd top-level (guarded count), bound to cc_spec
+# CCSpec: for Gx instances, outOf(ar 2) = encodeNat(Zc m x (pre x));
+#         for non-Gx, zeroOut (the empty output). Good check: p prime,
+#         Delta != 0, R on curve, tau.length <= nlen.
+p=257 a=3 b=7 m=2 R=(76,68) tau=[]: good=true (good) count=Some(2) engine_zc=Some(2) out==encodeNat(zc)=true -> OK
+p=1009 a=0 b=5 m=2 R=(863,635) tau=[]: good=true (good) count=Some(2) engine_zc=Some(2) out==encodeNat(zc)=true -> OK
+p=257 a=0 b=0 m=2 R=(0,0) [Delta=0]: good=false (Delta = 0) count=None out empty=true -> OK
+p=257 a=3 b=7 m=2 R=(1,1) [R off curve]: good=false (R off curve) count=None out empty=true -> OK
+p=257 a=3 b=7 m=2 R=(76,68) tau.len=13 > nlen=12: good=false (tau.length > nlen) out empty=true -> OK
+
+ALL OK

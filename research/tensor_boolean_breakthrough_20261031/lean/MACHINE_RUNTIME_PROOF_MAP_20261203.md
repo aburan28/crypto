@@ -542,3 +542,79 @@ The arity-unrolled final comparisons now have checked fixed replacements. Next r
 ### Errors
 
 The first guard-comparison generator left two explicit old body annotations and cost transport needed command-alias normalization; corrected and failed log retained. The combined source needed direct ECDLP.L76_Flags import; corrected, with failed log retained. No raised limits or trust changes. No jobs remain.
+
+
+## Runtime L76 checker/oracle inheritance map
+
+The repository-required `lean-instance-gate` skill is unavailable in this
+runtime. This table records the equivalent manual check before tracked Lean
+source is added. The new declarations instantiate the pinned machine and
+oracle interfaces; they do not introduce a second machine model, curve law,
+decomposition predicate, or asymptotic definition. [pcc:unverified]
+
+| New layer | Existing structure instantiated | Existing law reused | New obligation |
+| --- | --- | --- | --- |
+| runtime powers and root | `PLib.Cmd`, `PLib.St`, `L76.Env`, `L76.Cells` | `Cmd.loop_inv`, `Cmd.loop_cost_le`, `L76.powStep_run`, `L76.rootBody_step`, `L76.rootC_run` | read arity from scalar 330; prove identical root value/frame and a polynomial cost |
+| runtime compute | `L76.computeC` state/array interface | `L76.compute_run`, all existing modular-arithmetic environment laws | replace only `rootC m` by the fixed root command and transport the original outputs |
+| runtime checker | `L76.Conf`, parser arrays and acceptance flags | `L76.addN_run`, `L76.checkC_run` and the existing flag conjunction | replace width, repeated addition, and length-test syntax while preserving the acceptance predicate |
+| framed oracle | `L80.FrameIn`, `L92.FrameIn'`, `L92.ESpec` | `L80.pre_frame`, `L92.pre_frame'`, `L92.oraC1_keep` | prove write-range separation and substitute the runtime checker in both frame theorems |
+| rate merge | `L92.EngVal'`, `L104.EngCostF`, `ECDLP.SubexponentialRateStmt` | `L104.engRateF`, `L92.subexponentialRate_gate_strong_enc`, `L104` edge-engine laws | use the runtime oracle cost in the existing merge, with no new engine premise |
+
+The endpoint quantifiers remain exactly
+`forall m, ECDLP.SubexponentialRateStmt m`, whose definition expands to one
+finite `TM2ComputableInTime` witness for each fixed `m`. The wrapper
+`runtimeCheckAt m` contains a single numeral write that initializes scalar
+330; the large checker syntax is fixed and consumes that value at runtime.
+Nothing here establishes `exists M, forall m, ...`, constructs a growing-arity
+uniform machine, or by itself supplies the relation collection and recovery
+needed for a complete ECDLP algorithm. [pcc:unverified]
+
+### Integrated declarations and explicit bounds
+
+The runtime replacement is integrated in eleven modules rooted at
+`MachineRuntimeL76Final`; `MachineRuntimeL76Evidence` is the diagnostic axiom
+driver. A focused Lake build completed 9,712 jobs. The evidence driver exited
+0, and each of its 26 printed endpoints depends only on `propext`,
+`Classical.choice`, and `Quot.sound`. This is producer-local evidence pending
+independent PCC standing. [pcc:unverified]
+
+| Layer | Principal declarations | Bound / exact interface |
+| --- | --- | --- |
+| root power | `runtimePowSeq_run`, `runtimePowSeq_sizeOf`, `runtimePowSeqCost_le_polynomial` | exact syntax `sizeOf(powStep)+3348`; exact cost `(m-1)(300n^2+320n+41)+5`, at most `1000(n+1)^3` when `m <= n` |
+| integer root | `runtimeRootC_run`, `env_runtimeRootC`, `runtimeRootTotalCost_le_polynomial` | exact result `C+1 = sInf {B | p <= B^m}`; cost at most `2000(n+1)^4` when `m <= n` |
+| compute | `runtimeCompute_run`, `runtimeComputeC_sizeOf` | original `computeC m` outputs, flags, arrays and frame with only the root command replaced |
+| checker | `runtimeCheckC_run`, `runtimeCheckCost_le_polynomial` | original `checkC m` acceptance predicate and frame; cost at most `2000000(n+1)^7` when `m <= n` |
+| arity wrapper | `runtimeCheckAt_sizeOf`, `runtimeCheckAt_run_eq` | `setK 330 m; runtimeCheckC`; exact size `sizeOf runtimeCheckC + sizeOf 330 + sizeOf m + 2`, exact execution overhead 2 |
+| oracle/frame | `runtimeCheckAt_rng`, `runtime_pre_frame'`, `runtime_oracle_spec`, `runtime_oracleF_spec` | existing `FrameIn'`, `ESpec`, `EngVal'`, and `EngCostF` contracts with runtime checker; asymptotic wrapper allowance increases only from the old fixed `+10` to fixed `+20` |
+| capstone | `runtime_subexp_ge2`, `runtime_subexponentialRate_one`, `runtime_subexponentialRate_all` | unconditional `forall m, ECDLP.SubexponentialRateStmt m` through the existing edge engine |
+
+Exact module hashes, dependency pins, build command, scope exclusions, and raw
+axiom output are in
+[`evidence/runtime-l76-oracle-20261210.json`](evidence/runtime-l76-oracle-20261210.json)
+and
+[`evidence/runtime-l76-oracle-20261210.axioms.txt`](evidence/runtime-l76-oracle-20261210.axioms.txt).
+
+The definitive repository proof gate ran after every new module and receipt
+was staged, so its tracked-source inventory explicitly included the full
+runtime-L76 chain. It completed successfully with `3064 thm`, `0 trusted`:
+
+```text
+ELAN_HOME=/home/agent/.elan PATH=/home/agent/.elan/bin:$PATH \
+  tools/lean/proof-gate.sh --out /tmp/runtime-l76-proof-gate-2 \
+  research/tensor_boolean_breakthrough_20261031/lean
+PASS                   3064 thm   0 trusted  research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The joint axiom import encountered the directory's existing duplicate `main`
+namespace and the gate used its standard split-audit fallback. The live audit
+command included all twelve `MachineRuntimeL76*` modules. This is a successful
+exit receipt for the unmodified repository gate, unlike the earlier
+transport-interrupted attempt. It remains producer-local evidence pending
+independent PCC standing. [pcc:unverified]
+
+After removing one trailing blank line and merging `origin/main`, the same
+unmodified gate was rerun at head
+`45a81bd027aaaa0586bac1bf111d4913d76e4632` over base
+`7c073e2d8bb46039fdede7da9c00d435a377d58d`; it again returned `PASS 3064
+thm 0 trusted`. The module hashes in the JSON receipt are the bytes from this
+final successful run. [pcc:unverified]

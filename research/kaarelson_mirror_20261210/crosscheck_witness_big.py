@@ -86,7 +86,7 @@ for _ in range(40):
 # ---- (2) WITNESS on valid decompositions + dx=0 cases ----
 # prime-sharing: one prime34 per L, shared across m (the L=16384 prime gen
 # dominates; sharing halves it). Mirror sizes L=4096, 16384 added.
-for L in (32, 64, 4096):  # L=16384 prime gen ~30min, staged next
+for L in (32, 64, 4096, 16384):
     p = prime34(L)
     print(f"  L={L}: prime generated", flush=True)
     for m in (2, 3):

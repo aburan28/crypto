@@ -102,3 +102,58 @@ scale must not be mistaken for evidence about the slope.
   with the errata's caveat that this is not a hardness statement.
 - **L7** — instrument validated; the slope measurement itself is not done and
   requires the tower presentation.
+
+---
+
+# Revision 2.2 (2026-12-10): a real but negligible signal, and an instrument test
+
+## 5. The marginal conditional pair at 1000 permutations
+
+`conditional.py --only log_mod_7:char_sample_4 --perms 1000`, on all three
+instances. `[pcc:unverified]`
+
+| instance | conditional MI | null `p99` | verdict |
+|:--|--:|--:|:--|
+| `p = 100003` | 0.00111 | 0.00147 | inside the null |
+| `p = 131071` | 0.00135 | 0.00134 | exceeds by `1e-5` |
+| `p = 199999` | 0.00156 | 0.00154 | exceeds by `2e-5` |
+
+**Reading.** The pair exceeds a 1% threshold on two of three curves at 1000
+permutations, which is unlikely under the null if the instances are treated as
+independent. So this is probably a *real* conditional dependence between
+`k mod 7` and the 4-term character-sum label, not estimator noise. It is also
+negligible: `0.0011-0.0016` bits is `0.2%` of the `0.65`-bit ceiling, and a
+decoder built on it would gain a factor of about `2^0.0015 ≈ 1.001`.
+
+This corrects revision 2.1's wording for this pair: "no signal above
+resolution" was too strong. The accurate statement is "one pair shows a
+replicating signal of about `0.0015` bits on two of three curves, which is real
+and useless". L2 stays open only in the trivial sense that a `0.2%`-of-ceiling
+effect is not a decoder; no further permutations are needed.
+
+## 6. Does `kappa` detect the structure that makes Gaudry–Diem work?
+
+The errata argued that `kappa` is the wrong diagnostic because index calculus
+over `F_{q^n}` works for algebraic reasons. `screen/probe_subspace.sage` tests
+that directly: a *subspace* factor base over `F_{2^12}` (the base Gaudry–Diem
+uses) against a random base and an interval base of the same size.
+`[pcc:unverified]`
+
+| `d` | subspace `kappa` | random `kappa` | interval `kappa` |
+|--:|--:|--:|--:|
+| 3 | 0.867 | 0.936 | 0.905 |
+| 4 | 0.948 | 0.957 | 0.930 |
+| 5 | 0.878 | 0.945 | 0.887 |
+
+**Reading.** The subspace base is indistinguishable from random and from an
+interval: `kappa` does not detect the structure that makes the descended system
+solvable. This confirms ERRATA E1/E2 by measurement rather than by argument —
+the doubling quotient is blind to the property that matters, so it must not be
+used as a diagnostic for index-calculus applicability. It measures additive
+structure, which is neither necessary nor sufficient.
+
+**Consequence for this directory.** `kappa` and the information screen are
+measurements of *additive* and *coordinate* structure respectively. Neither
+bears on the open question (`c < (m-1)/2` for a tower presentation). The only
+instrument in this directory that touches that question is the Gröbner probe,
+and section 3 records why its toy sizes cannot answer it.

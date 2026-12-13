@@ -10,12 +10,12 @@
 
 #[path = "curve_cover_check/checker.rs"]
 mod checker;
-#[path = "curve_cover_check/transfer.rs"]
-mod transfer;
 #[path = "curve_cover_check/links.rs"]
 mod links;
 #[path = "curve_cover_check/models.rs"]
 mod models;
+#[path = "curve_cover_check/transfer.rs"]
+mod transfer;
 
 use clap::{Parser, Subcommand};
 use crypto_lib::binary_ecc::{
@@ -4708,20 +4708,20 @@ mod tests {
         .expect("current transfer catalog");
         assert!(complete, "{catalog}");
         assert_eq!(catalog["schema_version"], TRANSFER_CATALOG_SCHEMA);
-        assert_eq!(catalog["summary"]["binary_maps"], 176);
-        assert_eq!(catalog["summary"]["maps_with_named_subgroups"], 144);
+        assert_eq!(catalog["summary"]["binary_maps"], 178);
+        assert_eq!(catalog["summary"]["maps_with_named_subgroups"], 146);
         assert_eq!(catalog["summary"]["maps_without_named_subgroups"], 32);
-        assert_eq!(catalog["summary"]["named_subgroup_records"], 147);
-        assert_eq!(catalog["summary"]["supported_named_subgroup_records"], 147);
+        assert_eq!(catalog["summary"]["named_subgroup_records"], 149);
+        assert_eq!(catalog["summary"]["supported_named_subgroup_records"], 149);
         assert_eq!(catalog["summary"]["failed_named_subgroup_records"], 0);
         let records = catalog["records"].as_array().expect("map records");
-        assert_eq!(records.len(), 176);
+        assert_eq!(records.len(), 178);
         assert_eq!(
             records
                 .iter()
                 .filter(|record| record["status"] == "supported_on_all_named_generated_subgroups")
                 .count(),
-            144
+            146
         );
         assert_eq!(
             records
@@ -4746,7 +4746,7 @@ mod tests {
                         == "proved"
                 )
                 .count(),
-            99
+            101
         );
         assert_eq!(
             subgroup_rows

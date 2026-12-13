@@ -1,0 +1,58 @@
+{
+  "schema": "h115.github-custody-result-validation/v1",
+  "protocol_id": "H115-FROBENIUS-KUMMER-RESOLVENT",
+  "workflow_run_id": 48710364216,
+  "overall_status": "CENSORED",
+  "requirements": [
+    {
+      "requirement": "Issue exactly one first-attempt main-only workflow dispatch",
+      "status": "VERIFIED",
+      "evidence": ["receipts/admission.json", "RESULT.json#/execution"]
+    },
+    {
+      "requirement": "Build the exact frozen source and independent verifier closure",
+      "status": "VERIFIED",
+      "evidence": ["receipts/build-info.json", "ARTIFACTS.json#/artifacts/1"]
+    },
+    {
+      "requirement": "Execute the frozen producer exactly once without credentials or retry",
+      "status": "VERIFIED",
+      "evidence": ["receipts/run.json", "receipts/producer.exit", "RESULT.json#/execution"]
+    },
+    {
+      "requirement": "Retain and inspect every available workflow artifact and internal manifest",
+      "status": "VERIFIED",
+      "evidence": ["ARTIFACTS.json", "receipts/SHA256SUMS"]
+    },
+    {
+      "requirement": "Complete all 15 candidate rows and all frozen control families",
+      "status": "FAILED_CLOSED",
+      "evidence": ["RESULT.json#/planned_panel", "receipts/producer.stderr"]
+    },
+    {
+      "requirement": "Run the frozen independent verifier and eight mutation replays on a terminal packet",
+      "status": "NOT_OBSERVED",
+      "evidence": ["RESULT.json#/execution/frozen_verify_job_status", "RESULT.json#/planned_panel/mutation_classes"]
+    },
+    {
+      "requirement": "Bound the retained prefix without interpreting it as a complete result",
+      "status": "VERIFIED",
+      "evidence": ["prefix-audit.json", "prefix_audit/src/main.rs", "frozen-verifier-diagnostic.json", "RESULT.json#/claim_boundary"]
+    },
+    {
+      "requirement": "Do not rerun or fit a replacement after the frozen dispatch",
+      "status": "VERIFIED",
+      "evidence": ["RESULT.json#/policy", "receipts/admission.json"]
+    }
+  ],
+  "admitted_claims": [
+    "The sole exact-source producer execution emitted a 27-record, 13,161-byte partial prefix and exited 1.",
+    "A native independent audit recomputed the five observed predicate-score summaries: candidate 2/4 with 67 tied IDs and four random-line controls 2/4 with 73 tied IDs each.",
+    "For the frozen subgroup order r=5, at most r-1=4 nonzero normalized line IDs exist, while the protocol requested eight distinct random-line controls; all four IDs were already observed before replicate 4 failed."
+  ],
+  "excluded_claims": [
+    "Any full-panel candidate-versus-control win or loss.",
+    "Any inference from the absent label, rational-line, coordinate-isomorphism, decoder, mutation, or terminal-summary phases.",
+    "Any timing, speed, asymptotic, subexponential, scalar-recovery, or ECDLP claim."
+  ]
+}
