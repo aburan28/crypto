@@ -319,9 +319,11 @@ pub struct Stats {
     /// construction counters + this counter's query contributions.
     pub group_law_calls: u64,
     /// Point comparisons that drive control flow: x-coordinate equality
-    /// checks in pair generation, rule chains, and the r_seen linear scan
-    /// of `lazy_both_query` (owner review: "the cost of such scans is not
-    /// bounded by the group-addition counter").
+    /// checks in pair generation and rule chains. (The r_seen linear scan of
+    /// `lazy_both_query` that the owner review flagged was replaced by a
+    /// BTreeMap lookup in T-611 Item A; its probes are charged as
+    /// table_lookups, and the O(log n) internal comparisons live inside the
+    /// map like every other mechanism's.)
     pub point_comparisons: u64,
 }
 
@@ -2624,7 +2626,7 @@ pub fn lazy_both_query(
     let mut st = Stats::default();
     let n = box_points.len();
     // scanned right sums with their index witnesses
-    let mut r_seen: Vec<(Pt, Vec<usize>)> = Vec::new();
+    let mut r_seen: BTreeMap<Pt, Vec<usize>> = BTreeMap::new();
     let mut r_idx = vec![0usize; m - k];
     let mut l_idx = vec![0usize; k];
 
@@ -2660,7 +2662,9 @@ pub fn lazy_both_query(
             }
         }
         let Some((rs, r_wit_idx)) = r_sum else { break };
-        r_seen.push((rs, r_wit_idx));
+        // first-inserted witness per key: identical semantics to the linear
+        // scan's first match (T-611 Item A)
+        r_seen.entry(rs).or_insert(r_wit_idx);
         // check r - rs against previously seen left states? none yet in
         // phase 1 ordering; the left complement check happens below on the
         // left-generation side.
@@ -2698,19 +2702,15 @@ pub fn lazy_both_query(
             None => None,
         };
         if let Some(comp) = comp {
-            // owner review 2026-12-12: this was a linear `position` over a
-            // growing vector whose comparisons were uncharged; every element
-            // comparison is now counted.
-            let mut pos = None;
-            for (i, (s, _)) in r_seen.iter().enumerate() {
-                cmp_point(&mut st);
-                if *s == comp {
-                    pos = Some(i);
-                    break;
-                }
-            }
-            if let Some(pos) = pos {
-                let rw: Vec<Pt> = r_seen[pos].1.iter().map(|&i| box_points[i]).collect();
+            // T-611 Item A: the linear scan (owner review 2026-12-12: "the
+            // cost of such scans is not bounded by the group-addition
+            // counter") is replaced by a deterministic BTreeMap lookup --
+            // identical first-inserted-witness semantics, O(log n) per
+            // probe, and the probe is charged as a table lookup like every
+            // other map-based mechanism does.
+            st.table_lookups += 1;
+            if let Some(rw_idx) = r_seen.get(&comp) {
+                let rw: Vec<Pt> = rw_idx.iter().map(|&i| box_points[i]).collect();
                 let mut wit: Vec<Pt> = l_wit.clone();
                 wit.extend(rw);
                 if rule_chain_ok(curve, &wit, r, &mut st) {
