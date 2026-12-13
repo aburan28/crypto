@@ -29,3 +29,13 @@ arithmetic. Change a sign, a multiplicity and a residual to check sensitivity.
 Record any contradiction before changing a prediction. No new sampling,
 section search, parameter tuning or extension of a P-192 schedule.
 Report wall time, CPU and maximum RSS as replay diagnostics only.
+
+## Follow-up after the first proof checks
+
+An alternative explanation is that one member of every unequal pair
+has to contain the line at infinity. Fix A=(x−1)(x²+1)+(x+1)y²,
+B=y³+(x²+1)(y+2x+2), both homogenized to degree three. On the same
+three fields predict two smooth cubics, common moving degree five
+with y=−(x+1)², and signed coefficient −3. Reflection in x gives a
+matched pair with identical image. This is an algebraic check of one
+explicit identity, with no search.

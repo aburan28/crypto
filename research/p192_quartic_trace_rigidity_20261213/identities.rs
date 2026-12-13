@@ -238,6 +238,67 @@ fn all_branch_classes() {
     }
 }
 
+// An extra boundary case. Both members are smooth plane cubics.
+#[test]
+fn smooth_pair() {
+    for p in [13, 37, 61] {
+        let f = Field(p);
+        let roots = f.roots();
+        // A = u(x)+(x+1)y². Check disjoint, squarefree binary factors.
+        let u = f.norm(vec![-1, 1, -1, 1]);
+        assert_eq!(f.gcd(u.clone(), vec![1, 1]).len(), 1);
+        assert_eq!(f.gcd(u.clone(), f.norm(vec![1, -2, 3])).len(), 1);
+        // For 2B in U=X+Z,V=X-Z, the only possible singularities
+        // lie on V=0. There the binary cubic has no repeated root.
+        assert_eq!(f.gcd(vec![2, 1, 0, 2], vec![1, 0, 6]).len(), 1);
+        let mul = |q: &[i64], r: &[i64]| {
+            let mut prod = vec![0; q.len() + r.len()];
+            for (i, x) in q.iter().enumerate() {
+                for (j, y) in r.iter().enumerate() {
+                    prod[i + j] += x * y;
+                }
+            }
+            f.norm(prod)
+        };
+        let h = f.add(&u, &f.pow(&[1, 1], 5), 1);
+        let y = f.norm(vec![-1, -2, -1]);
+        let quartic = f.norm(vec![-1, 0, 0, 0, 1]);
+        assert_eq!(h.len(), 6);
+        assert_eq!(f.gcd(h.clone(), quartic.clone()).len(), 1);
+        let a = f.add(&u, &mul(&[1, 1], &f.pow(&y, 2)), 1);
+        let b = f.add(&f.pow(&y, 3), &mul(&[1, 0, 1], &f.add(&y, &[2, 2], 1)), 1);
+        assert_eq!(a, h);
+        for q in [b, f.add(&f.pow(&y, 3), &quartic, -1)] {
+            assert!(f.rem(q, &h).is_empty());
+        }
+        // Direct local substitution x=a+y³/(4a³) through order 3.
+        let mut d = [0; 4];
+        for (i, root) in roots.into_iter().enumerate() {
+            let x = vec![root, 0, 0, f.inv(4 * root.pow(3))];
+            let xx = f.add(&f.pow(&x, 2), &[1], 1);
+            let xp = f.add(&x, &[1], 1);
+            let xm = f.add(&x, &[1], -1);
+            let aa = f.add(&mul(&xm, &xx), &mul(&xp, &[0, 0, 1]), 1);
+            let bb = f.add(&[0, 0, 0, 1], &mul(&xx, &f.add(&[0, 1], &xp, 2)), 1);
+            let ord = |q: Poly| q.iter().position(|&n| n != 0).unwrap() as i64;
+            let (va, vb) = (ord(aa), ord(bb));
+            assert_eq!(va, [2, 0, 2, 2][i]);
+            assert_eq!(vb, [0, 1, 3, 3][i]);
+            d[i] = vb - va;
+        }
+        let reflected = [d[1], d[0], d[3], d[2]];
+        assert!(f.pic_zero(roots, d) && f.pic_zero(roots, reflected));
+        assert_eq!(f.push(roots, d), (-3, None));
+        assert_eq!(f.push(roots, sub(d, reflected)), (0, None));
+        assert_ne!(d, reflected);
+        let changed = f.add(&y, &[1], 1);
+        assert!(!f
+            .rem(f.add(&f.pow(&changed, 3), &quartic, -1), &h)
+            .is_empty());
+        println!("p={p} smooth h={h:?} y={y:?} difference={d:?} signed=-3 reflected_difference=0");
+    }
+}
+
 #[test]
 fn matched_pairs() {
     for p in [13, 37, 61] {
