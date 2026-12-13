@@ -43,12 +43,18 @@ cell. `[pcc:unverified]`
 | 4 | 21 | random | 0 | **21** | 0 |
 | 5 | 24 | planted | 6 | **23** | 1 |
 | 5 | 24 | random | 0 | **24** | 0 |
+| 6 | 27 | planted | 6 | **26** | 1 |
+| 6 | 27 | random (decomposable) | 6 | **26** | 1 |
+| 6 | 27 | null arms | — | **27** (reach zero) | 0 |
 
 Readings:
 
 - **A refusal costs exactly the Macaulay bound.** Where the target has no
   decomposition the profile reaches zero precisely at `Σ(d_i − 1) + 1`
-  (`3(|FB| − 1) + 11 + 1`), never earlier: 18, 21, 24 at `|FB| = 3, 4, 5`.
+  (`3(|FB| − 1) + 11 + 1`), never earlier: 18, 21, 24, 27 at
+  `|FB| = 3, 4, 5, 6`, in the random arms and in every polytope-matched null.
+  At `|FB| = 6` the random target turned out to be decomposable (`|FB|^3 = 216`
+  triples against `p = 1009`), so there the bound is read off the nulls.
 - **A decomposition certifies one or two degrees earlier**, and the more
   solutions the earlier: three solutions give `bound − 1`, six to ten give
   `bound − 2`.
@@ -59,6 +65,9 @@ Readings:
   while the null continues to zero. **The degree at which the system departs
   from its null is the certification degree**, and the gap between them is the
   solution count.
+- **The measurement reproduces exactly.** The `|FB| = 6` cell was run twice
+  from the same seed, to degree 26 and to degree 29, and the two profiles agree
+  value for value, which is this study's determinism check.
 - The link enters the span only at degree 12, so everything below that degree
   is the membership ideal alone — the pre-entry plateau that amendment A1
   removed from the stop rule.
