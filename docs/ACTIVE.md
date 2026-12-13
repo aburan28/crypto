@@ -73,7 +73,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   verifier, mutation refusals and conditional Lean negation law against panel
   SHA-256 `51dbd0f9...`, without scientific execution until its source PR
   merges (Codex, started 2026-12-13, branch
-  `research/h123-source-qualification-20261213`). [pcc:unverified]
+  `research/h123-source-qualification-20261213`, draft PR #8077).
+  [pcc:unverified]
 - [ ] Preregister and test H122 cubic trace-torsor Frobenius-simplex
   orientation on a fresh odd-prime-field panel. Select a point in each
   degree-three trace fiber using only target coordinates, form its three-point
