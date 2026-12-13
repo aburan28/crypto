@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/aburan28/crypto/blob/main/docs/curves/curve-transfer-sweep-result-verification.schema.json",
+  "title": "Curve-transfer sweep-result verification receipt",
+  "description": "Strict receipt for deterministic replay and validation of a curve-transfer sweep result against its exact plan. Verification does not promote a bounded empty result to universal nonexistence or establish subgroup preservation, a solver, or computational advantage.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "status",
+    "result_uid",
+    "plan_uid",
+    "parameter_count",
+    "claim_boundary"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "curve-transfer-sweep-result-verification/v1"
+    },
+    "status": {
+      "const": "verified"
+    },
+    "result_uid": {
+      "type": "string",
+      "pattern": "^urn:curve-transfer-sweep-result:3:sha256:[0-9a-f]{64}(?![\\s\\S])"
+    },
+    "plan_uid": {
+      "type": "string",
+      "pattern": "^urn:curve-transfer-search-plan:1:sha256:[0-9a-f]{64}(?![\\s\\S])"
+    },
+    "parameter_count": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 18446744073709551615
+    },
+    "claim_boundary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    }
+  }
+}

@@ -888,7 +888,7 @@ fn build_report(graph_bytes: &[u8], registry_bytes: &[u8]) -> Result<Value, Stri
         unsupported_degree,
         unsupported_base_prime,
         selected.len(),
-    ) != (1_405, 1_342, 58, 5)
+    ) != (1_424, 1_351, 68, 5)
     {
         return Err("extension population changed".into());
     }
@@ -932,7 +932,7 @@ fn build_report(graph_bytes: &[u8], registry_bytes: &[u8]) -> Result<Value, Stri
         "non_claims": [
             "The pilot does not implement general genus-two Jacobian reduction or arbitrary-class transfer.",
             "The five maps have no named EC1 subgroup binding, so no subgroup preservation claim is made.",
-            "The other 1400 extension maps remain structured unsupported cases.",
+            "The other 1419 extension maps remain structured unsupported cases.",
             "No solver, scaling, key-recovery, or computational-advantage claim follows from these checks."
         ]
     }))
@@ -999,15 +999,15 @@ mod tests {
             producer_sources().len()
         );
         assert_eq!(report["summary"]["verified_field_and_map_pilot_maps"], 5);
-        assert_eq!(report["summary"]["unsupported_extension_degree"], 1_342);
+        assert_eq!(report["summary"]["unsupported_extension_degree"], 1_351);
         assert_eq!(
             report["summary"]["unsupported_outside_pilot_base_prime"],
-            58
+            68
         );
         assert_eq!(report["summary"]["general_jacobian_transfer_supported"], 0);
         assert_eq!(
             report["unsupported_records"].as_array().unwrap().len(),
-            1_400
+            1_419
         );
         assert!(report["unsupported_records"]
             .as_array()

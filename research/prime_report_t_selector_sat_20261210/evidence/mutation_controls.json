@@ -1,0 +1,96 @@
+{
+  "schema": "prime.report-t-mutation-controls/v1",
+  "source_commit": "a4a053148bf2de017659f52b5c736c5a94c8303e",
+  "controls": [
+    {
+      "id": "tangent-coefficient-3-to-2",
+      "rejected": true,
+      "control": "independent affine doubling truth",
+      "witness": {
+        "expected": false,
+        "field": 31,
+        "mutant": true,
+        "point": {"x": 17, "y": 2}
+      },
+      "control_pairs_examined": 15
+    },
+    {
+      "id": "one-mux-branch-swap",
+      "rejected": true,
+      "control": "decoded-index replay against independent public-list truth",
+      "witness": {
+        "decoded_index": [0, 2],
+        "expected": true,
+        "field": 31,
+        "mutant": false,
+        "mutant_left_index": 1
+      },
+      "control_pairs_examined": 3
+    },
+    {
+      "id": "omitted-in-range-assertion",
+      "rejected": true,
+      "control": "runner rejects decoded indices outside either public list",
+      "witness": {
+        "decoded_out_of_range_index": [4, 6],
+        "field": 31,
+        "list_lengths": [6, 6],
+        "mutant_predicate": true,
+        "padded_mux_index": [4, 5]
+      },
+      "control_pairs_examined": 9
+    },
+    {
+      "id": "missing-cancellation-check",
+      "rejected": true,
+      "control": "identity-producing affine addition truth",
+      "witness": {
+        "expected": false,
+        "field": 127,
+        "left": {"x": 10, "y": 11},
+        "mutant": true,
+        "right": {"x": 10, "y": 116}
+      },
+      "control_pairs_examined": 34
+    },
+    {
+      "id": "missing-dickson-round",
+      "rejected": true,
+      "control": "independent affine Dickson-degree truth",
+      "witness": {
+        "canonical_rounds": 2,
+        "expected": false,
+        "field": 31,
+        "left": {"x": 0, "y": 3},
+        "mutant": true,
+        "mutant_rounds": 1,
+        "right": {"x": 0, "y": 3}
+      },
+      "control_pairs_examined": 1
+    },
+    {
+      "id": "copied-blocking-pair",
+      "rejected": true,
+      "control": "runner rejects a model already present in its decoded-pair set",
+      "witness": {
+        "field": 31,
+        "first_model": [3, 0],
+        "mutant_blocked_pair_after_second_model": [3, 0],
+        "repeated_model": [3, 1],
+        "second_model": [3, 1]
+      },
+      "control_pairs_examined": 3
+    }
+  ],
+  "all_rejected": true,
+  "forbidden": {
+    "secret_scalars": 0,
+    "planted_indices": 0,
+    "pair_table_entries": 0,
+    "half_table_entries": 0,
+    "truth_labels": 0,
+    "complete_assignments_enumerated": 0,
+    "solver_feedback_inputs": 0
+  },
+  "pcc": "unverified"
+}

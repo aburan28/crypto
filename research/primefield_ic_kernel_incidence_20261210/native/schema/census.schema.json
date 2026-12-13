@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "primefield-ic-kernel-incidence-census/v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "protocol_id",
+    "arm",
+    "p",
+    "dimension",
+    "target_rank",
+    "triples_enumerated",
+    "pencil_sha256",
+    "rank_histogram",
+    "rank_below_target",
+    "rank_equal_target",
+    "graph_members",
+    "lower_rank_graph_members",
+    "witnesses",
+    "validation_errors",
+    "decision"
+  ],
+  "properties": {
+    "schema": { "const": "primefield-ic-kernel-incidence-census/v1" },
+    "protocol_id": { "const": "PRIMEFIELD-IC-KERNEL-INCIDENCE-019" },
+    "arm": { "enum": ["candidate", "random", "toy"] },
+    "p": { "enum": [7, 31] },
+    "dimension": { "enum": [6, 10] },
+    "target_rank": { "enum": [2, 6] },
+    "triples_enumerated": { "type": "integer", "minimum": 1 },
+    "pencil_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "rank_histogram": {
+      "type": "array",
+      "items": { "type": "integer", "minimum": 0 }
+    },
+    "rank_below_target": { "$ref": "#/$defs/triples" },
+    "rank_equal_target": { "$ref": "#/$defs/triples" },
+    "graph_members": { "$ref": "#/$defs/triples" },
+    "lower_rank_graph_members": { "$ref": "#/$defs/triples" },
+    "witnesses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["parameters", "ids", "group_sum"],
+        "properties": {
+          "parameters": { "$ref": "#/$defs/triple" },
+          "ids": {
+            "type": "array",
+            "items": { "type": "integer", "minimum": 0 }
+          },
+          "group_sum": { "$ref": "#/$defs/pair" }
+        }
+      }
+    },
+    "validation_errors": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "decision": { "enum": ["CENSUS_PASS", "INVALID_EXPERIMENT"] }
+  },
+  "$defs": {
+    "pair": {
+      "type": "array",
+      "prefixItems": [
+        { "type": "integer", "minimum": 0 },
+        { "type": "integer", "minimum": 0 }
+      ],
+      "items": false
+    },
+    "triple": {
+      "type": "array",
+      "prefixItems": [
+        { "type": "integer", "minimum": 0 },
+        { "type": "integer", "minimum": 0 },
+        { "type": "integer", "minimum": 0 }
+      ],
+      "items": false
+    },
+    "triples": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/triple" }
+    }
+  }
+}

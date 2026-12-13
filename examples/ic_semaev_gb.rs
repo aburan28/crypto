@@ -13,6 +13,8 @@
 //! implementation for the same S4 and membership sets. This path refuses
 //! grids above 200,000 entries or interpolation sets above 256 points.
 //! Set `SEMAEV_SPLIT_DOMAIN=scaled` to opt in to the larger bounded preset.
+//! Set `SEMAEV_SPLIT_DOMAIN=fiber` for descending interpolation with field
+//! operation counts. For an explicit domain use `ic summation-gb --help`.
 //!
 //! Reports F4's `solving_degree` / `degree_reached` / matrix size for each,
 //! plus a correctness check of S4 against the group law.
@@ -272,7 +274,14 @@ fn main() {
         .filter_map(|a| a.parse().ok())
         .collect();
     let ks = if ks.is_empty() { vec![6usize, 8] } else { ks };
+    let mode = std::env::var_os("SEMAEV_SPLIT_DOMAIN");
+    let fiber = mode.as_deref() == Some(std::ffi::OsStr::new("fiber"));
     for k in ks {
+        if k == 0 || (fiber && k > crypto_lib::cryptanalysis::f4_fp::split_domain_fiber::MAX_WIDTH)
+        {
+            eprintln!("invalid domain width {k}");
+            std::process::exit(1);
+        }
         let wx: Vec<u64> = xs_all.iter().copied().take(k).collect();
         // pullback: |T| = k/2, x-set = {x : x^2 in T}
         let mut t: Vec<u64> = Vec::new();
@@ -319,6 +328,21 @@ fn main() {
                 }
             }
             let xq = ft.unwrap_or(set[0]);
+            if fiber {
+                use crypto_lib::cryptanalysis::f4_fp::split_domain_fiber::basis;
+                let result = basis(p, a, b, xq, set).unwrap_or_else(|error| {
+                    eprintln!("k={k} {name} fiber: {error}");
+                    std::process::exit(1);
+                });
+                println!(
+                    "k={k:2} {name:9} fiber points={} basis={} grid={:?} interpolation={:?}",
+                    result.points,
+                    result.basis.len(),
+                    result.grid,
+                    result.interpolation
+                );
+                continue;
+            }
             let mut polys = vec![to_poly(
                 &s4(p, a, b, &bvar(0), &bvar(1), &bvar(2), &bconst(xq)),
                 p,
@@ -326,7 +350,7 @@ fn main() {
             for i in 0..3 {
                 polys.push(to_poly(&membership(set, p, i), p));
             }
-            if let Some(mode) = std::env::var_os("SEMAEV_SPLIT_DOMAIN") {
+            if let Some(mode) = &mode {
                 let start = std::time::Instant::now();
                 let domains = [set.clone(), set.clone(), set.clone()];
                 let result = if mode == "scaled" {
@@ -375,7 +399,22 @@ fn main() {
 #[cfg(test)]
 mod split_domain_tests {
     use super::*;
-    use crypto_lib::cryptanalysis::f4_fp::{reduce, split_domain};
+    use crypto_lib::cryptanalysis::f4_fp::{reduce, split_domain, split_domain_fiber};
+
+    #[test]
+    fn fibers_match_the_expanded_s4_and_dense_basis() {
+        for p in [5u64, 101, 4_294_967_291] {
+            let domain = vec![p - 1, 0, 1, 2, 3];
+            let domains = vec![domain.clone(); 3];
+            for (a, b, t) in [(p - 1, 2, p - 1), (0, 1, 2), (1, 0, 0)] {
+                let polynomial = to_poly(&s4(p, a, b, &bvar(0), &bvar(1), &bvar(2), &bconst(t)), p);
+                let (dense, points) = split_domain::basis(&polynomial, &domains, p).unwrap();
+                let got = split_domain_fiber::basis(p, a, b, t, &domain).unwrap();
+                assert_eq!(got.points, points, "p={p} a={a} b={b} t={t}");
+                assert_eq!(got.basis, dense, "p={p} a={a} b={b} t={t}");
+            }
+        }
+    }
 
     #[test]
     fn semaev_s4_split_domain_matches_f4() {
@@ -384,6 +423,10 @@ mod split_domain_tests {
         let polynomial = to_poly(&s4(p, 1, 1, &bvar(0), &bvar(1), &bvar(2), &bconst(7)), p);
         let domains = vec![roots.clone(); 3];
         let (basis, _) = split_domain::basis(&polynomial, &domains, p).unwrap();
+        assert_eq!(
+            split_domain_fiber::basis(p, 1, 1, 7, &roots).unwrap().basis,
+            basis
+        );
         let mut generators = vec![normalise(&polynomial, p, Ordering::Lex)];
         for variable in 0..3 {
             let equation = to_poly(&membership(&roots, p, variable), p);

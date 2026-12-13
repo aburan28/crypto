@@ -1,0 +1,58 @@
+{
+  "schema": "ecbench.spec/v2",
+  "label": "Split-PDP t=3 stop-flag diagnostic: pair-lift qquu only",
+  "description": "Frozen 2026-12-10 before execution. One-arm diagnostic with timed_out, oversize and pairs_above_bound exposed, after every t=3 arm was censored. Not a performance comparison.",
+  "curve_policy": {
+    "mode": "diagnostic",
+    "off_panel_reason": "smallest existing projective/balanced/pair-lift fixture; mechanism comparison, not a new curve claim"
+  },
+  "arms": [
+    {
+      "name": "rho-neg",
+      "role": "reference",
+      "method": {
+        "id": "rho.negation"
+      }
+    },
+    {
+      "name": "pairlift-qquu",
+      "role": "candidate",
+      "method": {
+        "id": "ic.pipeline",
+        "params": {
+          "factor_base": "prime-kummer:t=3,g=1",
+          "oracle": "pkm-semaev:m=4,mode=projective,tree=balanced,pair_lift=1,pair_order=qquu,engine=f4,degree=12,trace=0,descent=1,grid_crossover=0,max_nnz=4000000",
+          "targets": "walk",
+          "linalg": "incremental-gauss",
+          "max_trials": "200000"
+        }
+      }
+    }
+  ],
+  "measurement": {
+    "isolation_required": "L0",
+    "order": "alternate_measured",
+    "rounds": 1,
+    "seed": 20261210,
+    "algorithm_seed_round": "measured_index",
+    "timeout_seconds": 3600,
+    "warmup": 0
+  },
+  "workloads": {
+    "curves": [
+      {
+        "kind": "prime_explicit",
+        "p": 769,
+        "a": 2,
+        "b": 5,
+        "group_order": 751,
+        "r": 751,
+        "gx": 0,
+        "gy": 92
+      }
+    ],
+    "target_kind": "public",
+    "target_seed": 20261211,
+    "targets_per_curve": 1
+  }
+}

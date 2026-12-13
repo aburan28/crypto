@@ -1,0 +1,277 @@
+#!/usr/bin/env bash
+# Execute the frozen Protocol 019 order once and upload every partial outcome.
+set -euo pipefail
+[[ $# == 2 ]] || { echo 'usage: run SOURCE_REVISION BUILD_INFO_SHA256' >&2; exit 2; }
+revision=$1 expected_build=$2
+[[ "$revision" =~ ^[a-f0-9]{40}$ && "$expected_build" =~ ^[a-f0-9]{64}$ ]]
+bundle=${PROTOCOL019_BUNDLE_DIR:-/opt/isolab/primefield-ic-kernel-incidence}
+output=${PROTOCOL019_OUTPUT_DIR:-${ISOLAB_OUTPUT_DIR:?}}
+results_uri=${ISOLAB_RESULTS_URI:?}
+[[ "$results_uri" =~ ^s3://isolab-results-104186811093-us-east-2/runs/([a-z0-9]([-a-z0-9]*[a-z0-9])?)/([a-f0-9-]{36})/$ ]]
+job_name=${BASH_REMATCH[1]}
+pod_uid=${BASH_REMATCH[3]}
+[[ -d "$bundle" && ! -e "$output" ]]
+mkdir -p "$output/arms" "$output/mutations"
+child=''
+scientific_inputs_read=false
+scientific_arms_completed=0
+finish() {
+  local status=$?
+  trap - EXIT
+  set +e
+  jq -n --argjson status "$status" --arg revision "$revision" \
+    --arg job "$job_name" --arg pod "$pod_uid" \
+    --argjson read "$scientific_inputs_read" --argjson completed "$scientific_arms_completed" \
+    '{schema:"primefield-ic-kernel-incidence-job-exit/v1",exit_status:$status,
+      source_revision:$revision,job_name:$job,pod_uid:$pod,scientific_inputs_read:$read,
+      scientific_arms_completed:$completed,retries:0}' > "$output/job-exit.json" || status=92
+  (
+    cd "$output" || exit 1
+    : > SHA256SUMS
+    find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS
+  ) || status=92
+  aws s3 cp "$output/" "$results_uri" --recursive --only-show-errors || exit 91
+  exit "$status"
+}
+trap finish EXIT
+stop_child() {
+  local status=$1 pid=${child:-}
+  trap '' TERM INT
+  [[ -n "$pid" ]] && {
+    kill -KILL -- "-$pid" "$pid" 2>/dev/null || true
+    wait "$pid" 2>/dev/null || true
+  }
+  exit "$status"
+}
+trap 'stop_child 143' TERM
+trap 'stop_child 130' INT
+
+(cd "$bundle" && sha256sum -c bundle.sha256) > "$output/bundle-check.txt"
+[[ $(sha256sum "$bundle/build-info.json" | cut -d' ' -f1) == "$expected_build" ]]
+jq -e --arg revision "$revision" '
+  .schema=="primefield-ic-kernel-incidence-build/v1"
+  and .source_revision==$revision and .scientific_run_executed==false
+  and .msolve_commit=="cc044551f8e202d00691990fd3fd0b1226a88ea2"
+  and .solver_threads==1' "$bundle/build-info.json" >/dev/null
+producer="$bundle/bin/kernel-incidence-producer"
+verifier="$bundle/bin/kernel-incidence-verifier"
+msolve="$bundle/bin/msolve"
+export LD_LIBRARY_PATH="$bundle/lib"
+[[ $(sha256sum "$producer" | cut -d' ' -f1) == "$(jq -er .producer_sha256 "$bundle/build-info.json")" ]]
+[[ $(sha256sum "$verifier" | cut -d' ' -f1) == "$(jq -er .verifier_sha256 "$bundle/build-info.json")" ]]
+[[ $(sha256sum "$msolve" | cut -d' ' -f1) == "$(jq -er .msolve_sha256 "$bundle/build-info.json")" ]]
+cp "$bundle/build-info.json" "$bundle/PROTOCOL.md" "$bundle/FROZEN_INPUTS.json" \
+  "$bundle/SEEDS.json" "$bundle/SOURCE_REFREEZE_3.json" "$bundle/SOURCE_REFREEZE_4.json" \
+  "$bundle/SOURCE_REFREEZE_5.json" "$bundle/SOURCE_REFREEZE_6.json" \
+  "$bundle/SOURCE_REFREEZE_7.json" "$bundle/SOURCE_REFREEZE_8.json" \
+  "$bundle/SOURCE_REFREEZE_9.json" "$bundle/SOURCE_REFREEZE_10.json" \
+  "$bundle/SOURCE_REFREEZE_11.json" "$bundle/SOURCE_REFREEZE_12.json" \
+  "$bundle/SOURCE_REFREEZE_13.json" "$bundle/SOURCE_REFREEZE_14.json" \
+  "$bundle/SOURCE_REFREEZE_15.json" "$bundle/SOURCE_REFREEZE_16.json" \
+  "$bundle/SOURCE_REFREEZE_17.json" "$bundle/SOURCE_REFREEZE_18.json" \
+  "$bundle/SOURCE_REFREEZE_19.json" "$bundle/SOURCE_REFREEZE_20.json" \
+  "$bundle/source.sha256" "$output/"
+[[ -f "$bundle/runtime-packages.txt" ]] && cp "$bundle/runtime-packages.txt" "$output/"
+"$verifier" audit-custody "$bundle/FROZEN_INPUTS.json" "$output/custody-audit.json" \
+  > "$output/custody-audit.stdout"
+
+export RAYON_NUM_THREADS=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+allowed=$(awk '/^Cpus_allowed_list:/ {print $2}' /proc/self/status)
+first_range=${allowed%%,*}; selected_cpu=${first_range%%-*}
+[[ "$selected_cpu" =~ ^[0-9]+$ ]]
+printf '%s\n' "$allowed" > "$output/cpus-allowed-list.txt"
+printf '%s\n' "$selected_cpu" > "$output/selected-cpu.txt"
+
+run_census() {
+  local arm=$1 label=$2 directory="$output/arms/$label"
+  mkdir -p "$directory"
+  /usr/bin/time -v -o "$directory/census-cost.txt" \
+    "$verifier" "$arm" "$directory/census.json" > "$directory/census.stdout" \
+    2> "$directory/census.stderr"
+}
+run_solver() {
+  local arm=$1 label=$2 scientific=$3 directory="$output/arms/$label"
+  mkdir -p "$directory/producer"
+  /usr/bin/time -v -o "$directory/producer-cost.txt" \
+    "$producer" "$arm" "$directory/producer" > "$directory/producer.stdout" \
+    2> "$directory/producer.stderr"
+  [[ "$scientific" == true ]] && scientific_inputs_read=true
+  started=$(date -u +%FT%TZ); start_ns=$(date +%s%N)
+  set +e
+  setsid /usr/bin/time -v -o "$directory/solve-cost.txt" \
+    timeout --signal=TERM --kill-after=15s 900 prlimit --as=4294967296 -- \
+      taskset -c "$selected_cpu" "$msolve" -t 1 -v 2 \
+      -f "$directory/producer/system.ms" -o "$directory/msolve.out" \
+      > "$directory/msolve.log" 2> "$directory/msolve.stderr" &
+  child=$!; wait "$child"; solver_status=$?; child=''
+  set -e
+  end_ns=$(date +%s%N); finished=$(date -u +%FT%TZ)
+  printf '%s\n' "$solver_status" > "$directory/msolve.exit"
+  if [[ ! -f "$directory/msolve.out" ]]; then : > "$directory/msolve.out"; fi
+  set +e
+  /usr/bin/time -v -o "$directory/extraction-cost.txt" \
+    "$verifier" parse "$arm" "$directory/msolve.out" "$directory/extraction.json" \
+    > "$directory/extraction.stdout" 2> "$directory/extraction.stderr"
+  extraction_status=$?
+  /usr/bin/time -v -o "$directory/counters-cost.txt" \
+    "$verifier" counters "$arm" "$directory/msolve.log" "$directory/counters.json" \
+    > "$directory/counters.stdout" 2> "$directory/counters.stderr"
+  counter_status=$?
+  set -e
+  printf '%s\n' "$extraction_status" > "$directory/extraction.exit"
+  printf '%s\n' "$counter_status" > "$directory/counters.exit"
+  if [[ "$scientific" == false ]]; then
+    run_census "$arm" "$label"
+    /usr/bin/time -v -o "$directory/audit-cost.txt" \
+      "$verifier" audit "$arm" "$directory/producer" "$directory/msolve.out" \
+      "$directory/msolve.log" "$directory/counters.json" "$directory/extraction.json" \
+      "$directory/census.json" "$directory/audit.json" > "$directory/audit.stdout" \
+      2> "$directory/audit.stderr"
+  fi
+  jq -n --arg arm "$arm" --arg label "$label" --arg started "$started" \
+    --arg finished "$finished" --argjson elapsed "$((end_ns-start_ns))" \
+    --argjson solver "$solver_status" --argjson extraction "$extraction_status" \
+    --argjson counters "$counter_status" --argjson scientific "$scientific" \
+    '{schema:"primefield-ic-kernel-incidence-invocation/v1",arm:$arm,label:$label,
+      scientific:$scientific,started_at:$started,finished_at:$finished,elapsed_ns:$elapsed,
+      solver_exit:$solver,extraction_exit:$extraction,counters_exit:$counters,
+      wall_limit_seconds:900,address_space_limit_bytes:4294967296,solver_threads:1}' \
+    > "$directory/invocation.json"
+  [[ "$scientific" == true ]] && scientific_arms_completed=$((scientific_arms_completed + 1))
+}
+
+# Frozen order. Toy outputs are development controls; real arms are scientific.
+run_solver toy toy-A false
+run_solver toy toy-B false
+toy_solver_identical=false; toy_extraction_identical=false
+cmp "$output/arms/toy-A/msolve.out" "$output/arms/toy-B/msolve.out" && toy_solver_identical=true
+cmp "$output/arms/toy-A/extraction.json" "$output/arms/toy-B/extraction.json" && toy_extraction_identical=true
+run_solver candidate candidate-A true
+run_solver random random-A true
+run_solver random random-B true
+run_solver candidate candidate-B true
+candidate_solver_identical=false; candidate_extraction_identical=false; candidate_counters_identical=false
+random_solver_identical=false; random_extraction_identical=false; random_counters_identical=false
+cmp "$output/arms/candidate-A/msolve.out" "$output/arms/candidate-B/msolve.out" && candidate_solver_identical=true
+cmp "$output/arms/candidate-A/extraction.json" "$output/arms/candidate-B/extraction.json" && candidate_extraction_identical=true
+cmp "$output/arms/candidate-A/counters.json" "$output/arms/candidate-B/counters.json" && candidate_counters_identical=true
+cmp "$output/arms/random-A/msolve.out" "$output/arms/random-B/msolve.out" && random_solver_identical=true
+cmp "$output/arms/random-A/extraction.json" "$output/arms/random-B/extraction.json" && random_extraction_identical=true
+cmp "$output/arms/random-A/counters.json" "$output/arms/random-B/counters.json" && random_counters_identical=true
+run_census candidate verifier-A
+run_census random verifier-B
+for label in candidate-A candidate-B; do
+  directory="$output/arms/$label"
+  cp "$output/arms/verifier-A/census.json" "$directory/census.json"
+  /usr/bin/time -v -o "$directory/audit-cost.txt" \
+    "$verifier" audit candidate "$directory/producer" "$directory/msolve.out" \
+    "$directory/msolve.log" "$directory/counters.json" "$directory/extraction.json" \
+    "$directory/census.json" "$directory/audit.json" > "$directory/audit.stdout" \
+    2> "$directory/audit.stderr"
+done
+for label in random-A random-B; do
+  directory="$output/arms/$label"
+  cp "$output/arms/verifier-B/census.json" "$directory/census.json"
+  /usr/bin/time -v -o "$directory/audit-cost.txt" \
+    "$verifier" audit random "$directory/producer" "$directory/msolve.out" \
+    "$directory/msolve.log" "$directory/counters.json" "$directory/extraction.json" \
+    "$directory/census.json" "$directory/audit.json" > "$directory/audit.stdout" \
+    2> "$directory/audit.stderr"
+done
+
+# The mutation suite itself is non-scientific. The exact scientific payload is
+# copied, changed once, independently audited, and must be rejected each time.
+base="$output/arms/candidate-A"
+audit_mutation_directory() {
+  local name=$1 arm=$2 directory="$output/mutations/$name"
+  set +e
+  "$verifier" audit "$arm" "$directory/producer" "$directory/msolve.out" \
+    "$directory/msolve.log" "$directory/counters.json" "$directory/extraction.json" \
+    "$directory/census.json" "$directory/mutation-audit.json" \
+    > "$directory/mutation-audit.stdout" 2> "$directory/mutation-audit.stderr"
+  status=$?
+  set -e
+  printf '%s\n' "$status" > "$directory/mutation-audit.exit"
+  [[ "$status" -ne 0 ]]
+  jq -e '.decision=="AUDIT_REJECTED"' "$directory/mutation-audit.json" >/dev/null
+}
+mutate_and_reject() {
+  local name=$1 target=$2 filter=$3 directory="$output/mutations/$name"
+  cp -R "$base" "$directory"
+  jq "$filter" "$directory/$target" > "$directory/$target.tmp"
+  mv "$directory/$target.tmp" "$directory/$target"
+  audit_mutation_directory "$name" candidate
+}
+mutate_and_reject rank census.json '.target_rank += 1'
+mutate_and_reject witness census.json '.witnesses[0].ids[0] += 1'
+mutate_and_reject decision census.json '.decision="INVALID_EXPERIMENT"'
+mutate_and_reject counter counters.json '.pairs_reduced = (if .pairs_reduced == null then 1 else .pairs_reduced + 1 end)'
+
+for row in \
+  'protocol-id|.protocol_id="PRIMEFIELD-IC-KERNEL-INCIDENCE-019-MUTATED"' \
+  'curve|.cell.a = 6' \
+  'target-sign|.cell.target[1] = 25' \
+  'predecessor-digest|.inherited_files["research/primefield_ic_fraction_free_schur_20261130/continuation-20261210/CONTROL_RESULT.json"] = "061b95e9cff1a4958aa0ce1cd4ad8cc16caa8d93f7f5345b17a7aa87e83189a5"'; do
+  name=${row%%|*}; filter=${row#*|}; directory="$output/mutations/$name"
+  mkdir -p "$directory"
+  jq "$filter" "$bundle/FROZEN_INPUTS.json" > "$directory/FROZEN_INPUTS.json"
+  set +e
+  "$verifier" audit-custody "$directory/FROZEN_INPUTS.json" "$directory/mutation-audit.json" \
+    > "$directory/mutation-audit.stdout" 2> "$directory/mutation-audit.stderr"
+  status=$?
+  set -e
+  printf '%s\n' "$status" > "$directory/mutation-audit.exit"
+  [[ "$status" -ne 0 ]]
+  jq -e '.decision=="AUDIT_REJECTED"' "$directory/mutation-audit.json" >/dev/null
+done
+
+directory="$output/mutations/affine-coefficient"; cp -R "$base" "$directory"
+jq '.[0][0][0] = ((.[0][0][0] + 1) % 31)' "$directory/producer/source-pencil.json" \
+  > "$directory/producer/source-pencil.json.tmp"
+mv "$directory/producer/source-pencil.json.tmp" "$directory/producer/source-pencil.json"
+audit_mutation_directory affine-coefficient candidate
+
+directory="$output/mutations/random-support"; cp -R "$output/arms/random-A" "$directory"
+jq '.[0][0][0] = ((.[0][0][0] + 1) % 31)' "$directory/producer/source-pencil.json" \
+  > "$directory/producer/source-pencil.json.tmp"
+mv "$directory/producer/source-pencil.json.tmp" "$directory/producer/source-pencil.json"
+audit_mutation_directory random-support random
+
+directory="$output/mutations/chart-entry"; cp -R "$base" "$directory"
+jq '.[0][0][0] = ((.[0][0][0] + 1) % 31)' "$directory/producer/transformed-pencil.json" \
+  > "$directory/producer/transformed-pencil.json.tmp"
+mv "$directory/producer/transformed-pencil.json.tmp" "$directory/producer/transformed-pencil.json"
+audit_mutation_directory chart-entry candidate
+
+directory="$output/mutations/bilinear-coefficient"; cp -R "$base" "$directory"
+sed -i '3s/$/+1/' "$directory/producer/system.ms"
+audit_mutation_directory bilinear-coefficient candidate
+
+directory="$output/mutations/field-equation"; cp -R "$base" "$directory"
+sed -i '$s/$/+1/' "$directory/producer/system.ms"
+audit_mutation_directory field-equation candidate
+
+directory="$output/mutations/parametrization-coordinate"; cp -R "$base" "$directory"
+printf '\n0\n' >> "$directory/msolve.out"
+audit_mutation_directory parametrization-coordinate candidate
+
+jq -n --arg revision "$revision" --arg job "$job_name" --arg pod "$pod_uid" \
+  --arg allowed "$allowed" --argjson cpu "$selected_cpu" \
+  --argjson toy_solver "$toy_solver_identical" --argjson toy_extraction "$toy_extraction_identical" \
+  --argjson candidate_solver "$candidate_solver_identical" \
+  --argjson candidate_extraction "$candidate_extraction_identical" \
+  --argjson candidate_counters "$candidate_counters_identical" \
+  --argjson random_solver "$random_solver_identical" \
+  --argjson random_extraction "$random_extraction_identical" \
+  --argjson random_counters "$random_counters_identical" \
+  '{schema:"primefield-ic-kernel-incidence-run/v1",source_revision:$revision,
+    job_name:$job,pod_uid:$pod,
+    execution_order:["toy-A","toy-B","candidate-A","random-A","random-B","candidate-B","verifier-A","verifier-B","mutation-suite"],
+    cpus_allowed_list:$allowed,selected_scientific_cpu:$cpu,kubernetes_requested_cpu:4,
+    kubernetes_requested_memory:"8Gi",kubernetes_isolation_profile:"standard",
+    job_seconds:7200,retries:0,solver_threads:1,scientific_arms_completed:4,
+    aa:{toy_solver:$toy_solver,toy_extraction:$toy_extraction,
+      candidate_solver:$candidate_solver,candidate_extraction:$candidate_extraction,
+      candidate_counters:$candidate_counters,random_solver:$random_solver,
+      random_extraction:$random_extraction,random_counters:$random_counters},
+    qualified_result_pending_off_worker_verification:true}' > "$output/run.json"

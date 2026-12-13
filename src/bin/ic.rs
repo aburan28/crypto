@@ -41,6 +41,8 @@ mod prime_orbit;
 mod progress;
 #[path = "ic/rho.rs"]
 mod rho;
+#[path = "../cli_summation_gb.rs"]
+mod summation_gb;
 #[path = "ic/summation_roots.rs"]
 mod summation_roots;
 #[path = "ic/sweep/mod.rs"]
@@ -164,6 +166,8 @@ enum Action {
     PrimeOrbit(prime_orbit::PrimeArgs),
     /// Find roots of point-origin prime-field Semaev specializations through signed curve sums.
     SummationRoots(summation_roots::SummationRootsArgs),
+    /// Compute the reduced lex S4 basis on a shared domain (up to 4096 roots).
+    SummationGb(summation_gb::SummationGbArgs),
     /// Run bounded EC index calculus on an explicit prime-field public target.
     SolvePrime(prime_external::PrimeArgs),
     /// Run bounded prime-field EC index calculus from a checked JSON target artifact.
@@ -257,6 +261,7 @@ fn execute(cli: &Cli) -> Result<Value, String> {
         Some(Action::Prime(args)) => prime::run(args.clone()),
         Some(Action::PrimeOrbit(args)) => prime_orbit::run(args.clone(), cli.json),
         Some(Action::SummationRoots(args)) => summation_roots::run(args.clone()),
+        Some(Action::SummationGb(args)) => summation_gb::run(args),
         Some(Action::SolvePrime(args)) => prime_external::solve(args),
         Some(Action::SolvePrimeFile(args)) => prime_external::solve_file(args),
         Some(Action::PrimeRouteGenerate(args)) => prime_external::generate_route(args),
@@ -732,6 +737,7 @@ fn display(report: &Value) {
                 r["controls_detected"], r["controls"], r["controls_recovered"], r["controls"]
             );
         }
+        Some("summation-gb") => summation_gb::display(report),
         Some("summation-roots") => {
             println!(
                 "Summation roots: {} ({})",

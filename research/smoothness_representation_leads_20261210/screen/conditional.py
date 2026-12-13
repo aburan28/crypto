@@ -87,6 +87,9 @@ def main() -> int:
     perms = 50
     if "--perms" in sys.argv:
         perms = int(sys.argv[sys.argv.index("--perms") + 1])
+    only = None
+    if "--only" in sys.argv:
+        only = sys.argv[sys.argv.index("--only") + 1].split(":")
     max_sample = 60000
     p = 100003
     if "--p" in sys.argv:
@@ -110,9 +113,13 @@ def main() -> int:
     rnd = random.Random(4242)
     results = []
     for hn in HOM:
+        if only and hn != only[0]:
+            continue
         ys = [r[hn] for r in rows]
         ay = max(ys) + 1
         for zn in NONHOM:
+            if only and zn != only[1]:
+                continue
             zs = [r[zn] for r in rows]
             az = max(zs) + 1
             obs = conditional_mi(ind, ys, zs, ay, az)
@@ -140,6 +147,8 @@ def main() -> int:
         "results": results,
     }
     suffix = "" if p == 100003 else f"_p{p}"
+    if only:
+        suffix += f"_only_{only[0]}_{only[1]}_{perms}perms"
     path = Path(__file__).with_name(f"conditional_results{suffix}.json")
     path.write_text(json.dumps(out, indent=2, sort_keys=True) + "\n")
     kept = [r for r in results if r["exceeds"]]

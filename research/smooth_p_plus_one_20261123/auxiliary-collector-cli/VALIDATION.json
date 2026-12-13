@@ -1,0 +1,141 @@
+{
+  "schema": "auxiliary-rr5-cli-software-validation/v1",
+  "recorded_at": "2026-12-11T07:03:37.734888+00:00",
+  "scope": "Software interface qualification only; no supported-target F4 calls, discovery panel, timing ratio or index-calculus gain.",
+  "cli_source_commit": "6d93975e09bf7cfffdd404df6735bf8f88171ab4",
+  "collector_source_commit": "bcd25017ba85f8926d9b9e2b6ce585bd9bcf2c91",
+  "source_files_sha256": {
+    "Cargo.toml": "4569586def401311a7820ecffc6ceda95340b2f6fd986837e6600fc9603bb803",
+    "Cargo.lock": "10372d342e734422e736e5b1bb3bce5d795410d163295ab6bac4fbd429973723",
+    "build.rs": "96b9baa128aaa86f89a7163fc194462f916e0bf1ded8e89adccdb6bd016c5d3f",
+    "src/main.rs": "0cff6f619c38a6c55eb133159ed830a85cfb1b3b41c575cf379319ff79dffc2a",
+    "fixture-f31.json": "34aea1a4937854cda551fec431771574ccb039d89fae7bf929ad295bf0dbcc5c",
+    "fixture-distinct-f31.json": "e140b7e5e4fb5e15adfa680f93bb969af09c60362619a437202c60c47f2022e7"
+  },
+  "binary_sha256": "0c1d81a9fdc22312792ff841e55facc6445f8796907ed0d417808e5a02b71d76",
+  "toolchain": "rustc 1.99.1 (58cf8f9c3 2026-10-13), x86_64-unknown-linux-gnu",
+  "format_toolchain": "rustfmt from Rust 1.90.0",
+  "cargo_environment": {
+    "RAYON_NUM_THREADS": "1",
+    "CARGO_BUILD_JOBS": "2",
+    "CARGO_TARGET_DIR": "/workspace/scratch/rr5-production-target"
+  },
+  "commands": {
+    "tests": "cargo +1.99.1 test --release --locked --offline --manifest-path <pinned-overlay>/research/smooth_p_plus_one_20261123/auxiliary-collector-cli/Cargo.toml",
+    "build": "cargo +1.99.1 build --release --locked --offline --manifest-path <pinned-overlay>/research/smooth_p_plus_one_20261123/auxiliary-collector-cli/Cargo.toml",
+    "binary_checks": "timeout 10 auxiliary-rr5-cli --check < <fixture>.json"
+  },
+  "tests": {
+    "exit": 0,
+    "passed": 8,
+    "failed": 0,
+    "log": "evidence/test-09.txt"
+  },
+  "release_build": {
+    "exit": 0,
+    "log": "evidence/build-release.txt",
+    "dependency_warnings": 20
+  },
+  "checks": [
+    {
+      "fixture": "fixture-f31.json",
+      "exit": 0,
+      "points": 8,
+      "engine_calls": 0,
+      "record": "evidence/check-fixture-f31.json"
+    },
+    {
+      "fixture": "fixture-distinct-f31.json",
+      "exit": 0,
+      "points": 4,
+      "engine_calls": 0,
+      "record": "evidence/check-fixture-distinct-f31.json"
+    }
+  ],
+  "negative_source_guard": {
+    "exit": 101,
+    "expected_rejection": true,
+    "log": "evidence/guard-wrong-snapshot.txt"
+  },
+  "historical_attempts": [
+    {
+      "attempt": 1,
+      "exit": 101,
+      "stage": "current-main source pin mismatch; no tests"
+    },
+    {
+      "attempt": 2,
+      "exit": 143,
+      "stage": "stopped full-history fetch; no tests"
+    },
+    {
+      "attempt": 3,
+      "exit": 101,
+      "stage": "offline submodule unavailable; no tests"
+    },
+    {
+      "attempt": 4,
+      "exit": 101,
+      "stage": "offline submodule update; no tests"
+    },
+    {
+      "attempt": 5,
+      "signal": 9,
+      "stage": "environment transition; no test result"
+    },
+    {
+      "attempt": 6,
+      "exit": 101,
+      "stage": "unrelated nested submodule unavailable; no tests"
+    },
+    {
+      "attempt": 7,
+      "exit": 101,
+      "stage": "sparse source inventory missing example; no tests"
+    },
+    {
+      "attempt": 8,
+      "exit": 101,
+      "passed": 7,
+      "failed": 1,
+      "stage": "distinct-target fixture expectation omitted (11,9); corrected with curve equation check"
+    }
+  ],
+  "new_pcc_claims": 0,
+  "experiment_admission": "Not supplied; actual solver panel remains unrun.",
+  "limitations": [
+    "Target n and subgroup membership are not generally certified.",
+    "The native collector covers only its supported regular chart and public toy fields.",
+    "Check mode builds the factor base but does not prepare full collector equations or imply collection completeness.",
+    "The collector timer excludes input and base setup; later cost work must include those phases and all downstream work."
+  ],
+  "evidence_sha256": {
+    "build-release.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "build-release.txt": "ea232709c1c0b6a9831f5f84399ffe7b4f6051a5b47f406a6cd55a71524446ec",
+    "check-fixture-distinct-f31.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "check-fixture-distinct-f31.json": "a7f09c6b31e1928c7d79ee31d90381f5ccf99eadc1abe4a9f2971cbd053dac40",
+    "check-fixture-distinct-f31.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "check-fixture-f31.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "check-fixture-f31.json": "1b81264083b1ca48487033cafdc6769e73c829eb39fbccda196662cec8b2d137",
+    "check-fixture-f31.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "guard-wrong-snapshot.exit": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+    "guard-wrong-snapshot.txt": "23037cbe29201d69b3da39c5e8fd97cede1fb016cc5d77ea8f808bce3c4aa136",
+    "native-source-manifest.json": "2406f812a5897b483d3091a9e6b663382b55e0fb61dca055fc4a091cc46b1b94",
+    "shallow-dependency-fetch.txt": "0d3205c7cce528bf3643140acc7fa5c8a538dfe78fa90d5f0e1fb567c2afbc1a",
+    "submodule-fetch-02.txt": "8b6184db6699553d292dbc874c294027afddfe5c2ed1418e7a7d9050239c80e7",
+    "submodule-fetch.txt": "e17683a3c137312b06967b9b599a5f9610d9c8b024fd6b83b9c30a269e5a7f87",
+    "test-01.txt": "3e3d72a345cf856188e67c1e602ae941f07379aa15af094de6136c0260907c45",
+    "test-02.txt": "835d73ed2239e8341bb5bf77c25bab1e1eddafc1cd095a2db54971ce1dd650f2",
+    "test-03.txt": "4a1d14615b6cf503b949b91772bc3b0cb10e7121345c170fcbff112bef270012",
+    "test-04.txt": "e88e06861dec8aeb30fc8a377ce8f29b2a7a0f5b62b27561c25e9379cc7e9ac0",
+    "test-05.txt": "835d73ed2239e8341bb5bf77c25bab1e1eddafc1cd095a2db54971ce1dd650f2",
+    "test-06.exit": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+    "test-06.txt": "e465e0c0a711534b89b7f77980fa81eab7e155cddec1d07297acb30ac2a72742",
+    "test-07.exit": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+    "test-07.txt": "e34ef0235d58b806fe00b0a2293a2d572b6bca85d049f6fccd27155bd721d8cd",
+    "test-08.exit": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+    "test-08.txt": "5c7bc39c2920be20cd580b0a29e22162d8e563a4b5dc35a43f26399568f4f211",
+    "test-09.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "test-09.txt": "62b2b27837a07560ccdb899fbcb84d8c5eb84c3cacbc706e40ee58860c467f54"
+  }
+}

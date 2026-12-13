@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/aburan28/crypto/blob/main/docs/curves/curve-transfer-command-error.schema.json",
+  "title": "Typed curve-transfer command error",
+  "description": "Strict error envelope for typed composition and deterministic frontier commands. It identifies the command and the success-artifact schema that could not be produced; it is not itself a scientific attempt, refutation, unsupported-input result, or nonexistence claim.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "status",
+    "command",
+    "target_schema",
+    "reason"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "curve-transfer-command-error/v1"
+    },
+    "status": {
+      "const": "invalid"
+    },
+    "command": {
+      "enum": [
+        "compose",
+        "verify-composition",
+        "plan",
+        "run",
+        "merge",
+        "frontier",
+        "verify-plan",
+        "verify-result"
+      ]
+    },
+    "target_schema": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^(?!.*\\s)\\S+(?![\\s\\S])"
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}
