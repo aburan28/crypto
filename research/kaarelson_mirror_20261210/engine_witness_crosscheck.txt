@@ -1,0 +1,11 @@
+# engine_witness cross-check: native vs reference netlib.py
+# 25/25 tuples identical (24 planted-R + 1 VALID all_zero=true)
+# configs: (7,1,3,2,(3,2)) no x<B points; (13,2,3,2,(4,1)); (13,2,3,3,(4,1))
+# diff: IDENTICAL
+
+# engine_witness measurement (kappa anchor):
+#   configs: 3 (p=7 m=2; p=13 m=2,3), exhaustive tuples
+#   tuples: some=8 none=16 all_zero=0 (valid decompositions)
+#   per-accept gadget evaluations: |G| = 6m-4; muls+adds counted
+#   total muls=448 adds=288 witness_ops=256 over 8 accepts
+#   per-accept: muls=56.0 adds=36.0 witness_ops=32.0 (|G|=8.0)

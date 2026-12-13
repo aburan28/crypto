@@ -2,8 +2,8 @@
 
 **Date**: 2026-12-09
 **PR**: https://github.com/isogeny-labs/crypto/pull/7594
-**Status**: candidate mathematics and unrun protocol; novelty-unverified;
-`[pcc:unverified]`.
+**Status**: candidate mathematics; protocol **run** (2026-12-11) and closed
+negative for `m = 2, 3` — see `RUN.md`; novelty-unverified; `[pcc:unverified]`.
 
 ## Idea
 
@@ -31,6 +31,13 @@ obstructed.
 - `THEORY.md`: definitions, formulas and obstruction analysis.
 - `PROTOCOL.md`: frozen experiment and closure conditions.
 - `SOURCES.md`: KB receipt, prior mechanisms and literature.
+- `RUN.md`, `envelope_closure_receipt.json`, `envelope_closure_run.log`: the
+  measured closure run, its native receipt and console log.
+- `envelope_closure.svg`, `envelope_closure.png`: counted operations by arm at
+  the growing sizes.
 
-No experiment has been run.  No PCC claim, performance result or
+The closure run is in `RUN.md`: the elimination arm is an exact
+representation of the witness envelope on the base, but its degree
+`2|V|^{m-1}` and its counted construction cost leave it dominated by the
+matched root-finding oracle.  No PCC claim, performance result or
 cryptographic-scale attack is asserted.

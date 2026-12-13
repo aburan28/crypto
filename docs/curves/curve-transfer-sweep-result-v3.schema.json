@@ -1,0 +1,388 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/aburan28/crypto/blob/main/docs/curves/curve-transfer-sweep-result-v3.schema.json",
+  "title": "Deterministic curve-transfer sweep result version 3",
+  "description": "Structural contract for the deterministic mathematical result of merging a complete set of shard assignments. Timing and machine measurements belong in a separate run receipt and do not affect this result identity. Only a complete frontier with no unresolved attempts may support no-verified-candidate-within-boundary; it never proves universal nonexistence.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "result_uid",
+    "plan_uid",
+    "parameter_count",
+    "attempts",
+    "disposition_counts",
+    "candidate_uids",
+    "duplicate_candidate_occurrences",
+    "frontier",
+    "claim_boundary"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "curve-transfer-sweep-result/v3"
+    },
+    "result_uid": {
+      "$ref": "#/$defs/resultUid"
+    },
+    "plan_uid": {
+      "$ref": "#/$defs/planUid"
+    },
+    "parameter_count": {
+      "$ref": "#/$defs/uint"
+    },
+    "attempts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/attempt"
+      }
+    },
+    "disposition_counts": {
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "verified_construction",
+          "geometry_only",
+          "candidate_filter_hit",
+          "no_verified_candidate",
+          "invalid_parameter",
+          "unsupported_input",
+          "duplicate_semantic_candidate",
+          "resource_exhausted",
+          "implementation_error"
+        ]
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/uint"
+      }
+    },
+    "candidate_uids": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/identifier"
+      },
+      "uniqueItems": true
+    },
+    "duplicate_candidate_occurrences": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/identifier"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 2,
+        "items": {
+          "$ref": "#/$defs/uint"
+        },
+        "uniqueItems": true
+      }
+    },
+    "frontier": {
+      "$ref": "#/$defs/frontier"
+    },
+    "claim_boundary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    }
+  },
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "pattern": "^(?!.*\\s)\\S+(?![\\s\\S])"
+    },
+    "reasonCode": {
+      "type": "string",
+      "pattern": "^[a-z0-9_.-]+(?![\\s\\S])"
+    },
+    "uint": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 18446744073709551615
+    },
+    "planUid": {
+      "type": "string",
+      "pattern": "^urn:curve-transfer-search-plan:1:sha256:[0-9a-f]{64}(?![\\s\\S])"
+    },
+    "attemptUid": {
+      "type": "string",
+      "pattern": "^urn:curve-transfer-attempt:1:sha256:[0-9a-f]{64}(?![\\s\\S])"
+    },
+    "resultUid": {
+      "type": "string",
+      "pattern": "^urn:curve-transfer-sweep-result:3:sha256:[0-9a-f]{64}(?![\\s\\S])"
+    },
+    "interval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "end"
+      ],
+      "properties": {
+        "start": {
+          "$ref": "#/$defs/uint"
+        },
+        "end": {
+          "$ref": "#/$defs/uint"
+        }
+      }
+    },
+    "intervals": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/interval"
+      },
+      "uniqueItems": true
+    },
+    "frontier": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "plan_uid",
+        "parameter_count",
+        "completed",
+        "unresolved",
+        "pending",
+        "enumeration_state",
+        "scientific_state"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "curve-transfer-frontier/v1"
+        },
+        "plan_uid": {
+          "$ref": "#/$defs/planUid"
+        },
+        "parameter_count": {
+          "$ref": "#/$defs/uint"
+        },
+        "completed": {
+          "$ref": "#/$defs/intervals"
+        },
+        "unresolved": {
+          "$ref": "#/$defs/intervals"
+        },
+        "pending": {
+          "$ref": "#/$defs/intervals"
+        },
+        "enumeration_state": {
+          "enum": [
+            "complete",
+            "complete_with_unresolved_attempts",
+            "partial_budget_exhausted",
+            "partial_coverage"
+          ]
+        },
+        "scientific_state": {
+          "enum": [
+            "verified_candidates_found",
+            "no_verified_candidate_within_boundary",
+            "inconclusive"
+          ]
+        }
+      }
+    },
+    "canonicalValue": {
+      "description": "Identity integers must also use canonical JSON integer lexemes: no decimal point, exponent, or negative zero. This lexical rule is enforced by the executable because JSON Schema validators operate on parsed numeric values.",
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "integer",
+          "minimum": -9223372036854775808,
+          "maximum": 18446744073709551615
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/canonicalValue"
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/canonicalValue"
+          }
+        }
+      ]
+    },
+    "resourceKind": {
+      "enum": [
+        "attempt_count",
+        "wall_time_ms",
+        "cpu_time_ms",
+        "memory_bytes",
+        "output_bytes",
+        "provider_work_units"
+      ]
+    },
+    "scientificDisposition": {
+      "enum": [
+        "verified_construction",
+        "geometry_only",
+        "candidate_filter_hit",
+        "no_verified_candidate",
+        "invalid_parameter",
+        "unsupported_input",
+        "duplicate_semantic_candidate"
+      ]
+    },
+    "disposition": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "execution_state",
+            "scientific_disposition",
+            "reason_code"
+          ],
+          "properties": {
+            "execution_state": {
+              "const": "scientific"
+            },
+            "scientific_disposition": {
+              "$ref": "#/$defs/scientificDisposition"
+            },
+            "reason_code": {
+              "$ref": "#/$defs/reasonCode"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "execution_state",
+            "resource",
+            "limit",
+            "observed",
+            "reason_code"
+          ],
+          "properties": {
+            "execution_state": {
+              "const": "resource_exhausted"
+            },
+            "resource": {
+              "$ref": "#/$defs/resourceKind"
+            },
+            "limit": {
+              "$ref": "#/$defs/uint"
+            },
+            "observed": {
+              "$ref": "#/$defs/uint"
+            },
+            "reason_code": {
+              "$ref": "#/$defs/reasonCode"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "execution_state",
+            "reason_code"
+          ],
+          "properties": {
+            "execution_state": {
+              "const": "implementation_error"
+            },
+            "reason_code": {
+              "$ref": "#/$defs/reasonCode"
+            }
+          }
+        }
+      ]
+    },
+    "attempt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "plan_uid",
+        "ordinal",
+        "attempt_uid",
+        "parameter",
+        "disposition",
+        "candidate_uids",
+        "operation_counts"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "curve-transfer-attempt/v1"
+        },
+        "plan_uid": {
+          "$ref": "#/$defs/planUid"
+        },
+        "ordinal": {
+          "$ref": "#/$defs/uint"
+        },
+        "attempt_uid": {
+          "$ref": "#/$defs/attemptUid"
+        },
+        "parameter": {
+          "$ref": "#/$defs/canonicalValue"
+        },
+        "disposition": {
+          "$ref": "#/$defs/disposition"
+        },
+        "candidate_uids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/identifier"
+          },
+          "uniqueItems": true
+        },
+        "operation_counts": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/identifier"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/uint"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "disposition": {
+                "properties": {
+                  "execution_state": {
+                    "const": "scientific"
+                  },
+                  "scientific_disposition": {
+                    "const": "verified_construction"
+                  }
+                },
+                "required": [
+                  "execution_state",
+                  "scientific_disposition"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "candidate_uids": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "schema": "primefield-ic-kernel-incidence-qualified-dispatch-result/v1",
+  "protocol_id": "PRIMEFIELD-IC-KERNEL-INCIDENCE-019",
+  "source_revision": "f9ddff87a4983d4f0718d29d9a7921b095a34ae7",
+  "workflow_run_id": 48691431464,
+  "workflow_run_attempt": 1,
+  "classification": "CENSORED_PRESPEND_OIDC_SUBJECT_MISMATCH",
+  "scientific_result": "NOT_OBSERVED",
+  "first_failing_gate": "Record the exact GitHub OIDC subject",
+  "oidc": {
+    "expected_subject": "repo:isogeny-labs@347052081/crypto@1221029056:ref:refs/heads/main",
+    "observed_subject": "repo:isogeny-labs/crypto:ref:refs/heads/main",
+    "issuer_verified": true,
+    "audience_verified": true,
+    "repository_verified": true,
+    "ref_verified": true,
+    "subject_equal": false
+  },
+  "execution": {
+    "aws_credentials_obtained": false,
+    "checkpoint_created": false,
+    "budget_or_pool_read": false,
+    "benchmark_record_opened_by_workflow": false,
+    "container_image_published": false,
+    "eks_job_submitted": false,
+    "pod_created": false,
+    "scientific_payload_created": false,
+    "scientific_inputs_read": false,
+    "candidate_msolve_invocations": 0,
+    "random_control_msolve_invocations": 0,
+    "toy_control_msolve_invocations": 0,
+    "scientific_arms_completed": 0,
+    "cloud_scientific_spend_usd": 0
+  },
+  "arms": [
+    {"name": "candidate-A", "role": "candidate", "status": "NOT_INVOKED", "msolve_invocations": 0},
+    {"name": "candidate-B", "role": "candidate A/A", "status": "NOT_INVOKED", "msolve_invocations": 0},
+    {"name": "random-A", "role": "support-matched random control", "status": "NOT_INVOKED", "msolve_invocations": 0},
+    {"name": "random-B", "role": "support-matched random control A/A", "status": "NOT_INVOKED", "msolve_invocations": 0},
+    {"name": "toy-A", "role": "exhaustive toy control", "status": "NOT_INVOKED", "msolve_invocations": 0},
+    {"name": "toy-B", "role": "exhaustive toy control A/A", "status": "NOT_INVOKED", "msolve_invocations": 0}
+  ],
+  "policy": {
+    "dispatch_count_for_source_revision": 1,
+    "rerun_permitted_under_frozen_protocol": false,
+    "replacement_fitted": false,
+    "performance_metric_admitted": false,
+    "timing_claim": false,
+    "subexponential_claim": false,
+    "ecdlp_claim": false
+  },
+  "claim_boundary": "The retained evidence establishes an exact-source build followed by a pre-spend workflow assertion failure. It contains no candidate or control observation and cannot support a scientific comparison."
+}

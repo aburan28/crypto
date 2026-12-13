@@ -13,73 +13,106 @@ exists; every number below is [pcc:unverified].
   b grows with N.
 - Factor base: V of size B = N^{beta} (beta ~ 1/5 in the k-SUM pricing; the
   pair-sum pipeline uses B = A*B_base points with A x B_base ~ sqrt(N)-scale).
-- Decomposition: the Kaarelson counting-network engine at input length
-  L = log2 p, digit count D minimising cluster size P (the reference
-  `best_for(L, m, g)`); coefficient bound M (Lean: lexLeast m computable).
+- Decomposition objects: the upstream v2 source command `ccCmd`/`cntTop` and,
+  separately, the reference Python counting network at input length
+  L = log2 p. No theorem currently identifies the reference topology count
+  with the source command's cost.
 - The parametrisation as explicit functions of N is PARTIAL: the engine
   parameters (k, D, g) are chosen per (L, g) by the reference minimiser, not
   by a closed-form N-parametrisation — flagged as a gap (T3 item 1).
 
 ## 2. Complexity statement (two tiers)
 
-- **Tier A (decomposition oracle, Lean-stated):** the engine decomposes a
-  target into a bounded sum of factor-base points in C_k · 2^{L/k} TM2 steps
-  (Challenge.lean), and the oracle statement `subexponentialRate` gives time
-  2^o(L) = N^{o(1)} (audited faithful and non-vacuous: M bounded, curve
-  membership type-enforced — `docs/leads/2026-11-19/fast-ecdlp-lean-audit`).
-  The engine itself is Lean-NONCOMPUTABLE; the bound is statement-level.
+- **Tier A (fixed-m exact-count component, Lean-stated):**
+  `ECDLP.L132.countingRate_all` proves `∀ m, ECDLP109.countingRate m`.
+  `countingRate` is explicitly a theorem for **every fixed m**: after m is
+  fixed it supplies one finite-alphabet TM2 machine and, for every k >= 1, a
+  constant C_k with time at most C_k · 2^{L/k}. The proof uses the executable
+  source-command language, but this repository has not extracted and run the
+  actual `ccCmd`/`cntTop` construction. The reference topology counter is not
+  that extraction.
 - **Tier B (full ECDLP along the family):** relation collection via walk +
   decomposition-oracle calls + linear algebra. If the number of oracle calls
-  is 2^o(L) (heuristic H2 below) and each call is 2^o(L) (Tier A), the total
-  is 2^o(L) = N^{o(1)} — subexponential. This tier is a HEURISTIC ANALYSIS
-  (reported as such); the pair-sum pipeline's own relation collection is
-  O(N^2) — polynomial, NOT N^{o(1)} — so the pair-sum pipeline alone is not a
-  T3 candidate; the engine route replaces it.
+  + linear algebra + descent could be subexponential only after all factors
+  are uniform along one growing family. The current call-count model chooses
+  `m = m(L)`, while Tier A permits its machine and constants to depend on the
+  fixed m. Therefore the multiplication “growing-m call count × fixed-m
+  per-call theorem” is invalid without a uniform-in-m bound. Tier B is open,
+  not an established conditional total under the currently stated hypotheses.
 
 ## 3. Named heuristics and their tests
 
-- **H1 (engine exists at cryptographic sizes with M bounded):** Lean-stated
-  at statement level; NOT tested at cryptographic sizes (no computable
-  engine). Gap.
+- **H1 (executable source correspondence):** extract/run `ccCmd`/`cntTop` and
+  bind its `srcCost` and TM2 construction to the formal theorem on bounded
+  inputs. NOT tested here; the topology mirror is a different object. Gap.
 - **H2 (relation yield within a factor 2 of the predicted density):**
-  TESTED at the loop's sizes: pair-sum yield measured 101 hits / 92160
-  trials ~ 0.11% at 48x32/31-bit (frozen panel) — the yield criterion must
-  be restated for the engine route's call structure; the pair-sum yield data
-  is the closest numeric anchor. Partially tested; restatement needed.
-- **H3 (network growth 2^{o(L)}):** TESTED by the computable mirror
+  RESTATED for the engine route's call structure (iteration 34,
+  `research/kaarelson_mirror_20261210/tm2_call_structure.rs`): the call
+  structure is `Nd = 2*(f+s)/c` draws per round (cap_bound,
+  L116_Chernoff.lean:201; L119_WAlg.lean:7 plants while fewer than f rows
+  are collected), with f ~ X = floor(p^{1/m}) the relation-lattice target
+  (coverage side conditions: f >= X/2 >= 6m w.p. >= 1-4/X, sufficient
+  L >= m*log2(12m+1)) and 1/c_m(1) = 8*16^m*c_E the Theorem-3 coverage
+  constant (log2(1/c_m(1)) <= m*log2(m)+6m+log2(m)+6, check_cm.py). The
+  restated yield criterion: the acceptance rate at the chosen m matches c_m
+  within a factor 2 — testable only once a computable engine exists (H1
+  gap). The native calculator evaluates the paper-derived model
+  `log2 Nd ≈ L/m + log2(1/c_m)` on seven L values; its displayed ratio
+  decreases 0.76 -> 0.013. The formula and coverage upper bound motivate the
+  candidate balance `m ~ sqrt(L/log L)`, but the finite panel does not prove a
+  limit and the fixed-m Lean constants are not uniform in this growing m. The
+  Tier-B multiplication is therefore open. The
+  pair-sum yield data (101 hits / 92160 trials ~ 0.11% at 48x32/31-bit)
+  stays as the closest numeric anchor for the acceptance-rate test. Fixed-m
+  reading (paper-derived, loop anchor f = X/2, s = f): log2(Nd(m=5)) - L/2
+  < 0 for L >= 256 (consistent with the paper's m >= 5 rho-beating claim;
+  the exact f instantiation and the paper's p^{2/m+o(1)} constant are
+  paper-derived, flagged). Partially tested; the acceptance-rate test needs
+  the computable engine.
+- **H3 (reference topology proxy remains small):** FINITELY TESTED by the computable mirror
   (`research/kaarelson_mirror_20261210/`): gates held flat in L for g=16
   (184 for L >= 256) and slow growth for g=768 (100 -> 3168 over L = 64..
-  16384, log-log slope ~0.6); all C_k·2^{L/k} envelopes hold with small
-  constants (C_16 <= 6.25) — network-size growth 2^{o(L)}, consistent with
-  (not proving) the Lean-stated p^{o(1)} (iterations 14-15, PRs #7632,
-  #7646). Measured at 8 sizes (L = 64..16384) — T3 item 4's size count is
-  met for the mirror, not for the full algorithm.
+  16384, log-log slope ~0.6); all displayed finite envelopes hold. This is a
+  topology-size proxy at five distinct L values, not a TM2 measurement or an
+  asymptotic test. It does not meet T3 item 4 for the full algorithm.
 
 ## 4. Falsification conditions (preregistered)
 
 - F1: the mirror's network growth becomes exponential in L at a reachable
-  scale (measured: not at L <= 16384).
+  scale (not observed on the five-L panel through 16384; bounded non-observation
+  does not establish the alternative asymptotic).
 - F2: the engine-route relation yield is more than a factor 2 off the
-  predicted density at a measured size (criterion to be fixed when the
-  engine route's call structure is implemented).
+  predicted density at a measured size (criterion restated at iteration 34:
+  the acceptance rate at the chosen m vs the Theorem-3 coverage constant
+  c_m; testing needs the computable engine — H1 gap).
 - F3: the engine's M bound fails at a cryptographic size (untestable until
   a computable engine extraction exists — gap).
 
 ## 5. Remaining obligations to a T3 claim (preregistered)
 
-1. A computable engine extraction (or a direct implementation) so the
-   decomposition time is measurable, not just bounded (H1/F3).
+1. Extract and execute the actual v2 source command and cost construction,
+   preserving the Lean input/output correspondence (H1/F3).
 2. Full-algorithm cost data at >= 8 sizes along the family with an explicit
    o(1) treatment, plus a held-out size >= 8 bits above the largest fitted,
    plus the exponential-competitor fit K·r^alpha·(ln r)^k (T3 item 4).
-3. The yield criterion for the engine route's call structure, tested at
-   every measured size (T3 item 3, H2).
-4. Lean: the conditional complexity theorem with H1-H3 as explicit
+3. A uniform-in-m theorem for a single growing-family algorithm: bound the
+   source program/machine size and the `Q`, `k0`, `cc`, and `C_k` dependencies
+   when m grows with L, or keep m fixed and accept that the displayed draw
+   count has a positive L exponent.
+4. The yield criterion for the engine route's call structure, tested at
+   every measured size (T3 item 3, H2). RESTATED at iteration 34: the
+   criterion is the acceptance rate at the chosen m vs the Theorem-3
+   coverage constant c_m (factor-2 band); the finite call-count model is
+   evaluated natively over L = 64..262144. The
+   acceptance-rate TEST needs the computable engine (H1 gap).
+5. Lean: the conditional complexity theorem with H1-H3 and the uniformity
+   requirement as explicit
    hypotheses (`lean-instance-gate`); partial formalization reported as
    partial (T3 item 5). Current Lean: the decomposition bound is stated
-   (Challenge.lean); the 2^o(L) oracle statement audited; the conditional
-   full-algorithm theorem NOT yet formalized.
-5. Review as in T2 (T3 item 6).
+   for fixed m; the conditional full-algorithm theorem is not formalized.
+6. Connect and charge relation collection, exact counting/decomposition,
+   linear algebra, descent, success amplification, and verification.
+7. Review as in T2 (T3 item 6).
 
 ## 6. What the loop's other evidence contributes
 

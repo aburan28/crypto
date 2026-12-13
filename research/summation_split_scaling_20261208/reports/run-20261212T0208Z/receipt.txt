@@ -1,0 +1,83 @@
+Rust split-domain S4 source replay 20261212T0208Z
+
+The 12 complete-basis comparisons, both grid scans and all six operation
+rows reproduced the December 8 results. The altered basis failed the
+Buchberger check as required. This is a producer replay of fixed inputs.
+[pcc:unverified]
+
+Command from the repository root
+    research/summation_split_scaling_20261208/replay-source.sh "/tmp/s4-replay-$$"
+
+The solver and arithmetic sources were read at 0951fd2658e4fdceaee4d70dabeb701dd40bd217.
+The original record is 20261208T1953Z-split-domain-scaled-s4-ops.
+See ../../README.md for scope and ../../results/chart.pdf for the figure.
+The three output CSVs below are byte-identical to ../../results/{replay,algebraic,count}.csv.
+
+Inputs and execution
+    Shared AMD Ryzen Threadripper PRO 9975WX host, Linux x86_64.
+    One process at a time, one Rayon thread, no CPU isolation. Each check
+    has a 512 MiB address space limit and a 120 s timeout.
+    SplitMix64 seed = 0x6a09e667f3bcc909 XOR p. One input per field/width.
+    p in {65519,4294967291}, widths {11,32,64,96,128,160}.
+    The original solver with increased limits and the scaled implementation
+    use the same helper definitions. Each compares all basis coefficients.
+    The separate u128 grid scan covers 4,096,000 cells per field at width
+    160. For the two fields it found 528 and 6 solutions respectively,
+    with 78 and 3 S-pairs checked.
+
+At widths 64, 128 and 160 the instrumenter charges grid additions,
+multiplications and remainders, plus pivot normalization and elimination
+in the interpolation stage. Excludes inversion, matrix setup, output,
+primality, comparisons, control flow and memory. No elapsed times or
+statistical intervals. The source replay does not compile the entire crate.
+
+The first replay started at 02:08 UTC. The second at 02:11 UTC used a
+Clippy cleanup in the source extractor. Generated helper Rust and the three
+output CSVs matched across both runs. Hashes below identify the second run.
+Compiler output hashes and the process ID in mutation.log are run-specific.
+A separate scratch change to inv_mod_u64 failed before compilation of
+the helper library. An existing output directory was refused.
+
+rust-version.txt
+rustc 1.100.1 (20ddd0171 2026-11-25)
+binary: rustc
+commit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf
+commit-date: 2026-11-25
+host: x86_64-unknown-linux-gnu
+release: 1.100.1
+LLVM version: 23.1.5
+
+sources.sha256
+a625add0863857966d5ec78b7d296f802ce0656d304ebc6ba3f3bedfada71988  src/cryptanalysis/f4_fp.rs
+36b0bc3232df109b08feb246b0ff97d132397470a6897c84ac63500d5005974f  src/cryptanalysis/groebner_f4.rs
+5dd3022fc9fe214b3d8775c55e5b04e5fa306b9442604f99ddd643d2fef7ccf2  src/cryptanalysis/challenge_ladder.rs
+84eecd6c3222863fb8e1f348334a6cebe410332e40c621a2a8d671c7cf079714  src/gcd/int.rs
+668c2ea7804578fe09b8b3dc2dd905b1564be5ebbf0f5e6571d785fa7ad842f4  src/prime_hyperelliptic/ops.rs
+33998ac6512056996c99ae88b1c073b7d8111b9547030990cd04c8091152ad60  research/summation_split_scaling_20261208/extract_helpers.rs
+0b6b097f65c11dc38123d4bf291df35dd38b4b0bf4db72444a36c74bcccb51ee  research/summation_split_scaling_20261208/replay-source.sh
+
+build.sha256
+9786e0352dd1c041a5fd25384d85fb2c6e68f14f6965a4c937998ed11d7d1949  helpers.rs
+05433986484c5258111e7bfbbb6f0dfa43efedbd9783addbe28e2ab60de08e2e  libcrypto_lib.rlib
+993a0253e9f94923c4d4aa2bdf059a56c383da3e46c370783a367289e2adc3c9  instrumented/baseline.rs
+27f4b90cb220cfef147f9387c21deab56c58b9c5e2f518af770e0aa4a385f6a7  instrumented/candidate.rs
+3dfc993dda41b187c9e0fc5d91faa4bed770c7bfbbdef0c5f9d7410868045536  extract
+a22623adb30419ae25d24627ad2cb13e473ef81be977717b0d523953412db5aa  instrument
+27a3dbf3c19141905d5e6753447e83f9fd299502f6211129f8018e148b0f3804  replay
+98b521a6a18669555058d8a940d134c4a0523c710693e327b79ec67c86ca3302  algebraic
+54c3a517c1c3d5f00c36f499f20c7b4dbfb0d5c06c852f30932917ded9b5ec9a  count
+
+results.sha256
+8774fcb1167034ae3900382078b8f3974ad942b65d7fee6cf3071d495524fc24  replay.csv
+2981c724414407bb210c8a143b9f2e8802dc5d5c2b3889efbd287d0147a8de88  algebraic.csv
+7f16949653635d3c911e398c9eb13cc004236ef2140902230a2fb726659d273c  count.csv
+eecda40471f50d7876d9a6640468ed5e859ea3397b32e2c954c317bde45b98c9  mutation.log
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  algebraic.status
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  count.status
+39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c  mutation.status
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  replay.status
+
+replay check passed (exit 0)
+algebraic check passed (exit 0)
+mutation check passed (exit 101)
+count check passed (exit 0)

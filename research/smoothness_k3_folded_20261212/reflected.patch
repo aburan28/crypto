@@ -1,0 +1,266 @@
+--- generate.rs
++++ reflected.rs
+@@ -79,9 +79,10 @@
+     rows: Vec<Cut>,
+     allow: Vec<bool>,
+     hits: Vec<usize>,
++    mirror: Vec<usize>,
+ }
+ impl LP {
+-    unsafe fn init(allow: Vec<bool>, pairs: &[[usize; 2]]) -> Self {
++    unsafe fn init(mirror: Vec<usize>, allow: Vec<bool>, pairs: &[[usize; 2]]) -> Self {
+         let h = Highs_create();
+         Highs_setBoolOptionValue(h, c"output_flag".as_ptr(), 0);
+         Highs_setStringOptionValue(h, c"presolve".as_ptr(), c"off".as_ptr());
+@@ -99,6 +100,7 @@
+             rows: vec![],
+             allow,
+             hits,
++            mirror,
+         }
+     }
+     unsafe fn extend(&mut self, js: &[usize]) {
+@@ -106,6 +108,7 @@
+         let mut cost = vec![];
+         let mut m = vec![];
+         for &j in js {
++            let j = if j < N { j.min(self.mirror[j]) } else { j };
+             if self.idx[j] >= 0 || !self.allow[j] {
+                 continue;
+             }
+@@ -150,7 +153,32 @@
+             0
+         );
+     }
+-    unsafe fn add(&mut self, cs: Vec<Cut>, eq: bool) {
++    unsafe fn add(&mut self, mut cs: Vec<Cut>, eq: bool) {
++        let mut a = vec![0u8; K];
++        let mut cols = vec![];
++        for r in &mut cs {
++            for (j, v) in r.co.drain(..) {
++                let k = self.mirror[j];
++                if j < N {
++                    let h = k.min(j);
++                    if a[h] == 0 {
++                        cols.push(h)
++                    }
++                    a[h] += if k == j { 2 * v } else { v };
++                } else {
++                    for t in [j, k] {
++                        if a[t] == 0 {
++                            cols.push(t);
++                        }
++                        a[t] += v;
++                    }
++                }
++            }
++            for j in cols.drain(..) {
++                r.co.push((j, std::mem::take(&mut a[j])));
++            }
++            r.b *= 2;
++        }
+         if cs.is_empty() {
+             return;
+         }
+@@ -257,7 +285,12 @@
+             0
+         );
+         for (&j, &v) in self.cols.iter().zip(&val) {
+-            x[j] = v;
++            if j < N && self.mirror[j] != j {
++                x[j] = v / 2.;
++                x[self.mirror[j]] = v / 2.;
++            } else {
++                x[j] = v;
++            }
+         }
+         let mut charge = vec![0.; K];
+         for (r, &w) in self.rows.iter().zip(&y) {
+@@ -367,7 +400,71 @@
+     let allow = (0..K)
+         .map(|j| j >= N || mode != 2 || !set.contains(&j) || live.contains(&j))
+         .collect::<Vec<_>>();
+-    let mut lp = LP::init(allow, pairs);
++
++    let pool = std::fs::read_to_string("top/pool-4.tsv")
++        .unwrap()
++        .lines()
++        .skip(1)
++        .map(|s| {
++            let (i, x) = s.split_once('\t').unwrap();
++            (
++                x.split(',')
++                    .map(|v| v.parse::<i32>().unwrap())
++                    .collect::<Vec<_>>(),
++                i.parse::<usize>().unwrap(),
++            )
++        })
++        .collect::<std::collections::BTreeMap<_, _>>();
++    let r = [2, -1, -1, -1, -1, -1, -1, -1, 2, 0];
++    let mut a = vec![0; K];
++    let mut miss = 0;
++    for (v, &i) in &pool {
++        let mut w = v
++            .iter()
++            .zip(&r)
++            .map(|(x, t)| x - v[8] * t)
++            .collect::<Vec<_>>();
++        if *w.iter().find(|&&u| u != 0).unwrap() < 0 {
++            for k in &mut w {
++                *k *= -1;
++            }
++        }
++        if let Some(j) = pool.get(&w) {
++            a[i] = *j;
++        } else {
++            miss += 1;
++        }
++    }
++    println!(
++        "MISSING {miss} FIXED {}",
++        (15504..N).filter(|&j| a[j] == j).count()
++    );
++
++    assert_eq!(miss, 0);
++    let mut rev = std::collections::BTreeMap::new();
++    for (i, r) in cs.iter().enumerate() {
++        let mut row = r.clone();
++        row.sort();
++        rev.insert(row, i);
++    }
++    let rowmap = cs
++        .iter()
++        .map(|r| {
++            let mut row = r
++                .iter()
++                .map(|&[x, y]| [a[x].min(a[y]), a[x].max(a[y])])
++                .collect::<Vec<_>>();
++            row.sort();
++            rev[&row]
++        })
++        .collect::<Vec<_>>();
++    for (q, &[x, y]) in pairs.iter().enumerate() {
++        a[N + q] = N + pairs
++            .iter()
++            .position(|e| e == &[a[x].min(a[y]), a[x].max(a[y])])
++            .unwrap();
++    }
++    let mut lp = LP::init(a.clone(), allow, pairs);
+     let mut count = vec![0; N];
+     for row in &cs {
+         for &[j, k] in row {
+@@ -414,6 +511,7 @@
+         mode == 2,
+     );
+     let threshold = std::env::args().nth(4).unwrap().parse::<u8>().unwrap();
++    assert_eq!(threshold, 11);
+     let repair = threshold == 0;
+     let budget = if repair { 31 } else { 26 };
+     let target = budget as f64 + 0.00005;
+@@ -468,7 +566,7 @@
+     let stride = std::env::args().nth(3).unwrap().parse::<usize>().unwrap();
+     let mut open = (id..176)
+         .step_by(stride)
+-        .filter(|&q| valid(q))
++        .filter(|&q| valid(q) && N + q <= a[N + q])
+         .collect::<std::collections::BTreeSet<_>>();
+     let mut todo = vec![];
+     let mut common = Vec::<usize>::new();
+@@ -532,13 +630,13 @@
+                 now.elapsed().as_millis()
+             );
+             if obj > target && missing.is_empty() {
+-                let coeff = (y[1] * 1e7).round() as i64;
++                let coeff = 2 * (y[1] * 1e7).round() as i64;
+                 assert!(mode == 2 || coeff >= 0);
+                 let mut charge = vec![0i64; K];
+                 let mut value = 0;
+                 let mut cert = format!("{mode} {coeff}");
+                 if !repair {
+-                    let gamma = (y[2] * if threshold < 16 { 1e7 } else { -1e7 }).round() as i64;
++                    let gamma = 2 * (y[2] * if threshold < 16 { 1e7 } else { -1e7 }).round() as i64;
+                     assert!(gamma >= 0);
+                     cert += &format!(" {threshold} {gamma}");
+                 }
+@@ -558,24 +656,47 @@
+                     if t == 1 || !repair && t == 2 {
+                         continue;
+                     }
+-                    cert += &format!("{w}");
+-                    for p in &r.parts {
+-                        let mut bits = vec![];
+-                        for &[a, b] in &cs[p.row] {
+-                            if a != b {
+-                                bits.push(u32::from(p.slots.binary_search(&a).is_err()));
++                    for mirrored in [false, true] {
++                        cert += &format!("{w}");
++                        for original in &r.parts {
++                            let other;
++                            let p = if mirrored {
++                                let mut slots =
++                                    original.slots.iter().map(|&j| a[j]).collect::<Vec<_>>();
++                                slots.sort();
++                                other = List {
++                                    row: rowmap[original.row],
++                                    slots,
++                                };
++                                &other
++                            } else {
++                                original
++                            };
++                            let mut bits = vec![];
++                            for &[a, b] in &cs[p.row] {
++                                if a != b {
++                                    bits.push(u32::from(p.slots.binary_search(&a).is_err()));
++                                }
+                             }
+-                        }
+-                        let code = bits
+-                            .chunks(4)
+-                            .map(|z| {
+-                                std::char::from_digit(z.iter().rev().fold(0, |v, b| v * 2 + b), 16)
++                            let code = bits
++                                .chunks(4)
++                                .map(|z| {
++                                    std::char::from_digit(
++                                        z.iter().rev().fold(0, |v, b| v * 2 + b),
++                                        16,
++                                    )
+                                     .unwrap()
+-                            })
+-                            .collect::<String>();
+-                        cert += &format!(" {}:{code}", p.row + 1);
++                                })
++                                .collect::<String>();
++                            cert += &format!(" {}:{code}", p.row + 1);
++                        }
++                        cert.push('\n');
++                    }
++                }
++                for j in START..N {
++                    if a[j] < j {
++                        charge[j] = charge[a[j]];
+                     }
+-                    cert.push('\n');
+                 }
+                 let mut rem = budget;
+                 for &v in &path {
+@@ -610,7 +731,7 @@
+                     }
+                 }
+                 println!("PROOF {serial} {cap} solved {solved:?}");
+-                std::fs::write(format!("part/{threshold}-{mode}-{id:03}-{serial:04}"), cert)
++                std::fs::write(format!("refl/{threshold}-{mode}-{id:03}-{serial:04}"), cert)
+                     .unwrap();
+                 serial += 1;
+                 break;
+@@ -644,7 +765,8 @@
+                 assert!(path.len() < 12, "unresolved forced pair {q}");
+                 let v = (START..N)
+                     .filter(|j| {
+-                        !pairs[q].contains(j)
++                        a[*j] == *j
++                            && !pairs[q].contains(j)
+                             && (mode != 2 || !set.contains(j))
+                             && !path.iter().any(|v| v.unsigned_abs() as usize == *j)
+                             && x[*j] > 1e-5

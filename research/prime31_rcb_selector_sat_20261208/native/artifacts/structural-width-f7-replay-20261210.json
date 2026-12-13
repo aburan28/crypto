@@ -1,0 +1,114 @@
+{
+  "schema": "prime31.rcb-selector-structural-width-replay/v1",
+  "pcc": "unverified",
+  "field_bits": 7,
+  "split": "development",
+  "source_receipt": {
+    "path": "structural-width-source-receipt-20261210.json",
+    "sha256": "c46cea54ce801c5ac426d02acda6405c343605957dc41bb39d13246b3f96bead"
+  },
+  "binary_sha256": "71adf1fc6408ec0ddf5dc32b5f4fab1c82e7707c2678a37be23e73db514c34b7",
+  "process_meter": {
+    "path": "scripts/process_meter.py",
+    "sha256": "0f579085a226f0a9efa8ccb02720c57df1bf7d3b47868ef16aee55d38b27cfca"
+  },
+  "command": [
+    "taskset",
+    "-c",
+    "2",
+    "prime31-rcb-selector-source",
+    "structural-width-development",
+    "7"
+  ],
+  "limits": {
+    "watchdog_seconds": 900,
+    "virtual_memory_bytes": 17179869184,
+    "threads": 1,
+    "cpu_affinity": [2]
+  },
+  "environment": {
+    "RAYON_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1"
+  },
+  "runs": [
+    {
+      "id": "a",
+      "report_path": "structural-width-f7-run-a.json",
+      "report_bytes": 19586,
+      "report_sha256": "6a331e8c846704b7ed7852cf259dc1d8191956917eb048f889b482304590aac4",
+      "stderr_path": "structural-width-f7-run-a.stderr.txt",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "metrics_path": "structural-width-f7-run-a.metrics.json",
+      "metrics_sha256": "03bcc59b10a8e71463e20bd0b8016ec28cb2e75710b5dbe324beacbacb4ef01f",
+      "returncode": 0,
+      "timed_out": false,
+      "wall_seconds": 147.45481150399996,
+      "total_core_seconds": 147.15864200000001,
+      "peak_rss_bytes": 100573184
+    },
+    {
+      "id": "b",
+      "report_path": "structural-width-f7-run-b.json",
+      "report_bytes": 19586,
+      "report_sha256": "6a331e8c846704b7ed7852cf259dc1d8191956917eb048f889b482304590aac4",
+      "stderr_path": "structural-width-f7-run-b.stderr.txt",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "metrics_path": "structural-width-f7-run-b.metrics.json",
+      "metrics_sha256": "b9748a393035b841aec5c45f7054cc4f25b3f980334281942e05faaff4155c1e",
+      "returncode": 0,
+      "timed_out": false,
+      "wall_seconds": 144.86670029900006,
+      "total_core_seconds": 144.524223,
+      "peak_rss_bytes": 100487168
+    }
+  ],
+  "reports_byte_identical": true,
+  "all_controls_passed": true,
+  "rows": [
+    {
+      "candidate_id": "JAC-SEQ-V1",
+      "factor_graph_sha256": "73e75017873e870e3d92ff9ed1d9b063983e3440e87fef333366c17c5f5fdbce",
+      "network_sha256": "f7f60430bc092c735c49d323fda421928a49df0bc1bb460b3c9d9bdcdfe606a5",
+      "boolean_variables": 55528,
+      "ordinary_cnf_clauses": 189139,
+      "best_heuristic": "minimum_fill",
+      "induced_width_upper_bound": 89,
+      "maximum_live_boundary_bits": 30313,
+      "maximum_gf2_prefix_cut_rank": 22467,
+      "peak_log2_entries": 90,
+      "order_sha256": "986b4c8a16cb9cadbf7a27a9c40fe9ff7c13ca2619943e64e6ee9afb0583f828"
+    },
+    {
+      "candidate_id": "RCB-TREE-148",
+      "factor_graph_sha256": "e923652c69271f5748d601cc9e60c1e1c10132030da687114600201524bc0b5a",
+      "network_sha256": "45be3dad020aeadc53708d31f9f78d97517eb232aebb5a1d941abe31b6278efa",
+      "boolean_variables": 33764,
+      "ordinary_cnf_clauses": 115158,
+      "best_heuristic": "minimum_fill",
+      "induced_width_upper_bound": 65,
+      "maximum_live_boundary_bits": 18570,
+      "maximum_gf2_prefix_cut_rank": 14293,
+      "peak_log2_entries": 66,
+      "order_sha256": "7a000250782d3207e95a5b4ed8cda1b39016229b8ebd1f9a677c0b35586bee74"
+    },
+    {
+      "candidate_id": "RCB-TREE-428",
+      "factor_graph_sha256": "377a901ded109ca7c0288e7a7324e86716f5698f26dc15c45e416e5c3b6f91c9",
+      "network_sha256": "f5f58f4d8ec59cbed58141a00a7a190ee39c929bfc21e9c11311313db92a286d",
+      "boolean_variables": 33976,
+      "ordinary_cnf_clauses": 115988,
+      "best_heuristic": "minimum_fill",
+      "induced_width_upper_bound": 68,
+      "maximum_live_boundary_bits": 18683,
+      "maximum_gf2_prefix_cut_rank": 14527,
+      "peak_log2_entries": 69,
+      "order_sha256": "8df88a2f061dd54c38a9e0389a372f96c336900e0f311eac474a9cdcef6a25bc"
+    }
+  ],
+  "candidate_solver_invocations": 0,
+  "s3_used": false
+}

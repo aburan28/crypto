@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "primefield-ic-kernel-incidence-extraction/v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "protocol_id", "arm", "validation_errors", "decision"],
+  "properties": {
+    "schema": { "const": "primefield-ic-kernel-incidence-extraction/v1" },
+    "protocol_id": { "const": "PRIMEFIELD-IC-KERNEL-INCIDENCE-019" },
+    "arm": { "enum": ["candidate", "random", "toy"] },
+    "p": { "enum": [7, 31] },
+    "dimension": { "enum": [6, 10] },
+    "target_rank": { "enum": [2, 6] },
+    "pencil_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "algebraic_closure_empty": { "type": "boolean" },
+    "quotient_dimension": { "type": ["integer", "null"], "minimum": 1 },
+    "elimination_degree": { "type": ["integer", "null"], "minimum": 1 },
+    "base_field_parameter_roots": { "type": "integer", "minimum": 0 },
+    "full_assignments": { "type": "integer", "minimum": 0 },
+    "variable_order": { "type": "array", "items": { "type": "string" } },
+    "linear_form": { "type": "array", "items": { "type": "integer", "minimum": 0 } },
+    "extra_solver_variables": { "type": "array", "items": { "type": "string" } },
+    "projected_triples": { "$ref": "#/$defs/triples" },
+    "expected_projected_triples": {
+      "oneOf": [
+        { "$ref": "#/$defs/triples" },
+        { "type": "null" }
+      ]
+    },
+    "duplicate_projected_triples": { "type": "integer", "minimum": 0 },
+    "replays": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "parameters",
+          "kernel_equations_checked",
+          "field_equations_checked",
+          "failed_equations",
+          "original_rank",
+          "transformed_rank",
+          "graph_member",
+          "factor_base_ids",
+          "group_sum"
+        ],
+        "properties": {
+          "parameters": { "$ref": "#/$defs/triple" },
+          "kernel_equations_checked": { "type": "integer", "minimum": 1 },
+          "field_equations_checked": { "const": 3 },
+          "failed_equations": { "type": "array", "maxItems": 0 },
+          "original_rank": { "type": "integer", "minimum": 0 },
+          "transformed_rank": { "type": "integer", "minimum": 0 },
+          "graph_member": { "const": true },
+          "factor_base_ids": {
+            "type": "array",
+            "items": { "type": "integer", "minimum": 0 }
+          },
+          "group_sum": {
+            "oneOf": [
+              { "$ref": "#/$defs/pair" },
+              { "type": "null" }
+            ]
+          }
+        }
+      }
+    },
+    "validation_errors": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "decision": { "enum": ["COMPLETE", "SEMANTIC_MISMATCH", "INCOMPLETE"] }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "decision": { "enum": ["COMPLETE", "SEMANTIC_MISMATCH"] } } },
+      "then": {
+        "required": [
+          "p",
+          "dimension",
+          "target_rank",
+          "pencil_sha256",
+          "algebraic_closure_empty",
+          "quotient_dimension",
+          "elimination_degree",
+          "base_field_parameter_roots",
+          "full_assignments",
+          "variable_order",
+          "linear_form",
+          "extra_solver_variables",
+          "projected_triples",
+          "expected_projected_triples",
+          "duplicate_projected_triples",
+          "replays"
+        ]
+      }
+    }
+  ],
+  "$defs": {
+    "pair": {
+      "type": "array",
+      "prefixItems": [
+        { "type": "integer", "minimum": 0 },
+        { "type": "integer", "minimum": 0 }
+      ],
+      "items": false
+    },
+    "triple": {
+      "type": "array",
+      "prefixItems": [
+        { "type": "integer", "minimum": 0 },
+        { "type": "integer", "minimum": 0 },
+        { "type": "integer", "minimum": 0 }
+      ],
+      "items": false
+    },
+    "triples": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/triple" }
+    }
+  }
+}

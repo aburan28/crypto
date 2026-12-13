@@ -8,10 +8,17 @@
 #[path = "curve_cover_check/checker.rs"]
 #[allow(dead_code)]
 mod checker;
+#[path = "curve_transfer_sweep/frontier_provider.rs"]
+mod frontier_provider;
 #[path = "curve_cover_check/models.rs"]
 mod models;
 #[path = "curve_cover_check/transfer.rs"]
 mod transfer;
+#[path = "curve_transfer_sweep/typed_closure_cli.rs"]
+mod typed_closure_cli;
+#[path = "curve_transfer_sweep/typed_frontier_cli.rs"]
+#[allow(dead_code)]
+mod typed_frontier_cli;
 
 use clap::{Parser, Subcommand};
 use crypto_lib::binary_ecc::{
@@ -26,6 +33,7 @@ use crypto_lib::cryptanalysis::curve_id;
 use crypto_lib::cryptanalysis::plane_quartic_transfer::{
     PlaneQuarticTransfer, TargetPoint as QuarticTargetPoint, TransferError as QuarticTransferError,
 };
+use crypto_lib::cryptanalysis::transfer_frontier::{SearchPlan, ShardResult};
 use crypto_lib::prime_hyperelliptic::rational_cover::{
     PrimeGenus3QuadraticCoverError, PrimeGenus3QuadraticCoverP,
 };
@@ -54,6 +62,10 @@ const RESULT_SCHEMA: &str = "curve-transfer-sweep/v1";
 const RESULT_SCHEMA_V2: &str = "curve-transfer-sweep/v2";
 const VERIFY_SCHEMA: &str = "curve-transfer-sweep-verification/v1";
 const CAPABILITIES_SCHEMA: &str = "curve-transfer-sweep-capabilities/v1";
+const PLAN_VERIFY_SCHEMA: &str = "curve-transfer-search-plan-verification/v1";
+const RESULT_V3_VERIFY_SCHEMA: &str = "curve-transfer-sweep-result-verification/v1";
+const COMMAND_ERROR_SCHEMA: &str = "curve-transfer-command-error/v1";
+const TYPED_IO_ERROR_PREFIX: &str = "curve-transfer-typed-io:";
 const MAX_INPUT_BYTES: u64 = 64 * 1024 * 1024;
 const HARD_MAX_ATTEMPTS: u32 = 100_000;
 const COMPANION_RUNTIME_REPLAY_MAX_P: u64 = 4_096;
@@ -101,6 +113,117 @@ enum Command {
         #[arg(long)]
         output: Option<PathBuf>,
     },
+    /// Compose one exact typed, certificate-backed transfer path.
+    Compose {
+        /// Strict curve-transfer-compose-request/v1 JSON, or `-` for stdin.
+        #[arg(long)]
+        request: PathBuf,
+        /// Result path; omit for stdout.
+        #[arg(long)]
+        output: Option<PathBuf>,
+    },
+    /// Replay a saved typed composition from its embedded normalized request.
+    VerifyComposition {
+        /// Saved curve-transfer-composition/v1 JSON, or `-` for stdin.
+        #[arg(long)]
+        input: PathBuf,
+        /// Verification path; omit for stdout.
+        #[arg(long)]
+        output: Option<PathBuf>,
+    },
+    /// Canonicalize a finite transfer search into a content-addressed plan.
+    Plan {
+        /// Strict curve-transfer-search-request/v1 JSON, or `-` for stdin.
+        #[arg(long)]
+        request: PathBuf,
+        /// EC1/ICV1 registry pinned into the plan.
+        #[arg(long, default_value = "docs/curves/registry.json")]
+        registry: PathBuf,
+        /// Plan path; omit for stdout.
+        #[arg(long)]
+        output: Option<PathBuf>,
+    },
+    /// Execute or resume one deterministic shard of a typed search plan.
+    Run {
+        /// Saved curve-transfer-search-plan/v1 JSON.
+        #[arg(long)]
+        plan: PathBuf,
+        /// Zero-based `INDEX/COUNT`, for example `0/2`.
+        #[arg(long)]
+        shard: String,
+        /// Optional budget-exhausted shard whose exact attempt prefix is resumed.
+        #[arg(long)]
+        resume_shard: Option<PathBuf>,
+        /// Canonical attempt JSONL output (one record per evaluated ordinal).
+        #[arg(long)]
+        attempt_log: PathBuf,
+        /// Exact registry bound by the plan.
+        #[arg(long, default_value = "docs/curves/registry.json")]
+        registry: PathBuf,
+        /// Shard-result path; omit for stdout.
+        #[arg(long)]
+        output: Option<PathBuf>,
+    },
+    /// Strictly merge a complete, non-overlapping shard assignment.
+    Merge {
+        /// Saved curve-transfer-search-plan/v1 JSON.
+        #[arg(long)]
+        plan: PathBuf,
+        /// Shard result; repeat for every assignment.
+        #[arg(long, required = true)]
+        shard: Vec<PathBuf>,
+        /// Exact registry bound by the plan.
+        #[arg(long, default_value = "docs/curves/registry.json")]
+        registry: PathBuf,
+        /// Sweep-result path; omit for stdout.
+        #[arg(long)]
+        output: Option<PathBuf>,
+    },
+    /// Summarize any non-overlapping shard subset without fabricating coverage.
+    Frontier {
+        /// Saved curve-transfer-search-plan/v1 JSON.
+        #[arg(long)]
+        plan: PathBuf,
+        /// Available shard result; repeat as needed. Zero shards is allowed.
+        #[arg(long)]
+        shard: Vec<PathBuf>,
+        /// Exact registry bound by the plan.
+        #[arg(long, default_value = "docs/curves/registry.json")]
+        registry: PathBuf,
+        /// Frontier path; omit for stdout.
+        #[arg(long)]
+        output: Option<PathBuf>,
+    },
+    /// Verify a plan UID, canonical parameter order, and runtime snapshots.
+    VerifyPlan {
+        /// Saved curve-transfer-search-plan/v1 JSON.
+        #[arg(long)]
+        input: PathBuf,
+        /// Exact registry bound by the plan.
+        #[arg(long, default_value = "docs/curves/registry.json")]
+        registry: PathBuf,
+        /// Verification path; omit for stdout.
+        #[arg(long)]
+        output: Option<PathBuf>,
+    },
+    /// Reconstruct and verify a saved v3 result from its complete shard set.
+    VerifyResult {
+        /// Saved curve-transfer-sweep-result/v3 JSON.
+        #[arg(long)]
+        input: PathBuf,
+        /// Saved curve-transfer-search-plan/v1 JSON.
+        #[arg(long)]
+        plan: PathBuf,
+        /// Complete shard set; repeat for every assignment.
+        #[arg(long, required = true)]
+        shard: Vec<PathBuf>,
+        /// Exact registry bound by the plan.
+        #[arg(long, default_value = "docs/curves/registry.json")]
+        registry: PathBuf,
+        /// Verification path; omit for stdout.
+        #[arg(long)]
+        output: Option<PathBuf>,
+    },
 }
 
 fn capabilities() -> Value {
@@ -114,6 +237,41 @@ fn capabilities() -> Value {
         ],
         "request_schemas": [REQUEST_SCHEMA, REQUEST_SCHEMA_V2, REQUEST_SCHEMA_V3],
         "result_schemas": [RESULT_SCHEMA, RESULT_SCHEMA_V2],
+        "typed_workflow": {
+            "commands": [
+                "compose",
+                "verify-composition",
+                "plan",
+                "verify-plan",
+                "run",
+                "frontier",
+                "merge",
+                "verify-result",
+            ],
+            "schemas": [
+                crypto_lib::cryptanalysis::transfer_closure::COMPOSE_REQUEST_SCHEMA,
+                typed_closure_cli::COMPOSITION_SCHEMA,
+                typed_closure_cli::COMPOSITION_VERIFICATION_SCHEMA,
+                frontier_provider::SEARCH_REQUEST_SCHEMA,
+                crypto_lib::cryptanalysis::transfer_frontier::SEARCH_PLAN_SCHEMA,
+                crypto_lib::cryptanalysis::transfer_frontier::ATTEMPT_SCHEMA,
+                crypto_lib::cryptanalysis::transfer_frontier::SHARD_RESULT_SCHEMA,
+                crypto_lib::cryptanalysis::transfer_frontier::FRONTIER_SCHEMA,
+                crypto_lib::cryptanalysis::transfer_frontier::SWEEP_RESULT_SCHEMA,
+                PLAN_VERIFY_SCHEMA,
+                RESULT_V3_VERIFY_SCHEMA,
+                COMMAND_ERROR_SCHEMA,
+            ],
+            "provider_id": frontier_provider::PROVIDER_ID,
+            "provider_version": frontier_provider::PROVIDER_VERSION,
+            "enforced_stop_policy": "outer_legacy_request_count_only",
+            "provider_parameter_unit": "whole_legacy_sweep_request_batch",
+            "inner_work_accounting": "bounded_inside_each_legacy_request_but_not_atomically_checkpointed_by_provider_v1",
+            "composition_input": "explicit_caller_supplied_typed_claims_structural_only",
+            "provider_source_custody": "selected_replay_source_manifest_not_full_transitive_executable_closure",
+            "run_receipt": "schema_only_not_emitted_by_v1_cli",
+            "claim_boundary": crypto_lib::cryptanalysis::transfer_frontier::CLAIM_BOUNDARY,
+        },
         "families": [
             {
                 "id": "binary_cubic_pullback_v1",
@@ -4210,6 +4368,153 @@ fn result_schema_for_request_bytes(request: &[u8]) -> &'static str {
     }
 }
 
+fn json_value<T: Serialize>(value: T) -> Result<Value, String> {
+    serde_json::to_value(value).map_err(|error| format!("serialize typed artifact: {error}"))
+}
+
+fn typed_read_bytes(path: &Path) -> Result<Vec<u8>, String> {
+    read_bytes(path).map_err(|reason| {
+        if reason.starts_with("read ") {
+            format!("{TYPED_IO_ERROR_PREFIX}{reason}")
+        } else {
+            reason
+        }
+    })
+}
+
+fn parse_shard_spec(spec: &str) -> Result<(u32, u32), String> {
+    let (index, count) = spec
+        .split_once('/')
+        .ok_or_else(|| "shard must be zero-based INDEX/COUNT, for example 0/2".to_owned())?;
+    if index.is_empty() || count.is_empty() || count.contains('/') {
+        return Err("shard must be zero-based INDEX/COUNT, for example 0/2".to_owned());
+    }
+    let index = index
+        .parse::<u32>()
+        .map_err(|_| "shard INDEX must be a canonical u32".to_owned())?;
+    let count = count
+        .parse::<u32>()
+        .map_err(|_| "shard COUNT must be a canonical u32".to_owned())?;
+    if spec != format!("{index}/{count}") {
+        return Err("shard must use canonical decimal INDEX/COUNT".to_owned());
+    }
+    if count == 0 || index >= count {
+        return Err("shard must satisfy COUNT > 0 and INDEX < COUNT".to_owned());
+    }
+    Ok((index, count))
+}
+
+fn load_runtime_plan(
+    plan_path: &Path,
+    registry_path: &Path,
+) -> Result<(SearchPlan, Vec<u8>), String> {
+    let plan_bytes = typed_read_bytes(plan_path)?;
+    let plan = typed_frontier_cli::decode_plan(&plan_bytes).map_err(|error| error.to_string())?;
+    let registry = typed_read_bytes(registry_path)?;
+    frontier_provider::validate_runtime_plan(&plan, &registry)
+        .map_err(|error| error.to_string())?;
+    Ok((plan, registry))
+}
+
+fn load_typed_shards(paths: &[PathBuf], plan: &SearchPlan) -> Result<Vec<ShardResult>, String> {
+    paths
+        .iter()
+        .map(|path| {
+            typed_read_bytes(path).and_then(|bytes| {
+                typed_frontier_cli::decode_shard(&bytes, plan)
+                    .map_err(|error| format!("shard {}: {error}", path.display()))
+            })
+        })
+        .collect()
+}
+
+fn verify_typed_shard_attempts(
+    paths: &[PathBuf],
+    plan: &SearchPlan,
+    registry: &[u8],
+    shards: &[ShardResult],
+) -> Result<(), String> {
+    for (path, shard) in paths.iter().zip(shards) {
+        frontier_provider::verify_shard_attempts(plan, registry, shard)
+            .map_err(|error| format!("shard {}: {error}", path.display()))?;
+    }
+    Ok(())
+}
+
+fn write_attempt_log(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    if path.as_os_str() == "-" {
+        return Err("--attempt-log must be a file because the shard may use stdout".to_owned());
+    }
+    fs::write(path, bytes)
+        .map_err(|error| format!("{TYPED_IO_ERROR_PREFIX}write {}: {error}", path.display()))
+}
+
+fn typed_error(command: &str, target_schema: &str, reason: impl Into<String>) -> Value {
+    json!({
+        "schema_version": COMMAND_ERROR_SCHEMA,
+        "status": "invalid",
+        "command": command,
+        "target_schema": target_schema,
+        "reason": reason.into(),
+    })
+}
+
+fn resolved_artifact_path(path: &Path) -> Option<PathBuf> {
+    if path.as_os_str() == "-" {
+        return None;
+    }
+    fs::canonicalize(path).ok().or_else(|| {
+        let file_name = path.file_name()?;
+        let parent = path
+            .parent()
+            .filter(|parent| !parent.as_os_str().is_empty());
+        let parent = fs::canonicalize(parent.unwrap_or_else(|| Path::new("."))).ok()?;
+        Some(parent.join(file_name))
+    })
+}
+
+fn artifact_paths_alias(left: &Path, right: &Path) -> bool {
+    left == right
+        || resolved_artifact_path(left)
+            .zip(resolved_artifact_path(right))
+            .is_some_and(|(left, right)| left == right)
+}
+
+fn validate_run_artifact_paths(
+    plan: &Path,
+    registry: &Path,
+    resume: Option<&Path>,
+    attempt_log: &Path,
+    output: Option<&Path>,
+) -> Result<(), String> {
+    if attempt_log.as_os_str() == "-" {
+        return Err("--attempt-log must be a file because the shard may use stdout".to_owned());
+    }
+    let inputs = [("plan", plan), ("registry", registry)]
+        .into_iter()
+        .chain(resume.map(|path| ("resume-shard", path)));
+    for (label, input) in inputs {
+        if artifact_paths_alias(attempt_log, input) {
+            return Err(format!("--attempt-log must not alias --{label}"));
+        }
+        if output.is_some_and(|output| artifact_paths_alias(output, input)) {
+            return Err(format!("--output must not alias --{label}"));
+        }
+    }
+    if output.is_some_and(|output| artifact_paths_alias(output, attempt_log)) {
+        return Err("--output must not alias --attempt-log".to_owned());
+    }
+    Ok(())
+}
+
+fn typed_failure(command: &str, target_schema: &str, reason: String) -> (Value, i32) {
+    let (reason, code) = match reason.strip_prefix(TYPED_IO_ERROR_PREFIX) {
+        Some(reason) => (reason.to_owned(), 1),
+        None => (reason, 3),
+    };
+    (typed_error(command, target_schema, reason), code)
+}
+
 fn execute(command: Command) -> (Value, i32, Option<PathBuf>) {
     match command {
         Command::Capabilities { output } => (capabilities(), 0, output),
@@ -4251,6 +4556,228 @@ fn execute(command: Command) -> (Value, i32, Option<PathBuf>) {
                 ),
             }
         }
+        Command::Compose { request, output } => {
+            let result = typed_read_bytes(&request)
+                .and_then(|bytes| {
+                    typed_closure_cli::compose_request_bytes(&bytes)
+                        .map_err(|error| error.to_string())
+                })
+                .and_then(json_value);
+            match result {
+                Ok(value) => (value, 0, output),
+                Err(reason) => {
+                    let (value, code) =
+                        typed_failure("compose", typed_closure_cli::COMPOSITION_SCHEMA, reason);
+                    (value, code, output)
+                }
+            }
+        }
+        Command::VerifyComposition { input, output } => {
+            let result = typed_read_bytes(&input)
+                .and_then(|bytes| {
+                    typed_closure_cli::verify_composition_bytes(&bytes)
+                        .map_err(|error| error.to_string())
+                })
+                .and_then(json_value);
+            match result {
+                Ok(value) => (value, 0, output),
+                Err(reason) => {
+                    let (value, code) = typed_failure(
+                        "verify-composition",
+                        typed_closure_cli::COMPOSITION_VERIFICATION_SCHEMA,
+                        reason,
+                    );
+                    (value, code, output)
+                }
+            }
+        }
+        Command::Plan {
+            request,
+            registry,
+            output,
+        } => {
+            let result = typed_read_bytes(&request)
+                .and_then(|bytes| {
+                    serde_json::from_slice::<frontier_provider::SearchRequest>(&bytes)
+                        .map_err(|error| format!("search request JSON: {error}"))
+                })
+                .and_then(|request| {
+                    typed_read_bytes(&registry).and_then(|registry| {
+                        frontier_provider::plan_from_request(request, &registry)
+                            .map_err(|error| error.to_string())
+                    })
+                })
+                .and_then(json_value);
+            match result {
+                Ok(value) => (value, 0, output),
+                Err(reason) => {
+                    let (value, code) = typed_failure(
+                        "plan",
+                        crypto_lib::cryptanalysis::transfer_frontier::SEARCH_PLAN_SCHEMA,
+                        reason,
+                    );
+                    (value, code, output)
+                }
+            }
+        }
+        Command::Run {
+            plan,
+            shard,
+            resume_shard,
+            attempt_log,
+            registry,
+            output,
+        } => {
+            let result = validate_run_artifact_paths(
+                &plan,
+                &registry,
+                resume_shard.as_deref(),
+                &attempt_log,
+                output.as_deref(),
+            )
+            .and_then(|()| load_runtime_plan(&plan, &registry))
+            .and_then(|(plan, registry)| {
+                let (index, count) = parse_shard_spec(&shard)?;
+                let resume = resume_shard
+                    .as_ref()
+                    .map(|path| {
+                        typed_read_bytes(path).and_then(|bytes| {
+                            typed_frontier_cli::decode_shard(&bytes, &plan)
+                                .map_err(|error| error.to_string())
+                        })
+                    })
+                    .transpose()?;
+                let shard =
+                    frontier_provider::run_shard(&plan, &registry, index, count, resume.as_ref())
+                        .map_err(|error| error.to_string())?;
+                let attempts = typed_frontier_cli::encode_attempts_jsonl(&shard.attempts, &plan)
+                    .map_err(|error| error.to_string())?;
+                write_attempt_log(&attempt_log, &attempts)?;
+                json_value(shard)
+            });
+            match result {
+                Ok(value) => (value, 0, output),
+                Err(reason) => {
+                    let (value, code) = typed_failure(
+                        "run",
+                        crypto_lib::cryptanalysis::transfer_frontier::SHARD_RESULT_SCHEMA,
+                        reason,
+                    );
+                    (value, code, output)
+                }
+            }
+        }
+        Command::Merge {
+            plan,
+            shard,
+            registry,
+            output,
+        } => {
+            let result = load_runtime_plan(&plan, &registry).and_then(|(plan, registry)| {
+                let shards = load_typed_shards(&shard, &plan)?;
+                // Reject gaps, overlaps, and summary defects before invoking
+                // any potentially expensive legacy request batch.
+                let result = typed_frontier_cli::merge_result(&plan, &shards)
+                    .map_err(|error| error.to_string())?;
+                verify_typed_shard_attempts(&shard, &plan, &registry, &shards)?;
+                json_value(result)
+            });
+            match result {
+                Ok(value) => (value, 0, output),
+                Err(reason) => {
+                    let (value, code) = typed_failure(
+                        "merge",
+                        crypto_lib::cryptanalysis::transfer_frontier::SWEEP_RESULT_SCHEMA,
+                        reason,
+                    );
+                    (value, code, output)
+                }
+            }
+        }
+        Command::Frontier {
+            plan,
+            shard,
+            registry,
+            output,
+        } => {
+            let result = load_runtime_plan(&plan, &registry).and_then(|(plan, registry)| {
+                let shards = load_typed_shards(&shard, &plan)?;
+                // Reject overlap and invalid coverage before provider replay.
+                let frontier = typed_frontier_cli::partial_frontier(&plan, &shards)
+                    .map_err(|error| error.to_string())?;
+                verify_typed_shard_attempts(&shard, &plan, &registry, &shards)?;
+                json_value(frontier)
+            });
+            match result {
+                Ok(value) => (value, 0, output),
+                Err(reason) => {
+                    let (value, code) = typed_failure(
+                        "frontier",
+                        crypto_lib::cryptanalysis::transfer_frontier::FRONTIER_SCHEMA,
+                        reason,
+                    );
+                    (value, code, output)
+                }
+            }
+        }
+        Command::VerifyPlan {
+            input,
+            registry,
+            output,
+        } => {
+            let result = load_runtime_plan(&input, &registry).map(|(plan, registry)| {
+                json!({
+                    "schema_version": PLAN_VERIFY_SCHEMA,
+                    "status": "verified",
+                    "plan_uid": plan.plan_uid.clone(),
+                    "parameter_count": plan.cardinality(),
+                    "provider_id": plan.provider.provider_id.clone(),
+                    "provider_source_sha256": plan.provider.semantic_source_sha256.clone(),
+                    "registry_sha256": checker::digest(&registry),
+                    "claim_boundary": crypto_lib::cryptanalysis::transfer_frontier::CLAIM_BOUNDARY,
+                })
+            });
+            match result {
+                Ok(value) => (value, 0, output),
+                Err(reason) => {
+                    let (value, code) = typed_failure("verify-plan", PLAN_VERIFY_SCHEMA, reason);
+                    (value, code, output)
+                }
+            }
+        }
+        Command::VerifyResult {
+            input,
+            plan,
+            shard,
+            registry,
+            output,
+        } => {
+            let result = load_runtime_plan(&plan, &registry).and_then(|(plan, registry)| {
+                let shards = load_typed_shards(&shard, &plan)?;
+                let saved = typed_read_bytes(&input)?;
+                // Decode and compare the saved result, assignments, and
+                // summaries before invoking provider replay.
+                let result = typed_frontier_cli::verify_result(&saved, &plan, &shards)
+                    .map_err(|error| error.to_string())?;
+                verify_typed_shard_attempts(&shard, &plan, &registry, &shards)?;
+                Ok(json!({
+                    "schema_version": RESULT_V3_VERIFY_SCHEMA,
+                    "status": "verified",
+                    "result_uid": result.result_uid.clone(),
+                    "plan_uid": result.plan_uid.clone(),
+                    "parameter_count": result.parameter_count,
+                    "claim_boundary": result.claim_boundary.clone(),
+                }))
+            });
+            match result {
+                Ok(value) => (value, 0, output),
+                Err(reason) => {
+                    let (value, code) =
+                        typed_failure("verify-result", RESULT_V3_VERIFY_SCHEMA, reason);
+                    (value, code, output)
+                }
+            }
+        }
     }
 }
 
@@ -4269,6 +4796,74 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn maybe_refresh_v3_fixture(
+        result_path: &Path,
+        verification_path: &Path,
+        result: &Value,
+        registry: &[u8],
+    ) {
+        if std::env::var_os("CURVE_TRANSFER_REFRESH_V3_FIXTURES").is_none() {
+            return;
+        }
+        let verification = verify(result.clone(), registry).expect("verify refreshed fixture");
+        let result_bytes =
+            serde_json::to_string_pretty(result).expect("encode refreshed result") + "\n";
+        let verification_bytes = serde_json::to_string_pretty(&verification)
+            .expect("encode refreshed verification")
+            + "\n";
+        fs::write(result_path, result_bytes).expect("write refreshed result fixture");
+        fs::write(verification_path, verification_bytes)
+            .expect("write refreshed verification fixture");
+    }
+
+    #[test]
+    fn shard_spec_is_canonical_and_zero_based() {
+        assert_eq!(parse_shard_spec("0/2").unwrap(), (0, 2));
+        assert_eq!(parse_shard_spec("1/2").unwrap(), (1, 2));
+        for invalid in ["", "0", "0/0", "2/2", "00/2", "0/02", "0/2/3", "-1/2"] {
+            assert!(parse_shard_spec(invalid).is_err(), "accepted {invalid}");
+        }
+    }
+
+    #[test]
+    fn run_outputs_cannot_alias_each_other_or_their_inputs() {
+        let plan = Path::new("plan.json");
+        let registry = Path::new("registry.json");
+        let resume = Path::new("resume.json");
+        let log = Path::new("attempts.jsonl");
+        let output = Path::new("shard.json");
+        validate_run_artifact_paths(plan, registry, Some(resume), log, Some(output)).unwrap();
+        assert!(validate_run_artifact_paths(plan, registry, None, log, Some(log)).is_err());
+        assert!(validate_run_artifact_paths(plan, registry, None, plan, Some(output)).is_err());
+        assert!(
+            validate_run_artifact_paths(plan, registry, Some(resume), log, Some(resume)).is_err()
+        );
+    }
+
+    #[test]
+    fn typed_command_errors_use_their_own_schema() {
+        let error = typed_error("plan", "curve-transfer-search-plan/v1", "bad input");
+        assert_eq!(error["schema_version"], COMMAND_ERROR_SCHEMA);
+        assert_eq!(error["status"], "invalid");
+        assert_eq!(error["command"], "plan");
+        assert_eq!(error["target_schema"], "curve-transfer-search-plan/v1");
+        assert_eq!(error["reason"], "bad input");
+
+        let (io_error, io_code) = typed_failure(
+            "run",
+            "curve-transfer-shard-result/v1",
+            format!("{TYPED_IO_ERROR_PREFIX}write attempts.jsonl: disk full"),
+        );
+        assert_eq!(io_code, 1);
+        assert_eq!(io_error["reason"], "write attempts.jsonl: disk full");
+        let (_, invalid_code) = typed_failure(
+            "run",
+            "curve-transfer-shard-result/v1",
+            "invalid shard".to_owned(),
+        );
+        assert_eq!(invalid_code, 3);
+    }
 
     fn empty_registry() -> Vec<u8> {
         br#"{"schema_version":1,"curves":[]}"#.to_vec()
@@ -5614,6 +6209,13 @@ mod tests {
         let fixture_root = root.join("research/curve_transfer_infrastructure_20261118");
         let request = fs::read(fixture_root.join("binary-sweep-v3-request.json")).unwrap();
         let registry = fs::read(root.join("docs/curves/registry.json")).unwrap();
+        let actual = sweep_request_bytes(&request, &registry).unwrap();
+        maybe_refresh_v3_fixture(
+            &fixture_root.join("binary-sweep-v3-result.json"),
+            &fixture_root.join("binary-sweep-v3-verification.json"),
+            &actual,
+            &registry,
+        );
         let saved: Value = serde_json::from_slice(
             &fs::read(fixture_root.join("binary-sweep-v3-result.json")).unwrap(),
         )
@@ -5623,7 +6225,7 @@ mod tests {
         )
         .unwrap();
 
-        assert_eq!(sweep_request_bytes(&request, &registry).unwrap(), saved);
+        assert_eq!(actual, saved);
         assert_eq!(verify(saved, &registry).unwrap(), expected_verification);
     }
 
@@ -5633,6 +6235,13 @@ mod tests {
         let fixture_root = root.join("research/curve_transfer_infrastructure_20261118");
         let request = fs::read(fixture_root.join("direct-prime-sweep-v3-request.json")).unwrap();
         let registry = fs::read(root.join("docs/curves/registry.json")).unwrap();
+        let actual = sweep_request_bytes(&request, &registry).unwrap();
+        maybe_refresh_v3_fixture(
+            &fixture_root.join("direct-prime-sweep-v3-result.json"),
+            &fixture_root.join("direct-prime-sweep-v3-verification.json"),
+            &actual,
+            &registry,
+        );
         let saved: Value = serde_json::from_slice(
             &fs::read(fixture_root.join("direct-prime-sweep-v3-result.json")).unwrap(),
         )
@@ -5642,7 +6251,7 @@ mod tests {
         )
         .unwrap();
 
-        assert_eq!(sweep_request_bytes(&request, &registry).unwrap(), saved);
+        assert_eq!(actual, saved);
         assert_eq!(verify(saved, &registry).unwrap(), expected_verification);
     }
 

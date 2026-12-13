@@ -69,7 +69,7 @@ pub fn leading_form(f: &Poly) -> Poly {
 }
 
 /// Rank of a dense matrix over `F_p` by Gaussian elimination.
-pub fn rank_mod_p(rows: &mut Vec<Vec<u64>>, p: u64) -> usize {
+pub fn rank_mod_p(rows: &mut [Vec<u64>], p: u64) -> usize {
     if rows.is_empty() {
         return 0;
     }
