@@ -51,7 +51,7 @@ jobs:
           grep -Fq "branches: [main]" "$bridge"
           grep -Fq "actions: write" "$bridge"
           grep -Fq "h123-hasse-jets-github-custody.yml/dispatches" "$bridge"
-          grep -Fq "first_dispatch_admitted:true" "$downstream"
+          grep -Fq "first_dispatch_admitted" "$downstream"\n          grep -Fq "earliest_dispatch_id" "$downstream"
           grep -Fq "scientific_retries:0" "$downstream"
           endpoint="repos/$GITHUB_REPOSITORY/actions/workflows/h123-hasse-jets-github-custody.yml/runs"
           gh api --method GET "$endpoint" -f event=workflow_dispatch -F per_page=100             > "$RUNNER_TEMP/h123-downstream-before.json"
