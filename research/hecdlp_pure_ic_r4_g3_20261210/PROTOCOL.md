@@ -1,0 +1,47 @@
+# Protocol: Round-4 Pure Index Calculus Frontier at Genus 3 (`g = 3`)
+
+- **Campaign ID**: `hecdlp_pure_ic_r4_g3_20261210`
+- **Branch**: `codex/hecdlp-pure-ic-r4-g3-20261210`
+- **Worktree Crate**: `research/hecdlp_pure_ic_r4_g3_20261210/` (100% zero-dependency pure Rust `edition = "2021"`, empty `[dependencies]`, `.gitignore` excluding `/target/` and `Cargo.lock`)
+- **Frozen Prior-Round References**:
+  - Round 1: `research/hecdlp_point_splitting_g3_20261204/` (PR `#6925`, `crypto#7208..#7314`, strictly read-only)
+  - Round 2: `research/hecdlp_pure_ic_r2_g3_20261208/` (PR `#7417`, `crypto#7436..#7443`, `workspace#481`, strictly read-only)
+  - Round 3: `research/hecdlp_pure_ic_r3_g3_20261209/` (PR `#7587`, strictly read-only)
+
+## 1. Mandatory Rules & Scope Constraints
+
+1. **Strictly Pure Index Calculus Only (IC-vs-IC)**: Every solver, curve-order certifier, factor-base builder, polynomial remainder tree, algebraic pencil sieve, target-descent routine, and linear-algebra engine in `src/` is pure algebraic Index Calculus or exact Cartier–Manin / Hasse–Witt $L$-polynomial / unimodular relation-lattice algebra. Zero non-IC group-collision, random-walk, or subgroup-decomposition routines exist anywhere in the crate (enforced by automated `grep` gate across `src/`).
+2. **Strictly General Ordinary Non-Special Curves Only**:
+   - Elliptic guards (`validate_elliptic_non_special`): $\Delta(E) \not\equiv 0$, $j(E) \not\equiv 0, 1728 \pmod p$, ordinary trace $t \not\equiv 0 \pmod p$, non-anomalous $\#E \neq p$, MOV embedding degree $k > 12$.
+   - Genus-3 hyperelliptic curves (`Genus3Curve::new_general_ordinary`): squarefree monic septic $y^2 = f_7(x)$, asymmetric depressed form rejecting isotrivial $y^2 = x^7 + a$, $y^2 = x^7 + ax$, and extra-involution families ($\operatorname{Aut}(C_3) = \{\pm 1\}$), full Cartier–Manin $p$-rank $3$ ($\det W \not\equiv 0 \pmod p$), and prime subgroup order $r \mid \#J(C_3)(\mathbb{F}_p)$ with $\#J \neq p^3$, $r \neq p$, $r^2 \nmid \#J$, $k > 12$, and $|\mathcal{B}| / \sqrt{r} < 0.50$.
+   - Genus-3 smooth plane quartics (`PlaneQuartic::new_general_smooth` + `QuarticJacobian3::new`): smooth over all $\mathbb{P}^2(\mathbb{F}_p)$ ($\nabla Q_4 \neq 0$), Hasse–Weil sanity $|N_1 - (p+1)| \le 6\sqrt{p}$, $\ge 11$ nonzero monomials with odd-$X$ and odd-$Y$ terms ($\operatorname{Aut}(Q_4) = \{\mathrm{id}\}$, rejecting Fermat, Klein, and bielliptic quartics), exact $3\times 3$ Hasse–Witt matrix $W$ satisfying $\operatorname{tr}(W) \equiv (p + 1) - N_1 \pmod p$ and $\det(W) \not\equiv 0 \pmod p$ (ordinary $p$-rank $3$), and certified prime subgroup order $r \mid \#\operatorname{Jac}(Q_4)(\mathbb{F}_p)$ with $r \neq p$, $k > 12$, and $|\mathcal{B}| / \sqrt{r} < 0.50$.
+3. **Coordinate-Only Interfaces, Zero-Walk Algebraic Target Descent & Disjoint Solve Accounting**:
+   - All Round-4 solvers (`solve_r4_hyperelliptic_stack`, `solve_r4_order_free_multi_target`, `solve_quartic_dlp`) take ONLY public curve/Jacobian parameters and divisor coordinates (`(d1, d2, r)` or `(d1, targets)` with `r = None`; secret scalar `d` is never passed in), perform **100% zero-walk algebraic target pencil descent** (zero random group-walk steps), and verify $[\hat d] D_1 = D_2$ directly in $\operatorname{Jac}(C_3)(\mathbb{F}_p)$ or `QuarticJacobian3` ($\operatorname{Jac}(Q_4)(\mathbb{F}_p)$) [pcc:unverified].
+   - `receipts/r4_genus3_campaign.json` records an explicit top-level `"solve_accounting"` ledger partitioning `disjoint_known_order_solves`, `disjoint_order_free_solves`, `disjoint_control_solves`, `total_disjoint_dlp_solves`, and `non_dlp_benchmark_runs` with zero overlap across categories.
+
+## 2. Honest Cold-Stage Cost Model (Including Auxiliary-Prime NTT Ops)
+
+All cold stages (`setup_ops`, `split_ops` / `rel_ops`, `ind_ops` / `descent_ops`, `la_ops`, `verify_ops`) are counted in `OpCount { fmul, fsqr, fadd, finv }`:
+- **Primary metric**: $\mathrm{FPM} = \mathrm{fmul} + \mathrm{fsqr} + 10\cdot\mathrm{finv}$.
+- **Sensitivity metrics**: $\mathrm{FPM}_{\mathrm{add}} = \mathrm{FPM} + 0.15\cdot\mathrm{fadd}$ and $\mathrm{FPM}_{w=30} = \mathrm{fmul} + \mathrm{fsqr} + 30\cdot\mathrm{finv}$.
+- **Honest NTT Accounting**: In `src/ntt.rs` and `src/r4_pellet_ntt.rs`, every auxiliary-prime ($P_1 = 998244353$, $P_2 = 1004535809$, $P_3 = 469762049$) butterfly multiply, twiddle multiply, pointwise multiply, inverse-length scale, and Garner CRT multiply is charged `1 fmul`, and every butterfly add/sub is charged `1 fadd`.
+
+## 3. Four Round-4 Genus-3 Pure-IC Leads & Experimental Tracks
+
+1. **Lead R4-L1 (`src/r4_pellet_ntt.rs` — Pellet–Stickelberger Discriminant-Parity Oracle & Scaled NTT Remainder-Tree Crossover)**:
+   - *R4-L1a*: Division-free degree-3 discriminant $\Delta(x^3 + a x^2 + b x + c) = a^2 b^2 - 4 b^3 - 4 a^3 c - 27 c^2 + 18 a b c$ (`12` field muls/sqrs, `0 finv`) + zero-`fmul` binary integer Jacobi symbol $(\Delta / p) = +1$ prefilter (Pellet 1878 / Stickelberger 1897: rejects $\sim 50\%$ of degree-3 candidates before `x^p mod u` and decides degree-2 cofactor splitting in `1 fsqr, 0 fmul, 0 finv, 0` Frobenius powers), paired with fixed-$p$ addition-chain Frobenius `FixedPFrobeniusChain`.
+   - *R4-L1b*: Scaled 2-prime/3-prime NTT + cyclic Bernstein–Harvey Newton-reciprocal remainder tree across $(p, |\mathcal{B}|) \in \{(16381, 1024), (32771, 2048), (65537, 4096)\}$ and batch sizes $M \in \{256, 512, 1024\}$ with `100%` classification parity against `Frozen-R2-Karatsuba-RemTree` and `R4-L1a-Pellet-ZeroCZ`.
+2. **Lead R4-L2 (`src/quartic_jac.rs` + `src/quartic_ic.rs` — Genuine Coordinate-Only Smooth Plane-Quartic Jacobian `QuarticJacobian3` & Live DLP Solves Closing Round 3's #1 Gap)**:
+   - Implements full zero-dependency Khuri–Makdisi Jacobian arithmetic on ordinary smooth plane quartics $Q_4/\mathbb{F}_p$ ($D_0 = 2K$, $\dim(V_1, V_2, V_3) = (6, 14, 22)$ evaluated at $41$ distinct affine points, exact $3\times 3$ Hasse–Witt matrix $W$, `addflip`, `add`, `neg`, `is_zero`, `equal`, `scalar_mul`, `point_div`), unimodular-SGE 60-bit CRT subgroup-order certification, pointed-line `deg 4 -> deg 3` (`R4-L2a`) and 3-anchor+tangent conic `deg 8 -> 5 -> 3` (`R4-L2b`) harvesters, zero-walk 2D-pencil target descent on $W_Q = H^0(2D_0 - D_Q)$, and live coordinate-only $[\hat d] D_1 = D_2$ DLP solves across $p \in \{73, 127, 257, 521\}$ (3 seeds/rung) against `Frozen-R3-PlaneQuartic-Diem2LP-LiveDLP`.
+3. **Lead R4-L3 (`src/r4_bigray_sieve.rs` + `src/sge.rs` — 2D Bi-Gray Split-Even `Y^2 = F_8(X)` Padé Sieve & Exact Reverse-Backsubstituted Markowitz SGE)**:
+   - *R4-L3a*: 2D Bi-Gray Split-Even Padé Sieve (`+2[P_{\mathrm{base}}]` regulator, hoisted 8-anchor $(X_c - X_a)^{-1}$ window, `0 fmul, 0 finv` per FB point across Gray sign-cube states, 5-mul Vieta quadratic cofactor + Pellet `deg 2` Jacobi prefilter).
+   - *R4-L3b*: Exact unimodular ($\pm 1$ pivot, `0 finv`) Markowitz Structured Gaussian Elimination (`col_weight <= 3`, `net_fill <= 4`, exact reverse backsubstitution with uniqueness mask) over both $\mathbb{Z}/r\mathbb{Z}$ and $\mathbb{Z}$.
+4. **Lead R4-L4 (`src/block_wiedemann_b8.rs` + `src/r4_bigray_sieve.rs` — CSR Row-Wise Delayed-Reduction `b = 8` Block Wiedemann, 6-Rung Primary Ladder `p = 127..4099`, & Unimodular-SGE Order-Free `K = 32` Multi-Target Descent)**:
+   - *Primary 6-Rung Hyperelliptic Ladder*: `p in {127, 257, 521, 1031, 2053, 4099}` (3 paired general ordinary instances/rung, `c_base = 1.0`), comparing `Frozen-R3-OddGrayCodeSieve-GTTD`, `Frozen-R3-SplitEvenGraySieve-GTTD`, and `Frozen-R3-BlockWiedemann-b4-GTTD` against `R4-L3a-BiGraySplitEven-GTTD`, `R4-L3b-OddGray-MarkowitzSGE-Scalar`, `R4-L4a-OddGray-SGE-BlockWiedemann-b8`, and `R4-L4b-BiGraySplitEven-SGE-BW-b8` (`16x16` const-generic Beckermann–Labahn Matrix Berlekamp–Massey over $\mathbb{F}_r^{8\times 8}[z]$, adaptive `b = 4` when $N_{\mathrm{core}} < 64$, CSR row-wise delayed reduction via `u128` / `U256Acc`, sparse-folded square operator $A_{\mathrm{sq}}$, 2-sparse `+-1` projection, and 0-walk algebraic Nagao-pencil target descent).
+   - *Order-Free (`r = None`) Multi-Target Ladder (`R4-L4c`)*: `p in {127, 257, 521}`, $K \in \{1, 4, 16, 32\}$, 2 seeds/rung (`c_base = 0.8`), running Unimodular Markowitz SGE over $\mathbb{Z}$ once before 60-bit CRT order certification, one delayed-reduction Block Wiedemann full-vector solve + reverse backsubstitution, and zero-walk algebraic Nagao-pencil descent across all $K$ targets [pcc:unverified].
+5. **Mandatory Controls**: 11 programmatic curve-eligibility rejections (hyperelliptic, elliptic, and plane-quartic special families), independent-seed paired A/A control across 3 `p = 257` instances (`6` disjoint A/A solves), 4 negative controls, and identical-seed bitwise deterministic replay (both solver `OpCount` across `2` disjoint replay solves and `--out` JSON diff).
+
+## 4. Prior Art & KB Receipts
+
+- KB receipts: `source:2d3669196affd19d5c651097061df1a6`, `source:4b5890d7ce9410cf4c1f9a5b264e617d`, `source:7941c3f458dce0001ddcd14423fa8e84`, `source:4daa0de1a067796c4272d7d48ddb30f4`, `source:0550a958dcd2a68327a2ef3fb26ad575`.
+- Lab prior art: Round-1 PR `#6925` (`research/hecdlp_point_splitting_g3_20261204/`), Round-2 PR `#7417` (`research/hecdlp_pure_ic_r2_g3_20261208/`), Round-3 PR `#7587` (`research/hecdlp_pure_ic_r3_g3_20261209/`), `workspace:docs/notes/hyperelliptic-ic-20261122/README.md`, `workspace:docs/ic-thesaurus/transfers-covers.md`.
