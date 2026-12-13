@@ -991,10 +991,13 @@ fn run_instance(p: u64, label: &str, cfg: &Config, out: &mut Json, nodal: bool) 
 
     // ---- target curve, generator, log table
     let (curve, n, trace, attempts) = pick_curve(&fp, cfg.master_seed);
+    // signed Frobenius trace t = p + 1 - N (pick_curve returns the u64 wrap)
+    let trace_signed: i64 = fp.p as i64 + 1 - n as i64;
+    let _ = trace;
     let g = first_point(&curve, 0);
     let tab = build_log_table(&curve, g, n);
     eprintln!(
-        "[{label}] curve a={} b={} N={n} t={trace} G={:?}, table closes: {}",
+        "[{label}] curve a={} b={} N={n} t={trace_signed} G={:?}, table closes: {}",
         curve.a4, curve.a6, g, tab.closes
     );
     let lifting_x = tab.xlog.iter().filter(|&&k| k != u32::MAX).count() as u64;
@@ -1445,7 +1448,7 @@ fn run_instance(p: u64, label: &str, cfg: &Config, out: &mut Json, nodal: bool) 
     j.key("curve");
     let _ = write!(
         j.0,
-        "{{\"model\":\"y^2 = x^3 + a x + b\",\"a\":{},\"b\":{},\"order_N\":{n},\"trace\":{trace},\"N_prime\":{},\"generator\":[{},{}],\"log_table_closes\":{},\"lifting_abscissae\":{lifting_x},\"points_in_pplus1_half\":{pplus1_half_points},\"points_in_pminus1_half\":{pminus1_half_points},\"icv1_prefix\":\"ICV1:fp-{p}:{trace}:{n}\"}},",
+        "{{\"model\":\"y^2 = x^3 + a x + b\",\"a\":{},\"b\":{},\"order_N\":{n},\"trace\":{trace_signed},\"N_prime\":{},\"generator\":[{},{}],\"log_table_closes\":{},\"lifting_abscissae\":{lifting_x},\"points_in_pplus1_half\":{pplus1_half_points},\"points_in_pminus1_half\":{pminus1_half_points},\"icv1_prefix\":\"ICV1:fp-{p}:{trace_signed}:{n}\"}},",
         curve.a4,
         curve.a6,
         is_prime(n),
