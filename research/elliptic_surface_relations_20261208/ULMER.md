@@ -2687,3 +2687,54 @@ last row admits 55,035 targets, about 0.0055%
 of those eligible. The larger orders test the
 scalar rule alone. Realizing a given split by an
 active pencil imposes additional constraints.
+
+### Rank from pooling the two marking signs
+
+The signs of the same fixed-basis marking yield
+two candidate seeds at a common direct input.
+Take the union of their signed banks and allow
+zero and every seed residual as corrections.
+Check whether either seed succeeds alone using
+the exact support test. Grade the pooled system
+by signed point elimination. All marking and
+anchor costs are paid once per input and both
+centers are evaluated before testing rank.
+
+On 1,018 direct targets at least one pencil
+splits on 756 inputs and both split on 233.
+The pooled path recovers 74 targets overall.
+On the 233 double splits the union of the
+individual solutions has size 24. The pooled
+system reaches 36. None of the 12 additional
+recoveries meets its multiplication cap.
+
+For each double split, independently replace
+both first residuals by uniform subgroup points,
+retaining the same target sum for each pair.
+Eight fixed streams of such pairs give the
+following counts across the double splits.
+
+| Sample | Individual union | Pooled | Additional |
+| --- | ---: | ---: | ---: |
+| Opposite markings | 24 | 36 | 12 |
+| Control 1 | 19 | 36 | 17 |
+| Control 2 | 24 | 37 | 13 |
+| Control 3 | 27 | 42 | 15 |
+| Control 4 | 28 | 41 | 13 |
+| Control 5 | 19 | 34 | 15 |
+| Control 6 | 24 | 41 | 17 |
+| Control 7 | 29 | 48 | 19 |
+| Control 8 | 24 | 37 | 13 |
+
+The controls condition on the observed double
+splits and test only the extra rank. The
+arithmetic comparison includes all direct
+targets, including failures. Pooling costs
+7,980,758 base multiplications through first
+rank or exhaustion and 9,703,181 including
+fallback. Cold prime-field baby-step giant-step
+costs 1,852,533. Two total targets meet their
+multiplication cap and both already have
+single-seed rank. The controls also gain rank
+by pooling, so the extra recoveries give no
+evidence of a surface-specific improvement.

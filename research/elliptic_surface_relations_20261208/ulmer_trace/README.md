@@ -93,6 +93,8 @@ cmp "$build_dir/seed_support.out" seed_support.expected
 cmp "$build_dir/embedding_seed_support.out" embedding_seed_support.expected
 "$build_dir/cofactor_pencil" seed-support-orders < seed_support_orders.tsv > "$build_dir/seed_support_orders.out"
 cmp "$build_dir/seed_support_orders.out" seed_support_orders.expected
+"$build_dir/cofactor_pencil" embedding-paired-rank < embedding_panel.tsv > "$build_dir/embedding_paired_rank.out"
+cmp "$build_dir/embedding_paired_rank.out" embedding_paired_rank.expected
 c++ -std=c++17 -O3 -Wall -Wextra -Werror sparse_markings.cpp -o "$build_dir/sparse_markings"
 "$build_dir/sparse_markings" < cofactor_pencil.tsv > "$build_dir/sparse_markings.out"
 cmp "$build_dir/sparse_markings.out" sparse_markings.expected
@@ -596,3 +598,23 @@ on the primes in seed_support_orders.tsv. It reports order, interval
 radius, spread and non-anchor target count, followed by the same
 four support fields. These are scalar controls for the bank rule.
 Only the two curve modes run point arithmetic.
+
+The embedding-paired-rank mode pools both signs of a single
+fixed-basis root on each eligible direct input. It reports prime,
+curve parameter, order, targets, inputs with at least one split,
+inputs with two splits, total recoveries, and then two counts on
+the double splits only. These are the union of the two individual
+recoveries and the number recovered after pooling. The next fields
+are multiplication-cap hits, cap hits requiring pooling, shared
+setup multiplications per target, and total multiplications for
+prime-field baby-step giant-step, the pooled path and the pooled
+path with fallback. All earlier arithmetic exclusions apply.
+
+The final eight pairs give individual-union and pooled counts for
+conditional controls on the same double splits. Each fiber uses
+mt19937_64 with seed 20261213 + 65536*p + t. For each double split
+in ascending input-scalar order, draw two independent uniform first
+residuals per replicate and set their partners by the same target
+sum. The reference runs the same closure on these point pairs.
+The scalar support test grades individual recoveries. Neither
+the reference nor the grading is charged to the operational path.

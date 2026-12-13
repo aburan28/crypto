@@ -1460,7 +1460,7 @@ private:
     std::set<int> independent_;
 };
 
-enum class SeedCenter { quartic, subfield, quotient, fixed_subfield, fixed_quotient };
+enum class SeedCenter { quartic, subfield, quotient, fixed_subfield, fixed_quotient, paired };
 
 class SeedCostReplay {
     struct Markings {
@@ -1555,7 +1555,8 @@ public:
     static void replay(const Curve& reference, const Point& G, const Point& T,
             int u, int r, int h, std::mt19937_64& rng, SeedCenter center_method) {
         Curve curve = reference;
-        const bool fixed = center_method == SeedCenter::fixed_subfield
+        const bool fixed = center_method == SeedCenter::paired
+            || center_method == SeedCenter::fixed_subfield
             || center_method == SeedCenter::fixed_quotient;
         const bool use_quotient = center_method == SeedCenter::quotient
             || center_method == SeedCenter::fixed_quotient;
@@ -1624,6 +1625,11 @@ public:
             const CountFieldCost count;
             baseline.emplace(curve,G,r);
             baseline_setup = count.cost();
+        }
+        if (center_method == SeedCenter::paired) {
+            replay_pool(bank,G,h,markings,tower_setup+anchor_setup+markings.costs[3],
+                *baseline,baseline_setup);
+            return;
         }
         const int third = inverse(3,r);
         std::array<Totals,4> totals{}, direct_totals{};
@@ -1707,6 +1713,125 @@ public:
     }
 
 private:
+    using Seed = PointBankClosure::Triple;
+
+    struct PairCounts {
+        U single_union = 0, pooled = 0;
+    };
+
+    static std::optional<int> complete_pool(const PointBankClosure& bank,
+            const std::vector<Seed>& seeds, int expected) {
+        if (seeds.empty()) return std::nullopt;
+        const auto& curve = bank.curve_;
+        const auto target = curve.add(seeds.front()[1],seeds.front()[2]);
+        PointBankClosure::Rows rows;
+        std::set<Point> offsets;
+        SignedRelations first(curve,bank.anchors_,bank.r_);
+        for (auto seed : seeds) {
+            std::sort(seed.begin(),seed.end());
+            rows.emplace(seed,Point{});
+            offsets.insert(seed.begin(),seed.end());
+            first.add(seed);
+        }
+        if (const auto answer = first.solve_by_elimination()) return answer;
+        const auto points = bank.points_in(rows,offsets);
+        return bank.close(rows,points,offsets,target,expected,false,nullptr,true).answer;
+    }
+
+    static void replay_pool(const PointBankClosure& bank, const Point& G, int h,
+            const Markings& markings, FieldCost setup, const BabyGiant& baseline,
+            FieldCost baseline_setup) {
+        const Curve& curve = bank.curve_;
+        const int r = bank.r_;
+        const auto [radius,spread] = anchor_bounds(r);
+        const SeedSupport support(r,support_anchors(r,radius,spread),spread);
+        // The table and support oracle grade the observed and control
+        // splits. Neither supplies a row to the measured path.
+        std::vector<Point> points(r);
+        std::map<Point,int> index;
+        for (int i = 0; i < r; ++i) {
+            if (i) points[i] = curve.add(points[i-1],bank.generator_);
+            assert(index.emplace(points[i],i).second);
+        }
+        std::mt19937_64 rng(20261213+65536ULL*curve.f.p+curve.a4[0]);
+        std::uniform_int_distribution<int> draw(0,r-1);
+        U targets = 0, both = 0, extra_cap = 0;
+        Totals totals;
+        PairCounts actual;
+        std::array<PairCounts,8> controls{};
+        FieldCost baseline_total;
+        Work work;
+        Point P;
+        for (int scalar = 1; scalar < r; ++scalar) {
+            P = curve.add(P,G);
+            if (!bank.selected(scalar) || bank.anchors_.count(points[scalar])) continue;
+            ++targets;
+            const int k = mod(3LL*scalar,r);
+            FieldCost generic;
+            {
+                const CountFieldCost count;
+                const int answer = baseline.solve(P,work);
+                assert(answer == scalar);
+                generic = baseline_setup+count.cost();
+                baseline_total += generic;
+            }
+            std::vector<Seed> seeds;
+            Trial trial{};
+            {
+                const CountFieldCost count;
+                const Point S = curve.neg(P);
+                for (int sign : {2,3}) {
+                    const Point X = curve.neg(curve.add(markings.points[sign],P));
+                    const auto seed = split_seed(curve,subfield_center(curve.f,X),P,S,h);
+                    if (seed) seeds.push_back(*seed);
+                }
+                trial.seeded = !seeds.empty();
+                trial.answer = complete_pool(bank,seeds,k);
+                trial.cost = count.cost();
+            }
+            const auto cost = setup+trial.cost;
+            observe(totals,trial,cost,generic,{});
+            const auto grade = [&](const std::vector<Seed>& pair, std::optional<int> answer,
+                                   PairCounts& counts) {
+                bool single = false;
+                for (const auto& seed : pair) {
+                    const int x = index.at(seed[1]);
+                    assert(index.at(seed[2]) == mod(k-x,r));
+                    single |= support.accepts(k,x);
+                }
+                assert(!answer || *answer == k);
+                assert(!single || answer);
+                assert(pair.size() == 2 || single == answer.has_value());
+                counts.single_union += single;
+                counts.pooled += answer.has_value();
+                return answer && !single;
+            };
+            PairCounts measured;
+            const bool extra = grade(seeds,trial.answer,measured);
+            extra_cap += extra && cost.mul <= generic.mul;
+            if (seeds.size() != 2) continue;
+            ++both;
+            actual.single_union += measured.single_union;
+            actual.pooled += measured.pooled;
+            for (auto& control : controls) {
+                std::vector<Seed> pair;
+                for (int n = 0; n < 2; ++n) {
+                    const int x = draw(rng);
+                    pair.push_back({Point{},points[x],points[mod(k-x,r)]});
+                }
+                grade(pair,complete_pool(bank,pair,k),control);
+            }
+        }
+        std::cout << curve.f.p << ' ' << curve.a4[0] << ' ' << r << ' ' << targets
+                  << ' ' << totals.seeded << ' ' << both << ' ' << totals.solved
+                  << ' ' << actual.single_union << ' ' << actual.pooled
+                  << ' ' << totals.mul_cap << ' ' << extra_cap << ' ' << setup.mul
+                  << ' ' << baseline_total.mul << ' ' << totals.work.mul << ' ' << totals.fallback.mul;
+        for (const auto& control : controls)
+            std::cout << ' ' << control.single_union << ' ' << control.pooled;
+        std::cout << '\n';
+    }
+
     static std::pair<int,int> anchor_bounds(int r) {
         int radius = 0, spread = 1;
         while ((1LL << radius) < r) ++radius;
@@ -2839,7 +2964,8 @@ int main(int argc, char** argv) {
     const bool quotient_center = argc == 2 && std::string(argv[1]) == "embedding-quotient-center";
     const bool fixed_center = argc == 2 && std::string(argv[1]) == "embedding-fixed-center";
     const bool fixed_quotient = argc == 2 && std::string(argv[1]) == "embedding-fixed-quotient";
-    const bool seed_cost = active_center || quotient_center || fixed_center || fixed_quotient
+    const bool paired = argc == 2 && std::string(argv[1]) == "embedding-paired-rank";
+    const bool seed_cost = paired || active_center || quotient_center || fixed_center || fixed_quotient
         || (argc == 2 && std::string(argv[1]) == "embedding-seed-cost");
     const bool embedding_recursive = embedding_support || rank_null || rank_witnesses || embedding_audit || embedding_closure || embedding_growth || seed_cost
         || (argc == 2 && std::string(argv[1]) == "embedding-recursive");
@@ -2850,7 +2976,7 @@ int main(int argc, char** argv) {
     const bool collision_profile = argc == 2 && std::string(argv[1]) == "collision-profile";
     const bool select_overlaps = collision_profile || (argc == 2 && std::string(argv[1]) == "overlap-rank");
     if (argc != 1 && !support && !select_overlaps && !shared_covers && !split_schedule && !adaptive_calibration && !forced_joins && !branch_conditioned && !recursive && !kummer_lifts) {
-        std::cerr << "usage: cofactor_pencil [overlap-rank|collision-profile|shared-covers|split-schedule|adaptive-calibration|forced-joins|branch-conditioned|recursive|embedding-recursive|embedding-rank-null|embedding-rank-witnesses|recentered-audit|embedding-recentered-audit|bank-closure|embedding-bank-closure|bank-growth|embedding-bank-growth|embedding-seed-cost|embedding-active-center|embedding-quotient-center|embedding-fixed-center|embedding-fixed-quotient|seed-support|embedding-seed-support|seed-support-orders|kummer-lifts]\n";
+        std::cerr << "usage: cofactor_pencil [overlap-rank|collision-profile|shared-covers|split-schedule|adaptive-calibration|forced-joins|branch-conditioned|recursive|embedding-recursive|embedding-rank-null|embedding-rank-witnesses|recentered-audit|embedding-recentered-audit|bank-closure|embedding-bank-closure|bank-growth|embedding-bank-growth|embedding-seed-cost|embedding-active-center|embedding-quotient-center|embedding-fixed-center|embedding-fixed-quotient|seed-support|embedding-seed-support|seed-support-orders|embedding-paired-rank|kummer-lifts]\n";
         return 2;
     }
     std::mt19937_64 setup_rng(20261212), marking_rng(20261208),
@@ -2889,6 +3015,7 @@ int main(int argc, char** argv) {
                 if (quotient_center) center_method = SeedCenter::quotient;
                 if (fixed_center) center_method = SeedCenter::fixed_subfield;
                 if (fixed_quotient) center_method = SeedCenter::fixed_quotient;
+                if (paired) center_method = SeedCenter::paired;
                 SeedCostReplay::replay(curve,G,T,u,r,h,paired_marking,center_method);
                 continue;
             }
