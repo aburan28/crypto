@@ -437,7 +437,7 @@ mod tests {
             Ordering::Grevlex,
         );
         let got: Vec<usize> = (0..=5)
-            .map(|d| generator_homogenised_hilbert_at_degree(&[f.clone()], 1, d, p))
+            .map(|d| generator_homogenised_hilbert_at_degree(std::slice::from_ref(&f), 1, d, p))
             .collect();
         assert_eq!(got, vec![1, 2, 2, 2, 2, 2]);
     }
