@@ -69,7 +69,28 @@ SPLIT_PLACEHOLDER
 
 ## 3. The finest m = 4 plan is out of the dense instrument's reach
 
-M4_PLACEHOLDER
+`[2,1,1]`, the finest split at m = 4: six unknowns, three `S_3` links of
+degree 4 and four membership polynomials of degree `|FB|`. At `|FB| = 3`
+(`rows_m4_fb3.jsonl`) the dense routine was censored by the budget at degree
+10, after 685 s, with 18 564 columns ahead of it at degree 12.
+`[pcc:unverified]`
+
+| `|FB|` | Macaulay bound | target | solutions | profile to degree 10 | last value | verdict |
+|---:|---:|---|---:|---|---:|---|
+| 3 | 18 | planted | 36 | `1, 7, 28, 80, 179, 329, 510, 678, 780, 781, 690` | 690 | censored at degree 10 |
+| 3 | 18 | random | 0 | `1, 7, 28, 80, 179, 329, 510, 678, 780, 781, 690` | 690 | censored at degree 10 |
+
+Two readings, both negative for this encoding:
+
+- **The two target classes are indistinguishable through degree 10.** The
+  planted and the random profile agree digit for digit, so by that degree the
+  degree-bounded solver cannot yet tell a target with 36 decompositions from one
+  with none. The unsplit plan at the same factor-base size separates them at
+  degree 16 and finishes at 18.
+- The value at the last completed degree, 690, is 19 times the planted cell's
+  limit of 36, and the profile has only just turned over (781 at degree 9), so
+  the affine index of regularity of this plan is far above 10 and was not
+  reached. Nothing is claimed about where it lies.
 
 ## 4. What this says about the pinned goal
 
