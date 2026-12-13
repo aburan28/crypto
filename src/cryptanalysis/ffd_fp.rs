@@ -333,34 +333,36 @@ pub fn monomials_up_to_degree(n: usize, d: u32) -> Vec<Vec<u32>> {
     out
 }
 
-/// The degree-`d` **affine** Hilbert function of the system `gens`:
+/// The degree-`d` **generator-homogenised** Hilbert function of `gens`:
 /// `dim_k ( k[x]_{<=d} / span_k { m*g : g in gens, deg m + deg g <= d } )`.
 ///
-/// Unlike [`hilbert_at_degree`], which works on the leading forms, this uses
-/// the whole polynomials and all monomials of degree at most `d`, so
-/// lower-degree terms count.  It is the Hilbert function of the `h`-saturated
-/// homogenisation: the component at infinity of the generator-homogenised
-/// ideal does not contribute.  That component is what blocks the leading-form
-/// and generator-homogenised readings of a *split* decomposition system, whose
-/// leading forms vanish on the line where every summand unknown is zero with
-/// the auxiliaries free (`research/pdp_split_fp_dreg_fb_scaling_20261212`).
+/// This is *not* the affine (filtered) Hilbert function and *not* the Hilbert
+/// function of the `h`-saturated homogenisation, as an earlier version of this
+/// documentation claimed (corrected 2026-12-13 after the review of PR #8118).
+/// Under the linear isomorphism `k[x]_{<=d} -> k[x, h]_d`, `f -> h^d f(x/h)`,
+/// the row `m*g` maps to `h^(d - deg m - deg g) * m * g^h`, so the span is
+/// exactly `J_d` for `J = (g_1^h, ..., g_r^h)`, the ideal of the generators
+/// homogenised each to its own degree. The value returned is `H_{S/J}(d)`,
+/// and the filtered quantity `dim R_{<=d}/(I ∩ R_{<=d}) = H_{S/(J:h^∞)}(d)`
+/// is in general strictly smaller.
 ///
-/// The limit is `dim_k k[x]/I`, the number of solutions over the algebraic
-/// closure with multiplicity, but the approach is **not monotone**: while `d`
-/// is below the largest generator degree the span holds no multiple of the
-/// high-degree generators at all, so the value first rises with the column
-/// count and only then falls to the limit as enough multiples accumulate.
-/// The degree from which it is constant *at the limit* is the affine index of
-/// regularity of the degree-bounded (Macaulay / XL) solver.
+/// The difference is not cosmetic: for `I = (x, xy - 1)`, which is the whole
+/// ring, the filtered function is zero in every degree while this routine
+/// returns `1, 2, 2, 2, ...` (its homogenisation is `(x, xy - h²) = (x, h²)`).
+/// A system whose homogenised generators have a common zero on `h = 0` can
+/// therefore never reach the affine length here, however far the profile is
+/// pushed: it is bounded below by that length plus one. Split decomposition
+/// systems are exactly such systems, since their leading forms vanish where
+/// the summand unknowns are zero and the auxiliaries are free.
 ///
-/// A run of equal values therefore certifies nothing by itself: measured at
-/// `|FB| = 4` the unsplit `[3]` membership system sits at `64 = |FB|^3` for
-/// three degrees before its degree-12 link enters the span at all, and
-/// `(x, y^4)` reads 4 one degree before the quotient is spanned. Check the
-/// value against an independently counted solution set instead.
+/// What it does measure is the rank profile a degree-bounded solver sees when
+/// it works with these generators and no saturation step, so it is read as a
+/// property of the presentation, never of the ideal. Certify any limit against
+/// an independently counted solution set, and expect no limit at all where the
+/// homogenisation has a zero at infinity.
 ///
 /// Toy sizes only: `C(d + n, n)` columns are eliminated densely over `F_p`.
-pub fn affine_hilbert_at_degree(gens: &[Poly], n: usize, d: u32, p: u64) -> usize {
+pub fn generator_homogenised_hilbert_at_degree(gens: &[Poly], n: usize, d: u32, p: u64) -> usize {
     let cols = monomials_up_to_degree(n, d);
     let index: BTreeMap<Vec<u32>, usize> = cols
         .iter()
@@ -425,7 +427,7 @@ pub fn null_control(generators: &[Poly], p: u64, seed: u64) -> Vec<Poly> {
 mod tests {
 
     #[test]
-    fn affine_hilbert_reaches_the_root_count_of_a_univariate_system() {
+    fn generator_homogenised_hilbert_reaches_the_root_count_of_a_univariate_system() {
         // x^2 - 1 over F_p: two roots, so the affine Hilbert function is 2
         // from degree 2 on.
         let p = 1009u64;
@@ -435,24 +437,43 @@ mod tests {
             Ordering::Grevlex,
         );
         let got: Vec<usize> = (0..=5)
-            .map(|d| affine_hilbert_at_degree(&[f.clone()], 1, d, p))
+            .map(|d| generator_homogenised_hilbert_at_degree(&[f.clone()], 1, d, p))
             .collect();
         assert_eq!(got, vec![1, 2, 2, 2, 2, 2]);
     }
 
     #[test]
-    fn affine_hilbert_separates_a_system_whose_leading_forms_lose_the_ideal() {
-        // (x, y^4): dim k[x,y]/I = 4, and the affine profile climbs 1,2,3,4
-        // and stays, although the *homogeneous* Hilbert function of the same
-        // generators is 1,1,1,1,0,... — the case named in the review of
-        // 2026-12-12 as a plateau that certifies nothing by itself.
+    fn generator_homogenised_hilbert_is_not_the_saturated_one() {
+        // (x, y^4): the profile climbs 1,2,3,4 and stays, which here happens to
+        // be dim k[x,y]/I = 4.  The companion case below shows the routine is
+        // measuring the generator-homogenised ideal, not the saturated one.
         let p = 1009u64;
         let x = normalise(&[(vec![1u32, 0], 1u64)], p, Ordering::Grevlex);
         let y4 = normalise(&[(vec![0u32, 4], 1u64)], p, Ordering::Grevlex);
         let got: Vec<usize> = (0..=6)
-            .map(|d| affine_hilbert_at_degree(&[x.clone(), y4.clone()], 2, d, p))
+            .map(|d| generator_homogenised_hilbert_at_degree(&[x.clone(), y4.clone()], 2, d, p))
             .collect();
         assert_eq!(got, vec![1, 2, 3, 4, 4, 4, 4]);
+    }
+
+    #[test]
+    fn the_whole_ring_is_not_recognised_as_such() {
+        // I = (x, xy - 1) is the whole ring, so the filtered affine Hilbert
+        // function is zero in every degree; the generator-homogenised one is
+        // 1, 2, 2, 2, ... because the homogenisation is (x, xy - h^2) = (x, h^2).
+        // This is the regression test for the semantics of this routine
+        // (review of PR #8118, 2026-12-13).
+        let p = 1009u64;
+        let x = normalise(&[(vec![1u32, 0], 1u64)], p, Ordering::Grevlex);
+        let xy1 = normalise(
+            &[(vec![1u32, 1], 1u64), (vec![0u32, 0], p - 1)],
+            p,
+            Ordering::Grevlex,
+        );
+        let got: Vec<usize> = (0..=5)
+            .map(|d| generator_homogenised_hilbert_at_degree(&[x.clone(), xy1.clone()], 2, d, p))
+            .collect();
+        assert_eq!(got, vec![1, 2, 2, 2, 2, 2]);
     }
 
     #[test]

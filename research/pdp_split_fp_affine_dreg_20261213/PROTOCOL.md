@@ -120,3 +120,46 @@ The `|FB| = 4` probe (`probe_fb4.jsonl`, retained) refutes two statements of
 No decision rule is weakened: certification by the enumerated count was
 already §3's requirement, and this amendment removes a stop that could end a
 profile before the ideal's own generators had entered.
+
+## 7. Amendment A2 (2026-12-13, after the review of PR #8118, after the data)
+
+The review of head `423ca4e7` showed that the instrument of §2 measures the
+**generator-homogenised** ideal, not its `h`-saturation, and the claim is
+correct. Under the linear isomorphism `k[x]_{≤D} → k[x,h]_D`, `f ↦ h^D f(x/h)`,
+a row `m·g` maps to `h^(D − deg m − deg g)·m·g^h`, so the span of the rows is
+exactly `J_D` for `J = (g_1^h, …, g_r^h)`, and the value returned is
+`H_{S/J}(D)`. The filtered quantity this protocol named,
+`dim R_{≤D}/(I ∩ R_{≤D}) = H_{S/(J:h^∞)}(D)`, is in general strictly smaller.
+Checked independently in this container with a Python reimplementation of the
+row construction: for `I = (x, xy − 1)`, which is the whole ring and so has
+filtered function zero in every degree, the routine returns `1, 2, 2, 2, 2, 2`,
+because `J = (x, xy − h²) = (x, h²)`. The case is now a unit test of the module
+and of the driver's `--self-test`.
+
+Consequences for this protocol, all adopted:
+
+- **The metric is renamed** to the generator-homogenised Hilbert profile (or
+  fixed-generator Macaulay rank profile). Every claim that it ignores the
+  component at infinity, or that it is the affine or saturated Hilbert
+  function, is withdrawn. The function is renamed with it.
+- **The §3 stabilisation rule cannot be met by a system whose homogenised
+  generators share a zero on `h = 0`.** The split chains do: at
+  `[0:0:0:1:0]` in `(x_1, x_2, x_3, u, h)` every membership top form and both
+  link top forms vanish, which is the same locus whose positive-dimensionality
+  PR #8026 measured. For such a system `H_{S/J}(D) ≥ length(R/I) + 1` for all
+  large `D`, so the certification criterion is permanently unreachable, and a
+  censored split cell is **not** evidence of a larger regularity.
+- **What the measured degrees describe is the presentation, not the ideal.**
+  The review's Lagrange-idempotent argument bounds the true saturated
+  regularity by `3(B − 1)` for the unsplit plan and `3(B − 1) + 1` for the
+  split plan, that is 6 and 7 at `B = 3`, far below the 16 to 21 measured here.
+  The ranking of encodings this study set out to make therefore needs a
+  saturation step, `(J : h^∞)` or a Gröbner basis, and is not made by this
+  instrument.
+- **No raw datum changes.** Every row, log and digest stays as recorded; the
+  committed rows keep the JSON key `affine_hilbert`, which names the
+  generator-homogenised value.
+
+The decision rules of §3 and §4 are not weakened by this amendment: the
+certification requirement stands, and the amendment narrows what a certified
+or censored cell is allowed to mean.
