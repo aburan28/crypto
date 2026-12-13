@@ -333,10 +333,11 @@ fn enumerate_rational(curve: Curve, ops: &mut Ops) -> Vec<Pt> {
     points
 }
 
-fn enumerate_trace_map(curve: Curve, expected_order: u64, ops: &mut Ops) -> Result<BTreeMap<(u64, u64), Vec<Pt>>, String> {
+fn enumerate_trace_map(curve: Curve, expected_order: u64, ops: &mut Ops) -> Result<BTreeMap<Pt, Vec<Pt>>, String> {
     let q = curve.p * curve.p * curve.p;
     let sqrt_exp = (q + 1) / 4;
-    let mut map: BTreeMap<(u64, u64), Vec<Pt>> = BTreeMap::new();
+    let mut map: BTreeMap<Pt, Vec<Pt>> = BTreeMap::new();
+    map.entry(Pt::O).or_default().push(Pt::O);
     let mut point_count = 1_u64;
     for x0 in 0..curve.p {
         for x1 in 0..curve.p {
@@ -355,8 +356,12 @@ fn enumerate_trace_map(curve: Curve, expected_order: u64, ops: &mut Ops) -> Resu
                         return Err("F^3 point mismatch".to_string());
                     }
                     let trace = curve.trace(p, ops)?;
-                    let key = trace.rational_xy()?;
-                    map.entry(key).or_default().push(p);
+                    match trace {
+                        Pt::O => {}
+                        Pt::A { x, y } if x.is_base() && y.is_base() => {}
+                        _ => return Err("trace is not rational".to_string()),
+                    }
+                    map.entry(trace).or_default().push(p);
                 }
             }
         }
@@ -403,10 +408,10 @@ struct Row {
     bit: u8,
 }
 
-fn select_row(curve: Curve, map: &BTreeMap<(u64, u64), Vec<Pt>>, q: Pt, curve_index: usize, d: u64, arm: &'static str, random: bool, ops: &mut Ops) -> Result<Row, String> {
+fn select_row(curve: Curve, map: &BTreeMap<Pt, Vec<Pt>>, q: Pt, curve_index: usize, d: u64, arm: &'static str, random: bool, ops: &mut Ops) -> Result<Row, String> {
     let (q_plus, negate) = canonical_target(curve, q);
     let key = q_plus.rational_xy()?;
-    let fiber = map.get(&key).ok_or_else(|| "missing trace fiber".to_string())?;
+    let fiber = map.get(&q_plus).ok_or_else(|| "missing trace fiber".to_string())?;
     let exact: Vec<Pt> = fiber.iter().copied().filter(|p| curve.point_frob(*p, ops) != *p).collect();
     let index = if random {
         let (qx, qy) = key;
@@ -473,8 +478,7 @@ fn run(output: &Path) -> Result<(), String> {
         let mut q = Pt::O;
         for d in 1..spec.r {
             q = primary.point_add(q, g, &mut ops)?;
-            let key = q.rational_xy()?;
-            let fiber = primary_map.get(&key).ok_or_else(|| "missing primary fiber".to_string())?;
+            let fiber = primary_map.get(&q).ok_or_else(|| "missing primary fiber".to_string())?;
             if fiber.len() != spec.kernel { return Err(format!("primary fiber size {} != {}", fiber.len(), spec.kernel)); }
             let rational_count = fiber.iter().filter(|p| primary.point_frob(**p, &mut ops) == **p).count();
             if rational_count != 1 { return Err("rational fiber member count mismatch".to_string()); }
