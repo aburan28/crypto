@@ -43,6 +43,7 @@ struct Field {
  int p,ns; U q; Quad c;
  bool fast=false;
  Quad eta_frobenius{};
+ bool fixed_basis=false;
  int m(std::int64_t x)const {if(counters.on)++counters.fp_reduce;x%=p;return x<0?x+p:x;}
  std::int64_t product(std::int64_t x,std::int64_t y)const {
   if(fast&&counters.on)++counters.fp_mul;
@@ -50,13 +51,24 @@ struct Field {
  }
  int pm(int x,int y)const{return m(product(x,y));}
  Quad qm(Quad x,Quad y)const{
+  if(fast&&fixed_basis){
+   if(counters.on)counters.fp_mul+=4;
+   return {m(x[0]*y[0]-x[1]*y[1]),m(x[0]*y[1]+x[1]*y[0])};
+  }
   if(counters.on)counters.fp_mul+=5;
   return {m(x[0]*y[0]+std::int64_t(ns)*x[1]*y[1]),m(x[0]*y[1]+x[1]*y[0])};
  }
  Quad qp(Quad a,Quad b)const{return {m(a[0]+b[0]),m(a[1]+b[1])};}
  Quad qn(Quad a)const{return {m(-a[0]),m(-a[1])};}
  Quad qs(Quad a,int s)const{return {pm(a[0],s),pm(a[1],s)};}
- int qnorm(Quad a)const{return m(pm(a[0],a[0])-pm(ns,pm(a[1],a[1])));}
+ Quad times_c(Quad a)const{
+  if(fast&&fixed_basis)return {m(a[0]-a[1]),m(a[0]+a[1])};
+  return qm(c,a);
+ }
+ int qnorm(Quad a)const{
+  if(fast&&fixed_basis)return m(product(a[0],a[0])+product(a[1],a[1]));
+  return m(pm(a[0],a[0])-pm(ns,pm(a[1],a[1])));
+ }
  F of(int n)const{return {m(n),0,0,0};}
  F add(F a,F b)const{for(int i=0;i<4;i++)a[i]=m(a[i]+b[i]);return a;}
  F neg(F a)const{for(int& x:a)x=m(-x);return a;}
@@ -76,7 +88,7 @@ struct Field {
     return {low[0],low[1],high[0],high[1]};
    }
   }
-  const auto t=qp(qm(a0,b0),qm(c,qm(a1,b1))),u=qp(qm(a0,b1),qm(a1,b0));
+  const auto t=qp(qm(a0,b0),times_c(qm(a1,b1))),u=qp(qm(a0,b1),qm(a1,b0));
   return {t[0],t[1],u[0],u[1]};
  }
  F pow(F a,U n)const{F r=of(1);while(n){if(n&1)r=mul(r,a);a=mul(a,a);n>>=1;}return r;}
@@ -93,7 +105,7 @@ struct Field {
    const auto b=qinv(low);
    return {b[0],b[1],0,0};
   }
-  const auto inverse=qinv(qp(qm(low,low),qn(qm(c,qm(high,high)))));
+  const auto inverse=qinv(qp(qm(low,low),qn(times_c(qm(high,high)))));
   const auto x=qm(low,inverse),y=qn(qm(high,inverse));
   return {x[0],x[1],y[0],y[1]};
  }
@@ -105,6 +117,11 @@ struct Field {
  }
  void use_tower_arithmetic(){
   fast=true;
+  if(fixed_basis){
+   const int scale=pow(of(-4),(p-3)/8)[0];
+   eta_frobenius={scale,scale};
+   return;
+  }
   const F power=pow({c[0],c[1],0,0},(p-1)/2);
   eta_frobenius={power[0],power[1]};
  }

@@ -2490,3 +2490,83 @@ at 1,572 multiplications versus 1,661.
 Both cases exceed the cap after charging
 the measured field construction. The
 rank witness for this pair is unchanged.
+
+### Quotient by the rational two-torsion point
+
+On $y^2=x(x^2+a_2x+t)$ write $V=x+t/x$ and
+$W=y(1-t/x^2)$. The quotient by $T=(0,0)$ is
+$$
+I(x,y)=(V+a_2,W),\qquad
+W^2=Z(Z^2-2a_2Z+a_2^2-4t),\quad Z=V+a_2.
+$$
+Indeed translation by $T$ sends $(x,y)$ to
+$(t/x,-ty/x^2)$, preserving both coordinates.
+The degree-two map sends the identity to the
+identity. As a morphism of smooth elliptic
+curves it respects addition. Since the active
+mark satisfies $\bar A=A+T$, its image is
+quadratic. For rational input $P$, compute
+$I(X)=-I(A)+I(-P)$ in this quadratic field.
+
+The line through $X$ and $X+T$ in the coordinate
+order $(1,x,y)$ is
+$$
+(2tW,-WV,V^2-4t).
+$$
+Substitution gives zero at both points. The last
+coefficient cannot vanish on these fibers. That
+would give $x^2=t=u^2$, hence $x$ rational and
+$y$ at most quadratic, contradicting
+$\bar X=X+T$. Splitting the line into its two
+prime-field coefficient triples now gives the
+same center by the preceding cross product.
+
+#### Paired arithmetic on the eight matched fibers
+
+The fixed tower above uses the prescribed constants
+for $p\equiv3\bmod8$. The two changes can be
+tested independently. Transporting a uniform draw
+through the field isomorphism pairs the two bases
+for grading. Each operational arm can draw directly
+in its own basis. Across the 21 paired draws the
+admission and exact sign agree after transport.
+The default root agrees with that sign on six
+fixed-basis fibers and four original-basis fibers.
+Comparing the same orientation preserves all
+seed and recovery counts. Each new mode checks
+3,072 centers against the quartic calculation.
+
+| Prime | Basis | Quotient setup | Query savings | Extra cold cost |
+| ---: | --- | ---: | ---: | ---: |
+| 18,979 | Original | 100 | 60 | 40 |
+| 21,419 | Original | 103 | 57 | 46 |
+| 18,979 | Fixed | 73 | 27 | 46 |
+| 21,419 | Fixed | 76 | 24 | 52 |
+
+Entries are base-field multiplications relative
+to the subfield center in the same basis, averaged
+over the direct cohort per fiber. Reusing the
+same mark pays for the quotient setup after two
+queries in the original basis and three or four
+in the fixed basis. The cold comparison charges
+the setup on every target.
+
+| Fixed tower with subfield center | Marking sum | Direct seeds | Recoveries | Path | With fallback |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Exact sign | 4,867 | 516 | 39 | 5,012,489 | 6,796,960 |
+| Root | 2,673 | 501 | 32 | 4,654,011 | 6,449,695 |
+| Opposite | 2,673 | 488 | 38 | 4,517,744 | 6,305,274 |
+
+The marking sum charges each fiber once. The path
+and fallback columns charge all 1,018 direct
+targets individually, including the fixed tower's
+Frobenius power. The prime-field baby-step
+giant-step total is 1,852,533. The two root
+orientations each have one cold multiplication-cap
+hit, at 1,365 versus 1,661. The quotient costs
+1,411 on those cases. The exact-sign subfield
+arm also hits one at 1,628. All are the same
+known-anchor pair $\pm9/2$ above. These bounded
+operation counts exclude scalar elimination,
+membership lookups and runtime. They give no
+new target-bearing rank or family-wide advantage.

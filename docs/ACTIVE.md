@@ -36,7 +36,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Test the 2-isogeny pencil center and fixed tower on matched synthetic fibers (Cloud, started 2026-12-10, branch lane/elliptic-surface-quotient-center) — PR #7740
+- [x] Test the 2-isogeny pencil center and fixed tower on matched synthetic fibers (Cloud, started 2026-12-10, branch lane/elliptic-surface-quotient-center) — PR #7740
 
 - [x] Test exact active-center descent and cold seed cost (Codex, started 2026-12-10, branch lane/elliptic-surface-active-center, PR #7739)
 

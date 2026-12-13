@@ -81,6 +81,12 @@ cmp "$build_dir/embedding_bank_growth.out" embedding_bank_growth.expected
 cmp "$build_dir/embedding_seed_cost.out" embedding_seed_cost.expected
 "$build_dir/cofactor_pencil" embedding-active-center < embedding_panel.tsv > "$build_dir/embedding_active_center.out"
 cmp "$build_dir/embedding_active_center.out" embedding_active_center.expected
+"$build_dir/cofactor_pencil" embedding-quotient-center < embedding_panel.tsv > "$build_dir/embedding_quotient_center.out"
+cmp "$build_dir/embedding_quotient_center.out" embedding_quotient_center.expected
+"$build_dir/cofactor_pencil" embedding-fixed-center < embedding_panel.tsv > "$build_dir/embedding_fixed_center.out"
+cmp "$build_dir/embedding_fixed_center.out" embedding_fixed_center.expected
+"$build_dir/cofactor_pencil" embedding-fixed-quotient < embedding_panel.tsv > "$build_dir/embedding_fixed_quotient.out"
+cmp "$build_dir/embedding_fixed_quotient.out" embedding_fixed_quotient.expected
 c++ -std=c++17 -O3 -Wall -Wextra -Werror sparse_markings.cpp -o "$build_dir/sparse_markings"
 "$build_dir/sparse_markings" < cofactor_pencil.tsv > "$build_dir/sparse_markings.out"
 cmp "$build_dir/sparse_markings.out" sparse_markings.expected
@@ -538,3 +544,22 @@ The embedding-active-center mode has the same 42 fields and target
 cohort as embedding-seed-cost. It computes the active pencil center
 from subfield coefficients and checks equality with the previous
 center outside the arithmetic counter.
+
+The embedding-quotient-center and embedding-fixed-quotient modes
+compute the same center using the quotient by the rational point
+of order two. After the first 42 fields they append the quotient
+setup multiplications and reductions, already charged in the path
+totals. The embedding-fixed-center mode uses the earlier subfield
+center with the fixed basis. Both fixed modes require primes
+congruent to 3 modulo 8. They append one triple per direct cold
+multiplication-cap hit (field 33), giving the direct target scalar
+for grading, path multiplications and baseline multiplications.
+
+Fixed-basis draws are paired to the earlier fixture by a field
+isomorphism outside the counters. Native sampling is uniform in
+either basis. Arm zero uses the generic kernel in the selected
+basis. Arm one retains the original sign after transport. Compare
+arms two and three by the sign agreement in field six, since
+the square root routine can exchange orientations. Basis constants
+need no nonresidue search in the fixed modes. Field 16 includes
+the Frobenius power, and field 18 is zero.

@@ -1356,6 +1356,8 @@ private:
     Counters previous_;
 };
 
+enum class SeedCenter { quartic, subfield, quotient, fixed_subfield, fixed_quotient };
+
 class SeedCostReplay {
     struct Markings {
         std::array<Point,4> points;
@@ -1376,10 +1378,19 @@ class SeedCostReplay {
 
 public:
     static void replay(const Curve& reference, const Point& G, const Point& T,
-            int u, int r, int h, std::mt19937_64& rng, bool descend_center) {
+            int u, int r, int h, std::mt19937_64& rng, SeedCenter center_method) {
         Curve curve = reference;
+        const bool fixed = center_method == SeedCenter::fixed_subfield
+            || center_method == SeedCenter::fixed_quotient;
+        const bool use_quotient = center_method == SeedCenter::quotient
+            || center_method == SeedCenter::fixed_quotient;
         FieldCost field_setup, tower_setup, anchor_setup, baseline_setup;
-        {
+        if (fixed) {
+            const int p = curve.f.p;
+            assert(p % 8 == 3);
+            curve.f = Field{p,p-1,curve.f.q,{1,1}};
+            curve.f.fixed_basis = true;
+        } else {
             const CountFieldCost count;
             const auto field = make_field(curve.f.p);
             field_setup = count.cost();
@@ -1390,7 +1401,9 @@ public:
             curve.f.use_tower_arithmetic();
             tower_setup = count.cost();
         }
-        verify_field(reference.f,curve.f);
+        Field generic = curve.f;
+        generic.fast = false;
+        verify_field(generic,curve.f);
         int radius = 0, spread = 1;
         while ((1LL << radius) < r) ++radius;
         while (1LL*spread*spread < r) ++spread;
@@ -1412,6 +1425,27 @@ public:
         }
         const PointBankClosure bank(curve,anchors,projected_G,projected_spread,r,false);
         const Markings markings = calibrate(reference,curve,T,u,rng);
+        std::optional<Curve> quotient;
+        std::array<Point,4> negative_images;
+        std::array<FieldCost,4> quotient_setup{};
+        if (use_quotient) {
+            const CountFieldCost count;
+            const auto& f = curve.f;
+            quotient.emplace(Curve{f,f.of(-2*curve.a2[0]),
+                f.of(f.pm(curve.a2[0],curve.a2[0])-4*curve.a4[0])});
+            const auto coefficients = count.cost();
+            for (std::size_t i = 1; i < negative_images.size(); ++i) {
+                const CountFieldCost image_count;
+                negative_images[i] = quotient->neg(quotient_image(curve,markings.points[i]));
+                quotient_setup[i] = coefficients+image_count.cost();
+                const PauseFieldCount check;
+                const auto& image = negative_images[i];
+                assert(quotient->on(image) && !image.infinity);
+                assert(image.x[2] == 0 && image.x[3] == 0 && image.y[2] == 0 && image.y[3] == 0);
+            }
+            negative_images[0] = negative_images[1];
+            quotient_setup[0] = quotient_setup[1];
+        }
         std::optional<BabyGiant> baseline;
         {
             const CountFieldCost count;
@@ -1420,6 +1454,7 @@ public:
         }
         const int third = inverse(3,r);
         std::array<Totals,4> totals{}, direct_totals{};
+        std::array<std::vector<std::array<U,3>>,4> direct_wins;
         U targets = 0, direct_targets = 0;
         FieldCost baseline_total, direct_baseline_total;
         Work baseline_work;
@@ -1453,16 +1488,22 @@ public:
                 division = count.cost();
             }
             assert(P == multiple);
-            const auto exact = search(curve,T,markings.points[1],P,expected,h,bank,descend_center);
-            const std::array<Trial,4> paths{exact, exact,
-                search(curve,T,markings.points[2],P,expected,h,bank,descend_center),
-                search(curve,T,markings.points[3],P,expected,h,bank,descend_center)};
+            const auto search_arm = [&](std::size_t i) {
+                return search(curve,T,markings.points[i],P,expected,h,bank,center_method,
+                    quotient,negative_images[i]);
+            };
+            const auto exact = search_arm(1);
+            const std::array<Trial,4> paths{exact,exact,search_arm(2),search_arm(3)};
             for (std::size_t i = 0; i < paths.size(); ++i) {
                 const auto& query = paths[i];
-                const FieldCost cost = tower_setup+anchor_setup+markings.costs[i]+query.cost;
+                const FieldCost cost = tower_setup+anchor_setup+markings.costs[i]+quotient_setup[i]+query.cost;
                 assert(!query.answer || mod(1LL*(*query.answer)*third,r) == k);
                 observe(totals[i],query,cost+division,baseline_query,field_setup);
-                if (direct_eligible) observe(direct_totals[i],query,cost,direct_baseline,field_setup);
+                if (direct_eligible) {
+                    observe(direct_totals[i],query,cost,direct_baseline,field_setup);
+                    if (fixed && query.answer && cost.mul <= direct_baseline.mul)
+                        direct_wins[i].push_back({U(k),cost.mul,direct_baseline.mul});
+                }
             }
         }
         for (std::size_t i = 0; i < totals.size(); ++i) {
@@ -1484,7 +1525,11 @@ public:
                       << ' ' << direct_baseline_total.additions
                       << ' ' << direct.work.mul << ' ' << direct.work.reductions << ' ' << direct.work.additions
                       << ' ' << direct.fallback.mul << ' ' << direct.fallback.reductions
-                      << ' ' << direct.fallback.additions << '\n';
+                      << ' ' << direct.fallback.additions;
+            if (use_quotient) std::cout << ' ' << quotient_setup[i].mul << ' ' << quotient_setup[i].reductions;
+            for (const auto& win : direct_wins[i])
+                std::cout << ' ' << win[0] << ' ' << win[1] << ' ' << win[2];
+            std::cout << '\n';
         }
     }
 
@@ -1534,19 +1579,44 @@ private:
         const Field& f = curve.f;
         const Field& old = reference.f;
         const int d = f.p*f.p+1;
+        Curve generic = curve;
+        generic.f.fast = false;
+        // Pair the draws for grading. Native draws are uniform in either basis.
+        int beta = 1;
+        Quad eta{1,0};
+        if (f.fixed_basis) {
+            Work grading;
+            beta = prime_root(f,f.m(-old.ns),grading).value();
+            const Quad mapped_c{old.c[0],f.pm(beta,old.c[1])};
+            eta = sqrt_quad(f,f.qm(mapped_c,f.qinv(f.c)));
+            assert(f.times_c(f.qm(eta,eta)) == mapped_c);
+        }
+        const auto map = [&](const F& value) {
+            if (!f.fixed_basis) return value;
+            const Quad high = f.qm(eta,{value[2],f.pm(beta,value[3])});
+            return F{value[0],f.pm(beta,value[1]),high[0],high[1]};
+        };
         std::uniform_int_distribution<U> input(1,f.q-1);
         FieldCost norm_cost;
         for (;;) {
             ++out.draws;
-            const F raw = f.idx(input(rng));
+            const F raw_old = old.idx(input(rng)), raw = map(raw_old);
             bool legacy_active;
             F legacy_z;
             {
                 const CountFieldCost count;
-                legacy_z = old.pow(raw,d-2);
-                out.points[0] = ulmer(old,u,d,legacy_z);
-                legacy_active = reference.fr(reference.fr(out.points[0])) == reference.add(out.points[0],T);
+                legacy_z = generic.f.pow(raw,d-2);
+                out.points[0] = ulmer(generic.f,u,d,legacy_z);
+                const Point& mark = out.points[0];
+                legacy_active = generic.fr(generic.fr(mark)) == generic.add(mark,T);
                 out.costs[0] += count.cost();
+            }
+            if (f.fixed_basis) {
+                const F original_z = old.pow(raw_old,d-2);
+                const Point mark = ulmer(old,u,d,original_z);
+                assert(map(original_z) == legacy_z);
+                assert(map(mark.x) == out.points[0].x && map(mark.y) == out.points[0].y);
+                assert(legacy_active == (reference.fr(reference.fr(mark)) == reference.add(mark,T)));
             }
             F x, a;
             Quad norm;
@@ -1557,7 +1627,7 @@ private:
                 x = f.mul(f.of(u),z);
                 a = f.add(f.of(1),x);
                 const Quad low{a[0],a[1]}, high{a[2],a[3]};
-                norm = f.qp(f.qm(low,low),f.qn(f.qm(f.c,f.qm(high,high))));
+                norm = f.qp(f.qm(low,low),f.qn(f.times_c(f.qm(high,high))));
                 active = f.pow(f.of(f.qnorm(norm)),(f.p-1)/2) == f.of(-1);
                 norm_cost += count.cost();
                 assert(z == legacy_z && active == legacy_active);
@@ -1571,7 +1641,10 @@ private:
             }
             {
                 const CountFieldCost count;
-                const Quad root = sqrt_quad(f,f.qm(norm,f.qinv(f.c)));
+                const Quad radicand = f.fixed_basis
+                    ? f.qs(f.qp(norm,{norm[1],f.m(-norm[0])}),(f.p+1)/2)
+                    : f.qm(norm,f.qinv(f.c));
+                const Quad root = sqrt_quad(f,radicand);
                 out.points[2] = {x,f.mul(x,{0,0,root[0],root[1]}),false};
                 out.costs[2] = norm_cost+count.cost();
                 out.points[3] = curve.neg(out.points[2]);
@@ -1583,13 +1656,7 @@ private:
         }
     }
 
-    static Line subfield_center(const Field& f, const Point& X) {
-        assert(!X.infinity);
-        const Quad x0{X.x[0],X.x[1]},x1{X.x[2],X.x[3]};
-        const Quad y0{X.y[0],X.y[1]},y1{X.y[2],X.y[3]};
-        const Quad constant = f.qp(f.qm(x1,y0),f.qn(f.qm(x0,y1)));
-        const Line a{constant[0],y1[0],f.m(-x1[0])};
-        const Line b{constant[1],y1[1],f.m(-x1[1])};
+    static Line descent_cross(const Field& f, const Line& a, const Line& b) {
         Projective result{};
         for (int i = 0; i < 3; ++i) {
             const int j = (i+1)%3, k = (i+2)%3;
@@ -1598,14 +1665,57 @@ private:
         return rational_projective(f,result);
     }
 
+    static Line subfield_center(const Field& f, const Point& X) {
+        assert(!X.infinity);
+        const Quad x0{X.x[0],X.x[1]},x1{X.x[2],X.x[3]};
+        const Quad y0{X.y[0],X.y[1]},y1{X.y[2],X.y[3]};
+        const Quad constant = f.qp(f.qm(x1,y0),f.qn(f.qm(x0,y1)));
+        return descent_cross(f,{constant[0],y1[0],f.m(-x1[0])},
+            {constant[1],y1[1],f.m(-x1[1])});
+    }
+
+    static Point quotient_image(const Curve& original, const Point& X) {
+        const Field& f = original.f;
+        assert(!X.infinity && X.x != F{});
+        const F inverse = f.inv(X.x), reciprocal = f.mul(original.a4,inverse);
+        return {f.add(f.add(X.x,reciprocal),original.a2),
+            f.mul(X.y,f.sub(f.of(1),f.mul(reciprocal,inverse))),false};
+    }
+
+    static Line quotient_center(const Curve& original, const Curve& quotient,
+            const Point& negative_image, const Point& S) {
+        const Field& f = original.f;
+        const Point image = quotient.add(negative_image,quotient_image(original,S));
+        assert(!image.infinity);
+        const F v = f.sub(image.x,original.a2);
+        const F intercept = f.mul(f.of(2*original.a4[0]),image.y);
+        const F slope = f.neg(f.mul(image.y,v));
+        const F ordinate = f.sub(f.mul(v,v),f.of(4*original.a4[0]));
+        assert(ordinate != F{});
+        return descent_cross(f,{intercept[0],slope[0],ordinate[0]},
+            {intercept[1],slope[1],ordinate[1]});
+    }
+
     static Trial search(const Curve& curve, const Point& T, const Point& A, const Point& P,
-            int expected, int h, const PointBankClosure& bank, bool descend_center) {
+            int expected, int h, const PointBankClosure& bank, SeedCenter center_method,
+            const std::optional<Curve>& quotient, const Point& negative_image) {
         const CountFieldCost count;
-        const Point S = curve.neg(P), X = curve.neg(curve.add(A,P));
-        const auto center = descend_center ? subfield_center(curve.f,X) : pencil_center(curve.f,X,curve.add(X,T));
-        if (descend_center) {
+        const Point S = curve.neg(P);
+        Line center;
+        if (quotient) {
+            center = quotient_center(curve,*quotient,negative_image,S);
             const PauseFieldCount check;
+            const Point X = curve.neg(curve.add(A,P));
             assert(center == pencil_center(curve.f,X,curve.add(X,T)));
+        } else {
+            const Point X = curve.neg(curve.add(A,P));
+            if (center_method == SeedCenter::subfield || center_method == SeedCenter::fixed_subfield) {
+                center = subfield_center(curve.f,X);
+                const PauseFieldCount check;
+                assert(center == pencil_center(curve.f,X,curve.add(X,T)));
+            } else {
+                center = pencil_center(curve.f,X,curve.add(X,T));
+            }
         }
         const Projective coords{curve.f.of(center[0]),curve.f.of(center[1]),curve.f.of(center[2])};
         const auto line = rational_projective(curve.f,cross(curve.f,coords,coordinates(curve.f,S)));
@@ -2526,7 +2636,11 @@ int main(int argc, char** argv) {
     const bool embedding_growth = argc == 2 && std::string(argv[1]) == "embedding-bank-growth";
     const bool bank_growth = embedding_growth || (argc == 2 && std::string(argv[1]) == "bank-growth");
     const bool active_center = argc == 2 && std::string(argv[1]) == "embedding-active-center";
-    const bool seed_cost = active_center || (argc == 2 && std::string(argv[1]) == "embedding-seed-cost");
+    const bool quotient_center = argc == 2 && std::string(argv[1]) == "embedding-quotient-center";
+    const bool fixed_center = argc == 2 && std::string(argv[1]) == "embedding-fixed-center";
+    const bool fixed_quotient = argc == 2 && std::string(argv[1]) == "embedding-fixed-quotient";
+    const bool seed_cost = active_center || quotient_center || fixed_center || fixed_quotient
+        || (argc == 2 && std::string(argv[1]) == "embedding-seed-cost");
     const bool embedding_recursive = rank_null || rank_witnesses || embedding_audit || embedding_closure || embedding_growth || seed_cost
         || (argc == 2 && std::string(argv[1]) == "embedding-recursive");
     const bool recursive = embedding_recursive || recentered_audit || bank_closure || bank_growth
@@ -2536,7 +2650,7 @@ int main(int argc, char** argv) {
     const bool collision_profile = argc == 2 && std::string(argv[1]) == "collision-profile";
     const bool select_overlaps = collision_profile || (argc == 2 && std::string(argv[1]) == "overlap-rank");
     if (argc != 1 && !select_overlaps && !shared_covers && !split_schedule && !adaptive_calibration && !forced_joins && !branch_conditioned && !recursive && !kummer_lifts) {
-        std::cerr << "usage: cofactor_pencil [overlap-rank|collision-profile|shared-covers|split-schedule|adaptive-calibration|forced-joins|branch-conditioned|recursive|embedding-recursive|embedding-rank-null|embedding-rank-witnesses|recentered-audit|embedding-recentered-audit|bank-closure|embedding-bank-closure|bank-growth|embedding-bank-growth|embedding-seed-cost|embedding-active-center|kummer-lifts]\n";
+        std::cerr << "usage: cofactor_pencil [overlap-rank|collision-profile|shared-covers|split-schedule|adaptive-calibration|forced-joins|branch-conditioned|recursive|embedding-recursive|embedding-rank-null|embedding-rank-witnesses|recentered-audit|embedding-recentered-audit|bank-closure|embedding-bank-closure|bank-growth|embedding-bank-growth|embedding-seed-cost|embedding-active-center|embedding-quotient-center|embedding-fixed-center|embedding-fixed-quotient|kummer-lifts]\n";
         return 2;
     }
     std::mt19937_64 setup_rng(20261212), marking_rng(20261208),
@@ -2562,7 +2676,12 @@ int main(int argc, char** argv) {
             assert((arm == 0 && degree == 4) || (arm == 1 && degree >= 64));
             std::mt19937_64 paired_marking(20261208+pair);
             if (seed_cost) {
-                SeedCostReplay::replay(curve,G,T,u,r,h,paired_marking,active_center);
+                SeedCenter center_method = SeedCenter::quartic;
+                if (active_center) center_method = SeedCenter::subfield;
+                if (quotient_center) center_method = SeedCenter::quotient;
+                if (fixed_center) center_method = SeedCenter::fixed_subfield;
+                if (fixed_quotient) center_method = SeedCenter::fixed_quotient;
+                SeedCostReplay::replay(curve,G,T,u,r,h,paired_marking,center_method);
                 continue;
             }
             RankReplay replay = RankReplay::surface_only;
