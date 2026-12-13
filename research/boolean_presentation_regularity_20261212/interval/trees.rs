@@ -413,3 +413,169 @@ fn two_units_at_order_twenty_two() {
         assert_eq!(cost.partition_point(|&x| x <= 16) - 1, expected);
     }
 }
+
+// Finite extremizers from EXACT.md. Both constructors return an attachment
+// vertex of degree two. The B constructor returns both possible colors.
+fn hub_tree(b: usize) -> (Vec<Edge>, [usize; 2]) {
+    let left = if b % 2 == 0 { 2 * (b / 4) } else { b / 2 };
+    let mut graph = vec![];
+    let mut start = 0;
+    let mut join = vec![];
+    let mut spare = vec![];
+    for c in [left, b - left] {
+        let u = c.div_ceil(2);
+        join.push(start);
+        let mut next = start + u;
+        let mut centers = Vec::new();
+        for i in start..start + u - 1 {
+            graph.extend([(i, next), (next, i + 1)]);
+            centers.push(next);
+            next += 1;
+        }
+        // Reserve a port for the join on the first hub. Put the
+        // optional extra leaf on the last hub.
+        for i in 0..u {
+            let count = if i + 1 == u { 2 } else { 1 };
+            for j in 0..count {
+                graph.push((start + i, next));
+                if !(c % 2 == 1 && i + 1 == u && j == 1) {
+                    centers.push(next);
+                }
+                next += 1;
+            }
+        }
+        assert_eq!(centers.len(), c);
+        let deg = degrees(next, &graph);
+        spare.push(next);
+        for v in centers {
+            for _ in deg[v]..3 {
+                graph.extend([(v, next), (next, next + 1)]);
+                next += 2;
+            }
+        }
+        start = next;
+    }
+    graph.push((join[0], join[1]));
+    (graph, [spare[0], spare[1]])
+}
+
+fn signed_tree(b: usize) -> (Vec<Edge>, usize) {
+    let u = b.div_ceil(2);
+    let singles = u - 2;
+    let mut core = Vec::new();
+    let mut signs = vec![b % 4 == 2];
+    let mut arm = |changes: usize, extra_plus: usize, extra_minus: usize| {
+        let mut last = 0;
+        let mut plus = extra_plus;
+        let mut minus = extra_minus;
+        for i in 0..=changes {
+            let sign = signs[0] ^ (i % 2 == 1);
+            let extra = if sign {
+                std::mem::take(&mut plus)
+            } else {
+                std::mem::take(&mut minus)
+            };
+            for _ in 0..extra + usize::from(i != 0) {
+                core.push((last, signs.len()));
+                last = signs.len();
+                signs.push(sign);
+            }
+        }
+    };
+    if b % 4 == 2 {
+        let extra = (singles - 3) / 2;
+        arm(1, 1, 0);
+        arm(1, 1, 0);
+        arm(b - 1, 1 + extra, extra);
+    } else {
+        let plus = if b % 2 == 0 {
+            singles / 2
+        } else {
+            (singles + 1 + usize::from(b % 4 == 3)) / 2
+        };
+        arm(b + 1, plus, singles - plus);
+    }
+    assert_eq!(signs.len(), b + u);
+    let mut graph = Vec::new();
+    let mut next = signs.len();
+    let mut doubles = b - singles;
+    let mut spare = None;
+    for (v, d) in degrees(next, &core).into_iter().enumerate() {
+        for _ in d..3 {
+            graph.push((v, next));
+            next += 1;
+        }
+    }
+    for (i, j) in core {
+        if signs[i] == signs[j] {
+            graph.extend([(i, next), (next, j)]);
+            next += 1;
+        } else if doubles > 0 {
+            graph.extend([(i, next), (next, next + 1), (next + 1, j)]);
+            spare = Some(next);
+            next += 2;
+            doubles -= 1;
+        } else {
+            graph.push((i, j));
+        }
+    }
+    assert_eq!(doubles, 0);
+    (graph, spare.unwrap())
+}
+
+fn extend_at(g: &[Edge], mut last: usize, t: usize) -> Vec<Edge> {
+    let mut out = g.to_vec();
+    for v in g.len() + 1..=g.len() + t {
+        out.push((last, v));
+        last = v;
+    }
+    out
+}
+
+#[test]
+fn exact_gap_at_each_order_through_360() {
+    let mut residues = [0; 4];
+    for n in 9usize..=360 {
+        let gap = (2 * n + 10) / 27;
+        let b = 3 * gap - 2;
+        let initial = (9 * b + 8).div_ceil(2);
+        let t = n - initial;
+        let p = t.div_ceil(2);
+        let ((left, port), (right, options)) = if gap == 1 {
+            ((A.to_vec(), 1), (B.to_vec(), [1, 2]))
+        } else {
+            residues[b % 4] += 1;
+            (signed_tree(b), hub_tree(b))
+        };
+        assert_eq!(left.len() + 1, initial);
+        assert_eq!(right.len() + 1, initial);
+        assert_eq!(profile(initial, &left), profile(initial, &right));
+        let leaves = degrees(initial, &left)
+            .into_iter()
+            .filter(|&d| d == 1)
+            .count();
+        let a = extend_at(&left, port, t);
+        let want = profile(n, &a);
+        let z = options
+            .into_iter()
+            .map(|w| extend_at(&right, w, t))
+            .find(|g| profile(n, g) == want)
+            .expect("no matching attachment color");
+        let k = leaves + 2 * b + (2 * p).saturating_sub(1);
+        let ca = tree_cost(n, &a);
+        let cz = tree_cost(n, &z);
+        assert_eq!(ca.len(), leaves + b + p + 1);
+        assert_eq!(cz.len(), ca.len());
+        let high = |cost: &[usize], budget| cost.partition_point(|&x| x <= budget) - 1;
+        assert_eq!(high(&ca, k), leaves + b + p);
+        assert_eq!(high(&cz, k), leaves + b + p - gap);
+        for budget in 0..n {
+            assert!(
+                high(&ca, budget).abs_diff(high(&cz, budget)) <= gap,
+                "n={n} k={budget}"
+            );
+        }
+    }
+    assert!(residues.iter().all(|&count| count > 0));
+    println!("orders 9 through 360, cases by residue for orders at least 22 = {residues:?}");
+}
