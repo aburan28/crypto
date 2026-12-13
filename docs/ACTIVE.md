@@ -81,7 +81,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   verify every artifact, report the candidate and all frozen controls without
   replacement fitting, and import the decision into the research ledger
   (Codex, started 2026-12-13, branch
-  `research/h123-result-custody-20261213`). [pcc:unverified]
+  `research/h123-result-custody-20261213`, draft PR #8078, one-shot Actions
+  run `49104926865`). [pcc:unverified]
 - [ ] Preregister and test H122 cubic trace-torsor Frobenius-simplex
   orientation on a fresh odd-prime-field panel. Select a point in each
   degree-three trace fiber using only target coordinates, form its three-point
