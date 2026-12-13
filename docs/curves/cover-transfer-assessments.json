@@ -63,7 +63,7 @@
     },
     {
       "path": "scripts/build_cover_transfer_assessments.mjs",
-      "sha256": "b212db6737b9c4b3a4b6fe436b6c160a687977304be7337c39103782619f1955",
+      "sha256": "fe1106cad766ac87d87d9b2003b4dd76ef65f7bf07afcc80cef8354fec15be31",
       "role": "deterministic catalog-wide ledger generator",
       "freshness": {
         "status": "supported",
@@ -76,7 +76,7 @@
     },
     {
       "path": "scripts/test_cover_transfer_assessment.mjs",
-      "sha256": "888896846b4b31b9c5354e966c28a8cb528a183ea380afec37c3c77761b063d1",
+      "sha256": "db0f42cc6ac7a6d6b1fa622cae41441d2757f1d5eb6921b5d0cc65f140b13c3c",
       "role": "catalog-membership and prime-proof partition negative controls",
       "freshness": {
         "status": "supported",
@@ -637,14 +637,16 @@
     },
     {
       "path": "src/bin/curve_transfer_sweep.rs",
-      "sha256": "be70509da2d2f2f737a6cb3a056cabd6c8eb60c3880c88d05cb7405ae76edb71",
-      "role": "parameter sweeper and runtime-constructor cross-check",
+      "sha256": "df22dffdfa102d10ca5c20b6ef7e6b5cce0a25ae50d4f7333d3d32b8e7645038",
+      "role": "parameter sweeper, atomic frontier provider, and runtime-constructor cross-check",
       "freshness": {
         "status": "supported",
-        "scope": "catalog and supplied odd-characteristic candidates, including the nested direct-prime companion quotient and explicit normalized, extension, and primality-proof support statuses",
-        "rationale": "The sweeper instantiates the checked direct-prime runtime constructor, compares its sextic with the geometry certificate, and invokes the bounded bielliptic backend for admitted companion quotients. It records extension and unavailable-runtime outcomes structurally without treating a failed search or unavailable backend as nonexistence.",
+        "scope": "catalog and supplied odd-characteristic candidates plus the provider-v1 compatibility frontier and provider-v2 canonical atomic frontier over the four integrated families, including nested direct-prime companion-map identities and explicit normalized, extension, and primality-proof support statuses",
+        "rationale": "The sweeper instantiates the checked direct-prime runtime constructor, compares its sextic with the geometry certificate, and invokes the bounded bielliptic backend for admitted companion quotients. Provider v2 expands declared coefficient boxes before planning, binds one constructor coordinate to each resumable ordinal, rejects semantic overlap, and preserves unsupported coordinates as explicit attempts. These are deterministic construction and accounting records, not authenticated full candidate certificates, operational resource receipts, independent arithmetic replay, mirror parity, universal family coverage, a solver, or advantage evidence; failed or unavailable bounded cases do not establish nonexistence.",
         "evidence_refs": [
           "src/bin/curve_transfer_sweep.rs",
+          "src/bin/curve_transfer_sweep/frontier_provider.rs",
+          "src/cryptanalysis/transfer_frontier.rs",
           "src/cryptanalysis/chained_transfer/atlas.rs",
           "src/cryptanalysis/chained_transfer/bielliptic.rs",
           "src/cryptanalysis/chained_transfer/ec.rs",
@@ -925,7 +927,7 @@
     },
     {
       "path": ".github/workflows/curve-covers.yml",
-      "sha256": "a406cdc2577f8e62f020d16be3804386b75fe9638a4e3acbc91e6270b498c8b1",
+      "sha256": "f09731b635a22d9596f89e9aa2b060740b0f89c4f1a70effe2202e0cc3f9043b",
       "role": "exact implementation-version dependency: .github/workflows/curve-covers.yml",
       "freshness": {
         "status": "supported",
@@ -938,7 +940,7 @@
     },
     {
       "path": ".github/workflows/release.yml",
-      "sha256": "8dbd5ddeb8013a26984f3ca802a85ecf7b12e9256a2d4b47581b297dc8a7c62a",
+      "sha256": "2939cccefa5b753fc077af8de7b8db598413f050ac94b739a173e70b6cd82089",
       "role": "exact implementation-version dependency: .github/workflows/release.yml",
       "freshness": {
         "status": "supported",
@@ -1016,7 +1018,7 @@
     },
     {
       "path": "src/cryptanalysis/mod.rs",
-      "sha256": "afb6f973b5eb3e4a79764c9c1d2fb52cc71dd77cf09d5c53923d24ead01eb6bf",
+      "sha256": "bcb8262aab19e9a9a2c593dce2e58c9d2eb11078ed0dfcb742039869b34ffc39",
       "role": "exact implementation-version dependency: src/cryptanalysis/mod.rs",
       "freshness": {
         "status": "supported",
@@ -1089,6 +1091,19 @@
         "rationale": "The digest fixes the implementation version for replay. It does not widen arithmetic, transfer, subgroup, or performance support.",
         "evidence_refs": [
           "src/cryptanalysis/genus2_fp.rs"
+        ]
+      }
+    },
+    {
+      "path": "src/cryptanalysis/transfer_frontier.rs",
+      "sha256": "7d2ffcf4ac5d3734e65f57607f97320198e0451c6fee078f4a1352f573f58bbd",
+      "role": "exact implementation-version dependency: src/cryptanalysis/transfer_frontier.rs",
+      "freshness": {
+        "status": "supported",
+        "scope": "byte identity of a local source, dependency manifest, lockfile, or toolchain workflow used by the assessed implementation",
+        "rationale": "The digest fixes the implementation version for replay. It does not widen arithmetic, transfer, subgroup, or performance support.",
+        "evidence_refs": [
+          "src/cryptanalysis/transfer_frontier.rs"
         ]
       }
     },
@@ -1193,6 +1208,19 @@
         "rationale": "The digest fixes the implementation version for replay. It does not widen arithmetic, transfer, subgroup, or performance support.",
         "evidence_refs": [
           "src/utils/mod.rs"
+        ]
+      }
+    },
+    {
+      "path": "src/bin/curve_transfer_sweep/frontier_provider.rs",
+      "sha256": "0fc4c7363b4f910cf235e42415d0771b762bdec810b21154e35cedbf43c816d5",
+      "role": "exact implementation-version dependency: src/bin/curve_transfer_sweep/frontier_provider.rs",
+      "freshness": {
+        "status": "supported",
+        "scope": "byte identity of a local source, dependency manifest, lockfile, or toolchain workflow used by the assessed implementation",
+        "rationale": "The digest fixes the implementation version for replay. It does not widen arithmetic, transfer, subgroup, or performance support.",
+        "evidence_refs": [
+          "src/bin/curve_transfer_sweep/frontier_provider.rs"
         ]
       }
     },
