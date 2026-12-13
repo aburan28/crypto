@@ -1,67 +1,68 @@
-# Resume: crypto @ claude/p-plus-1-ecdlp-smoothness-od82cf (p+1 as a source of smoothness, PR #6978)
+# Resume: crypto @ claude/p-plus-1-ecdlp-smoothness-od82cf (PDP cold-mechanism cross-unit winner, PR #8038)
 
-<!-- Written for a fresh session with none of this conversation. The inherited
-     note of another lane (wave-7 E' engine check, PR #6956) was moved to the
-     session scratchpad; it is not this effort. -->
+<!-- Written for a fresh session with none of this conversation. The p+1
+     smoothness effort this branch previously carried landed in PR #8030
+     (merged 2026-12-13); this note describes the effort that followed it. -->
 
 ## Goal
-Owner request (2026-12-06): investigate p+1 as a source of smoothness for ECDLP over prime
-fields in index calculus. Deliverable: a research note that maps every place p+1 enters
-(norm-one torus mu_{p+1} and its Dickson fibres, supersingular auxiliary curves of order p+1,
-the quadratic twist, Cheon's d | n+1, Williams-style p+1 smoothness), audits the lab's record
-against each, states the obstruction lemmas, and runs one exact native controlled census
-(research/pplus1_smoothness_fp_ic_20261206/). No speed or breakthrough claim.
+Pinned goal (PDP cold-mechanism scaling). Close the gap PR #7923 left open: its
+density-1 cold winner is "unresolved across units" because the both-lazy arm's
+`r_seen` membership is a linear scan charged in full (23M-427M point comparisons
+per median query) while its rival arms look membership up in a `BTreeMap`, which
+charges nothing (full split reports exactly 3 comparisons per median query at
+every rung while its left table grows from 60,936 to 227,528 states). Price
+membership the same way for every arm and report what survives.
 
 ## Lead / hypothesis
-Reading 1 (density): a base cut out by the p+1 structure has no more distinct m-fold sums on
-an ordinary prime-order E than a random base of the same size (upper bound C(n, m)); measured
-prediction: random-like within |z| <= 3 of 20 matched random arms. Reading 2 (cheap test):
-the PKM Dickson tower; its F4 record is saturated (torus = split Dickson, odd/mixed radix
-measured); standing recorded from the repository, nothing re-run. Reading 3 (homomorphic
-transfer): Lemma 1, gcd(N, p+1) = 1 kills every homomorphism to a p+1-structured group.
-Positive control: the same Dickson abscissa sets lifted to the nodal cubic y^2 = x^3 + nu x^2,
-whose group IS the torus, must show |F+F| <= d.
+Two separable defects: D1 implementation (the linear scan) and D2 accounting
+(unpriced `BTreeMap` membership). Under commensurate charging the comparison-unit
+inversion is predicted to disappear (P3, P4) with the witness and the arithmetic
+unchanged (P1, P2), which is what makes the change bookkeeping and not mechanism.
 
 ## Spec
-research/pplus1_smoothness_fp_ic_20261206/PROTOCOL.md (frozen before the census run;
-records/seed-manifest.json). Instrument native/pplus1-census (Rust, no dependencies);
-primes 69119, 1866239 (smooth p+1) and 65557, 1048681 (p+1 = 2q controls); master seeds
-0x0000000020261206 and 0x0000000020261207 (A/A).
+`research/pdp_cold_unit_resolution_20261213/PROTOCOL.md`, frozen at 07eac45b7c
+before any measurement code existed. Instrument `native/` (Rust): `ChargedSet`
+(open addressing, first-wins, every comparison counted), `lazy_both_query_charged`,
+`split_query_charged`. Baseline arms are the merged crate's own functions, reached
+by a path dependency on `research/prime_pdp_cold_scaling_bigger_20261212/native`,
+never a copy.
 
-## State (updated 2026-12-13)
-PR #6978 and workspace #424 were merged by the owner on 2026-12-06 with only the ACTIVE lines.
-Branch restarted from origin/main (lesson L-dbdd5a9d8530); ACTIVE line re-added alone and pushed;
-PROTOCOL.md + seed manifest frozen (81cb47e72d); 8 records run and committed with SHA256SUMS;
-run hash now rh1-f97d10594605d64f (effort medium). Per lesson L-c8247bd5ac36 the PR is opened
-only after ALL work is pushed (repo automation auto-merges draft PRs within a minute).
-Findings so far: all Dickson/union/interval arms |z| < 3 vs random at every m (P1 holds, first look);
-AP arms z = -190/-655 (P2 holds); nodal coset arms give exactly (m+1)d-1 distinct sums
-(P3 as WORDED said <= d: wording erratum, signed base spans m+1 cosets; intent holds; residue ok).
-Remaining: figures/analyze.py -> SUMMARY, make_figures.py, NOTE.md, README.md, REPORT.typ/pdf,
-PROTOCOL_ERRATA.md, session log docs/session-logs/2026-12-13.md, push, open PR, ready+auto-merge,
-workspace results record + ws check + PR.
+## State (2026-12-13, work landed)
+PR #8038 is ready for review with auto-merge on (head 99eab0eda7); workspace PR #750
+merged with the results record RES-pdp-cold-unit-resolution-20261213. ACTIVE ticked,
+session log written, lessons recorded (L-682a7ee2b015, L-5201e7ca3938, O-f4c27c2d832a).
+Measured 2^24 and 2^26 at multiplier 4 (primary, replicate, A/A) and the multiplier-2
+cell: all controls hold, P3 and P4 hold, P5 fails as the units still disagree, and the
+cross-unit gap falls from the published 7.8e6x to 1.79x (2^24) and 2.50x (2^26).
+Outstanding: the 2^28 rung only, recorded as gap G1 in records/GAPS.md, with its curve
+discovery still enumerating in the background.
 
-## State (as of 2026-12-06)
-Draft PR #6978 open (ACTIVE line committed alone first). Instrument built and unit-tested;
-smoke run at p = 9791 (development check, not data). Next: freeze PROTOCOL.md, run the census
-(foreground, direct binary, ~minutes), write NOTE.md, figures, REPORT.pdf, session log,
-workspace results record (workspace PR #424).
+## Earlier state
+PR #8038 open (draft; ACTIVE line committed alone first). Protocol frozen and
+committed. Crate builds, 4/4 tests pass, including the two equivalence tests
+(charged arms reproduce the merged arms' witness and arithmetic on a toy cell).
+Curve discovery at p=16777259 takes 146 s and returns a=3, b=7, order=16773749,
+which matches PR #7923's receipt exactly.
 
 ## Runs in flight
-None. The census is run in the foreground from the built binary
-(`native/pplus1-census/target/release/pplus1-census census ...`), output to records/.
+None. Measurement runs from the built binary
+(`native/target/release/pdp-cold-unit-resolution run ...`), foreground where it
+fits the command cap, otherwise backgrounded with the hook's documented
+`CHECKPOINT_SKIP=` bypass (the S3 checkpoint push cannot succeed in this
+container: upload token expired 2026-11-12, no AWS identity).
 
 ## Stop and success conditions
-Done when: records for both seeds committed with SHA256SUMS, every exact check passes (or a
-failure is recorded), NOTE.md + figures + REPORT.pdf committed, PR #6978 ready for review with
-the run report, session log entry, workspace results record. Blocker to record: S3 checkpoint
-push impossible here (no AWS identity or upload token in the container).
+Done when: the ladder cells that are feasible are measured with P1-P5 decided,
+every infeasible cell recorded as a named gap with the exact resource that broke,
+records committed with SHA256SUMS, NOTE/REPORT + figures + PDF written, session
+log appended, ACTIVE line ticked, PR #8038 ready with the run report
+(rh1-f33478c69ab0e9c4, claude-opus-5, medium), and a workspace results record.
+Blocker to record: S3 checkpoint push impossible here.
 
 ## Next steps
-1. Freeze PROTOCOL.md and seed manifest; commit.
-2. Run census for the four primes at both seeds; sha256 the records.
-3. NOTE.md, figures (make_figures.py), REPORT.typ/pdf (make_report.py), README.md.
-4. Session log, ACTIVE.md tick, PR ready + auto-merge, workspace record + bin/ws check.
-
-## State (updated 2026-12-13T01:40Z)
-All work landed: crypto PR #8030 (ready, auto-merge on, head a2d13f0e07), workspace PR #742 (ready, auto-merge not allowed, head 6cf74a2be9). Session subscribed to both; remaining: watch CI, merge #742 by hand when green if permitted, reply to reviews.
+1. Watch PR #8038 to merge; fix any CI failure or review it causes.
+2. If the 2^28 curve lands (append its (p, a, b, order) line to records/curves.csv),
+   run the three multiplier-4 passes at p = 268435459, rerun figures/analyze.py and
+   figures/make_figures.py, and update REPORT.md and records/GAPS.md G1. That is a
+   follow-up PR if #8038 has already merged; no conclusion depends on it.
+3. Nothing else is outstanding for this effort.
