@@ -59,7 +59,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 ## Active items
 - [ ] Preregister and structurally validate target-tethered cyclic cubic
   Miller covers `C_Q: z^3=f_{3,Q}` on prime-order toy curves, including
-  explicit normalization/ramification, elliptic Prym trace extraction,
+  explicit normalization/ramification, abelian-surface Prym trace extraction,
   cubic-twist and coordinate-isomorphism controls, complete phase costs,
   inversion obligations, and a Lean trace-factor proof; freeze the panel and
   rule family before scalar-labelled measurement (Codex, started 2026-12-13,
