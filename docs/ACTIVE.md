@@ -63,7 +63,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   cubic-twist and coordinate-isomorphism controls, complete phase costs,
   inversion obligations, and a Lean trace-factor proof; freeze the panel and
   rule family before scalar-labelled measurement (Codex, started 2026-12-13,
-  branch `research/h124-cyclic-cubic-miller-prym-20261213`).
+  branch `research/h124-cyclic-cubic-miller-prym-20261213`, PR #8086).
   [pcc:unverified]
 - [x] Execute and retain the sole admitted H123 credential-free GitHub custody
   dispatch from merged `main`; inspect every job and artifact, report the
