@@ -77,9 +77,11 @@ as the unsplit cell of §1, so the two are directly comparable.
 | `[2,1]` split | 4 | `4,4,3,3,3` | 13 | **9** | flat at 38 through degree 17 | **> 17** (censored) |
 | `[2,1]` split, null | 4 | same support | 13 | — | flat at 26 through degree 17 | — |
 | `[2,1]` split, random target | 4 | `4,4,3,3,3` | 13 | 0 | flat at 27 through degree 17 | **> 17** (censored) |
+| `[2,1]` split, instance 1 | 4 | `4,4,3,3,3` | 13 | 3 | flat at 30 through degree 17 | **> 17** (censored) |
 
 - **The split system is stuck 29 above its limit for eight consecutive
-  degrees.** Its profile is `1, 5, 15, 32, 53, 71, 78, 71, 55, 39, 38, 38, 38,
+  degrees**, and the second instance is stuck 27 above its limit of 3 over the
+  same range, so the effect is not one factor base. Its profile is `1, 5, 15, 32, 53, 71, 78, 71, 55, 39, 38, 38, 38,
   38, 38, 38, 38, 38`: it turns over at degree 6 and then stops moving from
   degree 10 to the censoring degree 17, four degrees past its own Macaulay
   bound of 13.
