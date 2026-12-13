@@ -44,7 +44,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   semantic corruptions and a Lean trace-torsor/translation theorem; do not
   reuse H117--H120 quadratic holonomy predictors or infer a decoder from
   association (Codex, started 2026-12-13, branch
-  `research/h122-cubic-frobenius-simplex-20261213`). [pcc:unverified]
+  `research/h122-cubic-frobenius-simplex-20261213`, draft PR #8048).
+  [pcc:unverified]
 - [ ] Preregister and test H120 multi-target holonomy cocycle complexity on a
   fresh prime-field panel.  Reduce H119's complete anti-fixed index sequence
   modulo every prime anti-order factor; measure frozen periodic linear
