@@ -69,5 +69,6 @@
   <text x="40" y="388" font-size="12" fill="#333">• The wall deepens with factor-base size: both p=1021 B=50 cells time out at a 900 s cap while Z3 decides in ~50–170 s. Membership encoding is not the</text>
   <text x="52" y="406" font-size="12" fill="#333">bottleneck (B=20 with 7 disjunctions costs as much as B=50 with 21) — the arithmetic chain is.</text>
   <text x="40" y="428" font-size="12" fill="#333">• Open boundary (refined): UNSAT certification at the largest sparse base where UNSAT cells exist — B*=45 coverage threshold (the census covers the</text>
-  <text x="52" y="446" font-size="12" fill="#333">whole group at B≥45); B=40 cell: Z3 unsat 243.65 s (no proof), cadical 900 s timeout — boundary HOLDS; portfolio 8/8 timeouts (encoding-side wall).</text>
+  <text x="52" y="446" font-size="12" fill="#333">whole group at B≥45). B=40 cell: Z3 unsat 243.65 s (no proof); cadical 900 s cap timeout — and carry-save (−39.8% clauses) still times out: boundary HOLDS.</text>
+  <text x="40" y="464" font-size="12" fill="#333">• Carry-save moves the wall once: B=20 UNSAT certified WITHIN the cap — cadical 733 s + DRAT 512 s + drat-trim VERIFIED 103 s ≈ 22.5 min (schoolbook: cap timeout).</text>
 </svg>

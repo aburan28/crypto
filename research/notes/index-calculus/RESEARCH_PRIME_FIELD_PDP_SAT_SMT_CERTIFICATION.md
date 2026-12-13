@@ -149,13 +149,25 @@ solver-portfolio probe (kissat + CryptoMiniSat defaults, 900 s caps, all
 eight runs concurrent) decided 0/4 p=1021 cells — including both B=20 cells
 cadical decides — so the wall is encoding-side at B=40/50 and
 solver-dependent at B=20; certification above the wall needs an encoding or
-engine change (carry-save multiplier sizing per A1 — multiplications
-dominate clause count — or the Lead 2B native CDCL(F_p) route, whose s=5..12
-screen ran with DRAT(T) checking but whose UNSAT rows cost ~2^{2s} decisions
-and whose e<0.5 gate was not met, e≈1.33
-[PCC-20261120-114937], producer-recorded).  Falsifier: decide AND prove
-UNSAT within a 900 s cap at p=1021 B=40, or the native route extended to
-membership-disjunction PDP.
+engine change, not a solver swap.
+
+**The encoding lever moves the wall once (tranche 3, carry-save).**  A1's
+carry-save partial-product core (`fieldstrat.StratField(mulp="cs",
+red="div")`, gated on 60+ solves) cuts the PDP CNF by **39.8%** (290,664
+clauses at B=20; 290,904 at B=40), and at B=20 the UNSAT cell is now
+**certified within the 900 s cap**: cadical UNSAT 733.23 s → DRAT 512.51 s →
+drat-trim **`s VERIFIED`** in 103.3 s — ~22.5 min total, versus the
+schoolbook encoding's cap timeout and ~46 min uncapped chain (semantic gate:
+the verdict matches census, Z3 and the schoolbook cadical run).  At B=40 the
+carry-save encoding **still times out at the cap** — the boundary HOLDS.
+The wall now sits concretely between B=20 and B=40 at p=1021 for the CNF
+route.  Remaining levers: Montgomery/fold reduction for the 2^10−3 form (the
+A2 machinery; a larger encoding change), the Lead 2B native CDCL(F_p) route
+(whose s=5..12 screen ran with DRAT(T) checking but whose UNSAT rows cost
+~2^{2s} decisions and whose e<0.5 gate was not met, e≈1.33
+[PCC-20261120-114937], producer-recorded), or accept the B=20/B=40
+characterization.  Falsifier: decide AND prove UNSAT within a 900 s cap at
+p=1021 B=40, or the native route extended to membership-disjunction PDP.
 
 **SAT-side nuance.**  For SAT cells the witness plus the coordinate-only gate
 is already a checkable certificate — the DRAT gap is specifically about
