@@ -62,7 +62,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   target-negation action fixed before labels; require a fresh coordinate-only
   structural panel, controls, exact cost accounting, independent verification
   and a scoped Lean proof (Codex, started 2026-12-13, branch
-  `research/h126-chiral-cubic-twist-20261213`). [pcc:unverified]
+  `research/h126-chiral-cubic-twist-20261213`, PR #8096). [pcc:unverified]
 - [x] Preregister and test target-varying integral cyclic-cubic Prym/Frobenius
   observables on a fresh structural panel, requiring an unlabeled within-curve
   non-collapse gate before any scalar-label statistic; include frozen controls,
