@@ -198,7 +198,7 @@ since each active vertex costs at least one omission. Picking one leaf
 per edge counted by p is optimal. Two leaves are adjacent only when
 they form a single-edge component. The second condition is equivalent
 to f = 0, since every nonempty set contains an independent singleton.
-This proves the first row, including k = 0.
+The first row follows, including k = 0.
 
 **Above the middle.** Write r = 2m − k. An independent set meets
 each edge at most once, so the total of its degrees is at most m.
@@ -211,7 +211,7 @@ For every f-element S, the identity α(S) = f − τ(S) gives
 
 The cover number cannot decrease when more vertices are included in
 the induced graph. A set of size t preserving τ(U) can therefore be
-enlarged to any size up to q while preserving it. This proves the last
+enlarged to any size up to q while preserving it. This gives the last
 row, including r = 0.
 
 **Simultaneous equality.** For m > 0 only a single star, up to isolated
@@ -225,28 +225,27 @@ induced vertex sets and minimum covers directly. It compares the table
 with the observed widths at every budget on every labelled graph through
 five vertices.
 
+## What the degrees and a matching determine
+
+[The tree examples](TREES.md) give the lower endpoint for all bipartite
+graphs. They also give pairs of trees with identical degree multisets on
+each side and the same matching number whose upper endpoints differ by
+ceil(r/3) on 9r vertices. The maximum degree stays at three.
+
 ## Verification status
 
-The initial Lean 4.35.0 build of the interval theorem passed the
-repository audit on 24 declarations. Lean also accepted `spread_le`
-and `star_sharp` with standard axioms. The switch to explicit module
-headers hid definitions across files. The revised sources expose those
-definitions. A fresh build and audit of both modules, including the
-corollaries `difference_le` and `star_attains`, remain pending.
+Lean 4.35.0 compiled both modules. The repository axiom audit accepted
+all 35 declarations it inspected, with zero failures and zero trusted
+native computations. This includes `difference_le` and `star_attains`.
+The equality classification, star forest formula and tree results are
+written deductions with separate finite checks.
 
-The initial Rust tests passed the enumeration through five vertices,
-the single stars through eight edges, the 45 star forests and the
-middle-budget criterion. The direct cover test added for the outer
-budgets still needs a Rust replay.
-
-[equality.js](equality.js) independently enumerates uncovered sets and
-their independence numbers for each incidence pattern. This checks the
-equality table conditional on the threshold formula. The Rust test
-starts one step earlier with allowed monomials. The JavaScript run
-visited 9,781,382 patterns on 1,100 graphs. Among 11,744 graph and
-budget pairs with at least one edge, equality held 2,198 times below
-the middle, 142 at the middle and 1,910 above it. All 94 graphs with
-equality at every budget had a common center, and conversely.
+The three Rust tests in [spread.rs](spread.rs) visited 9,781,382
+patterns on 1,100 graphs and checked the extra star families. Among
+11,744 graph and budget pairs with at least one edge, equality held
+2,198 times below the middle, 142 at the middle and 1,910 above it.
+All 94 graphs with equality at every budget had a common center, and
+conversely. Both [tree tests](trees.rs) passed.
 
 ## Replay
 
@@ -259,7 +258,8 @@ lake build
 lake env lean --run ../../../tools/lean/AuditAxioms.lean GraphInterval SharpSpread
 rustc --edition 2021 --test -O -D warnings spread.rs -o /tmp/graph-spread
 /tmp/graph-spread --test-threads=1 --nocapture
-node equality.js
+rustc --edition 2021 --test -O -D warnings trees.rs -o /tmp/graph-trees
+/tmp/graph-trees --test-threads=1 --nocapture
 ```
 
 The Rust source uses only the standard library. The checks enumerate

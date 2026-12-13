@@ -92,6 +92,9 @@ fn smallest_cover_preserver(active: usize, g: &[Edge]) -> usize {
 fn all_graphs_through_five_vertices() {
     let mut cases = 0_usize;
     let mut graphs = 0;
+    let mut budgets = 0;
+    let mut stars = 0;
+    let mut sharp_counts = [0; 3];
     for n in 0..=5 {
         let edges: Vec<_> = (0..n)
             .flat_map(|i| (i + 1..n).map(move |j| (i, j)))
@@ -130,8 +133,14 @@ fn all_graphs_through_five_vertices() {
                     };
                     let sharp = hi - lo == cap(m, k);
                     assert_eq!(sharp, predicted, "equality {g:?}, k={k}");
+                    budgets += 1;
+                    if sharp {
+                        let index = usize::from(k >= m) + usize::from(k > m);
+                        sharp_counts[index] += 1;
+                    }
                     every &= sharp;
                 }
+                stars += usize::from(every);
                 assert_eq!(every, deg.contains(&m), "all budgets {g:?}");
             }
             assert_eq!(result[0].0, result[0].1);
@@ -144,6 +153,11 @@ fn all_graphs_through_five_vertices() {
         println!("n={n}  graph and incidence patterns={patterns}");
     }
     assert_eq!(graphs, 1100);
+    assert_eq!(
+        (budgets, stars, sharp_counts),
+        (11744, 94, [2198, 142, 1910])
+    );
+    println!("budgets={budgets} stars={stars} sharp counts={sharp_counts:?}");
     assert_eq!(cases, 9_781_382);
 }
 
