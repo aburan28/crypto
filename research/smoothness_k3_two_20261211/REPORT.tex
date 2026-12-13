@@ -1,0 +1,135 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=.86in,footskip=25pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,xcolor}
+\definecolor{sea}{HTML}{006B68}
+\definecolor{ink}{HTML}{16334B}
+\definecolor{sand}{HTML}{E8F3F1}
+\usepackage[colorlinks,urlcolor=sea]{hyperref}
+\hypersetup{pdftitle={Two-letter height thresholds on four elliptic K3 surfaces}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\newcommand{\source}[2]{\href{https://github.com/isogeny-labs/crypto/blob/7d1f2d7c922eac0fc4f10f6e01a4baf1441cd75b/research/#1}{#2}}
+\newcommand{\file}[2]{\source{smoothness_k3_two_20261211/#1}{#2}}
+\newcommand{\rust}[2]{\source{smoothness_fp_20261205/native/surface-sections/src/k3/panel/profile/cover/fibres/uncapped/#1}{#2}}
+\newcommand{\head}[1]{\par\medskip{\large\sffamily\bfseries\color{sea}#1}\par}
+\newcommand{\titleline}[2]{{\small\sffamily\bfseries\color{sea}K3 TWO-LETTER WORDS \quad / \quad #1 \hfill 11 DEC 2026}\par{\LARGE\sffamily\bfseries\color{ink}#2}\par\smallskip\hrule\medskip}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\barrow}[2]{\textcolor{sea}{\rule{#1pt}{8pt}}\textcolor{sand}{\rule{#2pt}{8pt}}}
+\begin{document}
+\titleline{01 \quad RESULT}{How far can two letters reach?}
+\textbf{Two letters suffice for 152,075,023 of the 152,076,755 reachable points.} The 1,732 exceptions have no two-letter word at minimum height, even with every pair sum available. They are exactly the old five-letter points.
+
+The sharp finite caps are \textbf{12, 8, 10 and 12} in fixture order. Here the cap bounds the height of each added section. Every word must attain the original minimum height above its target, including when a higher lift would be easier to write.
+
+\head{Signed failures at each cap}
+The old length is the shortest old word among \emph{all} minimum-height lifts. The three right-hand columns separate those classes. A cap of zero keeps the original alphabet. The linked tables give the complete costs on each fixture.
+\begin{center}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+Cap & All failures & Old three & Old four & Old five\\
+\midrule
+0 &28,218,297&28,159,823&56,742&1,732\\
+6 &4,311,723&4,257,007&52,984&1,732\\
+8 &16,824&1,004&14,088&1,732\\
+10 &6,558&102&4,724&1,732\\
+12 or more &1,732&0&0&1,732\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\head{Which points already pass at six?}
+\begin{center}
+\begin{tabular}{@{}lrlr@{}}
+\toprule
+Old length & Points passing & Share of the original class &\\
+\midrule
+Three &23,902,816&\barrow{169.77}{30.23}&84.9\%\\
+Four &3,758&\barrow{13.25}{186.75}&6.6\%\\
+Five &0&\barrow{0}{200}&0\%\\
+\bottomrule
+\end{tabular}
+\end{center}
+Each bar spans its own class. Height six handles most three-letter points. Even height ten misses 102 of them. The table below shows how many points require the final increase on each surface.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Fixture &\file{records/counts-4.tsv}{4} &\file{records/counts-5.tsv}{5} &\file{records/counts-7.tsv}{7} &\file{records/counts-8.tsv}{8}\\
+\midrule
+Last finite cap &12&8&10&12\\
+First reached at that cap &4,458&10&566&368\\
+Impossible &1,614&0&2&116\\
+\bottomrule
+\end{tabular}
+\end{center}
+{\small\texttt{[pcc:unverified]} throughout. Frozen finite models only. No claim of minimum alphabet size, general smoothness or a speedup.}
+\newpage
+\titleline{02 \quad PROOF}{A sharp obstruction and a finite test}
+Use the \source{smoothness_k3_20261206/fixtures.tsv}{four original models} over primes $8191,1021,4093,8191$ with certified lattice ranks $9,9,10,9$. For a smooth rational parameter $s$ write $\sigma_s$ for specialization from the rational section lattice $L$. For each point $Q$ in its image, let $T_s(Q)$ be the set of lifts of smallest height. Positive definiteness makes it finite and nonempty.
+
+\head{Alphabet and objective}
+Let $D$ contain the signed height-four sections, together with $\pm S$ on fixture 7. Assign charge zero to old letters and to the padding symbol $0$. Form every sum in $D+D$, including repetitions. Remove zero and the old letters. Count each opposite pair once but allow both signs. Give a new letter $a$ charge $c(a)=h(a)$. The \rust{three.rs}{alphabet} is fixed on the whole base. In particular the original $S$ with height eight is free at every cap.
+
+With $A=\{0\}\cup D\cup(D+D)$, the desired charge is
+\[
+ b(Q)=\min_{v\in T_s(Q)}\ \min_{\substack{x,y\in A\\ x+y=v}}
+                 \max\{c(x),c(y)\},\qquad \min\varnothing=\infty.
+\]
+Padding includes shorter words. Distinct letters, repeated letters, opposite signs and mixtures of old and new letters all enter this same formula.
+
+\head{Exactly when is the answer finite?}
+Expand each letter to at most two old letters. This preserves the lift itself, so every finite answer yields an old word of length at most four at the original minimum. Conversely, divide any such old word into two blocks of length at most two. Each block sums to zero, an old letter or an allowed addition. The two sums recover the same lift. This proves the equivalence, even if other tied lifts require more old letters.
+
+The \source{smoothness_k3_uncapped_20261211/REPORT.pdf}{uncapped census} proves that the largest old length is five. Its 123,858,458 points of length at most two retain charge zero. All other reachable points enter the new calculation. The 102,466 points outside the images have no lift at all. Singular fibres and fixtures 1, 2, 3 and 6 remain separate.
+
+\head{Why the table gives lower bounds}
+The \rust{three/two.rs}{native pass} enumerates all unordered pairs with repetition by increasing maximum charge. The first representation of a label is optimal. By sign symmetry one representative of each nonzero label suffices. Linear radix-64 keys are exact here. The pair coordinates have magnitude at most 12 and the checked target coordinates at most 30. Each digit difference has magnitude below 64, so equality forces equality coordinate by coordinate. All intermediates fit signed 64-bit integers.
+\newpage
+\titleline{03 \quad TIES}{The cost of keeping the old lift}
+The old census chose a shortest old word at minimum height. Fixing that label before changing the alphabet can overstate the required cap. It does so on \textbf{2,355,765 signed points}, including 2,353,035 from the old three-letter class and 2,730 from the four-letter class. These are comparisons with the actual archived choice, including its tie order.
+
+\begin{center}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ID & Orbits & Fixed points & Signed at infinity & Overstatements\\
+\midrule
+\file{records/joint-4.tsv}{4}&6,856,982&3,558&2,176&1,143,153\\
+\file{records/joint-5.tsv}{5}&290&6&0&24\\
+\file{records/joint-7.tsv}{7}&406,161&827&143&86,783\\
+\file{records/joint-8.tsv}{8}&6,849,774&3,726&1,668&1,125,805\\
+\midrule
+All&14,113,207&8,117&3,987&2,355,765\\
+\bottomrule
+\end{tabular}
+\end{center}
+Only the points of old length at least three enter this table. Each fixture links the full joint counts. The reduction is two height units for 2,354,917 points and four units for 848 points.
+
+\head{A change of lift at the same height}
+On \file{records/examples-7.tsv}{fixture 7} above $s=0$, the point $(33,1149)$ has three lifts of height 14. The archived label requires eight. Slots $1119,155$ sum to a tied lift at cap six. The opposite point $(33,2944)$ uses $-1119,118$. Neither sign has a two-letter solution at zero. The unchanged original $S$ is still available at zero.
+
+On \file{records/examples-4.tsv}{fixture 4} above $s=163$, $(2105,231)$ has a unique minimizing label of height 28. Slots $5030,2656$ realize cap twelve. No pair through ten works. On that same fibre the point $(556,2640)$ has old length five, making two letters impossible at every cap.
+
+\head{Why no tied lift can escape}
+The \rust{three/two/census.rs}{census} reconciles the two input layers against the original lengths per fibre. The ambient enumeration uses the \source{smoothness_fp_20261205/native/surface-sections/src/k3/panel/profile.rs}{complete lattice ball} through the largest minimum needed on each fibre. Specialize each positive label and test both signs at the target height. A smaller hit fails the run. The identity was already handled. With smaller ordinate as representative, negation transfers all solutions. At $y=0$ the two signs of a label both belong to one point. The sweep records 28,880,377 minimizing labels across the representative lists.
+\newpage
+\titleline{04 \quad EVIDENCE}{An independent calculation and its cost}
+\head{Rebuild the prices}
+The \file{check.rs}{standalone verifier} starts with the \source{smoothness_k3_dictionary_20261211/records/atoms.tsv}{signed atom list}. It rebuilds the alphabet using its own height calculation and works directly with ten integer coordinates. Take one lexicographically positive member of each sign pair and include zero. For every $x\geq y$ in this list, reduce the price of $x+y$ and $x-y$ to the smaller of the current value and $\max(c(x),c(y))$. These two vectors account for all four sign choices up to overall negation. The reverse lexicographic loop makes 180,636,150 trials. It checks the price of each old choice and of the best lift, then sums the supplied slots and requires membership in the tied list.
+
+\head{Rebuild the fibre checks}
+Through height 18 the \file{geometry.rs}{second group law} specializes the \source{smoothness_k3_fibres_20261211/README.md}{original short-shell words} using the old polynomial sections. It recovers the curve coefficient from two different abscissae. For the higher shells it verifies each supplied label against the target, its norm, distinctness and the exact tie count from the earlier closest-vector calculation. A subset of the right size exhausts the set. Here the integral basis uses seven original roots, $T=N+M$, $N$ and, on fixture 7, $S$. The same basis checks every finite winning sum.
+
+\head{Setup, storage and queries}
+On these surfaces the \file{run.txt}{producer} tries 361,191,678 unordered padded signed pairs and uses 874,641,484 group additions in the ambient sweeps. The catalogs hold 27,414 positive slot IDs, including both signs of the old height-four atoms. The \rust{three/emit.rs}{catalog writer} uses 655,698 samples. The \source{smoothness_fp_20261205/native/surface-sections/src/k3/panel/profile/cover/witness.rs}{polynomial check} verifies the original Weierstrass equation, primitivity and the leading slots at infinity. Cached evaluations use 6,739,366 letter specializations. One group addition checks each of the 28,216,565 new signed finite words.
+
+The 24 \file{EXPORTS.sha256}{expanded exports} add 237,287,167 bytes to the prior census. Of these, 225,811,312 bytes form sorted 16-byte orbit rows. The \file{read.rs}{reader} uses binary search on disk, with the old census as fallback. Reading the catalog for signed polynomials and the fallback scans are additional costs. This is a precomputed finite lookup.
+
+\head{Reproduce}
+Run \texttt{bash replay.sh --examples} for the compact obstructions with supplied tie lists. Use the \file{replay.sh}{full replay} to regenerate the census and check every count against the \file{checks.txt}{independent calculation}. The pinned \source{smoothness_k3_panel_20261211/README.md}{rank traces} remain inputs.
+
+{\small\texttt{[pcc:unverified]} \quad Sources at \texttt{7d1f2d7c92}. \quad \file{SHA256SUMS}{Compact evidence manifest}.}
+\end{document}

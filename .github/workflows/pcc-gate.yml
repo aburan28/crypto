@@ -12,6 +12,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      claim_id:
+        description: "Sign only this claim id (e.g. PCC-20261203-45cf81). Empty: sign claims changed in HEAD's last commit."
+        required: false
+        default: ""
 
 jobs:
   gate:
@@ -102,7 +107,7 @@ jobs:
         run: python3 tools/pcc/test_pcc.py
 
   sign:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     # Signing a Lean theorem claim re-verifies it: proof-gate.sh runs
     # `lake exe cache get` + `lake build` for the claim's project, which is
@@ -135,22 +140,60 @@ jobs:
             sleep 3
           done
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      # The claim set is scoped, never the whole tree: main carries 1600+
+      # theorem claims over 190+ Lean projects, and re-verifying all of them
+      # (a lake build each) cannot finish in one job, so an unscoped loop times
+      # out and persists nothing. A push signs only the claims its commits
+      # touched; a manual run signs one claim (claim_id) or the claims changed
+      # in HEAD's last commit (empty). verdict re-verifies before it signs, so
+      # a claim that no longer holds is never signed.
       - name: Sign verdicts for claims that do not stand
         env:
           PCC_SIGNING_KEY: ${{ secrets.PCC_SIGNING_KEY }}
           PCC_KEYRING_SHA256: ${{ vars.PCC_KEYRING_SHA256 }}
+          EVENT_NAME: ${{ github.event_name }}
+          CLAIM_ID: ${{ github.event.inputs.claim_id }}
+          BEFORE: ${{ github.event.before }}
         run: |
           if [ -z "$PCC_SIGNING_KEY" ]; then
             echo "::notice::PCC_SIGNING_KEY is not set; no verdicts signed"
+            exit 0
+          fi
+          # Collect the claim ids in scope for this run.
+          ids=""
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ -n "$CLAIM_ID" ]; then
+            ids="$CLAIM_ID"
+          elif [ "$EVENT_NAME" = "push" ]; then
+            case "$BEFORE" in
+              ''|0000000000000000000000000000000000000000)
+                range="HEAD" ;;   # branch first appeared: just this commit
+              *)
+                git fetch --no-tags --depth=1 --filter=blob:none origin "$BEFORE" || true
+                range="$BEFORE HEAD" ;;
+            esac
+            # shellcheck disable=SC2086
+            changed="$(git diff --name-only $range -- 'pcc/claims/*.json' 2>/dev/null || true)"
+            for f in $changed; do ids="$ids $(basename "$f" .json)"; done
+          else
+            # manual run, no claim_id: claims changed in HEAD's last commit.
+            changed="$(git diff --name-only HEAD~1 HEAD -- 'pcc/claims/*.json' 2>/dev/null || true)"
+            for f in $changed; do ids="$ids $(basename "$f" .json)"; done
+          fi
+          ids="$(echo "$ids" | tr ' ' '\n' | sed '/^$/d' | sort -u)"
+          if [ -z "$ids" ]; then
+            echo "::notice::no claims in scope for this run; nothing to sign"
             exit 0
           fi
           KEYFILE="$(mktemp)"
           trap 'rm -f "$KEYFILE"' EXIT
           chmod 600 "$KEYFILE"
           printf '%s' "$PCC_SIGNING_KEY" > "$KEYFILE"
-          for f in pcc/claims/*.json; do
-            [ -e "$f" ] || continue
-            id="$(basename "$f" .json)"
+          echo "$ids" | while IFS= read -r id; do
+            [ -n "$id" ] || continue
+            if [ ! -e "pcc/claims/$id.json" ]; then
+              echo "::warning::claim $id has no file pcc/claims/$id.json; skipped"
+              continue
+            fi
             if ! python3 tools/pcc/pcc.py standing "$id"; then
               python3 tools/pcc/pcc.py verdict --sign-key "$KEYFILE" --key-id ci-main "$id" || true
             fi

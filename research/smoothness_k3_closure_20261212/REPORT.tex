@@ -1,0 +1,120 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=.86in,footskip=25pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,xcolor}
+\definecolor{sea}{HTML}{006B68}
+\definecolor{ink}{HTML}{16334B}
+\definecolor{sand}{HTML}{E8F3F1}
+\usepackage[colorlinks,urlcolor=sea]{hyperref}
+\hypersetup{pdftitle={K3 fixture 4 and simultaneous exchanges}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\newcommand{\source}[2]{\href{https://github.com/isogeny-labs/crypto/blob/076796a88f2b323bbbfb2c52be6bc5bd7a7cc44c/research/#1}{#2}}
+\newcommand{\file}[2]{\source{smoothness_k3_closure_20261212/#1}{#2}}
+\newcommand{\rust}[2]{\source{smoothness_fp_20261205/native/surface-sections/src/k3/panel/profile/cover/fibres/uncapped/#1}{#2}}
+\newcommand{\head}[1]{\par\medskip{\large\sffamily\bfseries\color{sea}#1}\par}
+\newcommand{\titleline}[2]{{\small\sffamily\bfseries\color{sea}K3 FIXTURE 4 \quad / \quad #1 \hfill 12 DEC 2026}\par{\LARGE\sffamily\bfseries\color{ink}#2}\par\smallskip\hrule\medskip}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Z}{\mathbb Z}
+\definecolor{amber}{HTML}{B14F12}
+\newcommand{\cell}[1]{\colorbox{sand}{\makebox[38pt]{\strut\textcolor{sea}{\textbf{#1}}}}}
+\usepackage{tikz}
+
+\newcommand{\old}[2]{\source{smoothness_k3_four_20261212/#1}{#2}}
+\newcommand{\tagged}{\textcolor{sea}{\scriptsize\texttt{[pcc:unverified]}}}
+\newcommand{\prior}[2]{\source{smoothness_k3_overlap_20261212/#1}{#2}}
+\begin{document}
+\titleline{HEIGHT 16 \quad / \quad EXCHANGES}{Where two changes can take a dictionary}
+\textbf{The component contains 2,288,496 feasible dictionaries of size 34.}
+Begin with the first \source{smoothness_k3_partition_20261212/records/signed.txt}{signed repair}
+and replace one or two paid classes per move. No sequence of these moves
+preserving coverage leads to a valid deletion. Any cover of size 33
+shares at most 30 classes with every vertex. The unrestricted size
+interval remains 28--34. \tagged
+
+\head{Vertices by minimum number of simultaneous moves}
+\begin{center}
+\begin{tikzpicture}[x=.009cm,y=.50cm,font=\small\sffamily]
+\node[anchor=east,ink] at (-38,1) {Layer};
+\node[anchor=west,ink] at (0,1) {Dictionaries};
+\node[anchor=east,ink] at (1315,1) {Count};
+\foreach \i/\v/\n in {0/1002.144/{1,002,144},1/415.152/{415,152},2/90.288/{90,288},3/404.448/{404,448},4/87.120/{87,120},5/89.760/{89,760},6/20.064/{20,064},7/67.584/{67,584},8/79.200/{79,200},9/32.736/{32,736}}{
+\node[anchor=east] at (-38,-\i) {\i};
+\fill[sand] (0,-\i-.29) rectangle (1002.144,-\i+.29);
+\ifnum\i=0 \fill[ink] (0,-\i-.29) rectangle (\v,-\i+.29);
+\else \fill[sea] (0,-\i-.29) rectangle (\v,-\i+.29);\fi
+\node[anchor=east] at (1315,-\i) {\n};}
+\end{tikzpicture}
+\end{center}
+{\small Layer zero is the \source{smoothness_k3_exchanges_20261212/README.md}{original single-swap component}.
+Each next layer takes one simultaneous change of two classes, followed by
+any number of single swaps. Each dictionary is counted when first reached.
+The last layer has \file{records/layers.tsv}{no new exits}. \tagged}
+
+\head{How far away is 33?}
+All 77,808,864 single deletions lose coverage. A smaller cover inside one
+vertex would permit a deletion. If a cover used one new class, one
+single swap would produce a vertex permitting a deletion. \tagged
+
+Now suppose two newcomers suffice. At least three old classes disappear.
+For each departing class the two newcomers must repair every row lost by
+that deletion alone. Neither can do this individually, as one swap would
+leave a cover with at most one newcomer. The \file{closure.rs}{traversal}
+therefore tests whether an irredundant pair repairs three deletions in
+one vertex. This never occurs. \tagged
+
+\newpage
+\titleline{CHECKING THE COMPONENT}{How to find every exit}
+\head{Start with the exact rows}
+Keep 272 signed factors and 5,504 free genuine triple classes through
+height 14. There are no genuine pair additions. A paid height-16 class
+gives both signs on every fibre. Use at most two letters with repetition
+at the original minimum lift height. The
+\source{smoothness_k3_top_20261212/check.rs}{trace reconstruction}
+keeps all ties among 2,728 labels, 2,137 residual orbits of 4,274 targets,
+386,926 singleton supports and 356,240 joints. Fixed points, infinity,
+singular fibres and nonimages remain separate. \tagged
+
+\head{Two filters, then a direct check}
+A row is lost on deletion of $p$ precisely when every realized support
+contains $p$. For the lost rows the
+\source{smoothness_k3_exchanges_20261212/exchange.rs}{profile reader}
+lists single repairs and all pairs sufficient together with neither
+member sufficient alone. This includes new joint supports.
+
+If replacing $p,q$ by $x,y$ succeeds and $x$ alone repairs $p$, the
+same destination can be reached by two single swaps. Thus every exit
+to an unseen layer needs the same irredundant pair at $p$ and $q$.
+First require that the two old classes can occur together somewhere
+in this layer. Then require both repairs in one vertex. Finally
+\file{closure.rs}{recompute coverage} after removing both classes at once.
+This last step checks singletons and both endpoints of every applicable joint.
+
+\begin{center}\small
+\begin{tabular}{lr}
+\toprule
+\file{records/verify.txt}{Traversal work} & Count\\ \midrule
+Directed single swaps & 111,202,464\\
+Double matches & 64,510,416\\
+Simultaneous coverage checks & 54,437,136\\
+Directed exits to new layers & 3,074,016\\
+Distinct starting vertices for later layers & 689,040\\
+\bottomrule
+\end{tabular}
+\end{center}
+A first traversal took 373.2 seconds. The overflow-checked comparison
+took 464.4 seconds. Their \file{EXPORTS.sha256}{sorted outputs} matched.
+The \file{orbits.rs}{stream reader} took 2.8 seconds on the second file.
+These times exclude compilation and earlier studies. \tagged
+
+\head{Scope of the conclusion}
+The \source{smoothness_k3_frontier_20261212/reflection.rs}{reflection}
+pairs the vertices into \file{records/orbits.tsv}{1,144,248 orbits}.
+Only eight classes occur at every vertex. Other components are open.
+The resolved sum stays 41--47 using separate dictionaries, including
+\source{smoothness_k3_eight_min_20261212/README.md}{13 on fixture 8}
+and zero on 5 and 7. Fixtures 1, 2, 3 and 6 remain unresolved. No
+general smoothness or speed claim follows. \tagged
+\end{document}

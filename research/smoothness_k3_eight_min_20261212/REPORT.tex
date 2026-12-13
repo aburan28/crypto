@@ -1,0 +1,132 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=.86in,footskip=25pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,xcolor}
+\definecolor{sea}{HTML}{006B68}
+\definecolor{ink}{HTML}{16334B}
+\definecolor{sand}{HTML}{E8F3F1}
+\usepackage[colorlinks,urlcolor=sea]{hyperref}
+\hypersetup{pdftitle={How many height-16 triples does K3 fixture 8 need?}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\newcommand{\source}[2]{\href{https://github.com/isogeny-labs/crypto/blob/75dfa784b63ac203323dcb764928039d41f0d055/research/#1}{#2}}
+\newcommand{\file}[2]{\source{smoothness_k3_eight_min_20261212/#1}{#2}}
+\newcommand{\rust}[2]{\source{smoothness_fp_20261205/native/surface-sections/src/k3/panel/profile/cover/fibres/uncapped/#1}{#2}}
+\newcommand{\head}[1]{\par\medskip{\large\sffamily\bfseries\color{sea}#1}\par}
+\newcommand{\titleline}[2]{{\small\sffamily\bfseries\color{sea}K3 FIXTURE 8 \quad / \quad #1 \hfill 12 DEC 2026}\par{\LARGE\sffamily\bfseries\color{ink}#2}\par\smallskip\hrule\medskip}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Z}{\mathbb Z}
+\definecolor{amber}{HTML}{B14F12}
+\newcommand{\cell}[1]{\colorbox{sand}{\makebox[38pt]{\strut\textcolor{sea}{\textbf{#1}}}}}
+\usepackage{tikz}
+\begin{document}
+\titleline{01 \quad THE DICTIONARY}{Thirteen height-16 classes suffice}
+
+On \source{smoothness_k3_20261206/fixtures.tsv}{fixture 8 over $\F_{8191}$}, a single dictionary preserves the minimum section height and two-letter limit on all \textbf{67,113,011} reachable points. Keep the 272 signed original factors and all 5,504 genuine triple classes through height 14. Allow no new pair classes. Charge once for each height-16 class, with both signs available on every fibre.
+
+\textbf{The minimum is 13.} The previous \source{smoothness_k3_top_20261212/README.md}{bounds of 9 and 14} span six possible sizes. The \file{records/witness}{new dictionary} saves one class. Pages 2 and 3 rule out all smaller dictionaries, including those using two different top classes in a word.
+
+\head{Which targets depend on each class?}
+The pale bar counts signed targets assigned to each slot by the reader. The dark bar counts those lost on removing that slot and trying \emph{every} remaining word at the same minimum height. Both counts refer to this dictionary.
+
+\begin{center}
+\begin{tikzpicture}[x=.084cm,y=-.514cm,font=\small\sffamily]
+\foreach \t in {0,25,50,75,100,125}{
+  \draw[ink!16] (\t,-.55)--(\t,12.55);
+  \node[above,text=ink!80] at (\t,-.55) {\t};
+}
+\node[anchor=east,text=ink] at (-3,-1.07) {Slot};
+\node[anchor=east,text=sea] at (149,-1.07) {Lost};
+\node[anchor=east,text=ink] at (172,-1.07) {Used};
+\foreach \j/\n/\k/\i in {
+25101/56/48/0,
+28752/132/44/1,
+26468/56/40/2,
+24882/36/36/3,
+30697/38/34/4,
+24046/134/32/5,
+26153/24/24/6,
+18101/42/20/7,
+29237/100/16/8,
+19411/96/16/9,
+16802/30/16/10,
+18919/16/16/11,
+26649/16/16/12}{
+ \node[anchor=east,text=ink] at (-3,\i) {\j};
+ \fill[sea!22] (0,\i-.32) rectangle (\n,\i+.32);
+ \fill[sea] (0,\i-.32) rectangle (\k,\i+.32);
+ \node[anchor=east,text=sea] at (149,\i) {\textbf{\k}};
+ \node[anchor=east,text=ink] at (172,\i) {\n};
+}
+\end{tikzpicture}
+\end{center}
+\small \file{records/impact.tsv}{Deletion counts and first lost orbit} \quad
+\file{records/selected.tsv}{Signed answers} \quad \file{upper.rs}{Polynomial check}
+\normalsize
+
+\head{Why use and necessity differ}
+Slot 24046 serves 134 targets. After deletion, alternative words recover 102 of them. All 36 targets assigned to 24882 need it. In total, 358 of the 776 residual targets depend on a specific retained class. Deletion tests establish local necessity. A different dictionary could in principle replace several classes at once.
+
+{\footnotesize Finite computation on the stated fixture. All numerical results are [pcc:unverified].}
+\newpage
+\titleline{02 \quad LOWER BOUND}{A relaxation that keeps every solution}
+
+\head{From points to sets}
+The \source{smoothness_k3_pairfree_20261212/README.md}{earlier reader} already works at triple cap 14 except for 776 signed points on 32 fibres. Negation preserves height and support, giving 386 ordinary orbits and four fixed points. Include every tied minimum lift, allow repeated letters and pad a shorter word with zero. No top class is needed outside these 390 rows.
+
+For row $i$, retain every inclusion-minimal set $S$ of absolute top slots used by a feasible word. A dictionary $D$ works precisely when
+\[
+   \forall i\quad\exists S\in\mathcal S_i\qquad S\subseteq D .
+\]
+Dropping a proper superset preserves this condition since its smaller support already has a word. The \source{smoothness_k3_top_20261212/check.rs}{enumerator} finds 113,002 singleton and 92,734 two-element supports. Ignoring the latter would restrict the search.
+
+\head{A one-way implication is enough}
+Create projected columns $C_j$ of row indices. Add a singleton row to its slot. For each two-element support $\{a,b\}$, place the row in at least one of $C_a,C_b$. This permits the corresponding endpoint to cover the row alone. Then replace a column by a containing column. The \file{project.rs}{constructor} retains 9,188 columns.
+
+The \file{verify.rs}{independent checker} reads a total map $m$ from all 16,288 slots to retained columns. It checks each support directly against the final columns,
+\[
+  \forall i,\ \forall S\in\mathcal S_i\quad
+     \exists j\in S\quad i\in C_{m(j)} .
+\]
+Thus $m(D)$ covers every row whenever $D$ works, with $|m(D)|\le |D|$. This includes the 920 slots absent from all minimal supports and all 930 empty columns after projection. Equal images can coalesce. Nothing requires that the new columns admit simultaneous lifts.
+
+\head{An integer contradiction at every leaf}
+At a node, let $I$ be the included columns and $F$ the undecided columns. A split tries both values of a fresh column. At a leaf zero the nonnegative integer weights on all rows covered by $I$. Any completion of size at most 12 must satisfy
+\[
+   \sum_i w_i\ \le\ (12-|I|)\max_{j\in F}\ \sum_{i\in C_j} w_i ,
+\]
+where an empty maximum is zero. Indeed every positive row must be counted at least once. Each leaf strictly reverses the inequality. The tree tests every branch and uses no symmetry beyond the original sign orbits. The checker rejects duplicate weights and repeated splits. Each side fits in 64 bits since $12\cdot390(2^{32}-1)<2^{45}$.
+\newpage
+\titleline{03 \quad REPLAY}{How to check the result}
+
+\head{1 \quad Rebuild the population}
+A clean run of the \source{smoothness_k3_top_20261212/replay.sh}{prior replay} rebuilt the supports from the pinned traces. The two singular parameters are 908 and 1547. Among the 8,190 smooth fibres the census includes both branch fibres and infinity. It separates 48,958 nonimages. The residual set contains no point at infinity. It contains 284 signed points of old length three and 492 of old length four. Fixtures 1, 2, 3 and 6 remain unresolved.
+
+\head{2 \quad Verify the upper bound}
+The restricted singleton model has 3,015 binary columns. HiGHS found the witness in a run of 4,607 nodes and 802,398 LP iterations. This supplies a candidate only. The \file{upper.rs}{checker} inspects 214,726 unordered signed words across 486 tied labels, finds 774 admissible words on the orbit representatives and selects one with a single top occurrence per row. It evaluates the chosen primitive polynomials, adds the two points on the original model and checks the minimum label and height on every sign. Each fixed point is checked once.
+
+\head{3 \quad Verify the lower bound}
+The \file{records/scores}{390 scores} guide a greedy assignment to the more lightly loaded endpoint. The resulting model has 168,673 incidences. HiGHS suggests splits and weights. Each of the \file{PROOF.sha256}{78 proof files} contains a preorder tree. The root sends its inclusion subtrees to separate files, each inheriting every ancestor decision. The \file{verify.rs}{reader} checks both children, exact file consumption, unique references and all strict inequalities.
+
+\begin{center}
+\begin{tabular}{@{}lr@{}}
+\toprule
+\textbf{Operation or quantity} & \textbf{Count}\\ \midrule
+Column containment tests during projection & 53,649,759\\
+Branch nodes / integer leaves & 52,700 / 52,701\\
+Maximum path length & 77\\
+Nonzero integer weights read & 4,224,780\\
+Free column loads recomputed & 482,880,792\\
+Smallest strict surplus & 118\\
+Expanded tree bytes & 51,008,600\\
+\bottomrule
+\end{tabular}
+\end{center}
+\file{records/verified.txt}{Per-subtree transcript} \quad
+\file{generate.rs}{Generator} \quad \file{replay.sh}{Replay and reader controls}
+
+\head{Scope}
+The remaining gap on the four resolved fixtures is entirely on fixture 4. Its 15 to 37 interval leaves a combined minimum between 28 and 50. These counts use separate dictionaries on each surface. The result gives no general smoothness or running-time guarantee.
+\end{document}
