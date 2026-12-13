@@ -239,7 +239,7 @@ jobs:
         if: inputs.rr5_b677_gate || inputs.h116_affine_torsor_census || inputs.h123_hasse_jets
         run: rustup toolchain install 1.100.0 --profile minimal --target x86_64-unknown-linux-musl
       - name: Build the tested commit without AWS credentials
-        if: '!inputs.rr5_b677_gate'
+        if: '!inputs.rr5_b677_gate && !inputs.h123_hasse_jets'
         run: control/taskq/deploy/eks-karpenter/build-bundle source "$SOURCE_REVISION" "$RUNNER_TEMP/isolab-build"
       - name: Build and qualify the fixed RR5 payload without AWS credentials
         if: inputs.rr5_b677_gate
@@ -783,7 +783,7 @@ jobs:
               seconds:1800,retries:0,budget_receipts_verified:true,pool_receipt_verified:true,
               admitted:true}' > "$receipts/admission.json"
       - name: Publish the commit image and resolve its immutable digest
-        if: '!inputs.rr5_b677_gate'
+        if: '!inputs.rr5_b677_gate && !inputs.h123_hasse_jets'
         run: taskq/deploy/eks-karpenter/publish-image "$RUNNER_TEMP/isolab-build" "$SOURCE_REVISION" "$RUNNER_TEMP/isolab-image.json"
       - name: Publish the frozen norm-branch payload as a digest-pinned layer
         if: inputs.norm_branch_census
@@ -840,7 +840,7 @@ jobs:
           install -m755 taskq/deploy/eks-karpenter/h123-hasse-jets/run "$layer/opt/isolab/h123-hasse-jets/run"
           find "$build" -maxdepth 1 -type f -exec install -m644 -t "$layer/opt/isolab/h123-hasse-jets" {} +
           python3 taskq/deploy/eks-karpenter/oci-layer-publish.py \
-            --base "$(jq -er .image_uri "$RUNNER_TEMP/isolab-image.json")" \
+            --base "public.ecr.aws/aws-cli/aws-cli@sha256:b94fc7612d131f1a3cb76145ba3385c813ad7561ef2c2b60c89fbd5dfee93d39" \
             --layer-dir "$layer" --target "$ISOLAB_IMAGE_REPOSITORY" \
             --tag "gh-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${SOURCE_REVISION}-h123-hasse-jets" \
             --user 1000:1000 --workdir /work --env HOME=/work \
