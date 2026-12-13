@@ -55,7 +55,7 @@ The required fallback used current repository sources, the owner-private
 research ledger and primary-source metadata.
 
 - Katz, [*p-adic properties of modular schemes and modular
-  forms*](https://web.math.princeton.edu/~nmk/old/padicprop.pdf), supplies the
+  forms*](https://doi.org/10.1007/978-3-540-37802-0_3), supplies the
   modular/geometric Hasse-invariant setting.
 - Buium and Miller,
   [*Purely arithmetic PDEs over a p-adic field: delta-characters and
