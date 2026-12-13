@@ -73,6 +73,21 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   their guarded refresh is semantically unchanged, while replacement full,
   pre-push, hosted, merge and installed-package release gates remain open. No
   solver, advantage, nonexistence, or general subgroup-preservation claim.
+- [x] Preregister and structurally validate target-tethered cyclic cubic
+  Miller covers `C_Q: z^3=f_{3,Q}` on prime-order toy curves, including
+  explicit normalization/ramification, abelian-surface Prym trace extraction,
+  cubic-twist and coordinate-isomorphism controls, complete phase costs,
+  inversion obligations, and a Lean trace-factor proof; freeze the panel and
+  rule family before scalar-labelled measurement (Codex, started 2026-12-13,
+  branch `research/h124-cyclic-cubic-miller-prym-20261213`, PR #8086).
+  [pcc:unverified]
+- [x] Execute and retain the sole admitted H123 credential-free GitHub custody
+  dispatch from merged `main`; inspect every job and artifact, report the
+  frozen candidate and controls without replacement fitting, update the
+  private research ledger, and land the result evidence (Codex, started
+  2026-12-13, branch `research/h123-github-custody-result-20261213`, PR
+  #8084).
+  [pcc:unverified]
 - [x] Add and source-qualify a one-shot GitHub-token dispatch bridge for the already merged H123 credential-free custody workflow; allow only the first `main` bridge invocation and preserve the downstream workflow's independent first-dispatch admission (Codex, started 2026-12-13, branch `research/h123-dispatch-bridge-20261213`, PR #8085). [pcc:unverified]
 - [x] Preregister and source-qualify a credential-free GitHub-hosted custody
   amendment for the unchanged frozen H123 payload after retained OIDC block
