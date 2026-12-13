@@ -8,6 +8,8 @@ permissions:
 
 env:
   SOURCE_GATE_SHA256: 92333601076e002a999d3f911e2ccdc625598ea936810916d14b3652955a5492
+  CUSTODY_PROTOCOL: H122-CUBIC-FROBENIUS-SIMPLEX-CUSTODY-REPAIR-002
+  CUSTODY_PROTOCOL_SHA256: 8f3b27ae9edc500334b25952fc04d17b8be1d39ed976aa62f99b4b720bc6b460
   STUDY: research/h116_truncated_fiber_traces_20261118
 
 jobs:
@@ -26,6 +28,7 @@ jobs:
             /research/h116_truncated_fiber_traces_20261118/H122_CUBIC_FROBENIUS_SIMPLEX_SEEDS.json
             /research/h116_truncated_fiber_traces_20261118/H122_CUBIC_FROBENIUS_SIMPLEX_SOURCE_GATE.json
             /research/h116_truncated_fiber_traces_20261118/H122_CUBIC_FROBENIUS_SIMPLEX_LEAN.txt
+            /research/h116_truncated_fiber_traces_20261118/H122_CUBIC_FROBENIUS_SIMPLEX_CUSTODY_REPAIR_PROTOCOL.md
             /research/h116_truncated_fiber_traces_20261118/h122_cubic_frobenius_simplex.rs
             /research/h116_truncated_fiber_traces_20261118/h122_cubic_frobenius_simplex_verify.rs
             /research/h116_truncated_fiber_traces_20261118/h122_cubic_frobenius_simplex_mutate.rs
@@ -59,6 +62,10 @@ jobs:
             src/hash/sha256.rs | sha256sum -c -
           [[ "$(git hash-object src/hash/sha256.rs)" == \
             9566e3de448e21ff98811cfc4c6992ff3448962e ]]
+          printf '%s  %s\n' "$CUSTODY_PROTOCOL_SHA256" \
+            "$STUDY/H122_CUBIC_FROBENIUS_SIMPLEX_CUSTODY_REPAIR_PROTOCOL.md" | sha256sum -c -
+          grep -Fqx "Custody protocol ID: \`$CUSTODY_PROTOCOL\`" \
+            "$STUDY/H122_CUBIC_FROBENIUS_SIMPLEX_CUSTODY_REPAIR_PROTOCOL.md"
 
   build:
     needs: contract
@@ -75,6 +82,7 @@ jobs:
             /research/h116_truncated_fiber_traces_20261118/H122_CUBIC_FROBENIUS_SIMPLEX_SEEDS.json
             /research/h116_truncated_fiber_traces_20261118/H122_CUBIC_FROBENIUS_SIMPLEX_SOURCE_GATE.json
             /research/h116_truncated_fiber_traces_20261118/H122_CUBIC_FROBENIUS_SIMPLEX_LEAN.txt
+            /research/h116_truncated_fiber_traces_20261118/H122_CUBIC_FROBENIUS_SIMPLEX_CUSTODY_REPAIR_PROTOCOL.md
             /research/h116_truncated_fiber_traces_20261118/h122_cubic_frobenius_simplex.rs
             /research/h116_truncated_fiber_traces_20261118/h122_cubic_frobenius_simplex_verify.rs
             /research/h116_truncated_fiber_traces_20261118/h122_cubic_frobenius_simplex_mutate.rs
@@ -101,9 +109,14 @@ jobs:
           install -m644 "$STUDY/H122_CUBIC_FROBENIUS_SIMPLEX_SEEDS.json" "$build/seeds.json"
           install -m644 "$STUDY/H122_CUBIC_FROBENIUS_SIMPLEX_SOURCE_GATE.json" "$build/source-gate.json"
           install -m644 "$STUDY/H122_CUBIC_FROBENIUS_SIMPLEX_LEAN.txt" "$build/lean-audit.txt"
+          install -m644 "$STUDY/H122_CUBIC_FROBENIUS_SIMPLEX_CUSTODY_REPAIR_PROTOCOL.md" "$build/custody-repair-protocol.md"
           jq -n --arg workflow_revision "$GITHUB_SHA" --arg gate "$SOURCE_GATE_SHA256" \
+            --arg custody_protocol "$CUSTODY_PROTOCOL" \
+            --arg custody_protocol_sha256 "$CUSTODY_PROTOCOL_SHA256" \
             '{schema:"isogeny-labs/h122-cubic-frobenius-simplex-build/v1",
               workflow_revision:$workflow_revision,source_gate_sha256:$gate,
+              custody_protocol:$custody_protocol,
+              custody_protocol_sha256:$custody_protocol_sha256,
               rust_toolchain:"1.100.0",aws_credentials_present:false,
               scientific_run_executed:false}' > "$build/build-info.json"
           (cd "$build" && find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%P\0' |
@@ -165,11 +178,16 @@ jobs:
           install -m644 "$build/seeds.json" "$evidence/seeds.json"
           install -m644 "$build/source-gate.json" "$evidence/source-gate.json"
           install -m644 "$build/lean-audit.txt" "$evidence/lean-audit.txt"
+          install -m644 "$build/custody-repair-protocol.md" "$evidence/custody-repair-protocol.md"
           jq -n --arg run_id "$GITHUB_RUN_ID" --argjson run_attempt "$GITHUB_RUN_ATTEMPT" \
             --arg workflow_revision "$GITHUB_SHA" --arg source_gate "$SOURCE_GATE_SHA256" \
+            --arg custody_protocol "$CUSTODY_PROTOCOL" \
+            --arg custody_protocol_sha256 "$CUSTODY_PROTOCOL_SHA256" \
             '{schema:"isogeny-labs/h122-cubic-frobenius-simplex-custody/v1",
               run_id:$run_id,run_attempt:$run_attempt,workflow_revision:$workflow_revision,
               source_gate_sha256:$source_gate,producer_executions:2,verifier_executions:2,
+              custody_protocol:$custody_protocol,
+              custody_protocol_sha256:$custody_protocol_sha256,
               replay_equal:true,required_mutations:["selected","determinant","bit","pair","seed"],
               all_mutations_refused:true,aws_credentials_present:false}' > "$evidence/custody.json"
           (cd "$evidence" && find . -type f ! -name SHA256SUMS -printf '%P\0' |
