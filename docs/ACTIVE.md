@@ -63,7 +63,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   no panel outcome before the amendment workflow merges, and retain two
   producer/two verifier replays plus all frozen mutation refusals (Codex,
   started 2026-12-13, branch
-  `research/h123-github-custody-20261213`). [pcc:unverified]
+  `research/h123-github-custody-20261213`, draft PR #8081). [pcc:unverified]
 - [x] Preregister H123 target-tethered Hasse/Gauss--Manin jet observables on
   fresh public toy prime-field curves, with a coordinate-only evaluator,
   frozen null and planted/deformation/isomorphism controls, exact phase costs,
