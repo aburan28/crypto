@@ -88,7 +88,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   fixed as Actions run `49106343013` under draft result PR #8079; that run
   stopped before scientific execution in the unrelated generic GHS base-image
   build; second preflight repair #8079 merged as `0f4b2b3199...`. A fresh
-  evidence PR and scientific dispatch remain pending.
+  evidence PR #8080 is open and scientific run `49108544891` is fixed.
   [pcc:unverified]
 - [ ] Preregister and test H122 cubic trace-torsor Frobenius-simplex
   orientation on a fresh odd-prime-field panel. Select a point in each
