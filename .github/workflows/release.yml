@@ -186,6 +186,16 @@ jobs:
             /research/curve_transfer_infrastructure_20261118/search-merged-result.json
             /research/curve_transfer_infrastructure_20261118/search-partial-frontier.json
             /research/curve_transfer_infrastructure_20261118/search-complete-frontier.json
+            /research/curve_transfer_infrastructure_20261118/atomic-search-plan-request.json
+            /research/curve_transfer_infrastructure_20261118/atomic-search-plan.json
+            /research/curve_transfer_infrastructure_20261118/atomic-search-shard-0-of-2.json
+            /research/curve_transfer_infrastructure_20261118/atomic-search-shard-1-of-2.json
+            /research/curve_transfer_infrastructure_20261118/atomic-search-shard-0-of-2.attempts.jsonl
+            /research/curve_transfer_infrastructure_20261118/atomic-search-shard-1-of-2.attempts.jsonl
+            /research/curve_transfer_infrastructure_20261118/atomic-search-monolithic-result.json
+            /research/curve_transfer_infrastructure_20261118/atomic-search-merged-result.json
+            /research/curve_transfer_infrastructure_20261118/atomic-search-partial-frontier.json
+            /research/curve_transfer_infrastructure_20261118/atomic-search-complete-frontier.json
             /research/curve_transfer_infrastructure_20261118/standalone-package-run-44585934651.json
             /research/curve_transfer_infrastructure_20261118/standalone-package-run-44596599220.json
             /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-fcd3eb16.json
@@ -310,6 +320,7 @@ jobs:
              docs/curves/hyperelliptic-infrastructure.schema.json \
              docs/curves/cover-transfer-assessments.json \
              docs/curves/cover-transfer-assessment.schema.json \
+             docs/curves/curve-transfer-atomic-parameter.schema.json \
              docs/curves/curve-transfer-attempt.schema.json \
              docs/curves/curve-transfer-command-error.schema.json \
              docs/curves/curve-transfer-compose-request.schema.json \
@@ -320,6 +331,7 @@ jobs:
              docs/curves/curve-transfer-search-plan-verification.schema.json \
              docs/curves/curve-transfer-search-plan.schema.json \
              docs/curves/curve-transfer-search-request.schema.json \
+             docs/curves/curve-transfer-search-request-v2.schema.json \
              docs/curves/curve-transfer-shard-result.schema.json \
              docs/curves/curve-transfer-sweep-result-v3.schema.json \
              docs/curves/curve-transfer-sweep-result-verification.schema.json \
@@ -362,6 +374,16 @@ jobs:
              research/curve_transfer_infrastructure_20261118/search-merged-result.json \
              research/curve_transfer_infrastructure_20261118/search-partial-frontier.json \
              research/curve_transfer_infrastructure_20261118/search-complete-frontier.json \
+             research/curve_transfer_infrastructure_20261118/atomic-search-plan-request.json \
+             research/curve_transfer_infrastructure_20261118/atomic-search-plan.json \
+             research/curve_transfer_infrastructure_20261118/atomic-search-shard-0-of-2.json \
+             research/curve_transfer_infrastructure_20261118/atomic-search-shard-1-of-2.json \
+             research/curve_transfer_infrastructure_20261118/atomic-search-shard-0-of-2.attempts.jsonl \
+             research/curve_transfer_infrastructure_20261118/atomic-search-shard-1-of-2.attempts.jsonl \
+             research/curve_transfer_infrastructure_20261118/atomic-search-monolithic-result.json \
+             research/curve_transfer_infrastructure_20261118/atomic-search-merged-result.json \
+             research/curve_transfer_infrastructure_20261118/atomic-search-partial-frontier.json \
+             research/curve_transfer_infrastructure_20261118/atomic-search-complete-frontier.json \
              research/curve_transfer_infrastructure_20261118/standalone-package-run-44585934651.json \
              research/curve_transfer_infrastructure_20261118/standalone-package-run-44596599220.json \
              research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-fcd3eb16.json \
@@ -416,6 +438,7 @@ jobs:
               docs/curves/hyperelliptic-infrastructure.schema.json \
               docs/curves/cover-transfer-assessments.json \
               docs/curves/cover-transfer-assessment.schema.json \
+              docs/curves/curve-transfer-atomic-parameter.schema.json \
               docs/curves/curve-transfer-attempt.schema.json \
               docs/curves/curve-transfer-command-error.schema.json \
               docs/curves/curve-transfer-compose-request.schema.json \
@@ -426,6 +449,7 @@ jobs:
               docs/curves/curve-transfer-search-plan-verification.schema.json \
               docs/curves/curve-transfer-search-plan.schema.json \
               docs/curves/curve-transfer-search-request.schema.json \
+              docs/curves/curve-transfer-search-request-v2.schema.json \
               docs/curves/curve-transfer-shard-result.schema.json \
               docs/curves/curve-transfer-sweep-result-v3.schema.json \
               docs/curves/curve-transfer-sweep-result-verification.schema.json \
@@ -461,6 +485,16 @@ jobs:
               research/curve_transfer_infrastructure_20261118/search-merged-result.json \
               research/curve_transfer_infrastructure_20261118/search-partial-frontier.json \
               research/curve_transfer_infrastructure_20261118/search-complete-frontier.json \
+              research/curve_transfer_infrastructure_20261118/atomic-search-plan-request.json \
+              research/curve_transfer_infrastructure_20261118/atomic-search-plan.json \
+              research/curve_transfer_infrastructure_20261118/atomic-search-shard-0-of-2.json \
+              research/curve_transfer_infrastructure_20261118/atomic-search-shard-1-of-2.json \
+              research/curve_transfer_infrastructure_20261118/atomic-search-shard-0-of-2.attempts.jsonl \
+              research/curve_transfer_infrastructure_20261118/atomic-search-shard-1-of-2.attempts.jsonl \
+              research/curve_transfer_infrastructure_20261118/atomic-search-monolithic-result.json \
+              research/curve_transfer_infrastructure_20261118/atomic-search-merged-result.json \
+              research/curve_transfer_infrastructure_20261118/atomic-search-partial-frontier.json \
+              research/curve_transfer_infrastructure_20261118/atomic-search-complete-frontier.json \
               research/curve_transfer_infrastructure_20261118/standalone-package-run-44585934651.json \
               research/curve_transfer_infrastructure_20261118/standalone-package-run-44596599220.json \
               research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-fcd3eb16.json \
@@ -576,7 +610,7 @@ jobs:
             "./curve-transfer-sweep$ext" capabilities \
               --output transfer-capabilities-smoke.json
             node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync("transfer-capabilities-smoke.json")); const g=r.families.find(f=>f.id==="prime_rational_quadratic_pullback_genus3_v1"), b=g&&g.parameter_box, a=g&&g.admission_gate, q=r.families.find(f=>f.id==="prime_quadratic_pullback_v1"), p4=r.families.find(f=>f.id==="prime_plane_quartic_picard_v1"); if(r.schema_version!=="curve-transfer-sweep-capabilities/v1"||r.integrated_request_families.length!==4||r.families.length!==8||!r.request_schemas.includes("curve-transfer-sweep-request/v1")||!r.request_schemas.includes("curve-transfer-sweep-request/v2")||!r.request_schemas.includes("curve-transfer-sweep-request/v3")||!r.families.some(f=>f.id==="nist_genus3_hyperelliptic_cover_v1"&&f.routing==="separate_bounded_constructor")||!g||g.induced_maps!=="legacy_bounded_nonexceptional_point_class_pullback_not_bound_to_typed_sweep_candidates"||b.gamma_start_type!=="u32"||b.gamma_end_type!=="u32"||b.interval!=="inclusive"||b.canonical_requirement!=="gamma_end_less_than_prime_characteristic"||b.hard_max_attempts!==100000||a.target_model!=="direct_short_weierstrass"||a.characteristic!=="prime_greater_than_3"||a.primality_proof!=="proved_u64_or_proved_psi13"||!q||!q.companion_quotient.includes("admitted-primality-proof")||!q.companion_quotient.includes("declared odd-extension")||!q.companion_quotient.includes("(z,w)=(g0/u^2,g0*v/u^3)")||!q.induced_maps.includes("admitted_prime_field_companion_quotient")||!q.implementation_paths.includes("src/cryptanalysis/chained_transfer/bielliptic.rs")||!q.implementation_paths.includes("src/prime_hyperelliptic/catalog_replay.rs")||!q.limits.includes("extension fields retain a structured unsupported block")||!q.limits.includes("both natural cross composites are zero rather than subgroup transports")||!p4||p4.routing!=="integrated_constructive_sweep"||p4.shape!=="genus_3_non_hyperelliptic_smooth_plane_quartic"||p4.jacobian_arithmetic!=="genuine_canonical_plane_quartic_picard_arithmetic"||!p4.induced_maps.includes("arbitrary_class_pushforward_structured_unsupported")||p4.subgroup_evidence!=="per_exact_registry_odd_order_generator_replay_only") process.exit(1);'
-            node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync("transfer-capabilities-smoke.json")), t=r.typed_workflow; if(!t||t.provider_id!=="integrated_curve_transfer_sweep_v1"||t.enforced_stop_policy!=="outer_legacy_request_count_only"||t.provider_parameter_unit!=="whole_legacy_sweep_request_batch"||t.run_receipt!=="schema_only_not_emitted_by_v1_cli"||!t.commands.includes("compose")||!t.commands.includes("merge")||!t.schemas.includes("curve-transfer-sweep-result/v3")) process.exit(1);'
+            node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync("transfer-capabilities-smoke.json")), t=r.typed_workflow, p2=t&&Array.isArray(t.providers)&&t.providers[1]; if(!t||t.provider_id!=="integrated_curve_transfer_sweep_v1"||t.enforced_stop_policy!=="outer_legacy_request_count_only"||t.provider_parameter_unit!=="whole_legacy_sweep_request_batch"||t.run_receipt!=="schema_only_not_emitted_by_v1_cli"||!p2||p2.provider_id!=="integrated_curve_transfer_sweep_v2"||p2.provider_version!=="2"||p2.parameter_unit!=="one_canonical_atomic_family_coordinate"||p2.enforced_stop_policy!=="new_atomic_ordinal_count_per_invocation"||!t.commands.includes("compose")||!t.commands.includes("merge")||!t.schemas.includes("curve-transfer-search-request/v2")||!t.schemas.includes("curve-transfer-atomic-parameter/v1")||!t.schemas.includes("curve-transfer-sweep-result/v3")) process.exit(1);'
             "./curve-transfer-sweep$ext" compose \
               --request research/curve_transfer_infrastructure_20261118/typed-compose-request.json \
               --output typed-compose-installed-result.json
@@ -692,6 +726,150 @@ jobs:
               [ "$code" -eq 3 ] || exit "$code"
             fi
             node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync("search-stale-plan-negative-result.json")); if(r.schema_version!=="curve-transfer-command-error/v1"||r.status!=="invalid"||r.command!=="verify-plan") process.exit(1);'
+            "./curve-transfer-sweep$ext" plan \
+              --request research/curve_transfer_infrastructure_20261118/atomic-search-plan-request.json \
+              --registry docs/curves/registry.json \
+              --output atomic-search-plan-installed.json
+            cmp atomic-search-plan-installed.json \
+              research/curve_transfer_infrastructure_20261118/atomic-search-plan.json
+            "./curve-transfer-sweep$ext" verify-plan \
+              --input atomic-search-plan-installed.json \
+              --registry docs/curves/registry.json \
+              --output atomic-search-plan-installed-verification.json
+            node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync("atomic-search-plan-installed-verification.json")); if(r.schema_version!=="curve-transfer-search-plan-verification/v1"||r.status!=="verified"||r.provider_id!=="integrated_curve_transfer_sweep_v2"||r.parameter_count!==9) process.exit(1);'
+            "./curve-transfer-sweep$ext" run \
+              --plan atomic-search-plan-installed.json --shard 0/1 \
+              --attempt-log atomic-search-attempts-monolithic-installed.jsonl \
+              --registry docs/curves/registry.json \
+              --output atomic-search-monolithic-shard-installed.json
+            test "$(wc -l < atomic-search-attempts-monolithic-installed.jsonl)" -eq 9
+            "./curve-transfer-sweep$ext" merge \
+              --plan atomic-search-plan-installed.json \
+              --shard atomic-search-monolithic-shard-installed.json \
+              --registry docs/curves/registry.json \
+              --output atomic-search-monolithic-installed.json
+            cmp atomic-search-monolithic-installed.json \
+              research/curve_transfer_infrastructure_20261118/atomic-search-monolithic-result.json
+            "./curve-transfer-sweep$ext" run \
+              --plan atomic-search-plan-installed.json --shard 0/2 \
+              --attempt-log atomic-search-attempts-0-installed.jsonl \
+              --registry docs/curves/registry.json \
+              --output atomic-search-shard-0-installed.json
+            test "$(wc -l < atomic-search-attempts-0-installed.jsonl)" -eq 4
+            cmp atomic-search-attempts-0-installed.jsonl \
+              research/curve_transfer_infrastructure_20261118/atomic-search-shard-0-of-2.attempts.jsonl
+            cmp atomic-search-shard-0-installed.json \
+              research/curve_transfer_infrastructure_20261118/atomic-search-shard-0-of-2.json
+            "./curve-transfer-sweep$ext" frontier \
+              --plan atomic-search-plan-installed.json \
+              --shard atomic-search-shard-0-installed.json \
+              --registry docs/curves/registry.json \
+              --output atomic-search-partial-installed.json
+            cmp atomic-search-partial-installed.json \
+              research/curve_transfer_infrastructure_20261118/atomic-search-partial-frontier.json
+            "./curve-transfer-sweep$ext" run \
+              --plan atomic-search-plan-installed.json --shard 1/2 \
+              --attempt-log atomic-search-attempts-1-installed.jsonl \
+              --registry docs/curves/registry.json \
+              --output atomic-search-shard-1-installed.json
+            test "$(wc -l < atomic-search-attempts-1-installed.jsonl)" -eq 5
+            cmp atomic-search-attempts-1-installed.jsonl \
+              research/curve_transfer_infrastructure_20261118/atomic-search-shard-1-of-2.attempts.jsonl
+            cmp atomic-search-shard-1-installed.json \
+              research/curve_transfer_infrastructure_20261118/atomic-search-shard-1-of-2.json
+            "./curve-transfer-sweep$ext" merge \
+              --plan atomic-search-plan-installed.json \
+              --shard atomic-search-shard-0-installed.json \
+              --shard atomic-search-shard-1-installed.json \
+              --registry docs/curves/registry.json \
+              --output atomic-search-merged-installed.json
+            cmp atomic-search-merged-installed.json \
+              research/curve_transfer_infrastructure_20261118/atomic-search-merged-result.json
+            cmp atomic-search-monolithic-installed.json atomic-search-merged-installed.json
+            "./curve-transfer-sweep$ext" frontier \
+              --plan atomic-search-plan-installed.json \
+              --shard atomic-search-shard-0-installed.json \
+              --shard atomic-search-shard-1-installed.json \
+              --registry docs/curves/registry.json \
+              --output atomic-search-complete-installed.json
+            cmp atomic-search-complete-installed.json \
+              research/curve_transfer_infrastructure_20261118/atomic-search-complete-frontier.json
+            "./curve-transfer-sweep$ext" verify-result \
+              --input atomic-search-merged-installed.json \
+              --plan atomic-search-plan-installed.json \
+              --shard atomic-search-shard-0-installed.json \
+              --shard atomic-search-shard-1-installed.json \
+              --registry docs/curves/registry.json \
+              --output atomic-search-result-installed-verification.json
+            node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync("atomic-search-result-installed-verification.json")); if(r.schema_version!=="curve-transfer-sweep-result-verification/v1"||r.status!=="verified"||r.parameter_count!==9) process.exit(1);'
+            node - <<'NODE'
+            const fs = require("fs");
+            const source = "research/curve_transfer_infrastructure_20261118/atomic-search-plan-request.json";
+            const request = JSON.parse(fs.readFileSync(source, "utf8"));
+            if (request.schema_version !== "curve-transfer-search-request/v2" ||
+                request.provider_id !== "integrated_curve_transfer_sweep_v2" ||
+                request.stop_policy.max_attempts !== null) {
+              throw new Error("committed atomic request is not the expected unbounded provider-v2 fixture");
+            }
+            request.stop_policy.max_attempts = 1;
+            fs.writeFileSync(
+              "atomic-search-resume-request-installed.json",
+              `${JSON.stringify(request)}\n`,
+            );
+          NODE
+            "./curve-transfer-sweep$ext" plan \
+              --request atomic-search-resume-request-installed.json \
+              --registry docs/curves/registry.json \
+              --output atomic-search-resume-plan-installed.json
+            "./curve-transfer-sweep$ext" run \
+              --plan atomic-search-resume-plan-installed.json --shard 0/1 \
+              --attempt-log atomic-search-resume-first-attempts-installed.jsonl \
+              --registry docs/curves/registry.json \
+              --output atomic-search-resume-first-shard-installed.json
+            "./curve-transfer-sweep$ext" run \
+              --plan atomic-search-resume-plan-installed.json --shard 0/1 \
+              --resume-shard atomic-search-resume-first-shard-installed.json \
+              --attempt-log atomic-search-resume-second-attempts-installed.jsonl \
+              --registry docs/curves/registry.json \
+              --output atomic-search-resume-second-shard-installed.json
+            node - <<'NODE'
+            const assert = require("assert/strict");
+            const fs = require("fs");
+            const readJson = path => JSON.parse(fs.readFileSync(path, "utf8"));
+            const readJsonl = path => fs.readFileSync(path, "utf8")
+              .trimEnd()
+              .split("\n");
+            const plan = readJson("atomic-search-resume-plan-installed.json");
+            const first = readJson("atomic-search-resume-first-shard-installed.json");
+            const second = readJson("atomic-search-resume-second-shard-installed.json");
+            const firstRows = readJsonl("atomic-search-resume-first-attempts-installed.jsonl");
+            const secondRows = readJsonl("atomic-search-resume-second-attempts-installed.jsonl");
+            const exhausted = {
+              stop: "budget_exhausted",
+              resource: "attempt_count",
+              limit: 1,
+              observed: 1,
+            };
+            assert.equal(plan.provider.provider_id, "integrated_curve_transfer_sweep_v2");
+            assert.equal(plan.parameters.length, 9);
+            assert.equal(plan.stop_policy.max_attempts, 1);
+            assert.equal(first.plan_uid, plan.plan_uid);
+            assert.equal(second.plan_uid, plan.plan_uid);
+            assert.deepStrictEqual(first.assigned, { start: 0, end: 9 });
+            assert.deepStrictEqual(second.assigned, first.assigned);
+            assert.deepStrictEqual(first.stop, exhausted);
+            assert.deepStrictEqual(second.stop, exhausted);
+            assert.equal(first.attempts.length, 1);
+            assert.equal(second.attempts.length, 2);
+            assert.equal(first.attempts[0].ordinal, 0);
+            assert.equal(second.attempts[1].ordinal, 1);
+            assert.deepStrictEqual(second.attempts.slice(0, first.attempts.length), first.attempts);
+            assert.equal(firstRows.length, 1);
+            assert.equal(secondRows.length, 2);
+            assert.equal(secondRows[0], firstRows[0]);
+            assert.deepStrictEqual(firstRows.map(JSON.parse), first.attempts);
+            assert.deepStrictEqual(secondRows.map(JSON.parse), second.attempts);
+          NODE
             "./curve-transfer-sweep$ext" sweep \
               --request research/curve_transfer_infrastructure_20261118/direct-prime-sweep-v3-request.json \
               --registry docs/curves/registry.json \

@@ -198,6 +198,10 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   PR #7734's ready-head run without changing either example's experiment
   semantics (Codex, started 2026-12-11, branch
   `codex/maintained-clippy-repair-20261211`, PR #7819).
+- [x] Add atomic transfer-search provider v2 so each declared family coefficient
+  is a canonical resumable parameter with exact per-attempt accounting and
+  bounded-miss honesty (Codex, started 2026-12-11 and completed 2026-12-13, branch
+  `codex/atomic-transfer-provider-v2-20261211`, PR #7820).
 - [x] Compose finite loaded accepted-index queries into a complete checked-infinity relation collection and connect the retained coefficient/tag rows to certified prime-order recovery under explicit collection-length, `relMat` layout, inverse, kernel, projection, and Howell-success premises; prove exact collection semantics/cost and a growing-prefix source-cost envelope without claiming unconditional subexponential ECDLP (Codex, started and completed 2026-12-11, branch `codex/accepted-collection-recovery-20261211`, PR #7777; focused build 9,788 jobs, full proof gate `PASS 3111 thm 0 trusted`) [pcc:unverified]
 - [x] Preregister and source-qualify a distinct H115 GitHub-custody successor,
   preserving the frozen Frobenius--Kummer producer, 648 predicates, 15 rows,
