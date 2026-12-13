@@ -5,9 +5,13 @@
 //! the frozen protocol.
 
 pub mod baseline;
+pub mod emitter;
 pub mod fixture;
 pub mod ir;
 pub mod linear;
+pub mod runner;
+pub mod scorer;
+pub mod system;
 
 pub use baseline::{generic_three_plus_three, GenericBaselineResult};
 pub use fixture::{eligible_toy_queries, prime31_query, toy_curve};
@@ -16,6 +20,7 @@ pub use ir::{
     JET_DIMENSION,
 };
 pub use linear::{determinant, solve_sparse_span, support_determinant};
+pub use system::{random_matroid_system, system_from_query, SparseSystem};
 
 #[cfg(test)]
 mod tests {
