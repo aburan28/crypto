@@ -232,6 +232,96 @@ fn digits(v: &[u64], d: u64, n: u64) -> Vec<Vec<u64>> {
 // in i128 (2^72 < 2^127), so the chain runs in i128. The bignum signed
 // carry_ok for the larger mirror sizes (M up to 1056) is the next increment.
 
+// ---- bignum signed carry chain (valid for all M; replaces the i128 path
+// for M >= 126, but used for all M so one path is cross-checked at every
+// size). Two's-complement in a fixed limb width n = ceil((M+64)/64): the
+// carry chain values (|signed(c)| <= 2^{M-1}, |u| <= 2^{M-1}, |t| <= 2^M)
+// all fit in n limbs.
+
+/// signed(c) for a field element c in [0, mod): c if c < 2^{M-1} else c - mod,
+/// as a two's-complement n-limb value.
+fn signed_repr(f: &Field, c: &[u64], n: usize) -> Vec<u64> {
+    if cmp_limbs(c, &f.half) == std::cmp::Ordering::Less {
+        let mut out = vec![0u64; n];
+        for i in 0..c.len().min(n) { out[i] = c[i]; }
+        out
+    } else {
+        // -(mod - c): two's complement of (mod - c) in n limbs
+        let d = sub_limbs(&f.mod_, c);
+        let mut out = vec![u64::MAX; n];
+        for i in 0..d.len().min(n) { out[i] = !d[i]; }
+        let mut carry = 1u64;
+        for i in 0..n {
+            let s = out[i] as u128 + carry as u128;
+            out[i] = s as u64;
+            carry = (s >> 64) as u64;
+            if carry == 0 { break; }
+        }
+        out
+    }
+}
+
+/// Two's-complement addition in n limbs (carry out of the top discarded;
+/// the values fit).
+fn add_n(a: &[u64], b: &[u64], n: usize) -> Vec<u64> {
+    let mut out = vec![0u64; n];
+    let mut carry = 0u64;
+    for i in 0..n {
+        let s = a[i] as u128 + b[i] as u128 + carry as u128;
+        out[i] = s as u64;
+        carry = (s >> 64) as u64;
+    }
+    out
+}
+
+/// Arithmetic right shift by k bits of a two's-complement n-limb value
+/// (sign-extending).
+fn ashr_n(t: &[u64], k: u64, n: usize) -> Vec<u64> {
+    let negative = t[n - 1] >> 63 == 1;
+    let q = (k / 64) as usize;
+    let r = (k % 64) as u32;
+    let mut out = vec![0u64; n];
+    if r == 0 {
+        for i in 0..n { out[i] = if i + q < n { t[i + q] } else { 0 }; }
+    } else {
+        let inv = 64 - r;
+        for i in 0..n {
+            let lo = if i + q < n { t[i + q] } else { 0 };
+            let hi = if i + q + 1 < n { t[i + q + 1] } else { 0 };
+            out[i] = (lo >> r) | (hi << inv);
+        }
+    }
+    if negative {
+        if k >= (n as u64) * 64 {
+            out = vec![u64::MAX; n];
+        } else {
+            let full = (k / 64) as usize;
+            let rem = (k % 64) as u32;
+            for i in 0..full.min(n) { out[n - 1 - i] |= u64::MAX; }
+            if rem > 0 && full < n { out[n - 1 - full] |= u64::MAX << (64 - rem); }
+        }
+    }
+    out
+}
+
+fn is_zero_n(x: &[u64]) -> bool { x.iter().all(|&v| v == 0) }
+
+/// The bignum carry chain (netlib.py Sim.carry_ok): u = 0; for each IB
+/// output c: t = signed(c) + u; if t % 2^d != 0 reject; u = t >> d
+/// (arithmetic); return u == 0. t % 2^d is the low d bits of the
+/// two's-complement t (equals Python's non-negative t % 2^d).
+fn carry_ok_big(f: &Field, cs: &[Vec<u64>], d: u64) -> bool {
+    let n = ((f.m_bits + 64 + 63) / 64) as usize;
+    let mut u = vec![0u64; n];
+    for c in cs {
+        let sc = signed_repr(f, c, n);
+        let t = add_n(&sc, &u, n);
+        if !is_zero_n(&mask_low(&t, d)) { return false; }
+        u = ashr_n(&t, d, n);
+    }
+    is_zero_n(&u)
+}
+
 fn limbs_to_u128(x: &[u64]) -> u128 {
     let mut v = 0u128;
     for (i, &l) in x.iter().enumerate().take(2) { v |= (l as u128) << (64 * i); }
@@ -367,7 +457,7 @@ fn gadget_accept(f: &Field, om: &[Vec<u64>], g: &Gad, vals: &BTreeMap<String, Ve
         zp.push(mid_out(f, om, g, &y, k1, a1, a2));
     }
     let cs: Vec<Vec<u64>> = (0..t).map(|j| ib_out(f, om, &zp, j, a1, a2, tinv)).collect();
-    carry_ok_i128(f, &cs, d)
+    carry_ok_big(f, &cs, d)
 }
 
 fn h_of(f: &Field, d: u64, t: u64) -> u64 {

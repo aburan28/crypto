@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+# Build and deterministic software qualification only. No solver/cluster call.
+set -euo pipefail
+[[ $# == 3 ]] || { echo 'usage: build-bundle SOURCE_DIR INTEGRATION_REVISION OUTPUT_DIR' >&2; exit 2; }
+source_dir=$(realpath "$1")
+builder_path=$(realpath "${BASH_SOURCE[0]}")
+revision=$2
+dependency=bcd25017ba85f8926d9b9e2b6ce585bd9bcf2c91
+cli_revision=6d93975e09bf7cfffdd404df6735bf8f88171ab4
+study=research/smooth_p_plus_one_20261123
+cli=$study/auxiliary-collector-cli
+recovery=$study/auxiliary-recovery
+payload=taskq/deploy/eks-karpenter/auxiliary-rr5
+[[ "$revision" =~ ^[a-f0-9]{40}$ ]] || { echo 'full integration commit required' >&2; exit 2; }
+[[ $(git -C "$source_dir" rev-parse HEAD) == "$revision" ]] || { echo 'integration HEAD mismatch' >&2; exit 2; }
+[[ -z $(git -C "$source_dir" status --porcelain --untracked-files=no) ]] || { echo 'tracked source is dirty' >&2; exit 2; }
+[[ $(git -C "$source_dir" hash-object "$builder_path") == $(git -C "$source_dir" rev-parse "$revision:$payload/build-bundle") ]] || {
+  echo 'builder does not match the integration commit' >&2; exit 2;
+}
+[[ ! -e "$3" ]] || { echo 'refusing to replace a build bundle' >&2; exit 2; }
+mkdir -p "$3"
+output=$(realpath "$3")
+trap 'rc=$?; printf "%s\n" "$rc" > "$output/build.exit"' EXIT
+build=$output/source
+inputs=(src crates examples/prime31_rr5_quartic.rs
+  research/prime31_f4_admission_20261121/RUN66_Y7_EXTRA168.csv
+  research/prime31_four_summand_20261122/scaling-b677/PROTOCOL.md
+  research/prime31_four_summand_20261122/native research/prime31_ic_20261115/native
+  "$study/auxiliary-isogeny" "$study/auxiliary-rr5" "$study/auxiliary-collector")
+git -C "$source_dir" worktree add --no-checkout --detach "$build" "$dependency" > "$output/checkout.txt" 2>&1
+git -C "$build" sparse-checkout init --no-cone
+printf '/%s\n' "${inputs[@]}" | git -C "$build" sparse-checkout set --no-cone --stdin
+git -C "$build" read-tree -mu HEAD
+mkdir -p "$build/$cli" "$build/$recovery"
+git -C "$source_dir" archive "$cli_revision:$cli" | tar -x -C "$build/$cli"
+git -C "$source_dir" archive "$revision:$recovery" | tar -x -C "$build/$recovery"
+# The tree/blob IDs cover all pinned source prefixes, not just files a sparse
+# checkout happened to materialize. Overlay files receive explicit byte hashes.
+trees='{}'
+for input in "${inputs[@]}"; do
+  trees=$(jq -c --arg path "$input" --arg oid "$(git -C "$source_dir" rev-parse "$dependency:$input")" '.+{($path):$oid}' <<< "$trees")
+done
+jq -n --arg dependency "$dependency" --arg cli "$cli_revision" --arg integration "$revision" \
+  --argjson inputs "$trees" '{dependency_revision:$dependency,cli_revision:$cli,integration_revision:$integration,dependency_objects:$inputs}' > "$output/source-trees.json"
+(
+  cd "$build"
+  find "$cli" "$recovery" -type f -print0 | sort -z | xargs -0 sha256sum
+) > "$output/overlay.sha256"
+export CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=1 OMP_NUM_THREADS=1 RUST_TEST_THREADS=1
+export CARGO_TARGET_DIR="$output/build-target"
+export RUSTFLAGS='-C target-cpu=x86-64'
+unset CARGO_ENCODED_RUSTFLAGS RUSTC_WRAPPER RUSTC_WORKSPACE_WRAPPER
+target=x86_64-unknown-linux-gnu
+toolchain=1.99.1
+rustc +"$toolchain" -vV > "$output/rustc.txt"
+cargo +"$toolchain" -vV > "$output/cargo.txt"
+for component in auxiliary-collector-cli auxiliary-recovery; do
+  manifest="$build/$study/$component/Cargo.toml"
+  cargo +"$toolchain" test --locked --release --target "$target" --manifest-path "$manifest" -- --test-threads=1 \
+    > "$output/$component.tests.stdout" 2> "$output/$component.tests.stderr"
+  cargo +"$toolchain" build --locked --release --target "$target" --manifest-path "$manifest" --message-format=json-render-diagnostics \
+    > "$output/$component.build.jsonl" 2> "$output/$component.build.stderr"
+done
+for name in auxiliary-rr5-cli auxiliary-rr5-recovery; do
+  install -m555 "$CARGO_TARGET_DIR/$target/release/$name" "$output/$name"
+  readelf -h "$output/$name" > "$output/$name.elf.txt"
+  ldd "$output/$name" > "$output/$name.linkage.txt"
+done
+install -m444 "$build/$recovery/fixture-f127.json" "$output/fixture-f127.json"
+native_manifest=$(jq -rs '[.[] | select(.reason == "build-script-executed" and (.package_id | contains("rr5-original-f4-closure"))) | .out_dir] | unique | if length == 1 then .[0] else error("expected one native source manifest") end' "$output/auxiliary-recovery.build.jsonl")
+install -m444 "$native_manifest/source-manifest.json" "$output/native-source-manifest.json"
+git -C "$build" diff --exit-code "$dependency" -- "${inputs[@]}" > "$output/dependency-after.diff"
+(cd "$build" && sha256sum -c "$output/overlay.sha256") > "$output/overlay-after.txt"
+hashes='{}'
+for file in auxiliary-rr5-cli auxiliary-rr5-recovery fixture-f127.json source-trees.json overlay.sha256 native-source-manifest.json rustc.txt cargo.txt \
+  auxiliary-collector-cli.tests.stdout auxiliary-collector-cli.tests.stderr auxiliary-recovery.tests.stdout auxiliary-recovery.tests.stderr \
+  auxiliary-collector-cli.build.jsonl auxiliary-collector-cli.build.stderr auxiliary-recovery.build.jsonl auxiliary-recovery.build.stderr \
+  auxiliary-rr5-cli.elf.txt auxiliary-rr5-cli.linkage.txt auxiliary-rr5-recovery.elf.txt auxiliary-rr5-recovery.linkage.txt; do
+  hashes=$(jq -c --arg path "$file" --arg hash "$(sha256sum "$output/$file" | cut -d' ' -f1)" '.+{($path):$hash}' <<< "$hashes")
+done
+jq -n --arg dependency "$dependency" --arg cli "$cli_revision" --arg integration "$revision" \
+  --arg target "$target" --arg built "$(date -u +%FT%TZ)" --argjson hashes "$hashes" \
+  --arg cli_lock "$(sha256sum "$build/$cli/Cargo.lock" | cut -d' ' -f1)" \
+  --arg recovery_lock "$(sha256sum "$build/$recovery/Cargo.lock" | cut -d' ' -f1)" \
+  '{schema:"auxiliary-rr5-build/v1",source_repository:"https://github.com/isogeny-labs/crypto",
+    dependency_revision:$dependency,cli_revision:$cli,integration_revision:$integration,
+    target:$target,rustflags:"-C target-cpu=x86-64",built_at:$built,
+    cli_lock_sha256:$cli_lock,recovery_lock_sha256:$recovery_lock,artifacts_sha256:$hashes,
+    software_tests_passed:true,solver_calls:0,cluster_launches:0,static_binary:false,
+    full_root_library_gate:false,costs_complete:false,experiment_admitted:false}' > "$output/build-info.json"

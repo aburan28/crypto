@@ -1,0 +1,129 @@
+{
+  "branch": "research/split-projective-20261210",
+  "closed_utc": "2026-12-10T18:51:26+00:00",
+  "commands": [
+    {
+      "argv": [
+        "./target/release/ecbench",
+        "run",
+        "--spec",
+        "research/pdp_split_fp_dreg_20261209/specs/m4-balanced-pairlift.json",
+        "--out",
+        "research/pdp_split_fp_dreg_20261209/sessions/m4-l0",
+        "--cpus",
+        "none",
+        "--allow-busy",
+        "--quiet"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-12-10T18:50:21+00:00",
+      "wall_s": 3.899
+    }
+  ],
+  "commit": "603bec1607c0e176aeab0df9f01dc725e61f337b",
+  "commit_dirty": false,
+  "created_utc": "2026-12-10T18:49:46+00:00",
+  "curve_uid": null,
+  "entries": [
+    "research/pdp_split_fp_dreg_20261209"
+  ],
+  "host": {
+    "cpu": "AMD Ryzen Threadripper PRO 9975WX 32-Cores",
+    "cpus_online": 64,
+    "hostname": "wrx90",
+    "isolation": "unstated",
+    "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43"
+  },
+  "id": "20261210T1849Z-split-pdp-m4-l0",
+  "metrics": [
+    {
+      "baseline": 1.0,
+      "better": "higher",
+      "n": null,
+      "name": "balanced_over_affine_fmul_ratio",
+      "note": "balanced S(w=0.1) 988230.902 / affine 5773335.523; unresolved at w=0",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ratio",
+      "value": 0.1712
+    },
+    {
+      "baseline": 1.0,
+      "better": "higher",
+      "n": null,
+      "name": "pairlift_over_affine_fmul_ratio",
+      "note": "pair-lift S(w=0.1) 3984063.177 / affine 5773335.523; unresolved at w=0; one budget_exceeded",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ratio",
+      "value": 0.6902
+    },
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": null,
+      "name": "pairlift_budget_exceeded",
+      "note": "32 calls; verified scalar but censored cost",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 1.0
+    }
+  ],
+  "problem": "prime-field-split-pdp",
+  "raw": [
+    {
+      "bytes": 2183,
+      "path": "research/pdp_split_fp_dreg_20261209/sessions/m4-l0/session.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/60/6001830fa4e04b1cb5d8d884c53cd69a4122296f425e913c1e229b28c4912d17",
+      "sha256": "6001830fa4e04b1cb5d8d884c53cd69a4122296f425e913c1e229b28c4912d17",
+      "uploaded": false
+    },
+    {
+      "bytes": 55612,
+      "path": "research/pdp_split_fp_dreg_20261209/sessions/m4-l0/records.jsonl",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/d6/d67709d96043a05e7dff8de5cf912589bf8d9e0212d2709459e4ed2dcbc14b7f",
+      "sha256": "d67709d96043a05e7dff8de5cf912589bf8d9e0212d2709459e4ed2dcbc14b7f",
+      "uploaded": false
+    },
+    {
+      "bytes": 3709,
+      "path": "research/pdp_split_fp_dreg_20261209/sessions/m4-l0/band.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/70/7044db703fbe005f5183e7cb049ddba8c25c1e37146049d91919109c8d27c8a0",
+      "sha256": "7044db703fbe005f5183e7cb049ddba8c25c1e37146049d91919109c8d27c8a0",
+      "uploaded": false
+    },
+    {
+      "bytes": 3060,
+      "path": "research/pdp_split_fp_dreg_20261209/sessions/m4-l0/spec.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/13/1362ee29f500c216cb874a54c0e1048fca5f5f300d4d1fc2c087d522c8dc8890",
+      "sha256": "1362ee29f500c216cb874a54c0e1048fca5f5f300d4d1fc2c087d522c8dc8890",
+      "uploaded": false
+    },
+    {
+      "bytes": 27575,
+      "path": "research/pdp_split_fp_dreg_20261209/sessions/m4-l0/host.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/aa/aa91724fd7b98d8141ef6cb98c38c29d7f06b97fad6a729bd483319cc3f1843f",
+      "sha256": "aa91724fd7b98d8141ef6cb98c38c29d7f06b97fad6a729bd483319cc3f1843f",
+      "uploaded": false
+    }
+  ],
+  "repo": "crypto",
+  "reports": {
+    "pdf": null,
+    "png": [],
+    "svg": [
+      "research/pdp_split_fp_dreg_20261209/solving_degree.svg"
+    ]
+  },
+  "schema": "bench.record/v1",
+  "session": null,
+  "slug": "split-pdp-m4-l0",
+  "status": "censored",
+  "summary": "m=4: balanced S(w=0.1) 0.1712x affine, pair-lift 0.6902x; all 5 records verified target. L0 diagnostic; lower_bound=true, band unresolved at w=0, pair-lift one budget_exceeded. No total-cost speedup.",
+  "validation": null
+}

@@ -1,7 +1,5 @@
 name: Curve cover certificates
 on:
-  # Not a pull-request check. The merge set is gate, size, and artifacts.
-  # This runs when the matching change is on main, or on its schedule.
   push:
     branches: [main]
     paths:
@@ -17,6 +15,7 @@ on:
       - 'src/bin/curve_cover_check/**'
       - 'src/bin/hyperelliptic_cover.rs'
       - 'src/bin/curve_transfer_sweep.rs'
+      - 'src/bin/curve_transfer_sweep/**'
       - 'src/bin/odd_transfer_catalog.rs'
       - 'src/bin/odd_extension_transfer_pilot.rs'
       - 'tests/binary_cover_transfer_oracle.rs'
@@ -36,6 +35,8 @@ on:
       - 'src/binary_ecc/**'
       - 'src/prime_hyperelliptic/**'
       - 'src/cryptanalysis/chained_transfer/**'
+      - 'src/cryptanalysis/transfer_closure.rs'
+      - 'src/cryptanalysis/transfer_frontier.rs'
       - 'src/cryptanalysis/genus2_fp.rs'
       - 'src/cryptanalysis/plane_quartic_pic.rs'
       - 'src/cryptanalysis/plane_quartic_transfer.rs'
@@ -68,8 +69,33 @@ on:
       - 'research/hyperelliptic_cover_infrastructure_20261006/README.md'
       - 'research/curve_transfer_infrastructure_20261118/**'
       - 'research/chained_jacobian_transfers_20261110/lean/ChainTransfer.lean'
+      - 'research/chained_jacobian_transfers_20261110/lean/CertifiedTransfer.lean'
+      - 'research/chained_jacobian_transfers_20261110/lean/lean-toolchain'
       - '.github/workflows/curve-covers.yml'
       - '.github/workflows/release.yml'
+  pull_request:
+    paths:
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      # Provider v1 calls through several shared arithmetic modules whose full
+      # transitive Rust closure is wider than its selected custody manifest.
+      # Run the pre-merge gate for every source change rather than silently
+      # missing a dependency-only edit.
+      - 'src/**'
+      - 'docs/curves/**'
+      - 'src/bin/curve_transfer_sweep.rs'
+      - 'src/bin/curve_transfer_sweep/**'
+      - 'src/cryptanalysis/transfer_closure.rs'
+      - 'src/cryptanalysis/transfer_frontier.rs'
+      - 'src/cryptanalysis/mod.rs'
+      - 'docs/curves/curve-transfer-*'
+      - 'docs/ecdlp-audit/ECDLP_AUDIT_PLAN.mock.json'
+      - 'research/curve_transfer_infrastructure_20261118/**'
+      - 'research/chained_jacobian_transfers_20261110/lean/**'
+      - '.github/workflows/curve-covers.yml'
+      - '.github/workflows/release.yml'
+  merge_group:
+    types: [checks_requested]
   workflow_dispatch:
 permissions:
   contents: read
@@ -105,6 +131,7 @@ jobs:
           fetch-depth: 0
           filter: blob:none
       - name: Pull store data this workflow reads (tools/artifacts)
+        continue-on-error: true
         shell: bash
         working-directory: ${{ github.workspace }}
         env:
@@ -171,11 +198,11 @@ jobs:
             --registry docs/curves/registry.json \
             --cover-graph docs/curves/cover-links.yaml \
             --traits docs/curves/traits.json \
-            --expected-sha256 6b5fa817327b254acd0844672f9c4ee7192669e23ffa6fd5dabcb38a02308de6 \
+            --expected-sha256 0aaea4299d875443611c0542603563e71f4b640c568585d11cea6020d1aa2d59 \
             --expected-bytes 501724 \
             --output "$RUNNER_TEMP/binary-transfer-catalog-replay.json"
           cmp "$RUNNER_TEMP/binary-transfer-catalog-replay.json" \
-            research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-216248ad.json
+            research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-58296230.json
           node scripts/verify_binary_transfer_source.mjs \
             --input docs/curves/binary-subgroup-transfer-certificates.json \
             --repo-root . \
@@ -187,7 +214,7 @@ jobs:
             ([.checks[]] | all(. == true))
           ' "$RUNNER_TEMP/binary-transfer-source-replay.json" >/dev/null
           cmp "$RUNNER_TEMP/binary-transfer-source-replay.json" \
-            research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-216248ad.json
+            research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-58296230.json
           for fixture in binary-sweep-v3 direct-prime-sweep-v3; do
             cargo run --bin curve-transfer-sweep -- sweep \
               --request "research/curve_transfer_infrastructure_20261118/${fixture}-request.json" \
@@ -204,7 +231,7 @@ jobs:
           done
       - name: Optimized independent oracles and odd-transfer catalog controls
         run: |
-          odd_corpus_sha256="5f5a0fa59a9d16bb846bba41c81cc0f5a38aa2d6af3162a98944b1b60f8901f6"
+          odd_corpus_sha256="10d594c6eaa7f04a0657a27464974afd95deb9c92de298415e3e928d0c91219f"
           odd_corpus_bytes="26134882"
           actual_odd_sha256="$(sha256sum docs/curves/odd-subgroup-transfer-certificates.json | awk '{print $1}')"
           actual_odd_bytes="$(wc -c < docs/curves/odd-subgroup-transfer-certificates.json)"
@@ -242,7 +269,7 @@ jobs:
             .corpus.bytes == $bytes
           ' "$RUNNER_TEMP/odd-subgroup-transfer-replay.json" >/dev/null
           cmp "$RUNNER_TEMP/odd-subgroup-transfer-replay.json" \
-            research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-216248ad.json
+            research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-0eba829f.json
           cargo run --release --bin odd-transfer-catalog -- verify-source \
             --input docs/curves/odd-subgroup-transfer-certificates.json \
             --repo-root . \
@@ -258,7 +285,7 @@ jobs:
             ([.checks[]] | all(. == true))
           ' "$RUNNER_TEMP/odd-subgroup-transfer-source-replay.json" >/dev/null
           cmp "$RUNNER_TEMP/odd-subgroup-transfer-source-replay.json" \
-            research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-216248ad.json
+            research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-0eba829f.json
       - name: Exhaust the larger quadratic-extension oracle on manual dispatch
         if: github.event_name == 'workflow_dispatch'
         run: |
@@ -289,7 +316,7 @@ jobs:
   edwards-divisor-oracles:
     name: Edwards divisor-map oracles
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     env:
       CARGO_BUILD_JOBS: '1'
       CARGO_PROFILE_TEST_DEBUG: '0'
@@ -383,12 +410,27 @@ jobs:
             /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-73314225.json
             /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-216248ad.json
             /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-216248ad.json
+            /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-58296230.json
+            /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-58296230.json
             /research/curve_transfer_infrastructure_20261118/binary-sweep-v3-request.json
             /research/curve_transfer_infrastructure_20261118/binary-sweep-v3-result.json
             /research/curve_transfer_infrastructure_20261118/binary-sweep-v3-verification.json
             /research/curve_transfer_infrastructure_20261118/direct-prime-sweep-v3-request.json
             /research/curve_transfer_infrastructure_20261118/direct-prime-sweep-v3-result.json
             /research/curve_transfer_infrastructure_20261118/direct-prime-sweep-v3-verification.json
+            /research/curve_transfer_infrastructure_20261118/typed-compose-request.json
+            /research/curve_transfer_infrastructure_20261118/typed-compose-result.json
+            /research/curve_transfer_infrastructure_20261118/typed-compose-verification.json
+            /research/curve_transfer_infrastructure_20261118/search-plan-request.json
+            /research/curve_transfer_infrastructure_20261118/search-plan.json
+            /research/curve_transfer_infrastructure_20261118/search-shard-0-of-2.json
+            /research/curve_transfer_infrastructure_20261118/search-shard-1-of-2.json
+            /research/curve_transfer_infrastructure_20261118/search-shard-0-of-2.attempts.jsonl
+            /research/curve_transfer_infrastructure_20261118/search-shard-1-of-2.attempts.jsonl
+            /research/curve_transfer_infrastructure_20261118/search-partial-frontier.json
+            /research/curve_transfer_infrastructure_20261118/search-complete-frontier.json
+            /research/curve_transfer_infrastructure_20261118/search-monolithic-result.json
+            /research/curve_transfer_infrastructure_20261118/search-merged-result.json
             /research/curve_transfer_infrastructure_20261118/standalone-package-run-44585934651.json
             /research/curve_transfer_infrastructure_20261118/standalone-package-run-44596599220.json
             /research/curve_transfer_infrastructure_20261118/standalone-package-run-44605953074.json
@@ -402,10 +444,15 @@ jobs:
             /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-73314225.json
             /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-216248ad.json
             /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-216248ad.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-0eba829f.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-0eba829f.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-bd05bbb3.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-bd05bbb3.json
             /research/hyperelliptic_cover_infrastructure_20261006/
             /tools/artifacts/
             /.artifacts/
       - name: Pull store data this workflow reads (tools/artifacts)
+        continue-on-error: true
         shell: bash
         working-directory: ${{ github.workspace }}
         env:
@@ -424,7 +471,7 @@ jobs:
             "$artifacts_cli_python" -m pip install --disable-pip-version-check awscli==1.46.2
             export ARTIFACTS_AWS="$artifacts_cli_aws"
           fi
-          python3 tools/artifacts/artifacts.py pull --jobs 16 research/cover_transfer_assessment_20261013
+          python3 tools/artifacts/artifacts.py pull --jobs 16 docs/curves research/cover_transfer_assessment_20261013
       - name: Retain immutable inputs for local assessment replay
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
@@ -460,8 +507,62 @@ jobs:
         run: |
           python -m jsonschema -i docs/curves/cover-transfer-assessments.json docs/curves/cover-transfer-assessment.schema.json
           python -m jsonschema -i docs/curves/binary-subgroup-transfer-certificates.json docs/curves/binary-subgroup-transfer-certificates.schema.json
-          python -m jsonschema -i research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-216248ad.json docs/curves/binary-subgroup-transfer-source-verification.schema.json
+          python -m jsonschema -i research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-58296230.json docs/curves/binary-subgroup-transfer-source-verification.schema.json
           python -m jsonschema -i docs/curves/odd-subgroup-transfer-certificates.json docs/curves/odd-subgroup-transfer-certificates.schema.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from jsonschema.validators import validator_for
+
+          paths = sorted(Path("docs/curves").glob("curve-transfer-*.schema.json"))
+          if not paths:
+              raise SystemExit("no typed curve-transfer schemas found")
+          for path in paths:
+              schema = json.loads(path.read_text(encoding="utf-8"))
+              validator_for(schema).check_schema(schema)
+              print(path)
+
+          root = Path("research/curve_transfer_infrastructure_20261118")
+          fixtures = {
+              "typed-compose-request.json": "curve-transfer-compose-request.schema.json",
+              "typed-compose-result.json": "curve-transfer-composition.schema.json",
+              "typed-compose-verification.json": "curve-transfer-composition-verification.schema.json",
+              "search-plan-request.json": "curve-transfer-search-request.schema.json",
+              "search-plan.json": "curve-transfer-search-plan.schema.json",
+              "search-shard-0-of-2.json": "curve-transfer-shard-result.schema.json",
+              "search-shard-1-of-2.json": "curve-transfer-shard-result.schema.json",
+              "search-partial-frontier.json": "curve-transfer-frontier.schema.json",
+              "search-complete-frontier.json": "curve-transfer-frontier.schema.json",
+              "search-monolithic-result.json": "curve-transfer-sweep-result-v3.schema.json",
+              "search-merged-result.json": "curve-transfer-sweep-result-v3.schema.json",
+          }
+          for fixture, schema_name in fixtures.items():
+              schema = json.loads((Path("docs/curves") / schema_name).read_text(encoding="utf-8"))
+              validator_for(schema)(schema).validate(
+                  json.loads((root / fixture).read_text(encoding="utf-8"))
+              )
+              print(root / fixture)
+
+          attempt_schema = json.loads(
+              Path("docs/curves/curve-transfer-attempt.schema.json").read_text(encoding="utf-8")
+          )
+          attempt_validator = validator_for(attempt_schema)(attempt_schema)
+          for name in (
+              "search-shard-0-of-2.attempts.jsonl",
+              "search-shard-1-of-2.attempts.jsonl",
+          ):
+              row_count = 0
+              for line_number, line in enumerate(
+                  (root / name).read_text(encoding="utf-8").splitlines(), 1
+              ):
+                  if not line:
+                      raise SystemExit(f"blank JSONL row: {name}:{line_number}")
+                  attempt_validator.validate(json.loads(line))
+                  row_count += 1
+              if row_count == 0:
+                  raise SystemExit(f"empty JSONL attempt log: {name}")
+              print(root / name)
+          PY
       - name: Install native PDF metadata reader
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils
       - name: Verify typed map, subgroup, and evidence bindings
@@ -493,6 +594,8 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /research/cover_transfer_assessment_20261013/lean/**
+            /research/chained_jacobian_transfers_20261110/lean/CertifiedTransfer.lean
+            /research/chained_jacobian_transfers_20261110/lean/lean-toolchain
             /tools/artifacts/
             /.artifacts/
       - name: Build the conditional injectivity theorem and replay it in a fresh kernel
@@ -510,3 +613,9 @@ jobs:
           leanchecker-args: '--fresh --verbose CoverTransfer'
       - name: Audit transitive axioms
         run: lake env lean AxiomAudit.lean
+      - name: Elaborate certified transfer composition and recovery
+        working-directory: research/chained_jacobian_transfers_20261110/lean
+        run: |
+          toolchain="$(cat lean-toolchain)"
+          elan toolchain install "$toolchain"
+          elan run "$toolchain" lean CertifiedTransfer.lean

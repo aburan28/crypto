@@ -1,0 +1,173 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=.86in,footskip=25pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,xcolor}
+\definecolor{sea}{HTML}{006B68}
+\definecolor{ink}{HTML}{16334B}
+\definecolor{sand}{HTML}{E8F3F1}
+\usepackage[colorlinks,urlcolor=sea]{hyperref}
+\hypersetup{pdftitle={K3 fixture 4 at the count boundary}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\newcommand{\source}[2]{\href{https://github.com/isogeny-labs/crypto/blob/cd77e8549634b0ea8da7ceb8c72c871f37325269/research/#1}{#2}}
+\newcommand{\file}[2]{\source{smoothness_k3_counts_20261212/#1}{#2}}
+\newcommand{\rust}[2]{\source{smoothness_fp_20261205/native/surface-sections/src/k3/panel/profile/cover/fibres/uncapped/#1}{#2}}
+\newcommand{\head}[1]{\par\medskip{\large\sffamily\bfseries\color{sea}#1}\par}
+\newcommand{\titleline}[2]{{\small\sffamily\bfseries\color{sea}K3 FIXTURE 4 \quad / \quad #1 \hfill 12 DEC 2026}\par{\LARGE\sffamily\bfseries\color{ink}#2}\par\smallskip\hrule\medskip}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Z}{\mathbb Z}
+\definecolor{amber}{HTML}{B14F12}
+\newcommand{\cell}[1]{\colorbox{sand}{\makebox[38pt]{\strut\textcolor{sea}{\textbf{#1}}}}}
+\usepackage{tikz}
+
+\newcommand{\old}[2]{\source{smoothness_k3_four_20261212/#1}{#2}}
+\newcommand{\tagged}{\textcolor{sea}{\scriptsize\texttt{[pcc:unverified]}}}
+\newcommand{\prior}[2]{\source{smoothness_k3_overlap_20261212/#1}{#2}}
+\begin{document}
+\titleline{HEIGHT 16 \quad / \quad COUNT BOUNDARY}{What 22 zero coordinates would force}
+
+\textbf{If 28 classes suffice and 22 have zero ninth coordinate, exactly four
+must belong to the mixed rows. Every pair selected from the mandatory row must
+consist of two zero-coordinate classes.} This leaves 96 possible forced pairs.
+The full minimum remains \textbf{28--34}. \tagged
+
+\head{Where the cases come from}
+The \source{smoothness_k3_partition_20261212/README.md}{previous count bounds}
+allow 17 through 22 zeros. For the upper endpoint of that interval, choose any
+realized pair $F$ from row 277. Its 176 choices are disjoint pairs. Row 934 is
+identical. The twelve mixed rows have singleton supports of both absolute ninth
+coordinates 1 and 2. Their 796 classes, including every joint endpoint, have
+nonzero ninth coordinate. At least four are needed. \tagged
+
+The \source{smoothness_k3_joint_20261212/subsets.rs}{complete enumeration}
+gives 38,416 four-class covers using 124 active classes.
+The \file{families.rs}{product check} splits these classes into two disjoint
+families of 62. In each half 196 pairs cover its six rows by singletons.
+Every product covers all twelve, and $196^2=38{,}416$ exhausts the count. \tagged
+
+\head{All 352 count and pair cases}
+\begin{center}
+\begin{tikzpicture}[x=.055cm,y=.8cm,font=\small\sffamily]
+\foreach \y/\name in {1/Exactly four,0/At least five}{
+\node[anchor=east,text=ink] at (-3,\y){\name};}
+\fill[sea] (0,.7) rectangle (96,1.3);
+\fill[amber] (96,.7) rectangle (130,1.3);
+\fill[ink] (130,.7) rectangle (176,1.3);
+\fill[amber] (0,-.3) rectangle (176,.3);
+\foreach \x/\y/\n in {48/1/96,113/1/34,153/1/46,88/0/176}
+\node[text=white] at (\x,\y){\bfseries\n};
+\node[anchor=west,text=sea] at (0,-.98){Retained};
+\node[anchor=west,text=amber] at (50,-.98){Excluded by weights};
+\node[anchor=west,text=ink] at (126,-.98){Inactive};
+\end{tikzpicture}
+\end{center}
+The \file{records/boundary-cases.tsv}{case ledger} excludes 46 choices in the
+four-class case because they contain an inactive mixed class. The
+\file{boundary.rs}{integer checker} excludes the 34 remaining nonzero pairs
+in this case and all 176 pairs in the larger case. The 96 retained entries
+describe necessary conditions. They do not assert feasibility. \tagged
+
+\head{Scope}
+The \source{smoothness_k3_top_20261212/check.rs}{trace model} keeps all 272
+signed factors and 5,504 genuine triple classes through height 14, no genuine
+pair additions, and one paid height-16 dictionary up to sign across fibres.
+Allow up to two letters with repetition at the original minimum lift heights.
+Keep all 2,728 tied and untied labels, 2,137 orbits of 4,274 targets, 386,926
+singleton and 356,240 joint supports. Fixed points, infinity and nonimages stay
+separate. \tagged
+
+\newpage
+\titleline{SUBSYSTEM \quad / \quad EXACT MINIMA}{How many zero classes carry the joint rows?}
+The 24 rows whose singletons all have absolute ninth coordinate 1 give twelve
+distinct support lists. Call them pure rows. At the boundary, four nonzeros
+are active mixed classes. None supplies a pure singleton, so at most two
+of the 374 other eligible singleton classes can occur. Every usable joint
+support on the pure rows consists of two zero classes. The only other joint
+edge has an inactive mixed endpoint. \tagged
+
+\head{A graph with one label per required row}
+Give each of the 1,432 zero edges the label of its pure row. Give all 96
+possible forced edges a common thirteenth label. The
+\file{forest.rs}{graph checker} starts at every possible least vertex and
+extends walks without repeating a label. In 7,178 visits no walk closes.
+Thus picking one edge for each required distinct label always gives a forest.
+Its vertex count equals its edge count plus its component count. \tagged
+
+For each root store the label sets of trees containing it, starting with the
+empty tree. Join two rooted trees across an edge when their labels and that
+edge's label are disjoint. Any extra vertex intersection would close a cycle
+with distinct labels. One representative per root and label set therefore
+suffices. Cutting an edge gives the converse decomposition.
+
+\head{Minimize components, then check the actual endpoints}
+For each forced pair, split the component containing it across that edge.
+Choose disjoint rooted sets on the two ends. Partition the remaining required
+labels into as few connected sets as possible by subset recursion. Minimize
+over the pure singleton choices. Every cover gives such a partition. The
+\file{records/forest.tsv}{288 explicit constructions} attain the resulting
+bounds on all 38 original rows, including the two forced rows. \tagged
+
+\begin{center}
+\small
+\begin{tabular}{@{}rcrrr@{}}\toprule
+& &\multicolumn{3}{c}{Minimum zeros by pure singleton count}\\
+Forced pairs && None & One & Two\\\midrule
+84 && 15 & 10 & 7\\
+5 && 15 & 10 & 6\\
+1 && 15 & 9 & 6\\
+4 && 14 & 10 & 7\\
+1 && 14 & 9 & 7\\
+1 && 14 & 9 & 6\\\bottomrule
+\end{tabular}
+\end{center}
+These minima include both ends of $F$. The construction uses one fixed mixed
+cover. The separate minimum on the complete set of 2,137 rows is still open.
+\tagged
+
+\newpage
+\titleline{COMPARISON \quad / \quad INTEGER REPLAY}{An inequality missed by one round of cuts}
+Take rows $21,44,64,156,227,1347,1422,1465,1526$. Two eligible pure singleton
+classes together cover at most five of them. At least four distinct rows
+therefore need joint edges. For indicator variables $x$ the following
+inequality holds at the boundary. Its left side is the minimum over
+linear choices of one endpoint per edge. \tagged
+\[
+\sum_{i\ \mathrm{in\ the\ nine}}\ \sum_{\{a,b\}\ \mathrm{joint\ on}\ i}
+       \min(x_a,x_b)\ \geq\ 4.
+\]
+The \file{records/thirds.tsv}{fractional assignment} has total weight 28
+including 22 zeros. On the nine rows it pays only $11/3$. The
+\file{thirds.rs}{integer calculation in thirds} checks every projected row
+and all 9,880 unordered triples with repetitions on the 38-row subsystem.
+The full set of rows is outside this comparison. \tagged
+
+\head{Why every projection is covered}
+A projected row takes all singletons and one endpoint of every joint edge.
+Three row inequalities give demand two after halving the summed coefficients
+and rounding up. For the fractional test, use disjoint designated edges
+with equal weights on their two ends. Rounding their combined multiplicity
+up gives a lower bound for every way of choosing endpoints, since
+$\lceil a/2\rceil+\lceil b/2\rceil\geq\lceil(a+b)/2\rceil$.
+
+\head{Construction and verification}
+The \file{regenerate.sh}{generator} used 69, 53 and 1,060 LP optimizations
+for the three certificate groups. For 32 forced pairs the endpoints use
+two nonzeros outside the mixed universe. All other nonzeros must then be
+mixed. The \file{lift.rs}{weight conversion} adds the same amount to the
+mixed and zero weights. Their demands sum to 26 after paying $F$. The
+checker tests the final charges on every eligible class. \tagged
+
+The \file{records/boundary.txt}{replay} uses 115 certificates, 69,817
+terms and 26,542,463 support inspections. All 213 required leaves have
+positive surplus, at least 13,108 integer units. Keeping the same weights
+and removing rounding certifies zero leaves. The
+\file{replay.sh}{script} also checks the earlier counts and rejects either
+missing side of a test split. \tagged
+
+The resolved sum for separate dictionaries stays 41--47, including
+\source{smoothness_k3_eight_min_20261212/README.md}{13 on fixture 8}
+and zero on 5 and 7. Fixtures 1, 2, 3 and 6 remain unresolved. No general
+smoothness or speed claim follows. \tagged
+\end{document}

@@ -1,3 +1,4 @@
+# CONDITIONAL: assumes T = kappa * reference topology count; not an actual TM2 measurement
 L m D kappa nodes T log2_dvBound log2_tm2_time log2_envelope envelope_holds
 64 2 2 1 100 100 15.3 92.0 127.6 true
 64 2 2 10 100 1000 18.1 108.5 147.5 true
@@ -146,7 +147,7 @@ L m D kappa nodes T log2_dvBound log2_tm2_time log2_envelope envelope_holds
 
 envelope violations: 0
 
-# log2(time) - L/k at m=2 (must not grow with L):
+# finite log2(time) - L/k diagnostic at m=2:
 L D kappa k log2time_minus_Lk
 64 4 1 1 31.7
 256 4 1 1 -148.5
@@ -245,4 +246,4 @@ L D kappa k log2time_minus_Lk
 16384 64 100 12 -1164.4
 # m=2 D=64 kappa=100 k=12: growing=no (bounded/decreasing)
 
-All envelope checks passed at every cell.
+All conditional envelope arithmetic checks passed at every cell.

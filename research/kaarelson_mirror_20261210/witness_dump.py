@@ -43,6 +43,16 @@ def is_probable_prime(n):
     return True
 
 def prime34(L):
+    # sympy fast path (nextprime is C-optimized); fallback to the MR path
+    try:
+        import sympy
+        p = rng.getrandbits(L) | (1 << (L - 1)) | 3
+        for _ in range(100000):
+            p = sympy.nextprime(p)
+            if p % 4 == 3 and p.bit_length() == L:
+                return p
+    except ImportError:
+        pass
     while True:
         p = rng.getrandbits(L) | (1 << (L - 1)) | 3
         if p % 4 == 3 and is_probable_prime(p):
@@ -149,11 +159,14 @@ def main():
     # increment (the bignum carry_ok for M >= 126).
     out = []
     n = 0
-    for L in (64, 256, 1024):
+    for L in (64, 256, 1024, 4096, 16384):
+        reps = 3 if L <= 1024 else 1  # prime generation dominates at large L
         for m in (2, 3):
-            for rep in range(3):
+            for rep in range(reps):
                 if gen_case(L, m, out):
                     n += 1
+                    print(f"  L={L} m={m} rep={rep}: case dumped", flush=True)
+                (HERE / "witness_dump.txt").write_text("\n".join(out) + "\n")  # incremental flush
     (HERE / "witness_dump.txt").write_text("\n".join(out) + "\n")
     print(f"wrote {n} witness cases to witness_dump.txt")
 

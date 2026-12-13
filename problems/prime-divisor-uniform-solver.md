@@ -2,9 +2,9 @@
 
 - **Status:** investigating
 - **Kind:** unresolved algorithm and complexity proof; separate cloud execution limit
-- **Affected work:** [prime-field research continuation](../research/prime_one_shot_20261029/continuation/README.md)
+- **Affected work:** [prime-field research continuation](../research/prime_one_shot_20261029/continuation/README.md); [Kaarelson T3 candidate](../research/prime_ic_parallel_20261209/T3-SUBEXPONENTIAL.md)
 - **Next action owner:** prime-field divisor-system research lane
-- **Last updated:** 2026-11-15
+- **Last updated:** 2026-12-10
 
 ## Problem
 
@@ -83,6 +83,17 @@ precomputation advantage or fixed-size speed claim.
   algorithm from this session and does not prove the proposed norm-system
   certificate-degree bound. The initial focused audit omitted those manuscripts;
   that prior-art assessment is explicitly corrected.
+- **Kaarelson fixed-m uniformity boundary (2026-12-10):** at pinned upstream
+  commit `d1deb5abe008e981206ed58cbd83012b6afc3740`,
+  `ECDLP109.countingRate` states the exact-count TM2 bound for every **fixed**
+  arity `m`; `ECDLP.L132.countingRate_all` proves `∀ m, countingRate m` by
+  selecting the source command and machine after `m` is fixed. The iteration-34
+  call-count model instead selects `m = m(L)`. No checked theorem bounds the
+  resulting program/machine constants uniformly in `m`, and no checked theorem
+  maps the reference topology-node count to `srcCost`. Thus the fixed-m theorem
+  cannot currently be multiplied by the growing-m call count to obtain one
+  subexponential ECDLP algorithm. This is a missing uniform construction/proof,
+  not a proof that none exists. [pcc:unverified]
 
 ## What would unblock it
 
@@ -94,6 +105,11 @@ precomputation advantage or fixed-size speed claim.
   verified success probability at least exp(-o(n)). Include construction,
   failed calls, root extraction, verification and restarts. A low first-fall
   degree or a fitted timing exponent is insufficient. [pcc:unverified]
+- [ ] For the Kaarelson route, either prove one uniform machine with `m` supplied
+  as part of the input and explicit bounds on program size, `Q`, `k0`, `cc`, and
+  `C_k` as functions of `m`, or keep `m` fixed and charge the resulting positive
+  call-count exponent. Extract and run `ccCmd`/`cntTop`; a topology proxy is not
+  an acceptable substitute.
 - [x] Supply a supporting construction/bound without requiring a large2-power
   divisor of p-1 or p+1, while retaining the main odd-prime-whole-order input
   hypothesis. See the reviewed auxiliary-curve note and its classical sources.
@@ -133,6 +149,13 @@ asymptotic proof.
   construction, or verified scientific compute availability.
 
 ## Resolution and history
+
+2026-12-10: audited the merged topology/TM2 and growing-arity claims against
+the pinned v2 Lean source. The source-command/cubic-simulation route proves a
+fixed-m exact-count component; it does not contain `len(topology.nodes)` and
+does not provide uniform constants for `m=m(L)`. The finite proxy panels remain
+useful diagnostics but do not close the uniform cost/yield contract.
+[pcc:unverified]
 
 2026-11-15: added the complete fixed-fixture algebraic path, independent
 arithmetic replay and a witness-pruned encoding. The supporting separability

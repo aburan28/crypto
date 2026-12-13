@@ -1,7 +1,7 @@
-# T3 obligation 1 — computable engine extraction: sketch and native prototype
+# T3 obligation 1 — topology-count diagnostic and extraction boundary
 
-Status: **prototype landed, sketch complete; the obligation's full chain
-(Lean TM2 step function -> measured steps -> 2^o(L)) is partially discharged.**
+Status: **the reference topology count is reproducible, but it is not a Lean
+TM2 step count and does not partially discharge computable engine extraction.**
 No pcc claim; every number [pcc:unverified][SCRATCH-UNCERTIFIED].
 
 ## 1. What the engine is (the mapping target)
@@ -22,12 +22,13 @@ the evaluation computable:
   min(A1, nd_v)), MID (|G|*A2), IB (|G|*A1), CAR (|G|*T), CH (per chained
   variable, nd_v) — `len(nodes)` is the mirror's "gates held" (iteration 14).
 
-**The mapping:** one accept runs |G| gadget evaluations, each performing the
+**Reference-level mapping only:** one accept runs |G| gadget evaluations, each performing the
 FA/MID/IB/CAR work the topology enumerates; so `len(nodes)` is the evaluation
-work per accept up to a bounded constant (one gate unit = one topology node).
-The Lean TM2 step function charges a bounded number of TM2 steps per gate
-unit; the extraction makes `len(nodes)` computable natively, which is the
-measurable quantity the bound C_k * 2^{L/k} constrains.
+topology size per accept. The checked Lean sources do **not** identify one
+topology node with a bounded number of TM2 steps. The v2 proof instead bounds
+the source command's `srcCost` and then applies a generic cubic source-to-TM2
+simulation. Consequently `len(nodes)` is a separate diagnostic, not the
+quantity constrained by the TM2 theorem.
 
 ## 2. Native prototype (landed)
 
@@ -73,35 +74,69 @@ FAST_ECDLP_ROOT=/path/to/fast-ecdlp python3 crosscheck_nodes.py
 Growth is flat or mild (m=2, D=256: +11% over a 64x range of L); the growth
 enters only through nd_v = cdiv(bits_v, d) at small L and saturates. Against
 the Lean-stated C_k * 2^{L/k}: every envelope holds trivially (node counts
-are astronomically below 2^{L/k} for k >= 1) — the 2^{o(L)} shape is
-confirmed natively, consistent with iteration 14's mirror result.
+are astronomically below 2^{L/k} for k >= 1) on these 76 finite cells. This
+is finite consistency of the topology proxy, not confirmation of a
+subexponential asymptotic or of TM2 runtime.
 
 ## 4. What is discharged and what remains (T3 obligation 1)
 
-**Discharged:** the network evaluation step count (len(nodes)) is now
-computable natively and measured at the mirror sizes; the 2^{o(L)} growth is
-confirmed without the Python reference in the measurement path.
+**Discharged:** only the reference implementation's topology count is now
+computable natively and reproduced on 76 source-bound cells.
 
-**Remaining (named):**
+**Primary-source correction.** At upstream commit
+`d1deb5abe008e981206ed58cbd83012b6afc3740`:
 
-1. **TM2 steps per node constant.** The Lean machine charges a bounded number
-   of TM2 steps per gate unit; the exact constant per node type (FA/MID/IB/
-   CAR/CH) is not yet pinned from the Lean statement. The extraction gives
-   len(nodes); the bound comparison needs the per-node TM2 charge.
-2. **The full decomposition search — DISCHARGED (accounting).** The
-   lexLeast search is the prefix walk: `lexLeast_eq_iter` runs the walk
-   `m*(L+1)+1` steps, one oracle call each; `drvBound m L T` charges the
-   whole driver (the `(m*(L+1)+2)*(2*T+31)` term is the walk length times
-   the per-call cost), so the search factor is polynomial in L and already
-   inside the iteration-33 TM2 bound. The IC-level call count (relation
-   collection, `Nd = 2*(f+s)/c` per round) is the iteration-34 call
-   structure: `tm2_call_structure.rs` measures `log2(Nd(m*)) ~ 2*sqrt(L*log
-   L) = o(L)` at the optimal growing m — also charged, also subexponential.
-3. **Lean conditional theorem.** A Lean statement linking len(nodes) x
-   (TM2 charge per node) x (search factor) to the 2^o(L) bound, with the
-   heuristics as explicit hypotheses — the T3 item 5 formalization.
-4. **The full engine pipeline** (relation collection + decomposition + linear
-   algebra) for the end-to-end T3 claim — beyond obligation 1.
+Source bindings (SHA-256): `L109_CountChallenge.lean`
+`6a8e6a018fd57387ad50c7b596907afbda64b9b877db4b79edf83730c19ea2e6`,
+`L109_Source.lean`
+`b02592574ca1fff90151013e1f43a81952919f34877daeadaf735bb0dfc5e350`,
+`L132_Final.lean`
+`b48518053639b3d81dc880726ff98ed0ff0afd11e81c35e5f36aa84fab38f098`,
+and `L61_Main.lean`
+`64083213cde9bc4b81d1a5b08b1540fca94ad8843f7a0a5f9e6d18632eccfd29`.
+
+1. `ECDLP.L132.countingRate_all` proves the source theorem
+   `∀ m, ECDLP109.countingRate m`. The definition of `countingRate` explicitly
+   quantifies over **every fixed `m`** and then supplies a machine and constants
+   for that `m`. [pcc:unverified]
+2. For `m >= 2`, the proof route is `cntTop _ 10 (ccCmd r 1400)` with source
+   cost `Tg(L) + 21L + T(L) + 8` (`L132_Final`), followed by the explicit
+   generic simulation time
+   `cc * (Q * ((2L+1)+k0+S(L)+1)^2 + (2L+1)+1)^3 + 1`
+   (`L109_Source`). It contains no `len(nodes)` term.
+3. The older `L61_Main.driver_subexp` theorem is conditional on a `ZSpec` and
+   a source-oracle cost function `T`. It also contains no theorem identifying
+   `T(L)` with `kappa * len(nodes)`. Iteration 33's table is therefore a
+   conditional sensitivity calculation under that extra hypothesis, not a
+   measurement of the actual TM2 machine.
+4. The older `L70_Capstone` route assumes `H_tau` and `H_link`; it does not
+   supply a nodewise constant either.
+
+**Uniformity boundary exposed by iteration 34.** The arithmetic model for the
+draw count can choose a growing `m = m(L)` and obtain an `o(L)` expression for
+that component under its stated coverage assumptions. The Lean theorem is
+nonuniform in `m`: the machine, `Q`, `k0`, `cc`, and `C_k` may all depend on
+the fixed `m`. Substituting `m(L)` into the fixed-`m` theorem does not yield one
+uniform TM2 machine or a uniform `2^{o(L)}` bound. Bounds on those dependencies,
+or a new uniform theorem taking `m` as input, are required before multiplying
+the call-count model by the per-call theorem.
+
+```mermaid
+flowchart LR
+  A["fixed m"] --> B["ccCmd / cntTop source cost"]
+  B --> C["cubic source-to-TM2 simulation"]
+  C --> D["fixed-m exact-count bound"]
+  E["growing m(L) call-count model"] --> F["missing uniform bounds in m"]
+  F -. "not yet composable" .-> D
+  G["reference topology count"] -. "no proved cost map" .-> B
+```
+
+**Remaining:** extract and execute the actual v2 source command and its
+`srcCost`/TM2 construction on bounded inputs, with the Lean correspondence
+preserved; prove a uniform-in-`m` cost theorem if the growing-arity route is
+used; and connect relation collection, exact counting/decomposition, linear
+algebra, descent, success probability, and verification in one charged bound.
+The topology counter discharges none of those obligations. [pcc:unverified]
 
 All numbers [pcc:unverified][SCRATCH-UNCERTIFIED]; native prototype checked
 against the reference (76 cells, 0 mismatches); toy/development tier; single

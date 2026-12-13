@@ -1,0 +1,340 @@
+{
+  "certificate": {
+    "certificate_uid": "urn:curve-transfer-path-certificate:1:sha256:bbf8a1fe4b30e6d1216c7b090f107767d2bf216d963df650e61986007b440c21",
+    "claim_boundary": "structural replay of caller-supplied typed path claims only; arithmetic and evidence references are not authenticated here; no coverage, solver, nonexistence, or computational-advantage inference",
+    "costs": [],
+    "direct_scalar_mod_annihilator": "1",
+    "end_state": {
+      "carrier_uid": "urn:carrier:image",
+      "current_field_uid": "urn:field:test",
+      "current_object_uid": "urn:object:jacobian:test",
+      "lineage": [
+        {
+          "dst_object_uid": "urn:object:jacobian:test",
+          "edge_uid": "urn:curve-transfer-edge:1:sha256:1b696488e5f7c83b1cb416fba0510405ea7539528995c1ccbfec2b802e410b3d",
+          "input_carrier_uid": "urn:carrier:source",
+          "output_carrier_uid": "urn:carrier:image",
+          "scalar_factor_decimal": "1",
+          "src_object_uid": "urn:object:elliptic:test"
+        }
+      ],
+      "origin": {
+        "annihilator_decimal": "29",
+        "curve_uid": "urn:curve:test",
+        "ec1": "EC1-test",
+        "exact_order": {
+          "evidence_refs": [],
+          "rationale": "replayed fixture evidence",
+          "scope": "exact fixture",
+          "status": "supported"
+        },
+        "generator_witness_sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      "scalar_mod_annihilator": "1",
+      "state_uid": "urn:curve-transfer-subgroup-state:1:sha256:43b0c828ed1d607e5de799677b7e89d9dde3b6a331ddec3e6a9a1e698a9bb7e3",
+      "witness": {
+        "evidence_refs": [],
+        "kind": "certified_symbolic_image",
+        "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+      }
+    },
+    "execution_path_uid": "urn:curve-transfer-execution-path:1:sha256:208961795061426762c8e5342e2ee9886071ec9e96f8569f3fb27de602731419",
+    "forward_edge_uids": [
+      "urn:curve-transfer-edge:1:sha256:1b696488e5f7c83b1cb416fba0510405ea7539528995c1ccbfec2b802e410b3d"
+    ],
+    "junction_checks": [
+      {
+        "edge_uid": "urn:curve-transfer-edge:1:sha256:1b696488e5f7c83b1cb416fba0510405ea7539528995c1ccbfec2b802e410b3d",
+        "execution_domain_accepts": true,
+        "field_matches": true,
+        "object_matches": true,
+        "subgroup_domain_accepts": true
+      }
+    ],
+    "obligations": {
+      "core.image_annihilation": "supported",
+      "core.image_exact_order": "supported",
+      "core.image_nonzero": "supported",
+      "core.origin_exact_order": "supported",
+      "core.recovery": "supported",
+      "existence": "supported",
+      "explicit_construction": "supported",
+      "map_correctness": "supported",
+      "subgroup_preservation": "supported"
+    },
+    "open_obligations": [],
+    "recovery_edge_uids": [
+      "urn:edge:recovery:test"
+    ],
+    "recovery_inverse_mod_annihilator": "15",
+    "recovery_multiplier_mod_annihilator": "2",
+    "recovery_status": "supported",
+    "request": {
+      "edges": [
+        {
+          "construction_uid": "urn:construction:test",
+          "costs": [],
+          "dst_field_uid": "urn:field:test",
+          "dst_object_uid": "urn:object:jacobian:test",
+          "edge_uid": "urn:curve-transfer-edge:1:sha256:1b696488e5f7c83b1cb416fba0510405ea7539528995c1ccbfec2b802e410b3d",
+          "execution_domain": {
+            "carrier_uid": "urn:carrier:source",
+            "kind": "exact_carrier"
+          },
+          "kind": "cover_pullback",
+          "map_artifact_uid": "urn:map:test",
+          "map_degree_decimal": "2",
+          "obligations": {
+            "existence": {
+              "evidence_refs": [],
+              "rationale": "replayed fixture evidence",
+              "scope": "exact fixture",
+              "status": "supported"
+            },
+            "explicit_construction": {
+              "evidence_refs": [],
+              "rationale": "replayed fixture evidence",
+              "scope": "exact fixture",
+              "status": "supported"
+            },
+            "map_correctness": {
+              "evidence_refs": [],
+              "rationale": "replayed fixture evidence",
+              "scope": "exact fixture",
+              "status": "supported"
+            },
+            "subgroup_preservation": {
+              "evidence_refs": [],
+              "rationale": "replayed fixture evidence",
+              "scope": "exact fixture",
+              "status": "supported"
+            }
+          },
+          "recovery": {
+            "identity": {
+              "evidence_refs": [],
+              "rationale": "replayed fixture evidence",
+              "scope": "exact fixture",
+              "status": "supported"
+            },
+            "multiplier_decimal": "2",
+            "recovery_edge_uid": "urn:edge:recovery:test",
+            "scope": {
+              "carrier_uid": "urn:carrier:source",
+              "kind": "exact_carrier"
+            }
+          },
+          "src_field_uid": "urn:field:test",
+          "src_object_uid": "urn:object:elliptic:test",
+          "subgroup_transport": {
+            "effect": {
+              "destination_carrier_uid": "urn:carrier:image",
+              "kind": "preserve_scalar"
+            },
+            "exact_order": {
+              "evidence_refs": [],
+              "rationale": "replayed fixture evidence",
+              "scope": "exact fixture",
+              "status": "supported"
+            },
+            "image_annihilation": {
+              "evidence_refs": [],
+              "rationale": "replayed fixture evidence",
+              "scope": "exact fixture",
+              "status": "supported"
+            },
+            "image_nonzero": {
+              "evidence_refs": [],
+              "rationale": "replayed fixture evidence",
+              "scope": "exact fixture",
+              "status": "supported"
+            },
+            "input": {
+              "carrier_uid": "urn:carrier:source",
+              "kind": "exact_carrier"
+            },
+            "witness_sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+          }
+        }
+      ],
+      "mode": "supported_only",
+      "required_obligations": [],
+      "schema_version": "curve-transfer-compose-request/v1",
+      "semantic_wrappers": [],
+      "start_state": {
+        "carrier_uid": "urn:carrier:source",
+        "current_field_uid": "urn:field:test",
+        "current_object_uid": "urn:object:elliptic:test",
+        "lineage": [],
+        "origin": {
+          "annihilator_decimal": "29",
+          "curve_uid": "urn:curve:test",
+          "ec1": "EC1-test",
+          "exact_order": {
+            "evidence_refs": [],
+            "rationale": "replayed fixture evidence",
+            "scope": "exact fixture",
+            "status": "supported"
+          },
+          "generator_witness_sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        "scalar_mod_annihilator": "1",
+        "state_uid": "urn:curve-transfer-subgroup-state:1:sha256:a120f853ba5499de590e58a57bd2d8013386d9a0acf28b3e06bd7ece862e4f0a",
+        "witness": {
+          "kind": "exact_coordinates",
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+        }
+      }
+    },
+    "request_uid": "urn:curve-transfer-compose-request:1:sha256:b3ddf15afd5e9f61abb9ab5bb5ccd8965db22c8fdba2e05041335633ce578cc4",
+    "schema_version": "curve-transfer-path-certificate/v1",
+    "semantic_route_uid": "urn:curve-transfer-semantic-route:1:sha256:b2e5f9320c277249d708ca3f3311cab50132db1c67c79453f810f8caf77c6092",
+    "start_state": {
+      "carrier_uid": "urn:carrier:source",
+      "current_field_uid": "urn:field:test",
+      "current_object_uid": "urn:object:elliptic:test",
+      "lineage": [],
+      "origin": {
+        "annihilator_decimal": "29",
+        "curve_uid": "urn:curve:test",
+        "ec1": "EC1-test",
+        "exact_order": {
+          "evidence_refs": [],
+          "rationale": "replayed fixture evidence",
+          "scope": "exact fixture",
+          "status": "supported"
+        },
+        "generator_witness_sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      "scalar_mod_annihilator": "1",
+      "state_uid": "urn:curve-transfer-subgroup-state:1:sha256:a120f853ba5499de590e58a57bd2d8013386d9a0acf28b3e06bd7ece862e4f0a",
+      "witness": {
+        "kind": "exact_coordinates",
+        "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+      }
+    }
+  },
+  "claim_boundary": "This record structurally replays one ordered path on one carried subgroup using caller-supplied typed claims and identifiers. This layer does not authenticate arithmetic, object or field definitions, or evidence references. A supported path, candidate, or refutation is not evidence of universal coverage, nonexistence of another cover or path, solver existence, or computational advantage.",
+  "composition_uid": "urn:curve-transfer-composition:1:sha256:b5119ec7e28fb665e6850c99d059ceb5d599686ab7b6c2eb91618748d8f26da3",
+  "refutation": null,
+  "request": {
+    "edges": [
+      {
+        "construction_uid": "urn:construction:test",
+        "costs": [],
+        "dst_field_uid": "urn:field:test",
+        "dst_object_uid": "urn:object:jacobian:test",
+        "edge_uid": "urn:curve-transfer-edge:1:sha256:1b696488e5f7c83b1cb416fba0510405ea7539528995c1ccbfec2b802e410b3d",
+        "execution_domain": {
+          "carrier_uid": "urn:carrier:source",
+          "kind": "exact_carrier"
+        },
+        "kind": "cover_pullback",
+        "map_artifact_uid": "urn:map:test",
+        "map_degree_decimal": "2",
+        "obligations": {
+          "existence": {
+            "evidence_refs": [],
+            "rationale": "replayed fixture evidence",
+            "scope": "exact fixture",
+            "status": "supported"
+          },
+          "explicit_construction": {
+            "evidence_refs": [],
+            "rationale": "replayed fixture evidence",
+            "scope": "exact fixture",
+            "status": "supported"
+          },
+          "map_correctness": {
+            "evidence_refs": [],
+            "rationale": "replayed fixture evidence",
+            "scope": "exact fixture",
+            "status": "supported"
+          },
+          "subgroup_preservation": {
+            "evidence_refs": [],
+            "rationale": "replayed fixture evidence",
+            "scope": "exact fixture",
+            "status": "supported"
+          }
+        },
+        "recovery": {
+          "identity": {
+            "evidence_refs": [],
+            "rationale": "replayed fixture evidence",
+            "scope": "exact fixture",
+            "status": "supported"
+          },
+          "multiplier_decimal": "2",
+          "recovery_edge_uid": "urn:edge:recovery:test",
+          "scope": {
+            "carrier_uid": "urn:carrier:source",
+            "kind": "exact_carrier"
+          }
+        },
+        "src_field_uid": "urn:field:test",
+        "src_object_uid": "urn:object:elliptic:test",
+        "subgroup_transport": {
+          "effect": {
+            "destination_carrier_uid": "urn:carrier:image",
+            "kind": "preserve_scalar"
+          },
+          "exact_order": {
+            "evidence_refs": [],
+            "rationale": "replayed fixture evidence",
+            "scope": "exact fixture",
+            "status": "supported"
+          },
+          "image_annihilation": {
+            "evidence_refs": [],
+            "rationale": "replayed fixture evidence",
+            "scope": "exact fixture",
+            "status": "supported"
+          },
+          "image_nonzero": {
+            "evidence_refs": [],
+            "rationale": "replayed fixture evidence",
+            "scope": "exact fixture",
+            "status": "supported"
+          },
+          "input": {
+            "carrier_uid": "urn:carrier:source",
+            "kind": "exact_carrier"
+          },
+          "witness_sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+        }
+      }
+    ],
+    "mode": "supported_only",
+    "required_obligations": [],
+    "schema_version": "curve-transfer-compose-request/v1",
+    "semantic_wrappers": [],
+    "start_state": {
+      "carrier_uid": "urn:carrier:source",
+      "current_field_uid": "urn:field:test",
+      "current_object_uid": "urn:object:elliptic:test",
+      "lineage": [],
+      "origin": {
+        "annihilator_decimal": "29",
+        "curve_uid": "urn:curve:test",
+        "ec1": "EC1-test",
+        "exact_order": {
+          "evidence_refs": [],
+          "rationale": "replayed fixture evidence",
+          "scope": "exact fixture",
+          "status": "supported"
+        },
+        "generator_witness_sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      "scalar_mod_annihilator": "1",
+      "state_uid": "urn:curve-transfer-subgroup-state:1:sha256:a120f853ba5499de590e58a57bd2d8013386d9a0acf28b3e06bd7ece862e4f0a",
+      "witness": {
+        "kind": "exact_coordinates",
+        "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+      }
+    }
+  },
+  "request_uid": "urn:curve-transfer-compose-request:1:sha256:b3ddf15afd5e9f61abb9ab5bb5ccd8965db22c8fdba2e05041335633ce578cc4",
+  "schema_version": "curve-transfer-composition/v1",
+  "status": "supported"
+}

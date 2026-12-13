@@ -1,3 +1,4 @@
+# CONDITIONAL call-count model; fixed-m Lean constants are not uniform in m
 m  log2_inv_cm  bound(m)  bound_ok
     2         17.25         21.00  true
     3         26.39         30.34  true
@@ -33,7 +34,7 @@ L  m*  log2_X  log2_inv_cm(m*)  log2_Nd  log2Nd/L  env_k1  env_k2  env_k6  env_k
  16384   38     431.2         376.1       808.3    0.0493   -15575.7   -7383.7   -1922.4    -557.1
  65536   73     897.8         788.0      1686.8    0.0257   -63849.2  -31081.2   -9235.9   -3774.5
 262144  141    1859.2        1652.8      3512.9    0.0134  -258631.1 -127559.1  -40177.7  -18332.4
-log2(Nd)/L decreasing in L (2^{o(L)} shape): YES
+log2(Nd)/L decreasing on displayed finite L values: YES
 
 # fixed m=5 (paper Theorems 1/4/6: p^{2/m+o(1)}; loop anchor Nd = 2X/c_m):
 L  log2_Nd(m=5)  L/m  ratio_to_rho_log2 = log2Nd - L/2

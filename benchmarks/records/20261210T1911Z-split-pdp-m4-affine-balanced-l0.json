@@ -1,0 +1,105 @@
+{
+  "branch": "research/split-projective-20261210",
+  "closed_utc": "2026-12-10T19:42:20+00:00",
+  "commands": [
+    {
+      "argv": [
+        "./target/release/ecbench",
+        "run",
+        "--spec",
+        "research/pdp_split_fp_dreg_20261209/specs/m4-affine-balanced.json",
+        "--out",
+        "research/pdp_split_fp_dreg_20261209/sessions/m4-affine-balanced-l0",
+        "--cpus",
+        "none",
+        "--allow-busy",
+        "--quiet"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-12-10T19:41:33+00:00",
+      "wall_s": 2.645
+    }
+  ],
+  "commit": "96c845a09a8aeb103cb33781b3776fa9a1d55b96",
+  "commit_dirty": true,
+  "created_utc": "2026-12-10T19:11:21+00:00",
+  "curve_uid": null,
+  "entries": [
+    "research/pdp_split_fp_dreg_20261209"
+  ],
+  "host": {
+    "cpu": "AMD Ryzen Threadripper PRO 9975WX 32-Cores",
+    "cpus_online": 64,
+    "hostname": "wrx90",
+    "isolation": "unstated",
+    "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43"
+  },
+  "id": "20261210T1911Z-split-pdp-m4-affine-balanced-l0",
+  "metrics": [
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": null,
+      "name": "affine_balanced_exhausted",
+      "note": "750 calls, all refuted; auxiliary layout bug at m instead of n_t",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 1.0
+    }
+  ],
+  "problem": "prime-field-split-pdp",
+  "raw": [
+    {
+      "bytes": 2212,
+      "path": "research/pdp_split_fp_dreg_20261209/sessions/m4-affine-balanced-l0/session.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/47/475e0f680cb3b91467d0ca66105ad20b85bebb828f17813c5e7f9e7371e69d8b",
+      "sha256": "475e0f680cb3b91467d0ca66105ad20b85bebb828f17813c5e7f9e7371e69d8b",
+      "uploaded": false
+    },
+    {
+      "bytes": 54602,
+      "path": "research/pdp_split_fp_dreg_20261209/sessions/m4-affine-balanced-l0/records.jsonl",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/87/872fc6477d534ea44e5f6ff7fd3ed08ff2f7d9af461a689b5f916c2dfa2da6c0",
+      "sha256": "872fc6477d534ea44e5f6ff7fd3ed08ff2f7d9af461a689b5f916c2dfa2da6c0",
+      "uploaded": false
+    },
+    {
+      "bytes": 3511,
+      "path": "research/pdp_split_fp_dreg_20261209/sessions/m4-affine-balanced-l0/band.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/46/46ebbe53d28466dec13c2f926582937d4dc083be983d2d924b53f4addc46d054",
+      "sha256": "46ebbe53d28466dec13c2f926582937d4dc083be983d2d924b53f4addc46d054",
+      "uploaded": false
+    },
+    {
+      "bytes": 3068,
+      "path": "research/pdp_split_fp_dreg_20261209/sessions/m4-affine-balanced-l0/spec.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/f2/f2244e99aebc573f32f317d87217b88342c33ca60cfefc445b3d82b72a1d51d8",
+      "sha256": "f2244e99aebc573f32f317d87217b88342c33ca60cfefc445b3d82b72a1d51d8",
+      "uploaded": false
+    },
+    {
+      "bytes": 27577,
+      "path": "research/pdp_split_fp_dreg_20261209/sessions/m4-affine-balanced-l0/host.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/fd/fd9a91d86f1d34c7722252e808cacca87392e4a98a365c067d4600d0050a54d4",
+      "sha256": "fd9a91d86f1d34c7722252e808cacca87392e4a98a365c067d4600d0050a54d4",
+      "uploaded": false
+    }
+  ],
+  "repo": "crypto",
+  "reports": {
+    "pdf": null,
+    "png": [],
+    "svg": [
+      "research/pdp_split_fp_dreg_20261209/solving_degree.svg"
+    ]
+  },
+  "schema": "bench.record/v1",
+  "session": null,
+  "slug": "split-pdp-m4-affine-balanced-l0",
+  "status": "censored",
+  "summary": "Affine-balanced exhausted: 750 calls, all refuted, no recovered scalar. Root cause was auxiliaries placed at m rather than n_t; fixed and a Kummer planted-decomposition test added. Failed evidence preserved; no performance claim.",
+  "validation": null
+}

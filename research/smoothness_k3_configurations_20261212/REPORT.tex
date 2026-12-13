@@ -1,0 +1,136 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=.86in,footskip=25pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,xcolor}
+\definecolor{sea}{HTML}{006B68}
+\definecolor{ink}{HTML}{16334B}
+\definecolor{sand}{HTML}{E8F3F1}
+\usepackage[colorlinks,urlcolor=sea]{hyperref}
+\hypersetup{pdftitle={K3 fixture 4 and mixed-row configurations}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\newcommand{\source}[2]{\href{https://github.com/isogeny-labs/crypto/blob/cdbd8b9e25a52210d48f67c3e003a183711f2523/research/#1}{#2}}
+\newcommand{\file}[2]{\source{smoothness_k3_configurations_20261212/#1}{#2}}
+\newcommand{\rust}[2]{\source{smoothness_fp_20261205/native/surface-sections/src/k3/panel/profile/cover/fibres/uncapped/#1}{#2}}
+\newcommand{\head}[1]{\par\medskip{\large\sffamily\bfseries\color{sea}#1}\par}
+\newcommand{\titleline}[2]{{\small\sffamily\bfseries\color{sea}K3 FIXTURE 4 \quad / \quad #1 \hfill 12 DEC 2026}\par{\LARGE\sffamily\bfseries\color{ink}#2}\par\smallskip\hrule\medskip}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Z}{\mathbb Z}
+\definecolor{amber}{HTML}{B14F12}
+\newcommand{\cell}[1]{\colorbox{sand}{\makebox[38pt]{\strut\textcolor{sea}{\textbf{#1}}}}}
+\usepackage{tikz}
+
+\newcommand{\old}[2]{\source{smoothness_k3_four_20261212/#1}{#2}}
+\newcommand{\tagged}{\textcolor{sea}{\scriptsize\texttt{[pcc:unverified]}}}
+\newcommand{\prior}[2]{\source{smoothness_k3_overlap_20261212/#1}{#2}}
+\newcommand{\front}[2]{\source{smoothness_k3_frontier_20261212/#1}{#2}}
+\begin{document}
+\titleline{01 \quad / \quad CONFIGURATIONS}{Two small sets constrain the mixed classes}
+With \textbf{four} mixed classes a dictionary must meet both sets below.
+With \textbf{five} it must meet at least one. The two conditions apply to
+the full finite problem on fixture 4. \tagged
+
+\head{The two sets of twelve paid classes}
+\begin{center}
+\begin{tabular}{lrrrrrr}
+\toprule
+First & 19104 & 23163 & 23207 & 23307 & 23333 & 23379\\
+ &26088 &26752 &28444 &28486 &29609 &29653\\
+\midrule
+Second &16191 &16195 &16263 &17869 &17925 &18811\\
+ &19765 &22080 &22152 &22243 &22299 &26515\\
+\bottomrule
+\end{tabular}
+\end{center}
+Split the \source{smoothness_k3_counts_20261212/families.rs}{twelve mixed rows}
+in index order. Each half involves 398 classes, including all joint
+endpoints. The two pools are disjoint. No class covers a half alone.
+The 196 successful pairs on each half form a graph on 62 active classes.
+A vertex cover meets every edge. The sets above are minimum vertex
+covers of the respective graphs. \tagged
+
+\head{Sizes of all minimal vertex covers in either half}
+\begin{center}
+\begin{tikzpicture}[x=1.16cm,y=.086cm,font=\sffamily\small]
+\foreach \y in {0,10,20,30,40}{
+\draw[ink!16](.55,\y)--(9.45,\y);
+\node[left,text=ink] at (.53,\y){\y};}
+\foreach \x/\y/\c in {1/12/sea,2/16/amber,3/19/ink,4/21/ink,5/25/ink,6/28/ink,7/28/ink,8/29/ink,9/40/ink}{
+\fill[\c](\x-.3,0) rectangle (\x+.3,\y);
+\node[above,text=\c] at (\x,\y){\y};}
+\end{tikzpicture}
+
+{\small \textcolor{sea}{Minimum}\quad
+\textcolor{amber}{Second test}\quad
+\file{records/verify.txt}{Enumeration}\quad
+\file{records/membership.tsv}{Membership} \tagged}
+\end{center}
+Equal singleton masks have identical neighbours and no edge between
+them. A minimal cover takes all or none of each mask. Enumerate the
+maximal independent sets on 17 masks and take complements. \tagged
+
+For one half, let $m$ count its selected classes, $c$ those in a vertex
+cover and $a$ those active. The \file{configurations.rs}{constructor} checks
+every pair and all 10,428,396 triples per half. At $m=2$ the pair must
+hit the cover. At $m=3$ at least one class is active. Thus \tagged
+\[
+m\ge 2,\qquad m+c\ge 3,\qquad m+a\ge 4.
+\]
+
+\newpage
+\titleline{02 \quad / \quad SEPARATION}{What the new tests rule out}
+\head{A 52-row subsystem}
+Take all rows without a zero-coordinate singleton. Two require one
+of 176 forced pairs. Twelve are mixed. The other 24 and 14 have
+singleton ninth coordinates of absolute value one and two respectively.
+For each zero count from 18 through 21, construct the following
+fractional assignments of total mass 28. \tagged
+
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+Inequality & Violation & Four mixed & Five mixed\\
+\midrule
+$m+c\ge3$ with the 12-set & $13/5<3$ & 130 & 176\\
+$m+c\ge3$ with the 16-set & $5/2<3$ & 130 & 176\\
+$m+a\ge4$ & $11/3<4$ & --- & 128\\
+\bottomrule
+\end{tabular}
+\end{center}
+The counts are forced pairs per zero count. At four mixed classes,
+46 pairs are impossible by the \source{smoothness_k3_joint_20261212/subsets.rs}{quartet test}.
+At five, both vertex tests apply to all 176 choices. The activity
+example uses the 128 disjoint from both pools. Each assignment has a
+matching integer control covering the same subsystem. These rows
+alone leave all four zero counts possible. \tagged
+
+\head{Why every earlier projection passes on these rows}
+Each projected list contains every singleton and at least one endpoint
+of each joint support. In three lists a block with $h$ hits contributes
+its weight times $\lceil h/2\rceil$. The forced pair counts as one
+block for list hits. On rows with an integral hit replace all integral
+hits by one common unit token. On other rows keep fractional singletons
+only. Merging the unit hits and dropping endpoints cannot increase the
+rounded cost. \tagged
+
+For each triple, add the weight of the union to that of the three-way
+intersection. The \file{audit.rs}{independent reader} checks all 24,804
+triples with repetition for each assignment. Every single costs at least
+one and every triple at least two. All \file{records/audit.txt}{73,419,840 tests}
+passed. The \file{replay.sh}{incremental replay} took 3.5 seconds including
+compilation, comparison and two corruption tests. \tagged
+
+\head{Limits}
+The \source{smoothness_k3_top_20261212/check.rs}{full model} keeps
+272 signed factors and 5,504 genuine triples through height 14, with
+no genuine pair additions. Pay once up to sign at height 16. Keep
+original minimum heights, words of up to two letters with repetition,
+all signs and ties on 2,137 orbits of 4,274 targets. Fixed points,
+infinity, singular fibres and nonimages remain separate. \tagged
+
+Fixture 4 stays \source{smoothness_k3_folded_20261212/README.md}{28--34}.
+The resolved sum stays 41--47 with separate dictionaries. Fixtures
+1, 2, 3 and 6 remain open. No general speed or smoothness claim. \tagged
+\end{document}

@@ -1,0 +1,49 @@
+{
+  "schema": "split-graph-shared-extraction-protocol/v1",
+  "seed": 315,
+  "input_schema": "secant-graph-systems/v1",
+  "input_generator": "research/prime_factor_base_degree_20261031/parallel_20261031/ladder",
+  "primes": [83, 101, 127],
+  "degrees": [3, 4, 5],
+  "controls": ["candidate", "low-x", "hash-x"],
+  "expected_system_files": 9,
+  "expected_systems": 14040,
+  "expected_systems_per_target_arm": 5,
+  "expected_finite_targets": {
+    "83": 78,
+    "101": 96,
+    "127": 138
+  },
+  "extractor": "one_public_signed_base_scan_line_through_point_and_negative_target_then_point_index_lookup",
+  "dense_baseline": "same_public_signed_base_scan_and_same_point_index_lookup",
+  "forbidden_discovery_inputs": [
+    "producer_pair_references",
+    "secret_scalars",
+    "precomputed_target_pair_tables",
+    "coordinate_cubes",
+    "saved_f4_bases"
+  ],
+  "required_checks": [
+    "producer_expected_root_set_equality",
+    "all_reported_polynomials_vanish",
+    "independent_group_sum_replay",
+    "tangent_and_double_replay",
+    "empty_target_replay",
+    "identity_inverse_pair_replay",
+    "drop_extra_and_wrong_branch_mutation_rejection",
+    "two_byte_identical_result_replays"
+  ],
+  "advance_gate": "exact_and_at_least_one_secant_discovery_primitive_is_at_most_0.90_of_same_base_dense_without_any_other_discovery_primitive_increasing_on_each_d5_field",
+  "reject_special_extraction_gate": "exact_but_no_secant_discovery_primitive_is_strictly_lower_than_same_base_dense_on_all_three_d5_fields_while_prior_same_cell_secant_f4_pair_and_row_proxies_exceed_dense",
+  "resource": {
+    "backend": "local",
+    "logical_cpus": 1,
+    "address_space_bytes": 2147483648,
+    "ladder_outer_seconds": 180,
+    "extractor_outer_seconds_per_replay": 300,
+    "wall_time_claim": false,
+    "s3": false
+  },
+  "stop_rule": "retain_every_input_and_mismatch; never_relax_exactness_or_resource_caps"
+}
+

@@ -1,0 +1,66 @@
+{
+  "schema": "primefield-ic-kernel-incidence-source-refreeze/v1",
+  "protocol_id": "PRIMEFIELD-IC-KERNEL-INCIDENCE-019",
+  "created_utc": "2026-12-10T20:24:24Z",
+  "freeze_stage": "lean-instance-gate-v1",
+  "implementation_commit": "813d8b6cf65a9259d8cb8b8e596f2df8f663e219",
+  "implementation_tree": "bbf18f2b031b475b9ed4c73cf05226bba5420034",
+  "implementation_parent_commit": "afe6c445653ed47d1f6d9225c97bdbbaf0dadbc7",
+  "supersedes": {
+    "path": "SOURCE_REFREEZE_2.json",
+    "sha256": "ab0e23f9094c22fa0b12c91b837331e15460eab7a4321ebcbd2f05f1eac0b711"
+  },
+  "files_sha256": {
+    "PROTOCOL.md": "09f322cd762110357e03970d92c07302438645c3ca645a628d4249de199d13fc",
+    "SEEDS.json": "60d2fe91c807e6b567c8f8ea802c2e7a3f939737d71b8ce7964113665faf66f7",
+    "FROZEN_INPUTS.json": "48e7626c6131e779aaf91078102980fa384234267c3dc43bbf3aa809f3fbeaac",
+    "native/producer/Cargo.toml": "8c3d9b68e67b3b5afcdacf8c3e358628c2cfd938a40e5ca59c9d18768448201d",
+    "native/producer/Cargo.lock": "baccb9c3f5b05ae1f8c24fb4d1a1007dde4156ee4aa91337b4289c4c2462f446",
+    "native/producer/src/main.rs": "294b2b812c18bdc1c6038389ae7c1628e236b80ed587f5b8d6967acab4616e4c",
+    "native/verifier/Cargo.toml": "cb6d7cb52559a14872b1abc1242cc0196e554afe379834878549b1312c66cb7e",
+    "native/verifier/Cargo.lock": "e22d7d2ff5adbf571400a3a276ed5891fb944fa802684df9a26fc733248ce505",
+    "native/verifier/src/main.rs": "51b3d4ca3ede43e498057e356342c118663fa8fdae769f69dc02bbb47181ec12",
+    "native/verifier/src/msolve.rs": "1a077f6fa510d82f7812f0ba6b942c57f5bc23bab81e6a174a9f7e6a6ea40b6f",
+    "native/schema/system-manifest.schema.json": "53e7fbd8e63bdb56b77493678d58065759d72d4c6b33c3fa72e1f1b3697e1192",
+    "native/schema/census.schema.json": "2129bdae6bfb00011aceaeba7ef6e47c10a267c8540cddff05ad229d6e59da06",
+    "native/schema/extraction.schema.json": "ec7d5b360405c8c1471336460f4e5039b5c5a76f358a4f88b55ad406e953e4e3",
+    "GraphKernel.lean": "d5dbb2d24f9bba163316df5890b41c4f611ac4339673d3edbf93bd637ec3fe0c",
+    "KernelIncidence.lean": "141ba0fc8f5c75463a90d09ae1802c4cd3a287e15c259854dd78a42f3cd9abe2",
+    "AxiomReport.lean": "392b50326fc81a770a69e098779e6eb11e9217f841ea5f4dd9acbf697d754754",
+    "LEAN_INSTANCE_GATE.md": "e0321cf59e8220e459de260d029b1d7e7ff31c9902c8086e0bfad56aeb8f7803",
+    "lakefile.toml": "dea6a672f66308961396c79e1670a72e53f62dcc80d12b8994a0bf1ce6ad7f28",
+    "lake-manifest.json": "18361f803c4a5ea009a4e3e302d191afea44c9e15159711c9fe8253498de663c",
+    "lean-toolchain": "d5edba4e4b8faad9c1baeadb265716d20d03be4d1a2647dc5e35b0c0325bea7b",
+    "lean-proof-gate-20261210/MANIFEST.json": "ccc2588c788c67cb26b994f00482b89593434085e8cec84de147cafab0fa1b24"
+  },
+  "parser_provenance": {
+    "repository_parser_commit": "9bdde1127a1f8cfd669566ae545e45f6fe7b3066",
+    "repository_parser_blob": "e041f7670ad694a0954fbc9234eb08751345511a",
+    "repository_parser_path": "research/prime_shared_coefficient_sat_20261031/native/src/msolve.rs",
+    "msolve_commit": "cc044551f8e202d00691990fd3fd0b1226a88ea2"
+  },
+  "lean_provenance": {
+    "toolchain": "leanprover/lean4:v4.34.1",
+    "lean_commit": "5045d0056413266e57c625dcd7c365b10e377c52",
+    "mathlib_commit": "d13f23b723b8a846827a245b89c10fc7d3f11612",
+    "proof_gate_result": "PASS",
+    "theorems_audited": 37,
+    "axiom_failures": 0,
+    "trusted_native": 0,
+    "lesson_outcome": "O-cac940aefc3e"
+  },
+  "observation_boundary": {
+    "toy_producer_invocations": 2,
+    "toy_census_invocations": 2,
+    "toy_msolve_invocations": 2,
+    "parser_mutation_invocations": 4,
+    "candidate_invocations": 0,
+    "random_invocations": 0
+  },
+  "qualified_execution_authorized": false,
+  "remaining_before_qualified_execution": [
+    "final executable and image custody",
+    "checkpoint gate and bench records"
+  ],
+  "claim_boundary": "Lean proves only the stated generic linear-algebra obligations; empirical-pencil coefficients, solver completeness, measurements and ECDLP complexity remain outside the formalization."
+}
