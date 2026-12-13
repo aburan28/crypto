@@ -1,0 +1,58 @@
+H117 local producer-evidence receipt
+====================================
+
+Protocol: H117-QUADRATIC-TRACE-FIBER-RELATIVE-HOLONOMY-OOS-001
+Branch: research/h117-relative-holonomy-oos-20261211
+Registration commit: 81e231b8c5
+Protocol/seed commit: 72f43922c0
+Source-gate commit: fe442866f2
+Source-erratum commit: 8c1e2d763d
+Execution environment: local Linux x86_64 producer workspace
+Rust: rustc 1.100.0
+Lean: v4.34.1, pinned by lean/lean-toolchain
+
+The source erratum was committed and pushed before the corrected runs. It
+added the scaled selected tuple and a separate statistics-cost bucket to the
+result contract. It did not change the frozen selector, decoder, inputs,
+labels, shuffles, placebo rotations, or acceptance rule. The first post-gate
+run is retained as unqualified-result.json and unqualified-ledger.tsv.xz.
+
+Representative corrected commands (run twice where stated):
+
+  /workspace/.local/rust-1.100.0/bin/rustc -D warnings -O \
+    h117_quadratic_trace_holonomy.rs -o /tmp/h117-producer
+  /workspace/.local/rust-1.100.0/bin/rustc -D warnings -O \
+    h117_quadratic_trace_holonomy_verify.rs -o /tmp/h117-verifier
+  /tmp/h117-producer RESULT.json LEDGER.tsv SEEDS.tsv
+  cmp RESULT-1.json RESULT-2.json
+  cmp LEDGER-1.tsv LEDGER-2.tsv
+  cmp SEEDS-1.tsv SEEDS-2.tsv
+  /tmp/h117-verifier RESULT-1.json LEDGER-1.tsv SEEDS-1.tsv
+
+Two verifier processes separately rebuilt all 1,394 targets. Each reported:
+
+  verification=PASS targets=1394 repeated_add_steps=843902
+
+Three one-field mutations were then supplied to the verifier. They changed,
+respectively, the selected tuple to the next sorted fiber point, one candidate
+bit, and one complete-fiber digest. The verifier rejected them as:
+
+  selected tuple mismatch
+  candidate bit mismatch
+  complete-fiber digest mismatch
+
+Formal check:
+
+  lake build H117RelativeHolonomy
+
+The build completed 3,165 jobs. The exact declaration audit covered six H117
+theorems with zero failing declarations and zero uses of sorryAx or
+native_decide. See lean-audit.txt.
+
+Integrity checks:
+
+  sha256sum -c SHA256SUMS
+  xz -t ledger.tsv.xz unqualified-ledger.tsv.xz seed-streams.tsv.xz
+
+The result is local producer evidence. It is not an independent hosted replay,
+signed PCC evidence, or an ECDLP algorithm result.
