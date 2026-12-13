@@ -61,9 +61,11 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   `src/cryptanalysis/mod.rs` source-custody drift, add the restored S56 map and
   supported named binding while preserving every predecessor record, correct
   the live catalog test's pre-S56 partition and membership expectations, update
-  release and assessment pins, and
-  unblock the installed atomic provider-v2 replay without weakening historical
-  verification (Codex, started 2026-12-13, branch
+  release and assessment pins, split the installed replay at its existing
+  semantic boundary to satisfy the GitHub 21,000-character parser limit while
+  preserving its 323-line executable/assertion inventory, and unblock the
+  installed atomic provider-v2 replay without weakening historical verification
+  (Codex, started 2026-12-13, branch
   `codex/odd-custody-refresh-20261213`, draft PR #8071). Current exact odd
   producer `13a26504db9a45f1e8763ceddbdbd619d70e0d01` has a locally verified
   33,767-map corpus and 14/14 focused release tests; final evidence rotation,
