@@ -28,7 +28,20 @@ records/seed-manifest.json). Instrument native/pplus1-census (Rust, no dependenc
 primes 69119, 1866239 (smooth p+1) and 65557, 1048681 (p+1 = 2q controls); master seeds
 0x0000000020261206 and 0x0000000020261207 (A/A).
 
-## State
+## State (updated 2026-12-13)
+PR #6978 and workspace #424 were merged by the owner on 2026-12-06 with only the ACTIVE lines.
+Branch restarted from origin/main (lesson L-dbdd5a9d8530); ACTIVE line re-added alone and pushed;
+PROTOCOL.md + seed manifest frozen (81cb47e72d); 8 records run and committed with SHA256SUMS;
+run hash now rh1-f97d10594605d64f (effort medium). Per lesson L-c8247bd5ac36 the PR is opened
+only after ALL work is pushed (repo automation auto-merges draft PRs within a minute).
+Findings so far: all Dickson/union/interval arms |z| < 3 vs random at every m (P1 holds, first look);
+AP arms z = -190/-655 (P2 holds); nodal coset arms give exactly (m+1)d-1 distinct sums
+(P3 as WORDED said <= d: wording erratum, signed base spans m+1 cosets; intent holds; residue ok).
+Remaining: figures/analyze.py -> SUMMARY, make_figures.py, NOTE.md, README.md, REPORT.typ/pdf,
+PROTOCOL_ERRATA.md, session log docs/session-logs/2026-12-13.md, push, open PR, ready+auto-merge,
+workspace results record + ws check + PR.
+
+## State (as of 2026-12-06)
 Draft PR #6978 open (ACTIVE line committed alone first). Instrument built and unit-tested;
 smoke run at p = 9791 (development check, not data). Next: freeze PROTOCOL.md, run the census
 (foreground, direct binary, ~minutes), write NOTE.md, figures, REPORT.pdf, session log,
@@ -49,3 +62,6 @@ push impossible here (no AWS identity or upload token in the container).
 2. Run census for the four primes at both seeds; sha256 the records.
 3. NOTE.md, figures (make_figures.py), REPORT.typ/pdf (make_report.py), README.md.
 4. Session log, ACTIVE.md tick, PR ready + auto-merge, workspace record + bin/ws check.
+
+## State (updated 2026-12-13T01:40Z)
+All work landed: crypto PR #8030 (ready, auto-merge on, head a2d13f0e07), workspace PR #742 (ready, auto-merge not allowed, head 6cf74a2be9). Session subscribed to both; remaining: watch CI, merge #742 by hand when green if permitted, reply to reviews.
