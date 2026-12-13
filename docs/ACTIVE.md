@@ -76,6 +76,12 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   `research/h123-source-qualification-20261213`, completed 2026-12-13, PR
   #8077). The one-shot scientific custody run remains post-merge.
   [pcc:unverified]
+- [ ] Execute exactly one frozen H123 Hasse-jet panel from merged source
+  `5df9f72e0e68a9ba2154d585c4ef7fa09b1e7d15`, retain and independently
+  verify every artifact, report the candidate and all frozen controls without
+  replacement fitting, and import the decision into the research ledger
+  (Codex, started 2026-12-13, branch
+  `research/h123-result-custody-20261213`). [pcc:unverified]
 - [ ] Preregister and test H122 cubic trace-torsor Frobenius-simplex
   orientation on a fresh odd-prime-field panel. Select a point in each
   degree-three trace fiber using only target coordinates, form its three-point
