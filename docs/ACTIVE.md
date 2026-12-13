@@ -62,7 +62,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   non-collapse gate before any scalar-label statistic; include frozen controls,
   complete phase costs, independent verification, and a Lean proof of the
   arithmetic non-collapse criterion (Codex, started 2026-12-13, branch
-  `research/h125-integral-prym-frobenius-20261213`). [pcc:unverified]
+  `research/h125-integral-prym-frobenius-20261213`, PR #8092).
+  [pcc:unverified]
 - [x] Preregister and structurally validate target-tethered cyclic cubic
   Miller covers `C_Q: z^3=f_{3,Q}` on prime-order toy curves, including
   explicit normalization/ramification, abelian-surface Prym trace extraction,
