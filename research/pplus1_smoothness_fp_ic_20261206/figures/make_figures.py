@@ -29,7 +29,7 @@ for ax, m in zip(axes, (2, 3, 4)):
 axes[0].set_ylabel('z of distinct m-sum count vs 20 matched random arms')
 axes[0].legend(fontsize=7, loc='upper left')
 fig.suptitle('Ordinary prime-order curves, p ∈ {65557, 69119, 1048681, 1866239}, two master seeds: p+1-structured bases are random-like (|z| ≤ 3 band)', fontsize=9)
-fig.tight_layout(); fig.savefig(os.path.join(ROOT, 'figures', 'zscores.svg')); fig.savefig(os.path.join(ROOT, 'figures', 'zscores.png'), dpi=110); plt.close(fig)
+fig.tight_layout(); fig.savefig(os.path.join(ROOT, 'figures', 'zscores.svg')); fig.savefig(os.path.join(ROOT, 'figures', 'zscores.png'), dpi=72)  # keep under the 64 KiB artifacts-store threshold; plt.close(fig)
 # Figure 2: nodal positive control
 fig, ax = plt.subplots(figsize=(6.4, 3.8))
 seen = set()
