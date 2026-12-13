@@ -30,6 +30,7 @@ jobs:
             /research/h116_truncated_fiber_traces_20261118/h122_cubic_frobenius_simplex_verify.rs
             /research/h116_truncated_fiber_traces_20261118/h122_cubic_frobenius_simplex_mutate.rs
             /research/h116_truncated_fiber_traces_20261118/lean/H122CubicFrobeniusSimplex.lean
+            /src/hash/sha256.rs
       - name: Verify frozen source gate
         run: |
           set -euo pipefail
@@ -53,6 +54,11 @@ jobs:
               printf '%s  %s/%s\n' "$expected" "$STUDY" "$relative" | sha256sum -c -
               [[ "$(git hash-object "$STUDY/$relative")" == "$(jq -r --arg p "$relative" '.files[] | select(.path==$p) | .git_blob' "$gate")" ]]
             done
+          printf '%s  %s\n' \
+            2bafe271f1b2f6e6eb1a100f672f81e2b16bbe30b6db29ac579c0740dfe9eddf \
+            src/hash/sha256.rs | sha256sum -c -
+          [[ "$(git hash-object src/hash/sha256.rs)" == \
+            9566e3de448e21ff98811cfc4c6992ff3448962e ]]
 
   build:
     needs: contract
@@ -72,6 +78,7 @@ jobs:
             /research/h116_truncated_fiber_traces_20261118/h122_cubic_frobenius_simplex.rs
             /research/h116_truncated_fiber_traces_20261118/h122_cubic_frobenius_simplex_verify.rs
             /research/h116_truncated_fiber_traces_20261118/h122_cubic_frobenius_simplex_mutate.rs
+            /src/hash/sha256.rs
       - name: Install pinned Rust
         run: rustup toolchain install 1.100.0 --profile minimal
       - name: Build and self-test frozen programs
@@ -80,6 +87,9 @@ jobs:
           [[ -z "${AWS_ACCESS_KEY_ID:-}" && -z "${AWS_WEB_IDENTITY_TOKEN_FILE:-}" ]]
           build="$RUNNER_TEMP/h122-build"
           mkdir -p "$build"
+          printf '%s  %s\n' \
+            2bafe271f1b2f6e6eb1a100f672f81e2b16bbe30b6db29ac579c0740dfe9eddf \
+            src/hash/sha256.rs | sha256sum -c -
           rustc +1.100.0 --edition=2021 -O -D warnings "$STUDY/h122_cubic_frobenius_simplex.rs" -o "$build/producer"
           rustc +1.100.0 --edition=2021 -O -D warnings "$STUDY/h122_cubic_frobenius_simplex_verify.rs" -o "$build/verifier"
           rustc +1.100.0 --edition=2021 -O -D warnings "$STUDY/h122_cubic_frobenius_simplex_mutate.rs" -o "$build/mutator"
