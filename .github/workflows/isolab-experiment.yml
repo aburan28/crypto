@@ -95,6 +95,8 @@ jobs:
             /src/cryptanalysis/ecbench/spec.rs
             /src/cryptanalysis/ecbench/workload.rs
       - name: Verify request, build identity and MCP contracts
+        env:
+          H123_HASSE_JETS: ${{ inputs.h123_hasse_jets }}
         run: |
           set -euo pipefail
           rustup toolchain install 1.99.1 --profile minimal
@@ -104,8 +106,10 @@ jobs:
           taskq/deploy/eks-karpenter/remote/test-contract.sh
           taskq/deploy/eks-karpenter/remote/test-build-verification.sh
           taskq/deploy/eks-karpenter/remote/test-publish-image.sh
-          taskq/deploy/eks-karpenter/test-ghs-v2-source-closure.sh
-          taskq/deploy/eks-karpenter/test-ghs-v2-spec.sh
+          if [[ "$H123_HASSE_JETS" != true ]]; then
+            taskq/deploy/eks-karpenter/test-ghs-v2-source-closure.sh
+            taskq/deploy/eks-karpenter/test-ghs-v2-spec.sh
+          fi
           bash taskq/deploy/eks-karpenter/test-checkpoint-source.sh
           taskq/deploy/eks-karpenter/remote/test-launch-remote.sh
           taskq/deploy/eks-karpenter/remote/test-launch-remote-command.sh
