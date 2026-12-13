@@ -13,9 +13,9 @@ For the target-tethered cyclic cubic Miller covers retained by H124, do the
 the target, survive coordinate isomorphism, and support a frozen base-five
 digit rule on fresh prime-order toy curves?
 
-This is a bounded observable experiment. It is not a generic ECDLP algorithm,
-a complexity improvement, or a solver claim unless the exact identity,
-uniform point-count and complete recursive-cost gates below are later proved.
+This is a bounded observable experiment. It does not nominate a generic ECDLP
+algorithm, complexity result, or solver; the exact identity, uniform
+point-count and complete recursive-cost gates below remain prerequisites.
 
 ## Requirements and evidence states
 
@@ -190,15 +190,16 @@ No replacement rule may be fitted to the result rows.
 ## Conditional recursion and proof obligations
 
 Only an unchanged total rule exact on this panel and a separately frozen
-out-of-sample panel may be nominated for a generic proof. If proved, use
+out-of-sample panel may be nominated for a generic theorem. If established,
+use
 
 ```text
 d = digit(Q) in {0,1,2,3,4},
 Q'=[5^(-1) mod r]*(Q-[d]G)=[floor(k/5)]G.
 ```
 
-Lean must prove strict descent, radix-five reconstruction and final point
-verification. Still open are:
+The formal layer must check strict descent, radix-five reconstruction and final
+point verification. Still open are:
 
 - a generic scalar-digit identity;
 - executable cover/Prym construction and subgroup-preserving recovery;
