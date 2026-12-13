@@ -1,0 +1,105 @@
+{
+  "branch": "research/split-projective-20261210",
+  "closed_utc": "2026-12-10T19:59:51+00:00",
+  "commands": [
+    {
+      "argv": [
+        "./target/release/ecbench",
+        "run",
+        "--spec",
+        "research/pdp_split_fp_dreg_20261209/specs/m4-affine-balanced-t3.json",
+        "--out",
+        "research/pdp_split_fp_dreg_20261209/sessions/m4-affine-balanced-t3-l0",
+        "--cpus",
+        "none",
+        "--allow-busy",
+        "--quiet"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-12-10T19:56:51+00:00",
+      "wall_s": 114.095
+    }
+  ],
+  "commit": "b828d6b8b3be3c323948dde330ed5fd7c864ab31",
+  "commit_dirty": true,
+  "created_utc": "2026-12-10T19:56:47+00:00",
+  "curve_uid": null,
+  "entries": [
+    "research/pdp_split_fp_dreg_20261209"
+  ],
+  "host": {
+    "cpu": "AMD Ryzen Threadripper PRO 9975WX 32-Cores",
+    "cpus_online": 64,
+    "hostname": "wrx90",
+    "isolation": "unstated",
+    "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43"
+  },
+  "id": "20261210T1956Z-split-pdp-m4-affine-balanced-t3-l0",
+  "metrics": [
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": null,
+      "name": "t3_all_arms_budget_exceeded",
+      "note": "Every arm has 11-12 budget_exceeded calls and recovers via fallback; no completed F4 solve cost",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 1.0
+    }
+  ],
+  "problem": "prime-field-split-pdp",
+  "raw": [
+    {
+      "bytes": 2172,
+      "path": "research/pdp_split_fp_dreg_20261209/sessions/m4-affine-balanced-t3-l0/session.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/76/764d8e0d12b149c988747e141364993a046a86da72a6d864626562b0d16cdc8f",
+      "sha256": "764d8e0d12b149c988747e141364993a046a86da72a6d864626562b0d16cdc8f",
+      "uploaded": false
+    },
+    {
+      "bytes": 111586,
+      "path": "research/pdp_split_fp_dreg_20261209/sessions/m4-affine-balanced-t3-l0/records.jsonl",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/45/45763d669a732d6a592ff2325db7f31b9ca62ea70142d052672e3cf3f9813629",
+      "sha256": "45763d669a732d6a592ff2325db7f31b9ca62ea70142d052672e3cf3f9813629",
+      "uploaded": false
+    },
+    {
+      "bytes": 3678,
+      "path": "research/pdp_split_fp_dreg_20261209/sessions/m4-affine-balanced-t3-l0/band.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/b0/b07ea9ab6bf0f035162c45786dc316b49231ce34535df6217697a91398a26db0",
+      "sha256": "b07ea9ab6bf0f035162c45786dc316b49231ce34535df6217697a91398a26db0",
+      "uploaded": false
+    },
+    {
+      "bytes": 3007,
+      "path": "research/pdp_split_fp_dreg_20261209/sessions/m4-affine-balanced-t3-l0/spec.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/1f/1fcce45b57be041178e9180c9768ec486ba5bf76adfc4fe457b0f21f9ecbec79",
+      "sha256": "1fcce45b57be041178e9180c9768ec486ba5bf76adfc4fe457b0f21f9ecbec79",
+      "uploaded": false
+    },
+    {
+      "bytes": 27575,
+      "path": "research/pdp_split_fp_dreg_20261209/sessions/m4-affine-balanced-t3-l0/host.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/be/bec037bd5fe7e4403f258cb769f874ca9c29f0e6201b05a0b7f49d6b40ffad9f",
+      "sha256": "bec037bd5fe7e4403f258cb769f874ca9c29f0e6201b05a0b7f49d6b40ffad9f",
+      "uploaded": false
+    }
+  ],
+  "repo": "crypto",
+  "reports": {
+    "pdf": null,
+    "png": [],
+    "svg": [
+      "research/pdp_split_fp_dreg_20261209/solving_degree.svg"
+    ]
+  },
+  "schema": "bench.record/v1",
+  "session": null,
+  "slug": "split-pdp-m4-affine-balanced-t3-l0",
+  "status": "censored",
+  "summary": "t=3: all arms budget_exceeded (11-12 calls) and verified scalar via fallback. pairlift-qquu has least partial solver work (1.055B/1.016B ops) but no completed-cost speedup can be claimed. All 10 records verified scalar via fallback.",
+  "validation": null
+}

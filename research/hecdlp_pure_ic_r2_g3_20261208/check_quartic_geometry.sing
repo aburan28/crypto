@@ -1,0 +1,55 @@
+// Run with Singular -q check_quartic_geometry.sing.
+// Coefficients follow QUARTIC_MONS in src/plane_quartic.rs. Each row gives the
+// seed passed to PlaneQuartic::generate_general and its resulting coefficients.
+proc gradientConeDim(poly f)
+{
+    ideal g = diff(f,x), diff(f,y), diff(f,z);
+    return(dim(std(g)));
+}
+
+proc reportFixture(int seed, intvec c)
+{
+    poly f = c[1]*x^4 + c[2]*x^3*y + c[3]*x^3*z + c[4]*x^2*y^2
+           + c[5]*x^2*y*z + c[6]*x^2*z^2 + c[7]*x*y^3 + c[8]*x*y^2*z
+           + c[9]*x*y*z^2 + c[10]*x*z^3 + c[11]*y^4 + c[12]*y^3*z
+           + c[13]*y^2*z^2 + c[14]*y*z^3 + c[15]*z^4;
+    print(string(char(basering)) + " " + string(seed) + " " + string(gradientConeDim(f)));
+}
+
+// The output columns are characteristic, fixture seed, and affine cone dimension.
+
+ring r127 = 127,(x,y,z),dp;
+print("control smooth " + string(gradientConeDim(x^4+y^4+z^4)));
+print("control singular " + string(gradientConeDim(x^4+y^4)));
+poly conjugateNodes = (x^2+y^2+z^2)*(x^2+2*y^2+3*z^2);
+print("control singular over extension " + string(gradientConeDim(conjugateNodes)));
+reportFixture(7000, intvec(64, 46, 78, 51, 9, 47, 65, 43, 39, 13, 1, 23, 31, 7, 13));
+reportFixture(7053, intvec(28, 54, 7, 71, 32, 98, 114, 28, 49, 54, 104, 28, 91, 67, 11));
+reportFixture(7106, intvec(42, 15, 39, 124, 4, 126, 63, 20, 75, 70, 70, 30, 41, 88, 77));
+reportFixture(7159, intvec(83, 76, 47, 51, 100, 82, 92, 10, 38, 69, 101, 29, 103, 56, 46));
+
+ring r257 = 257,(x,y,z),dp;
+reportFixture(7000, intvec(3, 255, 43, 188, 34, 193, 214, 183, 8, 53, 107, 201, 187, 125, 133));
+reportFixture(7053, intvec(151, 171, 18, 148, 193, 215, 95, 41, 163, 148, 167, 227, 151, 220, 82));
+reportFixture(7106, intvec(88, 41, 151, 31, 229, 68, 143, 116, 197, 25, 33, 176, 35, 121, 85));
+reportFixture(7159, intvec(196, 18, 162, 35, 220, 243, 131, 225, 252, 23, 48, 156, 168, 46, 40));
+
+ring r521 = 521,(x,y,z),dp;
+reportFixture(7000, intvec(275, 275, 261, 377, 213, 445, 194, 438, 70, 154, 66, 68, 299, 116, 238));
+reportFixture(7053, intvec(338, 366, 320, 437, 244, 81, 133, 474, 320, 295, 102, 381, 118, 85, 13));
+reportFixture(7106, intvec(80, 463, 14, 186, 515, 272, 100, 40, 486, 241, 309, 167, 98, 264, 20));
+reportFixture(7159, intvec(73, 361, 91, 215, 164, 426, 4, 133, 55, 135, 19, 23, 293, 10, 349));
+
+ring r1031 = 1031,(x,y,z),dp;
+reportFixture(7000, intvec(1007, 858, 301, 841, 180, 666, 49, 633, 701, 595, 268, 269, 688, 514, 488));
+reportFixture(7053, intvec(400, 574, 681, 634, 329, 303, 524, 810, 1023, 360, 290, 842, 326, 402, 817));
+reportFixture(7106, intvec(345, 443, 408, 51, 462, 906, 929, 43, 960, 441, 343, 975, 218, 52, 143));
+reportFixture(7159, intvec(260, 364, 261, 134, 571, 655, 50, 125, 297, 455, 681, 380, 698, 385, 45));
+
+ring r2053 = 2053,(x,y,z),dp;
+reportFixture(7000, intvec(56, 425, 817, 270, 492, 556, 1921, 1357, 708, 998, 1103, 1331, 158, 1521, 375));
+reportFixture(7053, intvec(953, 1727, 618, 454, 655, 222, 229, 93, 1549, 1999, 1105, 1114, 86, 1584, 784));
+reportFixture(7106, intvec(1227, 316, 1852, 131, 1406, 1195, 1094, 1886, 616, 1333, 316, 1096, 1001, 65, 1297));
+reportFixture(7159, intvec(1554, 2013, 186, 1422, 589, 940, 1618, 1875, 1827, 1787, 1414, 349, 1577, 39, 1685));
+
+quit;

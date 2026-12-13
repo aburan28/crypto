@@ -1,0 +1,19 @@
+{
+  "schema": "ordered-native-frontier-bounded-source-review/v1",
+  "source_parent": "98a21f21a8a2198c4d5c5db5d56cb8617b7b7829",
+  "files": {
+    "src/cryptanalysis/f4_fp/reuse.rs": "6438f0cb382d3186694cbdcd9df468cf942a85743b2ac57aacc0efdabe880340",
+    "src/cryptanalysis/groebner_f4.rs": "36b0bc3232df109b08feb246b0ff97d132397470a6897c84ac63500d5005974f",
+    "src/cryptanalysis/f4_fp.rs": "1a5db694ff310ee14e395e9c8a3d3f150b17d65c5f9480497fb0f42b8caada43",
+    "src/cryptanalysis/f4_fp/pair_certificate.rs": "c8a23e621b68ca9e37b40ee22f561244815a417ed36124aa679728a1869e766b",
+    "crates/relation-replay-checker/src/packed.rs": "be0c00b82416dba87e2f9bfa738cbc6e8811a1b44e623fe2feee77d0d4fbcb20"
+  },
+  "observations": [
+    "Native reduces_to_zero lex-map leading choice is a full-key max_by scan per loop",
+    "Imported actual Root comparator sums u32 degree and implements Grevlex without accounting charge in function body",
+    "Existing producer/checker Heap/Lazy is separate from native reuse path",
+    "Pair-certificate direct edges call same native reduces_to_zero, so all existing exhaustive/pairgraph controls remain necessary"
+  ],
+  "novelty_claim": false,
+  "runtime_observations": 0
+}

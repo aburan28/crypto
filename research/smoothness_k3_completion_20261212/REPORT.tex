@@ -1,0 +1,138 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=.86in,footskip=25pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,xcolor}
+\definecolor{sea}{HTML}{006B68}
+\definecolor{ink}{HTML}{16334B}
+\definecolor{sand}{HTML}{E8F3F1}
+\usepackage[colorlinks,urlcolor=sea]{hyperref}
+\hypersetup{pdftitle={K3 fixture 4 and zero-coordinate overlap}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\newcommand{\source}[2]{\href{https://github.com/isogeny-labs/crypto/blob/b4d8e63242b657929e8549643457c45a2873fc0a/research/#1}{#2}}
+\newcommand{\file}[2]{\source{smoothness_k3_completion_20261212/#1}{#2}}
+\newcommand{\rust}[2]{\source{smoothness_fp_20261205/native/surface-sections/src/k3/panel/profile/cover/fibres/uncapped/#1}{#2}}
+\newcommand{\head}[1]{\par\medskip{\large\sffamily\bfseries\color{sea}#1}\par}
+\newcommand{\titleline}[2]{{\small\sffamily\bfseries\color{sea}K3 FIXTURE 4 \quad / \quad #1 \hfill 12 DEC 2026}\par{\LARGE\sffamily\bfseries\color{ink}#2}\par\smallskip\hrule\medskip}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Z}{\mathbb Z}
+\definecolor{amber}{HTML}{B14F12}
+\newcommand{\cell}[1]{\colorbox{sand}{\makebox[38pt]{\strut\textcolor{sea}{\textbf{#1}}}}}
+\usepackage{tikz}
+
+\newcommand{\old}[2]{\source{smoothness_k3_four_20261212/#1}{#2}}
+\newcommand{\tagged}{\textcolor{sea}{\scriptsize\texttt{[pcc:unverified]}}}
+\newcommand{\prior}[2]{\source{smoothness_k3_overlap_20261212/#1}{#2}}
+\newcommand{\front}[2]{\source{smoothness_k3_frontier_20261212/#1}{#2}}
+\begin{document}
+\titleline{01 \quad / \quad DICTIONARY OVERLAP}{Three zero-coordinate classes must change}
+
+A dictionary with at most 33 paid classes can share \textbf{at most 23}
+of the 26 zero-coordinate classes in each of the
+\source{smoothness_k3_tripleswap_20261212/records/seeds.tsv}{22 signed witnesses}.
+All eight other classes may change together. A zero means a class
+whose ninth coordinate is zero. \tagged
+
+\head{How many of the 26 zeros can stay?}
+\begin{center}
+\begin{tikzpicture}[x=.216in,y=.31in,font=\sffamily\small]
+\foreach \i in {1,...,26} {
+ \ifnum\i<24 \fill[sea] (\i-.44,0) rectangle (\i+.44,1);
+ \else \fill[amber] (\i-.44,0) rectangle (\i+.44,1);\fi}
+\foreach \i in {1,5,10,15,20,23,24,25,26}
+  \node[below,font=\sffamily\scriptsize] at (\i,0) {\i};
+\node[above,text=sea] at (10,1) {Outside this exclusion};
+\node[anchor=south east,text=amber] at (26.6,1.1) {Excluded};
+\end{tikzpicture}
+\end{center}
+The bars show overlap counts. No count below 24 is asserted feasible.
+The six \prior{README.md}{conditional optima} are among the witnesses. \tagged
+
+\head{Six possible totals, three different tests}
+Pad a smaller cover with unused nonzeros to reach 33. Keep 24 seed
+zeros and call the additional number of zeros $d$. A reflected seed
+has the same zero set, so eleven searches cover all witnesses. \tagged
+
+\begin{center}
+\begin{tabular}{rrrl}
+\toprule
+Zeros & Nonzeros & $d$ & Decisive test\\
+\midrule
+24 & 9 & 0 & \file{records/nine.tsv}{Four allocations of the spare slot}\\
+25 & 8 & 1 & \file{records/totals.tsv}{30,795,336 sets with repeats}\\
+26 & 7 & 2 & \file{records/components.tsv}{263 pairs, then 5,200 refinements}\\
+27--29 & 6 to 4 & 3--5 & \file{many.rs}{Component unions exclude every mask}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The \file{search.rs}{24 pure rows} have singleton options of absolute
+ninth coordinate one. Let $A$ include every endpoint on those rows.
+The twelve mixed rows split into halves with disjoint pools of 398
+nonzeros. Even granting all of $A$, each half needs two classes
+outside $A$. This leaves at most $5-d$ nonzeros for the pure rows
+and rules out 30 or more zeros. \tagged
+
+\head{Why the other eight classes matter}
+A smaller dictionary need not use any of the old nonzeros. At
+24 retained zeros it has nine free slots. The most expensive case
+allows one extra slot outside the two mixed halves and the pure
+singletons. It accounts for 9,177,819 of 9,178,063 search calls. \tagged
+
+\head{What stays open}
+Fixture 4 stays \source{smoothness_k3_folded_20261212/README.md}{28--34}.
+The separate sum with fixtures 5, 7 and 8 stays 41--47. Fixtures
+1, 2, 3 and 6 remain unresolved. The next overlap case retains
+23 zeros and lets ten more classes vary. \tagged
+
+\newpage
+\titleline{02 \quad / \quad REPLAY}{How the search keeps joint supports}
+
+The pure rows have 418 singleton classes, 1,432 zero pairs and one
+nonzero pair. Each pair hits two rows. One, two or three singletons
+hit at most 10, 16 or 20 rows. No seed contains a pure zero pair. \tagged
+
+\head{24 zeros}
+At least four pure singletons are necessary even granting the
+nonzero pair. The \file{nine.rs}{nine-slot search} assigns the spare
+to either mixed half, the pure singletons or the remaining classes.
+It checks extendibility with external pair or triple tables and
+minimum cover on 12 distinct pure singleton lists. Branches choose
+both endpoints of a support on an unmet row. The 2,961 cases passing
+the initial screen took 9,178,063 recursive calls. \tagged
+
+\head{25 zeros}
+There are $26+\binom{26}{2}\cdot8{,}614$ choices per seed.
+Each of \file{records/masks.tsv}{14 pure masks} forces four singletons.
+Enumerate their quartets and candidate external pairs. Grant their
+union for the screen. Two searches on the 20,848 survivors agree.
+One extends subsets and one narrows domains of full options.
+They share the option tables and take 62,459 and 44,989 calls. \tagged
+
+\head{26 to 29 zeros}
+Connect two outsiders when they form a pure pair. Grow each connected
+set from its least vertex and grant links to every seed zero.
+Union the row masks over partitions of $d$, allowing overlaps and
+empty contributions. Test all possible singleton unions and bound
+the effect of buying both exceptional endpoints separately.
+Only $d=2$ survives. Of 263 actual outsider pairs, 16 allow a cover
+with both deletions restored. Requiring the deletions eliminates
+all $16\cdot325$ choices. \tagged
+
+\head{Cost and scope}
+Construction took 126.1 seconds. The \file{replay.sh}{incremental replay}
+took 125.9 seconds including compilation and corruption tests. The preceding
+\source{smoothness_k3_tripleswap_20261212/replay.sh}{signed control replay}
+took 170.0 seconds from its checked parent. Earlier stages cost extra. \tagged
+
+The \source{smoothness_k3_top_20261212/check.rs}{trace reader} keeps
+272 signed factors and 5,504 genuine triples through height 14, with
+no genuine pair additions. Pay once up to sign across fibres at height
+16. Retain minimum lift heights, up to two letters with repetition,
+all signs and ties on 2,137 orbits of 4,274 targets. All 176 forced
+pairs and both mixed cases remain subject to the original rows.
+Fixed points, infinity, singular fibres and nonimages remain
+separate. No general smoothness or speed claim. \tagged
+\end{document}

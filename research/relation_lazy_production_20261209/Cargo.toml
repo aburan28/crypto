@@ -1,0 +1,13 @@
+[package]
+name="relation-lazy-production-checker-probe"
+version="0.1.0"
+edition="2021"
+publish=false
+[workspace]
+exclude=["control","harness"]
+[dependencies]
+frozen={package="relation-replay-checker-frozen-treeheap",path="control"}
+prototype={package="relation-replay-checker-lazy-prototype",path="../relation_lazy_reduction_20261209/candidate-v2"}
+production={package="relation-replay-checker",path="../../crates/relation-replay-checker"}
+serde_json="1"
+sha2="0.10"

@@ -1,0 +1,114 @@
+{
+  "base_sizes": "dtable: round((18r)^(1/7)); fullprobe: round((1.5r)^(1/3)) at beta=1/3 and round(r^(1/5)) at beta=1/5 (PROTOCOL.md §3)",
+  "curves": [
+    {
+      "b": "40",
+      "equation": "y^2 = x^3 - 3x + 40",
+      "p": "68719484831",
+      "r": "68719634611",
+      "size_bits": 36
+    },
+    {
+      "b": "40",
+      "equation": "y^2 = x^3 - 3x + 40",
+      "p": "4398046515427",
+      "r": "4398049623391",
+      "size_bits": 42
+    },
+    {
+      "b": "95",
+      "equation": "y^2 = x^3 - 3x + b (ladder fallback, amendment v2)",
+      "p": "17592186044399",
+      "r": "17592192476281",
+      "size_bits": 44
+    }
+  ],
+  "fixture_seed_derivation": "big-endian first 8 bytes of SHA-256('ksum-dtable/beacon/v1' || 0x00 || master32 || p u64 BE || k u8 || rep u8)",
+  "fixtures": [
+    {
+      "dtable_walk_seed": "1278321342086977043",
+      "fixture_seed": "2073682909244937490",
+      "fullprobe_walk_seed": "1278321342086977040",
+      "p": "68719484831",
+      "replicate": 1,
+      "size_bits": 36
+    },
+    {
+      "dtable_walk_seed": "10304388736289791778",
+      "fixture_seed": "9401892143395773475",
+      "fullprobe_walk_seed": "10304388736289791777",
+      "p": "68719484831",
+      "replicate": 2,
+      "size_bits": 36
+    },
+    {
+      "dtable_walk_seed": "16035305626781290356",
+      "fixture_seed": "15272384051729517685",
+      "fullprobe_walk_seed": "16035305626781290359",
+      "p": "68719484831",
+      "replicate": 3,
+      "size_bits": 36
+    },
+    {
+      "dtable_walk_seed": "5130709034043997614",
+      "fixture_seed": "5352881428619509423",
+      "fullprobe_walk_seed": "5130709034043997613",
+      "p": "4398046515427",
+      "replicate": 1,
+      "size_bits": 42
+    },
+    {
+      "dtable_walk_seed": "15169176226378443218",
+      "fixture_seed": "16138944530214070995",
+      "fullprobe_walk_seed": "15169176226378443217",
+      "p": "4398046515427",
+      "replicate": 2,
+      "size_bits": 42
+    },
+    {
+      "dtable_walk_seed": "14648530505045575230",
+      "fixture_seed": "14281117831046481215",
+      "fullprobe_walk_seed": "14648530505045575229",
+      "p": "4398046515427",
+      "replicate": 3,
+      "size_bits": 42
+    },
+    {
+      "dtable_walk_seed": "5457738422104683990",
+      "fixture_seed": "5100179033375520471",
+      "fullprobe_walk_seed": "5457738422104683989",
+      "p": "17592186044399",
+      "replicate": 1,
+      "size_bits": 44
+    },
+    {
+      "dtable_walk_seed": "6635769600522292056",
+      "fixture_seed": "5867148705903495257",
+      "fullprobe_walk_seed": "6635769600522292059",
+      "p": "17592186044399",
+      "replicate": 2,
+      "size_bits": 44
+    },
+    {
+      "dtable_walk_seed": "18206610385398470275",
+      "fixture_seed": "17424548232740984194",
+      "fullprobe_walk_seed": "18206610385398470272",
+      "p": "17592186044399",
+      "replicate": 3,
+      "size_bits": 44
+    }
+  ],
+  "frozen": "2026-12-10, before any solve run (beacon-v1)",
+  "master_seed": "3d11aba9b23d389b16f1bf494cf57e1fded28c21f694d93af8b51e0f6b352a1c",
+  "master_seed_definition": "SHA-256 of UTF-8 'isogeny-labs/crypto/ksum-dtable/beacon/v1/e147c81d7688589e5f5e2cf2636b88fe1b254151' (the commit that froze the six-size fit)",
+  "protocol": "research/ksum_dtable_t2_beacon_20261210/PROTOCOL.md",
+  "protocol_version": "beacon-v1",
+  "residual_streams": {
+    "declaration": "arm-specific independent streams (PROTOCOL.md §4); the target/d-sidecar seed is shared",
+    "dtable_walk_seed": "fixture ^ 0x0d7ab1e2a1b2c301",
+    "engine": "ec_ic_graph walk pattern: state = walk_seed ^ 0x9e3779b97f4a7c15; xorshift restarts; WALKS=2; BLOCK=1024; restart_every=16384",
+    "fullprobe_walk_seed": "fixture ^ 0x0d7ab1e2a1b2c302"
+  },
+  "study_id": "crypto-ksum-dtable-beacon-20261210",
+  "target_sidecar": "d_true = splitmix64(fixture) mod (r-1) + 1; Q = [d_true]G (validation-only)"
+}

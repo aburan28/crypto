@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="540" viewBox="0 0 1180 540" font-family="Helvetica,Arial,sans-serif">
+  <rect width="1180" height="540" fill="#fbfaf7"/>
+  <text x="590" y="34" text-anchor="middle" font-size="19" font-weight="bold" fill="#1a1a1a">
+    Prime-field PDP relation finding: matched first-hit measurements
+  </text>
+  <text x="590" y="56" text-anchor="middle" font-size="12" fill="#555">
+    T-201 / PR #7876 · toy tier · exact arithmetic · [pcc:unverified]
+  </text>
+
+  <rect x="30" y="85" width="350" height="175" rx="10" fill="#fef9e7" stroke="#b7950b" stroke-width="1.5"/>
+  <text x="205" y="109" text-anchor="middle" font-size="14" font-weight="bold" fill="#7d6608">A. BOX SELECTION</text>
+  <text x="46" y="133" font-size="11.5" fill="#333">dilation/shift can lower the smallest successful B</text>
+  <text x="46" y="150" font-size="11.5" fill="#333">per target; selected dilated hits transport back</text>
+  <text x="46" y="167" font-size="11.5" fill="#333">exactly on the control rows</text>
+  <text x="46" y="187" font-size="11.5" fill="#333">but full model search is much more expensive,</text>
+  <text x="46" y="204" font-size="11.5" fill="#333">and pilot choices can fail to generalize</text>
+  <text x="46" y="224" font-size="11.5" fill="#333">wrapped boxes are evaluated as two canonical</text>
+  <text x="46" y="241" font-size="11.5" fill="#333">intervals, never as noncanonical abscissae</text>
+  <text x="46" y="261" font-size="11" fill="#666">verdict: obstructed, not a cost reduction</text>
+
+  <rect x="415" y="85" width="350" height="175" rx="10" fill="#fdecea" stroke="#c0392b" stroke-width="1.5"/>
+  <text x="590" y="109" text-anchor="middle" font-size="14" font-weight="bold" fill="#922b21">B. CHEAP PREDICTORS</text>
+  <text x="431" y="133" font-size="11.5" fill="#333">centered boxes can raise coverage, but first-hit</text>
+  <text x="431" y="150" font-size="11.5" fill="#333">cost per found relation moves only slightly and</text>
+  <text x="431" y="167" font-size="11.5" fill="#333">inconsistently (examples: 15.50 → 15.50,</text>
+  <text x="431" y="184" font-size="11.5" fill="#333">16.50 → 14.50, 12.50 → 11.50, or no change)</text>
+  <text x="431" y="204" font-size="11.5" fill="#333">one relation per found target; zero-hit and</text>
+  <text x="431" y="221" font-size="11.5" fill="#333">wrapped cases retained in the raw panel</text>
+  <text x="431" y="241" font-size="11" fill="#666">verdict: no drastic reduction</text>
+
+  <rect x="800" y="85" width="350" height="175" rx="10" fill="#eaf2f8" stroke="#2471a3" stroke-width="1.5"/>
+  <text x="975" y="109" text-anchor="middle" font-size="14" font-weight="bold" fill="#1a5276">C. BATCH TABLE (MIXED)</text>
+  <text x="816" y="133" font-size="11.5" fill="#333">DP builder: identical key set and valid witnesses;</text>
+  <text x="816" y="150" font-size="11.5" fill="#333">matched 8-target direct/table ratios:</text>
+  <text x="816" y="170" font-size="11.5" fill="#333">1.722 (p=101,m=3), 1.722 (p=251,m=3),</text>
+  <text x="816" y="187" font-size="11.5" fill="#333">0.079 (p=1019,m=3), 0.016 (p=1019,m=2)</text>
+  <text x="816" y="207" font-size="11.5" fill="#333">at 64 targets: 3.250 / 2.917 / 0.304 on three</text>
+  <text x="816" y="224" font-size="11.5" fill="#333">m=3 panels — conditional amortized outcomes</text>
+  <text x="816" y="244" font-size="11.5" fill="#333">rank: no full-rank cell on the batch curves</text>
+  <text x="816" y="261" font-size="11" fill="#666">group-add units only; hash/memory unpriced</text>
+
+  <rect x="180" y="320" width="820" height="130" rx="10" fill="#f4ecf7" stroke="#7d3c98" stroke-width="1.5"/>
+  <text x="590" y="344" text-anchor="middle" font-size="14" font-weight="bold" fill="#6c3483">REMAINING GAP</text>
+  <text x="196" y="368" font-size="11.5" fill="#333">A drastic reduction needs lower total work per collected relation on matched, held-out workloads.</text>
+  <text x="196" y="388" font-size="11.5" fill="#333">Next: a predictor that survives held-out targets with selection charged, or a table construction</text>
+  <text x="196" y="405" font-size="11.5" fill="#333">below the DP's |G|-state space with rank and witness correctness retained.</text>
+  <text x="196" y="425" font-size="11.5" fill="#333">No single-target, cube-root, rho, or deployed-curve claim is made.</text>
+
+  <text x="590" y="505" text-anchor="middle" font-size="11" fill="#555">
+    Evidence: native/runs/raw-result.json + run-output-20261211.txt · cargo test 10/10 · all hard checks pass
+  </text>
+</svg>

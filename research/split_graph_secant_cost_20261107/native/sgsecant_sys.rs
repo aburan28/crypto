@@ -10,10 +10,16 @@ pub const Z: usize = 1;
 pub const M: usize = 2;
 
 fn mono(e: &[u32]) -> Mono {
-    e.iter().enumerate().fold(0u64, |a, (i, x)| a + ((*x as u64) << (8 * i)))
+    e.iter()
+        .enumerate()
+        .fold(0u64, |a, (i, x)| a + ((*x as u64) << (8 * i)))
 }
 fn sgn(c: u64, eps: i8, p: u64) -> u64 {
-    if eps >= 0 { c } else { fneg(c, p) }
+    if eps >= 0 {
+        c
+    } else {
+        fneg(c, p)
+    }
 }
 fn horner_terms(h: &[u64], v: usize, nv: usize, eps: i8, p: u64, out: &mut Vec<(Mono, u64)>) {
     for (k, c) in h.iter().enumerate() {
@@ -29,7 +35,12 @@ fn horner_terms(h: &[u64], v: usize, nv: usize, eps: i8, p: u64, out: &mut Vec<(
 pub fn secant_core(c: &Curve, r: u64, s: u64) -> (Poly, Poly) {
     let p = c.p;
     let g1 = normalize(
-        vec![(mono(&[0, 0, 2]), 1), (mono(&[1, 0, 0]), p - 1), (mono(&[0, 1, 0]), p - 1), (0, fneg(r, p))],
+        vec![
+            (mono(&[0, 0, 2]), 1),
+            (mono(&[1, 0, 0]), p - 1),
+            (mono(&[0, 1, 0]), p - 1),
+            (0, fneg(r, p)),
+        ],
         p,
         3,
     );
@@ -66,7 +77,12 @@ pub fn memb_poly(w: &[u64], v: usize, nv: usize, p: u64) -> Poly {
 pub fn secant_branch(c: &Curve, b: &Base, r: u64, s: u64, eps: i8, eta: i8) -> Vec<Poly> {
     let p = c.p;
     let (g1, g2) = secant_core(c, r, s);
-    let mut v = vec![g1, g2, secant_q(&b.h, X, eps, r, s, p), secant_q(&b.h, Z, eta, r, s, p)];
+    let mut v = vec![
+        g1,
+        g2,
+        secant_q(&b.h, X, eps, r, s, p),
+        secant_q(&b.h, Z, eta, r, s, p),
+    ];
     if !b.graph {
         v.push(memb_poly(&b.memb, X, 3, p));
         v.push(memb_poly(&b.memb, Z, 3, p));
@@ -117,6 +133,7 @@ pub fn dense_sys(c: &Curve, b: &Base, r: u64) -> Vec<Poly> {
 pub enum Pres {
     Secant1, // four branches, each solved separately
     Secant2, // two shared-epsilon solves, eta classified by evaluation
+    Secant3, // one target-specific eliminant shared by all four sign branches
     Dense,
 }
 /// (column, sign) of a signed base point: sign +1 means (x, h(x)), -1 means (x, -h(x)).
@@ -156,6 +173,144 @@ fn replay_one(c: &Curve, b: &Base, pq: (SP, SP), rt: Pt) -> bool {
     add(c, Some(p1), Some(p2)) == Some(rt)
 }
 
+fn sub_upoly(a: &[u64], b: &[u64], p: u64) -> Vec<u64> {
+    let mut out = vec![0; a.len().max(b.len())];
+    for (i, coefficient) in out.iter_mut().enumerate() {
+        *coefficient = fsub(
+            a.get(i).copied().unwrap_or(0),
+            b.get(i).copied().unwrap_or(0),
+            p,
+        );
+    }
+    trim(out)
+}
+
+/// F_R(x)=U^2 D^2-(h^2-s^2)^2 with U=x-r and D=x^2+r*x+r^2+a.
+/// One eliminant serves every epsilon/eta branch. Squaring can add extraneous
+/// roots, so every candidate is checked against the original four equations.
+pub fn shared_all_branch_eliminant(c: &Curve, b: &Base, rt: Pt) -> Vec<u64> {
+    let p = c.p;
+    let (r, s) = rt;
+    let rr = fmul(r, r, p);
+    let d = vec![fadd(rr, c.a, p), r, 1];
+    let u = vec![fneg(r, p), 1];
+    let h2 = upmul(&b.h, &b.h, p);
+    let mut h2s = h2;
+    h2s[0] = fsub(h2s[0], fmul(s, s, p), p);
+    let left = upmul(&upmul(&u, &u, p), &upmul(&d, &d, p), p);
+    let right = upmul(&h2s, &h2s, p);
+    sub_upoly(&left, &right, p)
+}
+
+fn original_secant_holds(
+    c: &Curve,
+    b: &Base,
+    rt: Pt,
+    x: u64,
+    z: u64,
+    m: u64,
+    eps: i8,
+    eta: i8,
+) -> bool {
+    let p = c.p;
+    let (r, s) = rt;
+    let g1 = fsub(fsub(fsub(fmul(m, m, p), x, p), z, p), r, p);
+    let g2 = fsub(
+        fsub(
+            fsub(
+                fsub(fmul(x, z, p), fmul(r, r, p), p),
+                fmul(r, fmul(m, m, p), p),
+                p,
+            ),
+            c.a,
+            p,
+        ),
+        fmul(fmul(2, m, p), s, p),
+        p,
+    );
+    let hx = if eps > 0 {
+        ueval(&b.h, x, p)
+    } else {
+        fneg(ueval(&b.h, x, p), p)
+    };
+    let hz = if eta > 0 {
+        ueval(&b.h, z, p)
+    } else {
+        fneg(ueval(&b.h, z, p), p)
+    };
+    let qx = fadd(fsub(hx, fmul(m, fsub(x, r, p), p), p), s, p);
+    let qz = fadd(fsub(hz, fmul(m, fsub(z, r, p), p), p), s, p);
+    g1 == 0 && g2 == 0 && qx == 0 && qz == 0
+}
+
+fn solve_secant3(c: &Curve, b: &Base, rt: Pt) -> Solved {
+    let p = c.p;
+    let (r, s) = rt;
+    let cm = colmap(b);
+    let mut out = Solved {
+        solves: 1,
+        ..Solved::default()
+    };
+    let save = phase(PH_BUILD);
+    let eliminant = shared_all_branch_eliminant(c, b, rt);
+    out.handled_degree = eliminant.len().saturating_sub(1) as u32;
+    phase(save);
+    let save = phase(PH_ROOTS);
+    let mut found = Vec::new();
+    for x in 0..p {
+        native_n(1);
+        if ueval(&eliminant, x, p) != 0 {
+            continue;
+        }
+        out.roots_raw += 1;
+        for eps in [1i8, -1] {
+            let hx = if eps > 0 {
+                ueval(&b.h, x, p)
+            } else {
+                fneg(ueval(&b.h, x, p), p)
+            };
+            let numerator = fadd(hx, s, p);
+            let m = if x != r {
+                fmul(numerator, finv(fsub(x, r, p), p), p)
+            } else {
+                if numerator != 0 {
+                    continue;
+                }
+                if s == 0 {
+                    out.unresolved = true;
+                    continue;
+                }
+                let d_at_r = fadd(fmul(3, fmul(r, r, p), p), c.a, p);
+                fneg(fmul(d_at_r, finv(fmul(2, s, p), p), p), p)
+            };
+            let z = fsub(fsub(fmul(m, m, p), x, p), r, p);
+            for eta in [1i8, -1] {
+                native_n(1);
+                if !original_secant_holds(c, b, rt, x, z, m, eps, eta) {
+                    continue;
+                }
+                if let (Some(&i), Some(&j)) = (cm.get(&x), cm.get(&z)) {
+                    found.push(((i, eps), (j, eta)));
+                }
+            }
+        }
+    }
+    phase(save);
+    let save = phase(PH_REPLAY);
+    for pair in &found {
+        if !replay_one(c, b, *pair, rt) {
+            out.replay_fail += 1;
+        }
+    }
+    phase(PH_DEDUP);
+    for pair in found {
+        native_n(1);
+        out.pairs.insert(pair);
+    }
+    phase(save);
+    out
+}
+
 pub fn solve_secant(c: &Curve, b: &Base, rt: Pt, pres: Pres) -> Solved {
     let (r, s) = rt;
     let p = c.p;
@@ -163,6 +318,7 @@ pub fn solve_secant(c: &Curve, b: &Base, rt: Pt, pres: Pres) -> Solved {
     let mut out = Solved::default();
     let mut found: Vec<(SP, SP)> = Vec::new();
     match pres {
+        Pres::Secant3 => return solve_secant3(c, b, rt),
         Pres::Secant1 => {
             for eps in [1i8, -1] {
                 for eta in [1i8, -1] {
@@ -244,7 +400,9 @@ pub fn solve_dense(c: &Curve, b: &Base, rt: Pt) -> Solved {
     for pt in &ex.points {
         out.roots_raw += 1;
         native_n(2);
-        let (Some(&i), Some(&j)) = (cm.get(&pt[0]), cm.get(&pt[1])) else { continue };
+        let (Some(&i), Some(&j)) = (cm.get(&pt[0]), cm.get(&pt[1])) else {
+            continue;
+        };
         let p1 = (b.xs[i], b.ys[i]);
         let q1 = (b.xs[j], b.ys[j]);
         // sums with the two relative orientations

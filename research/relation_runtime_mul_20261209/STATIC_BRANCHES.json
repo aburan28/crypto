@@ -1,0 +1,18 @@
+{
+  "schema": "actual-runtime-mul-static-branch-review/v1",
+  "source": "STATIC_SYMBOLS.json with both real full-producer functions in the actual executed hash-pinned probe image",
+  "baseline_p53": "branch8445ee reaches call84467f via GOT8e5dc0",
+  "candidate_p53": "prime guard42ca83..42ca90; operand guard42cb1a..42cb34; arithmetic42cb36..42cb8c; canonicalize42cbc9 or42cbd5 andreturn42cbbf, bypasses genericcall42cba9",
+  "general_remainder_target": "GOT8e5dc0 R_X86_64_RELATIVE addend8bd100 == actual nm __umodti3 address",
+  "candidate_generic_fallback": "42cb8e..42cbb0 still calls same GOT target; p0 panic retained",
+  "counter_prelude": "candidate call42ca6a occurs before guards, reference call8445da retained; no claim that entire fast call is call-free",
+  "M31": "existing guarded code retained in both sources and linked functions",
+  "mechanism_supported_for_guarded_p53_in_actual_scoped_opt0_image": true,
+  "whole_root_optimized_historical_or_performance_qualification": false,
+  "no_speed_or_cost_model_ratio": true,
+  "symbol_sizes_bytes": {
+    "baseline": 251,
+    "candidate": 439
+  },
+  "review": "producer-owned disassembly/source review, not independent execution attestation"
+}

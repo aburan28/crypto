@@ -76,6 +76,8 @@ Data: `leads.json` (one record per lead with `sources_checked`, `why_this_verdic
 
 ## 3. Headline
 
+All 27 in-scope entries graded `proof` have the historical verdict `refuted`. An audit of the cited hypotheses corrects the torsion claim with a published counterexample, distinguishes advice and no-advice complexity bounds, and records the scope of each entry. [Theorem-scope audit](THEOREM_SCOPE.md)
+
 A later audit traced all 20 in-scope entries labeled `measured` to their reported populations and units. It also corrects the attribution of 82 field-comparison cells in ENC-0.1. [Measurement coverage](MEASUREMENT_COVERAGE.md)
 
 | | count |

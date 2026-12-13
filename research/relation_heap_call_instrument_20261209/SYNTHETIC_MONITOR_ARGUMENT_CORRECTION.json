@@ -1,0 +1,28 @@
+{
+  "schema": "synthetic-monitor-cli-correction/v1",
+  "initial_runs": [
+    {
+      "scenario": "neutral",
+      "complete": true,
+      "proof_replays": 25920,
+      "uncontended": false,
+      "initial_arithmetic_pass": false,
+      "initial_admission": false
+    },
+    {
+      "scenario": "hypothetical20",
+      "complete": true,
+      "proof_replays": 25920,
+      "uncontended": false,
+      "initial_arithmetic_pass": false,
+      "initial_admission": false
+    }
+  ],
+  "error": "Runner passed summary.json as MONITOR argument instead of monitor.jsonl. Compact summary parses as one JSON record but lacks monitor exit/noise fields, correctly making uncontended false.",
+  "fix": "New versioned runner uses declared monitor.jsonl; no source algorithm, threshold, data value, seed, control, binary or budget changes. Reanalyze existing immutable v2datasets, no fixture/worker regeneration.",
+  "neutral_pretty_compact_summary_values_identical": true,
+  "pretty_bytes": 19116167,
+  "compact_bytes": 14502371,
+  "initial_reports_and_runner_preserved": true,
+  "original15x_achieved": false
+}

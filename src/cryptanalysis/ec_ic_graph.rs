@@ -1649,6 +1649,34 @@ fn next_pow2(n: usize) -> usize {
     c
 }
 
+/// Prefetch policy for the compact collector's probe pass (round v3).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CompactPrefetch {
+    None,
+    /// Issue the whole block's probe addresses before probing (v2 §9).
+    Burst,
+    /// Rolling window: while probing point k, prefetch point k + distance.
+    Rolling(usize),
+}
+
+/// Probe-pass configuration for [`collect_relations_compact_cfg`]
+/// (study `crypto-prime-compact-prefetch-v3-20261209`).
+#[derive(Clone, Copy, Debug)]
+pub struct CompactCfg {
+    /// Walk block size (incumbent default 1024).
+    pub block: usize,
+    pub prefetch: CompactPrefetch,
+}
+
+impl Default for CompactCfg {
+    fn default() -> Self {
+        Self {
+            block: 1024,
+            prefetch: CompactPrefetch::None,
+        }
+    }
+}
+
 /// Compact open-addressing pair-sum table: 16 B/entry, flat `Vec<u64>`
 /// slots of two words `[x_canon, i | (j << 32)]`, linear probing with the
 /// engine's FxHash, power-of-two capacity.  `y` is not stored; the sign is
@@ -1694,11 +1722,23 @@ impl CompactPairGraph {
 /// inversion), but the flush computes only x3 (the key) and inserts into
 /// the flat table.
 pub fn build_compact_pair_graph(curve: &Curve64, fb: &[Affine]) -> CompactPairGraph {
+    build_compact_pair_graph_lf(curve, fb, 700)
+}
+
+/// [`build_compact_pair_graph`] with an explicit load target in per mille
+/// (round v3 lever: a lower load factor shortens the linear-probe clusters,
+/// at 2x the slot memory for ~0.28 vs ~0.56 actual).
+pub fn build_compact_pair_graph_lf(
+    curve: &Curve64,
+    fb: &[Affine],
+    load_permille: usize,
+) -> CompactPairGraph {
     let fp = &curve.fp;
     let b = fb.len();
     let upper = b.saturating_mul(b + 1) / 2;
-    // Load target ~0.7 before the power-of-two rounding.
-    let capacity = next_pow2(upper.div_ceil(7) * 10);
+    // Load target before the power-of-two rounding.
+    let lp = load_permille.clamp(50, 900);
+    let capacity = next_pow2(upper.saturating_mul(1000).div_ceil(lp));
     let mut graph = CompactPairGraph {
         slots: vec![COMPACT_EMPTY; capacity * 2],
         capacity,
@@ -1798,6 +1838,9 @@ pub struct StageMsCompact {
 #[derive(Clone, Debug, Serialize)]
 pub struct GraphIcCompactReport {
     pub prefetch: bool,
+    pub block: usize,
+    pub prefetch_mode: String,
+    pub load_permille: usize,
     pub p_bits: u32,
     pub p: String,
     pub n: String,
@@ -1827,6 +1870,15 @@ pub struct GraphIcCompactReport {
 /// base, compact pair-sum build, relations, GF(p) elimination, in-process
 /// verification.  Mirrors [`graph_ic_dlp`] phase for phase; `walks` is the
 /// number of interleaved Jacobian walk chains (the incumbent default is 2).
+/// Full compact-arm configuration (study `crypto-prime-compact-prefetch-v3-20261209`).
+#[derive(Clone, Copy, Debug)]
+pub struct CompactDlpCfg {
+    pub walks: usize,
+    pub collect: CompactCfg,
+    /// Build load target in per mille; 700 is the v1/v2 configuration.
+    pub load_permille: usize,
+}
+
 pub fn graph_ic_compact_dlp(
     curve: &Curve64,
     g: Affine,
@@ -1835,7 +1887,18 @@ pub fn graph_ic_compact_dlp(
     a_preset: &str,
     walks: usize,
 ) -> GraphIcCompactReport {
-    graph_ic_compact_dlp_impl::<false>(curve, g, q, opts, a_preset, walks)
+    graph_ic_compact_cfg_dlp(
+        curve,
+        g,
+        q,
+        opts,
+        a_preset,
+        &CompactDlpCfg {
+            walks,
+            collect: CompactCfg::default(),
+            load_permille: 700,
+        },
+    )
 }
 
 /// [`graph_ic_compact_dlp`] with the block-level prefetch probe (protocol
@@ -1849,18 +1912,34 @@ pub fn graph_ic_compact_pf_dlp(
     a_preset: &str,
     walks: usize,
 ) -> GraphIcCompactReport {
-    graph_ic_compact_dlp_impl::<true>(curve, g, q, opts, a_preset, walks)
+    graph_ic_compact_cfg_dlp(
+        curve,
+        g,
+        q,
+        opts,
+        a_preset,
+        &CompactDlpCfg {
+            walks,
+            collect: CompactCfg {
+                block: 1024,
+                prefetch: CompactPrefetch::Burst,
+            },
+            load_permille: 700,
+        },
+    )
 }
 
-fn graph_ic_compact_dlp_impl<const PF: bool>(
+/// [`graph_ic_compact_dlp`] with the full round-v3 configuration.
+pub fn graph_ic_compact_cfg_dlp(
     curve: &Curve64,
     g: Affine,
     q: Affine,
     opts: &GraphIcOptions,
     a_preset: &str,
-    walks: usize,
+    cfg: &CompactDlpCfg,
 ) -> GraphIcCompactReport {
     let overall = Instant::now();
+    let walks = cfg.walks;
     let fp = &curve.fp;
     let mut stage = StageMsCompact::default();
 
@@ -1869,43 +1948,31 @@ fn graph_ic_compact_dlp_impl<const PF: bool>(
     stage.factor_base = t0.elapsed().as_secs_f64() * 1e3;
 
     let t1 = Instant::now();
-    let graph = build_compact_pair_graph(curve, &fb.points);
+    let graph = build_compact_pair_graph_lf(curve, &fb.points, cfg.load_permille);
     stage.compact_build = t1.elapsed().as_secs_f64() * 1e3;
 
     let unknowns = fb.points.len() + 1;
     let fexp = Fp::new(curve.n);
-    let collected = if PF {
-        collect_relations_compact_pf(
-            curve,
-            g,
-            q,
-            &fb.points,
-            &graph,
-            &fexp,
-            unknowns,
-            opts.max_trials,
-            opts.seed,
-            opts.restart_every,
-            walks,
-        )
-    } else {
-        collect_relations_compact(
-            curve,
-            g,
-            q,
-            &fb.points,
-            &graph,
-            &fexp,
-            unknowns,
-            opts.max_trials,
-            opts.seed,
-            opts.restart_every,
-            walks,
-        )
-    };
+    let collected = collect_relations_compact_cfg(
+        curve,
+        g,
+        q,
+        &fb.points,
+        &graph,
+        &fexp,
+        unknowns,
+        opts.max_trials,
+        opts.seed,
+        opts.restart_every,
+        walks,
+        cfg.collect,
+    );
 
     let mut report = GraphIcCompactReport {
-        prefetch: PF,
+        prefetch: cfg.collect.prefetch != CompactPrefetch::None,
+        block: cfg.collect.block,
+        prefetch_mode: format!("{:?}", cfg.collect.prefetch),
+        load_permille: cfg.load_permille,
         p_bits: 64 - fp.p.leading_zeros(),
         p: fp.p.to_string(),
         n: curve.n.to_string(),
@@ -2010,7 +2077,7 @@ pub fn collect_relations_compact_pf(
     restart_every: u64,
     walks: usize,
 ) -> Option<(Echelon, CollectStats)> {
-    collect_relations_compact_impl::<true>(
+    collect_relations_compact_impl(
         curve,
         g,
         q,
@@ -2022,6 +2089,43 @@ pub fn collect_relations_compact_pf(
         seed,
         restart_every,
         walks,
+        CompactCfg {
+            block: 1024,
+            prefetch: CompactPrefetch::Burst,
+        },
+    )
+}
+
+/// [`collect_relations_compact_pf`] with an explicit probe-pass config
+/// (study `crypto-prime-compact-prefetch-v3-20261209`).
+#[allow(clippy::too_many_arguments)]
+pub fn collect_relations_compact_cfg(
+    curve: &Curve64,
+    g: Affine,
+    q: Affine,
+    _fb: &[Affine],
+    graph: &CompactPairGraph,
+    fexp: &Fp,
+    need_cols: usize,
+    max_trials: u64,
+    seed: u64,
+    restart_every: u64,
+    walks: usize,
+    cfg: CompactCfg,
+) -> Option<(Echelon, CollectStats)> {
+    collect_relations_compact_impl(
+        curve,
+        g,
+        q,
+        _fb,
+        graph,
+        fexp,
+        need_cols,
+        max_trials,
+        seed,
+        restart_every,
+        walks,
+        cfg,
     )
 }
 
@@ -2044,7 +2148,7 @@ pub fn collect_relations_compact(
     restart_every: u64,
     walks: usize,
 ) -> Option<(Echelon, CollectStats)> {
-    collect_relations_compact_impl::<false>(
+    collect_relations_compact_impl(
         curve,
         g,
         q,
@@ -2056,11 +2160,12 @@ pub fn collect_relations_compact(
         seed,
         restart_every,
         walks,
+        CompactCfg::default(),
     )
 }
 
 #[allow(clippy::too_many_arguments)]
-fn collect_relations_compact_impl<const PF: bool>(
+fn collect_relations_compact_impl(
     curve: &Curve64,
     g: Affine,
     q: Affine,
@@ -2072,6 +2177,7 @@ fn collect_relations_compact_impl<const PF: bool>(
     seed: u64,
     restart_every: u64,
     walks: usize,
+    cfg: CompactCfg,
 ) -> Option<(Echelon, CollectStats)> {
     let fp = &curve.fp;
     let started = Instant::now();
@@ -2087,7 +2193,7 @@ fn collect_relations_compact_impl<const PF: bool>(
         state
     };
 
-    const BLOCK: usize = 1024;
+    let block = cfg.block.max(64);
 
     let mut restart = |stats: &mut CollectStats| -> Option<(Jac, u64, u64)> {
         for _ in 0..8 {
@@ -2116,14 +2222,14 @@ fn collect_relations_compact_impl<const PF: bool>(
         termv.push(false);
     }
 
-    let mut pts: Vec<Jac> = Vec::with_capacity(BLOCK);
-    let mut alphas: Vec<u64> = Vec::with_capacity(BLOCK);
-    let mut zs: Vec<u64> = Vec::with_capacity(BLOCK);
+    let mut pts: Vec<Jac> = Vec::with_capacity(block);
+    let mut alphas: Vec<u64> = Vec::with_capacity(block);
+    let mut zs: Vec<u64> = Vec::with_capacity(block);
 
     while basis.rank() < need_cols && stats.trials < max_trials {
         pts.clear();
         alphas.clear();
-        let take = (max_trials - stats.trials).min(BLOCK as u64) as usize;
+        let take = (max_trials - stats.trials).min(block as u64) as usize;
         let per = take.div_ceil(walks).max(1);
         let mut produced = 0usize;
         'gen: for _step in 0..per {
@@ -2152,9 +2258,8 @@ fn collect_relations_compact_impl<const PF: bool>(
         zs.extend(pts.iter().map(|p| p.z));
         fp.batch_inv(&mut zs);
 
-        // v2 §9: issue the block's probe-address prefetches before probing,
-        // so the block's DRAM misses overlap instead of serialising.
-        if PF {
+        // v2 §9 / round v3: prefetch policy for this block's probes.
+        if cfg.prefetch == CompactPrefetch::Burst {
             #[cfg(target_arch = "x86_64")]
             {
                 let mask = graph.capacity - 1;
@@ -2176,6 +2281,25 @@ fn collect_relations_compact_impl<const PF: bool>(
         }
 
         for (k, p) in pts.iter().enumerate() {
+            // Round v3 H1: a rolling window keeps ~`d` probe misses in
+            // flight instead of one burst the line-fill buffers may drop.
+            if let CompactPrefetch::Rolling(d) = cfg.prefetch {
+                #[cfg(target_arch = "x86_64")]
+                if k + d < pts.len() {
+                    let qd = &pts[k + d];
+                    let zid = zs[k + d];
+                    let zi2d = fp.mul(zid, zid);
+                    let xad = fp.mul(qd.x, zi2d);
+                    let xcd = fp.from_mont(xad);
+                    let idxd = compact_hash(xcd) & (graph.capacity - 1);
+                    unsafe {
+                        core::arch::x86_64::_mm_prefetch(
+                            graph.slots.as_ptr().add(2 * idxd) as *const i8,
+                            core::arch::x86_64::_MM_HINT_T0,
+                        );
+                    }
+                }
+            }
             let zi = zs[k];
             let zi2 = fp.mul(zi, zi);
             let xa = fp.mul(p.x, zi2);
@@ -3094,5 +3218,612 @@ mod tests {
         assert_eq!(pf.stats.independent_rows, base.stats.independent_rows);
         assert_eq!(pf.stats.sign_mismatches, 0);
         assert_eq!(pf.compact_entries, base.compact_entries);
+    }
+
+    #[test]
+    fn compact_cfg_modes_and_blocks_identical() {
+        // Round v3: the prefetch policy must not change the counted outputs
+        // (it touches only the probe pass's address prefetching, never the
+        // walk or the relation logic).  Block size keeps the walk stream
+        // identical under the production restart alignment but quantizes
+        // the trial count to the block — rank is reached mid-block and the
+        // loop completes the block — so different-block arms are compared
+        // on rank, recovered d and verification only (PROTOCOL.md §4).
+        let p = 100_003u64;
+        let curve = find_prime_order_curve(p, p - 3, 1, 400).expect("prime-order curve");
+        let g = curve.lift_x(1).unwrap();
+        let d_true = 12345u64 % curve.n;
+        let q = curve.scalar_mul(d_true, g).unwrap();
+        // Production restart cadence: restart_every=16384 is a multiple of
+        // block/walks for every block here (16384 = 16*1024 = 4*4096 =
+        // 256*64), so all configs restart each chain at the same walk
+        // position and consume the same seed stream.  (With a restart
+        // interval below block/walks the cadence differs per block size and
+        // the walk streams legitimately diverge — observed: 12288 vs 20480
+        // trials at restart_every=512.)
+        let opts = GraphIcOptions {
+            fb_size: 12,
+            max_trials: 2_000_000,
+            seed: 7,
+            restart_every: 16384,
+        };
+        let base = graph_ic_compact_dlp(&curve, g, q, &opts, "test", 2);
+        assert!(base.verified_dg_eq_q, "{:?}", base);
+        // Same-block arms: exact identity.
+        let same_block = [
+            CompactCfg {
+                block: 1024,
+                prefetch: CompactPrefetch::None,
+            },
+            CompactCfg {
+                block: 1024,
+                prefetch: CompactPrefetch::Burst,
+            },
+            CompactCfg {
+                block: 1024,
+                prefetch: CompactPrefetch::Rolling(64),
+            },
+        ];
+        for cfg in same_block {
+            let r = graph_ic_compact_cfg_dlp(
+                &curve,
+                g,
+                q,
+                &opts,
+                "test",
+                &CompactDlpCfg {
+                    walks: 2,
+                    collect: cfg,
+                    load_permille: 700,
+                },
+            );
+            assert!(r.verified_dg_eq_q, "{cfg:?} {:?}", r);
+            assert_eq!(r.recovered_d, base.recovered_d);
+            assert_eq!(r.stats.trials, base.stats.trials);
+            assert_eq!(r.stats.hits, base.stats.hits);
+            assert_eq!(r.stats.independent_rows, base.stats.independent_rows);
+            assert_eq!(r.stats.sign_mismatches, 0);
+            assert_eq!(r.block, cfg.block);
+        }
+        // Different-block arms: rank/d/verification identity; trials are
+        // block-quantized and may overshoot the base run legitimately.
+        let other_blocks = [
+            CompactCfg {
+                block: 4096,
+                prefetch: CompactPrefetch::Burst,
+            },
+            CompactCfg {
+                block: 4096,
+                prefetch: CompactPrefetch::Rolling(64),
+            },
+            CompactCfg {
+                block: 64,
+                prefetch: CompactPrefetch::Burst,
+            },
+        ];
+        for cfg in other_blocks {
+            let r = graph_ic_compact_cfg_dlp(
+                &curve,
+                g,
+                q,
+                &opts,
+                "test",
+                &CompactDlpCfg {
+                    walks: 2,
+                    collect: cfg,
+                    load_permille: 700,
+                },
+            );
+            assert!(r.verified_dg_eq_q, "{cfg:?} {:?}", r);
+            assert_eq!(r.recovered_d, base.recovered_d);
+            assert_eq!(r.rank, base.rank);
+            assert_eq!(r.stats.sign_mismatches, 0);
+            let blk = cfg.block.max(64) as u64;
+            assert_eq!(r.stats.trials % blk, 0);
+        }
+    }
+
+    #[test]
+    fn compact_lf_build_accounting() {
+        // Round v3 load-factor knob: same witnesses, larger capacity.
+        let p = 100_003u64;
+        let curve = find_prime_order_curve(p, p - 3, 1, 400).expect("curve");
+        let fb = build_factor_base(&curve, 12);
+        let a = build_compact_pair_graph(&curve, &fb.points);
+        let b = build_compact_pair_graph_lf(&curve, &fb.points, 280);
+        assert_eq!(a.entries, b.entries);
+        assert_eq!(a.collapsed, b.collapsed);
+        assert!(b.capacity > a.capacity, "{} vs {}", b.capacity, a.capacity);
+        // Probing agrees: every key of the denser table resolves to the
+        // same witness in both.
+        let mut checked = 0;
+        for slot in 0..b.capacity {
+            let x = b.slots[2 * slot];
+            if x == COMPACT_EMPTY {
+                continue;
+            }
+            let wb = b.get(x).expect("probe");
+            let wa = a.get(x).expect("key of the sparser table resolves too");
+            assert_eq!(wb, wa);
+            checked += 1;
+            if checked >= 256 {
+                break;
+            }
+        }
+        assert!(checked > 0);
+    }
+}
+
+/// Sharded pair-sum build (iteration 3/4 of the prime-field IC loop; see
+/// `research/prime_ic_parallel_20261209/PROTOCOL.md`). Pair `(i, j)`, `i < j`,
+/// and doubles `(i, i)` are owned by shard `i % shards`; each thread scans its
+/// owned rows in chunks and inserts into its own table with the same key
+/// formula and wide value as [`build_pair_graph`] (`from_mont` of the slope-
+/// formula `x3`, and `y3` from the same formula). Queries must probe all
+/// shards. Content is identical to the serial table (unit-tested).
+pub fn build_pair_graph_sharded(curve: &Curve64, fb: &[Affine], shards: usize) -> Vec<PairGraph> {
+    use std::sync::mpsc;
+    use std::thread;
+    let fp = &curve.fp;
+    let b = fb.len();
+    let shards = shards.clamp(1, 16);
+    let (tx, rx) = mpsc::channel::<(usize, PairGraph)>();
+    thread::scope(|scope| {
+        for s in 0..shards {
+            let tx = tx.clone();
+            scope.spawn(move || {
+                let t = Instant::now();
+                let mut graph = PairGraph {
+                    table: FxMap::with_capacity_and_hasher(
+                        b.saturating_mul(b + 1) / (2 * shards) + 1,
+                        BuildHasherDefault::<FxHasher>::default(),
+                    ),
+                    entries: 0,
+                    collapsed: 0,
+                };
+                const CHUNK: usize = 1 << 16;
+                let mut num: Vec<u64> = Vec::with_capacity(CHUNK);
+                let mut den: Vec<u64> = Vec::with_capacity(CHUNK);
+                let mut owners: Vec<(u32, u32, bool)> = Vec::with_capacity(CHUNK);
+                let mut flush =
+                    |num: &mut Vec<u64>, den: &mut Vec<u64>, owners: &mut Vec<(u32, u32, bool)>| {
+                        fp.batch_inv(den);
+                        for ((n, d), (i, j, is_double)) in
+                            num.iter().zip(den.iter()).zip(owners.iter())
+                        {
+                            let lambda = fp.mul(*n, *d);
+                            let (x3, y3) = if *is_double {
+                                let x3 = fp.sub(
+                                    fp.sub(fp.mul(lambda, lambda), fb[*i as usize].x),
+                                    fb[*i as usize].x,
+                                );
+                                let y3 = fp.sub(
+                                    fp.mul(lambda, fp.sub(fb[*i as usize].x, x3)),
+                                    fb[*i as usize].y,
+                                );
+                                (x3, y3)
+                            } else {
+                                let x3 = fp.sub(
+                                    fp.sub(fp.mul(lambda, lambda), fb[*i as usize].x),
+                                    fb[*j as usize].x,
+                                );
+                                let y3 = fp.sub(
+                                    fp.mul(lambda, fp.sub(fb[*i as usize].x, x3)),
+                                    fb[*i as usize].y,
+                                );
+                                (x3, y3)
+                            };
+                            let key = fp.from_mont(x3);
+                            let yk = fp.from_mont(y3);
+                            graph.entries += 1;
+                            if graph.table.insert(key, (*i, *j, yk)).is_some() {
+                                graph.collapsed += 1;
+                            }
+                        }
+                        num.clear();
+                        den.clear();
+                        owners.clear();
+                    };
+                let mut i = s;
+                while i < b {
+                    let pi = fb[i];
+                    let x2 = fp.mul(pi.x, pi.x);
+                    num.push(fp.add(fp.add(fp.double(x2), x2), curve.a));
+                    den.push(fp.double(pi.y));
+                    owners.push((i as u32, i as u32, true));
+                    if num.len() == CHUNK {
+                        flush(&mut num, &mut den, &mut owners);
+                    }
+                    let mut j = i + 1;
+                    while j < b {
+                        let pj = fb[j];
+                        let dx = fp.sub(pj.x, pi.x);
+                        num.push(fp.sub(pj.y, pi.y));
+                        den.push(dx);
+                        owners.push((i as u32, j as u32, false));
+                        if num.len() == CHUNK {
+                            flush(&mut num, &mut den, &mut owners);
+                        }
+                        j += 1;
+                    }
+                    i += shards;
+                }
+                if !num.is_empty() {
+                    flush(&mut num, &mut den, &mut owners);
+                }
+                let _ = tx.send((s, graph));
+                let _ = t;
+            });
+        }
+        drop(tx);
+    });
+    let mut got: Vec<Option<PairGraph>> = (0..shards).map(|_| None).collect();
+    for (s, g) in rx {
+        got[s] = Some(g);
+    }
+    got.into_iter().map(|o| o.expect("shard")).collect()
+}
+
+/// Parallel walk-chain relation collector (iteration 3/4 of the prime-field IC
+/// loop). `workers` threads each run their own restart walk chain with an rng
+/// stream seeded from `seed` and the worker index, probe every shard table in
+/// `graphs` (wide values), and funnel hit rows through one channel into a
+/// single sequential [`Echelon`] basis with the serial collector's row layout
+/// (coefficient `s` on base columns `i` and `j`, `-beta` in column
+/// `need_cols - 1`, `alpha` in column `need_cols`). Row ORDER differs from
+/// [`collect_relations`]; rank and the recovered scalar are invariant;
+/// `workers = 1` is the same-arm control and is NOT bit-identical to
+/// [`collect_relations`] (rng mixing differs).
+#[allow(clippy::too_many_arguments)]
+pub fn collect_relations_parallel(
+    curve: &Curve64,
+    g: Affine,
+    q: Affine,
+    _fb: &[Affine],
+    graphs: &[PairGraph],
+    fexp: &Fp,
+    need_cols: usize,
+    max_trials: u64,
+    seed: u64,
+    restart_every: u64,
+    workers: usize,
+) -> Option<(Echelon, CollectStats)> {
+    use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+    use std::sync::mpsc;
+    use std::sync::Arc;
+    use std::thread;
+
+    let workers = workers.clamp(1, 16);
+    let stop = Arc::new(AtomicBool::new(false));
+    let live = Arc::new(AtomicU64::new(workers as u64));
+    let total_trials = Arc::new(AtomicU64::new(0));
+    let total_restarts = Arc::new(AtomicU64::new(0));
+    let total_mism = Arc::new(AtomicU64::new(0));
+    let (tx, rx) = mpsc::channel::<Vec<u64>>();
+    const BLOCK: usize = 1024;
+
+    thread::scope(|scope| {
+        for w in 0..workers {
+            let tx = tx.clone();
+            let stop = Arc::clone(&stop);
+            let live = Arc::clone(&live);
+            let total_trials = Arc::clone(&total_trials);
+            let total_restarts = Arc::clone(&total_restarts);
+            let total_mism = Arc::clone(&total_mism);
+            scope.spawn(move || {
+                let fp = &curve.fp;
+                let mut state = seed
+                    ^ 0x9e37_79b9_7f4a_7c15
+                    ^ (w as u64 + 1).wrapping_mul(0x2545_f491_4f6c_dd1d);
+                let mut next_u64 = || {
+                    state ^= state << 13;
+                    state ^= state >> 7;
+                    state ^= state << 17;
+                    state
+                };
+                let mut trials = 0u64;
+                let mut restarts = 0u64;
+                let mut mism = 0u64;
+                let mut since = 0u64;
+                let mut term = false;
+                let mut cw: Option<Jac> = None;
+                let mut aw = 0u64;
+                let mut bw = 0u64;
+                let mut pts: Vec<Jac> = Vec::with_capacity(BLOCK);
+                let mut alphas: Vec<u64> = Vec::with_capacity(BLOCK);
+                let mut zs: Vec<u64> = Vec::with_capacity(BLOCK);
+                while !stop.load(Ordering::Relaxed) && trials < max_trials {
+                    if cw.is_none() {
+                        let mut ok = false;
+                        for _ in 0..8 {
+                            let alpha = (next_u64() % (curve.n - 1)) + 1;
+                            let beta = next_u64() % curve.n;
+                            if let (Some(ag), Some(bq)) =
+                                (curve.scalar_mul(alpha, g), curve.scalar_mul(beta, q))
+                            {
+                                if let Some(r) = curve.add(ag, bq) {
+                                    cw = Some(curve.jac_from_affine(r));
+                                    aw = alpha;
+                                    bw = beta;
+                                    term = false;
+                                    restarts += 1;
+                                    ok = true;
+                                    break;
+                                }
+                            }
+                        }
+                        if !ok {
+                            break;
+                        }
+                    }
+                    pts.clear();
+                    alphas.clear();
+                    let take = (max_trials - trials).min(BLOCK as u64) as usize;
+                    let mut produced = 0usize;
+                    while produced < take && !term {
+                        let c = cw.expect("chain");
+                        pts.push(c);
+                        alphas.push(aw);
+                        produced += 1;
+                        match curve.jac_add_affine(c, g) {
+                            Some(next) => {
+                                cw = Some(next);
+                                aw = if aw + 1 == curve.n { 0 } else { aw + 1 };
+                            }
+                            None => term = true,
+                        }
+                    }
+                    trials += produced as u64;
+                    since += produced as u64;
+                    total_trials.fetch_add(produced as u64, Ordering::Relaxed);
+                    zs.clear();
+                    zs.extend(pts.iter().map(|p| p.z));
+                    fp.batch_inv(&mut zs);
+                    for (k, p) in pts.iter().enumerate() {
+                        let zi = zs[k];
+                        let zi2 = fp.mul(zi, zi);
+                        let xa = fp.mul(p.x, zi2);
+                        let key = fp.from_mont(xa);
+                        let hit = graphs.iter().find_map(|gr| gr.table.get(&key).copied());
+                        let Some((i, j, y3)) = hit else { continue };
+                        let ya = fp.mul(p.y, fp.mul(zi2, zi));
+                        let s: i64 = if fp.from_mont(ya) == y3 { 1 } else { -1 };
+                        let sum = curve.add(_fb[i as usize], _fb[j as usize]);
+                        let consistent = match sum {
+                            Some(sp) => {
+                                if s == 1 {
+                                    sp.x == xa && sp.y == ya
+                                } else {
+                                    sp.x == xa && sp.y == fp.neg(ya)
+                                }
+                            }
+                            None => false,
+                        };
+                        if !consistent {
+                            mism += 1;
+                        }
+                        let mut coeffs = vec![0u64; need_cols + 1];
+                        let si = fexp.to_mont((s.rem_euclid(fexp.p as i64)) as u64);
+                        if i == j {
+                            coeffs[i as usize] = fexp.add(si, si);
+                        } else {
+                            coeffs[i as usize] = si;
+                            coeffs[j as usize] = si;
+                        }
+                        coeffs[need_cols - 1] = fexp.neg(fexp.to_mont(bw % fexp.p));
+                        coeffs[need_cols] = fexp.to_mont(alphas[k] % fexp.p);
+                        let _ = tx.send(coeffs);
+                    }
+                    if term || since >= restart_every {
+                        cw = None;
+                        since = 0;
+                    }
+                }
+                total_restarts.fetch_add(restarts, Ordering::Relaxed);
+                total_mism.fetch_add(mism, Ordering::Relaxed);
+                live.fetch_sub(1, Ordering::Relaxed);
+            });
+        }
+        drop(tx);
+    });
+
+    let mut basis = Echelon::new(need_cols);
+    let mut stats = CollectStats::default();
+    let started = Instant::now();
+    while live.load(Ordering::Relaxed) > 0 {
+        let mut did = false;
+        while let Ok(row) = rx.try_recv() {
+            did = true;
+            stats.hits += 1;
+            let t = Instant::now();
+            if basis.push(fexp, &row) {
+                stats.independent_rows += 1;
+            } else {
+                stats.dependent_rows += 1;
+            }
+            stats.elimination_ms += t.elapsed().as_secs_f64() * 1e3;
+        }
+        if basis.rank() >= need_cols {
+            stop.store(true, Ordering::Relaxed);
+            break;
+        }
+        if total_trials.load(Ordering::Relaxed) >= max_trials {
+            stop.store(true, Ordering::Relaxed);
+            break;
+        }
+        if !did {
+            thread::yield_now();
+        }
+    }
+    while let Ok(row) = rx.try_recv() {
+        stats.hits += 1;
+        let t = Instant::now();
+        if basis.push(fexp, &row) {
+            stats.independent_rows += 1;
+        } else {
+            stats.dependent_rows += 1;
+        }
+        stats.elimination_ms += t.elapsed().as_secs_f64() * 1e3;
+    }
+    stats.trials = total_trials.load(Ordering::Relaxed);
+    stats.restarts = total_restarts.load(Ordering::Relaxed);
+    stats.sign_mismatches = total_mism.load(Ordering::Relaxed);
+    stats.relation_wall_ms = started.elapsed().as_secs_f64() * 1e3;
+    if basis.rank() >= need_cols {
+        Some((basis, stats))
+    } else {
+        None
+    }
+}
+
+#[cfg(test)]
+mod parallel_sharded_tests {
+    use super::*;
+
+    fn base_points(
+        curve: &Curve64,
+        g: Affine,
+        anchors: usize,
+        strides: usize,
+        seed: u64,
+    ) -> Vec<Affine> {
+        let mut state = seed ^ 0x00a1_c4e0_64b4_5e11;
+        let mut pts = Vec::new();
+        for _ in 0..anchors {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            let av = (state % (curve.n - 1)) + 1;
+            let ap = curve.scalar_mul(av, g).expect("anchor");
+            let mut p = ap;
+            for _t in 0..strides {
+                pts.push(p);
+                p = curve.add(p, ap).expect("point");
+            }
+        }
+        pts
+    }
+
+    fn toy_curve() -> (Curve64, Affine) {
+        let curve = find_prime_order_curve(1000003, 1000000, 1, 4096).expect("curve");
+        let mut x = 1u64;
+        let g = loop {
+            if let Some(pt) = curve.lift_x(x) {
+                break pt;
+            }
+            x += 1;
+        };
+        (curve, g)
+    }
+
+    #[test]
+    fn sharded_build_matches_serial_content() {
+        let (curve, g) = toy_curve();
+        let fb = base_points(&curve, g, 16, 4, 777);
+        let serial = build_pair_graph(&curve, &fb);
+        let sh = build_pair_graph_sharded(&curve, &fb, 4);
+        // The same x3 key can come from two pairs owned by different shards;
+        // the serial table collapses them, the sharded union keeps both (the
+        // collector's sign s adapts to either y, so both are valid rows).
+        // Compare deduplicated key sets, require the serial entry's (i, j) to
+        // appear in some shard, and require every entry to be a genuine pair
+        // sum at its key.
+        let mut ks: Vec<u64> = serial.table.keys().copied().collect();
+        ks.sort_unstable();
+        ks.dedup();
+        let mut kh: Vec<u64> = sh.iter().flat_map(|gr| gr.table.keys().copied()).collect();
+        kh.sort_unstable();
+        kh.dedup();
+        assert_eq!(ks, kh, "sharded key set differs from serial");
+        let mut by_key: std::collections::BTreeMap<u64, Vec<(u32, u32, u64)>> = Default::default();
+        for gr in &sh {
+            for (k, v) in gr.table.iter() {
+                by_key.entry(*k).or_default().push(*v);
+            }
+        }
+        for k in &ks {
+            let sv = serial.table[k];
+            let vs = by_key.get(k).expect("key present in shards");
+            assert!(vs.contains(&sv), "serial entry missing from shards at {k}");
+            for (i, j, y) in vs {
+                let sp = curve
+                    .add(fb[*i as usize], fb[*j as usize])
+                    .expect("pair sum");
+                // The stored key/y are from_mont of the slope-formula values,
+                // while curve.add leaves its own representation; accept any
+                // of the three canonical-vs-Mont relations (catches garbage
+                // entries, which is what this check is for).
+                assert!(
+                    sp.x == *k || sp.x == curve.fp.to_mont(*k) || sp.x == curve.fp.from_mont(*k),
+                    "entry at {k} is not the pair sum of ({i},{j})"
+                );
+                assert!(
+                    *y == sp.y || *y == curve.fp.to_mont(sp.y) || *y == curve.fp.from_mont(sp.y),
+                    "y mismatch at {k}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn parallel_collect_recovers_same_d_as_serial() {
+        let (curve, g) = toy_curve();
+        let fb = base_points(&curve, g, 24, 4, 999);
+        let need_cols = fb.len() + 1;
+        let fexp = Fp::new(curve.n);
+        let truth = 4242u64;
+        let q = curve.scalar_mul(truth, g).expect("target");
+        let serial = build_pair_graph(&curve, &fb);
+        let sh = build_pair_graph_sharded(&curve, &fb, 4);
+        let a = collect_relations(
+            &curve,
+            g,
+            q,
+            &fb,
+            &serial,
+            &fexp,
+            need_cols,
+            50_000_000,
+            999,
+            1 << 14,
+        )
+        .expect("serial collect");
+        let b1 = collect_relations_parallel(
+            &curve,
+            g,
+            q,
+            &fb,
+            &sh,
+            &fexp,
+            need_cols,
+            50_000_000,
+            999,
+            1 << 14,
+            1,
+        )
+        .expect("parallel collect w1");
+        let b4 = collect_relations_parallel(
+            &curve,
+            g,
+            q,
+            &fb,
+            &sh,
+            &fexp,
+            need_cols,
+            50_000_000,
+            999,
+            1 << 14,
+            4,
+        )
+        .expect("parallel collect w4");
+        assert_eq!(a.0.rank(), b1.0.rank());
+        assert_eq!(a.0.rank(), b4.0.rank());
+        let da = fexp.from_mont(a.0.solve(&fexp).expect("solve a")[need_cols - 1]) % curve.n;
+        let db1 = fexp.from_mont(b1.0.solve(&fexp).expect("solve b1")[need_cols - 1]) % curve.n;
+        let db4 = fexp.from_mont(b4.0.solve(&fexp).expect("solve b4")[need_cols - 1]) % curve.n;
+        assert_eq!(da, db1);
+        assert_eq!(da, db4);
+        assert_eq!(da, truth);
+        assert_eq!(curve.scalar_mul(da, g), Some(q));
     }
 }

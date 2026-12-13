@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/aburan28/crypto/blob/main/docs/curves/curve-transfer-composition-verification.schema.json",
+  "title": "Typed curve-transfer composition verification receipt",
+  "description": "Strict receipt emitted after deterministic replay of an embedded normalized composition request. This receipt verifies equality with the executable replay result only; it does not add coverage, nonexistence, solver, or computational-advantage evidence.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "status",
+    "composition_uid",
+    "request_uid",
+    "composition_status",
+    "claim_boundary"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "curve-transfer-composition-verification/v1"
+    },
+    "status": {
+      "const": "verified"
+    },
+    "composition_uid": {
+      "type": "string",
+      "pattern": "^urn:curve-transfer-composition:1:sha256:[0-9a-f]{64}(?![\\s\\S])"
+    },
+    "request_uid": {
+      "type": "string",
+      "pattern": "^urn:curve-transfer-compose-request:1:sha256:[0-9a-f]{64}(?![\\s\\S])"
+    },
+    "composition_status": {
+      "enum": [
+        "supported",
+        "candidate_with_open_obligations",
+        "refuted"
+      ]
+    },
+    "claim_boundary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    }
+  }
+}

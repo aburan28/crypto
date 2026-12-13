@@ -1,0 +1,25 @@
+ECDLP.L116.algSpec_row_rel.{u_1, u_2} {G : Type u_1} [AddCommGroup G] {N f s Nd m : ℕ} [NeZero N] {O : Type u_2}
+  [NeZero Nd] (V : Fin 4 → G) (hN : ∀ (g : G), N • g = 0) (FB : Fin f → G) (Orc : List O → G → O)
+  (dec : O → Option (Fin m → Fin f)) (t0 : Fin m → Fin f)
+  (hOrc : ∀ (h : List O) (R : G) (t : Fin m → Fin f), dec (Orc h R) = some t → ∑ j, FB (t j) = R) (ν : ℤ)
+  (a : Fin Nd → Fin 4 → ZMod N) :
+  (ECDLP.L116.algSpec V hN FB Orc dec t0 hOrc).Acc
+      (ECDLP.L114.trans (ECDLP.L114.evG V hN) Orc ((ECDLP.L116.algSpec V hN FB Orc dec t0 hOrc).shift ν) [] Nd a) →
+    ∀ (i : Fin f ⊕ Fin s),
+      ∑ F,
+          ECDLP.L114.relMat
+              ((ECDLP.L116.algSpec V hN FB Orc dec t0 hOrc).Ttop
+                (ECDLP.L114.trans (ECDLP.L114.evG V hN) Orc ((ECDLP.L116.algSpec V hN FB Orc dec t0 hOrc).shift ν) [] Nd
+                  a))
+              ((ECDLP.L116.algSpec V hN FB Orc dec t0 hOrc).Rint
+                (ECDLP.L114.trans (ECDLP.L114.evG V hN) Orc ((ECDLP.L116.algSpec V hN FB Orc dec t0 hOrc).shift ν) [] Nd
+                  a))
+              ν i F •
+            (ECDLP.L116.algSpec V hN FB Orc dec t0 hOrc).FB F =
+        (ECDLP.L114.evG V hN)
+          (a
+            ((ECDLP.L116.algSpec V hN FB Orc dec t0 hOrc).pos
+              (ECDLP.L114.trans (ECDLP.L114.evG V hN) Orc ((ECDLP.L116.algSpec V hN FB Orc dec t0 hOrc).shift ν) [] Nd
+                a)
+              i))
+'ECDLP.L116.algSpec_row_rel' depends on axioms: [propext, Classical.choice, Quot.sound]

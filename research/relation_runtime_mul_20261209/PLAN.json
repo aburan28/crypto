@@ -1,0 +1,63 @@
+{
+  "schema": "runtime-p53-producer-qualification-plan/v1",
+  "qualified_source": "de2965bbe8a6cd934d8998815400f23bafc66565",
+  "immutable_baseline": "496897f9464939dc9e6b5d882a8921044bc8d452",
+  "tracking_commit": "c5eebe9aa8",
+  "tracking_PR": 7563,
+  "question": "Does a guarded real u64 multiplication p53 path preserve every full producer output/counter and remove general remainder from its guarded static branch? No runtime improvement inferred.",
+  "sources_reviewed": [
+    "certified-relations::mul existing guarded M31 and generic p53",
+    "packed_body imports parent mul, all six maintained factory forms",
+    "f4_fp::mulmod runtime generic path remains untouched and unqualified",
+    "HAC14.3.4 Algorithm14.47 Fact14.50 Note14.51, previous official snapshot/citation hashes; no novelty claim",
+    "KB unavailable in this session context; bounded actual-source fallback, no repository-wide not-tried claim"
+  ],
+  "candidate": "Complete certified-relations crate copy, only add p53 branch in mul; guard p==2^53-111 and a|b <=2^53-1, product u128, first fold low53+111*high53 into u64 (<2^60), second u64 fold then one subtraction. Existing M31 body, generic arbitrary-u64 fallback and pre-dispatch count charge byte-preserved.",
+  "tests": [
+    "all inherited producer unit tests plus checked-stage-bound, deterministic arbitrary/canonical operand differential, boundary/fallback/p0 refusal and exact counter tests",
+    "deterministic 65536 limb values at4 shifts times4 primes times3 operand transformations =>3145728 comparisons, no PRNG/new problem-selection seeds",
+    "108 unique configurations: same6 systems x6 forms x3 kernels; actual old+candidate216 full constructors; proof bytes/all constructor diagnostics/all3 operation counters equal",
+    "all360 prior original/pairgraph/heap bindings reconstructed from the108 configs and matched literal old input/proof/native-basis pins; duplicate encodings remain dependent",
+    "retain complete previous13 checker paths and7 mutations per360 records =>4680positive/32760exact-diagnosticnegative full replays on newly produced candidate wires; no new native-root qualification",
+    "matched actual u64 a*b%runtime-p versus guarded candidate multiplication exported diagnostic, opt0 with counters disabled; keep general fallback __umodti3, inspect fixed branch without a static-to-speed ratio",
+    "source/input/executable pre/post guards; unchanged old sources and production"
+  ],
+  "execution": {
+    "cpu": 0,
+    "numerical_threads": 1,
+    "new_cloud_compute": false,
+    "AS_bytes": 2147483648,
+    "file_bytes": 134217728,
+    "per_command_seconds": 600,
+    "jobs": 1,
+    "opt_level": 0,
+    "LTO": "off",
+    "codegen_units": 16,
+    "object_CGU": 1,
+    "unit_feature": "count-field-ops"
+  },
+  "instances": {
+    "primes": [
+      2147483647,
+      9007199254740881
+    ],
+    "n": [
+      3,
+      4,
+      6
+    ],
+    "seed": 7,
+    "graph": "LAST-star",
+    "new_selection_seeds": 0
+  },
+  "no_comparative_clocks": true,
+  "canonical_condition": "pending unchanged; no repeated question",
+  "all_prior_profiles_controls_keys_failures_degree_space_augmentedPQ_scalar_gates_retained": true,
+  "production_root_native_caller_changes": false,
+  "no_source_extraction_fingerprint_spoof_or_cap_raise": true,
+  "waivers": [
+    "Conductor",
+    "checkpoint/S3"
+  ],
+  "original15x_achieved": false
+}

@@ -1,0 +1,1038 @@
+{
+  "all_verified": true,
+  "calibration": {
+    "ns_per_add": 66.02799,
+    "ns_per_as_solve": null,
+    "ns_per_canon": null,
+    "ns_per_double": 71.64043517799001,
+    "ns_per_frobenius": null,
+    "ns_per_inversion": 52.803507994860006,
+    "ns_per_legendre": 37.93935291405,
+    "ns_per_lookup": 0.9137613536100001,
+    "ns_per_row_op": 1.03155528777,
+    "ns_per_s4_pair": null,
+    "ns_per_sqrt": 308.56074833619,
+    "ns_per_word_xor": 0.1426204584,
+    "pinned_units": [
+      "ns_per_double",
+      "ns_per_lookup",
+      "ns_per_row_op",
+      "ns_per_sqrt",
+      "ns_per_word_xor",
+      "ns_per_legendre",
+      "ns_per_inversion"
+    ]
+  },
+  "calibration_pins": {
+    "measured": [],
+    "pinned": [
+      "ns_per_double",
+      "ns_per_lookup",
+      "ns_per_row_op",
+      "ns_per_sqrt",
+      "ns_per_word_xor",
+      "ns_per_legendre",
+      "ns_per_inversion"
+    ]
+  },
+  "configurations_run": 5,
+  "configurations_skipped": [],
+  "cost_qualification": null,
+  "elapsed_seconds": 0.274937518,
+  "frozen_target_scalars": [],
+  "instance": "icv1-fp31-tm3989-ae9db972",
+  "markdown": "| instance | configuration | base | cols | pts/col | hit rate | trials | rows | rank | D_solve | D_sr | S | vs rho | correct |\n|:--|:--|--:|--:|--:|--:|--:|--:|--:|--:|:--|--:|--:|:--|\n| icv1-fp31-tm3989-ae9db972 | prime-abscissa[size=640] + rootfind-floor-batch-v1[m=3] + — + walk-prime-batch-8 | 1280 | 640 | 2.0 | 0.143 | 4120 | 589 | 589 | — | — | 123.366 | — | yes |\n| icv1-fp31-tm3989-ae9db972 | prime-abscissa[size=640] + rootfind-floor-batch-v1[m=3] + — + walk-prime-batch-8 | 1280 | 640 | 2.0 | 0.146 | 4112 | 602 | 602 | — | — | 123.185 | — | yes |\n| icv1-fp31-tm3989-ae9db972 | prime-abscissa[size=640] + rootfind-floor-batch-v1[m=3] + — + walk-prime-batch-8 | 1280 | 640 | 2.0 | 0.154 | 3784 | 582 | 582 | — | — | 114.164 | — | yes |\n| icv1-fp31-tm3989-ae9db972 | prime-abscissa[size=640] + rootfind-floor-batch-v1[m=3] + — + walk-prime-batch-8 | 1280 | 640 | 2.0 | 0.142 | 4208 | 596 | 596 | — | — | 125.728 | — | yes |\n| icv1-fp31-tm3989-ae9db972 | prime-abscissa[size=640] + rootfind-floor-batch-v1[m=3] + — + walk-prime-batch-8 | 1280 | 640 | 2.0 | 0.140 | 4264 | 595 | 595 | — | — | 127.459 | — | yes |\n",
+  "operation": "bench",
+  "plan": null,
+  "prime_workload_curve_validation": null,
+  "prime_workload_sha256": null,
+  "regime": "prime",
+  "rho_reference": null,
+  "rho_reference_candidates": [],
+  "rho_reference_plain": null,
+  "rho_reference_rule": "negation map (A = 2): the only eligible automorphism of this curve",
+  "rows": [
+    {
+      "decomposition": {
+        "cost": {
+          "gae": 5281056.432113,
+          "group_ops": {
+            "adds": 5279064,
+            "doubles": 1383,
+            "scalar_mults": 48
+          },
+          "native": {
+            "canonicalisations": 0,
+            "direct_relations_skipped": 0,
+            "frobfold_mismatches": 0,
+            "inversions": 515,
+            "lane_batch_inversion": 1,
+            "lane_count": 8,
+            "lane_prepared": 4120,
+            "lane_rounds": 515,
+            "lane_state_bytes_floor": 1728,
+            "lane_unused_prepared": 0,
+            "lift_failures": 0,
+            "lookups": 10157,
+            "montgomery_reductions": 8224,
+            "native_walk_calls": 4112,
+            "oracle_batch_calls": 515,
+            "oracle_batch_max_targets": 8,
+            "oracle_batch_preferred_width": 8,
+            "oracle_batch_targets": 4120,
+            "oracle_batch_unused_guarded_trials": 0,
+            "oracle_batch_unused_results": 4,
+            "relations": 589,
+            "repeated_targets_skipped": 0,
+            "s4_hits": 0,
+            "s4_pairs": 0,
+            "sqrt_solves": 0,
+            "target_guard_probes": 4120,
+            "trials": 4120,
+            "unliftable_systems": 0,
+            "walk_jumps": 16,
+            "walk_jumps_materialised": 16,
+            "walk_pool_offsets": 0,
+            "walk_pool_ops": 0,
+            "walk_pool_restarts": 0,
+            "walk_restarts": 8,
+            "walk_steps": 4112
+          },
+          "wall_ns": 34421600,
+          "work_native": {
+            "bloom_false_positives": 9567,
+            "bloom_passes": 12676,
+            "counted:walk_bookkeeping": 1,
+            "sweep_field_adds": 5273600,
+            "sweep_field_muls": 23754890,
+            "target_rng_draws": 48,
+            "walk_mix_hashes": 4112,
+            "walk_modr_adds": 8224
+          }
+        },
+        "description": "x-only Montgomery R∓F_i from one batched inversion, Bloom-filtered probe of the negation-folded pair table (lever-1 floor probe)",
+        "gae_before_solver": 5281056.432113,
+        "hit_rate": 0.1429611650485437,
+        "name": "rootfind-floor-batch-v1",
+        "relations_found": 589,
+        "setup": {
+          "gae": 410240.0,
+          "group_ops": {
+            "adds": 410240,
+            "doubles": 0,
+            "scalar_mults": 0
+          },
+          "native": {},
+          "wall_ns": 22929491,
+          "work_native": {
+            "bloom_words": 131072,
+            "counted:table_insert_attempts": 1,
+            "floor_table_entries": 409513,
+            "lookups": 1280,
+            "montgomery_conversions": 1280,
+            "table_insert_attempts": 409600
+          }
+        },
+        "solver": null,
+        "summands": 3,
+        "system": null,
+        "targets_tried": 4120
+      },
+      "exhausted": false,
+      "factor_base": {
+        "abscissae": 640,
+        "columns": 640,
+        "cost": {
+          "gae": 3741.8315049999997,
+          "group_ops": {
+            "adds": 0,
+            "doubles": 0,
+            "scalar_mults": 0
+          },
+          "native": {
+            "abscissae_scanned": 1307,
+            "legendre_symbols": 1307,
+            "sqrt_solves": 640
+          },
+          "wall_ns": 317338,
+          "work_native": {
+            "counted:base_index_builds": 1,
+            "index_inserts": 1920,
+            "index_point_negations": 640,
+            "index_sort_word_ops": 7040
+          }
+        },
+        "description": "the 640 smallest abscissae carrying a point, one column each",
+        "name": "prime-abscissa",
+        "points_per_column": 2.0,
+        "signed_points": 1280
+      },
+      "group_order": 2147487637,
+      "instance": "icv1-fp31-tm3989-ae9db972",
+      "label": "prime-abscissa[size=640] + rootfind-floor-batch-v1[m=3] + — + walk-prime-batch-8",
+      "linear_algebra": {
+        "cost": {
+          "gae": 21821.300266000002,
+          "group_ops": {
+            "adds": 0,
+            "doubles": 0,
+            "scalar_mults": 0
+          },
+          "native": {
+            "columns": 641,
+            "pinned_by_repeated_row": 0,
+            "rank": 589,
+            "repeated_column_rows": 0,
+            "row_ops": 1396742,
+            "rows": 589,
+            "single_column_rows": 0,
+            "two_column_rows": 0
+          },
+          "wall_ns": 5185258,
+          "work_native": {
+            "column_part_inserts": 589,
+            "counted:gauss_column_scans_and_pivot_inversions": 1,
+            "counted:relation_row_construction": 1,
+            "gauss_entries_scanned": 1817707,
+            "pivot_inversion_steps": 37696,
+            "row_build_modr_adds": 2356,
+            "row_build_modr_muls": 1178,
+            "row_build_words": 1131469,
+            "row_key_mixes": 1767
+          }
+        },
+        "dependent": 0,
+        "name": "incremental-gauss",
+        "rank": 589,
+        "rows": 589,
+        "work": 1396742,
+        "work_unit": "row_ops"
+      },
+      "log2_r": 31.000002679836552,
+      "r": 2147487637,
+      "recovered": 20261127,
+      "rho_s": null,
+      "s": 123.3657974814989,
+      "s_over_rho": null,
+      "spec": {
+        "factor_base": "prime-abscissa",
+        "factor_base_params": {
+          "size": "640"
+        },
+        "linalg": "incremental-gauss",
+        "max_trials": 5000000,
+        "oracle": "rootfind-floor-batch-v1",
+        "oracle_params": {
+          "m": "3"
+        },
+        "seed": 20261126,
+        "solver": null,
+        "solver_budget_seconds": 0,
+        "solver_params": {},
+        "targets": "WalkPrimeBatch8"
+      },
+      "total_gae": 5716893.563884,
+      "verified": true,
+      "verify": {
+        "gae": 34.0,
+        "group_ops": {
+          "adds": 10,
+          "doubles": 24,
+          "scalar_mults": 1
+        },
+        "native": {},
+        "wall_ns": 2994
+      },
+      "wall_seconds": 0.063532572
+    },
+    {
+      "decomposition": {
+        "cost": {
+          "gae": 5270774.781036001,
+          "group_ops": {
+            "adds": 5268773,
+            "doubles": 1392,
+            "scalar_mults": 48
+          },
+          "native": {
+            "canonicalisations": 0,
+            "direct_relations_skipped": 0,
+            "frobfold_mismatches": 0,
+            "inversions": 514,
+            "lane_batch_inversion": 1,
+            "lane_count": 8,
+            "lane_prepared": 4112,
+            "lane_rounds": 514,
+            "lane_state_bytes_floor": 1728,
+            "lane_unused_prepared": 0,
+            "lift_failures": 0,
+            "lookups": 10248,
+            "montgomery_reductions": 8208,
+            "native_walk_calls": 4104,
+            "oracle_batch_calls": 514,
+            "oracle_batch_max_targets": 8,
+            "oracle_batch_preferred_width": 8,
+            "oracle_batch_targets": 4112,
+            "oracle_batch_unused_guarded_trials": 0,
+            "oracle_batch_unused_results": 6,
+            "relations": 602,
+            "repeated_targets_skipped": 0,
+            "s4_hits": 0,
+            "s4_pairs": 0,
+            "sqrt_solves": 0,
+            "target_guard_probes": 4112,
+            "trials": 4112,
+            "unliftable_systems": 0,
+            "walk_jumps": 16,
+            "walk_jumps_materialised": 16,
+            "walk_pool_offsets": 0,
+            "walk_pool_ops": 0,
+            "walk_pool_restarts": 0,
+            "walk_restarts": 8,
+            "walk_steps": 4104
+          },
+          "wall_ns": 31495192,
+          "work_native": {
+            "bloom_false_positives": 9644,
+            "bloom_passes": 12734,
+            "counted:walk_bookkeeping": 1,
+            "sweep_field_adds": 5263360,
+            "sweep_field_muls": 23708764,
+            "target_rng_draws": 48,
+            "walk_mix_hashes": 4104,
+            "walk_modr_adds": 8208
+          }
+        },
+        "description": "x-only Montgomery R∓F_i from one batched inversion, Bloom-filtered probe of the negation-folded pair table (lever-1 floor probe)",
+        "gae_before_solver": 5270774.781036001,
+        "hit_rate": 0.14640077821011674,
+        "name": "rootfind-floor-batch-v1",
+        "relations_found": 602,
+        "setup": {
+          "gae": 410240.0,
+          "group_ops": {
+            "adds": 410240,
+            "doubles": 0,
+            "scalar_mults": 0
+          },
+          "native": {},
+          "wall_ns": 18434998,
+          "work_native": {
+            "bloom_words": 131072,
+            "counted:table_insert_attempts": 1,
+            "floor_table_entries": 409513,
+            "lookups": 1280,
+            "montgomery_conversions": 1280,
+            "table_insert_attempts": 409600
+          }
+        },
+        "solver": null,
+        "summands": 3,
+        "system": null,
+        "targets_tried": 4112
+      },
+      "exhausted": false,
+      "factor_base": {
+        "abscissae": 640,
+        "columns": 640,
+        "cost": {
+          "gae": 3741.8315049999997,
+          "group_ops": {
+            "adds": 0,
+            "doubles": 0,
+            "scalar_mults": 0
+          },
+          "native": {
+            "abscissae_scanned": 1307,
+            "legendre_symbols": 1307,
+            "sqrt_solves": 640
+          },
+          "wall_ns": 281915,
+          "work_native": {
+            "counted:base_index_builds": 1,
+            "index_inserts": 1920,
+            "index_point_negations": 640,
+            "index_sort_word_ops": 7040
+          }
+        },
+        "description": "the 640 smallest abscissae carrying a point, one column each",
+        "name": "prime-abscissa",
+        "points_per_column": 2.0,
+        "signed_points": 1280
+      },
+      "group_order": 2147487637,
+      "instance": "icv1-fp31-tm3989-ae9db972",
+      "label": "prime-abscissa[size=640] + rootfind-floor-batch-v1[m=3] + — + walk-prime-batch-8",
+      "linear_algebra": {
+        "cost": {
+          "gae": 23711.527036,
+          "group_ops": {
+            "adds": 0,
+            "doubles": 0,
+            "scalar_mults": 0
+          },
+          "native": {
+            "columns": 641,
+            "pinned_by_repeated_row": 0,
+            "rank": 602,
+            "repeated_column_rows": 0,
+            "row_ops": 1517732,
+            "rows": 602,
+            "single_column_rows": 0,
+            "two_column_rows": 1
+          },
+          "wall_ns": 4660718,
+          "work_native": {
+            "column_part_inserts": 602,
+            "counted:gauss_column_scans_and_pivot_inversions": 1,
+            "counted:relation_row_construction": 1,
+            "gauss_entries_scanned": 1880757,
+            "pivot_inversion_steps": 38528,
+            "row_build_modr_adds": 2408,
+            "row_build_modr_muls": 1204,
+            "row_build_words": 1156442,
+            "row_key_mixes": 1805
+          }
+        },
+        "dependent": 0,
+        "name": "incremental-gauss",
+        "rank": 602,
+        "rows": 602,
+        "work": 1517732,
+        "work_unit": "row_ops"
+      },
+      "log2_r": 31.000002679836552,
+      "r": 2147487637,
+      "recovered": 20301630,
+      "rho_s": null,
+      "s": 123.18480385674691,
+      "s_over_rho": null,
+      "spec": {
+        "factor_base": "prime-abscissa",
+        "factor_base_params": {
+          "size": "640"
+        },
+        "linalg": "incremental-gauss",
+        "max_trials": 5000000,
+        "oracle": "rootfind-floor-batch-v1",
+        "oracle_params": {
+          "m": "3"
+        },
+        "seed": 20301629,
+        "solver": null,
+        "solver_budget_seconds": 0,
+        "solver_params": {},
+        "targets": "WalkPrimeBatch8"
+      },
+      "total_gae": 5708506.139577,
+      "verified": true,
+      "verify": {
+        "gae": 38.0,
+        "group_ops": {
+          "adds": 14,
+          "doubles": 24,
+          "scalar_mults": 1
+        },
+        "native": {},
+        "wall_ns": 2964
+      },
+      "wall_seconds": 0.055134289
+    },
+    {
+      "decomposition": {
+        "cost": {
+          "gae": 4850523.597139,
+          "group_ops": {
+            "adds": 4848591,
+            "doubles": 1373,
+            "scalar_mults": 48
+          },
+          "native": {
+            "canonicalisations": 0,
+            "direct_relations_skipped": 0,
+            "frobfold_mismatches": 0,
+            "inversions": 473,
+            "lane_batch_inversion": 1,
+            "lane_count": 8,
+            "lane_prepared": 3784,
+            "lane_rounds": 473,
+            "lane_state_bytes_floor": 1728,
+            "lane_unused_prepared": 0,
+            "lift_failures": 0,
+            "lookups": 9319,
+            "montgomery_reductions": 7552,
+            "native_walk_calls": 3776,
+            "oracle_batch_calls": 473,
+            "oracle_batch_max_targets": 8,
+            "oracle_batch_preferred_width": 8,
+            "oracle_batch_targets": 3784,
+            "oracle_batch_unused_guarded_trials": 0,
+            "oracle_batch_unused_results": 0,
+            "relations": 582,
+            "repeated_targets_skipped": 0,
+            "s4_hits": 0,
+            "s4_pairs": 0,
+            "sqrt_solves": 0,
+            "target_guard_probes": 3784,
+            "trials": 3784,
+            "unliftable_systems": 0,
+            "walk_jumps": 16,
+            "walk_jumps_materialised": 16,
+            "walk_pool_offsets": 0,
+            "walk_pool_ops": 0,
+            "walk_pool_restarts": 0,
+            "walk_restarts": 8,
+            "walk_steps": 3776
+          },
+          "wall_ns": 28137181,
+          "work_native": {
+            "bloom_false_positives": 8737,
+            "bloom_passes": 11753,
+            "counted:walk_bookkeeping": 1,
+            "sweep_field_adds": 4843520,
+            "sweep_field_muls": 21817598,
+            "target_rng_draws": 48,
+            "walk_mix_hashes": 3776,
+            "walk_modr_adds": 7552
+          }
+        },
+        "description": "x-only Montgomery R∓F_i from one batched inversion, Bloom-filtered probe of the negation-folded pair table (lever-1 floor probe)",
+        "gae_before_solver": 4850523.597139,
+        "hit_rate": 0.15380549682875264,
+        "name": "rootfind-floor-batch-v1",
+        "relations_found": 582,
+        "setup": {
+          "gae": 410240.0,
+          "group_ops": {
+            "adds": 410240,
+            "doubles": 0,
+            "scalar_mults": 0
+          },
+          "native": {},
+          "wall_ns": 15416825,
+          "work_native": {
+            "bloom_words": 131072,
+            "counted:table_insert_attempts": 1,
+            "floor_table_entries": 409513,
+            "lookups": 1280,
+            "montgomery_conversions": 1280,
+            "table_insert_attempts": 409600
+          }
+        },
+        "solver": null,
+        "summands": 3,
+        "system": null,
+        "targets_tried": 3784
+      },
+      "exhausted": false,
+      "factor_base": {
+        "abscissae": 640,
+        "columns": 640,
+        "cost": {
+          "gae": 3741.8315049999997,
+          "group_ops": {
+            "adds": 0,
+            "doubles": 0,
+            "scalar_mults": 0
+          },
+          "native": {
+            "abscissae_scanned": 1307,
+            "legendre_symbols": 1307,
+            "sqrt_solves": 640
+          },
+          "wall_ns": 277509,
+          "work_native": {
+            "counted:base_index_builds": 1,
+            "index_inserts": 1920,
+            "index_point_negations": 640,
+            "index_sort_word_ops": 7040
+          }
+        },
+        "description": "the 640 smallest abscissae carrying a point, one column each",
+        "name": "prime-abscissa",
+        "points_per_column": 2.0,
+        "signed_points": 1280
+      },
+      "group_order": 2147487637,
+      "instance": "icv1-fp31-tm3989-ae9db972",
+      "label": "prime-abscissa[size=640] + rootfind-floor-batch-v1[m=3] + — + walk-prime-batch-8",
+      "linear_algebra": {
+        "cost": {
+          "gae": 25939.054376,
+          "group_ops": {
+            "adds": 0,
+            "doubles": 0,
+            "scalar_mults": 0
+          },
+          "native": {
+            "columns": 641,
+            "pinned_by_repeated_row": 0,
+            "rank": 582,
+            "repeated_column_rows": 0,
+            "row_ops": 1660312,
+            "rows": 582,
+            "single_column_rows": 0,
+            "two_column_rows": 3
+          },
+          "wall_ns": 4908336,
+          "work_native": {
+            "column_part_inserts": 582,
+            "counted:gauss_column_scans_and_pivot_inversions": 1,
+            "counted:relation_row_construction": 1,
+            "gauss_entries_scanned": 1778927,
+            "pivot_inversion_steps": 37248,
+            "row_build_modr_adds": 2328,
+            "row_build_modr_muls": 1164,
+            "row_build_words": 1118022,
+            "row_key_mixes": 1743
+          }
+        },
+        "dependent": 0,
+        "name": "incremental-gauss",
+        "rank": 582,
+        "rows": 582,
+        "work": 1660312,
+        "work_unit": "row_ops"
+      },
+      "log2_r": 31.000002679836552,
+      "r": 2147487637,
+      "recovered": 20342133,
+      "rho_s": null,
+      "s": 114.16418023540244,
+      "s_over_rho": null,
+      "spec": {
+        "factor_base": "prime-abscissa",
+        "factor_base_params": {
+          "size": "640"
+        },
+        "linalg": "incremental-gauss",
+        "max_trials": 5000000,
+        "oracle": "rootfind-floor-batch-v1",
+        "oracle_params": {
+          "m": "3"
+        },
+        "seed": 20342132,
+        "solver": null,
+        "solver_budget_seconds": 0,
+        "solver_params": {},
+        "targets": "WalkPrimeBatch8"
+      },
+      "total_gae": 5290481.483019999,
+      "verified": true,
+      "verify": {
+        "gae": 37.0,
+        "group_ops": {
+          "adds": 13,
+          "doubles": 24,
+          "scalar_mults": 1
+        },
+        "native": {},
+        "wall_ns": 3695
+      },
+      "wall_seconds": 0.048824939
+    },
+    {
+      "decomposition": {
+        "cost": {
+          "gae": 5393766.9690890005,
+          "group_ops": {
+            "adds": 5391745,
+            "doubles": 1401,
+            "scalar_mults": 48
+          },
+          "native": {
+            "canonicalisations": 0,
+            "direct_relations_skipped": 0,
+            "frobfold_mismatches": 0,
+            "inversions": 526,
+            "lane_batch_inversion": 1,
+            "lane_count": 8,
+            "lane_prepared": 4208,
+            "lane_rounds": 526,
+            "lane_state_bytes_floor": 1728,
+            "lane_unused_prepared": 0,
+            "lift_failures": 0,
+            "lookups": 10267,
+            "montgomery_reductions": 8400,
+            "native_walk_calls": 4200,
+            "oracle_batch_calls": 526,
+            "oracle_batch_max_targets": 8,
+            "oracle_batch_preferred_width": 8,
+            "oracle_batch_targets": 4208,
+            "oracle_batch_unused_guarded_trials": 0,
+            "oracle_batch_unused_results": 1,
+            "relations": 596,
+            "repeated_targets_skipped": 0,
+            "s4_hits": 0,
+            "s4_pairs": 0,
+            "sqrt_solves": 0,
+            "target_guard_probes": 4208,
+            "trials": 4208,
+            "unliftable_systems": 0,
+            "walk_jumps": 16,
+            "walk_jumps_materialised": 16,
+            "walk_pool_offsets": 0,
+            "walk_pool_ops": 0,
+            "walk_pool_restarts": 0,
+            "walk_restarts": 8,
+            "walk_steps": 4200
+          },
+          "wall_ns": 30715116,
+          "work_native": {
+            "bloom_false_positives": 9671,
+            "bloom_passes": 12795,
+            "counted:walk_bookkeeping": 1,
+            "sweep_field_adds": 5386240,
+            "sweep_field_muls": 24262276,
+            "target_rng_draws": 48,
+            "walk_mix_hashes": 4200,
+            "walk_modr_adds": 8400
+          }
+        },
+        "description": "x-only Montgomery R∓F_i from one batched inversion, Bloom-filtered probe of the negation-folded pair table (lever-1 floor probe)",
+        "gae_before_solver": 5393766.9690890005,
+        "hit_rate": 0.14163498098859315,
+        "name": "rootfind-floor-batch-v1",
+        "relations_found": 596,
+        "setup": {
+          "gae": 410240.0,
+          "group_ops": {
+            "adds": 410240,
+            "doubles": 0,
+            "scalar_mults": 0
+          },
+          "native": {},
+          "wall_ns": 16694413,
+          "work_native": {
+            "bloom_words": 131072,
+            "counted:table_insert_attempts": 1,
+            "floor_table_entries": 409513,
+            "lookups": 1280,
+            "montgomery_conversions": 1280,
+            "table_insert_attempts": 409600
+          }
+        },
+        "solver": null,
+        "summands": 3,
+        "system": null,
+        "targets_tried": 4208
+      },
+      "exhausted": false,
+      "factor_base": {
+        "abscissae": 640,
+        "columns": 640,
+        "cost": {
+          "gae": 3741.8315049999997,
+          "group_ops": {
+            "adds": 0,
+            "doubles": 0,
+            "scalar_mults": 0
+          },
+          "native": {
+            "abscissae_scanned": 1307,
+            "legendre_symbols": 1307,
+            "sqrt_solves": 640
+          },
+          "wall_ns": 293052,
+          "work_native": {
+            "counted:base_index_builds": 1,
+            "index_inserts": 1920,
+            "index_point_negations": 640,
+            "index_sort_word_ops": 7040
+          }
+        },
+        "description": "the 640 smallest abscissae carrying a point, one column each",
+        "name": "prime-abscissa",
+        "points_per_column": 2.0,
+        "signed_points": 1280
+      },
+      "group_order": 2147487637,
+      "instance": "icv1-fp31-tm3989-ae9db972",
+      "label": "prime-abscissa[size=640] + rootfind-floor-batch-v1[m=3] + — + walk-prime-batch-8",
+      "linear_algebra": {
+        "cost": {
+          "gae": 18557.62432,
+          "group_ops": {
+            "adds": 0,
+            "doubles": 0,
+            "scalar_mults": 0
+          },
+          "native": {
+            "columns": 641,
+            "pinned_by_repeated_row": 0,
+            "rank": 596,
+            "repeated_column_rows": 0,
+            "row_ops": 1187840,
+            "rows": 596,
+            "single_column_rows": 0,
+            "two_column_rows": 3
+          },
+          "wall_ns": 4516820,
+          "work_native": {
+            "column_part_inserts": 596,
+            "counted:gauss_column_scans_and_pivot_inversions": 1,
+            "counted:relation_row_construction": 1,
+            "gauss_entries_scanned": 1831534,
+            "pivot_inversion_steps": 38144,
+            "row_build_modr_adds": 2384,
+            "row_build_modr_muls": 1192,
+            "row_build_words": 1144916,
+            "row_key_mixes": 1785
+          }
+        },
+        "dependent": 0,
+        "name": "incremental-gauss",
+        "rank": 596,
+        "rows": 596,
+        "work": 1187840,
+        "work_unit": "row_ops"
+      },
+      "log2_r": 31.000002679836552,
+      "r": 2147487637,
+      "recovered": 20382636,
+      "rho_s": null,
+      "s": 125.72759108631757,
+      "s_over_rho": null,
+      "spec": {
+        "factor_base": "prime-abscissa",
+        "factor_base_params": {
+          "size": "640"
+        },
+        "linalg": "incremental-gauss",
+        "max_trials": 5000000,
+        "oracle": "rootfind-floor-batch-v1",
+        "oracle_params": {
+          "m": "3"
+        },
+        "seed": 20382635,
+        "solver": null,
+        "solver_budget_seconds": 0,
+        "solver_params": {},
+        "targets": "WalkPrimeBatch8"
+      },
+      "total_gae": 5826341.424914001,
+      "verified": true,
+      "verify": {
+        "gae": 35.0,
+        "group_ops": {
+          "adds": 11,
+          "doubles": 24,
+          "scalar_mults": 1
+        },
+        "native": {},
+        "wall_ns": 2955
+      },
+      "wall_seconds": 0.052308695
+    },
+    {
+      "decomposition": {
+        "cost": {
+          "gae": 5465530.549126999,
+          "group_ops": {
+            "adds": 5463498,
+            "doubles": 1401,
+            "scalar_mults": 48
+          },
+          "native": {
+            "canonicalisations": 0,
+            "direct_relations_skipped": 0,
+            "frobfold_mismatches": 0,
+            "inversions": 533,
+            "lane_batch_inversion": 1,
+            "lane_count": 8,
+            "lane_prepared": 4264,
+            "lane_rounds": 533,
+            "lane_state_bytes_floor": 1728,
+            "lane_unused_prepared": 0,
+            "lift_failures": 0,
+            "lookups": 10571,
+            "montgomery_reductions": 8512,
+            "native_walk_calls": 4256,
+            "oracle_batch_calls": 533,
+            "oracle_batch_max_targets": 8,
+            "oracle_batch_preferred_width": 8,
+            "oracle_batch_targets": 4264,
+            "oracle_batch_unused_guarded_trials": 0,
+            "oracle_batch_unused_results": 6,
+            "relations": 595,
+            "repeated_targets_skipped": 0,
+            "s4_hits": 0,
+            "s4_pairs": 0,
+            "sqrt_solves": 0,
+            "target_guard_probes": 4264,
+            "trials": 4264,
+            "unliftable_systems": 0,
+            "walk_jumps": 16,
+            "walk_jumps_materialised": 16,
+            "walk_pool_offsets": 0,
+            "walk_pool_ops": 0,
+            "walk_pool_restarts": 0,
+            "walk_restarts": 8,
+            "walk_steps": 4256
+          },
+          "wall_ns": 31391784,
+          "work_native": {
+            "bloom_false_positives": 9974,
+            "bloom_passes": 13153,
+            "counted:walk_bookkeeping": 1,
+            "sweep_field_adds": 5457920,
+            "sweep_field_muls": 24585158,
+            "target_rng_draws": 48,
+            "walk_mix_hashes": 4256,
+            "walk_modr_adds": 8512
+          }
+        },
+        "description": "x-only Montgomery R∓F_i from one batched inversion, Bloom-filtered probe of the negation-folded pair table (lever-1 floor probe)",
+        "gae_before_solver": 5465530.549126999,
+        "hit_rate": 0.1395403377110694,
+        "name": "rootfind-floor-batch-v1",
+        "relations_found": 595,
+        "setup": {
+          "gae": 410240.0,
+          "group_ops": {
+            "adds": 410240,
+            "doubles": 0,
+            "scalar_mults": 0
+          },
+          "native": {},
+          "wall_ns": 16767593,
+          "work_native": {
+            "bloom_words": 131072,
+            "counted:table_insert_attempts": 1,
+            "floor_table_entries": 409513,
+            "lookups": 1280,
+            "montgomery_conversions": 1280,
+            "table_insert_attempts": 409600
+          }
+        },
+        "solver": null,
+        "summands": 3,
+        "system": null,
+        "targets_tried": 4264
+      },
+      "exhausted": false,
+      "factor_base": {
+        "abscissae": 640,
+        "columns": 640,
+        "cost": {
+          "gae": 3741.8315049999997,
+          "group_ops": {
+            "adds": 0,
+            "doubles": 0,
+            "scalar_mults": 0
+          },
+          "native": {
+            "abscissae_scanned": 1307,
+            "legendre_symbols": 1307,
+            "sqrt_solves": 640
+          },
+          "wall_ns": 292592,
+          "work_native": {
+            "counted:base_index_builds": 1,
+            "index_inserts": 1920,
+            "index_point_negations": 640,
+            "index_sort_word_ops": 7040
+          }
+        },
+        "description": "the 640 smallest abscissae carrying a point, one column each",
+        "name": "prime-abscissa",
+        "points_per_column": 2.0,
+        "signed_points": 1280
+      },
+      "group_order": 2147487637,
+      "instance": "icv1-fp31-tm3989-ae9db972",
+      "label": "prime-abscissa[size=640] + rootfind-floor-batch-v1[m=3] + — + walk-prime-batch-8",
+      "linear_algebra": {
+        "cost": {
+          "gae": 27043.053671,
+          "group_ops": {
+            "adds": 0,
+            "doubles": 0,
+            "scalar_mults": 0
+          },
+          "native": {
+            "columns": 641,
+            "pinned_by_repeated_row": 0,
+            "rank": 595,
+            "repeated_column_rows": 0,
+            "row_ops": 1730977,
+            "rows": 595,
+            "single_column_rows": 0,
+            "two_column_rows": 3
+          },
+          "wall_ns": 5651465,
+          "work_native": {
+            "column_part_inserts": 595,
+            "counted:gauss_column_scans_and_pivot_inversions": 1,
+            "counted:relation_row_construction": 1,
+            "gauss_entries_scanned": 1834264,
+            "pivot_inversion_steps": 38080,
+            "row_build_modr_adds": 2380,
+            "row_build_modr_muls": 1190,
+            "row_build_words": 1142995,
+            "row_key_mixes": 1782
+          }
+        },
+        "dependent": 0,
+        "name": "incremental-gauss",
+        "rank": 595,
+        "rows": 595,
+        "work": 1730977,
+        "work_unit": "row_ops"
+      },
+      "log2_r": 31.000002679836552,
+      "r": 2147487637,
+      "recovered": 20423139,
+      "rho_s": null,
+      "s": 127.4593409713448,
+      "s_over_rho": null,
+      "spec": {
+        "factor_base": "prime-abscissa",
+        "factor_base_params": {
+          "size": "640"
+        },
+        "linalg": "incremental-gauss",
+        "max_trials": 5000000,
+        "oracle": "rootfind-floor-batch-v1",
+        "oracle_params": {
+          "m": "3"
+        },
+        "seed": 20423138,
+        "solver": null,
+        "solver_budget_seconds": 0,
+        "solver_params": {},
+        "targets": "WalkPrimeBatch8"
+      },
+      "total_gae": 5906592.434302999,
+      "verified": true,
+      "verify": {
+        "gae": 37.0,
+        "group_ops": {
+          "adds": 13,
+          "doubles": 24,
+          "scalar_mults": 1
+        },
+        "native": {},
+        "wall_ns": 3245
+      },
+      "wall_seconds": 0.054191637
+    }
+  ],
+  "schema_version": 1,
+  "software": {
+    "arch": "x86_64",
+    "binary_blake3": "b397c8b31b6b58f2da3abe7805c84b914ac96cb4b71ad72b73ded85dc819bdfa",
+    "git_commit": null,
+    "git_commit_source": null,
+    "git_dirty": null,
+    "os": "linux",
+    "version": "0.1.0"
+  },
+  "status": "complete",
+  "what_this_is": "Index-calculus configurations -- each a choice of factor base, target source, decomposition oracle, polynomial solver and relation matrix -- run end to end against a planted logarithm, with counted phase costs in group-addition equivalents divided by sqrt(r); consult cost_qualification for unpriced work.",
+  "what_this_is_not": [
+    "not a speed claim: a configuration on a known-answer instance is a measurement, and a comparison needs the matched reference rows AGENTS.md section 1 asks for",
+    "not a wall-clock benchmark: operation counts are the metric, wall time rides along",
+    "not a claim about any deployed curve"
+  ]
+}

@@ -1,0 +1,129 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=.86in,footskip=25pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,xcolor}
+\definecolor{sea}{HTML}{006B68}
+\definecolor{ink}{HTML}{16334B}
+\definecolor{sand}{HTML}{E8F3F1}
+\usepackage[colorlinks,urlcolor=sea]{hyperref}
+\hypersetup{pdftitle={Unrestricted signed pair dictionaries on four K3 surfaces}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\newcommand{\source}[2]{\href{https://github.com/isogeny-labs/crypto/blob/9a3d340897b05fc264b264a5d47cc8e26859410a/research/#1}{#2}}
+\newcommand{\file}[2]{\source{smoothness_k3_unrestricted_20261211/#1}{#2}}
+\newcommand{\rust}[2]{\source{smoothness_fp_20261205/native/surface-sections/src/k3/panel/profile/cover/fibres/uncapped/#1}{#2}}
+\newcommand{\head}[1]{\par\medskip{\large\sffamily\bfseries\color{sea}#1}\par}
+\newcommand{\titleline}[2]{{\small\sffamily\bfseries\color{sea}K3 DICTIONARIES \quad / \quad #1 \hfill 11 DEC 2026}\par{\LARGE\sffamily\bfseries\color{ink}#2}\par\smallskip\hrule\medskip}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Z}{\mathbb Z}
+\begin{document}
+\titleline{01 \quad RESULTS}{Two new letters lower the height cap}
+The four surfaces still need \textbf{4, 0, 1 and 1} added generators. On fixture 4, allowing several new letters in a word lowers the least height cap for four generators from \textbf{12 to 10}. Exactly one dictionary at this cap works, up to signs and order. Twenty points force two distinct new letters from it.
+
+\head{Least generator height cap at minimum size}
+\begin{center}
+\small\sffamily
+\begin{tabular}{@{}rrll@{}}
+\toprule
+Fixture & Size & \textcolor{ink}{At most one new letter} & \textcolor{sea}{Any four letters}\\
+\midrule
+\file{records/gens-4.tsv}{4}&4&\textcolor{ink}{\rule{132pt}{8pt}} 12 &\textcolor{sea}{\rule{110pt}{8pt}} 10\\
+\file{records/gens-5.tsv}{5}&0&0&0\\
+\file{records/gens-7.tsv}{7}&1&\textcolor{ink}{\rule{66pt}{8pt}} 6 &\textcolor{sea}{\rule{66pt}{8pt}} 6\\
+\file{records/gens-8.tsv}{8}&1&\textcolor{ink}{\rule{132pt}{8pt}} 12 &\textcolor{sea}{\rule{132pt}{8pt}} 12\\
+\bottomrule
+\end{tabular}
+\end{center}
+Bars share a linear scale from zero. Compare the \source{smoothness_k3_dictionary_20261211/REPORT.pdf}{one-letter theorem} with the \file{checks.txt}{unrestricted checks}. The cap applies to individual added sections. The height of the resulting lift stays at its original global minimum.
+
+\head{An example where the distinction matters}
+On fixture 4 at $s=710$, the point $(990,247)$ has minimum height 42. Write $A_i$ for a signed original atom and $D_i$ for local slot $1000+i$. The \file{records/lookup-4.tsv}{new table} gives
+\[
+ D_2-D_4+A_{40}+A_{163},\quad
+ D_2=A_{52}+A_{270},\quad D_4=A_{212}+A_{251}.
+\]
+Expanding gives six letters, although a shortest original word has five. A grouping rule applied only to shortest words can miss this repair. Even repeated copies of any one of the four generators fail here. Negating all four letters gives the word at $(990,7944)$.
+
+\head{Scope}
+The \source{smoothness_k3_uncapped_20261211/REPORT.pdf}{uncapped census} already supplies words of length at most four at every other reachable point apart from the 1,732 exceptions checked here. The 102,466 nonimages remain nonimages. No new direction is established for fixtures 1, 2, 3 or 6.
+
+{\small Frozen finite models. Producer evidence \texttt{[pcc:unverified]}. Independent code checks the finite claim conditional on the supplied atoms and minimizing labels.}
+\newpage
+\titleline{02 \quad METHOD}{A necessary condition from the pairing}
+Let $A$ contain all 272 signed height-four sections, with $\pm S$ of height eight included on fixture 7. Choose a set $D$ from nonzero sums $a+b$ in this alphabet. Allow $a=b$ and charge one per pair-sum vector up to sign on its own surface. A word may use any four or fewer letters from $A\cup\pm D$, with repetitions. The same dictionary must serve every smooth rational fibre.
+
+Let $L_i$ be all minimum-height lifts of a representative of exceptional orbit $i$. Negation pairs opposite points and preserves both height and length. A fixed point requires one test. Each exceptional lift needs at least five old letters. A word using no new letter is therefore impossible.
+
+\head{Projection lemma}
+Let $H$ be the Shioda height and $\langle x,y\rangle=(H(x+y)-H(x)-H(y))/2$. For a row with $L_i=\{v\}$, take $w=v+b$ for any $b\in A\cup\{0\}$. If
+\[
+ e=\langle w,v\rangle\ \ge\ 4\max_{a\in A}\langle w,a\rangle,
+\quad\text{then}\quad
+ \exists\,d\in D:\quad 4|\langle w,d\rangle|\ge e .
+\]
+Indeed, pad the word to four positions with zero. The old letters and padding each contribute at most $e/4$ since $A$ is symmetric. At least one position uses a new letter. If all new letters contributed strictly less, the sum would be below $e$. This also proves the non-strict boundary case.
+
+Each such inequality requires a hit in a subset of the full candidate pool. The \file{sieve.rs}{search} pivots on a missing subset, branching on the first member chosen there and excluding earlier siblings. This partitions completions. At the last slot intersect all remaining subsets. Both enumerators check that no prefix covers every subset before the last slot on these inputs. A smaller dictionary could be padded by unused choices, so excluding every triple also excludes smaller sizes.
+
+\head{Exact test after filtering}
+Write $B_m$ for all sums of at most $m$ old letters, including zero. For $D=\{d_1,\ldots,d_k\}$, row $i$ is repaired exactly when
+\[
+ \exists\,v\in L_i,\ c\in\Z^k,\quad 1\le\|c\|_1\le4,\qquad
+ v-\sum_j c_j d_j\in B_{4-\|c\|_1}.
+\]
+Cancel opposite copies to obtain the coefficients. Conversely expand each coefficient and append the old residual. The \file{words.rs}{test} includes every tie, even on rows that gave no projection constraint.
+\newpage
+\titleline{03 \quad CERTIFICATES}{One quadruple survives the exact test}
+On fixture 4 the candidate pool contains 6,649 sign classes including all 136 classes already represented by old letters. We include redundant choices to strengthen the exclusion. Candidates with no individual repair remain eligible. The largest possible height is 16 by the triangle inequality for $\sqrt{H}$.
+
+\begin{center}\small
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+Size & Cap & Candidates & Initial subsets & After projections & Winners\\
+\midrule
+\file{records/survivors-3.tsv}{3} & 16 & 6,649 & 48,969,060,524 & 1,456 & 0\\
+\file{records/survivors-4.tsv}{4} & 10 & 2,817 & 2,618,247,804,480 & 6,647 & 1\\
+\bottomrule
+\end{tabular}
+\end{center}
+The unique quadruple at cap ten has two generators of height ten, so every lower cap fails at this size. Here is the entire construction, with \source{smoothness_k3_dictionary_20261211/records/atoms.tsv}{one-based atom indices}. Counts include both signs of points. A mixed word contributes to both of its slots.
+\begin{center}\small
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+Fixture & Slot & Pair & Height & Uses in the chosen words\\
+\midrule
+\file{records/sections-4.tsv}{4}&1001&41, 249&8&8\\
+4&1002&52, 270&8&312\\
+4&1003&163, 212&10&651\\
+4&1004&212, 251&10&663\\
+\file{records/sections-7.tsv}{7}&1001&52, 245&6&2\\
+\file{records/sections-8.tsv}{8}&1001&84, 202&12&116\\
+\bottomrule
+\end{tabular}
+\end{center}
+Fixture 5 has no exceptions. Fixtures 7 and 8 each have exceptions, so the empty dictionary fails. Exhausting all singletons gives seven choices at height six on fixture 7 and none below it. On fixture 8 only one of the entire pool works. It has height twelve. The \file{records/lookup-7.tsv}{fixture 7 word} retains the original extra direction.
+
+\head{How to check the lower bound}
+The \file{check.rs}{second implementation} uses the linear functional $9\langle w,\cdot\rangle$ directly from the Gram matrix. It removes duplicate masks, tries every eligible pivot choice, permits duplicate paths and sorts the surviving subsets lexicographically. In that order it verifies the recorded failed orbit for each losing dictionary. It tries a signed new letter and an arbitrary second letter, then tests the remainder in the full two-letter table. Padding by zeros makes this exhaustive. All 20 mixed cases additionally fail this test for each singleton subdictionary of the winner.
+\newpage
+\titleline{04 \quad REPLAY}{What a certificate costs}
+\head{Construction}
+The \file{search.rs}{producer} forms the full signed pair universe before filtering. For fixture 4 there are 22,997 distinct retained normal and threshold pairs. At each cap these give 16,304 distinct candidate masks. The first pivot has 596 choices for triples and 209 for quadruples. The search reaches the last slot 292,707 and 5,778,594 times respectively, using intersections to finish it.
+
+The exact phase tests at most 128 signed coefficient vectors per row for triples and 320 for quadruples. Stopping at the first miss requires 6,259 and 464,755 dictionary-row tests, respectively. Each test may try several minimizing labels. The \file{run.txt}{transcript} gives the singleton searches and the assignment totals separately.
+
+\head{Storage and access}
+The rejection lists occupy 22,517 bytes, including the single winning record. The four signed lookup tables occupy 30,933 bytes. Generator definitions and primitive polynomial records add 1,193 bytes. The total is 54,643 bytes including headers. These sizes exclude the parent census, source, logs and in-memory search tables.
+
+The \file{read.rs}{reader} loads the relevant file, checks order and searches by parameter, abscissa and smaller ordinate. Parsing is linear and the search is logarithmic in at most 808 rows. For the opposite ordinate, replace each original atom $i$ by $273-i$ and reverse the signs on new slots and $\pm S$.
+
+\head{Arithmetic replay}
+The \rust{unrestricted.rs}{native replay} reconstructs the six primitive polynomial triples from 126 nonpole samples. It evaluates each used generator, compares it with its section label, adds all four terms, checks the original minimum height and compares both signed specializations with the targets. The \file{arithmetic.txt}{transcript} counts 5,196 point additions to assemble the words. Evaluation, interpolation, initial rank certification and the earlier census are separate work.
+
+The \file{replay.sh}{full command} rebuilds the earlier studies from pinned rank traces and compares the records. The finite check alone treats the signed atoms, complete minimizing labels and the old length obstruction as inputs. Neither check establishes a general algorithmic speedup.
+
+\head{Open question}
+How many more additions would let fixture 4 work with height eight or six? The result here minimizes size first. Excluding four additions at height eight leaves the larger dictionaries undecided.
+\end{document}

@@ -1,0 +1,71 @@
+{
+  "schema": "heap-full-call-instrument-plan/v1",
+  "created_utc": "2026-12-09T08:34:54.704437+00:00",
+  "qualified_production_source": "496897f9464939dc9e6b5d882a8921044bc8d452",
+  "qualified_evidence_receipt": "2dfad058d42ee932bfa93e5105d4a5c030739dc4",
+  "previous_instrument": "research/relation_scan_call_instrument_20261127",
+  "frozen_parent_files_manifest": "PARENT_SOURCE.json",
+  "previous_arm_keys_retained": 192,
+  "previous_control_arms": 156,
+  "previous_candidate_arms_promoted_to_new_controls": 36,
+  "new_source_matched_tree_controls": 72,
+  "total_controls": 264,
+  "new_heap_candidate_arms": 72,
+  "AA_arms": 528,
+  "AB_arms": 336,
+  "rounds": 5,
+  "fixed_systems": {
+    "primes": [
+      2147483647,
+      9007199254740881
+    ],
+    "n": [
+      3,
+      4,
+      6
+    ],
+    "seed": 7,
+    "graph": "LAST-star"
+  },
+  "prospective_full_call_cells": 25920,
+  "primary": "heap-scan-root-pairgraph-flat-dag-487-native",
+  "workers": {
+    "historical_unchanged_indices": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "qualified_tree_index": 5,
+    "qualified_heap_index": 6,
+    "new_worker_shared_source": "src/matched_root_worker.rs",
+    "new_worker_only_algorithm_selection_difference": "ReplayVerification::Tree vs Heap; both direct same7argument API, additional readback always Tree"
+  },
+  "qualification": {
+    "clock_mode": "forbidden: new workers require --qualify, new collector refuses real-run entry before clocks/files even with forged qualified flag",
+    "new_source_matched_workers": 2,
+    "arms_per_worker": 72,
+    "systems": 6,
+    "prospective_no_clock_calls": 864,
+    "proof_gate": "full production API/native checks + full worker Tree readback + full parent Tree replay/basis/Stats binding + input/worker/source custody; complete failure retention",
+    "semantic_canaries_per_call": 6,
+    "prospective_canary_refusals": 5184,
+    "historical_worker_reexecution": "not claimed; preserve all historical arm keys/images/source scopes, do not run legacy timing paths while protocol pending"
+  },
+  "resource_limits": {
+    "cpu": 0,
+    "numerical_threads": 1,
+    "new_cloud_compute": false,
+    "address_bytes": 2147483648,
+    "compile_file_bytes": 268435456,
+    "runtime_file_bytes": 134217728,
+    "compile_seconds": 120,
+    "qualification_seconds": 1200
+  },
+  "no_source_math_changes": true,
+  "all_existing_proof_degree_space_augmented_PQ_scalar_controls_and_gates_preserved": true,
+  "canonical_timing_condition": "pending unchanged; no comparative clocks and no new selection seeds",
+  "original15x_achieved": false,
+  "standing": "implementation/no-clock correctness only; current root source and seven-worker optimized/prospective timing qualification are distinct, no automatic admission"
+}

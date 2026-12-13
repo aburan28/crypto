@@ -1,0 +1,15 @@
+[package]
+name="relation-p53-root-call-qualifier"
+version="0.1.0"
+edition="2021"
+publish=false
+[workspace]
+[dependencies]
+certified-relations={path="../../../crates/certified-relations"}
+relation-replay-checker={path="../../../crates/relation-replay-checker"}
+relation-native-supervisor={path="../../relation_scan_call_instrument_20261127/native-supervisor"}
+serde_json="1"
+sha2="0.10"
+[[bin]]
+name="p53-root-qualify"
+path="src/qualify.rs"

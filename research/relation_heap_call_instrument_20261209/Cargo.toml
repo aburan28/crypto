@@ -1,0 +1,25 @@
+[package]
+name = "relation-heap-call-instrument"
+version = "0.1.0"
+edition = "2021"
+publish = false
+autobins = false
+[workspace]
+[dependencies]
+certified-relations = { path = "../../crates/certified-relations" }
+relation-replay-checker = { path = "../../crates/relation-replay-checker" }
+relation-native-supervisor = { path = "../relation_scan_call_instrument_20261127/native-supervisor" }
+serde_json = "1"
+sha2 = "0.10"
+[[bin]]
+name = "root-supervised-compare"
+path = "src/bin/root-supervised-compare.rs"
+[[bin]]
+name = "root-supervised-analyze"
+path = "src/bin/root-supervised-analyze.rs"
+[[bin]]
+name = "root-supervised-fixture"
+path = "src/bin/root-supervised-fixture.rs"
+[[bin]]
+name = "root-transport-qualify"
+path = "src/bin/root-transport-qualify.rs"
