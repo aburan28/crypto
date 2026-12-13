@@ -1,0 +1,57 @@
+{
+  "schema": "prime.report-t-selector-sat-protocol/v1",
+  "frozen_utc": "2026-12-10T20:20:00Z",
+  "base_commit": "8a0ea74de8f7f44fdb3f1a1f3db4c47d78c0feaf",
+  "pcc": "unverified",
+  "candidate_solver_invocations_at_freeze": 0,
+  "canonical_ir": {
+    "curve_model": "short-weierstrass-a-minus-3",
+    "semantic_unknowns": ["left_binary_index", "right_binary_index"],
+    "addition": "exact-homogeneous-secant-tangent-with-cancellation",
+    "addition_amendment": "PRE_SOURCE_AMENDMENT.md",
+    "filter": "homogenized-power-of-two-dickson-zero",
+    "require_finite_sum": true
+  },
+  "rewrite_product": {
+    "mux": ["balanced", "linear"],
+    "arithmetic": ["inline", "ssa"],
+    "dickson_denominator_square": ["shared", "duplicated"],
+    "backend": ["qfff-gb", "qfff-split", "qfbv-mersenne-cadical"]
+  },
+  "development_prefixes": [4, 8, 12, 16],
+  "heldout_size": 24,
+  "heldout_expected_occurrences": 50,
+  "limits": {
+    "threads": 1,
+    "development_wall_seconds": 120,
+    "heldout_wall_seconds": 300,
+    "virtual_memory_bytes": 4294967296,
+    "retry": false
+  },
+  "solver": {
+    "name": "cvc5",
+    "version": "1.4.2",
+    "git": "282d5e0",
+    "archive_sha256": "bcfc59e9a5ca8bfe2891bd024faa08bc86e48d79b5705f781b6f5738eeda13ad",
+    "binary_sha256": "754bc9abb49bcd2ae095bf07a9ba2f68759bf0f232e71f601ac642f802a59fc8"
+  },
+  "advance": {
+    "complete_exact_output": true,
+    "final_unsat_required": true,
+    "all_mutations_rejected": true,
+    "maximum_solver_work_slope": 2.0,
+    "maximum_complete_work_slope": 2.0,
+    "minimum_completed_sizes_for_slope": 4
+  },
+  "forbidden_candidate_inputs": [
+    "secret_scalars",
+    "planted_indices",
+    "pair_tables",
+    "half_tables",
+    "truth_labels",
+    "complete_assignment_enumeration",
+    "solver_feedback_in_arm_selection"
+  ],
+  "custody": "git-only",
+  "s3_used": false
+}

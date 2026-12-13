@@ -97,7 +97,7 @@ fn main() -> Result<(), String> {
             g.mul(&mut scratch, generator, k)
         })
         .collect();
-    drop(scratch);
+    let _ = scratch;
 
     // ── 1. Prepare walls ────────────────────────────────────────────
     let mut table_ns = Vec::with_capacity(repeats);

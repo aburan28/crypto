@@ -1,0 +1,175 @@
+#!/usr/bin/env bash
+# Independently replay custody, science, A/A and mutation evidence off-worker.
+set -euo pipefail
+[[ $# == 6 ]] || { echo 'usage: verify-artifacts BUNDLE ARTIFACTS SOURCE_REVISION JOB_NAME POD_UID NEW_OUTPUT' >&2; exit 2; }
+bundle=$(realpath "$1") artifacts=$(realpath "$2") revision=$3 job=$4 pod=$5 requested_output=$6
+[[ "$revision" =~ ^[a-f0-9]{40}$ && "$job" =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ \
+  && "$pod" =~ ^[a-f0-9-]{36}$ && ! -e "$requested_output" ]]
+mkdir -p "$requested_output"
+output=$(realpath "$requested_output")
+[[ -s "$artifacts/SHA256SUMS" ]]
+if grep -Ev '^[a-f0-9]{64}  \./[A-Za-z0-9._/-]+$' "$artifacts/SHA256SUMS" >/dev/null \
+  || grep -E '(^|/)\.\.(/|$)' "$artifacts/SHA256SUMS" >/dev/null; then
+  echo 'unsafe payload SHA256SUMS path' >&2
+  exit 2
+fi
+(cd "$artifacts" && sha256sum -c SHA256SUMS) > "$output/payload-hashes.txt"
+awk '{print $2}' "$artifacts/SHA256SUMS" | LC_ALL=C sort > "$output/payload-manifest-paths.txt"
+awk '{print $2}' "$artifacts/SHA256SUMS" | LC_ALL=C sort | uniq -d \
+  > "$output/payload-manifest-duplicates.txt"
+[[ ! -s "$output/payload-manifest-duplicates.txt" ]]
+(cd "$artifacts" && find . -type f ! -name SHA256SUMS -print | LC_ALL=C sort) \
+  > "$output/payload-actual-paths.txt"
+cmp "$output/payload-manifest-paths.txt" "$output/payload-actual-paths.txt"
+(cd "$bundle" && sha256sum -c bundle.sha256) > "$output/bundle-hashes.txt"
+cmp "$bundle/build-info.json" "$artifacts/build-info.json"
+cmp "$bundle/PROTOCOL.md" "$artifacts/PROTOCOL.md"
+cmp "$bundle/FROZEN_INPUTS.json" "$artifacts/FROZEN_INPUTS.json"
+cmp "$bundle/SEEDS.json" "$artifacts/SEEDS.json"
+cmp "$bundle/source.sha256" "$artifacts/source.sha256"
+for refreeze in 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+  cmp "$bundle/SOURCE_REFREEZE_$refreeze.json" "$artifacts/SOURCE_REFREEZE_$refreeze.json"
+done
+jq -e --arg revision "$revision" --arg job "$job" --arg pod "$pod" '
+  .schema=="primefield-ic-kernel-incidence-run/v1"
+  and .source_revision==$revision and .job_name==$job and .pod_uid==$pod
+  and .scientific_arms_completed==4
+  and .execution_order==["toy-A","toy-B","candidate-A","random-A","random-B","candidate-B","verifier-A","verifier-B","mutation-suite"]
+  and .kubernetes_requested_cpu==4 and .kubernetes_requested_memory=="8Gi"
+  and .kubernetes_isolation_profile=="standard" and .job_seconds==7200
+  and .retries==0 and .solver_threads==1' "$artifacts/run.json" >/dev/null
+jq -e --arg revision "$revision" --arg job "$job" --arg pod "$pod" '
+  .schema=="primefield-ic-kernel-incidence-job-exit/v1"
+  and .source_revision==$revision and .job_name==$job and .pod_uid==$pod
+  and .scientific_inputs_read==true
+  and .scientific_arms_completed==4 and .retries==0 and .exit_status==0' \
+  "$artifacts/job-exit.json" >/dev/null
+
+verifier="$bundle/bin/kernel-incidence-verifier"
+"$verifier" audit-custody "$artifacts/FROZEN_INPUTS.json" "$output/custody-audit.json" \
+  > "$output/custody-audit.stdout"
+for label in toy-A toy-B candidate-A candidate-B random-A random-B; do
+  case "$label" in toy-*) arm=toy ;; candidate-*) arm=candidate ;; *) arm=random ;; esac
+  directory="$artifacts/arms/$label"
+  scientific=false; [[ "$arm" != toy ]] && scientific=true
+  jq -e --arg arm "$arm" --arg label "$label" --argjson scientific "$scientific" '
+    .schema=="primefield-ic-kernel-incidence-invocation/v1"
+    and .arm==$arm and .label==$label and .scientific==$scientific
+    and .wall_limit_seconds==900 and .address_space_limit_bytes==4294967296
+    and .solver_threads==1' "$directory/invocation.json" >/dev/null
+  for phase in solver extraction counters; do
+    field="${phase}_exit"
+    file="$directory/$([[ "$phase" == solver ]] && echo msolve || echo "$phase").exit"
+    [[ $(jq -er --arg field "$field" '.[$field]' "$directory/invocation.json") -eq $(cat "$file") ]]
+  done
+  "$verifier" audit "$arm" "$directory/producer" "$directory/msolve.out" \
+    "$directory/msolve.log" "$directory/counters.json" "$directory/extraction.json" \
+    "$directory/census.json" "$output/$label-audit.json" > "$output/$label-audit.stdout"
+  cmp "$directory/audit.json" "$output/$label-audit.json"
+  jq -e --slurpfile census "$directory/census.json" '
+    .decision!="COMPLETE" or .projected_triples==$census[0].graph_members' \
+    "$directory/extraction.json" >/dev/null
+  jq -e '.decision=="CENSUS_PASS" and .rank_below_target==[]' \
+    "$directory/census.json" >/dev/null
+done
+cmp "$artifacts/arms/toy-A/msolve.out" "$artifacts/arms/toy-B/msolve.out"
+cmp "$artifacts/arms/toy-A/extraction.json" "$artifacts/arms/toy-B/extraction.json"
+cmp "$artifacts/arms/candidate-A/msolve.out" "$artifacts/arms/candidate-B/msolve.out"
+cmp "$artifacts/arms/candidate-A/extraction.json" "$artifacts/arms/candidate-B/extraction.json"
+cmp "$artifacts/arms/candidate-A/counters.json" "$artifacts/arms/candidate-B/counters.json"
+cmp "$artifacts/arms/random-A/msolve.out" "$artifacts/arms/random-B/msolve.out"
+cmp "$artifacts/arms/random-A/extraction.json" "$artifacts/arms/random-B/extraction.json"
+cmp "$artifacts/arms/random-A/counters.json" "$artifacts/arms/random-B/counters.json"
+jq -e '.aa | all(.[]; .==true)' "$artifacts/run.json" >/dev/null
+
+mutations=(protocol-id curve target-sign affine-coefficient random-support chart-entry
+  bilinear-coefficient field-equation parametrization-coordinate rank witness counter
+  predecessor-digest decision)
+for mutation in "${mutations[@]}"; do
+  directory="$artifacts/mutations/$mutation"
+  replay="$output/mutation-$mutation.json"
+  set +e
+  case "$mutation" in
+    protocol-id|curve|target-sign|predecessor-digest)
+      "$verifier" audit-custody "$directory/FROZEN_INPUTS.json" "$replay" \
+        > "$output/mutation-$mutation.stdout" 2> "$output/mutation-$mutation.stderr"
+      ;;
+    random-support)
+      "$verifier" audit random "$directory/producer" "$directory/msolve.out" \
+        "$directory/msolve.log" "$directory/counters.json" "$directory/extraction.json" \
+        "$directory/census.json" "$replay" \
+        > "$output/mutation-$mutation.stdout" 2> "$output/mutation-$mutation.stderr"
+      ;;
+    *)
+      "$verifier" audit candidate "$directory/producer" "$directory/msolve.out" \
+        "$directory/msolve.log" "$directory/counters.json" "$directory/extraction.json" \
+        "$directory/census.json" "$replay" \
+        > "$output/mutation-$mutation.stdout" 2> "$output/mutation-$mutation.stderr"
+      ;;
+  esac
+  replay_status=$?
+  set -e
+  [[ $(cat "$directory/mutation-audit.exit") -eq "$replay_status" ]]
+  [[ "$replay_status" -ne 0 ]]
+  jq -e '.decision=="AUDIT_REJECTED"' "$directory/mutation-audit.json" >/dev/null
+  jq -e '.decision=="AUDIT_REJECTED"' "$replay" >/dev/null
+  cmp "$directory/mutation-audit.json" "$replay"
+done
+
+all_complete=true
+for label in toy-A toy-B candidate-A candidate-B random-A random-B; do
+  directory="$artifacts/arms/$label"
+  for phase in msolve extraction counters; do
+    [[ $(cat "$directory/$phase.exit") -eq 0 ]] || all_complete=false
+  done
+done
+for label in candidate-A candidate-B random-A random-B; do
+  jq -e '.decision=="COMPLETE"' "$artifacts/arms/$label/extraction.json" >/dev/null \
+    || all_complete=false
+  jq -e '.decision=="COUNTERS_COMPLETE"' "$artifacts/arms/$label/counters.json" >/dev/null \
+    || all_complete=false
+done
+jq -e '.decision=="COMPLETE" and .projected_triples==[[13,18,5],[20,13,28],[21,29,0]]' \
+  "$artifacts/arms/candidate-A/extraction.json" >/dev/null || all_complete=false
+jq -e '.decision=="COMPLETE" and .projected_triples==[[6,0,3]]' \
+  "$artifacts/arms/toy-A/extraction.json" >/dev/null || all_complete=false
+
+jq 'del(.arm)' "$artifacts/arms/candidate-A/counters.json" > "$output/candidate-counters.json"
+jq 'del(.arm)' "$artifacts/arms/random-A/counters.json" > "$output/random-counters.json"
+profiles_differ=false
+cmp "$output/candidate-counters.json" "$output/random-counters.json" || profiles_differ=true
+if [[ "$all_complete" == false ]]; then
+  decision=KERNEL_INCIDENCE_INCOMPLETE
+elif [[ "$profiles_differ" == true ]]; then
+  decision=KERNEL_INCIDENCE_STRUCTURE_DIFFERENTIAL
+else
+  decision=KERNEL_INCIDENCE_EQUIVALENT_PRESENTATION
+fi
+
+raw_sha=$(sha256sum "$artifacts/SHA256SUMS" | cut -d' ' -f1)
+candidate_sha=$(sha256sum "$artifacts/arms/candidate-A/extraction.json" | cut -d' ' -f1)
+random_sha=$(sha256sum "$artifacts/arms/random-A/extraction.json" | cut -d' ' -f1)
+jq -n --arg revision "$revision" --arg decision "$decision" --arg raw "$raw_sha" \
+  --arg candidate "$candidate_sha" --arg random "$random_sha" \
+  --argjson complete "$all_complete" --argjson differential "$profiles_differ" \
+  '{schema:"primefield-ic-kernel-incidence-result/v1",source_revision:$revision,
+    decision:$decision,exact_completion:$complete,deterministic_profiles_differ:$differential,
+    candidate_extraction_sha256:$candidate,random_extraction_sha256:$random,
+    payload_manifest_sha256:$raw,aa_replay:true,mutation_rejections:14,
+    native_audits_replayed:6,custody_audit_replayed:true,solver_census_sets_verified:true,
+    census_admissibility_verified:true,successful_arm_processes_verified:true,
+    artifact_manifest_complete:true,
+    timing_claim:false,subexponential_claim:false}' > "$output/result.json"
+jq -n --arg revision "$revision" --arg decision "$decision" --arg raw "$raw_sha" \
+  '{schema:"primefield-ic-kernel-incidence-off-worker-verification/v1",
+    source_revision:$revision,decision:$decision,payload_manifest_sha256:$raw,
+    payload_hashes_verified:true,bundle_hashes_verified:true,
+    run_identity_verified:true,aa_verified:true,mutations_verified:true,
+    independent_custody_verified:true,independent_science_replayed:true,
+    solver_census_sets_verified:true,census_admissibility_verified:true,
+    successful_arm_processes_verified:true,artifact_manifest_complete:true}' \
+  > "$output/verification.json"
+(
+  cd "$output"
+  find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+)

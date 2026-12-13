@@ -72,6 +72,11 @@ three instances (`REPLICATION.md` section 2): 3 exceedances in 60 correlated
 tests, one pair repeating on two instances with excess `<= 1e-4` bits. No signal
 above each pair's resolution; the close condition is not formally met, and the
 marginal pair needs a higher-permutation re-test.
+**Re-test at 1000 permutations (revision 2.2).** `k mod 7` given the character
+sum exceeds the null on 2 of 3 curves (`0.00135` vs `0.00134`; `0.00156` vs
+`0.00154`), inside it on the third. So a small conditional dependence is
+probably real — and negligible at `0.2%` of the ceiling (a decoder gain of about
+`1.001`). Recorded as real-but-useless; no further permutations needed.
 
 ## L3. Measured compression budget
 
@@ -115,6 +120,11 @@ structured. Negative for the constructible families, `[pcc:unverified]`;
 (`REPLICATION.md` section 1): constructible families `kappa` in
 `[0.943, 0.984]`, exponent control `kappa` in `[0.067, 0.205]` with
 `|V+V| = 2|V|-1` exact every time. Not a hardness statement (ERRATA E1, E2).
+**Instrument test (revision 2.2).** Over `F_{2^12}`, a *subspace* factor base —
+the one Gaudry–Diem uses — has `kappa = 0.867/0.948/0.878` against random
+`0.936/0.957/0.945`. So `kappa` does not detect the structure that makes the
+descended system solvable, and this statistic must not be used as a diagnostic
+for index-calculus applicability. See `REPLICATION.md` section 6.
 
 ## L5. Box transport by translation
 

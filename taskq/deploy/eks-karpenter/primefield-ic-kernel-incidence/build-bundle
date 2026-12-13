@@ -1,0 +1,133 @@
+#!/usr/bin/env bash
+set -euo pipefail
+[[ $# == 3 ]] || { echo 'usage: build-bundle SOURCE_DIR REVISION NEW_OUTPUT_DIR' >&2; exit 2; }
+source_dir=$(realpath "$1") revision=$2 requested_output=$3
+[[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+[[ $(git -C "$source_dir" rev-parse HEAD) == "$revision" ]]
+[[ -z $(git -C "$source_dir" status --porcelain --untracked-files=no) ]]
+[[ ! -e "$requested_output" ]] || { echo "output already exists: $requested_output" >&2; exit 2; }
+
+mode=taskq/deploy/eks-karpenter/primefield-ic-kernel-incidence
+study=research/primefield_ic_kernel_incidence_20261210
+workflow=.github/workflows/primefield-ic-kernel-incidence.yml
+for path in "$mode" "$study" "$workflow"; do
+  [[ -e "$source_dir/$path" ]] || { echo "missing source input: $path" >&2; exit 2; }
+done
+cmp "$0" "$source_dir/$mode/build-bundle"
+mkdir -p "$requested_output"
+output=$(realpath "$requested_output")
+mkdir -p "$output/bin" "$output/lib" "$output/source" "$output/schema" "$output/toolchain"
+
+cd "$source_dir"
+git ls-files -z -- "$workflow" "$mode" "$study" | sort -z | xargs -0 sha256sum > "$output/source.sha256"
+sha256sum -c "$output/source.sha256" > "$output/source-before.txt"
+install -m444 "$study/PROTOCOL.md" "$study/FROZEN_INPUTS.json" "$study/SEEDS.json" \
+  "$study/SOURCE_REFREEZE_3.json" "$study/SOURCE_REFREEZE_4.json" \
+  "$study/SOURCE_REFREEZE_5.json" "$study/SOURCE_REFREEZE_6.json" \
+  "$study/SOURCE_REFREEZE_7.json" "$study/SOURCE_REFREEZE_8.json" \
+  "$study/SOURCE_REFREEZE_9.json" "$study/SOURCE_REFREEZE_10.json" \
+  "$study/SOURCE_REFREEZE_11.json" "$study/SOURCE_REFREEZE_12.json" \
+  "$study/SOURCE_REFREEZE_13.json" "$study/SOURCE_REFREEZE_14.json" \
+  "$study/SOURCE_REFREEZE_15.json" "$study/SOURCE_REFREEZE_16.json" \
+  "$study/SOURCE_REFREEZE_17.json" "$study/SOURCE_REFREEZE_18.json" \
+  "$study/SOURCE_REFREEZE_19.json" "$study/SOURCE_REFREEZE_20.json" "$output/"
+install -m444 "$study"/native/schema/*.json "$output/schema/"
+install -m555 "$mode/run" "$output/run"
+install -m555 "$mode/verify-artifacts" "$output/verify-artifacts"
+
+export CARGO_HOME=${PROTOCOL019_CARGO_HOME:-$HOME/.cargo}
+export RUSTFLAGS='-C target-cpu=x86-64'
+cargo test --locked --manifest-path "$study/native/producer/Cargo.toml" \
+  > "$output/toolchain/producer-tests.log" 2>&1
+cargo test --locked --manifest-path "$study/native/verifier/Cargo.toml" \
+  > "$output/toolchain/verifier-tests.log" 2>&1
+cargo clippy --locked --manifest-path "$study/native/producer/Cargo.toml" --all-targets -- -D warnings \
+  > "$output/toolchain/producer-clippy.log" 2>&1
+cargo clippy --locked --manifest-path "$study/native/verifier/Cargo.toml" --all-targets -- -D warnings \
+  > "$output/toolchain/verifier-clippy.log" 2>&1
+cargo build --release --locked --manifest-path "$study/native/producer/Cargo.toml" \
+  > "$output/toolchain/producer-build.log" 2>&1
+cargo build --release --locked --manifest-path "$study/native/verifier/Cargo.toml" \
+  > "$output/toolchain/verifier-build.log" 2>&1
+install -m555 "$study/native/producer/target/release/kernel-incidence-producer" "$output/bin/"
+install -m555 "$study/native/verifier/target/release/kernel-incidence-verifier" "$output/bin/"
+
+deps="$output/toolchain/deps"
+mkdir -p "$deps/src" "$deps/prefix"
+curl --fail --location --retry 3 \
+  https://ftp.gnu.org/gnu/mpfr/mpfr-4.2.2.tar.xz -o "$deps/src/mpfr-4.2.2.tar.xz"
+curl --fail --location --retry 3 \
+  https://github.com/flintlib/flint/releases/download/v3.6.0/flint-3.6.0.tar.xz \
+  -o "$deps/src/flint-3.6.0.tar.xz"
+curl --fail --location --retry 3 \
+  https://github.com/algebraic-solving/msolve/releases/download/v0.11.0/msolve-0.11.0.tar.gz \
+  -o "$deps/src/msolve-0.11.0.tar.gz"
+printf '%s  %s\n' \
+  b67ba0383ef7e8a8563734e2e889ef5ec3c3b898a01d00fa0a6869ad81c6ce01 "$deps/src/mpfr-4.2.2.tar.xz" \
+  134d39731a6dd926254625d646d85bf5990c68a3f2326cd54d2a6983e3e11dd8 "$deps/src/flint-3.6.0.tar.xz" \
+  e33928d8d0b064496ec750c7ee5ff4782fda362a0857a729d9761f93dbf259b5 "$deps/src/msolve-0.11.0.tar.gz" \
+  | sha256sum -c - > "$output/toolchain/source-archive-check.txt"
+tar -xf "$deps/src/mpfr-4.2.2.tar.xz" -C "$deps"
+tar -xf "$deps/src/flint-3.6.0.tar.xz" -C "$deps"
+tar -xf "$deps/src/msolve-0.11.0.tar.gz" -C "$deps"
+prefix=$(realpath "$deps/prefix")
+(
+  cd "$deps/mpfr-4.2.2"
+  ./configure --prefix="$prefix" --disable-static --enable-shared
+  make -j2
+  make install
+) > "$output/toolchain/mpfr-build.log" 2>&1
+(
+  cd "$deps/flint-3.6.0"
+  ./configure --prefix="$prefix" --disable-static --enable-shared --disable-assembly \
+    --with-mpfr="$prefix" --with-gmp=/usr
+  make -j2
+  make install
+) > "$output/toolchain/flint-build.log" 2>&1
+(
+  cd "$deps/msolve-0.11.0"
+  msolve_version=$(sed -n \
+    's/^AC_INIT(\[msolve\],[[:space:]]*\[\([^]]*\)\].*/\1/p' configure.ac)
+  test "$msolve_version" = 0.11.0
+  ./configure --prefix="$prefix" --disable-openmp LDFLAGS="-L$prefix/lib -Wl,-rpath,$prefix/lib" \
+    CPPFLAGS="-I$prefix/include"
+  make -j2
+  make check
+  make install
+) > "$output/toolchain/msolve-build.log" 2>&1
+grep -q '# TOTAL: 71' "$output/toolchain/msolve-build.log"
+grep -q '# PASS:  71' "$output/toolchain/msolve-build.log"
+install -m555 "$prefix/bin/msolve" "$output/bin/msolve"
+install -m444 "$prefix/lib/libneogb.so.4.0.0" "$prefix/lib/libflint.so.24.0.0" \
+  "$prefix/lib/libmpfr.so.6.2.2" "$output/lib/"
+ln -s libneogb.so.4.0.0 "$output/lib/libneogb.so.4"
+ln -s libflint.so.24.0.0 "$output/lib/libflint.so.24"
+ln -s libmpfr.so.6.2.2 "$output/lib/libmpfr.so.6"
+LD_LIBRARY_PATH="$output/lib" "$output/bin/msolve" --help > "$output/toolchain/msolve-help.txt"
+grep -q 'version 0.11.0' "$output/toolchain/msolve-help.txt"
+rm -rf "$deps"
+
+"$output/bin/kernel-incidence-verifier" audit-custody "$output/FROZEN_INPUTS.json" \
+  "$output/toolchain/custody-audit.json" > "$output/toolchain/custody-audit.stdout"
+jq -e '.decision=="AUDIT_PASS"' "$output/toolchain/custody-audit.json" >/dev/null
+rustc_version=$(rustc --version)
+producer_sha=$(sha256sum "$output/bin/kernel-incidence-producer" | cut -d' ' -f1)
+verifier_sha=$(sha256sum "$output/bin/kernel-incidence-verifier" | cut -d' ' -f1)
+msolve_sha=$(sha256sum "$output/bin/msolve" | cut -d' ' -f1)
+protocol_sha=$(sha256sum "$output/PROTOCOL.md" | cut -d' ' -f1)
+frozen_sha=$(sha256sum "$output/FROZEN_INPUTS.json" | cut -d' ' -f1)
+jq -n --arg revision "$revision" --arg producer "$producer_sha" --arg verifier "$verifier_sha" \
+  --arg msolve "$msolve_sha" --arg protocol "$protocol_sha" --arg frozen "$frozen_sha" \
+  --arg rustc "$rustc_version" \
+  '{schema:"primefield-ic-kernel-incidence-build/v1",source_revision:$revision,
+    source_repository:"https://github.com/isogeny-labs/crypto",protocol_sha256:$protocol,
+    frozen_inputs_sha256:$frozen,producer_sha256:$producer,verifier_sha256:$verifier,
+    msolve_sha256:$msolve,msolve_version:"0.11.0",
+    msolve_commit:"cc044551f8e202d00691990fd3fd0b1226a88ea2",
+    rustc:$rustc,target:"x86_64-unknown-linux-gnu",solver_threads:1,
+    scientific_run_executed:false}' > "$output/build-info.json"
+sha256sum -c "$output/source.sha256" > "$output/source-after.txt"
+(
+  cd "$output"
+  find . \( -type f -o -type l \) ! -name bundle.sha256 -print0 | sort -z | xargs -0 sha256sum > bundle.sha256
+)

@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/aburan28/crypto/blob/main/docs/curves/curve-transfer-frontier.schema.json",
+  "title": "Deterministic curve-transfer search frontier",
+  "description": "Structural contract for the completed, unresolved, and pending half-open ordinal intervals of a bounded curve-transfer search. A partial or unresolved frontier is scientifically inconclusive. The verifier must check interval order, disjointness, coverage, range, and consistency with the plan and attempt stream.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "plan_uid",
+    "parameter_count",
+    "completed",
+    "unresolved",
+    "pending",
+    "enumeration_state",
+    "scientific_state"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "curve-transfer-frontier/v1"
+    },
+    "plan_uid": {
+      "$ref": "#/$defs/planUid"
+    },
+    "parameter_count": {
+      "$ref": "#/$defs/uint"
+    },
+    "completed": {
+      "$ref": "#/$defs/intervals"
+    },
+    "unresolved": {
+      "$ref": "#/$defs/intervals"
+    },
+    "pending": {
+      "$ref": "#/$defs/intervals"
+    },
+    "enumeration_state": {
+      "enum": [
+        "complete",
+        "complete_with_unresolved_attempts",
+        "partial_budget_exhausted",
+        "partial_coverage"
+      ]
+    },
+    "scientific_state": {
+      "enum": [
+        "verified_candidates_found",
+        "no_verified_candidate_within_boundary",
+        "inconclusive"
+      ]
+    }
+  },
+  "$defs": {
+    "planUid": {
+      "type": "string",
+      "pattern": "^urn:curve-transfer-search-plan:1:sha256:[0-9a-f]{64}(?![\\s\\S])"
+    },
+    "uint": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 18446744073709551615
+    },
+    "interval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "end"
+      ],
+      "properties": {
+        "start": {
+          "$ref": "#/$defs/uint"
+        },
+        "end": {
+          "$ref": "#/$defs/uint"
+        }
+      }
+    },
+    "intervals": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/interval"
+      },
+      "uniqueItems": true
+    }
+  }
+}

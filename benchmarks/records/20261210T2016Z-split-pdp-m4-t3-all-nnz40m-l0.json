@@ -1,0 +1,129 @@
+{
+  "branch": "research/split-projective-20261210",
+  "closed_utc": "2026-12-10T20:23:07+00:00",
+  "commands": [
+    {
+      "argv": [
+        "./target/release/ecbench",
+        "run",
+        "--spec",
+        "research/pdp_split_fp_dreg_20261209/specs/m4-t3-all-nnz40m.json",
+        "--out",
+        "research/pdp_split_fp_dreg_20261209/sessions/m4-t3-all-nnz40m-l0",
+        "--cpus",
+        "none",
+        "--allow-busy",
+        "--quiet"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-12-10T20:17:04+00:00",
+      "wall_s": 325.962
+    }
+  ],
+  "commit": "7e0f6158600f6ada885d82c6e927a831eeb2fa21",
+  "commit_dirty": false,
+  "created_utc": "2026-12-10T20:16:36+00:00",
+  "curve_uid": null,
+  "entries": [
+    "research/pdp_split_fp_dreg_20261209"
+  ],
+  "host": {
+    "cpu": "AMD Ryzen Threadripper PRO 9975WX 32-Cores",
+    "cpus_online": 64,
+    "hostname": "wrx90",
+    "isolation": "unstated",
+    "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43"
+  },
+  "id": "20261210T2016Z-split-pdp-m4-t3-all-nnz40m-l0",
+  "metrics": [
+    {
+      "baseline": 1.0,
+      "better": "higher",
+      "n": null,
+      "name": "t3_affine_over_projective",
+      "note": "43,859,962,681 / 46,755,363,256 solver ops at target 503; 40M completed",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ratio",
+      "value": 0.9381
+    },
+    {
+      "baseline": 1.0,
+      "better": "higher",
+      "n": null,
+      "name": "t3_affine_over_pairlift",
+      "note": "43,859,962,681 / 116,278,665,235 solver ops",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ratio",
+      "value": 0.3771
+    },
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": null,
+      "name": "t3_all_arms_oversize",
+      "note": "All arms completed with max_nnz=40000000; 10/10 verified",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 0.0
+    }
+  ],
+  "problem": "prime-field-split-pdp",
+  "raw": [
+    {
+      "bytes": 2172,
+      "path": "research/pdp_split_fp_dreg_20261209/sessions/m4-t3-all-nnz40m-l0/session.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/7b/7b7d32829516b2f24a595584ab737c025804406ccbe173fdd90bad2d67364810",
+      "sha256": "7b7d32829516b2f24a595584ab737c025804406ccbe173fdd90bad2d67364810",
+      "uploaded": false
+    },
+    {
+      "bytes": 112713,
+      "path": "research/pdp_split_fp_dreg_20261209/sessions/m4-t3-all-nnz40m-l0/records.jsonl",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/39/3992affd6dd2f46fb17b56649fc7ea438039f27d2f3327539740221c761dac80",
+      "sha256": "3992affd6dd2f46fb17b56649fc7ea438039f27d2f3327539740221c761dac80",
+      "uploaded": false
+    },
+    {
+      "bytes": 3692,
+      "path": "research/pdp_split_fp_dreg_20261209/sessions/m4-t3-all-nnz40m-l0/band.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/9c/9c54b86681062cc6bd5cba34172e34e4f0f8efc1a59a29b6f7db19056cf75d01",
+      "sha256": "9c54b86681062cc6bd5cba34172e34e4f0f8efc1a59a29b6f7db19056cf75d01",
+      "uploaded": false
+    },
+    {
+      "bytes": 2978,
+      "path": "research/pdp_split_fp_dreg_20261209/sessions/m4-t3-all-nnz40m-l0/spec.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/e5/e58f6ad0c607e950c2e94c64eaa424e96651c6f80ad2f9765e675e80c15f6fba",
+      "sha256": "e58f6ad0c607e950c2e94c64eaa424e96651c6f80ad2f9765e675e80c15f6fba",
+      "uploaded": false
+    },
+    {
+      "bytes": 27577,
+      "path": "research/pdp_split_fp_dreg_20261209/sessions/m4-t3-all-nnz40m-l0/host.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/32/32f1c4f28e88eb7e49067663f89263cebd35e9f59d4d1d46b48b020d45a30f83",
+      "sha256": "32f1c4f28e88eb7e49067663f89263cebd35e9f59d4d1d46b48b020d45a30f83",
+      "uploaded": false
+    }
+  ],
+  "repo": "crypto",
+  "reports": {
+    "pdf": null,
+    "png": [],
+    "svg": [
+      "research/pdp_split_fp_dreg_20261209/solving_degree.svg"
+    ]
+  },
+  "schema": "bench.record/v1",
+  "session": null,
+  "slug": "split-pdp-m4-t3-all-nnz40m-l0",
+  "status": "censored",
+  "summary": "t=3 at max_nnz=40000000: all 10 records verified with zero oversize. Affine-balanced is cheapest: 43.86B/40.49B ops vs 46.76B/42.12B projective-balanced, 116.28B/106.66B pairlift, 813.51B/787.33B affine-left. S(w=0.1) ratios 0.9490x projective, 0.3784x pairlift, 0.0527x affine-left. Band unresolved at w=0; no total-cost speedup.",
+  "validation": null
+}

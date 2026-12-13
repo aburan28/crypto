@@ -274,6 +274,253 @@ Tower cells, `p = 1009`, `t = 3`, `|V| = 8`, `max_degree = 12`:
   fall degree" is not satisfied here — and it is now measured at the degrees
   that matter rather than censored.
 
+## 3j. Guarded projective chain: completeness controls pass, predicted degree falls
+
+`build_projective_s3_chain_system` represents every intermediate as `(U:Z)`
+with `Z² = Z` and `(1 − Z)(U − 1) = 0`; `(1:0)` is the identity chart.  The
+bihomogeneous link reduces to `(N₃ − xD₃)²` at an identity input, the required
+neighbour equality.
+
+Exactness controls on `p = 1009`: a generic finite chain, a cancelling first
+pair, identity propagation at `m = 4`, and rejection of `(0:0)` all pass.
+
+Matched sliced `m = 3` comparison, with the null control:
+
+| arm | vars | equation degrees | predicted `d_reg` | F4 `sd_max` | `field_ops` | widest matrix | first fall |
+|---|---:|---|---:|---:|---:|---:|---|
+| affine `[2,1]` | 4 | `[4,4,1,1]` | 7 | 6 | 864 | 46 | none |
+| guarded projective | 5 | `[6,4,2,2,1,1]` | **6** | 6 | 1 658 | 78 | none |
+
+The projective encoding lowers the predicted degree of regularity by one and
+ties the measured solving degree, at 1.92× the field operations.  This is a
+correctness repair plus a predicted-degree improvement, not a cost win.  No
+first fall occurs in either arm or in the null.
+
+## 3k. Divide and conquer: balanced tree and pair-lift
+
+Exactness controls pass for both arms: generic finite witnesses, a cancelling
+first pair with the correct second-pair target, pair-lift equation degrees at
+most four, and rejection of a wrong product witness.  The comparison then runs
+F4 only; the earlier full `measure_arm` attempt timed out at 3000 seconds and
+is preserved separately.
+
+`p = 1009`, matched slices, `max_degree = 12`, null control in every cell:
+
+| arm | vars | equation degrees | predicted `d_reg` | F4 `sd_max` | `field_ops` | widest matrix |
+|---|---:|---|---:|---:|---:|---:|
+| affine-left | 6 | `[4,4,4,1,1,1]` | 10 | 7 | 37 757 | 101 |
+| projective-left | 8 | `[6,6,4,2,2,2,2,1,1,1]` | 7 | 7 | 88 878 | 347 |
+| balanced tree | 8 | same | 7 | 7 | **55 805** | 272 |
+| **pair-lift** | 10 | `[4,4,4,2,2,2,2,2,2,1,1,1]` | **6** | **5** | 80 430 | **227** |
+
+- **Pair-lift is the best split encoding on both degree measures**, consistent
+  with the `[2,1,1]` result at the system level, and it has the narrowest
+  matrix of the projective variants.  Its product unknowns lower every pair
+  link to degree four.
+- The balanced tree does not change the predicted `d_reg` or solving degree,
+  but cuts the projective-left operation count by 37.2 %.
+- Pair-lift still costs 2.13× the affine-left operations on this instance.
+  Neither degree improvement is a speedup claim.
+- No first fall and no extinction occurs in any arm or in the null.
+
+## 3l. Matched end-to-end pipeline cells
+
+Both frozen `ecbench.spec/v2` cells completed locally at L0 with one public
+target per arm.  Every record reports `status = verified` and the same
+recovered scalar: 424 at `m = 3`, 280 at `m = 4`.  These are diagnostic
+measurements, not validated performance results.
+
+**`m = 3`, `p = 2393`, `prime-kummer:t=2`, 339 solver calls per arm.**
+
+| arm | solver `F_p` ops | `sd_max` | `S(w=0.1)` | relative to full S4 |
+|---|---:|---:|---:|---:|
+| **full S4** | **75 985 400** | 7 | **156 065.111** | 1.000 |
+| affine chain | 133 355 681 | 5 | 273 569.598 | 1.753 |
+| projective chain | 138 435 924 | 5 | 284 012.977 | 1.819 |
+
+Full S4 is cheapest; the projective chain costs 1.038× the affine chain in
+solver operations.  No split encoding improves this E2E cell.
+
+**`m = 4`, `p = 769`, `prime-kummer:t=2`, 32 solver calls per arm.**
+
+| arm | solver `F_p` ops | `sd_max` | `S(w=0.1)` | relative to affine |
+|---|---:|---:|---:|---:|
+| affine chain | 1 582 029 575 | 6 | 5 773 335.523 | 1.000 |
+| projective-left | 1 624 000 710 | 6 | 5 926 769.034 | 1.027 |
+| **balanced tree** | **270 711 814** | 6 | **988 230.902** | **0.1712** |
+| pair-lift | 1 091 450 657 | **5** | 3 984 063.177 | 0.6902 |
+
+At `w = 0.1`, the balanced tree costs 0.1712× the affine arm's priced cost
+(5.84× less), and pair-lift 0.6902× (1.45× less).  Pair-lift again has the
+lowest solving degree.  **All arms tie at `w = 0`, so the band verdict is
+unresolved.** Pair-lift also has one `budget_exceeded` call.
+
+Every arm's record carries `cost.lower_bound = true` and unpriced native work
+(solver elimination, square roots, row operations, Legendre symbols, target
+guard probes, PKM base/V-list/grid/system multiplications).  Therefore these
+cells do **not** support a total-cost or matched-rho speedup claim.  They show
+a real, scoped E2E measurement in which full S4 wins at `m = 3`, while balanced
+and pair-lift improve only the priced `w = 0.1` reading at `m = 4`.
+
+Benchmark records: `benchmarks/records/20261210T1850Z-split-pdp-m3-l0-v2.json`
+and `20261210T1849Z-split-pdp-m4-l0.json`, both closed `censored`; raw sessions
+are under `sessions/m3-l0` and `sessions/m4-l0`.  The initial invalid launch
+(`max_trials` encoded as a number) is preserved as a separate invalid record.
+
+## 3m. Pair-lift variable order and matrix budget
+
+Session `ECBS1hc4171b1e4e6c`, same `m = 4` instance and target as §3l; all
+seven records verified scalar 280.
+
+| arm | solver `F_p` ops | `sd_max` | `S(w=0.1)` | `budget_exceeded` |
+|---|---:|---:|---:|---:|
+| affine chain | 1 582 029 575 | 6 | 5 773 335.523 | 0 |
+| balanced tree | **270 711 814** | 6 | **988 230.902** | 0 |
+| pair-lift `uuqq` | 1 091 450 657 | 5 | 3 984 063.177 | 1 |
+| pair-lift `qquu` | **824 772 828** | 5 | **3 010 585.858** | 1 |
+| pair-lift `uquq` | 1 167 304 677 | 5 | 4 260 846.681 | 1 |
+| pair-lift `uuqq`, high `max_nnz` | 1 152 986 565 | 5 | 4 207 709.728 | **0** |
+
+`qquu` is the best pair-lift order (24.4 % fewer solver operations than
+`uuqq`), and the enlarged matrix budget removes the overflow.  Neither makes
+pair-lift cheaper than the balanced tree.  Every arm again ties at `w = 0`,
+so there is no band-resolved ranking or total-cost claim.
+
+The bit-op comparison is also only diagnostic: its ratio is 1.0000 because it
+prices the instrumented group operations, not the solver's unpriced native
+work.  This is not evidence of equal complete cost.
+
+## 3n. One-sided pair-lift: rejected
+
+Both one-sided variants pass their generic exactness witnesses, but neither
+improves the balanced tree.
+
+| arm | vars | predicted `d_reg` | F4 `sd_max` | `field_ops` | widest matrix |
+|---|---:|---:|---:|---:|---:|
+| balanced tree | 8 | 7 | 7 | **55 805** | 272 |
+| pair-lift, both pairs | 10 | 6 | **5** | 80 430 | 227 |
+| one-lift left | 9 | 6 | 6 | 100 628 | 262 |
+| one-lift right | 9 | 6 | 6 | 111 302 | 338 |
+
+A one-sided lift keeps the predicted `d_reg` at 6, but raises the measured
+solving degree and costs more than both the balanced tree and full pair-lift.
+It was not added to the production pipeline.
+
+## 3o. Affine balanced tree: cheapest encoding on the matched toy instance
+
+Removing every selector from the balanced tree preserves the generic finite
+witness and lowers the measured operation count below both the affine left
+chain and the projective balanced tree.
+
+| arm | vars | predicted `d_reg` | F4 `sd_max` | `field_ops` | widest matrix |
+|---|---:|---:|---:|---:|---:|
+| affine-left | 6 | 10 | 7 | 37 757 | 101 |
+| **affine-balanced** | 6 | 10 | 7 | **31 628** | **92** |
+| projective-balanced | 8 | 7 | 7 | 55 805 | 272 |
+| pair-lift | 10 | 6 | 5 | 80 430 | 227 |
+
+The affine balanced form costs 0.838× the affine-left arm and 0.567× the
+projective balanced arm on this instance.  It does not improve the degree
+measures, and it is **not complete on identity joins**: an identity pair sum
+has no affine abscissa.  That is why the projective chain remains the
+completeness control.  The E2E cell tests whether the operation advantage
+survives scalar recovery without concealing this limitation.
+
+## 3p. Affine balanced E2E: a measured stage improvement, not a band-resolved win
+
+The first affine-balanced E2E run was invalid for performance purposes: its
+auxiliaries were placed at `m` rather than `n_t`, overlapping the Kummer tower,
+so 750 calls all refuted and the target was exhausted.  That session is
+preserved as a failure, not used as a complexity result.  The corrected builder
+passes the direct finite-witness test and a Kummer planted-four-sum test against
+affine-left and projective-balanced arms.
+
+Corrected session `ECBS1h75b3a2e1b0fa`, same instance and public target as
+§3l; all five records verified scalar 280, with zero `budget_exceeded` on the
+affine-balanced arm.
+
+| arm | solver `F_p` ops | `sd_max` | `S(w=0.1)` | ratio to affine-balanced |
+|---|---:|---:|---:|---:|
+| **affine-balanced** | **212 490 711** | 6 | **775 582.663** | 1.000 |
+| projective-balanced | 270 711 814 | 6 | 988 230.902 | 1.274 |
+| pair-lift `qquu` | 824 772 828 | **5** | 3 010 585.858 | 3.883 |
+| affine-left | 1 582 029 575 | 6 | 5 773 335.523 | 7.441 |
+
+Affine-balanced is the best split arm in this matched E2E cell: 0.785× the
+projective-balanced solver work and 0.134× the affine-left work at `w = 0.1`.
+The band remains unresolved because every arm ties at `w = 0`, and every record
+still has `lower_bound = true` with unpriced native work.  This is therefore a
+measured stage improvement over the named affine-left and projective-balanced
+baselines, **not** a total-cost or matched-rho speedup.
+
+The identity-join limitation is unchanged: the affine balanced tree is not a
+complete replacement for the projective chain.  The corrected E2E run shows
+that the limitation did not prevent this target's recovery, not that it can
+never occur.
+
+## 3q. Held-out replication
+
+Session `ECBS1had3bb1533ecf` repeats the corrected cell on four fresh public
+targets (seed `20261211`).  All 20 records verified their targets, and
+affine-balanced is the cheapest split arm on every one.
+
+| arm | mean `S(w=0.1)` | ratio to affine-balanced |
+|---|---:|---:|
+| **affine-balanced** | **908 420.353** | 1.000 |
+| projective-balanced | 1 147 348.503 | 1.263 |
+| pair-lift `qquu` | 3 582 938.409 | 3.945 |
+| affine-left | 6 816 506.912 | 7.504 |
+
+Per-target affine-balanced solver operations were 152 516 309, 227 746 033,
+226 224 448 and 389 126 204, with zero `budget_exceeded`.  Pair-lift `qquu`
+recorded 1, 0, 2 and 1 budget overflows.  This replicates the stage result
+rather than leaving it on a single target, but the band remains unresolved at
+`w = 0` and the cost is still a lower bound.
+
+## 3r. `t = 3` scaling gate: censored on every arm
+
+Session `ECBS1h63b9dffc60c5`, two public targets at `prime-kummer:t=3` with
+`max_nnz=4000000`, recovered both scalars on all ten records **through the
+fallback**, but every arm reported `budget_exceeded` on all 11–12 solver calls.
+
+| arm | solver ops, target 503 | solver ops, target 175 | `S(w=0.1)` | completed without censoring |
+|---|---:|---:|---:|:--:|
+| affine-left | 4 353 664 180 | 3 887 914 233 | 15 959 325.828 | no |
+| affine-balanced | 2 267 366 066 | 2 078 776 255 | 8 569 399.381 | no |
+| projective-balanced | 2 683 213 198 | 2 393 714 631 | 9 904 261.981 | no |
+| pair-lift `qquu` | **1 055 245 787** | **1 015 545 972** | **4 700 720.208** | no |
+
+Pair-lift has the least partial work, but **this is not a completed-cost win**:
+the scalars were recovered by the exhaustive fallback, and no arm completed its
+F4 systems.  A degree-12 retry is running because the matrix cap was not
+reached, while `degree=8` remained a plausible obstruction.  No scaling or
+speedup claim follows from the degree-8 cell.
+
+## 3s. `t = 3` completed at `max_nnz = 40000000`: affine-balanced still wins
+
+The stop flags showed `oversize = 12` with `timed_out = 0` and
+`pairs_above_bound = 0`, so the degree-8 and degree-12 failures were resource
+refusals, not degree caps.  Pair-lift first completed at `max_nnz = 40000000`,
+using an 8 220 537-entry matrix.  The full comparison then completed at the
+same budget.
+
+Session `ECBS1h27275f76fbe2`: all ten records verified with zero oversize and
+zero budget overflows.
+
+| arm | solver ops, target 503 | solver ops, target 175 | `S(w=0.1)` |
+|---|---:|---:|---:|
+| **affine-balanced** | **43 859 962 681** | **40 487 078 365** | **153 897 221.795** |
+| projective-balanced | 46 755 363 256 | 42 121 226 567 | 162 167 596.500 |
+| pair-lift `qquu` | 116 278 665 235 | 106 661 606 140 | 406 775 089.789 |
+| affine-left | 813 514 724 367 | 787 329 647 963 | 2 920 842 547.570 |
+
+Affine-balanced costs 0.9381× projective-balanced and 0.3771× pair-lift on the
+first target; its `S(w=0.1)` is 0.9490× and 0.3784× respectively, and 0.0527×
+affine-left.  This replicates the stage advantage at `t = 3` as well as at
+`t = 2`, while making the absolute resource cost explicit: these are very
+large solves, and the band remains unresolved at `w = 0`.  No total-cost or
+matched-rho speedup is claimed.
+
 ## 4. What this does and does not establish
 
 - Establishes, at toy size and with gates: point splitting lowers the F4
@@ -316,3 +563,13 @@ cargo test --release --lib ffd_fp -- --nocapture --test-threads=1
 Seeds are SplitMix64 streams, so an instance is reproducible from its seed
 alone. `chart.rs` renders the solving-degree panel from a TSV of the table
 above.
+
+## Visual record and validation status
+
+`REPORT.pdf`, `solving_degree.svg` and `e2e_solving_degree.svg` are generated by
+`report.rs` and `chart.rs` from the committed TSV tables.  Browsing copies and
+150-dpi PNG renders are in `benchmarks/20261210-split-pdp-affine-balanced/`.
+There is deliberately **no `benchmarks/README.md` row**: this study has no
+independent replay certificate or validator report, so it cannot pass the
+validation gate.  The directory is a visual copy, not a promoted benchmark
+result.  All findings remain `[pcc:unverified]`.

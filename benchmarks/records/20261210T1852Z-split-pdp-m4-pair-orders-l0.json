@@ -1,0 +1,129 @@
+{
+  "branch": "research/split-projective-20261210",
+  "closed_utc": "2026-12-10T18:54:14+00:00",
+  "commands": [
+    {
+      "argv": [
+        "./target/release/ecbench",
+        "run",
+        "--spec",
+        "research/pdp_split_fp_dreg_20261209/specs/m4-pairlift-orders.json",
+        "--out",
+        "research/pdp_split_fp_dreg_20261209/sessions/m4-pair-orders-l0",
+        "--cpus",
+        "none",
+        "--allow-busy",
+        "--quiet"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-12-10T18:52:55+00:00",
+      "wall_s": 5.164
+    }
+  ],
+  "commit": "6557691ea698d20b92137ffb7ac7fdea6519c668",
+  "commit_dirty": true,
+  "created_utc": "2026-12-10T18:52:51+00:00",
+  "curve_uid": null,
+  "entries": [
+    "research/pdp_split_fp_dreg_20261209"
+  ],
+  "host": {
+    "cpu": "AMD Ryzen Threadripper PRO 9975WX 32-Cores",
+    "cpus_online": 64,
+    "hostname": "wrx90",
+    "isolation": "unstated",
+    "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43"
+  },
+  "id": "20261210T1852Z-split-pdp-m4-pair-orders-l0",
+  "metrics": [
+    {
+      "baseline": 1.0,
+      "better": "higher",
+      "n": null,
+      "name": "qquu_over_uuqq_fmul_ratio",
+      "note": "qquu 824772828 / uuqq 1091450657 solver ops",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ratio",
+      "value": 0.7556
+    },
+    {
+      "baseline": 1.0,
+      "better": "higher",
+      "n": null,
+      "name": "balanced_over_best_pairlift_ratio",
+      "note": "balanced 270711814 / qquu 824772828 solver ops",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ratio",
+      "value": 0.3282
+    },
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": null,
+      "name": "highnnz_budget_exceeded",
+      "note": "max_nnz=4000000 removes overflow; still slower than balanced",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 0.0
+    }
+  ],
+  "problem": "prime-field-split-pdp",
+  "raw": [
+    {
+      "bytes": 2186,
+      "path": "research/pdp_split_fp_dreg_20261209/sessions/m4-pair-orders-l0/session.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/47/4756c934e1ea4fb5ea1dc81062e13c1ee0d68225e242bb0384d78bb7a81ffc6a",
+      "sha256": "4756c934e1ea4fb5ea1dc81062e13c1ee0d68225e242bb0384d78bb7a81ffc6a",
+      "uploaded": false
+    },
+    {
+      "bytes": 80527,
+      "path": "research/pdp_split_fp_dreg_20261209/sessions/m4-pair-orders-l0/records.jsonl",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/c9/c9396cd35d20eb58fa935aecd60420a1d374923720cf96aff4eeaaeaa633e523",
+      "sha256": "c9396cd35d20eb58fa935aecd60420a1d374923720cf96aff4eeaaeaa633e523",
+      "uploaded": false
+    },
+    {
+      "bytes": 6124,
+      "path": "research/pdp_split_fp_dreg_20261209/sessions/m4-pair-orders-l0/band.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/a9/a96a97c5e3ba638aef37236c0332e2860f3fdeea45c7da81d8767ab23749f9da",
+      "sha256": "a96a97c5e3ba638aef37236c0332e2860f3fdeea45c7da81d8767ab23749f9da",
+      "uploaded": false
+    },
+    {
+      "bytes": 4014,
+      "path": "research/pdp_split_fp_dreg_20261209/sessions/m4-pair-orders-l0/spec.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/e4/e47e5c695358512ee68d972515833e6222328173df3bb3fbd5211ff4c7f3abb8",
+      "sha256": "e47e5c695358512ee68d972515833e6222328173df3bb3fbd5211ff4c7f3abb8",
+      "uploaded": false
+    },
+    {
+      "bytes": 27575,
+      "path": "research/pdp_split_fp_dreg_20261209/sessions/m4-pair-orders-l0/host.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/f7/f75f1db4c6298ce8dcc4fe107930f0e91acbe17b173007dc92c3c47d002cf072",
+      "sha256": "f75f1db4c6298ce8dcc4fe107930f0e91acbe17b173007dc92c3c47d002cf072",
+      "uploaded": false
+    }
+  ],
+  "repo": "crypto",
+  "reports": {
+    "pdf": null,
+    "png": [],
+    "svg": [
+      "research/pdp_split_fp_dreg_20261209/solving_degree.svg"
+    ]
+  },
+  "schema": "bench.record/v1",
+  "session": null,
+  "slug": "split-pdp-m4-pair-orders-l0",
+  "status": "censored",
+  "summary": "m=4 pair orders: qquu best pair-lift order at 824,772,828 ops (0.7556x uuqq), but balanced remains cheapest at 270,711,814. All 7 records verified scalar 280. High max_nnz removes budget_exceeded without improving cost. Band unresolved at w=0; lower_bound=true; no total-cost speedup.",
+  "validation": null
+}

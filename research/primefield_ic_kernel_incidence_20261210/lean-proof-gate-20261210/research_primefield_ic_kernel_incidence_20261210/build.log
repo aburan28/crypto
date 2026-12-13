@@ -1,0 +1,78 @@
+⚠ [8927/8931] Replayed FractionFreeSchur
+warning: FractionFreeSchur.lean:27:0: automatically included section variable(s) unused in theorem `FractionFreeSchur.det_smul_sub_eq_zero_iff`:
+  [Fintype n]
+  [DecidableEq n]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [Fintype n] [DecidableEq n] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: FractionFreeSchur.lean:66:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: FractionFreeSchur.lean:110:0: automatically included section variable(s) unused in theorem `FractionFreeSchur.blockDiagonal_mulVec_conjugate`:
+  [DecidableEq m]
+  [DecidableEq n]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [DecidableEq m] [DecidableEq n] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: FractionFreeSchur.lean:165:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: FractionFreeSchur.lean:206:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: FractionFreeSchur.lean:213:13: This simp argument is unused:
+  det_fromBlocks_zero₁₂
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [L]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: FractionFreeSchur.lean:215:13: This simp argument is unused:
+  det_fromBlocks_zero₂₁
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [U]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+ℹ [8930/8931] Replayed AxiomReport
+info: AxiomReport.lean:9:0: 'GraphKernel.graphMap_injective' depends on axioms: [propext, Quot.sound]
+info: AxiomReport.lean:10:0: 'GraphKernel.graphSolution_iff_kernelLast_bijective' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: AxiomReport.lean:11:0: 'GraphKernel.graphSolution_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: AxiomReport.lean:12:0: 'KernelIncidence.graphMatrix_columns_linearIndependent' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: AxiomReport.lean:13:0: 'KernelIncidence.rank_le_left_card_of_mul_graph_eq_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: AxiomReport.lean:14:0: 'KernelIncidence.matrixGraphSolution_iff_kernelLast_bijective' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: AxiomReport.lean:15:0: 'KernelIncidence.matrixGraphSolution_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: AxiomReport.lean:16:0: 'KernelIncidence.mem_ker_preconditioned_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: AxiomReport.lean:17:0: 'KernelIncidence.preconditionedKernelEquiv' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: AxiomReport.lean:18:0: 'KernelIncidence.rank_preconditioned' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: AxiomReport.lean:19:0: 'KernelIncidence.fromBlocks_matrixGraphSolution_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: AxiomReport.lean:20:0: 'KernelIncidence.exists_matrixGraphSolution_iff_schur_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: AxiomReport.lean:21:0: 'KernelIncidence.existsUnique_matrixGraphSolution_iff_schur_zero' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: AxiomReport.lean:22:0: 'KernelIncidence.graphParameterSolutionSet_finite' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: AxiomReport.lean:23:0: 'KernelIncidence.graphParameterSolutionSet_fst_injOn' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: AxiomReport.lean:24:0: 'KernelIncidence.graphParameterSolutionSet_ncard_image_fst' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: AxiomReport.lean:25:0: 'KernelIncidence.graphParameterSolutionSet_image_fst_eq_kernelLast' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+Build completed successfully (8931 jobs).

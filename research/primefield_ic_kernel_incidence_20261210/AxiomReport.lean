@@ -1,0 +1,25 @@
+import KernelIncidence
+
+/-!
+Transitive axiom reports for every theorem named in the Protocol 019 proof
+map. The repository proof gate performs the enforcing audit; these commands
+make the per-endpoint foundation visible in the retained build log.
+-/
+
+#print axioms GraphKernel.graphMap_injective
+#print axioms GraphKernel.graphSolution_iff_kernelLast_bijective
+#print axioms GraphKernel.graphSolution_unique
+#print axioms KernelIncidence.graphMatrix_columns_linearIndependent
+#print axioms KernelIncidence.rank_le_left_card_of_mul_graph_eq_zero
+#print axioms KernelIncidence.matrixGraphSolution_iff_kernelLast_bijective
+#print axioms KernelIncidence.matrixGraphSolution_unique
+#print axioms KernelIncidence.mem_ker_preconditioned_iff
+#print axioms KernelIncidence.preconditionedKernelEquiv
+#print axioms KernelIncidence.rank_preconditioned
+#print axioms KernelIncidence.fromBlocks_matrixGraphSolution_iff
+#print axioms KernelIncidence.exists_matrixGraphSolution_iff_schur_zero
+#print axioms KernelIncidence.existsUnique_matrixGraphSolution_iff_schur_zero
+#print axioms KernelIncidence.graphParameterSolutionSet_finite
+#print axioms KernelIncidence.graphParameterSolutionSet_fst_injOn
+#print axioms KernelIncidence.graphParameterSolutionSet_ncard_image_fst
+#print axioms KernelIncidence.graphParameterSolutionSet_image_fst_eq_kernelLast

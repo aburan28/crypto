@@ -1,0 +1,213 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=.83in,footskip=28pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,xcolor}
+\definecolor{sea}{HTML}{006B68}
+\definecolor{ink}{HTML}{16334B}
+\definecolor{sand}{HTML}{E8F3F1}
+\usepackage[colorlinks,urlcolor=sea]{hyperref}
+\hypersetup{pdftitle={Height smoothness on eight elliptic K3 surfaces}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\newcommand{\source}[2]{\href{https://github.com/isogeny-labs/crypto/blob/b7ad00bc3cd4cfb993f4835b6d2a197d67a436f3/research/#1}{#2}}
+\newcommand{\file}[2]{\source{smoothness_k3_panel_20261211/#1}{#2}}
+\newcommand{\rust}[2]{\source{smoothness_fp_20261205/native/surface-sections/src/k3/#1}{#2}}
+\newcommand{\head}[1]{\par\medskip{\large\sffamily\bfseries\color{sea}#1}\par}
+\newcommand{\titleline}[2]{{\small\sffamily\bfseries\color{sea}K3 PANEL \quad / \quad #1 \hfill 11 DEC 2026}\par{\LARGE\sffamily\bfseries\color{ink}#2}\par\smallskip\hrule\medskip}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\disc}{\operatorname{disc}}
+\newcommand{\pair}[2]{\langle #1,#2\rangle}
+\begin{document}
+\titleline{01 \quad RESULTS}{Height smoothness on eight elliptic K3 surfaces}
+A fibre point $Q$ is height-$H$ smooth if a rational section $P$ with $P(0)=Q$ has Shioda height $h(P)\le H$. Write $\mu(Q)$ for the minimum. We certify the exact minimum through eight on every point of the \source{smoothness_k3_20261206/fixtures.tsv}{eight frozen pencils} of \href{https://github.com/isogeny-labs/crypto/pull/7004}{\#7004}. Three fixtures gain points over the rank-nine construction. Two of them need labels beyond the height-four pairs.
+
+\head{Full rational image, including the identity}
+\begin{center}
+\small
+\begin{tabular}{@{}rrrrrrrrrr@{}}
+\toprule
+ID & $p$ & Rank & Order & $\mu\le4$ & $\mu\le6$ & $\mu\le8$ & $\mu>8$ & Improved\\
+\midrule
+1&1021&11&1063&287&629&1061&2&264\\
+2&2039&11&2113&259&443&1615&498&50\\
+3&4093&10&4021&259&499&2225&1796&0\\
+4&8191&9&8167&273&519&2907&5260&0\\
+\midrule
+5&1021&9&971&247&407&905&66&0\\
+6&2039&10&2111&263&425&1613&498&0\\
+7&4093&10&4093&259&495&2113&1980&2\\
+8&8191&9&8147&273&515&2805&5342&0\\
+\bottomrule
+\end{tabular}
+\end{center}
+Seed 20261205 gives IDs 1--4 and 20261206 gives 5--8. Improved counts distinct points whose truncated minimum decreases, with a miss ordered last. Each has a primitive polynomial witness. A miss gives only the lower bound $\mu>8$.
+
+\head{Where the additional points appear}
+\begin{center}
+\small\sffamily
+\newcommand{\barrow}[3]{#1 & \makebox[245pt][l]{\textcolor{sea}{\rule{#2pt}{7pt}}} & #3\\}
+\begin{tabular}{@{}rlr@{}}
+Fixture and cap & Additional points over rank nine & Count\\
+\midrule
+\barrow{1 \quad 4}{30}{30}
+\barrow{1 \quad 6}{232}{232}
+\barrow{1 \quad 8}{36}{36}
+\barrow{2 \quad 6}{4}{4}
+\barrow{2 \quad 8}{46}{46}
+\barrow{7 \quad 8}{2}{2}
+\bottomrule
+\end{tabular}
+\end{center}
+{\small Run K3-panel-v1. Exact counts over 30,686 points from \file{profiles.txt}{profiles.txt}. All omitted differences are zero. A point may contribute at multiple caps. No sampling intervals apply.}
+\head{What changed}
+The height-four example of \href{https://github.com/isogeny-labs/crypto/pull/7829}{\#7829} is recovered. New directions first enter at six on fixture 2 and eight on fixture 7. On fixtures 3 and 6 the rank rises but the short ball stays unchanged. All finite computations are producer-checked, \texttt{[pcc:unverified]}.
+\newpage
+\titleline{02 \quad CRITERION}{When a partial basis certifies the whole ball}
+\head{Hypotheses for the line family}
+Work in characteristic $p>3$. Blow up the nine distinct rational simple base points of a cubic pencil with smooth generic member and twelve simple nodal fibres. Use the ninth exceptional section as $O$. Take a line through just the first base point giving a separable quadratic base change, branched at two good fibres. Assume the distinguished fibre splits and the resulting line section $N$ is disjoint from $O$. The pullback $X$ is elliptic K3 with 24 irreducible nodal fibres. The \rust{panel.rs}{geometry replay} checks simple discriminant, the selected line, the scaled cubic map and all generator pairings.
+
+Write $M=E(\F_p(s))$ and let $\sigma$ exchange the sheets. With no fibre corrections $h(P)=4+2P\cdot O$ for $P\ne O$, hence no torsion. The rational surface has lattice $E_8$ by the blowup and Shioda--Tate. Its eight exceptional sections have Gram $B=I+J$ ($J$ all ones), determinant nine. They span over $\mathbb Q$ and hence all sections are rational. Integrality and index three give coefficients $k_i/3$ with all $k_i$ congruent modulo three. The invariant group $U=M^\sigma$ is their full pullback $E_8(2)$ by descent.
+
+\begin{center}
+\colorbox{sand}{\parbox{.94\linewidth}{\centering\small
+$0\longrightarrow U\longrightarrow M\xrightarrow{\,1-\sigma\,} V\longrightarrow 0$
+\qquad $V=(1-\sigma)M$, \quad $K(v,w)=\pair{v}{w}/2$\\[3pt]
+$\displaystyle P\longmapsto\big(T=P+\sigma P,\ v=P-\sigma P\big)
+\quad\Longrightarrow\quad 2h(P)=\|T\|_{E_8}^2+K(v,v)$}}
+\end{center}
+Here $T$ is identified with its descent. The line trace on the blowup has orthogonal class $H-E_1-2O-2F$, where $H$ is a plane line and $F$ a fibre. Its square is $-4$. As $h(N)=4$, the displayed identity gives $K((1-\sigma)N,(1-\sigma)N)=4$.
+
+The form $K$ is integral since $K((1-\sigma)P,w)=\pair{P}{w}$, and even by the displayed identity. A difference of norm two would itself be a section of height four. To exclude it, shift $P$ by inherited sections, changing $T$ by $2E_8$. Representatives of all 256 cosets have norms $0,2,4$ (one, 120 and 135 cosets, checked by the same norm enumeration). If $K(v,v)=2$, parity forces a representative of norm two, giving $h(P)=2$, impossible. Thus $A=(1-\sigma)N$ of norm four is primitive.
+
+\head{Determinant test}
+Let $k=\operatorname{rank}V$ and $D=2^k|\disc M|\,|\operatorname{Br}(X)|/256$. Projection off $U$ sends $P$ to $v/2$ with Gram $K/2$. Thus $\det K=D/m^2$ for integral $m$ with $m^2=|\operatorname{Br}(X)|$. Suppose a known sublattice $W\subset V$ of determinant $d$ is saturated. If $W=V$, enumerate its lifts plus $U$. If it has corank one, the remaining perpendicular squared length in $M$ is $D/(2dm^2)$ for a quotient generator. If this exceeds $H$ for every admissible $m$, the same enumeration is complete through $H$. Otherwise supply a further direction or leave the cap unresolved. Higher corank requires a lower bound for the whole projected minimum.
+\newpage
+\titleline{03 \quad ARITHMETIC}{From cubic pencils to rational ranks}
+{\normalsize
+On the rational short model $y^2=x^3+a(t)x+b(t)$ let $t=-\beta(s)/\alpha(s)$ from restricting the two cubics to the line and removing the common point. The \file{models.txt}{model rows} give $p,a,b,D_0$ in ascending powers, where $D_0=\disc_s(\beta+t\alpha)$. The K3 coefficients are $\alpha^4a(t),\alpha^6b(t)$. The ten inherited classes contribute $(1-pT)^{10}$ to $H^2$. On the remaining twelve dimensions the trace at $q=p^n$ is
+\[
+ C_n=\sum_{t\in\mathbb P^1(\F_q),\,x\in\F_q}\chi_q\!\left(D_0(t)(x^3+a(t)x+b(t))\right).
+\]
+Indeed each base fibre occurs $1+\chi_q(D_0)$ times. Subtract the rational surface count and use $\sum\chi_q(D_0)=0$. This includes the nodes and the leading coefficients at infinity.
+
+\head{Exact modular traces}
+Set $f=D_0(x^3+ax+b)$ and $u=(\prod_{j=0}^{n-1}f(x^{p^j},t^{p^j}))^{(p-1)/2}$ on Teichmüller lifts. For nonzero residue $u$ reduces to the sign by the norm formula. Multiplying by $\sum_{j=0}^5\binom{-1/2}j(u^2-1)^j$ lifts the sign modulo $p^6$. For zero residue the odd powers vanish modulo $p^6$.
+
+For odd $r=1,3,\ldots,11$ the \file{matrix.cpp}{native kernel} uses
+$M_{v,w}=[x,t]^{pv-w}f^{r(p-1)/2}$, indexing nonnegative pairs $v=(i,j)$ with $2i\le3r,\ 2i+j\le4r$. Sum the diagonal of $M^n$ weighted by
+$(q-1+[i=0])(q-1+[j=0]+[2i+j=4r])$.
+On the torus the sums of powers retain precisely exponents divisible by $q-1$. Cyclic rotations of the weighted exponent sum are also divisible by $q-1$. Dividing each rotation by $q-1$ gives a unique closed path in the polygon by convexity, with steps $pv-w$ in reverse digit order. The zero faces add the axes and the upper face adds the infinity chart where $x$ has weight two.
+
+\head{Reconstruction and independent checks}
+The \rust{panel.rs}{Rust verifier} combines the six odd powers, compares $C_1$ with direct summation and uses Newton identities for $P(T)=\exp(-\sum C_nT^n/n)$. Each coefficient $c_i$ through $i=5$ is unique because $|c_i|\le\binom{12}i p^i$ and the next residue is outside that bound. Form $L(z)=pP(z/p)$. By duality $L$ is reciprocal or anti-reciprocal. The known difference gives $L(1)=0$, fixing the middle term in the positive case. In the negative case it is zero. Comparing $c_6\bmod p^6$ selects exactly one sign in each row.
+
+By Tate for K3 surfaces in odd characteristic and Shioda--Tate, $k=\operatorname{ord}_{z=1}L$ and the rational rank is $8+k$. Artin--Tate gives $[L(z)/(1-z)^k]_{z=1}=|\disc M|\,|\operatorname{Br}(X)|$ since $\chi(\mathcal O_X)=2$ and the trivial lattice is unimodular. The finite Brauer order is a square by Liu--Lorenzini--Raynaud. See the \file{ranks.txt}{full polynomials} and \source{smoothness_k3_full_20261211/REPORT.tex}{first-fixture derivation}.
+}
+\newpage
+\titleline{04 \quad DISCOVERY}{Finding a short section with prescribed trace}
+{\normalsize
+The two new sections were found with a search on the rational surface. The completeness proof on page 5 uses their verified coordinates and intersections. It does not assume that the discovery search finds every section.
+
+\head{Screening trace classes}
+A section $P$ gives a quadratic character on the cubic root curve $C$ defined by $r^3+A(s)r+B(s)=0$ via $x_P-r$. Its divisor is even. Poles from $P$ are double, the change of chart has even weight and a simple root gives a square times a unit locally by the curve equation. A section avoids the node over a double root. Evaluate the character by removing even orders first. At a smooth fibre with three roots the three bits sum to zero by the norm. Values at deck mates add to the character of $P+\sigma P$ by the chord law. For an inherited section meeting a root use the derivative of the cubic as the square class.
+
+By quadratic reciprocity on $C$ the sum of bits is constant on linearly equivalent rational divisors. Intersect with $r=c(s)$ for quartics $c$ producing twelve distinct rational points. Four anchors leave a pencil, whose members are grouped by their eight additional points. The \rust{panel/parity.rs}{binary elimination} uses one common bit for these sums and eight bits for trace parity. Early termination enlarges the possible list. The first surviving norm-two representatives tested for IDs 2 and 7 have masks 61 and 62, reading the first coordinate as the low bit.
+
+\head{The quartic of halves}
+Write the inherited trace as $(x,y)$ over $t$. Intersect the line of slope $u$ through $(x,-y)$ with the cubic, remove this point and take the discriminant of the residual quadratic,
+\[
+ F(t,u)=u^4-6xu^2-8yu-3x^2-4a(t).
+\]
+Expansion gives the formula directly. The generic \file{quartic.json}{IDC1h33fc041ac5c723dd} check uses the lab's fixed auxiliary prime. Actual lifting requires the exact polynomial identity
+$b_1^4 F(t,a_1/b_1)=D_0 w^2$ over the fixture field. Use the two branch fibres to select roots of $F$. For ID 2 a linear denominator and a quadratic numerator leave a free multiple of $D_0$ after interpolation. Screen by quadratic characters and check the full identity.
+
+For ID 7 find a conic $C_2$ through the two chosen branch points tangent at three more rational points on $F=0$. Choose three split bitangents $L_i$. Seek a quartic $J$ vanishing at the two branch points and nine contacts. Modulo $F$ the selected space has dimension three. On the quartic impose
+\[
+ J^2=(a_1-u b_1) C_2 L_1 L_2 L_3,\qquad \deg a_1\le3,\quad \deg b_1\le2 .
+\]
+Linearize the six coefficient products of $J$, then seek rank one in that symmetric matrix. This search uses 50 point evaluations to suggest candidates. Only the polynomial square test and primitive K3 replay admit a hit. See \rust{panel/hunt.rs}{search source} and \file{discovery.txt}{discovery transcript}.
+
+Finally $\sqrt{D_0}=\beta'(s)+t\alpha'(s)$ on the cover. The affine abscissa is $(u^2-x+w\sqrt{D_0}/b_1^2)/2$. Recover the ordinate by the line and scale by $\alpha^2,\alpha^3$.
+}
+\newpage
+\titleline{05 \quad CERTIFICATES}{Closing all eight height balls}
+{\normalsize
+Use the positive line section $N$, so $g_N=(\pair{N}{E_i})=(1,2,\ldots,2)$. This reverses the line sign in \#7829. If present write $S$ for the extra section, $v=(1-\sigma)S$, $b=K(v,v)$ and $c=K(A,v)$. Write $g_S=(\pair{S}{E_i})$.
+\begin{center}
+\begin{tabular}{@{}rrrrrrrl@{}}
+\toprule
+ID & $k$ & $D$ & $h(S)$ & $(b,c)$ & $d$ & Outside bound & $g_S$\\
+\midrule
+1&3&1170&4&$(4,-1)$&15&39&$(-1,-1,-1,-1,-1,-1,-1,1)$\\
+2&3&2318&6&$(10,-1)$&39&$2318/78$&$(0,1,0,0,0,0,1,1)$\\
+3&2&359&--&--&4&$359/8$&--\\
+4&1&144&--&--&4&full&--\\
+5&1&16&--&--&4&full&--\\
+6&2&167&--&--&4&$167/8$&--\\
+7&2&208&8&$(14,2)$&52&full&$(-1,0,0,0,0,0,-1,-1)$\\
+8&1&324&--&--&4&full&--\\
+\bottomrule
+\end{tabular}
+\end{center}
+The \file{profiles.txt}{generator records} contain the full $(X,Y,Z)$, with coordinate functions $X/Z^2,Y/Z^3$. With $e=(h-4)/2$, check homogeneous degrees $4+2e,6+3e,e$, coprimality of $X,Z$ including infinity, and $Y^2=X^3+AXZ^4+BZ^6$ coefficient by coefficient (here $A,B$ denote model coefficients). Then $P\cdot O=e$. Against a polynomial section $(x,y)$ the intersection is the degree of $\gcd(X-xZ^2,Y-yZ^3)$ plus common order at infinity. These differences generate the local diagonal ideal in the smooth locus. Shioda's formula gives the pairing $2+e$ minus this intersection. Thus $b=2h(S)-g_S^\top B^{-1}g_S$ with $B=I+J$, and $c=\pair{S}{N}-\pair{S}{\sigma N}$.
+
+For IDs 1 and 2, $4b-c^2$ is squarefree, forcing saturation. ID 1 admits $m=1,3$ before the congruence test. A last column $(x,y,z)$ gives determinant $15z-4x^2-2xy-4y^2\equiv-(x+y)^2\bmod3$, excluding $130$. IDs 2,3,6 have squarefree $D$. For ID 7 a proper saturation requires index two and determinant 13, impossible since $4a b-c^2$ is zero or three modulo four. The outside bounds now follow from page 2.
+
+\head{Enumeration and replay}
+Write $P=\sum (k_i/3)E_i+rN+jS$, setting $j=0$ when $S$ is absent. Complete the square with $g=r g_N+j g_S$ and $w_i=2k_i+3g_i-\sum g_i/3$,
+\[
+ h(P)=2r^2+crj+b j^2/2+\big(\sum w_i^2+(\sum w_i)^2\big)/18 .
+\]
+The displayed binary forms force $|r|,|j|\le2$ at cap eight by minimizing over the other real variable. For each residue enumerate $w_i$ in steps of six within the squared budget. The verifier recomputes heights from unshifted pairings. At zero, divide by three in the prime-order fibre. For witness replay use $N+\sigma N$ with numerator vector $(-2,1,\ldots,1)$ to remove the residue. Interpolate 25 affine samples and check the full identity. Separate read-back tests check $3h+1$ evaluations, primitivity, and the original plane baseline on every point.
+}
+\newpage
+\titleline{06 \quad RECOGNITION}{When height-four pairs suffice}
+{\small
+Let $B_H$ be the certified label ball and $U_4$ its height-four labels. Retain the individual labels at every coincident point. The exact class test is
+\[
+ B_8\subseteq\{0\}\cup U_4\cup(U_4+U_4).
+\]
+The corresponding point test needs just one minimum label per image in this union. Assess each sum at its own height, since an unfiltered sum can have height above eight. The \rust{panel/profile.rs}{exhaustive verifier} checks all unordered pairs with repetition, all labels, and all fibre targets.
+\begin{center}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Labels & $|B_4|$ & $|B_6|$ & $|B_8|$ & Uncovered & Wrong minima\\
+\midrule
+Planted, all IDs &273&529&3587&0&0 against planted\\
+Full, ID 1&309&937&5509&0&0\\
+Full, ID 2&273&533&3735&148&50\\
+Full, ID 7&273&529&3595&8&2\\
+Full, other IDs&273&529&3587&0&0\\
+\bottomrule
+\end{tabular}
+\end{center}
+For IDs 2 and 7 every atom has $j=0$. The missing labels are exactly the $j\ne0$ slices. The points \file{records/gains-2.tsv}{$(55,943)$} and \file{records/gains-7.tsv}{$(524,485)$} have minimum eight and no qualifying pair. Store the minimum of each omitted slice image in a supplemental table. Taking the better of the table and pair answers recovers all minima. In general store every residual label image after the class test, or certify redundancy pointwise.
+
+\head{Identical complete target streams}
+\begin{center}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}rrrrrrrr@{}}
+\toprule
+ &\multicolumn{2}{c}{Full lookup}&\multicolumn{2}{c}{Pair setup}&\multicolumn{2}{c}{Pair queries}&Planted\\
+ID& Adds& Keys& Adds& Keys& Shifts& Pair tests& Shifts\\
+\midrule
+1&243405&1061&12260&286&151238&32167&188155\\
+2&162279&1615&10854&258&464887&41622&464887\\
+3&170375&2225&11942&258&969886&47499&969886\\
+4&170375&2907&11942&272&2092421&52020&2092421\\
+5&145266&905&10038&246&159843&30296&159843\\
+6&148853&1613&10310&262&466057&41856&466057\\
+7&167090&2113&11670&258&989792&46946&989792\\
+8&166788&2805&11670&272&2087823&50750&2087823\\
+\bottomrule
+\end{tabular}
+\end{center}
+Setup counts calls to curve addition including doubling and identity in binary multiplication. Full lookup visits $|B_8|$ labels and stores one minimum label per key, with one probe per target. Pair setup stores 308 labels on ID 1 and 272 otherwise, one negative shift per label plus the bucket keys. Correction adds 6,252 additions and 142 keys on ID 2, 302 additions and eight keys on ID 7, plus one probe per target on those rows. Direct tests cost order minus one probes. Each shift costs an addition and a probe. Each bucket match incurs a sum and height test. Planted setup on ID 1 uses 10,854 adds, 256 keys and 34,712 query pair tests, missing 264 full minima.
+
+Charge class verification separately at 47,586 unordered pairs for 308 atoms or 37,128 for 272. The shared rank certificate needs 48 power rows, six traces per row and eight direct sums. Witness verification covers 316 improvements. These are deterministic work and storage counts on a shared Linux runner. No wall-time or throughput inference is made. \file{replay.sh}{Replay commands} regenerate the records.
+}
+\end{document}
