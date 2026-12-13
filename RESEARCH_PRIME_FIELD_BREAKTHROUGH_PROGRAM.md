@@ -95,6 +95,16 @@ requires `p^{Σ(ℓ−k)}·X^{mΣα} < p^{dim·ℓ}`.) Numerically:
 | 4 | `S₅`, degree 8 | 1/80 | 1/6 | 13× |
 | 5 | `S₆`, degree 16 | 1/240 | 1/8 | 30× |
 
+The `δ_max` column is the **asymptotic** Jochemsz–May limit (infinite lattice
+dimension) and only the `m = 2` row was ever measured. At dimensions that can
+actually be reduced (about `5·10³` or less) the feasible bounds are weaker:
+`δ ≈ 1/35.5` at `m = 3` (dimension 969) and `δ ≈ 1/313` at `m = 4` (dimension
+4845), so the `m = 4` shortfall against `δ ≈ 1/5` is about 63×, not 16×
+(`research/prime_s5_small_root_leads_20261028/README.md` §0 item 1 and §3
+table, `[derived]`; added 2026-12-13). Note also that this table measures the
+shortfall against `δ` needed `= 1/6` while §4.1 uses `δ ≈ 1/5`; the two demands
+differ and are left as recorded.
+
 Extended Jochemsz–May strategies and the symmetrised (elementary-symmetric)
 rewriting of `S_{m+1}` do not move the reach at all in practice — **Probe C**
 (§3.3) measures both at `m = 2` and finds the same threshold as the basic
@@ -135,9 +145,18 @@ with `T_dec` the cost of one decomposition attempt. Minimising over `B`:
 So a free `S₃` oracle would not help, a free `S₄` oracle would only tie rho,
 and the **first arity that could beat rho is `m = 4`**, which needs an `S₅`
 decomposition oracle (four unknowns, degree 8 in each) that is cheap at
-`B ≈ p^{1/5}`, i.e. `δ ≈ 1/5`. The lattice reach there is `1/80` (§2.2):
-a 16× shortfall in the exponent at the first arity where success is even
-arithmetically possible. The §4.1 target is therefore sharper than
+`B ≈ p^{1/5}`, i.e. `δ ≈ 1/5`. The lattice reach there is `1/80` asymptotically
+(§2.2) and `δ ≈ 1/313` at feasible dimension: a 16× shortfall in the exponent
+against the asymptotic limit, and about **63×** against the reach an actually
+reducible lattice gives, at the first arity where success is even
+arithmetically possible. *Correction, 2026-12-13:* this sentence previously
+quoted the 16× figure alone. `1/80` is the Jochemsz–May limit at infinite
+dimension and was never measured; at dimensions that can be reduced (about
+`5·10³` or less) the `m = 4` determinant bound is `δ ≈ 1/313` at dimension
+4845 (`research/prime_s5_small_root_leads_20261028/README.md` §0 item 1,
+`[derived]`). The correction widens the gap this section asserts.
+
+The §4.1 target is therefore sharper than
 "δ ≥ 1/2 for `S₃`": it is **a small-root method for `S₅` at δ ≈ 1/5**, with
 `δ ≥ 1/4 for S₄` the intermediate milestone that would still only tie.
 

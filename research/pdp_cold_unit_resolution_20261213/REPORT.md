@@ -142,8 +142,9 @@ attributed: it is not the scan and not the unpriced lookups, both of which are
 now gone, but a genuine difference between an arm that amortises construction
 and an arm that does not. What changes is the size of the claim. The published
 inversion of 7.8 million to 142 million times does not survive commensurate
-charging; what survives is a factor of about 1.5 to 2.5 at density 1, and 4.6 at
-density 0.54, growing slowly with the rung.
+charging; what survives is 1.79x at 2^24, 2.50x at 2^26 and 2.43x at 2^28, with
+4.6x at density 0.54. That residual rises from the first rung to the second and
+then stops: it is flat across the top two rungs, not growing with the field.
 
 Two consequences for the lane, neither a speed claim:
 
