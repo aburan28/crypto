@@ -57,6 +57,13 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [x] Investigate genus-7 point-splitting and hyperelliptic curve index calculus leads in native Rust (Antigravity, completed 2026-12-05, branch codex/hecdlp-point-splitting-g7-20261204, PR #6929): standalone pure-Rust crate `research/hecdlp_point_splitting_g7_20261204/` (`14/14` tests, `0` clippy warnings, `295/295` coordinate-only `[d_hat]D_1==D_2` recoveries across `p in {31, 61, 151, 181, 211}` + general dense shifted curves; `G7-L2-PencilSieve` reaches `42,164,263 FPM` at `p=181` [`40.58x` below `Baseline-IC-Deg1`] and `20,847,114 FPM` at `p=211` [`25.46x` below `Baseline-IC-Deg1`, `8,106.2x` below full-`#J` `O(p^{3.5})` Rho]; `G7-L3-Tuple8-Zeta15` folds `FB_1` `15x` to `2..8` cols reaching `27,107,099 FPM` at `p=151` [`22.07x` below `Deg1`, `1.61x` below live `Rho-Neg`]; `G7-L1-Quad2LP` cuts `Deg1` `2.00x..4.27x` while avoiding `Dense-B2`'s `945..11,197`-col explosion; `G7-L4` slope-collision degree-drop cuts descent `14.76x..23.85x` with zero-fill Implicit 2-Core; A/A `0.9647`, `12/12` negatives rejected, `10/10` bitwise replays) [pcc:unverified].
 
 ## Active items
+- [x] Preregister and source-qualify a credential-free GitHub-hosted custody
+  amendment for the unchanged frozen H123 payload after retained OIDC block
+  `49108544891`; preserve all scientific bytes and zero-retry semantics, run
+  no panel outcome before the amendment workflow merges, and retain two
+  producer/two verifier replays plus all frozen mutation refusals (Codex,
+  started 2026-12-13, branch
+  `research/h123-github-custody-20261213`, PR #8081). [pcc:unverified]
 - [x] Preregister H123 target-tethered Hasse/Gauss--Manin jet observables on
   fresh public toy prime-field curves, with a coordinate-only evaluator,
   frozen null and planted/deformation/isomorphism controls, exact phase costs,
