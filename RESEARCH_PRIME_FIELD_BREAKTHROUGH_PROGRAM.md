@@ -154,7 +154,9 @@ quoted the 16× figure alone. `1/80` is the Jochemsz–May limit at infinite
 dimension and was never measured; at dimensions that can be reduced (about
 `5·10³` or less) the `m = 4` determinant bound is `δ ≈ 1/313` at dimension
 4845 (`research/prime_s5_small_root_leads_20261028/README.md` §0 item 1,
-`[derived]`). The correction widens the gap this section asserts. The §4.1 target is therefore sharper than
+`[derived]`). The correction widens the gap this section asserts.
+
+The §4.1 target is therefore sharper than
 "δ ≥ 1/2 for `S₃`": it is **a small-root method for `S₅` at δ ≈ 1/5**, with
 `δ ≥ 1/4 for S₄` the intermediate milestone that would still only tie.
 
