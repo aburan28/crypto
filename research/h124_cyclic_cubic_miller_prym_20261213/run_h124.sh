@@ -37,15 +37,15 @@ fi
 
 run_once() {
   local destination=$1
-  /usr/bin/time -v -o "$destination/producer-time.txt" \
+  python3 "$script_dir/h124_time.py" "$destination/producer-time.json" -- \
     "$output_dir/bin/h124-producer" --generate \
     "$destination/features.tsv" "$destination/labels.tsv" "$destination/costs.tsv" \
     > "$destination/producer.txt" 2> "$destination/producer.err"
-  /usr/bin/time -v -o "$destination/verifier-time.txt" \
+  python3 "$script_dir/h124_time.py" "$destination/verifier-time.json" -- \
     "$output_dir/bin/h124-verifier" --verify \
     "$destination/features.tsv" "$destination/labels.tsv" "$destination/costs.tsv" \
     > "$destination/verifier.txt" 2> "$destination/verifier.err"
-  /usr/bin/time -v -o "$destination/scorer-time.txt" \
+  python3 "$script_dir/h124_time.py" "$destination/scorer-time.json" -- \
     "$output_dir/bin/h124-scorer" --score \
     "$destination/features.tsv" "$destination/labels.tsv" "$destination/result.json" \
     > "$destination/scorer.txt" 2> "$destination/scorer.err"
