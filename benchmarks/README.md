@@ -16,6 +16,16 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
+H124 cyclic cubic Miller-cover diagnostic (outside admitted performance
+results): [frozen five-curve toy run, 2026-12-13](20261213-h124-cyclic-cubic-miller-prym/README.md).
+First-pass component readings on a shared five-vCPU AMD EPYC container were
+27.758 ms producer wall, 526.193 ms independent-verifier wall and 154.262 ms
+scorer wall; peak child RSS was 8,704 KiB. These are one-shot custody
+diagnostics with no before/after, speedup `[pcc:unverified]`, scaling, matched-rho or leaderboard
+claim `[pcc:unverified]`. [Run report](20261213-h124-cyclic-cubic-miller-prym/RUN_REPORT.pdf) ·
+[result report](20261213-h124-cyclic-cubic-miller-prym/RESULTS.pdf) ·
+[study](../research/h124_cyclic_cubic_miller_prym_20261213/).
+
 Prime-field rootfinder v1-vs-v2 isolated paired A/B (diagnostic, outside
 admitted performance results): [frozen p31 control, 2026-12-10](20261210-rootfind-v1-v2-p31-isolated/README.md).
 The formal run of the same two arms as the pinned entry above, under
@@ -86,7 +96,8 @@ Diagnostic scaled Rust split-domain operation counts (outside admitted performan
 On the 4,096,000-cell, 528-point case, grid charges fell from 46,513,050 to
 18,213,850 field operations and interpolation charges from 309,157,200 to
 208,548,796. These are partial operation counts, not complete-solver or
-elapsed-time results; cached helpers are not source-pinned.
+elapsed-time results. The [Rust source replay](../research/summation_split_scaling_20261208/reports/run-20261212T0208Z/receipt.txt)
+matched the original cached-helper counts.
 [Report](20261208-split-domain-scaling/chart.pdf) ·
 [study](../research/summation_split_scaling_20261208/). `[pcc:unverified]`
 

@@ -1,0 +1,25 @@
+--- smoothness_k3_counts_20261212/verify.rs
++++ smoothness_k3_counts_20261212/verify.rs
+@@ -92,4 +92,5 @@
+     families::check(&d, &rows, &universe, &live);
+     let thresholds = match std::env::args().nth(2).as_deref() {
++        Some("conditional") => [10, 22],
+         Some("adjacent") => [11, 22],
+         None | Some("boundary") => {
+--- smoothness_k3_partition_20261212/disjunction.rs
++++ smoothness_k3_partition_20261212/disjunction.rs
+@@ -78,4 +78,6 @@
+             _ => panic!("unknown case"),
+         };
++        // Only equality at four mixed classes uses the new cutoff.
++        let threshold = if threshold == 10 && k == 5 { 11 } else { threshold };
+         let coefficient = i64::from(head.next().unwrap().parse::<i32>().unwrap());
+         assert!(k == 4 || coefficient >= 0);
+@@ -283,5 +285,6 @@
+     }
+     println!(
+-        "SPLIT pairs=176 cases=352 inactive={impossible} leaves={leaves} min_margin={gap} excluded={threshold} budget=28"
++        "SPLIT pairs=176 cases=352 inactive={impossible} leaves={leaves} min_margin={gap} four_excluded={threshold} larger_excluded={} budget=28",
++        if threshold == 10 { 11 } else { threshold }
+     );
+ }

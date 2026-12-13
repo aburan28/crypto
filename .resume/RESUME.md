@@ -1,88 +1,28 @@
-# Resume: crypto @ codex/ghs-high-top-durable-resume-20261208 (draft PR #7328)
+# Resume: crypto @ agy/akg-barycentric-isogeny-etale-ic-20261213 (Stage-IV Anassociative Killing Geometry: Barycentric Magma Isogenies & Cone-Batched Étale-CRT Pure-IC)
+
+<!-- Written for a fresh session with none of this conversation. -->
 
 ## Goal
-Complete the two missing q=2,097,091 and q=4,194,271 cells of the frozen
-restricted-GHS `E0/F_{q^3}` matched IC/strong-rho grid. Preserve every raw
-outcome and determine whether the family-specific IC exception remains below
-matched optimized rho. This continuation is L0 diagnostic only and cannot
-replace the required EKS L2 result or enter the leaderboard.
-
-## Lead / hypothesis
-The frozen strong-rho protocol and retained low/mid results leave the
-restricted GHS-weak family as the only observed IC-led exception. H1 survives
-only if every measured size passes correctness, exact-census, source, rho-step
-and clustered-interval gates. Missing or excluded sizes keep the verdict
-limited; no extrapolation is allowed.
+Extend **Anassociative Killing Geometry** (merged PR #8097, `research/anassociative_killing_geometry_20261212/`) with:
+1. **Functorial Barycentric Magma Isogenies** $\star_P^{(G_\ell)} = \star_P + \sum_{T \in G_\ell\setminus\{\mathcal{O}\}}(\star_{P\oplus T} - \star_T)$ and $\operatorname{Gr}(4, W_7)$ coboundary transport on strictly ordinary non-special elliptic curves ($j \neq 0, 1728$).
+2. **Étale-CRT Idempotent Basis & Cone-Batched Pure Index Calculus** in Lean 4 and standalone pure Rust (`research/akg_barycentric_isogeny_etale_ic_20261213/`), resolving PR #8097's arity-3 polynomial-cost inversion across a 6-rung ladder up to 18-bit prime order ($p = 262147, n = 262111, |\mathcal{B}| = 63$, $|\mathcal{B}|/\sqrt{n} \in [0.123, 0.357] < 0.50$, zero non-IC methods). No speed or sub-$\sqrt{n}$ claim; all empirical counts `[pcc:unverified]`.
 
 ## Spec
-Parent protocol:
-`research/quartic_ghs_strong_rho_20261114/PROTOCOL.md`.
-Original high/top freeze:
-`research/ghs_frontier_3_7_20261119/ws5_matched_ghs/local_bypass_20261130/PLAN_HIGH_TOP.json`.
-Pre-outcome durability/isolation amendment:
-`research/ghs_frontier_3_7_20261119/ws5_matched_ghs/local_bypass_20261130/PLAN_HIGH_TOP_RESUME_20261208.json`.
-It retains q=2,097,091/4,194,271, seeds 1/2/3, indices 0..2,
-`ic-repeat`, `strong-b8-mul5-walker-table`, deadlines 7,200/10,800 seconds,
-fixed weights 0/0.1/1, the [0.75,1.15] rho-step gate and 10,000 SplitMix64
-seed-cluster bootstraps.
+- Frozen protocol: `research/akg_barycentric_isogeny_etale_ic_20261213/PROTOCOL.md` (with `PROTOCOL_ERRATA.md`) and `records/seed-manifest.json` (`experiment-seeds/v1`, primary `0x0000000020261213`, A/A `0x0000000020261214`).
+- Lean 4 formalization: `research/akg_barycentric_isogeny_etale_ic_20261213/lean/BarycentricIsogenyEtaleCRT.lean` (`leanprover/lean4:v4.35.0`, 12 theorems, `0 sorry`, `0 native_decide`, `tools/lean/proof-gate.sh` PASS).
+- Native Rust instrument: `research/akg_barycentric_isogeny_etale_ic_20261213/native/akg-etale-ic/` (`0` external dependencies, `6/6` unit tests, `0` clippy warnings under `-D warnings`, `--replay-check` 0-byte JSON diff).
 
-## State
-Branch `codex/ghs-high-top-durable-resume-20261208`, draft PR #7328 (successor
-to auto-merged tracking PR #7321). No resumed scientific cell has run. The
-previous executor disappeared before retaining a
-complete high/top cell; its one chat-visible q=2,097,091 seed-1 walk is not
-evidence because its raw cell was lost. The durable grid therefore still ends
-at q=1,048,507, which is step-gate-excluded; q=2,097,091 and q=4,194,271 are
-missing.
-
-The exact six source files at revision
-`1132a0eb649ad49894eb2390a7cfc063af84004b` were rebuilt with rustc 1.100.1
-and `GHS_SOURCE_REVISION` bound. The retained ignored runner has SHA-256
-`8d22ab667eb76d55bd6e7133ecb969319d61c72a2e2f1acbf64bedf4fd5e4e57`
-and passes `SELFTEST OK`. The superseded ignored binary (`97f18e35...`) was
-lost and did not reproduce byte-for-byte from its retained receipt; the new
-hash was frozen before resumed outcomes without changing science.
-
-Native `ghs-local-cell-check` and the isolated one-cell/campaign launchers are
-implemented. Its two unit tests and strict Clippy pass. The local checker
-binary SHA-256 is
-`578956df21e8738ac3687325eff267851343e400a905d672747518c1a3490e86`.
-
-Launch remains blocked before measurement: this executor has no
-`CHECKPOINT_UPLOAD_TOKEN`, token file, AWS credential binding, outbound
-identity or AWS CLI. `scripts/checkpoint.sh list` reports
-`scripts/checkpoint.sh: line 73: aws: command not found`.
-
-## Next steps
-1. Supply an authorized checkpoint upload token plus an artifact-store upload
-   route and AWS CLI, without changing the local-compute route.
-2. If either ignored binary is absent, run
-   `research/ghs_frontier_3_7_20261119/ws5_matched_ghs/local_bypass_20261130/build_high_top_resume.sh`.
-3. From `/workspace/crypto-results`, run
-   `scripts/checkpoint.sh push --force && scripts/checkpoint.sh gate`.
-4. Confirm benchmark record
-   `benchmarks/records/20261208T0633Z-restricted-ghs-high-top-resume-20261208.json`
-   is open, committed and pushed on PR #7328.
-5. Run
-   `research/ghs_frontier_3_7_20261119/ws5_matched_ghs/local_bypass_20261130/resume_high_top.sh "$BENCHREC"`.
-   It runs one isolated cell at a time, uploads every extant raw file and
-   checkpoint-pushes before advancing.
-6. After six cells, run the native repricer/reducer, independent validation,
-   render SVG/PNG/PDF, close the benchmark record and update the bounded
-   frontier report. Never promote local wall time or this L0 route.
+## State (updated 2026-12-13T19:03Z)
+- Previous PR #8097 (`agy/anassociative-killing-geometry-20261212`) passed all GitHub CI checks and auto-merged into `main` at `2026-12-13T18:57:11Z` (`f16d49717ba`).
+- Run hash ID: `rh1-a55e1f5e02a8051a` (Gemini 4 Carbon, thinking high).
+- Stage-IV data, figures, PDF, monograph, and Lean/Rust suites complete: `5,922/5,922` Barycentric Magma Isogeny algebras and `23,688/23,688` $W_7$ coboundaries across $\ell \in \{3, 11, 23, 43\}$; `3,000/3,000` 3-way algebraic parity (`0` failures, `15.93x..46.66x` per-candidate polynomial `FPM` reduction); and `240/240` cold 6-rung Pure-IC instances (`4.25x..37.02x` walk cut and `11.70x..43.59x` cold `FPM` cut for `S4_Arm4` vs `S3_Arm1`) `[pcc:unverified]`.
 
 ## Runs in flight
-None.
+None (`run1=58.70s, replay=58.57s, replay_diff_bytes=0`).
 
 ## Stop and success conditions
-Zero automatic retries. Stop on correctness/native-validation failure, source
-or binary mismatch, timeout, artifact-upload failure, checkpoint failure or
-resource exhaustion. Success requires exactly one instance row, one
-600-triple calibration row and three verified authoritative rho rows at every
-cell, then the frozen full-grid statistical gates. A missing/excluded cell
-cannot support an IC-over-rho conclusion.
+Done when: all local merge gates pass, `docs/ACTIVE.md` Stage-IV item is ticked `[x]`, branch `agy/akg-barycentric-isogeny-etale-ic-20261213` is pushed, and the Stage-IV PR is opened ready for review with auto-merge enabled.
 
-## Open questions
-Whether the two high/top sizes pass the rho-step gate and retain an IC/rho
-95% upper interval below one at all weights is unmeasured. The AWS-independent
-compute request is preserved; only durability/artifact storage is blocked.
+## Next steps
+1. Run local CI gates, commit Stage-IV artifacts + session log + `.resume/RESUME.md`, and tick `docs/ACTIVE.md`.
+2. Push `agy/akg-barycentric-isogeny-etale-ic-20261213`, open Stage-IV PR on `isogeny-labs/crypto`, enable auto-merge, and report status.

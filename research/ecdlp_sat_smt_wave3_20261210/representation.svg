@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="650" viewBox="0 0 1100 650" role="img" aria-labelledby="title desc">
+  <title id="title">Historical wave-3 representation comparison</title>
+  <desc id="desc">B12 has the smallest word-level encoding. B13 is much larger. RCB halves multi-scalar CNF clauses but does not guarantee faster solves.</desc>
+  <rect width="1100" height="650" fill="#ffffff"/>
+  <style>
+    .title { font: 700 25px sans-serif; fill: #172033; }
+    .subtitle { font: 15px sans-serif; fill: #536176; }
+    .head { font: 700 18px sans-serif; fill: #172033; }
+    .label { font: 15px sans-serif; fill: #26354b; }
+    .value { font: 700 14px sans-serif; fill: #26354b; }
+    .note { font: 14px sans-serif; fill: #43536a; }
+    .axis { stroke: #8b98aa; stroke-width: 1; }
+  </style>
+  <text x="45" y="45" class="title">Wave-3 ECDLP representation study — historical toy evidence</text>
+  <text x="45" y="72" class="subtitle">Structural counts are primary; historical Python wall times are exploratory. [pcc:unverified]</text>
+
+  <text x="45" y="115" class="head">Same p=101 instance: QF_BV DAG nodes</text>
+  <line x1="245" y1="145" x2="245" y2="315" class="axis"/>
+  <line x1="245" y1="315" x2="1015" y2="315" class="axis"/>
+  <text x="45" y="177" class="label">B11 RCB / F_p</text>
+  <rect x="245" y="151" width="101" height="34" fill="#4c78a8"/>
+  <text x="356" y="174" class="value">3,978</text>
+  <text x="45" y="232" class="label">B12 LadderPrime / F_p</text>
+  <rect x="245" y="206" width="62" height="34" fill="#59a14f"/>
+  <text x="317" y="229" class="value">2,420</text>
+  <text x="45" y="287" class="label">B13 Montgomery / F_p^3</text>
+  <rect x="245" y="261" width="613" height="34" fill="#e15759"/>
+  <text x="868" y="284" class="value">24,106</text>
+  <text x="245" y="340" class="note">B13/B12 = 9.96× nodes; 7.26× base-field multiplications; same x-only sign ambiguity.</text>
+
+  <text x="45" y="390" class="head">What survived bit-blasting?</text>
+  <rect x="55" y="415" width="460" height="150" rx="8" fill="#eef3f9" stroke="#9db2ca"/>
+  <text x="75" y="445" class="head">B11 multi-scalar CNF</text>
+  <text x="75" y="475" class="label">RCB / guarded clauses = 0.44–0.50×</text>
+  <text x="75" y="503" class="note">Clause halving persisted at the wall.</text>
+  <text x="75" y="529" class="note">Solve-time headroom did not: ms509 guarded SAT,</text>
+  <text x="75" y="551" class="note">smaller RCB timed out.</text>
+
+  <rect x="555" y="415" width="460" height="150" rx="8" fill="#f2f0fa" stroke="#aa9fd0"/>
+  <text x="575" y="445" class="head">B12 fixed-base CNF</text>
+  <text x="575" y="475" class="label">Ladder / Jacobian clauses = 2.3–2.45×</text>
+  <text x="575" y="503" class="note">Word-level size win did not survive.</text>
+  <text x="575" y="529" class="note">Fixed-base chains precompute doublings;</text>
+  <text x="575" y="551" class="note">the ladder computes sum + double per bit.</text>
+
+  <text x="45" y="610" class="note">Next: RCB UNSAT/DRAT, vhard diagnosis, multiplicative LadderPrime on nonzero-x bases.</text>
+  <text x="45" y="634" class="note">B13 direct CNF not generated; ~4.0M easy clauses is an explicitly labeled extrapolation only.</text>
+</svg>

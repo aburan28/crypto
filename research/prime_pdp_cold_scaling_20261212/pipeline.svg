@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="580" viewBox="0 0 1180 580" font-family="Helvetica,Arial,sans-serif">
+  <rect width="1180" height="580" fill="#fbfaf7"/>
+  <text x="590" y="34" text-anchor="middle" font-size="19" font-weight="bold" fill="#1a1a1a">
+    Scaling the PDP cold mechanisms to larger prime fields
+  </text>
+  <text x="590" y="56" text-anchor="middle" font-size="12" fill="#555">
+    T-285 / PR #7910 · group-addition units · exact group law · [pcc:unverified] · cold lane: #7898 → #7899 → this
+  </text>
+
+  <rect x="30" y="85" width="1120" height="250" rx="10" fill="#eaf2f8" stroke="#2471a3" stroke-width="1.5"/>
+  <text x="590" y="109" text-anchor="middle" font-size="14" font-weight="bold" fill="#1a5276">LADDER (p=2^16..2^22, m=4, 50 LCG targets per rung; box = multiplier x n^{1/4})</text>
+  <text x="60" y="135" font-size="11.5" fill="#333" font-family="monospace">p=  65537  n=  65719  B= 32  d=0.46  DP 22340st/111876+  split 728st/1456+   below-DP  cold: full 1820* lazy 2184 bothlazy 4264</text>
+  <text x="60" y="155" font-size="11.5" fill="#333" font-family="monospace">p= 262147  n= 262657  B= 44  d=0.32  DP 115220st/641344+  split 1836st/3696+   below-DP  cold: full 4614* lazy 5544 bothlazy 10920</text>
+  <text x="60" y="175" font-size="11.5" fill="#333" font-family="monospace">p=1048583  n=1047667  B= 62  d=0.50  DP 519170st/2887424+  split 3968st/7936+   below-DP  cold: full 9920* lazy 11904 bothlazy 23560</text>
+  <text x="60" y="195" font-size="11.5" fill="#333" font-family="monospace">p=4194319  n=4195879  B= 90  d=0.34  DP 1387558st/6975188+  split 6236st/12480+  below-DP  cold: full 15598* lazy 18720 bothlazy 37128</text>
+  <text x="60" y="215" font-size="12" fill="#196f3d" font-weight="bold" font-family="monospace">p=1048583  n=1047667  B=124  d=1.00  DP 1047520st/33001488+  split 14592st/29280+  below-DP  cold: full 29377 lazy 15191 bothlazy 5218*</text>
+  <text x="60" y="242" font-size="11.5" fill="#666">(* = winner of the rung)  all witnesses re-checked by exact group law; all arms agree on the found set</text>
+  <text x="60" y="262" font-size="11.5" fill="#666">below-DP holds on every rung: split states 31x..222x fewer, split construction 77x..1127x cheaper than the DP builder</text>
+  <text x="60" y="282" font-size="11.5" fill="#666">split construction ~B^2 vs DP ~n*B, so the construction advantage widens with the field size</text>
+  <text x="60" y="302" font-size="11.5" fill="#666">on-demand never wins (box-scan cost scales with B); DP beyond ~2^22 stops being toy-feasible</text>
+  <text x="60" y="322" font-size="11.5" fill="#666">falsified sub-prediction: coverage-regime boxes at B = 2 n^{1/4} give density 0.32..0.50, not ~1 (recorded, not dropped)</text>
+
+  <rect x="180" y="370" width="820" height="120" rx="10" fill="#eafaf1" stroke="#1e8449" stroke-width="1.5"/>
+  <text x="590" y="394" text-anchor="middle" font-size="14" font-weight="bold" fill="#196f3d">DECISION</text>
+  <text x="196" y="418" font-size="11.5" fill="#333">below-DP property and the winner map extend to scale at density 1.00 (both-lazy wins, 5218 vs 29377)</text>
+  <text x="196" y="435" font-size="11.5" fill="#333">the map's 0.39 density threshold is box-size-specific, not universal: full still wins at d=0.46..0.50</text>
+  <text x="196" y="455" font-size="11.5" fill="#333">class: engineering — scaling measurements of existing mechanisms; no new mechanism claimed</text>
+  <text x="196" y="475" font-size="11.5" fill="#333">20/20 tests; deterministic runs (sha256 617ff0c5…)</text>
+
+  <text x="590" y="530" text-anchor="middle" font-size="11" fill="#555">
+    Evidence: native/runs/raw-result.json · REPORT.md · ladder bounded by exact O(p) enumeration
+  </text>
+</svg>

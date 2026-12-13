@@ -3,7 +3,7 @@
 use super::{is_prime, Curve, Fp, Pt};
 use std::fmt::Write;
 
-mod higher;
+pub(crate) mod higher;
 
 pub(super) use higher::run_higher;
 
@@ -22,7 +22,7 @@ struct Model {
     planted: [Section; 2],
 }
 
-fn product(f: Fp, a: &[u64], b: &[u64]) -> Vec<u64> {
+pub(crate) fn product(f: Fp, a: &[u64], b: &[u64]) -> Vec<u64> {
     let mut result = vec![0; a.len() + b.len() - 1];
     for (i, &a_i) in a.iter().enumerate() {
         for (j, &b_j) in b.iter().enumerate() {
@@ -38,7 +38,7 @@ fn trim(a: &mut Vec<u64>) {
     }
 }
 
-fn gcd_degree(f: Fp, mut a: Vec<u64>, mut b: Vec<u64>) -> usize {
+pub(crate) fn gcd_degree(f: Fp, mut a: Vec<u64>, mut b: Vec<u64>) -> usize {
     trim(&mut a);
     trim(&mut b);
     while let Some(&lead) = b.last() {

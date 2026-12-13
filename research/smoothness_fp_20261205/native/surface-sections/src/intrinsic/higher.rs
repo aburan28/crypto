@@ -4,7 +4,7 @@ use super::{gcd_degree, product, quadratic_roots, Model};
 use crate::{Curve, Fp, Pt};
 use std::fmt::Write;
 
-mod original;
+pub(crate) mod original;
 
 const X_LEN: usize = 9;
 const Y_LEN: usize = 13;
@@ -37,10 +37,10 @@ impl Height {
     }
 }
 
-struct Short {
-    f: Fp,
-    a: Vec<u64>,
-    b: Vec<u64>,
+pub(crate) struct Short {
+    pub(crate) f: Fp,
+    pub(crate) a: Vec<u64>,
+    pub(crate) b: Vec<u64>,
 }
 
 impl Short {
@@ -53,7 +53,7 @@ impl Short {
             .collect()
     }
 
-    fn check_geometry(&self) {
+    pub(crate) fn check_geometry(&self) {
         let d = self.discriminant();
         assert_ne!(d[24], 0, "the chosen infinity is a singular fibre");
         let derivative = d
@@ -69,7 +69,7 @@ impl Short {
         );
     }
 
-    fn fibre(&self, s: u64) -> Curve {
+    pub(crate) fn fibre(&self, s: u64) -> Curve {
         Curve {
             f: self.f,
             a: eval(self.f, &self.a, s),

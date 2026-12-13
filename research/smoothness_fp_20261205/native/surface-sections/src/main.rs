@@ -964,6 +964,10 @@ fn json_escape(s: &str) -> String {
 }
 
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("--k3-panel") {
+        k3::panel::run();
+        return;
+    }
     let args: Vec<String> = std::env::args().collect();
     if args.get(1).is_some_and(|arg| arg == "--k3-higher") {
         assert_eq!(args.len(), 3, "usage: surface-sections --k3-higher FIXTURES.tsv");
