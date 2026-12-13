@@ -26,12 +26,12 @@ for x, v in zip(xs, before):
     ax.text(x - 0.19, v * 1.4, f'{v:,.0f}x', ha='center', fontsize=7.5, color='C3')
 for x, v in zip(xs, after):
     ax.text(x + 0.19, v * 1.4, f'{v:.2f}x', ha='center', fontsize=7.5, color='C0')
-ax.set_yscale('log'); ax.set_ylim(0.5, 1e9)
+ax.set_yscale('log'); ax.set_ylim(0.5, 1e12)
 ax.xaxis.set_major_locator(FixedLocator(list(xs))); ax.set_xticklabels(lab, fontsize=8)
 ax.set_ylabel('cross-unit disagreement (x)')
 ax.set_title('How much the cold-mechanism winner disagrees across units,\nbefore and after pricing every arm’s membership the same way',
              fontsize=10)
-ax.legend(fontsize=7.5, loc='upper right')
+ax.legend(fontsize=7.5, loc='upper center')
 fig.tight_layout()
 fig.savefig(os.path.join(ROOT, 'figures', 'disagreement.svg'))
 fig.savefig(os.path.join(ROOT, 'figures', 'disagreement.png'), dpi=100)

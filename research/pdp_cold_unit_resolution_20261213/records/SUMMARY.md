@@ -4,7 +4,7 @@ P1 witness identity: holds  |  P2 arithmetic invariance: holds  |  parity: holds
 
 P3 (scan vs charged, >= 100x): holds  |  P4 (membership priced): holds  |  P5 (units agree): FAILS
 
-Provenance (merged arms reproduce PR #7923's published cells): True over 7 cells checked
+Provenance (merged arms reproduce PR #7923's published cells): True over 10 cells checked
 
 | p | mult | label | reproduces the predecessor | problems |
 |---|---|---|---|---|
@@ -12,6 +12,9 @@ Provenance (merged arms reproduce PR #7923's published cells): True over 7 cells
 | 16777259 | 4 | aa | True | none |
 | 16777259 | 4 | primary | True | none |
 | 16777259 | 4 | replicate | True | none |
+| 268435459 | 4 | aa | True | none |
+| 268435459 | 4 | primary | True | none |
+| 268435459 | 4 | replicate | True | none |
 | 67108879 | 4 | aa | True | none |
 | 67108879 | 4 | primary | True | none |
 | 67108879 | 4 | replicate | True | none |
@@ -24,6 +27,9 @@ Provenance (merged arms reproduce PR #7923's published cells): True over 7 cells
 | 16777259 | 4 | aa | 23,324,366 | 25,399 | 918.3x |
 | 16777259 | 4 | primary | 23,324,366 | 25,399 | 918.3x |
 | 16777259 | 4 | replicate | 15,948,054 | 21,143 | 754.3x |
+| 268435459 | 4 | aa | 427,379,384 | 107,946 | 3959.2x |
+| 268435459 | 4 | primary | 427,379,384 | 107,946 | 3959.2x |
+| 268435459 | 4 | replicate | 404,253,088 | 105,033 | 3848.8x |
 | 67108879 | 4 | aa | 132,216,433 | 62,408 | 2118.6x |
 | 67108879 | 4 | primary | 132,216,433 | 62,408 | 2118.6x |
 | 67108879 | 4 | replicate | 130,896,051 | 62,103 | 2107.7x |
@@ -44,6 +50,15 @@ Provenance (merged arms reproduce PR #7923's published cells): True over 7 cells
 | 16777259 | 4 | replicate | `full_split` | 3 | 478 | 60,936 |
 | 16777259 | 4 | replicate | `right_lazy` | 767 | 1,794 | 60,936 |
 | 16777259 | 4 | replicate | `on_demand` | 767 | 249,402 | 60,936 |
+| 268435459 | 4 | aa | `full_split` | 3 | 1,026 | 227,528 |
+| 268435459 | 4 | aa | `right_lazy` | 4,451 | 9,076 | 227,528 |
+| 268435459 | 4 | aa | `on_demand` | 4,451 | 2,599,155 | 227,528 |
+| 268435459 | 4 | primary | `full_split` | 3 | 1,026 | 227,528 |
+| 268435459 | 4 | primary | `right_lazy` | 4,451 | 9,076 | 227,528 |
+| 268435459 | 4 | primary | `on_demand` | 4,451 | 2,599,155 | 227,528 |
+| 268435459 | 4 | replicate | `full_split` | 3 | 1,961 | 227,528 |
+| 268435459 | 4 | replicate | `right_lazy` | 4,800 | 9,681 | 227,528 |
+| 268435459 | 4 | replicate | `on_demand` | 4,800 | 2,805,081 | 227,528 |
 | 67108879 | 4 | aa | `full_split` | 3 | 1,096 | 117,612 |
 | 67108879 | 4 | aa | `right_lazy` | 3,256 | 6,991 | 117,612 |
 | 67108879 | 4 | aa | `on_demand` | 3,256 | 679,706 | 117,612 |
@@ -62,6 +77,9 @@ Provenance (merged arms reproduce PR #7923's published cells): True over 7 cells
 | 16777259 | 4 | aa | both_lazy_charged | both_lazy_charged | full_split_charged | False | both_lazy_charged costs 1.79x the full_split_charged in comparisons |
 | 16777259 | 4 | primary | both_lazy_charged | both_lazy_charged | full_split_charged | False | both_lazy_charged costs 1.79x the full_split_charged in comparisons |
 | 16777259 | 4 | replicate | both_lazy_charged | both_lazy_charged | full_split_charged | False | both_lazy_charged costs 1.51x the full_split_charged in comparisons |
+| 268435459 | 4 | aa | both_lazy_charged | both_lazy_charged | full_split_charged | False | both_lazy_charged costs 2.43x the full_split_charged in comparisons |
+| 268435459 | 4 | primary | both_lazy_charged | both_lazy_charged | full_split_charged | False | both_lazy_charged costs 2.43x the full_split_charged in comparisons |
+| 268435459 | 4 | replicate | both_lazy_charged | both_lazy_charged | full_split_charged | False | both_lazy_charged costs 2.32x the full_split_charged in comparisons |
 | 67108879 | 4 | aa | both_lazy_charged | both_lazy_charged | full_split_charged | False | both_lazy_charged costs 2.50x the full_split_charged in comparisons |
 | 67108879 | 4 | primary | both_lazy_charged | both_lazy_charged | full_split_charged | False | both_lazy_charged costs 2.50x the full_split_charged in comparisons |
 | 67108879 | 4 | replicate | both_lazy_charged | both_lazy_charged | full_split_charged | False | both_lazy_charged costs 2.53x the full_split_charged in comparisons |

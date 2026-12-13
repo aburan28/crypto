@@ -112,16 +112,19 @@ only in what their membership costs.
 
 | prediction | outcome |
 |---|---|
-| **P3**, the scan against the structure | holds. Both-lazy point comparisons per median query fall 918x at 2^24 (23,324,366 to 25,399), 2,119x at 2^26 (132,216,433 to 62,408) and 1,539x at the multiplier-2 cell (77,985,067 to 50,663). |
+| **P3**, the scan against the structure | holds. Both-lazy point comparisons per median query fall 918x at 2^24 (23,324,366 to 25,399), 2,119x at 2^26 (132,216,433 to 62,408), 3,959x at 2^28 (427,379,384 to 107,946) and 1,539x at the multiplier-2 cell (77,985,067 to 50,663). |
 | **P4**, membership priced | holds. Per median query at 2^24: full split 3 to 695, right-lazy 1,059 to 2,387, on-demand 1,059 to 341,163. The on-demand arm's inner `in_box` test was the largest single piece of unpriced work in the lane. |
 | **P5**, the units agree | **fails**. Group additions and group-law calls name `both_lazy_charged`; point comparisons name `full_split_charged`. |
 
 The disagreement that remains is small. Charging every arm the same way, the
 adds-unit winner costs **1.79x** the comparison-unit winner in comparisons at
-2^24 (25,399 against 14,204) and **2.50x** at 2^26 (62,408 against 24,968); on
-the replicate panel, 1.51x and 2.53x; at the multiplier-2 cell, 4.62x. Against
-the published 7.8 million and 44 million, the reported inversion was about
-99.99998% an artifact of the two defects, with a residual factor of about two.
+2^24 (25,399 against 14,204), **2.50x** at 2^26 (62,408 against 24,968) and
+**2.43x** at 2^28 (107,946 against 44,370); on the replicate panel, 1.51x,
+2.53x and 2.32x; at the multiplier-2 cell, 4.62x. Against the published 7.8
+million, 44 million and 142 million at the same three rungs, the reported
+inversion was about 99.999998% an artifact of the two defects, with a residual
+factor of about two. The residual rises from the first rung to the second and
+then stops: it does not keep growing with the field.
 
 Total cost per arm at the 2^24 primary cell, construction included (group
 additions / point comparisons): `both_lazy_charged` 20,456 / 25,399,
@@ -158,16 +161,18 @@ mechanisms. No new mechanism, no exponent, no claim against rho.
 
 ## Gaps
 
-- The 2^28 rung of the predecessor's ladder: see `records/GAPS.md` for its
-  status and the exact resource measured.
+- The 2^28 rung of the predecessor's ladder is **measured**; gap G1 in
+  `records/GAPS.md` is closed, with the resource that had held it up (2,457.6 s
+  of curve discovery) recorded there against the projection made before it
+  completed.
 - The DP comparison at the skipped rungs remains PR #7923's open gap; it is
   untouched here.
 - One curve per rung, m = 4, 50 targets per cell, two seeds. The curves come
   from the lane's deterministic discovery, and at p = 67108879 it returns
   a = 0, b = 3, so **that rung's curve has j = 0** and is not a generic-j
   ordinary curve; its readings must not be generalised to ordinary non-special
-  prime-field curves. The 2^24 rung is a = 3, b = 7 with j = 8863588, neither 0
-  nor 1728. Neither field is the lane's M31 fixture, and nothing here speaks to
+  prime-field curves. The other two rungs are generic: a = 3, b = 7 with
+  j = 8863588 at 2^24, and a = 3, b = 5 with j = 111076980 at 2^28. Neither field is the lane's M31 fixture, and nothing here speaks to
   the M31 complete-solver gate. Wall time is
   recorded in the receipts as a side note and is not a benchmark; no
   `bench.record` is created because no performance claim is made.
