@@ -2,7 +2,9 @@
 
 **Date.** 2026-12-12, updated 2026-12-13 (tranche 4: the c-fold reduction
 fires the B=40 falsifier — first prime-field PDP UNSAT certification beyond
-B=20 at p=1021).  **Status.** Accounting note over workspace measurements.
+B=20 at p=1021; tranche 5: the wall scales with prime width — p=4093 both
+cells time out at the cap).  **Status.** Accounting note over workspace
+measurements.
 Every number below is quoted from a frozen receipt in the `ecdlp-sat-smt`
 workspace (`~/work/ecdlp-sat-smt`, local git repo, no remote; artifacts are
 pinned by SHA-256 and will be pushed to the store when credentials allow).
@@ -219,6 +221,36 @@ scope) under cs/foldc, or the Lead 2B native CDCL(F_p) route extended to
 membership-disjunction PDP.  Falsifier (updated): decide AND prove UNSAT
 within the cap at p=4093, or the native route extended to
 membership-disjunction PDP.
+
+**Tranche 5 (p=4093 scaling, 2026-12-13): the wall scales with prime
+width.**  The F1b R2 fixture (p=4093 = 2^12−3 — c-fold eligible, c=3;
+a=3493, b=1541) is census-SAT on all four of its B=60 targets (density
+≈1.0), so the UNSAT question at p=4093 lives at sparser bases.  Under
+cs/foldc both directions time out at the 900 s cap: the B=20
+census-UNSAT cell Q=[1]P=(2415,3424) (145,908 clauses, sha
+e23f2867…) — cadical timeout; and the B=60 census-SAT cell Q=(3102,635)
+(146,736 clauses, sha 871ca30a…) — also a timeout, although the census
+witness exists (cadical finds no model within the cap; the cell-2
+semantic gate records pass=false honestly).  The encoding-size lever
+that moved p=1021 (−77.5% clauses, B=40 within cap) does not move
+p=4093: 12-bit arithmetic and the longer Fermat chain (p−2 = 4091, 12
+bits) make propagation harder per clause, and the wall scales with
+prime width.  A 3600 s-cap probe on the B=20 cell (same CNF bytes, sha
+e23f2867…) **decides UNSAT at ~3046 s internal** — beyond the 900 s cap,
+within the probe's: the cell is decidable, just ~7.4× the time p=1021's
+B=40 cell took (414 s), consistent with the wall scaling with prime
+width.  No proof object was produced at that scale (the probe was a bare
+run; the p=1021 B=40 DRAT chain alone took 1468 s).  The strict falsifier
+("decide AND prove UNSAT within the cap at p=4093") therefore does not
+fire at the 900 s cap; the refined characterization is that the CNF
+route's certification frontier scales with the prime's width: p=1021 up
+to the B=40 coverage boundary within 900 s, p=4093 decidable at ~51 min
+per cell.  Receipts:
+`out_f1c_p4093.json`; audit extension `audit_f1c_tranches` (re-emission
+sha pins for the cs/div, cs/foldc and p=4093 receipts — all identical,
+no encoding drift; independent census re-derivation for both p=4093
+cells; witness re-verification; gate/falsifier field consistency):
+campaign audit **214 PASS / 0 FAIL / 12 SKIP**.
 
 **SAT-side nuance.**  For SAT cells the witness plus the coordinate-only gate
 is already a checkable certificate — the DRAT gap is specifically about
