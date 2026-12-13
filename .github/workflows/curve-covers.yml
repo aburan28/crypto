@@ -231,7 +231,7 @@ jobs:
           done
       - name: Optimized independent oracles and odd-transfer catalog controls
         run: |
-          odd_corpus_sha256="6ae9423ff92679c450bc4b27784a23934a346b546fe330112c1d612a4c3b9d1f"
+          odd_corpus_sha256="585651509164e4204b0558aa221cc6f7139bcece6c5f4d48de4a74eb20c51c08"
           odd_corpus_bytes="26139014"
           actual_odd_sha256="$(sha256sum docs/curves/odd-subgroup-transfer-certificates.json | awk '{print $1}')"
           actual_odd_bytes="$(wc -c < docs/curves/odd-subgroup-transfer-certificates.json)"
@@ -269,7 +269,7 @@ jobs:
             .corpus.bytes == $bytes
           ' "$RUNNER_TEMP/odd-subgroup-transfer-replay.json" >/dev/null
           cmp "$RUNNER_TEMP/odd-subgroup-transfer-replay.json" \
-            research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-f9f2d566.json
+            research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-13a26504.json
           cargo run --release --bin odd-transfer-catalog -- verify-source \
             --input docs/curves/odd-subgroup-transfer-certificates.json \
             --repo-root . \
@@ -285,7 +285,7 @@ jobs:
             ([.checks[]] | all(. == true))
           ' "$RUNNER_TEMP/odd-subgroup-transfer-source-replay.json" >/dev/null
           cmp "$RUNNER_TEMP/odd-subgroup-transfer-source-replay.json" \
-            research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-f9f2d566.json
+            research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-13a26504.json
       - name: Exhaust the larger quadratic-extension oracle on manual dispatch
         if: github.event_name == 'workflow_dispatch'
         run: |
@@ -460,6 +460,8 @@ jobs:
             /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-16fc9335.json
             /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-f9f2d566.json
             /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-f9f2d566.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-13a26504.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-13a26504.json
             /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-bd05bbb3.json
             /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-bd05bbb3.json
             /research/hyperelliptic_cover_infrastructure_20261006/

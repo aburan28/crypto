@@ -64,7 +64,10 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   release and assessment pins, and
   unblock the installed atomic provider-v2 replay without weakening historical
   verification (Codex, started 2026-12-13, branch
-  `codex/odd-custody-refresh-20261213`, draft PR #8071). No solver, advantage, nonexistence, or
+  `codex/odd-custody-refresh-20261213`, draft PR #8071). Current exact odd
+  producer `13a26504db9a45f1e8763ceddbdbd619d70e0d01` has a locally verified
+  33,767-map corpus and 14/14 focused release tests; final evidence rotation,
+  pre-push and hosted gates remain open. No solver, advantage, nonexistence, or
   general subgroup-preservation claim.
 - [x] Preregister H123 target-tethered Hasse/Gauss--Manin jet observables on
   fresh public toy prime-field curves, with a coordinate-only evaluator,
@@ -1163,7 +1166,30 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [ ] Run a fresh-residual Q3 m = 5 panel with a preregistered streaming permutation analysis under the original filter gates, retaining the censored v1 evidence unchanged (Codex, started 2026-11-30, branch codex/decomp-q3-m5-streaming-v2-20261130).
 - [x] Measure Prime31 X34 shared-denominator query and B677 retuning on paired public inputs, with exact RhoV3 v5/v6 controls (Codex, 2026-11-30, tracking PR #5858, result PR #5867; 40 exact query pairs, 50 verified tuning cells, 20 matched rho recoveries; query probe count stayed linear and the native graph-pipeline retuning remains open). [pcc:unverified]
 - [x] Add independent complete Picard/divisor-map oracles for normalized projective-Edwards degree-two covers on frozen twisted and scaled F7 fixtures, including both composition identities, exceptional support, mutation controls, generated evidence, and explicit bounded claims; hosted run #46364740607 job #141667706949 passed both fixtures, while live subgroup, advantage, scaling, and the full solver remain separate (Codex, completed 2026-11-30, branch codex/edwards-divisor-oracle-corrective-20261130; tracking PR #5848, result PR #5855, and corrective PR #5861 merged before final evidence PR #5905; rustfmt/evidence-hash follow-up PR #5912). [pcc:unverified]
-- [ ] Promote the exact-basis GF(p^2) odd-extension pilot into checked balanced genus-2 Jacobian arithmetic and degree-two pull/push maps for the 73 k=2 catalog maps and 11 supported named bindings, with independent small-field oracles while all 1,351 k>2 rows remain fail-closed (Codex, continued 2026-11-30, successor branch codex/odd-k2-balanced-transfer-impl-20261130; tracking-only PR #5915 auto-merged before the implementation push; implementation draft PR #5964). Current exact producers `58296230` for the binary corpus and `f9f2d566` for the odd corpus plus same-implementation source/canonical replays are pinned. `216248ad` is the immutable immediate source-custody predecessor for the current binary corpus. For odd, `16fc9335` is the immediate same-inventory custody predecessor, superseded only because its live test retained pre-S56 expectations; `0eba829f` is the immediate inventory predecessor, and `bd05bbb3`, `216248ad`, and `73314225` are older equal-inventory custody layers for that predecessor population. The `0eba829f -> 16fc9335` transition adds exactly the restored S56 map and supported named binding; `16fc9335 -> f9f2d566` corrects the test fixture and rotates source custody without changing a record. `9500a033` is the older material-inventory predecessor. The exact historical `4410e9bc` Linux package gate and downloaded-artifact replay passed, while hosted default-feature current-head replay, independent catalog-wide replay, cryptanalysis mirroring, and required review remain open. [pcc:unverified]
+- [ ] Promote the exact-basis GF(p^2) odd-extension pilot into checked balanced
+  genus-2 Jacobian arithmetic and degree-two pull/push maps for the 73 k=2
+  catalog maps and 11 supported named bindings, with independent small-field
+  oracles while all 1,351 k>2 rows remain fail-closed (Codex, continued
+  2026-11-30, successor branch
+  codex/odd-k2-balanced-transfer-impl-20261130; tracking-only PR #5915
+  auto-merged before the implementation push; implementation draft PR #5964).
+  Current exact producers `58296230` for the binary corpus and `13a26504` for
+  the odd corpus plus same-implementation source/canonical replays are pinned.
+  `216248ad` is the immutable immediate source-custody predecessor for the
+  current binary corpus. For odd, `f9f2d566` is the immediate same-inventory
+  custody predecessor; `16fc9335` is the older same-inventory predecessor whose
+  live test retained pre-S56 expectations; `0eba829f` is the immediate
+  inventory predecessor; and `bd05bbb3`, `216248ad`, and `73314225` are older
+  equal-inventory custody layers for that predecessor population. The
+  `0eba829f -> 16fc9335` transition adds exactly the restored S56 map and
+  supported named binding; `16fc9335 -> f9f2d566` corrects the test fixture and
+  rotates source custody without changing a record; `f9f2d566 -> 13a26504`
+  synchronizes current source/build custody with normalized payload and complete
+  records unchanged. `9500a033` is the older material-inventory predecessor.
+  The exact historical `4410e9bc` Linux package gate and downloaded-artifact
+  replay passed, while hosted default-feature current-head replay, independent
+  catalog-wide replay, cryptanalysis mirroring, and required review remain
+  open. [pcc:unverified]
 - [x] Refresh the registry/cover-graph join and binary/odd transfer-corpus evidence chain after the P-521 source-record correction, preserving the metadata-only predecessors and unchanged arithmetic populations (Codex, completed 2026-11-30, branch codex/registry-cover-graph-refresh-20261130; local graph, canonical/source replay, assessment, and plan gates passed; exact-head hosted replay recorded separately). [pcc:unverified]
 - [ ] Build and test a stagewise nonlinear/one-large-prime residual collector over the frozen P-192 quartic conic output, with a costed base expansion, independent quartic/P-192 replay, rank/nullity/yield accounting, and no extension of the closed fixed-base schedule (Codex, resumed 2026-11-30, continuation branch codex/p192-degree2-eks-packaging-20261130; tracking PRs #5857/#5875 and source/control PR #5868 merged early; result PR #5884 merged, receipt-contract follow-up PR #5885; degree-2 closed-place producer, separate pair-field/OpenSSL checker, frozen protocol, deterministic payload/stage-cost split, static zero-retry EKS closure and bounded-negative/off-worker replay contract implemented and passing; 1,536-source dispatch remains blocked before checkpoint/launch at immutable OIDC trust; contact-conic/base-expansion/two-large-prime successors remain predeclared but disabled). [pcc:unverified]
 - [ ] Census the complete degree-six quartic fibers over all 225 accepted P-192 target columns, factor every support over F_p, retain degree-two places with independently checked trace identity `Tr(B(Z))=[2]Q`, and cost the resulting mixed-base expansion before freezing any conic schedule (Codex, started 2026-11-30, branch codex/p192-fiber-degree2-census-20261130, continuation codex/p192-fiber-degree2-oidc-receipt-20261130; tracking PR #6038, source/protocol PR #6056, EKS-wrapper PR #6065 and receipt PR #6071 merged, contact-pencil successor PR #6073; no-compute readback run #46470724863 still rejects the exact main OIDC subject before budget or launch; rational-fiber and same-image conic families remain completed null controls). [pcc:unverified]

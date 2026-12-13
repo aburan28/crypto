@@ -321,25 +321,52 @@ same-implementation corpus replay does not turn it into a catalog-wide oracle.
 
 The current `odd-transfer-catalog` corpus contains all 33,767 odd maps and
 1,126 named bindings. Its 26,139,014 canonical bytes have SHA-256
-`6ae9423ff92679c450bc4b27784a23934a346b546fe330112c1d612a4c3b9d1f`.
+`585651509164e4204b0558aa221cc6f7139bcece6c5f4d48de4a74eb20c51c08`.
 It was generated from producer commit
-`f9f2d5662202b06314294602537b56c0908784f9` with framed source digest
-`60ae505e2da53b6d68301aaf4aa26721b241f8390864a65d200b4d3a8cba64c4`.
+`13a26504db9a45f1e8763ceddbdbd619d70e0d01` with framed source digest
+`6983dd662f6f3ba95bedc72c8b6f82bab14b33935ffb817ff71c282836d5bb9b`.
 Its named partition is 850 supported, 259 proof-gated, 16 higher-extension
 unsupported, and one invalid target generator. Exact canonical replay returns
 the expected incomplete status and exit `1`; its 2,644-byte
-[`canonical receipt`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-f9f2d566.json)
+[`canonical receipt`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-13a26504.json)
 has SHA-256
-`ccd9a0b597451c6d7bf7358df812b8c07b16ef8fe82b157324ab174f9a355162`.
+`87dbce2ec555ee8535a1e9e96462572506440f4c603c46fe2bbba44c9a416a03`.
 The 33-file-plus-proof source replay exits `0`; its 798-byte
-[`source receipt`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-f9f2d566.json)
+[`source receipt`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-13a26504.json)
 has SHA-256
-`47c3d6b4cff683b3984ad589205970831717eeed6f60e9a9296fbf4b82eaae3f`.
+`1cb3cc4be20fa6079b412a8a7a57c7d442ab6552be34f2cfac31dab0d40dabca`.
+Deleting only the top-level `producer` object gives SHA-256
+`36f91022007df3f7512203881e1d3009a33fa0ce1e11c9930d706409f760059f`,
+and the complete records array gives
+`f38509b9d91a74ffe8c1b2bcc8056240043583f193303d5396ba443bd1e9ec25`;
+both are identical to producer `f9f2d566`. The curated receipt binds 33
+ordered source paths plus the conditional proof artifact, not the full Rust
+compile closure. The newly merged 1,091,144-byte resultant module is compiled
+through `src/cryptanalysis/mod.rs` but lies outside that curated path set; the
+exact executable hash below identifies the built artifact.
 The only new semantic row relative to producer `0eba829f` is the restored S56
 direct-prime degree-two map and its supported exact-prime-order named binding;
 all 33,766 predecessor map records are unchanged.
 
 The immutable immediate same-inventory source-custody predecessor is producer
+`f9f2d5662202b06314294602537b56c0908784f9`. Its 26,139,014-byte corpus has
+SHA-256
+`6ae9423ff92679c450bc4b27784a23934a346b546fe330112c1d612a4c3b9d1f`,
+source digest
+`60ae505e2da53b6d68301aaf4aa26721b241f8390864a65d200b4d3a8cba64c4`,
+and retained
+[`canonical receipt`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-f9f2d566.json)
+and
+[`source receipt`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-f9f2d566.json)
+hashes
+`ccd9a0b597451c6d7bf7358df812b8c07b16ef8fe82b157324ab174f9a355162`
+and
+`47c3d6b4cff683b3984ad589205970831717eeed6f60e9a9296fbf4b82eaae3f`.
+Its corrected focused release suite passed all 14 tests. The transition to
+`13a26504` changes producer/source and executable custody only; the normalized
+payload and every record remain identical.
+
+An earlier same-inventory source-custody predecessor is producer
 `16fc9335d83af76d0d3611bba772fd4e26f8fc81`. Its 26,139,014-byte corpus has
 SHA-256
 `912e79c5747acd7534a10c6977d9a2cba56613d0c2416fc3b432cf18aab1ef19`
@@ -382,8 +409,8 @@ independent divisor-map oracle or hosted package replay. The exact clean
 producer executables at their respective recorded revisions were built with Rust 1.98.0 and
 `--no-default-features`: `hyperelliptic-cover` is 27,498,760 bytes at SHA-256
 `8b5519a5ec60890c683d5863edcbbb2324992ac8274fba763a98b2a91922b208`,
-and current-producer `odd-transfer-catalog` is 10,303,256 bytes at SHA-256
-`eb25f95ca0abb11d04be1134eca13ec444eed17b5c9104f5bd48eb70faaf2af9`.
+and current-producer `odd-transfer-catalog` is 10,391,664 bytes at SHA-256
+`0a20dd56c95c267553a7cba404cbcefd3c45e8e9a3b6d7e148be9dd7595162dd`.
 Hosted default-feature replay remains an acceptance gate.
 
 The immutable immediate source-custody predecessor for the current binary
@@ -505,7 +532,10 @@ producer/source-custody metadata. The transition from `9500a033` to
 The final odd transition `0eba829f -> 16fc9335` changes custody and adds the
 single restored S56 map and supported named binding. The transition
 `16fc9335 -> f9f2d566` changes the live test fixture and source custody only;
-the S56 inventory and every record remain identical.
+the S56 inventory and every record remain identical. The transition
+`f9f2d566 -> 13a26504` changes producer/source and executable custody only;
+normalized payload SHA-256 `36f91022…` and records-array SHA-256 `f38509b9…`
+remain identical.
 [pcc:unverified]
 
 The package-head `801f034025306ef71ae13cb9356dd8584a1659c7` artifacts remain older

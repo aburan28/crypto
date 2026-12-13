@@ -763,21 +763,31 @@ or 11 supported named bindings by inference. [pcc:unverified]
 Catalog-wide odd-map disposition is recorded separately in the canonical
 `odd-transfer-catalog` corpus, not inferred from a sweep result. The current
 26,139,014-byte artifact at SHA-256
-`6ae9423ff92679c450bc4b27784a23934a346b546fe330112c1d612a4c3b9d1f`
+`585651509164e4204b0558aa221cc6f7139bcece6c5f4d48de4a74eb20c51c08`
 retains 33,767 maps and 1,126 named bindings: 850 supported, 259 proof-gated,
 16 higher-extension unsupported, and one invalid generator. For producer
-`f9f2d5662202b06314294602537b56c0908784f9`, with framed source digest
-`60ae505e2da53b6d68301aaf4aa26721b241f8390864a65d200b4d3a8cba64c4`,
+`13a26504db9a45f1e8763ceddbdbd619d70e0d01`, with framed source digest
+`6983dd662f6f3ba95bedc72c8b6f82bab14b33935ffb817ff71c282836d5bb9b`,
 exact canonical same-implementation verification returns the expected
 incomplete-corpus exit `1`, while the 33-file-plus-proof Git-tree source replay
 exits `0`. The saved receipts are
-[`odd-transfer-catalog-canonical-replay-f9f2d566.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-f9f2d566.json)
+the 2,644-byte
+[`odd-transfer-catalog-canonical-replay-13a26504.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-13a26504.json)
 at SHA-256
-`ccd9a0b597451c6d7bf7358df812b8c07b16ef8fe82b157324ab174f9a355162`
+`87dbce2ec555ee8535a1e9e96462572506440f4c603c46fe2bbba44c9a416a03`
 and
-[`odd-transfer-catalog-source-replay-f9f2d566.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-f9f2d566.json)
+the 798-byte
+[`odd-transfer-catalog-source-replay-13a26504.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-13a26504.json)
 at SHA-256
-`47c3d6b4cff683b3984ad589205970831717eeed6f60e9a9296fbf4b82eaae3f`.
+`1cb3cc4be20fa6079b412a8a7a57c7d442ab6552be34f2cfac31dab0d40dabca`.
+The normalized payload SHA-256
+`36f91022007df3f7512203881e1d3009a33fa0ce1e11c9930d706409f760059f`
+and records-array SHA-256
+`f38509b9d91a74ffe8c1b2bcc8056240043583f193303d5396ba443bd1e9ec25`
+are identical to f9. This curated 33-path receipt is not the full transitive
+Rust compile closure: the newly merged 1,091,144-byte resultant module is
+outside it, while the exact 10,391,664-byte executable is identified by
+SHA-256 `0a20dd56c95c267553a7cba404cbcefd3c45e8e9a3b6d7e148be9dd7595162dd`.
 The local producer used `--no-default-features`; hosted default-feature replay
 remains pending. Neither replay turns this bounded family sweeper into a
 complete cover search, independent catalog-wide Jacobian oracle, relation
@@ -848,12 +858,14 @@ and corpus SHA-256
 remain immutable. Its semantic population matches the later `9500a033`
 predecessor after removing producer metadata; that historical equality does
 not replace the separately verified equality across the `0eba829f`,
-`bd05bbb3`, `216248ad`, and `73314225` predecessor custody layers. Current
-`f9f2d566` differs from that predecessor population by exactly the restored
-S56 map and supported named binding. Immediate source-custody predecessor
-`16fc9335` has the same S56 inventory and records: its 13-of-14 focused run
-exposed only the stale pre-S56 live-partition expectation corrected by
-`f9f2d566`, not an arithmetic failure.
+`bd05bbb3`, `216248ad`, and `73314225` predecessor custody layers. Producer
+`f9f2d566`, the immediate same-inventory predecessor of current `13a26504`,
+differs from that older population by exactly the restored S56 map and
+supported named binding. The `f9f2d566 -> 13a26504` transition is custody-only
+under the normalized-payload and records-array comparisons above. Earlier
+source-custody predecessor `16fc9335` has the same S56 inventory and records:
+its 13-of-14 focused run exposed only the stale pre-S56 live-partition
+expectation corrected by `f9f2d566`, not an arithmetic failure.
 
 The prior 25,939,897-byte `fc6c144…` pre-quadratic corpus and earlier
 17,879,352-byte `7c60fc…` corpus remain immutable historical evidence.

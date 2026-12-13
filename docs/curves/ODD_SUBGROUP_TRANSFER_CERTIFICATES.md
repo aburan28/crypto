@@ -88,7 +88,8 @@ exporter. `rustc-version` remains a caller-supplied, explicitly unverified
 label. The corpus records the ordered source paths, each file's byte length
 and SHA-256, and a framed aggregate digest covering the exact exporter,
 graph-builder, transfer, arithmetic, schema, manifest, and lockfile sources
-compiled into the executable.
+compiled into the executable. This is a curated closure, not an enumeration of
+every transitive Rust module in the build.
 
 The corpus separately hash-binds
 `ChainedTransfer.injective_with_recovery` from `ChainTransfer.lean`, its
@@ -111,10 +112,10 @@ The checked-in corpus is
 Its raw artifact pins are:
 
 ```text
-CORPUS_SHA256=6ae9423ff92679c450bc4b27784a23934a346b546fe330112c1d612a4c3b9d1f
+CORPUS_SHA256=585651509164e4204b0558aa221cc6f7139bcece6c5f4d48de4a74eb20c51c08
 CORPUS_BYTES=26139014
-PRODUCER_COMMIT=f9f2d5662202b06314294602537b56c0908784f9
-PRODUCER_SOURCE_SHA256=60ae505e2da53b6d68301aaf4aa26721b241f8390864a65d200b4d3a8cba64c4
+PRODUCER_COMMIT=13a26504db9a45f1e8763ceddbdbd619d70e0d01
+PRODUCER_SOURCE_SHA256=6983dd662f6f3ba95bedc72c8b6f82bab14b33935ffb817ff71c282836d5bb9b
 ```
 
 It retains 33,767 odd maps and 1,126 named-subgroup records. The maps split
@@ -133,22 +134,49 @@ External Draft 2020-12 schema validation passed. Canonical
 same-implementation replay with both raw pins returns exit `1` and
 `status=verified_named_subgroup_incomplete`; repository source replay returns
 exit `0` after checking 33 ordered source blobs plus the recorded Lean artifact
-against the producer tree. The saved Rust compiler label remains
+against the producer tree. This is a curated transfer/replay source closure,
+not the executable's complete transitive Rust compile closure. The newly
+merged 1,091,144-byte resultant module is compiled through the bound
+`src/cryptanalysis/mod.rs` export but is not itself one of those 33 paths; the
+exact executable hash below identifies the built artifact. The saved Rust
+compiler label remains
 `caller_supplied_unverified`. The Lean record remains
 `local_unsigned_unverified` and proves only its conditional abstract theorem;
 neither replay supplies signed PCC standing or independent Jacobian evidence.
 [pcc:unverified]
 
 The exact local receipts are retained as
-[`odd-transfer-catalog-canonical-replay-f9f2d566.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-f9f2d566.json)
+[`odd-transfer-catalog-canonical-replay-13a26504.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-13a26504.json)
 and
-[`odd-transfer-catalog-source-replay-f9f2d566.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-f9f2d566.json).
+[`odd-transfer-catalog-source-replay-13a26504.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-13a26504.json).
 The canonical receipt is 2,644 bytes at SHA-256
-`ccd9a0b597451c6d7bf7358df812b8c07b16ef8fe82b157324ab174f9a355162`;
+`87dbce2ec555ee8535a1e9e96462572506440f4c603c46fe2bbba44c9a416a03`;
 the source receipt is 798 bytes at SHA-256
-`47c3d6b4cff683b3984ad589205970831717eeed6f60e9a9296fbf4b82eaae3f`.
+`1cb3cc4be20fa6079b412a8a7a57c7d442ab6552be34f2cfac31dab0d40dabca`.
 
 The immutable immediate same-inventory source-custody predecessor is producer
+`f9f2d5662202b06314294602537b56c0908784f9`. Its 26,139,014-byte corpus has
+SHA-256
+`6ae9423ff92679c450bc4b27784a23934a346b546fe330112c1d612a4c3b9d1f`
+and framed source digest
+`60ae505e2da53b6d68301aaf4aa26721b241f8390864a65d200b4d3a8cba64c4`.
+Its retained receipts are
+[`odd-transfer-catalog-canonical-replay-f9f2d566.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-f9f2d566.json)
+and
+[`odd-transfer-catalog-source-replay-f9f2d566.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-f9f2d566.json),
+at SHA-256
+`ccd9a0b597451c6d7bf7358df812b8c07b16ef8fe82b157324ab174f9a355162`
+and
+`47c3d6b4cff683b3984ad589205970831717eeed6f60e9a9296fbf4b82eaae3f`.
+Removing only the top-level `producer` object gives SHA-256
+`36f91022007df3f7512203881e1d3009a33fa0ce1e11c9930d706409f760059f`,
+and the complete records array gives
+`f38509b9d91a74ffe8c1b2bcc8056240043583f193303d5396ba443bd1e9ec25`
+for both f9 and current 13a. These matching hashes classify the final
+transition as custody-only; they do not broaden any arithmetic or subgroup
+claim.
+
+An earlier same-inventory source-custody predecessor is producer
 `16fc9335d83af76d0d3611bba772fd4e26f8fc81`. Its 26,139,014-byte corpus has
 SHA-256
 `912e79c5747acd7534a10c6977d9a2cba56613d0c2416fc3b432cf18aab1ef19`
@@ -274,12 +302,12 @@ That historical metadata successor changed only the registry and cover-graph
 input digests; it did not change the producer revision, framed source digest,
 map population, named records, or disposition. [pcc:unverified]
 
-The locally built Rust 1.98.0 `odd-transfer-catalog` executable is 1,255,123,944
-bytes at SHA-256
-`096c1c9894762c9da7b33df755afd526a1845711a8891ed5e793f620eea18d34`.
-It is an unoptimized `--no-default-features` build from the recorded clean
-producer under the local memory ceiling. This is a local generation tool, not
-a published package, hosted default-feature run, or independent
+The exact clean locally built Rust 1.98.0 release-profile
+`odd-transfer-catalog` executable is 10,391,664 bytes at SHA-256
+`0a20dd56c95c267553a7cba404cbcefd3c45e8e9a3b6d7e148be9dd7595162dd`.
+It was built with `--no-default-features` from producer `13a26504`. This is a
+local generation tool and artifact identity, not a published package, hosted
+default-feature run, full-compile-closure receipt, or independent
 implementation. Hosted default-feature replay remains an acceptance gate.
 
 The prior 25,939,897-byte pre-quadratic corpus at SHA-256

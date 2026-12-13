@@ -61,10 +61,10 @@ not a catalog-wide Jacobian or solver claim.
 
 The tracked odd corpus covers 33,767 maps and 1,126 named bindings in
 26,139,014 bytes (SHA-256
-`6ae9423ff92679c450bc4b27784a23934a346b546fe330112c1d612a4c3b9d1f`).
-Clean producer commit `f9f2d5662202b06314294602537b56c0908784f9`
+`585651509164e4204b0558aa221cc6f7139bcece6c5f4d48de4a74eb20c51c08`).
+Clean producer commit `13a26504db9a45f1e8763ceddbdbd619d70e0d01`
 binds source digest
-`60ae505e2da53b6d68301aaf4aa26721b241f8390864a65d200b4d3a8cba64c4`
+`6983dd662f6f3ba95bedc72c8b6f82bab14b33935ffb817ff71c282836d5bb9b`
 across 33 ordered source blobs; source replay also checks the recorded Lean
 artifact. Its exact named-record partition is 850 supported, 259 proof-gated,
 16 higher-extension-backend unsupported, one invalid generator, and zero
@@ -76,11 +76,18 @@ and failed rows are retained; source-tree replay exits `0`. Neither receipt is
 catalog-wide independent evidence, a solver, or an advantage claim.
 [pcc:unverified]
 
-Immediate source-custody predecessor `16fc9335` has the same S56 inventory and
-records. Its focused suite passed 13 of 14 tests and exposed only a stale
-pre-S56 live-partition expectation, not an arithmetic failure. Producer
-`f9f2d566` changes only that fixture and source custody; producer `0eba829f`
-remains the immediate inventory predecessor.
+The 33-path manifest is a curated transfer/replay closure, not the executable's
+full transitive compile closure. The newly merged 1,091,144-byte resultant
+module is compiled through a bound module export but lies outside that path
+set; the 10,391,664-byte executable is identified by SHA-256
+`0a20dd56c95c267553a7cba404cbcefd3c45e8e9a3b6d7e148be9dd7595162dd`.
+Immediate source-custody predecessor `f9f2d566` has the same S56 inventory and
+records: normalized-payload SHA-256 `36f91022…` and records-array SHA-256
+`f38509b9…` are identical to current `13a26504`. Earlier predecessor
+`16fc9335` also has that inventory; its focused suite passed 13 of 14 tests and
+exposed only a stale pre-S56 live-partition expectation, not an arithmetic
+failure. Producer `f9f2d566` changes only that fixture and source custody;
+producer `0eba829f` remains the immediate inventory predecessor.
 
 Producer `0eba829f08dc2d1406f92de5e2d88cda33fc69c3` is the immutable immediate
 inventory predecessor. The current corpus adds only the restored S56 map and
