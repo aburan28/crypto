@@ -1114,6 +1114,7 @@ const IMPLEMENTATION_VERSION_PATHS = [
   "src/cryptanalysis/chained_transfer/ec.rs",
   "src/cryptanalysis/chained_transfer/field.rs",
   "src/cryptanalysis/genus2_fp.rs",
+  "src/cryptanalysis/transfer_frontier.rs",
   "src/cryptanalysis/ecc2k130_guard.rs",
   "src/hash/mod.rs",
   "src/hash/sha256.rs",
@@ -1122,6 +1123,7 @@ const IMPLEMENTATION_VERSION_PATHS = [
   "src/prime_hyperelliptic/fp2.rs",
   "src/prime_hyperelliptic/fp_poly.rs",
   "src/utils/mod.rs",
+  "src/bin/curve_transfer_sweep/frontier_provider.rs",
 ];
 
 async function buildSourceArtifacts() {
@@ -1677,13 +1679,15 @@ async function buildSourceArtifacts() {
     ),
     sourceArtifact(
       "src/bin/curve_transfer_sweep.rs",
-      "parameter sweeper and runtime-constructor cross-check",
+      "parameter sweeper, atomic frontier provider, and runtime-constructor cross-check",
       freshness(
         "supported",
-        "catalog and supplied odd-characteristic candidates, including the nested direct-prime companion quotient and explicit normalized, extension, and primality-proof support statuses",
-        "The sweeper instantiates the checked direct-prime runtime constructor, compares its sextic with the geometry certificate, and invokes the bounded bielliptic backend for admitted companion quotients. It records extension and unavailable-runtime outcomes structurally without treating a failed search or unavailable backend as nonexistence.",
+        "catalog and supplied odd-characteristic candidates plus the provider-v1 compatibility frontier and provider-v2 canonical atomic frontier over the four integrated families, including nested direct-prime companion-map identities and explicit normalized, extension, and primality-proof support statuses",
+        "The sweeper instantiates the checked direct-prime runtime constructor, compares its sextic with the geometry certificate, and invokes the bounded bielliptic backend for admitted companion quotients. Provider v2 expands declared coefficient boxes before planning, binds one constructor coordinate to each resumable ordinal, rejects semantic overlap, and preserves unsupported coordinates as explicit attempts. These are deterministic construction and accounting records, not authenticated full candidate certificates, operational resource receipts, independent arithmetic replay, mirror parity, universal family coverage, a solver, or advantage evidence; failed or unavailable bounded cases do not establish nonexistence.",
         [
           "src/bin/curve_transfer_sweep.rs",
+          "src/bin/curve_transfer_sweep/frontier_provider.rs",
+          "src/cryptanalysis/transfer_frontier.rs",
           "src/cryptanalysis/chained_transfer/atlas.rs",
           "src/cryptanalysis/chained_transfer/bielliptic.rs",
           "src/cryptanalysis/chained_transfer/ec.rs",

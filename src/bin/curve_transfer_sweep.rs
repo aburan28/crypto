@@ -133,7 +133,7 @@ enum Command {
     },
     /// Canonicalize a finite transfer search into a content-addressed plan.
     Plan {
-        /// Strict curve-transfer-search-request/v1 JSON, or `-` for stdin.
+        /// Strict curve-transfer-search-request/v1 or v2 JSON, or `-` for stdin.
         #[arg(long)]
         request: PathBuf,
         /// EC1/ICV1 registry pinned into the plan.
@@ -253,6 +253,8 @@ fn capabilities() -> Value {
                 typed_closure_cli::COMPOSITION_SCHEMA,
                 typed_closure_cli::COMPOSITION_VERIFICATION_SCHEMA,
                 frontier_provider::SEARCH_REQUEST_SCHEMA,
+                frontier_provider::SEARCH_REQUEST_SCHEMA_V2,
+                frontier_provider::ATOMIC_PARAMETER_SCHEMA,
                 crypto_lib::cryptanalysis::transfer_frontier::SEARCH_PLAN_SCHEMA,
                 crypto_lib::cryptanalysis::transfer_frontier::ATTEMPT_SCHEMA,
                 crypto_lib::cryptanalysis::transfer_frontier::SHARD_RESULT_SCHEMA,
@@ -267,6 +269,20 @@ fn capabilities() -> Value {
             "enforced_stop_policy": "outer_legacy_request_count_only",
             "provider_parameter_unit": "whole_legacy_sweep_request_batch",
             "inner_work_accounting": "bounded_inside_each_legacy_request_but_not_atomically_checkpointed_by_provider_v1",
+            "providers": [
+                {
+                    "provider_id": frontier_provider::PROVIDER_ID,
+                    "provider_version": frontier_provider::PROVIDER_VERSION,
+                    "parameter_unit": "whole_legacy_sweep_request_batch",
+                    "enforced_stop_policy": "new_outer_request_count_per_invocation",
+                },
+                {
+                    "provider_id": frontier_provider::PROVIDER_ID_V2,
+                    "provider_version": frontier_provider::PROVIDER_VERSION_V2,
+                    "parameter_unit": "one_canonical_atomic_family_coordinate",
+                    "enforced_stop_policy": "new_atomic_ordinal_count_per_invocation",
+                },
+            ],
             "composition_input": "explicit_caller_supplied_typed_claims_structural_only",
             "provider_source_custody": "selected_replay_source_manifest_not_full_transitive_executable_closure",
             "run_receipt": "schema_only_not_emitted_by_v1_cli",
@@ -3989,14 +4005,6 @@ fn sweep_plan(request: SweepPlan, registry_bytes: &[u8]) -> Result<Value, String
                         "declared search exceeds max_attempts; request was not truncated".into(),
                     );
                 }
-                if request.bounds.max_genus < 3 || request.bounds.max_degree < 2 {
-                    attempts.push(json!({
-                        "family": family,
-                        "parameters": {},
-                        "disposition": "outside_declared_shape_bounds",
-                    }));
-                    continue;
-                }
                 if model.normalization.is_some() {
                     attempts.push(json!({
                         "family": family,
@@ -4029,6 +4037,14 @@ fn sweep_plan(request: SweepPlan, registry_bytes: &[u8]) -> Result<Value, String
                     }));
                     continue;
                 };
+                if request.bounds.max_genus < 3 || request.bounds.max_degree < 2 {
+                    attempts.push(json!({
+                        "family": family,
+                        "parameters": {},
+                        "disposition": "outside_declared_shape_bounds",
+                    }));
+                    continue;
+                }
                 match PlaneQuarticTransfer::new(p, a, b) {
                     Ok(transfer) => {
                         let item = plane_quartic_candidate(&target, &transfer)?;
@@ -4070,11 +4086,18 @@ fn sweep_plan(request: SweepPlan, registry_bytes: &[u8]) -> Result<Value, String
                     checker::Field::Prime(p) => Some(p),
                     checker::Field::Binary(_) | checker::Field::Extension { .. } => None,
                 };
-                if let Some(characteristic) = characteristic {
-                    if &BigUint::from(gamma_end) >= characteristic {
-                        return Err(format!(
-                            "gamma_end must be smaller than prime characteristic {characteristic}; canonical field representatives are required"
-                        ));
+                // A normalized prime-field model is outside this family's
+                // implemented target-coordinate scope. Retain and classify
+                // every declared gamma as unsupported before imposing the
+                // canonical-representative rule that applies to direct
+                // short-Weierstrass targets.
+                if model.normalization.is_none() {
+                    if let Some(characteristic) = characteristic {
+                        if &BigUint::from(gamma_end) >= characteristic {
+                            return Err(format!(
+                                "gamma_end must be smaller than prime characteristic {characteristic}; canonical field representatives are required"
+                            ));
+                        }
                     }
                 }
                 for gamma in gamma_start..=gamma_end {
@@ -4086,14 +4109,6 @@ fn sweep_plan(request: SweepPlan, registry_bytes: &[u8]) -> Result<Value, String
                         );
                     }
                     let parameters = json!({"gamma": gamma});
-                    if request.bounds.max_genus < 3 || request.bounds.max_degree < 2 {
-                        attempts.push(json!({
-                            "family": family,
-                            "parameters": parameters,
-                            "disposition": "outside_declared_shape_bounds",
-                        }));
-                        continue;
-                    }
                     let Some(characteristic) = characteristic else {
                         attempts.push(json!({
                             "family": family,
@@ -4109,6 +4124,14 @@ fn sweep_plan(request: SweepPlan, registry_bytes: &[u8]) -> Result<Value, String
                             "parameters": parameters,
                             "disposition": "unsupported_for_input_model",
                             "reason": "genus-three rational provider requires a direct short-Weierstrass target; normalized target adapters are not implemented",
+                        }));
+                        continue;
+                    }
+                    if request.bounds.max_genus < 3 || request.bounds.max_degree < 2 {
+                        attempts.push(json!({
+                            "family": family,
+                            "parameters": parameters,
+                            "disposition": "outside_declared_shape_bounds",
                         }));
                         continue;
                     }
@@ -4597,13 +4620,9 @@ fn execute(command: Command) -> (Value, i32, Option<PathBuf>) {
             output,
         } => {
             let result = typed_read_bytes(&request)
-                .and_then(|bytes| {
-                    serde_json::from_slice::<frontier_provider::SearchRequest>(&bytes)
-                        .map_err(|error| format!("search request JSON: {error}"))
-                })
                 .and_then(|request| {
                     typed_read_bytes(&registry).and_then(|registry| {
-                        frontier_provider::plan_from_request(request, &registry)
+                        frontier_provider::plan_from_request_bytes(&request, &registry)
                             .map_err(|error| error.to_string())
                     })
                 })
@@ -5121,6 +5140,16 @@ mod tests {
                 .len(),
             4
         );
+        let typed = &inventory["typed_workflow"];
+        assert_eq!(typed["providers"].as_array().unwrap().len(), 2);
+        assert!(typed["schemas"]
+            .as_array()
+            .unwrap()
+            .contains(&json!(frontier_provider::SEARCH_REQUEST_SCHEMA_V2)));
+        assert!(typed["schemas"]
+            .as_array()
+            .unwrap()
+            .contains(&json!(frontier_provider::ATOMIC_PARAMETER_SCHEMA)));
         let families = inventory["families"].as_array().unwrap();
         assert_eq!(families.len(), 8);
         let legacy_genus3 = families

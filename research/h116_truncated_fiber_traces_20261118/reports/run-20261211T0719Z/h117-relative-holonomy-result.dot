@@ -1,0 +1,40 @@
+digraph H117 {
+  graph [rankdir=LR, bgcolor="white", pad=0.25, nodesep=0.42, ranksep=0.58,
+         fontname="DejaVu Sans", fontsize=13,
+         label="H117 quadratic trace-fiber relative holonomy — calibrated nonexact", labelloc=t];
+  node [shape=box, style="rounded,filled", fillcolor="#eef5fb", color="#315a75",
+        fontname="DejaVu Sans", fontsize=10, margin="0.13,0.08"];
+  edge [color="#596b78", fontname="DejaVu Sans", fontsize=9, arrowsize=0.7];
+
+  q [label="Q = [d]G\n1,394 coordinate inputs"];
+  r [label="R = [2⁻¹]Q\nunique rational section"];
+  k [label="K⁻ = ker(1+F)\norders 227, 227, 467, 629"];
+  fiber [label="X_Q = R + K⁻\nP + F(P) = Q"];
+  select [label="coefficient-major section\ns(Q) = min(x₀,x₁,y₀,y₁)\n1,384 non-rational"];
+  h [label="h(Q) = F(s)-s\n= -2(s-R)"];
+  bit [label="b(Q) = χ(x(h))\nnegation-invariant", fillcolor="#fff4dd", color="#8a641e"];
+  score [label="697 / 1,394\n4,096 / 4,096 shuffle exceedances\np = 1", fillcolor="#fdeaea", color="#8a3131"];
+
+  q -> r [label="scalar half"];
+  r -> fiber [label="translate"];
+  k -> fiber;
+  fiber -> select [label="coordinate order"];
+  select -> h;
+  r -> h [style=dashed];
+  h -> bit;
+  bit -> score;
+
+  negq [label="-Q = [r-d]G", fillcolor="#f2eefb", color="#5d477e"];
+  negs [label="s(-Q) = -s(Q)\n0 mismatches", fillcolor="#f2eefb", color="#5d477e"];
+  negh [label="h(-Q) = -h(Q)", fillcolor="#f2eefb", color="#5d477e"];
+  same [label="x(h(-Q)) = x(h(Q))\nsame bit, opposite parity", fillcolor="#fff4dd", color="#8a641e"];
+  q -> negq [label="negate", style=dashed, color="#5d477e"];
+  negq -> negs [color="#5d477e"];
+  negs -> negh [color="#5d477e"];
+  negh -> same [color="#5d477e"];
+  same -> score [label="one correct per pair", color="#8a641e"];
+
+  control [label="controls\ncomplete spectrum constant: 1,394/1,394\nrational section: 697/1,394\nλ=2 rescale: 697/1,394\ncyclic placebo: 697/1,394\nplanted scorer: 1,394/1,394",
+           fillcolor="#edf8ef", color="#3e6d47"];
+  control -> score [style=dotted, color="#3e6d47"];
+}

@@ -1,0 +1,44 @@
+H119 local execution receipt
+date: 2026-12-11 UTC
+repository: isogeny-labs/crypto
+branch: research/h119-smooth-holonomy-index-transfer-20261211
+scientific source gate: 0a186c4086
+verifier population custody: 9edd62371e
+mutator population custody: 072ab19378
+protocol: H119-SMOOTH-HOLONOMY-INDEX-TRANSFER-OOS-001
+rustc: 1.100.0 (/workspace/.local/rust-1.100.0/bin/rustc)
+compiler flags: --edition 2021 -C opt-level=3 -D warnings
+
+The source-gated producer was executed twice with the frozen seed manifest.
+Both result/ledger/seed-receipt triples were byte-identical. The qualified
+producer wall observations were approximately 1.48 and 1.36 seconds in the
+local command harness; they are plumbing observations, not a timing claim.
+
+The independently structured verifier ran once against each producer triple.
+Both passes reported:
+
+h119 independent verifier: pass targets=2516 repeated_add_steps=2167607 result_sha256=266a0bf4c7753d03f19b95419ec4d46e149fdd4d78ee22cbd1ddc669f70f7242
+
+Before the qualified sequence, the first verifier attempt refused the unread
+deterministic ledger at a stale hard-coded population check (2504 rather than
+2516 rows). Only that verifier guard changed. After both qualified verifier
+passes, the first mutator attempt likewise refused at its stale total-line
+guard (2505 rather than 2517 including the header). Only that guard changed.
+The producer and its output bytes never changed; both failures are documented
+in the session log and source gate.
+
+Qualified commands (paths abbreviated to the lane directory):
+
+  h119_smooth_holonomy_index_transfer run SEEDS result.json ledger.tsv streams.tsv
+  h119_smooth_holonomy_index_transfer_verify verify SEEDS result.json ledger.tsv streams.tsv
+  h119_smooth_holonomy_index_transfer_mutate mutate result.json ledger.tsv mutation-dir
+
+Four re-bound semantic corruptions were rejected:
+
+  selected: H119 selected tuple mismatch
+  index: H119 complete index mismatch
+  generator: canonical anti-generator result mismatch
+  affine: H119 affine recovery witness mismatch
+
+This is local producer/replay evidence, not an independent hosted execution or
+a signed PCC verification.
