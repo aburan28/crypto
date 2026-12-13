@@ -59,6 +59,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 - [x] Replace the accepted positive-recovery theorem's abstract per-row `run`/`point` success and infinity-bit premises with the checked physically loaded accepted-point query execution theorem; expose all concrete memory, encoding, representation, payload, and schedule hypotheses, preserve the existing recovery conclusion, and do not claim unconditional subexponential ECDLP (Codex, started and completed 2026-12-13, branch `codex/loaded-positive-recovery-20261213`, PR #8113; focused build 9,804 jobs, tracked-inventory proof gate `PASS 3157 thm 0 trusted`) [pcc:unverified]
+- [x] PCC validation and verification across the lab repositories (crypto, cryptanalysis, crypto-autoresearcher): run the pcc-gate steps locally on fresh main clones and report canary, ledger, verify-all, standings, keyring and signing state — done 2026-12-12, PR #8033: canary 70/70 and chain intact in crypto and cryptanalysis, no signed verdict in any ledger, 78 pin-mismatched claims, crypto-autoresearcher blocked on vault ciphertext (Claude Code, started 2026-12-12, branch claude/pcc-lab-verification-20261212, docs/audits/pcc-lab-verification-20261212.md); all numbers [pcc:unverified]
 - [x] Record and verify the post-merge autonomy episode and lessons outcome for accepted positive-recovery PR #7821, including the full proof gate, low-disk recovery, current-main parity merge, hosted checks, and exact merged-head evidence (Codex, started and completed 2026-12-13, branch `codex/accepted-positive-recovery-custody-20261213`, PR #8110; episode `E-efe5080eb585`, outcome `O-958db1653fe5`; both ledgers verify with zero errors against current main) [pcc:unverified]
 - [ ] Derive and test an isomorphism-compatible chiral observable for the
   target-tethered cyclic-cubic Miller covers, with its twist-relabeling and
@@ -66,20 +67,29 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   structural panel, controls, exact cost accounting, independent verification
   and a scoped Lean proof (Codex, started 2026-12-13, branch
   `research/h126-chiral-cubic-twist-20261213`, PR #8096). [pcc:unverified]
-- [ ] Execute exactly one frozen H126 normalized marked-fiber cubic-phase panel
-  from merged source `52f5bfb34bf31c6ee3a54f9a173e7edca857812a`;
+- [x] Execute exactly one frozen H126 normalized marked-fiber cubic-phase panel,
   inspect every job and retained artifact, independently replay the evidence,
   report the candidate and both frozen scaling controls without replacement
   fitting, and import the decision into the research ledger (Codex, started
-  2026-12-13, branch
-  `research/h126-marked-cubic-phase-result-20261213`, result PR pending).
-  Custody run `49154824138` retained the exact static build, then stopped at
-  the OIDC subject preflight before AWS credentials, checkpointing, image
-  publication, EKS launch or producer execution (`0` scientific attempts);
-  its source-only identity-gate amendment is in PR #8109.
-  [pcc:unverified]
+  and completed 2026-12-13, branch
+  `research/h126-github-custody-result-20261213`, PR #8114). The sole admitted
+  credential-free run `49159301067` used workflow revision
+  `524bac26469d9cff05e0b95b89bf5b0db0448251` and byte-identical frozen
+  scientific source `51e5cdf742fd88cd1586bc17f959414864bc8e25`:
+  146 normalized vectors over 150 targets, 75/75 negation pairs distinguished
+  at a marker regular for both, 0/75 ordered-trace-control differences, all
+  150 raw rows changed under the `u=2,3` controls, and zero normalized scale
+  failures. Three producer streams are byte-identical; three independent
+  verifications pass; both five-mutation suites reject every corruption; all
+  internal manifests and a downloaded-binary verification pass. Private ledger
+  record `EXP-H126-NORMALIZED-MARKED-CUBIC-PHASE-20261213` revision 1 is
+  `needs-verification`. Earlier runs `49154824138` and `49156706180` remain
+  retained zero-scientific-attempt OIDC/AWS preflight failures. [pcc:unverified]
 - [x] Stage-IV Anassociative Killing Geometry: functorial Barycentric Magma Isogenies (`u *^{(G_ell)}_P w = u *_P w + sum (u *_{P+T} w - u *_T w)`) and Cone-Batched Étale-CRT Pure Index Calculus in Lean 4 and native Rust (`research/akg_barycentric_isogeny_etale_ic_20261213/`, follow-up to PR #8097 on ordinary non-special curves `j != 0, 1728`, 6-rung ladder `p in {523..262147}`, `|B|/sqrt(n) in [0.123, 0.357] < 0.50`, zero non-IC methods; no speed or sub-`sqrt(n)` claim) [pcc:unverified] (Antigravity, started 2026-12-13, **completed 2026-12-13**, branch agy/akg-barycentric-isogeny-etale-ic-20261213): 12 Lean 4.35.0 theorems (`0 sorry`, `0 native_decide`, `proof-gate.sh` PASS); pure-Rust crate `native/akg-etale-ic` (`6/6` tests, `0` clippy warnings); `5,922/5,922` Barycentric Magma Isogeny algebras and `23,688/23,688` `W_7` coboundaries across `ell in {3, 11, 23, 43}`; `3,000/3,000` 3-way algebraic parity (`0` failures, `15.93x..46.66x` per-candidate polynomial `FPM` reduction); `240/240` cold 3-Phase Pure-IC `[x]G = Q` recoveries up to `p=262147, n=262111` [18b], `|B|=63`, `0`-byte replay diff (`S4_Arm4` cuts candidate walks `4.25x..37.02x` and cold `FPM` `11.70x..43.59x` below `S3_Arm1` across all 6 rungs, resolving PR #8097's arity-3 polynomial-cost inversion) [pcc:unverified]
 - [x] Design Anassociative Killing Geometry (2D Chiral Defect Algebras) for ordinary non-special elliptic curves (`j != 0, 1728`): Lean 4 core formalization, Clifford spin-sphere and `Gr(4, W_7)` gauge cohomology, dual horizon curve `E^{hor}`, and multi-seed cube-root Pure-IC verification in `research/anassociative_killing_geometry_20261212/`; no speed or breakthrough claim [pcc:unverified] (Antigravity, started 2026-12-12, **completed 2026-12-13**, branch agy/anassociative-killing-geometry-20261212, PR #8097): 17 Lean 4.35.0 theorems (`0 sorry`, `0 native_decide`, `proof-gate.sh` PASS); `1,022/1,022` `Der_K(A_P) = {0}` & Kodaira–Spencer splitting on `E(F_1009)\{O}`; `8,466`-point 4-curve Stickelberger census (`12/12` Kummer-orbit `|z| <= 2.39 <= 3`); `90/90` cold 3-Phase Pure-IC `[x]G = Q` solves across `p in {523, 2003, 5003}` (`|B|/sqrt(n) in [0.240, 0.357] < 0.50`, `0` non-IC methods, `0`-byte replay diff; `1.75x..2.49x` walk cut for Cyclic-Horizon `B U L` + Paterson–Stockmeyer + 2-Core and `7.43x..10.53x` walk cut for Arity-3 Chiral Cascade at `p=5003`, with cold `F_p` polynomial multiplication ledger reported) [pcc:unverified]
+  as established prior art. The scoped experimental difference is the frozen
+  odd-prime cubic section/orientation and its target-labelled controls.
+- [ ] B4: attempt the description-length/local-work extension of the low-degree-query lower bound (lead `LEAD-EXO-low-degree-query-lower-bound`, B4 of the 2026-12-12 prime-field ledger): recover the vault-encrypted atlas record via the KB, restate H1 (withdrawn under the full-rank condition) and H1′ (proved: Pr[success] ≤ (C(T_g+2,2) + Σ_j(Δ_j + t_j) + 1)/N), formulate and attempt the bound the atlas names next — charging the test's description length or local work rather than only query count — and map the program's empirical negatives onto the model's scope. Desk; no compute; no PCC claim (OpenCode, started 2026-12-13, branch opencode/b4-lowdeg-query-bound-20261213, PR #8098)
 - [x] Preregister and test target-varying integral cyclic-cubic Prym/Frobenius
   observables on a fresh structural panel, requiring an unlabeled within-curve
   non-collapse gate before any scalar-label statistic; include frozen controls,

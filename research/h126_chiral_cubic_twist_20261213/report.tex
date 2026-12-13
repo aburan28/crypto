@@ -4,12 +4,13 @@
 \hypersetup{colorlinks=true,urlcolor=blue!55!black}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{6pt}
+\setlength{\emergencystretch}{2em}
 \newcommand{\pcctag}{\texttt{[pcc:unverified]}}
 \begin{document}
 \begin{center}
 {\LARGE H126 normalized marked-fiber cubic phase}\par
 \vspace{3pt}
-{\small Derivation protocol and EKS source qualification · 13 December 2026}
+{\small Frozen derivation result and credential-free custody · 13 December 2026}
 \end{center}
 
 \section*{Derived boundary}
@@ -81,6 +82,33 @@ failure or a verifier failure closes this exact eight-marker candidate without
 changing its marker set or threshold.  No label stream, digit rule, recursion,
 matched-rho comparison or PCC claim is in scope. \pcctag
 
+\clearpage
+\section*{Frozen result}
+The sole admitted custody run evaluated all 150 targets and admitted the
+candidate under the frozen structural rule.  It found 146 distinct normalized
+eight-marker vectors.  All 75 target-negation pairs differed at a marker that
+was regular for both members, over 584 such comparable marker entries; all 75
+complete vectors differed as well.  There were eight branch symbols and eight
+pole symbols.  \pcctag
+
+The closed ordered-trace control differed on 0/75 negation pairs and all 150
+Vandermonde values remained zero.  Every raw row changed under the two scale
+controls while the normalized $u=2$ and $u=3$ vectors had zero failures.  No
+candidate or threshold was fitted after this outcome.  This is a structural
+admission on the derivation corpus: the run contains no scalar labels,
+classifier, decoder, complexity fit or speed claim.  \pcctag
+
+\begin{center}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+stream & add/sub & mul & inv & pow mul & $E+$ & $E2$ & markers & classes \\
+\midrule
+primary & 12,484 & 61,206 & 2,265 & 50,784 & 156 & 151 & 1,200 & 2,368 \\
+controls & 37,484 & 156,628 & 6,616 & 128,632 & 2,100 & 600 & 2,400 & 4,736 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
 \section*{Source and execution custody}
 Two separately coded Rust programs independently implement the curve group,
 Miller evaluation, local coefficient, cubic classes, trace audit, scale laws
@@ -89,14 +117,25 @@ phase, special-symbol, coordinate, cost and trace corruptions.  All compile
 with Rust 1.100.0, optimization and warnings denied; their pre-panel self-tests
 pass.
 
-The reviewed GitHub workflow builds static musl binaries from an exact
-published revision.  Its main-only path checks the publication receipt, S3
-resume checkpoint, live budgets and Spot-pool headroom before publishing a
-digest-pinned image.  The single allowed job requests two vCPUs and 4 GiB,
-has a 900-second deadline, zero retries and a USD 0.25 attempt ceiling.  It
-runs the producer, independent verifier, byte-identical replay and mutations,
-then reruns the verifier off-worker.  This document records source
-qualification, not a panel outcome; the scientific job has not run here.
+The admitted credential-free workflow run is
+\href{https://github.com/isogeny-labs/crypto/actions/runs/49159301067}{49159301067}.
+\begin{center}\small
+workflow: \texttt{524bac26469d9cff05e0b95b89bf5b0db0448251}\\
+scientific source: \texttt{51e5cdf742fd88cd1586bc17f959414864bc8e25}
+\end{center}
+Its contract, build, run and separate replay jobs all succeeded without AWS
+credentials.  Three producer
+streams are byte-identical; three independent verifier executions pass.  Two
+five-mutation suites reject phase, special-symbol, coordinate, cost and trace
+corruptions.  Every internal artifact manifest passes, and the retained static
+verifier passed once more against the downloaded primary output.  Immutable
+artifact IDs, ZIP hashes, raw rows and receipts are imported under
+\texttt{evidence/run-49159301067/}.  \pcctag
+
+The earlier AWS routes, runs 49154824138 and 49156706180, remain recorded as
+zero-scientific-attempt preflight failures.  The first stopped at the OIDC
+subject gate; the second stopped at AWS role assumption.  Neither produced a
+panel outcome.
 
 \section*{Prior-work boundary}
 H116 tested quadratic characters of fixed-anchor doubling Miller functions at
@@ -107,8 +146,8 @@ adjacent prior art.  Exact arXiv searches for ``Miller function'' with
 not an absence or publication-novelty claim. \pcctag
 
 \section*{Sources}
-\small
-\begin{enumerate}
+\footnotesize
+\begin{enumerate}\setlength{\itemsep}{1pt}
 \item V. Miller, \emph{Short Programs for Functions on Curves} (1986),
 \url{https://crypto.stanford.edu/miller/miller.pdf}.
 \item K. Stange, \emph{Elliptic nets and elliptic curves}, Algebra \& Number
