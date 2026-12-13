@@ -69,8 +69,10 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   `codex/odd-custody-refresh-20261213`, draft PR #8071). Current exact odd
   producer `13a26504db9a45f1e8763ceddbdbd619d70e0d01` has a locally verified
   33,767-map corpus and 14/14 focused release tests. The hosted certificate job
-  found four stale custody-derived fixtures after the source-digest rotation;
-  their guarded refresh is semantically unchanged, while replacement full,
+  first found four stale custody-derived fixtures after the source-digest
+  rotation. Replacement run `49132313880` passed the full 80-test sweep and
+  then caught the current binary catalog's pre-S56 registry/graph digests; its
+  two-leaf custody rotation is semantically unchanged. Replacement full,
   pre-push, hosted, merge and installed-package release gates remain open. No
   solver, advantage, nonexistence, or general subgroup-preservation claim.
 - [x] Preregister and structurally validate target-tethered cyclic cubic
