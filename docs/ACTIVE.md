@@ -64,9 +64,15 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   H122's failed cubic section or claim a decoder from association (Codex,
   completed 2026-12-13, branch
   `research/h123-hasse-gauss-manin-20261213`, PR #8073). [pcc:unverified]
-- [ ] After H123 protocol PR #8073 merges, implement and source-qualify its
+- [x] After H123 protocol PR #8073 merges, implement and source-qualify its
   native structural selector as a separate step before any candidate-jet code
-  or scalar-labelled execution (Codex, queued 2026-12-13). [pcc:unverified]
+  or scalar-labelled execution (Codex, completed 2026-12-13, branch
+  `research/h123-structural-panel-20261213`, PR #8074).
+  [pcc:unverified]
+- [ ] Implement and source-qualify the frozen H123 producer, independent
+  verifier, mutation refusals and conditional Lean negation law against panel
+  SHA-256 `51dbd0f9...`, without scientific execution until its source PR
+  merges (Codex, queued 2026-12-13). [pcc:unverified]
 - [ ] Preregister and test H122 cubic trace-torsor Frobenius-simplex
   orientation on a fresh odd-prime-field panel. Select a point in each
   degree-three trace fiber using only target coordinates, form its three-point
