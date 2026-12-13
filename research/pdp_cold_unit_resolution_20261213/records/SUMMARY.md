@@ -4,17 +4,17 @@ P1 witness identity: holds  |  P2 arithmetic invariance: holds  |  parity: holds
 
 P3 (scan vs charged, >= 100x): holds  |  P4 (membership priced): holds  |  P5 (units agree): FAILS
 
-Provenance (merged arms reproduce PR #7923's published cells): True
+Provenance (merged arms reproduce PR #7923's published cells): True over 7 cells checked
 
-| p | mult | label | medians match | witness hashes match |
+| p | mult | label | reproduces the predecessor | problems |
 |---|---|---|---|---|
-| 16777259 | 2 | dp-cell | True | True |
-| 16777259 | 4 | aa | True | True |
-| 16777259 | 4 | primary | True | True |
-| 16777259 | 4 | replicate | True | True |
-| 67108879 | 4 | aa | True | True |
-| 67108879 | 4 | primary | True | True |
-| 67108879 | 4 | replicate | True | True |
+| 16777259 | 2 | dp-cell | True | none |
+| 16777259 | 4 | aa | True | none |
+| 16777259 | 4 | primary | True | none |
+| 16777259 | 4 | replicate | True | none |
+| 67108879 | 4 | aa | True | none |
+| 67108879 | 4 | primary | True | none |
+| 67108879 | 4 | replicate | True | none |
 
 ## P3: the linear scan against the charged structure (median query, point comparisons)
 

@@ -9,6 +9,63 @@ MERGED = [0, 2, 4, 6]          # arms as published by the predecessor
 CHARGED = [1, 3, 5, 7]         # their charged twins
 PAIRS = list(zip(MERGED, CHARGED))
 
+N_ARMS = 8
+N_PRED_ARMS = 4
+REQUIRED_CELL_KEYS = ('p', 'mult', 'b', 'arms', 'split_states', 'per_target',
+                      'median_query_adds', 'median_query_glc', 'median_query_pc',
+                      'identity_ok', 'invariance_ok', 'parity_ok')
+
+
+def check_provenance(cell, pred_cell):
+    """Every way this can fail is named. Returns a list of problems, empty when
+    the cell genuinely reproduces the predecessor's published one."""
+    problems = []
+    if pred_cell is None:
+        return ['no predecessor cell for this (p, mult, label): provenance unverified']
+    for k in REQUIRED_CELL_KEYS:
+        if k not in cell:
+            problems.append(f'cell is missing the key {k}')
+    if problems:
+        return problems
+    if len(cell['arms']) != N_ARMS:
+        problems.append(f"cell declares {len(cell['arms'])} arms, expected {N_ARMS}")
+    mine, theirs = cell['per_target'], pred_cell.get('per_target') or []
+    if not mine:
+        problems.append('this study\'s panel is empty')
+    if not theirs:
+        problems.append('the predecessor panel is empty')
+    if len(mine) != len(theirs):
+        problems.append(f'panel lengths differ: {len(mine)} against {len(theirs)}')
+    if problems:
+        return problems
+    for k in ('median_query_adds', 'median_query_glc', 'median_query_pc'):
+        if len(cell[k]) != N_ARMS or len(pred_cell[k]) != N_PRED_ARMS:
+            problems.append(f'{k} has the wrong length')
+            continue
+        if [cell[k][i] for i in MERGED] != pred_cell[k]:
+            problems.append(f'{k} differs from the predecessor')
+    for i, (a, b) in enumerate(zip(mine, theirs)):
+        if a.get('input_hash') != b.get('input_hash'):
+            problems.append(f'target {i}: input hash differs, so the panels are not the same targets')
+            break
+        if len(a.get('arms') or []) != N_ARMS:
+            problems.append(f'target {i}: {len(a.get("arms") or [])} arm rows, expected {N_ARMS}')
+            break
+        if len(b.get('arms') or []) != N_PRED_ARMS:
+            problems.append(f'target {i}: predecessor has {len(b.get("arms") or [])} arm rows, expected {N_PRED_ARMS}')
+            break
+        for mi, pi in zip(MERGED, range(N_PRED_ARMS)):
+            if a['arms'][mi]['wit_hash'] != b['arms'][pi]['wit_hash']:
+                problems.append(f'target {i}: witness hash differs on merged arm {mi}')
+                break
+            if a['arms'][mi]['adds'] != b['arms'][pi]['adds'] or a['arms'][mi]['glc'] != b['arms'][pi]['glc']:
+                problems.append(f'target {i}: arithmetic differs on merged arm {mi}')
+                break
+        if problems:
+            break
+    return problems
+
+
 cells = []
 for f in sorted(glob.glob(os.path.join(ROOT, 'records', 'cell_*.json'))):
     d = json.load(open(f))
@@ -35,22 +92,18 @@ for c in cells:
         out['parity'] = False
     if not c['all_witnesses_verified']:
         out['verified'] = False
-    # provenance: merged arms must equal the predecessor's published cell
+    # provenance: merged arms must equal the predecessor's published cell.
+    # Strict by construction (owner review 2026-12-12): a missing predecessor
+    # cell, an empty or short panel, a mismatched or reordered input hash, and
+    # a wrong arm count are each an explicit failure, never a silent pass. The
+    # earlier nested zip accepted all four.
     key = (c['p'], c['mult'], 'primary' if c['_label'] in ('primary', 'dp-cell') else c['_label'])
     pc_ = pred.get(key) or pred.get((c['p'], c['mult'], 'primary-dp'))
-    if pc_:
-        same = all(
-            [c[k][i] for i in MERGED] == pc_[k]
-            for k in ('median_query_adds', 'median_query_glc', 'median_query_pc')
-        )
-        wits = all(
-            a['wit_hash'] == b['wit_hash']
-            for t, u in zip(c['per_target'], pc_['per_target'])
-            for a, b in zip([t['arms'][i] for i in MERGED], u['arms'])
-        )
-        out['provenance'].append({'p': c['p'], 'mult': c['mult'], 'label': c['_label'],
-                                  'medians_match': same, 'witness_hashes_match': wits})
-        prov_rows.append((c['p'], c['mult'], c['_label'], same, wits))
+    problems = check_provenance(c, pc_)
+    out['provenance'].append({'p': c['p'], 'mult': c['mult'], 'label': c['_label'],
+                              'ok': not problems, 'problems': problems})
+    prov_rows.append((c['p'], c['mult'], c['_label'], not problems,
+                      '; '.join(problems) if problems else 'none'))
     # P3: the scan arm's comparisons against its charged twin
     s, ch = c['median_query_pc'][6], c['median_query_pc'][7]
     out['p3'].append({'p': c['p'], 'mult': c['mult'], 'label': c['_label'],
@@ -99,7 +152,10 @@ out['aa_ok'] = all(x['identical'] for x in out['aa']) if out['aa'] else None
 out['p3_holds'] = all((x['factor'] or 0) >= 100 for x in out['p3'])
 out['p4_holds'] = all(x['charged_pc'] > x['merged_pc'] for x in out['p4'])
 out['p5_holds'] = all(x['units_agree'] for x in out['p5'])
-out['provenance_ok'] = all(x['medians_match'] and x['witness_hashes_match'] for x in out['provenance']) if out['provenance'] else None
+# A run with no provenance rows at all is not a pass: say so explicitly.
+out['provenance_ok'] = (all(x['ok'] for x in out['provenance'])
+                        if out['provenance'] else False)
+out['provenance_cells_checked'] = len(out['provenance'])
 
 json.dump(out, open(os.path.join(ROOT, 'records', 'SUMMARY.json'), 'w'), indent=1)
 with open(os.path.join(ROOT, 'records', 'SUMMARY.md'), 'w') as fh:
@@ -111,10 +167,11 @@ with open(os.path.join(ROOT, 'records', 'SUMMARY.md'), 'w') as fh:
     fh.write(f"P3 (scan vs charged, >= 100x): {'holds' if out['p3_holds'] else 'FAILS'}  |  "
              f"P4 (membership priced): {'holds' if out['p4_holds'] else 'FAILS'}  |  "
              f"P5 (units agree): {'holds' if out['p5_holds'] else 'FAILS'}\n\n")
-    fh.write(f"Provenance (merged arms reproduce PR #7923's published cells): {out['provenance_ok']}\n\n")
-    fh.write('| p | mult | label | medians match | witness hashes match |\n|---|---|---|---|---|\n')
-    for p, m, l, s, w in prov_rows:
-        fh.write(f'| {p} | {m} | {l} | {s} | {w} |\n')
+    fh.write(f"Provenance (merged arms reproduce PR #7923's published cells): {out['provenance_ok']} "
+             f"over {out['provenance_cells_checked']} cells checked\n\n")
+    fh.write('| p | mult | label | reproduces the predecessor | problems |\n|---|---|---|---|---|\n')
+    for p, m, l, ok, why in prov_rows:
+        fh.write(f'| {p} | {m} | {l} | {ok} | {why} |\n')
     fh.write('\n## P3: the linear scan against the charged structure (median query, point comparisons)\n\n')
     fh.write('| p | mult | label | both_lazy_scan | both_lazy_charged | factor |\n|---|---|---|---|---|---|\n')
     for x in out['p3']:

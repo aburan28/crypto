@@ -81,6 +81,28 @@ every target. The 2^24 curve rediscovers as a = 3, b = 7 with order 16,773,749,
 the predecessor's recorded prime order; its multiplier-2 cell reproduces density
 0.54. `records/SUMMARY.md` carries the comparison row by row.
 
+## Amendments, and what the panels are
+
+`PROTOCOL.md` is left as frozen; `PROTOCOL_AMENDMENTS.md` records everything
+done beyond it. Two of the eight arms, `right_lazy_charged` and
+`on_demand_charged`, were added after the freeze, when reading the merged
+source showed the same unpriced lookup in `lazy_right_query` and
+`ondemand_211_query` that the frozen arm list priced only on the full-split
+side. They are amendments, not preregistered arms, and the P4 rows resting on
+them are read that way. The study's headline compares `both_lazy_charged` with
+`full_split_charged`, both preregistered.
+
+The seven cells give 350 target rows but **not 350 independent targets**: the
+A/A control repeats the primary cells by construction and the multiplier-2 cell
+shares the multiplier-4 stream at the same prime, leaving 200 distinct (field,
+input hash) identifiers. The seeds are the predecessor's own, so these are its
+targets replayed, not an independent sample, and nothing here treats the rows
+as independent draws.
+
+`total_arm_*` in the receipts is construction plus the **median single query**,
+not the sum of the 50 queries and not a complete discrete-log ledger. It is a
+cold single-target figure for these mechanisms, nothing wider.
+
 ## Results
 
 Controls first. P1 witness identity, P2 arithmetic invariance, cross-arm parity,
@@ -140,7 +162,13 @@ mechanisms. No new mechanism, no exponent, no claim against rho.
   status and the exact resource measured.
 - The DP comparison at the skipped rungs remains PR #7923's open gap; it is
   untouched here.
-- One curve per rung, m = 4, 50 targets per cell, two seeds. Wall time is
+- One curve per rung, m = 4, 50 targets per cell, two seeds. The curves come
+  from the lane's deterministic discovery, and at p = 67108879 it returns
+  a = 0, b = 3, so **that rung's curve has j = 0** and is not a generic-j
+  ordinary curve; its readings must not be generalised to ordinary non-special
+  prime-field curves. The 2^24 rung is a = 3, b = 7 with j = 8863588, neither 0
+  nor 1728. Neither field is the lane's M31 fixture, and nothing here speaks to
+  the M31 complete-solver gate. Wall time is
   recorded in the receipts as a side note and is not a benchmark; no
   `bench.record` is created because no performance claim is made.
 

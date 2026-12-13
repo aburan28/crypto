@@ -187,8 +187,15 @@ fn measure(c: &Curve, n: U, p: u64, mult: u64, seed: u64, n_targets: usize, labe
         // P1 identity and P2 arithmetic invariance: every merged arm against
         // its charged twin. The charged arm must return the same witness and
         // do the same arithmetic; only its comparison count may differ.
+        //
+        // Identity compares the full witness encodings, the whole point
+        // sequence, not their FNV-1a hashes (owner review 2026-12-12: compare
+        // full witness encodings where they are available rather than a
+        // 64-bit digest). The hashes stay in the receipt for comparison
+        // against the predecessor's, which records only the digest.
+        let full: [&Option<Vec<Pt>>; 8] = [&w0, &w1, &w2, &w3, &w4, &w5, &w6, &w7];
         for (a, b) in [(0usize, 1usize), (2, 3), (4, 5), (6, 7)] {
-            if q[a].wit_hash != q[b].wit_hash || q[a].found != q[b].found {
+            if full[a] != full[b] || q[a].found != q[b].found {
                 identity_ok = false;
             }
             if q[a].adds != q[b].adds || q[a].glc != q[b].glc {
@@ -282,7 +289,7 @@ fn measure(c: &Curve, n: U, p: u64, mult: u64, seed: u64, n_targets: usize, labe
 \"arms\":{:?},\"densities\":{:?},\"median_query_adds\":{:?},\"median_query_glc\":{:?},\"median_query_pc\":{:?},\
 \"total_arm_adds\":{:?},\"total_arm_glc\":{:?},\"total_arm_pc\":{:?},\
 \"winner_by_adds\":\"{}\",\"winner_by_glc\":\"{}\",\"winner_by_pc\":\"{}\",\
-\"identity_ok\":{identity_ok},\"invariance_ok\":{invariance_ok},\"parity_ok\":{parity_ok},\
+\"identity_compares\":\"full witness encodings\",\"identity_ok\":{identity_ok},\"invariance_ok\":{invariance_ok},\"parity_ok\":{parity_ok},\
 \"all_witnesses_verified\":{all_verified},\"seconds_not_a_benchmark\":{seconds:.3},\
 \"per_target\":[{per_target}]}}",
         targets.len(),
