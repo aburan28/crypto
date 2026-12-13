@@ -86,6 +86,8 @@ pub use reuse::{TracePool, TraceStats};
 /// F4 solving-degree or regularity observations or change the default engine.
 pub mod certified;
 pub mod split_domain;
+/// S4 on a shared finite domain, with bounded fiber interpolation.
+pub mod split_domain_fiber;
 /// Bounded opt-in scaling of the split-domain solver. The original module is
 /// retained separately because a sealed benchmark records its exact source.
 pub mod split_domain_scaled;

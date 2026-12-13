@@ -1,0 +1,125 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=.86in,footskip=25pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,xcolor}
+\definecolor{sea}{HTML}{006B68}
+\definecolor{ink}{HTML}{16334B}
+\definecolor{sand}{HTML}{E8F3F1}
+\usepackage[colorlinks,urlcolor=sea]{hyperref}
+\hypersetup{pdftitle={K3 fixture 4 and three incoming classes}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\newcommand{\source}[2]{\href{https://github.com/isogeny-labs/crypto/blob/c4ef342f0e9aba6479194555c14d8de6253f1dc6/research/#1}{#2}}
+\newcommand{\file}[2]{\source{smoothness_k3_tripleswap_20261212/#1}{#2}}
+\newcommand{\rust}[2]{\source{smoothness_fp_20261205/native/surface-sections/src/k3/panel/profile/cover/fibres/uncapped/#1}{#2}}
+\newcommand{\head}[1]{\par\medskip{\large\sffamily\bfseries\color{sea}#1}\par}
+\newcommand{\titleline}[2]{{\small\sffamily\bfseries\color{sea}K3 FIXTURE 4 \quad / \quad #1 \hfill 12 DEC 2026}\par{\LARGE\sffamily\bfseries\color{ink}#2}\par\smallskip\hrule\medskip}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Z}{\mathbb Z}
+\definecolor{amber}{HTML}{B14F12}
+\newcommand{\cell}[1]{\colorbox{sand}{\makebox[38pt]{\strut\textcolor{sea}{\textbf{#1}}}}}
+\usepackage{tikz}
+
+\newcommand{\old}[2]{\source{smoothness_k3_four_20261212/#1}{#2}}
+\newcommand{\tagged}{\textcolor{sea}{\scriptsize\texttt{[pcc:unverified]}}}
+\newcommand{\prior}[2]{\source{smoothness_k3_overlap_20261212/#1}{#2}}
+\begin{document}
+\titleline{01 \quad / \quad FINITE SEARCH}{A smaller dictionary needs four or more new classes}
+For each of 22 signed dictionaries of size 34, every cover of size 33 shares
+at most 29 classes with that dictionary. The unrestricted minimum stays
+\textbf{28--34}. \tagged
+
+\head{How often did the first 64 rows let a proposal through?}
+{\small Calls to the full checker after dropping four classes and adding three.
+Each row represents a seed and its reflected mate. We search one per pair.}\par
+\begin{center}
+\begin{tikzpicture}[x=.0093cm,y=.495cm,font=\small\sffamily]
+\foreach \v in {0,250,500,750,1000}{
+\draw[ink!15] (\v,-.5)--(\v,10.5);
+\node[above,text=ink] at (\v,10.5) {\v};}
+\foreach \y/\lab/\n/\c in {10/0/108/sea,9/1/106/sea,8/2/108/sea,7/3/106/sea,6/4/497/ink,5/5/497/ink,4/6/501/ink,3/7/501/ink,2/8/501/ink,1/9/918/ink,0/10/363/amber}{
+\fill[\c] (0,\y-.31) rectangle (\n,\y+.31);
+\node[left,text=ink] at (0,\y) {Seed \lab};
+\node[right,text=\c] at (\n,\y) {\n};}
+\end{tikzpicture}
+
+{\small \textcolor{sea}{Four repairs}\quad
+\textcolor{ink}{Six conditional optima}\quad
+\textcolor{amber}{Original witness}\quad \file{records/counts.tsv}{Source counts} \tagged}
+\end{center}
+All 4,206 calls found a missing row. Calls can repeat a proposal. No
+proposal reached this stage with fewer than three new classes. The
+screen gives a necessary condition only. \tagged
+
+\head{What is being counted?}
+Keep 272 signed factors and 5,504 genuine triple classes through height 14.
+Add no genuine pairs. Pay once per height-16 class up to sign across all
+fibres. Allow two letters with repetition, original minimum lift heights,
+all signs and all 2,728 tied labels. The 4,274 residual signed targets
+give 2,137 orbits on 39 finite fibres. The
+\source{smoothness_k3_top_20261212/check.rs}{support table} retains 386,926
+singleton and 356,240 joint supports. All 176 forced choices and both
+mixed-count cases remain available. \tagged
+
+Fixed points, infinity, singular fibres and nonimages stay separate.
+With 13 on fixture 8 and zero on 5 and 7, the resolved sum with separate
+dictionaries stays 41--47. Fixtures 1, 2, 3 and 6 remain open. \tagged
+
+\newpage
+\titleline{02 \quad / \quad REPLAY}{Why a joint hit cannot slip through}
+\head{From twenty-two witnesses to eleven searches}
+The \source{smoothness_k3_partition_20261212/records/signed.txt}{four repairs},
+\prior{records/signed.txt}{six conditional optima} and
+\old{records/witness}{original witness} give eleven seeds.
+The \source{smoothness_k3_frontier_20261212/reflection.rs}{checked reflection}
+permutes complete support rows, so reflecting a cover preserves its
+difference from the corresponding seed. All
+\file{mirrors.rs}{22 seeds are distinct}. The \old{upper.rs}{polynomial reader}
+independently inspects 765,428 candidates per seed. Each seed covers all
+signed targets. Each of the 748 deletions loses coverage. \tagged
+
+\head{The search by deletion size}
+Let $S$ be one seed. Pad any smaller cover to 33 with unused members
+of $S$. This preserves $k$, the number of classes outside $S$.
+Delete $k+1$ members of $S$ in every possible way. A row is lost when
+every support inside $S$ touches a deletion. \tagged
+
+\begin{center}
+\begin{tabular}{rrrrr}
+\toprule
+New classes & Dropped & Deletion sets & Over 64 rows lost & Full checks\\
+\midrule
+0 & 1 & 374 & 0 & 0\\
+1 & 2 & 6,171 & 233 & 0\\
+2 & 3 & 65,824 & 17,183 & 0\\
+3 & 4 & 510,136 & 307,810 & 4,206\\
+\bottomrule
+\end{tabular}
+\end{center}
+\textbf{Individual hits.} Keep up to 64 lost rows. An incoming class
+can hit alone or with a surviving seed member. Sort these masks by
+decreasing size. Skip a suffix only when even the sum of available
+sizes cannot cover the missing bits. \tagged
+
+\textbf{Joint hits.} Otherwise at least one row needs a new edge $xy$.
+Try every such edge. Remove hits by $x,y,xy$. Any remaining row needs
+a third class $z$ individually or via $xz$ or $yz$. Outside the edges
+incident to $x$ or $y$, all hits must come from $z$ individually.
+Try individual hits of one remaining row and every neighbour of either
+endpoint. Check actual edge masks. This includes pure triangles. \tagged
+
+\textbf{Safeguards.} Abort if fewer newcomers already pass the screen.
+Check every survivor on the original table. One control passes the
+screen but fails on row 65. The \file{search.rs}{overflow-checked search}
+took 250.1 seconds and the \file{signed.sh}{signed checks} 16.8 seconds
+on the shared worker, excluding parent reconstruction. \tagged
+
+\file{replay.sh}{Replay}\quad
+\file{records/signed.txt}{Signed results}\quad
+\file{records/seeds.tsv}{Seed pairs}\quad
+\source{smoothness_k3_closure_20261212/README.md}{Earlier component}
+
+Only these seeds have this restriction here. No general speed or smoothness claim. \tagged
+\end{document}

@@ -1,0 +1,139 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=.86in,footskip=25pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,xcolor}
+\definecolor{sea}{HTML}{006B68}
+\definecolor{ink}{HTML}{16334B}
+\definecolor{sand}{HTML}{E8F3F1}
+\usepackage[colorlinks,urlcolor=sea]{hyperref}
+\hypersetup{pdftitle={Three-letter height thresholds on four elliptic K3 surfaces}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\newcommand{\source}[2]{\href{https://github.com/isogeny-labs/crypto/blob/10edef50c8bb9204242bc719cadd82ca43c9ff51/research/#1}{#2}}
+\newcommand{\file}[2]{\source{smoothness_k3_three_20261211/#1}{#2}}
+\newcommand{\rust}[2]{\source{smoothness_fp_20261205/native/surface-sections/src/k3/panel/profile/cover/fibres/uncapped/#1}{#2}}
+\newcommand{\head}[1]{\par\medskip{\large\sffamily\bfseries\color{sea}#1}\par}
+\newcommand{\titleline}[2]{{\small\sffamily\bfseries\color{sea}K3 THREE-LETTER WORDS \quad / \quad #1 \hfill 11 DEC 2026}\par{\LARGE\sffamily\bfseries\color{ink}#2}\par\smallskip\hrule\medskip}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Z}{\mathbb Z}
+\begin{document}
+\titleline{01 \quad RESULT}{How high must the added sections be?}
+\textbf{Height eight suffices on all four surfaces.} It is necessary on fixtures 4, 7 and 8. Fixture 5 needs no additions. The target is a word of at most three letters whose sum is a section of minimum possible height above the point. The cap applies to each added letter, independently of the height of the sum.
+
+\head{Points still without a three-letter minimum}
+Each pair of columns separates the points by their shortest old word at minimum height. Counts include both signs, with each self-inverse point counted once.
+\begin{center}
+\begin{tabular}{@{}lrr rr rr r@{}}
+\toprule
+&\multicolumn{2}{c}{Old only}&\multicolumn{2}{c}{Cap 6}&\multicolumn{2}{c}{Cap 8}&Least\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+ID & Four & Five & Four & Five & Four & Five & cap\\
+\midrule
+\file{records/counts-4.tsv}{4} &31,054&1,614&7,294&1,422&0&0&8\\
+\file{records/counts-5.tsv}{5} &0&0&0&0&0&0&0\\
+\file{records/counts-7.tsv}{7} &5,510&2&318&2&0&0&8\\
+\file{records/counts-8.tsv}{8} &20,178&116&952&8&0&0&8\\
+\midrule
+All &56,742&1,732&8,564&1,432&0&0&\\
+\bottomrule
+\end{tabular}
+\end{center}
+\head{Who needs the last step from six to eight?}
+\begin{center}
+\begin{tabular}{@{}lrll@{}}
+\toprule
+Old length & Still missing & Share of that row at baseline &\\
+\midrule
+Four &8,564 &\textcolor{sea}{\rule{33.21pt}{10pt}}\textcolor{sand}{\rule{186.79pt}{10pt}}&15.1\%\\
+Five &1,432 &\textcolor{ink}{\rule{181.89pt}{10pt}}\textcolor{sand}{\rule{38.11pt}{10pt}}&82.7\%\\
+\bottomrule
+\end{tabular}
+\end{center}
+Each bar spans 100\% of one original length class. The dark portion still fails at six. The five-letter class is much smaller, yet most of it needs height eight. The linked rows above give every distinct budget and the work spent on each.
+
+\head{Scope of the claim}
+The \source{smoothness_k3_uncapped_20261211/REPORT.pdf}{original census} covers 21,492 smooth rational fibres, including those at infinity. Of 152,076,755 reachable signed points, 152,018,281 already have words of length at most three. The remaining 58,474 form the entire new search. We exclude the 102,466 points outside the images, singular fibres and the unresolved fixtures 1, 2, 3 and 6.
+
+{\small\texttt{[pcc:unverified]} throughout. These are finite model computations. No minimum alphabet size, general smoothness criterion or speedup follows.}
+\newpage
+\titleline{02 \quad REDUCTION}{Keep every lift at the minimum}
+For each smooth parameter $s$ let $\sigma_s:L\to E_s(\F_p)$ specialize the full rational section lattice. We use the \source{smoothness_k3_panel_20261211/README.md}{rank certificates} and \source{smoothness_k3_20261206/fixtures.tsv}{frozen models} over $p=8191,1021,4093,8191$, in fixture order. Ranks are $9,9,10,9$. For a reachable point $Q$ set
+\[
+ m_s(Q)=\min_{\sigma_s(v)=Q} h(v),\qquad
+ T_s(Q)=\{v\in L:\sigma_s(v)=Q,\ h(v)=m_s(Q)\}.
+\]
+The positive definite height makes this a finite nonempty set. We use the original lattice throughout. A change of generators only changes the words.
+
+\head{Recovering the entire exceptional set}
+The \rust{three/recover.rs}{input pass} takes every orbit of old length four or five above height 18 from the uncapped records. It also reads the lower shells wherever these do not exhaust the fibre counts. This recovers 5,182 more signed points on fixture 7. We check both length totals separately on each fibre and require distinct abscissae among representatives. The identity already has an empty word.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+ID & Affected fibres & Orbits & Fixed by negation & Tied lifts & Max.\ $m_s$ here\\
+\midrule
+4 &189&16,340&12&29,186&44\\
+5 &0&0&0&0&---\\
+7 &690&2,763&14&3,165&22\\
+8 &202&10,158&22&17,380&36\\
+\bottomrule
+\end{tabular}
+\end{center}
+Choose the smaller ordinate. Negation bijects the two lift sets because height is even under sign reversal. At $y=0$ include both signs of a minimizing label for the same point. No exceptional point occurs over infinity.
+
+\head{Two routes to the tied lifts}
+For each affected fibre the \rust{kernel.rs}{kernel computation} supplies a basis $B$ and one lift $v_0$. All lifts have the form $v_0+Bz$. The \rust{coset.rs}{exact quadratic search} uses a nearest-plane lift for a finite radius and enumerates the closed ball, retaining ties at the best height. Every returned label is evaluated and the best old length is recomputed.
+
+Independently, the \rust{check.rs}{ambient sweep} enumerates all nonzero labels up to the largest reported minimum on that fibre, taking one sign and evaluating both signs. A lower hit fails the check. The sorted equal-height lists must match exactly. Any missed minimizer lies inside that same finite bound. The zero label maps only to the identity. Together the two passes check all 49,731 entries in the representative lists.
+\newpage
+\titleline{03 \quad PROOF}{A complete test for three letters}
+The \rust{three.rs}{old alphabet} $D$ consists of the 272 signed height-four labels plus both signs of the original height-eight section $S$ on fixture 7. These old letters have zero charge. List every sum of two old letters, allowing equal summands. Remove zero and old letters, identify opposite sums, and order by height and then lexicographically by the positive representative. Call the pairs of signs of height at most $b$ the additions. Put
+\[
+ A_b=\{0\}\cup D\cup \{\text{both signs of each addition through }b\}.
+\]
+Zero pads shorter words. Height is the charge of an addition. The first new heights are six and eight. This alphabet is fixed across all fibres of its surface.
+
+\head{An exact decision rule}
+A point passes precisely when there exist $v\in T_s(Q)$ and $a\in A_b$ with
+\[
+                         v-a\in A_b+A_b.
+\]
+One direction splits off a letter from a padded word. The other recovers a word by concatenation and removal of zeros. The \rust{three/split.rs}{pair table} stores one witness per sum. This suffices because there is no restriction on reuse. A failed lookup across all letters and all tied lifts excludes every mixture. After the first success, alphabet inclusion proves success at every larger cap.
+
+The table uses the linear radix-64 encoding of ten signed coordinates. Old coordinates have magnitude at most three and added coordinates at most six. A sum of three has magnitude at most 18 in each coordinate. The encoder checks a bound of 30 on targets. Equality of encoded sums forces equality digit by digit, since each difference has magnitude below 64. Even $60\sum_{i=0}^9 64^i<2^{60}$, so signed 64-bit arithmetic suffices.
+
+\head{Independent obstruction test}
+The \file{check.rs}{second implementation} starts from the \source{smoothness_k3_dictionary_20261211/records/atoms.tsv}{signed atoms}, builds the full pool with its own Gram calculation and enumerates unordered padded triples with repetition through six. It uses unpacked vector keys. For $n$ padded letters this costs $\binom{n+2}{3}$ trials per affected surface. The \file{checks.txt}{74,720,196 trials} check the old and cap-six failures together. Two old pair sums distinguish lengths four and five. Every claimed success at eight also has an explicit checked word.
+
+For 3,568 signed targets some minimizers pass at six and others fail. Taking the lexicographically first representative lift alone would wrongly reject 1,790 of them. The all-ties test is essential for the reported counts.
+\newpage
+\titleline{04 \quad REPLAY}{What the certificates cost}
+The full alphabet is charged even if a selected word uses only a small part of it. Each addition here includes its opposite. The last columns count actual pair insert attempts and third-letter probes across the tested budgets.
+\begin{center}\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+ID & Added at 6 & Added at 8 & Padded at 8 & Pair trials & Probes\\
+\midrule
+4 &128&1,657&3,587&6,575,263&5,529,693\\
+5 &128&1,657&3,587&0&0\\
+7 &128&1,660&3,595&6,605,056&362,476\\
+8 &128&1,657&3,587&6,575,263&1,294,782\\
+\bottomrule
+\end{tabular}
+\end{center}
+Fixture 5 stops at zero. The largest table has 465,801 distinct keys. The \file{run.txt}{native transcript} separates this work from lattice setup, closest-vector nodes and ambient checks. The 16 new \file{EXPORTS.sha256}{expanded tables} occupy 3,693,184 bytes in addition to the underlying point census. The sample reader loads a fixture's lookup table, then falls back to earlier records if needed. No time bound for online lookup is claimed.
+
+\head{From labels to the original models}
+The \rust{three/emit.rs}{exporter} produces a primitive triple for every positive slot through the first working budget, including all old signed atom slots. For a letter of height $h$ it uses $2h+3$ finite samples for \rust{sections.rs}{reconstruction}. The \source{smoothness_fp_20261205/native/surface-sections/src/k3/panel/profile/cover/witness.rs}{polynomial check} verifies
+\[
+ Y^2=X^3+A X Z^4+B Z^6,\qquad \gcd(X,Z)=1
+\]
+with degree bounds $h,3h/2,h/2-2$ on $X,Y,Z$ and no common vanishing of the leading $X,Z$ slots. Thus $(X/Z^2,Y/Z^3)$ also has a well-defined projective specialization at infinity. Across 6,063 stored slots this takes 104,957 samples. The new words require 111,828 group additions to replay every signed target. Each term, the combined label, its height and the specialized sum are checked.
+
+\head{Try an obstruction}
+On fixture 4 above $s=163$, the point $(556,2640)$ has a \file{examples/ties-4.tsv}{unique lift at height 38}. No cap-six triple reaches it. The \file{examples/lookup-4.tsv}{three slots} $4,-2316,-1253$ attain eight. Negating the point gives $(556,5551)$ with slots $269,2316,1253$. The \file{read.rs}{reader} prints the signed polynomials. Run \texttt{bash replay.sh --examples} for the compact test or \file{replay.sh}{the full replay} for every fibre and tie.
+
+{\small\texttt{[pcc:unverified]} \quad Sources pinned to \texttt{10edef50c8}. See the \file{SHA256SUMS}{record manifest}.}
+\end{document}

@@ -1,0 +1,19 @@
+--- generate.rs
++++ saturated.rs
+@@ -360,10 +360,11 @@
+     let now = std::time::Instant::now();
++    // For these forced pairs the four mixed classes exhaust the
++    // nonzero budget. Restore unrestricted coefficients with lift.rs.
++    assert_eq!(mode, 2);
++    assert_eq!(std::env::args().nth(4).unwrap(), "22");
+     let valid = |j: usize| {
+-        mode != 2
+-            || pairs[j]
+-                .iter()
+-                .all(|k| !set.contains(k) || live.contains(k))
++        pairs[j].iter().all(|k| g[*k] != 0 && !set.contains(k))
+     };
+     let allow = (0..K)
+-        .map(|j| j >= N || mode != 2 || !set.contains(&j) || live.contains(&j))
++        .map(|j| j >= N || g[j] == 0 || live.contains(&j))
+         .collect::<Vec<_>>();

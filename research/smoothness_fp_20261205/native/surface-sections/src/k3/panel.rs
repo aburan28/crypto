@@ -120,6 +120,36 @@ pub(crate) fn run() {
             [mode, dir] if mode == "rank" => {
                 model.rank(&rows(dir, i));
             }
+            [mode,dir,old,output] if mode=="top" => {
+                if matches!(i,4|5|7|8) {
+                    let (rank,d)=model.rank(&rows(dir,i));
+                    profile::cover::fibres::uncapped::three::triples::top::run(i,&model,rank,d,old,output);
+                }
+            }
+            [mode,dir,old,output] if mode=="pairfree" => {
+                if matches!(i,4|5|7|8) {
+                    let (rank,d)=model.rank(&rows(dir,i));
+                    profile::cover::fibres::uncapped::three::two::free::run(i,&model,rank,d,old,output);
+                }
+            }
+            [mode,dir,old,output] if mode=="triples" => {
+                if matches!(i,4|5|7|8) {
+                    let (rank,d)=model.rank(&rows(dir,i));
+                    profile::cover::fibres::uncapped::three::triples::run(i,&model,rank,d,old,output);
+                }
+            }
+            [mode,dir,old,output] if mode=="two" => {
+                if matches!(i,4|5|7|8) {
+                    let (rank,d)=model.rank(&rows(dir,i));
+                    profile::cover::fibres::uncapped::three::two::run(i,&model,rank,d,old,output);
+                }
+            }
+            [mode,dir,old,output] if mode=="three" => {
+                if matches!(i,4|5|7|8) {
+                    let (rank,d)=model.rank(&rows(dir,i));
+                    profile::cover::fibres::uncapped::three::run(i,&model,rank,d,old,output);
+                }
+            }
             [mode,dir,records,output] if mode=="unrestricted" => {
                 if matches!(i,4|5|7|8) {
                     let (rank,d)=model.rank(&rows(dir,i));
@@ -151,7 +181,7 @@ pub(crate) fn run() {
                 profile::record(i, &model, rank, d, output);
             }
             _ => panic!(
-                "--k3-panel models | hunt | rank ROWS | profiles ROWS OUTPUT | cover ROWS OUTPUT | labels ROWS OUTPUT | fibres ROWS OUTPUT | uncapped ROWS PREVIOUS OUTPUT | dictionary ROWS PREVIOUS OUTPUT | unrestricted ROWS RECORDS OUTPUT"
+                "--k3-panel models | hunt | rank ROWS | profiles ROWS OUTPUT | cover ROWS OUTPUT | labels ROWS OUTPUT | fibres ROWS OUTPUT | uncapped ROWS PREVIOUS OUTPUT | dictionary ROWS PREVIOUS OUTPUT | unrestricted ROWS RECORDS OUTPUT | three ROWS UNCAPPED OUTPUT | two ROWS UNCAPPED OUTPUT | triples ROWS TWO OUTPUT | pairfree ROWS TWO OUTPUT | top ROWS PAIRFREE OUTPUT"
             ),
         }
     }

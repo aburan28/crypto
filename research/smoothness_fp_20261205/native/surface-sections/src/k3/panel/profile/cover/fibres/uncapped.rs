@@ -4,6 +4,7 @@ mod coset;
 mod kernel;
 pub(in crate::k3::panel) mod dictionary;
 pub(in crate::k3::panel) mod unrestricted;
+pub(in crate::k3::panel) mod three;
 mod length;
 use kernel::*;
 use std::io::Read;
@@ -331,7 +332,7 @@ pub(in crate::k3::panel) fn run(
         std::fs::write(format!("{folder}/{file}-{id}.tsv"), content).unwrap();
     }
     std::fs::write(format!("{folder}/codes-{id}.txt"), codes).unwrap();
-    check::ambient(id, &g, extra, &lat, &targets);
+    check::ambient(id, &g, extra, &lat, &targets, 18);
     sections::emit(&g, extra, id, folder, &requests);
 }
 

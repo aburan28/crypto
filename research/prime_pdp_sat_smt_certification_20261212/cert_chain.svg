@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="470" viewBox="0 0 980 470" font-family="Helvetica, Arial, sans-serif">
+  <rect width="980" height="470" fill="#ffffff"/>
+  <text x="24" y="34" font-size="19" font-weight="bold" fill="#111">Prime-field PDP UNSAT certification chain (F1c, 2026-12-12)</text>
+  <text x="24" y="56" font-size="12.5" fill="#444">Wall times per stage; DRAT verified by drat-trim independently. Sources: out_f1c_toy.json, out_f1c_p1021_supplement.json (SHA-256 pinned).</text>
+
+  <!-- Row 1: toy p=61 -->
+  <text x="24" y="98" font-size="14" font-weight="bold" fill="#0a5">p=61, B=12 (toy; below the bit-blast wall) — total ≈ 10 s</text>
+  <!-- Z3 -->
+  <rect x="24" y="112" width="150" height="58" rx="8" fill="#eef7ff" stroke="#3a7bbe"/>
+  <text x="99" y="134" font-size="12.5" text-anchor="middle" fill="#123">Z3 verdict</text>
+  <text x="99" y="152" font-size="12" text-anchor="middle" fill="#123">unsat 1.95 s</text>
+  <text x="99" y="166" font-size="11" text-anchor="middle" fill="#a33">no proof object</text>
+  <!-- CNF emit -->
+  <rect x="214" y="112" width="150" height="58" rx="8" fill="#eef7ff" stroke="#3a7bbe"/>
+  <text x="289" y="134" font-size="12.5" text-anchor="middle" fill="#123">CNF emit</text>
+  <text x="289" y="152" font-size="12" text-anchor="middle" fill="#123">29,584 vars</text>
+  <text x="289" y="166" font-size="11" text-anchor="middle" fill="#123">103,058 clauses</text>
+  <!-- cadical -->
+  <rect x="404" y="112" width="150" height="58" rx="8" fill="#fff4e6" stroke="#d97706"/>
+  <text x="479" y="134" font-size="12.5" text-anchor="middle" fill="#123">cadical solve</text>
+  <text x="479" y="152" font-size="12" text-anchor="middle" fill="#123">UNSAT 2.32 s</text>
+  <text x="479" y="166" font-size="11" text-anchor="middle" fill="#123">DRAT 16.7 MB</text>
+  <!-- drat-trim -->
+  <rect x="594" y="112" width="170" height="58" rx="8" fill="#ecfdf3" stroke="#16a34a"/>
+  <text x="679" y="134" font-size="12.5" text-anchor="middle" fill="#123">drat-trim verify</text>
+  <text x="679" y="152" font-size="12" text-anchor="middle" fill="#123">s VERIFIED</text>
+  <text x="679" y="166" font-size="11" text-anchor="middle" fill="#123">re-verified from pins: 4.06 s</text>
+  <!-- arrows row 1 -->
+  <defs>
+    <marker id="arr" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+      <path d="M0,0 L8,4.5 L0,9 Z" fill="#555"/>
+    </marker>
+  </defs>
+  <line x1="174" y1="141" x2="210" y2="141" stroke="#555" stroke-width="1.6" marker-end="url(#arr)"/>
+  <line x1="364" y1="141" x2="400" y2="141" stroke="#555" stroke-width="1.6" marker-end="url(#arr)"/>
+  <line x1="554" y1="141" x2="590" y2="141" stroke="#555" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <!-- Row 2: p=1021 -->
+  <text x="24" y="218" font-size="14" font-weight="bold" fill="#0a5">p=1021, B=20 (Q=(484,351)) — total ≈ 46 min</text>
+  <!-- Z3 -->
+  <rect x="24" y="232" width="150" height="58" rx="8" fill="#eef7ff" stroke="#3a7bbe"/>
+  <text x="99" y="254" font-size="12.5" text-anchor="middle" fill="#123">Z3 verdict</text>
+  <text x="99" y="272" font-size="12" text-anchor="middle" fill="#123">unsat 61.48 s</text>
+  <text x="99" y="286" font-size="11" text-anchor="middle" fill="#a33">no proof object</text>
+  <!-- CNF emit -->
+  <rect x="214" y="232" width="150" height="58" rx="8" fill="#eef7ff" stroke="#3a7bbe"/>
+  <text x="289" y="254" font-size="12.5" text-anchor="middle" fill="#123">CNF emit</text>
+  <text x="289" y="272" font-size="12" text-anchor="middle" fill="#123">137,549 vars</text>
+  <text x="289" y="286" font-size="11" text-anchor="middle" fill="#123">482,944 clauses</text>
+  <!-- cadical -->
+  <rect x="404" y="232" width="170" height="58" rx="8" fill="#fff4e6" stroke="#d97706"/>
+  <text x="489" y="254" font-size="12.5" text-anchor="middle" fill="#123">cadical solve + proof</text>
+  <text x="489" y="272" font-size="12" text-anchor="middle" fill="#123">1264.5 s proc / 1488.5 s real</text>
+  <text x="489" y="286" font-size="11" text-anchor="middle" fill="#123">DRAT 777.7 MB</text>
+  <!-- drat-trim -->
+  <rect x="614" y="232" width="170" height="58" rx="8" fill="#ecfdf3" stroke="#16a34a"/>
+  <text x="699" y="254" font-size="12.5" text-anchor="middle" fill="#123">drat-trim verify</text>
+  <text x="699" y="272" font-size="12" text-anchor="middle" fill="#123">s VERIFIED 1160.4 s</text>
+  <text x="699" y="286" font-size="11" text-anchor="middle" fill="#123">1.23M / 7.29M lemmas</text>
+  <!-- arrows row 2 -->
+  <line x1="174" y1="261" x2="210" y2="261" stroke="#555" stroke-width="1.6" marker-end="url(#arr)"/>
+  <line x1="364" y1="261" x2="400" y2="261" stroke="#555" stroke-width="1.6" marker-end="url(#arr)"/>
+  <line x1="574" y1="261" x2="610" y2="261" stroke="#555" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <!-- Wall annotation -->
+  <rect x="24" y="322" width="932" height="122" rx="8" fill="#fafafa" stroke="#bbb"/>
+  <text x="40" y="346" font-size="13" font-weight="bold" fill="#111">The A6 wall, in the certification direction</text>
+  <text x="40" y="368" font-size="12" fill="#333">• Bit-blasted CNF sits ~8–13× above word-level Z3 wherever both decide (SAT cell: 763.82 s vs 57.9 s; UNSAT verdict: ~35 min uncapped vs 61.5 s).</text>
+  <text x="40" y="388" font-size="12" fill="#333">• The wall deepens with factor-base size: both p=1021 B=50 cells time out at a 900 s cap while Z3 decides in ~50–170 s. Membership encoding is not the</text>
+  <text x="52" y="406" font-size="12" fill="#333">bottleneck (B=20 with 7 disjunctions costs as much as B=50 with 21) — the arithmetic chain is.</text>
+  <text x="40" y="428" font-size="12" fill="#333">• Open boundary (refined): UNSAT certification at the largest sparse base where UNSAT cells exist — B*=45 coverage threshold (the census covers the</text>
+  <text x="52" y="446" font-size="12" fill="#333">whole group at B≥45). B=40 cell: Z3 unsat 243.65 s (no proof); cadical 900 s cap timeout — and carry-save (−39.8% clauses) still times out: boundary HOLDS.</text>
+  <text x="40" y="464" font-size="12" fill="#333">• Carry-save moves the wall once: B=20 UNSAT certified WITHIN the cap — cadical 733 s + DRAT 512 s + drat-trim VERIFIED 103 s ≈ 22.5 min (schoolbook: cap timeout).</text>
+</svg>
