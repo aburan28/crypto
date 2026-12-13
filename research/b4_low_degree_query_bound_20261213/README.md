@@ -37,7 +37,7 @@ and `RESULT.md` (the 2026-11-10 exact-rank re-derivation),
 
 **Coordination.** Independent of the radix-vs-levels discriminator (A1/G3,
 owned by another session), the B1 note (crypto#8052, merged) and the G2.3
-note (crypto#8067, open). PR crypto#XXXX on
+note (crypto#8067, open). PR crypto#8098 on
 `opencode/b4-lowdeg-query-bound-20261213`, conductor T-677.
 
 ---
