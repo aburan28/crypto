@@ -1,28 +1,47 @@
-# Resume: crypto @ agy/akg-barycentric-isogeny-etale-ic-20261213 (Stage-IV Anassociative Killing Geometry: Barycentric Magma Isogenies & Cone-Batched Étale-CRT Pure-IC)
+# Resume: crypto @ research/prime-correlated-la-spectral-20261213 (Lead E, SUBEXP-3 closure: correlated-target relation-matrix statistics)
 
-<!-- Written for a fresh session with none of this conversation. -->
+<!-- Written for a fresh session with none of this conversation. The previous content of this file belonged to another
+     branch (agy/akg-barycentric-...); it was replaced because this worktree's lead is different.
+     Merge of origin/main 2026-12-14: this single-slot checkpoint is per-worktree and is replaced per branch
+     (see git log .resume/RESUME.md); the eds-height note from main is preserved in history at commit afea16a5c4. -->
 
 ## Goal
-Extend **Anassociative Killing Geometry** (merged PR #8097, `research/anassociative_killing_geometry_20261212/`) with:
-1. **Functorial Barycentric Magma Isogenies** $\star_P^{(G_\ell)} = \star_P + \sum_{T \in G_\ell\setminus\{\mathcal{O}\}}(\star_{P\oplus T} - \star_T)$ and $\operatorname{Gr}(4, W_7)$ coboundary transport on strictly ordinary non-special elliptic curves ($j \neq 0, 1728$).
-2. **Étale-CRT Idempotent Basis & Cone-Batched Pure Index Calculus** in Lean 4 and standalone pure Rust (`research/akg_barycentric_isogeny_etale_ic_20261213/`), resolving PR #8097's arity-3 polynomial-cost inversion across a 6-rung ladder up to 18-bit prime order ($p = 262147, n = 262111, |\mathcal{B}| = 63$, $|\mathcal{B}|/\sqrt{n} \in [0.123, 0.357] < 0.50$, zero non-IC methods). No speed or sub-$\sqrt{n}$ claim; all empirical counts `[pcc:unverified]`.
+Test at toy sizes (14-20 bit prime-field curves) whether correlated relation-target streams (ap_chain, doubling,
+low_x) change the relation matrix (2-core, exact Markowitz SGE muls over F_n, singular values, co-occurrence
+Fiedler gap) relative to iid targets and a matched Erdos-Renyi null, with planted block/star/pendant matrices as
+positive controls. Expected decision: negative-for-this-protocol (closure of SUBEXP-3). No PCC id is minted;
+every number is `[pcc:unverified]`. Draft PR https://github.com/isogeny-labs/crypto/pull/8148 (do not open another).
 
 ## Spec
-- Frozen protocol: `research/akg_barycentric_isogeny_etale_ic_20261213/PROTOCOL.md` (with `PROTOCOL_ERRATA.md`) and `records/seed-manifest.json` (`experiment-seeds/v1`, primary `0x0000000020261213`, A/A `0x0000000020261214`).
-- Lean 4 formalization: `research/akg_barycentric_isogeny_etale_ic_20261213/lean/BarycentricIsogenyEtaleCRT.lean` (`leanprover/lean4:v4.35.0`, 12 theorems, `0 sorry`, `0 native_decide`, `tools/lean/proof-gate.sh` PASS).
-- Native Rust instrument: `research/akg_barycentric_isogeny_etale_ic_20261213/native/akg-etale-ic/` (`0` external dependencies, `6/6` unit tests, `0` clippy warnings under `-D warnings`, `--replay-check` 0-byte JSON diff).
+- `research/prime_correlated_la_spectral_20261213/PROTOCOL.md` (frozen) and `SEEDS.json` (experiment-seeds/v1,
+  root 0x20261213E0C0FFEE, A/A root 0x20261214A0A0A0A0, primary reps 0-9, confirm reps 10-19).
+- Rust crate (zero deps): `research/prime_correlated_la_spectral_20261213/native/correlated-la/`
+  (`cargo test --release`: 17 tests; `cargo clippy --all-targets --release -- -D warnings`).
+- Run: `taskset -c 20 ./target/release/correlated-la --manifest ../../SEEDS.json --out ../../results-summary.json --replay-check [--panel confirm]`
+- Lean obligation: `research/prime_correlated_la_spectral_20261213/lean/RelationMatrix.lean` (v4.35.0, no Mathlib).
+- Related, not duplicated: PR #8125 (research/prime-ic-novel-leads-20261213).
 
-## State (updated 2026-12-13T19:03Z)
-- Previous PR #8097 (`agy/anassociative-killing-geometry-20261212`) passed all GitHub CI checks and auto-merged into `main` at `2026-12-13T18:57:11Z` (`f16d49717ba`).
-- Run hash ID: `rh1-a55e1f5e02a8051a` (Gemini 4 Carbon, thinking high).
-- Stage-IV data, figures, PDF, monograph, and Lean/Rust suites complete: `5,922/5,922` Barycentric Magma Isogeny algebras and `23,688/23,688` $W_7$ coboundaries across $\ell \in \{3, 11, 23, 43\}$; `3,000/3,000` 3-way algebraic parity (`0` failures, `15.93x..46.66x` per-candidate polynomial `FPM` reduction); and `240/240` cold 6-rung Pure-IC instances (`4.25x..37.02x` walk cut and `11.70x..43.59x` cold `FPM` cut for `S4_Arm4` vs `S3_Arm1`) `[pcc:unverified]`.
+## State
+(updated 2026-12-14T03:30Z)
+- Measurement, controls, post-hoc diagnostic, Lean (proof-gate PASS), REPORT.md and bench record are DONE and in the worktree; PR body/ready/auto-merge/tracking remain.
+- Decision: inconclusive for full H0 (m=2 Fiedler channel no power); frozen falsifier negative; replicated adverse ap_chain m=2 rank/connectivity deviation.
+- Conductor task T-703 (claimed); link-pr refused (project not linked to a repository).
+- S3 checkpoint upload impossible here (no AWS profile / CHECKPOINT_UPLOAD_TOKEN); CHECKPOINT_SKIP not used; origin branch is the checkpoint.
 
 ## Runs in flight
-None (`run1=58.70s, replay=58.57s, replay_diff_bytes=0`).
+None. Primary and confirm panels finished and replay-verified.
 
 ## Stop and success conditions
-Done when: all local merge gates pass, `docs/ACTIVE.md` Stage-IV item is ticked `[x]`, branch `agy/akg-barycentric-isogeny-etale-ic-20261213` is pushed, and the Stage-IV PR is opened ready for review with auto-merge enabled.
+Done when: results-summary.json + cells.jsonl + replay.json + SVGs in the research dir, REPORT.md (with decision word),
+Lean file builds with 0 sorry and an axiom audit, session log appended, ACTIVE.md line ticked, PR body updated and
+lint-prose clean, PR marked ready, auto-merge enabled, PR merged or tracked.
+
+## Lead / hypothesis
+SUBEXP-3: correlated target schedules (ap_chain, doubling, low_x) leave the relation matrix statistically identical to iid and Erdos-Renyi nulls; falsifier = |d|>=3 vs both nulls on core_rows or sge_muls at two sizes; planted matrices are the power control.
+
+## Open questions
+- S3 checkpoint upload credentials are absent in this session (see State); a human must supply CHECKPOINT_UPLOAD_TOKEN if an S3 copy is required.
 
 ## Next steps
-1. Run local CI gates, commit Stage-IV artifacts + session log + `.resume/RESUME.md`, and tick `docs/ACTIVE.md`.
-2. Push `agy/akg-barycentric-isogeny-etale-ic-20261213`, open Stage-IV PR on `isogeny-labs/crypto`, enable auto-merge, and report status.
+1. Run primary panel + replay check; read results-summary.json (falsifier, positive_control_power, calibration).
+2. Run confirm panel; write REPORT.md; Lean file; commit; push; lint PR body; ready; auto-merge; track.
