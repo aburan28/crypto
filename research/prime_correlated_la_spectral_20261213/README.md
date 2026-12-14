@@ -16,5 +16,11 @@ Public synthetic toy instances only (ordinary non-special curves unless a CM con
 - `native/correlated-la/` — zero-dependency Rust instrument (`cargo test --release`: 19 tests; clippy `-D warnings`). Run:
   `taskset -c 20 native/correlated-la/target/release/correlated-la --manifest SEEDS.json --out results/primary/results-summary.json --panel primary --replay-check`.
 - `results/primary/`, `results/confirm/` — summaries, per-matrix `cells.jsonl`, replay receipts, figures; `results/addendum/` — post-hoc component diagnostic.
+  The two `cells.jsonl` files and the two `figure-stats-*.png` renders are over the artifact-store thresholds
+  (AGENTS.md §13), so their bytes live in the store and the directories carry `.artifacts.json` manifests.
+  Hydrate them at their repository paths with `python3 tools/artifacts/artifacts.py pull research/prime_correlated_la_spectral_20261213/results`;
+  the manifest SHA-256 values are the ones the `bench.record/v1` record and `REPORT.md` pin, so the raw cells
+  (every cell, including the degenerate m = 2 Fiedler ones) are unchanged. `REPORT.md` embeds the SVG figures,
+  which stay in Git.
 - `lean/RelationMatrix.lean` — peeling lemma and Markowitz first-step identity (0 sorry, proof-gate PASS).
 - `REPORT.md` — results, controls, decision, next tests.
