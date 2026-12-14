@@ -1,0 +1,39 @@
+# Recursive Codex research goals · prime-field ECDLP
+
+**North star.** Find a classical algorithm with a provable expected cost below √r on an explicit unbounded family of ordinary prime-field curves with a prime-order subgroup r ≍ p. Aim for a fixed exponent saving, then push toward r^o(1). State exactly how widely the result applies. Keep generic ordinary curves separate from exceptional families. A theorem about a restricted model is a branch result. Check current asymptotic results separately from the single-relation search question. See the [literature correction and scope](G6.md).
+
+**Cycle 1 completed locally.** [Synthesis, comparison, limits and ranked successors](G6.md) · [Compact APS blocks](G6-seeds.md) · [Initial test criteria](TESTS.md) · [Replay](replay.sh)
+
+| Node | Local evidence | Decision |
+|---|---|---|
+| G1 | [Counting and retries](G1.md) | Use the signed partition count. |
+| G2 | [Conditional moments](G2.md), [exhaustive oracle](rectangles.txt) | Coarse tags fail in this model. Remove the disclosure limit. |
+| G3a, G3b | [Dense roots and energy](G3.md), [panels](conditioning.txt) | Dense coefficients fail. Scale the conditional high-energy proposal. |
+| G4.1, G4.2 | [Scaling and falsification](G4.md), [integer search](reuse.txt) | Conditional exponent tends to 1/3. Explicit coordinate intervals fail. |
+| G5, G5.1 | [Translated differences and reindexing](G5.md), [all shifts](translates.txt) | Fixed-degree tags fail even after multiplication by a unit. |
+| G6, G6.1 | [New derivation](G6.md), [holdout](audit.txt), [sign checks](checks.txt), [seed checks](seed.txt) | Test compact verification of affine blocks next. |
+
+## Original cycle brief
+
+The Codex goal tool holds one unfinished goal per thread. Execute this sequence serially. The native goal status is authoritative. This file is the durable research agenda, with proposed successors conditional on evidence.
+
+| ID | Question | Deliverable and decision |
+|---|---|---|
+| G1 | What does one APS relation really cost? | [Assessment](G1.md) and [exact checks](counts.txt) verified. Move to G2. |
+| G2 | Can a coordinate predicate reject whole rectangles of signed pairs before computing their sums, for four random labelled blocks of size n ≍ r^(1/4)? | Derive a work versus recall bound for an explicit predicate family. Give a constructive example or a scoped obstruction. Check the sharp case on exhaustive synthetic inputs and identify the weakest premise worth removing. |
+| G3 | Can implicit elimination or a structured base evade G2 while retaining known labels? | Compare two mechanisms under the same distribution. Charge all label generation, conditioning, implicit algebra, memory and false positives. Require a derivation of the usable hit probability. If a premise fails, replace it with the most promising child identified by G2. |
+| G4 | Can growing arity or reuse across partitions change the exponent? | Optimize integer block sizes and arity. Bound joint success under reuse, including correlations. Compare the best candidate against generic splitting and rho with the same accounting. Record a conditional exponent theorem or a precise inequality that rules out the proposed scaling. |
+| G5 | Does the best idea survive outside APS? | Select a mathematically different route to prime-field point decomposition or a direct coordinate algorithm. Identify the extra structure it uses beyond generic group operations. Prove or falsify at least one new lemma that changes which approaches remain viable. |
+| G6 | Which claimed saving survives adversarial checking? | Re-derive the strongest bound independently, check boundary cases and holdouts, and audit hidden preprocessing, sign costs, input access, memory, solver failures and field-to-bit conversions. Publish a local synthesis with the strongest surviving statement and next ranked questions. |
+
+## Recursion rule
+
+At each node, record the parent, hypothesis, parameter regime, priced success criterion, evidence, decision and children. Select the highest-value unresolved assumption. State the observation that would falsify it before testing. A positive result generates a scaling child and a falsification child. A negative result generates a child that removes the specific failed premise or switches mechanisms. Execute the most discriminating child first. Merge equivalent questions. Reopen a closed branch only with a changed mathematical hypothesis. Use the existing [local research assessment](../prime-field-ic-resumption-20261213/REPORT.md) and research catalogue to check for duplication.
+
+For a research cycle, pursue at least two distinct mechanisms and one second-generation child. Feed the best surviving result into G6. If the answer remains open, prioritize the next genuinely distinct children against the recorded obstructions. Avoid unbounded process spawning and repeated benchmarks without a discriminating hypothesis.
+
+## Standards
+
+- Use the cold cost per verified success from G1. Separate single-instance and amortized costs. Include generation, all rejected work, verification, restarts, and peak space. Compare against the best applicable elementary method as well as √r.
+- Distinguish proofs, conditional statements, heuristics, and measurements. A small-instance fit alone cannot establish a new asymptotic exponent. Keep negative conclusions scoped to their exact assumptions.
+- Use synthetic mathematics and public toy instances. Query ecdb before using curve facts. Follow local AGENTS instructions and use exp for long jobs. Keep all evidence here, with deterministic checks and commands. No external publication is part of these goals.
