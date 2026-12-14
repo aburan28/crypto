@@ -63,12 +63,15 @@
   <line x1="574" y1="261" x2="610" y2="261" stroke="#555" stroke-width="1.6" marker-end="url(#arr)"/>
 
   <!-- Wall annotation -->
-  <rect x="24" y="322" width="932" height="122" rx="8" fill="#fafafa" stroke="#bbb"/>
+  <rect x="24" y="322" width="932" height="214" rx="8" fill="#fafafa" stroke="#bbb"/>
   <text x="40" y="346" font-size="13" font-weight="bold" fill="#111">The A6 wall, in the certification direction</text>
   <text x="40" y="368" font-size="12" fill="#333">• Bit-blasted CNF sits ~8–13× above word-level Z3 wherever both decide (SAT cell: 763.82 s vs 57.9 s; UNSAT verdict: ~35 min uncapped vs 61.5 s).</text>
   <text x="40" y="388" font-size="12" fill="#333">• The wall deepens with factor-base size: both p=1021 B=50 cells time out at a 900 s cap while Z3 decides in ~50–170 s. Membership encoding is not the</text>
   <text x="52" y="406" font-size="12" fill="#333">bottleneck (B=20 with 7 disjunctions costs as much as B=50 with 21) — the arithmetic chain is.</text>
-  <text x="40" y="428" font-size="12" fill="#333">• Open boundary (refined): UNSAT certification at the largest sparse base where UNSAT cells exist — B*=45 coverage threshold (the census covers the</text>
-  <text x="52" y="446" font-size="12" fill="#333">whole group at B≥45). B=40 cell: Z3 unsat 243.65 s (no proof); cadical 900 s cap timeout — and carry-save (−39.8% clauses) still times out: boundary HOLDS.</text>
-  <text x="40" y="464" font-size="12" fill="#333">• Carry-save moves the wall once: B=20 UNSAT certified WITHIN the cap — cadical 733 s + DRAT 512 s + drat-trim VERIFIED 103 s ≈ 22.5 min (schoolbook: cap timeout).</text>
+  <text x="40" y="428" font-size="12" fill="#333">• Boundary FIRES (tranche 4, c-fold reduction for p=2^w−c — p=1021=2^10−3 — −77.5% clauses stacked on carry-save): the B=40 UNSAT cell is decided AND proved</text>
+  <text x="52" y="446" font-size="12" fill="#333">within the cap: cadical 414.4 s + DRAT 1468 s + drat-trim VERIFIED 135.4 s ≈ 33.6 min; an independent 3600 s probe on the same CNF bytes exits UNSAT.</text>
+  <text x="40" y="464" font-size="12" fill="#333">• B=20 chain shortens to ~3.6 min uncontended (79.4+96.8+39.9 s; carry-save 22.5 min; schoolbook ~46 min cap timeout). The wall was encoding-size: first cert beyond B=20.</text>
+  <text x="40" y="482" font-size="12" fill="#333">• But the wall scales with prime width (tranche 5): p=4093 = 2^12−3 (c-fold eligible) — both the B=20 UNSAT and the B=60 SAT cell time out at the 900 s cap under cs/foldc.</text>
+  <text x="40" y="500" font-size="12" fill="#333">• First p=4093 certificate (tranche 6): the B=20 UNSAT cell is proved — cadical 3195 s + DRAT 1.25 GB + drat-trim VERIFIED 579 s ≈ 63 min (10800 s cap); the falsifier fires above the 900 s cap.</text>
+  <text x="40" y="518" font-size="12" fill="#333">• Frontier reaches p=16381 = 2^14−3 (tranche 7): B=20 UNSAT certified in ~25 min (cadical 1380 s + DRAT 1.47 GB + drat-trim VERIFIED 104 s). Clauses ~w² scale with width; solve time is instance-dependent (p=4093 was slower).</text>
 </svg>

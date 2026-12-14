@@ -1,6 +1,14 @@
 # Prime-field point decomposition under SAT/SMT: the matched comparison and the certification chain
 
-**Date.** 2026-12-12.  **Status.** Accounting note over workspace measurements.
+**Date.** 2026-12-12, updated 2026-12-13/14 (tranche 4: the c-fold
+reduction fires the B=40 falsifier — first prime-field PDP UNSAT
+certification beyond B=20 at p=1021; tranche 5: p=4093 both cells time out
+at the cap; tranche 6: the first p=4093 certificate — `s VERIFIED` within
+a 10800 s cap; program closure: all four pinned items answered, Item D
+closed by adjudication; tranche 7: the frontier reaches p=16381 (14-bit),
+certified in ~25 min, with the time characterization corrected to
+instance-dependent).  **Status.** Accounting note over workspace
+measurements.
 Every number below is quoted from a frozen receipt in the `ecdlp-sat-smt`
 workspace (`~/work/ecdlp-sat-smt`, local git repo, no remote; artifacts are
 pinned by SHA-256 and will be pushed to the store when credentials allow).
@@ -169,6 +177,101 @@ A2 machinery; a larger encoding change), the Lead 2B native CDCL(F_p) route
 characterization.  Falsifier: decide AND prove UNSAT within a 900 s cap at
 p=1021 B=40, or the native route extended to membership-disjunction PDP.
 
+**The falsifier FIRES (tranche 4, c-fold, 2026-12-13).**  For
+p = 2^w − c with c odd and (c+1)² ≤ 2^w, 2^w ≡ c (mod p), so
+acc = hi·2^w + lo ≡ lo + c·hi (mod p): a two-stage fold (v = lo + c·hi,
+then v₂ = lo₂ + c·(v ≫ w) < 2^w + c² ≤ 2p−1) plus one conditional
+subtraction — O(w) ripple gates per stage, versus the popcount(p)·w
+acc_bit rows of div (popcount(1021) = 9 → 90 rows per mul).  This is
+`fieldstrat.reduce_foldc`, gated before use: exhaustive pure-Python range
+check over every acc < p² at p=61 and p=1021 and 200k random 2w-bit accs
+at p=1009 (c=15) and p=16381, circuit value/wrong-value/search gates at
+four primes × {sb, cs} (wrong-value UNSAT, no spurious models), and
+small-instance ECDLP witnesses passing the coordinate-only gate at p=1021
+in 2.7 s and p=251 in 37.9 s, where cs/div times out at 600 s on both
+(the hard rmax=4096 instance is a 900 s parity timeout under BOTH
+reductions — instance hardness, not fold unsoundness; the foldc encoding
+is 2.8× smaller than div on it, 1.96M vs 5.5M clauses).
+
+Stacked on carry-save, c-fold cuts the PDP CNF **77.5%** from schoolbook
+(108,910 clauses at B=20; 109,150 at B=40) and fires the falsifier: the
+B=40 UNSAT cell is decided within the 900 s cap — cadical UNSAT 414.4 s →
+DRAT 548,280,319 B / 1467.9 s → drat-trim **`s VERIFIED`** in 135.4 s
+(~33.6 min total; an independent 3600 s-cap probe on the same CNF bytes,
+sha c72af9577768c565, exits UNSAT as well).  The cell is cap-adjacent and
+timing-sensitive as ever: a first run under concurrent load timed out at
+the cap (`foldc_run.log`, superseded by the receipt rerun), the rerun on a
+quiet host decides in 414.4 s, and the concurrent probe agrees — the claim
+is "decidable within the cap uncontended", not "decidable under any load".
+The B=20 chain correspondingly
+shortens to ~3.6 min uncontended (79.4 + 96.8 + 39.9 s; ~12 min under
+load; semantic gate PASS — verdict matches census, Z3 and both prior
+cadical configurations).  The reducer alone (sb/foldc, −37.6% vs
+schoolbook) also certifies the B=20 cell within the cap (UNSAT 328.0 s →
+DRAT 100.0 s → `s VERIFIED` 46.4 s, ~7.9 min): both levers independently
+move the B=20 wall, and the stacked pair is what moves B=40.
+**This is the first prime-field PDP UNSAT
+certification beyond B=20 at p=1021.**  The CNF-route wall was an
+encoding-size wall: −77.5% clauses moves B=40 from timeout to decided.
+Receipts: `out_f1c_foldc.json`, `foldc_gate.json` (workspace
+`experiments/`).  What remains open: B≥45 cells are vacuous (census
+coverage), so B=40 is the largest non-vacuous UNSAT cell at p=1021 and the
+CNF route now certifies the whole p=1021 PDP question at the 900 s cap —
+the intermediate rungs (B=30/35, 94/30 non-decomposable points) were not
+individually run, but the clause count is near-flat in B (108,910 → 109,150
+from B=20 to B=40), suggesting they sit between the two certified rungs
+[extrapolation].  Next levers: the p=4093 cells (the A6 wall's original
+scope) under cs/foldc, or the Lead 2B native CDCL(F_p) route extended to
+membership-disjunction PDP.  Falsifier (updated): decide AND prove UNSAT
+within the cap at p=4093, or the native route extended to
+membership-disjunction PDP.
+
+**Tranche 5 (p=4093 scaling, 2026-12-13): the wall scales with prime
+width.**  The F1b R2 fixture (p=4093 = 2^12−3 — c-fold eligible, c=3;
+a=3493, b=1541) is census-SAT on all four of its B=60 targets (density
+≈1.0), so the UNSAT question at p=4093 lives at sparser bases.  Under
+cs/foldc both directions time out at the 900 s cap: the B=20
+census-UNSAT cell Q=[1]P=(2415,3424) (145,908 clauses, sha
+e23f2867…) — cadical timeout; and the B=60 census-SAT cell Q=(3102,635)
+(146,736 clauses, sha 871ca30a…) — also a timeout, although the census
+witness exists (cadical finds no model within the cap; the cell-2
+semantic gate records pass=false honestly).  The encoding-size lever
+that moved p=1021 (−77.5% clauses, B=40 within cap) does not move
+p=4093: 12-bit arithmetic and the longer Fermat chain (p−2 = 4091, 12
+bits) make propagation harder per clause, and the wall scales with
+prime width.  A 3600 s-cap probe on the B=20 cell (same CNF bytes, sha
+e23f2867…) **decides UNSAT at ~3046 s internal** — beyond the 900 s cap,
+within the probe's: the cell is decidable, just ~7.4× the time p=1021's
+B=40 cell took (414 s), consistent with the wall scaling with prime
+width.  No proof object was produced at that scale (the probe was a bare
+run; the p=1021 B=40 DRAT chain alone took 1468 s).  The strict falsifier
+("decide AND prove UNSAT within the cap at p=4093") therefore does not
+fire at the 900 s cap; the refined characterization is that the CNF
+route's certification frontier scales with the prime's width: p=1021 up
+to the B=40 coverage boundary within 900 s, p=4093 decidable at ~51 min
+per cell.  Receipts:
+`out_f1c_p4093.json`; audit extension `audit_f1c_tranches` (re-emission
+sha pins for the cs/div, cs/foldc and p=4093 receipts — all identical,
+no encoding drift; independent census re-derivation for both p=4093
+cells; witness re-verification; gate/falsifier field consistency):
+campaign audit **214 PASS / 0 FAIL / 12 SKIP**.
+
+**Tranche 6 (the first p=4093 certificate, 2026-12-13).**  The tranche-5
+B=20 UNSAT cell is now **certified**: cadical UNSAT + DRAT (rc=20) in
+3195 s → DRAT 1,247,318,183 B → drat-trim **`s VERIFIED`** in 578.7 s
+(rc=0; 0 RAT lemmas in core) — ~63 min total, within a 10800 s cap (CNF
+sha e23f2867… — the same bytes the probe ran; DRAT sha
+c5fc85b2…).  The strict tranche-4 falsifier ("decide AND prove UNSAT
+within the cap at p=4093") **fires at the 10800 s cap**; it does not fire
+at the program's 900 s cap, so the tranche-5 characterization stands and
+the frontier extends: p=1021 to the B=40 coverage boundary within 900 s,
+p=4093 B=20 certified within ~63 min.  This is the first prime-field PDP
+UNSAT proof object at the A6 wall's original scope.  Audit extended with
+the cert-receipt checks (verdict line, sha pin, CNF-sha consistency with
+the tranche-5 cell, live DRAT re-hash of the 1.25 GB artifact): campaign
+audit **218 PASS / 0 FAIL / 12 SKIP**.  Receipts:
+`out_f1c_p4093_cert.json`, `p4093_cert.log` (workspace + ephemeral log).
+
 **SAT-side nuance.**  For SAT cells the witness plus the coordinate-only gate
 is already a checkable certificate — the DRAT gap is specifically about
 UNSAT.  At B=50 every target is decomposable (witness certificates via Z3 in
@@ -190,6 +293,55 @@ fix, PR #8034, closed as superseded — measured the same mechanisms on the
 same seeds and is kept as history).  The two lanes agree on the structure: the
 charged oracle is enumeration; the solver family's edge is certification and
 constraint handling, not asymptotics.
+
+**Program closure (2026-12-13).**  The pinned program — prime-field PDP
+certification-and-accounting closure — has all four items answered:
+
+| item | status | record |
+|---|---|---|
+| A — unit-robust mechanism accounting | closed 2026-12-13 | superseded by PR #8038 (D1+D2 ChargedSet: the published inversion was ~99.999998% artifact, ~2x residual, winner unresolved across units); this lane's D1-only rev2 receipt kept as history (PR #8034 closed) |
+| B — reflect F1b/F1c into the research record | closed 2026-12-13 | PR #8035 (this note) |
+| C — certification above the bit-blast wall | closed 2026-12-13 | tranches 1-6: the frontier scales with prime width — p=1021 certifies to the B=40 coverage boundary within 900 s (cs/foldc, -77.5% clauses); p=4093 B=20 certifies within ~63 min (10800 s cap); B>40 at p=1021 is vacuous (census coverage), p=4093 B>20 open |
+| D — Lead 2B native CDCL(F_p) exponent gate | closed by adjudication 2026-12-13 | gate e<0.5 refuted twice: the s=5..12 screen fits e_hat≈1.331 (a_hat≈0.787 — gate a<1.5 met; 24/24 rows independently verified) [PCC-20261120-114937]; the audit measures theory_conflicts = 2^{2s} (slope e=2.000000 on exhaustive UNSAT s=5..8, e=1.993111 on planted SAT, min raw nogood width 2s), refuting e<0.5 (PR #1845, cryptanalysis).  The native route is refuted as an exponent improvement; its structural signature (~2^{2s} decisions on UNSAT rows) matches the CNF route's wall — same story, native encoding |
+
+Both falsifier clauses of this note are answered: the p=4093 cells were
+decided and proved (within the 10800 s cap; not within 900 s — tranches
+5-6), and the native route — already a membership-disjunction predicate
+(m=3 disjoint-window chained S3) — is gated out by the two independent
+exponent measurements.  The certified frontier stands as: p=1021 to the
+B=40 coverage boundary within 900 s; p=4093 B=20 within ~63 min; audit
+218 PASS / 0 FAIL / 12 SKIP over the campaign receipts.
+
+Remaining open threads (not program blockers): the hardened protocol's
+held-out ladder (cryptanalysis `experiments/prime-field-m3-cdclt-20261031/`
+— hardened draft, not frozen, blocked on the typed IR, prime-field
+propagator, independent explanation/UNSAT-proof checker, matched
+exporters, cost instrumentation, analysis/power source and resource
+preflight; its named first step: drive Boolean trail assignments through a
+source-bound F_p theory and compare every response and explanation with
+exhaustive small-field semantics at development scale); certified frontier
+beyond p=4093 (larger primes at the 10800 s cap, p=4093 B>20 proofs); and
+this note's PDF (no Chromium/LaTeX on this host).
+
+**Post-closure extension (tranche 7, 2026-12-14): the frontier reaches
+p=16381 — and a time characterization is corrected.**  2^16−3 = 65533 is
+composite, so 2^14−3 = 16381 is the next c-fold-eligible prime after
+4093.  Fixture by the family convention (`find_instance(16381, 1000,
+seed=16381)`: a=7315, b=5394, P=(10796,13573), r=2020); the B=20
+census-UNSAT cell Q=[1]P (187,900 clauses, cs/foldc, CNF sha
+7c9feb2c…) is **certified**: cadical UNSAT + DRAT in 1380.1 s → DRAT
+1,472,972,457 B → drat-trim **`s VERIFIED`** in 103.8 s — ~25 min total,
+far within a 21600 s cap (semantic gate PASS; audit 222 PASS / 0 FAIL /
+12 SKIP).  The certified frontier now spans 10-, 12- and 14-bit primes
+(B=20 cells at each measured width).  **Correction:** the tranche-5
+phrasing "the wall scales with prime width" was too strong.  What scales
+with width is the encoding size (clauses ~w²: 108,910 → 145,908 →
+187,900); solve time is instance-dependent — p=16381 decided AND proved
+in 1380 s, FASTER than p=4093's 3195 s (probe ~3046 s), which was the
+slowest per-cell instance measured.  The frontier claim stands (certified
+at p=16381); the time claim is corrected to "instance-dependent, encoding
+size ~w²".  Receipts: `out_f1c_p16381.json`, `p16381_run.log` (workspace
+commits 9670339 + audit output).
 
 ---
 

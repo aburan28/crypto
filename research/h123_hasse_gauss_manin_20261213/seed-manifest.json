@@ -1,0 +1,25 @@
+{
+  "schema": "isogeny-labs/experiment-seeds/v1",
+  "study_id": "H123-TARGET-TETHERED-HASSE-JETS-001",
+  "master_seed_hex": "b09259db69d192125ad40e74197feda95043f9d4c1434a15ddd0523af51f053f",
+  "master_seed_derivation": "SHA-256(UTF-8 isogeny-labs/crypto/H123-HASSE-JET-2026-12-13/v1)",
+  "derivation": {
+    "hash": "SHA-256",
+    "encoding": "domain UTF-8 || 0x00 || master 32 raw bytes || curve_index u32be || replicate_or_control_index u32be || logical_index u32be",
+    "null_domain": "H123/null-pair-flips/v1",
+    "placebo_domain": "H123/pair-rotation/v1",
+    "panel_domain": "H123/structural-panel/v1"
+  },
+  "null_replicates": {
+    "first_id": 0,
+    "last_id_inclusive": 4095,
+    "count": 4096,
+    "pair_bit_rule": "bit i is bit (i mod 8), least-significant-bit first, of successive digest bytes; extend with logical_index blocks"
+  },
+  "panel_selection_seed_hex": "fdb2373c55afbbad22f7cd53b18d71ad6992eaff4c4455b841a1a7e4a6b82c30",
+  "panel_randomness_used": false,
+  "pair_rotation": "for m target pairs, offset = 1 + u64be(child[0..8]) mod (m-1)",
+  "stream_relationship": "null pair flips are shared across compatible arms; scores and calibrations remain separate; control offsets use independent domains",
+  "forbidden_entropy": ["wall clock", "PID", "host identity", "OS entropy", "language hash seed"],
+  "replay": "deterministic and bitwise for canonical mathematical outputs; timing excluded"
+}

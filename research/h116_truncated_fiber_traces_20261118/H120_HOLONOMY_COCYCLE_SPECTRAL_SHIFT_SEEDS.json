@@ -1,0 +1,17 @@
+{
+  "schema": "isogeny-labs/h120-holonomy-cocycle-spectral-shift-seeds/v1",
+  "protocol_id": "H120-HOLONOMY-COCYCLE-SPECTRAL-SHIFT-OOS-001",
+  "master_seed_hex": "59fa9b6468e456c62ccf624c45023c2c62867519c072ce95e8bf846f1b037d7c",
+  "master_seed_derivation": "SHA-256 of UTF-8 H120-HOLONOMY-COCYCLE-SPECTRAL-SHIFT-OOS-001|master|2026-12-11",
+  "child_derivation": "SHA-256(domain || 0x00 || raw_master_seed || replicate_u64_be || slug_len_u16_be || curve_slug || factor_q_u64_be); take the first 8 digest bytes as an unsigned big-endian u64",
+  "prng": "source-defined SplitMix64 with wrapping u64 arithmetic and constants 0x9e3779b97f4a7c15, 0xbf58476d1ce4e5b9, 0x94d049bb133111eb",
+  "domains": {
+    "pair_null_permutation": "h120-holonomy-cocycle-spectral-shift/pair-null-permutation/v1",
+    "pair_null_orientation": "h120-holonomy-cocycle-spectral-shift/pair-null-orientation/v1"
+  },
+  "replicates": 4096,
+  "curve_identity": "canonical selector output arm-p-A-B; frozen panel slugs and factor lists will be appended to the protocol before candidate implementation",
+  "pair_null_rule": "Fisher-Yates permute unordered nonzero scalar pairs, then draw one orientation bit per destination pair; reconstruct the negative member exactly",
+  "randomness_exclusions": "Panel scan, field/point arithmetic, fiber selection, subgroup projection/indexing, recurrence fitting, cyclic complexity, spectral factorization and recovery are deterministic and use no random source.",
+  "notes": "Frozen before structural panel selection, H120 selector/candidate implementation and scalar-label outcome computation. No wall-clock, process, host or entropy-default seed is permitted."
+}

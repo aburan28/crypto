@@ -227,7 +227,7 @@ fn staircase_indep(
         }
         *cp = best?;
     }
-    if cap.iter().any(|&c| c == 0) {
+    if cap.contains(&0) {
         return Some(0);
     }
     let mut count = 0usize;

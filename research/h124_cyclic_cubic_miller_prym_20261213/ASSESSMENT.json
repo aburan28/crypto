@@ -1,0 +1,143 @@
+{
+  "format": "correspondence-assessment-draft-v1",
+  "assessment_state": "measured",
+  "authority": "companion artifact; not a ledger record or certificate",
+  "source": {
+    "object_uid": "h124:E/Fp-with-target-Q",
+    "representation_uid": "short-weierstrass-affine-plus-infinity",
+    "equations": "y^2=x^3+A*x+B",
+    "field": "F_p, p>3, p=1 mod 3",
+    "dimension": 1,
+    "subgroup_order": "r=#E(F_p) prime, r>7"
+  },
+  "destination": {
+    "object_uid": "h124:C_Q,c-normalization-and-Prym",
+    "representation_uid": "normalization-of-z^3=c*f_3,Q",
+    "equations": "z^3=c*l_Q,Q*l_2Q,Q/(v_2Q*v_3Q)",
+    "field": "F_p",
+    "dimension": "curve genus 3; Prym dimension 2",
+    "ambient_group_order": "unknown until zeta computation"
+  },
+  "transformation": {
+    "kind": "target-parameterized cyclic degree-three curve cover",
+    "family": "Kummer cover from the tripling Miller function",
+    "degree": 3,
+    "field_of_definition": "F_p",
+    "formulas": "PROTOCOL.md sections Algebraic object and Exact normalization oracle",
+    "exceptional_cases": [
+      "characteristic 2 or 3",
+      "p not congruent to 1 modulo 3 for the three-twist rational ordering",
+      "Q=O",
+      "r<=7 or r=3",
+      "failed local-unit or distinct-support check"
+    ],
+    "normalization": "local leading unit at Q; derivative residues at Q2,-Q2,-Q3; total ramification at Q3 and O"
+  },
+  "obligations": {
+    "existence": {
+      "state": "supported",
+      "evidence": ["Miller divisor formula", "a valuation -1 at Q3 proves the Kummer extension is nontrivial"],
+      "scope": "tame cyclic covers over admitted toy fields"
+    },
+    "explicit_construction": {
+      "state": "supported",
+      "evidence": ["two byte-identical producer passes", "two independent verifier passes", "six semantic mutation refusals"],
+      "scope": "all 606 nonidentity targets on the five frozen toy curves"
+    },
+    "map_correctness": {
+      "state": "supported",
+      "evidence": ["exact twist count and trace-sum identities on every target", "scale-2 and scale-3 model controls", "independent full-orbit reconstruction"],
+      "scope": "finite frozen panel; geometric Kummer normalization is not formalized in Lean"
+    },
+    "subgroup_preservation": {
+      "state": "not_applicable",
+      "evidence": ["Q parameterizes the cover; no homomorphism from <G> to Prym is claimed"],
+      "scope": "a future digit rule uses recursive target updates on E"
+    },
+    "computational_advantage": {
+      "state": "refuted",
+      "evidence": ["frozen candidate 204/606", "both negative controls 204/606", "4097/4097 plus-one calibration numerator/denominator", "0/303 negation pairs distinguished"],
+      "scope": "the exact preregistered residue-feature/rule family only; no matched ECDLP benchmark was triggered"
+    },
+    "scaling_support": {
+      "state": "unknown",
+      "evidence": ["Pila 1990 supplies only a conditional fixed-presentation polynomial boundary"],
+      "scope": "moving-family uniformity and practical exponent unproved"
+    }
+  },
+  "preservation_certificate": {
+    "identity": "Norm_f o pullback_f=[3] on Jac(E), conditional pending geometric proof binding",
+    "kernel_intersection": "trivial on an order-r subgroup if r!=3",
+    "recovery_map": "not used by the candidate observable",
+    "scalar_multiplier": 3,
+    "proof_artifact": "twelve checked Lean declarations cover conditional trace extraction, mod-three feature collapse and recursive arithmetic; no cover-geometry formalization claimed"
+  },
+  "mechanism": {
+    "proposed_benefit": "a coordinate-computable, twist-invariant Prym trace fingerprint predicting k mod 3",
+    "prediction": "one frozen affine rule on (e2,e3) is total and has more matches than within-curve family-wise shuffles; exactness is separately reported",
+    "falsification_condition": "normalization/control failure, no total exact rule, or family-wise calibration consistent with shuffled labels",
+    "assumptions": [
+      "standard Kummer normalization and tame Riemann-Hurwitz",
+      "standard norm/Prym Frobenius factorization",
+      "fixed-presentation point counting applies uniformly before any generic runtime claim"
+    ]
+  },
+  "cost_comparison": {
+    "workload": "all nonidentity targets on five frozen prime-order toy curves",
+    "baseline": "matched same-target rho is deferred unless a generic exact rule survives",
+    "units": "field operations, group operations, point-count evaluations, wall/CPU time, bytes, peak RSS",
+    "construction": "measured per target",
+    "transfer": "three twist normalizations and counts measured per target",
+    "destination": "trace invariant and 27-rule evaluation measured",
+    "recovery": "modeled recursive base-three update only if exactness gate passes",
+    "verification": "independent point-count/result replay and final scalar multiplication if recovery runs",
+    "failed_attempts_and_duplicates": "retained and charged",
+    "memory_and_data": "8,704 KiB peak child RSS reported by the portable wrapper; compact retained streams and hashes in evidence/",
+    "setup_reuse": "curve census and cube table reported separately; no silent amortization",
+    "uncertainty": "exact operation counts plus repeated timings if timing is reported",
+    "evidence_label": "measured toy-oracle accounting"
+  },
+  "controls": [
+    "three cubic twists and exact sum identity",
+    "coordinate isomorphisms u=2,3 with twist permutation",
+    "target-negation pairs",
+    "ordered-first-twist representation-sensitive control",
+    "rational-zero control",
+    "planted-label control",
+    "4096 within-curve family-wise label shuffles",
+    "byte-identical replay and six rebound mutations"
+  ],
+  "protocol": {
+    "parameter_scope": "five structurally selected p=1 mod 3 prime-order short-Weierstrass toy curves",
+    "sample_selection": "deterministic smallest-prime/lexicographic structural selector, excluding H116-H123 identities",
+    "stopping_rules": "PROTOCOL.md Stopping and invalidation rules",
+    "invalidation_rules": "any normalization, twist-sum, isomorphism, replay or independent-verification failure",
+    "hardware_manifest": "recorded by the qualified execution route",
+    "execution_route": "repository native runner after protocol, panel and source hashes are committed"
+  },
+  "exploration_boundary": {
+    "families": ["tripling-Miller cyclic cubic covers", "two twist-symmetric trace invariants", "27 affine ternary rules"],
+    "parameters": "p>=101, p=1 mod 3, five frozen curves, all nonidentity targets",
+    "completed_scope": "literature boundary, frozen construction, all-target five-curve measurement, independent replay, calibration, mutations, cost ledger and conditional Lean obstruction",
+    "completeness_claim": "none"
+  },
+  "composition": {
+    "edge_ids": ["Q-to-cover-parameter", "cover-to-Prym-trace", "trace-to-digit-candidate", "digit-to-recursive-target"],
+    "junction_compatibility": "native cover-to-trace checks pass, but the frozen trace-to-digit edge is obstructed because the residue feature is curve-only",
+    "weakest_open_obligation": "a target-varying coordinate-only observable with a generic digit identity"
+  },
+  "sources": [
+    "https://crypto.stanford.edu/miller/miller.pdf",
+    "https://arxiv.org/abs/2612.10122",
+    "https://doi.org/10.1090/S0025-5718-1990-1035941-X",
+    "research/h116_truncated_fiber_traces_20261118/MILLER_KUMMER_PARITY_PROTOCOL.md",
+    "research/h116_truncated_fiber_traces_20261118/CHIRAL_GENUS3_PRYM_DIGIT_PROTOCOL.md"
+  ],
+  "open_obligations": [
+    "formal geometric proof of the Kummer normalization and two-branch fiber decomposition",
+    "generic identity for any exact finite rule",
+    "uniform complete complexity and matched-rho accounting"
+  ],
+  "recommended_next_action": "if this cover family is revisited, preregister a target-varying invariant before labels are exposed, for example lifted integer Prym/Frobenius coefficients or residues modulo a prime other than three; first prove that the proposed observable is not forced by the base-curve order",
+  "official_status_change": "none"
+}
