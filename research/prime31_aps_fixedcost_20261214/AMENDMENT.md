@@ -54,16 +54,24 @@ the measured 10.16 ns/pair slope) cancels it: naive streaming is a wash.
 2. **Source size.** The shape evidence says the current profile is
    well-tuned; a uniform shrink is untested in the unequal direction and
    its risk is single-attempt success (3/240 exhausted today). Secondary.
-3. **Index build and verification split.** The remaining ~0.45 ms of native
-   fixed cost is unattributed between `prepare_parallel_s3` and candidate
-   verification. A cheap timing measurement precedes any construction here.
+3. **Index build and verification split.** Measured without new code, from
+   the committed V2 records plus `worker_reports[].worker_wall_ns`: of the
+   1.825 ms native cold-wall median, ~1.09 ms is the source phase, ~0.43 ms
+   the consumption span (median max-worker wall; worker sum 1.23 ms), and
+   ~0.30 ms the residual prepare + verification + queue coordination. The
+   residual is only ~16% of the native fixed cost — little room there. The
+   overlap ceiling is correspondingly ~0.7-1.0 ms against a ~0.78 ms native
+   gap: feasible but tight, so the premium of conditional inversion decides
+   the lane. Caveats: the source figure is the adjacent-path panel
+   measurement on a shared host, and the worker-wall span is a proxy that
+   excludes queue coordination.
 
 ## Experiment sequence
 
-1. Land this amendment with the sweep evidence.
+1. Land this amendment with the sweep evidence. (Done in this PR.)
 2. Measure the index-build vs verification split of the residual native
-   fixed cost (existing modes where possible; otherwise minimal
-   instrumentation in a new example — the frozen example stays untouched).
+   fixed cost. (Done without new code: derived in lever 3 above from the
+   committed V2 records and worker wall reports.)
 3. Prototype the chosen lever(s) on the archived development 48 Q
    (development and replay controls only).
 4. Parity and A/A controls on the modified binary, mirroring the V2
