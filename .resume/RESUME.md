@@ -1,7 +1,9 @@
 # Resume: crypto @ research/prime-correlated-la-spectral-20261213 (Lead E, SUBEXP-3 closure: correlated-target relation-matrix statistics)
 
 <!-- Written for a fresh session with none of this conversation. The previous content of this file belonged to another
-     branch (agy/akg-barycentric-...); it was replaced because this worktree's lead is different. -->
+     branch (agy/akg-barycentric-...); it was replaced because this worktree's lead is different.
+     Merge of origin/main 2026-12-14: this single-slot checkpoint is per-worktree and is replaced per branch
+     (see git log .resume/RESUME.md); the eds-height note from main is preserved in history at commit afea16a5c4. -->
 
 ## Goal
 Test at toy sizes (14-20 bit prime-field curves) whether correlated relation-target streams (ap_chain, doubling,
