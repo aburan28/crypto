@@ -81,3 +81,9 @@ A repeated target forces a point or pair constraint in one independent slot. Thi
 Parent [G16](g16/README.md) at 0307463. [Hypothesis and falsifiers](g17/TESTS.md) · [Rank and Fourier proof](g17/PROOF.md) · [Growing arity](g17/EXTENSION.md) · [Evidence, costs and handoff](g17/README.md) · [Replay](g17/replay.sh).
 
 For three unsigned independently hashed full-domain slots at R=r^(1/3), O(R) independent draws give probability O(1/R) of a net dependence on at most eleven rows, with every witness allowed. A rank parity argument guarantees a mixed residual equation on the critical ten-row patterns. Many-slot extensions use a cycle criterion or a projected target constraint. G18 seeks simultaneous savings at twelve rows and on unresolved longer patterns.
+
+## G18 · Several equations on the same seed
+
+Parent [G17](g17/README.md) at c651b16. [Tests](g18/TESTS.md) · [Joint residual estimates](g18/JOINT.md) · [Twelve-row proof and enumeration](g18/TWELVE.md) · [Evidence, costs and handoff](g18/README.md) · [Replay](g18/replay.sh).
+
+For three independent full-domain affine slots at t=O(r^(1/3)), the probability of a net dependence through twelve rows is O(r^(−1/6)). A fractional moment bounds existence without multiplying correlated list moments. Two sufficient criteria cover growing classes, including a family of 4ν rows. The all-length draw law stays open. G19 changes the model to a shared unknown base with public slot weights and prices the coverage and rank tradeoff.
