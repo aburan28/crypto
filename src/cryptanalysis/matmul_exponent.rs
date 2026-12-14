@@ -437,10 +437,7 @@ mod tests {
     #[test]
     fn the_nine_quarters_bound_is_reproved_but_not_established() {
         assert_eq!(CORPUS_FAMILY_107.construction, Construction::Galactic);
-        assert_eq!(
-            CORPUS_FAMILY_107.proof,
-            ProofStatus::IndependentlyReproved
-        );
+        assert_eq!(CORPUS_FAMILY_107.proof, ProofStatus::IndependentlyReproved);
         assert_eq!(CORPUS_FAMILY_107.proof.tag(), "independently-reproved");
 
         // Stronger than unverified, still short of established.
