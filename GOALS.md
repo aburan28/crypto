@@ -141,3 +141,9 @@ At fixed m a squared marginal bound gives simultaneous robustness to deleting X/
 Parent [G26](g26/README.md) at 929cc63. [Hypothesis and falsifiers](g27/TESTS.md) · [Affine plane and density](g27/PLANE.md) · [Uniform proof](g27/PROOF.md) · [Sampling and actual lift](g27/ACQUIRE.md) · [Costs and bottleneck](g27/COSTS.md) · [Audit, evidence and handoff](g27/README.md) · [Replay](g27/replay.sh).
 
 For prime t≥3, m=t+1≤b/8, the affine plane has sharp conditional exponent (2t−1)/t². The new density and the O(m²) incident patterns give one projection with two signed or three positive targets on the supplied ordinary family. Subject to the external encodings and contraction theorem this matches the published 2^O(b/(log b)^(1/4)) time order at t of order (log b)^(1/4). The 26 verified toy lifts and six full-population misses are recorded separately. G28 will challenge the O(mb) bit width of the sum verification.
+
+## G28 · Short addresses, local routing and fresh isolation
+
+Parent [G27](g27/README.md) at 23be34c. [Hypothesis and falsifiers](g28/TESTS.md) · [Distance on fixed targets](g28/SLICE.md) · [Information across cuts](g28/CUTS.md) · [Routing tradeoff](g28/ROUTING.md) · [Approximation and specialization](g28/SEARCH.md) · [Charged comparison](g28/COSTS.md) · [Evidence, audit and handoff](g28/README.md) · [Replay](g28/replay.sh).
+
+Bounded-reach binary hierarchies with at most ceil(√b) visible bits per leaf require Θ(b log b) edges in the optimizing arity range. The lower bound permits cancellation and subpower false-positive overhead. Direct long wires retain G27's conditional time order. G29 will challenge the reusable-verifier assumption by allowing full specialization after a fresh hash and testing amortized access to pinned answers.
