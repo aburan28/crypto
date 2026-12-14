@@ -37,3 +37,7 @@ For a research cycle, pursue at least two distinct mechanisms and one second-gen
 - Use the cold cost per verified success from G1. Separate single-instance and amortized costs. Include generation, all rejected work, verification, restarts, and peak space. Compare against the best applicable elementary method as well as √r.
 - Distinguish proofs, conditional statements, heuristics, and measurements. A small-instance fit alone cannot establish a new asymptotic exponent. Keep negative conclusions scoped to their exact assumptions.
 - Use synthetic mathematics and public toy instances. Query ecdb before using curve facts. Follow local AGENTS instructions and use exp for long jobs. Keep all evidence here, with deterministic checks and commands. No external publication is part of these goals.
+
+## Cycle 2 · Compact affine verification
+
+The [second synthesis](cycle2/G12.md) includes the cost comparison, independent proof, limits and ranked successors. [G7](cycle2/G7.md) gives the two encodings and [G8](cycle2/G8.md) studies local recognizability. [G9](cycle2/G9.md) handles adaptive selection. [G10](cycle2/G10.md) and the [G11 recursion ledger](cycle2/G11.md) address implicit shifts, early stopping and multiple features. See the [test criteria](cycle2/TESTS.md) and [replay script](cycle2/replay.sh). These results concern the stated models. No general single-relation APS speedup was established.
