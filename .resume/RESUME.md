@@ -1,25 +1,47 @@
-# Resume: crypto @ research/prime-eds-height-formal-group-20261213 (exact mod-p^7 check of Ward's EDS quasi-quadratic height + formal-group lead L6)
+# Resume: crypto @ research/prime-correlated-la-spectral-20261213 (Lead E, SUBEXP-3 closure: correlated-target relation-matrix statistics)
+
+<!-- Written for a fresh session with none of this conversation. The previous content of this file belonged to another
+     branch (agy/akg-barycentric-...); it was replaced because this worktree's lead is different.
+     Merge of origin/main 2026-12-14: this single-slot checkpoint is per-worktree and is replaced per branch
+     (see git log .resume/RESUME.md); the eds-height note from main is preserved in history at commit afea16a5c4. -->
 
 ## Goal
-Close two atlas leads on public toy curves: IDEA-20261109-65e19e (Ward EDS quasi-quadratic p-adic height, exact laws P1', P2' mod p^7) and L6 (formal-group discrepancy delta(P) interval/KS test plus an S_3 mutual-information check). Deliverable: draft PR #8147 (isogeny-labs/crypto), research dir `research/prime_eds_height_formal_group_20261213/`. No attack, no sub-rho claim, no PCC id; every number is `[pcc:unverified]`.
-
-## Lead / hypothesis
-Lead brief: Lead D of the five-lead prime-field IC dispatch (orchestrator briefs in /home/adamburan/work/prime-field-ic-resumption-20261213/briefs/LEAD_D_EDS.md and COMMON_RULES.md). Hypotheses H0..H5 (periodicity, parallelogram law P1', scaling law with defect P2', lift dependence, L6 KS uniformity, S_3 MI vs permutation null) are stated in PROTOCOL.md. Prototype: prime-field-ic-resumption-20261213/track4_padic_eds (log track4b.log).
+Test at toy sizes (14-20 bit prime-field curves) whether correlated relation-target streams (ap_chain, doubling,
+low_x) change the relation matrix (2-core, exact Markowitz SGE muls over F_n, singular values, co-occurrence
+Fiedler gap) relative to iid targets and a matched Erdos-Renyi null, with planted block/star/pendant matrices as
+positive controls. Expected decision: negative-for-this-protocol (closure of SUBEXP-3). No PCC id is minted;
+every number is `[pcc:unverified]`. Draft PR https://github.com/isogeny-labs/crypto/pull/8148 (do not open another).
 
 ## Spec
-- Frozen protocol: `research/prime_eds_height_formal_group_20261213/PROTOCOL.md`; seeds `SEEDS.json` (root e2468e52...31c0, splitmix64 v1, streams pairs_random / p2_points / check_points / s3_null_permutations).
-- Implementation: standalone Rust crate `research/prime_eds_height_formal_group_20261213/native/eds-height/` (9 unit tests, clippy clean).
-- Lean (to write): `research/prime_eds_height_formal_group_20261213/lean/EdsHeight.lean`.
+- `research/prime_correlated_la_spectral_20261213/PROTOCOL.md` (frozen) and `SEEDS.json` (experiment-seeds/v1,
+  root 0x20261213E0C0FFEE, A/A root 0x20261214A0A0A0A0, primary reps 0-9, confirm reps 10-19).
+- Rust crate (zero deps): `research/prime_correlated_la_spectral_20261213/native/correlated-la/`
+  (`cargo test --release`: 17 tests; `cargo clippy --all-targets --release -- -D warnings`).
+- Run: `taskset -c 20 ./target/release/correlated-la --manifest ../../SEEDS.json --out ../../results-summary.json --replay-check [--panel confirm]`
+- Lean obligation: `research/prime_correlated_la_spectral_20261213/lean/RelationMatrix.lean` (v4.35.0, no Mathlib).
+- Related, not duplicated: PR #8125 (research/prime-ic-novel-leads-20261213).
 
 ## State
-(updated 2026-12-14T02:55Z) Protocol, seeds and crate committed and pushed before the run; unit tests pass. The frozen panel has NOT been run yet. Conductor task T-699 (claimed, linked to PR #8147).
+(updated 2026-12-14T03:30Z)
+- Measurement, controls, post-hoc diagnostic, Lean (proof-gate PASS), REPORT.md and bench record are DONE and in the worktree; PR body/ready/auto-merge/tracking remain.
+- Decision: inconclusive for full H0 (m=2 Fiedler channel no power); frozen falsifier negative; replicated adverse ap_chain m=2 rank/connectivity deviation.
+- Conductor task T-703 (claimed); link-pr refused (project not linked to a repository).
+- S3 checkpoint upload impossible here (no AWS profile / CHECKPOINT_UPLOAD_TOKEN); CHECKPOINT_SKIP not used; origin branch is the checkpoint.
 
 ## Runs in flight
-None yet. Launch (1 thread, pinned, <4 GB): `cd research/prime_eds_height_formal_group_20261213/native/eds-height && cargo build --release -j1 && taskset -c 13 ./target/release/eds-height --manifest ../../SEEDS.json --out ../../results-summary.json --replay-check > ../../run.log 2>&1`. Output: results-summary.json, results-summary-cells.jsonl, results-summary-timing.txt, results-summary-replay-receipt.json in the research dir.
-
-## Next steps
-1. Run the panel as above; inspect results; if a law fails, diagnose and record (never edit thresholds).
-2. Write REPORT.md with SVG/PDF, Lean file with axiom audit, benchmark/progress records if required by hooks, update PR body (run `python3 tools/pcc/pcc.py lint-prose --stdin`), `gh pr ready 8147`, `gh pr merge 8147 --auto --merge`, `conductor task done T-699` after merge; tick the docs/ACTIVE.md line.
+None. Primary and confirm panels finished and replay-verified.
 
 ## Stop and success conditions
-Done when the frozen panel has run with a byte-identical replay, REPORT.md states the decision word, the Lean file builds with 0 sorry, the PR is ready with auto-merge enabled and CI is green and merged.
+Done when: results-summary.json + cells.jsonl + replay.json + SVGs in the research dir, REPORT.md (with decision word),
+Lean file builds with 0 sorry and an axiom audit, session log appended, ACTIVE.md line ticked, PR body updated and
+lint-prose clean, PR marked ready, auto-merge enabled, PR merged or tracked.
+
+## Lead / hypothesis
+SUBEXP-3: correlated target schedules (ap_chain, doubling, low_x) leave the relation matrix statistically identical to iid and Erdos-Renyi nulls; falsifier = |d|>=3 vs both nulls on core_rows or sge_muls at two sizes; planted matrices are the power control.
+
+## Open questions
+- S3 checkpoint upload credentials are absent in this session (see State); a human must supply CHECKPOINT_UPLOAD_TOKEN if an S3 copy is required.
+
+## Next steps
+1. Run primary panel + replay check; read results-summary.json (falsifier, positive_control_power, calibration).
+2. Run confirm panel; write REPORT.md; Lean file; commit; push; lint PR body; ready; auto-merge; track.
