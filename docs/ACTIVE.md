@@ -1970,6 +1970,21 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [x] Assemble the two frozen run specs for the current best prime-field ECDLP lead (the PKM / radical-symmetric divisor tower solving-degree question) into one dispatch-ready card — (a) the lead-1 F4 profiling run: for a single PKM `m=3`, `fp20` toy-rung solve, read the exact F4 terminating solving degree against the `lfd-summation-systems` LFD bound and compare its op-count to a GBLA/M4GB reference on the byte-identical Macaulay matrix (`profile`/`perf` for %-peak); (b) the host-blocked D(8,3) / corrected sparse-PKM relation-finder panel: cell 1 of `RES-parallel-lead-chase-20261204` (`workspace:docs/notes/parallel-lead-chase-20261204/HOST_DISPATCH_HANDOFF.md`) plus the Panel A protocol and `gamma < 3.5` ADVANCE / `gamma >= 3.5` KILL gate of `research/prime_leads_chase_20261113/CONTINUATION_PROTOCOL.md`, so a host-capable session can dispatch either without re-deriving parameters (claude, started 2026-12-10, branch aburan28/laughing-carson-2blaef, new dir `research/prime_field_best_lead_runspecs_20261210/`). Owner request ("pull the exact run spec for the profiling step and the host-blocked D(8,3) spec, open it as a task"). Spec-assembly only; no experiment run (both are host-/profiling-tool-blocked), so execution stays a tracked follow-up; the D(8,3) cell is a degree diagnostic, not a rho-beating arm (optimistic E≈0.43 withdrawn under the whole-solve charge). Authorized scope: public/toy synthetic targets only. (done 2026-12-10: card `research/prime_field_best_lead_runspecs_20261210/README.md`, PR #7688; the two runs themselves remain a host-/profiling-tool-blocked follow-up — Spec A local F4 profiling, Spec B Panel A + D(8,3) cell 1.) [pcc:unverified]
 
+- [ ] Assess the November 2026 OpenAI tensor-geometry results (Euclidean
+  geometry in the asymptotic spectrum of tensors; `omega_MM = 9/4` over every
+  field; arithmetic tensor geometry and the claimed ERH and abc/joint-radical
+  consequences) against primary sources rather than secondary summaries, and
+  map what each would and would not change for this lab's index-calculus and
+  ECDLP program: which of our conditional results are ERH/GRH-conditional and
+  would unconditionalise, whether `omega` touches our sparse linear algebra at
+  all, and whether the approximation-resistant lower-bound machinery transfers
+  to any ECDLP cost model. Deliverable is a source-linked assessment with an
+  explicit claim-by-claim verification status and a ranked consequence list; no
+  result is asserted beyond what a fetched primary source states, and the
+  repository's own conditional-result inventory is measured, not recalled
+  (Claude Code, started 2026-12-14, branch claude/great-mccarthy-4c4637).
+  [pcc:unverified]
+
 ## Blocked / questions for the owner
 
 - **Ledger fix T16 cannot be applied by an agent session** (2026-12-13, PR #8058). T16
