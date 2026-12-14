@@ -1,8 +1,8 @@
 # Four Faces of Lifting for the ECDLP — Rust port (Global Nontorsion Lifts)
 
-Rust port of the verified SageMath reproduction of *The Four Faces of Lifting
+Rust port of the assertion-checked SageMath reproduction of *The Four Faces of Lifting
 for the ECDLP* — Global Nontorsion Lifts (slides 16–23).  The Sage original is
-archived in `sage_reference/` (script, verified run output, notes).
+archived in `sage_reference/` (script, checked run output, notes).
 
 ## What this is
 
@@ -28,14 +28,14 @@ A scoped demo port — no PCC claims, no measurements.  It reproduces every
     (`Q_i = m_i S ⇒ Q̂_j = k Q̂_i forces m_j ≡ k m_i (mod 83)`, so one or two
     scalar multiplications per pair instead of 2·kmax);
   - the ECDLP step: a relation `Σ nᵢQᵢ = O` gives
-    `(Σnᵢaᵢ)S = (Σnᵢbᵢ)T`, verified in E(F_p), and extracts m.
+    `(Σnᵢaᵢ)S = (Σnᵢbᵢ)T`, checked in E(F_p), and extracts m.
 
   Results: a constructed dependent lift (opposite pair mod p forces
   `x₀a₁ + a₃ = −p`, hence `Q̂₄ = −Q̂₃` exactly over ℚ) yields
   **T_easy = 59·S**; twelve random seeds give independent lifts (Masser's
   obstacle); the 9-point cubic lift is independent as well.
 - **§3 (slides 20–21)** — the hard lift: the slide's huge rational point T̂
-  is verified on `Ê : Y² = X³ + 23X − 503`, `T̂ = 5·Ŝ`, and
+  is checked on `Ê : Y² = X³ + 23X − 503`, `T̂ = 5·Ŝ`, and
   `T̂ mod 257 = (140,71) = 5S`.
 - **§4 (slide 22)** — the bit-size obstacle: `53·Ŝ` has 2569-digit
   coordinates (matching the Sage run), and the O(p²)-bits scaling is stated.
@@ -44,7 +44,7 @@ A scoped demo port — no PCC claims, no measurements.  It reproduces every
 ## What stays in Sage
 
 Canonical heights (Néron–Tate) and the Gram-matrix independence verdicts need
-PARI-class descent (`E.height_pairing_matrix`); they are verified in the Sage
+PARI-class descent (`E.height_pairing_matrix`); they are checked in the Sage
 reference (`sage_reference/four_faces.sage`, output in
 `sage_reference/final_output.txt`: det = 49.2129… > 0 for the slide-17 lift,
 h(T̂)/h(Ŝ) = 25 = 5², ĥ(53Ŝ) = 53²ĥ(Ŝ)).  The Rust demo prints where the Sage
@@ -68,5 +68,5 @@ build works from the cached registry (`cargo build --offline --release`).
 - `src/lifting.rs` — the lifting machinery + cubic→Weierstrass conversion
 - `src/poly.rs` — minimal univariate/ternary polynomial arithmetic
 - `src/rng.rs` — deterministic PRNG (reproducible seeds)
-- `demo_output.txt` — the verified run output (EXIT 0)
+- `demo_output.txt` — the checked run output (EXIT 0)
 - `sage_reference/` — the SageMath original being ported
