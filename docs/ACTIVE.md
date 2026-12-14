@@ -1964,6 +1964,17 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Blocked / questions for the owner
 
+- **Sage is not installed on this host any more.** `~/.local/bin/sage` is a
+  shim that execs `/Volumes/SSD990/cryptanalysis/sage`, and `diskutil list`
+  shows `/Volumes/SSD990` is physically absent (only `SSD990-2` is
+  attached); there is no Homebrew, conda or pip Sage either. Docker is
+  installed but not running, and `/` has 256 MiB free (99% full), so a Sage
+  image cannot be pulled there. This blocks the end-to-end run of
+  `examples/semaev_pdp_index_calculus.sage` (PR #8128, kept draft for this
+  reason). Owner decision: reattach the old volume, or install Sage from
+  conda-forge into a prefix on `SSD990-2`? The root disk at 99% is a
+  separate standing hazard (Claude Code, 2026-12-13).
+
 - **Ledger fix T16 cannot be applied by an agent session** (2026-12-13, PR #8058). T16
   ("autoresearcher ledger corrections: artefact rejections, `s4_expr` propagation, corpus
   contradictions") has been pending since 2026-10-18 behind two gates, both checked today.
