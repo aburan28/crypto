@@ -171,3 +171,9 @@ Reusing endpoint columns permits m distinct unit-coefficient points and list siz
 Parent [G31](g31/README.md) at c5956b9. [Hypothesis and falsifiers](g32/TESTS.md) · [Design](g32/DESIGN.md) · [Proof](g32/PROOF.md) · [Lift](g32/LIFT.md) · [Sparse solver](g32/SOLVE.md) · [Hidden groups](g32/ARRAYS.md) · [Cold cost](g32/COSTS.md) · [Checks](g32/CHECKS.md) · [Audit and handoff](g32/README.md) · [Replay](g32/replay.sh).
 
 Generating validation points on a prescribed sum slice permits a joint partner search with m−1 or 2(m−1) live shared positions. The wider version uses √A poly(b) decisions and A poly(b) work outside them for A=r^(1/(m−1)). It preserves unit rows after expanding private joins. This improves the fixed-arity conditional bound over G31's pair schedule. The optimized time order stays unchanged. G33 will test whether cooperating searches can reduce simultaneous verifier width while retaining the smaller list scale.
+
+## G33 · Adaptive cooperation between partial-sum searches
+
+Parent [G32](g32/README.md) at 2629ab9. [Hypothesis and falsifiers](g33/TESTS.md) · [Full-population support](g33/SUPPORT.md) · [Adaptive tests](g33/ADAPTIVE.md) · [Reusable scores](g33/SCORES.md) · [Independent tables](g33/GRAPH.md) · [Construction and costs](g33/COSTS.md) · [Checks](g33/CHECKS.md) · [Audit and handoff](g33/README.md) · [Replay](g33/replay.sh).
+
+In the growing G32 regime, even one projected combination needs N/poly(b) distinct endpoint occurrences with high probability. Under the specified degree and side-information bounds the query count at d live slots is rN/N^d up to polynomial factors. Independent-table communication has a separate barrier. The unrestricted time question stays open. G34 will investigate implicit high-degree intersection tests on translated partial sums, where exact zeros may evade both degree and score-mass restrictions.
