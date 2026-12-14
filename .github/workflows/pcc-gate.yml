@@ -115,6 +115,7 @@ jobs:
     timeout-minutes: 60
     permissions:
       contents: write
+      pull-requests: write
     concurrency:
       group: pcc-sign
       cancel-in-progress: false
@@ -184,6 +185,23 @@ jobs:
             echo "::notice::no claims in scope for this run; nothing to sign"
             exit 0
           fi
+          # The ruleset requires PRs for main and the built-in Actions app
+          # cannot be a ruleset bypass actor (known GitHub limitation), so
+          # verdicts land through auto-merge PRs below. Two verdicts signed
+          # against the same base would break the append-only chain, so wait
+          # for any open verdict PR to merge first, then re-sync to the
+          # latest main before signing.
+          for _ in $(seq 1 75); do
+            open_pr="$(gh pr list --state open --head pcc/signed-verdicts --json number --jq '.[0].number' 2>/dev/null || true)"
+            [ -z "$open_pr" ] && break
+            sleep 20
+          done
+          if [ -n "${open_pr:-}" ]; then
+            echo "::error::verdict PR #$open_pr is still open after 25 minutes; fix or merge it before the next signing run"
+            exit 1
+          fi
+          git fetch --no-tags origin main --quiet || true
+          git reset --hard -q FETCH_HEAD
           KEYFILE="$(mktemp)"
           trap 'rm -f "$KEYFILE"' EXIT
           chmod 600 "$KEYFILE"
@@ -203,5 +221,19 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add pcc/ledger.jsonl
             git commit -m "pcc: signed verdicts for ${GITHUB_SHA}"
-            git push origin HEAD:main
+            if git push origin HEAD:main 2>/dev/null; then
+              exit 0
+            fi
+            # Direct push declined by the ruleset: land through an auto-merge
+            # PR. The PR gate re-verifies the chain before merge; a stale base
+            # fails its ledger check visibly instead of corrupting main.
+            git push -q -f origin "HEAD:pcc/signed-verdicts"
+            num="$(gh pr list --state open --head pcc/signed-verdicts --json number --jq '.[0].number' 2>/dev/null || true)"
+            if [ -z "$num" ]; then
+              num="$(gh pr create --base main --head pcc/signed-verdicts \
+                --title "pcc: signed verdicts for ${GITHUB_SHA:0:8}" \
+                --body "Signed pcc verdicts for the claims in scope of ${GITHUB_SHA}, produced by the pcc-gate sign job. The ledger stays append-only; the PR gate re-verifies the chain before merge." \
+                --json number --jq .number)"
+            fi
+            gh pr merge "$num" --auto --merge
           fi
