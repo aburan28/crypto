@@ -1,3 +1,7 @@
+# 2026-12-14: jobs run on the owner's local wrx90 runner (self-hosted, 1 CPU /
+# 8G cap): hosted admission is frozen org-wide by the billing failure and
+# admission delay is the documented bottleneck (.github/CI_LATENCY_ANALYSIS.md).
+# Check names and concurrency are unchanged; see PR #8320.
 name: pcc-gate
 
 # Contract: docs/SABOTAGE_RESISTANCE.md. The `gate` job runs on every pull
@@ -20,7 +24,7 @@ on:
 
 jobs:
   gate:
-    runs-on: ubuntu-24.04
+    runs-on: wrx90
     timeout-minutes: 15
     permissions:
       contents: read
@@ -110,7 +114,7 @@ jobs:
 
   sign:
     if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-24.04
+    runs-on: wrx90
     # Signing a Lean theorem claim re-verifies it: proof-gate.sh runs
     # `lake exe cache get` + `lake build` for the claim's project, which is
     # minutes per claim. Keep headroom over the Python-only gate's 15.
