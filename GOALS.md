@@ -129,3 +129,9 @@ Uniform injections need linear support at sufficiently large constant multiples 
 Parent [G24](g24/README.md) at 9ee75e5. [Hypothesis and falsifiers](g25/TESTS.md) · [Threshold](g25/THEOREM.md) · [Linear shifts and lifting](g25/LIFT.md) · [Residual graph proof](g25/FLOW.md) · [Counts and obstructions](g25/COUNTS.md) · [Costs](g25/COSTS.md) · [Audit and handoff](g25/README.md) · [Replay](g25/replay.sh).
 
 At fixed m, independent full-domain affine pools and overlapping digit shifts give exactly one projected dimension with total expected size Θ_m(b⁹ r^(2/m)/D). Short digits give o(r^(2/m)) with linear bit edges. Longer digits give exponent 1/m+1/(2(m−1)) with the available superlinear verifier. The lift uses O_m(U log(2D)) point rows for U expected anchor occurrences. Enumerating all rows still exceeds the square-root target. G26 will challenge the cost of finding a useful spanning set.
+
+## G26 · Acquire a projection without enumerating the witnesses
+
+Parent [G25](g25/README.md) at b0ee8e8. [Hypothesis and falsifiers](g26/TESTS.md) · [Robust projection](g26/ROBUST.md) · [Isolation, rank and certificate](g26/ACQUIRE.md) · [Binary lift](g26/BINARY.md) · [Cold costs](g26/COSTS.md) · [Evidence, audit and handoff](g26/README.md) · [Replay](g26/replay.sh).
+
+At fixed m a squared marginal bound gives simultaneous robustness to deleting X/b¹⁴ separated controls. Hash isolation and adaptive rank growth use O_m(U poly_m(b)) decisions and emitted rows. For binary shifts the same tuples supply their own lift. Taking the external decision bounds as stated gives r^(6/13+o(1)) cold work at m=13, weaker than the existing prime-field subpower guarantee. G27 will test uniform growth of m, including graph cuts, the predicate and every hidden arity factor.
