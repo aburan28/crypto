@@ -141,6 +141,31 @@ jobs:
             sleep 3
           done
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      # Ledger landing identity: the built-in Actions app can never be a
+      # ruleset bypass actor on this organization (known GitHub limitation),
+      # so the direct push below uses a dedicated ledger app when its secrets
+      # are configured; the app's identity is the ruleset's bypass actor.
+      # Minting is best effort: if it fails (app not installed, secrets
+      # wrong) the token stays empty and the push falls through to the
+      # workflow token and the verdict PR path.
+      - name: Check whether the ledger app identity is configured
+        id: ident
+        env:
+          APP_ID: ${{ secrets.PCC_LEDGER_APP_ID }}
+        run: |
+          if [ -n "$APP_ID" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Mint the ledger app token
+        if: steps.ident.outputs.configured == 'true'
+        id: ledger-app-token
+        continue-on-error: true
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.PCC_LEDGER_APP_ID }}
+          private-key: ${{ secrets.PCC_LEDGER_APP_PRIVATE_KEY }}
       # The claim set is scoped, never the whole tree: main carries 1600+
       # theorem claims over 190+ Lean projects, and re-verifying all of them
       # (a lake build each) cannot finish in one job, so an unscoped loop times
@@ -152,6 +177,7 @@ jobs:
         env:
           PCC_SIGNING_KEY: ${{ secrets.PCC_SIGNING_KEY }}
           PCC_KEYRING_SHA256: ${{ vars.PCC_KEYRING_SHA256 }}
+          LEDGER_APP_TOKEN: ${{ steps.ledger-app-token.outputs.token }}
           EVENT_NAME: ${{ github.event_name }}
           CLAIM_ID: ${{ github.event.inputs.claim_id }}
           BEFORE: ${{ github.event.before }}
@@ -185,12 +211,17 @@ jobs:
             echo "::notice::no claims in scope for this run; nothing to sign"
             exit 0
           fi
-          # The ruleset requires PRs for main and the built-in Actions app
-          # cannot be a ruleset bypass actor (known GitHub limitation), so
-          # verdicts land through auto-merge PRs below. Two verdicts signed
-          # against the same base would break the append-only chain, so wait
-          # for any open verdict PR to merge first, then re-sync to the
-          # latest main before signing.
+          # Landing order for the signed ledger append:
+          # 1. direct push as the ledger app, when its token was minted (its
+          #    identity is the ruleset's bypass actor);
+          # 2. direct push as the workflow token -- declined while the
+          #    ruleset requires PRs, but keeps working if protection relaxes;
+          # 3. auto-merge verdict PR: the PR gate re-verifies the chain
+          #    before merge, and a stale base fails visibly instead of
+          #    corrupting main. Two verdicts signed against the same base
+          #    would break the append-only chain, so wait for any open
+          #    verdict PR to merge first, then re-sync to the latest main
+          #    before signing.
           for _ in $(seq 1 75); do
             open_pr="$(gh pr list --state open --head pcc/signed-verdicts --json number --jq '.[0].number' 2>/dev/null || true)"
             [ -z "$open_pr" ] && break
@@ -221,6 +252,26 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add pcc/ledger.jsonl
             git commit -m "pcc: signed verdicts for ${GITHUB_SHA}"
+            if [ -n "${LEDGER_APP_TOKEN:-}" ]; then
+              # Configure the app credentials exactly as actions/checkout
+              # would (extraheader basic auth), push, and restore the
+              # workflow-token credentials for the fallback tiers. The
+              # ledger entry is signed by PCC_SIGNING_KEY regardless; the
+              # push identity only decides which landing tier is used and
+              # who the ruleset sees (the bypass audit names the app).
+              ORIG_HDR="$(git config --local --get http.https://github.com/.extraheader || true)"
+              git config --local http.https://github.com/.extraheader \
+                "AUTHORIZATION: Basic $(printf 'x-access-token:%s' "$LEDGER_APP_TOKEN" | base64 -w0)"
+              if git push -q origin HEAD:main 2>/dev/null; then
+                exit 0
+              fi
+              echo "::warning::ledger-app push declined (bypass not active?); falling back to the workflow token and the verdict PR"
+              if [ -n "$ORIG_HDR" ]; then
+                git config --local http.https://github.com/.extraheader "$ORIG_HDR"
+              else
+                git config --local --unset-all http.https://github.com/.extraheader || true
+              fi
+            fi
             if git push origin HEAD:main 2>/dev/null; then
               exit 0
             fi
