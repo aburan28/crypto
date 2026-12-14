@@ -1,11 +1,12 @@
-//! **Affine degree of regularity of the prime-field split encodings.**
+//! **Generator-homogenised Macaulay rank profile of the prime-field split
+//! encodings.**
 //!
 //! `research/pdp_split_fp_dreg_fb_scaling_20261212` (PR #8026) measured that
 //! the split plans have no leading-form degree of regularity: their leading
 //! ideal is positive-dimensional, because the top forms of the links vanish
 //! where every summand unknown is zero with the auxiliaries free.  Homogenising
 //! the generators keeps that component at infinity.  This driver measures the
-//! **affine** Hilbert function instead (`ffd_fp::affine_hilbert_at_degree`),
+//! **affine** Hilbert function instead (`ffd_fp::generator_homogenised_hilbert_at_degree`),
 //! which is the Hilbert function of the `h`-saturated homogenisation, so the
 //! component at infinity does not contribute.
 //!
@@ -29,7 +30,8 @@ use std::time::Instant;
 
 use crypto_lib::cryptanalysis::f4_fp::Poly;
 use crypto_lib::cryptanalysis::ffd_fp::{
-    affine_hilbert_at_degree, monomials_of_degree, monomials_up_to_degree, null_control,
+    generator_homogenised_hilbert_at_degree, monomials_of_degree, monomials_up_to_degree,
+    null_control,
 };
 use crypto_lib::cryptanalysis::pdp_split_fp::{
     build_split_system_with_membership, equation_degrees, eval_poly, macaulay_bound, Curve, Point,
@@ -139,7 +141,7 @@ fn count_solutions(sys: &SplitSystemFp, fb: &[u64], p: u64) -> u64 {
     }
 }
 
-/// Profile the affine Hilbert function until it has been constant for
+/// Profile the generator-homogenised Hilbert function until it has been constant for
 /// `runs` degrees, until `max_degree`, or until the budget is spent.
 fn profile(
     gens: &[Poly],
@@ -157,7 +159,7 @@ fn profile(
     for d in 0..=max_degree {
         let t = Instant::now();
         let cols = monomials_up_to_degree(n, d).len();
-        let hf = affine_hilbert_at_degree(gens, n, d, p);
+        let hf = generator_homogenised_hilbert_at_degree(gens, n, d, p);
         let secs = t.elapsed().as_secs_f64();
         spent += secs;
         rows.push(serde_json::json!({
@@ -195,15 +197,27 @@ fn self_test() {
         Ordering::Grevlex,
     );
     let got: Vec<usize> = (0..=5)
-        .map(|d| affine_hilbert_at_degree(std::slice::from_ref(&f), 1, d, p))
+        .map(|d| generator_homogenised_hilbert_at_degree(std::slice::from_ref(&f), 1, d, p))
         .collect();
     assert_eq!(got, vec![1, 2, 2, 2, 2, 2], "x^2-1 has two roots");
     let x = normalise(&[(vec![1u32, 0], 1u64)], p, Ordering::Grevlex);
     let y4 = normalise(&[(vec![0u32, 4], 1u64)], p, Ordering::Grevlex);
     let got: Vec<usize> = (0..=6)
-        .map(|d| affine_hilbert_at_degree(&[x.clone(), y4.clone()], 2, d, p))
+        .map(|d| generator_homogenised_hilbert_at_degree(&[x.clone(), y4.clone()], 2, d, p))
         .collect();
     assert_eq!(got, vec![1, 2, 3, 4, 4, 4, 4], "(x, y^4) has length 4");
+    // The whole ring: the filtered affine Hilbert function is zero in every
+    // degree, while this routine returns 1, 2, 2, ... because it measures the
+    // generator-homogenised ideal (x, xy - h^2) = (x, h^2).
+    let xy1 = normalise(
+        &[(vec![1u32, 1], 1u64), (vec![0u32, 0], p - 1)],
+        p,
+        Ordering::Grevlex,
+    );
+    let got: Vec<usize> = (0..=5)
+        .map(|d| generator_homogenised_hilbert_at_degree(&[x.clone(), xy1.clone()], 2, d, p))
+        .collect();
+    assert_eq!(got, vec![1, 2, 2, 2, 2, 2], "(x, xy-1) is the whole ring");
     for n in 1..=4usize {
         for d in 0..=5u32 {
             let want: usize = (0..=d).map(|e| monomials_of_degree(n, e).len()).sum();
