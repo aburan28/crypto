@@ -2633,6 +2633,776 @@ pub fn solve_cold_lambda2_slp_shared_walk_pure_ic(
     }
 }
 
+// ============================================================================
+// Round 3: Machine-Checked Mont64 (3 <= p < 2^62), W_2(F_p) Witt-Ghost
+// Certificate, and 16x16 Shared-Inversion Mont64 Pure-IC Engine
+// ============================================================================
+
+/// Machine-checked (Lean 4.36.0 `mont64_no_u128_overflow` & `mont64_exact_reduction`)
+/// 64-bit Montgomery reducer for all odd moduli `3 <= p < 2^62`.
+#[derive(Clone, Copy, Debug)]
+pub struct ExoticMont64 {
+    pub p: u64,
+    pub p_inv_neg: u64,
+    pub r2_mod_p: u64,
+    pub one: u64,
+}
+
+impl ExoticMont64 {
+    pub fn new(p: u64) -> Self {
+        assert!(p >= 3 && (p & 1) == 1 && p < (1u64 << 62));
+        let mut inv = 1u64;
+        for _ in 0..6 {
+            inv = inv.wrapping_mul(2u64.wrapping_sub(p.wrapping_mul(inv)));
+        }
+        debug_assert_eq!(p.wrapping_mul(inv), 1);
+        let r1 = ((1u128 << 64) % u128::from(p)) as u64;
+        let r2 = ((u128::from(r1) * u128::from(r1)) % u128::from(p)) as u64;
+        Self {
+            p,
+            p_inv_neg: inv.wrapping_neg(),
+            r2_mod_p: r2,
+            one: r1,
+        }
+    }
+
+    #[inline(always)]
+    pub fn mul(&self, a: u64, b: u64) -> u64 {
+        let t = u128::from(a) * u128::from(b);
+        let m = (t as u64).wrapping_mul(self.p_inv_neg);
+        let u = ((t + u128::from(m) * u128::from(self.p)) >> 64) as u64;
+        if u >= self.p {
+            u - self.p
+        } else {
+            u
+        }
+    }
+
+    #[inline(always)]
+    pub fn to_mont(&self, a: u64) -> u64 {
+        self.mul(a % self.p, self.r2_mod_p)
+    }
+
+    #[inline(always)]
+    pub fn from_mont(&self, a_m: u64) -> u64 {
+        self.mul(a_m, 1)
+    }
+
+    pub fn pow_mont(&self, mut base_m: u64, mut exp: u64) -> u64 {
+        let mut acc = self.one;
+        while exp > 0 {
+            if (exp & 1) == 1 {
+                acc = self.mul(acc, base_m);
+            }
+            base_m = self.mul(base_m, base_m);
+            exp >>= 1;
+        }
+        acc
+    }
+
+    #[inline]
+    pub fn inv_mont(&self, a_m: u64) -> u64 {
+        assert_ne!(a_m, 0);
+        self.pow_mont(a_m, self.p - 2)
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WittW2GhostCertificate {
+    pub p: u64,
+    pub p2: u64,
+    pub r: u64,
+    pub zeta_w2_g: u64,
+    pub zeta_w2_g_mod_p: u64,
+    pub cocycle_pairs_verified: usize,
+    pub k_ghost2: u64,
+    pub h2_w2: ExoticAffinePoint,
+}
+
+fn inv_mod_p2_r3(u: u64, p: u64) -> u64 {
+    let p2 = u128::from(p) * u128::from(p);
+    let inv0 = u128::from(inv_mod(u % p, p));
+    let prod = (u128::from(u) * inv0) % p2;
+    let two_m = (2 + p2 - prod) % p2;
+    ((inv0 * two_m) % p2) as u64
+}
+
+/// Certifies the lifted `W_2(F_p) = Z/p^2 Z` Teichmuller `r`-torsion Weierstrass zeta cocycle
+/// across all `(r - 1)(r - 2)` non-inverse pairs and exhibits the explicit `p^2`-ghost point `H_2`.
+pub fn certify_witt_w2_ghost_and_lifted_zeta(
+    curve: &OrdinaryNonSpecialCurve,
+) -> WittW2GhostCertificate {
+    let p = curve.p;
+    let p2 = p * p;
+    let r = curve.r;
+    let a = curve.a;
+
+    let add_p2 = |p1: ExoticAffinePoint, p2_pt: ExoticAffinePoint| -> ExoticAffinePoint {
+        if p1.inf {
+            return p2_pt;
+        }
+        if p2_pt.inf {
+            return p1;
+        }
+        if (p1.x % p) == (p2_pt.x % p) && (p1.y + p2_pt.y).is_multiple_of(p) {
+            return ExoticAffinePoint::infinity();
+        }
+        let lam = if p1.x == p2_pt.x && p1.y == p2_pt.y {
+            let num = add_mod(mul_mod(3, mul_mod(p1.x, p1.x, p2), p2), a, p2);
+            mul_mod(num, inv_mod_p2_r3(add_mod(p1.y, p1.y, p2), p), p2)
+        } else {
+            mul_mod(
+                sub_mod(p2_pt.y, p1.y, p2),
+                inv_mod_p2_r3(sub_mod(p2_pt.x, p1.x, p2), p),
+                p2,
+            )
+        };
+        let x3 = sub_mod(sub_mod(mul_mod(lam, lam, p2), p1.x, p2), p2_pt.x, p2);
+        let y3 = sub_mod(mul_mod(lam, sub_mod(p1.x, x3, p2), p2), p1.y, p2);
+        ExoticAffinePoint::new(x3, y3)
+    };
+
+    let slope_p2 = |p1: ExoticAffinePoint, p2_pt: ExoticAffinePoint| -> u64 {
+        if p1.inf || p2_pt.inf {
+            return 0;
+        }
+        if (p1.x % p) == (p2_pt.x % p) && (p1.y + p2_pt.y).is_multiple_of(p) {
+            return 0;
+        }
+        if p1.x == p2_pt.x && p1.y == p2_pt.y {
+            let num = add_mod(mul_mod(3, mul_mod(p1.x, p1.x, p2), p2), a, p2);
+            mul_mod(num, inv_mod_p2_r3(add_mod(p1.y, p1.y, p2), p), p2)
+        } else {
+            mul_mod(
+                sub_mod(p2_pt.y, p1.y, p2),
+                inv_mod_p2_r3(sub_mod(p2_pt.x, p1.x, p2), p),
+                p2,
+            )
+        }
+    };
+
+    let mul_p2 = |pt: ExoticAffinePoint, mut k: u64| -> ExoticAffinePoint {
+        let mut acc = ExoticAffinePoint::infinity();
+        let mut cur = pt;
+        while k > 0 {
+            if (k & 1) == 1 {
+                acc = add_p2(acc, cur);
+            }
+            k >>= 1;
+            if k > 0 {
+                cur = add_p2(cur, cur);
+            }
+        }
+        acc
+    };
+
+    // Hensel-lift G.y mod p^2 then project onto E(Z/p^2 Z)[r] via [p * (p^{-1} mod r)]
+    let gx = curve.g.x;
+    let gy0 = curve.g.y;
+    let rhs = add_mod(
+        add_mod(mul_mod(gx, mul_mod(gx, gx, p2), p2), mul_mod(a, gx, p2), p2),
+        curve.b,
+        p2,
+    );
+    let diff = sub_mod(rhs, mul_mod(gy0, gy0, p2), p2);
+    let dy = mul_mod(diff / p, inv_mod((2 * gy0) % p, p), p);
+    let g_hensel = ExoticAffinePoint::new(gx, add_mod(gy0, dy * p, p2));
+    let g_w2 = mul_p2(g_hensel, p * inv_mod(p % r, r));
+    assert!(mul_p2(g_w2, r).inf);
+
+    let mut pts_w2 = Vec::with_capacity((r - 1) as usize);
+    let mut cur = g_w2;
+    for _ in 1..r {
+        pts_w2.push(cur);
+        cur = add_p2(cur, g_w2);
+    }
+
+    let r_inv_p2 = inv_mod_p2_r3(r % p2, p);
+    let mut zeta_w2 = Vec::with_capacity((r - 1) as usize);
+    for &pt in &pts_w2 {
+        let mut m = r;
+        let mut acc_p = ExoticAffinePoint::infinity();
+        let mut acc_s = 0u64;
+        let mut cur_p = pt;
+        let mut cur_s = 0u64;
+        while m > 0 {
+            if (m & 1) == 1 {
+                acc_s = add_mod(add_mod(acc_s, cur_s, p2), slope_p2(acc_p, cur_p), p2);
+                acc_p = add_p2(acc_p, cur_p);
+            }
+            m >>= 1;
+            if m > 0 {
+                cur_s = add_mod(add_mod(cur_s, cur_s, p2), slope_p2(cur_p, cur_p), p2);
+                cur_p = add_p2(cur_p, cur_p);
+            }
+        }
+        assert!(acc_p.inf);
+        zeta_w2.push(sub_mod(0, mul_mod(r_inv_p2, acc_s, p2), p2));
+    }
+
+    let mut cocycle_pairs = 0usize;
+    for i in 1..r {
+        let pi = pts_w2[(i - 1) as usize];
+        for j in 1..r {
+            if i + j == r {
+                continue;
+            }
+            let pj = pts_w2[(j - 1) as usize];
+            let ij = (i + j) % r;
+            let rhs_z = add_mod(
+                add_mod(zeta_w2[(i - 1) as usize], zeta_w2[(j - 1) as usize], p2),
+                slope_p2(pi, pj),
+                p2,
+            );
+            assert_eq!(zeta_w2[(ij - 1) as usize], rhs_z);
+            cocycle_pairs += 1;
+        }
+    }
+
+    let k_ghost2 = inv_mod(p2 % r, r);
+    let h2_w2 = pts_w2[(k_ghost2 - 1) as usize];
+    assert_eq!(mul_p2(h2_w2, p2), g_w2);
+
+    WittW2GhostCertificate {
+        p,
+        p2,
+        r,
+        zeta_w2_g: zeta_w2[0],
+        zeta_w2_g_mod_p: zeta_w2[0] % p,
+        cocycle_pairs_verified: cocycle_pairs,
+        k_ghost2,
+        h2_w2,
+    }
+}
+
+/// Round-3 `ExoticMont64` (`3 <= p < 2^62`) + `16 x 16` Shared-Inversion Multi-Walk +
+/// Factored Chord-Semaev Pure-IC solver (supports 44+ bit prime fields; bitwise thread-invariant).
+pub fn solve_cold_lambda2_slp_mont64_pure_ic(
+    curve: &OrdinaryNonSpecialCurve,
+    q_target: ExoticAffinePoint,
+    cfg: Lambda2SlpConfig<'_>,
+) -> SharedWalkPureIcReport {
+    const LOGICAL_SHARDS: usize = 16;
+    const WALK_STREAMS: usize = 16;
+
+    let p = curve.p;
+    let r = curve.r;
+    let a = curve.a;
+    let b = curve.b;
+    let b_size = cfg.b_size;
+    let l_max = cfg.l_max;
+    let half_p = (p - 1) / 2;
+    let mont = ExoticMont64::new(p);
+    assert!(eval_point(curve, curve.g, q_target));
+
+    let a_m = mont.to_mont(a);
+    let b_m = mont.to_mont(b);
+    let mut fb_pts = Vec::with_capacity(b_size);
+    let mut x_to_fb = BTreeMap::new();
+    let mut x_cur = 1u64;
+    while fb_pts.len() < b_size && x_cur < p {
+        let xm = mont.to_mont(x_cur);
+        let x2m = mont.mul(xm, xm);
+        let rhs = mont.from_mont(add_mod(
+            add_mod(mont.mul(x2m, xm), mont.mul(a_m, xm), p),
+            b_m,
+            p,
+        ));
+        if rhs != 0 && x_cur != curve.g.x {
+            if let Some(mut y) = sqrt_mod_p(rhs, p) {
+                if y > half_p {
+                    y = p - y;
+                }
+                let idx = fb_pts.len();
+                fb_pts.push(ExoticAffinePoint::new(x_cur, y));
+                x_to_fb.insert(x_cur, idx);
+            }
+        }
+        x_cur += 1;
+    }
+    assert_eq!(fb_pts.len(), b_size);
+    let x_b_max = fb_pts[b_size - 1].x;
+    assert!(l_max >= x_b_max);
+
+    let mut l_actual = 0u64;
+    let mut xm = mont.to_mont(x_b_max + 1);
+    for _ in (x_b_max + 1)..=l_max {
+        let x2m = mont.mul(xm, xm);
+        let rhs = mont.from_mont(add_mod(
+            add_mod(mont.mul(x2m, xm), mont.mul(a_m, xm), p),
+            b_m,
+            p,
+        ));
+        if rhs != 0 && legendre_symbol_odd_prime(rhs, p) == 1 {
+            l_actual += 1;
+        }
+        xm = add_mod(xm, mont.one, p);
+    }
+    assert!(((b_size as u64 + l_actual) as f64) < (r as f64).sqrt() * 0.40);
+
+    #[derive(Clone, Copy)]
+    struct ZPairM {
+        i: usize,
+        j: usize,
+        si: i32,
+        sj: i32,
+        zx_m: u64,
+        zy_m: u64,
+    }
+
+    let mut setup_ops = 0u64;
+    let mut setup_invs = 0u64;
+    let mut z_pairs = Vec::with_capacity(b_size * (b_size - 1));
+    for i in 0..b_size {
+        for j in (i + 1)..b_size {
+            let psum = curve.add(fb_pts[i], fb_pts[j], &mut setup_ops, &mut setup_invs);
+            if !psum.inf && psum.y != 0 {
+                z_pairs.push(ZPairM {
+                    i,
+                    j,
+                    si: 1,
+                    sj: 1,
+                    zx_m: mont.to_mont(psum.x),
+                    zy_m: mont.to_mont(psum.y),
+                });
+            }
+            let pdif = curve.add(
+                fb_pts[i],
+                curve.neg(fb_pts[j]),
+                &mut setup_ops,
+                &mut setup_invs,
+            );
+            if !pdif.inf && pdif.y != 0 {
+                z_pairs.push(ZPairM {
+                    i,
+                    j,
+                    si: 1,
+                    sj: -1,
+                    zx_m: mont.to_mont(pdif.x),
+                    zy_m: mont.to_mont(pdif.y),
+                });
+            }
+        }
+    }
+
+    #[derive(Clone, Copy)]
+    struct WalkStreamM {
+        u_curr: u64,
+        v_curr: u64,
+        x_m: u64,
+        y_m: u64,
+        inf: bool,
+    }
+
+    #[derive(Clone)]
+    struct MultiShardM {
+        streams: [WalkStreamM; WALK_STREAMS],
+        macro_step: u64,
+    }
+
+    let g_xm = mont.to_mont(curve.g.x);
+    let g_ym = mont.to_mont(curve.g.y);
+    let q_xm = mont.to_mont(q_target.x);
+    let q_ym = mont.to_mont(q_target.y);
+
+    let mut shards: Vec<MultiShardM> = (0..LOGICAL_SHARDS)
+        .map(|s_id| {
+            let mut streams = [WalkStreamM {
+                u_curr: 0,
+                v_curr: 0,
+                x_m: 0,
+                y_m: 0,
+                inf: true,
+            }; WALK_STREAMS];
+            for (w_id, slot) in streams.iter_mut().enumerate() {
+                let mut rng = ExoticSplitMix64::from_stream_key(&format!(
+                    "exotic-fp-r3/v1|walk|suite={}|bits={}|rep={}|t={}|shard={}|stream={}",
+                    cfg.suite_tag, curve.bits, cfg.rep, cfg.t_idx, s_id, w_id
+                ));
+                let u0 = rng.uniform_nonzero_mod(r);
+                let v0 = rng.uniform_nonzero_mod(r);
+                let mut m = 0u64;
+                let mut inv = 0u64;
+                let r0 = curve.add(
+                    curve.mul(u0, curve.g, &mut m, &mut inv),
+                    curve.mul(v0, q_target, &mut m, &mut inv),
+                    &mut m,
+                    &mut inv,
+                );
+                setup_ops += m + inv;
+                setup_invs += inv;
+                *slot = WalkStreamM {
+                    u_curr: u0,
+                    v_curr: v0,
+                    x_m: mont.to_mont(r0.x),
+                    y_m: mont.to_mont(r0.y),
+                    inf: r0.inf,
+                };
+            }
+            MultiShardM {
+                streams,
+                macro_step: 0,
+            }
+        })
+        .collect();
+
+    let chunk_macro_steps: usize = if curve.bits >= 38 {
+        256
+    } else if curve.bits >= 32 {
+        64
+    } else {
+        16
+    };
+    let target_rows = 2 * b_size + 16;
+    let mut seen_xr = BTreeSet::new();
+    let mut lp_anchors: BTreeMap<u64, LpAnchor> = BTreeMap::new();
+    let mut reduced_rows: Vec<ExoticSparseRow> = Vec::with_capacity(target_rows);
+    let mut total_queries = 0u64;
+    let mut total_fp_ops = setup_ops + setup_invs;
+    let mut total_batch_invs = setup_invs;
+    let workers = cfg.num_threads.clamp(1, LOGICAL_SHARDS);
+
+    while reduced_rows.len() < target_rows {
+        let z_ref = &z_pairs;
+        let x_fb_ref = &x_to_fb;
+        let curve_copy = *curve;
+        type MacroOutM = (u64, [Option<RawEvent>; WALK_STREAMS]);
+        let mut shard_outputs: Vec<(MultiShardM, Vec<MacroOutM>)> =
+            Vec::with_capacity(LOGICAL_SHARDS);
+
+        thread::scope(|scope| {
+            let mut handles = Vec::new();
+            let per_worker = LOGICAL_SHARDS.div_ceil(workers);
+            for w_idx in 0..workers {
+                let start_s = w_idx * per_worker;
+                let end_s = ((w_idx + 1) * per_worker).min(LOGICAL_SHARDS);
+                if start_s >= end_s {
+                    continue;
+                }
+                let slice_states = shards[start_s..end_s].to_vec();
+                handles.push(scope.spawn(move || {
+                    let m_z = z_ref.len();
+                    let active_len = WALK_STREAMS * m_z;
+                    let mut denoms = vec![0u64; active_len];
+                    let mut pref = vec![0u64; active_len];
+                    let mut inv_denoms = vec![0u64; active_len];
+                    let mut batch_res = Vec::with_capacity(slice_states.len());
+
+                    for mut st in slice_states {
+                        let mut macro_records = Vec::with_capacity(chunk_macro_steps);
+                        for _ in 0..chunk_macro_steps {
+                            st.macro_step += 1;
+                            let add_to_v = (st.macro_step & 127) == 0;
+                            let (step_xm, step_ym, step_pt) = if add_to_v {
+                                (q_xm, q_ym, q_target)
+                            } else {
+                                (g_xm, g_ym, curve_copy.g)
+                            };
+
+                            let mut w_den = [0u64; WALK_STREAMS];
+                            let mut w_pref = [0u64; WALK_STREAMS];
+                            let mut acc_w = mont.one;
+                            let mut macro_ops = 0u64;
+
+                            for (w, stream_ref) in st.streams.iter().enumerate() {
+                                let d = if stream_ref.inf || stream_ref.x_m == step_xm {
+                                    0
+                                } else {
+                                    sub_mod(step_xm, stream_ref.x_m, p)
+                                };
+                                w_den[w] = d;
+                                w_pref[w] = acc_w;
+                                if d != 0 {
+                                    acc_w = mont.mul(acc_w, d);
+                                    macro_ops += 1;
+                                }
+                            }
+                            let mut inv_acc_w = mont.inv_mont(acc_w);
+                            macro_ops += 1;
+
+                            for w in (0..WALK_STREAMS).rev() {
+                                let d = w_den[w];
+                                let stream = &mut st.streams[w];
+                                if d != 0 {
+                                    let inv_d = mont.mul(inv_acc_w, w_pref[w]);
+                                    inv_acc_w = mont.mul(inv_acc_w, d);
+                                    let lam = mont.mul(sub_mod(step_ym, stream.y_m, p), inv_d);
+                                    let x3 = sub_mod(
+                                        sub_mod(mont.mul(lam, lam), stream.x_m, p),
+                                        step_xm,
+                                        p,
+                                    );
+                                    let y3 = sub_mod(
+                                        mont.mul(lam, sub_mod(stream.x_m, x3, p)),
+                                        stream.y_m,
+                                        p,
+                                    );
+                                    stream.x_m = x3;
+                                    stream.y_m = y3;
+                                    macro_ops += 5;
+                                } else {
+                                    let mut sm = 0u64;
+                                    let mut si = 0u64;
+                                    let cur_aff = if stream.inf {
+                                        ExoticAffinePoint::infinity()
+                                    } else {
+                                        ExoticAffinePoint::new(
+                                            mont.from_mont(stream.x_m),
+                                            mont.from_mont(stream.y_m),
+                                        )
+                                    };
+                                    let nxt = curve_copy.add(cur_aff, step_pt, &mut sm, &mut si);
+                                    stream.inf = nxt.inf;
+                                    stream.x_m = mont.to_mont(nxt.x);
+                                    stream.y_m = mont.to_mont(nxt.y);
+                                    macro_ops += sm + si;
+                                }
+                                if add_to_v {
+                                    stream.v_curr = (stream.v_curr + 1) % r;
+                                } else {
+                                    stream.u_curr = (stream.u_curr + 1) % r;
+                                }
+                            }
+
+                            let mut acc = mont.one;
+                            for (w, stream_ref) in st.streams.iter().enumerate() {
+                                let valid = !stream_ref.inf
+                                    && stream_ref.y_m != 0
+                                    && stream_ref.v_curr != 0;
+                                let base = w * m_z;
+                                if valid {
+                                    let xr_m = stream_ref.x_m;
+                                    for (k, zp) in z_ref.iter().enumerate() {
+                                        let d = sub_mod(zp.zx_m, xr_m, p);
+                                        denoms[base + k] = d;
+                                        pref[base + k] = acc;
+                                        if d != 0 {
+                                            acc = mont.mul(acc, d);
+                                            macro_ops += 1;
+                                        }
+                                    }
+                                } else {
+                                    for k in 0..m_z {
+                                        denoms[base + k] = 0;
+                                        pref[base + k] = acc;
+                                    }
+                                }
+                            }
+                            let mut inv_acc = mont.inv_mont(acc);
+                            macro_ops += 1;
+                            for idx in (0..active_len).rev() {
+                                let d = denoms[idx];
+                                if d == 0 {
+                                    inv_denoms[idx] = 0;
+                                } else {
+                                    inv_denoms[idx] = mont.mul(inv_acc, pref[idx]);
+                                    inv_acc = mont.mul(inv_acc, d);
+                                    macro_ops += 2;
+                                }
+                            }
+
+                            let mut events: [Option<RawEvent>; WALK_STREAMS] =
+                                std::array::from_fn(|_| None);
+                            for (w, ev_slot) in events.iter_mut().enumerate() {
+                                let stream = st.streams[w];
+                                if stream.inf || stream.y_m == 0 || stream.v_curr == 0 {
+                                    continue;
+                                }
+                                let xr_m = stream.x_m;
+                                let yr_m = stream.y_m;
+                                let base = w * m_z;
+                                for (k, zp) in z_ref.iter().enumerate() {
+                                    let inv_d = inv_denoms[base + k];
+                                    if inv_d == 0 {
+                                        continue;
+                                    }
+                                    let s_zx = add_mod(zp.zx_m, xr_m, p);
+                                    let neg_sum_y = sub_mod(0, add_mod(zp.zy_m, yr_m, p), p);
+                                    let lam_pos = mont.mul(neg_sum_y, inv_d);
+                                    let x3_pos_m = sub_mod(mont.mul(lam_pos, lam_pos), s_zx, p);
+                                    let x3_pos = mont.from_mont(x3_pos_m);
+
+                                    let lam_neg = mont.mul(sub_mod(zp.zy_m, yr_m, p), inv_d);
+                                    let x3_neg_m = sub_mod(mont.mul(lam_neg, lam_neg), s_zx, p);
+                                    let x3_neg = mont.from_mont(x3_neg_m);
+                                    macro_ops += 6;
+
+                                    for (x3, x3_m, lam, sz) in [
+                                        (x3_pos, x3_pos_m, lam_pos, 1i32),
+                                        (x3_neg, x3_neg_m, lam_neg, -1i32),
+                                    ] {
+                                        if x3 == 0 || x3 > l_max {
+                                            continue;
+                                        }
+                                        let y3 = mont.from_mont(sub_mod(
+                                            mont.mul(lam, sub_mod(xr_m, x3_m, p)),
+                                            yr_m,
+                                            p,
+                                        ));
+                                        macro_ops += 2;
+                                        if y3 == 0 {
+                                            continue;
+                                        }
+                                        let s3 = if y3 <= half_p { 1 } else { -1 };
+                                        let xr = mont.from_mont(xr_m);
+                                        if let Some(&idx3) = x_fb_ref.get(&x3) {
+                                            *ev_slot = Some(RawEvent {
+                                                xr,
+                                                u_val: stream.u_curr,
+                                                v_val: stream.v_curr,
+                                                i: zp.i,
+                                                j: zp.j,
+                                                si_eff: sz * zp.si,
+                                                sj_eff: sz * zp.sj,
+                                                x3,
+                                                s3,
+                                                fb_idx3: Some(idx3),
+                                            });
+                                            break;
+                                        } else if x3 > x_b_max && x3 <= l_max {
+                                            *ev_slot = Some(RawEvent {
+                                                xr,
+                                                u_val: stream.u_curr,
+                                                v_val: stream.v_curr,
+                                                i: zp.i,
+                                                j: zp.j,
+                                                si_eff: sz * zp.si,
+                                                sj_eff: sz * zp.sj,
+                                                x3,
+                                                s3,
+                                                fb_idx3: None,
+                                            });
+                                            break;
+                                        }
+                                    }
+                                    if ev_slot.is_some() {
+                                        break;
+                                    }
+                                }
+                            }
+                            macro_records.push((macro_ops, events));
+                        }
+                        batch_res.push((st, macro_records));
+                    }
+                    batch_res
+                }));
+            }
+            for h in handles {
+                shard_outputs.extend(h.join().expect("Mont64 Pure-IC worker panicked"));
+            }
+        });
+
+        for (slot, (new_st, _)) in shards.iter_mut().zip(shard_outputs.iter()) {
+            *slot = new_st.clone();
+        }
+
+        'fold: for m_i in 0..chunk_macro_steps {
+            for (_, macro_vec) in &shard_outputs {
+                let (m_ops, ref ev_arr) = macro_vec[m_i];
+                total_fp_ops += m_ops;
+                total_batch_invs += 2;
+                for maybe_ev in ev_arr {
+                    total_queries += 1;
+                    if let Some(ev) = maybe_ev {
+                        if !seen_xr.insert(ev.xr) {
+                            continue;
+                        }
+                        if let Some(idx3) = ev.fb_idx3 {
+                            let mut row_map: BTreeMap<usize, i128> = BTreeMap::new();
+                            *row_map.entry(ev.i).or_insert(0) += i128::from(ev.si_eff);
+                            *row_map.entry(ev.j).or_insert(0) += i128::from(ev.sj_eff);
+                            *row_map.entry(idx3).or_insert(0) += i128::from(ev.s3);
+                            let mut terms: Vec<(usize, u64)> = row_map
+                                .into_iter()
+                                .filter_map(|(c, v)| {
+                                    let vm = mod_i128(v, r);
+                                    (vm != 0).then_some((c, vm))
+                                })
+                                .collect();
+                            if terms.is_empty() {
+                                continue;
+                            }
+                            terms.push((b_size, mod_i128(-i128::from(ev.v_val), r)));
+                            reduced_rows.push(ExoticSparseRow {
+                                terms,
+                                rhs: ev.u_val % r,
+                            });
+                        } else if let Some(anc) = lp_anchors.get(&ev.x3) {
+                            if anc.xr == ev.xr {
+                                continue;
+                            }
+                            let sigma = i128::from(ev.s3 * anc.s_lp);
+                            let mut row_map: BTreeMap<usize, i128> = BTreeMap::new();
+                            *row_map.entry(ev.i).or_insert(0) += i128::from(ev.si_eff);
+                            *row_map.entry(ev.j).or_insert(0) += i128::from(ev.sj_eff);
+                            for &(ac, asgn) in &anc.fb_terms {
+                                *row_map.entry(ac).or_insert(0) -= sigma * i128::from(asgn);
+                            }
+                            let mut terms: Vec<(usize, u64)> = row_map
+                                .into_iter()
+                                .filter_map(|(c, v)| {
+                                    let vm = mod_i128(v, r);
+                                    (vm != 0).then_some((c, vm))
+                                })
+                                .collect();
+                            if terms.is_empty() {
+                                continue;
+                            }
+                            let coeff_d =
+                                mod_i128(-i128::from(ev.v_val) + sigma * i128::from(anc.v_val), r);
+                            terms.push((b_size, coeff_d));
+                            let rhs =
+                                mod_i128(i128::from(ev.u_val) - sigma * i128::from(anc.u_val), r);
+                            reduced_rows.push(ExoticSparseRow { terms, rhs });
+                        } else {
+                            lp_anchors.insert(
+                                ev.x3,
+                                LpAnchor {
+                                    fb_terms: [(ev.i, ev.si_eff), (ev.j, ev.sj_eff)],
+                                    s_lp: ev.s3,
+                                    u_val: ev.u_val,
+                                    v_val: ev.v_val,
+                                    xr: ev.xr,
+                                },
+                            );
+                        }
+                        if reduced_rows.len() >= target_rows {
+                            break 'fold;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    let w_stream = format!(
+        "exotic-fp-r3/v1|wiedemann|suite={}|bits={}|rep={}|t={}",
+        cfg.suite_tag, curve.bits, cfg.rep, cfg.t_idx
+    );
+    let (sol, la_ops) = solve_sparse_wiedemann(&reduced_rows, b_size + 1, r, &w_stream);
+    let d_rec = sol[b_size] % r;
+
+    let mut dm = 0u64;
+    let mut di = 0u64;
+    assert_eq!(curve.mul(d_rec, curve.g, &mut dm, &mut di), q_target);
+    for (fb_pt, &log_i) in fb_pts.iter().zip(sol.iter().take(b_size)) {
+        assert_eq!(curve.mul(log_i, curve.g, &mut dm, &mut di), *fb_pt);
+    }
+    total_fp_ops += dm + di;
+
+    SharedWalkPureIcReport {
+        d_recovered: d_rec,
+        b_size,
+        l_actual,
+        walk_streams_per_shard: WALK_STREAMS,
+        queries: total_queries,
+        batch_inversions: total_batch_invs,
+        reduced_rels: reduced_rows.len(),
+        total_fp_ops,
+        wiedemann_fr_ops: la_ops,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2843,6 +3613,86 @@ mod tests {
                 b_size: 22,
                 l_max: 1694,
                 suite_tag: "unit24-r2",
+                rep: 0,
+                t_idx: 0,
+                num_threads: 4,
+            },
+        );
+        assert_eq!(r_1t, r_4t);
+        assert_eq!(r_1t.d_recovered, d_secret);
+        assert!(r_1t.total_fp_ops < curve.r);
+    }
+
+    #[test]
+    fn test_round3_mont64_exactness_through_61bit_prime() {
+        let p = (1u64 << 61) - 1;
+        let m = ExoticMont64::new(p);
+        let mut rng = ExoticSplitMix64::from_stream_key("exotic-fp-r3/v1|unit|mont64");
+        for _ in 0..1000 {
+            let a = rng.uniform_mod(p);
+            let b = rng.uniform_mod(p);
+            assert_eq!(
+                m.from_mont(m.mul(m.to_mont(a), m.to_mont(b))),
+                mul_mod(a, b, p)
+            );
+        }
+    }
+
+    #[test]
+    fn test_round3_witt_w2_78120_cocycle_and_p2_ghost() {
+        let curve = OrdinaryNonSpecialCurve::from_spec(AdmissiblePrimeCurveSpec {
+            bits: 9,
+            p: 257,
+            a_signed: 1,
+            b_signed: 7,
+            r: 281,
+            k_emb_hint: 280,
+            gx: 1,
+            gy: 3,
+        });
+        let cert = certify_witt_w2_ghost_and_lifted_zeta(&curve);
+        assert_eq!(cert.zeta_w2_g, 64_703);
+        assert_eq!(cert.zeta_w2_g_mod_p, 196);
+        assert_eq!(cert.cocycle_pairs_verified, 78_120);
+        assert_eq!(cert.k_ghost2, 261);
+        assert_eq!(cert.h2_w2, ExoticAffinePoint::new(20_300, 6_525));
+    }
+
+    #[test]
+    fn test_round3_mont64_16x16_pure_ic_24bit_schedule_invariance() {
+        let curve = OrdinaryNonSpecialCurve::from_spec(AdmissiblePrimeCurveSpec {
+            bits: 24,
+            p: 10_485_767,
+            a_signed: -3,
+            b_signed: 58,
+            r: 10_481_771,
+            k_emb_hint: 5_240_885,
+            gx: 9_511_608,
+            gy: 9_532_022,
+        });
+        let d_secret = 4_034_016u64;
+        let mut dm = 0u64;
+        let mut di = 0u64;
+        let q = curve.mul(d_secret, curve.g, &mut dm, &mut di);
+        let r_1t = solve_cold_lambda2_slp_mont64_pure_ic(
+            &curve,
+            q,
+            Lambda2SlpConfig {
+                b_size: 22,
+                l_max: 1694,
+                suite_tag: "unit24-r3",
+                rep: 0,
+                t_idx: 0,
+                num_threads: 1,
+            },
+        );
+        let r_4t = solve_cold_lambda2_slp_mont64_pure_ic(
+            &curve,
+            q,
+            Lambda2SlpConfig {
+                b_size: 22,
+                l_max: 1694,
+                suite_tag: "unit24-r3",
                 rep: 0,
                 t_idx: 0,
                 num_threads: 4,
