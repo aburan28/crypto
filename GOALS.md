@@ -41,3 +41,7 @@ For a research cycle, pursue at least two distinct mechanisms and one second-gen
 ## Cycle 2 · Compact affine verification
 
 The [second synthesis](cycle2/G12.md) includes the cost comparison, independent proof, limits and ranked successors. [G7](cycle2/G7.md) gives the two encodings and [G8](cycle2/G8.md) studies local recognizability. [G9](cycle2/G9.md) handles adaptive selection. [G10](cycle2/G10.md) and the [G11 recursion ledger](cycle2/G11.md) address implicit shifts, early stopping and multiple features. See the [test criteria](cycle2/TESTS.md) and [replay script](cycle2/replay.sh). These results concern the stated models. No general single-relation APS speedup was established.
+
+## Joint verifier follow-up
+
+[Construction and validation](joint/README.md) · [Degree price, regrouping and fingerprint bounds](joint/COST.md) · [Replay](joint/replay.sh). A two-party verifier removes all per-block point interfaces. Its raw wire count is linear and its maximum degree is also linear. The cited contraction bound still does not give a sub-square-root APS search.
