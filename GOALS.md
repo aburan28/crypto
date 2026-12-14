@@ -63,3 +63,9 @@ For the specified independent binary weights the exact reusable model requires E
 Parent [G13](g13/README.md) at b5b7c8f. [Hypothesis and falsifiers](g14/TESTS.md) · [cube argument](g14/CUBES.md) · [scope, wiring and costs](g14/TESTS-AND-COSTS.md) · [evidence and ranked handoff](g14/README.md) · [replay](g14/replay.sh).
 
 Quadratic summaries improve some small sign predictors. On the independent binary-block model, polynomially many terminal checks of sublinear width still accept almost every independent pair if they retain all true pairs in the specified mixed model. The unrestricted joint quadratic closure test is finite evidence only. G15 pivots to early usable dependencies among decompositions over coordinate-defined bases with unknown labels.
+
+## G15 · Early usable dependencies
+
+Parent [G14](g14/README.md) at ce753e4. [Hypothesis and falsifiers](g15/TESTS.md) · [projected rank and acquisition proof](g15/RANK.md) · [hash scope and few-label bound](g15/HASH.md) · [cold costs, evidence and handoff](g15/README.md) · [replay](g15/replay.sh).
+
+At bounded tuple density the number of independent targets needed for constant success is Ω(mn) for one row per draw with arbitrary preselected slots. The bound extends to all witnesses of a target when column points are independent uniforms. For actual pairwise affine hashes the repeated-witness argument covers short circuits and few active labels. G16 tests what happens at and beyond the first three-point membership obstruction.
