@@ -93,3 +93,9 @@ For three independent full-domain affine slots at t=O(r^(1/3)), the probability 
 Parent [G18](g18/README.md) at 3318d5c. [Hypothesis and falsifiers](g19/TESTS.md) · [Coverage proof](g19/COVERAGE.md) · [Merged rank and lower bound](g19/ACQUISITION.md) · [Predicate and costs](g19/COSTS.md) · [Evidence and handoff](g19/README.md) · [Replay](g19/replay.sh).
 
 Let R=r^(1/m) and J be the product of factorials of the multiplicities of fixed nonzero weights. One shared bucketed list of expected size near R admits order RJ independent draws, matching the one-witness lower bound in the stated regime. Distinct weights give order R draws with O(mb) predicate edges. The contractor's constants and overall time remain unresolved. G20 will test weight families selected by the witness, including the cost to route positions and return the weight information.
+
+## G20 · Coefficient families chosen by a witness
+
+Parent [G19](g19/README.md) at 5ccfa52. [Hypothesis and falsifiers](g20/TESTS.md) · [Coefficient theorem](g20/FAMILY.md) · [Coverage](g20/COVERAGE.md) · [Acquisition bounds](g20/ACQUISITION.md) · [Costs](g20/COSTS.md) · [Audit, evidence and handoff](g20/README.md) · [Replay](g20/replay.sh).
+
+At m inputs and m−1+t signed additions with t=O(m) and 2^t<r, the maximum effective coefficient factor to the power 1/m is Θ((t+1)^(1+t/m)/m). A witness-selected family with t=d(m−1) gives Θ_d(R/m^d) draws under the one-witness density and list conditions, including O_d(mb) predicate edges. This leaves the leading bit-time upper order unchanged. G21 will challenge the one-witness restriction on the actual succinct shared list.
