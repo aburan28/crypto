@@ -116,7 +116,9 @@ jobs:
           done
       - name: Record exact GitHub OIDC subject
         env:
-          EXPECTED_OIDC_SUB: repo:isogeny-labs@347052081/crypto@1221029056:ref:refs/heads/main
+          EXPECTED_OIDC_SUB: repo:isogeny-labs/crypto:ref:refs/heads/main
+          EXPECTED_REPOSITORY_ID: '1221029056'
+          EXPECTED_OWNER_ID: '347052081'
         run: |
           set -euo pipefail
           receipts="$RUNNER_TEMP/h126-phase-receipts"
@@ -126,7 +128,9 @@ jobs:
           payload=${token#*.}; payload=${payload%%.*}; payload=${payload//-/+}; payload=${payload//_/\/}
           case $((${#payload} % 4)) in 0) ;; 2) payload="${payload}==" ;; 3) payload="${payload}=" ;; *) exit 1 ;; esac
           printf '%s' "$payload" | base64 --decode | jq -e '{iss,aud,sub,repository,repository_id,repository_owner,repository_owner_id,ref,sha,event_name,workflow_ref,job_workflow_ref,runner_environment}' > "$receipts/oidc-claims.json"
-          jq -e --arg subject "$EXPECTED_OIDC_SUB" '.iss=="https://token.actions.githubusercontent.com" and .aud=="sts.amazonaws.com" and .sub==$subject and .repository=="isogeny-labs/crypto" and .ref=="refs/heads/main"' "$receipts/oidc-claims.json" >/dev/null
+          jq -e --arg subject "$EXPECTED_OIDC_SUB" --arg repository_id "$EXPECTED_REPOSITORY_ID" --arg owner_id "$EXPECTED_OWNER_ID" \
+            '.iss=="https://token.actions.githubusercontent.com" and .aud=="sts.amazonaws.com" and .sub==$subject and .repository=="isogeny-labs/crypto" and .repository_id==$repository_id and .repository_owner_id==$owner_id and .ref=="refs/heads/main"' \
+            "$receipts/oidc-claims.json" >/dev/null
       - name: Obtain temporary AWS credentials
         uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5
         with:
