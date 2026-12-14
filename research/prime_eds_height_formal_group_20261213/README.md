@@ -1,6 +1,6 @@
 # exact mod-p^7 check of Ward's EDS quasi-quadratic height (closes IDEA-20261109-65e19e) and of the formal-group interval lead L6
 
-Status: in progress. The draft PR was opened as the task's first step (owner rule, 2026-11-16).
+Status: finished and checked (decision: closure, negative for the attack, positive as exact mathematics). See `REPORT.md`; frozen `PROTOCOL.md` and `SEEDS.json`; crate `native/eds-height`; Lean `lean/EdsHeight.lean`; raw receipts `results-summary*.json*`. All numbers `[pcc:unverified]`.
 
 ## Question
 Do Ward's elliptic-divisibility-sequence periodicity height and the prime-to-p formal-group lift discrepancy, computed exactly in Z/p^7Z on prime-order curves, satisfy the quasi-quadratic laws, and does either carry any dependence on the discrete log or on three-term smoothness?

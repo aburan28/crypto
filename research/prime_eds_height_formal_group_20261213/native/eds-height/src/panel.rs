@@ -378,3 +378,54 @@ pub fn part_b_cell(p: u64, lift: u64, st: &Streams) -> (String, bool) {
     .unwrap();
     (o, ok)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Planted controls: the KS and MI checks must be able to FAIL.
+    #[test]
+    fn ks_rejects_planted_nonuniform_and_accepts_uniform() {
+        let p = 1009u64;
+        let biased: Vec<u64> = (0..300).map(|i| (i * 7) % (p / 4)).collect();
+        assert!(!ks_uniform(&biased, p).1, "biased sample must fail KS");
+        let uniform: Vec<u64> = (0..300).map(|i| (i * 3 + 1) * p / 900 % p).collect();
+        assert!(ks_uniform(&uniform, p).1, "evenly spread sample must pass KS");
+    }
+
+    #[test]
+    fn mi_detects_planted_dependence_above_permutation_null() {
+        let p = 1009u64;
+        let n = 1000usize;
+        let xb: Vec<usize> = (0..n).map(|i| (i * 16) / n).collect();
+        // Indicator fully determined by the bin: MI should far exceed the permutation p99.
+        let y: Vec<u8> = xb.iter().map(|&b| u8::from(b < 8)).collect();
+        let obs = mutual_info_bits(&y, &xb, 16);
+        let mut r = SplitMix64(p);
+        let mut yp = y.clone();
+        let mut nulls: Vec<f64> = (0..200)
+            .map(|_| {
+                shuffle(&mut yp, &mut r);
+                mutual_info_bits(&yp, &xb, 16)
+            })
+            .collect();
+        nulls.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        assert!(obs > 10.0 * nulls[197], "planted MI {obs} vs null p99 {}", nulls[197]);
+    }
+
+    #[test]
+    fn part_a_small_cell_is_deterministic_and_exact() {
+        let root = "e2468e52c2e061c99290769db7627af46c5f4c2dd7a3c3f7cead94525fe031c0";
+        let st = Streams {
+            root: root.into(),
+            pairs_random: crate::rng::stream_key_hex("pairs_random", root),
+            p2_points: crate::rng::stream_key_hex("p2_points", root),
+            check_points: crate::rng::stream_key_hex("check_points", root),
+            s3_null: crate::rng::stream_key_hex("s3_null_permutations", root),
+        };
+        let (a, ok_a) = part_a_cell(101, 0, &st);
+        let (b, ok_b) = part_a_cell(101, 0, &st);
+        assert!(ok_a && ok_b);
+        assert_eq!(a, b);
+    }
+}
