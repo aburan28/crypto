@@ -45,3 +45,9 @@ The [second synthesis](cycle2/G12.md) includes the cost comparison, independent 
 ## Joint verifier follow-up
 
 [Construction and validation](joint/README.md) · [Degree price, regrouping and fingerprint bounds](joint/COST.md) · [Replay](joint/replay.sh). A two-party verifier removes all per-block point interfaces. Its raw wire count is linear and its maximum degree is also linear. The cited contraction bound still does not give a sub-square-root APS search.
+
+## Connected-state follow-up
+
+[Rolling compiler and costs](connected/README.md) · [All-order count](connected/FRONTIERS.md) · [Reusable cut and planar bounds](connected/SEPARATORS.md) · [Replay](connected/replay.sh). Fixed-target compilation gives small states after a square-root-scale search. The reusable bound permits split input ports and arbitrary auxiliary states in the stated independent-weight model.
+
+A [partial recompilation bound](connected/UPDATES.md) also covers adaptive choices of replacement predicates on a fixed template. This limits the amount of target information conveyed by a small edit set, without proving a runtime lower bound.
