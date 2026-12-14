@@ -57,3 +57,9 @@ A [partial recompilation bound](connected/UPDATES.md) also covers adaptive choic
 Parent [connected-state follow-up](connected/UPDATES.md) at 2085565. The [hypothesis and falsifiers](g13/TESTS.md) test whether overlapping parity summaries and distributed target predicates permit simultaneous small degree and size. [Graph, costs and ranked handoff](g13/README.md) · [Walsh proof](g13/PARITIES.md) · [hidden witnesses](g13/WITNESSES.md) · [independent checks](g13/audit.txt) · [replay](g13/replay.sh).
 
 For the specified independent binary weights the exact reusable model requires E Δ (h+1)=Ω(B²) with high probability. Here h counts free hidden bits at the remaining predicates after affine elimination. The sparse five-bit version failed on held-out cases, and the full-width exact control paid linear degree. This is a representation result. The first successor, G14, removes the low-freedom premise through interacting quadratic summaries. A second route studies the rank cost of allowing unknown labels in a coordinate-defined base.
+
+## G14 · Quadratic summaries and joint tests
+
+Parent [G13](g13/README.md) at b5b7c8f. [Hypothesis and falsifiers](g14/TESTS.md) · [cube argument](g14/CUBES.md) · [scope, wiring and costs](g14/TESTS-AND-COSTS.md) · [evidence and ranked handoff](g14/README.md) · [replay](g14/replay.sh).
+
+Quadratic summaries improve some small sign predictors. On the independent binary-block model, polynomially many terminal checks of sublinear width still accept almost every independent pair if they retain all true pairs in the specified mixed model. The unrestricted joint quadratic closure test is finite evidence only. G15 pivots to early usable dependencies among decompositions over coordinate-defined bases with unknown labels.
