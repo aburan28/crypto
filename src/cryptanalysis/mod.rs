@@ -366,6 +366,7 @@ pub mod native_signed_mitm;
 pub mod nist_cover_quartic;
 pub mod nist_seed_provenance;
 pub mod nonanom_formal_log;
+pub mod ntt_multiradix_resultant_weighted_cone_ic;
 pub mod orbit_homology;
 pub mod orbit_pair_table;
 pub mod order_free_hyperelliptic_ic;
