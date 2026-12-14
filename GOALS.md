@@ -153,3 +153,9 @@ Bounded-reach binary hierarchies with at most ceil(√b) visible bits per leaf r
 Parent [G28](g28/README.md) at 98859a6. [Hypothesis and falsifiers](g29/TESTS.md) · [Prefix sampler](g29/PREFIX.md) · [Scalar rank](g29/SCALAR.md) · [Batch queries](g29/BATCH.md) · [Linear measurements](g29/FORMS.md) · [Cold costs](g29/COSTS.md) · [Evidence, audit and handoff](g29/README.md) · [Replay](g29/replay.sh).
 
 A fixed partition leaves half the point slots unknown and b+o(b) free bits, sharp to leading order for the stated spread of prefix proposals. Shared feature dimensions for sound answers to independent fresh pairs have exponential lower bounds in two models. A short slope library escapes the fresh-pair premise. Neither construction improves the conditional time exponent. Of 22 missed public toy panels, 21 still had zero projection on all separated rows. G30 will test lower-density projection by measuring and bounding conditional rank growth across independent validation pools.
+
+## G30 · Projection with sparse shared pools and independent validation
+
+Parent [G29](g29/README.md) at e060ec0. [Hypothesis and falsifiers](g30/TESTS.md) · [Theorem](g30/THEOREM.md) · [Endpoint identities](g30/IDENTITY.md) · [Sampling](g30/SAMPLE.md) · [Rank and deletion](g30/RANK.md) · [Lower scale](g30/LOWER.md) · [Costs](g30/COSTS.md) · [Checks](g30/CHECKS.md) · [Audit and handoff](g30/README.md) · [Replay](g30/replay.sh).
+
+With k shared positions and separately paid width-one endpoints, the sufficient list exponent is 1/k for k=m−2 with unit rows or k=m−1 with two equal-total positive weight patterns. The private-address design has a necessary scale of 2/(2k+1) for uniform targets. The conditional time exponent remains unchanged. G31 will challenge the private-address condition by reusing endpoints in a sparse graph of unit-coefficient tests.
