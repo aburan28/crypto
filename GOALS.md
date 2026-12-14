@@ -165,3 +165,9 @@ With k shared positions and separately paid width-one endpoints, the sufficient 
 Parent [G30](g30/README.md) at b16f5d7. [Hypothesis and falsifiers](g31/TESTS.md) · [Design](g31/DESIGN.md) · [Spread](g31/SPREAD.md) · [Rigidity](g31/RIGIDITY.md) · [Pairs](g31/PAIRS.md) · [Postselection](g31/RANK.md) · [Converse](g31/CYCLES.md) · [Cold cost](g31/COSTS.md) · [Evidence](g31/CHECKS.md) · [Audit and handoff](g31/README.md) · [Replay](g31/replay.sh).
 
 Reusing endpoint columns permits m distinct unit-coefficient points and list size O(m A) for A=r^(1/(m−1)), with a constant deletion margin. For fixed m the order A² pair schedule is tight in the stated independent endpoint and random-target model. The conditional time order remains unchanged. G32 will try to replace the quadratic number of cold searches with joint tests of potential partners.
+
+## G32 · Correlated validation and joint partner searches
+
+Parent [G31](g31/README.md) at c5956b9. [Hypothesis and falsifiers](g32/TESTS.md) · [Design](g32/DESIGN.md) · [Proof](g32/PROOF.md) · [Lift](g32/LIFT.md) · [Sparse solver](g32/SOLVE.md) · [Hidden groups](g32/ARRAYS.md) · [Cold cost](g32/COSTS.md) · [Checks](g32/CHECKS.md) · [Audit and handoff](g32/README.md) · [Replay](g32/replay.sh).
+
+Generating validation points on a prescribed sum slice permits a joint partner search with m−1 or 2(m−1) live shared positions. The wider version uses √A poly(b) decisions and A poly(b) work outside them for A=r^(1/(m−1)). It preserves unit rows after expanding private joins. This improves the fixed-arity conditional bound over G31's pair schedule. The optimized time order stays unchanged. G33 will test whether cooperating searches can reduce simultaneous verifier width while retaining the smaller list scale.
