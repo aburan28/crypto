@@ -59,6 +59,24 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [x] Investigate genus-7 point-splitting and hyperelliptic curve index calculus leads in native Rust (Antigravity, completed 2026-12-05, branch codex/hecdlp-point-splitting-g7-20261204, PR #6929): standalone pure-Rust crate `research/hecdlp_point_splitting_g7_20261204/` (`14/14` tests, `0` clippy warnings, `295/295` coordinate-only `[d_hat]D_1==D_2` recoveries across `p in {31, 61, 151, 181, 211}` + general dense shifted curves; `G7-L2-PencilSieve` reaches `42,164,263 FPM` at `p=181` [`40.58x` below `Baseline-IC-Deg1`] and `20,847,114 FPM` at `p=211` [`25.46x` below `Baseline-IC-Deg1`, `8,106.2x` below full-`#J` `O(p^{3.5})` Rho]; `G7-L3-Tuple8-Zeta15` folds `FB_1` `15x` to `2..8` cols reaching `27,107,099 FPM` at `p=151` [`22.07x` below `Deg1`, `1.61x` below live `Rho-Neg`]; `G7-L1-Quad2LP` cuts `Deg1` `2.00x..4.27x` while avoiding `Dense-B2`'s `945..11,197`-col explosion; `G7-L4` slope-collision degree-drop cuts descent `14.76x..23.85x` with zero-fill Implicit 2-Core; A/A `0.9647`, `12/12` negatives rejected, `10/10` bitwise replays) [pcc:unverified].
 
 ## Active items
+- [ ] Refresh the current odd-transfer corpus and exact Git-tree receipts after
+  `src/cryptanalysis/mod.rs` source-custody drift, add the restored S56 map and
+  supported named binding while preserving every predecessor record, correct
+  the live catalog test's pre-S56 partition and membership expectations, update
+  release and assessment pins, split the installed replay at its existing
+  semantic boundary to satisfy the GitHub 21,000-character parser limit while
+  preserving its 323-line executable/assertion inventory, and unblock the
+  installed atomic provider-v2 replay without weakening historical verification
+  (Codex, started 2026-12-13, branch
+  `codex/odd-custody-refresh-20261213`, draft PR #8071). Current exact odd
+  producer `13a26504db9a45f1e8763ceddbdbd619d70e0d01` has a locally verified
+  33,767-map corpus and 14/14 focused release tests. The hosted certificate job
+  first found four stale custody-derived fixtures after the source-digest
+  rotation. Replacement run `49132313880` passed the full 80-test sweep and
+  then caught the current binary catalog's pre-S56 registry/graph digests; its
+  two-leaf custody rotation is semantically unchanged. Replacement full,
+  pre-push, hosted, merge and installed-package release gates remain open. No
+  solver, advantage, nonexistence, or general subgroup-preservation claim.
 - [x] Stop harvesting the `changed-generator` mutation controls into the curve registry: `build_curve_registry.py`'s `tracked()` reads every tracked file, so the deliberately corrupted generator under `evidence/controls/mutations/changed-generator/` (x = 0x1) is merged into the same curve model as the real one and served by ecdb as a second `role='generator'` point that is not on its curve (point 1131, curve_uid ...33d751edd2d87503) (Claude Code, started 2026-12-13, branch claude/drop-changed-generator-mutations-20261213)
 - [x] Identify and document new prime-field ECDLP leads (Amadori-esque / APS and adjacent mechanisms) with prior-art check, ranked lead cards, and frozen Rust-first experiment designs in `research/prime_field_amadori_leads_20261214/` (OpenCode, started 2026-12-14, completed 2026-12-14, branch opencode/prime-field-amadori-leads-20261214, PR #8298; relocated from closed cryptanalysis #2899; six lead cards L2/L4/L3/L1/L5/L6, report + map + 14-page PDF, `EXPERIMENTS.md` + `EXPERIMENTS.json` + six `experiments/EXP-AMO-*` protocols with exact P_toy/P_ladder fixtures, frozen seed manifest, controls, charging and kill rules; no experiment run or implementation added) [pcc:unverified]
 - [ ] Fixed-cost lane for the APS arm (follow-up to #8268/#8285/#8294): draft protocol amendment landed with two priced inputs (size sweep: 12/12 success at 768-3072 uniform sizes with resampling; unequal-profile confirmation: V2's [384,384,16384] is the fastest shape tested, 10.33 ms vs 20.5/36.0 ms); index-build vs verification split derived from the committed records (residual ~0.30 ms, 16% of native fixed cost; overlap ceiling ~0.7-1.0 ms vs a ~0.78 ms native gap); next: conditional-inversion prototype on development Q, V3 panel only if it wins (OpenCode, started 2026-12-14, branch opencode/fixedcost-amendment-20261214) [pcc:unverified]
@@ -1279,7 +1297,30 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [ ] Run a fresh-residual Q3 m = 5 panel with a preregistered streaming permutation analysis under the original filter gates, retaining the censored v1 evidence unchanged (Codex, started 2026-11-30, branch codex/decomp-q3-m5-streaming-v2-20261130).
 - [x] Measure Prime31 X34 shared-denominator query and B677 retuning on paired public inputs, with exact RhoV3 v5/v6 controls (Codex, 2026-11-30, tracking PR #5858, result PR #5867; 40 exact query pairs, 50 verified tuning cells, 20 matched rho recoveries; query probe count stayed linear and the native graph-pipeline retuning remains open). [pcc:unverified]
 - [x] Add independent complete Picard/divisor-map oracles for normalized projective-Edwards degree-two covers on frozen twisted and scaled F7 fixtures, including both composition identities, exceptional support, mutation controls, generated evidence, and explicit bounded claims; hosted run #46364740607 job #141667706949 passed both fixtures, while live subgroup, advantage, scaling, and the full solver remain separate (Codex, completed 2026-11-30, branch codex/edwards-divisor-oracle-corrective-20261130; tracking PR #5848, result PR #5855, and corrective PR #5861 merged before final evidence PR #5905; rustfmt/evidence-hash follow-up PR #5912). [pcc:unverified]
-- [ ] Promote the exact-basis GF(p^2) odd-extension pilot into checked balanced genus-2 Jacobian arithmetic and degree-two pull/push maps for the 73 k=2 catalog maps and 11 supported named bindings, with independent small-field oracles while all 1,351 k>2 rows remain fail-closed (Codex, continued 2026-11-30, successor branch codex/odd-k2-balanced-transfer-impl-20261130; tracking-only PR #5915 auto-merged before the implementation push; implementation draft PR #5964). Current exact producers `58296230` for the binary corpus and `bd05bbb3` for the odd corpus plus same-implementation source/canonical replays are pinned; `216248ad` is the immutable immediate predecessor for both current corpora, `73314225` is the earlier equal-inventory custody layer for both, and `9500a033` is the older material-inventory predecessor. The exact historical `4410e9bc` Linux package gate and downloaded-artifact replay passed, while hosted default-feature current-head replay, independent catalog-wide replay, cryptanalysis mirroring, and required review remain open. [pcc:unverified]
+- [ ] Promote the exact-basis GF(p^2) odd-extension pilot into checked balanced
+  genus-2 Jacobian arithmetic and degree-two pull/push maps for the 73 k=2
+  catalog maps and 11 supported named bindings, with independent small-field
+  oracles while all 1,351 k>2 rows remain fail-closed (Codex, continued
+  2026-11-30, successor branch
+  codex/odd-k2-balanced-transfer-impl-20261130; tracking-only PR #5915
+  auto-merged before the implementation push; implementation draft PR #5964).
+  Current exact producers `58296230` for the binary corpus and `13a26504` for
+  the odd corpus plus same-implementation source/canonical replays are pinned.
+  `216248ad` is the immutable immediate source-custody predecessor for the
+  current binary corpus. For odd, `f9f2d566` is the immediate same-inventory
+  custody predecessor; `16fc9335` is the older same-inventory predecessor whose
+  live test retained pre-S56 expectations; `0eba829f` is the immediate
+  inventory predecessor; and `bd05bbb3`, `216248ad`, and `73314225` are older
+  equal-inventory custody layers for that predecessor population. The
+  `0eba829f -> 16fc9335` transition adds exactly the restored S56 map and
+  supported named binding; `16fc9335 -> f9f2d566` corrects the test fixture and
+  rotates source custody without changing a record; `f9f2d566 -> 13a26504`
+  synchronizes current source/build custody with normalized payload and complete
+  records unchanged. `9500a033` is the older material-inventory predecessor.
+  The exact historical `4410e9bc` Linux package gate and downloaded-artifact
+  replay passed, while hosted default-feature current-head replay, independent
+  catalog-wide replay, cryptanalysis mirroring, and required review remain
+  open. [pcc:unverified]
 - [x] Refresh the registry/cover-graph join and binary/odd transfer-corpus evidence chain after the P-521 source-record correction, preserving the metadata-only predecessors and unchanged arithmetic populations (Codex, completed 2026-11-30, branch codex/registry-cover-graph-refresh-20261130; local graph, canonical/source replay, assessment, and plan gates passed; exact-head hosted replay recorded separately). [pcc:unverified]
 - [ ] Build and test a stagewise nonlinear/one-large-prime residual collector over the frozen P-192 quartic conic output, with a costed base expansion, independent quartic/P-192 replay, rank/nullity/yield accounting, and no extension of the closed fixed-base schedule (Codex, resumed 2026-11-30, continuation branch codex/p192-degree2-eks-packaging-20261130; tracking PRs #5857/#5875 and source/control PR #5868 merged early; result PR #5884 merged, receipt-contract follow-up PR #5885; degree-2 closed-place producer, separate pair-field/OpenSSL checker, frozen protocol, deterministic payload/stage-cost split, static zero-retry EKS closure and bounded-negative/off-worker replay contract implemented and passing; 1,536-source dispatch remains blocked before checkpoint/launch at immutable OIDC trust; contact-conic/base-expansion/two-large-prime successors remain predeclared but disabled). [pcc:unverified]
 - [ ] Census the complete degree-six quartic fibers over all 225 accepted P-192 target columns, factor every support over F_p, retain degree-two places with independently checked trace identity `Tr(B(Z))=[2]Q`, and cost the resulting mixed-base expansion before freezing any conic schedule (Codex, started 2026-11-30, branch codex/p192-fiber-degree2-census-20261130, continuation codex/p192-fiber-degree2-oidc-receipt-20261130; tracking PR #6038, source/protocol PR #6056, EKS-wrapper PR #6065 and receipt PR #6071 merged, contact-pencil successor PR #6073; no-compute readback run #46470724863 still rejects the exact main OIDC subject before budget or launch; rational-fiber and same-image conic families remain completed null controls). [pcc:unverified]
