@@ -104,7 +104,9 @@ jobs:
           # shellcheck disable=SC2086
           python3 tools/pcc/pcc.py lint-prose $files
       - name: pcc tests
-        run: python3 tools/pcc/test_pcc.py
+        run: |
+          python3 tools/pcc/test_pcc.py
+          python3 tools/pcc/test_sign_proofs.py
 
   sign:
     if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
@@ -189,7 +191,9 @@ jobs:
           # Collect the claim ids in scope for this run.
           ids=""
           if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ -n "$CLAIM_ID" ]; then
-            ids="$CLAIM_ID"
+            # A manual run may carry a comma-separated list of claim ids (the
+            # backfill dispatches batches); each is signed and verdicted below.
+            ids="$(printf '%s' "$CLAIM_ID" | tr ',' ' ')"
           elif [ "$EVENT_NAME" = "push" ]; then
             case "$BEFORE" in
               ''|0000000000000000000000000000000000000000)
@@ -243,14 +247,22 @@ jobs:
               echo "::warning::claim $id has no file pcc/claims/$id.json; skipped"
               continue
             fi
-            if ! python3 tools/pcc/pcc.py standing "$id"; then
+            if ! python3 tools/pcc/pcc.py standing "$id"; do
+              # Sign the claim's unsigned proofs first, but only where the
+              # signatures could flip its verdict (measurement/speedup carrying
+              # both minimum-proof groups); best effort -- verdict is the
+              # arbiter and re-verifies the edited claim before it signs.
+              python3 tools/pcc/sign_proofs.py --sign-key "$KEYFILE" --key-id ci-main --flip-only "$id" || true
               python3 tools/pcc/pcc.py verdict --sign-key "$KEYFILE" --key-id ci-main "$id" || true
             fi
           done
           if [ -n "$(git status --porcelain pcc/ledger.jsonl)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add pcc/ledger.jsonl
+            # The signing work rides along: claim edits (signature references)
+            # and the .sig.json files sign_proofs.py wrote sit next to the
+            # pinned artifacts; the verdict re-verified every one of them.
+            git add -A
             git commit -m "pcc: signed verdicts for ${GITHUB_SHA}"
             if [ -n "${LEDGER_APP_TOKEN:-}" ]; then
               # Configure the app credentials exactly as actions/checkout
