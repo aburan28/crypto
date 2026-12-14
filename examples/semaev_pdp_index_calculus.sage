@@ -8,6 +8,20 @@ Run:
 
 e.g. sage examples/semaev_pdp_index_calculus.sage 13 3 3
 
+The Sage environment's bin/ must be on PATH -- activating the environment is
+enough, and so is prefixing it.  Calling the sage binary by absolute path
+with PATH otherwise clean is NOT enough: `import sage.all` shells out to
+`gap` by bare name while building the GAP workspace, so it dies with
+
+    FileNotFoundError: [Errno 2] No such file or directory: 'gap'
+
+even though gap sits next to the sage binary.  That failure looks like a
+broken Sage install but is only a PATH issue.  For a conda/micromamba
+environment at $SAGE_ENV, either of these works:
+
+    micromamba run -p $SAGE_ENV sage examples/semaev_pdp_index_calculus.sage
+    PATH="$SAGE_ENV/bin:$PATH" $SAGE_ENV/bin/sage examples/semaev_pdp_index_calculus.sage
+
 WHAT THIS IS
 ------------
 A didactic, self-contained reference implementation of the classical
