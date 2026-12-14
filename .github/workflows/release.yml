@@ -208,6 +208,12 @@ jobs:
             /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-216248ad.json
             /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-0eba829f.json
             /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-0eba829f.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-16fc9335.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-16fc9335.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-f9f2d566.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-f9f2d566.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-13a26504.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-13a26504.json
             /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-bd05bbb3.json
             /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-bd05bbb3.json
             /docs/curves/
@@ -396,6 +402,12 @@ jobs:
              research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-216248ad.json \
              research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-0eba829f.json \
              research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-0eba829f.json \
+             research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-16fc9335.json \
+             research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-16fc9335.json \
+             research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-f9f2d566.json \
+             research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-f9f2d566.json \
+             research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-13a26504.json \
+             research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-13a26504.json \
              research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-bd05bbb3.json \
              research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-bd05bbb3.json \
              "dist/$name/research/curve_transfer_infrastructure_20261118/"
@@ -507,6 +519,12 @@ jobs:
               research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-216248ad.json \
               research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-0eba829f.json \
               research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-0eba829f.json \
+              research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-16fc9335.json \
+              research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-16fc9335.json \
+              research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-f9f2d566.json \
+              research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-f9f2d566.json \
+              research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-13a26504.json \
+              research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-13a26504.json \
               research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-bd05bbb3.json \
               research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-bd05bbb3.json; do
               test -f "$required"
@@ -535,7 +553,7 @@ jobs:
               --registry docs/curves/registry.json \
               --cover-graph docs/curves/cover-links.yaml \
               --traits docs/curves/traits.json \
-              --expected-sha256 0aaea4299d875443611c0542603563e71f4b640c568585d11cea6020d1aa2d59 \
+              --expected-sha256 a52df477ad00f70859012f7e1144850bd34aa6611afaddeda57fd6d11374697c \
               --expected-bytes 501724 \
               --output transfer-catalog-replay.json; then
               :
@@ -557,11 +575,11 @@ jobs:
               exit "$verify_code"
             fi
             node -e 'const fs=require("fs"); for(const file of ["verified-smoke.json","arithmetic-smoke.json"]){const r=JSON.parse(fs.readFileSync(file)); if(r.status!=="ok") process.exit(1)} const c=JSON.parse(fs.readFileSync("catalog-smoke.json")); if(c.schema_version!=="curve-covers/v1") process.exit(1);'
-            node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync("transfer-catalog-replay.json")); if(r.schema_version!=="binary-subgroup-transfer-catalog-verification/v1"||r.status!=="verified_complete"||r.checks.optional_raw_hash_and_size!==true||r.checks.canonical_bytes_equal!==true||r.corpus.sha256!=="0aaea4299d875443611c0542603563e71f4b640c568585d11cea6020d1aa2d59"||r.corpus.bytes!==501724||r.summary.binary_maps!==178||r.summary.maps_with_named_subgroups!==146||r.summary.maps_without_named_subgroups!==32||r.summary.named_subgroup_records!==149||r.summary.supported_named_subgroup_records!==149||r.summary.failed_named_subgroup_records!==0) process.exit(1);'
+            node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync("transfer-catalog-replay.json")); if(r.schema_version!=="binary-subgroup-transfer-catalog-verification/v1"||r.status!=="verified_complete"||r.checks.optional_raw_hash_and_size!==true||r.checks.canonical_bytes_equal!==true||r.corpus.sha256!=="a52df477ad00f70859012f7e1144850bd34aa6611afaddeda57fd6d11374697c"||r.corpus.bytes!==501724||r.summary.binary_maps!==178||r.summary.maps_with_named_subgroups!==146||r.summary.maps_without_named_subgroups!==32||r.summary.named_subgroup_records!==149||r.summary.supported_named_subgroup_records!==149||r.summary.failed_named_subgroup_records!==0) process.exit(1);'
             cmp transfer-catalog-replay.json research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-58296230.json
             cmp "$RUNNER_TEMP/binary-transfer-source-replay.json" research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-58296230.json
-            odd_corpus_sha256="10d594c6eaa7f04a0657a27464974afd95deb9c92de298415e3e928d0c91219f"
-            odd_corpus_bytes="26134882"
+            odd_corpus_sha256="585651509164e4204b0558aa221cc6f7139bcece6c5f4d48de4a74eb20c51c08"
+            odd_corpus_bytes="26139014"
             actual_odd_sha256="$(sha256sum docs/curves/odd-subgroup-transfer-certificates.json | awk '{print $1}')"
             actual_odd_bytes="$(wc -c < docs/curves/odd-subgroup-transfer-certificates.json)"
             test "$actual_odd_sha256" = "$odd_corpus_sha256"
@@ -583,13 +601,13 @@ jobs:
               exit 1
             fi
             node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync("odd-transfer-catalog-replay.json")); const sha=process.argv[1], bytes=Number(process.argv[2]); if(r.schema_version!=="odd-subgroup-transfer-catalog-verification/v1"||r.status!=="verified_named_subgroup_incomplete"||r.checks.optional_raw_hash_and_size!==true||r.checks.canonical_bytes_equal!==true||r.checks.all_named_subgroup_records_supported!==false||r.corpus.sha256!==sha||r.corpus.bytes!==bytes) process.exit(1);' "$odd_corpus_sha256" "$odd_corpus_bytes"
-            cmp odd-transfer-catalog-replay.json research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-0eba829f.json
+            cmp odd-transfer-catalog-replay.json research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-13a26504.json
             "./odd-transfer-catalog$ext" verify-source \
               --input docs/curves/odd-subgroup-transfer-certificates.json \
               --repo-root "$GITHUB_WORKSPACE" \
               --output odd-transfer-source-replay.json
             node -e 'const fs=require("fs"); const c=JSON.parse(fs.readFileSync("docs/curves/odd-subgroup-transfer-certificates.json")); const r=JSON.parse(fs.readFileSync("odd-transfer-source-replay.json")); if(r.schema_version!=="odd-subgroup-transfer-source-verification/v1"||r.status!=="source_manifest_bound_to_recorded_git_tree"||r.producer_commit!==c.producer.git_commit||r.source_sha256!==c.producer.source_sha256||r.source_files_checked!==33||r.proof_artifacts_checked!==1||Object.values(r.checks).some(v=>v!==true)) process.exit(1);'
-            cmp odd-transfer-source-replay.json research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-0eba829f.json
+            cmp odd-transfer-source-replay.json research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-13a26504.json
             "./ecdlp-audit$ext" verify-fixed-f8-order \
               --input docs/curves/fixed-f8-genus3-order-certificate.json \
               --repo-root . \
@@ -726,6 +744,78 @@ jobs:
               [ "$code" -eq 3 ] || exit "$code"
             fi
             node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync("search-stale-plan-negative-result.json")); if(r.schema_version!=="curve-transfer-command-error/v1"||r.status!=="invalid"||r.command!=="verify-plan") process.exit(1);'
+            "./curve-transfer-sweep$ext" sweep \
+              --request research/curve_transfer_infrastructure_20261118/direct-prime-sweep-v3-request.json \
+              --registry docs/curves/registry.json \
+              --output direct-prime-sweep-v3-installed-result.json
+            "./curve-transfer-sweep$ext" verify \
+              --input direct-prime-sweep-v3-installed-result.json \
+              --registry docs/curves/registry.json \
+              --output direct-prime-sweep-v3-installed-verification.json
+            cmp direct-prime-sweep-v3-installed-result.json \
+              research/curve_transfer_infrastructure_20261118/direct-prime-sweep-v3-result.json
+            cmp direct-prime-sweep-v3-installed-verification.json \
+              research/curve_transfer_infrastructure_20261118/direct-prime-sweep-v3-verification.json
+            printf '%s\n' \
+              '{"schema":"curve-transfer-sweep-request/v1","selector":{"kind":"model","value":{"a":"0x0","b":"0x1","field":"f2m-7-e1a6f45a","form":"y^2+xy=x^3+a*x^2+b","modulus":"0x83","v":"1"}},"families":["binary_cubic_pullback_v1"],"bounds":{"prime_shift_start":0,"prime_shift_end":0,"max_attempts":1,"max_field_bits":7,"max_genus":3,"max_degree":3}}' \
+              > binary-transfer-sweep-request.json
+            "./curve-transfer-sweep$ext" sweep \
+              --request binary-transfer-sweep-request.json \
+              --registry docs/curves/registry.json \
+              --output binary-transfer-sweep-smoke.json
+            "./curve-transfer-sweep$ext" verify \
+              --input binary-transfer-sweep-smoke.json \
+              --registry docs/curves/registry.json \
+              --output binary-transfer-sweep-verify-smoke.json
+            node -e 'const fs=require("fs"); const s=JSON.parse(fs.readFileSync("binary-transfer-sweep-smoke.json")); const v=JSON.parse(fs.readFileSync("binary-transfer-sweep-verify-smoke.json")); if(s.record_state!=="bounded_search_result"||s.summary.parameter_points_attempted!==1||s.summary.verified_candidates!==1||v.status!=="verified"||v.candidate_count!==1) process.exit(1);'
+            printf '%s\n' \
+              '{"schema":"curve-transfer-sweep-request/v1","selector":{"kind":"model","value":{"v":"1","form":"y^2=x^3+a*x+b","p":"5","field":"fp-5","a":"0","b":"1"}},"families":["prime_plane_quartic_picard_v1"],"bounds":{"prime_shift_start":0,"prime_shift_end":0,"max_attempts":1,"max_field_bits":3,"max_genus":3,"max_degree":2}}' \
+              > plane-quartic-transfer-sweep-request.json
+            "./curve-transfer-sweep$ext" sweep \
+              --request plane-quartic-transfer-sweep-request.json \
+              --registry docs/curves/registry.json \
+              --output plane-quartic-transfer-sweep-smoke.json
+            "./curve-transfer-sweep$ext" verify \
+              --input plane-quartic-transfer-sweep-smoke.json \
+              --registry docs/curves/registry.json \
+              --output plane-quartic-transfer-sweep-verify-smoke.json
+            node -e 'const fs=require("fs"); const s=JSON.parse(fs.readFileSync("plane-quartic-transfer-sweep-smoke.json")); const v=JSON.parse(fs.readFileSync("plane-quartic-transfer-sweep-verify-smoke.json")); const c=s.candidates&&s.candidates[0], st=c&&c.statuses, sr=c&&c.source&&c.source.record, pr=c&&c.picard&&c.picard.record, mr=c&&c.map&&c.map.record; if(s.record_state!=="bounded_search_result"||s.summary.parameter_points_attempted!==1||s.summary.verified_candidates!==1||!c||c.family!=="prime_plane_quartic_picard_v1"||sr.form!=="V^4-X^3*Z-a*X*Z^3-b*Z^4=0"||pr.backend!=="plane_quartic_pic"||mr.infinity_behavior.raw_tuple_is_everywhere_defined!==false||mr.infinity_behavior.ramification_index!==2||st.explicit_construction!=="verified"||st.jacobian_arithmetic!=="genuine_canonical_plane_quartic_picard_backend_constructed"||st.point_class_pullback!=="implemented_including_split_nonsplit_ramified_and_infinity_fibres"||st.arbitrary_class_pushforward!=="unsupported_divisor_support_decoder_not_implemented"||st.independent_divisor_map_oracle!=="open_obligation_independent_plane_quartic_divisor_map_oracle"||st.solver_evidence!=="unsupported_not_implemented"||st.dlp_advantage!=="unsupported_not_evaluated"||v.status!=="verified"||v.candidate_count!==1) process.exit(1);'
+            printf '%s\n' \
+              '{"schema":"curve-transfer-sweep-request/v1","selector":{"kind":"model","value":{"v":"1","form":"y^2=x^3+a*x+b","p":"5","field":"fp-5","a":"1","b":"1"}},"families":["prime_quadratic_pullback_v1"],"bounds":{"prime_shift_start":0,"prime_shift_end":3,"max_attempts":4,"max_field_bits":5,"max_genus":2,"max_degree":2}}' \
+              > odd-transfer-sweep-request.json
+            "./curve-transfer-sweep$ext" sweep \
+              --request odd-transfer-sweep-request.json \
+              --registry docs/curves/registry.json \
+              --output odd-transfer-sweep-smoke.json
+            "./curve-transfer-sweep$ext" verify \
+              --input odd-transfer-sweep-smoke.json \
+              --registry docs/curves/registry.json \
+              --output odd-transfer-sweep-verify-smoke.json
+            node -e 'const fs=require("fs"); const s=JSON.parse(fs.readFileSync("odd-transfer-sweep-smoke.json")); const v=JSON.parse(fs.readFileSync("odd-transfer-sweep-verify-smoke.json")); const cs=s.candidates||[], cq=s.summary.companion_quotients, q=cs[0]&&cs[0].companion_quotient, m=q&&q.target&&q.target.record, cm=q&&q.map&&q.map.record&&q.map.record.coordinate_map; if(s.record_state!=="bounded_search_result"||s.summary.parameter_points_attempted!==4||s.summary.verified_candidates!==4||s.summary.verified_candidates_semantics!=="counts_primary_source_candidates_only; nested_companion_quotient_maps_do_not_increment_this_counter"||cq.primary_candidates_with_outcome!==4||cq.exact_constructions!==4||cq.structured_unsupported!==0||cq.nested_map_count!==4||cq.runtime_replayed!==0||cq.runtime_dispositions.quintic_conversion_requires_rational_weierstrass_point!==4||cs.length!==4||!cs.every(c=>c.companion_quotient&&c.companion_quotient.catalog_record_status==="not_promoted_to_ec1_icv1_or_cv1"&&c.companion_quotient.map.record.source_cover_uid===c.source.cover_uid&&c.companion_quotient.cross_map_boundary.value==="zero"&&c.companion_quotient.cross_map_boundary.composites.length===2&&c.companion_quotient.cross_map_boundary.composites.every(x=>x.value==="zero"))||!m||m.a2!=="1"||m.a4!=="0"||m.a6!=="1"||cm.z.numerator_ascending_u.join(",")!=="0x1"||cm.z.denominator_ascending_u.join(",")!=="0x0,0x0,0x1"||cm.w.v_multiplier_denominator_ascending_u.join(",")!=="0x0,0x0,0x0,0x1"||q.statuses.map_separability!=="theorem_derived_separable_in_admitted_odd_characteristic"||q.statuses.field_of_definition!=="verified_same_admitted_prime_field_from_exact_coefficients"||q.statuses.infinity_behavior!=="theorem_derived_from_exact_projective_formulas_not_runtime_replayed_by_sweep"||q.statuses.runtime_replay!=="quintic_conversion_requires_rational_weierstrass_point"||q.statuses.cross_factor_composition!=="theorem_derived_zero_runtime_not_replayed"||q.statuses.jacobian_factor_decomposition!=="implemented_and_focused_same_implementation_tested_not_replayed_by_sweep"||q.statuses.subgroup_transfer_from_primary_target!=="natural_cross_map_zero_so_no_nontrivial_primary_subgroup_is_injected"||q.statuses.solver_evidence!=="not_evaluated"||q.statuses.dlp_advantage!=="not_evaluated"||v.status!=="verified"||v.candidate_count!==4) process.exit(1);'
+            printf '%s\n' \
+              '{"schema":"curve-transfer-sweep-request/v1","selector":{"kind":"model","value":{"v":"1","form":"y^2=x^3+a*x+b","p":"5","k":"2","field":"fpk-5-2-3999857d","modulus":["1","1"],"a":["1","0"],"b":["1","0"]}},"families":["prime_quadratic_pullback_v1"],"bounds":{"prime_shift_start":0,"prime_shift_end":0,"max_attempts":1,"max_field_bits":5,"max_genus":2,"max_degree":2}}' \
+              > odd-extension-transfer-sweep-request.json
+            "./curve-transfer-sweep$ext" sweep \
+              --request odd-extension-transfer-sweep-request.json \
+              --registry docs/curves/registry.json \
+              --output odd-extension-transfer-sweep-smoke.json
+            "./curve-transfer-sweep$ext" verify \
+              --input odd-extension-transfer-sweep-smoke.json \
+              --registry docs/curves/registry.json \
+              --output odd-extension-transfer-sweep-verify-smoke.json
+            node -e 'const fs=require("fs"); const s=JSON.parse(fs.readFileSync("odd-extension-transfer-sweep-smoke.json")); const v=JSON.parse(fs.readFileSync("odd-extension-transfer-sweep-verify-smoke.json")); const q=s.candidates&&s.candidates[0]&&s.candidates[0].companion_quotient, cq=s.summary.companion_quotients; if(s.summary.verified_candidates!==1||cq.primary_candidates_with_outcome!==1||cq.exact_constructions!==0||cq.structured_unsupported!==1||cq.nested_map_count!==0||cq.runtime_replayed!==0||cq.runtime_dispositions.unsupported_non_prime_field_companion_backend!==1||!q||q.disposition!=="unsupported_non_prime_field_companion_backend"||q.declared_field_scope.kind!=="odd_polynomial_basis_extension"||q.declared_field_scope.extension_degree!==2||q.target!==null||q.map!==null||q.statuses.map_separability!=="unsupported_non_prime_field_companion_backend"||q.statuses.field_of_definition!=="unsupported_non_prime_field_companion_backend"||q.statuses.infinity_behavior!=="unsupported_non_prime_field_companion_backend"||q.statuses.solver_evidence!=="not_evaluated"||q.statuses.dlp_advantage!=="not_evaluated"||v.status!=="verified"||v.candidate_count!==1) process.exit(1);'
+          )
+      - name: Verify installed atomic provider-v2 replay and resume
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
+        shell: bash
+        run: |
+          set -E
+          trap 'code=$?; set +e; printf "::error::installed atomic provider-v2 verification failed (exit %s): %s\n" "$code" "$BASH_COMMAND" >&2; for diagnostic in *-smoke.json *-replay.json; do [ -f "$diagnostic" ] || continue; printf "::group::%s\n" "$diagnostic" >&2; tail -c 8192 "$diagnostic" >&2; printf "\n::endgroup::\n" >&2; done; exit "$code"' ERR
+          name="crypto-${{ needs.meta.outputs.tag }}-${{ matrix.target }}"
+          ext=""
+          [ "${{ runner.os }}" = "Windows" ] && ext=".exe"
+          (
+            cd "dist/$name"
             "./curve-transfer-sweep$ext" plan \
               --request research/curve_transfer_infrastructure_20261118/atomic-search-plan-request.json \
               --registry docs/curves/registry.json \
@@ -870,66 +960,6 @@ jobs:
             assert.deepStrictEqual(firstRows.map(JSON.parse), first.attempts);
             assert.deepStrictEqual(secondRows.map(JSON.parse), second.attempts);
           NODE
-            "./curve-transfer-sweep$ext" sweep \
-              --request research/curve_transfer_infrastructure_20261118/direct-prime-sweep-v3-request.json \
-              --registry docs/curves/registry.json \
-              --output direct-prime-sweep-v3-installed-result.json
-            "./curve-transfer-sweep$ext" verify \
-              --input direct-prime-sweep-v3-installed-result.json \
-              --registry docs/curves/registry.json \
-              --output direct-prime-sweep-v3-installed-verification.json
-            cmp direct-prime-sweep-v3-installed-result.json \
-              research/curve_transfer_infrastructure_20261118/direct-prime-sweep-v3-result.json
-            cmp direct-prime-sweep-v3-installed-verification.json \
-              research/curve_transfer_infrastructure_20261118/direct-prime-sweep-v3-verification.json
-            printf '%s\n' \
-              '{"schema":"curve-transfer-sweep-request/v1","selector":{"kind":"model","value":{"a":"0x0","b":"0x1","field":"f2m-7-e1a6f45a","form":"y^2+xy=x^3+a*x^2+b","modulus":"0x83","v":"1"}},"families":["binary_cubic_pullback_v1"],"bounds":{"prime_shift_start":0,"prime_shift_end":0,"max_attempts":1,"max_field_bits":7,"max_genus":3,"max_degree":3}}' \
-              > binary-transfer-sweep-request.json
-            "./curve-transfer-sweep$ext" sweep \
-              --request binary-transfer-sweep-request.json \
-              --registry docs/curves/registry.json \
-              --output binary-transfer-sweep-smoke.json
-            "./curve-transfer-sweep$ext" verify \
-              --input binary-transfer-sweep-smoke.json \
-              --registry docs/curves/registry.json \
-              --output binary-transfer-sweep-verify-smoke.json
-            node -e 'const fs=require("fs"); const s=JSON.parse(fs.readFileSync("binary-transfer-sweep-smoke.json")); const v=JSON.parse(fs.readFileSync("binary-transfer-sweep-verify-smoke.json")); if(s.record_state!=="bounded_search_result"||s.summary.parameter_points_attempted!==1||s.summary.verified_candidates!==1||v.status!=="verified"||v.candidate_count!==1) process.exit(1);'
-            printf '%s\n' \
-              '{"schema":"curve-transfer-sweep-request/v1","selector":{"kind":"model","value":{"v":"1","form":"y^2=x^3+a*x+b","p":"5","field":"fp-5","a":"0","b":"1"}},"families":["prime_plane_quartic_picard_v1"],"bounds":{"prime_shift_start":0,"prime_shift_end":0,"max_attempts":1,"max_field_bits":3,"max_genus":3,"max_degree":2}}' \
-              > plane-quartic-transfer-sweep-request.json
-            "./curve-transfer-sweep$ext" sweep \
-              --request plane-quartic-transfer-sweep-request.json \
-              --registry docs/curves/registry.json \
-              --output plane-quartic-transfer-sweep-smoke.json
-            "./curve-transfer-sweep$ext" verify \
-              --input plane-quartic-transfer-sweep-smoke.json \
-              --registry docs/curves/registry.json \
-              --output plane-quartic-transfer-sweep-verify-smoke.json
-            node -e 'const fs=require("fs"); const s=JSON.parse(fs.readFileSync("plane-quartic-transfer-sweep-smoke.json")); const v=JSON.parse(fs.readFileSync("plane-quartic-transfer-sweep-verify-smoke.json")); const c=s.candidates&&s.candidates[0], st=c&&c.statuses, sr=c&&c.source&&c.source.record, pr=c&&c.picard&&c.picard.record, mr=c&&c.map&&c.map.record; if(s.record_state!=="bounded_search_result"||s.summary.parameter_points_attempted!==1||s.summary.verified_candidates!==1||!c||c.family!=="prime_plane_quartic_picard_v1"||sr.form!=="V^4-X^3*Z-a*X*Z^3-b*Z^4=0"||pr.backend!=="plane_quartic_pic"||mr.infinity_behavior.raw_tuple_is_everywhere_defined!==false||mr.infinity_behavior.ramification_index!==2||st.explicit_construction!=="verified"||st.jacobian_arithmetic!=="genuine_canonical_plane_quartic_picard_backend_constructed"||st.point_class_pullback!=="implemented_including_split_nonsplit_ramified_and_infinity_fibres"||st.arbitrary_class_pushforward!=="unsupported_divisor_support_decoder_not_implemented"||st.independent_divisor_map_oracle!=="open_obligation_independent_plane_quartic_divisor_map_oracle"||st.solver_evidence!=="unsupported_not_implemented"||st.dlp_advantage!=="unsupported_not_evaluated"||v.status!=="verified"||v.candidate_count!==1) process.exit(1);'
-            printf '%s\n' \
-              '{"schema":"curve-transfer-sweep-request/v1","selector":{"kind":"model","value":{"v":"1","form":"y^2=x^3+a*x+b","p":"5","field":"fp-5","a":"1","b":"1"}},"families":["prime_quadratic_pullback_v1"],"bounds":{"prime_shift_start":0,"prime_shift_end":3,"max_attempts":4,"max_field_bits":5,"max_genus":2,"max_degree":2}}' \
-              > odd-transfer-sweep-request.json
-            "./curve-transfer-sweep$ext" sweep \
-              --request odd-transfer-sweep-request.json \
-              --registry docs/curves/registry.json \
-              --output odd-transfer-sweep-smoke.json
-            "./curve-transfer-sweep$ext" verify \
-              --input odd-transfer-sweep-smoke.json \
-              --registry docs/curves/registry.json \
-              --output odd-transfer-sweep-verify-smoke.json
-            node -e 'const fs=require("fs"); const s=JSON.parse(fs.readFileSync("odd-transfer-sweep-smoke.json")); const v=JSON.parse(fs.readFileSync("odd-transfer-sweep-verify-smoke.json")); const cs=s.candidates||[], cq=s.summary.companion_quotients, q=cs[0]&&cs[0].companion_quotient, m=q&&q.target&&q.target.record, cm=q&&q.map&&q.map.record&&q.map.record.coordinate_map; if(s.record_state!=="bounded_search_result"||s.summary.parameter_points_attempted!==4||s.summary.verified_candidates!==4||s.summary.verified_candidates_semantics!=="counts_primary_source_candidates_only; nested_companion_quotient_maps_do_not_increment_this_counter"||cq.primary_candidates_with_outcome!==4||cq.exact_constructions!==4||cq.structured_unsupported!==0||cq.nested_map_count!==4||cq.runtime_replayed!==0||cq.runtime_dispositions.quintic_conversion_requires_rational_weierstrass_point!==4||cs.length!==4||!cs.every(c=>c.companion_quotient&&c.companion_quotient.catalog_record_status==="not_promoted_to_ec1_icv1_or_cv1"&&c.companion_quotient.map.record.source_cover_uid===c.source.cover_uid&&c.companion_quotient.cross_map_boundary.value==="zero"&&c.companion_quotient.cross_map_boundary.composites.length===2&&c.companion_quotient.cross_map_boundary.composites.every(x=>x.value==="zero"))||!m||m.a2!=="1"||m.a4!=="0"||m.a6!=="1"||cm.z.numerator_ascending_u.join(",")!=="0x1"||cm.z.denominator_ascending_u.join(",")!=="0x0,0x0,0x1"||cm.w.v_multiplier_denominator_ascending_u.join(",")!=="0x0,0x0,0x0,0x1"||q.statuses.map_separability!=="theorem_derived_separable_in_admitted_odd_characteristic"||q.statuses.field_of_definition!=="verified_same_admitted_prime_field_from_exact_coefficients"||q.statuses.infinity_behavior!=="theorem_derived_from_exact_projective_formulas_not_runtime_replayed_by_sweep"||q.statuses.runtime_replay!=="quintic_conversion_requires_rational_weierstrass_point"||q.statuses.cross_factor_composition!=="theorem_derived_zero_runtime_not_replayed"||q.statuses.jacobian_factor_decomposition!=="implemented_and_focused_same_implementation_tested_not_replayed_by_sweep"||q.statuses.subgroup_transfer_from_primary_target!=="natural_cross_map_zero_so_no_nontrivial_primary_subgroup_is_injected"||q.statuses.solver_evidence!=="not_evaluated"||q.statuses.dlp_advantage!=="not_evaluated"||v.status!=="verified"||v.candidate_count!==4) process.exit(1);'
-            printf '%s\n' \
-              '{"schema":"curve-transfer-sweep-request/v1","selector":{"kind":"model","value":{"v":"1","form":"y^2=x^3+a*x+b","p":"5","k":"2","field":"fpk-5-2-3999857d","modulus":["1","1"],"a":["1","0"],"b":["1","0"]}},"families":["prime_quadratic_pullback_v1"],"bounds":{"prime_shift_start":0,"prime_shift_end":0,"max_attempts":1,"max_field_bits":5,"max_genus":2,"max_degree":2}}' \
-              > odd-extension-transfer-sweep-request.json
-            "./curve-transfer-sweep$ext" sweep \
-              --request odd-extension-transfer-sweep-request.json \
-              --registry docs/curves/registry.json \
-              --output odd-extension-transfer-sweep-smoke.json
-            "./curve-transfer-sweep$ext" verify \
-              --input odd-extension-transfer-sweep-smoke.json \
-              --registry docs/curves/registry.json \
-              --output odd-extension-transfer-sweep-verify-smoke.json
-            node -e 'const fs=require("fs"); const s=JSON.parse(fs.readFileSync("odd-extension-transfer-sweep-smoke.json")); const v=JSON.parse(fs.readFileSync("odd-extension-transfer-sweep-verify-smoke.json")); const q=s.candidates&&s.candidates[0]&&s.candidates[0].companion_quotient, cq=s.summary.companion_quotients; if(s.summary.verified_candidates!==1||cq.primary_candidates_with_outcome!==1||cq.exact_constructions!==0||cq.structured_unsupported!==1||cq.nested_map_count!==0||cq.runtime_replayed!==0||cq.runtime_dispositions.unsupported_non_prime_field_companion_backend!==1||!q||q.disposition!=="unsupported_non_prime_field_companion_backend"||q.declared_field_scope.kind!=="odd_polynomial_basis_extension"||q.declared_field_scope.extension_degree!==2||q.target!==null||q.map!==null||q.statuses.map_separability!=="unsupported_non_prime_field_companion_backend"||q.statuses.field_of_definition!=="unsupported_non_prime_field_companion_backend"||q.statuses.infinity_behavior!=="unsupported_non_prime_field_companion_backend"||q.statuses.solver_evidence!=="not_evaluated"||q.statuses.dlp_advantage!=="not_evaluated"||v.status!=="verified"||v.candidate_count!==1) process.exit(1);'
           )
       - name: Verify installed remaining sweep and transfer commands
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
