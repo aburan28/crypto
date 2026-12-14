@@ -1,0 +1,26 @@
+records: queued_aps 240, folded_rho 240, unfolded_rho 240
+APS cells: witness 258, completed 1315
+APS speculation beyond cell ledgers: 0 pairs (0.0% of all S3 work)
+exhausted calls (case, replicate, total_s3, rows_started, wall_ms):
+  19 rep0: s3 147456, rows 384, wall 3.80 ms
+  38 rep2: s3 147456, rows 384, wall 5.35 ms
+  46 rep4: s3 147456, rows 384, wall 4.51 ms
+cell status cancelled_partial: n 289, s3_pairs median 2304, max 5760, batch_inversions median 6
+cell status cancelled_unstarted: n 3898, s3_pairs median 0.0, max 0, batch_inversions median 0.0
+cell status completed: n 1315, s3_pairs median 6144, max 6144, batch_inversions median 16
+cell status witness: n 258, s3_pairs median 3072.0, max 6144, batch_inversions median 8.0
+--- queued_aps vs total S3 pairs ---
+external_cold_wall_ns: intercept 6.271 ms, slope -7200.5535 ns per unit (-7.200553e+00), R^2 0.001, n 240
+native cold_wall_ns: intercept 2.627 ms, slope 2862.3944 ns per unit (2.862394e+00), R^2 0.000, n 240
+child_cpu_ns: intercept 5.792 ms, slope 18513.1087 ns per unit (1.851311e+01), R^2 0.004, n 240
+--- folded_rho vs walk_steps ---
+external_cold_wall_ns: intercept 1.174 ms, slope 72193.1852 ns per unit (7.219319e+01), R^2 0.016, n 240
+native cold_wall_ns: intercept -0.052 ms, slope 31772.4814 ns per unit (3.177248e+01), R^2 0.024, n 240
+child_cpu_ns: intercept 0.007 ms, slope 126611.1109 ns per unit (1.266111e+02), R^2 0.031, n 240
+--- decomposition at medians (external wall) ---
+APS : median work 26496.0 S3 pairs; fixed 6.271 ms (162.7% of median wall 3.855 ms), work phase -0.191 ms
+rho : median work 48320.0 steps; fixed 1.174 ms (41.0% of median wall 2.863 ms), work phase 3.488 ms
+per-unit: APS -7.201 ns per S3 pair; rho 72.193 ns per walk step
+--- robustness (drop calls above the 90th percentile of external wall) ---
+APS: kept 217, intercept 3.362 ms, slope 1.016e+01 ns/unit, R^2 0.179
+rho: kept 217, intercept 2.274 ms, slope 1.028e+01 ns/unit, R^2 0.186
