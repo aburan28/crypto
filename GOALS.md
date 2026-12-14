@@ -75,3 +75,9 @@ At bounded tuple density the number of independent targets needed for constant s
 Parent [G15](g15/README.md) at 1ed9781. [Hypothesis and falsifiers](g16/TESTS.md) · [Proof](g16/PROOF.md) · [Costs and published comparison](g16/COSTS.md) · [Evidence and handoff](g16/README.md) · [Replay](g16/replay.sh).
 
 A repeated target forces a point or pair constraint in one independent slot. This controls the first triple-membership obstruction without assuming independent triples. At the usual size R=r^(1/m), O(mR) independent draws give vanishing probability of a net circuit on at most 2m+3 rows for m≥3 and m³ log(2m)=o(log r), even with all witnesses. G17 investigates simultaneous constraints across slots starting at q=2m+4, with m active tags.
+
+## G17 · Simultaneous constraints after slot elimination
+
+Parent [G16](g16/README.md) at 0307463. [Hypothesis and falsifiers](g17/TESTS.md) · [Rank and Fourier proof](g17/PROOF.md) · [Growing arity](g17/EXTENSION.md) · [Evidence, costs and handoff](g17/README.md) · [Replay](g17/replay.sh).
+
+For three unsigned independently hashed full-domain slots at R=r^(1/3), O(R) independent draws give probability O(1/R) of a net dependence on at most eleven rows, with every witness allowed. A rank parity argument guarantees a mixed residual equation on the critical ten-row patterns. Many-slot extensions use a cycle criterion or a projected target constraint. G18 seeks simultaneous savings at twelve rows and on unresolved longer patterns.
