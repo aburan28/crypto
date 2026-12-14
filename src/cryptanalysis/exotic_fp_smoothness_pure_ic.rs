@@ -1690,6 +1690,949 @@ pub fn solve_cold_lambda2_slp_pure_ic(
     }
 }
 
+// ============================================================================
+// Round 2: Bi-Punctured S-Unit Lattice & Cartier-Serre p-Ghost Certificate,
+// Riemann-Roch L(4O) Product-Grid Census, and W=16 Shared-Inversion Pure IC
+// ============================================================================
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CartierGhostSUnitCertificate {
+    pub r: u64,
+    pub a1: i128,
+    pub a2: i128,
+    pub bipunctured_pole_deg: u64,
+    pub d_recovered: u64,
+    pub pole_cancellations: usize,
+    pub cartier_vs_slope_zeta_matches: usize,
+    pub universal_mod_p_pairs: usize,
+    pub ghost_point_1_0: ExoticAffinePoint,
+}
+
+fn poly_mul_fp_r2(a: &[u64], b: &[u64], p: u64) -> Vec<u64> {
+    if a.is_empty() || b.is_empty() {
+        return Vec::new();
+    }
+    let mut out = vec![0u64; a.len() + b.len() - 1];
+    for (i, &va) in a.iter().enumerate() {
+        if va == 0 {
+            continue;
+        }
+        for (j, &vb) in b.iter().enumerate() {
+            if vb != 0 {
+                out[i + j] = add_mod(out[i + j], mul_mod(va, vb, p), p);
+            }
+        }
+    }
+    out
+}
+
+fn poly_pow_fp_r2(mut base: Vec<u64>, mut exp: u64, p: u64) -> Vec<u64> {
+    let mut res = vec![1u64];
+    while exp > 0 {
+        if (exp & 1) == 1 {
+            res = poly_mul_fp_r2(&res, &base, p);
+        }
+        exp >>= 1;
+        if exp > 0 {
+            base = poly_mul_fp_r2(&base, &base, p);
+        }
+    }
+    res
+}
+
+fn legendre_symbol_odd_prime(mut a: u64, mut n: u64) -> i32 {
+    a %= n;
+    if a == 0 {
+        return 0;
+    }
+    let mut t = 1i32;
+    while a != 0 {
+        while (a & 1) == 0 {
+            a >>= 1;
+            let r = n & 7;
+            if r == 3 || r == 5 {
+                t = -t;
+            }
+        }
+        std::mem::swap(&mut a, &mut n);
+        if (a & 3) == 3 && (n & 3) == 3 {
+            t = -t;
+        }
+        a %= n;
+    }
+    if n == 1 {
+        t
+    } else {
+        0
+    }
+}
+
+/// Exact 2D Lagrange/Gauss shortest non-zero vector `(a1, a2)` in `Lambda_{G, Q}` and
+/// exhaustive Cartier-Serre `p`-ghost verification `(C - 1)(Omega_P) = -r * zeta_{F_p}(P) * omega_E`.
+pub fn certify_cartier_serre_p_ghost_and_bipunctured_s_unit(
+    curve: &OrdinaryNonSpecialCurve,
+    d_secret: u64,
+) -> CartierGhostSUnitCertificate {
+    let p = curve.p;
+    let r = curve.r;
+    assert!(d_secret > 0 && d_secret < r);
+
+    // 1. Exact 2D Lagrange reduction on Lambda_{G, Q} = {(a1, a2) : a1 + d*a2 == 0 (mod r)}
+    let mut u = [i128::from(r), 0i128];
+    let mut v = [-i128::from(d_secret), 1i128];
+    loop {
+        let nu = u[0] * u[0] + u[1] * u[1];
+        let nv = v[0] * v[0] + v[1] * v[1];
+        if nv < nu {
+            std::mem::swap(&mut u, &mut v);
+            continue;
+        }
+        let dot = u[0] * v[0] + u[1] * v[1];
+        let nu_cur = u[0] * u[0] + u[1] * u[1];
+        let q = if dot >= 0 {
+            (2 * dot + nu_cur) / (2 * nu_cur)
+        } else {
+            -((2 * (-dot) + nu_cur) / (2 * nu_cur))
+        };
+        if q == 0 {
+            break;
+        }
+        v[0] -= q * u[0];
+        v[1] -= q * u[1];
+    }
+    let (mut a1, mut a2) = (u[0], u[1]);
+    if a2 < 0 || (a2 == 0 && a1 < 0) {
+        a1 = -a1;
+        a2 = -a2;
+    }
+    assert_eq!(
+        (a1 + i128::from(d_secret) * a2).rem_euclid(i128::from(r)),
+        0
+    );
+    let pole_deg = ((-a1).max(0) + (-a2).max(0) + (a1 + a2).max(0)) as u64;
+    let d_rec = mul_mod(mod_i128(-a1, r), inv_mod(a2 as u64, r), r);
+    assert_eq!(d_rec, d_secret);
+
+    // 2. Cartier operator action on Omega_P across all non-zero points of E(F_p)
+    let f_poly = vec![curve.b, curve.a, 0, 1];
+    let h_poly = poly_pow_fp_r2(f_poly, (p - 1) / 2, p);
+    let hasse_ap = h_poly[(p - 1) as usize];
+    assert_eq!(hasse_ap, mod_i128(i128::from(curve.t_p), p));
+    let r_inv_p = inv_mod(r % p, p);
+
+    let mut dm = 0u64;
+    let mut di = 0u64;
+    let mut pts = Vec::with_capacity((r - 1) as usize);
+    let mut cur = curve.g;
+    for _ in 1..r {
+        pts.push(cur);
+        cur = curve.add(cur, curve.g, &mut dm, &mut di);
+    }
+
+    let mut kappa = Vec::with_capacity((r - 1) as usize);
+    let mut zeta_c = Vec::with_capacity((r - 1) as usize);
+    let mut pole_cancels = 0usize;
+    let mut slope_matches = 0usize;
+    for &pt in &pts {
+        let lin_pm1 = poly_pow_fp_r2(vec![sub_mod(0, pt.x, p), 1], p - 1, p);
+        let poly_p = poly_mul_fp_r2(&lin_pm1, &h_poly, p);
+        let cp1 = *poly_p.get((p - 1) as usize).unwrap_or(&0);
+        let c2p1 = *poly_p.get((2 * p - 1) as usize).unwrap_or(&0);
+        assert_eq!(add_mod(cp1, mul_mod(c2p1, pt.x, p), p), 1);
+        pole_cancels += 1;
+
+        let kap = mul_mod(pt.y, c2p1, p);
+        let zc = sub_mod(0, mul_mod(r_inv_p, kap, p), p);
+        let zs = sub_mod(0, canonical_gj_zeta_quadratic_divisor(curve, pt).0, p);
+        assert_eq!(zc, zs);
+        slope_matches += 1;
+        kappa.push(kap);
+        zeta_c.push(zc);
+    }
+
+    let z_g = zeta_c[0];
+    let z_q = zeta_c[(d_secret - 1) as usize];
+    let kap_g = kappa[0];
+    let kap_q = kappa[(d_secret - 1) as usize];
+    let ap_m1 = sub_mod(hasse_ap, 1, p);
+    let mut universal_pairs = 0usize;
+    for aa1 in 0..p {
+        for aa2 in 0..p {
+            let c_fix = sub_mod(0, add_mod(mul_mod(aa1, z_g, p), mul_mod(aa2, z_q, p), p), p);
+            let defect = add_mod(
+                add_mod(mul_mod(aa1, kap_g, p), mul_mod(aa2, kap_q, p), p),
+                mul_mod(c_fix, ap_m1, p),
+                p,
+            );
+            assert_eq!(defect, 0);
+            universal_pairs += 1;
+        }
+    }
+
+    let k_ghost = inv_mod(p % r, r);
+    let ghost_pt = pts[(k_ghost - 1) as usize];
+    assert_eq!(curve.mul(p, ghost_pt, &mut dm, &mut di), curve.g);
+
+    CartierGhostSUnitCertificate {
+        r,
+        a1,
+        a2,
+        bipunctured_pole_deg: pole_deg,
+        d_recovered: d_rec,
+        pole_cancellations: pole_cancels,
+        cartier_vs_slope_zeta_matches: slope_matches,
+        universal_mod_p_pairs: universal_pairs,
+        ghost_point_1_0: ghost_pt,
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RrL4GridCensusReport {
+    pub p: u64,
+    pub r: u64,
+    pub interval_hits: u64,
+    pub additive_grid_hits: u64,
+    pub multiplicative_grid_hits: u64,
+    pub group_law_exact_matches: u64,
+    pub add_grid_ranks_1_x_x2_y: [usize; 4],
+    pub mul_grid_ranks_1_x_x2_y: [usize; 4],
+}
+
+fn matrix_rank_fp_r2(mat: &[Vec<u64>], p: u64) -> usize {
+    let nrows = mat.len();
+    if nrows == 0 {
+        return 0;
+    }
+    let ncols = mat[0].len();
+    let mut a = mat.to_vec();
+    let mut rank = 0usize;
+    for col in 0..ncols {
+        let piv = a
+            .iter()
+            .enumerate()
+            .skip(rank)
+            .find_map(|(r_idx, row_vals)| (row_vals[col] != 0).then_some(r_idx));
+        let Some(pr) = piv else {
+            continue;
+        };
+        a.swap(rank, pr);
+        let inv_piv = inv_mod(a[rank][col], p);
+        for val in a[rank].iter_mut().skip(col) {
+            *val = mul_mod(*val, inv_piv, p);
+        }
+        let piv_row = a[rank].clone();
+        for (r_idx, row_vals) in a.iter_mut().enumerate() {
+            if r_idx != rank && row_vals[col] != 0 {
+                let factor = row_vals[col];
+                for (dst, &pv) in row_vals.iter_mut().skip(col).zip(piv_row.iter().skip(col)) {
+                    *dst = sub_mod(*dst, mul_mod(factor, pv, p), p);
+                }
+            }
+        }
+        rank += 1;
+    }
+    rank
+}
+
+fn count_l4_vanishing_minors_r2(
+    curve: &OrdinaryNonSpecialCurve,
+    pts: &[ExoticAffinePoint],
+) -> (u64, u64) {
+    assert_eq!(pts.len(), 64);
+    let p = curve.p;
+    let bar = Barrett88::new(p);
+    let xs: Vec<u64> = pts.iter().map(|pt| pt.x).collect();
+    let ys: Vec<u64> = pts.iter().map(|pt| pt.y).collect();
+    let x2s: Vec<u64> = xs.iter().map(|&x| bar.mul(x, x)).collect();
+
+    let mut hits = 0u64;
+    let mut gm = 0u64;
+    let mut dm = 0u64;
+    let mut di = 0u64;
+    for i in 0..64 {
+        let (xi, yi, x2i) = (xs[i], ys[i], x2s[i]);
+        for j in (i + 1)..64 {
+            let dx_ji = sub_mod(xs[j], xi, p);
+            let dy_ji = sub_mod(ys[j], yi, p);
+            let dx2_ji = sub_mod(x2s[j], x2i, p);
+            for k in (j + 1)..64 {
+                let dx_ki = sub_mod(xs[k], xi, p);
+                let dy_ki = sub_mod(ys[k], yi, p);
+                let dx2_ki = sub_mod(x2s[k], x2i, p);
+                let c_x = sub_mod(bar.mul(dy_ji, dx2_ki), bar.mul(dx2_ji, dy_ki), p);
+                let c_y = sub_mod(bar.mul(dx2_ji, dx_ki), bar.mul(dx_ji, dx2_ki), p);
+                let c_x2 = sub_mod(bar.mul(dx_ji, dy_ki), bar.mul(dy_ji, dx_ki), p);
+                let base_c = sub_mod(
+                    0,
+                    add_mod(
+                        add_mod(bar.mul(c_x, xi), bar.mul(c_y, yi), p),
+                        bar.mul(c_x2, x2i),
+                        p,
+                    ),
+                    p,
+                );
+                for l in (k + 1)..64 {
+                    let det = add_mod(
+                        add_mod(base_c, bar.mul(c_x, xs[l]), p),
+                        add_mod(bar.mul(c_y, ys[l]), bar.mul(c_x2, x2s[l]), p),
+                        p,
+                    );
+                    if det == 0 {
+                        hits += 1;
+                        let s12 = curve.add(pts[i], pts[j], &mut dm, &mut di);
+                        let s34 = curve.add(pts[k], pts[l], &mut dm, &mut di);
+                        assert!(curve.add(s12, s34, &mut dm, &mut di).inf);
+                        gm += 1;
+                    }
+                }
+            }
+        }
+    }
+    (hits, gm)
+}
+
+/// Exact Riemann-Roch `L(4O)` determinant census (`det[1, x_i, y_i, x_i^2] == 0`) comparing
+/// Interval, complete `8x8` additive grid (`x = u + v`), and complete `8x8` multiplicative grid
+/// (`x = u * v mod p`) bases, plus exact `GF(p)` Kronecker matrix ranks of `[1, X, X^(2), Y]`.
+pub fn census_riemann_roch_l4_product_grid_vs_interval(
+    curve: &OrdinaryNonSpecialCurve,
+) -> RrL4GridCensusReport {
+    let p = curve.p;
+    let canon_y = |x: u64| -> Option<u64> {
+        if x == 0 || x >= p {
+            return None;
+        }
+        let x2 = mul_mod(x, x, p);
+        let rhs = add_mod(
+            add_mod(mul_mod(x2, x, p), mul_mod(curve.a, x, p), p),
+            curve.b,
+            p,
+        );
+        if rhs == 0 {
+            return None;
+        }
+        sqrt_mod_p(rhs, p).map(|y| if y > (p - 1) / 2 { p - y } else { y })
+    };
+
+    // Interval basis (64 smallest valid x)
+    let mut f_int = Vec::with_capacity(64);
+    for x in 1..p {
+        if f_int.len() == 64 {
+            break;
+        }
+        if let Some(y) = canon_y(x) {
+            f_int.push(ExoticAffinePoint::new(x, y));
+        }
+    }
+    assert_eq!(f_int.len(), 64);
+
+    // Complete 8x8 additive grid
+    let mut u_add = [0u64; 8];
+    let mut v_add = Vec::with_capacity(8);
+    for stride in 1..64u64 {
+        for (idx, slot) in u_add.iter_mut().enumerate() {
+            *slot = (idx as u64) * stride;
+        }
+        v_add.clear();
+        let mut used = BTreeSet::new();
+        for vc in 1..p {
+            if v_add.len() == 8 {
+                break;
+            }
+            let mut row = [0u64; 8];
+            let mut ok = true;
+            for (idx, &u) in u_add.iter().enumerate() {
+                let x = add_mod(u, vc, p);
+                if used.contains(&x) || canon_y(x).is_none() {
+                    ok = false;
+                    break;
+                }
+                row[idx] = x;
+            }
+            if ok {
+                for &x in &row {
+                    used.insert(x);
+                }
+                v_add.push(vc);
+            }
+        }
+        if v_add.len() == 8 {
+            break;
+        }
+    }
+    assert_eq!(v_add.len(), 8);
+    let mut f_add = Vec::with_capacity(64);
+    let (mut m1, mut mx, mut mx2, mut my) = (
+        vec![vec![0u64; 8]; 8],
+        vec![vec![0u64; 8]; 8],
+        vec![vec![0u64; 8]; 8],
+        vec![vec![0u64; 8]; 8],
+    );
+    for (ai, &u) in u_add.iter().enumerate() {
+        for (bi, &v) in v_add.iter().enumerate() {
+            let x = add_mod(u, v, p);
+            let y = canon_y(x).unwrap();
+            f_add.push(ExoticAffinePoint::new(x, y));
+            m1[ai][bi] = 1;
+            mx[ai][bi] = x;
+            mx2[ai][bi] = mul_mod(x, x, p);
+            my[ai][bi] = y;
+        }
+    }
+    let add_ranks = [
+        matrix_rank_fp_r2(&m1, p),
+        matrix_rank_fp_r2(&mx, p),
+        matrix_rank_fp_r2(&mx2, p),
+        matrix_rank_fp_r2(&my, p),
+    ];
+
+    // Complete 8x8 multiplicative grid
+    let u_mul: [u64; 8] = [1, 2, 3, 4, 5, 6, 7, 8];
+    let mut v_mul = Vec::with_capacity(8);
+    let mut used_m = BTreeSet::new();
+    for vc in 1..p {
+        if v_mul.len() == 8 {
+            break;
+        }
+        let mut row = [0u64; 8];
+        let mut ok = true;
+        for (idx, &u) in u_mul.iter().enumerate() {
+            let x = mul_mod(u, vc, p);
+            if used_m.contains(&x) || canon_y(x).is_none() {
+                ok = false;
+                break;
+            }
+            row[idx] = x;
+        }
+        if ok {
+            for &x in &row {
+                used_m.insert(x);
+            }
+            v_mul.push(vc);
+        }
+    }
+    assert_eq!(v_mul.len(), 8);
+    let mut f_mul = Vec::with_capacity(64);
+    for (ai, &u) in u_mul.iter().enumerate() {
+        for (bi, &v) in v_mul.iter().enumerate() {
+            let x = mul_mod(u, v, p);
+            let y = canon_y(x).unwrap();
+            f_mul.push(ExoticAffinePoint::new(x, y));
+            m1[ai][bi] = 1;
+            mx[ai][bi] = x;
+            mx2[ai][bi] = mul_mod(x, x, p);
+            my[ai][bi] = y;
+        }
+    }
+    let mul_ranks = [
+        matrix_rank_fp_r2(&m1, p),
+        matrix_rank_fp_r2(&mx, p),
+        matrix_rank_fp_r2(&mx2, p),
+        matrix_rank_fp_r2(&my, p),
+    ];
+
+    let (hi, gmi) = count_l4_vanishing_minors_r2(curve, &f_int);
+    let (ha, gma) = count_l4_vanishing_minors_r2(curve, &f_add);
+    let (hm, gmm) = count_l4_vanishing_minors_r2(curve, &f_mul);
+    assert_eq!(hi + ha + hm, gmi + gma + gmm);
+
+    RrL4GridCensusReport {
+        p,
+        r: curve.r,
+        interval_hits: hi,
+        additive_grid_hits: ha,
+        multiplicative_grid_hits: hm,
+        group_law_exact_matches: gmi + gma + gmm,
+        add_grid_ranks_1_x_x2_y: add_ranks,
+        mul_grid_ranks_1_x_x2_y: mul_ranks,
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SharedWalkPureIcReport {
+    pub d_recovered: u64,
+    pub b_size: usize,
+    pub l_actual: u64,
+    pub walk_streams_per_shard: usize,
+    pub queries: u64,
+    pub batch_inversions: u64,
+    pub reduced_rels: usize,
+    pub total_fp_ops: u64,
+    pub wiedemann_fr_ops: u64,
+}
+
+/// Round-2 schedule-independent `W = 16` Shared-Inversion Multi-Walk + Factored Chord-Semaev
+/// `Lambda^2(B)` + SLP 2-Core Pure-IC solver (bitwise-invariant across thread counts).
+pub fn solve_cold_lambda2_slp_shared_walk_pure_ic(
+    curve: &OrdinaryNonSpecialCurve,
+    q_target: ExoticAffinePoint,
+    cfg: Lambda2SlpConfig<'_>,
+) -> SharedWalkPureIcReport {
+    const LOGICAL_SHARDS: usize = 8;
+    const WALK_STREAMS: usize = 16;
+
+    let p = curve.p;
+    let r = curve.r;
+    let a = curve.a;
+    let b = curve.b;
+    let b_size = cfg.b_size;
+    let l_max = cfg.l_max;
+    let half_p = (p - 1) / 2;
+    let barrett = Barrett88::new(p);
+    assert!(eval_point(curve, curve.g, q_target));
+
+    let mut fb_pts = Vec::with_capacity(b_size);
+    let mut x_to_fb = BTreeMap::new();
+    let mut x_cur = 1u64;
+    while fb_pts.len() < b_size && x_cur < p {
+        let x2 = barrett.mul(x_cur, x_cur);
+        let rhs = add_mod(
+            add_mod(barrett.mul(x2, x_cur), barrett.mul(a, x_cur), p),
+            b,
+            p,
+        );
+        if rhs != 0 && x_cur != curve.g.x {
+            if let Some(mut y) = sqrt_mod_p(rhs, p) {
+                if y > half_p {
+                    y = p - y;
+                }
+                let idx = fb_pts.len();
+                fb_pts.push(ExoticAffinePoint::new(x_cur, y));
+                x_to_fb.insert(x_cur, idx);
+            }
+        }
+        x_cur += 1;
+    }
+    assert_eq!(fb_pts.len(), b_size);
+    let x_b_max = fb_pts[b_size - 1].x;
+    assert!(l_max >= x_b_max);
+
+    let mut l_actual = 0u64;
+    for xl in (x_b_max + 1)..=l_max {
+        let x2 = barrett.mul(xl, xl);
+        let rhs = add_mod(add_mod(barrett.mul(x2, xl), barrett.mul(a, xl), p), b, p);
+        if rhs != 0 && legendre_symbol_odd_prime(rhs, p) == 1 {
+            l_actual += 1;
+        }
+    }
+    assert!(((b_size as u64 + l_actual) as f64) < (r as f64).sqrt() * 0.40);
+
+    let mut setup_ops = 0u64;
+    let mut setup_invs = 0u64;
+    let mut z_pairs = Vec::with_capacity(b_size * (b_size - 1));
+    for i in 0..b_size {
+        for j in (i + 1)..b_size {
+            let psum = curve.add(fb_pts[i], fb_pts[j], &mut setup_ops, &mut setup_invs);
+            if !psum.inf && psum.y != 0 {
+                z_pairs.push(ZPair {
+                    i,
+                    j,
+                    si: 1,
+                    sj: 1,
+                    zx: psum.x,
+                    zy: psum.y,
+                });
+            }
+            let pdif = curve.add(
+                fb_pts[i],
+                curve.neg(fb_pts[j]),
+                &mut setup_ops,
+                &mut setup_invs,
+            );
+            if !pdif.inf && pdif.y != 0 {
+                z_pairs.push(ZPair {
+                    i,
+                    j,
+                    si: 1,
+                    sj: -1,
+                    zx: pdif.x,
+                    zy: pdif.y,
+                });
+            }
+        }
+    }
+
+    #[derive(Clone, Copy)]
+    struct WalkStream {
+        u_curr: u64,
+        v_curr: u64,
+        r_curr: ExoticAffinePoint,
+    }
+
+    #[derive(Clone)]
+    struct MultiShard {
+        streams: [WalkStream; WALK_STREAMS],
+        macro_step: u64,
+    }
+
+    let mut shards: Vec<MultiShard> = (0..LOGICAL_SHARDS)
+        .map(|s_id| {
+            let mut streams = [WalkStream {
+                u_curr: 0,
+                v_curr: 0,
+                r_curr: ExoticAffinePoint::infinity(),
+            }; WALK_STREAMS];
+            for (w_id, slot) in streams.iter_mut().enumerate() {
+                let mut rng = ExoticSplitMix64::from_stream_key(&format!(
+                    "exotic-fp-r2/v1|walk|suite={}|bits={}|rep={}|t={}|shard={}|stream={}",
+                    cfg.suite_tag, curve.bits, cfg.rep, cfg.t_idx, s_id, w_id
+                ));
+                let u0 = rng.uniform_nonzero_mod(r);
+                let v0 = rng.uniform_nonzero_mod(r);
+                let mut m = 0u64;
+                let mut inv = 0u64;
+                let r0 = curve.add(
+                    curve.mul(u0, curve.g, &mut m, &mut inv),
+                    curve.mul(v0, q_target, &mut m, &mut inv),
+                    &mut m,
+                    &mut inv,
+                );
+                setup_ops += m + inv;
+                setup_invs += inv;
+                *slot = WalkStream {
+                    u_curr: u0,
+                    v_curr: v0,
+                    r_curr: r0,
+                };
+            }
+            MultiShard {
+                streams,
+                macro_step: 0,
+            }
+        })
+        .collect();
+
+    let chunk_macro_steps: usize = if curve.bits >= 32 { 64 } else { 16 };
+    let target_rows = 2 * b_size + 16;
+    let mut seen_xr = BTreeSet::new();
+    let mut lp_anchors: BTreeMap<u64, LpAnchor> = BTreeMap::new();
+    let mut reduced_rows: Vec<ExoticSparseRow> = Vec::with_capacity(target_rows);
+    let mut total_queries = 0u64;
+    let mut total_fp_ops = setup_ops + setup_invs;
+    let mut total_batch_invs = setup_invs;
+    let workers = cfg.num_threads.clamp(1, LOGICAL_SHARDS);
+
+    while reduced_rows.len() < target_rows {
+        let z_ref = &z_pairs;
+        let x_fb_ref = &x_to_fb;
+        let curve_copy = *curve;
+        type MacroOut = (u64, [Option<RawEvent>; WALK_STREAMS]);
+        let mut shard_outputs: Vec<(MultiShard, Vec<MacroOut>)> =
+            Vec::with_capacity(LOGICAL_SHARDS);
+
+        thread::scope(|scope| {
+            let mut handles = Vec::new();
+            let per_worker = LOGICAL_SHARDS.div_ceil(workers);
+            for w_idx in 0..workers {
+                let start_s = w_idx * per_worker;
+                let end_s = ((w_idx + 1) * per_worker).min(LOGICAL_SHARDS);
+                if start_s >= end_s {
+                    continue;
+                }
+                let slice_states = shards[start_s..end_s].to_vec();
+                handles.push(scope.spawn(move || {
+                    let m_z = z_ref.len();
+                    let active_len = WALK_STREAMS * m_z;
+                    let mut denoms = vec![0u64; active_len];
+                    let mut pref = vec![0u64; active_len];
+                    let mut inv_denoms = vec![0u64; active_len];
+                    let mut batch_res = Vec::with_capacity(slice_states.len());
+
+                    for mut st in slice_states {
+                        let mut macro_records = Vec::with_capacity(chunk_macro_steps);
+                        for _ in 0..chunk_macro_steps {
+                            st.macro_step += 1;
+                            let add_to_v = (st.macro_step & 127) == 0;
+                            let step_pt = if add_to_v { q_target } else { curve_copy.g };
+
+                            let mut w_den = [0u64; WALK_STREAMS];
+                            let mut w_pref = [0u64; WALK_STREAMS];
+                            let mut acc_w = 1u64;
+                            let mut macro_ops = 0u64;
+
+                            for (w, stream_ref) in st.streams.iter().enumerate() {
+                                let rc = stream_ref.r_curr;
+                                let d = if rc.inf || rc.x == step_pt.x {
+                                    0
+                                } else {
+                                    sub_mod(step_pt.x, rc.x, p)
+                                };
+                                w_den[w] = d;
+                                w_pref[w] = acc_w;
+                                if d != 0 {
+                                    acc_w = barrett.mul(acc_w, d);
+                                    macro_ops += 1;
+                                }
+                            }
+                            let mut inv_acc_w = inv_mod(acc_w, p);
+                            macro_ops += 1;
+
+                            for w in (0..WALK_STREAMS).rev() {
+                                let d = w_den[w];
+                                let stream = &mut st.streams[w];
+                                if d != 0 {
+                                    let inv_d = barrett.mul(inv_acc_w, w_pref[w]);
+                                    inv_acc_w = barrett.mul(inv_acc_w, d);
+                                    let lam =
+                                        barrett.mul(sub_mod(step_pt.y, stream.r_curr.y, p), inv_d);
+                                    let x3 = sub_mod(
+                                        sub_mod(barrett.mul(lam, lam), stream.r_curr.x, p),
+                                        step_pt.x,
+                                        p,
+                                    );
+                                    let y3 = sub_mod(
+                                        barrett.mul(lam, sub_mod(stream.r_curr.x, x3, p)),
+                                        stream.r_curr.y,
+                                        p,
+                                    );
+                                    stream.r_curr = ExoticAffinePoint::new(x3, y3);
+                                    macro_ops += 5;
+                                } else {
+                                    let mut sm = 0u64;
+                                    let mut si = 0u64;
+                                    stream.r_curr =
+                                        curve_copy.add(stream.r_curr, step_pt, &mut sm, &mut si);
+                                    macro_ops += sm + si;
+                                }
+                                if add_to_v {
+                                    stream.v_curr = (stream.v_curr + 1) % r;
+                                } else {
+                                    stream.u_curr = (stream.u_curr + 1) % r;
+                                }
+                            }
+
+                            let mut acc = 1u64;
+                            for (w, stream_ref) in st.streams.iter().enumerate() {
+                                let rc = stream_ref.r_curr;
+                                let valid = !rc.inf && rc.y != 0 && stream_ref.v_curr != 0;
+                                let base = w * m_z;
+                                if valid {
+                                    let xr = rc.x;
+                                    for (k, zp) in z_ref.iter().enumerate() {
+                                        let d = sub_mod(zp.zx, xr, p);
+                                        denoms[base + k] = d;
+                                        pref[base + k] = acc;
+                                        if d != 0 {
+                                            acc = barrett.mul(acc, d);
+                                            macro_ops += 1;
+                                        }
+                                    }
+                                } else {
+                                    for k in 0..m_z {
+                                        denoms[base + k] = 0;
+                                        pref[base + k] = acc;
+                                    }
+                                }
+                            }
+                            let mut inv_acc = inv_mod(acc, p);
+                            macro_ops += 1;
+                            for idx in (0..active_len).rev() {
+                                let d = denoms[idx];
+                                if d == 0 {
+                                    inv_denoms[idx] = 0;
+                                } else {
+                                    inv_denoms[idx] = barrett.mul(inv_acc, pref[idx]);
+                                    inv_acc = barrett.mul(inv_acc, d);
+                                    macro_ops += 2;
+                                }
+                            }
+
+                            let mut events: [Option<RawEvent>; WALK_STREAMS] =
+                                std::array::from_fn(|_| None);
+                            for (w, ev_slot) in events.iter_mut().enumerate() {
+                                let stream = st.streams[w];
+                                let rc = stream.r_curr;
+                                if rc.inf || rc.y == 0 || stream.v_curr == 0 {
+                                    continue;
+                                }
+                                let xr = rc.x;
+                                let yr = rc.y;
+                                let base = w * m_z;
+                                for (k, zp) in z_ref.iter().enumerate() {
+                                    let inv_d = inv_denoms[base + k];
+                                    if inv_d == 0 {
+                                        continue;
+                                    }
+                                    let s_zx = add_mod(zp.zx, xr, p);
+                                    let neg_sum_y = sub_mod(0, add_mod(zp.zy, yr, p), p);
+                                    let lam_pos = barrett.mul(neg_sum_y, inv_d);
+                                    let x3_pos = sub_mod(barrett.mul(lam_pos, lam_pos), s_zx, p);
+
+                                    let lam_neg = barrett.mul(sub_mod(zp.zy, yr, p), inv_d);
+                                    let x3_neg = sub_mod(barrett.mul(lam_neg, lam_neg), s_zx, p);
+                                    macro_ops += 4;
+
+                                    for (x3, lam, sz) in
+                                        [(x3_pos, lam_pos, 1i32), (x3_neg, lam_neg, -1i32)]
+                                    {
+                                        if x3 == 0 || x3 > l_max {
+                                            continue;
+                                        }
+                                        let y3 =
+                                            sub_mod(barrett.mul(lam, sub_mod(xr, x3, p)), yr, p);
+                                        macro_ops += 1;
+                                        if y3 == 0 {
+                                            continue;
+                                        }
+                                        let s3 = if y3 <= half_p { 1 } else { -1 };
+                                        if let Some(&idx3) = x_fb_ref.get(&x3) {
+                                            *ev_slot = Some(RawEvent {
+                                                xr,
+                                                u_val: stream.u_curr,
+                                                v_val: stream.v_curr,
+                                                i: zp.i,
+                                                j: zp.j,
+                                                si_eff: sz * zp.si,
+                                                sj_eff: sz * zp.sj,
+                                                x3,
+                                                s3,
+                                                fb_idx3: Some(idx3),
+                                            });
+                                            break;
+                                        } else if x3 > x_b_max && x3 <= l_max {
+                                            *ev_slot = Some(RawEvent {
+                                                xr,
+                                                u_val: stream.u_curr,
+                                                v_val: stream.v_curr,
+                                                i: zp.i,
+                                                j: zp.j,
+                                                si_eff: sz * zp.si,
+                                                sj_eff: sz * zp.sj,
+                                                x3,
+                                                s3,
+                                                fb_idx3: None,
+                                            });
+                                            break;
+                                        }
+                                    }
+                                    if ev_slot.is_some() {
+                                        break;
+                                    }
+                                }
+                            }
+                            macro_records.push((macro_ops, events));
+                        }
+                        batch_res.push((st, macro_records));
+                    }
+                    batch_res
+                }));
+            }
+            for h in handles {
+                shard_outputs.extend(h.join().expect("Shared-walk Pure-IC worker panicked"));
+            }
+        });
+
+        for (slot, (new_st, _)) in shards.iter_mut().zip(shard_outputs.iter()) {
+            *slot = new_st.clone();
+        }
+
+        'fold: for m_i in 0..chunk_macro_steps {
+            for (_, macro_vec) in &shard_outputs {
+                let (m_ops, ref ev_arr) = macro_vec[m_i];
+                total_fp_ops += m_ops;
+                total_batch_invs += 2;
+                for maybe_ev in ev_arr {
+                    total_queries += 1;
+                    if let Some(ev) = maybe_ev {
+                        if !seen_xr.insert(ev.xr) {
+                            continue;
+                        }
+                        if let Some(idx3) = ev.fb_idx3 {
+                            let mut row_map: BTreeMap<usize, i128> = BTreeMap::new();
+                            *row_map.entry(ev.i).or_insert(0) += i128::from(ev.si_eff);
+                            *row_map.entry(ev.j).or_insert(0) += i128::from(ev.sj_eff);
+                            *row_map.entry(idx3).or_insert(0) += i128::from(ev.s3);
+                            let mut terms: Vec<(usize, u64)> = row_map
+                                .into_iter()
+                                .filter_map(|(c, v)| {
+                                    let vm = mod_i128(v, r);
+                                    (vm != 0).then_some((c, vm))
+                                })
+                                .collect();
+                            if terms.is_empty() {
+                                continue;
+                            }
+                            terms.push((b_size, mod_i128(-i128::from(ev.v_val), r)));
+                            reduced_rows.push(ExoticSparseRow {
+                                terms,
+                                rhs: ev.u_val % r,
+                            });
+                        } else if let Some(anc) = lp_anchors.get(&ev.x3) {
+                            if anc.xr == ev.xr {
+                                continue;
+                            }
+                            let sigma = i128::from(ev.s3 * anc.s_lp);
+                            let mut row_map: BTreeMap<usize, i128> = BTreeMap::new();
+                            *row_map.entry(ev.i).or_insert(0) += i128::from(ev.si_eff);
+                            *row_map.entry(ev.j).or_insert(0) += i128::from(ev.sj_eff);
+                            for &(ac, asgn) in &anc.fb_terms {
+                                *row_map.entry(ac).or_insert(0) -= sigma * i128::from(asgn);
+                            }
+                            let mut terms: Vec<(usize, u64)> = row_map
+                                .into_iter()
+                                .filter_map(|(c, v)| {
+                                    let vm = mod_i128(v, r);
+                                    (vm != 0).then_some((c, vm))
+                                })
+                                .collect();
+                            if terms.is_empty() {
+                                continue;
+                            }
+                            let coeff_d =
+                                mod_i128(-i128::from(ev.v_val) + sigma * i128::from(anc.v_val), r);
+                            terms.push((b_size, coeff_d));
+                            let rhs =
+                                mod_i128(i128::from(ev.u_val) - sigma * i128::from(anc.u_val), r);
+                            reduced_rows.push(ExoticSparseRow { terms, rhs });
+                        } else {
+                            lp_anchors.insert(
+                                ev.x3,
+                                LpAnchor {
+                                    fb_terms: [(ev.i, ev.si_eff), (ev.j, ev.sj_eff)],
+                                    s_lp: ev.s3,
+                                    u_val: ev.u_val,
+                                    v_val: ev.v_val,
+                                    xr: ev.xr,
+                                },
+                            );
+                        }
+                        if reduced_rows.len() >= target_rows {
+                            break 'fold;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    let w_stream = format!(
+        "exotic-fp-r2/v1|wiedemann|suite={}|bits={}|rep={}|t={}",
+        cfg.suite_tag, curve.bits, cfg.rep, cfg.t_idx
+    );
+    let (sol, la_ops) = solve_sparse_wiedemann(&reduced_rows, b_size + 1, r, &w_stream);
+    let d_rec = sol[b_size] % r;
+
+    let mut dm = 0u64;
+    let mut di = 0u64;
+    assert_eq!(curve.mul(d_rec, curve.g, &mut dm, &mut di), q_target);
+    for (fb_pt, &log_i) in fb_pts.iter().zip(sol.iter().take(b_size)) {
+        assert_eq!(curve.mul(log_i, curve.g, &mut dm, &mut di), *fb_pt);
+    }
+    total_fp_ops += dm + di;
+
+    SharedWalkPureIcReport {
+        d_recovered: d_rec,
+        b_size,
+        l_actual,
+        walk_streams_per_shard: WALK_STREAMS,
+        queries: total_queries,
+        batch_inversions: total_batch_invs,
+        reduced_rels: reduced_rows.len(),
+        total_fp_ops,
+        wiedemann_fr_ops: la_ops,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1821,5 +2764,92 @@ mod tests {
         );
         assert_eq!(rep_1t, rep_4t, "1-thread vs 4-thread bit-exact invariance");
         assert_eq!(rep_1t.d_recovered, d_secret);
+    }
+
+    #[test]
+    fn test_round2_cartier_serre_p_ghost_and_bipunctured_s_unit() {
+        let curve = OrdinaryNonSpecialCurve::from_spec(AdmissiblePrimeCurveSpec {
+            bits: 9,
+            p: 257,
+            a_signed: 1,
+            b_signed: 7,
+            r: 281,
+            k_emb_hint: 280,
+            gx: 1,
+            gy: 3,
+        });
+        let cert = certify_cartier_serre_p_ghost_and_bipunctured_s_unit(&curve, 173);
+        assert_eq!(cert.bipunctured_pole_deg, 13);
+        assert_eq!(cert.d_recovered, 173);
+        assert_eq!(cert.pole_cancellations, 280);
+        assert_eq!(cert.cartier_vs_slope_zeta_matches, 280);
+        assert_eq!(cert.universal_mod_p_pairs, 66_049);
+        assert_eq!(cert.ghost_point_1_0, ExoticAffinePoint::new(70, 53));
+    }
+
+    #[test]
+    fn test_round2_riemann_roch_l4_product_grid_kronecker_obstruction() {
+        let curve = OrdinaryNonSpecialCurve::from_spec(AdmissiblePrimeCurveSpec {
+            bits: 12,
+            p: 4001,
+            a_signed: -3,
+            b_signed: 9,
+            r: 4079,
+            k_emb_hint: 4078,
+            gx: 0,
+            gy: 3,
+        });
+        let rep = census_riemann_roch_l4_product_grid_vs_interval(&curve);
+        assert_eq!(rep.interval_hits, 152);
+        assert_eq!(rep.additive_grid_hits, 142);
+        assert_eq!(rep.multiplicative_grid_hits, 165);
+        assert_eq!(rep.group_law_exact_matches, 459);
+        assert_eq!(rep.add_grid_ranks_1_x_x2_y, [1, 2, 3, 8]);
+        assert_eq!(rep.mul_grid_ranks_1_x_x2_y, [1, 1, 1, 8]);
+    }
+
+    #[test]
+    fn test_round2_shared_walk_w16_pure_ic_24bit_schedule_invariance() {
+        let curve = OrdinaryNonSpecialCurve::from_spec(AdmissiblePrimeCurveSpec {
+            bits: 24,
+            p: 10_485_767,
+            a_signed: -3,
+            b_signed: 58,
+            r: 10_481_771,
+            k_emb_hint: 5_240_885,
+            gx: 9_511_608,
+            gy: 9_532_022,
+        });
+        let d_secret = 8_595_822u64;
+        let mut dm = 0u64;
+        let mut di = 0u64;
+        let q = curve.mul(d_secret, curve.g, &mut dm, &mut di);
+        let r_1t = solve_cold_lambda2_slp_shared_walk_pure_ic(
+            &curve,
+            q,
+            Lambda2SlpConfig {
+                b_size: 22,
+                l_max: 1694,
+                suite_tag: "unit24-r2",
+                rep: 0,
+                t_idx: 0,
+                num_threads: 1,
+            },
+        );
+        let r_4t = solve_cold_lambda2_slp_shared_walk_pure_ic(
+            &curve,
+            q,
+            Lambda2SlpConfig {
+                b_size: 22,
+                l_max: 1694,
+                suite_tag: "unit24-r2",
+                rep: 0,
+                t_idx: 0,
+                num_threads: 4,
+            },
+        );
+        assert_eq!(r_1t, r_4t);
+        assert_eq!(r_1t.d_recovered, d_secret);
+        assert!(r_1t.total_fp_ops < curve.r);
     }
 }
