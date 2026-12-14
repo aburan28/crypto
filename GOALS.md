@@ -117,3 +117,9 @@ For fixed m≥3 and bounded weight families, a uniform injection or most fixed c
 Parent [G22](g22/README.md) at d3552bd. [Hypothesis and falsifiers](g23/TESTS.md) · [Projection and layered rank](g23/THEOREM.md) · [Signed graph](g23/GRAPH.md) · [Cuts](g23/CUTS.md) · [Sampling and selection bias](g23/SAMPLING.md) · [Costs](g23/COSTS.md) · [Audit, evidence and ranked successors](g23/README.md) · [Replay](g23/replay.sh).
 
 At fixed m≥3 and b=ceil(log₂ r), expected list size r^(2/m) b⁶ with polynomially many affine buckets suffices for one projected dimension with two variable-total or three fixed-nonzero-total tags on balanced prescribed encodings. Logarithmically many layers with cross-layer rows give full column rank under the stated prehash conditions. Complete output still costs order r b^(6m) rows in expectation for one layer. G24 tests the smallest useful dependency and the effect of allowing many possible supports below the single-graph exponent.
+
+## G24 · The smallest useful dependency after seeing the list
+
+Parent [G23](g23/README.md) at aa3c3d5. [Hypothesis and falsifiers](g24/TESTS.md) · [Support and branching lower bounds](g24/LOWER.md) · [Arithmetic ordering](g24/LATTICE.md) · [Binary certificate proof](g24/SHORT.md) · [Cold costs](g24/COSTS.md) · [Evidence, audit and handoff](g24/README.md) · [Replay](g24/replay.sh).
+
+Uniform injections need linear support at sufficiently large constant multiples of S under the G22 color hypotheses. Bounded integer weights need at least logarithmic support for arbitrary lists with random tags. A prescribed arithmetic ordering with m affine buckets gives a projection at order S with constant probability and logarithmic certificates for L^(m−2)/r growing, separating it from uniform sampling below exponent 2/m for m≥5. Its words expose group indices. G25 will test shifted unknown anchors with cheap membership and count independent anchor constraints.
