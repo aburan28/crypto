@@ -1,0 +1,71 @@
+{
+  "schema": "pcc-replay-certificate/v1 (hand-built for this study)",
+  "kind": "replay-certificate",
+  "study": "prime31-aps-rho-equal-core-v2",
+  "status": "verified",
+  "scalars_verified": true,
+  "statement_scope": "720-call V2 held-out equal-core campaign on the registered 48-target prime31 panel",
+  "replays": [
+    {
+      "tool": "research/prime31_aps_parallel_20261125/analyze_heldout_v2.py",
+      "what": "full record check of all 720 calls (frozen identities, input streams, stdout digests, queue accounting, rho config) and verification of every returned scalar against heldout_v2_caller_answers.json",
+      "result": "passed; paired statistic withheld for missing success parity (3 exhausted APS calls retained)"
+    },
+    {
+      "tool": "research/prime31_aps_parallel_20261125/verify_heldout_v2_outcomes.sage",
+      "what": "independent arithmetic replay: every returned scalar recomputed on the curve, APS relation congruence and group identity checked, queue and rho worker totals reconciled",
+      "result": "passed on all 720 calls"
+    },
+    {
+      "tool": "research/prime31_aps_parallel_20261125/eval_point_check.py",
+      "what": "eval_point(E, G, Q) resolves all 48 held-out targets from coordinates by BSGS and cross-checks the caller answers and [d]G == Q",
+      "result": "48/48 resolved"
+    }
+  ],
+  "runs": [
+    {
+      "arm": "queued_aps",
+      "calls": 240,
+      "status_counts": {
+        "exhausted": 3,
+        "verified_success": 237
+      },
+      "total_wall_ns": 1435681377,
+      "total_cpu_ns": 1568545925,
+      "peak_rss_bytes": 15994880
+    },
+    {
+      "arm": "folded_rho",
+      "calls": 240,
+      "status_counts": {
+        "verified_success": 240
+      },
+      "total_wall_ns": 1155013930,
+      "total_cpu_ns": 1533088932,
+      "peak_rss_bytes": 15994880
+    },
+    {
+      "arm": "unfolded_rho",
+      "calls": 240,
+      "status_counts": {
+        "verified_success": 240
+      },
+      "total_wall_ns": 753728587,
+      "total_cpu_ns": 1026067936,
+      "peak_rss_bytes": 15994880
+    }
+  ],
+  "evidence_sha256": {
+    "V2_RAW_20261214.jsonl (artifact store)": "1cc833d9fbc758064abd1192e1e9b30f5498371b85b8a5d83a16ea487a15c202",
+    "V2_ANALYSIS_20261214.json": "db8916975dfc43738b2e6abad3ecb97e7c9a47d04511df646afdbc49158cdd8e",
+    "V2_SAGE_VERIFY_20261214.txt": "0308fc65092807479c70b40f3e3b204caedaeb1a6109cb1b7218606a0ade5de7",
+    "heldout_v2_seed_manifest.json": "b9d5cb5dca1f46131616f5703284edfc769645ee48a5e187f929a1c3e187f64d",
+    "V2_ADMISSION_20261214.json": "ad4df722bcceeca23369f1a4b2cade91f6388a610d0a8235563c7873291e957c",
+    "AA_RAW_20261214.jsonl (artifact store)": "c8b23621c66c63c383136dfa3d432851b195e9996ea6f96a38de4af1aafe3f75"
+  },
+  "raw_records_location": "s3 clyde-frog store via research/prime31_aps_parallel_20261125/.artifacts.json; restore with tools/artifacts/artifacts.py pull",
+  "admitted_binary_sha256": "a54dc20ebe9f233b5f853b076c7139a6d3433ce1b25a513c44e6b9764de3dde6",
+  "source_commit": "cba4ef10e1 (origin/main at task start; branch opencode/aps-equal-core-20261214)",
+  "isolation": "physical cores 12-15 (+ SMT siblings 44-47 reserved), tools/isolated_bench.py; HOST_EVIDENCE_20261214.jsonl, AA_ISOLATION_20261214.jsonl, V2_ISOLATION_20261214.jsonl",
+  "independence": "producer-written; the keyring signature on main provides independence"
+}

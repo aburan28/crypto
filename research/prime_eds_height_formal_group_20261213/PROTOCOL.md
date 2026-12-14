@@ -1,0 +1,23 @@
+# PROTOCOL (frozen before any measurement; study `crypto-prime-eds-height-formal-group-20261213`)
+
+Seeds: `SEEDS.json` (root `e2468e52…31c0`). Public synthetic toy curves only; ordinary non-special (`a=3`, `j != 0, 1728`). No `PCC-*` id is minted (no coordinate-input evaluator is built); every number is `[pcc:unverified]`. Scope: closure of two atlas leads (IDEA-20261109-65e19e and L6); no attack, speed or sub-rho claim.
+
+## Hypotheses (exact, mod p^7 unless stated)
+Notation: `E_hat: y^2 = x^3 + A x + B` over `Z/p^K`; `G` a generator of `E(F_p)`, prime order `N != p`; `R_tor` the unique `N`-torsion lift of `R` (`[N]R_tor = O mod p^K`, `R_tor = R_naive - exp_E(delta(R))`); `W_n` the Ward EDS of `R_tor` (`W_1=1, W_2=2y`, `W_3, W_4` as in the lead brief, odd/even recurrences); `b_R = (W_{N+2}/W_2)/W_{N+1}`, `a_R = W_{N+1}/b_R`; `Lambda(R) = -log_p(b_R^2)/(4N)`, `log_p(u) = log(u^{p-1})/(p-1)`.
+- **H0 (periodicity):** `W_N = 0` and `W_{N+j} = a_R b_R^j W_j` for `j=1..5`, for every nonzero `R` tested.
+- **H1 (P1', exact parallelogram):** `Lambda(P+Q)+Lambda(P-Q)-2Lambda(P)-2Lambda(Q) = + log_p(x(P_tor)-x(Q_tor))` for `x(P) != x(Q)`. The sign `-` and the half-coefficient variants are recorded as competing readings and are predicted to fail.
+- **H2 (P2', exact scaling with defect):** `Lambda([k]R) = k^2 Lambda(R) + log_p(W_k(R_tor))`, `k=2..10`. Naive `H2n: Lambda([k]R) = k^2 Lambda(R)` is predicted to FAIL on every `k` (0/9), because `log_p(W_k)` is not 0.
+- **H3 (lift dependence):** `Lambda` changes between the naive lift `(a,b)` and the shifted lift `(a+p, b+3p)` while H0, H1, H2 hold unchanged on both.
+- **H4 (L6, formal-group interval):** for `delta_1(P) = (delta(P)/p) mod p` at `K=3` on all affine points, the KS statistic against uniform on the x-interval base of positive-y points (`|V_pos| ≈ sqrt(p)/2`) is `< 2/sqrt(|V_pos|)`, and on all positive-y points is `< 2/sqrt(|all positive-y|)`, for `p ∈ {503,1009,2003,4001}` × {naive, shifted}.
+- **H5 (S_3 mutual information):** `I(1_{S_3}; bin16(delta_1))` (bits, plug-in) is `< ` the 99th percentile (sorted index 197 of 200) of a 200-permutation null, in every one of the 8 `(p, lift)` cells. `S_3` = set of all 3-fold sums `P1+P2+P3` (ordered, repeats allowed) of the x-interval base of size `floor(p^0.35)` (even, ≥12), computed in `E(F_p)`.
+
+## Instances and tiers
+- Part A (`K=7`): 10 primes `101,199,307,503,709,1009,1279,1601,2003,3001`, `y^2=x^3+3x+b`, smallest `b` with prime order `!= p`; two lifts. Tier 1 (primary): scalar-multiples table of `G` for `s=1..N-1`; P1' on all `1<=j<i<=5` (10 pairs) and on 20 random pairs per cell from stream `pairs_random`; P2' for `k=2..10` on the fixed generator `G` (9 checks). Tier 2 (exhaustive extension): H0 and H2 for EVERY `s=1..N-1` and `k=2..10`, and H1 on ALL ordered pairs `(P,Q)` with `x(P)!=x(Q)` (both orders count) for `p ∈ {101,199,307,503}` and on 200000 random pairs from `pairs_random` for the other six primes. Cross-check: 20 points from `check_points` re-lifted directly (Hensel + `[N]` + formal exp) must equal the table torsion lift.
+- Part B (`K=3`): `p ∈ {503,1009,2003,4001}`, same curve rule, all affine points, two lifts; H4, H5 as above. KS uses the exact finite statistic `max_i |i/n - u_i|` with `u = delta_1/p`.
+- Reference arms and cost: nothing here is a solver; there is no ECDLP cost to compare. The only counted costs are arithmetic ones (`mulmod` count in `Z/p^K`, point additions), reported per cell. State plainly: the height needs `N` (the order) and `[N]P` to define `delta`; it never uses the discrete log of a target. A matched-rho comparison is not applicable because no solver is claimed.
+
+## Success / stop / falsifier
+- **Closure (decision `negative-for-the-attack, positive as exact mathematics`)** iff H0, H1 (with `+`), H2, H3 hold in every Tier-1 and Tier-2 check, naive H2n fails 0/9 on every curve, all H4 cells pass both KS thresholds and all 8 H5 cells have MI `< p99`.
+- **Falsifier:** any H0/H1/H2 failure (report as an exact-law failure and diagnose), any KS `>=` its threshold or any MI `>=` p99 in two lifts of the same prime. A single isolated MI exceedance is recorded as such (8 cells at the 1% level yield ~0.08 expected exceedances).
+- **Stop:** the run is the whole frozen panel; no cell is dropped, no threshold changed after outcomes. Replay: `--replay-check` runs the whole panel twice and compares the serialized results byte-for-byte.
+- **Lean obligation:** `lean/EdsHeight.lean` formalizes the formal-group expansion identities (order 8) and the `W_3, W_4` formulas; any gap is recorded in REPORT.md.
