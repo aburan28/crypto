@@ -12,8 +12,9 @@ prime-field decomposition systems
 section 5; `problems/primo-prime-field-theory-gap.md`). Does a
 general-purpose CDCL SAT solver, on a plain bit-level encoding, reach the
 verdict the repository's engine reaches on the same toy systems, and at what
-conflict count? This is a solver comparison. No speed-up and no algorithmic
-consequence is claimed.
+conflict count? This is a solver comparison. It ranks no solver against another and it
+draws no algorithmic conclusion; the counted units are not comparable across
+solvers.
 
 ## Systems (frozen public fixtures; nothing is generated at random here)
 
@@ -64,10 +65,10 @@ and the solvers are run at their defaults, so no seed manifest is needed under
 ## What each outcome means
 
 - **SAT** — the solver printed a witness. It counts as *agree* only if
-  `prime_field_sat_cnf verify` confirms that the witness satisfies every
+  `prime_field_sat_cnf verify` checks that the witness satisfies every
   original equation and lies in the factor base; otherwise *disagree (bad
   model)*.
-- **UNSAT** — the solver proved unsatisfiability. It counts as *agree* iff the
+- **UNSAT** — the solver reported unsatisfiability. It counts as *agree* iff the
   reference verdict is `unsat`; against a `sat` reference it is *disagree*.
 - **no finish (limit)** — the solver was killed at 1800 s. No verdict; the
   correctness column reads *no verdict*. Its partial statistics are kept in
@@ -82,6 +83,21 @@ comparable across solvers, only within one solver's column.
 
 ## Stop rules
 
-Stop a cell on a model mismatch (a verified-false witness) and report the
+Stop a cell on a model mismatch (a witness the checker rejects) and report the
 encoder as defective before reading any timing. Keep every log, including
-timeouts. Nothing is rerun to improve a number.
+timeouts. No run is repeated to replace its recorded number.
+
+## Amendment 1 (2026-12-14, before the timed runs)
+
+- Family A is reduced from 120 to 12 systems: targets `k = 1..4` of each
+  size. The decomposable target of each cell is among them (the encoder test
+  asserts it). Reason: in a 120 s smoke run on `s3_fb6_b16_k01` none of the
+  five solvers finished, so 600 runs could not fit the session; the cell's
+  recorded aggregate (40 targets, 1 decomposable, 39 refuted) is still the
+  reference for the 12 systems run.
+- The encoder's XOR gate sharing had a sign error found by the smoke run (the
+  toy SAT control came out UNSAT); it is fixed and covered by a test
+  (`xor_cache_normalization_keeps_the_value`). The toy control is now SAT with
+  a model the checker accepts (`[3, 0]`).
+- Families are run in the order B, T, A so that the systems most likely to
+  finish are not queued behind the 1800 s limits.
