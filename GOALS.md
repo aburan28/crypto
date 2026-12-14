@@ -105,3 +105,9 @@ At m inputs and m−1+t signed additions with t=O(m) and 2^t<r, the maximum effe
 Parent [G20](g20/README.md) at 40f0f99. [Hypothesis and falsifiers](g21/TESTS.md) · [Theorem and path count](g21/THEOREM.md) · [Growing arity](g21/GROWING.md) · [Audit and separate slots](g21/AUDIT.md) · [Cost ledger](g21/COSTS.md) · [Evidence and handoff](g21/README.md) · [Replay](g21/replay.sh).
 
 For the single unscreened G20 list at bounded density and A/m²→∞, every witness of B=o(A) independent draws gives a full-row-rank pool with probability tending to one. The result covers all lengths and growing m. The order A=(r/F)^(1/m) therefore still applies. G22 will remove the bounded-density hypothesis, compare two versus three target tags and price within-target differences.
+
+## G22 · A denser list with two or three targets
+
+Parent [G21](g21/README.md) at 29619c8. [Hypothesis and falsifiers](g22/TESTS.md) · [Exact evaluation criterion](g22/RANK.md) · [Anchor and validation proof](g22/VALIDATION.md) · [List laws and lower bounds](g22/LISTS.md) · [Full-rank threshold](g22/FULL.md) · [Costs](g22/COSTS.md) · [Audit, evidence and handoff](g22/README.md) · [Replay](g22/replay.sh).
+
+For fixed m≥3 and bounded weight families, a uniform injection or most fixed code permutations have an order threshold S=(r/F)^(1/(m−1)) for a projection from two variable-total or three fixed-nonzero-total tags. Full column rank needs an additional logarithmic factor in the witness density. Explicit randomization and output costs prevent a time claim. G23 asks how far this transfers to prescribed compressed coordinates and succinct list laws.
