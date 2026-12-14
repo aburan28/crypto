@@ -5,7 +5,7 @@ Written and committed before the run (2026-12-14, branch
 Follow-up to PR #8277, where this system reached the 30-minute limit while
 msolve was still working at degree 4. Descriptive run: the result is what msolve
 answers and which degree steps it completes. Wall time is a practicality note
-only; no speed-up or algorithmic consequence is claimed.
+only; no comparison of speed and no algorithmic consequence is claimed.
 
 ## System
 
