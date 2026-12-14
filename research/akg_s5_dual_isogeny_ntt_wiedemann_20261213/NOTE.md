@@ -1,6 +1,6 @@
 # Stage-V Anassociative Killing Geometry: Global Enveloping Simplicity, Dual Barycentric Magma Isogeny Composition, 2-Prime NTT Remainder Trees, and 22-Bit Sparse Wiedemann Pure Index Calculus
 
-**Study:** `research/akg_s5_dual_isogeny_ntt_wiedemann_20261213` (follow-up to PR #8097 and PR #8099)  
+**Study:** `research/akg_s5_dual_isogeny_ntt_wiedemann_20261213` (follow-up to PR #8097 and PR #8099)
 **Standing:** 9 Lean 4 theorems kernel-checked (`0 sorry`, `0 native_decide`); standalone pure-Rust crate `native/akg-s5-ntt-wiedemann` (`7/7` tests, `0` clippy warnings); all empirical counts `[pcc:unverified]`. No speed, leaderboard, or sub-$\sqrt{n}$ asymptotic ECDLP claim is made.
 
 ---
@@ -61,7 +61,7 @@ Across $|\mathcal{B}| \in \{32, 64, 128, 256, 512, 1024\}$ ($M = 2|\mathcal{B}|$
 
 ## 4. Six-Rung 22-Bit Prime-Order Pure-IC Benchmark (`108/108` Cold Instances)
 
-**Theorem 20 (Inhomogeneous Scalar Wiedemann Minimal-Polynomial Certificate; Lean `wiedemann_minimal_polynomial_solution_certificate`).**  
+**Theorem 20 (Inhomogeneous Scalar Wiedemann Minimal-Polynomial Certificate; Lean `wiedemann_minimal_polynomial_solution_certificate`).**
 For an overdetermined weight-$\le 3$ relation system $M \boldsymbol{\ell} \equiv \mathbf{u} \pmod n$ ($n$ prime), choose nonzero random diagonal preconditioner $D \in (\mathbb{Z}/n\mathbb{Z})^{m \times m}$ and projection $\mathbf{w} \in (\mathbb{Z}/n\mathbb{Z})^{|\mathcal{B}|}$, and set $A := M^T D M$, $\mathbf{b} := M^T D \mathbf{u}$. When Berlekamp–Massey on $s_k = \langle \mathbf{w}, A^k \mathbf{b}\rangle \bmod n$ ($0 \le k < 2|\mathcal{B}|+2$) yields recurrence polynomial $C(Z) = 1 + c_1 Z + \dots + c_L Z^L$ of full degree $L = |\mathcal{B}|$ with $c_{|\mathcal{B}|} \not\equiv 0 \pmod n$, Cayley–Hamilton forces $\min\mathrm{poly}_A = \chi_A$ and $\det(M^T D M) = (-1)^{|\mathcal{B}|} c_{|\mathcal{B}|} \not\equiv 0 \pmod n$, and
 $$\boldsymbol{\ell} := -c_{|\mathcal{B}|}^{-1} \sum_{j=0}^{|\mathcal{B}|-1} c_j A^{|\mathcal{B}| - 1 - j} \mathbf{b} \pmod n$$
 recovers the unique factor-base logarithm vector in $O(|\mathcal{B}|^2)$ sparse matrix–vector operations (`0` dense fill-in).
