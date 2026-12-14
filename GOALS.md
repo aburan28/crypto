@@ -135,3 +135,9 @@ At fixed m, independent full-domain affine pools and overlapping digit shifts gi
 Parent [G25](g25/README.md) at b0ee8e8. [Hypothesis and falsifiers](g26/TESTS.md) · [Robust projection](g26/ROBUST.md) · [Isolation, rank and certificate](g26/ACQUIRE.md) · [Binary lift](g26/BINARY.md) · [Cold costs](g26/COSTS.md) · [Evidence, audit and handoff](g26/README.md) · [Replay](g26/replay.sh).
 
 At fixed m a squared marginal bound gives simultaneous robustness to deleting X/b¹⁴ separated controls. Hash isolation and adaptive rank growth use O_m(U poly_m(b)) decisions and emitted rows. For binary shifts the same tuples supply their own lift. Taking the external decision bounds as stated gives r^(6/13+o(1)) cold work at m=13, weaker than the existing prime-field subpower guarantee. G27 will test uniform growth of m, including graph cuts, the predicate and every hidden arity factor.
+
+## G27 · Uniform acquisition at growing arity
+
+Parent [G26](g26/README.md) at 929cc63. [Hypothesis and falsifiers](g27/TESTS.md) · [Affine plane and density](g27/PLANE.md) · [Uniform proof](g27/PROOF.md) · [Sampling and actual lift](g27/ACQUIRE.md) · [Costs and bottleneck](g27/COSTS.md) · [Audit, evidence and handoff](g27/README.md) · [Replay](g27/replay.sh).
+
+For prime t≥3, m=t+1≤b/8, the affine plane has sharp conditional exponent (2t−1)/t². The new density and the O(m²) incident patterns give one projection with two signed or three positive targets on the supplied ordinary family. Subject to the external encodings and contraction theorem this matches the published 2^O(b/(log b)^(1/4)) time order at t of order (log b)^(1/4). The 26 verified toy lifts and six full-population misses are recorded separately. G28 will challenge the O(mb) bit width of the sum verification.
