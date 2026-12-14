@@ -51,3 +51,9 @@ The [second synthesis](cycle2/G12.md) includes the cost comparison, independent 
 [Rolling compiler and costs](connected/README.md) · [All-order count](connected/FRONTIERS.md) · [Reusable cut and planar bounds](connected/SEPARATORS.md) · [Replay](connected/replay.sh). Fixed-target compilation gives small states after a square-root-scale search. The reusable bound permits split input ports and arbitrary auxiliary states in the stated independent-weight model.
 
 A [partial recompilation bound](connected/UPDATES.md) also covers adaptive choices of replacement predicates on a fixed template. This limits the amount of target information conveyed by a small edit set, without proving a runtime lower bound.
+
+## G13 · Distributed target information on nonplanar graphs
+
+Parent [connected-state follow-up](connected/UPDATES.md) at 2085565. The [hypothesis and falsifiers](g13/TESTS.md) test whether overlapping parity summaries and distributed target predicates permit simultaneous small degree and size. [Graph, costs and ranked handoff](g13/README.md) · [Walsh proof](g13/PARITIES.md) · [hidden witnesses](g13/WITNESSES.md) · [independent checks](g13/audit.txt) · [replay](g13/replay.sh).
+
+For the specified independent binary weights the exact reusable model requires E Δ (h+1)=Ω(B²) with high probability. Here h counts free hidden bits at the remaining predicates after affine elimination. The sparse five-bit version failed on held-out cases, and the full-width exact control paid linear degree. This is a representation result. The first successor, G14, removes the low-freedom premise through interacting quadratic summaries. A second route studies the rank cost of allowing unknown labels in a coordinate-defined base.
