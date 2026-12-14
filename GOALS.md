@@ -159,3 +159,9 @@ A fixed partition leaves half the point slots unknown and b+o(b) free bits, shar
 Parent [G29](g29/README.md) at e060ec0. [Hypothesis and falsifiers](g30/TESTS.md) · [Theorem](g30/THEOREM.md) · [Endpoint identities](g30/IDENTITY.md) · [Sampling](g30/SAMPLE.md) · [Rank and deletion](g30/RANK.md) · [Lower scale](g30/LOWER.md) · [Costs](g30/COSTS.md) · [Checks](g30/CHECKS.md) · [Audit and handoff](g30/README.md) · [Replay](g30/replay.sh).
 
 With k shared positions and separately paid width-one endpoints, the sufficient list exponent is 1/k for k=m−2 with unit rows or k=m−1 with two equal-total positive weight patterns. The private-address design has a necessary scale of 2/(2k+1) for uniform targets. The conditional time exponent remains unchanged. G31 will challenge the private-address condition by reusing endpoints in a sparse graph of unit-coefficient tests.
+
+## G31 · Shared validation endpoints with unit coefficients
+
+Parent [G30](g30/README.md) at b16f5d7. [Hypothesis and falsifiers](g31/TESTS.md) · [Design](g31/DESIGN.md) · [Spread](g31/SPREAD.md) · [Rigidity](g31/RIGIDITY.md) · [Pairs](g31/PAIRS.md) · [Postselection](g31/RANK.md) · [Converse](g31/CYCLES.md) · [Cold cost](g31/COSTS.md) · [Evidence](g31/CHECKS.md) · [Audit and handoff](g31/README.md) · [Replay](g31/replay.sh).
+
+Reusing endpoint columns permits m distinct unit-coefficient points and list size O(m A) for A=r^(1/(m−1)), with a constant deletion margin. For fixed m the order A² pair schedule is tight in the stated independent endpoint and random-target model. The conditional time order remains unchanged. G32 will try to replace the quadratic number of cold searches with joint tests of potential partners.
