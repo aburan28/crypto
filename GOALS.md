@@ -69,3 +69,9 @@ Quadratic summaries improve some small sign predictors. On the independent binar
 Parent [G14](g14/README.md) at ce753e4. [Hypothesis and falsifiers](g15/TESTS.md) · [projected rank and acquisition proof](g15/RANK.md) · [hash scope and few-label bound](g15/HASH.md) · [cold costs, evidence and handoff](g15/README.md) · [replay](g15/replay.sh).
 
 At bounded tuple density the number of independent targets needed for constant success is Ω(mn) for one row per draw with arbitrary preselected slots. The bound extends to all witnesses of a target when column points are independent uniforms. For actual pairwise affine hashes the repeated-witness argument covers short circuits and few active labels. G16 tests what happens at and beyond the first three-point membership obstruction.
+
+## G16 · Multiple decompositions under affine hashing
+
+Parent [G15](g15/README.md) at 1ed9781. [Hypothesis and falsifiers](g16/TESTS.md) · [Proof](g16/PROOF.md) · [Costs and published comparison](g16/COSTS.md) · [Evidence and handoff](g16/README.md) · [Replay](g16/replay.sh).
+
+A repeated target forces a point or pair constraint in one independent slot. This controls the first triple-membership obstruction without assuming independent triples. At the usual size R=r^(1/m), O(mR) independent draws give vanishing probability of a net circuit on at most 2m+3 rows for m≥3 and m³ log(2m)=o(log r), even with all witnesses. G17 investigates simultaneous constraints across slots starting at q=2m+4, with m active tags.
