@@ -111,3 +111,9 @@ For the single unscreened G20 list at bounded density and A/m²→∞, every wit
 Parent [G21](g21/README.md) at 29619c8. [Hypothesis and falsifiers](g22/TESTS.md) · [Exact evaluation criterion](g22/RANK.md) · [Anchor and validation proof](g22/VALIDATION.md) · [List laws and lower bounds](g22/LISTS.md) · [Full-rank threshold](g22/FULL.md) · [Costs](g22/COSTS.md) · [Audit, evidence and handoff](g22/README.md) · [Replay](g22/replay.sh).
 
 For fixed m≥3 and bounded weight families, a uniform injection or most fixed code permutations have an order threshold S=(r/F)^(1/(m−1)) for a projection from two variable-total or three fixed-nonzero-total tags. Full column rank needs an additional logarithmic factor in the witness density. Explicit randomization and output costs prevent a time claim. G23 asks how far this transfers to prescribed compressed coordinates and succinct list laws.
+
+## G23 · Few targets with prescribed compressed codes
+
+Parent [G22](g22/README.md) at d3552bd. [Hypothesis and falsifiers](g23/TESTS.md) · [Projection and layered rank](g23/THEOREM.md) · [Signed graph](g23/GRAPH.md) · [Cuts](g23/CUTS.md) · [Sampling and selection bias](g23/SAMPLING.md) · [Costs](g23/COSTS.md) · [Audit, evidence and ranked successors](g23/README.md) · [Replay](g23/replay.sh).
+
+At fixed m≥3 and b=ceil(log₂ r), expected list size r^(2/m) b⁶ with polynomially many affine buckets suffices for one projected dimension with two variable-total or three fixed-nonzero-total tags on balanced prescribed encodings. Logarithmically many layers with cross-layer rows give full column rank under the stated prehash conditions. Complete output still costs order r b^(6m) rows in expectation for one layer. G24 tests the smallest useful dependency and the effect of allowing many possible supports below the single-graph exponent.
