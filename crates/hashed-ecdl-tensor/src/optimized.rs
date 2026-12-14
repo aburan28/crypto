@@ -88,18 +88,25 @@ impl serde::Serialize for Options {
         &self,
         serializer: S,
     ) -> std::result::Result<S::Ok, S::Error> {
-        serde::Serialize::serialize(
-            &OptionRecord {
-                subgroup_provenance: Some(self.subgroup_provenance),
-                batch_chunk: Some(self.batch_chunk),
-                relation_graph: Some(self.relation_graph),
-                extra_scans: Some(self.extra_scans),
-                walk: self.walk.clone(),
-                joint_targets: Some(self.joint_targets),
-                coefficient_key: self.coefficient_key,
-            },
-            serializer,
-        )
+        // A receipt written without a key keeps its bytes: the field is left
+        // out rather than written as null, so earlier records replay identically.
+        let record = serde_json::to_value(OptionRecord {
+            subgroup_provenance: Some(self.subgroup_provenance),
+            batch_chunk: Some(self.batch_chunk),
+            relation_graph: Some(self.relation_graph),
+            extra_scans: Some(self.extra_scans),
+            walk: self.walk.clone(),
+            joint_targets: Some(self.joint_targets),
+            coefficient_key: self.coefficient_key,
+        })
+        .map_err(serde::ser::Error::custom)?;
+        let Value::Object(mut fields) = record else {
+            return Err(serde::ser::Error::custom("options record must be an object"));
+        };
+        if self.coefficient_key.is_none() {
+            fields.remove("coefficient_key");
+        }
+        serde::Serialize::serialize(&Value::Object(fields), serializer)
     }
 }
 
@@ -679,7 +686,7 @@ mod tests {
     #[test]
     fn coefficient_key_round_trips_and_old_records_still_parse() {
         let text = serde_json::to_string(&Options::default()).unwrap();
-        assert!(text.contains("\"coefficient_key\":null"), "{text}");
+        assert!(!text.contains("coefficient_key"), "{text}");
         let old = text.replace("\"coefficient_key\":null,", "").replace(",\"coefficient_key\":null", "");
         let parsed: Options = serde_json::from_str(&old).unwrap();
         assert_eq!(parsed, Options::default());
