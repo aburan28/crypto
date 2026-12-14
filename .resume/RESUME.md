@@ -1,67 +1,28 @@
-# Resume: crypto @ claude/p-plus-1-ecdlp-smoothness-od82cf (p+1 as a source of smoothness, PR #6978)
+# Resume: crypto @ agy/akg-barycentric-isogeny-etale-ic-20261213 (Stage-IV Anassociative Killing Geometry: Barycentric Magma Isogenies & Cone-Batched Étale-CRT Pure-IC)
 
-<!-- Written for a fresh session with none of this conversation. The inherited
-     note of another lane (wave-7 E' engine check, PR #6956) was moved to the
-     session scratchpad; it is not this effort. -->
+<!-- Written for a fresh session with none of this conversation. -->
 
 ## Goal
-Owner request (2026-12-06): investigate p+1 as a source of smoothness for ECDLP over prime
-fields in index calculus. Deliverable: a research note that maps every place p+1 enters
-(norm-one torus mu_{p+1} and its Dickson fibres, supersingular auxiliary curves of order p+1,
-the quadratic twist, Cheon's d | n+1, Williams-style p+1 smoothness), audits the lab's record
-against each, states the obstruction lemmas, and runs one exact native controlled census
-(research/pplus1_smoothness_fp_ic_20261206/). No speed or breakthrough claim.
-
-## Lead / hypothesis
-Reading 1 (density): a base cut out by the p+1 structure has no more distinct m-fold sums on
-an ordinary prime-order E than a random base of the same size (upper bound C(n, m)); measured
-prediction: random-like within |z| <= 3 of 20 matched random arms. Reading 2 (cheap test):
-the PKM Dickson tower; its F4 record is saturated (torus = split Dickson, odd/mixed radix
-measured); standing recorded from the repository, nothing re-run. Reading 3 (homomorphic
-transfer): Lemma 1, gcd(N, p+1) = 1 kills every homomorphism to a p+1-structured group.
-Positive control: the same Dickson abscissa sets lifted to the nodal cubic y^2 = x^3 + nu x^2,
-whose group IS the torus, must show |F+F| <= d.
+Extend **Anassociative Killing Geometry** (merged PR #8097, `research/anassociative_killing_geometry_20261212/`) with:
+1. **Functorial Barycentric Magma Isogenies** $\star_P^{(G_\ell)} = \star_P + \sum_{T \in G_\ell\setminus\{\mathcal{O}\}}(\star_{P\oplus T} - \star_T)$ and $\operatorname{Gr}(4, W_7)$ coboundary transport on strictly ordinary non-special elliptic curves ($j \neq 0, 1728$).
+2. **Étale-CRT Idempotent Basis & Cone-Batched Pure Index Calculus** in Lean 4 and standalone pure Rust (`research/akg_barycentric_isogeny_etale_ic_20261213/`), resolving PR #8097's arity-3 polynomial-cost inversion across a 6-rung ladder up to 18-bit prime order ($p = 262147, n = 262111, |\mathcal{B}| = 63$, $|\mathcal{B}|/\sqrt{n} \in [0.123, 0.357] < 0.50$, zero non-IC methods). No speed or sub-$\sqrt{n}$ claim; all empirical counts `[pcc:unverified]`.
 
 ## Spec
-research/pplus1_smoothness_fp_ic_20261206/PROTOCOL.md (frozen before the census run;
-records/seed-manifest.json). Instrument native/pplus1-census (Rust, no dependencies);
-primes 69119, 1866239 (smooth p+1) and 65557, 1048681 (p+1 = 2q controls); master seeds
-0x0000000020261206 and 0x0000000020261207 (A/A).
+- Frozen protocol: `research/akg_barycentric_isogeny_etale_ic_20261213/PROTOCOL.md` (with `PROTOCOL_ERRATA.md`) and `records/seed-manifest.json` (`experiment-seeds/v1`, primary `0x0000000020261213`, A/A `0x0000000020261214`).
+- Lean 4 formalization: `research/akg_barycentric_isogeny_etale_ic_20261213/lean/BarycentricIsogenyEtaleCRT.lean` (`leanprover/lean4:v4.35.0`, 12 theorems, `0 sorry`, `0 native_decide`, `tools/lean/proof-gate.sh` PASS).
+- Native Rust instrument: `research/akg_barycentric_isogeny_etale_ic_20261213/native/akg-etale-ic/` (`0` external dependencies, `6/6` unit tests, `0` clippy warnings under `-D warnings`, `--replay-check` 0-byte JSON diff).
 
-## State (updated 2026-12-13)
-PR #6978 and workspace #424 were merged by the owner on 2026-12-06 with only the ACTIVE lines.
-Branch restarted from origin/main (lesson L-dbdd5a9d8530); ACTIVE line re-added alone and pushed;
-PROTOCOL.md + seed manifest frozen (81cb47e72d); 8 records run and committed with SHA256SUMS;
-run hash now rh1-f97d10594605d64f (effort medium). Per lesson L-c8247bd5ac36 the PR is opened
-only after ALL work is pushed (repo automation auto-merges draft PRs within a minute).
-Findings so far: all Dickson/union/interval arms |z| < 3 vs random at every m (P1 holds, first look);
-AP arms z = -190/-655 (P2 holds); nodal coset arms give exactly (m+1)d-1 distinct sums
-(P3 as WORDED said <= d: wording erratum, signed base spans m+1 cosets; intent holds; residue ok).
-Remaining: figures/analyze.py -> SUMMARY, make_figures.py, NOTE.md, README.md, REPORT.typ/pdf,
-PROTOCOL_ERRATA.md, session log docs/session-logs/2026-12-13.md, push, open PR, ready+auto-merge,
-workspace results record + ws check + PR.
-
-## State (as of 2026-12-06)
-Draft PR #6978 open (ACTIVE line committed alone first). Instrument built and unit-tested;
-smoke run at p = 9791 (development check, not data). Next: freeze PROTOCOL.md, run the census
-(foreground, direct binary, ~minutes), write NOTE.md, figures, REPORT.pdf, session log,
-workspace results record (workspace PR #424).
+## State (updated 2026-12-13T19:03Z)
+- Previous PR #8097 (`agy/anassociative-killing-geometry-20261212`) passed all GitHub CI checks and auto-merged into `main` at `2026-12-13T18:57:11Z` (`f16d49717ba`).
+- Run hash ID: `rh1-a55e1f5e02a8051a` (Gemini 4 Carbon, thinking high).
+- Stage-IV data, figures, PDF, monograph, and Lean/Rust suites complete: `5,922/5,922` Barycentric Magma Isogeny algebras and `23,688/23,688` $W_7$ coboundaries across $\ell \in \{3, 11, 23, 43\}$; `3,000/3,000` 3-way algebraic parity (`0` failures, `15.93x..46.66x` per-candidate polynomial `FPM` reduction); and `240/240` cold 6-rung Pure-IC instances (`4.25x..37.02x` walk cut and `11.70x..43.59x` cold `FPM` cut for `S4_Arm4` vs `S3_Arm1`) `[pcc:unverified]`.
 
 ## Runs in flight
-None. The census is run in the foreground from the built binary
-(`native/pplus1-census/target/release/pplus1-census census ...`), output to records/.
+None (`run1=58.70s, replay=58.57s, replay_diff_bytes=0`).
 
 ## Stop and success conditions
-Done when: records for both seeds committed with SHA256SUMS, every exact check passes (or a
-failure is recorded), NOTE.md + figures + REPORT.pdf committed, PR #6978 ready for review with
-the run report, session log entry, workspace results record. Blocker to record: S3 checkpoint
-push impossible here (no AWS identity or upload token in the container).
+Done when: all local merge gates pass, `docs/ACTIVE.md` Stage-IV item is ticked `[x]`, branch `agy/akg-barycentric-isogeny-etale-ic-20261213` is pushed, and the Stage-IV PR is opened ready for review with auto-merge enabled.
 
 ## Next steps
-1. Freeze PROTOCOL.md and seed manifest; commit.
-2. Run census for the four primes at both seeds; sha256 the records.
-3. NOTE.md, figures (make_figures.py), REPORT.typ/pdf (make_report.py), README.md.
-4. Session log, ACTIVE.md tick, PR ready + auto-merge, workspace record + bin/ws check.
-
-## State (updated 2026-12-13T01:40Z)
-All work landed: crypto PR #8030 (ready, auto-merge on, head a2d13f0e07), workspace PR #742 (ready, auto-merge not allowed, head 6cf74a2be9). Session subscribed to both; remaining: watch CI, merge #742 by hand when green if permitted, reply to reviews.
+1. Run local CI gates, commit Stage-IV artifacts + session log + `.resume/RESUME.md`, and tick `docs/ACTIVE.md`.
+2. Push `agy/akg-barycentric-isogeny-etale-ic-20261213`, open Stage-IV PR on `isogeny-labs/crypto`, enable auto-merge, and report status.

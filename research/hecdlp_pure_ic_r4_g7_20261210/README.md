@@ -1,0 +1,11 @@
+# `hecdlp_pure_ic_r4_g7_20261210`
+
+Standalone zero-dependency pure-Rust (`edition = "2021"`) Round-4 Pure Index Calculus (`IC-vs-IC`) crate for strictly ordinary general asymmetric genus-7 curves (`C_7 : y^2 = f_{15}(x)` and 8-nodal plane septics `Phi_7`) [pcc:unverified].
+
+## Modules
+- `src/pellet.rs`, `src/ntt.rs`: **R4-L1** division-free Pellet–Stickelberger zero-`fmul` Jacobi discriminant-parity prefilter (`47.2%`–`48.3%` rejection on mixed `Jac(C_7)` divisors) + scaled 2-prime NTT + Newton-reciprocal remainder tree (`1.121x`–`1.366x` over Schoolbook across `p in {1009, 2053, 4099}` at `M = 1024`, `1 mul = 1 fmul`) [pcc:unverified].
+- `src/adjoint_cubic.rs`, `src/khuri_makdisi.rs`, `src/plane_septic.rs`: **R4-L2** 8-node Adjoint Cubic Pencil (`K_0 + t K_1 = 0`, `deg 7 -> deg 5 -> deg 4`) on `Phi_7` + coordinate-only live Order-Free HECDLP solver `solve_km_jacobian7_dlp` on genuine Khuri–Makdisi `KmJacobian7` (`dim V1=13, V2=32, V3=51`, full `119`-rank Bezout-exact `Pic^0(D'_7)` basis + 11-point 2D-pencil decomposition + 6-prime `366`-bit Garner CRT, `2/2` live targets solved at `p = 127`) [pcc:unverified].
+- `src/linalg.rs`, `src/solvers.rs`: **R4-L3 & R4-L4** zero-walk 8-tuple / FB-tree algebraic relation collection & descent, 2D Bi-Gray Split-Even Sieve, Exact Markowitz SGE (`111 -> 32` cols, `71.2%` shrink) + split-incidence CSR delayed-reduction adaptive `b = 8` / `b = 4` Block Wiedemann with pure Beckermann–Labahn Matrix Berlekamp–Massey (`63,751` vs `173,237` LA FPM, `2.717x` speedup), and Unimodular `+-1` Markowitz SGE over `Z` + Order-Free (`r = None`) Multi-Target `K in {1, 4, 16, 32}` CRT (`29.348x` per-target amortization at `K = 32`) [pcc:unverified].
+- `src/bin/r4_g7_campaign.rs`: Deterministic campaign runner (`--out <path>`) emitting `receipts/r4_genus7_campaign.json` (`0`-byte bitwise replay diff) [pcc:unverified].
+
+See [PROTOCOL.md](PROTOCOL.md) and [RESULTS.md](RESULTS.md). Prior art / KB receipts: `source:4b5890d7ce9410cf4c1f9a5b264e617d`, `source:7941c3f458dce0001ddcd14423fa8e84`, `source:4daa0de1a067796c4272d7d48ddb30f4`, `source:0550a958dcd2a68327a2ef3fb26ad575`, Round-1 `crypto#6929`, Round-2 `crypto#7421`, Round-3 `crypto#7591` [pcc:unverified].

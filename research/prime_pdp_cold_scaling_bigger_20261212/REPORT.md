@@ -250,30 +250,69 @@ times are excluded from A/A by construction.
    skipped rungs** (C2), with the corrected derived bound 4B(B-1) < 64 sqrt(n)
    comparing to group cardinality.
 
+### Rev2 measurements (T-611 Item A: BTreeMap r_seen; receipt `raw-result-rev2.json`)
+
+The owner review's unpriced-work item — `lazy_both_query`'s
+`r_seen.iter().position` linear scan — is eliminated: `r_seen` is now a
+`BTreeMap<Pt, Vec<usize>>` with first-inserted-witness semantics preserved
+(identical witness selection, deterministic per the frozen-randomization
+discipline), and its probes are charged as `table_lookups`.  The rev2 ladder
+re-run (primary + DP + replicate + A/A, 10 passes) writes
+`runs/raw-result-rev2.json`; rev1 and v1 are preserved untouched.
+
+**Hard checks: PASS** — planned cells complete, all witnesses strictly
+verified, parity 4/4 on every target, A/A byte-identical, replicate agrees at
+density 1.00.  Allocator peak 1.41 GB (DP cell); query-phase retention ~11 KB.
+
+**Semantic preservation, cross-checked:** rev1 ↔ rev2, all 10 passes:
+input hashes identical (500/500), **every arm's per-target witness hashes
+identical (including both-lazy's — the BTreeMap returns exactly the
+first-inserted witness the linear scan returned)**, found masks identical,
+and every arm's median add vector identical.  The fix changed the scan
+structure and nothing else.
+
+**The inversion is resolved.**  Both-lazy's median point comparisons fell
+from 23,324,366 / 132,216,433 / 427,379,384 (rev1) to **13,769 / 32,713 /
+58,719** (rev2) — a 1,694x / 4,042x / 7,278x reduction; the residual is the
+pair-generation loop's same-x checks.  The remaining comparison-unit gap
+(full's 3 vs both-lazy's 13,769-58,719 — 4,590x / 10,904x / 19,573x) is
+structural: full's query is a table lookup with a 3-comparison chain, not a
+scan.
+
+**The winner is convention-dependent, not unit-dependent** (all readings
+from the rev2 receipt):
+
+| reading | full | right-lazy | on-demand | both-lazy | winner |
+|---|---|---|---|---|---|
+| cold-cost adds (construction-once + median query; the declared lane unit) | 122,531 / 236,209 / 455,989 | 63,103 / 124,117 / 236,387 | 261,372 / 1,118,451 / 2,125,197 | **20,456 / 48,732 / 87,643** | both-lazy (5.99x / 4.85x / 5.20x) |
+| cold-cost group-law calls | 123,043 / 237,119 / 456,919 | 64,149 / 127,350 / 240,815 | 521,695 / 2,233,666 / 4,245,963 | **27,255 / 64,943 / 116,815** | both-lazy (4.51x / 3.65x / 3.91x) |
+| point comparisons (any convention) | **3** | 1,059 / 3,256 / 4,451 | 1,059 / 3,256 / 4,451 | 13,769 / 32,713 / 58,719 | full (4,590x / 10,904x / 19,573x) |
+| per-query adds (construction excluded) | **515 / 913 / 933** | 2,095 / 6,469 / 8,859 | 261,372 / 1,118,451 / 2,125,197 | 20,456 / 48,732 / 87,643 | full (40x / 53x / 94x) |
+| panel-total adds (50 targets, construction once) | **147,766 / 181,859 / 273,649** (derived from medians) | — | — | 1,022,800 / 2,436,600 / 4,382,150 | full (~7x / ~13x / ~16x) |
+
+Derived reading (labeled derived): the cold-cost adds crossover between
+full and both-lazy sits at ~6 queries per construction at these densities
+(122,016 / (20,456 − 515) ≈ 6.1 at 2^24): both-lazy pays for one-off cold
+queries; full amortizes from ~7 targets onward.  The query-count crossover
+is a distinct axis from the crossover study's density axis (PR #7899).
+
 ## Decision
 
 (v1, as run — unqualified) the cold-mechanism conclusions extended to bigger
 prime fields at every measured cell under v1's accounting.
 
-(rev1, final — complete accounting) the density-1 winner is both-lazy bounded
-under group additions and group-law calls (5.99x / 4.85x / 5.20x in adds;
-4.51x / 3.65x / 3.91x in group-law calls), **but the ranking is not robust
-across units**: under point comparisons — the unit that prices the `r_seen`
-linear scan the review flagged — full split wins by 7.8Mx / 44Mx / 142Mx
-(23M–427M comparisons per median query vs full's 3). The winner is therefore
-reported as unresolved across the three units, with all readings in the
-receipt. v1's undercount is quantified: exactly +2 group additions per
-verified-witness median query (the rule-chain prefix adds), every arm, every
-rung — the v1 ratios survive the adds correction almost unchanged.
-Below-DP is **confirmed only at the one measured DP cell** (511.615x states,
-1448.094x construction) and **unknown at the skipped rungs**, where the
-corrected derived bound 4B(B-1) < 64·sqrt(n) < n (n >= 4096) compares to
-group cardinality, not to the unmeasured DP table. Cross-arm parity holds per
-target on all 500 primary-panel targets and the replicate/A-A panels.
-Class: engineering + accounting correction — scaling measurements of existing
-mechanisms under complete accounting; no new mechanism claimed. Next step
-(recorded, not claimed): a hash-based or bounded `r_seen` scan would remove
-the comparison-unit inversion; until then no unit is privileged silently.
+(rev2, final) under the declared cold-cost unit the density-1 winner remains
+both-lazy (5.99x / 4.85x / 5.20x in adds; 4.51x / 3.65x / 3.91x in
+group-law calls); under point comparisons and per-query/panel-total adds
+readings, full wins.  **The winner is reported per reading, not averaged**:
+a mechanism choice needs the query regime (one-off cold query vs repeated
+panel).  The r_seen pathology is eliminated (1,694x-7,278x fewer comparisons
+per median query, witnesses byte-identical); below-DP is measured once
+(511.615x states / 1448.094x construction) and unknown at the skipped rungs,
+with the corrected derived bound 4B(B-1) < 64 sqrt(n) < n (n >= 4096)
+comparing to group cardinality.  Class: engineering + accounting — scaling
+measurements of existing mechanisms under complete accounting; no new
+mechanism claimed.
 
 ## Caveats
 

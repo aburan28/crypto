@@ -18,6 +18,11 @@
 //     per phase;
 //   * the original receipt runs/raw-result.json is preserved untouched; this
 //     program writes runs/raw-result-rev1.json.
+//
+// T-611 Item A (2026-12-12): lazy_both_query's r_seen linear scan replaced
+// by a BTreeMap lookup (same first-inserted-witness semantics; probes
+// charged as table_lookups). This program writes runs/raw-result-rev2.json;
+// rev1 and v1 receipts are preserved untouched.
 use prime_pdp_cold_scaling_bigger::*;
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::collections::BTreeMap;
@@ -565,7 +570,7 @@ fn main() {
         .collect();
 
     let json = format!(
-        "{{\n  \"schema\": \"prime-pdp-cold-scaling-bigger/v2\",\n  \"revision\": \"rev1 (owner review 2026-12-12T09:19:45Z fixes)\",\n  \"preserves\": \"runs/raw-result.json (v1, historical, unqualified for reproducible A/B claims)\",\n  \"tier\": \"mid\",\n  \"hard_ok\": {},\n  \"planned_complete\": {},\n  \"dp_cell_measured\": {},\n  \"aa_identical\": {},\n  \"replicate_high_d_agreement\": {},\n  \"gaps\": [{}],\n  \"falsification\": {{\"planned_density1\": {:?}, \"planned_dp\": [{}, 2], \"no_construction_arms\": [\"on_demand\", \"both_lazy\"], \"right_lazy_excluded_reason\": \"left_constr charged\"}},\n  \"accounting\": {{\"units\": \"group additions for the winner (declared lane unit); group_law_calls and point_comparisons per arm recorded per owner review; arm totals = construction counter + query median; verifier group-law calls are acceptance work, uncharged\"}},\n  \"passes\": [{}]\n}}",
+        "{{\n  \"schema\": \"prime-pdp-cold-scaling-bigger/v2\",\n  \"revision\": \"rev2 (T-611 Item A: BTreeMap r_seen in lazy_both_query; unit-robust winner report)\",\n  \"preserves\": \"runs/raw-result.json (v1) and runs/raw-result-rev1.json (T-551), both untouched\",\n  \"tier\": \"mid\",\n  \"hard_ok\": {},\n  \"planned_complete\": {},\n  \"dp_cell_measured\": {},\n  \"aa_identical\": {},\n  \"replicate_high_d_agreement\": {},\n  \"gaps\": [{}],\n  \"falsification\": {{\"planned_density1\": {:?}, \"planned_dp\": [{}, 2], \"no_construction_arms\": [\"on_demand\", \"both_lazy\"], \"right_lazy_excluded_reason\": \"left_constr charged\"}},\n  \"accounting\": {{\"units\": \"group additions for the winner (declared lane unit); group_law_calls and point_comparisons per arm recorded per owner review; arm totals = construction counter + query median; verifier group-law calls are acceptance work, uncharged\"}},\n  \"passes\": [{}]\n}}",
         hard_ok,
         planned_complete,
         dp_cell_ok,
@@ -577,14 +582,14 @@ fn main() {
         passes.join(",")
     );
     std::fs::create_dir_all("runs").unwrap();
-    std::fs::write("runs/raw-result-rev1.json", json).unwrap();
+    std::fs::write("runs/raw-result-rev2.json", json).unwrap();
 
     println!("{}", report);
     for p in &passes {
         println!("{}", &p[..p.len().min(240)]);
     }
     println!("HARD CHECKS: {}", if hard_ok { "PASS" } else { "FAIL" });
-    println!("wrote runs/raw-result-rev1.json");
+    println!("wrote runs/raw-result-rev2.json");
     let (cur, peak) = alloc_snapshot();
     println!("allocator: current {} bytes, peak {} bytes", cur, peak);
     if !hard_ok {
