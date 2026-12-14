@@ -123,3 +123,9 @@ At fixed m≥3 and b=ceil(log₂ r), expected list size r^(2/m) b⁶ with polyno
 Parent [G23](g23/README.md) at aa3c3d5. [Hypothesis and falsifiers](g24/TESTS.md) · [Support and branching lower bounds](g24/LOWER.md) · [Arithmetic ordering](g24/LATTICE.md) · [Binary certificate proof](g24/SHORT.md) · [Cold costs](g24/COSTS.md) · [Evidence, audit and handoff](g24/README.md) · [Replay](g24/replay.sh).
 
 Uniform injections need linear support at sufficiently large constant multiples of S under the G22 color hypotheses. Bounded integer weights need at least logarithmic support for arbitrary lists with random tags. A prescribed arithmetic ordering with m affine buckets gives a projection at order S with constant probability and logarithmic certificates for L^(m−2)/r growing, separating it from uniform sampling below exponent 2/m for m≥5. Its words expose group indices. G25 will test shifted unknown anchors with cheap membership and count independent anchor constraints.
+
+## G25 · Short public shifts of unknown compressed anchors
+
+Parent [G24](g24/README.md) at 9ee75e5. [Hypothesis and falsifiers](g25/TESTS.md) · [Threshold](g25/THEOREM.md) · [Linear shifts and lifting](g25/LIFT.md) · [Residual graph proof](g25/FLOW.md) · [Counts and obstructions](g25/COUNTS.md) · [Costs](g25/COSTS.md) · [Audit and handoff](g25/README.md) · [Replay](g25/replay.sh).
+
+At fixed m, independent full-domain affine pools and overlapping digit shifts give exactly one projected dimension with total expected size Θ_m(b⁹ r^(2/m)/D). Short digits give o(r^(2/m)) with linear bit edges. Longer digits give exponent 1/m+1/(2(m−1)) with the available superlinear verifier. The lift uses O_m(U log(2D)) point rows for U expected anchor occurrences. Enumerating all rows still exceeds the square-root target. G26 will challenge the cost of finding a useful spanning set.
