@@ -11,12 +11,12 @@ fn find<'a>(c: &'a CellOut, n: &str) -> &'a Vec<Vec<f64>> {
 
 /// Mean +/- sd per arm, in units of the matched ER-null sd (0 = ER-null mean), per statistic and cell.
 pub fn stats_svg(cells: &[CellOut]) -> String {
-    let heads = [0usize, 3, 5, 8];
+    let heads = [0usize, 3, 2, 5, 8];
     let (w, ph) = (1180.0, 190.0);
     let h = 70.0 + heads.len() as f64 * ph + 40.0;
     let mut s = format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{}\" height=\"{}\" font-family=\"sans-serif\" font-size=\"10\">\n<rect width=\"100%\" height=\"100%\" fill=\"white\"/>\n", w, h);
     s.push_str("<text x=\"10\" y=\"20\" font-size=\"14\" font-weight=\"bold\">Relation-matrix statistics by target schedule, standardized by the matched Erdos-Renyi null (toy sizes, 14-20 bit) [pcc:unverified]</text>\n");
-    s.push_str("<text x=\"10\" y=\"36\">bar = (mean - ER mean)/ER sd, whisker = arm sd / ER sd; shaded band = +-1 sd of the ER null, dashed = +-3 sd; low_x is deterministic (single value, no whisker); f64 power iteration for sigma1 / fiedler_gap only</text>\n");
+    s.push_str("<text x=\"10\" y=\"36\">bar = (mean - ER mean)/ER sd, whisker = arm sd / ER sd; shaded band = +-1 sd of the ER null, dashed = +-3 sd; low_x is deterministic (single value, no whisker); f64 only for sigma1 / fiedler_gap</text>\n");
     let mut lx = 10.0;
     for (n, col) in COLORS {
         s.push_str(&format!("<rect x=\"{}\" y=\"44\" width=\"10\" height=\"10\" fill=\"{}\"/><text x=\"{}\" y=\"53\">{}</text>\n", lx, col, lx + 13.0, n));
@@ -38,6 +38,14 @@ pub fn stats_svg(cells: &[CellOut]) -> String {
         for (ci, c) in cells.iter().enumerate() {
             let (mn, sn) = mean_sd(&find(c, "ER_null")[si]);
             let gx = x0 + ci as f64 * gw;
+            if pi == heads.len() - 1 {
+                s.push_str(&format!("<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\">p={} m={}</text>\n", gx + gw / 2.0, y1 + 14.0, c.spec.p, c.spec.m));
+                s.push_str(&format!("<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\">|B|={}</text>\n", gx + gw / 2.0, y1 + 26.0, c.spec.n_cols));
+            }
+            if sn < 1e-4 {
+                s.push_str(&format!("<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\" fill=\"#a33\">n/a: ER sd ~ 0 (all arms disconnected)</text>\n", gx + gw / 2.0, ypos(0.0) - 4.0));
+                continue;
+            }
             let bw = (gw - 8.0) / 6.0;
             for (ai, (n, col)) in COLORS.iter().enumerate() {
                 let v = &find(c, n)[si];
@@ -50,10 +58,6 @@ pub fn stats_svg(cells: &[CellOut]) -> String {
                     let xm = bx + (bw - 1.0) / 2.0;
                     s.push_str(&format!("<line x1=\"{:.1}\" x2=\"{:.1}\" y1=\"{:.1}\" y2=\"{:.1}\" stroke=\"#000\"/>\n", xm, xm, ypos(z - e), ypos(z + e)));
                 }
-            }
-            if pi == heads.len() - 1 {
-                s.push_str(&format!("<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\">p={} m={}</text>\n", gx + gw / 2.0, y1 + 14.0, c.spec.p, c.spec.m));
-                s.push_str(&format!("<text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\">|B|={}</text>\n", gx + gw / 2.0, y1 + 26.0, c.spec.n_cols));
             }
         }
         for v in [-3.0, 0.0, 3.0] {

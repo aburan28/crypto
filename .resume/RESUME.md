@@ -20,15 +20,14 @@ every number is `[pcc:unverified]`. Draft PR https://github.com/isogeny-labs/cry
 - Related, not duplicated: PR #8125 (research/prime-ic-novel-leads-20261213).
 
 ## State
-(updated 2026-12-14T02:45Z)
-- Crate written, 17 unit tests pass, clippy clean; protocol and seeds frozen BEFORE any matrix statistic was measured.
-- Conductor task T-703 (claimed); link-pr to 8148 refused ("project not linked to a repository").
-- S3 checkpoint upload is impossible in this session: no AWS profile `ecc-challenges-new`, no
-  CHECKPOINT_UPLOAD_TOKEN, no ~/.config/checkpoint/upload-token. The hook gate therefore fails; CHECKPOINT_SKIP
-  was NOT used. The git branch on origin is the only checkpoint.
+(updated 2026-12-14T03:30Z)
+- Measurement, controls, post-hoc diagnostic, Lean (proof-gate PASS), REPORT.md and bench record are DONE and in the worktree; PR body/ready/auto-merge/tracking remain.
+- Decision: inconclusive for full H0 (m=2 Fiedler channel no power); frozen falsifier negative; replicated adverse ap_chain m=2 rank/connectivity deviation.
+- Conductor task T-703 (claimed); link-pr refused (project not linked to a repository).
+- S3 checkpoint upload impossible here (no AWS profile / CHECKPOINT_UPLOAD_TOKEN); CHECKPOINT_SKIP not used; origin branch is the checkpoint.
 
 ## Runs in flight
-None yet. Planned: primary panel (8 cells x 10 reps, single thread, taskset -c 20), then replay check, then confirm panel.
+None. Primary and confirm panels finished and replay-verified.
 
 ## Stop and success conditions
 Done when: results-summary.json + cells.jsonl + replay.json + SVGs in the research dir, REPORT.md (with decision word),

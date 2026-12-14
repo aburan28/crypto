@@ -17,6 +17,11 @@ fn main() {
     let panel = arg(&args, "--panel").unwrap_or_else(|| "primary".to_string());
     let text = fs::read_to_string(&mpath).expect("read manifest");
     let man = run::load_manifest(&text).unwrap_or_else(|e| panic!("manifest: {}", e));
+    if args.iter().any(|a| a == "--diag-components") {
+        fs::write(&out, correlated_la::diag::run(&man, &panel)).unwrap();
+        println!("wrote {}", out);
+        return;
+    }
     let o = run::execute(&man, &panel).unwrap_or_else(|e| panic!("run: {}", e));
     let base = out.trim_end_matches(".json").to_string();
     fs::write(&out, &o.summary).unwrap();

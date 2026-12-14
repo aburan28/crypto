@@ -59,6 +59,10 @@ pub fn build_fb(c: &Curve, n_cols: usize) -> Vec<Pt> {
 
 pub struct Harvest {
     pub rows: Vec<Row>,
+    /// the target point each row was decomposed from (same order as `rows`)
+    pub row_targets: Vec<Pt>,
+    /// every probed target in order (including probes that produced no row)
+    pub probe_targets: Vec<Pt>,
     pub probes: usize,
     pub setup_adds: u64,
     pub adds: u64,
@@ -99,6 +103,8 @@ pub fn harvest(c: &Curve, g: Pt, fb: &[Pt], m: usize, schedule: &str, target_row
 
     let mut rng = Rng(seed);
     let mut rows: Vec<Row> = Vec::with_capacity(target_rows);
+    let mut row_targets: Vec<Pt> = Vec::with_capacity(target_rows);
+    let mut probe_targets: Vec<Pt> = Vec::new();
     let mut seen: HashSet<Row> = HashSet::new();
     let t_step = c.mul(1 + rng.below(c.r - 1), g);
     let mut cur = c.mul(1 + rng.below(c.r - 1), g);
@@ -141,6 +147,7 @@ pub fn harvest(c: &Curve, g: Pt, fb: &[Pt], m: usize, schedule: &str, target_row
             }
             _ => panic!("unknown schedule {}", schedule),
         };
+        probe_targets.push(r_pt);
         if r_pt == Pt::Inf {
             continue;
         }
@@ -158,6 +165,7 @@ pub fn harvest(c: &Curve, g: Pt, fb: &[Pt], m: usize, schedule: &str, target_row
                                 let row = normalize(vec![(i, si), (k, sk)]);
                                 if seen.insert(row.clone()) {
                                     rows.push(row);
+                                    row_targets.push(r_pt);
                                     if rows.len() >= target_rows {
                                         break 'outer;
                                     }
@@ -173,6 +181,7 @@ pub fn harvest(c: &Curve, g: Pt, fb: &[Pt], m: usize, schedule: &str, target_row
                             let row = normalize(vec![(i, fsi), (j, fsj), (k, sk)]);
                             if seen.insert(row.clone()) {
                                 rows.push(row);
+                                row_targets.push(r_pt);
                                 if rows.len() >= target_rows {
                                     break 'outer;
                                 }
@@ -184,7 +193,7 @@ pub fn harvest(c: &Curve, g: Pt, fb: &[Pt], m: usize, schedule: &str, target_row
         }
     }
     let (adds, muls, invs) = c.counters();
-    Harvest { rows, probes, setup_adds, adds, muls, invs }
+    Harvest { rows, row_targets, probe_targets, probes, setup_adds, adds, muls, invs }
 }
 
 fn random_signed(rng: &mut Rng, cols: Vec<usize>) -> Row {
@@ -288,24 +297,47 @@ mod tests {
         assert!(b.iter().all(|r| r.iter().all(|t| t.0 < 50) || r.iter().all(|t| t.0 >= 50)));
     }
     #[test]
-    fn harvested_rows_are_true_relations() {
-        // each harvested row (i,si),(k,sk) must satisfy: +-P_i +- P_k = +-R for some curve point R,
-        // i.e. the combination lies on the curve; for m=2 check x-coordinates of s_i P_i + s_k P_k are real points.
+    fn harvested_rows_equal_their_target_up_to_sign() {
+        // Each row (normalized so its first coefficient is +1) must satisfy sum(+-P_i) == +-R for the target R it
+        // was decomposed from. Also checks the schedule structure of the targets themselves.
         let p = 16381;
         let (b, n) = find_curve(p);
         let c = Curve::new(p, 3, b, n);
         let g = generator(&c);
-        let fb = build_fb(&c, 160);
-        for sched in ["iid", "ap_chain", "doubling", "low_x"] {
-            let h = harvest(&c, g, &fb, 2, sched, 60, 77);
-            assert_eq!(h.rows.len(), 60, "{}", sched);
-            for row in &h.rows {
-                let mut acc = Pt::Inf;
-                for &(i, s) in row {
-                    let pt = if s > 0 { fb[i] } else { c.neg(fb[i]) };
-                    acc = c.add(acc, pt);
+        for (m, ncols, rows_n) in [(2usize, 160usize, 120usize), (3, 80, 100)] {
+            let fb = build_fb(&c, ncols);
+            for sched in ["iid", "ap_chain", "doubling", "low_x"] {
+                let h = harvest(&c, g, &fb, m, sched, rows_n, 77);
+                assert_eq!(h.rows.len(), rows_n, "{} m={}", sched, m);
+                assert_eq!(h.row_targets.len(), rows_n);
+                for (row, &r) in h.rows.iter().zip(&h.row_targets) {
+                    assert_eq!(row.len(), m);
+                    let mut acc = Pt::Inf;
+                    for &(i, s) in row {
+                        acc = c.add(acc, if s > 0 { fb[i] } else { c.neg(fb[i]) });
+                    }
+                    assert!(acc == r || acc == c.neg(r), "{} m={} row {:?}", sched, m, row);
                 }
-                assert!(crate::ec::on_curve(&c, acc));
+                let pt = &h.probe_targets;
+                if sched == "ap_chain" {
+                    // consecutive probes differ by one constant T
+                    let d0 = c.add(pt[1], c.neg(pt[0]));
+                    for w in pt.windows(2) {
+                        assert_eq!(c.add(w[1], c.neg(w[0])), d0);
+                    }
+                }
+                if sched == "doubling" {
+                    for w in pt.windows(2) {
+                        assert_eq!(c.add(w[0], w[0]), w[1]);
+                    }
+                }
+                if sched == "low_x" {
+                    for w in pt.windows(2) {
+                        if let (Pt::Aff(x0, _), Pt::Aff(x1, _)) = (w[0], w[1]) {
+                            assert!(x1 > x0);
+                        }
+                    }
+                }
             }
         }
     }
