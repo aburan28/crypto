@@ -150,10 +150,21 @@ fn main() {
             );
             println!("{}", p.decisions().to_string_compact());
         }
+        Some("diag") => {
+            let reps: usize = args.get(2).map(|s| s.parse().expect("int")).unwrap_or(10);
+            let out = args.get(3).cloned().unwrap_or_else(|| "../../results/addendum".to_string());
+            let j = apctl::run::run_diag(reps);
+            write_file(
+                &Path::new(&out).join("components.json"),
+                &format!("{}\n", j.to_string_compact()),
+            );
+            println!("{}", j.to_string_compact());
+        }
         other => {
             eprintln!("usage: apctl curves <p>...");
             eprintln!("       apctl run [--panel primary|confirm|density] [--out DIR] [--reps N]");
             eprintln!("                 [--max-p P] [--replay-check] [--no-rho]");
+            eprintln!("       apctl diag [REPS] [OUT_DIR]   (post-hoc component geometry)");
             eprintln!("(got {:?})", other);
             std::process::exit(2);
         }

@@ -47,8 +47,24 @@ pub enum Arm {
     ApStepG,
     ApStep2G,
     ApStepFb,
+    /// The brief's "small multiplicative order of T" class. On a **prime-order** curve no such `T` exists
+    /// (every `T != O` has order exactly `r`), so the intended mechanism - a target stream that revisits a
+    /// small set of points - is produced instead by cycling the AP window over its first
+    /// `CYCLE_DIVISOR`-th part. Duplicates are then forced at every cell by construction.
+    ApCycle,
+    /// The brief's literal order control: **exactly** the targets `ap_chain` probed, visited in a shuffled
+    /// order. The probe count is outcome-dependent, so the arm is harvested in two passes - `ap_chain`
+    /// first, to learn how many targets it used, then that same prefix of the window, shuffled.
+    /// `ap_shuffled` is the weaker, cheaper sibling: it shuffles the whole window, so it draws a random
+    /// *subset* of it and tests whether consecutiveness matters rather than ordering alone.
+    ApReorder,
     PlantedBlock,
+    PlantedStar,
 }
+
+/// `ap_cycle` visits only the first `rows / CYCLE_DIVISOR` points of the AP window, repeatedly. The divisor
+/// is chosen so that the cycle is shorter than the probe count every cell needs, at every cell.
+pub const CYCLE_DIVISOR: usize = 16;
 
 impl Arm {
     pub fn name(&self) -> &'static str {
@@ -63,7 +79,10 @@ impl Arm {
             Arm::ApStepG => "ap_step_g",
             Arm::ApStep2G => "ap_step_2g",
             Arm::ApStepFb => "ap_step_fb",
+            Arm::ApCycle => "ap_cycle",
+            Arm::ApReorder => "ap_reorder",
             Arm::PlantedBlock => "planted_block",
+            Arm::PlantedStar => "planted_star",
         }
     }
     pub fn parse(s: &str) -> Option<Arm> {
@@ -78,13 +97,16 @@ impl Arm {
             "ap_step_g" => Arm::ApStepG,
             "ap_step_2g" => Arm::ApStep2G,
             "ap_step_fb" => Arm::ApStepFb,
+            "ap_cycle" => Arm::ApCycle,
+            "ap_reorder" => Arm::ApReorder,
             "planted_block" => Arm::PlantedBlock,
+            "planted_star" => Arm::PlantedStar,
             _ => return None,
         })
     }
     /// Arms that walk the curve (as opposed to synthetic matrices).
     pub fn is_curve_arm(&self) -> bool {
-        !matches!(self, Arm::ErNull | Arm::PlantedBlock)
+        !matches!(self, Arm::ErNull | Arm::PlantedBlock | Arm::PlantedStar)
     }
     /// Arms that draw an AP window (T and R_0 from the shared `ap_params` stream).
     pub fn is_ap(&self) -> bool {
@@ -97,6 +119,8 @@ impl Arm {
                 | Arm::ApStepG
                 | Arm::ApStep2G
                 | Arm::ApStepFb
+                | Arm::ApCycle
+                | Arm::ApReorder
         )
     }
 }
@@ -180,6 +204,7 @@ pub fn harvest(
     target_rows: usize,
     window: usize,
     seeds: &Seeds,
+    prefix: Option<usize>,
 ) -> Harvest {
     assert!(arm.is_curve_arm(), "{} is not a curve arm", arm.name());
     let n_cols = fb.len();
@@ -224,6 +249,16 @@ pub fn harvest(
             if arm == Arm::ApShuffled {
                 Rng::new(seeds.shuffle).shuffle(&mut order);
             }
+            if arm == Arm::ApCycle {
+                let l = (target_rows / CYCLE_DIVISOR).max(2);
+                order = (0..window).map(|j| j % l).collect();
+            }
+            if arm == Arm::ApReorder {
+                // exactly the prefix ap_chain consumed, in a shuffled order
+                let n = prefix.expect("ap_reorder needs the ap_chain probe count").min(window);
+                order = (0..n).collect();
+                Rng::new(seeds.shuffle).shuffle(&mut order);
+            }
             Source::Window { pts, order, cursor: 0 }
         }
     } else {
@@ -261,8 +296,8 @@ pub fn harvest(
             }
         }
         let tix = probes - 1;
-        for k in 0..n_cols {
-            for &(sk, sub) in &[(1i8, c.neg(fb[k])), (-1i8, fb[k])] {
+        for (k, &fbk) in fb.iter().enumerate() {
+            for &(sk, sub) in &[(1i8, c.neg(fbk)), (-1i8, fbk)] {
                 if let Pt::Aff(rx, ry) = c.add(r_pt, sub) {
                     if let Some(&(i, fy)) = pt_map.get(&rx) {
                         if i == k {
@@ -338,6 +373,47 @@ pub fn er_null(n_rows: usize, n_cols: usize, seed: u64) -> Vec<Row> {
 /// Connectivity power control: `BLOCKS` contiguous column blocks, every row inside one block.
 pub const BLOCKS: usize = 8;
 
+/// Second power control: every row touches the hub column 0, so the matrix is one star component.
+pub fn planted_star(n_rows: usize, n_cols: usize, seed: u64) -> Vec<Row> {
+    let mut rng = Rng::new(seed);
+    let mut rows = Vec::with_capacity(n_rows);
+    let mut seen: HashSet<Row> = HashSet::new();
+    while rows.len() < n_rows {
+        let other = 1 + rng.below((n_cols - 1) as u64) as usize;
+        let row = signed(&mut rng, 0, other);
+        if seen.insert(row.clone()) {
+            rows.push(row);
+        }
+    }
+    rows
+}
+
+/// Mean number of shared columns between the row supports of consecutive probed targets.
+/// `None` when fewer than two consecutive probes both produced rows (for example a synthetic arm).
+pub fn consecutive_overlap(rows: &[Row], row_targets: &[usize]) -> Option<f64> {
+    let mut per: std::collections::BTreeMap<usize, HashSet<usize>> = std::collections::BTreeMap::new();
+    for (row, &t) in rows.iter().zip(row_targets) {
+        let e = per.entry(t).or_default();
+        for &(c, _) in row {
+            e.insert(c);
+        }
+    }
+    let keys: Vec<usize> = per.keys().copied().collect();
+    let mut tot = 0usize;
+    let mut n = 0usize;
+    for w in keys.windows(2) {
+        if w[1] == w[0] + 1 {
+            tot += per[&w[0]].intersection(&per[&w[1]]).count();
+            n += 1;
+        }
+    }
+    if n == 0 {
+        None
+    } else {
+        Some(tot as f64 / n as f64)
+    }
+}
+
 pub fn planted_block(n_rows: usize, n_cols: usize, seed: u64) -> Vec<Row> {
     let mut rng = Rng::new(seed);
     let mut rows = Vec::with_capacity(n_rows);
@@ -391,7 +467,7 @@ mod tests {
             Arm::ApStep2G,
             Arm::ApStepFb,
         ] {
-            let h = harvest(&c, g, &fb, arm, 200, 3200, &seeds_for(p, 0));
+            let h = harvest(&c, g, &fb, arm, 200, 3200, &seeds_for(p, 0), None);
             assert_eq!(h.rows.len(), 200, "{}", arm.name());
             assert!(!h.shortfall, "{} short", arm.name());
             for (row, &tix) in h.rows.iter().zip(&h.row_targets) {
@@ -428,7 +504,7 @@ mod tests {
         }
         let fb = build_fb(&c, 160);
         for arm in [Arm::ApChain, Arm::ApShuffled] {
-            let h = harvest(&c, g, &fb, arm, 200, 3200, &s);
+            let h = harvest(&c, g, &fb, arm, 200, 3200, &s, None);
             assert_eq!(h.t_scalar, t);
             assert_eq!(h.start_scalar, st);
             // every row's target is in the frozen window
@@ -454,7 +530,7 @@ mod tests {
         let c = Curve::new(p, 3, b, r);
         let g = generator(&c);
         let fb = build_fb(&c, 160);
-        let h = harvest(&c, g, &fb, Arm::ApDedup, 200, 3200, &seeds_for(p, 0));
+        let h = harvest(&c, g, &fb, Arm::ApDedup, 200, 3200, &seeds_for(p, 0), None);
         assert_eq!(h.dup_targets, 0, "ap_dedup must skip duplicates, not keep them");
     }
 
@@ -465,10 +541,41 @@ mod tests {
         let c = Curve::new(p, 3, b, r);
         let g = generator(&c);
         let fb = build_fb(&c, 260);
-        let a = harvest(&c, g, &fb, Arm::ApChain, 325, 5200, &seeds_for(p, 3));
-        let b2 = harvest(&c, g, &fb, Arm::ApChain, 325, 5200, &seeds_for(p, 3));
+        let a = harvest(&c, g, &fb, Arm::ApChain, 325, 5200, &seeds_for(p, 3), None);
+        let b2 = harvest(&c, g, &fb, Arm::ApChain, 325, 5200, &seeds_for(p, 3), None);
         assert_eq!(a.rows, b2.rows);
         assert_eq!((a.adds, a.muls, a.invs), (b2.adds, b2.muls, b2.invs));
+    }
+
+    /// ap_cycle must force duplicate probes - that is the whole point of the arm - and it is allowed to
+    /// fall short of the row quota, which is recorded rather than hidden.
+    #[test]
+    fn ap_cycle_forces_duplicates() {
+        let p = 16381u64;
+        let (b, r) = find_curve(p);
+        let c = Curve::new(p, 3, b, r);
+        let g = generator(&c);
+        let fb = build_fb(&c, 160);
+        let h = harvest(&c, g, &fb, Arm::ApCycle, 200, 3200, &seeds_for(p, 0), None);
+        assert!(h.dup_targets > 0, "ap_cycle must revisit targets");
+        assert!(h.rows.len() <= 200);
+        for row in &h.rows {
+            assert_eq!(row.len(), 2);
+        }
+    }
+
+    #[test]
+    fn consecutive_overlap_counts_shared_columns() {
+        // targets 0 and 1 share column 5; targets 1 and 2 share nothing
+        let rows = vec![
+            normalize(vec![(5, 1), (7, -1)]),
+            normalize(vec![(5, 1), (9, 1)]),
+            normalize(vec![(1, 1), (2, 1)]),
+        ];
+        let t = vec![0usize, 1, 2];
+        let v = consecutive_overlap(&rows, &t).unwrap();
+        assert!((v - 0.5).abs() < 1e-12, "got {}", v);
+        assert!(consecutive_overlap(&[], &[]).is_none());
     }
 
     #[test]
@@ -476,10 +583,19 @@ mod tests {
         let rows = er_null(525, 420, 7);
         assert_eq!(rows.len(), 525);
         assert!(rows.iter().all(|r| r.len() == 2 && r[0].1 == 1 && r[0].0 < r[1].0));
+        let ps = planted_star(525, 420, 7);
+        assert_eq!(ps.len(), 525);
+        assert!(ps.iter().all(|r| r[0].0 == 0), "every star row touches the hub");
         let pb = planted_block(525, 420, 7);
         assert_eq!(pb.len(), 525);
+        // the last block absorbs the remainder, so compare against the actual ranges, not index / bsize
+        let bsize = 420 / BLOCKS;
         for r in &pb {
-            assert_eq!(r[0].0 / (420 / BLOCKS), r[1].0 / (420 / BLOCKS), "row crosses a block");
+            let blk = (r[0].0 / bsize).min(BLOCKS - 1);
+            let lo = blk * bsize;
+            let hi = if blk + 1 == BLOCKS { 420 } else { lo + bsize };
+            assert!(r[0].0 >= lo && r[0].0 < hi, "row {:?} outside block {}", r, blk);
+            assert!(r[1].0 >= lo && r[1].0 < hi, "row {:?} crosses a block", r);
         }
     }
 }

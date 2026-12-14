@@ -63,12 +63,12 @@ pub fn is_prime(n: u64) -> bool {
     if n < 2 {
         return false;
     }
-    if n % 2 == 0 {
+    if n.is_multiple_of(2) {
         return n == 2;
     }
     let mut d = 3u64;
     while d * d <= n {
-        if n % d == 0 {
+        if n.is_multiple_of(d) {
             return false;
         }
         d += 2;
@@ -104,7 +104,7 @@ pub fn sqrt_mod(a: u64, p: u64) -> Option<u64> {
     }
     let mut q = p - 1;
     let mut s = 0u32;
-    while q % 2 == 0 {
+    while q.is_multiple_of(2) {
         q /= 2;
         s += 1;
     }
@@ -115,7 +115,7 @@ pub fn sqrt_mod(a: u64, p: u64) -> Option<u64> {
     let mut m = s;
     let mut c = modpow(z, q, p);
     let mut t = modpow(a, q, p);
-    let mut r = modpow(a, (q + 1) / 2, p);
+    let mut r = modpow(a, q.div_ceil(2), p);
     while t != 1 {
         let mut i = 0u32;
         let mut t2 = t;
@@ -244,7 +244,7 @@ pub fn curve_order(p: u64, a: u64, b: u64, qr: &[u8]) -> u64 {
 pub fn find_curve(p: u64) -> (u64, u64) {
     let qr = qr_table(p);
     for b in 1..p {
-        if (4 * (3u64 * 3 % p) % p * 3 % p + 27 * (b * b % p)) % p == 0 {
+        if (4 * (3u64 * 3 % p) % p * 3 % p + 27 * (b * b % p)).is_multiple_of(p) {
             continue; // singular
         }
         let n = curve_order(p, 3, b, &qr);
@@ -265,6 +265,11 @@ pub fn generator(c: &Curve) -> Pt {
         }
     }
     panic!("no generator for p={}", c.p);
+}
+
+/// Convenience constructor used by the binary.
+pub fn ec_curve(p: u64, b: u64, r: u64) -> Curve {
+    Curve::new(p, 3, b, r)
 }
 
 #[cfg(test)]
@@ -324,9 +329,4 @@ mod tests {
         let (a, m, i) = c.counters();
         assert_eq!((a, m, i), (1, 4, 1));
     }
-}
-
-/// Convenience constructor used by the binary.
-pub fn ec_curve(p: u64, b: u64, r: u64) -> Curve {
-    Curve::new(p, 3, b, r)
 }

@@ -23,7 +23,7 @@ pub fn sha256(msg: &[u8]) -> [u8; 32] {
         data.push(0);
     }
     data.extend_from_slice(&bitlen.to_be_bytes());
-    for chunk in data.chunks_exact(64) {
+    for chunk in data.as_chunks::<64>().0 {
         let mut w = [0u32; 64];
         for i in 0..16 {
             w[i] = u32::from_be_bytes([

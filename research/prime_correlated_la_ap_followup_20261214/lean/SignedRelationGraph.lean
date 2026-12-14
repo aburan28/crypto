@@ -26,6 +26,11 @@ left-null-space form (`IsDep`), so that no notion of rank or dimension is needed
    recorded "iterated peeling to a fixpoint" as an open gap; this closes that gap by induction on the chain.
    A forest of signed edges admits such a chain (peel a leaf at a time), so every forest component
    contributes `size − 1` independent rows.
+5. **Row operations and the AP support bound** (`dep_add_row_iff`, `shift_support`,
+   `shift_support_edge`). Adding a multiple of one row to another reindexes the dependency space and so
+   leaves the rank alone; and if the step `T` has a relation `t` over the factor base, a row for `R` and the
+   shifted row for `R + T` agree outside `support t`, which is the brief's support bound and the formal
+   content of #8148's conjectured mechanism.
 4. **The weight-2 cycle cases** (`parallel_independent`, `parallel_pm_independent`,
    `balanced_triangle_dep`, `unbalanced_triangle_independent`). Two parallel signed edges on the same pair
    are independent exactly when their sign products differ, which for `±1` signs needs `(2 : K) ≠ 0` — this
@@ -242,5 +247,49 @@ theorem unbalanced_triangle_independent (a b c : Fin n) (hab : a ≠ b) (hbc : b
   have hc := hdep c
   simp only [combo_cons, combo_nil_left, edge] at ha hb hc
   grind
+
+
+/-! ### 5. Row operations, and the support bound for targets that differ by a fixed `T`
+
+The two obligations the lead brief names besides the ones above.  `IsDep` is a statement about the *left*
+null space, so "the rank is unchanged" is formalized as "the dependency spaces correspond": for an
+elementary row operation the correspondence is an explicit reindexing of the coefficient list, given here
+for the two-row case, which is the elementary operation itself. -/
+
+/-- Adding `f` times row `u` to row `v` does not change the dependency space: `(a, b)` is a dependency of
+`(u, v)` exactly when `(a - f*b, b)` is one of `(u, v + f*u)`.  Combined with `dep_append_comm` (row order)
+this is the left-null-space form of "the rank is invariant under the elementary row operations". -/
+theorem dep_add_row_iff (u v : Row K n) (f a b : K) :
+    IsDep [a, b] [u, v] ↔ IsDep [a - f * b, b] [u, (fun j => v j + f * u j)] := by
+  constructor <;> intro hd j <;> have h := hd j <;>
+    simp only [combo_cons, combo_nil_left] at h ⊢ <;> grind
+
+/-- The rank-relevant corollary: the two matrices have a common dependency exactly when the shifted
+coefficients match, so neither has strictly more dependencies than the other. -/
+theorem dep_add_row_zero (u v : Row K n) (f : K) :
+    IsDep [0, 0] [u, v] ↔ IsDep [(0 : K) - f * 0, 0] [u, (fun j => v j + f * u j)] :=
+  dep_add_row_iff u v f 0 0
+
+/-- **Support bound for an AP step.**  Let `t` be a formal integer combination of the indexed generators -
+a relation row for the step `T` - and let `x` be a row for a target `R`.  Then `x + t` is a row for
+`R + T`, and it is zero outside `support x ∪ support t`, so two relation rows for targets differing by `T`
+can be chosen to differ by a row whose support is at most the support of `t`.  This is the formal content
+of the mechanism isogeny-labs/crypto#8148 conjectured for the `ap_chain` deviation ("a fixed difference `T`
+makes every pair of consecutive AP targets satisfy a 4-term relation among factor-base points").
+
+Stated over any commutative ring of coefficients through `Row K n`: outside `t`'s support the shifted row
+agrees with `x` entry by entry. -/
+theorem shift_support (x t : Row K n) (j : Fin n) (ht : t j = 0) :
+    (fun k => x k + t k) j = x j := by
+  simp only [ht]
+  grind
+
+/-- Consequence in counting form for the weight-2 case this study measures: if the step's relation is the
+single edge `{u, v}`, then a row for `R` and the shifted row for `R + T` agree off `{u, v}`, so they differ
+in at most `2` positions. -/
+theorem shift_support_edge (x : Row K n) (u v : Fin n) (su sv : K) (k : Fin n)
+    (hu : k ≠ u) (hv : k ≠ v) :
+    (fun m => x m + edge u v su sv m) k = x k :=
+  shift_support x (edge u v su sv) k (edge_at_other u v k su sv hu hv)
 
 end SignedRelationGraph

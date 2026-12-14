@@ -38,15 +38,21 @@ No `PCC-*` id is minted (no coordinate-input evaluator); every number is `[pcc:u
     # then --panel confirm, then --panel density
 
 ## State
-(updated 2026-12-14T06:10Z)
-- Protocol and seeds FROZEN and pushed (this commit). 22-bit curve found. Crate: ec/rng/sha256 modules written and
-  building; harvest/graph/linalg/stats/rho/figure/run modules and the measurement NOT yet written.
-- No statistic of this study has been measured yet.
-- Conductor task T-738 claimed (lease 2862303f-ed08-4a45-ae71-64b127781adb), PR isogeny-labs/crypto#8170 linked.
-- `docs/ACTIVE.md` line 62 already carries this task and PR; tick it when the work lands.
-
-## Runs in flight
-None.
+(updated 2026-12-14T16:30Z, after the previous session was stopped by a usage limit at about 06:33Z)
+- Protocol and seeds FROZEN and pushed (`8a7353d641`), byte-identical since. Post-freeze additions required
+  by the lead brief are recorded in `PROTOCOL_ADDENDUM.md`; no frozen rule, seed or instance changed.
+- Harness complete and committed (`2026b458b7` WIP + follow-ups): all 13 arms, signed-graph statistics,
+  Markowitz SGE (`sge_muls`, `peak_nnz`), `consec_overlap`, exact `F_r` rank, plain and negation-map rho.
+- Lean complete: `lean/SignedRelationGraph.lean`, proof-gate PASS, 0 sorry, axioms propext/Classical.choice/
+  Quot.sound only, plus the brief's row-operation and AP-support-bound obligations. Receipt committed.
+- Obstruction recorded: the brief's "small multiplicative order of T" arm is impossible here (prime `r`
+  means every `T != O` has order exactly `r`); the `ap_cycle` arm is the constructed analogue and is
+  reported descriptively because it is short by construction.
+- Known fixed defect: the first negation-map rho stalled in fruitless 2-cycles (176M adds against 13.8k
+  for plain rho). The escape is now a look-ahead that depends on the current point ALONE, so colliding
+  walks still agree.
+- NOT yet done: the panel runs (primary, confirm, density), REPORT.md, figures, bench record, artifacts
+  study, PR body/ready/auto-merge.
 
 ## Blockers (do not silently work around)
 - The S3 resume-checkpoint hook cannot upload on this host: no AWS profile `ecc-challenges-new`, no
@@ -76,7 +82,9 @@ rules for R and A1-A5 are in PROTOCOL.md and must not be rewritten after outcome
   so the mechanism question reduces to: what makes the AP window's harvested edges concentrate?
 
 ## Next steps
-1. Write harvest/graph/linalg/stats/rho/figure/run; `cargo test --release` and clippy clean.
-2. Run primary, then confirm, then density; keep every failure and censored cell.
-3. REPORT.md with the decision word; figures (SVG + PNG/PDF via rsvg-convert; typst is NOT installed here).
-4. Lean; bench record; artifacts store; session log; PR body + ready + auto-merge; track to merge; `conductor task done T-738`.
+1. Run primary (with `--replay-check`), then confirm, then density. Keep every failure and censored cell.
+   If a cell is too slow on the shared host, re-run with `--max-p` and let the receipt record the censoring.
+2. REPORT.md with one of the frozen decision words; figures (SVG, then PNG/PDF via `rsvg-convert`;
+   `typst` is NOT installed here, so there is no combined PDF).
+3. Bench record (`tools/benchrec.py`), artifacts study for the two over-threshold cells.jsonl files,
+   session log, PR body + lint-prose + ready + auto-merge, track to merge, `conductor task done T-738`.

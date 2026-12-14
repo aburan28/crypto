@@ -55,11 +55,7 @@ pub fn rank_fp(rows: &[Row], r: u64) -> usize {
     let mut rank = 0usize;
     for row in rows {
         let mut cur = to_srow(row, r);
-        loop {
-            let lead = match cur.first() {
-                Some(&(c, _)) => c,
-                None => break,
-            };
+        while let Some(&(lead, _)) = cur.first() {
             match pivots.get(&lead) {
                 Some(p) => {
                     let f = cur[0].1; // p has a leading 1

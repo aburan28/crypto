@@ -2,7 +2,9 @@
 //! pre-registered decision rules of PROTOCOL.md, and writes the receipts.
 use crate::ec::{find_curve, generator, is_prime, Curve, Pt};
 use crate::graph::graph_stats;
-use crate::harvest::{build_fb, er_null, harvest, planted_block, Arm, Row, Seeds};
+use crate::harvest::{
+    build_fb, consecutive_overlap, er_null, harvest, planted_block, planted_star, Arm, Row, Seeds,
+};
 use crate::json::J;
 use crate::linalg::rank_fp;
 use crate::rho;
@@ -36,7 +38,7 @@ pub struct Cell {
     pub suffix: &'static str,
 }
 
-pub const ARMS: [Arm; 11] = [
+pub const ARMS: [Arm; 14] = [
     Arm::Iid,
     Arm::IidAa,
     Arm::ErNull,
@@ -47,13 +49,16 @@ pub const ARMS: [Arm; 11] = [
     Arm::ApStepG,
     Arm::ApStep2G,
     Arm::ApStepFb,
+    Arm::ApCycle,
+    Arm::ApReorder,
     Arm::PlantedBlock,
+    Arm::PlantedStar,
 ];
 
 pub const DENSITY_ARMS: [Arm; 3] = [Arm::Iid, Arm::ApChain, Arm::ErNull];
 
 /// Statistics compared across arms. All are exact integers or an exact ratio of integers.
-pub const STATS: [&str; 12] = [
+pub const STATS: [&str; 15] = [
     "rank",
     "giant",
     "components",
@@ -65,8 +70,15 @@ pub const STATS: [&str; 12] = [
     "targets_used",
     "max_rows_per_target",
     "core_rows",
+    "sge_muls",
+    "peak_nnz",
+    "consec_overlap",
     "probes",
 ];
+
+/// Arms whose matrix is allowed to fall short of the row quota, so their statistics are reported
+/// descriptively and are never fed to a `|d|` comparison against a shape-matched arm.
+pub const SHORTFALL_ARMS: [&str; 1] = ["ap_cycle"];
 
 fn main_cells() -> Vec<Cell> {
     vec![
@@ -122,6 +134,10 @@ pub struct MatrixRec {
     pub cols_touched: usize,
     pub distinct_pairs: usize,
     pub core_rows: usize,
+    pub sge_muls: u64,
+    pub peak_nnz: usize,
+    pub consec_overlap: f64,
+    pub rows_target: usize,
     pub targets_used: usize,
     pub max_rows_per_target: usize,
     pub probes: usize,
@@ -152,6 +168,9 @@ impl MatrixRec {
             "targets_used" => self.targets_used as f64,
             "max_rows_per_target" => self.max_rows_per_target as f64,
             "core_rows" => self.core_rows as f64,
+            "sge_muls" => self.sge_muls as f64,
+            "peak_nnz" => self.peak_nnz as f64,
+            "consec_overlap" => self.consec_overlap,
             "probes" => self.probes as f64,
             other => panic!("unknown statistic {}", other),
         }
@@ -172,6 +191,10 @@ impl MatrixRec {
             ("cols_touched", J::U(self.cols_touched as u64)),
             ("distinct_pairs", J::U(self.distinct_pairs as u64)),
             ("core_rows", J::U(self.core_rows as u64)),
+            ("sge_muls", J::U(self.sge_muls)),
+            ("peak_nnz", J::U(self.peak_nnz as u64)),
+            ("consec_overlap", J::N(self.consec_overlap)),
+            ("rows_target", J::U(self.rows_target as u64)),
             ("targets_used", J::U(self.targets_used as u64)),
             ("max_rows_per_target", J::U(self.max_rows_per_target as u64)),
             ("probes", J::U(self.probes as u64)),
@@ -214,31 +237,51 @@ fn seeds_for(cell: &Cell, rep: usize, root: &str) -> Seeds {
 /// Measure one matrix. Panics if identity I fails: a mismatch voids the cell (PROTOCOL.md).
 fn measure(cell: &Cell, cv: &Curve, g: Pt, fb: &[Pt], arm: Arm, rep: usize) -> MatrixRec {
     let sx = cell.suffix;
+    let mut consec = f64::NAN;
     let (rows, probes, dup_targets, shortfall, targets_used, max_rpt, sa, sm, si, a, m, i, t_sc, s_sc) =
         if arm.is_curve_arm() {
             let root = if arm == Arm::IidAa { ROOT_AA } else { ROOT };
-            let h = harvest(cv, g, fb, arm, cell.rows, cell.window, &seeds_for(cell, rep, root));
+            // ap_reorder needs ap_chain's probe count first: same seeds, so the prefix is exactly the
+            // target set ap_chain consumed, and only the visiting order differs.
+            let prefix = if arm == Arm::ApReorder {
+                Some(
+                    harvest(cv, g, fb, Arm::ApChain, cell.rows, cell.window, &seeds_for(cell, rep, root), None)
+                        .probes,
+                )
+            } else {
+                None
+            };
+            let h = harvest(cv, g, fb, arm, cell.rows, cell.window, &seeds_for(cell, rep, root), prefix);
             let mut per: BTreeMap<usize, usize> = BTreeMap::new();
             for &t in &h.row_targets {
                 *per.entry(t).or_insert(0) += 1;
             }
             let used = per.len();
             let mx = per.values().copied().max().unwrap_or(0);
+            if let Some(v) = consecutive_overlap(&h.rows, &h.row_targets) {
+                consec = v;
+            }
             (
                 h.rows, h.probes, h.dup_targets, h.shortfall, used, mx, h.setup_adds, h.setup_muls,
                 h.setup_invs, h.adds, h.muls, h.invs, h.t_scalar, h.start_scalar,
             )
         } else {
-            let name = if arm == Arm::ErNull { "er_null" } else { "planted|planted_block" };
+            let name = match arm {
+                Arm::ErNull => "er_null",
+                Arm::PlantedBlock => "planted|planted_block",
+                _ => "planted|planted_star",
+            };
             let seed = child_seed(&format!("{}|p={}|rep={}{}", name, cell.p, rep, sx), ROOT);
-            let rows = if arm == Arm::ErNull {
-                er_null(cell.rows, cell.n_cols, seed)
-            } else {
-                planted_block(cell.rows, cell.n_cols, seed)
+            let rows = match arm {
+                Arm::ErNull => er_null(cell.rows, cell.n_cols, seed),
+                Arm::PlantedBlock => planted_block(cell.rows, cell.n_cols, seed),
+                _ => planted_star(cell.rows, cell.n_cols, seed),
             };
             (rows, 0, 0, false, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
         };
-    assert_eq!(rows.len(), cell.rows, "{} short at p={}", arm.name(), cell.p);
+    if !SHORTFALL_ARMS.contains(&arm.name()) {
+        assert_eq!(rows.len(), cell.rows, "{} short at p={}", arm.name(), cell.p);
+    }
     let gs = graph_stats(&rows, cell.n_cols);
     let rk = rank_fp(&rows, cell.r);
     assert_eq!(
@@ -249,7 +292,8 @@ fn measure(cell: &Cell, cv: &Curve, g: Pt, fb: &[Pt], arm: Arm, rep: usize) -> M
     MatrixRec {
         p: cell.p,
         n_cols: cell.n_cols,
-        rows_n: cell.rows,
+        rows_n: rows.len(),
+        rows_target: cell.rows,
         arm: arm.name(),
         rep,
         rank_uf: gs.rank_uf,
@@ -261,6 +305,9 @@ fn measure(cell: &Cell, cv: &Curve, g: Pt, fb: &[Pt], arm: Arm, rep: usize) -> M
         cols_touched: gs.cols_touched,
         distinct_pairs: gs.distinct_pairs,
         core_rows: gs.core_rows,
+        sge_muls: gs.sge_muls,
+        peak_nnz: gs.peak_nnz,
+        consec_overlap: consec,
         targets_used,
         max_rows_per_target: max_rpt,
         probes,
@@ -367,6 +414,10 @@ fn pairs_for(arms: &[Arm]) -> Vec<(&'static str, &'static str)> {
         v.push(("ap_shuffled", "ap_chain"));
         v.push(("ap_shuffled", "iid"));
     }
+    if has(Arm::ApReorder) {
+        v.push(("ap_reorder", "ap_chain"));
+        v.push(("ap_reorder", "iid"));
+    }
     if has(Arm::ApDedup) {
         v.push(("ap_dedup", "ap_chain"));
     }
@@ -388,6 +439,10 @@ fn pairs_for(arms: &[Arm]) -> Vec<(&'static str, &'static str)> {
         v.push(("planted_block", "iid"));
         v.push(("planted_block", "er_null"));
     }
+    if has(Arm::PlantedStar) {
+        v.push(("planted_star", "iid"));
+        v.push(("planted_star", "er_null"));
+    }
     if has(Arm::IidAa) {
         v.push(("iid_AA", "iid"));
     }
@@ -405,6 +460,88 @@ pub struct PanelOut {
     pub reps: Vec<usize>,
     pub rho: Vec<J>,
     pub wall_s: f64,
+}
+
+/// Post-hoc component-geometry diagnostic over the frozen cells, for the arms that matter to the
+/// mechanism question. Chosen AFTER the frozen panels were read; it decides nothing and is reported as a
+/// labelled addendum, exactly as isogeny-labs/crypto#8148 reported its own post-hoc component counts.
+pub fn run_diag(reps: usize) -> J {
+    use crate::graph::component_spans;
+    let mut out: Vec<J> = Vec::new();
+    for cell in main_cells() {
+        let (cv, g) = verified_curve(&cell);
+        let fb = build_fb(&cv, cell.n_cols);
+        for arm in [Arm::Iid, Arm::ApChain, Arm::ApReorder, Arm::ApShuffled, Arm::PlantedBlock] {
+            let mut ratios: Vec<f64> = Vec::new();
+            let mut big_ratios: Vec<f64> = Vec::new();
+            let mut sizes: Vec<f64> = Vec::new();
+            for rep in 0..reps {
+                let rows = rows_for(&cell, &cv, g, &fb, arm, rep);
+                for (size, span) in component_spans(&rows, cell.n_cols) {
+                    if size < 2 {
+                        continue;
+                    }
+                    ratios.push(span as f64 / size as f64);
+                    sizes.push(size as f64);
+                    if size >= 5 {
+                        big_ratios.push(span as f64 / size as f64);
+                    }
+                }
+            }
+            out.push(J::obj(vec![
+                ("p", J::U(cell.p)),
+                ("n_cols", J::U(cell.n_cols as u64)),
+                ("arm", J::s(arm.name())),
+                ("components_measured", J::U(ratios.len() as u64)),
+                ("span_over_size_mean", J::N(mean(&ratios))),
+                ("span_over_size_mean_size_ge_5", J::N(mean(&big_ratios))),
+                ("component_size_mean", J::N(mean(&sizes))),
+                (
+                    "spread_if_uniform",
+                    J::N(cell.n_cols as f64 / mean(&sizes).max(1.0)),
+                ),
+            ]));
+        }
+    }
+    J::obj(vec![
+        ("schema", J::s("apctl.addendum.components/v1")),
+        ("status", J::s("POST HOC: chosen after the frozen panels were read; decides nothing [pcc:unverified]")),
+        (
+            "reading",
+            J::s("span_over_size near 1 means a component's columns are a contiguous run of factor-base indices; `spread_if_uniform` is what the ratio would be if a component of the same mean size were spread uniformly over the base"),
+        ),
+        ("reps", J::U(reps as u64)),
+        ("cells", J::A(out)),
+    ])
+}
+
+/// Rows for one (cell, arm, rep), shared by `measure` and the post-hoc diagnostic.
+fn rows_for(cell: &Cell, cv: &Curve, g: Pt, fb: &[Pt], arm: Arm, rep: usize) -> Vec<Row> {
+    let sx = cell.suffix;
+    if arm.is_curve_arm() {
+        let root = if arm == Arm::IidAa { ROOT_AA } else { ROOT };
+        let prefix = if arm == Arm::ApReorder {
+            Some(
+                harvest(cv, g, fb, Arm::ApChain, cell.rows, cell.window, &seeds_for(cell, rep, root), None)
+                    .probes,
+            )
+        } else {
+            None
+        };
+        harvest(cv, g, fb, arm, cell.rows, cell.window, &seeds_for(cell, rep, root), prefix).rows
+    } else {
+        let name = match arm {
+            Arm::ErNull => "er_null",
+            Arm::PlantedBlock => "planted|planted_block",
+            _ => "planted|planted_star",
+        };
+        let seed = child_seed(&format!("{}|p={}|rep={}{}", name, cell.p, rep, sx), ROOT);
+        match arm {
+            Arm::ErNull => er_null(cell.rows, cell.n_cols, seed),
+            Arm::PlantedBlock => planted_block(cell.rows, cell.n_cols, seed),
+            _ => planted_star(cell.rows, cell.n_cols, seed),
+        }
+    }
 }
 
 /// Run one panel end to end.
@@ -471,11 +608,21 @@ pub fn run_panel(panel: &str, reps_override: Option<usize>, with_rho: bool, max_
     // per-(cell, arm, stat) series
     let mut series: Series = BTreeMap::new();
     for rec in &records {
+        if SHORTFALL_ARMS.contains(&rec.arm) {
+            continue; // reported descriptively; its shape is not matched, so no |d| comparison is formed
+        }
         for stat in STATS {
-            if !rec.arm.starts_with("ap") && !rec.arm.starts_with("iid") && matches!(stat, "targets_used" | "max_rows_per_target" | "probes") {
+            let v = rec.stat(stat);
+            if v.is_nan() {
+                continue; // the statistic does not exist for this arm (kept empty, never set to zero)
+            }
+            if !rec.arm.starts_with("ap")
+                && !rec.arm.starts_with("iid")
+                && matches!(stat, "targets_used" | "max_rows_per_target" | "probes")
+            {
                 continue; // synthetic arms probe no targets; the cell stays empty rather than zero
             }
-            series.entry((rec.p, rec.n_cols, rec.arm, stat)).or_default().push(rec.stat(stat));
+            series.entry((rec.p, rec.n_cols, rec.arm, stat)).or_default().push(v);
         }
     }
     let mut comparisons: Vec<Cmp> = Vec::new();
@@ -564,12 +711,27 @@ impl PanelOut {
         let dev_iid = self.count_hits_in("giant", "ap_shuffled", "iid", None, FROZEN_MAX_P);
         let near_iid = self.find_in("giant", "ap_shuffled", "iid", FROZEN_MAX_P).iter().filter(|c| !c.hit()).count();
         let dev_chain = self.count_hits_in("giant", "ap_shuffled", "ap_chain", None, FROZEN_MAX_P);
-        let a1 = if near_chain >= n.saturating_sub(1) && dev_iid >= 2 {
+        // `ap_reorder` is the literal control (identical target set, shuffled order); `ap_shuffled` keeps
+        // the window but not consecutiveness, so it reads the second question.
+        let ro_near_chain =
+            self.find_in("giant", "ap_reorder", "ap_chain", FROZEN_MAX_P).iter().filter(|c| !c.hit()).count();
+        let ro_dev_iid = self.count_hits_in("giant", "ap_reorder", "iid", None, FROZEN_MAX_P);
+        let ro_near_iid =
+            self.find_in("giant", "ap_reorder", "iid", FROZEN_MAX_P).iter().filter(|c| !c.hit()).count();
+        let ro_dev_chain = self.count_hits_in("giant", "ap_reorder", "ap_chain", None, FROZEN_MAX_P);
+        let a1 = if ro_near_chain >= n.saturating_sub(1) && ro_dev_iid >= 2 {
             "order is not the cause"
-        } else if near_iid >= n.saturating_sub(1) && dev_chain >= 2 {
+        } else if ro_near_iid >= n.saturating_sub(1) && ro_dev_chain >= 2 {
             "order is the cause"
         } else {
             "inconclusive on order"
+        };
+        let a1_consec = if near_chain >= n.saturating_sub(1) && dev_iid >= 2 {
+            "consecutiveness is not needed: shuffling the whole window keeps the deviation"
+        } else if near_iid >= n.saturating_sub(1) && dev_chain >= 2 {
+            "consecutiveness is needed: a random subset of the same window behaves like iid"
+        } else {
+            "inconclusive on consecutiveness"
         };
         out.push((
             "A1_order",
@@ -581,7 +743,12 @@ impl PanelOut {
                 ("of_frozen_cells", J::U(n as u64)),
                 ("shuffled_vs_chain_deviating_all_sizes", J::U(self.count_hits("giant", "ap_shuffled", "ap_chain", None) as u64)),
                 ("shuffled_vs_iid_deviating_all_sizes", J::U(self.count_hits("giant", "ap_shuffled", "iid", None) as u64)),
+                ("reorder_vs_chain_within_noise", J::U(ro_near_chain as u64)),
+                ("reorder_vs_iid_deviating", J::U(ro_dev_iid as u64)),
+                ("reorder_vs_iid_within_noise", J::U(ro_near_iid as u64)),
+                ("reorder_vs_chain_deviating", J::U(ro_dev_chain as u64)),
                 ("verdict", J::s(a1)),
+                ("verdict_consecutiveness", J::s(a1_consec)),
             ]),
         ));
 
@@ -664,17 +831,24 @@ impl PanelOut {
         out.push(("A4_step", J::O(a4)));
 
         // Instrument power on the connectivity channel.
+        let nc = self.n_cells();
         let pb_iid = self.count_hits("giant", "planted_block", "iid", None);
         let pb_er = self.count_hits("giant", "planted_block", "er_null", None);
+        let ps_iid = self.count_hits("components", "planted_star", "iid", None);
+        let ps_er = self.count_hits("components", "planted_star", "er_null", None);
+        let powered = pb_iid == nc && pb_er == nc && ps_iid == nc && ps_er == nc;
         out.push((
-            "power_planted_block",
+            "power_planted_controls",
             J::obj(vec![
-                ("separates_from_iid_at", J::U(pb_iid as u64)),
-                ("separates_from_er_null_at", J::U(pb_er as u64)),
-                ("of_cells", J::U(n as u64)),
+                ("rule", J::s("planted_block separates on giant and planted_star on components, |d| >= 3 against BOTH nulls at every cell")),
+                ("block_vs_iid_on_giant", J::U(pb_iid as u64)),
+                ("block_vs_er_null_on_giant", J::U(pb_er as u64)),
+                ("star_vs_iid_on_components", J::U(ps_iid as u64)),
+                ("star_vs_er_null_on_components", J::U(ps_er as u64)),
+                ("of_cells", J::U(nc as u64)),
                 (
                     "verdict",
-                    J::s(if pb_iid == n && pb_er == n {
+                    J::s(if powered {
                         "the connectivity instrument has power at every cell"
                     } else {
                         "inconclusive (instrument lacks power)"
@@ -700,15 +874,43 @@ impl PanelOut {
 
         // Harness self-checks.
         let void = self.records.iter().filter(|r| r.rank_uf != r.rank_gauss).count();
-        let short = self.records.iter().filter(|r| r.shortfall).count();
+        let short: Vec<&MatrixRec> = self.records.iter().filter(|r| r.shortfall).collect();
+        let short_non_cycle = short.iter().filter(|r| !SHORTFALL_ARMS.contains(&r.arm)).count();
         out.push((
             "harness",
             J::obj(vec![
                 ("identity_I_mismatches", J::U(void as u64)),
                 ("matrices", J::U(self.records.len() as u64)),
-                ("shortfall_matrices", J::U(short as u64)),
+                ("shortfall_matrices", J::U(short.len() as u64)),
+                ("shortfall_matrices_outside_ap_cycle", J::U(short_non_cycle as u64)),
             ]),
         ));
+
+        // ap_cycle, the forced-duplicate arm, reported descriptively per cell (its shape is not matched).
+        let mut cyc: Vec<(String, J)> = Vec::new();
+        for cell in &self.cells {
+            let rs: Vec<&MatrixRec> = self
+                .records
+                .iter()
+                .filter(|r| r.p == cell.p && r.n_cols == cell.n_cols && r.arm == "ap_cycle")
+                .collect();
+            if rs.is_empty() {
+                continue;
+            }
+            let got: Vec<f64> = rs.iter().map(|r| r.rows_n as f64).collect();
+            let dup: Vec<f64> = rs.iter().map(|r| r.dup_targets as f64).collect();
+            let rk: Vec<f64> = rs.iter().map(|r| r.rank_uf as f64).collect();
+            cyc.push((
+                format!("p={}", cell.p),
+                J::obj(vec![
+                    ("rows_target", J::U(cell.rows as u64)),
+                    ("rows_obtained_mean", J::N(mean(&got))),
+                    ("dup_targets_mean", J::N(mean(&dup))),
+                    ("rank_mean", J::N(mean(&rk))),
+                ]),
+            ));
+        }
+        out.push(("ap_cycle_descriptive", J::O(cyc)));
         J::O(out.into_iter().map(|(k, v)| (k.to_string(), v)).collect())
     }
 
@@ -728,6 +930,7 @@ impl PanelOut {
                         .iter()
                         .filter(|r| r.p == cell.p && r.n_cols == cell.n_cols && r.arm == arm.name())
                         .map(|r| r.stat(stat))
+                        .filter(|x| !x.is_nan())
                         .collect();
                     if v.is_empty() {
                         continue;
@@ -801,9 +1004,15 @@ mod tests {
         for arm in ARMS {
             for rep in 0..2 {
                 let r = measure(&cell, &cv, g, &fb, arm, rep);
-                assert_eq!(r.rank_uf, r.rank_gauss);
-                assert_eq!(r.rows_n, cell.rows);
-                assert!(!r.shortfall, "{} short", arm.name());
+                assert_eq!(r.rank_uf, r.rank_gauss, "identity I at {}", arm.name());
+                if SHORTFALL_ARMS.contains(&arm.name()) {
+                    // ap_cycle is short by construction; that is the arm's point, see PROTOCOL_ADDENDUM.md
+                    assert!(r.rows_n < cell.rows, "ap_cycle should fall short");
+                    assert!(r.dup_targets > 0, "ap_cycle should revisit targets");
+                } else {
+                    assert_eq!(r.rows_n, cell.rows);
+                    assert!(!r.shortfall, "{} short", arm.name());
+                }
             }
         }
     }
