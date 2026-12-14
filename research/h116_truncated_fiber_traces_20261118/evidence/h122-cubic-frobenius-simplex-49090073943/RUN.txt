@@ -1,0 +1,35 @@
+H122 qualified hosted run receipt
+
+run_id=49090073943
+run_attempt=1
+workflow_run_number=2
+event=workflow_dispatch
+head_branch=main
+head_sha=55514e83e5ebdfba5ae85dccb1ebcde26f96921a
+created_at=2026-12-13T08:59:30Z
+completed_at=2026-12-13T09:02:35Z
+conclusion=success
+
+job 151004371261 contract success 2026-12-13T08:59:34Z..08:59:43Z
+job 151004419358 build success 2026-12-13T08:59:45Z..09:00:05Z
+job 151004524253 run success 2026-12-13T09:00:07Z..09:02:34Z
+
+artifact 16665778869 h122-build-49090073943-1
+size_in_bytes=13800570
+upload_digest_sha256=b0e251009dec7e5f82b2d50931b18d9360e76c4e5d58aca0bd41077af499cde7
+connector_download_sha256=b0e251009dec7e5f82b2d50931b18d9360e76c4e5d58aca0bd41077af499cde7
+
+artifact 16666470651 h122-evidence-49090073943-1
+size_in_bytes=2517476
+upload_digest_sha256=c5529f1c69da47e12b7335866b108fa35843b304a21ce9cb7d1e2885591c7c54
+connector_download_sha256=c5529f1c69da47e12b7335866b108fa35843b304a21ce9cb7d1e2885591c7c54
+
+Both original internal SHA256SUMS manifests passed with sha256sum -c.
+The two producer result/ledger/seed triples and two verifier streams compare
+byte for byte. Mutation verifier exit codes are all 1.
+
+Direct gh download was blocked by the Azure redirect. The connected GitHub
+artifact client followed that redirect and returned reusable ZIP references;
+their downloaded bytes match the Actions upload digests above.
+
+This receipt records commands/results, not a speed comparison.
