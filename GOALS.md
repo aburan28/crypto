@@ -147,3 +147,9 @@ For prime t≥3, m=t+1≤b/8, the affine plane has sharp conditional exponent (2
 Parent [G27](g27/README.md) at 23be34c. [Hypothesis and falsifiers](g28/TESTS.md) · [Distance on fixed targets](g28/SLICE.md) · [Information across cuts](g28/CUTS.md) · [Routing tradeoff](g28/ROUTING.md) · [Approximation and specialization](g28/SEARCH.md) · [Charged comparison](g28/COSTS.md) · [Evidence, audit and handoff](g28/README.md) · [Replay](g28/replay.sh).
 
 Bounded-reach binary hierarchies with at most ceil(√b) visible bits per leaf require Θ(b log b) edges in the optimizing arity range. The lower bound permits cancellation and subpower false-positive overhead. Direct long wires retain G27's conditional time order. G29 will challenge the reusable-verifier assumption by allowing full specialization after a fresh hash and testing amortized access to pinned answers.
+
+## G29 · Prefix isolation and shared scalar answers
+
+Parent [G28](g28/README.md) at 98859a6. [Hypothesis and falsifiers](g29/TESTS.md) · [Prefix sampler](g29/PREFIX.md) · [Scalar rank](g29/SCALAR.md) · [Batch queries](g29/BATCH.md) · [Linear measurements](g29/FORMS.md) · [Cold costs](g29/COSTS.md) · [Evidence, audit and handoff](g29/README.md) · [Replay](g29/replay.sh).
+
+A fixed partition leaves half the point slots unknown and b+o(b) free bits, sharp to leading order for the stated spread of prefix proposals. Shared feature dimensions for sound answers to independent fresh pairs have exponential lower bounds in two models. A short slope library escapes the fresh-pair premise. Neither construction improves the conditional time exponent. Of 22 missed public toy panels, 21 still had zero projection on all separated rows. G30 will test lower-density projection by measuring and bounding conditional rank growth across independent validation pools.
