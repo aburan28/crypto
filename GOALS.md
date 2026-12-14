@@ -87,3 +87,9 @@ For three unsigned independently hashed full-domain slots at R=r^(1/3), O(R) ind
 Parent [G17](g17/README.md) at c651b16. [Tests](g18/TESTS.md) · [Joint residual estimates](g18/JOINT.md) · [Twelve-row proof and enumeration](g18/TWELVE.md) · [Evidence, costs and handoff](g18/README.md) · [Replay](g18/replay.sh).
 
 For three independent full-domain affine slots at t=O(r^(1/3)), the probability of a net dependence through twelve rows is O(r^(−1/6)). A fractional moment bounds existence without multiplying correlated list moments. Two sufficient criteria cover growing classes, including a family of 4ν rows. The all-length draw law stays open. G19 changes the model to a shared unknown base with public slot weights and prices the coverage and rank tradeoff.
+
+## G19 · Weighted positions on a shared unknown list
+
+Parent [G18](g18/README.md) at 3318d5c. [Hypothesis and falsifiers](g19/TESTS.md) · [Coverage proof](g19/COVERAGE.md) · [Merged rank and lower bound](g19/ACQUISITION.md) · [Predicate and costs](g19/COSTS.md) · [Evidence and handoff](g19/README.md) · [Replay](g19/replay.sh).
+
+Let R=r^(1/m) and J be the product of factorials of the multiplicities of fixed nonzero weights. One shared bucketed list of expected size near R admits order RJ independent draws, matching the one-witness lower bound in the stated regime. Distinct weights give order R draws with O(mb) predicate edges. The contractor's constants and overall time remain unresolved. G20 will test weight families selected by the witness, including the cost to route positions and return the weight information.
