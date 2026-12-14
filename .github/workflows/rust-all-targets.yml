@@ -1,3 +1,7 @@
+# 2026-12-14: jobs run on the owner's local wrx90 runner (self-hosted, 1 CPU /
+# 8G cap): hosted admission is frozen org-wide by the billing failure and
+# admission delay is the documented bottleneck (.github/CI_LATENCY_ANALYSIS.md).
+# Check names and concurrency are unchanged; see PR #8320.
 name: Rust all targets compile
 # Every other Rust workflow here names the bin, test or example it cares about
 # and filters on the paths that feed it. That is the right shape for a
@@ -37,7 +41,7 @@ jobs:
     if: >-
       !github.event.pull_request.draft &&
       (!github.event.pull_request.draft)
-    runs-on: ubuntu-24.04
+    runs-on: wrx90
     timeout-minutes: 5
     permissions:
       contents: read
@@ -89,7 +93,7 @@ jobs:
     if: >-
       !github.event.pull_request.draft &&
       (always() && !cancelled() && !github.event.pull_request.draft && (needs.scope.result != 'success' || needs.scope.outputs.rust_root != 'false'))
-    runs-on: ubuntu-24.04
+    runs-on: wrx90
     timeout-minutes: 25
     permissions:
       contents: read
@@ -150,7 +154,7 @@ jobs:
     if: >-
       !github.event.pull_request.draft &&
       (github.event_name == 'workflow_dispatch' && inputs.full_library)
-    runs-on: ubuntu-24.04
+    runs-on: wrx90
     timeout-minutes: 130
     permissions:
       contents: read
