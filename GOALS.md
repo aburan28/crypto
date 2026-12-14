@@ -99,3 +99,9 @@ Let R=r^(1/m) and J be the product of factorials of the multiplicities of fixed 
 Parent [G19](g19/README.md) at 5ccfa52. [Hypothesis and falsifiers](g20/TESTS.md) · [Coefficient theorem](g20/FAMILY.md) · [Coverage](g20/COVERAGE.md) · [Acquisition bounds](g20/ACQUISITION.md) · [Costs](g20/COSTS.md) · [Audit, evidence and handoff](g20/README.md) · [Replay](g20/replay.sh).
 
 At m inputs and m−1+t signed additions with t=O(m) and 2^t<r, the maximum effective coefficient factor to the power 1/m is Θ((t+1)^(1+t/m)/m). A witness-selected family with t=d(m−1) gives Θ_d(R/m^d) draws under the one-witness density and list conditions, including O_d(mb) predicate edges. This leaves the leading bit-time upper order unchanged. G21 will challenge the one-witness restriction on the actual succinct shared list.
+
+## G21 · All witnesses of every draw on a shared list
+
+Parent [G20](g20/README.md) at 40f0f99. [Hypothesis and falsifiers](g21/TESTS.md) · [Theorem and path count](g21/THEOREM.md) · [Growing arity](g21/GROWING.md) · [Audit and separate slots](g21/AUDIT.md) · [Cost ledger](g21/COSTS.md) · [Evidence and handoff](g21/README.md) · [Replay](g21/replay.sh).
+
+For the single unscreened G20 list at bounded density and A/m²→∞, every witness of B=o(A) independent draws gives a full-row-rank pool with probability tending to one. The result covers all lengths and growing m. The order A=(r/F)^(1/m) therefore still applies. G22 will remove the bounded-density hypothesis, compare two versus three target tags and price within-target differences.
