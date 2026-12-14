@@ -362,6 +362,9 @@ mod tests {
         assert_eq!(rec_of.targets_verified, 4);
         assert_eq!(rec_of.recovered_dlogs, secrets);
         assert_eq!(rec_of.group_walk_steps, 0);
+        assert_eq!(rec_of.accounting.setup_jops, 0);
+        assert_eq!(rec_of.accounting.harvest_jops, 0);
+        assert_eq!(rec_of.accounting.descent_jops, 0);
         assert!(!rec_of.bw_dense_fallback_used);
 
         cfg.sge_mode = SgeMode::ModularZr;
@@ -376,6 +379,12 @@ mod tests {
         .expect("modular SGE b=8 solve");
         assert_eq!(rec_mod.bw_block_size, 8);
         assert!(!rec_mod.bw_dense_fallback_used);
+        assert_eq!(rec_mod.group_walk_steps, 0);
+        assert_eq!(rec_mod.accounting.descent_jops, 0);
+        assert_eq!(
+            rec_mod.accounting.total_jops(),
+            rec_mod.accounting.verify_jops
+        );
         assert_eq!(rec_mod.targets_verified, 2);
         assert_eq!(rec_mod.recovered_dlogs, secrets[..2]);
     }
@@ -421,6 +430,10 @@ mod tests {
         assert_eq!(rec.targets_verified, 1);
         assert_eq!(rec.recovered_dlogs[0], secret);
         assert_eq!(rec.group_walk_steps, 0);
+        assert_eq!(rec.accounting.setup_jops, 0);
+        assert_eq!(rec.accounting.harvest_jops, 0);
+        assert_eq!(rec.accounting.descent_jops, 0);
+        assert_eq!(rec.accounting.total_jops(), rec.accounting.verify_jops);
         assert!(rec.fb_bound_satisfied);
         assert!(rec.fb_over_sqrt_r < 0.50);
         assert!(!rec.bw_dense_fallback_used);

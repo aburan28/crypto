@@ -25,8 +25,9 @@ before running:
    - Explicit algebraic factor base `B` satisfying `4 * |B|^2 < r` (`|B| / sqrt(r) < 0.50`)
      asserted on every Known-Order solve and after order recovery on every Order-Free solve.
    - Zero BSGS, zero collision walks, zero Kangaroo, zero MITM, zero Pohlig-Hellman, and strictly
-     `0` random or sequential group-walk steps in both relation harvesting and algebraic target
-     descent.
+     `0` random or sequential group-walk steps (`setup_jops == 0`, `harvest_jops == 0`,
+     `descent_jops == 0`, wired directly to `group_walk_steps` and emitted in `stage_jops`) across
+     relation harvesting and pure-algebraic `(1, g + 1)` Padé / pencil target descent.
    - Coordinate-only solver API: `solve_unified_pure_ic_multi_target` receives only public
      `(curve, r_known: Option<U256>, d1, targets, cfg)`; secret discrete logarithms are never
      passed to the solver and every output `d_hat_j` is certified independently by right-to-left

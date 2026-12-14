@@ -579,7 +579,7 @@ pub fn kedlaya_l_polynomial_any_genus(p: u64, f_coeffs: &[u64]) -> Vec<i128> {
         k_read += 1;
         p_extra *= p as u128;
     }
-    let extra_guard = if p <= 23 { 2 } else { 0 };
+    let extra_guard = if p <= 37 { 2 } else { 1 };
     let k_series = k_read + 2 + extra_guard;
     let m_prec = (k_read + 3 + extra_guard) as i32;
     let ctx = QpCtx::new(p, m_prec);

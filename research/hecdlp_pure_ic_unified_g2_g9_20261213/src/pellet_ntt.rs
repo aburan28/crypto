@@ -256,7 +256,7 @@ pub fn poly_sqr_mod_monic(k: &Fp, a: &Poly, u: &Poly) -> Poly {
     }
     let da = a.deg();
     let du = u.deg();
-    let mut prod = [0u64; 24];
+    let mut prod = [0u64; 48];
     for i in 0..=da {
         let ai = a.c[i];
         if ai == 0 {
@@ -309,7 +309,7 @@ pub fn poly_mul_x_mod_monic(k: &Fp, a: &Poly, u: &Poly) -> Poly {
         return Poly::ZERO;
     }
     let du = u.deg();
-    let mut res = [0u64; 24];
+    let mut res = [0u64; 48];
     let da = a.deg().min(du - 1);
     res[1..=(da + 1)].copy_from_slice(&a.c[..=da]);
     let lead = res[du];

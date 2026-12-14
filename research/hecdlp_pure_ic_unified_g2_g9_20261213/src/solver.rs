@@ -405,6 +405,20 @@ fn try_split_residual_odd(
     mode: SplitMode,
     rng: &mut Prng,
 ) -> Option<SplitDecomposition> {
+    try_split_residual_odd_rational(curve, fb, r_raw, a_poly, None, mode, rng)
+}
+
+/// Split odd-model residual `r_raw(x)` where `y = a_poly(x)` (`b0_opt = None`) or
+/// `y = a_poly(x) / (x + b0)` (`b0_opt = Some(b0)` with `gcd(x + b0, r_raw) == 1`).
+fn try_split_residual_odd_rational(
+    curve: &CurveG,
+    fb: &FactorBase1,
+    r_raw: &Poly,
+    a_poly: &Poly,
+    b0_opt: Option<u64>,
+    mode: SplitMode,
+    rng: &mut Prng,
+) -> Option<SplitDecomposition> {
     let k = &curve.k;
     let r_mon = k.poly_make_monic(r_raw);
     let dr = r_mon.deg();
@@ -419,6 +433,35 @@ fn try_split_residual_odd(
     let h1 = poly_pow_x_p_fast_monic(k, &r_mon);
     let g1 = k.poly_gcd(&k.poly_sub(&h1, &x_poly), &r_mon);
 
+    let eval_y_linear = |x: u64| -> Option<u64> {
+        let ax = k.poly_eval(a_poly, x);
+        if let Some(b0) = b0_opt {
+            let bx = k.add(x, b0);
+            if bx == 0 {
+                return None;
+            }
+            Some(k.mul(ax, k.inv(bx)))
+        } else {
+            Some(ax)
+        }
+    };
+    let eval_v_quad = |qm: &Poly| -> Option<Poly> {
+        let a_rem = k.poly_rem(a_poly, qm);
+        if let Some(b0) = b0_opt {
+            let q1 = qm.coeff(1);
+            let neg_b0 = k.neg(b0);
+            let val = k.poly_eval(qm, neg_b0);
+            if val == 0 {
+                return None;
+            }
+            let neg_inv_val = k.neg(k.inv(val));
+            let inv_b = Poly::from_slice(&[k.mul(neg_inv_val, k.sub(q1, b0)), neg_inv_val]);
+            Some(k.poly_mul_mod(&a_rem, &inv_b, qm))
+        } else {
+            Some(a_rem)
+        }
+    };
+
     let mut cof = r_mon;
     let mut dec = SplitDecomposition::default();
     if g1.deg() > 0 {
@@ -431,7 +474,7 @@ fn try_split_residual_odd(
                     let lin = Poly::from_slice(&[k.neg(r_root), 1]);
                     let (q, _) = k.poly_div_rem(&cof, &lin);
                     cof = q;
-                    let yr = k.poly_eval(a_poly, r_root);
+                    let yr = eval_y_linear(r_root)?;
                     match fb.resolve_point(r_root, yr) {
                         Ok(Some((ui, sgn))) => dec.accumulate_deg1(ui, i32::from(sgn)),
                         Ok(None) => {}
@@ -453,7 +496,7 @@ fn try_split_residual_odd(
     }
     if dc == 2 {
         let cof_m = k.poly_make_monic(&cof);
-        let v_q = k.poly_rem(a_poly, &cof_m);
+        let v_q = eval_v_quad(&cof_m)?;
         match canonicalize_quad_place(
             k,
             cof_m.coeff(0),
@@ -488,7 +531,7 @@ fn try_split_residual_odd(
             extract_irreducible_quads(k, &cof_m, rng, &mut quads);
             if quads.len() == dc / 2 {
                 for qm in quads {
-                    let v_q = k.poly_rem(a_poly, &qm);
+                    let v_q = eval_v_quad(&qm)?;
                     match canonicalize_quad_place(
                         k,
                         qm.coeff(0),
@@ -513,7 +556,8 @@ fn resolve_decomp_over_known(
     dec: &SplitDecomposition,
     lp_idx: &LpIndex,
     recoverable_cols: &HashSet<usize>,
-) -> Result<Vec<(usize, i64)>, Option<QuadPlace>> {
+    max_unseen_quads: usize,
+) -> Result<Vec<(usize, i64)>, Option<Vec<QuadPlace>>> {
     let mut terms = Vec::with_capacity(dec.deg1_terms.len() + dec.quad_terms.len());
     for &(i, c) in &dec.deg1_terms {
         if c != 0 {
@@ -523,7 +567,7 @@ fn resolve_decomp_over_known(
             terms.push((i, i64::from(c)));
         }
     }
-    let mut unseen: Option<QuadPlace> = None;
+    let mut unseen: Vec<QuadPlace> = Vec::new();
     for &(qp, c) in &dec.quad_terms {
         if c == 0 {
             continue;
@@ -534,17 +578,67 @@ fn resolve_decomp_over_known(
                 continue;
             }
         }
-        if unseen.is_none() {
-            unseen = Some(qp);
-        } else {
-            return Err(None);
+        if !unseen.contains(&qp) {
+            if unseen.len() >= max_unseen_quads {
+                return Err(None);
+            }
+            unseen.push(qp);
         }
     }
-    if let Some(q_out) = unseen {
-        Err(Some(q_out))
+    if !unseen.is_empty() {
+        Err(Some(unseen))
     } else {
         Ok(terms)
     }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn substitute_unseen_quads_zero_walk(
+    curve: &CurveG,
+    fb: &FactorBase1,
+    dec: &SplitDecomposition,
+    unseen_quads: &[QuadPlace],
+    mode: SplitMode,
+    lp_idx: &LpIndex,
+    recoverable_cols: &HashSet<usize>,
+    rng: &mut Prng,
+    tree_1lp_hits: &mut u64,
+) -> Option<Vec<(usize, i64)>> {
+    let mut descended: HashMap<QuadPlace, Vec<(usize, i64)>> =
+        HashMap::with_capacity(unseen_quads.len());
+    for &q_out in unseen_quads {
+        let q_terms = descend_unseen_quad_1lp_zero_walk(
+            curve,
+            fb,
+            &q_out,
+            mode,
+            lp_idx,
+            recoverable_cols,
+            rng,
+        )?;
+        *tree_1lp_hits += 1;
+        descended.insert(q_out, q_terms);
+    }
+    let mut total: Vec<(usize, i64)> = Vec::new();
+    for &(i, c) in &dec.deg1_terms {
+        if c != 0 {
+            total.push((i, -i64::from(c)));
+        }
+    }
+    for &(qp, c) in &dec.quad_terms {
+        if c == 0 {
+            continue;
+        }
+        if let Some(q_terms) = descended.get(&qp) {
+            let scale = -i64::from(c);
+            for &(col, qv) in q_terms {
+                total.push((col, scale * qv));
+            }
+        } else if let Some(col) = lp_idx.get(&qp) {
+            total.push((col, -i64::from(c)));
+        }
+    }
+    Some(total)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -562,9 +656,14 @@ fn algebraic_pencil_decompose_uv(
 ) -> Option<Vec<(usize, i64)>> {
     let k = &curve.k;
     let p = k.p;
+    let max_unseen = if allow_tree_1lp && curve.genus >= 3 {
+        4
+    } else {
+        0
+    };
 
     if let Some(dec0) = try_split_residual_odd(curve, fb, u_t, v_t, mode, rng) {
-        if let Ok(terms) = resolve_decomp_over_known(&dec0, lp_idx, recoverable_cols) {
+        if let Ok(terms) = resolve_decomp_over_known(&dec0, lp_idx, recoverable_cols, 0) {
             return Some(terms);
         }
     }
@@ -574,7 +673,7 @@ fn algebraic_pencil_decompose_uv(
                       rng: &mut Prng,
                       tree_hits: &mut u64|
      -> Option<Vec<(usize, i64)>> {
-        match resolve_decomp_over_known(dec, lp_idx, recoverable_cols) {
+        match resolve_decomp_over_known(dec, lp_idx, recoverable_cols, max_unseen) {
             Ok(mut terms) => {
                 for (_, c) in &mut terms {
                     *c = -*c;
@@ -584,36 +683,18 @@ fn algebraic_pencil_decompose_uv(
                 }
                 Some(terms)
             }
-            Err(Some(q_out)) if allow_tree_1lp && curve.genus >= 3 => {
-                let q_terms = descend_unseen_quad_1lp_zero_walk(
+            Err(Some(unseen_quads)) if allow_tree_1lp && curve.genus >= 3 => {
+                let mut total = substitute_unseen_quads_zero_walk(
                     curve,
                     fb,
-                    &q_out,
+                    dec,
+                    &unseen_quads,
                     mode,
                     lp_idx,
                     recoverable_cols,
                     rng,
+                    tree_hits,
                 )?;
-                *tree_hits += 1;
-                let mut total: Vec<(usize, i64)> = Vec::new();
-                for &(i, c) in &dec.deg1_terms {
-                    if c != 0 {
-                        total.push((i, -i64::from(c)));
-                    }
-                }
-                for &(qp, c) in &dec.quad_terms {
-                    if c == 0 {
-                        continue;
-                    }
-                    if qp == q_out {
-                        let scale = -i64::from(c);
-                        for &(col, qv) in &q_terms {
-                            total.push((col, scale * qv));
-                        }
-                    } else if let Some(col) = lp_idx.get(&qp) {
-                        total.push((col, -i64::from(c)));
-                    }
-                }
                 if let Some((ei, ec)) = extra_fb {
                     total.push((ei, -ec));
                 }
@@ -626,6 +707,9 @@ fn algebraic_pencil_decompose_uv(
     let mut eval_u = Vec::with_capacity(fb.len());
     let mut valid_fb = Vec::with_capacity(fb.len());
     for (i, pl) in fb.places.iter().enumerate() {
+        if !recoverable_cols.contains(&i) {
+            continue;
+        }
         let ux = k.poly_eval(u_t, pl.x);
         if ux != 0 {
             eval_u.push(ux);
@@ -663,11 +747,27 @@ fn algebraic_pencil_decompose_uv(
             }
         }
     }
+    if p <= 256 {
+        for t in 0..p {
+            if hit_counts[t as usize] != 0 {
+                continue;
+            }
+            let a_poly = k.poly_add(v_t, &k.poly_scale(u_t, t));
+            let diff = k.poly_sub(&curve.f, &k.poly_sqr(&a_poly));
+            let (r_raw, rem_z) = k.poly_div_rem(&diff, u_t);
+            debug_assert!(rem_z.is_zero());
+            if let Some(dec) = try_split_residual_odd(curve, fb, &r_raw, &a_poly, mode, rng) {
+                if let Some(ans) = try_finish(None, &dec, rng, tree_1lp_hits) {
+                    return Some(ans);
+                }
+            }
+        }
+    }
     for &t_idx in &touched {
         hit_counts[t_idx] = 0;
     }
 
-    let max_anchors = valid_fb.len().min(20);
+    let max_anchors = valid_fb.len().min(24);
     for (a_pos, &a_idx) in valid_fb.iter().take(max_anchors).enumerate() {
         let pa = fb.places[a_idx];
         let v_xa = k.poly_eval(v_t, pa.x);
@@ -714,7 +814,7 @@ fn algebraic_pencil_decompose_uv(
             }
             touched.sort_unstable_by(|&a, &b| hit_counts[b].cmp(&hit_counts[a]).then(a.cmp(&b)));
 
-            for &a1_idx in touched.iter().take(16) {
+            for &a1_idx in touched.iter().take(24) {
                 let a1 = a1_idx as u64;
                 if a1 == 0 {
                     continue;
@@ -731,8 +831,195 @@ fn algebraic_pencil_decompose_uv(
                     }
                 }
             }
+            if p <= 64 {
+                for a1 in 1..p {
+                    if hit_counts[a1 as usize] != 0 {
+                        continue;
+                    }
+                    let a_poly = k.poly_add(&a_base, &k.poly_scale(&lin_u, a1));
+                    let diff = k.poly_sub(&k.poly_sqr(&a_poly), &curve.f);
+                    let (r_red, rem_z) = k.poly_div_rem(&diff, &lin_u);
+                    debug_assert!(rem_z.is_zero());
+                    if let Some(dec) = try_split_residual_odd(curve, fb, &r_red, &a_poly, mode, rng)
+                    {
+                        if let Some(ans) =
+                            try_finish(Some((a_idx, i64::from(sgn_a))), &dec, rng, tree_1lp_hits)
+                        {
+                            return Some(ans);
+                        }
+                    }
+                }
+            }
             for &s in &touched {
                 hit_counts[s] = 0;
+            }
+        }
+    }
+
+    None
+}
+
+/// Pure-algebraic `(1, g + 1)` Padé linear-denominator sieve over `(u_t, v_t)` (`deg(u_t) == g`,
+/// `0` JOPS):
+/// Scans duplicate-free affine functions `y * (x + b0) - (v_b(x) + (c0 + c1 * x) * u_t(x))` with
+/// `v_b = (x + b0) * v_t mod u_t`, yielding exact residual `r(x) = ((x + b0)^2 * f(x) - a(x)^2) / u_t(x)`
+/// of degree `g + 3` (`div(y*(x+b0) - a(x)) = D_t + D(r, a/(x+b0) mod r) = 0`).
+/// Bucketing over `c0` as `c1` steps `0, 1, ...` costs `0 fmul` per FB point (pure additive stride `-x_j`).
+#[allow(clippy::too_many_arguments)]
+fn algebraic_pade1_sieve_decompose_uv(
+    curve: &CurveG,
+    fb: &FactorBase1,
+    u_t: &Poly,
+    v_t: &Poly,
+    mode: SplitMode,
+    lp_idx: &LpIndex,
+    recoverable_cols: &HashSet<usize>,
+    allow_tree_1lp: bool,
+    rng: &mut Prng,
+    tree_1lp_hits: &mut u64,
+) -> Option<Vec<(usize, i64)>> {
+    let k = &curve.k;
+    let p = k.p;
+    let g = curve.genus;
+    let max_unseen = if allow_tree_1lp && g >= 3 { 4 } else { 0 };
+
+    let mut valid_fb = Vec::with_capacity(fb.len());
+    let mut eval_u = Vec::with_capacity(fb.len());
+    for (i, pl) in fb.places.iter().enumerate() {
+        if !recoverable_cols.contains(&i) {
+            continue;
+        }
+        let ux = k.poly_eval(u_t, pl.x);
+        if ux != 0 {
+            valid_fb.push(i);
+            eval_u.push(ux);
+        }
+    }
+    if valid_fb.is_empty() {
+        return None;
+    }
+    let inv_u = k.batch_inv(&eval_u);
+
+    let x_u = k.poly_mul(&Poly::from_slice(&[0, 1]), u_t);
+    let mut hit_counts = vec![0u16; p as usize];
+    let mut touched = Vec::with_capacity(2 * valid_fb.len());
+    let mut c0_plus = vec![0u64; valid_fb.len()];
+    let mut c0_minus = vec![0u64; valid_fb.len()];
+    let mut x_vals = vec![0u64; valid_fb.len()];
+    for (pos, &idx) in valid_fb.iter().enumerate() {
+        x_vals[pos] = fb.places[idx].x;
+    }
+
+    let b0_limit = p.min(32);
+    let c1_limit = p.min(48);
+    let min_hits_pass: &[u16] = if g >= 7 { &[4, 3] } else { &[3, 2] };
+
+    for &min_hits in min_hits_pass {
+        for b0 in 0..b0_limit {
+            let neg_b0 = k.neg(b0);
+            if k.poly_eval(u_t, neg_b0) == 0 {
+                continue;
+            }
+            let b_poly = Poly::from_slice(&[b0, 1]);
+            let b2_f = k.poly_mul(&k.poly_sqr(&b_poly), &curve.f);
+            let v_b = k.poly_rem(&k.poly_mul(&b_poly, v_t), u_t);
+
+            for (pos, &idx) in valid_fb.iter().enumerate() {
+                let pl = fb.places[idx];
+                let bx = k.add(pl.x, b0);
+                let vbx = k.poly_eval(&v_b, pl.x);
+                let by = k.mul(bx, pl.y_canon);
+                let iu = inv_u[pos];
+                c0_plus[pos] = k.mul(k.sub(by, vbx), iu);
+                c0_minus[pos] = k.mul(k.sub(k.neg(by), vbx), iu);
+            }
+
+            let mut a_base = v_b;
+            for c1 in 0..c1_limit {
+                if c1 > 0 {
+                    a_base = k.poly_add(&a_base, &x_u);
+                    for pos in 0..valid_fb.len() {
+                        let xj = x_vals[pos];
+                        c0_plus[pos] = k.sub(c0_plus[pos], xj);
+                        c0_minus[pos] = k.sub(c0_minus[pos], xj);
+                    }
+                }
+
+                touched.clear();
+                for pos in 0..valid_fb.len() {
+                    if k.add(x_vals[pos], b0) == 0 {
+                        continue;
+                    }
+                    let cp = c0_plus[pos] as usize;
+                    if hit_counts[cp] == 0 {
+                        touched.push(cp);
+                    }
+                    hit_counts[cp] += 1;
+                    let cm = c0_minus[pos] as usize;
+                    if hit_counts[cm] == 0 {
+                        touched.push(cm);
+                    }
+                    hit_counts[cm] += 1;
+                }
+
+                let mut found: Option<Vec<(usize, i64)>> = None;
+                for &c0_idx in &touched {
+                    if hit_counts[c0_idx] < min_hits {
+                        continue;
+                    }
+                    let c0 = c0_idx as u64;
+                    let a_poly = k.poly_add(&a_base, &k.poly_scale(u_t, c0));
+                    if k.poly_eval(&a_poly, neg_b0) == 0 {
+                        continue;
+                    }
+                    let diff = k.poly_sub(&b2_f, &k.poly_sqr(&a_poly));
+                    let (r_raw, rem_z) = k.poly_div_rem(&diff, u_t);
+                    debug_assert!(rem_z.is_zero());
+                    if let Some(dec) = try_split_residual_odd_rational(
+                        curve,
+                        fb,
+                        &r_raw,
+                        &a_poly,
+                        Some(b0),
+                        mode,
+                        rng,
+                    ) {
+                        match resolve_decomp_over_known(&dec, lp_idx, recoverable_cols, max_unseen)
+                        {
+                            Ok(mut terms) => {
+                                for (_, c) in &mut terms {
+                                    *c = -*c;
+                                }
+                                found = Some(terms);
+                                break;
+                            }
+                            Err(Some(unseen_quads)) if allow_tree_1lp && g >= 3 => {
+                                if let Some(total) = substitute_unseen_quads_zero_walk(
+                                    curve,
+                                    fb,
+                                    &dec,
+                                    &unseen_quads,
+                                    mode,
+                                    lp_idx,
+                                    recoverable_cols,
+                                    rng,
+                                    tree_1lp_hits,
+                                ) {
+                                    found = Some(total);
+                                    break;
+                                }
+                            }
+                            _ => {}
+                        }
+                    }
+                }
+
+                for &c0_idx in &touched {
+                    hit_counts[c0_idx] = 0;
+                }
+                if found.is_some() {
+                    return found;
+                }
             }
         }
     }
@@ -755,7 +1042,7 @@ fn descend_unseen_quad_1lp_zero_walk(
     let q_u = Poly::from_slice(&[q_out.q0, q_out.q1, 1]);
     let q_v = Poly::from_slice(&[q_out.v0_canon, q_out.v1_canon]);
 
-    for _trial in 0..8 {
+    for _trial in 0..16 {
         let mut pad_idxs = Vec::with_capacity(pad_cnt);
         let mut pad_sgns = Vec::with_capacity(pad_cnt);
         while pad_idxs.len() < pad_cnt {
@@ -795,7 +1082,21 @@ fn descend_unseen_quad_1lp_zero_walk(
             false,
             rng,
             &mut dummy_hits,
-        ) {
+        )
+        .or_else(|| {
+            algebraic_pade1_sieve_decompose_uv(
+                curve,
+                fb,
+                &u_cur,
+                &v_cur,
+                mode,
+                lp_idx,
+                recoverable_cols,
+                false,
+                rng,
+                &mut dummy_hits,
+            )
+        }) {
             for (&idx, &sgn) in pad_idxs.iter().zip(pad_sgns.iter()) {
                 terms.push((idx, -i64::from(sgn)));
             }
@@ -803,6 +1104,35 @@ fn descend_unseen_quad_1lp_zero_walk(
         }
     }
     None
+}
+
+fn interpolate_pad_fb_points(
+    curve: &CurveG,
+    fb: &FactorBase1,
+    u_t: &Poly,
+    v_t: &Poly,
+    pad_idxs: &[usize],
+    pad_sgns: &[i8],
+) -> (Poly, Poly) {
+    let k = &curve.k;
+    let mut u_cur = *u_t;
+    let mut v_cur = *v_t;
+    for (&idx, &sgn) in pad_idxs.iter().zip(pad_sgns.iter()) {
+        let pl = fb.places[idx];
+        let yr = if sgn > 0 {
+            pl.y_canon
+        } else {
+            k.neg(pl.y_canon)
+        };
+        let ux = k.poly_eval(&u_cur, pl.x);
+        debug_assert!(ux != 0);
+        let vx = k.poly_eval(&v_cur, pl.x);
+        let coef = k.mul(k.sub(yr, vx), k.inv(ux));
+        v_cur = k.poly_add(&v_cur, &k.poly_scale(&u_cur, coef));
+        let lin = Poly::from_slice(&[k.neg(pl.x), 1]);
+        u_cur = k.poly_mul(&u_cur, &lin);
+    }
+    (u_cur, v_cur)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -819,8 +1149,37 @@ fn zero_walk_decompose_divisor(
     if target.is_identity() {
         return Some(Vec::new());
     }
+    let k = &curve.k;
+    let g = curve.genus;
     let (u_t, v_t) = curve.unpack(&target);
-    if u_t.deg() == curve.genus {
+
+    if let Some(dec0) = try_split_residual_odd(curve, fb, &u_t, &v_t, mode, rng) {
+        match resolve_decomp_over_known(&dec0, lp_idx, recoverable_cols, if g >= 3 { 4 } else { 0 })
+        {
+            Ok(terms) => return Some(terms),
+            Err(Some(unseen_quads)) if g >= 3 => {
+                if let Some(mut neg_terms) = substitute_unseen_quads_zero_walk(
+                    curve,
+                    fb,
+                    &dec0,
+                    &unseen_quads,
+                    mode,
+                    lp_idx,
+                    recoverable_cols,
+                    rng,
+                    tree_1lp_hits,
+                ) {
+                    for (_, c) in &mut neg_terms {
+                        *c = -*c;
+                    }
+                    return Some(neg_terms);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    if u_t.deg() == g {
         if let Some(terms) = algebraic_pencil_decompose_uv(
             curve,
             fb,
@@ -832,57 +1191,82 @@ fn zero_walk_decompose_divisor(
             true,
             rng,
             tree_1lp_hits,
-        ) {
-            return Some(terms);
-        }
-    } else if let Some(dec0) = try_split_residual_odd(curve, fb, &u_t, &v_t, mode, rng) {
-        if let Ok(terms) = resolve_decomp_over_known(&dec0, lp_idx, recoverable_cols) {
-            return Some(terms);
-        }
-    }
-
-    let known_fb: Vec<usize> = (0..fb.len())
-        .filter(|i| recoverable_cols.contains(i))
-        .collect();
-    if known_fb.is_empty() {
-        return None;
-    }
-    let mut cur = target;
-    let mut shift_terms: Vec<(usize, i64)> = Vec::new();
-    for _reanchor in 0..64 {
-        let pick = known_fb[(rng.next_u64() as usize) % known_fb.len()];
-        let sgn: i8 = if (rng.next_u64() & 1) == 0 { 1 } else { -1 };
-        let pl = fb.places[pick];
-        let y = if sgn > 0 {
-            pl.y_canon
-        } else {
-            curve.k.neg(pl.y_canon)
-        };
-        let pt = curve.point(pl.x, y)?;
-        cur = curve.add(cur, pt);
-        shift_terms.push((pick, i64::from(sgn)));
-
-        let (uc, vc) = curve.unpack(&cur);
-        if uc.deg() == curve.genus {
-            if let Some(mut terms) = algebraic_pencil_decompose_uv(
+        )
+        .or_else(|| {
+            algebraic_pade1_sieve_decompose_uv(
                 curve,
                 fb,
-                &uc,
-                &vc,
+                &u_t,
+                &v_t,
                 mode,
                 lp_idx,
                 recoverable_cols,
                 true,
                 rng,
                 tree_1lp_hits,
-            ) {
-                for &(idx, s) in &shift_terms {
-                    terms.push((idx, -s));
+            )
+        }) {
+            return Some(terms);
+        }
+    }
+
+    let valid_known_fb: Vec<usize> = (0..fb.len())
+        .filter(|&i| recoverable_cols.contains(&i) && k.poly_eval(&u_t, fb.places[i].x) != 0)
+        .collect();
+    if valid_known_fb.is_empty() {
+        return None;
+    }
+
+    if u_t.deg() < g {
+        let pad_cnt = g - u_t.deg();
+        if valid_known_fb.len() >= pad_cnt {
+            for _trial in 0..12 {
+                let mut pad_idxs = Vec::with_capacity(pad_cnt);
+                let mut pad_sgns = Vec::with_capacity(pad_cnt);
+                while pad_idxs.len() < pad_cnt {
+                    let pick = valid_known_fb[(rng.next_u64() as usize) % valid_known_fb.len()];
+                    if !pad_idxs.contains(&pick) {
+                        pad_idxs.push(pick);
+                        pad_sgns.push(if (rng.next_u64() & 1) == 0 { 1i8 } else { -1i8 });
+                    }
                 }
-                return Some(terms);
+                let (u_pad, v_pad) =
+                    interpolate_pad_fb_points(curve, fb, &u_t, &v_t, &pad_idxs, &pad_sgns);
+                if let Some(mut terms) = algebraic_pencil_decompose_uv(
+                    curve,
+                    fb,
+                    &u_pad,
+                    &v_pad,
+                    mode,
+                    lp_idx,
+                    recoverable_cols,
+                    true,
+                    rng,
+                    tree_1lp_hits,
+                )
+                .or_else(|| {
+                    algebraic_pade1_sieve_decompose_uv(
+                        curve,
+                        fb,
+                        &u_pad,
+                        &v_pad,
+                        mode,
+                        lp_idx,
+                        recoverable_cols,
+                        true,
+                        rng,
+                        tree_1lp_hits,
+                    )
+                }) {
+                    for (&idx, &sgn) in pad_idxs.iter().zip(pad_sgns.iter()) {
+                        terms.push((idx, -i64::from(sgn)));
+                    }
+                    return Some(terms);
+                }
             }
         }
     }
+
     None
 }
 
@@ -1136,7 +1520,17 @@ pub fn solve_unified_pure_ic_multi_target(
             &mut rng,
             &mut tree_1lp_hits,
         )
-        .ok_or_else(|| "Zero-walk algebraic decomposition of generator D_1 failed".to_string())?
+        .ok_or_else(|| {
+            let (ud, _) = curve.unpack(&d1);
+            format!(
+                "Zero-walk algebraic decomposition of generator D_1 failed (g={}, p={}, deg_u={}, fb={}, rec={})",
+                curve.genus,
+                curve.p(),
+                ud.deg(),
+                fb.len(),
+                recoverable_cols.len()
+            )
+        })?
     };
     let log_d1 = eval_int_terms_mod_r(&d1_terms, &logs, r_exact)
         .ok_or_else(|| "Missing log entry while evaluating D_1".to_string())?;
@@ -1156,7 +1550,17 @@ pub fn solve_unified_pure_ic_multi_target(
             &mut rng,
             &mut tree_1lp_hits,
         )
-        .ok_or_else(|| format!("Zero-walk algebraic decomposition failed for target #{ti}"))?;
+        .ok_or_else(|| {
+            let (ut, _) = curve.unpack(&target_div);
+            format!(
+                "Zero-walk algebraic decomposition failed for target #{ti} (g={}, p={}, deg_u={}, fb={}, rec={})",
+                curve.genus,
+                curve.p(),
+                ut.deg(),
+                fb.len(),
+                recoverable_cols.len()
+            )
+        })?;
         let log_t = eval_int_terms_mod_r(&t_terms, &logs, r_exact)
             .ok_or_else(|| format!("Missing log entry while evaluating target #{ti}"))?;
         let d_hat = log_t.mul_mod(inv_log_d1, r_exact);
@@ -1165,6 +1569,18 @@ pub fn solve_unified_pure_ic_multi_target(
     acc.descent_ops
         .add_assign(curve.ops().delta_since(ops_desc0));
     acc.descent_jops += curve.jops() - jops_desc0;
+    assert_eq!(
+        acc.setup_jops, 0,
+        "Zero-walk invariant violated: setup_jops must be 0"
+    );
+    assert_eq!(
+        acc.harvest_jops, 0,
+        "Zero-walk invariant violated: harvest_jops must be 0"
+    );
+    assert_eq!(
+        acc.descent_jops, 0,
+        "Zero-walk invariant violated: descent_jops must be 0"
+    );
 
     let ops_v0 = curve.ops();
     let jops_v0 = curve.jops();
@@ -1213,7 +1629,7 @@ pub fn solve_unified_pure_ic_multi_target(
         targets_count: targets.len(),
         targets_verified: verified,
         recovered_dlogs,
-        group_walk_steps: 0,
+        group_walk_steps: acc.descent_jops,
         tree_1lp_descents: tree_1lp_hits,
         accounting: acc,
     })
