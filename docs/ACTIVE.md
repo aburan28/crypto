@@ -60,7 +60,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Review whole-production bitcode/final-link optimization and qualify a genuinely new bounded context only if primary documentation, exact LLVM compatibility and original caps permit; monic Root fast path conditional on full-source control/candidate qualification (Codex, started2026-12-15, branch codex/relation-root-late-link-20261215, PR #8416; original15×active/unachieved; no clocks/newcapacity; Conductor/checkpoint/S3 waived). [pcc:unverified]
+- [x] Completed bounded whole-library late-link review and compiler-only opt0/opt3 bitcode fixtures (Codex, started 2026-12-15, branch codex/relation-root-late-link-20261215, PR #8416; complete-source fixture checks/archive restore pass, V1 failure preserved; no Root/production/speed qualification). [pcc:unverified]
+- [ ] Admit a complete immutable496897 production opt0-bitcode/final-link baseline/control/candidate context under original resource and compiler-budget limits before implementing the monic guard (Codex, follow-up to PR #8416; original15× active/unachieved, current Root3GiBprelaunch unadmitted; no clocks/newcapacity). [pcc:unverified]
 
 - [ ] Trace complete construction/proof/export and independent replay field work by phase on the original fixed six systems, retaining all controls/proofs/counters; diagnostic only, no comparison clocks (Codex, started2026-12-15, branch codex/relation-phase-ledger-20261215, PR #8413; coupled/replay diagnostic completed in scoped PR8413, fullapplicationRoot/transport coverage remains open; original15×active/unachieved; Conductor/checkpoint/S3 waived). [pcc:unverified]
 - [x] Execute scoped phase ledger576calls and648-oldRoot normalization audit with complete proof/counter/byte-mode custody; Rootunitguard remains proposed andCG1024priorfailure closed (Codex, completed2026-12-15, PR #8413; original15×active/unachieved). [pcc:unverified]
