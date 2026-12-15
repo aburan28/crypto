@@ -1,0 +1,50 @@
+{
+  "schema": "isogeny-labs/experiment-seeds/v1",
+  "study_id": "h117-quadratic-trace-fiber-relative-holonomy-oos-001",
+  "protocol_id": "H117-QUADRATIC-TRACE-FIBER-RELATIVE-HOLONOMY-OOS-001",
+  "status": "frozen-before-producer-source-and-scoring",
+  "master_seed": {
+    "encoding": "32 raw bytes represented as 64 lowercase hexadecimal characters",
+    "derivation": "SHA-256 of the exact UTF-8 string isogeny-labs/crypto/h117/quadratic-trace-fiber-relative-holonomy/001/2026-12-11/v1",
+    "hex": "f70d7ce976f99423c7a7326bfad13b10e5d91bd110fff187c06d621ab28beac6"
+  },
+  "fixed_inputs": {
+    "cohort": "COHORT_V2.json",
+    "formal_scalar_oos": "FORMAL_SCALAR_OOS_RESULT.json",
+    "target_order": "four completed formal-scalar OOS curves in file order, then scalar 1 through r-1",
+    "shuffle_replicates": 4096
+  },
+  "streams": [
+    {
+      "name": "within-curve-scalar-parity-shuffle",
+      "domain_utf8": "h117-quadratic-trace-fiber/shuffle/v1",
+      "case_key": "domain UTF-8 || 0x00 || master seed raw bytes || replicate as u32 big-endian || curve slug byte length as u16 big-endian || curve slug UTF-8",
+      "child_seed": "first eight SHA-256 digest bytes interpreted as unsigned u64 big-endian",
+      "prng": "source-defined SplitMix64 with wrapping constants 0x9e3779b97f4a7c15, 0xbf58476d1ce4e5b9, 0x94d049bb133111eb",
+      "consumer": "descending Fisher-Yates shuffle of scalar parity labels within one curve",
+      "pairing": "primary, lambda=2 rescaling and cyclic-placebo controls receive the same shuffled label vector in each replicate"
+    },
+    {
+      "name": "within-curve-candidate-bit-placebo",
+      "domain_utf8": "h117-quadratic-trace-fiber/placebo/v1",
+      "case_key": "domain UTF-8 || 0x00 || master seed raw bytes || curve slug byte length as u16 big-endian || curve slug UTF-8",
+      "child_seed": "first eight SHA-256 digest bytes interpreted as unsigned u64 big-endian",
+      "consumer": "for n targets, offset is 1 + child_seed mod (n-1); assign position j the primary candidate bit at (j+offset) mod n",
+      "pairing": "candidate-bit marginal is preserved exactly and scalar labels are not read"
+    }
+  ],
+  "stream_receipt": {
+    "required_output": "seed-streams.tsv",
+    "rows": "all 4*4096 shuffle child seeds followed by all four curve placebo seeds and offsets",
+    "verification": "the independent verifier recomputes every row and its SHA-256 before scoring"
+  },
+  "randomness_exclusions": [
+    "curves, targets, extension fields, trace fibers, selector, character, rule order, controls, tie breaks, stopping rules and mutations are deterministic",
+    "no wall-clock, process, host, operating-system entropy, randomized language hash or worker identity enters a stream",
+    "failed or empty cases are retained without seed replacement"
+  ],
+  "replay": {
+    "required": "bitwise-identical result, ledger and seed-stream receipt",
+    "independent_replication": "deterministic replay is plumbing evidence, not an independent seed panel"
+  }
+}
