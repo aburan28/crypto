@@ -1,0 +1,16 @@
+{
+  "action": "assert the anchor matched on every replacement, not only some, and after publishing re-read the file from origin/main and grep for both the new text and the text that should be gone; a silent no-op leaves two sections contradicting each other and no check fails",
+  "created": "2026-12-13T07:02:59Z",
+  "evidence": [
+    "research/pdp_cold_unit_resolution_20261213/REPORT.md",
+    "docs/session-logs/2026-12-13.md"
+  ],
+  "kind": "lesson",
+  "schema": "crypto.lesson/v1",
+  "scope": [
+    "controlled-experiment",
+    "research-visuals"
+  ],
+  "trigger": "editing a landed document with a batch of str.replace calls, especially a report or protocol whose sections must agree",
+  "why": "the 2^28 correction landed in REPORT.typ and the PDF but not in REPORT.md, so the merged report's Decision section said the residual grows with the rung while its Results section showed 1.79x, 2.50x, 2.43x"
+}
