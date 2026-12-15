@@ -110,6 +110,10 @@ cmp "$build_dir/exceptional_quotient.out" exceptional_quotient.expected
 cmp "$build_dir/joint_centers.out" joint_centers.expected
 "$build_dir/cofactor_pencil" embedding-joint-centers < embedding_panel.tsv > "$build_dir/embedding_joint_centers.out"
 cmp "$build_dir/embedding_joint_centers.out" embedding_joint_centers.expected
+"$build_dir/cofactor_pencil" joint-section < cofactor_pencil.tsv > "$build_dir/joint_section.out"
+cmp "$build_dir/joint_section.out" joint_section.expected
+"$build_dir/cofactor_pencil" embedding-joint-section < embedding_panel.tsv > "$build_dir/embedding_joint_section.out"
+cmp "$build_dir/embedding_joint_section.out" embedding_joint_section.expected
 c++ -std=c++17 -O3 -Wall -Wextra -Werror sparse_markings.cpp -o "$build_dir/sparse_markings"
 "$build_dir/sparse_markings" < cofactor_pencil.tsv > "$build_dir/sparse_markings.out"
 cmp "$build_dir/sparse_markings.out" sparse_markings.expected
@@ -736,3 +740,28 @@ lines. Report fields as follows.
 
 This test supplies the earlier digits and uses the same selected
 targets and deterministic label rotation. It adds no random streams.
+
+The joint-section and embedding-joint-section replays use the same
+inputs and leading fields as the two joint modes above. They check
+each ordered pair against the scan and use the interpolated section
+alone to produce the centers. Each recovered center is inverted
+to an active marking. Both forward projections must hit the given
+lines and yield seeds summing to the projected target. On matched
+inputs they must contain the two prescribed factors.
+
+The thirteen extra columns are, in order,
+
+- first-line matrices, number of auxiliary trials, maximum trials
+  for one matrix, and second-line sections,
+- affine vertical sections and sections at infinity,
+- polynomial powers and gcds in the rational and character filters,
+- distinct affine rational roots and those outside the isogeny image,
+- sampled double roots, square roots for the final degree-two
+  polynomials, and marking representatives lifted and checked.
+
+The last count charges one active inverse and two forward pencils
+per representative. No new random choices are made. The original
+scan and synthetic labels remain in the harness for comparison.
+The construction itself requires a supplied pair of lines, the
+field bases, and a subgroup generator of order at least 17.
+See the joint section calculation in ../ULMER.md.

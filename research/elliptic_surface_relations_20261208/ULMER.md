@@ -3328,3 +3328,129 @@ joint admission as a mandatory filter loses
 most correct prefixes. This test concerns
 simultaneous realization of two prescribed
 splits, with the previous digits supplied.
+
+### Constructing joint markings from a plane section
+
+For given subgroup lines and $J=2I(P)$ as above, the joint
+test can also return actual centers without enumerating the
+rational quotient. Assume the auxiliary generator has order
+at least 17 and the quadratic and quartic field bases are given.
+The grading of the input plays no role in this local construction.
+
+#### From a pair of lines to a section
+
+Use $\alpha=-2a$, $\beta=a^2-4t$ in the model
+$y^2=x^3+\alpha x^2+\beta x$ for $E'$. Translation by
+$(0,0)$ sends $(Z,W)$ to $(\beta/Z,-\beta W/Z^2)$.
+Consequently the dual point for line $l$ becomes
+$$
+H=(a l_0-2t l_1,\ \beta l_0,\ -2t\beta l_2).
+$$
+Put $U=B-J$. The preceding divisor calculation gives
+$g(B)=c+l x(U)+v y(U)$. All three coefficients are linear
+in $H_2$. Compute the whole matrix once per first line.
+
+At a sample $B=(x,y)$ write the line $H_1 B$ as $y=m x+b$
+and deflate by the known point. The remaining abscissae
+are roots of $u^2-su+d$ with
+$$
+s=m^2-\alpha-x,\qquad d=\beta-2mb-sx.
+$$
+In this quadratic algebra set
+$$
+\lambda=(mu+b-y_J)/(u-x_J),\quad
+X=\lambda^2-\alpha-u-x_J,\quad
+Y=y_J+\lambda(X-x_J).
+$$
+Write $X=X_0+X_1u$ and likewise for $Y$. Then
+$(1,X_0,Y_0)\times(0,X_1,Y_1)$ dotted with $H_2$ gives
+$-F(B)$ by multilinearity. The same polynomial identity after
+division by the root difference extends to a double root.
+Use the factors in $g$ above with $\ell_A$ given by
+$H_1\times A$. The common minus sign has no effect on zeros.
+
+Take successive multiples of $I(G)$. Exclude the two points
+$\pm J$, at most two affine points of the vertical through
+$H_1$, and at most two other points on each line $H_1(\pm J)$.
+These exclusions cover all poles in the formula, including
+a zero norm of $u-x_J$. Among the remaining samples, once
+two distinct $U$ are fixed at most one more lies on their
+line. Thus 13 trials suffice for three independent samples
+and a fourth check. The check uses all three columns of
+the matrix, before substituting any second line.
+
+#### Filtering and lifting every root
+
+For $v\ne0$ substitute $y(U)=-(c+l x(U))/v$ into the cubic.
+For $v=0$ use the quadratic in $y(U)$ at fixed $x(U)$,
+or return no affine roots if the line is at infinity.
+The point $U=O$ is always in the rational isogeny image.
+For the resulting polynomial $A(z)$ form
+$\gcd(A,z^p-z)$ to retain distinct rational parameters.
+Intersect these with the zeros of $x(U)^{(p-1)/2}+1$.
+This tests the image condition on $B$ because $J$ is in the
+image and $\beta$ is square. In particular $U=\pm J$ has
+already been removed, so addition of $J$ has no poles.
+
+Compute $B=U+J$ simultaneously at the remaining roots.
+Write the slope and intercept of $H_1 B$ as $M/D,K/D$.
+With $S=D^2s$ and $N=D^2d$ from the deflation above, the
+last gcd keeps precisely the roots where
+$S^2-4ND^2$ is nonsquare. When $D=0$ the cleared expression
+is $M^4$ and is excluded. Otherwise the residual pair is
+conjugate and distinct, so a zero of the section gives
+exactly the required second incidence.
+
+The final polynomial has degree at most two by image parity.
+Solve it and pull back the line $H_1 B$ by the transpose
+of the dual coordinate map to get the original center.
+Invert that center, check the norm-one parameter and Ulmer
+marking up to sign, and run both forward pencils. The
+matched test also requires both prescribed factors to occur
+in the two projected seeds.
+
+#### Replays and work boundary
+
+The two replays compare each new result with the unchanged
+quotient scan. The small replay also counts every original
+active marking. Totals below count one recovered representative
+per conjugate pair per ordered test.
+
+| Work | Small | Matched |
+| --- | ---: | ---: |
+| First-line matrices | 236 | 4,853 |
+| Auxiliary trials | 1,185 | 19,420 |
+| Maximum per matrix | 6 | 5 |
+| Double-root evaluations | 8 | 2 |
+| Ordered tests | 8,810 | 14,559 |
+| Affine vertical sections | 235 | 0 |
+| Sections at infinity | 1 | 0 |
+| Polynomial powers | 18,033 | 29,746 |
+| Filter gcds | 18,033 | 29,746 |
+| Distinct affine rational roots | 10,049 | 14,423 |
+| Outside the image | 4,280 | 7,162 |
+| Final quadratic radicals | 306 | 462 |
+| Recovered marking classes | 2,146 | 3,647 |
+
+The first count-only implementation skipped double roots
+and used 1,193 and 19,422 trials respectively. Allowing
+the derivative evaluations preserved every count.
+
+After field setup, a first line costs a bounded number of
+point additions and quadratic-algebra evaluations. Each
+second line needs at most three powers modulo polynomials
+of degree at most three and three filter gcds, plus arithmetic
+and a ring inverse of bounded degree. With Fermat inversion
+inside polynomial reduction, $O(\log^2 p)$ base-field
+operations suffice here, including the bounded number of
+square roots and inverse lifts with supplied nonresidues.
+The table counts the filter operations separately from
+the inverse and two forward projections per recovered class.
+The reference scan and grading still run in the test harness.
+
+This removes the linear scan from the prescribed-pair
+construction. It leaves the earlier admission and digit
+statistics unchanged. Both factor choices were provided.
+There is no new independent rank certificate, costed search
+over useful choices, or end-to-end comparison with a
+generic square-root method.
