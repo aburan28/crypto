@@ -134,7 +134,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   OIDC failure, retained artifact custody, zero scientific outcomes and
   private-ledger disposition without rerun or refit (Codex automation,
   started 2026-12-15, branch
-  `research/h127-h126-custody-result-20261215`). [pcc:unverified]
+  `research/h127-h126-custody-result-20261215`, draft PR #8365).
+  [pcc:unverified]
 - [x] Execute exactly one frozen H126 normalized marked-fiber cubic-phase panel,
   inspect every job and retained artifact, independently replay the evidence,
   report the candidate and both frozen scaling controls without replacement
