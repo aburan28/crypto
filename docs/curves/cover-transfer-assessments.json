@@ -63,7 +63,7 @@
     },
     {
       "path": "scripts/build_cover_transfer_assessments.mjs",
-      "sha256": "b212db6737b9c4b3a4b6fe436b6c160a687977304be7337c39103782619f1955",
+      "sha256": "77bba79709e4944358b99aa9a2c4e73c335c391ed557936745cd70288c3502f3",
       "role": "deterministic catalog-wide ledger generator",
       "freshness": {
         "status": "supported",
@@ -76,7 +76,7 @@
     },
     {
       "path": "scripts/test_cover_transfer_assessment.mjs",
-      "sha256": "888896846b4b31b9c5354e966c28a8cb528a183ea380afec37c3c77761b063d1",
+      "sha256": "db0f42cc6ac7a6d6b1fa622cae41441d2757f1d5eb6921b5d0cc65f140b13c3c",
       "role": "catalog-membership and prime-proof partition negative controls",
       "freshness": {
         "status": "supported",
@@ -168,7 +168,7 @@
     },
     {
       "path": "docs/curves/binary-subgroup-transfer-certificates.json",
-      "sha256": "0aaea4299d875443611c0542603563e71f4b640c568585d11cea6020d1aa2d59",
+      "sha256": "a52df477ad00f70859012f7e1144850bd34aa6611afaddeda57fd6d11374697c",
       "role": "binary named-subgroup transfer certificate corpus",
       "freshness": {
         "status": "supported",
@@ -194,7 +194,7 @@
     },
     {
       "path": "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-58296230.json",
-      "sha256": "ad51e78b22066075b431c3b9b5ccb87e76042e1bce653f6e3de7df4a180cd3f4",
+      "sha256": "e83849b1a428ef53669e13ce155a048474acecd461df48014376571998804e6c",
       "role": "current binary catalog canonical same-implementation replay receipt",
       "freshness": {
         "status": "supported",
@@ -248,7 +248,7 @@
     },
     {
       "path": "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-58296230.json",
-      "sha256": "67c2b164751f9c1ec275fe8b1cdc3393ff358b99d634ce8b8050de64428309ac",
+      "sha256": "5a05f1b70241f8d4021c6b9b7eb5f381058b98c89e6c4e0eb3711640fe522884",
       "role": "current deterministic binary transfer producer Git-tree receipt",
       "freshness": {
         "status": "supported",
@@ -267,7 +267,7 @@
       "freshness": {
         "status": "supported",
         "scope": "the immutable 501,724-byte replay at producer 216248adc2f097ec045323a65a0e5afa5157e19b, with the same 178-map/149-named-record population as the current corpus",
-        "rationale": "Removing only the top-level producer metadata makes this predecessor corpus semantically identical to the 58296230 successor. The receipt is retained as source-custody history; it is not current producer, independent-arithmetic, exact-order, solver, or advantage evidence.",
+        "rationale": "Removing each corpus's top-level producer metadata and registry/cover-graph input custody digests makes this predecessor corpus semantically identical to the 58296230 successor. The receipt is retained as source-custody history; it is not current producer, independent-arithmetic, exact-order, solver, or advantage evidence.",
         "evidence_refs": [
           "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-216248ad.json"
         ]
@@ -293,7 +293,7 @@
       "freshness": {
         "status": "supported",
         "scope": "the immutable 501,724-byte replay at producer 7331422505ee752384d5a396d8535425915119e8, with the same 178-map/149-named-record population as the current corpus",
-        "rationale": "Removing only the top-level producer metadata makes this predecessor corpus semantically identical to the 216248ad and 58296230 successors. The receipt is retained as source-custody history; it is not current producer, independent-arithmetic, exact-order, solver, or advantage evidence.",
+        "rationale": "Removing only each corpus's top-level producer metadata makes this predecessor corpus semantically identical to the 216248ad successor; additionally removing registry/cover-graph input custody digests from each compared corpus establishes the same normalized inventory through the current 58296230 corpus. The receipt is retained as source-custody history; it is not current producer, independent-arithmetic, exact-order, solver, or advantage evidence.",
         "evidence_refs": [
           "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-73314225.json"
         ]
@@ -447,11 +447,11 @@
     },
     {
       "path": "docs/curves/odd-subgroup-transfer-certificates.json",
-      "sha256": "10d594c6eaa7f04a0657a27464974afd95deb9c92de298415e3e928d0c91219f",
+      "sha256": "585651509164e4204b0558aa221cc6f7139bcece6c5f4d48de4a74eb20c51c08",
       "role": "current odd named-subgroup transfer certificate corpus",
       "freshness": {
         "status": "supported",
-        "scope": "the exact 26,134,882-byte current corpus identity: 33,766 maps (32,312 direct-prime, 30 normalized-prime, and 1,424 extension maps), 1,119 maps with named-subgroup bindings, 32,647 without, and 1,125 named-subgroup records partitioned as 849 supported, 259 unsupported without a primality certificate, 16 unsupported by the higher-extension transfer backend, and 1 invalid-target-generator failure, with zero transfer-arithmetic failures",
+        "scope": "the exact 26,139,014-byte current corpus identity: 33,767 maps (32,313 direct-prime, 30 normalized-prime, and 1,424 extension maps), 1,120 maps with named-subgroup bindings, 32,647 without, and 1,126 named-subgroup records partitioned as 850 supported, 259 unsupported without a primality certificate, 16 unsupported by the higher-extension transfer backend, and 1 invalid-target-generator failure, with zero transfer-arithmetic failures",
         "rationale": "The artifact digest pins the saved corpus and its structured supported, unsupported, and failure dispositions. It does not imply support for every named record or map, independently verify catalog-wide Jacobian arithmetic, attest a packaged build, implement a relation solver, or establish computational advantage.",
         "evidence_refs": [
           "docs/curves/odd-subgroup-transfer-certificates.json"
@@ -459,15 +459,94 @@
       }
     },
     {
-      "path": "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-0eba829f.json",
-      "sha256": "65eb4cb7b7bee0fc4d5e768320fb438a29426b7b9fe95d8eecf7752d0adf270d",
+      "path": "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-13a26504.json",
+      "sha256": "87dbce2ec555ee8535a1e9e96462572506440f4c603c46fe2bbba44c9a416a03",
       "role": "current odd transfer catalog canonical same-implementation replay receipt",
       "freshness": {
         "status": "supported",
-        "scope": "byte-exact native replay of the 26,134,882-byte current odd corpus and its 33,766-map, 1,125-named-record supported/unsupported/failure partition",
+        "scope": "byte-exact native replay of the 26,139,014-byte current odd corpus at SHA-256 585651509164e4204b0558aa221cc6f7139bcece6c5f4d48de4a74eb20c51c08 and its 33,767-map, 1,126-named-record supported/unsupported/failure partition",
         "rationale": "The receipt records local same-implementation canonical replay with an intentionally incomplete named-subgroup status. Hosted staged-package replay of this successor remains pending; the receipt is not an independent catalog-wide Jacobian arithmetic oracle, build attestation, relation solver, or advantage result.",
         "evidence_refs": [
           "docs/curves/odd-subgroup-transfer-certificates.json",
+          "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-13a26504.json"
+        ]
+      }
+    },
+    {
+      "path": "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-13a26504.json",
+      "sha256": "1cb3cc4be20fa6079b412a8a7a57c7d442ab6552be34f2cfac31dab0d40dabca",
+      "role": "current odd transfer producer Git-tree receipt",
+      "freshness": {
+        "status": "supported",
+        "scope": "the odd corpus framed source digest 6983dd662f6f3ba95bedc72c8b6f82bab14b33935ffb817ff71c282836d5bb9b, reviewed 33-path closure, and one conditional Lean proof artifact at producer commit 13a26504db9a45f1e8763ceddbdbd619d70e0d01",
+        "rationale": "The receipt binds the saved source manifest and conditional proof-artifact bytes to the recorded Git tree. It does not attest a packaged executable, provide signed PCC standing, independently prove the concrete geometry or arithmetic, implement a relation solver, or establish computational advantage.",
+        "evidence_refs": [
+          "docs/curves/odd-subgroup-transfer-certificates.json",
+          "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-13a26504.json"
+        ]
+      }
+    },
+    {
+      "path": "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-f9f2d566.json",
+      "sha256": "ccd9a0b597451c6d7bf7358df812b8c07b16ef8fe82b157324ab174f9a355162",
+      "role": "historical immediate same-inventory source-custody predecessor odd canonical replay receipt",
+      "freshness": {
+        "status": "supported",
+        "scope": "the immutable 26,139,014-byte replay at producer f9f2d5662202b06314294602537b56c0908784f9, corpus SHA-256 6ae9423ff92679c450bc4b27784a23934a346b546fe330112c1d612a4c3b9d1f, and the same 33,767-map/1,126-named-record partition as the current corpus",
+        "rationale": "The 13a26504 successor rotates source and build custody without changing the scientific payload: removing only producer metadata retains normalized SHA-256 36f91022007df3f7512203881e1d3009a33fa0ce1e11c9930d706409f760059f, and the records array retains SHA-256 f38509b9d91a74ffe8c1b2bcc8056240043583f193303d5396ba443bd1e9ec25. This receipt is not current producer, independent-arithmetic, solver, or advantage evidence.",
+        "evidence_refs": [
+          "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-f9f2d566.json"
+        ]
+      }
+    },
+    {
+      "path": "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-f9f2d566.json",
+      "sha256": "47c3d6b4cff683b3984ad589205970831717eeed6f60e9a9296fbf4b82eaae3f",
+      "role": "historical immediate same-inventory odd producer Git-tree receipt",
+      "freshness": {
+        "status": "supported",
+        "scope": "the immutable odd source digest 60ae505e2da53b6d68301aaf4aa26721b241f8390864a65d200b4d3a8cba64c4, reviewed 33-path closure, and one conditional Lean proof artifact at producer commit f9f2d5662202b06314294602537b56c0908784f9",
+        "rationale": "The 13a26504 successor rotates source and build custody while preserving every S56-population record and status. This receipt is not current producer, build-attestation, independent-arithmetic, solver, or advantage evidence.",
+        "evidence_refs": [
+          "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-f9f2d566.json"
+        ]
+      }
+    },
+    {
+      "path": "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-16fc9335.json",
+      "sha256": "4141e210fa562e46f353af52ff2c0c0adb104064670411c3df5042d9dcdd63db",
+      "role": "historical older same-inventory source-custody predecessor odd canonical replay receipt",
+      "freshness": {
+        "status": "supported",
+        "scope": "the immutable 26,139,014-byte replay at producer 16fc9335d83af76d0d3611bba772fd4e26f8fc81, corpus SHA-256 912e79c5747acd7534a10c6977d9a2cba56613d0c2416fc3b432cf18aab1ef19, and the same 33,767-map/1,126-named-record partition as the current corpus",
+        "rationale": "The f9f2d566 successor corrects the live-catalog test's stale pre-S56 partition expectation after 13 of 14 focused tests passed; the failure was not transfer arithmetic. Current 13a26504 preserves the corrected S56 population while rotating source and build custody. This receipt is retained as source-custody history; it is not current producer, independent-arithmetic, solver, or advantage evidence.",
+        "evidence_refs": [
+          "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-16fc9335.json"
+        ]
+      }
+    },
+    {
+      "path": "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-16fc9335.json",
+      "sha256": "83e22b75fdc0714952d1708a80f458da1b49140777f07016d545c9fb56d8f474",
+      "role": "historical older same-inventory odd producer Git-tree receipt",
+      "freshness": {
+        "status": "supported",
+        "scope": "the immutable odd source digest 4093d06303d78dc3395d33d65675a3eb409158cd05e12f8e512e6e17ca6cb756, reviewed 33-path closure, and one conditional Lean proof artifact at producer commit 16fc9335d83af76d0d3611bba772fd4e26f8fc81",
+        "rationale": "The f9f2d566 successor changes source custody only by correcting the stale pre-S56 live-catalog test expectation; current 13a26504 preserves every S56-population record and status while rotating custody again. This receipt is not current producer, build-attestation, independent-arithmetic, solver, or advantage evidence.",
+        "evidence_refs": [
+          "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-16fc9335.json"
+        ]
+      }
+    },
+    {
+      "path": "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-0eba829f.json",
+      "sha256": "65eb4cb7b7bee0fc4d5e768320fb438a29426b7b9fe95d8eecf7752d0adf270d",
+      "role": "historical immediate inventory predecessor odd canonical replay receipt",
+      "freshness": {
+        "status": "supported",
+        "scope": "the immutable 26,134,882-byte replay at producer 0eba829f08dc2d1406f92de5e2d88cda33fc69c3, with the predecessor 33,766-map/1,125-named-record partition",
+        "rationale": "The 16fc9335 successor adds exactly the restored S56 direct-prime map and its supported named binding while preserving every predecessor record; f9f2d566 corrects its stale test expectation, and current 13a26504 preserves that inventory while rotating custody. This receipt is retained as inventory history; it is not current producer, independent-arithmetic, solver, or advantage evidence.",
+        "evidence_refs": [
           "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-0eba829f.json"
         ]
       }
@@ -475,13 +554,12 @@
     {
       "path": "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-0eba829f.json",
       "sha256": "e7c24f029b3b4d2b32c8b26b79d429030b9ead9ca563961f19e4af1146dc1e18",
-      "role": "current odd transfer producer Git-tree receipt",
+      "role": "historical immediate inventory predecessor odd producer Git-tree receipt",
       "freshness": {
         "status": "supported",
-        "scope": "the odd corpus framed source digest 4465277e1e45e1c14cbdfc9cfbe73dab17cd0c8c5cd5a460b8c967e1bfdf6f17, reviewed 33-path closure, and one conditional Lean proof artifact at producer commit 0eba829f08dc2d1406f92de5e2d88cda33fc69c3",
-        "rationale": "The receipt binds the saved source manifest and conditional proof-artifact bytes to the recorded Git tree. It does not attest a packaged executable, provide signed PCC standing, independently prove the concrete geometry or arithmetic, implement a relation solver, or establish computational advantage.",
+        "scope": "the immutable odd source digest 4465277e1e45e1c14cbdfc9cfbe73dab17cd0c8c5cd5a460b8c967e1bfdf6f17, reviewed 33-path closure, and one conditional Lean proof artifact at producer commit 0eba829f08dc2d1406f92de5e2d88cda33fc69c3",
+        "rationale": "The 16fc9335 successor changes source custody and adds the restored S56 inventory row; f9f2d566 corrects the stale live-test expectation, and current 13a26504 rotates custody again without changing that inventory. This receipt is not current producer, build-attestation, independent-arithmetic, solver, or advantage evidence.",
         "evidence_refs": [
-          "docs/curves/odd-subgroup-transfer-certificates.json",
           "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-0eba829f.json"
         ]
       }
@@ -489,11 +567,11 @@
     {
       "path": "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-216248ad.json",
       "sha256": "a6470278a235b734af1902089e097a40d5a108c034bc01deee124d98a761c13c",
-      "role": "historical immediate source-custody predecessor odd canonical replay receipt",
+      "role": "historical older source-custody predecessor odd canonical replay receipt",
       "freshness": {
         "status": "supported",
-        "scope": "the immutable 26,134,882-byte replay at producer 216248adc2f097ec045323a65a0e5afa5157e19b, with the same 33,766-map/1,125-named-record partition as the current corpus",
-        "rationale": "Removing only the top-level producer metadata makes this predecessor corpus semantically identical to the bd05bbb3 successor. The receipt is retained as source-custody history; it is not current producer, independent-arithmetic, solver, or advantage evidence.",
+        "scope": "the immutable 26,134,882-byte replay at producer 216248adc2f097ec045323a65a0e5afa5157e19b, with the predecessor 33,766-map/1,125-named-record partition",
+        "rationale": "Removing only the top-level producer metadata makes this predecessor corpus semantically identical to the later bd05bbb3 and 0eba829f custody layers. The receipt is retained as source-custody history; it is not current producer, independent-arithmetic, solver, or advantage evidence.",
         "evidence_refs": [
           "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-216248ad.json"
         ]
@@ -502,11 +580,11 @@
     {
       "path": "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-216248ad.json",
       "sha256": "0e46306b75616ecb07abc118154d49efe6a0b986b7ad6769ce6413e49b1dc97e",
-      "role": "historical immediate source-custody predecessor odd producer Git-tree receipt",
+      "role": "historical older source-custody predecessor odd producer Git-tree receipt",
       "freshness": {
         "status": "supported",
         "scope": "the immutable odd source digest 78e5dde7af39d195508a399d032e383df6cfc45b5e5349b29850f460b59dc17a, reviewed 33-path closure, and one conditional Lean proof artifact at producer commit 216248adc2f097ec045323a65a0e5afa5157e19b",
-        "rationale": "The bd05bbb3 successor changes source custody and producer metadata without changing the normalized transfer inventory. This receipt is not current producer, build-attestation, independent-arithmetic, solver, or advantage evidence.",
+        "rationale": "The bd05bbb3 and 0eba829f successors change source custody and producer metadata without changing this predecessor inventory. This receipt is not current producer, build-attestation, independent-arithmetic, solver, or advantage evidence.",
         "evidence_refs": [
           "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-216248ad.json"
         ]
@@ -518,8 +596,8 @@
       "role": "historical earlier source-custody predecessor odd canonical replay receipt",
       "freshness": {
         "status": "supported",
-        "scope": "the immutable 26,134,882-byte replay at producer 7331422505ee752384d5a396d8535425915119e8, with the same 33,766-map/1,125-named-record partition as the current corpus",
-        "rationale": "Removing only the top-level producer metadata makes this predecessor corpus semantically identical to the 216248ad and bd05bbb3 successors. The receipt is retained as source-custody history; it is not current producer, independent-arithmetic, solver, or advantage evidence.",
+        "scope": "the immutable 26,134,882-byte replay at producer 7331422505ee752384d5a396d8535425915119e8, with the same 33,766-map/1,125-named-record partition as the 0eba829f immediate inventory predecessor",
+        "rationale": "Removing only the top-level producer metadata makes this predecessor corpus semantically identical to the 216248ad, bd05bbb3, and 0eba829f custody successors. The receipt is retained as source-custody history; it is not current producer, independent-arithmetic, solver, or advantage evidence.",
         "evidence_refs": [
           "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-73314225.json"
         ]
@@ -532,7 +610,7 @@
       "freshness": {
         "status": "supported",
         "scope": "the immutable odd source digest 7c101bb25950af7281f4345e5a3f0a8ab5a5e72213dfc1115f475e761096bd87, 33-path closure, and one conditional proof artifact at producer 7331422505ee752384d5a396d8535425915119e8",
-        "rationale": "The 216248ad and bd05bbb3 successors change source custody and producer metadata without changing the normalized transfer inventory. This receipt is not current producer, build-attestation, independent-arithmetic, solver, or advantage evidence.",
+        "rationale": "The 216248ad, bd05bbb3, and 0eba829f successors change source custody and producer metadata without changing this predecessor inventory. The 16fc9335 corpus then adds the restored S56 map and supported named binding; f9f2d566 corrects the stale live-test expectation, and current 13a26504 preserves that expanded inventory while rotating custody. This receipt is not current producer, build-attestation, independent-arithmetic, solver, or advantage evidence.",
         "evidence_refs": [
           "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-73314225.json"
         ]
@@ -545,7 +623,7 @@
       "freshness": {
         "status": "supported",
         "scope": "the immutable 25,956,782-byte predecessor replay at producer 9500a033722e819c27e7fa55541225bb7070feb8, with its 33,697-map/1,084-named-record partition",
-        "rationale": "The 73314225 successor expanded the map and named-record populations, and the current bd05bbb3 corpus preserves that larger population. This receipt is retained as inventory-expansion history rather than semantic-equality evidence. It is not current producer, independent-arithmetic, solver, or advantage evidence.",
+        "rationale": "The 73314225 successor expanded the map and named-record populations; bd05bbb3 and 0eba829f preserve that predecessor population, 16fc9335 adds the restored S56 map and supported named binding, f9f2d566 corrects the stale live-test expectation, and current 13a26504 preserves the S56 population while rotating custody. This receipt is retained as inventory-expansion history rather than semantic-equality evidence. It is not current producer, independent-arithmetic, solver, or advantage evidence.",
         "evidence_refs": [
           "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-9500a033.json"
         ]
@@ -558,7 +636,7 @@
       "freshness": {
         "status": "supported",
         "scope": "the immutable odd source digest e413040eee307d08744fbefb3ef7a705a12899aa59943abcbafb07bfddd7f4cc, 32-path closure, and proof artifact at producer 9500a033722e819c27e7fa55541225bb7070feb8",
-        "rationale": "The 73314225 successor changed both inventory and source custody; 216248ad and bd05bbb3 later refreshed custody without changing that expanded inventory. This receipt is not current producer, build-attestation, independent-arithmetic, solver, or advantage evidence.",
+        "rationale": "The 73314225 successor changed both inventory and source custody; 216248ad, bd05bbb3, and 0eba829f later refreshed custody without changing that expanded inventory. The 16fc9335 successor changes custody and adds the restored S56 map and supported named binding; f9f2d566 corrects the stale live-test expectation, and current 13a26504 rotates custody again without changing the S56 inventory. This receipt is not current producer, build-attestation, independent-arithmetic, solver, or advantage evidence.",
         "evidence_refs": [
           "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-9500a033.json"
         ]
@@ -571,7 +649,7 @@
       "freshness": {
         "status": "supported",
         "scope": "the immutable 25,956,782-byte older predecessor replay at producer fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb, with the same 33,697-map/1,084-named-record partition",
-        "rationale": "The later 9500a033 successor changed producer and source custody only; the current bd05bbb3 population is larger. This retained same-implementation receipt is not current producer, independent-arithmetic, solver, or advantage evidence.",
+        "rationale": "The later 9500a033 successor changed producer and source custody only; the current 13a26504 population is larger and additionally includes the restored S56 map and supported named binding, with f9f2d566 retained as its immediate same-inventory custody predecessor and 16fc9335 as the older S56-population layer. This retained same-implementation receipt is not current producer, independent-arithmetic, solver, or advantage evidence.",
         "evidence_refs": [
           "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-fcd3eb16.json"
         ]
@@ -584,7 +662,7 @@
       "freshness": {
         "status": "supported",
         "scope": "the immutable odd source digest 427d025fa7767d41ea2869874cdb5c28288a868c2df9145002625fc17e866a78, 32-path closure, and proof artifact at producer fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb",
-        "rationale": "The later 9500a033 successor changed producer and source custody only; the current bd05bbb3 population is larger. This receipt is not current producer, build-attestation, independent-arithmetic, solver, or advantage evidence.",
+        "rationale": "The later 9500a033 successor changed producer and source custody only; the current 13a26504 population is larger and additionally includes the restored S56 map and supported named binding, with f9f2d566 retained as its immediate same-inventory custody predecessor and 16fc9335 as the older S56-population layer. This receipt is not current producer, build-attestation, independent-arithmetic, solver, or advantage evidence.",
         "evidence_refs": [
           "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-fcd3eb16.json"
         ]
@@ -637,14 +715,16 @@
     },
     {
       "path": "src/bin/curve_transfer_sweep.rs",
-      "sha256": "be70509da2d2f2f737a6cb3a056cabd6c8eb60c3880c88d05cb7405ae76edb71",
-      "role": "parameter sweeper and runtime-constructor cross-check",
+      "sha256": "df22dffdfa102d10ca5c20b6ef7e6b5cce0a25ae50d4f7333d3d32b8e7645038",
+      "role": "parameter sweeper, atomic frontier provider, and runtime-constructor cross-check",
       "freshness": {
         "status": "supported",
-        "scope": "catalog and supplied odd-characteristic candidates, including the nested direct-prime companion quotient and explicit normalized, extension, and primality-proof support statuses",
-        "rationale": "The sweeper instantiates the checked direct-prime runtime constructor, compares its sextic with the geometry certificate, and invokes the bounded bielliptic backend for admitted companion quotients. It records extension and unavailable-runtime outcomes structurally without treating a failed search or unavailable backend as nonexistence.",
+        "scope": "catalog and supplied odd-characteristic candidates plus the provider-v1 compatibility frontier and provider-v2 canonical atomic frontier over the four integrated families, including nested direct-prime companion-map identities and explicit normalized, extension, and primality-proof support statuses",
+        "rationale": "The sweeper instantiates the checked direct-prime runtime constructor, compares its sextic with the geometry certificate, and invokes the bounded bielliptic backend for admitted companion quotients. Provider v2 expands declared coefficient boxes before planning, binds one constructor coordinate to each resumable ordinal, rejects semantic overlap, and preserves unsupported coordinates as explicit attempts. These are deterministic construction and accounting records, not authenticated full candidate certificates, operational resource receipts, independent arithmetic replay, mirror parity, universal family coverage, a solver, or advantage evidence; failed or unavailable bounded cases do not establish nonexistence.",
         "evidence_refs": [
           "src/bin/curve_transfer_sweep.rs",
+          "src/bin/curve_transfer_sweep/frontier_provider.rs",
+          "src/cryptanalysis/transfer_frontier.rs",
           "src/cryptanalysis/chained_transfer/atlas.rs",
           "src/cryptanalysis/chained_transfer/bielliptic.rs",
           "src/cryptanalysis/chained_transfer/ec.rs",
@@ -925,7 +1005,7 @@
     },
     {
       "path": ".github/workflows/curve-covers.yml",
-      "sha256": "a406cdc2577f8e62f020d16be3804386b75fe9638a4e3acbc91e6270b498c8b1",
+      "sha256": "ebdfea1ac5ca04de925ac3c6790f296b9d4f328e3021cfe77efe5719539e11db",
       "role": "exact implementation-version dependency: .github/workflows/curve-covers.yml",
       "freshness": {
         "status": "supported",
@@ -938,7 +1018,7 @@
     },
     {
       "path": ".github/workflows/release.yml",
-      "sha256": "8dbd5ddeb8013a26984f3ca802a85ecf7b12e9256a2d4b47581b297dc8a7c62a",
+      "sha256": "d9bfa07a335c53c9c4c25fd32fc248f011d79e299cae2a9b2236fa21da96279f",
       "role": "exact implementation-version dependency: .github/workflows/release.yml",
       "freshness": {
         "status": "supported",
@@ -1016,7 +1096,7 @@
     },
     {
       "path": "src/cryptanalysis/mod.rs",
-      "sha256": "afb6f973b5eb3e4a79764c9c1d2fb52cc71dd77cf09d5c53923d24ead01eb6bf",
+      "sha256": "0cf9e1f503a03e9249e3a8d720dafda35b765e828633a0f27749ffd8241c9e4b",
       "role": "exact implementation-version dependency: src/cryptanalysis/mod.rs",
       "freshness": {
         "status": "supported",
@@ -1089,6 +1169,19 @@
         "rationale": "The digest fixes the implementation version for replay. It does not widen arithmetic, transfer, subgroup, or performance support.",
         "evidence_refs": [
           "src/cryptanalysis/genus2_fp.rs"
+        ]
+      }
+    },
+    {
+      "path": "src/cryptanalysis/transfer_frontier.rs",
+      "sha256": "7d2ffcf4ac5d3734e65f57607f97320198e0451c6fee078f4a1352f573f58bbd",
+      "role": "exact implementation-version dependency: src/cryptanalysis/transfer_frontier.rs",
+      "freshness": {
+        "status": "supported",
+        "scope": "byte identity of a local source, dependency manifest, lockfile, or toolchain workflow used by the assessed implementation",
+        "rationale": "The digest fixes the implementation version for replay. It does not widen arithmetic, transfer, subgroup, or performance support.",
+        "evidence_refs": [
+          "src/cryptanalysis/transfer_frontier.rs"
         ]
       }
     },
@@ -1197,6 +1290,19 @@
       }
     },
     {
+      "path": "src/bin/curve_transfer_sweep/frontier_provider.rs",
+      "sha256": "0fc4c7363b4f910cf235e42415d0771b762bdec810b21154e35cedbf43c816d5",
+      "role": "exact implementation-version dependency: src/bin/curve_transfer_sweep/frontier_provider.rs",
+      "freshness": {
+        "status": "supported",
+        "scope": "byte identity of a local source, dependency manifest, lockfile, or toolchain workflow used by the assessed implementation",
+        "rationale": "The digest fixes the implementation version for replay. It does not widen arithmetic, transfer, subgroup, or performance support.",
+        "evidence_refs": [
+          "src/bin/curve_transfer_sweep/frontier_provider.rs"
+        ]
+      }
+    },
+    {
       "path": "research/hyperelliptic_cover_infrastructure_20261006/evidence.json",
       "sha256": "b5860beae57838245146c5183aa1a96a5c2bf78f2f1b7c669fb401cc8439dff6",
       "role": "immutable detailed evidence for the two retained exact overlays",
@@ -1241,7 +1347,7 @@
     },
     {
       "path": "docs/curves/COVERS.md",
-      "sha256": "1eaae3d4a40ffe92147a366947e9e75a37e0e0e390e122a754a43802f81bbc39",
+      "sha256": "cec89e7a6740ab25b7c48634691743f794ed0c1ce86c0038a0f3b0cf4ee0d2b6",
       "role": "catalog geometry contract and proof boundary",
       "freshness": {
         "status": "supported",
@@ -1254,7 +1360,7 @@
     },
     {
       "path": "docs/curves/HYPERELLIPTIC_INFRASTRUCTURE.md",
-      "sha256": "00f29c2c31587d750ef410e7e832a28058ceabdfb75bf9349bbbbb470eed8f12",
+      "sha256": "404e43de1794b849a21f672760e93c93ff6bc499fb769fe7c27501f8e0cbfc26",
       "role": "standalone CLI and supported-model documentation",
       "freshness": {
         "status": "supported",

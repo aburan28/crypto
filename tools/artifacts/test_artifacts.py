@@ -71,6 +71,32 @@ class RoundTrip(unittest.TestCase):
         self.assertEqual((self.repo / relative).read_bytes(), self.big)
         self.assertEqual(obj.read_bytes(), corrupt)
 
+    def test_push_refuses_linked_control_files_before_upload(self):
+        directory = self.repo / "research/r1/runs"
+        source = directory / "a.jsonl"
+        for name in (".artifacts.json", ".gitignore"):
+            with self.subTest(name=name):
+                outside = Path(self.tmp.name) / f"outside-{name}"
+                outside.write_text("unchanged\n")
+                control = directory / name
+                control.symlink_to(outside)
+                try:
+                    result = self.art("push", str(source), check=False)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("refusing symbolic link for artifact control file", result.stderr)
+                    self.assertEqual(outside.read_text(), "unchanged\n")
+                    self.assertFalse(self.remote.exists())
+                    self.assertEqual(self.git("diff", "--cached", "--name-status"), "")
+                    self.assertEqual(source.read_bytes(), self.big)
+                    with self.assertRaises(SystemExit):
+                        if name == ".artifacts.json":
+                            artifacts.write_manifest(directory, {})
+                        else:
+                            artifacts.write_gitignore(directory, [])
+                    self.assertEqual(outside.read_text(), "unchanged\n")
+                finally:
+                    control.unlink()
+
     def test_s3_default_recovers_exact_git_bytes_without_aws(self):
         self.art("push", "research")
         self.git("add", "-A")
