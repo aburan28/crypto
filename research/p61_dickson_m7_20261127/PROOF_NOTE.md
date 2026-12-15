@@ -357,13 +357,15 @@ final target at infinity are excluded. [pcc:unverified]
    by f(u)^(2m)/(4E_m(F_u)), giving δ after division by #E.
    [pcc:unverified]
 
-The printed Theorem S in Kaarelson v2 incorrectly asserts that S_n=0
-over an arbitrary field K implies K-rational point lifts. For example,
-on y²=x³+x+1 over F_7, S_3(1,1,4)=0 but x=1 and x=4 do not lift.
-Step 2 needs only the geometric converse after adjoining the square
-roots; step 3 needs only the forward implication for rational points.
-This is a proposed repair of the field-of-definition issue for the present
-argument, not a formal correction to the cited paper. [pcc:unverified]
+**Correction, December 15.** The overbars on both coordinate fields in
+[Theorem S, printed page 25](https://github.com/kaarelkaarelson/fast-ecdlp/blob/d1deb5abe008e981206ed58cbd83012b6afc3740/v2/paper.pdf)
+were lost in text extraction. The printed converse is geometric, over
+$\overline{K}$. On $y^2=x^3+x+1$ over $\mathbb F_7$, the example
+$S_3(1,1,4)=0$ without rational lifts illustrates why that distinction
+matters. It is consistent with the printed theorem. Step 2 uses the
+geometric converse and step 3 uses the forward implication for rational
+points. See the [source audit](../prime_cube_threshold_20261207/PDF_OVERBAR_AUDIT.md).
+[pcc:unverified]
 
 ## Exact P-61 arithmetic conditional on the proposed lemma
 
