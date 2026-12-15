@@ -21,16 +21,16 @@ class WorkflowRevision(unittest.TestCase):
     def step(self, name):
         return next(step for step in self.steps if step.get("name") == name)
 
-    def test_helper_is_pinned_without_changing_artifact_policy_trust(self):
+    def test_helper_and_artifact_tool_are_pinned_to_workflow_revision(self):
         helper = self.step("Checkout prefetch helper from the workflow revision")["with"]
         self.assertEqual(helper["ref"], "${{ github.workflow_sha }}")
         self.assertEqual(helper["path"], "workflow-tools")
         self.assertIs(helper["persist-credentials"], False)
         self.assertEqual(helper["sparse-checkout"].strip(), ".github/scripts")
-        base = self.step("Checkout trusted artifact tool and policy")["with"]
-        self.assertEqual(base["ref"], "${{ github.event.pull_request.base.sha }}")
-        self.assertEqual(base["path"], "trusted")
-        self.assertIs(base["persist-credentials"], False)
+        trusted = self.step("Checkout trusted artifact tool and policy")["with"]
+        self.assertEqual(trusted["ref"], "${{ github.workflow_sha }}")
+        self.assertEqual(trusted["path"], "trusted")
+        self.assertIs(trusted["persist-credentials"], False)
         candidate = self.step("Checkout exact PR head without data blobs")["with"]
         self.assertEqual(candidate["ref"], "${{ github.event.pull_request.head.sha }}")
         self.assertIn("../trusted/tools/artifacts/artifacts.py migrate",

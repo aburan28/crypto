@@ -1,0 +1,13 @@
+digraph H119 {
+  graph [rankdir=LR, bgcolor="white", pad="0.15", nodesep="0.35", ranksep="0.55"];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=10, color="#31516f", fillcolor="#eef5fb"];
+  edge [fontname="DejaVu Sans", fontsize=9, color="#51677b"];
+  q [label="Target Q=[d]G\ncoordinates only"];
+  fiber [label="Least nonrational\ntrace-fiber section s(Q)"];
+  h [label="Holonomy h=F(s)-s"];
+  index [label="Complete smooth index\nh=[a]U"];
+  bits [label="Frozen decoders\nLSB(a), centered(a)"];
+  null [label="Pair-preserving null\n4,096 replicates", fillcolor="#fff4dd", color="#8b641e"];
+  result [label="LSB 1294/2508, p=1082/4097\ncentered 1250/2508, p=3849/4097\naffine 2/2508", fillcolor="#f9e8e8", color="#8b3d3d"];
+  q -> fiber -> h -> index -> bits -> null -> result;
+}
