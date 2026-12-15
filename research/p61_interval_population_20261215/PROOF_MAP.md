@@ -21,7 +21,26 @@
 | Nonnegative products and rational order | Rat.mul_nonneg, Rat.mul_le_mul_of_nonneg_left, Rat.le_of_mul_le_mul_right | Local trial validity and success floors |
 | List sums and matching | Cold.total, Cold.Match.cons, IntervalEnergy.addBounds | Identity of total mass and price, including discarded entries |
 | Coverage and acceptance | IntervalEnergy.hitsPositive, FirstMoment.Fits and FirstMoment.assemble | Nonzero support and first-moment conditions |
-| Event estimates | Flow.exactMean, Flow.priced, Flow.adaptive | Fixed price, changing matrix rates and observables with zero matrix charge |
+| Event estimates | Flow.exactMean, Flow.priced | Fixed price and upper bounds for changing matrix rates |
 | Input widths and growth | IntervalLength.reduced_bound, FirstMoment.uniform | Charge envelope and single constant independent of sizes and horizons |
 
 For an expected exit mass x and a rate s, expected starts equal x/s. The charges on failures and exits add to base times starts plus extra times exits. Use the resulting equality at verification, at matrix trials and at draws. Add entries in the order of the full population. The rejected entries contribute zero to this sum. Retain them in the acceptance denominator. Apply the fixed-law and variable-rate inequalities before eliminating the cost book with the first-moment theorem. [pcc:unverified]
+
+## Results of the assembly
+
+All theorem links below point to the actual declarations. The [axiom output](axioms.log) and [audit](audit.log) distinguish named results from generated equations. [pcc:unverified]
+
+| Result | Hypotheses and conclusion |
+|---|---|
+| [Trial split](Population.lean#L9) through exits | A positive exit probability at most one, nonnegative exit mass and two nonnegative prices. Expected starts equal mass divided by probability. The base is charged on every start. |
+| [Retained record](Population.lean#L54) through activeCost | Nonnegative prices, normalized nonnegative mass and Flow.Model rates. Matrix and exit rates at least one half imply Cold.ValidModel. The three list charges sum to the conditional block value including repeated blocks, multiplied by the mass. |
+| [Rejected record](Population.lean#L111) through omittedCost | Nonnegative order and support. An empty list for each trial phase gives zero work, even at zero support. The formal quotient in the wait field is never used as a probability. |
+| [Correspondence](Population.lean#L135) through align | One permitted action per raw list occurrence. Only zero weights can be omitted. Accepted rates and masses agree with the raw occurrence. Positive hit counts, supplied by IntervalEnergy.hitsPositive, justify cancellation. The resulting Cold.Match covers the entire raw list. |
+| [Setup](Population.lean#L191) through book | Population includes the lift mean, average residual, model bounds, the sampling law and alignment. Local supplies only prices per entry. The constructed book meets FirstMoment.Conditions and has the stated total charge. |
+| [Proposal](Population.lean#L279) | Each individual coin is in the unit interval. The occurrence probability times the aggregate acceptance equals the raw coin divided by population size. The upper half of the interval needs the pointwise cap. |
+| [Common bound](Population.lean#L310) | FirstMoment.uniform and the book equality bound the fixed-rate mean plus startup and all permitted finite expected charges plus startup. The constant depends on the fixed price and degree parameters. |
+| [Frame bounds](Charges.lean#L25) through prices | The exponent-42 rate applied at reduced lengths bounds their sum without assuming monotonicity. The two separate price envelopes may each use a full list, so their existence is a local cost assumption and cannot certify a trace. |
+| [Family](Charges.lean#L103) and p61Costs | For fixed A, k and time, one rate constant supplies one K for every admissible size, population, price schedule and horizon. The P-61 corollary has the same population and price assumptions. The proof uses integer size conditions only. |
+| [Controls](Controls.lean#L31) | Two full toy populations, including repeated entries, satisfy the family implication for unit timing. The checks cover the wrong setup, two aggregate prices, an oversized coin and a sharp boundary on frame count. The oversized row passes Fits and its population has aggregate acceptance one. It fails the cap. No claim that this row was made by the prescribed clipping formula. |
+
+Both the [input audit](../p61_interval_expectation_20261215/PROOF_MAP.md) and the [event proof](../p61_interval_flow_20261215/PROOF_MAP.md) carry separate assumptions. No import of the external counting theorem, no implementation-to-event correspondence, and no geometric proof are introduced here. [pcc:unverified]
