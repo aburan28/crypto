@@ -1,6 +1,6 @@
 # Retained quotient factorization: arithmetic lead
 
-All 288 complete coupled-crate constructors produced exactly the frozen historical proof bytes. The retained factorization meets the preregistered arithmetic criterion against dense zero skipping in all 72 configurations. This is an arithmetic lead; runtime improvement, lower solving degree and the original 15× goal remain unestablished.
+All 288 complete coupled-crate constructors produced exactly the frozen historical proof bytes. The retained factorization meets the preregistered arithmetic criterion against dense zero skipping in all 72 configurations. This is an arithmetic lead; runtime improvement, lower solving degree and the original 15× goal remain unestablished. [pcc:unverified]
 
 The fixed six systems use primes 2147483647 and 9007199254740881, n=3/4/6, seed7 LAST-star. Four arms cover unchanged dense A/A, dense zero skipping and retained factorization, across packed/flat backends, sparse/DAG proof forms and kernel modes 103/231/487. No seed, mathematical input, old output, failure, resource cap or original gate changed.
 
@@ -14,6 +14,6 @@ The candidate retains normalized residual vectors and transforms into the origin
 
 The entire coupled producer and checker crates were compiled offline under CPU0, jobs1 and the original caps. This is an unoptimized diagnostic context, not a Root application-call qualification. The production source 496897f946 and strongest qualified control f7d4e5ae90 remain immutable. No combined main source, historical profile, global suite or original full-call timing gate is promoted.
 
-The next discriminator should trace field work by complete construction/proof/export/replay phase before choosing further changes. Alternative quotient bases and generated family solvers remain untested. Root native checks, the strongest full-call controls, canonical timing protocol, closed degree space, augmented P/Q and scalar gates remain open. There are zero comparison clocks and no speedup or degree claim.
+The next discriminator should trace field work by complete construction/proof/export/replay phase before choosing further changes. Alternative quotient bases and generated family solvers remain untested. Root native checks, the strongest full-call controls, canonical timing protocol, closed degree space, augmented P/Q and scalar gates remain open. There are zero comparison clocks and no speedup or degree claim. [pcc:unverified]
 
 All preflight failures remain recorded: missing sparse materialization, absent research parent, ignored lock detected before compilation, and read-only commands outside their intended path. No compiler, unit, constructor, proof, A/A or sampled resource failure occurred in this scoped experiment.
