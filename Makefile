@@ -85,3 +85,11 @@ clean:
 	rm -rf $(RUST_DIR)/target
 	rm -rf $(PYTHON_DIR)/.pytest_cache
 	find $(PYTHON_DIR) -type d -name __pycache__ -prune -exec rm -rf {} +
+
+# Reproduce the published timing analysis offline.
+.PHONY: aps-report aps-test
+aps-report:
+	cd tools/aps-report && cargo run --offline --locked --release
+
+aps-test:
+	cd tools/aps-report && cargo test --offline --locked

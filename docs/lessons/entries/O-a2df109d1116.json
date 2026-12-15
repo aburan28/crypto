@@ -1,0 +1,18 @@
+{
+  "applied": [
+    "L-77b44d3fe205",
+    "L-1e09e78e395f",
+    "L-5b0291c61e8e"
+  ],
+  "created": "2026-12-14T04:21:00Z",
+  "evidence": [
+    "isogeny-labs/crypto#8148",
+    "commit d0649aaf6e"
+  ],
+  "kind": "outcome",
+  "note": "lint-prose caught a bare 'verified' in the PR body addendum before submission (L-77b44d3fe205); the shared session log was union-merged with a line-multiset check (L-5b0291c61e8e) and appended after fetching origin/main (L-1e09e78e395f). Two brief premises were wrong and were checked rather than assumed: the artifact store WAS reachable via the named [isogeny] AWS profile (default chain returns NoCredentials), so bytes were pushed with artifacts.py instead of being replaced by derived tables; and the research gate cannot pass on a non-draft PR whose .md files were added while it was a draft, so the push used the repository's recorded draft-window route rather than --skip-pr or --no-verify.",
+  "result": "success",
+  "schema": "crypto.lesson/v1",
+  "scope": "pr-tracking",
+  "task": "Clear mechanical blockers on non-draft PR #8148 (origin/main conflict, artifacts data-file gate, pre-push gates) and land it, without redoing research or minting a PCC claim"
+}

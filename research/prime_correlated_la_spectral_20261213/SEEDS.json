@@ -1,0 +1,138 @@
+{
+ "experiment-seeds/v1": {
+  "study": "prime_correlated_la_spectral_20261213",
+  "created": "2026-12-14T02:32:17Z",
+  "prng": {
+   "name": "splitmix64",
+   "version": "1",
+   "note": "state += 0x9e3779b97f4a7c15; xorshift-multiply finalizer; below(n)=next()%n"
+  },
+  "kdf": "child_seed = first 8 bytes big-endian of SHA256(stream-name-utf8 || root-string-utf8); stream names are listed in `streams`",
+  "root": "0x20261213E0C0FFEE",
+  "root_aa": "0x20261214A0A0A0A0",
+  "streams": {
+   "targets": "targets|p=<p>|m=<m>|rep=<abs rep>  (root; shared by iid, ap_chain, doubling, low_x: paired; draws in order t_step, start, then iid scalars)",
+   "targets_AA": "same name with root_aa: independent second iid panel (A/A control)",
+   "er_null": "er_null|p=<p>|m=<m>|rep=<abs rep>",
+   "planted": "planted|<planted_block|planted_star|planted_pendant>|p=<p>|m=<m>|rep=<abs rep>",
+   "null_permutations": "perm|p=<p>|m=<m>|<arm a>|<arm b>|<stat>   (10000 label shuffles, Fisher-Yates over splitmix64)",
+   "rho": "rho|p=<p>|rep=<abs rep>  (secret scalar = 1+below(r-1) from child_seed; walk table/start from child_seed xor 0xA5A5)",
+   "factor_base": "deterministic: first n_cols points with x=1,2,... having a nonzero smaller-y root (no randomness)",
+   "curve": "deterministic: a=3, smallest b>=1 with prime group order != p; generator = smallest x>=1 with nonzero smaller-y root (no randomness)",
+   "low_x": "deterministic given the curve and factor base (seed-invariant by construction; replayed at rep+1 as a determinism check, not an independent sample)"
+  },
+  "panels": {
+   "primary": {
+    "offset": 0,
+    "reps": 10
+   },
+   "confirm": {
+    "offset": 10,
+    "reps": 10
+   }
+  },
+  "permutations": 10000,
+  "instances": [
+   {
+    "p": 16381,
+    "a": 3,
+    "b": 12,
+    "r": 16493,
+    "generator": [
+     1,
+     4
+    ],
+    "fixture": "public-synthetic"
+   },
+   {
+    "p": 65537,
+    "a": 3,
+    "b": 73,
+    "r": 65983,
+    "generator": [
+     1,
+     8894
+    ],
+    "fixture": "public-synthetic"
+   },
+   {
+    "p": 262147,
+    "a": 3,
+    "b": 16,
+    "r": 262027,
+    "generator": [
+     5,
+     50820
+    ],
+    "fixture": "public-synthetic"
+   },
+   {
+    "p": 1048573,
+    "a": 3,
+    "b": 20,
+    "r": 1046993,
+    "generator": [
+     5,
+     231632
+    ],
+    "fixture": "public-synthetic"
+   }
+  ],
+  "cells": [
+   {
+    "p": 16381,
+    "m": 2,
+    "n_cols": 160,
+    "rows": 200
+   },
+   {
+    "p": 16381,
+    "m": 3,
+    "n_cols": 80,
+    "rows": 100
+   },
+   {
+    "p": 65537,
+    "m": 2,
+    "n_cols": 260,
+    "rows": 325
+   },
+   {
+    "p": 65537,
+    "m": 3,
+    "n_cols": 110,
+    "rows": 138
+   },
+   {
+    "p": 262147,
+    "m": 2,
+    "n_cols": 420,
+    "rows": 525
+   },
+   {
+    "p": 262147,
+    "m": 3,
+    "n_cols": 140,
+    "rows": 175
+   },
+   {
+    "p": 1048573,
+    "m": 2,
+    "n_cols": 700,
+    "rows": 875
+   },
+   {
+    "p": 1048573,
+    "m": 3,
+    "n_cols": 220,
+    "rows": 275
+   }
+  ],
+  "held_out": {
+   "reserved": true,
+   "derived_only_after_freeze": true,
+   "panel": "confirm",
+   "note": "abs reps 10..19; run after the primary panel, reported separately; the primary panel alone decides the falsifier"
+  }
+ }
+}
