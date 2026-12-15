@@ -97,6 +97,12 @@ cmp "$build_dir/seed_support_orders.out" seed_support_orders.expected
 cmp "$build_dir/embedding_paired_rank.out" embedding_paired_rank.expected
 "$build_dir/cofactor_pencil" embedding-prescribed-splits < embedding_panel.tsv > "$build_dir/embedding_prescribed_splits.out"
 cmp "$build_dir/embedding_prescribed_splits.out" embedding_prescribed_splits.expected
+"$build_dir/cofactor_pencil" center-count < cofactor_pencil.tsv > "$build_dir/center_count.out"
+cmp "$build_dir/center_count.out" center_count.expected
+"$build_dir/cofactor_pencil" embedding-center-count < embedding_panel.tsv > "$build_dir/embedding_center_count.out"
+cmp "$build_dir/embedding_center_count.out" embedding_center_count.expected
+"$build_dir/cofactor_pencil" embedding-center-holdout < embedding_panel.tsv > "$build_dir/embedding_center_holdout.out"
+cmp "$build_dir/embedding_center_holdout.out" embedding_center_holdout.expected
 c++ -std=c++17 -O3 -Wall -Wextra -Werror sparse_markings.cpp -o "$build_dir/sparse_markings"
 "$build_dir/sparse_markings" < cofactor_pencil.tsv > "$build_dir/sparse_markings.out"
 cmp "$build_dir/sparse_markings.out" sparse_markings.expected
@@ -646,3 +652,34 @@ in target order, digit order from the most significant, then
 candidate order minus one, zero and one. It receives the correct
 previous prefix. The prescribed labels and digits are grading
 inputs. No time or scalar-discovery claim follows from these rows.
+
+The center-count mode uses every cofactor_pencil.tsv fiber of order
+at most 113. It takes each distinct line joining the identity or
+generator to a subgroup point, including tangents for coincident
+points. The count from quotient chords must give the same set as
+inverting every external point on the line.
+
+The embedding-center-count mode scores the same matched positions
+as embedding-prescribed-splits. The embedding-center-holdout mode
+takes the complementary inputs, again excluding projected internal
+targets in the anchor set. For each nonterminal digit, the procedure
+receives the correct earlier prefix and tests the three possible
+next points. It counts every admissible external center on the
+line forced by the first sorted residual. These exhaustive counts
+require a scan of half the rational quotient group per line.
+
+All three modes give prime, curve parameter, subgroup order,
+quotient points outside the isogeny image, lines tested, total
+quotient visits, total accepted centers and minimum and maximum
+counts on a line. The small control ends with the number of external
+points checked by the original inverse.
+
+The matched outputs append six triples. Each gives positions and six
+times the score for largest and smallest count, with equal tie
+credit. The groups are leading digits, interior digits, interior
+digits with rotated labels, penultimate digits, earlier interior
+digits and interior digits with a vertical candidate. The rotation
+uses the next input at the same depth and on the same fiber, wrapping
+at the end. Interior excludes the leading and terminal positions.
+The vertical group overlaps the other groups. No new random draws
+are used. The holdout scan can take several minutes.
