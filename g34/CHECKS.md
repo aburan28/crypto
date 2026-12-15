@@ -11,9 +11,13 @@ From the repository root run `exp compute -- bash g34/replay.sh`. Python 3 and N
 [Source](rank34.py) · [results](rank34.txt).
 
 * Check the direction and sumset inequalities on 1,532 choices of a prime below 116 and a nontrivial generator candidate. Different choices can generate the same subgroup. Then exhaust every nonconstant table and every nonempty shift subset at (p,r)=(2,5),(2,7),(3,5), giving 24,372 restrictions. Check actual ranks against the best attained sumset size and the power inequalities. In F₈ a root of X³+X+1 gives dimension two on exponents 0,1,3 and three on their negatives. This tests the sign exception directly.
-* On the two held-out curves, use 60 distinct shifts from sums of two fixed nonconsecutive point subsets. The multiplicative orders are 209 and 236 respectively. Product values of 1, 4 and 12 factors give rank 60 on each fixture. Setting two designated entries in each column to zero still gives 60. This is a diagnostic, not an empirical proof for arbitrary errors.
+* On the two held-out curves, use 60 distinct shifts from sums of two fixed nonconsecutive point subsets. The multiplicative orders are 209 and 236 respectively. Product values of 1, 4 and 12 factors give rank 60 on each fixture. Setting two designated entries in each column to zero still gives 60. This tests two fixed changes per column. The theorem for arbitrary errors follows from the pole argument.
 * Test 26,281 nonzero fillings over F₃ for all nonempty supports on five group points and three shifts. Every row polynomial recovers the indicator. Every rank satisfies the binomial bound. A difference matrix over F₁₇ gives rank two with a rank-13 zero indicator.
 * Of 1,023 close consecutive pairs of odd primes in the small diagnostic below 8,200, 1,010 had order at least √r. The proof uses a weaker logarithmically reduced cutoff and does not extrapolate this fraction.
+
+### Additional positive-slope check
+
+The four-dilate improvement was added during the final audit. Run the independent [positive-slope check](slopes34.py) with `exp compute -- python3 -S -B g34/slopes34.py | diff -u g34/slopes34.txt -`. For [seven prime pairs](slopes34.txt) it checks the two energy counts, the finite slope inequality and scaling by 1+h, using the test set of exponents i² for 0≤i≤floor(√r). This set differs from the 60 curve shifts above. The order-209 and order-236 cases give 418 and 708 slopes respectively. Their maximum two-set sum sizes are 297 and 490. This tests the application of the energy estimate. Its asymptotic input is the cited theorem.
 
 ## Held-out curve panels
 

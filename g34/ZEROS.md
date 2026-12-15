@@ -14,7 +14,7 @@ If every row has at most s distinct nonzero values then
 
 Indeed, for the set V_u of nonzero values in row u the polynomial ∏_{a in V_u}(1−z/a) evaluates to the required bit at every entry of that row. This works for all-zero rows as well. Write T as an inner product of D row and column features. Each polynomial of degree at most s in that inner product expands into row-dependent coefficients times the same collection of column monomials of degree ≤s. There are binom(D+s,s) monomials. Zero multinomial coefficients in small characteristic can only decrease the rank. By transposition the bound also holds for a per-column limit. For constant s it still forces a positive power of r on the specified families. It does not require executing the interpolation to prove the bound.
 
-For example, on the general large-order family, the necessary inequality s log₂(e₀(D+s)/s)≥b/18−O(log b), with e₀ the base of natural logarithms, precludes D=N^O(1) and s=o(ℓ) in the optimizing range. The stronger even-order variant uses b/8. This is a statement about the number of values, independent of the degree producing each one.
+For example, on the general large-order family, the necessary inequality s log₂(e₀(D+s)/s)≥b/8−O(log b), with e₀ the base of natural logarithms, precludes D=N^O(1) and s=o(ℓ) in the optimizing range. The elementary proof alone gives b/18 in place of b/8 when d is odd. This is a statement about the number of values, independent of the degree producing each one.
 
 ## Varying row and column normalizations
 

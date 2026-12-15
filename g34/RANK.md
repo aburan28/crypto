@@ -10,7 +10,9 @@ Suppose a reusable calculation expresses K as D terms a_i(u)b_i(y) summed in E. 
 
 Let d be the order of p modulo r and assume d≥√r/poly(b), n≥√r/poly(b), b=ceil(log₂ r). Then
 
-    eD ≥ r^(1/18)/poly(b),        and if d is even, eD ≥ r^(1/8)/poly(b).
+    eD ≥ r^(1/8)/poly(b).
+
+The four-dilate proof below uses a published energy bound on shifted subgroups. The elementary arguments also give exponent 1/8 for even d and 1/18 without any parity condition.
 
 These apply to a balanced split with the larger half used for B by [the actual sum support calculation](FAMILY.md). All shifts are allowed to be chosen after seeing the lists. In particular, the opposite table need not contain every group element. A stronger estimate for the specific product is given in [the product note](PRODUCT.md).
 
@@ -32,7 +34,7 @@ Three elementary observations are useful.
 
 We will find a bounded number of such dilates whose sum has size r/poly(b). Using only one full Fourier orbit on the **unrestricted** group would fail to justify this step on the actual B.
 
-## A supply of slopes
+## Elementary slope argument for even order
 
 Here is a short form of the Cartesian direction argument, compare [Di Benedetto, Solymosi and White](https://arxiv.org/abs/2001.06994). For any C⊂F_r of size s≥2 with s²<r, the set of finite slopes R=(C−C)/(C−C), excluding zero denominators, has size at least s(s−1).
 
@@ -48,9 +50,9 @@ For even d take Λ=R and write the selected λ=(h₁−h₂)/(h₃−h₄). Scal
 
     h₃ B + (−h₄) B + h₁ B + (−h₂) B.
 
-All four multipliers are in H. We used no invariance of w under an arbitrary denominator. Now k⁴≥d|B+λB|/r, proving the second bound.
+All four multipliers are in H. We used no invariance of w under an arbitrary denominator. Now k⁴≥d|B+λB|/r, proving the exponent 1/8 when d is even.
 
-## Avoiding the sign assumption
+## Elementary argument without a sign assumption
 
 Use jH to mean j additive summands chosen from the multiplicative subgroup H. The nonzero part of H−H is a union of H-cosets. Each ratio of nonzero elements has at least d representations from simultaneous multiplication. Therefore
 
@@ -63,6 +65,26 @@ If S is invariant under multiplication by H, let F(ξ) be the normalized complex
     |S+S| ≥ r / (1+r²/(d|S|²)).
 
 Apply this to S=2H and then S=4H. The sizes of 4H and 8H are at least r^(3/4)/poly(b) and r/poly(b), respectively. Use Λ=8H in the slope estimate. Now B+λB lies in a sum of **nine** allowed dilates. Thus k⁹≥d|B+λB|/r. The proof works even for odd d. The complex characters in this paragraph concern a set of exponents, whereas w throughout is a finite-field dimension.
+
+## Four dilates without a parity assumption
+
+The loss from nine dilates can be removed using a multiplicative energy theorem. Write T=(1+H) with zero removed and let t=|T|≥d−1. Form the slopes Λ=T/T. Let E_T be the number of ordered quadruples in T with x₁x₂=x₃x₄. This is also the sum of squared ratio counts because T has no zero. Thus Cauchy–Schwarz gives |Λ|≥t⁴/E_T.
+
+Apply [Macourt, Shkredov and Shparlinski, Corollary 4.1](https://doi.org/10.4153/CJM-2017-044-2) in the **exponent field F_r**, with shift 1 and subgroup H. Removing zero cannot increase energy. Their estimate implies
+
+    E_T = O(d⁴/r + d² log r).
+
+For clarity, the largest-size error term √r d^(3/2) for d≥r^(2/3) is absorbed by d⁴/r. The intermediate term d³/√r is also absorbed for d≥√r. The smaller-size term d² log d is bounded by d² log r. Hence |Λ|≥r/poly(b) throughout the stated large-order range.
+
+Use the collision argument above to choose λ=(1+h₁)/(1+h₂) in Λ with |B+λB|≥n²|Λ|/(n²+|Λ|). Multiplication by the denominator preserves cardinality. The scaled set lies inside
+
+    B + h₂ B + B + h₁ B,
+
+using only allowed Frobenius exponents, including the identity twice. This uses **containment** because the two copies of each chosen input are tied. No invariance under negation or under 1+h₂ is required. Taking w of the containing sum gives the finite inequality
+
+    (eD)⁴ ≥ k⁴ ≥ (d/r) n² t⁴ / (n² E_T + t⁴).
+
+Both n² and t⁴/E_T are at least r/poly(b), proving the claimed exponent. This argument improves a lower bound on a specified representation. It does not speed up the search algorithm. The [additional finite checks](slopes34.py) compute the same energy independently by products and ratios and test the scaled sets for both parities.
 
 ## Boundaries
 
