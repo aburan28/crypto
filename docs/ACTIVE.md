@@ -125,7 +125,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   and a scoped Lean proof (Codex, started 2026-12-13, branch
   `research/h126-chiral-cubic-twist-20261213`, gateway PR #8096 merged;
   continued 2026-12-15 on branch
-  `research/h127-h126-normalization-panel-20261215`, tracking PR pending).
+  `research/h127-h126-normalization-panel-20261215`, draft PR #8331).
   [pcc:unverified]
 - [x] Execute exactly one frozen H126 normalized marked-fiber cubic-phase panel,
   inspect every job and retained artifact, independently replay the evidence,
