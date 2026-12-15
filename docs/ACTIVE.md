@@ -60,7 +60,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Freeze and evaluate a deterministic alternative quotient-basis family on the original fixed six systems, charging selection/factorization/canonical-export work and preserving all source/control/proof/degree/PQ/scalar/resource gates; source review and bounded discriminator first, no clocks or speed claim (Codex, started2026-12-15, branch codex/relation-quotient-basis-discriminator-20261215; original15×active/unachieved; Conductor/checkpoint/S3 waived). [pcc:unverified]
+- [ ] Freeze and evaluate a deterministic alternative quotient-basis family on the original fixed six systems, charging selection/factorization/canonical-export work and preserving all source/control/proof/degree/PQ/scalar/resource gates; source review and bounded discriminator first, no clocks or speed claim (Codex, started2026-12-15, branch codex/relation-quotient-basis-discriminator-20261215, PR #8411; original15×active/unachieved; Conductor/checkpoint/S3 waived). [pcc:unverified]
 - [x] Implement a default-off native symbolic-work inventory for the first structural lead, preserving all original fixed-six inputs, source/control/proof/degree/PQ/scalar gates and budgets; collect no comparison clocks or speed claims. Stage native helper checks, genuine Root type/codegen admission and actual full-call diagnostics separately; preserve original15× as active/unachieved (Codex, started2026-12-15, branch codex/relation-native-symbolic-inventory-20261215, PR #8403; Conductor/checkpoint/S3 waived). [pcc:unverified]
 Prime-field index-calculus ECDLP is the direction to push on (owner,
 2026-12-13). The pinned genus-3 HECDLP goal is unchanged; these are the
