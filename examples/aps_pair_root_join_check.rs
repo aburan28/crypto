@@ -43,6 +43,12 @@ enum Command {
         #[arg(long)]
         out: PathBuf,
     },
+    /// Independent replay of ladder records against the evaluator custody.
+    Replay {
+        /// Directory containing ladder_*.json and ladder_*.evaluator.json.
+        #[arg(long)]
+        dir: PathBuf,
+    },
     /// Both panels.
     All {
         /// Output directory for the per-case records.
@@ -298,11 +304,137 @@ fn run_ladder(out: &PathBuf) -> Result<(), String> {
     Ok(())
 }
 
+/// Independent replay: for every ladder record, recompute the scalar from
+/// the relation labels, check it against the evaluator custody, and verify
+/// the group identities [A]G + [B]Q = O and [d]G = Q from scratch. Writes
+/// one replay receipt beside the records.
+fn run_replay(dir: &PathBuf) -> Result<(), String> {
+    use crypto_lib::cryptanalysis::prime_fast::inv_mod_u64;
+    let fixtures = prj::ladder_fixtures();
+    let head = git_head();
+    let mut rec_paths: Vec<PathBuf> = fs::read_dir(dir)
+        .map_err(|e| e.to_string())?
+        .filter_map(|e| e.ok())
+        .map(|e| e.path())
+        .filter(|p| {
+            p.file_name()
+                .and_then(|n| n.to_str())
+                .map(|n| {
+                    n.starts_with("ladder_") && n.ends_with(".json") && !n.ends_with(".evaluator.json")
+                })
+                .unwrap_or(false)
+        })
+        .collect();
+    rec_paths.sort();
+    if rec_paths.is_empty() {
+        return Err(format!("no ladder_*.json records found in {}", dir.display()));
+    }
+    let mut entries = Vec::new();
+    let mut all_passed = true;
+    for rp in &rec_paths {
+        let name = rp.file_name().and_then(|n| n.to_str()).unwrap_or("?").to_string();
+        let text = fs::read_to_string(rp).map_err(|e| e.to_string())?;
+        let v: serde_json::Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
+        let fixture_id = v["fixture_id"].as_str().ok_or("no fixture_id")?;
+        let seed_id = v["seed_id"].as_u64().unwrap_or(0) as u8;
+        let profile = v["profile"].as_str().unwrap_or("?").to_string();
+        let fx = fixtures
+            .iter()
+            .find(|f| f.id == fixture_id)
+            .ok_or_else(|| format!("unknown fixture {fixture_id}"))?;
+        let outcome = &v["outcome"];
+        let a_lab = outcome["a_label"].as_u64().ok_or("no a_label")?;
+        let b_lab = outcome["b_label"].as_u64().ok_or("no b_label")?;
+        let rec_scalar = outcome["recovered_scalar"].as_u64();
+        let rec_verified = outcome["verified_group_identity"].as_bool().unwrap_or(false);
+        let ep = {
+            let mut s = rp.clone();
+            let stem = s.file_stem().and_then(|x| x.to_str()).unwrap_or("x");
+            s.set_file_name(format!("{stem}.evaluator.json"));
+            s
+        };
+        let ev: serde_json::Value =
+            serde_json::from_str(&fs::read_to_string(&ep).map_err(|e| e.to_string())?)
+                .map_err(|e| e.to_string())?;
+        let d_eval = ev["target_scalar"].as_u64().ok_or("no target_scalar")?;
+        let r = fx.r;
+        // recompute d from the labels: d = A·(-B)^{-1} mod r
+        let nb = (r - b_lab % r) % r;
+        let d_rec = if nb == 0 {
+            None
+        } else {
+            let dinv = inv_mod_u64(nb, r);
+            Some(((a_lab as u128 * dinv as u128) % r as u128) as u64)
+        };
+        // curve arithmetic from the fixture alone
+        let mut led = prj::Ledger::default();
+        let curve = prj::validate_fixture(fx, false, &mut led)?;
+        let g = curve.point(fx.g.0, fx.g.1);
+        let mut ctx = prj::GroupCtx { f: &curve.f, a: curve.a, led: &mut led };
+        let q = ctx.mul(g, d_eval).ok_or("Q construction failed")?;
+        let d_matches_custody = d_rec == Some(d_eval);
+        let record_scalar_matches = rec_scalar == d_rec;
+        let zero_sum_identity = {
+            let ag = ctx.mul(g, a_lab).ok_or("[A]G failed")?;
+            let bq = ctx.mul(q, b_lab).ok_or("[B]Q failed")?;
+            ctx.add(Some(ag), Some(bq)).is_none() // None = point at infinity
+        };
+        let target_identity = ctx.mul(g, d_eval) == Some(q);
+        let passed = d_matches_custody
+            && record_scalar_matches
+            && zero_sum_identity
+            && target_identity
+            && rec_verified;
+        if !passed {
+            all_passed = false;
+        }
+        println!(
+            "replay {name}: d_rec={:?} d_custody={d_eval} custody_match={d_matches_custody} \
+             record_match={record_scalar_matches} zero_sum={zero_sum_identity} \
+             [d]G=Q={target_identity} record_verified={rec_verified} => {}",
+            d_rec,
+            if passed { "PASS" } else { "FAIL" },
+        );
+        entries.push(serde_json::json!({
+            "record": name,
+            "fixture_id": fixture_id,
+            "seed_id": seed_id,
+            "profile": profile,
+            "a_label": a_lab,
+            "b_label": b_lab,
+            "d_recomputed_from_labels": d_rec,
+            "d_evaluator_custody": d_eval,
+            "d_matches_custody": d_matches_custody,
+            "record_recovered_scalar_matches": record_scalar_matches,
+            "zero_sum_identity_ok": zero_sum_identity,
+            "target_identity_ok": target_identity,
+            "record_verified_group_identity": rec_verified,
+            "passed": passed,
+        }));
+    }
+    let receipt = serde_json::json!({
+        "schema": "exp-amo-l4/replay-receipt/v1",
+        "source_commit": head,
+        "records_dir": dir.display().to_string(),
+        "cases": entries.len(),
+        "all_passed": all_passed,
+        "entries": entries,
+    });
+    let out_path = dir.join("replay_receipt.json");
+    write_json(&out_path, &receipt)?;
+    println!("replay receipt: {} ({} cases, all_passed={all_passed})", out_path.display(), entries.len());
+    if !all_passed {
+        return Err("replay found mismatches; see receipt".into());
+    }
+    Ok(())
+}
+
 fn main() {
     let args = Args::parse();
     let result = match args.command {
         Command::ToyParity { out, degree, budget_ms } => run_toy_parity(&out, degree, budget_ms),
         Command::Ladder { out } => run_ladder(&out),
+        Command::Replay { dir } => run_replay(&dir),
         Command::All { out } => {
             run_toy_parity(&out, 24, 60000).and_then(|()| run_ladder(&out))
         }

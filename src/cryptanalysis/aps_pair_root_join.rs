@@ -780,6 +780,13 @@ pub struct CandidateOutcome {
     pub b_label: u64,
     /// True when `B != 0` and `[d]G = Q` verified.
     pub informative: bool,
+    /// The scalar recovered from the labels, `d = A·(-B)^{-1} mod r`, when
+    /// `B != 0` (join arm). `None` for the oracle/comparator arms, which
+    /// verify the affine zero-sum but do not recover a scalar.
+    pub recovered_scalar: Option<u64>,
+    /// `[d]G = Q` checked against the given target coordinates (join arm
+    /// only; false where no scalar was recovered).
+    pub verified_group_identity: bool,
 }
 
 pub fn label_sum(base: &[BasePoint], idx: &[usize], signs: &[i32; 4], label: usize, r: u64) -> u64 {
@@ -841,6 +848,8 @@ pub fn join_and_verify(
                     let a_lab = label_sum(base, &idx, &signs, 0, r);
                     let b_lab = label_sum(base, &idx, &signs, 1, r);
                     let mut informative = false;
+                    let mut recovered_scalar: Option<u64> = None;
+                    let mut verified_group_identity = false;
                     if b_lab != 0 {
                         // d = -A/B in plain residues (same convention as the
                         // rho collision recovery): one inversion, one mulmod.
@@ -851,7 +860,9 @@ pub fn join_and_verify(
                         ctx.led.field_mul += 1;
                         let chk = ctx.mul(g, d);
                         ctx.led.final_checks += 1;
-                        informative = chk == Some(q);
+                        verified_group_identity = chk == Some(q);
+                        informative = verified_group_identity;
+                        recovered_scalar = Some(d);
                     } else {
                         ctx.led.relations_uninformative_b0 += 1;
                     }
@@ -865,6 +876,8 @@ pub fn join_and_verify(
                         a_label: a_lab,
                         b_label: b_lab,
                         informative,
+                        recovered_scalar,
+                        verified_group_identity,
                     });
                     if informative && stop_on_success {
                         return Ok(outcomes);
@@ -967,6 +980,10 @@ pub fn affine_oracle(
                             a_label: a_lab,
                             b_label: b_lab,
                             informative: b_lab != 0,
+                            // oracle arm: verifies the affine zero-sum, does
+                            // not recover a scalar.
+                            recovered_scalar: None,
+                            verified_group_identity: false,
                         });
                     }
                 }
@@ -1036,6 +1053,10 @@ pub fn affine_oracle_all(
                 a_label: a_lab,
                 b_label: b_lab,
                 informative: b_lab != 0,
+                // oracle arm: verifies the affine zero-sum, does not recover
+                // a scalar.
+                recovered_scalar: None,
+                verified_group_identity: false,
             });
         }
     }
@@ -1306,6 +1327,7 @@ pub fn ladder_case(
     };
     for attempt in 0..LADDER_CAP {
         led.base_attempts += 1;
+        record.attempts_used = attempt + 1;
         let base = draw_base(curve, g, q, s as usize, fixture_id, replicate, attempt as u32, led)?;
         let parts_idx: Vec<Vec<usize>> = (0..4)
             .map(|p| {
@@ -1494,6 +1516,10 @@ fn verify_set(
             a_label: a_lab,
             b_label: b_lab,
             informative: b_lab != 0,
+            // comparator arm: verifies the affine zero-sum, does not recover
+            // a scalar.
+            recovered_scalar: None,
+            verified_group_identity: false,
         });
     }
     None
