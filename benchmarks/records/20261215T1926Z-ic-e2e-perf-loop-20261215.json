@@ -87,6 +87,42 @@
       "spread": null,
       "unit": "ir",
       "value": 2676639597.0
+    },
+    {
+      "baseline": 2660400000.0,
+      "better": "lower",
+      "n": 6,
+      "name": "n53_ic_instructions_shared_filter",
+      "note": "candidate ic-shared-filter (dac3232c): median of 6 interleaved rounds; -1.94% vs baseline, no arm overlap; merge passes removed",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ir",
+      "value": 2609235194.0
+    },
+    {
+      "baseline": 32000.0,
+      "better": "lower",
+      "n": 6,
+      "name": "n53_ic_minor_faults_shared_filter",
+      "note": "minor faults per n53 run: base median ~32k, candidate ~25.8k (-20%); merge's untouched-zero reads eliminated",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 25750.0
+    },
+    {
+      "baseline": 3233000000.0,
+      "better": "lower",
+      "n": 6,
+      "name": "n53_ic_cycles_shared_filter",
+      "note": "median paired ratio 0.949 (4/6 rounds win); co-tenant noise, instructions are the deterministic metric",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "cycles_per_op",
+      "value": 3217000000.0
     }
   ],
   "problem": "kernel:ic_e2e_vfilter_admission",
@@ -110,6 +146,27 @@
       "path": "research/ic_e2e_perf_20261215/knob_screen/parse_knob_screen.py",
       "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/a5/a577af197a6bd8c946f3ea887eabe2ccb7b070179450048c3c86e311e3bfe828",
       "sha256": "a577af197a6bd8c946f3ea887eabe2ccb7b070179450048c3c86e311e3bfe828",
+      "uploaded": false
+    },
+    {
+      "bytes": 785,
+      "path": "research/ic_e2e_perf_20261215/round2/ab-candidate-n53-r2.tsv",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/eb/eb85c1f85716d5854d17953d3a3d903d26499ecc9fb5c93406d4cf0b6392ac07",
+      "sha256": "eb85c1f85716d5854d17953d3a3d903d26499ecc9fb5c93406d4cf0b6392ac07",
+      "uploaded": false
+    },
+    {
+      "bytes": 665,
+      "path": "research/ic_e2e_perf_20261215/round2/ab-candidate-small.tsv",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/a7/a733af9c1b03d0b22c524ef3cec5f5e8588a2893a97f6cce65d2656771ce77de",
+      "sha256": "a733af9c1b03d0b22c524ef3cec5f5e8588a2893a97f6cce65d2656771ce77de",
+      "uploaded": false
+    },
+    {
+      "bytes": 1506,
+      "path": "research/ic_e2e_perf_20261215/round2/ab_candidate.sh",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/fc/fc6c6ae8c8c5f357e4f8d551569540e0a61e8914b945d4d28a23709dd86fc843",
+      "sha256": "fc6c6ae8c8c5f357e4f8d551569540e0a61e8914b945d4d28a23709dd86fc843",
       "uploaded": false
     }
   ],
