@@ -195,3 +195,9 @@ One verified address sum per shared filter and residual can replace the long mom
 Parent [G35](g35/README.md) at b4f31d0. [Hypothesis and falsifiers](g36/TESTS.md) · [Residues](g36/RESIDUES.md) · [Fixed-input high coefficient](g36/HASSE.md) · [Moving reference](g36/MOVING.md) · [Transposed trace](g36/TRACE.md) · [Costs and projection](g36/COSTS.md) · [Evidence](g36/CHECKS.md) · [Audit and handoff](g36/README.md) · [Replay](g36/replay.sh).
 
 The translated residues give the requested counts and address sums. One order-(p−2) coefficient of regular reciprocals also suffices. Partial cancellation within groups still forces high expanded precision in a rational model. The 816,915 toy coefficient checks all agreed and 13 of 32 shared-bank panels projected. G37 will seek a direct trace of a high power on short slot algebras without expanding their product.
+
+## G37 · Division-free detection and traces of high powers
+
+Parent [G36](g36/README.md) at 724f2d9. [Hypothesis and falsifiers](g37/TESTS.md) · [Projective trace](g37/PROJECTIVE.md) · [Scalar recurrences](g37/WINDOWS.md) · [Sections](g37/SECTIONS.md) · [Tensor powers](g37/POWERS.md) · [Costs and projection](g37/COSTS.md) · [Checks](g37/CHECKS.md) · [Overlap and handoff](g37/BRIDGE.md) · [Audit](g37/README.md) · [Replay](g37/replay.sh).
+
+A complete projective test needs one final Fermat power. Short recurrences for the summed powers are rare across centers even on short prefixes. A separate obstruction covers intermediate powers across arbitrary balanced partitions. The 813,384 toy traces all agreed, with 19 of 32 shared-bank panels projected. G38 will change validation sampling to test deliberate reuse of joins across endpoints.
