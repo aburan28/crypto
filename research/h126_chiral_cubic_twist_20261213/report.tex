@@ -1,0 +1,161 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.8in]{geometry}
+\usepackage{amsmath,booktabs,graphicx,hyperref,xcolor}
+\hypersetup{colorlinks=true,urlcolor=blue!55!black}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setlength{\emergencystretch}{2em}
+\newcommand{\pcctag}{\texttt{[pcc:unverified]}}
+\begin{document}
+\begin{center}
+{\LARGE H126 normalized marked-fiber cubic phase}\par
+\vspace{3pt}
+{\small Frozen derivation result and credential-free custody · 13 December 2026}
+\end{center}
+
+\section*{Derived boundary}
+H125 measured target variation in the exact symmetric functions of three cubic
+twist traces but no negation chirality.  H126 first considered the alternating
+Vandermonde
+\[
+ \Delta_Q=(\tau_0-\tau_1)(\tau_1-\tau_2)(\tau_2-\tau_0).
+\]
+Multiplication by a cubic residue class translates the cyclic group of three
+twists, so coordinate scaling induces only an even cycle.  On the complete
+H125 derivation curve the ordered trace triples of all 75 $Q,-Q$ pairs are
+identical.  H126 retains that route as an obstruction rather than fitting a
+replacement to labelled rows. \pcctag
+
+\section*{Frozen marked observable}
+For the H124 Miller function
+\[
+ f_{3,Q}=\frac{\ell_{Q,Q}\ell_{2Q,Q}}{v_{2Q}v_{3Q}},\qquad
+ \operatorname{div}(f_{3,Q})=3[Q]-[3Q]-2[O],
+\]
+let $a_Q$ be its leading coefficient relative to the local parameter
+$t=x-x(Q)$.  At the eight fixed public markers $R_j=[j]G$, freeze
+\[
+ \phi_j(Q)=\operatorname{ind}_3\!\left(f_{3,Q}(R_j)/a_Q\right).
+\]
+Branch and pole fibers are explicit symbols; cancelled finite values use exact
+derivative limits.  The evaluator receives curve data and coordinates of $Q$,
+never a scalar label.
+
+Under $(x,y)\mapsto(u^2x,u^3y)$, the frozen convention gives $f'=u^2f$.
+Because $t'=u^2t$, one has $a'_Q=u^{-4}a_Q$, hence
+\[
+ \frac{f'}{a'_Q}=u^6\frac{f}{a_Q}.
+\]
+The multiplier is a cube, so the normalized cubic phase is unchanged.  The
+native source checks both raw scaling laws before accepting phase equality.
+\pcctag
+
+\begin{center}
+\includegraphics[width=0.96\textwidth]{figure.png}
+\end{center}
+
+\section*{Preregistered derivation screen}
+The corpus is every nonidentity point of
+$E/\mathbf F_{157}:y^2=x^3+x+4$, of prime order 151.  It is an already
+committed derivation set, not fresh validation.  Before any outcome evaluation,
+the protocol freezes the following:
+
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+Component & Frozen value \\
+\midrule
+targets & all 150, coordinate order \\
+markers & $[j]G$, $1\leq j\leq8$ \\
+isomorphism controls & $u=2,3$ \\
+ablation & unnormalized cubic classes \\
+admission & two vectors and one regular negation distinction \\
+reliability & independent recomputation, replay, five mutations \\
+randomness & none; bitwise replay \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The collision-stripped negation statistic compares a marker only when it is
+regular for both points.  Complete evenness, constant vectors, a scaling
+failure or a verifier failure closes this exact eight-marker candidate without
+changing its marker set or threshold.  No label stream, digit rule, recursion,
+matched-rho comparison or PCC claim is in scope. \pcctag
+
+\clearpage
+\section*{Frozen result}
+The sole admitted custody run evaluated all 150 targets and admitted the
+candidate under the frozen structural rule.  It found 146 distinct normalized
+eight-marker vectors.  All 75 target-negation pairs differed at a marker that
+was regular for both members, over 584 such comparable marker entries; all 75
+complete vectors differed as well.  There were eight branch symbols and eight
+pole symbols.  \pcctag
+
+The closed ordered-trace control differed on 0/75 negation pairs and all 150
+Vandermonde values remained zero.  Every raw row changed under the two scale
+controls while the normalized $u=2$ and $u=3$ vectors had zero failures.  No
+candidate or threshold was fitted after this outcome.  This is a structural
+admission on the derivation corpus: the run contains no scalar labels,
+classifier, decoder, complexity fit or speed claim.  \pcctag
+
+\begin{center}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+stream & add/sub & mul & inv & pow mul & $E+$ & $E2$ & markers & classes \\
+\midrule
+primary & 12,484 & 61,206 & 2,265 & 50,784 & 156 & 151 & 1,200 & 2,368 \\
+controls & 37,484 & 156,628 & 6,616 & 128,632 & 2,100 & 600 & 2,400 & 4,736 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section*{Source and execution custody}
+Two separately coded Rust programs independently implement the curve group,
+Miller evaluation, local coefficient, cubic classes, trace audit, scale laws
+and semantic operation counts.  A third native program creates controlled
+phase, special-symbol, coordinate, cost and trace corruptions.  All compile
+with Rust 1.100.0, optimization and warnings denied; their pre-panel self-tests
+pass.
+
+The admitted credential-free workflow run is
+\href{https://github.com/isogeny-labs/crypto/actions/runs/49159301067}{49159301067}.
+\begin{center}\small
+workflow: \texttt{524bac26469d9cff05e0b95b89bf5b0db0448251}\\
+scientific source: \texttt{51e5cdf742fd88cd1586bc17f959414864bc8e25}
+\end{center}
+Its contract, build, run and separate replay jobs all succeeded without AWS
+credentials.  Three producer
+streams are byte-identical; three independent verifier executions pass.  Two
+five-mutation suites reject phase, special-symbol, coordinate, cost and trace
+corruptions.  Every internal artifact manifest passes, and the retained static
+verifier passed once more against the downloaded primary output.  Immutable
+artifact IDs, ZIP hashes, raw rows and receipts are imported under
+\texttt{evidence/run-49159301067/}.  \pcctag
+
+The earlier AWS routes, runs 49154824138 and 49156706180, remain recorded as
+zero-scientific-attempt preflight failures.  The first stopped at the OIDC
+subject gate; the second stopped at AWS role assumption.  Neither produced a
+panel outcome.
+
+\section*{Prior-work boundary}
+H116 tested quadratic characters of fixed-anchor doubling Miller functions at
+a moving target.  H124/H125 introduced a moving target-tethered cubic Miller
+cover and symmetric twist traces.  Pairing and elliptic-net evaluations are
+adjacent prior art.  Exact arXiv searches for ``Miller function'' with
+``cubic'' or ``normalization'' returned no records; this bounded search gap is
+not an absence or publication-novelty claim. \pcctag
+
+\section*{Sources}
+\footnotesize
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item V. Miller, \emph{Short Programs for Functions on Curves} (1986),
+\url{https://crypto.stanford.edu/miller/miller.pdf}.
+\item K. Stange, \emph{Elliptic nets and elliptic curves}, Algebra \& Number
+Theory 5 (2011), \url{https://doi.org/10.2140/ant.2011.5.197}.
+\item K. Eisentr\"ager, K. Lauter and P. Montgomery, \emph{The Weil Pairing,
+and Its Efficient Calculation}, Journal of Cryptology 21 (2008),
+\url{https://doi.org/10.1007/s00145-004-0315-8}.
+\item Repository protocols H116 Miller-doubling Kummer parity, H124 cyclic
+cubic Miller Prym and H125 integral Prym Frobenius.
+\end{enumerate}
+\end{document}
