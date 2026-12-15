@@ -227,3 +227,23 @@ Cost structure: 99.8% of C_L2 is the F4 row-reduction stage (e.g. T101 rep0:
   A native non-F4 RR-divisor solver is the open unlock (scale synthesis §4).
 - **Claim limit:** no exponent, sub-rho or security claim follows. All
   numbers `[pcc:unverified]`.
+
+### Readback (2026-12-15, closure audit by a parallel session, PR #8311)
+
+An independent closure/readback audit read all 27 final L2 records and added
+aggregate consistency checks: every cell's class histogram satisfies
+`verified_informative + verified_uninformative_b0 = 48 × unique support count`
+(675 supports, 32,400 verified roots, 192 B=0 roots on 4 supports, 32,208
+informative roots on 671 supports; `final_checks` equals the informative root
+count per cell). Its retrospective per-relation normalization confirms the
+clean negative: `(C_L2/C_Split4)·(N_part/N_whole)` = 8.98–20.31 across the
+nine cells (all lose even before useful-rank adjustment), the per-part L2 F4
+row-reduction multiplications alone are 48.31–51.81x the entire recorded
+Split4 counter, and raw-support break-even for any future solver is
+`C_new < C_Split4 · N_whole/N_part` (T101 rep0 strict ceiling 27,021,002
+recorded units). Two gate observations for future work (no effect on this
+panel — all 18 verdicts were `complete`): the whole-V PARITY gate tests set
+equality and `!timed_out` rather than `complete`, and the driver's per-part
+gate ignores `stats.verdict`; a future completeness assertion should require
+`complete` and no decode errors. The audit requests no rerun of the stopped
+formulation; the stop decision and the original negative evidence stand.

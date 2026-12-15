@@ -85,9 +85,17 @@ lead's protocol stops here. 99.8% of C_L2 is the F4 row-reduction stage
 1. **Native L2 solver without F4** (the key unlock, now measured as the
    binding constraint): the RR-divisor system needs a decomposition solver
    competitive with the join — the prime-split-graph lane's qq-horner
-   pseudogcd machinery is the candidate. Acceptance: charged cost within
-   ~1.5× of Split4 per relation on the toy cells, which would convert the
-   ~8.8× supply gain into a net win. Measure at 31–48 bits.
+   pseudogcd machinery is the candidate. Acceptance (corrected by the
+   2026-12-15 closure/readback audit, PR #8311 comment): raw-support
+   break-even requires the new solver's total charged cost below
+   `C_Split4 · N_whole/N_part` — per-relation cost parity with Split4
+   (T101 rep0 strict ceiling 27,021,002 recorded units; the looser "within
+   ~1.5x Split4 per relation" screen would still be a 50% per-relation
+   loss). The audit further shows the per-part L2 F4 row-reduction
+   multiplications alone are 48–52x the entire Split4 counter on all nine
+   cells, so scope expansion alone cannot make the current F4 engine
+   competitive, and deduplicating the recovery checks is not a meaningful
+   rescue. Measure at 31–48 bits.
 2. **Batched inversion / batched sqrt** in the pair-root join (sqrt is ~half
    the pair-table cost); the ladder ledger's field_inv and sq counts price
    the opportunity per cell.
