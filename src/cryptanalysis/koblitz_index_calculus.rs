@@ -4880,6 +4880,26 @@ fn scan_vfilter_enabled() -> bool {
     *ON.get_or_init(|| std::env::var("KIC_SCAN_VFILTER").map_or(true, |v| v != "0"))
 }
 
+/// The scans' filter-word prefetch distance in keys
+/// (`KIC_SCAN_LOOKAHEAD`, default 32): how many iterations ahead of the
+/// filter test a key's presence word is sent for.  The block fill hands
+/// the test loop every key's word and bits up front, so the distance only
+/// buys lead time for the random presence load: a table whose filter
+/// outgrows the cache hierarchy needs more of it to cover a miss, and a
+/// filter that fits needs less instruction overlap than the default buys.
+/// Which distance wins is a property of the table, so it is a knob, not a
+/// constant: measured on the v7 rungs (research/ic_e2e_perf_20261215/).
+fn scan_lookahead() -> usize {
+    static LA: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *LA.get_or_init(|| {
+        std::env::var("KIC_SCAN_LOOKAHEAD")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .filter(|&v| (8..=4096).contains(&v))
+            .unwrap_or(32)
+    })
+}
+
 /// **Every pair sum of a factor base**, `P_i + P_j` for `i ≤ j`, sorted
 /// by packed point identity so a sum can be looked up by binary search.
 ///
@@ -8375,7 +8395,8 @@ impl PairSumTable {
         // [`Self::witnesses_fast_inner`].  Little enough that a search
         // stopping at its first witness has not paid for the rest.
         const BLOCK: usize = 1024;
-        const LOOKAHEAD: usize = 32;
+        #[allow(non_snake_case)]
+        let LOOKAHEAD = scan_lookahead();
         let mut admitted_offsets = Vec::with_capacity(BLOCK / 8);
         let mut hashes = Vec::with_capacity(BLOCK);
         let vfilter = scan_vfilter_enabled();
@@ -8586,7 +8607,8 @@ impl PairSumTable {
                 // the rests are formed without their ordinates and only
                 // the ones the filter admits are completed.
                 const BLOCK: usize = 1024;
-                const LOOKAHEAD: usize = 32;
+                #[allow(non_snake_case)]
+                let LOOKAHEAD = scan_lookahead();
                 let mut rests = Vec::with_capacity(BLOCK);
                 let mut lambdas: Vec<u64> = Vec::with_capacity(BLOCK);
                 let mut scratch = BatchScratch::default();
@@ -8695,7 +8717,8 @@ impl PairSumTable {
                 //
                 // An early exit still throws away at most a row, as it
                 // always did — the row is the slice `add_many` batches.
-                const LOOKAHEAD: usize = 32;
+                #[allow(non_snake_case)]
+                let LOOKAHEAD = scan_lookahead();
                 let mut sums = Vec::new();
                 let mut negs = Vec::new();
                 let mut rests = Vec::new();

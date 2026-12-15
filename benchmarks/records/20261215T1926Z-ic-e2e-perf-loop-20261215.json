@@ -1,0 +1,128 @@
+{
+  "branch": "opencode/ic-e2e-perf-20261214",
+  "closed_utc": null,
+  "commands": [],
+  "commit": "d45982d2d0780953c3d401fe79e5bae694aa02c3",
+  "commit_dirty": false,
+  "created_utc": "2026-12-15T19:26:36+00:00",
+  "curve_uid": null,
+  "entries": [],
+  "host": {
+    "cpu": "AMD Ryzen Threadripper PRO 9975WX 32-Cores",
+    "cpus_online": 64,
+    "hostname": "wrx90",
+    "isolation": "unstated",
+    "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43"
+  },
+  "id": "20261215T1926Z-ic-e2e-perf-loop-20261215",
+  "metrics": [
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 3,
+      "name": "n53_ic_instructions_default",
+      "note": "median of 3 interleaved rounds; baseline binary da147db2; n53 rung, rho off; KIC defaults",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ir",
+      "value": 2660246087.0
+    },
+    {
+      "baseline": 2660246087.0,
+      "better": "lower",
+      "n": 3,
+      "name": "n53_ic_instructions_scan_vfilter_off",
+      "note": "KIC_SCAN_VFILTER=0: +14.3% instructions; the block-fill scan feature earns its keep",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ir",
+      "value": 3041151718.0
+    },
+    {
+      "baseline": 2660246087.0,
+      "better": "lower",
+      "n": 3,
+      "name": "n53_ic_instructions_walk_vfilter_off",
+      "note": "KIC_WALK_VFILTER=0: +1.7% instructions; the November feature measures positive",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ir",
+      "value": 2706605419.0
+    },
+    {
+      "baseline": 2660246087.0,
+      "better": "lower",
+      "n": 3,
+      "name": "n53_ic_instructions_inv_tables_off",
+      "note": "KIC_INV_TABLES=0: +0.9% instructions; the November feature measures positive",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ir",
+      "value": 2682911677.0
+    },
+    {
+      "baseline": 2660246087.0,
+      "better": "lower",
+      "n": 3,
+      "name": "n53_ic_instructions_filter_double_off",
+      "note": "KIC_FILTER_DOUBLE=0: +0.7% instructions (more admitted keys); doubling earns its keep",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ir",
+      "value": 2679148951.0
+    },
+    {
+      "baseline": 2660246087.0,
+      "better": "lower",
+      "n": 3,
+      "name": "n53_ic_instructions_filter_layout_low",
+      "note": "KIC_FILTER_LAYOUT=low: +0.6% instructions",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ir",
+      "value": 2676639597.0
+    }
+  ],
+  "problem": "kernel:ic_e2e_vfilter_admission",
+  "raw": [
+    {
+      "bytes": 2104,
+      "path": "research/ic_e2e_perf_20261215/knob_screen/results.tsv",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/c8/c8633e0d4051a2416b1c26ea81ab0c2621b5cef8e276874b346b0d4529a31b13",
+      "sha256": "c8633e0d4051a2416b1c26ea81ab0c2621b5cef8e276874b346b0d4529a31b13",
+      "uploaded": false
+    },
+    {
+      "bytes": 2094,
+      "path": "research/ic_e2e_perf_20261215/knob_screen/knob_screen.sh",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/be/be2599eea4e41093588081e0b3d17bea3171a5612497331d373ef31351cd2845",
+      "sha256": "be2599eea4e41093588081e0b3d17bea3171a5612497331d373ef31351cd2845",
+      "uploaded": false
+    },
+    {
+      "bytes": 2246,
+      "path": "research/ic_e2e_perf_20261215/knob_screen/parse_knob_screen.py",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/a5/a577af197a6bd8c946f3ea887eabe2ccb7b070179450048c3c86e311e3bfe828",
+      "sha256": "a577af197a6bd8c946f3ea887eabe2ccb7b070179450048c3c86e311e3bfe828",
+      "uploaded": false
+    }
+  ],
+  "repo": "crypto",
+  "reports": {
+    "pdf": null,
+    "png": [],
+    "svg": []
+  },
+  "schema": "bench.record/v1",
+  "session": null,
+  "slug": "ic-e2e-perf-loop-20261215",
+  "status": "open",
+  "summary": "",
+  "validation": null
+}
