@@ -33,9 +33,16 @@ public:
         assert(2*int(chords_.size()) == order);
     }
 
-    int count(const Line& line, std::set<Line>* centers = nullptr) {
+    int count(const Line& line, std::set<Line>* centers = nullptr,
+            std::vector<Point>* quotient_points = nullptr) {
         const auto& f = curve_.f;
         const int a = curve_.a2[0], t = curve_.a4[0];
+        if (quotient_points && inverse_.empty()) {
+            inverse_.resize(f.p);
+            inverse_[1] = 1;
+            for (int i = 2; i < f.p; ++i)
+                inverse_[i] = f.m(-1LL*(f.p/i)*inverse_[f.p%i]);
+        }
         const auto [l0,l1,l2] = line;
         int hits = 0;
         for (const auto& chord : chords_) {
@@ -55,6 +62,17 @@ public:
             const int delta = f.m(1LL*linear*linear-4LL*leading*constant);
             if (root_[delta] >= 0) continue;
             ++hits;
+            if (quotient_points) {
+                // Keep one point of the conjugate pair above this center.
+                const int radical = root_[f.pm(delta,inverse_[f.ns])];
+                assert(radical > 0);
+                const int scale = inverse_[f.m(2*leading)];
+                const F v{f.pm(-linear,scale),f.pm(radical,scale),0,0};
+                const F abscissa = f.add(v,curve_.a2);
+                const F numerator = f.sub(f.mul(f.of(x),v),f.of(intercept));
+                const F w = f.mul(abscissa,f.mul(numerator,f.of(inverse_[y])));
+                quotient_points->push_back({abscissa,w,false});
+            }
             if (centers) {
                 const Line center = rational_projective(f,{f.of(z),f.of(x),f.of(y)});
                 assert(plane_cubic(curve_,center) != 0);
@@ -121,7 +139,7 @@ public:
 
 private:
     const Curve& curve_;
-    std::vector<int> root_;
+    std::vector<int> root_, inverse_;
     std::vector<Chord> chords_;
     int minimum_, maximum_ = 0;
     U lines_ = 0, total_ = 0;

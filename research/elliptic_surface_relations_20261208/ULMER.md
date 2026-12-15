@@ -3183,3 +3183,148 @@ regular control satisfies the count bound. The
 exceptional zero counts therefore distinguish
 only the small torsion configuration in this
 family.
+
+### Simultaneous admission with opposite marking signs
+
+At the same input $P$, two distinct forced lines
+through $-P$ cannot share one external center.
+Instead take the signs $A$ and $-A$ of one
+active marking. For $X=-A-P$ the other point is
+$-X-2P$. Thus the quotient point $D=I(X)$ changes
+to $-D-J$ with $J=2I(P)$. We assume that $P$ is
+nonzero and all line intersections are in a
+rational subgroup of order coprime to six.
+
+For each admitted center on the first line, lift
+its residual quadratic to one quotient point $D$.
+Switch signs by the formula above. Its center is
+independent of the choice between $D$ and $\pi D$.
+Test that center against the second line. Each
+success represents four active markings, from
+the two conjugates and the two points above each
+under $I$. There are at most two such successes
+for a given ordered pair of lines.
+
+#### Residual intersections and their parity
+
+Translate the dual chord embedding by $B_0$ so
+its plane sections belong to $|3O|$ on $E'$.
+Let $Q=D-B_0$ and $R=\pi D-B_0$. The sign switch
+in these coordinates is still $f(Q)=-Q-J$.
+Write $H_1,H_2$ for the two dual projection
+points corresponding to the prescribed lines.
+
+On $E'\times E'$ consider the residual curve
+$C$ of ordered pairs $Q,R$ in a common fiber of
+the first projection, with the diagonal removed
+as a divisor. Its class is three times each
+coordinate fiber minus the diagonal. The
+simple-branch argument above gives geometric
+monodromy $S_3$, so this curve is irreducible.
+The analogous residual curve $C'$ for the
+second projection applied after $f$ has the
+same numerical class. These curves differ.
+Coincidence would identify the two degree-three
+maps up to an automorphism of the projective
+line, since the generic fibers would agree.
+But the first fibers have sum $O$ and the
+second pullbacks have sum $-3J\ne O$.
+
+The two coordinate fibers and the diagonal
+each have self-intersection zero and distinct
+ones intersect once. Consequently $C\cdot C'=6$.
+An admitted conjugate pair gives two distinct
+ordered intersections, so at most three pairs
+could occur by this count alone.
+
+To exclude three, put $B=-Q-R$. The generic
+fiber over $B$ consists of the two orders of
+the residual pair. On the normalization of
+$C$, write $h$ for this map to $B$. Denote by
+$\Gamma_A$ the first projection fiber through
+$A$, and by $F_A$ the sum of the two coordinate
+divisors at $A$ restricted to the normalization.
+Then
+$$
+F_A+h^*[A]=h^*\Gamma_A.
+$$
+Indeed the unordered triple $Q,R,B$ is the
+whole first fiber. Requiring that it contain
+$A$ pulls back the hyperplane of plane sections
+through $A$, counting multiplicities.
+
+Use affine Weierstrass coordinates on the
+translated model. With projective points written
+as rows and affine points normalized to first
+coordinate one, the function
+$$
+F(B)=\frac{\det(H_2,f(Q),f(R))}{x(Q)-x(R)}
+$$
+is symmetric and descends to $B$. Let $\ell_A$
+be the affine linear equation of the section
+through $H_1,A$, with divisor $\Gamma_A-3[O]$.
+The function
+$$
+g(B)=F(B)\frac{\ell_{-J}(B)^3}
+{\ell_O(B)^2(x(B)-x(J))^3}
+$$
+satisfies
+$$
+h^*(\operatorname{div}(g)+3[J])=C'|_C
+$$
+on the normalization. To see this, the determinant
+has divisor $C'|_C+\Delta|_C-3F_{-J}$, where
+$\Delta$ is the diagonal. The denominator
+$x(Q)-x(R)$ has divisor
+$\Delta|_C+h^*[O]-2F_O$ by the two possibilities
+$R=\pm Q$. Substitution of the fiber identity
+and $\operatorname{div}(x-x(J))=[J]+[-J]-2[O]$
+gives the displayed equality.
+
+Thus the intersections descend to an effective
+degree-three divisor linearly equivalent to
+$3[J]$. Three distinct active pairs would exhaust
+it with rational points $B_1,B_2,B_3$ summing to
+$3J$. Each $B_i$ is outside the rational isogeny
+image by the earlier active criterion, since
+translation by $B_0$ preserves that image.
+Their sum is outside too, whereas $3J$ belongs
+to the image. This proves the two-pair bound.
+The divisor formula also makes $g$ a section
+in a three-dimensional space, with its only
+possible pole at $J$. This suggests interpolating
+the joint test instead of enumerating centers.
+
+#### Direct controls and matched prefixes
+
+At $P=G$ the small control enumerates all
+norm-one parameters using $(b+\eta)/(b-\eta)$
+for quadratic $b$ together with one. It checks
+both signs and counts $2,449,568$ active markings
+over ten fibers. Comparing every ordered pair
+of subgroup lines through $-P$ gives exact
+agreement with the quotient scan.
+
+| Ordered tests | Zero pairs | One pair | Two pairs | Three pairs |
+| --- | ---: | ---: | ---: | ---: |
+| Small lines | 6,970 | 1,534 | 306 | 0 |
+| Correct next digit | 3,775 | 939 | 139 | 0 |
+| Other next digits | 7,599 | 1,784 | 323 | 0 |
+
+On the matched exploratory cohort, force the
+split at the supplied previous prefix on the
+first sign. Test each next digit on the second.
+Of 4,853 interior positions, only 1,078 admit
+the correct digit, compared with 2,107 of 9,706
+alternatives. Exactly one candidate is admitted
+at 1,958 positions. Its label is correct at 671.
+Picking the largest joint count scores 33.64%
+with equal tie credit, versus 34.37% for the
+by-depth rotation.
+
+The first-line scan costs 48,969,692 quotient
+visits and 24,532,005 translated centers. Using
+joint admission as a mandatory filter loses
+most correct prefixes. This test concerns
+simultaneous realization of two prescribed
+splits, with the previous digits supplied.

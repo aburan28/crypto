@@ -106,6 +106,10 @@ cmp "$build_dir/embedding_center_holdout.out" embedding_center_holdout.expected
 c++ -std=c++17 -O3 -Wall -Wextra -Werror exceptional_quotient.cpp -o "$build_dir/exceptional_quotient"
 "$build_dir/exceptional_quotient" > "$build_dir/exceptional_quotient.out"
 cmp "$build_dir/exceptional_quotient.out" exceptional_quotient.expected
+"$build_dir/cofactor_pencil" joint-centers < cofactor_pencil.tsv > "$build_dir/joint_centers.out"
+cmp "$build_dir/joint_centers.out" joint_centers.expected
+"$build_dir/cofactor_pencil" embedding-joint-centers < embedding_panel.tsv > "$build_dir/embedding_joint_centers.out"
+cmp "$build_dir/embedding_joint_centers.out" embedding_joint_centers.expected
 c++ -std=c++17 -O3 -Wall -Wextra -Werror sparse_markings.cpp -o "$build_dir/sparse_markings"
 "$build_dir/sparse_markings" < cofactor_pencil.tsv > "$build_dir/sparse_markings.out"
 cmp "$build_dir/sparse_markings.out" sparse_markings.expected
@@ -704,3 +708,31 @@ controls. The last row totals the primes, fibers, exceptional lines,
 external points on those lines, rational points killed by three,
 fibers with a control, control lines, external points on the controls
 and admitted control centers. All exceptional admissions must vanish.
+
+The joint-centers control takes P equal to G and all subgroup lines
+through minus P on the original fibers of order at most 113. It
+enumerates the full norm-one parametrization including both signs.
+Each ordered line pair must receive exactly four active markings
+per accepted conjugate pair from the quotient scan. The fields are
+prime, curve parameter, subgroup order, active markings, number of
+lines and counts of ordered line pairs with zero through three hits.
+
+The embedding-joint-centers mode takes the same interior positions
+as embedding-center-count. It first forces the split for the graded
+earlier prefix. For each first center, translate the corresponding
+quotient point to the opposite sign and test the three possible next
+lines. Report fields as follows.
+
+- The first nine fields follow embedding-center-count for the first
+  lines only. The accepted-center total counts translated points.
+- The next eight fields give histograms from zero through three
+  conjugate-pair hits for correct and then alternative digits.
+  The last bin checks the parity exclusion independently.
+- The next two count positions with exactly one admissible digit
+  and positions where that digit was correct.
+- The five remaining triples give the same positions and sixfold
+  largest and smallest scores for interior, rotated, penultimate,
+  earlier and vertical groups as the single-line replay.
+
+This test supplies the earlier digits and uses the same selected
+targets and deterministic label rotation. It adds no random streams.

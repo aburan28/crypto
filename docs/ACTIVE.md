@@ -60,7 +60,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Bound common markings for two forced Ulmer lines (Cloud, started 2026-12-15, branch lane/elliptic-surface-joint-centers) — PR #8334
+- [x] Bound common markings for two forced Ulmer lines (Cloud, started 2026-12-15, branch lane/elliptic-surface-joint-centers) — PR #8334
 
 - [x] Classify exceptional quotient projections on Ulmer subgroup lines (Cloud, started 2026-12-15, branch lane/elliptic-surface-exceptional-quotient) — PR #8333
 

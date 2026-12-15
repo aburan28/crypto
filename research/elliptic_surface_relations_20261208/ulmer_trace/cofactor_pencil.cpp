@@ -1542,7 +1542,64 @@ public:
                   << ' ' << blind_numerator << '\n';
     }
 
-    static void center_counts(Curve curve, const Point& G, int r, int h, bool holdout) {
+    static void joint_control(Curve curve, const Point& G, const Point& T,
+            int u, int r, int order) {
+        curve.f.use_tower_arithmetic();
+        const Field& f = curve.f;
+        const Point S = curve.neg(G);
+        std::set<Line> lines;
+        Point point;
+        for (int i = 0; i < r; ++i) {
+            const auto line = point == S ? tangent_at(curve,S)
+                : cross(f,coordinates(f,S),coordinates(f,point));
+            lines.insert(rational_projective(f,line));
+            point = curve.add(point,G);
+        }
+
+        // Enumerate all norm-one parameters, independently of the
+        // quotient count. Include both signs of every active marking.
+        const int d = f.p*f.p+1;
+        const F eta{0,0,1,0};
+        std::map<std::pair<Line,Line>,U> direct;
+        U active = 0;
+        for (int i = 0; i < d; ++i) {
+            const F b = f.idx(i);
+            const F z = i == d-1 ? f.of(1) : f.mul(f.add(b,eta),f.inv(f.sub(b,eta)));
+            const auto A = ulmer(f,u,d,z);
+            if (!(curve.fr(curve.fr(A)) == curve.add(A,T))) continue;
+            active += 2;
+            const auto seed_line = [&](const Point& mark) {
+                const Point X = curve.neg(curve.add(mark,G));
+                const Line center = pencil_center(f,X,curve.add(X,T));
+                const Projective C{f.of(center[0]),f.of(center[1]),f.of(center[2])};
+                return rational_projective(f,cross(f,C,coordinates(f,S)));
+            };
+            const Line first = seed_line(A), second = seed_line(curve.neg(A));
+            if (!lines.count(first) || !lines.count(second)) continue;
+            ++direct[{first,second}];
+            ++direct[{second,first}];
+        }
+        assert(active == U(order)*(2*f.p+2-order));
+
+        ActiveCenterCount counter(curve,order);
+        const auto quotient = quotient_model(curve);
+        const Point shift = quotient_image(curve,curve.add(S,S));
+        std::array<U,4> distribution{};
+        for (const auto& first : lines) {
+            const auto partners = opposite_centers(curve,quotient,shift,counter,first);
+            for (const auto& second : lines) {
+                const int pairs = count_incident(f,partners,second);
+                const auto key = std::make_pair(first,second);
+                assert(direct[key] == 4*U(pairs));
+                ++distribution[pairs];
+            }
+        }
+        std::cout << f.p << ' ' << curve.a4[0] << ' ' << r << ' ' << active << ' ' << lines.size();
+        for (U n : distribution) std::cout << ' ' << n;
+        std::cout << '\n';
+    }
+
+    static void center_counts(Curve curve, const Point& G, int r, int h, bool holdout, bool joint) {
         curve.f.use_tower_arithmetic();
         ActiveCenterCount counter(curve,r*h);
         const Point generator = curve.mul(G,h);
@@ -1570,6 +1627,9 @@ public:
             }
         };
         Score leading, interior, rotated, penultimate, earlier, vertical;
+        std::array<U,4> correct_pairs{}, other_pairs{};
+        U unique = 0, unique_correct = 0;
+        const auto quotient = quotient_model(curve);
         std::map<std::size_t,std::vector<Position>> by_position;
         Point P;
         for (int scalar = 1; scalar < r; ++scalar) {
@@ -1578,9 +1638,22 @@ public:
             if (known.count(k) || bank.selected(scalar) == holdout) continue;
             const Point target = curve.mul(P,3*h);
             const auto reversed = prefix_digits(k,r);
+            Point shift;
+            if (joint) shift = quotient_image(curve,curve.neg(curve.add(P,P)));
             Point prefix;
             for (std::size_t i = 0; i+1 < reversed.size(); ++i) {
                 const Point tripled = curve.mul(prefix,3);
+                const int label = reversed[reversed.size()-1-i]+1;
+                if (joint && i == 0) {
+                    prefix = units[label];
+                    continue;
+                }
+                std::vector<Line> opposite;
+                if (joint) {
+                    const Point partner = curve.add(target,curve.neg(prefix));
+                    const Line first = forced_line(curve,P,std::min(prefix,partner),inverse_h);
+                    opposite = opposite_centers(curve,quotient,shift,counter,first);
+                }
                 std::array<int,3> counts{};
                 bool has_vertical = false;
                 for (int j = 0; j < 3; ++j) {
@@ -1588,9 +1661,18 @@ public:
                     const Point partner = curve.add(target,curve.neg(next));
                     const Line line = forced_line(curve,P,std::min(next,partner),inverse_h);
                     has_vertical |= line[2] == 0;
-                    counts[j] = counter.count(line);
+                    counts[j] = joint ? count_incident(curve.f,opposite,line) : counter.count(line);
                 }
-                const int label = reversed[reversed.size()-1-i]+1;
+                if (joint) {
+                    for (int j = 0; j < 3; ++j) {
+                        auto& histogram = j == label ? correct_pairs : other_pairs;
+                        ++histogram[counts[j]];
+                    }
+                    if (std::count(counts.begin(),counts.end(),0) == 2) {
+                        ++unique;
+                        unique_correct += counts[label] != 0;
+                    }
+                }
                 if (i == 0) leading.add(counts,label);
                 else {
                     by_position[i].push_back({counts,label});
@@ -1612,7 +1694,14 @@ public:
         std::cout << curve.f.p << ' ' << curve.a4[0] << ' ' << r;
         counter.report();
         assert(interior.positions == penultimate.positions+earlier.positions);
-        for (const auto& score : {leading,interior,rotated,penultimate,earlier,vertical})
+        if (joint) {
+            for (U n : correct_pairs) std::cout << ' ' << n;
+            for (U n : other_pairs) std::cout << ' ' << n;
+            std::cout << ' ' << unique << ' ' << unique_correct;
+        } else {
+            std::cout << ' ' << leading.positions << ' ' << leading.largest << ' ' << leading.smallest;
+        }
+        for (const auto& score : {interior,rotated,penultimate,earlier,vertical})
             std::cout << ' ' << score.positions << ' ' << score.largest << ' ' << score.smallest;
         std::cout << '\n';
     }
@@ -1805,9 +1894,7 @@ public:
         std::array<FieldCost,4> quotient_setup{};
         if (use_quotient) {
             const CountFieldCost count;
-            const auto& f = curve.f;
-            quotient.emplace(Curve{f,f.of(-2*curve.a2[0]),
-                f.of(f.pm(curve.a2[0],curve.a2[0])-4*curve.a4[0])});
+            quotient.emplace(quotient_model(curve));
             const auto coefficients = count.cost();
             for (std::size_t i = 1; i < negative_images.size(); ++i) {
                 const CountFieldCost image_count;
@@ -2275,6 +2362,32 @@ private:
             {constant[1],y1[1],f.m(-x1[1])});
     }
 
+    static Curve quotient_model(const Curve& curve) {
+        const auto& f = curve.f;
+        return {f,f.of(-2*curve.a2[0]),f.of(f.pm(curve.a2[0],curve.a2[0])-4*curve.a4[0])};
+    }
+
+    static std::vector<Line> opposite_centers(const Curve& curve, const Curve& quotient,
+            const Point& shift, ActiveCenterCount& counter, const Line& first) {
+        std::vector<Point> points;
+        counter.count(first,nullptr,&points);
+        std::vector<Line> centers;
+        centers.reserve(points.size());
+        for (const auto& D : points) {
+            assert(quotient.on(D) && D.x[1] != 0);
+            const Point opposite = quotient.add(shift,quotient.neg(D));
+            centers.push_back(quotient_image_center(curve,opposite));
+        }
+        return centers;
+    }
+
+    static int count_incident(const Field& f, const std::vector<Line>& centers, const Line& line) {
+        int pairs = 0;
+        for (const auto& center : centers) pairs += incident(f,line,center);
+        assert(pairs <= 3);
+        return pairs;
+    }
+
     static Point quotient_image(const Curve& original, const Point& X) {
         const Field& f = original.f;
         assert(!X.infinity && X.x != F{});
@@ -2285,8 +2398,12 @@ private:
 
     static Line quotient_center(const Curve& original, const Curve& quotient,
             const Point& negative_image, const Point& S) {
-        const Field& f = original.f;
         const Point image = quotient.add(negative_image,quotient_image(original,S));
+        return quotient_image_center(original,image);
+    }
+
+    static Line quotient_image_center(const Curve& original, const Point& image) {
+        const Field& f = original.f;
         assert(!image.infinity);
         const F v = f.sub(image.x,original.a2);
         const F intercept = f.mul(f.of(2*original.a4[0]),image.y);
@@ -3249,9 +3366,11 @@ int main(int argc, char** argv) {
         return 0;
     }
     const bool support = argc == 2 && std::string(argv[1]) == "seed-support";
+    const bool joint_control = argc == 2 && std::string(argv[1]) == "joint-centers";
+    const bool joint_digits = argc == 2 && std::string(argv[1]) == "embedding-joint-centers";
     const bool count_control = argc == 2 && std::string(argv[1]) == "center-count";
     const bool holdout = argc == 2 && std::string(argv[1]) == "embedding-center-holdout";
-    const bool count_digits = holdout || (argc == 2 && std::string(argv[1]) == "embedding-center-count");
+    const bool count_digits = joint_digits || holdout || (argc == 2 && std::string(argv[1]) == "embedding-center-count");
     const bool prescribed = argc == 2 && std::string(argv[1]) == "embedding-prescribed-splits";
     const bool embedding_support = argc == 2 && std::string(argv[1]) == "embedding-seed-support";
     const bool active_center = argc == 2 && std::string(argv[1]) == "embedding-active-center";
@@ -3269,8 +3388,8 @@ int main(int argc, char** argv) {
     const bool shared_covers = argc == 2 && std::string(argv[1]) == "shared-covers";
     const bool collision_profile = argc == 2 && std::string(argv[1]) == "collision-profile";
     const bool select_overlaps = collision_profile || (argc == 2 && std::string(argv[1]) == "overlap-rank");
-    if (argc != 1 && !count_control && !support && !select_overlaps && !shared_covers && !split_schedule && !adaptive_calibration && !forced_joins && !branch_conditioned && !recursive && !kummer_lifts) {
-        std::cerr << "usage: cofactor_pencil [overlap-rank|collision-profile|shared-covers|split-schedule|adaptive-calibration|forced-joins|branch-conditioned|recursive|embedding-recursive|embedding-rank-null|embedding-rank-witnesses|recentered-audit|embedding-recentered-audit|bank-closure|embedding-bank-closure|bank-growth|embedding-bank-growth|embedding-seed-cost|embedding-active-center|embedding-quotient-center|embedding-fixed-center|embedding-fixed-quotient|seed-support|embedding-seed-support|seed-support-orders|embedding-paired-rank|embedding-prescribed-splits|center-count|embedding-center-count|embedding-center-holdout|kummer-lifts]\n";
+    if (argc != 1 && !joint_control && !count_control && !support && !select_overlaps && !shared_covers && !split_schedule && !adaptive_calibration && !forced_joins && !branch_conditioned && !recursive && !kummer_lifts) {
+        std::cerr << "usage: cofactor_pencil [overlap-rank|collision-profile|shared-covers|split-schedule|adaptive-calibration|forced-joins|branch-conditioned|recursive|embedding-recursive|embedding-rank-null|embedding-rank-witnesses|recentered-audit|embedding-recentered-audit|bank-closure|embedding-bank-closure|bank-growth|embedding-bank-growth|embedding-seed-cost|embedding-active-center|embedding-quotient-center|embedding-fixed-center|embedding-fixed-quotient|seed-support|embedding-seed-support|seed-support-orders|embedding-paired-rank|embedding-prescribed-splits|center-count|embedding-center-count|embedding-center-holdout|joint-centers|embedding-joint-centers|kummer-lifts]\n";
         return 2;
     }
     std::mt19937_64 setup_rng(20261212), marking_rng(20261208),
@@ -3284,6 +3403,10 @@ int main(int argc, char** argv) {
         const int h = n/r, d = p*p+1;
         assert(n % r == 0 && std::gcd(h,r) == 1 && (embedding_recursive || d % r == 0) && t == u*u%p);
         assert(curve.on(G) && curve.mul(G,r) == O);
+        if (joint_control) {
+            if (r <= 113) SeedCostReplay::joint_control(curve,G,T,u,r,n);
+            continue;
+        }
         if (count_control) {
             if (r <= 113) ActiveCenterCount::exhaustive(curve,G,r,n);
             continue;
@@ -3304,7 +3427,7 @@ int main(int argc, char** argv) {
             assert((arm == 0 && degree == 4) || (arm == 1 && degree >= 64));
             std::mt19937_64 paired_marking(20261208+pair);
             if (count_digits) {
-                SeedCostReplay::center_counts(curve,G,r,h,holdout);
+                SeedCostReplay::center_counts(curve,G,r,h,holdout,joint_digits);
                 continue;
             }
             if (prescribed) {
