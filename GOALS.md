@@ -201,3 +201,9 @@ The translated residues give the requested counts and address sums. One order-(p
 Parent [G36](g36/README.md) at 724f2d9. [Hypothesis and falsifiers](g37/TESTS.md) · [Projective trace](g37/PROJECTIVE.md) · [Scalar recurrences](g37/WINDOWS.md) · [Sections](g37/SECTIONS.md) · [Tensor powers](g37/POWERS.md) · [Costs and projection](g37/COSTS.md) · [Checks](g37/CHECKS.md) · [Overlap and handoff](g37/BRIDGE.md) · [Audit](g37/README.md) · [Replay](g37/replay.sh).
 
 A complete projective test needs one final Fermat power. Short recurrences for the summed powers are rare across centers even on short prefixes. A separate obstruction covers intermediate powers across arbitrary balanced partitions. The 813,384 toy traces all agreed, with 19 of 32 shared-bank panels projected. G38 will change validation sampling to test deliberate reuse of joins across endpoints.
+
+## G38 · Shared joins and correlated closures
+
+Parent [G37](g37/README.md) at 872b2c2. [Hypothesis and falsifiers](g38/TESTS.md) · [Construction](g38/DESIGN.md) · [Proof](g38/PROOF.md) · [Support](g38/SUPPORT.md) · [Physical coincidences](g38/PHYSICAL.md) · [Tradeoffs](g38/REUSE.md) · [Costs](g38/COSTS.md) · [Evidence](g38/CHECKS.md) · [Audit and handoff](g38/README.md) · [Replay](g38/replay.sh).
+
+One closing search per validation suffices, even with a common join and paired feedback. A single-choice projection still needs Ω(N) shared-design attempts. A weaker support bound survives all alternatives. Postselected short cycles with consistent reused halves contribute no new constraints on typical inputs. The 48 toy panels gave 28 first and 29 alternative projections. The optimized conditional time order remains unchanged. G39 will test the top coefficient of a product of elliptic evaluation forms.
