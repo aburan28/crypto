@@ -8,9 +8,15 @@ plt.rcParams.update({"svg.fonttype": "none", "font.size": 10})
 ink, teal, blue = "#193750", "#00746c", "#346195"
 
 
+def normalize_svg(path):
+    lines = path.read_text().splitlines()
+    path.write_text("".join(line.rstrip() + "\n" for line in lines))
+
+
 def save(fig, name):
     for fmt in ("svg", "pdf", "png"):
         fig.savefig(f"{name}.{fmt}", dpi=150)
+    normalize_svg(Path(f"{name}.svg"))
     plt.close(fig)
 
 
