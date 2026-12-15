@@ -1,0 +1,16 @@
+{
+  "schema": "prime-pdp-e2e-solve/v1",
+  "tier": "toy",
+  "hard_ok": true,
+  "fixture": {"p":4093,"prime_order":3967,"b":30,"m":4,"cols":30},
+  "relation_set_size": 200,
+  "relations_found": 200,
+  "rank": 30,
+  "consistency": true,
+  "holdout_count": 3766,
+  "recovered": 3766,
+  "descent_verified": true,
+  "rho_recovered": 3766,
+  "cost": {"construction_adds":1680,"collection_adds":2711,"collection_lookups":2511,"descent_adds":51669,"descent_lookups":44137,"rho_adds":400325,"e2e_total_adds":56060,"e2e_over_rho":0.140,"linear_algebra_field_ops_derived":186000},
+  "notes": ["end-to-end discrete-log recovery from the full-rank split-table relation source", "held-out targets are the complement of the relation set S; every recovered scalar checked against [t]g == target and t == k mod n", "group-addition units; linear algebra reported as derived field ops; verification counted as one addition equivalent per target", "rho reference: deterministic additive-multiplicative walk on the same subgroup and targets"]
+}

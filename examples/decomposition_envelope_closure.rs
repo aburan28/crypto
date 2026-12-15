@@ -100,7 +100,7 @@ fn sqrt_mod(f: Fp, n: u64) -> Option<u64> {
     }
     let mut q = p - 1;
     let mut s = 0u32;
-    while q % 2 == 0 {
+    while q.is_multiple_of(2) {
         q >>= 1;
         s += 1;
     }
@@ -111,7 +111,7 @@ fn sqrt_mod(f: Fp, n: u64) -> Option<u64> {
     let mut m = s;
     let mut c = f.pow(z, q);
     let mut t = f.pow(n, q);
-    let mut r = f.pow(n, (q + 1) / 2);
+    let mut r = f.pow(n, q.div_ceil(2));
     while t != 1 {
         let mut i = 0u32;
         let mut t2 = t;

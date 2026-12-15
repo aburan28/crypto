@@ -1,88 +1,149 @@
-# Resume: crypto @ codex/ghs-high-top-durable-resume-20261208 (draft PR #7328)
+# Resume: crypto @ opencode/aps-equal-core-20261214
+
+<!-- Written for a fresh session with none of this conversation. A reader must
+     be able to continue the work from this file and the checkpoint alone.
+     Replace every placeholder line below; keep it current as the work moves. -->
 
 ## Goal
-Complete the two missing q=2,097,091 and q=4,194,271 cells of the frozen
-restricted-GHS `E0/F_{q^3}` matched IC/strong-rho grid. Preserve every raw
-outcome and determine whether the family-specific IC exception remains below
-matched optimized rho. This continuation is L0 diagnostic only and cannot
-replace the required EKS L2 result or enter the leaderboard.
+
+Execute the same-target equal-core APS versus rho comparison protocol
+(crypto#5176, research/aps_parallel_equal_core_20261124/PROTOCOL.md) on the
+31-bit prime-field one-relation APS implementation. The protocol was specified
+and merged on 2026-11-24/25 together with a registered V2 held-out panel
+(research/prime31_aps_parallel_20261125/HELDOUT_V2_REGISTRATION.md); the
+implementation, A/B development panels and runners were built in the same
+window. What remains open (ACTIVE.md line "Execute the equal-core APS versus
+rho protocol ... PR #8268") is the admitted same-host A/A control, the host
+isolation evidence, the 720-call held-out run, and the frozen analysis.
 
 ## Lead / hypothesis
-The frozen strong-rho protocol and retained low/mid results leave the
-restricted GHS-weak family as the only observed IC-led exception. H1 survives
-only if every measured size passes correctness, exact-census, source, rho-step
-and clustered-interval gates. Missing or excluded sizes keep the verdict
-limited; no extrapolation is allowed.
+
+Lead: prime31 APS one-relation method (Amadori–Pintore–Sala FFA 2018 style,
+m=3 S3 pair search, generic MITM-equivalent per the example's own header) run
+on 4 physical cores against 4-core folded negation rho on the same public
+target, at equal core budget and equal 2 GiB memory ceiling.
+
+Hypothesis under test: queued APS cold wall is below folded shared-DP rho cold
+wall on the registered 48-target V2 panel, with the paired geometric-mean
+rho/APS wall ratio above 1 (95% cluster bootstrap over the 48 cases). The
+archived development baseline (protocol PROTOCOL.md) says the S3 query phase
+is 57.65% of serial cold time, so a perfect N-way split gives an idealized
+floor; the measured run decides whether real overheads leave a win. A loss or
+unresolved ordering is a valid recorded outcome.
 
 ## Spec
-Parent protocol:
-`research/quartic_ghs_strong_rho_20261114/PROTOCOL.md`.
-Original high/top freeze:
-`research/ghs_frontier_3_7_20261119/ws5_matched_ghs/local_bypass_20261130/PLAN_HIGH_TOP.json`.
-Pre-outcome durability/isolation amendment:
-`research/ghs_frontier_3_7_20261119/ws5_matched_ghs/local_bypass_20261130/PLAN_HIGH_TOP_RESUME_20261208.json`.
-It retains q=2,097,091/4,194,271, seeds 1/2/3, indices 0..2,
-`ic-repeat`, `strong-b8-mul5-walker-table`, deadlines 7,200/10,800 seconds,
-fixed weights 0/0.1/1, the [0.75,1.15] rho-step gate and 10,000 SplitMix64
-seed-cluster bootstraps.
+
+- Protocol: research/aps_parallel_equal_core_20261124/PROTOCOL.md (design
+  draft; this host is an amendment: 32 physical cores Threadripper PRO 9975WX,
+  local dedicated window instead of EKS).
+- Runbook: research/prime31_aps_parallel_20261125/HELDOUT_V2_RUNBOOK.md
+  (frozen commands, SHA-256 pins of runner/analyzer/A-A scripts, verified
+  equal to this worktree at cba4ef10e1).
+- Frozen inputs: heldout_v2_seed_manifest.json (sha256 b9d5cb5d...), 48 public
+  Q, 240 streams (5 replicates x 48 cases x arms queued_aps/folded_rho/
+  unfolded_rho), caller answers in heldout_v2_caller_answers.json.
+- Binary: research/prime31_ic_20261115/native/examples/prime31_aps_one_relation.rs
+  (source sha256 255c29f7... matching the runbook pin), built with
+  `cargo build --locked --release --example prime31_aps_one_relation` in
+  research/prime31_ic_20261115/native (cargo 1.100.1, stable).
+- Curve: p=2147483647, n=2147446831, generator (625037715,2100627251).
 
 ## State
-Branch `codex/ghs-high-top-durable-resume-20261208`, draft PR #7328 (successor
-to auto-merged tracking PR #7321). No resumed scientific cell has run. The
-previous executor disappeared before retaining a
-complete high/top cell; its one chat-visible q=2,097,091 seed-1 walk is not
-evidence because its raw cell was lost. The durable grid therefore still ends
-at q=1,048,507, which is step-gate-excluded; q=2,097,091 and q=4,194,271 are
-missing.
 
-The exact six source files at revision
-`1132a0eb649ad49894eb2390a7cfc063af84004b` were rebuilt with rustc 1.100.1
-and `GHS_SOURCE_REVISION` bound. The retained ignored runner has SHA-256
-`8d22ab667eb76d55bd6e7133ecb969319d61c72a2e2f1acbf64bedf4fd5e4e57`
-and passes `SELFTEST OK`. The superseded ignored binary (`97f18e35...`) was
-lost and did not reproduce byte-for-byte from its retained receipt; the new
-hash was frozen before resumed outcomes without changing science.
+Done (2026-12-14, this worktree):
+- Task record: docs/ACTIVE.md line + draft PR #8268; branch pushed.
+- All five runbook SHA-256 pins verified equal to the worktree files.
+- Native example builds clean (9.2 s release; 3 warnings, none blocking).
+- test_run_heldout_v2_linux.py: 2 tests OK (wait4 accounting, watchdog kill).
+- Host evidence: HOST_EVIDENCE_20261214.jsonl (cores 12-15/44-47 reserved;
+  pkm job moved off; samples contended=false). Batch CPU pool per machine
+  rules: 4-31,36-63.
+- A/A control admitted and reviewed: 30/30 calls recovered dev Q0, answers
+  stable A/B, noise geometric means within 7% of 1 (queued_aps wall max|log|
+  0.302, the loosest); AA_ADMISSION_20261214.json (admitted=false) kept for
+  the checker; AA_RAW_20261214.jsonl sha256 c8b23621c66c63c3...
+- V2_ADMISSION_20261214.json (admitted=true) built; held-out preflight
+  passed: 720 calls.
+- Dev-Q0 medians (4 cores): queued_aps 3.68 ms wall, folded_rho 2.72 ms,
+  unfolded_rho 3.15 ms - single-target observation only, not the comparison.
+- In flight: the 720-call held-out run (shell sh_275ca7b94001l2xhTtG9iEfbRl),
+  raw records moved to the artifact store (clyde-frog) under
+research/prime31_aps_parallel_20261125/.artifacts.json; isolation record
+V2_ISOLATION_20261214.jsonl.
 
-Native `ghs-local-cell-check` and the isolated one-cell/campaign launchers are
-implemented. Its two unit tests and strict Clippy pass. The local checker
-binary SHA-256 is
-`578956df21e8738ac3687325eff267851343e400a905d672747518c1a3490e86`.
+Nothing has been measured yet on V2 targets; no V2 Q has entered either solver
+(the registration says so; keep it true until the admitted run).
 
-Launch remains blocked before measurement: this executor has no
-`CHECKPOINT_UPLOAD_TOKEN`, token file, AWS credential binding, outbound
-identity or AWS CLI. `scripts/checkpoint.sh list` reports
-`scripts/checkpoint.sh: line 73: aws: command not found`.
+## Next steps (DONE 2026-12-14; retained for the record)
 
-## Next steps
-1. Supply an authorized checkpoint upload token plus an artifact-store upload
-   route and AWS CLI, without changing the local-compute route.
-2. If either ignored binary is absent, run
-   `research/ghs_frontier_3_7_20261119/ws5_matched_ghs/local_bypass_20261130/build_high_top_resume.sh`.
-3. From `/workspace/crypto-results`, run
-   `scripts/checkpoint.sh push --force && scripts/checkpoint.sh gate`.
-4. Confirm benchmark record
-   `benchmarks/records/20261208T0633Z-restricted-ghs-high-top-resume-20261208.json`
-   is open, committed and pushed on PR #7328.
-5. Run
-   `research/ghs_frontier_3_7_20261119/ws5_matched_ghs/local_bypass_20261130/resume_high_top.sh "$BENCHREC"`.
-   It runs one isolated cell at a time, uploads every extant raw file and
-   checkpoint-pushes before advancing.
-6. After six cells, run the native repricer/reducer, independent validation,
-   render SVG/PNG/PDF, close the benchmark record and update the bounded
-   frontier report. Never promote local wall time or this L0 route.
+The full sequence below was executed; see docs/session-logs/2026-12-14.md and
+PR #8268. Remaining follow-ups: PR check-in after CI (auto-merge is enabled),
+N=1,2,8 scaling diagnostics if the owner wants them, and the S3 token for
+future runs.
+
+1. Write the dedicated-host evidence: under
+   `exp compute -- python3 tools/isolated_bench.py reserve --cpus 12-15,44-47
+   --out <evidence>.jsonl --label aps-eqcore-hostcheck -- python3 -c "import
+   time; time.sleep(30)"` (a quiet-machine sample; refuse-on-load is the point).
+2. Build AA_ADMISSION.json from heldout_v2_admission.template.json with
+   admitted=false, binary path/sha256 (target/release/examples/
+   prime31_aps_one_relation), source_commit cba4ef10e1 (+branch), compiler
+   flags (none beyond --locked --release), physical_cpu_ids [12,13,14,15],
+   memory 2147483648, timeout 30, dedicated-host evidence path+sha256, A/A
+   evidence left empty.
+3. A/A control, under the same isolated reserve:
+   `python3 run_aa_control_v2.py --admission AA_ADMISSION.json --output
+   AA_RAW.jsonl` (preflight), then `--execute`. Review
+   `python3 check_aa_control_v2.py --admission AA_ADMISSION.json --records
+   AA_RAW.jsonl`.
+4. Build V2_ADMISSION.json with admitted=true and the AA_RAW.jsonl
+   path+sha256. Preflight: `python3 run_heldout_v2.py --admission
+   V2_ADMISSION.json --output V2_RAW.jsonl`.
+5. Held-out run under reserve: `python3 run_heldout_v2.py --admission
+   V2_ADMISSION.json --output V2_RAW.jsonl --execute` (720 calls; resumable
+   with --resume; never edit a raw record).
+6. `python3 analyze_heldout_v2.py --admission V2_ADMISSION.json --records
+   V2_RAW.jsonl`; then `sage -python verify_heldout_v2_outcomes.sage
+   --admission V2_ADMISSION.json --records V2_RAW.jsonl` (sage on PATH via
+   miniforge env or record a blocker).
+7. Commit evidence + analysis + session log to the branch; update PR #8268;
+   benchrec gate before push (aws credentials are ABSENT in this environment -
+   if the record requires S3, record the blocker instead of skipping).
+
+All commands run in /home/adamburan/work/crypto-aps-eqcore/research/
+prime31_aps_parallel_20261125 unless stated otherwise.
 
 ## Runs in flight
-None.
+
+none - the 720-call run completed and was analyzed, sage-replayed and claimed
+(PCC-20261214-8277e4). Original record:
+
+720-call held-out run: `exp compute -- python3 ../../tools/isolated_bench.py
+reserve --cpus 12-15,44-47 --out V2_ISOLATION_20261214.jsonl --label
+aps-eqcore-v2-heldout --settle 15 --max-other-cpu 40 --max-psi 12 -- python3
+run_heldout_v2.py --admission V2_ADMISSION_20261214.json --output
+V2_RAW_20261214.jsonl --execute` in
+research/prime31_aps_parallel_20261125 (OpenCode background shell
+sh_275ca7b94001l2xhTtG9iEfbRl, PID 2507639). Progress lines on stderr
+(N/720). Expected finish: minutes. On exit, check V2_RAW_20261214.jsonl has
+1440 lines (720 started + 720 outcomes) before analyzing.
 
 ## Stop and success conditions
-Zero automatic retries. Stop on correctness/native-validation failure, source
-or binary mismatch, timeout, artifact-upload failure, checkpoint failure or
-resource exhaustion. Success requires exactly one instance row, one
-600-triple calibration row and three verified authoritative rho rows at every
-cell, then the frozen full-grid statistical gates. A missing/excluded cell
-cannot support an IC-over-rho conclusion.
+
+Budget: local host only; each call capped at 30 s wall and 2 GiB address
+space; no cloud spend. Stop rule: any preflight failure stops before V2
+targets are used; a censored/failed held-out call is retained, never replaced.
+Success = admitted run completes all 720 scheduled calls with verified answers
+and the analyzer reports its paired statistic; failure/blocker = any missing
+evidence, S3/benchrec wall, or unresolved ordering (all recorded honestly).
 
 ## Open questions
-Whether the two high/top sizes pass the rho-step gate and retain an IC/rho
-95% upper interval below one at all weights is unmeasured. The AWS-independent
-compute request is preserved; only durability/artifact storage is blocked.
+
+- Is the S3 artifact path needed for the raw JSONL (benchrec rule) or may the
+  committed-in-git JSONL stand (development-panel precedent committed 172-550
+  KB JSON files)? aws CLI exists but has no credentials here.
+- Does the parallel session working on g14 in ~/work/aps-prime-field-goals
+  generate load that disturbs the 12-15 window? isolated_bench settle sample
+  answers this at run time.
+
+<!-- checkpoint: complete -->

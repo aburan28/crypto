@@ -1,0 +1,44 @@
+{
+  "schema": "prime.sixterm-sparse-jet-rewrite-selection/v1",
+  "selected_at_utc": "2026-12-13T06:17:03Z",
+  "selection_basis": {
+    "development_sizes": [8, 12, 16, 20],
+    "classes": ["positive", "predicted-miss"],
+    "arms_per_query": 48,
+    "survivors_per_query": 12,
+    "identical_survivor_set_on_all_queries": true,
+    "solver_feedback_used": false,
+    "all_forbidden_counters_zero": true
+  },
+  "frozen_inputs": {
+    "protocol_sha256": "e20de36f6b69c2acb871543036e8a9d8708a42ed772ca9eaed2e8d478daf67e2",
+    "emitter_sha256": "dfc183cb107c5827abc4a190d79bd7f4bfd3d9f8323d932fed27e5a6d631ce7d",
+    "scorer_sha256": "f2eed45d35aa58f36f555eada91435c1dfad4df1036b622b5915fc4228430827",
+    "survivor_set_sha256": "a0134e70b25ad60cd1789becc14e166c06fa1b45f3082d4af6ee299969d8921f"
+  },
+  "score_artifacts": {
+    "rewrite_scores/b8-positive.json": "799058dcc9748fcc3f717da17648906073744bdb7f3c479353666f1583b3e089",
+    "rewrite_scores/b8-miss.json": "c0a8f1ea7b9f4a51755a6a0e857ae687d0cb947e156f75bd66533a56b2183cc4",
+    "rewrite_scores/b12-positive.json": "175dbfbad529de3813152440e197fcb422bd4971ad5f2fc782d3440c503e3cdb",
+    "rewrite_scores/b12-miss.json": "4f23df1a9219fd6dd2990920443084b476a4ae4df74ecac9902fbfb7c7a95c2f",
+    "rewrite_scores/b16-positive.json": "4228684e72118e092631eb532cfc815dc0357d3907cc96c6a06bf249ce0aa83b",
+    "rewrite_scores/b16-miss.json": "d9b63acf82fa194bd26b8c606d41086bf8e870f9a6e26f34e9fac0ab05e4f9bb",
+    "rewrite_scores/b20-positive.json": "1e44d0d358dc09a82fadc6867f32fe84b65195a99d543b32099f12112ca1519a",
+    "rewrite_scores/b20-miss.json": "68bb9c8278da6ff688d7848176b52a8306b76441559b66ed57aa1ad0e884f4e1"
+  },
+  "survivors": [
+    {"encoding":"support-mask","mux":"balanced","sum":"balanced","arithmetic":"inline","cardinality":"totalizer","backend":"qfff-gb"},
+    {"encoding":"ordered-selectors","mux":"balanced","sum":"balanced","arithmetic":"inline","cardinality":"sequential-counter","backend":"qfff-gb"},
+    {"encoding":"support-mask","mux":"balanced","sum":"left-fold","arithmetic":"inline","cardinality":"totalizer","backend":"qfff-gb"},
+    {"encoding":"ordered-selectors","mux":"balanced","sum":"left-fold","arithmetic":"inline","cardinality":"sequential-counter","backend":"qfff-gb"},
+    {"encoding":"support-mask","mux":"balanced","sum":"balanced","arithmetic":"inline","cardinality":"totalizer","backend":"qfff-split"},
+    {"encoding":"ordered-selectors","mux":"balanced","sum":"balanced","arithmetic":"inline","cardinality":"sequential-counter","backend":"qfff-split"},
+    {"encoding":"support-mask","mux":"balanced","sum":"left-fold","arithmetic":"inline","cardinality":"totalizer","backend":"qfff-split"},
+    {"encoding":"ordered-selectors","mux":"balanced","sum":"left-fold","arithmetic":"inline","cardinality":"sequential-counter","backend":"qfff-split"},
+    {"encoding":"support-mask","mux":"balanced","sum":"balanced","arithmetic":"inline","cardinality":"totalizer","backend":"qfbv-mersenne-cadical"},
+    {"encoding":"ordered-selectors","mux":"balanced","sum":"balanced","arithmetic":"inline","cardinality":"sequential-counter","backend":"qfbv-mersenne-cadical"},
+    {"encoding":"support-mask","mux":"balanced","sum":"left-fold","arithmetic":"inline","cardinality":"totalizer","backend":"qfbv-mersenne-cadical"},
+    {"encoding":"ordered-selectors","mux":"balanced","sum":"left-fold","arithmetic":"inline","cardinality":"sequential-counter","backend":"qfbv-mersenne-cadical"}
+  ],
+  "pcc": "unverified"
+}
