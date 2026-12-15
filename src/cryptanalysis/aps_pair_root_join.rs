@@ -119,13 +119,13 @@ impl SplitMix64 {
     }
 }
 
-/// Evaluator-custody target scalar: `d = 1 + (be_u64(digest[0..8]) mod (r-1))`
-/// from the frozen `target-selection` stream. The solver never sees `d`.
+/// Evaluator-custody target scalar, frozen by the manifest:
+/// `d = 1 + (be_u64(SHA256(child(target-selection, 0))[0..8]) mod (r-1))`.
+/// The derived seed is used directly — no SplitMix64 step. The solver never
+/// sees `d`.
 pub fn target_scalar(fixture_id: &str, replicate: u8, r: u64) -> u64 {
     let seed = child_stream_seed(fixture_id, replicate, "target-selection", 0);
-    let rng = &mut SplitMix64::new(seed);
-    let _ = rng.next_u64();
-    1 + (rng.next_u64() % (r - 1))
+    1 + (seed % (r - 1))
 }
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -1759,6 +1759,14 @@ mod tests {
             let d = target_scalar(fx.id, 0, fx.r);
             assert!((1..fx.r).contains(&d), "{}: d out of range", fx.id);
         }
+    }
+
+    #[test]
+    fn target_scalar_pins_cross_implementation() {
+        // #8319's evaluator manifest: d = 1 + (be_u64(SHA256(child
+        // (target-selection, 0))[0..8]) mod (r-1)), the derived seed used
+        // directly with no SplitMix64 step. T16 rep0 is 14029 there.
+        assert_eq!(target_scalar("T16", 0, 65003), 14029);
     }
 
     #[test]
